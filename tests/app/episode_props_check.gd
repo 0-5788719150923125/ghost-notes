@@ -9,9 +9,12 @@ extends Node
 ##   and the table stood from it stands it no more - the control, before, it does; ticked again it stands again. The card draws a
 ##   row for each.
 ## - An entry's × takes a thing off the table for good, from Used or Set aside (the control: one not there cannot be).
-## - Each thing on the table has a padlock, locked until unlocked, kept in the episode's own ([EpisodeOwn]); the table itself has
-##   none (control). A new episode not yet set lists the things of the one it was begun from, each locked or not, and the locked
-##   one stands fixed on its table ([method FixedTable.carried]); an episode with its own table lists nothing carried (control).
+## - Each thing on the table has a padlock, open until a hand locks it, kept in the episode's own ([EpisodeOwn]); the table itself
+##   has none (control). A new episode not yet set lists the things of the one it was begun from, each locked or not, and the
+##   locked one stands fixed on its table ([method FixedTable.carried]); an episode with its own table lists nothing carried
+##   (control). A carried thing's × takes it off that episode: listed no more and still not carried (control: listed before).
+##   Before its table is set, "+ Add a prop" is offered and puts a kept prop on it, listed under Used and standing in its fixed
+##   things, its × taking it off again.
 ## - The table itself and its cloth are rows under The table ([TableProp]): the table's line says its size, its rows stand at what
 ##   it is, and it offers Refine…; a property set is written into `table.json` as a hand's version, the things on it kept, its row
 ##   then saying it is yours and offering Set dresser's, and unset it goes back to the set dresser's; a cloth's property is
@@ -102,7 +105,9 @@ func _run() -> void:
 
 	# Each thing's padlock, and what a new episode carries
 	var locks := _locks(sec, "thing:")
-	_ok(locks == {"cup": true, "candle": true}, "each thing on the table has its padlock, locked until unlocked (%s)" % [locks])
+	_ok(locks == {"cup": false, "candle": false}, "each thing on the table has its padlock, open until locked (%s)" % [locks])
+	_ok(sec.set_locked("thing:candle", true).is_empty() and EpisodeOwn.locked(EpisodeOwn.read(ep.dir), "candle", false),
+		"locked by a hand, the episode keeps it so")
 	_ok(sec.set_locked("thing:cup", false).is_empty() and not EpisodeOwn.locked(EpisodeOwn.read(ep.dir), "cup")
 		and _locks(sec, "thing:") == {"cup": false, "candle": true}, "unlocked, the episode keeps it so and its row says it")
 	_ok(not sec.set_locked("furniture:top", false).is_empty(), "control: the table itself has no padlock")
@@ -114,6 +119,9 @@ func _run() -> void:
 		"a new episode not yet set lists the things of the one before, each locked or not (%s)" % [carried])
 	_ok(FixedTable.names(FixedTable.carried({}, next.dir)) == ["candle"],
 		"...and the locked one stands fixed on its table, the unlocked one left to its set dresser")
+	_ok(sec.remove("carried:cup").is_empty() and _locks(sec, "carried:") == {"candle": true}
+		and FixedTable.names(FixedTable.carried({}, next.dir)) == ["candle"],
+		"a carried thing's × takes it off the new episode: listed no more, and not carried")
 	show._episode = ep
 	_ok(_locks(sec, "carried:").is_empty(), "control: an episode with its own table lists nothing carried")
 	sec.set_locked("thing:cup", true)
@@ -245,6 +253,17 @@ func _run() -> void:
 	var before := ((ep.read_json("table") as Dictionary)["things"] as Array).size()
 	_ok(sec.add("kept:brass bell").is_empty() and ((ep.read_json("table") as Dictionary)["things"] as Array).size() == before + 1,
 		"Add puts a kept prop on the open episode's table")
+	var unset := TableEpisode.open("props", 4)
+	EpisodeOwn.write(unset.dir, EpisodeOwn.carry(EpisodeOwn.read(ep.dir), ep.dir.get_file()))
+	show._episode = unset
+	var added := func() -> Array: return sec.rows().filter(func(r: Dictionary) -> bool: return String(r["key"]).begins_with("added:"))
+	_ok(not sec.adds().is_empty() and sec.add("kept:brass bell").is_empty() and (added.call() as Array).size() == 1
+		and String((added.call() as Array)[0]["group"]) == "table"
+			and FixedTable.names(FixedTable.carried({}, unset.dir)).has("brass bell"),
+		"before its table is set, Add puts a kept prop on the episode: listed under Used, standing in its fixed things")
+	_ok(sec.remove("added:brass bell").is_empty() and (added.call() as Array).is_empty()
+		and not FixedTable.names(FixedTable.carried({}, unset.dir)).has("brass bell"), "...and its × takes it off again")
+	show._episode = ep
 	var file := ProjectSettings.globalize_path(ROOT).path_join("bell.prop.json")
 	_ok(sec.exportable("kept:brass bell") and not sec.exportable("seen:x/1/0")
 		and sec.export_to("kept:brass bell", file).is_empty(),

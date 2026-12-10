@@ -5,8 +5,11 @@ class_name EpisodeOwn
 ## format names each episode's ([method Format.episode_own]: the studio's things, which make plays each), as `"part.field" ->
 ## value`; `things`, its entries of each facet the format names so (`things.placed`: how each thing on the desk is turned, placed
 ## and sized; `things.moved`: where each of the studio's is moved), store-shaped (`{thing: {facet: {property: value}}}`,
-## [Things]); `unlocked`, the things a new episode makes anew (a thing is locked unless it is unlocked: kept from episode to
-## episode until a hand unlocks it); `from`, the episode it was begun from; and `anew`, its things made anew since.
+## [Things]); `locked` and `unlocked`, what a hand locked (kept from episode to episode) and unlocked (made anew) - a thing in
+## neither stands as its kind's default says ([method locked]: a table's props unlocked, an environment's elements locked);
+## `off`, the things carried from the episode before that a hand took off this one before it was set; `added`, the props a hand
+## put on before its table is set, each a library entry `{name, thing, materials}` ([FixedTable.carried]); `from`, the episode it
+## was begun from; and `anew`, its things made anew since.
 ##
 ## An episode begun from another starts as that one stands ([method carry]): every setting, every entry, every lock. A carried
 ## thing that is unlocked is still there to be seen, and locked again before Generate it stays; unlocked, Generate makes another
@@ -203,7 +206,8 @@ static func sweep(folder: String) -> void:
 ## and its locks.
 static func carry(before: Dictionary, name: String) -> Dictionary:
 	return with_things({"rows": (before.get("rows", {}) as Dictionary).duplicate(true),
-		"unlocked": (before.get("unlocked", []) as Array).duplicate(), "from": name, "anew": []}, things_of(before))
+		"locked": (before.get("locked", []) as Array).duplicate(), "unlocked": (before.get("unlocked", []) as Array).duplicate(),
+		"from": name, "anew": []}, things_of(before))
 
 
 ## [param own]'s entries of the facets its format names each episode's: `{thing: {facet: {property: value}}}`, {} for none.
@@ -221,19 +225,52 @@ static func with_things(own: Dictionary, entries: Dictionary) -> Dictionary:
 	return out
 
 
-## Whether a new episode keeps [param thing] as [param own] has it.
-static func locked(own: Dictionary, thing: String) -> bool:
-	return not (own.get("unlocked", []) as Array).has(thing)
+## Whether a new episode keeps [param thing] as [param own] has it: as a hand locked or unlocked it, else [param by_default] (a
+## table's props pass false: nothing is carried that no hand locked).
+static func locked(own: Dictionary, thing: String, by_default := true) -> bool:
+	if (own.get("locked", []) as Array).has(thing):
+		return true
+	return by_default and not (own.get("unlocked", []) as Array).has(thing)
 
 
-## [param own] with [param thing] locked ([param on]) or unlocked.
+## [param own] with [param thing] locked ([param on]) or unlocked by a hand.
 static func with_lock(own: Dictionary, thing: String, on: bool) -> Dictionary:
 	var out := own.duplicate(true)
+	var locks: Array = out.get("locked", [])
 	var unlocked: Array = out.get("unlocked", [])
+	locks.erase(thing)
 	unlocked.erase(thing)
-	if not on:
-		unlocked.append(thing)
+	(locks if on else unlocked).append(thing)
+	out["locked"] = locks
 	out["unlocked"] = unlocked
+	return out
+
+
+## [param own] with [param thing], carried from the episode before, taken off this one by a hand: unlocked, and listed no more.
+static func with_off(own: Dictionary, thing: String) -> Dictionary:
+	var out := with_lock(own, thing, false)
+	var off: Array = out.get("off", [])
+	if not off.has(thing):
+		off.append(thing)
+	out["off"] = off
+	return out
+
+
+## [param own] with library entry [param entry] (`{name, thing, materials}`) put on its table before the table is set.
+static func with_added(own: Dictionary, entry: Dictionary) -> Dictionary:
+	var out := own.duplicate(true)
+	var added: Array = out.get("added", [])
+	added.append({"name": String(entry.get("name", "")), "thing": entry.get("thing", {}),
+		"materials": entry.get("materials", {})})
+	out["added"] = added
+	return out
+
+
+## [param own] with the entry put on as [param name] ([method with_added]) taken off again.
+static func without_added(own: Dictionary, name: String) -> Dictionary:
+	var out := own.duplicate(true)
+	out["added"] = (out.get("added", []) as Array).filter(func(e: Variant) -> bool:
+		return not (e is Dictionary and String((e as Dictionary).get("name", "")) == name))
 	return out
 
 

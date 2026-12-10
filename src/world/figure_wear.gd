@@ -3,9 +3,10 @@ class_name FigureWear
 
 ## FigureWear - what a 3D figure wears and carries, each a prop put on as a doll is dressed (next/figures_3d.md): a hat, a coat,
 ## boots, a sword in its hand, each taken off and swapped for another without touching the body. A figure's `wears` lists them,
-## each `{prop, slot, side?, at?, turn?, scale?, layer?}` - `prop` a prop kept in the library ([ThingLibrary]) or `thing` a prop written
-## in place (`{thing, materials}`, as the library keeps one), `slot` a row of data/figures/slots.json - and [method put_on] builds
-## them onto a built figure ([FigureBuild]), drawn in its look: each surface flat in its prop's own color, inked as the body is.
+## each `{prop, slot, side?, at?, turn?, scale?, layer?}` - `prop` a prop kept in the library ([ThingLibrary]) or `thing` a prop
+## written in place (`{thing, materials}`, as the library keeps one), `slot` a row of data/figures/slots.json - and [method
+## put_on] builds them onto a built figure ([FigureBuild]), drawn in its look: each surface flat in its prop's own color, inked as
+## the body is.
 ##
 ## Two fits, as the slot says:
 ##   - RIGID: built as the prop is (meters, standing on the origin) and set at the slot's joint by the slot's `anchor` (the top,

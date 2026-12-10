@@ -1615,9 +1615,8 @@ func _tally() -> String:
 		lit += 1 if f > 0 else 0
 	var others := (safe["things"] as Array).size() - lit
 	var asked := clampi(int(_look.get("candles", 1)), 0, TableLook.MAX_CANDLES)
-	var size := TablePrompts.table_size(episode.seed)
 	return reply("tally", {"lit": lit, "one_lit": lit == 1, "asked": asked, "others": others, "one_other": others == 1,
-		"least": size.x, "most": size.y})
+		"most": TableLook.MAX_THINGS - asked})
 
 
 ## One block per effect named: what it is, where or when - and anything the builder could not use.

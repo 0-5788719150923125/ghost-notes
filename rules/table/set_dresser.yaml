@@ -7,7 +7,7 @@
 # The code gives: {{seed}}, the plan's {{episode_title}}, {{audience}}, {{topic}}, {{premise}},
 # {{deck_name}}, {{deck_style}}, {{palette}}, {{surface}}, {{setting}} and {{light_kind}}; `box_cards`, a box's cards
 # the work is made of ({{name}}, {{meaning}}); how many
-# lit things ({{candles}}) and other things ({{lo}} to {{hi}}, {{most}} at the most); the flags `cloth` and `room` (their
+# lit things ({{candles}}) and the most other things a table builds ({{most}}); the flags `cloth` and `room` (their
 # paintings go with the prompt), `box` (the cards come
 # out of a box), `jumps` (a card leaps out of the shuffle) and `tools` (it works with tools and sees
 # what it builds, {{looks}} pictures); the registries' vocabularies as `tables`, `props`, `air`,
@@ -88,14 +88,15 @@ prompt:
       Small things of a kind - stones, shells, beads, coins - can stand as one large piece or as a
       handful of small ones, set straight on the cloth in a loose handful, a row or an arc, or heaped
       in a dish or a shell. Give each its own colors, and a stone its play of light if it has one.
-  # HOW FULL: a habit drawn per episode (TablePrompts.FILLS) - the user, 2026-10-18: "real tarot videos
-  # will often fill the table with all manner of items, dozens of them"
+  # HOW FULL: the set dresser's call, from the brief and the place; {{most}} is the most a table builds
   - >-
       Exactly {{candles}} lit thing{{^one_candle}}s{{/one_candle}} - a candle in its holder, a
       candelabra, a dish of tea lights: each burns as one light, however many flames it has (a flame
-      is a wax part's `wick` or `wicks`) - and {{lo}} to {{hi}} other things. That is how full this
-      host keeps a table; a place crowded by nature - a shop counter, an altar, a cluttered study, a
-      market stall - can hold more, up to {{most}}.{{#work}} What the work uses - what it is done in and
+      is a wax part's `wick` or `wicks`) - and as many other things as this host's table holds: how
+      full is yours to judge, from the brief and the place, up to {{most}}. A host's table is most
+      often crowded - dozens of things kept over years, piled and tucked close - and a place crowded
+      by nature (a shop counter, an altar, a cluttered study, a market stall) fuller still; a sparse
+      table is one the brief or the place asks for, never a default.{{#work}} What the work uses - what it is done in and
       with, and what goes into it - stands beside these and is not counted among them.{{/work}}
   - >-
       Candles take every form a host of this world would light: a taper in a tall stick, a squat
@@ -1105,7 +1106,7 @@ replies:
   # The table as a whole against what the look asked for: lit things, and the others.
   tally: >-
     The table: {{lit}} lit thing{{^one_lit}}s{{/one_lit}} ({{asked}} asked for), {{others}} other thing{{^one_other}}s{{/one_other}}
-    ({{least}} to {{most}} asked for).
+    (at most {{most}}).
 
   # --- the air as built: what each effect is, where or when, and what the builder could not use
   unbuilt_air: >-

@@ -64,18 +64,6 @@ const REMARKS := Vector2(0.15, 0.4)
 ## The cards a reader reads with the ones already down: a share of an episode's cards after the first. Only a share, or a link on
 ## every card is the tic the next passage meets.
 const LINKS := Vector2(0.35, 0.65)
-## How full a reader keeps the table, besides its lit things, drawn per episode ([method table_size]): each row a habit (`things`,
-## fewest and most) and its share of episodes. A real reader's table is crowded - things packed close, small ones in the gaps,
-## some resting on others - so every habit is a full table and the fullest are packed. A place crowded by nature may go past its
-## habit, up to [constant TableLook.MAX_THINGS].
-const FILLS := [
-	{"things": Vector2i(8, 14), "share": 0.2},
-	{"things": Vector2i(14, 22), "share": 0.35},
-	{"things": Vector2i(22, 34), "share": 0.3},
-	{"things": Vector2i(32, 48), "share": 0.15},
-]
-
-
 static func _deck_vars(deck: Array) -> Dictionary:
 	var names := PackedStringArray()
 	for c: Variant in deck:
@@ -311,7 +299,6 @@ static func set_dresser(title: String, brief: String, plan: Dictionary, seed: in
 	var look: Dictionary = plan.get("look", {}) if plan.get("look") is Dictionary else {}
 	var light: Dictionary = look.get("light", {}) if look.get("light") is Dictionary else {}
 	var candles := clampi(int(look.get("candles", 1)), 0, TableLook.MAX_CANDLES)
-	var size := table_size(seed)
 	var zones: Array = []
 	for z: Variant in TableLook.ZONES:
 		zones.append({"zone": z, "about": String((TableLook.ZONES[z] as Dictionary)["about"]), "cm": int(headroom.get(z, 12))})
@@ -337,7 +324,7 @@ static func set_dresser(title: String, brief: String, plan: Dictionary, seed: in
 		# the deck's own card, as big as it is printed - a recipe card is no tarot card
 		"card_w": snappedf(TableLook.card_size(TableLook.sanitize_look(look)).x * 100.0, 0.1),
 		"card_h": snappedf(TableLook.card_size(TableLook.sanitize_look(look)).y * 100.0, 0.1),
-		"candles": candles, "one_candle": candles == 1, "lo": size.x, "hi": size.y, "zones": zones,
+		"candles": candles, "one_candle": candles == 1, "zones": zones,
 		"most": TableLook.MAX_THINGS - candles, "stack": TableLook.STACK_MOST,
 		"max_parts": Props.MAX_PARTS, "check": Rules.say("table/set_dresser.check"), "ornaments": OrnamentLibrary.listing(),
 			"textures": OrnamentLibrary.listing(OrnamentLibrary.TEXTURE),
@@ -885,21 +872,6 @@ static func air_regions() -> Dictionary:
 	for r: Variant in TableLook.AIR:
 		out[r] = String((TableLook.AIR[r] as Dictionary)["about"])
 	return out
-
-
-## How many things besides its lit ones a set dresser is asked for on episode [param seed]'s table:
-## (fewest, most).
-static func table_size(seed: int) -> Vector2i:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = hash([seed, "tarot-table-size"])
-	var u := rng.randf()
-	for f: Variant in FILLS:
-		u -= float((f as Dictionary)["share"])
-		if u < 0.0 or f == FILLS[FILLS.size() - 1]:
-			var r: Vector2i = (f as Dictionary)["things"]
-			var lo := rng.randi_range(r.x, r.y - 2)
-			return Vector2i(lo, mini(r.y, lo + maxi(2, floori((r.y - r.x) * 0.5))))
-	return Vector2i(8, 12)
 
 
 ## The box's largest, in centimeters ([method TableLook.box_most], for [param look]'s cards), as the rules say it.

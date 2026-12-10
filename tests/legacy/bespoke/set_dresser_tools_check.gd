@@ -60,9 +60,8 @@ extends SceneTree
 ##   ([method TableLook.headroom]) - control: a lens 10 degrees wider does not; each height's line holds that height at its ends,
 ##   a thing that tall seen whole nearer the reader and cut behind; an outline drawn round a top is the top's size; the frame on
 ##   the table meets the frame's edge; the plan fits every card and thing in the drawing.
-## - How full a table is (TablePrompts.FILLS): drawn per episode, every habit a full table and the fullest packed - some seeds
-##   asking for more than an earlier habit's most (24) and most for under it - and the set dresser told of stacking (`on`, at most
-##   TableLook.STACK_MOST high).
+## - How full a table is: the set dresser's call up to TableLook.MAX_THINGS, no count drawn for it (control: the prompt names no
+##   fewest), and it is told of stacking (`on`, at most TableLook.STACK_MOST high).
 ## - Out of the shot ([method ShotReach.gives], [method SetDresserTools.idle]): a thing beside the frame between a candle and it
 ##   throws its shadow in (control: the candle's reach short of it, none); one below the frame's foot that steams sends it up into
 ##   view (control: the same thing without `emits`, nothing); a thing carrying a flame gives light. Out of the shot and giving
@@ -132,7 +131,7 @@ func _run() -> void:
 	for check: Variant in [_fresh_start, _tools_listed, _put_reports, _tops, _remove_look_set, _submit, _title, _producer,
 		_prompts,
 		_claude_argv,
-		_air, _table_itself, _light, _ride, _one_at_a_time, _verdict, _blueprint, _drawing, _fills, _out_of_shot]:
+		_air, _table_itself, _light, _ride, _one_at_a_time, _verdict, _blueprint, _drawing, _out_of_shot]:
 		var done: Variant = await (check as Callable).call()
 		_ok(done == true, "%s stopped part way (a script error - see above)" % (check as Callable).get_method())
 	print("set_dresser_tools_check: %s (%d failure%s)"
@@ -464,7 +463,6 @@ func _producer() -> bool:
 func _prompts() -> bool:
 	var ep := _episode()
 	var head := TableLook.headroom(ep.seed)
-	var size := TablePrompts.table_size(ep.seed)
 	_ok((TablePrompts.set_dresser("T", "B", ep.read_json("plan"), ep.seed, head, [], true, 0, ["sea mist (fog)"])["prompt"] as String).contains("EARLIER EPISODES' AIR was this. Give this table its own, or none: sea mist (fog)"),
 		"the set dresser is not told what air earlier tables had")
 	for looks: Variant in [0, SetDresserTools.LOOKS]:
@@ -473,8 +471,11 @@ func _prompts() -> bool:
 		var tag := "with tools" if looks > 0 else "in one reply"
 		_ok(text.contains("cannot make a BODY") and text.contains("it has no body"),
 			"the set dresser %s is not told it builds no bodies" % tag)
-		_ok(text.contains("Exactly 2 lit things -") and text.contains("and %d to %d other things" % [size.x, size.y]),
-			"the set dresser %s is not told what the table holds" % tag)
+		_ok(text.contains("Exactly 2 lit things -") and text.contains("how full is yours to judge")
+			and text.contains("up to %d." % (TableLook.MAX_THINGS - 2)), "the set dresser %s is not told what the table holds"
+				% tag)
+		var fewest := RegEx.create_from_string("\\d+ to \\d+ other things")
+		_ok(fewest.search(text) == null, "the set dresser %s is handed a count of things to fill" % tag)
 		for k: Variant in Props.SHAPES:
 			if k in Props.SCENE_SHAPES:
 				_ok(text.contains("- %s: %s" % [k, Props.FACE_WORDS]) and not text.contains(String(Props.SHAPES[k])),
@@ -491,8 +492,6 @@ func _prompts() -> bool:
 		_ok(text.contains(TablePrompts.set_example(looks > 0)), "the set dresser %s is not shown the format" % tag)
 		_ok(text.contains("\"at\": [-31, -24]") == (looks > 0) and text.contains("\"place\": \"back left\"") == (looks == 0),
 			"the set dresser %s is shown a thing placed the other way" % tag)
-		_ok(text.contains("can hold more, up to %d" % (TableLook.MAX_THINGS - 2)),
-			"the set dresser %s is not told how full a table may be" % tag)
 		_ok(text.contains("THINGS REST ON AND IN EACH OTHER") and text.contains("at most %d things high" % TableLook.STACK_MOST),
 			"the set dresser %s is not told things rest on each other" % tag)
 		_ok(text.contains("THE AIR:"), "the set dresser %s is not told about the air" % tag)
@@ -1087,24 +1086,6 @@ static func _area(poly: PackedVector2Array) -> float:
 	for i in poly.size():
 		a += poly[i].cross(poly[(i + 1) % poly.size()])
 	return absf(a) * 0.5
-
-
-## How full a table is: a few things to a crowded table, drawn per episode.
-func _fills() -> bool:
-	var most := 0
-	var least := 99
-	var over := 0
-	var n := 400
-	for seed in n:
-		var size := TablePrompts.table_size(seed)
-		most = maxi(most, size.y)
-		least = mini(least, size.x)
-		over += 1 if size.y > 24 else 0
-		_ok(size.x >= 8 and size.y > size.x and size.y + TableLook.MAX_CANDLES <= TableLook.MAX_THINGS, "#%d asks for %s things"
-			% [seed, str(size)])
-	_ok(least == 8 and most >= 40 and over > n * 0.3 and over < n * 0.6,
-		"the tables run from %d to %d things, %d of %d past an earlier habit's most (24)" % [least, most, over, n])
-	return true
 
 
 ## Out of the shot: what a thing beside or below the frame still gives the picture, and what is built to be worked.

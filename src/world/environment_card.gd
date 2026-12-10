@@ -278,7 +278,7 @@ func _locks_without(own: Dictionary, i: int) -> Dictionary:
 			to[lock_key(els, j)] = lock_key(after, j - 1)
 	var gone := lock_key(els, i)
 	var out := own.duplicate(true)
-	for list: String in ["unlocked", "anew"]:
+	for list: String in ["locked", "unlocked", "anew"]:
 		var moved: Array = []
 		for k: Variant in (own.get(list, []) as Array):
 			if String(k) != gone:

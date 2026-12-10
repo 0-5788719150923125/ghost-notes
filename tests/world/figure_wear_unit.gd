@@ -277,7 +277,8 @@ func _layered() -> void:
 		(made["node"] as Node).free()
 	var over: Vector2 = past[0.5]
 	var through: Vector2 = past[null]
-	_ok(over.x > 0.0 and over.y > 0.0, "a mail shirt at layer 0.5 is under the surcoat: the surcoat %.2f cm out of it in front, %.2f behind"
+	_ok(over.x > 0.0 and over.y > 0.0,
+		"a mail shirt at layer 0.5 is under the surcoat: the surcoat %.2f cm out of it in front, %.2f behind"
 		% [over.x, over.y])
 	_ok(through.x < 0.0 or through.y < 0.0, "CONTROL: with no layer it comes through the surcoat: %.2f cm in front, %.2f behind"
 		% [through.x, through.y])

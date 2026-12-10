@@ -568,6 +568,7 @@ What any format's 3D world is made of (next/formats_as_data.md): the things in i
 - [`bristles.gd`](../src/world/bristles.gd) **Bristles** - a brush's hairs
 - [`browser_chrome.gd`](../src/world/browser_chrome.gd) **BrowserChrome** - the furniture any device screen that shows the web wears, in logical pixels, the page drawn under it from `TOP` down
 - [`carried_kit.gd`](../src/world/carried_kit.gd) **CarriedKit** - what a character carries or wears on its body, as plain shapes on its stand-in (data/figures/carried.json), so every guide a painter paints it over - the turnaround, a model, the pose sheets, the ...
+- [`carried_props.gd`](../src/world/carried_props.gd) **CarriedProps** - the props a new table episode stands before its table is set (`EpisodeOwn`)
 - [`carry_ways.gd`](../src/world/carry_ways.gd) **CarryWays** - the ways a thing is carried over a set
 - [`censor_part.gd`](../src/world/censor_part.gd) **CensorPart** - marked words hidden over the finished frame wherever the eye sees them on a screen
 - [`drifts.gd`](../src/world/drifts.gd) **Drifts** - what the wind carries

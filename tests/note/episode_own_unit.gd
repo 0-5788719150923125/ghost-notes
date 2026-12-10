@@ -4,11 +4,12 @@ extends "res://tests/unit_ok_case.gd"
 ##
 ##   a unit of tests/note/note_units_check.gd (`-- --only=episode_own_unit`)
 ##
-## A thing is locked until it is unlocked, and locking it again keeps it. A new episode begun from another carries its settings
-## and its locks, says which it was begun from, and has made nothing anew; carrying changes nothing of the episode before. A
-## carried thing that is unlocked is to be replaced; the controls: a locked one, the same thing in an episode begun from none, and
-## one made anew since are not. The entries of its things are carried too, and one made anew lets its own go (the control: the
-## others keep theirs).
+## A thing is locked until it is unlocked, and locking it again keeps it; a kind unlocked by default (a table's props) only by a
+## hand. Taken off a new episode it is unlocked and listed off; a prop put on is kept as its entry. A new episode begun from
+## another carries its settings and its locks, says which it was begun from, and has made nothing anew; carrying changes nothing
+## of the episode before. A carried thing that is unlocked is to be replaced; the controls: a locked one, the same thing in an
+## episode begun from none, and one made anew since are not. The entries of its things are carried too, and one made anew lets its
+## own go (the control: the others keep theirs).
 ##
 ## A session that may not write the author's things (this one) keeps an episode's own in memory, read back as written, and a lock
 ## set by folder is read there; nothing reaches the folder. An episode is unmade while its folder is missing or holds its own
@@ -24,6 +25,16 @@ func _run() -> void:
 	var first := {"rows": {"set.makes": {"camera": {"kept": "mirrorless camera"}, "block": {"kept": "hardwood block"}}},
 		"things": {"camera": {"placed": {"turn": 30.0}}, "block": {"placed": {"size": 1.5}}}}
 	_ok(EpisodeOwn.locked(first, "camera") and EpisodeOwn.locked({}, "camera"), "a thing is locked until it is unlocked")
+	_ok(not EpisodeOwn.locked({}, "cup", false) and EpisodeOwn.locked(EpisodeOwn.with_lock({}, "cup", true), "cup", false)
+		and not EpisodeOwn.locked(EpisodeOwn.with_lock(EpisodeOwn.with_lock({}, "cup", true), "cup", false), "cup", false),
+		"a kind unlocked by default (a table's props) is locked only by a hand, and unlocked again")
+	var off := EpisodeOwn.with_off(EpisodeOwn.with_lock({}, "cup", true), "cup")
+	_ok(not EpisodeOwn.locked(off, "cup") and off["off"] == ["cup"],
+		"taken off a new episode, a thing is unlocked and listed off")
+	var put := EpisodeOwn.with_added({}, {"name": "bell", "thing": {"name": "bell"}, "materials": {}, "hash": "x"})
+	_ok((put["added"] as Array).size() == 1 and not ((put["added"] as Array)[0] as Dictionary).has("hash")
+		and (EpisodeOwn.without_added(put, "bell")["added"] as Array).is_empty(),
+			"a prop put on is kept as its entry, and taken off")
 	var opened := EpisodeOwn.with_lock(first, "block", false)
 	_ok(not EpisodeOwn.locked(opened, "block") and EpisodeOwn.locked(opened, "camera") and EpisodeOwn.locked(first, "block"),
 		"unlocking one thing leaves the others locked, and the episode it was read from as it was")
