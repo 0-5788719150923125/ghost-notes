@@ -4724,14 +4724,15 @@ func _obstacles(sd: PaintSkin) -> Dictionary:
 ## How deep tool [param tool], held [param contact] with its tip at [param p] pointing along [param a] (the table's space, the
 ## skin as it rests), stands in what stands over skin [param sd] ([method _obstacles] [param g]) past what that way of holding it
 ## lets it (meters; clear, none over 0) - its hairs bend, a sponge gives. Past [param stop], looked at no further.
-func _sunk(sd: PaintSkin, g: Dictionary, tool: PaintTool, contact: String, p: Vector3, a: Vector3, stop := INF) -> float:
+func _sunk(sd: PaintSkin, g: Dictionary, tool: PaintTool, contact: String, p: Vector3, a: Vector3, stop := INF,
+		press := 1.0) -> float:
 	var c := _contact(tool, contact)
 	var tip_l: Vector3 = c["tip"]
 	var grip_l: Vector3 = c["grip"]
 	var x0: Transform3D = tool.x0
 	var v0 := (x0.basis * (grip_l - tip_l)).normalized()
 	var r := Basis(Quaternion(v0, a)) if v0.dot(a) > -0.999 else Basis(Vector3.RIGHT, PI)
-	return _sunk_node(sd, g, tool, contact, Transform3D(r, p - r * (x0 * tip_l)) * x0, 1.0, stop)
+	return _sunk_node(sd, g, tool, contact, Transform3D(r, p - r * (x0 * tip_l)) * x0, press, stop)
 
 
 ## How deep tool [param tool], its node at [param x] (the table's space, the skin as it rests), stands in what stands over skin
@@ -4860,9 +4861,10 @@ static func _ways_round(about: Array, want: Vector3, contact: String) -> Array:
 ## How tool [param tool] is held at (x, y) millimeters of skin [param si] by [param contact], its tip on the surface, its own
 ## surface in nothing: the way it points nearest how a hand holds it there ([method _held_axis]), each other way tried costing its
 ## turn ([constant CLEAR_TURN]) and how far it must stand off the surface, back along itself, to be clear ([method _sunk]) -
-## `Vector4(axis (the holder's space), off (meters))`. Pressed in as far as it ever is; a brush drawn [param pull] leaning the way
-## it goes.
-func _cleared(si: int, xy: Vector2, tool: PaintTool, contact: String, pull := Vector2.ZERO) -> Vector4:
+## `Vector4(axis (the holder's space), off (meters))`. Pressed in as far as it ever is at [param press] (a press put in where the
+## first missed goes [constant PRESS_HARD] as deep, and is drawn kept out at that depth - [method _kept_out]); a brush drawn
+## [param pull] leaning the way it goes.
+func _cleared(si: int, xy: Vector2, tool: PaintTool, contact: String, pull := Vector2.ZERO, press := 1.0) -> Vector4:
 	var sd := skins[si]
 	var g := _obstacles(sd)
 	var on := at_mm(si, xy)
@@ -4873,11 +4875,11 @@ func _cleared(si: int, xy: Vector2, tool: PaintTool, contact: String, pull := Ve
 	var hw: Transform3D = sd.rest_world
 	var n := (hw.basis * n_l).normalized()
 	var base: Vector3 = hw * (on[0] as Vector3) + n * TOUCH
-	var give := float(_contact(tool, contact)["give"])
+	var give := float(_contact(tool, contact)["give"]) * press
 	var sponge := tool.kind == "sponge"
 	var sunk := func(ax_l: Vector3, off: float, stop: float) -> float:
 		var ax := (hw.basis * ax_l).normalized()
-		return _sunk(sd, g, tool, contact, base + ax * off - (ax if sponge else n) * give, ax, stop)
+		return _sunk(sd, g, tool, contact, base + ax * off - (ax if sponge else n) * give, ax, stop, press)
 	if float(sunk.call(want, 0.0, 0.0)) <= 0.0:
 		return Vector4(want.x, want.y, want.z, 0.0)
 	var front: Vector3 = (sd.surface as Dictionary)["front"]
@@ -4949,6 +4951,8 @@ func _held_keys(si: int, prog: Dictionary, tool: PaintTool, contact: String) -> 
 				hard = maxf(hard, float((all_keys[kj] as Array)[4]))
 				kj += 1
 			var hard_press := hard > PRESS_HARD - 0.01
+			# (...held clear as deep as it presses there: a hard press held as a light one is drawn lifted out of the face)
+			var deep := hard if hard_press and tool.kind != "brush" else 1.0
 			# (...held by the side it was laid with, where a program laid from the picture says - [method _from_picture])
 			var chosen := int((prog.get("way_at", {}) as Dictionary).get(xy, 0))
 			var mk := "%d|%s|%s|%s|%s|%s|%d" % [si, xy, contact, tool.ch, hard_press, pull, chosen]
@@ -4957,23 +4961,24 @@ func _held_keys(si: int, prog: Dictionary, tool: PaintTool, contact: String) -> 
 				last_way = (_clear_memo[mk] as Array)[1]
 			elif chosen > 0 and tool.contacts.has(String(WAYS[chosen])):
 				var sk := "%d|%s|%s|%s" % [si, tool.ch, String(WAYS[chosen]), xy]
-				last = _side_held[sk] if _side_held.has(sk) else _cleared(si, xy, tool, String(WAYS[chosen]))
+				last = _side_held[sk] if _side_held.has(sk) and deep == 1.0 \
+					else _cleared(si, xy, tool, String(WAYS[chosen]), Vector2.ZERO, deep)
 				last_way = chosen
 				# (...a face that would stand off a ridge - a nose - further than [constant FLAT_MOST] by its corner, where that
 				# costs less, as a face held the tool's own way is below)
 				if String(WAYS[chosen]) == "face" and last.w > FLAT_MOST \
 					and tool.contacts.has("corner"):
-					var by_corner := _cleared(si, xy, tool, "corner")
+					var by_corner := _cleared(si, xy, tool, "corner", Vector2.ZERO, deep)
 					if _held_cost(si, xy, tool, "corner", by_corner) < _held_cost(si, xy, tool, "face", last):
 						last = by_corner
 						last_way = 1
 				_clear_memo[mk] = [last, last_way]
 			else:
-				last = _cleared(si, xy, tool, contact, pull)
+				last = _cleared(si, xy, tool, contact, pull, deep)
 				last_way = 0
 				if contact == "face" and (tool.kind == "sponge" or tool.flat) and last.w \
 					> FLAT_MOST:
-					var by_corner := _cleared(si, xy, tool, "corner")
+					var by_corner := _cleared(si, xy, tool, "corner", Vector2.ZERO, deep)
 					if _held_cost(si, xy, tool, "corner", by_corner) < _held_cost(si, xy, tool, contact, last):
 						last = by_corner
 						last_way = 1
@@ -4989,7 +4994,7 @@ func _held_keys(si: int, prog: Dictionary, tool: PaintTool, contact: String) -> 
 						var wn: String = WAYS[w]
 						if wn == own or not tool.contacts.has(wn):
 							continue
-						var by_way := _cleared(si, xy, tool, wn)
+						var by_way := _cleared(si, xy, tool, wn, Vector2.ZERO, deep)
 						var m := _press_miss(si, xy, tool, wn, by_way, hard)
 						if m < miss - REACH_BETTER:
 							miss = m
