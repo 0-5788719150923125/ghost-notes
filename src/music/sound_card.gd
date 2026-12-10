@@ -1667,7 +1667,7 @@ const STEPS := {
 	"mix": {"label": "Mix", "blurb": "The song rendered from its parts and the lines sung.",
 		"rules": "sound/song", "again": true, "local": true},
 	"sound:K": {"label": "Sound", "blurb": "A sound the script's marks ask for, made by a designer as a synth patch.",
-		"rules": "sound/designer", "again": true, "by": "sound designer"},
+		"rules": "sound/designer", "again": true, "by": "composer"},
 }
 
 

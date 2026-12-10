@@ -39,6 +39,36 @@ static func rows(own: Dictionary, before: Dictionary, pictures: PropPictures) ->
 	return out
 
 
+## The carried things of [param own] begun from [param before] still listed and unlocked: what Clear unlocked takes off.
+static func unlocked(own: Dictionary, before: Dictionary) -> Array[String]:
+	var off: Array = own.get("off", []) if own.get("off") is Array else []
+	var out: Array[String] = []
+	for t: Variant in _things(before):
+		var name := String((t as Dictionary).get("name", "")) if t is Dictionary else ""
+		if not name.is_empty() and not off.has(name) and not EpisodeOwn.locked(own, name, false):
+			out.append(name)
+	return out
+
+
+## What a Props section's add button does on an episode whose own is [param own], begun from [param before], before its table
+## is set ([method PropSection.adds]): with Clear unlocked beside it while an unlocked thing is carried.
+static func adds(own: Dictionary, before: Dictionary) -> Dictionary:
+	var out := {"label": "+ Add a prop", "verb": "Use",
+		"tip": "Use it on this episode's table: Generate sets it there, placed by the set dresser."}
+	if not unlocked(own, before).is_empty():
+		out["clears"] = {"label": "Clear unlocked",
+			"tip": "Take every unlocked prop off this episode's list: Generate sets the table without them. Locked ones stay."}
+	return out
+
+
+## [param own] with every unlocked carried thing taken off ([method unlocked], [method EpisodeOwn.with_off]).
+static func cleared(own: Dictionary, before: Dictionary) -> Dictionary:
+	var out := own
+	for name: String in unlocked(own, before):
+		out = EpisodeOwn.with_off(out, name)
+	return out
+
+
 ## The props put on in [param own] ([method EpisodeOwn.with_added]): each `{name, thing, materials}` that has a thing.
 static func added(own: Dictionary) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []

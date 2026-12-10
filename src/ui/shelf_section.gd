@@ -104,7 +104,8 @@ func turns() -> bool:
 
 ## What adding an offer does where the Dex was opened from, said on the button and its tooltip: `{label, verb, tip}`, {} where
 ## nothing takes it (the Dex opened on its own). A Props section's may name the `shelf` its card's add button opens the Dex on, in
-## place of itself.
+## place of itself, and `clears` (`{label, tip}`), a button beside it that takes off every unlocked prop ([method
+## PropSection.clear]).
 func adds() -> Dictionary:
 	return {}
 

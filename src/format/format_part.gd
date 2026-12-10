@@ -130,7 +130,7 @@ const PARTS := {
 		"blurb": "The world's eye turned to what the show attends to: looks the format hands it, settled so each is seen, the eye resting on the whole view between."},
 	"head": {"label": "Head", "script": "res://src/world/head_part.gd",
 		"blurb": "The world's eye as a person's head, performed over the words from the show's phrases and the ones its script calls."},
-	"hands": {"label": "Hands", "script": "res://src/legacy/bespoke/hands_part.gd", "roles": ["sound_designer"],
+	"hands": {"label": "Hands", "script": "res://src/legacy/bespoke/hands_part.gd", "roles": ["composer"],
 		"blurb": "What hands nobody sees work in the world: its things by the kind of surface each is, and which things each verb takes."},
 	"world": {"label": "World", "script": "res://src/world/world_part.gd",
 		"blurb": "The 3D world it is seen in: the node it is built under, its background and ambient light, its exposure and the eye that sees it."},

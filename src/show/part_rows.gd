@@ -416,9 +416,10 @@ func _keep_own(own: Dictionary) -> void:
 		push_warning("ghost: what the episode keeps of its own was not kept: " + err)
 
 
-## Whether a new episode keeps [param thing] ([EpisodeOwn]); every thing is kept where no episode keeps its own.
-func locked(thing: String) -> bool:
-	return not keeps_own() or EpisodeOwn.locked(EpisodeOwn.read(_episode), thing)
+## Whether a new episode keeps [param thing] ([EpisodeOwn]): as a hand locked or unlocked it, else [param by_default] (a prop is
+## unlocked until locked; a sound class passes true); every thing is kept where no episode keeps its own.
+func locked(thing: String, by_default := false) -> bool:
+	return not keeps_own() or EpisodeOwn.locked(EpisodeOwn.read(_episode), thing, by_default)
 
 
 ## [param thing] locked ([param on]: the next episode keeps it) or unlocked in the episode up now. "" done, else why not.
@@ -429,15 +430,15 @@ func set_locked(thing: String, on: bool) -> String:
 
 
 ## Whether [param thing] is to be made anew for the episode up now: carried from the one before, unlocked
-## ([method EpisodeOwn.to_replace]).
-func to_replace(thing: String) -> bool:
-	return keeps_own() and EpisodeOwn.to_replace(EpisodeOwn.read(_episode), thing)
+## ([method EpisodeOwn.to_replace]; [param by_default] as [method locked] has it).
+func to_replace(thing: String, by_default := false) -> bool:
+	return keeps_own() and EpisodeOwn.to_replace(EpisodeOwn.read(_episode), thing, by_default)
 
 
 ## [param thing] made anew for the episode up now (another chosen, designed or refined): nothing carried is to replace it, and
 ## its entries go with the make it replaces ([method EpisodeOwn.made_anew]).
-func made_anew(thing: String) -> void:
-	if to_replace(thing):
+func made_anew(thing: String, by_default := false) -> void:
+	if to_replace(thing, by_default):
 		_keep_things()
 		var own := EpisodeOwn.made_anew(EpisodeOwn.read(_episode), thing)
 		_keep_own(own)

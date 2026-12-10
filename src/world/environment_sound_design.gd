@@ -48,7 +48,7 @@ func _init(folder: String) -> void:
 		var tools := EnvironmentSoundTools.new()
 		tools.text = t
 		tools.hear = hear
-		return tools, "sound_designer")
+		return tools, "composer")
 
 
 ## The element as it stands, {} where nobody holds it.

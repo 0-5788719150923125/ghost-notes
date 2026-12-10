@@ -232,9 +232,9 @@ func _apart() -> bool:
 	held.text = "The cat sat."
 	again.read_text = held.read
 	again.rules = "sound/designer"
-	again.role = "sound_designer"
+	again.role = "composer"
 	var side := again.aside()
-	_ok(String(side.read_text.call()) == "The cat sat." and side.rules == "sound/designer" and side.role == "sound_designer",
+	_ok(String(side.read_text.call()) == "The cat sat." and side.rules == "sound/designer" and side.role == "composer",
 		"the aside works on the same text, by the same rules and role")
 	_ok(WriterChat.replay([app], true).contains("THE APP: ") and not WriterChat.replay([you]).contains("THE APP"),
 		"an aside's words are the app's in a replay (control: a person's are the author's)")

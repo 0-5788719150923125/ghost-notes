@@ -276,7 +276,7 @@ func _card() -> void:
 	var second: PipelineRow = rows[1]
 	_ok(String(first.state) == "made" and String(second.state) == "missing" and beside.pipeline().missing(),
 		"a sound with its file is made and one never made is missing (%s, %s)" % [first.state, second.state])
-	_ok(beside.pipeline().make_tip().contains("sound designer") and not beside.pipeline().make_tip().contains("song"),
+	_ok(beside.pipeline().make_tip().contains("composer") and not beside.pipeline().make_tip().contains("song"),
 		"Generate's tip names who makes the sounds, and no song where there is none: %s" % beside.pipeline().make_tip())
 	beside.queue_free()
 	alone.queue_free()

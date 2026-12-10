@@ -26,7 +26,7 @@ const ROLES := {
 		"blurb": "Paints every picture the note has: the Pictures card's, an episode's, the references', a cartoon's sets and puppets, and the thumbnail."},
 	"designer": {"label": "Designer", "kind": "text", "agent": "claude",
 		"blurb": "Designs the things a show sets down - a prop, a role's make, a table and its cloths, a head's phrases, a pop-up's spreads, an ornament or a texture, a character's 3D figure - and refines them in a conversation."},
-	"sound_designer": {"label": "Sound designer", "kind": "text", "agent": "claude",
+	"composer": {"label": "Composer", "kind": "text", "agent": "claude",
 		"blurb": "Designs what is heard as numbers it listens to: each sound effect, a heard element round the scene, a studio act's sound, a delivery."},
 	"animator": {"label": "Animator", "kind": "text", "agent": "claude",
 		"blurb": "Writes the actions 3D figures act - key poses on a timeline, for every figure of a class - and works on them with you in a figure's view, seeing each take on the figure."},
@@ -59,9 +59,12 @@ const OLD := [
 	{"block": "illustrations", "key": "painter", "roles": ["painter"]},
 	{"block": "youtube", "key": "thumbnail_writer", "roles": ["writer"]},
 	{"block": "youtube", "key": "thumbnail_painter", "roles": ["painter"]},
-	{"block": "sound", "key": "designer", "roles": ["sound_designer"]},
+	{"block": "sound", "key": "designer", "roles": ["composer"]},
 	{"block": "direction", "key": "writer", "roles": ["writer"]},
 ]
+
+## Roles a note may still keep under an older key, by that key: read as the role they became.
+const RENAMED := {"sound_designer": "composer"}
 
 ## Says a choice changed or another note opened: what shows a role draws it again.
 class Feed extends RefCounted:
@@ -84,9 +87,10 @@ static func feed() -> Feed:
 static func take(block: Variant) -> void:
 	_held = {}
 	if block is Dictionary:
-		for r: Variant in block:
-			if ROLES.has(r) and not is_app(String(r)) and block[r] is Dictionary:
-				_held[r] = _choice((block[r] as Dictionary), String(r))
+		for k: Variant in block:
+			var r := String(RENAMED.get(k, k))
+			if ROLES.has(r) and not is_app(r) and block[k] is Dictionary and not (r != k and block.has(r)):
+				_held[r] = _choice((block[k] as Dictionary), r)
 	feed().changed.emit()
 
 

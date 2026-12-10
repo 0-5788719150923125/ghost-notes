@@ -479,7 +479,7 @@ A note that makes its own sound: the theory and the banks a song is composed fro
 - [`sound_library.gd`](../src/music/sound_library.gd) **SoundLibrary** - sound effects kept to use on any note (`SoundEffects`)
 - [`sound_shelf.gd`](../src/music/sound_shelf.gd) **SoundShelf** - the sound effects kept for every note on the Dex's shelves (`KeptShelf`, `SoundLibrary`)
 - [`sound_timeline.gd`](../src/music/sound_timeline.gd) **SoundTimeline** - a composed Sound's score as the one `Timeline`
-- [`sound_tools.gd`](../src/music/sound_tools.gd) **SoundTools** - what a sound designer can do to one sound's patch while it works on it with the author (`WriterChat`)
+- [`sound_tools.gd`](../src/music/sound_tools.gd) **SoundTools** - what a composer can do to one sound's patch while it works on it with the author (`WriterChat`)
 
 ### `export/` - Export
 

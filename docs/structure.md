@@ -9,7 +9,7 @@ Written from `FOLDERS` and `UPWARD` in [docs.py](../docs.py), which holds the co
 
 Between scripts today: 1465 references inside a folder, 2958 down the stack, 0 up it.
 
-Where the code is: `legacy/bespoke/` 82,147 lines, `world/` 101,962 lines, `data/` 5,178 lines of JSON. A conversion from `legacy/bespoke/` lowers the first by more than it raises the other two (next/bespoke.md).
+Where the code is: `legacy/bespoke/` 82,144 lines, `world/` 101,992 lines, `data/` 5,178 lines of JSON. A conversion from `legacy/bespoke/` lowers the first by more than it raises the other two (next/bespoke.md).
 
 ## The stack, top first
 
@@ -209,4 +209,4 @@ Godot compiles a script with every script it names by class or preload, wherever
 | launch | builds | scripts | lines |
 | --- | --- | --- | --- |
 | the phone shell | `app/main`, `app/phone_shell` | 123 | 42,936 |
-| the desktop's notes list | `app/main`, `app/chrome`, `app/notes_list`, `app/showcase`, `app/auto_docs` | 177 | 66,645 |
+| the desktop's notes list | `app/main`, `app/chrome`, `app/notes_list`, `app/showcase`, `app/auto_docs` | 177 | 66,649 |

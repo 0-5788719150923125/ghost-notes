@@ -121,7 +121,7 @@ func _brings(name: String, panel: SidePanel) -> void:
 
 
 ## A note's own panel: a note with a Sound (a song file) and a format, made in a folder of the test's own. Its
-## components are cards - the Body, the Agents card standing beside the Sound (its sound designer) above it, the
+## components are cards - the Body, the Agents card standing beside the Sound (its composer) above it, the
 ## Sound, the Format - keyed by the note's panel, a chip each.
 func _note_panel() -> void:
 	var keep := NoteStore.root

@@ -7,7 +7,7 @@ extends Node
 ##   and nothing else ([method Components.standing]; control: a note of words and a voice has no Agents card), and "+" offers it
 ##   only where it stands beside nothing (control: not on a Table show, where it stands already);
 ## - its rows are the roles the note's components hand work to, the Writer (every note's words' Refine…) and the assistant: a
-##   Table show's writer, painter and designer, its Sound's sound designer, and no rigger (shown in a format that names none); the
+##   Table show's writer, painter and designer, its Sound's composer, and no rigger (shown in a format that names none); the
 ##   Format's narrowed to the format shown, followed as it changes (control: the Studio's are not the Letter's); the Pictures
 ##   that come with a format shown with no pictures hand no work, so beside a voice the card stands away (control: a format
 ##   that shows pictures, the Painter);
@@ -44,9 +44,9 @@ func _run() -> void:
 		return _finish()
 	add_child(card)
 	await get_tree().process_frame
-	_ok(card.in_use() == ["writer", "painter", "designer", "sound_designer", "assistant"],
+	_ok(card.in_use() == ["writer", "painter", "designer", "composer", "assistant"],
 		"a Table show's roles, its Sound's and the assistant (%s)" % str(card.in_use()))
-	_ok(card.row("writer").visible and card.row("designer").visible and card.row("sound_designer").visible
+	_ok(card.row("writer").visible and card.row("designer").visible and card.row("composer").visible
 		and not card.row("rigger").visible, "its rows are the roles in use, no other")
 	_ok(card.row("assistant").visible and card._app_head.visible and card.row("assistant").get_parent() == card
 		and card.row("writer").get_parent() == card._list, "the assistant's row is every note's, under its own head")
@@ -81,9 +81,9 @@ func _run() -> void:
 	Director.pin_format("letter", self)
 	await get_tree().process_frame
 	var letter := fmt.in_use()
-	_ok(studio.has("designer") and studio.has("sound_designer") and not studio.has("rigger"),
+	_ok(studio.has("designer") and studio.has("composer") and not studio.has("rigger"),
 		"the Studio's roles are its parts' (%s)" % str(studio))
-	_ok(letter.has("writer") and letter.has("painter") and not letter.has("sound_designer") and letter != studio,
+	_ok(letter.has("writer") and letter.has("painter") and not letter.has("composer") and letter != studio,
 		"control: the Letter's are its own, followed as the format changes (%s)" % str(letter))
 	fmt.free()
 

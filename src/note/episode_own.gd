@@ -6,10 +6,10 @@ class_name EpisodeOwn
 ## value`; `things`, its entries of each facet the format names so (`things.placed`: how each thing on the desk is turned, placed
 ## and sized; `things.moved`: where each of the studio's is moved), store-shaped (`{thing: {facet: {property: value}}}`,
 ## [Things]); `locked` and `unlocked`, what a hand locked (kept from episode to episode) and unlocked (made anew) - a thing in
-## neither stands as its kind's default says ([method locked]: a table's props unlocked, an environment's elements locked);
-## `off`, the things carried from the episode before that a hand took off this one before it was set; `added`, the props a hand
-## put on before its table is set, each a library entry `{name, thing, materials}` ([FixedTable.carried]); `from`, the episode it
-## was begun from; and `anew`, its things made anew since.
+## neither stands as its kind's default says ([method locked]: a prop unlocked in every format; an environment's elements,
+## references and sound classes locked); `off`, the things carried from the episode before that a hand took off this one before it
+## was set; `added`, the props a hand put on before its table is set, each a library entry `{name, thing, materials}`
+## ([FixedTable.carried]); `from`, the episode it was begun from; and `anew`, its things made anew since.
 ##
 ## An episode begun from another starts as that one stands ([method carry]): every setting, every entry, every lock. A carried
 ## thing that is unlocked is still there to be seen, and locked again before Generate it stays; unlocked, Generate makes another
@@ -274,9 +274,10 @@ static func without_added(own: Dictionary, name: String) -> Dictionary:
 	return out
 
 
-## Whether Generate makes another [param thing] for the episode: carried from the one before, unlocked, and not made anew since.
-static func to_replace(own: Dictionary, thing: String) -> bool:
-	return not String(own.get("from", "")).is_empty() and not locked(own, thing) \
+## Whether Generate makes another [param thing] for the episode: carried from the one before, unlocked ([param by_default] as
+## [method locked] has it), and not made anew since.
+static func to_replace(own: Dictionary, thing: String, by_default := true) -> bool:
+	return not String(own.get("from", "")).is_empty() and not locked(own, thing, by_default) \
 		and not (own.get("anew", []) as Array).has(thing)
 
 

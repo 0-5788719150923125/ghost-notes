@@ -32,7 +32,7 @@ func _init(sound_key: String, sound_words: String, note_title := "") -> void:
 		t.rendered = func(h: Dictionary) -> void:
 			heard = h
 			changed.emit()
-		return t, "sound_designer")
+		return t, "composer")
 	# what the app asked for, kept in the person's conversation before the app's had one of their own
 	chat.set_aside(func(t: Dictionary) -> bool: return String(t.get("you", "")) == _make())
 

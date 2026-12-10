@@ -44,7 +44,7 @@ func show_draft(d: Dictionary) -> void:
 
 ## The conversation kept in [param folder], told [param rules] (a `rules/` name), its tools made by [param tools]
 ## (`func(t: TextTools) -> Object`), answered by the note's [param role] ([NoteAgents]: its Designer, or for what is heard its
-## Sound designer).
+## Composer).
 func _bind(folder: String, rules: String, tools: Callable, role := "designer") -> void:
 	dir = folder
 	chat = WriterChat.at(folder)

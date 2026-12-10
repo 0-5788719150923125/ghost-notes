@@ -54,7 +54,7 @@ Source: [src/agent/text_tools.gd](../src/agent/text_tools.gd)
 
 ## A sound designer's
 
-What a sound designer can do to one sound's patch while it works on it with the author (`WriterChat`): read the patch, change a part of it, write it whole (the text's own tools, `TextTools`) and RENDER it - the patch as it stands made into sound by the music host and told back as numbers (`SoundEffects.heard_text`: its loudness, brightness and pitch over time, its onsets, how it fades). The designer hears what it made before it says it is done; a patch is checked against its words, never written once and left. It SEARCHES THE LIBRARY of sounds made before (`SoundLibrary.search`), each with its patch, to start from one that is near. Served as tools (`AgentTools`); what the designer reads of them is rules/sound/designer.yaml's.
+What a composer can do to one sound's patch while it works on it with the author (`WriterChat`): read the patch, change a part of it, write it whole (the text's own tools, `TextTools`) and RENDER it - the patch as it stands made into sound by the music host and told back as numbers (`SoundEffects.heard_text`: its loudness, brightness and pitch over time, its onsets, how it fades). The designer hears what it made before it says it is done; a patch is checked against its words, never written once and left. It SEARCHES THE LIBRARY of sounds made before (`SoundLibrary.search`), each with its patch, to start from one that is near. Served as tools (`AgentTools`); what the designer reads of them is rules/sound/designer.yaml's.
 
 Source: [src/music/sound_tools.gd](../src/music/sound_tools.gd)
 

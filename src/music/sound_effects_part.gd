@@ -2,7 +2,7 @@ extends VBoxContainer
 class_name SoundEffectsPart
 
 ## SoundEffectsPart - the Sound card's sound effects: every sound the note's `<!-- sound: words -->` marks ask for, an entry each
-## ([EntryCard]), made by the note's Sound designer ([NoteAgents]). An entry says what its sound is now (not made, its length and
+## ([EntryCard]), made by the note's Composer ([NoteAgents]). An entry says what its sound is now (not made, its length and
 ## how it fades, the designer at work) and, opened, Test (heard alone), its versions (the one picked plays), Refine… (a
 ## conversation with the designer, [TextRefine]), Make again and From the Dex… (a sound in the library used as a new version).
 ## Every sound made is in the library ([SoundDesign]). Each sound not yet made is a row of the Pipeline card's ([method rows]);
@@ -39,7 +39,7 @@ var _shown := {}                 # key -> the line last shown
 func _init() -> void:
 	add_theme_constant_override("separation", 6)
 	var head := Controls.label("Sound effects", 12)
-	head.tooltip_text = "The sounds the note's script asks for with a sound mark, each made from its words by the note's Sound designer (its Agents card)."
+	head.tooltip_text = "The sounds the note's script asks for with a sound mark, each made from its words by the note's Composer (its Agents card)."
 	head.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(head)
 	_empty = Label.new()
@@ -284,6 +284,6 @@ func stop() -> void:
 
 
 func _generate(key: String, words: String) -> void:
-	var why := _design(key, words).generate(NoteAgents.pick("sound_designer"))
+	var why := _design(key, words).generate(NoteAgents.pick("composer"))
 	if not why.is_empty():
 		noted.emit("⚠  " + why)

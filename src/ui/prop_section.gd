@@ -72,6 +72,11 @@ func remove(_key: String) -> String:
 	return "nothing here takes it off"
 
 
+## Every unlocked prop taken off at once: the button its [method adds] names in `clears`. "" done, else why not.
+func clear() -> String:
+	return "nothing here takes props off"
+
+
 ## Row [param key] locked ([param on]: the next episode keeps it) or unlocked: its padlock pressed. "" done, else why not.
 func set_locked(_key: String, _on: bool) -> String:
 	return "nothing here is kept from one episode to the next"

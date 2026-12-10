@@ -98,7 +98,7 @@ const REGISTRY := {
 	"sound": {"label": "Sound", "family": &"sound",
 		"blurb": "What the show is heard with: a song from a file or composed for the note - its parts synthesized from first principles, its words sung, a song file's patterns taken as its own - and the sound effects its script asks for, each made from its words. Beside a voice reading the note, the sound effects alone.",
 		"needs": [], "provides": ["audio"], "requires": [], "slots": [], "workspace": "",
-		"capabilities": ["stage", "subprocess", "ffmpeg", "python:music", "python:voice"], "roles": ["sound_designer"],
+		"capabilities": ["stage", "subprocess", "ffmpeg", "python:music", "python:voice"], "roles": ["composer"],
 		"marks": [], "block": "sound", "card": "sound", "script": "res://src/music/sound_card.gd",
 		"brought_by": "<!--\\s*sound\\s*:"},
 	"scenes": {"label": "Scenes", "family": &"picture",
@@ -126,7 +126,7 @@ const REGISTRY := {
 		"blurb": "What the note is shown in - Auto (the seeded show), full frame, a comic, a novel, a notebook, a tablet, a letter or a dispatch desk; a table show at its table or a desk - and that format's settings.",
 		"needs": ["picture"], "provides": ["places"], "requires": ["scenes"], "slots": ["presentation"], "workspace": "",
 		"capabilities": ["forward_plus"], "marks": ["typography", "tablet", "letter", "dispatch"], "block": "format",
-			"card": "format", "roles": ["writer", "painter", "designer", "sound_designer", "rigger"], "roles_by": "format",
+			"card": "format", "roles": ["writer", "painter", "designer", "composer", "rigger"], "roles_by": "format",
 		"script": "res://src/show/format_card.gd"},
 	# The note's pictures, one card: whatever presents the note, its pictures are painted, stepped between or imported
 	# here; which marks are pictures is the format's to say (Format.pictures_of). It comes with the Format, standing
@@ -233,7 +233,7 @@ const REGISTRY := {
 	# Who does each job the note's agents do, a row a role ([NoteAgents]): standing beside whatever names roles, attached by
 	# itself with "+" where nothing does. Its roles are its hosts'; the note's own words' Refine is the Writer on every note.
 	"agents": {"label": "Agents", "family": &"agents",
-		"blurb": "Who does each job agents do for the note - its writer, painter, designer, sound designer and rigger - each the agent, the model it runs and how hard it thinks; and the assistant every note shares.",
+		"blurb": "Who does each job agents do for the note - its writer, painter, designer, composer and rigger - each the agent, the model it runs and how hard it thinks; and the assistant every note shares.",
 		"needs": [], "provides": [], "requires": [], "stands_with": "roles", "slots": [], "workspace": "",
 		"capabilities": ["subprocess"], "marks": [], "block": "agents", "card": "agents",
 		"script": "res://src/show/agents_card.gd"},

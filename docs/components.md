@@ -65,7 +65,7 @@ By family - the color a component's card, chip and marks are drawn in.
 
 ### Agents
 
-- **Agents** (`agents`) - Who does each job agents do for the note - its writer, painter, designer, sound designer and rigger - each the agent, the model it runs and how hard it thinks; and the assistant every note shares.
+- **Agents** (`agents`) - Who does each job agents do for the note - its writer, painter, designer, composer and rigger - each the agent, the model it runs and how hard it thinks; and the assistant every note shares.
   - asks for `subprocess`; kept in `agents:`
 
 ### Voice

@@ -116,7 +116,8 @@ func rows() -> Array:
 				"picture": pics.of(h, thing, mats), "on": list == "things", "on_tip": ON_TIP, "verbs": verbs,
 				"remove_tip": "Take it off this episode's table for good: the table is then yours, as unticking it makes it."})
 			if list == "things" and _keeps_own():
-				_lock(out[-1], name)
+				out[-1]["locked"] = EpisodeOwn.locked(EpisodeOwn.read(card._episode.dir), name, false)
+				out[-1]["lock_tip"] = PropSection.lock_tip(out[-1]["locked"], false, CarriedProps.ANEW)
 	var models := _read_models()
 	for kind: Variant in ["place", "figure"]:
 		var by: Dictionary = models.get(kind, {})
@@ -140,13 +141,6 @@ func rows() -> Array:
 ## TableEpisode.own_set]).
 func _keeps_own() -> bool:
 	return card._episode != null and not card._episode.own_set()
-
-
-## [param row] given its padlock: thing [param name] locked by a hand or not in the open episode.
-func _lock(row: Dictionary, name: String) -> void:
-	var on := EpisodeOwn.locked(EpisodeOwn.read(card._episode.dir), name, false)
-	row["locked"] = on
-	row["lock_tip"] = PropSection.lock_tip(on, false, CarriedProps.ANEW)
 
 
 ## The table of the episode the open one was begun from, read again only when that changes; {} for none.
@@ -716,10 +710,13 @@ func adds() -> Dictionary:
 	if card._episode != null and card._episode.has("table"):
 		return {"label": "+ Add a prop", "verb": "Use",
 			"tip": "Use it on this episode's table, at the middle of the reading - the table is then yours, to move it where it goes."}
-	if _keeps_own():
-		return {"label": "+ Add a prop", "verb": "Use",
-			"tip": "Use it on this episode's table: Generate sets it there, placed by the set dresser."}
-	return {}
+	return CarriedProps.adds(EpisodeOwn.read(card._episode.dir), _before()) if _keeps_own() else {}
+
+
+func clear() -> String:
+	if card._episode == null or card._episode.has("table") or not _keeps_own():
+		return "only an episode not yet set clears its unlocked props"
+	return EpisodeOwn.write(card._episode.dir, CarriedProps.cleared(EpisodeOwn.read(card._episode.dir), _before()))
 
 
 func add(key: String) -> String:

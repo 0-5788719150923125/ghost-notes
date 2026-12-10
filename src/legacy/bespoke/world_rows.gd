@@ -929,7 +929,7 @@ func _put_sound(cls: String, value: Dictionary, note: String) -> void:
 	var row: Dictionary = (_held.get("sounds", {}) as Dictionary).duplicate(true)
 	row[cls] = ref
 	_keep("sounds", row)
-	_parts_rows.made_anew(SoundClasses.LOCK + cls)
+	_parts_rows.made_anew(SoundClasses.LOCK + cls, true)
 	_ask_after_plan = true
 
 
@@ -960,7 +960,7 @@ func attach_sound(name: String) -> void:
 
 ## Whether the next episode keeps sound [param cls] ([EpisodeOwn]).
 func sound_locked(cls: String) -> bool:
-	return _parts_rows.locked(SoundClasses.LOCK + cls)
+	return _parts_rows.locked(SoundClasses.LOCK + cls, true)
 
 
 ## Each sound carried unlocked from the episode before, on Generate: another of it where an act still calls it (a new seed, as
@@ -973,7 +973,7 @@ func _sounds_anew() -> void:
 	var put := false
 	for k: Variant in row.keys():
 		var lock := SoundClasses.LOCK + String(k)
-		if not _parts_rows.to_replace(lock) or SoundClasses.is_off(row, String(k)):
+		if not _parts_rows.to_replace(lock, true) or SoundClasses.is_off(row, String(k)):
 			continue
 		if called.has(k):
 			var ref := SoundClasses.refer(String(k), {"words": "", "seed": randi() % 1000000}, "made anew")
@@ -982,7 +982,7 @@ func _sounds_anew() -> void:
 			row[k] = ref
 		else:
 			row.erase(k)
-		_parts_rows.made_anew(lock)
+		_parts_rows.made_anew(lock, true)
 		put = true
 	if put:
 		_keep("sounds", row)
@@ -994,7 +994,7 @@ func chat_for(cls: String) -> WriterChat:
 	if cls.is_empty():
 		return null
 	var chat := WriterChat.at(TextRefine.folder_for(_folder, "sound-" + Manuscript.slug(cls)))
-	chat.role = "sound_designer"
+	chat.role = "composer"
 	chat.read_text = func() -> String: return String(sound_of(cls)["words"])
 	chat.apply = func(at: int, gone: int, put: String) -> void:
 		var v := sound_of(cls)
@@ -1178,7 +1178,7 @@ func _sound_row(cls: String, r: PipelineRow) -> void:
 	var planned := not keys_of_sound(cls).is_empty()
 	if r.state == "failed":
 		r.said = why_sound(cls)
-	elif _parts_rows.to_replace(SoundClasses.LOCK + cls):
+	elif _parts_rows.to_replace(SoundClasses.LOCK + cls, true):
 		r.said = "from episode #%s, unlocked: Generate makes another of it for this episode where an act calls it, else takes it off (lock it on the Sound card to keep it)" \
 			% carried_from()
 	elif r.state == "queued" and _take.is_empty():

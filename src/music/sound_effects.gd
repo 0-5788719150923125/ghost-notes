@@ -2,7 +2,7 @@ extends RefCounted
 class_name SoundEffects
 
 ## SoundEffects - the sounds a note's `<!-- sound: words -->` marks ask for, made from their words: a
-## sound designer writes a PATCH - a recipe of the one sound schema the synthesizer reads (data/sounds/), `{play: "patch",
+## composer writes a PATCH - a recipe of the one sound schema the synthesizer reads (data/sounds/), `{play: "patch",
 ## ...}`, its sources and fields the set's rows ([member SOURCES], [member FIELDS]) - and the music host makes it into
 ## sound (hosts/music/sound.py), heard by the show as what it made. Each sound is kept by its words' key ([method key_of]) in a
 ## folder of its own under [member root]: its versions by the one keeper ([KeptVersions], [member KEPT]: each a patch, beside

@@ -49,7 +49,7 @@ func _init(folder: String, delivery: String) -> void:
 		var tools := DeliveryTools.new()
 		tools.text = t
 		tools.hear = hear
-		return tools, "sound_designer")
+		return tools, "composer")
 
 
 func _spec() -> Dictionary:

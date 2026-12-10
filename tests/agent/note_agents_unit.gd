@@ -66,12 +66,15 @@ func _held() -> void:
 
 
 func _kept() -> void:
-	NoteAgents.take({"sound_designer": {"agent": "codex", "model": "", "effort": "medium"}})
+	NoteAgents.take({"sound_designer": {"agent": "codex", "model": "", "effort": "low"}})
+	_ok(NoteAgents.pick("composer")["effort"] == "low" and not NoteAgents.block().has("sound_designer"),
+		"a role kept under its older key is read as the role it became, and written under its new one")
+	NoteAgents.take({"composer": {"agent": "codex", "model": "", "effort": "medium"}})
 	var b := NoteAgents.block()
 	var note_roles: Array = NoteAgents.ROLES.keys().filter(func(r: String) -> bool: return not NoteAgents.is_app(r))
 	_ok(b.keys() == note_roles and not b.has("assistant"), "the block names every role of the note's, never the app's (%s)"
 		% str(b.keys()))
-	_ok(b["sound_designer"] == {"agent": "codex", "model": "", "effort": "medium"} and b["writer"]
+	_ok(b["composer"] == {"agent": "codex", "model": "", "effort": "medium"} and b["writer"]
 		== NoteAgents.default_of("writer"),
 		"each written whole, as chosen")
 	_ok(NoteAgents.note_defaults().keys() == note_roles, "the defaults name the same roles")
@@ -98,7 +101,7 @@ func _adopted() -> void:
 	_ok(own.get("painter") == {"agent": "grok", "model": "", "effort": ""}, "the table's painter is its Painter")
 	_ok(own.get("rigger") == {"agent": "grok", "model": "", "effort": "low"},
 		"a role two cards chose takes the first listed: the cartoon's writer rigs, the table's writes")
-	_ok(own.get("sound_designer") == {"agent": "codex", "model": "", "effort": "low"} and not own.has("refiner"),
+	_ok(own.get("composer") == {"agent": "codex", "model": "", "effort": "low"} and not own.has("refiner"),
 		"the Sound card's designer moves into its role, and the Direction's writer is the Writer the table's came first for")
 	var direction := NoteAgents.adopted({"direction": {"text": "Words.", "writer": "grok", "writer_effort": "high"}})
 	_ok((direction[NoteAgents.KEY] as Dictionary).get("writer") == {"agent": "grok", "model": "", "effort": "high"},

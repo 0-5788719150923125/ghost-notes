@@ -234,7 +234,15 @@ func _lay_out(drawn: Array, anew := false) -> void:
 		if not adds.is_empty():
 			var add := Controls.button(String(adds.get("label", "+ Add a prop")), String(adds.get("tip", "")),
 				open_shelf.bind(adds["shelf"] if adds.get("shelf") is PropSection else sec))
-			want.append(add)
+			var clears: Dictionary = adds.get("clears", {}) if adds.get("clears") is Dictionary else {}
+			if clears.is_empty():
+				want.append(add)
+			else:
+				var both := HBoxContainer.new()
+				both.add_child(add)
+				both.add_child(Controls.button(String(clears.get("label", "Clear unlocked")), String(clears.get("tip", "")),
+					func() -> void: _said(sec.clear())))
+				want.append(both)
 		for g: Variant in (d[1] as Array):
 			var key := String((g as Dictionary)["key"])
 			var mine := rows.filter(func(r: Dictionary) -> bool: return String(r.get("group", "")) == key)
