@@ -79,7 +79,8 @@ const THING := {"type": "record", "fields": {
 	"lies": {"type": "list", "of": {"type": "vec3"},
 		"blurb": "Where it rests and how it is turned: `[[x, y, z], [deg x, y, z]]`."},
 	"layer": {"type": "whole"}, "light_round": {"type": "toggle"}, "placed_as": {"type": "key"}, "ground": {"type": "toggle"},
-	"asked": {"type": "toggle"}, "many": {"type": "toggle"}}}
+	"asked": {"type": "toggle"}, "many": {"type": "toggle"},
+	"apart": {"type": "meters", "blurb": "How far apart the things of `many` stand (none: 0.45 m)."}}}
 
 ## A light of the set's own, as the header says (a directional light reads only its name, energy, color and rotation).
 const LIGHT := {"type": "record", "fields": {
@@ -499,8 +500,8 @@ static func _stand_things(spec: Dictionary, seed: int, makes: Dictionary, places
 					_light_round(r.node, int(one["layer"]))
 
 
-## How far apart the things of many stand where their set stands them (m): each after the first that far beside the one before,
-## across, on alternate sides, until it is placed.
+## How far apart the things of many stand where their set stands them (m; a thing's own `apart` in place of it): each after the
+## first that far beside the one before, across, on alternate sides, until it is placed.
 const MANY_APART := 0.45
 
 
@@ -522,7 +523,8 @@ static func _each_of(things: Array, makes: Dictionary) -> Array:
 			one["placed_as"] = k
 			one["salt"] = "%s %s" % [String(th.get("salt", role)), k] if k != role else String(th.get("salt", role))
 			if th.get("at") is Array and i > 0:
-				one["at"] = [float(th["at"][0]) + MANY_APART * ceilf(i * 0.5) * (1.0 if i % 2 == 1 else -1.0),
+				var apart := float(th.get("apart", MANY_APART))
+				one["at"] = [float(th["at"][0]) + apart * ceilf(i * 0.5) * (1.0 if i % 2 == 1 else -1.0),
 					float(th["at"][1]), float(th["at"][2])]
 			out.append(one)
 	return out

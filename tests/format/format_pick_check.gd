@@ -127,15 +127,16 @@ func _run() -> void:
 	# remembered format; a block naming another format kept as it was until one of Table's is picked. The control: a reading's
 	# card offers none of Table's.
 	var reading_keys := Format.offered(["audio", "reading"])
-	if Format.offered(["audio", "reading", "episode"]) != ["table", "desk", "studio"] or reading_keys.has("table") \
-		or reading_keys.has("desk") or reading_keys.has("studio"):
+	if Format.offered(["audio", "reading", "episode"]) != ["table", "desk", "studio", "study"] or reading_keys.has("table") \
+		or reading_keys.has("desk") or reading_keys.has("studio") or reading_keys.has("study"):
 		print("format_pick_check: FAILED - a table show is offered %s, a reading %s"
 			% [str(Format.offered(["audio", "reading", "episode"])), str(reading_keys)])
 		fails += 1
 	var remembered := Director.format
 	var at_table := FormatCard.new({"reading": true, "provides": ["text", "audio", "reading", "episode"], "blocks": {}})
 	at_table._pick(at_table._keys.find("desk"))
-	if at_table._keys != ["table", "desk", "studio"] or String(at_table.capture().get("use", "")) != "desk" or Director.format \
+	if at_table._keys != ["table", "desk", "studio", "study"] or String(at_table.capture().get("use", "")) != "desk" \
+		or Director.format \
 		!= remembered:
 		print("format_pick_check: FAILED - a table show's pick: keys %s, block %s, remembered '%s' (was '%s')"
 			% [str(at_table._keys), str(at_table.capture()), Director.format, remembered])
@@ -195,7 +196,7 @@ func _run() -> void:
 	Director.set_frame(frame_was)
 	tall.free()
 	# The look filters, and the same three questions: a row per registry entry, each showing the live setting (an off one
-	# unset, with no ↺, where its dial lands once moved), and a dial moved that actually reaches the Director.
+	# unset at 0, with no ↺), and a dial moved that actually reaches the Director.
 	var look: SchemaForm = (ed._block_cards["look"] as FacetCard)._form
 	if not Filters.REGISTRY.keys().all(func(k: Variant) -> bool: return look.rows.has(k)):
 		print("format_pick_check: FAILED - the Look draws %d rows for %d registered filters"
@@ -206,8 +207,7 @@ func _run() -> void:
 			var k := String(key)
 			var live := Director.filter_amount(k)
 			var shown := float(look.value(k))
-			var want := live if live > 0.0 else float(Filters.REGISTRY[k]["default"])
-			if not is_equal_approx(shown, want):
+			if not is_equal_approx(shown, live):
 				print("format_pick_check: FAILED - '%s' shows %.2f, the Director holds %.2f" % [k, shown, live])
 				fails += 1
 			# An off filter's row has no ↺ and an on one has, or an inert control looks live.

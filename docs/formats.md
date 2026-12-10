@@ -17,7 +17,7 @@ host_for(incoming)   - the node an arriving scene is added to. `full` returns th
 
 A format is a Node2D mounted inside the stage SubViewport, so the stage governor stops the format and every panel viewport under it together.
 
-Defined in `data/formats/` (14 formats, read by `Format.REGISTRY` in [src/format/format.gd](../src/format/format.gd)). Select with `--format NAME`, or the Format card's picker (persisted to `user://ghost.cfg`, `[director] format`).
+Defined in `data/formats/` (15 formats, read by `Format.REGISTRY` in [src/format/format.gd](../src/format/format.gd)). Select with `--format NAME`, or the Format card's picker (persisted to `user://ghost.cfg`, `[director] format`).
 
 ## `auto` - Auto
 
@@ -123,6 +123,14 @@ Made of: [`likeness`](parts.md).
 
 Definition: [data/formats/likeness.json](../data/formats/likeness.json)
 
+## `study` - Study
+
+_A table show's episode as a reading from a thick reference work lying open on a desk - a scripture, a statute book - fetched once and kept: its real pages in two columns of numbered verses, the words read aloud lit as they are said, a leaf turned on and back by hand, the passages marked long ago highlighted and the ones never touched left clean. Round the book, the things the episode brings to the desk._
+
+Made of: [`world`](parts.md), [`set`](parts.md), [`passages`](parts.md), [`book_pages`](parts.md), [`bound_book`](parts.md), [`book_page`](parts.md), [`book_framing`](parts.md), [`page_camera`](parts.md).
+
+Definition: [data/formats/study.json](../data/formats/study.json)
+
 ## `animation` - Animation
 
 _A voiced cartoon: the Reference card's characters as puppets in front of its place, standing as a group shot stages them, their mouths on their voices, turning to whoever talks, and a camera that cuts between the group and whoever says a line as television does. Generate makes each character's puppet from its model sheet._
@@ -162,3 +170,4 @@ Each format's own (its row's `follow`), which the card's rows stand at until set
 | `letter` | `settle` 2.1 |
 | `dispatch` | `ease_in` 1.1, `settle` 1.7 |
 | `desk` | `settle` 1.6 |
+| `study` | `settle` 1.6 |

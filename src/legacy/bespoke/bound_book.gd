@@ -53,6 +53,8 @@ const FIELDS := {
 		"blurb": "Whether the book starts closed, its cover seen, and opens to the first spread: off, it lies open from the start."},
 	"turn_secs": {"label": "Leaf turn", "type": "seconds", "default": 1.6,
 		"blurb": "Seconds a leaf takes to turn."},
+	"turns_back": {"label": "Leaf turns back", "type": "toggle", "default": false,
+		"blurb": "Whether a step back of one spread turns the leaf back over (off: the book simply lies at it)."},
 	"turn_varies": {"label": "Leaf turn varies", "type": "fraction", "default": 0.0,
 		"blurb": "How far a turn's length strays from that, a share of it either way: each turn has its own, drawn from the session's seed, so some leaves go over quicker than others."},
 	"cover_margin": {"label": "Cover picture margin", "type": "fraction", "default": 0.06,
@@ -307,6 +309,7 @@ var _answers := {}
 var _leaves_by := Callable()
 var _turn_lead_by := Callable()
 var _spread_by := Callable()
+var _block_by := Callable()
 
 
 ## [member _leaves_by], [member _turn_lead_by] and [member _spread_by] from the format's parts.
@@ -317,6 +320,7 @@ func _hold_answers() -> void:
 	_leaves_by = held.call("book_place_leaves")
 	_turn_lead_by = held.call("book_turn_lead")
 	_spread_by = held.call("book_spread_wanted")
+	_block_by = held.call("book_block")
 
 
 # --- mount -------------------------------------------------------------------
@@ -943,10 +947,7 @@ func _tick_turn(delta: float) -> void:
 		book.turn_to = book.spread + 1
 		return
 	if book.turn_t >= 0.0:
-		book.turn_t += delta
-		if book.turn_t >= _turn_len:
-			book.turn_t = -1.0
-			book.spread = book.turn_to
+		book.turn_on(delta, _turn_len)
 		return
 	var want := book.spread
 	var r := pages.reading()
@@ -967,6 +968,10 @@ func _tick_turn(delta: float) -> void:
 		book.turn_to = want
 		_turn_len = turn_secs(book.spread)
 		book.turn_t = 0.0
+		book.turning_back = false
+	elif want == book.spread - 1 and bool(setting("turns_back")) and book.turn_ready.call():
+		_turn_len = turn_secs(want)
+		book.turn_back(want, _turn_len)
 	else:
 		book.spread = clampi(want, 0, maxi(0, pages.layout.spreads() - 1))
 
@@ -1272,9 +1277,10 @@ func _block_look() -> Material:
 func _place_leaves_own() -> void:
 	var n := maxi(1, pages.layout.spreads() - 1)
 	var prog := clampf(float(book.spread) / float(n), 0.0, 1.0)
-	# The stacks thicken on the read side as the chapter goes by.
-	var tl := STACK_LEAST + STACK_GROWS * prog
-	var tr := STACK_LEAST + STACK_GROWS * (1.0 - prog)
+	# The stacks thicken on the read side as the chapter goes by (a work read by reference: as its part says, `book_block`).
+	var thick := OpenBook.stacks(STACK_LEAST, STACK_GROWS, prog, _block_by.call() if _block_by.is_valid() else Vector2.ZERO)
+	var tl := thick.x
+	var tr := thick.y
 	book.stack_l.scale = Vector3(1.0, tl / BLOCK.y, 1.0)
 	book.stack_r.scale = Vector3(1.0, tr / BLOCK.y, 1.0)
 	var floor_y := FLOOR_Y

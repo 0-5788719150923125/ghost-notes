@@ -1,0 +1,525 @@
+extends FormatPart
+class_name PassagesPart
+
+## PassagesPart - a book read from by reference: a work kept a verse a line ([VerseText], fetched once from its address and kept,
+## [UrlCache]) lies open as a bound book, and the script says where it is opened, which of its words are read aloud, when a leaf
+## is turned by hand and what is marked on its pages ([PassageMarks]). A part of a book's definition beside its pages, bound book
+## and page drawn (data/formats/study.json), whose questions it answers - it names none of them:
+##
+##   - WHAT IS TYPESET (`book_text`, `book_typeset`): the pages round the passage open, in two columns ([ColumnsLayout]) - never
+##     the whole work: the section of whole chapters the passage is in ([method section_of], `section_words`), numbered as the
+##     pages they would be in the whole.
+##   - WHICH WORDS ARE THE PAGE'S (`book_printed`): the script's words are followed as they are heard ([WordMatch]); those inside
+##     a reading are the printed words of their verse and light as they are said, the speaker's own are no word of the page.
+##   - WHERE THE BOOK LIES OPEN (`book_spread_wanted`): at the passage last opened or the word last read, a leaf on or back
+##     where the script turns one by hand.
+##   - HOW THICK IT IS (`book_block`): the whole work's words over the words a page holds are its pages; its leaves, each `sheet`
+##     thick on a page `page_width` wide, are the block - shared between the two sides by how far through the work it lies open.
+##   - WHAT IS MARKED (`book_draw_image`, `book_page_state`): a passage marked long ago is highlighted wherever it shows; words
+##     the script marks are underlined from then on.
+##
+## Where the script lies is a pure function of the words heard: a render draws what the live reading drew.
+##
+## A set standing beside the book ([SetPart]: the things an episode brings to the desk) is in meters, the book in its own units (a
+## page is 1 wide): the set is scaled to the book's page ([method stood], `page_width`) and stood on its desk.
+##
+## FOR THE AGENTS WHO WRITE AN EPISODE IN ITS FORMAT it answers as a format's parts do ([method Format.answer]): the marks a
+## passage may carry ([method reader_marks]), what its reader is told of them - with the words of every passage its planned work
+## names, copied from the text ([method reader_rules], rules/table/study.md) - and what is wrong with a written passage's marks
+## ([method reader_check]: a reference the text has not, words read that are not the passage's own).
+##
+## Test: tests/world/passages_unit.gd (the section, the rows, the block, what its reader is told).
+
+const FIELDS := {
+	"source": {"label": "Text from", "type": "text", "default": "",
+		"blurb": "The web address the work is fetched from, once: a file a verse a line (`BOOK C:V words`), or a zip archive holding one."},
+	"file": {"label": "File", "type": "text", "default": "",
+		"blurb": "Where the address is an archive, the name of the file inside it (none: its largest)."},
+	"books": {"label": "Books", "type": "map", "default": {}, "of": {"type": "text"},
+		"blurb": "Each book's name by its code in the text (`MAR`: Mark): what a reference may call it and what its pages are headed."},
+	"section_words": {"label": "Section", "type": "whole", "default": 4000,
+		"blurb": "About how many words are typeset round the passage open: whole chapters, a book of fewer words whole."},
+	"page_words": {"label": "Words a page", "type": "whole", "default": 700,
+		"blurb": "How many words a page is reckoned to hold where its pages are numbered (the block's thickness is from the pages as typeset)."},
+	"page_width": {"label": "Page width", "type": "meters", "default": 0.14,
+		"blurb": "How wide one page of the real book is: what its leaves' thickness and a set beside it are measured against."},
+	"sheet": {"label": "Leaf", "type": "number", "default": 0.05,
+		"blurb": "How thick one leaf of its paper is, in millimeters (thin paper: 0.04 to 0.06)."},
+}
+
+## The rules its reader is told ([Rules]).
+const RULES := "table/study"
+## The most of one passage a reader is handed (letters), and of all a passage's work names.
+const TOLD_MOST := 2400
+const TOLD_ALL_MOST := 9000
+## A highlighter's colors, and the pen a word is underlined in.
+const HIGHLIGHTS: Array[Color] = [Color(1.0, 0.9, 0.18, 0.34), Color(1.0, 0.5, 0.68, 0.28), Color(0.5, 0.88, 0.45, 0.3)]
+const PEN := Color(0.1, 0.16, 0.5, 0.85)
+
+## The bound book (what the part that answers `the_bound_book` shares): its desk, for a set stood beside it.
+var book: OpenBook
+var _text: VerseText = null
+var _names := {}
+var _source := ""
+var _file := ""
+var _section_words := 0
+var _folio_words := 0
+var _sheet := 0.05
+var _page_width := 0.14
+var _doc := {}
+var _script := ""
+var _read: PassageMarks.Read = null
+var _subs: Object = null
+var _match := WordMatch.new()
+var _said_at := PackedInt32Array()       # each word heard -> the script's word it is (-1: none)
+var _reach := PackedInt32Array()         # ...the furthest script word heard by then
+var _read_reach := PackedInt32Array()    # ...and the furthest of them read off the page
+var _now := -1                           # the script word the voice has reached
+var _read_now := -1                      # ...and the last read off the page by then
+var _win := Vector2i(-1, -1)             # the verses typeset, first and last
+var _rows := ""                          # ...as the layout's rows
+var _lay: ColumnsLayout = null
+var _page_words := 0.0                   # the words a page holds, as first typeset
+var _sections := {}                      # a book's code -> its sections, each a Vector2i of verses
+var _task := -1
+var _box := {}
+
+
+func took_parts() -> void:
+	book = format.asked("the_bound_book")
+	_take_settings()
+	UrlCache.want(_source, _file)
+
+
+func settings_changed() -> void:
+	super.settings_changed()
+	_take_settings()
+
+
+## Its settings, read once: a frame reads these.
+func _take_settings() -> void:
+	_names = setting("books") if setting("books") is Dictionary else {}
+	_source = String(setting("source"))
+	_file = String(setting("file"))
+	_section_words = int(setting("section_words"))
+	_folio_words = int(setting("page_words"))
+	_sheet = float(setting("sheet"))
+	_page_width = float(setting("page_width"))
+	_sections.clear()
+
+
+func bind_captions(subs: Variant) -> bool:
+	super.bind_captions(subs)
+	_subs = subs as Object
+	_forget_heard()
+	return false
+
+
+func took_document(doc: Dictionary, changed: PackedStringArray) -> void:
+	_doc = doc
+	if changed.has("source") or _read == null:
+		_script = String(doc.get("source", ""))
+		_reread()
+
+
+func release() -> void:
+	super.release()
+	_subs = null
+	_let_go()
+
+
+func _exit_tree() -> void:
+	_let_go()
+
+
+## The text being read let go, never waited for ([Workers.release]): what the worker read is held for the next to ask.
+func _let_go() -> void:
+	if _task >= 0:
+		Workers.release(_task)
+	_task = -1
+
+
+func advance(_features: Variant, delta: float, bookend: float) -> void:
+	super.advance(_features, delta, bookend)
+	_take_text()
+	if _text == null or _read == null:
+		return
+	_follow()
+	_window()
+
+
+## The text, once it is fetched: read on a worker and taken as it lands; at once where pictures wait for what is built (a render,
+## a test).
+func _take_text() -> void:
+	if _text != null:
+		return
+	if _task >= 0:
+		if not WorkerThreadPool.is_task_completed(_task):
+			return
+		WorkerThreadPool.wait_for_task_completion(_task)
+		_task = -1
+		_took(_box.get("text") as VerseText)
+		return
+	var landed := UrlCache.has(_source, _file)
+	if landed:
+		_read_text()
+
+
+## The fetched text read: on a worker, or at once where pictures wait for what is built.
+func _read_text() -> void:
+	var path := UrlCache.path_of(_source, _file)
+	if ShowFeed.render_waits():
+		_took(VerseText.held(path))
+		return
+	_box = {}
+	_task = WorkerThreadPool.add_task(_read_away.bind(path, _box), false, "read a text")
+
+
+## A worker's: the text at [param path] read into [param into].
+static func _read_away(path: String, into: Dictionary) -> void:
+	into["text"] = VerseText.held(path)
+
+
+func _took(text: VerseText) -> void:
+	if text == null or text.is_empty():
+		return
+	_text = text
+	_sections.clear()
+	_reread()
+
+
+## A text put in its hands: a test's, in place of the one its address names.
+func take_text(text: VerseText) -> void:
+	_took(text)
+
+
+## The script read again against the text, and the words heard followed from the first.
+func _reread() -> void:
+	_read = PassageMarks.read(_script, _text, _names) if _text != null else null
+	_forget_heard()
+
+
+func _forget_heard() -> void:
+	_said_at = PackedInt32Array()
+	_reach = PackedInt32Array()
+	_read_reach = PackedInt32Array()
+	_match.reset(0)
+	_now = -1
+	_read_now = -1
+
+
+## The words heard followed onto the script's as far as they have come, and where the voice is among them.
+func _follow() -> void:
+	var words := heard_words(_subs)
+	if words.size() < _said_at.size():
+		_forget_heard()
+	if _said_at.is_empty() and not words.is_empty():
+		# (a reading begun part way: followed from the words it starts at)
+		var sw: Variant = _doc.get("start_words", PackedStringArray())
+		if sw is PackedStringArray and not (sw as PackedStringArray).is_empty():
+			_match.reset(WordMatch.find_run(_read.spoken, sw))
+	var landed := words.size() - _said_at.size()
+	if landed > 0:
+		_follow_on(words)
+	_now = -1
+	_read_now = -1
+	if _said_at.is_empty() or _subs == null or not is_instance_valid(_subs) or not _subs.has_method(&"cursor"):
+		return
+	var at := clampi(int(floor(float(_subs.call(&"cursor")))), 0, _said_at.size() - 1)
+	_now = _reach[at]
+	_read_now = _read_reach[at]
+
+
+## The words heard since the last followed, each onto the script's word it is.
+func _follow_on(words: Array) -> void:
+	for i in range(_said_at.size(), words.size()):
+		var got := _match.step(PassageMarks.norm(String((words[i] as Dictionary).get("text", ""))), _read.spoken)
+		_said_at.append(got)
+		_reach.append(maxi(got, _reach[i - 1] if i > 0 else -1))
+		var was := _read_reach[i - 1] if i > 0 else -1
+		_read_reach.append(got if got >= 0 and _read.verse_of[got] >= 0 and got > was else was)
+
+
+## Whether a mark with [param at] words said before it has been reached.
+func _reached(at: int) -> bool:
+	return at <= _now + 1
+
+
+## Where the book lies open: `[verse, word, script word]` - the passage last opened or read from by now, or the word last read
+## where that is later; the script's first passage before any; [] where it names none.
+func _focus() -> Array:
+	var out: Array = []
+	for e in _read.events:
+		var verb := e.verb
+		if verb != "open" and verb != "read":
+			continue
+		if _reached(e.at) or out.is_empty():
+			out = [e.from, 0, e.at]
+		if not _reached(e.at):
+			break
+	if _read_now >= 0 and (out.is_empty() or _read_now >= int(out[2])):
+		out = [_read.verse_of[_read_now], _read.word_of[_read_now], _read_now]
+	return out
+
+
+## The pages typeset: the section the open passage is in, its rows made again only where it is another.
+func _window() -> void:
+	var focus := _focus()
+	if focus.is_empty():
+		return
+	var sec := section_of(int(focus[0]))
+	if sec == _win:
+		return
+	_win = sec
+	_rows = rows_of(_text, _names, sec, _folio_words)
+
+
+## The section verse [param v] is typeset in: whole chapters of its book, cut from the book's first into runs of about
+## `section_words` words - the same sections whatever passage asks, so a page is the same page each time it is opened.
+func section_of(v: int) -> Vector2i:
+	var code := _text.books[_text.book_of[v]]
+	if not _sections.has(code):
+		_sections[code] = sections_of(_text, _text.book_span(v), _section_words)
+	for s: Vector2i in _sections[code]:
+		if v >= s.x and v <= s.y:
+			return s
+	return _text.chapter_span(v)
+
+
+## Book [param span] of [param text] cut into sections of whole chapters, each about [param most] words: a last one under half
+## that joins the one before.
+static func sections_of(text: VerseText, span: Vector2i, most: int) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	var from := span.x
+	var v := span.x
+	while v <= span.y:
+		var ch := text.chapter_span(v)
+		var words := (text.words_before[ch.y + 1] if ch.y + 1 < text.lines.size() else text.words_total) - text.words_before[from]
+		if words >= most or ch.y >= span.y:
+			out.append(Vector2i(from, ch.y))
+			from = ch.y + 1
+		v = ch.y + 1
+	if out.size() > 1:
+		var last := out[out.size() - 1]
+		var n := (text.words_before[last.y + 1] if last.y + 1 < text.lines.size() else text.words_total) \
+			- text.words_before[last.x]
+		if n * 2 < most:
+			out.remove_at(out.size() - 1)
+			out[out.size() - 1] = Vector2i(out[out.size() - 1].x, last.y)
+	return out
+
+
+## Verses [param span] of [param text] as [ColumnsLayout]'s rows: the number their first page carries (a left page's, by the
+## words before them at [param page_words] a page), that its pages are marked, then each verse under its book's name.
+static func rows_of(text: VerseText, names: Dictionary, span: Vector2i, page_words: int) -> String:
+	var before := int(float(text.words_before[span.x]) / float(maxi(page_words, 1)))
+	var out := PackedStringArray(["folio\t%d" % (2 + 2 * int(before / 2.0)), "marks\t1"])
+	for v in range(span.x, span.y + 1):
+		var code := text.books[text.book_of[v]]
+		out.append("verse\t%s\t%d\t%d\t%s" % [String(names.get(code, code)), text.chapter_of[v], text.verse_of[v],
+			text.lines[v].replace("\t", " ")])
+	return "\n".join(out)
+
+
+# --- what the book's parts ask --------------------------------------------------------------
+
+## The rows its pages are typeset from, "" until the text is here and the script names a passage.
+func book_text() -> String:
+	return _rows
+
+
+## The pages as they were typeset from its rows.
+func book_typeset(lay: BookLayout) -> void:
+	_lay = lay as ColumnsLayout
+	# (measured once: a block that changed its thickness with the section typeset would be seen to)
+	if _lay != null and _page_words <= 0.0 and _lay.words_a_page() > 0.0:
+		_page_words = _lay.words_a_page()
+	# (other pages lie in the book now: it lies open at its passage at once, no leaf of the pages before left turning)
+	if book != null and _lay != null:
+		book.turn_t = -1.0
+		book.turning_back = false
+		book.spread = clampi(book_spread_wanted(0), 0, maxi(_lay.spreads() - 1, 0))
+
+
+## The printed word that word [param i] heard is, -1 where it is the speaker's own or its verse is not on the pages typeset.
+func book_printed(i: int, _word: Dictionary) -> int:
+	if _read == null or _lay == null:
+		return -1
+	if i >= _said_at.size():
+		_follow()
+	var j := _said_at[i] if i < _said_at.size() else -1
+	return _printed(_read.verse_of[j], _read.word_of[j]) if j >= 0 else -1
+
+
+## Word [param k] of verse [param v] among the words typeset, -1 where it is not.
+func _printed(v: int, k: int) -> int:
+	if _lay == null or v < _win.x or v > _win.y or v - _win.x >= _lay.verse_word.size() or k < 0 \
+			or k >= _lay.verse_words[v - _win.x]:
+		return -1
+	return _lay.verse_word[v - _win.x] + k
+
+
+## The spread the book lies open at: the open passage's, a leaf on or back where the script has turned one since; the bound
+## book's own [param want] where it turns a moment early for the next word read.
+func book_spread_wanted(want: int) -> int:
+	if _read == null or _lay == null:
+		return want
+	var focus := _focus()
+	var li := _printed(int(focus[0]), int(focus[1])) if not focus.is_empty() else -1
+	if li < 0:
+		return want
+	var mine := _lay.word_page[li] / 2
+	var turned := 0
+	for e in _read.events:
+		if e.verb == "turn" and e.at > int(focus[2]) and _reached(e.at):
+			turned += e.by
+	if turned == 0 and want == mine + 1 and _read_now == int(focus[2]):
+		return want
+	return clampi(mine + turned, 0, maxi(_lay.spreads() - 1, 0))
+
+
+## The book's block: how thick all its leaves are together (the book's units: a page is 1 wide) and how far through the work it
+## lies open (0 to 1). ZERO until the text is here.
+func book_block() -> Vector2:
+	if _text == null or _text.words_total <= 0:
+		return Vector2.ZERO
+	var focus := _focus() if _read != null else []
+	var through := float(_text.words_before[int(focus[0])]) / float(_text.words_total) if not focus.is_empty() else 0.5
+	return Vector2(thickness(_text.words_total, _page_words if _page_words > 0.0 else float(_folio_words), _sheet, _page_width),
+		through)
+
+
+## How thick a book of [param words] words is, [param page_words] to a page, each leaf [param sheet_mm] thick, on pages
+## [param page_m] wide - in page widths. And how many pages that is ([method pages_of]).
+static func thickness(words: int, page_words: float, sheet_mm: float, page_m: float) -> float:
+	return float(pages_of(words, page_words)) * 0.5 * sheet_mm * 0.001 / maxf(page_m, 0.01)
+
+
+static func pages_of(words: int, page_words: float) -> int:
+	return int(ceil(float(words) / maxf(page_words, 1.0)))
+
+
+## What page [param page]'s picture depends on beyond its words: the section typeset and how many of the script's marks show.
+func book_page_state(_page: int) -> String:
+	var shown := 0
+	if _read != null:
+		for e in _read.events:
+			if e.verb == "loved" or (e.verb == "mark" and _reached(e.at)):
+				shown += 1
+	return "%d|%d" % [_win.x, shown]
+
+
+## A page's marks drawn over its words ([param im]: the picture [ColumnsLayout] lays over a marked page): every passage marked
+## long ago in a highlighter's color, every word the script has marked by now underlined.
+func book_draw_image(ci: CanvasItem, im: Dictionary) -> void:
+	if not im.has("marks") or _read == null or _lay == null:
+		return
+	var page := int(im.get("page", -1))
+	for e in _read.events:
+		var verb := e.verb
+		if verb == "loved":
+			for r in _lines_of(page, e.from, 0, e.to, -1):
+				ci.draw_rect(r.grow_individual(3.0, 0.0, 3.0, 0.0), HIGHLIGHTS[absi(e.from) % HIGHLIGHTS.size()])
+		elif verb == "mark" and _reached(e.at):
+			var vs := e.verses
+			var ws := e.words
+			for r in _lines_of(page, vs.x, ws.x, vs.y, ws.y):
+				ci.draw_line(Vector2(r.position.x, r.end.y - 2.0), Vector2(r.end.x, r.end.y - 2.0), PEN, 2.0, true)
+
+
+## The lines of page [param page] that the words from word [param k0] of verse [param v0] to word [param k1] of verse [param v1]
+## stand on (-1: the verse's last), each the box round those words on it.
+func _lines_of(page: int, v0: int, k0: int, v1: int, k1: int) -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	var line := Rect2()
+	for v in range(maxi(v0, _win.x), mini(v1, _win.y) + 1):
+		var row := v - _win.x
+		if row >= _lay.verse_word.size():
+			break
+		var last := _lay.verse_words[row] - 1
+		for k in range(k0 if v == v0 else 0, (mini(k1, last) if v == v1 and k1 >= 0 else last) + 1):
+			var w: Dictionary = _lay.words[_lay.verse_word[row] + k]
+			if int(w["page"]) != page:
+				continue
+			var r: Rect2 = w["rect"]
+			if line.size.x > 0.0 and absf(r.position.y - line.position.y) < 1.0 and r.position.x >= line.position.x:
+				line = line.merge(r)
+			else:
+				if line.size.x > 0.0:
+					out.append(line)
+				line = r
+	if line.size.x > 0.0:
+		out.append(line)
+	return out
+
+
+## A set stood beside the book ([param on], [SetPart]): scaled from meters to the book's page and stood on its desk.
+func stood(on: Dictionary) -> void:
+	var root := on.get("root") as Node3D
+	if root == null or book == null:
+		return
+	root.scale = Vector3.ONE / maxf(_page_width, 0.01)
+	if book.desk_plane != null:
+		root.position.y = book.desk_plane.global_position.y if book.desk_plane.is_inside_tree() else book.desk_plane.position.y
+
+
+# --- what the agents who write an episode are told ------------------------------------------------
+
+## What format [param key]'s definition tells this part, over its rows' defaults.
+static func _told(key: String) -> Dictionary:
+	var out := {}
+	for f: String in FIELDS:
+		out[f] = (FIELDS[f] as Dictionary)["default"]
+	out.merge(Format.part_settings(key, "passages"), true)
+	return out
+
+
+## The text format [param key] reads from, as kept: one with no verses while it is not fetched yet (and the fetch is begun).
+static func text_of(key: String) -> VerseText:
+	var told := _told(key)
+	var url := String(told["source"])
+	var member := String(told["file"])
+	if not UrlCache.has(url, member):
+		UrlCache.want(url, member)
+		return VerseText.parse("")
+	return VerseText.held(UrlCache.path_of(url, member))
+
+
+## The marks a reader may write in its passages in format [param key] ([constant PassageMarks.EITHER]).
+static func reader_marks(_key: String) -> String:
+	return PassageMarks.EITHER
+
+
+## What format [param key]'s reader is told of its marks ([constant RULES]), and, from [param told] (its passage's planned
+## `work`), the words of every passage that work names, copied from the text. With nothing planned the words are the same
+## whatever is fetched: they are every episode's fingerprint.
+static func reader_rules(key: String, told: Dictionary = {}) -> String:
+	var mine := _told(key)
+	var planned := String(told.get("work", "")).strip_edges()
+	return rules_with(mine["books"] if mine["books"] is Dictionary else {}, planned,
+		text_of(key) if not planned.is_empty() else null)
+
+
+## [method reader_rules] for a work whose books are named [param names], its passage's work [param planned], read from
+## [param text] (null: nothing copied).
+static func rules_with(names: Dictionary, planned: String, text: VerseText) -> String:
+	var passages: Array[Dictionary] = []
+	var all := 0
+	for ref in PassageMarks.references_in(planned, text, names) if text != null else PackedStringArray():
+		var span := text.find(ref, names)
+		var words := text.said(span.x, span.y)
+		var cut := words.length() > TOLD_MOST or all + words.length() > TOLD_ALL_MOST
+		if cut:
+			words = words.left(maxi(mini(TOLD_MOST, TOLD_ALL_MOST - all), 0))
+		all += words.length()
+		passages.append({"ref": ref, "words": words, "cut": cut})
+	return Rules.say(RULES + ".reader", {"books": ", ".join(PackedStringArray(names.values())), "has_books": not names.is_empty(),
+		"work": not planned.is_empty(), "planned": planned, "passages": passages, "has_passages": not passages.is_empty()})
+
+
+## What is wrong with the marks of passage [param text] in format [param key], "" for nothing ([member PassageMarks.Read.faults]).
+static func reader_check(key: String, text: String, _told_of: Dictionary = {}) -> String:
+	if not PassageMarks.marked(text):
+		return ""
+	var mine := _told(key)
+	return "; ".join(PassageMarks.read(text, text_of(key), mine["books"] if mine["books"] is Dictionary else {}).faults)

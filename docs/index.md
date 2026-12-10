@@ -8,7 +8,7 @@ Generated from the source of record (doc comments, registries, the scene roster)
 - [Components](components.md) (20 components, 4 workspaces) - what a note can carry, the room each part takes, which panel runs it, and what each part asks of the platform.
 - [Scene catalog](scenes.md) (71 entries) - the visualizer scenes in the rotation, each from its own doc comment.
 - [Formats](formats.md) () - what a note is shown in.
-- [Format parts](parts.md) (57 parts) - what a format's definition is made of, by key, and each part's settings.
+- [Format parts](parts.md) (58 parts) - what a format's definition is made of, by key, and each part's settings.
 - [Filters](filters.md) (9 filters, 3 tonemappers) - the post-process over the whole picture, and the tonemappers a 3D set's light is shown through.
 - [Layers](layers.md) (23 layers) - the visual components scenes compose - weather, skies, atmosphere.
 - [Forces](forces.md) (8 forces) - the physics primitives particles compose.
@@ -102,6 +102,7 @@ The machine under Ghost Notes: the one owner of its settings file, the earliest 
 - [`subprocess.gd`](../src/platform/subprocess.gd) **Subprocess** - every external program ghost starts, in one place, with one promise
 - [`system_keyboard.gd`](../src/platform/system_keyboard.gd) **SystemKeyboard** - what a phone's on-screen keyboard covers, and how it is asked to type
 - [`ui_scale.gd`](../src/platform/ui_scale.gd) **UiScale** - how large the interface is drawn on a person's screen
+- [`url_cache.gd`](../src/platform/url_cache.gd) **UrlCache** - a file fetched from the web once and kept for good
 - [`work_watch.gd`](../src/platform/work_watch.gd) **WorkWatch** - the one place work beginning or ending is told
 - [`workers.gd`](../src/platform/workers.gd) **Workers** - A WORKER IS NEVER WAITED FOR AS ITS OWNER IS FREED: a task its owner lets go of is handed here instead (`release`) and waited for at a safe moment
 
@@ -413,6 +414,7 @@ What the show is carried on: the `Format` base and its registry, each format ([f
 
 - [`book_kit.gd`](../src/format/book_kit.gd) **BookKit** - what a book's parts and the parts beside them share (`BookPagesPart`, `BoundBookPart`, `BookPagePart`, a pop-up book's, a hand's, clipped photos', a tablet's)
 - [`book_layout.gd`](../src/format/book_layout.gd) **BookLayout** - a chapter typeset into the pages of a printed novel, for `BookPagesPart`
+- [`columns_layout.gd`](../src/format/columns_layout.gd) **ColumnsLayout** - a reference work's page
 - [`films.gd`](../src/format/films.gd) **Films** - the library of imported video clips a frame on a page can be filled with
 - [`format.gd`](../src/format/format.gd) **Format** - what the show is carried on
 - [`format_part.gd`](../src/format/format_part.gd) **FormatPart** - one piece a format is made of
@@ -422,10 +424,12 @@ What the show is carried on: the `Format` base and its registry, each format ([f
 - [`line_break.gd`](../src/format/line_break.gd) **LineBreak** - where a run of measured words breaks into lines
 - [`page_capture.gd`](../src/format/page_capture.gd) **PageCapture** - a real web page captured as one tall picture, for any format that shows a page from the web
 - [`page_hands.gd`](../src/format/page_hands.gd) **PageHands** - the hands a page is written in, all OFL, bundled under fonts/hands/ (licenses beside them)
+- [`passage_marks.gd`](../src/format/passage_marks.gd) **PassageMarks** - what a script says of the book it reads from, written as marks among its words (`PassagesPart`
 - [`picture_refine.gd`](../src/format/picture_refine.gd) **PictureRefine** - Refine… on a painted picture, for every card that shows pictures (the Pictures card's `IllustrationPanel`, the Reference card)
 - [`reading_follower.gd`](../src/format/reading_follower.gd) **ReadingFollower** - where the voice is in a document, and when each of its words was said
 - [`script_grammar.gd`](../src/format/script_grammar.gd) **ScriptGrammar** - a note's script read on its definition's grammar
 - [`sketches.gd`](../src/format/sketches.gd) **Sketches** - a note's sketches, made
+- [`verse_text.gd`](../src/format/verse_text.gd) **VerseText** - a text kept a verse a line, read whole and asked by reference
 - [`web_script.gd`](../src/format/web_script.gd) **WebScript** - a chapter written as somebody browsing the web
 - [`word_match.gd`](../src/format/word_match.gd) **WordMatch** - the voice's words matched to a script's, one at a time as they arrive
 
@@ -654,6 +658,7 @@ What any format's 3D world is made of (next/formats_as_data.md): the things in i
 - [`part_body.gd`](../src/world/part_body.gd) **PartBody** - a free part as a rigid body of its own (`RigidParts`)
 - [`part_work.gd`](../src/world/part_work.gd) **PartWork** - how a part of a thing works at the table (`Motions` `sanitize_work`), as the work takes it from the built thing (`Props._worker`)
 - [`particles.gd`](../src/world/particles.gd) **Particles** - grains and loose things, stepped
+- [`passages_part.gd`](../src/world/passages_part.gd) **PassagesPart** - a book read from by reference
 - [`path_key.gd`](../src/world/path_key.gd) **PathKey** - one key of a way through time (`ActTrack`'s `path` law, a point's `keys` in `PointWay`)
 - [`pen.gd`](../src/world/pen.gd) **Pen** - a pen writing by itself, as a hand would hold it
 - [`pen_pace.gd`](../src/world/pen_pace.gd) **PenPace** - when a pen writing by itself draws what the voice says (an episode at the desk, `EpisodeDeskPart`), pure

@@ -39,6 +39,11 @@ then what crosses parts. What is built is the auto-docs' (docs/). `python docs.p
   clip's sound heard from its screen.
 - **Studio** (studio.md) - its next episode, by ear and eye: the slow brush, loudness against the voice, a piece, the head's
   path, things the plan adds to the room.
+- **Study** - a reference work read by reference (`data/formats/study.json`, `PassagesPart`): its first episode judged by eye
+  (the thick block, two columns under the camera, the set's things beside the book in the book's units, the set's card on a
+  format without hands); a section typeset off the app's thread and a riffle of leaves between two far passages (the pages
+  change at once now); the closed cover's spine as thick as the block; the source as a note's own setting; an agent tool
+  that looks a passage up; a center column of cross-references, margin notes and tabs.
 - **The reading formats** - the pop-up's engineer on a real note, a whole reading exported, and what it built judged by eye
   (formats_as_data.md); the tablet's tabs, forward button and keyboard layers; the comic's inks, halftones and balloons
   (deferred).

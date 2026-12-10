@@ -112,6 +112,8 @@ const PARTS := {
 		"blurb": "Photos paper-clipped over a book's writing, lifted off while the words under them are read, the clips showing past the page blocks."},
 	"framed_scenes": {"label": "Framed scenes", "script": "res://src/world/framed_scenes_part.gd",
 		"blurb": "The show's scenes cast into the frames of a book's pages, laid out by a recipe: a cut the next frame read, a spread read the leaf turned, a clip of the library in a frame."},
+	"passages": {"label": "Passages", "script": "res://src/world/passages_part.gd",
+		"blurb": "A work read from by reference, kept a verse a line and fetched once: the pages round the passage open typeset in two columns, the words read lit as they are said, a leaf turned by hand, what is marked on its pages, and a block as thick as the whole work's pages."},
 	"popup": {"label": "Pop-up book", "script": "res://src/legacy/bespoke/popup_part.gd",
 		"blurb": "The book as a pop-up book on the Letter's desk: boards turned flat, a scene of folded card standing on each spread."},
 	"gaps": {"label": "Gaps", "script": "res://src/world/gaps_part.gd",

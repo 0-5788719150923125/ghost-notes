@@ -23,8 +23,8 @@ class_name BookPagesPart
 
 ## How the document is typeset - its settings, a definition's to set ([FormatPart]).
 const FIELDS := {
-	"layout": {"label": "Layout", "type": "choice", "options": ["print", "hand", "popup"], "default": "print",
-		"blurb": "How the document is typeset: `print` a novel's type, `hand` handwriting on ruled paper, `popup` a pop-up book's scenes."},
+	"layout": {"label": "Layout", "type": "choice", "options": ["print", "hand", "popup", "columns"], "default": "print",
+		"blurb": "How the document is typeset: `print` a novel's type, `hand` handwriting on ruled paper, `popup` a pop-up book's scenes, `columns` a reference work's two columns of numbered verses (its rows from the part that answers `book_text`)."},
 	"citations": {"label": "Citations", "type": "choice", "options": ["inline", "footnotes", "off"], "default": "inline",
 		"note": true,
 		"blurb": "How a source cited in parentheses, (Author, 2015), is printed: `inline` as written, `footnotes` a small mark where it stood and its reference at the foot of the page, `off` taken out. Never read aloud. A page written by hand takes footnotes as off."},
@@ -164,8 +164,10 @@ func _reset_map() -> void:
 ## (Re)typeset when the document, the pictures or (with no document) the words change.
 func _ensure_layout() -> void:
 	var subs := pages.subs
+	var given := _answer("book_text")
+	var text := String(given.call("book_text")) if given != null else ""
 	if pages.layout != null and _fallback_n < 0 and _rev == Illustrations.revision and subs != null and is_instance_valid(subs) \
-			and not format.doc_changed(subs) and not _retype:
+			and not format.doc_changed(subs) and not _retype and (given == null or text == pages.source):
 		return
 	var src := ""
 	var title := ""
@@ -181,14 +183,16 @@ func _ensure_layout() -> void:
 		var said: Dictionary = bound.call(&"cover_words", doc)
 		book.cover_sub = String(said["subtitle"])
 		bound.call(&"_set_cover", String(said["title"]), String(said["author"]))
-	if src.is_empty() and not words.is_empty():
+	if given != null:
+		src = text
+	elif src.is_empty() and not words.is_empty():
 		# No manuscript, only words: a take without a book block (an older sidecar, the fishing voice).
 		# Print what is spoken, a paragraph every few sentences, and reset as it grows (a live take only
 		# appends).
 		if words.size() == _fallback_n and pages.layout != null:
 			src = pages.source
 		elif pages.layout == null or words.size() - _fallback_n >= 40 or pages.layout.words.size() < 40:
-			src = _words_to_source(words)
+			src = BookLayout.prose_of(words)
 			_fallback_n = words.size()
 		else:
 			src = pages.source
@@ -205,6 +209,8 @@ func _ensure_layout() -> void:
 	# (a sketch is laid out at the size of its ink, which is what is drawn)
 	lay.build(src, func(key: String) -> Vector2: return pages.pictures.size_of(key, drawing.ink), title)
 	pages.layout = lay
+	if given != null:
+		given.call("book_typeset", lay)
 	# Every word's first character as an index into the running text, so each letter has a hue of its own
 	# that never depends on where a line or sentence breaks.
 	var char0 := PackedInt32Array()
@@ -235,33 +241,14 @@ func _make_layout() -> BookLayout:
 			lay = HandLayout.new()
 		"popup":
 			lay = PopupLayout.new()
+		"columns":
+			lay = ColumnsLayout.new()
 		_:
-			push_error("BookPagesPart: \"%s\" is no typeset layout (print, hand, popup)" % name)
+			push_error("BookPagesPart: \"%s\" is no typeset layout (print, hand, popup, columns)" % name)
 			lay = BookLayout.new()
 	lay.citations = citations_how()
 	pages.typeset_in.call(lay)
 	return lay
-
-
-static func _words_to_source(words: Array) -> String:
-	var out := ""
-	var last := -1
-	var sentences := 0
-	for w: Variant in words:
-		var si := int((w as Dictionary).get("sentence", 0))
-		if si != last and last >= 0:
-			sentences += 1
-			if sentences % 4 == 0:
-				out += "\n\n"
-		last = si
-		out += String((w as Dictionary).get("text", "")) + " "
-	return out
-
-
-## [param img] as ink of color [param ink] on transparency, cropped to the ink ([method BookPictures.ink_texture]). Static, so a
-## test can hold it to that.
-static func ink_texture(img: Image, ink: Color) -> ImageTexture:
-	return BookPictures.ink_texture(img, ink)
 
 
 ## Map the spoken words onto the printed ones, as far as they have arrived. Sequential with resync: both
@@ -285,13 +272,15 @@ func _extend_map() -> void:
 		for w: Variant in lay.words:
 			_norms.append(String((w as Dictionary)["norm"]))
 	var map := pages.map
+	var printed := _answer("book_printed")
 	# A reading started mid-way (a scrub): match from where it starts, so the book opens at that spread.
 	if map.is_empty() and _match.j == 0:
 		var sw: Variant = (subs.get(&"document") as Dictionary).get("start_words", PackedStringArray())
 		if sw is PackedStringArray and not (sw as PackedStringArray).is_empty():
 			_match.reset(WordMatch.find_run(_norms, sw))
 	for i in range(map.size(), words.size()):
-		var got := _match.step(lay.norm(String((words[i] as Dictionary).get("text", ""))), _norms)
+		var got := int(printed.call("book_printed", i, words[i])) if printed != null \
+			else _match.step(lay.norm(String((words[i] as Dictionary).get("text", ""))), _norms)
 		map.append(got)
 		if got >= 0:
 			pages.lay_t[got] = float((words[i] as Dictionary).get("t1", 0.0))

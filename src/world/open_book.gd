@@ -9,6 +9,7 @@ extends RefCounted
 var spread := 0                          # the spread lying open
 var turn_t := -1.0                       # >= 0 while a leaf is turning
 var turn_to := 0                         # ...and the spread it turns to
+var turning_back := false                # ...a leaf going back: the turn to the spread it leaves, played from its end
 var turn_k := 0.0                        # ...and how far over it is, eased: 0 flat, 1 over
 var open := 0.0                          # how far the cover is open this frame: 0 shut, 1 open
 ## The page blocks as last placed: (left top, left thickness, right top, right thickness), for anything that must sit at a sheet's
@@ -48,3 +49,33 @@ func needed_pages() -> Array:
 	if turn_t >= 0.0:
 		out.append_array([turn_to * 2, turn_to * 2 + 1])
 	return out
+
+
+## The turn under way carried on by [param delta] of its [param secs]: on to its end, where the book lies at the spread it turned
+## to - or, a leaf going back ([method turn_back]), from its end to its start.
+func turn_on(delta: float, secs: float) -> void:
+	turn_t += -delta if turning_back else delta
+	if turning_back and turn_t <= 0.0:
+		turn_t = -1.0
+		turning_back = false
+	elif not turning_back and turn_t >= secs:
+		turn_t = -1.0
+		spread = turn_to
+
+
+## A leaf begun turning back to spread [param to] over [param secs]: the book lies at it at once, the leaf it turned over
+## still up.
+func turn_back(to: int, secs: float) -> void:
+	spread = to
+	turn_to = to + 1
+	turn_t = secs
+	turning_back = true
+
+
+## How thick the left and the right page blocks stand (x and y), [param least] each and [param grows] shared between them by
+## how far through the book it lies open ([param through], 0 to 1) - or, where [param block] says how thick all its leaves are
+## and how far through the whole work it lies (x and y, a part's answer to `book_block`; ZERO: none), as that.
+static func stacks(least: float, grows: float, through: float, block: Vector2) -> Vector2:
+	var g := maxf(block.x - least * 2.0, 0.0) if block.x > 0.0 else grows
+	var k := clampf(block.y if block.x > 0.0 else through, 0.0, 1.0)
+	return Vector2(least + g * k, least + g * (1.0 - k))

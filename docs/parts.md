@@ -5,7 +5,7 @@ What a format's definition is made of, by key, and each part's settings.
 
 What a format is made of: a definition in `data/formats/` names its parts by these keys (`{"part": KEY, "settings": {...}}`), each told the settings below over their defaults (next/formats_as_data.md).
 
-Registry: `FormatPart.PARTS` in [src/format/format_part.gd](../src/format/format_part.gd) (57 parts)
+Registry: `FormatPart.PARTS` in [src/format/format_part.gd](../src/format/format_part.gd) (58 parts)
 
 ## `episode` - Episode
 
@@ -674,13 +674,13 @@ Test: tests/format/format_parts_check.gd, tests/format/notebook_check.gd, tests/
 
 | Setting | Default | What it does |
 | --- | --- | --- |
-| `layout` Layout | `print` | How the document is typeset: `print` a novel's type, `hand` handwriting on ruled paper, `popup` a pop-up book's scenes. |
+| `layout` Layout | `print` | How the document is typeset: `print` a novel's type, `hand` handwriting on ruled paper, `popup` a pop-up book's scenes, `columns` a reference work's two columns of numbered verses (its rows from the part that answers `book_text`). |
 | `citations` Citations | `inline` | How a source cited in parentheses, (Author, 2015), is printed: `inline` as written, `footnotes` a small mark where it stood and its reference at the foot of the page, `off` taken out. Never read aloud. A page written by hand takes footnotes as off. |
 | `citation_marks` Footnote marks | `numbers` | What a footnote is marked with, counted afresh on each page: `numbers` 1, 2, 3 or `letters` a, b, c. |
 | `references` References | `hidden` | With footnotes, the references section at the end of the note (found by its shape): `hidden`, its footnotes carrying it, or `printed` as written. |
 | `lead` Lit words lead | `0.3` | How far ahead of the voice the words light on the page (seconds). The eye that lights them is eased and trails the voice by about 0.2: at that a word lights as it is said, past it a little before. |
 
-Named by: `comic`, `book`, `popup`, `notebook`.
+Named by: `comic`, `book`, `popup`, `notebook`, `study`.
 
 Source: [src/legacy/bespoke/book_pages.gd](../src/legacy/bespoke/book_pages.gd)
 
@@ -707,11 +707,12 @@ Test: tests/format/format_parts_check.gd, tests/format/notebook_check.gd, tests/
 | `makes` Played by | `{}` | The prop that plays the book's role, `{role: its make}` - chosen on the Props card (`BookProps`); the role left out is played by its own. |
 | `opens` Opens | on | Whether the book starts closed, its cover seen, and opens to the first spread: off, it lies open from the start. |
 | `turn_secs` Leaf turn | `1.6` | Seconds a leaf takes to turn. |
+| `turns_back` Leaf turns back | off | Whether a step back of one spread turns the leaf back over (off: the book simply lies at it). |
 | `turn_varies` Leaf turn varies | `0.0` | How far a turn's length strays from that, a share of it either way: each turn has its own, drawn from the session's seed, so some leaves go over quicker than others. |
 | `cover_margin` Cover picture margin | `0.06` | The space kept round a painted cover's plate where the book's make has no `cover` face: between it and the board's edges, the title and the author, a share of the cover's width. |
 | `cover_most` Cover subject most | `0.84` | The largest share of its plate, each way, the subject of a cover's picture on a plain ground takes: the ground fills the plate round it. A picture painted to its edges fills the plate as far as its shape lets it. |
 
-Named by: `comic`, `book`, `popup`, `notebook`.
+Named by: `comic`, `book`, `popup`, `notebook`, `study`.
 
 Source: [src/legacy/bespoke/bound_book.gd](../src/legacy/bespoke/bound_book.gd)
 
@@ -734,7 +735,7 @@ Test: tests/format/format_parts_check.gd, tests/format/notebook_check.gd, tests/
 | `scale` Sharpness | `1.0` | A page target's pixels for each of the page's own: 1 for type seen whole; more where the camera comes close to what is drawn on it (a page of frames). |
 | `glow` Lit words' glow | `0.2` | How much the words shine of their own as they are said, so they are read where shadow lies on the page: 0 colored ink alone, as dark as its page. |
 
-Named by: `comic`, `book`, `popup`, `notebook`.
+Named by: `comic`, `book`, `popup`, `notebook`, `study`.
 
 Source: [src/legacy/bespoke/book_page.gd](../src/legacy/bespoke/book_page.gd)
 
@@ -782,7 +783,7 @@ Test: tests/format/popup_camera_check.gd (a book framed by its pages), tests/for
 | `enter_end` Enter end (s) | `2.0` | How long after the closed book starts to open the entrance's sweep arrives, so it carries on into the opening. |
 | `room_from` Room from | `0.0` | How far behind the spine the desk ends and the room past it begins where what stands does not say (the book's `standing`; its units): no look is so low that the frame's top edge looks past it (0: no such bound). |
 
-Named by: `comic`, `book`, `popup`, `notebook`.
+Named by: `comic`, `book`, `popup`, `notebook`, `study`.
 
 Source: [src/legacy/bespoke/book_framing.gd](../src/legacy/bespoke/book_framing.gd)
 
@@ -801,7 +802,7 @@ Test: tests/legacy/bespoke/page_camera_unit.gd.
 | `camera` Camera | `` | The row of the Camera card's cameras (`Cameras`) it moves by: its set-up, wander, breath and how close it comes. |
 | `lead` Looks ahead (s) | `2.0` | How far ahead of what is read or written its framing looks (its springs make every move late): a page's pen is picked up once the camera has had it. |
 
-Named by: `comic`, `book`, `popup`, `notebook`, `tablet`, `letter`, `desk`.
+Named by: `comic`, `book`, `popup`, `notebook`, `tablet`, `letter`, `desk`, `study`.
 
 Source: [src/legacy/bespoke/page_camera.gd](../src/legacy/bespoke/page_camera.gd)
 
@@ -856,6 +857,36 @@ Test: tests/format/comic_motion_check.gd, tests/format/comic_camera_check.gd, te
 Named by: `comic`.
 
 Source: [src/world/framed_scenes_part.gd](../src/world/framed_scenes_part.gd)
+
+## `passages` - Passages
+
+_A work read from by reference, kept a verse a line and fetched once: the pages round the passage open typeset in two columns, the words read lit as they are said, a leaf turned by hand, what is marked on its pages, and a block as thick as the whole work's pages._
+
+PassagesPart - a book read from by reference: a work kept a verse a line (`VerseText`, fetched once from its address and kept, `UrlCache`) lies open as a bound book, and the script says where it is opened, which of its words are read aloud, when a leaf is turned by hand and what is marked on its pages (`PassageMarks`). A part of a book's definition beside its pages, bound book and page drawn (data/formats/study.json), whose questions it answers - it names none of them:
+
+- WHAT IS TYPESET (`book_text`, `book_typeset`): the pages round the passage open, in two columns (`ColumnsLayout`) - never the whole work: the section of whole chapters the passage is in (`section_of`, `section_words`), numbered as the pages they would be in the whole. - WHICH WORDS ARE THE PAGE'S (`book_printed`): the script's words are followed as they are heard (`WordMatch`); those inside a reading are the printed words of their verse and light as they are said, the speaker's own are no word of the page. - WHERE THE BOOK LIES OPEN (`book_spread_wanted`): at the passage last opened or the word last read, a leaf on or back where the script turns one by hand. - HOW THICK IT IS (`book_block`): the whole work's words over the words a page holds are its pages; its leaves, each `sheet` thick on a page `page_width` wide, are the block - shared between the two sides by how far through the work it lies open. - WHAT IS MARKED (`book_draw_image`, `book_page_state`): a passage marked long ago is highlighted wherever it shows; words the script marks are underlined from then on.
+
+Where the script lies is a pure function of the words heard: a render draws what the live reading drew.
+
+A set standing beside the book (`SetPart`: the things an episode brings to the desk) is in meters, the book in its own units (a page is 1 wide): the set is scaled to the book's page (`stood`, `page_width`) and stood on its desk.
+
+FOR THE AGENTS WHO WRITE AN EPISODE IN ITS FORMAT it answers as a format's parts do (`Format.answer`): the marks a passage may carry (`reader_marks`), what its reader is told of them - with the words of every passage its planned work names, copied from the text (`reader_rules`, rules/table/study.md) - and what is wrong with a written passage's marks (`reader_check`: a reference the text has not, words read that are not the passage's own).
+
+Test: tests/world/passages_unit.gd (the section, the rows, the block, what its reader is told).
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `source` Text from | `` | The web address the work is fetched from, once: a file a verse a line (`BOOK C:V words`), or a zip archive holding one. |
+| `file` File | `` | Where the address is an archive, the name of the file inside it (none: its largest). |
+| `books` Books | `{}` | Each book's name by its code in the text (`MAR`: Mark): what a reference may call it and what its pages are headed. |
+| `section_words` Section | `4000` | About how many words are typeset round the passage open: whole chapters, a book of fewer words whole. |
+| `page_words` Words a page | `700` | How many words a page is reckoned to hold where its pages are numbered (the block's thickness is from the pages as typeset). |
+| `page_width` Page width | `0.14` | How wide one page of the real book is: what its leaves' thickness and a set beside it are measured against. |
+| `sheet` Leaf | `0.05` | How thick one leaf of its paper is, in millimeters (thin paper: 0.04 to 0.06). |
+
+Named by: `study`.
+
+Source: [src/world/passages_part.gd](../src/world/passages_part.gd)
 
 ## `popup` - Pop-up book
 
@@ -1120,7 +1151,7 @@ Test: tests/format/format_parts_check.gd (a format made of parts alone stands a 
 | `room_wall` Room's walls | `0.3` | How thick the room's walls, floor and ceiling are. |
 | `stands_in` Stands in | on | Whether a hidden scene of its own stands in for the Director's: off where a part after it casts the show's scenes into the world (framed scenes). |
 
-Named by: `comic`, `book`, `popup`, `notebook`, `tablet`, `letter`, `dispatch`, `table`, `desk`, `studio`.
+Named by: `comic`, `book`, `popup`, `notebook`, `tablet`, `letter`, `dispatch`, `table`, `desk`, `studio`, `study`.
 
 Source: [src/world/world_part.gd](../src/world/world_part.gd)
 
@@ -1245,6 +1276,6 @@ What the `desk` generator (A writing desk) may be told, its `generated` ([src/le
 | `pen_shift` Pens along | `0.012` | How far along the pad each pen after the first may lie off the first (meters, either way). |
 | `pen_sway` Pens turned | `4.0` | How far each pen after the first may be turned off the first (degrees, either way). |
 
-Named by: `popup`, `tablet`, `letter`, `dispatch`, `table`, `desk`, `studio`.
+Named by: `popup`, `tablet`, `letter`, `dispatch`, `table`, `desk`, `studio`, `study`.
 
 Source: [src/world/set_part.gd](../src/world/set_part.gd)

@@ -72,8 +72,7 @@ var _grid: GridContainer = null  # the rows' grid where [member columns] is over
 ## A form that reads and writes for its owner: each of [param p_rows] (key -> row) shows what [param read] (`(key) -> Variant`)
 ## holds, unset (at its default) where that is null or the row's unset value; a row moved hands [param write] (`(key,
 ## value)`) its value, and its reset the unset value. A row's unset value is its default, or its `unset` where the owner holds
-## another for it (a filter off is 0, its dial at its default where it lands once moved). [method refresh] shows what the owner
-## holds now.
+## another for it (its dial at its default where it lands once moved). [method refresh] shows what the owner holds now.
 static func bound(p_rows: Dictionary, read: Callable, write: Callable, context := {}) -> SchemaForm:
 	var form := SchemaForm.new()
 	form.rows = p_rows.duplicate(true)

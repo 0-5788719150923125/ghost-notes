@@ -281,7 +281,7 @@ func _check_keying() -> void:
 	img.fill_rect(Rect2i(8, 8, 16, 16), Color.BLACK)  # a stroke
 	img.fill_rect(Rect2i(40, 8, 16, 16), Color(0.55, 0.55, 0.55))  # hatching gray
 	var ink := Color(0.1, 0.16, 0.46)
-	var out := BookPagesPart.ink_texture(img, ink).get_image()
+	var out := BookPictures.ink_texture(img, ink).get_image()
 	_ok(out.get_pixel(2, 2).a < 0.02, "paper survived keying (alpha %.2f)" % out.get_pixel(2, 2).a)
 	_ok(out.get_pixel(14, 14).a > 0.98, "a black stroke keyed away (alpha %.2f)" % out.get_pixel(14, 14).a)
 	var mid := out.get_pixel(48, 14).a

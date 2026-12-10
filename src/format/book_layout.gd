@@ -223,6 +223,23 @@ func spreads() -> int:
 	return pages.size() / 2
 
 
+## Words heard with no manuscript ([param words], each its `text` and `sentence`) as prose to typeset: a paragraph every four
+## sentences.
+static func prose_of(words: Array) -> String:
+	var out := ""
+	var last := -1
+	var sentences := 0
+	for w: Variant in words:
+		var si := int((w as Dictionary).get("sentence", 0))
+		if si != last and last >= 0:
+			sentences += 1
+			if sentences % 4 == 0:
+				out += "\n\n"
+		last = si
+		out += String((w as Dictionary).get("text", "")) + " "
+	return out
+
+
 ## [param blocks] without the cover's picture, which becomes [member cover] (the first, if several are pinned so).
 func _take_cover(blocks: Array) -> Array:
 	cover = {}

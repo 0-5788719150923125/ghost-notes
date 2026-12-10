@@ -41,7 +41,7 @@ const PAD_SPINE := 100.0
 const PRINT_LONG := 0.5
 ## A sketch is centered in the column and drawn as large as its shape allows: [constant SKETCH_WIDTH]
 ## of the column's width, with as many rows as that takes at its own aspect (the drawing's ink,
-## cropped - see [method BookPagesPart.ink_texture]), between [constant SKETCH_ROWS] and
+## cropped - see [method BookPictures.ink_texture]), between [constant SKETCH_ROWS] and
 ## [constant SKETCH_ROWS_MAX].
 const SKETCH_ROWS := 6
 const SKETCH_ROWS_MAX := 13
