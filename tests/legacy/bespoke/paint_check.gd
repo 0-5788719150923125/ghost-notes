@@ -1144,8 +1144,10 @@ func _held() -> bool:
 			if way > 0:
 				var wn: String = WorkPaint.WAYS[way]
 				turned += 1
-				var own_miss := tp._press_miss(0, xy, tool_b, "corner", tp._cleared(0, xy, tool_b, "corner"), hard)
-				if own_miss > WorkPaint.AIM_MET and tp._press_miss(0, xy, tool_b, wn, tp._cleared(0, xy, tool_b, wn), hard) \
+				var own_miss := tp._press_miss(0, xy, tool_b, "corner", tp._cleared(0, xy, tool_b, "corner", Vector2.ZERO, hard),
+					hard)
+				if own_miss > WorkPaint.AIM_MET \
+					and tp._press_miss(0, xy, tool_b, wn, tp._cleared(0, xy, tool_b, wn, Vector2.ZERO, hard), hard) \
 					< own_miss - WorkPaint.REACH_BETTER:
 					turned_right += 1
 		print("  presses put in held another way: %d, %d where the corner missed and it reached nearer; of %d planned, %d"
