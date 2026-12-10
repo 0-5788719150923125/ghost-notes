@@ -23,10 +23,13 @@ extends Node
 ##   written the same, its × takes it off, and the table's own × cannot (control). Built whole, it stands on the floor to be
 ##   turned.
 ## - The groups are The table, Used and Set aside, and a game's land and figures (empty for a show with no game), and no row
-##   offers Always. No row has Keep, nor says it is in the library (every prop is); only a used thing offers
+##   offers Always. A thing's row has the properties the timeline's inspector sets (where it stands, its turn, its size), each set
+##   written into the table as a hand's version (control: never its parts). No row has Keep, nor says it is in the library
+##   (every prop is); only a used thing offers
 ##   Select. A row's prop whole is its table's thing and materials ([method EpisodeProps.prop_of]), built whole to be turned
 ##   ([method EpisodeProps.model_of]); the viewer holds it, a drag turns it and Set straight puts it back (the control: a key with
-##   no prop builds nothing). With no table yet there is nothing to add to.
+##   no prop builds nothing). A part that runs (a hinge's `turn`) moves in the viewer as the seconds pass, as the video moves it
+##   (control: a prop with none is never posed). With no table yet there is nothing to add to.
 ## - Landing a table, a brief's fixed thing written with no `at` stays where the set dresser put it and as the brief built it,
 ##   whatever was written of it; the control, one with an `at`, stays where the brief puts it.
 ## - The set dresser starts with a fixed thing to place, places it with blueprint (its size never changed) and can neither put it
@@ -150,6 +153,18 @@ func _run() -> void:
 	_ok(not (verbs_of.call("thing:cup") as Array).has("always") and (verbs_of.call("thing:cup") as Array).has("select"),
 		"a used row offers Select, never Always")
 	_ok(not (verbs_of.call("thing:cup") as Array).has("keep"), "a row has no Keep")
+	var cup_row: Dictionary = sec.rows().filter(func(r: Dictionary) -> bool: return String(r["key"]) == "thing:cup")[0]
+	_ok((cup_row.get("fields", {}) as Dictionary).has_all(["at", "turn", "scale"])
+		and not (cup_row["fields"] as Dictionary).has("parts")
+		and (cup_row["values"] as Dictionary).get("at") == [10.0, -20.0],
+		"a thing's row has its properties - where it stands, its turn and size - as the table writes them, never its parts")
+	var cup_of := func() -> Dictionary:
+		return ((ep.read_json("table") as Dictionary)["things"] as Array).filter(func(x: Dictionary) -> bool: return String(x["name"]) == "cup")[0]
+	_ok(sec.set_field("thing:cup", "scale", 1.5).is_empty()
+		and is_equal_approx(float((cup_of.call() as Dictionary).get("scale", 0.0)), 1.5)
+		and ep.kept("table"), "a property set is written into the table as a hand's version")
+	_ok(not sec.set_field("thing:cup", "parts", []).is_empty(), "control: its parts are not set from its row")
+	sec.set_field("thing:cup", "scale", null)
 	_ok(sec.versions_of().keep(sec.prop_of("thing:cup"), sec.keep_line("thing:cup")).has("name") and ThingLibrary.names()
 		== ["cup"],
 		"kept, it is in the library (%s)" % str(ThingLibrary.names()))
@@ -184,6 +199,16 @@ func _run() -> void:
 	viewer.set_straight()
 	_ok(not rolled.is_equal_approx(straight) and viewer.turned().is_equal_approx(straight),
 		"a roll turns it too, and Set straight puts it back")
+	_ok(viewer._rig == null, "control: a prop with no part that runs is never posed")
+	var spinner := {"name": "spinner", "parts": [{"name": "arm", "shape": "box", "size": [6, 1, 1], "material": "clay",
+		"joint": {"kind": "hinge", "at": [0, 0, 0], "axis": [0, 1, 0]}, "runs": {"law": "turn", "rate": 10.0}}]}
+	viewer.hold(await PropStudio.model(spinner, {"clay": {"kind": "clay", "color": "#b5651d"}}, "spinner"), "spinner")
+	var arm: Node3D = (viewer._rig as PropRig).part("arm") if viewer._rig != null else null
+	viewer._process(0.0)
+	var start := arm.global_basis if arm != null else Basis()
+	viewer._process(1.5)
+	_ok(arm != null and not arm.global_basis.is_equal_approx(start),
+		"a part that runs moves in the viewer as the video moves it, by the seconds since it opened")
 	viewer._close()
 	_ok(viewer.held() == null, "closed, it lets the prop go")
 

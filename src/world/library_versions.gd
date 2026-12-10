@@ -126,6 +126,10 @@ func refine_open(name: String) -> bool:
 	return PropDesign.open_now(name)
 
 
+func refining_from(name: String) -> int:
+	return PropDesign.of(name).from if PropDesign.busy_on(name) else -1
+
+
 func refine_from(name: String, from: int, scene: Dictionary) -> void:
 	PropDesign.of(name).open_on(from, scene)
 

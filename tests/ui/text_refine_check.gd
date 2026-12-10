@@ -18,7 +18,8 @@ extends "res://tests/probe_case.gd"
 ## - Docked into the window it is opened from ([RefineDock]), never a window of its own: that window widens by the refine, its
 ##   own content keeping its width at the left and the refine standing at its right, as tall as it; the Refine button is a toggle,
 ##   pressed while it is open, and pressed again it folds away and the window narrows back to what it was (control: folded, the
-##   content has its whole width back). On a window too wide to widen, it widens to the screen and moves onto it.
+##   content has its whole width back). On a window too wide to widen, it widens to the screen and moves onto it. Widened or
+##   narrowed back, the window stands in the middle of the app's window from side to side (control: it stood off it before).
 ## - A window that fills itself again ([PictureWindow]) keeps a refine docked into it: what it shows is replaced and stands clear
 ##   of the refine, which stays open (control: what it showed before is freed); folded, the new content has the window back.
 ## - The Body's editor has Refine… before Done, and its writer is told what the words are for and the marks its palette offers:
@@ -184,12 +185,17 @@ func _beside() -> bool:
 		< 1.0,
 		"its own content keeps its width at the left, the refine at its right as tall as the window (content %.0f, refine %s+%s)"
 			% [content.size.x, w.position, w.size])
+	var middle := func() -> int: return absi(host.position.x * 2 + host.size.x - screen.x)
+	_ok(int(middle.call()) <= 1 and absi(int(screen.x * 0.1) * 2 + was.x - screen.x) > 8,
+		"widened, the window stands in the middle from side to side - control: it stood off it before (host %s+%s, screen %s)"
+			% [host.position, host.size, screen])
 	_ok(button.toggle_mode and button.button_pressed, "the button shows it open")
 	_ok(not w.toggle(host, button), "pressed again it folds away")
 	await get_tree().process_frame
 	_ok(not w.visible and host.size == was and absf(content.size.x - float(was.x)) < 1.0 and not button.button_pressed,
 		"the window narrows back to what it was, the content its whole width again (host %s, content %.0f)"
 			% [host.size, content.size.x])
+	_ok(int(middle.call()) <= 1, "narrowed back, it stands in the middle again (host %s+%s)" % [host.position, host.size])
 	host.size = Vector2i(int(screen.x * 0.9), host.size.y)
 	host.position = Vector2i(int(screen.x * 0.05), host.position.y)
 	w.toggle(host, button)

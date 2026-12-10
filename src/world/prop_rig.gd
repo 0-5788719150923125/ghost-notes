@@ -160,6 +160,14 @@ func pose(T: float, feeds := {}) -> void:
 			_apply(wi, _order[k], _vals[k])
 
 
+## Whether any part follows a law all the time (`runs`): what [method pose] moves as the show's clock runs.
+func moves() -> bool:
+	for wk: _Work in _works:
+		if not wk.runs.is_empty():
+			return true
+	return false
+
+
 ## Every light of this make throwing [param k] of what its parts say (a scene's own tuning of it, the Environment card's): kept
 ## through every pose after.
 func set_light_scale(k: float) -> void:

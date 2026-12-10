@@ -91,11 +91,11 @@ func _stack(thing: Dictionary, mats: Dictionary) -> void:
 	var cw := _words(BookMake.stack(comp["thing"], comp["materials"], [{"title": "Notes", "author": "Me"}]).get("thing", {}))
 	_ok(String(cw.get("Notes", "")) == "#1c1c1c", "the composition book closes, its words in black ink on its label")
 	var many: Dictionary = thing.duplicate(true)
-	for i in 8:
+	for i in Props.MAX_PARTS / 2 - 13:
 		(many["parts"] as Array).append({"shape": "box", "size": [1.0, 0.2, 1.0], "at": [12.0, 0.0, -10.0 + i],
 			"material": "page edges"})
 	var crowd: Array = (BookMake.stack(many, mats, [{}, {}, {}]).get("thing", {}) as Dictionary).get("parts", [])
-	_ok(crowd.size() == 4, "a make of 21 parts stacks two books, within a thing's %d parts (%d groups)"
+	_ok(crowd.size() == 4, "a make of half a thing's parts stacks two books, within a thing's %d parts (%d groups)"
 		% [Props.MAX_PARTS, crowd.size()])
 	var bare := {"name": "a box", "parts": [{"shape": "box", "size": [5.0, 1.0, 5.0], "material": "m", "name": "block right"}]}
 	_ok(BookMake.stack(bare, {}, [{}]).is_empty() and not BookMake.is_book(bare),

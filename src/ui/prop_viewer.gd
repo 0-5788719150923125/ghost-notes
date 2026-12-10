@@ -6,7 +6,9 @@ class_name PropViewer
 ## down about the level), a drag with Shift rolls it, the wheel brings it closer, a right or middle drag moves it, and a double
 ## click or "Set straight" puts it back as it opened. Opened by a click on a prop's picture on the Props card ([PropsCard]) or a
 ## shelf ([DexWindow]), centered beside the side panel ([method Shell.center_beside]). Drawn only while it is shown; what it holds
-## is let go when it closes. Escape or the window's close hides it.
+## is let go when it closes. Escape or the window's close hides it. A PROP WITH PARTS THAT RUN MOVES AS THE VIDEO MOVES IT: its
+## rig posed each frame at the seconds since it was opened, as from the start of the video - a globe turning, a
+## pendulum swinging, a clock keeping time.
 ##
 ## A prop kept with versions ([PropVersions]) is stepped through here, ‹ and ›, and THE VERSION SHOWN WHEN IT IS LEFT IS THE PROP:
 ## the one on screen when the view closes, or opens another prop, is made the one used ([method keep_shown]) and the section it
@@ -41,6 +43,8 @@ var _caption: Label
 var _waiting: Label
 var _named: LineEdit             # the version shown's name, typed over to rename it
 var _dist := 0.5                 # how far the camera stands when it opens (meters)
+var _r := 0.25                   # the shown thing's radius (meters)
+var _lights: Array[DirectionalLight3D] = []
 var _zoom := 1.0
 var _pan := Vector2.ZERO         # the camera moved across the window (meters)
 var _asked := 0                  # which opening the prop being built belongs to: a later one wins
@@ -49,6 +53,7 @@ var _key := ""
 var _name := ""
 var _pv: PropVersions = null     # where its versions are kept, null for none
 var _draft_hash := ""            # the designer's draft shown last, as it works
+var _on_draft := false           # whether what it holds is that draft: the version being made, one past the last
 var _kept := ""                  # the name it is kept by, "" while it is not
 var _shown := -1                 # which of its versions is shown, -1 where it has none
 var _moved := false              # whether another version was shown since it opened (stepped to, or made by Refine…)
@@ -60,6 +65,8 @@ var _stop_btn: Button
 var _status: Label
 var _steps: HBoxContainer        # its versions stepped through, under its buttons
 var _status_box: PanelContainer  # the status's ground, laid over the foot of the 3D view: it takes no room from it
+var _rig: Object = null          # what works the held prop's parts, where any runs (its `pose(T)`, [method PropStudio.model])
+var _clock := 0.0                # seconds of the video it is posed at: since the view opened
 
 
 func _init() -> void:
@@ -117,7 +124,11 @@ func _init() -> void:
 	_cam.far = 20.0
 	_cam.environment = StudioLook.environment()
 	root.add_child(_cam)
-	StudioLook.light(root)
+	# the lights tipped as the prop opens tipped: straight, it is lit as its picture is, and turned, it turns under them
+	var lamps := Node3D.new()
+	lamps.basis = Basis(Vector3.RIGHT, deg_to_rad(OPENS_TILTED))
+	root.add_child(lamps)
+	_lights = StudioLook.light(lamps)
 	_pivot = Node3D.new()
 	root.add_child(_pivot)
 	_waiting = Label.new()
@@ -183,6 +194,11 @@ func open(sec: ShelfSection, key: String, name: String) -> void:
 	_pv = (sec as PropSection).versions_of() if sec is PropSection else null
 	_kept = _pv.name_of((sec as PropSection).prop_of(key)) if _pv != null else ""
 	_shown = _index_of_row()
+	_draft_hash = ""
+	_on_draft = false
+	# ...a refine under way began from a version: the view opens on that one, never on what the row stands
+	if _pv != null and not _kept.is_empty() and _pv.refining_from(_kept) >= 0:
+		_shown = _pv.refining_from(_kept)
 	_moved = false
 	_say("")
 	_show_versions()
@@ -213,6 +229,8 @@ func view(name: String, make: Callable) -> void:
 	_pv = null
 	_kept = ""
 	_shown = -1
+	_draft_hash = ""
+	_on_draft = false
 	_moved = false
 	_say("")
 	_show_versions()
@@ -249,6 +267,8 @@ func hold(got: Dictionary, name: String) -> void:
 		_waiting.visible = true
 		return
 	_waiting.visible = false
+	var rig: Variant = got.get("rig")
+	_rig = rig if rig is Object and (rig as Object).has_method("moves") and bool((rig as Object).call("moves")) else null
 	var node: Node3D = got["node"]
 	var box: AABB = got["box"]
 	# its bounds are measured at its own scale already
@@ -262,6 +282,7 @@ func hold(got: Dictionary, name: String) -> void:
 	var aspect := at.x / at.y
 	var across := atan(tan(half) * aspect)
 	_dist = r / sin(minf(half, across))
+	_r = r
 	_cam.far = _dist * FARTHEST + r * 4.0 + 1.0
 	set_straight()
 
@@ -320,10 +341,12 @@ func _on_input(e: InputEvent) -> void:
 
 func _place_camera() -> void:
 	_cam.transform = Transform3D(Basis.IDENTITY, Vector3(_pan.x, _pan.y, _dist * _zoom))
+	StudioLook.fit(_lights, _dist * _zoom + _r * 2.0)
 
 
 ## What it holds let go.
 func _drop() -> void:
+	_rig = null
 	for c in _pivot.get_children():
 		_pivot.remove_child(c)
 		c.queue_free()
@@ -336,6 +359,7 @@ func _close() -> void:
 	if _pv != null and not _kept.is_empty():
 		_pv.refine_fold(_kept)
 	_refine_btn.set_pressed_no_signal(false)
+	_clock = 0.0
 	hide()
 
 
@@ -346,6 +370,10 @@ func step(by: int) -> void:
 	if _pv == null or _kept.is_empty():
 		return
 	var n := _pv.list(_kept).size()
+	if _on_draft:
+		if by < 0 and n > 0:
+			show_version(n - 1)
+		return
 	var to := clampi(_shown + by, 0, n - 1)
 	if to == _shown:
 		return
@@ -357,6 +385,7 @@ func show_version(i: int) -> void:
 	_asked += 1
 	var mine := _asked
 	_shown = i
+	_on_draft = false
 	_moved = true
 	if _pv != null and not _kept.is_empty() and _pv.refine_open(_kept) and _sec is PropSection:
 		_pv.refine_from(_kept, i, (_sec as PropSection).scene_of(_key))
@@ -389,6 +418,8 @@ func _show_draft(d: Dictionary) -> void:
 	var turn := _pivot.basis
 	hold(got, _shown_name())
 	_pivot.basis = turn
+	_on_draft = true
+	_show_versions()
 
 
 ## The version shown made the prop where it is not already, and the section it came from told: what the view is left on, once
@@ -512,6 +543,9 @@ func _watch() -> void:
 		"ready":
 			PropRefining.seen(_kept)
 			var i := int(w["index"])
+			# ...a notice of a version it does not have is another prop's, left by a rename: nothing to show
+			if i < 0 or i >= _pv.list(_kept).size():
+				return
 			var called := String(w.get("name", ""))
 			var renamed := "" if called.is_empty() or called == _kept else " It calls it %s, a name the prop takes with it." \
 				% called
@@ -529,9 +563,13 @@ func _watch() -> void:
 			_say("Not refined: %s." % String(w["error"]))
 
 
-func _process(_delta: float) -> void:
-	if visible:
-		_watch()
+func _process(delta: float) -> void:
+	if not visible:
+		return
+	_watch()
+	if _rig != null:
+		_clock += delta
+		_rig.call("pose", _clock)
 
 
 ## What a refine placed, as a person reads it: each thing by its name and how it moved.
@@ -581,8 +619,16 @@ func _show_versions() -> void:
 	_named.tooltip_text = "The version shown's name. Type over it to rename it: the prop takes the name when this version is the one it uses." \
 		if _named.editable else "Its name in this scene."
 	var vs := _pv.list(_kept) if _pv != null and not _kept.is_empty() else []
-	var many := vs.size() > 1
-	_steps.visible = many
+	if _on_draft:
+		# the draft is the version being made: one past the last, until it lands
+		_steps.visible = true
+		_ver.text = "%d / %d" % [vs.size() + 1, vs.size() + 1]
+		_ver.tooltip_text = "Version %d, being made by its designer from version %d: ‹ shows the last one made." \
+			% [vs.size() + 1, (_pv.refining_from(_kept) if _pv.refining_from(_kept) >= 0 else _shown) + 1]
+		_prev.disabled = vs.is_empty()
+		_next.disabled = true
+	var many := vs.size() > 1 and not _on_draft
+	_steps.visible = many or _on_draft
 	var own := _sec is PropSection and (_sec as PropSection).refines(_key)
 	_refine_btn.disabled = not (can or own)
 	_refine_btn.set_pressed_no_signal(_pv != null and not _kept.is_empty() and _pv.refine_open(_kept))

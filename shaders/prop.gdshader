@@ -406,10 +406,17 @@ void fragment() {
 	// few real surfaces reflect more than this much of the light (a white wax at its full value blows out beside a flame)
 	ALBEDO = albedo * 0.84;
 	METALLIC = metal;
-	ROUGHNESS = rough;
 	SPECULAR = spec;
 	nrm = toward_eye(bump(nrm, VERTEX, relief), VIEW);
 	NORMAL = nrm;
+	// Specular anti-aliasing (Tokuyoshi and Kaplanyan's): where the normal turns within a pixel - a thin ring, a rim, a leg
+	// seen edge on - the highlight is widened by how much it turns, so polished metal stays bright without crawling. A face
+	// that turns slowly keeps the roughness it was given
+	vec3 dnx = dFdx(nrm);
+	vec3 dny = dFdy(nrm);
+	float turn_px = min(0.5 * (dot(dnx, dnx) + dot(dny, dny)), 0.18);
+	float a2 = rough * rough * rough * rough;
+	ROUGHNESS = sqrt(sqrt(clamp(a2 + turn_px, 0.0, 1.0)));
 	// The frame the light reads fibers in: a silky stone's fibers spread its light across them - the flow turns the
 	// frame a quarter round, so the broad axis lies across the fibers (the meshes carry no tangents, so it is built here)
 	vec3 fv = mat3(VIEW_MATRIX) * (mat3(MODEL_MATRIX) * fibers());

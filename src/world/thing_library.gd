@@ -701,7 +701,7 @@ static func _bounded(v: Variant, depth: int) -> Variant:
 		TYPE_ARRAY:
 			var out: Array = []
 			for x: Variant in (v as Array):
-				if out.size() >= Props.MAX_POINTS * 2:
+				if out.size() >= maxi(Props.MAX_POINTS * 2, Props.MAX_PARTS):
 					break
 				var b: Variant = _bounded(x, depth + 1)
 				if b != null:

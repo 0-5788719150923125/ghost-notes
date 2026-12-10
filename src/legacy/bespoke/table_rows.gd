@@ -91,11 +91,7 @@ static func part_fields() -> Dictionary:
 
 ## Where thing [param name] is in [param table]'s `things`, -1 for nowhere.
 static func thing_index(table: Dictionary, name: String) -> int:
-	var things: Array = table.get("things", []) if table.get("things") is Array else []
-	for i in things.size():
-		if things[i] is Dictionary and String((things[i] as Dictionary).get("name", "")) == name:
-			return i
-	return -1
+	return TableThingEdit.index_of(table, name)
 
 
 ## The path to part [param name] inside [param thing] (`["parts", i, "parts", j, ...]`, as [DataPath] reads one), the first found

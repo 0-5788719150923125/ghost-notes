@@ -94,6 +94,7 @@ func _initialize() -> void:
 	_merged()
 	_budgets()
 	_told()
+	_toothed()
 	if _fails.is_empty():
 		print("props_check: ALL OK")
 		quit(0)
@@ -985,9 +986,69 @@ func _budgets() -> void:
 	_ok(int(two[2]) == 1 and int(two[1]) <= Props.MAX_TRIANGLES,
 		"past its triangles, the last part is left out and counted (%d left out, %d triangles)" % [two[2], two[1]])
 	var many: Array = []
-	for i in 60:
-		many.append({"shape": "ball", "size": [1, 1, 1], "at": [float(i % 8), 0.0, float(i / 8)], "material": "brass"})
+	for i in Props.MAX_PARTS + 14:
+		many.append({"shape": "ball", "size": [1, 1, 1], "at": [float(i % 16), 0.0, float(i / 16)], "material": "brass"})
 	var kept: Array = ((Props.sanitize({"things": [{"name": "t", "parts": many}]},
 		PAL)["things"] as Array)[0] as Dictionary)["parts"]
-	_ok(Props.MAX_PARTS == 48 and kept.size() == 48, "a thing keeps up to %d parts: 60 written, %d kept"
-		% [Props.MAX_PARTS, kept.size()])
+	_ok(Props.MAX_PARTS >= 256 and kept.size() == Props.MAX_PARTS, "a thing keeps up to %d parts: %d written, %d kept"
+		% [Props.MAX_PARTS, many.size(), kept.size()])
+	var told := Props.left_out({"parts": many})
+	_ok(told.size() == 1 and told[0].contains("parts[%d]" % Props.MAX_PARTS) and told[0].contains("and 2 more"),
+		"the parts left out are named (%s)" % str(told))
+	_ok(Props.left_out({"parts": many.slice(0, Props.MAX_PARTS)}).is_empty(), "control: none left out, nothing said")
+	_ok(Props.adrift({"over": 1}).size() == 1 and Props.adrift({"over": 1})[0].begins_with("LEFT OUT"),
+		"a part left out for its triangles is said")
+
+
+## A sheet drawn with a toothed outline (a fern's frond, 52 points): kept whole, its face covers the whole outline, every tooth on
+## both sides, and its edge faces out all round, into each notch - written either way round. Control: an outline past
+## [constant Props.MAX_POINTS] is cut, and the cut is told.
+func _toothed() -> void:
+	var pts: Array = [[0.15, -7.0], [0.15, -3.8]]
+	for i in 12:
+		var y := -3.2 + float(i) * 0.85
+		pts.append([2.4 - absf(float(i) - 3.0) * 0.18, y])
+		pts.append([0.25, y + 0.4])
+	pts.append([0.1, 7.0])
+	pts.append([-0.1, 7.0])
+	for i in range(11, -1, -1):
+		var y := -3.2 + float(i) * 0.85
+		pts.append([-0.25, y + 0.4])
+		pts.append([-2.4 + absf(float(i) - 3.0) * 0.18, y])
+	pts.append([-0.15, -3.8])
+	pts.append([-0.15, -7.0])
+	_ok(pts.size() > 40 and pts.size() <= Props.MAX_POINTS, "the frond is written in %d points" % pts.size())
+	var cm := PackedVector2Array()
+	for q: Variant in pts:
+		cm.append(Vector2(float(q[0]), float(q[1])) * 0.01)
+	var whole := 0.0
+	for i in cm.size():
+		whole += cm[i].cross(cm[(i + 1) % cm.size()])
+	whole = absf(whole) * 0.5
+	for way: Variant in [pts, pts.duplicate()]:
+		if way != pts:
+			(way as Array).reverse()
+		var g := _geo({"shape": "sheet", "points": way, "thickness": 0.1})
+		var face := 0.0
+		var inward := 0
+		for t in range(0, g.v.size(), 3):
+			var nn := g.n[t]
+			var a := Vector2(g.v[t].x, g.v[t].z)
+			var b := Vector2(g.v[t + 1].x, g.v[t + 1].z)
+			var c := Vector2(g.v[t + 2].x, g.v[t + 2].z)
+			if nn.y > 0.9:
+				face += absf((b - a).cross(c - a)) * 0.5
+			elif absf(nn.y) < 0.1:
+				var probe := (a + b + c) / 3.0 + Vector2(nn.x, nn.z) * 0.0005
+				if Geometry2D.is_point_in_polygon(probe, cm):
+					inward += 1
+		_ok(absf(face - whole) < whole * 0.001, "a toothed sheet's face covers its whole outline, every tooth (%f of %f)"
+			% [face, whole])
+		_ok(inward == 0, "its edge faces out all round, into every notch (%d facing in)" % inward)
+	_ok(Props.left_out({"parts": [{"shape": "sheet", "points": pts}]}).is_empty(), "kept whole, nothing is told")
+	var long := pts.duplicate()
+	while long.size() <= Props.MAX_POINTS:
+		long.append(long[-1])
+	var told := Props.left_out({"parts": [{"shape": "sheet", "points": long}]})
+	_ok(told.size() == 1 and told[0].contains("points past point %d" % Props.MAX_POINTS),
+		"control: an outline past %d points is cut, and told (%s)" % [Props.MAX_POINTS, str(told)])

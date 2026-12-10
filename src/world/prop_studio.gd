@@ -27,6 +27,7 @@ const VIEWS := [["front", Vector3(0.0, 0.55, 1.0)], ["side", Vector3(1.0, 0.35, 
 
 var _vp: SubViewport = null
 var _cam: Camera3D
+var _lights: Array[DirectionalLight3D] = []
 var _label: Label
 var _held: Node3D
 
@@ -64,7 +65,7 @@ func ensure() -> void:
 	_cam.environment = StudioLook.environment()
 	root.add_child(_cam)
 	root.add_child(StudioLook.ground())
-	StudioLook.light(root)
+	_lights = StudioLook.light(root)
 	_held = Node3D.new()
 	root.add_child(_held)
 	_label = Label.new()
@@ -176,6 +177,7 @@ func shot(box: AABB, side: Vector3, size: Vector2i, caption: String) -> Image:
 	var up := Vector3.UP if absf(dir.y) < 0.99 else Vector3(0.0, 0.0, -1.0)
 	_cam.transform = Transform3D(Basis.looking_at(-dir, up), c + dir * dist)
 	_cam.far = dist + r * 6.0 + 1.0
+	StudioLook.fit(_lights, dist + r * 2.0)
 	_label.text = caption
 	_label.visible = not caption.is_empty()
 	# a caption wraps within its tile: a long name would hide the size after it
@@ -304,7 +306,11 @@ static func settle() -> void:
 ## lays on it as built (`(built) -> void`: a book's painted cover). [param under]: one picture in their place, `prop_under.png` -
 ## the thing turned over about its depth (what read toward its far edge still does) and seen from above, for a thing whose
 ## scene shows its underside (an open book's cover).
-static func views(thing: Dictionary, materials: Dictionary, h: String, dir: String, dress := Callable(), under := false) -> Array:
+##
+## [param at] (seconds of the video) adds, for each, a picture from its front with every part that runs posed as the video has it
+## then ([method PropRig.pose]), named `prop_at_<seconds>.png`: what a moving part does is seen, never only how it starts.
+static func views(thing: Dictionary, materials: Dictionary, h: String, dir: String, dress := Callable(), under := false,
+		at: Array = []) -> Array:
 	if not can_see():
 		return []
 	while _busy:
@@ -326,7 +332,7 @@ static func views(thing: Dictionary, materials: Dictionary, h: String, dir: Stri
 			got["built"]["size"] = AABB(Vector3(-lies.position.x - lies.size.x, lies.position.y, lies.position.z), lies.size)
 		var box: AABB = _shared.hold_built(got["built"])
 		# as its scene plays it at rest: its lights lit, its parts as they start - an agent changing a light sees what it changed
-		PropRig.new(got["built"])
+		var rig := PropRig.new(got["built"])
 		_shared._held.scale = Vector3(k, k, k)
 		box = AABB(box.position * k, box.size * k)
 		DirAccess.make_dir_recursive_absolute(dir)
@@ -338,16 +344,23 @@ static func views(thing: Dictionary, materials: Dictionary, h: String, dir: Stri
 				var path := dir.path_join("prop_under.png" if under else "prop_%s.png" % String(v[0]))
 				Files.save_image(img, path)
 				out.append(path)
+		for t: Variant in at:
+			rig.pose(float(t))
+			var still: Image = await _shared.shot(box, VIEWS[0][1] as Vector3, VIEW, "")
+			if still != null:
+				var path := dir.path_join("prop_at_%s.png" % str(snappedf(float(t), 0.1)))
+				Files.save_image(still, path)
+				out.append(path)
 		_shared.clear()
 	_busy = false
 	return out
 
 
-## Thing [param thing] built of [param materials] whole, to be looked at and turned ([PropViewer]): `{node, box, size}` - its node
-## with its flames and its lights lit ([PropRig], as its scene plays it at rest) and what is in it a liquid, level and sloshing as
-## it is turned ([PropLiquids]), at its own scale, out of any tree; its bounds
-## there; its size as [method size_text] says it. {} where nothing can be built. Built on a worker, seeded by [param h] as its
-## picture is.
+## Thing [param thing] built of [param materials] whole, to be looked at and turned ([PropViewer]): `{node, box, size, rig}` - its
+## node with its flames and its lights lit ([PropRig], as its scene plays it at rest) and what is in it a liquid, level and
+## sloshing as it is turned ([PropLiquids]), at its own scale, out of any tree; its bounds there; its size as [method size_text]
+## says it. {} where nothing can be built. Built on a worker, seeded by [param h] as its picture is. `rig` works its parts
+## ([PropRig]): posed at a second of the video, each part that runs is where the video has it.
 static func model(thing: Dictionary, materials: Dictionary, h: String, dress := Callable()) -> Dictionary:
 	var got := await _built(thing, materials, h)
 	if got.is_empty() or not ((got["built"] as Dictionary).get("node") is Node3D):
@@ -358,11 +371,11 @@ static func model(thing: Dictionary, materials: Dictionary, h: String, dress := 
 	if dress.is_valid():
 		dress.call(b)
 	var node := lit(b)
-	PropRig.new(b)
+	var rig := PropRig.new(b)
 	node.scale = Vector3(k, k, k)
 	var box := bounds_of(b)
 	box = AABB(box.position * k, box.size * k)
-	return {"node": node, "box": box, "size": size_text(box)}
+	return {"node": node, "box": box, "size": size_text(box), "rig": rig}
 
 
 ## A thing's size as captions and reports give it: width x height x depth, centimeters.

@@ -366,6 +366,7 @@ What every note's panel is built from, and what it asks of the window it is in: 
 - [`text_field.gd`](../src/ui/text_field.gd) **TextField** - words too long for a line on a card
 - [`text_refine.gd`](../src/ui/text_refine.gd) **TextRefine** - Refine… for a note's text, opened from the window the text is written in (the Body's editor, the Direction's box)
 - [`touch_text.gd`](../src/ui/touch_text.gd) **TouchText** - a TextEdit a finger can use
+- [`typing_tooltips.gd`](../src/ui/typing_tooltips.gd) **TypingTooltips** - a tooltip never covers what is being typed
 - [`undo_walk.gd`](../src/ui/undo_walk.gd) **undo_walk** - the `Shell`'s undo and redo
 - [`volume_knob.gd`](../src/ui/volume_knob.gd) **VolumeKnob** - a pull-rope volume control
 - [`window_keys.gd`](../src/ui/window_keys.gd) **WindowKeys** - the keys the whole app answers, heard in every window it opens
@@ -708,6 +709,7 @@ What any format's 3D world is made of (next/formats_as_data.md): the things in i
 - [`synth.gd`](../src/world/synth.gd) **Synth** - the one real-time synthesizer
 - [`synth_kinds.gd`](../src/world/synth_kinds.gd) **SynthKinds** - the struck sounds a `Synth` recipe can be played by that are an algorithm, not a list of voices
 - [`synth_place.gd`](../src/world/synth_place.gd) **SynthPlace** - the one synthesizer playing a place
+- [`table_thing_edit.gd`](../src/world/table_thing_edit.gd) **TableThingEdit** - one property of a thing on a table (a `table.json`'s `things`) set by hand
 - [`tables.gd`](../src/world/tables.gd) **Tables** - the table itself, built from a description
 - [`thing_library.gd`](../src/world/thing_library.gd) **ThingLibrary** - props kept to stand on any table
 - [`title_card.gd`](../src/world/title_card.gd) **TitleCard** - the channel's name over the picture while the intro holds, and its byline under it ("with Pen & Ink"), on a soft shade with a halo round every letter, so it reads over whatever is behind it

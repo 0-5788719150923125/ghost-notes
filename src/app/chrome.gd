@@ -84,6 +84,7 @@ func _ready() -> void:
 	#An install can start from any mode, so its progress is furniture too.
 	provision = preload("res://src/app/provision_badge.gd").new()
 	add_child(provision)
+	add_child(TypingTooltips.new())
 
 
 ## The row has stepped up or down: the furniture that stands on it follows.

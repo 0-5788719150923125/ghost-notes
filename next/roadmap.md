@@ -11,6 +11,9 @@ then what crosses parts. What is built is the auto-docs' (docs/). `python docs.p
 - **Bespoke code into data** (bespoke.md) - things written as code, collected in `src/legacy/bespoke/` (it only shrinks), each
   made from data on the framework's engines (its categories: things, sheets, sets, states, acts, writing, screens, the eye,
   the spine, sound, pipelines, cards); next: dead code and duplicates, sheets as one bending sheet.
+- **Procedures and group laws** (procedures.md) - proposed, not decided: closed-form moves of many like things (a cut, a
+  fan, a deal) as data on one group law of formulas, solvers (the wash) as pure procedures named by key and counted as
+  the framework's; next: the card family's lines sorted into content, closed forms and solvers.
 - **Typed data** (typed_data.md) - the shapes passed around most as typed records, checked once where they enter: acts, the
   work's and the solver's entries, a rigid body, a prop's parts, the sim's bodies, the painter's skins and tools, the sticker
   book's pages, a light's rig and a liquid and its streams are records; next: a kept prop's handle as a record (a record

@@ -2153,18 +2153,8 @@ func set_thing_field(name: String, path: Array, key: String, value: Variant) -> 
 	if not (raw is Dictionary):
 		return "the table is not made yet"
 	var table: Dictionary = (raw as Dictionary).duplicate(true)
-	var ti := TableRows.thing_index(table, name)
-	if ti < 0:
-		return "%s is not on the table" % name
-	var node: Variant = DataPath.at((table["things"] as Array)[ti], path) if not path.is_empty() \
-		else (table["things"] as Array)[ti]
-	if not (node is Dictionary):
-		return "that part is no longer there"
-	if value == null:
-		(node as Dictionary).erase(key)
-	else:
-		(node as Dictionary)[key] = value
-	return _episode.write_json("table", table)
+	var err := TableThingEdit.set_field(table, name, path, key, value)
+	return err if not err.is_empty() else _episode.write_json("table", table)
 
 
 ## Thing [param name] taken off the table (the table's data without it; the version with it kept a version back). "" written.

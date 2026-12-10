@@ -22,6 +22,8 @@ extends Node
 ##   shown when the view is left (closed, or opened on another prop) is the prop - only opened and closed, nothing changes (the
 ##   control). There is no button for it. The Dispatch desk's terminal offers Refine; the control, a prop with
 ##   no parts, offers none.
+## - A refine under way: the view opens on the version it began from (control: none under way, the version used), and the
+##   draft it shows is the version being made, one past the last ("3 / 3"), ‹ showing the last made.
 ## - Named: a draft that gives a name and a line puts them on its version, the prop keeping its own until that version is used;
 ##   used, the prop takes them, its folder moves, and its former name still finds it (a desk choosing it by that name); the first
 ##   version used again takes its own name back; a name another prop has is passed over (the control); a new prop is never kept
@@ -302,6 +304,23 @@ func _viewer() -> void:
 	viewer._close()
 	_ok(ThingLibrary.used_of(ThingLibrary.read("jug")) == 1, "the version shown when the view closes is the prop")
 	var kept_key := String(((jug_tiles.call() as Array)[0] as Dictionary)["key"])
+	# a refine under way: the view opens on the version it began from, and its draft is the version being made
+	await viewer.open(lib, kept_key, "jug")
+	_ok(viewer._shown == 1, "control: with no refine under way, it opens on the version used (%d)" % viewer._shown)
+	viewer._close()
+	_begin("jug", 0)
+	await viewer.open(lib, kept_key, "jug")
+	_ok(viewer._shown == 0 and viewer._ver.text == "1 / 2", "with a refine under way, it opens on the version it began from (%s)"
+		% viewer._ver.text)
+	var first: Dictionary = ThingLibrary.versions("jug")[0]
+	await viewer._show_draft({"thing": first["thing"], "materials": first["materials"], "hash": "draft-of-jug"})
+	_ok(viewer._steps.visible and viewer._ver.text == "3 / 3" and viewer._next.disabled and not viewer._prev.disabled,
+		"its draft shown is the version being made, one past the last (%s)" % viewer._ver.text)
+	viewer.step(-1)
+	_ok(viewer._shown == 1 and viewer._ver.text == "2 / 2", "‹ from the draft shows the last version made (%s)"
+		% viewer._ver.text)
+	_end("jug", "anything", null, "stopped")
+	viewer._close()
 	viewer.open(lib, kept_key, "jug")
 	viewer.step(-1)
 	var dp := DispatchProps.new()

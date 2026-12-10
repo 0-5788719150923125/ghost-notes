@@ -147,7 +147,13 @@ Render
 
 Build the prop as its text stands and photograph it on a ground ruled in centimeters - from a little above its
 front, from its right side and from above, as its scene dresses it where it stands in one - and measure it:
-each part that touches nothing. A text that builds nothing says why.
+each part that touches nothing. A text that builds nothing says why. Where parts run (a `runs` law: a hinge
+turning, a pendulum swinging), give `at` a few seconds of the video, and a picture from its front shows it posed
+as the video has it at each: what a moving part sweeps through, and whether it passes through another.
+
+# tools.render.args.at
+
+seconds of the video to see it posed at, a few (up to six) - spread over the slowest law's period
 
 # tools.scene.label
 
@@ -243,6 +249,9 @@ scene cannot work it: put exactly that right.
 
 It builds. The pictures show it as built from its text, on a ground ruled in centimeters, a brighter line
 every five: from a little above its front, from its right side and from above.
+{{#has_at}}
+Then from its front, posed as the video has it at each of these seconds, in turn: {{at}}.
+{{/has_at}}
 {{#has_wears}}
 {{wears}}
 {{/has_wears}}

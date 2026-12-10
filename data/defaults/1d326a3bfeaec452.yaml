@@ -66,6 +66,7 @@ blocks:
         voice: en_US-libritts-high
   youtube:
     description: ""
+    privacy: private
     title: "%title%: %episode%"
     upload: false
     write_tags: false

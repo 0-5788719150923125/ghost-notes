@@ -77,10 +77,12 @@ static func seen(name: String) -> void:
 static func renamed(old: String, to: String) -> void:
 	if old == to or old.is_empty() or to.is_empty():
 		return
-	_moved[old] = to
 	if _on.has(old):
-		_on[to] = _on[old]
+		# only a refine still running follows the prop; what came of one before belongs to the name it was told under
+		if String((_on[old] as Dictionary).get("state", "")) == "working":
+			_on[to] = _on[old]
 		_on.erase(old)
+	_moved[old] = to
 
 
 ## The name [param name] has now, following every rename.

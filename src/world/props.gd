@@ -19,11 +19,11 @@ const MAX_FLAMES := 12
 ## The most parts a thing has (every part in every group counted), points a profile or path has,
 ## copies a part makes, groups deep a part may sit, parts a thing makes in all (every copy of every
 ## part), and wicks one wax part has.
-const MAX_PARTS := 48
-const MAX_POINTS := 40
+const MAX_PARTS := 256
+const MAX_POINTS := 96
 const MAX_COPIES := 96
 const MAX_DEPTH := 3
-const MAX_INSTANCES := 192
+const MAX_INSTANCES := 1024
 const MAX_WICKS := 6
 ## How tall a flame burns where its part does not say (centimeters, a candle's: [constant Flame.H]), and the tallest one may
 ## (a part's `flame`).
@@ -398,7 +398,7 @@ const _SHADER := preload("res://shaders/prop.gdshader")
 ## Tris.NUDGE_COPIES] a part): never seen - under a tenth of a millimeter at a thing's most parts, far less than any gap a
 ## designer leaves (a screen set a third of a millimeter proud of its housing) - but two parts' faces in one plane (trim meeting
 ## at a corner) never fight for the depth buffer and flicker. A face that shows a picture is pushed out past them all.
-const NUDGE := 0.0000005
+const NUDGE := 0.0000001
 ## A PANE ([method _pane]): how much of its surface is flat, and how square to its thinnest way that means (5 degrees)
 const PANE_FLAT := 0.85
 const PANE_SQUARE := 0.996
@@ -971,6 +971,62 @@ const ADRIFT_GAP := 0.002
 ## whose box meets no other part's and rests on nothing under the thing. A box is a part's whole extent, so one adrift inside a
 ## hollow part is not told (a picture tells it); what is strewn, heaped or lies loose is where it is meant. Nothing of the tree.
 static func adrift(built: Dictionary) -> PackedStringArray:
+	var out := left_out_built(built)
+	out.append_array(_adrift(built))
+	return out
+
+
+## What a build left out, in words: parts past [constant MAX_TRIANGLES] and copies past [constant MAX_INSTANCES]. Nothing is left
+## out without being told.
+static func left_out_built(built: Dictionary) -> PackedStringArray:
+	var out := PackedStringArray()
+	if int(built.get("over", 0)) > 0:
+		out.append("LEFT OUT: %d part(s), past the %d triangles a thing may be built of - the last written go first; use fewer copies or simpler shapes."
+			% [int(built["over"]), MAX_TRIANGLES])
+	if int(built.get("cut", 0)) > 0:
+		out.append("LEFT OUT: %d copies, past the %d copies a thing makes in all." % [int(built["cut"]), MAX_INSTANCES])
+	return out
+
+
+## What of [param raw] (a thing as written) the sanitizer drops: each shaped part past [constant MAX_PARTS], each group past
+## [constant MAX_DEPTH] deep and each outline or path past [constant MAX_POINTS], named by its `name` or its place
+## ("parts[3].parts[1]"), in words.
+static func left_out(raw: Variant) -> PackedStringArray:
+	var dropped := PackedStringArray()
+	_left_out((raw as Dictionary).get("parts") if raw is Dictionary else null, "parts", 0, [MAX_PARTS], dropped)
+	if dropped.is_empty():
+		return dropped
+	var shown := dropped.slice(0, 12)
+	var more := "" if dropped.size() <= 12 else " and %d more" % (dropped.size() - 12)
+	return PackedStringArray(["LEFT OUT: %s%s - past the %d shaped parts a thing may have, groups past %d deep, or the %d points an outline or path may have."
+		% [", ".join(shown), more, MAX_PARTS, MAX_DEPTH, MAX_POINTS]])
+
+
+static func _left_out(raw: Variant, at: String, depth: int, budget: Array, dropped: PackedStringArray) -> void:
+	var list: Array = raw if raw is Array else []
+	for i in list.size():
+		if not (list[i] is Dictionary):
+			continue
+		var d: Dictionary = list[i]
+		var where := str(d["name"]) if d.get("name") is String and not String(d["name"]).is_empty() else "%s[%d]" % [at, i]
+		if d.get("parts") is Array:
+			if depth >= MAX_DEPTH:
+				dropped.append(where + " (too deep)")
+			else:
+				_left_out(d["parts"], "%s[%d].parts" % [at, i], depth + 1, budget, dropped)
+			continue
+		if not SHAPES.has(word(d.get("shape"), "").strip_edges().to_lower()):
+			continue
+		if int(budget[0]) <= 0:
+			dropped.append(where)
+			continue
+		budget[0] = int(budget[0]) - 1
+		for k: String in ["points", "outline", "profile", "path"]:
+			if d.get(k) is Array and (d[k] as Array).size() > MAX_POINTS:
+				dropped.append("%s's %s past point %d (of %d)" % [where, k, MAX_POINTS, (d[k] as Array).size()])
+
+
+static func _adrift(built: Dictionary) -> PackedStringArray:
 	var groups: Array = []
 	var low := INF
 	for sd: Variant in built.get("solids", []):
@@ -1441,8 +1497,10 @@ static func build(thing: Dictionary, materials: Dictionary, seed: int, keep := f
 	var budget := MAX_INSTANCES
 	var tris_left := MAX_TRIANGLES
 	var over := 0
+	var cut := 0
 	for leaf: Dictionary in leaves:
 		var xs: Array = leaf["xforms"]
+		cut += maxi(xs.size() - maxi(budget, 0), 0)
 		leaf["xforms"] = xs.slice(0, maxi(budget, 0))
 		leaf["chains"] = (leaf.get("chains", []) as Array).slice(0, maxi(budget, 0))
 		budget -= xs.size()
@@ -1650,7 +1708,7 @@ static func build(thing: Dictionary, materials: Dictionary, seed: int, keep := f
 			"wicks": [], "flames": [], "glows": [], "meshes": [], "movers": [], "works": works, "solids": solids,
 				"grains": grains,
 				"inner": inner, "skins": skins,
-			"faces": faces, "lights": lights, "triangles": 0, "over": over}
+			"faces": faces, "lights": lights, "triangles": 0, "over": over, "cut": cut}
 	var box := AABB(all[0], Vector3.ZERO)
 	for p in all:
 		box = box.expand(p)
@@ -1672,7 +1730,8 @@ static func build(thing: Dictionary, materials: Dictionary, seed: int, keep := f
 	return {"node": root, "size": size, "foot": _foot(placed, FOOT_H), "outline": _hull(placed, INF),
 		"wicks": wicks, "flames": flames, "glows": glows, "meshes": meshes, "movers": movers, "works": works, "sized": k,
 			"solids": solids, "grains": grains,
-		"inner": inner, "skins": skins, "faces": faces, "lights": lights, "triangles": MAX_TRIANGLES - tris_left, "over": over}
+		"inner": inner, "skins": skins, "faces": faces, "lights": lights, "triangles": MAX_TRIANGLES - tris_left, "over": over,
+		"cut": cut}
 
 
 ## Whether [param part] (of material [param m], hanging in the thing's own node when [param fixed]) may share a mesh with others
@@ -6052,7 +6111,13 @@ static func _sheet(g: Tris, p: PropPart, xf: Transform3D) -> void:
 			poly.append(v)
 			lo = lo.min(v)
 			hi = hi.max(v)
-		var tris := Geometry2D.triangulate_polygon(poly)
+		# Cut at its own size, as [method _extrude_face]'s is: weighed in meters, a toothed outline's small turns fall under
+		# Godot's fixed epsilon and its teeth are lost
+		var unit := PackedVector2Array()
+		var most := maxf(maxf(hi.x - lo.x, hi.y - lo.y), 1e-6)
+		for v in poly:
+			unit.append((v - lo) / most)
+		var tris := Geometry2D.triangulate_polygon(unit)
 		var w := hi.x - lo.x
 		var l := hi.y - lo.y
 		var top := func(v: Vector2) -> Vector3:
@@ -6071,16 +6136,15 @@ static func _sheet(g: Tris, p: PropPart, xf: Transform3D) -> void:
 				var uvc := (c - lo) / Vector2(maxf(w, 1e-6), maxf(l, 1e-6))
 				g.tri(xf * pa, xf * pb, xf * pc, nn, nn, nn, uva, uvb, uvc, Vector2(1, 0) if side > 0.0 else Vector2.ZERO,
 					Vector2(1, 0) if side > 0.0 else Vector2.ZERO, Vector2(1, 0) if side > 0.0 else Vector2.ZERO)
-		# Its edge, all round: a slab, not a sheet of paper standing off the cloth
-		var mid := Vector2((lo.x + hi.x) * 0.5, (lo.y + hi.y) * 0.5)
+		# Its edge, all round: a slab, not a sheet of paper standing off the cloth - each side facing out by the outline's
+		# winding, so a notch's sides face into the notch
+		var wind := 1.0 if Geometry2D.is_polygon_clockwise(poly) else -1.0
 		for i in poly.size():
 			var a := poly[i]
 			var b := poly[(i + 1) % poly.size()]
 			var ta: Vector3 = top.call(a)
 			var tb: Vector3 = top.call(b)
-			var out := Vector2(b.y - a.y, a.x - b.x).normalized()
-			if out.dot((a + b) * 0.5 - mid) < 0.0:
-				out = -out
+			var out := Vector2(b.y - a.y, a.x - b.x).normalized() * -wind
 			var nn := (xf.basis * Vector3(out.x, 0.0, out.y)).normalized()
 			g.quad(xf * (ta - Vector3(0, thick, 0)), xf * (tb - Vector3(0, thick, 0)), xf * tb, xf * ta, nn, nn, nn, nn,
 				Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1), 0.0, 0.0, 1.0, 1.0)

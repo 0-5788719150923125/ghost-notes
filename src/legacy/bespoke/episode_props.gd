@@ -92,6 +92,10 @@ func rows() -> Array:
 	var t := _read_table()
 	var mats: Dictionary = t.get("materials", {}) if t.get("materials") is Dictionary else {}
 	var pics := library.pictures
+	# (what a hand sets of a thing, as the timeline's inspector does: never its name or parts, which Refine… changes)
+	var fields := TableRows.THING.duplicate()
+	fields.erase("name")
+	fields.erase("parts")
 	for list: Variant in ["things", "aside"]:
 		for th: Variant in (t.get(list, []) if t.get(list) is Array else []):
 			if not (th is Dictionary) or String((th as Dictionary).get("name", "")).is_empty():
@@ -104,12 +108,13 @@ func rows() -> Array:
 				line.append(pics.size_of(h))
 			var verbs: Array = []
 			if list == "things":
-				verbs.append({"key": "select", "label": "Select",
-					"tip": "Select it on the stage: its rows open in the timeline's inspector."})
+				verbs.append({"key": "select", "label": "On the plan",
+					"tip": "Open it in the timeline's inspector: the table seen from above, where a drag moves it."})
 			out.append({"key": ("thing:" if list == "things" else "aside:") + name, "name": name, "line": " - ".join(line),
 				"tip": String(thing.get("why", name)), "group": "table" if list == "things" else "aside",
 				"picture": pics.of(h, thing, mats), "on": list == "things", "on_tip": ON_TIP, "verbs": verbs,
-				"remove_tip": "Take it off this episode's table for good: the table is then yours, as unticking it makes it."})
+				"remove_tip": "Take it off this episode's table for good: the table is then yours, as unticking it makes it.",
+				"fields": fields, "values": thing})
 			if list == "things" and _keeps_own():
 				out[-1]["locked"] = EpisodeOwn.locked(EpisodeOwn.read(card._episode.dir), name, false)
 				out[-1]["lock_tip"] = PropSection.lock_tip(out[-1]["locked"], false, CarriedProps.ANEW)
@@ -450,6 +455,11 @@ func refines(key: String) -> bool:
 func set_field(key: String, field: String, value: Variant) -> String:
 	if key.begins_with("furniture:"):
 		return _set_furniture(key, field, value)
+	if (key.begins_with("thing:") or key.begins_with("aside:")) and TableRows.THING.has(field) and not field in ["name", "parts"]:
+		var name := key.substr(key.find(":") + 1)
+		var err := card._hand_write("table", func() -> String: return card.set_thing_field(name, [], field, value))
+		card._after_hand("table", err)
+		return err
 	return "nothing here is tuned"
 
 

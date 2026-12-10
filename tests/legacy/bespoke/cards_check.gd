@@ -2074,8 +2074,8 @@ func _candles() -> bool:
 		many.append({"shape": "ball", "radius": 1, "at": [k % 30, 0, k / 30]})
 	var deep := Props.sanitize({"things": [{"name": "nested", "parts": [nest]}, {"name": "crowded", "parts": [{"parts": many}]},
 		{"name": "repeated",
-			"parts": [{"parts": [{"shape": "ball", "radius": 0.5, "copies": {"line": {"count": 24, "step": [1, 0, 0]}}}],
-			"copies": {"ring": {"count": 24, "radius": 20}}}]}]}, ["#112233"])
+			"parts": [{"parts": [{"shape": "box", "size": [0.5, 0.5, 0.5], "copies": {"line": {"count": 40, "step": [1, 0, 0]}}}],
+			"copies": {"ring": {"count": 40, "radius": 40}}}]}]}, ["#112233"])
 	var leaves := func(parts: Array, f: Callable) -> int:
 		var c := 0
 		for q: Variant in parts:
@@ -2086,14 +2086,16 @@ func _candles() -> bool:
 	_ok(int(leaves.call((deep["things"][1] as Dictionary)["parts"], leaves)) == Props.MAX_PARTS,
 		"a group's parts did not count toward the %d" % Props.MAX_PARTS)
 	var rep := Props.build(deep["things"][2], deep["materials"], 5)
-	var one := Props.build(Props.sanitize({"things": [{"name": "one", "parts": [{"shape": "ball", "radius": 0.5}]}]},
+	var one := Props.build(Props.sanitize({"things": [{"name": "one", "parts": [{"shape": "box", "size": [0.5, 0.5, 0.5]}]}]},
 		["#112233"])["things"][0],
 		deep["materials"], 5)
 	var per := ((one["meshes"][0] as MeshInstance3D).mesh as ArrayMesh).surface_get_array_len(0)
 	var total := 0
 	for m: Variant in rep["meshes"]:
 		total += ((m as MeshInstance3D).mesh as ArrayMesh).surface_get_array_len(0)
-	_ok(total > 0 and total <= per * Props.MAX_INSTANCES, "24 copies of 24 copies made %d balls (a thing makes %d at most)"
+	_ok(total <= per * Props.MAX_INSTANCES and int(rep["cut"]) == 40 * 40 - Props.MAX_INSTANCES
+		and Props.adrift(rep)[0].contains("copies"),
+			"40 copies of 40 copies made %d boxes, the rest said (a thing makes %d at most)"
 		% [total / maxi(per, 1), Props.MAX_INSTANCES])
 	for b: Variant in built + [rep, one]:
 		((b as Dictionary)["node"] as Node).free()

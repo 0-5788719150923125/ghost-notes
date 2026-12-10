@@ -75,6 +75,11 @@ func refine_open(_name: String) -> bool:
 	return false
 
 
+## The version a turn under way on [param name] began from: -1 where none is under way.
+func refining_from(_name: String) -> int:
+	return -1
+
+
 ## The next turn of [param name]'s Refine… begun on version [param from], standing in [param scene]: the version shown changed.
 func refine_from(_name: String, _from: int, _scene: Dictionary) -> void:
 	pass

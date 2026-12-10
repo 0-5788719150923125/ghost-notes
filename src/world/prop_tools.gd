@@ -13,13 +13,16 @@ class_name PropTools
 
 const RULES := "table/prop_refiner"
 const TOOLS := {
-	"render": {"writes": "draft", "by": "_render"},
+	"render": {"args": {"at": {"type": "array", "items": {"type": "number"}}}, "writes": "draft", "by": "_render"},
 	"scene": {"writes": "nothing", "by": "_scene", "when": "_in_scene"},
 	"place": {"args": {"place": {"type": "object"}, "places": {"type": "object"}}, "writes": "scene", "by": "_place",
 		"when": "_in_scene"},
 	"library": {"args": {"need": {"type": "string"}}, "required": ["need"], "writes": "nothing", "by": "_library"},
 	"look_kept": {"args": {"name": {"type": "string"}}, "required": ["name"], "writes": "nothing", "by": "_look_kept"},
 }
+
+## The most moments of the video one render poses it at.
+const AT_MOST := 6
 
 ## The text's own tools: read, edit, write.
 var text: TextTools
@@ -57,7 +60,8 @@ static func _live(sc: Dictionary, key: String) -> bool:
 	return sc.get(key) is Callable and (sc[key] as Callable).is_valid()
 
 
-func _render() -> Dictionary:
+## The text built and pictured; [param args] `at` (seconds of the video, a few) adds a picture posed at each.
+func _render(args: Dictionary = {}) -> Dictionary:
 	var raw: Variant = text.read_text.call() if text.read_text.is_valid() else null
 	if raw == null:
 		return {"error": reply("closed")}
@@ -80,9 +84,15 @@ func _render() -> Dictionary:
 	var h := String(made["hash"])
 	if drafted.is_valid():
 		drafted.call({"thing": made["thing"], "materials": made["materials"], "hash": h})
+	var at: Array = (args.get("at", []) as Array).filter(func(t: Variant) -> bool: return t is float or t is int).slice(0, AT_MOST) \
+		if args.get("at") is Array else []
 	var pics: Array = await (sc["views"] as Callable).call(made["thing"], made["materials"], h, dir.path_join("draft")) \
-		if _live(sc, "views") else await PropStudio.views(made["thing"], made["materials"], h, dir.path_join("draft"))
-	var adrift := await PropStudio.adrift(made["thing"], made["materials"], h)
+		if _live(sc, "views") and at.is_empty() \
+		else await PropStudio.views(made["thing"], made["materials"], h, dir.path_join("draft"), Callable(), false, at)
+	words["at"] = ", ".join(PackedStringArray(at.map(func(t: Variant) -> String: return str(snappedf(float(t), 0.1)))))
+	words["has_at"] = not at.is_empty() and not pics.is_empty()
+	var adrift := Props.left_out(a["thing"])
+	adrift.append_array(await PropStudio.adrift(made["thing"], made["materials"], h))
 	words["has_adrift"] = not adrift.is_empty()
 	words["adrift"] = "\n".join(PackedStringArray(Array(adrift).map(func(l: String) -> String: return "- " + l)))
 	return {"text": reply("pictured", words), "images": _images(pics)}

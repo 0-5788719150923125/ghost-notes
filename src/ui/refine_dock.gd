@@ -9,6 +9,7 @@ class_name RefineDock
 ## autoload a test with none lacks.
 ##
 ## Its button is a toggle ([method toggle]): pressed, the refine opens; pressed again, it folds away and the window narrows back.
+## A window whose width changes either way is stood in the middle of the app's window again, from side to side ([method _center]).
 ## What it holds is kept while folded (a conversation goes on, [WriterChat]), and it opens again as it was.
 
 ## How wide a refine stands (px), and the room kept between a window and the screen's edge.
@@ -111,8 +112,7 @@ static func open(host: Node, panel: Control) -> void:
 	# (only ever wider: a wrapping line measured before it is laid out says nothing true of a height)
 	win.min_size = Vector2i(mini(win.min_size.x + WIDTH, want.x), win.min_size.y)
 	win.size = want
-	if win.position.x + want.x > screen.x - GAP:
-		win.position = Vector2i(maxi(GAP, screen.x - GAP - want.x), win.position.y)
+	_center(win, want.x)
 	panel.show()
 
 
@@ -154,6 +154,15 @@ static func close(panel: Control) -> void:
 			(c as Control).remove_meta(SHIFT)
 	win.min_size = was[0]
 	win.size = Vector2i(maxi(win.size.x - int(was[1]), win.min_size.x), win.size.y)
+	_center(win, win.size.x)
+
+
+## [param win], [param width] wide now, stood in the middle of the app's window from side to side, its height where it was.
+static func _center(win: Window, width: int) -> void:
+	var x := maxi(GAP, int(float(_screen(win).x - width) * 0.5))
+	if win.is_inside_tree() and not win.is_embedded():
+		x += win.get_tree().root.position.x
+	win.position = Vector2i(x, win.position.y)
 
 
 ## Whether [param n] is a side panel a refine docks in: one of [constant Shell.PANELS] that docks.

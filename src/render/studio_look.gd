@@ -39,6 +39,12 @@ const LIGHTS := [[Vector3(-52.0, -35.0, 0.0), 1.5, Color(1.0, 0.95, 0.86), true]
 	[Vector3(-15.0, 175.0, 0.0), 0.35, Color(1.0, 1.0, 1.0), false]]
 
 
+## A fitted shadow's bias for each meter it reaches ([method fit]), and its normal bias (texels): the least that leave a lit
+## face clean.
+const BIAS := 0.0055
+const NORMAL_BIAS := 1.5
+
+
 ## The studio's air: its background, ambient light, sky for reflections, tone mapping and glow (a flame blooms).
 static func environment() -> Environment:
 	var env := Environment.new()
@@ -65,7 +71,10 @@ static func environment() -> Environment:
 
 
 ## The key, fill and rim ([constant LIGHTS]) added under [param root]; shadows reach [param reach] meters from the camera.
-static func light(root: Node3D, reach := 3.0) -> void:
+## Returned, for [method fit]: a shadow spread over more than the camera frames comes out coarse, and on a thing a few
+## centimeters across a board's shadow on a page edge turns into a saw-toothed band set off from the edge.
+static func light(root: Node3D, reach := 3.0) -> Array[DirectionalLight3D]:
+	var made: Array[DirectionalLight3D] = []
 	for l: Variant in LIGHTS:
 		var d := DirectionalLight3D.new()
 		d.rotation_degrees = l[0]
@@ -75,7 +84,23 @@ static func light(root: Node3D, reach := 3.0) -> void:
 		d.directional_shadow_max_distance = reach
 		d.shadow_bias = 0.02
 		d.shadow_normal_bias = 0.6
+		d.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 		root.add_child(d)
+		made.append(d)
+	return made
+
+
+## The shadows of [param lights] fitted to what the camera frames: [param reach] meters from it, the far side of the thing.
+## Their bias goes with the reach ([constant BIAS]): a shadow's texels are as big as its reach is long, and a bias kept for a
+## long reach lifts a small thing's shadows off what casts them - under a book's board the page edge is lit, its shadow a band
+## further down.
+static func fit(lights: Array[DirectionalLight3D], reach: float) -> void:
+	for d in lights:
+		d.directional_shadow_max_distance = maxf(reach, 0.05)
+		d.shadow_bias = BIAS * maxf(reach, 0.05)
+		d.shadow_normal_bias = NORMAL_BIAS
+		# (dark to its end: fading out toward its reach, a shadow is paler on the far side of the thing)
+		d.directional_shadow_fade_start = 1.0
 
 
 ## A ruled ground [param across] meters square, at height 0.

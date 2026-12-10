@@ -645,17 +645,23 @@ vec2 ornament(vec2 uv, vec2 uv2) {
 	float z0 = min(orn_zone.x, orn_zone.y);
 	float z1 = max(orn_zone.x, orn_zone.y);
 	float y = uv2.x;
-	float inzone = smoothstep(z0 - 0.004, z0 + 0.004, y) * (1.0 - smoothstep(z1 - 0.004, z1 + 0.004, y));
-	if (inzone <= 0.0) {
-		return vec2(0.0);
-	}
-	float v = (y - z0) / max(z1 - z0, 0.001);
 	float u = uv.x;
 	float n = max(orn_count, 1.0);
 	float zh = max(dims.y * (z1 - z0), 0.1);
 	float cw = max(dims.x / n, 0.05);
 	float rows = max(1.0, floor(zh / cw + 0.5));
+	float v = (y - z0) / max(z1 - z0, 0.001);
 	vec2 cell = vec2(u * n, v * rows);
+	// Each edge widened to the pixel it falls in (taken before any return, where every pixel of a quad still runs): the relief
+	// is bumped by its derivatives, which the GPU takes per 2x2 pixels, so an edge sharper than a pixel shades as stair-steps
+	// that no multisampling smooths
+	float fy = fwidth(y);
+	float fc = min(length(fwidth(cell)), 0.5);
+	float fv = fwidth(v);
+	float inzone = smoothstep(z0 - 0.004 - fy, z0 + 0.004 + fy, y) * (1.0 - smoothstep(z1 - 0.004 - fy, z1 + 0.004 + fy, y));
+	if (inzone <= 0.0) {
+		return vec2(0.0);
+	}
 	vec2 p = vec2(fract(cell.x) - 0.5, (fract(cell.y) - 0.5) * (zh / rows) / cw);
 	if (orn == 11) {
 		return clamp(own_ornament(p, floor(cell), vec2(u, v), fract(seed * 0.6180339)), 0.0, 1.0) * inzone;
@@ -663,11 +669,12 @@ vec2 ornament(vec2 uv, vec2 uv2) {
 	float h = 0.0;
 	if (orn == 1) {
 		float t = fract(v * n);
-		h = 1.0 - smoothstep(0.06, 0.14, abs(t - 0.5));
+		float ft = min(fv * n, 0.3);
+		h = 1.0 - smoothstep(0.06 - ft, 0.14 + ft, abs(t - 0.5));
 	} else if (orn == 2) {
 		h = 0.5 + 0.5 * cos(6.2831853 * u * n);
 	} else if (orn == 3) {
-		h = 1.0 - smoothstep(0.16, 0.21, length(p));
+		h = 1.0 - smoothstep(0.16 - fc, 0.21 + fc, length(p));
 	} else if (orn == 4) {
 		h = 1.0 - smoothstep(-0.01, 0.02, star5(vec2(p.x, -p.y), 0.32, 0.42));
 	} else if (orn == 5) {
@@ -676,17 +683,17 @@ vec2 ornament(vec2 uv, vec2 uv2) {
 	} else if (orn == 6) {
 		float line = 0.5 + 0.36 * (abs(fract(u * n) - 0.5) * 4.0 - 1.0);
 		float w = clamp(0.35 / zh, 0.03, 0.2);
-		h = 1.0 - smoothstep(w, w * 1.8, abs(v - line));
+		h = 1.0 - smoothstep(w - fv, w * 1.8 + fv, abs(v - line));
 	} else if (orn == 7) {
 		vec2 q = vec2(fract(cell.x + 0.5 * mod(floor(cell.y), 2.0)) - 0.5, p.y);
 		float d = length(q - vec2(0.0, 0.42 * (zh / rows) / cw));
 		h = smoothstep(0.38, 0.47, d) * (1.0 - smoothstep(0.5, 0.56, d)) + (1.0 - smoothstep(0.0, 0.5, d)) * 0.25;
 	} else if (orn == 8) {
-		h = 1.0 - smoothstep(0.08, 0.16, abs(fract(cell.x + cell.y) - 0.5));
+		h = 1.0 - smoothstep(0.08 - fc, 0.16 + fc, abs(fract(cell.x + cell.y) - 0.5));
 	} else if (orn == 9) {
 		float a = abs(fract(cell.x + cell.y) - 0.5);
 		float b = abs(fract(cell.x - cell.y) - 0.5);
-		h = 1.0 - smoothstep(0.05, 0.11, min(a, b));
+		h = 1.0 - smoothstep(0.05 - fc, 0.11 + fc, min(a, b));
 	}
 	return vec2(h, h) * inzone;
 }
