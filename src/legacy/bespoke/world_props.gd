@@ -169,7 +169,8 @@ func set_field(key: String, field: String, value: Variant) -> String:
 ## places.
 func scene_of(key: String) -> Dictionary:
 	var role := _role_of(key)
-	if role.is_empty() or _rows == null:
+	# (the look a refine places by is the studio's, its microphone and head: a set with no hands is placed by hand)
+	if role.is_empty() or _rows == null or HandsPart.of(_rows._key).is_empty():
 		return {}
 	var fmt := _rows
 	var roles: Array = []

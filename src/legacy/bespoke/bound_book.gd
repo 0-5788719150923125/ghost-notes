@@ -1279,18 +1279,16 @@ func _place_leaves_own() -> void:
 	var prog := clampf(float(book.spread) / float(n), 0.0, 1.0)
 	# The stacks thicken on the read side as the chapter goes by (a work read by reference: as its part says, `book_block`).
 	var thick := OpenBook.stacks(STACK_LEAST, STACK_GROWS, prog, _block_by.call() if _block_by.is_valid() else Vector2.ZERO)
-	var tl := thick.x
-	var tr := thick.y
-	book.stack_l.scale = Vector3(1.0, tl / BLOCK.y, 1.0)
-	book.stack_r.scale = Vector3(1.0, tr / BLOCK.y, 1.0)
+	book.stack_l.scale = Vector3(1.0, thick.x / BLOCK.y, 1.0)
+	book.stack_r.scale = Vector3(1.0, thick.y / BLOCK.y, 1.0)
 	var floor_y := FLOOR_Y
 	# held back from the spine, where the leaves dip below the stacks' tops into the gutter (the block
 	# spans x = STACK_GAP + 0.0075 .. 0.9925 from the spine)
-	book.stack_l.position = Vector3(-(BookKit.STACK_GAP + 1.0) * 0.5, floor_y + tl * 0.5, 0.0)
-	book.stack_r.position = Vector3((BookKit.STACK_GAP + 1.0) * 0.5, floor_y + tr * 0.5, 0.0)
-	var yl := floor_y + tl
-	var yr := floor_y + tr
-	book.stack_depth = Vector4(yl, tl, yr, tr)
+	book.stack_l.position = Vector3(-(BookKit.STACK_GAP + 1.0) * 0.5, floor_y + thick.x * 0.5, 0.0)
+	book.stack_r.position = Vector3((BookKit.STACK_GAP + 1.0) * 0.5, floor_y + thick.y * 0.5, 0.0)
+	var yl := floor_y + thick.x
+	var yr := floor_y + thick.y
+	book.stack_depth = Vector4(yl, thick.x, yr, thick.y)
 	# The gutter is shared: both leaves meet at the thin-stack height and rise to their own across the
 	# gutter, as bound pages do (else the ruled lines step across the binding).
 	var spine := SPINE_Y

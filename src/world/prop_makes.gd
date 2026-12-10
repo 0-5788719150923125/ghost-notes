@@ -185,6 +185,8 @@ const ROLES := {
 		"designed": true, "find": "piece", "tall": [3.0, 40.0], "faces": [], "feeds": {}, "needs": {}},
 	"dressing": {"label": "A thing in the room", "blurb": "Something that dresses the room the set stands in - a string of lights round a window, a plant, a poster, a lamp, a shelf - whatever the episode asks for, in its own words: nothing works it, and it stands on the floor or a thing there, or hangs on a wall or from the ceiling, where it is placed. A string of lights is a `strand` laid `hang` with `bulbs`. Not on the set until someone describes it.",
 		"designed": true, "find": "dressing", "tall": [3.0, 260.0], "faces": [], "feeds": {}, "needs": {}},
+	"desk_thing": {"label": "A thing on the desk", "blurb": "Something that stands or lies on the desk beside what is read or written there - a candle, a small figure, a framed card, a cup, a box, a little lamp - whatever the episode asks for, in its own words: nothing works it, and it rests on the desk top where it is placed. Small enough to keep beside an open book: no more than 18 cm across, and at most 40 cm tall. Not on the set until someone describes it.",
+		"designed": true, "find": "desk thing", "tall": [2.0, 40.0], "faces": [], "feeds": {}, "needs": {}},
 	"backdrop": {"label": "The green screen", "blurb": "A green cloth backdrop on its stands behind the viewer's chair: the camera's flip screen shows it behind nobody.",
 		"designed": true, "find": "backdrop", "tall": [180.0, 300.0], "faces": [], "feeds": {},
 		"needs": {"part cloth": "the cloth, chroma-key green and matte, hung wide (at least two meters across) and flat enough to key, facing its front (+z)"}},

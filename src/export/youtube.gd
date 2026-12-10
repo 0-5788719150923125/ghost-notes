@@ -1106,10 +1106,41 @@ func video_state(video_id: String, ch: String) -> Dictionary:
 		"title": str((v.get("snippet", {}) as Dictionary).get("title", "")), "video": v}
 
 
+## The signed-in channel that owns video [param video_id] and may change it: `{channel_id, privacy, title}`, or `{error}`.
+## Each channel signed in with [constant PLAYLIST_SCOPE] is asked in turn; a video is its channel's when its snippet names it.
+func owner_of(video_id: String) -> Dictionary:
+	var why := "sign in from the Upload card to change videos from here"
+	for ch: Dictionary in channels():
+		var id := str(ch["id"])
+		if not granted(PLAYLIST_SCOPE, id):
+			continue
+		var got := await video_state(video_id, id)
+		if got.has("error"):
+			why = str(got["error"])
+			continue
+		var sn: Variant = (got["video"] as Dictionary).get("snippet", {})
+		if sn is Dictionary and str((sn as Dictionary).get("channelId", "")) == id:
+			return {"channel_id": id, "privacy": got["privacy"], "title": got["title"]}
+		why = "no channel signed in here owns that video"
+	return {"error": why}
+
+
+static var _rx_video_id: RegEx
+
+## The video id in [param text]: a watch, youtu.be, shorts or live link, or an id alone. "" for none.
+static func video_id_of(text: String) -> String:
+	if _rx_video_id == null:
+		_rx_video_id = RegEx.create_from_string(
+			"(?:youtu\\.be/|[?&]v=|/shorts/|/live/|/embed/|^)([A-Za-z0-9_-]{11})(?:[?&#/]|$)")
+	var m := _rx_video_id.search(text.strip_edges())
+	return m.get_string(1) if m != null else ""
+
+
 ## Video [param video_id] on channel [param ch] changed live, as the Upload card says: its visibility to [param privacy] ("" left
-## as it is), and its title, description, tags and category to [param snippet]'s ({} left as they are). What YouTube replaces on
-## an update and the card does not say is kept as the video has it; a description with no chapters keeps the chapters the
-## video's has ([method chapters_of]). {} done, else `{error}`. PLAYLIST_SCOPE covers it.
+## as it is), and its title, description, tags and category to [param snippet]'s ({} left as they are; a key it leaves out is
+## left too). What YouTube replaces on an update and the card does not say is kept as the video has it; a description with no
+## chapters keeps the chapters the video's has ([method chapters_of]). Only what differs is sent: the read costs one unit of
+## the day's quota, a change fifty. `{changed: bool}` done, else `{error}`. PLAYLIST_SCOPE covers it.
 func update_video(video_id: String, ch: String, privacy := "", snippet := {}) -> Dictionary:
 	if not granted(PLAYLIST_SCOPE, ch):
 		return {"error": "sign in again from the Upload card to change the video"}
@@ -1117,6 +1148,7 @@ func update_video(video_id: String, ch: String, privacy := "", snippet := {}) ->
 	if now.has("error"):
 		return now
 	var v: Dictionary = now["video"]
+	var changed := false
 	if not privacy.is_empty() and privacy != str(now["privacy"]):
 		var status: Dictionary = (v.get("status", {}) as Dictionary).duplicate()
 		var keep := {"privacyStatus": privacy}
@@ -1128,6 +1160,7 @@ func update_video(video_id: String, ch: String, privacy := "", snippet := {}) ->
 			{"id": video_id, "status": keep})
 		if put.has("error"):
 			return put
+		changed = true
 	if not snippet.is_empty():
 		var had: Dictionary = v.get("snippet", {})
 		var desc := str(snippet.get("description", had.get("description", "")))
@@ -1140,11 +1173,22 @@ func update_video(video_id: String, ch: String, privacy := "", snippet := {}) ->
 		for key: Variant in ["defaultLanguage", "defaultAudioLanguage"]:
 			if had.has(key):
 				out[key] = had[key]
-		var put := await _management_request(videos_url + "?part=snippet", ch, HTTPClient.METHOD_PUT,
-			{"id": video_id, "snippet": out})
-		if put.has("error"):
-			return put
-	return {}
+		if not same_words(out, had):
+			var put := await _management_request(videos_url + "?part=snippet", ch, HTTPClient.METHOD_PUT,
+				{"id": video_id, "snippet": out})
+			if put.has("error"):
+				return put
+			changed = true
+	return {"changed": changed}
+
+
+## Whether snippets [param a] and [param b] say the same title, description, tags and category.
+static func same_words(a: Dictionary, b: Dictionary) -> bool:
+	return str(a.get("title", "")) == str(b.get("title", "")) \
+		and str(a.get("description", "")).strip_edges() == str(b.get("description", "")).strip_edges() \
+		and str(a.get("categoryId", "")) == str(b.get("categoryId", "")) \
+		and PackedStringArray(Array(a.get("tags", [])) if a.get("tags") is Array else []) \
+			== PackedStringArray(Array(b.get("tags", [])) if b.get("tags") is Array else [])
 
 
 ## The chapters a description ends with: its last paragraph when every line of it begins with a time (0:00), else "".
@@ -1182,6 +1226,19 @@ func _management_request(url: String, ch: String, method := HTTPClient.METHOD_GE
 			return {"error": "YouTube returned an unreadable playlist management response"}
 		return r["json"]
 	return {"error": "YouTube refused the sign-in"}
+
+
+## The folders right under [param dir] holding a record of uploads (`youtube.json`, an episode's), but [param except]: absolute.
+static func recorded_under(dir: String, except := "") -> Array:
+	var at := ProjectSettings.globalize_path(dir)
+	var skip := ProjectSettings.globalize_path(except).trim_suffix("/") if not except.is_empty() else ""
+	var out: Array = []
+	if DirAccess.dir_exists_absolute(at):
+		for d in DirAccess.get_directories_at(at):
+			var f := at.path_join(d)
+			if f != skip and FileAccess.file_exists(f.path_join("youtube.json")):
+				out.append(f)
+	return out
 
 
 ## The uploads recorded in [param path] - a mode's record file - oldest first:

@@ -1950,11 +1950,6 @@ func youtube_resume() -> void:
 	_resume_upload()
 
 
-## What the note's Upload card would send now ([member upload_provider], no take): what its live video is changed to.
-func youtube_peek() -> Dictionary:
-	return _upload_peek()
-
-
 ## The saved export this note's Upload card last sent (its record's latest upload), "" for none or one no longer on the disk.
 func youtube_last_export() -> String:
 	var rec := str(_upload_peek().get("record", ""))

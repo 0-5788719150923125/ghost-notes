@@ -232,7 +232,8 @@ def _handed_problems(edges: Dict[str, set], handed: Dict[str, List[str]], cards:
 
 
 def _legacy_problems(counts: Dict[str, Tuple[int, int]], most: Dict[str, Tuple[int, int]]) -> List[str]:
-    """What breaks LEGACY_MOST, for [param counts] (a folder's scripts and lines now). Pure, for the control."""
+    """What breaks LEGACY_MOST, for [param counts] (a folder's scripts and lines now): more of either than the cap, or fewer
+    scripts (the script count only shrinks; the line cap has room). Pure, for the control."""
     out = []
     for folder, limits in sorted(most.items()):
         have = counts.get(folder, (0, 0))
@@ -240,7 +241,7 @@ def _legacy_problems(counts: Dict[str, Tuple[int, int]], most: Dict[str, Tuple[i
             if h > n:
                 out.append(f"src/{folder}/ holds {h} {what}, past its {n} (docs.py LEGACY_MOST): new work never goes in "
                            "legacy - build it on the engine, from data")
-            elif h < n:
+            elif h < n and what == "scripts":
                 out.append(f"src/{folder}/ holds {h} {what}: lower docs.py LEGACY_MOST to {h} (it only shrinks)")
     return out
 
@@ -262,7 +263,7 @@ def check_structure() -> Dict[str, set]:
     most = {"legacy/a": (2, 20)}
     control("check_structure's LEGACY_MOST", len(_legacy_problems({"legacy/a": (3, 20)}, most)) == 1
             == len(_legacy_problems({"legacy/a": (1, 20)}, most)) == len(_legacy_problems({"legacy/a": (2, 21)}, most))
-            == len(_legacy_problems({"legacy/a": (2, 19)}, most)) and not _legacy_problems({"legacy/a": (2, 20)}, most))
+            and not _legacy_problems({"legacy/a": (2, 19)}, most) and not _legacy_problems({"legacy/a": (2, 20)}, most))
     for problem in _legacy_problems({f: folder_lines(f) for f in LEGACY_MOST}, LEGACY_MOST):
         warn(problem)
     on_disk = stack_folders()

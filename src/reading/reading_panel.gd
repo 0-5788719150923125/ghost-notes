@@ -657,6 +657,7 @@ func _rewrite(write: Callable) -> void:
 func _add_youtube() -> void:
 	_youtube = YouTubeCard.new()
 	_youtube.values = func() -> Dictionary: return publish.upload_values()
+	_youtube.live_base = _live_base
 	_youtube.name_from(_writer)
 	_panel.add_card(YouTubeCard.KEY, "Upload", &"publish", "youtube").add_child(_youtube)
 	_block_cards[YouTubeCard.KEY] = _youtube
@@ -1597,6 +1598,14 @@ func upload_meta(take: String) -> Dictionary:
 	return _youtube.meta(base, take)
 
 
+## What the Upload card's video says now ([member YouTubeCard.live_base]): the shown episode's upload, as an export's would.
+func _live_base() -> Dictionary:
+	var base := publish.upload_base("")
+	if _note_upload != null and not base.is_empty():
+		base = _note_upload.upload_of(base)
+	return base
+
+
 ## Gate for the export button: text and a loaded voice.
 func can_export_take() -> bool:
 	return _has_reading() \
@@ -1800,17 +1809,24 @@ func take_ended() -> void:
 	_stream.take_done = true
 
 
+## Whether the voice is being heard now, or made to be: a reading playing, or a test.
+func _voice_heard() -> bool:
+	return _test_busy() or (Spectrum.transport_playing() and _stream.take_path.is_empty() and _stream.live())
+
+
 ## The whole take, rendered as an export renders it and nothing else done (no upload notes, no publish): what a
 ## show's "Voice" row keeps. Every sentence said before comes from the [TakeCache]. The
 ## take's path, "" for none. [param stop] is the caller's to stop it by (`stop: true`): it ends after the sentence being
-## said, keeping what is cached and nothing else - a take whose episode is left or thrown away.
+## said, keeping what is cached and nothing else - a take whose episode is left or thrown away. It never takes the voice from
+## what is heard: while a reading plays or a test is made it asks the host for nothing, and what the reading says meanwhile it
+## takes from the cache.
 func render_take(stop: Dictionary = {}) -> String:
-	return await _render_take(stop)
+	return await _render_take(stop, true)
 
 
 ## A coroutine, because the host answers asynchronously and the exporter awaits this. It does not reuse the
 ## playback queue: an export captures the entire reading and must not disturb a reading in progress.
-func _render_take(stop: Dictionary = {}) -> String:
+func _render_take(stop: Dictionary = {}, yields := false) -> String:
 	var body := _reading_body().strip_edges()
 	if body.is_empty() or _cast.voice_pick.selected < 0:
 		return ""
@@ -1846,8 +1862,13 @@ func _render_take(stop: Dictionary = {}) -> String:
 		var args := _request_args(s, chunks[i])
 		var key := take_key(s, args)
 		var hit := TakeCache.find(key)
+		while hit.is_empty() and yields and _voice_heard() and not bool(stop.get("stop", false)):
+			await get_tree().process_frame
+			hit = TakeCache.find(key)
 		if not hit.is_empty():
 			parts.append({"wav": String(hit["wav"]), "out": hit["out"], "temp": false, "s": s})
+		elif bool(stop.get("stop", false)):
+			return _take_stopped(parts)
 		else:
 			_set_status("Saying the take: %d of %d…" % [i + 1, chunks.size()])
 			var id := _host.request("", _cast.voice_id_of(s), TAKE_DIR + "/export_%d_%d.wav" % [stamp, i], args, null)

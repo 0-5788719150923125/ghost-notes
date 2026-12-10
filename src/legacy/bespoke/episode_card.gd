@@ -639,15 +639,13 @@ func after_take(path: String) -> String:
 		else "Rendered the take; the upload notes failed: " + err)
 
 
-## What an upload says, under the YouTube card's title, visibility, playlist and thumbnail (see [member
-## Exporter.upload_provider]): the episode's description and its chapters timed from [param take] (apart, so the playlist goes
-## between them - [method YouTube.description_of]), the show's tags (its document's `tags:` line, the one list), the episode's
-## folder (where the steps other cards add keep what they made of it), the file its uploads are recorded in, and the show's and
-## the episode's titles for the card's `%title%` and `%episode%`. For the take an export just rendered it describes that episode,
-## whichever is picked now; with no take, the picked one. {} while the episode has no plan.
-func upload_base(take: String) -> Dictionary:
-	var ep: TableEpisode = _episode
-	if not take.is_empty() and String(_taken.get("take", "")) == take:
+## What an upload says, under the Upload card's title, visibility, playlist and thumbnail ([member Exporter.upload_provider]): the
+## episode's description and chapters timed from [param take] ([method YouTube.description_of]), the show's tags (`tags:`, a line
+## its episodes share), its folder (where other cards' steps keep what they made), its uploads' record and the names for `%title%`
+## and `%episode%`. Of episode [param of], else the one [param take] was rendered from, else the picked one; {} with no plan.
+func upload_base(take: String, of: TableEpisode = null) -> Dictionary:
+	var ep: TableEpisode = of if of != null else _episode
+	if of == null and not take.is_empty() and String(_taken.get("take", "")) == take:
 		ep = _taken["episode"]
 	if ep == null:
 		return {}
@@ -657,7 +655,7 @@ func upload_base(take: String) -> Dictionary:
 	var desc := _cur_desc if not _cur_desc.is_empty() else String(n["description"])
 	return {"values": _names_of(ep),
 		"description": desc, "chapters": Array(n["chapters"] as PackedStringArray), "tags": Array(_show_tags()),
-		"folder": ep.dir, "record": ep.file_of("youtube")}
+		"folder": ep.dir, "record": ep.file_of("youtube"), "shared_tags": true}
 
 
 ## The macros of the YouTube card's title as the card stands: the picked episode's names ([method _names_of]).
@@ -2636,13 +2634,13 @@ func _refresh_card() -> void:
 
 ## What the episode goes up to YouTube as. The title is the episode's - its plan's, the Script card's Episode, written straight
 ## back into the plan ([method name_episode]), so the export's file name, the episode picker, `upload.md` and the YouTube card's
-## `%episode%` all say what the panel says. The description and the tags are the show's, on the YouTube card when the note has
-## one: the description in the show's block, the tags its document's own `tags:` line, edited as chips and going up with every
-## episode. Nothing of any one episode is kept in the document's frontmatter.
-##
-## The show's description and tags, on the YouTube card ([member YouTubeCard.extra]).
+## `%episode%` all say what the panel says. The description is the show's, in its block; the tags its document's `tags:` line,
+## edited as chips, unless the picked episode wrote its own ([method YouTubeCard.tags_of]). Nothing of any one episode is kept in
+## the frontmatter. Built on the YouTube card ([member YouTubeCard.extra]), which follows each episode's video
+## ([member YouTubeCard.base_at]).
 func youtube_built(card: YouTubeCard) -> void:
 	_youtube = card
+	card.base_at = func(at: String) -> Dictionary: return upload_base("", TableEpisode.at_dir(at))
 	_build_upload_fields(card.extra)
 	_fill_upload_fields(true)
 
@@ -2712,7 +2710,7 @@ func _fill_upload_fields(force := false) -> void:
 ## The show's tags from its document, unless they are being typed in.
 func _refresh_show_fields() -> void:
 	if _yt_tags != null and not _yt_tags.typing():
-		_yt_tags.set_tags(_show_tags())
+		_yt_tags.set_tags(_youtube.tags_of(_episode.dir if _episode != null else "", _show_tags()))
 	_refresh_upload_note()
 
 
@@ -2751,12 +2749,13 @@ func _flush_upload_fields(force := false) -> void:
 	_refresh_upload_note()
 
 
-## A tag added or removed: the show's `tags:` line, written at once.
+## A tag added or removed: the show's `tags:` line, written at once, and the picked episode's own ([YouTubeCard.keep_tags]).
 func _save_tags() -> void:
 	if _syncing or _doc == null:
 		return
 	if not _doc.set_field("tags", ", ".join(_yt_tags.get_tags())):
 		_set_status("The tags could not be saved into the show's document.")
+	_youtube.keep_tags(_episode.dir if _episode != null else "", _yt_tags.get_tags())
 	_refresh_upload_note()
 
 

@@ -33,6 +33,12 @@ extends "res://tests/check_case.gd"
 ##   unlisted as a Public upload lands (control: a Private or Unlisted one, or one YouTube kept private, runs none), while
 ##   private/scheduled videos, other status settings and each new upload's chosen visibility survive.
 ##   Missing/foreign/non-public videos are skipped; a 401 renews; listing, insertion and update failures are reported.
+## - the live link ([YouTubeLive]): an update sends only what differs (control: words YouTube already has send no write) and keeps
+##   the video's chapters; a video's owner is found among the channels signed in (control: another channel's is refused); a link
+##   in any of its forms names its id. On a card: an upload recorded after the card looked is followed at once, Visibility shows
+##   its visibility and goes up as it is picked, words changed by no key on the card go up, another episode's video recorded
+##   without its channel is found, kept and given its words with its own tags kept, and a pasted link is followed (control: a
+##   video of a channel not signed in is not).
 ## - the YouTube card's sign-in: nothing opens a browser or a file dialog but a press - ticking "Upload after export" ticks and
 ##   says what is missing (a client, a sign-in), and an export's own check fails saying to press Sign in; Import client… asks for
 ##   the file; + opens the browser and a dialog at once, and the note takes the channel it lands on; Google's dead-end block
@@ -94,7 +100,8 @@ func _run() -> void:
 	_yt = YouTube.new()
 	root.add_child(_yt)
 	for check: Variant in [_sign_in, _upload, _resume, _lapsed_session, _thumbnail, _frame, _lapsed_sign_in, _declined,
-			_sign_out, _playlists, _management, _export_management, _two_channels, _two_clients, _card_clients, _card_sign_in]:
+			_sign_out, _playlists, _management, _export_management, _live, _two_channels, _two_clients, _card_clients,
+			_card_sign_in]:
 		if not bool(await (check as Callable).call()):
 			_ok(false, "a check stopped part way (script error?)")
 	Files.remove_tree(ROOT)
@@ -510,6 +517,115 @@ func _export_management() -> bool:
 			% (ex.get("_status") as Label).text)
 	_fake.upload_privacy = ""
 	_fake.management_forbidden = ""
+	ex.set("_yt", null)
+	ex.free()
+	return true
+
+
+## The Upload card's live link: changes to videos already up, without uploading again.
+func _live() -> bool:
+	var chapters := "0:00 Intro\n1:16 The middle"
+	_fake.videos["live-1"] = {"id": "live-1", "snippet": {"channelId": "UC-arc", "title": "Show: One",
+		"description": "Old words\n\n" + chapters, "tags": ["a"], "categoryId": "22"}, "status": {"privacyStatus": "unlisted"}}
+	var puts := _fake.snippet_puts
+	var same: Dictionary = await _yt.update_video("live-1", "UC-arc", "", {"title": "Show: One",
+		"description": "Old words\n\n" + chapters, "tags": ["a"], "categoryId": "22"})
+	_ok(same == {"changed": false} and _fake.snippet_puts == puts, "words YouTube already has send no write (%s)" % same)
+	var moved: Dictionary = await _yt.update_video("live-1", "UC-arc", "", {"title": "Show: One", "description": "New words",
+		"tags": ["a"], "categoryId": "22"})
+	_ok(moved == {"changed": true} and _fake.snippet_puts == puts + 1
+		and _fake.videos["live-1"]["snippet"]["description"] == "New words\n\n" + chapters,
+		"changed words are written once, the video's chapters kept (%s)" % _fake.videos["live-1"]["snippet"]["description"])
+	_fake.videos["ink-1"] = {"id": "ink-1", "snippet": {"channelId": "UC-ink", "title": "Ink"},
+		"status": {"privacyStatus": "public"}}
+	var own: Dictionary = await _yt.owner_of("live-1")
+	var foreign: Dictionary = await _yt.owner_of("ink-1")
+	_ok(own.get("channel_id") == "UC-arc" and own.get("privacy") == "unlisted" and foreign.has("error"),
+		"a video's owner is found among the channels signed in; another channel's is refused (%s / %s)" % [own, foreign])
+	var ids := ["https://youtu.be/2ixNo_XFL9I", "https://www.youtube.com/watch?v=2ixNo_XFL9I&t=4",
+		"https://youtube.com/shorts/2ixNo_XFL9I", "2ixNo_XFL9I"].map(func(t: String) -> String: return YouTube.video_id_of(t))
+	_ok(ids == ["2ixNo_XFL9I", "2ixNo_XFL9I", "2ixNo_XFL9I", "2ixNo_XFL9I"] and YouTube.video_id_of("not a link").is_empty(),
+		"a link in any of its forms names its video (%s)" % [ids])
+	# on a card: the episode shown, and one other that went up
+	var rec := ROOT + "_files/ep1/youtube.json"
+	var rec2 := ROOT + "_files/ep2/youtube.json"
+	var words := {"description": "First words"}
+	var ex: CanvasLayer = (load("res://src/export/exporter.gd") as GDScript).new()
+	ex.call("_build_ui")
+	ex.set("_yt", _yt)
+	var holder := Node.new()
+	root.add_child(holder)
+	for c: Variant in ex.get_children():
+		ex.remove_child(c)
+		holder.add_child(c)
+	var card: VBoxContainer = (load("res://src/export/youtube_card.gd") as GDScript).new()
+	card.set("exporter", ex)
+	card.set("live_base", func() -> Dictionary:
+		return {"values": {"title": "Show", "episode": "One"}, "description": words["description"], "tags": ["a"],
+			"record": rec, "folder": ROOT + "_files/ep1", "shared_tags": true})
+	card.set("base_at", func(at: String) -> Dictionary:
+		return {"values": {"title": "Show", "episode": at.get_file()}, "description": words["description"], "tags": ["z"],
+			"record": at.path_join("youtube.json"), "folder": at, "shared_tags": true})
+	holder.add_child(card)
+	card.call("apply", {"channel": "UC-arc", "channel_name": "@the-arc", "write_tags": true})
+	var live: Node = card.get("_live")
+	(live.get("_settle") as Timer).wait_time = 0.05
+	var pick: OptionButton = card.get("_privacy")
+	var line: Label = live.get("line")
+	var shown := func() -> Dictionary: return live.call("video")
+	card.call("refresh")
+	_ok((shown.call() as Dictionary).is_empty(), "with nothing recorded no video is followed")
+	_fake.videos["live-1"]["snippet"]["description"] = "First words"
+	_fake.videos["live-1"]["snippet"]["title"] = "Show: One"
+	YouTube.record_upload(rec, {"id": "live-1", "url": "https://youtu.be/live-1", "privacy": "unlisted", "channel_id": "UC-arc"})
+	card.call("refresh")
+	_ok(str((shown.call() as Dictionary).get("id", "")) == "live-1",
+		"an upload recorded after the card looked is followed at once (%s)" % shown.call())
+	_ok(await _until(func() -> bool: return String(pick.get_item_metadata(pick.selected)) == "unlisted"),
+		"Visibility shows the video's as YouTube has it")
+	pick.select(2)
+	pick.item_selected.emit(2)
+	_ok(await _until(func() -> bool: return _fake.videos["live-1"]["status"]["privacyStatus"] == "public"),
+		"the card's one Visibility goes up to the video as it is picked")
+	_ok(await _until(func() -> bool: return str((YouTube.uploads_in(rec)[0] as Dictionary).get("privacy", "")) == "public"),
+		"and the record says so")
+	_file("ep1/youtube_tags.json", JSON.stringify({"from": "words-hash", "tags": ["mine", "own"]}))
+	puts = _fake.snippet_puts
+	words["description"] = "Second words"
+	card.call("refresh")
+	_ok(await _until(func() -> bool: return str(_fake.videos["live-1"]["snippet"]["description"]).begins_with("Second words")),
+		"words changed with no key on the card go up by themselves (%s)" % _fake.videos["live-1"]["snippet"]["description"])
+	card.call("refresh")
+	await _frames(10)
+	_ok(_fake.snippet_puts == puts + 1, "and only once (%d writes)" % (_fake.snippet_puts - puts))
+	_ok(_fake.videos["live-1"]["snippet"]["tags"] == ["mine", "own"],
+		"an episode that wrote its own tags goes up with them, not the note's line (%s)"
+			% [_fake.videos["live-1"]["snippet"]["tags"]])
+	card.call("keep_tags", ROOT + "_files/ep1", PackedStringArray(["edited"]))
+	var kept: Variant = JSON.parse_string(FileAccess.get_file_as_string(ROOT + "_files/ep1/youtube_tags.json"))
+	_ok(kept is Dictionary and (kept as Dictionary)["tags"] == ["edited"] and (kept as Dictionary)["from"] == "words-hash",
+		"tags edited by hand are kept as the episode's own, what they were written from kept (%s)" % [kept])
+	_fake.videos["live-2"] = {"id": "live-2", "snippet": {"channelId": "UC-arc", "title": "Show: Two", "description": "Old",
+		"tags": ["own", "tags"], "categoryId": "22"}, "status": {"privacyStatus": "unlisted"}}
+	YouTube.record_upload(rec2, {"id": "live-2", "url": "https://youtu.be/live-2", "privacy": "unlisted"})
+	await live.call("_sync_others")
+	_ok(str(_fake.videos["live-2"]["snippet"]["description"]).begins_with("Second words")
+		and _fake.videos["live-2"]["snippet"]["tags"] == ["own", "tags"]
+		and str((YouTube.uploads_in(rec2)[0] as Dictionary).get("channel_id", "")) == "UC-arc",
+		"another episode's video, recorded without its channel, is found, kept and given its words, its own tags kept (%s)"
+			% _fake.videos["live-2"]["snippet"])
+	_fake.videos["linkedvid01"] = {"id": "linkedvid01", "snippet": {"channelId": "UC-arc", "title": "Made elsewhere"},
+		"status": {"privacyStatus": "private"}}
+	await live.call("_link", "https://www.youtube.com/watch?v=linkedvid01")
+	_ok(str((shown.call() as Dictionary).get("id", "")) == "linkedvid01" and live.call("shown_privacy") == "private",
+		"a pasted link is the video followed (%s)" % shown.call())
+	_fake.videos["inkvideo001"] = {"id": "inkvideo001", "snippet": {"channelId": "UC-ink", "title": "Not ours"},
+		"status": {"privacyStatus": "public"}}
+	var n := YouTube.uploads_in(rec).size()
+	await live.call("_link", "https://youtu.be/inkvideo001")
+	_ok(YouTube.uploads_in(rec).size() == n and line.text.contains("Not followed"),
+		"a video of a channel not signed in here is not followed (%s)" % line.text)
+	holder.queue_free()
 	ex.set("_yt", null)
 	ex.free()
 	return true
@@ -971,6 +1087,7 @@ class FakeGoogle extends Node:
 	var videos := {}           # video resources, including those not uploaded by this app
 	var managed: Array = []
 	var management_requests := 0
+	var snippet_puts := 0      # snippet updates written
 	var management_401 := false
 	var management_forbidden := ""
 	var management_list_error := false
@@ -1181,6 +1298,15 @@ class FakeGoogle extends Node:
 			return _json(200, {"items": out})
 		var data: Dictionary = JSON.parse_string(body.get_string_from_utf8())
 		var id := str(data.get("id", ""))
+		if q.get("part") == "snippet":
+			if data.keys().size() != 2 or not videos.has(id) or videos[id]["snippet"]["channelId"] != who["account"] \
+					or str((data["snippet"] as Dictionary).get("title", "")).is_empty():
+				return _json(400, {"error": {"message": "bad snippet update request"}})
+			var sn: Dictionary = (data["snippet"] as Dictionary).duplicate()
+			sn["channelId"] = who["account"]
+			videos[id]["snippet"] = sn
+			snippet_puts += 1
+			return _json(200, videos[id])
 		if id == management_forbidden:
 			return _json(403, {"error": {"message": "forbiddenPrivacySetting"}})
 		if q.get("part") != "status" or data.keys().size() != 2 or not videos.has(id) \

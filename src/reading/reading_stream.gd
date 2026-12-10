@@ -206,6 +206,9 @@ func play(held := false) -> void:
 		if held:
 			return
 		cued = false
+		# (Play has the voice: a test still being made or heard ends, or the reading would wait behind it)
+		if Spectrum.paused and panel._test_busy():
+			panel._stop_test()
 		Spectrum.set_paused(not Spectrum.paused)
 		panel._set_status("Paused. Space or ▶ carries on; ■ ends the reading."
 			if Spectrum.paused else "Resumed.")

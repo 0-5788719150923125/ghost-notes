@@ -570,7 +570,7 @@ func planning() -> bool:
 
 ## Whether the show's head has its phrases ([HeadBank]).
 func head_designed() -> bool:
-	return not HeadBank.read(_head_key).is_empty()
+	return HandsPart.of(_key).is_empty() or not HeadBank.read(_head_key).is_empty()
 
 
 ## The show's head phrases designed again by an agent ([HeadDesign]): kept for the show, the ones before a version back; the takes
@@ -1125,7 +1125,8 @@ class Heard extends ShowSounds:
 
 ## The studio's things, the head's phrases, then each sound ([StepPlan]).
 func made_steps() -> Array:
-	return StepPlan.each("thing:K", set_roles()) + ["head"] + StepPlan.each("sound:K", sound_names())
+	return StepPlan.each("thing:K", set_roles()) + ([] if HandsPart.of(_key).is_empty() else ["head"]) \
+		+ StepPlan.each("sound:K", sound_names())
 
 
 ## A sound is made once every thing is designed: its calls are made from the acts done on them.
@@ -1303,7 +1304,7 @@ func made_missing() -> bool:
 	for c: Variant in _called():
 		if state_of_sound(String(c)) != "made":
 			return true
-	return _keys.is_empty() and not _script.is_empty()
+	return _keys.is_empty() and not _script.is_empty() and not HandsPart.of(_key).is_empty()
 
 
 func made_stop() -> void:

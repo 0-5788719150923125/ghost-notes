@@ -17,7 +17,8 @@ extends "res://tests/unit_ok_case.gd"
 ##   state changes with it.
 ## - Its reader is told the marks and the books' names, the same words whatever is planned elsewhere; with work planned, the
 ##   words of each passage it names, copied from the text (control: none named, none copied).
-## - The study format's definition is made of this part and reads from an address.
+## - The study format's definition is made of this part and reads from an address; its desk has no things of its own, so a plan
+##   is expected to list them.
 
 const NAMES := {"2SA": "2 Samuel", "MAR": "Mark", "JOH": "John", "JUD": "Jude"}
 
@@ -151,6 +152,10 @@ func _initialize() -> void:
 		and (Format.part_settings("study", "passages").get("books", {}) as Dictionary).size() == 66 and not def.is_empty(),
 		"the study format reads from an address and names its 66 books")
 	_ok(String(Format.part_settings("study", "book_pages").get("layout", "")) == "columns", "...its pages typeset in columns")
+	var offers := SetPart.adds_of("study")
+	_ok(offers.size() == 1 and bool((offers[0] as Dictionary)["many"]) and bool((offers[0] as Dictionary)["expected"])
+		and not bool((SetPart.adds_of("studio")[0] as Dictionary)["expected"]),
+		"...and its desk's things are a plan's to list, every one (control: the studio's set has its own)")
 
 	print("passages_unit: %s" % ("FAILED (%d)" % _fails if _fails > 0 else "ALL OK"))
 	quit(1 if _fails > 0 else 0)

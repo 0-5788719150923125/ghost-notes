@@ -7,7 +7,9 @@ extends "res://tests/unit_ok_case.gd"
 ## - a note's place moves its own thing alone, to a clear spot it holds as it stood (written in the air, there in the air): what
 ##   stands at its anchor stays where the set stood it (control: with no place, the thing is where its set wrote it);
 ## - a place is made safe: each field kept in its range, one at its default left out, a field no row has dropped (control: what is
-##   no place is none).
+##   no place is none);
+## - the things of many stand in a row from the first, on alternate sides, and a row with a fold turns toward the viewer past it:
+##   round three sides of what lies at its middle (control: with no fold it runs straight on).
 ##
 ##   a unit of tests/world/world_units_check.gd (`-- --only=set_unit`)
 
@@ -38,6 +40,14 @@ func _init() -> void:
 	_ok(SetPlaces.place_of({"x": 99999.0, "turn": 0.0, "scale": 9.0, "nope": 1}) == {"x": 20000.0, "scale": 4.0}
 		and SetPlaces.place_of("not a place").is_empty() and SetPlaces.place_of({}).is_empty(),
 		"a place is made safe: in range, defaults and unknown fields left out (control: no place is none)")
+	var at := [0.0, 0.0, -0.17]
+	_ok(SetPart.many_at(at, 0, 0.12, 0.24) == [0.0, 0.0, -0.17] and SetPart.many_at(at, 1, 0.12, 0.24)[0] > 0.11
+		and SetPart.many_at(at, 2, 0.12, 0.24)[0] < -0.11 and is_equal_approx(SetPart.many_at(at, 4, 0.12, 0.24)[0], -0.24),
+		"the things of many stand in a row from the first, on alternate sides")
+	var turned: Array = SetPart.many_at(at, 7, 0.12, 0.24)
+	var straight: Array = SetPart.many_at(at, 7, 0.12, 0.0)
+	_ok(is_equal_approx(turned[0], 0.24) and is_equal_approx(turned[2], -0.17 + 0.24) and is_equal_approx(straight[0], 0.48)
+		and is_equal_approx(straight[2], -0.17), "past its fold a row turns toward the viewer (control: with none it runs on)")
 	(bare["root"] as Node).free()
 	(moved["root"] as Node).free()
 	print("set_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))

@@ -98,7 +98,7 @@ A role's own make is a prop shipped with the app (`own`, a `.prop.json` in data/
 
 Source: [src/world/prop_makes.gd](../src/world/prop_makes.gd)
 
-`PropMakes.ROLES` in [src/world/prop_makes.gd](../src/world/prop_makes.gd), 47 rows.
+`PropMakes.ROLES` in [src/world/prop_makes.gd](../src/world/prop_makes.gd), 48 rows.
 
 | Role | What it does | Its own | Faces | Feeds | Height (cm) |
 | --- | --- | --- | --- | --- | --- |
@@ -147,6 +147,7 @@ Source: [src/world/prop_makes.gd](../src/world/prop_makes.gd)
 | `brush` The powder brush | A big, soft brush swept over the windscreen and the lens. |  |  |  | 10 - 35 |
 | `piece` The piece | A thing the hands bring out from beside the chair to show and work - a glass, a jar, a shell: whatever the episode asks for, in its own words, standing upright on its base as it is held. A liquid in it is a `liquid` material part whose flat top part sloshes (`move` `slosh`). Not on the set until someone describes it. |  |  |  | 3 - 40 |
 | `dressing` A thing in the room | Something that dresses the room the set stands in - a string of lights round a window, a plant, a poster, a lamp, a shelf - whatever the episode asks for, in its own words: nothing works it, and it stands on the floor or a thing there, or hangs on a wall or from the ceiling, where it is placed. A string of lights is a `strand` laid `hang` with `bulbs`. Not on the set until someone describes it. |  |  |  | 3 - 260 |
+| `desk_thing` A thing on the desk | Something that stands or lies on the desk beside what is read or written there - a candle, a small figure, a framed card, a cup, a box, a little lamp - whatever the episode asks for, in its own words: nothing works it, and it rests on the desk top where it is placed. Small enough to keep beside an open book: no more than 18 cm across, and at most 40 cm tall. Not on the set until someone describes it. |  |  |  | 2 - 40 |
 | `backdrop` The green screen | A green cloth backdrop on its stands behind the viewer's chair: the camera's flip screen shows it behind nobody. |  |  |  | 180 - 300 |
 | `room` The room | The room the studio stands in: four plain walls, a door, a few windows, a floor and a ceiling and nothing else - so dark that only its shape shows. |  |  |  | 240 - 280 |
 

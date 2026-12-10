@@ -14,7 +14,7 @@ Generated from the source of record (doc comments, registries, the scene roster)
 - [Forces](forces.md) (8 forces) - the physics primitives particles compose.
 - [Stage](stage.md) (5 actors, 36 verbs) - what a storyboard's `stage` entries are made of.
 - [Table](table.md) (18 laws) - a table show's data as rows: what a person may set of an act, a thing and a part, and every law a track may move its thing by.
-- [Props and the library](props.md) (22 shapes, 18 materials, 47 roles) - the library of props and voices, the Dex, the Props card, roles any make can play, refining a prop into versions, and what every prop is made of.
+- [Props and the library](props.md) (22 shapes, 18 materials, 48 roles) - the library of props and voices, the Dex, the Props card, roles any make can play, refining a prop into versions, and what every prop is made of.
 - [The Environment](surroundings.md) (23 kinds, 6 lights) - what is round the scene a note is shown in, a list of elements: its light, shafts through its haze, what drifts in its air, what is heard - each with properties a person sets or Roll draws - and how strongly each lit thing shines.
 - [Masking](masking.md) (21 effects) - the video effects editor: its model, its effects and its headless tools.
 - [Writing a script](script.md) (97 marks) - every mark a script may carry - the script editor's palette.
@@ -508,7 +508,7 @@ Rendering a session to video (bake + Movie Maker, background processes) and uplo
 - [`title_screen.gd`](../src/export/title_screen.gd) **title_screen** - what a Title screen thumbnail will be, seen before it goes up
 - [`youtube.gd`](../src/export/youtube.gd) **youtube** - sign in to the author's YouTube channel and upload a finished export to it
 - [`youtube_card.gd`](../src/export/youtube_card.gd) **YouTubeCard** - the Upload card
-- [`youtube_live.gd`](../src/export/youtube_live.gd) **YouTubeLive** - the Upload card's link to the video it last sent up (`YouTubeCard`)
+- [`youtube_live.gd`](../src/export/youtube_live.gd) **YouTubeLive** - the Upload card's link to the videos it sent up (`YouTubeCard`)
 - [`youtube_tags.gd`](../src/export/youtube_tags.gd) **YouTubeTags** - each episode's tags, written from what it says
 - [`youtube_thumbnail.gd`](../src/export/youtube_thumbnail.gd) **YouTubeThumbnail** - a thumbnail painted for each episode
 
@@ -753,7 +753,7 @@ What any format's 3D world is made of (next/formats_as_data.md): the things in i
 
 ### `legacy/bespoke/` - Bespoke (legacy)
 
-Particular things and shows written as code, collected to be made from data on the engine below and deleted (next/bespoke.md): the desk and what is written at it (the pen part and its paces, pages, books, letters, the pop-up book), Studio's hands and their sounds, the table and its show (its producer and agents, plan, set, cards, deck, dice, a game, the sticker book), Dispatch's desk and its devices (terminal, phones, radar, receiver, printer, roots), the other devices (a tablet, a flip clock, a switch, a lamp, the power) and each format's own rows on its cards. New work never goes here, and it only shrinks (`LEGACY_MOST`).
+Particular things and shows written as code, collected to be made from data on the engine below and deleted (next/bespoke.md): the desk and what is written at it (the pen part and its paces, pages, books, letters, the pop-up book), Studio's hands and their sounds, the table and its show (its producer and agents, plan, set, cards, deck, dice, a game, the sticker book), Dispatch's desk and its devices (terminal, phones, radar, receiver, printer, roots), the other devices (a tablet, a flip clock, a switch, a lamp, the power) and each format's own rows on its cards. New work never goes here: its scripts only get fewer, and its lines stay under a cap with room (`LEGACY_MOST`).
 
 - [`act_sound_tools.gd`](../src/legacy/bespoke/act_sound_tools.gd) **ActSoundTools** - what the Refine of one of a show's sounds hears it by, beside the text's own tools (`TextTools`
 - [`animation_rows.gd`](../src/legacy/bespoke/animation_rows.gd) **AnimationRows** - what a voiced cartoon brings the Format card (the `animation` part's `card`

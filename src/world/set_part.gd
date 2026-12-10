@@ -80,7 +80,11 @@ const THING := {"type": "record", "fields": {
 		"blurb": "Where it rests and how it is turned: `[[x, y, z], [deg x, y, z]]`."},
 	"layer": {"type": "whole"}, "light_round": {"type": "toggle"}, "placed_as": {"type": "key"}, "ground": {"type": "toggle"},
 	"asked": {"type": "toggle"}, "many": {"type": "toggle"},
-	"apart": {"type": "meters", "blurb": "How far apart the things of `many` stand (none: 0.45 m)."}}}
+	"apart": {"type": "meters", "blurb": "How far apart the things of `many` stand (none: 0.45 m)."},
+	"fold": {"type": "meters",
+		"blurb": "How far to each side the row of `many` runs before it turns toward the viewer (0: never)."},
+	"expected": {"type": "toggle",
+		"blurb": "The set has none of its own: a plan is told to list every one its brief describes."}}}
 
 ## A light of the set's own, as the header says (a directional light reads only its name, energy, color and rotation).
 const LIGHT := {"type": "record", "fields": {
@@ -523,14 +527,22 @@ static func _each_of(things: Array, makes: Dictionary) -> Array:
 			one["placed_as"] = k
 			one["salt"] = "%s %s" % [String(th.get("salt", role)), k] if k != role else String(th.get("salt", role))
 			if th.get("at") is Array and i > 0:
-				var apart := float(th.get("apart", MANY_APART))
-				one["at"] = [float(th["at"][0]) + apart * ceilf(i * 0.5) * (1.0 if i % 2 == 1 else -1.0),
-					float(th["at"][1]), float(th["at"][2])]
+				one["at"] = many_at(th["at"], i, float(th.get("apart", MANY_APART)), float(th.get("fold", 0.0)))
 			out.append(one)
 	return out
 
 
 ## The keys [param makes] plays role [param role] under, the role's own first, then by number.
+## Where thing [param i] of many stands, the first at [param at]: each after it [param apart] beside the one before, on alternate
+## sides - and, past [param fold] to a side (0: never), on toward the viewer from there, so a long row stands round three sides
+## of what lies at its middle.
+static func many_at(at: Array, i: int, apart: float, fold: float) -> Array:
+	var off := apart * ceilf(i * 0.5)
+	var side := 1.0 if i % 2 == 1 else -1.0
+	var over := maxf(off - fold, 0.0) if fold > 0.0 else 0.0
+	return [float(at[0]) + (off - over) * side, float(at[1]), float(at[2]) + over]
+
+
 static func _many_keys(role: String, makes: Dictionary) -> Array:
 	var out: Array = []
 	for k: Variant in makes:
@@ -724,7 +736,8 @@ static func adds_of(key: String) -> Array:
 		if bool(th.get("asked", false)) and PropMakes.ROLES.has(r) and not out.any(func(o: Dictionary) -> bool:
 				return String(o["thing"]) == r):
 			out.append({"thing": r, "label": String((PropMakes.ROLES[r] as Dictionary)["label"]),
-				"blurb": String((PropMakes.ROLES[r] as Dictionary)["blurb"]), "many": bool(th.get("many", false))})
+				"blurb": String((PropMakes.ROLES[r] as Dictionary)["blurb"]), "many": bool(th.get("many", false)),
+				"expected": bool(th.get("expected", false))})
 	return out
 
 

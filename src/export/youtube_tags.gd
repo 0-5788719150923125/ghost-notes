@@ -20,13 +20,15 @@ class_name YouTubeTags
 const YouTube := preload("res://src/export/youtube.gd")
 ## The fewest usable tags an answer must hold to be kept.
 const FEWEST := 3
+## Its key: its file in the episode's folder is `youtube_tags.json`.
+const KEY := "youtube_tags"
 
 var _wanted: Callable
 
 
 ## [param wanted_by]: () -> bool, the card's box.
 func _init(wanted_by := Callable()) -> void:
-	key = "youtube_tags"
+	key = KEY
 	label = "Tags"
 	again = Rules.job("youtube/tags")
 	first = Rules.job("youtube/tags", "first")
@@ -34,6 +36,27 @@ func _init(wanted_by := Callable()) -> void:
 	unmade = "not written for this episode yet"
 	tier = "fast"
 	_wanted = wanted_by
+
+
+## The tags the episode in [param folder] wrote for itself, empty for none.
+static func written_in(folder: String) -> PackedStringArray:
+	var d: Variant = Files.held(folder.path_join(KEY + ".json"), _read) if not folder.is_empty() else null
+	return DataPath.strings((d as Dictionary).get("tags", [])) if d is Dictionary else PackedStringArray()
+
+
+## [param tags], edited by hand, kept as the episode in [param folder]'s own where it wrote some. "" done or nothing to keep,
+## else why not.
+static func rewrite_in(folder: String, tags: PackedStringArray) -> String:
+	var p := folder.path_join(KEY + ".json")
+	var d: Variant = _read(p) if not folder.is_empty() and FileAccess.file_exists(p) else null
+	if not (d is Dictionary):
+		return ""
+	(d as Dictionary)["tags"] = Array(tags)
+	return Files.write_text(p, JSON.stringify(d, "\t"))
+
+
+static func _read(path: String) -> Variant:
+	return JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else null
 
 
 func wanted() -> bool:

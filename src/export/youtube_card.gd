@@ -62,10 +62,12 @@ class_name YouTubeCard
 ## The playlists load by themselves once the channel's sign-in may see them, as the card opens and again as the list opens
 ## ([method _look_quietly]); a loaded list's title is the block's.
 ##
-## THE CARD IS ITS LAST VIDEO'S ([YouTubeLive]): the newest upload in the note's record, whose visibility it shows as YouTube has
-## it and changes there as it is picked, and whose title, description and tags follow the card's once they rest. Visibility is
-## the note's own field, never the profile's. The Management policy stands greyed until Visibility is Public: kept, it runs as a
-## video goes Public - uploaded Public, or switched to Public here later - never on an Unlisted or Private one.
+## THE APP'S WORDS ARE ITS VIDEOS' ([YouTubeLive]): the newest upload in the record of the episode shown, whose visibility
+## Visibility shows as YouTube has it and changes there the moment it is picked; its title, description and tags, and every
+## other episode's video's, follow whatever changes them in the app, by themselves. The panel hands them through
+## [member live_base] and [member base_at]. Visibility is the note's own field, never the profile's, and new uploads go up as it
+## says. The Management policy stands greyed until Visibility is Public: kept, it runs as a video goes Public - uploaded Public,
+## or switched to Public here later - never on an Unlisted or Private one.
 
 const YouTube := preload("res://src/export/youtube.gd")
 const Macros := preload("res://src/core/macros.gd")
@@ -89,7 +91,7 @@ const DEFAULTS := {"upload": false, "targets": ["youtube"], "title": YouTube.TIT
 ## The Script card's rows the title's macros are read from ([method name_from]): [constant Macros.ROWS]' keys of the same names.
 const NAMES := ["title", "episode", "author", "book"]
 ## The block's fields that are the note's own: whether it goes up, what it is called and says, whether its episodes write their
-## tags, and its visibility (its live video's, [YouTubeLive]). The rest is its UPLOAD PROFILE - where it goes and how, the same in
+## tags, and the visibility of its new uploads. The rest is its UPLOAD PROFILE - where it goes and how, the same in
 ## most notes - kept once in the library, named by its channel, and named in the block by version (`profile: {kept, v}`, [method
 ## Library.refer]); a block from before carries the profile whole, and is read as it is.
 const OWN := ["upload", "title", "description", "write_tags", "privacy"]
@@ -105,6 +107,12 @@ signal noted(msg: String)
 ## Set by a panel that adds to the title's macros: () -> Dictionary, laid over the Script card's names (a show's own name,
 ## its picked episode's title and seed). Unset, the names alone.
 var values: Callable
+## Set by a panel whose uploads are recorded: () -> Dictionary, the base ([method meta]) of the episode shown, whose video
+## [YouTubeLive] keeps saying what it says. Unset, no video is followed.
+var live_base: Callable
+## Set by a panel with episodes: (folder) -> Dictionary, the base of the episode kept in that folder, asked for each other episode
+## that went up as their videos follow ([method YouTube.recorded_under]).
+var base_at: Callable
 ## Where the panel puts rows of its own (a show's description and tags), under the card's.
 var extra: VBoxContainer
 ## The exporter whose sign-in and upload this card drives: Chrome's, unless a test hands it one.
@@ -287,8 +295,8 @@ func _init() -> void:
 		_privacy.add_item(String(YouTube.PRIVACIES[k]))
 		_privacy.set_item_metadata(_privacy.item_count - 1, k)
 	_privacy.tooltip_text = ("Who may see the video: only you (Private), anyone with the link (Unlisted), "
-		+ "or everyone (Public). A Google Cloud project YouTube has not audited keeps every upload "
-		+ "private whatever this says.")
+		+ "or everyone (Public). The video already up for this episode changes on YouTube the moment it is picked. A "
+		+ "Google Cloud project YouTube has not audited keeps every upload private whatever this says.")
 	_privacy.item_selected.connect(func(_i: int) -> void:
 		_live.privacy_set(_privacy_key())
 		refresh())
@@ -296,6 +304,7 @@ func _init() -> void:
 	_live = YouTubeLive.new(self)
 	add_child(_live)
 	_into.add_child(_live.line)
+	_into.add_child(_live.link)
 	_category = OptionButton.new()
 	_category.fit_to_longest_item = false
 	_category.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -430,7 +439,6 @@ func _input(event: InputEvent) -> void:
 	var pressed := (event is InputEventMouseButton and not (event as InputEventMouseButton).pressed) \
 		or (event is InputEventKey and (event as InputEventKey).pressed)
 	if pressed and get_global_rect().has_point(get_global_mouse_position()):
-		_live.touched()
 		_owe()
 
 
@@ -536,7 +544,7 @@ func targets() -> Array:
 	return out
 
 
-func _row(label: String, field: Control) -> void:
+func _row(label: String, field: Control) -> Control:
 	var row := Controls.row(8)
 	_into.add_child(row)
 	var l := Controls.label(label, 12)
@@ -544,6 +552,7 @@ func _row(label: String, field: Control) -> void:
 	row.add_child(l)
 	field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(field)
+	return row
 
 
 func _small(text: String) -> Label:
@@ -725,6 +734,20 @@ func describe() -> void:
 	_write_tags.text = "Write the note's tags"
 
 
+## The tags an upload from episode folder [param folder] goes up with: those it wrote for itself while each episode writes its
+## own ([YouTubeTags]), else [param fallback], the note's line.
+func tags_of(folder: String, fallback: PackedStringArray) -> PackedStringArray:
+	var own := YouTubeTags.written_in(folder) if writes_tags() else PackedStringArray()
+	return own if not own.is_empty() else fallback
+
+
+## [param tags], edited by hand, kept as episode folder [param folder]'s own where it wrote some ([method tags_of]).
+func keep_tags(folder: String, tags: PackedStringArray) -> void:
+	var err := YouTubeTags.rewrite_in(folder, tags) if writes_tags() else ""
+	if not err.is_empty():
+		noted.emit("The episode's tags could not be saved: " + err)
+
+
 ## The description written here, "" when the box is not shown.
 func description() -> String:
 	return _desc.text.strip_edges() if _desc.visible else ""
@@ -836,12 +859,15 @@ func template() -> String:
 
 ## What an upload of [param take] says (see [member Exporter.upload_provider]): [param base] (the panel's own part: its
 ## description, tags, the episode's folder and record, and the macros' `values` when they are not the panel's as it stands now)
-## with this card's title, privacy, category, playlist (its id and title), channel and thumbnail ([method thumbnail_of]) laid
-## over it, and the description written here ([method describe]) before the panel's, the macros in both filled as the title's
-## are. {} when nothing is to go up: the box is clear, or the panel has nothing ({}); `{refused: why}` when its title cannot be
-## made ([method why_not]) or its words are longer than a target takes.
-func meta(base: Dictionary, take := "") -> Dictionary:
-	if not ticked() or base.is_empty():
+## with this card's title, privacy, category, playlist (its id and title), channel and thumbnail ([method thumbnail_of]) laid over
+## it, and the description written here ([method describe]) before the panel's, the macros in both filled as the title's are. {}
+## when nothing is to go up: the box is clear, or the panel has nothing ({}); `{refused: why}` when its title cannot be made
+## ([method why_not]) or its words are longer than a target takes. Where the base's tags are a line its episodes share
+## (`shared_tags`), an episode's folder that holds tags it wrote for itself goes up with those ([method tags_of]), and `tags_kept`
+## says one with none keeps its video's. With [param any] it describes the upload with the box clear too: what a video already up
+## says ([YouTubeLive]).
+func meta(base: Dictionary, take := "", any := false) -> Dictionary:
+	if (not ticked() and not any) or base.is_empty():
 		return {}
 	var held: Variant = base.get("values", {})
 	var why := why_not(held if held is Dictionary else {})
@@ -850,6 +876,11 @@ func meta(base: Dictionary, take := "") -> Dictionary:
 	if not why.is_empty():
 		return {"refused": why}
 	var out := base.duplicate()
+	if bool(base.get("shared_tags", false)):
+		var written := tags_of(str(base.get("folder", "")), PackedStringArray())
+		if not written.is_empty():
+			out["tags"] = Array(written)
+		out["tags_kept"] = written.is_empty() and writes_tags()
 	out["targets"] = targets()
 	if targets().has("tiktok"):
 		out["tiktok"] = _tt.part()
@@ -1664,12 +1695,15 @@ func _on_playlist(i: int) -> void:
 	refresh()
 
 
+## Visibility [param privacy] shown as the followed video has it on YouTube ([YouTubeLive]), sending nothing.
+func show_privacy(privacy: String) -> void:
+	_select(_privacy, privacy)
+	refresh()
+
+
 ## The playlist picked, by id; "" for none.
 func playlist_id() -> String:
 	return String(_list["id"])
 
 
-## Visibility [param privacy] shown as the live video has it on YouTube ([YouTubeLive]), sending nothing.
-func show_privacy(privacy: String) -> void:
-	_select(_privacy, privacy)
-	refresh()
+

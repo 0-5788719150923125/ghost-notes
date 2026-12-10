@@ -157,7 +157,9 @@ the direction asks for something more, list each such thing in `adds`, as one of
 designer can make it from - what it is, its size, what it is made of, its colors, and where it stands or
 hangs. List only what is asked for, and nothing when nothing is:
 {{#each offers}}
-- {{thing}}: {{label}} - {{blurb}}{{#many}} As many as are asked for, one entry each.{{/many}}
+- {{thing}}: {{label}} - {{blurb}}{{#many}} As many as are asked for, one entry each.{{/many}}{{#expected}} THIS SET HAS NONE
+  OF ITS OWN: until this plan lists them the set stands empty of them. Every such thing the brief says is there is an entry
+  here, each on its own - the brief describing them is the asking.{{/expected}}
 {{/each}}
 
 {{/has_offers}}
