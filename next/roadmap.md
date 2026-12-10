@@ -51,7 +51,8 @@ then what crosses parts. What is built is the auto-docs' (docs/). `python docs.p
 - **The note and its cards** - the note owning the clock, feeds and seed; the reading and Masking as cards on the note's own
   panel; a song and a voice on one note; a show with no sound; keyframed property lanes; a numeric control modulated by a
   feed; the other agents reading the Direction too (the sketcher, the painter, the upload); a change on the set seen without
-  the table standing again.
+  the table standing again (a move is; the table's own properties and a thing an act names are not), and a table built aside
+  while the last one still shows.
 - **Sound** - the chorus by ear, as a cast of singers; lyrics aligned by Whisper; a piano roll on the Timeline; a key's mode;
   the band by ear; sound effects judged by ear.
 - **Voices** - Manzanita by ear; delivery tuned by ear, with `{breath}`, `{sigh}` and `{um}` between words and the `energy`,

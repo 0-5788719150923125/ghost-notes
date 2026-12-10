@@ -3,7 +3,8 @@ class_name EpisodeScript
 
 ## EpisodeScript - an episode's script, read and edited (the Episode card's Script…): every word as it was made, its table marks
 ## each saying what it is (a picture its name and what it shows, a throw what came of it, [method TableProducer.readable_script]),
-## highlighted as a note's words are ([ScriptHighlighter]), found and replaced in ([FindBar]), and talked over with a writer
+## highlighted as a note's words are ([ScriptHighlighter]), every mark one click away beside it as the Brief has them
+## ([MarkPalette]), found and replaced in ([FindBar]), and talked over with a writer
 ## (Refine…, [TextRefine], [WriterChat]) who changes it here as the author watches.
 ##
 ## IT SAVES ITSELF, as every text in the app does: a moment after a change stops - a hand's or the writer's - it is written back
@@ -32,6 +33,7 @@ var _text: CodeEdit
 var _said: Label
 var _under: Label
 var _find: FindBar
+var _palette: MarkPalette
 var _chat: WriterChat = null
 var _refine: TextRefine = null
 var _quiet: QuietSave = null
@@ -74,7 +76,16 @@ func _init() -> void:
 	_text.syntax_highlighter = ScriptHighlighter.new("table")
 	_text.caret_changed.connect(_say_under)
 	_find = FindBar.new(_text)
-	col.add_child(_find.stack())
+	# (the words beside the Insert list every editor of marks has: the brief's)
+	var split := HSplitContainer.new()
+	split.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	col.add_child(split)
+	var stack := _find.stack()
+	stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	split.add_child(stack)
+	_palette = MarkPalette.made(_text, "table")
+	split.add_child(_palette)
+	_text.text_changed.connect(func() -> void: _palette.take_text(_text.text))
 	_under = Label.new()
 	_under.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_under.add_theme_font_size_override("font_size", 12)
@@ -122,6 +133,7 @@ func open_on(ep: TableEpisode, p: TableProducer, over: Node) -> void:
 	title = "Script - %s" % String((ep.read_json("plan") as Dictionary).get("episode_title", "")) \
 		if ep.read_json("plan") is Dictionary else "Script"
 	_text.text = p.readable_script()
+	_palette.take_text(_text.text)
 	_quiet.took(_text.text)
 	_base = _text.text
 	_refused = ""

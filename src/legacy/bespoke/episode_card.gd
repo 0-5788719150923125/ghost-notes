@@ -517,13 +517,13 @@ func bed_of(export := false) -> ReadingBed.Place:
 	var path := dir.path_join("table.json")
 	if dir.is_empty() or not FileAccess.file_exists(path):
 		return ReadingBed.Place.new()
-	var key := "%s|%d" % [path, FileAccess.get_modified_time(path)]
-	var held := "%s|%d|%d" % [key, FileAccess.get_size(path), seed]
+	var held := "%s|%d|%d|%d" % [path, FileAccess.get_modified_time(path), FileAccess.get_size(path), seed]
 	if held == _bed_held:
 		return _bed_place
-	var place := ReadingBed.Place.new(key)
 	var table: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
 	var made := Soundscape.of_table(table as Dictionary, seed) if table is Dictionary else {}
+	# (keyed by what is heard, never by the file: a prop set aside or a cloth changed says no take again)
+	var place := ReadingBed.Place.new("table|%s" % JSON.stringify([made, seed]).sha256_text().left(16))
 	if not made.is_empty() and not (made["sound"] as Dictionary).is_empty():
 		place.make = func(sample_rate: int, t0: float) -> SoundBed:
 			return Soundscape.new(made["sound"], made["wind"], seed, sample_rate, t0, made["ride"])
@@ -561,6 +561,8 @@ func _table_doc(ep: TableEpisode) -> Dictionary:
 	# ...and what its table is heard with and lasts in its air, as Environment elements ([SetSurroundings]): a format that
 	# dresses its own room (the studio) reads them here, handed again whenever the table changes ([method _table_changed])
 	doc["elements"] = _table_elements(ep)
+	# ...and where its Props card moves its things, live and in a render alike ([method TablePart.moved_of])
+	doc["moved"] = SetPlaces.of_episode(ep.dir)
 	return doc
 
 
@@ -579,6 +581,19 @@ func _table_elements(ep: TableEpisode) -> Array:
 func _table_changed(_path := "") -> void:
 	if reading != null and is_instance_valid(reading) and _episode != null:
 		reading.publish_live("table", {"elements": _table_elements(_episode)}, true)
+
+
+## Thing [param name] of the open episode's table moved to [param place] ([constant SetPlaces.FACET]; {}: where the table
+## stands it) - on its Props card ([EpisodeProps]) or the table from above - kept as the episode's own ([EpisodeOwn]), never a
+## version of the set dresser's table, and handed to the playing show, which moves it at once and leaves the table standing
+## ([method TablePart.moved_of]). "" done, else why not.
+func set_moved(name: String, place: Dictionary) -> String:
+	if _episode == null:
+		return "no episode is open"
+	var err := SetPlaces.keep_in_episode(_episode.dir, name, place)
+	if err.is_empty() and reading != null and is_instance_valid(reading):
+		reading.publish_live("table", {"moved": SetPlaces.of_episode(_episode.dir)}, true)
+	return err
 
 
 ## An export is named after its episode: the title the producer gave it (made safe for a file name
@@ -1960,15 +1975,24 @@ func _inspect_thing(name: String, what: Dictionary, box: VBoxContainer) -> void:
 		part_path = TableRows.part_path((td["things"] as Array)[ti], String(what.get("part", "")))
 	_heading_to(box, name if not name.is_empty() else "The table")
 	if not bp.is_empty():
+		# (a drag moves a thing as its Props card does, by as far as it was dragged from where it stood as the view opened)
+		var stood0 := {}
+		for t: Dictionary in bp.get("things", []):
+			stood0[String(t.get("name", ""))] = TablePlanView.at_cm(t["at"])
+		var moved0 := SetPlaces.of_episode(_episode.dir)
 		var plan := TablePlanView.new()
 		plan.show_plan(bp)
 		plan.selected = name
 		plan.picked.connect(func(n: String) -> void: _dock.inspect({"thing": n}))
 		plan.moved.connect(func(n: String, at_cm: Vector2) -> void:
-			var err := _hand_write("table", func() -> String: return set_thing_field(n, [], "at", [snappedf(at_cm.x, 0.5), snappedf(at_cm.y, 0.5)]))
-			_after_hand("table", err)
-			if err.is_empty():
-				_set_status("%s moved: it stands there at the next Play, when the table is set again." % n))
+			if not stood0.has(n):
+				return
+			var p: Dictionary = (moved0.get(n, {}) as Dictionary).duplicate()
+			var by: Vector2 = at_cm - (stood0[n] as Vector2)
+			p["x"] = snappedf(float(p.get("x", 0.0)) + by.x, 0.5)
+			p["z"] = snappedf(float(p.get("z", 0.0)) + by.y, 0.5)
+			var err := set_moved(n, p)
+			_set_status("Could not move it: " + err if not err.is_empty() else "%s moved." % n))
 		box.add_child(plan)
 	else:
 		_line_to(box, "Play the episode to see its table from above and move things on it.")

@@ -1368,7 +1368,7 @@ def check_the_punctuation_hierarchy_survives_the_slider():
 
     ok(
         abs(_pause_multiplier({"pause_scale": 10.0}) - 5.0) < 0.01,
-        "the top of the dial is 5x the natural rest (%.2f)"
+        "Pause 10 is 5x the natural rest (%.2f)"
         % _pause_multiplier({"pause_scale": 10.0}),
     )
 

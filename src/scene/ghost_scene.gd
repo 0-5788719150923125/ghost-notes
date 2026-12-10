@@ -409,7 +409,8 @@ func begin_morph(_from: GhostScene) -> void:
 
 func _ready() -> void:
 	size = get_viewport_rect().size
-	get_viewport().size_changed.connect(_on_resize)
+	if not get_viewport().size_changed.is_connected(_on_resize):
+		get_viewport().size_changed.connect(_on_resize)
 	# Disable canvas-item culling: scenes draw through a view transform (pan / zoom), so content near the frame edge (big
 	# soft glows whose halo still bleeds in) would pop out when the item's auto-computed bounds crossed the viewport. A
 	# large custom rect keeps the item always visible.
@@ -417,7 +418,16 @@ func _ready() -> void:
 		get_canvas_item(), true, Rect2(-100000, -100000, 200000, 200000))
 
 
+# A scene taken off the stage lets its viewport go: one out of the tree is never told the stage's size (Godot calls this at every
+# level of the class, where a subclass's _exit_tree would hide one here).
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_EXIT_TREE and get_viewport() != null and get_viewport().size_changed.is_connected(_on_resize):
+		get_viewport().size_changed.disconnect(_on_resize)
+
+
 func _on_resize() -> void:
+	if not is_inside_tree():
+		return
 	size = get_viewport_rect().size
 	queue_redraw()
 

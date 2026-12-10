@@ -24,8 +24,11 @@ class_name TablePart
 ## waits for its bake, and put back ([method _build_away]). A render and a test build where they stand, their frames waiting for
 ## nothing; a preview's table is built aside too ([method TablePreview._stand]).
 ##
+## A thing moved on the Props card ([method moved_of]) is shown there at once, the table left standing ([method _move_things]),
+## and rests there as the table is next built.
+##
 ## Test: tests/legacy/bespoke/table_plan_check.gd, tests/legacy/bespoke/table_work_live_check.gd,
-## tests/legacy/bespoke/table_thread_check.gd.
+## tests/legacy/bespoke/table_thread_check.gd, tests/legacy/bespoke/table_moved_check.gd.
 
 ## A table as its definition makes it, for a test or a tool that drives one by hand: the format it stands in is its `format`
 ## (mount, advance and release that).
@@ -283,6 +286,11 @@ var _tw_held: WorkActs = null
 var _built_spec := {}
 # what it stands on changed live: built again on a worker, never on this thread ([method advance])
 var _rebuild_wanted := false
+## Where the episode's Props card moves its things (`{name: place}`, [constant SetPlaces.FACET]): as the table standing was
+## stood with them, and as it is shown now ([method _move_things]).
+var _moved_stood := {}
+var _moved_shown := {}
+var _cards_due := false               # a thing moved since the cards' shuffle was planned round what stands
 var _acts_mt := -2                    # the acts file's time when the work was last built (-1: none)
 var _ink_mt := -2                     # ...and TeX's layout of what it writes ([WorkInk]), likewise
 var _skin_mt := -2                    # ...and the designs painted on it ([WorkPaint], `skin.json`)
@@ -460,6 +468,10 @@ func _ensure_doc() -> void:
 	var src := String(d.get("source", ""))
 	var key := "%s|%d|%d" % [String(pay.get("dir", "")), int(pay.get("seed", 0)), hash(src)]
 	if key == _key:
+		# a thing moved on the Props card: shown there at once, the table left standing
+		var moved := moved_of(pay)
+		if _work != null and JSON.stringify(moved) != JSON.stringify(_moved_shown):
+			_move_things(moved)
 		return
 	# The same episode read again from another word (a scrub) is a seek: the table standing, its acts and what was baked
 	# of them stand - while its table and its acts are as they were built from (blocked again, it is a new table). Only
@@ -469,6 +481,12 @@ func _ensure_doc() -> void:
 	if again:
 		_key = key
 		_seek_to(d)
+		if JSON.stringify(moved_of(pay)) != JSON.stringify(_moved_shown):
+			_move_things(moved_of(pay))
+		# (the cards' shuffle planned again round what stands now: too long to plan at every step of a dial)
+		if _cards_due and _cards_beside != null:
+			_cards_due = false
+			_cards_beside.call(&"table_stood")
 		return
 	_key = key
 	_built_key = key
@@ -548,8 +566,72 @@ func _settle_away() -> void:
 		on_stage_resized(Vector2(stage.size) if stage != null else Vector2.ZERO)
 
 
-## Whether episode [param pay]'s `table.json` and `acts.json` are as the table standing was built from.
+## Where episode [param pay]'s Props card moves its things (`{name: place}`, [constant SetPlaces.FACET]): as its document hands
+## them, else as its folder keeps them ([method SetPlaces.of_episode]) - never a version of the set dresser's table.
+static func moved_of(pay: Dictionary) -> Dictionary:
+	return SetPlaces.each_safe(pay["moved"]) if pay.get("moved") is Dictionary \
+		else SetPlaces.of_episode(String(pay.get("dir", "")))
+
+
+## The things shown where [param moved] puts them ([method SetPart.move_to]), the table left standing: each moved from where the
+## table rested it, its flames with it, its record followed ([method LayoutPlacer.follow_moved]) and what is hidden out of the
+## shot judged again; the cards go round where it stands from when the reading starts again. It rests where the table is next
+## built ([method TableBuild._build_table]); a thing an act names is built
+## again with the table as the reading starts again ([method _as_built]).
+func _move_things(moved: Dictionary) -> void:
+	_moved_shown = moved.duplicate(true)
+	format.part_by("set").call(&"move_to", moved)
+	var follow := _things_part.placer.follow_moved()
+	keep_off_cards(moved, follow)
+	var relit := false
+	for m: Dictionary in follow:
+		relit = _light_part.move_lights((_things_part.on_table[int(m["at"])] as Dictionary).get("lights", []), m["by"]) or relit
+	if relit:
+		_relight()
+	hide_idle(_idle_spec)
+	_cards_due = true
+
+
+## Each thing [param moved] (`{name: place}`) took onto where the cards go - or anywhere else nothing may stand ([method
+## TableThings.off_limits]) - shown slid off it by the least ([method LayoutPlacer.kept_off]), so no card is laid through it: the
+## place as written stays the episode's. [param follow], what [method LayoutPlacer.follow_moved] gave, gains what the slide moved.
+func keep_off_cards(moved: Dictionary, follow: Array) -> void:
+	var placer: LayoutPlacer = _things_part.placer
+	var shown := moved.duplicate(true)
+	var slid := false
+	for m: Variant in follow:
+		var at := int((m as Dictionary)["at"])
+		var name := String((_things_part.on_table[at] as Dictionary).get("name", ""))
+		if not shown.has(name):
+			continue
+		var off := placer.kept_off(at)
+		if off == Vector2.ZERO:
+			continue
+		var p: Dictionary = (shown[name] as Dictionary).duplicate()
+		p["x"] = float(p.get("x", 0.0)) + off.x * 100.0
+		p["z"] = float(p.get("z", 0.0)) + off.y * 100.0
+		shown[name] = p
+		slid = true
+	if slid:
+		format.part_by("set").call(&"move_to", shown)
+		follow.append_array(placer.follow_moved())
+
+
+## Whether a thing an act names is shown moved from where the table standing was stood ([method _move_things]): its acts were
+## placed where it stood.
+func _acts_moved() -> bool:
+	for name: Variant in _moved_stood.keys() + _moved_shown.keys():
+		if JSON.stringify(_moved_stood.get(name, {})) != JSON.stringify(_moved_shown.get(name, {})) \
+				and ShotReach.named_in(_acts_raw, String(name)):
+			return true
+	return false
+
+
+## Whether episode [param pay]'s `table.json` and `acts.json` are as the table standing was built from, and no thing an act names
+## is moved since ([method _acts_moved]).
 func _as_built(pay: Dictionary) -> bool:
+	if _acts_moved():
+		return false
 	var dir := String(pay.get("dir", ""))
 	var mt := func(f: String) -> int: return FileAccess.get_modified_time(dir.path_join(f)) if FileAccess.file_exists(dir.path_join(f)) else -1
 	return int(mt.call("table.json")) == _table_mt and int(mt.call("acts.json")) == _acts_mt and int(mt.call("skin.json")) \
@@ -946,7 +1028,7 @@ func table_changed() -> void:
 ## What stands out of the shot for nobody hidden ([ShotReach]): a thing wholly out of the frame that no act names, with no flame
 ## of its own, whose shadow falls nowhere in the frame and that sends nothing up into it. Hidden, it costs no draw and no shadow,
 ## and it is still there - the physics holds it as it stands. Never on a preview ([member hides_idle]) nor where a game moves the
-## camera; the free look shows it ([method free_look]).
+## camera, nor one a hand moved on the Props card ([method moved_of]); the free look shows it ([method free_look]).
 func hide_idle(spec: Dictionary) -> void:
 	for n: Variant in _idle:
 		if is_instance_valid(n):
@@ -969,7 +1051,8 @@ func hide_idle(spec: Dictionary) -> void:
 			>= ShotReach.OUT:
 			continue
 		var name := String(d.get("name", ""))
-		if ShotReach.named_in(_acts_raw, name) or holds.has(name):
+		# (nor one a hand moved on the Props card: put where a person looks at it)
+		if ShotReach.named_in(_acts_raw, name) or holds.has(name) or _moved_shown.has(name):
 			continue
 		var lit := not (d.get("lights", []) as Array).is_empty()
 		if not ShotReach.gives(by_name.get(name, {}), Transform3D.IDENTITY, d["box"], lit, _root3, _plan.cam_base,

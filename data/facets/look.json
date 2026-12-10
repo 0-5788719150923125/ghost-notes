@@ -7,8 +7,8 @@
 		"subtitles": {"type": "choice", "label": "Subtitles", "default": "karaoke", "options_of": "reveals",
 			"blurb": "How the subtitles reveal each line."}},
 	"properties_of": [
-		{"rows": "filters", "take": ["label", "blurb", "default"],
-			"each": {"type": "fraction", "unset": 0.0}, "before": "tonemap",
-			"blurb_after": "\n\nHow much of it: the top of every range here is deliberately too much, so the interesting settings are in the middle. Dimmed, it is off; moved, it is on; ↺ turns it off."},
+		{"rows": "filters", "take": ["label", "blurb"],
+			"each": {"type": "fraction", "default": 0.0}, "before": "tonemap",
+			"blurb_after": "\n\nHow much of it: the top of every range here is deliberately too much, so the interesting settings are in the middle. At 0 it is off."},
 		{"rows": "tonemap_adjustments",
 			"each": {"type": "number"}, "per": "tonemappers", "chosen_by": "tonemap", "before": "subtitles"}]}

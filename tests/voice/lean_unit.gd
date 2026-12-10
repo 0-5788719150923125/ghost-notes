@@ -14,6 +14,8 @@ extends "res://tests/unit_case.gd"
 ##   - only the voice moves: where the dry input is silent, the room's and the bed's tails
 ##     are the same in both ears even mid-lean.
 ##   - same seed, same moves.
+##   - it moves while the voice is heard: through a silence the reader stays where they are, and the move carries on when
+##     the voice comes back (control: the same run under the voice moves).
 ##   - it composes with Near: an approach often takes the reader to one side and holds them
 ##     there, and only up close does a lean reach 70/30 (control: with Lean at 0, an approach
 ##     never moves the reader sideways).
@@ -32,6 +34,7 @@ func _initialize() -> void:
 	_check_only_the_voice_moves()
 	_check_seeded()
 	_check_composes_with_near()
+	_check_still_in_silence()
 	if _fails.is_empty():
 		print("lean_unit: ALL OK")
 		quit(0)
@@ -67,7 +70,7 @@ func _track(k: float, seconds: float, seed: int = 1) -> PackedFloat32Array:
 	var out := PackedFloat32Array()
 	out.resize(int(seconds * SR))
 	for i in out.size():
-		out[i] = fx._tick_lean()
+		out[i] = fx._tick_lean(1.0)
 	return out
 
 
@@ -191,12 +194,12 @@ func _check_dial_is_how_often() -> void:
 	fx.lean = 1.0
 	fx._resolve_lean()
 	for i in SR * 5:
-		fx._tick_lean()
+		fx._tick_lean(1.0)
 	fx.lean = 0.0
 	fx._resolve_lean()
 	var last := 1.0
 	for i in SR * 8:
-		last = fx._tick_lean()
+		last = fx._tick_lean(1.0)
 	_ok(last == 0.0, "turned to 0, the reader did not come home (%.3f)" % last)
 
 
@@ -265,8 +268,8 @@ func _joint(k: float) -> Vector2:
 	fx.pad_seed = 21
 	fx.setup(SR)
 	fx.lean = k
-	var block := PackedFloat32Array()
-	block.resize(SR / 10)
+	# a voice throughout: the reader moves only while it is heard
+	var block := _tone(SR / 10, SR)
 	var in_off := 0
 	var in_n := 0
 	var out_off := 0
@@ -297,3 +300,31 @@ func _check_composes_with_near() -> void:
 	_ok(j.x > j.y + 0.2, "leaning is no likelier up close than anywhere else (%.2f vs %.2f)" % [j.x, j.y])
 	var none := _joint(0.0)
 	_ok(none.x == 0.0 and none.y == 0.0, "control: with Lean at 0 an approach moved the reader sideways")
+
+
+## Moved only while heard: twenty seconds of silence leave the reader where the voice left them, once its level has faded
+## (a second in); the same twenty seconds of voice do not.
+func _check_still_in_silence() -> void:
+	var still := _moved_over(false)
+	var heard := _moved_over(true)
+	_ok(still < 1e-6, "the reader moved %.3f through a silence" % still)
+	_ok(heard > 0.2, "control: under the voice the reader moved only %.3f" % heard)
+
+
+## How far the reader goes over twenty seconds at Lean 1, after five of voice: through more voice ([param voiced]) or silence.
+func _moved_over(voiced: bool) -> float:
+	var fx := VoiceFX.new()
+	fx.pad_seed = 5
+	fx.setup(SR)
+	fx.lean = 1.0
+	fx.process_stereo(_tone(SR * 5, SR))
+	var lo := INF
+	var hi := -INF
+	var quiet := PackedFloat32Array()
+	quiet.resize(SR / 10)
+	for b in 200:
+		fx.process_stereo(_tone(SR / 10, SR) if voiced else quiet.duplicate())
+		if b >= 10:
+			lo = minf(lo, fx._lean_pos)
+			hi = maxf(hi, fx._lean_pos)
+	return hi - lo

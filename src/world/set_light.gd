@@ -152,6 +152,24 @@ func add_flame(at: Vector3, own: int, glow: Variant = null, size := 1.0) -> Dict
 	return {"mesh": flame, "base": flame.position, "flicker": _flicker_of(_flame_n - 1), "glow": glow, "open": 1.0, "size": size}
 
 
+## The lights [param indices] (of [member lights]) and their flames moved by [param by] (the set's space), with the thing they
+## burn on, and the set lit again for where they burn now. False where none is moved.
+func move_lights(indices: Array, by: Transform3D) -> bool:
+	var moved := false
+	for li: Variant in indices:
+		if int(li) >= lights.size():
+			continue
+		var l: Dictionary = lights[int(li)]
+		l["base"] = by * (l["base"] as Vector3)
+		l["light_base"] = by * (l["light_base"] as Vector3)
+		for f: Dictionary in l["flames"]:
+			f["base"] = by * (f["base"] as Vector3)
+		moved = true
+	if moved:
+		_candles = null
+	return moved
+
+
 ## A lit thing's one light, for every flame on it: a candelabra's tapers or a pillar's three wicks light the room as
 ## one light from among them, so a candle costs one shadow however many flames it has ([method Flame.light]: never on its
 ## own thing, render layer [param own]). Its brightness follows its flames'; each still flickers in its own time.

@@ -20,6 +20,7 @@ extends Node
 ##
 ## - A sentence already said in the voice as it is now ([TakeCache]) lands at once and is never asked of the host (control: one
 ##   not kept is asked); a dial of the room moved mid-test asks nothing again (control: a pace changed does, above).
+## - Test is heard at the Voice card's Level, followed as it moves.
 ## - A test is one from its press until it is stopped or has played out: of kept sentences alone, nothing asked and nothing yet
 ##   heard, Test pressed stops it (as a delivery's Lab reads it, [method ReadingPanel.testing]).
 ##
@@ -123,6 +124,14 @@ func _run() -> void:
 			a.take(int(id), {"wav": files[int(a._req[id])], "sample_rate": SR, "tokens": []})
 		await _settle(a)
 	_ok(a._next == n, "%d of %d sentences joined" % [a._next, n])
+	# heard at the Voice card's Level, the moment it moves
+	_ed._cast._cast["level"] = -12.0
+	a.tick()
+	_ok(a._player.playing and is_equal_approx(a._player.volume_db, -12.0),
+		"Test is not heard at the Voice card's Level of -12 dB (%.1f dB)" % a._player.volume_db)
+	_ed._cast._cast["level"] = 0.0
+	a.tick()
+	_ok(is_equal_approx(a._player.volume_db, 0.0), "at Level 0 Test is not heard as made (%.1f dB)" % a._player.volume_db)
 	_ok(_host.asked.all(func(q: Dictionary) -> bool: return String(q["voice"]) == "en_US-libritts-high"),
 		"Test asked in another voice than the tab's")
 	var scale := func(i: int) -> float: return float((_host.asked[i]["params"] as Dictionary).get("length_scale", 0.0))

@@ -13,7 +13,7 @@ class_name Delivery
 # rest_for]), and then SENTENCE_GAP, the silence between sentences at Pause 1.0: the host inserts it
 # between sentences inside a chunk, and with one sentence per chunk the boundary is made here. The host
 # is sent the same pair so the two sides of a seam agree (see _seam_gap).
-const MAX_PAUSE_SCALE := 10.0
+const MAX_PAUSE_SCALE := 25.0
 ## How long a voice rests at a hesitation that names no length (s): its Hesitation as a new voice has it, and the most it may be.
 ## At 0 it reads straight through them.
 const HESITATE_DEFAULT := 0.4
@@ -23,8 +23,8 @@ const SENTENCE_GAP := 0.32
 # the leading silence of the next (measured 0.138-0.145 + 0.044). Mirrors piper.DWELL - see [method
 # rest_for].
 const SENTENCE_DWELL := 0.18
-# The pause curve's exponent, which is its reach: log(5)/log(10), so the multiplier is 1.0 at Pause 1.0
-# and 5.0 at the top of the slider. Mirrors piper.PAUSE_GAIN and piper.MAX_PAUSE_SCALE - see [method
+# The pause curve's exponent, which is its reach: log(5)/log(10), so the multiplier is 1.0 at Pause 1.0,
+# 5.0 at Pause 10 and about 9.5 at the top of the slider. Mirrors piper.PAUSE_GAIN and piper.MAX_PAUSE_SCALE - see [method
 # pause_multiplier]; the cases both sides are held to are hosts/voice/pause_cases.json.
 const PAUSE_GAIN := 0.69897
 
@@ -294,8 +294,8 @@ static func rest_for(top_up: float, dwell: float, scale: float) -> float:
 
 
 ## How much longer than natural every rest in this reading is. Mirrors piper's. A power law, not a
-## saturating curve (which tops out near 3.2 however far the dial goes): exactly 1.0 at Pause 1.0, and
-## 5.0 at the top, where a full stop rests two and a half seconds.
+## saturating curve (which tops out near 3.2 however far the dial goes): exactly 1.0 at Pause 1.0, 5.0 at
+## Pause 10, and about 9.5 at the top, where a full stop rests about four and a half seconds.
 static func pause_multiplier(scale: float) -> float:
 	return pow(clampf(scale, 0.0, MAX_PAUSE_SCALE), PAUSE_GAIN)
 

@@ -313,6 +313,8 @@ func tick() -> void:
 		_pump_fx()
 	if _player == null or not _player.playing:
 		return
+	# heard at the Voice card's Level, as the reading is, the moment it moves
+	_player.volume_db = panel._cast.level_db()
 	var pb := _player.get_stream_playback() as AudioStreamGeneratorPlayback
 	if pb == null:
 		return
@@ -417,6 +419,7 @@ func _start_playback() -> void:
 		_player = Mixer.player(&"alone", panel)
 	# A short ring: the room is already applied (on a worker), so a frame only copies samples.
 	_player.stream = Mixer.generator(_sr, 1.0)
+	_player.volume_db = panel._cast.level_db()
 	_player.play()
 	var pb := _player.get_stream_playback() as AudioStreamGeneratorPlayback
 	# Measured, not computed: Godot rounds a generator's ring to a power of two, so "empty" is whatever it reports

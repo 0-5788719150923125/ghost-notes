@@ -917,8 +917,8 @@ class KokoroBackend(PiperBackend):
     def _twice(self, tokens: list, voice: str, out_path: str, params: dict, cfg: dict, run, amount: float) -> dict:
         """The take read twice and written as one stereo file, each reading `twin.share` in its own ear (twin.py): the
         first as the request would be read alone (its sentences kept as the plain take's are), the second on the first's
-        plan in a style nudged by `amount`, its phase held to the first's, its difference to the dial's width and then let
-        wander a few milliseconds behind. Where the
+        plan in a style nudged by `amount`, its phase held to the first's and its difference to the dial's width, on the first's
+        clock (the time between the ears is the Lean's). Where the
         two cannot be laid on one clock, or the second cannot be read at all, the first is the take, alone."""
         import numpy as np
 
@@ -946,7 +946,7 @@ class KokoroBackend(PiperBackend):
             if laid is None:
                 print("ghost/voice: the second ear drifted from the first - this take is single", file=sys.stderr)
                 return got
-            laid = twin.wander(twin.kept_to(a, twin.held(a, laid), amount, sr), amount, sr)
+            laid = twin.kept_to(a, twin.held(a, laid), amount, sr)
             left, right = twin.ears(a.astype(np.float64), laid.astype(np.float64), amount)
             twin.write_stereo(out_path, left, right, sr)
         finally:

@@ -113,6 +113,13 @@ func _check_song_length() -> void:
 		"length: held bookend should read %.2fs, got %.3fs" % [content + LEAD + TAIL, held])
 	_ok(not Spectrum.bookend_baked,
 		"length: a plain wav with no sidecar must not be treated as pre-padded")
+	# held at its opening the show's own tracks are silent and the Master is not: a card's Test plays beside a show held there
+	Spectrum._apply_bookend_gain(0.0)
+	var opening_db := AudioServer.get_bus_volume_db(AudioServer.get_bus_index(Mixer.bus(&"show")))
+	_ok(opening_db < -60.0, "CONTROL: held at its opening, the show's track is faded (%.1f dB)" % opening_db)
+	_ok(absf(AudioServer.get_bus_volume_db(0)) < 0.01,
+		"held at its opening, the Master must stay at 0 dB or a Test beside it is silent (%.1f dB)"
+		% AudioServer.get_bus_volume_db(0))
 
 	# 3. Baked bookend: the file already contains the silence, so adding it again would double-count.
 	Spectrum.stop()
@@ -129,10 +136,9 @@ func _check_song_length() -> void:
 	Spectrum.lead_in = 0.0
 	Spectrum.tail = 0.0
 	Spectrum.bookend_baked = false
-	# stop() must hand the mixer back at unity, or the next session starts quiet.
-	_ok(absf(AudioServer.get_bus_volume_db(0)) < 0.01,
-		"length: stop() must restore the master bus to 0 dB, found %.2f dB"
-		% AudioServer.get_bus_volume_db(0))
+	# stop() must hand the show's tracks back at unity, or the next session starts quiet
+	var show_db := AudioServer.get_bus_volume_db(AudioServer.get_bus_index(Mixer.bus(&"show")))
+	_ok(absf(show_db) < 0.01, "length: stop() must restore the show's track to 0 dB, found %.2f dB" % show_db)
 
 
 ## A synthesis take reports its length once and then loops inside the generator without restarting the

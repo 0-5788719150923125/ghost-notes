@@ -58,7 +58,8 @@ func _run() -> void:
 	var near := await _end(viewer, UNDER)
 	var far := await _end(viewer, LOW)
 	_ok(near > 0.0 and near < far * 0.6,
-		"met by the key at a low angle, the end just under the board is in its shadow (%.3f against %.3f lower down)" % [near, far])
+		"met by the key at a low angle, the end just under the board is in its shadow (%.3f against %.3f lower down)"
+			% [near, far])
 	key.shadow_bias = 0.02
 	key.shadow_normal_bias = 0.6
 	var off := await _end(viewer, UNDER)
@@ -74,7 +75,7 @@ func _run() -> void:
 	var dark := await _end(viewer, LOW)
 	lamps.basis = tipped
 	_ok(lit > dark * 1.15,
-		"the lights tipped as the prop opens, its end is lit as its picture is - control: untipped, it is darker (%.3f against %.3f)"
+		"the lights tipped as the prop opens, its end is lit as its picture is - control: untipped, darker (%.3f against %.3f)"
 			% [lit, dark])
 
 	print("prop_viewer_shadow_check: %s (%d failure%s)"

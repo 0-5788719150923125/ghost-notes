@@ -4,8 +4,8 @@ class_name TablePlanView
 ## TablePlanView - the table from above, to move things on. The set dresser's blueprint of the table
 ## standing ([method TablePart.blueprint]: the top, where the cards go, gray where the camera does not see, each thing's foot),
 ## drawn to fit; a click on a thing's foot picks it ([signal picked]) and a drag moves it ([signal moved]: where it would stand
-## now, in centimeters from the middle of the reading - a thing's `at`). Nothing is written here: the owner writes the table, and
-## the table stands with it the next time it is set. A thing moved is drawn where it was put until then.
+## now, in centimeters from the middle of the reading - a thing's `at`). Nothing is written here: the owner moves the thing as the
+## Props card does ([method EpisodeCard.set_moved]), shown on the table at once. A thing moved is drawn where it was put.
 
 ## A thing's foot was clicked.
 signal picked(thing: String)

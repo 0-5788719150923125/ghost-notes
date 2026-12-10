@@ -468,7 +468,9 @@ The look is the episode's. The cloth and the room are its pictures; the table it
 
 Nothing is built on the app's thread: an episode's table is built on a worker, out of the tree, the show waiting for it as it waits for its bake, and put back (`_build_away`). A render and a test build where they stand, their frames waiting for nothing; a preview's table is built aside too (`TablePreview._stand`).
 
-Test: tests/legacy/bespoke/table_plan_check.gd, tests/legacy/bespoke/table_work_live_check.gd, tests/legacy/bespoke/table_thread_check.gd.
+A thing moved on the Props card (`moved_of`) is shown there at once, the table left standing (`_move_things`), and rests there as the table is next built.
+
+Test: tests/legacy/bespoke/table_plan_check.gd, tests/legacy/bespoke/table_work_live_check.gd, tests/legacy/bespoke/table_thread_check.gd, tests/legacy/bespoke/table_moved_check.gd.
 
 Named by: `table`.
 

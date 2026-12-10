@@ -46,9 +46,12 @@ const GIVE_STEP := 0.008
 ## The largest anything may be, centimeters: a room's height - a floor lamp, a tripod, a door. A thing past it is scaled down
 ## whole: a number that big is a mistake in units, not a thing.
 const MAX_SIZE := 300.0
-## How high above the cloth a thing's FOOT is measured (meters): what a card sliding across the
-## cloth would run into. A chalice's bowl is above it; its foot and stem are not.
+## How high above the cloth a thing's FOOT is measured (meters): where it meets the cloth. A chalice's bowl is above it; its
+## foot and stem are not.
 const FOOT_H := 0.02
+## ...and its LOW outline (meters): what a card sliding, piled or tipped on the cloth beside it runs into - a mug's belly over its
+## base, a branch's arch, a lantern's cage.
+const LOW_H := 0.04
 ## A crystal this clear or clearer is drawn as glass.
 const CLEAR := 0.8
 
@@ -1470,7 +1473,8 @@ const SHELTER := Vector2(0.05, 0.1)
 
 
 ## A thing, built: `node` (its meshes, in meters: base on y = 0, centered over what it stands on, front toward +z), `size` (its
-## bounds), `foot` (the convex outline of where it meets the cloth, up to [constant FOOT_H], x by z), `outline` (its whole outline
+## bounds), `foot` (the convex outline of where it meets the cloth, up to [constant FOOT_H], x by z), `low` (its convex outline up
+## to [constant LOW_H]: what a card on the cloth runs into), `outline` (its whole outline
 ## seen from above), `wicks` (where its flames are lit, in its node's own space: a node made larger carries them), `flames` (how
 ## tall each burns, in candle flames: a part's `flame`), `glows` (each wick's wax material, whose `flame` the table sets as the
 ## flame flickers), `meshes` (every MeshInstance3D in it), `movers` (what moves with the ride and the wind, [method _holder]),
@@ -1704,7 +1708,8 @@ static func build(thing: Dictionary, materials: Dictionary, seed: int, keep := f
 	var root := Node3D.new()
 	root.add_child(inner)
 	if all.is_empty():
-		return {"node": root, "size": AABB(), "foot": PackedVector2Array(), "outline": PackedVector2Array(),
+		return {"node": root, "size": AABB(), "foot": PackedVector2Array(), "low": PackedVector2Array(),
+			"outline": PackedVector2Array(),
 			"wicks": [], "flames": [], "glows": [], "meshes": [], "movers": [], "works": works, "solids": solids,
 				"grains": grains,
 				"inner": inner, "skins": skins,
@@ -1727,7 +1732,7 @@ static func build(thing: Dictionary, materials: Dictionary, seed: int, keep := f
 	var size := AABB((box.position + shift) * k, box.size * k)
 	if merge and wicks.is_empty():
 		_merge_plain(meshes, solids)
-	return {"node": root, "size": size, "foot": _foot(placed, FOOT_H), "outline": _hull(placed, INF),
+	return {"node": root, "size": size, "foot": _foot(placed, FOOT_H), "low": _foot(placed, LOW_H), "outline": _hull(placed, INF),
 		"wicks": wicks, "flames": flames, "glows": glows, "meshes": meshes, "movers": movers, "works": works, "sized": k,
 			"solids": solids, "grains": grains,
 		"inner": inner, "skins": skins, "faces": faces, "lights": lights, "triangles": MAX_TRIANGLES - tris_left, "over": over,

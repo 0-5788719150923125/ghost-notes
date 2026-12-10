@@ -10,6 +10,8 @@ extends SceneTree
 ##   stretch after it, the figures made from the script): only a page whose picture changed does;
 ## - a picture added ("picture new") is the session's last, so no page painted already changes its number;
 ## - every other mark stands: a throw's mark taken out is refused (the control), and its words after the bar are only read;
+## - the window has the Brief's Insert list ([MarkPalette]): every table mark, and a cue for each speaker the script names (the
+##   control: a palette over no text cues none);
 ## - the window saves itself ([QuietSave]): a change waits ("pending") and its write is in; leaving writes what waits at once; a
 ##   write refused is said (on the mark, "failed", and above the text) and nothing is written, and Done again leaves without it
 ##   (the control: the passage as it was).
@@ -96,6 +98,21 @@ func _init() -> void:
 	w.producer = p
 	w._text.text = p.readable_script()
 	w._quiet.took(w._text.text)
+	# ...beside the Insert list the Brief has: every table mark offered, and a cue for each speaker the script names
+	var marks: Array = []
+	var cues: Array = []
+	for b: Node in w._palette.find_children("*", "Button", true, false):
+		marks.append((b as Button).text)
+	var named := MarkPalette.made(TextEdit.new(), "table")
+	var bare := named._speakers.get_child_count()
+	w._palette.take_text(w._text.text)
+	for b: Node in w._palette._speakers.get_children():
+		cues.append((b as Button).text)
+	var want: Array = Array(ScriptMarks.for_mode("table")).map(func(k: Variant) -> String:
+		return String((ScriptMarks.REGISTRY[k] as Dictionary)["label"]))
+	_ok(not want.is_empty() and want.all(func(l: String) -> bool: return marks.has(l)) and cues.has("Bea") and bare == 0,
+		"the script's window offers every table mark the Brief does, and cues its speakers (the control: a text naming none, none)")
+	named.free()
 	w._text.text = w._text.text.replace("Something swims in the race.", "Something sings in the race.")
 	_ok(w._quiet.save_state() == "pending", "a change waits to be written")
 	_ok(w._quiet.flush() and w._quiet.save_state() == "saved" and ep.read_text("say:1").contains("Something sings"),

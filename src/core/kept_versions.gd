@@ -132,7 +132,12 @@ func by_hash(dir: String, h: String) -> Dictionary:
 	if held.is_empty() or not is_same(held[0], e):
 		var by := {}
 		for i in vs.size():
-			by[hash_of(clean.call((vs[i] as Dictionary).get(key, {})))] = i
+			# ...and by its hash as it was kept: a note names a version by what it was then, before what the shelf now
+			# leaves out of one changed (a field moved to each note's own)
+			var raw: Dictionary = (vs[i] as Dictionary).get(key, {})
+			by[hash_of(clean.call(raw))] = i
+			if not by.has(hash_of(raw)):
+				by[hash_of(raw)] = i
 		held = [e, by]
 		_lock.lock()
 		_hashes[at] = held

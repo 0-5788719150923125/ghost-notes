@@ -17,9 +17,6 @@ No voice model is loaded: a stand-in graph makes a buzz from its plan and its st
   (CONTROL: as it came it is many times that); one already within it comes back as it was; a flare in one stretch is
   held there only.
   THE NUDGE - nothing at Double 0, the same draw every time, larger as the dial goes up along the curve.
-  THE WANDER - nothing moved at Double 0; at 1 a buzz is read DELAY_MOST late on the mean, never more than
-  DELAY_MOST + DELAY_SWAY, its delay moving smoothly enough that its pitch bends a few cents and no more (CONTROL: the
-  delay at 1 does sway, by more than half of DELAY_SWAY).
   THE KEY - a call's key is every feed of it: two calls in different styles are two keys, as are two speeds (CONTROL: the
   same feeds again are one key).
   THE SECOND READING KEEPS THE FIRST'S PLAN - a stand-in graph whose plan follows its style: read through `_ran` while a
@@ -79,23 +76,6 @@ def the_curve():
     ok(twin.curve(0.1) < 0.03, f"a hair at the bottom ({twin.curve(0.1):.3f} of the top at 0.1)")
     ok(abs(twin.share(0.0) - twin.SHARE) < 1e-12 and abs(twin.share(1.0) - twin.SHARE_MOST) < 1e-12,
        "each ear's share runs from SHARE to SHARE_MOST")
-
-
-@check
-def the_wander():
-    n = 4 * SR
-    tone = np.sin(2 * np.pi * 200 * np.arange(n) / SR).astype(np.float32)
-    ok(np.allclose(twin.wander(tone, 0.0, SR), tone), "nothing moved at Double 0")
-    d = twin.delay_of(1.0, n, SR)
-    ok(abs(float(d.mean()) - twin.DELAY_MOST) < 0.4 * twin.DELAY_SWAY,
-       f"late by DELAY_MOST on the mean ({d.mean() * 1e3:.1f} ms)")
-    ok(float(d.max()) <= twin.DELAY_MOST + twin.DELAY_SWAY + 1e-9 and float(d.min()) >= 0.0, "never early, never past the sway")
-    ok(float(d.max() - d.min()) > 0.5 * twin.DELAY_SWAY, f"CONTROL: it sways ({(d.max() - d.min()) * 1e3:.1f} ms)")
-    bend = np.abs(np.diff(d) * SR)  # the rate the delay moves at is the pitch's bend, as a share
-    cents = 1200 * np.log2(1 + float(bend.max()))
-    ok(1.0 < cents < 40.0, f"its pitch bends a few cents at most ({cents:.1f})")
-    got = twin.wander(tone, 1.0, SR)
-    ok(got.size == tone.size, "as long as it was")
 
 
 @check

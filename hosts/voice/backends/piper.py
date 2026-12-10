@@ -86,12 +86,12 @@ DWELL: dict[str, float] = {
 # The pause curve: the dial multiplies the whole rest (the model's plus ours), so every mark keeps its
 # share at every setting.
 # A power law `d ** PAUSE_GAIN`: exactly 1.0 at 1.0 with no normalizing constant, and it keeps
-# climbing (5.0x at the top of the dial, exponent log(5)/log(10)) where a saturating exponential
+# climbing (5.0x at 10, about 9.5x at the top of the dial, exponent log(5)/log(10)) where a saturating exponential
 # plateaus. Concave: each unit of dial adds less than the last. The dial is clamped to
 # [0, MAX_PAUSE_SCALE], the slider's ceiling (Delivery.MAX_PAUSE_SCALE); the cases both sides are held to
 # are pause_cases.json.
 PAUSE_GAIN = 0.69897
-MAX_PAUSE_SCALE = 10.0
+MAX_PAUSE_SCALE = 25.0
 
 
 # THE SENTENCES RENDERED, KEPT (`PiperBackend._rendered_key`): the latest this many, each what the splice starts from (about

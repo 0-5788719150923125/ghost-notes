@@ -52,6 +52,8 @@ static var _built := false
 static var _effects := {}        # track -> {effect -> the AudioEffect on its bus}
 static var _analyzer: AudioEffectSpectrumAnalyzerInstance = null
 static var _tap: AudioEffectCapture = null
+static var _levels := {}         # track -> its level (dB, [method level])
+static var _fades := {}          # track -> how far it is faded under that level (dB, [method fade])
 
 
 ## The graph, made once: each track's bus sent to the Master bus, its effects on it. Made as the app starts ([Spectrum]): a
@@ -185,9 +187,22 @@ static func muffle(track: StringName, m: float) -> void:
 			AudioServer.set_bus_effect_enabled(idx, i, on)
 
 
-## Track [param track] heard [param db] louder than it is made (its bus's level; 0 as made).
+## Track [param track] heard [param db] louder than it is made (its bus's level, under any [method fade]; 0 as made).
 static func level(track: StringName, db: float) -> void:
-	AudioServer.set_bus_volume_db(AudioServer.get_bus_index(bus(track)), db)
+	_levels[track] = db
+	_set_volume(track)
+
+
+## Track [param track] faded [param db] (0 or less) under its [method level]: a show's bookends, which fade the show's own tracks
+## and never what a card plays alone beside it.
+static func fade(track: StringName, db: float) -> void:
+	_fades[track] = minf(db, 0.0)
+	_set_volume(track)
+
+
+static func _set_volume(track: StringName) -> void:
+	AudioServer.set_bus_volume_db(AudioServer.get_bus_index(bus(track)),
+		float(_levels.get(track, 0.0)) + float(_fades.get(track, 0.0)))
 
 
 ## Each ear's peak on track [param track] now (dBFS, after its effects), as the engine measures it.

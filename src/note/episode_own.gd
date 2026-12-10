@@ -1,14 +1,14 @@
 extends RefCounted
 class_name EpisodeOwn
 
-## EpisodeOwn - what an episode keeps of its own of its note's settings, in its folder ([constant FILE]): `rows`, the settings its
-## format names each episode's ([method Format.episode_own]: the studio's things, which make plays each), as `"part.field" ->
+## EpisodeOwn - what an episode keeps of its own of its note's settings, in its folder ([constant FILE]): `rows`, the settings
+## its format names each episode's ([method Format.episode_own]: the studio's things, which make plays each), as `"part.field" ->
 ## value`; `things`, its entries of each facet the format names so (`things.placed`: how each thing on the desk is turned, placed
-## and sized; `things.moved`: where each of the studio's is moved), store-shaped (`{thing: {facet: {property: value}}}`,
-## [Things]); `locked` and `unlocked`, what a hand locked (kept from episode to episode) and unlocked (made anew) - a thing in
-## neither stands as its kind's default says ([method locked]: a prop unlocked in every format; an environment's elements,
-## references and sound classes locked); `off`, the things carried from the episode before that a hand took off this one before it
-## was set; `added`, the props a hand put on before its table is set, each a library entry `{name, thing, materials}`
+## and sized; `things.moved`: where each of the studio's or a table's is moved), store-shaped (`{thing: {facet: {property:
+## value}}}`, [Things]); `locked` and `unlocked`, what a hand locked (kept from episode to episode) and unlocked (made anew) - a
+## thing in neither stands as its kind's default says ([method locked]: a prop unlocked in every format; an environment's
+## elements, references and sound classes locked); `off`, the things carried from the episode before that a hand took off this one
+## before it was set; `added`, the props a hand put on before its table is set, each a library entry `{name, thing, materials}`
 ## ([FixedTable.carried]); `from`, the episode it was begun from; and `anew`, its things made anew since.
 ##
 ## An episode begun from another starts as that one stands ([method carry]): every setting, every entry, every lock. A carried

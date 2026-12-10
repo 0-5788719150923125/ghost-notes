@@ -158,7 +158,7 @@ var _hold := 0.0                # counts up through the lead-in
 var _held := false              # lead-in running: the player has NOT been started yet
 var _tail_t := 0.0              # counts up through the tail
 var _tailing := false           # audio has ended; running out the tail before signaling
-var _bus_db := 0.0              # master trim we applied, so it can be put back exactly
+var _bus_db := 0.0              # the show's trim we applied ([method _fade_show]), so it can be put back exactly
 var _last_time := 0.0           # last published clock, held when the player stops mid-session
 var _played_at := 0.0           # where the playing player was last said to be ([method paced])
 
@@ -741,7 +741,7 @@ func stop() -> void:
 	stream_length = 0.0
 	song_hash = 0
 	current = AudioFeatures.new()
-	#Put the master back where it was: the bookend trims a global bus, so a session that ended mid-fade
+	#Put the show's tracks back where they were: the bookend trims global buses, so a session that ended mid-fade
 	#would hand the next one a quiet mixer.
 	_held = false
 	_tailing = false
@@ -749,7 +749,7 @@ func stop() -> void:
 	_tail_t = 0.0
 	if absf(_bus_db) > 0.0001:
 		_bus_db = 0.0
-		AudioServer.set_bus_volume_db(0, 0.0)
+		_fade_show(0.0)
 
 
 func _on_player_finished() -> void:
@@ -831,7 +831,7 @@ func _content_length() -> float:
 	return 0.0
 
 
-## Ramp the master bus in over the lead-in and out over the tail, so the sound arrives and leaves with
+## Ramp the show's tracks in over the lead-in and out over the tail, so the sound arrives and leaves with
 ## the picture. Equal-power rather than linear: a linear ramp on a sustained bed dips audibly mid-way.
 func _apply_bookend_gain(t: float) -> void:
 	if not _has_audio:
@@ -847,7 +847,14 @@ func _apply_bookend_gain(t: float) -> void:
 	if absf(want - _bus_db) < 0.05:
 		return
 	_bus_db = want
-	AudioServer.set_bus_volume_db(0, want)
+	_fade_show(want)
+
+
+## The show's own tracks faded [param db]: what it plays and what it makes beside its clock, never the Master, so a card's Test
+## heard alone beside a show held at its opening is heard.
+func _fade_show(db: float) -> void:
+	Mixer.fade(&"show", db)
+	Mixer.fade(&"made", db)
 
 
 ## The filesystem path of the song actually loaded (or "" if idle); the exporter re-passes it to the

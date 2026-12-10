@@ -8,7 +8,7 @@ class_name ScriptWriter
 ## The panel holds a card (where the words come from, how many there are, how many voices and pictures
 ## they ask for) and the writing happens in a centered window: the text on the left, highlighted by what
 ## the panel will make of it ([ScriptHighlighter]), and on the right a palette of every mark this panel
-## honors ([ScriptMarks]), each one click from being inserted at the caret.
+## honors ([MarkPalette]), each one click from being inserted at the caret.
 ##
 ## The frontmatter is not in the editor. It is metadata the panel owns, each field a control on the
 ## panel already, so the editor shows the body and [DocSource] keeps the frontmatter on disk as it was.
@@ -77,11 +77,8 @@ var _name: Label
 var _summary: Label
 var _preview: Label
 var _note: Label
-var _help: Label
-var _speakers: HFlowContainer
-var _speakers_head: Label
+var _palette: MarkPalette = null    # the Insert list beside the words
 var _timer: Timer
-var _speaker_names := PackedStringArray()
 var _field_edits := {}          # key -> LineEdit
 var _field_rows := {}           # key -> [Label, LineEdit]: a row hidden outside its modes until shown
 var _fields_grid: GridContainer
@@ -479,7 +476,8 @@ func _build_window(section: String, blocks: PackedStringArray) -> void:
 	text_edit.syntax_highlighter = ScriptHighlighter.new(_mode)
 	_find = FindBar.new(text_edit)
 	split.add_child(_find.stack())
-	split.add_child(_build_palette())
+	_palette = MarkPalette.made(text_edit, _mode, _wording("speakers", "Speakers"))
+	split.add_child(_palette)
 
 	var foot := HBoxContainer.new()
 	col.add_child(foot)
@@ -507,91 +505,6 @@ func _build_window(section: String, blocks: PackedStringArray) -> void:
 	foot.add_child(close)
 
 
-## The palette: one button per mark this panel honors, grouped and colored as the highlighter colors
-## them, with what each does shown below when it is pointed at.
-func _build_palette() -> Control:
-	var side := VBoxContainer.new()
-	side.custom_minimum_size = Vector2(270, 0)
-	side.add_theme_constant_override("separation", 6)
-	var head := Controls.label("Insert", 16)
-	side.add_child(head)
-	var intro := Controls.words("Click to insert at the cursor. A selection becomes the mark's text.", 11)
-	intro.modulate = Color(1, 1, 1, 0.6)
-	side.add_child(intro)
-
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	side.add_child(scroll)
-	var box := VBoxContainer.new()
-	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	box.add_theme_constant_override("separation", 2)
-	scroll.add_child(box)
-
-	var keys := ScriptMarks.for_mode(_mode)
-	for g: Variant in ScriptMarks.GROUPS:
-		var color: Color = ScriptMarks.GROUPS[g]["color"]
-		var mine: Array = []
-		for k in keys:
-			if String(ScriptMarks.REGISTRY[k]["group"]) == g:
-				mine.append(k)
-		if mine.is_empty():
-			continue
-		var gl := Controls.label(String(ScriptMarks.GROUPS[g]["label"]), 12)
-		gl.add_theme_color_override("font_color", color)
-		if box.get_child_count() > 0:
-			box.add_child(_gap(6))
-		box.add_child(gl)
-		for k: Variant in mine:
-			box.add_child(_mark_button(String(k), color))
-		if g == "voices":
-			_speakers_head = Label.new()
-			_speakers_head.text = _wording("speakers", "Speakers")
-			_speakers_head.add_theme_font_size_override("font_size", 11)
-			_speakers_head.modulate = Color(1, 1, 1, 0.6)
-			box.add_child(_speakers_head)
-			_speakers = HFlowContainer.new()
-			box.add_child(_speakers)
-
-	_help = Label.new()
-	_help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_help.custom_minimum_size = Vector2(0, 110)
-	_help.add_theme_font_size_override("font_size", 12)
-	_help.text = "Point at a mark to see what it does."
-	_help.modulate = Color(1, 1, 1, 0.8)
-	side.add_child(HSeparator.new())
-	side.add_child(_help)
-	return side
-
-
-func _mark_button(key: String, color: Color) -> Button:
-	var e: Dictionary = ScriptMarks.REGISTRY[key]
-	var b := Button.new()
-	b.text = String(e["label"])
-	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	b.flat = true
-	b.add_theme_color_override("font_color", color)
-	b.tooltip_text = "%s\n\n%s" % [ScriptMarks.example(key), ScriptMarks.blurb(key, _mode)]
-	b.pressed.connect(func() -> void:
-		ScriptMarks.insert(text_edit, key)
-		text_edit.grab_focus())
-	b.mouse_entered.connect(_explain.bind(key))
-	b.focus_entered.connect(_explain.bind(key))
-	return b
-
-
-func _explain(key: String) -> void:
-	var e: Dictionary = ScriptMarks.REGISTRY[key]
-	_help.text = "%s\n%s\n\n%s" % [String(e["label"]), ScriptMarks.example(key),
-		ScriptMarks.blurb(key, _mode)]
-
-
-func _gap(px: int) -> Control:
-	var c := Control.new()
-	c.custom_minimum_size = Vector2(0, px)
-	return c
-
-
 ## Recount the card and refresh what depends on the text: the summary, the window title and
 ## the speakers already in the script (each a one-click cue).
 func _refresh() -> void:
@@ -617,32 +530,10 @@ func _refresh() -> void:
 		var pics := Manuscript.images(text).size()
 		if pics > 0:
 			parts.append(_count(pics, "picture"))
-		if names != _speaker_names:
-			_speaker_names = names
-			_rebuild_speakers()
+		if _palette != null:
+			_palette.take_text(text)
 	_summary.text = " · ".join(parts)
 	TextField.show_words(_preview, NoteStore.plain_of(text), _wording("placeholder", "Take a note…"))
-
-
-func _rebuild_speakers() -> void:
-	if _speakers == null:
-		return
-	for c in _speakers.get_children():
-		c.queue_free()
-	var cued := _speaker_names.duplicate()
-	if cued.size() > 0 and cued[0] == Manuscript.NARRATOR \
-			and not ("speaker: " + Manuscript.NARRATOR) in text_edit.text:
-		cued.remove_at(0)             # the narrator is implied, not cued - nothing to repeat
-	_speakers_head.visible = not cued.is_empty()
-	for n in cued:
-		var b := Button.new()
-		b.text = n
-		b.tooltip_text = "Insert a cue handing the text after it to %s." % n
-		b.add_theme_font_size_override("font_size", 12)
-		b.pressed.connect(func() -> void:
-			ScriptMarks.insert(text_edit, "speaker", n)
-			text_edit.grab_focus())
-		_speakers.add_child(b)
 
 
 static func _count(n: int, noun: String) -> String:

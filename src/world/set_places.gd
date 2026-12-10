@@ -6,7 +6,7 @@ class_name SetPlaces
 ## placed as ([method place_names]), a set's things with their copies ([method each_thing]) and what a node draws as a box
 ## ([method box_of]). Pure, so a part reads it without naming another part ([SetPart] stands the set by it).
 ##
-## Test: tests/world/set_unit.gd.
+## Test: tests/world/set_unit.gd; an episode's places at a table, tests/legacy/bespoke/table_moved_check.gd.
 
 ## The facet a place is ([Facets], `data/facets/moved.json`): where a thing is moved from where its set stands it, as a note
 ## places it (a thing's entry on the Props card, a refine that places it) - centimeters, degrees and a size, each its range and
@@ -40,6 +40,53 @@ static func place_of(d: Variant) -> Dictionary:
 		if not is_equal_approx(x, float(row["default"])):
 			out[k] = x
 	return out
+
+
+## The places store-shaped entries [param entries] (`{thing: {facet: {property: value}}}`, [Things]) give, `{thing: place}`
+## ([method place_of] each), those placing nothing left out.
+static func places_in(entries: Dictionary) -> Dictionary:
+	var out := {}
+	for name: Variant in entries:
+		var e: Variant = entries[name]
+		var p := place_of((e as Dictionary).get(FACET)) if e is Dictionary else {}
+		if not p.is_empty():
+			out[String(name)] = p
+	return out
+
+
+## `{thing: place}` [param raw] made safe ([method place_of] each), those placing nothing left out.
+static func each_safe(raw: Dictionary) -> Dictionary:
+	var out := {}
+	for name: Variant in raw:
+		var p := place_of(raw[name])
+		if not p.is_empty():
+			out[String(name)] = p
+	return out
+
+
+## The places the episode kept in folder [param folder] moves its things by ([EpisodeOwn]), `{thing: place}`.
+static func of_episode(folder: String) -> Dictionary:
+	return places_in(EpisodeOwn.things_of(EpisodeOwn.read(folder)))
+
+
+## Thing [param thing] of the episode kept in folder [param folder] moved to [param place] ({}: where its set stands it), kept as
+## the episode's own ([EpisodeOwn]). "" done (nothing to do where it is moved there already), else why not.
+static func keep_in_episode(folder: String, thing: String, place: Dictionary) -> String:
+	var own := EpisodeOwn.read(folder)
+	var things := EpisodeOwn.things_of(own)
+	var e: Dictionary = things.get(thing, {}) if things.get(thing) is Dictionary else {}
+	var p := place_of(place)
+	if JSON.stringify(p) == JSON.stringify(place_of(e.get(FACET, {}))):
+		return ""
+	if p.is_empty():
+		e.erase(FACET)
+	else:
+		e[FACET] = p
+	if e.is_empty():
+		things.erase(thing)
+	else:
+		things[thing] = e
+	return EpisodeOwn.write(folder, EpisodeOwn.with_things(own, things))
 
 
 ## The places a Format block [param block] gives the things named [param names] ([method place_of] each), those placing nothing

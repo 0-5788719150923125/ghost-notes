@@ -8,6 +8,8 @@ extends Node
 ## - The section's rows are the table's things, ticked; unticked, a thing moves to the table's `aside` (a hand's version, kept)
 ##   and the table stood from it stands it no more - the control, before, it does; ticked again it stands again. The card draws a
 ##   row for each.
+## - The place a take is heard in is what the table sounds ([method EpisodeCard.bed_of]): setting a thing aside leaves it as it
+##   was (the control: a wind written into the table changes it).
 ## - An entry's × takes a thing off the table for good, from Used or Set aside (the control: one not there cannot be).
 ## - Each thing on the table has a padlock, open until a hand locks it, kept in the episode's own ([EpisodeOwn]); the table itself
 ##   has none (control). A new episode not yet set lists the things of the one it was begun from, each locked or not, and the
@@ -23,8 +25,9 @@ extends Node
 ##   written the same, its × takes it off, and the table's own × cannot (control). Built whole, it stands on the floor to be
 ##   turned.
 ## - The groups are The table, Used and Set aside, and a game's land and figures (empty for a show with no game), and no row
-##   offers Always. A thing's row has the properties the timeline's inspector sets (where it stands, its turn, its size), each set
-##   written into the table as a hand's version (control: never its parts). No row has Keep, nor says it is in the library
+##   offers Always. A thing's row has the place every format moves a thing by ([constant SetPlaces.FACET]: across, up, toward
+##   you, its turn, tip, lean and size), each set kept as the episode's own and handed to the show, the set dresser's table left
+##   as it was (control: never its parts). No row has Keep, nor says it is in the library
 ##   (every prop is); only a used thing offers
 ##   Select. A row's prop whole is its table's thing and materials ([method EpisodeProps.prop_of]), built whole to be turned
 ##   ([method EpisodeProps.model_of]); the viewer holds it, a drag turns it and Set straight puts it back (the control: a key with
@@ -107,6 +110,20 @@ func _run() -> void:
 	_ok(sec.set_on("aside:cup", true).is_empty() and _stands(ep, "cup")
 		and not (ep.read_json("table") as Dictionary).has("aside"),
 		"ticked again, it stands again and the aside list goes")
+	# the place the take is heard in is what the table sounds, never its file: a write that changes nothing heard says no take
+	# again
+	var bed_key := show.bed_of().key
+	sec.set_on("thing:cup", false)
+	var set_aside_key := show.bed_of().key
+	sec.set_on("aside:cup", true)
+	var loud: Dictionary = (ep.read_json("table") as Dictionary).duplicate(true)
+	loud["sound"] = {"wind": {"level": 0.4}}
+	ep.write_json("table", loud)
+	var windy_key := show.bed_of().key
+	loud.erase("sound")
+	ep.write_json("table", loud)
+	_ok(not bed_key.is_empty() and set_aside_key == bed_key and windy_key != bed_key,
+		"the take's place stays as a thing is set aside, and changes as the table's sound does (the control)")
 
 	# Each thing's padlock, and what a new episode carries
 	var locks := _locks(sec, "thing:")
@@ -154,17 +171,24 @@ func _run() -> void:
 		"a used row offers Select, never Always")
 	_ok(not (verbs_of.call("thing:cup") as Array).has("keep"), "a row has no Keep")
 	var cup_row: Dictionary = sec.rows().filter(func(r: Dictionary) -> bool: return String(r["key"]) == "thing:cup")[0]
-	_ok((cup_row.get("fields", {}) as Dictionary).has_all(["at", "turn", "scale"])
-		and not (cup_row["fields"] as Dictionary).has("parts")
-		and (cup_row["values"] as Dictionary).get("at") == [10.0, -20.0],
-		"a thing's row has its properties - where it stands, its turn and size - as the table writes them, never its parts")
-	var cup_of := func() -> Dictionary:
-		return ((ep.read_json("table") as Dictionary)["things"] as Array).filter(func(x: Dictionary) -> bool: return String(x["name"]) == "cup")[0]
-	_ok(sec.set_field("thing:cup", "scale", 1.5).is_empty()
-		and is_equal_approx(float((cup_of.call() as Dictionary).get("scale", 0.0)), 1.5)
-		and ep.kept("table"), "a property set is written into the table as a hand's version")
+	_ok((cup_row.get("fields", {}) as Dictionary).keys() == SetPlaces.fields().keys()
+		and (cup_row["values"] as Dictionary).is_empty(),
+		"a thing's row has the place every format moves a thing by (%s), nothing moved yet"
+		% str((cup_row.get("fields", {}) as Dictionary).keys()))
+	var kept_before := ep.kept("table")
+	var table_before := JSON.stringify(ep.read_json("table"))
+	_ok(sec.set_field("thing:cup", "y", 12.0).is_empty() and sec.set_field("thing:cup", "x", -8.0).is_empty()
+		and TablePart.moved_of({"dir": ep.dir}) == {"cup": {"x": -8.0, "y": 12.0}}
+		and show._table_doc(ep).get("moved") == {"cup": {"x": -8.0, "y": 12.0}},
+		"a place set is the episode's own, handed to the show (%s)" % str(TablePart.moved_of({"dir": ep.dir})))
+	_ok(JSON.stringify(ep.read_json("table")) == table_before and ep.kept("table") == kept_before,
+		"and the set dresser's table is left as it was: no hand's version, nothing made from it blocked")
+	var cup_row2: Dictionary = sec.rows().filter(func(r: Dictionary) -> bool: return String(r["key"]) == "thing:cup")[0]
+	_ok(cup_row2["values"] == {"x": -8.0, "y": 12.0}, "its row shows where it is moved (%s)" % str(cup_row2["values"]))
 	_ok(not sec.set_field("thing:cup", "parts", []).is_empty(), "control: its parts are not set from its row")
-	sec.set_field("thing:cup", "scale", null)
+	sec.set_field("thing:cup", "y", null)
+	sec.set_field("thing:cup", "x", null)
+	_ok(TablePart.moved_of({"dir": ep.dir}).is_empty(), "each set back, it stands where the table stands it")
 	_ok(sec.versions_of().keep(sec.prop_of("thing:cup"), sec.keep_line("thing:cup")).has("name") and ThingLibrary.names()
 		== ["cup"],
 		"kept, it is in the library (%s)" % str(ThingLibrary.names()))

@@ -64,11 +64,19 @@ func _build_table(spec: Dictionary = {}) -> void:
 	name_card.queue_redraw()
 	# The things stood round the cards by the table's set ([SetPart], its generator [TableSet]): the deck box first, the card
 	# table's own
+	# ...each moved where the episode's Props card moves it ([constant SetPlaces.FACET], [method TablePart.moved_of]) and rested
+	var moved := TablePart.moved_of(tp._plan.pay)
+	tp._moved_stood = moved
+	tp._moved_shown = moved
+	tp._cards_due = false
 	(tp.format.part_by("set") as SetPart).stand_now({"spec": spec, "seed": tp._plan.seed_value, "plan": tp._plan, "top": tp._top,
 		"top_o": tp._top_o,
 		"fov": tp._cam.fov, "root": tp._props, "heat": tp._light_part.heat_cell, "breathe": tp._breathe,
 		"placer": tp._things_part, "stand_first": func(things: Array, built: Array, placer: TableThings) -> void:
-			placer.box_stood = tp._stand_deck(things, built)})
+			placer.box_stood = tp._stand_deck(things, built)}, moved)
+	# (what stood followed where the rest moved it, so it is lit, shaded and judged where it stands)
+	# ...and kept off where the cards go
+	tp.keep_off_cards(moved, tp._things_part.placer.follow_moved())
 	# ...then each lit, shaded and handed to the work, in the order it stood
 	tp._things_part.dress_placed()
 	tp._light_part.build(spec.get("light", {}) if spec.get("light") is Dictionary else {}, _set_bounds())

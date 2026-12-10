@@ -12,7 +12,9 @@ class_name EpisodeProps
 ##   Used the things in `table.json`, each ticked: unticked, it moves to the table's `aside` list, which nothing stands and no
 ##              agent reads - the table is a hand's version then (kept, passed by Generate) and the work blocked on it goes stale
 ##              ([method EpisodeCard._hand_write]). Select picks it on the stage; every thing the set dresser
-##              made is in the library ([ThingLibrary], [method ThingLibrary.keep_table]).
+##              made is in the library ([ThingLibrary], [method ThingLibrary.keep_table]). Its properties are where it is moved,
+##              as in every format ([constant SetPlaces.FACET]): the episode's own ([EpisodeOwn]), never a version of the table,
+##              shown on the playing table at once and rested where the table is next built ([method TablePart.moved_of]).
 ##   Set aside  the `aside` list, each unticked: ticked, it is used again.
 ##
 ## An entry's × takes the thing off the table for good, from either list, as a hand's version too.
@@ -92,10 +94,9 @@ func rows() -> Array:
 	var t := _read_table()
 	var mats: Dictionary = t.get("materials", {}) if t.get("materials") is Dictionary else {}
 	var pics := library.pictures
-	# (what a hand sets of a thing, as the timeline's inspector does: never its name or parts, which Refine… changes)
-	var fields := TableRows.THING.duplicate()
-	fields.erase("name")
-	fields.erase("parts")
+	# (where a hand moves a thing standing, as in every format: the episode's own, never a version of the set dresser's table)
+	var fields := SetPlaces.fields()
+	var moved := _moved()
 	for list: Variant in ["things", "aside"]:
 		for th: Variant in (t.get(list, []) if t.get(list) is Array else []):
 			if not (th is Dictionary) or String((th as Dictionary).get("name", "")).is_empty():
@@ -113,8 +114,10 @@ func rows() -> Array:
 			out.append({"key": ("thing:" if list == "things" else "aside:") + name, "name": name, "line": " - ".join(line),
 				"tip": String(thing.get("why", name)), "group": "table" if list == "things" else "aside",
 				"picture": pics.of(h, thing, mats), "on": list == "things", "on_tip": ON_TIP, "verbs": verbs,
-				"remove_tip": "Take it off this episode's table for good: the table is then yours, as unticking it makes it.",
-				"fields": fields, "values": thing})
+				"remove_tip": "Take it off this episode's table for good: the table is then yours, as unticking it makes it."})
+			if list == "things":
+				out[-1]["fields"] = fields
+				out[-1]["values"] = moved.get(name, {})
 			if list == "things" and _keeps_own():
 				out[-1]["locked"] = EpisodeOwn.locked(EpisodeOwn.read(card._episode.dir), name, false)
 				out[-1]["lock_tip"] = PropSection.lock_tip(out[-1]["locked"], false, CarriedProps.ANEW)
@@ -455,12 +458,26 @@ func refines(key: String) -> bool:
 func set_field(key: String, field: String, value: Variant) -> String:
 	if key.begins_with("furniture:"):
 		return _set_furniture(key, field, value)
-	if (key.begins_with("thing:") or key.begins_with("aside:")) and TableRows.THING.has(field) and not field in ["name", "parts"]:
-		var name := key.substr(key.find(":") + 1)
-		var err := card._hand_write("table", func() -> String: return card.set_thing_field(name, [], field, value))
-		card._after_hand("table", err)
-		return err
+	if key.begins_with("thing:") and SetPlaces.fields().has(field):
+		return _set_moved(key.substr(key.find(":") + 1), field, value)
 	return "nothing here is tuned"
+
+
+## Where the open episode's Props card moves its things (`{name: place}`, [constant SetPlaces.FACET]), kept in its folder
+## ([EpisodeOwn]).
+func _moved() -> Dictionary:
+	return SetPlaces.of_episode(card._episode.dir) if card._episode != null else {}
+
+
+## Thing [param name]'s place with [param field] set to [param value] (null: back to where the table stands it), kept as the
+## episode's own and shown on the playing table at once ([method EpisodeCard.set_moved]). "" done, else why not.
+func _set_moved(name: String, field: String, value: Variant) -> String:
+	var place: Dictionary = (_moved().get(name, {}) as Dictionary).duplicate()
+	if value == null:
+		place.erase(field)
+	else:
+		place[field] = value
+	return card.set_moved(name, place)
 
 
 func set_on(key: String, on: bool) -> String:

@@ -1,6 +1,6 @@
 {
   "about": "The pause curve both voice paths share: the Pause dial's scale, clamped to 0..max_pause_scale, to the power pause_gain is how much longer every rest is (multiplier); a mark whose natural rest is dwell and whose top-up at Pause 1.0 is top_up rests (dwell + top_up) * multiplier - dwell seconds, never under 0, and exactly top_up at a multiplier of 1. Read by tests/voice/pause_curve_check.gd (Delivery) and hosts/voice/test_pause_curve.py (piper.py); tolerance 1e-9.",
-  "max_pause_scale": 10.0,
+  "max_pause_scale": 25.0,
   "pause_gain": 0.69897,
   "cases": [
     {"scale": -1.0, "dwell": 0.18, "top_up": 0.32, "multiplier": 0.0, "rest": 0.0},
@@ -21,9 +21,15 @@
     {"scale": 9.99, "dwell": 0.15, "top_up": 0.1, "multiplier": 4.996504573859, "rest": 1.099126143465},
     {"scale": 10.0, "dwell": 0.18, "top_up": 0.32, "multiplier": 4.99999995008, "rest": 2.31999997504},
     {"scale": 10.0, "dwell": 0.15, "top_up": 0.1, "multiplier": 4.99999995008, "rest": 1.09999998752},
-    {"scale": 12.0, "dwell": 0.18, "top_up": 0.32, "multiplier": 4.99999995008, "rest": 2.31999997504},
-    {"scale": 12.0, "dwell": 0.15, "top_up": 0.1, "multiplier": 4.99999995008, "rest": 1.09999998752},
-    {"scale": 50.0, "dwell": 0.18, "top_up": 0.32, "multiplier": 4.99999995008, "rest": 2.31999997504},
-    {"scale": 50.0, "dwell": 0.15, "top_up": 0.1, "multiplier": 4.99999995008, "rest": 1.09999998752}
+    {"scale": 12.0, "dwell": 0.18, "top_up": 0.32, "multiplier": 5.679568156187, "rest": 2.659784078093},
+    {"scale": 12.0, "dwell": 0.15, "top_up": 0.1, "multiplier": 5.679568156187, "rest": 1.269892039047},
+    {"scale": 24.99, "dwell": 0.18, "top_up": 0.32, "multiplier": 9.48411213163, "rest": 4.562056065815},
+    {"scale": 24.99, "dwell": 0.15, "top_up": 0.1, "multiplier": 9.48411213163, "rest": 2.221028032908},
+    {"scale": 25.0, "dwell": 0.18, "top_up": 0.32, "multiplier": 9.48676467691, "rest": 4.563382338455},
+    {"scale": 25.0, "dwell": 0.15, "top_up": 0.1, "multiplier": 9.48676467691, "rest": 2.221691169228},
+    {"scale": 30.0, "dwell": 0.18, "top_up": 0.32, "multiplier": 9.48676467691, "rest": 4.563382338455},
+    {"scale": 30.0, "dwell": 0.15, "top_up": 0.1, "multiplier": 9.48676467691, "rest": 2.221691169228},
+    {"scale": 50.0, "dwell": 0.18, "top_up": 0.32, "multiplier": 9.48676467691, "rest": 4.563382338455},
+    {"scale": 50.0, "dwell": 0.15, "top_up": 0.1, "multiplier": 9.48676467691, "rest": 2.221691169228}
   ]
 }

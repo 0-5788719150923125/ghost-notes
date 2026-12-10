@@ -248,13 +248,16 @@ func _let_go() -> void:
 ## A generated set its format stands itself, inside its own build (a card table's, on its worker with the whole format out of the
 ## tree, [TableSet]): its generator run now with [param inputs], under the root the inputs hand it (the format's own, never moved
 ## or named), its things made rigs and anchored as any set's, and it the format's set from now on ([member Format.world_rigs],
-## [member Format.world_set], each part told as it is). The stood set.
-func stand_now(inputs: Dictionary) -> Dictionary:
+## [member Format.world_set], each part told as it is), each thing moved by its place in [param places] (`{name: place}`,
+## [constant SetPlaces.FACET]) and rested ([method Resting.rest_set]). The stood set.
+func stand_now(inputs: Dictionary, places := {}) -> Dictionary:
 	var spec := {"generator": setting("generator"), "generated": setting("generated"), "things": setting("things"),
 		"floor": setting("floor")}
-	var got := _generated(String(setting("generator")), spec, inputs, {}, true, int(setting("seed")))
+	var got := _generated(String(setting("generator")), spec, inputs, places, true, int(setting("seed")))
 	got["geo"] = {}
 	stood = got
+	_asked = [{}, places.duplicate(true), {}]
+	_rested.clear()
 	format.world_rigs = stood["rigs"]
 	format.world_set = stood
 	for p in format.parts:
@@ -350,6 +353,12 @@ func _land() -> void:
 ## The metadata a thing's node carries while it is shown moved before its set stands again ([method _preview]): how far it is
 ## moved, in its parent's space, laid over where the work poses it ([method Work.tick]).
 const NUDGED := &"set_nudged"
+
+
+## A set its format stands itself ([method stand_now]) shown at once with [param places] (`{name: place}`): each thing whose place
+## changed moved there from where the set rested it ([method _preview]), until the format stands it again.
+func move_to(places: Dictionary) -> void:
+	_preview({}, places, {})
 
 
 ## The set standing shown at once with [param places] where only places changed (the same [param makes] and [param inputs]): each
@@ -559,7 +568,7 @@ static func _generated(gen: String, spec: Dictionary, inputs: Dictionary, places
 		rigs[name] = r
 		roles[name] = String(th.get("role", name))
 		anchors[name] = {"rig": r, "xf": r.node.transform, "foot": _foot_of(r)}
-		rest.append({"node": r.node, "place": places.get(name, {}), "settle": bool(th.get("settle", false))})
+		rest.append({"node": r.node, "place": places.get(name, {}), "settle": bool(th.get("settle", false)), "as": name})
 	var generated := got.duplicate()
 	generated.erase("root")
 	generated.erase("things")
@@ -571,6 +580,7 @@ static func _generated(gen: String, spec: Dictionary, inputs: Dictionary, places
 		"generated": generated}
 	_stand_things(spec, seed, makes, places, out, rest)
 	Resting.rest_set(rest, root, ground)
+	out["rest"] = rest
 	return out
 
 

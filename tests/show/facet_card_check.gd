@@ -14,8 +14,8 @@ extends Node
 ## - its facet is the registries' own, named by where they are kept and never copied: a property per filter (`data/filters.json`),
 ##   the tonemapper, each tonemapper's adjustments (`data/tonemaps.json`), the subtitles, in that order, and none of them written
 ##   in the facet itself (control: the facet with its filters' source naming the adjustments is caught, as is a filter in it);
-## - a property that names `unset` is as made at it, its default only where the form starts it: a filter at its dial's default is
-##   on and written, at 0 it is off and unwritten (control: an adjustment, naming none, is unwritten at its default);
+## - a filter's dial says what plays: unset, it stands at 0 and the filter is off; moved off 0 it is on and written, at 0 off and
+##   unwritten (control: an adjustment is unwritten at its default);
 ## - a `when` naming a sibling's value shows the row only while it holds: a tonemapper's dials while it is chosen, shown again as
 ##   it changes in the store (control: before, the other's were shown; a row with no `when` always is);
 ## - an old block (filters and adjustments nested) is read as it is written now, a key it writes itself winning, and the show
@@ -97,16 +97,17 @@ func _look() -> void:
 	_ok(not caught.is_empty() and _copies(copied) == ["noir"],
 		"control: a source naming other rows is caught (%s), and so is a filter written in (%s)" % [caught, _copies(copied)])
 
-	# a property that names `unset`
-	_ok(is_equal_approx(float(card._form.value("noir")), 0.55) and store.value(Things.NOTE, "look", "noir") == null,
-		"a filter unset is off, its dial standing where it lands once moved (%s)" % [card._form.value("noir")])
+	# a filter's dial says what plays: at 0 while unset
+	_ok(is_equal_approx(float(card._form.value("noir")), 0.0) and store.value(Things.NOTE, "look", "noir") == null
+		and Director.filter_amount("noir") == 0.0,
+		"a filter unset is off, its dial at 0 (%s)" % [card._form.value("noir")])
 	store.set_value(Things.NOTE, "look", "noir", 0.55)
 	_ok(is_equal_approx(float(card.capture().get("noir", 0.0)), 0.55) and is_equal_approx(Director.filter_amount("noir"), 0.55),
-		"a filter at its dial's default is on and written (%s)" % [card.capture()])
+		"a filter moved off 0 is on and written (%s)" % [card.capture()])
 	store.set_value(Things.NOTE, "look", "noir", 0.0)
 	_ok(not card.capture().has("noir") and Director.filter_amount("noir") == 0.0, "a filter at 0 is off and unwritten")
 	store.set_value(Things.NOTE, "look", "agx_contrast", 1.0)
-	_ok(not card.capture().has("agx_contrast"), "control: an adjustment, naming no unset, is unwritten at its default")
+	_ok(not card.capture().has("agx_contrast"), "control: an adjustment is unwritten at its default")
 
 	# a `when` naming a sibling's value
 	var shown := func(p: String) -> bool: return (card._form._row_of[p] as Control).visible
@@ -229,8 +230,8 @@ func _not_registries(props: Dictionary) -> String:
 	for k: String in Filters.REGISTRY:
 		var row: Dictionary = props[k]
 		var reg: Dictionary = Filters.REGISTRY[k]
-		if row.get("type") != "fraction" or row.get("unset") != 0.0 or row.get("label") != reg["label"] \
-				or row.get("default") != reg["default"] or not String(row.get("blurb", "")).begins_with(String(reg["blurb"])):
+		if row.get("type") != "fraction" or row.has("unset") or row.get("label") != reg["label"] \
+				or row.get("default") != 0.0 or not String(row.get("blurb", "")).begins_with(String(reg["blurb"])):
 			return "%s is %s" % [k, row]
 	for tm: String in Tonemaps.REGISTRY:
 		for a: String in Tonemaps.ADJUSTMENTS:

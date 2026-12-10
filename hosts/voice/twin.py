@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """A take made twice, once for each ear (the Voice card's Double, a request's `double`): the second reading is the first
-read again on the first's own plan, its style nudged, then let wander a few milliseconds behind it, as a second
-performance would.
+read again on the first's own plan, its style nudged, on the first's clock.
 
     curve(amount)                    -> the dial as everything below takes it: exponential, a hair at the bottom
     nudge(amount)                    -> the style offset [256] the second reading is read in
@@ -9,7 +8,6 @@ performance would.
     lay(a, b, rows_a, rows_b, sr)    -> `b` on `a`'s clock (each word where `a` has it), None where they drifted apart
     held(a, b)                       -> `b` with its phase kept within PHASE_MOST of `a`'s, each frequency, its level its own
     kept_to(a, b, amount, sr)        -> `b` no further from `a`, moment by moment, than the dial allows (WIDTH_MOST)
-    wander(b, amount, sr)            -> `b` read a slowly moving few milliseconds late (DELAY_MOST, DELAY_SWAY)
     ears(a, b, amount)               -> (left, right): each take `share(amount)` in its own ear and the rest in the other
 
 THE DIAL RUNS FROM ONE VOICE TO TWO: 0 is one take, a little is that voice made wider, 1 is two performances of one reader
@@ -35,9 +33,10 @@ THE DIAL IS THE WIDTH: how far the decoder carries one nudge depends on the line
 alike and another 0.8), so `kept_to` holds the second reading's difference from the first, frame by frame, to WIDTH_MOST
 of the first times the curved dial: Double 0.1 is nearly one voice on every line, and no stretch of any line flares wider.
 
-THE PITCH AND TIME ARE THE WANDER'S: the plan is shared, so the two readings' pitch is one. `wander` reads the second a
-moving DELAY_MOST late, swaying by DELAY_SWAY over seconds - its pitch bends as the delay moves, a few cents either way, and
-its words land a few milliseconds off the first's, never far enough to be heard as an echo. The first keeps the line's clock.
+THE TWO KEEP ONE CLOCK: neither reading is moved in time. A millisecond's head start is enough for the ear it reaches first to
+hold the voice (the precedence effect), and a level difference - a Lean, a Seat - cannot pull it across: a second reading always
+late keeps the voice in the left ear whatever leans it right, and one swaying early and late moves each ear on its own. The time
+between the ears is the Lean's, heard live (VoiceFX.LEAN_LAG): none at center, the far ear later as it leans.
 
 MONO IS THE MEAN: left plus right is both takes equally, so a phone's speaker hears the two averaged.
 """
@@ -66,17 +65,12 @@ WIDTH_EASE = 0.06
 # samples: the window and hop `held` compares the two readings in
 HELD_WINDOW = 1024
 HELD_HOP = 256
-# s: how late the second reading is at Double 1, on the mean, and how far either way it sways from that
-DELAY_MOST = 0.012
-DELAY_SWAY = 0.006
-# s: the periods of the slow sways the delay is made of
-SWAY_PERIODS = (2.3, 3.7, 6.1)
 # s: past this far apart anywhere, the two readings did not keep one plan and the take stays single
 DRIFT_MOST = 0.04
 
 
 # what the second ear is made by: a take kept under one make is made again under another
-MAKE = 2
+MAKE = 4
 
 
 def curve(amount: float) -> float:
@@ -240,30 +234,6 @@ def kept_to(a, b, amount: float, sr: int):
     at = (np.arange(frames) + 0.5) * n
     per = np.interp(np.arange(a.size), at, gain)
     return (a + diff * per).astype(np.float32)
-
-
-def delay_of(amount: float, n: int, sr: int, seed: int = SEED):
-    """The seconds `wander` reads each of `n` samples late at Double `amount`: DELAY_MOST x `curve(amount)` on the mean,
-    swaying DELAY_SWAY x `curve(amount)` either way over SWAY_PERIODS, each sway's phase drawn from `seed`."""
-    import numpy as np
-
-    c = curve(amount)
-    t = np.arange(n, dtype=np.float64) / sr
-    rng = np.random.default_rng([seed, 0x5A7])
-    sway = sum(np.sin(2.0 * np.pi * t / p + rng.uniform(0.0, 2.0 * np.pi)) for p in SWAY_PERIODS) / len(SWAY_PERIODS)
-    return c * (DELAY_MOST + DELAY_SWAY * sway)
-
-
-def wander(b, amount: float, sr: int, seed: int = SEED):
-    """`b` read `delay_of` late, sample by sample, as long as it was: its pitch bent as the delay moves, its words a few
-    milliseconds behind where they were. `b` as it was at Double 0."""
-    import numpy as np
-
-    b = np.asarray(b, dtype=np.float64)
-    if curve(amount) <= 0.0 or b.size == 0:
-        return b.astype(np.float32)
-    at = np.arange(b.size, dtype=np.float64) - delay_of(amount, b.size, sr, seed) * sr
-    return np.interp(at, np.arange(b.size, dtype=np.float64), b, left=0.0, right=0.0).astype(np.float32)
 
 
 def ears(a, b, amount: float = 0.0):

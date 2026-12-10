@@ -12,7 +12,7 @@ extends "res://tests/unit_ok_case.gd"
 ## - A kind of folders: an entry a folder, written, renamed (its folder moved) and removed whole.
 ## - Named by version: a value kept once it has held still (control: not yet, nothing is named), each value a version of its own
 ##   and the same value the same version; a reference reads back what was kept. Controls: a version not kept is said; a library
-##   this session cannot write names nothing.
+##   this session cannot write names nothing. A version named before its shelf left a field out is still found by that name.
 
 const HOME := "user://library_unit"
 
@@ -80,6 +80,14 @@ func _init() -> void:
 	_ok(kind.referred(one, kept) == {"a": 1.0} and kind.referred(two, kept) == {"a": 2.0}
 		and kind.referred({"kept": "Mine", "v": "0000000000000000"}, kept, why).is_empty() and why.size() == 1,
 		"a reference reads back what was kept (the control: a version not kept is said: %s)" % str(why))
+	# ...and once what the shelf leaves out of a version grows (a field moved to each note's own), by the hash it was named by
+	var wide := kind.refer("Wide", {"a": 1, "own": "x"}, kept)
+	var narrower := KeptVersions.new("value", "", func(v: Dictionary) -> Dictionary:
+		var o := v.duplicate()
+		o.erase("own")
+		return o)
+	_ok(kind.referred(wide, narrower) == {"a": 1.0} and KeptVersions.hash_of({"a": 1}) != String(wide["v"]),
+		"a version named before its shelf left a field out is found by the name it was given, read as the shelf reads it now")
 	Library.root = Library.ROOT
 	_ok(kind.refer("Mine", {"a": 3}, kept).is_empty(), "the control: a library this session cannot write names nothing")
 	Library.hold_ms = Library.HOLD_MS

@@ -337,6 +337,7 @@ What every note's panel is built from, and what it asks of the window it is in: 
 - [`keys_window.gd`](../src/ui/keys_window.gd) **KeysWindow** - every keyboard shortcut, in a small window
 - [`level_meter.gd`](../src/ui/level_meter.gd) **LevelMeter** - a meter of what is heard, as a recorder's or a mixer's reads
 - [`log_highlighter.gd`](../src/ui/log_highlighter.gd) **LogHighlighter** - a log's lines colored by what they say (`kind_of`)
+- [`mark_palette.gd`](../src/ui/mark_palette.gd) **MarkPalette** - the Insert list beside a text that takes marks
 - [`note_cards.gd`](../src/ui/note_cards.gd) **NoteCards** - a note's component cards, built one way on whichever panel shows the note, and the two edits that change what a note is made of
 - [`note_editor.gd`](../src/ui/note_editor.gd) **NoteEditor** - a note opened as a notes app opens one
 - [`note_grid.gd`](../src/ui/note_grid.gd) **NoteGrid** - the notes, as a notes app shows them
