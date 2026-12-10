@@ -1234,7 +1234,9 @@ static func _on_triangle(p: Vector3, a: Vector3, b: Vector3, c: Vector3) -> Vect
 
 ## Points [param pts] kept [param margin] centimeters outside each of [param layers] ([method worn_layer]), along the ray to each
 ## from its [param origins] point: where that ray crosses a layer's faces less than [constant LAYER_BAND] behind the point, or
-## less than [param margin] in front of it, the point is moved out to the farthest crossing and the margin past it.
+## less than [param margin] in front of it, the point is moved out to the farthest crossing and the margin past it; and where
+## the layer's first face past it within [constant LAYER_REACH] faces out along the ray, the point is under it, and is moved
+## out past that face (a face toward the middle is another limb's layer beside it, left be).
 static func kept_off(layers: Array, pts: PackedVector3Array, origins: PackedVector3Array, margin: float) -> PackedVector3Array:
 	var out := pts.duplicate()
 	for layer: Dictionary in layers:
@@ -1249,7 +1251,111 @@ static func kept_off(layers: Array, pts: PackedVector3Array, origins: PackedVect
 			var hit := layer_hit(layer, origins[i], dir, maxf(t - LAYER_BAND, 0.0), t + margin)
 			if hit >= 0.0 and t < hit + margin:
 				out[i] = origins[i] + dir * (hit + margin)
+				continue
+			var under := layer_exit(layer, origins[i], dir, t, t + LAYER_REACH)
+			if under >= 0.0:
+				out[i] = origins[i] + dir * (under + margin)
 	return out
+
+
+## The triangles of [param index] that are a worn thing's outside: each face of points [param cm] (normals [param normals],
+## centimeters) looking away from the nearest of [param bones] (`[from, to]` segments), or from its middle where it names none
+## - so a solid strap or a shell, inside and out, is a layer to keep off by its outer face alone.
+static func outside(cm: PackedVector3Array, normals: PackedVector3Array, index: PackedInt32Array, bones: Array) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	if cm.is_empty():
+		return out
+	var mid := AABB(cm[0], Vector3.ZERO)
+	for q in cm:
+		mid = mid.expand(q)
+	for t in range(0, index.size() - 2, 3):
+		var c := (cm[index[t]] + cm[index[t + 1]] + cm[index[t + 2]]) / 3.0
+		var from := on_bones(c, bones) if not bones.is_empty() else mid.get_center()
+		if (normals[index[t]] + normals[index[t + 1]] + normals[index[t + 2]]).dot(c - from) > 0.0:
+			out.append_array(PackedInt32Array([index[t], index[t + 1], index[t + 2]]))
+	return out
+
+
+## The nearest point to [param v] on [param bones] (`[from, to]` segments); [param v] itself for none.
+static func on_bones(v: Vector3, bones: Array) -> Vector3:
+	var best := v
+	var least := INF
+	for b: Array in bones:
+		var c := Geometry3D.get_closest_point_to_segment(v, b[0], b[1])
+		if v.distance_to(c) < least:
+			least = v.distance_to(c)
+			best = c
+	return best
+
+
+## Points [param cm] of a solid piece worn over [param layers] ([method worn_layer]s) lifted onto them whole: each moved out
+## along the ray from the nearest of its [param bones] by how far the outermost layer stands off the body ([param keep], its
+## fields) there, and [param margin] - so it lies on what is under it as it lay on the skin, as thick as it was. A point with
+## no layer over the skin under it stays.
+static func lifted(cm: PackedVector3Array, bones: Array, keep: Array, layers: Array, margin: float) -> PackedVector3Array:
+	var out := cm.duplicate()
+	if cm.is_empty() or layers.is_empty() or bones.is_empty():
+		return out
+	var box := AABB(cm[0], Vector3.ZERO)
+	for q in cm:
+		box = box.expand(q)
+	var nears: Array = []
+	for f: Dictionary in keep:
+		var nr := Props._near(f, box.grow(LAYER_REACH))
+		if not (nr[0] as PackedInt32Array).is_empty():
+			nears.append([f, nr])
+	var above := Props._union_at(nears, cm) if not nears.is_empty() else PackedFloat32Array()
+	for i in cm.size():
+		var from := on_bones(cm[i], bones)
+		var off := cm[i] - from
+		var t := off.length()
+		if t < 1e-3:
+			continue
+		var dir := off / t
+		# (where the skin is along the ray: as far in as the point stands off it)
+		var skin := maxf(t - (maxf(above[i], 0.0) if not above.is_empty() else 0.0), 0.0)
+		var top := -1.0
+		for layer: Dictionary in layers:
+			if not layer.is_empty():
+				top = maxf(top, layer_exit(layer, from, dir, skin, skin + LAYER_REACH))
+		if top >= 0.0:
+			out[i] = cm[i] + dir * (top - skin + margin)
+	return out
+
+
+## How far along the ray from [param origin] along [param dir] (a unit) the first crossing of layer [param layer]'s faces
+## between [param t0] and [param t1] is, where that face looks out along the ray (its normal toward [param dir]: the ray leaves
+## the layer there); -1 where the first crossing faces back, or there is none.
+static func layer_exit(layer: Dictionary, origin: Vector3, dir: Vector3, t0: float, t1: float) -> float:
+	var verts: PackedVector3Array = layer["verts"]
+	var normals: PackedVector3Array = layer["normals"]
+	var index: PackedInt32Array = layer["index"]
+	var bins: Dictionary = layer["bins"]
+	var near := INF
+	var out := false
+	var seen := {}
+	var steps := maxi(ceili((t1 - t0) / LAYER_CELL), 1)
+	for k in steps + 1:
+		var c := Vector3i(((origin + dir * lerpf(t0, t1, float(k) / float(steps))) / LAYER_CELL).floor())
+		for dx in range(-1, 2):
+			for dy in range(-1, 2):
+				for dz in range(-1, 2):
+					var ids: Variant = bins.get(c + Vector3i(dx, dy, dz))
+					if ids == null:
+						continue
+					for t: int in (ids as PackedInt32Array):
+						if seen.has(t):
+							continue
+						seen[t] = true
+						var hit: Variant = Geometry3D.segment_intersects_triangle(origin + dir * t0, origin + dir * t1,
+							verts[index[t]], verts[index[t + 1]], verts[index[t + 2]])
+						if hit == null:
+							continue
+						var d := ((hit as Vector3) - origin).dot(dir)
+						if d < near:
+							near = d
+							out = (normals[index[t]] + normals[index[t + 1]] + normals[index[t + 2]]).dot(dir) > 0.0
+	return near if out and near < INF else -1.0
 
 
 ## The names a plate's formulas read ([method plate]): how far along it is (`s`: a share of its bone for a `round` chart,
@@ -1262,6 +1368,8 @@ const PLATE_LAMES_MOST := 8
 const PLATE_COPIES_MOST := 96
 ## How far behind a worn layer a point is still taken to lie on it (centimeters): past that, behind it is inside the body.
 const LAYER_BAND := 3.0
+## How far out past a point a worn layer it lies under is looked for (centimeters): as thick as anything worn under another.
+const LAYER_REACH := 15.0
 ## The cell a worn layer's triangles are binned by (centimeters), and how squarely a point must face a layer's nearest point
 ## to be in front of it or behind it (the cosine) rather than beside its edge.
 const LAYER_CELL := 2.0

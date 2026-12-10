@@ -19,6 +19,9 @@ extends "res://tests/unit_ok_case.gd"
 ## - A STYLE'S MEASURES SHAPE WHAT IT MAKES (data/figures/garments.json, hair.json): a surcoat's `hem` set to the ankle falls
 ##   lower than its default, and one set past its range is held to it; a hair style's formulas read the length set and keep no
 ##   measure's name. CONTROL: a measure the style has no row for leaves it as its default makes it.
+## - A MEASURE IN CENTIMETERS MOVES ITS FORM BY ABOUT ITS AMOUNT: each one of every form, half a centimeter from its default,
+##   moves what its piece is made of by at least LEAST_GAIN of that (a width across, half on each side) - `bust`, `back` and
+##   `seat` a centimeter a centimeter over their defaults. CONTROL: `bust` under its default, easing to flat, moves less.
 ## - EVERY STAGE IS READ WHOLE: each stage's text, and each part of how a thing is written (`stage`'s `part`), is under
 ##   READ_WHOLE bytes, the parts together the whole language. CONTROL: the whole language at once is not.
 ## - BROWS TAKE THEIR COLOR: the head's hair's, a little darker, or the face's `brows` color over it. CONTROL: a head with
@@ -27,6 +30,8 @@ extends "res://tests/unit_ok_case.gd"
 
 ## The most a tool's reply may be, bytes, and be read whole: past it the agent's own client cuts it to a preview.
 const READ_WHOLE := 20000
+## The least a form's centimeters measure moves what it makes, for each centimeter: a width across moves each side by half.
+const LEAST_GAIN := 0.4
 
 func _initialize() -> void:
 	print("figure_form_unit")
@@ -113,6 +118,27 @@ func _initialize() -> void:
 			float(t1[0]["at"][1])])
 	_ok(is_equal_approx(float(t1[1]["at"][1]), 152.5), "CONTROL: paint laid at a place stays there")
 
+	var names_plain := FigureForm.names_of(FigureLibrary.plain())
+	var weak := PackedStringArray()
+	var gains := 0
+	for fname: String in ["torso", "neck", "arms", "hand", "legs", "feet", "head"]:
+		var form_rows: Dictionary = FigureForm.form(fname)["measures"]
+		for k: Variant in form_rows:
+			var row: Dictionary = form_rows[k]
+			if String(row.get("type", "")) != "centimeters":
+				continue
+			var step := 0.5 if float(row["default"]) + 0.5 <= float(row["max"]) else -0.5
+			var g := _gain(fname, String(k), float(row["default"]), step, names_plain)
+			gains += 1
+			if g < LEAST_GAIN:
+				weak.append("%s %s %.2f" % [fname, k, g])
+	var bust_up := _gain("torso", "bust", 7.0, 0.5, names_plain)
+	_ok(weak.is_empty() and gains > 20 and absf(bust_up - 1.0) < 0.05,
+		"every centimeters measure of the %d moves its form by at least %.1f of it, bust %.2f a centimeter: %s"
+			% [gains, LEAST_GAIN, bust_up, ", ".join(weak)])
+	var bust_down := _gain("torso", "bust", 7.0, -0.5, names_plain)
+	_ok(bust_down < LEAST_GAIN, "CONTROL: bust under its default, easing to flat, moves %.2f a centimeter" % bust_down)
+
 	var tools := FigureTools.new()
 	var said := String(tools._stage({"name": "head"}).get("text", ""))
 	_ok(said.contains("`crown`") and said.contains("\"form\": \"head\""), "the head stage lists its form's measures")
@@ -179,6 +205,41 @@ func _piece(spec: Dictionary, name: String) -> Dictionary:
 
 
 # Every string [param v] holds as a value, through its arrays and dictionaries (never a key).
+# How far form [param fname]'s made piece moves (the most any of its numbers does) for each centimeter measure [param k] is
+# moved by [param step] from [param from].
+func _gain(fname: String, k: String, from: float, step: float, names: Dictionary) -> float:
+	var a := FigureForm.piece_of({"name": fname, "form": fname, "measures": {k: from}}, names)
+	var b := FigureForm.piece_of({"name": fname, "form": fname, "measures": {k: from + step}}, names)
+	a.erase("measures")
+	b.erase("measures")
+	var x := _numbers(a)
+	var y := _numbers(b)
+	if x.size() != y.size():
+		return INF
+	var most := 0.0
+	for i in x.size():
+		most = maxf(most, absf(y[i] - x[i]))
+	return most / absf(step)
+
+
+# Every number in [param v], in order (a dictionary's by its keys sorted).
+func _numbers(v: Variant) -> PackedFloat64Array:
+	var out := PackedFloat64Array()
+	if v is float or v is int:
+		out.append(float(v))
+	elif v is Array:
+		for e: Variant in v:
+			out.append_array(_numbers(e))
+	elif v is Dictionary:
+		var keys := (v as Dictionary).keys()
+		keys.sort()
+		for key: Variant in keys:
+			out.append_array(_numbers(v[key]))
+	elif v is Vector3:
+		out.append_array(PackedFloat64Array([v.x, v.y, v.z]))
+	return out
+
+
 func _strings(v: Variant) -> PackedStringArray:
 	var out := PackedStringArray()
 	if v is String:

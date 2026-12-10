@@ -17,6 +17,11 @@ extends "res://tests/unit_ok_case.gd"
 ## - A SIDED WEAR IS MIRRORED: a glove on the right lies across x from one on the left (CONTROL: on the left it is at +x).
 ## - A SIDED WEAR IS ONE SIDE'S: a boot shell (drawn on both sides, as every shell is) worn on each foot is one boot a foot,
 ##   each on its own side (CONTROL: the same shell worn on the legs, a slot of no side, is on both).
+## - A THING WORN WITH A LAYER IS IN THE GARMENTS' ORDER: a mail shirt 3 cm off the torso at layer 0.5 is under a surcoat (layer
+##   1), the surcoat kept off it in front and behind (CONTROL: with no layer it is made on the body alone, through the surcoat).
+## - A SCULPTED PIECE WITH A LAYER LIES OVER THE GARMENTS UNDER IT: a strap down the chest at layer 2 lies on a surcoat (layer
+##   1), out past it, and the surcoat beside it is as it is on the strapless side (CONTROL: with no layer the surcoat is kept
+##   off it, bulging out over it).
 ## - A FIGURE IS FRAMED WHOLE ([method FigureStudio.whole_framed]): a halo 40 cm over its head is in its box, which is as deep as
 ##   it is wide round its middle (CONTROL: without it, the box is the body's, short of where the halo would be).
 ## - A LOOK IS SET ON WHAT IT WEARS TOO ([FigureLook]): a drawn one in the figure's shader; Plain in each of its prop's own
@@ -189,7 +194,112 @@ func _init() -> void:
 	_ok(bare.end.y < tall + 0.3, "CONTROL: without it, the box is the body's: %s" % bare)
 	(fig["node"] as Node).free()
 	(lfig["node"] as Node).free()
+	_layered()
+	_strapped()
 	quit(1 if _fails > 0 else 0)
+
+
+# A strap sculpted down the chest's front at x 7, 0.4 cm off the skin, under a surcoat: at a layer over it, and at none.
+func _strapped() -> void:
+	var base := FigureLibrary.plain()
+	base["pieces"] = (base["pieces"] as Array).filter(func(p: Dictionary) -> bool:
+		return ["torso", "legs"].has(String(FigureForm.field(p, "form", ""))))
+	var rest := FigureBody.rest_of(base["joints"] as Dictionary)
+	var torso: Dictionary = FigureForm.expanded(base)["pieces"][0]
+	var skin := Props.field_of(FigureParts.strokes_of(torso), true)
+	var lo := (rest["spine"] as Vector3).y - 2.0
+	var hi := (rest["chest"] as Vector3).y + 6.0
+	var points: Array = []
+	for k in 5:
+		var y := lerpf(hi, lo, float(k) / 4.0)
+		points.append([7.0, y, _front(skin, 7.0, y) + 0.4, 1.0])
+	var at := lerpf(lo, hi, 0.5)
+	var got := {}
+	for lay: Variant in [2.0, null]:
+		var spec := base.duplicate(true)
+		var strap := {"name": "strap", "bones": ["spine", "chest"], "fit": "body", "color": "#7a4a2c", "blend": 3.0,
+			"strokes": [{"points": points}]}
+		if lay != null:
+			strap["layer"] = lay
+		(spec["pieces"] as Array).append_array([{"name": "surcoat", "garment": "surcoat"}, strap])
+		var made := FigureBuild.build(spec, "")
+		var by := {}
+		for n: Node in (made["node"] as Node).find_children("*", "MeshInstance3D", true, false):
+			by[String(n.name)] = n
+		got[lay] = [_cut(by["surcoat"] as MeshInstance3D, at, 7.0, 1.0).x, _cut(by["surcoat"] as MeshInstance3D, at, -7.0, 1.0).x,
+			_cut(by["strap"] as MeshInstance3D, at, 7.0, 1.0).x]
+		(made["node"] as Node).free()
+	var on: Array = got[2.0]
+	var under: Array = got[null]
+	_ok(float(on[2]) > float(on[0]) + 0.3 and absf(float(on[0]) - float(on[1])) < 0.2,
+		"a strap at layer 2 lies on the surcoat, %.2f cm out past it, the surcoat beside it %.2f cm from its strapless side"
+			% [float(on[2]) - float(on[0]), float(on[0]) - float(on[1])])
+	_ok(float(under[0]) - float(under[1]) > 0.3 and float(under[2]) < float(under[0]),
+		"CONTROL: with no layer the surcoat bulges %.2f cm out over it" % (float(under[0]) - float(under[1])))
+
+
+# How far out in front (z, centimeters) field [param f]'s skin is at x [param x], height [param y].
+func _front(f: Dictionary, x: float, y: float) -> float:
+	var pts := PackedVector3Array()
+	for i in 400:
+		pts.append(Vector3(x, y, 30.0 - 0.1 * float(i)))
+	var box := AABB(pts[-1], Vector3.ZERO).expand(pts[0])
+	var d := Props._sample(f, Props._near(f, box.grow(1.0)), pts)
+	for i in pts.size():
+		if d[i] < 0.0:
+			return pts[i].z
+	return 0.0
+
+
+# A surcoat over a mail shirt, the shirt worn at a layer and at none, on the plain body's torso and legs.
+func _layered() -> void:
+	var shirt := {"name": "a mail shirt", "parts": [{"shape": "shell", "material": "m", "over": ["torso"], "ease": 3.0,
+		"thickness": 0.6}]}
+	var past := {}
+	for lay: Variant in [0.5, null]:
+		var spec := FigureLibrary.plain()
+		spec["pieces"] = (spec["pieces"] as Array).filter(func(p: Dictionary) -> bool:
+			return ["torso", "legs"].has(String(FigureForm.field(p, "form", ""))))
+		(spec["pieces"] as Array).append({"name": "surcoat", "garment": "surcoat"})
+		var w := {"slot": "torso", "thing": {"thing": shirt, "materials": {"m": {"kind": "metal"}}}}
+		if lay != null:
+			w["layer"] = lay
+		spec["wears"] = [w]
+		var made := FigureBuild.build(spec, "")
+		var rest: Dictionary = made["rest"]
+		var by := {}
+		for n: Node in (made["node"] as Node).find_children("*", "MeshInstance3D", true, false):
+			by[String(n.name)] = n
+		var at := lerpf((rest["spine"] as Vector3).y, (rest["chest"] as Vector3).y, 0.5)
+		var coat := _cut(by["surcoat"] as MeshInstance3D, at)
+		var mail := _cut(by[FigureWear.PREFIX + "torso"] as MeshInstance3D, at)
+		past[lay] = Vector2(coat.x - mail.x, mail.y - coat.y)
+		(made["node"] as Node).free()
+	var over: Vector2 = past[0.5]
+	var through: Vector2 = past[null]
+	_ok(over.x > 0.0 and over.y > 0.0, "a mail shirt at layer 0.5 is under the surcoat: the surcoat %.2f cm out of it in front, %.2f behind"
+		% [over.x, over.y])
+	_ok(through.x < 0.0 or through.y < 0.0, "CONTROL: with no layer it comes through the surcoat: %.2f cm in front, %.2f behind"
+		% [through.x, through.y])
+
+
+# Where the plane y = [param h] (centimeters) cuts [param mi] within [param half] cm of x [param x0]: Vector2(its front, its
+# back), z in cm.
+func _cut(mi: MeshInstance3D, h: float, x0 := 0.0, half := 5.0) -> Vector2:
+	var arr := mi.mesh.surface_get_arrays(0)
+	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+	var out := Vector2(-INF, INF)
+	for t in range(0, idx.size(), 3):
+		for e in 3:
+			var p := v[idx[t + e]] * 100.0
+			var q := v[idx[t + (e + 1) % 3]] * 100.0
+			if (p.y - h) * (q.y - h) > 0.0 or is_equal_approx(p.y, q.y):
+				continue
+			var c := p.lerp(q, (h - p.y) / (q.y - p.y))
+			if absf(c.x - x0) < half:
+				out = Vector2(maxf(out.x, c.z), minf(out.y, c.z))
+	return out
 
 
 func _hat(r: float) -> Dictionary:

@@ -83,20 +83,53 @@ static func build(written: Dictionary, folder: String) -> Dictionary:
 		if String((p as Dictionary).get("side", "")) == "l":
 			pieces.append(mirrored_piece(p as Dictionary))
 	# (what is worn is made round the body's other pieces, after them, in the order of its layers - each over the worn things
-	# below it, keyed by all it is made round; a right-side one the mirror of its left)
+	# below it, keyed by all it is made round; a right-side one the mirror of its left. A thing worn in a slot with a `layer`
+	# is in that order too, shaped here and put on the same after)
 	var worn: Array = []
 	var body: Array = []
 	for p: Dictionary in pieces:
-		(worn if _is_worn(p) else body).append(p)
+		(worn if _is_worn(p) or _layered(p) else body).append(p)
 	var order: Array = []
 	for i in worn.size():
-		order.append([worn_layer_of(worn[i] as Dictionary), i])
+		order.append([worn_layer_of(worn[i] as Dictionary), 0, i])
+	var wears: Array = FigureWear.resolved(spec["wears"] as Array) if spec.get("wears") is Array else []
+	for i in mini(wears.size(), FigureWear.MOST):
+		if wears[i] is Dictionary and not is_nan(FigureWear.layer_of(wears[i] as Dictionary)):
+			order.append([FigureWear.layer_of(wears[i] as Dictionary), 1, i])
 	order.sort()
+	var dressing := {"rest": rest, "skeleton": sk, "wear_lower": {}}
+	if order.any(func(li: Array) -> bool: return int(li[1]) == 1):
+		dressing["girth"] = FigureWear.girths(spec, rest)
+		dressing["body"] = FigureWear.body_of(spec)
 	var worn_surf := {}
 	var lower: Array = []
 	var lower_key := 0
 	for li: Array in order:
-		var keyed := (worn[int(li[1])] as Dictionary).duplicate()
+		if int(li[1]) == 1:
+			var w: Dictionary = wears[int(li[2])]
+			var outside := FigureWear.layer_surface(dressing, w, lower, lower_key)
+			if outside.size() == 3:
+				lower.append(FigureParts.worn_layer(outside[0] as PackedVector3Array, outside[1] as PackedVector3Array,
+					outside[2] as PackedInt32Array))
+			lower_key = hash([lower_key, "wear", w])
+			continue
+		var keyed := (worn[int(li[2])] as Dictionary).duplicate()
+		if _layered(keyed):
+			# (a sculpted piece with a layer lies on what is under it, and what is over it keeps off it)
+			var lname := String(keyed.get("name", ""))
+			var lsurf: Array = []
+			if String(keyed.get("side", "")) == "r" and worn_surf.has(lname.trim_suffix("_r")):
+				lsurf = _mirrored_surface(worn_surf[lname.trim_suffix("_r")] as Array)
+			else:
+				lsurf = _layered_surface(keyed, body, rest, lower, lower_key)
+			worn_surf[lname] = lsurf
+			if lsurf.size() > 7:
+				lower.append(FigureParts.worn_layer(lsurf[5] as PackedVector3Array, lsurf[6] as PackedVector3Array,
+					lsurf[7] as PackedInt32Array))
+			keyed["garment_body"] = lower_key
+			lower_key = hash([lower_key, "piece", _surface_key(keyed)])
+			body.append(keyed)
+			continue
 		keyed["garment_body"] = hash([_garment_body(keyed, body), lower_key])
 		var name := String(keyed.get("name", ""))
 		var surf: Array = []
@@ -116,7 +149,7 @@ static func build(written: Dictionary, folder: String) -> Dictionary:
 	var own_lids := false
 	var lids_edge := 0.0
 	for p: Dictionary in pieces:
-		var surf_in: Array = worn_surf.get(String(p.get("name", "")), []) if _is_worn(p) else []
+		var surf_in: Array = worn_surf.get(String(p.get("name", "")), []) if _is_worn(p) or _layered(p) else []
 		var mi := _piece(p, rest, sk, folder, face_of, surf_in)
 		for part: MeshInstance3D in _parts(p, rest, sk, skin, ink, face_of, world):
 			sk.add_child(part)
@@ -178,6 +211,7 @@ static func build(written: Dictionary, folder: String) -> Dictionary:
 	var fig := {"node": node, "skeleton": sk, "rest": rest, "hands": hands, "inks": inks, "drapes": drapes,
 		"fingers": sk.find_bone("index_1_l") >= 0, "face": face, "shaped": shaped, "cut": bool(spec.get("cut", true)),
 		"wears": {}}
+	fig.merge(dressing)
 	if not bool(spec.get("cut", true)):
 		uncut(fig)
 	if spec.get("wears") is Array and not (spec["wears"] as Array).is_empty():
@@ -957,8 +991,58 @@ static func _is_worn(p: Dictionary) -> bool:
 	return p.get("garment") is Dictionary or p.get("plate") is Dictionary
 
 
+## Whether piece [param p] is sculpted and says its `layer`: worn among the garments and plates in that order, lying on those
+## below it ([method _layered_surface]) - a strap over a surcoat.
+static func _layered(p: Dictionary) -> bool:
+	return not _is_worn(p) and (p.get("layer") is float or p.get("layer") is int) and p.get("strokes") is Array \
+		and not (p["strokes"] as Array).is_empty()
+
+
+# Layered piece [param p]'s surface ([method _surface]) lifted onto the worn layers below it ([param lower], keyed by
+# [param lower_key]) over the body's [param pieces], with its outside as a layer for what is over it: [verts (meters), normals,
+# index, colors (none), uvs (none), its outside (centimeters), its outside's normals and triangles]; [] where it makes nothing.
+static func _layered_surface(p: Dictionary, pieces: Array, rest: Dictionary, lower: Array, lower_key: int) -> Array:
+	var base := _surface(p)
+	if base.is_empty():
+		return []
+	var made: Array = []
+	for q: Dictionary in pieces:
+		if _is_worn(q) or String(q.get("side", "")) == "r":
+			continue
+		var strokes := FigureParts.strokes_of(q)
+		if not strokes.is_empty():
+			made.append([strokes, bool(q.get("mirror", false)) or String(q.get("side", "")) == "l"])
+	return _held(hash(["layered", _surface_key(p), made, rest, lower_key]), func() -> Array:
+		var keep: Array = []
+		for one: Array in made:
+			var f := Props.field_of(one[0] as Array, bool(one[1]))
+			if not f.is_empty():
+				keep.append(f)
+		var bones: Array = []
+		for j: Variant in (p.get("bones", []) as Array):
+			if rest.has(String(j)):
+				var nxt := FigureBody.next_in(String(j), rest)
+				bones.append([rest[String(j)], rest.get(nxt, rest.get(String(j) + "_tip", rest[String(j)]))])
+		var verts: PackedVector3Array = base[0]
+		var index: PackedInt32Array = base[2]
+		var cm := PackedVector3Array()
+		cm.resize(verts.size())
+		for i in verts.size():
+			cm[i] = verts[i] * 100.0
+		var moved := FigureParts.lifted(cm, bones, keep, lower, FigureParts.GARMENT_KEEP)
+		var normals := _renormal(base[1] as PackedVector3Array, index, cm, moved)
+		var meters := PackedVector3Array()
+		meters.resize(moved.size())
+		for i in moved.size():
+			meters[i] = moved[i] / 100.0
+		var uvs: Variant = base[4] if base.size() > 4 else PackedVector2Array()
+		return [meters, normals, index, PackedColorArray(), uvs, moved, normals,
+			FigureParts.outside(moved, normals, index, bones)])
+
+
 ## Which layer worn piece [param p] is: its `layer`, or a garment's 1 and a plate's 2. Lower layers are made first; each
-## worn thing is kept off those below it.
+## worn thing is kept off those below it - a thing worn in a slot among them where it says its `layer` ([method
+## FigureWear.layer_of]).
 static func worn_layer_of(p: Dictionary) -> float:
 	return float(p.get("layer", 1.0 if p.get("garment") is Dictionary else 2.0))
 

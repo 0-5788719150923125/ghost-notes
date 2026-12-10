@@ -65,7 +65,7 @@ system:
     The faces actions wear name these shapes ({{faces}}), with `jawOpen`.
   - >-
     `wears`: what the figure wears and carries, each a thing of its own, swapped as a doll is dressed: `{slot, prop, side, at,
-    turn, scale}` with `prop` a prop kept in the library by its name, or `thing` a prop written in place: `{"thing": {"name",
+    turn, scale, layer}` with `prop` a prop kept in the library by its name, or `thing` a prop written in place: `{"thing": {"name",
     "parts": [...]}, "materials": {...}}`, built of parts as every prop is. What a figure wears is a prop of the library: a thing
     written in place is kept there under its name when the figure is kept (a new version of the prop of that name) and worn by
     name from then on, so any figure may wear it and it can be taken off and set on a shelf. Name it by what it is (a pale blue
@@ -73,7 +73,7 @@ system:
     on y = 0, and set on its joint; a SKINNED slot's thing (clothes) is written in the figure's own space around the plain body
     (as tall as {{tall}} cm, its joints as this spec's are before it was fitted) and fitted to this figure's build, following its
     joints. `side` "r" puts a sided slot's thing on the right; `at` (centimeters), `turn` (degrees) and `scale` move it from its
-    slot. The slots:
+    slot; `layer` sets it among the garments and plates, under what is higher. The slots:
   - "{{slots}}"
   - when: tools
     say: >-
@@ -334,7 +334,10 @@ stages:
       Each is drawn in its style's material (cloth, metal) in its `color`; `material` (a material as a thing writes one:
       `{"kind": "metal", "polish": 0.8, "wear": 0.3, "color2": "#..."}`) gives it another.
       `layer` says what is worn over what, higher further out (a garment's 1, a plate's 2 unless it says: a cuisse under a
-      surcoat is 0.5). A plate is written for its left side and made on both. Wear a garment or a plate wherever a style
+      surcoat is 0.5); a thing worn in a slot is in that order where it says its `layer` too (a mail shirt under a surcoat
+      0.5), what is over it kept off it - one that says none is made on the body alone, after them - and so is a piece you
+      sculpt (a strap across a surcoat at 2), laid on what is under it as it lies on the skin; one with no `layer` is the
+      body, which every garment keeps off. A plate is written for its left side and made on both. Wear a garment or a plate wherever a style
       is near what the sheet shows, and set its measures and color to the sheet. The styles and their measures, a measure
       left out its default:{{/styles}}
     - "{{styles}}"

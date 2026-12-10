@@ -3,7 +3,7 @@ class_name FigureWear
 
 ## FigureWear - what a 3D figure wears and carries, each a prop put on as a doll is dressed (next/figures_3d.md): a hat, a coat,
 ## boots, a sword in its hand, each taken off and swapped for another without touching the body. A figure's `wears` lists them,
-## each `{prop, slot, side?, at?, turn?, scale?}` - `prop` a prop kept in the library ([ThingLibrary]) or `thing` a prop written
+## each `{prop, slot, side?, at?, turn?, scale?, layer?}` - `prop` a prop kept in the library ([ThingLibrary]) or `thing` a prop written
 ## in place (`{thing, materials}`, as the library keeps one), `slot` a row of data/figures/slots.json - and [method put_on] builds
 ## them onto a built figure ([FigureBuild]), drawn in its look: each surface flat in its prop's own color, inked as the body is.
 ##
@@ -22,7 +22,7 @@ class_name FigureWear
 const SLOTS_FILE := "res://data/figures/slots.json"
 const PLAIN_FILE := "res://data/figures/plain.json"
 ## What a figure's wears row keeps.
-const OWN := ["prop", "thing", "slot", "side", "at", "turn", "scale"]
+const OWN := ["prop", "thing", "slot", "side", "at", "turn", "scale", "layer"]
 ## The most things a figure wears.
 const MOST := 16
 ## How many centimeters of give a skinned wear has between the joints it follows, and how far out a hanging one lies over a limb
@@ -111,6 +111,8 @@ static func checked(wears_in: Array) -> Array:
 			continue
 		if w.has("side") and not ["l", "r"].has(String(w["side"])):
 			out.append("wear %d's side \"%s\" is not l or r" % [i + 1, w["side"]])
+		if w.has("layer") and not (w["layer"] is float or w["layer"] is int):
+			out.append("wear %d's layer \"%s\" is not a number" % [i + 1, w["layer"]])
 		if not w.has("thing") and ThingLibrary.held(String(w.get("prop", ""))).is_empty():
 			out.append("wear %d's prop \"%s\" is not in the library" % [i + 1, w.get("prop", "")])
 		var k := key_of(w)
@@ -176,6 +178,8 @@ static func put_on(fig: Dictionary, spec: Dictionary, wears_in: Array) -> Array:
 		fig["girth"] = girth
 	if not fig.has("body"):
 		fig["body"] = body_of(spec)
+	# (a thing with a layer was shaped as the figure was built, over what is worn under it: made the same here)
+	var lowers: Dictionary = fig.get("wear_lower", {}) if fig.get("wear_lower") is Dictionary else {}
 	for w: Variant in wears.slice(0, MOST):
 		if not (w is Dictionary) or not SLOTS.has(String((w as Dictionary).get("slot", ""))):
 			continue
@@ -183,7 +187,8 @@ static func put_on(fig: Dictionary, spec: Dictionary, wears_in: Array) -> Array:
 		if made.is_empty():
 			errors.append("%s has no parts that build" % String((w as Dictionary).get("prop", key_of(w as Dictionary))))
 			continue
-		var mi := _built(fig, w as Dictionary, made, girth)
+		var under: Array = lowers.get(key_of(w as Dictionary), [[], 0])
+		var mi := _built(fig, w as Dictionary, made, girth, under[0] as Array, int(under[1]))
 		if mi == null:
 			errors.append("%s builds nothing" % String((w as Dictionary).get("prop", key_of(w as Dictionary))))
 			continue
@@ -533,19 +538,54 @@ static func _left_side(cm: PackedVector3Array, normals: PackedVector3Array, inde
 # Wears row [param w]'s prop [param made] built onto figure [param fig]: one mesh in the figure's look, skinned to its bones. Its
 # shape fitted to this body is made once for this prop, row and body ([method Props.held]): a figure built again with the same
 # clothes on makes none of them again.
-static func _built(fig: Dictionary, w: Dictionary, made: Dictionary, girth: Dictionary) -> MeshInstance3D:
-	var body: Dictionary = fig.get("body", {}) if fig.get("body") is Dictionary else {}
-	var geo: Array = Props.held(hash(["wear", made, w, fig["rest"], girth, body.get("key", 0)]), func() -> Array:
-		return _geometry(fig, w, made, girth))
+static func _built(fig: Dictionary, w: Dictionary, made: Dictionary, girth: Dictionary, lower: Array = [],
+		lower_key := 0) -> MeshInstance3D:
+	var geo := _geo(fig, w, made, girth, lower, lower_key)
 	if geo.is_empty():
 		return null
 	return _mesh(fig, w, (geo[0] as PackedVector3Array).duplicate(), (geo[1] as PackedVector3Array).duplicate(),
 		(geo[2] as PackedInt32Array).duplicate(), (geo[3] as PackedColorArray).duplicate(), geo[4], geo[5], geo[6])
 
 
-# Wears row [param w]'s prop [param made] shaped onto figure [param fig]: `[centimeters, normals, index, colors, materials, segs,
-# skinned]` for [method _mesh], [] for nothing.
-static func _geometry(fig: Dictionary, w: Dictionary, made: Dictionary, girth: Dictionary) -> Array:
+# [method _geometry], held by all it is made from.
+static func _geo(fig: Dictionary, w: Dictionary, made: Dictionary, girth: Dictionary, lower: Array, lower_key: int) -> Array:
+	var body: Dictionary = fig.get("body", {}) if fig.get("body") is Dictionary else {}
+	return Props.held(hash(["wear", made, w, fig["rest"], girth, body.get("key", 0), lower_key]), func() -> Array:
+		return _geometry(fig, w, made, girth, lower))
+
+
+## Wears row [param w]'s layer among its figure's garments and plates ([method FigureBuild.worn_layer_of]): its `layer`, or NAN
+## where it says none - made on the body alone after them, neither kept off them nor they off it.
+static func layer_of(w: Dictionary) -> float:
+	return float(w["layer"]) if w.get("layer") is float or w.get("layer") is int else NAN
+
+
+## Wears row [param w] shaped as a layer while figure [param fig] is built (`rest`, `skeleton`, `girth`, `body`, `wear_lower`):
+## over [param lower], what is worn under it ([method FigureParts.worn_layer]s, all they are keyed by [param lower_key]),
+## remembered in `wear_lower` so [method put_on] makes it the same. Its outside `[centimeters, normals, index]`; [] for none.
+static func layer_surface(fig: Dictionary, w: Dictionary, lower: Array, lower_key: int) -> Array:
+	if not SLOTS.has(String(w.get("slot", ""))):
+		return []
+	var made := _made(w)
+	if made.is_empty():
+		return []
+	(fig["wear_lower"] as Dictionary)[key_of(w)] = [lower.duplicate(), lower_key]
+	var geo := _geo(fig, w, made, fig["girth"] as Dictionary, lower, lower_key)
+	if geo.is_empty():
+		return []
+	# (its outside alone, as a garment's: each face looking away from the bones it follows, or from its middle for a thing
+	# that rides a joint whole)
+	var bones: Array = []
+	if bool(geo[6]):
+		for sg: Array in (geo[5] as Array):
+			bones.append([sg[0], sg[1]])
+	return [geo[0], geo[1], FigureParts.outside(geo[0] as PackedVector3Array, geo[1] as PackedVector3Array,
+		geo[2] as PackedInt32Array, bones)]
+
+
+# Wears row [param w]'s prop [param made] shaped onto figure [param fig], a skinned one kept off [param lower] (what is worn
+# under it): `[centimeters, normals, index, colors, materials, segs, skinned]` for [method _mesh], [] for nothing.
+static func _geometry(fig: Dictionary, w: Dictionary, made: Dictionary, girth: Dictionary, lower: Array = []) -> Array:
 	var slot: Dictionary = SLOTS[String(w["slot"])]
 	var right := bool(slot.get("sided", false)) and String(w.get("side", "l")) == "r"
 	var rigid := String(slot.get("fit", "rigid")) == "rigid"
@@ -618,6 +658,13 @@ static func _geometry(fig: Dictionary, w: Dictionary, made: Dictionary, girth: D
 	var body: Dictionary = fig.get("body", {})
 	if not (body.get("fields", []) as Array).is_empty():
 		moved = Props.kept_out(body["fields"] as Array, moved, KEPT_OFF)
+	if not lower.is_empty():
+		# (over what is worn under it, out along the way from the nearest of its joints' bones)
+		var bones := _segments(rest, segs_of)
+		var from := PackedVector3Array()
+		for q in moved:
+			from.append(FigureParts.on_bones(q, bones))
+		moved = FigureParts.kept_off(lower, moved, from, KEPT_OFF)
 	normals = _renormal_fit(normals, index, moved)
 	var segs: Array = []
 	for j: String in follows:

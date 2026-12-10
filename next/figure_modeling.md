@@ -241,7 +241,8 @@ stage with a `report` of what could not be reached, which is the author's and th
   and legs are lofts, the hand a palm and finger rods (step 8). `plain.json`'s head is the form head (step 2).
 - **The makers** (`FigureParts`: `wrap`, `opening`, `lids`, `tufts`, `cap`, `loft`, `garment`, `plate`) - hold, each a row of
   numbers in data (forms, data/figures/hair.json, data/figures/garments.json) and a unit (steps 1 to 8). Worn things are made
-  in `layer` order, each kept off those below (`worn_layer`).
+  in `layer` order, each kept off those below (`worn_layer`), a thing in a slot among them where it says its `layer`; a
+  form's centimeters measure moves it by about its amount (`figure_form_unit`).
 - **`face`** (`FigureCompare.face_numbers`) - holds for marks the designer reads; nothing reads them off a sheet by itself.
   Unit: `face_numbers_unit`.
 - **The sculpt's lifts** (a ball's `turn`, `fine`, the slide) - hold for props. Unit: `sculpt_lifts_unit`.
