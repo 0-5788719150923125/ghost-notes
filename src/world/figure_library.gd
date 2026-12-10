@@ -11,8 +11,8 @@ class_name FigureLibrary
 ##
 ## A CHARACTER'S FIGURE STARTS FROM THE PLAIN BODY ([method made_for]): data/figures/plain.json, every joint of the class with a
 ## face that moves, fitted to the build its words or its drawing give ([FigureFit]) - so the first look at a character in 3D is a
-## body of its own proportions, never a blank, and its designer works from there. A figure made is not kept until a person keeps
-## it ([method keep]), or a designer's version is kept as it is made.
+## body of its own proportions, never a blank, and its designer works from there. A figure made is kept as its view is left
+## ([method FigureViewer._keep_left]), and a designer's version as it is made.
 ##
 ## Read as [KeptVersions] reads (held until its file changes; a worker may read it). Test: tests/world/figure_library_unit.gd.
 

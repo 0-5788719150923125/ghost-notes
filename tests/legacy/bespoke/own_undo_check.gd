@@ -39,7 +39,7 @@ func _run() -> void:
 	EpisodeOwn.allow_writes_for_test(TableEpisode.root)
 	for pair: Array in PAIRS:
 		var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/studio/%s.prop.json" % pair[1]))
-		ThingLibrary.keep(d["thing"], d["materials"], String(d.get("line", "")), true)
+		ThingLibrary.keep(d["thing"], d["materials"], String(d.get("line", "")))
 		_makes[pair[0]] = {"kept": String((d["thing"] as Dictionary)["name"])}
 	var shell := Shell.new()
 	add_child(shell)

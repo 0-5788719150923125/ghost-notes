@@ -126,7 +126,7 @@ func _init(card: YouTubeCard) -> void:
 func _build_client_dialog() -> void:
 	_dialog = ConfirmationDialog.new()
 	_dialog.title = "Your TikTok app"
-	_dialog.ok_button_text = "Keep"
+	_dialog.ok_button_text = "Save"
 	var box := Controls.column(8)
 	box.custom_minimum_size = Vector2(460, 0)
 	_dialog.add_child(box)

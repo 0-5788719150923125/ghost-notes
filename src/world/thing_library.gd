@@ -2,20 +2,19 @@ extends RefCounted
 class_name ThingLibrary
 
 ## ThingLibrary - props kept to stand on any table: the library's `things` shelf ([Library]), one folder per
-## prop, `<slug>/`, its versions kept as every kind's are ([KeptVersions], `versions.json`): `{name, line, aka, draft, versions:
+## prop, `<slug>/`, its versions kept as every kind's are ([KeptVersions], `versions.json`): `{name, line, aka, versions:
 ## [{prop: {thing, materials}, note, by, at, name, line}], used}`. Read ([method read_file]), a prop is `{name, line, thing,
-## materials, hash, aka, draft, versions, at}`. A prop is kept by a person's choice, never automatically, and is the thing alone -
-## its parts, its scale and the materials they use - never where it stood on the table it came from, its group or why it was
-## there ([constant OWN]).
+## materials, hash, aka, versions, at}`. EVERY PROP MADE IS KEPT, and is the thing alone - its parts, its scale and the materials
+## they use - never where it stood on the table it came from, its group or why it was there ([constant OWN]).
+##
+## ONE NAME, ONE PROP ([method keep]): a prop made under a name the library has is a new version of that prop, and used; one
+## whose hash any prop holds already adds nothing. A number after a name ("cup 2") is another prop, kept only where it is asked
+## for by that name.
 ##
 ## A prop refined is still one prop: its folder keeps every version (oldest first, [method versions]) and which of them is used
 ## (`at` as it is read), and its `thing`, `materials` and `hash` are that one's ([method use_version]). A new version is added
 ## beside the rest and used only when a person says so ([method add_version]); none is ever taken away. It is found as kept by
 ## the hash of any of its versions ([method kept_as], [method hashes_of]), so the prop it was kept from is never kept again.
-##
-## A DRAFT IS NOT KEPT: a prop refined, or chosen to play a part, before a person keeps it holds its versions in a folder of its
-## own here (`draft`), found by its hash and its name as a kept one is, but never listed as kept, searched or offered to an agent
-## ([method names], [method search]) until a person keeps it ([method mark_kept]).
 ##
 ## A VERSION MAY CARRY A NAME AND A LINE of its own (an agent's refinement that made it something else, or a person's naming it),
 ## and the prop takes them when that version is used. A prop renamed keeps its former names (`aka`), so whatever chose it by one
@@ -104,16 +103,31 @@ static func hash_of(thing: Dictionary, materials: Dictionary) -> String:
 	return JSON.stringify(JSON.parse_string(JSON.stringify([t, used])), "", true).sha256_text().left(16)
 
 
-## Thing [param thing] kept with what [param materials] has of the ones its parts use, and [param line] saying what it is - held
-## as a draft where [param draft] (not kept: its versions' home until a person keeps it); a prop of its name already kept is
-## replaced. "" kept, else why not.
-static func keep(thing: Dictionary, materials: Dictionary, line := "", draft := false) -> String:
+## Thing [param thing] kept with what [param materials] has of the ones its parts use, and [param line] saying what it is, made by
+## [param by] as [param note] directed: a new prop, or a new version of the prop of its name, used; nothing where a prop holds it
+## already. A name another prop once had ([method rename]) is never taken over: it is kept under the next free one ("vase 2"). ""
+## kept, else why not.
+static func keep(thing: Dictionary, materials: Dictionary, line := "", by := "", note := "") -> String:
 	var e := entry_of(thing, materials, line)
 	if e.is_empty():
 		return "a prop needs a name and a part to be kept"
-	if draft:
-		e["draft"] = true
-	return _write(e)
+	if not kept_as(String(e["hash"])).is_empty():
+		return ""
+	var name := String(e["name"])
+	# ...a name another prop once had is never taken over: a new prop under the next free one
+	if shelf.find(name, false).is_empty() and not read(name).is_empty():
+		name = free_name(name)
+		e["name"] = name
+		(e["thing"] as Dictionary)["name"] = name
+	if read(name).is_empty():
+		e["versions"] = [{"thing": e["thing"], "materials": e["materials"], "hash": e["hash"], "by": by.left(100),
+			"note": note.strip_edges().left(NOTE_MOST), "made": int(Time.get_unix_time_from_system())}]
+		return _write(e)
+	var why: Array = []
+	var i := add_version(name, thing, materials, note, by, why, -1, "", line)
+	if i < 0:
+		return "; ".join(PackedStringArray(why))
+	return use_version(name, i)
 
 
 static func _write(e: Dictionary) -> String:
@@ -125,8 +139,6 @@ static func _write(e: Dictionary) -> String:
 static func _kept(e: Dictionary) -> Dictionary:
 	var out := {"name": String(e["name"]), "line": String(e.get("line", "")),
 		"aka": (e["aka"] as Array).duplicate() if e.get("aka") is Array else [], "versions": [], "used": maxi(used_of(e), 0)}
-	if e.get("draft") == true:
-		out["draft"] = true
 	for vd: Dictionary in versions_of(e):
 		var thing: Dictionary = (vd["thing"] as Dictionary).duplicate(true)
 		thing.erase("name")
@@ -146,23 +158,54 @@ static func _copy_held(path: String) -> Dictionary:
 	return (e as Dictionary).duplicate(true) if e is Dictionary else {}
 
 
-## Every prop kept, by name, sorted: never a draft.
-static func names() -> Array:
-	return shelf.entries().filter(func(e: Dictionary) -> bool: return not bool(e["draft"])).map(func(e: Dictionary) -> String:
-		return String(e["name"]))
+## Every thing [param table] stands that is written as parts kept ([method keep], made by [param by]): under its own name, a
+## version of the prop of that name; nothing where the library holds it already, nor for a library prop placed with the scene's
+## own colors or size ([method placed]). Each that could not be kept is warned of.
+static func keep_table(table: Variant, by: String) -> void:
+	if not (table is Dictionary) or not ((table as Dictionary).get("things") is Array):
+		return
+	var mats: Dictionary = (table as Dictionary)["materials"] if (table as Dictionary).get("materials") is Dictionary else {}
+	for t: Variant in (table as Dictionary)["things"]:
+		if t is Dictionary and (t as Dictionary).get("parts") is Array and not placed(t):
+			var why := keep(t, mats, String((t as Dictionary).get("line", "")), by)
+			if not why.is_empty():
+				push_warning("ghost: %s - not kept in the library: %s" % [String((t as Dictionary).get("name", "")), why])
 
 
-## The draft [param name] kept: a person's choice, said by [param line] where it says nothing yet. "" done, else why not.
-static func mark_kept(name: String, line := "") -> String:
+## Whether [param thing] is a prop of the library as a scene placed it: the prop of its name (or its name less a number after it,
+## a second of it on one table, [method put_on]) built of the same parts but for their materials and its scale - a scene's own
+## colors and size, never a version of the prop.
+static func placed(thing: Dictionary) -> bool:
+	var name := String(thing.get("name", "")).strip_edges()
 	var e := read(name)
+	var cut := name.rfind(" ")
+	if e.is_empty() and cut > 0 and name.substr(cut + 1).is_valid_int():
+		e = read(name.left(cut))
 	if e.is_empty():
-		return "%s is not in the library" % name
-	if not bool(e["draft"]):
-		return ""
-	e.erase("draft")
-	if String(e["line"]).is_empty():
-		e["line"] = line.strip_edges().left(LINE_MOST)
-	return _write(e)
+		return false
+	var mine := _shape_of(thing)
+	return versions_of(e).any(func(v: Dictionary) -> bool: return _shape_of(v["thing"]) == mine)
+
+
+## [param thing]'s parts as one value, their materials left out.
+static func _shape_of(thing: Dictionary) -> String:
+	return JSON.stringify(_unmade(DataPath.copy(thing.get("parts", []))), "", true)
+
+
+static func _unmade(v: Variant) -> Variant:
+	if v is Dictionary:
+		(v as Dictionary).erase("material")
+		for k: Variant in (v as Dictionary):
+			_unmade((v as Dictionary)[k])
+	elif v is Array:
+		for x: Variant in v:
+			_unmade(x)
+	return v
+
+
+## Every prop kept, by name, sorted.
+static func names() -> Array:
+	return shelf.entries().map(func(e: Dictionary) -> String: return String(e["name"]))
 
 
 ## The prop kept as [param name], or once called it ([method rename]): its entry, {} for none.
@@ -195,7 +238,7 @@ static func stamp(name: String) -> String:
 
 
 ## The prop kept in the folder at [param path] (or its versions' file, [KeptVersions]) as it is read: `{name, line, thing,
-## materials, hash, aka, draft, versions, at}`, each version as [method versions_of] gives it and the prop's thing, materials and
+## materials, hash, aka, versions, at}`, each version as [method versions_of] gives it and the prop's thing, materials and
 ## hash the one used's; {} where it is no prop.
 static func read_file(path: String) -> Dictionary:
 	var d := KeptVersions.entry(path.get_base_dir() if path.get_file() == KeptVersions.FILE else path)
@@ -226,7 +269,7 @@ static func read_file(path: String) -> Dictionary:
 		if d.get("aka") is Array else []
 	return {"name": name, "line": _said(d, "line"), "thing": (used["thing"] as Dictionary).duplicate(true),
 		"materials": (used["materials"] as Dictionary).duplicate(true), "hash": String(used["hash"]), "aka": aka,
-		"draft": d.get("draft") == true, "versions": vs, "at": at}
+		"versions": vs, "at": at}
 
 
 ## Field [param k] of [param d] where it is words, else "".
@@ -234,7 +277,7 @@ static func _said(d: Dictionary, k: String) -> String:
 	return String(d[k]) if d.get(k) is String else ""
 
 
-## The name of the prop kept or held as a draft whose hash, or one of whose versions' hashes, is [param h] ([method hash_of]), ""
+## The name of the prop kept whose hash, or one of whose versions' hashes, is [param h] ([method hash_of]), ""
 ## for none.
 static func kept_as(h: String) -> String:
 	for e: Variant in shelf.entries():
@@ -284,6 +327,17 @@ static func name_of_version(e: Dictionary, v: Dictionary) -> String:
 static func free_for(name: String, own: String) -> bool:
 	var other := read(name)
 	return other.is_empty() or Manuscript.slug(String(other["name"])) == Manuscript.slug(own)
+
+
+## [param name], or the first of it with a number after it no prop has ("cup 2").
+static func free_name(name: String) -> String:
+	var base := name.strip_edges()
+	var to := base
+	var n := 2
+	while not read(to).is_empty():
+		to = "%s %d" % [base, n]
+		n += 1
+	return to
 
 
 ## The prop kept as [param name]'s versions ([method versions_of]).
@@ -490,13 +544,11 @@ static func given(names: Array) -> Dictionary:
 
 ## The props kept that best fit [param words] (what is needed, in words), best first, [param most] at most: each `{name, line,
 ## parts}` with its entry. A prop is matched by its name, its line, its shapes and its materials' kinds; one sharing no word is
-## never offered, nor is a draft.
+## never offered.
 static func search(words: String, most := FOUND) -> Array:
 	var want := _words(words)
 	var scored: Array = []
 	for e: Variant in shelf.entries():
-		if bool(e["draft"]):
-			continue
 		var said := "%s %s %s" % [String(e["name"]), String(e["line"]), " ".join(PackedStringArray(_traits(e)))]
 		var have := _words(said)
 		var score := 0.0
@@ -507,6 +559,29 @@ static func search(words: String, most := FOUND) -> Array:
 			scored.append([score, e])
 	scored.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) > float(b[0]))
 	return scored.slice(0, most).map(func(s: Array) -> Dictionary: return s[1])
+
+
+## The props that best fit [param need] ([method search]) as an agent is told them, best first: each `{name, line, size, kinds}`
+## - `size` its extent as built ([method PropStudio.size_text]), `kinds` each material it uses and its kind, in words. Built where
+## its picture has not measured it yet; on the thread that asks.
+static func found(need: String, most := FOUND) -> Array:
+	var said: Array = []
+	for ed: Dictionary in search(need, most):
+		var size := String(PropStudio.cached(String(ed["hash"])).get("size", ""))
+		if size.is_empty():
+			var safe := Props.sanitize({"things": [ed["thing"]], "materials": ed["materials"]}, [])
+			if not (safe["things"] as Array).is_empty():
+				var b := Props.build((safe["things"] as Array)[0], safe["materials"], 0)
+				var k := float((ed["thing"] as Dictionary).get("scale", 1.0))
+				var box: AABB = b["size"]
+				size = PropStudio.size_text(AABB(box.position * k, box.size * k))
+				(b["node"] as Node3D).free()
+		var kinds := PackedStringArray()
+		for m: Variant in (ed["materials"] as Dictionary):
+			var md: Variant = (ed["materials"] as Dictionary)[m]
+			kinds.append("%s (%s)" % [String(m), String((md as Dictionary).get("kind", ""))] if md is Dictionary else String(m))
+		said.append({"name": String(ed["name"]), "line": String(ed["line"]), "size": size, "kinds": ", ".join(kinds)})
+	return said
 
 
 ## The shapes [param e]'s parts are and the kinds of the materials they use, as words.

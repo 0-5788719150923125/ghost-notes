@@ -3,8 +3,8 @@ class_name MakeShelf
 
 ## MakeShelf - the makes that may play one role on the Dex ([PropMakes]): the role's own (the prop it is shipped as), and every
 ## prop kept or seen ([LibraryProps]) that has the faces the scene shows something on, the Dex first filtered by the role's words.
-## Use hands the one picked to the scene, which keeps the choice; a seen prop is held as a draft first, so the choice can name it
-## - kept only by a person's Keep in the 3D view. The one chosen now says so.
+## Use hands the one picked to the scene, which keeps the choice; a seen prop is kept in the library first, so the choice can name
+## it. The one chosen now says so.
 ##
 ## A scene that says the show the role stands in ([member show]) offers a new make too: described in a few words, designed by an
 ## agent for the role ([method RoleDesign.role_row]: told and held to what the scene works on it), kept in the library and used.
@@ -70,7 +70,7 @@ func offers() -> Array:
 		out.append({"key": k, "name": PropMakes.name_of(role, choice_of(String(k))),
 			"line": String(own_made.get("line", "")) if not built.is_empty() else library.pictures.size_of(h),
 			"shelf": "drawn", "tip": tip, "picture": library.pictures.image(h), "verbs": _now(now == k)})
-	var held := library.held_by_hash()
+	var held := library.kept_by_hash()
 	for od: Dictionary in library.offers():
 		var shelf := String(od["shelf"])
 		if shelf != "kept" and shelf != "seen":
@@ -116,11 +116,6 @@ func design(words: String, pick: Dictionary, told: Callable) -> String:
 	if not got.has("name"):
 		return String(got.get("error", "it could not be designed"))
 	var name := String(got["name"])
-	var e := ThingLibrary.read(name)
-	if not e.is_empty() and bool(e.get("draft", false)):
-		var err := ThingLibrary.mark_kept(name, String(e.get("line", "")))
-		if not err.is_empty():
-			return err
 	library.refresh()
 	return _chosen.call({"kept": name})
 
@@ -139,13 +134,13 @@ func add(key: String) -> String:
 		var p := library.prop_of(key)
 		if p.is_empty():
 			return "that prop is gone"
-		# a seen one plays the part as a draft: chosen is not kept, which is a person's Keep in the 3D view
-		var name := String(library.held_by_hash().get(String(p["hash"]), ""))
+		# a seen one is kept in the library as it is chosen
+		var name := String(library.kept_by_hash().get(String(p["hash"]), ""))
 		if name.is_empty():
-			var err := library.keep(p["thing"], p["materials"], "", true)
+			var err := library.keep(p["thing"], p["materials"], "")
 			if not err.is_empty():
 				return err
-			name = String(library.held_by_hash().get(String(p["hash"]), ""))
+			name = String(library.kept_by_hash().get(String(p["hash"]), ""))
 		if name.is_empty():
 			return "it could not be held"
 		return _chosen.call({"kept": name})

@@ -12,7 +12,8 @@ class_name FigureParts
 ##            its ray onto the field (the piece's strokes, and its `openings`), its normal the field's slope ([method wrap]).
 ##            {middle, level, dense: [{toward, within}], openings: [opening]}.
 ##   opening  A hole in a wrap by direction from a middle - an eye's, an almond from four numbers and a tilt ([method opening]):
-##            {at, r, top, bottom, wide, peak, tilt}, angles in radians round the middle, `r` the least radius it cuts to.
+##            {at, r, top, bottom, wide, peak, tilt, reach?}, angles in radians round the middle, `r` the least radius it
+##            cuts to, `reach` how far past it in `r`s (toward the nose less, to nothing at the inner corner).
 ##   lids     An upper and a lower shell whose edges are an opening's own curve, a lash along each ([method lids]): the
 ##            opening's numbers and {r, color, below, lash, low_lash}. The upper rides its eye's lid joint and blinks.
 ##   tube     A rod through points (a smooth curve through them where `smooth`) or round an `arc`, a radius at each
@@ -47,6 +48,13 @@ const SLOPE_H := 0.005
 const OPEN_ABOVE := 0.16
 const OPEN_BELOW := 0.10
 const OPEN_WIDE := 0.02
+## How far past the eyeball an opening cuts unless it says (its `reach`, eyeball radii), and how round the cut's far end is
+## (centimeters): the skin over an eye stands within it. Toward the nose the reach eases to nothing at the inner corner, from
+## [constant REACH_INNER] of the way there, so the skin closes onto the eyeball where the lids meet - its directions on toward
+## the corner cross the side of the nose and its bridge, which it never cuts.
+const OPEN_REACH := 1.5
+const REACH_SOFT := 0.3
+const REACH_INNER := 0.4
 ## How round the join is between an opening's walls and the floor it cuts back to (centimeters), and its corners, where its
 ## upper and lower curves meet (radians): rounded, its slope is defined everywhere.
 const FLOOR_SOFT := 0.1
@@ -389,12 +397,13 @@ static func _box_distance(b: AABB, p: Vector3) -> float:
 
 # --- openings and lids -----------------------------------------------------------------------------------------------------
 
-## An opening as a row writes it ([param d]) made safe: `{at, r, top, bottom, wide, peak, tilt, soft}`.
+## An opening as a row writes it ([param d]) made safe: `{at, r, top, bottom, wide, peak, tilt, soft, reach}`.
 static func opening_row(d: Dictionary) -> Dictionary:
 	return {"at": FigureBody.v3(d.get("at")), "r": clampf(float(d.get("r", 1.25)), 0.1, 10.0),
 		"top": clampf(float(d.get("top", 0.34)), -0.5, 1.4), "bottom": clampf(float(d.get("bottom", 0.28)), -0.5, 1.4),
 		"wide": clampf(float(d.get("wide", 1.25)), 0.3, 1.5), "peak": clampf(float(d.get("peak", 0.11)), -0.6, 0.6),
-		"tilt": clampf(float(d.get("tilt", 0.035)), -0.3, 0.3), "soft": clampf(float(d.get("soft", 0.18)), 0.0, 2.0)}
+		"tilt": clampf(float(d.get("tilt", 0.035)), -0.3, 0.3), "soft": clampf(float(d.get("soft", 0.18)), 0.0, 2.0),
+		"reach": clampf(float(d.get("reach", OPEN_REACH)), 0.0, 100.0)}
 
 
 ## How high the lids' edge stands round an opening [param o] at [param az] (radians round its middle, outward positive), the
@@ -420,8 +429,8 @@ static func margin(az: float, upper: bool, o: Dictionary) -> float:
 
 ## How far point [param q] is outside the opening [param o] (centimeters, below 0 inside it): the skin outside its middle
 ## within an almond of directions - its lids' edges, stood back by [constant OPEN_ABOVE] and [constant OPEN_BELOW] - that wraps
-## round its outer side, so an eye is seen from the side as well as the front; never nearer the middle than `r`. A wrap cuts
-## it out of its field.
+## round its outer side, so an eye is seen from the side as well as the front; never nearer the middle than `r`, nor further
+## past it than its `reach` of it (less toward the nose). A wrap cuts it out of its field.
 static func opening(q: Vector3, o: Dictionary) -> float:
 	var e: Vector3 = o["at"]
 	var d := q - e
@@ -432,7 +441,9 @@ static func opening(q: Vector3, o: Dictionary) -> float:
 	var ang := -Props._smin(Props._smin(-(el - (margin(az, true, o) + OPEN_ABOVE)), -((margin(az, false, o) - OPEN_BELOW) - el),
 		CORNER_SOFT), -(absf(az) - (float(o["wide"]) + OPEN_WIDE)), CORNER_SOFT)
 	var floor_r := float(o["r"])
-	return -Props._smin(-ang * maxf(r, floor_r), -(floor_r - r), FLOOR_SOFT)
+	var cone := -Props._smin(-ang * maxf(r, floor_r), -(floor_r - r), FLOOR_SOFT)
+	var inner := smoothstep(REACH_INNER, 1.0, -az / float(o["wide"])) if az < 0.0 else 0.0
+	return -Props._smin(-cone, -(r - floor_r * (1.0 + float(o.get("reach", OPEN_REACH)) * (1.0 - inner))), REACH_SOFT)
 
 
 ## The lids over an opening ([param o], [method opening_row]; its `at` the eye's middle) at radius [param r] (centimeters):
@@ -793,18 +804,23 @@ const GARMENT_STEPS := 40
 ## How far off the body a garment is kept at least, centimeters, in so many passes.
 const GARMENT_KEEP := 0.35
 const GARMENT_KEEP_PASSES := 3
+## How far round a hole's limb (its whole bone) the cloth passes under it, against the hole's round, unless its `limb` says.
+const HOLE_LIMB := 1.5
 
 ## A garment round a body as [param row] says: `{top, hem, rings, around, neck, ease, full, folds, hang, holes, slits, thick}`
 ## (centimeters). Rings by height from its top edge - drawn down by `neck` (how far below `top` at each angle round it) - to its
 ## `hem`; each point as far out as the body is there - the hull of the pieces it covers ([param cover], their fields), so it
-## bridges the legs and the spine's groove as cloth does - plus an `ease`, a `full`ness and `folds`, each a number or a formula
-## of where it is ([constant GARMENT_NAMES]); below `hang` it falls, never narrower than above. A hole is cut round each joint
-## `holes` names (`{joint, from, to, r}`: its bone from `from` to `to` of the way along, `r` round, both sides) for an arm to
-## come through, its edge laid on that round; a `slit` (`{a, wide, below}`: degrees round from the front and wide, both sides;
-## none at 0 wide) is cut below a height, so a skirt parts into panels. Kept off the whole body ([param keep],
-## every piece's field) and the worn things below it ([param lower], [method worn_layer]s) by [constant GARMENT_KEEP] - its
-## inside too - made `thick` with a rim at its edges, its UVs round (0 at the front) and down. `{verts, normals, index, uvs,
-## outer_verts, outer_normals, outer_index}`, centimeters (`outer_`: its outside alone); {} where it is no height.
+## bridges the legs and the spine's groove as cloth does - plus an `ease`, a `full`ness and `folds`, each a number or a formula of
+## where it is ([constant GARMENT_NAMES]); below `hang` it falls, never narrower than above. A hole is cut round each joint
+## `holes` names (`{joint, from, to, r, limb?}`: its bone from `from` to `to` of the way along, `r` round, both sides) for an arm
+## to come through, its edge laid on that round; beside its limb (the whole bone, `limb` of its round) the cloth passes under the
+## limb as it lies, kept off the pieces it covers alone and over the worn things below only where it meets them
+## ([method kept_off]'s `shallow`) - never pushed round the limb, so it hides there and a raised arm shows it whole. A `slit`
+## (`{a, wide, below}`: degrees round from the front and wide, both sides; none at 0 wide) is cut below a height, so a skirt parts
+## into panels. Kept off the whole body ([param keep], every piece's field) and the worn things below it ([param lower],
+## [method worn_layer]s) by [constant GARMENT_KEEP] - its inside too - made `thick` with a rim at its edges, its UVs round (0 at
+## the front) and down. `{verts, normals, index, uvs, outer_verts, outer_normals, outer_index}`, centimeters (`outer_`: its
+## outside alone); {} where it is no height.
 static func garment(cover: Array, keep: Array, row: Dictionary, rest: Dictionary, lower: Array = []) -> Dictionary:
 	var top := float(row.get("top", 140.0))
 	var hem := float(row.get("hem", 20.0))
@@ -814,22 +830,9 @@ static func garment(cover: Array, keep: Array, row: Dictionary, rest: Dictionary
 	var around := clampi(int(row.get("around", 48)), 8, GARMENT_AROUND_MOST)
 	var hang := float(row.get("hang", top))
 	var thick := clampf(float(row.get("thick", 0.3)), 0.0, 5.0)
-	var holes: Array = []
-	for hv: Variant in (row.get("holes", []) as Array if row.get("holes") is Array else []):
-		if not (hv is Dictionary) or holes.size() >= GARMENT_HOLES_MOST * 2:
-			continue
-		var j := String((hv as Dictionary).get("joint", ""))
-		if not rest.has(j):
-			continue
-		# (along its bone from `from` to `to`, shares of it)
-		var j0: Vector3 = rest[j]
-		var j1: Vector3 = rest.get(FigureBody.next_in(j, rest), j0)
-		var a := j0.lerp(j1, clampf(float((hv as Dictionary).get("from", 0.0)), 0.0, 1.0))
-		var b := j0.lerp(j1, clampf(float((hv as Dictionary).get("to", 1.0)), 0.0, 1.0))
-		var r := clampf(float((hv as Dictionary).get("r", 6.0)), 0.5, 40.0)
-		holes.append([a, b, r])
-		if j.ends_with("_l"):
-			holes.append([Vector3(-a.x, a.y, a.z), Vector3(-b.x, b.y, b.z), r])
+	var cut_by := _holes(row, rest)
+	var holes: Array = cut_by[0]
+	var limbs: Array = cut_by[1]
 	var names := PackedStringArray(GARMENT_NAMES)
 	var ease_c := _formula(row.get("ease", 1.0), names)
 	var full_c := _formula(row.get("full", 0.0), names)
@@ -913,16 +916,17 @@ static func garment(cover: Array, keep: Array, row: Dictionary, rest: Dictionary
 		if count > 0:
 			moved[i] = sum / float(count)
 	pts = moved
+	var by_limb := _by_limb(pts, limbs)
 	if not keep.is_empty():
 		# (its inside, `thick` in from it, kept off too; in passes, a field's slope being no true distance)
 		for pass_i in GARMENT_KEEP_PASSES:
-			pts = Props.kept_out(keep, pts, GARMENT_KEEP + thick)
+			pts = _kept_out_by(keep, cover, pts, by_limb, GARMENT_KEEP + thick)
 	if not lower.is_empty():
 		# (off the worn things below it along its rays from its upright middle)
 		var mids := PackedVector3Array()
 		for q in pts:
 			mids.append(Vector3(0.0, q.y, _axis_z(rest, q.y)))
-		pts = kept_off(lower, pts, mids, GARMENT_KEEP + thick)
+		pts = kept_off(lower, pts, mids, GARMENT_KEEP + thick, by_limb)
 	var index := PackedInt32Array()
 	for k in rings:
 		for j in around:
@@ -965,7 +969,7 @@ static func garment(cover: Array, keep: Array, row: Dictionary, rest: Dictionary
 		uvs = got[2]
 		# (the inside, drawn in along normals that are not the body's slope, kept off again)
 		if not keep.is_empty():
-			pts = Props.kept_out(keep, pts, GARMENT_KEEP * 0.5)
+			pts = _kept_out_by(keep, cover, pts, _by_limb(pts, limbs), GARMENT_KEEP * 0.5)
 		normals = _wound_normals(pts, index)
 	index = FigureFace.oriented(pts, normals, index)
 	var outer_i := PackedInt32Array()
@@ -974,6 +978,73 @@ static func garment(cover: Array, keep: Array, row: Dictionary, rest: Dictionary
 			outer_i.append_array(PackedInt32Array([index[t], index[t + 1], index[t + 2]]))
 	return {"verts": pts, "normals": normals, "index": index, "uvs": uvs, "outer_verts": pts.slice(0, outer_n),
 		"outer_normals": normals.slice(0, outer_n), "outer_index": outer_i}
+
+
+# A garment [param row]'s `holes` on the body at rest ([param rest]): `[holes, limbs]`, each a list of `[a, b, r]` capsules, both
+# sides - a hole round its bone from `from` to `to` of the way along, its limb the whole bone, `limb` of the hole's `r` round
+# ([constant HOLE_LIMB] unless it says; 0 none).
+static func _holes(row: Dictionary, rest: Dictionary) -> Array:
+	var holes: Array = []
+	var limbs: Array = []
+	for hv: Variant in (row.get("holes", []) as Array if row.get("holes") is Array else []):
+		if not (hv is Dictionary) or holes.size() >= GARMENT_HOLES_MOST * 2:
+			continue
+		var h: Dictionary = hv
+		var j := String(h.get("joint", ""))
+		if not rest.has(j):
+			continue
+		var j0: Vector3 = rest[j]
+		var j1: Vector3 = rest.get(FigureBody.next_in(j, rest), j0)
+		var a := j0.lerp(j1, clampf(float(h.get("from", 0.0)), 0.0, 1.0))
+		var b := j0.lerp(j1, clampf(float(h.get("to", 1.0)), 0.0, 1.0))
+		var r := clampf(float(h.get("r", 6.0)), 0.5, 40.0)
+		var lr := r * clampf(float(h.get("limb", HOLE_LIMB)), 0.0, 4.0)
+		holes.append([a, b, r])
+		limbs.append([j0, j1, lr])
+		if j.ends_with("_l"):
+			holes.append([Vector3(-a.x, a.y, a.z), Vector3(-b.x, b.y, b.z), r])
+			limbs.append([Vector3(-j0.x, j0.y, j0.z), Vector3(-j1.x, j1.y, j1.z), lr])
+	return [holes, limbs]
+
+
+# Which of points [param pts] are beside a hole's limb ([param limbs], `[a, b, r]` capsules): 1 for those, else 0.
+static func _by_limb(pts: PackedVector3Array, limbs: Array) -> PackedByteArray:
+	var out := PackedByteArray()
+	out.resize(pts.size())
+	if limbs.is_empty():
+		return out
+	for i in pts.size():
+		out[i] = 1 if _in_hole(pts[i], limbs) else 0
+	return out
+
+
+# Points [param pts] kept [param margin] off every piece's field ([param keep]), but those [param by_limb] marks off only the
+# pieces the garment covers ([param cover]): beside a hole's limb the cloth is never pushed round it.
+static func _kept_out_by(keep: Array, cover: Array, pts: PackedVector3Array, by_limb: PackedByteArray,
+		margin: float) -> PackedVector3Array:
+	if by_limb.count(1) == 0:
+		return Props.kept_out(keep, pts, margin)
+	var free := PackedVector3Array()
+	var held := PackedVector3Array()
+	for i in pts.size():
+		if by_limb[i] != 0:
+			held.append(pts[i])
+		else:
+			free.append(pts[i])
+	free = Props.kept_out(keep, free, margin)
+	held = Props.kept_out(cover, held, margin)
+	var out := PackedVector3Array()
+	out.resize(pts.size())
+	var f := 0
+	var h := 0
+	for i in pts.size():
+		if by_limb[i] != 0:
+			out[i] = held[h]
+			h += 1
+		else:
+			out[i] = free[f]
+			f += 1
+	return out
 
 
 # Whether [param p] is inside any of [param holes] (`[a, b, r]` capsules).
@@ -1236,8 +1307,10 @@ static func _on_triangle(p: Vector3, a: Vector3, b: Vector3, c: Vector3) -> Vect
 ## from its [param origins] point: where that ray crosses a layer's faces less than [constant LAYER_BAND] behind the point, or
 ## less than [param margin] in front of it, the point is moved out to the farthest crossing and the margin past it; and where
 ## the layer's first face past it within [constant LAYER_REACH] faces out along the ray, the point is under it, and is moved
-## out past that face (a face toward the middle is another limb's layer beside it, left be).
-static func kept_off(layers: Array, pts: PackedVector3Array, origins: PackedVector3Array, margin: float) -> PackedVector3Array:
+## out past that face (a face toward the middle is another limb's layer beside it, left be) - but a point [param shallow] marks
+## (1), which is only moved where it meets a layer.
+static func kept_off(layers: Array, pts: PackedVector3Array, origins: PackedVector3Array, margin: float,
+		shallow := PackedByteArray()) -> PackedVector3Array:
 	var out := pts.duplicate()
 	for layer: Dictionary in layers:
 		if layer.is_empty():
@@ -1252,6 +1325,8 @@ static func kept_off(layers: Array, pts: PackedVector3Array, origins: PackedVect
 			if hit >= 0.0 and t < hit + margin:
 				out[i] = origins[i] + dir * (hit + margin)
 				continue
+			if i < shallow.size() and shallow[i] != 0:
+				continue
 			var under := layer_exit(layer, origins[i], dir, t, t + LAYER_REACH)
 			if under >= 0.0:
 				out[i] = origins[i] + dir * (under + margin)
@@ -1261,7 +1336,8 @@ static func kept_off(layers: Array, pts: PackedVector3Array, origins: PackedVect
 ## The triangles of [param index] that are a worn thing's outside: each face of points [param cm] (normals [param normals],
 ## centimeters) looking away from the nearest of [param bones] (`[from, to]` segments), or from its middle where it names none
 ## - so a solid strap or a shell, inside and out, is a layer to keep off by its outer face alone.
-static func outside(cm: PackedVector3Array, normals: PackedVector3Array, index: PackedInt32Array, bones: Array) -> PackedInt32Array:
+static func outside(cm: PackedVector3Array, normals: PackedVector3Array, index: PackedInt32Array,
+		bones: Array) -> PackedInt32Array:
 	var out := PackedInt32Array()
 	if cm.is_empty():
 		return out

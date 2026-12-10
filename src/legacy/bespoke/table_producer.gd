@@ -1092,6 +1092,50 @@ func _start_cut(step: String) -> void:
 	_hosts[step] = {"pid": pid, "out": dir, "log": log, "cut": true}
 
 
+func _made(step: String, by: String) -> void:
+	super(step, by)
+	_keep_sticker(step)
+	if step == "table" and Library.writable():
+		ThingLibrary.keep_table(episode.read_json("table"), "set dresser")
+
+
+## What sticker step [param step] drew kept in the library ([StickerLibrary]), so a later night draws it the same: a set, or a
+## character or thing with every pose drawn of it so far. Anything else, nothing.
+func _keep_sticker(step: String) -> void:
+	var kind := step.get_slice(":", 1)
+	if not step.begins_with("image:") or not kind in ["set", "model", "thing", "pose"] or not episode.composed() \
+		or not Library.writable():
+		return
+	var g := episode.game()
+	var why := ""
+	if kind == "set":
+		var sets: Array = g.get("sets", [])
+		var i := int(step.get_slice(":", 2)) - 1
+		if i >= 0 and i < sets.size() and episode.has(step):
+			var e: Dictionary = sets[i]
+			why = StickerLibrary.keep_set(String(e.get("name", "")), String(e.get("looks", "")), episode.file_of(step))
+	else:
+		var m := episode.model_of_pose(step) if kind == "pose" else int(step.get_slice(":", 2))
+		var list_kind := "thing" if kind == "thing" else "model"
+		var list: Array = g.get("things" if kind == "thing" else "cast", [])
+		var st := "image:%s:%d" % [list_kind, m]
+		if m < 1 or m > list.size() or not episode.has(st):
+			return
+		var e: Dictionary = list[m - 1]
+		var name := String(e.get("name", ""))
+		var poses := {}
+		var all: Array = g.get("poses", [])
+		for j in all.size():
+			var q: Dictionary = all[j]
+			if list_kind == "model" and String(q.get("who", "")).to_lower() == name.to_lower() \
+				and episode.has("image:pose:%d" % (j + 1)):
+				poses[String(q.get("pose", ""))] = episode.file_of("image:pose:%d" % (j + 1))
+		why = StickerLibrary.keep_character(name, String(e.get("looks", "")), float(e.get("height", 170.0)),
+			episode.file_of(st), episode.painted_of(st), poses, list_kind == "thing")
+	if not why.is_empty():
+		push_warning("ghost: table %s - not kept in the library: %s" % [step, why])
+
+
 ## A cut ended ([param h], its host): its sticker moved into the step's file whole and the step made, or why not.
 func _land_cut(step: String, h: Dictionary) -> String:
 	var done: Variant = JSON.parse_string(FileAccess.get_file_as_string(String(h["out"]).path_join("done.json"))) \

@@ -17,10 +17,13 @@ extends Node
 ##   changed first) - changes the take signature of every note reading it, one opened later with an older copy included,
 ##   and reaches every tab reading it here. The controls: a room dial moved leaves the kept voice as it was, and a tab of
 ##   its own is untouched.
-## - The picker lists the kept voices under the models and shows a tab's kept voice; a model picked makes the tab its own,
-##   its room kept, and the kept voice picked reads it by name again. "Make it this note's own" keeps the sound (the same
-##   signature) and lets go of the library. A voice renamed is followed. A new speaker starts as a copy, never by name.
-##   Keep on a tab of its own keeps what it has and reads it by name from then.
+## - The picker lists the library's voices under the models and shows a tab's; a model picked is the voice's, in every note
+##   that reads it (the tab still reads it by name, its room kept), and another of the library's picked is read by name.
+## - Every voice a note has is the library's: a note read in takes, for a voice of its own, the library's of its speaker's name
+##   where it sounds the same, else a numbered one ("Narrator 2"), never another name's (the controls: a voice that differs
+##   keeps its sound under its own number, and two speakers sounding alike stay two). A voice renamed in the library is
+##   followed. A new speaker starts as a copy, never by name, and takes its own once a dial of it moves; a speaker renamed
+##   reads a copy under the new name, the old one left as it was.
 ## - A sample: each sentence asked of the host in the kept voice, joined and written beside it on a worker, the host's files
 ##   let go; the control, a voice whose model this machine does not list, asks nothing.
 ##
@@ -83,7 +86,8 @@ func _run() -> void:
 	_copy(said["copy"], String(said["sig"]))
 	_changes()
 	_picker()
-	_own_and_rename()
+	_adopted()
+	_new_names()
 	_sample()
 	print("")
 	if _fails.is_empty():
@@ -268,45 +272,75 @@ func _picker() -> void:
 		% _c.voice_pick.selected)
 	var room := _room_of(NARRATOR)
 	_pick(1)
-	_ok(_c.kept_shown() == "" and not _c.cfg_of(NARRATOR).has("kept") and String(_c.cfg_of(NARRATOR)["voice"])
-		== "en_US-lessac-medium",
-		"a model picked on a tab reading a kept voice did not make it the tab's own")
+	_ok(_c.kept_shown() == "Ada" and String(_c.cfg_of(NARRATOR).get("kept", "")) == "Ada"
+		and String(_c.cfg_of(NARRATOR)["voice"]) == "en_US-lessac-medium",
+		"a model picked on a tab reading a voice by name let go of it (%s)" % str(_c.cfg_of(NARRATOR)))
 	_ok(DocSource.same_value(_room_of(NARRATOR), room), "a model picked lost the tab's room")
-	_pick(n + 1 + kept.find("Ada"))
-	_ok(_c.kept_shown() == "Ada" and _own(NARRATOR) == String(VoiceLibrary.read("Ada")["hash"])
+	_ok(_c.keep.flush().is_empty() and String(VoiceLibrary.read("Ada")["voice"]["voice"]) == "en_US-lessac-medium",
+		"a model picked did not reach the voice of its name")
+	_c.keep.tick()
+	_ok(String(_c.cfg_of("Ann")["voice"]) == "en_US-lessac-medium", "a model picked did not reach another tab reading the voice")
+	kept = VoiceLibrary.names()
+	_pick(n + 1 + kept.find("Cy"))
+	_ok(_c.kept_shown() == "Cy" and _own(NARRATOR) == String(VoiceLibrary.read("Cy")["hash"])
 		and DocSource.same_value(_room_of(NARRATOR), room),
-		"the kept voice picked is not read by name, its room kept")
+		"another of the library's voices picked is not read by name, its room kept")
+	_pick(n + 1 + kept.find("Ada"))
+	_ok(_c.kept_shown() == "Ada", "the voice picked back is not read by name")
 
 
-func _own_and_rename() -> void:
-	var sig := _sig()
-	_c.make_own()
-	_ok(not _c.cfg_of(NARRATOR).has("kept") and _sig() == sig,
-		"made this note's own, the voice sounds otherwise or still reads by name")
+## A note's voices of its own take the library's by their speaker's names: the same sound linked, another kept under a number.
+func _adopted() -> void:
+	VoiceLibrary.keep(_voice(), NARRATOR, "")
+	var before := VoiceLibrary.names().size()
+	_apply({NARRATOR: _row(_voice()), "Ann": _row(_lessac()), "Cy": _row(_lessac())})
+	_ok(String(_c.cfg_of(NARRATOR).get("kept", "")) == NARRATOR and VoiceLibrary.names().size() == before,
+		"a voice of its own sounding as the library's of its name does not read it (%s)" % str(_c.cfg_of(NARRATOR)))
+	_apply({NARRATOR: _row(_voice(0.9)), "Ann": _row(_lessac()), "Cy": _row(_lessac())})
+	var other := String(_c.cfg_of(NARRATOR).get("kept", ""))
+	_ok(other.begins_with(NARRATOR + " ") and other.trim_prefix(NARRATOR + " ").is_valid_int()
+		and is_equal_approx(float(VoiceLibrary.read(other)["voice"]["pace"]), 0.9)
+		and is_equal_approx(float(VoiceLibrary.read(NARRATOR)["voice"]["pace"]), 1.2),
+		"the control: a voice that differs is not kept under a number of its own, the library's left as it was (%s)"
+			% str(_c.cfg_of(NARRATOR).get("kept", "")))
+	_ok(String(_c.cfg_of("Ann").get("kept", "")) == "Ann" and String(_c.cfg_of("Cy").get("kept", "")) == "Cy",
+		"the control: two speakers sounding alike do not stay two voices (%s, %s)"
+			% [str(_c.cfg_of("Ann").get("kept", "")), str(_c.cfg_of("Cy").get("kept", ""))])
+	_apply({NARRATOR: _row(_stale(), "Ada"), "Ann": _row(_stale(), "Ada"), "Cy": _row(_lessac())})
+
+
+func _new_names() -> void:
 	VoiceLibrary.keep(_voice(1.5), "Ada", "the narrator")
 	_c.keep.tick()
-	_ok(not is_equal_approx(float(_c.cfg_of(NARRATOR)["pace"]), 1.5), "a voice made this note's own still follows the library")
-	_ok(is_equal_approx(float(_c.cfg_of("Ann")["pace"]), 1.5), "control: a tab reading the kept voice did not follow it")
+	_ok(is_equal_approx(float(_c.cfg_of(NARRATOR)["pace"]), 1.5) and is_equal_approx(float(_c.cfg_of("Ann")["pace"]), 1.5),
+		"a voice changed in the library did not reach every tab reading it")
 	VoiceLibrary.rename("Ada", "Ada Prime", "the narrator")
 	_c.keep.tick()
 	VoiceLibrary.keep(_voice(1.1), "Ada Prime", "the narrator")
 	_c.keep.tick()
 	_ok(String(_c.cfg_of("Ann").get("kept", "")) == "Ada Prime" and is_equal_approx(float(_c.cfg_of("Ann")["pace"]), 1.1),
-		"a kept voice renamed is not followed (%s)" % str(_c.cfg_of("Ann")))
+		"a voice renamed is not followed (%s)" % str(_c.cfg_of("Ann")))
 	_c.fill_voices(_list())
-	_pick(_c.voice_meta.size() + 1 + VoiceLibrary.names().find("Ada Prime"))
 	_ed._text.text = BODY + "\n\n<!-- speaker: Dee -->\nAnd Dee."
 	_c.refresh(_ed._cast_text())
 	_ok(_c._names.has("Dee") and not _c.cfg_of("Dee").has("kept") and _own("Dee") == _own(NARRATOR),
 		"a new speaker does not start as a copy of the first voice (%s)" % str(_c.cfg_of("Dee")))
+	_c._select_tab(_c._names.find("Dee"))
+	var prime := String(VoiceLibrary.read("Ada Prime")["hash"])
+	_dial("dynamics", 0.9)
+	_ok(_c.kept_shown() == "Dee" and _c.keep.flush().is_empty()
+		and is_equal_approx(float(VoiceLibrary.read("Dee")["voice"]["dynamics"]), 0.9)
+		and String(VoiceLibrary.read("Ada Prime")["hash"]) == prime,
+		"a new speaker's dial moved does not take a voice of its own name, or reached the first voice (%s)" % _c.kept_shown())
 	_c._select_tab(_c._names.find("Cy"))
-	var cy := _own("Cy")
-	_ok(_c.keep_name() == "Cy", "a tab of its own is offered to be kept as %s" % _c.keep_name())
-	_ok(_c.keep_shown("Bea", "a second voice").is_empty(), "a tab of its own could not be kept")
-	_ok(String(VoiceLibrary.read("Bea").get("hash", "")) == cy and _c.kept_shown() == "Bea"
-		and String(_c.cfg_of("Cy").get("kept", "")) == "Bea",
-		"a voice kept from a tab is not what the tab had, read by name")
-	_ok(_c.keep_name() == "Bea 2", "a tab reading a kept voice is offered %s" % _c.keep_name())
+	var cy := String(VoiceLibrary.read("Cy")["hash"])
+	_ok(_c.rename_voice("Cy", "Bea").is_empty() and _c.kept_shown() == "Bea"
+		and String(VoiceLibrary.read("Bea").get("hash", "")) == cy,
+		"a speaker renamed does not read a copy under the new name (%s)" % _c.kept_shown())
+	_dial("dynamics", 0.1)
+	_ok(_c.keep.flush().is_empty() and String(VoiceLibrary.read("Cy")["hash"]) == cy
+		and is_equal_approx(float(VoiceLibrary.read("Bea")["voice"]["dynamics"]), 0.1),
+		"a dial moved on the renamed speaker reached the voice of the old name")
 
 
 func _sample() -> void:

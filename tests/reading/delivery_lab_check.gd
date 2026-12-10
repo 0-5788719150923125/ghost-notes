@@ -12,14 +12,15 @@ extends Node
 ## - unticked, a delivery is set aside: its words read plain, the block says so, and what an agent is told leaves it out; ticked
 ##   again it moves them (the control); its Strength scales what it moves;
 ## - its Lab opens in the tree on the script's own line, offering lines made to hear it on after the script's; one the script
-##   never says opens on its family's line, said with it (plain, without); a curve drawn there is the note's version at once and
-##   reaches the words the script says it on (and no others); a run of hand moves is one version; an act's pitch drawn there rides
-##   to its word; As said asks the host with the delivery on the words, Plain without; each a toggle as Test is, pressed again to
-##   stop; its axes are tiles of a grid, three or more across at its width, each saying its value, one the voice's own dimmed
-##   (the control); behind each curve, what is heard on its words: eased in from nothing, whole by the end, let go to nothing in
-##   a strip past it - and "sudden" whole from its first word with no strip (the control);
-## - a designer's version is a version of its own, and picking the first again says it so; Keep puts it in the library (moved
-##   aside) and the note follows the library; As it comes says it as kept; removed from the Dex, as the bank says it;
+##   never says opens on its family's line, said with it (plain, without); a curve drawn there is a version at once, kept in the
+##   library, and reaches the words the script says it on (and no others); a run of hand moves is one version; an act's pitch
+##   drawn there rides to its word; As said asks the host with the delivery on the words, Plain without; each a toggle as Test is,
+##   pressed again to stop; its axes are tiles of a grid, three or more across at its width, each saying its value, one the
+##   voice's own dimmed (the control); behind each curve, what is heard on its words: eased in from nothing, whole by the end, let
+##   go to nothing in a strip past it - and "sudden" whole from its first word with no strip (the control);
+## - a designer's version is a version of its own, and picking the first again says it so; every change is kept in the library
+##   (moved aside) under its name and the note follows the library; As it comes says it as kept; removed from the Dex, as the bank
+##   says it;
 ## - a new delivery from the Dex is the note's own, renamed and said what it is in its Lab, and an agent is told it;
 ## - GPU on the Voice row says where the host makes the voices, and why not on the card where it was asked for;
 ## - the block keeps it all and gives it back; the designer's text lands as a spec, a broken one is said (control); the shelf
@@ -204,8 +205,9 @@ func _run() -> void:
 	rate.points = [[0.0, 1.3]]
 	lab._edited()
 	var dir := cast.delivery_folder("drawn")
-	_ok(KeptVersions.versions(dir).size() == 1 and bool(cast.deliveries["drawn"]["tuned"]),
-		"a curve drawn is not the note's version")
+	_ok(KeptVersions.versions(dir).size() == 1 and not (cast.deliveries["drawn"] as Dictionary).has("tuned")
+			and not DeliveryLibrary.shelf.find("drawn").is_empty() and String(sec.said_as("drawn")["from"]) == "kept",
+		"a curve drawn is not a version kept in the library, the note following it")
 	var and_ := _token("and")
 	_ok(absf(float((and_.get("x", {}) as Dictionary).get("rate", 1.0)) - 1.3) < 0.01, "the curve does not reach the word: %s"
 		% str(and_))
@@ -282,9 +284,9 @@ func _run() -> void:
 			and DeliveryDesign.landed("{ not json").has("error")
 			and (DeliveryDesign.landed('{"axes": {"wobble": [[0, 1]]}, "colour": 1}')["unknown"] as Array).size() == 2,
 		"the designer's text does not land as a spec, or a broken one is not said")
-	lab._keep()
-	_ok(not DeliveryLibrary.shelf.find("drawn").is_empty() and not (cast.deliveries["drawn"] as Dictionary).has("tuned")
-			and String(sec.said_as("drawn")["from"]) == "kept", "Keep does not put it in the library, the note following it")
+	_ok(absf(float((DeliveryLibrary.shelf.find("drawn")["spec"] as Dictionary)["axes"]["rate"][0][1]) - 1.2) < 0.01
+			and String(sec.said_as("drawn")["from"]) == "kept",
+		"the version picked is not the library's, the note following it")
 	var shelf := DeliveryShelf.new()
 	_ok(shelf.adds().is_empty() and shelf.offers().any(func(o: Dictionary) -> bool: return String(o["key"]) == "kept:drawn")
 			and shelf.offers().any(func(o: Dictionary) -> bool: return String(o["key"]) == "bank:excited")

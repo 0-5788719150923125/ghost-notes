@@ -3,13 +3,11 @@ class_name LibraryProps
 
 ## LibraryProps - the library's props on the Dex's one props shelf ([DexWindow], [constant PropSection.SHELF]): the props kept
 ## ([ThingLibrary]) and every thing any episode's set dresser made, read where it stands (read on a worker, never copied until it
-## is kept), side by side; each offer's `shelf` says which (`kept`, `seen`). A
-## kept prop is renamed in place, exported to a `.prop.json` to hand on, or removed to the trash; any is turned whole in 3D
-## ([method model_of]), where a seen one is kept (the view's Keep, [method PropSection.keep_prop]). A draft - a prop refined or
-## chosen before it was kept - is on no shelf and says nothing is kept ([method kept_by_hash]); kept, it is the same prop with its
-## versions. A prop's picture is taken once and kept by its hash ([PropStudio], [PropPictures]): those near the view first, then
-## every other on the shelf shown. Opened on its own it adds nothing; a presentation's section adds what it offers
-## ([EpisodeProps]).
+## is kept), side by side; each offer's `shelf` says which (`kept`, `seen`). A kept prop is renamed in place, exported to a
+## `.prop.json` to hand on, or removed to the trash; any is turned whole in 3D ([method model_of]). A seen prop is kept as it is
+## used, chosen or refined ([method keep]); one the library holds already is shown once, as the library's. A prop's picture is
+## taken once and kept by its hash ([PropStudio], [PropPictures]): those near the view first, then every other on the shelf shown.
+## Opened on its own it adds nothing; a presentation's section adds what it offers ([EpisodeProps]).
 
 ## How long what was read is trusted before it is read again (seconds): the library, and every episode's table.
 const LIBRARY_FRESH := 3.0
@@ -23,8 +21,7 @@ var seen_root := ""
 var _library: Array = []          # the library's props, as last read
 var _library_from: Variant = null # the held listing it was read from ([method Library.entries])
 var _library_t := -INF
-var _kept_by := {}                # what kept_by_hash and held_by_hash answer, worked out once a read
-var _held_by := {}
+var _kept_by := {}                # what kept_by_hash answers, worked out once a read
 var _seen: Array = []             # every thing every episode stands: {key, name, line, tip, thing, materials, hash}
 var _seen_t := -INF
 var _seen_task := -1
@@ -43,8 +40,6 @@ static func seeing(root: String) -> LibraryProps:
 func offers() -> Array:
 	var out: Array = []
 	for ed: Dictionary in entries():
-		if bool(ed["draft"]):
-			continue
 		var h := String(ed["hash"])
 		var line := pictures.size_of(h)
 		if not String(ed["line"]).is_empty():
@@ -55,11 +50,9 @@ func offers() -> Array:
 	var kept := kept_by_hash()
 	for s: Variant in seen_list():
 		var sd: Dictionary = s
-		var as_kept := String(kept.get(String(sd["hash"]), ""))
+		if kept.has(String(sd["hash"])):
+			continue
 		var line := String(sd["line"])
-		if not as_kept.is_empty():
-			line = ("in your library" if as_kept == String(sd["name"]) else "in your library as %s" % as_kept) \
-				+ (" - " + line if not line.is_empty() else "")
 		out.append({"key": String(sd["key"]), "name": String(sd["name"]), "line": line, "shelf": "seen",
 			"tip": String(sd["tip"]), "picture": pictures.image(String(sd["hash"]))})
 	return out
@@ -145,30 +138,15 @@ func import_from(path: String) -> String:
 
 # --- the library -------------------------------------------------------------------------------------
 
-## Thing [param thing] built of [param mats] kept in the library under its own name (or the next free one, "cup 2"), its picture
-## asked for - or held as a draft where [param draft] (its versions' home, kept by no one yet). One held as a draft already is
-## kept (a person's Keep), one kept already left as it is. "" done, else why not.
-func keep(thing: Dictionary, mats: Dictionary, line: String, draft := false) -> String:
+## Thing [param thing] built of [param mats] kept in the library under its own name ([method ThingLibrary.keep]: a version of the
+## prop of that name, nothing where it is held already), its picture asked for. "" done, else why not.
+func keep(thing: Dictionary, mats: Dictionary, line: String) -> String:
 	if not Library.writable():
 		return "this session is read-only"
-	var held := String(held_by_hash().get(ThingLibrary.hash_of(thing, mats), ""))
-	if not held.is_empty():
-		var err := "" if draft else ThingLibrary.mark_kept(held, line)
-		refresh()
-		return err
-	var t := thing.duplicate(true)
-	var base := String(t.get("name", "a prop")).strip_edges()
-	var name := base
-	var n := 2
-	# never over another prop of its name
-	while not ThingLibrary.read(name).is_empty():
-		name = "%s %d" % [base, n]
-		n += 1
-	t["name"] = name
-	var err := ThingLibrary.keep(t, mats, line, draft)
+	var err := ThingLibrary.keep(thing, mats, line)
 	refresh()
 	if err.is_empty():
-		var e := ThingLibrary.read(name)
+		var e := ThingLibrary.read(ThingLibrary.kept_as(ThingLibrary.hash_of(thing, mats)))
 		if not e.is_empty():
 			pictures.of(String(e["hash"]), e["thing"], e["materials"])
 	return err
@@ -190,12 +168,9 @@ func entries() -> Array:
 		_library_from = held
 		_library = held.duplicate(true)
 		_kept_by = {}
-		_held_by = {}
 		for e: Variant in _library:
 			for h: Variant in ThingLibrary.hashes_of(e):
-				_held_by[String(h)] = String((e as Dictionary)["name"])
-				if not bool((e as Dictionary)["draft"]):
-					_kept_by[String(h)] = String((e as Dictionary)["name"])
+				_kept_by[String(h)] = String((e as Dictionary)["name"])
 	return _library
 
 
@@ -208,16 +183,10 @@ func entry(name: String) -> Dictionary:
 
 
 ## Each prop kept, by the hash of every one of its versions ([method ThingLibrary.hashes_of]): hash -> its name. A prop refined
-## is found by the hash it was kept with, so the one it was kept from says Kept. Never a draft.
+## is found by the hash it was kept with, so the one it was kept from is known as it.
 func kept_by_hash() -> Dictionary:
 	entries()
 	return _kept_by
-
-
-## Each prop kept or held as a draft, by the hash of every one of its versions: hash -> its name. Where its versions are found.
-func held_by_hash() -> Dictionary:
-	entries()
-	return _held_by
 
 
 ## Every thing any episode stands, once each by what it is: read on a worker, and what was read so far meanwhile.

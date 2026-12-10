@@ -17,7 +17,8 @@ class_name SetDresserTools
 ##           lie) and how the weather runs; and the ride ([Rides]): what the table is aboard, if it moves -
 ##           answered with how it shakes and what on the table moves with it
 ##           A thing written `{kept: name}` is a prop from the library put as it was kept ([ThingLibrary.put_on]), costing no
-##           look of its own: proven already.
+##           look of its own: proven already - its `colors` ({material: color}) and its size (blueprint's `scale`) this table's
+##           own, never the library's ([method ThingLibrary.placed]).
 ##   remove  things off it, by name
 ##   blueprint  where each thing stands, written up front: each thing's `at`
 ##           ([x, z] centimeters from the middle of the reading), `turn` and `scale` set by name - and `on`,
@@ -389,15 +390,21 @@ func _put(args: Dictionary) -> Dictionary:
 	return {"text": "\n".join(lines), "images": images}
 
 
-## A prop from the library put on the draft as it was kept ([method ThingLibrary.put_on]): `{kept, name, at, turn}`, `name` what
-## it is called here (the kept name when left out) - one already of that name made again, keeping its place unless one is given -
-## and its materials under names of their own. The name it stands as, or "!" and why not.
+## A prop from the library put on the draft as it was kept ([method ThingLibrary.put_on]): `{kept, name, at, turn, colors}`,
+## `name` what it is called here (the kept name when left out), `colors` a color for any of its materials by the name it was kept
+## with - one already of that name made again, keeping its place unless one is given - and its materials under names of their own.
+## The name it stands as, or "!" and why not.
 func _put_kept(t: Dictionary) -> String:
 	var want := String(t.get("kept", "")).strip_edges()
 	var e := ThingLibrary.read(want)
 	if e.is_empty():
 		return "!" + reply("kept_none", {"name": want})
 	e = e.duplicate(true)
+	if t.get("colors") is Dictionary:
+		for m: Variant in (t["colors"] as Dictionary):
+			var md: Variant = (e["materials"] as Dictionary).get(m)
+			if md is Dictionary and t["colors"][m] is String:
+				(md as Dictionary)["color"] = String(t["colors"][m])
 	var nm := String(t.get("name", "")).strip_edges()
 	if not nm.is_empty():
 		e["name"] = nm
@@ -437,25 +444,9 @@ func _library(args: Dictionary) -> Dictionary:
 	var need := String(args.get("need", "")).strip_edges()
 	if need.is_empty():
 		return {"text": reply("need"), "error": true}
-	var found := ThingLibrary.search(need)
-	if found.is_empty():
+	var said := ThingLibrary.found(need)
+	if said.is_empty():
 		return {"text": reply("library_none", {"need": need})}
-	var said: Array = []
-	for ed: Dictionary in found:
-		var size := String(PropStudio.cached(String(ed["hash"])).get("size", ""))
-		if size.is_empty():
-			var safe := Props.sanitize({"things": [ed["thing"]], "materials": ed["materials"]}, [])
-			if not (safe["things"] as Array).is_empty():
-				var b := Props.build((safe["things"] as Array)[0], safe["materials"], 0)
-				var k := float((ed["thing"] as Dictionary).get("scale", 1.0))
-				var box: AABB = b["size"]
-				size = PropStudio.size_text(AABB(box.position * k, box.size * k))
-				(b["node"] as Node3D).free()
-		var kinds := PackedStringArray()
-		for m: Variant in (ed["materials"] as Dictionary):
-			var md: Variant = (ed["materials"] as Dictionary)[m]
-			kinds.append("%s (%s)" % [String(m), String((md as Dictionary).get("kind", ""))] if md is Dictionary else String(m))
-		said.append({"name": String(ed["name"]), "line": String(ed["line"]), "size": size, "kinds": ", ".join(kinds)})
 	return {"text": reply("library_found", {"found": said})}
 
 

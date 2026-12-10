@@ -312,11 +312,25 @@ func act(key: String, verb: String) -> String:
 		var got := DeliveryLibrary.versions.use(cast.delivery_folder(key), int(verb.substr(8)))
 		if got.is_empty():
 			return "that version cannot be used here"
-		_entry(key)["tuned"] = true
-		_settle(key)
+		var err := publish(key, got)
 		_reload_lab(key)
-		return ""
+		return err
 	return "nothing here does that"
+
+
+## Delivery [param key] said as [param spec] in every note that says it: kept in the library under its name ([method
+## DeliveryLibrary.keep], [param wav] its last test beside it where given), and this note following the library; where the library
+## cannot be written, this note's own. "" done, else why not.
+func publish(key: String, spec: Dictionary, wav := "") -> String:
+	var about_ := String((cast.deliveries.get(key, {}) as Dictionary).get("about", ""))
+	var err := DeliveryLibrary.keep(key, spec, about_ if not about_.is_empty() else DeliveryBank.blurb_of(key), wav) \
+		if Library.writable() else "this session cannot write the library"
+	if err.is_empty():
+		_entry(key).erase("tuned")
+	else:
+		_entry(key)["tuned"] = true
+	_settle(key)
+	return ""
 
 
 ## Delivery [param key]'s entry on the list, made where it has none.

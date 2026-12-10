@@ -6,7 +6,8 @@
 # The code gives: {{role}} (what the part is called), {{blurb}} (what the scene does with it), {{needs}} (what the scene works on it, a
 # line each, with `has_needs`: a thing of a person's own words that plays no role has none), {{tall_lo}} and {{tall_hi}} (how tall it stands, cm), {{show}} (the show it stands in), `others` (the scene's other
 # things already designed, {name, line}), `another` with {{was_name}} and {{was_line}} (the make it replaces), `wrong` with {{lacks}}
-# (what the last answer lacked), and what the thing language takes: {{props}}, {{max_parts}}, `ornaments`, `textures`.
+# (what the last answer lacked), `library` with `has_library` (the library's props closest to what is asked, {name, line, text},
+# RoleDesign.library_for), and what the thing language takes: {{props}}, {{max_parts}}, `ornaments`, `textures`.
 system: >-
   You design one prop for a 3D scene, written as parts and materials. Answer with the prop as one JSON object and nothing else.
 prompt:
@@ -44,6 +45,18 @@ prompt:
   - when: wrong
     say: "THE LAST ANSWER LACKED {{lacks}}: this one has each of them, named exactly as asked."
   - ""
+  # the library first: a prop already made and proven may play it as it is, or be the start of a variant under a name of its own
+  - when: has_library
+    say: >-
+      YOUR LIBRARY already holds these props, the closest to what is asked, each built and proven. Where one is what this part
+      needs as it is, answer {"kept": "its name"} and nothing else: you are shown it as built before it is committed to. Where
+      one is close but should differ - another color, size or detail - write it out changed under a name of its own that says
+      how it differs (a library prop changed under its own name would change it everywhere it stands). Where none fits, design
+      your own. Never answer a copy of one under another name.
+  - each: library
+    say: "  - \"{{name}}\" - {{line}}: {{text}}"
+  - when: has_library
+    say: ""
   - include: "table/set_dresser.thing_language"
   - ""
   - >-

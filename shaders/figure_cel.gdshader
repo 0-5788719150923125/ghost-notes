@@ -24,6 +24,9 @@ uniform bool tinted = false;
 // it rises over.
 uniform float crease = 0.0;
 uniform vec2 crease_band = vec2(0.12, 0.3);
+// What glows (a vertex's alpha under 1: an eye's iris, FigureFace.ball) shines at its own color brightened by `glow` (0 none, 1
+// twice), unshaded: past what a room's glow takes for light, it blooms.
+uniform float glow = 0.0;
 uniform sampler2D face : source_color, filter_linear_mipmap, repeat_disable;
 uniform bool has_face = false;
 // A stand-in's face (a figure a painter paints over): no face, only lines that show which way it turns - one down its middle,
@@ -90,5 +93,6 @@ void fragment() {
 	col = mix(col, mix(col, paper, 0.55), gouge * carve * smoothstep(0.35, 0.8, l) * face_k);
 	col = mix(col, base * shade * 0.62, max(gouge, across * (1.0 - lit)) * hatch * (1.0 - lit) * face_k);
 	col = mix(col, base * shade * 0.35, crease * smoothstep(crease_band.x, crease_band.y, UV2.y));
-	ALBEDO = col * (0.94 + 0.06 * cut_noise(rest_p * 400.0));
+	col *= 0.94 + 0.06 * cut_noise(rest_p * 400.0);
+	ALBEDO = mix(col, base * (1.0 + glow), min(glow, 1.0) * (1.0 - COLOR.a));
 }

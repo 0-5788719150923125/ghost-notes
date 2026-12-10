@@ -138,17 +138,31 @@ tools:
     blurb: >-
       Make the patch as it stands into sound and hear it: its length and peak, where it is loudest, its onsets, how it fades, and
       its loudness (dB), brightness (Hz) and pitch (Hz, where it is a clear tone) over time. A patch that cannot be made says why.
+  library:
+    label: Search the library
+    blurb: >-
+      Search the sounds made before, on any note: say what you need in a few words, and it answers with the closest - each its
+      name, the words it was made from and its patch - or none.
+    args:
+      need: what you need, in a few words
 
 # What rendering adds to the text's own tools' instructions.
 instructions: >-
   render makes the patch as it stands into sound and tells you what it sounds like as numbers; render after each change and
-  compare what you hear with what the sound should be.
+  compare what you hear with what the sound should be. Before you make a sound from nothing, search the library: where a sound
+  made before is near, start from its patch and change what this one needs.
 
 # What the designer's tools answer.
 replies:
   closed: "The sound is closed: the author has left it. Stop here."
   not_json: "The patch is not valid JSON: read it and fix it before rendering."
   unmade: the sound could not be made
+  need: Say what you need, in a few words.
+  library_none: "No sound in the library fits \"{{need}}\": make it yourself."
+  library_found:
+    - "In the library, closest first:"
+    - each: found
+      say: "- \"{{name}}\" (made from: {{words}}): {{patch}}"
 
 # WHAT A SOUND MEASURES, as `render` tells the designer (SoundEffects.heard_text): {{seconds}}, {{peak}} (dB) and {{loudest}} (s
 # in), {{onsets}} (s, with commas; empty for none), {{fade}} (s from 6 dB under its peak to 40 under; `fades`: it falls that far),

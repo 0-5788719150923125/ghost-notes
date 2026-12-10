@@ -8,11 +8,14 @@ class_name ReadingCast
 ## and its ink; everything else of its sound is in its Lab ([ReaderBrowser]), whose rows this builds and reads.
 ## Its block is the document's `voice:` ([method capture], [method apply]): the Voice card's.
 ##
-## A voice may be one kept for every note ([VoiceLibrary], [VoiceKeep]): its row names it (`kept:`) and holds a copy of
-## what it last read. Read in ([method apply], [method load_stored]) and whenever the library changes ([method
-## follow_library]), the row takes the kept voice's fields over its own, its room left as it is; with no such voice in the
-## library it reads its copy. The voice picker lists the kept voices under the models. A control that edits a kept field
-## calls [method voice_edited], so a change to a voice read by name reaches the library.
+## EVERY VOICE IS ONE OF THE LIBRARY'S ([VoiceLibrary], [VoiceKeep]): its row names it (`kept:`) and holds a copy of what it last
+## read. A note read in takes, for each voice its words cue that names none, the library's of its speaker's name where it sounds
+## the same, else a numbered one of its own ([method VoiceLibrary.adopt]); a new speaker starts as a copy of the first voice and
+## takes its own once a dial of it moves; a speaker renamed reads a voice of the new name ([method rename_voice]). Read in
+## ([method apply], [method load_stored]) and whenever the library changes ([method follow_library]), the row takes the kept
+## voice's fields over its own, its room left as it is; with no such voice in the library it reads its copy. The voice picker
+## lists the kept voices under the models. A control that edits a kept field calls [method voice_edited], so a change to a voice
+## read by name reaches the library.
 ##
 ## A part of its panel: it asks the panel for the text the cast is read from, the
 ## reading on the stream (a voice changed, a pace changed, a dial moved) and the status line, and is asked a
@@ -173,9 +176,9 @@ var _repace_timer: Timer       # one re-plan per slider gesture, not one per pix
 
 ## The kept voice the tab on screen reads by name (its row's `kept:`), "" for a voice of its own.
 var _kept_name := ""
-## The kept voices the picker lists, in order, under the models and a heading.
+## The library's voices the picker lists, in order, under the models and a heading.
 var _pick_kept: Array = []
-## Keep… and "Make it this note's own", and the samples ([VoiceKeep]): built with the Voice row.
+## The library's voices written as dials rest, and the samples ([VoiceKeep]).
 var keep: VoiceKeep
 ## GPU on the Voice row: every voice made on the graphics card ([method VoiceHost.set_gpu]), a setting of the machine's, not the
 ## note's.
@@ -251,7 +254,7 @@ func build_voice(box: VBoxContainer) -> void:
 		# panel out (see SidePanel._check_width)
 	voice_pick.fit_to_longest_item = false
 	voice_pick.clip_text = true
-	voice_pick.tooltip_text = "Which voice model reads: a Piper model, kokoro, or formant - Ghost Notes' own synthesizer, no model at all, its voice bred in Lab…'s fishing game. A model that holds more than one reader (libritts, kokoro) picks who reads in Lab…. Under Kept, the voices kept for every note (Keep…): one picked is read by name, so a change to it is heard in every note that reads it. Each model has its own license - it appears under the panel when you pick one. Changing this regenerates whatever has not been played yet."
+	voice_pick.tooltip_text = "Which voice model reads: a Piper model, kokoro, or formant - Ghost Notes' own synthesizer, no model at all, its voice bred in Lab…'s fishing game. A model that holds more than one reader (libritts, kokoro) picks who reads in Lab…. Under Your voices, every voice a note has, by name: the one picked is read by name, so a change to it is heard in every note that reads it, and a different voice is a different name (Rename… the speaker). Each model has its own license - it appears under the panel when you pick one. Changing this regenerates whatever has not been played yet."
 	voice_pick.item_selected.connect(func(i: int) -> void:
 		if _syncing:
 			return
@@ -294,7 +297,6 @@ func build_voice(box: VBoxContainer) -> void:
 	_gpu.toggled.connect(_gpu_toggled)
 	vrow.add_child(_gpu)
 	keep = VoiceKeep.new(self)
-	keep.build(box)
 
 	_speaker_about = Label.new()
 	_speaker_about.add_theme_font_size_override("font_size", 11)
@@ -623,6 +625,7 @@ func apply(cfg: Dictionary) -> void:
 	_slots = []
 	_take_cast(cfg.get("turn", _cast["turn"]), cfg.get("level", 0.0))
 	refresh(panel._cast_text())
+	_adopt_all()
 		# The room, once, exactly as [method _load_persisted] does it: the chain is stateful and a tab switch alone does
 		# not re-dial it.
 	panel._stream.dial(slot_cfg(slot))
@@ -877,7 +880,7 @@ func rename_refused(old: String, new: String) -> String:
 
 
 ## Voice [param old] called [param new]: every cue naming it in the note's words rewritten (one undo), its settings kept under
-## the new name. "" done, else why not.
+## the new name - read from the library under that name from here, the voice of the old name left as it is. "" done, else why not.
 func rename_voice(old: String, new: String) -> String:
 	var name := new.strip_edges()
 	var why := rename_refused(old, name)
@@ -889,8 +892,18 @@ func rename_voice(old: String, new: String) -> String:
 	capture_slot()
 	if keep != null:
 		keep.settle()
-	_names[_names.find(old)] = name
+	var at := _names.find(old)
+	_names[at] = name
 	_borrowed.erase(old)
+	# ...and it reads a voice of its new name: a copy of the one it read, which stays as it is for the notes that read it
+	var s: Dictionary = _slots[at]
+	if s.has("kept"):
+		s.erase("kept")
+		var to := VoiceLibrary.adopt(s, name)
+		if not to.is_empty():
+			s["kept"] = to
+		if at == slot:
+			_kept_name = to
 	var oi := _order.find(old)
 	if oi >= 0:
 		_order[oi] = name
@@ -907,6 +920,9 @@ func rename_voice(old: String, new: String) -> String:
 				panel._text.set_line(i, now[i])
 		panel._text.end_complex_operation()
 	_rebuild_tabs()
+	if voice_pick != null:
+		_fill_picker()
+		_select_pick()
 	panel.touch()
 	return ""
 
@@ -1095,8 +1111,6 @@ func _apply_slot(i: int) -> void:
 	_show_voice_license()
 	_speaker = clampi(int(s["speaker"]), 0, _speaker_top)
 	_describe_speaker()
-	if keep != null:
-		keep.show_state()
 	_syncing = false
 
 
@@ -1254,18 +1268,16 @@ func _read_in(id: String) -> void:
 		return
 
 
-## The voice picked: the slot keeps it, and what was read in the old one is read again. A model picked on a tab reading a
-## kept voice is that tab's own from here, its other dials as they were.
+## The voice picked: the slot keeps it, and what was read in the old one is read again. A model picked is the voice's the tab
+## reads by name, in every note that reads it ([method voice_edited]).
 func _voice_picked() -> void:
 	if keep != null:
-		keep.settle(false)           # a dial moved on the kept voice before this, as it was taken: never the model picked
+		keep.settle(false)           # a dial moved on the voice before this, as it was taken: never the model picked
 	_blend = ""                      # a blend is of one voice's readers
-	_kept_name = ""
-	if keep != null:
-		keep.show_state()
 	_show_voice_license()
 	panel.warm_voice(_selected_voice_id())
 	capture_slot()
+	voice_edited()
 		# A voice change is not a re-pace: _repace keeps the stream and appends at the new setting, which for a voice
 		# would splice a second speaker mid-narration, and old requests left in flight would keep both models loaded.
 		# So: kill the session and read again in the new voice.
@@ -1288,7 +1300,7 @@ func _fill_picker() -> void:
 	if voice_meta.is_empty() or _pick_kept.is_empty():
 		_pick_kept = []
 		return
-	voice_pick.add_separator("Kept")
+	voice_pick.add_separator("Your voices")
 	for n: Variant in _pick_kept:
 		voice_pick.add_item(String(n))
 
@@ -1333,67 +1345,43 @@ func kept_shown() -> String:
 	return _kept_name
 
 
-## The tab on screen's voice kept as [param name], said by [param line] ([method VoiceLibrary.keep]): from here the tab
-## reads it by name. "" kept, else why not.
-func keep_shown(name: String, line := "") -> String:
-	if _slots.is_empty():
-		return "there is no voice to keep"
+## The tab on screen reading a voice of the library by name where it reads none yet: the library's of the speaker's name where it
+## sounds the same, else a numbered one of its own ([method VoiceLibrary.adopt]). Whether it reads one now.
+func adopt_shown() -> bool:
+	if not _kept_name.is_empty():
+		return true
+	if _slots.is_empty() or _borrowed.has(tab_name()):
+		return false
 	capture_slot()
-	var err := VoiceLibrary.keep(slot_cfg(slot), name, line)
-	if not err.is_empty():
-		return err
-	var e := VoiceLibrary.read(name)
-	_kept_name = String(e.get("name", name.strip_edges()))
+	var name := VoiceLibrary.adopt(slot_cfg(slot), tab_name())
+	if name.is_empty():
+		return false
+	_kept_name = name
 	capture_slot()
 	if voice_pick != null:
 		_fill_picker()
 		_select_pick()
-	if keep != null:
-		keep.show_state()
-	panel.touch()
-	return ""
+	return true
 
 
-## The tab on screen stops reading its kept voice by name: what it sounds like now is its own.
-func make_own() -> void:
-	if _kept_name.is_empty():
-		return
-	_kept_name = ""
-	capture_slot()
-	_select_pick()
-	if keep != null:
-		keep.show_state()
-	panel.touch()
+## Every voice the note's words cue reading a voice of the library by name ([method VoiceLibrary.adopt]) where it reads none yet;
+## a borrowed one never.
+func _adopt_all() -> void:
+	for i in _slots.size():
+		var s: Dictionary = _slots[i]
+		if not String(s.get("kept", "")).is_empty() or _borrowed.has(_names[i]):
+			continue
+		var name := VoiceLibrary.adopt(s, _names[i])
+		if not name.is_empty():
+			s["kept"] = name
+			if i == slot:
+				_kept_name = name
 
 
-## A name to keep the tab on screen's voice as: the kept voice it reads, or the speaker's own name; for the reader, the
-## book's narrator, or who reads. One no kept voice has.
-func keep_name() -> String:
-	var base := _kept_name if not _kept_name.is_empty() else tab_name()
-	if base == Manuscript.NARRATOR or base.is_empty():
-		var book := panel._doc_field("", "book").strip_edges() if panel._doc != null else ""
-		var s := slot_cfg(slot)
-		var id := String(s["voice"])
-		if not book.is_empty():
-			base = "%s narrator" % book
-		elif id == FormantVoice.ID and not FormantVoice.voice_of(s["formant"]).is_empty():
-			base = FormantVoice.name_of(FormantVoice.voice_of(s["formant"])["lineage"] as Array)
-		elif readers_of(id) > 1 and not String(VoiceReaders.describe(id, speaker_of(s)).get("reader", "")).is_empty():
-			base = "%s %s" % [voice_name(id), String(VoiceReaders.describe(id, speaker_of(s))["reader"])]
-		else:
-			base = voice_name(id)
-	var name := base
-	var n := 2
-	while not VoiceLibrary.read(name).is_empty() and n < 1000:
-		name = "%s %d" % [base, n]
-		n += 1
-	return name
-
-
-## A dial of who speaks and how was moved on the tab on screen: where it reads a kept voice, the library is told once the
-## hand rests ([method VoiceKeep.edited]).
+## A dial of who speaks and how was moved on the tab on screen: the voice it reads by name (one taken now where it reads none,
+## [method adopt_shown]) is told once the hand rests ([method VoiceKeep.edited]).
 func voice_edited() -> void:
-	if keep != null and not _kept_name.is_empty():
+	if keep != null and adopt_shown():
 		keep.edited()
 
 

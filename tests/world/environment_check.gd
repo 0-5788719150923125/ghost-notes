@@ -42,7 +42,8 @@ extends SceneTree
 ## - The card: a row an element and a row for each lit and heard thing the panel's Props sections name; Use from the Dex adds one
 ##   (a light takes the light's place), Roll draws another keeping what is set, a property set and unset, Used, its ×; the live
 ##   document and the note touched; its part of the document and its bed (the control: a panel whose bed is another card's keeps
-##   it); Keep puts it in a library moved aside, where it is used, renamed and removed (to the test's own trash).
+##   it); every element in use is kept by its name in a library moved aside (a Roll stays one entry, as it is now; no row has
+##   Keep), where it is used, renamed and removed (to the test's own trash).
 ## - A lit or heard thing's row is its facet ([Facets]): its light or loudness kept on the thing in the note's [Things], never in
 ##   the block, and read by name by the scene; the thing's entry on the Props card shows and sets the same value (the control: a
 ##   shelf, which throws no light, shows none); a burning thing has a Flicker (the control: a lamp has none); a block that names
@@ -880,14 +881,18 @@ func _card(trashed: Array) -> void:
 	_ok(is_equal_approx(float(things.value("lamp", "light", "strength")), 0.8),
 		"the control: a thing's own value is never taken over by a block naming it")
 	things.apply({})
-	# kept
-	_ok(sec.act("el:1", "keep").is_empty(), "Keep puts it in the library")
-	var kept_row: Dictionary = sec.rows()[1]
-	var kept_name := String((kept_row["verbs"] as Array)[1]["tip"]).trim_prefix("In your library as ").trim_suffix(".")
-	_ok(String((kept_row["verbs"] as Array)[1]["label"]) == "Kept" and EnvironmentLibrary.shelf.entries().size() == 1,
-		"and says so")
+	# kept by its name
+	var kept_name := EnvironmentLibrary.name_of((_captured(card)["elements"] as Array)[1])
+	_ok(not EnvironmentLibrary.shelf.find(kept_name).is_empty()
+		and not ((sec.rows()[1] as Dictionary)["verbs"] as Array).any(func(v: Dictionary) -> bool: return String(v["key"]) == "keep"),
+		"every element in use is in the library by its name, and no row has Keep (%s)" % kept_name)
+	var n_kept := EnvironmentLibrary.shelf.entries().size()
+	sec.act("el:1", "roll")
+	_ok(EnvironmentLibrary.shelf.entries().size() == n_kept
+		and EnvironmentLibrary.what(EnvironmentLibrary.shelf.find(kept_name)["element"])
+		== EnvironmentLibrary.what((_captured(card)["elements"] as Array)[1]), "rolled, it is still one entry, as it is now")
 	var shelf := sec.offers().filter(func(o: Dictionary) -> bool: return String(o["shelf"]) == "kept")
-	_ok(shelf.size() == 1 and String(shelf[0]["name"]) == kept_name, "the Dex's Kept shelf has it (%s)" % kept_name)
+	_ok(shelf.any(func(o: Dictionary) -> bool: return String(o["name"]) == kept_name), "the Dex's shelf of yours has it (%s)" % kept_name)
 	_ok(sec.rename("kept:" + kept_name, "Sparkle").is_empty() and not EnvironmentLibrary.shelf.find("Sparkle").is_empty(),
 		"renamed in place")
 	_ok((sec.rows()[1] as Dictionary).has("remove_tip")
@@ -899,7 +904,7 @@ func _card(trashed: Array) -> void:
 	var back: Dictionary = (_captured(card)["elements"] as Array).back()
 	_ok(String(back["kind"]) == "pixies" and String(back["name"]) == "Sparkle", "a kept one used is the same element again")
 	sec.act("kept:Sparkle", "forget")
-	_ok(EnvironmentLibrary.shelf.entries().is_empty() and trashed.size() == 1,
+	_ok(EnvironmentLibrary.shelf.find("Sparkle").is_empty() and trashed.size() == 1,
 		"removed from the library, to the test's own trash")
 	# a panel whose bed is another's keeps it
 	var other: Node = panel_script.new()

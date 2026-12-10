@@ -25,7 +25,7 @@ class_name PropSection
 
 ## The one shelf every prop stands on ([method shelves]).
 const SHELF := {"key": "props", "label": "Props",
-	"tip": "Every prop: the ones you kept, the ones made for an episode, and the ones a scene comes with. Open one to turn it in 3D; Keep puts it in your library."}
+	"tip": "Every prop: every one made for you or an episode, and the ones a scene comes with. Open one to turn it in 3D."}
 
 var _props_once := {}            # what [method made_once] worked out, by its key
 
@@ -150,16 +150,7 @@ func refines(_key: String) -> bool:
 	return false
 
 
-## Row or offer [param key]'s prop kept in the library, as a person's Keep in the 3D view asks ([PropViewer]) - the only Keep a
-## prop has - said by [method keep_line]. One held as a draft is kept with its versions. "" done, else why not.
-func keep_prop(key: String) -> String:
-	var pv := versions_of()
-	if pv == null:
-		return "nothing here keeps props"
-	return pv.keep_in_library(prop_of(key), keep_line(key))
-
-
-## What row or offer [param key]'s prop is said to be, kept: "" says nothing.
+## What row or offer [param key]'s prop is said to be as it is kept ([method PropVersions.keep]): "" says nothing.
 func keep_line(_key: String) -> String:
 	return ""
 

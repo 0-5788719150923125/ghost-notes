@@ -4,7 +4,7 @@ class_name PropRewrite
 ## PropRewrite - the prop library written once as it keeps props now (next/small_core.md, "One Shelf and one designer"): each
 ## prop a folder of its versions as every kind keeps them ([KeptVersions], [method ThingLibrary._kept]), where it was a file of
 ## its own, `<slug>.json`, its versions inside it. Each is read back before the file it was is moved aside, into the library's
-## `rewritten/things/`: a prop that would not read back as it was (its name, line, former names, draft, the version used, and
+## `rewritten/things/`: a prop that would not read back as it was (its name, line, former names, the version used, and
 ## every version's thing, note, maker, time, name and line) is left as it was.
 ##
 ## `--rewrite-props` (main.gd): every prop file on the library's `things` shelf. A prop kept as a folder already is left.
@@ -56,12 +56,13 @@ static func rewrite(path: String) -> String:
 	if not err.is_empty():
 		Files.remove_tree(folder)
 		return "!it could not be moved aside (%s)" % err
+	ThingLibrary.shelf.changed()
 	var n := (was["versions"] as Array).size()
 	return "rewritten: %d version%s, version %d used" % [n, "" if n == 1 else "s", int(was["at"]) + 1]
 
 
-## A prop file's contents [param d] as a prop was read from one: `{name, line, thing, materials, hash, aka, draft, versions,
-## at}`, each version as [method ThingLibrary.versions_of] gives it; {} where it has no name.
+## A prop file's contents [param d] as a prop was read from one: `{name, line, thing, materials, hash, aka, versions, at}`, each
+## version as [method ThingLibrary.versions_of] gives it; {} where it has no name.
 static func as_read(d: Dictionary) -> Dictionary:
 	var e := d.duplicate(true)
 	var thing: Dictionary = e["thing"]
@@ -75,7 +76,7 @@ static func as_read(d: Dictionary) -> Dictionary:
 	if not (e.get("materials") is Dictionary):
 		e["materials"] = {}
 	e["line"] = String(e["line"]) if e.get("line") is String else ""
-	e["draft"] = e.get("draft") == true
+	e.erase("draft")
 	e["aka"] = (e["aka"] as Array).filter(func(a: Variant) -> bool: return a is String and not String(a).strip_edges().is_empty()) \
 		if e.get("aka") is Array else []
 	# every hash worked out again, never trusted, as a prop file was read: one kept under another way of hashing is stale
@@ -94,7 +95,7 @@ static func as_read(d: Dictionary) -> Dictionary:
 static func _unlike(was: Dictionary, now: Dictionary) -> String:
 	if now.is_empty():
 		return "it reads as no prop"
-	for k: String in ["name", "line", "aka", "draft", "at", "hash"]:
+	for k: String in ["name", "line", "aka", "at", "hash"]:
 		if str(was[k]) != str(now[k]):
 			return "its %s" % k
 	var a: Array = was["versions"]

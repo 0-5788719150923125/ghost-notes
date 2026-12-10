@@ -6,7 +6,9 @@ class_name PropTools
 ## photographed from three sides (as its scene dresses it, where it stands in one: [method PropStudio.views]) and measured
 ## ([method PropStudio.adrift]), told what its scene works on it that the text lacks. Standing in a scene that places things, it
 ## also LOOKS AT THE SCENE, measured and pictured, and PLACES the prop and the scene's other things there ([method
-## LibraryVersions.apply_places]), which makes no version. The designer sees what it built before it says it is done.
+## LibraryVersions.apply_places]), which makes no version. It SEARCHES THE LIBRARY ([method ThingLibrary.found]) and LOOKS at a
+## prop there, pictured and written out, to take from it what the ask wants. The designer sees what it built before it says it is
+## done.
 ## Served as tools ([AgentTools]); what the designer reads of them is rules/table/prop_refiner.yaml's.
 
 const RULES := "table/prop_refiner"
@@ -15,6 +17,8 @@ const TOOLS := {
 	"scene": {"writes": "nothing", "by": "_scene", "when": "_in_scene"},
 	"place": {"args": {"place": {"type": "object"}, "places": {"type": "object"}}, "writes": "scene", "by": "_place",
 		"when": "_in_scene"},
+	"library": {"args": {"need": {"type": "string"}}, "required": ["need"], "writes": "nothing", "by": "_library"},
+	"look_kept": {"args": {"name": {"type": "string"}}, "required": ["name"], "writes": "nothing", "by": "_look_kept"},
 }
 
 ## The text's own tools: read, edit, write.
@@ -125,6 +129,33 @@ func _place(args: Dictionary) -> Dictionary:
 	if placed.is_valid():
 		placed.call(moved)
 	return {"text": reply("placed", {"placed": ", ".join(PackedStringArray(moved.keys()))})}
+
+
+## The library's props closest to what [param args] needs, in words: never the whole list.
+func _library(args: Dictionary) -> Dictionary:
+	var need := String(args.get("need", "")).strip_edges()
+	if need.is_empty():
+		return {"error": reply("need")}
+	var said := ThingLibrary.found(need)
+	if said.is_empty():
+		return {"text": reply("library_none", {"need": need})}
+	return {"text": reply("library_found", {"found": said})}
+
+
+## A prop of the library by its name ([param args] `name`), pictured as built and written out as its text is.
+func _look_kept(args: Dictionary) -> Dictionary:
+	var e := ThingLibrary.read(String(args.get("name", "")).strip_edges())
+	if e.is_empty():
+		return {"error": reply("kept_none", {"name": String(args.get("name", ""))})}
+	var t: Dictionary = (e["thing"] as Dictionary).duplicate(true)
+	t.erase("name")
+	var words := {"name": String(e["name"]), "line": String(e["line"]),
+		"text": JSON.stringify({"thing": t, "materials": e["materials"]}, "  "), "pictured": PropStudio.can_see()}
+	if not PropStudio.can_see():
+		return {"text": reply("kept_seen", words)}
+	var pics: Array = await PropStudio.views(e["thing"], e["materials"], String(e["hash"]), dir.path_join("kept"))
+	words["pictured"] = not pics.is_empty()
+	return {"text": reply("kept_seen", words), "images": _images(pics)}
 
 
 ## The pictures at [param paths] as the designer is shown them.

@@ -182,7 +182,7 @@ func _control() -> void:
 func _piece() -> void:
 	print("-- the piece")
 	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/studio/wood_block.prop.json"))
-	ThingLibrary.keep(d["thing"], d["materials"], "a short glass with a finger of whiskey", true)
+	ThingLibrary.keep(d["thing"], d["materials"], "a short glass with a finger of whiskey")
 	var glass := String((d["thing"] as Dictionary)["name"])
 	var e1 := _episode(11)
 	var at := _note("studio", e1)
@@ -243,7 +243,7 @@ func _adds() -> void:
 		and TableProducer.land_adds(landed, []).is_empty(),
 		"adds land as things offered with words, a piece once, the room's as many as asked (the control: none where none is offered)")
 	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/studio/wood_block.prop.json"))
-	ThingLibrary.keep(d["thing"], d["materials"], "a string of lights", true)
+	ThingLibrary.keep(d["thing"], d["materials"], "a string of lights")
 	var lights := String((d["thing"] as Dictionary)["name"])
 	var e := _episode(21)
 	Files.write_text(e.path_join("plan.json"), JSON.stringify({"adds": landed}))

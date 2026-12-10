@@ -38,8 +38,8 @@ what a film set would need.
   visemes name them ([Visemes]: `jawOpen`, `mouthPucker`, ...), each a few soft moves of the head's surface ([FigureFace]), so a
   mouth follows the voice's phones as a likeness's does.
 - **Its view** ([FigureViewer]): the figure whole, turned in the hand; its joints are dots, and a drag on one poses it - a hand or
-  a foot reaches where it is dragged, the head turns to look, any other joint turns. Its poses and actions are listed; Keep pose
-  and Keep action put them on the Dex; an action's keys are a strip under it, played with another take's seed at a press.
+  a foot reaches where it is dragged, the head turns to look, any other joint turns. Its poses and actions are listed; a pose or
+  an action named (Enter) goes on the Dex, and the figure shown is kept as the view is left; an action's keys are a strip under it, played with another take's seed at a press.
   Refine… is the figure's designer ([FigureDesign]), who sees it rendered from the front, the three-quarter and the side beside
   its sheet; Act… is the animator ([FigureActing]), who writes an action from words and sees its keys.
 

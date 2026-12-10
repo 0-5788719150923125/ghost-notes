@@ -139,7 +139,7 @@ static func fixture_show(library: String) -> Dictionary:
 		if not (d is Dictionary):
 			continue
 		var thing: Dictionary = (d as Dictionary)["thing"]
-		if ThingLibrary.keep(thing, (d as Dictionary)["materials"], String((d as Dictionary).get("line", "")), true).is_empty():
+		if ThingLibrary.keep(thing, (d as Dictionary)["materials"], String((d as Dictionary).get("line", ""))).is_empty():
 			makes[role] = {"kept": String(thing["name"])}
 	var words := ActMarks.rehearsal(ActMarks.new(HandsPart.of("studio")).parse(FIXTURE))
 	var doc := {"source": FIXTURE, "title": "Audit", "format": {"makes": makes},

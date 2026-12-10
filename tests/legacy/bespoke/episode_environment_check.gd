@@ -8,12 +8,13 @@ extends Node
 ##
 ## - A table show brings the Environment card. While its episode is at its table the card lists the episode's (the control: an
 ##   episode at the desk lists the note's own).
-## - A row each for the sound's parts and the lasting air, never a burst; a sound has Test, every row Keep, none Roll.
+## - A row each for the sound's parts and the lasting air, never a burst; a sound has Test, no row Keep or Roll.
 ## - A property changed is the table's, as a hand's version, kept; the burst stays (the control: before, the level is the set
 ##   dresser's).
 ## - Unticked, an element is set aside and the table plays it no more; ticked, it plays again. Its × takes it off for good.
-## - Keep puts it in the library and its row says Kept. Added from the Dex, rain is heard on the table and fireflies drift over
-##   it; a light is refused (the table's light is its set dresser's). The Dex's shelves for a table hold no light.
+## - Every element in use is kept in the library by its name, one each, the newest of it (changed again, still one). Added from
+##   the Dex, rain is heard on the table and fireflies drift over it; a light is refused (the table's light is its set dresser's).
+##   The Dex's shelves for a table hold no light.
 ## - Test plays a sound alone and stops when pressed again (the control: the haze has none).
 ## - At the desk, where the episode has no table, the reading hears the Environment card's sound; at the table, the episode's.
 ## - Its Level stands while anything is heard round the scene, following the episode as it moves (its files watched, [signal
@@ -91,9 +92,9 @@ func _run() -> void:
 	var verbs_of := func(name: String) -> Array:
 		var r: Array = sec.rows().filter(func(x: Dictionary) -> bool: return String(x["name"]) == name)
 		return (r[0]["verbs"] as Array).map(func(v: Dictionary) -> String: return String(v["key"])) if not r.is_empty() else []
-	_ok((verbs_of.call("Wind") as Array).has("test") and (verbs_of.call("Wind") as Array).has("keep")
+	_ok((verbs_of.call("Wind") as Array).has("test") and not (verbs_of.call("Wind") as Array).has("keep")
 		and not (verbs_of.call("Wind") as Array).has("roll"),
-		"a sound has Test and Keep, and no Roll (%s)" % str(verbs_of.call("Wind")))
+		"a sound has Test, and no Keep or Roll (%s)" % str(verbs_of.call("Wind")))
 	_ok(not (verbs_of.call("Haze") as Array).has("test"), "the haze has no Test")
 
 	# A property changed
@@ -118,12 +119,17 @@ func _run() -> void:
 	_ok(sec.remove(key_of.call("Haze")).is_empty() and not _effects(ep).any(func(f: Dictionary) -> bool: return String(f["kind"]) == "fog"),
 		"its × takes the haze off the table")
 
-	# Keep, and from the Dex
-	_ok(sec.act(key_of.call("Wind"), "keep").is_empty() and EnvironmentLibrary.shelf.entries().size() == 1,
-		"Keep puts the wind in the library")
-	var wind_row: Array = sec.rows().filter(func(x: Dictionary) -> bool: return String(x["name"]) == "Wind")
-	_ok(not wind_row.is_empty() and ((wind_row[0]["verbs"] as Array).filter(func(v: Dictionary) -> bool: return String(v["key"]) == "keep")[0] as Dictionary)["label"] == "Kept",
-		"and its row says Kept")
+	# kept by name, and from the Dex
+	var named := func() -> Array:
+		return EnvironmentLibrary.shelf.entries().map(func(e: Dictionary) -> String: return String(e["name"]))
+	var wind_volume := func() -> float:
+		return float((EnvironmentLibrary.shelf.find("Wind").get("element", {}) as Dictionary).get("volume", 0.0))
+	_ok((named.call() as Array).count("Wind") == 1 and is_equal_approx(wind_volume.call(), 6.0),
+		"every element used is kept in the library by its name, the newest of it (%s)" % str(named.call()))
+	var n_kept := (named.call() as Array).size()
+	sec.set_field(key_of.call("Wind"), "volume", 3.0)
+	_ok((named.call() as Array).size() == n_kept and is_equal_approx(wind_volume.call(), 3.0),
+		"changed again, it is still one wind, as it is now")
 	_ok(sec.add("kind:rain").is_empty() and _sound(ep).has("rain"), "rain from the Dex is heard on the table")
 	_ok(sec.add("kind:fireflies").is_empty() and _effects(ep).any(func(f: Dictionary) -> bool: return String(f.get("look", "")) == "firefly"),
 		"fireflies from the Dex drift over it")

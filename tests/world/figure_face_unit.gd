@@ -12,6 +12,9 @@ extends "res://tests/unit_ok_case.gd"
 ## - JAW OPEN TURNS THE JAW by the face's `jaw.open` at its fullest; the other names are weights, held to 0..1, and the lid
 ##   channels are the lids' (CONTROL: no jawOpen leaves the jaw where it is).
 ## - AN EYE TURNS NO FURTHER THAN ITS SOCKET: a target far to the side is looked at no more than its most.
+## - AN EYE AS ITS NUMBERS SAY ([method FigureFace.ball]): `pupil_r` 0 draws no pupil and `ring` 0 an iris of one color to its
+##   edge; its iris is what glows (alpha 0), its white not; `glow` is held to its range (CONTROL: at the defaults a pupil is
+##   drawn and the iris darkens toward its edge).
 ## - A MOUTH SAYS ITS WORDS ([method FigureFace.phones_of], [method FigureFace.spoken]): timed at an even pace with a pause at a
 ##   comma; an M shuts the lips and an A opens the jaw; speaking, the mouth is the speech's and the brows the face's own, its
 ##   own smile back once the words end (CONTROL: saying nothing leaves the face as it is).
@@ -56,6 +59,18 @@ func _init() -> void:
 
 	var q := FigureFace.look(Basis.IDENTITY, Vector3.ZERO, Vector3(100, 0, 0.1), 0.6)
 	_ok(absf(q.get_angle() - 0.6) < 0.01, "an eye turns no further than its socket (%.2f)" % q.get_angle())
+
+	var bare := _eye({"iris": "#ffffff", "iris_r": 0.8, "pupil_r": 0.0, "ring": 0.0, "white": "#f2d98e"})
+	_ok(int(bare["iris"]) > 20 and int(bare["dark"]) == 0 and int(bare["off"]) == 0 and int(bare["white_glows"]) == 0,
+		"pupil_r 0 and ring 0: an iris of one color, no pupil (%d of %d off its color, %d dark), the white not glowing" % [
+			bare["off"], bare["iris"], bare["dark"]])
+	var said := _eye({"iris": "#ffffff", "iris_r": 0.8})
+	_ok(int(said["dark"]) > 0 and int(said["off"]) > int(said["dark"]),
+		"CONTROL: at the defaults a pupil is drawn (%d) and the iris darkens toward its edge (%d off its color)" % [said["dark"],
+			said["off"]])
+	_ok(FigureFace.glow_of({"eyes": {"glow": 1.5}}) == 1.5 and FigureFace.glow_of({"eyes": {"glow": 99}}) == FigureFace.GLOW_MOST
+		and FigureFace.glow_of({"eyes": {"glow": "bright"}}) == 0.0 and FigureFace.glow_of({}) == 0.0,
+		"an eye's glow is held to its range, none where it says none")
 	var phones := FigureFace.phones_of("mama, papa")
 	var vowel := 0.0
 	var gap := 0.0
@@ -86,3 +101,24 @@ func _init() -> void:
 		"after the words the face's own smile is back (%.2f)" % float(after["mouthSmileLeft"]))
 	_ok(FigureFace.spoken(smiling, a_at, []) == smiling, "CONTROL: saying nothing leaves the face as it is")
 	quit(1 if _fails > 0 else 0)
+
+
+# An eyeball of [param eyes] counted: its iris's points (alpha 0), how many of them are dark (a pupil) or off the iris's color,
+# and how many of the white's glow.
+func _eye(eyes: Dictionary) -> Dictionary:
+	var colors: PackedColorArray = FigureFace.ball({"eyes": eyes}, Vector3.ZERO)["colors"]
+	var iris := Color(String(eyes["iris"]))
+	var out := {"iris": 0, "dark": 0, "off": 0, "white_glows": 0}
+	for c in colors:
+		if c.a > 0.5:
+			continue
+		out["iris"] = int(out["iris"]) + 1
+		if c.v < 0.2:
+			out["dark"] = int(out["dark"]) + 1
+		if not Color(c.r, c.g, c.b).is_equal_approx(iris):
+			out["off"] = int(out["off"]) + 1
+	var white := Color(String(eyes.get("white", "#f4efe8")))
+	for c in colors:
+		if Color(c.r, c.g, c.b).is_equal_approx(white) and c.a < 0.5:
+			out["white_glows"] = int(out["white_glows"]) + 1
+	return out

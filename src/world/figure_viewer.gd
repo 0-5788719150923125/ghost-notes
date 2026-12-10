@@ -14,13 +14,15 @@ class_name FigureViewer
 ## What it wears is listed, each shown or hidden in the view while something else is worked on ([method show_wear]) and taken off
 ## with ×; + picks where a thing is worn and opens the Dex on the library's props to choose it ([WearShelf], [method put_on]):
 ## each change a version, and what a figure wears is always a prop of the library ([method FigureWear.kept_apart]). Under it,
-## centered: Keep figure, Refine… and Act…, and last its versions (‹ ›), as in every window that refines. Beside it, top down: its
-## name; how it is drawn (Look: clean cel, woodcut, soft cel, plain lit, [FigureLook], to set side by side); a pose to start from,
-## each hand's shape and Keep pose; a face to wear, and every shape its face has as a slider, so any expression is made by hand;
-## and an action
+## centered: Refine… and Act…, and last its versions (‹ ›), as in every window that refines. THE FIGURE SHOWN WHEN IT IS LEFT IS
+## KEPT: as the view closes or opens another figure, what it shows is a version of it in the library, the one used ([method
+## _keep_left]). Beside it, top down: its name; how it is drawn (Look: clean cel, woodcut, soft cel, plain lit, [FigureLook], to
+## set side by side); a pose to start from, each hand's shape and a pose named (Enter keeps it); a face to wear, and every shape
+## its face has as a slider, so any expression is made by hand; and an action
 ## - its keys on a strip under the view, Play (looped), Another take (the same action, another seed: never the same twice,
 ## [FigureTake]) and how much it varies, a key added where the strip stands from the pose by hand (Key here), set again (Set key)
-## or taken out, and Keep action. What it keeps is a pose or an action for every figure of its class, never for this one.
+## or taken out, and an action named (Enter keeps it). What it keeps is a pose or an action for every figure of its class, never
+## for this one.
 ##
 ## Built on a worker ([method FigureBuild.build]); drawn only while shown. Test: tests/world/figure_viewer_check.gd.
 
@@ -59,7 +61,6 @@ var _named: Label
 var _ver: Label
 var _prev: Button
 var _next: Button
-var _keep_btn: Button
 var _status: Label
 var _look_pick: OptionButton
 var _pose_pick: OptionButton
@@ -194,7 +195,6 @@ func _init() -> void:
 	var acts := Controls.row(8)
 	acts.alignment = BoxContainer.ALIGNMENT_CENTER
 	outer.add_child(acts)
-	acts.add_child(_keep_btn)
 	acts.add_child(_refine_btn)
 	acts.add_child(_act_btn)
 	var vrow := Controls.row(8)
@@ -239,6 +239,8 @@ func open_built(name: String, spec: Dictionary, kept: bool, fig: Dictionary) -> 
 
 # What it shows from now: [param name]'s [param spec], what was being built let go. Which opening this is.
 func _begin(name: String, spec: Dictionary, kept: bool) -> int:
+	if name != _name:
+		_keep_left()
 	_asked += 1
 	_drop()
 	if name != _name:
@@ -407,6 +409,15 @@ func _keep_look() -> void:
 	var why := FigureLibrary.set_look(_name, _look)
 	if not why.is_empty():
 		_say("The look is not kept: %s." % why)
+
+
+## The figure shown kept in the library as it stands, the version used ([method keep_figure]: one it is already is chosen again,
+## never kept twice): before another is opened, and as the view closes. Nothing for no figure, or a library that may not be
+## written.
+func _keep_left() -> void:
+	if _name.is_empty() or _spec.is_empty() or not Library.writable():
+		return
+	keep_figure()
 
 
 ## The figure as it stands (its look chosen) kept in the library as a version of it: "" kept, else why not.
@@ -691,11 +702,8 @@ func _build_side(side: VBoxContainer) -> void:
 	_prev = Controls.button("‹", "The version before.", func() -> void: _step(-1))
 	_next = Controls.button("›", "The version after.", func() -> void: _step(1))
 	_ver = Controls.label("", 12)
-	_keep_btn = Controls.button("Keep figure",
-		"Keep the figure as it stands, in the look chosen, in your library: a version of it.",
-		func() -> void: keep_figure())
 	_refine_btn = Controls.button("Refine…", "Work on the figure with its designer, who builds it, photographs it beside the "
-		+ "character's sheets and changes it as you ask: each change a version. A figure not kept yet is kept first.",
+		+ "character's sheets and changes it as you ask: each change a version.",
 		toggle_refine)
 	_refine_btn.toggle_mode = true
 	_act_btn = Controls.button("Act…", "Work on the action with an animator, who plays takes of it on this figure and changes "
@@ -762,10 +770,10 @@ func _build_side(side: VBoxContainer) -> void:
 	prow.add_child(Controls.button("Undo", "Step back (Ctrl+Z).", undo))
 	_pose_name = LineEdit.new()
 	_pose_name.placeholder_text = "Name a pose"
+	_pose_name.tooltip_text = "Name the pose shown and press Enter: it is in your library, for every figure."
 	_pose_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_pose_name.text_submitted.connect(func(t: String) -> void: keep_pose(t))
 	prow.add_child(_pose_name)
-	prow.add_child(Controls.button("Keep pose", "Keep this pose in your library, for every figure.",
-		func() -> void: keep_pose(_pose_name.text)))
 
 	side.add_child(_heading("Face"))
 	_face_pick = _picker(FigureTake.FACES, use_face)
@@ -809,10 +817,10 @@ func _build_side(side: VBoxContainer) -> void:
 	side.add_child(nrow)
 	_action_name = LineEdit.new()
 	_action_name.placeholder_text = "Name an action"
+	_action_name.tooltip_text = "Name the action and press Enter: it is in your library, for every figure."
 	_action_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_action_name.text_submitted.connect(func(t: String) -> void: keep_action(t))
 	nrow.add_child(_action_name)
-	nrow.add_child(Controls.button("Keep action", "Keep this action in your library, for every figure.",
-		func() -> void: keep_action(_action_name.text)))
 	var srow := Controls.row(4)
 	side.add_child(srow)
 	_say_text = LineEdit.new()
@@ -1267,6 +1275,7 @@ func _drop() -> void:
 
 
 func _close() -> void:
+	_keep_left()
 	_asked += 1
 	_drop()
 	hide()

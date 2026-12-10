@@ -7,9 +7,9 @@
 
 Written from `FOLDERS` and `UPWARD` in [docs.py](../docs.py), which holds the code to both at every `python docs.py --check`: a new reference that points up fails, and so does a listed one that is gone.
 
-Between scripts today: 1461 references inside a folder, 2950 down the stack, 0 up it.
+Between scripts today: 1464 references inside a folder, 2954 down the stack, 0 up it.
 
-Where the code is: `legacy/bespoke/` 82,223 lines, `world/` 101,609 lines, `data/` 5,178 lines of JSON. A conversion from `legacy/bespoke/` lowers the first by more than it raises the other two (next/bespoke.md).
+Where the code is: `legacy/bespoke/` 82,215 lines, `world/` 101,835 lines, `data/` 5,178 lines of JSON. A conversion from `legacy/bespoke/` lowers the first by more than it raises the other two (next/bespoke.md).
 
 ## The stack, top first
 

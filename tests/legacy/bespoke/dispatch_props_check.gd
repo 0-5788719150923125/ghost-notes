@@ -201,9 +201,10 @@ func _format_and_card() -> void:
 	_ok(choices.add("kept:tall vase").is_empty() and fmt.things()["mug"] == PropMakes.chosen({"kept": "tall vase"}),
 		"Use there chooses for the desk")
 	_ok(sec.act("role:mug", "own").is_empty() and fmt.things().is_empty(), "the desk's own takes it back")
-	_ok(sec.keep_prop("role:mug").is_empty() and not ThingLibrary.read("a mug").is_empty()
+	_ok(sec.versions_of().keep(sec.prop_of("role:mug"), sec.keep_line("role:mug")).has("name")
+		and not ThingLibrary.read("a mug").is_empty()
 		and String(ThingLibrary.read("a mug")["line"]) == String(PropMakes.ROLES["mug"]["blurb"]),
-			"Keep puts the mug on the desk in the library, said to be what the part is")
+			"the mug on the desk kept is in the library, said to be what the part is")
 	# taken off: a spare thing's × takes it off and "+ Add a prop" sets it out again; what the desk or its script works stays
 	var by_key := func(k: String) -> Dictionary:
 		for r: Variant in sec.rows():
@@ -430,8 +431,9 @@ func _format_and_card() -> void:
 	var desk_keys: Array = desk_things.offers().map(func(o: Dictionary) -> String: return String(o["key"]))
 	_ok(desk_keys.has("desk:mug") and desk_keys.has("desk:taper") and not desk_keys.has("desk:mat"),
 		"a desk's things are offered, never its mat (%s)" % str(desk_keys))
-	_ok(desk_things.keep_prop("desk:cactus").is_empty() and not ThingLibrary.read("a cactus").is_empty(),
-		"and one is kept in the library from its 3D view")
+	_ok(desk_things.versions_of().keep(desk_things.prop_of("desk:cactus"), desk_things.keep_line("desk:cactus")).has("name")
+		and not ThingLibrary.read("a cactus").is_empty(),
+		"and one is kept in the library")
 	sec.settle()
 	alone.settle()
 	desk_things.settle()

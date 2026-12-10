@@ -16,10 +16,9 @@ extends Node
 ## - The designer is told the prop as the version it begins from reads, this ask alone (never the one that made that version) and
 ##   the prop language; rendering, a scene that dresses the prop tells it what it works on it, and what the draft lacks of that,
 ##   and offers no place (the control: a prop in no scene is told of none).
-## - In the 3D view: a seen prop refined is held as a draft, never kept - the library lists nothing new, the seen one says nothing
-##   kept, an agent's search finds nothing, and the view offers Keep - and the version made is shown, 2 of 2, not yet used; Keep
-##   there keeps it with both versions (the Dex then has one jug, the seen one says so, the view says Kept), and its rows have no
-##   Keep; using a seen prop for a desk's part holds it as a draft too, never kept; stepping back shows the first; the version
+## - In the 3D view: a seen prop refined is kept with its versions - the library lists it, the Dex shows one jug (the seen one not
+##   again), an agent's search finds it, and there is no Keep - and the version made is shown, 2 of 2, not yet used; using a seen
+##   prop for a desk's part keeps it too; stepping back shows the first; the version
 ##   shown when the view is left (closed, or opened on another prop) is the prop - only opened and closed, nothing changes (the
 ##   control). There is no button for it. The Dispatch desk's terminal offers Refine; the control, a prop with
 ##   no parts, offers none.
@@ -37,7 +36,7 @@ extends Node
 ##   again writes nothing); a Dispatch desk's part refined is played by the prop kept from it, its terminal too, and a version
 ##   used that has lost its screen is said to (the desk's own plays it); a Letter desk's thing refined is played by the version
 ##   used, and its Desk's own puts its role's own prop back (the control); its Choose… offers its own and the props kept, Use
-##   playing one (the control: the mat, no role, offers none), never a draft; every thing a desk sets out is handed to its picture
+##   playing one (the control: the mat, no role, offers none); every thing a desk sets out is handed to its picture
 ##   as written and builds (the control: as the desk built it, made safe once already, some come back empty).
 
 const ROOT := "user://prop_refine_check"
@@ -282,10 +281,9 @@ func _viewer() -> void:
 	var made := _turn(viewer._kept, "make it taller", TALLER)
 	for i in 30:
 		await get_tree().process_frame
-	_ok(ThingLibrary.names().size() == before and ThingLibrary.versions("jug").size() == 2
-		and bool(ThingLibrary.read("jug")["draft"])
+	_ok(ThingLibrary.names().size() == before + 1 and ThingLibrary.versions("jug").size() == 2
 		and int(made.get("index", -1)) == 1 and PropDesign.open_now("jug"),
-		"refined in a conversation docked into the view, it is held as a draft with its versions, never kept (%s)"
+		"refined in a conversation docked into the view, it is kept in the library with its versions (%s)"
 			% str(ThingLibrary.names()))
 	_ok(viewer._steps.visible and viewer._ver.text == "2 / 2" and ThingLibrary.used_of(ThingLibrary.read("jug")) == 0,
 		"the version made is shown, 2 of 2, not yet used (%s)" % viewer._ver.text)
@@ -293,19 +291,9 @@ func _viewer() -> void:
 	var seen_offer: Array = lib.offers().filter(func(o: Dictionary) -> bool: return String(o["key"]) == seen_key)
 	var jug_tiles := func() -> Array:
 		return lib.offers().filter(func(o: Dictionary) -> bool: return String(o["shelf"]) == "kept" and String(o["name"]).begins_with("jug"))
-	_ok(not seen_offer.is_empty() and not String(seen_offer[0]["line"]).contains("in your library")
-		and (jug_tiles.call() as Array).is_empty()
-		and ThingLibrary.search("jug").is_empty() and not (seen_offer[0] as Dictionary).has("verbs"),
-		"the seen jug says nothing kept and has no Keep, the Dex has no jug, and an agent's search finds none")
-	_ok(viewer._keep_btn.visible and not viewer._keep_btn.disabled and viewer._keep_btn.text == "Keep", "the view offers Keep")
-	viewer.keep_prop()
-	lib.refresh()
-	seen_offer = lib.offers().filter(func(o: Dictionary) -> bool: return String(o["key"]) == seen_key)
-	_ok(not bool(ThingLibrary.read("jug")["draft"]) and ThingLibrary.versions("jug").size() == 2
-		and (jug_tiles.call() as Array).size() == 1
-		and String(seen_offer[0]["line"]).contains("in your library") and viewer._keep_btn.disabled and viewer._keep_btn.text
-			== "Kept",
-		"Keep keeps it with both versions: the Dex has one jug, the seen one says so, the view says Kept")
+	_ok(seen_offer.is_empty() and (jug_tiles.call() as Array).size() == 1 and not ThingLibrary.search("jug").is_empty()
+		and not "_keep_btn" in viewer,
+		"the Dex shows one jug, the library's (the seen one is not shown again), an agent's search finds it, and there is no Keep")
 	viewer.step(-1)
 	_ok(viewer._shown == 0 and viewer._ver.text == "1 / 2" and ThingLibrary.used_of(ThingLibrary.read("jug")) == 0,
 		"stepping back shows the first, the one used; a step uses nothing")
@@ -334,8 +322,8 @@ func _viewer() -> void:
 		chose.merge(c, true)
 		return "", func() -> Dictionary: return {})
 	_ok(not bowl_key.is_empty() and makes.add(bowl_key).is_empty() and String(chose.get("kept", "")) == "bowl of salt"
-		and bool(ThingLibrary.read("bowl of salt")["draft"]) and not ThingLibrary.names().has("bowl of salt"),
-		"a seen prop chosen for a desk's part plays it as a draft, never kept (%s)" % str(chose))
+		and ThingLibrary.names().has("bowl of salt"),
+		"a seen prop chosen for a desk's part plays it, kept in the library (%s)" % str(chose))
 	shelf_lib.settle()
 	viewer.open(lib, kept_key, "jug")
 	viewer.step(1)
@@ -562,10 +550,10 @@ func _scenes() -> void:
 	var keys: Array = pick.offers().map(func(o: Dictionary) -> String: return String(o["key"])) if pick != null else []
 	var kept_keys := keys.filter(func(k: String) -> bool: return k.begins_with("kept:"))
 	var other := String(kept_keys[0]) if not kept_keys.is_empty() else ""
-	_ok(pick is MakeShelf and keys.has("own") and not other.is_empty() and not keys.has("kept:" + ck)
+	_ok(pick is MakeShelf and keys.has("own") and not other.is_empty()
 		and pick.add(other).is_empty()
 		and rows.desk_makes().get("pencil") == PropMakes.chosen({"kept": other.substr(5)}) and dsec.choices("mat") == null,
-		"a desk's thing's Choose… offers its own and the props kept, never a draft, Use playing one (the control: the mat, no role, has none) (%s)" % str(keys))
+		"a desk's thing's Choose… offers its own and the props kept, Use playing one (the control: the mat, no role, has none) (%s)" % str(keys))
 	dsec.settle()
 	rows.free()
 	ed.free()

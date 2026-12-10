@@ -9,7 +9,7 @@ extends "res://tests/check_case.gd"
 ##   prop under `prop` without its name, its own name and line beside, the one used `used`.
 ## - Read again it is the prop it was: its name, line, former names, the version used and its thing, every version's hash, note,
 ##   maker, time, name and line; its former name still finds it, and the file it was is moved aside.
-## - A prop never refined is one version, itself; a draft stays a draft.
+## - A prop never refined is one version, itself; one written as a draft is kept like any other.
 ## - A file that holds no prop is left and said (control: nothing is made of it), and so is one whose folder is there already; a
 ##   prop that would read otherwise is said (control: one changed is told apart).
 
@@ -57,8 +57,8 @@ func _initialize() -> void:
 
 	said = PropRewrite.rewrite(dir.path_join("bare-block.json"))
 	var block := ThingLibrary.read("bare block")
-	_ok(said.begins_with("rewritten") and (block.get("versions", []) as Array).size() == 1 and bool(block.get("draft", false))
-		and not ThingLibrary.names().has("bare block"), "a prop never refined is one version, itself, and a draft stays one (%s)"
+	_ok(said.begins_with("rewritten") and (block.get("versions", []) as Array).size() == 1
+		and ThingLibrary.names().has("bare block"), "a prop never refined is one version, itself, and a draft is kept (%s)"
 		% said)
 
 	said = PropRewrite.rewrite(dir.path_join("no-prop.json"))

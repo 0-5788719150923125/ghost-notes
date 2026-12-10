@@ -12,16 +12,14 @@ class_name PropViewer
 ## the one on screen when the view closes, or opens another prop, is made the one used ([method keep_shown]) and the section it
 ## was opened from follows ([method PropSection.refined]) - never on each step, which would write the table again for every
 ## version passed. Refine… is a conversation with the prop's designer, docked into this view and begun on the version shown
-## ([method PropVersions.refine_toggle]): a prop not kept yet is held as a draft first (its versions' home, never in the library),
-## and each turn runs on whether or not the view stays open ([PropRefining]) - the view says what the designer is doing while it
-## is on that prop, with Stop, and may close or turn to another prop to refine it too; a version a turn makes is shown when the
-## view is on the prop, the prop if it is still shown when the view is left. KEEP IS HERE, never on a card's row: it puts the
-## prop in the library with every version it has, through the section it was opened from ([method PropSection.keep_prop]), and
-## says Kept once it is.
+## ([method PropVersions.refine_toggle]): a prop not in the library yet is kept first, and each turn runs on whether or not the
+## view stays open ([PropRefining]) - the view says what the designer is doing while it is on that prop, with Stop, and may close
+## or turn to another prop to refine it too; a version a turn makes is shown when the view is on the prop, the prop if it is still
+## shown when the view is left. There is no Keep: every prop made is in the library.
 ##
 ## THE NAME AT ITS TOP IS THE VERSION SHOWN'S: what an agent called it where its refinement made it something else, or the prop's.
-## A kept prop's name is typed over to rename the version shown ([method name_shown]); the prop takes a version's name when that
-## version is used, at once where it is the one used already.
+## Its name is typed over to rename the version shown ([method name_shown]), keeping it first where it is not in the library; the
+## prop takes a version's name when that version is used, at once where it is the one used already.
 
 ## Its size, at most, against the room beside the panel.
 const SIZE := Vector2i(760, 660)
@@ -58,7 +56,6 @@ var _prev: Button
 var _next: Button
 var _ver: Label
 var _refine_btn: Button
-var _keep_btn: Button
 var _stop_btn: Button
 var _status: Label
 var _steps: HBoxContainer        # its versions stepped through, under its buttons
@@ -157,7 +154,6 @@ func _init() -> void:
 	_refine_btn.toggle_mode = true
 	_stop_btn = _bar_button(bar, "Stop", "Give up the refining under way: nothing is added.", stop_refining)
 	_stop_btn.visible = false
-	_keep_btn = _bar_button(bar, "Keep", "Keep it in your library, to use on any scene.", keep_prop)
 	_bar_button(bar, "Set straight",
 		"Put it back as it opened: upright, seen from a little above its front, whole in the window.", set_straight)
 	_status = Label.new()
@@ -437,6 +433,8 @@ func _follow(h: String) -> void:
 ## Nothing where it is unchanged, or the prop is not kept (its name is the scene's).
 func name_shown(to: String) -> void:
 	var named := to.strip_edges()
+	if _kept.is_empty() and not named.is_empty() and named != _name and not _held():
+		return
 	if _pv == null or _kept.is_empty() or _shown < 0 or named.is_empty() or named == _shown_name():
 		_named.text = _shown_name()
 		return
@@ -452,20 +450,6 @@ func name_shown(to: String) -> void:
 		else ("Renamed %s." % named if used else "Version %d is called %s: the prop takes the name if you close this on it."
 		% [_shown + 1, named]))
 	_named.text = _shown_name()
-	_show_versions()
-
-
-## The prop kept in the library, with every version it has (a person's choice: refining or choosing it keeps nothing), through the
-## section it was opened from, which says what it is.
-func keep_prop() -> void:
-	if not (_sec is PropSection):
-		return
-	var err := (_sec as PropSection).keep_prop(_key)
-	if err.is_empty() and _pv != null:
-		var now := _pv.name_of((_sec as PropSection).prop_of(_key))
-		if not now.is_empty():
-			_kept = now
-	_say(err if not err.is_empty() else "Kept in your library as %s." % (_kept if not _kept.is_empty() else _name))
 	_show_versions()
 
 
@@ -489,14 +473,14 @@ func open_refine() -> void:
 		toggle_refine()
 
 
-## The prop shown held where its versions are kept - as a draft where it is not kept yet, never in the library: whether it is.
+## The prop shown held where its versions are kept - kept in the library where it is not yet: whether it is.
 func _held() -> bool:
 	if _pv == null or not (_sec is PropSection):
 		_say("This cannot be refined.")
 		return false
 	if not _kept.is_empty():
 		return true
-	var k := _pv.keep((_sec as PropSection).prop_of(_key))
+	var k := _pv.keep((_sec as PropSection).prop_of(_key), (_sec as PropSection).keep_line(_key))
 	if k.has("error"):
 		_say("Not refined: %s." % String(k["error"]))
 		return false
@@ -592,25 +576,19 @@ func _index_of_row() -> int:
 func _show_versions() -> void:
 	if _prev == null:
 		return
-	_named.editable = _pv != null and not _kept.is_empty()
+	var can := _pv != null and _sec is PropSection and _pv.refinable((_sec as PropSection).prop_of(_key))
+	_named.editable = can and (not _kept.is_empty() or _pv.name_of((_sec as PropSection).prop_of(_key)).is_empty())
 	_named.tooltip_text = "The version shown's name. Type over it to rename it: the prop takes the name when this version is the one it uses." \
-		if _named.editable else "Its name in this scene. Keep it in your library, or refine it, to rename it."
+		if _named.editable else "Its name in this scene."
 	var vs := _pv.list(_kept) if _pv != null and not _kept.is_empty() else []
 	var many := vs.size() > 1
 	_steps.visible = many
-	var can := _pv != null and _sec is PropSection and _pv.refinable((_sec as PropSection).prop_of(_key))
 	var own := _sec is PropSection and (_sec as PropSection).refines(_key)
 	_refine_btn.disabled = not (can or own)
 	_refine_btn.set_pressed_no_signal(_pv != null and not _kept.is_empty() and _pv.refine_open(_kept))
 	_refine_btn.tooltip_text = ("Talk with its designer about the version shown - a part's shape, a size, a color: each "
 		+ "change it makes is a new version beside the others.") if can else ("Have an agent change it as you say." if own
 		else "This is built by code, not written as parts, so it cannot be refined.")
-	var kept := _pv != null and not _kept.is_empty() and _pv.kept(_kept)
-	_keep_btn.visible = can
-	_keep_btn.disabled = kept
-	_keep_btn.text = "Kept" if kept else "Keep"
-	_keep_btn.tooltip_text = ("In your library as %s, with every version." % _kept) if kept \
-		else "Keep it in your library, with every version it has, to use on any scene."
 	if not many:
 		return
 	var used := _pv.used(_kept)

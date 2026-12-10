@@ -388,8 +388,10 @@ prompt:
           THE LIBRARY holds props kept from earlier tables, each built and proven, and costs no look to put. A full table is
           quickest dressed from it: ask `library` for each kind of thing this table needs, in a few words, before you make one;
           put a kept one with {"kept": its name} wherever it belongs in this table's world - a kept prop may stand on or hold
-          another, as any thing can - and make the thing yourself where nothing kept fits. Choose this table's own from it, never
-          the same few every time.
+          another, as any thing can - and look at it before you build round it. Make it this table's own where it should be:
+          `colors` {"its material": "#rrggbb"} recolors it and blueprint's `scale` sizes it, here only. Make the thing yourself
+          where nothing kept fits, under a name of its own that says what it is. Choose this table's own from it, never the same
+          few every time.
   # A SURFACE PAINTED: the paints are things on the table, each taken up from where it stands
   - when: painted
     say: >-
@@ -685,7 +687,8 @@ tools:
     args:
       things: >-
         things, each {name, why, group, parts} - and, if you know it yet, `at` [x, z], `turn` and `on` (the thing it rests on or
-        in); or {kept, name, at, turn, on} to put a prop from the library by its name, as it was kept
+        in); or {kept, name, at, turn, on, colors} to put a prop from the library by its name, as it was kept (`colors` a color
+        for any of its materials, by the names library gives, on this table only)
       materials: "materials by name, each {kind, color, ...}"
       effects: "the air: fog, motes, bursts and drifts, each {name, kind, ...}"
       idea: "two or three sentences: this table, and the host who set it"

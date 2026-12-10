@@ -1,13 +1,13 @@
 extends PropSection
 class_name DispatchProps
 
-## DispatchProps - the Dispatch desk's things as props ([DispatchSet]): on a note's Props card, an entry for
-## every thing the desk works - the terminal, the phones, the radar, the mug... - each a role any make can play ([PropMakes]):
-## Choose… opens the Dex on its makes ([MakeShelf]), Desk's own puts the desk's back, Keep puts the one on the desk in the
-## library, and its picture opens it in 3D, where it is refined into versions the desk follows ([method refined]). A spare thing's
-## × takes it off the desk ([constant DispatchSet.SPARE], unless the script works it); "+ Add a prop" opens the Dex on what was
-## taken off, Use setting it out again. Every other thing's × stands grayed: the desk works it. Opened with no note (the Dex on
-## its own), it is a shelf of them all as the first desk draws them, to look at in 3D and keep.
+## DispatchProps - the Dispatch desk's things as props ([DispatchSet]): on a note's Props card, an entry for every thing the desk
+## works - the terminal, the phones, the radar, the mug... - each a role any make can play ([PropMakes]): Choose… opens the Dex on
+## its makes ([MakeShelf]), Desk's own puts the desk's back, and its picture opens it in 3D, where it is refined into versions the
+## desk follows ([method refined]). A spare thing's × takes it off the desk ([constant DispatchSet.SPARE], unless the script works
+## it); "+ Add a prop" opens the Dex on what was taken off, Use setting it out again. Every other thing's × stands grayed: the
+## desk works it. Opened with no note (the Dex on its own), it is a shelf of them all as the first desk draws them, to look at in
+## 3D and keep.
 ##
 ## Above them stand the desk itself ([DispatchDesk]) and the hollow's roots ([Roots]): each a prop of properties a person
 ## sets or Roll draws from a number of its own, kept in the block's `desk` and `roots` (Desk's own: back to how the desk's number

@@ -9,10 +9,11 @@ class_name DeliveryLab
 ## faint, what is heard on the words picked as a script's mark to its paragraph's end says it - eased in, shaped, let go after
 ## ([method _show_heard], [method DeliveryBank.share]) - its shape, the
 ## acts on its last word each with its degree and the pitch it draws across its word, its stress; REFINED by a designer who hears
-## it ([DeliveryDesign], [TextRefine]); and KEPT for every note ([DeliveryLibrary]).
+## it ([DeliveryDesign], [TextRefine]); every change kept for every note under the delivery's name ([DeliveryLibrary], [method
+## DeliverySection.publish]): a different delivery is a different name.
 ##
-## A hand's change is the note's version at once ([method KeptVersions.set_hand]: a run of moves is one version, a designer's
-## turn another), heard from the next Test; the versions are picked at the bottom, and "As it comes" says it as the library or the
+## A hand's change is a version at once ([method KeptVersions.set_hand]: a run of moves is one version, a designer's turn
+## another), heard from the next Test; the versions are picked at the bottom, and "As it comes" says it as the library or the
 ## bank does again. A name of the note's own is named and said what it is here (the agents writing the script are told).
 
 const AXIS_H := 64.0
@@ -55,7 +56,7 @@ var _status: Label
 var _spec := {}                   # the delivery as the controls show it
 var _syncing := false
 var _hearing: DeliveryHearing
-var _last_wav := ""               # the last take heard as said: what Keep puts beside it
+var _last_wav := ""               # the last take heard as said: kept beside it in the library
 var _playing := ""                # "said" or "plain" while a test of this Lab's plays
 var _refine: TextRefine
 var _refine_btn: Button = null    # its Refine button, a toggle
@@ -263,7 +264,6 @@ func _init(owner: DeliverySection, name_: String) -> void:
 	_refine_btn = _button("Refine…", "Ask a designer for a change in your words: it changes the numbers, hears the words said with them against plain, and leaves a new version.", func() -> void: _open_refine())
 	_refine_btn.toggle_mode = true
 	bar.add_child(_refine_btn)
-	bar.add_child(_button("Keep", "Keep it in your library as it stands here: under a bank name it is said this way in every note that says it; under a name of its own it is a word every script may say.", _keep))
 	bar.add_child(_button("As it comes",
 		"Said as your library or the bank says it again: this note's tuning set by (its versions stay, to pick again).",
 		_as_it_comes))
@@ -591,7 +591,8 @@ func spec_now() -> Dictionary:
 	return out
 
 
-## A hand's change: the controls as they stand made the note's version ([method KeptVersions.set_hand]) and said from now on.
+## A hand's change: the controls as they stand made a version ([method KeptVersions.set_hand]) and said from now on, in every note
+## ([method DeliverySection.publish]).
 func _edited() -> void:
 	if _syncing:
 		return
@@ -601,8 +602,7 @@ func _edited() -> void:
 		_say("This session cannot keep the note's versions: the change is shown, not kept.")
 		return
 	_spec = spec
-	section._entry(delivery)["tuned"] = true
-	section._settle(delivery)
+	section.publish(delivery, spec)
 	_syncing = true
 	_fill_versions("tuned")
 	_syncing = false
@@ -614,8 +614,7 @@ func put(spec: Dictionary, note: String, by: String) -> String:
 	var dir := section.cast.delivery_folder(delivery)
 	if DeliveryLibrary.versions.add(dir, spec, note, by) < 0:
 		return "this session cannot keep the note's versions"
-	section._entry(delivery)["tuned"] = true
-	section._settle(delivery)
+	section.publish(delivery, spec)
 	if visible:
 		load_spec()
 	return ""
@@ -634,20 +633,6 @@ func _version_picked(i: int) -> void:
 func _as_it_comes() -> void:
 	_say(section.act(delivery, "stock"))
 	load_spec()
-
-
-func _keep() -> void:
-	var about_ := String((section.cast.deliveries.get(delivery, {}) as Dictionary).get("about", ""))
-	var err := DeliveryLibrary.keep(delivery, spec_now(), about_ if not about_.is_empty() else DeliveryBank.blurb_of(delivery),
-		_last_wav)
-	if not err.is_empty():
-		_say("Not kept: " + err)
-		return
-	# kept as it stands: the note follows the library now, its versions kept beside it
-	section._entry(delivery).erase("tuned")
-	section._settle(delivery)
-	load_spec()
-	_say("Kept in your library as \"%s\": every note that says it says it this way, unless it tunes its own." % delivery)
 
 
 func _renamed() -> void:
@@ -701,6 +686,8 @@ func _measure() -> void:
 		_say("Not measured: " + String(got["error"]))
 		return
 	_last_wav = String((got["wavs"] as Array)[0]) if not (got["wavs"] as Array).is_empty() else ""
+	if not _last_wav.is_empty() and not DeliveryLibrary.shelf.find(delivery).is_empty():
+		section.publish(delivery, spec_now(), _last_wav)
 	_heard.text = String(got["text"])
 	_heard.visible = true
 	_say("")

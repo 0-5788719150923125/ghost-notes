@@ -137,9 +137,10 @@ func _run() -> void:
 		return (row[0]["verbs"] as Array).map(func(v: Dictionary) -> String: return String(v["key"])) if not row.is_empty() else []
 	_ok(not (verbs_of.call("thing:cup") as Array).has("always") and (verbs_of.call("thing:cup") as Array).has("select"),
 		"a used row offers Select, never Always")
-	_ok(not (verbs_of.call("thing:cup") as Array).has("keep"), "a row has no Keep: a prop is kept from its 3D view")
-	_ok(sec.keep_prop("thing:cup").is_empty() and ThingLibrary.names() == ["cup"],
-		"Keep in its 3D view puts it in the library (%s)" % str(ThingLibrary.names()))
+	_ok(not (verbs_of.call("thing:cup") as Array).has("keep"), "a row has no Keep")
+	_ok(sec.versions_of().keep(sec.prop_of("thing:cup"), sec.keep_line("thing:cup")).has("name") and ThingLibrary.names()
+		== ["cup"],
+		"kept, it is in the library (%s)" % str(ThingLibrary.names()))
 	sec.library.refresh()
 	var kept_row: Dictionary = sec.rows().filter(func(r: Dictionary) -> bool: return String(r["key"]) == "thing:cup")[0]
 	_ok(String(kept_row["line"]).contains("in your library"), "and its row says it is in your library (%s)"

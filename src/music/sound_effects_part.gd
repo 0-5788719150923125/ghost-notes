@@ -1,12 +1,12 @@
 extends VBoxContainer
 class_name SoundEffectsPart
 
-## SoundEffectsPart - the Sound card's sound effects: every sound the note's `<!-- sound: words -->` marks ask
-## for, an entry each ([EntryCard]), made by the note's Sound designer ([NoteAgents]). An entry says what its sound is now (not
-## made, its length and how it fades, the designer at work) and, opened, Test (heard alone), its versions (the one picked plays),
-## Refine… (a conversation with the designer, [TextRefine]), Make again, Keep (to the library's Sounds shelf) and From the Dex… (a
-## kept sound used as a new version). Each sound not yet made is a row of the Pipeline card's ([method rows]); Generate makes them
-## ([method make_missing]). Its × stands grayed: a sound is there because its mark is, and goes with it.
+## SoundEffectsPart - the Sound card's sound effects: every sound the note's `<!-- sound: words -->` marks ask for, an entry each
+## ([EntryCard]), made by the note's Sound designer ([NoteAgents]). An entry says what its sound is now (not made, its length and
+## how it fades, the designer at work) and, opened, Test (heard alone), its versions (the one picked plays), Refine… (a
+## conversation with the designer, [TextRefine]), Make again and From the Dex… (a sound in the library used as a new version).
+## Every sound made is in the library ([SoundDesign]). Each sound not yet made is a row of the Pipeline card's ([method rows]);
+## Generate makes them ([method make_missing]). Its × stands grayed: a sound is there because its mark is, and goes with it.
 ##
 ## A part of the Sound card: the card hands it the note's words ([method refresh]).
 
@@ -183,10 +183,7 @@ func _fill(e: EntryCard, key: String, words: String) -> void:
 				_player.volume_db = float(db))
 	level.read_only = SoundEffects.versions(key).is_empty()
 	o.add_child(level)
-	var keep := _button("Keep", "Keep this sound in your library, to use on any note (the Dex's Sounds shelf).", func() -> void: _keep(key, words))
-	keep.disabled = wav.is_empty()
-	row2.add_child(keep)
-	row2.add_child(_button("From the Dex…", "Use a sound kept in your library as this sound's new version.", func() -> void: _from_dex(key, words)))
+	row2.add_child(_button("From the Dex…", "Use a sound in your library as this sound's new version.", func() -> void: _from_dex(key, words)))
 
 
 func _test(key: String) -> void:
@@ -216,12 +213,6 @@ func _refine(key: String, words: String, button: BaseButton = null) -> void:
 		add_child(r)
 		_refines[key] = r
 	r.toggle(self, button)
-
-
-func _keep(key: String, words: String) -> void:
-	var why := SoundLibrary.keep(SoundLibrary.name_for(words), words, SoundEffects.patch_of(key),
-		String(SoundEffects.made(key).get("wav", "")))
-	noted.emit("⚠  " + why if not why.is_empty() else "✓  Kept in your library: %s" % SoundLibrary.name_for(words))
 
 
 func _from_dex(key: String, words: String) -> void:

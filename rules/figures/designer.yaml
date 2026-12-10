@@ -53,16 +53,18 @@ system:
     A tint's, a mark's or a bind's `at` may be a landmark, `{"joint": "eye_l", "off": [x, y, z]}` - that joint's place moved
     by `off` centimeters - so it stays on the feature when the body's joints or measures change: write a face's paint so.
   - >-
-    `face`: what moves on the head piece (the piece with `fit` "head"). `eyes`: `{r, iris, iris_r, pupil_r, white}` - each eyeball
-    of radius `r` on the `eye_l` joint, its iris and pupil a share of its front. `lids`: `{color, open}` - each lid a shell over its
-    eye, `open` how far up it stands (0.2 sleepy, 0.45 wide). `jaw`: `{open}` the degrees it drops at its widest. `shapes`: the
-    expressions the face is made of, each named as ARKit names a face's blendshapes - `mouthSmile`, `mouthFrown`, `mouthPucker`,
-    `mouthFunnel`, `mouthClose`, `mouthPress`, `mouthStretch`, `mouthRollLower`, `mouthUpperUp`, `browInnerUp`, `browDown`,
-    `browOuterUp`, `cheekSquint`, `noseSneer`, `cheekPuff`, `eyeWide` or any name of your own - each `{moves: [...], sides,
-    mirror}`: its moves as a piece's are written, `sides`: true makes it twice, `NameLeft` on the left and `NameRight` its mirror;
-    `mirror`: true one shape on both sides at once. A shape is a whole pose of the face at its fullest; the face mixes them. Build
-    as many as the character's face needs to act - a big face, a wry mouth, a twitching nose - and fine detail by many small moves.
-    The faces actions wear name these shapes ({{faces}}), with `jawOpen`.
+    `face`: what moves on the head piece (the piece with `fit` "head"). `eyes`: `{r, iris, iris_r, pupil_r, ring, glow, white}` -
+    each eyeball of radius `r` on the `eye_l` joint, its iris and pupil a share of its front (`pupil_r` 0 for none), `ring` how
+    much darker the iris grows to its edge (0 none, 1 black; 0.45 unless said), `glow` how brightly the iris shines (0 none, 1
+    twice its color, unshaded, up to 4). `lids`: `{color, open}` - each lid a shell over its eye, `open` how far up it stands (0.2
+    sleepy, 0.45 wide). `jaw`: `{open}` the degrees it drops at its widest. `shapes`: the expressions the face is made of, each
+    named as ARKit names a face's blendshapes - `mouthSmile`, `mouthFrown`, `mouthPucker`, `mouthFunnel`, `mouthClose`,
+    `mouthPress`, `mouthStretch`, `mouthRollLower`, `mouthUpperUp`, `browInnerUp`, `browDown`, `browOuterUp`, `cheekSquint`,
+    `noseSneer`, `cheekPuff`, `eyeWide` or any name of your own - each `{moves: [...], sides, mirror}`: its moves as a piece's are
+    written, `sides`: true makes it twice, `NameLeft` on the left and `NameRight` its mirror; `mirror`: true one shape on both
+    sides at once. A shape is a whole pose of the face at its fullest; the face mixes them. Build as many as the character's face
+    needs to act - a big face, a wry mouth, a twitching nose - and fine detail by many small moves. The faces actions wear name
+    these shapes ({{faces}}), with `jawOpen`.
   - >-
     `wears`: what the figure wears and carries, each a thing of its own, swapped as a doll is dressed: `{slot, prop, side, at,
     turn, scale, layer}` with `prop` a prop kept in the library by its name, or `thing` a prop written in place: `{"thing": {"name",

@@ -21,7 +21,7 @@ class_name PropsCard
 ## The facet each list of a section's things is shown with ([method _with_facets]).
 const FACET_LISTS := {"lit": "light", "heard": "heard"}
 ## What the card is for, on its title bar and its chip ([member Card.blurb]).
-const BLURB := "What the scene uses: untick a prop to set it aside, click a picture to turn it in 3D - to refine it, or Keep it to use again - and add props from your library."
+const BLURB := "What the scene uses: untick a prop to set it aside, click a picture to turn it in 3D and refine it, and add props from your library: every prop made is in it."
 const POLL := 60              # frames between looks
 ## How large a row's picture is drawn (pixels).
 const PICTURE := Vector2(88, 66)

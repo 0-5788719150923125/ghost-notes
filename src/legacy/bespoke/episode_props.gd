@@ -11,9 +11,8 @@ class_name EpisodeProps
 ##              takes it off the table.
 ##   Used the things in `table.json`, each ticked: unticked, it moves to the table's `aside` list, which nothing stands and no
 ##              agent reads - the table is a hand's version then (kept, passed by Generate) and the work blocked on it goes stale
-##              ([method EpisodeCard._hand_write]). Select picks it on the stage; Keep, in the 3D view its picture opens
-##              ([PropViewer], [method PropSection.keep_prop]), puts the thing in the library ([ThingLibrary]), and the row then
-##              says so.
+##              ([method EpisodeCard._hand_write]). Select picks it on the stage; every thing the set dresser
+##              made is in the library ([ThingLibrary], [method ThingLibrary.keep_table]).
 ##   Set aside  the `aside` list, each unticked: ticked, it is used again.
 ##
 ## An entry's × takes the thing off the table for good, from either list, as a hand's version too.
@@ -31,8 +30,8 @@ class_name EpisodeProps
 ## The kept ornaments and textures its things wear ([OrnamentLibrary]) stand under Surfaces worn, each with
 ## Refine… and its versions ([OrnamentDesign]): every prop wearing one follows the version used.
 ##
-## A game told in sticker pages (next/tabletop.md) adds two more, Keep alone on each, so a night's drawings are drawn the same on
-## the next ([StickerLibrary]):
+## A game told in sticker pages (next/tabletop.md) adds two more, each kept in the library as it is drawn, so a night's drawings
+## are drawn the same on the next ([StickerLibrary], [method TableProducer._keep_sticker]):
 ##
 ##   Characters  each character and thing its pages drew, by its model, with how many poses it has
 ##   Sets        each place its pages stand in
@@ -45,12 +44,12 @@ const GROUPS := [
 	{"key": "table", "label": "Used", "tip": "What this episode's table uses. Untick one to set it aside: the table is then yours, and the work done on it is blocked again on Generate."},
 	{"key": "aside", "label": "Set aside", "tip": "Taken off this episode's table and kept here: tick one to use it again."},
 	{"key": "board", "label": "The land",
-		"tip": "The places modeled on this game's board. Open one and Keep it to find it again on another night."},
+		"tip": "The places modeled on this game's board, each in your library to find again on another night."},
 	{"key": "figures", "label": "Figures",
-		"tip": "The figures modeled for this game. Open one and Keep it to find it again on another night."},
-	{"key": "cast", "label": "Characters", "tip": "Who and what this episode's pictures drew, each painted once and stuck on every page they are in. Keep one to draw it the same on another night."},
+		"tip": "The figures modeled for this game, each in your library to find again on another night."},
+	{"key": "cast", "label": "Characters", "tip": "Who and what this episode's pictures drew, each painted once and stuck on every page they are in, and kept in your library: another night draws them the same."},
 	{"key": "sets", "label": "Sets",
-		"tip": "The places this episode's pictures stand in, each painted once. Keep one to use it again on another night."},
+		"tip": "The places this episode's pictures stand in, each painted once and kept in your library to use again."},
 	{"key": "ornaments", "label": "Surfaces worn", "tip": "The ornaments and textures from your library this episode's things wear. Refine one, or step through its versions: every prop wearing it follows."},
 ]
 ## What a row's tick says on hover.
@@ -262,9 +261,6 @@ func _sticker_rows() -> Array:
 				line.append("in your library")
 			out.append({"key": "%s:%s" % ["char" if kind == "model" else "stick", name], "name": name, "line": " - ".join(line),
 				"tip": String(e.get("looks", name)), "group": "cast", "picture": _thumbs.of(ep.file_of(st)),
-				"verbs": [{"key": "keep", "label": "Kept" if kept else "Keep", "off": kept,
-					"tip": "In your library: a later night that draws %s draws it this way." % name if kept
-						else "Keep it in your library, with every pose drawn of it, to draw it the same on another night."}],
 				"remove_off": "Draw it again from its row on the Pipeline card."})
 	var sets: Array = g.get("sets", [])
 	for i in sets.size():
@@ -276,43 +272,8 @@ func _sticker_rows() -> Array:
 		out.append({"key": "set:" + name, "name": name, "line": "in your library" if kept else "",
 			"tip": String((sets[i] as Dictionary).get("looks", name)),
 			"group": "sets", "picture": _thumbs.of(ep.file_of(st)),
-			"verbs": [{"key": "keep", "label": "Kept" if kept else "Keep", "off": kept,
-				"tip": "In your library." if kept else "Keep it in your library, to use again on another night."}],
 			"remove_off": "Paint it again from its row on the Pipeline card."})
 	return out
-
-
-## Sticker row [param kind]:[param name] kept in the library: a character or thing with every pose drawn of it, or a set. "" done,
-## else why not.
-func _keep_sticker(kind: String, name: String) -> String:
-	var ep := card._episode
-	if ep == null or not ep.composed():
-		return "this episode draws no sticker pages"
-	var g := ep.game()
-	if kind == "set":
-		var sets: Array = g.get("sets", [])
-		for i in sets.size():
-			if String((sets[i] as Dictionary).get("name", "")) == name and ep.has("image:set:%d" % (i + 1)):
-				return StickerLibrary.keep_set(name, String((sets[i] as Dictionary).get("looks", "")),
-					ep.file_of("image:set:%d" % (i + 1)))
-		return "%s is not painted yet" % name
-	var step_kind := "model" if kind == "char" else "thing"
-	var list: Array = g.get("cast" if kind == "char" else "things", [])
-	for i in list.size():
-		var e: Dictionary = list[i]
-		var st := "image:%s:%d" % [step_kind, i + 1]
-		if String(e.get("name", "")) != name or not ep.has(st):
-			continue
-		var poses := {}
-		var all: Array = g.get("poses", [])
-		for j in all.size():
-			var q: Dictionary = all[j]
-			if kind == "char" and String(q.get("who", "")).to_lower() == name.to_lower() and ep.has("image:pose:%d" % (j + 1)):
-				poses[String(q.get("pose", ""))] = ep.file_of("image:pose:%d" % (j + 1))
-		return StickerLibrary.keep_character(name, String(e.get("looks", "")), float(e.get("height", 170.0)), ep.file_of(st),
-			ep.painted_of(st),
-			poses, kind == "stick")
-	return "%s is not drawn yet" % name
 
 
 ## The board's places and the night's figures, each a thing: read again only when either file changes.
@@ -600,11 +561,6 @@ func act(key: String, verb: String) -> String:
 				return err
 		return "nothing here does that"
 	match verb:
-		"keep":
-			# a sticker's Keep is its row's; a prop's is its 3D view's ([method PropSection.keep_prop])
-			if kind in ["char", "stick", "set"]:
-				return _keep_sticker(kind, name)
-			return "keep a prop from its 3D view"
 		"select":
 			if kind != "thing":
 				return "only what is used can be selected"

@@ -8,10 +8,15 @@ class_name RoleDesign
 ## asked once more ([constant TRIES]); one that builds is shown to it as built - pictures, and each part that touches nothing -
 ## and put right once where it was not built as it meant ([method LibraryVersions.shown]).
 ##
-## What it makes is held in the library as a draft under the name the agent gives (a person's Keep in its 3D view keeps it,
-## [PropViewer]) - or, where a prop of that name is in the library already, added to it as a version and used, so one name stays
-## one prop. Another make ([param was] given) is told the one it replaces and asked for another kind of it. It runs to its end
-## whoever lets go of it; [member running] says what each is doing.
+## What it makes is kept in the library under the name the agent gives - or, where a prop of that name is in the library already,
+## added to it as a version and used, so one name stays one prop. Another make ([param was] given) is told the one it replaces and
+## asked for another kind of it. It runs to its end whoever lets go of it; [member running] says what each is doing.
+##
+## THE LIBRARY FIRST ([method library_for]): the designer is shown the library's props closest to what is asked, each written out,
+## and may answer `{kept: name}` to play the part with one as it is - looked at as built before it is held, and another design of
+## its own answered there where it does not fit - or design one of its own, a variant of one under a name of its own included.
+## A kept prop answered back under its own name but changed is a variant, kept under the next free number ("cup 2"), never a
+## change to the library's.
 ##
 ## A THING OF A PERSON'S OWN WORDS is designed the same way ([method thing_row]): it plays no role, so the scene works nothing on
 ## it - what it is, where it stands and how tall are all the designer is told; or it plays one ([method role_row]: a desk of their
@@ -19,6 +24,8 @@ class_name RoleDesign
 
 ## How many times an agent is asked for one make.
 const TRIES := 2
+## The most library props a designer is shown.
+const LIBRARY_MOST := 4
 ## What each design under way is doing, by the key it was started with: `{line, job}` (its agent's job, "" before it starts).
 static var running := {}
 
@@ -60,7 +67,27 @@ static func prompt(role: String, show: String, others: Array = [], was: Dictiona
 		"wrong": not lacks.is_empty(), "lacks": ", ".join(lacks), "props": Props.describe(true), "max_parts": Props.MAX_PARTS,
 		"cardless": true, "tools": false, "ornaments": OrnamentLibrary.listing(),
 			"textures": OrnamentLibrary.listing(OrnamentLibrary.TEXTURE)}
+	var lib := library_for(role, row, String(was.get("name", "")), thing.is_empty())
+	vars["has_library"] = not lib.is_empty()
+	vars["library"] = lib
 	return {"system": Rules.say("table/prop_designer.system", vars), "prompt": Rules.say("table/prop_designer.prompt", vars)}
+
+
+## The library's props closest to what [param row] asks ([method ThingLibrary.search]), [constant LIBRARY_MOST] at most, each
+## `{name, line, text}` - `text` the prop written out as a designer writes one - leaving out [param was] (the make being
+## replaced) and, where [param held] (a role the scene works), any that lacks what the scene works on [param role].
+static func library_for(role: String, row: Dictionary, was: String, held: bool) -> Array:
+	var out: Array = []
+	for e: Dictionary in ThingLibrary.search("%s %s" % [String(row.get("label", role)), String(row.get("blurb", ""))], 12):
+		if out.size() >= LIBRARY_MOST:
+			break
+		if String(e["name"]) == was or held and not PropMakes.fits(role, e["thing"]):
+			continue
+		var t: Dictionary = (e["thing"] as Dictionary).duplicate(true)
+		t.erase("name")
+		out.append({"name": String(e["name"]), "line": String(e["line"]),
+			"text": JSON.stringify({"thing": t, "materials": e["materials"]})})
+	return out
 
 
 ## What the scene works on any make of role [param role], a line each as an agent is told it: its faces, named parts and points.
@@ -133,8 +160,9 @@ static func design(key: String, role: String, show: String, pick: Dictionary, ot
 		# LibraryVersions.shown]): what it then answers is held to the role as the first was
 		var asked := String((thing if not thing.is_empty() else PropMakes.ROLES.get(role, {}) as Dictionary).get("label", role))
 		running[key] = {"line": "looking at what it made", "job": ""}
+		var chosen := String(got.get("kept", ""))
 		var look := await LibraryVersions.shown(String(got["name"]), String(got["line"]), got["thing"], got["materials"], asked,
-			dir.path_join("made"))
+			dir.path_join("made"), Callable(), not chosen.is_empty())
 		if not running.has(key):
 			return {"error": "stopped"}
 		if not look.is_empty():
@@ -153,10 +181,16 @@ static func design(key: String, role: String, show: String, pick: Dictionary, ot
 				if String(res2.get("error", "")) == "cancelled":
 					out = {"error": "cancelled"}
 					break
-				var fixed := answer(role, LibraryVersions.put_right(String(res.get("text", "")),
+				var first := String(res.get("text", "")) if chosen.is_empty() else JSON.stringify({"name": got["name"],
+					"line": got["line"], "thing": got["thing"], "materials": got["materials"]})
+				var fixed := answer(role, LibraryVersions.put_right(first,
 					String(res2.get("text", "")) if bool(res2.get("ok", false)) else ""), thing)
 				if not fixed.has("lacks") and not fixed.has("error"):
 					got = fixed
+					# ...a library prop changed under its own name is a variant of it, never a change to the library's
+					if not chosen.is_empty() and String(got["name"]) == chosen \
+						and ThingLibrary.kept_as(ThingLibrary.hash_of(got["thing"], got["materials"])).is_empty():
+						got["name"] = ThingLibrary.free_name(chosen)
 		out = held(got, by_of(pick), "designed as %s"
 			% String((thing if not thing.is_empty() else PropMakes.ROLES.get(role, {}) as Dictionary).get("label",
 				role)).to_lower())
@@ -173,6 +207,14 @@ static func answer(role: String, text: String, free := {}) -> Dictionary:
 	if not (got is Dictionary):
 		return {"error": "the agent's answer is not a prop"}
 	var d: Dictionary = got
+	# ...a library prop chosen as it is: the library's, by its name
+	var chosen := ""
+	if d.get("kept") is String and not (d.get("thing") is Dictionary):
+		var e := ThingLibrary.read(String(d["kept"]))
+		if e.is_empty():
+			return {"error": "nothing called \"%s\" is in the library" % String(d["kept"])}
+		chosen = String(e["name"])
+		d = {"name": chosen, "line": String(e["line"]), "thing": e["thing"], "materials": e["materials"]}
 	var thing: Dictionary = (d["thing"] as Dictionary).duplicate(true) if d.get("thing") is Dictionary else {}
 	if not (thing.get("parts") is Array) or (thing["parts"] as Array).is_empty():
 		return {"error": "the agent's answer has no parts"}
@@ -196,23 +238,18 @@ static func answer(role: String, text: String, free := {}) -> Dictionary:
 	var name := String(d.get("name", "")).strip_edges() if d.get("name") is String else ""
 	return {"name": name if not name.is_empty() else label, "line": String(d.get("line", "")).strip_edges()
 		if d.get("line") is String else "",
-		"thing": thing, "materials": mats}
+		"thing": thing, "materials": mats, "kept": chosen}
 
 
-## Make [param got] (`{name, line, thing, materials}`, [method answer]) held in the library: a draft under its name, or a version
-## of the prop already of that name, used. `{name}` or `{error}`.
+## Make [param got] (`{name, line, thing, materials}`, [method answer]) kept in the library under its name: a new prop, or a
+## version of the prop already of that name, used ([method ThingLibrary.keep]). `{name}` or `{error}`.
 static func held(got: Dictionary, by: String, note: String) -> Dictionary:
-	var name := String(got["name"])
-	if not ThingLibrary.read(name).is_empty():
-		var why: Array = []
-		var i := ThingLibrary.add_version(name, got["thing"], got["materials"], note, by, why, -1, name, String(got["line"]))
-		if i < 0:
-			return {"error": "; ".join(PackedStringArray(why))}
-		var used := ThingLibrary.use_version(name, i)
-		return {"name": name} if used.is_empty() else {"error": used}
-	var err := ThingLibrary.keep((got["thing"] as Dictionary).merged({"name": name}, true), got["materials"], String(got["line"]),
-		true)
-	return {"name": name} if err.is_empty() else {"error": err}
+	var thing := (got["thing"] as Dictionary).merged({"name": String(got["name"])}, true)
+	var err := ThingLibrary.keep(thing, got["materials"], String(got["line"]), by, note)
+	if not err.is_empty():
+		return {"error": err}
+	var name := ThingLibrary.kept_as(ThingLibrary.hash_of(thing, got["materials"]))
+	return {"name": name} if not name.is_empty() else {"error": "it could not be kept"}
 
 
 ## Who designed it, in a few words: the agent and its model.

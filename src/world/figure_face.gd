@@ -10,8 +10,9 @@ class_name FigureFace
 ## ([method weights_to_turns]). A shape written with `sides` is the figure's left as written and its right mirrored (`...Left`,
 ## `...Right`); with `mirror`, one shape moved on both sides.
 ##
-##   eyes   {r, iris, iris_r, pupil_r, white}: the ball's radius (cm), the iris's color and its size and the pupil's, each a share
-##          of the ball's radius seen from the front, and the white's color
+##   eyes   {r, iris, iris_r, pupil_r, ring?, glow?, white}: the ball's radius (cm), the iris's color and its size and the
+##          pupil's (0 none), each a share of the ball's radius seen from the front, how much darker the iris grows to its edge
+##          (0 none to 1 black), how brightly it shines ([method glow_of]), and the white's color
 ##   lids   {color, open}: their color, and how high the lid's edge stands at rest (radians above the eye's middle)
 ##   jaw    {open}: how far `jawOpen` at its fullest turns the jaw (degrees)
 ##   shapes {name: {moves: [{at, r, move}], sides?, mirror?}}, centimeters at rest
@@ -27,6 +28,9 @@ const LID_THICK := 0.08
 const LID_WIDE := 1.45
 ## How far past the eye's middle a lid shut comes down (radians below it), so the lower lid meets it.
 const LID_SHUT := 0.32
+## How much darker an iris grows to its edge where its eyes say no `ring`, and the most an eye's `glow` is.
+const RING := 0.45
+const GLOW_MOST := 4.0
 ## How long a sound is said where no voice times it (s): a vowel, any other sound, and the pause after a comma or a sentence.
 const SAID := {"vowel": 0.13, "sound": 0.07, "comma": 0.25, "stop": 0.45}
 ## A mouth class's `range` ([constant Visemes.REGISTRY]) is a percentile of each shape: a shape is weighed by how far past
@@ -145,14 +149,16 @@ static func tinted(verts: PackedVector3Array, tints: Array) -> PackedColorArray:
 
 
 ## An eye's ball for [param face]'s `eyes`, centered on [param at] (centimeters at rest): `{verts, normals, colors, index}`,
-## meters, its iris and pupil looking along +z, as the eye's joint turns it.
+## meters, its iris and pupil looking along +z, as the eye's joint turns it. Their colors' alpha is 0, the white's 1: what glows
+## (the figure shader's `glow`).
 static func ball(face: Dictionary, at: Vector3) -> Dictionary:
 	var e: Dictionary = face.get("eyes", {}) if face.get("eyes") is Dictionary else {}
 	var r := float(e.get("r", 1.2))
 	var white := Color(String(e.get("white", "#f4efe8")))
 	var iris := Color(String(e.get("iris", "#5a4030")))
 	var iris_r := clampf(float(e.get("iris_r", 0.5)), 0.1, 0.95)
-	var pupil_r := clampf(float(e.get("pupil_r", 0.42)), 0.05, 0.95) * iris_r
+	var pupil_r := clampf(float(e.get("pupil_r", 0.42)), 0.0, 0.95) * iris_r
+	var ring := clampf(float(e.get("ring", RING)), 0.0, 1.0)
 	var verts := PackedVector3Array()
 	var normals := PackedVector3Array()
 	var colors := PackedColorArray()
@@ -166,12 +172,21 @@ static func ball(face: Dictionary, at: Vector3) -> Dictionary:
 			var across := sin(th) if n.z > 0.0 else 1.0
 			var c := white
 			if across < pupil_r:
-				c = Color(0.06, 0.05, 0.05)
+				c = Color(0.06, 0.05, 0.05, 0.0)
 			elif across < iris_r:
-				c = iris.lerp(iris.darkened(0.45), smoothstep(iris_r * 0.7, iris_r, across))
+				c = iris.lerp(iris.darkened(ring), smoothstep(iris_r * 0.7, iris_r, across))
+				c.a = 0.0
 			colors.append(c)
 	var index := oriented(verts, normals, _grid_index(BALL.x, BALL.y))
 	return {"verts": verts, "normals": normals, "colors": colors, "index": index}
+
+
+## How brightly [param face]'s eyes' irises shine (their `glow`): 0 not at all, 1 at twice their color, unshaded, up to
+## [constant GLOW_MOST] - past what a room's glow takes for light ([method StudioLook.environment]'s), they bloom.
+static func glow_of(face: Dictionary) -> float:
+	var e: Variant = face.get("eyes")
+	var g: Variant = (e as Dictionary).get("glow", 0.0) if e is Dictionary else 0.0
+	return clampf(float(g), 0.0, GLOW_MOST) if g is float or g is int else 0.0
 
 
 ## A lid's shell over an eye of [param face] centered on [param at] (centimeters at rest): `{verts, normals, index}`, meters - the

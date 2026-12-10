@@ -530,7 +530,7 @@ The panels a voice runs in: the reading (script, cast, voice, stream, export), t
 - [`text_walk.gd`](../src/reading/text_walk.gd) **TextWalk** - what a reading reads of its note
 - [`voice_card.gd`](../src/reading/voice_card.gd) **VoiceCard** - the Voice
 - [`voice_fishing.gd`](../src/reading/voice_fishing.gd) **VoiceFishing** - the fishing game that breeds Ghost Notes' own voices (`FormantVoice`)
-- [`voice_keep.gd`](../src/reading/voice_keep.gd) **VoiceKeep** - the Voice card's kept voices, a part of `ReadingCast`
+- [`voice_keep.gd`](../src/reading/voice_keep.gd) **VoiceKeep** - the Voice card's voices as the library keeps them, a part of `ReadingCast`
 - [`voice_shape.gd`](../src/reading/voice_shape.gd) **VoiceShape** - a voice across a paragraph, drawn and dragged (`ReaderBrowser`)
 
 ### `cartoon/` - Cartoon

@@ -222,11 +222,6 @@ func design(words: String, pick: Dictionary, told: Callable) -> String:
 	if not got.has("name"):
 		return String(got.get("error", "it could not be designed"))
 	var name := String(got["name"])
-	var e := ThingLibrary.read(name)
-	if not e.is_empty() and bool(e.get("draft", false)):
-		var err := ThingLibrary.mark_kept(name, String(e.get("line", "")))
-		if not err.is_empty():
-			return err
 	library.refresh()
 	return add(DeskLook.KEPT + name)
 
@@ -545,7 +540,7 @@ func settle() -> void:
 
 
 ## Thing [param kind] as the desk's own: its role's prop as written ([method PropMakes.spec]) - plain data its picture, its 3D
-## view and Keep take, never the thing as the desk built it (made safe once, it is not made safe again): `[hash, thing,
+## view and the library take, never the thing as the desk built it (made safe once, it is not made safe again): `[hash, thing,
 ## materials]`, worked out once.
 func _own(kind: String) -> Array:
 	return made_once(kind, func() -> Array: return PropMakes.written(PropMakes.spec(kind, {}, desk.desk_seed())))

@@ -10,8 +10,10 @@ extends "res://tests/unit_ok_case.gd"
 ##   CONTROL: the same points with normals from their triangles are out by more.
 ## - FINE WHERE THE FACE IS: the edges round the mouth are under 1.2 mm across the rays (where the skin turns along a ray, under
 ##   a lip, a triangle stands as a wall as deep as the turn), the back of the head's over 3 mm.
-## - THE OPENING AS ITS NUMBERS SAY: inside its curve the skin stands back behind the eyeball; just over the upper lid's edge
-##   and under the lower's, and past each corner, it is in front of it.
+## - THE OPENING AS ITS NUMBERS SAY: inside its curve, where its reach is whole, the skin stands back behind the eyeball; just
+##   over the upper lid's edge and under the lower's, and past each corner, it is in front of it.
+## - THE BRIDGE WHOLE: between the eyes, at their height, the skin is the field's own - the openings' directions toward their
+##   inner corners cross the bridge, and their reach stops short of it. CONTROL: an opening reaching without end cuts it away.
 
 const SLOPE := 0.002
 
@@ -95,7 +97,7 @@ func _initialize() -> void:
 			var up := FigureParts.margin(az, true, o)
 			var low := FigureParts.margin(az, false, o)
 			if el < up + FigureParts.OPEN_ABOVE - 0.06 and el > low - FigureParts.OPEN_BELOW + 0.06 \
-					and absf(az) < float(o["wide"]) - 0.1:
+					and az < float(o["wide"]) - 0.1 and az > -float(o["wide"]) * FigureParts.REACH_INNER:
 				inside += 1
 				if q.length() > ball_r:
 					inside_out += 1
@@ -112,6 +114,24 @@ func _initialize() -> void:
 	_ok(float(rim["over"]) > ball_r and float(rim["under"]) > ball_r and float(rim["out"]) > ball_r,
 		"over, under and past its outer corner it is in front: %.2f %.2f %.2f cm from the eye's middle, the ball %.2f" % [
 		rim["over"], rim["under"], rim["out"], ball_r])
+
+	# the bridge: between the eyes the openings cut nothing
+	var bridge := PackedVector3Array()
+	for v in verts:
+		if absf(v.x) < 1.0 and absf(v.y - eye.y) < 1.0 and v.z > eye.z:
+			bridge.append(v)
+	var uncut := _field(f, near, [], bridge)
+	var off_field := 0.0
+	for x in uncut:
+		off_field = maxf(off_field, absf(x))
+	_ok(bridge.size() > 20 and off_field < 0.01, "between the eyes the skin is the field's own: %.3f mm off it at most, of %d" % [
+		off_field * 10.0, bridge.size()])
+	var endless := o.duplicate()
+	endless["reach"] = 100.0
+	var cut := 0
+	for x in _field(f, near, [endless], bridge):
+		cut += 1 if x > 0.05 else 0
+	_ok(cut > bridge.size() / 2, "CONTROL: an opening reaching without end cuts %d of the %d away" % [cut, bridge.size()])
 	print("head_wrap_unit: %s" % ("FAILED (%d)" % _fails if _fails > 0 else "ok"))
 	quit(1 if _fails > 0 else 0)
 

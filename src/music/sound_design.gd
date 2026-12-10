@@ -4,7 +4,8 @@ class_name SoundDesign
 ## SoundDesign - one sound being made and refined: the draft patch a designer works on through its tools
 ## ([SoundTools]), in a conversation ([DesignChat], kept in the sound's folder with rules/sound/designer.yaml), and what a turn
 ## leaves: a patch that changed and can be made is a new version of the sound ([method SoundEffects.add_version]), made into
-## sound at once and played from then on. Generate asks for it in the app's quiet conversation ([method generate], [method
+## sound at once and played from then on, and kept in the library under the sound's name ([SoundLibrary]: one name, one sound,
+## the newest made). Generate asks for it in the app's quiet conversation ([method generate], [method
 ## DesignChat.ask]); Refine… is a person's own conversation with the designer ([TextRefine]), which opens on their turns alone.
 ##
 ## The draft is the patch as JSON text, starting from the version used. A turn that leaves no valid patch keeps no version, and
@@ -112,6 +113,11 @@ func make(v := -1) -> void:
 	doing = ""
 	if not bool(res.get("ok", false)):
 		error = String(res.get("error", "the sound could not be made"))
+	elif Library.writable():
+		var why := SoundLibrary.keep(SoundLibrary.name_for(words), words, SoundEffects.patch_of(key),
+			String(SoundEffects.made(key).get("wav", "")))
+		if not why.is_empty():
+			push_warning("ghost: sound %s - not kept in the library: %s" % [key, why])
 	changed.emit()
 
 

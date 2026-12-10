@@ -237,6 +237,6 @@ func _fixture_makes() -> Dictionary:
 		if not (d is Dictionary):
 			continue
 		var thing: Dictionary = (d as Dictionary)["thing"]
-		if ThingLibrary.keep(thing, (d as Dictionary)["materials"], String((d as Dictionary).get("line", "")), true).is_empty():
+		if ThingLibrary.keep(thing, (d as Dictionary)["materials"], String((d as Dictionary).get("line", ""))).is_empty():
 			makes[role] = {"kept": String(thing["name"])}
 	return makes

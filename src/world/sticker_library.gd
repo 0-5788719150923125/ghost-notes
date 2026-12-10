@@ -159,6 +159,22 @@ static func kept_set(name: String, file: String) -> bool:
 	return not p.is_empty() and FileAccess.file_exists(p) and FileAccess.file_exists(file) and sha(p) == sha(file)
 
 
+## What was kept at [param file] taken to the trash, by [param kind]: `cast` a character with every pose (its folder), `pose` the
+## pose alone, `set` the set with its words. "" done, else why not.
+static func remove(file: String, kind: String) -> String:
+	if not Library.writable():
+		return "this session is read-only"
+	if file.is_empty():
+		return "it is no longer in your library"
+	var gone: Array = [file.get_base_dir()] if kind == "cast" else [file]
+	if kind == "set":
+		gone.append(file.get_basename() + ".json")
+	for g: Variant in gone:
+		if (FileAccess.file_exists(String(g)) or DirAccess.dir_exists_absolute(String(g))) and Library.trash(String(g)) != OK:
+			return "it could not be taken to the trash"
+	return ""
+
+
 ## The file at [param path]'s SHA-256, read again only once it has been written since.
 static func sha(path: String) -> String:
 	if not FileAccess.file_exists(path):

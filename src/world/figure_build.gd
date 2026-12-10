@@ -199,6 +199,7 @@ static func build(written: Dictionary, folder: String) -> Dictionary:
 		for side: String in ["_l", "_r"]:
 			if rest.has("eye" + side):
 				var e := _part("eye" + side, FigureFace.ball(face, rest["eye" + side]), "eye" + side, sk, skin, ink, true)
+				(e.get_surface_override_material(0) as ShaderMaterial).set_shader_parameter("glow", FigureFace.glow_of(face))
 				sk.add_child(e)
 				e.skeleton = NodePath("..")
 			if rest.has("lid" + side) and rest.has("eye" + side) and not own_lids:

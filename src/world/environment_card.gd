@@ -482,6 +482,10 @@ class Bed extends ReadingBed:
 ## note touched, and a playing scene given the environment at once. "" (nothing went wrong), for the list to say.
 func _changed(own: Dictionary = {}) -> String:
 	var err := _keep_elements(own)
+	if err.is_empty():
+		var why := EnvironmentLibrary.keep_all(_spec["elements"])
+		if not why.is_empty():
+			push_warning("ghost: environment - not kept in the library: %s" % why)
 	if Surroundings.in_use(_spec, "sound") != _heard_own:
 		_follow_heard()
 	if _test_i >= 0:

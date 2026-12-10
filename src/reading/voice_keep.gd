@@ -1,11 +1,11 @@
 extends RefCounted
 class_name VoiceKeep
 
-## VoiceKeep - the Voice card's kept voices, a part of [ReadingCast]: Keep… on the voice on screen, which asks a name and
-## keeps it in the library ([VoiceLibrary], [method ReadingCast.keep_shown]), and "Make it this note's own" on a tab that
-## reads one by name. A tab reading a kept voice is that voice: a dial of who speaks and how moved on it is written to the
+## VoiceKeep - the Voice card's voices as the library keeps them, a part of [ReadingCast]. Every tab reads a voice of the
+## library by name ([VoiceLibrary], [method ReadingCast.adopt_shown]): a dial of who speaks and how moved on it is written to the
 ## library once the hand rests ([method edited], [method flush]) - its room never is - and a change to the library from
-## anywhere in this process reaches every tab that reads it ([method tick], [method ReadingCast.follow_library]).
+## anywhere in this process reaches every tab that reads it ([method tick], [method ReadingCast.follow_library]). A different
+## voice is a different name: a speaker renamed reads a voice of the new name ([method ReadingCast.rename_voice]).
 ##
 ## Its samples: the opening of the Test passage ([method sample_text]) said once in a kept voice, dry - no room - and kept
 ## beside it ([method VoiceLibrary.sample_path]). Made when a voice is kept, and the first time one is asked for after the
@@ -19,14 +19,9 @@ const SAMPLE_PARAGRAPHS := 2
 const REST_MS := 700
 ## Silence after a sample's last word, seconds.
 const SAMPLE_TAIL := 0.4
-## The room a Keep… dialog stands clear of the panel by.
-const BESIDE := 12.0
-
 ## The cast this is a part of.
 var cast: ReadingCast
 
-var _keep_btn: Button
-var _own_btn: Button
 var _seen := 0               # the library's version this has followed
 var _edited_ms := 0          # when a kept voice's dial last moved; 0 for nothing waiting
 var _queue: Array = []       # names waiting for a sample
@@ -41,113 +36,6 @@ func _init(owner: ReadingCast) -> void:
 	VoiceLibrary.maker = sample_later
 
 
-## The row right under the Voice row, in [param box] from its left edge: Keep…, and on a tab reading a kept voice, "Make it
-## this note's own". On the Voice row itself it would leave the picker too narrow to read a voice's name.
-func build(box: VBoxContainer) -> void:
-	var row := Controls.row(8)
-	box.add_child(row)
-	_keep_btn = Button.new()
-	_keep_btn.text = "Keep…"
-	_keep_btn.focus_mode = Control.FOCUS_NONE
-	_keep_btn.tooltip_text = ("Keep this voice for every note, by a name: it is listed under Kept in every Voice picker. "
-		+ "Who speaks and how is kept - the model, the reader or blend, Tone, Pace, Pause, the delivery dials and the ink - "
-		+ "and the room (Echo, Room, Resonance, Presence, Ambience, Lean, Near, Seat) stays this note's. From then this voice "
-		+ "reads it by name: a change to it here is heard in every note that reads it.")
-	_keep_btn.pressed.connect(ask)
-	row.add_child(_keep_btn)
-	_own_btn = Button.new()
-	_own_btn.text = "Make it this note's own"
-	_own_btn.focus_mode = Control.FOCUS_NONE
-	_own_btn.pressed.connect(func() -> void: cast.make_own())
-	row.add_child(_own_btn)
-	show_state()
-
-
-## The row says what the tab on screen reads: "Make it this note's own" only where it reads a kept voice.
-func show_state() -> void:
-	if _own_btn == null:
-		return
-	var kept := cast.kept_shown()
-	_own_btn.visible = not kept.is_empty()
-	if kept.is_empty():
-		return
-	var tip := ("Reads the kept voice %s by name, so a change to it here or in another note is heard here too. Make it "
-		+ "this note's own: it keeps what it sounds like now, and from then on only this note changes it.") % kept
-	if VoiceLibrary.read(kept).is_empty():
-		tip += " %s is not in this machine's library, so this note reads the copy it carries." % kept
-	_own_btn.tooltip_text = tip
-
-
-## Keep…: the voice on screen kept by the name asked, centered beside the panel.
-func ask() -> void:
-	var dlg := ConfirmationDialog.new()
-	dlg.title = "Keep this voice"
-	dlg.ok_button_text = "Keep"
-	var col := Controls.column(6)
-	var name_edit := _field(col, "Name", cast.keep_name(), VoiceLibrary.NAME_MOST,
-		"What it is called in the library, and under Kept in every Voice picker.")
-	var line_edit := _field(col, "About", "", VoiceLibrary.LINE_MOST,
-		"What the voice is, in a few words: said beside its name wherever kept voices are listed.")
-	dlg.add_child(col)
-	dlg.register_text_enter(name_edit)
-	dlg.register_text_enter(line_edit)
-	var named := func(t: String) -> void:
-		var n := t.strip_edges()
-		dlg.get_ok_button().disabled = n.is_empty()
-		dlg.ok_button_text = "Replace" if not n.is_empty() and not VoiceLibrary.read(n).is_empty() else "Keep"
-		dlg.get_ok_button().tooltip_text = ("A voice called %s is kept already: this one takes its place, in every note "
-			+ "that reads it.") % n if dlg.ok_button_text == "Replace" else ""
-	name_edit.text_changed.connect(named)
-	named.call(name_edit.text)
-	dlg.confirmed.connect(func() -> void:
-		var err := cast.keep_shown(name_edit.text, line_edit.text)
-		if err.is_empty():
-			sample_later(cast.kept_shown())
-			cast.panel.status("Kept %s: every note can read it, under Kept in the Voice picker." % cast.kept_shown())
-		else:
-			cast.panel.status("Not kept: " + err)
-		dlg.queue_free())
-	dlg.canceled.connect(dlg.queue_free)
-	cast.panel.add_child(dlg)
-	dlg.popup_centered(Vector2i(420, 0))
-	_beside(dlg)
-	name_edit.grab_focus()
-	name_edit.select_all()
-
-
-func _field(col: VBoxContainer, label: String, text: String, most: int, tip: String) -> LineEdit:
-	var row := Controls.row(8)
-	col.add_child(row)
-	var l := Controls.label(label)
-	l.tooltip_text = tip
-	l.custom_minimum_size = Vector2(56, 0)
-	l.mouse_filter = Control.MOUSE_FILTER_STOP
-	row.add_child(l)
-	var e := LineEdit.new()
-	e.text = text
-	e.max_length = most
-	e.tooltip_text = tip
-	e.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(e)
-	return e
-
-
-## [param dlg] in the middle of the room beside the panel: clear of it where it fits, slid left as far as the window's
-## edge where it does not.
-func _beside(dlg: Window) -> void:
-	if not dlg.is_inside_tree():
-		return
-	var room := dlg.get_parent().get_viewport().get_visible_rect()
-	var left := room.position.x
-	var side: Control = cast.panel._panel
-	if side != null and side.is_visible_in_tree():
-		left = maxf(left, side.get_global_rect().end.x + BESIDE)
-	var size := Vector2(dlg.size)
-	var x := clampf(left + (room.end.x - left - size.x) * 0.5, room.position.x, maxf(room.position.x, room.end.x - size.x))
-	var y := maxf(room.position.y, room.position.y + (room.size.y - size.y) * 0.5)
-	dlg.position = Vector2i(roundi(x), roundi(y))
-
-
 ## A dial of who speaks and how moved on a tab reading a kept voice: the library is told once the hand rests.
 func edited() -> void:
 	_edited_ms = maxi(1, Time.get_ticks_msec())
@@ -159,7 +47,6 @@ func tick() -> void:
 	if VoiceLibrary.version != _seen:
 		_seen = VoiceLibrary.version
 		cast.follow_library()
-		show_state()
 	if _edited_ms > 0 and Time.get_ticks_msec() - _edited_ms >= REST_MS:
 		flush()
 	_pump()

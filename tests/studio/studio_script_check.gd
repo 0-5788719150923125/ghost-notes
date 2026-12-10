@@ -739,7 +739,7 @@ func _check_places() -> void:
 	for pair: Variant in [["camera", "vlog_camera"], ["tripod", "tripod"], ["microphone", "microphone"],
 		["ring_light", "ring_light"]]:
 		var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/studio/%s.prop.json" % pair[1]))
-		ThingLibrary.keep(d["thing"], d["materials"], String(d.get("line", "")), true)
+		ThingLibrary.keep(d["thing"], d["materials"], String(d.get("line", "")))
 		makes[pair[0]] = {"kept": String((d["thing"] as Dictionary)["name"])}
 	var home := SetPart.build_of("studio", makes)
 	var moved := SetPart.build_of("studio", makes, {"camera": {"y": 10.0}, "microphone": {"x": -5.0}})

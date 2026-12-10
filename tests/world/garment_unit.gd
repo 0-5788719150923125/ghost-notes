@@ -8,13 +8,21 @@ extends "res://tests/unit_ok_case.gd"
 ## - NOWHERE INSIDE THE BODY: at rest, in a stride (`walk_2`) and with an arm raised (`wave`) - the garment skinned to its bones
 ##   (FigureBuild.garment_weights) and pushed over the limbs it drapes as the drape shader does (shaders/figure_drape.gdshaderinc,
 ##   its inside to the round less its thickness), each point read on the body where it lies at rest (unskinned by the body's own
-##   weights) - no point of it is more than 1 mm inside the body.
+##   weights) - no point of it is more than 1 mm inside the body; beside an armhole's limb, where it passes under the limb, no
+##   point inside the pieces it covers.
+## - NEVER ROUND THE LIMB: worn over a sleeve (a tube round each upper arm, a layer below it), no cloth beside an armhole's
+##   limb, below the hole, lies more than 1 cm out past the limb's bone - it passes under the arm. CONTROL: with the hole's
+##   `limb` 0 it is kept off the sleeve, round the arm, further out.
 ## - ITS HEM WHERE IT IS ASKED: its lowest point within 5 mm of its row's `hem`.
 ## - THE SAME GARMENT ON THREE SEEDED BODIES: made round each, none inside it and its hem where asked. CONTROL: the robe made
 ##   round the plain body, worn by a body fitted a third wider, sinks into it.
 
 const TOL := 0.1
 const HEM_OFF := 0.5
+const OUT_MOST := 1.0
+## The sleeve's round (centimeters) and its rings and segments.
+const SLEEVE := 6.0
+const SLEEVE_GRID := Vector2i(12, 24)
 
 
 func _initialize() -> void:
@@ -34,6 +42,15 @@ func _initialize() -> void:
 			var deep := _inside(got, turns)
 			_ok(deep < TOL, "%s, %s: %.2f mm inside the body at most" % [style, "at rest" if pose.is_empty() else pose,
 				deep * 10.0])
+	var worst := -INF
+	var worst_round := -INF
+	for style: String in ["robe", "surcoat"]:
+		worst = maxf(worst, _out_past_limb(_made(_wearing(plain, style), -1.0, true)))
+		worst_round = maxf(worst_round, _out_past_limb(_made(_wearing(plain, style), 0.0, true)))
+	_ok(worst < OUT_MOST, "over a sleeve, beside its armholes' limbs below the holes, the cloth is %.2f cm out past the bone"
+		% worst)
+	_ok(worst_round > OUT_MOST + 2.0, "CONTROL: kept off the sleeve (each hole's `limb` 0) it goes round the arm, %.2f cm out" %
+		worst_round)
 	for seed: int in [1, 2, 3]:
 		var got := _made(_wearing(_seeded(plain, seed), "robe"))
 		var low := INF
@@ -70,16 +87,20 @@ func _seeded(spec: Dictionary, seed: int) -> Dictionary:
 	return out
 
 
-# The garment a figure written [param spec] wears, made as FigureBuild makes it: `{mesh (centimeters), garment (its piece),
-# body (each piece: [field, bones, blend]), rest}`.
-func _made(spec: Dictionary) -> Dictionary:
+# The garment a figure written [param spec] wears, made as FigureBuild makes it (each hole's `limb` [param limb] where it is 0
+# or more; over a sleeve ([method _sleeve]) where [param sleeved]): `{mesh (centimeters), garment (its piece), body (each
+# piece: [field, bones, blend, whether the garment covers it]), rest}`.
+func _made(spec: Dictionary, limb := -1.0, sleeved := false) -> Dictionary:
 	var made := FigureForm.expanded(spec)
 	var rest := FigureBody.rest_of(made["joints"] as Dictionary)
 	var pieces: Array = []
 	var g := {}
 	for p: Dictionary in made["pieces"]:
 		if p.get("garment") is Dictionary:
-			g = p
+			g = p.duplicate(true)
+			if limb >= 0.0:
+				for h: Dictionary in ((g["garment"] as Dictionary).get("holes", []) as Array):
+					h["limb"] = limb
 		else:
 			pieces.append(p)
 	var cover: Array = []
@@ -96,9 +117,38 @@ func _made(spec: Dictionary) -> Dictionary:
 			continue
 		var both := bool(p.get("mirror", false)) or String(p.get("side", "")) == "l"
 		var bones: Array = (p.get("bones", []) as Array).duplicate()
-		body.append([Props.field_of(strokes, both), bones, float(p.get("blend", 3.0))])
-	return {"mesh": FigureParts.garment(cover, keep, g["garment"] as Dictionary, rest), "garment": g, "body": body,
+		body.append([Props.field_of(strokes, both), bones, float(p.get("blend", 3.0)),
+			((g["garment"] as Dictionary).get("over", ["torso", "legs"]) as Array).has(String(p.get("name", "")))])
+	var lower: Array = [_sleeve(rest)] if sleeved else []
+	return {"mesh": FigureParts.garment(cover, keep, g["garment"] as Dictionary, rest, lower), "garment": g, "body": body,
 		"rest": rest}
+
+
+# A sleeve worn under a garment: a tube [constant SLEEVE] round each upper arm's bone from shoulder to elbow, as a worn layer
+# ([method FigureParts.worn_layer]).
+func _sleeve(rest: Dictionary) -> Dictionary:
+	var verts := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var index := PackedInt32Array()
+	for side: float in [1.0, -1.0]:
+		var a: Vector3 = rest["upper_arm_l"] * Vector3(side, 1, 1)
+		var b: Vector3 = rest[FigureBody.next_in("upper_arm_l", rest)] * Vector3(side, 1, 1)
+		var along := (b - a).normalized()
+		var u := along.cross(Vector3.FORWARD).normalized()
+		var w := along.cross(u)
+		var first := verts.size()
+		for i in SLEEVE_GRID.x + 1:
+			for j in SLEEVE_GRID.y:
+				var t := TAU * float(j) / float(SLEEVE_GRID.y)
+				var n := u * cos(t) + w * sin(t)
+				verts.append(a.lerp(b, float(i) / float(SLEEVE_GRID.x)) + n * SLEEVE)
+				normals.append(n)
+		for i in SLEEVE_GRID.x:
+			for j in SLEEVE_GRID.y:
+				var p := first + i * SLEEVE_GRID.y + j
+				var q := first + i * SLEEVE_GRID.y + (j + 1) % SLEEVE_GRID.y
+				index.append_array(PackedInt32Array([p, q, p + SLEEVE_GRID.y, q, q + SLEEVE_GRID.y, p + SLEEVE_GRID.y]))
+	return FigureParts.worn_layer(verts, normals, FigureFace.oriented(verts, normals, index))
 
 
 # How deep (centimeters) the garment of [param got] goes into its body at its deepest, both turned as [param turns] say.
@@ -158,7 +208,8 @@ func _inside(got: Dictionary, turns: Dictionary) -> float:
 				elif l < inside:
 					posed[i] = c + d / l * inside
 	# the body read where each point lies on it at rest: unskinned by the body's own weights (FigureBuild.weights), a few
-	# times over, as the skinned body has it
+	# times over, as the skinned body has it - beside an armhole's limb, only the pieces it covers
+	var beside := FigureParts._by_limb(cm, FigureParts._holes(g["garment"] as Dictionary, rest)[1])
 	var deepest := 0.0
 	for piece: Array in got["body"]:
 		var f: Dictionary = piece[0]
@@ -193,6 +244,29 @@ func _inside(got: Dictionary, turns: Dictionary) -> float:
 		for v in q:
 			box = box.expand(v)
 		var d := Props._sample(f, Props._near(f, box.grow(2.0)), q)
-		for v in d:
-			deepest = maxf(deepest, -v)
+		for i in d.size():
+			if beside[i] == 0 or bool(piece[3]):
+				deepest = maxf(deepest, -d[i])
 	return deepest
+
+
+# How far out past its armholes' limbs' bones (centimeters, away from the body's middle) the garment of [param got] lies at
+# most, beside a limb (as its row's holes say at their own `limb`) and below its hole.
+func _out_past_limb(got: Dictionary) -> float:
+	var rest: Dictionary = got["rest"]
+	var row: Dictionary = (got["garment"] as Dictionary)["garment"]
+	var plain := row.duplicate(true)
+	for h: Dictionary in (plain.get("holes", []) as Array):
+		h.erase("limb")
+	var cut_by := FigureParts._holes(plain, rest)
+	var cm: PackedVector3Array = (got["mesh"] as Dictionary)["verts"]
+	var most := -INF
+	for k in (cut_by[1] as Array).size():
+		var limb: Array = cut_by[1][k]
+		var hole: Array = cut_by[0][k]
+		for v in cm:
+			if v.y > (hole[1] as Vector3).y or not FigureParts._in_hole(v, [limb]):
+				continue
+			var c := Geometry3D.get_closest_point_to_segment(v, limb[0], limb[1])
+			most = maxf(most, (v - c).x * signf(c.x))
+	return most

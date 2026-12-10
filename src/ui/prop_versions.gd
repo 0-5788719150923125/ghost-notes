@@ -8,7 +8,7 @@ class_name PropVersions
 ## A prop here is a section's [method PropSection.prop_of]: `{name, thing, materials, hash}`.
 
 
-## The name prop [param prop] is kept or held as a draft by, by the hash of any of its versions; "" where it is neither.
+## The name prop [param prop] is kept by, by the hash of any of its versions; "" where it is neither.
 func name_of(_prop: Dictionary) -> String:
 	return ""
 
@@ -18,9 +18,8 @@ func refinable(_prop: Dictionary) -> bool:
 	return false
 
 
-## Prop [param prop] held as a draft where it is not kept yet - a home for its versions, kept by no one until a person keeps it -
-## to be refined: `{name}`, or `{error}` saying why not.
-func keep(_prop: Dictionary) -> Dictionary:
+## Prop [param prop] kept where it is not yet, said by [param _line], to be refined: `{name}`, or `{error}` saying why not.
+func keep(_prop: Dictionary, _line := "") -> Dictionary:
 	return {"error": "nothing here keeps versions"}
 
 
@@ -34,17 +33,6 @@ func list(_name: String) -> Array:
 ## Version [param i] of [param name] called [param to] - the prop too, where it is the version used. "" done, else why not.
 func name_version(_name: String, _i: int, _to: String) -> String:
 	return "nothing here keeps versions"
-
-
-## Prop [param prop] kept in the library a person has, said by [param line] - with every version it has where it is held as a
-## draft already; one kept already is left as it is. "" done, else why not.
-func keep_in_library(_prop: Dictionary, _line: String) -> String:
-	return "nothing here keeps props"
-
-
-## Whether [param name] is kept: in the library a person has, not a draft.
-func kept(_name: String) -> bool:
-	return false
 
 
 ## Which of [param name]'s versions is the one used, -1 for none.

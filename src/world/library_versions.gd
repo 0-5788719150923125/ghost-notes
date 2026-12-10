@@ -2,8 +2,7 @@ extends PropVersions
 class_name LibraryVersions
 
 ## LibraryVersions - the versions of the library's props, and refining one ([PropVersions], [ThingLibrary]).
-## A prop is found by the hash of any of its versions, and one not kept yet is held as a draft on its first
-## refine - its versions' home, kept only when a person keeps it.
+## A prop is found by the hash of any of its versions, and one not in the library yet is kept on its first refine.
 ## Refining is a conversation with the prop's designer ([PropDesign], as every kind's is), begun on the version shown: each turn
 ## that leaves the prop changed is a new version, never used until a person chooses it - with the name and line it gives where the
 ## change made it something else, which the prop takes when that version is used ([method ThingLibrary.use_version]). One turn a
@@ -24,7 +23,7 @@ func name_of(prop: Dictionary) -> String:
 	var h := String(prop.get("hash", ""))
 	if h.is_empty() and prop.get("thing") is Dictionary:
 		h = ThingLibrary.hash_of(prop["thing"], prop.get("materials", {}) if prop.get("materials") is Dictionary else {})
-	return String(library.held_by_hash().get(h, ""))
+	return String(library.kept_by_hash().get(h, ""))
 
 
 func refinable(prop: Dictionary) -> bool:
@@ -32,7 +31,7 @@ func refinable(prop: Dictionary) -> bool:
 		and not ((prop["thing"] as Dictionary)["parts"] as Array).is_empty()
 
 
-func keep(prop: Dictionary) -> Dictionary:
+func keep(prop: Dictionary, line := "") -> Dictionary:
 	var already := name_of(prop)
 	if not already.is_empty():
 		return {"name": already}
@@ -40,7 +39,7 @@ func keep(prop: Dictionary) -> Dictionary:
 		return {"error": "it is built by code, not written as parts, so it cannot be refined"}
 	if not Library.writable():
 		return {"error": "this session is read-only"}
-	var err := library.keep(prop["thing"], prop.get("materials", {}) if prop.get("materials") is Dictionary else {}, "", true)
+	var err := library.keep(prop["thing"], prop.get("materials", {}) if prop.get("materials") is Dictionary else {}, line)
 	if not err.is_empty():
 		return {"error": err}
 	var name := name_of(prop)
@@ -67,17 +66,6 @@ func name_version(name: String, i: int, to: String) -> String:
 	if err.is_empty():
 		_followed(name, h)
 	return err
-
-
-func keep_in_library(prop: Dictionary, line: String) -> String:
-	if not refinable(prop):
-		return "it is built by code, not written as parts, so it cannot be kept"
-	return library.keep(prop["thing"], prop.get("materials", {}) if prop.get("materials") is Dictionary else {}, line)
-
-
-func kept(name: String) -> bool:
-	var e := ThingLibrary.read(name)
-	return not e.is_empty() and not bool(e["draft"])
 
 
 func used(name: String) -> int:
@@ -170,9 +158,10 @@ func refine(name: String, from: int, direction: String, pick: Dictionary, told: 
 ## [param direction] asked), built: `{system, prompt, images, dir}` for its job - pictures of it in [param dir] (taken by
 ## [param views] where its scene dresses it, else [method PropStudio.views]) and what was measured of it ([method
 ## PropStudio.adrift]) - or {} where it builds nothing or there is nothing to show: a prop first designed ([RoleDesign]), looked
-## at once before it is kept (a refine's designer renders its own, [PropTools]).
+## at once before it is kept (a refine's designer renders its own, [PropTools]). [param chosen]: it is a library prop the
+## designer chose to play the part as it is, looked at before it is committed to.
 static func shown(name: String, line: String, thing: Dictionary, materials: Dictionary, direction: String, dir: String,
-	views := Callable()) -> Dictionary:
+	views := Callable(), chosen := false) -> Dictionary:
 	var t := thing.duplicate(true)
 	t["name"] = name
 	var made := ThingLibrary.sanitized({"name": name, "thing": t, "materials": materials, "line": line})
@@ -183,14 +172,14 @@ static func shown(name: String, line: String, thing: Dictionary, materials: Dict
 	var adrift := await PropStudio.adrift(made["thing"], made["materials"], String(made["hash"]))
 	if pics.is_empty() and adrift.is_empty():
 		return {}
-	var p := made_prompt(name, made["thing"], made["materials"], direction, not pics.is_empty(), adrift)
+	var p := made_prompt(name, made["thing"], made["materials"], direction, not pics.is_empty(), adrift, chosen)
 	return {"system": String(p["system"]), "prompt": String(p["prompt"]), "dir": dir, "images": _labeled(pics, {})}
 
 
 ## What an agent is asked of the prop it answered, built ([method shown]): `{system, prompt}`. [param pictured]: pictures
 ## of it as built come with it; [param adrift] what was measured of it ([method Props.adrift]).
 static func made_prompt(name: String, thing: Dictionary, materials: Dictionary, direction: String, pictured: bool,
-	adrift: PackedStringArray) -> Dictionary:
+	adrift: PackedStringArray, chosen := false) -> Dictionary:
 	var t := thing.duplicate(true)
 	t.erase("name")
 	var working := Props.played(thing.get("parts", []) if thing.get("parts") is Array else [])
@@ -198,7 +187,8 @@ static func made_prompt(name: String, thing: Dictionary, materials: Dictionary, 
 		"direction": direction.strip_edges(), "props": Props.describe(working), "max_parts": Props.MAX_PARTS, "cardless": true,
 		"tools": false, "pictured": pictured, "working": working, "ornaments": OrnamentLibrary.listing(),
 		"textures": OrnamentLibrary.listing(OrnamentLibrary.TEXTURE), "has_adrift": not adrift.is_empty(),
-		"adrift": "\n".join(PackedStringArray(Array(adrift).map(func(l: String) -> String: return "- " + l)))}
+		"adrift": "\n".join(PackedStringArray(Array(adrift).map(func(l: String) -> String: return "- " + l))),
+		"chosen": chosen, "made": not chosen}
 	return {"system": Rules.say("table/prop_refiner.made_system", vars), "prompt": Rules.say("table/prop_refiner.made", vars)}
 
 

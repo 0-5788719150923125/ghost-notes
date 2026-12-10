@@ -85,7 +85,7 @@ differs. The note itself is a thing, and its facets are its text, bookends, look
 ### View: every card
 
 A card is a view, declared in `data/cards/` and drawn by one `Card`. A value shown on two cards is one value. A verb (Roll,
-Keep, Refine, Test) belongs to a facet, not to a card. What is not a list of things stays a named panel: the Body's editor,
+Refine, Test) belongs to a facet, not to a card. What is not a list of things stays a named panel: the Body's editor,
 the timeline and Masking's editor.
 
 ### The store

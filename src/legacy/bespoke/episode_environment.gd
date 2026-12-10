@@ -2,11 +2,11 @@ extends EnvironmentSection
 class_name EpisodeEnvironment
 
 ## EpisodeEnvironment - a table show's environment on the Environment card ([EnvironmentCard]): what the open episode's table is
-## heard with and what lasts in its air ([SetSurroundings]), each an entry as any note's element is - Test, Keep (into the
-## library, [EnvironmentLibrary]), its properties as the table has them, Used and its ×. A change is a hand's version of the
-## episode's table (kept, passed by Generate, [method EpisodeCard._hand_write]), heard and seen as soon as it is made; "+ Add to
-## the environment" puts what is heard or drifts in the air from the Dex on that table. Its light stays the set dresser's, and a
-## burst or what the wind carries the set dresser's staging.
+## heard with and what lasts in its air ([SetSurroundings]), each an entry as any note's element is - Test, its properties as the
+## table has them, Used and its × - each in use kept in the library by its name ([method EnvironmentLibrary.keep_all]). A change
+## is a hand's version of the episode's table (kept, passed by Generate, [method EpisodeCard._hand_write]), heard and seen as soon
+## as it is made; "+ Add to the environment" puts what is heard or drifts in the air from the Dex on that table. Its light stays
+## the set dresser's, and a burst or what the wind carries the set dresser's staging.
 ##
 ## The episode card hands it to the panel ([member ReadingPanel.environment]) while its episode is shown at its table ([method
 ## owns]); at the desk, where the table is a pad and a pen, the card lists the note's own environment.
@@ -71,20 +71,15 @@ func offers() -> Array:
 func rows() -> Array:
 	_read()
 	var out: Array = []
-	var kept := EnvironmentLibrary.shelf.entries()
 	var plain := Surroundings.sanitize({})
 	for i in _els.size():
 		var el: Dictionary = _els[i]
 		var kind := String(el["kind"])
-		var as_kept := EnvironmentLibrary.kept_as(el, kept)
 		var heard := String((Surroundings.KINDS.get(kind, {}) as Dictionary).get("group", "")) == "sound"
 		var verbs: Array = []
 		if heard:
 			verbs.append({"key": "test", "label": "Test ■" if testing(i) else "Test",
 				"tip": "Hear it alone, as the table hears it under the voice; it follows what you change. Press again to stop."})
-		verbs.append({"key": "keep", "label": "Kept" if not as_kept.is_empty() else "Keep", "off": not as_kept.is_empty(),
-			"tip": ("In your library as %s." % as_kept) if not as_kept.is_empty()
-				else "Keep it in your library, to use on any note or table."})
 		if heard:
 			verbs.append_array(refine_verbs(_els, i))
 		out.append({"key": "el:%d" % i, "name": name_of(el), "line": refining_line(_els, i, Surroundings.line_of(el)),
@@ -151,14 +146,11 @@ func act(key: String, verb: String) -> String:
 	var i := _at(key)
 	if i < 0:
 		return "nothing here does that"
-	var el: Dictionary = _els[i]
 	if verb == "refine" or verb.begins_with("version:"):
 		return refine_act(i, verb)
 	match verb:
 		"test":
 			return test(i)
-		"keep":
-			return EnvironmentLibrary.keep(el, String(el.get("name", "%s %d" % [name_of(el), int(el["seed"])])))
 	return "nothing here does that"
 
 
@@ -325,6 +317,10 @@ func _write(els: Array) -> String:
 		return ep.write_json("table", TableLook.with_surroundings(raw if raw is Dictionary else {}, els, ep.seed, _palette)))
 	episode._after_hand("table", err)
 	_read()
+	if err.is_empty():
+		var why := EnvironmentLibrary.keep_all(els)
+		if not why.is_empty():
+			push_warning("ghost: environment - not kept in the library: %s" % why)
 	# ...and the table playing it told at once: what drifts in its air redrawn as the dial moves, never waiting on the file's time
 	var format: Object = Director._format
 	if err.is_empty() and format != null and format.has_method("table_changed"):

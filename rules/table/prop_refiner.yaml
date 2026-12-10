@@ -171,11 +171,27 @@ tools:
     args:
       place: "Where this prop stands, as a place ({} is where the scene stands it by itself). Leave it out to place only others."
       places: "The scene's other things placed with it: {\"NAME\": {...}}, a place each, under the names `scene` lists."
+  library:
+    label: Search the library
+    blurb: >-
+      Search the library of props already made, each built and proven: say what you need in a few words, and it answers with the
+      closest - name, what it is, its size and its materials - or none. Never the whole list.
+    args:
+      need: what you need, in a few words
+  look_kept:
+    label: Look at a library prop
+    blurb: >-
+      One prop of the library by its name, pictured as built from a little above its front, its right side and above, and written
+      out as its text is - to take a part, a material or a way of building from it, or to see whether it already is what the
+      author asks for. It changes nothing.
+    args:
+      name: its name, as library gives it
 
 # What rendering adds to the text's own tools' instructions (`in_scene`: it stands in a scene that places things).
 instructions: >-
   render builds the prop as its text stands and shows it to you; render after each change and hold what was built against what you
-  meant.{{#in_scene}} scene shows the scene it stands in and what the scene works on it; place puts it, and the scene's other
+  meant. library finds props already made, and look_kept shows one: where the author's ask is something the library has, take
+  from it rather than inventing it again.{{#in_scene}} scene shows the scene it stands in and what the scene works on it; place puts it, and the scene's other
   things, where the ask says.{{/in_scene}}
 
 # What the designer's tools answer.
@@ -242,6 +258,19 @@ replies:
   placed: "Placed, by name: {{placed}}. Look at the scene again to see that each stands as asked."
   unplaced: "Not placed: {{why}}"
   nowhere: "Nothing was placed: it names no place."
+  need: Say what you need, in a few words.
+  library_none: "Nothing in the library fits \"{{need}}\"."
+  library_found:
+    - "In the library, closest first - look_kept shows one:"
+    - each: found
+      say: "- \"{{name}}\"{{#line}} - {{line}}{{/line}}: {{size}}; {{#kinds}}{{kinds}}{{/kinds}}{{^kinds}}no materials of its own{{/kinds}}"
+  kept_none: "Nothing called \"{{name}}\" is in the library: search it with library."
+  # A library prop looked at: {{name}}, {{line}}, {{text}} (written out), `pictured` (its pictures come with this)
+  kept_seen:
+    - "\"{{name}}\" from the library{{#line}} - {{line}}{{/line}}, written out:"
+    - "{{text}}"
+    - when: pictured
+      say: "The pictures show it as built, on a ground ruled in centimeters: from a little above its front, its right side and above."
 
 # The place's fields ({{fields}}): the list `fields` ({key, blurb; `ranged` a number from {{min}} to {{max}}, `toggle` a switch,
 # `other` neither, its {{type}}).
@@ -258,11 +287,15 @@ roles:
 # LOOKED AT AS BUILT, before it is kept: a prop first designed (LibraryVersions.shown, RoleDesign) - its designer sees what its
 # words built, pictures of it and what was measured of it, {{adrift}} with `has_adrift` (each part that touches nothing,
 # Props.adrift) - and writes again what the builder read another way than it meant. {{spec}} is the prop as it answered it.
+# `chosen` (or `made`): a library prop it chose to play the part as it is, looked at before it is committed to.
 made_system: >-
   You revise one prop of a 3D scene, written as parts and materials. Answer with the revised prop as one JSON object and nothing
   else.
 made:
-  - "THE PROP, \"{{name}}\", as you wrote it for what was asked:"
+  - when: made
+    say: "THE PROP, \"{{name}}\", as you wrote it for what was asked:"
+  - when: chosen
+    say: "THE PROP FROM YOUR LIBRARY, \"{{name}}\", which you chose as it is for what was asked:"
   - ""
   - "<direction>"
   - "{{direction}}"
@@ -281,7 +314,14 @@ made:
   - when: has_adrift
     say: "{{adrift}}"
   - ""
-  - >-
+  - when: chosen
+    say: >-
+      Look at it against what was asked: its size, its look, what the scene works on it. If it is what this part needs, answer {}
+      and nothing else. If not, answer a prop of your own - {"name": "...", "line": "...", "thing": {"parts": [...]},
+      "materials": {...}} - designed for what was asked, a variant of this one under a name of its own that says how it differs
+      where it is close, and nothing outside the JSON.
+  - when: made
+    say: >-
       Hold what was built against what you meant. A part standing apart from what it belongs to, a ring or a row of copies
       lying off the form it should follow, a part hanging in the air or sunk out of sight, one passing through another, a
       proportion that came out other than meant: each is the builder reading a part's writing another way than you meant it.
@@ -290,7 +330,8 @@ made:
   - ""
   - include: "table/set_dresser.thing_language"
   - ""
-  - >-
+  - when: made
+    say: >-
       If it is built as you meant, answer {} and nothing else. If not, answer the whole prop put right, changed and unchanged
       parts alike - {"thing": {"parts": [...]}, "materials": {...}} - changing only what was not built as meant, and nothing
       outside the JSON.

@@ -7,8 +7,10 @@ class_name VoiceLibrary
 ## ([constant SINGING]: what a composed Sound casting it reads). Where it is heard - the
 ## room ([constant ROOM]) - is never kept: it stays each note's, one narrator in a car and at a desk.
 ##
-## A note reads a kept voice by name (`kept:` on its row, [ReadingCast]) and carries a copy of what it last read. A voice
-## renamed answers to its old names too (`was`), so the notes reading it follow it.
+## EVERY VOICE A NOTE HAS IS KEPT: a note reads a voice by name (`kept:` on its row, [ReadingCast]) and carries a copy of what it
+## last read, so a change to it is heard in every note that reads it. A note's voice not read by name yet takes the library's of
+## its speaker's name where it sounds the same, else a numbered one of its own ([method adopt]: "Narrator 2"), so no voice a note
+## had is lost into another. A voice renamed answers to its old names too (`was`), so the notes reading it follow it.
 ##
 ## Its sample ([method sample]): the opening of the Test passage said once in the voice, a WAV on the shelf named by what the
 ## voice sounds like ([method sound_of]), so a rename keeps it and a change to the voice asks for another. The Voice card makes
@@ -144,6 +146,25 @@ static func keep(voice: Dictionary, name: String, line := "") -> String:
 	if had.get("was") is Array:
 		e["was"] = had["was"]
 	return shelf.write(String(e["name"]), e)
+
+
+## The name of the library's voice [param voice] is read as, under [param base] or a number after it ("Narrator 2"): the first
+## of those that sounds as it does (the same [method hash_of]), else a new one kept under the first of them free - never another
+## voice of the name taken over. "" where it cannot be kept (no model, a library that may not be written).
+static func adopt(voice: Dictionary, base: String) -> String:
+	var b := _text(base, NAME_MOST - 5)
+	if b.is_empty() or String(own_of(voice)["voice"]).is_empty() or not Library.writable():
+		return ""
+	var h := hash_of(voice)
+	var name := b
+	for n in range(2, 1000):
+		var e := shelf.find(name, false)
+		if e.is_empty():
+			return name if keep(voice, name).is_empty() else ""
+		if hash_of(e["voice"]) == h:
+			return String(e["name"])
+		name = "%s %d" % [b, n]
+	return ""
 
 
 ## Every voice kept, by name, sorted.

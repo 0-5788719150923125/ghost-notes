@@ -1,12 +1,13 @@
 extends PropSection
 class_name EnvironmentSection
 
-## EnvironmentSection - what is round a note's scene as a list ([Surroundings]), drawn by the Environment
-## card's list ([EnvironmentCard], a [PropsCard]): an entry an element - its picture, its name, a line saying what it is and its ×
-## (taken away); opened, Used, Roll (every property not set drawn again, [Roll]), Keep (into the library, [EnvironmentLibrary])
-## and its properties - and an entry, always open, for each thing on the Props card that throws light or makes a sound of its own,
-## its share. "+ Add to the environment" opens the Dex on its shelves: every light preset, light shafts and their looks, what
-## drifts and what is heard, built in, and what was kept. With no card (the Dex opened on its own) it is those shelves alone.
+## EnvironmentSection - what is round a note's scene as a list ([Surroundings]), drawn by the Environment card's list
+## ([EnvironmentCard], a [PropsCard]): an entry an element - its picture, its name, a line saying what it is and its × (taken
+## away); opened, Used, Roll (every property not set drawn again, [Roll]) and its properties - each element in use kept in the
+## library under its name, the newest of it ([method EnvironmentLibrary.keep_all]) - and an entry, always open, for each thing on
+## the Props card that throws light or makes a sound of its own, its share. "+ Add to the environment" opens the Dex on its
+## shelves: every light preset, light shafts and their looks, what drifts and what is heard, built in, and yours (every element
+## used before, by its name). With no card (the Dex opened on its own) it is those shelves alone.
 ##
 ## A HEARD ELEMENT IS REFINED: Refine… opens a conversation with a designer who hears it and
 ## changes it ([EnvironmentSoundDesign], [TextRefine]), each change a version ([KeptVersions]) - and once it has versions, its
@@ -22,7 +23,8 @@ const GROUPS := [
 ## The facet each kind of thing on the Props card has its row by ([method EnvironmentCard.things]): what throws light, what is
 ## heard.
 const FACET_OF := {"lit": "light", "heard": "heard"}
-const KEPT_SHELF := {"key": "kept", "label": "Kept", "tip": "What you kept from an environment, to use on any note."}
+const KEPT_SHELF := {"key": "kept", "label": "Yours",
+	"tip": "Every element your notes and episodes used, by its name: the newest of each, to use on any note."}
 ## The most pictures held.
 const PICTURES_HELD := 96
 
@@ -98,13 +100,11 @@ func rows() -> Array:
 		return []
 	var spec := card.shown()
 	var key_color := "#" + Color.html(String(Surroundings.light_of(spec)["key_color"])).to_html(false)
-	var kept := EnvironmentLibrary.shelf.entries()
 	var out: Array = []
 	var els: Array = spec["elements"]
 	for i in els.size():
 		var el: Dictionary = els[i]
 		var kind := String(el["kind"])
-		var as_kept := EnvironmentLibrary.kept_as(el, kept)
 		var set := Surroundings.set_of(el)
 		var heard := String((Surroundings.KINDS.get(kind, {}) as Dictionary).get("group", "")) == "sound"
 		out.append({"key": "el:%d" % i, "name": name_of(el), "line": refining_line(els, i, Surroundings.line_of(el)),
@@ -118,9 +118,6 @@ func rows() -> Array:
 				+ ([] if el.has("own")
 					else [{"key": "roll", "label": "Roll",
 					"tip": "Another of it: every property you have not set drawn again, inside its bounds."}])
-				+ [{"key": "keep", "label": "Kept" if not as_kept.is_empty() else "Keep", "off": not as_kept.is_empty(),
-					"tip": ("In your library as %s." % as_kept) if not as_kept.is_empty()
-						else "Keep it in your library, to use on any note."}]
 				+ (refine_verbs(els, i) if heard else []),
 			"fields": Surroundings.shown_of(el, key_color), "values": set})
 		# (its padlock, where each episode keeps its own environment)
@@ -198,9 +195,6 @@ func act(key: String, verb: String) -> String:
 			return card.test(i)
 		"roll":
 			return card.roll(i)
-		"keep":
-			var el: Dictionary = (card.shown()["elements"] as Array)[i]
-			return EnvironmentLibrary.keep(el, String(el.get("name", "%s %d" % [name_of(el), int(el["seed"])])))
 	return "nothing here does that"
 
 
@@ -368,16 +362,7 @@ func _index(key: String) -> int:
 
 ## What element [param el] is called: the name it was kept as, a light by its preset, a creature by its own name, else its kind.
 static func name_of(el: Dictionary) -> String:
-	if el.has("name"):
-		return String(el["name"])
-	var kind := String(el.get("kind", ""))
-	var own_name := String((el.get("own", {}) as Dictionary).get("name", "")) if kind == "creature" else ""
-	if not own_name.is_empty():
-		return own_name.left(1).to_upper() + own_name.substr(1)
-	if kind == "light":
-		var p := String(Surroundings.values_of(el)["preset"])
-		return Registry.label(Surroundings.LIGHTS, p) if Surroundings.LIGHTS.has(p) else "The scene's own light"
-	return Registry.label(Surroundings.KINDS, kind)
+	return EnvironmentLibrary.name_of(el)
 
 
 # --- the Dex's shelves --------------------------------------------------------------------------------------------------
