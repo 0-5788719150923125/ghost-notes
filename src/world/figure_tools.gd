@@ -8,7 +8,7 @@ class_name FigureTools
 ## view by view ([FigureCompare]; a stage whose compares stop moving is told to stop), its face against the sheet's face as the
 ## designer marks it ([method FigureCompare.face_numbers]), and its proportions as numbers ([method FigureFit.frame_of]). The
 ## designer sees what it built before it says it is done. Served as tools ([AgentTools]); what the designer reads of them is
-## rules/figures/designer.yaml's.
+## rules/figures/designer.md's.
 
 const RULES := "figures/designer"
 const TOOLS := {

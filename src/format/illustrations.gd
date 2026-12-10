@@ -442,7 +442,7 @@ static func current_signature(kind := "image") -> String:
 
 ## How the attachments are to be used, per kind and per group - `references` (the author's reference
 ## images) and `self_reference` (the chapter's earlier pictures) - editable in the document as
-## `reference_prompt:` / `self_reference_prompt:`, written out with these defaults (rules/pictures/painter.yaml). Which
+## `reference_prompt:` / `self_reference_prompt:`, written out with these defaults (rules/pictures/painter.md). Which
 ## attachments a group is ("the first 3 attached images") stays internal and is prepended by [method build_prompt].
 static func ref_default(which: String, kind := "image") -> String:
 	return Rules.say("pictures/painter." + which, {"sketch": kind == "sketch"})
@@ -616,7 +616,7 @@ static func painter_effort() -> String:
 
 # --- the prompt --------------------------------------------------------------
 
-## The prompt, assembled (rules/pictures/painter.yaml's `prompt`). Pure, so the test can hold it to its rules.
+## The prompt, assembled (rules/pictures/painter.md's `prompt`). Pure, so the test can hold it to its rules.
 ##
 ## [param with_count] attachments after the author's references are the picture's own: the model sheets of who and what is
 ## in it ([method request_of]'s `with`), drawn as they are there ([param with_text], else the rules' `on_model`).
@@ -649,7 +649,7 @@ static func build_prompt(description: String, placement: String, style_text: Str
 		"groups": groups})
 
 
-## What each placement asks for (rules/pictures/painter.yaml's `format`): a plate for a full page; one clear subject for an
+## What each placement asks for (rules/pictures/painter.md's `format`): a plate for a full page; one clear subject for an
 ## inline picture (it reads at a few inches wide).
 static func placement_guide(placement: String) -> String:
 	var known := placement in ["sketch", "full", LOOP, POPUP, COVER, SPREAD, FLOOR, SHEET, PANEL, "screen"]
@@ -865,7 +865,7 @@ static func fill_row(image: Dictionary, r: PipelineRow) -> void:
 	r.open = not read_only() and not st in ["queued", "running"]
 
 
-## What a clip's Generate does, in words (rules/pictures/painter.yaml), [param made] where it has one.
+## What a clip's Generate does, in words (rules/pictures/painter.md), [param made] where it has one.
 static func loop_words(made: bool) -> String:
 	return Rules.job("pictures/painter", "loop", {"cells": LOOP_CELLS.x * LOOP_CELLS.y, "fps": LOOP_FPS, "made": made})
 
@@ -976,7 +976,7 @@ static func refine_request(image: Dictionary, direction: String, pick := {}) -> 
 	return req
 
 
-## What a refine is told ([Rules], rules/agents/picture_refine.yaml).
+## What a refine is told ([Rules], rules/agents/picture_refine.md).
 const REFINE_RULES := "agents/picture_refine.prompt"
 ## The flat ground a pop-up is painted on and cut off ([method placement_guide]), and the margin of it left round a cut-out
 ## laid on it again ([method _laid]), a share of its longer side.

@@ -35,7 +35,7 @@ class_name GameTools
 ## player asked and to whoever throws, its mark where it happens, so the view goes round to them ([Cameras] `seat`).
 ##
 ## No game is named here: dice, fields, a board, a table of people. The rules are the brief's and the game master's. What the game
-## master reads of its tools and their answers is rules/table/game_master.yaml's.
+## master reads of its tools and their answers is rules/table/game_master.md's.
 
 const RULES := "table/game_master"
 ## How dice are written, as the roll's words show them: notation, filled in here, since no rules file names a die a game is

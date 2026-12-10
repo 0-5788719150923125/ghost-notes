@@ -34,7 +34,7 @@ const FINISHES := {
 		"rough": 0.24, "metal": 0.35, "glitter": 0.15, "opacity": 0.8},
 	"powder": {"label": "Powder", "blurb": "a fine translucent veil that takes the shine off what is under it - a setting powder, a dusting of flour or chalk; patted on, and patted again to sweep its excess away", "rough": 0.97, "metal": 0.0, "glitter": 0.0, "opacity": 0.38},
 }
-## The words said of it, each a part of rules/table/skins.yaml: WORDS + its name.
+## The words said of it, each a part of rules/table/skins.md: WORDS + its name.
 const WORDS := "table/skins."
 ## What a second pass of powder leaves of the first (its excess swept off).
 const SWEPT := 0.35
@@ -247,7 +247,7 @@ static func sanitize(raw: Variant, frame: Vector2, outline := "") -> Dictionary:
 ## A base covers all of what it is the base of: of elements [param els], the fills a design opens on that each cover at least
 ## [constant BASE_SHARE] of its surface (inside [param outline], else its [param frame]) are laid over all of it, to its edges,
 ## their soft edge kept off its rim - a second base drawn short of an edge would otherwise leave the first coat showing past it as
-## a missed spot. Thinner or darker toward an edge is an element of its own over the base (decorator.yaml).
+## a missed spot. Thinner or darker toward an edge is an element of its own over the base (decorator.md).
 const BASE_SHARE := 0.6
 ## ...measured this many pixels a millimeter
 const BASE_PX := 1.0

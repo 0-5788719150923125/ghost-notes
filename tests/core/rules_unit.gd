@@ -1,17 +1,24 @@
 extends "res://tests/unit_case.gd"
 
-## The test of [Rules] - what the agents are told, read from rules/ - and of the block scalars [MiniYaml] reads
-## them with. No renderer.
+## The test of [Rules] - what the agents are told, read from rules/. No renderer.
 ##
 ##   a unit of tests/core/core_units_check.gd (`-- --only=rules_unit`)
 ##
-## - Every rules file parses, is a map of parts, and every item is a line, an empty line or a map of known keys
-##   (when, say, insert, include, each); every `include` names a part that exists (control: a file naming one
-##   that does not is found). A part that is a map is `tools` (each tool its `label` and `blurb` words, and `args` each
-##   argument's), `replies` or `job` (each entry a part, never a map), or words by name, each entry a part, maps within it too
-##   (a tool served for every toolset) - controls: a tool with no blurb, and a reply that is a map, are found.
-## - Words past a part: an entry of a map part said and filled, a job's words ([method Rules.job]), an include inside one naming
-##   a part of the file; controls: a map said as words, and an entry not written, are each said in [member Rules.missing].
+## - The words' own marks: a value filled in, a section kept only when its flag holds and an inverted one only
+##   when it does not, a tag alone on its line taking its line with it - each against the other side.
+## - A part's lines: wrapped lines are one line and the spaces a line starts with are dropped; a blank line is kept and several
+##   are one; a list's items are a line each after a blank line, and a line starting so inside a paragraph is only wrapped; a
+##   fenced block is as written, its fences not sent; sections round whole lines, several flags opened on one line, a list
+##   walked, a block the code gives, another part taken in, a comment naming tags left out, a value's own blank lines kept -
+##   with the flag on and off.
+## - What cannot be read is refused, its line named: a section never closed or closed by another's name, a section not closed
+##   in its own paragraph, words before the first heading, a heading that is no name, a part written twice, a fence and a
+##   comment never closed. Control: the fixture itself reads.
+## - Every rules file reads; every `{{> part}}` names a part that is written (control: one naming none is found); a tool is its
+##   `label` and `blurb` and its `args`, and an entry of `replies` or `job` is a part, never a map (controls: a tool with no
+##   blurb, and a reply with entries of its own, are found).
+## - Words past a part: an entry of a map said and filled, a job's words ([method Rules.job]), another part taken into an
+##   entry; controls: a map said as words, and an entry not written, are each said in [member Rules.missing].
 ## - Every prompt renders whole: the producer, the designer, the set dresser (with tools and without), the prop refiner, the table
 ##   refiner, a reader's
 ##   intro, card and close, every picture, what Grok is told beside them, and an episode's YouTube tags and
@@ -24,12 +31,6 @@ extends "res://tests/unit_case.gd"
 ##   "tarot" or "potion" is found). The work's prompts (the producer told of work, the set dresser given the
 ##   plan's work, the puppeteer with tools and without, a reader's work passage, an intro and a close with
 ##   acts) render whole.
-## - The words' own marks: a value filled in, a section kept only when its flag holds and an inverted one only
-##   when it does not, a list of lines walked, a tag alone on its line taking its line with it, a flag on an
-##   item and its negation - each against the other side.
-## - Block scalars: `>-` folds lines with spaces and keeps a blank line as a break, `|` keeps lines and one final
-##   break, a `#` inside one is text and `...` indented is text; controls: `|+` is refused, and `...` at the
-##   start of a line is still a document's end.
 
 const FixtureDeck := preload("res://tests/fixture_deck.gd")
 ## What only a kind of card's own show may say: the rules name none of them.
@@ -40,6 +41,93 @@ const WORKS := ["alchemy", "alchemist", "potion", "cauldron", "baking", "bakery"
 	"dungeon", "goblin", "wizard", "warhammer", "pathfinder", "hit points", "armor class", "d20", "spell slot", "initiative",
 	#...and no kind of painting: what a surface is painted with is the brief's
 	"makeup", "make-up", "clown", "joker", "lipstick", "eyeliner", "greasepaint"]
+
+## A rules file made for the test: every way a part's lines are read.
+const LINES := """{{! A fixture: {{name}} is given, and {{#on}} is a flag,
+over two lines. }}
+# top
+
+the top part
+
+# lines
+
+A paragraph wrapped
+   over lines, - not a list
+1. nor this.
+
+- one
+  wrapped
+- two {{name}}
+* three
+
+After the list.
+
+
+
+{{! Why the next lines are there. }}
+{{#on}}{{^off}}
+both
+{{/off}}{{/on}}
+{{^on}}
+neither
+{{/on}}
+```
+  {"k": 1,
+    "deep": "{{name}}"}
+```
+{{#each list}}
+- {{x}}
+{{/each}}
+{{block}}
+{{> top}}
+last{{#on}}
+on{{/on}}
+"""
+## What cannot be read, each with a word of what is said of it.
+const REFUSED := [
+	["# p\n\n{{#on}}\nx\n", "never closed"],
+	["# p\n\n{{#on}}\nx\n{{/off}}\n", "closes `on`"],
+	["# p\n\n{{/on}}\n", "closes nothing"],
+	["# p\n\na {{#on}}b\n\nc{{/on}}\n", "its own lines"],
+	["words\n\n# p\n", "before the first heading"],
+	["# two words\n\nx\n", "no name"],
+	["# p\n\nx\n\n# p\n\ny\n", "twice"],
+	["# p\n\n```\nx\n", "fenced block is never closed"],
+	["# p\n\n{{! why\nx\n", "comment is never closed"],
+	["# p\n\na {{> q}} b\n", "stand alone"],
+]
+## A rules file made for the test: words past a part.
+const WORDS := """# top
+
+the top part
+
+# tools.look.label
+
+Look
+
+# tools.look.blurb
+
+b
+
+# replies.hi
+
+hi {{name}}
+
+# replies.both
+
+{{#on}}
+on
+{{/on}}
+{{> top}}
+
+# job.again
+
+make {{what}} again
+
+# job.asks
+
+it asks
+"""
 
 var _fails := 0
 
@@ -55,30 +143,16 @@ func _ok(cond: bool, what: String) -> void:
 
 
 func _run() -> void:
-	for check: Variant in [_blocks, _marks, _files, _word_maps, _every_show, _prompts]:
+	for check: Variant in [_marks, _lines, _refused, _files, _word_maps, _every_show, _prompts]:
 		var done: Variant = (check as Callable).call()
 		_ok(done == true, "%s stopped part way (a script error - see above)" % (check as Callable).get_method())
 	print("rules_unit: %s (%d failure%s)" % ["ALL OK" if _fails == 0 else "FAILED", _fails, "" if _fails == 1 else "s"])
 	quit(1 if _fails > 0 else 0)
 
 
-func _blocks() -> bool:
-	var got := MiniYaml.parse("a: >-\n  one two\n  three #not a comment\n\n  four\nb: |\n  x\n    y\nc:\n  - >-\n    ...and on\n  # a comment\n  - plain\n")
-	_ok(bool(got["ok"]), "block scalars refused: %s" % String(got["error"]))
-	if bool(got["ok"]):
-		var d: Dictionary = got["data"]
-		_ok(String(d["a"]) == "one two three #not a comment\nfour", "folded: %s" % str(d["a"]))
-		_ok(String(d["b"]) == "x\n  y\n", "literal: %s" % str(d["b"]))
-		_ok(d["c"] is Array and (d["c"] as Array).size() == 2 and String(d["c"][0]) == "...and on", "a list of blocks: %s"
-			% str(d["c"]))
-	_ok(not bool(MiniYaml.parse("a: |+\n  x\n")["ok"]), "a keep-chomping block was read")
-	_ok(not bool(MiniYaml.parse("a: 1\n...\n")["ok"]), "a document's end at the start of a line was read as text")
-	return true
-
-
 func _marks() -> bool:
 	Rules.clear()
-	var v := {"name": "Moth", "on": true, "off": false, "list": [{"x": "1"}, {"x": "2"}], "blank": ""}
+	var v := {"name": "Moth", "on": true, "off": false, "blank": ""}
 	_ok(Rules.fill("hi {{name}}", v) == "hi Moth", "a value is not filled in")
 	_ok(Rules.fill("a{{#on}}b{{/on}}c{{#off}}d{{/off}}", v) == "abc", "a section ignores its flag")
 	_ok(Rules.fill("a{{^on}}b{{/on}}c{{^off}}d{{/off}}", v) == "acd", "an inverted section ignores its flag")
@@ -88,10 +162,37 @@ func _marks() -> bool:
 	_ok(Rules.missing.is_empty(), "filled with nothing missing, yet said: %s" % str(Rules.missing))
 	_ok(Rules.fill("{{nobody}}", v, "t") == "{{nobody}}" and Rules.missing.size() == 1, "a name nobody gives is not said")
 	Rules.clear()
-	var items := [{"when": "on", "say": "yes"}, {"when": "!on", "say": "no"}, {"when": ["on", "!off"], "say": "both"},
-		{"each": "list", "say": "- {{x}}"}, "", {"insert": "name"}]
-	_ok(Rules._render(items, v, "t.p") == "yes\nboth\n- 1\n- 2\n\nMoth", "the items read %s"
-		% Rules._render(items, v, "t.p").c_escape())
+	return true
+
+
+func _lines() -> bool:
+	Rules.clear()
+	_ok(Rules.hold("fixture/lines", LINES).is_empty(), "the fixture is refused: %s" % Rules.hold("fixture/lines", LINES))
+	var v := {"name": "Moth", "on": true, "off": false, "list": [{"x": "1"}, {"x": "2"}], "block": ["a", "b"]}
+	var before := "A paragraph wrapped over lines, - not a list 1. nor this.\n\n- one wrapped\n- two Moth\n* three\n\n" \
+		+ "After the list.\n\n"
+	var after := "\n  {\"k\": 1,\n    \"deep\": \"Moth\"}\n- 1\n- 2\na\nb\nthe top part\n"
+	var said := Rules.say("fixture/lines.lines", v)
+	_ok(said == before + "both" + after + "last on", "a part's lines read %s" % said.c_escape())
+	v["on"] = false
+	said = Rules.say("fixture/lines.lines", v)
+	_ok(said == before + "neither" + after + "last", "with the flag off they read %s" % said.c_escape())
+	v["name"] = "x\n\n\ny"
+	_ok(Rules.say("fixture/lines.lines", v).contains("- two x\n\n\ny\n* three"), "a value's own blank lines are not kept")
+	var written := Rules.written("fixture/lines.lines")
+	_ok(written.begins_with("A paragraph wrapped over lines, - not a list 1. nor this.\n\n- one wrapped\n- two {{name}}"),
+		"a part as written reads %s" % written.c_escape())
+	_ok(Rules.missing.is_empty(), "read with nothing missing, yet said: %s" % str(Rules.missing))
+	Rules.clear()
+	return true
+
+
+func _refused() -> bool:
+	for row: Array in REFUSED:
+		var got := Rules.parse(String(row[0]))
+		_ok(String(got["error"]).contains(String(row[1])) and String(got["error"]).begins_with("line ")
+			and (got["parts"] as Dictionary).is_empty(),
+			"%s is not refused as \"%s\": %s" % [String(row[0]).c_escape(), row[1], got["error"]])
 	return true
 
 
@@ -100,37 +201,33 @@ func _files() -> bool:
 	var files := _rules_files("res://rules")
 	_ok(files.size() >= 6, "%d rules files" % files.size())
 	for f in files:
-		var name: String = f.trim_prefix("res://rules/").trim_suffix(".yaml")
-		var got := MiniYaml.parse(FileAccess.get_file_as_string(f))
-		_ok(bool(got["ok"]) and got["data"] is Dictionary, "%s does not parse: %s" % [name, String(got["error"])])
-		if not bool(got["ok"]):
-			continue
-		var data: Dictionary = got["data"]
-		for part: Variant in data:
-			for problem in _part_problems(data, data[part], String(part)):
-				_ok(false, "%s.%s: %s" % [name, part, problem])
-	# the control: an include of a part that is not there
-	var bad := {"p": [{"include": "nowhere"}]}
-	_ok(not _part_problems(bad, bad["p"]).is_empty(), "an include of a missing part was not found")
-	# ...a tool with no blurb, and a reply that is a map
-	var maps := {"tools": {"look": {"label": "Look"}}, "replies": {"a": {"b": "c"}}}
-	_ok(_part_problems(maps, maps["tools"], "tools").size() == 1 and _part_problems(maps, maps["replies"], "replies").size() == 1,
+		var name: String = f.trim_prefix("res://rules/").trim_suffix(Rules.EXT)
+		var got := Rules.parse(FileAccess.get_file_as_string(f))
+		_ok(String(got["error"]).is_empty(), "%s cannot be read: %s" % [name, String(got["error"])])
+		for problem in _file_problems(got["parts"]):
+			_ok(false, "%s: %s" % [name, problem])
+	_ok(Rules.missing.is_empty(), "the files' own parts taken in are all written: %s" % str(Rules.missing))
+	# the control: a part taken in that is not there
+	_ok(_file_problems(Rules.parse("# p\n\n{{> nowhere}}\n")["parts"]).size() == 1, "a missing part taken in was not found")
+	# ...a tool with no blurb, and a reply with entries of its own
+	_ok(_file_problems(Rules.parse("# tools.look.label\n\nLook\n")["parts"]).size() == 1
+		and _file_problems(Rules.parse("# replies.a.b\n\nc\n")["parts"]).size() == 1,
 		"a tool with no blurb, or a reply that is a map, was not found")
 	return true
 
 
-## Words past a part, over a fixture file held as [Rules] holds one parsed.
+## Words past a part, over a fixture file.
 func _word_maps() -> bool:
 	Rules.clear()
-	Rules._files["fixture/words"] = {"top": "the top part", "tools": {"look": {"label": "Look", "blurb": "b"}},
-		"replies": {"hi": "hi {{name}}", "both": [{"when": "on", "say": "on"}, {"include": "top"}]},
-		"job": {"again": "make {{what}} again", "asks": "it asks"}}
-	_ok(Rules.say("fixture/words.replies.hi", {"name": "Moth"}) == "hi Moth", "an entry of a map part is not said, filled")
+	_ok(Rules.hold("fixture/words", WORDS).is_empty(), "the fixture is refused")
+	_ok(Rules.say("fixture/words.replies.hi", {"name": "Moth"}) == "hi Moth", "an entry of a map is not said, filled")
 	_ok(Rules.say("fixture/words.replies.both", {"on": true}) == "on\nthe top part",
-		"an include inside an entry does not name a part of the file")
+		"a part taken into an entry is not a part of the file")
 	_ok(Rules.job("fixture/words", "again", {"what": "it"}) == "make it again"
 		and Rules.job("fixture/words", "asks") == "it asks", "a job's words are not read")
-	_ok(String((Rules.at("fixture/words.tools.look") as Dictionary).get("label", "")) == "Look", "a tool's words are not found")
+	_ok(Rules.written("fixture/words.tools.look.label") == "Look"
+		and Array(Rules.names("fixture/words.tools.look")) == ["label", "blurb"]
+		and Rules.has("fixture/words.tools") and not Rules.has("fixture/words.nobody"), "a tool's words are not found")
 	_ok(Rules.missing.is_empty(), "words read with nothing missing, yet said: %s" % str(Rules.missing))
 	# the controls: a map is no words, and an entry not written is said
 	_ok(Rules.say("fixture/words.replies").is_empty() and Rules.missing.size() == 1, "a map said as words was not refused")
@@ -140,118 +237,88 @@ func _word_maps() -> bool:
 	return true
 
 
-## The rules are every show's: every word of every file, flags and comments' neighbors alike (a comment is the
-## reason, not a rule, and MiniYaml drops it).
+## The rules are every show's: every word of every file, flags' names with them (a comment is the reason, not a rule,
+## and is not read).
 func _every_show() -> bool:
 	for f in _rules_files("res://rules"):
-		var got := MiniYaml.parse(FileAccess.get_file_as_string(f))
-		if bool(got["ok"]):
-			for hit in _kinds_named(got["data"]):
-				_ok(false, "%s names a kind of card: %s" % [f.trim_prefix("res://rules/"), hit])
+		var words := _words(Rules.parse(FileAccess.get_file_as_string(f))["parts"])
+		for hit in _named(words, KINDS):
+			_ok(false, "%s names a kind of card: %s" % [f.trim_prefix("res://rules/"), hit])
+		# NOR A kind of work
+		for hit in _named(words, WORKS):
+			_ok(false, "%s names a kind of work: %s" % [f.trim_prefix("res://rules/"), hit])
 	# the control: a part that says it, in a flag and in its words
-	_ok(_kinds_named({"p": ["a line", {"when": "!tarot", "say": "a Rider-Waite deck"}]}).size() == 2,
+	_ok(_named(_words(Rules.parse("# p\n\na line\n{{^tarot}}\na Rider-Waite deck\n{{/tarot}}\n")["parts"]), KINDS).size() == 2,
 		"a part naming tarot was not found")
-	# NOR A kind of work: every word of every file
-	for f in _rules_files("res://rules"):
-		var got := MiniYaml.parse(FileAccess.get_file_as_string(f))
-		if bool(got["ok"]):
-			for hit in _named(got["data"], WORKS):
-				_ok(false, "%s names a kind of work: %s" % [f.trim_prefix("res://rules/"), hit])
-	_ok(_named({"p": [{"say": "stir the potion"}]}, WORKS).size() == 1, "the control: a part naming a potion was not found")
+	_ok(_named(_words(Rules.parse("# p\n\nstir the potion\n")["parts"]), WORKS).size() == 1,
+		"the control: a part naming a potion was not found")
 	return true
 
 
-## Every word of [param v] naming one of [param words].
-func _named(v: Variant, words: Array) -> PackedStringArray:
+## Every word of [param parts] (a file's, by name): each line, and each name a tag takes.
+func _words(parts: Dictionary) -> PackedStringArray:
 	var out := PackedStringArray()
-	if v is String:
-		for k: Variant in words:
-			var at := (v as String).to_lower().find(k)
-			if at >= 0:
-				out.append("%s, in \"...%s...\"" % [k, (v as String).substr(maxi(0, at - 30), 70).replace("\n", " ")])
-				break
-	elif v is Array:
-		for x: Variant in v:
-			out.append_array(_named(x, words))
-	elif v is Dictionary:
-		for k: Variant in v:
-			out.append_array(_named(v[k], words))
+	for key: String in parts:
+		_piece_words((parts[key] as Rules.Part).pieces, out)
 	return out
 
 
-func _kinds_named(v: Variant) -> PackedStringArray:
+func _piece_words(pieces: Array[Rules.Piece], out: PackedStringArray) -> void:
+	for p in pieces:
+		if p.kind != Rules.BLANK:
+			out.append(p.text)
+		_piece_words(p.kids, out)
+
+
+## Each of [param texts] naming one of [param words].
+func _named(texts: PackedStringArray, words: Array) -> PackedStringArray:
 	var out := PackedStringArray()
-	if v is String:
-		for k: Variant in KINDS:
-			var at := (v as String).to_lower().find(k)
+	for v in texts:
+		for k: String in words:
+			var at := v.to_lower().find(k)
 			if at >= 0:
-				out.append("%s, in \"...%s...\"" % [k, (v as String).substr(maxi(0, at - 30), 70).replace("\n", " ")])
+				out.append("%s, in \"...%s...\"" % [k, v.substr(maxi(0, at - 30), 70).replace("\n", " ")])
 				break
-	elif v is Array:
-		for x: Variant in v:
-			out.append_array(_kinds_named(x))
-	elif v is Dictionary:
-		for k: Variant in v:
-			out.append_array(_kinds_named(v[k]))
 	return out
 
 
-func _part_problems(data: Dictionary, part: Variant, name := "") -> PackedStringArray:
+## What is wrong with a file's [param parts] past reading: a part taken in that is not written, a tool without its words,
+## an entry of `replies` or `job` with entries of its own.
+func _file_problems(parts: Dictionary) -> PackedStringArray:
 	var out := PackedStringArray()
-	if part is String or part == null:
-		return out
-	if part is Dictionary and name == "tools":
-		for tool: Variant in part:
-			if not (part[tool] is Dictionary):
-				out.append("the tool \"%s\" is not a map of its words" % tool)
-				continue
-			var words: Dictionary = part[tool]
-			for k: Variant in words:
-				if not (String(k) in ["label", "blurb", "args"]):
-					out.append("the tool \"%s\"'s key \"%s\" means nothing" % [tool, k])
-			for k: Variant in ["label", "blurb"]:
-				if not (words.get(k) is String) or String(words.get(k)).is_empty():
-					out.append("the tool \"%s\" has no %s" % [tool, k])
-			for arg: Variant in (words.get("args", {}) as Dictionary if words.get("args") is Dictionary else {}):
-				if not (words["args"][arg] is String):
-					out.append("the tool \"%s\"'s argument \"%s\" is not words" % [tool, arg])
-		return out
-	if part is Dictionary and name in ["replies", "job"]:
-		for entry: Variant in part:
-			if part[entry] is Dictionary:
-				out.append("\"%s\" is a map, not words" % entry)
+	var tools := {}
+	for key: String in parts:
+		var names := key.split(".")
+		if names[0] == "tools":
+			if names.size() < 3 or not (names[2] in ["label", "blurb", "args"]) or (names[2] == "args") != (names.size() > 3):
+				out.append("`%s` is no word of a tool (its `label`, its `blurb`, `args.<path>`)" % key)
 			else:
-				for problem in _part_problems(data, part[entry]):
-					out.append("%s: %s" % [entry, problem])
-		return out
-	if part is Dictionary:
-		# ...any other map is words by name, each entry checked as a part (a tool served for every toolset: its blurb, args)
-		for entry: Variant in part:
-			for problem in _part_problems(data, part[entry]):
-				out.append("%s: %s" % [entry, problem])
-		return out
-	if not (part is Array):
-		out.append("a part is neither text nor a list")
-		return out
-	for item: Variant in part:
-		if item == null or item is String:
-			continue
-		if not (item is Dictionary):
-			out.append("an item that is not a line or a map: %s" % str(item))
-			continue
-		for k: Variant in item:
-			if not (String(k) in ["when", "say", "insert", "include", "each"]):
-				out.append("an item's key \"%s\" means nothing" % String(k))
-		var inc := String((item as Dictionary).get("include", ""))
-		if not inc.is_empty() and not inc.contains("/") and not data.has(inc):
-			out.append("includes \"%s\", which is not a part" % inc)
+				tools[names[1]] = (tools.get(names[1], []) as Array) + [names[2]]
+		elif names[0] in ["replies", "job"] and names.size() != 2:
+			out.append("`%s` is a map, not words" % key)
+		var taken := PackedStringArray()
+		_taken((parts[key] as Rules.Part).pieces, taken)
+		for path in taken:
+			if not (Rules.has(path) if path.contains("/") else parts.has(path)):
+				out.append("`%s` takes in \"%s\", which is not a part" % [key, path])
+	for tool: String in tools:
+		for k: String in ["label", "blurb"]:
+			if not (tools[tool] as Array).has(k) or (parts["tools.%s.%s" % [tool, k]] as Rules.Part).pieces.is_empty():
+				out.append("the tool \"%s\" has no %s" % [tool, k])
 	return out
+
+
+func _taken(pieces: Array[Rules.Piece], out: PackedStringArray) -> void:
+	for p in pieces:
+		if p.kind == Rules.PARTIAL:
+			out.append(p.text)
+		_taken(p.kids, out)
 
 
 func _rules_files(dir: String) -> PackedStringArray:
 	var out := PackedStringArray()
 	for f in DirAccess.get_files_at(dir):
-		if f.ends_with(".yaml"):
+		if f.ends_with(Rules.EXT):
 			out.append(dir.path_join(f))
 	for d in DirAccess.get_directories_at(dir):
 		out.append_array(_rules_files(dir.path_join(d)))
@@ -284,7 +351,7 @@ func _prompts() -> bool:
 		texts.append(TablePrompts.set_dresser("Show", "a brief", plan, 7, TableLook.headroom(7), ["a bell"], true, looks, ["fog"],
 			"by me",
 			["a table"], ["a light"], true, false)["prompt"])
-	# a prop refined (table/prop_refiner.yaml), the prop language shared with the set dresser
+	# a prop refined (table/prop_refiner.md), the prop language shared with the set dresser
 	var refine_vars := {"name": "a cup", "line": "a clay cup", "spec": "{}", "direction": "taller", "props": Props.describe(),
 		"max_parts": Props.MAX_PARTS, "cardless": true, "tools": false, "pictured": true,
 		"ornaments": [{"name": "fine scrolls", "words": "a running border of thin scrolls"}],
@@ -298,7 +365,8 @@ func _prompts() -> bool:
 		and String(texts.back()).contains("`mottle`")
 		and String(texts.back()).contains("chipped:"), "...and the textures kept, the surface's fields and the built-in textures")
 	# ...shown what it made, as built, before the version is kept
-	var made_vars := refine_vars.merged({"has_adrift": true, "adrift": "- \"bead row\": 9 of its 16 copies touch no other part"})
+	var made_vars := refine_vars.merged({"made": true, "has_adrift": true,
+		"adrift": "- \"bead row\": 9 of its 16 copies touch no other part"})
 	texts.append(Rules.say("table/prop_refiner.made", made_vars))
 	_ok(String(texts.back()).contains("AS BUILT") and String(texts.back()).contains("9 of its 16 copies")
 		and String(texts.back()).contains("answer {}")
@@ -307,7 +375,7 @@ func _prompts() -> bool:
 	_ok(not Rules.say("table/prop_refiner.made",
 		refine_vars.merged({"has_adrift": false, "adrift": ""})).contains("Measured as built"),
 		"control: with nothing adrift, nothing is said to be measured")
-	# the table refined (table/table_refiner.yaml), the set dresser's table vocabulary with it
+	# the table refined (table/table_refiner.md), the set dresser's table vocabulary with it
 	var tref := TableRefine.prompt({"top": {"shape": "rect"}, "materials": {"the oak": {}}}, plan, "a darker top", true)
 	texts.append(String(tref["system"]) + "\n" + String(tref["prompt"]))
 	_ok(String(texts.back()).contains("a darker top") and String(texts.back()).contains("\"the oak\"")
@@ -462,14 +530,14 @@ func _prompts() -> bool:
 	texts.append(String(re["system"]) + "\n" + String(re["prompt"]))
 	_ok((ActorPrompts.land_rest({"rest": [3, 3, 0, 13, 1.0]}, 12)["rest"] as Array) == [2, 0]
 		and ActorPrompts.land_rest({"stills": [1]}, 12).has("error"), "the answer of At rest was not made sound")
-	# a delivery's designer (rules/voice/delivery.yaml), told what it tunes as its Lab tells it, with tools and without
+	# a delivery's designer (rules/voice/delivery.md), told what it tunes as its Lab tells it, with tools and without
 	var dd := DeliveryDesign.new("user://rules_check_delivery", "excited")
 	dd.words_of = func() -> String: return "The king laughed."
 	for tools: Variant in [true, false]:
 		texts.append(WriterChat.system_of(dd.about(), tools, "voice/delivery") + "\n"
 			+ WriterChat.first_message(dd.about(), DeliveryDesign.text_of(DeliveryBank.spec_of_name("excited")), "livelier", "",
 				"", "voice/delivery"))
-	# the pop-up book's paper engineer (rules/popup/engineer.yaml): told its cover and scenes as its tools say them, what a good
+	# the pop-up book's paper engineer (rules/popup/engineer.md): told its cover and scenes as its tools say them, what a good
 	# cover is, and to begin its rounds with it
 	var pop := PopupTools.new()
 	pop.state = func(_key: String) -> String: return "missing"
@@ -484,8 +552,8 @@ func _prompts() -> bool:
 		"the paper engineer is not told its cover, what a good one is, or to begin with it")
 	_ok(Rules.missing.is_empty(), "rendering every prompt left these unfilled: %s" % str(Rules.missing.slice(0, 6)))
 	for t: Variant in texts:
-		_ok(_kinds_named(t).is_empty(), "a prompt over a fixture naming no kind of card names one: %s"
-			% ", ".join(_kinds_named(t)))
+		_ok(_named([String(t)], KINDS).is_empty(), "a prompt over a fixture naming no kind of card names one: %s"
+			% ", ".join(_named([String(t)], KINDS)))
 	for t: Variant in texts:
 		_ok(not String(t).contains("{{") and String(t).length() > 200, "a prompt with a mark left in it, or empty: %s"
 			% String(t).left(120))

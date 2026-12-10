@@ -7,7 +7,7 @@ class_name PoseMaker
 ## data/figures/poses.json, [FigureBody]) that its guides do not hold yet, and is drawn as guides, up to [constant PER_SHEET] to a
 ## sheet, each from its view (a pose's key names it after an `@`, [method FigureBody.key_of]; data/figures/views.json), standing
 ## on the lowest of its knees and feet ([method FigureBody.grounded]), with a plain block under one that sits. The painter paints
-## the character over them (rules/cartoon/poses.yaml): its first sheet ever alone, then every later sheet and its head four times
+## the character over them (rules/cartoon/poses.md): its first sheet ever alone, then every later sheet and its head four times
 ## over a guide of the stand-in's head - its mouth shut, open, wide, its eyes shut - each with the first sheet in hand, so all are
 ## in one sheet's colors; the puppet host cuts every sheet (rig.py `poses`) into the bank. The guides (`sheets/guides.json`) grow
 ## a sheet at a time, so the bank grows only by what a show asks of it; a sheet painted is kept unless it is made [member again],
@@ -26,12 +26,12 @@ class_name PoseMaker
 ## lacks what no face sheet has yet ([method faces_lack]): its mouths, and where a close is painted in that view its expressions
 ## and looks too ([constant PoseBank.FACES], [constant PoseBank.LOOKS]). A view with no close gets a row of a mouth sheet - its
 ## head as cut, repeated across [constant MOUTH_COLUMNS], each copy painted with one mouth or its eyes shut
-## (rules/cartoon/poses.yaml `mouths`); a view with one gets sheets of its own ([constant FACE_GRID]), its close's head large and
-## repeated, the first copy as it is and each other painted with one mouth, expression or look (rules/cartoon/poses.yaml `faces`).
+## (rules/cartoon/poses.md `mouths`); a view with one gets sheets of its own ([constant FACE_GRID]), its close's head large and
+## repeated, the first copy as it is and each other painted with one mouth, expression or look (rules/cartoon/poses.md `faces`).
 ## Then the bank is cut again with them (rig.py `poses`), each view's stickers laid on its cels.
 ##
 ## EVERY SHEET IS LOOKED AT BEFORE IT IS USED: where it has a [member looker], each sheet painted goes to that writer beside its
-## painter's brief word for word and what the painter was given (rules/cartoon/poses.yaml `look`), at
+## painter's brief word for word and what the painter was given (rules/cartoon/poses.md `look`), at
 ## [constant TextGen.LOOK_EDGE]; one sent back is kept beside the sheet (`sheet_K_sent_N.png`) and painted again told every
 ## fault, at most [constant REPAINTS] times, and nothing is painted with it in hand or cut from it until it passes.
 ##
@@ -789,7 +789,7 @@ func _face_entry(key: String) -> Dictionary:
 	return {}
 
 
-## The rule of rules/cartoon/poses.yaml that tells a face sheet's painter what column [param col] is painted with: an expression's
+## The rule of rules/cartoon/poses.md that tells a face sheet's painter what column [param col] is painted with: an expression's
 ## or a look's by its own name, a mouth's (or the eyes shut) as `mouth_<col>`.
 static func column_rule(col: String) -> String:
 	return col if col.begins_with("face_") or col.begins_with("look_") else "mouth_" + col

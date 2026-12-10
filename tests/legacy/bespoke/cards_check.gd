@@ -857,7 +857,7 @@ func _cards_meet() -> bool:
 	_ok(not not_told.contains("READ WITH THE CARDS ALREADY ON THE TABLE"), "control: a card outside the share is told to as well")
 	var down := PackedStringArray()
 	for line in told.split("\n"):
-		if line.begins_with("  - "):
+		if line.begins_with("- "):
 			down.append(line)
 	var listed := "\n".join(down)
 	_ok(listed.contains(String(prod._card(1)["name"])) and listed.contains(": kw1"),

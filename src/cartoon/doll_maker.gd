@@ -2,7 +2,7 @@ extends RefCounted
 class_name DollMaker
 
 ## DollMaker - a character made a paper doll ([Doll], next/animation_study.md): its pieces painted apart on three sheets by the
-## note's painter (rules/cartoon/doll.yaml) from the drawing its puppet was cut from - the body first, then its hands and its
+## note's painter (rules/cartoon/doll.md) from the drawing its puppet was cut from - the body first, then its hands and its
 ## heads from that - and cut and pegged together by the puppet host (rig.py `doll`) into `doll/` in its puppet's folder. A sheet
 ## already painted is kept unless the doll is made [member again], so a cut changed is cut again without painting.
 ##

@@ -8,7 +8,7 @@ class_name WriterChat
 ##
 ## THE CLI'S OWN SESSION CARRIES THE CONVERSATION: a writer that keeps sessions ([method TextGen.Backend.sessions]) is resumed
 ## turn after turn, so what it was told before is read from the provider's prompt cache and only the new turn is sent; its
-## system prompt is fixed at the first turn (rules/agents/refine.yaml). The runs share [member dir] as their `cwd`, where a CLI
+## system prompt is fixed at the first turn (rules/agents/refine.md). The runs share [member dir] as their `cwd`, where a CLI
 ## finds its session. A turn that cannot resume one (another agent picked, a writer that keeps none, a system prompt that is no
 ## longer the one the session began with) starts a new session told the conversation so far ([method replay]), and so does a
 ## resumed turn that failed before it did anything (the CLI no longer finds the session).
@@ -56,10 +56,10 @@ var apply: Callable
 ## The note's words, for a text beside them (the Direction): `func() -> String`; unset for the Body.
 var read_note: Callable
 ## What the writer is told it works on: `func() -> Dictionary`, the system prompt's names and flags
-## (rules/agents/refine.yaml `system`) and `title`.
+## (rules/agents/refine.md `system`) and `title`.
 var about: Callable
-## The rules the writer is told by: a file with `system`, `first` and `turn` taking refine.yaml's names (a sound's designer
-## has its own, rules/sound/designer.yaml).
+## The rules the writer is told by: a file with `system`, `first` and `turn` taking refine.md's names (a sound's designer
+## has its own, rules/sound/designer.md).
 var rules := "agents/refine"
 ## The note's role that answers it ([constant NoteAgents.ROLES]): the Writer for a note's words, a designer for a thing.
 var role := "writer"

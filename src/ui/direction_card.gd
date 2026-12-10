@@ -10,7 +10,7 @@ class_name DirectionCard
 ## window's undo takes back. Who it talks to is picked there. The conversation is kept in the note's folder and goes on with the
 ## window closed; the card says what the writer is doing meanwhile.
 ##
-## The note's words are left alone: the writer changes only the direction (rules/agents/refine.yaml, `direction`), so a show's
+## The note's words are left alone: the writer changes only the direction (rules/agents/refine.md, `direction`), so a show's
 ## brief stays as its author keeps it, and the direction is changed for the next episode as often as it is wanted.
 
 ## The block this card keeps under `ghost:`.

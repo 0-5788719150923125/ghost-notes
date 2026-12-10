@@ -18,7 +18,7 @@ Every agent is a command-line tool you install yourself, and each keeps its own 
 
 A writer that takes **Ghost Notes' own tools** works in a loop: it calls a tool Ghost Notes serves while the app runs (build a thing, stand it on the table, photograph it), looks at what comes back and goes on (`AgentTools`). The card table's set dresser works that way when its writer can; any other writer is asked once and answers once.
 
-Where each is chosen: a note's **Agents** card, a row a role with its agent, model and reasoning effort, kept in the note's `agents:` block. It stands beside every component that hands a role work, or is added with **+**; a role a note never sets is its default. The assistant's row is every note's, kept for the app. What every agent is told is in [rules/](../rules), one YAML file per job.
+Where each is chosen: a note's **Agents** card, a row a role with its agent, model and reasoning effort, kept in the note's `agents:` block. It stands beside every component that hands a role work, or is added with **+**; a role a note never sets is its default. The assistant's row is every note's, kept for the app. What every agent is told is in [rules/](../rules), one Markdown file per job.
 
 ## Writers (4)
 

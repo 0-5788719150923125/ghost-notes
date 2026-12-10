@@ -6,7 +6,7 @@ class_name OrnamentTools
 ## code as it stands compiled ([method Ornaments.compile_errors]: where it does not, line by line in its own code) and
 ## photographed on its swatch ([method OrnamentLibrary.swatch], [method PropStudio.views]: an ornament round a turned vase and on
 ## a flat plaque, a texture all over a clay bowl and a stone block). The designer sees what it drew before it says it is done.
-## Served as tools ([AgentTools]); what the designer reads of them is rules/table/ornament_designer.yaml's.
+## Served as tools ([AgentTools]); what the designer reads of them is rules/table/ornament_designer.md's.
 
 const RULES := "table/ornament_designer"
 const TOOLS := {

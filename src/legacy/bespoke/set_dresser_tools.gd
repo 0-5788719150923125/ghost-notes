@@ -48,7 +48,7 @@ class_name SetDresserTools
 ## Every picture counts against [constant LOOKS]; words cost nothing. A picture comes with the question to ask of it. Before it
 ## is handed in the table is set at least once since its last change, wherever a table can be stood, and asked once about a thing
 ## out of the shot that gives the picture nothing ([method ShotReach.gives]) and is not built to be worked ([method
-## built_to_work]). What the set dresser reads of its tools and their answers is rules/table/set_dresser.yaml's.
+## built_to_work]). What the set dresser reads of its tools and their answers is rules/table/set_dresser.md's.
 ##
 ## It knows no card: the table it sets is photographed with the cards face down, and nothing here reads the draw.
 

@@ -12,7 +12,7 @@ class_name AgentToolset
 ## waits). A row may add `when` (a method saying whether it is offered now: one not offered is not listed, and a call to it is
 ## answered as no tool) and `tool` (the name the agent sees, where two rows offer one name under two conditions).
 ##
-## EVERY WORD AN AGENT READS OF IT IS IN ITS ROLE'S RULES FILE, named by `const RULES` ("table/diorama": rules/table/diorama.yaml,
+## EVERY WORD AN AGENT READS OF IT IS IN ITS ROLE'S RULES FILE, named by `const RULES` ("table/diorama": rules/table/diorama.md,
 ## [Rules]), or by [member rules] for a toolset serving another role: under `tools`, each row's `label`, `blurb` (the
 ## description the agent reads) and `args` (each argument's words, by its path: `places.thing`); under `replies`, what its methods
 ## answer ([method reply]), and any other part it is told ([method say]: `instructions`). A row with no words there, or words for
@@ -153,12 +153,7 @@ func say(path: String, vars: Dictionary = {}) -> String:
 
 ## Whether its rules file writes the part [param path] (`replies.no_tool`), said missing nowhere.
 func writes_words(path: String) -> bool:
-	var v: Variant = Rules.load_file(rules_file())
-	for key in path.split("."):
-		if not (v is Dictionary and (v as Dictionary).has(key)):
-			return false
-		v = (v as Dictionary)[key]
-	return true
+	return Rules.has("%s.%s" % [rules_file(), path])
 
 
 ## Its reply [param name] (an entry of its rules file's `replies`), [param vars] filled in.
@@ -180,16 +175,13 @@ static func descriptor(key: String, row: Dictionary, words: Dictionary, from: St
 	if not words.is_empty():
 		schema = AgentToolset.filled(schema, words)
 	var at := "%s.tools.%s" % [from, key]
-	var found: Variant = Rules.at(at)
-	var mine: Dictionary = found if found is Dictionary else {}
-	var args: Dictionary = mine["args"] if mine.get("args") is Dictionary else {}
-	for path: Variant in args:
-		var prop: Variant = AgentToolset._argument(schema, String(path))
+	for path in Rules.names(at + ".args"):
+		var prop: Variant = AgentToolset._argument(schema, path)
 		if prop is Dictionary:
-			(prop as Dictionary)["description"] = Rules.fill(String(args[path]), words, at + ".args")
+			(prop as Dictionary)["description"] = Rules.say("%s.args.%s" % [at, path], words)
 		else:
-			Rules.missing.append("%s.args: \"%s\" is none of its arguments" % [at, String(path)])
-	var blurb := Rules.say(at + ".blurb", words) if not mine.is_empty() else ""
+			Rules.missing.append("%s.args: \"%s\" is none of its arguments" % [at, path])
+	var blurb := Rules.say(at + ".blurb", words)
 	return {"name": String(row.get("tool", key)), "description": blurb, "inputSchema": schema}
 
 

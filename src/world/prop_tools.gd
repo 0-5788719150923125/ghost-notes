@@ -9,7 +9,7 @@ class_name PropTools
 ## LibraryVersions.apply_places]), which makes no version. It SEARCHES THE LIBRARY ([method ThingLibrary.found]) and LOOKS at a
 ## prop there, pictured and written out, to take from it what the ask wants. The designer sees what it built before it says it is
 ## done.
-## Served as tools ([AgentTools]); what the designer reads of them is rules/table/prop_refiner.yaml's.
+## Served as tools ([AgentTools]); what the designer reads of them is rules/table/prop_refiner.md's.
 
 const RULES := "table/prop_refiner"
 const TOOLS := {

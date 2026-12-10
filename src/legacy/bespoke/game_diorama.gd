@@ -223,7 +223,7 @@ static func _plain(s: String) -> String:
 	return t.trim_prefix("the ").strip_edges()
 
 
-## What the board is, in words, for the one running the game: its places and where each is (rules/table/diorama.yaml's
+## What the board is, in words, for the one running the game: its places and where each is (rules/table/diorama.md's
 ## `board_told`).
 static func told(diorama: Dictionary) -> String:
 	var places: Array = []

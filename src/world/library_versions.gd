@@ -229,7 +229,7 @@ static func answered(text: String, was: Dictionary = {}) -> Dictionary:
 		"line": String(d["line"]).strip_edges() if d.get("line") is String else ""}
 
 
-## The pictures a refine is shown, each labeled (rules/table/prop_refiner.yaml's `pictured`): the prop's own (from the front, the
+## The pictures a refine is shown, each labeled (rules/table/prop_refiner.md's `pictured`): the prop's own (from the front, the
 ## side, above) and the scene's ([param seen] `views`: from the viewer's eye, the side of the thing, above it).
 static func _labeled(pics: Array, seen: Dictionary) -> Array:
 	var out: Array = []

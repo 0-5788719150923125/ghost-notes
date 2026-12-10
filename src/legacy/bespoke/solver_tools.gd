@@ -25,7 +25,7 @@ class_name SolverTools
 ##
 ## What is submitted depends on the problem's `check` ([method kind_of]): a "proof" is a Lean file, accepted only VERIFIED; a
 ## "computation" is the result in words with the runs that show it, each one that ran to its end. What the solver reads of its
-## tools and their answers, and what a viewer is told of the check, is rules/table/solver.yaml's.
+## tools and their answers, and what a viewer is told of the check, is rules/table/solver.md's.
 
 const RULES := "table/solver"
 

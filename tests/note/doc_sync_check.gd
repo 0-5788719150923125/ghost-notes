@@ -131,7 +131,7 @@ func _ok(cond: bool, what: String) -> void:
 ## A fresh table show starts with bundled prose in the actual Edit field. A saved draft, an intentional empty field,
 ## and a synced document each keep their own text.
 func _check_cards_starter() -> void:
-	var sample := FileAccess.get_file_as_string("res://rules/table/starter.md")
+	var sample := FileAccess.get_file_as_string("res://data/starters/table.md")
 	_ok(sample.contains("# The Penalty Box") and sample.contains("## The host"),
 		"the bundled Cards brief is missing or incomplete")
 	var cards := ReadingPanel.new()

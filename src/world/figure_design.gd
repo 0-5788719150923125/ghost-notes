@@ -3,7 +3,7 @@ class_name FigureDesign
 
 ## FigureDesign - one 3D figure being refined with its designer (next/figures_3d.md): its spec as JSON text, the draft the
 ## designer changes through its tools ([FigureTools]: it builds and photographs what it wrote, beside the character's sheets), in
-## a conversation kept in the figure's folder ([DesignChat], rules/figures/designer.yaml). A turn that leaves a spec that
+## a conversation kept in the figure's folder ([DesignChat], rules/figures/designer.md). A turn that leaves a spec that
 ## reads and passes [method FigureLibrary.checked] is a new version of the figure, used from then on ([method
 ## FigureLibrary.keep]), and the figure's view shows it ([signal DesignChat.changed]).
 ##
@@ -74,7 +74,7 @@ func _init(figure: String) -> void:
 		return tools)
 
 
-## What the designer is told it works on: the system prompt's names (rules/figures/designer.yaml).
+## What the designer is told it works on: the system prompt's names (rules/figures/designer.md).
 func about() -> Dictionary:
 	var build := FigureFit.said(CarriedKit.build_for(words) as Dictionary) if CarriedKit.build_for(words) is Dictionary else ""
 	var joints := PackedStringArray()
@@ -98,7 +98,7 @@ func about() -> Dictionary:
 		"tall": str(roundi(FigureBody.tall_of(FigureBody.rest_of(FigureLibrary.plain()["joints"] as Dictionary))))}
 
 
-## How a worn thing is written (rules/figures/designer.yaml `worn`): a prop, in the props' own language, with the props kept in
+## How a worn thing is written (rules/figures/designer.md `worn`): a prop, in the props' own language, with the props kept in
 ## the library it may wear by name. Long: the costume stage's, read only there by a designer with tools.
 static func worn_language(in_parts := false) -> String:
 	var props := ThingLibrary.names()

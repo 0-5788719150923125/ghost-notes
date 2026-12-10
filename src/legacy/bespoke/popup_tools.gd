@@ -9,7 +9,7 @@ class_name PopupTools
 ## ([method BoundBookPart.cover_plan]), refined or given a painting of its own in place of the script's. The design is kept at
 ## each change and handed to a playing book at once. The script's words are never touched. Served as tools ([AgentTools]); what
 ## the engineer reads of them and their answers, and the line its Pipeline row shows ([member doing]), is
-## rules/popup/engineer.yaml's.
+## rules/popup/engineer.md's.
 
 ## The studio that photographs a spread, by path: loaded when a look is asked for (it draws through the app's own stage, which
 ## a bare test has none of).

@@ -7,7 +7,7 @@ class_name DecoratorTools
 ##
 ## A design is seen before it is handed in: `look` draws it on the processor ([method Skins.look]: the bare surface shaded, every
 ## element in its paint, a millimeter grid, the outline and the landmarks). What the decorator reads of its tools and their
-## answers is rules/table/decorator.yaml's.
+## answers is rules/table/decorator.md's.
 
 const RULES := "table/decorator"
 const SUBMITTED := SUBMISSION

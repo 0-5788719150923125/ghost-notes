@@ -281,7 +281,7 @@ static func frames_of(wav: String) -> PackedVector2Array:
 	return out
 
 
-## What sound [param key]'s version [param v] sounds like, told as the designer reads it (rules/sound/designer.yaml's
+## What sound [param key]'s version [param v] sounds like, told as the designer reads it (rules/sound/designer.md's
 ## `heard`): its length, peak, onsets, how it fades and its loudness, brightness and pitch over time (at most [param lines]
 ## frames).
 static func heard_text(h: Dictionary, lines := 90) -> String:

@@ -177,7 +177,7 @@ const LONGEST_CALL := 24.0
 const SEEN_CALLS := ["huff"]
 
 
-## The vocabulary, as an agent reads it ([TablePrompts.set_dresser], `insert: sounds`).
+## The vocabulary, as an agent reads it ([TablePrompts.set_dresser], `{{sounds}}`).
 static func describe() -> String:
 	var lines := PackedStringArray()
 	lines.append("THE SOUND (`sound`): {\"why\", \"wind\", \"water\", \"rain\", \"fire\", \"stream\", \"insects\", \"creatures\"} - what the place sounds like behind the reader's voice, every part optional. Leave `sound` out, or a part of it, for a quiet room: the reader alone, as every earlier table was.")

@@ -715,7 +715,7 @@ def agents_source(text_gen: Script, image_gen: Script, assistant: Script, deps: 
         "reasoning effort, kept in the note's `agents:` block. It stands beside every component that "
         "hands a role work, or is added with **+**; a role a note never sets is its default. The "
         "assistant's row is every note's, kept for the app. What every agent is told is in "
-        "[rules/](../rules), one YAML file per job.",
+        "[rules/](../rules), one Markdown file per job.",
         *backends("Writers", writers, text_gen),
         *backends("Painters", painters, image_gen),
         f"## The assistant ({len(helpers)})",

@@ -14,7 +14,7 @@ class_name CardFaces
 ## A tarot card's proportions: 70 x 120 mm.
 const ASPECT := 70.0 / 120.0
 const FACE_PX := Vector2i(560, 960)
-## The canvas a card's picture and back are painted on (rules/table/painter.yaml's format): 2:3, which no card is.
+## The canvas a card's picture and back are painted on (rules/table/painter.md's format): 2:3, which no card is.
 const PAINTED := Vector2i(1024, 1536)
 
 ## A face's pixels: its short side [constant FACE_PX]'s width - a card held sideways as sharp across its height as a

@@ -3,7 +3,7 @@ class_name GamePrepTools
 
 ## GamePrepTools - what the game master has alone, before anyone sits down (next/tabletop.md): real dice for what the game's rules
 ## roll when a character is made, and handing the preparation in. Nothing thrown here is on any table. What the game master reads
-## of its tools and their answers is rules/table/game_prep.yaml's.
+## of its tools and their answers is rules/table/game_prep.md's.
 
 const RULES := "table/game_prep"
 ## How dice are written, as the roll's words show them: notation, filled in here, since no rules file names a die a game is

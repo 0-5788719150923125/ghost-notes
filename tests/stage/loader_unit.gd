@@ -102,6 +102,15 @@ seq:
 		check("same-indent list under key", (d.seq as Array).size() == 2 and d.seq[0] == "top_level_list_item")
 	check("empty doc is a map", MiniYaml.parse("\n# only comments\n").ok
 		and typeof(MiniYaml.parse("").data) == TYPE_DICTIONARY)
+	var blocks := MiniYaml.parse("a: >-\n  one two\n  three #not a comment\n\n  four\nb: |\n  x\n    y\n"
+		+ "c:\n  - >-\n    ...and on\n  # a comment\n  - plain\n")
+	check("block scalars parse", blocks.ok, String(blocks.error))
+	if blocks.ok:
+		var b: Dictionary = blocks.data
+		check("a folded block joins its lines, a blank line a break", String(b["a"]) == "one two three #not a comment\nfour")
+		check("a literal block keeps its lines and one final break", String(b["b"]) == "x\n  y\n")
+		check("a list of blocks", b["c"] is Array and (b["c"] as Array).size() == 2 and String(b["c"][0]) == "...and on")
+	check("a document's end at a line's start is no text", not MiniYaml.parse("a: 1\n...\n").ok)
 
 	# --- MiniYaml: rejects (loud, line-numbered) -----------------------------
 	expect_err("tab indent rejected", "a:\n\tb: 1")

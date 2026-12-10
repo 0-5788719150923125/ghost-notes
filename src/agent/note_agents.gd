@@ -89,7 +89,7 @@ static func take(block: Variant) -> void:
 	if block is Dictionary:
 		for k: Variant in block:
 			var r := String(RENAMED.get(k, k))
-			if ROLES.has(r) and not is_app(r) and block[k] is Dictionary and not (r != k and block.has(r)):
+			if ROLES.has(r) and not is_app(r) and block[k] is Dictionary and not (r != k and (block as Dictionary).has(r)):
 				_held[r] = _choice((block[k] as Dictionary), r)
 	feed().changed.emit()
 

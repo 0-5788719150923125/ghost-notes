@@ -1170,7 +1170,7 @@ static func description_of(meta: Dictionary) -> String:
 
 
 ## What stands for the episode's title in the line an episode's namer is shown it goes up in ([method title_shape]): the
-## reply's own key, in the Table producer's and the framer's alike (rules/agents/episode.yaml).
+## reply's own key, in the Table producer's and the framer's alike (rules/agents/episode.md).
 const EPISODE_MARK := "[episode_title]"
 
 

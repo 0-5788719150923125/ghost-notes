@@ -202,10 +202,11 @@ func _piece() -> void:
 		"with no make, Generate designs no piece and no row lists it: \"+ Add a piece\" opens its makes, New… describing one (%s)"
 			% str(adds.get("label")))
 	_ok(shelf.add("kept:" + glass).is_empty() and world.set_roles().has("piece") and world.designed("piece")
-		and (row.call() as Dictionary).get("locked") == true
+		and (row.call() as Dictionary).get("locked") == false
 		and String(props.adds().get("label", "")) == "+ Add a thing in the room",
-		"picked there, it is on the set and listed, locked, and \"+ Add\" offers a thing in the room next (%s)"
+		"picked there, it is on the set and listed, unlocked until a hand locks it, and \"+ Add\" offers a thing in the room next (%s)"
 			% str(props.adds().get("label")))
+	world.set_locked("piece", true)
 	var e2 := _episode(12, false)
 	at.up.dir = e2
 	at.up.number = 12

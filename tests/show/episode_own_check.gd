@@ -7,7 +7,8 @@ extends Node
 ##
 ## - the first episode up takes what the note's block held, and the note is written again without it: the playing show's
 ##   document still has it, the block saved does not. Control: the same block with no episode up keeps it in the note;
-## - a new episode begins as the one before stood, carrying its locks: a thing unlocked there is to be replaced here, one locked
+## - a thing is unlocked until a hand locks it; a new episode begins as the one before stood, carrying its locks: a thing
+##   unlocked there is to be replaced here, one locked
 ##   is kept (the control), and one made anew is the episode's own;
 ## - a new episode left with nothing made is taken away as another is looked at, and the next new one is begun from the episode
 ##   it was begun from; an episode made before that keeps nothing yet shows the things of the one before, begun from none (the
@@ -86,8 +87,8 @@ func _run() -> void:
 	plain.free()
 
 	# a new episode begins as the one before stood, with its locks
-	_ok(card.locked("camera") and card.set_locked("camera", false).is_empty() and not card.locked("camera"),
-		"a thing is locked until it is unlocked")
+	_ok(not card.locked("camera") and not card.locked("tripod") and card.set_locked("tripod", true).is_empty()
+		and card.locked("tripod"), "a thing is unlocked until a hand locks it")
 	panel.up(2)
 	doc = card.shown()
 	_ok(_makes(doc).get("camera") == {"kept": "mirrorless camera"} and card.carried_from() == "1",
@@ -146,11 +147,16 @@ func _run() -> void:
 	var rows := EpisodeDeskRows.for_note({"parts_rows": desk})
 	var props: DeskProps = rows._desk.props()
 	var kind := ""
+	var open := true
 	for r: Dictionary in props.rows():
-		if PropMakes.ROLES.has(String(r["key"])) and r.get("locked") == true and kind.is_empty():
-			kind = String(r["key"])
-	_ok(not kind.is_empty() and props.set_locked(kind, false).is_empty() and not desk.locked(kind),
-		"each thing a role plays on the desk has its padlock (%s, unlocked)" % kind)
+		if PropMakes.ROLES.has(String(r["key"])) and r.has("locked"):
+			open = open and r["locked"] == false
+			if kind.is_empty():
+				kind = String(r["key"])
+			else:
+				props.set_locked(String(r["key"]), true)
+	_ok(not kind.is_empty() and open and not desk.locked(kind),
+		"each thing a role plays on the desk has its padlock, open until a hand locks it (%s)" % kind)
 	dpanel.up(8)
 	desk.shown()
 	var line := ""

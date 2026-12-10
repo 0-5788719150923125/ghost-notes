@@ -1,7 +1,7 @@
 extends RefCounted
 class_name PopupEngineer
 
-## PopupEngineer - a pop-up book's paper engineer at work ([PopupTools]; rules/popup/engineer.yaml): an agent that sets the cover
+## PopupEngineer - a pop-up book's paper engineer at work ([PopupTools]; rules/popup/engineer.md): an agent that sets the cover
 ## right first, then makes each scene's spread in layers of its own from the script's brief, has each layer's picture painted,
 ## looks at the cover and every spread as the show sees them, and refines them in rounds. One at a time a note; it runs to its end
 ## whoever lets go of it, and what it made is kept at each change ([PopupDesign]).

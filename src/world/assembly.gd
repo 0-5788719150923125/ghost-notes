@@ -155,7 +155,7 @@ const PER_M3 := 70000.0
 const IN_DEEP := 0.075
 ## How much commoner a lot's small sizes are than its big: the power its pick along a kind's sizes is drawn at.
 const LOT_SMALL := 3.2
-## The words said of it, each a part of rules/table/assembly.yaml: WORDS + its name.
+## The words said of it, each a part of rules/table/assembly.md: WORDS + its name.
 const WORDS := "table/assembly."
 ## Two parts as written, the examples an agent is told: of [constant KINDS], so the rules name no kind.
 const EXAMPLES := ["brick 2x4 red", "slope 2x3 gray"]

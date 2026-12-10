@@ -10,7 +10,7 @@ class_name FigureCompare
 ## [method compare] renders on the app's thread (the studio's) and measures on a worker. [method face_numbers] reads a head's
 ## face against the sheet's as the designer marks it (crown, eyes, mouth, chin, and widths), in the head's own centimeters,
 ## with the head form's measures that would match. What it gives is data; the designer's words for it are FigureTools'
-## (rules/figures/designer.yaml).
+## (rules/figures/designer.md).
 
 ## The sides of a figure a picture's edge may lie on: a direction in its own space (it faces +z, its own left +x).
 const SIDES := {"left": Vector3(1, 0, 0), "right": Vector3(-1, 0, 0), "front": Vector3(0, 0, 1), "back": Vector3(0, 0, -1)}

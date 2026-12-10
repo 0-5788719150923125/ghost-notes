@@ -12,7 +12,7 @@ class_name PainterTools
 ## and where it is still wrong side by side. What it hands in is the design ([method designs]: `skin.json`, an element per
 ## operation, its `plan` saying with what and when) from which the acts are made, a beat's operations in order, a tool's run an
 ## act ([method TableProducer._acts_from_painting]). What the painter reads of its tools and their answers is
-## rules/table/painting.yaml's.
+## rules/table/painting.md's.
 
 const RULES := "table/painting"
 const LOOKS := 60

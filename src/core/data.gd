@@ -109,7 +109,7 @@ static func catalogs(code: bool = false) -> Dictionary:
 	var rules := []
 	for group: String in DirAccess.get_directories_at(RULES_DIR):
 		for f: String in DirAccess.get_files_at(RULES_DIR.path_join(group)):
-			if f.ends_with(".yaml"):
+			if f.ends_with(Rules.EXT):
 				rules.append("%s/%s" % [group, f.get_basename()])
 	out["rules"] = rules
 	if code:

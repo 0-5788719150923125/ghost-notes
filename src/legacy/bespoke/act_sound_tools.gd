@@ -5,7 +5,7 @@ class_name ActSoundTools
 ## [SoundClasses], [ActTune]): LISTEN - the acts that call it made again with its knobs as they stand, the first [constant
 ## WINDOWS] windows of its calls made by the music host ([ContactSounds]) and told back as numbers, the whole sound's and each
 ## layer's (contact.py's `heard`, written beside each window). A sound is heard, never guessed: the writer listens before and
-## after a change. What it reads of the tool is rules/sound/act_listen.yaml's.
+## after a change. What it reads of the tool is rules/sound/act_listen.md's.
 
 const RULES := "sound/act_listen"
 const TOOLS := {

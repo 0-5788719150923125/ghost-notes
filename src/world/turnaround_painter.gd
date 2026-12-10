@@ -6,7 +6,7 @@ class_name TurnaroundPainter
 ## however it turns: how its words build it and what they carry are read by a writer first where those words were never read
 ## ([method CarriedKit.prompt]), the stand-in built to that build ([method FigureFit.fitted]) and carrying that kit is built on a
 ## worker and drawn as a guide, and the picture library paints it with the guide attached last ([method Illustrations.generate],
-## its `guide`), told what the guide is and what each darker shape is (rules/cartoon/carried.yaml `turnaround`, `guide`).
+## its `guide`), told what the guide is and what each darker shape is (rules/cartoon/carried.md `turnaround`, `guide`).
 ## The Reference card's character sheets and the Animation format's are painted through it.
 ##
 ## [method paint] starts it and returns at once; it goes on by itself, a frame at a time, while [method working] says so and

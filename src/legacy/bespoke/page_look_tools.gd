@@ -17,7 +17,7 @@ class_name PageLookTools
 ## until then). What it hands in is kept as the step's file, each restaged page beside the page as it was played; laid over the
 ## gathered book ([method staged]), only where the page still is as played, so a stretch played again is never restaged by an old
 ## look, and the book's lists keep the order they were played in, so no painting's place in them moves. What the art director
-## reads of its tools and their answers is rules/table/page_look.yaml's.
+## reads of its tools and their answers is rules/table/page_look.md's.
 
 const RULES := "table/page_look"
 const SUBMITTED := SUBMISSION

@@ -3,7 +3,7 @@ class_name EnvironmentSoundDesign
 
 ## EnvironmentSoundDesign - one sound round a scene refined with a designer: the
 ## element's properties as a text the designer changes through its tools and HEARS ([EnvironmentSoundTools]), in a conversation
-## ([WriterChat], rules/sound/environment.yaml) kept in the sound's folder beside the note or the episode it is round, with its
+## ([WriterChat], rules/sound/environment.md) kept in the sound's folder beside the note or the episode it is round, with its
 ## versions ([KeptVersions]). Refine… on the sound's entry opens it ([TextRefine], [EnvironmentSection]).
 ##
 ## A turn starts from the element as it stands. One that leaves it changed is a new version, put in its place at once (so its Test
@@ -100,7 +100,7 @@ func _land() -> void:
 	chat.save()
 
 
-## What the designer is told it works on: rules/sound/environment.yaml's names.
+## What the designer is told it works on: rules/sound/environment.md's names.
 func about() -> Dictionary:
 	var el := _element()
 	var kind := String(el.get("kind", ""))
@@ -128,7 +128,7 @@ func about() -> Dictionary:
 
 
 ## The draft heard for [param seconds], as the element would be with it ([EnvironmentSoundTools]' `hear`): `{text}` or `{error}`,
-## in rules/sound/environment.yaml's words.
+## in rules/sound/environment.md's words.
 func hear(seconds: float) -> Dictionary:
 	var now := _element()
 	if now.is_empty() or not heard_by.is_valid():

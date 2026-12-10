@@ -29,7 +29,9 @@ func _init() -> void:
 				continue
 			var rows: Dictionary = consts["TOOLS"]
 			var rules := String(consts.get("RULES", ""))
-			var seen := JSON.stringify(rows) + JSON.stringify(Rules.at(rules + ".tools") if not rules.is_empty() else {})
+			var seen := JSON.stringify(rows)
+			for name in (Rules.names(rules + ".tools") if not rules.is_empty() else PackedStringArray()):
+				seen += Rules.written("%s.tools.%s" % [rules, name])
 			var words := {}
 			for m in names.search_all(seen):
 				words[m.get_string(1)] = "«%s»" % m.get_string(1)

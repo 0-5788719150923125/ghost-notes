@@ -34,7 +34,7 @@ const KNOBS := {"show": "", "seed": 1}
 ## Who makes each kind of step (a step's name up to its first ":"), as a row's status names them ([method StepGraph.makers]).
 static var MAKERS: Dictionary = StepGraph.makers()
 ## Every step as its row says it, "K" each card or beat: what it is called, and whether it has a redo of its own - its words are
-## rules/table/producer.yaml's (under `job`, by the row's key). None for the draw, a function of the seed (dealing again deals the
+## rules/table/producer.md's (under `job`, by the row's key). None for the draw, a function of the seed (dealing again deals the
 ## same cards, and a different deal is a different episode), a check and the depth (they come with their painting), the ink, a
 ## character's poses (its bank is every episode's, never painted anew from one) and the script (with its readings). A row is
 ## what the episode has: the draw only where cards are drawn, the work only where the plan has work, and each beat called what
@@ -700,7 +700,7 @@ static func upload_title(show: String, episode: String) -> String:
 
 
 ## The line the next episode's title goes up in, which its producer is shown before it writes one
-## ([method YouTube.title_shape], the `episode_title` rule in rules/table/producer.yaml): the YouTube
+## ([method YouTube.title_shape], the `episode_title` rule in rules/table/producer.md): the YouTube
 ## card's template - with no card, the default one, which is what [method upload_title] makes - with
 ## the show's name in it and [constant TablePrompts.TITLE_MARK] where the episode's title will stand.
 func _uploads_as() -> String:
@@ -2066,7 +2066,7 @@ func _ask_row(box: Container, step: String, about: String) -> void:
 	# ...and where what it is always told is written, for the author to change it there
 	var rules := StepGraph.rules_of(_episode, step) if _episode != null else ""
 	if not rules.is_empty():
-		go.tooltip_text += " What the %s is always told is in rules/%s.yaml." % [maker, rules]
+		go.tooltip_text += " What the %s is always told is in rules/%s.md." % [maker, rules]
 	go.pressed.connect(func() -> void:
 		var err := ask_about(step, about, note.text)
 		if err.is_empty():

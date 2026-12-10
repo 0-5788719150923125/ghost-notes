@@ -6,7 +6,7 @@ class_name EnvironmentSoundTools
 ## tools, [TextTools]) and HEAR them - the sound as the properties stand made as the scene makes it, alone at the level it has
 ## under the voice, and told back as numbers ([SoundMeasure]: its loudness over time and how much it swings, its brightness, its
 ## lows and highs, its balance, its sudden rises) with what had to change to make it. The designer hears what it made before it
-## says it is done. Served as tools ([AgentTools]); what the designer reads of them is rules/sound/environment.yaml's.
+## says it is done. Served as tools ([AgentTools]); what the designer reads of them is rules/sound/environment.md's.
 
 const RULES := "sound/environment"
 ## How long a sound is heard by default, and the least and most a call may ask for (seconds).

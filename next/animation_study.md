@@ -52,7 +52,7 @@ what a show asks of it: a plain stand-in, a construction figure (`data/figures/m
 its drawing, its legs as its words have them) takes each
 pose wanted that the bank lacks (a row of `data/figures/poses.json`; a new kind of pose is a new row) and is drawn as guides, up to
 three to a sheet; the painter paints the character over its first sheet ever, then over every later sheet and its head four times
-(mouth shut, open, wide, eyes shut), each with the first sheet in hand so all are in its colors (`rules/cartoon/poses.yaml`). A
+(mouth shut, open, wide, eyes shut), each with the first sheet in hand so all are in its colors (`rules/cartoon/poses.md`). A
 pose is drawn from the view a page sees it from (`pose@view`, `data/figures/views.json`: front, profile, back, from below,
 above, overhead), standing on its lowest knee or foot (`FigureBody.grounded`), a seated one on a block the painter makes a crate
 or a step, its hands empty. A bank is painted from one drawing; a character drawn again starts a new bank and the last is kept
@@ -174,7 +174,7 @@ brief, and then the author, once. A drawing sent back is painted again, told wha
 taken is kept and frozen, and a character drawn again begins a new kit, the last kept as a version. That one look per character
 is the only step a person takes, and it is where the show's quality is set.
 
-**Acting is written in beats on the words** (`Acting`, the table's `acting` step, rules/table/acting.yaml). The writer, who
+**Acting is written in beats on the words** (`Acting`, the table's `acting` step, rules/table/acting.md). The writer, who
 knows what each line is for, writes beats from the script: at a few words someone says, who takes which drawing of its kit,
 which face and where it looks, held a while or until its next beat. Anchored to words, never to seconds, so a voice made again
 keeps its acting; the code times each (the eyes first, then the pose, the face on the word). Only the kit can be named: an

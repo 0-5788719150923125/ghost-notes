@@ -281,8 +281,8 @@ func problems() -> PackedStringArray:
 		for f: Variant in row:
 			if not ["label", "blurb"].has(String(f)) and not FIELDS.has(String(f)):
 				out.append("the row '%s' has the field '%s', which no reader knows" % [key, f])
-		if row.has("rules") and not FileAccess.file_exists("%s/%s.yaml" % [Rules.DIR, row["rules"]]):
-			out.append("the row '%s' is told by rules/%s.yaml, which is not there" % [key, row["rules"]])
+		if row.has("rules") and not FileAccess.file_exists(Rules.file_path(String(row["rules"]))):
+			out.append("the row '%s' is told by rules/%s.md, which is not there" % [key, row["rules"]])
 		if row.has("again") and String(row.get("rules", "")).is_empty():
 			out.append("the row '%s' has a ⟳ and no rules to say it" % key)
 		if row.has("again") and not maker.has_method(&"step_redo"):

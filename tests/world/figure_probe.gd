@@ -10,7 +10,7 @@ extends SceneTree
 ##
 ## `--poses` draws rows of data/figures/poses.json whole, standing on the lowest of its knees and feet ([method
 ## FigureBody.grounded]). `--plain` draws it uncut, its shade a light gray: a stand-in for a painter to paint over
-## (rules/cartoon/poses.yaml).
+## (rules/cartoon/poses.md).
 
 ## Each shot: its pose (gesture on its left unless `side`), where the camera stands round the figure (degrees, 0 in front of
 ## it, more toward its own left) and how much of it the picture holds (FRAMES).

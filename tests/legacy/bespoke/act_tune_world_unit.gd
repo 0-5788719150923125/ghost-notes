@@ -1,7 +1,7 @@
 extends "res://tests/unit_ok_case.gd"
 
 ## Test for an act's knobs reaching its sound: read from its words ([ActMarks], [ActTune]) into its `tune`, carried into every
-## window the host makes ([method ContactSounds.windows_of]), and told to a sound's Refine (rules/agents/refine.yaml). It holds:
+## window the host makes ([method ContactSounds.windows_of]), and told to a sound's Refine (rules/agents/refine.md). It holds:
 ##
 ## - a knob piece in an act's words is its `tune`; a knob there is not is unknown, said why; the act's level (`-6 dB`) and a thing
 ##   whose name is also a layer's are read as before (the control);

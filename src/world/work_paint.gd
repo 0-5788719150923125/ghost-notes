@@ -24,7 +24,7 @@ class_name WorkPaint
 ## what its members answer (the designs and the picture they copy, [method Work.painting]; the paces a show tunes, [method
 ## Work.tuned]; a breath on a worker, [method Work.breathe]; a vessel's water, the physics'), never a format's.
 
-## The words said of it, each a part of rules/table/work_paint.yaml: WORDS + its name.
+## The words said of it, each a part of rules/table/work_paint.md: WORDS + its name.
 const WORDS := "table/work_paint."
 ## The brush each element of a design is timed for, as the set's parts say it ([method report]): millimeters across.
 const SAID_BRUSH := 6.0

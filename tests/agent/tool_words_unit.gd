@@ -12,14 +12,40 @@ extends "res://tests/unit_case.gd"
 ## - Controls: a row with no words there, and words for an argument the tool does not take, are each said in [member
 ##   Rules.missing]; a toolset naming no rules file takes no blurb from its rows, and its tool is said missing.
 
-## Rules made for the test, as [Rules] holds a parsed file.
-const BENCH := {
-	"tools": {"look": {"label": "Look", "blurb": "Look at one thing, up to {{most}} times.",
-		"args": {"name": "its name", "spots.at": "where, {{most}} at most"}}},
-	"instructions": "A bench for the test.",
-	"replies": {"seen": "Seen: {{name}}.", "listed": ["Kept:", {"each": "found", "say": "- {{name}}"}]},
-}
-const OTHER := {"tools": {"look": {"label": "Look", "blurb": "Look again."}}}
+## Rules files made for the test, as they are written.
+const BENCH := """# tools.look.label
+
+Look
+
+# tools.look.blurb
+
+Look at one thing, up to {{most}} times.
+
+# tools.look.args.name
+
+its name
+
+# tools.look.args.spots.at
+
+where, {{most}} at most
+
+# instructions
+
+A bench for the test.
+
+# replies.seen
+
+Seen: {{name}}.
+
+# replies.listed
+
+Kept:
+{{#each found}}
+- {{name}}
+{{/each}}
+"""
+const OTHER := "# tools.look.label\n\nLook\n\n# tools.look.blurb\n\nLook again.\n"
+const STRAY := "# tools.look.label\n\nLook\n\n# tools.look.blurb\n\nb\n\n# tools.look.args.spots.nowhere\n\nx\n"
 
 var _fails := 0
 
@@ -58,8 +84,8 @@ class Written:
 func _init() -> void:
 	for check: Callable in [_read, _replies, _another_role, _controls]:
 		Rules.clear()
-		Rules._files["fixture/bench"] = BENCH
-		Rules._files["fixture/other"] = OTHER
+		Rules.hold("fixture/bench", BENCH)
+		Rules.hold("fixture/other", OTHER)
 		if not bool(check.call()):
 			_ok(false, "%s stopped part way (a script error - see above)" % check.get_method())
 	Rules.clear()
@@ -114,14 +140,14 @@ func _another_role() -> bool:
 
 
 func _controls() -> bool:
-	Rules._files["fixture/bare"] = {"tools": {}}
+	Rules.hold("fixture/bare", "")
 	var b := Bench.new()
 	b.rules = "fixture/bare"
 	b.list_tools()
 	_ok(Rules.missing.size() == 1 and Rules.missing[0].contains("tools.look"), "the control: a row with no words is said: %s"
 		% str(Rules.missing))
 	Rules.missing.clear()
-	Rules._files["fixture/stray"] = {"tools": {"look": {"label": "Look", "blurb": "b", "args": {"spots.nowhere": "x"}}}}
+	Rules.hold("fixture/stray", STRAY)
 	b.rules = "fixture/stray"
 	b.list_tools()
 	_ok(Rules.missing.size() == 1 and Rules.missing[0].contains("spots.nowhere"),

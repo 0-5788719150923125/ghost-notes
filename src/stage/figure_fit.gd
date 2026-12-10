@@ -75,7 +75,7 @@ static func measured(cut: Image, eye_y: float) -> Dictionary:
 	return out
 
 
-## A build as a character's words give it, read by a writer (rules/cartoon/carried.yaml `read`): `{heads, legs, wide}` - how
+## A build as a character's words give it, read by a writer (rules/cartoon/carried.md `read`): `{heads, legs, wide}` - how
 ## many of its own head-heights tall it stands, the share of its height its legs are (the hip down), how wide it is against most
 ## of its height - each held within what it may say ([constant HEADS], [constant LEGS_SHARE], [constant WIDE]); {} where
 ## [param d] gives none.

@@ -8,7 +8,7 @@ class_name RiggerTools
 ## The host is `hosts/puppet/rig.py` on its own environment ([constant VENV]): `cut` and `build`, a spec in JSON each, the rig
 ## written straight into the puppet's folder on the library's `puppets` shelf ([method PuppetRig.folder_of]), so what is handed in
 ## is what a show plays. A tool waits for its run, frame by frame; nothing heavy is on the app's thread. What the rigger reads of
-## its tools and their answers, and why the host gave none, is rules/cartoon/rigger.yaml's.
+## its tools and their answers, and why the host gave none, is rules/cartoon/rigger.md's.
 
 const RULES := "cartoon/rigger"
 const VENV := "user://puppet_venv"

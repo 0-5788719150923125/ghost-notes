@@ -2,7 +2,7 @@ extends DesignChat
 class_name OrnamentDesign
 
 ## OrnamentDesign - one kept ornament or texture being made and refined: the code its designer works on through
-## its tools ([OrnamentTools]), in a conversation ([DesignChat], kept in its folder with rules/table/ornament_designer.yaml, told
+## its tools ([OrnamentTools]), in a conversation ([DesignChat], kept in its folder with rules/table/ornament_designer.md, told
 ## which of the two it writes), and what a turn leaves: code that changed, passes [method Ornaments.check] and compiles is a new
 ## version, used from then on ([method OrnamentLibrary.add_version]) - every prop wearing it by name draws it.
 ##
@@ -55,7 +55,7 @@ func _init(ornament: String) -> void:
 		return tools)
 
 
-## What the designer is told it works on: the system prompt's names (rules/table/ornament_designer.yaml), `texture` where it
+## What the designer is told it works on: the system prompt's names (rules/table/ornament_designer.md), `texture` where it
 ## writes one.
 func about() -> Dictionary:
 	var texture := kind == OrnamentLibrary.TEXTURE

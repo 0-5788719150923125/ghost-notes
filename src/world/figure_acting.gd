@@ -3,7 +3,7 @@ class_name FigureActing
 
 ## FigureActing - an action worked on with an animator in a figure's view (next/figures_3d.md): the action as JSON text, the
 ## draft the animator changes through its tools ([FigureActingTools]: a take played on the figure and photographed), in a
-## conversation kept in the figure's folder ([DesignChat], rules/figures/animator.yaml). What a turn leaves is the action
+## conversation kept in the figure's folder ([DesignChat], rules/figures/animator.md). What a turn leaves is the action
 ## open in the view ([member draft], read by the view as [signal DesignChat.changed] says a turn ended), never the library: the
 ## author keeps it ([method FigureActions.keep]).
 ##
@@ -38,7 +38,7 @@ func _init(name: String) -> void:
 		return tools, "animator")
 
 
-## What the animator is told it works on: the system prompt's names (rules/figures/animator.yaml).
+## What the animator is told it works on: the system prompt's names (rules/figures/animator.md).
 func about() -> Dictionary:
 	var joints := PackedStringArray()
 	for j: String in FigureBody.ORDER:

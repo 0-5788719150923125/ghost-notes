@@ -22,7 +22,7 @@ extends "res://tests/probe_case.gd"
 ## - An episode's places are its own: kept in its own, the first looked at taking the note's, the note's store and block keeping
 ##   none and the show handed them by name. The control: with no episode up, the same place is the note's.
 ## - A second episode begun from it carries them; a thing unlocked there and given another make lets its place go with the make it
-##   replaces. The control: the locked one given another make keeps its place, and the episode before keeps both.
+##   replaces. The control: the one locked by a hand given another make keeps its place, and the episode before keeps both.
 ## - An older episode's `set.places` among its rows (tests/fixtures/episode_own/studio/1) is taken into its entries as it is read,
 ##   and only once: one let go stays gone. The control: an episode kept in the new shape is read as it is.
 ##
@@ -191,6 +191,7 @@ func _episodes() -> void:
 		"control: with no episode up, the same place is the note's (%s)" % str(none.store.capture()))
 	# a second episode, begun from it
 	at.rows.set_locked("tripod", false)
+	at.rows.set_locked("camera", true)
 	var e2 := SHOWS.path_join("21")
 	at.up.dir = e2
 	at.up.number = 222

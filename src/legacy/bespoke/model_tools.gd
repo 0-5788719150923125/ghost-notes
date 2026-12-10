@@ -12,7 +12,7 @@ class_name ModelTools
 ##
 ## What it writes is data, worked out on a worker: a model takes seconds, and the app goes on drawing. Every picture counts
 ## against [constant LOOKS]; words cost nothing. What the modeler reads of its tools and their answers is
-## rules/table/modeler.yaml's.
+## rules/table/modeler.md's.
 
 const RULES := "table/modeler"
 const SUBMITTED := SUBMISSION

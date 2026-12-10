@@ -177,7 +177,7 @@ static func _wait(done: Callable) -> bool:
 	return true
 
 
-## Plain [param plain] and said [param said] compared in words (rules/voice/delivery.yaml's `measured`): each in seconds,
+## Plain [param plain] and said [param said] compared in words (rules/voice/delivery.md's `measured`): each in seconds,
 ## pitch and level, the change between them, and pitch and level across each in tenths.
 static func text_of(plain: Dictionary, said: Dictionary) -> String:
 	var change := {}

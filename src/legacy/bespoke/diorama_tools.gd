@@ -16,7 +16,7 @@ class_name DioramaTools
 ##
 ## A thing taken from the Library is copied in whole, its materials beside the others, so the episode stands as it was made
 ## whatever the Library becomes. Figures modeled for this show's earlier nights are handed in already ([member figures]) and may
-## be changed. What the model maker reads of its tools and their answers is rules/table/diorama.yaml's.
+## be changed. What the model maker reads of its tools and their answers is rules/table/diorama.md's.
 
 const RULES := "table/diorama"
 const SUBMITTED := SUBMISSION

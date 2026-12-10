@@ -21,7 +21,7 @@ class_name WorkAssembly
 ## filled over a false floor, deep enough to be dug in ([constant Assembly.IN_DEEP]), so the pieces never run to a
 ## body each for a dozen unseen layers.
 
-## The words said of it, each a part of rules/table/work_assembly.yaml: WORDS + its name.
+## The words said of it, each a part of rules/table/work_assembly.md: WORDS + its name.
 const WORDS := "table/work_assembly."
 ## The most a stock's inside looks like, in cells a side, and what a surface must be under its thing's rim to be inside it
 ## (meters).

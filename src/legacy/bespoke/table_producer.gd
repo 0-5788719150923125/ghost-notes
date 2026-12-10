@@ -168,7 +168,7 @@ func _take_direction() -> void:
 
 
 ## [param system] (an agent's system prompt) with where the author took this episode after it ([method TableEpisode.direction],
-## rules/table/show.yaml `direction`) and the references it is made with ([method TableEpisode.references], `references`) -
+## rules/table/show.md `direction`) and the references it is made with ([method TableEpisode.references], `references`) -
 ## every agent behind the episode told them, above the brief, but [param step]'s own where it writes the references - or as it
 ## is, given none.
 func with_direction(system: String, step := "") -> String:
@@ -440,7 +440,7 @@ func _make_direction() -> void:
 	_finish("direction", episode.write_text("direction", String(spec.get("direction", "")).strip_edges() + "\n"))
 
 
-## The references the episode is made with, written from the brief ([References], rules/table/references.yaml): of those it stands
+## The references the episode is made with, written from the brief ([References], rules/table/references.md): of those it stands
 ## on ([method References.of_episode]: its own, or the episode's it was begun from) each locked one is kept as it is and the
 ## writer writes the rest anew; carried with every one locked, they are this episode's as they stand, nothing asked. The pictures
 ## of the look the author attached on the Pictures card ([method Illustrations.references]) are shown to this writer alone, who
@@ -925,7 +925,7 @@ func _sticker_refs(step: String) -> Array:
 ## word and what the painter was given, so what the brief asked and the picture lacks is seen before anything is cut from it or
 ## stood on it. A picture copied in from one kept ([method _reused]) had no brief here, and stands as it was kept.
 ## How character K is built and what it carries or wears on its body, read from its looks ([CarriedKit]): what was already read
-## from those words, its build among it, is kept as it is; else a writer reads them (rules/cartoon/carried.yaml `read`).
+## from those words, its build among it, is kept as it is; else a writer reads them (rules/cartoon/carried.md `read`).
 func _make_kit(step: String) -> void:
 	var who := _cast_of(step)
 	if who.is_empty():
@@ -1572,7 +1572,7 @@ func _make_page_look() -> void:
 		episode.tall()), "best", {"tools_url": url})
 
 
-## How the cast acts the night ([Acting], rules/table/acting.yaml): the writer shown the script and each one's kit - its poses
+## How the cast acts the night ([Acting], rules/table/acting.md): the writer shown the script and each one's kit - its poses
 ## ([method PoseMaker.kit_poses]), the faces and looks - writes beats on the words.
 func _make_acting() -> void:
 	_submit_text("acting", TablePrompts.acting(String(spec.get("title", "")), String(spec.get("brief", "")),

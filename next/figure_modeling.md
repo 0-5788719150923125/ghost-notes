@@ -232,7 +232,7 @@ stage with a `report` of what could not be reached, which is the author's and th
   designer passes `views`); a polished metal under Plain shows the studio's reflections (`StudioLook`, at most about 0.6 of
   its color), so a sheet's pale painted steel is matched only by a low `polish`. Units: `turnaround_unit`,
   `figure_compare_unit`; looking: `tests/world/figure_compare_probe.gd`.
-- **Stages** (`data/figures/stages.json`, the `stage` tool, rules/figures/designer.yaml `stages`) - hold: a fixed prompt of 8,000
+- **Stages** (`data/figures/stages.json`, the `stage` tool, rules/figures/designer.md `stages`) - hold: a fixed prompt of 8,000
   characters, each stage's words read on entering it. Unit: `figure_stages_unit`.
 - **Forms** (`FigureForm`, `data/figures/forms/`) - the shape holds: typed measures with a range, a default and a `roll`,
   formulas over measures and joints, a `seed`, paint and binds laid on landmarks (`{"joint", "off"}`). What a form writes

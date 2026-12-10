@@ -77,7 +77,7 @@ static func answer(text: String) -> Array:
 	return HeadBank.phrases_of(TextGen.extract_json(text))
 
 
-## What [param phrases] really do, measured, a line each as the designer is told it (rules/table/head_designer.yaml's `report`).
+## What [param phrases] really do, measured, a line each as the designer is told it (rules/table/head_designer.md's `report`).
 static func report(phrases: Array) -> String:
 	var told: Array = []
 	for p: Variant in phrases:

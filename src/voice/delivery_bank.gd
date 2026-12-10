@@ -1104,7 +1104,7 @@ static func explained(terms: String, off: Array = []) -> String:
 ## The bank's names by family, for what tells an agent which words it may use: one line a family - and, from what a note says of
 ## its deliveries ([param tuning], [method defs_for]; `about` each own name's words), those it set aside left out, its own names
 ## and those kept in the library listed with what each is, and the speaker's own (`locked`, said wherever they fit) and those
-## the writer may say or leave (`free`), rules/voice/delivery.yaml's `speaker`.
+## the writer may say or leave (`free`), rules/voice/delivery.md's `speaker`.
 static func listed(tuning: Dictionary = {}) -> String:
 	var off: Array = tuning.get("off", []) if tuning.get("off") is Array else []
 	var lines := PackedStringArray()

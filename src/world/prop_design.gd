@@ -4,7 +4,7 @@ class_name PropDesign
 ## PropDesign - one kept prop refined with its designer: the prop's text - its name, line,
 ## parts and materials as one JSON object ([method text_of]) - that the designer works on through its tools ([PropTools]: render
 ## it, and standing in a scene, look at the scene and place things there), in a conversation kept in the prop's folder beside its
-## versions ([DesignChat], [KeptVersions], rules/table/prop_refiner.yaml). A turn that leaves the prop changed is a new version,
+## versions ([DesignChat], [KeptVersions], rules/table/prop_refiner.md). A turn that leaves the prop changed is a new version,
 ## used only when a person chooses it ([method ThingLibrary.add_version]); what is under way and what came of it is told to
 ## [PropRefining], so its 3D view and its Props card row say it.
 ##
@@ -117,7 +117,7 @@ func _read() -> String:
 	return draft
 
 
-## What the designer is told it works on: rules/table/prop_refiner.yaml's names, the prop language filled.
+## What the designer is told it works on: rules/table/prop_refiner.md's names, the prop language filled.
 func about() -> Dictionary:
 	var thing: Dictionary = _version(from).get("thing", {})
 	var working := Props.played(thing.get("parts", []) if thing.get("parts") is Array else [])

@@ -307,7 +307,7 @@ func _run_for(entry: Dictionary, prompt_path: String) -> Dictionary:
 ## record carries the full resolved layer stack, markers and playhead. Claude.md is named explicitly so
 ## the run reads the repo's orientation and its framework contract before it starts on files. A report is
 ## taken as one instance of a class, fixed where that class is owned, and checked on the real thing before
-## the run says it is done. Its words are rules/agents/assistant.yaml's `dispatch`.
+## the run says it is done. Its words are rules/agents/assistant.md's `dispatch`.
 func _build_prompt(entry: Dictionary) -> String:
 	return Rules.say("agents/assistant.dispatch", {"report": String(entry.stem).trim_prefix("res://"), # "feedback/0051"
 		"note": String(entry.query)})
@@ -972,7 +972,7 @@ func _build_interrupt_row(entry: Dictionary) -> Control:
 
 
 ## Resume an interrupted run: re-queue it against its saved session_id so --resume picks up the same
-## session (see _dispatch). An optional typed note is folded into the resume prompt (rules/agents/assistant.yaml's `resume`);
+## session (see _dispatch). An optional typed note is folded into the resume prompt (rules/agents/assistant.md's `resume`);
 ## blank falls back to the plain "pick up where you left off" prompt.
 func _build_resume_row(entry: Dictionary) -> Control:
 	var col := Controls.column(4)

@@ -12,7 +12,7 @@ class_name Work
 ## ground at y = 0). Being lifted out of [WorkActs] slice by slice (next/formats_as_data.md); WorkActs extends it meanwhile.
 
 
-## The words said of it, each a part of rules/table/work.yaml: WORDS + its name.
+## The words said of it, each a part of rules/table/work.md: WORDS + its name.
 const WORDS := "table/work."
 ## An act's length when "under" has nothing to measure yet (seconds): it fills what its beat leaves it once the beat's end is
 ## known.

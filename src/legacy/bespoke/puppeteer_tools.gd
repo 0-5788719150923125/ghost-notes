@@ -27,7 +27,7 @@ class_name PuppeteerTools
 ##
 ## What it writes is data - the laws are [Motions]'s, a formula is [Formula]'s - and nothing it writes runs as code. Every
 ## picture counts against [constant LOOKS]; words cost nothing. What the puppeteer reads of its tools and their answers is
-## rules/table/puppeteer.yaml's.
+## rules/table/puppeteer.md's.
 
 const RULES := "table/puppeteer"
 const SUBMITTED := SUBMISSION
@@ -129,7 +129,7 @@ func recover(entries: Array) -> void:
 
 ## The `unseen` reply's words before its first fill-in: how a run taken up again knows it was warned.
 func _unseen_opening() -> String:
-	return String(Rules.at(rules_file() + ".replies.unseen")).get_slice("{{", 0)
+	return Rules.written(rules_file() + ".replies.unseen").get_slice("{{", 0)
 
 
 func _parts() -> Dictionary:

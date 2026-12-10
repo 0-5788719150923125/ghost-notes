@@ -3,7 +3,7 @@ class_name Acting
 
 ## Acting - how the cast acts a scene, written in beats on its words (next/animation_study.md): at words one of them says, who
 ## takes which drawing of its kit, which face, and where its eyes look. Written by the show's writer, who knows what each line is
-## for (rules/table/acting.yaml), or by an author; anchored to words, never to seconds, so a voice made again keeps its acting.
+## for (rules/table/acting.md), or by an author; anchored to words, never to seconds, so a voice made again keeps its acting.
 ## The code times each beat as the study measured ([constant LEAD]): the eyes first, then the pose, the face on the word.
 ## A pure function of the beats, the words heard and what each of the cast can be drawn in.
 ##

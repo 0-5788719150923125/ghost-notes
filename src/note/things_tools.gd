@@ -6,7 +6,7 @@ class_name ThingsTools
 ## type, its bounds and its value now ([Facets], [Types]) - and its values set through the operation a card's control sets them
 ## by ([method Things.set_field]), each a step of the store's history that Ctrl+Z takes back. An agent and a person change a thing
 ## through the same code. Served beside the tools of the text an agent works on ([member text]); what it reads of them and their
-## answers is rules/agents/things.yaml's.
+## answers is rules/agents/things.md's.
 ##
 ## Test: tests/note/things_tools_unit.gd.
 

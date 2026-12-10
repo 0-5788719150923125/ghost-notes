@@ -1378,7 +1378,7 @@ def _tool_problems(rows: Dict[str, Any], code: str, writes: Dict[str, Any], told
             out.append(f"TOOLS['{key}'] writes '{row.get('writes')}' but `{row.get('by')}` never calls `{binds}`, the operation a "
                        f"card's control sets it by")
     if told is not None:
-        out += _tool_word_problems(rows, code, told, f"rules/{rules}.yaml", optional)
+        out += _tool_word_problems(rows, code, told, f"rules/{rules}.md", optional)
     return out
 
 
@@ -1412,18 +1412,18 @@ def _tool_word_problems(rows: Dict[str, Any], code: str, told: Dict[str, Any], f
                 out.append(f"TOOLS['{key}'] writes its own {name} - its words are {file}'s")
         mine = tools.get(key)
         if not isinstance(mine, dict) or not all(isinstance(mine.get(n), str) and mine.get(n) for n in ("label", "blurb")):
-            out.append(f"TOOLS['{key}'] has no words in {file}: a `label` and a `blurb` under `tools: {key}:`")
+            out.append(f"TOOLS['{key}'] has no words in {file}: its `tools.{key}.label` and `tools.{key}.blurb`")
             continue
         for path in mine.get("args") or {}:
             if not _argument_at(row.get("args", {}), path):
-                out.append(f"{file}: `tools: {key}: args:` names `{path}`, which is none of TOOLS['{key}']'s arguments")
+                out.append(f"{file}: `tools.{key}.args.{path}` names an argument, which is none of TOOLS['{key}']'s arguments")
     for key in tools:
         if key not in rows:
-            out.append(f"{file}: `tools: {key}:` is the words of no row of TOOLS")
+            out.append(f"{file}: `tools.{key}` is the words of no row of TOOLS")
     replies = told.get("replies") if isinstance(told.get("replies"), dict) else {}
     asked = set(re.findall(r'\breply\("(\w+)"', code))
     for name in sorted(asked - set(replies) - set(re.findall(r'\breply\("(\w+)"', optional))):
-        out.append(f"asks for the reply `{name}`, which {file} does not write under `replies`")
+        out.append(f"asks for the reply `{name}`, which {file} does not write (`replies.{name}`)")
     for name in sorted(set(replies) - asked):
         out.append(f"{file}: the reply `{name}` is asked for by nothing (`reply(\"{name}\")`)")
     for path in sorted(set(re.findall(r'\bsay\("([\w.]+)"', code))):
@@ -1517,7 +1517,8 @@ def _job_problems(text_: str) -> List[str]:
         told = words.load(role) or {}
         job = told.get("job") if isinstance(told.get("job"), dict) else {}
         if (name or "again") not in job:
-            out.append(f"reads the job's words `{name or 'again'}` of {role}, which rules/{role}.yaml does not write under `job`")
+            out.append(f"reads the job's words `{name or 'again'}` of {role}, which rules/{role}.md does not write "
+                       f"(`job.{name or 'again'}`)")
     return out
 
 
@@ -1539,13 +1540,20 @@ def check_words() -> None:
     row's `.again`, read by `Rules.job`). A sentence is a string literal of SENTENCE_WORDS words or more; a line that writes to
     the log (or to `Rules.missing`) is not read. Every job's words read by name are written in their role's rules file.
 
-    The control, run first: the reader reads planted rules as MiniYaml does; a toolset with one sentence in a row and one in a
-    reply, a row's `.again` written out, a prompt written out in a job and in a variable, must each be found, and their twins
-    reading rules (and a registry row keyed `system`, and a sentence written to the log) must not.
+    The control, run first: the reader reads planted rules as `Rules` does, and refuses a section never closed; a toolset
+    with one sentence in a row and one in a reply, a row's `.again` written out, a prompt written out in a job and in a
+    variable, must each be found, and their twins reading rules (and a registry row keyed `system`, and a sentence written
+    to the log) must not.
     """
-    planted = "a: >-\n  one\n  two\nb:\n  - x\n  - each: c\n    say: \"- {{n}}\"\nc: {d: [1, 'e f'], g: ~}\n"
-    control("check_words reader", words.parse(planted)
-            == {"a": "one two", "b": ["x", {"each": "c", "say": "- {{n}}"}], "c": {"d": [1, "e f"], "g": None}})
+    planted = ("{{! why, naming {{n}} }}\n# a\n\none\n  two\n\n# tools.b.args.c.d\n\nx\n{{#each c}}\n- {{n}}\n{{/each}}\n"
+               "```\n  e\n```\n")
+    unread = False
+    try:
+        words.parse("# a\n\n{{#on}}\nx\n")
+    except words.RulesError:
+        unread = True
+    control("check_words reader", unread and words.nested({k: words.written(v) for k, v in words.parse(planted).items()})
+            == {"a": "one two", "tools": {"b": {"args": {"c.d": "x\n- {{n}}\n  e"}}}})
     wrong = ('const TOOLS := {"a": {"blurb": "Look at one thing closely.", "by": "_a"}}\n'
              'func _a():\n\treturn {"text": "Nothing called %s is here." % n}\n')
     right = ('const TOOLS := {"a": {"by": "_a"}}\nfunc _a():\n\tpush_warning("could not write the file here")\n'
@@ -1561,14 +1569,14 @@ def check_words() -> None:
             and len(jobs.get("again", [])) == 1 and len(jobs.get("prompt", [])) == 2 and not fine)
     control("check_words rules named", _rules_unfound('const RULES := "a/b"\nconst WORDS := "a/c."\n', {"a/b"}) == ["a/c"]
             and not _rules_unfound('const WORDS := "a/b."\n', {"a/b"}))
-    held = {f.relative_to(ROOT / "rules").with_suffix("").as_posix() for f in (ROOT / "rules").rglob("*.yaml")}
+    held = {f.relative_to(ROOT / "rules").with_suffix("").as_posix() for f in (ROOT / "rules").rglob("*.md")}
     for path in script_paths():
         rel = path.relative_to(ROOT).as_posix()
         text_ = script_at(path).text
         for problem in _job_problems(text_):
             warn(f"{rel}: {problem}")
         for key in _rules_unfound(text_, held):
-            warn(f"{rel}: names rules/{key}.yaml (`RULES` or `WORDS`), which is not there - the words it reads are missing")
+            warn(f"{rel}: names rules/{key}.md (`RULES` or `WORDS`), which is not there - the words it reads are missing")
         found = _words_in_code(rel, text_)
         if not found:
             continue
@@ -1576,7 +1584,7 @@ def check_words() -> None:
         rules = const(text_, "RULES", None) if rel.endswith("_tools.gd") else None
         first = next(iter(found.values()))[0]
         warn(f"{rel}: sentences an agent reads, or that say an agent's job, are written in code ({counts}; {first[:60]}...) - "
-             f"they are rules/{rules or '<role>'}.yaml's (Rules, AgentToolset.reply, Rules.job)")
+             f"they are rules/{rules or '<role>'}.md's (Rules, AgentToolset.reply, Rules.job)")
 
 
 def check_registries() -> None:

@@ -7,7 +7,7 @@ class_name SoundTools
 ## time, its onsets, how it fades). The designer hears what it made before it says it is done; a patch is checked against its
 ## words, never written once and left. It SEARCHES THE LIBRARY of sounds made before ([method SoundLibrary.search]), each with its
 ## patch, to start from one that is near. Served as tools ([AgentTools]); what the designer reads of them is
-## rules/sound/designer.yaml's.
+## rules/sound/designer.md's.
 
 const RULES := "sound/designer"
 const TOOLS := {

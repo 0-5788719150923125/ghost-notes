@@ -516,7 +516,7 @@ func _check_new_card_starter() -> void:
 	# The test in "+" is about installed agents; this is about what attaching writes.
 	panel._attach("table")
 	await _frames(20)
-	var starter := FileAccess.get_file_as_string("res://rules/table/starter.md")
+	var starter := FileAccess.get_file_as_string("res://data/starters/table.md")
 	_ok(_main._note == path and NoteStore.blocks_of(path).get("table") is Dictionary,
 		"+ Table writes the table block into the note")
 	_ok(FileAccess.get_file_as_string(path).contains(starter), "...and the full starter brief, since the note had no words")

@@ -26,7 +26,7 @@ class_name TablePreview
 ## So is what is in things ([method _bake]): the work's physics is baked on a worker too, and a table stood again with other acts
 ## takes up what the last one baked, as far as their plans agree ([method WorkPhysics.carry]).
 
-## The words said of it, each a part of rules/table/table_preview.yaml: WORDS + its name.
+## The words said of it, each a part of rules/table/table_preview.md: WORDS + its name.
 const WORDS := "table/table_preview."
 ## The size of every picture handed back.
 const SHEET := Vector2i(1280, 720)

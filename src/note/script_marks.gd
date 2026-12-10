@@ -17,7 +17,7 @@ class_name ScriptMarks
 ## to honor it. Those are offered ("table" in `modes`), each saying what it does there (`blurbs`): a speaker cue gives
 ## the show another voice, a `## Cards` section is its deck, a macro reads as its default and a note to self is taken
 ## out before any agent sees the brief ([method TablePrompts.brief]), and a hesitation, a delivery or a stressed word
-## stands in a line the brief gives the host word for word (rules/table/reader.yaml, `spoken`). The marks of a page or
+## stands in a line the brief gives the host word for word (rules/table/reader.md, `spoken`). The marks of a page or
 ## a tablet (pictures, scene lines, web pages) and the inline pronunciation are not offered: the table is the only
 ## format there, and a reader's passage keeps no bracket but a word said a way's ([method TableProducer.clean_spoken]).
 

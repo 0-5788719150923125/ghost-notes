@@ -30,7 +30,7 @@ class_name PoseBank
 const DIR := "poses"
 const FILE := "bank.json"
 ## The mouths a drawn face speaks in, each the shape of a few sounds ([Visemes] `drawn`): `rest` is the mouth as its pose was
-## painted. What the painter is told of each is rules/cartoon/poses.yaml's `mouth_<key>`.
+## painted. What the painter is told of each is rules/cartoon/poses.md's `mouth_<key>`.
 const MOUTHS := {
 	"rest": {"label": "Rest", "blurb": "the mouth as the pose was painted, between words"},
 	"closed": {"label": "Closed", "blurb": "the lips pressed together: P, B, M"},
@@ -43,7 +43,7 @@ const MOUTHS := {
 ## What a mouth sheet's eyes column is, beside its mouths: the eyes shut, the mouth at rest.
 const EYES_SHUT := "eyes_shut"
 ## The expressions a close's face is painted in, beside the face as its pose was painted (`rest`): what moves is its eyes and
-## brows, and its mouth where the expression shapes it at rest. What the painter is told of each is rules/cartoon/poses.yaml's
+## brows, and its mouth where the expression shapes it at rest. What the painter is told of each is rules/cartoon/poses.md's
 ## `face_<key>`.
 const FACES := {
 	"rest": {"label": "At rest", "blurb": "the face as the pose was painted: calm, attentive"},
@@ -60,7 +60,7 @@ const FACES := {
 	"sad": {"label": "Sad", "blurb": "the brows up in the middle, the lids heavy, the mouth's corners down: let down, sorry"},
 }
 ## Where a close's eyes look, beside where its pose painted them (toward whoever it faces): what the painter is told of each is
-## rules/cartoon/poses.yaml's `look_<key>`.
+## rules/cartoon/poses.md's `look_<key>`.
 const LOOKS := {
 	"aside": {"label": "Aside",
 		"blurb": "the eyes turned away from who it faces, toward the viewer's side: avoiding, glancing off"},

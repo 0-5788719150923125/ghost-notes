@@ -2,7 +2,7 @@ extends DesignChat
 class_name SoundDesign
 
 ## SoundDesign - one sound being made and refined: the draft patch a designer works on through its tools
-## ([SoundTools]), in a conversation ([DesignChat], kept in the sound's folder with rules/sound/designer.yaml), and what a turn
+## ([SoundTools]), in a conversation ([DesignChat], kept in the sound's folder with rules/sound/designer.md), and what a turn
 ## leaves: a patch that changed and can be made is a new version of the sound ([method SoundEffects.add_version]), made into
 ## sound at once and played from then on, and kept in the library under the sound's name ([SoundLibrary]: one name, one sound,
 ## the newest made). Generate asks for it in the app's quiet conversation ([method generate], [method
@@ -42,7 +42,7 @@ func _make() -> String:
 	return Rules.say("sound/designer.make", {"words": words})
 
 
-## What the designer is told it works on: the system prompt's names (rules/sound/designer.yaml).
+## What the designer is told it works on: the system prompt's names (rules/sound/designer.md).
 func about() -> Dictionary:
 	var sources: Array = []
 	for k: Variant in SoundEffects.SOURCES:

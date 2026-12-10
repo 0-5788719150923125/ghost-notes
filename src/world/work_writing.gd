@@ -19,7 +19,7 @@ class_name WorkWriting
 ##
 ## Test: tests/legacy/bespoke/page_writing_check.gd, tests/world/page_ink_unit.gd.
 
-## The words said of it, each a part of rules/table/work_writing.yaml: WORDS + its name.
+## The words said of it, each a part of rules/table/work_writing.md: WORDS + its name.
 const WORDS := "table/work_writing."
 
 ## The engine it is a member of (weak: the work holds this as a member).

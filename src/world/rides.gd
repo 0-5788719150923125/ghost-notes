@@ -212,7 +212,7 @@ class Responder:
 		return out
 
 
-## The vocabulary, as an agent reads it ([TablePrompts.set_dresser], `insert: rides`).
+## The vocabulary, as an agent reads it ([TablePrompts.set_dresser], `{{rides}}`).
 static func describe() -> String:
 	var lines := PackedStringArray()
 	lines.append("THE RIDE (`ride`): {\"on\", \"rough\" 0-1, \"speed\" 0-1, \"why\"} - what the table is aboard, when the reading is somewhere that moves. Leave it out for a table standing still. on:")

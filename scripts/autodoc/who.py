@@ -85,7 +85,7 @@ def class_report(s: Script, called: str = "") -> str:
     res = f"res://{s.rel}"
     by_path = []
     for p in sorted(list(ROOT.joinpath("src").rglob("*.gd")) + list(ROOT.joinpath("data").rglob("*.json"))
-                    + list(ROOT.joinpath("rules").rglob("*.yaml"))):
+                    + list(ROOT.joinpath("rules").rglob("*.md"))):
         if p == s.path:
             continue
         for i, line in enumerate(p.read_text(errors="replace").split("\n"), 1):

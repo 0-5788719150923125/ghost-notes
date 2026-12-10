@@ -42,7 +42,7 @@ class_name WorkPhysics
 ## ([method _held_aloft]); so a new draft ([method rebind]) is baked again only from the first moment it
 ## changes ([method replan]).
 
-## The words said of it, each a part of rules/table/work_physics.yaml: WORDS + its name.
+## The words said of it, each a part of rules/table/work_physics.md: WORDS + its name.
 const WORDS := "table/work_physics."
 ## The bake's frames a second, how far ahead of the picture a live bake runs (seconds), and how often it
 ## keeps a checkpoint (frames) - with how many it keeps beside the first: the latest [constant

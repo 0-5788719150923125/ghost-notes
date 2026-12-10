@@ -23,7 +23,7 @@ extends "res://tests/check_case.gd"
 ##   none and the show handed them by name; a note's entry read again under `things:` is let go, never laid over them. The
 ##   control: with no episode up, the same turn is the note's.
 ## - A second episode begun from it carries them, an unlocked thing's still there to be seen; made again on Generate it lets its
-##   entry go with the make it replaces. The control: the locked one given another make keeps its entry, and the episode before
+##   entry go with the make it replaces. The control: the one locked by a hand given another make keeps its entry, and the episode before
 ##   keeps both.
 ## - An older episode's maps among its rows (tests/fixtures/episode_own/desk/1) are taken into its entries as it is read, a thing
 ##   off its desk dropped, and only once: one let go stays gone. The controls: the same rows with nothing held on the desk keep
@@ -222,6 +222,7 @@ func _episodes() -> void:
 		"a note's entry read again under things: is let go, never laid over the episode's (%s)" % str(shown.get("turns")))
 	# a second episode, begun from it
 	at.rows.set_locked("pencil", false)
+	at.rows.set_locked("mug", true)
 	var e2 := SHOWS.path_join("21")
 	at.up.dir = e2
 	at.up.number = 222

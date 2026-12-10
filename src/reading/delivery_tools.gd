@@ -5,7 +5,7 @@ class_name DeliveryTools
 ## read the delivery as JSON, change a part of it, write it whole (the text's own tools, [TextTools]) and HEAR it - the words said
 ## with the delivery as the text stands and without it, in the voice the author tests it in, told back as numbers
 ## ([DeliveryHearing]: how long, how high, how wide, how loud, pitch and level across it). The designer hears what it made before
-## it says it is done. Served as tools ([AgentTools]); what the designer reads of them is rules/voice/delivery.yaml's.
+## it says it is done. Served as tools ([AgentTools]); what the designer reads of them is rules/voice/delivery.md's.
 
 const RULES := "voice/delivery"
 const TOOLS := {

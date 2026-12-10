@@ -840,7 +840,7 @@ Particular things and shows written as code, collected to be made from data on t
 - [`pen_state.gd`](../src/legacy/bespoke/pen_state.gd) **PenState** - a pen's plan as the parts round it read it
 - [`phones_part.gd`](../src/legacy/bespoke/phones_part.gd) **PhonesPart** - flip phones over show time
 - [`popup_design.gd`](../src/legacy/bespoke/popup_design.gd) **PopupDesign** - how a pop-up book's spreads are made, layer by layer (`PopupPart`)
-- [`popup_engineer.gd`](../src/legacy/bespoke/popup_engineer.gd) **PopupEngineer** - a pop-up book's paper engineer at work (`PopupTools`
+- [`popup_engineer.gd`](../src/legacy/bespoke/popup_engineer.gd) **PopupEngineer** - a pop-up book's paper engineer at work
 - [`popup_layout.gd`](../src/legacy/bespoke/popup_layout.gd) **PopupLayout** - a chapter set as a pop-up book, one scene a spread, for `PopupPart`
 - [`popup_part.gd`](../src/legacy/bespoke/popup_part.gd) **PopupPart** - the reading as a pop-up book open on the Letter's desk, one scene a spread (`PopupLayout`, the pages' row `popup`)
 - [`popup_rows.gd`](../src/legacy/bespoke/popup_rows.gd) **PopupRows** - the pop-up book's own rows on the Format card (`PopupPart`)

@@ -186,7 +186,7 @@ const REGISTRY := {
 		"blurb": "Agents plan, build, paint and write a show's episodes, one beat at a time, and a voice reads them - at a table, a desk or the studio. The note's words are the brief they all work from.",
 		"needs": ["text"], "provides": ["text", "picture", "moments", "episode"],
 			"requires": ["voice", "format", "environment", "camera", "sound"],
-		"slots": [], "workspace": "table", "starter": "res://rules/table/starter.md",
+		"slots": [], "workspace": "table", "starter": "res://data/starters/table.md",
 		"capabilities": ["forward_plus", "subprocess", "agent:writer", "agent:painter"],
 		"roles": ["writer", "painter", "designer"], "marks": [],
 		"block": "table", "card": "episode", "heading": "Episode",

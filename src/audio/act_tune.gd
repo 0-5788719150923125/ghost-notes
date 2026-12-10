@@ -73,7 +73,7 @@ static func take(piece: String) -> Dictionary:
 	return {"layer": layer, "knob": knob, "value": v}
 
 
-## Every knob as an agent is told them (rules/agents/refine.yaml `knobs`): `{layer, knob, label, blurb, unit, lo, hi, value}`
+## Every knob as an agent is told them (rules/agents/refine.md `knobs`): `{layer, knob, label, blurb, unit, lo, hi, value}`
 ## each, layer by layer, the shared ones under `every`.
 static func told() -> Array:
 	var out: Array = []

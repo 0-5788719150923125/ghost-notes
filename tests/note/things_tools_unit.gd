@@ -5,7 +5,7 @@ extends "res://tests/unit_ok_case.gd"
 ##
 ##   a unit of tests/note/note_units_check.gd (`-- --only=things_tools_unit`)
 ##
-## Its tools are listed after the text's, each with its words from rules/agents/things.yaml, and its instructions follow the
+## Its tools are listed after the text's, each with its words from rules/agents/things.md, and its instructions follow the
 ## text's. `things` lists each thing shown with the facets it carries, a thing the store sets among them; `describe` says each
 ## property of a thing's facets with its bounds and value - a flame's flicker for a candle, none for a lamp (the control) - and
 ## `set` sets values through the store's own operation, each a step of its history, a number past its bounds held to them and null

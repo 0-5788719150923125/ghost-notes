@@ -10,7 +10,7 @@ class_name SurveyorTools
 ## a narrow band round the agent's line, a path kept smooth), so a rough line lands on the ink; `snap: false` keeps the points as
 ## written. `submit` keeps the last line traced beside the set's picture ([method PuppetRig.ground_file]), where the stage reads
 ## it. The picture is read and drawn on a worker; a tool waits for it frame by frame. What the surveyor reads of its tools and
-## their answers is rules/cartoon/surveyor.yaml's.
+## their answers is rules/cartoon/surveyor.md's.
 
 const RULES := "cartoon/surveyor"
 

@@ -1,7 +1,8 @@
-"""The words agents are told, read from rules/ without Godot: a rules file (rules/<group>/<role>.yaml) parsed as `MiniYaml`
-(src/core/yaml.gd) parses it - block maps and lists by indentation, one-line flow collections, quoted and plain scalars, block
-scalars (`|`, `>`, and `-` after either) and `#` comments; anything else is an error, never read some other way - and the words
-a registry's rows take from it: a toolset's (`AgentToolset`, a script naming its rules file by `const RULES`) under `tools`."""
+"""The words agents are told, read from rules/ without Godot: a rules file (rules/<group>/<role>.md) read as `Rules`
+(src/core/rules.gd) reads it - a part under each `# key` heading, wrapped lines one line, a blank line kept, a list's items a
+line each, a fenced block as written, a line of only tags standing alone, `{{! }}` comments left out; anything else is an error,
+never read some other way - and the words a registry's rows take from it: a toolset's (`AgentToolset`, a script naming its rules
+file by `const RULES`) under `tools`."""
 
 from __future__ import annotations
 
@@ -16,33 +17,192 @@ WORDED = {"TOOLS": "tools"}
 
 _FILES: Dict[str, Optional[Dict[str, Any]]] = {}
 
+_KEY = re.compile(r"[\w:-]+(?:\.[\w:-]+)*")
+_FENCE = re.compile(r"(`{3,})[\w-]*")
+_OPENS = re.compile(r"(?:\{\{[#^][\w-]+\}\}|\{\{#each [\w-]+\}\})+")
+_CLOSES = re.compile(r"(?:\{\{/[\w-]+\}\})+")
+_PARTIAL = re.compile(r"\{\{> ?([\w/.:-]+)\}\}")
+_ALONE = re.compile(r"\{\{[\w-]+\}\}")
+_ITEM = re.compile(r"(?:[-*]|\d+[.)]) ")
+_SECTION = re.compile(r"\{\{([#^/])([\w-]+)\}\}")
+_BLOCK_ONLY = re.compile(r"\{\{(?:#each |>|!)")
 
-class YamlError(Exception):
+
+class RulesError(Exception):
     pass
 
 
-def parse(text: str) -> Any:
-    """[text] read as MiniYaml reads it; a `YamlError` naming the line for what it does not read."""
-    return _Parser(text).document()
+def parse(text: str) -> Dict[str, List[tuple]]:
+    """[text] read as `Rules` reads a file: each part's key and its nodes - `("line", words)`, `("blank",)`, `("lit", a fenced
+    block's text)`, `("if", name, wanted, nodes)`, `("each", name, nodes)`, `("partial", path)`, a part beginning and ending with
+    no blank; a `RulesError` naming the line for what it does not read."""
+    parts: Dict[str, List[tuple]] = {}
+    nodes: Optional[List[tuple]] = None
+    stack: List[Tuple[str, str, bool, List[tuple], int]] = []
+    para: List[str] = []
+    listed = False
+    fence, fenced, lit = 0, 0, []
+    depth, opened = 0, 0
+
+    def into() -> List[tuple]:
+        return stack[-1][3] if stack else nodes
+
+    def flush(n: int) -> None:
+        if para:
+            line = " ".join(para)
+            _inline(line, n)
+            into().append(("line", line))
+            para.clear()
+
+    n = 0
+    for n, raw in enumerate(text.split("\n"), 1):
+        s = raw.strip()
+        if depth:
+            depth = _comment(s, depth, n)
+        elif fence:
+            if re.fullmatch("`{%d,}" % fence, s):
+                body = "\n".join(lit)
+                _inline(body, fenced)
+                into().append(("lit", body))
+                fence, lit = 0, []
+            else:
+                lit.append(raw.rstrip())
+        elif s.startswith("{{!"):
+            flush(n)
+            depth, opened = _comment(s, 0, n), n
+        elif raw.startswith("# "):
+            flush(n)
+            if stack:
+                raise RulesError(f"line {stack[-1][4]}: `{stack[-1][1]}` is opened and never closed")
+            key = raw[2:].strip()
+            if not _KEY.fullmatch(key):
+                raise RulesError(f"line {n}: a heading names a part (`# key` or `# map.entry`), and \"{key}\" is no name")
+            if key in parts:
+                raise RulesError(f"line {n}: the part `{key}` is written twice")
+            nodes = parts[key] = []
+        elif nodes is None:
+            if s:
+                raise RulesError(f"line {n}: words before the first heading")
+        elif not s:
+            flush(n)
+            into().append(("blank",))
+        elif _FENCE.fullmatch(s):
+            flush(n)
+            fence, fenced = len(_FENCE.fullmatch(s).group(1)), n
+        elif _OPENS.fullmatch(s):
+            flush(n)
+            for kind, name in re.findall(r"\{\{(#each |[#^])([\w-]+)\}\}", s):
+                stack.append(("each" if kind == "#each " else "if", name, kind != "^", [], n))
+        elif _CLOSES.fullmatch(s):
+            flush(n)
+            for name in re.findall(r"\{\{/([\w-]+)\}\}", s):
+                if not stack:
+                    raise RulesError(f"line {n}: `{{{{/{name}}}}}` closes nothing")
+                kind, mine, want, kids, at = stack.pop()
+                if name != ("each" if kind == "each" else mine):
+                    raise RulesError(f"line {n}: `{{{{/{name}}}}}` closes `{mine}`, opened on line {at}")
+                into().append(("each", mine, kids) if kind == "each" else ("if", mine, want, kids))
+        elif _PARTIAL.fullmatch(s):
+            flush(n)
+            into().append(("partial", _PARTIAL.fullmatch(s).group(1)))
+        elif _ALONE.fullmatch(s):
+            flush(n)
+            into().append(("line", s))
+        elif para and not (listed and _ITEM.match(s)):
+            para.append(s)
+        else:
+            flush(n)
+            para.append(s)
+            listed = bool(_ITEM.match(s))
+    flush(n)
+    if depth:
+        raise RulesError(f"line {opened}: a comment is never closed")
+    if fence:
+        raise RulesError(f"line {fenced}: a fenced block is never closed")
+    if stack:
+        raise RulesError(f"line {stack[-1][4]}: `{stack[-1][1]}` is opened and never closed")
+    for mine in parts.values():
+        while mine and mine[0] == ("blank",):
+            mine.pop(0)
+        while mine and mine[-1] == ("blank",):
+            mine.pop()
+    return parts
+
+
+def _comment(s: str, depth: int, n: int) -> int:
+    """How deep a comment still is after its line [s], entered [depth] deep: each `{{` in it a level, each `}}` one back, so a
+    comment may name tags; 0 where it closes, which ends its line."""
+    for m in re.finditer(r"\{\{|\}\}", s):
+        depth += 1 if m.group(0) == "{{" else -1
+        if depth == 0:
+            if s[m.end():].strip():
+                raise RulesError(f"line {n}: words after a comment's end")
+            return 0
+    return depth
+
+
+def _inline(text: str, n: int) -> None:
+    """A line's own sections, each closed in it; a `RulesError` for one that is not, and for a tag that stands alone only."""
+    if _BLOCK_ONLY.search(text):
+        raise RulesError(f"line {n}: `{{{{#each}}}}`, `{{{{>}}}}` and `{{{{!}}}}` stand alone on their lines")
+    open_: List[str] = []
+    for kind, name in _SECTION.findall(text):
+        if kind != "/":
+            open_.append(name)
+        elif not open_ or open_.pop() != name:
+            raise RulesError(f"line {n}: `{{{{/{name}}}}}` closes nothing in its own lines")
+    if open_:
+        raise RulesError(f"line {n}: `{open_[-1]}` is opened and not closed in its own lines (a section round whole lines has "
+                         f"its tags alone on theirs)")
+
+
+def written(nodes: List[tuple]) -> str:
+    """A part's words as written, wrapped lines folded and nothing filled in: its lines, and those inside its sections."""
+    out: List[str] = []
+    for node in nodes:
+        if node[0] in ("line", "lit"):
+            out.append(node[1])
+        elif node[0] == "blank":
+            out.append("")
+        elif node[0] in ("if", "each"):
+            out.append(written(node[-1]))
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(out)).strip("\n")
 
 
 def load(file: str) -> Optional[Dict[str, Any]]:
-    """The rules file [file] ("table/diorama"), parsed once; None (and a warning) where it is missing or does not parse."""
+    """The rules file [file] ("table/diorama"), read once, as its parts by name - a part its words (`written`), a part named
+    `map.entry` an entry of the map `map`, and a tool's `args` its arguments' words by their paths; None (and a warning) where
+    it is missing or cannot be read."""
     if file not in _FILES:
-        path = RULES_DIR / f"{file}.yaml"
-        data: Optional[Dict[str, Any]] = None
+        _FILES[file] = None
+        path = RULES_DIR / f"{file}.md"
         if not path.exists():
-            warn(f"rules/{file}.yaml is named, and is no file")
+            warn(f"rules/{file}.md is named, and is no file")
         else:
             try:
-                got = parse(path.read_text())
-                data = got if isinstance(got, dict) else None
-                if data is None:
-                    warn(f"rules/{file}.yaml is not a map of parts")
-            except YamlError as e:
-                warn(f"rules/{file}.yaml does not parse: {e}")
-        _FILES[file] = data
+                _FILES[file] = nested({key: written(nodes) for key, nodes in parse(path.read_text()).items()})
+            except RulesError as e:
+                warn(f"rules/{file}.md cannot be read: {e}")
     return _FILES[file]
+
+
+def nested(parts: Dict[str, str]) -> Dict[str, Any]:
+    """[parts] (each key a path) as maps within maps, a tool's `args` kept by their own paths (`tools.place.args.places.thing`:
+    the argument `places.thing`); a `RulesError` for a name that is both a part and a map."""
+    out: Dict[str, Any] = {}
+    for key, text in parts.items():
+        names = key.split(".")
+        if names[0] == "tools" and len(names) > 3 and names[2] == "args":
+            names = names[:3] + [".".join(names[3:])]
+        node = out
+        for name in names[:-1]:
+            node = node.setdefault(name, {})
+            if not isinstance(node, dict):
+                raise RulesError(f"`{key}`: `{name}` is a part, and cannot hold entries too")
+        if isinstance(node.get(names[-1]), dict):
+            raise RulesError(f"`{key}` is a part, and cannot hold entries too")
+        node[names[-1]] = text
+    return out
 
 
 def worded(rules: Any, key: str, rows: Dict[str, Any]) -> Dict[str, Any]:
@@ -54,306 +214,3 @@ def worded(rules: Any, key: str, rows: Dict[str, Any]) -> Dict[str, Any]:
     words = part if isinstance(part, dict) else {}
     return {k: ({**{w: v for w, v in words[k].items() if w != "args"}, **r}
                 if isinstance(r, dict) and isinstance(words.get(k), dict) else r) for k, r in rows.items()}
-
-
-class _Parser:
-    """MiniYaml's grammar, line for line where it can be: the lines that are not blank, each its number, indent and text."""
-
-    def __init__(self, text: str) -> None:
-        self.raw = text.split("\n")
-        self.lines: List[Tuple[int, int, str]] = []
-        self.i = 0
-        for k, line in enumerate(self.raw):
-            line = _strip_comment(line)
-            j = len(line) - len(line.lstrip(" "))
-            if j < len(line) and line[j] == "\t":
-                raise YamlError(f"line {k + 1}: tab in indentation (use spaces)")
-            body = line[j:].rstrip()
-            if not body:
-                continue
-            if j == 0 and (body.startswith("---") or body.startswith("...") or body.startswith("%")):
-                raise YamlError(f"line {k + 1}: documents and directives are not supported")
-            self.lines.append((k + 1, j, body))
-
-    def document(self) -> Any:
-        if not self.lines:
-            return {}
-        root = self.block(self.lines[0][1])
-        if self.i < len(self.lines):
-            raise YamlError(f"line {self.lines[self.i][0]}: unexpected content (indentation mismatch?)")
-        return root
-
-    def block(self, indent: int) -> Any:
-        t = self.lines[self.i][2]
-        return self.list_(indent) if t == "-" or t.startswith("- ") else self.map_(indent)
-
-    def list_(self, indent: int) -> List[Any]:
-        out: List[Any] = []
-        while self.i < len(self.lines):
-            n, ind, t = self.lines[self.i]
-            if ind < indent:
-                break
-            if ind > indent:
-                raise YamlError(f"line {n}: bad indentation")
-            if not (t == "-" or t.startswith("- ")):
-                break
-            if t == "-":
-                self.i += 1
-                out.append(self.block(self.lines[self.i][1]) if self.i < len(self.lines) and self.lines[self.i][1] > indent
-                           else None)
-                continue
-            after = t[1:]
-            content = after.lstrip(" ")
-            content_indent = indent + 1 + len(after) - len(content)
-            if content in ("|", ">", "|-", ">-"):
-                self.i += 1
-                out.append(self.scalar_block(content, indent, n))
-            elif content.startswith("- ") or content == "-" or _key_colon(content) >= 0:
-                self.lines[self.i] = (n, content_indent, content)
-                out.append(self.block(content_indent))
-            else:
-                out.append(_value(content, n))
-                self.i += 1
-        return out
-
-    def map_(self, indent: int) -> Dict[str, Any]:
-        out: Dict[str, Any] = {}
-        while self.i < len(self.lines):
-            n, ind, t = self.lines[self.i]
-            if ind < indent:
-                break
-            if ind > indent:
-                raise YamlError(f"line {n}: bad indentation")
-            if t == "-" or t.startswith("- "):
-                raise YamlError(f"line {n}: unexpected list item inside a map")
-            ci = _key_colon(t)
-            if ci < 0:
-                raise YamlError(f"line {n}: expected 'key: value'")
-            key = t[:ci].strip()
-            if key[:1] in ("'", '"'):
-                key = str(_Flow(key, n).quoted())
-            if key in out:
-                raise YamlError(f"line {n}: duplicate key '{key}'")
-            rest = t[ci + 1:].strip()
-            self.i += 1
-            if rest in ("|", ">", "|-", ">-"):
-                out[key] = self.scalar_block(rest, indent, n)
-            elif rest:
-                out[key] = _value(rest, n)
-            elif self.i < len(self.lines) and self.lines[self.i][1] > indent:
-                out[key] = self.block(self.lines[self.i][1])
-            elif self.i < len(self.lines) and self.lines[self.i][1] == indent and (
-                    self.lines[self.i][2] == "-" or self.lines[self.i][2].startswith("- ")):
-                out[key] = self.list_(indent)
-            else:
-                out[key] = None
-        return out
-
-    def scalar_block(self, head: str, parent: int, n: int) -> str:
-        """The block scalar whose header [head] ends line [n]: the raw lines after it that are blank or indented past [parent],
-        their common indentation cut, kept (`|`) or folded (`>`), with one final line break unless `-`."""
-        body: List[str] = []
-        ind, last, k = -1, n, n
-        while k < len(self.raw):
-            line = self.raw[k].rstrip()
-            if not line.strip():
-                body.append("")
-                k += 1
-                continue
-            j = len(line) - len(line.lstrip(" "))
-            if j <= parent:
-                break
-            if ind < 0:
-                ind = j
-            elif j < ind:
-                raise YamlError(f"line {k + 1}: a block scalar's line is indented less than its first")
-            body.append(line[ind:])
-            last = k + 1
-            k += 1
-        while body and body[-1] == "":
-            body.pop()
-        while self.i < len(self.lines) and self.lines[self.i][0] <= last:
-            self.i += 1
-        if head.startswith(">"):
-            text = ""
-            for ln in body:
-                if not ln:
-                    text += "\n"
-                else:
-                    if text and not text.endswith("\n"):
-                        text += " "
-                    text += ln
-        else:
-            text = "\n".join(body)
-        return text if head.endswith("-") or not text else text + "\n"
-
-
-def _strip_comment(line: str) -> str:
-    """[line] without a trailing `#` comment: one starts at the line's start or after whitespace, outside quotes."""
-    q, k = "", 0
-    while k < len(line):
-        c = line[k]
-        if not q:
-            if c in ("'", '"'):
-                q = c
-            elif c == "#" and (k == 0 or line[k - 1] in " \t"):
-                return line[:k]
-        elif q == "'":
-            if c == "'":
-                q = ""
-        else:
-            if c == "\\":
-                k += 1
-            elif c == '"':
-                q = ""
-        k += 1
-    return line
-
-
-def _key_colon(s: str) -> int:
-    """The colon parting a block map's key from its value: outside brackets and quotes, before a space or the end; -1 for none."""
-    q, depth, k = "", 0, 0
-    while k < len(s):
-        c = s[k]
-        if not q:
-            if c in ("'", '"'):
-                q = c
-            elif c in "[{":
-                depth += 1
-            elif c in "]}":
-                depth -= 1
-            elif c == ":" and depth == 0 and (k + 1 >= len(s) or s[k + 1] == " "):
-                return k
-        elif q == "'":
-            if c == "'":
-                q = ""
-        else:
-            if c == "\\":
-                k += 1
-            elif c == '"':
-                q = ""
-        k += 1
-    return -1
-
-
-def _value(s: str, n: int) -> Any:
-    """A value on one line: a flow collection, a quoted string, or a scalar."""
-    if s[:1] in ("[", "{", "'", '"'):
-        f = _Flow(s, n)
-        v = f.value()
-        f.ws()
-        if f.pos < len(s):
-            raise YamlError(f"line {n}: trailing characters after a value (flow must fit on one line)")
-        return v
-    return _scalar(s, n)
-
-
-def _scalar(t: str, n: int) -> Any:
-    if not t:
-        return None
-    if t[0] in "&*!|>":
-        raise YamlError(f"line {n}: anchors, aliases, tags and this block scalar's header are not supported")
-    if t in ("true", "True"):
-        return True
-    if t in ("false", "False"):
-        return False
-    if t in ("null", "Null", "~"):
-        return None
-    if re.fullmatch(r"[+-]?\d+", t):
-        return int(t)
-    if re.fullmatch(r"[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?", t):
-        return float(t)
-    return t
-
-
-class _Flow:
-    """A one-line flow value read from [s] at [pos]."""
-
-    def __init__(self, s: str, n: int) -> None:
-        self.s, self.n, self.pos = s, n, 0
-
-    def ws(self) -> None:
-        while self.pos < len(self.s) and self.s[self.pos] in " \t":
-            self.pos += 1
-
-    def value(self) -> Any:
-        self.ws()
-        if self.pos >= len(self.s):
-            raise YamlError(f"line {self.n}: unterminated flow value (flow must fit on one line)")
-        c = self.s[self.pos]
-        if c == "[":
-            return self.collection("]")
-        if c == "{":
-            return self.collection("}")
-        if c in ("'", '"'):
-            return self.quoted()
-        start = self.pos
-        while self.pos < len(self.s) and self.s[self.pos] not in ",]}":
-            self.pos += 1
-        return _scalar(self.s[start:self.pos].strip(), self.n)
-
-    def collection(self, close: str) -> Any:
-        self.pos += 1
-        out: Any = [] if close == "]" else {}
-        self.ws()
-        if self.pos < len(self.s) and self.s[self.pos] == close:
-            self.pos += 1
-            return out
-        while True:
-            if close == "]":
-                out.append(self.value())
-            else:
-                self.ws()
-                if self.pos < len(self.s) and self.s[self.pos] in ("'", '"'):
-                    key = str(self.quoted())
-                else:
-                    start = self.pos
-                    while self.pos < len(self.s) and self.s[self.pos] not in ":},":
-                        self.pos += 1
-                    key = self.s[start:self.pos].strip()
-                self.ws()
-                if self.pos >= len(self.s) or self.s[self.pos] != ":":
-                    raise YamlError(f"line {self.n}: expected ':' in a flow map")
-                self.pos += 1
-                if key in out:
-                    raise YamlError(f"line {self.n}: duplicate key '{key}'")
-                out[key] = self.value()
-            self.ws()
-            if self.pos >= len(self.s):
-                raise YamlError(f"line {self.n}: unterminated '{'[' if close == ']' else '{'}' (flow must fit on one line)")
-            if self.s[self.pos] == ",":
-                self.pos += 1
-                continue
-            if self.s[self.pos] == close:
-                self.pos += 1
-                return out
-            raise YamlError(f"line {self.n}: expected ',' or '{close}'")
-
-    def quoted(self) -> str:
-        q = self.s[self.pos]
-        self.pos += 1
-        out = ""
-        escapes = {"n": "\n", "r": "\r", "t": "\t", '"': '"', "\\": "\\"}
-        while self.pos < len(self.s):
-            c = self.s[self.pos]
-            if q == "'":
-                if c == "'":
-                    if self.pos + 1 < len(self.s) and self.s[self.pos + 1] == "'":
-                        out += "'"
-                        self.pos += 2
-                        continue
-                    self.pos += 1
-                    return out
-                out += c
-            elif c == "\\":
-                self.pos += 1
-                if self.pos >= len(self.s):
-                    break
-                out += escapes.get(self.s[self.pos], self.s[self.pos])
-            elif c == '"':
-                self.pos += 1
-                return out
-            else:
-                out += c
-            self.pos += 1
-        raise YamlError(f"line {self.n}: unterminated quoted string")

@@ -97,7 +97,7 @@ static func _staging_vars() -> Dictionary:
 	return {"sources": sources, "texts": texts, "reversals": reversals}
 
 
-## The printed card's options, each registry's keys with its words (rules/table/producer.yaml `printed_card`).
+## The printed card's options, each registry's keys with its words (rules/table/producer.md `printed_card`).
 static func _printed_vars() -> Dictionary:
 	var out := {}
 	# ...a written CARD's own choices among them ([constant TableLook.FRAMES] `written`), each with its words
@@ -159,7 +159,7 @@ static func show_context(title: String, brief: String) -> String:
 	return Rules.say("table/show.context", {"title": title, "brief": brief.strip_edges()})
 
 
-## What the writer of an episode's references is told (rules/table/references.yaml, [References]): the show's context and brief,
+## What the writer of an episode's references is told (rules/table/references.md, [References]): the show's context and brief,
 ## the kinds there are, [param kept], the entries locked as they are, and that [param shown] pictures of the look are attached.
 static func references(title: String, brief: String, kept: Array, shown := 0) -> Dictionary:
 	var kinds := PackedStringArray()
@@ -721,7 +721,7 @@ static func miniatures(title: String, brief: String, plan: Dictionary, figures: 
 	return {"system": show_context(title, brief), "prompt": Rules.say("table/diorama.figures", vars)}
 
 
-## What the writer of the night's acting is told ([Acting], rules/table/acting.yaml): the show's context, its script, each of
+## What the writer of the night's acting is told ([Acting], rules/table/acting.md): the show's context, its script, each of
 ## [param kits] (`{name: [pose]}`) with its poses, every pose, face and look it may name, and [param sent_back], what was wrong
 ## with its last beats ("" for none).
 static func acting(title: String, brief: String, script: String, kits: Dictionary, sent_back: String) -> Dictionary:
@@ -746,7 +746,7 @@ static func _rows_told(keys: Array, rows: Dictionary) -> String:
 	return "\n".join(out)
 
 
-## The art director's look at the laid pages of book [param book] ([PageLookTools], rules/table/page_look.yaml): who and what is
+## The art director's look at the laid pages of book [param book] ([PageLookTools], rules/table/page_look.md): who and what is
 ## drawn tonight, the sets, and the vocabulary the game master staged them in; [param tall] where they are shown upright.
 static func page_look(title: String, brief: String, book: Dictionary, tall: bool) -> Dictionary:
 	var lines := {"cast": [], "things": []}
@@ -830,7 +830,7 @@ static func game_image(look: Dictionary, kind: String, thing: Dictionary, target
 	return Rules.say("table/painter.game_%s" % kind, vars)
 
 
-## What the painter is told for a sticker book's picture (next/tabletop.md, rules/table/painter.yaml `game_set`, `game_model`,
+## What the painter is told for a sticker book's picture (next/tabletop.md, rules/table/painter.md `game_set`, `game_model`,
 ## `game_pose`, `game_thing`, `game_angle`): [param kind] one of those words, [param entry] its entry in the session (a set or
 ## thing `{name, looks}`, a character `{name, looks, height}`), [param who] the character a pose is of or the set an angle is of,
 ## [param pose] a pose's key or an angle's ([StickerPoses]), [param model] whether the character's model drawing (or the set's
@@ -1108,7 +1108,7 @@ static func reader(title: String, brief: String, plan: Dictionary, step: String,
 
 ## CARD [param k] as the reader meets it: which way it came (the first that holds of a jumper, dealt, the
 ## first of a waterfall, the next of one, out of a box, drawn), what may be said of its picture, and its
-## printed text - the flags and words of rules/table/reader.yaml's `card`.
+## printed text - the flags and words of rules/table/reader.md's `card`.
 static func _card_now(plan: Dictionary, positions: Array, drawn: Array, k: int, n: int, boxed: bool, pictured: bool,
 		remark: bool, text_side: String) -> Dictionary:
 	var c: Dictionary = drawn[k - 1] if k - 1 < drawn.size() else drawn[drawn.size() - 1]
@@ -1213,7 +1213,7 @@ static func after(plan: Dictionary, k: int, n: int, worked := false) -> String:
 	# The work begins after a card that has work, and the next card waits for it
 	if not worked and not work.is_empty():
 		parts.append(Rules.say(MOVES + "work_begins", {"work": work.trim_suffix(".")}))
-		var t := Rules.say(MOVES + "then").join(parts)
+		var t := (Rules.say(MOVES + "then") + " ").join(parts)
 		return t.substr(0, 1).to_upper() + t.substr(1) + "."
 	if k >= n:
 		parts.append(Rules.say(MOVES + "settle", {"boxed": boxed}))
@@ -1234,7 +1234,7 @@ static func after(plan: Dictionary, k: int, n: int, worked := false) -> String:
 			_:
 				parts.append(Rules.say(MOVES + "hunt") if boxed and comes.call(next) == "searched" else
 					Rules.say(MOVES + "from_box") if boxed else Rules.say(MOVES + "drawn"))
-	var text := Rules.say(MOVES + "then").join(parts)
+	var text := (Rules.say(MOVES + "then") + " ").join(parts)
 	return text.substr(0, 1).to_upper() + text.substr(1) + "."
 
 
@@ -1252,7 +1252,7 @@ static func _handled(p: Dictionary, k: int) -> String:
 		var w := String(m).split(" ", false)
 		if w.size() == 2:
 			parts.append(Rules.say(MOVES + "turned", {"card": w[1], "tap": w[0] == "tap"}))
-	return Rules.say(MOVES + "and").join(parts)
+	return (Rules.say(MOVES + "and") + " ").join(parts)
 
 
 ## How position [param p] (number [param i]) comes and lies, as a reader is told it beside its name.

@@ -973,7 +973,7 @@ static func asked_of(key: String, own: Dictionary, adds: Array = []) -> Dictiona
 	return out
 
 
-## What a reader is told is wrong with its marks, each a fault of rules/table/hands.yaml (its `fault_` parts).
+## What a reader is told is wrong with its marks, each a fault of rules/table/hands.md (its `fault_` parts).
 const FAULTS := "table/hands.fault_"
 
 
@@ -1028,7 +1028,7 @@ const BURIED_WORDS := 6
 
 
 ## Each stretch of passage [param text] ([param d], its [method ActMarks.parse]) said quietly over loud hands, in the words of
-## rules/table/hands.yaml's `fault_buried_at`: its first words, how they are said and the acts going on under them. A delivery's
+## rules/table/hands.md's `fault_buried_at`: its first words, how they are said and the acts going on under them. A delivery's
 ## words run to its closing mark or its paragraph's end ([constant Manuscript.DELIVERY]); an act's from its mark to where it ends,
 ## its seconds by a steady voice ([method ActMarks.word_starts]); the hands over a word are as loud as their acts together.
 static func buried(text: String, d: Dictionary) -> PackedStringArray:

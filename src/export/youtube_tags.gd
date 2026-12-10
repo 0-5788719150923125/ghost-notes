@@ -6,7 +6,7 @@ class_name YouTubeTags
 ## A step of the episode ([EpisodeStep]), offered by the YouTube card while its "Write each episode's tags" box is ticked:
 ## the note's Pipeline card lists it, Generate writes it once the words are written and its ⟳ writes it again. The writer is
 ## the show's own; it reads the episode (words, title, description) and the note's tags, keeps those that fit and leaves out
-## the rest (rules/youtube/tags.yaml).
+## the rest (rules/youtube/tags.md).
 ##
 ## Nothing the title or description already says: the show's name, title and description go up with the video and are
 ## searched already, so the writer is told to leave their words out, and a tag whose every word is in them is dropped as it

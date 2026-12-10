@@ -206,8 +206,8 @@ static func problems(rows: Dictionary) -> PackedStringArray:
 			out.append("%s is made here with no agent, and names an agent's rules or tools" % at)
 		if row.has("resumes") and not ResourceLoader.exists(String(row["resumes"])):
 			out.append("%s resumes with %s, which is no script" % [at, row["resumes"]])
-		if row.has("rules") and not FileAccess.file_exists("%s/%s.yaml" % [Rules.DIR, row["rules"]]):
-			out.append("%s is told by rules/%s.yaml, which is not there" % [at, row["rules"]])
+		if row.has("rules") and not FileAccess.file_exists(Rules.file_path(String(row["rules"]))):
+			out.append("%s is told by rules/%s.md, which is not there" % [at, row["rules"]])
 	return out
 
 

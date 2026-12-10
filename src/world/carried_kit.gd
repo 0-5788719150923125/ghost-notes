@@ -6,7 +6,7 @@ class_name CarriedKit
 ## each thing where it is, on its side and pointing its way, in every turn and pose. A kit is a list of `{thing, side, head}`:
 ## `thing` a row, `side` the character's own "left" or "right" (where the row is `sided`), `head` one of a long one's `heads`.
 ##
-## It is read from what is written of a character by a writer (rules/cartoon/carried.yaml `read`, [method prompt], [method
+## It is read from what is written of a character by a writer (rules/cartoon/carried.md `read`, [method prompt], [method
 ## from_reply]) and kept in the library by those words ([method kept_for], [method keep]): the same words carry the same things
 ## wherever they are drawn. The same writer reads how the character is built - how many heads tall, how long its legs, how wide
 ## ([method build_from_reply], [method FigureFit.written]) - kept beside the kit ([method build_for]), so every stand-in it is
@@ -172,7 +172,7 @@ static func posed_points(spec: Dictionary, rest: Dictionary, f: Dictionary) -> P
 	return out
 
 
-## [param kit] said plainly, one thing to a line, for a painter's brief (rules/cartoon/carried.yaml `told`, by its key); ""
+## [param kit] said plainly, one thing to a line, for a painter's brief (rules/cartoon/carried.md `told`, by its key); ""
 ## for none.
 static func told(kit: Array) -> String:
 	var lines := PackedStringArray()

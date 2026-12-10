@@ -8,7 +8,7 @@ class_name YouTubeThumbnail
 ## again; a note read as it is written is made by an export that goes up too ([NoteUpload]). Two agents, each picked on the
 ## card: the writer reads the episode (words, title, description, and its own pictures where it has any, [method
 ## EpisodeFeed.pictures]) and writes what the painter paints, the words on it, how they are lettered and where they sit, and which
-## pictures the painter follows (rules/youtube/thumbnail.yaml); the painter paints it ([method _after]); the code cuts it to
+## pictures the painter follows (rules/youtube/thumbnail.md); the painter paints it ([method _after]); the code cuts it to
 ## YouTube's shape ([method fit]).
 ##
 ## Kept in the episode's folder, every one painted: `youtube_thumbnail.json` holds the versions, oldest first (each the
@@ -29,7 +29,7 @@ class_name YouTubeThumbnail
 ## make one unlike them.
 ##
 ## A thumbnail REFINED ([method refine], the card's Refine…) is the painting of a version handed back to a painter with only what
-## the author asks changed (rules/youtube/thumbnail.yaml `refine`), no writer between: it lands as a new version, chosen, keeping
+## the author asks changed (rules/youtube/thumbnail.md `refine`), no writer between: it lands as a new version, chosen, keeping
 ## its source's brief and the fingerprint of the words that one was painted from, with what was asked (`refined`) and the version
 ## it was made from (`refined_from`, counted from 1).
 

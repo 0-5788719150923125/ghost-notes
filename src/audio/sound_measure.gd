@@ -117,7 +117,7 @@ static func measure(x: PackedVector2Array, rate: int, from := 0.0) -> Dictionary
 		"events": snappedf(float(events) / secs, 0.1), "frames": frames}
 
 
-## Measure [param m] told in lines, as an agent reads it (rules/sound/measure.yaml): the whole first, then at most [param lines]
+## Measure [param m] told in lines, as an agent reads it (rules/sound/measure.md): the whole first, then at most [param lines]
 ## frames.
 static func text(m: Dictionary, lines := 60) -> String:
 	if float(m.get("seconds", 0.0)) <= 0.0 or float(m.get("db", SILENT)) <= EVENT_FLOOR:

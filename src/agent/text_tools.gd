@@ -10,7 +10,7 @@ class_name TextTools
 ## once when one place is meant, is refused with why, so a change never lands where it was not meant.
 ##
 ## Every writer works on its text with these tools, whatever its role: what it reads of them and their answers is the words every
-## toolset shares ([constant AgentToolset.SHARED], rules/agents/tools.yaml).
+## toolset shares ([constant AgentToolset.SHARED], rules/agents/tools.md).
 
 const RULES := "agents/tools"
 const TOOLS := {

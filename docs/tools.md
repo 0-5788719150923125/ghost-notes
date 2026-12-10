@@ -7,7 +7,7 @@ The tools an agent calls while it works, declared as rows and served from them (
 
 A row is keyed by the tool's name and holds only code: `args` (its input schema's properties: types, never words) and `required` where any are, `writes` (what it changes, a `WRITES` key; one a card sets too `binds` the operation the card's control calls, which the row's method calls too - docs.py's tool-and-card parity) and `by` (the method that answers it, given the call's arguments where it takes any, returning `{text, images, error}` and awaited where it waits). A row may add `when` (a method saying whether it is offered now: one not offered is not listed, and a call to it is answered as no tool) and `tool` (the name the agent sees, where two rows offer one name under two conditions).
 
-EVERY WORD AN AGENT READS OF IT IS IN ITS ROLE'S RULES FILE, named by `const RULES` ("table/diorama": rules/table/diorama.yaml, `Rules`), or by `rules` for a toolset serving another role: under `tools`, each row's `label`, `blurb` (the description the agent reads) and `args` (each argument's words, by its path: `places.thing`); under `replies`, what its methods answer (`reply`), and any other part it is told (`say`: `instructions`). A row with no words there, or words for an argument it does not take, is said in `Rules.missing`. What every toolset says alike (a call to a tool it does not offer) is the shared words' (`shared`).
+EVERY WORD AN AGENT READS OF IT IS IN ITS ROLE'S RULES FILE, named by `const RULES` ("table/diorama": rules/table/diorama.md, `Rules`), or by `rules` for a toolset serving another role: under `tools`, each row's `label`, `blurb` (the description the agent reads) and `args` (each argument's words, by its path: `places.thing`); under `replies`, what its methods answer (`reply`), and any other part it is told (`say`: `instructions`). A row with no words there, or words for an argument it does not take, is said in `Rules.missing`. What every toolset says alike (a call to a tool it does not offer) is the shared words' (`shared`).
 
 Values a constant cannot hold are filled from `_words`: `{key}` in a row's string is the word, and a value that is only `{key}` takes the word whole (a number, a list); the rules file's words take them as `{{key}}`. A toolset beside it (`_beside_tools`: the text's own tools under a designer's) is listed first and answers every call no row of this one does.
 
@@ -39,7 +39,7 @@ What a writer can do to one text while it talks it over with its author (`Writer
 
 A change names a part copied exactly from the text and what replaces it. A part that is not there, or is there more than once when one place is meant, is refused with why, so a change never lands where it was not meant.
 
-Every writer works on its text with these tools, whatever its role: what it reads of them and their answers is the words every toolset shares (`AgentToolset.SHARED`, rules/agents/tools.yaml).
+Every writer works on its text with these tools, whatever its role: what it reads of them and their answers is the words every toolset shares (`AgentToolset.SHARED`, rules/agents/tools.md).
 
 Source: [src/agent/text_tools.gd](../src/agent/text_tools.gd)
 
@@ -54,7 +54,7 @@ Source: [src/agent/text_tools.gd](../src/agent/text_tools.gd)
 
 ## A sound designer's
 
-What a composer can do to one sound's patch while it works on it with the author (`WriterChat`): read the patch, change a part of it, write it whole (the text's own tools, `TextTools`) and RENDER it - the patch as it stands made into sound by the music host and told back as numbers (`SoundEffects.heard_text`: its loudness, brightness and pitch over time, its onsets, how it fades). The designer hears what it made before it says it is done; a patch is checked against its words, never written once and left. It SEARCHES THE LIBRARY of sounds made before (`SoundLibrary.search`), each with its patch, to start from one that is near. Served as tools (`AgentTools`); what the designer reads of them is rules/sound/designer.yaml's.
+What a composer can do to one sound's patch while it works on it with the author (`WriterChat`): read the patch, change a part of it, write it whole (the text's own tools, `TextTools`) and RENDER it - the patch as it stands made into sound by the music host and told back as numbers (`SoundEffects.heard_text`: its loudness, brightness and pitch over time, its onsets, how it fades). The designer hears what it made before it says it is done; a patch is checked against its words, never written once and left. It SEARCHES THE LIBRARY of sounds made before (`SoundLibrary.search`), each with its patch, to start from one that is near. Served as tools (`AgentTools`); what the designer reads of them is rules/sound/designer.md's.
 
 Source: [src/music/sound_tools.gd](../src/music/sound_tools.gd)
 
@@ -67,7 +67,7 @@ Source: [src/music/sound_tools.gd](../src/music/sound_tools.gd)
 
 ## A delivery designer's
 
-What a designer tuning a delivery can do while it works on it with the author (`DeliveryDesign`, `WriterChat`): read the delivery as JSON, change a part of it, write it whole (the text's own tools, `TextTools`) and HEAR it - the words said with the delivery as the text stands and without it, in the voice the author tests it in, told back as numbers (`DeliveryHearing`: how long, how high, how wide, how loud, pitch and level across it). The designer hears what it made before it says it is done. Served as tools (`AgentTools`); what the designer reads of them is rules/voice/delivery.yaml's.
+What a designer tuning a delivery can do while it works on it with the author (`DeliveryDesign`, `WriterChat`): read the delivery as JSON, change a part of it, write it whole (the text's own tools, `TextTools`) and HEAR it - the words said with the delivery as the text stands and without it, in the voice the author tests it in, told back as numbers (`DeliveryHearing`: how long, how high, how wide, how loud, pitch and level across it). The designer hears what it made before it says it is done. Served as tools (`AgentTools`); what the designer reads of them is rules/voice/delivery.md's.
 
 Source: [src/reading/delivery_tools.gd](../src/reading/delivery_tools.gd)
 
@@ -79,7 +79,7 @@ Source: [src/reading/delivery_tools.gd](../src/reading/delivery_tools.gd)
 
 ## A designer of a sound round a scene
 
-What a designer refining a sound round a scene can do while it works on it with the author (`EnvironmentSoundDesign`, `WriterChat`): read the sound's properties, change a part of them, write them whole (the text's own tools, `TextTools`) and HEAR them - the sound as the properties stand made as the scene makes it, alone at the level it has under the voice, and told back as numbers (`SoundMeasure`: its loudness over time and how much it swings, its brightness, its lows and highs, its balance, its sudden rises) with what had to change to make it. The designer hears what it made before it says it is done. Served as tools (`AgentTools`); what the designer reads of them is rules/sound/environment.yaml's.
+What a designer refining a sound round a scene can do while it works on it with the author (`EnvironmentSoundDesign`, `WriterChat`): read the sound's properties, change a part of them, write them whole (the text's own tools, `TextTools`) and HEAR them - the sound as the properties stand made as the scene makes it, alone at the level it has under the voice, and told back as numbers (`SoundMeasure`: its loudness over time and how much it swings, its brightness, its lows and highs, its balance, its sudden rises) with what had to change to make it. The designer hears what it made before it says it is done. Served as tools (`AgentTools`); what the designer reads of them is rules/sound/environment.md's.
 
 Source: [src/world/environment_sound_tools.gd](../src/world/environment_sound_tools.gd)
 
@@ -91,7 +91,7 @@ Source: [src/world/environment_sound_tools.gd](../src/world/environment_sound_to
 
 ## An ornament designer's
 
-What a designer can do to one ornament's or texture's code while it works on it with the author (`WriterChat`, `OrnamentDesign`): read the code, change a part of it, write it whole (the text's own tools, `TextTools`) and RENDER it - the code as it stands compiled (`Ornaments.compile_errors`: where it does not, line by line in its own code) and photographed on its swatch (`OrnamentLibrary.swatch`, `PropStudio.views`: an ornament round a turned vase and on a flat plaque, a texture all over a clay bowl and a stone block). The designer sees what it drew before it says it is done. Served as tools (`AgentTools`); what the designer reads of them is rules/table/ornament_designer.yaml's.
+What a designer can do to one ornament's or texture's code while it works on it with the author (`WriterChat`, `OrnamentDesign`): read the code, change a part of it, write it whole (the text's own tools, `TextTools`) and RENDER it - the code as it stands compiled (`Ornaments.compile_errors`: where it does not, line by line in its own code) and photographed on its swatch (`OrnamentLibrary.swatch`, `PropStudio.views`: an ornament round a turned vase and on a flat plaque, a texture all over a clay bowl and a stone block). The designer sees what it drew before it says it is done. Served as tools (`AgentTools`); what the designer reads of them is rules/table/ornament_designer.md's.
 
 Source: [src/world/ornament_tools.gd](../src/world/ornament_tools.gd)
 
@@ -109,7 +109,7 @@ Served as tools (`AgentTools`), the set dresser keeps a draft here and works on 
 
 put     things (and their materials) onto the draft - a thing of the same name is replaced - answered with what was built: each thing's size, anything the builder had to leave out or guess, whether it is taller than its place can show, and a picture of what was put; and the table itself (`Tables`): its `top`, and its `layers` (each replacing one of the same name), answered with the table in words and whatever had to change (a top made larger to hold the cards, a pattern it does not know); and the light (`Lights`), part by part - its sky, sun, clouds and birds each replacing the last, what the sun falls through and the lamps by name - answered with where the sun falls (how much of the table, and of where the cards lie) and how the weather runs; and the ride (`Rides`): what the table is aboard, if it moves - answered with how it shakes and what on the table moves with it A thing written `{kept: name}` is a prop from the library put as it was kept (`ThingLibrary.put_on`), costing no look of its own: proven already - its `colors` ({material: color}) and its size (blueprint's `scale`) this table's own, never the library's (`ThingLibrary.placed`). remove  things off it, by name blueprint  where each thing stands, written up front: each thing's `at` ([x, z] centimeters from the middle of the reading), `turn` and `scale` set by name - and `on`, the thing it rests on or in (`LayoutPlacer.rest_on`) - and the table drawn as a plan to lay them out on (`TableBlueprint`) - answered with where each thing stands, its foot and height against what its spot shows, and what moved it or kept it off (`LayoutPlacer.stand_at`). A thing put with no `at` or `on` waits off the table in every picture until it is placed (`_on_table`); handed in so, the table finds it a spot itself. library  the props kept in the library that fit what is needed, in words (`ThingLibrary.search`): never the whole list, so a favorite is not put on every table look    one thing close up from four sides (`TablePreview.thing`) overhead  the table from straight above - top, edge, layers, things, the cards' spread - with the stretch the camera sees outlined (`TablePreview.overhead`): a plan set     the whole draft standing on the episode's own table, photographed from the camera's place, with where each thing stood, what was made smaller or left off, which light leads (`TablePreview.table`) - and its air as it is some way into the reading watch   one effect of the air (`Effects`) in motion: a burst at the moment it marks, fog or motes a few seconds apart (`TablePreview.watch`); or a moving part of the light (`Lights`): a cloud passing over the sun, a bird's shadow crossing, leaves stirring, a lamp's flicker, a flash (`TablePreview.watch_light`) title   the color the show's name is printed in over this table at the opening, and a picture of that opening - the table thrown out of focus, the name over it - with how far the color stands out from what is behind it (`TablePreview.opening`) submit  hand the draft in: written beside the job (`SUBMITTED`) for the producer to land exactly as an answer in words would have landed (`TableProducer._land_table`)
 
-Every picture counts against `LOOKS`; words cost nothing. A picture comes with the question to ask of it. Before it is handed in the table is set at least once since its last change, wherever a table can be stood, and asked once about a thing out of the shot that gives the picture nothing (`ShotReach.gives`) and is not built to be worked (`built_to_work`). What the set dresser reads of its tools and their answers is rules/table/set_dresser.yaml's.
+Every picture counts against `LOOKS`; words cost nothing. A picture comes with the question to ask of it. Before it is handed in the table is set at least once since its last change, wherever a table can be stood, and asked once about a thing out of the shot that gives the picture nothing (`ShotReach.gives`) and is not built to be worked (`built_to_work`). What the set dresser reads of its tools and their answers is rules/table/set_dresser.md's.
 
 It knows no card: the table it sets is photographed with the cards face down, and nothing here reads the draw.
 
@@ -136,7 +136,7 @@ What the puppeteer can do while it blocks an episode's work at the table: read w
 
 parts    the table as it is set, and what on it can be worked: each thing, whether it may be moved whole, its named parts - joints, points (where each is on the table now), states, what each runs and emits (`Work.parts_report`) act      acts put into the draft - one of the same name is replaced - each answered with what it does: how long, how far and how fast each moving thing goes, anything passing through anything (`Work.check`), and what of it could not be kept, and why. Every act of a call is checked on one table (`TablePreview.work_checks`): the table stands for the first call, its acts are bound again for each after (`TablePart.rework`), and what is in things is baked again only from where the draft changes (`WorkPhysics.replan`) (tests/world/act_calls_probe.gd) remove   acts taken out, by name watch    one act photographed from the camera's place, six times start to end (`TablePreview.work_watch`) model    what is built (`Assembly`) as an act leaves it, from four sides close to (`TablePreview.model_views`): only on a table with an assembly submit   hand the acts in: written beside the job (`SUBMITTED`) for the producer to land as an answer in words would land (`TableProducer._land_acts`) - refused while an act passes through something, until it is fixed or handed in so twice
 
-What it writes is data - the laws are `Motions`'s, a formula is `Formula`'s - and nothing it writes runs as code. Every picture counts against `LOOKS`; words cost nothing. What the puppeteer reads of its tools and their answers is rules/table/puppeteer.yaml's.
+What it writes is data - the laws are `Motions`'s, a formula is `Formula`'s - and nothing it writes runs as code. Every picture counts against `LOOKS`; words cost nothing. What the puppeteer reads of its tools and their answers is rules/table/puppeteer.md's.
 
 Source: [src/legacy/bespoke/puppeteer_tools.gd](../src/legacy/bespoke/puppeteer_tools.gd)
 
@@ -157,7 +157,7 @@ What the modeler works with (`TablePrompts.modeler`, `AssemblyModel`): a loop, l
 
 shape   write sections of it (one of a name already there replaces it), told what the whole now comes to in real parts, and what holds on to nothing remove  take sections out look    see it from four sides, as far as a section if asked (`ModelStudio`) submit  hand it in: refused while it comes to too many parts, or anything floats until handed in so twice
 
-What it writes is data, worked out on a worker: a model takes seconds, and the app goes on drawing. Every picture counts against `LOOKS`; words cost nothing. What the modeler reads of its tools and their answers is rules/table/modeler.yaml's.
+What it writes is data, worked out on a worker: a model takes seconds, and the app goes on drawing. Every picture counts against `LOOKS`; words cost nothing. What the modeler reads of its tools and their answers is rules/table/modeler.md's.
 
 Source: [src/legacy/bespoke/model_tools.gd](../src/legacy/bespoke/model_tools.gd)
 
@@ -174,7 +174,7 @@ Source: [src/legacy/bespoke/model_tools.gd](../src/legacy/bespoke/model_tools.gd
 
 The decorator's tools: what is painted at the table this episode, designed as elements on the surface it goes on - written, seen there, and handed in. Served over ghost's MCP server (`AgentTools`) to a writer that takes tools; one that cannot hands the design in in one reply (`TableProducer`).
 
-A design is seen before it is handed in: `look` draws it on the processor (`Skins.look`: the bare surface shaded, every element in its paint, a millimeter grid, the outline and the landmarks). What the decorator reads of its tools and their answers is rules/table/decorator.yaml's.
+A design is seen before it is handed in: `look` draws it on the processor (`Skins.look`: the bare surface shaded, every element in its paint, a millimeter grid, the outline and the landmarks). What the decorator reads of its tools and their answers is rules/table/decorator.md's.
 
 Source: [src/legacy/bespoke/decorator_tools.gd](../src/legacy/bespoke/decorator_tools.gd)
 
@@ -190,7 +190,7 @@ Source: [src/legacy/bespoke/decorator_tools.gd](../src/legacy/bespoke/decorator_
 
 The painter's tools: where a face was painted first (`face_ref.png`), it is painted again at the table, an operation at a time, by a writer that sees each land. Served over ghost's MCP server (`AgentTools`) in the `skin` step (`TableProducer`).
 
-An operation is a tool of the table's, a paint of its pots, how it is laid (a sponge's dabs, a brush's dots, sweeps or fine lines) and where (a closed path, or the whole surface), as strong as asked and no longer than asked, in one of the episode's beats - its intro, a stage, its close. `PaintLayers` lays it as the show will (`PaintLayers.lay`: toward the painting itself, each mark by what it really lays) on a canvas that is the show's own, and the writer looks: the painting, the canvas and where it is still wrong side by side. What it hands in is the design (`designs`: `skin.json`, an element per operation, its `plan` saying with what and when) from which the acts are made, a beat's operations in order, a tool's run an act (`TableProducer._acts_from_painting`). What the painter reads of its tools and their answers is rules/table/painting.yaml's.
+An operation is a tool of the table's, a paint of its pots, how it is laid (a sponge's dabs, a brush's dots, sweeps or fine lines) and where (a closed path, or the whole surface), as strong as asked and no longer than asked, in one of the episode's beats - its intro, a stage, its close. `PaintLayers` lays it as the show will (`PaintLayers.lay`: toward the painting itself, each mark by what it really lays) on a canvas that is the show's own, and the writer looks: the painting, the canvas and where it is still wrong side by side. What it hands in is the design (`designs`: `skin.json`, an element per operation, its `plan` saying with what and when) from which the acts are made, a beat's operations in order, a tool's run an act (`TableProducer._acts_from_painting`). What the painter reads of its tools and their answers is rules/table/painting.md's.
 
 Source: [src/legacy/bespoke/painter_tools.gd](../src/legacy/bespoke/painter_tools.gd)
 
@@ -213,7 +213,7 @@ A check is Lean's own answer: `hosts/math/lean_unit.py` runs the Lean REPL in gh
 
 Not every claim is a theorem: a claim about a model, a simulation or data is settled by code that ran. `run` hands Python to `hosts/compute/run.py`, which runs it in a sandbox (bubblewrap: the system read-only, one folder to write in, no network, nothing of the author's; its memory, time and files capped) in the compute environment (numpy, SciPy, SymPy). Each run is kept in the episode's `runs.json` - its code and what it printed - and the series it kept with `keep()` in `data.json`, which a page's drawings plot by name (figure.py). Where there is no sandbox the tool is not offered (`can_run`), and a problem framed as a computation is not solved.
 
-What is submitted depends on the problem's `check` (`kind_of`): a "proof" is a Lean file, accepted only VERIFIED; a "computation" is the result in words with the runs that show it, each one that ran to its end. What the solver reads of its tools and their answers, and what a viewer is told of the check, is rules/table/solver.yaml's.
+What is submitted depends on the problem's `check` (`kind_of`): a "proof" is a Lean file, accepted only VERIFIED; a "computation" is the result in words with the runs that show it, each one that ran to its end. What the solver reads of its tools and their answers, and what a viewer is told of the check, is rules/table/solver.md's.
 
 Source: [src/legacy/bespoke/solver_tools.gd](../src/legacy/bespoke/solver_tools.gd)
 
@@ -229,7 +229,7 @@ Source: [src/legacy/bespoke/solver_tools.gd](../src/legacy/bespoke/solver_tools.
 
 ## The game master's, before the game
 
-What the game master has alone, before anyone sits down (next/tabletop.md): real dice for what the game's rules roll when a character is made, and handing the preparation in. Nothing thrown here is on any table. What the game master reads of its tools and their answers is rules/table/game_prep.yaml's.
+What the game master has alone, before anyone sits down (next/tabletop.md): real dice for what the game's rules roll when a character is made, and handing the preparation in. Nothing thrown here is on any table. What the game master reads of its tools and their answers is rules/table/game_prep.md's.
 
 Source: [src/legacy/bespoke/game_prep_tools.gd](../src/legacy/bespoke/game_prep_tools.gd)
 
@@ -254,7 +254,7 @@ The players are other agents: `_ask` starts a job for that person, knowing only 
 
 Where the table has a model's board (`diorama`, `GameDiorama`) it is the map: a figure is set at a place by its name or at centimeters, several go together in one move, and no other map is laid. A turn passes (`GameLedger.turn_to`) to a player asked and to whoever throws, its mark where it happens, so the view goes round to them (`Cameras` `seat`).
 
-No game is named here: dice, fields, a board, a table of people. The rules are the brief's and the game master's. What the game master reads of its tools and their answers is rules/table/game_master.yaml's.
+No game is named here: dice, fields, a board, a table of people. The rules are the brief's and the game master's. What the game master reads of its tools and their answers is rules/table/game_master.md's.
 
 Source: [src/legacy/bespoke/game_tools.gd](../src/legacy/bespoke/game_tools.gd)
 
@@ -289,7 +289,7 @@ The model maker's bench (next/tabletop.md): what it has while it models a game's
 
 land     the ground: hills, rivers, lakes, roads, woods, its colors (land only) place    places on the board, each a thing built of parts, or one kept in the Library (land only) figure   figures, each a thing built of parts, or one kept in the Library (figures only) remove   places or figures, by name library  the Library searched: things kept from any table, proven and pictured already look     one place or figure close up, from three sides, on a centimeter grid plan     the board from straight above, as it stands (land only) submit   hand it in
 
-A thing taken from the Library is copied in whole, its materials beside the others, so the episode stands as it was made whatever the Library becomes. Figures modeled for this show's earlier nights are handed in already (`figures`) and may be changed. What the model maker reads of its tools and their answers is rules/table/diorama.yaml's.
+A thing taken from the Library is copied in whole, its materials beside the others, so the episode stands as it was made whatever the Library becomes. Figures modeled for this show's earlier nights are handed in already (`figures`) and may be changed. What the model maker reads of its tools and their answers is rules/table/diorama.md's.
 
 Source: [src/legacy/bespoke/diorama_tools.gd](../src/legacy/bespoke/diorama_tools.gd)
 
@@ -308,7 +308,7 @@ Source: [src/legacy/bespoke/diorama_tools.gd](../src/legacy/bespoke/diorama_tool
 
 ## The paper engineer's
 
-What the paper engineer (`PopupEngineer`) can do while it makes a pop-up book's spreads in layers: read each scene (its words and the script's brief for its spread), stand a scene's layers - each a picture of its own words, painted as a cut-out, as scenery or as a floor (`PopupDesign`) - wait while new paintings land, look at the spread as the show sees it and from above and the side (`PopupStudio`), and refine one layer's painting with only what it asks changed. The cover likewise: looked at closed as the show opens on it, its picture sized and placed in its room between the title and the author (`BoundBookPart.cover_plan`), refined or given a painting of its own in place of the script's. The design is kept at each change and handed to a playing book at once. The script's words are never touched. Served as tools (`AgentTools`); what the engineer reads of them and their answers, and the line its Pipeline row shows (`doing`), is rules/popup/engineer.yaml's.
+What the paper engineer (`PopupEngineer`) can do while it makes a pop-up book's spreads in layers: read each scene (its words and the script's brief for its spread), stand a scene's layers - each a picture of its own words, painted as a cut-out, as scenery or as a floor (`PopupDesign`) - wait while new paintings land, look at the spread as the show sees it and from above and the side (`PopupStudio`), and refine one layer's painting with only what it asks changed. The cover likewise: looked at closed as the show opens on it, its picture sized and placed in its room between the title and the author (`BoundBookPart.cover_plan`), refined or given a painting of its own in place of the script's. The design is kept at each change and handed to a playing book at once. The script's words are never touched. Served as tools (`AgentTools`); what the engineer reads of them and their answers, and the line its Pipeline row shows (`doing`), is rules/popup/engineer.md's.
 
 Source: [src/legacy/bespoke/popup_tools.gd](../src/legacy/bespoke/popup_tools.gd)
 
@@ -328,7 +328,7 @@ Source: [src/legacy/bespoke/popup_tools.gd](../src/legacy/bespoke/popup_tools.gd
 
 The rigger's tools: a drawing cut off its paper, its skeleton, jaw, eyes and parts built into a puppet, each answered with the picture the puppet host draws of it, and the puppet handed in. Served over ghost's MCP server (`AgentTools`) to a writer that takes tools.
 
-The host is `hosts/puppet/rig.py` on its own environment (`VENV`): `cut` and `build`, a spec in JSON each, the rig written straight into the puppet's folder on the library's `puppets` shelf (`PuppetRig.folder_of`), so what is handed in is what a show plays. A tool waits for its run, frame by frame; nothing heavy is on the app's thread. What the rigger reads of its tools and their answers, and why the host gave none, is rules/cartoon/rigger.yaml's.
+The host is `hosts/puppet/rig.py` on its own environment (`VENV`): `cut` and `build`, a spec in JSON each, the rig written straight into the puppet's folder on the library's `puppets` shelf (`PuppetRig.folder_of`), so what is handed in is what a show plays. A tool waits for its run, frame by frame; nothing heavy is on the app's thread. What the rigger reads of its tools and their answers, and why the host gave none, is rules/cartoon/rigger.md's.
 
 Source: [src/cartoon/rigger_tools.gd](../src/cartoon/rigger_tools.gd)
 
@@ -344,7 +344,7 @@ Source: [src/cartoon/rigger_tools.gd](../src/cartoon/rigger_tools.gd)
 
 The surveyor's tools: a painted set's GROUND LINE, where its characters' feet go across it (a hill's ridge), traced by an agent that looks. Served over ghost's MCP server (`AgentTools`) to a writer that takes tools.
 
-`trace` takes the agent's points (shares of the picture in percent, left to right) and answers with the picture on a numbered grid, the line drawn over it in red: the points are joined along the edge the painting has there (the darkest, sharpest row in a narrow band round the agent's line, a path kept smooth), so a rough line lands on the ink; `snap: false` keeps the points as written. `submit` keeps the last line traced beside the set's picture (`PuppetRig.ground_file`), where the stage reads it. The picture is read and drawn on a worker; a tool waits for it frame by frame. What the surveyor reads of its tools and their answers is rules/cartoon/surveyor.yaml's.
+`trace` takes the agent's points (shares of the picture in percent, left to right) and answers with the picture on a numbered grid, the line drawn over it in red: the points are joined along the edge the painting has there (the darkest, sharpest row in a narrow band round the agent's line, a path kept smooth), so a rough line lands on the ink; `snap: false` keeps the points as written. `submit` keeps the last line traced beside the set's picture (`PuppetRig.ground_file`), where the stage reads it. The picture is read and drawn on a worker; a tool waits for it frame by frame. What the surveyor reads of its tools and their answers is rules/cartoon/surveyor.md's.
 
 Source: [src/cartoon/surveyor_tools.gd](../src/cartoon/surveyor_tools.gd)
 

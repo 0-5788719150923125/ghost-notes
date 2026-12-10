@@ -17,7 +17,7 @@ class_name StandInGuide
 
 ## The turns of a turnaround, front to back: degrees toward the figure's own left.
 const TURNAROUND := [0.0, -45.0, -90.0, -135.0, 180.0]
-## A turnaround's picture: a model sheet's (rules/pictures/painter.yaml `format` sheet).
+## A turnaround's picture: a model sheet's (rules/pictures/painter.md `format` sheet).
 const SHEET := Vector2i(1536, 1024)
 ## The ground it is drawn on.
 const GROUND := Color("#d9dade")

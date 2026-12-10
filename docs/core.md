@@ -5,7 +5,7 @@
 
 `src/core/` is the bottom of the stack: it names nothing above it, so it is read without knowing anything else. Everything else is data, a facet's one implementation, or a named primitive built on it ([next/small_core.md](../next/small_core.md)).
 
-23 scripts, 5,415 lines; the aim is under 5,000, 415 over it.
+23 scripts, 5,716 lines; the aim is under 5,000, 716 over it.
 
 | script | lines | what it is |
 | --- | --- | --- |
@@ -28,7 +28,7 @@
 | [`Manuscript`](#manuscript) | 588 | what a chapter file says about itself, beyond the words to be read. |
 | [`Registry`](#registry) | 38 | reading any of ghost's registries, which are one shape: a Dictionary of rows, one per key, in the order they are offered, each row a Dictionary of fields. Every row has a `label` (what a person reads) and a `blurb` (a sentence or two: a tooltip, a line of the docs); the rest is its own kind's (a ... |
 | [`Roll`](#roll) | 172 | a thing's properties as a person tunes them: each a field row (SchemaForm's shape - `label`, `blurb`, `type`, `default`, `min`/`max`/`step` or `options`), and the ones a person never set drawn from the thing's own number inside the field's `roll`, so a new number is another variant of the same ... |
-| [`Rules`](#rules) | 206 | what the agents are told, kept as text a person reads: `rules/<group>/<role>.yaml`. The code decides when a rule applies and fills in what it knows; the words are here. |
+| [`Rules`](#rules) | 507 | what the agents are told, kept as text a person reads: `rules/<group>/<role>.md`. The code decides when a rule applies and fills in what it knows; the words are here. |
 | [`Schema`](#schema) | 249 | what a value may be, written as rows, and what is wrong with one (the data rules, docs/design.md: one schema per kind of data, checked once where it enters). A shape is a row as a part's `FIELDS` row is: a `type` from data/types.json (`Types`, its chain read to the root that says how a value is ... |
 | [`Types`](#types) | 111 | what a setting is, by inheritance (next/small_core.md). `data/types.json` is a tree of named types: each names its parent in `is` and writes only what differs - its `control` (how the one form draws it), `default`, `min`, `max`, `step`, `suffix`, `whole`, and `between` (how a value goes from one ... |
 | [`MiniYaml`](#miniyaml) | 580 | an in-house parser for the YAML subset storyboards are written in. Godot has no built-in YAML and an addon is a heavy dependency, so this is a small, strict parser for a documented subset: anything outside it is rejected loudly with a line number, never silently misparsed. |
@@ -269,23 +269,27 @@ Offers `is_range`, `fresh`, `unit`, `rng`, `pick`, `pick_weighted`, `values`, `o
 
 ## Rules
 
-[`src/core/rules.gd`](../src/core/rules.gd), 206 lines.
+[`src/core/rules.gd`](../src/core/rules.gd), 507 lines.
 
-Rules - what the agents are told, kept as text a person reads: `rules/<group>/<role>.yaml`. The code decides when a rule applies and fills in what it knows; the words are here.
+Rules - what the agents are told, kept as text a person reads: `rules/<group>/<role>.md`. The code decides when a rule applies and fills in what it knows; the words are here.
 
-A file is a map of parts. A part is the text itself, or a list of items read in order, each one or more lines of what the agent reads (joined by line breaks):
+A file is its parts, each under a heading that names it: `# prompt`, or `# replies.closed` for an entry of a map of words - the name the code asks by ("table/diorama.replies.closed"). Under a heading are the words as the agent reads them, written as Markdown is:
 
-- This episode                       a line, as it is - ""                                 an empty line - >-                                 a paragraph, folded from as many lines of the file as it takes You are the SET dresser ... - {when: box, say: ...}              only when the code's flag is true; "!box" only when it is not; a list, only when all are - {insert: tables}                   a block the code makes - a registry's words, a list of earlier episodes - {include: moves}                   another part of this file - or of another, "table/reader.moves" - {each: zones, say: ...}            the line once for each entry of a list the code gives, the entry's own fields filled in
+- WRAPPED LINES ARE ONE LINE: a line break inside a paragraph is a space, and the spaces a line starts with mean nothing. - A BLANK LINE IS A BLANK LINE (several are one; a part begins and ends with none). - A LIST'S ITEMS ARE A LINE EACH: after a blank line, a line starting `- `, `* ` or `1. ` begins a list, and so does each such line after it; an item's wrapped lines join it. Inside a paragraph a line starting so is only wrapped. - A FENCED BLOCK (``` alone on the line before it and the line after) is read line for line as written, its spaces kept; the fences are not sent. A block that holds ``` takes a longer fence. - A LINE THAT IS ONLY A TAG STANDS ALONE: it joins no paragraph, and a tag that prints nothing takes its line with it.
 
-Inside the words, a little of Mustache's: `{{name}}` is a value the code gives; `{{#flag}}...{{/flag}}` is there only when the flag is true (or a text that is not empty), `{{^flag}}...{{/flag}}` only when it is not; a tag alone on its line takes its line with it. Every rule's reason is a `#` comment above it.
+The tags are a little of Mustache's:
 
-Three parts are maps, each entry words of its own, reached by a path past the part ("table/diorama.replies.closed"):
+{{name}}                     a value the code gives; alone on its line, a block the code makes (a list, a line each) {{#flag}}...{{/flag}}        there only when the flag is true (or a text, a list or a number that is not empty) {{^flag}}...{{/flag}}        only when it is not {{#each rows}}...{{/each}}   the lines between, once for each entry of a list the code gives, the entry's own fields filled in (`{{it}}` an entry that is no map) {{> part}}                   another part of this file - or of another, `{{> table/reader.moves}}` {{! why }}                   a comment, read by nobody: every rule's reason, above it. It may run over lines and name tags.
 
-tools     each tool the role's toolset serves (`AgentToolset`), by its row's key: its `label`, its `blurb` (what the agent reads of it) and `args`, each argument's words by its path (`places.thing`: `thing` in each item of `places`) replies   what the toolset answers, each by the name its code asks for (`AgentToolset.reply`) job       what the role's job is, said to the person (`job`: `again`, what the ⟳ on its Pipeline row does)
+A section inside a paragraph closes in it. One round whole lines has its tags alone on their lines, where several may open together (`{{#tools}}{{^cardless}}`: all must hold) and close together. `{{#each}}`, `{{>}}` and `{{!}}` only stand alone.
 
-Nothing is filled in silently: a name the code did not give is left as `{{name}}` and said in `missing`, which the test holds empty (tests/core/rules_unit.gd), as it holds every file to parse.
+Three maps of words are every role's alike, each entry a part:
 
-Offers `say`, `job`, `at`, `load_file`, `clear`, `truthy`, `fill`.
+tools.<key>   each tool the role's toolset serves (`AgentToolset`), by its row's key: its `label`, its `blurb` (what the agent reads of it) and `args.<path>`, each argument's words (`args.places.thing`: `thing` in each item of `places`) replies.<name>   what the toolset answers, each by the name its code asks for (`AgentToolset.reply`) job.<name>    what the role's job is, said to the person (`job`: `again`, what the ⟳ on its Pipeline row does)
+
+Nothing is filled in silently: a name the code did not give is left as `{{name}}` and said in `missing`, which the test holds empty (tests/core/rules_unit.gd), as it holds every file to read. A file that cannot be read - a section never closed, words before the first heading - is an error naming its line, and reads as no parts.
+
+Offers `say`, `job`, `has`, `names`, `written`, `file_path`, `hold`, `clear`, `parse`, `truthy`, `fill`.
 
 ## Schema
 
@@ -327,7 +331,7 @@ Offers `rows`, `known`, `of`, `resolve`.
 
 MiniYaml - an in-house parser for the YAML subset storyboards are written in. Godot has no built-in YAML and an addon is a heavy dependency, so this is a small, strict parser for a documented subset: anything outside it is rejected loudly with a line number, never silently misparsed.
 
-Supported: - `#` comments (full-line and trailing, outside quotes) - block maps (`key: value`) and block lists (`- item`), nested by indentation (spaces only; a tab in the indent is an error) - single-line flow collections `[a, b, [c]]` and `{k: v, k2: v2}`, nestable - scalars: int, float, `true`/`false`, `null`/`~`, bare strings, `'single'` and `"double"` quoted strings (`\\`, `\"`, `\n`, `\r`, `\t` escapes in double quotes) - a list item may open an inline map (`- {id: x}`) or a block map (`- id: x` with further keys aligned beneath) - block scalars, for prose (the agents' rules, rules/): `|` keeps its lines, `>` folds them (joined by spaces, a blank line a line break) and `-` after either drops the final line break. Lines inside one are text: a `#` there is not a comment.
+Supported: - `#` comments (full-line and trailing, outside quotes) - block maps (`key: value`) and block lists (`- item`), nested by indentation (spaces only; a tab in the indent is an error) - single-line flow collections `[a, b, [c]]` and `{k: v, k2: v2}`, nestable - scalars: int, float, `true`/`false`, `null`/`~`, bare strings, `'single'` and `"double"` quoted strings (`\\`, `\"`, `\n`, `\r`, `\t` escapes in double quotes) - a list item may open an inline map (`- {id: x}`) or a block map (`- id: x` with further keys aligned beneath) - block scalars, for prose: `|` keeps its lines, `>` folds them (joined by spaces, a blank line a line break) and `-` after either drops the final line break. Lines inside one are text: a `#` there is not a comment.
 
 Rejected (with a line-numbered error): anchors/aliases (`&`, `*`), tags (`!`), multi-document (`---`), directives (`%`), keep-chomping block scalars (`|+`, `>+`), indentation indicators (`|2`), merge keys (`<<`), flow collections spanning lines, duplicate keys, tabs in indentation.
 

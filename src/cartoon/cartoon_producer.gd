@@ -2,11 +2,11 @@ extends RefCounted
 class_name CartoonProducer
 
 ## CartoonProducer - what agents make for a cartoon, one note's: each character RIGGED from its drawing by the
-## rigger ([RiggerTools], rules/cartoon/rigger.yaml) onto the library's `puppets` shelf, each set PAINTED in the cast's own
-## drawing style (rules/cartoon/set_painter.yaml, the cast's drawings its references; a set row's `from` names a set it is painted
+## rigger ([RiggerTools], rules/cartoon/rigger.md) onto the library's `puppets` shelf, each set PAINTED in the cast's own
+## drawing style (rules/cartoon/set_painter.md, the cast's drawings its references; a set row's `from` names a set it is painted
 ## from, the same place changed) onto the `sets` shelf, a set's GROUND LINE (where its characters walk across it, from its
-## `ground` words) traced by the surveyor ([SurveyorTools], rules/cartoon/surveyor.yaml), and the STORYBOARD written by the
-## director (rules/cartoon/director.yaml) into the note's folder ([NoteStoryboard]), where the note's show plays it. Each is one
+## `ground` words) traced by the surveyor ([SurveyorTools], rules/cartoon/surveyor.md), and the STORYBOARD written by the
+## director (rules/cartoon/director.md) into the note's folder ([NoteStoryboard]), where the note's show plays it. Each is one
 ## agent job ([AgentJobs]); [method pump] lands what ended. A storyboard that will not play is sent back once with what was wrong
 ## with it.
 ##
@@ -41,7 +41,7 @@ const CROWD := 0.75
 ## A cartoon's length unless its block says, and how far a storyboard may stray from it.
 const SECONDS := 30.0
 const STRAY := [0.6, 1.6]
-## The verbs a director is told of, in this order: each in a few words of rules/cartoon/director.yaml (`does_<verb>`), its
+## The verbs a director is told of, in this order: each in a few words of rules/cartoon/director.md (`does_<verb>`), its
 ## settings [constant Actions.ARGS]' rows.
 const VERBS := ["move", "talk", "pose", "face", "feel", "strike", "hit", "hop", "shake", "fx", "blink", "ramp", "set", "emerge",
 	"change"]
@@ -584,7 +584,7 @@ func director_vars(raw: String, error := "") -> Dictionary:
 		"has_error": not error.is_empty(), "error": error}
 
 
-## What is wrong with a storyboard, each a sentence of rules/cartoon/director.yaml (its `problem_` parts).
+## What is wrong with a storyboard, each a sentence of rules/cartoon/director.md (its `problem_` parts).
 const PROBLEMS := "cartoon/director.problem_"
 
 

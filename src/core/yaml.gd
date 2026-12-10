@@ -14,7 +14,7 @@ class_name MiniYaml
 ##     (`\\`, `\"`, `\n`, `\r`, `\t` escapes in double quotes)
 ##   - a list item may open an inline map (`- {id: x}`) or a block map (`- id: x` with further keys aligned
 ##     beneath)
-##   - block scalars, for prose (the agents' rules, rules/): `|` keeps its lines, `>` folds them (joined by
+##   - block scalars, for prose: `|` keeps its lines, `>` folds them (joined by
 ##     spaces, a blank line a line break) and `-` after either drops the final line break. Lines inside one are
 ##     text: a `#` there is not a comment.
 ##

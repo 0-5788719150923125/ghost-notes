@@ -1,10 +1,10 @@
 extends "res://tests/unit_ok_case.gd"
 
 ## Test for what a character carries as plain shapes on its stand-in ([CarriedKit]), on the shipped rows
-## (data/figures/carried.json, rules/cartoon/carried.yaml) and the shipped stand-in.
+## (data/figures/carried.json, rules/cartoon/carried.md) and the shipped stand-in.
 ##
 ## - EVERY ROW IS DRAWN AND SAID: each has a label, a blurb, strokes, a known `fit`, bones the stand-in has, and its words for the
-##   writer and the painter (rules/cartoon/carried.yaml `what` and `told`, by its key); the rules say no thing the data lacks
+##   writer and the painter (rules/cartoon/carried.md `what` and `told`, by its key); the rules say no thing the data lacks
 ##   (CONTROL: a made-up key is in neither).
 ## - A KIT IS CHECKED: a known kit passes; an unknown thing, a sided thing with no side and a head it lacks are each named.
 ## - A KIT IS DRAWN AS WRITTEN OR NOT AT ALL: sanitized, the unknown is left out, a side and a head default, a thing twice on one
@@ -30,11 +30,11 @@ func _init() -> void:
 	var stand := FigureFit.mannequin()
 	var joints: Dictionary = FigureBody.rest_of(stand.get("joints", {}) as Dictionary)
 	var said := {}           # a key -> the parts that say it
+	var parts: Dictionary = Rules.parse(FileAccess.get_file_as_string(Rules.file_path("cartoon/carried")))["parts"]
 	for part: String in ["what", "told"]:
-		for item: Variant in (Rules.at("cartoon/carried." + part) as Array if Rules.at("cartoon/carried." + part) is Array
-			else []):
-			var k := String((item as Dictionary).get("when", "")) if item is Dictionary else ""
-			said[k] = (said.get(k, []) as Array) + [part]
+		for piece in (parts[part] as Rules.Part).pieces if parts.has(part) else []:
+			if piece.kind == Rules.IF and piece.want:
+				said[piece.text] = (said.get(piece.text, []) as Array) + [part]
 
 	# EVERY ROW IS DRAWN AND SAID
 	var bad := PackedStringArray()

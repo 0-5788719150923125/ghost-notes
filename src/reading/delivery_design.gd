@@ -3,7 +3,7 @@ class_name DeliveryDesign
 
 ## DeliveryDesign - one delivery a note says tuned with a designer: its spec as a text ([method
 ## DeliveryBank.spec_of], JSON) the designer changes through its tools and HEARS ([DeliveryTools], [DeliveryHearing]), in a
-## conversation ([WriterChat], rules/voice/delivery.yaml) kept in the delivery's folder beside the note, with its versions
+## conversation ([WriterChat], rules/voice/delivery.md) kept in the delivery's folder beside the note, with its versions
 ## ([KeptVersions]). Refine… in the delivery's Lab opens it ([DeliveryLab], [TextRefine]).
 ##
 ## A turn starts from the delivery as the note says it now. One that leaves it changed is a new version, used at once (the reading
@@ -92,7 +92,7 @@ func _land() -> void:
 	chat.save()
 
 
-## What the designer is told it works on: rules/voice/delivery.yaml's names.
+## What the designer is told it works on: rules/voice/delivery.md's names.
 func about() -> Dictionary:
 	var axes: Array = []
 	for k: Variant in DeliveryBank.AXES:
@@ -115,7 +115,7 @@ func about() -> Dictionary:
 
 
 ## The draft heard ([DeliveryTools]' `hear`): [param words] ("" the Lab's) said with it and without. `{text}` or `{error}`, in
-## rules/voice/delivery.yaml's words.
+## rules/voice/delivery.md's words.
 func hear(words: String) -> Dictionary:
 	var got := landed(draft)
 	if got.has("error"):

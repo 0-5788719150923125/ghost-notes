@@ -166,7 +166,7 @@ Source: [src/legacy/bespoke/table_prop.gd](../src/legacy/bespoke/table_prop.gd)
 
 ## Refining the table
 
-An episode's table refined by an agent, as a person asks on its Props card row (`EpisodeProps`, `TableProp`): its top and the cloths laid on it as written, changed where the words say and nowhere else (`rules/table/table_refiner.yaml`), and written as a hand's version of `table.json` - made as it stands, never locked (the lock is the author's), the table before it a version back - the things on it as they stand when the answer lands. It runs in the background whether or not its card or window stays (`PropRefining`, under `name_of`): the row says what the agent is doing, and the window, while it is open.
+An episode's table refined by an agent, as a person asks on its Props card row (`EpisodeProps`, `TableProp`): its top and the cloths laid on it as written, changed where the words say and nowhere else (`rules/table/table_refiner.md`), and written as a hand's version of `table.json` - made as it stands, never locked (the lock is the author's), the table before it a version back - the things on it as they stand when the answer lands. It runs in the background whether or not its card or window stays (`PropRefining`, under `name_of`): the row says what the agent is doing, and the window, while it is open.
 
 Source: [src/legacy/bespoke/table_refine.gd](../src/legacy/bespoke/table_refine.gd)
 

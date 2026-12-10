@@ -386,7 +386,7 @@ static func busy(verb: String, kind: String, hand: String) -> Array:
 	return [hand]
 
 
-## Every word an act's mark may use, as a reader is told them (rules/table/studio.yaml): each verb with what it sounds like and
+## Every word an act's mark may use, as a reader is told them (rules/table/studio.md): each verb with what it sounds like and
 ## the things it takes, then the things ([param hands]: a set's `things` and `takes`), sides, paces, pressures, patterns and tools
 ## - from these rows, so what a reader is told is what the format reads.
 static func vocabulary(hands: Dictionary) -> String:
