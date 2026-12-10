@@ -974,6 +974,8 @@ static func played(parts: Array) -> bool:
 
 ## How near two parts' boxes count as meeting, and how near a thing's foot a part rests on what the thing stands on (meters).
 const ADRIFT_GAP := 0.002
+## Where [method _mover_room] keeps how many moving links it left standing (no link's key is empty: each is `place#copy`).
+const STILL_KEY := ""
 
 
 ## The parts of a thing built ([method build]) that stand adrift, in words for whoever designs it: a part, or some of its copies,
@@ -985,8 +987,8 @@ static func adrift(built: Dictionary) -> PackedStringArray:
 	return out
 
 
-## What a build left out, in words: parts past [constant MAX_TRIANGLES] and copies past [constant MAX_INSTANCES]. Nothing is left
-## out without being told.
+## What a build left out, in words: parts past [constant MAX_TRIANGLES], copies past [constant MAX_INSTANCES] and moving copies
+## past [constant Rides.MAX_MOVERS]. Nothing is left out without being told.
 static func left_out_built(built: Dictionary) -> PackedStringArray:
 	var out := PackedStringArray()
 	if int(built.get("over", 0)) > 0:
@@ -994,6 +996,9 @@ static func left_out_built(built: Dictionary) -> PackedStringArray:
 			% [int(built["over"]), MAX_TRIANGLES])
 	if int(built.get("cut", 0)) > 0:
 		out.append("LEFT OUT: %d copies, past the %d copies a thing makes in all." % [int(built["cut"]), MAX_INSTANCES])
+	if int(built.get("still", 0)) > 0:
+		out.append("STANDS STILL: %d moving copies, past the %d a thing may move - the outermost move first (a group before the parts in it); give the move to a group of them instead (a row of leaflets, not each one)."
+			% [int(built["still"]), Rides.MAX_MOVERS])
 	return out
 
 
@@ -1529,6 +1534,7 @@ static func build(thing: Dictionary, materials: Dictionary, seed: int, keep := f
 	# ([method _holder])
 	var movers: Array = []
 	var mover_at := {}
+	var room := _mover_room(leaves)
 	# What works ([Motions]): a node of its own for each working copy, made where its chain says
 	var works: Array = []
 	# What is solid, and what is poured ([WorkPhysics]): every copy of every part where it is in the node it hangs in - its own
@@ -1553,7 +1559,7 @@ static func build(thing: Dictionary, materials: Dictionary, seed: int, keep := f
 			var gch: Array = leaf["chains"]
 			for ci in xforms.size():
 				grains.append({"part": part, "xform": xforms[ci],
-					"holder": _holder(gch[ci] if ci < gch.size() else [], inner, movers, mover_at, seed, works)})
+					"holder": _holder(gch[ci] if ci < gch.size() else [], inner, movers, mover_at, seed, works, room)})
 			continue
 		var own_box := AABB()
 		for gi in geos.size():
@@ -1579,7 +1585,7 @@ static func build(thing: Dictionary, materials: Dictionary, seed: int, keep := f
 			var chains: Array = leaf["chains"]
 			for ci in xforms.size():
 				var nm := fixed if not fixed.is_empty() else String(names[ci % names.size()])
-				var holder := _holder(chains[ci] if ci < chains.size() else [], inner, movers, mover_at, seed, works)
+				var holder := _holder(chains[ci] if ci < chains.size() else [], inner, movers, mover_at, seed, works, room)
 				var tk := "%s|%d" % [nm, holder.get_instance_id()]
 				if not takers.has(tk):
 					takers[tk] = {"name": nm, "holder": holder, "ids": []}
@@ -1668,7 +1674,7 @@ static func build(thing: Dictionary, materials: Dictionary, seed: int, keep := f
 		# A surface to paint ([WorkPaint]): its first copy, where it stands in the node it hangs in, and its own extent
 		if part.skin and not held_meshes.is_empty():
 			var sch0: Array = leaf["chains"]
-			var sh := _holder(sch0[0] if not sch0.is_empty() else [], inner, movers, mover_at, seed, works)
+			var sh := _holder(sch0[0] if not sch0.is_empty() else [], inner, movers, mover_at, seed, works, room)
 			skins.append({"part": String((part.work as Dictionary).get("name", "")), "holder": sh,
 				"meshes": held_meshes.get(sh.get_instance_id(), []), "xform": xforms[0], "box": own_box,
 					"shape": String(part.shape),
@@ -1676,7 +1682,7 @@ static func build(thing: Dictionary, materials: Dictionary, seed: int, keep := f
 		# A face ([method _face]): its first copy's mesh, found by its part's name, where the face stands in it, and its words
 		var work_name := String((part.work as Dictionary).get("name", ""))
 		var ch0: Array = leaf["chains"]
-		var first := _holder(ch0[0] if not ch0.is_empty() else [], inner, movers, mover_at, seed, works)
+		var first := _holder(ch0[0] if not ch0.is_empty() else [], inner, movers, mover_at, seed, works, room)
 		if String(part.shape) == "face" and not (held_meshes.get(first.get_instance_id(), []) as Array).is_empty():
 			var fmi: MeshInstance3D = (held_meshes[first.get_instance_id()] as Array)[0]
 			var rec := {"name": work_name, "node": fmi, "xform": Transform3D.IDENTITY, "part": part,
@@ -1708,7 +1714,7 @@ static func build(thing: Dictionary, materials: Dictionary, seed: int, keep := f
 				lights.append({"name": work_name, "node": bn, "energy": float(bl["strength"])})
 		var sch: Array = leaf["chains"]
 		for ci in xforms.size():
-			var holder := _holder(sch[ci] if ci < sch.size() else [], inner, movers, mover_at, seed, works)
+			var holder := _holder(sch[ci] if ci < sch.size() else [], inner, movers, mover_at, seed, works, room)
 			solids.append({"part": part, "xform": xforms[ci], "holder": holder, "box": own_box,
 				"meshes": held_meshes.get(holder.get_instance_id(), [])})
 	var root := Node3D.new()
@@ -1742,7 +1748,7 @@ static func build(thing: Dictionary, materials: Dictionary, seed: int, keep := f
 		"wicks": wicks, "flames": flames, "glows": glows, "meshes": meshes, "movers": movers, "works": works, "sized": k,
 			"solids": solids, "grains": grains,
 		"inner": inner, "skins": skins, "faces": faces, "lights": lights, "triangles": MAX_TRIANGLES - tris_left, "over": over,
-		"cut": cut}
+		"cut": cut, "still": int(room.get(STILL_KEY, 0))}
 
 
 ## Whether [param part] (of material [param m], hanging in the thing's own node when [param fixed]) may share a mesh with others
@@ -1898,8 +1904,10 @@ static func _light_node(l: Dictionary, xf: Transform3D) -> Light3D:
 ## the one before it (the first under [param inner]), made once - at rest it is where the copy was built, and the table turns it
 ## about its pivot as the ride and the wind move it ([method RidePart.tick]). Listed in [param movers] as `{node, move,
 ## pivot and contact (the thing's space, meters, before it is sized), reach, salt, parent}` ([param at]: key to place). Past
-## [constant Rides.MAX_MOVERS] a thing's copies stand as built, in the last that moves.
-static func _holder(chain: Array, inner: Node3D, movers: Array, at: Dictionary, seed: int, works: Array = []) -> Node3D:
+## [constant Rides.MAX_MOVERS] a thing's copies stand as built, in the last that moves; [param room] ([method _mover_room]), where
+## given, names the links that move, and one it leaves out stands in what moves it.
+static func _holder(chain: Array, inner: Node3D, movers: Array, at: Dictionary, seed: int, works: Array = [],
+		room := {}) -> Node3D:
 	var node := inner
 	var parent := -1
 	for m: Variant in chain:
@@ -1917,6 +1925,8 @@ static func _holder(chain: Array, inner: Node3D, movers: Array, at: Dictionary, 
 				works.append({"node": wn, "work": (m as Dictionary)["work"]})
 			node = (works[-2 - int(at[key])] as Dictionary)["node"]
 			continue
+		if not room.is_empty() and not room.has(key):
+			continue
 		if not at.has(key):
 			if movers.size() >= Rides.MAX_MOVERS:
 				break
@@ -1930,6 +1940,40 @@ static func _holder(chain: Array, inner: Node3D, movers: Array, at: Dictionary, 
 		parent = int(at[key])
 		node = (movers[parent] as Dictionary)["node"]
 	return node
+
+
+## The links of [param leaves]' mover chains that move, OUTERMOST FIRST: every link at the first depth of any chain, then
+## every one at the second, and so on until [constant Rides.MAX_MOVERS] - so each frond sways before any leaflet on one
+## trembles. `{key: true}`, and under [constant STILL_KEY] how many were left standing ([method left_out_built]).
+static func _mover_room(leaves: Array) -> Dictionary:
+	var by_depth: Array[PackedStringArray] = []
+	var seen := {}
+	for leaf: Dictionary in leaves:
+		if (leaf["xforms"] as Array).is_empty():
+			continue
+		for chain: Variant in leaf.get("chains", []):
+			var d := 0
+			for m: Variant in chain:
+				if (m as Dictionary).has("work"):
+					continue
+				var key := String((m as Dictionary)["key"])
+				if not seen.has(key):
+					seen[key] = true
+					while by_depth.size() <= d:
+						by_depth.append(PackedStringArray())
+					by_depth[d].append(key)
+				d += 1
+	var out := {}
+	var left := 0
+	for keys in by_depth:
+		for key in keys:
+			if out.size() < Rides.MAX_MOVERS:
+				out[key] = true
+			else:
+				left += 1
+	if left > 0:
+		out[STILL_KEY] = left
+	return out
 
 
 ## A thing's parts, groups opened: `[{part, geos, xforms, salt}]` - each shaped part with its geometry and every place it stands

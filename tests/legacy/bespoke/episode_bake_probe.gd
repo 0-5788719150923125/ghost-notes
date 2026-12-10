@@ -20,9 +20,10 @@ extends Node
 ##   how far and why, and each it could not stand.
 ## - `--watch`: parts or things whose names hold any of these words: place (cm), tilt and turn (degrees), whether a hand has it
 ##   and how far off its hand, and what last held it back.
-## - `--acts`: when each act runs, as the schedule placed it. `--cards` (after a `--seek`): the table's clock, each card action
-##   the schedule placed and when, and each card's draw and lay. `--acts-file`: the copy's `acts.json` replaced by this one;
-##   `--table-file`, its `table.json`.
+## - `--acts`: when each act runs, as the schedule placed it. `--plan-as-app` (with `--seek`): after the scrub, the plan made
+##   again only as the app makes it (the spine's `plan_ahead`), not at every word. `--cards` (after a `--seek`): the table's
+##   clock, each card action the schedule placed and when, and each card's draw and lay. `--acts-file`: the copy's `acts.json`
+##   replaced by this one; `--table-file`, its `table.json`.
 ## - `--shots`: on a real renderer, the picture at each of these moments (seconds) as the export drew it, 1280 on its long side in
 ##   the frame `--frame` names (`--frame portrait`, as a run takes it; landscape without), written to
 ##   `--out` (default the copy's folder) as `shot_<t>.png`.
@@ -39,8 +40,8 @@ extends Node
 ##   _loose_state]); with `--spheres`, each of its spheres too.
 ## - `--seek=T,wK:after,...` (with `--live`): played to `--to`, then scrubbed as the reading scrubs - started again from the
 ##   sentence holding T, or from spoken word K, timed from 0 (`--stale`: its first words seen first by the table still bound to
-##   the last reading, as the app's shared word list hands them) - and played `after` seconds (`--after`): whether the table and its
-##   bake stood, how long the show waited, and how far each watched part is drawn from where the first pass drew it.
+##   the last reading, as the app's shared word list hands them) - and played `after` seconds (`--after`): whether the table and
+##   its bake stood, how long the show waited, and how far each watched part is drawn from where the first pass drew it.
 ## - `--stalls=T0,T1`: the stretch baked first, then every frame of it played - each over 50 ms said, with what took it.
 ## - `--held`: each painting program's held keys: how many a tool is stood off its surface at, how far, where, and how far it is
 ##   lifted between them. With `--audit`, a painting tool off what it paints while the law has it pressing is said too
@@ -606,6 +607,9 @@ func _run() -> void:
 			doc["start_time"] = t_start
 			var was_work: Work = format._work
 			var was_baked := format._tw.physics.baked_to()
+			if args.has("--plan-as-app"):
+				# ...the spine weighing what it knows against the show's time before it plans again, as the app's does
+				SpinePart.away_in_tests = true
 			if args.has("--stale"):
 				# ...as the app scrubs: the reading's words emptied in place, and the new reading's first sentences come into
 				# them, while the table is still bound to the last reading's overlay, which holds the same list

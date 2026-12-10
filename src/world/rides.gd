@@ -102,6 +102,9 @@ const UPWARD := 0.35
 ## this power (Vogel's exponent for leaves, under a stiff thing's square) - a breeze stirs it and a gust bends it, both seen. Its
 ## `amount` halves (0) or doubles (1) its lean, and the wind never leans it past [constant WIND_MOST] (radians).
 const WIND_POWER := 1.4
+## How far a sway's or a tremble's `pace` moves how quickly it bobs: 0 slows it to 2^(-PACE/2) of what its size says, 1
+## quickens it as much.
+const PACE := 2.0
 const WIND_MOST := 0.4
 ## The camera's mount ([method camera]): its frequency (Hz) and damping (a stabilizer's: heavy, so a jolt nods the frame and
 ## settles in a few frames rather than ringing), how far it turns per m/s² of push (radians), the share of that it shows across
@@ -237,7 +240,7 @@ static func describe() -> String:
 ## A part's `move`, in the agent's words (MOVING PARTS in [method Props.describe]).
 static func describe_moves() -> String:
 	var lines := PackedStringArray()
-	lines.append("MOVING PARTS: a part or a GROUP can `move` with what moves the table - its `ride` - and with its wind: {\"kind\", \"at\" [x, y, z] (where it is held, in centimeters in its own space - left out, as the kind says), \"amount\" 0-1 (how freely it moves: 0 stiff or heavy, 1 light and loose; 0.5 when left out)}, or the kind alone (\"move\": \"sway\"). Kinds:")
+	lines.append("MOVING PARTS: a part or a GROUP can `move` with what moves the table - its `ride` - and with its wind: {\"kind\", \"at\" [x, y, z] (where it is held, in centimeters in its own space - left out, as the kind says), \"amount\" 0-1 (how freely it moves: 0 stiff, 1 light and loose - looser leans further and bobs a little slower; 0.5 when left out), \"pace\" 0-1 (a sway's or a tremble's: how quickly it bobs - 0 slow and heavy, a leafy frond's or a palm's, 1 quick, a dry grass's; left out, as its size says)}, or the kind alone (\"move\": \"sway\"). Kinds:")
 	for k: Variant in MOVES:
 		lines.append("- %s: %s" % [k, String((MOVES[k] as Dictionary)["about"])])
 	lines.append("Give the move to a GROUP to move all of it as one - a flower's stem, its leaves and its head together - and a part inside it can move again (its petals tremble while the flower sways). What moves stands as built on a table that stands still in still air; a sway, a tremble or a swing stirs in the table's wind too: a breeze stirs what is leafy and light, each piece bobbing at its own pace, and a gust bends it over - a fern's or a palm's fronds each a group that sways, the leaflets on them trembling inside it, a plant's leaves each swaying on its stem; `amount` halves (0) or doubles (1) how far the wind leans it. A part with a flame never moves. Most things stand still: give a move only to what would really move, and only on a table that moves or has a wind.")
@@ -263,8 +266,8 @@ static func sanitize(raw: Variant, notes: PackedStringArray = PackedStringArray(
 		"why": Props._text(d.get("why", ""), 200)}
 
 
-## A part's `move` made safe: `{}` for none, else `{kind, at (centimeters, or null: as its kind holds it), amount}`. What had to
-## change is said in [param notes].
+## A part's `move` made safe: `{}` for none, else `{kind, at (centimeters, or null: as its kind holds it), amount}`, and a
+## sway's or a tremble's `pace` where it says one. What had to change is said in [param notes].
 static func sanitize_move(raw: Variant, notes: PackedStringArray = PackedStringArray()) -> Dictionary:
 	if raw == null:
 		return {}
@@ -279,7 +282,10 @@ static func sanitize_move(raw: Variant, notes: PackedStringArray = PackedStringA
 	var at: Variant = null
 	if d.get("at") is Array and (d["at"] as Array).size() == 3:
 		at = Props._vec3(d["at"], Vector3.ZERO, Props.MAX_SIZE)
-	return {"kind": kind, "at": at, "amount": Props._num(d.get("amount"), 0.5, 0.0, 1.0)}
+	var out := {"kind": kind, "at": at, "amount": Props._num(d.get("amount"), 0.5, 0.0, 1.0)}
+	if kind in ["sway", "tremble"] and d.get("pace") != null:
+		out["pace"] = Props._num(d.get("pace"), 0.5, 0.0, 1.0)
+	return out
 
 
 ## The ride in a line, for the set dresser's answer and an episode's archive. "" for none.
@@ -477,15 +483,17 @@ static func responder(p: Dictionary, move: Dictionary, reach: float, salt: int) 
 	var kind := String(move["kind"])
 	var row: Dictionary = MOVES[kind]
 	var free := pow(2.0, (float(move.get("amount", 0.5)) - 0.5) * 3.0)
+	# its `pace`: what sways or trembles bobs quicker or slower than its size alone says (a leafy frond is slow and heavy)
+	var pace := pow(2.0, (float(move.get("pace", 0.5)) - 0.5) * PACE)
 	var L := maxf(reach, 0.004)
 	var f := 1.0
 	var k := 0.0
 	match kind:
 		"sway":
-			f = clampf(1.1 / sqrt(L), 1.0, 8.0) / sqrt(free)
+			f = clampf(1.1 / sqrt(L), 1.0, 8.0) / sqrt(free) * pace
 			k = 1.0 / (L * pow(TAU * f, 2.0))
 		"tremble":
-			f = clampf(1.6 / sqrt(L), 3.0, 16.0) / sqrt(free)
+			f = clampf(1.6 / sqrt(L), 3.0, 16.0) / sqrt(free) * pace
 			k = 1.0 / (L * pow(TAU * f, 2.0)) * 2.0
 		"swing":
 			f = sqrt(9.81 / L) / TAU
@@ -508,7 +516,8 @@ static func responder(p: Dictionary, move: Dictionary, reach: float, salt: int) 
 		# the slow push and the deck's lean move all of a liquid: it settles level, its surface square to them
 		"slow": 1.0 / 9.81 if kind == "slosh" else k * (free if kind in ["sway", "tremble"] else 1.0),
 		"up": Vector2(cos(a), sin(a)), "drag": float(row["wind"]) / free, "salt": salt,
-		"lean": float(row.get("lean", 0.0)) * pow(2.0, (float(move.get("amount", 0.5)) - 0.5) * 2.0), "bob": float(row.get("bob", 0.0))}
+		"lean": float(row.get("lean", 0.0)) * pow(2.0, (float(move.get("amount", 0.5)) - 0.5) * 2.0),
+			"bob": float(row.get("bob", 0.0))}
 	if kind == "rock":
 		out["from"] = ROCK_FROM / free
 	# the buzz, as this thing makes it: its own tones about its own frequency, on each axis

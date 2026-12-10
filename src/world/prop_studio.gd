@@ -23,6 +23,9 @@ const TILE := Vector2i(320, 240)
 const SHELF := "pictures"
 ## The pictures of a prop an agent is shown ([method views]): their size, and each side's name and the direction it is seen from.
 const VIEW := Vector2i(768, 576)
+## The air a prop's moving parts are posed in at a second of the video ([method views], [RidePart]): a light breeze from its left
+## with a gust every few seconds, the same every time.
+const WIND := {"from": "left", "strength": 0.35, "gusts": 0.6, "every": 8.0}
 const VIEWS := [["front", Vector3(0.0, 0.55, 1.0)], ["side", Vector3(1.0, 0.35, 0.0)], ["above", Vector3(0.0, 1.0, 0.0)]]
 
 var _vp: SubViewport = null
@@ -308,7 +311,8 @@ static func settle() -> void:
 ## scene shows its underside (an open book's cover).
 ##
 ## [param at] (seconds of the video) adds, for each, a picture from its front with every part that runs posed as the video has it
-## then ([method PropRig.pose]), named `prop_at_<seconds>.png`: what a moving part does is seen, never only how it starts.
+## then ([method PropRig.pose]), and what sways, trembles or swings in [constant WIND], named `prop_at_<seconds>.png`: what a
+## moving part does is seen, never only how it starts.
 static func views(thing: Dictionary, materials: Dictionary, h: String, dir: String, dress := Callable(), under := false,
 		at: Array = []) -> Array:
 	if not can_see():
@@ -344,13 +348,22 @@ static func views(thing: Dictionary, materials: Dictionary, h: String, dir: Stri
 				var path := dir.path_join("prop_under.png" if under else "prop_%s.png" % String(v[0]))
 				Files.save_image(img, path)
 				out.append(path)
+		var air: RidePart = null
+		if not at.is_empty() and not ((got["built"] as Dictionary).get("movers", []) as Array).is_empty():
+			air = RidePart.new()
+			air.wind = Winds.plan(Winds.sanitize(WIND), 1)
+			air.take_movers(got["built"], got["built"]["node"])
 		for t: Variant in at:
 			rig.pose(float(t))
+			if air != null:
+				air.tick(float(t))
 			var still: Image = await _shared.shot(box, VIEWS[0][1] as Vector3, VIEW, "")
 			if still != null:
 				var path := dir.path_join("prop_at_%s.png" % str(snappedf(float(t), 0.1)))
 				Files.save_image(still, path)
 				out.append(path)
+		if air != null:
+			air.free()
 		_shared.clear()
 	_busy = false
 	return out

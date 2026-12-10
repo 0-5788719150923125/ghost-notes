@@ -440,8 +440,6 @@ func advance(_features: Variant, delta: float, _bookend: float) -> void:
 		_now = heard_now(_subs, t) + _follow.offset
 		spine().take_words(heard_words(_subs), false)
 		_now = heard_now(_subs, t) + _follow.offset
-		if _scrub_said >= 0 and _scrub_said < SCRUB_SAID and not is_same(_sched, _sched_said):
-			_say_scrub_plan()
 		# ...and to a game's pictures, whose mouths and cuts follow who says what ([method WorkGame.hear])
 		if _tw.game != null:
 			_tw.game.hear(heard_words(_subs), heard_phones(_subs), _follow.offset)
@@ -669,30 +667,18 @@ func _seek_to(d: Dictionary) -> void:
 		if float((_work.begun[nm] as Array)[0]) >= at:
 			_work.begun.erase(nm)
 	_work._full = true
-	_scrub_said = 0
 	print("ghost: card table - the same episode again from word %d, at %.1f s of it: the table and its bake stand (baked to %.1f s)" % [
 		si, at, _tw.physics.baked_to() if _tw.physics != null else 0.0])
 
 
-## How many of a scrub's plans the log says ([method _say_scrub_plan]), and how many it has said (-1: no scrub yet).
-const SCRUB_SAID := 12
-var _scrub_said := -1
-var _sched_said: Array = []
+## The moment the acts are placed against ([method Format.now], [method Format.held_plan]): the episode's clock ([member _now]),
+## which a scrub keeps going from where its first word was heard, never the reading's own, which starts again at 0 - what the
+## spine weighs the words it knows against before it plans again, and the work places its runs by.
+func plan_held() -> Format.ActPlan:
+	_held_plan.now = _now
+	return _held_plan
 
-
-## A plan made after a scrub, said in the log: the clock, how far the words heard are matched into the script and when, and
-## when each card's act falls - what a card held up past its moment is read from.
-func _say_scrub_plan() -> void:
-	_sched_said = _sched
-	_scrub_said += 1
-	var known := _follow.known_last()
-	var acts := PackedStringArray()
-	for e: Variant in _sched:
-		var kind := String(((e as Dictionary)["a"] as Dictionary).get("kind", ""))
-		if CardActions.REGISTRY.has(kind) or not CardActions.source_of(kind).is_empty():
-			acts.append("%s %.1f" % [kind, float((e as Dictionary)["t0"])])
-	print("ghost: card table - after the scrub, plan %d: the clock %.1f, %d words heard, matched to word %d (said at %.1f); %s"
-		% [_scrub_said, _now, heard_words(_subs).size(), known, _follow.said1[known] if known >= 0 else -1.0, ", ".join(acts)])
+var _held_plan := Format.ActPlan.new()
 
 
 ## Each spoken word's time as the table plans on it: a kept take's, where the episode has one made from its script (`take`, the

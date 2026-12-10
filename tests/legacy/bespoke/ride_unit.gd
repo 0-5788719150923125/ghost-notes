@@ -23,7 +23,9 @@ extends "res://tests/unit_case.gd"
 ##   tipped, its lowest point stays on the cloth (control: turned about its middle it sinks through).
 ## - Blown: in a light breeze a frond leans a degree or two and bobs, more in a gust, never past [constant Rides.WIND_MOST]; two
 ##   fronds bob apart; `amount` 1 leans it a few times what 0 does (control: answered as a stiff thing, by the square of the air,
-##   it never leans a quarter of a degree).
+##   it never leans a quarter of a degree). A slower `pace` bobs it slower.
+## - Room: past [constant Rides.MAX_MOVERS] the outermost move first - every frond of a fern sways though its leaflets are too
+##   many to tremble - and how many stand still is said (control: a fern within the limit says nothing).
 ## - Made safe: the table keeps its ride; a part keeps its move (a word or an object); a part with a flame never moves; and the
 ##   sound hears the ride the table plans.
 
@@ -41,7 +43,7 @@ func _ok(cond: bool, what: String) -> void:
 
 
 func _run() -> void:
-	for check: Variant in [_still, _pure, _knocks, _lens, _at_once, _kinds, _blown, _built, _safe]:
+	for check: Variant in [_still, _pure, _knocks, _lens, _at_once, _kinds, _blown, _built, _room, _safe]:
 		var done: Variant = (check as Callable).call()
 		_ok(done == true, "%s stopped part way (a script error - see above)" % (check as Callable).get_method())
 	print("ride_unit: %s (%d failure%s)" % ["ALL OK" if _fails == 0 else "FAILED", _fails, "" if _fails == 1 else "s"])
@@ -112,13 +114,17 @@ func _blown() -> bool:
 	st.sort()
 	var half := f.size() / 2
 	var gust := f[int(f.size() * 0.95)]
-	_ok(f[half] > 1.0 and f[half] < 5.0, "a frond in a light breeze leans %.2f degrees most of the time, not one to five" % f[half])
+	_ok(f[half] > 1.0 and f[half] < 5.0, "a frond in a light breeze leans %.2f degrees most of the time, not one to five"
+		% f[half])
 	_ok(gust > 2.0 * f[half], "a gust leans a frond %.2f degrees, not twice the %.2f it leans in the breeze" % [gust, f[half]])
 	_ok(f[-1] <= rad_to_deg(Rides.WIND_MOST) + 0.01, "the wind leaned a frond %.1f degrees, past its most" % f[-1])
 	_ok(apart > 1.0, "two fronds bob together: never more than %.2f degrees apart" % apart)
 	var ratio := lo[half] / maxf(fi[half], 1e-6)
 	_ok(ratio > 2.0 and ratio < 8.0, "a loose frond leans %.1f times a stiff one, not two to eight" % ratio)
 	var stiff_gust := st[int(st.size() * 0.95)]
+	var slow := Rides.responder({}, {"kind": "sway", "pace": 0.0}, 0.14, 4)
+	_ok(float(slow["w"]) < 0.6 * frond.w, "a slow pace bobs a frond at %.2f Hz, not slower than its own %.2f Hz"
+		% [float(slow["w"]) / TAU, frond.w / TAU])
 	_ok(stiff_gust < 0.25, "the control: a frond answered as a stiff thing leans %.3f degrees in a gust, not under a quarter"
 		% stiff_gust)
 	return true
@@ -127,6 +133,32 @@ func _blown() -> bool:
 ## A frond 14 cm tall that sways, as loose as [param amount], its tones from [param salt].
 static func _sway(amount: float, salt: int) -> Rides.Responder:
 	return Rides.Responder.of(Rides.responder({}, {"kind": "sway", "amount": amount}, 0.14, salt))
+
+
+func _room() -> bool:
+	var big := Props.build(_fern(12, 8)["things"][0], _fern(12, 8)["materials"], 5)
+	var outer := (big["movers"] as Array).filter(func(m: Variant) -> bool: return int((m as Dictionary)["parent"]) < 0)
+	_ok(outer.size() == 12, "%d of a fern's 12 fronds sway: the outermost do not move first" % outer.size())
+	_ok((big["movers"] as Array).size() == Rides.MAX_MOVERS and int(big["still"]) == 12 + 12 * 8 - Rides.MAX_MOVERS,
+		"a fern past the limit moves %d and says %d stand still" % [(big["movers"] as Array).size(), int(big["still"])])
+	_ok(Array(Props.left_out_built(big)).any(func(l: String) -> bool: return l.begins_with("STANDS STILL")),
+		"what stands still past the limit is not said: %s" % Props.left_out_built(big))
+	var small := Props.build(_fern(4, 2)["things"][0], _fern(4, 2)["materials"], 5)
+	_ok(int(small.get("still", -1)) == 0 and Props.left_out_built(small).is_empty(),
+		"the control: a fern within the limit says some stand still: %s" % Props.left_out_built(small))
+	for b: Dictionary in [big, small]:
+		(b["node"] as Node).free()
+	return true
+
+
+## A fern of [param fronds] that sway, each with [param leaflets] that tremble on it.
+static func _fern(fronds: int, leaflets: int) -> Dictionary:
+	var leaflet := {"shape": "sheet", "material": "leaf", "size": [1.5, 0.6], "at": [0.6, 4, 0], "outline": "leaf",
+		"copies": {"line": {"count": leaflets, "step": [0, 1, 0]}}, "move": "tremble"}
+	var frond := {"parts": [{"shape": "tube", "material": "leaf", "path": [[0, 0, 0], [0.5, 6, 0], [1.5, 12, 0]], "radius": 0.15},
+		leaflet], "copies": {"ring": {"count": fronds, "radius": 1}}, "move": "sway"}
+	return Props.sanitize({"things": [{"name": "a fern", "parts": [frond]}],
+		"materials": {"leaf": {"kind": "plant", "color": "#3a6a30"}}}, [])
 
 
 func _pure() -> bool:

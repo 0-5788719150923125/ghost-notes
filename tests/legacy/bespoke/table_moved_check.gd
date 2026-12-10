@@ -8,6 +8,8 @@ extends "res://tests/probe_case.gd"
 ##     (the control);
 ##   - moved onto where a card lies, it stands there and the spread steps aside from it ([method CardPositions.stepped_clear]),
 ##     live and built (the control: as planned, a card meets it), and goes back once it is moved off;
+##   - the moment the acts are placed against ([method Format.now]) is the episode's clock, which a scrub keeps going, never the
+##     reading's own (the control: that one is elsewhere);
 ##   - built with its places, the table stands each moved thing there, rested on the top (the control: built without, it stands
 ##     where the set dresser wrote it).
 ##
@@ -120,6 +122,14 @@ func _run() -> void:
 	format._ensure_doc()
 	_ok(not is_same(format._plan.slots, planned) and not _cards_meet(format._plan.slots, _entry("a box")["outline"]),
 		"moved off again, the cards go back to where they were planned")
+
+	# the moment its acts are placed against is the episode's clock, which a scrub keeps going - never the reading's, which
+	# starts again at 0 (weighed against it, the spine took every word as a minute ahead and never planned again)
+	var show_t := format.format.feed.show_time() if format.format.feed != null else 0.0
+	format._now = show_t + 257.5
+	_ok(is_equal_approx(format.format.now(), show_t + 257.5) and not is_equal_approx(format.format.now(), show_t),
+		"the format's now is the episode's clock (the control: the reading's own is elsewhere, %.1f against %.1f)"
+		% [show_t, format.format.now()])
 
 	# built with its places, it stands there
 	_build(MOVED)
