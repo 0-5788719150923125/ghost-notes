@@ -850,6 +850,8 @@ const QUESTIONS := {
 		"blurb": "When a message reaches a device after a moment, for a role (s)."},
 	"book_arc": {"label": "Book's arc", "args": 0, "optional": true,
 		"blurb": "How far the book's leaf arcs as it turns, for its debug line."},
+	"book_attention": {"label": "Book's attention", "args": 0, "optional": true,
+		"blurb": "How close the framing may come to the page now, 0 (the whole spread) to 1 (the words read), asked of the part beside the book (a work read only in places): 1 where no part answers."},
 	"book_block": {"label": "Book's block", "args": 0, "optional": true,
 		"blurb": "How thick all a book's leaves are together (its units: a page is 1 wide) and how far through the work it lies open, a `Vector2`, asked of the part beside it (a work read by reference): the book's own block where none answers or it answers ZERO."},
 	"book_debug_more": {"label": "Book's debug", "args": 0, "optional": true,

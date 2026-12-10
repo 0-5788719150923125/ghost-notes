@@ -20,9 +20,6 @@ class_name PassagesPart
 ##
 ## Where the script lies is a pure function of the words heard: a render draws what the live reading drew.
 ##
-## A set standing beside the book ([SetPart]: the things an episode brings to the desk) is in meters, the book in its own units (a
-## page is 1 wide): the set is scaled to the book's page ([method stood], `page_width`) and stood on its desk.
-##
 ## FOR THE AGENTS WHO WRITE AN EPISODE IN ITS FORMAT it answers as a format's parts do ([method Format.answer]): the marks a
 ## passage may carry ([method reader_marks]), what its reader is told of them - with the words of every passage its planned work
 ## names, copied from the text ([method reader_rules], rules/table/study.md) - and what is wrong with a written passage's marks
@@ -56,7 +53,7 @@ const TOLD_ALL_MOST := 9000
 const HIGHLIGHTS: Array[Color] = [Color(1.0, 0.9, 0.18, 0.34), Color(1.0, 0.5, 0.68, 0.28), Color(0.5, 0.88, 0.45, 0.3)]
 const PEN := Color(0.1, 0.16, 0.5, 0.85)
 
-## The bound book (what the part that answers `the_bound_book` shares): its desk, for a set stood beside it.
+## The bound book (what the part that answers `the_bound_book` shares).
 var book: OpenBook
 var _text: VerseText = null
 var _names := {}
@@ -81,6 +78,8 @@ var _rows := ""                          # ...as the layout's rows
 var _lay: ColumnsLayout = null
 var _page_words := 0.0                   # the words a page holds, as first typeset
 var _sections := {}                      # a book's code -> its sections, each a Vector2i of verses
+var _read_t0 := PackedFloat64Array()     # when each word read off the page begins, in the order heard
+var _read_t1 := PackedFloat64Array()     # ...and ends
 var _task := -1
 var _box := {}
 
@@ -206,6 +205,8 @@ func _forget_heard() -> void:
 	_match.reset(0)
 	_now = -1
 	_read_now = -1
+	_read_t0 = PackedFloat64Array()
+	_read_t1 = PackedFloat64Array()
 
 
 ## The words heard followed onto the script's as far as they have come, and where the voice is among them.
@@ -238,6 +239,9 @@ func _follow_on(words: Array) -> void:
 		_reach.append(maxi(got, _reach[i - 1] if i > 0 else -1))
 		var was := _read_reach[i - 1] if i > 0 else -1
 		_read_reach.append(got if got >= 0 and _read.verse_of[got] >= 0 and got > was else was)
+		if got >= 0 and _read.verse_of[got] >= 0:
+			_read_t0.append(float((words[i] as Dictionary).get("t0", 0.0)))
+			_read_t1.append(float((words[i] as Dictionary).get("t1", 0.0)))
 
 
 ## Whether a mark with [param at] words said before it has been reached.
@@ -378,6 +382,29 @@ func book_spread_wanted(want: int) -> int:
 	return clampi(mine + turned, 0, maxi(_lay.spreads() - 1, 0))
 
 
+## How long before a reading the framing comes in to the page, how long after one it stays, and how long it takes either way.
+const LOOK_AHEAD := 2.0
+const LOOK_HELD := 3.5
+const LOOK_EASE := 2.5
+
+
+## How close the framing may come to the page now ([method Format.asked] `book_attention`): 1 while its words are read, from
+## [constant LOOK_AHEAD] before a reading to [constant LOOK_HELD] after it, 0 (the whole desk) while the speaker's own words run.
+func book_attention() -> float:
+	if _read_t0.is_empty():
+		return 0.0
+	return attention(heard_now(_subs, 0.0), _read_t0, _read_t1)
+
+
+## [method book_attention] at [param now] among words read from [param t0] to [param t1] each.
+static func attention(now: float, t0: PackedFloat64Array, t1: PackedFloat64Array) -> float:
+	var k := t0.bsearch(now, false)
+	var since := maxf(now - t1[k - 1], 0.0) if k > 0 else INF
+	var until := t0[k] - now if k < t0.size() else INF
+	return maxf(1.0 - smoothstep(LOOK_HELD, LOOK_HELD + LOOK_EASE, since), 1.0
+		- smoothstep(LOOK_AHEAD, LOOK_AHEAD + LOOK_EASE, until))
+
+
 ## The book's block: how thick all its leaves are together (the book's units: a page is 1 wide) and how far through the work it
 ## lies open (0 to 1). ZERO until the text is here.
 func book_block() -> Vector2:
@@ -404,20 +431,20 @@ func book_page_state(_page: int) -> String:
 	var shown := 0
 	if _read != null:
 		for e in _read.events:
-			if e.verb == "loved" or (e.verb == "mark" and _reached(e.at)):
+			if (e.verb == "loved" or e.verb == "mark") and _reached(e.at):
 				shown += 1
 	return "%d|%d" % [_win.x, shown]
 
 
-## A page's marks drawn over its words ([param im]: the picture [ColumnsLayout] lays over a marked page): every passage marked
-## long ago in a highlighter's color, every word the script has marked by now underlined.
+## A page's marks drawn over its words ([param im]: the picture [ColumnsLayout] lays over a marked page), each from the moment
+## the script reaches it: a passage highlighted in a highlighter's color, the words marked underlined.
 func book_draw_image(ci: CanvasItem, im: Dictionary) -> void:
 	if not im.has("marks") or _read == null or _lay == null:
 		return
 	var page := int(im.get("page", -1))
 	for e in _read.events:
 		var verb := e.verb
-		if verb == "loved":
+		if verb == "loved" and _reached(e.at):
 			for r in _lines_of(page, e.from, 0, e.to, -1):
 				ci.draw_rect(r.grow_individual(3.0, 0.0, 3.0, 0.0), HIGHLIGHTS[absi(e.from) % HIGHLIGHTS.size()])
 		elif verb == "mark" and _reached(e.at):
@@ -451,16 +478,6 @@ func _lines_of(page: int, v0: int, k0: int, v1: int, k1: int) -> Array[Rect2]:
 	if line.size.x > 0.0:
 		out.append(line)
 	return out
-
-
-## A set stood beside the book ([param on], [SetPart]): scaled from meters to the book's page and stood on its desk.
-func stood(on: Dictionary) -> void:
-	var root := on.get("root") as Node3D
-	if root == null or book == null:
-		return
-	root.scale = Vector3.ONE / maxf(_page_width, 0.01)
-	if book.desk_plane != null:
-		root.position.y = book.desk_plane.global_position.y if book.desk_plane.is_inside_tree() else book.desk_plane.position.y
 
 
 # --- what the agents who write an episode are told ------------------------------------------------

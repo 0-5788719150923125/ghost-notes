@@ -10,7 +10,7 @@ class_name PassageMarks
 ##   <!-- turn: forward -->                the leaf turned by hand, on to the next two pages (`back`: to the two before);
 ##                                          it lies there until the next turn, reading or opening
 ##   <!-- mark: fig tree -->               those words, where they were last read, underlined: they stay underlined
-##   <!-- loved: John 3:16 -->             a passage marked long ago: highlighted wherever the book lies open to it
+##   <!-- loved: John 3:16 -->             a passage highlighted from here on, wherever the book lies open to it
 ##
 ## [method read] reads a script: every word it says, which of them are the page's own (the verse and the word of it each is),
 ## where each mark falls among the words said, and what is wrong with it ([member Read.faults], a line each: a reference the

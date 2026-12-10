@@ -314,7 +314,7 @@ func _arc() -> float:
 		return 0.0                  # a spread of pictures has no text to close in on
 	var at := float(r.layout - lo) + r.frac
 	var p := clampf(at / float(hi - lo + 1), 0.0, 1.0)
-	return PageShot.arc(p, 0.0, 1.0, _arc_in, _arc_out)
+	return PageShot.arc(p, 0.0, 1.0, _arc_in, _arc_out) * float(format.asked("book_attention", [], 1.0))
 
 
 ## The word the framing aims at: the one the voice will reach as far ahead as the camera looks ([method PageCameraPart.lead]), as

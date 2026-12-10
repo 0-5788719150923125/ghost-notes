@@ -37,9 +37,9 @@ read, or open somewhere else.
 <!-- mark: fig tree --> underlines those words in the book, where you last read them; they stay underlined.
 The words are copied from what you just read, a word or a few together. Use it where you stop on a word.
 
-<!-- loved: John 3:16 --> says a passage was marked long ago: it is highlighted in the book wherever the
-book lies open to it, from the start. Write it once, anywhere in the passage that first comes near it. A
-verse you give no such mark is clean paper.
+<!-- loved: John 3:16 --> highlights a passage: from that moment it is highlighted in the book wherever the
+book lies open to it. Write it once, where the words come to that passage. A verse you give no such mark stays
+clean paper.
 
 The marks are never said aloud and never described: do not say that you are opening, turning or underlining
 unless you would say it anyway.

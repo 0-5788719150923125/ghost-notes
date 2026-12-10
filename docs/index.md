@@ -8,7 +8,7 @@ Generated from the source of record (doc comments, registries, the scene roster)
 - [Components](components.md) (20 components, 4 workspaces) - what a note can carry, the room each part takes, which panel runs it, and what each part asks of the platform.
 - [Scene catalog](scenes.md) (71 entries) - the visualizer scenes in the rotation, each from its own doc comment.
 - [Formats](formats.md) () - what a note is shown in.
-- [Format parts](parts.md) (58 parts) - what a format's definition is made of, by key, and each part's settings.
+- [Format parts](parts.md) (59 parts) - what a format's definition is made of, by key, and each part's settings.
 - [Filters](filters.md) (9 filters, 3 tonemappers) - the post-process over the whole picture, and the tonemappers a 3D set's light is shown through.
 - [Layers](layers.md) (23 layers) - the visual components scenes compose - weather, skies, atmosphere.
 - [Forces](forces.md) (8 forces) - the physics primitives particles compose.
@@ -758,6 +758,7 @@ Particular things and shows written as code, collected to be made from data on t
 - [`act_sound_tools.gd`](../src/legacy/bespoke/act_sound_tools.gd) **ActSoundTools** - what the Refine of one of a show's sounds hears it by, beside the text's own tools (`TextTools`
 - [`animation_rows.gd`](../src/legacy/bespoke/animation_rows.gd) **AnimationRows** - what a voiced cartoon brings the Format card (the `animation` part's `card`
 - [`body_surface.gd`](../src/legacy/bespoke/body_surface.gd) **BodySurface** - a body's layer (`HandLayer.SURFACES` `body`)
+- [`book_desk_part.gd`](../src/legacy/bespoke/book_desk_part.gd) **BookDeskPart** - a bound book lying open on the Letter's desk (`DeskDress`)
 - [`book_framing.gd`](../src/legacy/bespoke/book_framing.gd) **BookFramingPart** - what of a book its page camera frames (`PageCameraPart`, answering its `page_shot`
 - [`book_hand_part.gd`](../src/legacy/bespoke/book_hand_part.gd) **BookHandPart** - a book written in a hand
 - [`book_hand_rows.gd`](../src/legacy/bespoke/book_hand_rows.gd) **BookHandRows** - what a book written in a hand by a pen brings the Format card (the `book_hand` part's `card`

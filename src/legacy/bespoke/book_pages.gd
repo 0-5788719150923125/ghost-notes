@@ -139,7 +139,8 @@ func bind_captions(subs: Variant) -> bool:
 	_fallback_n = -1
 	format.doc_forget()
 	_reset_map()
-	return true
+	# (pages printed with another work's words say none of the voice's: its subtitles stay)
+	return _answer("book_text") == null
 
 
 func advance(_features: Variant, delta: float, bookend: float) -> void:

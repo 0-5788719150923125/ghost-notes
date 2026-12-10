@@ -5,7 +5,7 @@ What a format's definition is made of, by key, and each part's settings.
 
 What a format is made of: a definition in `data/formats/` names its parts by these keys (`{"part": KEY, "settings": {...}}`), each told the settings below over their defaults (next/formats_as_data.md).
 
-Registry: `FormatPart.PARTS` in [src/format/format_part.gd](../src/format/format_part.gd) (58 parts)
+Registry: `FormatPart.PARTS` in [src/format/format_part.gd](../src/format/format_part.gd) (59 parts)
 
 ## `episode` - Episode
 
@@ -587,7 +587,7 @@ Test: tests/legacy/bespoke/letter_rows_check.gd, tests/legacy/bespoke/episode_de
 | `sizes` Sized | `{}` | How large each thing on the desk is where the note set it on the Props card, `{kind: times}` its own size. Each thing's own (its `placed` facet's `size`), laid here by name. |
 | `top` The desk | `{}` | What the note set of the desk itself on the Props card (`DeskMake`): its top's make, color, grain, boards, edge, inlay and relief, `{field: value}` with its `seed` where it was rolled - the rest the desk's number draws. |
 
-Named by: `popup`, `tablet`, `letter`, `desk`.
+Named by: `popup`, `tablet`, `letter`, `desk`, `study`.
 
 Source: [src/legacy/bespoke/desk_look_part.gd](../src/legacy/bespoke/desk_look_part.gd)
 
@@ -868,8 +868,6 @@ PassagesPart - a book read from by reference: a work kept a verse a line (`Verse
 
 Where the script lies is a pure function of the words heard: a render draws what the live reading drew.
 
-A set standing beside the book (`SetPart`: the things an episode brings to the desk) is in meters, the book in its own units (a page is 1 wide): the set is scaled to the book's page (`stood`, `page_width`) and stood on its desk.
-
 FOR THE AGENTS WHO WRITE AN EPISODE IN ITS FORMAT it answers as a format's parts do (`Format.answer`): the marks a passage may carry (`reader_marks`), what its reader is told of them - with the words of every passage its planned work names, copied from the text (`reader_rules`, rules/table/study.md) - and what is wrong with a written passage's marks (`reader_check`: a reference the text has not, words read that are not the passage's own).
 
 Test: tests/world/passages_unit.gd (the section, the rows, the block, what its reader is told).
@@ -887,6 +885,25 @@ Test: tests/world/passages_unit.gd (the section, the rows, the block, what its r
 Named by: `study`.
 
 Source: [src/world/passages_part.gd](../src/world/passages_part.gd)
+
+## `book_desk` - The book's desk
+
+_A bound book lying open on the Letter's desk, at its real size: the desk's top, the things on it, its lamp and candles._
+
+BookDeskPart - a bound book lying open on the Letter's desk (`DeskDress`): the book at its real size, a page `page_m` wide, its floor on the desk's top; the desk's look from the note's rows (`DeskLookPart`) and its Environment; its top and the things on it stood by the format's set (its `desk` generator, and what a definition or an episode writes beside it); its lamp, candles and room light. Beside `desk_look`, `world`, `set`, `environment` and `bound_book` in a definition.
+
+The pop-up book hosts its own desk (`PopupPart`): one of the two in a definition, never both.
+
+Test: tests/world/passages_unit.gd (the study's definition stands on it).
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `page_m` Page width | `0.19` | How wide one page of the book is on the desk. |
+| `salt` Desk salt | `book desk` | What the desk's number is drawn with where the note's rows give none. |
+
+Named by: `study`.
+
+Source: [src/legacy/bespoke/book_desk_part.gd](../src/legacy/bespoke/book_desk_part.gd)
 
 ## `popup` - Pop-up book
 
@@ -1189,7 +1206,7 @@ Test: tests/world/environment_rig_check.gd (every format that dresses an environ
 | `reads_document` Reads the document | on | Whether it reads the note's environment off the document itself; a format that hands it in says `dress`. |
 | `start` Starting entries | `[]` | The Environment entries a note shown in it starts with, placed in its block once (`Surroundings.placed`): the light it opens in, which the note can change or take away (none, and nothing lights the scene but what burns or shines in it). |
 
-Named by: `popup`, `tablet`, `letter`, `dispatch`, `table`, `desk`, `studio`.
+Named by: `popup`, `tablet`, `letter`, `dispatch`, `table`, `desk`, `studio`, `study`.
 
 Source: [src/world/environment_part.gd](../src/world/environment_part.gd)
 

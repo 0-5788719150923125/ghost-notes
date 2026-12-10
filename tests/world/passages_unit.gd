@@ -17,8 +17,9 @@ extends "res://tests/unit_ok_case.gd"
 ##   state changes with it.
 ## - Its reader is told the marks and the books' names, the same words whatever is planned elsewhere; with work planned, the
 ##   words of each passage it names, copied from the text (control: none named, none copied).
-## - The study format's definition is made of this part and reads from an address; its desk has no things of its own, so a plan
-##   is expected to list them.
+## - The framing is let in to the page for the words read off it, and a moment before and after.
+## - The study format's definition is made of this part and reads from an address, its book on the desk a set generates; its desk
+##   has no things of its own, so a plan is expected to list them.
 
 const NAMES := {"2SA": "2 Samuel", "MAR": "Mark", "JOH": "John", "JUD": "Jude"}
 
@@ -152,6 +153,16 @@ func _initialize() -> void:
 		and (Format.part_settings("study", "passages").get("books", {}) as Dictionary).size() == 66 and not def.is_empty(),
 		"the study format reads from an address and names its 66 books")
 	_ok(String(Format.part_settings("study", "book_pages").get("layout", "")) == "columns", "...its pages typeset in columns")
+	var t0 := PackedFloat64Array([10.0, 10.4, 10.8, 30.0])
+	var t1 := PackedFloat64Array([10.3, 10.7, 11.2, 30.4])
+	_ok(PassagesPart.attention(2.0, t0, t1) == 0.0 and PassagesPart.attention(10.5, t0, t1) == 1.0
+		and PassagesPart.attention(9.0, t0, t1) == 1.0 and PassagesPart.attention(13.0, t0, t1) == 1.0
+		and PassagesPart.attention(20.0, t0, t1) == 0.0 and PassagesPart.attention(29.0, t0, t1) == 1.0
+		and PassagesPart.attention(60.0, t0, t1) == 0.0,
+		"the framing comes in for the words read and a moment round them (control: the whole desk while the speaker talks)")
+	_ok(Format.part_settings("study", "book_desk").has("page_m") and String(Format.part_settings("study", "set")["generator"])
+		== "desk",
+		"...its book lies on the desk a set generates")
 	var offers := SetPart.adds_of("study")
 	_ok(offers.size() == 1 and bool((offers[0] as Dictionary)["many"]) and bool((offers[0] as Dictionary)["expected"])
 		and not bool((SetPart.adds_of("studio")[0] as Dictionary)["expected"]),
