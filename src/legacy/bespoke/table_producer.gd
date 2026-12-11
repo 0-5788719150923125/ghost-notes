@@ -2630,13 +2630,21 @@ func say_prompt(who: String) -> Dictionary:
 ## What a passage's reader is told of its work where it writes the work itself ([method TableEpisode.own_work]): `work` (its
 ## beat's, in the producer's words; "" for none), `beat` ("intro", "close" or its number), `words` (the words it is asked for),
 ## `said_word` (seconds a word), `quiet` (the share of the episode with no words, [method TablePrompts.quiet_of]), `show` (the
-## show it is of), `episode` (its folder: what stands on its set) and `adds` (what its plan brings onto the set, [method
-## land_adds]). Empty where it does not.
+## show it is of), `episode` (its folder: what stands on its set), `adds` (what its plan brings onto the set, [method
+## land_adds]) and `before` (the episode's topic and the work planned ahead of this beat's, where what it leaves unnamed was
+## named). Empty where it does not.
 func _own_work_of(who: String, words: Vector2i) -> Dictionary:
 	if not episode.own_work():
 		return {}
 	var plan := _plan()
-	return {"work": String(TableEpisode.work_of(plan).get(who, "")), "beat": who, "words": words, "said_word": _said_word(),
+	var works := TableEpisode.work_of(plan)
+	var before := PackedStringArray([String(plan.get("topic", ""))])
+	for k: String in ["intro"] + range(1, TableLook.beats(plan) + 1).map(func(i: int) -> String: return str(i)) + ["close"]:
+		if k == who:
+			break
+		before.append(String(works.get(k, "")))
+	return {"work": String(works.get(who, "")), "before": "\n".join(before), "beat": who, "words": words,
+		"said_word": _said_word(),
 		"quiet": TablePrompts.quiet_of(plan), "show": episode.show, "episode": episode.dir,
 		"adds": plan.get("adds", []) if plan.get("adds") is Array else []}
 
@@ -3129,6 +3137,9 @@ func _land(step: String, res: Dictionary) -> bool:
 				elif not mark_fault.is_empty():
 					err = mark_fault
 					_sent_back[step] = mark_fault
+				elif not_words(t):
+					# (a stray mark is kept once asked again; a reply that is mostly notation is no passage, and is never kept)
+					err = "it is not written as words to say"
 				elif not notation.is_empty() and int(_tries.get(step, 0)) <= RETRIES:
 					err = "its words carry notation the voice cannot say (%d line%s): %s" \
 						% [notation.size(), "" if notation.size() == 1 else "s", notation[0]]
@@ -3556,6 +3567,22 @@ static func notation_in(text: String) -> PackedStringArray:
 				out.append(String(line).strip_edges().substr(0, 120))
 				break
 	return out
+
+
+## Whether [param text] is written as something other than words to say (a program, a tool's calls): a third or more of the
+## lines it says (marks aside) carry notation ([constant NOTATION]) or a markup tag. A passage with a stray mark in it is not.
+static func not_words(text: String) -> bool:
+	var said := Manuscript._rx("<!--[\\s\\S]*?-->").sub(text, "", true)
+	var tag := Manuscript._rx("</?[A-Za-z][^>]*>")
+	var lines := 0
+	var odd := 0
+	for line in said.split("\n"):
+		if String(line).strip_edges().is_empty():
+			continue
+		lines += 1
+		if tag.search(line) != null or NOTATION.any(func(c: String) -> bool: return String(line).contains(c)):
+			odd += 1
+	return odd > 0 and odd * 3 >= lines
 
 
 ## A card goes back in the box only when it was passed over, or when every card does. In a spread where some cards stay out,

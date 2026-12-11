@@ -12,7 +12,8 @@ extends "res://tests/unit_ok_case.gd"
 ## - Each mark falls after the words said before it, in order: an opening, a turn, a passage marked long ago; a mark inside a
 ##   reading underlines what was read up to it and the reading goes on.
 ## - The references a line of prose names are found, the longer name kept where one ends in another (`1 John` is never also
-##   `John`) - only those the text has.
+##   `John`) - only those the text has. A chapter and verse with no book is of the book named last before it that has one, in
+##   the line or in what stood before it (control: with no book named anywhere, it is no reference).
 
 const NAMES := {"2SA": "2 Samuel", "MAR": "Mark", "JOH": "John", "JUD": "Jude"}
 
@@ -78,6 +79,14 @@ func _initialize() -> void:
 	var refs := PassageMarks.references_in("Open at Mark 11:12-14, then 2 Samuel 21:19; she skips Luke 2 and jude 1:2.", t, NAMES)
 	_ok(refs == PackedStringArray(["Mark 11:12-14", "2 Samuel 21:19", "jude 1:2"]),
 		"the references prose names, those the text has (%s)" % [refs])
+
+	var bare := PassageMarks.references_in("'leaves' in 11:13 is underlined, then John 3:16, then back to 11:12-14.", t, NAMES,
+		"The book opens at Mark 11.")
+	_ok(bare == PackedStringArray(["Mark 11:13", "John 3:16", "Mark 11:12-14"]),
+		"a verse with no book is of the book named last that has it, and what stood before is read for its books alone (%s)"
+		% [bare])
+	_ok(PassageMarks.references_in("'leaves' in 11:13 is underlined.", t, NAMES).is_empty(),
+		"CONTROL: with no book named anywhere, a chapter and verse is no reference")
 
 	print("passage_marks_unit: %s" % ("FAILED (%d)" % _fails if _fails > 0 else "ALL OK"))
 	quit(1 if _fails > 0 else 0)

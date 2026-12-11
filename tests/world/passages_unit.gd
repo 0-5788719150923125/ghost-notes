@@ -167,6 +167,8 @@ func _initialize() -> void:
 	_ok(offers.size() == 1 and bool((offers[0] as Dictionary)["many"]) and bool((offers[0] as Dictionary)["expected"])
 		and not bool((SetPart.adds_of("studio")[0] as Dictionary)["expected"]),
 		"...and its desk's things are a plan's to list, every one (control: the studio's set has its own)")
+	_ok(FormatCard._card_of("study").ends_with("world_rows.gd") and not FormatCard._card_of("popup").ends_with("world_rows.gd"),
+		"...designed by the set's own rows (control: a generated set that asks an episode for nothing brings none)")
 
 	print("passages_unit: %s" % ("FAILED (%d)" % _fails if _fails > 0 else "ALL OK"))
 	quit(1 if _fails > 0 else 0)

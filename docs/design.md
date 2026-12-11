@@ -195,7 +195,7 @@ Held by nothing yet: review keeps it.
 
 A condition, loop or call written in JSON is a program with no types, no debugger and no go-to-definition: data that says when, for each or depends on grows into a second language nobody can read without its parser.
 
-DATA DESCRIBES THINGS; CODE DESCRIBES BEHAVIOR: a data file says which, how many, how big, where, what color, which named primitive and its numbers. It holds no condition, loop, definition, dependency rule or call. A row may name ONE primitive in a field; where two must be combined (and, or, not, else, nested), that is a new named primitive in code. `data/scenes/` is frozen as it is: no new operator.
+DATA DESCRIBES THINGS; CODE DESCRIBES BEHAVIOR: a data file says which, how many, how big, where, what color, which named primitive and its numbers. It holds no condition, loop, definition, dependency rule or call. A row may name ONE primitive in a field; where two must be combined (and, or, not, else, nested), that is a new named primitive in code. `data/scenes/` is frozen as it is: no new operator. WHAT MOVES AND WHAT IS DRAWN MAY BE WRITTEN, IN TWO NOTATIONS ONLY: a LAW (ordered named terms, each a `Formula`) and a HOOK (the checked body of one shader function, `Ornaments`), each in a field its schema types as one. Neither has a statement or a loop without end, and neither reaches what it was not handed: the engine owns every loop (over time, members, steps, points). What neither says is a new named primitive in code, never a third notation (next/procedures.md).
 
 Owned by [`Format`](../src/format/format.gd), [`Registry`](../src/core/registry.gd), [`StepPlan`](../src/note/step_plan.gd). Held by [step_graph_unit.gd](../tests/legacy/bespoke/step_graph_unit.gd), [made_steps_unit.gd](../tests/note/made_steps_unit.gd).
 
@@ -243,7 +243,7 @@ Owned by [`Registry`](../src/core/registry.gd). Held by nothing yet: review keep
 
 Each engine growing its own notation for a worked-out value is the inner platform: one compiled notation is checked, documented and learned once.
 
-ONE VALUE NOTATION: a number that may be drawn or worked out is a number, `{"roll": [lo, hi]}` (drawn once per instance from its seed) or `{"formula": "..."}` (arithmetic over the names its schema row lists, compiled once by `Formula`), and no other way. A formula has no definitions, loops or state; one past 60 characters is a primitive waiting for a name.
+ONE VALUE NOTATION: a number that may be drawn or worked out is a number, `{"roll": [lo, hi]}` (drawn once per instance from its seed) or `{"formula": "..."}` (arithmetic over the names its schema row lists, compiled once by `Formula`), and no other way. A formula has no definitions, loops or state; one past 60 characters is a primitive waiting for a name. A LAW is the one place a formula is named: a list of `{name, formula}` in order, each reading the names before it and those its engine hands it, and one past 60 characters there is a term waiting for a name. What a law remembers from a step to the next is the engine's to hand it, never the formula's to keep.
 
 Owned by [`Formula`](../src/core/formula.gd), [`Roll`](../src/core/roll.gd), [`Schema`](../src/core/schema.gd). Held by [schema_unit.gd](../tests/core/schema_unit.gd), [formula_unit.gd](../tests/core/formula_unit.gd), docs.py's `check_data_language`.
 

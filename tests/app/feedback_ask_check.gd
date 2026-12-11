@@ -9,6 +9,7 @@ extends "res://tests/probe_case.gd"
 ## console (control: another key pressed there does not). In a text box its tilde is typed and opens nothing, there and in the
 ## app's own window (control: its backtick still opens the console, and a tilde with no text box in hand does). The app's keys
 ## are heard in every window, one open before they are watched and one opened after ([WindowKeys]: F11 taken, another key not).
+## A watcher freed while its windows stay hears nothing more, and the one that takes its mark after it hears them.
 ##
 ## A boot probe: the box is remembered through [Settings] and the backend read through [AssistantBackends].
 ## The console writes into a scratch folder, the backend is chosen in memory only, and the Assistant is held
@@ -230,6 +231,16 @@ func _run() -> void:
 	later.window_input.emit(key.call(KEY_B))
 	_ok(heard == [KEY_F11, KEY_F11, KEY_B], "the app's keys are heard in a window open before and one opened after (%s)"
 		% [heard])
+	# a watcher that goes before its windows do, and the one that takes its mark after it
+	var gone := Hears.new()
+	WindowKeys.watch(get_tree(), &"feedback_ask_check_again", gone.took)
+	gone.free()
+	var after := Hears.new()
+	WindowKeys.watch(get_tree(), &"feedback_ask_check_again", after.took)
+	later.window_input.emit(key.call(KEY_B))
+	_ok(after.heard == [KEY_B], "a watcher that is gone hears nothing, and the next under its mark hears its windows (%s)"
+		% [after.heard])
+	after.free()
 	later.queue_free()
 	other.queue_free()
 
@@ -240,6 +251,15 @@ func _run() -> void:
 	Files.remove_tree(SCRATCH)
 	print("feedback_ask_check: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	get_tree().quit(0 if _fails == 0 else 1)
+
+
+## What hears a window's keys for [WindowKeys], and can be freed while the windows stay.
+class Hears extends Object:
+	var heard: Array = []
+
+	func took(_w: Window, k: InputEventKey) -> bool:
+		heard.append(k.keycode)
+		return false
 
 
 ## Type a note and press Enter. Under the dummy renderer the open-time capture is empty, so a stand-in

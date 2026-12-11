@@ -508,21 +508,22 @@ static func reader_marks(_key: String) -> String:
 
 
 ## What format [param key]'s reader is told of its marks ([constant RULES]), and, from [param told] (its passage's planned
-## `work`), the words of every passage that work names, copied from the text. With nothing planned the words are the same
-## whatever is fetched: they are every episode's fingerprint.
+## `work`, and `before`, the work planned ahead of it, where a verse written with no book finds its book), the words of every
+## passage that work names, copied from the text. With nothing planned the words are the same whatever is fetched: they are
+## every episode's fingerprint.
 static func reader_rules(key: String, told: Dictionary = {}) -> String:
 	var mine := _told(key)
 	var planned := String(told.get("work", "")).strip_edges()
 	return rules_with(mine["books"] if mine["books"] is Dictionary else {}, planned,
-		text_of(key) if not planned.is_empty() else null)
+		text_of(key) if not planned.is_empty() else null, String(told.get("before", "")))
 
 
-## [method reader_rules] for a work whose books are named [param names], its passage's work [param planned], read from
-## [param text] (null: nothing copied).
-static func rules_with(names: Dictionary, planned: String, text: VerseText) -> String:
+## [method reader_rules] for a work whose books are named [param names], its passage's work [param planned] after [param
+## before], read from [param text] (null: nothing copied).
+static func rules_with(names: Dictionary, planned: String, text: VerseText, before := "") -> String:
 	var passages: Array[Dictionary] = []
 	var all := 0
-	for ref in PassageMarks.references_in(planned, text, names) if text != null else PackedStringArray():
+	for ref in PassageMarks.references_in(planned, text, names, before) if text != null else PackedStringArray():
 		var span := text.find(ref, names)
 		var words := text.said(span.x, span.y)
 		var cut := words.length() > TOLD_MOST or all + words.length() > TOLD_ALL_MOST

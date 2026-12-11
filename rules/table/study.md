@@ -28,7 +28,9 @@ it - as long as what you read is one unbroken run of its words; to stop, say som
 close the reading, speak, and open another reading for the next run. To read a phrase again, open another
 reading for it. Words of your own never go inside a reading, and the page's words never go outside one: a
 verse said from memory, outside a reading, is not followed on the page. A reading whose words are not the
-passage's is handed back to you with the passage as it stands.
+passage's is handed back to you with the passage as it stands. You have nothing to look the book up with, and
+need nothing: a passage whose words you were not handed is written as well as you know it, and comes back to
+you with its own words where yours differ.
 
 <!-- turn: forward --> turns the leaf by hand to the next two pages, and <!-- turn: back --> turns it back:
 for looking at what comes after, or before, without reading it. The book stays there until you turn again,

@@ -210,6 +210,10 @@ func _spoken() -> bool:
 	_ok(TableProducer.notation_in("<!-- act: write_sum --> The sum is [n] squared.").is_empty(),
 		"a mark's underscore is no notation")
 	_ok(TableProducer.notation_in("The sum is n squared.").is_empty(), "CONTROL: plain words are not caught")
+	var calls := "<invoke name=\"Bash\">\n<parameter name=\"command\">ls</parameter>\n</invoke>\n\n<invoke name=\"Bash\">\n<parameter name=\"command\">echo 206</parameter>\n</invoke>"
+	_ok(TableProducer.not_words(calls), "a reply written as a tool's calls is not words to say: never kept as a passage")
+	var stray := "One line of words.\nAnother line.\nA third.\nAnd x_1 once.\nA fifth line of words."
+	_ok(not TableProducer.not_words(stray), "CONTROL: a passage with one stray mark is still words")
 	var said := TableProducer.clean_spoken("[laughs] The side [a] is three.")
 	_ok(said.contains("[a]") and not said.contains("laughs"), "a letter in brackets stays to be said, a direction goes (%s)"
 		% said)

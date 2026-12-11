@@ -222,8 +222,12 @@ static func _marked(text: VerseText, last: Array[Vector2i], words: String) -> Ar
 
 
 ## The references [param words] name among the books of [param text] ([param names], `{code: name}`), in the order they stand,
-## each once: a book's name or code, a chapter, and a verse or a run where one follows.
-static func references_in(words: String, text: VerseText, names: Dictionary = {}) -> PackedStringArray:
+## each once: a book's name or code, a chapter, and a verse or a run where one follows. A chapter and verse written with no book
+## ("3:22") is of the book named last before it that has such a verse - in [param words], or in what stood before them ([param
+## before]: read for its books alone) - and is given with that book's name.
+static func references_in(words: String, text: VerseText, names: Dictionary = {}, before := "") -> PackedStringArray:
+	var whole := (before + "\n" + words) if not before.is_empty() else words
+	var from := whole.length() - words.length()
 	var found := {}
 	for code in text.books:
 		for said: String in [String(names.get(code, "")), code]:
@@ -232,16 +236,30 @@ static func references_in(words: String, text: VerseText, names: Dictionary = {}
 			var rx := RegEx.create_from_string("(?i)(?<![\\p{L}\\p{N}])%s\\s+\\d+(?:\\s*:\\s*\\d+)?(?:\\s*-\\s*(?:\\d+\\s*:\\s*)?\\d+)?"
 				% _escaped(said))
 			# (by where it ends, the longest kept: "1 John 3:16" is never also "John 3:16")
-			for m in rx.search_all(words):
+			for m in rx.search_all(whole):
 				if text.find(m.get_string(), names).x >= 0 and (not found.has(m.get_end())
 						or int((found[m.get_end()] as Array)[0]) > m.get_start()):
-					found[m.get_end()] = [m.get_start(), m.get_string()]
+					found[m.get_end()] = [m.get_start(), m.get_string(), code]
+	var named := found.keys()
+	named.sort()
+	var bare := RegEx.create_from_string("(?<![\\p{L}\\p{N}:.])\\d+\\s*:\\s*\\d+(?:\\s*-\\s*(?:\\d+\\s*:\\s*)?\\d+)?")
+	for m in bare.search_all(whole, from):
+		if found.has(m.get_end()):
+			continue
+		for i in range(named.size() - 1, -1, -1):
+			if int(named[i]) > m.get_start():
+				continue
+			var code := String((found[named[i]] as Array)[2])
+			var ref := "%s %s" % [String(names.get(code, code)), m.get_string()]
+			if text.find(ref, names).x >= 0:
+				found[m.get_end()] = [m.get_start(), ref, code]
+				break
 	var order := found.keys()
 	order.sort()
 	var out := PackedStringArray()
 	for k: int in order:
 		var ref := String((found[k] as Array)[1])
-		if not out.has(ref):
+		if int((found[k] as Array)[0]) >= from and not out.has(ref):
 			out.append(ref)
 	return out
 

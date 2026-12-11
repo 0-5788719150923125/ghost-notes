@@ -41,11 +41,12 @@ class_name WorldRows
 ## plan made again replaces them; one not taken says in the log which of those changed since.
 ##
 ## What the acts are made on - where the microphone is, its windscreen, the camera - is the format's own set ([SetPart],
-## [HandsPart]) as its makes and places are, stood on a worker for this card again whenever one changes. A thing the set slides
-## aside from what it would stand through has its place follow it there ([method _take_slid]; a prop whose place `stays` is never
-## slid). The acts and their sounds are made again on a thing moved only once the show plays or Generate is pressed: moved while
-## the show stands still, it shows where it is at once, and nothing made on where it stands is made until then
-## ([method _place_waits]).
+## [HandsPart]) as its makes and places are, stood on a worker for this card again whenever one changes (never for a set with no
+## hands: nothing is made on where its things stand, and a drawn one stands only from what its format hands it). A thing the set
+## slides aside from what it would stand through has its place follow it there ([method _take_slid]; a prop whose place `stays` is
+## never slid). The acts and their sounds are made again on a thing moved only once the show plays or Generate is pressed: moved
+## while the show stands still, it shows where it is at once, and nothing made on where it stands is made until then ([method
+## _place_waits]).
 ##
 ## EACH EPISODE KEEPS ITS OWN THINGS (the studio's `episode_own`, [EpisodeOwn]): a new episode begins with the things of the one
 ## before, and each one unlocked on the Props card is designed anew by Generate (another kind of it), the rest kept.
@@ -160,6 +161,10 @@ static func for_note(ctx: Dictionary) -> WorldRows:
 ## The studio's own set as its makes are, stood off the app's thread for what the acts are made on - again where a make changed.
 func _stand() -> void:
 	if not _restand or _geo_task >= 0:
+		return
+	# (a set with no hands has nothing made on where its things stand; its own format stands it with what it hands its generator)
+	if HandsPart.of(_key).is_empty():
+		_restand = false
 		return
 	_restand = false
 	var places := places_all()
@@ -642,7 +647,7 @@ func set_place(role: String, place: Dictionary, why := "by hand") -> String:
 	_store().take_facet(role, SetPlaces.FACET, p)
 	_places_read = places_all()
 	_restand = true
-	_place_due = true
+	_place_due = not HandsPart.of(_key).is_empty()
 	if _panel != null:
 		_panel.touch()
 	return ""

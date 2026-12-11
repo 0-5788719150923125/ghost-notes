@@ -8,12 +8,13 @@ then what crosses parts. What is built is the auto-docs' (docs/). `python docs.p
 - **A small core** (small_core.md) - mostly built; left: Environment, Props and Pictures as views of things; the autosave and
   the Props card on `Things.changed`; the props on `KeptShelf`; the toolset's `kinds`, `add`, `remove`, `keep` and `version`;
   `world/`'s devices as kinds; a cartoon as channels.
-- **Bespoke code into data** (bespoke.md) - things written as code, collected in `src/legacy/bespoke/` (it only shrinks), each
-  made from data on the framework's engines (its categories: things, sheets, sets, states, acts, writing, screens, the eye,
-  the spine, sound, pipelines, cards); next: dead code and duplicates, sheets as one bending sheet.
-- **Procedures and group laws** (procedures.md) - proposed, not decided: closed-form moves of many like things (a cut, a
-  fan, a deal) as data on one group law of formulas, solvers (the wash) as pure procedures named by key and counted as
-  the framework's; next: the card family's lines sorted into content, closed forms and solvers.
+- **Bespoke code into artifacts** (bespoke.md, by migration.md's steps) - upstream keeps engines and primitives; a table, a
+  deck, a desk, a radar is an artifact an agent or a person writes, kept in the Dex or shipped in `data/`.
+  `src/legacy/bespoke/` (it only shrinks) is sorted by exit and queued in five tracks; next: the panel's rows (A1), the
+  layout primitives out (B1), `Terms` (C0), the `face` hook (D0), the `bend` hook (E0).
+- **Laws, hooks and primitives** (procedures.md) - decided: an artifact is rows, a law (ordered named terms of `Formula`),
+  a hook (a checked shader body, `Ornaments`) and a primitive's key, and nothing else is run for one; to build: laws for
+  a group and stepped, hooks for a face and a sheet's bend; open: how the table show's makers are made.
 - **Typed data** (typed_data.md) - the shapes passed around most as typed records, checked once where they enter: acts, the
   work's and the solver's entries, a rigid body, a prop's parts, the sim's bodies, the painter's skins and tools, the sticker
   book's pages, a light's rig and a liquid and its streams are records; next: a kept prop's handle as a record (a record
@@ -44,6 +45,9 @@ then what crosses parts. What is built is the auto-docs' (docs/). `python docs.p
   the block's thickness, a highlight landing, the desk under each light - a daylight desk photographs dark); a sentence
   past some length said in pieces, so a reading whose first sentence is long starts as soon as any other (`ReadingPlan.cut`);
   the page's print where a thick block's leaves dip into the gutter; the pop-up book's desk hosted by `BookDeskPart` too;
+  a plan's things stood where its words put them (they stand in a row behind the book: a refine has no look at a set with
+  no hands, `WorldProps.scene_of`) and lit there (the lamp's pool is the book's); what a format tells its producer of
+  planning its work (a study's references by book: a show's own brief says it now);
   a section typeset off the app's thread and a riffle of leaves between two far passages (the pages
   change at once now); the closed cover's spine as thick as the block; the source as a note's own setting; an agent tool
   that looks a passage up; a center column of cross-references, margin notes and tabs.

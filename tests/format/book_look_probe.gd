@@ -21,7 +21,9 @@ extends Node
 ## (`--opens 0` lies it open): the notebook's cover is seen so. `--citations inline|footnotes|off`, `--marks numbers|letters` and
 ## `--references hidden|printed` set the pages' rows as a note does (the document's `parts`), as do `--make <prop.json>` (that
 ## prop kept in a library of the probe's own, tests/legacy/bespoke/probe_make.gd, plays the book and the desk's books) and
-## `--things a,b` (what is on a pop-up book's desk) and `--top made=stone,wood=#7f8a92` (the desk itself, [DeskMake]).
+## `--things a,b` (what is on a pop-up book's desk) and `--top made=stone,wood=#7f8a92` (the desk itself, [DeskMake]);
+## `--stand a.prop.json,b.prop.json` keeps those props there too, each one of the things the format's set stands only once an
+## episode describes it (the first such thing its set writes: a study's desk things).
 ##
 ## `--audit 1` (a book a pen writes: the notebook) renders nothing: every line's pen against its voice ([method PenPace.audit])
 ## - how far behind and ahead of the words, its quickest pace, how often its pace jumps, how long it crawls - for voices of
@@ -72,6 +74,7 @@ var _moments := false   # the first turn's moments photographed, each by its nam
 var _moment_names := {}  # show time -> its name
 var _cites := {}        # what the note sets of how the pages print its citations: {citations, citation_marks, references}
 var _make := ""         # a .prop.json kept in the probe's own library, playing the book and the desk's books
+var _stand := ""        # .prop.json files kept there too, each one of the things the set stands once an episode describes it
 var _things: Variant = null  # what is on the desk (a pop-up book's), as the Props card ticks it
 var _top := {}          # the desk itself as the Props card sets it ([DeskMake])
 var _eye := Vector3.INF      # `--eye x,y,z`: photograph from here instead (meters from the book's middle)
@@ -116,6 +119,7 @@ func _run() -> void:
 			"--marks": _cites["citation_marks"] = args[i + 1]
 			"--references": _cites["references"] = args[i + 1]
 			"--make": _make = args[i + 1]
+			"--stand": _stand = args[i + 1]
 			"--things": _things = Array(String(args[i + 1]).split(",", false))
 			"--top": _top = ProbeMake.fields_of(args[i + 1])
 			"--eye": _eye = _vec3(args[i + 1])
@@ -214,6 +218,19 @@ func _run() -> void:
 			parts["desk_look"]["things"] = _things
 		if not _top.is_empty():
 			parts["desk_look"]["top"] = _top
+	# ...and the things its set stands once an episode describes them, each played by a prop kept for the probe
+	var asked := ""
+	for th: Variant in Format.part_settings(_format, "set").get("things", []):
+		if th is Dictionary and bool((th as Dictionary).get("asked", false)):
+			asked = String((th as Dictionary).get("role", (th as Dictionary).get("key", "")))
+			break
+	var stands := {}
+	for path in _stand.split(",", false) if not asked.is_empty() else PackedStringArray():
+		var c := ProbeMake.keep(path, not (choice.is_empty() and stands.is_empty()))
+		if not c.is_empty():
+			stands[SetPart.free_key(_format, asked, stands)] = c
+	if not stands.is_empty():
+		parts["set"] = {"makes": stands}
 	if not parts.is_empty():
 		subs.document["parts"] = parts
 	if not _design.is_empty():

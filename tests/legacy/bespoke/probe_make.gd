@@ -10,15 +10,16 @@ static var _was := ""
 
 
 ## The prop at [param path] (a `.prop.json`, as Export writes one) kept in the probe's own library: its choice `{kept, v}`, {}
-## where it is no prop.
-static func keep(path: String) -> Dictionary:
+## where it is no prop. [param beside]: kept with the props already there, in place of the library begun anew.
+static func keep(path: String, beside := false) -> Dictionary:
 	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
 	if not (d is Dictionary) or not ((d as Dictionary).get("thing") is Dictionary):
 		return {}
-	Files.remove_tree(ROOT)
-	_was = Library.root
-	Library.root = ROOT.path_join("library")
-	Library.discard = Files.remove_tree
+	if not beside:
+		Files.remove_tree(ROOT)
+		_was = Library.root
+		Library.root = ROOT.path_join("library")
+		Library.discard = Files.remove_tree
 	var thing: Dictionary = (d["thing"] as Dictionary).duplicate(true)
 	thing["name"] = String((d as Dictionary).get("name", thing.get("name", "a prop")))
 	var why := ThingLibrary.keep(thing, (d as Dictionary).get("materials", {}), String((d as Dictionary).get("line", "")))

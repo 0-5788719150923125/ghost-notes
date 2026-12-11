@@ -12,15 +12,21 @@ class_name WindowKeys
 ## Every window in [param tree] and each one that joins it hands its key presses (never a held key's repeats) to [param took]
 ## (`func(w: Window, key: InputEventKey) -> bool`); a key it takes goes no further in that window. [param mark] names the
 ## watcher, so each watcher hooks a window once. The app's own window is not watched: its own input reaches the app.
+##
+## A WATCHER MAY GO BEFORE ITS WINDOWS DO (the app's furniture is built again as a note opens): one that is gone hears nothing and
+## hooks nothing more, and the watcher that takes its mark after it hooks the windows it had.
 static func watch(tree: SceneTree, mark: StringName, took: Callable) -> void:
 	var hook := func(n: Node) -> void:
-		if not (n is Window) or n == tree.root or n.has_meta(mark):
+		if not (n is Window) or n == tree.root or not took.is_valid():
 			return
-		n.set_meta(mark, true)
+		var by: Variant = n.get_meta(mark, null)
+		if by is Callable and (by as Callable).is_valid():
+			return
+		n.set_meta(mark, took)
 		var w := n as Window
 		w.window_input.connect(func(e: InputEvent) -> void:
 			var k := e as InputEventKey
-			if k != null and k.pressed and not k.echo and bool(took.call(w, k)):
+			if k != null and k.pressed and not k.echo and took.is_valid() and bool(took.call(w, k)):
 				w.set_input_as_handled())
 	tree.node_added.connect(hook)
 	for w: Node in tree.root.find_children("*", "Window", true, false):

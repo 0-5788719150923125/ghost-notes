@@ -1,91 +1,152 @@
-# Procedures and group laws
+# Laws, hooks and primitives
 
-**Status.** Thought through, not decided; nothing built. A proposal for next/bespoke.md's Acts step (the cards, deck, dice
-and hands as `Work` laws, about 14,000 lines in `legacy/bespoke/`) and for which legacy code is debt at all. How much of
-that code each idea below would delete is not measured. The author's decisions are awaited (Open).
+**Status.** Decided; the first engines are the next work. This note says what an artifact may be written in, so that a
+table, a deck, a radar or a terminal is something an agent or a person makes with Ghost Notes and nobody upstream keeps as
+code. TO DO THE WORK, FOLLOW next/migration.md: it has every step in order, and this note is what its steps build.
 
-## Content, closed forms and solvers
+## Framework and artifact
 
-Blender ships no desk and no hands; it does ship a cloth solver, a bevel and every geometry node, each written once as
-code. `legacy/bespoke/` holds three kinds of code under one name, and only the first becomes rows:
-
-| Kind | What it is | Where it goes |
+| | Framework | Artifact |
 | --- | --- | --- |
-| **Content** | catalogs, sizes, timings, colors, verbs, steps | rows in `data/` (bespoke.md, as it stands) |
-| **Closed forms** | a pose worked out from the item, the count, the time and a seed: a cut, an overhand pass, a fan, a spread, a deal, a flip | data on one group law (below) |
-| **Solvers** | behavior that must remember: the wash (`DeckShuffle._wash_plan`, 630 lines of palms dragging cards, overlap, lying order and throws, sampled once and posed by lookup), a riffle's clumps drawn from a seeded process | a procedure: typed GDScript, registered by name (below) |
+| What | engines and primitives: a solver, a layout, a synth, a sheet that bends, a grid of letters | a thing, a set, a move, a screen, a show |
+| Written by | upstream, as typed GDScript | an agent or a person, with the tools every agent has |
+| Names | what it does, never a thing or a show | whatever it is |
+| Kept | `src/`, under the stack | the Dex (`user://library/`); those shipped as examples, `data/` |
+| When it is wrong | upstream fixes the engine, once, for every artifact | it is made again with the tools; no code is edited |
 
-A solver asked to become rows is why a step ends in "a law of its own, so it stays code". It is the framework's code, as
-Blender's is, once it names no show and reads only what it is handed.
+THE TEST OF A FRAMEWORK PIECE IS A SECOND THING: an artifact unlike the first, made on it with no code change. A piece
+that only its first artifact can use is that artifact, renamed.
 
-## What is here already
+## What an artifact is written in
 
-- `Formula`: arithmetic an agent writes, compiled once, never run as code. Short in a data file (`check_data_language`).
-- Named terms: `VerbLaws` runs a law's formulas in order, each reading the names before it - variables with no statement.
-- A loop the engine owns: `AssemblyModel` works a `height` and an `if` formula for each cell (`x`, `z`, `y`).
-- A law made by a script: a `Motions.LAWS` row's `by` (`assemble`, `write`). The path is in the code's table, never in
-  a data file.
-- `WorkGroup`: the copies of a part one thing has, worked as one.
-- `WorkPhysics`: a world stepped once over show time and played by lookup, which is what the wash does on its own.
+Four notations, each an engine that is here already. Nothing else is ever run for an artifact.
 
-## A group law
+| Notation | What it says | Its engine | Built |
+| --- | --- | --- | --- |
+| **Rows** | which, how many, how big, where, what color, which primitive and its numbers | `Data`, `Schema`, a part's `FIELDS` | yes |
+| **A law** | how numbers go over time: ordered named terms, each a `Formula` | `Formula`; `VerbLaws` works the hands' | for one thing; to build: for a group, and stepped |
+| **A hook** | what is drawn at each point: the checked body of one shader function | `Ornaments` (its check, its compile, the renderer's errors told back) | for a surface's relief and texture; to build: a face, a sheet's bend |
+| **A primitive's key** | an algorithm no law or hook can say | a registry row beside its code | one at a time, each earned (below) |
 
-One `Work` law that poses every member of a `WorkGroup`. The loop over the members is the engine's; a row writes only
-formulas, so nothing in data is a loop or a condition, and a pose stays a function of the time (a scrub and an export
-agree).
+An agent's text is never run as GDScript and never handed to Godot's `Expression`. A law is parsed into `Formula`'s own
+steps; a hook is checked word by word, then compiled by the renderer, which can touch nothing but the pixels it draws.
 
-Its shape is what `_cut` and `_overhand` both do:
+## A law
 
-- **Draws**: a few numbers drawn once for the move from its seed, each with its bounds (where the cut is made, which
-  side the packet goes to).
-- **Terms**: named formulas, in order, of `i` (the member), `n` (how many), `u`, `t`, `d` (the act's time, as
-  `WorkLaws.VARS`), the draws, and a seeded noise of `i`.
-- **To**: the slot the member ends in (a whole number: the order after the move).
-- **Places**: a member's rest in a slot, plus an offset - where it starts, where it is held, where it lands unsquared,
-  where it ends.
-- **Phases**: windows of the move's time, each easing a member from one place to the next, with a lift on the way.
+A law is terms in order: each a name and a formula, which may read the names before it and the names its context hands it.
+It has no statement. What is looped over is the engine's, and that is the only difference between its contexts:
 
-A flourish written this way is data: an agent can write one, look at it, and keep it in the Dex by name, as a prop is
-kept. It needs a picture tool of the real table to be judged by its writer.
+| Context | The engine works the terms | It hands | It reads back |
+| --- | --- | --- | --- |
+| One thing over an act (built: `VerbLaws`) | at each moment, 60 a second, kept as tables | `t`, `d`, `s`, what the verb sets | the law's last terms (`u`, `w`, `press`, `on`) |
+| Each member of a group (to build: `GroupLaws`) | at each moment, for each member | the names below | a pose (below) |
+| Stepped (to build, on the same) | a step after a step, once, on a worker, kept as tables | the same, and `was_NAME` | the same |
 
-## A procedure
+**A group law's names.** `t` (seconds into the move), `d` (its length), `u` (`t / d`), `i` (the member, from 0), `many` (how
+many members), `r1` to `r4` (the move's own draws, 0 to 1, from its seed), `m1` and `m2` (the member's own draws, 0 to 1,
+from the seed and `i`), and each number the law `takes` (a row with a default and bounds: what whoever uses the law may
+set, and what an agent's Refine turns).
 
-A solver as a script a law names by key. It is handed its arguments and gives tracks (a place and a turn for each member
-at a rate) or a pose at a time; it names no show and holds no reference to a part. `DeckShuffle` reads about fifteen
-things of `CardsPart` through `format` (the deck's count, a slot's rest, what stands on the cloth, the deck's place, the
-seed): that list is its arguments.
+**What is read back.** `to` (the slot the member ends in: a whole number, the same at every moment, the members' `to`s a
+reordering of 0 to `many - 1`), `mix` (0 its own rest, 1 the rest of slot `to`), `x`, `y`, `z` (meters, the group's own
+space: x right, y up, z toward the viewer) and `yaw`, `pitch`, `roll` (degrees). A member's pose is its rest blended toward
+slot `to`'s rest by `mix`, then moved and turned by the rest. A name a law leaves out is 0 (`to`: `i`).
 
-- It lives beside the laws in `world/` and is counted as the framework's.
-- A check holds it pure: nothing above its folder named, and the same arguments give the same tracks (a unit).
-- Agents never write one. They pick it by name and turn its bounded numbers (as `ActTune` does for a sound).
+**A law is refused, with why,** where a term does not compile, names a term after it, is named as a handed name, a function
+or a constant is, or runs past 60 characters (it is a term waiting for a name); where its `to`s are no reordering; where it
+has more than 64 terms.
 
-## Why not a language of its own
+**A cut, as a law** (`data/laws/cut.json`; what `DeckShuffle._cut` does in code):
 
-- `data/scenes/` is one (`let`, `if`, `then`, `else`, `repeat`, `when`): frozen, its words a list that only shrinks
-  (`SCENE_WORDS`), and the reason for the contract's "Data describes things; code describes behavior".
-- A solver needs arrays, nested loops and state between steps. A language that can say that is a general one, run by an
-  interpreter written in GDScript, with no types, debugger or profiler.
-- It deletes nothing: the wash is as long in any language, and the interpreter is added.
-- What it would buy is safety (nothing an agent writes is run as code). The group law keeps that, on `Formula` alone.
+```json
+{"label": "Cut", "blurb": "The top packet is lifted off and set down beside the rest, the rest is put on it, and all of it is drawn back to its place.",
+ "terms": [
+  {"name": "cut", "formula": "floor(many * (0.3 + 0.4 * r1))"},
+  {"name": "side", "formula": "2 * step(0.5, r2) - 1"},
+  {"name": "top", "formula": "step(cut, i)"},
+  {"name": "to", "formula": "i - cut + many * (1 - top)"},
+  {"name": "t0", "formula": "0.4 * d * (1 - top)"},
+  {"name": "t1", "formula": "lerp(0.74, 0.36, top) * d"},
+  {"name": "go", "formula": "smoothstep(0, 1, clamp((t - t0) / (t1 - t0), 0, 1))"},
+  {"name": "back", "formula": "smoothstep(0, 1, clamp((t - 0.8 * d) / (0.2 * d), 0, 1))"},
+  {"name": "mix", "formula": "go"},
+  {"name": "x", "formula": "side * (0.08 + 0.015 * r3) * go * (1 - back)"},
+  {"name": "y", "formula": "sin(pi * go) * lerp(0.028, 0.022, top)"},
+  {"name": "z", "formula": "(0.03 * r4 - 0.012) * go * (1 - back)"}]}
+```
 
-## Next
+A choice is arithmetic (`step`, `lerp`, `clamp`); a phase is a window of `t` eased by `smoothstep`; a draw is `r1`.
 
-1. Sort the card family's functions into the three kinds and count the lines of each. This decides whether the group
-   law is worth building: it deletes only the closed-form share.
-2. The group law on the cut and the overhand pass: a unit on a small fixture, the table's shuffle read from rows, then
-   `_cut` and `_overhand` deleted. Similar behavior is the bar, not the same frames.
-3. The fan, the spread, the deal and the flip (`CardPose`, `CardPositions`) on the same law, where step 1 says they fit.
-4. `DeckShuffle`'s wash and riffle as procedures: arguments in place of `format`, moved to `world/`, `LEGACY_MOST`
-   lowered.
-5. bespoke.md's "What counts as bespoke" and the contract (`design.json`) say what a procedure is, and a check holds it.
-6. Group laws in the Dex, with a picture tool for the agent that writes one.
-7. Only once a second pile of flat things wants it: the wash on `WorkPhysics` (sheets that lie on each other, palms as
-   pushers), which is a new picture to judge.
+**An order.** A reordering no formula of `i` can say (a riffle's clumps, drawn one after another) is a primitive the law
+names in `order`: it hands the law `to` and its own names (`clump`, `nth`, `at`), and the terms pose from them.
+
+**Stepped.** A term that reads `was_NAME` (any term's value a step before; at the first step its `starts` value, else 0)
+makes the law stepped: it is worked once at 60 steps a second on a worker, as `WorkPhysics` steps a world, and posed by
+lookup, so a scrub and an export still agree. It may name one primitive in `settle`, worked on every member after each
+step (a `pile`: what lies on what, and so how high). Members times steps times terms has a most; a law past it is refused
+saying how much shorter it must be.
+
+## A hook
+
+A hook is the body of one shader function, written as an ornament's is and checked the same way (`Ornaments.check`: no
+`while`, no texture, no clock, no uniform; at most two loops of sixteen turns; nothing past its length). Each context is a
+row of `Ornaments.HOOKS`:
+
+| Context | Its function is asked | It reads | Built |
+| --- | --- | --- | --- |
+| `ornament`, `texture` | at each point of a surface | the point, its cell, a seed | yes |
+| `face` | at each point of a screen's or a printed face's picture | `uv`, `t` (show time, handed: never the renderer's clock), the thing's states by name, `layer(k, uv)` | to build |
+| `bend` | at each point of a sheet | `uv`, `turn` (0 flat to 1 turned), a seed | to build |
+
+A face's letters, pictures and grids are layers the engine draws (rows: which words, where, in which face); the hook
+composes them and draws what moves (a sweep, a fold, a glow). It never reads a texture itself: `layer` does.
+
+## A primitive
+
+Code upstream keeps, for what a law or a hook cannot say: bodies that collide, what lies on what, a rope's hang, type set
+in lines, a grid of letters played from a script, a page fetched and drawn.
+
+- It is named for what it does and names no thing and no show.
+- It takes arguments and gives a result; it reads no format and no part.
+- A row names it by a registry key (contract 26), with its numbers.
+- It is earned: a second artifact uses it, or the first cannot be said without it. Its test is that second artifact.
+
+## What is never built
+
+This is the line between a notation and a language, and every step in next/migration.md is held to it.
+
+- No statement, loop, array, function definition or recursion written by an agent.
+- No GDScript and no `Expression` from an agent's text.
+- No condition, loop or call written as JSON keys. `data/scenes/` shows where that goes: it has `let`, `if`, `repeat` and
+  `when`, and is frozen.
+- No third notation. What rows, a law and a hook cannot say is a primitive.
+
+The notations grow in four ways only: a function in `Formula.FUNCS` (pure, total, a fixed count of arguments), a helper in
+`Ornaments.HELPERS`, a name a context hands, a primitive.
+
+## What it costs, and what holds each cost
+
+| Cost | Held by |
+| --- | --- |
+| A law is slow worked every frame for every member | worked into tables once, as `VerbLaws.strokes` is; a frame looks up |
+| A law of thirty terms is hard to read | nobody upstream reads it: its writer is given a picture of what it does, and its test holds what is seen |
+| A law cannot say everything | a primitive, earned; never a new statement |
+| An artifact looks unlike the code it replaces | similar behavior is the bar; each conversion lists what changed for the author to watch |
+| The engines are new code | each is paid back by the conversion after it: `src/` is smaller after every package (next/migration.md, the gates) |
+
+## Decided
+
+- Agents write laws and hooks, never code.
+- A pure script moved out of `legacy/` counts only as a primitive that passes the second-thing test.
+- Primitives live in `world/` (and below it where they name nothing of it) until `world/` splits (next/legibility.md).
+- A move's picture may change where it becomes a law: the wash too.
+- What a person reads on a card is a LAW.
 
 ## Open
 
-- Does a pure procedure moved out of `legacy/` count as converted? The folder shrinks; the code does not.
-- Where procedures live: `world/` beside the laws, or a folder of their own (a row in `FOLDERS`).
-- Whether an agent may ever write a procedure (GDScript, run as code) or only a group law.
-- Whether the wash's picture may change (on the physics), or is kept exactly as it plays.
-- The name a person reads: a law, a procedure, a behavior.
+- The table show's makers and the agents' tools (a quarter of `legacy/bespoke/`): a step's gathering is behavior none of
+  the four notations says. Whether a show is made by a step graph in code, as now, or by one agent working from `rules/`
+  with tools every show shares, is the author's to decide before that code is touched (next/migration.md, Track F).
+- Whether a person edits a law's terms on a card, or only turns the numbers it `takes`.
+- A picture tool for the agent that writes a law (the move played on a real set, a few moments side by side) and one for a
+  face: which role holds each.

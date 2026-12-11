@@ -28,7 +28,8 @@ class_name SetPart
 ##           (the tops it stood its things on, [Resting]), its `floor` (how high the floor under them is, else the set's) and each
 ##           thing's `settle` (set down by a hand wherever it was put).
 ##           Its things are rigs, anchored, audited and published as any set's are.
-##           The things a definition writes beside a generator stand with its own (a tablet lying on a drawn desk).
+##           The things a definition writes beside a generator stand with its own (a tablet lying on a drawn desk), played by
+##           the note's makes and moved by its places as any set's are (the things an episode brings to a drawn desk).
 ##
 ## Each thing publishes its anchors as the set stands it - its points, and its `foot` (its drawn lowest, under where it stands) -
 ## before the note's places move anything, so a thing placed on another's anchor stays put when the other is moved: each place
@@ -206,6 +207,9 @@ func advance(_features: Variant, _delta: float, _bookend: float) -> void:
 	# (a generated set is stood as its format hands it inputs, [method generate])
 	if not _settings_taken:
 		_take_settings()
+		# (the note chose another make or place for a thing its definition writes beside the generator's)
+		if _by_generator and _handed:
+			_stand_generated()
 	if _by_generator:
 		return
 	# (no note bound: the set its definition says, with no note's choices - a note bound later stands it again only where it
@@ -272,9 +276,26 @@ func stand_now(inputs: Dictionary, places := {}) -> Dictionary:
 
 
 ## A generated set ([constant GENERATORS]) stood as its format hands it [param inputs] - whatever its generator draws from (a
-## desk's look, its number and its top's height) - with the note's [param places]; again only where they changed.
+## desk's look, its number and its top's height) - with [param places] and the note's own makes and places for the things its
+## definition writes ([method _stand_generated]); again only where they changed.
 func generate(inputs: Dictionary, places := {}) -> void:
-	restand({}, places, inputs)
+	_inputs = inputs
+	_places = places
+	_handed = true
+	_stand_generated()
+
+
+var _handed := false    # a generated set was handed what it stands from ([method generate])
+var _inputs := {}       # ...what
+var _places := {}       # ...and the places handed with it
+
+
+## The generated set stood from what it was last handed, the things its definition writes beside the generator's played by the
+## note's makes and moved by the note's places as any set's are.
+func _stand_generated() -> void:
+	var block := {"makes": setting("makes"), "places": setting("places")}
+	var makes := makes_of(block)
+	restand(makes, _places.merged(SetPlaces.places_of(block, SetPlaces.place_names(settings, makes)), true), _inputs)
 
 
 ## The set stood again with [param makes] and [param places] (a generated one with [param inputs]), unless that is the set
