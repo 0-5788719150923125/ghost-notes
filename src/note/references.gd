@@ -18,7 +18,9 @@ class_name References
 ## A SHOW THAT MAKES EPISODES KEEPS THEM IN EACH EPISODE, never the note: its folder's [constant EPISODE_FILE], the block's shape,
 ## the step [constant STEP] (written from the guide by the show's writer, or by hand). An episode with none of its own shows those
 ## of the episode it was begun from ([method of_episode], [method EpisodeOwn.carry]); a new episode keeps each one locked there
-## ([method EpisodeOwn.locked], by its id) and has the rest written anew. With no episode and no history there are none.
+## ([method EpisodeOwn.locked], by its id) and has the rest written anew. WHAT IS LOCKED OUTLIVES ITS EPISODE: a deleted episode's
+## locked entries are kept beside the show ([constant KEPT_FILE], [method keep_locked]), and an episode with none of its own and
+## no episode to carry from stands on them, ids and so pictures and all. With no episode, no history and nothing kept, none.
 ##
 ## Test: tests/note/references_unit.gd.
 
@@ -26,6 +28,8 @@ class_name References
 const KEY := "references"
 ## Where an episode keeps its own, in its folder, and the step that makes them.
 const EPISODE_FILE := "references.json"
+## Where a show keeps the locked entries of its deleted episodes, in its folder beside them ([method keep_locked]).
+const KEPT_FILE := "references_kept.json"
 const STEP := "references"
 ## A number a title opens with ("2. ", "3) "), which a beat's place in the story gives it already.
 static var _numbered := RegEx.create_from_string("^\\d+\\s*[.):]\\s*")
@@ -292,8 +296,9 @@ static func text_of(block: Variant, picture_of := Callable()) -> String:
 
 
 ## The references the episode in folder [param folder] stands on: `{block, from}` - its own ([constant EPISODE_FILE]; `from` ""),
-## else those of the episode it was begun from ([method EpisodeOwn.read]'s `from`, named in `from`), else none. Read once and
-## held until the file changes ([method Files.held]).
+## else those of the episode it was begun from ([method EpisodeOwn.read]'s `from`, named in `from`), else those its show kept from
+## deleted episodes ([constant KEPT_FILE]; `from` "", `kept` true), else none. Read once and held until the file changes ([method
+## Files.held]).
 static func of_episode(folder: String) -> Dictionary:
 	if folder.is_empty():
 		return {"block": {}, "from": ""}
@@ -303,7 +308,26 @@ static func of_episode(folder: String) -> Dictionary:
 	var from := String(EpisodeOwn.read(folder).get("from", ""))
 	var was: Variant = Files.held(folder.get_base_dir().path_join(from).path_join(EPISODE_FILE), _block_at) \
 		if not from.is_empty() else null
-	return {"block": (was as Dictionary).duplicate(true) if was is Dictionary else {}, "from": from if was is Dictionary else ""}
+	if was is Dictionary:
+		return {"block": (was as Dictionary).duplicate(true), "from": from}
+	var kept: Variant = Files.held(folder.get_base_dir().path_join(KEPT_FILE), _block_at)
+	return {"block": (kept as Dictionary).duplicate(true) if kept is Dictionary else {}, "from": "", "kept": kept is Dictionary}
+
+
+## The entries locked in the episode in folder [param folder], kept beside its show before it is deleted ([constant KEPT_FILE]):
+## added to what is kept there already, an entry of the same id replaced. "" done or nothing locked, else why not; nothing is
+## written in a session that may not write the author's things ([method EpisodeOwn.writable]).
+static func keep_locked(folder: String) -> String:
+	var locked := locked_of(of_episode(folder)["block"], EpisodeOwn.read(folder))
+	if locked.is_empty() or not EpisodeOwn.writable(folder):
+		return ""
+	var path := folder.get_base_dir().path_join(KEPT_FILE)
+	var ids := {}
+	for e: Dictionary in locked:
+		ids[String(e["id"])] = true
+	var out: Array = entries(_block_at(path)).filter(func(e: Dictionary) -> bool: return not ids.has(String(e["id"])))
+	out.append_array(locked)
+	return Files.write_json(path, {"entries": out})
 
 
 ## The entries of [param block] the episode whose own is [param own] keeps as they are ([method EpisodeOwn.locked], by id).

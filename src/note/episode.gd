@@ -164,10 +164,15 @@ func remade_with(roots: Array) -> Array:
 # --- the whole episode -----------------------------------------------------------------
 
 ## Delete the episode: its whole folder - every step, its versions and records, and every job's prompt beside its reply - goes to
-## the system's trash ([member discard] under test), so a mistaken delete can be undone from there. "" on success, else why not.
+## the system's trash ([member discard] under test), so a mistaken delete can be undone from there; its locked references are
+## kept beside the show first ([method References.keep_locked]), and nothing is deleted where they could not be. "" on success,
+## else why not.
 func trash() -> String:
 	if not DirAccess.dir_exists_absolute(dir):
 		return "there is nothing on disk for episode #%d" % seed
+	var kept := References.keep_locked(dir)
+	if not kept.is_empty():
+		return "could not keep its locked references (%s)" % kept
 	var why := String(discard.call(dir)) if discard.is_valid() else Files.trash(dir)
 	if why.is_empty() and DirAccess.dir_exists_absolute(dir):
 		why = "it is still there"

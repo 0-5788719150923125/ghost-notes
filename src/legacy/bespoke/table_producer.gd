@@ -446,9 +446,12 @@ func _make_direction() -> void:
 ## of the look the author attached on the Pictures card ([method Illustrations.references]) are shown to this writer alone, who
 ## writes the look from them: every agent after works from the words.
 func _make_references() -> void:
-	var stands: Dictionary = References.of_episode(episode.dir)["block"]
+	var of := References.of_episode(episode.dir)
+	var stands: Dictionary = of["block"]
 	var kept := References.locked_of(stands, EpisodeOwn.read(episode.dir))
-	if not again.has(References.STEP) and not kept.is_empty() and kept.size() == References.entries(stands).size():
+	# ...every one locked stands as it is, but what a deleted episode left is only what was locked: the rest is written anew
+	if not again.has(References.STEP) and not bool(of.get("kept", false)) and not kept.is_empty() \
+			and kept.size() == References.entries(stands).size():
 		_finish(References.STEP, episode.write_json(References.STEP, {"entries": kept}))
 		return
 	var shown := Illustrations.references("image")

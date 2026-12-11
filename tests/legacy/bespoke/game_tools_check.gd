@@ -11,7 +11,9 @@ extends SceneTree
 ## The controls are the refused calls. It holds an episode's references ([References]): no step where nobody asked for any; its
 ## own, or those of the episode it was begun from, written before the plan and told to every agent after; each locked one kept as
 ## it is and the rest written anew, or, every one locked, kept with nothing asked; the pictures of the look the author attached
-## shown to its writer, told to write the look from them (control: none attached, none shown and nothing said of them). What a
+## shown to its writer, told to write the look from them (control: none attached, none shown and nothing said of them); a
+## deleted episode's locked ones, ids and all, under the show's next episode begun from nothing, the rest still written anew
+## (control: before the delete none, and another show's none). What a
 ## character carries and how it is built are read from its looks and kept for its stand-in (control: read with no build, none).
 ##
 ##     timeout 300 godot --headless --path . --script tests/legacy/bespoke/game_tools_check.gd
@@ -600,7 +602,8 @@ func _reuse() -> void:
 		and not told.contains("WHAT IT CARRIES"), "its model's painter is told what it carries, its hands empty; control: none")
 
 
-## An episode's references: no step where nobody asked for any; its own, or the episode's it was begun from, kept where locked.
+## An episode's references: no step where nobody asked for any; its own, or the episode's it was begun from, kept where locked;
+## a deleted episode's locked ones kept for the show's next episode begun from nothing, and the rest written anew.
 func _references() -> void:
 	EpisodeOwn.allow_writes_for_test(ROOT)
 	var bare := TableEpisode.open("refs", 1)
@@ -666,6 +669,32 @@ func _references() -> void:
 		and not String(unshown.get("prompt", "")).contains("THE LOOK, SHOWN"),
 		"CONTROL: none attached, none are shown and nothing is said of them")
 	Illustrations.use_for_test({}, true)
+	# ...what is locked outlives its episode: deleted, its locked ones stand under the show's next episode begun from nothing
+	var doomed := TableEpisode.open("kept", 1)
+	References.write_episode(doomed.dir, {"entries": [juno, lane]})
+	EpisodeOwn.write(doomed.dir, EpisodeOwn.with_lock({}, "place_b2", false))
+	var fresh := TableEpisode.open("kept", 2)
+	_check(not fresh.keeps_references(), "control: before the delete, an episode begun from nothing stands on none")
+	var discard_was := TableEpisode.discard
+	TableEpisode.discard = Files.remove_tree
+	_check(doomed.trash().is_empty() and not DirAccess.dir_exists_absolute(doomed.dir), "the episode deleted")
+	TableEpisode.discard = discard_was
+	var after := References.of_episode(fresh.dir)
+	var stood: Array = References.entries(after["block"])
+	_check(fresh.keeps_references() and bool(after.get("kept", false)) and stood.size() == 1
+		and String((stood[0] as Dictionary)["id"]) == "character_a1",
+		"its locked one, its id with it, stands under the next episode begun from nothing; the unlocked one is gone: %s"
+			% [stood])
+	_check(References.entries(References.of_episode(TableEpisode.open("other", 1).dir)["block"]).is_empty(),
+		"control: another show's episode stands on none of it")
+	var rewrites := TableProducer.new(fresh, {"title": "S", "brief": "B"})
+	var wrote: Array = []
+	rewrites._submit_job = func(job: Dictionary) -> String:
+		wrote.append(job)
+		return "job"
+	rewrites._make_references()
+	_check(wrote.size() == 1 and not fresh.has("references"),
+		"with only what was kept, every one locked, the writer still writes the rest (control: carried, above, it is not asked)")
 	EpisodeOwn.allow_writes_for_test("")
 
 
