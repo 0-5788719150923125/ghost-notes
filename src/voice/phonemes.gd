@@ -509,6 +509,19 @@ static func _literal_word(token: String) -> Dictionary:
 		"stress": st.stress, "stressed": true, "pause_after": "none", "literal": true}
 
 
+## Whether [param inner] is ARPAbet written out as an inline pronunciation is (`K AE1 T`): capitals, every one a phone of the
+## table (CH and JH too), a vowel's stress its digit. What tells a pronunciation in brackets from a direction in them.
+static func spells_phones(inner: String) -> bool:
+	var parts := inner.strip_edges().split(" ", false)
+	for p in parts:
+		var key := String(p)
+		if key.length() > 1 and key[key.length() - 1] in "012":
+			key = key.substr(0, key.length() - 1)
+		if key != key.to_upper() or not (TABLE.has(key) or key in ["CH", "JH"]):
+			return false
+	return not parts.is_empty()
+
+
 ## ARPAbet written out ([param spelled]: `K AE1 T`, a vowel's stress its digit) as `{phones, stress}`: each phone the table
 ## knows (CH and JH as their two), each vowel at its digit's stress - and where no digit is written at all, the first vowel
 ## stressed.

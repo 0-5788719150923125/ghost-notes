@@ -19,8 +19,8 @@ static func watch(tree: SceneTree, mark: StringName, took: Callable) -> void:
 	var hook := func(n: Node) -> void:
 		if not (n is Window) or n == tree.root or not took.is_valid():
 			return
-		var by: Variant = n.get_meta(mark, null)
-		if by is Callable and (by as Callable).is_valid():
+		# (asked whether it is there first: a default of null is no default to `get_meta`, which says the key is missing)
+		if n.has_meta(mark) and n.get_meta(mark) is Callable and (n.get_meta(mark) as Callable).is_valid():
 			return
 		n.set_meta(mark, took)
 		var w := n as Window

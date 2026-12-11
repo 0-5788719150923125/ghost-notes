@@ -84,6 +84,8 @@ const THING := {"type": "record", "fields": {
 	"apart": {"type": "meters", "blurb": "How far apart the things of `many` stand (none: 0.45 m)."},
 	"fold": {"type": "meters",
 		"blurb": "How far to each side the row of `many` runs before it turns toward the viewer (0: never)."},
+	"spread": {"type": "data",
+		"blurb": "The things of `many` each stood by its own size over a stretch of the top, clear of the others ([Spread]): `over` and `clear` as `[x0, z0, x1, z1]` (m), `gap` between two, `low` how tall a thing may be in front of what is kept clear, `room` how far apart is far enough, `pull` how much each prefers the middle, `turns` the most degrees each is turned."},
 	"expected": {"type": "toggle",
 		"blurb": "The set has none of its own: a plan is told to list every one its brief describes."}}}
 
@@ -283,6 +285,12 @@ func generate(inputs: Dictionary, places := {}) -> void:
 	_places = places
 	_handed = true
 	_stand_generated()
+
+
+## What a generated set was last handed to stand from ([method generate]), {} before it was: what stands the same set off the
+## tree ([method build_of]). Read, never changed.
+func handed() -> Dictionary:
+	return _inputs if _handed else {}
 
 
 var _handed := false    # a generated set was handed what it stands from ([method generate])
@@ -489,6 +497,10 @@ static func _stand_things(spec: Dictionary, seed: int, makes: Dictionary, places
 	var anchors: Dictionary = out["anchors"]
 	var roles: Dictionary = out["roles"]
 	var grounds: Dictionary = out["grounds"]
+	# (the footprints a spread thing keeps clear of: what stands as this begins, then each thing spread)
+	var taken: Array = []
+	for k: Variant in rigs:
+		taken.append(_footprint(SetPlaces.box_of((rigs[k] as PropRig).node)))
 	for th: Dictionary in _each_of(spec.get("things", []), makes):
 		var key := String(th.get("key", th.get("role", "")))
 		var role := String(th.get("role", key))
@@ -514,6 +526,8 @@ static func _stand_things(spec: Dictionary, seed: int, makes: Dictionary, places
 			roles[name] = role
 			root.add_child(r.node)
 			_place(r, one, anchors)
+			if one.get("spread") is Dictionary:
+				_spread(r, one, out, taken, hash([seed, String(one.get("salt", name))]))
 			anchors[name] = {"rig": r, "xf": r.node.transform, "foot": _foot_of(r)}
 			if bool(one.get("ground", false)):
 				grounds[name] = true
@@ -523,6 +537,28 @@ static func _stand_things(spec: Dictionary, seed: int, makes: Dictionary, places
 				_layer(r.node, int(one["layer"]))
 				if bool(one.get("light_round", false)):
 					_light_round(r.node, int(one["layer"]))
+
+
+## Rig [param rig] of thing [param th] stood where its `spread` puts it ([Spread]) by [param number], turned by it first, clear
+## of the footprints [param taken], which its own joins: on one of [param out]'s tops, at the height it was placed at.
+static func _spread(rig: PropRig, th: Dictionary, out: Dictionary, taken: Array, number: int) -> void:
+	var told: Dictionary = th["spread"]
+	var most := float(told.get("turns", 0.0))
+	if most > 0.0:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = hash([number, "turn"])
+		rig.node.basis = Basis(Vector3.UP, deg_to_rad(rng.randf_range(-most, most))) * rig.node.basis
+	var box := SetPlaces.box_of(rig.node)
+	var at := rig.node.position
+	var foot := Rect2(box.position.x - at.x, box.position.z - at.z, box.size.x, box.size.z)
+	var p := Spread.spot(foot, box.size.y, Spread.rule_of(told, out.get("ground", [])), taken, number)
+	rig.node.position = Vector3(p.x, at.y, p.y)
+	taken.append(Rect2(foot.position + p, foot.size))
+
+
+## Box [param b] as the footprint it stands on: across and toward the viewer.
+static func _footprint(b: AABB) -> Rect2:
+	return Rect2(b.position.x, b.position.z, b.size.x, b.size.z)
 
 
 ## How far apart the things of many stand where their set stands them (m; a thing's own `apart` in place of it): each after the
@@ -779,9 +815,9 @@ static func seed_of(key: String) -> int:
 
 ## Format [param key]'s set stood off the tree with the makes [param makes] and places [param places] and measured by whichever of
 ## its parts measures it ([method Format.answer] `measure_of`), the ground it stands on among its measures: `{root, rigs, roles,
-## geo}`. Touches no tree: a worker's.
-static func build_of(key: String, makes := {}, places := {}) -> Dictionary:
-	var stood := stand(Format.part_settings(key, "set"), seed_of(key), makes, places)
+## geo}` - a generated set from [param inputs], what its format hands it ([method handed]). Touches no tree: a worker's.
+static func build_of(key: String, makes := {}, places := {}, inputs := {}) -> Dictionary:
+	var stood := stand(Format.part_settings(key, "set"), seed_of(key), makes, places, inputs)
 	var geo: Variant = Format.answer(key, "measure_of", [stood["rigs"], places])
 	stood["geo"] = geo if geo is Dictionary else {}
 	(stood["geo"] as Dictionary)["ground"] = stood.get("ground", [])

@@ -112,6 +112,8 @@ var _place_due := false                 # a place changed while the show stood s
 var _design_errors := {}                # a thing whose design failed -> why
 var _plan_adds: Array = []              # what the episode's plan adds to the set, as read: `{thing, words}` each
 var _adds := {}                         # ...those not on the set yet, by the key each is to stand by: `{role, words}`
+var _own_adds: Array = []               # what was asked for here beyond the plan ([method ask_for]), as the plan's adds are
+var _places_due := {}                   # a thing asked for with a place -> the place, kept once a make plays it
 var _head_key := ""                     # the show the head's phrases are kept by ([HeadBank])
 var _props: WorldProps = null          # its things on the Props card: their library and its versions
 var _heard := Heard.new(self)          # its sounds on the Sound card ([MadeSounds])
@@ -294,7 +296,8 @@ func _read_adds() -> void:
 	_take_adds()
 
 
-## The plan's adds not on the set yet ([member _adds]): each a thing the set takes once someone describes it, unless a make there
+## The plan's adds not on the set yet, and those asked for here ([method ask_for]) after them ([member _adds]): each a thing the
+## set takes once someone describes it, unless a make there
 ## was brought for the same words, or - a role of one - the role is played already; keyed by where each would stand.
 func _take_adds() -> void:
 	var makes := make_of_all()
@@ -302,7 +305,8 @@ func _take_adds() -> void:
 	var words_on := {}
 	for c: Variant in makes.values():
 		words_on[String((c as Dictionary).get("asked", ""))] = true
-	for a: Variant in _plan_adds:
+	_own_adds = _own_adds.filter(func(a: Dictionary) -> bool: return not words_on.has(String(a["words"])))
+	for a: Variant in _plan_adds + _own_adds:
 		if not (a is Dictionary):
 			continue
 		var role := String((a as Dictionary).get("thing", ""))
@@ -744,6 +748,183 @@ func carried_from() -> String:
 	return _parts_rows.carried_from()
 
 
+## A thing asked for in [param words] beyond the plan's, by a hand or an agent arranging the scene: the first thing the set takes
+## once someone describes it that can take another, designed by an agent now ([method design]) and, with [param at] (a place,
+## [method place_all]'s), placed there once a make plays it. `{name}` the key it will stand by, else `{error}`.
+func ask_for(words: String, at := {}) -> Dictionary:
+	var said := words.strip_edges()
+	if said.is_empty():
+		return {"error": "it is not described"}
+	var role := ""
+	for r: Variant in SetPart.roles_of(_key):
+		if SetPart.asked(_key, String(r)) and (SetPart.many(_key, String(r)) or (not designed(String(r)) and not _adds.has(r))):
+			role = String(r)
+			break
+	if role.is_empty():
+		return {"error": "%s takes nothing more" % place()}
+	if _name_asked(said).is_empty():
+		_own_adds.append({"thing": role, "words": said})
+		_take_adds()
+	var key := _name_asked(said)
+	if key.is_empty() or designed(key):
+		return {"error": "one described so stands there already"}
+	if not at.is_empty():
+		_places_due[key] = at.duplicate(true)
+	design(key)
+	return {"name": key}
+
+
+## The key the thing asked for in [param words] is to stand by ([member _adds]), "" for none.
+func _name_asked(words: String) -> String:
+	for k: Variant in _adds:
+		if String((_adds[k] as Dictionary)["words"]) == words:
+			return String(k)
+	return ""
+
+
+## What is asked for and not standing yet: `[{name, words}]`, each being designed or waiting for Generate.
+func making() -> Array:
+	var out: Array = []
+	for k: Variant in _adds:
+		out.append({"name": String(k), "words": String((_adds[k] as Dictionary)["words"])})
+	return out
+
+
+## What its set's generator was handed by the show standing it now ([method SetPart.handed]), {} where the show up is not this
+## format's or its set is written, never generated.
+func _handed() -> Dictionary:
+	var shown := Director.shown_format()
+	var sp: SetPart = shown.part_by("set") as SetPart if shown != null and shown.key == _key else null
+	return sp.handed() if sp != null else {}
+
+
+## Whether its set can be stood off the tree now: a written set always, a generated one once its show has handed it what it
+## stands from.
+func _stands() -> bool:
+	return not Format.part_settings(_key, "set").has("generator") or not _handed().is_empty()
+
+
+## The set as it stands, for an agent placing [param role] (a name a place is written under; "": the whole of it): `{report,
+## views}`, the pictures saved in [param dir] - the studio's with its cameras ([SetScene]), any other set's [SceneLook]'s, seen
+## through the show's own eye as the video stands and, with [param at], [param at] seconds into it ([method _eyes]); {} where it
+## cannot be stood now ([method _stands]).
+func look(role: String, dir: String, at := -1.0) -> Dictionary:
+	if not HandsPart.of(_key).is_empty():
+		return await SetScene.look(_key, make_of_all(), places_all(), role, dir)
+	if not _stands():
+		return {}
+	var eyes := await _eyes(at)
+	if not is_instance_valid(self):
+		return {}
+	return await SceneLook.look(_key, make_of_all(), places_all(), _handed(), role, dir, eyes)
+
+
+## How long a jump of the video is waited for (ms), and how many frames it is let settle once there.
+const JUMP_WAIT := 4000
+const JUMP_SETTLE := 6
+
+
+## The show's own eye for [SceneLook] (`{name, moment, length, xf, fov, aspect}`, [method Format.show_eye]): as the video stands
+## now and, with [param at] (seconds into the video, on its bar), there too - THE VIDEO IS PUT THERE AS A HAND ON ITS BAR PUTS
+## IT, looked through, and put back where it stood, only while it is paused (an eye that could not be had says `why`: a key of
+## rules/table/scene.md's `why`). None where this format's show is not the one up. A reading still streamed goes to the
+## sentence a moment is in, and comes back to the start of the one it stood in.
+func _eyes(at: float) -> Array:
+	var out: Array = []
+	var shown := Director.shown_format()
+	if shown == null or shown.key != _key or shown.show_eye().is_empty():
+		return out
+	var length := Clock.text(Spectrum.scrub_length())
+	var was := Spectrum.scrub_position()
+	out.append(shown.show_eye().merged({"name": "now", "moment": Clock.text(was), "length": length}))
+	if at < 0.0 or absf(at - was) < 0.5:
+		return out
+	var asked := {"name": "at", "moment": Clock.text(at), "length": length}
+	if not Spectrum.seekable():
+		out.append(asked.merged({"why": "fixed"}))
+		return out
+	if not Spectrum.paused:
+		out.append(asked.merged({"why": "playing"}))
+		return out
+	var tree := Engine.get_main_loop() as SceneTree
+	Spectrum.seek(clampf(at, 0.0, Spectrum.scrub_length()))
+	var t0 := Time.get_ticks_msec()
+	while absf(Spectrum.scrub_position() - was) < 0.25 and Time.get_ticks_msec() - t0 < JUMP_WAIT:
+		await tree.process_frame
+	for i in JUMP_SETTLE:
+		await tree.process_frame
+	var there := Spectrum.scrub_position()
+	shown = Director.shown_format()
+	if absf(there - was) < 0.25 or shown == null or shown.key != _key or shown.show_eye().is_empty():
+		out.append(asked.merged({"why": "unmoved"}))
+	else:
+		out.append(shown.show_eye().merged({"name": "at", "moment": Clock.text(there), "length": length}))
+	Spectrum.seek(was)
+	for i in JUMP_SETTLE:
+		await tree.process_frame
+	return out
+
+
+## Things placed by an agent arranging the scene, [param why] said in the log: [param places] `{name: place}`, each holding only
+## what changes (the rest of the thing's place stays; {} puts it back where the set stands it) - a place as [constant
+## SetPlaces.FACET] writes it, or with `to` (`[x, z]`, centimeters) where the thing's middle is to stand, worked out as how far
+## it is moved from where it stands now (the set stood once off the tree to measure it). `{placed: [name], failed: [{name,
+## why}]}`. Awaited.
+func place_all(places: Dictionary, why: String) -> Dictionary:
+	var out := {"placed": [], "failed": []}
+	var mids := {}
+	if places.values().any(func(p: Variant) -> bool: return p is Dictionary and (p as Dictionary).get("to") is Array):
+		mids = await _middles()
+		if not is_instance_valid(self):
+			return out
+	for k: Variant in places:
+		var name := String(k)
+		var given: Dictionary = places[k]
+		var p := place_of(name) if not given.is_empty() else {}
+		for f: Variant in given:
+			if String(f) == "to":
+				continue
+			if given[f] == null:
+				p.erase(f)
+			else:
+				p[f] = given[f]
+		var to: Variant = given.get("to")
+		if to is Array and (to as Array).size() >= 2:
+			if not mids.has(name):
+				(out["failed"] as Array).append({"name": name, "why": "it does not stand in %s yet" % place()})
+				continue
+			var mid: Vector2 = mids[name]
+			p["x"] = snappedf(float(p.get("x", 0.0)) + float(to[0]) - mid.x, SLID_STEP)
+			p["z"] = snappedf(float(p.get("z", 0.0)) + float(to[1]) - mid.y, SLID_STEP)
+		var err := set_place(name, p, why)
+		if err.is_empty():
+			(out["placed"] as Array).append(name)
+		else:
+			(out["failed"] as Array).append({"name": name, "why": err})
+	return out
+
+
+## Where each thing's middle stands now, by the name it is placed by: across and toward the viewer, centimeters - the set stood
+## off the tree with the note's makes and places; {} where it cannot be stood now.
+func _middles() -> Dictionary:
+	if not _stands():
+		return {}
+	var fmt := _key
+	var makes := make_of_all()
+	var places := places_all()
+	var inputs := _handed()
+	return await Workers.away(func() -> Dictionary:
+		var built := SetPart.build_of(fmt, makes, places, inputs)
+		var out := {}
+		for k: Variant in (built.get("rigs", {}) as Dictionary):
+			var b := SetPlaces.box_of(((built["rigs"] as Dictionary)[k] as PropRig).node)
+			out[String(k)] = Vector2(b.get_center().x, b.get_center().z) * 100.0
+		var root: Node = built.get("root")
+		if root != null:
+			root.free()
+		return out, "a set measured", {})
+
+
 ## Whether thing [param role] has a make that can play it now.
 func designed(role: String) -> bool:
 	var c := make_of(role)
@@ -786,13 +967,20 @@ func design(role: String, another := false) -> void:
 	if not words.is_empty() and asked_words(role).is_empty():
 		_adds[role] = {"role": r, "words": words}
 	choose(role, {"kept": name})
-	await _check_design(role, name, pick)
+	var placed := _places_due.has(role)
+	if placed:
+		var due: Dictionary = _places_due[role]
+		_places_due.erase(role)
+		await place_all({role: due}, "where it was asked for")
+		if not is_instance_valid(self):
+			return
+	await _check_design(role, name, pick, placed)
 
 
 ## What an agent designed for role [param role] (kept as [param name]) looked at where the studio stands it, by [param pick]:
 ## shown the prop and the studio round it ([SetScene]), it puts right what is wrong - a point, a size, how it rests - as a refine
-## does: a corrected version used, a place kept.
-func _check_design(role: String, name: String, pick: Dictionary) -> void:
+## does: a corrected version used, a place kept - but for one [param placed] where it was asked for, whose place it leaves.
+func _check_design(role: String, name: String, pick: Dictionary, placed := false) -> void:
 	if _props == null:
 		return
 	var versions := _props.library.versions_of()
@@ -802,7 +990,7 @@ func _check_design(role: String, name: String, pick: Dictionary) -> void:
 	RoleDesign.running[_design_key(role)] = {"line": "looking at it in %s" % place()}
 	# what a make an agent designed is asked once it is looked at in the studio - placed as the words it was asked in say
 	var ask := Rules.say("table/prop_refiner.check", {"place": place(), "asked": asked_words(role),
-		"has_asked": not asked_words(role).is_empty()})
+		"has_asked": not asked_words(role).is_empty() and not placed, "placed": placed})
 	var got: Dictionary = await versions.refine(name, ThingLibrary.used_of(e), ask, pick,
 		func(line: String) -> void: RoleDesign.running[_design_key(role)] = {"line": "looking at it in %s: %s" % [place(), line]},
 		_props.scene_of("role:" + role), "Look at it where it stands in %s and put right whatever is wrong." % place())

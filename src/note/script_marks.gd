@@ -17,9 +17,11 @@ class_name ScriptMarks
 ## to honor it. Those are offered ("table" in `modes`), each saying what it does there (`blurbs`): a speaker cue gives
 ## the show another voice, a `## Cards` section is its deck, a macro reads as its default and a note to self is taken
 ## out before any agent sees the brief ([method TablePrompts.brief]), and a hesitation, a delivery or a stressed word
-## stands in a line the brief gives the host word for word (rules/table/reader.md, `spoken`). The marks of a page or
-## a tablet (pictures, scene lines, web pages) and the inline pronunciation are not offered: the table is the only
-## format there, and a reader's passage keeps no bracket but a word said a way's ([method TableProducer.clean_spoken]).
+## stands in a line the brief gives the host word for word (rules/table/reader.md, `spoken`), and a `say:` mark is the
+## show's own pronunciations, read off the brief by every episode's reading ([method ReadingPanel._plan_ask]) and shown to no
+## agent. The marks of a page or a tablet (pictures, scene lines, web pages) are not offered: the table is the only format
+## there. A reader's passage keeps no bracket but a word said a way's, a letter's name and a word's phonemes ([method
+## TableProducer.clean_spoken]).
 
 ## Fields of an entry:
 ##   label    the palette button
@@ -251,7 +253,8 @@ const REGISTRY := {
 		"group": "pronunciation",
 		"blurb": "Spells a word in ARPAbet phonemes, read exactly as written. For a name the voice gets wrong.",
 		"before": "[", "fill": "K AE T", "after": "]", "line": "",
-		"modes": ["generative"],
+		"modes": ["generative", "table"],
+		"blurbs": {"table": "A word spelled in ARPAbet phonemes, in a line the brief gives the host word for word: said exactly so in the episode. It is shown as its phonemes too: for a word that should be shown as written, the show's `say:` mark."},
 		"pattern": "\\[[A-Za-z]{1,2}[0-2]?(?:\\s+[A-Za-z]{1,2}[0-2]?)*\\]",
 	},
 	"say": {
@@ -259,8 +262,9 @@ const REGISTRY := {
 		"group": "pronunciation",
 		"blurb": "How words are said, in ARPAbet (a vowel's stress its digit), wherever they come in the note - each still shown as written. For a name every voice gets wrong. IPA between slashes after it (`Gödel = G ER1 D AH0 L /ɡˈøːdl̩/`) is what a neural voice says instead, for a sound ARPAbet cannot spell.",
 		"before": "<!-- say: ", "fill": "Io-A = AY1 OW0 EY1", "after": " -->", "line": "own",
-		"modes": ["generative", "song"],
-		"blurbs": {"song": "How a word is sung, in ARPAbet (a vowel's stress its digit), wherever it comes in the song - still shown as written; its syllables and stress are the ones the tune is set to. IPA between slashes after it is what the voice sings instead, for a sound ARPAbet cannot spell."},
+		"modes": ["generative", "table", "song"],
+		"blurbs": {"table": "How words are said in every episode of the show, in ARPAbet (a vowel's stress its digit; `Heeeey = HH EY1; bae = B EY1`), on a line of its own. In the brief it holds for every episode of the show, and no writer has to do anything: they go on spelling the word as it reads. In an episode's script it holds for that episode, wherever in the script it stands. The voice says each word so wherever it comes, its plural and possessive too, and the subtitles show it as written. For a word the voice gets wrong. IPA between slashes after it is what a neural voice says instead, for a sound ARPAbet cannot spell.",
+			"song": "How a word is sung, in ARPAbet (a vowel's stress its digit), wherever it comes in the song - still shown as written; its syllables and stress are the ones the tune is set to. IPA between slashes after it is what the voice sings instead, for a sound ARPAbet cannot spell."},
 		"pattern": Manuscript.SAY,
 	},
 	"letter": {
@@ -268,7 +272,8 @@ const REGISTRY := {
 		"group": "pronunciation",
 		"blurb": "A letter that names something - a number, a point, a case - said by its name and shown as the letter: [a] is \"ay\", where a bare a is read as the word a.",
 		"before": "[", "fill": "a", "after": "]", "line": "",
-		"modes": ["generative"],
+		"modes": ["generative", "table"],
+		"blurbs": {"table": "A letter that names something, in a line the brief gives the host word for word: said by its name in the episode and shown as the letter - [a] is \"ay\", where a bare a is read as the word a."},
 		"pattern": "\\[[A-Za-z]\\]",
 	},
 	"macro": {

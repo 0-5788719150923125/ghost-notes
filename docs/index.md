@@ -642,7 +642,7 @@ What any format's 3D world is made of (next/formats_as_data.md): the things in i
 - [`mesh_cut.gd`](../src/world/mesh_cut.gd) **MeshCut** - a piece of a thing cut
 - [`motions.gd`](../src/world/motions.gd) **Motions** - work at the table as data
 - [`open_book.gd`](../src/world/open_book.gd) **OpenBook** - a bound book as it lies
-- [`opening_part.gd`](../src/world/opening_part.gd) **OpeningPart** - how a format with a world of its own opens and closes
+- [`opening_part.gd`](../src/world/opening_part.gd) **OpeningPart** - how a format opens and closes
 - [`ornament_design.gd`](../src/world/ornament_design.gd) **OrnamentDesign** - one kept ornament or texture being made and refined
 - [`ornament_library.gd`](../src/world/ornament_library.gd) **OrnamentLibrary** - surfaces written by an agent, kept to wear on any prop (`Ornaments`)
 - [`ornament_shelf.gd`](../src/world/ornament_shelf.gd) **OrnamentShelf** - the ornaments and textures kept in the library on the Dex's shelves (`KeptShelf`, `OrnamentLibrary`), under Surfaces
@@ -689,6 +689,8 @@ What any format's 3D world is made of (next/formats_as_data.md): the things in i
 - [`rigid_parts.gd`](../src/world/rigid_parts.gd) **RigidParts** - what the work picks up, as rigid bodies
 - [`role_design.gd`](../src/world/role_design.gd) **RoleDesign** - a role's make designed by an agent from words (`PropMakes` `designed`)
 - [`room_part.gd`](../src/world/room_part.gd) **RoomPart** - the room past a set
+- [`scene_look.gd`](../src/world/scene_look.gd) **SceneLook** - a set as an agent placing its things sees it (`PropTools`, `SceneTools`)
+- [`scene_tools.gd`](../src/world/scene_tools.gd) **SceneTools** - what a designer can do to a whole scene while it works on it with the author (the Props card's Refine…, `PropSection.refines_all`, `WriterChat`)
 - [`screen_browsing.gd`](../src/world/screen_browsing.gd) **ScreenBrowsing** - a hand browsing the web on a device's screen
 - [`screen_film.gd`](../src/world/screen_film.gd) **ScreenFilm** - a film played on a screen in a scene (a Dispatch desk's terminal, its little monitors)
 - [`screen_part.gd`](../src/world/screen_part.gd) **ScreenPart** - a recording camera's flip screen in a format's world, a part a format with a camera among its things names
@@ -712,6 +714,7 @@ What any format's 3D world is made of (next/formats_as_data.md): the things in i
 - [`sphere_body.gd`](../src/world/sphere_body.gd) **SphereBody** - a loose thing as the sim holds it (`Particles`)
 - [`spine_part.gd`](../src/world/spine_part.gd) **SpinePart** - what every scripted format repeats
 - [`spine_state.gd`](../src/world/spine_state.gd) **SpineState** - the words as a spine follows them, as the parts round it read them
+- [`spread.gd`](../src/world/spread.gd) **Spread** - where the things of many stand over a top, each by its own size (`SetPart`, a thing's `spread`)
 - [`stage_beams.gd`](../src/world/stage_beams.gd) **StageBeams** - beams of colored light from fixtures high over a scene (`Surroundings`' `beams`), as a stage's or a club's moving heads throw them
 - [`stand_in_guide.gd`](../src/world/stand_in_guide.gd) **StandInGuide** - a character's stand-in (data/figures/mannequin.json
 - [`states_part.gd`](../src/world/states_part.gd) **StatesPart** - things in a world switched between named states by acts

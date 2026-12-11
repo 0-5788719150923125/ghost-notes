@@ -42,11 +42,18 @@ then what crosses parts. What is built is the auto-docs' (docs/). `python docs.p
   path, things the plan adds to the room.
 - **Study** - a reference work read by reference, its book on the Letter's desk (`data/formats/study.json`, `PassagesPart`,
   `BookDeskPart`): an episode judged by eye (the things a plan brings standing round the book, the wide and close framings,
-  the block's thickness, a highlight landing, the desk under each light - a daylight desk photographs dark); a sentence
+  the block's thickness, a highlight landing, the desk under each light); a sentence
   past some length said in pieces, so a reading whose first sentence is long starts as soon as any other (`ReadingPlan.cut`);
-  the page's print where a thick block's leaves dip into the gutter; the pop-up book's desk hosted by `BookDeskPart` too;
-  a plan's things stood where its words put them (they stand in a row behind the book: a refine has no look at a set with
-  no hands, `WorldProps.scene_of`) and lit there (the lamp's pool is the book's); what a format tells its producer of
+  the pop-up book's desk hosted by `BookDeskPart` too;
+  the whole-scene Refine (the Props card's top, `SceneTools`) run by a real designer and judged: a desk of dozens of things
+  placed, added and taken off by asking, and the things lit where they stand (the lamp's pool is the book's);
+  the designer's look through the show's camera at a moment it jumps the paused video to (`WorldRows._eyes`) run in the app:
+  with a finished take, and with a reading still streamed (it speaks again from that sentence);
+  a spread thing's place kept as where it stands, never as a move from its drawn spot (an earlier thing refined to another
+  size redraws the spots after it, and each place moves with its spot);
+  the desk's lamp stood on the desk (`DeskLook.lamp_stand` stands its base past the edge on some desks, out of the shot);
+  a thing the plan's words place stood there at Generate (things find clear spots by size, `Spread`; only a refine reads
+  where words put one); what a format tells its producer of
   planning its work (a study's references by book: a show's own brief says it now);
   a section typeset off the app's thread and a riffle of leaves between two far passages (the pages
   change at once now); the closed cover's spine as thick as the block; the source as a note's own setting; an agent tool
@@ -135,3 +142,8 @@ then what crosses parts. What is built is the auto-docs' (docs/). `python docs.p
 - [ ] **Things rest on what is under them**
       One rest holds for every placement (`Resting`): piles on the table, a thing moved onto another climbing it, nothing
       moved or carried through a surface. Left: a floor round the chair to pile things on, and the card table in the show audit.
+
+- [ ] **Marks offered by what a note has, never by a mode**
+      `ScriptMarks` `modes` still lists each mark by panel mode: a tablet's, a letter's, a desk's and a picture's marks are
+      offered by what the note's format is made of, and each works wherever its part is. Every pronunciation mark is offered
+      wherever words are spoken; a song's inline one (`[K AE T]`) is not read by `Lyrics` yet.

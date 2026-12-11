@@ -10,7 +10,8 @@ extends "res://tests/check_case.gd"
 ##   FormatPart.use_for_test]), and a part is found by its script ([method Format.part]);
 ## - controls, each reported and left out, never a silent default: a setting no row of its part has, a key no part has, a key
 ##   whose script is no part, a part named by its path instead of its key, and a file that is no definition;
-## - a format made of nothing is the plain Format (Full frame); one whose definition still names a script is built from it;
+## - a format whose definition names no part is the plain Format made of the opening every format is given ([method
+##   Format._opened]: Full frame), which fades nothing itself; a bare format is given none;
 ## - A FORMAT MADE OF PARTS ALONE (tests/fixtures/formats/room.json: a world, a set, an environment - no script) stands its world,
 ##   stands its set in it on a worker, sees it with its eye and dresses its air; the control, the same definition without its set,
 ##   stands nothing for the eye to see.
@@ -132,9 +133,11 @@ func _run() -> void:
 	_ok(counting.released, "the end of the session reaches every part")
 	var full := Format.make("full")
 	var book := Format.make("book")
-	_ok(full.get_script() == Format and full.parts.is_empty() and book.get_script() == Format and book.part(BoundBookPart)
-		!= null,
-		"Full frame is the plain Format, made of nothing (its definition names no script); one whose definition names a script is built from it")
+	_ok(full.get_script() == Format and full.parts.size() == 1 and full.part(OpeningPart) != null
+		and not full.part(OpeningPart).owns_bookend() and book.get_script() == Format and book.part(BoundBookPart) != null
+		and book.part(OpeningPart) != null and not Format.uses("auto", "opening"),
+		"Full frame is the plain Format, made of the opening every format is given and nothing else (it fades nothing itself); a "
+			+ "book is given it beside its own parts; a bare format (Auto) is given none")
 	full.free()
 	book.free()
 	f.queue_free()

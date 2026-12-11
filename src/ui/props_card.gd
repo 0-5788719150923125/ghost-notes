@@ -14,6 +14,10 @@ class_name PropsCard
 ## here. A row refined by something other than its versions (a table show's table, [TableRefine]) names what it is refined as
 ## (`refining_as`).
 ##
+## A SECTION WHOSE WHOLE SCENE IS REFINED HAS A Refine… AT ITS TOP ([method PropSection.refines_all]): a conversation with an
+## agent that looks at all of it, moves its things, asks for more and takes things off, docked beside the card ([method
+## _refine_all]).
+##
 ## A THING THAT THROWS LIGHT OR MAKES A SOUND OF ITS OWN SHOWS ITS FACET ON ITS ENTRY ([method PropSection.lit], [method
 ## PropSection.heard]): its light, flicker or loudness, the thing's own values in the note's [Things] - the same the Environment
 ## card shows, one value - set there and never through its section.
@@ -42,6 +46,7 @@ var _entries := {}            # "<section id>:<row key>" -> its EntryCard, as la
 var _built := {}              # "<section id>:<row key>" -> what its entry was built from ([method _row_sign])
 var _laid := 0                # how many entries the last layout built
 var _refining := {}           # "<section id>:<row key>" -> [its line, what its refining says]: said again in place each look
+var _refines := {}            # a section's whole-scene conversation's folder -> its window ([method _refine_all])
 var _looks := {}              # a section's instance id -> {drawn: [it, groups, rows, adds], sign, said}: as last looked at
 
 
@@ -107,7 +112,9 @@ func _look(sec: PropSection) -> void:
 		rows = rows.map(func(r: Dictionary) -> Dictionary: return _with_refining(sec, r, said))
 	var groups := sec.groups()
 	var adds := sec.adds()
-	_looks[sec.get_instance_id()] = {"drawn": [sec, groups, rows, adds], "sign": _signature(groups, rows, adds), "said": said}
+	var all := sec.refines_all()
+	_looks[sec.get_instance_id()] = {"drawn": [sec, groups, rows, adds, all],
+		"sign": hash([_signature(groups, rows, adds), String(all.get("what", "")), String(all.get("tip", ""))]), "said": said}
 
 
 ## The card as its sections [param secs] were last looked at (one not looked at yet, now): shown with rows and hidden without,
@@ -229,20 +236,31 @@ func _lay_out(drawn: Array, anew := false) -> void:
 	for d: Variant in drawn:
 		var sec: PropSection = d[0]
 		var rows: Array = d[2]
-		# ...what it adds first, over its entries: a section opens at its top, and its list grows down
+		# ...what it adds first, over its entries: a section opens at its top, and its list grows down - beside it, where the
+		# whole of it is refined in a conversation, its Refine…
 		var adds: Dictionary = d[3]
+		var all: Dictionary = d[4]
+		var top: Array[Control] = []
 		if not adds.is_empty():
-			var add := Controls.button(String(adds.get("label", "+ Add a prop")), String(adds.get("tip", "")),
-				open_shelf.bind(adds["shelf"] if adds.get("shelf") is PropSection else sec))
+			top.append(Controls.button(String(adds.get("label", "+ Add a prop")), String(adds.get("tip", "")),
+				open_shelf.bind(adds["shelf"] if adds.get("shelf") is PropSection else sec)))
 			var clears: Dictionary = adds.get("clears", {}) if adds.get("clears") is Dictionary else {}
-			if clears.is_empty():
-				want.append(add)
-			else:
-				var both := HBoxContainer.new()
-				both.add_child(add)
-				both.add_child(Controls.button(String(clears.get("label", "Clear unlocked")), String(clears.get("tip", "")),
+			if not clears.is_empty():
+				top.append(Controls.button(String(clears.get("label", "Clear unlocked")), String(clears.get("tip", "")),
 					func() -> void: _said(sec.clear())))
-				want.append(both)
+		if all.get("chat") is WriterChat:
+			var refine := Controls.button("Refine…", String(all.get("tip", "")))
+			refine.toggle_mode = true
+			refine.set_pressed_no_signal(RefineDock.is_open(_refines.get((all["chat"] as WriterChat).dir) as Control))
+			refine.pressed.connect(func() -> void: _refine_all(sec, refine))
+			top.append(refine)
+		if top.size() == 1:
+			want.append(top[0])
+		elif top.size() > 1:
+			var row := HBoxContainer.new()
+			for c in top:
+				row.add_child(c)
+			want.append(row)
 		for g: Variant in (d[1] as Array):
 			var key := String((g as Dictionary)["key"])
 			var mine := rows.filter(func(r: Dictionary) -> bool: return String(r.get("group", "")) == key)
@@ -280,6 +298,22 @@ func _lay_out(drawn: Array, anew := false) -> void:
 	_entries = entries
 	_built = built
 	_textures = live
+
+
+## Section [param sec]'s Refine… as a toggle ([method PropSection.refines_all]): its conversation docked beside the card in its
+## panel ([RefineDock], [TextRefine]), or folded away where it stands open; [param button] pressed while it is open. The
+## conversation goes on folded, and a card built again takes up the one its folder holds.
+func _refine_all(sec: PropSection, button: BaseButton) -> void:
+	var all := sec.refines_all()
+	if not (all.get("chat") is WriterChat):
+		return
+	var chat: WriterChat = all["chat"]
+	var r: TextRefine = _refines.get(chat.dir)
+	if r == null or not is_instance_valid(r):
+		r = TextRefine.new(chat, String(all.get("what", "the scene")))
+		add_child(r)
+		_refines[chat.dir] = r
+	r.toggle(self, button)
 
 
 ## One prop's entry ([EntryCard]): its picture, name and line, its padlock where it has one (`locked`) and its × - and, opened,

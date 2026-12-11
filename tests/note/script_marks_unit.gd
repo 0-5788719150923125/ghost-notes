@@ -11,13 +11,14 @@ extends "res://tests/unit_case.gd"
 ## fill, the fill is left selected, an own-line mark gets its own line, one undo step), and the highlighter coloring a
 ## multi-line picture description and leaving prose plain.
 ##
-## A table brief has a palette too, and each mark offered there is held to what it says of a brief: a speaker cue is a
-## voice of the show, a note to self never reaches an agent and a macro reaches them as its default ([method
-## TablePrompts.brief]; the control is the brief before it, which carries both), a hesitation, a delivery and a
-## stressed word survive from a line the brief dictates into the reader's passage and the reader is told to keep them
-## (italic and bold as two levels of stress), such a line is still known as the brief's own, and a card is colored as
-## one only inside the deck. What is not offered is held too: a passage keeps no bracket, so the inline pronunciation
-## is left out. A date mark is filled as the night it is made on (control: after noon, today's).
+## A table brief has a palette too, and each mark offered there is held to what it says of a brief: a speaker cue is a voice of
+## the show, a note to self never reaches an agent and a macro reaches them as its default ([method TablePrompts.brief]; the
+## control is the brief before it, which carries both), a hesitation, a delivery and a stressed word survive from a line the brief
+## dictates into the reader's passage and the reader is told to keep them (italic and bold as two levels of stress), such a line
+## is still known as the brief's own, and a card is colored as one only inside the deck, and a `say:` mark is shown to no agent
+## while an episode's words read with the brief's are said as it spells them (control: with none, as the voice would); a reader's
+## passage keeps a word's phonemes and a letter's name in their brackets (control: a direction in brackets goes). A date mark is
+## filled as the night it is made on (control: after noon, today's).
 ##
 ## Run: a unit of tests/note/note_units_check.gd (`-- --only=script_marks_unit`)
 
@@ -72,8 +73,14 @@ func _registry_shape() -> void:
 	for k: Variant in ["speaker", "deck", "card", "suit", "note", "macro", "hesitation", "delivery"]:
 		_ok(cards.has(k), "a Cards brief is not offered `%s`" % k)
 	for k in cards:
-		_ok(not String(ScriptMarks.REGISTRY[k]["group"]) in ["pictures", "tablet", "pronunciation"],
+		_ok(not String(ScriptMarks.REGISTRY[k]["group"]) in ["pictures", "tablet"],
 			"a Cards brief is offered `%s`, which nothing there reads" % k)
+	# EVERY WAY OF SAYING HOW A WORD SOUNDS IS OFFERED WHEREVER WORDS ARE SPOKEN: a brief has them all
+	for k: String in ScriptMarks.REGISTRY:
+		if String(ScriptMarks.REGISTRY[k]["group"]) == "pronunciation":
+			_ok(cards.has(k) and ScriptMarks.blurb(k, "table") != ScriptMarks.blurb(k, "generative"),
+				"a brief is not offered the pronunciation mark `%s`, said as what it does there" % k)
+	_ok(ScriptMarks.for_mode("song").has("say"), "a song is not offered its words' pronunciations (`say`)")
 	_ok(ScriptMarks.blurb("speaker", "table") != ScriptMarks.blurb("speaker", "generative")
 			and ScriptMarks.blurb("speaker", "generative") == String(ScriptMarks.REGISTRY["speaker"]["blurb"]),
 		"a mark does not say what it does in a brief")
@@ -594,9 +601,48 @@ func _cards_brief() -> void:
 	# a dictated line is still known as the brief's own with a mark in it; a line of the reader's is not
 	var left := TablePrompts.unfixed("Keep your stick on the ice. Something new happened today.", brief)
 	_ok(left == "Something new happened today.", "a dictated line with a mark in it is not known as the brief's: '%s'" % left)
-	# What is not offered: a passage keeps no bracket, so an inline pronunciation would be lost
-	_ok(not TableProducer.clean_spoken("The [K AE T] sat down on the ice.").contains("["),
-		"a reader's passage keeps brackets now - offer the pronunciation mark in a brief")
+	# A brief's `say:` mark is the show's pronunciations: no agent is shown it, and an episode's words read with the brief's are
+	# said as it spells them, their plural too, and shown as written (the control: read with a brief that has none, as the voice
+	# would)
+	var told_body := body + "\n<!-- say: Zamboni = Z AE0 M B OW1 N IY0 -->\n"
+	var episode := "The Zamboni is out. Two Zambonis, even."
+	var pinned := {}
+	var shown := PackedStringArray()
+	for sentence: Variant in Phonemes.parse(episode, ReadingPlan.said_in(told_body)):
+		for w: Dictionary in sentence:
+			shown.append(String(w.get("display", w["text"])))
+			if bool(w.get("literal", false)):
+				pinned[String(w["text"]).to_lower()] = w["phones"]
+	var unpinned := 0
+	for sentence: Variant in Phonemes.parse(episode, ReadingPlan.said_in(body)):
+		for w: Dictionary in sentence:
+			unpinned += 1 if bool(w.get("literal", false)) else 0
+	_ok(not TablePrompts.brief(told_body).contains("say:") and not TablePrompts.brief(told_body).contains("Z AE0"),
+		"a brief's say mark reaches the agents")
+	_ok(pinned.get("zamboni", []) == ["Z", "AE", "M", "B", "OW", "N", "IY"] and (pinned.get("zambonis", []) as Array).size() == 8
+			and " ".join(shown).contains("Zamboni") and unpinned == 0,
+		"an episode's words are not said as the brief's say mark spells them and shown as written (%s; shown %s; %d with none)"
+			% [str(pinned), " ".join(shown), unpinned])
+	# ...and a `say:` mark written in an episode's script is a mark the show plays: a passage keeps it, nothing calls it odd, and
+	# the script's words read with it are said as it spells them (the control: a comment nothing plays is odd, and goes)
+	var in_script := "<!-- say: Zamboni = Z AE0 M B OW1 N IY0 -->\n\nThe Zamboni is out. <!-- zoom in -->"
+	var passage := TableProducer.clean_spoken(in_script)
+	var script_pinned := false
+	for sentence: Variant in Phonemes.parse("The Zamboni is out.", ReadingPlan.said_in(passage)):
+		for w: Dictionary in sentence:
+			script_pinned = script_pinned or bool(w.get("literal", false))
+	_ok(passage.contains("<!-- say: Zamboni = Z AE0 M B OW1 N IY0 -->") and not passage.contains("zoom in") and script_pinned
+			and TableProducer.odd_marks(in_script) == PackedStringArray(["<!-- zoom in -->"]),
+		"a say mark in an episode's script is not kept and read (passage: %s; odd: %s)"
+			% [passage, str(TableProducer.odd_marks(in_script))])
+	# A pronunciation written inline stays in a reader's passage, a letter's name too (the control: a direction in brackets goes)
+	var inline := TableProducer.clean_spoken("The [K AE1 T] sat down [sighs] on point [a]. [LAUGHS]")
+	_ok(inline.contains("[K AE1 T]") and inline.contains("[a]") and not inline.contains("sighs")
+		and not inline.contains("LAUGHS"),
+		"a reader's passage does not keep an inline pronunciation and a letter's name, and only those brackets: %s" % inline)
+	_ok(Phonemes.spells_phones("K AE1 T") and Phonemes.spells_phones("CH IY1 Z") and not Phonemes.spells_phones("he is")
+			and not Phonemes.spells_phones("LAUGHS") and not Phonemes.spells_phones(""),
+		"a word's phonemes in brackets are not told from a direction in them")
 	# The deck is colored as one, and a list anywhere else is not
 	var te := TextEdit.new()
 	var hl := ScriptHighlighter.new("table")

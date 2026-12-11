@@ -164,13 +164,12 @@ func set_field(key: String, field: String, value: Variant) -> String:
 	return _rows.set_place(role, place, "its %s set on the Props card" % field)
 
 
-## The studio a thing stands in, for a refine that may place it ([method PropSection.scene_of]): where it is, how to place it and
-## the studio's other things with it (by their roles), and how it looks now - measured and pictured from the note's makes and
-## places.
+## The set a thing stands in, for a refine that may place it ([method PropSection.scene_of]): where it is, how to place it and
+## the set's other things with it (by their roles), and how it looks now - measured and pictured from the note's makes and
+## places ([method WorldRows.look]: `cameras` where it is the studio's, told through its cameras).
 func scene_of(key: String) -> Dictionary:
 	var role := _role_of(key)
-	# (the look a refine places by is the studio's, its microphone and head: a set with no hands is placed by hand)
-	if role.is_empty() or _rows == null or HandsPart.of(_rows._key).is_empty():
+	if role.is_empty() or _rows == null:
 		return {}
 	var fmt := _rows
 	var roles: Array = []
@@ -181,11 +180,50 @@ func scene_of(key: String) -> Dictionary:
 			"now": fmt.place_of(String(r))})
 	var plays := PropMakes.role_of_key(role)
 	return {"role": role, "now": fmt.place_of(role), "fields": SetPlaces.fields(), "roles": roles,
-		"needs": RoleDesign.needs_text(plays),
+		"needs": RoleDesign.needs_text(plays), "cameras": not HandsPart.of(fmt._key).is_empty(),
 		"lacks": func(thing: Dictionary) -> PackedStringArray: return PropMakes.missing(plays, thing, true),
 		"place": func(place: Dictionary) -> String: return fmt.set_place(role, place, "by a refine of the %s" % role),
 		"place_role": func(other: String, place: Dictionary) -> String: return fmt.set_place(other, place, "by a refine of the %s" % role),
-		"look": func(dir: String) -> Dictionary: return await SetScene.look(fmt._key, fmt.make_of_all(), fmt.places_all(), role, dir)}
+		"look": func(dir: String) -> Dictionary: return await fmt.look(role, dir)}
+
+
+## The whole set, for the card's Refine… ([method PropSection.refines_all], [SceneTools]): a conversation kept with the note in
+## which the note's Designer looks at the set, places any of its things, asks for more in words and takes things off.
+func refines_all() -> Dictionary:
+	if _rows == null or _rows._folder.is_empty():
+		return {}
+	var where := _rows.place()
+	return {"chat": SceneTools.chat(TextRefine.folder_for(_rows._folder, "scene-" + _rows._key), _scene,
+		_rows._show.get_slice(":", 0)),
+		"what": where,
+		"tip": "Have an agent rework all of %s as you say: where its things stand, more of them, fewer. It looks at the whole of it as it works; every move is a step you can undo on the thing's own entry." % where}
+
+
+## The set as the card's Refine… works on it ([SceneTools]'s `scene`).
+func _scene() -> Dictionary:
+	if _rows == null:
+		return {}
+	var fmt := _rows
+	var takes := ""
+	for r: Variant in SetPart.roles_of(fmt._key):
+		if SetPart.asked(fmt._key, String(r)) and SetPart.many(fmt._key, String(r)):
+			takes = String((PropMakes.ROLES[String(r)] as Dictionary)["label"]).to_lower()
+			break
+	return {"place": fmt.place(), "fields": SetPlaces.fields(), "takes": takes,
+		"things": func() -> Array:
+			var out: Array = []
+			for n: Variant in fmt._names():
+				if not fmt.designed(String(n)):
+					continue
+				out.append({"name": String(n),
+					"what": PropMakes.name_of(PropMakes.role_of_key(String(n)), fmt.make_of(String(n))),
+					"asked": fmt.asked_words(String(n)), "now": fmt.place_of(String(n))})
+			return out,
+		"making": func() -> Array: return fmt.making(),
+		"look": func(thing: String, dir: String, at: float) -> Dictionary: return await fmt.look(thing, dir, at),
+		"place_all": func(places: Dictionary) -> Dictionary: return await fmt.place_all(places, "by a refine of %s" % fmt.place()),
+		"add": func(words: String, at: Dictionary) -> Dictionary: return fmt.ask_for(words, at),
+		"remove": func(name: String) -> String: return fmt.take_off(name)}
 
 
 func choices(key: String) -> PropSection:

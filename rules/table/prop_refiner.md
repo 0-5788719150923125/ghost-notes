@@ -279,21 +279,36 @@ It builds nothing: no part of it can be built.
 
 The prop stands in no scene here: there is nothing to look at or place it in.
 
-{{! The scene as it stands: {{report}} (measured), `pictured` (pictures of it come with this), {{now}} (where the prop is placed
+{{! The scene as it stands: {{report}} (measured), `pictured` (pictures of it come with this), `cameras` (it is a studio's,
+told through its cameras; else SceneLook's, rules/table/scene.md), {{now}} (where the prop is placed
 now, as JSON), {{fields}} (the place's fields), {{roles}} (the scene's things by name) and `has_needs` {{needs}}. }}
 # replies.seen
 
 {{#pictured}}
+{{#cameras}}
 The pictures show the scene as it stands: from the viewer's eye, from the prop's right, from above it, and
 through the camera's lens.
+{{/cameras}}
+{{^cameras}}
+The pictures show the scene as it stands, each captioned: from straight above with every thing numbered as the
+report numbers it, from the viewer's side, and from the prop's right and from above it.
+{{/cameras}}
 {{/pictured}}
 THE SCENE AS IT STANDS, measured:
 {{report}}
 
+{{#cameras}}
 Place from these numbers, FOR THE CAMERAS THAT RECORD IT: the report says where the show is seen from and
 where each thing falls in each frame. Line a thing up for the viewer's eye - centered or set to a side as the
 ask says, as big in the frame as it should read - and keep what must be seen in frame; to set one thing on
 another, put its foot on the other's top (the gap 0, nothing passing into it).
+{{/cameras}}
+{{^cameras}}
+Place from these numbers: a place moves a thing from where it stands now, so to stand it 10 cm further right,
+add 10 to its "x". Keep it out of every other thing and out of a stretch kept clear, wholly on its top, and
+inside the stretch the show's wide view takes in; a tall thing never stands between a clear stretch and the
+viewer. To set one thing on another, put its middle over the other's top.
+{{/cameras}}
 
 The prop is placed now at {{now}} ({} is where the scene stands it).
 
@@ -424,7 +439,7 @@ meant, and nothing outside the JSON.
 
 {{! WHAT A REFINE IS ASKED BY THE SCENE, said as the author's words where no author wrote them: a make an agent designed, once it is
 looked at where it stands ({{place}} the scene: WorldRows) - one asked for in words (`has_asked`, {{asked}}: a plan's add)
-placed where they put it. }}
+placed where they put it; one `placed` already by whoever asked for it keeps its place. }}
 # check
 
 You designed this for {{place}}. Look at it where it stands: are its named points where they belong (the scene
@@ -432,7 +447,8 @@ puts it by them), is its size right beside the others, does it rest on what it s
 Put right whatever is wrong - its points and parts as a new version, where it stands as a place - and change
 nothing that is right.{{#has_asked}} It was asked for as: "{{asked}}" - place it where those words put it,
 seen in the viewer's frame; a thing on a wall, round a window or from the ceiling is placed `hung`, which
-holds it where it is placed.{{/has_asked}}
+holds it where it is placed.{{/has_asked}}{{#placed}} It stands where whoever arranges the scene
+placed it: leave its place as it is.{{/placed}}
 
 {{! WHAT EACH PICTURE A LOOK AS BUILT IS SHOWN IS (LibraryVersions): the prop's own and the scene's, each by its view's flag
 (`prop_front` ...), and `picture` for one of no view. }}

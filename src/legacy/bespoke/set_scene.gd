@@ -62,9 +62,9 @@ static func describe(key: String, built: Dictionary, makes: Dictionary, places: 
 		var name := String((makes.get(r, {}) as Dictionary).get("kept",
 			(PropMakes.ROLES.get(r, {}) as Dictionary).get("label", r)))
 		var placed: Dictionary = places.get(r, {})
-		var through := "; the viewer's eye: " + framed_text(framed(b, eye, WorldPart.fov_of(key), 16.0 / 9.0))
+		var through := "; the viewer's eye: " + framed_text(SceneLook.framed(b, eye, WorldPart.fov_of(key), 16.0 / 9.0))
 		if not screen.is_empty():
-			through += "; the lens: " + framed_text(framed(b, screen["eye"], FlipScreen.FOV, 1.5))
+			through += "; the lens: " + framed_text(SceneLook.framed(b, screen["eye"], FlipScreen.FOV, 1.5))
 		lines.append("- %s (%s%s): middle %s, size %s, foot %s%s%s"
 			% [String(k).replace("_", " "), name, "" if k == r else ", one of two",
 			_cm3(b.get_center()), _cm3(b.size), _cm3(Vector3(b.get_center().x, b.position.y, b.get_center().z)),
@@ -96,7 +96,7 @@ static func describe(key: String, built: Dictionary, makes: Dictionary, places: 
 		for k: Variant in boxes:
 			if k == m:
 				continue
-			var g := gap(bm, boxes[k])
+			var g := SceneLook.gap(bm, boxes[k])
 			if g < 40.0:
 				lines.append("- %s and %s: %s" % [String(m).replace("_", " "), String(k).replace("_", " "),
 					("into each other by %s" % _cm(-g * 0.01)) if g < -TOUCH
@@ -139,56 +139,7 @@ static func flip_eye(key: String, built: Dictionary) -> Dictionary:
 	return {"eye": Transform3D(Basis.looking_at(fwd, cam.transform.basis.y.normalized()), at + fwd * FlipScreen.AHEAD)}
 
 
-## Where box [param b] falls in a view from [param eye] (looking down its -z), its lens [param vfov] degrees tall and [param
-## aspect] times as wide: `{seen, x, y, lo, hi, cut, tall, dist, off}` - `x` and `y` its middle from -1 (the left, the bottom
-## edge) to 1, `lo` and `hi` the corners of what of it is in view, `cut` the frame's edges it runs past, `tall` the share of the
-## view's height it fills, `dist` meters to its middle, `off` where it lies out of view ("" where it is seen). Pure.
-static func framed(b: AABB, eye: Transform3D, vfov: float, aspect: float) -> Dictionary:
-	var tv := tan(deg_to_rad(vfov) * 0.5)
-	var th := tv * aspect
-	var inv := eye.affine_inverse()
-	var lo := Vector2(INF, INF)
-	var hi := Vector2(-INF, -INF)
-	var ahead := 0
-	for i in 8:
-		var c := inv \
-			* (b.position + Vector3(b.size.x * float(i & 1), b.size.y * float((i >> 1) & 1), b.size.z * float((i >> 2) & 1)))
-		if c.z > -0.01:
-			continue
-		ahead += 1
-		var q := Vector2((c.x / -c.z) / th, (c.y / -c.z) / tv)
-		lo = Vector2(minf(lo.x, q.x), minf(lo.y, q.y))
-		hi = Vector2(maxf(hi.x, q.x), maxf(hi.y, q.y))
-	var dist := eye.origin.distance_to(b.get_center())
-	if ahead == 0:
-		return {"seen": false, "off": "behind it", "dist": dist}
-	var seen := hi.x > -1.0 and lo.x < 1.0 and hi.y > -1.0 and lo.y < 1.0
-	var off := ""
-	if not seen:
-		off = "left of the frame" if hi.x <= -1.0 \
-			else ("right of the frame" if lo.x >= 1.0 else ("below the frame" if hi.y <= -1.0 else "above the frame"))
-	return {"seen": seen, "x": clampf((lo.x + hi.x) * 0.5, -9.0, 9.0), "y": clampf((lo.y + hi.y) * 0.5, -9.0, 9.0),
-		"lo": Vector2(clampf(lo.x, -1.0, 1.0), clampf(lo.y, -1.0, 1.0)),
-			"hi": Vector2(clampf(hi.x, -1.0, 1.0), clampf(hi.y, -1.0, 1.0)),
-		"cut": _cut_edges(lo, hi),
-		"tall": (clampf(hi.y, -1.0, 1.0) - clampf(lo.y, -1.0, 1.0)) * 0.5, "dist": dist, "off": off}
-
-
-## The frame's edges a thing seen from [param lo] to [param hi] (view units) runs past.
-static func _cut_edges(lo: Vector2, hi: Vector2) -> PackedStringArray:
-	var out := PackedStringArray()
-	if lo.x < -1.0:
-		out.append("left")
-	if hi.x > 1.0:
-		out.append("right")
-	if lo.y < -1.0:
-		out.append("bottom")
-	if hi.y > 1.0:
-		out.append("top")
-	return out
-
-
-## A framing ([method framed]) as an agent reads it.
+## A framing ([method SceneLook.framed]) as an agent reads it.
 static func framed_text(f: Dictionary) -> String:
 	if not bool(f.get("seen", false)):
 		return "out of view, %s (%s away)" % [String(f.get("off", "")), _cm(float(f.get("dist", 0.0)))]
@@ -198,19 +149,6 @@ static func framed_text(f: Dictionary) -> String:
 	return "seen across %.2f to %.2f and up %.2f to %.2f%s, filling %d%% of its height, %s away" % [lo.x, hi.x, lo.y, hi.y,
 		(" (cut off at the frame's %s)" % " and ".join(cut)) if not cut.is_empty() else "", roundi(float(f["tall"]) * 100.0),
 			_cm(float(f["dist"]))]
-
-
-## How far apart boxes [param a] and [param b] are (cm): above 0 the gap between them, below 0 how far they pass into each other.
-static func gap(a: AABB, b: AABB) -> float:
-	var apart := Vector3(maxf(maxf(a.position.x - b.end.x, b.position.x - a.end.x), 0.0),
-		maxf(maxf(a.position.y - b.end.y, b.position.y - a.end.y), 0.0),
-		maxf(maxf(a.position.z - b.end.z, b.position.z - a.end.z), 0.0))
-	if apart.length() > 0.0:
-		return apart.length() * 100.0
-	var into := minf(minf(minf(a.end.x - b.position.x, b.end.x - a.position.x),
-		minf(a.end.y - b.position.y, b.end.y - a.position.y)),
-		minf(a.end.z - b.position.z, b.end.z - a.position.z))
-	return -into * 100.0
 
 
 ## Whether any of box [param b] stands in the viewer's frame (a 16:9 view from the chair).

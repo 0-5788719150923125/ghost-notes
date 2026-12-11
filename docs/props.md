@@ -76,6 +76,8 @@ The panel's Props card: what the note's presentation sets down, one entry a prop
 
 A PROP AN AGENT IS REFINING SAYS SO ON ITS ROW (`PropRefining`): what the agent is doing, said again in place each look, then that a new version is ready, or why not, until its 3D view has shown it - so the progress of every prop refined at once is read here. A row refined by something other than its versions (a table show's table, `TableRefine`) names what it is refined as (`refining_as`).
 
+A SECTION WHOSE WHOLE SCENE IS REFINED HAS A Refine… AT ITS TOP (`PropSection.refines_all`): a conversation with an agent that looks at all of it, moves its things, asks for more and takes things off, docked beside the card (`_refine_all`).
+
 A THING THAT THROWS LIGHT OR MAKES A SOUND OF ITS OWN SHOWS ITS FACET ON ITS ENTRY (`PropSection.lit`, `PropSection.heard`): its light, flicker or loudness, the thing's own values in the note's `Things` - the same the Environment card shows, one value - set there and never through its section.
 
 Source: [src/ui/props_card.gd](../src/ui/props_card.gd)

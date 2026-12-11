@@ -14,17 +14,17 @@ class_name Resting
 ## THE REST ([method rest_set]): a thing moved stands at the highest surface under its foot - its foot looked under at its middle
 ## and its corners drawn in ([method rest_points]) - within [constant CLIMB_MOST] over the ground under it or what it stood on.
 ## Where that surface is a top that HOLDS its foot (its middle on it, and half its corners or the very thing it stood on) it
-## climbs onto it (a candle onto a book); where the top does not, or a thing it overlaps rises into it - any of that thing in the
-## height it would stand over its outline ([method _solid_in]) - it slides to the nearest spot where it rests (a book onto a
-## candle), and where none is near, stands where it was moved - never lifted onto what it is in. One whose
-## place says `stays` is never slid aside: it rests where it was moved, through what is there if it must. How far each was slid is
-## handed back on its entry (`slid`: meters across and toward the viewer, none where it stands where it was moved). A thing
-## still to rest is in nobody's way: it goes where its own place moves it after. A thing that rested where its set stood it
-## follows the surface under it, its Up lift over it (never below it); one stood in the air keeps its height, lowered by an Up
-## below 0 no further than onto what is under it (just over a top that cannot hold it), and slides aside from what rises through
-## it. How far over what its Up asked each stands, and how far lower it may go, is handed back on its entry (`raised`, `low`,
-## cm). What stood on a thing moved goes where it went, turned with it, and rests on whatever
-## is under it there. Built off the tree (a worker stands the set): no node it touches is in a tree.
+## climbs onto it (a candle onto a book, a pen onto a journal: of things as low, the wider rests first); where the top does not,
+## or a thing it overlaps rises into it - any of that thing in the height it would stand over its outline, however thin either is
+## ([method _solid_in]) - it slides to the nearest spot where it rests (a book onto a candle), and where none is near, stands
+## where it was moved - never lifted onto what it is in. One whose place says `stays` is never slid aside: it rests where it was
+## moved, through what is there if it must. How far each was slid is handed back on its entry (`slid`: meters across and toward
+## the viewer, none where it stands where it was moved). A thing still to rest is in nobody's way: it goes where its own place
+## moves it after. A thing that rested where its set stood it follows the surface under it, its Up lift over it (never below it);
+## one stood in the air keeps its height, lowered by an Up below 0 no further than onto what is under it (just over a top that
+## cannot hold it), and slides aside from what rises through it. How far over what its Up asked each stands, and how far lower it
+## may go, is handed back on its entry (`raised`, `low`, cm). What stood on a thing moved goes where it went, turned with it, and
+## rests on whatever is under it there. Built off the tree (a worker stands the set): no node it touches is in a tree.
 ##
 ## Test: tests/world/resting_unit.gd, tests/legacy/bespoke/rest_on_check.gd.
 
@@ -35,6 +35,11 @@ const FLAT := 0.5
 const IN := 0.85
 ## How far under the top a point of a foot may be and still bear on it (m).
 const HOLD := 0.012
+## Things whose feet are within this of each other's height stand as low as each other (m): of those the wider rests first, so
+## a pen moved over a journal climbs onto it, never the journal onto the pen. And the share of a thing thinner than two
+## [constant HOLD]s that is left out at its foot and its top where what rises into it is looked for.
+const LEVEL := 0.002
+const THIN := 0.25
 ## How high over the ground under it, or what it stood on, a thing moved onto another's top climbs (m): a pile on a table, never
 ## a shelf over its head or a room's ceiling.
 const CLIMB_MOST := 0.5
@@ -248,7 +253,7 @@ static func _moved3(pts: PackedVector3Array, by: Vector3) -> PackedVector3Array:
 ## (`hung`: on a wall, round a window) is moved, turned and sized as its place says and never rested, nor rested on. [param
 ## ground] is the set's ground (above). [param sunk]: every thing that stands in the ground under it is lifted out too (a set
 ## written by hand; a set a placer stood has rested its own). Each thing moved, set down or standing on one that was is rested
-## (the header), lowest first, then in the order handed; nothing else moves.
+## (the header), lowest first, of those as low ([constant LEVEL]) the wider first, then in the order handed; nothing else moves.
 static func rest_set(things: Array, root: Node3D, ground: Array, sunk := false) -> void:
 	if not sunk and not things.any(func(t: Dictionary) -> bool:
 			return bool(t.get("settle", false)) or not SetPlaces.place_of(t.get("place", {})).is_empty()):
@@ -336,7 +341,11 @@ func _rest_all(sunk: bool) -> void:
 	order.sort_custom(func(a: int, b: int) -> bool:
 		var la := float(_stood_of(a)["low"])
 		var lb := float(_stood_of(b)["low"])
-		return la < lb if absf(la - lb) > 1e-6 else a < b)
+		if absf(la - lb) > LEVEL:
+			return la < lb
+		var wa := (_stood_of(a)["bb"] as Rect2).get_area()
+		var wb := (_stood_of(b)["bb"] as Rect2).get_area()
+		return wa > wb if not is_equal_approx(wa, wb) else a < b)
 	for i: Variant in order:
 		_rest_one(int(i), todo)
 
@@ -523,14 +532,16 @@ func _rest_at(i: int, me: Dictionary, off: Vector2, skip: Dictionary, info: Dict
 	if foot <= y + HOLD and not held:
 		out["ok"] = false
 		return out
-	var hi := foot + float(info["tall"]) - HOLD
+	# (the heights it is looked at between: its own, less what bears at its foot and its top - of a thin thing, a share of it)
+	var skin := minf(HOLD, float(info["tall"]) * THIN)
+	var hi := foot + float(info["tall"]) - skin
 	for j in touched:
 		if j == sup:
 			continue
 		var sj := _shape(j)
-		if float(sj["high"]) <= foot + HOLD or float(sj["low"]) >= hi:
+		if float(sj["high"]) <= foot + skin or float(sj["low"]) >= hi:
 			continue
-		var solid := _solid_in(j, foot + HOLD, hi)
+		var solid := _solid_in(j, foot + skin, hi)
 		var hit := false
 		if solid.size() >= 3:
 			hit = Geo.within(outline, solid, -TOUCH)

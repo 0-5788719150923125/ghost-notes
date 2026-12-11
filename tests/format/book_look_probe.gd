@@ -16,14 +16,18 @@ extends Node
 ## session it plays: the rests it gives the voice in it): no sources, no citations. `--length S` gives the show a length (bookends
 ## included) and `--intro S` its intro and `--outro S` its outro, as a take would: the format then sees its end coming (a pop-up
 ## book closes its cover before it); `--focus S` has the picture come into focus over its first S seconds, as the Director draws
-## it. `--design <popup.json>` stands a pop-up book's spreads as that design says (its layers' pictures stood in by `--image`,
-## `--popup` and `--cover` as the script's are). `--opens 1` starts the book closed and opens it whatever its definition says
-## (`--opens 0` lies it open): the notebook's cover is seen so. `--citations inline|footnotes|off`, `--marks numbers|letters` and
-## `--references hidden|printed` set the pages' rows as a note does (the document's `parts`), as do `--make <prop.json>` (that
-## prop kept in a library of the probe's own, tests/legacy/bespoke/probe_make.gd, plays the book and the desk's books) and
-## `--things a,b` (what is on a pop-up book's desk) and `--top made=stone,wood=#7f8a92` (the desk itself, [DeskMake]);
-## `--stand a.prop.json,b.prop.json` keeps those props there too, each one of the things the format's set stands only once an
-## episode describes it (the first such thing its set writes: a study's desk things).
+## it, and `--opening title` (or `blur`) opens it so through its intro ([Openings]; set for the run, never saved). `--design
+## <popup.json>` stands a pop-up book's spreads as that design says (its layers' pictures stood in by `--image`, `--popup` and
+## `--cover` as the script's are). `--opens 1` starts the book closed and opens it whatever its definition says (`--opens 0` lies
+## it open): the notebook's cover is seen so. `--citations inline|footnotes|off`, `--marks numbers|letters` and `--references
+## hidden|printed` set the pages' rows as a note does (the document's `parts`), as do `--make <prop.json>` (that prop kept in a
+## library of the probe's own, tests/legacy/bespoke/probe_make.gd, plays the book and the desk's books) and `--things a,b` (what
+## is on a pop-up book's desk) and `--top made=stone,wood=#7f8a92` (the desk itself, [DeskMake]); `--stand
+## a.prop.json,b.prop.json` keeps those props there too, each one of the things the format's set stands only once an episode
+## describes it (the first such thing its set writes: a study's desk things); `--own <own.json>` stands an episode's own makes
+## instead, from the author's library as it is. `--scene 1` (or a thing's name) then says the set as an agent placing its things
+## reads it ([SceneLook]) and saves its pictures beside the others (`<out>_scene/`), through the show's own eye too; `--scene-at
+## S` asks the whole-scene Refine's look for the camera S seconds in as well.
 ##
 ## `--audit 1` (a book a pen writes: the notebook) renders nothing: every line's pen against its voice ([method PenPace.audit])
 ## - how far behind and ahead of the words, its quickest pace, how often its pace jumps, how long it crawls - for voices of
@@ -75,6 +79,11 @@ var _moment_names := {}  # show time -> its name
 var _cites := {}        # what the note sets of how the pages print its citations: {citations, citation_marks, references}
 var _make := ""         # a .prop.json kept in the probe's own library, playing the book and the desk's books
 var _stand := ""        # .prop.json files kept there too, each one of the things the set stands once an episode describes it
+var _scene := false    # the set as an agent placing its things sees it ([SceneLook]): its report said, its pictures saved
+var _scene_at := -1.0   # ...and through the show's camera this many seconds into the video too (`--scene-at S`)
+var _scene_of := ""    # ...asked about this thing (a name a place is written under)
+var _opening := Openings.DEFAULT    # what the picture does through the intro ([Openings])
+var _own := ""          # an episode's own.json: its set's makes stand, from the author's library
 var _things: Variant = null  # what is on the desk (a pop-up book's), as the Props card ticks it
 var _top := {}          # the desk itself as the Props card sets it ([DeskMake])
 var _eye := Vector3.INF      # `--eye x,y,z`: photograph from here instead (meters from the book's middle)
@@ -103,6 +112,8 @@ func _run() -> void:
 			"--cover": _cover = args[i + 1]
 			"--length": _length = float(args[i + 1])
 			"--intro": _intro = float(args[i + 1])
+			"--scene-at": _scene_at = float(args[i + 1])
+			"--opening": _opening = Openings.known(args[i + 1])
 			"--focus": _focus = float(args[i + 1])
 			"--outro": _outro = float(args[i + 1])
 			"--design": _design = args[i + 1]
@@ -120,6 +131,10 @@ func _run() -> void:
 			"--references": _cites["references"] = args[i + 1]
 			"--make": _make = args[i + 1]
 			"--stand": _stand = args[i + 1]
+			"--own": _own = args[i + 1]
+			"--scene":
+				_scene = true
+				_scene_of = "" if args[i + 1] == "1" else args[i + 1]
 			"--things": _things = Array(String(args[i + 1]).split(",", false))
 			"--top": _top = ProbeMake.fields_of(args[i + 1])
 			"--eye": _eye = _vec3(args[i + 1])
@@ -186,6 +201,7 @@ func _run() -> void:
 		pf.intro_hold = _intro
 		pf.outro_hold = _outro
 		pf.camera = Director.camera
+		pf.opening = _opening
 		format.feed = pf
 
 	var subs: Subtitles = preload("res://src/show/subtitles.gd").new()
@@ -199,6 +215,11 @@ func _run() -> void:
 			if voices[who] is Dictionary and not String((voices[who] as Dictionary).get("ink", "")).is_empty():
 				inks[who] = String(voices[who]["ink"])
 	subs.document = {"source": body, "inks": inks}
+	# (the note's name and byline, as an opening's title shows them)
+	for k: String in ["title", "byline"]:
+		var said := FrontMatter.field_of(FileAccess.get_file_as_string(_doc), k)
+		if not said.is_empty():
+			subs.document[k] = said
 	# the note's Environment, as its card hands it to the reading
 	var env: Variant = (FrontMatter.read_block(body).data as Dictionary).get("environment")
 	if env is Dictionary:
@@ -229,8 +250,22 @@ func _run() -> void:
 		var c := ProbeMake.keep(path, not (choice.is_empty() and stands.is_empty()))
 		if not c.is_empty():
 			stands[SetPart.free_key(_format, asked, stands)] = c
+	# ...or by the makes an episode keeps of its own (its `own.json`), from the author's library as it is
+	var own: Variant = JSON.parse_string(FileAccess.get_file_as_string(_own)) if not _own.is_empty() else null
+	if own is Dictionary and (own as Dictionary).get("rows") is Dictionary and ((own as Dictionary)["rows"] as Dictionary).get(
+			"set.makes") is Dictionary:
+		stands = (own["rows"] as Dictionary)["set.makes"]
 	if not stands.is_empty():
 		parts["set"] = {"makes": stands}
+		# ...each where the episode keeps it placed (its `things`, the `moved` facet)
+		var placed := {}
+		if own is Dictionary and (own as Dictionary).get("things") is Dictionary:
+			for k: Variant in (own["things"] as Dictionary):
+				var th: Variant = (own["things"] as Dictionary)[k]
+				if th is Dictionary and (th as Dictionary).get("moved") is Dictionary:
+					placed[String(k)] = (th as Dictionary)["moved"]
+		if not placed.is_empty():
+			(parts["set"] as Dictionary)["places"] = placed
 	if not parts.is_empty():
 		subs.document["parts"] = parts
 	if not _design.is_empty():
@@ -330,6 +365,33 @@ func _run() -> void:
 		bv._slot_state[0] = ""
 	if _track:
 		_say_track()
+	if _scene:
+		var shown := Director.shown_format()
+		var sp: SetPart = shown.part_by("set") as SetPart if shown != null else null
+		if sp != null:
+			var block := {"makes": sp.setting("makes"), "places": sp.setting("places")}
+			var makes := SetPart.makes_of(block)
+			var seen: Dictionary = await SceneLook.look(_format, makes,
+				SetPlaces.places_of(block, SetPlaces.place_names(sp.settings, makes)), sp.handed(), _scene_of, _out + "_scene",
+				# (through the show's own eye as the last picture above has it)
+				[shown.show_eye().merged({"name": "now", "moment": Clock.text(Director.show_time()), "length": "?"})])
+			print("book_look_probe: the scene as an agent sees it\n%s\nbook_look_probe: scene views %s"
+				% [String(seen["report"]), str(seen["views"])])
+			# ...and as the Props card's whole-scene Refine works on it ([WorldProps], [SceneTools]): the first thing placed by
+			# where its middle is to stand, and the set looked at again
+			var rows := WorldRows.for_note({"format": _format}) as WorldRows
+			add_child(rows)
+			rows.apply({"parts": {"set": {"makes": makes}}})
+			var sc: Dictionary = rows._props._scene()
+			var things: Array = (sc["things"] as Callable).call()
+			if not things.is_empty():
+				var first := String((things[0] as Dictionary)["name"])
+				var did: Dictionary = await (sc["place_all"] as Callable).call({first: {"to": [-30.0, 22.0], "turn": 25.0}})
+				var after: Dictionary = await (sc["look"] as Callable).call(first, _out + "_scene_after", _scene_at)
+				print("book_look_probe: %d things; %s placed to [-30, 22]: %s, now %s\n%s\nbook_look_probe: after views %s" % [
+					things.size(), first, str(did), JSON.stringify(rows.place_of(first)), String(after.get("report", "")),
+					str(after.get("views", []))])
+			rows.queue_free()
 	print("book_look_probe: done, %d flat" % _flat)
 	Spectrum.virtual_clock = -1.0
 	Director.hold(false)

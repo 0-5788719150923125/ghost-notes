@@ -20,7 +20,10 @@ extends "res://tests/unit_ok_case.gd"
 ## - one with nowhere near to go stays where it is moved, on the floor, never lifted onto a thing through it, however low
 ##   (control: a narrower one slides aside, clear of it);
 ## - a thing beside another's top, its foot over none of it (a camera stood at a tripod's head), stays where it stood as that
-##   moves (control: the same thing stood on the top goes with it).
+##   moves (control: the same thing stood on the top goes with it);
+## - of two things as low moved to one spot the wider rests first, so a pen lies on a journal whichever was handed first
+##   (control: with no journal, on the floor); a thin thing moved over one its foot's points miss slides aside (control: moved
+##   beside it, it stands where it was moved).
 ##
 ##   a unit of tests/world/world_units_check.gd (`-- --only=resting_unit`)
 
@@ -39,6 +42,7 @@ func _init() -> void:
 	_check_still_to_rest()
 	_check_nowhere()
 	_check_apart()
+	_check_thin()
 	print("resting_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(0 if _fails == 0 else 1)
 
@@ -263,6 +267,42 @@ func _check_apart() -> void:
 	_ok(c2.position.is_equal_approx(Vector3(0.5, 1.2, 0.0)),
 		"control: stood on the tripod's head, it goes with it (%s)" % str(c2.position))
 	on.free()
+
+
+## A pen and a journal moved to one spot, the pen handed first and a hair lower: the pen on the journal's cover. And a journal
+## moved over a pen lying where none of its foot's points fall: aside, clear of it.
+func _check_thin() -> void:
+	var journal_size := Vector3(0.16, 0.02, 0.22)
+	var pen_size := Vector3(0.14, 0.015, 0.012)
+	var root := Node3D.new()
+	var pen := _box(root, pen_size, Vector3(-0.4, -0.0001, 0.0))
+	var journal := _box(root, journal_size, Vector3(0.4, 0.0, 0.0))
+	Resting.rest_set([{"node": pen, "place": {"x": 40.0, "turn": 30.0}}, {"node": journal, "place": {"x": -40.0}}], root, FLOOR)
+	_ok(absf(_low(pen) - journal_size.y) < 0.002 and absf(_low(journal)) < 0.001 and absf(pen.position.x) < 0.001
+		and absf(journal.position.x) < 0.001,
+		"of two things as low moved to one spot the wider rests first: the pen lies on the journal (%.1f cm up), not in it"
+			% (_low(pen) * 100.0))
+	root.free()
+	var bare := Node3D.new()
+	var lone := _box(bare, pen_size, Vector3(-0.4, -0.0001, 0.0))
+	Resting.rest_set([{"node": lone, "place": {"x": 40.0, "turn": 30.0}}], bare, FLOOR)
+	_ok(absf(_low(lone)) < 0.001, "control: with no journal there, the pen lies on the floor (%.1f cm up)" % (_low(lone) * 100.0))
+	bare.free()
+	var over := Node3D.new()
+	var rod := _box(over, pen_size, Vector3(0.0, 0.0, 0.05))
+	var j2 := _box(over, journal_size, Vector3(0.5, 0.0, 0.0))
+	var put := {"node": j2, "place": {"x": -50.0}}
+	Resting.rest_set([{"node": rod}, put], over, FLOOR)
+	_ok(put.get("slid") is Vector2 and absf(_low(j2)) < 0.001 and not Geo.within(_outline(j2), _outline(rod), -Resting.TOUCH),
+		"a thin thing moved over one its foot's points miss slides aside, clear of it (slid %s)" % str(put.get("slid", "-")))
+	over.free()
+	var beside := Node3D.new()
+	_box(beside, pen_size, Vector3(0.0, 0.0, 0.3))
+	var j3 := _box(beside, journal_size, Vector3(0.5, 0.0, 0.0))
+	var by := {"node": j3, "place": {"x": -50.0}}
+	Resting.rest_set([{"node": beside.get_child(0)}, by], beside, FLOOR)
+	_ok(not by.has("slid") and absf(j3.position.x) < 0.001, "control: moved beside the pen, it stands where it was moved")
+	beside.free()
 
 
 # --- fixtures and measures -----------------------------------------------------------------------------------------------

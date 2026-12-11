@@ -3927,7 +3927,8 @@ func _reader_name() -> String:
 ## spells it; a cue naming anyone else is taken out, and its words stay with whoever was speaking (otherwise a writer's invented
 ## name would become a new voice in the show's document). A cue naming the reader by the show's own name for it ([param reader])
 ## hands the line back to the reader.
-## A reader writes words and the voice's marks - a delivery, a hesitation, a change of speaker - and nothing else (next/notes.md
+## A reader writes words and the voice's marks - a delivery, a hesitation, a change of speaker, how a word is said (`say:`, read
+## by the episode's reading wherever it stands in the script) - and nothing else (next/notes.md
 ## step 9): every other comment in a reply goes, a table mark above all (`<!-- table: draw 2 -->` would be parsed as an action
 ## when the script is composed - [method CardReading.parse] reads every own-line mark - and deal a card nobody drew; the table's
 ## actions are the producer's to write, [method CardReading.compose]).
@@ -3938,7 +3939,7 @@ func _reader_name() -> String:
 static func voice_marks_only(text: String, acts: Array = [], marks := "") -> String:
 	var keep := [Manuscript._rx(Manuscript.DELIVERY), Manuscript._rx(Manuscript.DELIVERY_END),
 		Manuscript._rx(Manuscript.HESITATION),
-		Manuscript._rx(Manuscript.SPEAKER), Manuscript._rx(CardReading.QUIET_MARK)]
+		Manuscript._rx(Manuscript.SPEAKER), Manuscript._rx(CardReading.QUIET_MARK), Manuscript._rx(Manuscript.SAY)]
 	# ...and the marks the episode's format lets its reader write ([method _format_marks]: the studio's acts)
 	if not marks.is_empty():
 		keep.append(Manuscript._rx(marks))
@@ -4033,8 +4034,16 @@ static func clean_spoken(text: String, acts: Array = [], marks := "") -> String:
 			continue
 		keep.append(l)
 	t = "\n".join(keep)
-	# (...a bracket round a direction goes; one round a single letter is the letter's name said, `[a]` - TextNorm's `letter`)
-	t = Manuscript._rx("\\[(?![A-Za-z]\\])[^\\]]*\\]").sub(t, "", true)
+	# (...a bracket round a direction goes; one round a single letter is the letter's name said, `[a]` - TextNorm's `letter` -
+	# and one round a word's phonemes is the word said so, `[K AE T]`: [method Phonemes.spells_phones])
+	var kept := ""
+	var from := 0
+	for m in Manuscript._rx("\\[(?![A-Za-z]\\])([^\\]]*)\\]").search_all(t):
+		kept += t.substr(from, m.get_start() - from)
+		if Phonemes.spells_phones(m.get_string(1)):
+			kept += m.get_string()
+		from = m.get_end()
+	t = kept + t.substr(from)
 	# (`**word**` stays as written: it is the harder of the two stresses, and shown in bold)
 	t = t.replace("\u2014", " - ").replace("\u2013", " - ")
 	t = Manuscript._rx("[ \\t]{2,}").sub(t, " ", true)

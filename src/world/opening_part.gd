@@ -1,14 +1,17 @@
 extends FormatPart
 class_name OpeningPart
 
-## OpeningPart - how a format with a world of its own opens and closes (next/formats_as_data.md; the Intro & outro card's opening,
-## [Openings], drawn as [ShowOpening] says): the show's name over the world thrown out of focus ([TitleCard], [IntroBlur], the
-## eye's focus pulled in as the first word comes), the picture brought up over `fade_up` seconds and down to black over the outro
-## from the end of the last word ([method Openings.fade_out]) - so it owns the whole-show fade. When the words come is the part's
-## that follows them (the format's [method Format.words_followed]); the name and byline are the document's `title` and `byline`. A
-## format whose opening is its own (or a part of it) says so by answering `opening_held_at()` (where the settle before it begins).
-## Else the spine's ([SpineState]) has it, and where the close begins, the focus pull as the black has it and its own blacks over
-## the fades.
+## OpeningPart - how a format opens and closes (next/formats_as_data.md; the Intro & outro card's opening, [Openings], drawn as
+## [ShowOpening] says): the show's name over the picture thrown out of focus ([TitleCard], [IntroBlur], the eye's focus pulled in
+## as the first word comes), and, where it has the whole-show fade (`own_fade`), the world brought up over `fade_up` seconds and
+## down to black over the outro from the end of the last word ([method Openings.fade_out]). When the words come is the part's that
+## follows them (the format's [method Format.words_followed]); a show that follows no words opens as its intro's hold ends. The
+## name and byline are the document's `title` and `byline`. A format whose opening is its own (or a part of it) says so by
+## answering `opening_held_at()` (where the settle before it begins). Else the spine's ([SpineState]) has it, and where the close
+## begins, the focus pull as the black has it and its own blacks over the fades.
+##
+## EVERY FORMAT HAS ONE: a definition that writes none is given the plain one, which fades nothing itself ([method
+## Format._opened]).
 ##
 ## Test: tests/studio/studio_script_check.gd (the title waits for the first word, the close for the last).
 
@@ -20,6 +23,8 @@ const FIELDS := {
 	"ink": {"label": "Ink", "type": "color", "default": "#ede6db", "blurb": "The name's color."},
 	"fade_up": {"label": "Fade up", "type": "seconds", "default": 1.2,
 		"blurb": "How long the picture takes to come up from black."},
+	"own_fade": {"label": "Fades the world", "type": "toggle", "default": true,
+		"blurb": "It has the whole-show fade: the world's brightness up from black and down to it. Off: the fade is whatever else has it (another part's, else the Director's), and this draws the name and the focus pull alone."},
 }
 
 var _blur: IntroBlur = null
@@ -66,7 +71,7 @@ func opening_title() -> TitleCard:
 
 
 func owns_bookend() -> bool:
-	return true
+	return bool(setting("own_fade"))
 
 
 func bind_captions(subs: Variant) -> bool:
@@ -94,10 +99,13 @@ func advance(_features: Variant, _delta: float, _bookend: float) -> void:
 	_read_document()
 	var t := maxf(format.feed.show_time(), 0.0)
 	var now := show_now(t)
-	if format.world_env != null:
+	if not _settings_taken:
+		_take_settings()
+	if _own_fade and format.world_env != null:
 		format.world_env.adjustment_brightness = brightness_at(t, now)
-	var attrs: CameraAttributesPractical = format.world_camera.attributes as CameraAttributesPractical if format.world_camera \
-		!= null else null
+	# (the lens's own pull only where the world is this part's to fade: another's camera keeps its depth of field)
+	var attrs: CameraAttributesPractical = format.world_camera.attributes as CameraAttributesPractical if _own_fade \
+		and format.world_camera != null else null
 	ShowOpening.lens(focus_at(now), _blur, attrs)
 	_title.alpha = title_alpha_at(now)
 	_title.fisheye = format.feed.fisheye()
@@ -127,6 +135,7 @@ func brightness_at(t: float, now: float) -> float:
 func _take_settings() -> void:
 	_settings_taken = true
 	_fade_up = float(setting("fade_up"))
+	_own_fade = bool(setting("own_fade"))
 
 
 func settings_changed() -> void:
@@ -135,6 +144,7 @@ func settings_changed() -> void:
 
 var _settings_taken := false
 var _fade_up := 0.0
+var _own_fade := true
 
 
 ## Where the opening's settle begins: the format's own where it holds it (a desk's, a letter's, a table's), else the spine's.
@@ -159,7 +169,11 @@ func title_alpha_at(now: float) -> float:
 ## Where the opening's settle before the first word begins (show time, s): INF until the first word is heard.
 func opening() -> float:
 	var follower := format.held_words().follower
-	if follower == null or follower.said0.is_empty() or follower.said0[0] == ReadingFollower.NO_TIME:
+	if follower == null:
+		# (no words are followed: a show of scenes opens as its intro's hold ends)
+		var lead := format.feed.lead()
+		return lead - Openings.settle(lead)
+	if follower.said0.is_empty() or follower.said0[0] == ReadingFollower.NO_TIME:
 		return INF
 	return follower.said0[0] - Openings.settle(follower.said0[0])
 

@@ -755,7 +755,7 @@ func _check_places() -> void:
 		and is_equal_approx(snappedf(lens_up, 0.001), 0.1)
 		and is_equal_approx(snappedf(ear_left, 0.001), -0.05), "the camera moved up moves alone with its lens, the tripod staying (%.3f, %.3f, %.3f m); the microphone moved carries the ear (%.3f m)" % [cam_up, tri_up, lens_up, ear_left])
 	var gap_of := func(b: Dictionary) -> float:
-		return SetScene.gap(SetPlaces.box_of(((b["rigs"] as Dictionary)["camera"] as PropRig).node),
+		return SceneLook.gap(SetPlaces.box_of(((b["rigs"] as Dictionary)["camera"] as PropRig).node),
 			SetPlaces.box_of(((b["rigs"] as Dictionary)["tripod"] as PropRig).node))
 	var lowered := SetPart.build_of("studio", makes, {"camera": {"y": -3.0}})
 	var raised := SetPart.build_of("studio", makes, {"camera": {"y": 3.0}})
@@ -774,9 +774,9 @@ func _check_places() -> void:
 		and said.contains("THE CAMERA'S LENS") and said.contains("the viewer's eye: seen across"),
 		"the scene's report measures the camera on the tripod's head, says where the show is recorded from and where each thing falls through it")
 	var ahead := Transform3D(Basis.IDENTITY, Vector3.ZERO)
-	var mid := SetScene.framed(AABB(Vector3(-0.1, -0.1, -2.1), Vector3(0.2, 0.2, 0.2)), ahead, 28.0, 16.0 / 9.0)
-	var behind := SetScene.framed(AABB(Vector3(-0.1, -0.1, 1.0), Vector3(0.2, 0.2, 0.2)), ahead, 28.0, 16.0 / 9.0)
-	var left := SetScene.framed(AABB(Vector3(-3.0, -0.1, -2.1), Vector3(0.2, 0.2, 0.2)), ahead, 28.0, 16.0 / 9.0)
+	var mid := SceneLook.framed(AABB(Vector3(-0.1, -0.1, -2.1), Vector3(0.2, 0.2, 0.2)), ahead, 28.0, 16.0 / 9.0)
+	var behind := SceneLook.framed(AABB(Vector3(-0.1, -0.1, 1.0), Vector3(0.2, 0.2, 0.2)), ahead, 28.0, 16.0 / 9.0)
+	var left := SceneLook.framed(AABB(Vector3(-3.0, -0.1, -2.1), Vector3(0.2, 0.2, 0.2)), ahead, 28.0, 16.0 / 9.0)
 	_ok(bool(mid["seen"]) and absf(float(mid["x"])) < 0.01 and absf(float(mid["y"])) < 0.01 and float(mid["tall"]) > 0.15
 		and String(behind["off"]) == "behind it" and String(left["off"]) == "left of the frame",
 		"a thing's framing: straight ahead, in the middle and filling its share (%s); behind, and off to the left, said so"

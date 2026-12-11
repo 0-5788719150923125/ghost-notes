@@ -118,18 +118,26 @@ vec2 profile(float s) {
 // how many steps the roll's length is measured in
 const int ROLL_STEPS = 16;
 
-// The paper rolling into the binding: met upright at the spine, out to flat over CURL_INTO, a quarter of an ellipse as tall as the
-// leaf's block stands over the spine - never a sharp V at the seam. Where the paper s from the spine lies across it (0 the spine,
-// 1 where it lies flat), BY THE PAPER'S OWN LENGTH: what is printed on a page goes down into the crease with its paper, as a sheet
-// printed flat and then bound does, never smeared up the roll's wall.
-float roll_at(float s) {
-	float want = clamp(s / CURL_INTO, 0.0, 1.0);
+// The roll's length, a step's share each: a quarter of an ellipse CURL_INTO across and as tall as the leaf's block stands over
+// the spine.
+float roll_whole() {
 	float tall = abs(base_y - spine_y);
 	float whole = 0.0;
 	for (int i = 0; i < ROLL_STEPS; i++) {
 		float u = (float(i) + 0.5) / float(ROLL_STEPS) * 1.5707963;
 		whole += length(vec2(CURL_INTO * sin(u), tall * cos(u)));
 	}
+	return whole;
+}
+
+// The paper rolling into the binding: met upright at the spine, out to flat over CURL_INTO, a quarter of an ellipse as tall as the
+// leaf's block stands over the spine - never a sharp V at the seam. Where the sheet's point s from the spine lies across it (0
+// the spine, 1 where it lies flat), evenly along the roll's length. WHAT IS PRINTED THERE IS ANOTHER MATTER: the roll of a thick
+// block is longer than the paper that lies flat over it, so the print is laid by the paper's own length (vertex, `printed`).
+float roll_at(float s) {
+	float want = clamp(s / CURL_INTO, 0.0, 1.0);
+	float tall = abs(base_y - spine_y);
+	float whole = roll_whole();
 	float goal = want * whole;
 	float run = 0.0;
 	for (int i = 0; i < ROLL_STEPS; i++) {
@@ -168,6 +176,14 @@ void vertex() {
 	vec3 nrm = normalize(cross(vec3(0.0, 0.0, 1.0), tan3));
 	if (side < 0.0) nrm = -nrm;
 	NORMAL = nrm;
+	// THE PRINT KEEPS ITS SIZE DOWN THE ROLL: paper lies along it by its own length, measured back from where the leaf goes flat,
+	// so a letter there is as wide as one on the flat page, and the foot of a tall roll - more paper than the page has - is the
+	// page's bare inner edge (the texture's edge, held), bound into the spine.
+	if (s < CURL_INTO) {
+		float printed = CURL_INTO - (CURL_INTO - s) * roll_whole() * 1.5707963 / float(ROLL_STEPS) / CURL_INTO;
+		float u = printed / (1.0 + ext);
+		UV.x = side > 0.0 ? u : 1.0 - u;
+	}
 }
 
 // A small box filter over the pixel's footprint. Page targets have no mipmaps, and printed
@@ -1069,6 +1085,8 @@ static func leaf_rise(s: float, base: float) -> float:
 
 ## How far from the spine a leaf rolls into the binding (page widths): [constant LEAF_SHADER]'s `CURL_INTO`.
 const CURL_INTO := 0.12
+## How far past the spine a leaf starts, along its own way (page widths): [LeafLine]'s `PAST_SPINE`.
+const PAST_SPINE := 0.006
 
 
 var _gutter_l: MeshInstance3D = null
@@ -1080,27 +1098,39 @@ const GUTTER_UNDER := 0.002
 const GUTTER_TOP_UNDER := 0.004
 ## The gutter's dark: what shows of its block between two leaves, the binding's shadow.
 const GUTTER_TONE := Color(0.30, 0.22, 0.15)
-## How many steps the gutter's block takes across, following the leaves' curve.
-const GUTTER_STEPS := 10
+## How many steps the gutter's block takes across, following the leaves' curve; how far it runs on over the page block's end (the
+## book's units: past the round of a make's block's edges, which would show between the two as a groove), and how far its head
+## and tail stand out from the block's, so the two never fight for one surface where they lap.
+const GUTTER_STEPS := 28
+const GUTTER_LAP := 0.014
+const GUTTER_OUT := 0.00015
 
 
-## The gutter's block on side [param side] (-1 left, 1 right) from the spine out to [param reach] across, under a leaf resting
-## at [param base]: its head and tail, each the profile from the leaves' curve ([constant LEAF_SHADER]'s rise) a hair under them
-## down to [constant FLOOR_Y], at either end of the page's depth. Null where there is no gap to fill. Pure.
+## The gutter's block on side [param side] (-1 left, 1 right) from the spine out to [param reach] across and a lap over the page
+## block's end there, under a leaf resting at [param base]: its head and tail, each the profile from the leaves' curve ([constant
+## LEAF_SHADER]'s rise, where the leaf lies: [constant PAST_SPINE] toward the spine) a hair under them down to [constant FLOOR_Y],
+## at either end of the page's depth. Null where there is no gap to fill. Pure.
 static func gutter_mesh(side: float, reach: float, base: float) -> ArrayMesh:
 	if reach <= 1e-4:
 		return null
 	var half_z := BLOCK.z * 0.5
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# (cut by the roll's own turn, finest where it stands upright at the spine: cut evenly across, its chords there leave the
+	# leaf's curve by more than lies between the two, and the gutter's dark shows along it)
 	var tops := PackedVector2Array()
 	for i in GUTTER_STEPS + 1:
-		var sx := reach * float(i) / float(GUTTER_STEPS)
-		var y := leaf_rise(sx, base) - GUTTER_UNDER
-		tops.append(Vector2(side * sx, maxf(y, FLOOR_Y + 0.0005)))
+		var sx := minf(CURL_INTO * (1.0 - cos(float(i) / float(GUTTER_STEPS) * PI * 0.5)), reach)
+		# (where the leaf itself lies: a hair past the spine, [constant PAST_SPINE])
+		tops.append(Vector2(side * (sx - PAST_SPINE), maxf(leaf_rise(sx, base) - GUTTER_UNDER, FLOOR_Y + 0.0005)))
+		if sx >= reach:
+			break
+	# ...and on over the page block's end, so no groove shows where the two meet
+	tops.append(Vector2(side * (reach + GUTTER_LAP), maxf(leaf_rise(reach + GUTTER_LAP, base) - GUTTER_UNDER, FLOOR_Y + 0.0005)))
+	half_z += GUTTER_OUT
 	# its head and tail: the profile down to the boards
 	for z: Variant in [-half_z, half_z]:
-		for i in GUTTER_STEPS:
+		for i in tops.size() - 1:
 			var a := tops[i]
 			var b := tops[i + 1]
 			_quad(st, Vector3(a.x, FLOOR_Y, z), Vector3(b.x, FLOOR_Y, z), Vector3(b.x, b.y, z), Vector3(a.x, a.y, z),
@@ -1111,7 +1141,7 @@ static func gutter_mesh(side: float, reach: float, base: float) -> ArrayMesh:
 	# lifting to turn) it is the gutter's shadow that shows, never the boards' cloth
 	var top := SurfaceTool.new()
 	top.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in GUTTER_STEPS:
+	for i in tops.size() - 1:
 		var a := tops[i] - Vector2(0.0, GUTTER_TOP_UNDER)
 		var b := tops[i + 1] - Vector2(0.0, GUTTER_TOP_UNDER)
 		_quad(top, Vector3(a.x, a.y, -half_z), Vector3(b.x, b.y, -half_z), Vector3(b.x, b.y, half_z), Vector3(a.x, a.y, half_z),

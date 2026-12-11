@@ -95,8 +95,25 @@ static func _read_all() -> Dictionary:
 		if row.has("set"):
 			row["parts"] = (Data.read("sets", String(row["set"])).get("parts", []) as Array).duplicate(true) + row["parts"]
 		row.merge(SCRIPTED.get(String(e[1]), {}), true)
+		_opened(row)
 		out[String(e[1])] = row
 	return out
+
+
+## EVERY FORMAT THAT TAKES SETTINGS OPENS AS ITS NOTE SAYS (the Intro & outro card's opening, [Openings]: the show's name over the
+## picture out of focus, which is also the video's thumbnail): a definition [param row] that writes no `opening` part is given
+## the plain one, which leaves the whole-show fade to whatever has it, and its `uses` names the opening. Nothing a new format has
+## to remember.
+static func _opened(row: Dictionary) -> void:
+	if bool(row.get("bare", false)):
+		return
+	var parts: Array = row.get("parts", []) if row.get("parts") is Array else []
+	if not parts.any(func(p: Variant) -> bool: return p is Dictionary and String((p as Dictionary).get("part", "")) == "opening"):
+		row["parts"] = parts + [{"part": "opening", "settings": {"own_fade": false}}]
+	var uses: Array = (row.get("uses", []) as Array).duplicate() if row.get("uses") is Array else []
+	if not uses.has("opening"):
+		uses.append("opening")
+	row["uses"] = uses
 
 
 ## Where a show in [param key]'s format shows its title whole without an opening that titles it, seconds past its intro hold:
@@ -1241,6 +1258,25 @@ func look_over(yaw: float, pitch: float, reach := 1.0, rise := 0.0) -> void:
 ## Whether the eye is looked over now ([method look_over]).
 func looked_over() -> bool:
 	return _look.active()
+
+
+## The show's own eye as the video has it now, in the world's own frame ([member world_root]): `{xf, fov, aspect}` - where it
+## stands and looks (a Transform3D), its lens (degrees tall) and how wide the picture is against its height. Under any look a
+## person laid over it ([method look_over]): what a render shows. {} where no camera of the world shows the format.
+func show_eye() -> Dictionary:
+	if world_camera == null or not is_instance_valid(world_camera) or not world_camera.is_inside_tree():
+		return {}
+	var global := world_camera.global_transform
+	if _look.active() and world_camera.transform.is_equal_approx(_look_shown):
+		global = global * world_camera.transform.affine_inverse() * _look_own
+	var size := world_camera.get_viewport().get_visible_rect().size
+	var aspect := size.x / maxf(size.y, 1.0)
+	var fov := world_camera.fov
+	if world_camera.keep_aspect == Camera3D.KEEP_WIDTH:
+		fov = rad_to_deg(2.0 * atan(tan(deg_to_rad(fov) * 0.5) / maxf(aspect, 0.01)))
+	var frame := world_root.global_transform if world_root != null and is_instance_valid(world_root) \
+		and world_root.is_inside_tree() else Transform3D.IDENTITY
+	return {"xf": frame.affine_inverse() * global, "fov": fov, "aspect": aspect}
 
 
 ## Where the world's eye was drawn from, the look over the show's own while looked over: a room cut away round it ([WorldPart]).

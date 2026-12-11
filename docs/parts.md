@@ -57,7 +57,9 @@ Source: [src/world/states_part.gd](../src/world/states_part.gd)
 
 _How it opens and closes: the show's name over the world out of focus, the focus pulled in, up from black and down to it._
 
-OpeningPart - how a format with a world of its own opens and closes (next/formats_as_data.md; the Intro & outro card's opening, `Openings`, drawn as `ShowOpening` says): the show's name over the world thrown out of focus (`TitleCard`, `IntroBlur`, the eye's focus pulled in as the first word comes), the picture brought up over `fade_up` seconds and down to black over the outro from the end of the last word (`Openings.fade_out`) - so it owns the whole-show fade. When the words come is the part's that follows them (the format's `Format.words_followed`); the name and byline are the document's `title` and `byline`. A format whose opening is its own (or a part of it) says so by answering `opening_held_at()` (where the settle before it begins). Else the spine's (`SpineState`) has it, and where the close begins, the focus pull as the black has it and its own blacks over the fades.
+OpeningPart - how a format opens and closes (next/formats_as_data.md; the Intro & outro card's opening, `Openings`, drawn as `ShowOpening` says): the show's name over the picture thrown out of focus (`TitleCard`, `IntroBlur`, the eye's focus pulled in as the first word comes), and, where it has the whole-show fade (`own_fade`), the world brought up over `fade_up` seconds and down to black over the outro from the end of the last word (`Openings.fade_out`). When the words come is the part's that follows them (the format's `Format.words_followed`); a show that follows no words opens as its intro's hold ends. The name and byline are the document's `title` and `byline`. A format whose opening is its own (or a part of it) says so by answering `opening_held_at()` (where the settle before it begins). Else the spine's (`SpineState`) has it, and where the close begins, the focus pull as the black has it and its own blacks over the fades.
+
+EVERY FORMAT HAS ONE: a definition that writes none is given the plain one, which fades nothing itself (`Format._opened`).
 
 Test: tests/studio/studio_script_check.gd (the title waits for the first word, the close for the last).
 
@@ -67,6 +69,7 @@ Test: tests/studio/studio_script_check.gd (the title waits for the first word, t
 | `italic` Byline face | `book_italic` | The face the byline is set in, by its key. |
 | `ink` Ink | `#ede6db` | The name's color. |
 | `fade_up` Fade up | `1.2` | How long the picture takes to come up from black. |
+| `own_fade` Fades the world | on | It has the whole-show fade: the world's brightness up from black and down to it. Off: the fade is whatever else has it (another part's, else the Director's), and this draws the name and the focus pull alone. |
 
 Named by: `letter`, `dispatch`, `table`, `desk`, `studio`.
 

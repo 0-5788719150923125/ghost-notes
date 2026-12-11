@@ -269,8 +269,8 @@ func _split_balance() -> void:
 
 
 ## The page block is filled in to the spine under the leaves' dip into the gutter: every point of its top lies under the leaves'
-## own curve and over the boards, it reaches from the spine to the block it meets, and its head and tail are closed (control: no
-## gap to fill, nothing built).
+## own curve (where a leaf lies, a hair past the spine) and over the boards, it reaches from the spine to a lap over the end of
+## the block it meets, and its head and tail are closed (control: no gap to fill, nothing built).
 func _gutter() -> void:
 	var base := BoundBookPart.FLOOR_Y + 0.03
 	var m := BoundBookPart.gutter_mesh(1.0, 0.32, base)
@@ -278,7 +278,7 @@ func _gutter() -> void:
 	var span := Vector2(INF, -INF)
 	var ends := {}
 	for v in (m.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array) if m != null else PackedVector3Array():
-		var curve := BoundBookPart.leaf_rise(v.x, base)
+		var curve := BoundBookPart.leaf_rise(v.x + BoundBookPart.PAST_SPINE, base)
 		under = under and v.y <= curve + 1e-5 and v.y >= BoundBookPart.FLOOR_Y - 1e-5
 		span = Vector2(minf(span.x, v.x), maxf(span.y, v.x))
 		ends[snappedf(v.z, 0.001)] = true
@@ -296,9 +296,11 @@ func _gutter() -> void:
 	var top_under := m != null and m.get_surface_count() == 2
 	if top_under:
 		for v in (m.surface_get_arrays(1)[Mesh.ARRAY_VERTEX] as PackedVector3Array):
-			top_under = top_under and v.y <= BoundBookPart.leaf_rise(absf(v.x), base) - BoundBookPart.GUTTER_TOP_UNDER + 1e-5
+			top_under = top_under and v.y <= BoundBookPart.leaf_rise(v.x + BoundBookPart.PAST_SPINE, base) \
+				- BoundBookPart.GUTTER_TOP_UNDER + 1e-5
 	_ok(top_under, "the gutter's dark top does not lie under the leaves by its margin, where a crack between them would show it")
-	_ok(m != null and under and absf(span.x) < 1e-5 and absf(span.y - 0.32) < 1e-5 and ends.size() == 2
+	_ok(m != null and under and absf(span.x + BoundBookPart.PAST_SPINE) < 1e-5
+		and absf(span.y - 0.32 - BoundBookPart.GUTTER_LAP) < 1e-5 and ends.size() == 2
 		and BoundBookPart.gutter_mesh(1.0, 0.0, base) == null,
 		"the gutter is not filled under the leaves' dip from the spine to the block, or something is built with no gap (%s, %s)"
 			% [str(span), str(ends.keys())])
