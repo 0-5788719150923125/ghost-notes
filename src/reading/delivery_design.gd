@@ -109,9 +109,11 @@ func about() -> Dictionary:
 	var shapes: Array = []
 	for k: Variant in DeliveryBank.SHAPES:
 		shapes.append({"key": k, "blurb": String(DeliveryBank.SHAPES[k]["blurb"])})
+	var rows := func(of: Dictionary) -> Array:
+		return of.keys().map(func(k: Variant) -> Dictionary: return {"key": k, "blurb": String(of[k]["blurb"])})
 	var blurb := DeliveryBank.blurb_of(name)
 	return {"title": title, "name": name, "about": blurb if not blurb.is_empty() else Rules.say("voice/delivery.own"),
-		"axes": axes, "acts": acts, "shapes": shapes, "words": String(words_of.call()) if words_of.is_valid() else ""}
+		"axes": axes, "acts": acts, "shapes": shapes, "pieces": rows.call(DeliveryCurves.OF), "places": rows.call(DeliveryCurves.AT), "words": String(words_of.call()) if words_of.is_valid() else ""}
 
 
 ## The draft heard ([DeliveryTools]' `hear`): [param words] ("" the Lab's) said with it and without. `{text}` or `{error}`, in
@@ -143,7 +145,7 @@ func hear(words: String) -> Dictionary:
 static func text_of(spec: Dictionary) -> String:
 	var out := {"axes": spec.get("axes", {}), "brake": spec.get("brake", {}), "shape": String(spec.get("shape", "")),
 		"acts": spec.get("acts", {}), "contours": spec.get("contours", {}), "emph": int(spec.get("emph", 0)),
-		"secs": spec.get("secs", {})}
+		"secs": spec.get("secs", {}), "curves": spec.get("curves", [])}
 	return JSON.stringify(out, "\t", false)
 
 
@@ -156,7 +158,7 @@ static func landed(text: String) -> Dictionary:
 	var d: Dictionary = j.data
 	var unknown: Array = []
 	for k: Variant in d:
-		if not String(k) in ["axes", "brake", "shape", "acts", "contours", "emph", "secs"]:
+		if not String(k) in ["axes", "brake", "shape", "acts", "contours", "emph", "secs", "curves"]:
 			unknown.append(String(k))
 	for k: Variant in (d.get("axes", {}) if d.get("axes") is Dictionary else {}):
 		if not DeliveryBank.AXES.has(String(k)):
@@ -169,6 +171,7 @@ static func landed(text: String) -> Dictionary:
 			unknown.append("rest " + String(k))
 	if not String(d.get("shape", "")).is_empty() and not DeliveryBank.SHAPES.has(String(d.get("shape", ""))):
 		unknown.append("shape " + String(d["shape"]))
+	unknown.append_array(DeliveryCurves.unknown_in(d.get("curves")))
 	var spec := DeliveryBank.spec_from(DeliveryBank.from_spec(d))
 	# a contour the designer drew is kept as drawn (from_spec held it to its bounds)
 	return {"spec": spec, "unknown": unknown}

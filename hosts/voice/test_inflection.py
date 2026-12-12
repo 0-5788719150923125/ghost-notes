@@ -303,16 +303,62 @@ def holding() -> None:
     check(float(loud[a + 2:b - 10].min()) > 10.0 and abs(float(loud[b - 1] - n[b - 1])) < 1.0,
           "a held vowel's energy does not stay up, or is not let down at its end")
     check(float(n[a + 2:b - 10].min()) < 1.0, "the plan does not die away (the control)")
-    check(bool(np.allclose(loud[:a - 3], n[:a - 3]) and np.allclose(loud[b:], n[b:]) and np.allclose(pitch[:a - 12], f0[:a - 12])),
+    check(bool(np.allclose(loud[:a - 3], n[:a - 3]) and np.allclose(loud[b:], n[b:]) and np.allclose(pitch[:a - 12],
+        f0[:a - 12])),
           "a hold moves what is outside it")
     again = inflection.holding({0: Mark(held=0.4)}, {0: (a, b, end)}, f0, n, f0, lead=4)
     check(bool(np.array_equal(again[0], pitch) and np.array_equal(again[1], loud)), "the same hold twice is not the same")
     up = 2.0 ** (np.linspace(0.0, 4.0, steps) / 12.0)
-    own, _ = inflection.holding({0: Mark(held=0.4, pitch=[(0.0, 0.0), (1.0, 4.0)])}, {0: (a, b, end)}, f0, n, f0, shaped=up)
+    own, _ = inflection.holding({0: Mark(held=0.4, pitch=[(0.0, 0.0), (1.0, 4.0)])}, {0: (a, b, end)}, f0, n, f0, shaped=up, own={0})
     check(float(own[b - 8]) > float(own[a + 8]), "a word's own contour is not drawn over its hold")
     check(inflection.holding({0: Mark(held=0.4)}, {0: (a, a + 2, a + 2)}, f0, n, f0) is None, "a sliver is held")
     d = inflection.drift(400, 3)
     check(abs(float(d.std()) - 1.0) < 0.01 and float(np.abs(np.diff(d)).mean()) < 0.5, "the drift jitters")
+
+
+def placed() -> None:
+    """A delivery's curves (`curves`): each on its own place of the word."""
+    c = words("are you everyone?")
+    up = [[0.0, 0.0], [0.4, 4.0], [1.0, 4.0]]
+    c[2]["curves"] = [{"at": "last", "points": up, "flatten": 1.0, "hold": 0.2}]
+    m = inflection.plan(c, True)[2]
+    check(not m.pitch and m.voice and m.held == 0.2 and m.held_at == inflection.LAST_VOWEL and m.pitched() and m.reads_plan(),
+          "a curve on a question's last syllable stands in the rule's place, voiced and held")
+    c[2]["curves"] = [{"at": "word", "points": [[0, 1.0], [1, 1.0]], "wide": True}]
+    check(bool(inflection.plan(c, True)[2].pitch), "a slice of a wide curve leaves the question its rise (the control)")
+    c[2]["curves"] = [{"at": "toe", "points": up}]
+    check(not inflection.plan(c, False), "a place no word has is passed over")
+
+    # two words: the first of three vowels (ids 1, 3, 5) with its stress on the second
+    owners, frames = [0, 0, 0, 0, 0, 0, 1, 1], [4, 8, 4, 8, 4, 20, 4, 8]
+    sounds, sylls = [True] * 8, {0: [(1, 1), (3, 3), (5, 5)], 1: [(7, 7)]}
+    starts = np.concatenate(([0], np.cumsum(frames))) * 2
+    f0 = np.linspace(260.0, 180.0, int(sum(frames)) * 2)
+
+    def drawn(at: str, flatten: float = 0.0, wide: bool = False, points=up) -> np.ndarray:
+        mark = Mark(curves=[inflection.Curve(at, [tuple(p) for p in points], flatten, wide)])
+        return 12.0 * np.log2(inflection.curve({0: mark}, owners, frames, sounds, {0: (3, 3)}, f0, syllables=sylls))
+
+    last, first, stress = drawn("last"), drawn("first"), drawn("stress")
+    check(abs(last[starts[5] - 6]) < 0.01 and abs(last[starts[6] - 6] - 4.0) < 0.05, "the last syllable alone rises, and stays up")
+    check(abs(first[starts[3] - 6] - 4.0) < 0.05 and abs(first[starts[4]]) < 0.05, "the first rises and is let go by the next")
+    check(abs(stress[starts[2] - 4]) < 0.05 and abs(stress[starts[5] - 6] - 4.0) < 0.05 and abs(stress[starts[6]]) < 0.05,
+          "the stressed one between them")
+    flat = f0 * 2.0 ** (drawn("last", 1.0) / 12.0)
+    tail = flat[starts[5] + 20:starts[6] - 4]
+    check(12.0 * np.log2(tail.max() / tail.min()) < 0.2, "flattened, it is held level")
+    tail = (f0 * 2.0 ** (last / 12.0))[starts[5] + 20:starts[6] - 4]
+    check(12.0 * np.log2(tail.max() / tail.min()) > 0.2, "unflattened, it falls as the voice falls (the control)")
+    slope = drawn("word", 0.0, True, [[0.0, 0.0], [1.0, 4.0]])
+    check(abs(slope[starts[3]] - 4.0 * frames_share(frames, 3, 6)) < 0.2, "a wide curve's slice is straight between its points")
+    word, ends = (0.0, 48.0), starts / 2.0
+    over = lambda m, i: inflection.drawn_over(m, word, sylls[0], (3, 3), ends, ends[i], ends[i + 1])  # noqa: E731
+    m = Mark(curves=[inflection.Curve("last", up)])
+    check(over(m, 5) and not over(m, 1), "a curve draws the stretch it reaches into, and no other")
+
+
+def frames_share(frames: list, k: int, n: int) -> float:
+    return sum(frames[:k]) / sum(frames[:n])
 
 
 if __name__ == "__main__":
@@ -324,5 +370,6 @@ if __name__ == "__main__":
     script()
     delivered()
     holding()
+    placed()
     print(f"\n{len(FAILS)} failed" if FAILS else "\nall passed")
     raise SystemExit(1 if FAILS else 0)

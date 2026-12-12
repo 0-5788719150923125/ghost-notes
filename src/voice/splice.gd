@@ -180,12 +180,17 @@ const HUM_MARKS := 2
 const HUM_FALL := 4.0
 const HUM_FALL_FROM := 0.3
 const HUM_FADE_FROM := 0.55
-## A held hum wavers as a voice does, never a motor's steady tone: each period this much longer or shorter (a share, drawn
-## afresh), its loudness wandering this much (a share), and it settles from its onset's loudness to this share of it by this
+## A held hum wavers as a voice does, never a motor's steady tone: its period drifts this much longer and shorter (a share),
+## its loudness this much (a share), and it settles from its onset's loudness to this share of it by this
 ## far along (0..1).
-const HUM_JITTER := 0.02
-const HUM_SHIMMER := 0.15
+const HUM_JITTER := 0.011
+const HUM_SHIMMER := 0.12
+## The drift's slow waves ([method _drift]), in Hz: no two in step, so it never repeats within a hum. Nothing quicker: a
+## length drawn afresh each period is heard as a motor.
+const HUM_DRIFT := [0.7, 1.3, 2.3, 3.9, 6.1]
 const HUM_SETTLE := 0.6
+## A hum already this share of its length is left as it is: a voice that holds its hums itself comes near it.
+const HUM_ENOUGH := 0.7
 const HUM_SETTLE_BY := 0.35
 
 ## Shushes are held too: "Shh." is a hiss of half a second or more, but the voice makes about 0.1 s of /ʃ/ and lays a low
@@ -328,7 +333,7 @@ static func shush_cut(pcm: PackedFloat32Array, t0: float, t1: float, target: flo
 
 
 ## The cut that lengthens one hum to [param target] seconds: `{t, at, add, fill}`, or empty when it is
-## already long enough or has no steady voiced stretch to hold.
+## already about that long ([constant HUM_ENOUGH]: a voice that holds its hums itself) or has no steady voiced stretch to hold.
 ##
 ## Overlap-add: a rendered hum is not strictly periodic (pitch glides ~15%, periodicity ~0.75, fry at
 ## half the pitch), so butting raw periods end to end steps the waveform at every join and buzzes. Here
@@ -338,15 +343,14 @@ static func shush_cut(pcm: PackedFloat32Array, t0: float, t1: float, target: flo
 ##
 ## It replaces the hum's tail rather than being inserted into it: the fill falls in pitch and fades,
 ## so returning to the natural hum would jump the pitch back up. The take resumes (`resume`) where the
-## natural hum has gone quiet, and `add` is what the reading gained overall. Held, it wavers - each
-## period a little longer or shorter ([constant HUM_JITTER]), its loudness wandering ([constant
-## HUM_SHIMMER]) - and settles softer than its onset ([constant HUM_SETTLE]): a period laid again and
+## natural hum has gone quiet, and `add` is what the reading gained overall. Held, it drifts
+## slowly in pitch ([constant HUM_JITTER]) and loudness ([constant HUM_SHIMMER], [method _drift]) and settles softer than its onset ([constant HUM_SETTLE]): a period laid again and
 ## again at one loudness is a steady buzz, a phone vibrating on a table.
 static func hum_cut(pcm: PackedFloat32Array, t0: float, t1: float, target: float, ratio: float, sample_rate: int) -> Dictionary:
 	var sr := float(sample_rate)
 	var a := int(t0 / ratio * sr)
 	var b := mini(int(t1 / ratio * sr), pcm.size())
-	if target - float(b - a) / sr < 0.03 or b - a < 64:
+	if float(b - a) / sr > target * HUM_ENOUGH or b - a < 64:
 		return {}
 	# The anchor: the loudest periodic frame at the hum's own pitch. Most renders drop into fry (a
 	# period-doubled subharmonic an octave down, often loudest and just as periodic), which held is a
@@ -439,17 +443,16 @@ static func hum_cut(pcm: PackedFloat32Array, t0: float, t1: float, target: float
 	var at := home
 	var o := 0.0
 	var g := 0
-	var wander := 0.0
 	while o < float(length + half):
 		var u := o / float(length)
 		var drop := smoothstep(HUM_FALL_FROM, 1.0, u)
 		var env := (0.5 + 0.5 * cos(PI * smoothstep(HUM_FADE_FROM, 1.0, u))) \
 			* lerpf(1.0, HUM_SETTLE, smoothstep(0.0, HUM_SETTLE_BY, u))
-		# (its loudness a slow seeded walk, each period its own length; the walk grows in from nothing, so the fill meets the
+		# (its loudness and its period drifting slowly, each its own way; both grow in from nothing, so the fill meets the
 		# hum at its own loudness and the splice makes no step)
-		wander = clampf(wander * 0.85 + (float(posmod(hash([g, c, "shimmer"]), 1000)) / 500.0 - 1.0) * 0.5, -1.0, 1.0)
-		env *= 1.0 + HUM_SHIMMER * wander * smoothstep(0.0, HUM_SETTLE_BY, u)
-		var jitter := 1.0 + HUM_JITTER * (float(posmod(hash([g, c, "jitter"]), 1000)) / 500.0 - 1.0)
+		var grown := smoothstep(0.0, HUM_SETTLE_BY, u)
+		env *= 1.0 + HUM_SHIMMER * _drift(o / sr, hash([c, "shimmer"])) * grown
+		var jitter := 1.0 + HUM_JITTER * _drift(o / sr, hash([c, "jitter"])) * grown
 		if g > 0:
 			var step := posmod(hash(g * 7919 + c), 3) - 1
 			at = clampi(at + step, 0, marks.size() - 1)
@@ -468,6 +471,18 @@ static func hum_cut(pcm: PackedFloat32Array, t0: float, t1: float, target: float
 	for q in length:
 		acc[q] = acc[q] / maxf(wsum[q], 1.0)
 	return {"t": float(c) / sr * ratio, "at": c, "add": add, "fill": acc, "resume": e}
+
+
+## A slow wander at [param t] seconds, about -1 to 1, its own for each [param from]: waves of [constant HUM_DRIFT], each weaker the
+## quicker it is, as a voice's own drift is.
+static func _drift(t: float, from: int) -> float:
+	var v := 0.0
+	var all := 0.0
+	for k in HUM_DRIFT.size():
+		var hz := float(HUM_DRIFT[k])
+		v += sin(TAU * (hz * t + float(posmod(hash([from, k]), 997)) / 997.0)) / sqrt(hz)
+		all += 1.0 / hz
+	return v / sqrt(2.0 * all)
 
 
 ## The pitch period of [param n] samples from [param s0] (fractional, in samples), how periodic they are

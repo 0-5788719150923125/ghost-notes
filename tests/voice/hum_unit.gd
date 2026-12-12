@@ -3,8 +3,10 @@ extends "res://tests/unit_ok_case.gd"
 ## hum_unit - a hum held longer ([method Splice.hum_cut]) on a made hum: a steady 160 Hz voice-like tone with its overtones. It
 ## holds:
 ##
-## - the hold wavers as a voice does: its periods vary in length, and its loudness wanders from period to period (control: the
-##   made hum itself, one period laid again and again, varies by neither);
+## - the hold drifts as a voice does: its periods vary in length and its loudness wanders (control: the made hum itself, one
+##   period laid again and again, varies by neither), slowly - one period is nearly the next (control: the same lengths in
+##   another order are not);
+## - a hum about as long as asked is left as it is;
 ## - it settles softer than its onset, and it fades out at its end;
 ## - it is as long as asked, and the same hum held twice is the same samples.
 ##
@@ -38,6 +40,10 @@ func _init() -> void:
 			% [made["len_spread"], made["peak_spread"]])
 	_ok(held["len_spread"] > 0.006, "its periods vary in length (%.4f of a period)" % held["len_spread"])
 	_ok(held["peak_spread"] > 0.04, "its loudness wanders from period to period (%.3f)" % held["peak_spread"])
+	_ok(held["next"] < held["len_spread"] * 0.6, "and slowly: one period is nearly the next (%.4f against %.4f)"
+		% [held["next"], held["len_spread"]])
+	_ok(held["shuffled"] > held["len_spread"], "CONTROL: the same lengths shuffled jump (%.4f)" % held["shuffled"])
+	_ok(Splice.hum_cut(pcm, 0.0, 0.2, 0.25, 1.0, SR).is_empty(), "a hum about as long as asked is left as it is")
 	var onset := _rms(fill, 0, int(0.04 * SR))
 	var settled := _rms(fill, int(fill.size() * 0.3), int(fill.size() * 0.45))
 	var last := _rms(fill, fill.size() - int(0.03 * SR), fill.size())
@@ -66,7 +72,22 @@ func _periods(x: PackedFloat32Array, a: int, b: int) -> Dictionary:
 		for i in range(int(ups[k - 1]), int(ups[k])):
 			p = maxf(p, x[i])
 		peaks.append(p)
-	return {"len_spread": _spread(lens), "peak_spread": _spread(peaks)}
+	var other: Array = []
+	for k in lens.size():
+		other.append(lens[(k * 7) % lens.size()])
+	return {"len_spread": _spread(lens), "peak_spread": _spread(peaks), "next": _step(lens), "shuffled": _step(other)}
+
+
+## How far one of [param v] is from the next, as a share of their mean (rms).
+func _step(v: Array) -> float:
+	if v.size() < 3:
+		return 0.0
+	var d := 0.0
+	var m := 0.0
+	for k in range(1, v.size()):
+		d += pow(float(v[k]) - float(v[k - 1]), 2.0)
+		m += float(v[k])
+	return sqrt(d / float(v.size() - 1)) / maxf(m / float(v.size() - 1), 1e-9)
 
 
 func _spread(v: Array) -> float:

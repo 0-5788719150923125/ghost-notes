@@ -4,12 +4,15 @@ extends Node
 ## reading asks - the voice's blend, its inflection - one [ReadingJoin], the voice's [VoiceFX]), for hearing what a script's
 ## delivery says. Each script's words and what its delivery made of each (`x`, `acts`) are printed.
 ##
-##   tests/run_boot_probe.sh tests/reading/delivery_take_probe.gd 3600 --scripts <dir of .md> --note <the note's file> --out <dir> [--voice Name]
+##   tests/run_boot_probe.sh tests/reading/delivery_take_probe.gd 3600 --scripts <dir of .md> --note <the note's file> --out <dir> [--voice Name] [--deliveries <a JSON file>]
+##
+## --deliveries is what the note says of its deliveries ([method ReadingCast.delivery_tuning]'s shape): specs to hear by name.
 ##
 ## One WAV a script, named as it is, in --out. A script of the reading's own (the take cache) is never read or written.
 
 const TAKES := "user://delivery_take_probe"
 var host: VoiceHost
+var _tuning := {}
 
 
 func _ready() -> void:
@@ -32,6 +35,8 @@ func _run() -> void:
 				out = args[i + 1]
 			"--voice":
 				voice = args[i + 1]
+			"--deliveries":
+				_tuning = JSON.parse_string(FileAccess.get_file_as_string(args[i + 1]))
 	var cast := _cast_of(FileAccess.get_file_as_string(note))
 	if voice.is_empty():
 		voice = String(cast.keys()[0])
@@ -57,7 +62,7 @@ func _run() -> void:
 
 ## One script made and written to [param path].
 func _take(text: String, cast: Dictionary, voice: String, dir: String, path: String) -> void:
-	var plan := ReadingPlan.make(text, "", {"reader": voice, "bare": 1.2, "outro": 0.0})
+	var plan := ReadingPlan.make(text, "", {"reader": voice, "bare": 1.2, "outro": 0.0, "deliveries": _tuning})
 	var chunks: Array = plan["chunks"]
 	print("\n== %s: %d chunks%s"
 		% [path.get_file(), chunks.size(), ("  (" + String(plan["note"]) + ")") if not String(plan["note"]).is_empty() else ""])

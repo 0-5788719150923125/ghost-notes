@@ -5,7 +5,7 @@ class_name DeliverySection
 ## ([PropsCard], [EntryCard]): every delivery and act its script says (`[words]{terms}`, `<!-- delivery: -->`), and
 ## those put on the list by hand from the Dex ("+ Add a delivery", [DeliveryShelf]: the bank, the library, a new one). Each
 ## entry's Used tick sets it aside (said, it moves nothing, and the agents writing the script are told never to say it), its
-## Strength says it stronger or weaker, Lab… opens it whole ([DeliveryLab]: heard, shaped, refined, kept), and its versions are
+## Strength says it stronger or weaker, Said has a voice say it on every word unmarked (`always`), Lab… opens it whole ([DeliveryLab]: heard, shaped, refined, kept), and its versions are
 ## picked here. What it says lives in the cast ([member ReadingCast.deliveries]) and reaches the reading as it changes ([method
 ## ReadingCast.deliveries_changed]).
 ##
@@ -95,7 +95,7 @@ func _swept() -> void:
 	var in_script := said_in(cast.panel._cast_text(), _own_names())
 	var gone := false
 	for n: Variant in cast.deliveries.keys():
-		if not locked(String(n)) and not in_script.has(n):
+		if not locked(String(n)) and not in_script.has(n) and not (cast.deliveries[n] as Dictionary).has("always"):
 			cast.deliveries.erase(n)
 			gone = true
 	if gone:
@@ -253,10 +253,25 @@ func rows() -> Array:
 					else "Kept in your library under this name: remove it from the Dex to say it as the bank does."})
 		row["verbs"] = verbs
 		row["fields"] = {"strength": {"label": "Strength", "type": "share", "step": 0.05, "default": 1.0,
-			"blurb": "Said stronger or weaker everywhere the note says it: its degree times this."}}
-		row["values"] = {"strength": float(e["strength"])} if e.has("strength") else {}
+			"blurb": "Said stronger or weaker everywhere the note says it: its degree times this."},
+			"always": _always_field()}
+		row["values"] = {}
+		for k: String in ["strength", "always"]:
+			if e.has(k):
+				row["values"][k] = e[k]
 		out.append(row)
 	return out
+
+
+## Which voice says a delivery unmarked: none, one of the note's, or every one.
+func _always_field() -> Dictionary:
+	var options: Array = ["", ReadingCast.EVERY_VOICE]
+	var labels := {"": "only where marked", ReadingCast.EVERY_VOICE: "always, by every voice"}
+	for n: Variant in cast.cast_dict():
+		options.append(String(n))
+		labels[String(n)] = "always, by %s" % n
+	return {"label": "Said", "type": "choice", "options": options, "labels": labels, "default": "",
+		"blurb": "Whether a voice says it on everything it reads, with no mark in the script: a way of speaking that is the voice's own. A mark that gives a word its own pitch still has that word, and the agents writing the script are told it needs no mark."}
 
 
 func set_on(key: String, on: bool) -> String:
@@ -280,6 +295,13 @@ func set_locked(key: String, on: bool) -> String:
 
 
 func set_field(key: String, field: String, value: Variant) -> String:
+	if field == "always":
+		if value == null or String(value).is_empty():
+			_entry(key).erase("always")
+		else:
+			_entry(key)["always"] = String(value)
+		_settle(key)
+		return ""
 	if field != "strength":
 		return "nothing here is tuned so"
 	if value == null or is_equal_approx(float(value), 1.0):

@@ -1291,6 +1291,8 @@ static func _pin_words(sentences: Array) -> void:
 					(w["stress"] as Array).append(0)
 				w["literal"] = true
 				continue
+			var hum := Stretched.hum_of(key)
+			key = String(hum.get("hum", hum.get("shush", key)))
 			if not SPEAK_AS.has(key):
 				continue
 			var got := _parse_cmu(String((SPEAK_AS[key] as Dictionary)["base"]))

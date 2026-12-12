@@ -7,7 +7,7 @@
 
 Written from `FOLDERS` and `UPWARD` in [docs.py](../docs.py), which holds the code to both at every `python docs.py --check`: a new reference that points up fails, and so does a listed one that is gone.
 
-Between scripts today: 1509 references inside a folder, 3055 down the stack, 0 up it.
+Between scripts today: 1511 references inside a folder, 3057 down the stack, 0 up it.
 
 Where the code is: `legacy/bespoke/` 79,389 lines, `world/` 110,529 lines, `data/` 5,583 lines of JSON. A conversion from `legacy/bespoke/` lowers the first by more than it raises the other two (next/bespoke.md).
 
@@ -27,7 +27,7 @@ Where the code is: `legacy/bespoke/` 79,389 lines, `world/` 110,529 lines, `data
 | `timeline/` | The storyboard's editor | 10 | `show`, `format`, `ui`, `note`, `legacy/scenes`, `stage`, `scene`, `audio`, `platform`, `core` |
 | `show/` | The show | 14 | `format`, `ui`, `note`, `agent`, `legacy/scenes`, `stage`, `scene`, `motion`, `render`, `audio`, `platform`, `core` |
 | `format/` | Formats | 20 | `voice`, `ui`, `note`, `agent`, `scene`, `motion`, `platform`, `core` |
-| `voice/` | Synthesis (voice) | 26 | `ui`, `audio`, `platform`, `core` |
+| `voice/` | Synthesis (voice) | 27 | `ui`, `audio`, `platform`, `core` |
 | `ui/` | The panel kit | 55 | `note`, `agent`, `render`, `audio`, `platform`, `core` |
 | `note/` | Notes | 23 | `agent`, `platform`, `core` |
 | `agent/` | Agents | 13 | `platform`, `core` |
@@ -124,7 +124,7 @@ What every note's panel is built from, and what it asks of the window it is in: 
 
 Text to narrated audio in two paths: ghost's own formant synthesizer (no models, no weights, fully inspectable, and the only path that can sing), made in-process, and local neural voices run by a subprocess host - both answered alike to the reading. Shared between them: the text front end and its normalization, the room and the buffer effects.
 
-[`delivery`](../src/voice/delivery.gd), [`delivery_bank`](../src/voice/delivery_bank.gd), [`delivery_library`](../src/voice/delivery_library.gd), [`delivery_shelf`](../src/voice/delivery_shelf.gd), [`formant_singing`](../src/voice/formant_singing.gd), [`formant_voice`](../src/voice/formant_voice.gd), [`library_voices`](../src/voice/library_voices.gd), [`phonemes`](../src/voice/phonemes.gd), [`phrasing`](../src/voice/phrasing.gd), [`room_fx`](../src/voice/room_fx.gd), [`room_mark`](../src/voice/room_mark.gd), [`speech`](../src/voice/speech.gd), [`splice`](../src/voice/splice.gd), [`stretched`](../src/voice/stretched.gd), [`text_norm`](../src/voice/text_norm.gd), [`visemes`](../src/voice/visemes.gd), [`voice`](../src/voice/voice.gd), [`voice_blend`](../src/voice/voice_blend.gd), [`voice_field`](../src/voice/voice_field.gd), [`voice_fx`](../src/voice/voice_fx.gd), [`voice_host`](../src/voice/voice_host.gd), [`voice_library`](../src/voice/voice_library.gd), [`voice_party`](../src/voice/voice_party.gd), [`voice_readers`](../src/voice/voice_readers.gd), [`voice_sampler`](../src/voice/voice_sampler.gd), [`voice_stream`](../src/voice/voice_stream.gd)
+[`delivery`](../src/voice/delivery.gd), [`delivery_bank`](../src/voice/delivery_bank.gd), [`delivery_curves`](../src/voice/delivery_curves.gd), [`delivery_library`](../src/voice/delivery_library.gd), [`delivery_shelf`](../src/voice/delivery_shelf.gd), [`formant_singing`](../src/voice/formant_singing.gd), [`formant_voice`](../src/voice/formant_voice.gd), [`library_voices`](../src/voice/library_voices.gd), [`phonemes`](../src/voice/phonemes.gd), [`phrasing`](../src/voice/phrasing.gd), [`room_fx`](../src/voice/room_fx.gd), [`room_mark`](../src/voice/room_mark.gd), [`speech`](../src/voice/speech.gd), [`splice`](../src/voice/splice.gd), [`stretched`](../src/voice/stretched.gd), [`text_norm`](../src/voice/text_norm.gd), [`visemes`](../src/voice/visemes.gd), [`voice`](../src/voice/voice.gd), [`voice_blend`](../src/voice/voice_blend.gd), [`voice_field`](../src/voice/voice_field.gd), [`voice_fx`](../src/voice/voice_fx.gd), [`voice_host`](../src/voice/voice_host.gd), [`voice_library`](../src/voice/voice_library.gd), [`voice_party`](../src/voice/voice_party.gd), [`voice_readers`](../src/voice/voice_readers.gd), [`voice_sampler`](../src/voice/voice_sampler.gd), [`voice_stream`](../src/voice/voice_stream.gd)
 
 ### `format/` - Formats
 
@@ -209,4 +209,4 @@ Godot compiles a script with every script it names by class or preload, wherever
 | launch | builds | scripts | lines |
 | --- | --- | --- | --- |
 | the phone shell | `app/main`, `app/phone_shell` | 124 | 43,558 |
-| the desktop's notes list | `app/main`, `app/chrome`, `app/notes_list`, `app/showcase`, `app/auto_docs` | 180 | 67,758 |
+| the desktop's notes list | `app/main`, `app/chrome`, `app/notes_list`, `app/showcase`, `app/auto_docs` | 180 | 67,808 |

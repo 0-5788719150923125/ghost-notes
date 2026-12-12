@@ -371,9 +371,9 @@ Owned by [`SoundEffects`](../src/music/sound_effects.gd).
 
 ### Delivery
 
-one vocabulary of how words are said (`DeliveryBank`); one tuning per show, its padlock only what each episode's writer is told (locked the speaker's own, `DeliverySection.speaker_of`).
+one vocabulary of how words are said (`DeliveryBank`); a way of speaking is a delivery's data - axes, acts and curves on places of its words (`DeliveryCurves`) an agent or a person writes - never code for one voice; one a voice says unmarked is its entry's `always`, under whatever the script marks; one tuning per show, its padlock only what each episode's writer is told (locked the speaker's own, `DeliverySection.speaker_of`).
 
-Owned by [`DeliveryBank`](../src/voice/delivery_bank.gd), [`DeliverySection`](../src/reading/delivery_section.gd). 
+Owned by [`DeliveryBank`](../src/voice/delivery_bank.gd), [`DeliveryCurves`](../src/voice/delivery_curves.gd), [`DeliverySection`](../src/reading/delivery_section.gd). 
 
 ### Cartoon
 

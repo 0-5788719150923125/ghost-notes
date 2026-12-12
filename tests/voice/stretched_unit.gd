@@ -53,6 +53,18 @@ func _init() -> void:
 	var spec := FormantVoice.spec_of(FormantVoice.voice_of({}))
 	var long := float(Voice.render("I'm sooooooo glad.", spec).dur) - float(Voice.render("I'm so glad.", spec).dur)
 	_ok(long > 0.25, "ghost's own voice holds it (%.2f s longer)" % long)
+
+	for pair: Array in [["hmm", "hum", "hmm"], ["hmmmmmm", "hum", "hmmm"], ["mmmm", "hum", "mmm"], ["shhhhhh", "shush", "shhhh"]]:
+		_ok(String(Stretched.hum_of(String(pair[0])).get(String(pair[1]), "")) == String(pair[2]),
+			"%s is a %s said as %s" % pair)
+	for w: String in ["him", "ssh", "m", "mum", "so"]:
+		_ok(Stretched.hum_of(w).is_empty(), "CONTROL: %s is neither a hum nor a shush" % w)
+	_ok(float(Stretched.hum_of("hmmmmmm")["sec"]) > float(Stretched.hum_of("hmmm")["sec"]), "more letters hum longer")
+	var hum: Dictionary = ReadingPlan.cut("Hmmmmm, so.", 0)["chunks"][0]
+	var ht: Dictionary = hum["tokens"][0]
+	_ok((ht["arpa"] as Array).size() == 3 and String(ht["arpa"][1]).begins_with("M"), "a long hum is said as a hum (%s)" % [ht["arpa"]])
+	_ok(float(ht["held"]["to"]) == float(hum["holds"][0]["hum"]) and ht["held"]["as"] == ["HH0", "AH0", "M0"],
+		"its token says how long it lasts in all, and how a voice that holds it says it")
 	print("stretched_unit: %s (%d failure%s)" % ["ALL OK" if _fails == 0 else "FAILED", _fails, "" if _fails == 1 else "s"])
 	quit(0 if _fails == 0 else 1)
 

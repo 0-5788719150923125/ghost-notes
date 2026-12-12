@@ -163,6 +163,8 @@
 			{"doc": "DeliveryBank"},
 			{"title": "Axes", "rows": "DeliveryBank.AXES", "columns": [["Axis", "@key"], ["Unit", "unit"], ["Least", "lo"], ["Most", "hi"], ["What it moves", "blurb"]]},
 			{"title": "Degrees", "rows": "DeliveryBank.DEGREES", "columns": [["Word", "@key"], ["Times", "value"]]},
+			{"title": "Curves: what the words are cut into", "rows": "DeliveryCurves.OF", "columns": [["Of", "@key"], ["What it is", "blurb"]]},
+			{"title": "Curves: the place in each", "rows": "DeliveryCurves.AT", "columns": [["At", "@key"], ["What it is", "blurb"]]},
 			{"title": "Shapes", "rows": "DeliveryBank.SHAPES", "columns": [["Shape", "@key"], ["What it does", "blurb"], ["Also", "aka"]]},
 			{"title": "Acts on a word", "rows": "data/delivery/acts.json#acts", "columns": [["Act", "@key"], ["What it does", "blurb"], ["Every word", "every"], ["Also", "aka"]]},
 			{"title": "The deliveries", "rows": "DeliveryBank.BANK", "group": "family", "groups": "DeliveryBank.FAMILIES", "columns": [["Delivery", "@key"], ["Terms", "`terms`"], ["What it is", "blurb"], ["Also", "aka"]]}

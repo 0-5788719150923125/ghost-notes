@@ -8,7 +8,8 @@ class_name DeliveryLab
 ## tile of a grid, its value written beside its name and dimmed where it is the voice's own ([method _show_axes]), and behind it,
 ## faint, what is heard on the words picked as a script's mark to its paragraph's end says it - eased in, shaped, let go after
 ## ([method _show_heard], [method DeliveryBank.share]) - its shape, the
-## acts on its last word each with its degree and the pitch it draws across its word, its stress; REFINED by a designer who hears
+## curves it draws on places of it (each clause's last syllable, every word, [DeliveryCurves]), the acts on its last word each with
+## its degree and the pitch it draws across its word, its stress; REFINED by a designer who hears
 ## it ([DeliveryDesign], [TextRefine]); every change kept for every note under the delivery's name ([DeliveryLibrary], [method
 ## DeliverySection.publish]): a different delivery is a different name.
 ##
@@ -48,6 +49,8 @@ var _axes := {}                   # axis -> its CurveEdit
 var _tiles := {}                  # axis -> its tile, dimmed while it is the voice's own
 var _values := {}                 # axis -> the label saying its value
 var _grid: GridContainer
+var _curves_box: VBoxContainer
+var _add_curve: OptionButton
 var _acts_box: VBoxContainer
 var _add_act: OptionButton
 var _emph: OptionButton
@@ -230,6 +233,23 @@ func _init(owner: DeliverySection, name_: String) -> void:
 		_tiles[k] = tile
 		_values[k] = value
 
+	col.add_child(_heading("On places in it"))
+	_curves_box = VBoxContainer.new()
+	_curves_box.add_theme_constant_override("separation", 10)
+	col.add_child(_curves_box)
+	_add_curve = OptionButton.new()
+	_add_curve.fit_to_longest_item = false
+	_add_curve.custom_minimum_size = Vector2(180, 0)
+	_add_curve.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_add_curve.tooltip_text = "A pitch drawn wherever a place comes round - the last syllable of every clause, the first word of every sentence - from a shape to start with."
+	_add_curve.add_item("+ A curve")
+	_add_curve.set_item_metadata(0, "")
+	for k: Variant in DeliveryCurves.STARTS:
+		_add_curve.add_item(String(DeliveryCurves.STARTS[k]["label"]))
+		_add_curve.set_item_metadata(_add_curve.item_count - 1, String(k))
+	_add_curve.item_selected.connect(_curve_added)
+	col.add_child(_add_curve)
+
 	col.add_child(_heading("On the last word"))
 	_acts_box = VBoxContainer.new()
 	_acts_box.add_theme_constant_override("separation", 6)
@@ -396,6 +416,7 @@ func load_spec() -> void:
 		if String(_shape.get_item_metadata(i)) == sh:
 			_shape.select(i)
 	_emph.select(clampi(int(_spec.get("emph", 0)), 0, 2))
+	_fill_curves()
 	_fill_acts()
 	_fill_versions(from)
 	_syncing = false
@@ -457,6 +478,89 @@ func _fit_grid() -> void:
 	var n := clampi(int((_grid.size.x + 10.0) / (TILE_W + 10.0)), 1, 4)
 	if n != _grid.columns:
 		_grid.columns = n
+
+
+func _fill_curves() -> void:
+	for c in _curves_box.get_children():
+		_curves_box.remove_child(c)
+		c.queue_free()
+	for c: Dictionary in DeliveryCurves.clean(_spec.get("curves")):
+		_curves_box.add_child(_curve_row(c))
+
+
+## A curve on a place: its shape, where it comes round, how much of the voice's own melody it takes out there and how much longer
+## the place is held, and a × that takes it off. What it says is its `curve` meta.
+func _curve_row(c: Dictionary) -> Control:
+	var box := Controls.column(4)
+	box.set_meta("curve", c)
+	var row := Controls.row(6)
+	var form: Array[SchemaForm] = []
+	# a curve over several words holds no one vowel
+	var fit := func() -> void:
+		var wide := DeliveryCurves.is_wide(String(c["of"]), String(c["at"]))
+		if wide:
+			c["hold"] = 0.0
+		form[0].show_row("hold", not wide)
+	var moved := func(key: String, value: Variant) -> void:
+		c[key] = value
+		fit.call()
+		_edited()
+	row.add_child(_picker(DeliveryCurves.AT, String(c["at"]), "Which part of each piece it is drawn on.", func(k: String) -> void: moved.call("at", k)))
+	row.add_child(_label("of", 12))
+	row.add_child(_picker(DeliveryCurves.OF, String(c["of"]), "What the words it covers are cut into.", func(k: String) -> void: moved.call("of", k)))
+	row.add_child(_button("×", "Take this curve off.", func() -> void:
+		_curves_box.remove_child(box)
+		box.queue_free()
+		_edited()))
+	box.add_child(row)
+	var ce := CurveEdit.new()
+	ce.custom_minimum_size = Vector2(240, CONTOUR_H)
+	ce.lo = -DeliveryCurves.MOST_SEMIS
+	ce.hi = DeliveryCurves.MOST_SEMIS
+	ce.knee = 2.0
+	ce.unit = "st"
+	ce.between = "ease"
+	ce.marks = [[0.0, "start"], [1.0, "end"]]
+	ce.points = (c["points"] as Array).duplicate(true)
+	ce.tooltip_text = "The pitch it draws along that place, its start to its end, in semitones from where the voice would be: double-click to add a point or take one off, drag to move it."
+	ce.edited.connect(func() -> void: moved.call("points", ce.points.duplicate(true)))
+	box.add_child(ce)
+	form.append(SchemaForm.bound({
+		"flatten": {"type": "share", "label": "Flatten", "max": 1.0, "default": DeliveryCurves.flatten_for(String(c["of"]), String(c["at"])),
+			"blurb": "How much of the voice's own melody is taken out there, so the curve is what is heard: 1 all of it, 0 the curve laid over it."},
+		"hold": {"type": "seconds", "label": "Hold", "min": 0.0, "max": DeliveryCurves.MOST_HOLD, "step": 0.01, "default": 0.0,
+			"blurb": "How much longer its vowel is held, in seconds."}},
+		func(k: String) -> Variant: return c[k], moved))
+	fit.call()
+	box.add_child(form[0])
+	return box
+
+
+## A picker of [param rows] (key -> `{label, blurb}`) at [param now], [param picked] handed each key.
+func _picker(rows: Dictionary, now: String, tip: String, picked: Callable) -> OptionButton:
+	var pick := OptionButton.new()
+	pick.fit_to_longest_item = false
+	pick.clip_text = true
+	pick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pick.tooltip_text = tip
+	for k: Variant in rows:
+		pick.add_item(String(rows[k]["label"]))
+		pick.set_item_metadata(pick.item_count - 1, String(k))
+		pick.set_item_tooltip(pick.item_count - 1, String(rows[k]["blurb"]))
+		if String(k) == now:
+			pick.select(pick.item_count - 1)
+	pick.item_selected.connect(func(i: int) -> void: picked.call(String(pick.get_item_metadata(i))))
+	return pick
+
+
+func _curve_added(i: int) -> void:
+	var start := String(_add_curve.get_item_metadata(i))
+	_add_curve.select(0)
+	if start.is_empty():
+		return
+	_curves_box.add_child(_curve_row(DeliveryCurves.clean([{"of": "clause", "at": "last syllable",
+		"points": DeliveryCurves.STARTS[start]["points"]}])[0]))
+	_edited()
 
 
 func _fill_acts() -> void:
@@ -588,6 +692,12 @@ func spec_now() -> Dictionary:
 	# a rest given in seconds is kept as it was given (its designer's, or the terms'): no control here moves it
 	if _spec.get("secs") is Dictionary and not (_spec["secs"] as Dictionary).is_empty():
 		out["secs"] = (_spec["secs"] as Dictionary).duplicate()
+	var drawn: Array = []
+	for c in _curves_box.get_children():
+		drawn.append(c.get_meta("curve"))
+	drawn = DeliveryCurves.clean(drawn)
+	if not drawn.is_empty():
+		out["curves"] = drawn
 	return out
 
 
@@ -660,7 +770,7 @@ func _play(which: String) -> void:
 		panel.stop_testing()
 		return
 	var text := passage() if which == "said" else DeliveryHearing.plain_of(passage())
-	var plan := ReadingPlan.make(text, "", panel._plan_ask(text))
+	var plan := ReadingPlan.make(text, "", DeliveryHearing.ask_of(panel, text))
 	if (plan["chunks"] as Array).is_empty():
 		_say("There are no words to say.")
 		return

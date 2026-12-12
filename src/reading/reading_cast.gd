@@ -187,10 +187,13 @@ const GPU_TIP := ("Make the voices on the graphics card (NVIDIA, CUDA) in place 
 	+ "same voice. The first time, its environment is installed (about 1.5 GB) while the voice goes on reading on the processor. "
 	+ "A setting of this machine's, for every note. Switching stops what is playing.")
 ## The deliveries the note says its own way (the Voice card's list, [DeliverySection]), by name: `{off,
-## strength, tuned, added, about}` - set aside, said stronger or weaker, said as its Lab's version used (kept in its folder,
-## [method delivery_folder]), put on the list by hand (a script that never says it keeps it), and what a name of the note's own
+## strength, always, tuned, added, about}` - set aside, said stronger or weaker, said as its Lab's version used (kept in its folder,
+## [method delivery_folder]), put on the list by hand (a script that never says it keeps it), said without a mark by the voice `always` names ([constant EVERY_VOICE] all of them),
+## and what a name of the note's own
 ## is. Kept in the voice block's `deliveries`.
 var deliveries := {}
+## A delivery's `always` where every voice says it unmarked.
+const EVERY_VOICE := "*"
 
 
 func _init(owner: ReadingPanel) -> void:
@@ -541,11 +544,13 @@ func delivery_folder(name: String) -> String:
 
 
 ## What the note says of its deliveries, as a plan reads it ([method DeliveryBank.defs_for]): those kept in the library, then the
-## note's own versions over them, their strengths, those set aside, and what each name of its own is.
+## note's own versions over them, their strengths, those set aside, what each name of its own is, and those said unmarked
+## (`always`, `{voice: [name]}`, "" every voice).
 func delivery_tuning() -> Dictionary:
 	var tuned: Dictionary = DeliveryLibrary.tuned().duplicate(true)
 	var strength := {}
 	var off: Array = []
+	var always := {}
 	var about: Dictionary = DeliveryLibrary.about()
 	for name: Variant in deliveries:
 		var e: Dictionary = deliveries[name] if deliveries[name] is Dictionary else {}
@@ -557,11 +562,16 @@ func delivery_tuning() -> Dictionary:
 			strength[String(name)] = float(e["strength"])
 		if bool(e.get("off", false)):
 			off.append(String(name))
+		elif not String(e.get("always", "")).is_empty():
+			var who := String(e["always"]).replace(EVERY_VOICE, "")
+			if not always.has(who):
+				always[who] = []
+			(always[who] as Array).append(String(name))
 		if not DeliveryBank.is_named(String(name)):
 			about[String(name)] = String(e.get("about", ""))
 			if not tuned.has(String(name)):
 				tuned[String(name)] = {}    # named, nothing shaped yet: it moves nothing, and is no unknown word
-	return {"tuned": tuned, "strength": strength, "off": off, "about": about}
+	return {"tuned": tuned, "strength": strength, "off": off, "about": about, "always": always}
 
 
 ## The deliveries changed (a tick, a strength, a version, one added or taken off): kept in the block, and the reading planned
@@ -909,6 +919,9 @@ func rename_voice(old: String, new: String) -> String:
 		_order[oi] = name
 	else:
 		_order.append(name)
+	for e: Variant in deliveries.values():
+		if e is Dictionary and (e as Dictionary).get("always") == old:
+			e["always"] = name
 	var body := panel._text.text
 	var renamed := panel.walk.renamed_words(body, old, name) if panel.walk != null else Manuscript.rename_speaker(body, old, name)
 	if renamed != body:

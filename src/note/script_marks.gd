@@ -187,7 +187,7 @@ const REGISTRY := {
 	"hum": {
 		"label": "Thinking hum",
 		"group": "timing",
-		"blurb": "Hm, Hmm, Mmm as a sentence of their own are held to most of a second, settling and falling in pitch, instead of read as a clipped syllable.",
+		"blurb": "Hm, Hmm, Mmm as a sentence of their own are held to most of a second, settling and falling in pitch, instead of read as a clipped syllable; more m's hold longer (Hmmmmm).",
 		"before": "", "fill": "Hmm.", "after": "", "line": "",
 		"modes": ["generative"],
 		"pattern": "(?<![\\w'])(?:[Hh]m{1,3}|[Mm]{2,3})[.!?…]",

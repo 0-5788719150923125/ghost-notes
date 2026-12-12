@@ -21,6 +21,8 @@ const SHORTEST := 0.2
 ## Each letter more holds it this much longer, up to [constant LONGEST].
 const EACH_MORE := 0.06
 const LONGEST := 0.74
+## The longest a hum or a shush is ([method hum_of]).
+const HUM_LONGEST := 1.6
 
 const VOWELS := "aeiouy"
 ## The letters never written double in a plain English word: the rest are tried double first ("gooood", "stilll").
@@ -47,6 +49,37 @@ static func of(word: String, cased := "") -> Dictionary:
 ## How long [param letters] in a row hold a vowel (s, as heard).
 static func seconds(letters: int) -> float:
 	return minf(SHORTEST + EACH_MORE * maxi(0, letters - LETTERS), LONGEST)
+
+
+## A hum or a shush by its letters: `{hum, sec, as}` ("hmm", "mmmm": `as` how a voice that holds it itself says it) or `{shush,
+## sec}` ("shhh") - `hum` and `shush` the spelling it is said as ([constant Phonemes.SPEAK_AS]), `sec` how long it lasts in all
+## ([constant Splice.HUM_SECONDS], [constant Splice.SHUSH_SECONDS]), longer for each letter past the longest of those. {} for neither.
+static func hum_of(word: String) -> Dictionary:
+	var m := _hum_rx().search(word)
+	if m == null:
+		return {}
+	var shush := m.get_string(1) == "s"
+	var table: Dictionary = Splice.SHUSH_SECONDS if shush else Splice.HUM_SECONDS
+	var key := word
+	var more := 0
+	while not table.has(key) and key.length() > 2:
+		key = key.substr(0, key.length() - 1)
+		more += 1
+	if not table.has(key):
+		return {}
+	var sec := minf(float(table[key]) + EACH_MORE * 2.0 * more, HUM_LONGEST)
+	if shush:
+		return {"shush": key, "sec": sec}
+	return {"hum": key, "sec": sec, "as": ["HH0", "AH0", "M0"] if key.begins_with("h") else ["AH0", "M0"]}
+
+
+static var _hums: RegEx
+
+
+static func _hum_rx() -> RegEx:
+	if _hums == null:
+		_hums = RegEx.create_from_string("^(?:(s)h+|h?m+)$")
+	return _hums
 
 
 ## [param cased]'s capital on [param plain].

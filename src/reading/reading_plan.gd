@@ -82,7 +82,7 @@ static func make(body: String, title: String, ask: Dictionary, from_sentence := 
 		var toks: Array = []
 		for c: Variant in chunks:
 			toks.append_array((c as Dictionary)["tokens"])
-		DeliveryBank.resolve(toks, (seg as Dictionary).get("spans", []))
+		DeliveryBank.resolve(toks, (seg as Dictionary).get("spans", []), (seg as Dictionary).get("always", {}))
 		# ...and each hesitation as long as the delivery of the word it follows says ([method DeliveryBank.rest_of])
 		for c: Variant in chunks:
 			_rested(c)
@@ -149,7 +149,7 @@ static func said_in(source: String) -> Dictionary:
 	return said
 
 
-## Split a script into passages by speaker: `[{speaker, text, fade, spans, unknown, holds, said}]` - `said` every word a `say:`
+## Split a script into passages by speaker: `[{speaker, text, fade, spans, always, unknown, holds, said}]` - `said` every word a `say:`
 ## mark has told so far ([constant Manuscript.SAY]). Text before the first cue (and a script with no cues at all) is the reader's
 ## ([param ask] `reader`).
 ##
@@ -175,7 +175,9 @@ static func passages(body: String, title: String, ask: Dictionary) -> Array:
 	var said: Dictionary = (ask.get("said", {}) as Dictionary).duplicate()
 	# the deliveries the note says its own way (the Voice card's, [method DeliveryBank.defs_for]), then its own named ones, as
 	# each is met ([method resolve_marks])
-	var defs := DeliveryBank.defs_for(ask.get("deliveries", {}) if ask.get("deliveries") is Dictionary else {})
+	var tuning: Dictionary = ask.get("deliveries", {}) if ask.get("deliveries") is Dictionary else {}
+	var defs := DeliveryBank.defs_for(tuning)
+	var unmarked: Dictionary = tuning.get("always", {}) if tuning.get("always") is Dictionary else {}
 	# whether the passage before ended its paragraph: a blank line before a cue leaves it ending on a line break (the cue's own
 	# line takes the last), and the next one then begins a paragraph - as one with a blank line after its cue does
 	var broke := false
@@ -224,7 +226,11 @@ static func passages(body: String, title: String, ask: Dictionary) -> Array:
 			var out := String(res["text"])
 			# A passage of nothing but hesitations: its rests would have no word to sit on.
 			if not out.replace(TextNorm.HOLD_MARK, "").strip_edges().is_empty():
-				kept.append({"speaker": reader if name == Manuscript.NARRATOR else name, "text": out,
+				# what its voice says unmarked ([method ReadingCast.delivery_tuning])
+				var always := {}
+				for d_name: Variant in (unmarked.get("", []) as Array) + (unmarked.get(who, []) as Array):
+					always[d_name] = DeliveryBank.parse(String(d_name), defs)
+				kept.append({"speaker": who, "text": out, "always": always,
 					"fade": fading, "spans": res["spans"], "unknown": res["unknown"], "holds": res["holds"], "over": over,
 						"together": together,
 					"heard": heard, "said": said, "para": opens and k == 0})
@@ -267,7 +273,7 @@ static func _rested(c: Dictionary) -> void:
 ## [constant TextNorm.HOLD_MARK] welded to the word before it (or leading the next, when nothing precedes it), with its length in
 ## `holds` (a bare one [param bare] seconds; one of none is read straight through, the mark gone). Every delivery (`<!-- delivery:
 ## -->`, `<!-- inflect: -->`, and `[words]{terms}` already made one by [method Manuscript.delivered_as_marks]) is a stretch in
-## `spans` (`{id, d, closed}`, [DeliveryBank]) with its slot's sentinels welded to its first word and its last ([constant
+## `spans` (`{id, d, closed, names}`, [DeliveryBank]) with its slot's sentinels welded to its first word and its last ([constant
 ## TextNorm.DELIVERY_OPEN]): a closed one ends at its `<!-- /delivery -->`, one with none at its paragraph's end or the next such
 ## mark. A mark naming a delivery of the note's own goes into [param defs]. A term no delivery knows is in `unknown`. Every other
 ## comment goes.
@@ -339,7 +345,7 @@ static func resolve_marks(t: String, bare: float, defs: Dictionary = {}) -> Dict
 				continue
 			var d := DeliveryBank.parse(terms, defs)
 			(st["unknown"] as Array).append_array(d["unknown"])
-			var slot := _open_stretch(st, d, closed.has(i))
+			var slot := _open_stretch(st, d, closed.has(i), DeliveryBank.names_in(terms, defs))
 			if slot >= 0 and closed.has(i):
 				(st["closing"] as Array).append(slot)
 			continue
@@ -395,7 +401,7 @@ static func resolve_marks(t: String, bare: float, defs: Dictionary = {}) -> Dict
 
 ## A stretch opened ([method resolve_marks]): a free slot given it, its open sentinel waiting for the next word, and -
 ## one to its paragraph's end - the one open before it ended here. The slot, or -1 when every slot is taken.
-static func _open_stretch(st: Dictionary, d: Dictionary, is_closed: bool) -> int:
+static func _open_stretch(st: Dictionary, d: Dictionary, is_closed: bool, names := PackedStringArray()) -> int:
 	if not is_closed and int(st["para"]) >= 0:
 		_close_stretch(st, int(st["para"]))
 	var free: Array = st["free"]
@@ -403,7 +409,7 @@ static func _open_stretch(st: Dictionary, d: Dictionary, is_closed: bool) -> int
 		return -1
 	var slot := int(free.pop_front())
 	(st["span_of"] as Dictionary)[slot] = (st["spans"] as Array).size()
-	(st["spans"] as Array).append({"id": slot, "d": d, "closed": is_closed})
+	(st["spans"] as Array).append({"id": slot, "d": d, "closed": is_closed, "names": names})
 	st["opening"] = String(st["opening"]) + TextNorm.delivery_end(slot, false)
 	(st["pending"] as Array).append(slot)
 	if not is_closed:
@@ -520,15 +526,12 @@ static func cut(body: String, sentence_no: int, holds: Array = [], said := {}) -
 					elif not toks.is_empty():
 						var prev: Dictionary = toks[toks.size() - 1]
 						prev["rest_after"] = float(prev.get("rest_after", 0.0)) + sec
-						# A hum is held, not spoken in passing - see Splice.HUM_SECONDS.
-			var hum_key := String(w.text).to_lower()
-			if Splice.HUM_SECONDS.has(hum_key):
-				rests.append({"tok": start, "sec": 0.0, "before": false,
-					"hum": float(Splice.HUM_SECONDS[hum_key])})
-			# ...and so is a shush - see Splice.SHUSH_SECONDS
-			elif Splice.SHUSH_SECONDS.has(hum_key):
-				rests.append({"tok": start, "sec": 0.0, "before": false,
-					"shush": float(Splice.SHUSH_SECONDS[hum_key])})
+						# A hum is held, not spoken in passing, and so is a shush ([method Stretched.hum_of]): by the voice itself where it
+						# can (the token's `held` below), else spliced longer (Splice.HUM_SECONDS)
+			var hum := Stretched.hum_of(String(w.text).to_lower())
+			for kind: String in ["hum", "shush"]:
+				if hum.has(kind):
+					rests.append({"tok": start, "sec": 0.0, "before": false, kind: float(hum["sec"])})
 						# ghost's dictionary returns stress 0 for every phone of most monosyllables, so no stress mark was
 						# emitted and the model heard a flat reading. Promote the nucleus, but only for content words: eSpeak
 						# leaves function words unstressed. Phrasing already made that distinction; w.stressed carries it.
@@ -573,6 +576,8 @@ static func cut(body: String, sentence_no: int, holds: Array = [], said := {}) -
 						# ([Stretched]). Sent only when set.
 			if w.has("held"):
 				tok["held"] = w["held"]
+			elif hum.has("hum"):
+				tok["held"] = {"to": hum["sec"], "as": hum["as"]}
 						# A word leaned on (`*so*`, `**so**`) is spoken leaned on: the host holds its stressed vowel longer and
 						# lifts the word a little (piper.py `EMPHASIS`). Sent only when set.
 			if stressed_at.has(flat):

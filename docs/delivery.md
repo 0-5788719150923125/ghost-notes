@@ -53,6 +53,30 @@ Source: [src/voice/delivery_bank.gd](../src/voice/delivery_bank.gd)
 | `a lot` | 1.75 |
 | `extremely` | 2 |
 
+## Curves: what the words are cut into
+
+`DeliveryCurves.OF` in [src/voice/delivery_curves.gd](../src/voice/delivery_curves.gd), 4 rows.
+
+| Of | What it is |
+| --- | --- |
+| `word` | Each word of the stretch. |
+| `clause` | Each run of words up to a comma, colon, semicolon or sentence end, or to the stretch's end. |
+| `sentence` | Each run of words up to a full stop, question or exclamation mark, or to the stretch's end. |
+| `stretch` | All the words the delivery covers, as one. |
+
+## Curves: the place in each
+
+`DeliveryCurves.AT` in [src/voice/delivery_curves.gd](../src/voice/delivery_curves.gd), 6 rows.
+
+| At | What it is |
+| --- | --- |
+| `whole` | The whole piece, its first sound to its last. |
+| `first word` | Its first word. |
+| `last word` | Its last word. |
+| `first syllable` | The first syllable of its first word, from the vowel. |
+| `stressed syllable` | The stressed syllable of its last word (of each word, for every word), from the vowel. |
+| `last syllable` | The last syllable of its last word, from the vowel to the word's end. |
+
 ## Shapes
 
 `DeliveryBank.SHAPES` in [src/voice/delivery_bank.gd](../src/voice/delivery_bank.gd), 4 rows.

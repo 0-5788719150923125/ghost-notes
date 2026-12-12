@@ -3391,6 +3391,10 @@ class PiperBackend(Backend):
             # vowels stressed (lexicon.py; `lexicon` is the request's: fetch, cache or off)
             self._lexicon.annotate(group, espeak_voice, str(params.get("lexicon", "off")),
                                    cfg.get("phoneme_id_map", {}))
+        import inflection  # ghost's own; HERE is on sys.path - see host.py
+
+        if self.inflects:
+            group = inflection.hummed(group)
         # The reading is then written in the spelling this checkpoint was measured to render correctly (see
         # `_load` and vowel_probe.py).
         symbols = self._symbols(group, phonemizer, espeak_voice, voice)
@@ -3398,8 +3402,6 @@ class PiperBackend(Backend):
         # how the text inflects the words (inflection.py, the request's `inflect`, where the backend `inflects`): a
         # stretch here, the rest the render's. Its stretches are all a word has, the leaned-on word's included:
         # EMPHASIS's is the rule's default
-        import inflection  # ghost's own; HERE is on sys.path - see host.py
-
         asked = params.get("inflect") if self.inflects else None
         marks = inflection.plan(group, asked)
         if asked:

@@ -10,8 +10,8 @@ messages.
 A DELIVERY IS HEARD, NEVER GUESSED: the designer hears it before and after each change and compares the numbers with the ask.
 
 The code gives: {{name}} and {{about}} (the delivery and what it is), {{title}} (the note's, maybe empty), {{words}} (what the author
-tests it on, maybe empty), the lists `axes` ({key, label, blurb, range, neutral}), `acts` ({key, blurb, contour}) and `shapes`
-({key, blurb}), and `tools`. }}
+tests it on, maybe empty), the lists `axes` ({key, label, blurb, range, neutral}), `acts` ({key, blurb, contour}), `shapes`,
+`pieces` and `places` ({key, blurb}: DeliveryCurves' OF and AT), and `tools`. }}
 # system
 
 You are a voice director working with an author in Ghost Notes, an app that reads a note aloud in a synthetic
@@ -49,6 +49,26 @@ of its own:
 {{#each acts}}
 - {{key}}: {{blurb}} Contour: {{contour}}
 {{/each}}
+
+`curves` is how a delivery has a melody of its own: a list of pitch curves, each drawn every time its place comes
+round in the words, however many there are. Each is
+`{"of": ..., "at": ..., "points": [[x, semitones]], "flatten": 0 to 1, "hold": seconds}`. `of` is what the words are
+cut into:
+{{#each pieces}}
+- {{key}}: {{blurb}}
+{{/each}}
+`at` is the place in each piece:
+{{#each places}}
+- {{key}}: {{blurb}}
+{{/each}}
+`points` run along that place, x 0 its start and 1 its end, in semitones up or down from where the voice would be (12
+either way at most), eased between them: two points at one height are a level pitch, and the last holds into the rest
+after. Any number of points makes any shape. `flatten` takes out that much of the voice's own movement there, so that
+a level curve is heard level (1) or the curve only colors what the voice does (0). `hold` lengthens that place's vowel,
+which a pitch held at the end of a word needs to be heard: 0.1 is a little, 0.3 a lot; a whole clause, sentence or
+stretch takes none. Several curves stand together. A curve on a word or a syllable is heard as its accent and takes a
+question's own rise away there; one on a whole piece lies under the accents its words have. Use curves for a tune that
+comes back, axes for how the whole stretch is said, and an act for its last word alone.
 
 HOW TO WORK
 {{#tools}}
@@ -239,8 +259,9 @@ voiced x{{voiced}}
 
 {{! THE SPEAKER'S OWN - what a script's writer is told of the deliveries on a show's Voice card (DeliveryBank.listed, after the
 bank's lists): each on it locked is the speaker's own way of speaking, said wherever it fits so the voice stays itself from
-episode to episode; each unlocked is the writer's to say or leave. The code gives {{own}} and {{free}} (names, comma-joined) and
-the flags `has_own` and `has_free`. }}
+episode to episode; each unlocked is the writer's to say or leave; and those a voice says on everything it reads, with no mark.
+The code gives {{own}} and {{free}} (names, comma-joined), the list `always` ({name, voice}, the voice empty for every voice) and
+the flags `has_own`, `has_free` and `has_always`. }}
 # speaker
 
 {{#has_own}}
@@ -250,3 +271,9 @@ themselves from episode to episode: {{own}}
 {{#has_free}}
 Yours to say or leave: {{free}}
 {{/has_free}}
+{{#has_always}}
+Said with no mark, on everything its voice reads - never mark these, write the words alone:
+{{#each always}}
+- {{name}}{{#voice}}, by {{voice}}{{/voice}}{{^voice}}, by every voice{{/voice}}
+{{/each}}
+{{/has_always}}

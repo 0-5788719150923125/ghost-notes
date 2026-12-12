@@ -117,9 +117,19 @@ func hear(panel: Object, voice: String, text: String, draft := {}) -> Dictionary
 	return {"said": m_said, "plain": m_plain, "text": text_of(m_plain, m_said), "wavs": said["wavs"], "plain_wavs": plain["wavs"]}
 
 
+## What a plan of [param text] to hear a delivery on is made with: the reading's own ([method ReadingPanel._plan_ask]), and nothing
+## said unmarked, or a delivery a voice always says would be in its plain twin too.
+static func ask_of(panel: Object, text: String) -> Dictionary:
+	var ask: Dictionary = panel.call("_plan_ask", text)
+	var tuning: Dictionary = (ask.get("deliveries", {}) as Dictionary).duplicate()
+	tuning.erase("always")
+	ask["deliveries"] = tuning
+	return ask
+
+
 ## [param text]'s takes in [param voice]: `{wavs}` in order, or `{error}`. Awaited.
 func _said(panel: ReadingPanel, voice: String, text: String, tag: String) -> Dictionary:
-	var ask: Dictionary = panel._plan_ask(text)
+	var ask := ask_of(panel, text)
 	if not _draft.is_empty():
 		var tuning: Dictionary = (ask.get("deliveries", {}) as Dictionary).duplicate(true)
 		var tuned: Dictionary = tuning.get("tuned", {})

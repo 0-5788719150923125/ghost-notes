@@ -393,6 +393,7 @@ Text to narrated audio in two paths: ghost's own formant synthesizer (no models,
 
 - [`delivery.gd`](../src/voice/delivery.gd) **Delivery** - how one voice's settings become what the voice host is asked for and what its room is dialed to
 - [`delivery_bank.gd`](../src/voice/delivery_bank.gd) **DeliveryBank** - the vocabulary a script says HOW its words are said in, and what it makes of a stretch of them
+- [`delivery_curves.gd`](../src/voice/delivery_curves.gd) **DeliveryCurves** - the pitch a delivery draws on PLACES of the words it covers
 - [`delivery_library.gd`](../src/voice/delivery_library.gd) **DeliveryLibrary** - deliveries kept to say any note's words with
 - [`delivery_shelf.gd`](../src/voice/delivery_shelf.gd) **DeliveryShelf** - the deliveries on the Dex's shelves (`DexWindow`)
 - [`formant_singing.gd`](../src/voice/formant_singing.gd) **FormantSinging** - a phrase sung by the formant voice (`FormantVoice`)

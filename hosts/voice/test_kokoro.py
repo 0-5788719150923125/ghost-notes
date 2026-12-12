@@ -295,6 +295,12 @@ def test_a_held_diphthong_opens():
     syms = _syms("lʌv", 0)
     units, shares = _opened(kokoro_symbols(syms, False), syms, {0: 4})
     eq(("".join(s for s, _, _ in units), shares), ("lʌv", {1: (0, 1.0)}), "a plain vowel is held whole, the last past the end")
+    import inflection
+
+    syms = _syms("əmˈeɪzɪŋ", 0)
+    for which, want in ((inflection.STRESSED_VOWEL, "A"), (inflection.LAST_VOWEL, "ɪ"), (0, "ə")):
+        units, shares = _opened(kokoro_symbols(syms, False), syms, {0: which})
+        eq(units[max(shares)][0], want, "held_at %d names its vowel" % which)
 
 
 @check

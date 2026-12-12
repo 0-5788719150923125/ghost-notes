@@ -472,14 +472,14 @@ static func names() -> Dictionary:
 
 ## An empty delivery: nothing moved. `aside` names what it read that the note sets aside ([method defs_for]).
 static func empty() -> Dictionary:
-	return {"axes": {}, "ramps": {}, "acts": [], "shape": "", "emph": 0, "unknown": [], "aside": [], "secs": {}}
+	return {"axes": {}, "ramps": {}, "acts": [], "shape": "", "emph": 0, "unknown": [], "aside": [], "secs": {}, "curves": []}
 
 
 ## Whether [param d] moves nothing at all.
 static func is_empty(d: Dictionary) -> bool:
 	return (d["axes"] as Dictionary).is_empty() and (d["ramps"] as Dictionary).is_empty() \
 		and (d["acts"] as Array).is_empty() and String(d["shape"]).is_empty() and int(d["emph"]) == 0 \
-		and (d.get("secs", {}) as Dictionary).is_empty()
+		and (d.get("secs", {}) as Dictionary).is_empty() and (d.get("curves", []) as Array).is_empty()
 
 
 ## [param text] (a mark's terms) read: `{axes, ramps, acts, shape, emph, unknown, aside}`, axes in their inner units (a
@@ -646,6 +646,7 @@ static func _add(into: Dictionary, from: Dictionary, deg: float) -> void:
 	into["emph"] = maxi(int(into["emph"]), int(from["emph"]))
 	(into["unknown"] as Array).append_array(from["unknown"])
 	(into["aside"] as Array).append_array(from.get("aside", []))
+	(into["curves"] as Array).append_array(DeliveryCurves.scaled(from.get("curves", []), deg))
 	# seconds are exact: said again, the later stands, never scaled by a degree
 	var secs: Dictionary = from.get("secs", {})
 	for kind: Variant in secs:
@@ -706,8 +707,10 @@ static func syllables(tok: Dictionary) -> float:
 ## A passage's stretches laid over its tokens: each token of [param tokens] (in order, each with `_dv`, the stretches
 ## it is in by sentinel id, and `_dvn`, those it opens) given its axis values (`x`, the host's units), its acts
 ## (`acts`, `[name, degree]`) and its stress (`emph`), and `_dv` and `_dvn` taken off. [param spans] are the
-## passage's stretches in the order they open: `{id, d (a parse), closed}`.
-static func resolve(tokens: Array, spans: Array) -> void:
+## passage's stretches in the order they open: `{id, d (a parse), closed, names}`, `names` the deliveries it says. [param always]
+## are those said over the whole passage without a mark, `{name: a parse}`: under the marks, so a word a mark gives a pitch of its
+## own keeps that one alone, and left off the words a mark says the same delivery on.
+static func resolve(tokens: Array, spans: Array, always := {}) -> void:
 	var queue := {}               # id -> the stretches with that id still to open, in order
 	for i in spans.size():
 		var id := int((spans[i] as Dictionary)["id"])
@@ -729,6 +732,23 @@ static func resolve(tokens: Array, spans: Array) -> void:
 				(members[s] as Array).append(ti)
 		t.erase("_dv")
 		t.erase("_dvn")
+	# ...the unmarked ones last, each a closed stretch round all the words but those
+	var first_always := spans.size()
+	if not always.is_empty():
+		spans = spans.duplicate()
+		for name: Variant in always:
+			var except := {}
+			for s: Variant in members:
+				if int(s) >= first_always:
+					continue
+				var says: PackedStringArray = (spans[int(s)] as Dictionary).get("names", PackedStringArray())
+				if says.has(String(name)):
+					for k: Variant in members[s]:
+						except[k] = true
+			var on := range(tokens.size()).filter(func(k: int) -> bool: return not except.has(k))
+			if not on.is_empty():
+				members[spans.size()] = on
+			spans.append({"d": always[name], "closed": true})
 	if members.is_empty():
 		return
 	var syl: Array = []
@@ -738,14 +758,18 @@ static func resolve(tokens: Array, spans: Array) -> void:
 	var acts := []
 	var emph := []
 	var secs := []                # per token: {rest kind: seconds}, exact over a stretch
+	var curves := []              # per token: what its places draw ([method DeliveryCurves.lay])
+	var drawn := {}               # the words a mark gives a pitch of their own
 	for _t: Variant in tokens:
 		sum.append({})
 		acts.append([])
 		emph.append(0)
 		secs.append({})
+		curves.append([])
 	for s: Variant in members:
 		var span: Dictionary = spans[int(s)]
 		var d: Dictionary = span["d"]
+		var under := int(s) >= first_always
 		var idx: Array = members[s]
 		var eased := not bool(span["closed"])
 		var total := 0.0
@@ -769,11 +793,23 @@ static func resolve(tokens: Array, spans: Array) -> void:
 		# a word's acts: on the stretch's last word, or on every word for those that say so
 		var last := int(idx[idx.size() - 1])
 		for act: Variant in d["acts"]:
-			if bool(Registry.field(ACTS, String(act[0]), "every", false)):
-				for k: Variant in idx:
-					(acts[int(k)] as Array).append(act)
-			else:
-				(acts[last] as Array).append(act)
+			var pitched := String(Registry.field(ACTS, String(act[0]), "kind", "")) == "contour"
+			for k: Variant in (idx if bool(Registry.field(ACTS, String(act[0]), "every", false)) else [last]):
+				if pitched and under and drawn.has(int(k)):
+					continue
+				(acts[int(k)] as Array).append(act)
+				if pitched and not under:
+					drawn[int(k)] = true
+		# ...and its curves, each on its places
+		var shape := String(d["shape"])
+		DeliveryCurves.lay(d.get("curves", []), tokens, idx, syl,
+			func(x: float) -> float: return share(shape, x, 0.0, false),
+			func(k: int, c: Dictionary) -> void:
+				if not c.has("wide") and under and drawn.has(k):
+					return
+				(curves[k] as Array).append(c)
+				if not c.has("wide") and not under:
+					drawn[k] = true)
 		# ...and a stretch to its paragraph's end lets go over the syllables after it, as it came in
 		if eased and String(d["shape"]) != "sudden":
 			var held: Dictionary = {}
@@ -801,6 +837,8 @@ static func resolve(tokens: Array, spans: Array) -> void:
 			t["x"] = x
 		if not (acts[ti] as Array).is_empty():
 			t["acts"] = acts[ti]
+		if not (curves[ti] as Array).is_empty():
+			t["curves"] = curves[ti]
 		if int(emph[ti]) > 0:
 			t["emph"] = maxi(int(t.get("emph", 0)), int(emph[ti]))
 
@@ -853,7 +891,7 @@ static func blurb_of(name: String) -> String:
 
 ## A delivery as its Lab shows it and a note or the library keeps it, every number in its axis's own units ([constant AXES]'
 ## `unit`: a multiplier as itself, semitones, dB): `{axes: {axis: [[x, value]]}, brake: {axis: q}, shape, acts: {act: degree},
-## contours: {act: [[at, semitones]]}, emph}`. An axis of one point holds its value over the stretch, eased in and out as
+## contours: {act: [[at, semitones]]}, emph}`, with `secs` (exact rests) and `curves` ([DeliveryCurves]) where it has any. An axis of one point holds its value over the stretch, eased in and out as
 ## the stretch is; of more, it moves through them from the stretch's start (x 0) to its end (x 1), straight between two, a
 ## multiplier given a `brake` braking between them ([method ramp_at]). An act's contour is the pitch it draws over its word at
 ## degree 1 (its row's `contour` where the spec has none). [param terms] read as a mark reads them ([method parse]).
@@ -897,6 +935,8 @@ static func spec_from(d: Dictionary) -> Dictionary:
 		"emph": int(d["emph"])}
 	if not (d.get("secs", {}) as Dictionary).is_empty():
 		out["secs"] = (d["secs"] as Dictionary).duplicate()
+	if not (d.get("curves", []) as Array).is_empty():
+		out["curves"] = (d["curves"] as Array).duplicate(true)
 	return out
 
 
@@ -938,6 +978,7 @@ static func from_spec(spec: Dictionary) -> Dictionary:
 		if RESTS.has(String(kind)) and typeof(secs[kind]) in [TYPE_INT, TYPE_FLOAT]:
 			out["secs"][String(kind)] = clampf(float(secs[kind]), 0.0, 10.0)
 	out["emph"] = maxi(int(out["emph"]), clampi(int(spec.get("emph", 0)), 0, 2))
+	out["curves"] = DeliveryCurves.clean(spec.get("curves"))
 	return out
 
 
@@ -988,6 +1029,8 @@ static func line_of(spec: Dictionary) -> String:
 	var secs: Dictionary = spec.get("secs", {}) if spec.get("secs") is Dictionary else {}
 	for kind: Variant in secs:
 		parts.append("%s %.2g s" % [kind, float(secs[kind])])
+	for c: Dictionary in DeliveryCurves.clean(spec.get("curves")):
+		parts.append(DeliveryCurves.line_of(c))
 	return "  ·  ".join(parts)
 
 
@@ -1104,7 +1147,8 @@ static func explained(terms: String, off: Array = []) -> String:
 ## The bank's names by family, for what tells an agent which words it may use: one line a family - and, from what a note says of
 ## its deliveries ([param tuning], [method defs_for]; `about` each own name's words), those it set aside left out, its own names
 ## and those kept in the library listed with what each is, and the speaker's own (`locked`, said wherever they fit) and those
-## the writer may say or leave (`free`), rules/voice/delivery.md's `speaker`.
+## the writer may say or leave (`free`), and those the voice says unmarked (`always`, `{voice: [name]}`, "" every voice),
+## rules/voice/delivery.md's `speaker`.
 static func listed(tuning: Dictionary = {}) -> String:
 	var off: Array = tuning.get("off", []) if tuning.get("off") is Array else []
 	var lines := PackedStringArray()
@@ -1137,10 +1181,21 @@ static func listed(tuning: Dictionary = {}) -> String:
 	if not own.is_empty():
 		lines.append("Made for this show or kept in its library: %s" % ", ".join(own))
 	# (the speaker's own: those on the Voice card locked, said wherever they fit; those unlocked, the writer's to say or leave)
-	var own_said := PackedStringArray(tuning.get("locked", []) as Array if tuning.get("locked") is Array else [])
-	var free := PackedStringArray(tuning.get("free", []) as Array if tuning.get("free") is Array else [])
+	var always: Dictionary = tuning.get("always", {}) if tuning.get("always") is Dictionary else {}
+	var unmarked := {}
+	var by_itself: Array = []
+	for voice: Variant in always:
+		for name: Variant in always[voice]:
+			unmarked[name] = true
+			by_itself.append({"name": String(name), "voice": String(voice)})
+	var marked := func(list: Variant) -> PackedStringArray:
+		var all: Array = list if list is Array else []
+		return PackedStringArray(all.filter(func(n: Variant) -> bool: return not unmarked.has(n)))
+	var own_said: PackedStringArray = marked.call(tuning.get("locked"))
+	var free: PackedStringArray = marked.call(tuning.get("free"))
 	var speaker := Rules.say("voice/delivery.speaker", {"own": ", ".join(own_said), "free": ", ".join(free),
-		"has_own": not own_said.is_empty(), "has_free": not free.is_empty()})
+		"has_own": not own_said.is_empty(), "has_free": not free.is_empty(), "always": by_itself,
+		"has_always": not by_itself.is_empty()})
 	if not speaker.strip_edges().is_empty():
 		lines.append(speaker.strip_edges())
 	if not off.is_empty():
