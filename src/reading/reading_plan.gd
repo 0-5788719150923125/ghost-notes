@@ -87,7 +87,8 @@ static func make(body: String, title: String, ask: Dictionary, from_sentence := 
 		var under: Array = []
 		for w: Dictionary in AlwaysWords.found(ways, chunks):
 			var d: Dictionary = DeliveryBank.parse(String(w["terms"]), (seg as Dictionary)["defs"])
-			under.append({"d": d, "names": Array(DeliveryBank.names_in(String(w["terms"]), (seg as Dictionary)["defs"])), "on": w["at"]})
+			under.append({"d": d, "names": Array(DeliveryBank.names_in(String(w["terms"]), (seg as Dictionary)["defs"])),
+				"on": w["at"]})
 			for u: Variant in d["unknown"]:
 				if not unknown.has(String(u)):
 					unknown.append(String(u))
@@ -158,9 +159,9 @@ static func said_in(source: String) -> Dictionary:
 	return said
 
 
-## Split a script into passages by speaker: `[{speaker, text, fade, spans, always, defs, unknown, holds, said}]` - `said` every word a `say:`
-## mark has told so far ([constant Manuscript.SAY]). Text before the first cue (and a script with no cues at all) is the reader's
-## ([param ask] `reader`).
+## Split a script into passages by speaker: `[{speaker, text, fade, spans, always, defs, unknown, holds, said}]` - `said` every
+## word a `say:` mark has told so far ([constant Manuscript.SAY]). Text before the first cue (and a script with no cues at all) is
+## the reader's ([param ask] `reader`).
 ##
 ## Also where the hesitations are resolved, as the last place that still sees the markers in their text: each
 ## becomes a [constant TextNorm.HOLD_MARK] welded to the word it follows (or leads, when nothing comes before it in
@@ -535,8 +536,8 @@ static func cut(body: String, sentence_no: int, holds: Array = [], said := {}) -
 					elif not toks.is_empty():
 						var prev: Dictionary = toks[toks.size() - 1]
 						prev["rest_after"] = float(prev.get("rest_after", 0.0)) + sec
-						# A hum is held, not spoken in passing, and so is a shush ([method Stretched.hum_of]): by the voice itself where it
-						# can (the token's `held` below), else spliced longer (Splice.HUM_SECONDS)
+						# A hum is held, not spoken in passing, and so is a shush ([method Stretched.hum_of]): by the voice itself
+						# where it can (the token's `held` below), else spliced longer (Splice.HUM_SECONDS)
 			var hum := Stretched.hum_of(String(w.text).to_lower())
 			for kind: String in ["hum", "shush"]:
 				if hum.has(kind):

@@ -14,7 +14,8 @@ extends "res://tests/unit_ok_case.gd"
 ## - A comment that is no mark of these, in a reading or out of one, changes nothing (control: the same comment written as a
 ##   mark is one more).
 ## - The words read that the page has in italics are written so, the speaker's own and the page's others as they were (control: a
-##   reading of none is the script untouched); one an author stressed already, alone or in a run, is left; the same words are said.
+##   reading of none is the script untouched); one an author stressed already, alone or in a run, is left; the same words are
+##   said.
 ## - The references a line of prose names are found, the longer name kept where one ends in another (`1 John` is never also
 ##   `John`) - only those the text has. A chapter and verse with no book is of the book named last before it that has one, in
 ##   the line or in what stood before it (control: with no book named anywhere, it is no reference).
@@ -97,7 +98,8 @@ func _initialize() -> void:
 		and PassageMarks.read(slant.call(vine), t, NAMES).faults.is_empty(), "the same words are said")
 	var own: String = vine.replace("-->A certain man", "-->A *certain man*").replace("about it", "about **it**")
 	_ok(slant.call(own) == own, "words stressed already are left as they are (%s)" % slant.call(own))
-	_ok(PassageMarks.books_read(SCRIPT + "<!-- open: John 3 --> <!-- read: Luke 2:1 -->", NAMES) == PackedStringArray(["MAR", "JOH"]),
+	_ok(PassageMarks.books_read(SCRIPT + "<!-- open: John 3 --> <!-- read: Luke 2:1 -->", NAMES)
+		== PackedStringArray(["MAR", "JOH"]),
 		"the books its marks name, those the text has")
 
 	var refs := PassageMarks.references_in("Open at Mark 11:12-14, then 2 Samuel 21:19; she skips Luke 2 and jude 1:2.", t, NAMES)

@@ -10,8 +10,9 @@ class_name DeliveryCurves
 ## the voice would be, along that place (0 to 1), eased between; `flatten` how much of the voice's own melody there is taken out;
 ## `hold` the seconds that place's vowel is held longer.
 ##
-## [method lay] puts each on its words as the voice host reads it (a token's `curves`, hosts/voice/inflection.py): one on a word or
-## a syllable whole, one over several words cut into a slice a word (`wide`), so it reads the same wherever a take is cut. Pure.
+## [method lay] puts each on its words as the voice host reads it (a token's `curves`, hosts/voice/inflection.py): one on a word
+## or a syllable whole, one over several words cut into a slice a word (`wide`), so it reads the same wherever a take is cut.
+## Pure.
 
 ## What a stretch is cut into: a clause ends at any mark, a sentence at its own, and both where the stretch does.
 const OF := {

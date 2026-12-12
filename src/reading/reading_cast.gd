@@ -186,11 +186,10 @@ var _gpu: Button
 const GPU_TIP := ("Make the voices on the graphics card (NVIDIA, CUDA) in place of the processor: Kokoro about ten times faster, the "
 	+ "same voice. The first time, its environment is installed (about 1.5 GB) while the voice goes on reading on the processor. "
 	+ "A setting of this machine's, for every note. Switching stops what is playing.")
-## The deliveries the note says its own way (the Voice card's list, [DeliverySection]), by name: `{off,
-## strength, always, tuned, added, about}` - set aside, said stronger or weaker, said as its Lab's version used (kept in its folder,
-## [method delivery_folder]), put on the list by hand (a script that never says it keeps it), said without a mark by the voice `always` names ([constant EVERY_VOICE] all of them),
-## and what a name of the note's own
-## is. Kept in the voice block's `deliveries`.
+## The deliveries the note says its own way (the Voice card's list, [DeliverySection]), by name: `{off, strength, always, tuned,
+## added, about}` - set aside, said stronger or weaker, said as its Lab's version used (kept in its folder, [method
+## delivery_folder]), put on the list by hand (a script that never says it keeps it), said without a mark by the voice `always`
+## names ([constant EVERY_VOICE] all of them), and what a name of the note's own is. Kept in the voice block's `deliveries`.
 var deliveries := {}
 ## A delivery's `always` where every voice says it unmarked.
 const EVERY_VOICE := "*"

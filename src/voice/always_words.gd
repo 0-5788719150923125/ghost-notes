@@ -5,10 +5,10 @@ class_name AlwaysWords
 ##
 ##   <!-- always: He, Him, His = hit; praise God = excited -->
 ##
-## Each rule is its words (or runs of words), commas between, then the delivery they are said with, in [DeliveryBank]'s terms.
-## A word written with a capital is matched where it has that capital and it means something: inside a sentence, never at the
-## start of one or of a quotation, where any word has one. Written in lower case it is matched wherever it comes. Either is matched
-## with an apostrophe's ending on it too (He's, He'll, God's).
+## Each rule is its words (or runs of words), commas between, then the delivery they are said with, in [DeliveryBank]'s terms. A
+## word written with a capital is matched where it has that capital and it means something: inside a sentence, never at the start
+## of one or of a quotation, where any word has one. Written in lower case it is matched wherever it comes. Either is matched with
+## an apostrophe's ending on it too (He's, He'll, God's).
 ##
 ## [method in_text] reads the rules of a text, the later of two on one word kept; [method found] finds their words in a passage
 ## as it is cut ([method ReadingPlan.cut]), for [method DeliveryBank.resolve] to lay under what the script marks: a mark that

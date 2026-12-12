@@ -15,9 +15,9 @@ extends Node
 ##   (1920 x 1080 at any window); chosen, at that many lines, its shape kept; and an export at the size it is
 ##   handed whatever is chosen. Control: the live viewer, with 4K chosen, is not. Whoever sizes the stage is asked to
 ##   again when a row is applied, and never while the stage is being bound.
-## - A shadow keeps its width as the filter's quality changes: a light on the stage, softened by [ShadowFilter] at one
-##   quality, has the same blur times radius at the other - a candle and a sun alike, at one quality. Control: the same light off the stage is not rescaled,
-##   and its width changes.
+## - A shadow keeps its width as the filter's quality changes: a light on the stage, softened by [ShadowFilter] at one quality,
+##   has the same blur times radius at the other - a candle and a sun alike, at one quality. Control: the same light off the stage
+##   is not rescaled, and its width changes.
 ## - What is kept is read, and what no option has is not: a choice written to `[graphics]` is the value; a value no
 ##   option offers (a hand-edited file) is the default. Bounce light reaches a format's environment handed to
 ##   [method Graphics.dress], at a table's reach, and follows the row - handed in on a worker too, as a table is built
@@ -168,7 +168,8 @@ func _shadows() -> void:
 	_ok(is_equal_approx(on.shadow_blur * r5, width_on), "a light on the stage keeps its width (%.3f, %.3f)"
 		% [on.shadow_blur * r5, width_on])
 	_ok(is_equal_approx(sun.shadow_blur * r5, 5.0), "and so does a sun (%.3f)" % (sun.shadow_blur * r5))
-	_ok(ProjectSettings.get_setting(ShadowFilter.SUN_QUALITY_SETTING) == ProjectSettings.get_setting(ShadowFilter.QUALITY_SETTING),
+	_ok(ProjectSettings.get_setting(ShadowFilter.SUN_QUALITY_SETTING)
+		== ProjectSettings.get_setting(ShadowFilter.QUALITY_SETTING),
 		"a sun's shadow is filtered as finely as a lamp's")
 	_ok(not is_equal_approx(off.shadow_blur * r5, width_off), "CONTROL: one off the stage, not rescaled, does not")
 	Graphics.tier_override = "live"

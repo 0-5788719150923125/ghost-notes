@@ -113,7 +113,8 @@ func about() -> Dictionary:
 		return of.keys().map(func(k: Variant) -> Dictionary: return {"key": k, "blurb": String(of[k]["blurb"])})
 	var blurb := DeliveryBank.blurb_of(name)
 	return {"title": title, "name": name, "about": blurb if not blurb.is_empty() else Rules.say("voice/delivery.own"),
-		"axes": axes, "acts": acts, "shapes": shapes, "pieces": rows.call(DeliveryCurves.OF), "places": rows.call(DeliveryCurves.AT), "words": String(words_of.call()) if words_of.is_valid() else ""}
+		"axes": axes, "acts": acts, "shapes": shapes, "pieces": rows.call(DeliveryCurves.OF),
+			"places": rows.call(DeliveryCurves.AT), "words": String(words_of.call()) if words_of.is_valid() else ""}
 
 
 ## The draft heard ([DeliveryTools]' `hear`): [param words] ("" the Lab's) said with it and without. `{text}` or `{error}`, in

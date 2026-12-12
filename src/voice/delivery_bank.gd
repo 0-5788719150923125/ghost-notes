@@ -707,13 +707,13 @@ static func syllables(tok: Dictionary) -> float:
 	return float(maxi(1, n))
 
 
-## A passage's stretches laid over its tokens: each token of [param tokens] (in order, each with `_dv`, the stretches
-## it is in by sentinel id, and `_dvn`, those it opens) given its axis values (`x`, the host's units), its acts
-## (`acts`, `[name, degree]`) and its stress (`emph`), and `_dv` and `_dvn` taken off. [param spans] are the
-## passage's stretches in the order they open: `{id, d (a parse), closed, names}`, `names` the deliveries it says. [param under]
-## are those said without a mark, each `{d, names, on}`, `on` the places of its words (none: every word), the first of them over the
-## next and the marks over all: a word one gives a pitch of its own has none from those under it, and one is left off the words a
-## mark says the same delivery on. One told of its words (`on`) is left off those a mark says plain (`none`) altogether.
+## A passage's stretches laid over its tokens: each token of [param tokens] (in order, each with `_dv`, the stretches it is in by
+## sentinel id, and `_dvn`, those it opens) given its axis values (`x`, the host's units), its acts (`acts`, `[name, degree]`) and
+## its stress (`emph`), and `_dv` and `_dvn` taken off. [param spans] are the passage's stretches in the order they open: `{id, d
+## (a parse), closed, names}`, `names` the deliveries it says. [param under] are those said without a mark, each `{d, names, on}`,
+## `on` the places of its words (none: every word), the first of them over the next and the marks over all: a word one gives a
+## pitch of its own has none from those under it, and one is left off the words a mark says the same delivery on. One told of its
+## words (`on`) is left off those a mark says plain (`none`) altogether.
 static func resolve(tokens: Array, spans: Array, under: Array = []) -> void:
 	var queue := {}               # id -> the stretches with that id still to open, in order
 	for i in spans.size():
@@ -899,10 +899,11 @@ static func blurb_of(name: String) -> String:
 
 ## A delivery as its Lab shows it and a note or the library keeps it, every number in its axis's own units ([constant AXES]'
 ## `unit`: a multiplier as itself, semitones, dB): `{axes: {axis: [[x, value]]}, brake: {axis: q}, shape, acts: {act: degree},
-## contours: {act: [[at, semitones]]}, emph}`, with `secs` (exact rests) and `curves` ([DeliveryCurves]) where it has any. An axis of one point holds its value over the stretch, eased in and out as
-## the stretch is; of more, it moves through them from the stretch's start (x 0) to its end (x 1), straight between two, a
-## multiplier given a `brake` braking between them ([method ramp_at]). An act's contour is the pitch it draws over its word at
-## degree 1 (its row's `contour` where the spec has none). [param terms] read as a mark reads them ([method parse]).
+## contours: {act: [[at, semitones]]}, emph}`, with `secs` (exact rests) and `curves` ([DeliveryCurves]) where it has any. An axis
+## of one point holds its value over the stretch, eased in and out as the stretch is; of more, it moves through them from the
+## stretch's start (x 0) to its end (x 1), straight between two, a multiplier given a `brake` braking between them ([method
+## ramp_at]). An act's contour is the pitch it draws over its word at degree 1 (its row's `contour` where the spec has none).
+## [param terms] read as a mark reads them ([method parse]).
 static func spec_of(terms: String, defs: Dictionary = {}) -> Dictionary:
 	return spec_from(parse(terms, defs))
 

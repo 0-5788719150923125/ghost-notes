@@ -57,8 +57,10 @@ func _initialize() -> void:
 		var words := VerseText.plain(v).split(" ", false)
 		return [flags.size() == words.size()] + range(flags.size()).filter(func(i: int) -> bool: return flags[i] == 1).map(
 			func(i: int) -> String: return words[i])
-	_ok(slanted.call(bracketed) == [true, "the", "brother", "of", "was"], "the words in brackets are in italics (%s)" % [slanted.call(bracketed)])
-	_ok(slanted.call("He said, [is it] so [¶] and heard [it.]") == [true, "is", "it", "it."], "...each bracketed run, its stop in it")
+	_ok(slanted.call(bracketed) == [true, "the", "brother", "of", "was"], "the words in brackets are in italics (%s)"
+		% [slanted.call(bracketed)])
+	_ok(slanted.call("He said, [is it] so [¶] and heard [it.]") == [true, "is", "it", "it."],
+		"...each bracketed run, its stop in it")
 	_ok(slanted.call(t.lines[t.find("MAR 11:12").x]) == [true], "control: a verse with none has none")
 
 	var two := VerseText.of_books(FIXTURE, PackedStringArray(["JUD", "MAR", "LUK"]))

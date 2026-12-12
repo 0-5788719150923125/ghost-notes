@@ -221,7 +221,8 @@ def contours() -> None:
     check(marks[0].shapes() == [[("stress<", 0.0), (1.0, 10.0)]],
         "an act's own contour is drawn in place of the row's, times its degree")
     marks, _ = inflection.delivered([{"text": "so", "acts": [["drawn", 4.0, [[0.0, 0.0], [0.5, 2.0]]]]}], q)
-    check(marks[0].settles == [(0.0, 0.0), (0.5, 4.0)] and not marks[0].shapes() and abs(marks[0].held - 4.0 * inflection.DRAWN_SECONDS) < 1e-9,
+    check(marks[0].settles == [(0.0, 0.0), (0.5,
+        4.0)] and not marks[0].shapes() and abs(marks[0].held - 4.0 * inflection.DRAWN_SECONDS) < 1e-9,
           "a drawn word's own pitch is laid on what it holds, times the square root of its degree, and the word still held")
 
 

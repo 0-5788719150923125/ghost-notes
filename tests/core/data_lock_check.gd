@@ -63,11 +63,13 @@ func _run() -> void:
 			break
 	watch.held.clear()
 	var rows := Data.read(kind, Data.keys(kind)[0]) if not kind.is_empty() else {}
-	_ok(not rows.is_empty() and watch.held.get(_schema(kind)) == false, "a kind's schema is loaded with the lock free (%s)" % kind)
+	_ok(not rows.is_empty() and watch.held.get(_schema(kind)) == false, "a kind's schema is loaded with the lock free (%s)"
+		% kind)
 	var cats := Data.catalogs(true)
 	var under := watch.held.keys().filter(func(p: String) -> bool: return watch.held[p])
 	_ok(not (cats["fonts"] as Array).is_empty() and under.is_empty(),
-		"and so is all a read and the catalogs load (%d loaded; under it: %s)" % [watch.held.size(), ", ".join(PackedStringArray(under))])
+		"and so is all a read and the catalogs load (%d loaded; under it: %s)"
+			% [watch.held.size(), ", ".join(PackedStringArray(under))])
 	ResourceLoader.remove_resource_format_loader(watch)
 	quit(1 if _fails > 0 else 0)
 

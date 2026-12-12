@@ -3926,12 +3926,11 @@ func _reader_name() -> String:
 ## [param text] with every change of speaker naming one of the show's own [param voices] (or the reader), spelled as the show
 ## spells it; a cue naming anyone else is taken out, and its words stay with whoever was speaking (otherwise a writer's invented
 ## name would become a new voice in the show's document). A cue naming the reader by the show's own name for it ([param reader])
-## hands the line back to the reader.
-## A reader writes words and the voice's marks - a delivery, a hesitation, a change of speaker, how a word is said (`say:`, `always:`, read
-## by the episode's reading wherever it stands in the script) - and nothing else (next/notes.md
-## step 9): every other comment in a reply goes, a table mark above all (`<!-- table: draw 2 -->` would be parsed as an action
-## when the script is composed - [method CardReading.parse] reads every own-line mark - and deal a card nobody drew; the table's
-## actions are the producer's to write, [method CardReading.compose]).
+## hands the line back to the reader. A reader writes words and the voice's marks - a delivery, a hesitation, a change of speaker,
+## how a word is said (`say:`, `always:`, read by the episode's reading wherever it stands in the script) - and nothing else
+## (next/notes.md step 9): every other comment in a reply goes, a table mark above all (`<!-- table: draw 2 -->` would be parsed
+## as an action when the script is composed - [method CardReading.parse] reads every own-line mark - and deal a card nobody drew;
+## the table's actions are the producer's to write, [method CardReading.compose]).
 ##
 ## [param acts]: the names of the acts this passage may start at a word (`<!-- act: name -->`, [CardReading]); a cue naming any
 ## other is dropped as any mark is. A chapter the reader names (`<!-- chapter: name -->`) stays, its name one line: the export

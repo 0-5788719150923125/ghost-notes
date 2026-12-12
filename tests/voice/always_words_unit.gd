@@ -8,7 +8,8 @@ extends "res://tests/unit_ok_case.gd"
 ## - the rules the note tells ([param ask] `words`) hold for a text with none, the text's own over them;
 ## - what the script marks wins: `none` leaves the word plain, one with a pitch of its own keeps that, a longer mark that says
 ##   something else goes on under it;
-## - a delivery the note made is said on the words that name it, and one nothing has is reported (control: only where the word is);
+## - a delivery the note made is said on the words that name it, and one nothing has is reported (control: only where the word
+##   is);
 ## - an agent is told the words, and of capitals only where one has one.
 ##
 ##   a unit of tests/voice/voice_units_check.gd (`-- --only=always_words_unit`)
@@ -45,7 +46,8 @@ func _init() -> void:
 		% [_acts("It's all [Him]{rise} now.", rise)])
 	_ok(_acts("It's all Him now.", rise) == {"him": ["fall"]}, "CONTROL: unmarked, the word's")
 
-	var mine := {"deliveries": {"tuned": {"mine": {"curves": [{"of": "word", "at": "whole", "points": [[0.0, 0.0], [1.0, 3.0]]}]}}}}
+	var mine := {"deliveries": {"tuned": {"mine": {"curves": [{"of": "word", "at": "whole",
+		"points": [[0.0, 0.0], [1.0, 3.0]]}]}}}}
 	var plan := _plan("It's all Him now.", {"Him": "mine"}, mine)
 	var toks: Array = plan["chunks"][0]["tokens"]
 	_ok((toks[2] as Dictionary).has("curves") and not (toks[1] as Dictionary).has("curves") and String(plan["note"]).is_empty(),

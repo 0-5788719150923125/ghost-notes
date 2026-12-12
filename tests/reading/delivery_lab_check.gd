@@ -18,8 +18,8 @@ extends Node
 ##   pressed again to stop; its axes are tiles of a grid, three or more across at its width, each saying its value, one the
 ##   voice's own dimmed (the control); behind each curve, what is heard on its words: eased in from nothing, whole by the end, let
 ##   go to nothing in a strip past it - and "sudden" whole from its first word with no strip (the control);
-## - a curve added on a place lands on its word, moves with its place, is shown again as kept, and is gone taken off; a delivery said
-##   by every voice moves unmarked words and its Lab's plain take has none of it (the control: not before, nor after);
+## - a curve added on a place lands on its word, moves with its place, is shown again as kept, and is gone taken off; a delivery
+##   said by every voice moves unmarked words and its Lab's plain take has none of it (the control: not before, nor after);
 ## - a designer's version is a version of its own, and picking the first again says it so; every change is kept in the library
 ##   (moved aside) under its name and the note follows the library; As it comes says it as kept; removed from the Dex, as the bank
 ##   says it;
@@ -253,7 +253,8 @@ func _run() -> void:
 	_ok(drew.size() == 1 and (drew[0] as Array).size() == 3 and str(drew[0][2]).contains("0.4"),
 		"an act's pitch drawn does not ride to its word: %s" % str(acts))
 	# a curve on a place: added from a shape, it lands on its word; moved to another place, on that one; taken off, on none
-	_ok(not _token("and").has("curves") and lab._curves_box.get_child_count() == 0, "a curve is drawn before one is added (control)")
+	_ok(not _token("and").has("curves") and lab._curves_box.get_child_count() == 0,
+		"a curve is drawn before one is added (control)")
 	lab._curve_added(2)
 	_ok((_token("and").get("curves", []) as Array).size() == 1 and String(_token("and")["curves"][0]["at"]) == "last",
 		"a curve added does not reach its place: %s" % str(_token("and").get("curves")))
@@ -275,7 +276,8 @@ func _run() -> void:
 	_ok(not (DeliveryHearing.ask_of(_ed, bare)["deliveries"] as Dictionary).has("always")
 		and (_ed._plan_ask(bare)["deliveries"] as Dictionary).has("always"), "its Lab hears it in the plain words too")
 	sec.set_field("excited", "always", null)
-	_ok(not _token("rode", bare).has("x") and _token("laughed").has("x"), "let go, it is said unmarked, or not where it is marked")
+	_ok(not _token("rode", bare).has("x") and _token("laughed").has("x"),
+		"let go, it is said unmarked, or not where it is marked")
 	# heard as said, and plain
 	_host.asked.clear()
 	lab._play("said")

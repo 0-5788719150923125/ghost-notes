@@ -99,7 +99,8 @@ static func printed(words: String) -> PackedStringArray:
 	return words.replace("¶", " ").split(" ", false)
 
 
-## Which of [param words] are the translators' own, printed in italics: for each word as it is said ([method plain]), 1 where it is.
+## Which of [param words] are the translators' own, printed in italics: for each word as it is said ([method plain]), 1 where it
+## is.
 static func italics(words: String) -> PackedByteArray:
 	var out := PackedByteArray()
 	var inside := false

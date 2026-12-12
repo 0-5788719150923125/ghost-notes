@@ -62,7 +62,8 @@ func _init() -> void:
 	_ok(float(Stretched.hum_of("hmmmmmm")["sec"]) > float(Stretched.hum_of("hmmm")["sec"]), "more letters hum longer")
 	var hum: Dictionary = ReadingPlan.cut("Hmmmmm, so.", 0)["chunks"][0]
 	var ht: Dictionary = hum["tokens"][0]
-	_ok((ht["arpa"] as Array).size() == 3 and String(ht["arpa"][1]).begins_with("M"), "a long hum is said as a hum (%s)" % [ht["arpa"]])
+	_ok((ht["arpa"] as Array).size() == 3 and String(ht["arpa"][1]).begins_with("M"), "a long hum is said as a hum (%s)"
+		% [ht["arpa"]])
 	_ok(float(ht["held"]["to"]) == float(hum["holds"][0]["hum"]) and ht["held"]["as"] == ["HH0", "AH0", "M0"],
 		"its token says how long it lasts in all, and how a voice that holds it says it")
 	print("stretched_unit: %s (%d failure%s)" % ["ALL OK" if _fails == 0 else "FAILED", _fails, "" if _fails == 1 else "s"])

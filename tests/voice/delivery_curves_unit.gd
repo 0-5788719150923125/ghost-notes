@@ -23,7 +23,8 @@ func _init() -> void:
 	_ok(got.keys() == ["everyone", "back", "you"], "every clause's last word, and no other (%s)" % [got.keys()])
 	var c: Dictionary = got["everyone"][0]
 	_ok(c == {"at": "last", "points": UP, "flatten": 1.0, "hold": 0.2}, "it rides as it is drawn (%s)" % c)
-	_ok(_curved(TEXT, [{"of": "sentence", "at": "first word", "points": UP}]).keys() == ["hello", "we"], "every sentence's first word")
+	_ok(_curved(TEXT, [{"of": "sentence", "at": "first word", "points": UP}]).keys() == ["hello", "we"],
+		"every sentence's first word")
 	_ok(_curved(TEXT, [{"of": "stretch", "at": "last word", "points": UP}]).keys() == ["you"], "the stretch's last word")
 	_ok(_curved(TEXT, [{"of": "word", "at": "stressed syllable", "points": UP}]).size() == 8, "every word")
 	_ok(_curved(TEXT, []).is_empty(), "CONTROL: no curves, none on any word")
@@ -37,7 +38,8 @@ func _init() -> void:
 	var weak := _tokens(TEXT, {"tuned": {"mine": {"curves": [last]}}, "strength": {"mine": 0.5}}, "mine")
 	_ok(absf(float((weak["everyone"]["curves"] as Array)[0]["hold"]) - 0.1) < 0.001, "a strength scales the hold")
 	var built := _tokens(TEXT, {"tuned": {"mine": {"curves": [last], "shape": "building"}}}, "mine")
-	_ok(_end(built["everyone"]["curves"]) < _end(built["you"]["curves"]) and _end(built["you"]["curves"]) > 3.0, "a shape grows it along the stretch")
+	_ok(_end(built["everyone"]["curves"]) < _end(built["you"]["curves"]) and _end(built["you"]["curves"]) > 3.0,
+		"a shape grows it along the stretch")
 
 	var spec := {"curves": [last, {"of": "toe", "at": "whole", "points": UP}, {"of": "clause", "at": "whole"}]}
 	var back := DeliveryBank.spec_from(DeliveryBank.from_spec(spec))
@@ -56,17 +58,20 @@ func _unmarked(last: Dictionary) -> void:
 	var tuning := {"tuned": {"mine": {"curves": [last]}}, "always": {"Ann": ["mine"]}, "locked": ["mine", "excited"]}
 	var two := "<!-- speaker: Ann -->\nHello everyone, welcome.\n\n<!-- speaker: Bob -->\nGoodbye friends."
 	var t := _tokens(two, tuning)
-	_ok((t["everyone"] as Dictionary).has("curves") and (t["welcome"] as Dictionary).has("curves"), "said on every clause of its voice")
+	_ok((t["everyone"] as Dictionary).has("curves") and (t["welcome"] as Dictionary).has("curves"),
+		"said on every clause of its voice")
 	_ok(not (t["friends"] as Dictionary).has("curves"), "CONTROL: and none of another's")
 	tuning["always"] = {"": ["mine"]}
 	_ok((_tokens(two, tuning)["friends"] as Dictionary).has("curves"), "every voice says one every voice says")
 	var own := _tokens("Hello [everyone]{fall}, welcome.", tuning)
-	_ok(not (own["everyone"] as Dictionary).has("curves") and (own["everyone"] as Dictionary).has("acts") and (own["welcome"] as Dictionary).has("curves"), "a mark's own pitch stands in its place, on its word alone")
+	_ok(not (own["everyone"] as Dictionary).has("curves") and (own["everyone"] as Dictionary).has("acts")
+		and (own["welcome"] as Dictionary).has("curves"), "a mark's own pitch stands in its place, on its word alone")
 	var marked := _tokens("[Hello everyone,]{slightly mine} welcome.", tuning)
 	_ok((marked["everyone"]["curves"] as Array).size() == 1 and absf(_end(marked["everyone"]["curves"]) - 2.0) < 0.01,
 		"one the script marks is said as it is marked, once")
 	var told := DeliveryBank.listed(tuning)
-	_ok(told.contains("- mine, by every voice") and not told.contains("episode to episode: mine"), "an agent is told it needs no mark")
+	_ok(told.contains("- mine, by every voice") and not told.contains("episode to episode: mine"),
+		"an agent is told it needs no mark")
 	_ok(told.contains("episode to episode: excited"), "CONTROL: one said where it is marked is still the speaker's own")
 	_ok(not DeliveryBank.listed().contains("never mark these"), "CONTROL: nothing of it where none is")
 

@@ -341,11 +341,11 @@ static func shush_cut(pcm: PackedFloat32Array, t0: float, t1: float, target: flo
 ## are matched in loudness to the anchor so the wander cannot flutter; and the fill starts and ends on
 ## the anchor mark itself, so it leaves and rejoins the natural hum at the same sample.
 ##
-## It replaces the hum's tail rather than being inserted into it: the fill falls in pitch and fades,
-## so returning to the natural hum would jump the pitch back up. The take resumes (`resume`) where the
-## natural hum has gone quiet, and `add` is what the reading gained overall. Held, it drifts
-## slowly in pitch ([constant HUM_JITTER]) and loudness ([constant HUM_SHIMMER], [method _drift]) and settles softer than its onset ([constant HUM_SETTLE]): a period laid again and
-## again at one loudness is a steady buzz, a phone vibrating on a table.
+## It replaces the hum's tail rather than being inserted into it: the fill falls in pitch and fades, so returning to the natural
+## hum would jump the pitch back up. The take resumes (`resume`) where the natural hum has gone quiet, and `add` is what the
+## reading gained overall. Held, it drifts slowly in pitch ([constant HUM_JITTER]) and loudness ([constant HUM_SHIMMER], [method
+## _drift]) and settles softer than its onset ([constant HUM_SETTLE]): a period laid again and again at one loudness is a steady
+## buzz, a phone vibrating on a table.
 static func hum_cut(pcm: PackedFloat32Array, t0: float, t1: float, target: float, ratio: float, sample_rate: int) -> Dictionary:
 	var sr := float(sample_rate)
 	var a := int(t0 / ratio * sr)
@@ -473,8 +473,8 @@ static func hum_cut(pcm: PackedFloat32Array, t0: float, t1: float, target: float
 	return {"t": float(c) / sr * ratio, "at": c, "add": add, "fill": acc, "resume": e}
 
 
-## A slow wander at [param t] seconds, about -1 to 1, its own for each [param from]: waves of [constant HUM_DRIFT], each weaker the
-## quicker it is, as a voice's own drift is.
+## A slow wander at [param t] seconds, about -1 to 1, its own for each [param from]: waves of [constant HUM_DRIFT], each weaker
+## the quicker it is, as a voice's own drift is.
 static func _drift(t: float, from: int) -> float:
 	var v := 0.0
 	var all := 0.0

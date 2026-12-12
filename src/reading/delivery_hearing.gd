@@ -117,8 +117,8 @@ func hear(panel: Object, voice: String, text: String, draft := {}) -> Dictionary
 	return {"said": m_said, "plain": m_plain, "text": text_of(m_plain, m_said), "wavs": said["wavs"], "plain_wavs": plain["wavs"]}
 
 
-## What a plan of [param text] to hear a delivery on is made with: the reading's own ([method ReadingPanel._plan_ask]), and nothing
-## said unmarked, or a delivery a voice or a word is always said with would be in its plain twin too.
+## What a plan of [param text] to hear a delivery on is made with: the reading's own ([method ReadingPanel._plan_ask]), and
+## nothing said unmarked, or a delivery a voice or a word is always said with would be in its plain twin too.
 static func ask_of(panel: Object, text: String) -> Dictionary:
 	var ask: Dictionary = panel.call("_plan_ask", text)
 	var tuning: Dictionary = (ask.get("deliveries", {}) as Dictionary).duplicate()

@@ -137,8 +137,8 @@ static func deck_noun(look: Dictionary) -> String:
 ## CardDeck.strip]), every `${MACRO:default}` read as its default ([TextNorm]), and every comment that is not a voice's mark taken
 ## out - a note to self is the author's, and a speaker cue, a hesitation and a delivery stay ([method
 ## TableProducer.voice_marks_only]); the show's pronunciations (`say:`) go too: every episode's reading has them off the brief
-## itself ([method ReadingPanel._plan_ask]), and no writer has to copy them; so do the words it always says one way (`always:`), which a writer is
-## told with the deliveries ([method told_deliveries]). What the editor's palette promises of a brief
+## itself ([method ReadingPanel._plan_ask]), and no writer has to copy them; so do the words it always says one way (`always:`),
+## which a writer is told with the deliveries ([method told_deliveries]). What the editor's palette promises of a brief
 ## ([ScriptMarks], "cards") is kept here.
 static func brief(body: String) -> String:
 	var told := TableProducer.voice_marks_only(TextNorm._expand_macros(CardDeck.strip(FixedTable.strip(body))))

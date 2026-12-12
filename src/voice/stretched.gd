@@ -53,7 +53,8 @@ static func seconds(letters: int) -> float:
 
 ## A hum or a shush by its letters: `{hum, sec, as}` ("hmm", "mmmm": `as` how a voice that holds it itself says it) or `{shush,
 ## sec}` ("shhh") - `hum` and `shush` the spelling it is said as ([constant Phonemes.SPEAK_AS]), `sec` how long it lasts in all
-## ([constant Splice.HUM_SECONDS], [constant Splice.SHUSH_SECONDS]), longer for each letter past the longest of those. {} for neither.
+## ([constant Splice.HUM_SECONDS], [constant Splice.SHUSH_SECONDS]), longer for each letter past the longest of those. {} for
+## neither.
 static func hum_of(word: String) -> Dictionary:
 	var m := _hum_rx().search(word)
 	if m == null:

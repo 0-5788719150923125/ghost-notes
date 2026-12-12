@@ -7,11 +7,10 @@ class_name DeliveryLab
 ## numbers ([DeliveryHearing]); SHAPED by hand - every axis a curve across the stretch it covers ([CurveEdit], start to end) in a
 ## tile of a grid, its value written beside its name and dimmed where it is the voice's own ([method _show_axes]), and behind it,
 ## faint, what is heard on the words picked as a script's mark to its paragraph's end says it - eased in, shaped, let go after
-## ([method _show_heard], [method DeliveryBank.share]) - its shape, the
-## curves it draws on places of it (each clause's last syllable, every word, [DeliveryCurves]), the acts on its last word each with
-## its degree and the pitch it draws across its word, its stress; REFINED by a designer who hears
-## it ([DeliveryDesign], [TextRefine]); every change kept for every note under the delivery's name ([DeliveryLibrary], [method
-## DeliverySection.publish]): a different delivery is a different name.
+## ([method _show_heard], [method DeliveryBank.share]) - its shape, the curves it draws on places of it (each clause's last
+## syllable, every word, [DeliveryCurves]), the acts on its last word each with its degree and the pitch it draws across its word,
+## its stress; REFINED by a designer who hears it ([DeliveryDesign], [TextRefine]); every change kept for every note under the
+## delivery's name ([DeliveryLibrary], [method DeliverySection.publish]): a different delivery is a different name.
 ##
 ## A hand's change is a version at once ([method KeptVersions.set_hand]: a run of moves is one version, a designer's turn
 ## another), heard from the next Test; the versions are picked at the bottom, and "As it comes" says it as the library or the
@@ -526,7 +525,8 @@ func _curve_row(c: Dictionary) -> Control:
 	ce.edited.connect(func() -> void: moved.call("points", ce.points.duplicate(true)))
 	box.add_child(ce)
 	form.append(SchemaForm.bound({
-		"flatten": {"type": "share", "label": "Flatten", "max": 1.0, "default": DeliveryCurves.flatten_for(String(c["of"]), String(c["at"])),
+		"flatten": {"type": "share", "label": "Flatten", "max": 1.0,
+			"default": DeliveryCurves.flatten_for(String(c["of"]), String(c["at"])),
 			"blurb": "How much of the voice's own melody is taken out there, so the curve is what is heard: 1 all of it, 0 the curve laid over it."},
 		"hold": {"type": "seconds", "label": "Hold", "min": 0.0, "max": DeliveryCurves.MOST_HOLD, "step": 0.01, "default": 0.0,
 			"blurb": "How much longer its vowel is held, in seconds."}},

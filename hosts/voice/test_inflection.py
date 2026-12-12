@@ -316,7 +316,8 @@ def holding() -> None:
     again = inflection.holding({0: Mark(held=0.4)}, {0: (a, b, end)}, f0, n, f0, lead=4)
     check(bool(np.array_equal(again[0], pitch) and np.array_equal(again[1], loud)), "the same hold twice is not the same")
     up = 2.0 ** (np.linspace(0.0, 4.0, steps) / 12.0)
-    own, _ = inflection.holding({0: Mark(held=0.4, pitch=[(0.0, 0.0), (1.0, 4.0)])}, {0: (a, b, end)}, f0, n, f0, shaped=up, own={0})
+    own, _ = inflection.holding({0: Mark(held=0.4, pitch=[(0.0, 0.0), (1.0, 4.0)])}, {0: (a, b, end)}, f0, n, f0, shaped=up,
+        own={0})
     check(float(own[b - 8]) > float(own[a + 8]), "a word's own contour is not drawn over its hold")
     drawn = inflection.act_mark("drawn", 1.0, {})
     said, fading = inflection.holding({0: drawn}, {0: (a, b, end)}, f0, n, f0, lead=4)
@@ -358,7 +359,8 @@ def placed() -> None:
         return 12.0 * np.log2(inflection.curve({0: mark}, owners, frames, sounds, {0: (3, 3)}, f0, syllables=sylls))
 
     last, first, stress = drawn("last"), drawn("first"), drawn("stress")
-    check(abs(last[starts[5] - 6]) < 0.01 and abs(last[starts[6] - 6] - 4.0) < 0.05, "the last syllable alone rises, and stays up")
+    check(abs(last[starts[5] - 6]) < 0.01 and abs(last[starts[6] - 6] - 4.0) < 0.05,
+        "the last syllable alone rises, and stays up")
     check(abs(first[starts[3] - 6] - 4.0) < 0.05 and abs(first[starts[4]]) < 0.05, "the first rises and is let go by the next")
     check(abs(stress[starts[2] - 4]) < 0.05 and abs(stress[starts[5] - 6] - 4.0) < 0.05 and abs(stress[starts[6]]) < 0.05,
           "the stressed one between them")

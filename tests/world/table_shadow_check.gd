@@ -17,9 +17,9 @@ extends "res://tests/check_case.gd"
 ##     camera moved a pixel at a time and each picture read against the next where the same cloth is: what changes is the
 ##     filter's grain, which is fixed to the screen, and it keeps under [constant BOIL_MOST] of the light the sun throws.
 ##
-## Two-sided: a sun at the engine's own quality, filtered as wide, boils past that bound; the same scenes lit with a 1.5 cm light, PCSS, on a 4096 atlas without debanding shade the deck's open top, ring and
-## stair past the bounds; and a thin thing at a graze, its shadow drawn as a cube copied into the paraboloids, strays from its
-## line.
+## Two-sided: a sun at the engine's own quality, filtered as wide, boils past that bound; the same scenes lit with a 1.5 cm light,
+## PCSS, on a 4096 atlas without debanding shade the deck's open top, ring and stair past the bounds; and a thin thing at a graze,
+## its shadow drawn as a cube copied into the paraboloids, strays from its line.
 ##
 ##   tests/run_quiet.sh table_shadow_check
 ##
@@ -85,7 +85,8 @@ func _run() -> void:
 	_ok(int(still["edge"]) > 2000 and float(still["boil"]) < BOIL_MOST,
 		"a sun's shadow edge holds still as the camera moves: %.2f%% of its light, over %d pixels"
 			% [float(still["boil"]) * 100.0, int(still["edge"])])
-	_ok(float(boils["boil"]) > BOIL_MOST, "THE CONTROL: at the engine's own quality it boils: %.2f%%" % (float(boils["boil"]) * 100.0))
+	_ok(float(boils["boil"]) > BOIL_MOST, "THE CONTROL: at the engine's own quality it boils: %.2f%%"
+		% (float(boils["boil"]) * 100.0))
 	_ok(absf(float(still["wide"]) - float(boils["wide"])) < 0.1 * float(boils["wide"]),
 		"and is as wide at either: %.1f and %.1f pixels" % [float(still["wide"]), float(boils["wide"])])
 	print("table_shadow_check: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))

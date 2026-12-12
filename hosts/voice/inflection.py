@@ -475,14 +475,14 @@ def places(m: Mark, word: tuple, reach: float, syllables: list, stressed, starts
 
 def curve(marks: dict, owners: list, frames: list, sounds: list, stress: dict | None = None, planned=None,
           lead: int = 0, own: bool = True, syllables: dict | None = None):
-    """The pitch multiplier for one call, two steps a frame: `owners` the token each id is of (-1 a pad or what is not
-    the sentence's), `frames` each id's planned frames, `sounds` whether each id is heard, `stress` {token: (first id,
-    last id) of its stressed vowel}, `planned` the model's pitch a step (Hz; None: nothing is flattened), `lead` the
-    steps a sound is heard before its plan says (Kokoro voices a sound about 50 ms early, while the pitch it is fed is
-    heard where it is fed): the shapes are laid that much earlier, the flattening where the plan has it. `syllables` {token: [(first id, last id) of each of its
-    vowels]}, what a word's curves are laid on (`places`). `own` False: the
-    shapes alone, the model's pitch neither flattened nor ranged (what a pitch told outright is moved by, `voiced`). 1
-    everywhere no mark moves the pitch; None where nothing is marked to."""
+    """The pitch multiplier for one call, two steps a frame: `owners` the token each id is of (-1 a pad or what is not the
+    sentence's), `frames` each id's planned frames, `sounds` whether each id is heard, `stress` {token: (first id, last id) of its
+    stressed vowel}, `planned` the model's pitch a step (Hz; None: nothing is flattened), `lead` the steps a sound is heard before
+    its plan says (Kokoro voices a sound about 50 ms early, while the pitch it is fed is heard where it is fed): the shapes are
+    laid that much earlier, the flattening where the plan has it. `syllables` {token: [(first id, last id) of each of its
+    vowels]}, what a word's curves are laid on (`places`). `own` False: the shapes alone, the model's pitch neither flattened nor
+    ranged (what a pitch told outright is moved by, `voiced`). 1 everywhere no mark moves the pitch; None where nothing is marked
+    to."""
     import numpy as np
 
     if not own:
@@ -692,10 +692,12 @@ def drawn_over(m: Mark, word: tuple, syllables: list, stressed, starts, a: float
 def holding(marks: dict, spans: dict, planned, energy, pitch, lead: int = 0, shaped=None, plain=(), own=()):
     """The pitch (Hz) and energy a step to feed where words hold a vowel (`Mark.held`): `pitch` and `energy` as they are but over
     `spans` {token: (its held vowel's first step, its end, the end of what is voiced after it in the word)}, where both are told
-    outright. The pitch starts from the vowel's own planned one, never under the call's typical one, and moves by a drift,
-    by `shaped` (`curve(..., own=False)`, laid early already), and by its shape (`Mark.settles`, else HELD_SHAPE) but for the tokens `own`, which draw it
-    themselves (`drawn_over`) - laid `lead` steps early as every shape is, that shape's last value kept through the voiced sounds after it. The energy is the vowel's own peak, at least
-    HELD_ENERGY (HELD_PLAIN_ENERGY for the tokens `plain`; for a mark that `fades`, the model's own, or where that dies FADED_ENERGY falling FADED_BY), let down to the plan at its end. `planned` is the model's pitch."""
+    outright. The pitch starts from the vowel's own planned one, never under the call's typical one, and moves by a drift, by
+    `shaped` (`curve(..., own=False)`, laid early already), and by its shape (`Mark.settles`, else HELD_SHAPE) but for the tokens
+    `own`, which draw it themselves (`drawn_over`) - laid `lead` steps early as every shape is, that shape's last value kept
+    through the voiced sounds after it. The energy is the vowel's own peak, at least HELD_ENERGY (HELD_PLAIN_ENERGY for the tokens
+    `plain`; for a mark that `fades`, the model's own, or where that dies FADED_ENERGY falling FADED_BY), let down to the plan at
+    its end. `planned` is the model's pitch."""
     import numpy as np
 
     import singing

@@ -401,8 +401,10 @@ func _parsers_agree() -> void:
 			"always":
 				var plan := ReadingPlan.make("%s\n\nIt's all Him." % ex, "", {"reader": "Ann"})
 				var toks: Array = plan["chunks"][0]["tokens"]
-				_ok((plan["chunks"] as Array).size() == 1 and toks.size() == 3 and int((toks[2] as Dictionary).get("emph", 0)) == 1
-					and int((toks[1] as Dictionary).get("emph", 0)) == 0, "an always mark is read aloud, or its words are not said its way")
+				_ok((plan["chunks"] as Array).size() == 1 and toks.size() == 3 and int((toks[2] as Dictionary).get("emph", 0))
+					== 1
+					and int((toks[1] as Dictionary).get("emph", 0)) == 0,
+						"an always mark is read aloud, or its words are not said its way")
 			"stretched":
 				var ws: Array = Phonemes.parse("It is %s good." % ex)[0]
 				var longer: Array = Phonemes.parse("It is %s good." % ex.replace("ooo", "oooooo"))[0]

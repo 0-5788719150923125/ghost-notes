@@ -1,13 +1,13 @@
 extends PropSection
 class_name DeliverySection
 
-## DeliverySection - the deliveries a note says, listed on its Voice card as the Props card lists props
-## ([PropsCard], [EntryCard]): every delivery and act its script says (`[words]{terms}`, `<!-- delivery: -->`), and
-## those put on the list by hand from the Dex ("+ Add a delivery", [DeliveryShelf]: the bank, the library, a new one). Each
-## entry's Used tick sets it aside (said, it moves nothing, and the agents writing the script are told never to say it), its
-## Strength says it stronger or weaker, Said has a voice say it on every word unmarked (`always`), Lab… opens it whole ([DeliveryLab]: heard, shaped, refined, kept), and its versions are
-## picked here. What it says lives in the cast ([member ReadingCast.deliveries]) and reaches the reading as it changes ([method
-## ReadingCast.deliveries_changed]).
+## DeliverySection - the deliveries a note says, listed on its Voice card as the Props card lists props ([PropsCard],
+## [EntryCard]): every delivery and act its script says (`[words]{terms}`, `<!-- delivery: -->`), and those put on the list by
+## hand from the Dex ("+ Add a delivery", [DeliveryShelf]: the bank, the library, a new one). Each entry's Used tick sets it aside
+## (said, it moves nothing, and the agents writing the script are told never to say it), its Strength says it stronger or weaker,
+## Said has a voice say it on every word unmarked (`always`), Lab… opens it whole ([DeliveryLab]: heard, shaped, refined, kept),
+## and its versions are picked here. What it says lives in the cast ([member ReadingCast.deliveries]) and reaches the reading as
+## it changes ([method ReadingCast.deliveries_changed]).
 ##
 ## A delivery is said, in order: the note's own version where it is tuned, the library's where one is kept under its name, the
 ## bank's. A name the script defines itself (`<!-- delivery: name = terms -->`) is the script's: it is listed, and changed where
