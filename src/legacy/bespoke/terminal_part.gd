@@ -26,39 +26,33 @@ const FIELDS := {
 		"blurb": "What its keyboard plays in the set: where its keys are heard from ([method Format.where])."},
 }
 ## The glass (px), its type's face and size (px), its line (px), where its first line and first column are.
+const FACE := "terminal_screen"
 const SIZE := Vector2i(1120, 840)
 const FONT := 22
 const LINE := 33.0
 const MARGIN := Vector2(78.0, 70.0)
-## A crash's glass: its ground the text's color at this share (the screen's glow and gain bring it up to the color, where a full
-## one blows out to white and floods the letters), and its words this many times the type's size.
-const CRASH_GROUND := 0.5
+## A crash's words are this many times the type's size.
 const CRASH_FONT := 2
 ## The cursor's blink: on this long, off as long (seconds).
 const BLINK := 0.53
-## Its text and its dark until [method set_ink] says otherwise.
-const INK := Color(0.4315, 1.0, 0.5059)
-const DARK := Color(0.0056, 0.016, 0.0074)
 
 var _cfg := {}
-var _ink := INK
-var _dark := DARK
 var _font: Font
-var _vp: SubViewport
-var _face: _Glass
+var _face: Faces.Shown
+var _drawn := {}                 # the state its face was last drawn as
 var _key := Vector2(NAN, NAN)    # the moment [method terminal_at] last worked out, and whether whole...
 var _at := {}                    # ...and what it was
 
 
 func mount(_st: SubViewport) -> void:
 	_font = Fonts.face("typed")
-	_face = _Glass.new(self)
-	_vp = Glass.canvas(self, SIZE, _face)
+	_face = Faces.shown(self, Data.read("faces", FACE))
+	_face.fill({"cell": _advance("M")})
 
 
 ## Its glass (null before it is mounted).
 func texture() -> Texture2D:
-	return _vp.get_texture() if _vp != null else null
+	return _face.texture() if _face != null else null
 
 
 ## The program's settings ([method TerminalProgram.config_of]: its title, width and keys).
@@ -69,11 +63,8 @@ func configure(cfg: Dictionary) -> void:
 
 ## Its text drawn in [param ink] on [param dark] from here: drawn again where either changed.
 func set_ink(ink: Color, dark: Color) -> void:
-	if ink == _ink and dark == _dark:
-		return
-	_ink = ink
-	_dark = dark
-	_redraw()
+	if _face != null:
+		_face.fill({"ink": "#" + ink.to_html(), "dark": "#" + dark.to_html()})
 
 
 ## What it last worked out let go: the acts were placed again.
@@ -179,18 +170,11 @@ func terminal_at(t: float, whole := false) -> Dictionary:
 	return out
 
 
-## Its glass drawn as [param st] ([method terminal_at]) has it, only when that changed.
+## Its glass drawn as [param st] ([method terminal_at]) has it, only where that changed.
 func show(st: Dictionary) -> void:
-	if _face == null or st == _face.state:
-		return
-	_face.state = st
-	_redraw()
-
-
-func _redraw() -> void:
-	if _face != null:
-		_face.queue_redraw()
-		_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+	if _face != null and not is_same(st, _drawn):
+		_drawn = st
+		_face.fill(_glass_of(st))
 
 
 ## What it is heard doing, as sounds of the format's plan where its thing stands: the tube waking, each key, space
@@ -282,118 +266,70 @@ func _advance(text: String) -> float:
 	return _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT).x if not text.is_empty() else 0.0
 
 
-## The terminal ([method TerminalProgram.rows_of]): its rows from the top (redacted words as themselves; [CensorPart]
-## hides them over the picture), the title row in inverse across the panel (`bar`, its columns), a chosen option's row in inverse
-## across its words (`chosen`: row, first and last column), a block cursor at
-## `cursor_at` (column, row) when `cursor` is on, and an `alert` boxed over the middle of the panel; dark when asleep. A
-## crash is the glass in the screen's color edge to edge, its words in black at the middle, a line each part of them.
-func _draw(c: CanvasItem, st: Dictionary) -> void:
-	var size := Vector2(SIZE)
-	c.draw_rect(Rect2(Vector2.ZERO, size), _dark)
-	if bool(st.get("asleep", true)):
-		return
+## What its face draws of [param st] (the terminal's rows from the top, [method TerminalProgram.rows_of], redacted words as
+## themselves: [CensorPart] hides them over the picture): the title row in inverse across the panel (`bar`, its columns), a chosen
+## option's row in inverse across its words (`chosen`: row, first and last column), a block cursor at `cursor_at` (column, row)
+## when `cursor` is on, and an `alert` boxed over the middle of the panel; nothing when asleep. A crash is the glass in the
+## screen's color edge to edge, its words in black at the middle, a line each part of them.
+func _glass_of(st: Dictionary) -> Dictionary:
+	var out := {"rows": [], "bars": [], "cursor": 0.0, "alerts": [], "alert_rows": [], "crashed": 0.0, "crash": []}
 	var crash := String(st.get("crash", ""))
+	if bool(st.get("asleep", true)):
+		return out
+	var gr := TerminalProgram.grid()
 	if not crash.is_empty():
-		c.draw_rect(Rect2(Vector2.ZERO, size),
-			Color(_ink.r * CRASH_GROUND, _ink.g * CRASH_GROUND, _ink.b * CRASH_GROUND))
-		var big := FONT * CRASH_FONT
-		var parts := TextGrid.wrapped(String(TerminalProgram.unredacted(crash)["text"]),
-			int(TerminalProgram.grid()["columns"]) / CRASH_FONT - 6)
-		var step := LINE * float(CRASH_FONT)
-		var top := size.y * 0.5 - step * (float(parts.size()) * 0.5 - 0.75)
-		for k in parts.size():
-			c.draw_string(_font, Vector2(0.0, top + step * float(k)), String(parts[k]), HORIZONTAL_ALIGNMENT_CENTER, size.x, big,
-				Color.BLACK)
-		return
+		out["crashed"] = 1.0
+		out["crash"] = Array(TextGrid.wrapped(String(TerminalProgram.unredacted(crash)["text"]), int(gr["columns"]) / CRASH_FONT
+			- 6))
+		return out
 	var lines: PackedStringArray = st.get("lines", PackedStringArray())
-	var cw := _font.get_string_size("M", HORIZONTAL_ALIGNMENT_LEFT, -1, FONT).x
 	var bar: Vector2i = st.get("bar", Vector2i(-1, -1))
 	var pick: Vector3i = st.get("chosen", Vector3i(-1, 0, 0))
 	for k in lines.size():
-		var y := MARGIN.y + LINE * float(k)
-		var text := String(TerminalProgram.unredacted(String(lines[k]))["text"])
-		var span := Vector2i(bar.x, bar.y) if k == 0 and bar.x >= 0 \
-			else (Vector2i(pick.y, pick.z) if k == pick.x else Vector2i(-1, -1))
+		var text := String(TerminalProgram.unredacted(lines[k])["text"])
+		var span := bar if k == 0 and bar.x >= 0 else (Vector2i(pick.y, pick.z) if k == pick.x else Vector2i(-1, -1))
 		if span.x < 0:
-			c.draw_string(_font, Vector2(MARGIN.x, y), text, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT, _ink)
+			(out["rows"] as Array).append({"said": text, "row": k, "col": 0, "inverse": 0})
 			continue
 		# only the cells inside the bar are dark; the rest of the row keeps its ink
-		var x0 := MARGIN.x + _advance(text.substr(0, span.x)) - 4.0
-		var x1 := MARGIN.x + _advance(text.substr(0, span.y)) + 4.0
-		c.draw_rect(Rect2(x0, y - LINE * 0.74, x1 - x0, LINE * 0.98), _ink)
-		var parts := [[0, span.x, _ink], [span.x, span.y, _dark], [span.y, text.length(), _ink]]
-		for part: Variant in parts:
-			var a: int = part[0]
-			var b: int = part[1]
-			if b <= a:
-				continue
-			c.draw_string(_font, Vector2(MARGIN.x + _advance(text.substr(0, a)), y), text.substr(a, b - a),
-				HORIZONTAL_ALIGNMENT_LEFT, -1, FONT, part[2])
+		(out["bars"] as Array).append({"row": k, "col": span.x, "cols": span.y - span.x})
+		for part: Vector3i in [Vector3i(0, span.x, 0), Vector3i(span.x, span.y, 1), Vector3i(span.y, text.length(), 0)]:
+			if part.y > part.x:
+				(out["rows"] as Array).append({"said": text.substr(part.x, part.y - part.x), "row": k, "col": part.x,
+					"inverse": part.z})
 	if bool(st.get("cursor", false)):
 		var at: Vector2i = st.get("cursor_at", Vector2i(0, maxi(lines.size() - 1, 0)))
-		var cy := MARGIN.y + LINE * float(at.y)
-		c.draw_rect(Rect2(MARGIN.x + cw * float(at.x) + 2.0, cy - float(FONT) * 0.78, cw * 0.9, float(FONT)
-			* 0.95), _ink)
+		out.merge({"cursor": 1.0, "cursor_x": at.x, "cursor_y": at.y}, true)
 	var alert: PackedStringArray = st.get("alert", PackedStringArray())
 	if not alert.is_empty():
 		var wide := 0
 		for l in alert:
-			wide = maxi(wide, String(l).length())
-		var cols := float(wide + 6)
-		var gr := TerminalProgram.grid()
-		var mid_col := float(int(gr["columns"])) * 0.5
-		var top_row := float(TextGrid.top(gr, "body") + TextGrid.rows_of(gr, "body") / 2) - float(alert.size() + 2) * 0.5
-		var box := Rect2(MARGIN.x + cw * (mid_col - cols * 0.5), MARGIN.y + LINE * (top_row - 0.74),
-			cw * cols, LINE * float(alert.size() + 2))
-		c.draw_rect(box, _dark)
-		c.draw_rect(box, _ink, false, 3.0)
-		c.draw_rect(box.grow(-7.0), _ink, false, 1.5)
+			wide = maxi(wide, l.length())
+		var mid := float(int(gr["columns"])) * 0.5
+		var top := float(TextGrid.top(gr, "body") + TextGrid.rows_of(gr, "body") / 2) - float(alert.size() + 2) * 0.5
+		out["alerts"] = [{"row": top, "col": mid - float(wide + 6) * 0.5, "cols": wide + 6, "tall": alert.size() + 2}]
 		for k in alert.size():
-			var l := String(alert[k])
-			var x := MARGIN.x + cw * (mid_col - float(l.length()) * 0.5)
-			c.draw_string(_font, Vector2(x, MARGIN.y + LINE * (top_row + 1.0 + float(k))), l, HORIZONTAL_ALIGNMENT_LEFT,
-				-1, FONT, _ink)
+			(out["alert_rows"] as Array).append({"said": alert[k], "row": top + 1.0 + float(k),
+				"col": mid - float(alert[k].length()) * 0.5})
+	return out
 
 
-## Its glass, drawn by the terminal.
-class _Glass extends Node2D:
-	var terminal: TerminalPart
-	var state := {}
-
-	func _init(t: TerminalPart) -> void:
-		terminal = t
-
-	func _draw() -> void:
-		terminal._draw(self, state)
-
-
-## When the eye turns to the terminal for act [param i] ([method Format.part_looks]): a block's steps and a said line typed, held
-## while the glass is read and on to the end of the sentence the voice is in, then staying on the panel left up however long the
-## voice goes on about it (never pulled back to the whole view for nothing); a strike, sleep.
-func looks_for(i: int, spot: Callable) -> Array:
-	var plan := format.act_plan() if format != null else {}
-	var acts: Array = plan.get("acts", [])
-	var t0s: PackedFloat32Array = plan.get("t0", PackedFloat32Array())
-	var sps: PackedFloat32Array = plan.get("sp", PackedFloat32Array())
-	if i >= acts.size() or t0s[i] == INF:
-		return []
-	var a: Dictionary = acts[i]
-	var t := t0s[i]
-	var e := t + float(a["len"]) / sps[i]
-	var at: Dictionary = spot.call("terminal", 0.0)
+## Act [param i]'s [param look] as this part works it out ([method AttentionPart.looks_for]): a block's steps and a said line
+## typed are held to be read ([method _glass_hold]) and lingered on, a bell until it has rung.
+func look_timed(i: int, look: Dictionary) -> void:
+	var plan := format.held_plan()
+	var a: Dictionary = plan.acts[i]
+	var t := plan.t0[i]
 	match String(a["kind"]):
 		"session":
-			return [{"t0": t, "t1": e + 1.5, "hold": _glass_hold(i, t + float(a["rest"]) / sps[i]), "linger": INF, "spot": at}]
+			look.merge({"hold": _glass_hold(i, t + float(a["rest"]) / plan.sp[i]), "linger": INF})
 		"type":
 			var last := int(a["to"]) - 1
 			var done := _said_end(last) if last >= int(a["from"]) else t + 2.0
 			done = done if done < INF else t + 30.0
-			return [{"t0": t, "t1": done + 2.5, "hold": _glass_hold(i, done), "linger": INF, "spot": at}]
-		"strike", "sleep":
-			return [{"t0": t, "t1": e + 1.0, "spot": at}]
+			look.merge({"t1": done + 2.5, "hold": _glass_hold(i, done), "linger": INF}, true)
 		"bell":
-			return [{"t0": t, "t1": bell_at(i) + 1.5, "spot": at}]
-	return []
+			look["t1"] = bell_at(i) + 1.5
 
 
 ## Until when the eye stays on the glass for act [param i], its steps or its typing done at [param done]: the glass read
@@ -910,10 +846,6 @@ func took(parsed: Dictionary, seed: int, fresh: bool) -> void:
 			"type":
 				var after := TerminalProgram.typed(act["glass"], String(act["text"]), String(act["text"]).length())
 				act["words"] = TerminalProgram.words_on(TerminalProgram.up(after), term)
-
-## What act [param a] turns the eye to (a spot's key), "" for one not its own: the terminal, for what is typed or shown on it.
-func look_key(a: Dictionary) -> String:
-	return "terminal" if String(a["kind"]) in ["session", "type", "strike", "sleep", "bell"] else ""
 
 
 var _screen_mesh: MeshInstance3D = null   # its glass's mesh, and how it bulges (for what is hidden on it)

@@ -34,6 +34,9 @@ extends "res://tests/check_case.gd"
 ##   (the row's `was`) is taken into its parts once - the desk's number and cards' words, Dispatch's number, makes and parts
 ##   (control: a block with none keeps nothing).
 ##
+## - A PART MAY BE ONLY ITS ROWS (a file of data/parts/ its row names): a plain FormatPart with those settings, laid over what it
+##   is handed where they are set (control: none set, what it was handed as it was).
+##
 ##   godot --headless --path . --script tests/format/format_parts_check.gd
 
 const DEF := "res://tests/fixtures/formats/probe.json"
@@ -88,6 +91,19 @@ func _run() -> void:
 			% [desk_card.capture(), plain.capture()])
 	desk_card.free()
 	plain.free()
+	# the desk's look is a part with no script: its rows are a file
+	var rowed := FormatPart.of_key("desk_look")
+	for field: String in rowed.fields:
+		rowed.settings[field] = Registry.field(rowed.fields, field, "default")
+	var as_told := rowed.over({"seed": 3, "top": {"grain": 1}})
+	rowed.settings["seed"] = 8
+	var over := rowed.over({"seed": 3, "top": {"grain": 1}})
+	_ok(rowed.get_script() == FormatPart and FormatPart.default_of("desk_look", "sizes") == {}
+		and as_told == {"seed": 3, "top": {"grain": 1}} and over == {"seed": 8, "top": {"grain": 1}}
+		and FormatPart.of_key("missing") == null,
+		"a part that is only its rows is a plain part told them, its settings over what it is handed where they are set (%s; control, none set, %s)"
+			% [over, as_told])
+	rowed.free()
 	# ...and Dispatch's: its desk's number, the makes that play its parts and how each of its own parts is drawn
 	var disp := PartRows.for_note({"format": "dispatch"})
 	disp.apply({"use": "dispatch", "seed": 12, "things": {"lamp": {"kept": "brass lamp"}}, "desk": {"seed": 5}})

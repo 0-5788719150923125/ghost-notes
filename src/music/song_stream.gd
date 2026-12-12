@@ -537,9 +537,10 @@ func _process(_delta: float) -> void:
 	_buffer()
 	var heard := position()
 	Spectrum.known = _grid
-	Spectrum.known_origin = Spectrum.current.time - heard
+	var now := Spectrum.current.time - Spectrum.stepped
+	Spectrum.known_origin = now - heard
 	if _subtitles != null and is_instance_valid(_subtitles):
-		_subtitles.set("time_base", Spectrum.current.time - heard)
+		_subtitles.set("time_base", now - heard)
 	if heard >= _length - 0.05 and _queue.is_empty() and _asked + _from >= _length:
 		stop_song()
 

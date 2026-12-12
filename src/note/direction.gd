@@ -28,6 +28,20 @@ static func text_of(block: Variant) -> String:
 	return String((block as Dictionary).get("text", "")).strip_edges()
 
 
+## The direction in the note [param raw] as it is written, "" for none: its own lines alone are read, so hundreds of versions of a
+## long note are read in moments.
+static func in_note(raw: String) -> String:
+	var head := String(FrontMatter.split(raw)["head"]) + "\n"
+	var own: RegExMatch = null
+	for m in RegEx.create_from_string("(?m)^( +)%s: *\\n((?:\\1 +.*\\n)+)" % KEY).search_all(head):
+		if own == null or m.get_string(1).length() < own.get_string(1).length():
+			own = m
+	if own == null:
+		return ""
+	var got: Dictionary = MiniYaml.parse(own.get_string(2).dedent())
+	return String((got["data"] as Dictionary).get("text", "")) if bool(got["ok"]) and got["data"] is Dictionary else ""
+
+
 ## Why the direction [param text] cannot go to an agent as it is, "" when it can: longer than [constant MOST]. Whatever hands it
 ## on refuses until it is shortened.
 static func problem(text: String) -> String:

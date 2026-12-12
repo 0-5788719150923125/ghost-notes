@@ -1075,44 +1075,6 @@ func pages_own_pictures() -> String:
 	return _write_records(all) if changed else ""
 
 
-## An episode begun by hand, no agent asked: a plan of [param beats] beats that draws no cards, the table
-## ([param fixed]: the brief's fixed things ([FixedTable]), where it has any), its passages empty and its script put together from
-## them; every step by hand ([method by_hand]) and kept, the pictures it has not got too, so Generate makes nothing and each row
-## waits for its edit. "" done, else why not.
-func begin_by_hand(beats := 1, fixed := {}) -> String:
-	if has("plan"):
-		return "this episode is begun already"
-	var positions: Array = []
-	for k in range(1, maxi(beats, 1) + 1):
-		positions.append({"name": "Beat %d" % k})
-	var plan := {"episode_title": "By hand", "spread": {"name": "", "positions": positions}, "staging": {"source": "none"},
-		"look": TableLook.sanitize_look({}), "beat_word": "Beat"}
-	var err := write_json("plan", plan)
-	if err.is_empty():
-		err = write_json("draw", {"cards": [], "deck_n": 0})
-	if err.is_empty():
-		err = write_json("table", FixedTable.merge({"things": []}, fixed) if not fixed.is_empty() else {"things": []})
-	for st: Variant in ["say:intro"] + range(1, positions.size() + 1).map(func(k: int) -> String: return "say:%d" % k) + ["say:close"]:
-		if err.is_empty():
-			err = write_text(String(st), "")
-	if err.is_empty():
-		var passages: Array = []
-		for m: Variant in TableProducer.choreography(plan, []):
-			passages.append({"kind": (m as Dictionary)["kind"], "card": (m as Dictionary).get("card", 0),
-				"last": (m as Dictionary).get("last", (m as Dictionary).get("card", 0)), "text": ""})
-		err = write_text("script", CardReading.compose(passages))
-	if not err.is_empty():
-		return err
-	for st: Variant in steps():
-		var s := String(st)
-		if has(s):
-			note_made(s, "hand")
-			set_kept(s, true)
-		if s != "script":
-			set_by_hand(s, true)
-	return ""
-
-
 ## The voice's take, kept: `take.wav` and its sidecar `take.json` (every word's time), with the digest of
 ## the script it was said from - not a step: a function of the words and the voices, made again cheaply ([TakeCache]) and never by
 ## Generate.

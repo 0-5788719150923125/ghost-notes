@@ -27,8 +27,9 @@ const FACES := {
 ## The booklet's text face, whatever the deck: little white booklets are set in a book face.
 const BOOK_FACE := "res://fonts/cards/EBGaramond-Variable.ttf"
 const BOOK_ITALIC := "res://fonts/cards/EBGaramond-Italic-Variable.ttf"
-## The text faces by key, beside the card faces: a booklet's, a byline's.
-const TEXT := {"book": BOOK_FACE, "book_italic": BOOK_ITALIC}
+## The text faces by key, beside the card faces: a booklet's, a byline's, a typewriter's plain weight, a hand's.
+const TEXT := {"book": BOOK_FACE, "book_italic": BOOK_ITALIC, "typed_plain": "res://fonts/cards/CourierPrime-Regular.ttf",
+	"handwritten": "res://fonts/hands/Caveat-Variable.ttf"}
 
 static var _fonts := {}
 ## ...guarded: the set dresser's table is built on a worker thread while the show may build its own

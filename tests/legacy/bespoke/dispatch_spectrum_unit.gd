@@ -146,7 +146,8 @@ func _init() -> void:
 	var rig := PropRig.new(b) if b.get("node") is Node3D else null
 	var face: PropPart = rig.face_part("screen") if rig != null else null
 	var size: Vector2 = face.size if face != null else Vector2.ZERO
-	var shape := float(ReceiverPart.SPECTRUM_SIZE.x) / float(ReceiverPart.SPECTRUM_SIZE.y)
+	var drawn: Array = Data.read("faces", ReceiverPart.SDR)["size"]
+	var shape := float(drawn[0]) / float(drawn[1])
 	_ok(rig != null and rig.face("screen") != null and size.y > 0.0 and absf(size.x / size.y - shape) < 0.02,
 		"the SDR's make has its screen at the picture's proportions (%s)" % str(size))
 	if rig != null:

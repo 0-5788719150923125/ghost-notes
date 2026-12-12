@@ -762,10 +762,10 @@ func took_document(doc: Dictionary, changed: PackedStringArray) -> void:
 	bound.call(&"fit_cover", float(cover.get("scale", 1.0)), Vector2(float(cover.get("x", 0.0)), float(cover.get("y", 0.0))),
 		PopupDesign.cover_key(cover))
 	var rows: Dictionary = doc.get("format", {}) if doc.get("format") is Dictionary else {}
-	# (the desk's own rows over it, [DeskLookPart])
+	# (the desk's own rows over it, the part `desk_look`)
 	var lk := format.part_by("desk_look")
 	if lk != null:
-		rows = lk.call(&"rows_over", rows)
+		rows = lk.over(rows)
 	_dress_desk(rows, Surroundings.sanitize(Format.environment_of(format, doc)), String(doc.get("title", "")))
 
 

@@ -324,10 +324,10 @@ func took_document(doc: Dictionary, changed: PackedStringArray) -> void:
 			or changed.has("parts")):
 		return
 	var rows: Dictionary = doc.get("format", {}) if doc.get("format") is Dictionary else {}
-	# (the desk's own rows over it, [DeskLookPart])
+	# (the desk's own rows over it, the part `desk_look`)
 	var lk := format.part_by("desk_look")
 	if lk != null:
-		rows = lk.call(&"rows_over", rows)
+		rows = lk.over(rows)
 	_dress_desk(rows, Surroundings.sanitize(Format.environment_of(format, doc)), String(doc.get("title", "")))
 
 

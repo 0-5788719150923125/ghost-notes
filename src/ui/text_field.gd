@@ -16,6 +16,8 @@ class_name TextField
 ##
 ## A field with no heading shows none on the card; its window is called [member window_title] then.
 ##
+## A card that gives it the words' versions ([member versions]) has them stepped through under the words.
+##
 ## Ctrl+F, or the magnifier in the window's foot, finds and replaces in the words ([FindBar]).
 
 ## The hand changed the words. Assigning [member text] does not say so.
@@ -37,6 +39,11 @@ var text := "":
 ## What the window is called, where the heading is not (a field shown with none).
 var window_title := ""
 
+## The versions row a card puts under the words ([TextVersions]): `(edit: TextEdit, stack: Control, find: FindBar) -> Control`,
+## asked as the window is first built. Made by the card and never named here: the row reads the history, which reads the
+## settings, and what a prop's rows name must compile before they stand.
+var versions := Callable()
+
 var _title := ""
 var _placeholder := ""
 var _tip := ""
@@ -51,6 +58,7 @@ var _foot: HBoxContainer
 var _col: VBoxContainer
 ## Find and replace over the words (Ctrl+F, or its button in the foot).
 var _find: FindBar
+var _versions: Control = null
 
 
 ## [param heading] names it on the card and on its window, [param placeholder] stands in for no words, and [param
@@ -80,6 +88,8 @@ func open() -> void:
 		_build_window()
 	pop_up(_window, self, Vector2(0.5, 0.6))
 	_edit.grab_focus()
+	if _versions != null:
+		_versions.call("look")
 
 
 func _show() -> void:
@@ -138,12 +148,12 @@ func _build_window() -> void:
 	_window.title = window_title if not window_title.is_empty() else _title
 	_window.visible = false
 	_window.transient = true
-	_window.min_size = Vector2i(560, 320)
-	_window.close_requested.connect(_window.hide)
+	_window.min_size = Vector2i(720 if versions.is_valid() else 560, 320)
+	_window.close_requested.connect(_leave)
 	_window.window_input.connect(func(e: InputEvent) -> void:
 		if e is InputEventKey and (e as InputEventKey).pressed and (e as InputEventKey).keycode == KEY_ESCAPE \
-			and not _find.visible:
-			_window.hide())
+			and not _find.visible and (_find.stand_in == null or not _find.stand_in.visible):
+			_leave())
 	add_child(_window)
 
 	var bg := PanelContainer.new()
@@ -166,14 +176,15 @@ func _build_window() -> void:
 	_edit.add_theme_font_size_override("font_size", 16)
 	_edit.add_theme_constant_override("line_spacing", 6)
 	_edit.text = text
-	_edit.text_changed.connect(func() -> void:
-		# (...words that already stand were put there, never typed: [method replace])
-		if _edit.text == text:
-			return
-		text = _edit.text
-		text_changed.emit())
+	_edit.text_changed.connect(take)
 	_find = FindBar.new(_edit)
-	col.add_child(_find.stack())
+	var stack := _find.stack()
+	if versions.is_valid():
+		_versions = versions.call(_edit, stack, _find)
+		_window.focus_exited.connect(func() -> void: _versions.call("stop"))
+		col.add_child(_versions.call("column") as Control)
+	else:
+		col.add_child(stack)
 	for c: Variant in _lines:
 		col.add_child(c)
 
@@ -189,8 +200,22 @@ func _build_window() -> void:
 		foot.add_child(c)
 	var done := Button.new()
 	done.text = "Done"
-	done.pressed.connect(_window.hide)
+	done.pressed.connect(_leave)
 	foot.add_child(done)
+
+
+## What is in the box is the words, and said. (...words that already stand were put there, never typed: [method replace])
+func take() -> void:
+	if _edit.text == text:
+		return
+	text = _edit.text
+	text_changed.emit()
+
+
+## The window's close, Done and Escape: a version stopped on is the words from now on.
+func _leave() -> void:
+	if _versions == null or String(_versions.call("stop")).is_empty():
+		_window.hide()
 
 
 ## The first lines of some words on a card, a click from [param on_click]: a few lines of what they hold, as tall as
@@ -224,10 +249,13 @@ static func show_words(l: Label, words: String, placeholder: String) -> void:
 
 ## [param w] up, centered, sized as [param share] of the window it opens over. The size is set again after
 ## the popup: popup() and popup_centered() both came back 1280 wide whatever was asked for, which also left
-## popup_centered's window left of center.
+## popup_centered's window left of center. One closed maximized opens so ([WindowFrame]).
 static func pop_up(w: Window, over: Node, share: Vector2) -> void:
 	var host := over.get_tree().root.get_visible_rect().size if over.is_inside_tree() \
 		else Vector2(1600, 900)
 	var want := Vector2i(int(host.x * share.x), int(host.y * share.y)).max(w.min_size)
+	var full := WindowFrame.is_full(w)
 	w.popup(Rect2i((Vector2i(host) - want) / 2, want))
 	w.size = want
+	if full:
+		WindowFrame.fill(w, true)

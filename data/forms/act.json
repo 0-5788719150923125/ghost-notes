@@ -1,0 +1,9 @@
+{"name": {"type": "text", "label": "Name", "blurb": "What the act is called: what a cue in the words names to start it."},
+	"about": {"type": "text", "label": "About", "blurb": "What the act does, in a few words, for whoever reads the acts."},
+	"beat": {"type": "text", "label": "Beat", "blurb": "The beat it plays in: intro, close, or a beat's number."},
+	"length": {"type": "seconds", "label": "Seconds", "default": 6.0, "min": 0.3, "max": 120.0, "step": 0.01,
+		"blurb": "How long the act takes, unless it plays under the words."},
+	"under": {"type": "toggle", "label": "Under the words", "default": false,
+		"blurb": "It lasts as long as the words of its beat, rather than its own seconds."},
+	"tracks": {"type": "data", "label": "Tracks",
+		"blurb": "What it does: each track a law on a thing (and a part of it), as the puppeteer wrote it."}}

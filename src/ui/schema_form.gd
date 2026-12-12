@@ -22,16 +22,30 @@ class_name SchemaForm
 ## (three of those, `x, y, z`), `pair` (two plain numbers, `x, z`) and `data` (anything else, as JSON). A key the map has and
 ## the table does not gets a row by what its value is ([method infer]).
 ##
-## A bounded number is a slider beside its box: dragged, it is one edit,
-## written as the drag ends, and unset, it stands at the default and sets the value only once
-## moved. `color` is a picker, written `#rrggbb` once it closes; `ref` a choice among the names the context lists under
-## the field's `of` (an actor, a thing, a point), "" unsetting it. A `choice` picks among its `options`, listed on the row (its
-## owner fills them in from their table where they are another's: [method Surroundings.fields_of], [method
-## TableRows.part_fields]); its `labels` name its options where they say more than the key, and its `tips` say each on hover.
+## A bounded number is a slider beside its box: dragged, it is one edit, written as the drag ends, and unset, it stands at the
+## default and sets the value only once moved. `color` is a picker, written `#rrggbb` once it closes; `ref` a choice among the
+## names the context lists under the field's `of` (an actor, a thing, a point), "" unsetting it. A `choice` picks among its
+## `options`, listed on the row (its owner fills them in from their table where they are another's: [method
+## Surroundings.fields_of]) or, where it says `options_of`, among the names the context lists under that; its `labels` name its
+## options where they say more than the key, and its `tips` say each on hover.
 ##
 ## A card's settings are a bound form ([method bound]): a const of rows, each naming a type in `data/types.json` and writing only
 ## its own overrides, read and written through its owner's two callables, so a card holds no control of its own. Rows are drawn in
 ## their order. A [member live] form writes every step of a drag, for an owner that shows each one as it comes.
+
+## A table of fields may be a file of data/forms/ ([constant ROWS]; `Data.read("forms", "act")`).
+
+## What a file of data/forms/ holds ([Data]): each field of one kind of thing by its key, in the order a form draws them.
+const ROWS := {"type": "map", "of": {"type": "record", "fields": {
+	"type": {"type": "key", "required": true, "blurb": "Its type, data/types.json."},
+	"label": {"type": "text", "required": true, "blurb": "Its name on the form."},
+	"blurb": {"type": "text", "required": true, "blurb": "What it is, said on hover."},
+	"default": {"blurb": "What it is where nothing sets it."},
+	"min": {"type": "number", "blurb": "The least it may be."},
+	"max": {"type": "number", "blurb": "The most it may be."},
+	"step": {"type": "number", "blurb": "How its dial steps."},
+	"to": {"type": "key", "blurb": "For a `ref`: the names it is one of, as the form's context lists them."},
+	"options_of": {"type": "key", "blurb": "For a `choice`: its options, as the form's context lists them."}}}}
 
 ## A row was moved: the field's key and its new value; null unsets the key.
 signal edited(key: String, value: Variant)
@@ -173,7 +187,7 @@ func show_fields(schema: Dictionary, values: Dictionary, context := {}) -> void:
 
 ## One row shape: what this form reads - `type`, `label`, `blurb`, `default`,
 ## and `min`/`max`/`step`, `options` or `of` as its type has them. A row that names its type is read as it is, but a
-## `choice` with no `options` listed, which is a line of text (a scene's names its table: [method SceneRoster.fields_of]
+## `choice` with no `options` listed or named, which is a line of text (a scene's names its table: [method SceneRoster.fields_of]
 ## lists its options first). A row with no type is typed by what it writes: the Look's tonemap adjustments
 ## (`min`/`max`/`step`) a number, a number with no bounds a dial from 0 to 1, a bool a toggle, a string
 ## text, anything else data.
@@ -181,7 +195,7 @@ static func normalize(row: Dictionary) -> Dictionary:
 	var out := row.duplicate()
 	match String(row.get("type", "")):
 		"choice":
-			if not (row.get("options") is Array):
+			if not (row.get("options") is Array) and not row.has("options_of"):
 				out["type"] = "text"
 		"":
 			if row.has("min") and row.has("max"):
@@ -365,7 +379,8 @@ func _control(key: String, field: Dictionary, value: Variant, has: bool, context
 			box.toggled.connect(func(on: bool) -> void: _emit(key, on))
 			return box
 		"choice":
-			return _choice(key, field.get("options", []) as Array, String(value) if value != null else "",
+			var options: Variant = field["options"] if field.has("options") else context.get(field.get("options_of", ""), [])
+			return _choice(key, options as Array, String(value) if value != null else "",
 				field.get("labels", {}) as Dictionary, field.get("tips", {}) as Dictionary)
 		"scene":
 			return _choice(key, context.get("scenes", []) as Array, String(value) if value != null else "")

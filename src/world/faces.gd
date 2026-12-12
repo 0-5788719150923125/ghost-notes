@@ -1,20 +1,22 @@
 extends RefCounted
 class_name Faces
 
-## Faces - the picture on a screen's or a printed thing's face, written as rows and one hook: its `size` in pixels, its
-## `layers` (each `words`, a `picture` or a `grid` of letters: what, where, in which type face; each drawn once into a picture of
-## its own), the `states` it reads by name and `drawn`, the body of the `face` hook ([constant Ornaments.HOOKS]): the color at
-## each point `uv` of the face at show time `t`, composing the layers through `layer(k, uv)` (`shaders/face.gdshader`). A face
-## with no `drawn` shows its layers one over another.
+## Faces - the picture on a screen's or a printed thing's face, written as rows and one hook: its `size` in pixels, its `layers`
+## (each `words`, a `picture`, a `grid` of letters, or `shapes` drawn from rows of their own ([FaceShapes]): what, where, in which
+## type face; each drawn into a picture of its own), the `states` it reads by name and `drawn`, the body of the `face` hook
+## ([constant Ornaments.HOOKS]): the color at each point `uv` of the face at show time `t`, composing the layers through `layer(k,
+## uv)` (`shaders/face.gdshader`). A face with no `drawn` shows its layers one over another; one layer alone is the picture
+## itself.
 ##
 ## A face is data: `data/faces/` (the kind `faces`: its rows in NAME.json, its body in NAME.hook beside them), or rows wherever
 ## a thing's description holds one.
 ##
 ## Use: [method why_not] says why a face is refused; [method shown] draws one under a node on [method Glass.canvas] and gives a
-## [Faces.Shown], whose texture goes on a glass ([method Glass.material]) and whose show time and states its owner sets each
-## frame ([method Faces.Shown.at], [method Faces.Shown.state]). Show time is handed, never the renderer's clock, so a render and a
-## scrub agree. A body the renderer will not compile is told back line by line ([method compile_errors]), as an ornament's is.
-## Its body may call the shapes of [constant Ornaments.HELPERS] (`shaders/hook_shapes.gdshaderinc`), not their noise.
+## [Faces.Shown], whose texture goes on a glass ([method Glass.material]) and whose show time and states its owner sets each frame
+## ([method Faces.Shown.at], [method Faces.Shown.state]), and what its shapes take ([method Faces.Shown.fill]). Show time is
+## handed, never the renderer's clock, so a render and a scrub agree. A body the renderer will not compile is told back line by
+## line ([method compile_errors]), as an ornament's is. Its body may call the shapes of [constant Ornaments.HELPERS]
+## (`shaders/hook_shapes.gdshaderinc`), not their noise.
 ##
 ## Test: tests/world/faces_unit.gd (rows and source), tests/world/faces_check.gd (pixels, a real renderer).
 
@@ -26,7 +28,7 @@ const STATES_MOST := 8
 const STATES_MARK := "// STATES"
 const TAKEN := ["uv", "s", "t", "st", "seed", "layers", "layer", "over", "layered", "own_face"]
 ## A layer's kinds.
-const KINDS := ["words", "picture", "grid"]
+const KINDS := ["words", "picture", "grid", "shapes"]
 ## How many face shaders are kept at once, by their source.
 const KEPT := 32
 
@@ -38,7 +40,7 @@ const SCHEMA := {"type": "record", "fields": {
 	"layers": {"type": "list", "blurb": "Its layers, the first undermost: each drawn once into a picture of its own.",
 		"of": {"type": "record", "fields": {
 			"kind": {"type": "choice", "options": KINDS, "required": true,
-				"blurb": "Words set in a type face, a picture from a file, or a grid of letters, one a cell."},
+				"blurb": "Words set in a type face, a picture from a file, a grid of letters, one a cell, or shapes drawn from rows."},
 			"text": {"type": "text", "blurb": "The words (lines apart by a new line), or the grid's rows of letters."},
 			"image": {"type": "text", "blurb": "A picture's file (res:// or user://)."},
 			"at": {"type": "vec2", "default": [0.0, 0.0], "blurb": "Its top left corner, a share of the face across and down."},
@@ -49,7 +51,14 @@ const SCHEMA := {"type": "record", "fields": {
 			"color": {"type": "color", "default": "#ffffff", "blurb": "Its letters' color."},
 			"align": {"type": "choice", "options": ["left", "center", "right"], "default": "left",
 				"blurb": "Where its words lie across its span."},
-			"cells": {"type": "vec2", "default": [10.0, 1.0], "blurb": "A grid's columns and rows."}}}},
+			"cells": {"type": "vec2", "default": [10.0, 1.0], "blurb": "A grid's columns and rows."},
+			"crisp": {"type": "toggle", "default": false, "blurb": "Whether a picture its shapes take keeps its pixels square."},
+			"unit": {"type": "number", "default": 1.0, "blurb": "How many pixels one unit of its shapes' numbers is."},
+			"takes": {"type": "map", "of": {"blurb": "What it holds until filled."},
+				"blurb": "What its shapes are filled with by the face's owner: a number, a text, or a list, by name."},
+			"terms": {"type": "list", "of": {"type": "list", "of": {"type": "text"}},
+				"blurb": "Terms all its shapes may read, `[name, formula]` in order."},
+			"shapes": {"type": "list", "of": FaceShapes.ROW, "blurb": "Its shapes, the first undermost."}}}},
 	"states": {"type": "list", "of": {"type": "key"},
 		"blurb": "The thing's states its hook reads, each by its name (at most eight)."},
 	"drawn": {"type": "text", "default": "", "beside": "hook",
@@ -63,7 +72,10 @@ static var _lock := Mutex.new()
 class Shown:
 	## Its picture, the texture a glass shows.
 	var canvas: SubViewport
-	var material: ShaderMaterial
+	## Its hook's (null for one layer alone, which is its own picture).
+	var material: ShaderMaterial = null
+	var _layers: Array[_Layer] = []
+	var _canvases: Array[SubViewport] = []
 	## The states it reads, by name, and their values now.
 	var states := PackedStringArray()
 	var values := PackedFloat32Array()
@@ -74,6 +86,8 @@ class Shown:
 
 	## The face at show time [param t]: drawn again on the next frame.
 	func at(t: float) -> void:
+		if material == null:
+			return
 		material.set_shader_parameter("t", t)
 		canvas.render_target_update_mode = SubViewport.UPDATE_ONCE
 
@@ -86,6 +100,26 @@ class Shown:
 		material.set_shader_parameter("st", values)
 		canvas.render_target_update_mode = SubViewport.UPDATE_ONCE
 
+	## What its shapes take now, by name ([FaceShapes]): drawn again only where that changed.
+	func fill(what: Dictionary) -> void:
+		for k in _layers.size():
+			if _layers[k].shapes != null and _layers[k].shapes.fill(what):
+				_layers[k].queue_redraw()
+				_canvases[k].render_target_update_mode = SubViewport.UPDATE_ONCE
+				canvas.render_target_update_mode = SubViewport.UPDATE_ONCE
+
+	## What its shapes take by [param name] now (null for a name none of them takes).
+	func holds(name: String) -> Variant:
+		for l in _layers:
+			if l.shapes != null and l.shapes.has(name):
+				return l.shapes.held(name)
+		return null
+
+	## Its pictures drawn again: for a picture its shapes take whose pixels changed.
+	func again() -> void:
+		for vp: SubViewport in _canvases + [canvas]:
+			vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+
 
 ## Why face [param face] is refused ("" where it is not): its rows against [constant SCHEMA], more layers or states than it may
 ## have, a state named as what the hook is handed or named twice, or a body [method Ornaments.check] refuses.
@@ -96,6 +130,11 @@ static func why_not(face: Dictionary) -> String:
 	var layers: Array = face.get("layers", [])
 	if layers.size() > LAYERS_MOST:
 		return "it has %d layers; a face has at most %d" % [layers.size(), LAYERS_MOST]
+	for k in layers.size():
+		if String((layers[k] as Dictionary)["kind"]) == "shapes":
+			var of_it := FaceShapes.why_not(layers[k])
+			if not of_it.is_empty():
+				return "its layer %d, %s" % [k + 1, of_it]
 	var states: Array = face.get("states", [])
 	if states.size() > STATES_MOST:
 		return "it reads %d states; a face reads at most %d" % [states.size(), STATES_MOST]
@@ -162,14 +201,21 @@ static func shader_of(face: Dictionary) -> Shader:
 static func shown(owner: Node, face: Dictionary, seed := 0.0) -> Shown:
 	var size := _size_of(face)
 	var out := Shown.new()
-	out.material = ShaderMaterial.new()
-	out.material.shader = shader_of(face)
 	var layers: Array = face.get("layers", [])
 	var n := mini(layers.size(), LAYERS_MOST)
 	for k in n:
-		var vp := Glass.canvas(owner, size, _Layer.new(layers[k] as Dictionary, Vector2(size)))
+		var layer := _Layer.new(layers[k] as Dictionary, Vector2(size), seed)
+		var vp := Glass.canvas(owner, size, layer)
 		vp.transparent_bg = true
-		out.material.set_shader_parameter("layer%d" % k, vp.get_texture())
+		out._layers.append(layer)
+		out._canvases.append(vp)
+	if n == 1 and String(face.get("drawn", "")).strip_edges().is_empty():
+		out.canvas = out._canvases[0]
+		return out
+	out.material = ShaderMaterial.new()
+	out.material.shader = shader_of(face)
+	for k in n:
+		out.material.set_shader_parameter("layer%d" % k, out._canvases[k].get_texture())
 	out.material.set_shader_parameter("layers", n)
 	out.material.set_shader_parameter("seed", seed)
 	for st: Variant in face.get("states", []):
@@ -193,15 +239,21 @@ static func _size_of(face: Dictionary) -> Vector2i:
 	return Vector2i(maxi(v.x, 1), maxi(v.y, 1))
 
 
-## One layer, drawn once into its own picture: words, a picture or a grid of letters, over its span of the face.
+## One layer, drawn into its own picture: words, a picture or a grid of letters over its span of the face, or its shapes.
 class _Layer extends Control:
+	var shapes: FaceShapes = null
 	var _row: Dictionary
 	var _face: Vector2
 
-	func _init(row: Dictionary, face: Vector2) -> void:
+	func _init(row: Dictionary, face: Vector2, seed: float) -> void:
 		_row = row
 		_face = face
 		size = face
+		if String(row.get("kind", "")) == "shapes":
+			shapes = FaceShapes.of(row, face, roundi(seed * 65536.0))
+			texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+			if bool(row.get("crisp", false)):
+				texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 
 	func _draw() -> void:
 		var at := _vec(_row.get("at"), Vector2.ZERO) * _face
@@ -209,6 +261,8 @@ class _Layer extends Control:
 		var color := Color.from_string(String(_row.get("color", "#ffffff")), Color.WHITE)
 		var font := Fonts.face(String(_row.get("font", "typed")))
 		match String(_row.get("kind", "")):
+			"shapes":
+				shapes.draw(self)
 			"words":
 				var lines := String(_row.get("text", "")).split("\n")
 				var px := float(_row.get("size", 0.0))

@@ -7,7 +7,7 @@ extends "res://tests/probe_case.gd"
 ## On an episode and a library of its own (never the author's), the Episode card's timeline docked:
 ##   - an act picked is its rows; a field set is written into `acts.json` as a hand's version, kept, and Undo puts back what it
 ##     was. The control: a field the acts would be read otherwise than written (a track with no such law) is refused and said;
-##   - a track picked is its law's rows ([method TableRows.law_fields]: the puppeteer's own sentences; the control an unknown law
+##   - a track picked is its law's rows ([method Motions.track_rows]: the puppeteer's own sentences; the control an unknown law
 ##     has only what every track names), a field written where it lives, a law that is none refused;
 ##   - a thing picked on the stage is its rows, its parts each a press, the part picked as its own rows; a thing's field and a
 ##     part's are written into `table.json` where they live, and Undo takes the last back; a part of a shape there is and a new
@@ -93,11 +93,11 @@ func _run() -> void:
 	_show._take_back()
 
 	# A track: its law's rows, the puppeteer's own sentences - the control an unknown law has only what every track names
-	var rows := TableRows.law_fields("turn")
+	var rows := Motions.track_rows("turn")
 	var said_rate := String((Motions.LAWS["turn"]["fields"] as Array)[0][1])
 	_ok(rows.has("rate") and String(rows["rate"]["blurb"]) == said_rate and rows.has("tick"),
 		"a law's fields are rows, each the sentence the puppeteer reads")
-	_ok(TableRows.law_fields("levitate").keys() == ["law", "thing", "part"],
+	_ok(Motions.track_rows("levitate").keys() == ["law", "thing", "part"],
 		"the control: an unknown law has only what every track names")
 	dock.inspect({"item": {"source": ["acts", 0], "label": "base", "kind": "span"}, "track": 0})
 	forms = dock._inspector.find_children("*", "SchemaForm", true, false)
@@ -144,7 +144,7 @@ func _run() -> void:
 	var after: Dictionary = ep.read_json("table")
 	_ok(((after["things"][0] as Dictionary)["parts"] as Array).size() == 3
 		and String((after["things"][0] as Dictionary)["parts"][2]["shape"]) == String(Props.SHAPES.keys()[1])
-		and TableRows.thing_index(after, "new thing") >= 0 and dock.inspected.get("thing", "") == "new thing",
+		and TableThingEdit.index_of(after, "new thing") >= 0 and dock.inspected.get("thing", "") == "new thing",
 		"a part of a shape there is, and a new thing of its own, each put on and picked")
 	dock.inspect({"thing": "candle"})
 	_ok(dock._inspector.find_children("*", "Label", true, false).any(func(l: Node) -> bool: return (l as Label).text.contains("not written")),

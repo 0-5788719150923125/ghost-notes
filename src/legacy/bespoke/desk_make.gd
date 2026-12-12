@@ -6,7 +6,7 @@ class_name DeskMake
 ## table's is ([Tables]: what it is made of, its color, grain, polish and wear, its boards, its edge and thickness) with its
 ## surfaces (a pattern inlaid in it, the relief the low light rakes), and the pad or the mat laid on it. Each a property a
 ## person sets on a note's Props card or Roll draws ([Roll], [constant FIELDS]); the note keeps what it set (`desk`: the Dispatch
-## rows' part, a desk format's desk rows, [DeskLookPart]), and everything else is the scene's own desk: the Dispatch desk's
+## rows' part, a desk format's desk rows, the part `desk_look`), and everything else is the scene's own desk: the Dispatch desk's
 ## defaults, a desk format's drawn from its number ([method DeskLook.of]), so an untouched desk stands as it always has.
 ##
 ## Its size, and where what stands on it lies, are the scene's: the top is told only what it is made of and how it is cut.

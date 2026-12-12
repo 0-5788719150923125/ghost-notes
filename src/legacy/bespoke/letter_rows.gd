@@ -46,7 +46,7 @@ static func for_note(ctx: Dictionary) -> LetterRows:
 	if card._panel != null:
 		card._panel.walk = Walk.new(card)
 		card._panel.publish = Publish.new(card)
-	# (which desk and its cards' words are the Format card's generic rows, [DeskLookPart]; what is on it the Props card's)
+	# (which desk and its cards' words are the Format card's generic rows, the part `desk_look`; what is on it the Props card's)
 	card._desk = DeskRows.on_card(ctx, KEY, card.hand_seed)
 	card._desk.redress.connect(card._redress_live)
 	card._build(doc.doc_path() if doc != null else "")

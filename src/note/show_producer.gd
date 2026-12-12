@@ -355,8 +355,6 @@ func needs_work() -> bool:
 		return true
 	for step: Variant in made.steps():
 		var s := String(step)
-		if made.by_hand(s):
-			continue
 		if not made.has(s):
 			if not _optional(s):
 				return true
@@ -408,10 +406,9 @@ func can_queue(step: String) -> bool:
 	return true
 
 
-## Whether Generate passes [param step] by, made or not: it is made by hand ([method KeptSteps.by_hand]) and nobody asked for
-## it by name (a row's ⟳ hands it to its agent).
-func passes_by(step: String) -> bool:
-	return made.by_hand(step) and not again.has(step) and not only.has(step)
+## Whether this run passes [param step] by, made or not: a kind of show's own say.
+func passes_by(_step: String) -> bool:
+	return false
 
 
 # --- making one step -----------------------------------------------------------------------------

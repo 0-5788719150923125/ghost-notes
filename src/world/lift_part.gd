@@ -213,17 +213,6 @@ func sounds() -> Array:
 	return out
 
 
-## The whole view while it is lifted: it is seen to rise toward the eye and leave the picture past its lower edge.
-func looks_for(i: int, spot: Callable) -> Array:
-	var plan := format.act_plan()
-	var acts: Array = plan.get("acts", [])
-	var t0s: PackedFloat32Array = plan.get("t0", PackedFloat32Array())
-	var sps: PackedFloat32Array = plan.get("sp", PackedFloat32Array())
-	if i >= acts.size() or t0s[i] == INF or String((acts[i] as Dictionary)["kind"]) != "lift":
-		return []
-	return [{"t0": t0s[i], "t1": t0s[i] + float((acts[i] as Dictionary)["len"]) / sps[i], "spot": spot.call("home", 0.0)}]
-
-
 ## Whether a hand holds it at [param t].
 func pose(t: float) -> void:
 	_held = false
@@ -244,10 +233,6 @@ func holds(key: String) -> bool:
 static func mark_lift(c: ScriptWalk, _blk: Dictionary, _verb: String, arg: String, at: int) -> void:
 	c.act(at, {"kind": "lift", "thing": arg.strip_edges().to_lower()},
 		LIFT_UP + LIFT_HOLD + LIFT_DOWN * LIFT_SAID, LIFT_UP + LIFT_HOLD + LIFT_DOWN)
-
-## What act [param a] turns the eye to (a spot's key), "" for one not its own: the whole view, as it is lifted.
-func look_key(a: Dictionary) -> String:
-	return "home" if String(a["kind"]) == "lift" else ""
 
 
 ## The acts placed again and the eye's looks laid ([method SpinePart.plan_after]): each lift's ways timed for where the eye is.

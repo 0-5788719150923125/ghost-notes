@@ -1,0 +1,3 @@
+{"law": {"type": "choice", "label": "Law", "options_of": "laws", "blurb": "What the track does to its thing."},
+	"thing": {"type": "text", "label": "Thing", "blurb": "What it works: a thing on the table, by its name."},
+	"part": {"type": "text", "label": "Part", "blurb": "Which part of the thing, where it has parts (a lid, a hand, a jaw)."}}

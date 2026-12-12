@@ -24,6 +24,19 @@ func _initialize() -> void:
 	_ok(words.size() == 3 and (words[2]["saves"] as Array).size() == 1, "the words alone leave out the saves that changed none")
 	_ok(HistoryRoll.who("turn writer-7") == "The writer" and HistoryRoll.who("hand") == "You", "who was at work is named")
 
+	var state := func(at: float, by: String, text: String) -> Dictionary: return {"at": at, "by": by, "text": text}
+	var texts := func(v: Array) -> Array: return v.map(func(r: Dictionary) -> String: return r["text"])
+	var typed := [state.call(5000.0, "hand", "abcd"), state.call(4990.0, "hand", "abc"), state.call(2000.0, "hand", "ab"),
+		state.call(1990.0, "hand", "a"), state.call(1980.0, "generate", "made")]
+	_ok(texts.call(HistoryRoll.versions(typed, "abcd")) == ["ab", "made"],
+		"a run of saves is one version, as it was left; the text as it stands is none")
+	var back := [state.call(5010.0, "hand", "made")] + typed
+	_ok(texts.call(HistoryRoll.versions(back, "made")) == ["abcd", "ab"],
+		"gone back to a version, what was left is the newest one")
+	_ok(texts.call(HistoryRoll.versions([state.call(5020.0, "hand", "made!")] + back, "made!")) == ["abcd", "ab", "made"],
+		"...and written on from, each is still there")
+	_ok(HistoryRoll.versions([state.call(1.0, "hand", "a")], "a").is_empty(), "THE CONTROL: a text never changed has no version")
+
 	var diff := "diff --git a/1 b/2\nindex 1..2 100644\n--- a/1\n+++ b/2\n@@ -1,3 +1,3 @@\n one\n~\n the \n-old\n+new\n  line\n~\n three\n~\n"
 	var hunks := HistoryRoll.hunks_in(diff)
 	_ok(hunks.size() == 1 and (hunks[0]["lines"] as Array).size() == 3

@@ -1,4 +1,4 @@
-extends PropSection
+extends RoleProps
 class_name DeskProps
 
 ## DeskProps - a desk on the Props card ([PropsCard]): the desk itself ([DeskMake], the Dispatch desk's too: its top's
@@ -49,8 +49,6 @@ const CODE := {"code": {"label": "Code", "type": "text",
 	"blurb": "This desk as one code: its number and everything set here - what is on it, each thing's turn, place, size and make, and the desk itself. It changes with every change; paste one to bring that desk back."}}
 
 var desk: DeskRows
-## Where kept props and their versions are, and every picture.
-var library := LibraryProps.new()
 
 
 func _init(rows: DeskRows) -> void:
@@ -344,18 +342,11 @@ func model_of(key: String) -> Dictionary:
 		var layer := DeskLook.mat_layer(desk.desk_seed())
 		if layer.is_empty():
 			return {}
-		var m: Dictionary = await DeskMake.away(func() -> Dictionary: return DeskMake.mat_made(v, layer))
-		return {} if m.is_empty() else {"node": m["node"], "box": m["size"], "size": PropStudio.size_text(m["size"])}
-	if key == DESK and not _desk_kept().is_empty():
-		var k := _desk_kept()
-		return await PropStudio.model(k["thing"], k["materials"], String(k["hash"]))
-	if key == DESK:
+		return PropStudio.model_made(await DeskMake.away(func() -> Dictionary: return DeskMake.mat_made(v, layer)))
+	if key == DESK and _desk_kept().is_empty():
 		var made: Dictionary = await (_desk_built()["maker"] as Callable).call()
-		return {} if made.is_empty() else {"node": made["node"], "box": made["size"], "size": PropStudio.size_text(made["size"])}
-	var p := prop_of(key)
-	if p.is_empty():
-		return {}
-	return await PropStudio.model(p["thing"], p["materials"], String(p["hash"]))
+		return PropStudio.model_made(made)
+	return await super(key)
 
 
 ## The desk mat as its row: no prop of a role but a layer of the desk's top, pictured as it lies on a piece of the desk ([method
@@ -518,10 +509,6 @@ func lit() -> Array:
 	return out
 
 
-func versions_of() -> PropVersions:
-	return library.versions_of()
-
-
 ## A thing refined is played on the desk by the prop kept from it, whichever of its versions is used ([method
 ## PropMakes.choose_kept]: a desk thing's role works no face, so any make plays it).
 func refined(key: String, name: String) -> String:
@@ -532,15 +519,6 @@ func refined(key: String, name: String) -> String:
 	if bool(r["changed"]):
 		desk.set_make(role, r["choice"])
 	return String(r["why"])
-
-
-func pictures_from() -> Object:
-	return library.pictures
-
-
-func settle() -> void:
-	if library != null:
-		library.settle()
 
 
 ## Thing [param kind] as the desk's own: its role's prop as written ([method PropMakes.spec]) - plain data its picture, its 3D

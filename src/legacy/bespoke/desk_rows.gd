@@ -3,10 +3,10 @@ class_name DeskRows
 
 ## DeskRows - what is on a desk and which desk it is, as a letter's, an episode's and a pop-up book's cards and the Props card
 ## ([DeskProps]) ask it: the number (0: the owner's own, [member own_seed]), what is written on its index cards, and - ticked on
-## the Props card - what is on it and which kept props play its things. They are the note's rows of its desk ([DeskLookPart]) on
-## the Format card's generic rows ([PartRows], `desk_look`): this reads and sets them there, and draws nothing of its own. Until
-## what is on the desk is chosen it is what the number drew, and the first change of anything on it keeps it ([method _hold]).
-## Built with no generic rows (a test), it keeps rows of its own ([constant ALONE]'s) under it.
+## the Props card - what is on it and which kept props play its things. They are the note's rows of its desk (the part
+## `desk_look`) on the Format card's generic rows ([PartRows], `desk_look`): this reads and sets them there, and draws nothing of
+## its own. Until what is on the desk is chosen it is what the number drew, and the first change of anything on it keeps it
+## ([method _hold]). Built with no generic rows (a test), it keeps rows of its own ([constant ALONE]'s) under it.
 ##
 ## HOW EACH THING IS TURNED, PLACED AND SIZED IS THE THING'S OWN, its `placed` facet in the store its owner hands it ([member
 ## things]: the note's, or at a table show the episode's, [method PartRows.things_for]): one entry a thing beside its light, gone
@@ -22,7 +22,8 @@ class_name DeskRows
 ## definition tells the desk ([member told]) - and, once the set has stood, what it stood ([method DeskLook.stood_of]: nothing
 ## under an open book).
 
-## What the desk's code holds beside its number ([method code]): everything the Props card sets, each a row of [DeskLookPart].
+## What the desk's code holds beside its number ([method code]): everything the Props card sets, each a row of the part
+## `desk_look`.
 const CODE_KEYS := ["things", "makes", "turns", "places", "sizes", "top"]
 ## The facet each thing's turn, place and size is ([Things]), and the block a show reads them in by name ([constant Things.MAPS]:
 ## `turns`, `places` and `sizes`).
@@ -34,7 +35,7 @@ const CODE_WORDS := ["seed", "things", "makes", "turns", "places", "sizes", "top
 	"dog_tag", "mat", "made", "wood", "stone", "none", "desk"]
 ## The most a rolled desk's number is.
 const ROLL_MOST := 99999
-## The part whose rows these are ([DeskLookPart]).
+## The part whose rows these are (data/parts/desk_look.json).
 const PART := "desk_look"
 ## The format whose rows a desk built alone (a test's) keeps: the desk family's that makes no episodes.
 const ALONE := "letter"
@@ -225,8 +226,8 @@ func desk_spec() -> Dictionary:
 	return (v as Dictionary).duplicate(true) if v is Dictionary else {}
 
 
-## How each thing on the desk is turned where the note set it, `{kind: degrees}` (its `placed` facet's `turn`, [DeskLookPart]'s
-## `turns`).
+## How each thing on the desk is turned where the note set it, `{kind: degrees}` (its `placed` facet's `turn`, the part
+## `desk_look`'s `turns`).
 func thing_turns() -> Dictionary:
 	return _store().by_name(PLACED, "turn")
 
@@ -236,9 +237,9 @@ func set_turn(kind: String, degrees: Variant) -> void:
 	_place([[kind, "turn", null if degrees == null else _kept_as(fposmod(float(degrees), 360.0), 2)]])
 
 
-## Where each thing on the desk lies where the note set it (`at`, [DeskLookPart]'s `places`): `{kind: [x, z]}`, or `[x, z, x0,
-## z0]` with where it was held before a hand moved it (an axis is the hand's where it differs) - and how large, `{kind: times}`
-## (`size`, `sizes`).
+## Where each thing on the desk lies where the note set it (`at`, the part `desk_look`'s `places`): `{kind: [x, z]}`, or `[x, z,
+## x0, z0]` with where it was held before a hand moved it (an axis is the hand's where it differs) - and how large, `{kind:
+## times}` (`size`, `sizes`).
 func thing_places() -> Dictionary:
 	return _store().by_name(PLACED, "at").duplicate(true)
 

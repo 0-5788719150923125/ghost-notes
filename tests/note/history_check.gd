@@ -113,11 +113,18 @@ func _run() -> void:
 
 	print("-- opened again")
 	await History.end()
+	var old := History.repo().get_base_dir().path_join("import-1.in")
+	var fresh := History.repo().get_base_dir().path_join("keep-1.in")
+	Files.write_text(old, "cut short")
+	Files.write_text(fresh, "at work")
+	OS.execute("touch", ["-d", "1 hour ago", old])
 	History.begin()
 	while not History.is_open() and History.fault.is_empty():
 		await get_tree().process_frame
 	await History.settle()
 	_ok((await History.saves(PackedStringArray([place]))).size() == 6, "opened again, it goes on from where it was")
+	_ok(not FileAccess.file_exists(old) and FileAccess.file_exists(fresh),
+		"what an import cut short left is taken away, and another ghost's file at work is not")
 	var whole: Dictionary = await Git.run(History.repo(), PackedStringArray(["fsck", "--full", "--strict"]))
 	_ok(int(whole["code"]) == 0, "git finds it whole (%s)" % whole["err"])
 	await History.end()

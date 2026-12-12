@@ -23,15 +23,9 @@ Source: [src/legacy/bespoke/episode_part.gd](../src/legacy/bespoke/episode_part.
 
 _What the little screens show: the last picture pinned to each, the world live, or dark after an off._
 
-ScreensPart - what a world's little screens show over show time (next/formats_as_data.md): each the last picture a `picture` act pinned to it (`key`, a clip's where it names one), or the world itself live (`live`), until the next there, or dark after an `off` - waking as a picture lands and going down as it goes. The format asks what a screen shows and since when (`shown_at`) and lights its glass with it; the eye turns to a picture landing and a screen going dark (`looks_for`).
+ScreensPart - what a world's little screens show over show time (next/formats_as_data.md): each the last picture a `picture` act pinned to it (`key`, a clip's where it names one), or the world itself live (`live`), until the next there, or dark after an `off` - waking as a picture lands and going down as it goes. The format asks what a screen shows and since when (`shown_at`) and lights its glass with it; the eye turns to a picture landing and a screen going dark by the definition's rows (`AttentionPart`).
 
 Test: tests/legacy/bespoke/dispatch_check.gd (the Dispatch desk's screens).
-
-| Setting | Default | What it does |
-| --- | --- | --- |
-| `unseen` Not looked at | `['tablet']` | Screens the eye never turns to for what lands on them (one that is its own thing's to show). |
-| `landed` Landed | `3.5` | How long the eye stays on a screen after a picture lands on it (seconds past its act). |
-| `dark` Gone dark | `1.0` | How long the eye stays on a screen after it goes dark (seconds past its act). |
 
 Named by: `dispatch`.
 
@@ -575,10 +569,6 @@ Source: [src/world/air_part.gd](../src/world/air_part.gd)
 
 _What a note says of the desk it is shown at: which desk by number, its index cards' words, what is on it and what plays it._
 
-DeskLookPart - what a note says of the desk it is shown at (a letter's, an episode's, a pop-up book's), its rows on the Format card (`PartRows`): what is written on its index cards, and - set on the Props card (`DeskProps`, a row's `set_on`: the Format card draws no control for it) - which desk by number (0: the note's own), what is on it, which kept props play its things and how each is turned, placed and sized; the Props card shows them all as one code (`DeskRows.code`). The desk is drawn from them (`DeskLook`, `DeskLook.picks_of`); a format reads them as its settings (`rows_over`). A note that kept them in its Format block (`was`) has them taken into its `parts` the first time it opens (`PartRows.apply`). How each thing is turned, placed and sized is the thing's own `placed` facet (`Things`), laid here by name as the document is made (`Things.MAPS`); a note's block keeps none of it (an episode at the desk keeps it on its own, `EpisodeOwn`).
-
-Test: tests/legacy/bespoke/letter_rows_check.gd, tests/legacy/bespoke/episode_desk_check.gd, tests/legacy/bespoke/desk_placed_check.gd.
-
 | Setting | Default | What it does |
 | --- | --- | --- |
 | `seed` The desk's number | `0` | Which desk, by number: its paper, ink and pen, its top, where each thing on it lies and how it looks, and the lamp. Held in the desk's code on the Props card, whose Roll draws another; 0 is the note's own. |
@@ -588,11 +578,11 @@ Test: tests/legacy/bespoke/letter_rows_check.gd, tests/legacy/bespoke/episode_de
 | `turns` Turned | `{}` | How each thing on the desk is turned where the note set it on the Props card, `{kind: degrees}` about the upright (0 its front to the writer) - the rest turned as the desk's number lays them. Each thing's own (its `placed` facet's `turn`), laid here by name. |
 | `places` Placed | `{}` | Where each thing on the desk lies where the note set it on the Props card, `{kind: [x, z]}`, its middle in meters from the pad's (`[x, z, x0, z0]` with where it was held before a hand moved it) - the rest where the desk's number packs them, round it. A thing placed stands there whatever is beside or under it. Each thing's own (its `placed` facet's `at`), laid here by name. |
 | `sizes` Sized | `{}` | How large each thing on the desk is where the note set it on the Props card, `{kind: times}` its own size. Each thing's own (its `placed` facet's `size`), laid here by name. |
-| `top` The desk | `{}` | What the note set of the desk itself on the Props card (`DeskMake`): its top's make, color, grain, boards, edge, inlay and relief, `{field: value}` with its `seed` where it was rolled - the rest the desk's number draws. |
+| `top` The desk | `{}` | What the note set of the desk itself on the Props card: its top's make, color, grain, boards, edge, inlay and relief, `{field: value}` with its `seed` where it was rolled - the rest the desk's number draws. |
 
 Named by: `popup`, `tablet`, `letter`, `desk`, `study`.
 
-Source: [src/legacy/bespoke/desk_look_part.gd](../src/legacy/bespoke/desk_look_part.gd)
+Source: [data/parts/desk_look.json](../data/parts/desk_look.json)
 
 ## `web` - Web pages
 
@@ -896,7 +886,7 @@ Source: [src/world/passages_part.gd](../src/world/passages_part.gd)
 
 _A bound book lying open on the Letter's desk, at its real size: the desk's top, the things on it, its lamp and candles._
 
-BookDeskPart - a bound book lying open on the Letter's desk (`DeskDress`): the book at its real size, a page `page_m` wide, its floor on the desk's top; the desk's look from the note's rows (`DeskLookPart`) and its Environment; its top and the things on it stood by the format's set (its `desk` generator, and what a definition or an episode writes beside it); its lamp, candles and room light. Beside `desk_look`, `world`, `set`, `environment` and `bound_book` in a definition.
+BookDeskPart - a bound book lying open on the Letter's desk (`DeskDress`): the book at its real size, a page `page_m` wide, its floor on the desk's top; the desk's look from the note's rows (the part `desk_look`) and its Environment; its top and the things on it stood by the format's set (its `desk` generator, and what a definition or an episode writes beside it); its lamp, candles and room light. Beside `desk_look`, `world`, `set`, `environment` and `bound_book` in a definition.
 
 The pop-up book hosts its own desk (`PopupPart`): one of the two in a definition, never both.
 
@@ -1015,7 +1005,6 @@ Test: tests/legacy/bespoke/dispatch_check.gd (the Dispatch desk's radar).
 | `face` Face | `scope` | Which face of its thing its glass is (its make's `face`). |
 | `ping_hold` Ping held | `12.0` | How long a ping holds the eye at least (seconds from its ring), on to the end of the sentence said then. |
 | `ping_hold_most` Ping held most | `16.0` | The furthest a ping holds the eye for its sentence to end (seconds from its ring). |
-| `ping_linger` Ping linger | `4.0` | How long the eye lingers after a ping's hold before it goes home: a still blip is not watched. |
 | `moving_look` Setting off | `3.0` | How long the eye stays on the radar at least as the target sets off. |
 | `moving_most` Walk watched | `12.0` | The most the eye watches him walk to the ping where he arrives: a drive is a glance, never a stare. |
 | `role` Role | `radar` | What its thing plays in the set: where it is heard from (`Format.where`). |
@@ -1093,6 +1082,7 @@ Test: tests/legacy/bespoke/dispatch_check.gd (the Dispatch desk's chair).
 | `same_bridge` Same look | `45.0` | Two looks at one thing this close are one: the eye holds between them rather than ease away and straight back. |
 | `leave_bridge` Leaving | `1.0` | A look that leaves nothing behind goes straight on only to what begins within this long after it. |
 | `read` Read | `[]` | The kinds of look the eye turns to to read (words on a screen, a message): always taken. |
+| `acts` Acts | `{}` | Each act that turns the eye, by its kind -> where to and for how long (`TURN`). |
 
 Named by: `dispatch`.
 

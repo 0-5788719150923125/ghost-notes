@@ -19,6 +19,10 @@ extends Node
 ## a row have come in time - a long one starts the count again, another wait stops it, and the last wait let go takes the hold
 ## again - and never for more frames than its most (the controls: frames in time let it go; a render is never held).
 ##
+## Paused, an arrow walks the picture a frame and a held one runs it, the sound staying where it was; played, a song goes on from
+## the frame walked to (the control: while it plays an arrow skips ten seconds). A stream is walked no further ahead than its
+## sound is made, and goes on from where it was paused.
+##
 ## Space plays and pauses through the transport, even with a button focused.
 ##
 ## What is buffered ([method Spectrum.ready_ahead]): the least of what the conductor has made ahead (a
@@ -195,6 +199,7 @@ func _song() -> void:
 	await _frames(2)
 	still = await _moved(0.5)
 	_ok(Spectrum.paused and absf(still) < 0.001, "paused in the music, the clock stands still (moved %.3fs)" % still)
+	await _walked()
 	_bar._play.pressed.emit()
 	# Waiting is not a pause ([method Spectrum.set_waiting]): the clock stands still, the transport still
 	# plays and says it is catching up, and a pause taken meanwhile outlasts the wait
@@ -249,6 +254,54 @@ func _song() -> void:
 	_ok(not _bar._root.visible or not Spectrum.timed(), "a stopped session is untimed again")
 
 
+## An arrow key [param way] pressed or let go ([param on]).
+func _arrow(way: int, on: bool) -> void:
+	var k := InputEventKey.new()
+	k.keycode = KEY_LEFT if way < 0 else KEY_RIGHT
+	k.pressed = on
+	get_viewport().push_input(k)
+
+
+## Paused in the music: the arrows walk the picture.
+func _walked() -> void:
+	var frame := 1.0 / Spectrum.STEP_FPS
+	var at := Spectrum.current.time
+	for way: int in [1, 1, -1, -1, -1]:
+		var was := Spectrum.current.time
+		_arrow(way, true)
+		_arrow(way, false)
+		await _frames(2)
+		var by := Spectrum.current.time - was
+		# (the first lands on a whole frame, up to half of one more or less)
+		_ok(absf(by - float(way) * frame) < frame * 0.51 and absf(Spectrum.current.time * Spectrum.STEP_FPS
+			- roundf(Spectrum.current.time * Spectrum.STEP_FPS)) < 0.01,
+			"paused, an arrow walks the picture a frame (%+.4fs, %s)" % [by, _bar._label.text])
+	_ok(absf(Spectrum.mixed_time() - at) < 0.001 and Spectrum.paused, "and what is heard stays where it was paused")
+	var was := Spectrum.current.time
+	_arrow(-1, true)
+	await _seconds(Transport.ROLL_AFTER + 0.5)
+	_arrow(-1, false)
+	await _frames(2)
+	var ran := was - Spectrum.current.time
+	_ok(ran > 0.2 and ran < 1.2, "held, it runs back at the show's pace (%.2fs in half a second)" % ran)
+	var still := await _moved(0.3)
+	_ok(absf(still) < 0.001, "let go, it stands (moved %.3fs)" % still)
+	was = Spectrum.current.time
+	Spectrum.transport_play()
+	await _frames(1)
+	_ok(not Spectrum.stepping() and absf(Spectrum.current.time - was) < 0.3 and absf(was - at) > 0.2,
+		"played, a song goes on from the frame walked to (%.2fs, from %.2fs)" % [Spectrum.current.time, was])
+	was = Spectrum.current.time
+	_arrow(1, true)
+	_arrow(1, false)
+	await _frames(2)
+	_ok(Spectrum.current.time - was > 2.0 or Spectrum._tailing, "control: playing, an arrow skips ten seconds")
+	Spectrum.seek(LEAD + LEN * 0.5)
+	await _frames(2)
+	Spectrum.transport_pause()
+	await _frames(2)
+
+
 func _reading() -> void:
 	print("-- a reading")
 	Spectrum.lead_in = 0.0
@@ -277,9 +330,16 @@ func _reading() -> void:
 	_bar._play.pressed.emit()
 	await _frames(1)
 	_ok(Spectrum.paused and not Spectrum.transport_playing(), "the bar's ❚❚ pauses the reading")
+	var heard := ed._stream.position()
+	for i in 3:
+		Spectrum.step_frames(1)
+	await _frames(1)
+	_ok(is_equal_approx(ed._stream.position(), heard) and Spectrum.stepped <= maxf(ed._stream.ahead(), 0.0) + 0.001,
+		"a reading is walked no further than its voice is made (%.3fs on, %.3fs made)" % [Spectrum.stepped, ed._stream.ahead()])
 	_bar._play.pressed.emit()
 	await _frames(1)
 	_ok(not Spectrum.paused and Spectrum.transport_playing(), "▶ carries it on")
+	_ok(Spectrum.stepped == 0.0, "from where it was paused")
 	var t := Spectrum.scrub_length() * 0.6
 	Spectrum.seek(t)
 	_ok(ed._stream._seek_k >= 0, "a seek on the rail goes to the reading, by sentence (to %d)" % ed._stream._seek_k)

@@ -112,7 +112,8 @@ class _DataFile:
 def _whence(ref: str, sc: Any, n: int) -> str:
     """The line over a section's rows: where they are kept, and how many."""
     if isinstance(sc, _DataFile):
-        return f"The `{ref.partition('#')[2]}` of {link(sc.rel)}, {n} rows."
+        key = ref.partition("#")[2]
+        return f"The `{key}` of {link(sc.rel)}, {n} rows." if key else f"{link(sc.rel)}, {n} rows."
     return f"`{ref}` in {link(sc.rel)}, {n} rows."
 
 
@@ -132,12 +133,13 @@ class Pages:
 
     def rows(self, ref: str) -> tuple:
         """`Class.CONST` read: (its script, its rows); an unknown class or a constant that is no rows is said. A data file's rows
-        are `path.json#key` (its key `key`, from the repository's root): (the file, as a script with no classes, its rows). Rows
-        whose words are in a rules file (a toolset's `TOOLS`, `words.worded`) are read with them."""
-        if "#" in ref:
+        are `path.json#key` (its key `key`, from the repository's root; no `#`, the whole file): (the file, as a script with no
+        classes, its rows). Rows whose words are in a rules file (a toolset's `TOOLS`, `words.worded`) are read with them."""
+        if "#" in ref or ref.endswith(".json"):
             rel, _, key = ref.partition("#")
             path = ROOT / rel
-            rows = json.loads(path.read_text()).get(key) if path.exists() else None
+            rows = json.loads(path.read_text()) if path.exists() else None
+            rows = rows.get(key) if key and rows else rows
             if not isinstance(rows, dict) or not rows:
                 warn(f"pages.json reads {ref}, which holds no rows there")
                 return None, {}

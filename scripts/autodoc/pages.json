@@ -17,6 +17,8 @@
 			{"doc": "History"},
 			{"title": "What is kept", "doc": "HistorySources"},
 			{"title": "As it is shown", "doc": "HistoryRoll"},
+			{"title": "A text's versions, under its editor", "doc": "TextVersions"},
+			{"title": "What changed, as it is shown", "doc": "DiffView"},
 			{"title": "Seen and put back", "doc": "HistoryWindow"},
 			{"title": "Backup, and back from one", "doc": "HistoryBackup"},
 			{"title": "What was kept before", "doc": "HistoryImport"},
@@ -123,10 +125,9 @@
 		"line": "a table show's data as rows: what a person may set of an act, a thing and a part, and every law a track may move its thing by.",
 		"counts": [["Motions.LAWS", "laws"]],
 		"sections": [
-			{"doc": "TableRows"},
-			{"title": "An act", "rows": "TableRows.ACT", "columns": [["Key", "@key"], ["In the inspector", "label"], ["Type", "type"], ["Options", "options"], ["What it is", "blurb"]]},
-			{"title": "A thing on the table", "rows": "TableRows.THING", "columns": [["Key", "@key"], ["In the inspector", "label"], ["Type", "type"], ["Options", "options"], ["What it is", "blurb"]]},
-			{"title": "A part of a thing", "rows": "TableRows.PART", "columns": [["Key", "@key"], ["In the inspector", "label"], ["Type", "type"], ["Options", "options"], ["What it is", "blurb"]]},
+			{"title": "An act", "rows": "data/forms/act.json", "columns": [["Key", "@key"], ["In the inspector", "label"], ["Type", "type"], ["Options", "options"], ["What it is", "blurb"]]},
+			{"title": "A thing on the table", "rows": "data/forms/thing.json", "columns": [["Key", "@key"], ["In the inspector", "label"], ["Type", "type"], ["Options", "options"], ["What it is", "blurb"]]},
+			{"title": "A part of a thing", "rows": "data/forms/thing_part.json", "columns": [["Key", "@key"], ["In the inspector", "label"], ["Type", "type"], ["Options", "options"], ["What it is", "blurb"]]},
 			{"title": "The laws", "doc": "Motions"},
 			{"entries": "Motions.LAWS"}
 		]

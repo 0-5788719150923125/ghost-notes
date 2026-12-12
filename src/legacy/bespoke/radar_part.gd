@@ -19,8 +19,6 @@ const FIELDS := {
 		"blurb": "How long a ping holds the eye at least (seconds from its ring), on to the end of the sentence said then."},
 	"ping_hold_most": {"label": "Ping held most", "type": "seconds", "default": 16.0,
 		"blurb": "The furthest a ping holds the eye for its sentence to end (seconds from its ring)."},
-	"ping_linger": {"label": "Ping linger", "type": "seconds", "default": 4.0,
-		"blurb": "How long the eye lingers after a ping's hold before it goes home: a still blip is not watched."},
 	"moving_look": {"label": "Setting off", "type": "seconds", "default": 3.0,
 		"blurb": "How long the eye stays on the radar at least as the target sets off."},
 	"moving_most": {"label": "Walk watched", "type": "seconds", "default": 12.0,
@@ -90,7 +88,10 @@ const FIELDS := {
 }
 
 ## Its glass (px), its glow and its dark until [method set_ink] says otherwise, and the type it writes in.
+const FACE := "radar_scope"
 const SIZE := Vector2i(512, 512)
+const MID := Vector2(256, 256)
+const RAD := 240.64
 const GLOW := Color(0.2706, 1.0, 0.3569)
 const GLASS := Color(0.0085, 0.05, 0.017)
 ## The radar's writing (px): its letters and lines (the readout's; the coordinates' smaller, held clear of the blip's halo by
@@ -108,12 +109,10 @@ const READOUT_WIDE := 150.0
 const READOUT_PAD := 7.0
 const READOUT_FOOT := 0.8
 
-var _ink := GLOW
 var _glass_m: ShaderMaterial = null
-var _glass := GLASS
 var _font: Font
-var _vp: SubViewport
-var _face: _Scope
+var _scope: Faces.Shown
+var _shown := {}                # the radar drawn now ([method radar_at])
 var _seed := 1
 var _rings := 4.0
 var _clutter: Array = []        # where the clutter stands round him, nearest first ([method clutter_of])
@@ -127,38 +126,56 @@ var _sp := PackedFloat32Array()
 
 func mount(_st: SubViewport) -> void:
 	_font = Fonts.face("typed")
-	_face = _Scope.new(self)
-	_vp = Glass.canvas(self, SIZE, _face)
+	_scope = Faces.shown(self, Data.read("faces", FACE))
 
 
 ## Its glass (null before it is mounted).
 func texture() -> Texture2D:
-	return _vp.get_texture() if _vp != null else null
+	return _scope.texture() if _scope != null else null
 
 
-## Its glow drawn in [param glow] from here, on its glass tinted with it ([method Glass.tinted]): drawn again where either
-## changed.
+## Its glow drawn in [param glow] from here, on its glass tinted with it ([method Glass.tinted]).
 func set_ink(glow: Color) -> void:
-	var glass := Glass.tinted(GLASS, GLOW, glow)
-	if glow == _ink and glass == _glass:
-		return
-	_ink = glow
-	_glass = glass
-	_redraw()
+	if _scope != null:
+		_scope.fill({"ink": "#" + glow.to_html(), "glass": "#" + Glass.tinted(GLASS, GLOW, glow).to_html()})
 
 
-## Its glass drawn as [param st] ([method radar_at]) has it, only when that changed.
+## Its glass drawn as [param st] ([method radar_at]) has it, only where that changed. The coordinates beside the blip and the
+## readout of its place are laid out here, as what hides them reads where they are ([method redactions]).
 func show(st: Dictionary) -> void:
-	if _face == null or st == _face.state:
+	_shown = st
+	if _scope == null:
 		return
-	_face.state = st
-	_redraw()
+	var now := {"sweep": st["sweep"], "rings": st["rings"], "planes": _marks(st.get("planes", []), "heading"),
+		"clutter": _marks(st.get("clutter", []), "fade"), "trail": _marks(st.get("trail", []), "fade"),
+		"found": 0.0, "ping": -1.0, "beside": [], "place": [], "held": []}
+	var blip: Dictionary = st.get("blip", {})
+	if not blip.is_empty():
+		var at: Vector2 = blip["at"]
+		var place := String(blip["label"])
+		now["found"] = 1.0
+		now["blip_x"] = at.x
+		now["blip_y"] = at.y
+		now["fresh"] = clampf(1.0 - float(blip["since"]) / 1.2, 0.0, 1.0)
+		if float(st["ping"]) < float(st["ping_len"]):
+			now["ping"] = float(st["ping"]) / float(st["ping_len"])
+		now["beside"] = _lines(_tag(at, MID, RAD, place))
+		if not place.is_empty():
+			var ro := _readout(place, MID, RAD)
+			var box: Rect2 = ro["rect"]
+			now["held"] = [{"x": box.position.x, "y": box.position.y, "wide": box.size.x, "tall": box.size.y}]
+			now["place"] = _lines(ro["lines"])
+	_scope.fill(now)
 
 
-func _redraw() -> void:
-	if _face != null:
-		_face.queue_redraw()
-		_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+static func _marks(of: Array, more: String) -> Array:
+	return of.map(func(m: Dictionary) -> Dictionary:
+		return {"x": (m["at"] as Vector2).x, "y": (m["at"] as Vector2).y, more: float(m[more])})
+
+
+static func _lines(of: Array) -> Array:
+	return of.map(func(l: Dictionary) -> Dictionary:
+		return {"x": (l["base"] as Vector2).x, "y": (l["base"] as Vector2).y, "said": String(l["text"])})
 
 
 ## The scope for desk number [param seed] with [param rings] range rings (the format's words', else its setting): the clutter
@@ -759,13 +776,13 @@ static func _unit(seed: int, k: int) -> float:
 ## Where the coordinates beside the blip lie on the radar shown now: `{rect, key, line, size}` for each line (px, as [method
 ## redactions]; its key the same however they change, so one box follows them).
 func redactions() -> Array:
-	var blip: Dictionary = _face.state.get("blip", {}) if _face != null else {}
+	var blip: Dictionary = _shown.get("blip", {})
 	if blip.is_empty():
 		return []
 	var size := Vector2(SIZE)
 	var out: Array = []
 	var k := 0
-	for l: Variant in _tag(blip["at"] as Vector2, size * 0.5, size.x * 0.47, String(blip.get("label", ""))):
+	for l: Variant in _tag(blip["at"] as Vector2, MID, RAD, String(blip.get("label", ""))):
 		out.append({"rect": l["rect"], "key": hash(["radar coordinates", k]), "line": TAG_LINE, "size": size})
 		k += 1
 	return out
@@ -848,129 +865,24 @@ func _readout(place: String, mid: Vector2, rad: float) -> Dictionary:
 	return {"rect": box, "lines": out}
 
 
-## The radar: dark green glass, its range rings and cross, the sweep going round with its glow fading behind it, the desk
-## at its middle; the target's blip, lit as the sweep passes and fading after, his coordinates written small beside it (hidden
-## over the frame, [method redactions]) and the place they come to held in the readout at its foot; the places
-## before it fading out; a ping's ring opening out from the blip; an aircraft's small mark drifting across now
-## and then; and with the gain turned up, clutter round him, smaller and dimmer, with no name (at the top of the knob one
-## on the desk itself, the chair's). Only the glass shows marks: an aircraft comes in from past its edge and leaves past it.
-func _draw(c: CanvasItem, st: Dictionary) -> void:
-	var size := Vector2(SIZE)
-	var mid := size * 0.5
-	var rad := size.x * 0.47
-	c.draw_rect(Rect2(Vector2.ZERO, size), Color(0.0, 0.0, 0.0))
-	c.draw_circle(mid, rad, _glass)
-	var sweep := float(st.get("sweep", -PI * 0.5))
-	for k in 48:
-		var a0 := sweep - float(k + 1) * 0.035
-		var a1 := sweep - float(k) * 0.035
-		var al := 0.32 * pow(1.0 - float(k) / 48.0, 2.0)
-		c.draw_colored_polygon(PackedVector2Array([mid, mid + Vector2.from_angle(a0) * rad, mid + Vector2.from_angle(a1) * rad]),
-			Color(_ink, al))
-	var rings := clampi(int(st.get("rings", roundi(float(setting("rings"))))), 1, 12)
-	for k in rings:
-		c.draw_arc(mid, rad * float(k + 1) / float(rings), 0.0, TAU, 96, Color(_ink, 0.28), 1.6, true)
-	c.draw_line(mid - Vector2(rad, 0), mid + Vector2(rad, 0), Color(_ink, 0.18), 1.2)
-	c.draw_line(mid - Vector2(0, rad), mid + Vector2(0, rad), Color(_ink, 0.18), 1.2)
-	for k in 36:
-		var a := float(k) / 36.0 * TAU
-		var inner := 0.95 if k % 3 == 0 else 0.975
-		c.draw_line(mid + Vector2.from_angle(a) * rad * inner, mid + Vector2.from_angle(a) * rad, Color(_ink, 0.4), 1.4)
-	c.draw_line(mid, mid + Vector2.from_angle(sweep) * rad, Color(_ink, 0.95), 2.6, true)
-	c.draw_rect(Rect2(mid - Vector2(4, 4), Vector2(8, 8)), Color(_ink, 0.9))
-	for pd: Dictionary in st.get("planes", []):
-		var at := mid + (pd["at"] as Vector2) * rad
-		var hd := Vector2.from_angle(float(pd.get("heading", 0.0)))
-		var lit := _lit(at - mid, sweep)
-		c.draw_colored_polygon(PackedVector2Array([at + hd * 7.0, at - hd * 5.0 + hd.orthogonal() * 4.5, at - hd * 2.5, at - hd
-			* 5.0 - hd.orthogonal() * 4.5]),
-			Color(_ink, 0.35 + 0.6 * lit))
-	for cd: Dictionary in st.get("clutter", []):
-		var at := mid + (cd["at"] as Vector2) * rad
-		c.draw_circle(at, 3.3, Color(_ink, float(cd["fade"]) * (0.18 + 0.5 * _lit(at - mid, sweep))))
-	for td: Dictionary in st.get("trail", []):
-		var at := mid + (td["at"] as Vector2) * rad
-		c.draw_circle(at, 3.6, Color(_ink, 0.55 * clampf(float(td.get("fade", 1.0 - float(td["age"]) / 4.0)), 0.0, 1.0)))
-	var blip: Dictionary = st.get("blip", {})
-	if not blip.is_empty():
-		var at := mid + (blip["at"] as Vector2) * rad
-		var lit := _lit(at - mid, sweep)
-		var since := float(blip.get("since", 99.0))
-		var fresh := clampf(1.0 - since / 1.2, 0.0, 1.0)
-		c.draw_circle(at, 7.0 + 4.0 * fresh, Color(_ink, 0.25 + 0.4 * lit))
-		c.draw_circle(at, 4.5, Color(_ink.lightened(0.4), 0.55 + 0.45 * maxf(lit, fresh)))
-		for l: Variant in _tag(blip["at"] as Vector2, mid, rad, String(blip.get("label", ""))):
-			c.draw_string(_font, l["base"], String(l["text"]), HORIZONTAL_ALIGNMENT_LEFT, -1, TAG_FONT, Color(_ink, 0.85))
-		var ping := float(st.get("ping", -1.0))
-		if ping >= 0.0 and ping < float(st.get("ping_len", 0.0)):
-			var u := ping / float(st["ping_len"])
-			for k in 2:
-				var uu := clampf(u - float(k) * 0.18, 0.0, 1.0)
-				if uu > 0.0:
-					c.draw_arc(at, 8.0 + uu * rad * 0.55, 0.0, TAU, 72, Color(_ink, 0.85 * (1.0 - uu)), 2.2, true)
-		var place := String(blip.get("label", ""))
-		if not place.is_empty():
-			var ro := _readout(place, mid, rad)
-			c.draw_rect(ro["rect"], Color(_glass, 0.92))
-			c.draw_rect(ro["rect"], Color(_ink, 0.35), false, 1.2)
-			for l: Variant in ro["lines"]:
-				c.draw_string(_font, l["base"], String(l["text"]), HORIZONTAL_ALIGNMENT_LEFT, -1, RADAR_FONT,
-					Color(_ink, 0.7 + 0.3 * fresh))
-	# the black round the glass goes on last, out to the corners: a mark past the glass's edge (a plane coming in or going,
-	# clutter, a ping's ring, the coordinates) is never seen over it
-	var far := mid.length() + 2.0
-	c.draw_arc(mid, (rad + far) * 0.5, 0.0, TAU, 128, Color(0.0, 0.0, 0.0), far - rad)
-	c.draw_arc(mid, rad, 0.0, TAU, 128, Color(0.0, 0.0, 0.0), 8.0, true)
-
-
-## How lit a mark at [param at] (from the middle) still is: the sweep passed it, and its phosphor fades behind.
-static func _lit(at: Vector2, sweep: float) -> float:
-	var behind := fposmod(sweep - at.angle(), TAU)
-	return exp(-behind / 1.6)
-
-
-## Its glass, drawn by the radar.
-class _Scope extends Node2D:
-	var radar: RadarPart
-	var state := {}
-
-	func _init(r: RadarPart) -> void:
-		radar = r
-
-	func _draw() -> void:
-		radar._draw(self, state)
-
-
-## When the eye turns to the radar for act [param i] ([method Format.part_looks]): a ping held a while, to the end of a sentence,
-## then let go of quickly; the target setting off, watched while he walks (to the ping where he arrives, `moving_most` at most;
-## passing through a place on the way, nothing); the knob turned, held as a look holds until something else is active.
-func looks_for(i: int, spot: Callable) -> Array:
-	var plan := format.act_plan() if format != null else {}
-	var acts: Array = plan.get("acts", [])
-	var t0s: PackedFloat32Array = plan.get("t0", PackedFloat32Array())
-	var sps: PackedFloat32Array = plan.get("sp", PackedFloat32Array())
-	if i >= acts.size() or t0s[i] == INF:
-		return []
-	var a: Dictionary = acts[i]
-	var t := t0s[i]
-	var e := t + float(a["len"]) / sps[i]
+## Act [param i]'s [param look] as this part works it out ([method AttentionPart.looks_for]): a ping is held a while, to the end
+## of a sentence ([method _ping_hold]); the target setting off is watched while he walks, to the ping where he arrives,
+## `moving_most` at most.
+func look_timed(i: int, look: Dictionary) -> void:
+	var plan := format.held_plan()
+	var a: Dictionary = plan.acts[i]
+	var t := plan.t0[i]
 	match String(a["kind"]):
 		"ping":
-			return [{"t0": t, "t1": e + 0.5, "hold": _ping_hold(i, t, e), "spot": spot.call("radar", 0.0),
-				"linger": float(setting("ping_linger"))}]
+			look["hold"] = _ping_hold(i, t, t + float(a["len"]) / plan.sp[i])
 		"moving":
-			if bool(a.get("passing", false)):
-				return []
 			var arrive := t + float(setting("moving_look"))
-			for k in range(i + 1, acts.size()):
-				if String((acts[k] as Dictionary)["kind"]) == "ping":
-					if t0s[k] < INF:
-						arrive = maxf(arrive, t0s[k])
+			for k in range(i + 1, plan.acts.size()):
+				if String((plan.acts[k] as Dictionary)["kind"]) == "ping":
+					if plan.t0[k] < INF:
+						arrive = maxf(arrive, plan.t0[k])
 					break
-			return [{"t0": t, "t1": minf(arrive, t + float(setting("moving_most"))), "spot": spot.call("radar", 0.0)}]
-		"gain":
-			return [{"t0": t, "t1": INF, "spot": spot.call("radar", 0.0), "sticky": true}]
-	return []
+			look["t1"] = minf(arrive, t + float(setting("moving_most")))
 
 
 ## How long the ping at [param t] (its ring over at [param e]) holds the radar: `ping_hold`, on to the end of the sentence being
@@ -1116,16 +1028,6 @@ func pose(t: float) -> void:
 ## The script read ([method Format.part_took]): its rings and the night's seed.
 func took(parsed: Dictionary, seed: int, fresh: bool) -> void:
 	begin(seed, float(parsed.get("rings", NAN)))
-
-## What act [param a] turns the eye to (a spot's key), "" for one not its own: the radar, for a ping, its gain turned, or one
-## moving (not one passing through).
-func look_key(a: Dictionary) -> String:
-	match String(a["kind"]):
-		"ping", "gain":
-			return "radar"
-		"moving":
-			return "" if bool(a.get("passing", false)) else "radar"
-	return ""
 
 
 var _scope_mesh: MeshInstance3D = null    # its glass's mesh, and how it bulges (for what is hidden on it)

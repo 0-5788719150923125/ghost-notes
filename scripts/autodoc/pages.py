@@ -12,6 +12,7 @@ from autodoc.base import ROOT, SCENES_DIR, SCRIPTS, _write_if_changed, control, 
 from autodoc.maps import BOOT, CAPABILITY_WHERE, CLI_FLAGS, FOLDERS, GODOT_FLAGS, MACHINES, PLATFORMS, TOP_LEVEL, UPWARD
 from autodoc.gd import (
     Class, Expr, Script, _first, code_of, const, const_source, folder_scripts, format_definitions, format_parts, full_doc, items,
+        part_rows,
     md, one_liner, pairs, script_at, text,
 )
 from autodoc.kit import Block, entry, field_table, link, page, schema_table, table
@@ -212,11 +213,16 @@ def parts_source() -> List[Block]:
     ]
     for key, row in rows.items():
         rel = str(row.get("script", "")).replace("res://", "", 1)
-        if not (ROOT / rel).exists():
-            continue
-        sc = script_at(ROOT / rel)
         used = [k for k, d in format_definitions().items()
                 if any(isinstance(p, dict) and p.get("part") == key for p in d.get("parts", []))]
+        if row.get("rows"):
+            blocks += entry(f"`{key}` - {row.get('label', key)}", f"_{row.get('blurb', '')}_", field_table(part_rows(key)),
+                            "Named by: " + (", ".join(f"`{k}`" for k in used) or "no format yet") + ".",
+                            f"Source: [data/parts/{row['rows']}.json](../data/parts/{row['rows']}.json)")
+            continue
+        if not rel or not (ROOT / rel).exists():
+            continue
+        sc = script_at(ROOT / rel)
         blocks += entry(f"`{key}` - {row.get('label', key)}", f"_{row.get('blurb', '')}_", full_doc(sc.doc),
                         field_table(const(sc.text, "FIELDS", {})),
                         *_generator_tables(sc),

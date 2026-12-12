@@ -201,7 +201,8 @@ func _rows(card: Object) -> Object:
 	return card.get("_desk")
 
 
-## What [param block] (the Letter's rows' own, built alone) keeps of the desk: its generic rows' `desk_look` ([DeskLookPart]).
+## What [param block] (the Letter's rows' own, built alone) keeps of the desk: its generic rows' `desk_look` (the part
+## `desk_look`).
 static func _desk_of(block: Dictionary) -> Dictionary:
 	return (block.get("parts", {}) as Dictionary).get("desk_look", {})
 

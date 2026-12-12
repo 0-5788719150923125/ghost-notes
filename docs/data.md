@@ -19,6 +19,8 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | [`laws`](#laws) | `data/laws` | authored | [src/world/group_laws.gd](../src/world/group_laws.gd) |
 | [`bends`](#bends) | `data/bends` | authored | [src/world/sheet.gd](../src/world/sheet.gd) |
 | [`faces`](#faces) | `data/faces` | authored | [src/world/faces.gd](../src/world/faces.gd) |
+| [`parts`](#parts) | `data/parts` | authored | [src/format/format_part.gd](../src/format/format_part.gd) |
+| [`forms`](#forms) | `data/forms` | catalog | [src/ui/schema_form.gd](../src/ui/schema_form.gd) |
 | [`grids`](#grids) | `data/grids` | authored | [src/world/text_grid.gd](../src/world/text_grid.gd) |
 
 ## formats
@@ -292,7 +294,7 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | `blurb` | text |  | What it shows, in a sentence. |
 | `size` | vec2 | yes | Its picture's width and height, pixels. |
 | `layers` | list of record |  | Its layers, the first undermost: each drawn once into a picture of its own. |
-| `layers[].kind` | choice | yes | Words set in a type face, a picture from a file, or a grid of letters, one a cell. |
+| `layers[].kind` | choice | yes | Words set in a type face, a picture from a file, a grid of letters, one a cell, or shapes drawn from rows. |
 | `layers[].text` | text |  | The words (lines apart by a new line), or the grid's rows of letters. |
 | `layers[].image` | text |  | A picture's file (res:// or user://). |
 | `layers[].at` | vec2 |  | Its top left corner, a share of the face across and down. |
@@ -302,8 +304,47 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | `layers[].color` | color |  | Its letters' color. |
 | `layers[].align` | choice: left, center, right |  | Where its words lie across its span. |
 | `layers[].cells` | vec2 |  | A grid's columns and rows. |
+| `layers[].crisp` | toggle |  | Whether a picture its shapes take keeps its pixels square. |
+| `layers[].unit` | number |  | How many pixels one unit of its shapes' numbers is. |
+| `layers[].takes` | map of any |  | What its shapes are filled with by the face's owner: a number, a text, or a list, by name. |
+| `layers[].terms` | list of list |  | Terms all its shapes may read, `[name, formula]` in order. |
+| `layers[].shapes` | list |  | Its shapes, the first undermost. |
 | `states` | list of key |  | The thing's states its hook reads, each by its name (at most eight). |
 | `drawn` | text |  | The body of its hook, `vec4 own_face(vec2 uv, float s)`: in a file, the `.hook` file beside its rows ([Data]). |
+
+## parts
+
+`data/parts`, authored; its schema is [src/format/format_part.gd](../src/format/format_part.gd)'s `ROWS`.
+
+| field | type | required | what it is |
+| --- | --- | --- | --- |
+| `.*.type` | key | yes | Its type, data/types.json. |
+| `.*.label` | text | yes | Its name on a card. |
+| `.*.blurb` | text | yes | What it does. |
+| `.*.default` | any |  | Its value where nobody sets it. |
+| `.*.of` | map |  | What a `list` or a `map` holds, a row of its own. |
+| `.*.options` | any |  | What a `choice` is between, each key its label, or the name of a registry of them. |
+| `.*.range` | vec2 |  | The least and most a number may be. |
+| `.*.note` | toggle |  | Whether a note may set it. |
+| `.*.set_on` | text |  | The card it is set on, where that is not the Format card. |
+| `.*.was` | key |  | What an older note kept it as in its Format block. |
+| `.*.empty` | text |  | What an empty field says. |
+
+## forms
+
+`data/forms`, catalog; its schema is [src/ui/schema_form.gd](../src/ui/schema_form.gd)'s `ROWS`.
+
+| field | type | required | what it is |
+| --- | --- | --- | --- |
+| `.*.type` | key | yes | Its type, data/types.json. |
+| `.*.label` | text | yes | Its name on the form. |
+| `.*.blurb` | text | yes | What it is, said on hover. |
+| `.*.default` | any |  | What it is where nothing sets it. |
+| `.*.min` | number |  | The least it may be. |
+| `.*.max` | number |  | The most it may be. |
+| `.*.step` | number |  | How its dial steps. |
+| `.*.to` | key |  | For a `ref`: the names it is one of, as the form's context lists them. |
+| `.*.options_of` | key |  | For a `choice`: its options, as the form's context lists them. |
 
 ## grids
 

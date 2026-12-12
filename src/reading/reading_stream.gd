@@ -612,7 +612,7 @@ func length() -> float:
 ## the bar the reading started (the intro's first frame for one from the top, so the bar moves through the intro).
 func position() -> float:
 	if not take_path.is_empty():
-		return Spectrum.current.time
+		return Spectrum.current.time - Spectrum.stepped
 	var n := _bar_t.size() - 1
 	if n <= 0:
 		return 0.0

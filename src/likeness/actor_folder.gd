@@ -640,12 +640,8 @@ func stale(step: String) -> bool:
 	return state_of(String(at[0]), String(at[1])) == "stale"
 
 
-## An actor's step is never kept back from Generate, nor made by hand.
+## An actor's step is never kept back from Generate.
 func kept(_step: String) -> bool:
-	return false
-
-
-func by_hand(_step: String) -> bool:
 	return false
 
 

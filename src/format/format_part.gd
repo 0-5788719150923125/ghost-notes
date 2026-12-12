@@ -13,12 +13,16 @@ class_name FormatPart
 ## silent default ([method Format.assemble]). It reads them from [member settings], filled from the rows' defaults where the
 ## definition is silent. A part never names another part's class: what parts share goes through the format ([member format]).
 ##
+## A part that is only its rows (what a note says of a thing, read by the parts that show it) is a file of them in data/parts/
+## ([constant ROWS]), named by its row's `rows` in place of a `script`: a plain FormatPart with those settings.
+##
 ## Test: tests/format/format_parts_check.gd.
 
 ## The format this part is mounted under.
 ## EVERY PART IS A ROW HERE, by the key a definition names it by (`{"part": KEY, "settings": {...}}`) - never a script's path in a
 ## definition, so a part moves or is renamed without touching one, and what a definition can be made of is listed in one place
-## (docs/parts.md: each part's settings as its `FIELDS` rows say them). `script` is the part's, by path; `card` the rows it brings
+## (docs/parts.md: each part's settings as its `FIELDS` rows say them). `script` is the part's, by path (or `rows` its file in
+## data/parts/); `card` the rows it brings
 ## to the Format card ([FormatCard]) and `props` the section it hands the note's Props card ([PropSection]), each by path; `roles`
 ## the agent roles its work hands to ([NoteAgents], chosen on the Agents card: [method Format.roles_of]).
 ## docs.py holds both ways: every script extending FormatPart has a row, and every row's script is a FormatPart.
@@ -85,7 +89,7 @@ const PARTS := {
 		"blurb": "What the set is aboard and the wind over it: each thing's moving parts swung, leaned and turned as they move it, and what the eye's mount gives."},
 	"air": {"label": "Air", "script": "res://src/world/air_part.gd",
 		"blurb": "The air over a set: the set dresser's bursts and what the wind carries, built for the eye, and its fog, motes and sound handed to what is round the world."},
-	"desk_look": {"label": "The desk's look", "script": "res://src/legacy/bespoke/desk_look_part.gd",
+	"desk_look": {"label": "The desk's look", "rows": "desk_look",
 		"blurb": "What a note says of the desk it is shown at: which desk by number, its index cards' words, what is on it and what plays it."},
 	"web": {"label": "Web pages", "script": "res://src/format/web_script.gd",
 		"blurb": "A script of web pages and the hand's marks between them (a url, a search, a new tab, back, a turn): the grammar its pages are read on."},
@@ -149,6 +153,20 @@ const PARTS := {
 		"blurb": "The things standing in the world, by role: each placed at a point or another's anchor, the note's makes and places kept."},
 }
 
+## What a file of data/parts/ holds ([Data]): each setting by its key, a typed row ([Types]) as a part's `FIELDS` are.
+const ROWS := {"type": "map", "of": {"type": "record", "fields": {
+	"type": {"type": "key", "required": true, "blurb": "Its type, data/types.json."},
+	"label": {"type": "text", "required": true, "blurb": "Its name on a card."},
+	"blurb": {"type": "text", "required": true, "blurb": "What it does."},
+	"default": {"blurb": "Its value where nobody sets it."},
+	"of": {"type": "map", "blurb": "What a `list` or a `map` holds, a row of its own."},
+	"options": {"blurb": "What a `choice` is between, each key its label, or the name of a registry of them."},
+	"range": {"type": "vec2", "blurb": "The least and most a number may be."},
+	"note": {"type": "toggle", "blurb": "Whether a note may set it."},
+	"set_on": {"type": "text", "blurb": "The card it is set on, where that is not the Format card."},
+	"was": {"type": "key", "blurb": "What an older note kept it as in its Format block."},
+	"empty": {"type": "text", "blurb": "What an empty field says."}}}}
+
 ## Parts a test adds for itself, by key ([method use_for_test]): its fixtures, never the app's.
 static var _for_test := {}
 
@@ -160,12 +178,47 @@ static func script_of(key: String) -> String:
 	return String(Registry.field(PARTS, key, "script", "")) if PARTS.has(key) else ""
 
 
+## The rows of the part keyed [param key], its settings by key: its file's in data/parts/, or its script's `FIELDS`; {} for none.
+static func fields_of(key: String) -> Dictionary:
+	var file := String(Registry.field(PARTS, key, "rows", "")) if PARTS.has(key) and not _for_test.has(key) else ""
+	if not file.is_empty():
+		return Data.read("parts", file, ROWS)
+	var path := script_of(key)
+	var script: Script = load(path) if not path.is_empty() and ResourceLoader.exists(path) else null
+	return script.get_script_constant_map().get("FIELDS", {}) if script != null else {}
+
+
+## Whether a part is keyed [param key]: its row's file, or a script that is one.
+static func is_part(key: String) -> bool:
+	if PARTS.has(key) and not _for_test.has(key) and (PARTS[key] as Dictionary).has("rows"):
+		return true
+	var path := script_of(key)
+	return not path.is_empty() and ResourceLoader.exists(path)
+
+
+## The part keyed [param key] made, with no settings yet (null where no part is, or its script is none).
+static func of_key(key: String) -> FormatPart:
+	if not is_part(key):
+		return null
+	var path := script_of(key)
+	if path.is_empty():
+		var plain := FormatPart.new()
+		plain.fields = fields_of(key)
+		return plain
+	var script := load(path) as GDScript
+	var got: Variant = script.new() if script != null and script.can_instantiate() else null
+	if got is FormatPart:
+		(got as FormatPart).fields = fields_of(key)
+		return got
+	if got is Node:
+		(got as Node).free()
+	return null
+
+
 ## The default part [param key]'s row says for its setting [param field] (null where it has no such row): what a part reading
 ## another part's settings through [method Format.part_settings] falls back on, never naming that part.
 static func default_of(key: String, field: String) -> Variant:
-	var path := script_of(key)
-	var script: Script = load(path) if not path.is_empty() else null
-	var rows: Dictionary = script.get_script_constant_map().get("FIELDS", {}) if script != null else {}
+	var rows := fields_of(key)
 	return Registry.field(rows, field, "default") if rows.has(field) else null
 
 
@@ -191,6 +244,8 @@ func after_advance(_delta: float) -> void:
 ## The words heard so far ([method Format._hand_words]: as they grow; [param again] where the show was sought back).
 func take_words(_words: Array, _again: bool) -> void:
 	pass
+## This part's rows ([method fields_of]), set as it is made.
+var fields := {}
 ## This part's settings: the definition's, over its rows' defaults, and a note's own over those ([method Format.take_note]).
 var settings := {}
 ## ...the definition's alone ([method Format.assemble]): what a note's settings are laid over.
@@ -219,8 +274,19 @@ func settings_changed() -> void:
 func setting(key: String) -> Variant:
 	if settings.has(key):
 		return settings[key]
-	var rows: Dictionary = (get_script() as Script).get_script_constant_map().get("FIELDS", {})
-	return Registry.field(rows, key, "default") if rows.has(key) else null
+	if fields.is_empty():
+		fields = (get_script() as Script).get_script_constant_map().get("FIELDS", {})
+	return Registry.field(fields, key, "default") if fields.has(key) else null
+
+
+## [param told] with this part's settings over it, each under its own key, but those left as their rows make them.
+func over(told: Dictionary) -> Dictionary:
+	var out := told.duplicate(true)
+	for k: Variant in fields:
+		var v: Variant = setting(String(k))
+		if v != null and v != Registry.field(fields, String(k), "default"):
+			out[k] = v
+	return out
 
 
 ## Setting [param key] as a box, written `[x, y, z, width, height, depth]`.

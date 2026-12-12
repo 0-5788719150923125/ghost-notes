@@ -30,7 +30,15 @@ func _run() -> void:
 	while not History.is_open() and History.fault.is_empty():
 		await get_tree().process_frame
 	await History.settle()
-	var w := BackupWindow.open_over(self)
+	var panel := DepsPanel.new()
+	add_child(panel)
+	_ok(_row_of(panel) == ["not set up", DepsPanel.COL_BAD], "Setup's Backup is red with nowhere set (%s)" % str(_row_of(panel)))
+	(panel._kept["button"] as Button).pressed.emit()
+	var w: BackupWindow = null
+	for c in panel.get_children():
+		if c is BackupWindow:
+			w = c
+	_ok(w != null and w.visible, "...and a press on it opens this window")
 	await _until(func() -> bool: return w._state.text.begins_with("Every save"))
 	_ok(w._now.disabled and not w._token_row.visible, "with nowhere to send it, nothing can be sent")
 	w._to.text = "https://me:secret@example.com/a/b"
@@ -45,6 +53,8 @@ func _run() -> void:
 	w._now.pressed.emit()
 	await _until(func() -> bool: return w._state.text == "Everything is backed up.")
 	_ok(w._state.text == "Everything is backed up.", "and everything sent (%s)" % w._state.text)
+	await _until(func() -> bool: return _row_of(panel)[0] == "backed up")
+	_ok(_row_of(panel) == ["backed up", DepsPanel.COL_OK], "...and Setup's Backup is green (%s)" % str(_row_of(panel)))
 
 	Files.remove(note)
 	w.refresh()
@@ -72,6 +82,11 @@ func _run() -> void:
 	Files.remove_tree(at)
 	print("backup_window_check: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	get_tree().quit(1 if _fails > 0 else 0)
+
+
+## What [param panel]'s Backup says, and its dot's color.
+func _row_of(panel: DepsPanel) -> Array:
+	return [(panel._kept["value"] as Label).text, (panel._kept["glyph"] as Label).get_theme_color("font_color")]
 
 
 func _until(cond: Callable) -> void:

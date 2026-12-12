@@ -219,15 +219,15 @@ func _check() -> void:
 	_ok(w.apply().is_empty() and String((_ep.read_json("plan") as Dictionary)["episode_title"]) == "Retitled by hand"
 		and _ep.kept("plan"),
 		"the plan's ✎: its JSON taken back, kept")
-	# A part by hand, not made yet: its row waits for you, with its ✎
-	Files.remove(_ep.file_of("image:backdrop"))
-	_ep.set_by_hand("image:backdrop", true)
-	_pipe.call("refresh")
-	_ok(String(_row("image:backdrop")["text"].text).contains("waits for you")
-		and _row("image:backdrop").get("edit") is Button,
-		"a part by hand not made yet says it waits for you, and carries its ✎")
-	_ep.set_by_hand("image:backdrop", false)
-	_write(["image:backdrop"])
+	# The script's first lines stand on the card, its marks left out, once there is a script
+	Files.remove(_ep.file_of("script"))
+	_show.call("_refresh_card")
+	_ok(not (_show.get("_script") as Label).visible, "CONTROL: no script, none of it on the card")
+	_ep.write_text("script", "<!-- table: intro -->\nHello from the first line.\n")
+	_show.call("_refresh_card")
+	_ok((_show.get("_script") as Label).visible and (_show.get("_script") as Label).text == "Hello from the first line.",
+		"the script's first lines stand on the card: %s" % (_show.get("_script") as Label).text)
+	Files.remove(_ep.file_of("script"))
 	var pic := Image.create(8, 8, false, Image.FORMAT_RGB8)
 	pic.fill(Color(0.9, 0.1, 0.2))
 	var own := ProjectSettings.globalize_path(ROOT).path_join("own.png")

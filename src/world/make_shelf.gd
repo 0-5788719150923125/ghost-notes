@@ -161,7 +161,7 @@ func prop_of(key: String) -> Dictionary:
 func model_of(key: String) -> Dictionary:
 	if not _built(key).is_empty():
 		var made: Dictionary = await (own_made["maker"] as Callable).call()
-		return {} if made.is_empty() else {"node": made["node"], "box": made["size"], "size": PropStudio.size_text(made["size"])}
+		return PropStudio.model_made(made)
 	var p := prop_of(key)
 	if p.is_empty():
 		return {}

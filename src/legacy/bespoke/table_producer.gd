@@ -2812,9 +2812,8 @@ const MARK_RX := "<!--\\s*table:\\s*([a-z_]+)(?:\\s+([a-z0-9-]+))?\\s*(?:\\|([^>
 
 ## A game's script with every table mark saying what it is ([method write_game_script] reads it back): a picture its name and what
 ## it shows, a throw who threw what and what came of it, a figure where it goes. What follows the bar is read back only from a
-## picture's mark; every other mark's is for reading.
-func readable_script() -> String:
-	var text := episode.read_text("script")
+## picture's mark; every other mark's is for reading. [param text], a version of it there has been.
+func readable_script(text := episode.read_text("script")) -> String:
 	if not episode.wants_game():
 		return text
 	var by_id := {}

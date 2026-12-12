@@ -48,6 +48,8 @@ const ROLES := {
 		"blurb": "The desk everything stands on: its top the working surface the pad, an open book and the desk's things lie on, and what holds it up below.",
 		"find": "desk", "tall": [60.0, 120.0], "faces": [], "feeds": {},
 		"needs": {"part top": "the working surface: one flat, level part whose upper face is where the pad, an open book and the desk's things lie, at least 100 cm wide (x) and 60 cm deep (z), the writer at its front edge (+z); nothing stands on it"}},
+	"desk_base": {"label": "The desk's base", "blurb": "What holds the desk up: pedestals of drawers, or legs.",
+		"own": "res://data/props/desk_base.prop.json", "find": "desk base", "tall": [40.0, 110.0], "faces": [], "feeds": {}},
 	"mug": {"label": "The mug", "blurb": "A mug drunk from: lifted to the mouth and set down again in its ring of old coffee.",
 		"own": "res://data/props/mug.prop.json", "find": "mug", "tall": [7.0, 13.0], "faces": [], "feeds": {}},
 	"pencil_cup": {"label": "The cup of pencils", "blurb": "A cup holding a few pencils, standing on the desk.",
@@ -132,6 +134,13 @@ const ROLES := {
 		"blurb": "The flat monitor on its arm, the view straight down from orbit on it.",
 		"own": "res://data/props/flat_monitor.prop.json", "find": "monitor", "tall": [12.0, 35.0], "faces": ["screen"],
 		"feeds": {"glow": "how brightly its picture lights the desk"}},
+	"monitor_arm": {"label": "The monitor's arm", "blurb": "The jointed arm the flat monitor is held on, clamped to the desk's back edge.",
+		"own": "res://data/props/monitor_arm.prop.json", "find": "monitor arm", "tall": [20.0, 60.0], "faces": [],
+		"feeds": {"collar": "how high its collar stands on the post (cm)", "swivel": "how far it is turned about the post (degrees)",
+			"upper": "how far its first beam is raised", "twist": "how far the second beam leans over to a side",
+			"fore": "how far it folds at the elbow", "pan": "how far its plate is turned to a side", "tilt": "how far its plate is tipped up"},
+		"needs": {"point foot": "where it grips the desk's top, at the back edge", "point head": "the end of its second beam",
+			"point plate": "where its plate meets the monitor's back"}},
 	"tv": {"label": "The television", "blurb": "The small television: a live picture of the desk, a clip, static.",
 		"own": "res://data/props/tv.prop.json", "find": "television", "tall": [20.0, 58.0], "faces": ["screen"],
 		"feeds": {"glow": "how brightly its picture lights the desk"}},
@@ -202,11 +211,11 @@ static var _owns_lock := Mutex.new()
 ## Role [param role]'s make for [param choice], built ([method Props.build]'s answer, meters: its foot on y = 0, centered, its
 ## front toward +z) and fitted to the role; [param seed] the scene's own number for it. {} where nothing can be built. Touches no
 ## tree: a scene builds on a worker. Built once and copied after ([PropBuilds]), so a set stood again costs no building.
-static func made(role: String, choice: Dictionary, seed: int) -> Dictionary:
+static func made(role: String, choice: Dictionary, seed: int, told := {}) -> Dictionary:
 	var row: Dictionary = ROLES.get(role, {})
 	var e := _kept_of(choice)
 	var kept := not e.is_empty() and fits(role, e["thing"])
-	var sp := spec(role, choice, seed)
+	var sp := spec(role, choice, seed, told)
 	if sp.is_empty():
 		return {}
 	var safe := Props.sanitize({"things": [sp["thing"]], "materials": sp["materials"]}, ["#888888"])
@@ -251,15 +260,16 @@ static func fitted(b: Dictionary, own: float, tall: Array) -> Dictionary:
 
 
 ## Role [param role]'s make for [param choice] as written before it is built: `{thing, materials}` - the spec its picture and its
-## 3D view are made from - or {} where there is none. A kept make that cannot play the role ([method fits]) is the role's own.
-static func spec(role: String, choice: Dictionary, seed: int) -> Dictionary:
+## 3D view are made from - or {} where there is none. A kept make that cannot play the role ([method fits]) is the role's own,
+## told [param told] where it takes properties ([PropTakes]).
+static func spec(role: String, choice: Dictionary, seed: int, told := {}) -> Dictionary:
 	var row: Dictionary = ROLES.get(role, {})
 	# (asked at every refresh of a row: only what plays is copied, never its versions)
 	var e := _kept_of(choice)
 	if not e.is_empty() and fits(role, e["thing"]):
 		return {"thing": lettered(role, e["thing"]), "materials": (e["materials"] as Dictionary).duplicate(true)}
 	if row.has("own"):
-		var o := own_of(role)
+		var o := own_of(role, told)
 		return {"thing": o["thing"], "materials": o["materials"]} if not o.is_empty() else {}
 	return {}
 
@@ -325,17 +335,18 @@ static func written(sp: Dictionary) -> Array:
 
 ## The prop role [param role] is shipped as (its `own`), read and bounded once ([method ThingLibrary.sanitized]): `{name, line,
 ## thing, materials, hash}`, or {} where it has none.
-static func own_of(role: String) -> Dictionary:
+static func own_of(role: String, told := {}) -> Dictionary:
 	var path := String((ROLES.get(role, {}) as Dictionary).get("own", ""))
 	if path.is_empty():
 		return {}
 	_owns_lock.lock()
 	if not _owns.has(path):
 		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else null
-		_owns[path] = ThingLibrary.sanitized(d) if d is Dictionary else {}
+		# (one that takes properties is kept as written, made safe once it is told them)
+		_owns[path] = (d if (d as Dictionary).has("takes") else ThingLibrary.sanitized(d)) if d is Dictionary else {}
 	var e: Dictionary = (_owns[path] as Dictionary).duplicate(true)
 	_owns_lock.unlock()
-	return e
+	return ThingLibrary.sanitized(PropTakes.written(e, told)) if e.has("takes") else e
 
 
 ## Whether [param thing] (as written) can play role [param role]: it has every face the scene shows something on, and all else the

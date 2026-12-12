@@ -1,0 +1,15 @@
+{"label": "Shortwave dial", "blurb": "A white tuning dial, 18 to 22 megahertz along it and a red cursor where it is tuned.",
+	"size": [512, 256],
+	"layers": [
+		{"kind": "shapes",
+			"takes": {"tuned": 20.1, "ink": "#050505", "cursor": "#b30d08"},
+			"terms": [["at", "40 + 108 * (tuned - 18)"]],
+			"shapes": [{"shape": "box", "span": ["w", "h"]},
+				{"shape": "line", "many": 21, "at": ["40 + 21.6 * i", 120],
+					"to": ["40 + 21.6 * i", "138 + 12 * step(mod(i, 5), 0)"], "width": 3, "color": "ink"},
+				{"shape": "words", "many": 5,
+					"terms": [["mhz", "18 + i"]], "at": ["40 + 108 * i", 190], "lean": 0.5, "says": "mhz", "size": 30,
+					"color": "ink"},
+				{"shape": "words", "at": [40, 70], "text": "MHz", "size": 26, "color": "ink"},
+				{"shape": "line", "at": ["at", 90], "to": ["at", 230], "width": 4, "color": "cursor"},
+				{"shape": "words", "at": ["at", 250], "lean": 0.5, "says": "tuned", "size": 22, "color": "cursor"}]}]}

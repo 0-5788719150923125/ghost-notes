@@ -83,13 +83,14 @@ const T9_KEYS := "abcdefghijklmnopqrstuvwxyz"
 const T9_PRESSES := [1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3, 4, 1, 2, 3, 1, 2, 3, 4]
 ## A phone's screen (px), how many can be lit at once (the one in hand, the ones on the desk, one ringing or texting), and the
 ## type they show.
-const FACE_SIZE := Vector2i(300, 368)
+const FACE := "phone_screen"
+const FACE_WIDE := 200.0
+const FACE_TALL := 245.0
 const FACES := 5
 ## The most rings the far end sends back before a dialed call is answered.
 const RINGBACK_MOST := 4
 
-var _faces: Array = []           # the screens' viewports, a pool the lit faces take in turn
-var _face_nodes: Array = []
+var _faces: Array[Faces.Shown] = []   # the screens, a pool the lit faces take in turn
 var _font: Font
 var _moves: Array = []           # {label, from, to, t0, dur, slot, sp, how}
 var _acts: Array = []
@@ -605,31 +606,17 @@ func sounds() -> Array:
 	return out
 
 
-## When the eye turns to the phones for act [param i] ([method Format.part_looks]): close on a phone called until it is lifted, on
-## a ringing one in its row, on the rows as one is hung up, on the whole view while a text is read and answered.
-func looks_for(i: int, spot: Callable) -> Array:
-	var plan := format.act_plan() if format != null else {}
-	var acts: Array = plan.get("acts", [])
-	var t0s: PackedFloat32Array = plan.get("t0", PackedFloat32Array())
-	var sps: PackedFloat32Array = plan.get("sp", PackedFloat32Array())
-	if i >= acts.size() or t0s[i] == INF:
-		return []
-	var a: Dictionary = acts[i]
-	var t := t0s[i]
-	var e := t + float(a["len"]) / sps[i]
-	var role := String(setting("role"))
+## Act [param i]'s [param look] as this part works it out ([method AttentionPart.looks_for]): a phone called is close until it is
+## lifted, a text until it is read, a reply until it is sent.
+func look_timed(i: int, look: Dictionary) -> void:
+	var plan := format.held_plan()
+	var a: Dictionary = plan.acts[i]
 	match String(a["kind"]):
 		"call":
-			var lift_at := t + float((a["parts"] as Array).back()["at"]) / sps[i]
-			return [{"t0": t, "t1": lift_at + LIFT * 0.7, "spot": spot.call("%s %s" % [role, String(a["label"])], 34.0)}]
-		"hang_up":
-			return [{"t0": t, "t1": t + HANG_UP, "spot": spot.call(role + "s", 0.0)}]
-		"ring":
-			return [{"t0": t, "t1": e, "spot": spot.call("%s %s" % [role, String(a["label"])], 26.0)}]
+			look["t1"] = plan.t0[i] + float((a["parts"] as Array).back()["at"]) / plan.sp[i] + LIFT * 0.7
 		"text", "reply":
 			var until := read_until(i) if String(a["kind"]) == "text" else sent_at(i)
-			return [{"t0": t, "t1": (until if until < INF else e) + 0.3, "spot": spot.call("home", 0.0)}]
-	return []
+			look["t1"] = until + 0.3 if until < INF else look["t1"]
 
 
 ## How long a reply [param shown] takes to type on a phone's keypad (seconds): its characters at [constant T9_RATE], at most
@@ -747,28 +734,21 @@ func lift(from: String, to: String) -> float:
 func mount(_st: SubViewport) -> void:
 	_font = Fonts.face("typed")
 	for k in FACES:
-		var f := _Screen.new(self)
-		var vp := Glass.canvas(self, FACE_SIZE, f)
-		_faces.append(vp)
-		_face_nodes.append(f)
+		_faces.append(Faces.shown(self, Data.read("faces", FACE)))
 
 
 ## Screen [param k] of the pool (null past it).
 func face_texture(k: int) -> Texture2D:
-	return (_faces[k] as SubViewport).get_texture() if k >= 0 and k < _faces.size() else null
+	return _faces[k].texture() if k >= 0 and k < _faces.size() else null
 
 
 ## Screen [param k] of the pool drawn as [param st] ([method _screens]'s: `{mode: call | hold | calling | dial | read | text |
 ## ring | idle, label, words, secs, thread}`), only when that changed.
 func show_face(k: int, st: Dictionary) -> void:
-	if k < 0 or k >= _face_nodes.size():
-		return
-	var f: _Screen = _face_nodes[k]
-	if st == f.state:
-		return
-	f.state = st
-	f.queue_redraw()
-	(_faces[k] as SubViewport).render_target_update_mode = SubViewport.UPDATE_ONCE
+	if k >= 0 and k < _faces.size():
+		var mode := String(st.get("mode", "idle"))
+		_faces[k].fill({"awake": 0.0 if mode == "idle" else 1.0, "ruled": 1.0 if mode == "read" else 0.0,
+			"rows": _rows(mode, st)})
 
 
 ## A call's time as a phone shows it: minutes and seconds padded to two digits, and once it has run an hour, the
@@ -779,81 +759,51 @@ static func call_time(secs: int) -> String:
 	return "%02d:%02d" % [secs / 60, secs % 60]
 
 
-## A phone's screen: amber-lit monochrome - the one in hand, or one laid open on the desk mid-call (`hold`), its caller's
-## name and the call's clock, one dialing CALLING; the little one outside a text's sender and words, or a ring's caller.
-func _draw_face(c: CanvasItem, st: Dictionary) -> void:
-	var size := Vector2(FACE_SIZE)
-	var mode := String(st.get("mode", "idle"))
-	var lit := Color(0.62, 0.78, 0.5) if mode != "idle" else Color(0.08, 0.1, 0.07)
-	c.draw_rect(Rect2(Vector2.ZERO, size), lit)
-	if mode == "idle":
-		return
-	var k := size.x / 200.0
-	c.draw_set_transform(Vector2.ZERO, 0.0, Vector2(k, k))
-	var w := size.x / k
-	var ink := Color(0.04, 0.06, 0.03)
+## What a phone's screen says in [param mode], each `{said, x, y, px, middle, room}` in its units: the one in hand, or one laid
+## open on the desk mid-call (`hold`), its caller's name and the call's clock, one dialing CALLING; the little one outside a
+## text's sender and words, or a ring's caller.
+func _rows(mode: String, st: Dictionary) -> Array:
 	var label := String(st.get("label", ""))
-	var secs := int(float(st.get("secs", 0.0)))
-	var clock := call_time(secs)
-	for b in 4:
-		c.draw_rect(Rect2(10 + b * 9, 30 - b * 5, 6, 6 + b * 5), ink)
-	c.draw_rect(Rect2(w - 44, 14, 32, 16), ink, false, 2.0)
-	c.draw_rect(Rect2(w - 40, 18, 20, 8), ink)
 	match mode:
 		"call", "hold", "calling":
-			c.draw_string(_font, Vector2(0, 98), label, HORIZONTAL_ALIGNMENT_CENTER, w, 30, ink)
-			var under := "CALLING" if mode == "calling" else clock
-			c.draw_string(_font, Vector2(0, 150), under, HORIZONTAL_ALIGNMENT_CENTER, w, 26, ink)
+			return [_row(label, 98, 30),
+				_row("CALLING" if mode == "calling" else call_time(int(float(st.get("secs", 0.0)))), 150, 26)]
 		"dial":
 			var digits := String(st.get("digits", ""))
-			c.draw_string(_font, Vector2(0, 118), digits, HORIZONTAL_ALIGNMENT_CENTER, w, 64, ink)
-			if not digits.is_empty():
-				c.draw_string(_font, Vector2(0, 168), "SPEED DIAL", HORIZONTAL_ALIGNMENT_CENTER, w, 18, ink)
-				c.draw_string(_font, Vector2(0, 196), label, HORIZONTAL_ALIGNMENT_CENTER, w, 24, ink)
-		"read":
-			_draw_thread(c, st, w, ink)
-		"text":
-			c.draw_string(_font, Vector2(10, 70), label, HORIZONTAL_ALIGNMENT_LEFT, w - 20, 26, ink)
-			c.draw_multiline_string(_font, Vector2(10, 108), String(st.get("words", "")), HORIZONTAL_ALIGNMENT_LEFT, w - 20, 24,
-				4, ink)
+			return [_row(digits, 118, 64), _row("SPEED DIAL", 168, 18), _row(label, 196, 24)] if not digits.is_empty() else []
 		"ring":
-			c.draw_string(_font, Vector2(0, 100), label, HORIZONTAL_ALIGNMENT_CENTER, w, 30, ink)
-			c.draw_string(_font, Vector2(0, 150), "CALLING", HORIZONTAL_ALIGNMENT_CENTER, w, 24, ink)
-	c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			return [_row(label, 100, 30), _row("CALLING", 150, 24)]
+		"text":
+			return [_row(label, 70, 26, 0.0), _row(String(st.get("words", "")), 108, 24, 0.0, FACE_WIDE - 20.0)]
+		"read":
+			return _thread(st)
+	return []
+
+
+## One line of it: [param said] at [param y] in letters [param px] tall, in the middle (0.5), from the left (0) or up to the right
+## (1), wrapped where it is given [param room].
+static func _row(said: String, y: float, px: float, middle := 0.5, room := 0.0) -> Dictionary:
+	return {"said": said, "x": 10.0 + (FACE_WIDE - 20.0) * middle, "y": y, "px": px, "middle": middle, "room": room}
 
 
 ## A text thread on a phone held up: who it is with across the top, then each message in turn - theirs at the left, the
 ## answers at the right as they are typed, a cursor while one is, SENT under it once it goes - the newest at the bottom.
-func _draw_thread(c: CanvasItem, st: Dictionary, w: float, ink: Color) -> void:
-	var h := float(FACE_SIZE.y) / (float(FACE_SIZE.x) / 200.0)
-	c.draw_string(_font, Vector2(10, 64), String(st.get("label", "")), HORIZONTAL_ALIGNMENT_LEFT, w - 20, 24, ink)
-	c.draw_line(Vector2(8, 74), Vector2(w - 8, 74), ink, 2.0)
-	var thread: Array = st.get("thread", [])
-	var size := 19
-	var lines: Array = []                   # [text, at the right, a mark under it]
-	for e: Array in thread:
+func _thread(st: Dictionary) -> Array:
+	var px := 19
+	var lines: Array = []
+	for e: Array in st.get("thread", []):
 		var out := String(e[0]) == "out"
-		var words := String(e[1])
-		var wrapped := _wrap(words + ("_" if out and not bool(e[2]) else ""), w - 50, size)
-		for li in wrapped.size():
-			lines.append([wrapped[li], out, ""])
-		if out and bool(e[2]):
-			lines.append(["SENT", true, "sent"])
-		lines.append(["", false, ""])
-	var line_h := float(size) + 5.0
-	var room := int((h - 92.0) / line_h)
-	if lines.size() > room:
-		lines = lines.slice(lines.size() - room)
-	var y := 96.0
-	for ln: Array in lines:
-		var text := String(ln[0])
-		if not text.is_empty():
-			var px := 14 if String(ln[2]) == "sent" else size
-			if bool(ln[1]):
-				c.draw_string(_font, Vector2(40, y), text, HORIZONTAL_ALIGNMENT_RIGHT, w - 50, px, ink)
-			else:
-				c.draw_string(_font, Vector2(10, y), text, HORIZONTAL_ALIGNMENT_LEFT, w - 50, px, ink)
-		y += line_h
+		var sent := out and bool(e[2])
+		for l in _wrap(String(e[1]) + ("_" if out and not sent else ""), FACE_WIDE - 50.0, px):
+			lines.append(_row(l, 0.0, px, 1.0 if out else 0.0))
+		if sent:
+			lines.append(_row("SENT", 0.0, 14, 1.0))
+		lines.append(_row("", 0.0, px))
+	lines = lines.slice(-int((FACE_TALL - 92.0) / float(px + 5)))
+	for k in lines.size():
+		(lines[k] as Dictionary)["y"] = 96.0 + float(px + 5) * float(k)
+	lines.push_front(_row(String(st.get("label", "")), 64, 24, 0.0))
+	return lines
 
 
 ## [param text] in lines no wider than [param width] at [param px].
@@ -870,18 +820,6 @@ func _wrap(text: String, width: float, px: int) -> PackedStringArray:
 	if not line.is_empty():
 		out.append(line)
 	return out
-
-
-## A screen, drawn by the phones.
-class _Screen extends Node2D:
-	var phones: PhonesPart
-	var state := {}
-
-	func _init(p: PhonesPart) -> void:
-		phones = p
-
-	func _draw() -> void:
-		phones._draw_face(self, state)
 
 
 # --- in a script ([ScriptWalk]) -----------------------------------------------------------------------------------------------
@@ -1253,18 +1191,6 @@ func work_places() -> Dictionary:
 		var slot: int = k
 		out["desk %d" % k] = func(_t: float) -> Transform3D: return inv.call() * (_held_xf.call(slot) as Transform3D)
 	return out
-
-## What act [param a] turns the eye to (a spot's key), "" for one not its own: a phone close (`phone`) as it is called or rings,
-## the row as one is hung up, the whole view for a text or a reply.
-func look_key(a: Dictionary) -> String:
-	match String(a["kind"]):
-		"call", "ring":
-			return "phone"
-		"hang_up":
-			return "phones"
-		"text", "reply":
-			return "home"
-	return ""
 
 
 ## The phones' labels, in order along the rows: the note's `desk:` block's `phones`, else every label its marks name, in

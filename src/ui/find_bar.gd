@@ -34,6 +34,8 @@ var find_only := false
 ## Where it answers Ctrl+F, where its window holds other texts: the keys in it or the pointer over it (null: anywhere in its
 ## window).
 var scope: Control = null
+## The bar of the text shown in this one's place while this one is hidden ([TextVersions]): what its button opens then.
+var stand_in: FindBar = null
 
 var _find: LineEdit
 var _replace: LineEdit
@@ -47,15 +49,9 @@ var _said := ""
 
 
 func _init(edit: TextEdit, only_find := false) -> void:
-	target = edit
 	find_only = only_find
 	visible = false
-	# the current match stays selected while the boxes have the keys
-	target.deselect_on_focus_loss_enabled = false
-	target.add_theme_color_override("search_result_color", HIT_FILL)
-	target.add_theme_color_override("search_result_border_color", HIT_EDGE)
-	target.text_changed.connect(_text_moved)
-	target.text_set.connect(_text_moved)
+	_take(edit)
 
 	var box := Controls.box(Color(0.12, 0.13, 0.15, 0.97), 4, Color(1, 1, 1, 0.12), 1)
 	box.set_content_margin_all(5)
@@ -107,6 +103,27 @@ func _init(edit: TextEdit, only_find := false) -> void:
 	low.add_child(all)
 
 
+func _take(edit: TextEdit) -> void:
+	target = edit
+	# the current match stays selected while the boxes have the keys
+	target.deselect_on_focus_loss_enabled = false
+	target.add_theme_color_override("search_result_color", HIT_FILL)
+	target.add_theme_color_override("search_result_border_color", HIT_EDGE)
+	target.text_changed.connect(_text_moved)
+	target.text_set.connect(_text_moved)
+
+
+## The bar searches [param edit] from now on: one bar over texts that stand side by side ([DiffView]).
+func look_in(edit: TextEdit) -> void:
+	if edit == target:
+		return
+	target.set_search_text("")
+	target.text_changed.disconnect(_text_moved)
+	target.text_set.disconnect(_text_moved)
+	_take(edit)
+	_search(false)
+
+
 ## The text box and the bar over it, in one holder that takes the box's place in its container: the box fills it and
 ## the bar stands over its top-right corner. Called once, before the box has a parent.
 func stack() -> Control:
@@ -129,7 +146,9 @@ func button() -> Button:
 
 ## The bar opened on Find, or closed if it is up.
 func toggle() -> void:
-	if visible:
+	if stand_in != null and not target.is_visible_in_tree():
+		stand_in.toggle()
+	elif visible:
 		close()
 	else:
 		open()

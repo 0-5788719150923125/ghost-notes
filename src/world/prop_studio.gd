@@ -391,6 +391,11 @@ static func model(thing: Dictionary, materials: Dictionary, h: String, dress := 
 	return {"node": node, "box": box, "size": size_text(box), "rig": rig}
 
 
+## What was built for [param made] (`{node, size}`, its box) as [method model] hands one back; {} for nothing.
+static func model_made(made: Dictionary) -> Dictionary:
+	return {} if made.is_empty() else {"node": made["node"], "box": made["size"], "size": size_text(made["size"])}
+
+
 ## A thing's size as captions and reports give it: width x height x depth, centimeters.
 static func size_text(box: AABB) -> String:
 	return "%s x %s x %s cm" % [cm(box.size.x), cm(box.size.y), cm(box.size.z)]

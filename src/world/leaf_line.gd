@@ -15,12 +15,11 @@ const float PAST_SPINE = 0.006;
 // how many halvings find where a point lies along a leaf's roll
 const int ROLL_FINDS = 12;
 
-// One arc of a leaf's line: on from `p` heading `th`, `ds` along a bend of curvature `c`.
+// One arc of a leaf's line: on from `p` heading `th`, `ds` along a bend of curvature `c`, by its chord (a difference of sines
+// over `c` loses its digits as `c` nears 0).
 vec2 roll_arc(vec2 p, float th, float c, float ds) {
-	if (abs(c) < 1e-4) {
-		return p + ds * vec2(cos(th), sin(th));
-	}
-	return p + vec2(sin(th + c * ds) - sin(th), cos(th) - cos(th + c * ds)) / c;
+	float q = 0.5 * c * ds;
+	return p + vec2(cos(th + q), sin(th + q)) * ds * (abs(q) < 1e-3 ? 1.0 - q * q / 6.0 : sin(q) / q);
 }
 
 // A leaf's paper s along it from the spine, in the leaf's own frame (along its flat, off it toward its face) from where it meets

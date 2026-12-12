@@ -101,11 +101,24 @@ func tick(t: float, open: Array, features: AudioFeatures, power: float, share: f
 	return changed
 
 
-## What the glass is handed ([method ReceiverPart.tick]): a figure `{figure, glow, trails}`, or a sweep `{trace, was}`.
+## What its face draws ([method Faces.Shown.fill]): the figure and the two before it, each its points and their glow; or the sweep
+## and the one before it, their points.
 func shown() -> Dictionary:
-	if mode == "figure":
-		return {"figure": figure, "glow": glow, "trails": trails}
-	return {"trace": trace, "was": was}
+	var out := {"figure": figure, "glow": glow, "sweep": across(trace), "swept": across(was)}
+	for k in 2:
+		var old: Array = trails[k] if k < trails.size() else [PackedVector2Array(), PackedFloat32Array()]
+		out[["before", "older"][k]] = old[0]
+		out[["before_glow", "older_glow"][k]] = old[1]
+	return out
+
+
+## [param v] as points: each across by its place in the list, 0 to 1, and up by its value.
+static func across(v: PackedFloat32Array) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	out.resize(v.size())
+	for k in v.size():
+		out[k] = Vector2(float(k) / float(v.size() - 1), v[k])
+	return out
 
 
 ## The worker let go, never waited for, as this goes: it writes only into its box ([Workers]).

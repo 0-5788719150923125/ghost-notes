@@ -15,7 +15,9 @@ extends "res://tests/check_case.gd"
 ##   its loop showing over the head; early in the turn its right corner, ahead, has lifted more of the right half than the left
 ##   (control: the flat bend at turn 1 still covers the lower half);
 ## - a second bend, not a page turn (tests/fixtures/bends/flex.json, a card flexed between two fingers): bowed, its edges turn
-##   from the light overhead and are dimmer than its middle; flat, they are as bright (control: the flat bend at turn 1, too).
+##   from the light overhead and are dimmer than its middle; flat, they are as bright (control: the flat bend at turn 1, too);
+## - a sheet whose curl is nearly 0 is whole: the pad's page just short of over the head is as smooth from column to column as
+##   paper (control: the same shader working an arc as a difference of sines over its curl tears it).
 ##
 ##   tests/run_quiet.sh sheet_check
 ##
@@ -53,6 +55,8 @@ func _run() -> void:
 
 	await _pad()
 	await _flex()
+
+	await _whole()
 
 	await _agrees()
 	print("sheet_check: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
@@ -181,8 +185,8 @@ func _pad() -> void:
 
 
 ## Bend [param bend] at [param turn] on a pad's page, white, over a pad that draws black, seen from straight above (the page's
-## whole length in view).
-func _pad_shot(bend: Dictionary, turn: float) -> Image:
+## whole length in view), by [param by] in place of the bend's own shader where it is given.
+func _pad_shot(bend: Dictionary, turn: float, by: Shader = null) -> Image:
 	var vp := _view(Vector2i(160, 240), 0.36)
 	var port := vp.get_parent() as SubViewport
 	# (where the page, the binding and the pad's foot are: the turn's own defaults, as LegalPad stands it with no make)
@@ -201,6 +205,8 @@ func _pad_shot(bend: Dictionary, turn: float) -> Image:
 	vp.add_child(sheet)
 	if bend.is_empty():
 		sheet.position = Vector3(0.0, float(PAD["root"]), float(PAD["edge"]) + PAGE.y * 0.5)
+	if by != null:
+		(sheet.material_override as ShaderMaterial).shader = by
 	Sheet.turned(sheet, turn)
 	for i in 5:
 		await RenderingServer.frame_post_draw
@@ -208,6 +214,45 @@ func _pad_shot(bend: Dictionary, turn: float) -> Image:
 	port.queue_free()
 	img.convert(Image.FORMAT_RGBA8)
 	return img
+
+
+## The moments the pad's page comes over its head, its free end's curl nearly 0.
+const NEARLY := [0.434, 0.438, 0.442, 0.446]
+
+
+## How rough the pad's page is from column to column as it comes over its head, and with its arcs worked the way floats lose.
+func _whole() -> void:
+	var bend := Data.read("bends", "pad_turn")
+	var src := Sheet.source(bend)
+	var from := src.find("float q = 0.5 * c * go;")
+	var to := src.find("return vec4(w.xy", from)
+	var torn := Shader.new()
+	torn.code = src.substr(0, from) + """vec2 d = abs(c) < 1e-5 ? vec2(cos(w.z), sin(w.z)) * go
+		: vec2(sin(w.z + c * go) - sin(w.z), cos(w.z) - cos(w.z + c * go)) / c;
+	return vec4(w.xy + d, w.z + c * go, w.w + go);
+""" + src.substr(src.find("\n", to) + 1)
+	var kept := 0.0
+	var broken := 0.0
+	for turn: float in NEARLY:
+		kept = maxf(kept, _rough(await _pad_shot(bend, turn)))
+		broken = maxf(broken, _rough(await _pad_shot(bend, turn, torn)))
+	_ok(from > 0 and kept < 0.02 and broken > kept * 4.0,
+		"a page nearly straight is whole (%.4f rough; control, its arcs a difference of sines, %.4f)" % [kept, broken])
+
+
+## How much a lit pixel of [param img] differs from the mean of those either side of it in its row, on average (0 to 1).
+func _rough(img: Image) -> float:
+	var sum := 0.0
+	var n := 0
+	for y in img.get_height():
+		for x in range(1, img.get_width() - 1):
+			var a := img.get_pixel(x - 1, y).get_luminance()
+			var b := img.get_pixel(x, y).get_luminance()
+			var c := img.get_pixel(x + 1, y).get_luminance()
+			if minf(a, minf(b, c)) > 0.003:
+				sum += absf(b - (a + c) * 0.5)
+				n += 1
+	return sum / float(maxi(n, 1))
 
 
 ## The flex bowed and flat, and the flat bend at turn 1: how much dimmer its edges are than its middle.

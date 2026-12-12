@@ -1381,6 +1381,8 @@ func _process(delta: float) -> void:
 	if _prev_time >= 0.0:
 		var d := _song().current.time - _prev_time
 		raw = d if (d >= 0.0 and d <= 2.0) else clampf(delta, 0.0, 0.1)  # d<0 loop / d>2 seek -> fallback
+		if d < 0.0 and _song().stepping():
+			raw = 0.0                                # walked back a frame: drawn at that moment, nothing played on
 	_prev_time = _song().current.time
 	# Smooth the animation step: bank the raw advance as debt and spend at most STEP_CAP per drawn
 	# frame, so a scene build or an FPS hitch eases in instead of jerking the camera.
@@ -1799,6 +1801,8 @@ func current_descriptor() -> Dictionary:
 		"session_seed": _session_seed,
 		"song_hash": _song().song_hash,
 		"params": _current.params,
+		# where the rail stands, seconds (a live reading's clock starts again at 0 wherever it is sought to)
+		"position": _song().scrub_position(),
 		"audio": {
 			"time": f.time,
 			"energy": f.energy,

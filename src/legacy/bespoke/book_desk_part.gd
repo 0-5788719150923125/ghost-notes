@@ -2,7 +2,7 @@ extends FormatPart
 class_name BookDeskPart
 
 ## BookDeskPart - a bound book lying open on the Letter's desk ([DeskDress]): the book at its real size, a page
-## [code]page_m[/code] wide, its floor on the desk's top; the desk's look from the note's rows ([DeskLookPart]) and its
+## [code]page_m[/code] wide, its floor on the desk's top; the desk's look from the note's rows (the part `desk_look`) and its
 ## Environment; its top and the things on it stood by the format's set (its `desk` generator, and what a definition or an episode
 ## writes beside it); its lamp, candles and room light. Beside `desk_look`, `world`, `set`, `environment` and `bound_book` in a
 ## definition.
@@ -60,7 +60,7 @@ func took_document(doc: Dictionary, changed: PackedStringArray) -> void:
 	var rows: Dictionary = doc.get("format", {}) if doc.get("format") is Dictionary else {}
 	var lk := format.part_by("desk_look")
 	if lk != null:
-		rows = lk.call(&"rows_over", rows)
+		rows = lk.over(rows)
 	_dress(rows, Surroundings.sanitize(Format.environment_of(format, doc)), String(doc.get("title", "")))
 
 

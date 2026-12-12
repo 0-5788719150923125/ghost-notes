@@ -207,10 +207,16 @@ static func _read_json(file: String) -> Dictionary:
 	return data if data is Dictionary else {}
 
 
-## The locks a git ended in the middle of its work left behind, taken away: nothing would be kept past one.
+## What a ghost ended in the middle of its work left behind, taken away: git's locks, which nothing would be kept past, and the
+## files handed to git, a first import's a hundred megabytes.
 static func _unlock() -> void:
+	var left := PackedStringArray()
 	for lock: String in ["refs/heads/main.lock", "packed-refs.lock", "HEAD.lock", "config.lock"]:
-		var at := repo().path_join(lock)
+		left.append(repo().path_join(lock))
+	for file in DirAccess.get_files_at(repo().get_base_dir()):
+		if file.get_extension() == "in":
+			left.append(_beside(file))
+	for at in left:
 		if FileAccess.file_exists(at) and Time.get_unix_time_from_system() - FileAccess.get_modified_time(at) > LOCK_STALE_S:
 			Files.remove(at)
 
@@ -597,6 +603,35 @@ static func saves(places: PackedStringArray, most := 0) -> Array:
 	return await Workers.away(func() -> Array:
 		var got := HistoryRoll.saves_in(bytes.get_string_from_utf8())
 		return HistoryRoll.joined(got, places, before, files) if not before.is_empty() else got, "the history's list", [])
+
+
+## The versions before [param now] of the text kept at [param place] (a note's folder, "notes/<name>": the note itself), newest
+## first: `[{text, at, by}]` ([method HistoryRoll.versions]). [param read], on a worker, gives the part of it that counts, and
+## [param kept] the saves that can have changed it: the words', or a note's `settings`.
+static func versions(place: String, now: String, read := Callable(), kept := "words") -> Array:
+	await settle()
+	var states: Array = []
+	var names := PackedStringArray()
+	var note := place.count("/") == 1
+	for s: Dictionary in await saves(PackedStringArray([place])):
+		for f: Dictionary in s["files"]:
+			var at := String(f["place"])
+			# (a file first kept is all it holds, whatever the save is called)
+			if not String(s["kept"]) in [kept, "both"] and not String(f["was"]).is_empty():
+				continue
+			if String(f["now"]).is_empty() or note and (at.count("/") != 2 or at.get_file() == HistorySources.ABOUT):
+				continue
+			states.append({"at": s["at"], "by": s["by"], "name": f["now"]})
+			names.append(String(f["now"]))
+	var said: Dictionary = await texts(names)
+	return await Workers.away(func() -> Array:
+		var parts := {}
+		for n: String in said:
+			parts[n] = String(read.call(said[n])) if read.is_valid() else String(said[n])
+		var held := states.filter(func(s: Dictionary) -> bool: return parts.has(s["name"]))
+		for s: Dictionary in held:
+			s["text"] = parts[s["name"]]
+		return HistoryRoll.versions(held, now), "a text's versions", [])
 
 
 ## The text under each name of [param names]: name -> text.

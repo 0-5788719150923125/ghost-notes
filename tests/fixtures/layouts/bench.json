@@ -25,6 +25,17 @@
 		"heap_turn": 4.0
 	},
 	"arm": {
+		"prop": "monitor_arm",
+		"chain": [
+			"collar",
+			"swivel",
+			"upper",
+			"twist",
+			"fore"
+		],
+		"tip": "head",
+		"foot": "clamp",
+		"grip_back": 0.05,
 		"places": {
 			"x": [
 				0.42,
@@ -40,21 +51,51 @@
 				0.34
 			]
 		},
-		"reach": 0.26,
-		"drop": 0.08,
-		"clamp_from": 0.1,
-		"clamp_step": 0.03,
-		"clamp_in": 0.03,
+		"foot_from": 0.1,
+		"foot_step": 0.03,
+		"foot_in": 0.03,
 		"margin": 0.01,
 		"clear": 0.02,
 		"behind": 0.06,
-		"leans": [
-			0.5,
-			1.0,
-			0.0,
-			-0.5
+		"starts": [
+			[
+				20,
+				90,
+				40,
+				20,
+				-80
+			],
+			[
+				20,
+				-90,
+				40,
+				-20,
+				-80
+			],
+			[
+				20,
+				90,
+				20,
+				0,
+				-40
+			],
+			[
+				20,
+				-90,
+				20,
+				0,
+				-40
+			]
 		],
-		"reach_cost": 1.0,
+		"weights": {
+			"unreached": 10000.0,
+			"in_thing": 1000.0,
+			"reach": 1.0,
+			"hidden": 1.0,
+			"out_of_frame": 1.0,
+			"hides": 1.0,
+			"chance": 0.01
+		},
 		"aspect": [
 			4.0,
 			3.0

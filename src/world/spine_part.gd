@@ -169,10 +169,10 @@ func words_held() -> Format.WordsHeld:
 	return _words_held
 
 
-## Where the eye turns, made again from where the acts fell: every part's looks for each act ([method Format.part_looks]) and the
-## format's own (its `looks_for(i, spot)`), what happens in the black unseen (a fade up aside); settled and handed to the part
-## that turns the eye (answering `settle` and `look_at`, e.g. [AttentionPart]), the eye's last word on them first (its
-## `looks_settled(looks)`: the next look held for). [param spot]: where to look for a key ([method Format.part_looks]'s).
+## Where the eye turns, made again from where the acts fell: every part's looks for each act ([method Format.part_looks]), what
+## happens in the black unseen (a fade up aside); settled and handed to the part that turns the eye (answering `settle` and
+## `look_at`, e.g. [AttentionPart]), the eye's last word on them first (its `looks_settled(looks)`: the next look held for).
+## [param spot]: where to look for a key ([method Format.part_looks]'s).
 func looks(spot: Callable) -> void:
 	var eye: FormatPart = null
 	for p in format.parts:
@@ -192,8 +192,6 @@ func looks(spot: Callable) -> void:
 			continue
 		var n0 := out.size()
 		out.append_array(format.part_looks(i, spot))
-		if format.has_method("looks_for"):
-			out.append_array(format.call("looks_for", i, spot))
 		if out.size() > n0:
 			(out.back() as Dictionary)["kind"] = String(a["kind"])
 			(out.back() as Dictionary)["i"] = i

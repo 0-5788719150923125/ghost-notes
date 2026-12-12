@@ -30,7 +30,7 @@ class_name Layout
 ##   a thing where its `at` says or nudged to the nearest spot it may stand, room found in its zone with its group, or set on or
 ##   in another thing.
 ## - what grows or runs over a surface, each a primitive of its own the recipe's row of its key sets: what grows through the space
-##   and across a surface ([Growth], the Dispatch desk's `roots`), a panel on an `arm` ([PanelArm]), cords between things and a
+##   and across a surface ([Growth], the Dispatch desk's `roots`), a thing held where it is seen best (`arm`, [SightFit]), cords between things and a
 ##   strip folded onto a heap ([CordLay]: the desk's `cables` and `paper`).
 ##
 ## Test: tests/world/layout_unit.gd (the values, a scatter and a pack, each with its control).
@@ -878,6 +878,23 @@ static func span(points: PackedVector3Array, eye: Vector3) -> Rect2:
 		lo = lo.min(a)
 		hi = hi.max(a)
 	return Rect2(lo, hi - lo)
+
+
+## The share of [param points] inside the picture a camera at [param spot] (`{aim, eye, fov}`) takes, its lens [param aspect]
+## wide for its height.
+static func in_frame(points: PackedVector3Array, spot: Dictionary, aspect: float) -> float:
+	var eye: Vector3 = spot["eye"]
+	var f := ((spot["aim"] as Vector3) - eye).normalized()
+	var right := f.cross(Vector3.UP).normalized()
+	var up := right.cross(f)
+	var t := tan(deg_to_rad(float(spot["fov"]) * 0.5))
+	var n := 0
+	for p in points:
+		var v := p - eye
+		var z := v.dot(f)
+		if z > 0.0 and absf(v.dot(up)) <= t * z and absf(v.dot(right)) <= t * aspect * z:
+			n += 1
+	return float(n) / maxf(float(points.size()), 1.0)
 
 
 ## How much of a face ([param s], a [method sight]) a thing made of [param blocks] ([method block]) hides: the share of its points

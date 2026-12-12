@@ -16,7 +16,7 @@ class_name DispatchSet
 ## parts played through its rig ([member rigs], [PropRig]: its faces, lights and named parts). What is the desk's own is built
 ## here: the room, the desk, the chair, the satellite monitor's arm, and what runs between things (cables, wires, the printer's
 ## paper and its heap, the ring of old coffee), each laid from a make's named points - where they go laid by the primitives its
-## layout recipe sets ([constant LAYOUT]: [PanelArm], [CordLay], [Growth]). In meters: the desk's top at
+## layout recipe sets ([constant LAYOUT]: [SightFit], [CordLay], [Growth]). In meters: the desk's top at
 ## [constant DESK_Y], its near edge (the chair's) at +z, x across from the chair. What shows something is a make's face the format
 ## hands a picture.
 
@@ -46,7 +46,7 @@ const SOLID_CELL := 0.04
 ## The terminal's case's size, which the cable and the switch's wire are laid by where a make names no point for them (where it
 ## and its keyboard stand, and each big thing, are [constant LAYOUT]'s).
 const CASE := Vector3(0.44, 0.115, 0.40)
-## The scale printed round the radar's gain knob ([DispatchScreens]'s `gain` face, on the make's `scale` face): the knob's radius
+## The scale printed round the radar's gain knob (data/faces/gain_scale.json, on the make's `scale` face): the knob's radius
 ## and the face's width it is drawn for (m), and how far its numbers run round from one to ten (degrees, over the top) - as the
 ## radar's own make turns its knob ([method gain_angle]).
 const GAIN_KNOB_R := 0.012
@@ -57,7 +57,7 @@ const SAT_PANEL := Vector3(0.36, 0.235, 0.025)
 const SAT_GLASS := Vector2(0.33, 0.206)
 ## The desk's layout, a recipe of data/layouts/ ([Layout]): where each big thing stands and how far it may stand off its place,
 ## desk by desk (`stand`), where each small thing may be packed and how it turns (`fit`), and the primitives that lay the rest -
-## the roots ([Growth]), the satellite's arm ([PanelArm]), the patch panel's cables and the printer's paper
+## the roots ([Growth]), the satellite's monitor on its arm ([SightFit]), the patch panel's cables and the printer's paper
 ## ([CordLay]).
 const LAYOUT := "dispatch"
 ## The desk's roles ([PropMakes]), each with the salt its own make is drawn with from the desk's number ([method _rig]):
@@ -98,9 +98,12 @@ const PHONE_PALETTES := {
 	"pastel": [Color(0.86, 0.6, 0.66), Color(0.58, 0.8, 0.7), Color(0.58, 0.72, 0.88), Color(0.72, 0.64, 0.86),
 		Color(0.9, 0.86, 0.68)],
 }
+## The terminal's text and its screen's dark, until a color is picked.
+const PHOSPHOR := Color(0.4315, 1.0, 0.5059)
+const SCREEN_DARK := Color(0.0056, 0.016, 0.0074)
 ## The terminal's and the radar's glass colors ([Roll]; kept in the block's `terminal_screen` and `radar_screen`,
 ## [DispatchProps]): any color picked, green until then, a roll drawing among a few phosphors. Each default is [constant
-## DispatchScreens.PHOSPHOR] and [constant RadarPart.GLOW] to 8 bits.
+## PHOSPHOR] and [constant RadarPart.GLOW] to 8 bits.
 const TERMINAL_FIELDS := {
 	"text": {"label": "Text color",
 		"blurb": "The color the screen's text glows in. The light the screen throws and the power light take its hue.",
@@ -229,15 +232,15 @@ var _blocks := {}                 # a thing -> each of its meshes' boxes as it s
 var _wants := {}                  # the things built only where the script uses them: clock, tablet
 var _tex := {}
 var _mats := {}
-var arm: PanelArm                 # the satellite's arm ([method _satellite]): where it holds the panel, how it bends
+var sat := {}                     # how the satellite's monitor is held: what [method SightFit.place] found, and its `row`, `held`
 var _paper_baked := {}            # what the paper does as it feeds ([method Fanfold.baked])
 var _paper_at := -1.0             # the length fed its mesh is made for
 
 
-## Build the desk for phones [param labels] (their names, in order) and desk number [param seed], out of the tree (on a worker,
-## as the table's is: nothing here may need the tree); [param tex] holds what [DispatchScreens] draws for it ([method
-## DispatchScreens.textures]): the chart, the dial, the keypad, the gain scale. [param wants]: the things built only where the
-## script uses them (`clock`, `tablet`).
+## Build the desk for phones [param labels] (their names, in order) and desk number [param seed], out of the tree (on a worker, as
+## the table's is: nothing here may need the tree); [param tex] holds the pictures its things are printed with ([constant
+## DispatchPart.PRINTED]): the chart, the dial, the keypad, the gain scale. [param wants]: the things built only where the script
+## uses them (`clock`, `tablet`).
 func build(labels: PackedStringArray, seed: int, tex: Dictionary, wants := {}) -> Node3D:
 	_labels = labels
 	_seed = seed
@@ -883,7 +886,7 @@ func _tint(rig: PropRig, lamp: String, own: Color, ink: Color) -> void:
 func _terminal() -> void:
 	var t := _place("terminal", _desk_pos(at_of("case")), 0.0)
 	terminal_screen = t.face("screen")
-	_tint(t, TERMINAL_LAMP, DispatchScreens.PHOSPHOR, terminal_ink(makes.get("terminal_screen", {})))
+	_tint(t, TERMINAL_LAMP, PHOSPHOR, terminal_ink(makes.get("terminal_screen", {})))
 	_body("terminal", t.node)
 	_faces["terminal"] = _read("terminal")
 	var kb := _place("keyboard", _desk_pos(at_of("keyboard")), 0.8)
@@ -991,8 +994,8 @@ static func held_rule() -> Dictionary:
 	return Layout.recipe(LAYOUT)["held"]
 
 
-## A phone's keypad: the face [DispatchScreens] draws once ([constant DispatchScreens.KEYPAD_SIZE]: Send, End, the twelve
-## keys), lit a little as a phone's keys are.
+## A phone's keypad: its picture drawn once (data/faces/phone_keypad.json: Send, End, the twelve keys), lit a little as a phone's
+## keys are.
 func _keypad_mat() -> Material:
 	if _mats.has("keypad"):
 		return _mats["keypad"]
@@ -1044,9 +1047,9 @@ const DIAL_PAPER := 0.7
 const DIAL_GLOW := 0.22
 
 
-## The receiver's make ([PropMakes] `receiver`): its `dial` face printed with the frequency ([DispatchScreens]' dial, lit from
-## behind by a lamp of the color its properties pick, [constant RECEIVER_FIELDS]), its `meter`'s card the same paper under the
-## same lamp, its needle swinging as the format feeds it (`signal`), its oscilloscope's trace ([member scope_screen]) the
+## The receiver's make ([PropMakes] `receiver`): its `dial` face printed with the frequency (data/faces/shortwave_dial.json, lit
+## from behind by a lamp of the color its properties pick, [constant RECEIVER_FIELDS]), its `meter`'s card the same paper under
+## the same lamp, its needle swinging as the format feeds it (`signal`), its oscilloscope's trace ([member scope_screen]) the
 ## format's; and two wires run up from its `antenna` points into the dark.
 func _receiver() -> void:
 	var t := _place("receiver", desk_at("receiver"), turn["receiver"])
@@ -1252,10 +1255,9 @@ func feed_paper(fed: float) -> float:
 	return at
 
 
-## How much of the paper its picture shows ([constant PrinterPart.PAPER_SIZE]), from the slot back (m).
+## How much of the paper its picture shows ([constant PrinterPart.PAPER_SHEETS]), from the slot back (m).
 static func paper_length() -> float:
-	return float(PrinterPart.PAPER_SIZE.y) / (PrinterPart.PAPER_LINE * float(PrinterPart.PAPER_FOLD)) \
-		* CordLay.sheet(paper_rule()).y
+	return PrinterPart.PAPER_SHEETS * CordLay.sheet(paper_rule()).y
 
 
 # --- the small screens ------------------------------------------------------------------------------------------------
@@ -1280,69 +1282,50 @@ func _monitors() -> void:
 	_satellite()
 
 
-## The satellite's flat monitor on an arm, low over the printer and the security monitor at the phones' end of the desk, held
-## where [constant LAYOUT]'s `arm` row places it ([PanelArm], [member arm]) and turned to the chair.
+## The satellite's flat monitor on its arm ([PropMakes] `monitor_arm`), low over the printer and the security monitor at the
+## phones' end of the desk, held where [constant LAYOUT]'s `arm` row has it seen best ([SightFit], [member sat]) and turned to the
+## chair: the arm's clamp on the desk's back edge, each joint fed what [Reach] found, its plate turned to the panel's back.
 func _satellite() -> void:
 	var panel := _rig("satellite")
 	var pb: AABB = panel.built.get("size", AABB())
-	var panel_size := pb.size if pb.has_volume() else SAT_PANEL
-	var glass := panel.face_size("screen") if panel.face("screen") != null else SAT_GLASS
-	arm = PanelArm.new(Layout.recipe(LAYOUT)["arm"], {"w": DESK_W, "far": FAR, "y": DESK_Y}, panel_size, glass,
-		{"bodies": bodies, "parts": _parts, "blocks": _blocks}, EYE)
+	var size := pb.size if pb.has_volume() else SAT_PANEL
+	var row := SightFit.row_of(Layout.recipe(LAYOUT)["arm"])
+	var arm := _rig(String(row["prop"]))
+	var names := PackedStringArray(row["chain"])
+	var holder := arm.chain(names, String(row["tip"]), String(row["foot"]))
+	var wrist := arm.chain(names + PackedStringArray(row["wrist"]["chain"]), String(row["wrist"]["tip"]))
 	var r := RandomNumberGenerator.new()
 	r.seed = hash([_seed, "satellite arm"])
-	var held := arm.place(-flip, r, float(Layout.recipe(LAYOUT)["stand"]["jitter_turn"]), _sights(), _glass_eye, spot_of("home"))
-	var best_xf: Transform3D = held["xf"]
-	var best_clamp: Vector2 = held["clamp"]
-	at["satellite"] = best_clamp
+	var held := {"size": size, "face": panel.face_size("screen") if panel.face("screen") != null else SAT_GLASS,
+		"grip": Vector3(0, 0, -size.z * 0.5 - float(row["grip_back"]))}
+	sat = SightFit.place(row, held, holder, {"surface": {"w": DESK_W, "far": FAR, "y": DESK_Y}, "side": -flip,
+		"standing": {"bodies": bodies, "parts": _parts, "blocks": _blocks}, "eye": EYE, "eyes": _glass_eye, "home": spot_of("home"),
+		"sights": _sights(), "ctx": {"jitter_turn": float(Layout.recipe(LAYOUT)["stand"]["jitter_turn"])}}, r)
+	sat.merge({"row": row, "held": held})
+	var xf: Transform3D = sat["xf"]
+	at["satellite"] = sat["foot"]
 	var s := Node3D.new()
 	s.name = "Satellite"
 	root.add_child(s)
 	# the panel's make held by its middle where the arm holds it
-	panel.node.transform = best_xf * Transform3D(Basis.IDENTITY, -(panel.built.get("size", AABB()) as AABB).get_center())
+	panel.node.transform = xf * Transform3D(Basis.IDENTITY, -pb.get_center())
 	s.add_child(panel.node)
 	rigs["satellite"] = panel
-	_arm(s, arm.fold(best_xf, best_clamp), best_clamp, best_xf)
+	s.add_child(arm.node)
+	rigs["monitor_arm"] = arm
+	var foot := _desk_pos(sat["foot"])
+	arm.node.position = foot - (arm.point("foot") as Vector3)
+	var values: PackedFloat32Array = sat["values"]
+	if not values.is_empty():
+		names += PackedStringArray(row["wrist"]["chain"])
+		values = Reach.turned(wrist["joints"], wrist["tip"], xf * Vector3(0, 0, -size.z * 0.5) - foot, values)
+		var feeds := {}
+		for i in names.size():
+			feeds[names[i]] = values[i]
+		arm.pose(0.0, feeds)
 	screens["satellite"] = {"mesh": panel.face("screen"), "rig": panel, "node": panel.node}
 	_body("satellite", s)
 	_faces["satellite"] = _read("satellite")
-
-
-## The arm under [param parent], its [param joints] ([method PanelArm.fold]) from its clamp at [param clamp] to the panel standing
-## as [param xf]: the clamp gripping the desk's back edge (a block on its top, a jaw under it, a plate down its back), the
-## post, a beam to the elbow with a gas spring under it, a lighter beam on to the head, and the head's knuckle and link into
-## the plate behind the panel.
-func _arm(parent: Node3D, joints: Array, clamp: Vector2, xf: Transform3D) -> void:
-	var black: Material = _mats["black"]
-	var metal: Material = _mats["metal"]
-	var foot := _desk_pos(clamp)
-	put(parent, box(Vector3(0.06, 0.03, 0.07)), black, foot + Vector3(0, 0.015, 0))
-	put(parent, box(Vector3(0.06, 0.012, 0.07)), black, foot + Vector3(0, -0.051, 0))
-	put(parent, box(Vector3(0.06, 0.07, 0.012)), black, Vector3(foot.x, DESK_Y - 0.018, FAR - 0.006))
-	put(parent, cyl(0.008, 0.008, 0.03, 10), metal, foot + Vector3(0, -0.07, 0))
-	if joints.is_empty():
-		return
-	var top: Vector3 = joints[0]
-	var elbow: Vector3 = joints[1]
-	var head: Vector3 = joints[2]
-	put(parent, cyl(0.017, 0.017, top.y - DESK_Y - 0.03, 16), metal, Vector3(foot.x, (top.y + DESK_Y + 0.03) * 0.5, foot.z))
-	put(parent, cyl(0.022, 0.022, 0.03, 16), black, top)
-	_rod(parent, top, elbow, black, Vector2(0.034, 0.026))
-	_rod(parent, top.lerp(elbow, 0.15) + Vector3(0, -0.02, 0), top.lerp(elbow, 0.8) + Vector3(0, -0.02, 0), metal,
-		Vector2(0.01, 0.01))
-	put(parent, cyl(0.022, 0.022, 0.045, 16), black, elbow)
-	_rod(parent, elbow, head, black, Vector2(0.028, 0.022))
-	put(parent, cyl(0.016, 0.016, 0.04, 12), black, head)
-	_rod(parent, head, xf * Vector3(0, 0, -arm.panel.z * 0.5 - 0.01), metal, Vector2(0.018, 0.018))
-
-
-## A beam from [param a] to [param b] under [param parent], [param size] across and high: one of the arm's segments.
-func _rod(parent: Node3D, a: Vector3, b: Vector3, mat: Material, size: Vector2) -> void:
-	var len := a.distance_to(b)
-	if len < 0.001:
-		return
-	var m := put(parent, rbox(Vector3(size.x, size.y, len), minf(size.x, size.y) * 0.3), mat, (a + b) * 0.5)
-	m.basis = Basis.looking_at(b - a, Vector3.UP if absf((b - a).normalized().y) < 0.95 else Vector3.BACK)
 
 
 ## Where the camera leans to look at a screen whose glass is at [param c], facing [param nrm]: before it and a little above,

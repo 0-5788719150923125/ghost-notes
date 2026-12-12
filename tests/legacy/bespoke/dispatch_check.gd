@@ -431,7 +431,7 @@ func _run() -> void:
 		if from.is_empty() or (from == "ping" and not into_next and (float(wd["t1"]) - float(wd["t0"])
 				> maxf(float((md.radar() as RadarPart).setting("ping_hold_most")), LOOK_LEAST) + 0.5
 					or float(wd.get("linger", HOME_AFTER))
-					> float((md.radar() as RadarPart).setting("ping_linger")) + 0.01)):
+					> float((md.attention() as AttentionPart).setting("acts")["ping"]["linger"]) + 0.01)):
 			at_sounds = false
 		if from == "moving":
 			var ends_at_ping := into_next
@@ -1813,6 +1813,7 @@ func _layout() -> void:
 	var arm := ""
 	var arm_through := ""
 	var arm_front := 0
+	var plate_off := 0.0
 	var spine := ""
 	var blotter_cross := ""
 	var mug_reach := true
@@ -1885,12 +1886,18 @@ func _layout() -> void:
 		var panel_rig: PropRig = s.rigs["satellite"]
 		var panel := s.bounds_xf(panel_rig.node) * Transform3D(Basis.IDENTITY, (panel_rig.built["size"] as AABB).get_center())
 		var to := (DispatchSet.EYE - panel.origin).normalized()
-		if arm.is_empty() and (s.arm.fold(panel, s.at_of("satellite")).is_empty() or panel.basis.z.dot(to) < 0.95):
+		var line: PackedVector3Array = s.sat["points"]
+		if arm.is_empty() and (line.is_empty() or panel.basis.z.dot(to) < 0.95):
 			arm = "desk %d" % seed
-		# held from behind: no part of the arm in the panel or across its glass (the control: the elbow leaning to the chair)
-		if arm_through.is_empty() and s.arm.through(s.arm.fold(panel, s.at_of("satellite")), panel) > 0:
+		# held from behind: no part of the arm in the panel or across its glass (the control: the panel standing a little further back)
+		var sat_held: Dictionary = s.sat["held"]
+		if arm_through.is_empty() and SightFit.through(s.sat["row"], line, sat_held, panel) > 0:
 			arm_through = "desk %d" % seed
-		arm_front += int(s.arm.through(s.arm.joints(panel, s.at_of("satellite"), -0.35), panel) > 0)
+		arm_front += int(SightFit.through(s.sat["row"], line, sat_held, panel.translated_local(Vector3(0, 0, -0.08))) > 0)
+		# the arm's own plate meets the panel's back
+		var arm_rig: PropRig = s.rigs["monitor_arm"]
+		var plate: Vector3 = s.bounds_xf(arm_rig.node) * (arm_rig.point("plate") as Vector3)
+		plate_off = maxf(plate_off, absf((panel.affine_inverse() * plate).z + (sat_held["size"] as Vector3).z * 0.5))
 		var label: Node3D = (s._faces["handbook"] as Array)[0]
 		var spine_xf := s.bounds_xf(label)
 		if spine.is_empty() and spine_xf.basis.z.dot((DispatchSet.EYE - spine_xf.origin).normalized()) < 0.5:
@@ -1935,8 +1942,9 @@ func _layout() -> void:
 	_ok(clear.is_empty(), "no two things on the desk meet, by their own meshes' outlines - the satellite's arm and panel and the printer's paper too (%s)" % clear)
 	_ok(seen.is_empty(), "nothing packed hides a label, dial, screen or the clock's cards from the chair, and nothing hides one in its own close-up (%s)" % seen)
 	_ok(arm.is_empty(), "the satellite's monitor is held on its arm, turned to the chair (%s)" % arm)
-	_ok(arm_through.is_empty() and arm_front > 0, "the satellite's arm holds its panel from behind, never through it (%s; the control: the elbow leaning to the chair, through it on %d of 40)"
+	_ok(arm_through.is_empty() and arm_front > 0, "the satellite's arm holds its panel from behind, never through it (%s; the control: the panel 8 cm further back, %d desks)"
 		% [arm_through, arm_front])
+	_ok(plate_off < 0.015, "the arm's plate meets the panel's back (%.3f m off at most)" % plate_off)
 	_ok(spine.is_empty(), "the handbook's spine faces the chair (%s)" % spine)
 	_ok(blotter_cross.is_empty(), "the chart is taped down wholly on the desk's own top, never across the blotter (%s)"
 		% blotter_cross)
@@ -2064,16 +2072,16 @@ func _settling(md: DispatchPart, radar: Dictionary) -> void:
 			t += 0.25
 		return true
 	# a glance is held long enough to be seen, then let go of at once
-	var glance := {"t0": 0.0, "t1": 1.0, "spot": radar, "linger": float((md.radar() as RadarPart).setting("ping_linger"))}
+	var glance := {"t0": 0.0, "t1": 1.0, "spot": radar, "linger": float((md.attention() as AttentionPart).setting("acts")["ping"]["linger"])}
 	var held: Array = (md.attention() as AttentionPart).settle([glance.duplicate()])
 	_ok(on.call(held, LOOK_LEAST - 0.3) == radar
-		and on.call(held, LOOK_LEAST + float((md.radar() as RadarPart).setting("ping_linger")) + 0.5)
+		and on.call(held, LOOK_LEAST + float((md.attention() as AttentionPart).setting("acts")["ping"]["linger"]) + 0.5)
 		== home
-		and on.call([glance.duplicate()], 1.0 + float((md.radar() as RadarPart).setting("ping_linger")) + 0.5) == home,
+		and on.call([glance.duplicate()], 1.0 + float((md.attention() as AttentionPart).setting("acts")["ping"]["linger"]) + 0.5) == home,
 		"a look is held %.0f s to be seen, then let go of (the control: as it was, gone after its linger)" % LOOK_LEAST)
 	# a ping to its hold - and a hold gives way to what begins next, never gone back to
 	var ping := {"t0": 0.0, "t1": 3.1, "hold": 8.0, "spot": radar,
-		"linger": float((md.radar() as RadarPart).setting("ping_linger"))}
+		"linger": float((md.attention() as AttentionPart).setting("acts")["ping"]["linger"])}
 	var phone := {"t0": 4.0, "t1": 6.0, "spot": phones}
 	var never_back := true
 	var cut: Array = (md.attention() as AttentionPart).settle([ping.duplicate(), phone.duplicate()])

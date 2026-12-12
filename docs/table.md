@@ -3,15 +3,9 @@
 
 A table show's data as rows: what a person may set of an act, a thing and a part, and every law a track may move its thing by.
 
-What a person may set of a table show's data, as rows: each field's type, label, sentence, default and bounds, in the shape `SchemaForm` draws, so the inspector a picked act or thing opens in (`TimelineDock`) is these tables. What a row does not name is still shown, as what its value is (`SchemaForm.infer`); the agents' own words for the same fields stay theirs (`Props.SHAPES`, the set dresser's and the puppeteer's rules).
-
-The bounds are what the table itself takes: an act's length as `Motions.sanitize_acts` keeps it, a thing's place in centimeters from the middle of the reading (`LayoutPlacer.stand_at`).
-
-Source: [src/legacy/bespoke/table_rows.gd](../src/legacy/bespoke/table_rows.gd)
-
 ## An act
 
-`TableRows.ACT` in [src/legacy/bespoke/table_rows.gd](../src/legacy/bespoke/table_rows.gd), 6 rows.
+[data/forms/act.json](../data/forms/act.json), 6 rows.
 
 | Key | In the inspector | Type | Options | What it is |
 | --- | --- | --- | --- | --- |
@@ -24,7 +18,7 @@ Source: [src/legacy/bespoke/table_rows.gd](../src/legacy/bespoke/table_rows.gd)
 
 ## A thing on the table
 
-`TableRows.THING` in [src/legacy/bespoke/table_rows.gd](../src/legacy/bespoke/table_rows.gd), 7 rows.
+[data/forms/thing.json](../data/forms/thing.json), 7 rows.
 
 | Key | In the inspector | Type | Options | What it is |
 | --- | --- | --- | --- | --- |
@@ -38,7 +32,7 @@ Source: [src/legacy/bespoke/table_rows.gd](../src/legacy/bespoke/table_rows.gd)
 
 ## A part of a thing
 
-`TableRows.PART` in [src/legacy/bespoke/table_rows.gd](../src/legacy/bespoke/table_rows.gd), 6 rows.
+[data/forms/thing_part.json](../data/forms/thing_part.json), 6 rows.
 
 | Key | In the inspector | Type | Options | What it is |
 | --- | --- | --- | --- | --- |

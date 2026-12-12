@@ -1,10 +1,9 @@
-extends PropSection
+extends RoleProps
 class_name SetThings
 
 ## SetThings - each set's things (the `things` of `data/sets/`, [Sets]) on the Dex's shelf `<set>_things` as `<set>:<kind>`: each
 ## its role's own prop ([PropMakes]), to turn in 3D and keep in the library. A thing lying under another (`layer`) is not offered.
 
-var library := LibraryProps.new()     # where the pictures come from, and where a kept one goes
 ## Each thing offered, by its key (`<set>:<kind>`) -> its row of its set's catalog.
 var offered := {}
 
@@ -22,7 +21,7 @@ func offers() -> Array:
 	var out: Array = []
 	var pics := library.pictures
 	for key: String in offered:
-		var h := String(_spec(key)[0])
+		var h := String(spec_of(thing_of(key), {})[0])
 		out.append({"key": key, "name": thing_name(String(offered[key]["label"])), "tip": String(offered[key]["blurb"]),
 			"shelf": key.get_slice(":", 0) + "_things", "line": pics.size_of(h), "picture": pics.image(h)})
 	return out
@@ -35,30 +34,17 @@ func keep_line(key: String) -> String:
 		else String(row.get("blurb", ""))
 
 
+func thing_of(key: String) -> String:
+	return key.get_slice(":", 1) if offered.has(key) else ""
+
+
+func seed_of(_thing: String) -> int:
+	return 0
+
+
 func prop_of(key: String) -> Dictionary:
-	var sp := _spec(key) if offered.has(key) else ["", {}, {}]
-	if (sp[1] as Dictionary).is_empty():
-		return {}
-	return {"name": thing_name(String(offered[key]["label"])), "thing": sp[1], "materials": sp[2], "hash": String(sp[0])}
-
-
-func model_of(key: String) -> Dictionary:
-	var p := prop_of(key)
-	if p.is_empty():
-		return {}
-	return await PropStudio.model(p["thing"], p["materials"], String(p["hash"]))
-
-
-func versions_of() -> PropVersions:
-	return library.versions_of()
-
-
-func pictures_from() -> Object:
-	return library.pictures
-
-
-func settle() -> void:
-	library.settle()
+	var p := super(key)
+	return p.merged({"name": thing_name(String(offered[key]["label"]))}, true) if not p.is_empty() else p
 
 
 ## A thing's name on a card: its label without its article, capitalized ("a cup of pencils": "Cup of pencils").
@@ -69,6 +55,3 @@ static func thing_name(label: String) -> String:
 	return label.substr(0, 1).to_upper() + label.substr(1)
 
 
-## Offer [param key]'s thing as its role's own prop is written, worked out once: `[hash, thing, materials]`.
-func _spec(key: String) -> Array:
-	return made_once(key, func() -> Array: return PropMakes.written(PropMakes.spec(key.get_slice(":", 1), {}, 0)))

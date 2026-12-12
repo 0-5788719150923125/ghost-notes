@@ -109,9 +109,8 @@ static func turned(roll: Vector4) -> Vector4:
 
 ## One arc of a leaf's line: on from [param p] heading [param th], [param ds] along a bend of curvature [param c].
 static func _arc(p: Vector2, th: float, c: float, ds: float) -> Vector2:
-	if absf(c) < 1e-4:
-		return p + ds * Vector2(cos(th), sin(th))
-	return p + Vector2(sin(th + c * ds) - sin(th), cos(th) - cos(th + c * ds)) / c
+	var q := 0.5 * c * ds
+	return p + Vector2.from_angle(th + q) * ds * (1.0 - q * q / 6.0 if absf(q) < 1e-3 else sin(q) / q)
 
 
 ## A leaf's paper [param s] along it from the spine, in its own frame (along its flat, off it toward its face) from where it

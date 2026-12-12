@@ -405,27 +405,17 @@ func sounds() -> Array:
 	return out
 
 
-## When the eye turns to a screen for act [param i] ([method Format.part_looks]): a film put on it (unless `unwatched`), to its
-## last frame and its glass going down; one round and round held as a look holds, until something else turns it. A screen with no
-## spot of its own ([param spot] answers none, `{}`) is not looked at.
-func looks_for(i: int, spot: Callable) -> Array:
-	var plan := format.act_plan() if format != null else {}
-	var acts: Array = plan.get("acts", [])
-	var t0s: PackedFloat32Array = plan.get("t0", PackedFloat32Array())
-	var sps: PackedFloat32Array = plan.get("sp", PackedFloat32Array())
-	if i >= acts.size() or t0s[i] == INF:
-		return []
-	var a: Dictionary = acts[i]
-	var t := t0s[i]
-	var e := t + float(a["len"]) / sps[i]
-	if String(a["kind"]) != "play" or bool(a.get("unwatched", false)):
-		return []
-	var at: Dictionary = spot.call(String(a["screen"]), -1.0)
-	if at.is_empty():
-		return []
+## Act [param i]'s [param look] as this part works it out ([method AttentionPart.looks_for]): a film is watched to its end and a
+## beat, one that loops until something else turns the eye.
+func look_timed(i: int, look: Dictionary) -> void:
+	var plan := format.held_plan()
+	var a: Dictionary = plan.acts[i]
+	if String(a["kind"]) != "play":
+		return
 	if bool(a.get("loop", false)):
-		return [{"t0": t, "t1": INF, "spot": at, "sticky": true}]
-	return [{"t0": t, "t1": e + float(setting("wake")) + float(setting("hold")), "spot": at}]
+		look.merge({"t1": INF, "sticky": true}, true)
+	else:
+		look["t1"] += float(setting("wake")) + float(setting("hold"))
 
 
 # --- in a script ([ScriptWalk]) -----------------------------------------------------------------------------------------------
@@ -516,12 +506,6 @@ func show_on(key: String, m: ShaderMaterial, t: float) -> bool:
 ## The script read ([method Format.part_took]): which acts play films.
 func took(parsed: Dictionary, seed: int, fresh: bool) -> void:
 	index()
-
-## What act [param a] turns the eye to (a spot's key), "" for one not its own: the screen a film plays on, unless unwatched.
-func look_key(a: Dictionary) -> String:
-	if String(a["kind"]) == "play":
-		return "" if bool(a.get(ScriptWalk.UNWATCHED, false)) else String(a["screen"])
-	return ""
 
 
 ## A film on a screen: group 1 its screen and what it is told ([method ScriptWalk.pinned]), 2 what plays - a note's title, or a

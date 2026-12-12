@@ -981,30 +981,20 @@ func sounds() -> Array:
 	return out
 
 
-## When the eye turns to the tablet for act [param i] ([method Format.part_looks]): picked up, it is read until it is being laid
-## down (`leave` into that), nothing lingering after.
-func looks_for(i: int, spot: Callable) -> Array:
-	var plan := format.act_plan() if format != null else {}
-	var acts: Array = plan.get("acts", [])
-	var t0s: PackedFloat32Array = plan.get("t0", PackedFloat32Array())
-	var sps: PackedFloat32Array = plan.get("sp", PackedFloat32Array())
-	if i >= acts.size() or t0s[i] == INF:
-		return []
-	var a: Dictionary = acts[i]
-	var t := t0s[i]
-	var e := t + float(a["len"]) / sps[i]
-	if String(a["kind"]) != "tablet" or not bool(a["up"]):
-		return []
-	var at: Dictionary = spot.call(String(setting("role")), -1.0)
-	if at.is_empty():
-		return []
-	var down := INF
-	for k in range(i + 1, acts.size()):
-		var b: Dictionary = acts[k]
+## Act [param i]'s [param look] as this part works it out ([method AttentionPart.looks_for]): picked up, it is read until it is
+## being laid down.
+func look_timed(i: int, look: Dictionary) -> void:
+	var plan := format.held_plan()
+	var a: Dictionary = plan.acts[i]
+	if String(a["kind"]) != "tablet":
+		return
+	look["t1"] = INF
+	for k in range(i + 1, plan.acts.size()):
+		var b: Dictionary = plan.acts[k]
 		if String(b["kind"]) == "tablet" and not bool(b["up"]):
-			down = t0s[k] + float(setting("leave")) / sps[k] if t0s[k] < INF else INF
-			break
-	return [{"t0": t, "t1": down, "spot": at, "kind": "tablet", "linger": 0.0, "leaves": true}]
+			if plan.t0[k] < INF:
+				look["t1"] = plan.t0[k] + float(setting("leave")) / plan.sp[k]
+			return
 
 
 ## Each reply typed into a page's message box, each key's moment: each word as it is said, a word's keys struck unevenly as a hand
@@ -1346,10 +1336,6 @@ func work_acts(thing_of: Callable) -> Array:
 				"lift": lift_by})
 		out.append({"name": "tablet %d" % i, "tracks": tracks, "t0": _t0[i], "t1": _t0[i] + secs})
 	return out
-
-## What act [param a] turns the eye to (a spot's key), "" for one not its own: the tablet, picked up.
-func look_key(a: Dictionary) -> String:
-	return "tablet" if String(a["kind"]) == "tablet" and bool(a["up"]) else ""
 
 
 ## What stands in a page for its video player (`<!-- player -->`): a picture by this name.

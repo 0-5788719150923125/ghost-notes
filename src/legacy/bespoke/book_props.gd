@@ -1,4 +1,4 @@
-extends PropSection
+extends RoleProps
 class_name BookProps
 
 ## BookProps - the bound book on a note's Props card ([PropsCard]): an entry for the role its definition's bound book plays
@@ -16,8 +16,6 @@ class_name BookProps
 ## The part whose role it offers, by its key in a definition.
 const PART := "bound_book"
 
-## Where kept props and their versions are, and every picture.
-var library := LibraryProps.new()
 var _role := ""
 var _rows: PartRows = null       # the Format card's rows the choice is kept on, null where there are none
 var _format := ""                # the format the book is of
@@ -28,6 +26,12 @@ var _cover := {}                 # the note's cover, held...
 var _cover_at := ""              # ...as of this
 var _cover_id := ""              # ...and what tells one cover from another
 var _paint := {}                 # a cover picture's file -> `{picture, seen}`, read once
+
+
+func _init() -> void:
+	choose_tip = "Pick another to play the book, from your library. Whichever it is, the book is read from it the same way."
+	own_button = ["Its own", "Back to the book's own make."]
+	lacking = "the book cannot be read from it"
 
 
 ## The bound book of format [param ctx]`.format` on its note's Props card, the choice kept on [param ctx]`.parts_rows`; null where
@@ -62,30 +66,30 @@ func groups() -> Array:
 
 
 func rows() -> Array:
-	var choice := make_of()
-	var row: Dictionary = PropMakes.ROLES[_role]
-	var sp := _spec(choice)
+	var row := role_row(_role, "book")
+	var sp := spec_of(_role, make_of())
 	var h := String(sp[0])
 	var c := cover()
-	var shown := h if c.is_empty() or h.is_empty() else h + _cover_id
-	var line := PackedStringArray([String(row["label"])])
-	if not library.pictures.size_of(shown).is_empty():
-		line.append(library.pictures.size_of(shown))
+	if not c.is_empty() and not h.is_empty():
+		row["line"] = said_of(String((PropMakes.ROLES[_role] as Dictionary)["label"]), h + _cover_id)
+		row["picture"] = _pictured(h + _cover_id, sp, c)
 	var as_kept := String(library.kept_by_hash().get(h, ""))
 	if not as_kept.is_empty():
-		line.append("in your library as %s" % as_kept)
-	var verbs: Array = [{"key": "choose", "label": "Choose…", "opens": true,
-		"tip": "Pick another to play the book, from your library. Whichever it is, the book is read from it the same way."}]
-	if not choice.is_empty():
-		verbs.append({"key": "own", "label": "Its own", "tip": "Back to the book's own make."})
-	return [{"key": "role:" + _role, "name": PropMakes.name_of(_role, choice), "line": " - ".join(line),
-		"tip": String(row["blurb"]), "group": "book",
-		"picture": _pictured(shown, sp, c), "verbs": verbs,
-		"remove_off": "The note is read from the book: Choose… another to play it."}]
+		row["line"] += " - in your library as %s" % as_kept
+	row["remove_off"] = "The note is read from the book: Choose… another to play it."
+	return [row]
+
+
+func things() -> Array:
+	return [_role]
+
+
+func thing_of(key: String) -> String:
+	return _role if key == "role:" + _role else ""
 
 
 ## The make chosen for the book's role now ({} for its own).
-func make_of() -> Dictionary:
+func make_of(_thing := "") -> Dictionary:
 	var makes: Variant = _rows.value(PART, "makes") if _rows != null else {}
 	var c: Variant = (makes as Dictionary).get(_role, {}) if makes is Dictionary else {}
 	return (c as Dictionary).duplicate(true) if PropMakes.valid_for(_role, c) else {}
@@ -103,35 +107,11 @@ func choose(role: String, choice: Dictionary) -> String:
 	return ""
 
 
-func act(key: String, verb: String) -> String:
-	if key != "role:" + _role:
-		return "nothing here does that"
-	if verb == "own":
-		return choose(_role, {})
-	return "nothing here does that"
-
-
-func choices(key: String) -> PropSection:
-	if key != "role:" + _role:
-		return null
-	return MakeShelf.of(_role, 1, library, self, make_of)
-
-
-func prop_of(key: String) -> Dictionary:
-	if key != "role:" + _role:
-		return {}
-	var choice := make_of()
-	var sp := _spec(choice)
-	if (sp[1] as Dictionary).is_empty():
-		return {}
-	return {"name": PropMakes.name_of(_role, choice), "thing": sp[1], "materials": sp[2], "hash": String(sp[0])}
-
-
 ## The book as the show has it: its make saying the note's title and author, the cover's picture laid on it.
 func model_of(key: String) -> Dictionary:
 	if key != "role:" + _role:
 		return {}
-	var sp := _spec(make_of())
+	var sp := spec_of(_role, make_of())
 	if (sp[1] as Dictionary).is_empty():
 		return {}
 	return await _model(sp[1], sp[2], String(sp[0]))
@@ -214,13 +194,9 @@ func _views(thing: Dictionary, materials: Dictionary, h: String, dir: String) ->
 	return await PropStudio.views(worn, materials, h, dir, dress) + await PropStudio.views(worn, materials, h, dir, dress, true)
 
 
-## The row's picture, kept as [param shown]: the make [param sp] as written where the note's cover is not known, else the book
-## wearing cover [param c] (never kept on the disk: it changes as the note is typed).
+## The row's picture, kept as [param shown]: the make [param sp] wearing cover [param c] (never kept on the disk: it changes as
+## the note is typed).
 func _pictured(shown: String, sp: Array, c: Dictionary) -> Variant:
-	if shown.is_empty():
-		return null
-	if c.is_empty():
-		return library.pictures.of(shown, sp[1], sp[2])
 	return library.pictures.of_made(shown, func() -> Dictionary:
 		var got: Dictionary = await _model(sp[1], sp[2], String(sp[0]))
 		return {"node": got["node"], "size": got["box"]} if got.get("node") is Node3D else {}, false)
@@ -322,38 +298,3 @@ static func lay_cover(b: Dictionary, c: Dictionary) -> void:
 			w.stand_off(BoundBookPart.words_off(frame.basis.x.length()))
 
 
-## The book's prop is said, kept, to be what the role is.
-func keep_line(_key: String) -> String:
-	return String((PropMakes.ROLES[_role] as Dictionary)["blurb"])
-
-
-func versions_of() -> PropVersions:
-	return library.versions_of()
-
-
-## The book refined is played by the prop kept from it, every version of which it then follows - where the version used still has
-## what the book works on it ([method PropMakes.choose_kept]); one that lacks it leaves the choice as it was, saying what.
-func refined(key: String, name: String) -> String:
-	if key != "role:" + _role:
-		return ""
-	var r := PropMakes.choose_kept(_role, name, make_of())
-	if not String(r["why"]).is_empty():
-		return "%s, so the book cannot be read from it" % r["why"]
-	return choose(_role, r["choice"]) if bool(r["changed"]) else ""
-
-
-func pictures_from() -> Object:
-	return library.pictures
-
-
-## The pictures being taken waited for: before what holds this section goes.
-func settle() -> void:
-	if library != null:
-		library.settle()
-
-
-## The role's make for [param choice] as written, worked out once (a kept one again once its file changes, [method
-## PropMakes.now_key]): `[hash, thing, materials]`.
-func _spec(choice: Dictionary) -> Array:
-	return made_once("%s|%s" % [_role, PropMakes.now_key(choice)],
-		func() -> Array: return PropMakes.written(PropMakes.spec(_role, choice, 1)))

@@ -2,7 +2,8 @@
 
 **Status.** Built, not yet lived with. One git repository of the app's own (`user://history/saves.git`) holds every save of
 everything a person or an agent writes, shown rolled up into entries with a word-by-word diff (the Body card's and the Script
-window's History...), and sent to a private repository or a folder (Setup, backup...). What it is and how it works:
+window's History...), each text's versions stepped through under its editor, side by side with
+the current one (Body, Script and Direction), and sent to a private repository or a folder (Setup, backup...). What it is and how it works:
 `docs/history.md`; the rule it is held to: design.md, "Every save is kept".
 
 ## Decided
@@ -23,6 +24,7 @@ and takes 20 s beside the open app. Size goes by the number of saves, hardly by 
 
 ## Next
 
+- [ ] **The diff written in**: it is read only, so no history forks.
 - [ ] **Old history thins by age**, as backup software does: every save for the newest days, then every entry, then so many a month,
   then so many a year (the numbers once there is a year of real history to try them on). Whole entries, each file by its own
   saves, so a note left alone keeps its last state; one put back, named or exported from is never thinned. The one thing that
@@ -33,5 +35,8 @@ and takes 20 s beside the open app. Size goes by the number of saves, hardly by 
 
 ## To judge
 
+- The versions under the Body's and the Script's editors (`TextVersions`): whether a run of saves with no 15 minute pause is the
+  right size for one step back.
 - The roll-up on real days: a 15 minute pause ends an entry (`HistoryRoll.PAUSE_S`).
-- The notes of `rift/animations/` brought home (`--bring-home`), and that folder then the author's to remove.
+- The notes of `rift/animations/`, brought home: opened and played from here, and the copies left there then the author's to
+  remove.

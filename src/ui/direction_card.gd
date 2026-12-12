@@ -10,6 +10,8 @@ class_name DirectionCard
 ## window's undo takes back. Who it talks to is picked there. The conversation is kept in the note's folder and goes on with the
 ## window closed; the card says what the writer is doing meanwhile.
 ##
+## The versions it has had are stepped through under it in its window ([TextVersions]), read from the note's own.
+##
 ## The note's words are left alone: the writer changes only the direction (rules/agents/refine.md, `direction`), so a show's
 ## brief stays as its author keeps it, and the direction is changed for the next episode as often as it is wanted.
 
@@ -48,6 +50,7 @@ func _init() -> void:
 		+ "told this first, and follows it where the note says otherwise. An episode keeps the direction it was made from, so "
 		+ "change this for the next one freely."))
 	_field.window_title = "Direction"
+	_field.versions = _versions_under
 	_field.text_changed.connect(_touch)
 	add_child(_field)
 	_refine_btn = Button.new()
@@ -159,6 +162,32 @@ func _judge() -> void:
 		StatusLog.say("Direction", said)
 	_problem.text = said
 	_problem.visible = not said.is_empty()
+
+
+func _doc() -> DocSource:
+	return _workspace.call("doc_source") as DocSource if _workspace != null and is_instance_valid(_workspace) \
+		and _workspace.has_method("doc_source") else null
+
+
+## The row of versions under the direction's box [param edit] ([member TextField.versions]).
+func _versions_under(edit: TextEdit, stack: Control, find: FindBar) -> Control:
+	var v := TextVersions.new(edit, stack, find, "")
+	v.list = _past
+	v.keep = func() -> String:
+		_field.take()
+		var doc := _doc()
+		return "" if doc == null or doc.settle() else "the note's file did not take the direction"
+	return v
+
+
+## The direction's versions before the one that stands, from every save of the note's settings.
+func _past() -> Array:
+	var doc := _doc()
+	var path := (doc.doc_path() if doc.is_sync() else "") if doc != null else _note_path
+	if path.is_empty():
+		return []
+	return await History.versions("notes/" + String(HistorySources.names_of(PackedStringArray([path]))[path]), text(),
+		Direction.in_note, "settings")
 
 
 ## The note's words as the panel holds them now (its frontmatter aside), and its title: the workspace's, else its file's.

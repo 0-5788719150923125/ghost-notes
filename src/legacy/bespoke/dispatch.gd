@@ -104,6 +104,11 @@ func doc_changed(subs: Object) -> bool:
 
 ## The title typed over the opening: a paler phosphor than the terminal's own, taking the hue picked for its text.
 const TITLE_INK := Color(0.62, 1.0, 0.68)
+const Macros := preload("res://src/core/macros.gd")
+## What its things have printed on them, each a face of data/faces/ by what the set knows it as; and how many nights before the
+## show's own the chart was printed.
+const PRINTED := {"chart": "jupiter_chart", "dial": "shortwave_dial", "keypad": "phone_keypad", "gain": "gain_scale"}
+const CHART_PRINTED := 2617
 ## The environment: the hollow's fog and its ambient light (its haze, exposure, shafts and air are its definition's
 ## EnvironmentPart's: data/formats/dispatch.json).
 const FOG := Color(0.11, 0.12, 0.135)
@@ -175,8 +180,8 @@ var _cam: Camera3D
 var _env: Environment
 var _set: DispatchSet
 var _roots: Growth
-var _screens: DispatchScreens
-var _night := "?"                # the document's night the chart was last handed ([method DispatchScreens.set_night]); none yet
+var _printed: Dictionary[String, Faces.Shown] = {}   # what its things have printed on them ([constant PRINTED])
+var _night := "?"                # the document's night the chart was last handed ([method _print_night]); none yet
 var _sounds: Synth                      # the desk heard (data/sounds/dispatch.json)
 var _after_censor: BackBufferCopy       # what reads the frame after the censor (the intro's blur) reads it censored
 var _fill: DirectionalLight3D
@@ -219,8 +224,8 @@ static func made() -> DispatchPart:
 func mount(st: SubViewport) -> void:
 	# (its parts posed in its own frame's loop, [method _pose], with what they feed)
 	format.poses_parts = false
-	_screens = DispatchScreens.new()
-	add_child(_screens)
+	for k: String in PRINTED:
+		_printed[k] = Faces.shown(self, Data.read("faces", String(PRINTED[k])))
 	_build_world()
 	if pictures() != null:
 		pictures().call(&"stand_plate", format)
@@ -282,11 +287,13 @@ func _build_set(labels: PackedStringArray, seed: int) -> void:
 	if key == _built_for:
 		return
 	_built_for = key
-	_screens.build(labels)
+	var tex := {}
+	for k: String in _printed:
+		tex[k] = _printed[k].texture()
 	_dress_inks()
 	var sp := part_by("set")
 	if sp != null:
-		sp.call(&"generate", {"labels": labels, "seed": seed, "tex": _screens.textures(), "wants": _wants.duplicate(),
+		sp.call(&"generate", {"labels": labels, "seed": seed, "tex": tex, "wants": _wants.duplicate(),
 			"makes": _makes.duplicate(true)})
 
 
@@ -313,7 +320,7 @@ func _dress_inks() -> void:
 	_feed_static = DispatchSet.feed_static(_makes.get("feed_screen", {}))
 	var term := DispatchSet.terminal_ink(_makes.get("terminal_screen", {}))
 	if terminal() != null:
-		terminal().call(&"set_ink", term, Glass.tinted(DispatchScreens.SCREEN_DARK, DispatchScreens.PHOSPHOR, term))
+		terminal().call(&"set_ink", term, Glass.tinted(DispatchSet.SCREEN_DARK, DispatchSet.PHOSPHOR, term))
 	if radar() != null:
 		var glow := DispatchSet.radar_ink(_makes.get("radar_screen", {}))
 		radar().call(&"set_ink", glow)
@@ -322,7 +329,7 @@ func _dress_inks() -> void:
 		receiver().call(&"set_ink", trace, DispatchSet.scope_trace(_makes.get("receiver_glow", {})))
 	var op := part_by("opening")
 	if op != null and op.call(&"title") != null:
-		op.call(&"title").ink = Glass.tinted(TITLE_INK, DispatchScreens.PHOSPHOR, term)
+		op.call(&"title").ink = Glass.tinted(TITLE_INK, DispatchSet.PHOSPHOR, term)
 
 
 # --- what is round the desk -------------------------------------------------------------------------------------------
@@ -447,6 +454,16 @@ func after_advance(_delta: float) -> void:
 
 # --- the document --------------------------------------------------------------------------------------------------------
 
+## The chart printed round [param night] (`YYYY-MM-DD`; the clock's tonight for anything else): its footer's date, long before,
+## and where its newest dot is ringed.
+func _print_night(night: String) -> void:
+	var d := Macros.date_of(night)
+	if d.is_empty():
+		d = Macros.tonight()
+	_printed["chart"].fill({"printed": Macros.written(Macros.shifted(d, -CHART_PRINTED), "MM/DD/YYYY"),
+		"night": float(Macros.days_between({"year": 1970, "month": 1, "day": 1}, d))})
+
+
 func _ensure_doc() -> void:
 	if _subs == null or not is_instance_valid(_subs) or _load_task >= 0:
 		return
@@ -457,7 +474,7 @@ func _ensure_doc() -> void:
 	var night := String(d.get("night", ""))
 	if night != _night:
 		_night = night
-		_screens.set_night(night)
+		_print_night(night)
 	var env := Surroundings.sanitize(d.get("environment"))
 	if env != _surround_doc:
 		_surround_doc = env
@@ -636,16 +653,6 @@ func _end_of(i: int) -> float:
 	return _t0[i] + float((_actions[i] as Dictionary)["len"]) / _sp[i]
 
 
-## The desk's own looks for act [param i] ([method SpinePart.looks]): the radar while a sound plays (a jet crosses it).
-func looks_for(i: int, _spot_at: Callable) -> Array:
-	if _t0[i] == INF:
-		return []
-	match String((_actions[i] as Dictionary)["kind"]):
-		"sound":
-			return [{"t0": _t0[i], "t1": _end_of(i) + 1.5, "spot": attention().call(&"spot_of", "radar", 0.0)}]
-	return []
-
-
 func pictures() -> FormatPart:
 	return part_by("pictures")
 
@@ -751,15 +758,6 @@ func overhead() -> Array:
 
 func attention() -> FormatPart:
 	return part_by("attention")
-
-
-## What the desk's own act [param a] turns the eye to ([method AttentionPart.look_key]: the parts answer for theirs): the radar
-## while a jet is heard.
-func look_key(a: Dictionary) -> String:
-	match String(a["kind"]):
-		"sound":
-			return "radar"
-	return ""
 
 
 ## What is heard and when ([Synth]): each `{t, t1?, what | kind, at, ...}`, by time - its recipe `what` or `kind`.

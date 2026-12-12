@@ -312,6 +312,41 @@ func part(name: String) -> Node3D:
 	return (_works[wi] as _Work).node if wi >= 0 else null
 
 
+## The joints named [param names] (base first, each on the one before) as [Reach] solves them, about point [param foot_point] of
+## this thing: `{joints, tip, foot}` - [param tip] one of its points, `foot` what part [param foot] is of it standing there:
+## `{outline, lo, hi}` (x, z; heights), none named and none given. Read as the thing is made, before it is posed (meters); {}
+## where a joint or the tip is missing.
+func chain(names: PackedStringArray, tip: String, foot := "", foot_point := "foot") -> Dictionary:
+	var at: Variant = point(foot_point)
+	var off := -(at as Vector3) if at is Vector3 else Vector3.ZERO
+	var joints: Array = []
+	for n in names:
+		var wi := _named(n)
+		if wi < 0 or (_works[wi] as _Work).joint == Joint.NONE:
+			return {}
+		var wk: _Work = _works[wi]
+		var xf := Transform3D(Basis.IDENTITY, off) * _in_node(wk.node.get_parent())
+		var slide := wk.joint == Joint.SLIDE
+		joints.append({"slide": slide, "at": xf * wk.pivot, "axis": xf.basis * wk.axis * 0.01 if slide else (xf.basis * wk.axis).normalized(),
+			"range": wk.span if wk.ranged else Vector2(-36000, 36000)})
+	var end: Variant = point(tip)
+	if not (end is Vector3):
+		return {}
+	var out := {"joints": joints, "tip": (end as Vector3) + off}
+	var stands := part(foot) if not foot.is_empty() else null
+	if stands != null:
+		var pts := Layout.gather(stands, Transform3D(Basis.IDENTITY, off) * _in_node(stands.get_parent()))
+		var flat := PackedVector2Array()
+		var lo := INF
+		var hi := -INF
+		for p in pts:
+			flat.append(Vector2(p.x, p.z))
+			lo = minf(lo, p.y)
+			hi = maxf(hi, p.y)
+		out["foot"] = {"outline": Geometry2D.convex_hull(flat), "lo": lo, "hi": hi}
+	return out
+
+
 ## Light [param name]'s node (the part it is at named so); null where there is none.
 func light(name: String) -> Light3D:
 	for l: Variant in _lights:

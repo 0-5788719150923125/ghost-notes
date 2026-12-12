@@ -30,33 +30,12 @@ const FIELDS := {
 	"under_tail": {"label": "Under until", "type": "seconds", "default": 0.35,
 		"blurb": "How long past a voice's last word the storm stays down."},
 }
-## The scope's and the SDR screen's glass (px).
-const SCOPE_SIZE := Vector2i(256, 200)
-## The SDR screen (a 5" panel's 5:3) and its parts top to bottom (px): the bar with the frequency, the spectrum, the scale
-## of frequencies under it; the waterfall fills the rest.
-const SPECTRUM_SIZE := Vector2i(500, 300)
-const SPECTRUM_BAR := 24.0
-const SPECTRUM_PLOT := 104.0
-const SPECTRUM_SCALE := 16.0
-## Where the SDR screen's frequencies are labeled (Hz off the dial's), the passband it is set to (Hz either side), and its colors:
-## the program's grays, its line, the tuned frequency's mark, the values it reads out.
-const SPECTRUM_TICKS := [-4000.0, -2000.0, 0.0, 2000.0, 4000.0]
-const SPECTRUM_PASS := 3000.0
-const SDR_GROUND := Color(0.075, 0.08, 0.09)
-const SDR_BAR := Color(0.13, 0.14, 0.155)
-const SDR_PLOT := Color(0.1, 0.105, 0.115)
-const SDR_GRID := Color(0.32, 0.34, 0.37, 0.55)
-const SDR_LABEL := Color(0.62, 0.65, 0.7)
-const SDR_LINE := Color(0.36, 0.8, 0.92)
-const SDR_TUNED := Color(0.95, 0.18, 0.12, 0.85)
-const SDR_VALUE := Color(1.0, 0.7, 0.22)
-const SDR_CENTER := Color(0.4, 0.95, 0.45)
+## Its screens, faces of data/faces/.
+const SCOPE := "receiver_scope"
+const SDR := "radio_waterfall"
 ## The scope's own trace and its glass, until [method set_ink] says otherwise.
 const SCOPE_GLOW := Color(0.2863, 1.0, 0.3765)
 const SCOPE_GLASS := Color(0.0045, 0.02, 0.009)
-## How much of the glass's half height a full-scale trace reaches, and how bright the sweep before it still glows.
-const SCOPE_REACH := 0.9
-const SCOPE_AFTERGLOW := 0.3
 
 var _open: Array = []
 var _open_t0 := PackedFloat32Array()   # each stretch's start and end ([method build]): what a frame looks it up by
@@ -64,48 +43,30 @@ var _open_t1 := PackedFloat32Array()
 var _scope := Oscilloscope.new()
 var _scope_m: ShaderMaterial = null
 var _sdr := SdrWaterfall.new()
-var _ink := SCOPE_GLOW
-var _glass := SCOPE_GLASS
-var _scope_vp: SubViewport
-var _scope_face: _Screen
-var _sdr_vp: SubViewport
-var _sdr_face: _Screen
+var _scope_face: Faces.Shown
+var _sdr_face: Faces.Shown
 
 
 func mount(_st: SubViewport) -> void:
-	_scope_vp = _viewport(SCOPE_SIZE)
-	_scope_face = _Screen.new(self, false)
-	_scope_vp.add_child(_scope_face)
-	_sdr_vp = _viewport(SPECTRUM_SIZE)
-	_sdr_face = _Screen.new(self, true)
-	# the waterfall's cells crisp, as the program draws them
-	_sdr_face.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_sdr_vp.add_child(_sdr_face)
-
-
-func _viewport(size: Vector2i) -> SubViewport:
-	return Glass.canvas(self, size)
+	_scope_face = Faces.shown(self, Data.read("faces", SCOPE))
+	_sdr_face = Faces.shown(self, Data.read("faces", SDR))
 
 
 ## The scope's glass and the SDR screen's (null before it is mounted).
 func scope_texture() -> Texture2D:
-	return _scope_vp.get_texture() if _scope_vp != null else null
+	return _scope_face.texture() if _scope_face != null else null
 
 
 func sdr_texture() -> Texture2D:
-	return _sdr_vp.get_texture() if _sdr_vp != null else null
+	return _sdr_face.texture() if _sdr_face != null else null
 
 
 ## The scope's trace drawn in [param ink] (its glass tinted with it, [method Glass.tinted]) and how ([param mode]: `figure` or
 ## `sweep`).
 func set_ink(ink: Color, mode: String) -> void:
-	var glass := Glass.tinted(SCOPE_GLASS, SCOPE_GLOW, ink)
 	_scope.mode = mode
-	if ink == _ink and glass == _glass:
-		return
-	_ink = ink
-	_glass = glass
-	_redraw(_scope_vp, _scope_face)
+	if _scope_face != null:
+		_scope_face.fill({"ink": "#" + ink.to_html(), "glass": "#" + Glass.tinted(SCOPE_GLASS, SCOPE_GLOW, ink).to_html()})
 
 
 ## Where it is open, made again from the format's acts ([method Format.act_plan]) for desk number [param seed], each word's said
@@ -200,175 +161,27 @@ func storm_at(t: float) -> Dictionary:
 ## heard audio's bands where [param sdr] (an SDR stands on it); both dark with no [param power].
 func tick(t: float, heard: AudioFeatures, power: float, share: float, wait: bool, sdr: bool) -> void:
 	if _scope.tick(t, _open, heard, power, share, wait):
-		_scope_face.state = _scope.shown()
-		_redraw(_scope_vp, _scope_face)
+		_scope_face.fill(_scope.shown())
 	var bands := heard.bands if heard != null else PackedFloat32Array()
 	if sdr and _sdr.tick(t, _open, bands, power):
-		_sdr_face.state = {"tex": _sdr.texture, "top": _sdr.top(), "trace": _sdr.trace, "power": power}
-		_redraw(_sdr_vp, _sdr_face)
+		_sdr_face.fill({"fall": _sdr.texture, "newest": float(_sdr.top()) / float(SdrWaterfall.ROWS), "lit": 1.0 if power >= 0.5
+			else 0.0,
+			"line": Oscilloscope.across(_sdr.trace)})
+		_sdr_face.again()
 
 
-func _redraw(vp: SubViewport, face: Node2D) -> void:
-	if face != null:
-		face.queue_redraw()
-		vp.render_target_update_mode = SubViewport.UPDATE_ONCE
-
-
-## The scope: a dim grid, and the receiver's output on it as [Oscilloscope] draws it - a figure turning in depth, its beam
-## brightest where it moves slowest, the figures before it fading on the phosphor; or a sweep across the glass (its hiss a fine
-## thread, a pop a spike, a voice its own wave), the sweep before it fading. What is louder than the glass holds runs off it.
-func _draw_scope(c: CanvasItem, st: Dictionary) -> void:
-	var size := Vector2(SCOPE_SIZE)
-	c.draw_rect(Rect2(Vector2.ZERO, size), _glass)
-	for k in range(1, 8):
-		var x := size.x * float(k) / 8.0
-		c.draw_line(Vector2(x, 0), Vector2(x, size.y), Color(_ink, 0.12), 1.0)
-	for k in range(1, 6):
-		var y := size.y * float(k) / 6.0
-		c.draw_line(Vector2(0, y), Vector2(size.x, y), Color(_ink, 0.12), 1.0)
-	var lit := _ink.lightened(0.2)
-	if st.has("figure"):
-		var trails: Array = st.get("trails", [])
-		for k in range(mini(trails.size(), Oscilloscope.TRAILS.size()) - 1, -1, -1):
-			_beam(c, (trails[k] as Array)[0], (trails[k] as Array)[1], float(Oscilloscope.TRAILS[k]), lit)
-		_beam(c, st["figure"], st.get("glow", PackedFloat32Array()), 1.0, lit)
+## Act [param i]'s [param look] as this part works it out ([method AttentionPart.looks_for]): turned on, it is looked at until the
+## last word said over it is heard, and a second.
+func look_timed(i: int, look: Dictionary) -> void:
+	var plan := format.held_plan()
+	var a: Dictionary = plan.acts[i]
+	if String(a["kind"]) != "receiver":
 		return
-	for which: Variant in [["was", SCOPE_AFTERGLOW], ["trace", 0.9]]:
-		var v: PackedFloat32Array = st.get(which[0], PackedFloat32Array())
-		if v.size() < 2:
-			continue
-		var pts := PackedVector2Array()
-		pts.resize(v.size())
-		for i in v.size():
-			pts[i] = Vector2(size.x * float(i) / float(v.size() - 1), size.y * 0.5 * (1.0 - v[i] * SCOPE_REACH))
-		c.draw_polyline(pts, Color(lit, float(which[1])), 2.0, true)
+	var f: ReadingFollower = format.words_followed().get("follower")
+	var n := int(a["to"]) - 1
+	var heard := f.said1[n] if f != null and n >= 0 and n < f.said1.size() and f.said1[n] != ReadingFollower.NO_TIME else INF
+	look["t1"] = (heard if heard < INF else float(look["t0"]) + 3.0) + 1.0
 
-
-## A figure's [param points] (the glass's half height 1, its middle 0) drawn as the beam draws them on the scope's glass: each
-## as bright as [param glow] says, at [param fade] of it, in [param lit].
-func _beam(c: CanvasItem, points: PackedVector2Array, glow: PackedFloat32Array, fade: float, lit: Color) -> void:
-	if points.size() < 2:
-		return
-	var size := Vector2(SCOPE_SIZE)
-	var half := size.y * 0.5 * SCOPE_REACH
-	var pts := PackedVector2Array()
-	pts.resize(points.size())
-	var cols := PackedColorArray()
-	cols.resize(points.size())
-	for i in points.size():
-		pts[i] = size * 0.5 + Vector2(points[i].x, -points[i].y) * half
-		cols[i] = Color(lit, (glow[i] if i < glow.size() else 1.0) * fade)
-	c.draw_polyline_colors(pts, cols, 1.6, true)
-
-
-## The SDR screen, as a hobbyist's program draws it: a bar with the frequency tuned and the mode, the spectrum's line over a
-## grid of decibels with the passband shaded and the tuned frequency marked, the frequencies under it, and the waterfall
-## filling the rest - its newest row at the top ([method SdrWaterfall.top]), drawn down to the ring's end and on from its
-## start. Black with no power.
-func _draw_spectrum(c: CanvasItem, st: Dictionary) -> void:
-	var size := Vector2(SPECTRUM_SIZE)
-	if float(st.get("power", 1.0)) < 0.5:
-		c.draw_rect(Rect2(Vector2.ZERO, size), Color.BLACK)
-		return
-	var font := ThemeDB.fallback_font
-	c.draw_rect(Rect2(Vector2.ZERO, size), SDR_GROUND)
-	# the bar: the frequency, the mode and passband
-	c.draw_rect(Rect2(0, 0, size.x, SPECTRUM_BAR), SDR_BAR)
-	var mhz := SdrWaterfall.FREQ / 1e6
-	c.draw_string(font, Vector2(8, 18), "%.3f.000" % mhz, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color(0.88, 0.92, 0.96))
-	c.draw_string(font, Vector2(104, 18), "MHz", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, SDR_LABEL)
-	var mode := "AM   BW %.1fk" % (SPECTRUM_PASS * 2.0 / 1000.0)
-	c.draw_string(font, Vector2(size.x - 8 - font.get_string_size(mode, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x, 17), mode,
-		HORIZONTAL_ALIGNMENT_LEFT, -1, 12, SDR_VALUE)
-	# the spectrum: a grid of decibels and frequencies, the passband shaded, the tuned frequency's mark, the line
-	var plot := Rect2(0, SPECTRUM_BAR, size.x, SPECTRUM_PLOT)
-	c.draw_rect(plot, SDR_PLOT)
-	var x_of := func(hz: float) -> float: return (hz / SdrWaterfall.SPAN + 0.5) * size.x
-	var pass0: float = x_of.call(-SPECTRUM_PASS)
-	c.draw_rect(Rect2(pass0, plot.position.y, float(x_of.call(SPECTRUM_PASS)) - pass0, plot.size.y), Color(1, 1, 1, 0.05))
-	var db := -40.0
-	while db > SdrWaterfall.DB_LOW:
-		var y := plot.end.y - (db - SdrWaterfall.DB_LOW) / (SdrWaterfall.DB_HIGH - SdrWaterfall.DB_LOW) * plot.size.y
-		c.draw_line(Vector2(0, y), Vector2(size.x, y), SDR_GRID, 1.0)
-		c.draw_string(font, Vector2(4, y - 2), "%d dB" % int(db), HORIZONTAL_ALIGNMENT_LEFT, -1, 10, SDR_LABEL)
-		db -= 20.0
-	for hz: Variant in SPECTRUM_TICKS:
-		var x: float = x_of.call(float(hz))
-		c.draw_line(Vector2(x, plot.position.y), Vector2(x, plot.end.y), SDR_GRID, 1.0)
-	var trace: PackedFloat32Array = st.get("trace", PackedFloat32Array())
-	if trace.size() == SdrWaterfall.COLS:
-		var pts := PackedVector2Array()
-		pts.resize(trace.size())
-		for k in trace.size():
-			pts[k] = Vector2((float(k) + 0.5) / float(trace.size()) * size.x, plot.end.y - trace[k] * plot.size.y)
-		c.draw_polyline(pts, SDR_LINE, 1.5, true)
-	c.draw_line(Vector2(size.x * 0.5, plot.position.y), Vector2(size.x * 0.5, plot.end.y), SDR_TUNED, 1.0)
-	# the scale of frequencies
-	var scale_y := plot.end.y
-	c.draw_rect(Rect2(0, scale_y, size.x, SPECTRUM_SCALE), SDR_GROUND)
-	for hz: Variant in SPECTRUM_TICKS:
-		var x: float = x_of.call(float(hz))
-		var label := "%.3f" % ((SdrWaterfall.FREQ + float(hz)) / 1e6)
-		var w := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
-		c.draw_line(Vector2(x, scale_y), Vector2(x, scale_y + 3), SDR_LABEL, 1.0)
-		c.draw_string(font, Vector2(clampf(x - w * 0.5, 2.0, size.x - w - 2.0), scale_y + 13), label, HORIZONTAL_ALIGNMENT_LEFT,
-			-1, 11,
-			SDR_CENTER if is_zero_approx(float(hz)) else SDR_LABEL)
-	# the waterfall, newest at the top: the ring from its newest row to its end, then on from its start
-	var tex: Texture2D = st.get("tex")
-	if tex == null:
-		return
-	var wf := Rect2(0, scale_y + SPECTRUM_SCALE, size.x, size.y - scale_y - SPECTRUM_SCALE)
-	var rows := float(SdrWaterfall.ROWS)
-	var top := int(st.get("top", 0))
-	var first := float(SdrWaterfall.ROWS - top)
-	var row_h := wf.size.y / rows
-	c.draw_texture_rect_region(tex, Rect2(wf.position, Vector2(wf.size.x, first * row_h)),
-		Rect2(0, top, SdrWaterfall.COLS, first))
-	if top > 0:
-		c.draw_texture_rect_region(tex, Rect2(wf.position.x, wf.position.y + first * row_h, wf.size.x, float(top) * row_h),
-			Rect2(0, 0, SdrWaterfall.COLS, top))
-
-
-## A screen, drawn by the receiver.
-class _Screen extends Node2D:
-	var receiver: ReceiverPart
-	var sdr := false
-	var state := {}
-
-	func _init(r: ReceiverPart, s: bool) -> void:
-		receiver = r
-		sdr = s
-
-	func _draw() -> void:
-		if sdr:
-			receiver._draw_spectrum(self, state)
-		else:
-			receiver._draw_scope(self, state)
-
-
-## When the eye turns to the receiver for act [param i] ([method Format.part_looks]): while it plays a storm (unless `unwatched`),
-## and while a voice comes in on it, to a beat past its last word.
-func looks_for(i: int, spot: Callable) -> Array:
-	var plan := format.act_plan() if format != null else {}
-	var acts: Array = plan.get("acts", [])
-	var t0s: PackedFloat32Array = plan.get("t0", PackedFloat32Array())
-	var sps: PackedFloat32Array = plan.get("sp", PackedFloat32Array())
-	if i >= acts.size() or t0s[i] == INF:
-		return []
-	var a: Dictionary = acts[i]
-	var t := t0s[i]
-	var e := t + float(a["len"]) / sps[i]
-	match String(a["kind"]):
-		"static":
-			return [] if bool(a.get("unwatched", false)) else [{"t0": t, "t1": e + 0.8, "spot": spot.call("receiver", 0.0)}]
-		"receiver":
-			var f: ReadingFollower = format.words_followed().get("follower")
-			var n := int(a["to"]) - 1
-			var heard := f.said1[n] if f != null and n >= 0 and n < f.said1.size() and f.said1[n] != ReadingFollower.NO_TIME \
-				else INF
-			return [{"t0": t, "t1": (heard if heard < INF else t + 3.0) + 1.0, "spot": spot.call("receiver", 0.0)}]
-	return []
 
 ## The set stood: its glass bound to its thing's face ([Glass]).
 func stood(on: Dictionary) -> void:
@@ -470,13 +283,6 @@ func settings_changed() -> void:
 
 var _settings_taken := false
 var _role := ""
-
-## What act [param a] turns the eye to (a spot's key), "" for one not its own: the receiver, for its static or a voice through it,
-## unless unwatched.
-func look_key(a: Dictionary) -> String:
-	if String(a["kind"]) in ["static", "receiver"]:
-		return "" if bool(a.get(ScriptWalk.UNWATCHED, false)) else "receiver"
-	return ""
 
 
 var _seed := 1

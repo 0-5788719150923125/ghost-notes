@@ -36,7 +36,28 @@ const FIELDS := {
 		"blurb": "A look that leaves nothing behind goes straight on only to what begins within this long after it."},
 	"read": {"label": "Read", "type": "list", "of": {"type": "key"}, "default": [],
 		"blurb": "The kinds of look the eye turns to to read (words on a screen, a message): always taken."},
+	"acts": {"label": "Acts", "type": "map", "default": {}, "of": TURN,
+		"blurb": "Each act that turns the eye, by its kind -> where to and for how long ([constant TURN])."},
 }
+
+## Where an act turns the eye and for how long: from its start to its end and `after`, unless the part whose act it is says
+## otherwise ([method looks_for]).
+const TURN := {"type": "record", "fields": {
+	"spot": {"type": "key", "default": "", "blurb": "The spot of the set's it turns to ([method spot_of])."},
+	"names": {"type": "key", "default": "",
+		"blurb": "The act's field naming the spot; with `spot`, which of those it is (a phone by its label)."},
+	"lens": {"type": "degrees", "default": 0.0, "blurb": "How wide a close spot's lens is; 0 the spot's own."},
+	"after": {"type": "seconds", "default": 0.0, "blurb": "How long past its act the eye stays."},
+	"linger": {"type": "seconds",
+		"blurb": "How long after the look the eye waits before the whole view; `home_after` where it says none."},
+	"stays": {"type": "toggle", "default": false, "blurb": "The eye stays until something else turns it."},
+	"leaves": {"type": "toggle", "default": false, "blurb": "It leaves nothing behind to look at ([method settle])."},
+	"when": {"type": "key", "default": "", "blurb": "Only an act that has this set turns the eye."},
+	"unless": {"type": "key", "default": "", "blurb": "...and one that has this set does not."},
+	"but": {"type": "list", "of": {"type": "key"}, "default": [], "blurb": "With `names`: the spots it is not turned to for."},
+	"if_there": {"type": "toggle", "default": false,
+		"blurb": "Nothing is turned to where the set has no such spot, rather than the whole view."},
+}}
 
 ## The looks as settled ([method settle]), in order, and the whole view the eye rests on; none until the format hands them.
 var looks: Array = []
@@ -60,15 +81,54 @@ func look_at(settled: Array, whole: Dictionary) -> void:
 
 
 ## When the eye turns for act [param i] ([method Format.part_looks]): a `look` act (`at`, a spot's key) turns it there on purpose
-## and it stays until something else turns it; one naming no spot there is turns it to the whole view.
+## and it stays until something else turns it; one naming no spot there is turns it to the whole view. Any other by its row of
+## `acts`, the part whose act it is changing what it works out for itself - when the look ends, what it is held for (its
+## `look_timed(i, look)`, the look changed in place).
 func looks_for(i: int, spot: Callable) -> Array:
-	var plan := format.act_plan() if format != null else {}
-	var acts: Array = plan.get("acts", [])
-	var t0s: PackedFloat32Array = plan.get("t0", PackedFloat32Array())
-	if i >= acts.size() or t0s[i] == INF or String((acts[i] as Dictionary)["kind"]) != "look":
+	var plan := format.held_plan() if format != null else null
+	if plan == null or i >= plan.acts.size() or i >= plan.t0.size() or plan.t0[i] == INF:
 		return []
-	var at: Dictionary = spot.call(String((acts[i] as Dictionary)["at"]), -1.0)
-	return [{"t0": t0s[i], "t1": INF, "spot": at if not at.is_empty() else spot.call("home", 0.0), "sticky": true}]
+	var a: Dictionary = plan.acts[i]
+	var t := plan.t0[i]
+	if String(a["kind"]) == "look":
+		var there: Dictionary = spot.call(String(a["at"]), -1.0)
+		return [{"t0": t, "t1": INF, "spot": there if not there.is_empty() else spot.call("home", 0.0), "sticky": true}]
+	var row := _turn_of(a)
+	if row.is_empty():
+		return []
+	var key := " ".join(PackedStringArray([row["spot"], a[row["names"]] if not String(row["names"]).is_empty()
+		else ""])).strip_edges()
+	var at: Dictionary = spot.call(key, -1.0 if bool(row["if_there"]) else float(row["lens"]))
+	if at.is_empty():
+		return []
+	var look := {"t0": t, "t1": INF if bool(row["stays"]) else t + float(a["len"]) / plan.sp[i] + float(row["after"]), "spot": at}
+	if bool(row["stays"]):
+		look["sticky"] = true
+	if bool(row["leaves"]):
+		look["leaves"] = true
+	if row.get("linger") != null:
+		look["linger"] = float(row["linger"])
+	for p in format.parts:
+		if p.has_method("look_timed"):
+			p.call("look_timed", i, look)
+	return [look]
+
+
+var _turns := {}                 # an act's kind -> its row of `acts`, the defaults laid in
+
+
+## Act [param a]'s row of `acts`, {} where it turns the eye to nothing.
+func _turn_of(a: Dictionary) -> Dictionary:
+	var kind := String(a["kind"])
+	if not _turns.has(kind):
+		var rows: Dictionary = setting("acts")
+		_turns[kind] = Schema.filled(rows[kind], TURN) if rows.has(kind) else {}
+	var row: Dictionary = _turns[kind]
+	if row.is_empty() or (not String(row["when"]).is_empty() and not bool(a.get(row["when"], false))) \
+			or (not String(row["unless"]).is_empty() and bool(a.get(row["unless"], false))) \
+			or (row["but"] as Array).has(String(a.get(row["names"], ""))):
+		return {}
+	return row
 
 
 ## The eye put where it is wanted at once, next frame, never eased there (the show jumped, or came up out of the black).
@@ -215,6 +275,7 @@ func _take_settings() -> void:
 
 
 func settings_changed() -> void:
+	_turns = {}
 	_settings_seen = null
 
 
@@ -283,17 +344,20 @@ func _taken(attn: Array) -> Array:
 	return out
 
 
-## What act [param a] turns the eye to: where a `look` turns it, else the first part's (its `look_key(a)`), else the format's own,
-## "" for nothing.
+## What act [param a] turns the eye to: where a `look` turns it, else its row of `acts` (the spot, or the one it names), else the
+## first part's (its `look_key(a)`); "" for nothing.
 func look_key(a: Dictionary) -> String:
 	if String(a["kind"]) == "look":
 		return String(a["at"])
+	var row := _turn_of(a)
+	if not row.is_empty():
+		return String(row["spot"]) if not String(row["spot"]).is_empty() else String(a[row["names"]])
 	for p in format.parts:
 		if p != self and p.has_method("look_key"):
 			var k := String(p.call("look_key", a))
 			if not k.is_empty():
 				return k
-	return String(format.call("look_key", a)) if format.has_method("look_key") else ""
+	return ""
 
 
 ## The next act after act [param i] that turns the eye ([method look_key]), in the script's order: -1 for none.

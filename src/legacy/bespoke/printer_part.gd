@@ -19,25 +19,23 @@ const LINE := 0.42
 const FEED := 0.8
 ## The share of a line's seconds the head takes going across; the rest feeds the paper a line.
 const ACROSS := 0.82
-## The paper's printed side (px), a printed line's height on it, and the lines a panel holds between perforations.
-const PAPER_SIZE := Vector2i(768, 3584)
-const PAPER_LINE := 15.0
+## The paper's printed side (data/faces/), the lines a panel holds between its perforations, the most its picture shows, and how
+## many panels that is.
+const PAPER := "continuous_paper"
 const PAPER_FOLD := 38
+const PAPER_LINES := 240
+const PAPER_SHEETS := 3584.0 / (15.0 * 38.0)
 
-var _vp: SubViewport
-var _face: _Paper
-var _font: Font
+var _paper: Faces.Shown
 
 
 func mount(_st: SubViewport) -> void:
-	_font = Fonts.face("typed")
-	_face = _Paper.new(self)
-	_vp = Glass.canvas(self, PAPER_SIZE, _face)
+	_paper = Faces.shown(self, Data.read("faces", PAPER))
 
 
 ## The paper's printed side (null before it is mounted).
 func texture() -> Texture2D:
-	return _vp.get_texture() if _vp != null else null
+	return _paper.texture() if _paper != null else null
 
 
 ## The printer at [param t] from the format's acts ([method Format.act_plan]): `{lines, partial, feed, head}` - every print's
@@ -124,70 +122,10 @@ func _index(acts: Array) -> void:
 		_ix_lines[i] = a["lines"] if printing else PackedStringArray()
 
 
-## The paper drawn as [param st] ([method state_at]) has it, [param fed] lines of it come out of the slot, only when that changed.
-func show(st: Dictionary, fed: float) -> void:
-	var s := State.new()
-	s.lines = st["lines"]
-	s.partial = st["partial"]
-	s.feed = st["feed"]
-	_show(s, fed)
-
-
+## The paper drawn as [param st] has it, [param fed] lines of it come out of the slot: again only where that changed.
 func _show(st: State, fed: float) -> void:
-	if _face == null:
-		return
-	var now := {"lines": st.lines, "partial": st.partial, "feed": st.feed, "fed": fed}
-	if now == _face.state:
-		return
-	_face.state = now
-	_face.queue_redraw()
-	_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
-
-
-## The paper as it lies from the slot (the picture's foot) back along itself: continuous paper, sprocket holes down both edges and
-## a perforation every panel ([constant PAPER_FOLD] lines), each where `fed` lines of feeding have brought it; the lines printed,
-## the newest nearest the slot, each older line further along as the paper fed.
-func _draw_paper(c: CanvasItem, st: Dictionary) -> void:
-	var size := Vector2(PAPER_SIZE)
-	c.draw_rect(Rect2(Vector2.ZERO, size), Color(0.93, 0.92, 0.87))
-	var shift := float(st.get("feed", 0.0)) * PAPER_LINE
-	var fed := float(st.get("fed", 0.0)) * PAPER_LINE
-	var fold := PAPER_LINE * float(PAPER_FOLD)
-	var hole := fold / 22.0
-	var y := size.y - fposmod(fed, hole)
-	while y > 8.0:
-		for x: Variant in [16.0, size.x - 16.0]:
-			c.draw_circle(Vector2(x, y), 5.5, Color(0.18, 0.17, 0.15))
-		y -= hole
-	c.draw_line(Vector2(32, 0), Vector2(32, size.y), Color(0.75, 0.74, 0.7), 1.0)
-	c.draw_line(Vector2(size.x - 32, 0), Vector2(size.x - 32, size.y), Color(0.75, 0.74, 0.7), 1.0)
-	var fy := size.y - fposmod(fed, fold)
-	while fy > 0.0:
-		c.draw_dashed_line(Vector2(0, fy), Vector2(size.x, fy), Color(0.7, 0.69, 0.65), 1.0, 4.0)
-		fy -= fold
-	var lines: PackedStringArray = st.get("lines", PackedStringArray())
-	var ink := Color(0.12, 0.13, 0.2, 0.88)
-	var partial := String(st.get("partial", ""))
-	var yy := size.y - 10.0 - shift
-	if not partial.is_empty():
-		c.draw_string(_font, Vector2(44, yy), partial, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, ink)
-	for k in range(lines.size() - 1, -1, -1):
-		yy -= PAPER_LINE
-		if yy < 24.0:
-			break
-		c.draw_string(_font, Vector2(44, yy), String(lines[k]), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, ink)
-
-
-## The paper, drawn by the printer.
-class _Paper extends Node2D:
-	var printer: PrinterPart
-	var state := {}
-
-	func _init(p: PrinterPart) -> void:
-		printer = p
-
-	func _draw() -> void:
-		printer._draw_paper(self, state)
+	if _paper != null:
+		_paper.fill({"lines": Array(st.lines.slice(-PAPER_LINES)), "printing": st.partial, "feed": st.feed, "fed": fed})
 
 
 ## What it is heard doing: each print's head screeching across and its paper fed, from where its thing stands - its own
@@ -206,20 +144,6 @@ func sounds() -> Array:
 				"lines": (a["lines"] as PackedStringArray).size(), "lead": LEAD, "line": LINE, "feed": FEED,
 				"at": at})
 	return out
-
-
-## When the eye turns to the printer for act [param i] ([method Format.part_looks]): while it prints, and a beat.
-func looks_for(i: int, spot: Callable) -> Array:
-	var plan := format.act_plan() if format != null else {}
-	var acts: Array = plan.get("acts", [])
-	var t0s: PackedFloat32Array = plan.get("t0", PackedFloat32Array())
-	var sps: PackedFloat32Array = plan.get("sp", PackedFloat32Array())
-	if i >= acts.size() or t0s[i] == INF:
-		return []
-	var a: Dictionary = acts[i]
-	var t := t0s[i]
-	var e := t + float(a["len"]) / sps[i]
-	return [{"t0": t, "t1": e + 0.8, "spot": spot.call(String(setting("role")), 0.0)}] if String(a["kind"]) == "print" else []
 
 
 # --- in a script ([ScriptWalk]) -----------------------------------------------------------------------------------------------
@@ -307,7 +231,3 @@ func pose(t: float) -> void:
 	var line := _sheet.y / float(PAPER_FOLD)
 	var fed := float(_feed_paper.call((float(st.lines.size()) + st.feed) * line))
 	_show(st, fed / line)
-
-## What act [param a] turns the eye to (a spot's key), "" for one not its own: the printer, for what it prints.
-func look_key(a: Dictionary) -> String:
-	return "printer" if String(a["kind"]) == "print" else ""

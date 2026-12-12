@@ -1,0 +1,15 @@
+{"label": "Phone screen",
+	"blurb": "A pocket phone's one-color screen: its signal and battery over whatever words its owner puts on it; dark asleep.",
+	"size": [300, 368],
+	"layers": [
+		{"kind": "shapes", "unit": 1.5,
+			"takes": {"awake": 0, "ruled": 0, "ink": "#0a0f08",
+				"rows": [{"said": "", "x": 100, "y": 98, "px": 30, "middle": 0.5, "room": 0}]},
+			"shapes": [{"shape": "box", "span": ["w", "h"], "color": "#141a12", "color_to": "#9ec780", "mix": "awake"},
+				{"shape": "box", "many": 4, "at": ["10 + 9 * i", "30 - 5 * i"], "span": [6, "6 + 5 * i"], "color": "ink",
+					"alpha": "awake"},
+				{"shape": "box", "at": [156, 14], "span": [32, 16], "fill": false, "width": 2, "color": "ink", "alpha": "awake"},
+				{"shape": "box", "at": [160, 18], "span": [20, 8], "color": "ink", "alpha": "awake"},
+				{"shape": "line", "at": [8, 74], "to": [192, 74], "width": 2, "color": "ink", "alpha": "ruled"},
+				{"shape": "words", "each": "rows", "at": ["x", "y"], "says": "said", "size": "px", "lean": "middle",
+					"wide": "room", "lines": 4, "color": "ink"}]}]}

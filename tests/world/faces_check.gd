@@ -14,6 +14,9 @@ extends "res://tests/check_case.gd"
 ##   digit at LAND of its flap;
 ## - a second face, not a clock (tests/fixtures/faces/counter.json and its .hook, three wheels rolling with a count): its right
 ##   wheel stands between digits on a fraction, its middle wheel stays while the right turns 5 to 6 and rolls as it passes 9.
+## - shapes drawn from rows ([FaceShapes]): four bars light the four quarters their formula says and the gaps between stay
+##   clear; filled with another count it is drawn again (control: filled with what it holds, and by a name it does not take, it
+##   is the same picture).
 ##
 ##   tests/run_quiet.sh faces_check
 ##
@@ -48,6 +51,22 @@ func _run() -> void:
 	_ok(mid_on.r > 0.9 and mid_on.g < 0.1 and off.get_pixel(W / 2, H / 2).r < 0.1,
 		"a state read by name: on, red (%s); off, dark" % str(mid_on))
 	_ok(other.get_data() == off.get_data(), "control: a state the face does not read changes nothing")
+
+	var bars := {"size": [W, H], "layers": [{"kind": "shapes", "takes": {"lit": 4}, "shapes": [
+		{"shape": "box", "many": "lit", "at": ["i * w / 4", 0], "span": ["w / 8", "h"]}]}]}
+	var b4 := Faces.shown(root, bars)
+	await _frames(3)
+	var four := b4.texture().get_image()
+	b4.fill({"lit": 4, "tall": 9})
+	await _frames(3)
+	var same := b4.texture().get_image()
+	b4.fill({"lit": 2})
+	await _frames(3)
+	var two := b4.texture().get_image()
+	_ok(_lit(four, 0, W / 8) > 0.99 and _lit(four, W / 8 + 1, W / 4) == 0.0 and _lit(four, W * 3 / 4, W * 7 / 8) > 0.99,
+		"shapes: four bars where their formula says, nothing between them")
+	_ok(_lit(two, W / 4, W * 3 / 8) > 0.99 and _lit(two, W / 2, W) == 0.0, "filled with a count of two, two are drawn")
+	_ok(same.get_data() == four.get_data(), "control: filled with what it holds, the same picture")
 
 	var plain := {"size": [W, H], "layers": [WORDS]}
 	var p := await _shot(plain, 0.0, {})
@@ -148,3 +167,8 @@ func _rows_alike(a: Image, b: Image, r: Rect2i) -> float:
 				break
 		same += 1 if alike else 0
 	return float(same) / float(maxi(r.size.y, 1))
+
+
+func _frames(n: int) -> void:
+	for _i in n:
+		await process_frame

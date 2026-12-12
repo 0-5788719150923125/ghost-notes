@@ -1,11 +1,11 @@
 extends Window
 class_name EpisodeScript
 
-## EpisodeScript - an episode's script, read and edited (the Episode card's Script…): every word as it was made, its table marks
-## each saying what it is (a picture its name and what it shows, a throw what came of it, [method TableProducer.readable_script]),
-## highlighted as a note's words are ([ScriptHighlighter]), every mark one click away beside it as the Brief has them
-## ([MarkPalette]), found and replaced in ([FindBar]), and talked over with a writer
-## (Refine…, [TextRefine], [WriterChat]) who changes it here as the author watches.
+## EpisodeScript - an episode's script, read and edited (its first lines on the Episode card, clicked): every word as it was made,
+## its table marks each saying what it is (a picture its name and what it shows, a throw what came of it, [method
+## TableProducer.readable_script]), highlighted as a note's words are ([ScriptHighlighter]), every mark one click away beside it
+## as the Brief has them ([MarkPalette]), found and replaced in ([FindBar]), and talked over with a writer (Refine…, [TextRefine],
+## [WriterChat]) who changes it here as the author watches.
 ##
 ## IT SAVES ITSELF, as every text in the app does: a moment after a change stops - a hand's or the writer's - it is written back
 ## ([QuietSave], [method TableProducer.write_script], its [SaveMark] in the foot): the passages changed here, and only those,
@@ -20,6 +20,9 @@ class_name EpisodeScript
 ## set and what each takes, the show's sounds, where the eyes go: [method TableProducer.writer_rules]), and after each change it
 ## makes, what in the marks would not play as written ([method TableProducer.script_faults]). The conversation is kept in the
 ## episode's folder.
+##
+## Under the words, the versions the script has had ([TextVersions]): each as what has changed since, the one stopped on made the
+## episode's as the window is left - where the show still makes the moves it is marked with, else it is refused and said.
 ##
 ## Done, the window's close and the window going away write what waits at once ([method _leave]); a write refused keeps the
 ## window open, and Done again leaves without it.
@@ -39,6 +42,7 @@ var _palette: MarkPalette
 var _chat: WriterChat = null
 var _refine: TextRefine = null
 var _quiet: QuietSave = null
+var _versions: TextVersions = null
 var _refused := ""              # the text as it was when leaving found its write refused: Done again leaves it unsaved
 var _base := ""                 # the script as it was last read or written here: what a save tells apart as changed
 
@@ -83,11 +87,17 @@ func _init() -> void:
 	split.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	col.add_child(split)
 	var stack := _find.stack()
-	stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	split.add_child(stack)
+	_versions = TextVersions.new(_text, stack, _find, "table")
+	split.add_child(_versions.column())
 	_palette = MarkPalette.made(_text, "table")
 	split.add_child(_palette)
 	_text.text_changed.connect(func() -> void: _palette.take_text(_text.text))
+	_versions.list = _past
+	_versions.keep = func() -> String: return "" if producer == null or _quiet.flush() else _quiet.refused
+	_versions.refused = func(why: String) -> void:
+		_said.text = "That version is not taken: " + why
+		_said.visible = true
+	focus_exited.connect(func() -> void: _versions.stop())
 	_under = Label.new()
 	_under.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_under.add_theme_font_size_override("font_size", 12)
@@ -147,11 +157,27 @@ func open_on(ep: TableEpisode, p: TableProducer, over: Node) -> void:
 	_say_under()
 	TextField.pop_up(self, over, Vector2(0.82, 0.82))
 	_text.grab_focus()
+	_versions.look()
+
+
+## The script's versions from the history, each as this window reads one.
+func _past() -> Array:
+	var ep := episode
+	var p := producer
+	var place := History.place_in(ep.dir)
+	if place.is_empty():
+		return []
+	var got: Array = await History.versions(place.path_join("script.md"), ep.read_text("script"))
+	for v: Dictionary in got:
+		v["text"] = p.readable_script(String(v["text"]))
+	return got
 
 
 ## Done or the window's close: what changed saved, then closed - or, where the save is refused, left open saying why, and closed
 ## unsaved on the next.
 func _leave() -> void:
+	if not _versions.stop().is_empty():
+		return
 	if _text.text == _refused or producer == null or _quiet.flush():
 		hide()
 		return
@@ -250,6 +276,7 @@ func _open_refine(button: BaseButton = null) -> void:
 func _exit_tree() -> void:
 	# (the window going away with the note or its card: what changed is kept, as Done keeps it)
 	if _quiet != null and _text.text != _refused and producer != null:
+		_versions.stop()
 		_quiet.flush()
 	if _chat != null:
 		_chat.let_go()

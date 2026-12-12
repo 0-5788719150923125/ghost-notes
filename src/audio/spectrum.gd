@@ -134,6 +134,13 @@ var _conductor_owner: WeakRef = null
 ## Pause stops all of show time: the player, the held lead-in and the tail. The Director, scenes,
 ## media and karaoke advance by this clock, so they stop with it.
 var paused := false
+## How far the picture has been walked from where the paused show was left ([method step_frames]; seconds, either way): the
+## clock every picture reads ([member current]) is there, the sound and what is heard of it stay where they were. 0 while it
+## plays. Whatever sets its own count of what was heard against the clock takes this off it ([method mixed_time]).
+var stepped := 0.0
+var _stepping := false          # a paused show walked by the frame, until it plays or is sought
+## A frame of a walk: an export's at its usual quality.
+const STEP_FPS := 60.0
 ## Waiting, not paused ([method set_waiting]): show time held where it is while something the picture
 ## draws catches up (a table's physics baked on a thread of its own, behind a live reading). The player
 ## and the bookends stop as for a pause; the transport still says playing; a pause and a wait are each
@@ -183,7 +190,7 @@ static func paced(place: float, since: float, was: float, length := 0.0) -> floa
 func mixed_time() -> float:
 	if _has_audio and _player != null and _player.playing and virtual_clock < 0.0 and not render_clock:
 		return _clock_offset() + _player.get_playback_position()
-	return current.time
+	return current.time - stepped
 
 
 ## A difference of two counts read one after the other ([param said]) against the one held: [param held] still where it is
@@ -430,7 +437,7 @@ func seekable() -> bool:
 ## and `length`).
 func scrub_position() -> float:
 	var h := _hook("position")
-	return float(h.call()) if h.is_valid() else current.time
+	return float(h.call()) + stepped if h.is_valid() else current.time
 
 
 func scrub_length() -> float:
@@ -446,6 +453,7 @@ func scrub_length() -> float:
 ## the scene that is up ([Echo] pulls it back toward the content as a drift). A WRITTEN storyboard is where it is told to be: the
 ## [Director] hears [signal sought] and plays the entry at that moment up to it.
 func seek(t: float) -> void:
+	_let_step()
 	sought.emit(t)
 	var h := _hook("seek")
 	if h.is_valid():
@@ -526,8 +534,48 @@ func replay() -> void:
 ## caller finds no room to push more audio until it resumes.
 func set_paused(on: bool) -> void:
 	paused = on
+	if not on and _stepping:
+		var at := current.time
+		_let_step()
+		# (a file goes on from the frame walked to; a stream's sound is already made, and goes on from where it was paused)
+		seek_file(at)
 	if _player != null:
 		_player.stream_paused = on or not _waits.is_empty()
+
+
+## Whether a paused show is being walked by the frame ([method step_frames]).
+func stepping() -> bool:
+	return _stepping
+
+
+## The paused picture walked [param n] frames of [constant STEP_FPS], back where it is below 0, onto a whole one: from the
+## show's start to its end, and no further ahead than a stream's sound is made. A conductor with a clock of its own (a clip
+## being masked) is sought there instead. Nothing while the show plays.
+func step_frames(n: int) -> void:
+	if not timed() or transport_playing() or nested or render_clock or virtual_clock >= 0.0:
+		return
+	if not paused:
+		if seekable():
+			seek(clampf(scrub_position() + float(n) / STEP_FPS, 0.0, scrub_length()))
+		return
+	var was := _last_time + stepped
+	var most := INF
+	var total := scrub_length()
+	if total > 0.0:
+		most = maxf(total - (scrub_position() - stepped), 0.0)
+	var made := _hook("ahead")
+	if made.is_valid() and float(made.call()) >= 0.0:
+		most = minf(most, float(made.call()))
+	var to := (roundf(was * STEP_FPS) + float(n)) / STEP_FPS
+	stepped = clampf(to - _last_time, -_last_time, most)
+	_stepping = true
+	if _last_time + stepped < was:
+		sought.emit(_last_time + stepped)
+
+
+func _let_step() -> void:
+	stepped = 0.0
+	_stepping = false
 
 
 ## Show time held for [param who] while [param on]: what the picture needs and has not got yet ([member
@@ -592,7 +640,7 @@ func ready_ahead() -> float:
 		var a := float(h.call())
 		if a >= 0.0:
 			said = true
-			least = a
+			least = maxf(a - stepped, 0.0)
 	for k: Variant in _ready_of:
 		said = true
 		least = minf(least, float(_ready_of[k]))
@@ -725,6 +773,7 @@ func transport_toggle() -> void:
 ## Stop playback and reset to a clean, songless state, so the next begin() starts fresh.
 func stop() -> void:
 	paused = false
+	_let_step()
 	_waits = {}
 	known = {}
 	_free_on = false
@@ -1036,6 +1085,12 @@ func _process(delta: float) -> void:
 		f.time = _idle_time
 		# bands stay zero; scenes idle-animate on f.time
 	_last_time = f.time
+	if _stepping:
+		f.time += stepped
+		var heard_at := f.time - _clock_offset()
+		if _baked and heard_at >= 0.0 and heard_at < _content_length():
+			_fill_bands_baked(f)
+			_hear(f, heard_at)
 	if fade_audio:
 		_apply_bookend_gain(f.time)
 

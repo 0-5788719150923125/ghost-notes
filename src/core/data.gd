@@ -40,6 +40,8 @@ const KINDS := {
 	"laws": {"dir": "res://data/laws", "schema": "res://src/world/group_laws.gd", "why": "authored"},
 	"bends": {"dir": "res://data/bends", "schema": "res://src/world/sheet.gd", "why": "authored"},
 	"faces": {"dir": "res://data/faces", "schema": "res://src/world/faces.gd", "why": "authored"},
+	"parts": {"dir": "res://data/parts", "schema": "res://src/format/format_part.gd", "constant": "ROWS", "why": "authored"},
+	"forms": {"dir": "res://data/forms", "schema": "res://src/ui/schema_form.gd", "constant": "ROWS", "why": "catalog"},
 	"grids": {"dir": "res://data/grids", "schema": "res://src/world/text_grid.gd", "why": "authored"},
 }
 ## Where the words agents read are kept: their files are the catalog `rules` (`group/role`).

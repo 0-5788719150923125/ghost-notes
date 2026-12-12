@@ -367,16 +367,11 @@ static func assemble(definition: Dictionary, f: Format = null) -> Format:
 	var catalogs := Data.catalogs(true)
 	for entry: Variant in definition.get("parts", []):
 		var named := String((entry as Dictionary).get("part", "")) if entry is Dictionary else ""
-		var path := FormatPart.script_of(named)
-		var script: Script = load(path) if not path.is_empty() and ResourceLoader.exists(path) else null
-		var made: Variant = (script as GDScript).new() if script != null and script.can_instantiate() else null
-		if not (made is FormatPart):
+		var part := FormatPart.of_key(named)
+		if part == null:
 			_unknown("part", named)
-			if made is Node:
-				(made as Node).free()
 			continue
-		var part: FormatPart = made
-		var rows: Dictionary = script.get_script_constant_map().get("FIELDS", {})
+		var rows := part.fields
 		var told: Dictionary = (entry as Dictionary).get("settings", {}) if (entry as Dictionary).get("settings") is Dictionary \
 			else {}
 		for problem: String in Schema.problems(told, {"type": "record", "fields": rows}, "%s parts[%s]" % [
@@ -403,12 +398,11 @@ static func problems() -> PackedStringArray:
 	for key: String in REGISTRY:
 		for entry: Variant in (REGISTRY[key] as Dictionary).get("parts", []):
 			var named := String((entry as Dictionary).get("part", ""))
-			var script := load(FormatPart.script_of(named)) as Script if not FormatPart.script_of(named).is_empty() else null
-			if script == null:
+			if not FormatPart.is_part(named):
 				out.append("data/formats/%s.json names the part '%s', which is none" % [key, named])
 				continue
 			out.append_array(Schema.problems((entry as Dictionary).get("settings", {}), {"type": "record",
-				"fields": script.get_script_constant_map().get("FIELDS", {})}, "data/formats/%s.json parts[%s]" % [key, named],
+				"fields": FormatPart.fields_of(named)}, "data/formats/%s.json parts[%s]" % [key, named],
 				catalogs))
 	return out
 
@@ -513,6 +507,7 @@ func use_part(key: String, made: FormatPart) -> void:
 	made.format = self
 	made.settings = old.settings.duplicate(true)
 	made.defined = old.defined.duplicate(true)
+	made.fields = (made.get_script() as Script).get_script_constant_map().get("FIELDS", {})
 	parts[parts.find(old)] = made
 	# (the one replaced leaves first, or the tree renames the new one and it is no longer found by its key)
 	var at := old.get_index()
@@ -539,9 +534,7 @@ static func note_rows(key: String) -> Array:
 	var out: Array = []
 	for entry: Variant in (REGISTRY.get(key, {}) as Dictionary).get("parts", []):
 		var named := String((entry as Dictionary).get("part", "")) if entry is Dictionary else ""
-		var path := FormatPart.script_of(named)
-		var script: Script = load(path) if not path.is_empty() and ResourceLoader.exists(path) else null
-		var rows: Dictionary = script.get_script_constant_map().get("FIELDS", {}) if script != null else {}
+		var rows := FormatPart.fields_of(named)
 		var told: Dictionary = (entry as Dictionary).get("settings", {}) if (entry as Dictionary).get("settings") is Dictionary \
 			else {}
 		for k: Variant in rows:
@@ -560,7 +553,7 @@ func take_note(block: Dictionary) -> void:
 	_note_parts = block.duplicate(true)
 	var changed := false
 	for p in parts:
-		var rows: Dictionary = (p.get_script() as Script).get_script_constant_map().get("FIELDS", {})
+		var rows := p.fields
 		var mine: Dictionary = block.get(String(p.name), {}) if block.get(String(p.name)) is Dictionary else {}
 		var now := p.defined.duplicate(true)
 		for k: Variant in mine:

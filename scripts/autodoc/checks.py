@@ -14,7 +14,7 @@ from autodoc import types
 from autodoc.base import (CHECK, LEGACY, ROOT, SCENES_DIR, SCRIPTS, _write_if_changed, control, folder_lines, folder_of,
                            script_paths, stack_folders, warn)
 from autodoc.maps import BOOT, FOLDERS, FRAME_HOOKS, HANDED, HANDED_CARDS, HOT_PATH, LEGACY_MOST, UPWARD
-from autodoc.gd import autoloads, code_of, const, find, format_definitions, format_parts, pairs, script_at, text
+from autodoc.gd import autoloads, code_of, const, find, format_definitions, format_parts, pairs, part_rows, script_at, text
 from autodoc import words
 
 class Rule(NamedTuple):
@@ -617,6 +617,9 @@ def check_note_rows() -> None:
         if isinstance(rows, dict):
             for problem in _note_row_problems(rows):
                 warn(f"{path.relative_to(ROOT).as_posix()}: {problem}")
+    for key in format_parts():
+        for problem in _note_row_problems(part_rows(key)):
+            warn(f"data/parts/{format_parts()[key]['rows']}.json: {problem}")
 
 
 # The one form, and what only it makes: a slider or a number box.
@@ -745,7 +748,8 @@ FORMULA_MOST = 60
 def _language_problems(v: Any, path: str = "") -> List[str]:
     """Each string anywhere in [v] that breaks data rules 2, 5 or 7: one naming code by path (`res://`, `.gd`), a key (a string
     with no space in it) holding grammar - one of KEY_GRAMMAR, `..` or a leading `-` -, or a formula (`{"formula": ...}`,
-    arithmetic, whatever its characters) over FORMULA_MOST characters: `path` and the string."""
+    arithmetic, whatever its characters) over FORMULA_MOST characters: `path` and the string. A `text` is words a thing shows,
+    any characters there are, but one that is only a name in braces."""
     out: List[str] = []
     if isinstance(v, dict):
         for k, x in v.items():
@@ -753,6 +757,8 @@ def _language_problems(v: Any, path: str = "") -> List[str]:
             if k == "formula" and isinstance(x, str):
                 if len(x) > FORMULA_MOST:
                     out.append(f"`{at}` is a formula of {len(x)} characters: a primitive waiting for a name (data rule 7)")
+                continue
+            if k == "text" and not any(re.fullmatch(r"\{\w+\}", str(w)) for w in (x if isinstance(x, list) else [x])):
                 continue
             out += _language_problems(x, at)
     elif isinstance(v, list):
@@ -771,14 +777,14 @@ def check_data_language() -> None:
     outside FROZEN_DATA names code by path, and no key in one holds a grammar a reader must split.
 
     The control, run first: a planted file with a path, a key with a range, one with a mark, one with a leading minus and a
-    formula too long must each be caught; words with those characters among them, a color, a plain key, a key FROZEN_KEYS holds
-    and a short formula with no spaces must not.
+    formula too long and a name alone in a text must each be caught; a text's printed marks, words with those characters among
+    them, a color, a plain key, a key FROZEN_KEYS holds and a short formula with no spaces must not.
     """
     planted = {"panel": "res://src/x.gd", "span": "0.2..0.5", "pose": "stand@front", "drop": "-dog", "said": "a <b> = c",
                "color": "#a0b0c0", "role": "lamp", "at": "stress<", "half": {"formula": "w*0.5"},
-               "long": {"formula": "+".join(["w"] * 40)}}
+               "long": {"formula": "+".join(["w"] * 40)}, "key": {"text": ["1", "*"]}, "named": {"text": "{said}"}}
     control("check_data_language", [p.split("`")[1] for p in _language_problems(planted)]
-            == ["panel", "span", "pose", "drop", "long.formula"])
+            == ["panel", "span", "pose", "drop", "long.formula", "named.text"])
     for path in sorted((ROOT / "data").rglob("*.json")):
         rel = path.relative_to(ROOT).as_posix()
         if any(rel.startswith(f) for f in FROZEN_DATA):
@@ -1165,11 +1171,11 @@ def check_framework() -> None:
     for rel in _unaudited(scripts):
         if rel not in answered:
             warn(f"{rel}: a format whose things are props (PropRig in its folder) answers the show audit: add audit_things() (RigSamples)")
-    part_rows = {str(r.get("script", "")).replace("res://", "", 1): k for k, r in format_parts().items()}
+    row_of = {str(r["script"]).replace("res://", "", 1): k for k, r in format_parts().items() if "script" in r}
     for rel, text in scripts.items():
-        if re.search(r"^extends FormatPart", text, re.M) and rel not in part_rows:
+        if re.search(r"^extends FormatPart", text, re.M) and rel not in row_of:
             warn(f"{rel}: a part is a row of FormatPart.PARTS (src/format/format_part.gd), keyed as a definition names it")
-    for rel, k in part_rows.items():
+    for rel, k in row_of.items():
         if not re.search(r"^extends FormatPart", scripts.get(rel, ""), re.M):
             warn(f"src/format/format_part.gd: FormatPart.PARTS '{k}' names {rel}, which is no FormatPart")
     # A QUESTION ASKED THROUGH THE FORMAT HAS ONE ANSWER IN A DEFINITION: `Format.asked` takes the first part that answers, so two
@@ -1204,11 +1210,11 @@ def check_framework() -> None:
     # A PART NEVER NAMES ANOTHER PART'S CLASS: what parts share goes through the format (`Format.where`, `part_settings`, a duck
     # question) or a library under both (SetPlaces)
     part_classes = {}
-    for rel in part_rows:
+    for rel in row_of:
         m = re.search(r"^class_name (\w+)", scripts.get(rel, ""), re.M)
         if m:
             part_classes[m.group(1)] = rel
-    for rel in part_rows:
+    for rel in row_of:
         text = scripts.get(rel, "")
         own = re.search(r"^class_name (\w+)", text, re.M)
         for n, line in enumerate(text.splitlines(), 1):
@@ -1609,10 +1615,10 @@ def check_registries() -> None:
         for name in ("label", "group", "blurb"):
             if not isinstance(f.get(name), str):
                 warn(f"ScriptMarks.REGISTRY['{key}'] has no {name}")
-    length = (find("table_rows").const("ACT", {}) or {}).get("length", {})
+    length = json.loads((ROOT / "data" / "forms" / "act.json").read_text()).get("length", {})
     most = find("motions").const("MAX_LENGTH", None)
     if most is None or not length or float(length.get("max", -1)) != float(most):
-        warn(f"TableRows.ACT length's max ({length.get('max') if length else None}) is not Motions.MAX_LENGTH ({most})")
+        warn(f"data/forms/act.json's length has a max ({length.get('max') if length else None}) is not Motions.MAX_LENGTH ({most})")
 
 
 # The stage filter's floats that are no filter's amount: how lit the picture is (`Filters.light`).

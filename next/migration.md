@@ -1,6 +1,8 @@
 # Migration: `legacy/bespoke/` into artifacts
 
-**Status.** Ready to start; nothing below is ticked. `src/legacy/bespoke/` holds 147 scripts and about 82,500 lines. This
+**Status.** Under way. `src/legacy/bespoke/` holds 132 scripts and about 78,300 lines (147 and 82,500 at the start). Its
+engines are built (`Terms`, `GroupLaws`, `Pile`, `Faces` with `FaceShapes`, `Sheet`, `TextGrid`, `Growth`, `CordLay`), P1 to
+P3 of Fable's order are done, and next in it are D5, P4 and P5 (dist/migration_reports/FABLE-judgments.md, section 8). This
 note is the whole procedure for emptying it: the rules, one loop every conversion follows, the gates, when to stop, and
 the queue in order. next/procedures.md says what an artifact may be written in (rows, a law, a hook, a primitive's key);
 next/bespoke.md says why and where the folder stands.
@@ -168,14 +170,15 @@ that is a thing's becomes a facet card in `data/cards/` (`FacetCard`). One that 
 member that owns what it makes, or stays and is named in the report's Left.
 
 - [ ] **A1 - rows on the Format card**, smallest first, a script a run: `format_desk` (24, done), `book_hand_rows` (30, done),
-  `desk_look_part` (47, stopped), `episode_pacing` (52, done), `table_rows` (120, stopped), `episode_desk_rows` (124, stopped),
+  `desk_look_part` (47, done), `episode_pacing` (52, done), `table_rows` (120, done), `episode_desk_rows` (124, stopped),
   `letter_rows` (173, stopped), `popup_rows` (327, stopped), `dispatch_rows` (350, stopped), `animation_rows` (422, stopped),
   `desk_rows` (549, stopped), `world_rows` (1,334). Each stop's why is in dist/migration_reports/A1-*.md.
 - [ ] **A2 - sections, shelves and windows**, a script a run: `sound_class_shelf` (37, stopped), `desk_things` (68, done),
   `sticker_shelf` (77, moved to `world/` by the old gate, still the sticker book's), `design_window` (148, done),
   `table_plan_view` (166, stopped), `episode_script` (250, stopped),
   `world_props` (289), `episode_environment` (328, stopped), `book_props` (360, stopped), `dispatch_props` (523, stopped),
-  `desk_props` (546, stopped), `episode_props` (786, stopped). Each stop's why is in dist/migration_reports/A2-*.md: each
+  `desk_props` (546, stopped), `episode_props` (786, stopped). The first four of the things that play roles stand on one
+  section, `RoleProps` (dist/migration_reports/A2-role_props.md); what each still has is its own. Each stop's why is in dist/migration_reports/A2-*.md: each
   names a script of Track B, C, D or F still in legacy, and its list is on `PropSection`, `KeptShelf` or `EnvironmentSection`
   already.
 
@@ -326,6 +329,9 @@ member that owns what it makes, or stays and is named in the report's Left.
   `radar_part` (1,162), `phones_part` (1,319). Each device becomes its prop (there already, `data/props/`), its states
   (`StatesPart`), its face (`Faces`) and its sounds (`data/sounds/`); its part script goes. A picture made from the
   heard sound (a scope, a waterfall) is a layer the engine fills, never a hook reading a texture.
+  DONE so far: every device's drawing is a face (P2; dist/migration_reports/P1-P3-parts-and-faces-as-rows.md),
+  `dispatch_screens` and the printer's, dial's and scope's drawing gone. LEFT: each part's script, for its marks, timing,
+  looks and sounds (with D7).
 - [ ] **D5 - printed faces**: `card_faces` (1,439). A card's face, back and booklet page as faces with no `drawn`. WAITS:
   names `TableLook` (B3), and needs a layer filled per card (D4's primitive).
 - [ ] **D6 - the tablet**: `browsing_part` (1,236), `tablet_part` (1,498), onto `ScreenBrowsing` (built, in `world/`).
@@ -385,6 +391,12 @@ Each conversion adds a line here: what looks, sounds or times differently, and w
 - C3: the riffle is played from `data/laws/riffle.json` on the order `interleave`: its cut, clumps and beats are drawn
   from another stream of the same seed, a half's cards lean and turn from their own rests (no longer to one angle), and a
   clump's slip as it lands is a little different. Seen at every riffle, and a jumper's.
+- A book's page turn: the end of it, where the leaf comes to lie on the page before, no longer tears or shows another leaf's
+  picture. Seen at every turn in Study and in a read book.
+- P2: the Dispatch desk's screens and printed faces are data (`data/faces/`): the same pictures, but the Jupiter chart's dots
+  fall elsewhere, and the receiver's trace fades a little differently. Every face's soft edges are a shade bolder, the flip
+  clock's digits among them.
+- A2: an entry on a Props card that another make plays reads as before; nothing should look different there.
 - E1: a legal pad's page turns by `data/bends/pad_turn.json` on the GPU: the same lift, swing, curl and tuck, each column
   of the page now bent at its own share of the turn (its right corner ahead), where it was blended between its two edges'
   shapes - early in the swing the page fans a little rounder; the writing on a page's face shows faintly through its back
@@ -398,6 +410,8 @@ Each conversion adds a line here: what looks, sounds or times differently, and w
   `Controls` does. A set file in `data/sets/` with `things` now adds a shelf of its things to the Dex (`SetThings`).
 
 ## Decided
+
+- D1 and E1, judged by eye: mostly okay. Faces and sheets go on.
 
 The open design calls were put to a read-only Fable run; its answers, with the designs to build from, are in
 dist/migration_reports/FABLE-judgments.md (C4, bends, `Terms.fast`, the order and settle schemas, the wash, Track F, the
@@ -420,7 +434,6 @@ order to unblock A, B, D and E) and FABLE-procedures.md (the old-gate scripts as
 
 ## What the author still has to judge
 
-- D1 and E1 by eye: they decide whether faces and sheets are worth the rest of their tracks.
 - C6, the wash as a law, by eye: it gives up knocks, thrown cards and going round standing things (a primitive of flat
   things pushed by moving points, with contact, if they are wanted back).
 - Where graduated parts go if `world/` splits (next/legibility.md).

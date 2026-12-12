@@ -59,7 +59,8 @@ var _knobs := KNOBS.duplicate(true)
 var _episode: TableEpisode = null
 var _dock: TimelineDock = null      # the episode's timeline, while it is docked under the show
 var _tl_btn: Button = null
-var _script_btn: Button = null
+var _script: Label = null            # the script's first lines, a click from its window
+var _script_seen := []              # ...the file they are of: its path, its time and its size
 var _script_window: EpisodeScript = null
 var _take_cache := {}                  # the take's state as last worked out ([method _take_now])
 var _take_failed := ""                 # what the last take that failed was said from: not tried again on its own until it changes
@@ -922,20 +923,6 @@ func _build() -> void:
 		+ "Generate, or a part at a time with ⟳, on the Pipeline card.")
 	_new_btn.pressed.connect(_new_episode)
 	arow.add_child(_new_btn)
-	# ...its script, read and edited, and talked over with a writer ([EpisodeScript])
-	_script_btn = Button.new()
-	_script_btn.text = "Script…"
-	_script_btn.tooltip_text = ("The episode's script as it was made: every word, and each table mark saying what it is. Edit it, or "
-		+ "Refine… it with a writer: the words go back to their passages as yours, and a picture whose words change is painted again.")
-	_script_btn.pressed.connect(open_script)
-	arow.add_child(_script_btn)
-	# ...or one begun by hand: no agent asked, every row waiting for its ✎
-	var hand := Button.new()
-	hand.text = "By hand"
-	hand.tooltip_text = ("A fresh episode no agent makes: a plan of one beat, the table with the brief's fixed things, empty words - "
-		+ "each part waiting on the Pipeline card for its ✎. Generate passes them by; a ⟳ hands one to its agent.")
-	hand.pressed.connect(new_by_hand)
-	arow.add_child(hand)
 	_del_btn = Button.new()
 	_del_btn.text = "Delete…"
 	_del_btn.tooltip_text = ("Delete the episode picked above: its plan, cards, pictures, reading and "
@@ -943,6 +930,13 @@ func _build() -> void:
 		+ "show's other episodes are not touched.")
 	_del_btn.pressed.connect(_ask_delete)
 	arow.add_child(_del_btn)
+	# ...and its script's first lines, as the Body card shows a note's: clicked, it is read and edited ([EpisodeScript])
+	_script = TextField.preview_label(open_script)
+	_script.tooltip_text = ("The episode's script as it was made: every word, and each table mark saying what it is. Click to edit "
+		+ "it, or to talk it over with a writer: the words go back to their passages as yours, and a picture whose words change is "
+		+ "painted again.")
+	_script.visible = false
+	box.add_child(_script)
 
 		# no draw, reversals or jumpers knobs: the producer chooses them from the brief - how many cards in the plan's spread, the
 		# rest in its staging ([constant TableLook.REVERSALS], `jumpers`)
@@ -1104,20 +1098,6 @@ func _new_episode() -> void:
 ## card's rows).
 func _laid_dir() -> String:
 	return _episode.dir if _episode != null and not _episode.own_set() else ""
-
-
-## A new episode begun by hand ([method TableEpisode.begin_by_hand]): a fresh seed, written at once, nothing asked of an agent.
-func new_by_hand() -> void:
-	if Settings.is_read_only():
-		_set_status("This session is read-only (a render or a probe) - nothing is written here.")
-		return
-	_new_episode()
-	if _episode == null:
-		return
-	var err := _episode.begin_by_hand(1, FixedTable.carried(FixedTable.parse(_text.text) if _text != null else {}, _laid_dir()))
-	_set_status(("Could not begin it: " + err) if not err.is_empty()
-		else "Episode #%d is yours: write each part with its ✎ on the Pipeline card." % _episode.seed)
-	_mark_stale()
 
 
 func _generate() -> void:
@@ -1624,11 +1604,11 @@ static func kind_of(step: String) -> String:
 
 ## [param step]'s row, of its kind [param kind]: where it stands and what its agent is doing, its ▶ where a draft resumes, its 🔒,
 ## and its ⟳ - waiting its turn, or for what it is made from, and saying what it throws away. Its ✎ is its kind's row's, where it
-## made something or waits for a hand.
+## made something.
 func _fill_row(r: PipelineRow, step: String, kind: String) -> void:
 	var busy := _rows_busy
 	var f := _rows_f
-	r.vars = {"edits": _episode.has(step) or _episode.by_hand(step)}
+	r.vars = {"edits": _episode.has(step)}
 	var st := _producer.state_of(step)
 	r.state = String({"ready": "made", "running": "running", "queued": "queued", "failed": "failed"}.get(st, "missing"))
 	# Stale: made from something that has changed since - it still plays (TableEpisode.stale)
@@ -1660,9 +1640,6 @@ func _fill_row(r: PipelineRow, step: String, kind: String) -> void:
 	if step == "image:height" and st == "missing":
 		r.state = "none"
 		r.said = "comes with the cloth"
-	# By hand, not made yet (TableEpisode.by_hand): Generate passes it by, and it waits for its ✎
-	if st == "missing" and _episode.by_hand(step):
-		r.said = "by hand - waits for you"
 	if step == "table" and st == "ready" and not _table_things().is_empty():
 		r.tip = "On the table:\n" + "\n".join(_table_things())
 	# Every made output can be kept or released, including derived outputs with no refresh button.
@@ -1834,7 +1811,7 @@ func _take_back() -> String:
 
 # --- the inspector ------------------------------------------------------------------------------------
 
-## What is picked, shown to be changed ([member TimelineDock.inspector]): an act as its rows ([constant TableRows.ACT]), a cue and
+## What is picked, shown to be changed ([member TimelineDock.inspector]): an act as its rows (data/forms/act.json), a cue and
 ## the words it stands in, a thing on the table ([method _inspect_thing]).
 func _inspect(what: Dictionary, box: VBoxContainer) -> void:
 	if _episode == null:
@@ -1873,7 +1850,7 @@ func _inspect_act(i: int, box: VBoxContainer) -> void:
 	var act: Dictionary = acts[i]
 	_heading_to(box, "Act: %s" % String(act.get("name", "")))
 	var form := SchemaForm.new()
-	form.show_fields(TableRows.ACT, act, {"extra": true})
+	form.show_fields(Data.read("forms", "act"), act, {"extra": true})
 	form.edited.connect(func(key: String, value: Variant) -> void:
 		_after_hand("acts", _hand_write("acts", func() -> String: return set_act_field(i, key, value))))
 	box.add_child(form)
@@ -1898,7 +1875,7 @@ func _inspect_act(i: int, box: VBoxContainer) -> void:
 	_ask_row(box, "acts", "the act \"%s\"" % String(act.get("name", "")))
 
 
-## Track [param j] of act [param i] as its law's rows ([method TableRows.law_fields]); a field set is the act's tracks written
+## Track [param j] of act [param i] as its law's rows ([method Motions.track_rows]); a field set is the act's tracks written
 ## again, refused as any act's field is ([method set_act_field]).
 func _inspect_track(i: int, j: int, item: Dictionary, box: VBoxContainer) -> void:
 	var acts := _acts_list()
@@ -1913,7 +1890,7 @@ func _inspect_track(i: int, j: int, item: Dictionary, box: VBoxContainer) -> voi
 	if Motions.LAWS.has(law):
 		_line_to(box, String(Registry.blurb(Motions.LAWS, law)))
 	var form := SchemaForm.new()
-	form.show_fields(TableRows.law_fields(law), track, {"extra": true})
+	form.show_fields(Motions.track_rows(law), track, {"extra": true, "laws": Motions.act_laws()})
 	form.edited.connect(func(key: String, value: Variant) -> void:
 		var err := _hand_write("acts", func() -> String: return set_track_field(i, j, key, value))
 		_after_hand("acts", err))
@@ -1968,18 +1945,18 @@ func set_act_field(i: int, key: String, value: Variant) -> String:
 
 
 ## A thing on the table, shown to be changed: the table from above to
-## move it on ([TablePlanView], where the episode stands on the table now), its rows ([constant TableRows.THING]), each of its
-## parts a press and the part picked as its rows ([method TableRows.part_fields]), or taken off the table. Kept in the library on
+## move it on ([TablePlanView], where the episode stands on the table now), its rows (data/forms/thing.json), each of its
+## parts a press and the part picked as its rows (data/forms/thing_part.json), or taken off the table. Kept in the library on
 ## the Props card.
 func _inspect_thing(name: String, what: Dictionary, box: VBoxContainer) -> void:
 	var med: TablePart = Director.shown_format().part_by("table") as TablePart if Director.shown_format() != null else null
 	var bp: Dictionary = med.blueprint() if med != null and med.standing_dir() == _episode.dir else {}
 	var table: Variant = _episode.read_json("table")
 	var td: Dictionary = table if table is Dictionary else {}
-	var ti := TableRows.thing_index(td, name)
+	var ti := TableThingEdit.index_of(td, name)
 	var part_path: Array = what.get("path", []) if what.get("path") is Array else []
 	if part_path.is_empty() and ti >= 0:
-		part_path = TableRows.part_path((td["things"] as Array)[ti], String(what.get("part", "")))
+		part_path = TableThingEdit.part_path((td["things"] as Array)[ti], String(what.get("part", "")))
 	_heading_to(box, name if not name.is_empty() else "The table")
 	if not bp.is_empty():
 		# (a drag moves a thing as its Props card does, by as far as it was dragged from where it stood as the view opened)
@@ -2011,7 +1988,7 @@ func _inspect_thing(name: String, what: Dictionary, box: VBoxContainer) -> void:
 	var thing: Dictionary = (td["things"] as Array)[ti]
 	var shown := thing.duplicate()
 	shown.erase("parts")
-	var fields := TableRows.THING.duplicate()
+	var fields := Data.read("forms", "thing").duplicate()
 	fields.erase("parts")
 	var form := SchemaForm.new()
 	form.show_fields(fields, shown, {"extra": true})
@@ -2040,7 +2017,7 @@ func _inspect_thing(name: String, what: Dictionary, box: VBoxContainer) -> void:
 		add.get_popup().add_item(String(shape))
 	add.get_popup().index_pressed.connect(func(k: int) -> void:
 		var shape := add.get_popup().get_item_text(k)
-		var mats := TableRows.materials_of(td)
+		var mats := TableThingEdit.materials_of(td)
 		var fresh := {"shape": shape, "size": [6.0, 6.0, 6.0], "at": [0.0, 0.0, 0.0]}
 		if not mats.is_empty():
 			fresh["material"] = mats[0]
@@ -2058,7 +2035,8 @@ func _inspect_thing(name: String, what: Dictionary, box: VBoxContainer) -> void:
 		var pshown := (part as Dictionary).duplicate()
 		pshown.erase("parts")
 		var pform := SchemaForm.new()
-		pform.show_fields(TableRows.part_fields(), pshown, {"extra": true, "materials": TableRows.materials_of(td)})
+		pform.show_fields(Data.read("forms", "thing_part"), pshown,
+			{"extra": true, "materials": TableThingEdit.materials_of(td), "shapes": Props.SHAPES.keys()})
 		pform.edited.connect(func(key: String, value: Variant) -> void:
 			_after_hand("table", _hand_write("table", func() -> String: return set_thing_field(name, part_path, key, value))))
 		box.add_child(pform)
@@ -2134,10 +2112,10 @@ func _new_thing_row(box: Container, table: Dictionary) -> void:
 	_button_to(row, "+ New thing", func() -> void:
 		var named := "new thing"
 		var n := 2
-		while TableRows.thing_index(table, named) >= 0:
+		while TableThingEdit.index_of(table, named) >= 0:
 			named = "new thing %d" % n
 			n += 1
-		var mats := TableRows.materials_of(table)
+		var mats := TableThingEdit.materials_of(table)
 		var part := {"shape": "box", "size": [6.0, 6.0, 6.0]}
 		if not mats.is_empty():
 			part["material"] = mats[0]
@@ -2194,7 +2172,7 @@ func take_thing_off(name: String) -> String:
 	if not (raw is Dictionary):
 		return "the table is not made yet"
 	var table: Dictionary = (raw as Dictionary).duplicate(true)
-	var ti := TableRows.thing_index(table, name)
+	var ti := TableThingEdit.index_of(table, name)
 	if ti < 0:
 		return "%s is not on the table" % name
 	(table["things"] as Array).remove_at(ti)
@@ -2261,7 +2239,7 @@ func pick_thing(thing: String, part := "") -> String:
 const EDITABLE_DATA := ["plan", "table", "acts", "skin", "layers", "model"]
 
 
-## The episode's script, read and edited ([EpisodeScript]): what the Script… button and the Script row's edit open.
+## The episode's script, read and edited ([EpisodeScript]): what its first lines on the card and the Script row's edit open.
 func open_script() -> void:
 	if _episode == null or not _episode.has("script"):
 		_set_status("This episode has no script yet: Generate makes it.")
@@ -2642,8 +2620,13 @@ func _refresh_card() -> void:
 		_deck_note.text = ("Deck: %d cards, from the brief's Cards." % own.size()) if not own.is_empty() \
 			else "Deck: the producer's choice, each episode (the brief lists no cards)."
 	_del_btn.disabled = not DirAccess.dir_exists_absolute(_episode.dir) or _exporting(_episode)
-	if _script_btn != null:
-		_script_btn.disabled = not _episode.has("script")
+	var file := _episode.file_of("script")
+	var seen := [file, _mtime(file), FileAccess.get_size(file)] if _episode.has("script") else []
+	if seen != _script_seen:
+		_script_seen = seen
+		_script.visible = not seen.is_empty()
+		if _script.visible:
+			TextField.show_words(_script, Manuscript.unspoken(_episode.read_text("script")), "No words yet")
 	_fill_upload_fields()
 
 

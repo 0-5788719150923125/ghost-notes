@@ -17,6 +17,32 @@ static func index_of(table: Dictionary, name: String) -> int:
 	return -1
 
 
+## The path to part [param name] inside [param thing] (`["parts", i, "parts", j, ...]`, as [DataPath] reads one), the first found
+## depth first; [] for none.
+static func part_path(thing: Dictionary, name: String) -> Array:
+	if name.is_empty():
+		return []
+	var parts: Array = thing.get("parts", []) if thing.get("parts") is Array else []
+	for i in parts.size():
+		if not (parts[i] is Dictionary):
+			continue
+		var p: Dictionary = parts[i]
+		if String(p.get("name", "")) == name:
+			return ["parts", i]
+		var deeper := part_path(p, name)
+		if not deeper.is_empty():
+			return ["parts", i] + deeper
+	return []
+
+
+## The materials [param table] names (its `materials` map), for a part's choice.
+static func materials_of(table: Dictionary) -> Array:
+	var m: Variant = table.get("materials", {})
+	var out: Array = (m as Dictionary).keys() if m is Dictionary else []
+	out.sort()
+	return out
+
+
 ## [param table] with property [param key] of thing [param name] (or of its part at [param path]) set to [param value], null
 ## unset. "" set, else why not.
 static func set_field(table: Dictionary, name: String, path: Array, key: String, value: Variant) -> String:

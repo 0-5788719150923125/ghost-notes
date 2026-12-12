@@ -247,23 +247,6 @@ func set_kept(step: String, on: bool) -> String:
 	return _write_records(all)
 
 
-## Whether [param step] is made by hand: a person makes it, never an agent unasked - Generate
-## passes it by, made or not, and its row says it waits. A ⟳ still hands it to its agent, and what the agent makes is
-## the agent's ([method note_made] drops the mark).
-func by_hand(step: String) -> bool:
-	return bool(record(step).get("hand", false))
-
-
-## [param step] marked made by hand ([param on]) or given back to its agent. "" written.
-func set_by_hand(step: String, on: bool) -> String:
-	adopt()
-	var all := records().duplicate(true)
-	var r: Dictionary = all.get(step, {}) if all.get(step) is Dictionary else {}
-	r["hand"] = on
-	all[step] = r
-	return _write_records(all)
-
-
 ## [param step]'s files a version back, as they stand - copied, or moved with [param move] (what throws it away). The same as the
 ## newest version already kept is not kept twice; past [constant VERSIONS_KEPT] ([constant TEXT_KEPT] for text) the oldest goes.
 ## "" kept or nothing to keep.

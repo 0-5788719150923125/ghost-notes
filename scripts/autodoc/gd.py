@@ -353,6 +353,13 @@ def format_parts() -> Dict[str, dict]:
     return const((SCRIPTS / "format" / "format_part.gd").read_text(), "PARTS", {})
 
 
+def part_rows(key: str) -> Dict[str, dict]:
+    """The settings of the part keyed [key] that is only its rows (its row's `rows`, a file of data/parts/): {} for any other."""
+    name = format_parts().get(key, {}).get("rows")
+    path = ROOT / "data" / "parts" / f"{name}.json"
+    return json.loads(path.read_text()) if name and path.exists() else {}
+
+
 def format_definitions() -> Dict[str, dict]:
     """The formats as data (`data/formats/KEY.json`, read by `Format.REGISTRY`), by key in their `order` - each with the code a
     format not yet made of parts still has laid in (`Format.SCRIPTED`: its `script` and `card`) and its set's parts before its own

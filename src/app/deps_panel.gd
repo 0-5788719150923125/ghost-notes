@@ -16,6 +16,9 @@ class_name DepsPanel
 ## A full [method Deps.report] runs one `--version` per installed program (a few hundred milliseconds, cold),
 ## so it runs on a [Thread] and the panel says "checking…" until the results land; it runs again when a job
 ## finishes. Progress between those comes from the Provisioner's signals.
+##
+## The backup is its first row, red until the history goes somewhere besides this machine. The ⚙'s dot says nothing of it: a
+## backup is the person's to want.
 
 const COL_OK := Color(0.44, 0.84, 0.56)
 const COL_BAD := Color(1.0, 0.50, 0.42)
@@ -50,7 +53,7 @@ var _check_now: Button
 var _app_update: AppUpdate
 var _app_version: Label
 var _app_action: Button
-var _kept_line: Label
+var _kept := {}                  # the backup's row: {button, glyph, name, value} ([method _strip])
 var _open_key := ""
 var _ui := {}                    # key -> {button, glyph, name, value, bar}
 var _reprobe := false            # a job finished while a probe was running
@@ -75,6 +78,7 @@ func _ready() -> void:
 ## without a Chrome (a test) can be freed while a cold probe is still running.
 func _exit_tree() -> void:
 	_join()
+	HistoryBackup.hearers.erase(_on_backup)
 
 
 func _join() -> void:
@@ -145,6 +149,13 @@ func _build_ui() -> void:
 
 	_body.add_child(HSeparator.new())
 
+	_kept = _strip("Backup", BackupWindow.TIP, func() -> void: BackupWindow.open_over(self))
+	_style_row(_kept["button"] as Button, false)
+	(_kept["button"] as Button).visible = _can_back_up()
+	_body.add_child(_kept["button"] as Button)
+	_say_kept()
+	HistoryBackup.hearers.append(_on_backup)
+
 	#Say the rows can be clicked: the detail pane holds a failure's reason and an install command.
 	var hint := Controls.words("Ghost Notes installs and updates these itself. Click one for what it does.", 10)
 	hint.custom_minimum_size = Vector2(336, 0)
@@ -160,15 +171,6 @@ func _build_ui() -> void:
 	app_row.add_child(_app_version)
 	_app_action = _action_button("check app", "Check GitHub for a newer Ghost Notes build", _on_app_action)
 	app_row.add_child(_app_action)
-	var kept_row := Controls.row(8)
-	_body.add_child(kept_row)
-	_kept_line = Label.new()
-	_kept_line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_kept_line.clip_text = true
-	_kept_line.add_theme_font_size_override("font_size", 11)
-	_kept_line.add_theme_color_override("font_color", COL_TEXT)
-	kept_row.add_child(_kept_line)
-	kept_row.add_child(_action_button("backup…", BackupWindow.TIP, func() -> void: BackupWindow.open_over(self)))
 
 	_list = VBoxContainer.new()
 	_list.add_theme_constant_override("separation", 1)
@@ -285,15 +287,43 @@ func _on_shown() -> void:
 		_start_probe()
 
 
-## How the history and its backup stand ([method BackupWindow.line]).
+## Whether a history is kept on this machine, so there is one to back up: where git runs.
+static func _can_back_up() -> bool:
+	return Provision.unsupported("git").is_empty()
+
+
+func _on_backup() -> void:
+	_say_kept()
+	_refresh_title()
+
+
+## The backup's row: red until it is set up, and again when the last one did not go; its tooltip says the rest
+## ([method BackupWindow.line]).
 func _say_kept() -> void:
+	var glyph := "●"
+	var tint := COL_OK
+	var value := "backed up"
+	if not History.fault.is_empty() and Git.ready():
+		glyph = "▲"
+		tint = COL_BAD
+		value = "no history kept"
+	elif HistoryBackup.destination().is_empty():
+		tint = COL_BAD
+		value = "not set up"
+	elif not HistoryBackup.fault.is_empty():
+		glyph = "▲"
+		tint = COL_BAD
+		value = "not sent"
+	(_kept["glyph"] as Label).text = glyph
+	(_kept["glyph"] as Label).add_theme_color_override("font_color", tint)
+	(_kept["value"] as Label).text = value
+	(_kept["value"] as Label).add_theme_color_override("font_color", COL_DIM if tint == COL_OK else tint)
 	if not is_visible_in_tree():
 		return
 	var line: String = await BackupWindow.line()
-	_kept_line.text = line
-	_kept_line.tooltip_text = line
-	_kept_line.add_theme_color_override("font_color", COL_TEXT if History.fault.is_empty() and HistoryBackup.fault.is_empty()
-		else COL_BAD)
+	(_kept["button"] as Button).tooltip_text = line + "\n\n" + BackupWindow.TIP
+	if (_kept["value"] as Label).text == "backed up" and line.ends_with(" to send."):
+		(_kept["value"] as Label).text = line.trim_suffix(".")
 
 
 func _apply(rows: Array) -> void:
@@ -572,29 +602,9 @@ func _on_retry() -> void:
 func _row_widget(r: Dictionary) -> Control:
 	var key := String(r.get("key", ""))
 	var box := Controls.column(0)
-
-	var b := Button.new()
-	b.focus_mode = Control.FOCUS_NONE
-	b.custom_minimum_size = Vector2(0, 17)
-	b.tooltip_text = String(r.get("used_for", "")) + "\n(click for more)"
-	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	b.pressed.connect(_toggle_detail.bind(key))
-	_style_row(b, key == _open_key)
-	box.add_child(b)
-
-	var row := HBoxContainer.new()
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	row.add_theme_constant_override("separation", 6)
-	b.add_child(row)
-
-	var glyph := _cell("", COL_IDLE, 11, 12, HORIZONTAL_ALIGNMENT_CENTER)
-	row.add_child(glyph)
-	var name_cell := _cell(String(r.get("name", "?")), COL_TEXT, 11, 0, HORIZONTAL_ALIGNMENT_LEFT)
-	name_cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(name_cell)
-	var value := _cell("", COL_DIM, 11, 156, HORIZONTAL_ALIGNMENT_RIGHT)
-	row.add_child(value)
+	var ui := _strip(String(r.get("name", "?")), String(r.get("used_for", "")) + "\n(click for more)", _toggle_detail.bind(key))
+	_style_row(ui["button"] as Button, key == _open_key)
+	box.add_child(ui["button"] as Button)
 
 	var bar := ProgressBar.new()
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -607,8 +617,32 @@ func _row_widget(r: Dictionary) -> Control:
 	bar.visible = false
 	box.add_child(bar)
 
-	_ui[key] = {"button": b, "glyph": glyph, "name": name_cell, "value": value, "bar": bar}
+	ui["bar"] = bar
+	_ui[key] = ui
 	return box
+
+
+## The strip a row is: its dot, [param said] and what stands at its right, all one button that does [param act].
+func _strip(said: String, tip: String, act: Callable) -> Dictionary:
+	var b := Button.new()
+	b.focus_mode = Control.FOCUS_NONE
+	b.custom_minimum_size = Vector2(0, 17)
+	b.tooltip_text = tip
+	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	b.pressed.connect(act)
+	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	row.add_theme_constant_override("separation", 6)
+	b.add_child(row)
+	var glyph := _cell("", COL_IDLE, 11, 12, HORIZONTAL_ALIGNMENT_CENTER)
+	row.add_child(glyph)
+	var name_cell := _cell(said, COL_TEXT, 11, 0, HORIZONTAL_ALIGNMENT_LEFT)
+	name_cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(name_cell)
+	var value := _cell("", COL_DIM, 11, 156, HORIZONTAL_ALIGNMENT_RIGHT)
+	row.add_child(value)
+	return {"button": b, "glyph": glyph, "name": name_cell, "value": value}
 
 
 ## A row's look: nothing at rest, a faint band under the pointer, a stronger band for the row whose detail

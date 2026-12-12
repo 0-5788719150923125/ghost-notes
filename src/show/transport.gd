@@ -10,7 +10,8 @@ class_name Transport
 ##
 ## Space is play/pause everywhere except while someone is typing; skipping a scene is N (main.gd). It is
 ## taken in _input, before the GUI, or a focused button would take it first. Left/right (shift: a minute)
-## and Home seek.
+## and Home seek. PAUSED, left and right walk the picture a frame, and held, run it that way at the show's own pace or as near
+## it as the frames come ([method Spectrum.step_frames]); the time then says the frame within the second.
 ##
 ## Seeking: everything that reads the clock follows a seek exactly (the baked spectrum is a timeline
 ## lookup, the karaoke overlay reads `Spectrum.current.time - time_base`, the bookend fade is a function
@@ -69,6 +70,12 @@ var _tip: Control                   # the time under the pointer, on a layer abo
 var _stale_tip := false
 var _holding := false               # holds the furniture up now (the pointer on the rail)
 var _tl: Button                     # the timeline's button, beside Play
+var _roll := 0                      # the way a held arrow walks the paused picture: -1, 1, or 0
+var _roll_for := 0.0                # how long it has been held, seconds
+var _roll_owed := 0.0               # show time run past that is not a whole frame yet, seconds
+## How long an arrow is held before the picture runs, and the most show time one drawn frame of it may pass (seconds).
+const ROLL_AFTER := 0.3
+const ROLL_MOST := 0.1
 
 
 func _ready() -> void:
@@ -172,6 +179,12 @@ func _exit_tree() -> void:
 	_hold_up(false)
 
 
+## A window left with an arrow held never hears it let go.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+		_roll = 0
+
+
 func _button(glyph: String, tip: String) -> Button:
 	var b := Controls.button(glyph, tip)
 	b.custom_minimum_size = Vector2(BTN, BTN)
@@ -181,6 +194,7 @@ func _button(glyph: String, tip: String) -> Button:
 
 
 func _process(delta: float) -> void:
+	_rolled(delta)
 	var want := 1.0 if Spectrum.timed() else 0.0
 	_hold_up(want > 0.0 and (_dragging or _hover_x >= 0.0))
 	_shown = lerpf(_shown, want, 1.0 - exp(-FADE * delta))
@@ -225,7 +239,8 @@ func _process(delta: float) -> void:
 	_tl.position = Vector2(r.position.x - 3.0 * (BTN + GAP), y)
 	var t := Spectrum.scrub_position()
 	var total := maxf(0.0, Spectrum.scrub_length())
-	_label.text = "%s / %s" % [Clock.text(t), Clock.text(total)] if total > 0.0 else Clock.text(t)
+	var now := Clock.text(t) if not Spectrum.stepping() else frame_text(t)
+	_label.text = "%s / %s" % [now, Clock.text(total)] if total > 0.0 else now
 	# ...and while the show waits for what it draws to catch up ([method Spectrum.set_waiting]), says so
 	if playing and Spectrum.waiting():
 		_label.text += "  · catching up"
@@ -242,6 +257,9 @@ func _input(event: InputEvent) -> void:
 		Spectrum.transport_toggle()
 		get_viewport().set_input_as_handled()
 		return
+	var arrow := event as InputEventKey
+	if arrow != null and not arrow.pressed and arrow.keycode in [KEY_LEFT, KEY_RIGHT]:
+		_roll = 0
 	if not Spectrum.seekable():
 		return
 	var mb := event as InputEventMouseButton
@@ -265,15 +283,43 @@ func _input(event: InputEvent) -> void:
 	elif key != null and key.pressed and not key.echo and not _typing():
 	# Arrow keys need no aim. Taken in _input, before the GUI, or the focused control eats them first.
 		match key.keycode:
-			KEY_LEFT:
-				Spectrum.seek(Spectrum.scrub_position() - _step(event))
-				get_viewport().set_input_as_handled()
-			KEY_RIGHT:
-				Spectrum.seek(Spectrum.scrub_position() + _step(event))
+			KEY_LEFT, KEY_RIGHT:
+				var way := -1 if key.keycode == KEY_LEFT else 1
+				if Spectrum.transport_playing() or key.shift_pressed:
+					Spectrum.seek(Spectrum.scrub_position() + float(way) * _step(event))
+				else:
+					Spectrum.step_frames(way)
+					_roll = way
+					_roll_for = 0.0
+					_roll_owed = 0.0
 				get_viewport().set_input_as_handled()
 			KEY_HOME:
 				Spectrum.seek(0.0)
 				get_viewport().set_input_as_handled()
+
+
+## A held arrow runs the paused picture: the whole frames [param delta] seconds pass, its way.
+func _rolled(delta: float) -> void:
+	if _roll == 0:
+		return
+	if Spectrum.transport_playing() or _typing():
+		_roll = 0
+		return
+	_roll_for += delta
+	if _roll_for < ROLL_AFTER:
+		return
+	_roll_owed += minf(delta, ROLL_MOST)
+	var n := int(_roll_owed * Spectrum.STEP_FPS)
+	if n > 0:
+		_roll_owed -= float(n) / Spectrum.STEP_FPS
+		Spectrum.step_frames(_roll * n)
+
+
+## [param t] seconds as the rail says it while the picture is walked: the time, and the frame within its second.
+static func frame_text(t: float) -> String:
+	var k := roundi(maxf(t, 0.0) * Spectrum.STEP_FPS)
+	var fps := int(Spectrum.STEP_FPS)
+	return "%s +%02d" % [Clock.text(float(k / fps)), k % fps]
 
 
 ## Whether [param event] is Space meant for the transport: plain Space, pressed (not held), and nobody

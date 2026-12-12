@@ -1,0 +1,58 @@
+{
+	"label": "Reading lamp",
+	"blurb": "A lamp standing between a reader and the page: a test's recipe for a thing held where it hides least.",
+	"arm": {
+		"places": {
+			"x": [
+				0.0,
+				0.08,
+				0.16,
+				0.22
+			],
+			"z": [
+				-0.1,
+				0.0,
+				0.1
+			],
+			"h": [
+				0.26,
+				0.32
+			]
+		},
+		"faces": [
+			0,
+			-1,
+			0
+		],
+		"foot_from": 0.0,
+		"foot_step": 0.04,
+		"foot_in": 0.1,
+		"behind": 0.4,
+		"starts": [
+			[
+				180,
+				60,
+				-80
+			],
+			[
+				90,
+				60,
+				-80
+			],
+			[
+				0,
+				60,
+				-80
+			]
+		],
+		"weights": {
+			"unreached": 10000.0,
+			"in_thing": 1000.0,
+			"reach": 1.0,
+			"hides": 5.0,
+			"hidden": 0.0,
+			"out_of_frame": 0.0,
+			"chance": 0.0
+		}
+	}
+}

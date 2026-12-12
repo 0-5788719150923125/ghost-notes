@@ -39,7 +39,7 @@ thing after the sheets of who and where it names; what names nobody is painted s
 stands while an episode has references (`EpisodeFeed.paints`). A game whose look says `ink` is held
 to black, white and flat color. Someone a page puts in `shadow` is drawn overtaken by something dark: a black aura boiling round
 their outline, a band of shadow across their eyes, their eyes white slits (`CelPuppet.shadowed`). Mistakes Were Made
-(`rift/animations/mistakes-were-made.md`) is told in held paintings: its demo, Juno and Karma talking in one place (LIMITED_2D.md),
+(`mistakes-were-made.md`) is told in held paintings: its demo, Juno and Karma talking in one place (LIMITED_2D.md),
 waits on Karma's turnaround and a Generate.
 
 ## Next

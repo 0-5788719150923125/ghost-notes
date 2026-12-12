@@ -98,16 +98,11 @@ func _init() -> void:
 		+ "takes made from it are made again by Generate.", _bring)
 	foot.add_child(_back)
 	foot.add_child(Controls.button("Done", "", hide))
-	visibility_changed.connect(func() -> void:
-		if visible:
-			HistoryBackup.changed = _say
-		elif HistoryBackup.changed == Callable(_say):
-			HistoryBackup.changed = Callable())
+	HistoryBackup.hearers.append(_say)
 
 
 func _exit_tree() -> void:
-	if HistoryBackup.changed == Callable(_say):
-		HistoryBackup.changed = Callable()
+	HistoryBackup.hearers.erase(_say)
 
 
 func refresh() -> void:
@@ -150,6 +145,8 @@ func _pick() -> void:
 
 ## Where it stands, in a line: what is not sent, when the last went, or why it did not.
 func _say() -> void:
+	if not visible:
+		return
 	var to := HistoryBackup.destination()
 	_token_row.visible = to.begins_with("https://")
 	_token.placeholder_text = "a token is kept: a new one takes its place" if HistoryBackup.has_token() \

@@ -129,10 +129,10 @@ func desk_ensure_doc() -> void:
 	var pay: Dictionary = d.get("table", {}) if d.get("table") is Dictionary else {}
 	var src := String(d.get("source", ""))
 	var rows: Dictionary = d.get("format", {}) if d.get("format") is Dictionary else {}
-	# (the desk's own rows over it, [DeskLookPart])
+	# (the desk's own rows over it, the part `desk_look`)
 	var lk := format.part_by("desk_look")
 	if lk != null:
-		rows = lk.call(&"rows_over", rows)
+		rows = lk.over(rows)
 	var start: PackedStringArray = d.get("start_words", PackedStringArray()) \
 		if d.get("start_words") is PackedStringArray else PackedStringArray()
 	var dir := String(pay.get("dir", ""))

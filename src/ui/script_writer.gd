@@ -26,7 +26,8 @@ class_name ScriptWriter
 ## step Ctrl+Z takes back. The conversation is kept in the note's folder ([member refine_folder]) and goes on with the window
 ## closed; the panel says what the note is made of ([member refine_parts]).
 ##
-## Ctrl+F, or the magnifier in the foot, finds and replaces in the words ([FindBar]).
+## Ctrl+F, or the magnifier in the foot, finds and replaces in the words ([FindBar]). Under them, the versions they have had
+## ([TextVersions]): each as what has changed since, the one stopped on kept as the window is left.
 
 ## The document's own metadata - top-level frontmatter keys, not ghost's block - edited on the card,
 ## never in the editor. Each is read by something: the label, its tooltip, the panels that use it. A row
@@ -102,6 +103,8 @@ var _chat: WriterChat = null
 var _refine: TextRefine = null
 ## Find and replace over the editor (Ctrl+F, or its button in the foot).
 var _find: FindBar
+## The versions the words have had, under them.
+var _versions: TextVersions
 
 
 func _wording(key: String, dflt: String) -> String:
@@ -147,14 +150,6 @@ func setup(section: String, blocks: PackedStringArray, mode: String) -> void:
 	clear.text = "Clear"
 	clear.pressed.connect(func() -> void: doc.clear())
 	row.add_child(clear)
-	var edit := Button.new()
-	# "Edit", whatever the text is: a note's words, a chapter or a show's brief - the tooltip says which.
-	edit.text = "Edit"
-	edit.tooltip_text = String(_wording("edit_tip", "Open the text in an editor, with every mark "
-		+ "this panel understands listed beside it - speakers, hesitations, pictures, "
-		+ "pronunciations - ready to insert at the cursor."))
-	edit.pressed.connect(open_editor)
-	row.add_child(edit)
 	_summary = Label.new()
 	_summary.add_theme_font_size_override("font_size", 12)
 	_summary.modulate = Color(1, 1, 1, 0.65)
@@ -255,11 +250,14 @@ func _build_fields() -> void:
 
 
 ## The words' first lines, a click from the editor: the body as it reads, its marks left out
-## ([method Manuscript.preview_of]), a few lines of it; clicked, the editor opens, as Edit opens it. A
+## ([method Manuscript.preview_of]), a few lines of it; clicked, the editor opens. A
 ## note of words alone is written in its own card on the notes list ([NoteEditor]), the phone's every
 ## note too - this is the card of a note that is more than that.
 func _build_preview() -> void:
 	_preview = TextField.preview_label(open_editor)
+	_preview.tooltip_text = String(_wording("edit_tip",
+		"Open the text in an editor, with every mark this panel understands listed "
+		+ "beside it - speakers, hesitations, pictures, pronunciations - ready to insert at the cursor."))
 	add_child(_preview)
 
 
@@ -424,6 +422,22 @@ func open_editor() -> void:
 	_refresh()
 	TextField.pop_up(_window, self, Vector2(0.82, 0.82))
 	text_edit.grab_focus()
+	_versions.look()
+
+
+## The window's close, Done and Escape: the version stopped on is the note's words from now on.
+func _leave() -> void:
+	if _versions.stop().is_empty():
+		_window.hide()
+
+
+## The words' versions from the history: the note's file without its frontmatter.
+func _past() -> Array:
+	if not doc.is_sync():
+		return []
+	var path := doc.doc_path()
+	return await History.versions("notes/" + String(HistorySources.names_of(PackedStringArray([path]))[path]), _words(),
+		func(raw: String) -> String: return FrontMatter.lf(String(FrontMatter.split(raw)["body"])))
 
 
 func _build_window(section: String, blocks: PackedStringArray) -> void:
@@ -432,11 +446,12 @@ func _build_window(section: String, blocks: PackedStringArray) -> void:
 	_window.visible = false
 	_window.transient = true
 	_window.min_size = Vector2i(760, 440)
-	_window.close_requested.connect(_window.hide)
+	_window.close_requested.connect(_leave)
+	_window.focus_exited.connect(func() -> void: _versions.stop())
 	_window.window_input.connect(func(e: InputEvent) -> void:
 		if e is InputEventKey and (e as InputEventKey).pressed and (e as InputEventKey).keycode == KEY_ESCAPE \
-			and not _find.visible:
-			_window.hide())
+			and not _find.visible and not _find.stand_in.visible:
+			_leave())
 	add_child(_window)
 
 	var bg := PanelContainer.new()
@@ -475,8 +490,13 @@ func _build_window(section: String, blocks: PackedStringArray) -> void:
 	text_edit.add_theme_constant_override("line_spacing", 6)
 	text_edit.syntax_highlighter = ScriptHighlighter.new(_mode)
 	_find = FindBar.new(text_edit)
-	split.add_child(_find.stack())
+	var stack := _find.stack()
+	_versions = TextVersions.new(text_edit, stack, _find, _mode)
+	_versions.list = _past
+	_versions.keep = func() -> String: return "" if doc.settle() else "the note's file did not take the words"
+	_versions.refused = func(why: String) -> void: doc.tell("⚠  " + why)
 	_palette = MarkPalette.made(text_edit, _mode, _wording("speakers", "Speakers"))
+	split.add_child(_versions.column())
 	split.add_child(_palette)
 
 	var foot := HBoxContainer.new()
@@ -501,7 +521,7 @@ func _build_window(section: String, blocks: PackedStringArray) -> void:
 	foot.add_child(refine)
 	var close := Button.new()
 	close.text = "Done"
-	close.pressed.connect(_window.hide)
+	close.pressed.connect(_leave)
 	foot.add_child(close)
 
 

@@ -309,7 +309,7 @@ func _format_and_card() -> void:
 	var term_row: Dictionary = by_key.call("role:terminal")
 	var radar_row: Dictionary = by_key.call("role:radar")
 	_ok((term_row.get("fields", {}) as Dictionary).has("text") and (radar_row.get("fields", {}) as Dictionary).has("glow")
-		and DispatchSet.terminal_ink({}).to_html(false) == DispatchScreens.PHOSPHOR.to_html(false)
+		and DispatchSet.terminal_ink({}).to_html(false) == DispatchSet.PHOSPHOR.to_html(false)
 		and DispatchSet.radar_ink({}).to_html(false) == RadarPart.GLOW.to_html(false),
 		"the terminal's and the radar's entries carry their glass's color, the screens' own until set")
 	var picked := DispatchScript.makes_of(fmt.document()) if sec.set_field("role:terminal", "text", "#ffb000").is_empty() \
@@ -647,9 +647,9 @@ func _remade_live() -> void:
 	# colors picked while the note plays: each screen drawn in its own, the title in the terminal's hue, the reading kept where it
 	# is (the control: the screens' own until then)
 	var inks := func() -> PackedStringArray:
-		return PackedStringArray([(md.terminal() as TerminalPart)._ink.to_html(false),
-			(md.radar() as RadarPart)._ink.to_html(false),
-			(md.receiver() as ReceiverPart)._ink.to_html(false)])
+		return PackedStringArray([Color(String((md.terminal() as TerminalPart)._face.holds("ink"))).to_html(false),
+			Color(String((md.radar() as RadarPart)._scope.holds("ink"))).to_html(false),
+			Color(String((md.receiver() as ReceiverPart)._scope_face.holds("ink"))).to_html(false)])
 	var own_inks: PackedStringArray = inks.call()
 	(subs.document["dispatch"] as Dictionary)["terminal_screen"] = {"text": "#ffb000"}
 	(subs.document["dispatch"] as Dictionary)["radar_screen"] = {"glow": "#ffa31a"}
@@ -661,7 +661,7 @@ func _remade_live() -> void:
 		"the security monitor's static set while the note plays is the snow over its picture (%.2f, was %.2f)"
 			% [md._feed_static, own_static])
 	_ok(own_inks
-		== PackedStringArray([DispatchScreens.PHOSPHOR.to_html(false), RadarPart.GLOW.to_html(false),
+		== PackedStringArray([DispatchSet.PHOSPHOR.to_html(false), RadarPart.GLOW.to_html(false),
 		ReceiverPart.SCOPE_GLOW.to_html(false)])
 		and inks.call() == PackedStringArray(["ffb000", "ffa31a", "7fd4ff"])
 			and absf((md.part(OpeningPart) as OpeningPart).title().ink.h - Color.html("#ffb000").h) < 0.01

@@ -617,7 +617,7 @@ func model_of(key: String) -> Dictionary:
 			ep.file_of("image:surface") if ep.has("image:surface") else "")
 		if made.is_empty():
 			return {}
-		return {"node": made["node"], "box": made["size"], "size": PropStudio.size_text(made["size"])}
+		return PropStudio.model_made(made)
 	var p := prop_of(key)
 	if p.is_empty():
 		return {}

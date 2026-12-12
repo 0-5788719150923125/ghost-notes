@@ -136,6 +136,8 @@ func _ready() -> void:
 	# after Godot sets its own icon, so this one stays.
 	AppIcon.apply()
 	get_tree().node_added.connect(_hook_tooltip)
+	if not handheld():
+		WindowFrame.install(get_window())
 
 
 ## Fonts for the symbols the UI uses, found once. Ghost ships no UI font, so text is Godot's own (Open Sans
@@ -178,6 +180,8 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_EXIT_TREE:
 		Subprocess.reap_all()
 		Workers.settle()
+	if what == NOTIFICATION_EXIT_TREE:
+		WindowFrame.uninstall()
 
 
 func _hook_tooltip(n: Node) -> void:

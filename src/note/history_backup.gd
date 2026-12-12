@@ -36,8 +36,8 @@ static var to := ""
 static var fault := ""
 static var sent_at := 0.0
 static var parted := false
-## Told when any of that changes: `() -> void`.
-static var changed := Callable()
+## Who is told when any of that changes, each `() -> void`, until what it belongs to is gone.
+static var hearers: Array[Callable] = []
 
 static var _busy := false
 static var _read := false
@@ -433,5 +433,6 @@ static func _free(path: String, writes: Dictionary) -> String:
 
 
 static func _tell() -> void:
-	if changed.is_valid():
-		changed.call()
+	hearers = hearers.filter(func(c: Callable) -> bool: return c.is_valid())
+	for c: Callable in hearers.duplicate():
+		c.call()

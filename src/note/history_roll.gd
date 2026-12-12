@@ -131,6 +131,33 @@ static func roll(saves: Array, words := false, pause := PAUSE_S) -> Array:
 	return out
 
 
+## A text's versions before [param now], newest first, from every state it has had ([param states], newest first, each `{at, by,
+## text}`): each as one hand left it, a run of saves with no pause ([param pause]) being one. A text that went back to a version
+## ends the run it left, so what was left is a version too; and a text is listed once, where it last stood.
+static func versions(states: Array, now: String, pause := PAUSE_S) -> Array:
+	var runs: Array = []
+	var ended := {}
+	var run := {}
+	for i in range(states.size() - 1, -1, -1):
+		var s: Dictionary = states[i]
+		if not run.is_empty() and s["text"] != run["text"] \
+			and (s["by"] != run["by"] or float(s["at"]) - float(run["last"]) > pause
+				or ended.has(s["text"])):
+			ended[run["text"]] = true
+			runs.append(run)
+		elif not run.is_empty() and s["text"] == run["text"]:
+			continue                # (a save of something else beside it, which goes on with no run)
+		run = {"text": s["text"], "at": s["at"], "by": s["by"], "last": s["at"]}
+	if not run.is_empty():
+		runs.append(run)
+	runs.reverse()
+	var seen := {now: true}
+	return runs.filter(func(r: Dictionary) -> bool:
+		var first := not seen.has(r["text"])
+		seen[r["text"]] = true
+		return first)
+
+
 ## Who [param by] is, as a list names them: an agent by its role.
 static func who(by: String) -> String:
 	return String(WHO.get(by, "The " + by.get_slice(" ", 1).get_slice("-", 0)))

@@ -1,0 +1,12 @@
+{"label": "Gain scale",
+	"blurb": "A tick and a number for each step, one to ten, round a knob from its lower left over the top; clear between.",
+	"size": [256, 256],
+	"layers": [
+		{"kind": "shapes",
+			"takes": {"ink": "#dbd6bd", "knob": 69.8},
+			"terms": [["a", "rad(135 - 30 * i)"], ["x", "0 - sin(a)"], ["y", "0 - cos(a)"], ["step_no", "i + 1"]],
+			"shapes": [
+				{"shape": "line", "many": 10, "at": ["128 + x * (knob + 4)", "128 + y * (knob + 4)"],
+					"to": ["128 + x * (knob + 12)", "128 + y * (knob + 12)"], "width": 3, "color": "ink"},
+				{"shape": "words", "many": 10, "at": ["128 + x * (knob + 30)", "136 + y * (knob + 30)"], "lean": 0.5,
+					"says": "step_no", "size": 24, "color": "ink"}]}]}

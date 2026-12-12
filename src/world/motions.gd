@@ -261,6 +261,32 @@ static func act_laws() -> Array:
 	return out
 
 
+## A track's fields as a form's rows ([SchemaForm], its context's `laws` [method act_laws]): what every track names
+## (data/forms/track.json), then each of law [param law]'s own `fields` ([constant LAWS]): its name, the sentence the puppeteer
+## reads, typed and defaulted by what the law's sanitizer makes of a track that tells it nothing ([method sanitize_law]).
+static func track_rows(law: String) -> Dictionary:
+	var out := Data.read("forms", "track").duplicate()
+	if not LAWS.has(law):
+		return out
+	var made := sanitize_law({"law": law, "thing": "thing"}, PackedStringArray())
+	for f: Variant in (LAWS[law] as Dictionary).get("fields", []):
+		var key := String((f as Array)[0])
+		var told: Variant = made.get(key)
+		if told is Vector2:
+			told = [(told as Vector2).x, (told as Vector2).y]
+		elif told is Vector3:
+			told = [(told as Vector3).x, (told as Vector3).y, (told as Vector3).z]
+		var row := SchemaForm.infer(key, told)
+		if told is Array and (told as Array).size() == 2:
+			row["type"] = "pair"
+		row["label"] = key
+		row["blurb"] = String((f as Array)[1])
+		if told != null:
+			row["default"] = told
+		out[key] = row
+	return out
+
+
 ## The laws, as a puppeteer reads them: each with what it drives and its fields.
 static func describe_laws() -> String:
 	var lines := PackedStringArray()

@@ -499,7 +499,7 @@ static func picks_of(letter: Dictionary, environment: Variant = {}, seed := -1, 
 	# what the note set of the desk itself ([DeskMake])
 	if letter.get("top") is Dictionary and not (letter["top"] as Dictionary).is_empty():
 		out["top"] = (letter["top"] as Dictionary).duplicate(true)
-	# how the note turned its things ([DeskLookPart] `turns`): degrees about the upright, by kind
+	# how the note turned its things (the part `desk_look`'s `turns`): degrees about the upright, by kind
 	# ...and placed and sized them (`places`, meters from the pad's middle; `sizes`, times its own)
 	for k: Variant in ["turns", "places", "sizes"]:
 		if letter.get(k) is Dictionary and not (letter[k] as Dictionary).is_empty():
@@ -1157,8 +1157,8 @@ static func generate(inputs: Dictionary, told: Dictionary) -> Dictionary:
 static var _stood := {}          # a look's key ([method stood_key]) -> the things its set stood, by kind
 static var _stood_at := {}       # ...and where each stood: kind -> its middle and its turn (x, z, radians; the pad's frame)
 static var _stood_lock := Mutex.new()
-## How large a hand may make a thing on a desk, times its own size ([DeskLookPart] `sizes`): the bounds of the `placed` facet's
-## `size` (data/facets/placed.json), held equal by tests/legacy/bespoke/desk_placed_check.gd.
+## How large a hand may make a thing on a desk, times its own size (the part `desk_look`'s `sizes`): the bounds of the `placed`
+## facet's `size` (data/facets/placed.json), held equal by tests/legacy/bespoke/desk_placed_check.gd.
 const SIZED := Vector2(0.4, 2.5)
 
 
@@ -1255,7 +1255,7 @@ static func dress(look: Dictionary, seed: int, face: float, cfg := {}) -> Dictio
 	for i in (look["things"] as Array).size():
 		var t: Dictionary = look["things"][i]
 		var made := Props.build(t["thing"], t["materials"], hash([seed, "desk thing", i]))
-		# (as large as a hand made it, [DeskLookPart] `sizes`)
+		# (as large as a hand made it, the part `desk_look`'s `sizes`)
 		var own: Variant = (look["sizes"] as Dictionary).get(String(t["kind"])) if look.get("sizes") is Dictionary else null
 		if (own is float or own is int) and not is_equal_approx(float(own), 1.0):
 			made = PropMakes.fitted(made, clampf(float(own), SIZED.x, SIZED.y), [])
@@ -1272,7 +1272,7 @@ static func dress(look: Dictionary, seed: int, face: float, cfg := {}) -> Dictio
 		if bool((THINGS[String(t["kind"])] as Dictionary).get("aims", false)):
 			at = lamp_stand(look)
 		else:
-			# (where a hand placed it, [DeskLookPart] `places`, anywhere on the top)
+			# (where a hand placed it, the part `desk_look`'s `places`, anywhere on the top)
 			var put: Variant = placed_by_hand(look, String(t["kind"]))
 			if put is Vector2:
 				var reach := reach_in(look)
@@ -1376,7 +1376,7 @@ static func _pack(look: Dictionary, seed: int, face: float, root: Node3D, mat: R
 		var made := Props.build(t["thing"], t["materials"], hash([seed, "desk thing", String(t["kind"])]))
 		var row := row_of(String(t["kind"]))
 		var kept := bool(row.get("kept", false))
-		# (a kept prop at the size it was kept at; any thing as large as a hand made it, [DeskLookPart] `sizes`)
+		# (a kept prop at the size it was kept at; any thing as large as a hand made it, the part `desk_look`'s `sizes`)
 		var own: Variant = sizes.get(String(t["kind"]))
 		var times := clampf(float(own), SIZED.x, SIZED.y) if own is float or own is int else 1.0
 		if kept or not is_equal_approx(times, 1.0):
@@ -1400,7 +1400,7 @@ static func _pack(look: Dictionary, seed: int, face: float, root: Node3D, mat: R
 		var side := (top - nib).orthogonal().normalized() * (0.006 + pack_gap * 0.5)
 		var along := (top - nib).normalized() * 0.006
 		placed.append(PackedVector2Array([nib - along - side, top + along - side, top + along + side, nib - along + side]))
-	# what a hand placed ([DeskLookPart] `places`) lies where it was put, anywhere on the top, and is in the others' way
+	# what a hand placed (the part `desk_look`'s `places`) lies where it was put, anywhere on the top, and is in the others' way
 	var reach := reach_in(look)
 	var free: Array = []
 	var free_items: Array = []

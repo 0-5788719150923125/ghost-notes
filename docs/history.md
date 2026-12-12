@@ -37,6 +37,30 @@ Pure: no tree, no files. Test: tests/note/history_roll_unit.gd.
 
 Source: [src/note/history_roll.gd](../src/note/history_roll.gd)
 
+## A text's versions, under its editor
+
+The row under an editor that steps through the versions its text has had: ‹ previous, which one is shown, next ›.
+
+The text as it stands is shown first, in the editor. A step back shows an earlier version in the editor's place as what changed from it to the text as it stood, side by side (`DiffView`): red what only that version has, green what has come since. It is read, never written: written on, the text is always the current one.
+
+THE ONE STOPPED ON BECOMES THE CURRENT ONE: as the window is left for another or closed (`stop`), and never while stepping. It is put in the editor as a step its undo takes back and saved as any change is, so the text left is a version like the others and no history forks. Stepping back to the current one before leaving changes nothing, and after, puts it back.
+
+Anything else that changes the text - a writer at work beside it, another program - ends the look at the past.
+
+Test: tests/ui/text_versions_check.gd.
+
+Source: [src/ui/text_versions.gd](../src/ui/text_versions.gd)
+
+## What changed, as it is shown
+
+What changed from one text to another, side by side as a code editor shows it: the first on the left, its lines the second has not in red; the second on the right, its lines the first had not in green; and in each the words that differ in a deeper color. Its rows are `TextDiff`'s.
+
+THE TWO STAND LEVEL AND SCROLL AS ONE: a line and its counterpart start at the same height, empty lines filling in where one side has fewer, or wraps to fewer (`_lay`, again whenever the width changes). A long stretch that is the same is one line saying how long; a click on it opens it.
+
+Read, never written. `find` searches the side last clicked.
+
+Source: [src/ui/diff_view.gd](../src/ui/diff_view.gd)
+
 ## Seen and put back
 
 Every state a note, a script or an episode has been in (`History`), what changed in each, and any of it put back.

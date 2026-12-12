@@ -23,7 +23,6 @@ const ROOT := "user://script_whole_check"
 func _initialize() -> void:
 	AgentJobs.allow_for_tool(false)        # read-only: nothing here may start an agent
 	TableEpisode.root = ROOT
-	# (its whole folder cleared first: a run that died left an episode begun by hand, and the next run's begin was refused)
 	Files.remove_tree(ROOT)
 	var ep := TableEpisode.open("whole-show", 5)
 	ep.write_json("plan", {"episode_title": "Whole", "spread": {"name": "", "positions": [{"name": "One"}, {"name": "Two"}]},
@@ -83,23 +82,6 @@ func _initialize() -> void:
 	_ok(p1.begins_with("THE PROMPT") and p1.contains("Say it in half the words.") and p1.contains("ASKS FOR IT AGAIN"),
 		"a step asked again with a note carries it on its own prompt")
 	_ok(prod._with_asked("say:2", "THE PROMPT") == "THE PROMPT", "the control: another step's prompt is as it was")
-	# Begun by hand: every part made by a hand and kept, the pictures it has not got waiting for one -
-	# Generate passes them by; the control a ⟳ asking for one, which it does not
-	var hand := TableEpisode.open("whole-show", 6)
-	var fixed := {"things": [{"name": "the mask", "shapes": []}]}
-	_ok(hand.begin_by_hand(2, fixed).is_empty() and hand.has("plan") and hand.has("say:2") and hand.has("script")
-		and hand.cardless(),
-		"an episode begun by hand: a plan of two beats drawing no cards, its passages and its script")
-	_ok(((hand.read_json("table") as Dictionary)["things"] as Array).size() == 1, "its table stands the brief's fixed things")
-	_ok(hand.by_hand("say:1") and hand.kept("say:1") and String(hand.record("say:1")["by"]) == "hand"
-		and not hand.by_hand("script"),
-		"each part made by a hand, kept; the script put together, not a hand's")
-	var hp := TableProducer.new(hand, {})
-	_ok(not hand.has("image:surface") and hand.by_hand("image:surface") and hp.passes_by("image:surface"),
-		"a picture it has not got waits for a hand: Generate passes it by")
-	hp.again = ["image:surface"]
-	_ok(not hp.passes_by("image:surface"), "the control: a ⟳ asking for it is not passed by")
-	_ok(not hand.begin_by_hand().is_empty(), "an episode begun is not begun again")
 	# The way back, where keep a copy was (the Body card's Restore): a passage changed is listed among the episode's step
 	# versions, and put back is the words as they were, kept, what changed since a version back - the control: a version not there
 	# is refused

@@ -14,7 +14,9 @@ extends SceneTree
 ##   control: a palette over no text cues none);
 ## - the window saves itself ([QuietSave]): a change waits ("pending") and its write is in; leaving writes what waits at once; a
 ##   write refused is said (on the mark, "failed", and above the text) and nothing is written, and Done again leaves without it
-##   (the control: the passage as it was).
+##   (the control: the passage as it was);
+## - a version stepped back to ([TextVersions]) is the script once the window is left, its words back in their passages; one whose
+##   marks are not the show's now is refused, said, and the script stands (the control).
 ##
 ##   godot --headless --path . --script tests/legacy/bespoke/episode_script_check.gd
 
@@ -129,6 +131,31 @@ func _init() -> void:
 	w._leave()
 	_ok(not w.visible and not ep.read_text("say:1").contains("Something hums"),
 		"control: Done again leaves without it, the passage as it was")
+	_ok(w.is_ancestor_of(w._versions) and w._versions.get_parent() == w._text.get_parent().get_parent(),
+		"the versions are stepped through under the words")
+	w._refused = ""
+	w._said.visible = false
+	w._text.text = p.readable_script()
+	w._quiet.took(w._text.text)
+	w._base = w._text.text
+	var v := w._versions
+	v._listed = true
+	v._list = [{"text": w._text.text.replace("Something rings", "Something drums"), "at": 1.0, "by": "hand"},
+		{"text": thrown.sub(w._text.text, ""), "at": 0.5, "by": "hand"}]
+	v._base = w._text.text
+	v._at = 1
+	w._leave()
+	_ok(ep.read_text("say:1").contains("Something drums"), "the version stopped on is the script, its words in their passage")
+	v._listed = true
+	v._list = [{"text": thrown.sub(w._text.text, ""), "at": 0.5, "by": "hand"}]
+	v._held = 0
+	v._base = w._text.text
+	v._at = 1
+	w._leave()
+	_ok(w._said.visible and w._said.text.begins_with("That version is not taken")
+		and ep.read_text("say:1").contains("Something drums")
+		and w._text.text == p.readable_script(), "control: one whose marks are not the show's is refused and said (%s)"
+			% w._said.text)
 	w.free()
 	# ...the control: what happened stands
 	var cut := p.readable_script()

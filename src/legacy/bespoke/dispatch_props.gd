@@ -1,4 +1,4 @@
-extends PropSection
+extends RoleProps
 class_name DispatchProps
 
 ## DispatchProps - the Dispatch desk's things as props ([DispatchSet]): on a note's Props card, an entry for every thing the desk
@@ -30,11 +30,7 @@ const GROUPS := [
 const ROLE_PARTS := {"phone": "phones", "terminal": "terminal_screen", "radar": "radar_screen", "receiver": "receiver_glow",
 	"feed": "feed_screen"}
 
-## Where the kept and seen props, and every picture, come from.
-var library := LibraryProps.seeing(TableEpisode.root)
 var _rows: DispatchRows
-var _lit_key := ""               # what [method lit] was last worked out for, and what it found
-var _lit: Array = []
 var _grown_hash := ""            # the roots last grown ([method _roots_grown]), kept to hand out copies of
 var _grown: Node3D = null
 var _grown_box := AABB()
@@ -43,6 +39,32 @@ var _grown_box := AABB()
 ## The desk's things for the Dispatch format [param rows] (its note's Props card), or with none, the shelf of them all.
 func _init(rows: DispatchRows = null) -> void:
 	_rows = rows
+	library.seen_root = TableEpisode.root
+	choose_tip = "Pick another to play this part, from your library or the desk's own. Whichever it is, the desk works it the same way."
+	own_button = ["Desk's own", "Back to the desk's own."]
+	lacking = "the desk's own plays it"
+
+
+## The desk's roles standing on it: what was taken off it is not ([method offers]).
+func things() -> Array:
+	return _roles().filter(func(r: String) -> bool: return not make_of(r).has("aside"))
+
+
+func thing_of(key: String) -> String:
+	return key.substr(5) if key.begins_with("role:") and DispatchSet.MAKE_SALTS.has(key.substr(5)) else ""
+
+
+func make_of(thing := "") -> Dictionary:
+	var c: Variant = _rows.things().get(thing, {}) if _rows != null else {}
+	return c if PropMakes.valid(c) else {}
+
+
+func choose(thing: String, choice: Dictionary) -> String:
+	return _rows.choose(thing, choice) if _rows != null else "nothing here takes it"
+
+
+func seed_of(thing: String) -> int:
+	return DispatchSet.own_seed(thing, _desk_seed())
 
 
 func groups() -> Array:
@@ -54,48 +76,34 @@ func rows() -> Array:
 	if _rows == null:
 		return []
 	var out: Array = _part_rows()
-	var seed := _desk_seed()
 	var kept := library.kept_by_hash()
-	for role: Variant in _roles():
-		var choice := _choice(String(role))
-		if choice.has("aside"):
-			continue
-		var sp := _spec(String(role), choice, seed)
-		var h := String(sp[0])
-		var as_kept := String(kept.get(h, ""))
-		var line := PackedStringArray([String((PropMakes.ROLES[role] as Dictionary)["label"])])
-		if not library.pictures.size_of(h).is_empty():
-			line.append(library.pictures.size_of(h))
-		var verbs: Array = [{"key": "choose", "label": "Choose…", "opens": true,
-			"tip": "Pick another to play this part, from your library or the desk's own. Whichever it is, the desk works it the same way."}]
-		if not choice.is_empty():
-			verbs.append({"key": "own", "label": "Desk's own", "tip": "Back to the desk's own."})
+	for role: String in things():
+		var row := role_row(role, "desk")
+		out.append(row)
 		# kept from its 3D view (the picture opens it): the row says where it is
+		var as_kept := String(kept.get(String(spec_of(role, make_of(role))[0]), ""))
 		if not as_kept.is_empty():
-			line.append("in your library as %s" % as_kept)
-		var row := {"key": "role:" + String(role), "name": PropMakes.name_of(String(role), choice), "line": " - ".join(line),
-			"tip": String((PropMakes.ROLES[role] as Dictionary)["blurb"]), "group": "desk",
-			"picture": library.pictures.of(h, sp[1], sp[2]) if not h.is_empty() else null, "verbs": verbs}
+			row["line"] += " - in your library as %s" % as_kept
 		if ROLE_PARTS.has(role):
 			var part := String(ROLE_PARTS[role])
 			var spec := _rows.part(part)
 			row["fields"] = Roll.shown_for(DispatchRows.PARTS[part], spec)
 			row["values"] = _set_of(spec)
+			var verbs: Array = row["verbs"]
 			verbs.insert(1, {"key": "roll", "label": "Roll", "tip": "Every property you have not set drawn again."})
-			if choice.is_empty() and not spec.is_empty():
+			if make_of(role).is_empty() and not spec.is_empty():
 				verbs.insert(2, {"key": "own", "label": "Desk's own", "tip": "Back to the desk's own, every property and all."})
-		if not String(role) in DispatchSet.SPARE:
+		if not role in DispatchSet.SPARE:
 			row["remove_off"] = "The desk works it: Choose… another make to play it."
 		elif _rows.works().has(role):
 			row["remove_off"] = "The script works it: it stays on the desk while the script does."
 		else:
 			row["remove_tip"] = "Take it off the desk. \"+ Add a prop\" sets it out again."
-		out.append(row)
 	return out
 
 
 func remove(key: String) -> String:
-	var role := _role_of(key)
+	var role := thing_of(key)
 	if _rows == null or not role in DispatchSet.SPARE:
 		return "the desk works it: it cannot be taken off"
 	if _rows.works().has(role):
@@ -104,13 +112,13 @@ func remove(key: String) -> String:
 
 
 func adds() -> Dictionary:
-	if _rows == null or not _roles().any(func(r: String) -> bool: return _choice(r).has("aside")):
+	if _rows == null or things().size() == _roles().size():
 		return {}
 	return {"label": "+ Add a prop", "verb": "Use", "tip": "Set it out on the desk again."}
 
 
 func add(key: String) -> String:
-	var role := _role_of(key)
+	var role := thing_of(key)
 	if _rows == null or role.is_empty():
 		return "nothing here takes it"
 	return _rows.choose(role, {})
@@ -118,64 +126,40 @@ func add(key: String) -> String:
 
 func offers() -> Array:
 	var out: Array = []
-	if _rows != null:
-		# what was taken off this desk, each as its own make
-		for role: Variant in _roles():
-			if not _choice(String(role)).has("aside"):
-				continue
-			var sp := _spec(String(role), {}, _desk_seed())
-			out.append({"key": "role:" + String(role), "name": String((PropMakes.ROLES[role] as Dictionary)["label"]),
-				"line": library.pictures.size_of(String(sp[0])), "shelf": "taken_off",
-					"tip": String((PropMakes.ROLES[role] as Dictionary)["blurb"]),
-				"picture": library.pictures.image(String(sp[0]))})
-		return out
-	for role: Variant in _roles():
-		var sp := _spec(String(role), {}, _desk_seed())
-		out.append({"key": "role:" + String(role), "name": String((PropMakes.ROLES[role] as Dictionary)["label"]),
-			"line": library.pictures.size_of(String(sp[0])), "shelf": "dispatch",
-				"tip": String((PropMakes.ROLES[role] as Dictionary)["blurb"]),
-			"picture": library.pictures.image(String(sp[0]))})
+	# what was taken off this desk, each as its own make; with no desk, all it has
+	var gone := _roles() if _rows == null else _roles().filter(func(r: String) -> bool: return make_of(r).has("aside"))
+	for role: String in gone:
+		var row: Dictionary = PropMakes.ROLES[role]
+		var h := String(spec_of(role, {})[0])
+		out.append({"key": "role:" + role, "name": String(row["label"]), "line": library.pictures.size_of(h),
+			"shelf": "dispatch" if _rows == null else "taken_off", "tip": String(row["blurb"]),
+			"picture": library.pictures.image(h)})
 	return out
 
 
 func act(key: String, verb: String) -> String:
-	var part := _part_of(key)
-	if not part.is_empty() and _rows != null:
-		match verb:
-			"roll":
-				var spec := _rows.part(part)
-				var was := int(spec.get("seed", -1))
-				spec["seed"] = Roll.fresh()
-				while int(spec["seed"]) == was:
-					spec["seed"] = Roll.fresh()
-				return _rows.set_part(part, spec)
-			"own":
-				return _rows.set_part(part, {})
-		return "nothing here does that"
-	var role := _role_of(key)
-	if role.is_empty():
-		return "nothing here does that"
-	if ROLE_PARTS.has(role) and _rows != null and verb in ["roll", "own"]:
-		var part_of := String(ROLE_PARTS[role])
-		if verb == "roll":
-			var spec := _rows.part(part_of)
+	var role := thing_of(key)
+	var part := _part_of(key) if role.is_empty() else String(ROLE_PARTS.get(role, ""))
+	if _rows == null or part.is_empty():
+		return super(key, verb)
+	match verb:
+		"roll":
+			var spec := _rows.part(part)
 			var was := int(spec.get("seed", -1))
 			spec["seed"] = Roll.fresh()
 			while int(spec["seed"]) == was:
 				spec["seed"] = Roll.fresh()
-			return _rows.set_part(part_of, spec)
-		var undone := _rows.set_part(part_of, {})
-		return undone if not undone.is_empty() else _rows.choose(role, {})
-	match verb:
+			return _rows.set_part(part, spec)
 		"own":
-			return _rows.choose(role, {}) if _rows != null else "nothing here takes it"
+			var undone := _rows.set_part(part, {})
+			return undone if role.is_empty() or not undone.is_empty() else choose(role, {})
 	return "nothing here does that"
 
 
 func set_field(key: String, field: String, value: Variant) -> String:
 	var part := _part_of(key)
 	if part.is_empty():
-		part = String(ROLE_PARTS.get(_role_of(key), ""))
+		part = String(ROLE_PARTS.get(thing_of(key), ""))
 	if part.is_empty() or _rows == null:
 		return "nothing here is tuned"
 	var spec := _rows.part(part)
@@ -189,97 +173,23 @@ func set_field(key: String, field: String, value: Variant) -> String:
 func choices(key: String) -> PropSection:
 	if key == "part:desk" and _rows != null:
 		return DeskDraws.new(self)
-	var role := _role_of(key)
-	return MakeShelf.of(role, DispatchSet.own_seed(role, _desk_seed()), library, _rows, func() -> Dictionary: return _choice(role))
-
-
-func prop_of(key: String) -> Dictionary:
-	var role := _role_of(key)
-	if role.is_empty():
-		return {}
-	var choice := _choice(role)
-	var sp := _spec(role, choice, _desk_seed())
-	if (sp[1] as Dictionary).is_empty():
-		return {}
-	return {"name": PropMakes.name_of(role, choice), "thing": sp[1], "materials": sp[2], "hash": String(sp[0])}
+	return super(key) if _rows != null else null
 
 
 func model_of(key: String) -> Dictionary:
 	if key == "part:roots" and _rows != null:
 		var grown: Dictionary = await _roots_grown([_rows.phones(), _desk_seed(), _rows.wants(), _makes()])
-		if grown.is_empty():
-			return {}
-		return {"node": grown["node"], "box": grown["size"], "size": PropStudio.size_text(grown["size"])}
+		return PropStudio.model_made(grown)
 	if key == "part:desk" and _rows != null:
 		var spec := _rows.part("desk")
-		var made: Dictionary = await desk_away(DeskMake.values_of(spec), _part_seed(spec))
-		if made.is_empty():
-			return {}
-		return {"node": made["node"], "box": made["size"], "size": PropStudio.size_text(made["size"])}
-	var p := prop_of(key)
-	if p.is_empty():
-		return {}
-	return await PropStudio.model(p["thing"], p["materials"], String(p["hash"]))
-
-
-## The desk's things whose make throws light - its lamp, its screens - each by its role ([DispatchPart] reads their shares).
-## Worked out again only when the desk's makes or number change (the Environment card asks every second; a kept make is read
-## from the library).
-func lit() -> Array:
-	var key := "%d|%s|%s" % [_desk_seed(), str(_rows.things() if _rows != null else {}), str(_roles())]
-	if key == _lit_key:
-		return _lit
-	var out: Array = []
-	for role: Variant in _roles():
-		if _choice(String(role)).has("aside"):
-			continue
-		var p := prop_of("role:" + String(role))
-		var throws := Props.lights_of(p.get("thing", {}))
-		if not throws.is_empty():
-			out.append({"key": String(role), "row": "role:" + String(role), "burns": throws["burns"],
-				"name": PropMakes.name_of(String(role), _choice(String(role)))})
-	_lit_key = key
-	_lit = out
-	return out
+		return PropStudio.model_made(await desk_away(DeskMake.values_of(spec), _part_seed(spec)))
+	return await super(key)
 
 
 ## The desk's things that make a sound of their own: the receiver, its hiss and storms ([Synth], data/sounds/dispatch.json).
 func heard() -> Array:
 	return [{"key": "receiver", "row": "role:receiver", "name": String((PropMakes.ROLES["receiver"] as Dictionary)["label"])}] \
 		if _rows != null else []
-
-
-## A part's prop is said, kept, to be what the part is.
-func keep_line(key: String) -> String:
-	var role := _role_of(key)
-	return String((PropMakes.ROLES[role] as Dictionary)["blurb"]) if PropMakes.ROLES.has(role) else ""
-
-
-func versions_of() -> PropVersions:
-	return library.versions_of()
-
-
-## A part refined is played by the prop kept from it, every version of which the desk then follows - where the version used still
-## has the faces the desk shows its pictures on and all else it works ([method PropMakes.choose_kept]); one that lacks them leaves
-## the choice as it was, saying what.
-func refined(key: String, name: String) -> String:
-	var role := _role_of(key)
-	if _rows == null or role.is_empty():
-		return ""
-	var r := PropMakes.choose_kept(role, name, _choice(role))
-	if not String(r["why"]).is_empty():
-		return "%s, so the desk's own plays it" % r["why"]
-	return _rows.choose(role, r["choice"]) if bool(r["changed"]) else ""
-
-
-func pictures_from() -> Object:
-	return library.pictures
-
-
-## The pictures being taken waited for: before what holds this section goes.
-func settle() -> void:
-	if library != null:
-		library.settle()
 
 
 ## The desk grown for a role's picture freed as this goes; its library's workers are let go by the library ([Workers]).
@@ -472,7 +382,7 @@ class DeskDraws extends PropSection:
 		var sd := int(key.substr(5)) if key.begins_with("desk:") else -1
 		var spec := {} if sd < 0 else {"seed": sd}
 		var made: Dictionary = await DispatchProps.desk_away(DeskMake.values_of(spec), owner._part_seed(spec))
-		return {} if made.is_empty() else {"node": made["node"], "box": made["size"], "size": PropStudio.size_text(made["size"])}
+		return PropStudio.model_made(made)
 
 	func adds() -> Dictionary:
 		return {"label": "Use", "verb": "Use", "tip": "Use it as the desk."}
@@ -498,29 +408,5 @@ func _roles() -> Array:
 	return out
 
 
-## The role row or offer [param key] stands for, "" for none.
-static func _role_of(key: String) -> String:
-	if not key.begins_with("role:") or not DispatchSet.MAKE_SALTS.has(key.substr(5)):
-		return ""
-	return key.substr(5)
-
-
-## Role [param role]'s own number on the desk of [param seed]: the make the desk draws when none is chosen.
-static func own_seed(role: String, seed: int) -> int:
-	return DispatchSet.own_seed(role, seed)
-
-
-func _choice(role: String) -> Dictionary:
-	var c: Variant = _rows.things().get(role, {}) if _rows != null else {}
-	return c if PropMakes.valid(c) else {}
-
-
 func _desk_seed() -> int:
 	return _rows.desk_seed() if _rows != null else 1
-
-
-## Role [param role]'s make for [param choice] on the desk of [param seed] as written, worked out once (a kept one again once its
-## file changes, [method PropMakes.now_key]): `[hash, thing, materials]`.
-func _spec(role: String, choice: Dictionary, seed: int) -> Array:
-	return made_once("%s|%s|%d" % [role, PropMakes.now_key(choice), seed],
-		func() -> Array: return PropMakes.written(PropMakes.spec(role, choice, DispatchSet.own_seed(role, seed))))

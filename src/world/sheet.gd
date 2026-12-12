@@ -95,12 +95,13 @@ varying float own_hue;
 #include "res://shaders/terms.gdshaderinc"
 
 // One arc of a bend's line walked: w the walk so far (run, rise, heading, how far along), to where along the arc ends, c how
-// tightly it bends; the point at far along the sheet stops where it lies.
+// tightly it bends; the point at far along the sheet stops where it lies. Worked by its chord, never as a difference of sines
+// over c: at a curl near 0 that is millimeters out in a shader's floats, and the sheet tears into columns.
 vec4 arc_on(vec4 w, float far, float to, float c) {
 	float go = max(min(to, far) - w.w, 0.0);
-	vec2 d = abs(c) < 1e-5 ? vec2(cos(w.z), sin(w.z)) * go
-		: vec2(sin(w.z + c * go) - sin(w.z), cos(w.z) - cos(w.z + c * go)) / c;
-	return vec4(w.xy + d, w.z + c * go, w.w + go);
+	float q = 0.5 * c * go;
+	float chord = go * (abs(q) < 1e-3 ? 1.0 - q * q / 6.0 : sin(q) / q);
+	return vec4(w.xy + vec2(cos(w.z + q), sin(w.z + q)) * chord, w.z + c * go, w.w + go);
 }
 
 // THE SHEET'S BEND ([method Sheet.source]): where point uv of the sheet is (meters, the sheet's own space: x across, y off its
@@ -366,8 +367,8 @@ static func at(bend: Dictionary, uv: Vector2, turn: float, size: Vector2, given 
 ## [param to] where along the arc ends, [param c] how tightly it bends; the point at [param far] along stops where it lies.
 static func arc_on(w: Vector4, far: float, to: float, c: float) -> Vector4:
 	var go := maxf(minf(to, far) - w.w, 0.0)
-	var d := Vector2(cos(w.z), sin(w.z)) * go if absf(c) < 1e-5 \
-		else Vector2(sin(w.z + c * go) - sin(w.z), cos(w.z) - cos(w.z + c * go)) / c
+	var q := 0.5 * c * go
+	var d := Vector2.from_angle(w.z + q) * go * (1.0 - q * q / 6.0 if absf(q) < 1e-3 else sin(q) / q)
 	return Vector4(w.x + d.x, w.y + d.y, w.z + c * go, w.w + go)
 
 

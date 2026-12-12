@@ -5,17 +5,12 @@ class_name ScreensPart
 ## act pinned to it (`key`, a clip's where it names one), or the world itself live (`live`), until the next there, or dark after
 ## an `off`
 ## - waking as a picture lands and going down as it goes. The format asks what a screen shows and since when ([method shown_at])
-## and lights its glass with it; the eye turns to a picture landing and a screen going dark ([method looks_for]).
+## and lights its glass with it; the eye turns to a picture landing and a screen going dark by the definition's rows
+## ([AttentionPart]).
 ##
 ## Test: tests/legacy/bespoke/dispatch_check.gd (the Dispatch desk's screens).
 
 const FIELDS := {
-	"unseen": {"label": "Not looked at", "type": "list", "of": {"type": "ref", "to": "roles"}, "default": ["tablet"],
-		"blurb": "Screens the eye never turns to for what lands on them (one that is its own thing's to show)."},
-	"landed": {"label": "Landed", "type": "seconds", "default": 3.5,
-		"blurb": "How long the eye stays on a screen after a picture lands on it (seconds past its act)."},
-	"dark": {"label": "Gone dark", "type": "seconds", "default": 1.0,
-		"blurb": "How long the eye stays on a screen after it goes dark (seconds past its act)."},
 }
 
 
@@ -83,24 +78,6 @@ func _index(acts: Array) -> void:
 		_ix_kind[i] = kind
 		_ix_screen[i] = String(a.get("screen", ""))
 		_ix_shown[i] = ("clip:" if a.has("clip") else "") + String(a["key"]) if kind == Act.PICTURE else ""
-
-
-## The eye on a screen as a picture lands on it or it goes dark (unless `unwatched`, or a screen of `unseen`).
-func looks_for(i: int, spot: Callable) -> Array:
-	var plan := format.act_plan() if format != null else {}
-	var acts: Array = plan.get("acts", [])
-	var t0s: PackedFloat32Array = plan.get("t0", PackedFloat32Array())
-	var sps: PackedFloat32Array = plan.get("sp", PackedFloat32Array())
-	if i >= acts.size() or t0s[i] == INF:
-		return []
-	var a: Dictionary = acts[i]
-	var kind := String(a["kind"])
-	if not kind in ["off", "picture", "live"] or (setting("unseen") as Array).has(String(a["screen"])) \
-			or bool(a.get("unwatched", false)):
-		return []
-	var e := t0s[i] + float(a["len"]) / sps[i]
-	return [{"t0": t0s[i], "t1": e + float(setting("dark") if kind == "off" else setting("landed")),
-		"spot": spot.call(String(a["screen"]), 0.0)}]
 
 
 # --- in a script ([ScriptWalk]) -----------------------------------------------------------------------------------------------
@@ -268,13 +245,6 @@ func pose(t: float) -> Dictionary:
 		m.set_shader_parameter("power", (power if (tex != null or since < 0.0) else 0.0) * glass_power)
 		out[key] = {"glow": 0.35 * power if tex != null else 0.0}
 	return out
-
-## What act [param a] turns the eye to (a spot's key), "" for one not its own: the screen a picture, the live view or an `off` is
-## on, unless unwatched.
-func look_key(a: Dictionary) -> String:
-	if String(a["kind"]) in ["picture", "live", "off"]:
-		return "" if bool(a.get(ScriptWalk.UNWATCHED, false)) else String(a.get("screen", ""))
-	return ""
 
 
 # --- the clips' frames ([method take_clips]) ------------------------------------------------------------------------------------
