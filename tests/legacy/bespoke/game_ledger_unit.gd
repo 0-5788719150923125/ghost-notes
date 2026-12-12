@@ -151,7 +151,7 @@ func _needs() -> void:
 		for dice: Variant in ["1d20+2", "2d20kh1"]:
 			var id := g.next_id()
 			var e: Dictionary = g.roll("Milo", dice, "x", 42)["event"]
-			var d: Dictionary = (DiceNotation.roll(dice, hash([42, "game", id]))["groups"] as Array)[0]
+			var d: Dictionary = (RollNotation.roll(dice, hash([42, "game", id]))["groups"] as Array)[0]
 			var face := 0
 			for i in (d["rolled"] as Array).size():
 				if bool((d["kept"] as Array)[i]):

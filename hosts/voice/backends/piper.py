@@ -642,8 +642,25 @@ def _discourse_plan(groups: list, params: dict) -> list[dict]:
     return plan
 
 
+# How far a sentence's own tilt goes (`_held_tilt`): a tilt of t sets the highs 20 log10((1 + t) / (1 - t)) dB over the
+# lows, so a voice easing off goes at most 4.4 dB darker (further is heard as muffled, not as ease) and one pushing
+# 8.4 dB brighter. The Effort dial hands `_discourse_plan` up to 2.5 (Delivery.open_up), far past either.
+TILT_DULL = 0.25
+TILT_BRIGHT = 0.45
+
+
+def _held_tilt(tilt: float) -> float:
+    """`tilt` eased toward its most (TILT_BRIGHT up, TILT_DULL down): a small one is itself, a large one never passes it."""
+    most = TILT_BRIGHT if tilt > 0.0 else TILT_DULL
+    return most * math.tanh(tilt / most)
+
+
 def _effort(a, sr: int, tilt: float, gain_db: float, curve=None):
     """Vocal effort: spectral TILT first, level second.
+
+    The sentence's `tilt` (the paragraph's effort, a hushed approach's) is held (`_held_tilt`). A word a script gives an
+    effort of its own (`curve`) adds to it, the two together no further than the sentence's most or the word's own,
+    whichever is further: a word told to be muffled is, and a soft word at a paragraph's end is no duller for where it is.
 
     The high band is what changes with effort, so it is what gets moved - a boxcar
     moving average is the low band and the residual is the high one, which is a
@@ -658,6 +675,7 @@ def _effort(a, sr: int, tilt: float, gain_db: float, curve=None):
         curve = np.asarray(curve, dtype=np.float64)[: a.size]
         if not np.any(np.abs(curve) >= 1e-3):
             curve = None
+    tilt = _held_tilt(tilt)
     if abs(tilt) < 1e-3 and abs(gain_db) < 1e-3 and curve is None:
         return a
     if (abs(tilt) >= 1e-3 or curve is not None) and a.size > 8:
@@ -676,7 +694,9 @@ def _effort(a, sr: int, tilt: float, gain_db: float, curve=None):
         # sentence came in at, so `gain_db` below is the ONLY thing that sets level
         # and the number in the tooltip is the number you get.
         rms0 = float(np.sqrt(np.mean(a.astype(np.float64) ** 2)))
-        a = a + (tilt + curve if curve is not None else tilt) * (a - 2.0 * lo)
+        if curve is not None:
+            tilt = np.clip(tilt + curve, np.minimum(curve, -TILT_DULL), np.maximum(curve, TILT_BRIGHT))
+        a = a + tilt * (a - 2.0 * lo)
         rms1 = float(np.sqrt(np.mean(a.astype(np.float64) ** 2)))
         if rms1 > 1e-9 and rms0 > 1e-9:
             a = (a * (rms0 / rms1)).astype(np.float32)
@@ -2173,7 +2193,7 @@ TRAINED = "trained"
 # How this backend reads a request, said on every voice's row (`voices`): a row keys the takes kept in its voice
 # (TakeCache), so raising it has every sentence kept before said again. Raised when the same request comes out
 # another take - and kokoro.py's READS with it when the change is in what the two share (the splice, a rest's cut).
-READS = 9
+READS = 10
 
 
 @register

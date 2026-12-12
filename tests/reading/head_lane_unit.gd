@@ -6,6 +6,7 @@ extends "res://tests/unit_case.gd"
 ## - a mark is timed at the start of the word after it as a take says it, naming its phrase; one whose word is not heard yet is
 ##   left out; a name the bank has no phrase for is named;
 ## - a show with a bank is performed whether or not its script calls a phrase (control: with no bank nothing is placed);
+## - a show's kept phrases reach its voice only in a format that performs a head (control: the same show in a format with none);
 ## - an act on a thing only a near head reaches keeps the head near from just before its first word to its end (control: an act
 ##   on a thing with no reach keeps nothing), and the plan is handed it;
 ## - a look mark is read apart from the head's, its words unspoken; it names a thing's part as seen (its top-left the thing's
@@ -30,7 +31,23 @@ var _fails := 0
 var _checks := 0
 
 
+## A show with phrases kept (a library of this unit's, tests/fixtures/studio/library) is performed in a format with a head, and
+## in no other.
+func _check_format() -> void:
+	var was := Library.root
+	Library.root = "res://tests/fixtures/studio/library"
+	var show := {"table": {"show": "a-show"}}
+	var studio: Array = ReadingPanel.head_of(show.merged({"format": {"use": "studio"}}), "")
+	var study: Array = ReadingPanel.head_of(show.merged({"format": {"use": "study"}}), "")
+	Library.root = was
+	_ok(studio.size() == 1 and Format.names_part("studio", "head"),
+		"a show's kept phrases place its voice in a format that performs a head (%d phrase)" % studio.size())
+	_ok(study.is_empty() and not Format.names_part("study", "head") and ReadingPanel.head_of(show, "").is_empty(),
+		"control: in a format with no head, and in a note that names no format, the same show's phrases place nothing")
+
+
 func _init() -> void:
+	_check_format()
 	var bank := HeadBank.phrases_of(JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/studio/head_bank.json")))
 	var body := "# A title\n\nHello there, my friend.\n<!-- head: Lean In Left -->\nNow I am close to you.\n"
 	var d := HeadMarks.read(body)

@@ -8,6 +8,10 @@ class_name FaceWords
 ## as gilt and blind stamping are. What a prop is written with is all there is to its lettering: a scene only hands it words
 ## ([method say], [method PropRig.say]).
 ##
+## On a face laid round a curved surface ([member sheet], [method Props._wrapped]) its words are bent with it, letter by letter: a
+## [Label3D] is flat whatever it lies on, so they are cut as shapes ([LetterCut], [method _wear]) - their ink, their edge under
+## them, or their foil - and laid on the sheet the panel is.
+##
 ## Built off the tree on a worker (a thing is), so it keeps what it was told and makes its nodes as it enters the tree, on the
 ## app's thread - a [Label3D] set on a worker queues its layout onto the app's thread and the engine crashes ([LateLabel]).
 ##
@@ -69,6 +73,12 @@ const LEAF := 0.00006
 ## How finely a foil's letters are cut (the engine's curve step, pixels): finer costs triangles.
 const CUT := 1.5
 
+## On a bent face: how far an edge reaches out of its letter, as a share of its width in pixels (as a [Label3D] draws it), how
+## far under the ink it lies (meters), and how many pieces its round ends are cut in.
+const EDGE_SHARE := 0.25
+const EDGE_UNDER := 0.00006
+const ROUND := 4
+
 ## What a face says of its lettering beside [constant NUMBERS]: read by [method sanitize], told by [method told].
 const WORDS := ["text", "hand", "family", "caps", "ink", "rim", "foil"]
 
@@ -81,30 +91,38 @@ const WORDS := ["text", "hand", "family", "caps", "ink", "rim", "foil"]
 @export_storage var foil: Material = null
 ## A font its scene hands it in place of its hand's (a book written by hand has its name in that hand); null for its own.
 @export_storage var handed: Font = null
+## What its face is laid round, null for a flat one: shared with every copy.
+@export_storage var sheet: SheetWrap = null
 ## How far off the face its words stand (meters): more where its scene lays something between them (a book's painted plate).
 @export_storage var lift := LIFT
 
 var _label: Label3D = null       # printed words, and the edge under a foil
 var _type: MeshInstance3D = null # a foil's letters
+var _worn: MeshInstance3D = null # the words of a face laid round something: edge, then ink or foil
+@export_storage var _worn_as: Array = [] # ...and what they were cut for, so a copy keeps its letters uncut
 var _font: Font = null
 
 
 ## The words of face [param part] as it stands at [param xf] (meters, in the node it hangs in), its letters cut from
-## [param foil] where the face names one of the thing's materials (built by its owner, [method Props.material]).
-static func of(face_part: Dictionary, xf: Transform3D, foil_material: Material = null) -> FaceWords:
+## [param foil] where the face names one of the thing's materials (built by its owner, [method Props.material]), bent with its
+## face where that is laid round something ([param round_on]).
+static func of(face_part: Dictionary, xf: Transform3D, foil_material: Material = null, round_on: SheetWrap = null) -> FaceWords:
 	var w := FaceWords.new()
 	w.name = "words"
 	w.part = face_part
 	w.foil = foil_material
 	w.text = String(face_part.get("text", ""))
 	w.transform = xf
+	w.sheet = round_on
+	if round_on != null:
+		w._wear()
 	return w
 
 
 ## Other words in its place, fitted again.
 func say(words: String) -> void:
 	text = words
-	if _label != null or _type != null:
+	if _label != null or _type != null or sheet != null:
 		_lay()
 
 
@@ -118,7 +136,7 @@ func hand_font(f: Font) -> void:
 		_label.font = font()
 	if _type != null:
 		(_type.mesh as TextMesh).font = font()
-	if _label != null or _type != null:
+	if _label != null or _type != null or sheet != null:
 		_lay()
 
 
@@ -129,6 +147,9 @@ func stand_off(off: float) -> void:
 
 
 func _enter_tree() -> void:
+	if sheet != null:
+		_wear()
+		return
 	# (a copy of a thing brings its nodes with it: found again, the letters' mesh its own)
 	if _label == null and _type == null:
 		_label = get_node_or_null("print") as Label3D
@@ -281,7 +302,7 @@ func _make() -> void:
 		tm.font = font()
 		tm.font_size = PX
 		tm.curve_step = CUT
-		tm.depth = maxf(float(part.get("raised", NUMBERS["raised"][0])) * 0.01, LEAF)
+		tm.depth = foil_deep()
 		tm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		tm.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		tm.material = foil
@@ -291,8 +312,15 @@ func _make() -> void:
 	_stand()
 
 
+## How deep a foil's letters are (meters): as raised as the face says, a leaf at the least.
+func foil_deep() -> float:
+	return maxf(float(part.get("raised", NUMBERS["raised"][0])) * 0.01, LEAF)
+
+
 ## Its nodes as far off the face as it stands: a foil's letters resting on the face, the edge under them.
 func _stand() -> void:
+	if sheet != null:
+		_wear()
 	if _label != null:
 		_label.position = Vector3(0.0, 0.0, lift)
 	if _type != null:
@@ -301,6 +329,9 @@ func _stand() -> void:
 
 ## The words it says set on its nodes, laid and fitted ([method laid]).
 func _lay() -> void:
+	if sheet != null:
+		_wear()
+		return
 	var l := laid_now()
 	if _label != null:
 		_label.text = String(l["text"])
@@ -310,6 +341,104 @@ func _lay() -> void:
 		tm.text = String(l["text"])
 		tm.pixel_size = float(l["pixel"])
 		_type.visible = not text.is_empty()
+
+
+## The words it says cut and bent on its sheet ([SheetWrap]): the edge round them under their ink or their foil. Cut as it is
+## made, on its thing's worker - it is all geometry, no [Label3D] - and again only for other words, another font or another stand.
+func _wear() -> void:
+	if _worn == null:
+		_worn = get_node_or_null("worn") as MeshInstance3D
+	if _worn == null:
+		_worn = MeshInstance3D.new()
+		_worn.name = "worn"
+		_worn.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(_worn)
+	var as_now := [text, handed, lift]
+	if _worn_as == as_now:
+		return
+	_worn_as = as_now
+	_worn.mesh = null
+	var l := laid_now()
+	if String(l["text"]).strip_edges().is_empty() or float(l["pixel"]) <= 0.0:
+		return
+	var cut := LetterCut.of(String(l["text"]), font(), PX, CUT)
+	var px := float(l["pixel"])
+	var rings: Array[PackedVector2Array] = cut["rings"]
+	var deep := foil_deep() if foil != null else 0.0
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	for p: Vector2 in cut["fill"]:
+		v.append(Vector3(p.x * px, p.y * px, lift + (LIFT + deep if foil != null else 0.0)))
+		n.append(Vector3.BACK)
+	if v.is_empty():
+		return
+	if foil != null:
+		_walled(rings, px, lift + LIFT, deep, v, n)
+	var uv := PackedVector2Array()
+	for p in v:
+		uv.append(Vector2(p.x, -p.y) / room() + Vector2(0.5, 0.5))
+	var ink := Color.html(String(part.get("ink", "#141414")))
+	var made := ArrayMesh.new()
+	var edge := edge_px(part) * EDGE_SHARE
+	if edge > 0.0:
+		var under := PackedVector3Array()
+		for p in edged(rings, edge):
+			under.append(Vector3(p.x * px, p.y * px, lift if foil != null else lift - EDGE_UNDER))
+		var up := PackedVector3Array()
+		up.resize(under.size())
+		up.fill(Vector3.BACK)
+		var none := PackedVector2Array()
+		none.resize(under.size())
+		made.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, sheet.bent(under, up, none))
+		made.surface_set_material(0, _inked(Color.html(String(part["rim"])) if part.has("rim") else ink))
+	made.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, sheet.bent(v, n, uv))
+	made.surface_set_material(made.get_surface_count() - 1, foil if foil != null else _inked(ink))
+	_worn.mesh = made
+
+
+## Ink [param c] on a bent face: lit as its surface is, as a printed label's is.
+static func _inked(c: Color) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = c
+	return m
+
+
+## The walls of letters outlined by [param rings] (pixels, [param px] meters each), standing [param deep] from height [param z]:
+## onto [param v] and [param n].
+static func _walled(rings: Array[PackedVector2Array], px: float, z: float, deep: float, v: PackedVector3Array,
+		n: PackedVector3Array) -> void:
+	for ring in rings:
+		for i in ring.size():
+			var p := ring[i] * px
+			var q := ring[(i + 1) % ring.size()] * px
+			# (a letter is on the left of its outline, so out of it is the right)
+			var away := Vector3(q.y - p.y, p.x - q.x, 0.0).normalized()
+			var a := Vector3(p.x, p.y, z)
+			var b := Vector3(q.x, q.y, z)
+			var up := Vector3(0.0, 0.0, deep)
+			v.append_array([a, b + up, b, a, a + up, b + up])
+			n.append_array([away, away, away, away, away, away])
+
+
+## A band [param wide] either side of every outline of [param rings], its corners round: triangles wound as a front is.
+static func edged(rings: Array[PackedVector2Array], wide: float) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for ring in rings:
+		for i in ring.size():
+			var p := ring[i]
+			var q := ring[(i + 1) % ring.size()]
+			if p == q:
+				continue
+			var way := (q - p).normalized() * wide
+			# a pill round the edge: half a turn about each end
+			var pill := PackedVector2Array()
+			for k in ROUND + 1:
+				pill.append(q + way.rotated(PI * 0.5 - PI * float(k) / float(ROUND)))
+			for k in ROUND + 1:
+				pill.append(p + way.rotated(-PI * 0.5 - PI * float(k) / float(ROUND)))
+			for k in range(1, pill.size() - 1):
+				out.append_array([pill[0], pill[k], pill[k + 1]])
+	return out
 
 
 ## A face's lettering as [param p] (as written) says it, made safe into [param out]: only what it says, a `foil` only where it

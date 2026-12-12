@@ -1,0 +1,59 @@
+{
+	"label": "Thirds",
+	"blurb": "A letter folded in thirds: its top third folds down over its middle, then its bottom third up over both, each fold tight as a crease.",
+	"along": "length",
+	"terms": [
+		{
+			"name": "crease",
+			"formula": "0.0015"
+		},
+		{
+			"name": "one",
+			"formula": "smoothstep(0, 1, clamp(turn / 0.5, 0, 1))"
+		},
+		{
+			"name": "two",
+			"formula": "smoothstep(0, 1, clamp((turn - 0.5) / 0.5, 0, 1))"
+		},
+		{
+			"name": "first",
+			"formula": "long / 3 - crease * pi * 0.5"
+		},
+		{
+			"name": "second",
+			"formula": "2 * long / 3 - crease * pi * 0.5"
+		},
+		{
+			"name": "bow1",
+			"formula": "-one * 1 / crease"
+		},
+		{
+			"name": "bow2",
+			"formula": "two * 1 / crease"
+		},
+		{
+			"name": "end1",
+			"formula": "first + crease * pi"
+		},
+		{
+			"name": "end2",
+			"formula": "second + crease * pi"
+		}
+	],
+	"arcs": [
+		{
+			"to": "first"
+		},
+		{
+			"to": "end1",
+			"curl": "bow1"
+		},
+		{
+			"to": "second"
+		},
+		{
+			"to": "end2",
+			"curl": "bow2"
+		}
+	]
+}

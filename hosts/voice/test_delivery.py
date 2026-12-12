@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Tests for a script's delivery in the voice host's pipeline: what each word's `x` and acts do to the
-take once the model has made it - its volume and tremor (`_emphasize`), its effort (`_effort`), its whisper (`_whisper`), a
+take once the model has made it - its volume and tremor (`_emphasize`), its effort (`_effort`, held short of a muffled voice),
+its whisper (`_whisper`), a
 word cut off (`_cut_off`), the rest after it (`_pauses_of`), the curve each is laid on (`_word_curve`), and the one file of
 acts the app and the host both read (data/delivery/acts.json, `bank_contours`).
 
@@ -119,6 +120,50 @@ def effort() -> None:
           "a word's effort tilts it brighter, the others barely")
 
 
+def held_tilt() -> None:
+    """However far the Effort dial is turned, a sentence at the end of its paragraph and section is darker and never
+    muffled - and no duller for a hushed approach or a soft word there - while a word told to be muffled is."""
+    import numpy as np
+    from backends.piper import EFFORT_TILT, TILT_DULL, _discourse_plan, _effort, _word_curve
+
+    rng = np.random.default_rng(5)
+    noise = rng.standard_normal(SR).astype(np.float32) * 0.05
+
+    def shelf(out) -> float:
+        """The highs against the lows, dB, over what they were."""
+        def ratio(a):
+            p = np.abs(np.fft.rfft(a.astype(np.float64))) ** 2
+            f = np.fft.rfftfreq(a.size, 1.0 / SR)
+            return 10.0 * np.log10(p[(f > 2000.0) & (f < 8000.0)].sum() / p[(f > 50.0) & (f < 250.0)].sum())
+        return float(ratio(out) - ratio(noise))
+
+    def closing(effort: float, lean: float = 0.0) -> float:
+        return _discourse_plan([[{"text": "one", "punct": "."}]],
+                               {"effort": effort, "plan_u": 1.0, "plan_v": 1.0, "lean_effort": lean})[0]["tilt"]
+
+    top = closing(2.5)
+    check(top < -1.0, "the dial at its top asks for more than any voice does (control: %.2f)" % top)
+    far, mid, low = (shelf(_effort(noise, SR, closing(e), 0.0)) for e in (2.5, 1.57, 0.2))
+    check(-6.0 < far < -3.0, "...and the sentence is at most a few dB darker (%.1f)" % far)
+    check(far - 0.2 <= mid < low < -0.5, "a lower dial darkens it less (%.1f, %.1f, %.1f)" % (far, mid, low))
+    small = 0.05
+    check(abs(shelf(_effort(noise, SR, -small, 0.0)) - 20.0 * np.log10((1 - small) / (1 + small))) < 0.3,
+          "a small tilt is itself")
+    hushed = shelf(_effort(noise, SR, closing(1.57, -0.24), 0.0))
+    check(abs(hushed - mid) < 0.5, "a hushed approach there is no duller (%.1f against %.1f)" % (hushed, mid))
+
+    def word(effort: float, tilt: float) -> float:
+        group = [{"text": "one", "x": {"effort": effort}}]
+        return shelf(_effort(noise, SR, tilt, 0.0, _word_curve({0: (0.0, 1.0)}, group, "effort", noise.size, SR,
+                                                               EFFORT_TILT)))
+
+    check(word(-0.4, closing(2.5)) > far - 0.5, "a soft word there is no duller than the sentence")
+    muffled = word(-0.8, 0.0)
+    check(muffled < far - 1.5 and abs(word(-0.8, closing(2.5)) - muffled) < 0.5,
+          "a word told to be muffled is, wherever it stands (%.1f)" % muffled)
+    check(TILT_DULL < 1.0, "no tilt turns the highs over")
+
+
 def whisper() -> None:
     import numpy as np
     from backends.piper import _whisper, _word_curve
@@ -231,7 +276,7 @@ def measured() -> None:
 
 
 if __name__ == "__main__":
-    for fn in (curve, volume, tremor, effort, whisper, cut, pauses, contours, bank_contours, measured):
+    for fn in (curve, volume, tremor, effort, held_tilt, whisper, cut, pauses, contours, bank_contours, measured):
         print(fn.__name__)
         fn()
     print(f"\n{len(FAILS)} failed" if FAILS else "\nall passed")

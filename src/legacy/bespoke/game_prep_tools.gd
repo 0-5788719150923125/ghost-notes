@@ -61,7 +61,7 @@ func _no_tool(name: String) -> Dictionary:
 
 func _roll(args: Dictionary) -> Dictionary:
 	_rolled += 1
-	var got := DiceNotation.roll(String(args.get("dice", "")), hash([seed_value, "prep", _rolled]))
+	var got := RollNotation.roll(String(args.get("dice", "")), hash([seed_value, "prep", _rolled]))
 	if not bool(got["ok"]):
 		return {"text": String(got["error"]), "error": true}
 	return {"text": String(got["words"])}

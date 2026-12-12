@@ -99,7 +99,7 @@ const LIGHT := {"type": "record", "fields": {
 ## What may draw and place a set's things ([method generate]): each a script whose static `generate(inputs, told)` stands them.
 const GENERATORS := {
 	"dispatch": {"label": "The Dispatch desk", "script": "res://src/legacy/bespoke/dispatch_set.gd",
-		"blurb": "The Dispatch desk in its hollow of roots: every thing on it its role's make, packed by its own outline and laid with its cables, the roots round it ([DispatchSet], [Roots]), from the screens' labels, the night's number, what the script uses and the note's makes."},
+		"blurb": "The Dispatch desk in its hollow of roots: every thing on it its role's make, packed by its own outline and laid with its cables, the roots round it ([DispatchSet], [Growth]), from the screens' labels, the night's number, what the script uses and the note's makes."},
 	"table": {"label": "A card table's things", "script": "res://src/legacy/bespoke/table_set.gd",
 		"blurb": "The set dresser's things stood round a card table's cards, the deck box first ([TableSet]): each written where it stands, else in its zone with its group, resting on another where it says; handed the table's plan, top, lens and the cloth's heat."},
 	"desk": {"label": "A writing desk", "script": "res://src/legacy/bespoke/desk_look.gd",

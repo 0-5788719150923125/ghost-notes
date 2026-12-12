@@ -9,6 +9,8 @@ class_name ColumnsLayout
 ## It typesets rows, never prose ([method build]'s source, a row a line, its fields a tab apart):
 ##
 ##   folio <n>                          the number its first page carries (its left page: an even number in a bound book)
+##   inner <px>                         the margin its text block keeps at the spine (page px), a thick book's wider: the
+##                                      binding takes more of its page ([method BookSection.inner_margin]); none: BLOCK_INNER
 ##   marks 1                            each page of text carries a picture over all of it, `{marks, page}`, for the part
 ##                                      beside the pages to draw what is marked on it (`book_draw_image`)
 ##   verse <head> <chapter> <verse> <words>   one verse: the name its book is headed by, its numbers, its words as printed
@@ -19,7 +21,8 @@ class_name ColumnsLayout
 ##
 ## Test: tests/format/columns_layout_unit.gd.
 
-## The text block's margins (page px): the inner one faces the spine. Between the two columns, [constant GUTTER].
+## The text block's margins (page px): the inner one faces the spine, and is the least a book's is (its rows may ask more).
+## Between the two columns, [constant GUTTER].
 const BLOCK_TOP := 132.0
 const BLOCK_BOTTOM := 92.0
 const BLOCK_INNER := 92.0
@@ -59,6 +62,7 @@ var _marked := false             # its pages carry a picture for what is marked 
 var _col := 0                    # the column being filled (0, 1)
 var _heads := {}                 # page -> the head it opens under
 var _folio := 2
+var _inner := BLOCK_INNER        # the margin kept at the spine (page px)
 
 
 func build(source: String, _image_size: Callable, title_override := "") -> void:
@@ -68,6 +72,7 @@ func build(source: String, _image_size: Callable, title_override := "") -> void:
 	verse_words = PackedInt32Array()
 	_heads = {}
 	_folio = 2
+	_inner = BLOCK_INNER
 	_marked = false
 	title = title_override
 	body_fs = TYPE_FS
@@ -78,6 +83,8 @@ func build(source: String, _image_size: Callable, title_override := "") -> void:
 		var f := row.split("\t")
 		if f.size() >= 2 and f[0] == "folio":
 			_folio = maxi(int(f[1]), 1)
+		elif f.size() >= 2 and f[0] == "inner":
+			_inner = clampf(float(f[1]), BLOCK_INNER, PAGE.x * 0.25)
 		elif f.size() >= 2 and f[0] == "marks":
 			_marked = int(f[1]) > 0
 		elif f.size() >= 5 and f[0] == "verse":
@@ -105,8 +112,8 @@ func words_a_page() -> float:
 
 func column(p: int) -> Vector2:
 	if _side(p) == 0:
-		return Vector2(BLOCK_OUTER, PAGE.x - BLOCK_INNER)
-	return Vector2(BLOCK_INNER, PAGE.x - BLOCK_OUTER)
+		return Vector2(BLOCK_OUTER, PAGE.x - _inner)
+	return Vector2(_inner, PAGE.x - BLOCK_OUTER)
 
 
 func _top() -> float:
@@ -123,7 +130,7 @@ func _lh(fs: int) -> float:
 
 ## How wide one column is, and where column [param c] of page [param p] begins.
 func column_width() -> float:
-	return (PAGE.x - BLOCK_INNER - BLOCK_OUTER - GUTTER) * 0.5
+	return (PAGE.x - _inner - BLOCK_OUTER - GUTTER) * 0.5
 
 
 func column_left(p: int, c: int) -> float:

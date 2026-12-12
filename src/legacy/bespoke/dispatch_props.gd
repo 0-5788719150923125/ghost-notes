@@ -9,7 +9,7 @@ class_name DispatchProps
 ## desk works it. Opened with no note (the Dex on its own), it is a shelf of them all as the first desk draws them, to look at in
 ## 3D and keep.
 ##
-## Above them stand the desk itself ([DispatchDesk]) and the hollow's roots ([Roots]): each a prop of properties a person
+## Above them stand the desk itself ([DispatchDesk]) and the hollow's roots ([Growth]): each a prop of properties a person
 ## sets or Roll draws from a number of its own, kept in the block's `desk` and `roots` (Desk's own: back to how the desk's number
 ## has it). Each is pictured and turned in 3D as it is built - the roots grown round the note's own desk, which stands with them
 ## for scale - and the desk's Choose… opens the Dex on desks drawn from many numbers ([DeskDraws]). The phones' entry carries
@@ -299,7 +299,8 @@ func _part_rows() -> Array:
 		"tip": "Pick another desk from many drawn, each pictured."},
 		{"key": "roll", "label": "Roll", "tip": "Another desk: every property you have not set drawn again."}]
 	var roots := _rows.part("roots")
-	var rv := Roots.values_of(roots)
+	var roots_row := DispatchSet.roots_row()
+	var rv := Growth.told(roots_row, roots)
 	var grow := [_rows.phones(), _desk_seed(), _rows.wants(), _makes()]
 	var root_verbs: Array = [{"key": "roll", "label": "Roll",
 		"tip": "Other roots: grown anew, every property you have not set drawn again."}]
@@ -313,10 +314,10 @@ func _part_rows() -> Array:
 			"picture": library.pictures.of_made(h, func() -> Dictionary: return await desk_away(dv, dseed)),
 			"verbs": desk_verbs, "fields": Roll.shown_for(DeskMake.FIELDS, desk), "values": _set_of(desk),
 			"remove_off": "The desk stays: everything stands on it."},
-		{"key": "part:roots", "name": "The roots", "line": Roots.line_of(rv), "group": "desk",
+		{"key": "part:roots", "name": "The roots", "line": Growth.line_of(roots_row, rv), "group": "desk",
 			"tip": "The roots crawling down from the hollow's ceiling, beside the desk and across it.",
 			"picture": library.pictures.of_made(roots_hash(grow), func() -> Dictionary: return await _roots_grown(grow)),
-			"verbs": root_verbs, "fields": Roll.shown_for(Roots.FIELDS, roots), "values": _set_of(roots),
+			"verbs": root_verbs, "fields": Roll.shown_for(roots_row["told"], roots), "values": _set_of(roots),
 			"remove_off": "Set how many hang, cross the desk and stand beside it to 0 for none."},
 	]
 
@@ -373,7 +374,7 @@ func _makes() -> Dictionary:
 ## What the roots grown round a desk of [param grow] (`[labels, seed, wants, makes]`, [method roots_away]) are, as a short hash:
 ## their picture's name.
 static func roots_hash(grow: Array) -> String:
-	return ("dispatch roots "
+	return ("dispatch growth "
 		+ JSON.stringify([Array(grow[0]), grow[1], (grow[2] as Dictionary).keys(), grow[3]], "", true)).sha256_text().left(16)
 
 
@@ -389,8 +390,9 @@ static func _roots_made(labels: PackedStringArray, seed: int, wants: Dictionary,
 	s.makes = makes
 	s.desk = makes.get("desk", {})
 	var set_node := s.build(labels, seed, {}, wants)
-	var r := DispatchSet.roots()
-	var grown := r.build(seed, s.footprints, s.held_rect(), s.clear, makes.get("roots", {}))
+	var r := DispatchSet.roots(s.roots_feet(), s.clear)
+	r.grow(seed, makes.get("roots", {}))
+	var grown := r.node()
 	set_node.free()
 	var box := _bounds(grown, grown.transform, AABB())
 	if not box.has_volume():

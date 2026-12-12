@@ -4,10 +4,10 @@ class_name TerminalProgram
 ## TerminalProgram - a terminal running one program on a fixed screen, worked by ```terminal blocks ([TerminalPart] shows
 ## it; the Dispatch desk's). Every line of a block is one thing that happens on the glass, in order.
 ##
-## The glass is [constant COLUMNS] by [constant ROWS], never a scrolling shell: row 1 the program's title (inverse) and the
-## panel's name, row 2 the panel's second line, a blank, [constant BODY_ROWS] rows of body (drawn a line at a time; when it
-## is full the body alone scrolls), a blank, the panel's keys spaced evenly, and the command line `> `. A panel is `width`
-## columns wide, set in the middle of the glass.
+## The glass is the grid `terminal` (data/grids/, [TextGrid]), never a scrolling shell: row 1 the program's title (inverse)
+## and the panel's name, row 2 the panel's second line, a blank, the body (drawn a line at a time; when it is full the body
+## alone scrolls), a blank, the panel's keys spaced evenly, and the command line `> `. A panel is `width` columns wide, set in
+## the middle of the glass. What is drawn on the body - lines printed, typed, retyped, cleared - is played as the grid's events.
 ##
 ## The note's top-level `terminal:` block holds what every panel shares: `title`, `width`, and `keys` (a key -> a kept
 ## panel's id; an id ending in `*` is a series: with `r: record-*`, `> r` opens record-1 and `> r 4` record-4). In a block:
@@ -48,7 +48,7 @@ class_name TerminalProgram
 ##     <!-- static: 4 -->         any desk mark, at that point of the block
 ##     # words                    a note
 ##     anything else              a body line as written; `{2}` in it stops the drawing there for two seconds, and a run
-##                                of dots just before it fills over those seconds as a progress bar ([method _filled])
+##                                of dots just before it fills over those seconds as a progress bar ([method TextGrid.filled])
 ##
 ## After a panel is drawn the operator reads it before the next step ([method read_of]: a new one by its words, one come back to a
 ## glance), unless a `wait:` says how long; lines drawn onto a panel already up are read the same way, silently, at a reader's
@@ -59,17 +59,12 @@ class_name TerminalProgram
 ## action at the terminal carries the glass it starts from, and the format draws a moment by playing that action's own steps
 ## ([method at]) and setting the rows ([method rows_of]).
 
-## The glass: columns and rows; the body's first row and how many; the keys row and the command line (0-based rows).
-const COLUMNS := 70
-const ROWS := 22
+## The glass: the grid (data/grids/) whose regions are `title`, `sub`, `body`, `keys` and `command`.
+const GRID := "terminal"
 ## How much of a character's cell its glyph lights, and the share of the screen's cells lit that is as bright as the screen gets
 ## ([method lit_share]: a panel full of text).
 const LIT_GLYPH := 0.25
 const LIT_FULL := 0.22
-const BODY_TOP := 3
-const BODY_ROWS := 16
-const KEYS_ROW := 20
-const COMMAND_ROW := 21
 ## A panel's width when the frontmatter gives none.
 const WIDTH := 65
 const PROMPT := "> "
@@ -121,14 +116,6 @@ const LINE_KIND := "^(panel|keys|type|read|key|show|select|set|wait|alert|crash)
 const BARE_KIND := "^(print|clear|strike)\\b\\s*(?::\\s*(.*))?$"
 ## A pause inside a body line: `{2}`, a space before it taken with it.
 const PAUSE := " ?\\{\\s*([0-9]+(?:\\.[0-9]+)?)\\s*\\}"
-## A run of dots before a pause fills as a progress bar: the last dot down at FILL_END of the pause (give or take
-## FILL_END_SPREAD), what follows at its end. Each dot waits its own share; a share is a freeze FREEZE_MORE times as long
-## FREEZE_CHANCE of the time, or comes with the dot before it BURST_CHANCE of the time.
-const FILL_END := 0.88
-const FILL_END_SPREAD := 0.07
-const FREEZE_CHANCE := 0.12
-const FREEZE_MORE := 7.0
-const BURST_CHANCE := 0.22
 ## A kept panel's id, as `panel:` names one.
 const ID := "^[a-z0-9][a-z0-9_*-]*$"
 ## A cell of a body row, as a `select:` reads one: words parted by one or two spaces (three or more part two cells).
@@ -138,6 +125,11 @@ const CELL := "\\S+(?: {1,2}\\S+)*"
 ## [param pattern] compiled once ([method Manuscript._rx], safe from a worker).
 static func _rx(pattern: String) -> RegEx:
 	return Manuscript._rx(pattern)
+
+
+## The glass's grid ([constant GRID], a [TextGrid] row).
+static func grid() -> Dictionary:
+	return Data.read("grids", GRID)
 
 
 ## The note's `terminal:` block: `{title, width, keys: {key: id}}` (keys lowered).
@@ -150,7 +142,7 @@ static func config_of(body: String) -> Dictionary:
 		for k: Variant in given as Dictionary:
 			keys[String(k).strip_edges().to_lower()] = String((given as Dictionary)[k]).strip_edges().to_lower()
 	var width := int(d.get("width", WIDTH)) if str(d.get("width", "")).is_valid_int() else WIDTH
-	return {"title": String(d.get("title", "")), "width": clampi(width, 20, COLUMNS), "keys": keys}
+	return {"title": String(d.get("title", "")), "width": clampi(width, 20, int(grid()["columns"])), "keys": keys}
 
 
 ## The glass before anything: asleep, no panel.
@@ -309,7 +301,7 @@ static func compile(lines: PackedStringArray, glass: Dictionary, cfg: Dictionary
 				var c0 := t + PROMPT_WAIT
 				var tk := c0
 				for c in typed.length():
-					var j := _unit(hash([typed, k, steps]), c) * 2.0 - 1.0
+					var j := TextGrid.unit(hash([typed, k, steps]), c) * 2.0 - 1.0
 					var space := typed[c] == " " or typed.unicode_at(c) == REDACT_BASE + 32
 					tk += KEY_EACH * (1.0 + KEY_JITTER * j) * (SPACE_MORE if space else 1.0)
 					keys.append(tk)
@@ -360,22 +352,22 @@ static func compile(lines: PackedStringArray, glass: Dictionary, cfg: Dictionary
 				known = false
 			"keys":
 				_step(g, ops, {"op": "keys", "t": t, "keys": keys_of(m.get_string(3))}, t)
-				var shown := spread(_labels(up(g)["keys"] as Array), width)
+				var shown := TextGrid.spread(_labels(up(g)["keys"] as Array), width)
 				if shown.length() > width:
 					warnings.append("terminal: keys wider than the panel: %s" % m.get_string(3))
 			"key":
 				var said := redacted(m.get_string(3).strip_edges())
-				var text := "\n".join(wrapped(said, width))
+				var text := "\n".join(TextGrid.wrapped(said, width))
 				var times := PackedFloat32Array()
 				var pace := minf(KEY_LINE, KEY_LINE_MOST / maxf(float(text.length()), 1.0))
 				var tk := t
 				for c in text.length():
-					tk += pace * (1.0 + KEY_JITTER * (_unit(hash([text, k]), c) * 2.0 - 1.0))
+					tk += pace * (1.0 + KEY_JITTER * (TextGrid.unit(hash([text, k]), c) * 2.0 - 1.0))
 					times.append(tk)
-				_step(g, ops, {"op": "key", "t": t, "text": text, "times": times}, t)
+				_step(g, ops, {"op": "type", "t": t, "region": "body", "text": text, "times": times}, t)
 				t = tk + LINE_EACH
 			"show":
-				for row in wrapped(redacted(m.get_string(3).strip_edges()), width):
+				for row in TextGrid.wrapped(redacted(m.get_string(3).strip_edges()), width):
 					t = _line(g, ops, String(row), t, width, warnings)
 				if reading >= 0.0:
 					reading = read_of(up(g), cfg)
@@ -426,7 +418,7 @@ static func compile(lines: PackedStringArray, glass: Dictionary, cfg: Dictionary
 				while path[path.size() - 1] != to:
 					path.append(path[path.size() - 1] + signi(to - from))
 					presses.append(tk)
-					tk += SELECT_EACH * (1.0 + KEY_JITTER * (_unit(hash([label, k]), presses.size()) * 2.0 - 1.0))
+					tk += SELECT_EACH * (1.0 + KEY_JITTER * (TextGrid.unit(hash([label, k]), presses.size()) * 2.0 - 1.0))
 				var last := presses[presses.size() - 1] if not presses.is_empty() else t + SELECT_FIRST
 				var opens := _next_is_panel(lines, k)
 				var enter := last + SELECT_HOLD if opens else -1.0
@@ -453,7 +445,7 @@ static func compile(lines: PackedStringArray, glass: Dictionary, cfg: Dictionary
 				t = _step(g, ops, {"op": "crash", "t": t, "text": redacted(m.get_string(3).strip_edges())}, t) \
 					+ CRASH_HOLD
 			"clear":
-				_step(g, ops, {"op": "clear", "t": t}, t)
+				_step(g, ops, {"op": "clear", "t": t, "region": "body"}, t)
 			_:
 				t = _line(g, ops, redacted(s), t, width, warnings)
 				if reading >= 0.0:
@@ -502,74 +494,30 @@ static func _line(g: Dictionary, ops: Array, raw: String, t: float, width: int, 
 		var from := text.length()
 		text += raw.substr(at, m.get_start() - at)
 		var held := float(m.get_string(1))
-		segs.append_array(_filled(text, from, pause, held, hash([raw, segs.size()])))
+		segs.append_array(TextGrid.filled(text, from, pause, held, hash([raw, segs.size()]), grid().get("fill", {})))
 		pause += held
 		at = m.get_end()
 	text += raw.substr(at)
 	segs.append([text.length(), pause])
 	if text.length() > width:
 		warnings.append("terminal: a line wider than the panel (%d > %d): %s" % [text.length(), width, text.strip_edges()])
-	_step(g, ops, {"op": "line", "t": t, "text": text, "segs": segs}, t)
+	_step(g, ops, {"op": "print", "t": t, "region": "body", "text": text, "segs": segs}, t)
 	return t + pause + LINE_EACH
 
 
-## The steps of a body line drawn up to [param text]'s end from column [param from], [param start] seconds into the line,
-## with a pause of [param held] after it: `[column, seconds]` each. A run of dots ending it is drawn a dot at a time across
-## the pause, unevenly - spurts, freezes, a dot or two at once - by [param salt]; else the whole of it at once.
-static func _filled(text: String, from: int, start: float, held: float, salt: int) -> Array:
-	var m := _rx("\\.{2,}$").search(text.substr(from))
-	if m == null or held <= 0.0:
-		return [[text.length(), start]]
-	var first := from + m.get_start()
-	var n := text.length() - first
-	var waits := PackedFloat32Array()
-	var sum := 0.0
-	for k in n:
-		var w := 0.35 + _unit(salt, k)
-		var roll := _unit(salt, k + 1000)
-		if k > 0 and roll < BURST_CHANCE:
-			w = 0.0
-		elif roll > 1.0 - FREEZE_CHANCE:
-			w *= FREEZE_MORE
-		waits.append(w)
-		sum += w
-	var span := held * (FILL_END + FILL_END_SPREAD * (_unit(salt, -1) * 2.0 - 1.0))
-	var out: Array = [[first, start]]
-	var t := 0.0
-	for k in n:
-		t += waits[k] / maxf(sum, 1e-6) * span
-		out.append([first + k + 1, start + t])
-	return out
-
-
-## A row changed in place: from where the two differ to where they agree again, the old backspaced (from its end back) and
-## the new typed at a `key:` line's pace. Returns when it is done.
+## A row changed in place ([method TextGrid.retyped]): from where the two differ to where they agree again, the old backspaced
+## (from its end back) and the new typed at a `key:` line's pace. Returns when it is done.
 static func _set_row(g: Dictionary, ops: Array, row: int, old: String, new: String, t: float, salt: int) -> float:
-	var p := 0
-	while p < old.length() and p < new.length() and old[p] == new[p]:
-		p += 1
-	var s := 0
-	while s < old.length() - p and s < new.length() - p and old[old.length() - 1 - s] == new[new.length() - 1 - s]:
-		s += 1
-	var gone := old.length() - p - s
-	var put := new.length() - p - s
-	var back := PackedFloat32Array()
-	var tk := t + PROMPT_WAIT * 0.5
-	for c in gone:
-		tk += 1.0 / BACKSPACE
-		back.append(tk)
-	var keys := PackedFloat32Array()
-	for c in put:
-		tk += KEY_LINE * (1.0 + KEY_JITTER * (_unit(hash([new, salt]), c) * 2.0 - 1.0))
-		keys.append(tk)
-	_step(g, ops, {"op": "set", "t": t, "row": row, "old": old, "new": new, "p": p, "s": s, "back": back, "keys": keys}, t)
-	return tk + LINE_EACH
+	var ev := TextGrid.retyped("body", row, old, new, t, PROMPT_WAIT * 0.5, BACKSPACE, KEY_LINE, KEY_JITTER, salt)
+	_step(g, ops, ev, t)
+	return maxf(TextGrid.end_of(ev), t + PROMPT_WAIT * 0.5) + LINE_EACH
 
 
 ## The glass [param glass] [param r] seconds into [param ops] (INF: all of them). [param whole]: a redacted run being typed
 ## is there whole from its first key, where the censor's box goes up.
 static func at(glass: Dictionary, ops: Array, r: float, whole := false) -> Dictionary:
 	var g := glass.duplicate()
+	var joined: Callable = is_redacted if whole else Callable()
 	for op: Dictionary in ops:
 		var t := float(op["t"])
 		if t > r:
@@ -580,7 +528,7 @@ static func at(glass: Dictionary, ops: Array, r: float, whole := false) -> Dicti
 				g.erase("crash")
 			"command":
 				var text := String(op["text"])
-				var n := _typed_n(op["keys"], r, text, whole)
+				var n := TextGrid.typed_n(op["keys"], r, text, joined)
 				g["command"] = text.substr(0, n) if r < float(op["enter"]) else ""
 				g["alert"] = PackedStringArray()
 				g["cursor"] = "command"
@@ -614,46 +562,14 @@ static func at(glass: Dictionary, ops: Array, r: float, whole := false) -> Dicti
 					g["drawn"] = -1 if n >= rows else n
 			"keys":
 				_own_up(g)["keys"] = op["keys"]
-			"line":
-				var text := String(op["text"])
-				var shown := text
-				for sg: Variant in op["segs"]:
-					if t + float((sg as Array)[1]) > r:
-						break
-					shown = text.substr(0, int((sg as Array)[0]))
-				if t + float(((op["segs"] as Array)[0] as Array)[1]) <= r:
-					var p := _own_up(g)
-					var body: PackedStringArray = p["body"]
-					body.append(shown)
-					p["body"] = body
-			"key":
-				var text := String(op["text"])
-				var n := _typed_n(op["times"], r, text, whole)
+			"print", "type", "retype", "clear":
 				var p := _own_up(g)
 				var body: PackedStringArray = p["body"]
-				body.append_array(text.substr(0, n).split("\n"))
-				p["body"] = body
-				g["cursor"] = "body" if n < text.length() else "command"
-			"set":
-				var p := _own_up(g)
-				var body: PackedStringArray = p["body"]
-				var row := int(op["row"])
-				if row < body.size():
-					var old := String(op["old"])
-					var new := String(op["new"])
-					var pre := int(op["p"])
-					var suf := int(op["s"])
-					var back: PackedFloat32Array = op["back"]
-					var keys: PackedFloat32Array = op["keys"]
-					var gone := 0
-					while gone < back.size() and back[gone] <= r:
-						gone += 1
-					var put := _typed_n(keys, r, new.substr(pre, new.length() - pre - suf), whole)
-					var mid := old.substr(pre, back.size() - gone) if put == 0 else new.substr(pre, put)
-					body[row] = old.substr(0, pre) + mid + old.substr(old.length() - suf)
-					if put >= keys.size() and gone >= back.size():
-						body[row] = new
-					p["body"] = body
+				p["body"] = TextGrid.step(body, op, r, joined)
+				if String(op["op"]) == "type":
+					var text := String(op["text"])
+					g["cursor"] = "body" if TextGrid.typed_n(op["times"], r, text, joined) < text.length() else "command"
+				elif String(op["op"]) == "retype" and int(op["row"]) < body.size():
 					g["cursor"] = "command"
 			"select":
 				var presses: PackedFloat32Array = op["presses"]
@@ -669,21 +585,7 @@ static func at(glass: Dictionary, ops: Array, r: float, whole := false) -> Dicti
 				g["crash"] = String(op["text"])
 				g["alert"] = PackedStringArray()
 				g["command"] = ""
-			"clear":
-				_own_up(g)["body"] = PackedStringArray()
 	return g
-
-
-## How many of [param text]'s characters are typed [param r] seconds in, each at its moment in [param times]; [param whole]
-## runs a redacted run being typed to its end.
-static func _typed_n(times: PackedFloat32Array, r: float, text: String, whole: bool) -> int:
-	var n := 0
-	while n < times.size() and times[n] <= r:
-		n += 1
-	while whole and n > 0 and n < text.length() and is_redacted(text.unicode_at(n - 1)) \
-			and is_redacted(text.unicode_at(n)):
-		n += 1
-	return mini(n, text.length())
 
 
 ## The glass [param glass] with the first [param n] characters of a said line [param text] (wrapped, its rows on lines)
@@ -762,7 +664,7 @@ static func lit_share(st: Dictionary) -> float:
 		lit += float((pick as Vector3i).z - (pick as Vector3i).y) * (0.75 - LIT_GLYPH)
 	for line in (st.get("alert", PackedStringArray()) as PackedStringArray):
 		lit += float(String(line).length() + 4) * LIT_GLYPH
-	return clampf(lit / (float(COLUMNS * ROWS) * LIT_FULL), 0.0, 1.0)
+	return clampf(lit / (float(int(grid()["columns"]) * int(grid()["rows"])) * LIT_FULL), 0.0, 1.0)
 
 
 ## The option a typed [param text] would name, bracketed (`[D]` for `[D]` or `d`), or "" for a line shaped like none.
@@ -820,7 +722,7 @@ static func item_of(body: PackedStringArray, items: Array, label: String) -> int
 	return -1
 
 
-## The glass [param g] as its rows: `{lines (ROWS of them, the panel set in the middle), crash (the words of a crash, the
+## The glass [param g] as its rows: `{lines (the grid's rows, the panel set in the middle), crash (the words of a crash, the
 ## glass nothing else; "" for none), bar: Vector2i (row 1's columns,
 ## inverse), chosen: Vector3i (a chosen option's row, or the cell a `select:` bar is on, and its first and last columns,
 ## inverse; row -1 none), cursor: Vector2i
@@ -845,39 +747,37 @@ static func awake(g: Dictionary) -> bool:
 
 ## [method rows_of]'s rows in order: lines, bar, chosen, cursor, alert, crash.
 static func _rows(g: Dictionary, cfg: Dictionary) -> Array:
+	var gr := grid()
 	var width := int(cfg.get("width", WIDTH))
-	var pad := maxi(0, (COLUMNS - width) / 2)
-	var lines := PackedStringArray()
-	lines.resize(ROWS)
+	var pad := maxi(0, (int(gr["columns"]) - width) / 2)
+	var body_top := TextGrid.top(gr, "body")
+	var regions := {}
 	var p := up(g)
 	var bar := Vector2i(-1, -1)
 	var chosen := Vector3i(-1, 0, 0)
-	var body_end := BODY_TOP
+	var body_end := body_top
 	var last_row := ""
 	if not p.is_empty():
-		lines[0] = _ends(String(cfg.get("title", "")), String(p["name"]), width)
-		lines[1] = _ends(String(p["left"]), String(p["right"]), width)
+		regions["title"] = PackedStringArray([TextGrid.ends(String(cfg.get("title", "")), String(p["name"]), width)])
+		regions["sub"] = PackedStringArray([TextGrid.ends(String(p["left"]), String(p["right"]), width)])
 		if not String(p["name"]).is_empty() or not String(cfg.get("title", "")).is_empty():
 			bar = Vector2i(pad, pad + width)
 		var body: PackedStringArray = p["body"]
 		var drawn := int(g.get("drawn", -1))
 		var shown := body.slice(0, drawn) if drawn >= 0 else body
-		var from := maxi(0, shown.size() - BODY_ROWS)
-		for k in range(from, shown.size()):
-			lines[BODY_TOP + k - from] = shown[k]
+		var from := TextGrid.first_shown(gr, "body", shown.size())
+		regions["body"] = shown
 		var pick: Variant = p.get("chosen")
 		if pick is Vector3i and (pick as Vector3i).x >= from and (pick as Vector3i).x < shown.size():
-			chosen = Vector3i(BODY_TOP + (pick as Vector3i).x - from, pad + (pick as Vector3i).y, pad + (pick as Vector3i).z)
-		body_end = BODY_TOP + shown.size() - from
+			chosen = Vector3i(body_top + (pick as Vector3i).x - from, pad + (pick as Vector3i).y, pad + (pick as Vector3i).z)
+		body_end = body_top + shown.size() - from
 		last_row = String(shown[shown.size() - 1]) if not shown.is_empty() else ""
-		lines[KEYS_ROW] = spread(_labels(p["keys"] as Array), width)
-	lines[COMMAND_ROW] = PROMPT + String(g.get("command", ""))
-	var lead := " ".repeat(pad)
-	for k in ROWS:
-		lines[k] = (lead + String(lines[k])).substr(0, COLUMNS) if not String(lines[k]).is_empty() else ""
-	var cursor := Vector2i(pad + PROMPT.length() + String(g.get("command", "")).length(), COMMAND_ROW)
+		regions["keys"] = PackedStringArray([TextGrid.spread(_labels(p["keys"] as Array), width)])
+	regions["command"] = PackedStringArray([PROMPT + String(g.get("command", ""))])
+	var lines := TextGrid.lines(gr, regions, pad)
+	var cursor := Vector2i(pad + PROMPT.length() + String(g.get("command", "")).length(), TextGrid.top(gr, "command"))
 	if String(g.get("cursor", "command")) == "body":
-		cursor = Vector2i(pad + last_row.length(), maxi(body_end - 1, BODY_TOP))
+		cursor = Vector2i(pad + last_row.length(), maxi(body_end - 1, body_top))
 	return [lines, bar, chosen, cursor, g.get("alert", PackedStringArray()), String(g.get("crash", ""))]
 
 
@@ -947,38 +847,6 @@ static func _labels(keys: Array) -> PackedStringArray:
 	return out
 
 
-## [param labels] spread evenly across [param width] columns, the first at the left edge and the last at the right.
-static func spread(labels: PackedStringArray, width: int) -> String:
-	if labels.is_empty():
-		return ""
-	if labels.size() == 1:
-		return labels[0]
-	var total := 0
-	for l in labels:
-		total += String(l).length()
-	var room := width - total
-	if room < labels.size() - 1:
-		return " ".join(labels)
-	var out := ""
-	var gaps := labels.size() - 1
-	for k in labels.size():
-		out += labels[k]
-		if k < gaps:
-			out += " ".repeat(room / gaps + (1 if k < room % gaps else 0))
-	return out
-
-
-## [param left] at the left of [param width] columns and [param right] at the right (the left cut where they would meet).
-static func _ends(left: String, right: String, width: int) -> String:
-	if right.is_empty():
-		return left.substr(0, width)
-	var room := width - right.length() - 1
-	if room <= 0:
-		return right.substr(0, width)
-	var l := left.substr(0, room)
-	return l + " ".repeat(width - l.length() - right.length()) + right
-
-
 static func _fits(left: String, right: String, width: int, warnings: PackedStringArray, spec: String) -> void:
 	if left.length() + right.length() + (1 if not left.is_empty() and not right.is_empty() else 0) > width:
 		warnings.append("terminal: a header wider than the panel: %s" % spec)
@@ -1000,35 +868,6 @@ static func find_row(body: PackedStringArray, label: String) -> int:
 		if row.begins_with(label) and (row.length() == label.length() or row[label.length()] in [" ", "."]):
 			return k
 	return -1
-
-
-## [param text]'s lines wrapped at words to [param width] columns (a word longer than a line is cut). A redacted space is no
-## place to wrap ([constant REDACT_BASE]), so a redacted run stays on one line.
-static func wrapped(text: String, width: int) -> PackedStringArray:
-	var out := PackedStringArray()
-	for line in text.split("\n"):
-		var s := String(line)
-		if s.length() <= width:
-			out.append(s)
-			continue
-		var cur := ""
-		for w in s.split(" ", true):
-			var word := String(w)
-			while word.length() > width:
-				if not cur.is_empty():
-					out.append(cur)
-					cur = ""
-				out.append(word.substr(0, width))
-				word = word.substr(width)
-			if cur.is_empty():
-				cur = word
-			elif cur.length() + 1 + word.length() <= width:
-				cur += " " + word
-			else:
-				out.append(cur)
-				cur = word
-		out.append(cur)
-	return out
 
 
 # --- redacted words -------------------------------------------------------------------------------------------------
@@ -1080,11 +919,6 @@ static func unredacted(line: String) -> Dictionary:
 	return {"text": out, "spans": spans}
 
 
-## A number from 0 to 1 for [param seed] and [param k], the same every time.
-static func _unit(seed: int, k: int) -> float:
-	return float(absi(hash([seed, k])) % 100003) / 100003.0
-
-
 # --- typing ahead of a voice --------------------------------------------------------------------------------------------
 
 ## Before a said line the cursor waits this long (seconds), the eye there.
@@ -1113,7 +947,7 @@ static func hand_times(text: String, c0: int, c1: int) -> PackedFloat32Array:
 	var seed := hash(text)
 	for k in n:
 		var ch := text[c0 + k]
-		w[k] = (1.0 + KEY_JITTER * (_unit(seed, c0 + k) * 2.0 - 1.0)) \
+		w[k] = (1.0 + KEY_JITTER * (TextGrid.unit(seed, c0 + k) * 2.0 - 1.0)) \
 			* (SPACE_MORE if ch == " " or ch == "\n" else 1.0)
 		total += w[k]
 	var out := PackedFloat32Array()

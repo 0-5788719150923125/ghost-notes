@@ -1,0 +1,12 @@
+{"label": "Push",
+	"blurb": "A row of tiles on a surface, pushed along by one point moving across it: each tile the point reaches goes on with it, and the tiles it gathers lie on each other.",
+	"takes": {"wide": {"label": "Tile width", "type": "number", "default": 0.03, "range": [0.005, 0.2]},
+		"long": {"label": "Tile length", "type": "number", "default": 0.03, "range": [0.005, 0.2]},
+		"thick": {"label": "Tile thickness", "type": "number", "default": 0.004, "range": [0.0005, 0.02]}},
+	"settle": "pile",
+	"terms": [{"name": "home", "formula": "(i - (many - 1) / 2) * 0.04"},
+		{"name": "px", "formula": "lerp(-0.05 - many * 0.02, 0.05 + many * 0.02, u)"},
+		{"name": "off", "formula": "max(was_off, px + wide / 2 - home)"},
+		{"name": "x", "formula": "home + off"},
+		{"name": "layer", "formula": "home"},
+		{"name": "y", "formula": "lies"}]}

@@ -338,6 +338,14 @@ func put_aside(top: Dictionary) -> void:
 		aside_card = crowd
 
 
+## The first action that shows a card ({} for none): a jumper's, where the first card jumps.
+func first_shown() -> Dictionary:
+	for a: Variant in parse.get("actions", []):
+		if CardActions.shows(String((a as Dictionary)["kind"])):
+			return a
+	return {}
+
+
 ## A jumper's wash, held back for it: an episode whose first card is a jumper washes the deck into it
 ## now and then ([constant CardsPart.JUMPER_WASH], its own die) - its one wash begins
 ## [constant CardsPart.JUMPER_WASH_LEAD] before the jumper is reckoned to come (the script's words at
@@ -345,12 +353,7 @@ func put_aside(top: Dictionary) -> void:
 ## past it, so the jumper comes while it mixes whatever the voice's real pace.
 func hold_wash() -> void:
 	wash_held = false
-	var first := {}
-	for a: Variant in parse.get("actions", []):
-		var kind := String((a as Dictionary)["kind"])
-		if CardActions.shows(kind):
-			first = a
-			break
+	var first := first_shown()
 	if first.is_empty() or String(first["kind"]) != "jumper":
 		return
 	var rng := RandomNumberGenerator.new()

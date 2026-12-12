@@ -1,0 +1,5 @@
+{"things": {
+	"clock": {"label": "a clock", "blurb": "A clock stood on the bench, its face to the work.", "tall": true, "weight": 1.0, "aims": true},
+	"phone": {"label": "a phone", "blurb": "A desk phone with a cord, its handset in its cradle.", "tall": false, "weight": 1.0},
+	"chart": {"label": "a chart", "blurb": "A chart laid flat across the bench, under everything stood on it.", "tall": false,
+		"weight": 0.0, "layer": true}}}

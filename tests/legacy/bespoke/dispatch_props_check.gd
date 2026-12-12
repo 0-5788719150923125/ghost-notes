@@ -1,7 +1,7 @@
 extends Node
 
 ## dispatch_props_check - the parts a scene's prop plays and the make chosen for one ([PropMakes], [MakeShelf]), on the Dispatch
-## desk's Props card and the Dex ([DispatchProps], [DispatchRows], [DeskThings]), on a library of the test's own:
+## desk's Props card and the Dex ([DispatchProps], [DispatchRows], [SetThings]), on a library of the test's own:
 ##
 ##   tests/run_boot_probe.sh tests/legacy/bespoke/dispatch_props_check.gd 300
 ##
@@ -16,7 +16,7 @@ extends Node
 ## - The format keeps a choice in its block and hands it to the desk's document; one for no part, or of no shape, is refused.
 ## - A spare thing's × takes it off the desk (kept as `{aside: true}`, left off the desk built) and "+ Add a prop" sets it out
 ##   again; the terminal's × stands grayed and refuses (the control), as the switch's does while the script throws it.
-## - The desk and the roots stand first on the card ([DispatchDesk], [Roots]), never taken off: the hollow's own until
+## - The desk and the roots stand first on the card ([DispatchDesk], [Growth]), never taken off: the hollow's own until
 ##   rolled (the block says nothing of them); a property set stays when rolled, and a roll draws the rest from a number of its
 ##   own, kept in the block and read by the format (four legs drawn - the control, the desk's own, none); the desk's own takes it
 ##   back; Choose… offers the desk's own and drawn desks, Use keeping one; the roots roll too, and are pictured and turned in 3D,
@@ -238,7 +238,8 @@ func _format_and_card() -> void:
 		and not _kept(fmt).has("desk") and not _kept(fmt).has("roots"),
 		"the desk and the roots stand first, their properties shown, never taken off; kept as their own, the block says nothing of them")
 	_ok(DeskMake.values_of({})["base"] == "pedestals" and DeskMake.values_of({})["wood"] == "#2a1810"
-		and Roots.values_of({})["hanging"] == 24, "unrolled, the desk and the roots are the hollow's own")
+		and int(Growth.told(DispatchSet.roots_row(), {})["hanging"]) == 24,
+			"unrolled, the desk and the roots are the hollow's own")
 	_ok(sec.set_field("part:desk", "base", "legs").is_empty() and sec.act("part:desk", "roll").is_empty(),
 		"a property set, and rolled")
 	var rolled := fmt.part("desk")
@@ -259,7 +260,8 @@ func _format_and_card() -> void:
 		"Choose… opens the Dex on the desk's own and desks drawn from many numbers; Use keeps the one picked")
 	sec.act("part:desk", "own")
 	_ok(sec.act("part:roots", "roll").is_empty() and fmt.part("roots").has("seed")
-		and Roots.values_of(fmt.part("roots")) != Roots.values_of({}), "the roots roll too, other than their own")
+		and Growth.told(DispatchSet.roots_row(), fmt.part("roots")) != Growth.told(DispatchSet.roots_row(), {}),
+			"the roots roll too, other than their own")
 	sec.act("part:roots", "own")
 	# the roots pictured and turned in 3D: grown round the note's desk, the desk with them, their box a hollow's height
 	var grown: Dictionary = await sec.model_of("part:roots")
@@ -427,7 +429,7 @@ func _format_and_card() -> void:
 	var offered: Array = alone.offers().map(func(o: Dictionary) -> String: return String(o["key"]))
 	_ok(alone.rows().is_empty() and offered.has("role:mug") and offered.has("role:radar") and offered.has("role:clock"),
 		"the Dex on its own offers every thing the desk works (%s)" % str(offered))
-	var desk_things := DeskThings.new()
+	var desk_things := SetThings.new()
 	var desk_keys: Array = desk_things.offers().map(func(o: Dictionary) -> String: return String(o["key"]))
 	_ok(desk_keys.has("desk:mug") and desk_keys.has("desk:taper") and not desk_keys.has("desk:mat"),
 		"a desk's things are offered, never its mat (%s)" % str(desk_keys))

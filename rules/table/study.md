@@ -9,7 +9,8 @@ work in this passage) and {{planned}} (it, in the producer's words); `has_passag
 names, as the text has it: {ref, words, cut} - `cut` where it was too long to hand over whole).
 
 With nothing planned these words are every study episode's fingerprint (TableEpisode.marks_rules): a word changed above
-`work` marks each one's passages stale, to be written again under the new words. Wrapping a paragraph another way changes
+`work` marks each one's passages stale, to be written again under the new words (a mark only taken out need not:
+TableEpisode.MARKS_STAND). Wrapping a paragraph another way changes
 nothing. }}
 # reader
 
@@ -38,10 +39,6 @@ read, or open somewhere else.
 
 <!-- mark: fig tree --> underlines those words in the book, where you last read them; they stay underlined.
 The words are copied from what you just read, a word or a few together. Use it where you stop on a word.
-
-<!-- loved: John 3:16 --> highlights a passage: from that moment it is highlighted in the book wherever the
-book lies open to it. Write it once, where the words come to that passage. A verse you give no such mark stays
-clean paper.
 
 The marks are never said aloud and never described: do not say that you are opening, turning or underlining
 unless you would say it anyway.

@@ -268,89 +268,82 @@ func _split_balance() -> void:
 	_ok(headed == [4, 0], "a short scene is split under its heading, left alone on its page: %s" % str(headed))
 
 
-## The page block is filled in to the spine under the leaves' dip into the gutter: every point of its top lies under the leaves'
-## own curve (where a leaf lies, a hair past the spine) and over the boards, it reaches from the spine to a lap over the end of
-## the block it meets, and its head and tail are closed (control: no gap to fill, nothing built).
+## A page block is built under its leaf from the spine to its fore-edge ([method BoundBookPart.block_mesh]): every point of its
+## head, tail and fore-edge, and of its dark top and back, lies under the leaf's own line by the block's margin (where the leaf
+## lies, a hair past the spine) and over the boards, its two ends closed - under a page that rolls up out of the gutter and one
+## that falls to a thin block (control: the block of a page lying flat stands through the page that rolls).
 func _gutter() -> void:
-	var base := BoundBookPart.FLOOR_Y + 0.03
-	var m := BoundBookPart.gutter_mesh(1.0, 0.32, base)
-	var under := true
-	var span := Vector2(INF, -INF)
-	var ends := {}
-	for v in (m.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array) if m != null else PackedVector3Array():
-		var curve := BoundBookPart.leaf_rise(v.x + BoundBookPart.PAST_SPINE, base)
-		under = under and v.y <= curve + 1e-5 and v.y >= BoundBookPart.FLOOR_Y - 1e-5
-		span = Vector2(minf(span.x, v.x), maxf(span.y, v.x))
-		ends[snappedf(v.z, 0.001)] = true
-	# the paper rolls into the binding as a quarter circle: from the spine's height to the page's over CURL_INTO, coming in flat
-	# at its outer end (control: the old fall off, steepest at the spine and still falling past the roll's reach)
-	var c := BoundBookPart.CURL_INTO
-	var depth := base - BoundBookPart.SPINE_Y
-	var roll_end := BoundBookPart.leaf_rise(c, base) - BoundBookPart.leaf_rise(c * 0.9, base)
-	var old_end := (1.0 - exp(-c * 9.0)) - (1.0 - exp(-c * 0.9 * 9.0))
-	_ok(is_equal_approx(BoundBookPart.leaf_rise(0.0, base), BoundBookPart.SPINE_Y)
-		and is_equal_approx(BoundBookPart.leaf_rise(c, base), base) and roll_end < 0.2 * depth
-		and exp(-c * 9.0) > 0.1,
-		"the paper does not roll into the binding as a quarter circle, flat at its reach (%.4f of %.4f), or the control holds nothing (%.3f left to fall)"
-			% [roll_end, depth, exp(-c * 9.0)])
-	var top_under := m != null and m.get_surface_count() == 2
-	if top_under:
-		for v in (m.surface_get_arrays(1)[Mesh.ARRAY_VERTEX] as PackedVector3Array):
-			top_under = top_under and v.y <= BoundBookPart.leaf_rise(v.x + BoundBookPart.PAST_SPINE, base) \
-				- BoundBookPart.GUTTER_TOP_UNDER + 1e-5
-	_ok(top_under, "the gutter's dark top does not lie under the leaves by its margin, where a crack between them would show it")
-	_ok(m != null and under and absf(span.x + BoundBookPart.PAST_SPINE) < 1e-5
-		and absf(span.y - 0.32 - BoundBookPart.GUTTER_LAP) < 1e-5 and ends.size() == 2
-		and BoundBookPart.gutter_mesh(1.0, 0.0, base) == null,
-		"the gutter is not filled under the leaves' dip from the spine to the block, or something is built with no gap (%s, %s)"
-			% [str(span), str(ends.keys())])
+	for pair: Vector2 in [Vector2(0.012, 0.047), Vector2(0.03, 0.03), Vector2(0.1, 0.2), Vector2(0.31, 0.02)]:
+		var thick := pair.y
+		var roll := BookSection.roll_of(thick, BookSection.crest_of(pair.x, pair.y))
+		var m := BoundBookPart.block_mesh(1.0, BookSection.profile(roll, thick))
+		var ends := {}
+		var span := Vector2(INF, -INF)
+		for v in (m.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array):
+			span = Vector2(minf(span.x, v.x), maxf(span.y, v.x))
+			ends[snappedf(v.z, 0.001)] = true
+		_ok(m.get_surface_count() == 2 and _over_leaf(m, 0, roll, thick) < -BoundBookPart.GUTTER_UNDER + 1e-4
+			and _over_leaf(m, 1, roll, thick) < -BoundBookPart.GUTTER_UNDER + 1e-4,
+			"a block %.3f thick beside one %.3f does not lie under its leaf by its margin (%.4f, its dark top and back %.4f)"
+				% [thick, pair.x, _over_leaf(m, 0, roll, thick), _over_leaf(m, 1, roll, thick)])
+		_ok(absf(span.x) < 1e-5 and span.y > 0.9 and ends.size() == 2,
+			"a block %.3f thick does not reach from the spine to its fore-edge, closed at its two ends (%s, %s)"
+				% [thick, str(span), str(ends.keys())])
+	var rolled := BookSection.roll_of(0.047, BookSection.crest_of(0.012, 0.047))
+	var flat := BoundBookPart.block_mesh(1.0, BookSection.profile(Vector4.ZERO, 0.047))
+	_ok(_over_leaf(flat, 0, rolled, 0.047) > 0.01,
+		"the control is wrong - the block of a page lying flat keeps under a page that rolls (%.4f)"
+			% _over_leaf(flat, 0, rolled, 0.047))
+
+
+## How far over its leaf the highest point of surface [param surface] of block [param m] stands (under it, below zero): the
+## leaf rolled as [param roll] onto a block [param thick] thick, as it lies ([constant BoundBookPart.LEAF_SHADER]). Never
+## under the boards.
+func _over_leaf(m: ArrayMesh, surface: int, roll: Vector4, thick: float) -> float:
+	var start := BoundBookPart.FLOOR_Y + thick - BookSection.rise(roll)
+	var worst := -INF
+	for v in (m.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX] as PackedVector3Array):
+		var on := BookSection.line(BookSection.along(v.x + BoundBookPart.PAST_SPINE, roll), roll)
+		worst = maxf(worst, v.y - (start + on.y))
+		if v.y < BoundBookPart.FLOOR_Y - 1e-5:
+			return INF
+	return worst
 
 
 ## A leaf's sheet keeps to its roll into the binding ([method BoundBookPart.leaf_mesh]): cut as it is, no stretch of it strays
-## from the roll's curve by as much as a resting leaf is cut away behind the one turning over it ([constant
-## BoundBookPart.LEAF_NEAR]), over a thin stack and a thick one - so two leaves leaving the spine together never show through each
-## other. The control, the same count of cuts laid evenly, strays further.
+## from the roll's line by as much as its block lies under it ([constant BoundBookPart.GUTTER_UNDER]) - the pages of a chapter,
+## of a thick book open at its middle and near its end, the thick side's and the thin's - so a page never shows its block
+## through it. The control, a sheet cut in a few even strips, strays further.
 func _leaf_cut() -> void:
 	var cuts := PackedFloat32Array()
 	for uv in (BoundBookPart.leaf_mesh(1.0, 0.0).surface_get_arrays(0)[Mesh.ARRAY_TEX_UV] as PackedVector2Array):
-		if uv.x <= BoundBookPart.CURL_INTO + 1e-6 and (cuts.is_empty() or uv.x > cuts[cuts.size() - 1] + 1e-7):
+		if cuts.is_empty() or uv.x > cuts[cuts.size() - 1] + 1e-7:
 			cuts.append(uv.x)
 	var even := PackedFloat32Array()
-	for i in cuts.size():
-		even.append(BoundBookPart.CURL_INTO * float(i) / float(cuts.size() - 1))
+	for i in 9:
+		even.append(float(i) / 8.0)
 	var worst := 0.0
 	var control := 0.0
-	for tall: Variant in [BoundBookPart.STACK_LEAST * 0.5, BoundBookPart.STACK_GROWS * 0.5, BoundBookPart.STACK_GROWS]:
-		worst = maxf(worst, _strays(cuts, tall))
-		control = maxf(control, _strays(even, tall))
-	_ok(cuts.size() > 8 and worst < BoundBookPart.LEAF_NEAR * 0.5 and control > BoundBookPart.LEAF_NEAR,
+	for pair: Vector2 in [Vector2(0.012, 0.047), Vector2(0.03, 0.03), Vector2(0.17, 0.17), Vector2(0.1, 0.2),
+		Vector2(0.31, 0.02)]:
+		var crest := BookSection.crest_of(pair.x, pair.y)
+		for thick: float in [pair.x, pair.y]:
+			worst = maxf(worst, _strays(cuts, BookSection.roll_of(thick, crest)))
+			control = maxf(control, _strays(even, BookSection.roll_of(thick, crest)))
+	_ok(cuts.size() > 8 and worst < BoundBookPart.GUTTER_UNDER * 0.5 and control > BoundBookPart.GUTTER_UNDER,
 		"a leaf's sheet strays from its roll into the binding (%.5f of %.5f allowed over %d cuts), or the control holds nothing (%.5f)"
-			% [worst, BoundBookPart.LEAF_NEAR * 0.5, cuts.size(), control])
+			% [worst, BoundBookPart.GUTTER_UNDER * 0.5, cuts.size(), control])
 
 
-## How far a sheet cut at [param cuts] (page widths from the spine) strays from the roll into the binding of a leaf whose block
-## stands [param tall] over the spine: the most any point of the roll - a quarter ellipse measured by the paper's own length, as
-## [constant BoundBookPart.LEAF_SHADER] lays it - lies off the straight stretch between the two cuts round it.
-static func _strays(cuts: PackedFloat32Array, tall: float) -> float:
-	var reach := BoundBookPart.CURL_INTO
-	var steps := 4000
-	var pts := PackedVector2Array()
-	var run := PackedFloat32Array([0.0])
-	for i in steps + 1:
-		var u := float(i) / float(steps) * PI * 0.5
-		pts.append(Vector2(reach * (1.0 - cos(u)), tall * sin(u)))
-		if i > 0:
-			run.append(run[i - 1] + pts[i].distance_to(pts[i - 1]))
-	var at := func(s: float) -> Vector2:
-		var goal := s / reach * run[steps]
-		var i := clampi(run.bsearch(goal) - 1, 0, steps - 1)
-		return pts[i].lerp(pts[i + 1], clampf((goal - run[i]) / maxf(run[i + 1] - run[i], 1e-9), 0.0, 1.0))
+## How far a sheet cut at [param cuts] (page widths along it from the spine) strays from the line of a leaf rolled as [param
+## roll]: the most any point of the line lies off the straight stretch between the two cuts round it.
+static func _strays(cuts: PackedFloat32Array, roll: Vector4) -> float:
 	var worst := 0.0
 	for c in cuts.size() - 1:
-		var a: Vector2 = at.call(cuts[c])
-		var b: Vector2 = at.call(cuts[c + 1])
+		var a := BookSection.line(cuts[c], roll)
+		var b := BookSection.line(cuts[c + 1], roll)
 		for k in range(1, 12):
-			var p: Vector2 = at.call(lerpf(cuts[c], cuts[c + 1], float(k) / 12.0))
+			var p := BookSection.line(lerpf(cuts[c], cuts[c + 1], float(k) / 12.0), roll)
 			worst = maxf(worst, absf((b - a).cross(p - a)) / maxf(a.distance_to(b), 1e-9))
 	return worst
 

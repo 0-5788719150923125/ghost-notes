@@ -99,6 +99,7 @@ var cup := 0.0
 # --- a face's -------------------------------------------------------------------------------------------------------------------
 var lit := 0.0
 var glass: Dictionary = {}
+var wrap: Variant = null           # laid round a curved surface: as it stands (null), always or never
 var text := ""
 var hand := ""
 var family := ""

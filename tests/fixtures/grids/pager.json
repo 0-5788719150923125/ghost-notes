@@ -1,0 +1,6 @@
+{"label": "Pager",
+	"blurb": "A pager's two lines: the newest message at the bottom, the one before above it.",
+	"columns": 16,
+	"rows": 2,
+	"regions": {"messages": {"top": 0, "rows": 2}},
+	"fill": {"mark": ".", "least": 3, "end": 0.6}}

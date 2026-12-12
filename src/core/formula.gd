@@ -23,6 +23,11 @@ const FUNCS := {"sin": 1, "cos": 1, "tan": 1, "asin": 1, "acos": 1, "atan": 1, "
 	"min": 2, "max": 2, "clamp": 3, "lerp": 3, "smoothstep": 3, "ease": 1, "pingpong": 2, "fract": 1,
 	"floor": 1, "ceil": 1, "round": 1, "sqrt": 1, "pow": 2, "exp": 1, "log": 1, "sign": 1, "step": 2,
 	"mod": 2, "noise": 1, "noise2": 2, "deg": 1, "rad": 1}
+## What each compiled step is ([method compile]'s `code`, [method run] works it): `[NUM, value]`, `[VAR, name]`, `[OP, op]`
+## (one of [constant OP_CODES]) or `[CALL, function, how many arguments]` (the function by its name).
+enum {NUM, VAR, OP, CALL}
+enum {PLUS, MINUS, TIMES, OVER, MODULO, POWER, NEG}
+const OP_CODES := {"+": PLUS, "-": MINUS, "*": TIMES, "/": OVER, "%": MODULO, "^": POWER, "neg": NEG}
 ## The operators, by how tightly each binds, and whether it binds right to left.
 const OPS := {"+": [1, false], "-": [1, false], "*": [2, false], "/": [2, false], "%": [2, false],
 	"^": [4, true], "neg": [3, true]}
@@ -39,8 +44,12 @@ static func names_in(text: String) -> PackedStringArray:
 
 
 ## [param text] as steps a run can work, for a formula that may name [param names] (and the constants):
-## `{ok, code, error}` - `code` the steps, `error` why not.
+## `{ok, code, error}` - `code` the steps, `error` why not. A handed name that is a constant is refused: the constant would win.
 static func compile(text: String, names: PackedStringArray) -> Dictionary:
+	for nm in names:
+		if CONSTANTS.has(nm):
+			return {"ok": false, "code": [], "error": "\"%s\" is handed as a name but is a constant, so it would never be read"
+				% nm}
 	var toks := _tokens(text)
 	if toks.is_empty():
 		return {"ok": false, "code": [], "error": "an empty formula"}
@@ -146,48 +155,60 @@ static func compile(text: String, names: PackedStringArray) -> Dictionary:
 		most = maxi(most, depth)
 	if most > MAX_STACK or depth != 1:
 		return {"ok": false, "code": [], "error": "a formula too deep to work"}
-	return {"ok": true, "code": out, "error": ""}
+	var steps: Array = []
+	for s: Array in out:
+		match String(s[0]):
+			"num":
+				steps.append([NUM, float(s[1])])
+			"var":
+				steps.append([VAR, String(s[1])])
+			"op":
+				steps.append([OP, int(OP_CODES[String(s[1])])])
+			"call":
+				steps.append([CALL, String(s[1]), int(s[2])])
+	return {"ok": true, "code": steps, "error": ""}
 
 
 ## Steps [param code] ([method compile]) worked with [param vars] (each name a number): a finite number,
 ## 0 where the arithmetic gave none.
 static func run(code: Array, vars: Dictionary) -> float:
 	var st := PackedFloat64Array()
+	st.resize(MAX_STACK)
+	var sp := -1
 	for step: Array in code:
-		match String(step[0]):
-			"num":
-				st.append(float(step[1]))
-			"var":
-				st.append(float(vars.get(String(step[1]), 0.0)))
-			"op":
-				var op := String(step[1])
-				if op == "neg":
-					st[st.size() - 1] = -st[st.size() - 1]
-					continue
-				var b := st[st.size() - 1]
-				st.resize(st.size() - 1)
-				var a := st[st.size() - 1]
-				var r := 0.0
-				match op:
-					"+":
-						r = a + b
-					"-":
-						r = a - b
-					"*":
-						r = a * b
-					"/":
-						r = a / b if b != 0.0 else 0.0
-					"%":
-						r = fposmod(a, b) if b != 0.0 else 0.0
-					"^":
-						r = pow(a, b)
-				st[st.size() - 1] = r
-			"call":
-				var n := int(step[2])
-				var args := st.slice(st.size() - n)
-				st.resize(st.size() - n)
-				st.append(_call(String(step[1]), args))
-	var out := st[0] if st.size() == 1 else 0.0
+		var kind: int = step[0]
+		if kind == NUM:
+			sp += 1
+			st[sp] = step[1]
+		elif kind == VAR:
+			sp += 1
+			st[sp] = float(vars.get(step[1], 0.0))
+		elif kind == OP:
+			var op: int = step[1]
+			if op == NEG:
+				st[sp] = -st[sp]
+				continue
+			var b := st[sp]
+			sp -= 1
+			var a := st[sp]
+			if op == PLUS:
+				st[sp] = a + b
+			elif op == MINUS:
+				st[sp] = a - b
+			elif op == TIMES:
+				st[sp] = a * b
+			elif op == OVER:
+				st[sp] = a / b if b != 0.0 else 0.0
+			elif op == MODULO:
+				st[sp] = fposmod(a, b) if b != 0.0 else 0.0
+			else:
+				st[sp] = pow(a, b)
+		else:
+			var n: int = step[2]
+			var args := st.slice(sp - n + 1, sp + 1)
+			sp -= n - 1
+			st[sp] = _call(step[1], args)
+	var out := st[0] if sp == 0 else 0.0
 	return out if is_finite(out) else 0.0
 
 

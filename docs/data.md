@@ -16,6 +16,10 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | [`kit`](#kit) | `data/figures/kit.json` | authored | [src/world/pose_maker.gd](../src/world/pose_maker.gd) |
 | [`cards`](#cards) | `data/cards` | authored | [src/core/facets.gd](../src/core/facets.gd) |
 | [`sticker_book`](#sticker_book) | `data/figures/sticker_book.json` | catalog | [src/legacy/bespoke/sticker_poses.gd](../src/legacy/bespoke/sticker_poses.gd) |
+| [`laws`](#laws) | `data/laws` | authored | [src/world/group_laws.gd](../src/world/group_laws.gd) |
+| [`bends`](#bends) | `data/bends` | authored | [src/world/sheet.gd](../src/world/sheet.gd) |
+| [`faces`](#faces) | `data/faces` | authored | [src/world/faces.gd](../src/world/faces.gd) |
+| [`grids`](#grids) | `data/grids` | authored | [src/world/text_grid.gd](../src/world/text_grid.gd) |
 
 ## formats
 
@@ -233,3 +237,92 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | `shots.*.label` | text | yes | Its name. |
 | `shots.*.blurb` | text | yes | What it holds. |
 | `shots.*.tall` | fraction | yes | How much of a person's standing height the frame's height holds, from the top of their head. |
+
+## laws
+
+`data/laws`, authored; its schema is [src/world/group_laws.gd](../src/world/group_laws.gd)'s `SCHEMA`.
+
+| field | type | required | what it is |
+| --- | --- | --- | --- |
+| `label` | text | yes | What the move is called. |
+| `blurb` | text | yes | What the move does, in a sentence a person reads. |
+| `takes` | map of record |  | The numbers whoever uses the law may set, each read by its terms under its name. |
+| `takes.*.label` | text | yes | What the number is called on a card. |
+| `takes.*.blurb` | text |  | What turning it does. |
+| `takes.*.type` | key | yes | Its type, of data/types.json: how a form draws it. |
+| `takes.*.default` | number | yes | Its value when nobody sets it. |
+| `takes.*.range` | vec2 | yes | The least and most it may be set to. |
+| `terms` | list of record | yes | The terms, in order: each a name and a formula over the names handed and the terms before it. |
+| `terms[].name` | key | yes | The term's name. |
+| `terms[].formula` | text | yes | Its formula ([Formula]). |
+| `order` | key |  | A primitive that orders the members, where no formula of `i` can say their order (empty for none). |
+| `settle` | key |  | A primitive worked on every member after each step of a stepped law (empty for none). |
+| `starts` | map of number |  | A stepped law's terms' values before its first step. |
+
+## bends
+
+`data/bends`, authored; its schema is [src/world/sheet.gd](../src/world/sheet.gd)'s `SCHEMA`.
+
+| field | type | required | what it is |
+| --- | --- | --- | --- |
+| `label` | text | yes | What the bend is called. |
+| `blurb` | text | yes | What it does to a sheet as it turns, in a sentence. |
+| `takes` | map of record |  | The numbers its terms read by name, each set on a sheet by whoever bends it (eight at most). |
+| `takes.*.label` | text | yes | What the number is called on a card. |
+| `takes.*.blurb` | text |  | What it measures on the sheet. |
+| `takes.*.type` | key | yes | Its type, of data/types.json. |
+| `takes.*.default` | number | yes | Its value on a sheet nobody sets it on. |
+| `takes.*.range` | vec2 | yes | The least and most it is held to. |
+| `along` | choice: length, width | yes | Which way its line runs: from its top edge down its length, or from its left edge across its width. |
+| `terms` | list of record | yes | The terms, in order, as a law's. |
+| `terms[].name` | key | yes | The term's name. |
+| `terms[].formula` | text | yes | Its formula ([Formula]). |
+| `arcs` | list of record |  | The line's stretches from its start, in order; past the last it runs straight on. |
+| `arcs[].to` | key |  | The term saying how far along the sheet it ends (meters); left out, the sheet's end. |
+| `arcs[].curl` | key |  | The term saying how tightly it bends (1 over its radius, a meter; above 0 toward its face); left out, straight. |
+
+## faces
+
+`data/faces`, authored; its schema is [src/world/faces.gd](../src/world/faces.gd)'s `SCHEMA`.
+
+| field | type | required | what it is |
+| --- | --- | --- | --- |
+| `label` | text |  | What the face is called. |
+| `blurb` | text |  | What it shows, in a sentence. |
+| `size` | vec2 | yes | Its picture's width and height, pixels. |
+| `layers` | list of record |  | Its layers, the first undermost: each drawn once into a picture of its own. |
+| `layers[].kind` | choice | yes | Words set in a type face, a picture from a file, or a grid of letters, one a cell. |
+| `layers[].text` | text |  | The words (lines apart by a new line), or the grid's rows of letters. |
+| `layers[].image` | text |  | A picture's file (res:// or user://). |
+| `layers[].at` | vec2 |  | Its top left corner, a share of the face across and down. |
+| `layers[].span` | vec2 |  | How much of the face it covers, a share across and down. |
+| `layers[].font` | ref of fonts |  | The type face its words or letters are set in. |
+| `layers[].size` | number |  | Its letters' size, pixels: 0 for as large as its span (or a grid's cell) holds them. |
+| `layers[].color` | color |  | Its letters' color. |
+| `layers[].align` | choice: left, center, right |  | Where its words lie across its span. |
+| `layers[].cells` | vec2 |  | A grid's columns and rows. |
+| `states` | list of key |  | The thing's states its hook reads, each by its name (at most eight). |
+| `drawn` | text |  | The body of its hook, `vec4 own_face(vec2 uv, float s)`. |
+
+## grids
+
+`data/grids`, authored; its schema is [src/world/text_grid.gd](../src/world/text_grid.gd)'s `SCHEMA`.
+
+| field | type | required | what it is |
+| --- | --- | --- | --- |
+| `label` | text |  | What the grid is called. |
+| `blurb` | text |  | What it shows, in a sentence. |
+| `columns` | whole | yes | How many letters wide it is. |
+| `rows` | whole | yes | How many rows tall it is. |
+| `regions` | map of record | yes | Its bands of rows by name, each showing its last lines. |
+| `regions.*.top` | whole | yes | Its first row, from 0 at the grid's top. |
+| `regions.*.rows` | whole |  | How many rows it shows (when full, it scrolls). |
+| `fill` | record |  | How a run of one mark ending a line is typed a mark at a time across the pause after it; left out, all at once. |
+| `fill.mark` | text | yes | The mark a run is made of (one character). |
+| `fill.least` | whole |  | How many of it end a line before they are typed one at a time. |
+| `fill.wait` | number |  | Each mark's least wait, beside a draw from 0 to 1 (shares). |
+| `fill.end` | number |  | How much of the pause the run takes to fill. |
+| `fill.end_spread` | number |  | How much that varies either way. |
+| `fill.freeze` | number |  | How often a mark stops a while. |
+| `fill.freeze_more` | number |  | How many times longer a stop is. |
+| `fill.burst` | number |  | How often a mark comes with the one before it. |

@@ -1031,11 +1031,16 @@ func stale(step: String) -> bool:
 		var made: Variant = record(step).get("from")
 		if made is Dictionary and (made as Dictionary).has("acts") and own_work():
 			return true
-		if step.begins_with("say:") and own_work() and made is Dictionary and String((made as Dictionary).get("marks", "")) \
-			!= marks_rules():
-			return true
+		if step.begins_with("say:") and own_work() and made is Dictionary:
+			var under := String((made as Dictionary).get("marks", ""))
+			if String(MARKS_STAND.get(under, under)) != marks_rules():
+				return true
 	return super(step)
 
+
+## Rules whose only difference from later ones is a mark those no longer offer, by fingerprint: a passage written under the first
+## stands as if written under the second (the mark left in it does nothing), and Generate never writes it again for that.
+const MARKS_STAND := {"d72f92671143eee7": "92e571a7b1731dac"}
 
 ## Each format's [method marks_rules], worked out once a session: its reader's rules are the app's own files.
 static var _marks_rules := {}

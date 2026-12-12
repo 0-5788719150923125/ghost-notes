@@ -9,8 +9,10 @@ extends "res://tests/unit_ok_case.gd"
 ##   reference read is still a run of it.
 ## - A reading that is not word for word is a fault that quotes the passage (control: the same reading as the text has it is
 ##   none), and so is a reference the text has not, a turn neither forward nor back and a mark on words not just read.
-## - Each mark falls after the words said before it, in order: an opening, a turn, a passage marked long ago; a mark inside a
-##   reading underlines what was read up to it and the reading goes on.
+## - Each mark falls after the words said before it, in order: an opening, a turn, an underline; a mark inside a reading
+##   underlines what was read up to it and the reading goes on.
+## - A comment that is no mark of these, in a reading or out of one, changes nothing (control: the same comment written as a
+##   mark is one more).
 ## - The references a line of prose names are found, the longer name kept where one ends in another (`1 John` is never also
 ##   `John`) - only those the text has. A chapter and verse with no book is of the book named last before it that has one, in
 ##   the line or in what stood before it (control: with no book named anywhere, it is no reference).
@@ -21,7 +23,6 @@ const SCRIPT := """Okay so turn with me.
 <!-- open: Mark 11 -->
 I love this one. <!-- read: Mark 11:12-14 -->And on the morrow, when they were come from Bethany, he was hungry: And
 seeing a fig tree<!-- mark: fig tree --> afar off having leaves<!-- /read --> Leaves. I just, wow.
-<!-- loved: John 3:16-17 -->
 <!-- turn: forward -->
 Huh.
 <!-- turn: back -->
@@ -48,7 +49,7 @@ func _initialize() -> void:
 		"a part of a verse read is a run of it")
 
 	var verbs: Array = r.events.map(func(e: PassageMarks.Event) -> String: return e.verb)
-	_ok(verbs == ["open", "read", "mark", "read", "loved", "turn", "turn", "read"], "each mark in the order it falls (%s)"
+	_ok(verbs == ["open", "read", "mark", "read", "turn", "turn", "read"], "each mark in the order it falls (%s)"
 		% [verbs])
 	var ats: Array = r.events.map(func(e: PassageMarks.Event) -> int: return e.at)
 	var rising := true
@@ -59,9 +60,16 @@ func _initialize() -> void:
 	_ok(mark.verses == Vector2i(v12 + 1, v12 + 1) and mark.words == Vector2i(3, 4),
 		"a mark inside a reading underlines what was just read (%s %s)" % [
 		mark.verses, mark.words])
-	_ok(r.events[5].by == 1 and r.events[6].by == -1, "a turn forward and a turn back")
-	_ok(r.events[4].from == t.find("JOH 3:16").x and r.events[4].to == t.find("JOH 3:17").x,
-		"a passage marked long ago, by its verses")
+	_ok(r.events[4].by == 1 and r.events[5].by == -1, "a turn forward and a turn back")
+	# a passage tagged some way these marks have not, in the talk and inside a reading
+	var tagged := SCRIPT.replace("Huh.", "<!-- loved: John 3:16-17 -->Huh.").replace("was hungry:",
+		"was <!-- loved: Mark 11:12 -->hungry:")
+	var plain := PassageMarks.read(tagged, t, NAMES)
+	_ok(tagged != SCRIPT and plain.faults.is_empty() and plain.spoken == r.spoken and plain.verse_of == r.verse_of
+		and plain.events.size() == r.events.size(), "a comment that is no mark changes nothing (%d events, %s)"
+		% [plain.events.size(), plain.faults])
+	_ok(PassageMarks.read(SCRIPT.replace("Huh.", "<!-- open: John 3:16 -->Huh."), t, NAMES).events.size() == r.events.size() + 1,
+		"control: one that is a mark is one more")
 
 	var wrong := PassageMarks.read("<!-- read: Mark 11:14 -->And Jesus answered and said to it<!-- /read -->", t, NAMES)
 	_ok(wrong.faults.size() == 1 and wrong.faults[0].contains("No man eat fruit of thee"),

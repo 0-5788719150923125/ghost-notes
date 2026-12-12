@@ -125,7 +125,7 @@ Definition: [data/formats/likeness.json](../data/formats/likeness.json)
 
 ## `study` - Study
 
-_A table show's episode as a reading from a thick reference work lying open on the Letter's desk among the things its episode brings - a scripture, a statute book - fetched once and kept: its real pages in two columns of numbered verses, the words read aloud lit as they are said, a leaf turned on and back by hand, the passages marked long ago highlighted and the ones never touched left clean. Round the book, the things the episode brings to the desk._
+_A table show's episode as a reading from a thick reference work lying open on the Letter's desk among the things its episode brings - a scripture, a statute book - fetched once and kept: its real pages in two columns of numbered verses, the words read aloud lit as they are said, a leaf turned on and back by hand, a word underlined where the reader stops on it. Round the book, the things the episode brings to the desk._
 
 Made of: [`desk_look`](parts.md), [`world`](parts.md), [`set`](parts.md), [`environment`](parts.md), [`book_desk`](parts.md), [`passages`](parts.md), [`book_pages`](parts.md), [`bound_book`](parts.md), [`book_page`](parts.md), [`book_framing`](parts.md), [`page_camera`](parts.md).
 

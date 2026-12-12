@@ -342,20 +342,6 @@ vec3 tipped(float id, float most) {
 	return (vec3(hash3(vec3(id * 31.0)), hash3(vec3(id * 57.0)), hash3(vec3(id * 91.0))) - 0.5) * 2.0 * most;
 }
 
-// a five-pointed star's distance (negative inside)
-float star5(vec2 p, float r, float rf) {
-	const vec2 k1 = vec2(0.809016994375, -0.587785252292);
-	const vec2 k2 = vec2(-0.809016994375, -0.587785252292);
-	p.x = abs(p.x);
-	p -= 2.0 * max(dot(k1, p), 0.0) * k1;
-	p -= 2.0 * max(dot(k2, p), 0.0) * k2;
-	p.x = abs(p.x);
-	p.y -= r;
-	vec2 ba = rf * vec2(-k1.y, k1.x) - vec2(0.0, 1.0);
-	float h = clamp(dot(p, ba) / dot(ba, ba), 0.0, r);
-	return length(p - ba * h) * sign(p.y * ba.x - p.x * ba.y);
-}
-
 // RELIEF FROM A HEIGHT, in meters, without tangents: the surface's own screen derivatives. Called
 // on every pixel, never inside a branch some pixels skip - a derivative there is undefined - and
 // the surface kept as it is where it is seen edge-on: a pore there normalized a zero vector, and
@@ -401,47 +387,7 @@ vec3 near_cell(vec3 p, out vec3 to) {
 	return vec3(d1, d2, id);
 }
 
-// THE DRAWING AN ORNAMENT OF ITS OWN MAY USE (Ornaments.HELPERS): distances in a cell's units, negative inside, and what turns them
-// into relief.
-float sd_circle(vec2 p, float r) {
-	return length(p) - r;
-}
-float sd_box(vec2 p, vec2 half_size) {
-	vec2 d = abs(p) - half_size;
-	return length(max(d, vec2(0.0))) + min(max(d.x, d.y), 0.0);
-}
-float sd_segment(vec2 p, vec2 a, vec2 b) {
-	vec2 pa = p - a;
-	vec2 ba = b - a;
-	float h = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-8), 0.0, 1.0);
-	return length(pa - ba * h);
-}
-// the distance to a spiral winding out from the middle, its arms `gap` apart, `turns` round at most (beyond, none)
-float sd_spiral(vec2 p, float gap, float turns) {
-	float r = length(p);
-	float a = atan(p.y, p.x) / 6.2831853;
-	float k = floor(r / gap - a);
-	float d = 1e3;
-	for (int i = 0; i < 2; i++) {
-		float arm = (k + float(i) + a) * gap;
-		if (arm >= 0.0 && arm <= turns * gap) {
-			d = min(d, abs(r - arm));
-		}
-	}
-	return d;
-}
-vec2 rot(vec2 p, float a) {
-	float c = cos(a);
-	float s = sin(a);
-	return vec2(c * p.x - s * p.y, s * p.x + c * p.y);
-}
-// a line of width w along a distance d, soft at its edge; and a shape's inside
-float stroke(float d, float w) {
-	return 1.0 - smoothstep(w * 0.55, w, abs(d));
-}
-float fill(float d) {
-	return 1.0 - smoothstep(-0.015, 0.015, d);
-}
+#include "res://shaders/hook_shapes.gdshaderinc"
 
 // AN ORNAMENT OF ITS OWN (orn 11): its relief 0..1 and where paint or inlay goes 0..1, at `p` in its cell (x and y from -0.5 to 0.5,
 // a cell as wide round the part as it is tall), `cell` which cell it is (its column round the part and its row up it, whole numbers),

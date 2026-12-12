@@ -1,0 +1,32 @@
+{
+	"label": "Flex",
+	"blurb": "A card flexed between two fingers at its long edges: bowed up across its width into an arc, its width along the arc kept.",
+	"along": "width",
+	"terms": [
+		{
+			"name": "k",
+			"formula": "2.4 * turn / wide"
+		},
+		{
+			"name": "h",
+			"formula": "max(0.5 * wide * k, 0.0001)"
+		},
+		{
+			"name": "curl",
+			"formula": "-k"
+		},
+		{
+			"name": "at",
+			"formula": "run * cos(h) - rise * sin(h) - 0.5 * wide * sin(h) / h"
+		},
+		{
+			"name": "off",
+			"formula": "run * sin(h) + rise * cos(h)"
+		}
+	],
+	"arcs": [
+		{
+			"curl": "curl"
+		}
+	]
+}

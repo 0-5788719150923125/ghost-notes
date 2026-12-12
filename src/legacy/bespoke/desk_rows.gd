@@ -38,6 +38,8 @@ const ROLL_MOST := 99999
 const PART := "desk_look"
 ## The format whose rows a desk built alone (a test's) keeps: the desk family's that makes no episodes.
 const ALONE := "letter"
+## Where the shows stand whose things the desk's Choose… offers as seen ([member seen_root]), by path.
+const SHOWS := "res://src/legacy/bespoke/table_episode.gd"
 ## A row was changed by hand: the note is touched.
 signal changed
 ## How the desk looks has changed: a playing desk is dressed again.
@@ -78,6 +80,27 @@ func _init(own: Callable = Callable(), parts: PartRows = null) -> void:
 			_parts.put(PART, "things", _drawn(before))
 		changed.emit()
 		redress.emit())
+
+
+## The desk rows of desk-family format [param format] on a Format card, built from [param ctx] (as [FormatCard] hands it), number
+## 0 [param own]: drawn as the format's definition tells its desk in the note's Environment light, its own light set out as the
+## Environment's entries, what is on it on the Props card ([DeskProps]), a change touching the note - where the workspace is a
+## reading's ([ReadingPanel]). The panel and the shows' root ([constant SHOWS]) are asked by name, so a test compiles the rows
+## before the app's autoloads stand.
+static func on_card(ctx: Dictionary, format: String, own: Callable) -> DeskRows:
+	var panel: Object = ctx.get("workspace")
+	var desk := DeskRows.new(own, ctx.get("parts_rows") as PartRows)
+	desk.seen_root = String((load(SHOWS) as GDScript).get("root"))
+	desk.told = DeskLook.told_for(format)
+	if panel == null or not panel.has_method(&"block_now"):
+		return desk
+	desk.environment = func() -> Variant: return panel.call(&"block_now", "environment") if is_instance_valid(panel) else {}
+	panel.set(&"own_lights", desk.lights_of)
+	(panel.get(&"prop_sections") as Array).append(desk.props())
+	desk.changed.connect(func() -> void:
+		if is_instance_valid(panel):
+			panel.call(&"touch"))
+	return desk
 
 
 func _get_knob(k: String) -> Variant:
@@ -540,10 +563,3 @@ func parts() -> PartRows:
 static func _plays(kind: String) -> bool:
 	return PropMakes.ROLES.has(kind) and (DeskLook.THINGS.has(kind) or kind == DeskMake.ROLE)
 
-
-## A thing's name on the Props card: its label without its article, capitalized ("a cup of pencils": "Cup of pencils").
-static func thing_name(label: String) -> String:
-	for a: String in ["a ", "an "]:
-		if label.begins_with(a):
-			label = label.substr(a.length())
-	return label.substr(0, 1).to_upper() + label.substr(1)

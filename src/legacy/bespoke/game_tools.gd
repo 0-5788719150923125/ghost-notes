@@ -8,7 +8,7 @@ class_name GameTools
 ##
 ##   say       lines, in batches: who, their words, whether they come in over the last line or together with it. Said is said.
 ##   roll dice thrown from where a person sits, what they must come to fixed first: the number comes back then, from the seed
-##   ([GameLedger], [DiceNotation]),
+##   ([GameLedger], [RollNotation]),
 ##             with whether it made it, and its mark is in the script at this point.
 ##   change    a field of a sheet                  move, place, fall, rise, remove   a figure on the map
 ##   map       another map goes down               reveal                            a picture held up
@@ -230,7 +230,7 @@ func _roll(args: Dictionary) -> Dictionary:
 	if need.strip_edges().is_empty():
 		return {"text": reply("needs"), "error": true}
 	# ...the thrower's turn first, where the throw can be made at all
-	if bool(GameLedger.needs_of(need)["ok"]) and bool(DiceNotation.roll(String(args.get("dice", "")), 0)["ok"]):
+	if bool(GameLedger.needs_of(need)["ok"]) and bool(RollNotation.roll(String(args.get("dice", "")), 0)["ok"]):
 		_turn(_person(args.get("who", "")))
 	var thrown := ledger.roll(_person(args.get("who", "")), String(args.get("dice", "")), String(args.get("why", "")),
 		seed_value, bool(args.get("hidden", false)), need)

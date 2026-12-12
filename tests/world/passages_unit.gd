@@ -13,8 +13,14 @@ extends "res://tests/unit_ok_case.gd"
 ##   word and the speaker's own are none (control: the same words with no reading are none); the book lies open where the
 ##   reading is, a leaf on while the script has turned one, back again after; the block lies open as far through the work as the
 ##   passage is.
-## - What is marked: a passage marked long ago from the start, a word underlined only once its mark is reached - the page's
-##   state changes with it.
+## - The book stays at a passage while its last word is read and opens elsewhere as that word ends (control: after the speaker's
+##   own word a mark is reached as the word is said).
+## - A reading begun part way lies open where it starts before its first word is heard (control: from the top, at the script's
+##   first passage).
+## - The framing is close on the words read and through an aside of at most `aside_words`, while the book lies where it was read
+##   (control: a longer aside has the whole desk); out as a leaf lifts.
+## - What is marked: a passage read leaves its page as clean as it was, and a word is underlined only once its mark is reached -
+##   the page's state changes with it.
 ## - Its reader is told the marks and the books' names, the same words whatever is planned elsewhere; with work planned, the
 ##   words of each passage it names, copied from the text (control: none named, none copied).
 ## - The framing is let in to the page for the words read off it, and a moment before and after.
@@ -23,9 +29,15 @@ extends "res://tests/unit_ok_case.gd"
 
 const NAMES := {"2SA": "2 Samuel", "MAR": "Mark", "JOH": "John", "JUD": "Jude"}
 
+## A passage read, then the book opened far from it.
+const AWAY := """<!-- open: Mark 11 -->
+Okay. <!-- read: Mark 11:12 -->And on the morrow, when they were come from Bethany, he was hungry<!-- /read -->
+<!-- open: Mark 80 -->
+Anyway, moving on.
+"""
+
 const SCRIPT := """Okay so turn with me.
 <!-- open: Mark 11 -->
-<!-- loved: Mark 11:22 -->
 I love this one. <!-- read: Mark 11:12-13 -->And on the morrow, when they were come from Bethany, he was hungry: And
 seeing a fig tree<!-- /read --> Wow. <!-- mark: fig tree -->
 <!-- turn: forward -->
@@ -42,6 +54,9 @@ class Heard:
 	var at := 0.0
 
 	func cursor() -> float:
+		return at
+
+	func now() -> float:
 		return at
 
 
@@ -102,6 +117,9 @@ func _initialize() -> void:
 	_ok(part.book_spread_wanted(7) == first_spread, "the book lies open at the passage opened, whatever spread it lay at")
 	var state0 := part.book_page_state(0)
 
+	heard.at = float(said.find("tree")) + 0.95
+	part.advance(null, 0.016, 0.0)
+	_ok(part.book_page_state(0) == state0, "a passage read to its end leaves its page clean")
 	heard.at = float(said.find("Huh.")) + 0.5
 	part.advance(null, 0.016, 0.0)
 	var spreads := lay.spreads()
@@ -129,6 +147,7 @@ func _initialize() -> void:
 		"control: the same words with no reading open no page and are no word of one")
 	part.free()
 	bare.free()
+	_check_leaving(t)
 
 	var nothing := PassagesPart.rules_with(NAMES, "", null)
 	_ok(nothing.contains("<!-- read: Mark 11:12-14 -->") and nothing.contains("2 Samuel, Mark, John, Jude")
@@ -153,13 +172,8 @@ func _initialize() -> void:
 		and (Format.part_settings("study", "passages").get("books", {}) as Dictionary).size() == 66 and not def.is_empty(),
 		"the study format reads from an address and names its 66 books")
 	_ok(String(Format.part_settings("study", "book_pages").get("layout", "")) == "columns", "...its pages typeset in columns")
-	var t0 := PackedFloat64Array([10.0, 10.4, 10.8, 30.0])
-	var t1 := PackedFloat64Array([10.3, 10.7, 11.2, 30.4])
-	_ok(PassagesPart.attention(2.0, t0, t1) == 0.0 and PassagesPart.attention(10.5, t0, t1) == 1.0
-		and PassagesPart.attention(9.0, t0, t1) == 1.0 and PassagesPart.attention(13.0, t0, t1) == 1.0
-		and PassagesPart.attention(20.0, t0, t1) == 0.0 and PassagesPart.attention(29.0, t0, t1) == 1.0
-		and PassagesPart.attention(60.0, t0, t1) == 0.0,
-		"the framing comes in for the words read and a moment round them (control: the whole desk while the speaker talks)")
+	_check_attention(t)
+	_check_aside_end()
 	_ok(Format.part_settings("study", "book_desk").has("page_m") and String(Format.part_settings("study", "set")["generator"])
 		== "desk",
 		"...its book lies on the desk a set generates")
@@ -172,3 +186,112 @@ func _initialize() -> void:
 
 	print("passages_unit: %s" % ("FAILED (%d)" % _fails if _fails > 0 else "ALL OK"))
 	quit(1 if _fails > 0 else 0)
+
+
+## The framing close on what is read and through a short aside, the whole desk through a long one and as a leaf is to turn.
+func _check_attention(t: VerseText) -> void:
+	_ok(PassagesPart.attention(INF, 8.0, false) == 0.0 and PassagesPart.attention(0.2, 0.2, false) == 1.0
+		and PassagesPart.attention(INF, 1.0, false) == 1.0 and PassagesPart.attention(1.8, 17.0, false) == 1.0
+		and PassagesPart.attention(8.8, 10.0, false) == 0.0 and PassagesPart.attention(30.0, INF, false) == 0.0,
+		"the framing comes in for the words read and a moment round them (control: the whole desk while the speaker talks)")
+	_ok(PassagesPart.attention(8.8, 10.0, true) == 1.0 and PassagesPart.attention(8.8, 10.0, true, 0.0) == 0.0,
+		"...stays through an aside it holds, and is out as a leaf lifts")
+	for own: int in [5, 30]:
+		var part := PassagesPart.new()
+		part.settings = {"books": NAMES, "section_words": 100000, "page_words": 30, "aside_words": 12}
+		part.settings_changed()
+		part.book = OpenBook.new()
+		var first := "And on the morrow, when they were come from Bethany, he was hungry"
+		var talk := " ".join(PackedStringArray(range(own).map(func(i: int) -> String: return "well%d" % i)))
+		var heard := Heard.new()
+		for w in (first + " " + talk + " " + first).split(" ", false):
+			heard.words.append({"text": w, "t0": float(heard.words.size()), "t1": float(heard.words.size()) + 0.9})
+		part.bind_captions(heard)
+		part.took_document({"source": "<!-- read: Mark 11:12 -->%s<!-- /read --> %s <!-- read: Mark 11:12 -->%s<!-- /read -->"
+			% [first, talk, first]}, PackedStringArray(["source"]))
+		part.take_text(t)
+		part.advance(null, 0.016, 0.0)
+		var lay := ColumnsLayout.new()
+		lay.build(part.book_text(), Callable())
+		part.book_typeset(lay)
+		part.book.spread = part.book_spread_wanted(0)
+		var read := first.split(" ", false).size()
+		var least := 1.0
+		for i in range(read * 10, (read + own) * 10):
+			heard.at = float(i) * 0.1
+			part.advance(null, 0.1, 0.0)
+			least = minf(least, part.book_attention())
+		_ok(least == (1.0 if own == 5 else 0.0),
+			("a %d-word aside within `aside_words` is held through, close on the page" if own == 5
+			else "control: one of %d words has the camera back on the whole desk") % own)
+		if own == 5:
+			heard.at = float(read) + 2.5
+			part.book.spread += 1
+			part.advance(null, 0.1, 0.0)
+			_ok(part.book_attention() == 0.0, "...never over pages neither read last nor next (a leaf turned by hand)")
+		part.free()
+
+
+## An aside's end as the script has it: the next word read, the script's own end, none where it runs past the most.
+func _check_aside_end() -> void:
+	var read := PassageMarks.Read.new()
+	read.verse_of = PackedInt32Array([4, 4, -1, -1, -1, 5, -1, -1])
+	_ok(PassagesPart._aside_end(read, 1, 3) == 5 and PassagesPart._aside_end(read, 5, 2) == 8
+		and PassagesPart._aside_end(read, 1, 2) == -1 and PassagesPart._aside_end(read, 5, 1) == -1
+		and PassagesPart._aside_end(read, 0, 0) == 1,
+		"an aside ends at the next word read or the script's end (control: past the most words it has none)")
+
+
+## The book stays at a passage until its last word has been said: opened elsewhere straight after, it lies there through that
+## word and goes as it ends.
+func _check_leaving(t: VerseText) -> void:
+	var part := PassagesPart.new()
+	part.settings = {"books": NAMES, "section_words": 100000, "page_words": 30}
+	part.settings_changed()
+	var heard := Heard.new()
+	var said := PackedStringArray()
+	for w in RegEx.create_from_string("<!--[\\s\\S]*?-->").sub(AWAY, " ", true).split("\n", false):
+		said.append_array(w.split(" ", false))
+	for i in said.size():
+		heard.words.append({"text": said[i], "t0": float(i), "t1": float(i) + 0.9})
+	part.bind_captions(heard)
+	part.took_document({"source": AWAY}, PackedStringArray(["source"]))
+	part.take_text(t)
+	part.advance(null, 0.016, 0.0)
+	var lay := ColumnsLayout.new()
+	lay.build(part.book_text(), Callable())
+	part.book_typeset(lay)
+	var last := said.find("hungry")
+	heard.at = float(last) - 0.5
+	part.advance(null, 0.016, 0.0)
+	var reading := part.book_spread_wanted(0)
+	heard.at = float(last) + 0.5
+	part.advance(null, 0.016, 0.0)
+	var during := part.book_spread_wanted(0)
+	heard.at = float(last) + 0.95
+	part.advance(null, 0.016, 0.0)
+	var after := part.book_spread_wanted(0)
+	_ok(during == reading and after > reading,
+		"the book stays at a passage while its last word is read, and opens elsewhere as that word ends (spread %d, %d, then %d)"
+			% [reading, during, after])
+	heard.at = float(said.find("Okay.")) + 0.5
+	part.advance(null, 0.016, 0.0)
+	var early := part._reached(1)
+	_ok(early, "control: a mark after the speaker's own word is reached as that word is said")
+	part.free()
+	# a reading begun part way, none of its words heard yet: the book where it starts
+	for began: Array in [[PackedStringArray(["anyway", "moving", "on"]), after], [PackedStringArray(), reading]]:
+		var late := PassagesPart.new()
+		late.settings = {"books": NAMES, "section_words": 100000, "page_words": 30}
+		late.settings_changed()
+		var quiet := Heard.new()
+		late.bind_captions(quiet)
+		late.took_document({"source": AWAY, "start_words": began[0], "start_index": said.find("Anyway,")},
+			PackedStringArray(["source", "start_words"]))
+		late.take_text(t)
+		late.advance(null, 0.016, 0.0)
+		late.book_typeset(lay)
+		_ok(late.book_spread_wanted(0) == int(began[1]), ("a reading begun part way lies open where it starts before its first "
+			+ "word is heard (spread %d)" if not (began[0] as PackedStringArray).is_empty()
+			else "control: read from the top, at the script's first passage (spread %d)") % late.book_spread_wanted(0))
+		late.free()

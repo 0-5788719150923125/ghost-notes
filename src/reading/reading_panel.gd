@@ -209,9 +209,19 @@ var publish: ReadingPublish = ReadingPublish.new()
 ## their rows, and none when none has any ([PropsCard]).
 var prop_sections: Array = []
 var sound_sections: Array = []   # the sounds each show makes on its own ([ShowSounds]), listed on the Sound card
-## The phrases the show's head performs ([HeadBank]: its Table block's `show`, else its file), [] for a show with none.
+## The phrases the show's head performs ([HeadBank]: its Table block's `show`, else its file), [] for a show with none - and
+## for one whose format has no head (its definition names no `head` part): A VOICE IS PLACED BY A HEAD ONLY WHERE THE FORMAT
+## PERFORMS ONE, never by phrases a show kept from another format; without one it is where its Lean, Near and Seat put it.
 func head_bank() -> Array:
-	return HeadBank.read(HeadBank.key_of(_blocks, note_path))
+	return head_of(_blocks, note_path)
+
+
+## ...of a note with the blocks [param blocks] kept at [param path].
+static func head_of(blocks: Dictionary, path: String) -> Array:
+	var fmt: Dictionary = blocks.get("format", {}) if blocks.get("format") is Dictionary else {}
+	if not Format.names_part(String(fmt.get("use", "")), "head"):
+		return []
+	return HeadBank.read(HeadBank.key_of(blocks, path))
 
 
 ## How gently the show's head is performed: the Camera card's head camera ([method HeadPlan.feel_of], the note's `camera` block),

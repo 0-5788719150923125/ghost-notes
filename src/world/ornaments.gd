@@ -1,12 +1,14 @@
 extends RefCounted
 class_name Ornaments
 
-## Ornaments - a surface written by an agent: the body of one shader function in
-## `shaders/prop_common.gdshaderinc`, one of [constant HOOKS] - an ORNAMENT ([Props] `ornament` of its own: a surface's relief and
-## where its paint or inlay goes at each point of a cell laid out round a part) or a TEXTURE (a material's `texture` of its own:
-## its relief, roughness and second color all over it, in the thing's own space). Checked before it is compiled ([method check]),
-## then compiled into a variant of the shader the material uses ([method shader_for]), kept once a process by what it is. What it
-## may call is [constant HELPERS] and GLSL's own math.
+## Ornaments - a surface written by an agent: the body of one shader function, one of [constant HOOKS] - an ORNAMENT ([Props]
+## `ornament` of its own: a surface's relief and where its paint or inlay goes at each point of a cell laid out round a part) or a
+## TEXTURE (a material's `texture` of its own: its relief, roughness and second color all over it, in the thing's own space), both
+## in `shaders/prop_common.gdshaderinc`; a FACE (the picture on a screen's or a printed face, composed from its layers in
+## `shaders/face.gdshader`: [Faces]). (A sheet's bend is a law, not a hook: [Sheet].) Checked before it is
+## compiled ([method check]), then compiled into a variant of the shader the material uses ([method shader_for]), kept once a
+## process by what it is. What it may call is [constant HELPERS] (their shapes in `shaders/hook_shapes.gdshaderinc`) and GLSL's
+## own math.
 ##
 ## Never `TIME` (a render and a scrub agree), never the screen or a texture, no loop past [constant LOOP_MOST] turns, at most
 ## [constant LOOPS] loops, nothing longer than [constant LONGEST]: a surface is drawn on every pixel of every frame. What compiles
@@ -16,6 +18,7 @@ class_name Ornaments
 ## the shader (`mark`), the names it reads (`reads`), how it ends (`ends`) and what it is called where it is told of (`noun`).
 const ORNAMENT := "ornament"
 const TEXTURE := "texture"
+const FACE := "face"
 const HOOKS := {
 	"ornament": {"label": "vec2 own_ornament(vec2 p, vec2 cell, vec2 uv, float s)",
 		"blurb": "an ornament: relief, and where its color is laid, cell by cell round a part",
@@ -25,6 +28,10 @@ const HOOKS := {
 		"blurb": "a texture: relief, roughness and a second color all over a material, in the thing's own space",
 		"mark": "return vec3(0.5, 0.0, 0.0); // OWN TEXTURE", "reads": "p, n and s", "ends": "return vec3(relief, rough, tint);",
 			"noun": "a texture"},
+	"face": {"label": "vec4 own_face(vec2 uv, float s)",
+		"blurb": "a face: the color at each point of a screen's or a printed face's picture, composed from its layers ([Faces])",
+		"mark": "return layered(uv); // OWN FACE", "reads": "uv, t, s, its states by name and layer(k, uv)",
+		"ends": "return vec4(color, alpha);", "noun": "a face"},
 }
 ## An ornament's function and its mark: [constant HOOKS] `ornament`'s.
 const SIGNATURE := "vec2 own_ornament(vec2 p, vec2 cell, vec2 uv, float s)"
@@ -146,15 +153,20 @@ static func shader_for(base: Shader, code: String, texture := "") -> Shader:
 
 ## What the renderer says is wrong with [param code] compiled into the opaque prop shader as the body of [param of] (one of
 ## [constant HOOKS]), each error at its line in the code: "" for nothing wrong - or for nothing the renderer can say, where there
-## is none (a headless process). [method check]'s answer first.
+## is none (a headless process). [method check]'s answer first. A face's: [method Faces.compile_errors].
 static func compile_errors(code: String, of := ORNAMENT) -> String:
 	var why := check(code, of)
 	if not why.is_empty():
 		return why
+	var base: Shader = load("res://shaders/prop.gdshader")
+	return errors_in(source_for(base, code if of == ORNAMENT else "", code if of == TEXTURE else ""), code)
+
+
+## What the renderer says is wrong with shader source [param src], into which [param code] was written: each error at its line
+## in the code, "" for nothing wrong (or nothing the renderer can say, in a headless process).
+static func errors_in(src: String, code: String) -> String:
 	if DisplayServer.get_name() == "headless":
 		return ""
-	var base: Shader = load("res://shaders/prop.gdshader")
-	var src := source_for(base, code if of == ORNAMENT else "", code if of == TEXTURE else "")
 	var first := src.substr(0, src.find(code.strip_edges())).count("\n") + 1
 	var listen := Listen.new()
 	OS.add_logger(listen)

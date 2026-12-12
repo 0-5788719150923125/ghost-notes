@@ -5,20 +5,20 @@
 
 `src/core/` is the bottom of the stack: it names nothing above it, so it is read without knowing anything else. Everything else is data, a facet's one implementation, or a named primitive built on it ([next/small_core.md](../next/small_core.md)).
 
-23 scripts, 5,721 lines; the aim is under 5,000, 721 over it.
+24 scripts, 6,081 lines; the aim is under 5,000, 1,081 over it.
 
 | script | lines | what it is |
 | --- | --- | --- |
 | [`BlockCode`](#blockcode) | 354 | a block of settings (maps, lists, text, whole numbers, decimals, switches, null: what a note's block holds) as a code of letters and digits, and the code back to the same block. REVERSIBLE, NOT A HASH: the code holds every value, so it is as long as what is set. A word in the caller's list is one ... |
 | [`Citations`](#citations) | 249 | a note's sources as a page prints them, found by their shape and never by a list of words: what the words cite, what they cite it from, and the text a page sets for both as the note asks (`printed`). |
 | [`Clock`](#clock) | 29 | how the app tells the time: m:ss, h:mm:ss past an hour, whole seconds. The transport's rail, every timeline's ruler and playhead (`TimelineView`), an episode's chapters and an agent's progress all say it this one way, and a time typed is read back the same way (`parse`). Names no autoload, ... |
-| [`Data`](#data) | 182 | the one loader of the files under data/ (the data rules, docs/design.md). Every file is of a kind (`KINDS`): a folder of like files, keyed by their names, or one file. Each kind has one schema (`Schema`), the `SCHEMA` constant of the script beside the engine that reads it, named here by ... |
+| [`Data`](#data) | 186 | the one loader of the files under data/ (the data rules, docs/design.md). Every file is of a kind (`KINDS`): a folder of like files, keyed by their names, or one file. Each kind has one schema (`Schema`), the `SCHEMA` constant of the script beside the engine that reads it, named here by ... |
 | [`DataPath`](#datapath) | 154 | edits of nested data (Dictionaries and Arrays) as pure functions, addressed by a path: the keys and indexes from the root down, `["sequence", 2, "track", "spans", 0, "from"]`. |
 | [`Defaults`](#defaults) | 186 | what a note's blocks hold where they say nothing, pinned by version (next/small_core.md, "What a note stores", point 5). A note names the snapshot it was made with in one line of its `ghost:` block (`defaults: <hash>`, `KEY`): as the note is read its snapshot's values are laid under what ... |
 | [`Facets`](#facets) | 261 | what a thing carries beside what it is (next/small_core.md, "Property and facet"): a light, a sound of its own. Each is a file in `data/facets/` (`<key>.json`: `{label, blurb, properties}`), each property a typed row (`Types`) with its own label, blurb and bounds, and `when` where only a thing that ... |
 | [`FeedbackFile`](#feedbackfile) | 95 | the one writer of feedback records: `NNNN.json` (the record, its `query` the words) and its pictures (`NNNN.png`, then `NNNN.2.png`...) in `res://feedback/` in the editor, `user://feedback/` in an exported app (`dir`). The feedback console writes what a person says through it, and an agent's ... |
 | [`Files`](#files) | 454 | THE ONE PLACE A FILE IS WRITTEN. What is kept on the disk is written whole or not at all: made in a part beside it, its own to this process and this write, then moved into place (`write_text`, `write_json`, `write_bytes`, `write_with`, `write_private`, [method ... |
-| [`Formula`](#formula) | 317 | a number an agent writes as arithmetic: anywhere a motion law takes a number (`Motions`), it may take a formula of the act's time instead - `"90 + 30 * sin(tau * t / 1.5)"` - read here. |
+| [`Formula`](#formula) | 338 | a number an agent writes as arithmetic: anywhere a motion law takes a number (`Motions`), it may take a formula of the act's time instead - `"90 + 30 * sin(tau * t / 1.5)"` - read here. |
 | [`FrontMatter`](#frontmatter) | 426 | YAML frontmatter on a Markdown document, read and (carefully) written. |
 | [`HttpWire`](#httpwire) | 118 | a local server's wire, pure: an HTTP request read out of the bytes come so far (`parse_request`), the response that goes back (`http_response`), whether a page's origin is this machine (`local_origin`), and JSON-RPC's envelopes (`rpc_result`, `rpc_error`, [method ... |
 | [`ImageHeader`](#imageheader) | 64 | a picture file's size read from its header alone, never decoding it: PNG, JPEG and WebP. What lays pictures out asks it, so a layout of many pictures never waits for every one to be read (`BookPagesPart`). |
@@ -30,6 +30,7 @@
 | [`Roll`](#roll) | 172 | a thing's properties as a person tunes them: each a field row (SchemaForm's shape - `label`, `blurb`, `type`, `default`, `min`/`max`/`step` or `options`), and the ones a person never set drawn from the thing's own number inside the field's `roll`, so a new number is another variant of the same ... |
 | [`Rules`](#rules) | 507 | what the agents are told, kept as text a person reads: `rules/<group>/<role>.md`. The code decides when a rule applies and fills in what it knows; the words are here. |
 | [`Schema`](#schema) | 249 | what a value may be, written as rows, and what is wrong with one (the data rules, docs/design.md: one schema per kind of data, checked once where it enters). A shape is a row as a part's `FIELDS` row is: a `type` from data/types.json (`Types`, its chain read to the root that says how a value is ... |
+| [`Terms`](#terms) | 335 | a law's body: named terms in order, each a `Formula` that may read the names it is handed and the terms before it. `compile` checks and compiles a list once; `work` works it into a dictionary of numbers at one moment, and `fast` makes it a script for a caller that works it many ... |
 | [`Types`](#types) | 111 | what a setting is, by inheritance (next/small_core.md). `data/types.json` is a tree of named types: each names its parent in `is` and writes only what differs - its `control` (how the one form draws it), `default`, `min`, `max`, `step`, `suffix`, `whole`, and `between` (how a value goes from one ... |
 | [`MiniYaml`](#miniyaml) | 580 | an in-house parser for the YAML subset storyboards are written in. Godot has no built-in YAML and an addon is a heavy dependency, so this is a small, strict parser for a documented subset: anything outside it is rejected loudly with a line number, never silently misparsed. |
 
@@ -69,7 +70,7 @@ Offers `text`, `parse`.
 
 ## Data
 
-[`src/core/data.gd`](../src/core/data.gd), 182 lines.
+[`src/core/data.gd`](../src/core/data.gd), 186 lines.
 
 Data - the one loader of the files under data/ (the data rules, docs/design.md). Every file is of a kind (`KINDS`): a folder of like files, keyed by their names, or one file. Each kind has one schema (`Schema`), the `SCHEMA` constant of the script beside the engine that reads it, named here by path. `read` parses a file once, drops every `//` key (a maintainer's note), checks it against its schema, lays its defaults in (`Schema.filled`) and hands it back read-only; a problem is an error that names the file and the path inside it (`problems` says them all).
 
@@ -145,7 +146,7 @@ Offers `note_folder`, `held`, `settings`, `authors_writable`, `write_text`, `wri
 
 ## Formula
 
-[`src/core/formula.gd`](../src/core/formula.gd), 317 lines.
+[`src/core/formula.gd`](../src/core/formula.gd), 338 lines.
 
 Formula - a number an agent writes as arithmetic: anywhere a motion law takes a number (`Motions`), it may take a formula of the act's time instead - `"90 + 30 * sin(tau * t / 1.5)"` - read here.
 
@@ -308,6 +309,18 @@ A value left out or null is unset and fine, unless its row is `required`. A row'
 Test: tests/core/schema_unit.gd.
 
 Offers `problems`, `filled`, `root_of`.
+
+## Terms
+
+[`src/core/terms.gd`](../src/core/terms.gd), 335 lines.
+
+Terms - a law's body: named terms in order, each a `Formula` that may read the names it is handed and the terms before it. `compile` checks and compiles a list once; `work` works it into a dictionary of numbers at one moment, and `fast` makes it a script for a caller that works it many times. What is looped over (the moments of an act, the members of a group) is the caller's (`VerbLaws.strokes`, `GroupLaws.baked`).
+
+A term may read `was_NAME`: term NAME's value a step before, for a caller that works the terms step after step (`work` with `stepped`; the first step reads what the caller put under NAME, else 0). A list whose terms read one is stepped.
+
+A term is refused, naming it, where its formula does not compile (which also catches a term naming one after it), where its name is taken twice, begins `was_`, or is one of the handed names, a `Formula.CONSTANTS` or a `Formula.FUNCS`; a list past `MOST` terms is refused whole.
+
+Offers `taken`, `compile`, `work`, `fast`, `glsl`, `closed`.
 
 ## Types
 

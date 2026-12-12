@@ -347,7 +347,7 @@ func _run() -> void:
 	_ok(dex.adds_label().is_empty() and dex.shelf_labels().size() == 2 and String(dex.shelf_labels()[0]).begins_with("Props ("),
 		"opened on its own, it has one props shelf beside the voices and adds nothing (%s)" % str(dex.shelf_labels()))
 	# ...and as the app opens it (Chrome's): the library's props and a desk's own on that one shelf, with nothing between them
-	var desk := DeskThings.new()
+	var desk := SetThings.new()
 	# (...every episode's things read first: the Seen shelf reads them on a worker, and a count taken mid-read is short)
 	lib.settle()
 	dex.open([ShelfUnion.new([lib, desk], {}), LibraryVoices.new()])

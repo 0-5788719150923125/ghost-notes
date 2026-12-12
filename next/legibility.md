@@ -29,7 +29,7 @@ and that name is a folder holding a module for each variant. Five things stop th
    the sticker book, lighting, the Environment and sound synthesis. Its prefix families (`Work*`, `Desk*`, `Paint*`,
    `Figure*`, `Sticker*`, `Environment*`, `Book*`, `Assembly*`, `Prop*`, `Pen*`, `Ornament*`, `Table*`) are folders in all
    but name. Many names are metaphors that only the header explains: `Drifts` is a wind-borne particle system, `Rides` is
-   vehicle motion, `Roots` is a layout primitive.
+   vehicle motion, `Pile` is a settle.
 2. **No imports.** A `class_name` is a global, so a script's head never lists what it depends on. In Python, the import
    block at the top of each file is the dependency graph, so one read answers what a file uses.
 3. **Behavior is named by strings.** The types annotate the container, not its shape: 66,918 typed variables and every

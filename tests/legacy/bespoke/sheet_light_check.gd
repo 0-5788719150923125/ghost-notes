@@ -1,6 +1,6 @@
 extends "res://tests/check_case.gd"
 
-## A sheet's back passes only the light on its face ([constant LegalPad.SHEET_SHADER]'s light()). Godot's own BACKLIGHT adds
+## A sheet's back passes only the light on its face ([Sheet]'s light(), a legal pad's pages'). Godot's own BACKLIGHT adds
 ## `(1/PI - diffuse) * BACKLIGHT` on whichever side a light is, so a lamp lighting a turned sheet's back would show the
 ## writing on its face through it. A sheet whose face is half ink and half paper, a light square over its middle, seen from
 ## behind:
@@ -38,7 +38,8 @@ func _init() -> void:
 func _run() -> void:
 	print("  (renderer: %s)" % RenderingServer.get_video_adapter_name())
 	var face := _face()
-	var now := LegalPad._sheet_material(face, true)
+	var now := Sheet.made(Vector2(1.0, 1.0), {}, face).material_override as ShaderMaterial
+	Sheet.dressed(now, Color(0.9, 0.88, 0.8), LegalPad.TINT)
 	var was := now.duplicate() as ShaderMaterial
 	was.shader = _godots(now.shader.code)
 	var back_lit := _split(await _shoot(now, -1.0, -1.0))
@@ -118,11 +119,10 @@ func _shoot(mat: ShaderMaterial, cam: float, light: float) -> Image:
 	c.environment = env
 	world.add_child(c)
 	c.look_at_from_position(Vector3(0.0, 0.0, CAM * cam), Vector3.ZERO, Vector3.UP)
-	var sheet := MeshInstance3D.new()
-	var q := QuadMesh.new()
-	q.size = Vector2(1.0, 1.0)
-	sheet.mesh = q
+	# (a sheet lies face up: stood up, its face toward +z)
+	var sheet := Sheet.made(Vector2(1.0, 1.0), {})
 	sheet.material_override = mat
+	sheet.rotation.x = PI * 0.5
 	world.add_child(sheet)
 	var lamp := OmniLight3D.new()
 	lamp.omni_range = 4.0

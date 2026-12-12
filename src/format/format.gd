@@ -455,6 +455,12 @@ static func part_settings(key: String, part_key: String) -> Dictionary:
 	return {}
 
 
+## Whether format [param key]'s definition names the part [param part_key] ([constant FormatPart.PARTS]).
+static func names_part(key: String, part_key: String) -> bool:
+	return ((REGISTRY.get(key, {}) as Dictionary).get("parts", []) as Array).any(func(p: Variant) -> bool:
+		return p is Dictionary and String((p as Dictionary).get("part", "")) == part_key)
+
+
 ## The agent roles format [param key] hands work to (the Agents card's, which lists them in its own order), each once: its own
 ## row's (`roles`), each of its parts' ([constant FormatPart.PARTS] `roles`) and the painter where it shows pictures
 ## (`illustrations`). None for an unknown format.
@@ -868,7 +874,7 @@ const QUESTIONS := {
 	"book_arc": {"label": "Book's arc", "args": 0, "optional": true,
 		"blurb": "How far the book's leaf arcs as it turns, for its debug line."},
 	"book_attention": {"label": "Book's attention", "args": 0, "optional": true,
-		"blurb": "How close the framing may come to the page now, 0 (the whole spread) to 1 (the words read), asked of the part beside the book (a work read only in places): 1 where no part answers."},
+		"blurb": "How close the framing may come to the page now, 0 (the whole spread) to 1 (the words read), asked of the part beside the book (a work read only in places): where no part answers, how far through the spread's words the reading is says."},
 	"book_block": {"label": "Book's block", "args": 0, "optional": true,
 		"blurb": "How thick all a book's leaves are together (its units: a page is 1 wide) and how far through the work it lies open, a `Vector2`, asked of the part beside it (a work read by reference): the book's own block where none answers or it answers ZERO."},
 	"book_debug_more": {"label": "Book's debug", "args": 0, "optional": true,
@@ -881,6 +887,8 @@ const QUESTIONS := {
 		"blurb": "Whether a book, where it is not lying open, is shut over its back - the back board brought over the front, as a book read through is closed - asked of the part beside it; over its front where none answers."},
 	"book_page_state": {"label": "Book page state", "optional": true,
 		"blurb": "A book's page state, asked of the part beside it (a pop-up book's, a hand's, clipped photos'); the book's own where none answers."},
+	"book_place": {"label": "Book's place", "args": 0, "optional": true,
+		"blurb": "The printed word the book lies open at (a layout index, -1 for none), asked of the part beside it (a work read by reference): what the framing looks at while no word of the open pages has been read."},
 	"book_place_leaves": {"label": "Book place leaves", "optional": true,
 		"blurb": "A book's place leaves, asked of the part beside it (a pop-up book's, a hand's, clipped photos'); the book's own where none answers."},
 	"book_printed": {"label": "Book printed word", "args": 2, "optional": true,

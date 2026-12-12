@@ -139,7 +139,7 @@ func _desk_thing() -> void:
 func _pictures() -> void:
 	var lib := LibraryProps.seeing(TableEpisode.root)
 	var shelf := MakeShelf.new("mug", 3, lib, func(_c: Dictionary) -> String: return "", func() -> Dictionary: return {})
-	var desk_things := DeskThings.new()
+	var desk_things := SetThings.new()
 	var desk := DispatchProps.new()
 	var sections := {"the library": [lib, "kept:boxy camera"], "a part's makes": [shelf, "own"],
 		"a desk's things": [desk_things, "desk:mug"],

@@ -26,6 +26,9 @@ extends SceneTree
 ##
 ## - a chunk carries the last words of the sentence before it in its paragraph (`before`, at most `BEFORE_WORDS`), how
 ##   each is said and nothing of how it is delivered;
+## - a chunk is placed in the paragraph it is written in, whatever the marks before it: a paragraph ending on no full stop, one
+##   read on into the next, an ellipsis and a dotted number move nothing after them (control: the same paragraphs with plain
+##   full stops place the last the same);
 ## - the first chunk of each of the text's own paragraphs after the first is marked `para_start`, a turn that begins one too, and
 ##   its seam rests at the Pause at paragraph ends (control: a long paragraph cut at PARA_CEILING is not marked at the cut, and a
 ##   sentence's seam rests at the Pause at sentence ends); the host is told the Pause at sentence ends only where it is not the
@@ -60,6 +63,7 @@ func _run() -> void:
 	_check_said()
 	_check_before(ask)
 	_check_paragraphs(ask)
+	_check_placed(ask)
 	for f: Variant in _fails:
 		printerr("FAIL: ", f)
 	print("reading_plan_check: %s" % ("ALL OK" if _fails.is_empty() else "%d FAILED" % _fails.size()))
@@ -225,6 +229,21 @@ func _check_paragraphs(ask: Dictionary) -> void:
 	_ok(Delivery.request_args(row, chunks[0]).has("sentence_scale")
 		and not Delivery.request_args(same, chunks[0]).has("sentence_scale"),
 		"the host is told the Pause at sentence ends only where it differs")
+
+
+func _check_placed(ask: Dictionary) -> void:
+	for lead: String in ["A heading\n\nNot them. Him.\n\nan excellent spirit\n\nWell... okay. It was 2.5 miles.",
+			"A heading.\n\nNot them.\n\nHim.\n\nWell. Okay."]:
+		var chunks: Array = ReadingPlan.make(lead + "\n\nAlone here.\n\nFirst one. Second one.", "", ask)["chunks"]
+		var tail := chunks.slice(chunks.size() - 3)
+		_ok(tail.map(func(c: Dictionary) -> float: return float(c["plan_u"])) == [0.5, 0.0, 1.0]
+			and tail.map(func(c: Dictionary) -> bool: return bool(c.get("para_start", false))) == [true, true, false]
+			and int(tail[1]["plan_p"]) == int(tail[0]["plan_p"]) + 1 and int(tail[2]["plan_p"]) == int(tail[1]["plan_p"]),
+			"a sentence stands in its own paragraph after %s: %s" % [lead.c_escape(),
+			str(tail.map(func(c: Dictionary) -> Array: return [c["plan_p"], c["plan_u"], c.get("para_start", false)]))])
+	var lines: Array = ReadingPlan.make("One here. Two here.\nThree here.\nFour here. Five here.", "", ask)["chunks"]
+	_ok(lines.map(func(c: Dictionary) -> int: return int(c["plan_p"])) == [0, 0, 1, 2, 2],
+		"a script with a line a paragraph is placed by its lines")
 
 
 func _ok(cond: bool, msg: String) -> void:

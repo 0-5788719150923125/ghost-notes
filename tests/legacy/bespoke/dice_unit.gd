@@ -115,7 +115,7 @@ func _labels() -> void:
 	# a die's value always reads back as the label on the face thrown
 	for seed in 60:
 		for notation: Variant in ["1d20", "1d10", "1d8", "1d3", "1d2", "4dF"]:
-			var r := DiceNotation.roll(notation, seed)
+			var r := RollNotation.roll(notation, seed)
 			for t: Variant in r["thrown"]:
 				var d: Dictionary = t
 				var labels := Dice.labels_of(int(d["shape"]), int(d["sides"]), d.get("labels", PackedStringArray()))

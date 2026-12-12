@@ -13,7 +13,10 @@ extends "res://tests/unit_ok_case.gd"
 ## - a thing built with lettered faces carries their words, a foil's material built from the thing's own; said other words, a
 ##   face lays them again; a copy keeps its words, its lettering and its foil, and says its own;
 ## - a lettered face of the material a part beside it is of is lettering on that surface: its panel is never drawn, whether its
-##   words were written or said (control: a face of its own material, and a lit one, keep their panels; one not yet lettered too).
+##   words were written or said (control: a face of its own material, and a lit one, keep their panels; one not yet lettered too);
+## - a face on a mug's round wall lies on it whole, its words and its foil with it, cut once as it is built and kept by a copy
+##   (controls: one whose `wrap` is false stands off the wall at its sides, a lit pane is stiff, a block's flat side bends
+##   nothing).
 ##
 ##   a unit of tests/world/world_units_check.gd (`-- --only=face_words_unit`)
 
@@ -26,6 +29,7 @@ func _init() -> void:
 	_nodes()
 	_built()
 	_lettering()
+	_round()
 	print("face_words_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(1 if _fails > 0 else 0)
 
@@ -202,3 +206,62 @@ func _lettering() -> void:
 	_ok(twin.face("title").visibility_range_begin >= Props.UNSEEN, "a copy's lettering draws no panel either")
 	(twin.node as Node).free()
 	(b["node"] as Node).free()
+
+
+## A mug with words on its wall, a wide pane lit on it, a card kept stiff, and the same words on a block's flat side.
+func _round() -> void:
+	var words := {"shape": "face", "name": "said", "size": [4.6, 3.8], "at": [0.0, 5.0, 4.03], "material": "glaze",
+		"text": "Be good, and go", "hand": "script", "lines": 2, "ink": "#1b2a4e"}
+	var parts: Array = [{"shape": "lathe", "material": "glaze", "profile": [[0.0, 0.0], [4.0, 0.0], [4.0, 9.5], [0.0, 9.5]]},
+		words,
+		words.merged({"name": "stiff", "wrap": false}, true), words.merged({"name": "lit", "lit": 0.5}, true),
+		words.merged({"name": "lit round", "lit": 0.5, "wrap": true}, true),
+		words.merged({"name": "gilt", "foil": "gilt", "raised": 0.05, "rim": "#201008"}, true)]
+	var block: Array = [{"shape": "box", "material": "glaze", "size": [8.0, 9.5, 8.0]}, words]
+	var safe := Props.sanitize({"things": [{"name": "a mug", "parts": parts}, {"name": "a block", "parts": block}],
+		"materials": {"glaze": {"kind": "ceramic", "color": "#f4f2ec"}, "gilt": {"kind": "metal", "color": "#d8b25a"}}},
+			["#888888"])
+	var b := Props.build((safe["things"] as Array)[0], safe["materials"], 7)
+	var rig := PropRig.new(b)
+	var off := func(mesh: Mesh, by: Transform3D) -> Vector2:
+		var out := Vector2(INF, -INF)
+		for s in mesh.get_surface_count():
+			for p: Vector3 in mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]:
+				var q := by * p
+				var r := Vector2(q.x, q.z).length() - 0.04
+				out = Vector2(minf(out.x, r), maxf(out.y, r))
+		return out
+	var of_face := func(n: String) -> Array:
+		var rec: Dictionary = (b["faces"] as Array).filter(func(f: Dictionary) -> bool: return f["name"] == n)[0]
+		return [rec["sheet"], rec["node"], rec["words"]]
+	var said: Array = of_face.call("said")
+	var stands: Transform3D = (said[1] as Node3D).transform
+	var label := (said[2] as FaceWords).get_node_or_null("worn") as MeshInstance3D
+	var panel: Vector2 = off.call((said[1] as MeshInstance3D).mesh, stands)
+	var ink: Vector2 = off.call(label.mesh, stands) if label != null else Vector2(INF, INF)
+	_ok(said[0] != null and panel.x > 0.0 and panel.y < 0.0006 and ink.x > panel.x and ink.y < 0.001,
+		"a face on a round wall lies on it whole, and its words on it (panel %.5f to %.5f m off, ink %.5f to %.5f)"
+			% [panel.x, panel.y, ink.x, ink.y])
+	var stiff: Array = of_face.call("stiff")
+	var flat: Vector2 = off.call((stiff[1] as MeshInstance3D).mesh, (stiff[1] as Node3D).transform)
+	_ok(stiff[0] == null and flat.y > 0.004 and (stiff[2] as FaceWords).get_node_or_null("worn") == null,
+		"control: kept stiff by its `wrap`, its side stands %.4f m off the wall" % flat.y)
+	_ok((of_face.call("lit") as Array)[0] == null and (of_face.call("lit round") as Array)[0] != null,
+		"a lit pane is stiff, unless its `wrap` is true")
+	var gilt := ((of_face.call("gilt") as Array)[2] as FaceWords).get_node("worn") as MeshInstance3D
+	var raised: Vector2 = off.call(gilt.mesh, stands)
+	_ok(gilt.mesh.get_surface_count() == 2 and gilt.mesh.surface_get_material(1) is ShaderMaterial and raised.y > 0.0007
+		and raised.y < 0.0015, "a foil is bent standing off the wall, its edge under it (to %.5f m)" % raised.y)
+	var cut := label.mesh
+	(said[2] as FaceWords)._enter_tree()
+	_ok(label.mesh == cut and (said[2] as FaceWords).get_child_count() == 1,
+		"cut as it is built, it is not cut again in the tree")
+	var twin := rig.copy()
+	var again := twin.say("said", "Be good, and go").get_node("worn") as MeshInstance3D
+	_ok(again != label and again.mesh == cut, "a copy saying the same keeps the same letters")
+	twin.say("said", "Other")
+	_ok(again.mesh != cut and label.mesh == cut, "...and cuts its own for other words")
+	var blocky := Props.build((safe["things"] as Array)[1], safe["materials"], 7)
+	_ok(((blocky["faces"] as Array)[0] as Dictionary)["sheet"] == null, "on a flat side it stays the flat label it was (control)")
+	for n: Variant in [twin.node, b["node"], blocky["node"]]:
+		(n as Node).free()

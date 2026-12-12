@@ -1,0 +1,23 @@
+{
+	"label": "Ivy wall",
+	"blurb": "Ivy climbing a wall from the ground, round a window: a test's recipe for Growth, its surface a wall where the Dispatch desk's is a top.",
+	"ivy": {
+		"told": {"stems": {"label": "Stems", "blurb": "How many stems climb the wall.", "type": "whole", "min": 0, "max": 12,
+			"default": 6, "roll": [3, 8]}},
+		"line": "{{stems}} stems",
+		"salt": "ivy", "step": 0.03, "tip": 0.002, "clear_gap": 0.02, "clear_join": 0.05, "dense_step": 0.03, "clear_passes": 2,
+		"sides": {"thin": 5, "thick": 6, "from": 0.01}, "lump": {"by": 0.05, "waves": [40.0, 11.0], "turn": 1.1},
+		"grows": {"at_start": 0.3, "by": 600.0, "ease": 2.0},
+		"systems": [
+			{"name": "stems", "way": "cross", "count": {"formula": "stems"}, "on": "wall",
+				"enter": [{"edge": "start", "from": 0.1, "to": {"formula": "edge - 0.1"}, "every": 0.05, "apart": 0.3}],
+				"inset": 0.01, "leave": "end",
+				"thick": {"roll": [0.006, 0.012]}, "taper": 1.0, "edge_thick": 1.0, "over_thick": 0.6, "lie": 1.0,
+				"reach": [1.0, 2.2], "reach_over": 1.2, "reach_least": 0.3,
+				"cell": 0.05, "margin": 0.05, "room_wide": 0.3, "room_dear": 2.0, "meander": 3.0, "grain": 1.5, "own_dear": 4.0,
+				"edge_every": 2, "skin_gap": 0.01, "thin_rate": 0.05, "cut": 2, "ease": 8,
+				"sway": 0.06, "sway_waves": [0.4, 0.9], "sway_mix": 0.5, "sway_ease": 0.2, "sway_in": 0.02,
+				"choose": {"spread": 0.1, "apart": 0.4, "apart_by": 2.0, "end_spread": 0.1, "end_apart": 0.3, "end_apart_by": 3.0},
+				"tendrils": {"count": {"roll": [3, 6]}, "steps": {"roll": [6, 14]}, "step": 0.03, "turn": 0.6, "thick": 0.6,
+					"gap": 0.02, "along": [0.1, 0.9], "angle": [0.6, 1.4], "inset": 0.03, "lie": 1.0, "tip": 0.8, "least": 4}}]}
+}

@@ -5,7 +5,7 @@ class_name DispatchPart
 ## it is never seen, and everything on the desk moves on its own. Its devices, its camera, its plan, its captions and what a hand
 ## carries are its definition's parts (data/formats/dispatch.json; each part's header says what it does). What is left here: the
 ## document's read ([method load_note]: the script, read on a worker in the app, its seed and the makes chosen for the desk), the
-## desk built and dressed ([DispatchSet], [Roots]; the hollow's own lights), its sound plan handed to its synth ([Synth],
+## desk built and dressed ([DispatchSet], [Growth]; the hollow's own lights), its sound plan handed to its synth ([Synth],
 ## its recipes data/sounds/dispatch.json) and the frame's loop ([method _pose]). A pure function of show time: a render draws what
 ## the live reading drew, and a scrub lands where the reading is.
 
@@ -174,7 +174,7 @@ var _root3: Node3D
 var _cam: Camera3D
 var _env: Environment
 var _set: DispatchSet
-var _roots: Roots
+var _roots: Growth
 var _screens: DispatchScreens
 var _night := "?"                # the document's night the chart was last handed ([method DispatchScreens.set_night]); none yet
 var _sounds: Synth                      # the desk heard (data/sounds/dispatch.json)

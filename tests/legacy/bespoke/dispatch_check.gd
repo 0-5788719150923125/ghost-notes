@@ -101,6 +101,14 @@ extends SceneTree
 ## desks bakes its paper) Tier: scenario - a whole night played, desk after desk; run by `scripts/check.sh --scenario`, or by
 ## `--for` when its own folder changed.
 
+## The terminal's grid (data/grids/terminal.json): its width and rows, and the first rows of its body, keys and command line.
+var _grid_columns: int:
+	get: return int(TerminalProgram.grid()["columns"])
+var _body_top: int:
+	get: return TextGrid.top(TerminalProgram.grid(), "body")
+var _command_row: int:
+	get: return TextGrid.top(TerminalProgram.grid(), "command")
+
 const FIXTURE := "res://tests/fixtures/dispatch_note.md"
 const BROWSING := "res://tests/fixtures/dispatch_browsing.md"
 
@@ -191,7 +199,7 @@ func _run() -> void:
 	var session_i := _first(actions, "session")
 	var ops: Array = actions[session_i]["ops"]
 	var s0 := t0[session_i]
-	var pad := " ".repeat((TerminalProgram.COLUMNS - 60) / 2)
+	var pad := " ".repeat((_grid_columns - 60) / 2)
 	var cmds: Array = ops.filter(func(o: Dictionary) -> bool: return String(o["op"]) == "command")
 	var opens: Array = ops.filter(func(o: Dictionary) -> bool: return String(o["op"]) == "open")
 	var woke: PackedStringArray = (md.terminal() as TerminalPart).terminal_at(s0 + 0.05)["lines"]
@@ -202,18 +210,18 @@ func _run() -> void:
 	var rec_head: PackedStringArray = (md.terminal() as TerminalPart).terminal_at(rec_t + 0.01)["lines"]
 	var rec_some: PackedStringArray = (md.terminal() as TerminalPart).terminal_at(rec_t + TerminalProgram.LINE_EACH
 		* 1.5)["lines"]
-	_ok(bool((md.terminal() as TerminalPart).terminal_at(s0 - 0.1)["asleep"]) and String(woke[TerminalProgram.COMMAND_ROW]) == pad
+	_ok(bool((md.terminal() as TerminalPart).terminal_at(s0 - 0.1)["asleep"]) and String(woke[_command_row]) == pad
 		+ TerminalProgram.PROMPT
 		and String(woke[0]).is_empty(),
 		"a block wakes the terminal to its bare command line (%s)" % str(woke))
-	_ok(String(typing[TerminalProgram.COMMAND_ROW]) == pad + "> coun" and String(typing[0]).is_empty(),
+	_ok(String(typing[_command_row]) == pad + "> coun" and String(typing[0]).is_empty(),
 		"a command is typed on the command line a key at a time, nothing opened yet (%s)"
-			% String(typing[TerminalProgram.COMMAND_ROW]))
-	_ok(String(menu_up[0]).ends_with("MENU") and String(menu_up[TerminalProgram.COMMAND_ROW]) == pad + TerminalProgram.PROMPT,
+			% String(typing[_command_row]))
+	_ok(String(menu_up[0]).ends_with("MENU") and String(menu_up[_command_row]) == pad + TerminalProgram.PROMPT,
 		"entered, the command line clears and the panel comes up (%s)" % String(menu_up[0]))
-	_ok(String(rec_head[0]).ends_with("RECORD") and String(rec_head[TerminalProgram.BODY_TOP]).is_empty()
-		and String(rec_some[TerminalProgram.BODY_TOP]).contains("NAME")
-			and String(rec_some[TerminalProgram.BODY_TOP + 2]).is_empty(),
+	_ok(String(rec_head[0]).ends_with("RECORD") and String(rec_head[_body_top]).is_empty()
+		and String(rec_some[_body_top]).contains("NAME")
+			and String(rec_some[_body_top + 2]).is_empty(),
 		"a panel's header at once, its body drawn down the glass a line at a time")
 	_ok(md.looking_at(s0 + keys[3]) == "terminal", "the camera is on the terminal through a block (%s)"
 		% md.looking_at(s0 + keys[3]))
@@ -221,7 +229,7 @@ func _run() -> void:
 	var shown: Variant = (md.terminal() as TerminalPart).terminal_at(shown_t)
 	var shown_lines: PackedStringArray = shown["lines"]
 	var covers: Array = (md.terminal() as TerminalPart).redactions(shown_lines)
-	var plate_row := TerminalProgram.BODY_TOP + 2
+	var plate_row := _body_top + 2
 	_ok(covers.size() == 1 and not "\n".join(shown_lines).contains("XKC")
 		and String(TerminalProgram.unredacted(shown_lines[plate_row])["text"]).ends_with("XKC 4417")
 		and absf((covers[0]["rect"] as Rect2).get_center().y
@@ -697,11 +705,12 @@ func _run() -> void:
 	_ok(kept >= 0 and not moved, "a live reading's begun action keeps its start as the plan is made again")
 	_reseed_live(live, body, words, end_t * 0.5)
 	# roots
-	_ok(md._roots.on_desk.size() >= 2 and Roots.grown(end_t + 2000.0, 0.5) > Roots.grown(0.0, 0.5),
+	var row := DispatchSet.roots_row()
+	_ok(md._roots.crossings().size() >= 2 and Growth.share(row, end_t + 2000.0, 0.5) > Growth.share(row, 0.0, 0.5),
 		"roots reach onto the desk, and grow through the night at a Growth of one half (%d on the desk)"
-			% md._roots.on_desk.size())
-	_ok(Roots.grown(0.0, 1.0) == 1.0 and Roots.grown(end_t + 2000.0, 0.0) == Roots.grown(0.0, 0.0)
-		and Roots.grown(0.0, 0.0) < 1.0, "a Growth of 1 is whole from the start, of 0 never grows past where it begins")
+			% md._roots.crossings().size())
+	_ok(Growth.share(row, 0.0, 1.0) == 1.0 and Growth.share(row, end_t + 2000.0, 0.0) == Growth.share(row, 0.0, 0.0)
+		and Growth.share(row, 0.0, 0.0) < 1.0, "a Growth of 1 is whole from the start, of 0 never grows past where it begins")
 	# built on a worker, as the app builds it: the show held, the desk put in as it lands
 	SetPart.away_in_tests = true
 	var away := DispatchPart.made()
@@ -722,7 +731,7 @@ func _run() -> void:
 	var away_ms := Time.get_ticks_msec() - a0
 	SetPart.away_in_tests = false
 	print("  the desk built on a worker in %d ms (%d frames)" % [away_ms, frames])
-	_ok(on_worker and held_all and away._set != null and not sp._waiting and away._roots.on_desk.size() >= 2
+	_ok(on_worker and held_all and away._set != null and not sp._waiting and away._roots.crossings().size() >= 2
 		and away.format.world_rigs.has("terminal") and is_same(away.format.world_rigs["terminal"], away._set.rigs["terminal"]),
 		"in the app the desk is built on a worker by its set part, the show held until it lands, its rigs the world's (%d frames, %d ms)" % [frames, away_ms])
 	md.format.queue_free()
@@ -1502,7 +1511,8 @@ func _picture_after_block(md: DispatchPart) -> void:
 		md._now = 0.0
 		md.format.take_words(ScriptWalk.rehearsal(DispatchScript.parse(body), 0.32))
 		var sess := _first(md._actions, "session")
-		var keys: Array = (md._actions[sess]["ops"] as Array).filter(func(o: Dictionary) -> bool: return String(o["op"]) == "key")
+		var keys: Array = (md._actions[sess]["ops"] as Array).filter(
+			func(o: Dictionary) -> bool: return String(o["op"]) == "type")
 		var last_key: Dictionary = keys.back()
 		var typed_by := md._t0[sess] + float((last_key["times"] as PackedFloat32Array)[-1]) / md._sp[sess]
 		var sp: Dictionary = (md.pictures() as PicturesPart).spans[0]
@@ -2266,24 +2276,23 @@ func _roots_clear() -> void:
 		var ds := DispatchSet.new()
 		var node := ds.build(labels, sd, tex)
 		var held := ds.held_rect()
-		var rr := DispatchSet.roots()
-		var rn := rr.build(sd, ds.footprints, held, ds.clear)
+		var rr := DispatchSet.roots(ds.roots_feet(), ds.clear)
+		rr.grow(sd)
 		if _in_paper(rr, ds.clear):
 			paper_through.append(sd)
 		# (each control is grown only until it has shown its failure once: it needs one desk, and the desks are seeded)
 		if paper_blind == 0:
-			var blind := DispatchSet.roots()
-			var bn := blind.build(sd, ds.footprints, held)
+			var blind := DispatchSet.roots(ds.roots_feet(), [])
+			blind.grow(sd)
 			if _in_paper(blind, ds.clear):
 				paper_blind += 1
-			bn.free()
 		# the patch panel's cables: each ends in a thing it plugs into or out of sight past the desk's edge, never loose on the
 		# desk; draped over the roots lying there, none goes through one (the control: laid knowing nothing of the roots, they do)
-		ds.lay_cables(rr.lying, rr.hanging)
+		ds.lay_cables(rr.over("top"), rr.off_surfaces())
 		for path: Variant in ds.cable_paths:
 			var end: Vector3 = (path as PackedVector3Array)[(path as PackedVector3Array).size() - 1]
 			var plugged := end.y < DispatchSet.DESK_Y - 0.1
-			for k: Variant in DispatchSet.cables_rule()["into"]:
+			for k: Variant in DispatchSet.cables_rule()["to"]:
 				for part: Variant in ds._parts.get(k, []):
 					plugged = plugged or ((part as Dictionary)["box"] as AABB).grow(0.002).has_point(end)
 			if not plugged:
@@ -2302,7 +2311,7 @@ func _roots_clear() -> void:
 		flat_crossed += int(_cables_cross(ds, ds.cable_paths, true))
 		# (the control: of each thing's part on the desk, the side facing the panel most)
 		var panel_at: Vector3 = ds._desk_pos(ds.at_of("patch"))
-		for k: Variant in DispatchSet.cables_rule()["into"]:
+		for k: Variant in DispatchSet.cables_rule()["to"]:
 			var faced := _panel_side(ds, String(k), Vector2(panel_at.x, panel_at.z))
 			if not faced.is_empty() and _faces_front(ds, String(k), faced["out"], faced["mid"]):
 				panel_front += 1
@@ -2320,10 +2329,10 @@ func _roots_clear() -> void:
 					line[i].y = DispatchSet.DESK_Y + float(DispatchSet.cables_rule()["radius"])
 			straight.append(line)
 		straight_in_things += int(_cables_in_things(ds, straight, 0.03))
-		if _cables_through(ds.cable_paths, rr.lying):
+		if _cables_through(ds.cable_paths, rr.over("top")):
 			cable_through.append(sd)
 		ds.lay_cables([])
-		cable_blind += int(_cables_through(ds.cable_paths, rr.lying))
+		cable_blind += int(_cables_through(ds.cable_paths, rr.over("top")))
 		# the chart taped flat on the desk lies a hair over its top
 		var chart := _foot(ds, "chart")
 		if chart.has_area():
@@ -2331,7 +2340,7 @@ func _roots_clear() -> void:
 			var face_y := (_xf_in(cf, node) * cf.get_aabb()).position.y
 			chart_lift = minf(chart_lift, face_y - DispatchSet.DESK_Y)
 			chart_seat = maxf(chart_seat, absf((_xf_in(cf, ds.rigs["chart"].node) * cf.get_aabb()).position.y))
-		for path: Dictionary in rr.lying:
+		for path: Dictionary in rr.over("top"):
 			var pts: PackedVector3Array = path["points"]
 			var rad: PackedFloat32Array = path["radii"]
 			for k in range(int(path["from"]), pts.size()):
@@ -2345,7 +2354,7 @@ func _roots_clear() -> void:
 					if pts[k].z < DispatchSet.NEAR:
 						hang_wrong.append(sd)
 						break
-				if pts[pts.size() - 1].y > DispatchSet.DESK_Y - Roots.HANG.x + 0.01:
+				if pts[pts.size() - 1].y > DispatchSet.DESK_Y - float(_across()["hang"]["down"]["roll"][0]) + 0.01:
 					hang_wrong.append(sd)
 		# no root lying on the desk comes nearer what stands there, or where a phone is laid open, than it is thick (the control:
 		# grown knowing nothing of what stands there, they lie in it)
@@ -2353,20 +2362,18 @@ func _roots_clear() -> void:
 		if _roots_touch(rr, stood):
 			touching.append(sd)
 		if touching_blind == 0:
-			var unseeing := DispatchSet.roots()
-			var un_node := unseeing.build(sd, [], Rect2(), ds.clear)
+			var unseeing := DispatchSet.roots([], ds.clear)
+			unseeing.grow(sd)
 			touching_blind += int(_roots_touch(unseeing, stood))
-			un_node.free()
 		# nothing rests on a root: none lies under a part held lower over it than its own top (the control: grown round each
 		# thing's base alone, a body standing out past its base sits on one)
 		if _roots_under(ds, rr):
 			under.append(sd)
 		if under_based == 0:
-			var based := DispatchSet.roots()
-			var based_node := based.build(sd, _bases(ds), held, ds.clear)
+			var based := DispatchSet.roots(_bases(ds) + [held], ds.clear)
+			based.grow(sd)
 			under_based += int(_roots_under(ds, based))
-			based_node.free()
-		for o: Variant in rr.on_desk:
+		for o: Variant in rr.crossings():
 			reach_most = maxf(reach_most, float(o["reach"]))
 			over_edge += int(bool(o["leaves"]))
 			on_top += int(not bool(o["leaves"]))
@@ -2384,7 +2391,6 @@ func _roots_clear() -> void:
 			var was := Basis(Vector3.UP, deg_to_rad((-22.0 + float(k) * 13.0) * ds.flip)) * Vector3.BACK
 			facing_least = minf(facing_least, front.dot(to))
 			was_most = maxf(was_most, Vector2(was.x, was.z).normalized().dot(to))
-		rn.free()
 		node.free()
 	_ok(through.is_empty() and lid_out == 8,
 		"no root lies where a phone is laid open, its lid with it (the control: the strip round the bases leaves the lid out on %d of 8; through on %s)" % [lid_out, str(through)])
@@ -2394,7 +2400,7 @@ func _roots_clear() -> void:
 	_ok(under.is_empty() and under_based > 0,
 		"nothing on the desk rests on a root lying there (%s; the control: grown round each thing's base alone, under one on %d of 8)"
 		% [str(under), under_based])
-	_ok(reach_most <= Roots.DESK_REACH.y * Roots.REACH_OVER * 1.2 and over_edge > 0 and on_top > 0
+	_ok(reach_most <= float(_across()["reach"][1]) * float(_across()["reach_over"]) * 1.2 and over_edge > 0 and on_top > 0
 		and hang_wrong.is_empty(),
 		"a root reaches a moderate way across the top (%.2f m at most), going over the near edge and down clear of the desk's front (%d) or ending on the top (%d) - wrong on %s"
 		% [reach_most, over_edge, on_top, str(hang_wrong)])
@@ -2512,7 +2518,7 @@ static func _plugged_side(ds: DispatchSet, end: Vector3) -> Dictionary:
 	var at := Vector2(end.x, end.z)
 	var found := {}
 	var found_key := Vector2(INF, INF)    # (0 the end is in the outline, else 1; how far the side is)
-	for k: Variant in DispatchSet.cables_rule()["into"]:
+	for k: Variant in DispatchSet.cables_rule()["to"]:
 		for part: Variant in ds._parts.get(k, []):
 			var pd: Dictionary = part
 			if not (pd["box"] as AABB).grow(0.002).has_point(end) or (pd["outline"] as PackedVector2Array).size() < 3:
@@ -2595,7 +2601,7 @@ static func _faces_front(ds: DispatchSet, k: String, out: Vector2, mid: Vector2)
 		return false
 	var z := rig.node.transform.basis.z
 	var seen := (Vector2(DispatchSet.EYE.x, DispatchSet.EYE.z) - mid).normalized()
-	var most := float(DispatchSet.cables_rule()["port_front"])
+	var most := float(DispatchSet.cables_rule()["ports"]["front"])
 	return out.dot(Vector2(z.x, z.z).normalized()) > most + 0.01 or out.dot(seen) > most + 0.01
 
 
@@ -2627,9 +2633,17 @@ static func _foot(ds: DispatchSet, k: String) -> Rect2:
 	return foot
 
 
+## The roots' system that crosses the desk's top, as their row has it.
+static func _across() -> Dictionary:
+	for sys: Dictionary in DispatchSet.roots_row()["systems"]:
+		if String(sys["way"]) == "cross":
+			return sys
+	return {}
+
+
 ## Whether a root of [param rr] lying on the desk's top comes nearer one of [param stood] (Rect2s in x, z) than it is thick there.
-static func _roots_touch(rr: Roots, stood: Array) -> bool:
-	for path: Dictionary in rr.lying:
+static func _roots_touch(rr: Growth, stood: Array) -> bool:
+	for path: Dictionary in rr.over("top"):
 		var pts: PackedVector3Array = path["points"]
 		var rad: PackedFloat32Array = path["radii"]
 		var end := int(path.get("off", -1))
@@ -2646,8 +2660,8 @@ static func _roots_touch(rr: Roots, stood: Array) -> bool:
 
 ## Whether a root of [param rr] lying on the desk's top lies under a part of a thing of [param ds] whose underside is below the
 ## root's own top there: the part would rest on it.
-static func _roots_under(ds: DispatchSet, rr: Roots) -> bool:
-	for path: Dictionary in rr.lying:
+static func _roots_under(ds: DispatchSet, rr: Growth) -> bool:
+	for path: Dictionary in rr.over("top"):
 		var pts: PackedVector3Array = path["points"]
 		var rad: PackedFloat32Array = path["radii"]
 		var end := int(path.get("off", -1))
@@ -2678,8 +2692,8 @@ static func _bases(ds: DispatchSet) -> Array:
 
 
 ## Whether any root of [param rr] (off the desk's top or on it) has a point inside one of [param boxes].
-static func _in_paper(rr: Roots, boxes: Array) -> bool:
-	for path: Variant in rr.hanging + rr.lying:
+static func _in_paper(rr: Growth, boxes: Array) -> bool:
+	for path: Variant in rr.runs:
 		# along the line its tube is drawn on (smoothed once, as the mesh is), every centimeter - not only at its points
 		var pts: PackedVector3Array = (path as Dictionary)["points"]
 		var n := pts.size()

@@ -224,12 +224,12 @@ func sounds() -> Array:
 							for c in keys.size():
 								out.append({"t": t + keys[c] / sp, "what": "space" if typed[c] == " " else "key", "at": at})
 							out.append({"t": t + float(op["enter"]) / sp, "what": "enter", "at": at})
-						"key":
+						"type":
 							var text := String(op["text"])
 							var times: PackedFloat32Array = op["times"]
 							for c in times.size():
 								out.append({"t": t + times[c] / sp, "what": "key" if text[c] != " " else "space", "at": at})
-						"set":
+						"retype":
 							for k: Variant in op["back"]:
 								out.append({"t": t + float(k) / sp, "what": "key", "at": at})
 							for k: Variant in op["keys"]:
@@ -297,8 +297,8 @@ func _draw(c: CanvasItem, st: Dictionary) -> void:
 		c.draw_rect(Rect2(Vector2.ZERO, size),
 			Color(_ink.r * CRASH_GROUND, _ink.g * CRASH_GROUND, _ink.b * CRASH_GROUND))
 		var big := FONT * CRASH_FONT
-		var parts := TerminalProgram.wrapped(String(TerminalProgram.unredacted(crash)["text"]), TerminalProgram.COLUMNS
-			/ CRASH_FONT - 6)
+		var parts := TextGrid.wrapped(String(TerminalProgram.unredacted(crash)["text"]),
+			int(TerminalProgram.grid()["columns"]) / CRASH_FONT - 6)
 		var step := LINE * float(CRASH_FONT)
 		var top := size.y * 0.5 - step * (float(parts.size()) * 0.5 - 0.75)
 		for k in parts.size():
@@ -340,8 +340,9 @@ func _draw(c: CanvasItem, st: Dictionary) -> void:
 		for l in alert:
 			wide = maxi(wide, String(l).length())
 		var cols := float(wide + 6)
-		var mid_col := float(TerminalProgram.COLUMNS) * 0.5
-		var top_row := float(TerminalProgram.BODY_TOP + TerminalProgram.BODY_ROWS / 2) - float(alert.size() + 2) * 0.5
+		var gr := TerminalProgram.grid()
+		var mid_col := float(int(gr["columns"])) * 0.5
+		var top_row := float(TextGrid.top(gr, "body") + TextGrid.rows_of(gr, "body") / 2) - float(alert.size() + 2) * 0.5
 		var box := Rect2(MARGIN.x + cw * (mid_col - cols * 0.5), MARGIN.y + LINE * (top_row - 0.74),
 			cw * cols, LINE * float(alert.size() + 2))
 		c.draw_rect(box, _dark)
@@ -671,7 +672,7 @@ static func said_keys(lines: PackedStringArray, all: Array, bi: int, width: int)
 	var typed := PackedStringArray()
 	for k in range(at, lines.size()):
 		var said := TerminalProgram.redacted(String(ScriptWalk.rx(TerminalProgram.LINE_KIND).search(String(lines[k])).get_string(3)).strip_edges())
-		typed.append("\n".join(TerminalProgram.wrapped(said, width)))
+		typed.append("\n".join(TextGrid.wrapped(said, width)))
 	var shown := "\n".join(typed)
 	var spans := ScriptWalk.typed_spans(shown)
 	var tokens := PackedStringArray()
@@ -783,7 +784,7 @@ static func on_type(c: ScriptWalk, blk: Dictionary, _bi: int) -> void:
 	var voice := String(blk.get("voice", ""))
 	if ScriptWalk.rx(TerminalProgram.REDACT).search(raw) != null:
 		c.warnings.append("redact: a type: line is said, so its redacted words are left out (redact on a line that is not said)")
-	var shown := "\n".join(TerminalProgram.wrapped(ScriptWalk.shown_of(raw), int(m.term["width"])))
+	var shown := "\n".join(TextGrid.wrapped(ScriptWalk.shown_of(raw), int(m.term["width"])))
 	var who := c.room if not c.room.is_empty() else c.speaker
 	var heard := ""
 	if not voice.is_empty() and voice != c.room:

@@ -299,7 +299,7 @@ func say(name: String, text: String) -> FaceWords:
 		return null
 	var f: Dictionary = _faces[name]
 	if not f.has("words"):
-		f["words"] = Props.face_words(f["part"], f["xform"])
+		f["words"] = Props.face_words(f["part"], f["xform"], {}, 0, f.get("sheet"))
 		(f["node"] as Node).add_child(f["words"])
 		Props.bare_lettering(f)
 	(f["words"] as FaceWords).say(text)

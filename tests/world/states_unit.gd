@@ -5,6 +5,9 @@ extends "res://tests/unit_ok_case.gd"
 ## - A STATE EASES FROM WHERE IT WAS TO ITS WORD'S VALUE: at rest before its first act's moment, halfway through its fade
 ##   halfway there (linear) or past halfway (`out`), at its word's value once the fade is done (CONTROL: before its moment, rest).
 ## - ANY OTHER WORD IS `*`'S: a switch said BAD stands at `*`'s value; a word with no value and no `*` is not a change.
+## - A STATE MAY READ ITS VALUE FROM A FIELD OF ITS ACT (`from`, times `scale`): a dial turns to each act's bearing, an act with
+##   no such field is not a change, and a row with `from` and no values is taken, at its rest (CONTROL: the same acts read by
+##   their words, as no word has a value, change nothing).
 ## - A FALLING STATE THAT FLICKERS STROBES while it falls and never while it rises (CONTROL: told not to flicker, it falls
 ##   smooth).
 ## - ITS MARKS ARE ITS SETTINGS': each state's key is a mark ([method StatesPart.marks_named]); a mark keeps the role it acts on
@@ -45,6 +48,20 @@ func _init() -> void:
 	var dim := [{"kind": "lamp", "said": "dim"}]
 	StatesPart.index_acts({"lamp": strict}, dim)
 	_ok(strict.acts.is_empty(), "a word with no value and no `*` is not a change")
+
+	print("-- a field of its act")
+	var dial := StatesPart.compile("dial", {"from": "bearing", "scale": 0.5, "fade": 1.0, "rest": "10"})
+	var heads := [{"kind": "dial", "bearing": 90.0}, {"kind": "dial", "said": "north"}, {"kind": "dial", "bearing": "270"}]
+	var dp := _plan(heads, [5.0, 10.0, 15.0])
+	StatesPart.index_acts({"dial": dial}, heads)
+	_ok(dial != null and is_equal_approx(StatesPart.value_in(dial, 4.0, dp), 10.0)
+		and is_equal_approx(StatesPart.value_in(dial, 7.0, dp), 45.0) and dial.acts.size() == 2
+		and is_equal_approx(StatesPart.value_in(dial, 17.0, dp), 135.0),
+		"a dial turns to each act's bearing times its scale, from its rest; an act with no bearing is no change (%s)"
+			% str(dial.targets if dial != null else []))
+	var by_word := StatesPart.compile("dial", {"values": {"on": 1}, "fade": 1.0})
+	StatesPart.index_acts({"dial": by_word}, heads)
+	_ok(by_word.acts.is_empty(), "CONTROL: the same acts read by their words change nothing")
 
 	print("-- flicker")
 	var grid := StatesPart.compile("power", {"values": {"on": 1, "off": 0}, "fade": 1.0, "flicker": 23.0})

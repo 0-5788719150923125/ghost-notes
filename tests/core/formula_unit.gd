@@ -9,7 +9,8 @@ extends "res://tests/unit_ok_case.gd"
 ##   handed and the constants are read, the functions it lists are called with their counts, and the smoother step is still at
 ##   both ends (control: the same text with its parentheses moved gives another number).
 ## - What it does not know is refused with why: a name it was not handed, a function it has not, a call with the wrong count,
-##   an empty text, and more pieces than it allows.
+##   an empty text, and more pieces than it allows; a handed name that is a constant, which would never be read (control: the
+##   same formula under another name compiles).
 ## - A result that is no finite number is 0.
 ## - The names a text reads are listed once each, in the order met, never its constants or the functions it calls (control: a
 ##   text calling a function names nothing).
@@ -52,3 +53,8 @@ func _refuses() -> void:
 	var long := " + ".join(PackedStringArray(range(Formula.MAX_TOKENS).map(func(_i: int) -> String: return "1")))
 	_ok(let_through.is_empty() and not bool(Formula.compile(long, PackedStringArray())["ok"]),
 		"what it does not know is refused with why (%s)" % ", ".join(let_through))
+	var hidden := Formula.compile("e * 2", PackedStringArray(["e"]))
+	_ok(not bool(hidden["ok"]) and String(hidden["error"]).contains("\"e\""),
+		"a handed name that is a constant is refused, naming it (%s)" % String(hidden["error"]))
+	_ok(bool(Formula.compile("oval * 2", PackedStringArray(["oval"]))["ok"]),
+		"control: the same formula under another name compiles")

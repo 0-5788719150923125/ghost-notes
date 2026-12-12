@@ -16,7 +16,7 @@ class_name DispatchSet
 ## parts played through its rig ([member rigs], [PropRig]: its faces, lights and named parts). What is the desk's own is built
 ## here: the room, the desk, the chair, the satellite monitor's arm, and what runs between things (cables, wires, the printer's
 ## paper and its heap, the ring of old coffee), each laid from a make's named points - where they go laid by the primitives its
-## layout recipe sets ([constant LAYOUT]: [PanelArm], [CableLay], [PaperFeed], [Roots]). In meters: the desk's top at
+## layout recipe sets ([constant LAYOUT]: [PanelArm], [CordLay], [Growth]). In meters: the desk's top at
 ## [constant DESK_Y], its near edge (the chair's) at +z, x across from the chair. What shows something is a make's face the format
 ## hands a picture.
 
@@ -57,8 +57,8 @@ const SAT_PANEL := Vector3(0.36, 0.235, 0.025)
 const SAT_GLASS := Vector2(0.33, 0.206)
 ## The desk's layout, a recipe of data/layouts/ ([Layout]): where each big thing stands and how far it may stand off its place,
 ## desk by desk (`stand`), where each small thing may be packed and how it turns (`fit`), and the primitives that lay the rest -
-## the roots ([Roots]), the satellite's arm ([PanelArm]), the patch panel's cables ([CableLay]) and the printer's paper
-## ([PaperFeed]).
+## the roots ([Growth]), the satellite's arm ([PanelArm]), the patch panel's cables and the printer's paper
+## ([CordLay]).
 const LAYOUT := "dispatch"
 ## The desk's roles ([PropMakes]), each with the salt its own make is drawn with from the desk's number ([method _rig]):
 ## renaming one redraws every desk's.
@@ -280,7 +280,7 @@ func build(labels: PackedStringArray, seed: int, tex: Dictionary, wants := {}) -
 
 
 ## The Dispatch desk as a set generator ([constant SetPart.GENERATORS] `dispatch`): [param inputs] `{labels, seed, tex, wants,
-## makes}` built off the tree - the desk and its things ([method build]), the roots round it ([Roots]) with the patch panel's
+## makes}` built off the tree - the desk and its things ([method build]), the roots round it ([Growth]) with the patch panel's
 ## cables laid again over those lying on the desk, and the tablet's way off it ([method DispatchSet.tablet_drawn]): `{root,
 ## things: [{key, role, rig}], desk, roots, tablet_drawn, tablet_route, tablet_secs, phones, feed_paper, sheet, wear_print,
 ## lit_cards, card_glow, tablet_home, desk_root, lift_home, lift_tall, lift_radius, way_clear, phone_box, held_xf, held_clear,
@@ -295,9 +295,10 @@ static func generate(inputs: Dictionary, _told: Dictionary) -> Dictionary:
 	s.makes = makes
 	s.desk = makes.get("desk", {})
 	var node := s.build(inputs.get("labels", PackedStringArray()), seed, inputs.get("tex", {}), inputs.get("wants", {}))
-	var r := DispatchSet.roots()
-	var rn := r.build(seed, s.footprints, s.held_rect(), s.clear, makes.get("roots", {}))
-	s.lay_cables(r.lying, r.hanging)
+	var r := DispatchSet.roots(s.roots_feet(), s.clear)
+	r.grow(seed, makes.get("roots", {}))
+	var rn := r.node()
+	s.lay_cables(r.over("top"), r.off_surfaces())
 	var drawn := tablet_drawn(s)
 	var route := tablet_route(s, drawn)
 	var root := Node3D.new()
@@ -308,20 +309,41 @@ static func generate(inputs: Dictionary, _told: Dictionary) -> Dictionary:
 		things.append({"key": String(k), "role": String(k), "rig": s.rigs[k]})
 	return {"root": root, "things": things, "desk": s, "roots": r, "tablet_drawn": drawn, "tablet_route": route,
 		"tablet_secs": tablet_secs(s, drawn, route), "phones": s.phones,
-		"feed_paper": s.feed_paper, "sheet": PaperFeed.sheet(paper_rule()), "wear_print": s.wear_print,
+		"feed_paper": s.feed_paper, "sheet": CordLay.sheet(paper_rule()), "wear_print": s.wear_print,
 			"lit_cards": [s.dial, s.meter],
 			"card_glow": DIAL_GLOW, "tablet_home": s.tablet_home,
 		"desk_root": s.root, "lift_home": s.mug_home, "lift_tall": s.mug_tall(), "lift_radius": s.mug_radius,
 			"way_clear": s.way_clear,
 		"phone_box": s.phone_box, "held_xf": s.held_xf, "held_clear": s.held_clear, "spots": s.spots, "phone_spot": s.phone_spot,
 		"stands_at": s.stands_at, "work_nodes": {"mug": s.mug, "tablet": s.tablet}, "tablet_held": s.tablet_held_xf,
-		"over_time": [r.grow], "floor": 0.0}
+		"over_time": [r.show_at], "floor": 0.0}
 
 
-## The hollow's roots round this desk ([Roots]), by [constant LAYOUT]'s `roots` row, to be built ([method Roots.build]).
-static func roots() -> Roots:
-	return Roots.new(Layout.recipe(LAYOUT)["roots"], {"ceiling": CEILING, "hollow": ROOM, "w": DESK_W, "d": DESK_D, "y": DESK_Y,
-		"far": FAR, "near": NEAR})
+## The hollow's roots round this desk ([Growth]), by [constant LAYOUT]'s `roots` row ([method roots_row]): kept off [param feet]
+## on the desk's top (Rect2s in x, z) and out of [param clear] (AABBs), to be grown ([method Growth.grow]).
+static func roots(feet: Array, clear: Array) -> Growth:
+	var top: Array[Rect2] = []
+	for f: Rect2 in feet:
+		top.append(Rect2(f.position + Vector2(DESK_W * 0.5, -FAR), f.size))
+	return Growth.new(roots_row(), {
+		"measures": {"ceiling": CEILING, "half": ROOM.x, "w": DESK_W, "d": DESK_D, "y": DESK_Y, "far": FAR, "near": NEAR},
+		"surfaces": {
+			"top": {"origin": Vector3(-DESK_W * 0.5, DESK_Y, FAR), "across": Vector3.RIGHT, "along": Vector3.BACK,
+				"size": Vector2(DESK_W, NEAR - FAR), "feet": top},
+			"floor": {"origin": Vector3(-ROOM.x, 0.0, -ROOM.z), "across": Vector3.RIGHT, "along": Vector3.BACK,
+				"size": Vector2(ROOM.x, ROOM.z) * 2.0, "feet": []}},
+		"clear": clear})
+
+
+## The recipe's row the hollow's roots grow by ([Growth]).
+static func roots_row() -> Dictionary:
+	return Layout.recipe(LAYOUT)["roots"]
+
+
+## What the roots keep off on the desk's top: what stands there, and where a phone is laid open.
+func roots_feet() -> Array:
+	var held := held_rect()
+	return footprints + ([held] if held.has_area() else [])
 
 
 ## Every thing's working parts at show time [param t] ([PropRig.pose]), each fed what [param feeds] holds for it by its key
@@ -1168,11 +1190,11 @@ func _printer() -> void:
 	var xf := bounds_xf(t.node)
 	var out := xf * slot
 	var rule := paper_rule()
-	var end := PaperFeed.end_of(rule, DESK_W * 0.5, out.x)
-	_paper_baked = PaperFeed.laid(rule, t.node, slot, out.y, end, DESK_Y)
+	var end := CordLay.end_of(rule, DESK_W * 0.5, out.x)
+	_paper_baked = CordLay.folded(rule, t.node, slot, out.y, end, DESK_Y)
 	var r := RandomNumberGenerator.new()
 	r.seed = hash([_seed, "heap"])
-	paper_from = snappedf(r.randf() * 2.0 * PaperFeed.sheet(rule).y, 0.001)
+	paper_from = snappedf(r.randf() * 2.0 * CordLay.sheet(rule).y, 0.001)
 	paper = MeshInstance3D.new()
 	paper.name = "Paper"
 	var strip := ArrayMesh.new()
@@ -1181,16 +1203,16 @@ func _printer() -> void:
 	paper.position = slot
 	t.node.add_child(paper)
 	feed_paper(0.0)
-	var made := PaperFeed.heap(rule, r, _mats["paper"])
+	var made := CordLay.heap(rule, r, _mats["paper"])
 	heap = made["node"]
 	heap_top = made["top"]
-	heap.position = PaperFeed.heap_at(rule, xf, slot, end)
+	heap.position = CordLay.heap_at(rule, xf, slot, end)
 	root.add_child(heap)
 	_body("printer", t.node)
 	# everywhere the paper goes as it feeds is the printer's too: over the desk a part of it (high over the desk, so a cable
 	# goes under it), what hangs past the desk's end and drapes over it another, and with the heap what no root grows through
-	# ([Roots])
-	for pts: Variant in PaperFeed.swept(rule, _paper_baked, xf, slot, end):
+	# ([Growth])
+	for pts: Variant in CordLay.swept(rule, _paper_baked, xf, slot, end):
 		if (pts as PackedVector3Array).size() >= 3:
 			var part := Layout.part_of(pts)
 			(_parts["printer"] as Array).append(part)
@@ -1200,7 +1222,7 @@ func _printer() -> void:
 	clear.append(bounds(heap))
 
 
-## [constant LAYOUT]'s `paper` row: the printer's paper and its heap ([PaperFeed]).
+## [constant LAYOUT]'s `paper` row: the printer's paper and its heap ([CordLay], way `fold`).
 static func paper_rule() -> Dictionary:
 	return Layout.recipe(LAYOUT)["paper"]
 
@@ -1221,7 +1243,7 @@ func feed_paper(fed: float) -> float:
 		return at
 	_paper_at = at
 	var strip := paper.mesh as ArrayMesh
-	var front: Array = Fanfold.arrays(Fanfold.profile(_paper_baked, at), PaperFeed.sheet(paper_rule()).x, 1.0 / paper_length())
+	var front: Array = Fanfold.arrays(Fanfold.profile(_paper_baked, at), CordLay.sheet(paper_rule()).x, 1.0 / paper_length())
 	strip.clear_surfaces()
 	strip.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, front)
 	strip.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, Fanfold.turned(front))
@@ -1233,7 +1255,7 @@ func feed_paper(fed: float) -> float:
 ## How much of the paper its picture shows ([constant PrinterPart.PAPER_SIZE]), from the slot back (m).
 static func paper_length() -> float:
 	return float(PrinterPart.PAPER_SIZE.y) / (PrinterPart.PAPER_LINE * float(PrinterPart.PAPER_FOLD)) \
-		* PaperFeed.sheet(paper_rule()).y
+		* CordLay.sheet(paper_rule()).y
 
 
 # --- the small screens ------------------------------------------------------------------------------------------------
@@ -1364,9 +1386,9 @@ func _things_back() -> void:
 	_body("patch", panel)
 
 
-## The patch panel's cables, laid by [constant LAYOUT]'s `cables` row ([CableLay]): each from one of its sockets round
+## The patch panel's cables, laid by [constant LAYOUT]'s `cables` row ([CordLay]): each from one of its sockets round
 ## everything standing on the desk, draped over the roots lying in its way and those beside the desk ([param lying], [param
-## hanging]: [member Roots.lying], [member Roots.hanging]), to a thing of the row's `into` or over the desk's far
+## hanging]: [method Growth.over], [method Growth.off_surfaces]), to a thing of the row's `to` or over the desk's far
 ## edge. Laid again whenever the roots are known.
 func lay_cables(lying: Array = [], hanging: Array = []) -> void:
 	for n: Variant in _cable_nodes:
@@ -1378,18 +1400,21 @@ func lay_cables(lying: Array = [], hanging: Array = []) -> void:
 		return
 	var r := RandomNumberGenerator.new()
 	r.seed = hash([_seed, "patch"])
-	var into: Array = []
-	for k: Variant in cables_rule()["into"]:
+	var row := cables_rule()
+	var stands := {String(row["from"]["thing"]): {"at": _desk_pos(at_of(String(row["from"]["thing"]))), "faces": Vector3.BACK}}
+	for k: Variant in row["to"]:
 		var rig: PropRig = rigs.get(k)
-		into.append([k, rig.node.transform.basis.z if rig != null else Vector3.BACK])
-	var lay := CableLay.new(cables_rule(), {"w": DESK_W, "far": FAR, "near": NEAR, "y": DESK_Y}, _parts, clear)
-	cable_paths = lay.lay(_desk_pos(at_of("patch")), r, into, lying + hanging, EYE)
+		stands[String(k)] = {"at": Vector3.ZERO, "faces": rig.node.transform.basis.z if rig != null else Vector3.BACK}
+	var lay := CordLay.new({"surface": {"w": DESK_W, "far": FAR, "near": NEAR, "y": DESK_Y}, "parts": _parts, "clear": clear,
+		"over": lying + hanging, "stands": stands, "eye": EYE})
+	cable_paths = lay.laid(row, r)
 	for k in cable_paths.size():
 		var mat: Material = _mats["cable_blue"] if k % 2 == 0 else _mats["cable_yellow"]
 		_cable_nodes.append(put(root, tube(cable_paths[k], float(cables_rule()["radius"]), 6), mat, Vector3.ZERO))
 
 
-## [constant LAYOUT]'s `cables` row: the patch panel's sockets, the things they run to (`into`), how thick a cable is (`radius`).
+## [constant LAYOUT]'s `cables` row: the patch panel's sockets (`from`), the things they run to (`to`), how thick a cable is
+## (`radius`).
 static func cables_rule() -> Dictionary:
 	return Layout.recipe(LAYOUT)["cables"]
 

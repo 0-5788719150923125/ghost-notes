@@ -7,7 +7,7 @@ class_name Dice
 ## The trick: a body is thrown ([DiceBake]) and lands on whatever face it lands on, and the die's printing is then turned by one
 ## of the solid's own rotations ([method rotation_between]) so the number rolled is printed on that face. The solid does not
 ## change, so every bounce and every rest is what physics did, and the printing it comes to rest in is a real die's, opposite
-## faces summing as they do. Which number came up was decided by [DiceNotation]. Every shape here is face-transitive, so for any
+## faces summing as they do. Which number came up was decided by [RollNotation]. Every shape here is face-transitive, so for any
 ## two faces the rotation exists, which tests/legacy/bespoke/dice_unit.gd holds by the vertices.
 ##
 ## A D4 is read at its top point: it rests on a face, and the number is the one printed at the point that face is opposite. So its
@@ -272,7 +272,7 @@ static func _is_symmetry(verts: PackedVector3Array, r: Basis) -> bool:
 	return true
 
 
-## What is printed on each face: a thrown die's `sides` and any names of its own ([DiceNotation] `labels`), one text per printed
+## What is printed on each face: a thrown die's `sides` and any names of its own ([RollNotation] `labels`), one text per printed
 ## face: 00 to 90 on a percentile's tens, 0 to 9 on a ten, a two and a three on a six numbered over.
 static func labels_of(shape: int, sides: int, names: PackedStringArray = PackedStringArray()) -> PackedStringArray:
 	var out := PackedStringArray()

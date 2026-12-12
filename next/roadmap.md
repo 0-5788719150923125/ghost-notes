@@ -42,7 +42,8 @@ then what crosses parts. What is built is the auto-docs' (docs/). `python docs.p
   path, things the plan adds to the room.
 - **Study** - a reference work read by reference, its book on the Letter's desk (`data/formats/study.json`, `PassagesPart`,
   `BookDeskPart`): an episode judged by eye (the things a plan brings standing round the book, the wide and close framings,
-  the block's thickness, a highlight landing, the desk under each light); a sentence
+  the block's thickness and its section - the gutter, a thick book open near an end (`BookSection`) - an underline landing,
+  the desk under each light); a sentence
   past some length said in pieces, so a reading whose first sentence is long starts as soon as any other (`ReadingPlan.cut`);
   the pop-up book's desk hosted by `BookDeskPart` too;
   the whole-scene Refine (the Props card's top, `SceneTools`) run by a real designer and judged: a desk of dozens of things

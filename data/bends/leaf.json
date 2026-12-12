@@ -1,0 +1,8 @@
+{"label": "Leaf",
+	"blurb": "A leaf turned over its spine, its left edge: it curls away from its face as it lifts, the free edge trailing, and lies flat again face down on the other side.",
+	"along": "width",
+	"terms": [{"name": "a", "formula": "pi * turn"},
+		{"name": "curl", "formula": "-2.2 * sin(a) / wide"},
+		{"name": "at", "formula": "run * cos(a) - rise * sin(a)"},
+		{"name": "off", "formula": "run * sin(a) + rise * cos(a)"}],
+	"arcs": [{"curl": "curl"}]}

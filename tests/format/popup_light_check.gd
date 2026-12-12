@@ -146,8 +146,10 @@ func _piece() -> ShaderMaterial:
 	mat.set_shader_parameter("org_l", Vector3.ZERO)
 	mat.set_shader_parameter("page_r", Vector3(1.0, 0.0, 0.0))
 	mat.set_shader_parameter("org_r", Vector3.ZERO)
-	mat.set_shader_parameter("dip_l", Vector3.ZERO)
-	mat.set_shader_parameter("dip_r", Vector3.ZERO)
+	mat.set_shader_parameter("start_l", Vector3.ZERO)
+	mat.set_shader_parameter("start_r", Vector3.ZERO)
+	mat.set_shader_parameter("roll_l", Vector4.ZERO)
+	mat.set_shader_parameter("roll_r", Vector4.ZERO)
 	mat.set_shader_parameter("crease", Vector3(0.0, 1.0, 0.0))
 	mat.set_shader_parameter("height", 0.6)
 	mat.set_shader_parameter("whole", 1.0)
@@ -164,7 +166,6 @@ func _leaf() -> ShaderMaterial:
 	mat.set_shader_parameter("back", _pale())
 	mat.set_shader_parameter("has_back", 1.0)
 	mat.set_shader_parameter("angle", PI * 0.5)
-	mat.set_shader_parameter("lift", 0.0)
 	mat.set_shader_parameter("page_h", 1.0)
 	return mat
 

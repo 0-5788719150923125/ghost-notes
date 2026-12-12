@@ -489,7 +489,11 @@ static func cut(body: String, sentence_no: int, holds: Array = [], said := {}) -
 	var parsed := Phonemes.parse(body, said)
 	var stressed_at := Delivery.stressed_words(parsed)
 	var flat := -1
+	var from := {}                # where the chunk being built begins in the text: {line, para}
 	for sentence: Variant in parsed:
+		if sentences == 0 and not (sentence as Array).is_empty():
+			var head: Dictionary = (sentence as Array)[0]
+			from = {"line": int(head.get("line", 0)), "para": int(head.get("para", 0))}
 		for w: Dictionary in sentence:
 			flat += 1
 			var ph: Array = w.phones
@@ -592,14 +596,19 @@ static func cut(body: String, sentence_no: int, holds: Array = [], said := {}) -
 		sentence_no += 1
 		sentences += 1
 		if sentences >= CHUNK_SENTENCES:
-			out.append({"tokens": toks, "words": words, "holds": rests})
+			out.append({"tokens": toks, "words": words, "holds": rests}.merged(from))
 			toks = []
 			words = []
 			rests = []
 			sentences = 0
 	if not toks.is_empty():
-		out.append({"tokens": toks, "words": words, "holds": rests})
+		out.append({"tokens": toks, "words": words, "holds": rests}.merged(from))
 	return {"chunks": out, "sentence_no": sentence_no}
+
+
+## Whether [param body] has a blank line between two lines of words.
+static func _has_blank_line(body: String) -> bool:
+	return Phonemes.breaks(body.strip_edges(), 0, body.strip_edges().length()).y > 0
 
 
 ## Each chunk of [param out] given its place in its paragraph (`plan_u`), its paragraph's place in its section
@@ -607,18 +616,15 @@ static func cut(body: String, sentence_no: int, holds: Array = [], said := {}) -
 ## by its words (`plan_span`, 0 to 1), and `para_start` on the first of each of the text's own paragraphs after the first,
 ## read off [param body], the passage the chunks were cut from.
 static func place(out: Array, body: String) -> void:
-		# Paragraph boundaries come from the source text (a blank line), the only place they exist: Phonemes.parse
-		# hands back a flat run of sentences. Counting sentence-final marks per paragraph maps one onto the other.
-	var per_para: Array = []
-		# A blank line is the marker, but only if the writer used any. A script typed with one newline between
-		# paragraphs has no blank line and would be one paragraph with a single arc that never resets
-		# ([method Delivery.arc_semis] is the other half of that).
-	var para_mark := "\n\n"
-	if body.find("\n\n") < 0:
-				# ...but a line break is only a paragraph break if the lines are paragraphs: hard-wrapped prose breaks
-				# mid-sentence. The test is whether the lines end the way sentences do (within a character or two of the
-				# last one, so a closing quote or bracket counts). Text that fails keeps the blank-line marker and is
-				# bounded by PARA_CEILING instead.
+	# A blank line is the marker, but only if the writer used any. A script typed with one newline between
+	# paragraphs has no blank line and would be one paragraph with a single arc that never resets
+	# ([method Delivery.arc_semis] is the other half of that).
+	var mark := "para"
+	if not _has_blank_line(body):
+		# ...but a line break is only a paragraph break if the lines are paragraphs: hard-wrapped prose breaks
+		# mid-sentence. The test is whether the lines end the way sentences do (within a character or two of the
+		# last one, so a closing quote or bracket counts). Text that fails keeps the blank-line marker and is
+		# bounded by PARA_CEILING instead.
 		var lines := 0
 		var ended := 0
 		for ln in body.split("\n", false):
@@ -630,53 +636,35 @@ static func place(out: Array, body: String) -> void:
 			if tail.contains(".") or tail.contains("!") or tail.contains("?"):
 				ended += 1
 		if lines > 0 and float(ended) / float(lines) >= 0.6:
-			para_mark = "\n"
-	for para in body.split(para_mark, false):
-		var t := String(para).strip_edges()
-		if t.is_empty():
-			continue
-		var c := 0
-		for ch in t:
-			if ch == "." or ch == "!" or ch == "?":
-				c += 1
-		per_para.append(maxi(1, c))
-	if per_para.is_empty():
-		per_para = [maxi(1, out.size())]
-	# where the text's own paragraphs begin, among the pieces a long one is cut into below: a paragraph's rest is at these alone
-		# ...and prose pasted as one unbroken block has no marker of either kind, so a paragraph's length is bounded
-		# whether the text says where they end or not.
-	var capped: Array = []
-	var begins: Array = []
-	for n: Variant in per_para:
-		var left := int(n)
-		begins.append(true)
-		while left > PARA_CEILING:
-			capped.append(PARA_CEILING)
-			left -= PARA_CEILING
-			begins.append(false)
-		capped.append(maxi(1, left))
-	per_para = capped
-	# sentence index -> (paragraph index, position within it)
-	var pi := 0
-	var within := 0
-	for i in out.size():
-		if within >= int(per_para[mini(pi, per_para.size() - 1)]) and pi < per_para.size() - 1:
+			mark = "line"
+	# Each chunk is in the paragraph its first word is written in, as the parse read it ([method cut]): counted off the text's
+	# full stops instead, a paragraph that ends on none (a heading, a quoted phrase) or a dotted abbreviation would put every
+	# chunk after it in the wrong one.
+	var pi := -1
+	var i0 := 0
+	while i0 < out.size():
+		var end := i0 + 1
+		while end < out.size() and int((out[end] as Dictionary).get(mark, 0)) == int((out[i0] as Dictionary).get(mark, 0)):
+			end += 1
+		# prose pasted as one unbroken block has no marker of either kind, so a paragraph's length is bounded whether the
+		# text says where it ends or not - and only the text's own begins one (`para_start`)
+		for from in range(i0, end, PARA_CEILING):
 			pi += 1
-			within = 0
-		var n := int(per_para[mini(pi, per_para.size() - 1)])
+			var n := mini(PARA_CEILING, end - from)
+			for k in n:
+				var c: Dictionary = out[from + k]
 				# A one-sentence paragraph sits in the middle of its own arc, not at the start: placing it at 0 would give a
 				# run of them a constant lift (+2.3 semitones at Arc 1). The midpoint makes the paragraph term neutral where
 				# the paragraph has no extent and leaves the section to supply the movement.
-		out[i]["plan_u"] = 0.5 if n <= 1 else float(within) / float(n - 1)
+				c["plan_u"] = 0.5 if n <= 1 else float(k) / float(n - 1)
 				# ...and the paragraph's place in its section: a one-paragraph section would put every paragraph at 0 again.
-		var sp := pi % SECTION_PARAS
-		out[i]["plan_v"] = float(sp) / float(maxi(1, SECTION_PARAS - 1))
-		out[i]["plan_p"] = pi
-		# the first sentence of one of the text's own paragraphs, after the first: its seam rests as a paragraph's end
-		# ([method Delivery.gap_before])
-		if within == 0 and i > 0 and pi < begins.size() and bool(begins[pi]):
-			out[i]["para_start"] = true
-		within += 1
+				c["plan_v"] = float(pi % SECTION_PARAS) / float(maxi(1, SECTION_PARAS - 1))
+				c["plan_p"] = pi
+			# the first sentence of one of the text's own paragraphs, after the first: its seam rests as a paragraph's end
+			# ([method Delivery.gap_before])
+			if from == i0 and i0 > 0:
+				(out[from] as Dictionary)["para_start"] = true
+		i0 = end
 	# ...and where each chunk starts and ends in its paragraph, by its words: a voice that moves within a sentence reads
 	# each word where it stands
 	var words := {}

@@ -265,6 +265,18 @@ func _own_work() -> bool:
 	_ok(fresh and unmarked and studio.stale("say:intro") and desk.marks_rules().is_empty()
 		and not desk.made_from("say:intro").has("marks"),
 		"a passage keeps the rules its marks were written under: stale under others or none (control: fresh under these; the desk keeps none)")
+	# ...but one under rules that only lost a mark since stands
+	plan["format"] = "study"
+	var study := _episode(19)
+	study.write_json("plan", plan)
+	study.write_text("say:intro", "Hello.")
+	var stands := true
+	for under: String in TableEpisode.MARKS_STAND:
+		study.note_made("say:intro", "reader", {"marks": under})
+		stands = stands and not study.stale("say:intro")
+	study.note_made("say:intro", "reader", {"marks": "other rules"})
+	_ok(stands and study.stale("say:intro"),
+		"a passage written before a mark was taken out of its rules stands (control: stale under any others)")
 	var one := String(TableProducer.new(studio, {"title": "Show", "brief": "A brief.", "deck": []}).say_prompt("1")["prompt"])
 	_ok(not one.contains("ABOUT-ONE") and not one.contains("<!-- act:") and not one.contains("<!-- quiet:")
 		and one.contains("THE HANDS IN THIS PASSAGE") and one.contains("the base is laid on"),

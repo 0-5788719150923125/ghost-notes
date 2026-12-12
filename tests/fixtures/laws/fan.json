@@ -1,0 +1,14 @@
+{"label": "Fan", "blurb": "The members turn out about a point behind them into an arc, hold it, and gather back where they began.",
+ "takes": {
+  "spread": {"label": "Spread", "blurb": "How wide the arc opens, end to end.", "type": "degrees", "default": 60, "range": [10, 120]},
+  "reach": {"label": "Reach", "blurb": "How far the point they turn about lies behind them.", "type": "meters", "default": 0.09,
+   "range": [0.02, 0.2]}},
+ "terms": [
+  {"name": "c", "formula": "i / max(many - 1, 1) - 0.5"},
+  {"name": "open", "formula": "smoothstep(0, 1, clamp(u / 0.35, 0, 1))"},
+  {"name": "shut", "formula": "smoothstep(0, 1, clamp((u - 0.65) / 0.35, 0, 1))"},
+  {"name": "f", "formula": "open * (1 - shut)"},
+  {"name": "yaw", "formula": "c * spread * f * (0.94 + 0.12 * m1)"},
+  {"name": "x", "formula": "sin(rad(yaw)) * reach"},
+  {"name": "z", "formula": "(cos(rad(yaw)) - 1) * reach"},
+  {"name": "y", "formula": "0.0002 * i * f"}]}

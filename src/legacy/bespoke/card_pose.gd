@@ -854,7 +854,8 @@ func jump_riffle(i: int, v: float, was: Transform3D) -> Transform3D:
 ## the deck as the riffle begins.
 func _jump_ride(k: int, v: float) -> Transform3D:
 	var seed := hash([format._plan.seed_value, "jumper-riffle"])
-	var top := format._shuffles.riffle(format._shuffles.riffle_top(seed), v, CardsPart.JUMP_RIFFLE, seed)
+	var top := format._shuffles.riffle(format._shuffles.riffle_top(seed, CardsPart.JUMP_RIFFLE), v, CardsPart.JUMP_RIFFLE,
+		seed)
 	top.origin += top.basis.y.normalized() * CardsPart.DECK_T
 	top.basis = top.basis * Basis(Vector3.UP, PI if format._upside(k) else 0.0)
 	return format._deck_top_xf(k).interpolate_with(top, smoothstep(0.0, 1.0, v / 0.35)) if v < 0.35 else top

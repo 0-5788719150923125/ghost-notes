@@ -295,10 +295,14 @@ func _sev() -> float:
 
 
 ## How far into the arc of the open spread the reading is: 0 wide, 1 local. A pure function of the
-## reading position, so a render frames what the live reading framed.
+## reading position, so a render frames what the live reading framed. A book read only in places says it itself
+## (`book_attention`): how far down the spread its reading is says nothing of how long it stays.
 func _arc() -> float:
 	if book.turn_t >= 0.0:
 		return 0.0                  # the leaf is turning: the whole spread is the subject
+	var told := float(format.asked("book_attention", [], -1.0))
+	if told >= 0.0:
+		return told
 	var r := pages.reading()
 	if r == null:
 		return 0.0
@@ -314,23 +318,27 @@ func _arc() -> float:
 		return 0.0                  # a spread of pictures has no text to close in on
 	var at := float(r.layout - lo) + r.frac
 	var p := clampf(at / float(hi - lo + 1), 0.0, 1.0)
-	return PageShot.arc(p, 0.0, 1.0, _arc_in, _arc_out) * float(format.asked("book_attention", [], 1.0))
+	return PageShot.arc(p, 0.0, 1.0, _arc_in, _arc_out)
 
 
 ## The word the framing aims at: the one the voice will reach as far ahead as the camera looks ([method PageCameraPart.lead]), as
 ## a reader's eyes run ahead of the words they say - the springs that keep every move gentle also make it late, and the lead pays
-## for them. Kept on the open spread: the next spread is the page turn's.
+## for them. Kept on the open spread: the next spread is the page turn's. Where no word of the open spread has been read, the
+## place the book lies open at (`book_place`).
 func _camera_word(ahead_s: float) -> int:
 	var r := pages.reading()
-	if r == null:
+	var li := r.layout if r != null else -1
+	if li < 0 or pages.spread_of(li, book.spread) != book.spread:
+		var place := int(format.asked("book_place", [], -1))
+		li = place if place >= 0 else li
+	if li < 0:
 		return -1
-	var li := r.layout
 	if pages.subs == null or not is_instance_valid(pages.subs):
 		return li
 	var ahead: float = heard_now(pages.subs, 0.0) + ahead_s
 	var t0 := pages.heard().t0
 	var spread := pages.spread_of(li, book.spread)
-	for i in range(r.sub + 1, mini(pages.map.size(), t0.size())):
+	for i in range(r.sub + 1 if r != null else 0, mini(pages.map.size(), t0.size())):
 		if t0[i] > ahead:
 			break
 		var m := pages.map[i]

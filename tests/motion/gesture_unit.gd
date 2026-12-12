@@ -17,7 +17,9 @@ extends "res://tests/unit_case.gd"
 ## - a held thing at rest drifts a few millimeters and never stands still; held motion is drawn from the thing's own name, so two
 ##   things held with one number sway each its own way (control: the same thing again sways the same), turning about its own
 ##   middle;
-## - an open rub is the same wherever two lengths of it overlap, still rubbing at its end (control: a closed one lifts there).
+## - an open rub is the same wherever two lengths of it overlap, still rubbing at its end (control: a closed one lifts there);
+## - a circling turn is about as wide across as along: over seeds 1 to 20 the widest across is under 1.3 times the widest
+##   along (control: the same turns 3.5 times as wide across are over it).
 ##
 ##   a unit of tests/motion/motion_units_check.gd (`-- --only=gesture_unit`)
 
@@ -203,6 +205,18 @@ func _init() -> void:
 		"a held thing turns about its own middle (it moves %.3f mm, its tremor; a point 10 cm off %.1f mm)"
 			% [still_mid * 1000.0, (turned * edge).distance_to(edge) * 1000.0])
 
+	# circles are about as wide across as along: over twenty seeds the widest across is under 1.3 times the widest along
+	# (control: the same turns 3.5 times as wide across are over it)
+	var oval := 0.0
+	var wide := 0.0
+	for n in range(1, 21):
+		var t := VerbLaws.strokes(n, 8.0, {"law": "circles"})
+		var along := _widest(t["u"], 1.0)
+		oval = maxf(oval, _widest(t["w"], 1.0) / along)
+		wide = maxf(wide, _widest(t["w"], 3.5) / along)
+	_ok(oval < 1.3, "a circling turn is about as wide across as along (at most %.2f of it)" % oval)
+	_ok(wide >= 1.3, "control: a turn 3.5 times as wide across measures over it (%.2f)" % wide)
+
 	print("%d checks, %d failed" % [_checks, _fails])
 	# an open rub: the same wherever two lengths of it overlap, still rubbing at the end of the shorter (control: a closed one
 	# lands and lifts at its end)
@@ -220,6 +234,14 @@ func _init() -> void:
 		"an open rub is the same wherever two lengths overlap, still rubbing at the end (%.2f; control: a closed one lifts, %.2f)"
 			% [end_on, closed_end])
 	quit(1 if _fails > 0 else 0)
+
+
+## The widest of [param x], each times [param k].
+static func _widest(x: PackedFloat32Array, k: float) -> float:
+	var most := 0.0
+	for v in x:
+		most = maxf(most, absf(v * k))
+	return most
 
 
 ## How alike two paths move (their steps' correlation, 1 for one motion).

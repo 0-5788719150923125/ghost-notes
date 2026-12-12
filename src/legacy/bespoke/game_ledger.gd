@@ -144,7 +144,7 @@ func roll(who: String, notation: String, why: String, seed: int, hidden := false
 	if not bool(need["ok"]):
 		return {"ok": false, "words": String(need["error"])}
 	var id := next_id()
-	var got := DiceNotation.roll(notation, hash([seed, "game", id]))
+	var got := RollNotation.roll(notation, hash([seed, "game", id]))
 	if not bool(got["ok"]):
 		return {"ok": false, "words": String(got["error"])}
 	var e := {"id": id, "kind": "roll", "who": who, "notation": notation, "why": why, "hidden": hidden, "total": got["total"],
@@ -154,7 +154,7 @@ func roll(who: String, notation: String, why: String, seed: int, hidden := false
 	if not cmp.is_empty():
 		var counted := bool(got["counted"])
 		var came := int(got["successes"]) if counted else int(got["total"])
-		var made := DiceNotation._hits(came, cmp, int(need["target"]))
+		var made := RollNotation._hits(came, cmp, int(need["target"]))
 		e["needs"] = "%s%d" % [cmp, int(need["target"])]
 		e["made"] = made
 		said += ". It needed %s%s, and came to %d: it %s" \

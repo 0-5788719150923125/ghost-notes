@@ -627,11 +627,12 @@ func _check_written_book() -> void:
 	for x: Variant in [1150.0, 1400.0, 1900.0, 300.0, 900.0]:
 		var xf: Transform3D = surface.to_world(Transform3D(Basis.IDENTITY, surface.world(Vector2(x, 700.0), 0.0)))
 		var local: Vector3 = bound.book.node.global_transform.affine_inverse() * xf.origin
-		var out := absf(local.x) + 0.006
-		worst = maxf(worst, absf(local.y - float(bound.leaf_height(out, x >= BookLayout.PAGE.x))))
-	_ok(worst < 1e-4, "a nib laid on a leaf is %.5f off it" % worst)
-	_ok(float(bound.leaf_height(0.01, true)) < float(bound.leaf_height(0.6, true)) - 0.01,
-		"the control is wrong - the leaf does not rise out of the gutter")
+		var on: Vector2 = bound.leaf_point(absf(x - BookLayout.PAGE.x) / BookLayout.PAGE.x, x >= BookLayout.PAGE.x)
+		worst = maxf(worst, Vector2(absf(local.x), local.y).distance_to(on))
+	_ok(worst < 1e-4, "a nib laid on a leaf is %.5f off its paper" % worst)
+	_ok(float(bound.leaf_height(0.0, true)) < float(bound.leaf_height(0.6, true)) - 0.005
+		or float(bound.leaf_height(0.0, false)) < float(bound.leaf_height(0.6, false)) - 0.005,
+		"the control is wrong - neither leaf rises out of the gutter")
 	var left: Vector3 = surface.to_world(Transform3D(Basis.IDENTITY,
 		surface.world(Vector2(BookLayout.PAGE.x - 40.0, 700.0), 0.0))).origin
 	var right: Vector3 = surface.to_world(Transform3D(Basis.IDENTITY,

@@ -2,7 +2,7 @@ extends VBoxContainer
 class_name EpisodeDeskRows
 
 ## EpisodeDeskRows - the Desk's own rows on the Format card: a table show's episodes at the desk ([EpisodeDeskPart]).
-## They are the Letter's desk rows ([DeskRows], [FormatDesk]): which desk by number, its light, what is on it
+## They are the Letter's desk rows ([DeskRows], [method DeskRows.on_card]): which desk by number, its light, what is on it
 ## (ticked on the Props card, [DeskProps]) and the index cards' words, on the Format card's generic rows ([PartRows]), which hand
 ## a playing episode each change. Every episode shown at the desk is dressed so; a number of 0 is each episode's own, the desk up
 ## now placed from the episode's number ([method EpisodeFeed.seed]).
@@ -32,7 +32,7 @@ static func for_note(ctx: Dictionary) -> EpisodeDeskRows:
 	card._title = FrontMatter.field_of(FileAccess.get_file_as_string(String(ctx.get("path", ""))), "title") \
 		if not String(ctx.get("path", "")).is_empty() else ""
 	# (each thing's turn, place and size the episode up now's, [method PartRows.things_for])
-	card._desk = FormatDesk.rows(ctx, FORMAT_KEY, card._episode_seed)
+	card._desk = DeskRows.on_card(ctx, FORMAT_KEY, card._episode_seed)
 	return card
 
 

@@ -1,0 +1,6 @@
+{
+	"label": "Garland",
+	"blurb": "A garland hung on four hooks along a wall: a test's recipe for CordLay's span, a cord in the air where the Dispatch desk's lie on a top.",
+	"garland": {"way": "span", "pins": ["hook_a", "hook_b", "hook_c", "hook_d"], "slack": 0.12, "radius": 0.004, "link": 0.03,
+		"stiff": 0.2, "gap": 0.002}
+}

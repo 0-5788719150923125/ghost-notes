@@ -50,7 +50,7 @@ functions.
 | `card` | a setting, a list or a section drawn on the panel | a `note` row of the part's `FIELDS`, or a card in `data/cards/` | `PartRows`, `SchemaForm`, `FacetCard`, `EntryCard`, `KeptShelf` |
 | `law` | where things are over time | a law (`data/laws/`) | Track C builds `Terms`, `GroupLaws` |
 | `face` | what a screen or a printed face shows | a face: layers as rows and one hook | Track D builds `Faces` |
-| `hook` | how a sheet bends | a `bend` hook on one sheet | Track E builds `Sheet` |
+| `hook` | how a sheet bends | a bend: a law of terms and arcs on one sheet (`data/bends/`) | Track E builds `Sheet` |
 | `node` | a part or primitive that is generic already, kept in legacy by its family | itself, moved out after the node gate (below) | - |
 | `pipeline` | agents making an episode a step at a time, and their tools | not decided (Track F): LEFT ALONE | - |
 
@@ -114,7 +114,12 @@ A package is done when all of these hold.
 
 **The node gate** (a `node` package, instead of steps 5 to 7): `--who` shows it naming no class left in `legacy/bespoke/`
 but those leaving with it; its name says what it does, not a thing a person could make; a definition or fixture other
-than its first user mounts it. Then it moves on disk with its `.gd.uid` and its tests to the folder of what it is
+than its first user mounts it. AND IT IS A PROCEDURE, NOT AN ARRANGEMENT: every place, count, order, preference and choice
+of what goes where is a row it reads, and its rows make at least two things unlike each other - another kind of thing, not
+the first re-measured (a workbench with roots, paper, an arm and cables is the Dispatch desk re-measured). A header
+reworded ("a surface" for "the desk") changes nothing. Moved code counts as legacy's in the track's running total until it
+is cut down to the procedure: a move that deletes nothing has migrated nothing. A script that fails is not moved: its
+arrangement goes to rows on a smaller procedure first, a `design` step where that procedure is not built. Then it moves on disk with its `.gd.uid` and its tests to the folder of what it is
 (`world/` unless it names nothing of `world/`), and each `res://src/legacy/bespoke/NAME.gd` in `src`, `tests`, `data` and
 `scripts` is rewritten. A part's key in `FormatPart.PARTS` never changes. A script that fails the gate is not moved: what
 makes it particular is converted first.
@@ -162,49 +167,80 @@ that is a thing's becomes a facet card in `data/cards/` (`FacetCard`). One that 
 `KeptShelf` or `PropSection`. One that MAKES SOMETHING or follows an episode is not panel code: it moves to the part or
 member that owns what it makes, or stays and is named in the report's Left.
 
-- [ ] **A1 - rows on the Format card**, smallest first, a script a run: `format_desk` (24), `book_hand_rows` (30),
-  `desk_look_part` (47), `episode_pacing` (52), `table_rows` (120), `episode_desk_rows` (124), `letter_rows` (173),
-  `popup_rows` (327), `dispatch_rows` (350), `animation_rows` (422), `desk_rows` (549), `world_rows` (1,334).
-- [ ] **A2 - sections, shelves and windows**, a script a run: `sound_class_shelf` (37), `desk_things` (68),
-  `sticker_shelf` (77), `design_window` (148), `table_plan_view` (166), `episode_script` (250), `world_props` (289),
-  `episode_environment` (328), `book_props` (360), `dispatch_props` (523), `desk_props` (546), `episode_props` (786).
+- [ ] **A1 - rows on the Format card**, smallest first, a script a run: `format_desk` (24, done), `book_hand_rows` (30, done),
+  `desk_look_part` (47, stopped), `episode_pacing` (52, done), `table_rows` (120, stopped), `episode_desk_rows` (124, stopped),
+  `letter_rows` (173, stopped), `popup_rows` (327, stopped), `dispatch_rows` (350, stopped), `animation_rows` (422, stopped),
+  `desk_rows` (549, stopped), `world_rows` (1,334). Each stop's why is in dist/migration_reports/A1-*.md.
+- [ ] **A2 - sections, shelves and windows**, a script a run: `sound_class_shelf` (37, stopped), `desk_things` (68, done),
+  `sticker_shelf` (77, moved to `world/` by the old gate, still the sticker book's), `design_window` (148, done),
+  `table_plan_view` (166, stopped), `episode_script` (250, stopped),
+  `world_props` (289), `episode_environment` (328, stopped), `book_props` (360, stopped), `dispatch_props` (523, stopped),
+  `desk_props` (546, stopped), `episode_props` (786, stopped). Each stop's why is in dist/migration_reports/A2-*.md: each
+  names a script of Track B, C, D or F still in legacy, and its list is on `PropSection`, `KeptShelf` or `EnvironmentSection`
+  already.
 
 ### Track B - things and where they stand (`node`, `prop`, `rows`; no new engine; mechanical)
 
-- [ ] **B1 - layout primitives** (`node`): `paper_feed` (152), `panel_arm` (258), `cable_lay` (599), `roots` (973). Each
-  says in its header it is "a primitive a layout recipe sets". Take them through the node gate; a recipe names each by a
-  key of `Layout`'s registry.
-- [ ] **B2 - things built in code** (`prop`), a script a run: `desk_kit` (23), `cover_plate` (71), `dispatch_desk` (138),
-  `book_make` (216), `desk_make` (250), `table_prop` (264), `dice` (510), `deck_box` (635). The thing becomes a
-  `data/props/NAME.prop.json` on `Props.SHAPES`; what a person tunes of it stays rows on its card. A shape `Props` lacks
-  is a primitive (a die needs a solid given by its vertices): add it to `Props.SHAPES` with a unit, and make a second
-  solid with it.
-- [ ] **B3 - sets and catalogs** (`rows`), a script a run: `table_set` (78), `fixed_table` (141), `desk_dress` (155),
-  `table_build` (219), `table_things` (295), `game_board` (310), `desk_light` (336), `card_positions` (619),
-  `table_look` (918), `desk_look` (1,632), `dispatch_set` (1,953). What may stand in a place goes to `data/sets/` (the
+- [ ] **B1 - layout primitives** (`node`): `paper_feed` (152), `panel_arm` (258), `cable_lay` (599), `roots` (973). MOVED
+  TO `world/` BY THE OLD GATE, NOT MIGRATED (net one line): each is the Dispatch desk's arrangement in code. Steps, by
+  dist/migration_reports/FABLE-procedures.md:
+  - [x] `roots`: `Growth` (`src/world/growth.gd`, ways `fall`, `trace`, `cross`) and `SurfaceWay`
+    (`src/geometry/surface_way.gd`); the roots are four systems of `data/layouts/dispatch.json`'s `roots` row, the second
+    thing ivy on a wall round a window (`tests/fixtures/layouts/ivy_wall.json`, `growth_unit`). 973 lines out, 1,334 in:
+    the schema and the general surface (any plane, any edge) are most of the difference.
+  - [x] `cable_lay`, `paper_feed`: one `CordLay` (`src/world/cord_lay.gd`, ways `route` on `SurfaceWay`, `span` a catenary
+    between pins, `fold` on `Fanfold`); the cables and the paper are rows of `data/layouts/dispatch.json`, the second thing a
+    garland on four hooks (`tests/fixtures/layouts/garland.json`, `cord_lay_unit`).
+  - [ ] `panel_arm`: `Reach` and `SightFit` (a desk lamp the second thing).
+- [ ] **B2 - things built in code** (`prop`), a script a run: `desk_kit` (23, stopped), `cover_plate` (71, stopped),
+  `dispatch_desk` (138, stopped), `book_make` (216, stopped), `desk_make` (250, stopped), `table_prop` (264, stopped),
+  `dice` (510, stopped), `deck_box` (635, stopped). The thing becomes a `data/props/NAME.prop.json` on `Props.SHAPES`; what
+  a person tunes of it stays rows on its card. A shape `Props` lacks is a primitive (a die needs a solid given by its
+  vertices): add it to `Props.SHAPES` with a unit, and make a second solid with it.
+- [ ] **B3 - sets and catalogs** (`rows`), a script a run: `table_set` (78, stopped), `fixed_table` (141, stopped),
+  `desk_dress` (155, stopped), `table_build` (219, stopped), `table_things` (295, stopped), `game_board` (310, stopped),
+  `desk_light` (336, stopped), `card_positions` (619, stopped), `table_look` (918, stopped), `desk_look` (1,632, stopped),
+  `dispatch_set` (1,953, stopped). What may stand in a place goes to `data/sets/` (the
   desk's is there: `data/sets/desk.json`, its schema `Sets`); how it is laid out goes to `data/layouts/` as primitives a
   recipe names (`Layout`); a number drawn from a range is `{"roll": [lo, hi]}` (contract 28), its seed's salt unchanged.
   Words an agent reads of a catalog go to `rules/`.
 
 ### Track C - laws for many things (`law`; builds `Terms` and `GroupLaws`)
 
-- [ ] **C0 - `Terms`** (engine; mechanical; about 100 lines in, 30 out). `src/core/terms.gd`, `class_name Terms`, static
-  and pure, beside `Formula`.
-  - `compile(terms: Array, names: PackedStringArray) -> Dictionary`: `{ok, code, error}` for a list of `[name, formula]`.
-    It is the body of `VerbLaws.compiled`, and it also refuses, naming the term: a name used twice; a name that is one of
-    `names`, `Formula.CONSTANTS` or `Formula.FUNCS`; more than 64 terms.
-  - `work(code: Array, vars: Dictionary) -> void`: each term in order into `vars` (the inner loop of `VerbLaws.strokes`).
-  - `VerbLaws.compiled` and `VerbLaws.strokes` call them; their own copies go.
-  - Before editing, add to the motion units a check that hashes the four tables of `VerbLaws.strokes(7, 4.0)` and of
-    `VerbLaws.strokes(7, 4.0, {"law": "circles"})`, and run it to read the two hashes; pin them. After the edit the same
-    hashes must hold. Keep the pins.
-  - `VerbLaws.LAWS` `circles` names a term `e`, and `Formula` reads `e` as its constant (2.718), so `cw` never reads the
-    term: a turn is about 3.5 times as wide across as the term says. The new refusal catches it. KEEP WHAT PLAYS TODAY:
-    write the constant where `cw` reads it and delete the unread term, so the pin holds. Whether circles should be as the
-    term had them is the author's (below).
-  - Unit `tests/core/terms_unit.gd`: three terms give numbers worked by hand; control: a term naming a later one must not
-    compile.
-- [ ] **C1 - `GroupLaws`** (engine; design; about 350 lines). Needs C0. `src/world/group_laws.gd`, static and pure.
+- [x] **C0 - `Terms`, and the circles put right** (engine; mechanical; about 110 lines in, 30 out). `src/core/terms.gd`,
+  `class_name Terms`, static and pure, beside `Formula`. Three steps in this order, each run and passing before the next.
+  - THE FAULT. `VerbLaws.LAWS` `circles` names a term `e`: how wide a turn is across, 0.70 to 0.86 of its length.
+    `Formula.compile` asks `CONSTANTS` before the names it was handed, so in `cw`, `sin(th) * a * e`, the `e` is the
+    constant 2.718 and the term is never read. A turn is 2.718 times as wide across as along, about 3.5 times what the law
+    says, and the term's own wander from turn to turn is lost. Nothing refuses it: the law compiles. It plays wherever an
+    act's `pattern` is `circles` (`VerbLaws.stroke_opts`) and wherever a prop's `rub` has the `law` `circles`
+    (`WorkLaws.rub_at`).
+  - **Step 1, what plays today.** In `tests/motion/gesture_unit.gd`, print for `VerbLaws.strokes(7, 8.0)` and for
+    `VerbLaws.strokes(7, 8.0, {"law": "circles"})` the `hash()` of what each returns, and its widest `abs(w)` over its
+    widest `abs(u)`. Run the unit as its header says and write the four numbers down. The circles' width over length is
+    between 1.7 and 2.8.
+  - **Step 2, the circles.** In `circles` the term `e` is named `oval`, and `cw` is `sin(th) * a * oval`. Nothing else
+    changes. Run: the hash of `strokes` is the one written down, and the hash of `circles` IS ANOTHER - if it is the same,
+    the edit did nothing: stop. The circles' width over length is now between 0.6 and 1.05; if it is not, stop. Write the
+    circles' new hash down. Add the check that holds the shape, and its line in the unit's header: over
+    `VerbLaws.strokes(n, 8.0, {"law": "circles"})` for `n` from 1 to 20, the widest `abs(w)` is under 1.3 times the widest
+    `abs(u)`; control: the same tables with `w` times 3.5 are over it.
+  - **Step 3, `Terms`.** Both hashes are the ones written down after it.
+    - `compile(terms: Array, names: PackedStringArray) -> Dictionary`: `{ok, code, error}` for a list of
+      `[name, formula]`. It is the body of `VerbLaws.compiled`, and it also refuses, naming the term: a name used twice; a
+      name that is one of `names`, `Formula.CONSTANTS` or `Formula.FUNCS`; more than 64 terms.
+    - `work(code: Array, vars: Dictionary) -> void`: each term in order into `vars` (the inner loop of
+      `VerbLaws.strokes`).
+    - `VerbLaws.compiled` and `VerbLaws.strokes` call them; their own copies go.
+    - `Formula.compile` refuses a handed name that is one of its `CONSTANTS`, saying which: the same fault, closed for
+      every other caller. No script in `src/` and no row in `data/` hands one. A case in `tests/core/formula_unit.gd`;
+      control: the same formula with that name changed compiles.
+    - Unit `tests/core/terms_unit.gd`: three terms give numbers worked by hand, and a term named `e` is refused by its
+      name; controls: a term naming a later one must not compile, and the refused term under another name compiles.
+  - Then take the printing of step 1 out: a law's numbers are tuned by ear, so no test pins them. The shape check and the
+    refusals stay.
+  - Add to "For the author to watch" the circles' width over length before and after, and where a circle plays.
+- [x] **C1 - `GroupLaws`** (engine; design; about 350 lines). Needs C0. `src/world/group_laws.gd`, static and pure.
   - A kind of data: a row `laws` in `Data.KINDS` (`dir` `res://data/laws`, `why` `authored`), its `SCHEMA` here: `label`,
     `blurb`, `takes` (a map of rows with a type, a default and bounds), `terms` (a list of `{name, formula}`), `order` and
     `settle` (each a key, empty for none), `starts` (a map of numbers).
@@ -220,83 +256,107 @@ member that owns what it makes, or stays and is named in the report's Left.
   - Unit `tests/world/group_laws_unit.gd` holds, for both: every member at its rest at `t = 0` and at slot `to`'s rest at
     `t = d` (to 0.1 mm); the same seed gives the same tables twice; no member moves more than 5 cm between two moments a
     sixtieth apart. Control: a law sending two members to one slot is refused.
-- [ ] **C2 - the deck's closed moves** (mechanical). Needs C1. In `deck_shuffle.gd`: `_cut` and `_overhand` become
+- [x] **C2 - the deck's closed moves** (mechanical). Needs C1. In `deck_shuffle.gd`: `_cut` and `_overhand` become
   `data/laws/cut.json` and `overhand.json`, played through `GroupLaws` where `shuffle_xf` asks; `_cut`, `_cut_split`,
   `_overhand` and `_overhand_to` are deleted. `_overhand_to`'s packets are arithmetic of `i` and `many` (`floor`, `ceil`,
   `min`). The second thing is C1's fan, played on the table by `tests/legacy/bespoke/episode_bake_probe.gd`.
-- [ ] **C3 - an order** (design). Needs C2. `GroupLaws.ORDERS`, a registry: each row a key, its label and blurb, the
+- [x] **C3 - an order** (design). Needs C2. `GroupLaws.ORDERS`, a registry: each row a key, its label and blurb, the
   names it hands, and a pure function `(many, seed) -> its tables`. First row `interleave`, from `_riffle_plan`: `to`,
   `clump`, `nth`, `at`. Then `data/laws/riffle.json`, and `riffle`, `_riffle_of` and `_riffle_plan` are deleted. Second
   thing: a fixture law on `interleave` that is not a riffle (two rows of tiles pushed into one).
 - [ ] **C4 - a law an agent writes** (design). Needs C2. A shelf `laws/` in the Dex (`Library`, `KeptVersions`,
   `KeptShelf`); a tool that writes one (checked by `GroupLaws.why_not`, the refusal told back as it is) and one that
   shows it played on the real set, a few moments side by side; their words in `rules/` (`check_tools`, `check_words`).
-  The second thing is a law an agent wrote through the tool in a test with a stub agent.
-- [ ] **C5 - stepped laws and a pile** (design). Needs C3. `Terms.work` hands `was_NAME`; `GroupLaws.baked` works a
+  The second thing is a law an agent wrote through the tool in a test with a stub agent. STOPPED: which job writes a law
+  is the author's to say; every toolset with the real set is Track F's (dist/migration_reports/C4-law_tools.md).
+- [x] **C5 - stepped laws and a pile** (design). Needs C3. `Terms.work` hands `was_NAME`; `GroupLaws.baked` works a
   stepped law a step after a step and refuses one past its most (members times steps times terms), saying how much
   shorter it must be. `Pile`, a primitive in `world/`: flat things by their places, turns and sizes in, how high each
   lies and how it tilts out, pure. Second thing: a fixture of tiles pushed across a surface by one moving point.
 - [ ] **C6 - the wash** (design; the author judges it before it replaces anything). Needs C5. The wash as a stepped law
   on `Pile`. This is the one package where the legacy code stays until the author has watched the law: Rule 4 waits on
-  that verdict here and nowhere else. If the law passes 60 terms or needs a second primitive, stop and report.
+  that verdict here and nowhere else. If the law passes 60 terms or needs a second primitive, stop and report. PHASE 1
+  DONE (dist/migration_reports/C6-wash_law.md): `data/laws/wash.json` (41 terms, Fable's design), played in place of the
+  legacy wash only with the probe's `--law=wash:res://data/laws/wash.json`; unit `wash_law_unit`, second thing
+  `tests/fixtures/laws/stir.json`, cost `wash_law_check`. Phase 2 (the switch and the deletions) waits for the author's eye.
 - [ ] **C7 - the rest of the deck**, a script a run: `card_deck` (173), `card_actions` (268), `card_reading` (448),
   `card_pose` (913), `cards_part` (1,624), what is left of `deck_shuffle`. A card drawn, shown and laid is an act of
-  `Motions`' laws on a thing; what deals a group of flat things is a part in `world/` that names no card.
+  `Motions`' laws on a thing; what deals a group of flat things is a part in `world/` that names no card. STOPPED at
+  `card_deck` (the sort rule: a brief's deck and the episode's draw, read only by Track F).
 - [ ] **C8 - hands and what they work**, a script a run: `body_surface` (153), `fur_surface` (219), `hand_layer` (237),
   `pen_gestures_part` (300), `held_piece` (359), `pair_surface` (363), `work_acts` (402), `brush_tool` (522),
   `hands_work` (907), `hands_part` (1,604). The verbs are laws already (`VerbLaws.LAWS`): what is left is which thing
-  takes which verb (rows) and the layers (`node`, by the node gate).
+  takes which verb (rows) and the layers (`node`, by the node gate). STOPPED: every layer names another or `HandsWork`;
+  the surfaces as one primitive picked by key is a `design` step (dist/migration_reports/C8-C9-hands_and_sounds.md).
 - [ ] **C9 - sounds made from motion** (`rows`): `sound_classes` (212), `contact_sounds` (699), onto `Synth`'s recipes in
-  `data/sounds/`.
-- [ ] **C10 - dice thrown** (`node`): `dice_notation` (261), `dice_bake` (344): a throw is bodies stepped and recorded,
-  for any solid.
+  `data/sounds/`. STOPPED: the sounds are made by the music host from contact lanes, not by `Synth` (a new engine, a
+  `design` step), and both wait for C8.
+- [ ] **C10 - dice thrown** (`node`): `dice_notation` (261; moved to `world/` as `RollNotation` by the old gate, NOT
+  MIGRATED: a grammar in a string - a roll is rows, its notation read at the tool's edge), `dice_bake` (344; STOPPED:
+  names `Dice` and `GameBoard`, waits for C11): a throw is bodies stepped and recorded, for any solid.
 - [ ] **C11 - a game at the table**: `sticker_poses` (230), `game_ledger` (568), `game_diorama` (802), `sticker_book`
-  (1,376), `work_game` (2,012). Last in the track, and only once next/tabletop.md's own work has settled.
+  (1,376), `work_game` (2,012). Last in the track; next/tabletop.md's work is paused, so it migrates as the rest does.
 
 ### Track D - faces and devices (`face`; builds `Faces`)
 
-- [ ] **D0 - the `face` hook and `Faces`** (engine; design; about 400 lines). A row `face` of `Ornaments.HOOKS`, its mark
+- [x] **D0 - the `face` hook and `Faces`** (engine; design; about 400 lines). A row `face` of `Ornaments.HOOKS`, its mark
   in a canvas shader of its own. `src/world/faces.gd`: a face is rows - its `size`, its `layers` (each `words`,
   `picture` or `grid`: what, where, in which type face), the `states` it reads by name (eight at most) and `drawn` (the
   hook's body) - drawn on `Glass.canvas`, the hook composing the layers through `layer(k, uv)`. Show time is handed as
   `t`. A body that does not compile is told back as an ornament's is (`Ornaments.compile_errors`). Its test needs a real
   renderer: it is named in check.sh's `GPU` list and judged on pinned frames.
-- [ ] **D1 - the flip clock** (design; the pilot). Needs D0. `clock_part.gd` (389): its face as layers and a hook; its
+- [x] **D1 - the flip clock** (design; the pilot). Needs D0. `clock_part.gd` (389): its face as layers and a hook; its
   time a state. `_draw_face`, `_card_half`, `_draw_digits` and `flap_angle` are deleted. Second thing: a fixture face
   that is not a clock (a counter that rolls). IF THE CLOCK'S ROWS AND HOOK TOGETHER ARE LONGER THAN HALF THE LINES THEY
   DELETE, STOP AND REPORT: the face engine is wrong, and no other device is converted on it.
-- [ ] **D2 - a number from an act into a state** (mechanical). Needs D1. `StatesPart`: a state may take its value from a
+- [x] **D2 - a number from an act into a state** (mechanical). Needs D1. `StatesPart`: a state may take its value from a
   field of its act (a bearing, a time), not only from a word of `values`. Unit in `tests/world/states_unit.gd`.
-- [ ] **D3 - `TextGrid`** (design). Needs D1. From `terminal_program.gd` (1,125; pure already): a grid of letters played
+- [x] **D3 - `TextGrid`** (design). Needs D1. From `terminal_program.gd` (1,125; pure already): a grid of letters played
   from a list of events (print, type at a pace, clear, swap a region), its regions rows. It names no terminal. Second
   thing: a fixture screen that is not a terminal (a pager's two lines).
-- [ ] **D4 - the screens**, smallest first, a script a run. Needs D2 and D3: `screen_plays` (250), `printer_part` (313),
+- [ ] **D3b - a face's body in its own file** (mechanical; before D4 adds faces). `data/faces/flip_clock.json` holds a 36-line
+  hook body in one string: it moves to `data/faces/flip_clock.hook` beside its rows (`Faces.SCHEMA`'s `drawn` says
+  `"beside": "hook"`; `Data` fills the field from the file and refuses a face that has both). Inside an artifact the app
+  writes (a prop's `code`, a kept ornament) a body stays a field (dist/migration_reports/FABLE-bends.md, part 2).
+- [ ] **D4 - the screens**, smallest first, a script a run. Needs D2 and D3: `screen_plays` (250; moved to
+  `world/` by the old gate, to be cut down to `NestedShow` and `ScreenFilm` with its lookup as rows), `printer_part`
+  (313; STOPPED: needs a face layer of letters filled from a `TextGrid` as the show plays, and one filled from the heard
+  sound - dist/migration_reports/D4-printer_part.md),
   `oscilloscope` (326), `dispatch_screens` (336), `sdr_waterfall` (468), `receiver_part` (505), `terminal_part` (966),
   `radar_part` (1,162), `phones_part` (1,319). Each device becomes its prop (there already, `data/props/`), its states
   (`StatesPart`), its face (`Faces`) and its sounds (`data/sounds/`); its part script goes. A picture made from the
   heard sound (a scope, a waterfall) is a layer the engine fills, never a hook reading a texture.
-- [ ] **D5 - printed faces**: `card_faces` (1,439). A card's face, back and booklet page as faces with no `drawn`.
+- [ ] **D5 - printed faces**: `card_faces` (1,439). A card's face, back and booklet page as faces with no `drawn`. WAITS:
+  names `TableLook` (B3), and needs a layer filled per card (D4's primitive).
 - [ ] **D6 - the tablet**: `browsing_part` (1,236), `tablet_part` (1,498), onto `ScreenBrowsing` (built, in `world/`).
+  WAITS: names `DeskDress` (B3) and `TerminalProgram` (D4).
 - [ ] **D7 - Dispatch's own part and script** (`rows`): `dispatch_walk` (34), `dispatch_script` (294), `dispatch` (855),
-  onto `ScriptGrammar` and the definition (`data/formats/dispatch.json`).
+  onto `ScriptGrammar` and the definition (`data/formats/dispatch.json`). WAITS for D4: each mark needs the part that
+  answers it.
 
 ### Track E - sheets, pages and writing (`hook`, `node`; builds `Sheet`)
 
-- [ ] **E0 - the `bend` hook and `Sheet`** (engine; design; about 300 lines). A row `bend` of `Ornaments.HOOKS`.
-  `src/world/sheet.gd`: one sheet of paper or card, its size, its sides' pictures, how it is lit (`PaperLight`), and the
-  bend it names, turned from 0 to 1. `LeafLine` is its first bend.
-- [ ] **E1 - the legal pad's turn** (design; the pilot). Needs E0. `legal_pad.gd` (620): its `SHEET_SHADER` becomes a
+- [x] **E0 - bends and `Sheet`** (engine; design). `src/world/sheet.gd`: one sheet of paper or card, its size, its sides'
+  pictures, how it is lit (`PaperLight`), and the bend it names, turned from 0 to 1. A bend is a law worked at each point of
+  the sheet: terms and a line of arcs the engine walks (`Terms.glsl` in the shader, `Sheet.at` on the processor;
+  dist/migration_reports/FABLE-bends.md), never a shader body. `leaf` is its first bend; a letter folded in thirds
+  (`tests/fixtures/bends/thirds.json`) a second thing.
+- [x] **E1 - the legal pad's turn** (design; the pilot). Needs E0. `legal_pad.gd` (620): its `SHEET_SHADER` becomes a
   bend. Second thing: a fixture bend that is not a page turn (a card flexed between two fingers). The same stop rule as
   D1: longer than half of what it deletes, stop.
 - [ ] **E2 - the other sheets**, a script a run. Needs E1: `book_surface` (95), `popup_layout` (402), `popup_design`
-  (516), `clipped_photos_part` (757), `popup_part` (1,066), `bound_book` (1,559).
+  (516), `clipped_photos_part` (757), `popup_part` (1,066), `bound_book` (1,559). STOPPED (dist/migration_reports/
+  E2-other_sheets.md): the first four are no sheet; the book's leaf and a pop-up piece need a bend's print, a sheet's array
+  state, a glowing letters layer and a cut-away behind another sheet.
 - [ ] **E3 - pages and their camera** (`node`), by the node gate, as one group once none names a script outside it:
   `page_drawing` (66), `page_drift` (68), `typeset_pages` (98), `book_desk_part` (100), `book_pictures` (176),
   `page_camera` (218), `book_pages` (290), `page_part` (500), `book_hand_part` (576), `page_state` (655), `book_page`
-  (702), `book_framing` (1,031).
+  (702), `book_framing` (1,031). WAITS: the group names `LegalPad`, `DeskKit`, `DeskLook`, `DeskDress` and `BookSurface`
+  (dist/migration_reports/D5-D7-E3-E4-waiting.md).
 - [ ] **E4 - writing at a desk** (`node` and `rows`): `desk_state` (32), `pen_state` (46), `desk_script` (420),
   `episode_desk_part` (454), `letter_part` (612), `desk_part` (652), `pen_part` (839), `letter_script` (1,276). What is
-  generic goes through the node gate; a format's own marks and grammar go to its definition (`ScriptGrammar`).
+  generic goes through the node gate; a format's own marks and grammar go to its definition (`ScriptGrammar`). WAITS
+  for E3 and the desk's B2/B3 packages.
 
 ### Track F - the table show's makers and the agents' tools (`pipeline`; NOT STARTED, NOT TO BE STARTED)
 
@@ -309,13 +369,62 @@ says, and a step table in data was tried and returned to code. This track waits 
 
 ## For the author to watch
 
-Each conversion adds a line here: what looks, sounds or times differently, and where to see it. Nothing yet.
+Each conversion adds a line here: what looks, sounds or times differently, and where to see it.
+
+- Bends as laws: nothing in a legal pad's page turn (the Letter's pad) or a book's leaf should look or time differently;
+  the page's foot tucks under the pad as before.
+- C0: a circling turn is about as wide across as along: width over length 2.38 before, 0.85 after (seed 7, 8 s), and
+  its shape now wanders from turn to turn. Heard and seen wherever an act's `pattern` is `circles` and wherever a prop's
+  `rub` names the law `circles` (ASMR for Influencers' rubs).
+- C2: the deck's cut and overhand are played from `data/laws/cut.json` and `overhand.json`: where a cut splits, which way
+  it goes and how an overhand's packets fall are drawn differently from the same seed, and an overhand's lifted cards now
+  turn from their own rests. Seen in any table show with a deck, at its shuffle (True Tarot).
+- D1: the Dispatch desk's flip clock is drawn by `data/faces/flip_clock.json` on the GPU: the same cards, colon, fall and
+  bounce, its digits set in the face's grid in the same type face (sized by the grid's cell, so a little narrower than
+  before). Seen at each fade up on a time in a Dispatch episode.
+- C3: the riffle is played from `data/laws/riffle.json` on the order `interleave`: its cut, clumps and beats are drawn
+  from another stream of the same seed, a half's cards lean and turn from their own rests (no longer to one angle), and a
+  clump's slip as it lands is a little different. Seen at every riffle, and a jumper's.
+- E1: a legal pad's page turns by `data/bends/pad_turn.json` on the GPU: the same lift, swing, curl and tuck, each column
+  of the page now bent at its own share of the turn (its right corner ahead), where it was blended between its two edges'
+  shapes - early in the swing the page fans a little rounder; the writing on a page's face shows faintly through its back
+  where light comes from the face's side. Seen at every page turn in a Letter or Proof episode.
+- D3: nothing should look or time differently: the terminal's glass is the grid `data/grids/terminal.json` and what is
+  drawn on its body is played by `TextGrid` (the same events, renamed `print`, `type`, `retype`).
+- C6 (only with the probe's `--law=wash:res://data/laws/wash.json`): the wash as a law - cards move only under a hand, none
+  is knocked or thrown, the room is as wide as the table's things leave it, a sweep slides its cards into the pile at their
+  slots' height; a deck of 78 bakes in about 4.9 s of a worker (the legacy plan 1.9 s).
+- A2: the design window's buttons (an Episode card's painted design, ✎) no longer take keyboard focus, as no button made by
+  `Controls` does. A set file in `data/sets/` with `things` now adds a shelf of its things to the Dex (`SetThings`).
+
+## Decided
+
+The open design calls were put to a read-only Fable run; its answers, with the designs to build from, are in
+dist/migration_reports/FABLE-judgments.md (C4, bends, `Terms.fast`, the order and settle schemas, the wash, Track F, the
+order to unblock A, B, D and E) and FABLE-procedures.md (the old-gate scripts as procedures, and the engines by the gate).
+
+- Bends take numbers as a law does (`takes`: default and range, held to it; `Sheet.state` clamps). DONE.
+- `Terms.fast` stays; `Terms.closed` holds its source to numbers, slots and the fixed functions. DONE.
+- Orders and settles: `clump` is `half`; what they hand and read are rows with blurbs (`whole` for one value a group); their
+  numbers have ranges and NO DEFAULT A THING WOULD RECOGNIZE (a number left out is its range's middle: the riffle's feel and
+  a card's size are rows of `data/laws/riffle.json`); a law taking a handed name, or past a primitive's range, is refused; a
+  settle is worked once before the first step. DONE.
+- `TextGrid`'s typing of a run of dots is the grid's `fill` row (the terminal's in `data/grids/terminal.json`). DONE.
+- C4: the Designer writes a law, on a Laws shelf in the Dex that also shows `data/laws/`; buildable without Track F.
+- Track F: the step graph stays in code; one agent with tools is the rule for a step's inside (a recommendation; F is not
+  started).
+- Primitives to queue, in Fable's order: a part whose rows are data (P1), a face layer its owner fills (P2), a layer filled
+  from the heard sound (P3), a prop that takes properties (P4), a set's lights as Environment elements (P5), a bend's print
+  with a cut-away and a glowing second picture (P6), a sheet's list of points (P7), a hinge that carries its group (P8),
+  worker-built printing (P9); the old-gate procedures (`CordLay`, `Reach` with `SightFit`, `Rolls`, the films' records).
 
 ## What the author still has to judge
 
-- Track F: a step graph in code, or one agent working from `rules/` with shared tools.
-- The schemas of the three `design` engines (C1, D0, E0) before conversions land on them.
 - D1 and E1 by eye: they decide whether faces and sheets are worth the rest of their tracks.
-- C6, the wash as a law, by eye.
+- C6, the wash as a law, by eye: it gives up knocks, thrown cards and going round standing things (a primitive of flat
+  things pushed by moving points, with contact, if they are wanted back).
 - Where graduated parts go if `world/` splits (next/legibility.md).
-- The hands' circles: as wide across as they play today, or as their law's unread term had them (C0).
+- Circling acts by eye and ear once C0 lands: a turn is about 3.5 times narrower across than it plays today, so the
+  sound made from it changes and a circling act's `reach` may want raising.
+- The cupped hands (`FurSurface.cup`) set a key `circles` that nothing reads, so they stroke unless their act's pattern
+  says circles: whether they should circle (C8).

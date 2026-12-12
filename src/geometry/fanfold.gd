@@ -67,7 +67,7 @@ static func baked(scene: Dictionary) -> Dictionary:
 ## its beginning before the two are joined (m), `laid` whether each crease landed at its edge and the fold closed ([constant
 ## CLOSES]).
 static func bake(scene: Dictionary) -> Dictionary:
-	var s := Sheet.new()
+	var s := Strip.new()
 	s.set_up(scene)
 	var cycle := 2.0 * s.panel
 	# laid over everything as a hand would lay it, let fall, then fed through a fold and more until a fold begins
@@ -257,7 +257,7 @@ static func turned(front: Array) -> Array:
 
 
 ## The paper being fed: its points from the newest, still in the printer, to the crease last landed on the heap.
-class Sheet extends RefCounted:
+class Strip extends RefCounted:
 	var p := PackedVector2Array()
 	var prev := PackedVector2Array()
 	var top := 0                  # the first point's place along the paper, in links: a point j is fed - j * h out of the slot

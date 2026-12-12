@@ -8,6 +8,10 @@ extends "res://tests/check_case.gd"
 ##   part gives, the style each part vetoes in turn, the fade or the words owned where any part owns them;
 ## - a definition names a part by its key ([constant FormatPart.PARTS]; a test's own fixtures by [method
 ##   FormatPart.use_for_test]), and a part is found by its script ([method Format.part]);
+## - a format with no part following its words keeps its name up through its whole intro, the settle before the first word
+##   heard coming after the hold (control: a hold of two seconds, the name down by 8 s);
+## - a reading its document says began part way opens on the picture, never on the name again, with no part following its words
+##   (control: read from the top, the name is up);
 ## - controls, each reported and left out, never a silent default: a setting no row of its part has, a key no part has, a key
 ##   whose script is no part, a part named by its path instead of its key, and a file that is no definition;
 ## - a format whose definition names no part is the plain Format made of the opening every format is given ([method
@@ -138,7 +142,41 @@ func _run() -> void:
 		and book.part(OpeningPart) != null and not Format.uses("auto", "opening"),
 		"Full frame is the plain Format, made of the opening every format is given and nothing else (it fades nothing itself); a "
 			+ "book is given it beside its own parts; a bare format (Auto) is given none")
+	# THE NAME STANDS FOR THE WHOLE INTRO where no part follows the words: nine seconds held, the settle the voice's rest after
+	var op := full.part(OpeningPart) as OpeningPart
+	var held := ShowFeed.new()
+	held.intro_hold = 9.0
+	held.opening = "title"
+	full.feed = held
+	var heard := Heard.new()
+	heard.words = [{"t0": 12.4, "t1": 12.8}]
+	op.bind_captions(heard)
+	_ok(is_equal_approx(op.opening_from(), 9.4) and is_equal_approx(op.title_alpha_at(8.0), 1.0)
+		and is_zero_approx(op.title_alpha_at(11.0)) and is_zero_approx(op.focus_at(7.9)),
+		"a format with no part following its words keeps its name up through its intro: nine seconds held, a settle before the "
+			+ "first word heard (its settle from %.1f s, the name %.2f up at 8 s)" % [op.opening_from(), op.title_alpha_at(8.0)])
+	heard.words = [{"t0": 9.0, "t1": 9.3}]
+	_ok(is_equal_approx(op.opening_from(), 9.0), "...and with its first word as the hold ends, to the hold's end (%.1f s)"
+		% op.opening_from())
+	held.intro_hold = 2.0
+	_ok(is_zero_approx(op.title_alpha_at(8.0)), "control: two seconds held, the name is down by 8 s")
+	# THE INTRO IS THE TOP'S: a reading the document says began part way (a scrub) opens on the picture, sharp
+	held.intro_hold = 9.0
+	heard.words = []
+	heard.document = {"title": "A show", "start_words": PackedStringArray(["this", "was"]), "start_index": 640,
+		"start_time": 346.0}
+	op.bind_captions(heard)
+	_ok(op.opens_as() == "none" and is_zero_approx(op.title_alpha_at(2.5)) and is_equal_approx(op.focus_at(2.5), 1.0),
+		"a reading begun part way never shows the name again, in a format with no part following its words (it opens as %s)"
+			% op.opens_as())
+	heard.document = {"title": "A show", "start_words": PackedStringArray(), "start_index": -1, "start_time": 0.0}
+	op.bind_captions(heard)
+	_ok(op.opens_as() == "title" and is_equal_approx(op.title_alpha_at(2.5), 1.0) and is_zero_approx(op.focus_at(2.5)),
+		"control: read from the top, the name is up 2.5 s in, the picture out of focus")
+	op.release()
+	heard.free()
 	full.free()
+	held.free()
 	book.free()
 	f.queue_free()
 	stage.queue_free()
@@ -150,6 +188,13 @@ func _run() -> void:
 func _print_end() -> void:
 	print("format_parts_check: %s (%d failure%s)" % ["ALL OK" if _fails == 0 else "FAILED", _fails, "" if _fails == 1 else "s"])
 	quit(1 if _fails > 0 else 0)
+
+
+## The words a session holds, as a part is handed them ([method FormatPart.heard_words]).
+class Heard extends Object:
+	var words: Array = []
+	var document := {}
+
 
 
 ## The book base mounted: each one's eye its definition's world part's ([WorldPart]); Full frame, the control, has none.

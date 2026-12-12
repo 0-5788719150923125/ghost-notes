@@ -102,7 +102,7 @@ func rows() -> Array:
 				"tip": "Pick another to play this thing, from your library or the desk's own."})
 		if makes.has(k):
 			verbs.append({"key": "own", "label": "Desk's own", "tip": "Back to the desk's own."})
-		out.append({"key": String(k), "name": String(p.get("name", DeskRows.thing_name(String(row["label"])))), "line": line,
+		out.append({"key": String(k), "name": String(p.get("name", SetThings.thing_name(String(row["label"])))), "line": line,
 			"tip": String(row["blurb"]), "fields": _thing_fields(String(k), now, reach), "values": _thing_values(String(k)),
 			"group": "desk", "picture": library.pictures.of(h, shown[1], shown[2]) if not h.is_empty() else null,
 				"verbs": verbs,
@@ -146,7 +146,7 @@ func offers() -> Array:
 		var p := prop_of(String(k))
 		var h := String(_shown(String(k), p)[0])
 		out.append({"key": String(k),
-			"name": String(p.get("name", DeskRows.thing_name(String((DeskLook.THINGS[k] as Dictionary)["label"])))),
+			"name": String(p.get("name", SetThings.thing_name(String((DeskLook.THINGS[k] as Dictionary)["label"])))),
 			"line": library.pictures.size_of(h), "shelf": "desk_things",
 				"tip": String((DeskLook.THINGS[k] as Dictionary)["blurb"]),
 			"picture": library.pictures.image(h) if not h.is_empty() else null})
@@ -304,7 +304,7 @@ func prop_of(key: String) -> Dictionary:
 	var sp := _own(key)
 	if (sp[1] as Dictionary).is_empty():
 		return {}
-	return {"name": DeskRows.thing_name(String((DeskLook.THINGS[key] as Dictionary)["label"])), "thing": sp[1],
+	return {"name": SetThings.thing_name(String((DeskLook.THINGS[key] as Dictionary)["label"])), "thing": sp[1],
 		"materials": sp[2],
 		"hash": String(sp[0])}
 
@@ -365,7 +365,7 @@ func _mat_row() -> Dictionary:
 	var layer := DeskLook.mat_layer(desk.desk_seed())
 	var v := _desk_values()
 	var size := "" if layer.is_empty() else "%d x %d cm" % [roundi(float(layer["size"][0])), roundi(float(layer["size"][1]))]
-	return {"key": "mat", "name": DeskRows.thing_name(String(row["label"])), "line": size, "tip": String(row["blurb"]),
+	return {"key": "mat", "name": SetThings.thing_name(String(row["label"])), "line": size, "tip": String(row["blurb"]),
 		"group": "desk", "picture": null if layer.is_empty() else library.pictures.of_made(DeskMake.mat_hash(v, layer),
 			func() -> Dictionary: return await DeskMake.away(func() -> Dictionary: return DeskMake.mat_made(v, layer))),
 		"verbs": [], "remove_tip": "Take it off the desk. \"+ Add a prop\" sets it out again."}
@@ -510,7 +510,7 @@ func lit() -> Array:
 		var burns := bool(row.get("lit", false)) or Props.flames_written(thing) > 0
 		if burns or bool(row.get("shines", false)) or (thing.get("parts") is Array and Props.has_light(thing["parts"])):
 			out.append({"key": key, "row": key, "burns": burns, "name": key.substr(DeskLook.KEPT.length()) if _kept(key)
-				else DeskRows.thing_name(String(row["label"]))})
+				else SetThings.thing_name(String(row["label"]))})
 	return out
 
 

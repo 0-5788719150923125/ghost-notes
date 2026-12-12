@@ -146,9 +146,12 @@ uniform vec3 page_l;
 uniform vec3 page_r;
 uniform vec3 org_l;
 uniform vec3 org_r;
-// how far each page's paper comes down at the spine, rolling into the binding, from where its flat would meet it
-uniform vec3 dip_l;
-uniform vec3 dip_r;
+// where each page's paper meets the spine, and how it rolls into the binding from there onto its flat ([BookSection]), as
+// seen from the face the piece stands on
+uniform vec3 start_l;
+uniform vec3 start_r;
+uniform vec4 roll_l;
+uniform vec4 roll_r;
 uniform vec3 crease;
 // how far behind a page a piece may stand before it is cut away (the book's units): its foot sits on the page, a hair either
 // side - seen from the page's own side, where the paper hides the rest. Seen from the page's other side (through the turning
@@ -192,8 +195,8 @@ void fragment() {
 	vec3 up_r = normalize(cross(vec3(0.0, 0.0, 1.0), page_r));
 	float least_l = dot(book_eye - org_l, up_l) > 0.0 ? -BEHIND : SHORT;
 	float least_r = dot(book_eye - org_r, up_r) > 0.0 ? -BEHIND : SHORT;
-	if (off_leaf((book_pos - org_l).xy, page_l.xy, up_l.xy, dip_l.xy, 0.0, 0.0) < least_l
-			|| off_leaf((book_pos - org_r).xy, page_r.xy, up_r.xy, dip_r.xy, 0.0, 0.0) < least_r) {
+	if (off_roll((book_pos - start_l).xy, page_l.xy, up_l.xy, roll_l, 0.0) < least_l
+			|| off_roll((book_pos - start_r).xy, page_r.xy, up_r.xy, roll_r, 0.0) < least_r) {
 		discard;
 	}
 	vec4 c = texture(tex, mix(uv_rect.xy, uv_rect.zw, UV));
@@ -240,7 +243,6 @@ var _warmed := -1                # the spread whose next one's pictures are bein
 func mount(st: SubViewport) -> void:
 	# Boards, not paper: a page lies flat to the spine, and passes no more light than its pieces' card does.
 	for leaf: Variant in [book.leaf_l, book.leaf_r, book.leaf_t]:
-		((leaf as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter("lift", 0.0)
 		((leaf as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter("through", THROUGH)
 	_shader = Shader.new()
 	_shader.code = PIECE_SHADER
@@ -585,25 +587,7 @@ func book_page_state(page: int) -> String:
 
 func book_place_leaves() -> void:
 	bound.call(&"_place_leaves_own")
-	_sink_blocks()
 	_place_pieces()
-
-
-## Where a board starts to lie flat past the gutter's dip, and how far under it the page blocks sit: a flat board
-## lies exactly on its block's top (the book's swell keeps its pages off it), so the block stops short of the dip and
-## sits a hair lower, or the two fight for the same surface.
-const BLOCK_FROM := 0.32
-const BLOCK_SINK := 0.004
-
-func _sink_blocks() -> void:
-	var inner := BLOCK_FROM
-	var outer := 0.9925
-	var full: Variant = 0.985 - BookKit.STACK_GAP
-	for st: Variant in [[book.stack_l, -1.0], [book.stack_r, 1.0]]:
-		var m: Node3D = st[0]
-		m.scale.x = (outer - inner) / full
-		m.position.x = float(st[1]) * (inner + outer) * 0.5
-		m.position.y -= BLOCK_SINK
 
 
 ## Stand every piece of the spreads in shot on its pages as they lie this frame: the open spread (its right page the
@@ -622,19 +606,19 @@ func _place_pieces() -> void:
 	var left: Variant = piv.basis * Vector3(-1.0, 0.0, 0.0)
 	var left_at: Variant = piv * Vector3(0.0, yl, 0.0)
 	var leaf := Vector3(cos(a), sin(a), 0.0)
-	var leaf_at := Vector3(0.0, lerpf(yr, yl, k) + 0.003, 0.0)
 	var flat := Vector3(1.0, 0.0, 0.0)
 	var flat_at := Vector3(0.0, yr, 0.0)
-	# (each page's paper comes down to the spine's height there, as the book's leaves roll into the binding: the left with its
-	# half)
-	var spine: float = bound.call(&"spine_height")
-	var left_dip: Variant = piv.basis * Vector3(0.0, spine - yl, 0.0)
-	var leaf_dip := Vector3(0.0, spine - leaf_at.y, 0.0)
-	var flat_dip := Vector3(0.0, spine - yr, 0.0)
+	# (each page's paper comes off the spine where its leaf does and rolls onto its flat as its leaf does, [OpenBook]: the left
+	# with its half; the turning leaf's flat lies off its start by its roll's rise, and its back is the next spread's left page)
+	var left_from: Variant = piv * Vector3(0.0, book.spine_l, 0.0)
+	var leaf_from := Vector3(0.0, book.spine_t, 0.0)
+	var flat_from := Vector3(0.0, book.spine_r, 0.0)
+	var leaf_at := leaf_from + Vector3(-sin(a), cos(a), 0.0) * BookSection.rise(book.roll_t)
 	var views := [[book.spread, left, left_at, leaf if turning else flat, leaf_at if turning else flat_at,
-		left_dip, leaf_dip if turning else flat_dip]]
+		left_from, leaf_from if turning else flat_from, book.roll_l, book.roll_t if turning else book.roll_r]]
 	if turning:
-		views.append([book.turn_to, leaf, leaf_at, flat, flat_at, leaf_dip, flat_dip])
+		views.append([book.turn_to, leaf, leaf_at, flat, flat_at, leaf_from, flat_from, BookSection.turned(book.roll_t),
+			book.roll_r])
 	if book.spread != _warmed:
 		# the next scene's pictures read ahead, so it stands painted as the leaf opens it
 		_warmed = book.spread
@@ -676,8 +660,10 @@ func _stand(m: MeshInstance3D, pc: Dictionary, c: Vector3, view: Array) -> void:
 	mat.set_shader_parameter("org_l", view[2])
 	mat.set_shader_parameter("page_r", (view[3] as Vector3).normalized())
 	mat.set_shader_parameter("org_r", view[4])
-	mat.set_shader_parameter("dip_l", view[5])
-	mat.set_shader_parameter("dip_r", view[6])
+	mat.set_shader_parameter("start_l", view[5])
+	mat.set_shader_parameter("start_r", view[6])
+	mat.set_shader_parameter("roll_l", view[7])
+	mat.set_shader_parameter("roll_r", view[8])
 	mat.set_shader_parameter("crease", c)
 	mat.set_shader_parameter("height", pc["height"])
 	mat.set_shader_parameter("whole", 1.0 if bool(pc["whole"]) else 0.0)

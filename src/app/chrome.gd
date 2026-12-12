@@ -43,11 +43,11 @@ var _dex_shelves: Array = []    # what the Dex opened on its own shows: the libr
 ## which named here would compile before the notes list could show. A row of several is one shelf ([ShelfUnion]): every prop,
 ## kept, seen or a desk's own, in one list.
 const DEX := "res://src/ui/dex_window.gd"
-const DEX_SHELVES := [["res://src/world/library_props.gd", "res://src/legacy/bespoke/desk_things.gd",
+const DEX_SHELVES := [["res://src/world/library_props.gd", "res://src/world/set_things.gd",
 	"res://src/legacy/bespoke/dispatch_props.gd"],
 	"res://src/voice/library_voices.gd", "res://src/voice/delivery_shelf.gd", "res://src/world/environment_section.gd",
 	"res://src/music/sound_shelf.gd", "res://src/legacy/bespoke/sound_class_shelf.gd",
-		"res://src/legacy/bespoke/sticker_shelf.gd",
+		"res://src/world/sticker_shelf.gd",
 	"res://src/world/ornament_shelf.gd", "res://src/world/figure_shelf.gd"]
 const UNION := "res://src/ui/shelf_union.gd"
 ## The figures shelf, left off the Dex where the app does not offer 3D figures ([method FigureLibrary.offered], asked by path).

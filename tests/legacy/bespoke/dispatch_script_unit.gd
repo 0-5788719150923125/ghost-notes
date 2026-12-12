@@ -61,10 +61,22 @@ extends "res://tests/unit_case.gd"
 ## - a text answering the room's reply comes no sooner than the other end could type it (the control: a text answering nothing),
 ##   and the room's reply waits for its own typing on the keypad;
 ## - the grid down, the Environment switched and a film on the terminal ([method _grid_down]);
-## - the flip clock's cards fall as a flap let go, slap down within a fifth of a second and bounce (the control: an even turn
-##   is half way at half its time), the rightmost changed digit first; a digit that stays never flaps.
+## - the flip clock's cards slap down within a fifth of a second (how they fall and bounce: tests/world/faces_check.gd), the
+##   rightmost changed digit first; a digit that stays never flaps.
 ##
 ## Run: a unit of tests/legacy/bespoke/legacy_bespoke_units_check.gd (`-- --only=dispatch_script_unit`)
+
+## The terminal's grid (data/grids/terminal.json): its width and rows, and the first rows of its body, keys and command line.
+var _grid_columns: int:
+	get: return int(TerminalProgram.grid()["columns"])
+var _grid_rows: int:
+	get: return int(TerminalProgram.grid()["rows"])
+var _body_top: int:
+	get: return TextGrid.top(TerminalProgram.grid(), "body")
+var _keys_row: int:
+	get: return TextGrid.top(TerminalProgram.grid(), "keys")
+var _command_row: int:
+	get: return TextGrid.top(TerminalProgram.grid(), "command")
 
 const FIXTURE := "res://tests/fixtures/dispatch_note.md"
 const BROWSING := "res://tests/fixtures/dispatch_browsing.md"
@@ -228,17 +240,17 @@ func _init() -> void:
 	var after := TerminalProgram.at(session["glass"], ops, INF)
 	var rows := TerminalProgram.rows_of(after, cfg)
 	var lines: PackedStringArray = rows["lines"]
-	var pad := " ".repeat((TerminalProgram.COLUMNS - 60) / 2)
-	_ok(lines.size() == TerminalProgram.ROWS and String(lines[0]).begins_with(pad + "COUNCIL")
+	var pad := " ".repeat((_grid_columns - 60) / 2)
+	_ok(lines.size() == _grid_rows and String(lines[0]).begins_with(pad + "COUNCIL")
 		and String(lines[0]).ends_with("RECORD")
 		and String(lines[0]).length() == pad.length() + 60 and (rows["bar"] as Vector2i)
 			== Vector2i(pad.length(), pad.length() + 60)
 		and String(lines[1]).begins_with(pad + "SUBJECT 1 OF 1") and String(lines[1]).ends_with("PAGE 1 OF 1")
 			and String(lines[2]).is_empty()
-		and String(lines[TerminalProgram.BODY_TOP]) == pad + "NAME ........ SUBJECT"
-		and String(lines[TerminalProgram.KEYS_ROW]).begins_with(pad + "L LOG")
-			and String(lines[TerminalProgram.KEYS_ROW]).ends_with("X MENU")
-		and String(lines[TerminalProgram.COMMAND_ROW]) == pad + TerminalProgram.PROMPT,
+		and String(lines[_body_top]) == pad + "NAME ........ SUBJECT"
+		and String(lines[_keys_row]).begins_with(pad + "L LOG")
+			and String(lines[_keys_row]).ends_with("X MENU")
+		and String(lines[_command_row]) == pad + TerminalProgram.PROMPT,
 		"the glass is a fixed screen: title bar, header, body, keys spread across, the command line (%s)"
 			% str(lines).replace("\\n", "/"))
 	_ok((after["kept"] as Dictionary).has("menu") and (after["kept"] as Dictionary).has("matches")
@@ -259,7 +271,7 @@ func _init() -> void:
 		"asleep, it wakes; each command typed a key at a time and entered, then the panel it opens (%d commands, %d panels)"
 			% [cmds.size(), opens.size()])
 	var waited := float(cmds[1]["t"]) - float(ops.filter(func(o: Dictionary) -> bool: return String(o["op"]) == "wait")[0]["t"])
-	var matches_line: Dictionary = ops.filter(func(o: Dictionary) -> bool: return String(o["op"]) == "line" and String(o["text"]).contains("SUBJECT"))[0]
+	var matches_line: Dictionary = ops.filter(func(o: Dictionary) -> bool: return String(o["op"]) == "print" and String(o["text"]).contains("SUBJECT"))[0]
 	var read := float(c3["t"]) - float(matches_line["t"]) - TerminalProgram.LINE_EACH
 	_ok(is_equal_approx(waited, 1.5) and read > TerminalProgram.READ_LEAST - 0.01 and read <= TerminalProgram.READ_MOST + 0.01,
 		"a wait holds what is up as long as it says, in place of the read (the control: with none the panel is read, %.2f s)"
@@ -305,7 +317,7 @@ func _init() -> void:
 	var plain := TerminalProgram.typed(pty["glass"], "ONE.", 4)
 	var after_pick: Dictionary = pacts[pi + 1] if pi + 1 < pacts.size() else {}
 	_ok(TerminalProgram.up(chose)["body"] == TerminalProgram.up(pty["glass"])["body"] and (prows["chosen"] as Vector3i).x
-		== TerminalProgram.BODY_TOP + 2
+		== _body_top + 2
 		and String(half.get("command", "")) == "[" and String(after_pick.get("kind", "")) == "look"
 			and String(after_pick.get("at", "")) == "terminal"
 		and float(after_pick.get("rest", 0.0)) >= TerminalProgram.CHOICE_HOLD
@@ -371,7 +383,7 @@ func _init() -> void:
 	var kty: Dictionary = kacts[_nth(kacts, "type", 0)] if _nth(kacts, "type", 0) >= 0 else {}
 	var kspans: Array = kty.get("spans", [])
 	var kspoken: PackedStringArray = keyed_doc["spoken"]
-	var keyed_ops := (ksess["ops"] as Array).filter(func(o: Dictionary) -> bool: return String(o["op"]) == "key").size()
+	var keyed_ops := (ksess["ops"] as Array).filter(func(o: Dictionary) -> bool: return String(o["op"]) == "type").size()
 	_ok(keyed_ops == 0 and bool(kty.get("theirs", false)) and kspans.size() == 18 and kspoken[int(kspans[0]["word"])] == "there"
 		and int(kspans[0]["c0"]) == 0 and kspoken[int(kspans.back()["word"])] == "angry" and int(kty["to"]) == kspoken.size()
 		and int(kspans.back()["c1"]) < String(kty["text"]).length() and String(keyed_doc["speakable"]).count("bathrobe") == 1,
@@ -386,7 +398,7 @@ func _init() -> void:
 	var stays := func(d: Dictionary) -> bool:
 		var acts: Array = d["actions"]
 		return _nth(acts, "type", 0) < 0 and (acts[_nth(acts, "session", 0)]["ops"] as Array).filter(
-			func(o: Dictionary) -> bool: return String(o["op"]) == "key").size() == 1
+			func(o: Dictionary) -> bool: return String(o["op"]) == "type").size() == 1
 	_ok(stays.call(pictured) and stays.call(other),
 		"the controls: a picture between the block and the paragraph, or a paragraph saying something else, leaves the key: line in the block")
 	# lines drawn onto a panel already up are read before the next key, silently (the controls: a wait: says how long instead;
@@ -400,7 +412,7 @@ func _init() -> void:
 		var shown_by := 0.0
 		var key_t := -1.0
 		for o: Variant in r["ops"]:
-			if String(o["op"]) == "key":
+			if String(o["op"]) == "type":
 				key_t = float(o["t"])
 			elif key_t < 0.0:
 				shown_by = float(o["t"])
@@ -457,7 +469,7 @@ func _init() -> void:
 	var s_op: Dictionary = (s_open["ops"] as Array).filter(func(o: Dictionary) -> bool: return String(o["op"]) == "select")[0]
 	var s_opened: Dictionary = (s_open["ops"] as Array).filter(func(o: Dictionary) -> bool: return String(o["op"]) == "open")[0]
 	var s_presses: PackedFloat32Array = s_op["presses"]
-	var s_pad := (TerminalProgram.COLUMNS - TerminalProgram.WIDTH) / 2
+	var s_pad := (_grid_columns - TerminalProgram.WIDTH) / 2
 	var s_first := TerminalProgram.rows_of(TerminalProgram.at(s_open["glass"], s_open["ops"], s_presses[0] + 0.01),
 		sel["terminal"])
 	var s_on := TerminalProgram.rows_of(TerminalProgram.at(s_open["glass"], s_open["ops"], float(s_op["enter"]) - 0.01),
@@ -467,13 +479,13 @@ func _init() -> void:
 	var s_left := TerminalProgram.rows_of(TerminalProgram.at(s_back["glass"], s_back["ops"], INF), sel["terminal"])
 	_ok(s_presses.size() == 3 and Array(s_op["path"]) == [0, 1, 2, 3] and float(s_op["enter"]) > s_presses[2]
 		and float(s_opened["t"]) > float(s_op["enter"]) and (s_first["chosen"] as Vector3i)
-			== Vector3i(TerminalProgram.BODY_TOP + 1, s_pad, s_pad + 15)
-		and (s_on["chosen"] as Vector3i) == Vector3i(TerminalProgram.BODY_TOP, s_pad + 23, s_pad + 38)
+			== Vector3i(_body_top + 1, s_pad, s_pad + 15)
+		and (s_on["chosen"] as Vector3i) == Vector3i(_body_top, s_pad + 23, s_pad + 38)
 		and String(TerminalProgram.up(s_up)["name"]) == "AGENT 4",
 		"select: a press an item down the first column then the second, the cell in inverse, Enter opening the panel written next (%s, %s)"
 			% [str(s_op["path"]), str(s_on["chosen"])])
 	_ok(Array(s_op2["path"]) == [3, 2, 1] and float(s_op2["enter"]) < 0.0 and (s_left["chosen"] as Vector3i)
-		== Vector3i(TerminalProgram.BODY_TOP + 1, s_pad, s_pad + 15)
+		== Vector3i(_body_top + 1, s_pad, s_pad + 15)
 		and _nth(sacts, "session", 3) < 0 and str(sel["warnings"]).contains("select: no item begins agent 9"),
 		"select: on a kept panel the bar starts where it was left, no Enter with no panel after it; the control: agent 9 is warned of and does nothing (%s, %s)"
 			% [str(s_op2["path"]), str(sel["warnings"])])
@@ -484,7 +496,7 @@ func _init() -> void:
 	var rbody: PackedStringArray = TerminalProgram.up(reopened)["body"]
 	var came_back: Dictionary = (again["ops"] as Array).filter(func(o: Dictionary) -> bool: return String(o["op"]) == "open")[0]
 	var drawing := TerminalProgram.at(again["glass"], again["ops"], float(came_back["t"]) + TerminalProgram.LINE_EACH * 1.5)
-	_ok((again["ops"] as Array).filter(func(o: Dictionary) -> bool: return String(o["op"]) == "set").is_empty()
+	_ok((again["ops"] as Array).filter(func(o: Dictionary) -> bool: return String(o["op"]) == "retype").is_empty()
 		and int(drawing["drawn"]) == 2 and String((TerminalProgram.up(drawing)["body"] as PackedStringArray)[1])
 			== "STATUS ...... LOOSE",
 		"a row set straight after its panel is come back to is there as the panel is drawn, never typed again (%s)"
@@ -492,9 +504,9 @@ func _init() -> void:
 	var watched: Array = DispatchScript.parse("<!-- speaker: Control -->\n\nHi.\n\n```terminal\n> x\npanel: record-1 = RECORD | A\nNAME ........ SUBJECT\n"
 		+ "STATUS ...... CONTAINED\n```\n\nThere.\n\n```terminal\nwait: 1\nset: STATUS ...... LOOSE\n```\n\nNow.\n")["actions"]
 	var changed: Dictionary = watched[_nth(watched, "session", 1)]
-	var set_op: Dictionary = (changed["ops"] as Array).filter(func(o: Dictionary) -> bool: return String(o["op"]) == "set")[0]
+	var set_op: Dictionary = (changed["ops"] as Array).filter(func(o: Dictionary) -> bool: return String(o["op"]) == "retype")[0]
 	var mid_set := TerminalProgram.at(changed["glass"], changed["ops"], float((set_op["back"] as PackedFloat32Array)[2]) + 0.001)
-	var line_op: Dictionary = (again["ops"] as Array).filter(func(o: Dictionary) -> bool: return String(o["op"]) == "line")[0]
+	var line_op: Dictionary = (again["ops"] as Array).filter(func(o: Dictionary) -> bool: return String(o["op"]) == "print")[0]
 	var part := TerminalProgram.at(again["glass"], again["ops"], float(line_op["t"]) + 1.0)
 	var whole := TerminalProgram.at(again["glass"], again["ops"], float(line_op["t"]) + 2.1)
 	_ok(String(reopened["up"]) == "record-1" and rbody.size() == 4 and String(rbody[1]) == "STATUS ...... LOOSE"
@@ -529,8 +541,8 @@ func _init() -> void:
 	var tall_rows: PackedStringArray = TerminalProgram.rows_of(TerminalProgram.at(tall_a["glass"], tall_a["ops"], INF),
 		TerminalProgram.config_of(""))["lines"]
 	var cleared: Dictionary = (tall_d["actions"] as Array)[1]
-	_ok(String(tall_rows[TerminalProgram.BODY_TOP]).strip_edges() == "ROW 4"
-		and String(tall_rows[TerminalProgram.BODY_TOP + 15]).strip_edges() == "ROW 19"
+	_ok(String(tall_rows[_body_top]).strip_edges() == "ROW 4"
+		and String(tall_rows[_body_top + 15]).strip_edges() == "ROW 19"
 		and (TerminalProgram.up(TerminalProgram.at(cleared["glass"], cleared["ops"],
 			INF))["body"] as PackedStringArray).is_empty(),
 		"past sixteen rows the body alone scrolls, and clear empties it")
@@ -586,9 +598,9 @@ func _init() -> void:
 		and not String(hop["text"]).contains("jane"), "a command types its redacted words a key each, hidden (%s, %d keys)"
 			% [str(htyped), hkeys.size()])
 	var wide := "x".repeat(66) + " "
-	var run_lines := TerminalProgram.wrapped(wide + TerminalProgram.redacted("<!-- redact: AB CD EF -->"),
-		TerminalProgram.COLUMNS)
-	var plain_lines := TerminalProgram.wrapped(wide + "AB CD EF", TerminalProgram.COLUMNS)
+	var run_lines := TextGrid.wrapped(wide + TerminalProgram.redacted("<!-- redact: AB CD EF -->"),
+		_grid_columns)
+	var plain_lines := TextGrid.wrapped(wide + "AB CD EF", _grid_columns)
 	_ok(run_lines.size() == 2 and String(TerminalProgram.unredacted(run_lines[1])["text"]) == "AB CD EF"
 		and String(plain_lines[0]).ends_with("AB"),
 		"a redacted run wraps whole (the control: plain, it wraps between its words - %s / %s)"
@@ -786,16 +798,9 @@ func _init() -> void:
 			+ PhonesPart.reply_typing("At the store, by the window.")),
 		"an answer to what was sent waits for the other end to type it (%.1f s; the control, a text answering nothing, %.1f s), and a reply for its own typing (%.1f s)"
 		% [answer_waited, unwaited, float(replied_a[0]["rest"]) if not replied_a.is_empty() else -1.0])
-	# the flip clock's cards: a flap falls faster all the way and slaps down within a fifth of a second, then bounces once off
-	# its stop; the rightmost digit that changes flaps first, each changed one to its left after it
-	var half_way := ClockPart.flap_angle(ClockPart.LAND * 0.5)
-	var landed := ClockPart.flap_angle(ClockPart.LAND)
-	var bounce := ClockPart.flap_angle((ClockPart.LAND + 1.0) * 0.5)
-	_ok(ClockPart.FLAP * ClockPart.LAND <= 0.2 and absf(half_way - PI * 0.25) < 0.01
-		and is_equal_approx(landed, PI)
-		and bounce < PI - 0.05 and is_equal_approx(ClockPart.flap_angle(1.0), PI),
-		"a clock's card falls as a flap let go, slapping down in %.2f s and bouncing off its stop (half its fall it has turned %.0f degrees; the control, an even turn, 90)"
-		% [ClockPart.FLAP * ClockPart.LAND, rad_to_deg(half_way)])
+	# the flip clock's cards: a flap slaps down within a fifth of a second (how it falls and bounces is its face's: faces_check);
+	# the rightmost digit that changes flaps first, each changed one to its left after it
+	_ok(ClockPart.FLAP * ClockPart.LAND <= 0.2, "a clock's card slaps down in %.2f s" % [ClockPart.FLAP * ClockPart.LAND])
 	var all_four := ClockPart.flap_starts("23:59", "00:00")
 	var two := ClockPart.flap_starts("23:39", "23:40")
 	_ok(all_four[3] == 0.0 and all_four[0] > all_four[1] and all_four[1] > all_four[2] and all_four[2] > all_four[3]
@@ -823,7 +828,7 @@ func _progress() -> void:
 	var a: Array = DispatchScript.parse("<!-- speaker: Control -->\n\nHi.\n\n```terminal\n> x\npanel: run = RUN\nwait: 1\n"
 		+ "PULLING AUDIO ............ {2} DONE\nRESULT ....... NONE\nWAITING {2} OK\n```\n\nThere.\n")["actions"]
 	var act: Dictionary = a[_first(a, "session")]
-	var lines: Array = (act["ops"] as Array).filter(func(o: Dictionary) -> bool: return String(o["op"]) == "line")
+	var lines: Array = (act["ops"] as Array).filter(func(o: Dictionary) -> bool: return String(o["op"]) == "print")
 	var shown := func(op: Dictionary, dt: float) -> String:
 		var st := TerminalProgram.at(act["glass"], act["ops"], float(op["t"]) + dt)
 		return String(Array(TerminalProgram.up(st)["body"]).back())

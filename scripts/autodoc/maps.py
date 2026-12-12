@@ -139,7 +139,7 @@ UPWARD: List[Tuple[str, str, List[Tuple[str, str]]]] = []
 # The most scripts and lines each folder of code waiting to be made from data may hold (next/bespoke.md): new work never goes
 # there, so `check_structure` warns of a folder past either number. The script count is lowered as scripts go (it asks); the
 # line cap keeps room, so a fix that touches legacy code is not held up by a line or two.
-LEGACY_MOST: Dict[str, Tuple[int, int]] = {"legacy/bespoke": (147, 83364)}
+LEGACY_MOST: Dict[str, Tuple[int, int]] = {"legacy/bespoke": (135, 80000)}
 
 # What a mounted part is handed, and never names: {script: the folders whose
 # scripts read it only through what they are handed}. A scene, a format and the table are mounted by a show
@@ -151,7 +151,7 @@ HANDED: Dict[str, List[str]] = {
 }
 
 # The scripts in a HANDED folder that are cards a person works, not parts a show mounts: they read the show as the panel does.
-HANDED_CARDS: List[str] = ["legacy/bespoke/animation_rows", "legacy/bespoke/book_hand_rows", "legacy/bespoke/episode_card",
+HANDED_CARDS: List[str] = ["legacy/bespoke/animation_rows", "legacy/bespoke/episode_card",
                            "legacy/bespoke/episode_environment", "legacy/bespoke/letter_rows", "legacy/bespoke/world_rows"]
 
 # The functions a frame runs, by the class they are on (and every class extending it): (class, its frame functions, who calls

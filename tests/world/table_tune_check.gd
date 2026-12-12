@@ -11,7 +11,7 @@ extends "res://tests/check_case.gd"
 ##     out. The control: a show's tune changes the number the table reads;
 ##   - as a form shows them ([method WorkTune.fields] in a [SchemaForm]): a slider per row within its bounds (the control: a row
 ##     with no bound draws none); each offered by the laws it paces (the control: acts that only turn things are offered none);
-##     the Episode card's Pacing rows ([EpisodePacing]) shown while the episode offers a row, a row moved handed back (the
+##     the Episode card's Pacing rows ([OfferedForm]) shown while the episode offers a row, a row moved handed back (the
 ##     control: nothing offered, no rows), looked at again only when told (episode_environment_check follows the acts).
 
 
@@ -68,7 +68,7 @@ func _initialize() -> void:
 	# offered, no rows
 	var offer := Offer.new()
 	offer.offered = WorkTune.fields(["paint"])
-	var pacing := EpisodePacing.new(offer.rows, offer.values, offer.set_value)
+	var pacing := OfferedForm.new(WorkTune.HEAD, offer.rows, offer.values, offer.set_value)
 	root.add_child(pacing)
 	pacing.refresh()
 	_ok(pacing.visible and pacing.row_count() == 3, "the Pacing rows show what is offered (%d rows)" % pacing.row_count())
@@ -76,7 +76,7 @@ func _initialize() -> void:
 		func(m: Dictionary) -> bool: return m["name"] == "_process")
 	_ok(not looks,
 		"...looked at again when its owner says the episode moved, never by a look of its own (no _process)")
-	pacing._form.edited.emit("slow_most", 3.0)
+	pacing.form.edited.emit("slow_most", 3.0)
 	_ok(offer.told.get("slow_most") == 3.0, "a row moved is handed back to the episode")
 	offer.offered = {}
 	pacing.refresh()

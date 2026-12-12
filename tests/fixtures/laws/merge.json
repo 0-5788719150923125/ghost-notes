@@ -1,0 +1,8 @@
+{"label": "Merge",
+	"blurb": "A row of tiles parted into two rows, front and back, then pushed together into one, the rows interleaving in clumps.",
+	"order": "interleave",
+	"terms": [{"name": "row", "formula": "2 * half - 1"},
+		{"name": "out", "formula": "smoothstep(0, 1, clamp(u / 0.2, 0, 1))"},
+		{"name": "go", "formula": "smoothstep(0, 1, clamp((u - 0.2 - 0.4 * at) / 0.4, 0, 1))"},
+		{"name": "mix", "formula": "go"},
+		{"name": "z", "formula": "row * 0.05 * out * (1 - go)"}]}

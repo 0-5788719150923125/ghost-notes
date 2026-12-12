@@ -78,7 +78,7 @@ const SHAPES := {
 	"tuft": "A BRUSH'S HAIRS: a bundle of fine hairs rising from y = 0 (where they leave the ferrule) to their tips, which bend as the brush is pulled and pressed and spring back as it lifts. `kind` round (a soft point), liner (long and fine), flat (a chisel edge, wide across x), fan (spread wide), dome (full and rounded - a blending or powder brush) or bud (a cotton swab's tip: short, dense and rounded, barely bending - it lays no paint, it lifts a small or faint spill of fresh paint); `length` (centimeters out of the ferrule), `width` (across, at the ferrule), `thick` (a flat or fan's thinness), `hairs` (6-140). Build a brush as a group: a `tube` handle, a short `lathe` or `loft` ferrule, and the tuft standing out of it - give the group a free `joint` and `points` {\"tip\": the tuft's end, \"grip\": the handle's} so it can be picked up and painted with. A cotton swab is a thin `tube` stick with a bud tuft at its end, built the same way.",
 	"grains": "LOOSE STUFF, poured and never one piece: sand, salt, sugar, snow, ash, flour, seeds, peppercorns, ground herbs, tea, powder, gravel, beads. Drawn where it lies, `at` inside the vessel that holds it - it fills that vessel's inside from the bottom up to `fill` (0-1 of the way to its rim), capped at 240 grains without enlarging them - or on the cloth or a dish, where it lies in a little heap of `amount` grains (up to 240). `grain`: one grain's size in centimeters (0.1 sugar or flour, drawn as small clumps, to 1 a pea or a bead); its material is its look, and how it behaves - heavy or light, whether it dissolves. An empty receiving vessel needs no grains part: what is poured into it arrives from the source. It is REAL: tipped, its vessel spills it from the mouth and it falls, runs and heaps where it lands, and in a liquid it sinks, floats or dissolves.",
 	"extrude": "an outline raised straight up: trays, tiles, plaques, tablets, boxes, dishes and candles of any plan - a star, a hexagon, a heart. `outline` (polygon with `sides` 3-12, star with `sides` points, circle, rect, heart, lens (pointed at both ends, as a leaf or an eye is) or drop (round behind, pointed in front) - or `points` [[x, z], ...] for any outline, which may go in and out), `size` [width, depth], `height`; optional `taper` 0-0.9 (narrower at the top), `bevel` (centimeters cut off the top edge), `wall` (centimeters: hollow, as a tray or a dish is, its floor as thick as its wall). A wax extrude takes `wick` or `wicks` as a turned candle does.",
-	"face": "A FACE THAT SHOWS SOMETHING: a flat panel, upright, facing the thing's front (+z), placed by its middle - the glass of a screen, a dial's card, a meter's scale, a label, a sticker. `size` [width, height]; `outline` rect, round (a disc or an ellipse - a round scope) or rounded (`round` its corners' radius); `turn` [-90, 0, 0] lays it face up. What it shows is the scene's, handed by the part's `name` (a terminal's `screen`, a radar's `scope`); with nothing handed it is its material - a dark glass, a white card. `lit` 0-1: how much it shines by itself (a screen, a lit dial) rather than by the room's light. `glass`, how a screen shows its picture: `curve` 0-0.3 (a tube's bulge), `lines` 0-1 (scanlines) and `line_count`, `bloom` 0-2 (a phosphor's glow round what is lit), `mono` 0-1 (black and white), `snow` 0-1, `brightness`. `text`: words printed or written on it, set as LETTERING says - a scene may hand it other words by its name, set the same way.",
+	"face": "A FACE THAT SHOWS SOMETHING: a flat panel, upright, facing the thing's front (+z), placed by its middle - the glass of a screen, a dial's card, a meter's scale, a label, a sticker. `size` [width, height]; `outline` rect, round (a disc or an ellipse - a round scope) or rounded (`round` its corners' radius); `turn` [-90, 0, 0] lays it face up. What it shows is the scene's, handed by the part's `name` (a terminal's `screen`, a radar's `scope`); with nothing handed it is its material - a dark glass, a white card. `lit` 0-1: how much it shines by itself (a screen, a lit dial) rather than by the room's light. `glass`, how a screen shows its picture: `curve` 0-0.3 (a tube's bulge), `lines` 0-1 (scanlines) and `line_count`, `bloom` 0-2 (a phosphor's glow round what is lit), `mono` 0-1 (black and white), `snow` 0-1, `brightness`. `text`: words printed or written on it, set as LETTERING says - a scene may hand it other words by its name, set the same way. " + FACE_WRAP,
 }
 
 ## The strands: what a strand can be, and the width it is when none is given (centimeters).
@@ -377,8 +377,10 @@ const TOUCH_MOST := 24
 ## The shapes told otherwise to a set dresser ([method describe]): a face shows what a scene hands it, and a table hands it
 ## nothing - but the words written on it ([constant FACE_WORDS]).
 const SCENE_SHAPES := ["face"]
+## How a face lies on a curved surface, told with it.
+const FACE_WRAP := "ON A CURVED SURFACE it is laid round it by itself, words and all, as paper is wrapped on a jar - a mug's wall, a bottle, a candle, a bowl, a ball: set its middle a hair (0.02 cm) off the surface, turned to face straight out from it there, and write its `size` as it is laid out flat (a band right round a wall 4 cm in radius is 25 cm wide). `wrap` false keeps it a stiff flat card on a round thing (a tag, a nameplate); a lit or glass pane is always stiff, unless `wrap` is true."
 ## A face as a table's agents are told it: a label of words lying on a thing.
-const FACE_WORDS := "WORDS ON A THING, as a flat label: a book's title on its cover or its spine, a bottle's or a jar's label, a tag, a sign, a page's heading, a box's name. `size` [width, height], standing upright facing the thing's front (+z), placed by its middle - `turn` it to lie on the surface it goes on ([-90, 0, 0] face up, on a closed book's cover; [0, 90, 0] facing the thing's right, along a spine) and set it a hair (0.02 cm) proud of that surface, its size within that face; `outline` rect, round or rounded (`round` its corners). `text` the words (a line break with \\n), set as LETTERING says: a typeface, a weight, a size on the face, an ink and an edge - or letters cut from a material, as gilt and embossing are. Its own material is the ground under the words - a paper label, the cover's own leather or cloth so the words seem printed on it. Keep the words few: a title, a name, a word or two."
+const FACE_WORDS := "WORDS ON A THING, as a label: a book's title on its cover or its spine, a bottle's or a jar's label, a tag, a sign, a page's heading, a box's name. `size` [width, height], standing upright facing the thing's front (+z), placed by its middle - `turn` it to lie on the surface it goes on ([-90, 0, 0] face up, on a closed book's cover; [0, 90, 0] facing the thing's right, along a spine) and set it a hair (0.02 cm) proud of that surface, its size within that face; `outline` rect, round or rounded (`round` its corners). `text` the words (a line break with \\n), set as LETTERING says: a typeface, a weight, a size on the face, an ink and an edge - or letters cut from a material, as gilt and embossing are. Its own material is the ground under the words - a paper label, the cover's own leather or cloth so the words seem printed on it. Keep the words few: a title, a name, a word or two. " + FACE_WRAP
 ## A face's outlines; how a screen's glass shows the picture it is handed (each number's range: [constant SHAPES] `face`). Its
 ## words are a [FaceWords].
 const FACE_OUTLINES := ["rect", "round", "rounded"]
@@ -847,6 +849,8 @@ static func _sanitize_part(p: Dictionary, mats: Dictionary, pal: Array) -> Dicti
 				if gd.has(k):
 					glass[k] = _num(gd[k], 0.0, (GLASS[k] as Vector2).x, (GLASS[k] as Vector2).y)
 			out["glass"] = glass
+			if p.has("wrap"):
+				out["wrap"] = _flag(p["wrap"])
 			FaceWords.sanitize(p, out, mats)
 		"bloom":
 			out["petals"] = int(_num(p.get("petals"), 8.0, 3.0, 24.0))
@@ -1489,7 +1493,7 @@ const SHELTER := Vector2(0.05, 0.1)
 ## seen from above), `wicks` (where its flames are lit, in its node's own space: a node made larger carries them), `flames` (how
 ## tall each burns, in candle flames: a part's `flame`), `glows` (each wick's wax material, whose `flame` the table sets as the
 ## flame flickers), `meshes` (every MeshInstance3D in it), `movers` (what moves with the ride and the wind, [method _holder]),
-## `sized` (how much it was made smaller), and what a scene plays ([PropRig]): `faces` (`{name, node, xform, part, words}` - a
+## `sized` (how much it was made smaller), and what a scene plays ([PropRig]): `faces` (`{name, node, xform, part, sheet, words}` - a
 ## face's node stands at its middle, facing +z, its size in its `size` meta) and `lights` (`{name, node, energy}`). [param
 ## materials] are the sanitized materials; [param seed] varies drips, scatter, lumps and the patterns' noise. [param keep]: built
 ## where it was written, neither moved to stand on the origin nor made smaller - a strand draped across the table is laid in the
@@ -1555,6 +1559,10 @@ static func build(thing: Dictionary, materials: Dictionary, seed: int, keep := f
 		if xforms.is_empty():
 			continue
 		rank += 1
+		# (a face lying on a curved surface is bent round it, its words with it)
+		var sheet: SheetWrap = _wrapped(part, xforms[0], leaves) if String(part.shape) == "face" else null
+		if sheet != null:
+			geos = [{"geo": _face(part, sheet)}]
 		if leaf.has("grains"):
 			var gch: Array = leaf["chains"]
 			for ci in xforms.size():
@@ -1685,10 +1693,10 @@ static func build(thing: Dictionary, materials: Dictionary, seed: int, keep := f
 		var first := _holder(ch0[0] if not ch0.is_empty() else [], inner, movers, mover_at, seed, works, room)
 		if String(part.shape) == "face" and not (held_meshes.get(first.get_instance_id(), []) as Array).is_empty():
 			var fmi: MeshInstance3D = (held_meshes[first.get_instance_id()] as Array)[0]
-			var rec := {"name": work_name, "node": fmi, "xform": Transform3D.IDENTITY, "part": part,
+			var rec := {"name": work_name, "node": fmi, "xform": Transform3D.IDENTITY, "part": part, "sheet": sheet,
 				"lettering": _lettering(part, names, surfaces)}
 			if not part.text.is_empty() or not part.foil.is_empty():
-				var label := face_words(part, Transform3D.IDENTITY, materials, hash([seed, work_name, "foil"]))
+				var label := face_words(part, Transform3D.IDENTITY, materials, hash([seed, work_name, "foil"]), sheet)
 				fmi.add_child(label)
 				rec["words"] = label
 				bare_lettering(rec)
@@ -6564,8 +6572,9 @@ static func _extrude_rim(g: Tris, outer: Array, inner: Array, h: float) -> void:
 # --- faces ---------------------------------------------------------------------------------------
 
 ## A FACE: one flat panel facing +z, its middle at its origin, its outline [method face_outline]'s - a fan from the middle, its UV
-## the picture's (u across from its left, v down from its top) so whatever a scene hands it stands upright on it.
-static func _face(p: PropPart) -> Tris:
+## the picture's (u across from its left, v down from its top) so whatever a scene hands it stands upright on it. Laid round a
+## curved surface ([method _wrapped]'s [param sheet]), the same panel bent on it.
+static func _face(p: PropPart, sheet: SheetWrap = null) -> Tris:
 	var s: Vector2 = (p.size as Vector2) * 0.01
 	var g := Tris.new()
 	var ring := face_outline(p)
@@ -6581,7 +6590,61 @@ static func _face(p: PropPart) -> Tris:
 	g.girth = (s.x + s.y) * 100.0
 	g.height = s.y * 100.0
 	g.top = Vector3(0.0, s.y * 0.5, 0.0)
+	if sheet != null:
+		var arrays := sheet.bent(g.v, g.n, g.uv)
+		g.v = arrays[Mesh.ARRAY_VERTEX]
+		g.n = arrays[Mesh.ARRAY_NORMAL]
+		g.uv = arrays[Mesh.ARRAY_TEX_UV]
+		g.uv2 = PackedVector2Array()
+		for t in g.uv:
+			g.uv2.append(Vector2(1.0 - t.y, 0.0))
 	return g
+
+
+## Face [param p], standing at [param xf], laid round the surface it is on: the sheet it is bent on ([SheetWrap]), or null where
+## it stays flat - nothing of [param leaves] right behind its middle ([constant WRAP_REACH]), what is there flat, or `wrap` false.
+## A pane (lit, or glass) is stiff and is laid round nothing unless its `wrap` is true, which also reaches for a surface as far
+## off as half the face is long. It lies on one part, every copy of it, whatever else stands round.
+static func _wrapped(p: PropPart, xf: Transform3D, leaves: Array) -> SheetWrap:
+	var pane := float(p.lit) > 0.0 or not p.glass.is_empty() or not p.light.is_empty()
+	if p.wrap == false or (p.wrap == null and pane) or not p.warp.is_empty() or is_zero_approx(xf.basis.determinant()):
+		return null
+	var size: Vector2 = (p.size as Vector2) * 0.01
+	var reach := maxf(WRAP_REACH, maxf(size.x, size.y) * 0.5) if p.wrap == true else WRAP_REACH
+	var back := xf.affine_inverse()
+	var near := AABB(Vector3.ONE * -reach, Vector3.ONE * reach * 2.0)
+	var under: SheetWrap.Ground = null
+	var middle: Array = []
+	for leaf: Dictionary in leaves:
+		var part: PropPart = leaf["part"]
+		if String(part.shape) in ["face", "tuft", "strand", "grains"] or leaf.has("grains"):
+			continue
+		var by := false
+		for e: Dictionary in leaf["geos"]:
+			var box := _bounds_of(e["geo"])
+			for x: Transform3D in leaf["xforms"]:
+				by = by or near.intersects(back * x * box)
+		if not by:
+			continue
+		var v := PackedVector3Array()
+		var n := PackedVector3Array()
+		for e: Dictionary in leaf["geos"]:
+			var g: Tris = e["geo"]
+			for x: Transform3D in leaf["xforms"]:
+				var to := back * x
+				v.append_array(to * g.v)
+				n.append_array(Transform3D(to.basis.inverse().transposed(), Vector3.ZERO) * g.n)
+		var ground := SheetWrap.Ground.new(v, n)
+		var hit := SheetWrap.rest(ground, reach)
+		if not hit.is_empty() and (middle.is_empty() or (hit[0] as Vector3).z > (middle[0] as Vector3).z):
+			under = ground
+			middle = hit
+	return SheetWrap.on(under, size, middle, WRAP_OFF) if under != null else null
+
+
+## How far behind a face's middle a surface may be for the face to lie on it, and how far off it the face is laid (meters).
+const WRAP_REACH := 0.006
+const WRAP_OFF := 0.0002
 
 
 ## A face's outline (meters, x across and y up from its middle, counterclockwise as its front sees it): a rectangle, an ellipse,
@@ -6609,13 +6672,13 @@ static func face_outline(p: PropPart) -> PackedVector2Array:
 
 ## Words on a face: a [FaceWords] lying on face [param part] as it stands at [param xf] (meters, in the node it hangs in), its
 ## letters cut from the one of [param materials] the face names as its `foil` - its nodes made as it enters the tree, since a
-## thing is built off the tree on a worker.
-static func face_words(part: PropPart, xf: Transform3D, materials := {}, salt := 0) -> FaceWords:
+## thing is built off the tree on a worker. [param sheet] is what the face is laid round, where it is ([method _wrapped]).
+static func face_words(part: PropPart, xf: Transform3D, materials := {}, salt := 0, sheet: SheetWrap = null) -> FaceWords:
 	var foil: Material = null
 	if materials.get(part.foil) is Dictionary:
 		var size: Vector2 = part.size
 		foil = material(materials[part.foil], {}, size.x, size.y, salt)
-	return FaceWords.of(part.to_dict(), xf, foil)
+	return FaceWords.of(part.to_dict(), xf, foil, sheet)
 
 
 ## A face of the material a part beside it is of, neither lit nor glass, is LETTERING ON THAT SURFACE (a title on a book's

@@ -29,9 +29,9 @@ class_name Layout
 ## - `place` ([LayoutPlacer]): things stood one by one, each clear of the ones before it - a strand draped where it is written,
 ##   a thing where its `at` says or nudged to the nearest spot it may stand, room found in its zone with its group, or set on or
 ##   in another thing.
-## - what grows or runs over a surface, each a script the recipe's row names (in legacy/bespoke/ until made from data): the roots
-##   of a hollow ([Roots]), a panel on a monitor arm ([PanelArm]), cables from a panel's sockets ([CableLay]), a printer's paper
-##   and its heap ([PaperFeed]).
+## - what grows or runs over a surface, each a primitive of its own the recipe's row of its key sets: what grows through the space
+##   and across a surface ([Growth], the Dispatch desk's `roots`), a panel on an `arm` ([PanelArm]), cords between things and a
+##   strip folded onto a heap ([CordLay]: the desk's `cables` and `paper`).
 ##
 ## Test: tests/world/layout_unit.gd (the values, a scatter and a pack, each with its control).
 

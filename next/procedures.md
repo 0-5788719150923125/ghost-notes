@@ -24,12 +24,14 @@ Four notations, each an engine that is here already. Nothing else is ever run fo
 | Notation | What it says | Its engine | Built |
 | --- | --- | --- | --- |
 | **Rows** | which, how many, how big, where, what color, which primitive and its numbers | `Data`, `Schema`, a part's `FIELDS` | yes |
-| **A law** | how numbers go over time: ordered named terms, each a `Formula` | `Formula`; `VerbLaws` works the hands' | for one thing; to build: for a group, and stepped |
-| **A hook** | what is drawn at each point: the checked body of one shader function | `Ornaments` (its check, its compile, the renderer's errors told back) | for a surface's relief and texture; to build: a face, a sheet's bend |
+| **A law** | how numbers go: ordered named terms, each a `Formula` | `Formula`, `Terms`; `VerbLaws`, `GroupLaws`, `Sheet` work them | for one thing, a group, stepped, and each point of a sheet |
+| **A hook** | what is drawn at each point: the checked body of one shader function | `Ornaments` (its check, its compile, the renderer's errors told back) | a surface's relief and texture, a face |
 | **A primitive's key** | an algorithm no law or hook can say | a registry row beside its code | one at a time, each earned (below) |
 
 An agent's text is never run as GDScript and never handed to Godot's `Expression`. A law is parsed into `Formula`'s own
-steps; a hook is checked word by word, then compiled by the renderer, which can touch nothing but the pixels it draws.
+steps; a caller that works them many times may compile the steps (`Terms.fast`: numbers, slot indices and the fixed
+functions), and `Terms.closed` holds that source to those. A hook is checked word by word, then compiled by the renderer,
+which can touch nothing but the pixels it draws.
 
 ## A law
 
@@ -56,7 +58,7 @@ slot `to`'s rest by `mix`, then moved and turned by the rest. A name a law leave
 or a constant is, or runs past 60 characters (it is a term waiting for a name); where its `to`s are no reordering; where it
 has more than 64 terms.
 
-**A cut, as a law** (`data/laws/cut.json`; what `DeckShuffle._cut` does in code):
+**A cut, as a law** (`data/laws/cut.json`, as the deck plays it):
 
 ```json
 {"label": "Cut", "blurb": "The top packet is lifted off and set down beside the rest, the rest is put on it, and all of it is drawn back to its place.",
@@ -78,12 +80,15 @@ has more than 64 terms.
 A choice is arithmetic (`step`, `lerp`, `clamp`); a phase is a window of `t` eased by `smoothstep`; a draw is `r1`.
 
 **An order.** A reordering no formula of `i` can say (a riffle's clumps, drawn one after another) is a primitive the law
-names in `order`: it hands the law `to` and its own names (`clump`, `nth`, `at`), and the terms pose from them.
+names in `order`: it hands the law `to` and its own names (`interleave`'s: `half`, `nth`, `at`, `cut`, `longest`), and
+the terms pose from them. An order's and a settle's numbers have ranges; a law may set one inside it, and never takes a
+name either hands.
 
 **Stepped.** A term that reads `was_NAME` (any term's value a step before; at the first step its `starts` value, else 0)
 makes the law stepped: it is worked once at 60 steps a second on a worker, as `WorkPhysics` steps a world, and posed by
 lookup, so a scrub and an export still agree. It may name one primitive in `settle`, worked on every member after each
-step (a `pile`: what lies on what, and so how high). Members times steps times terms has a most; a law past it is refused
+step (a `pile`: what lies on what, and so how high), and once before the first, so the first step reads what lies
+under each member; every later step reads the settle of the step before. Members times steps times terms has a most; a law past it is refused
 saying how much shorter it must be.
 
 ## A hook
@@ -96,7 +101,10 @@ row of `Ornaments.HOOKS`:
 | --- | --- | --- | --- |
 | `ornament`, `texture` | at each point of a surface | the point, its cell, a seed | yes |
 | `face` | at each point of a screen's or a printed face's picture | `uv`, `t` (show time, handed: never the renderer's clock), the thing's states by name, `layer(k, uv)` | to build |
-| `bend` | at each point of a sheet | `uv`, `turn` (0 flat to 1 turned), a seed | to build |
+
+A sheet's bend is no hook: it says where the paper is, not what it looks like, so it is a law worked at each point of the
+sheet (`data/bends/`, `Sheet`): its terms and a line of arcs the engine walks, so paper keeps its length. The renderer works
+it (`Terms.glsl` writes the terms into the shader) and `Sheet.at` works the same on the processor.
 
 A face's letters, pictures and grids are layers the engine draws (rows: which words, where, in which face); the hook
 composes them and draws what moves (a sweep, a fold, a glow). It never reads a texture itself: `layer` does.
@@ -115,7 +123,8 @@ in lines, a grid of letters played from a script, a page fetched and drawn.
 
 This is the line between a notation and a language, and every step in next/migration.md is held to it.
 
-- No statement, loop, array, function definition or recursion written by an agent.
+- No statement, loop, array, function definition or recursion written by an agent, but in a hook: the one place statements
+  are written, and it says only what a point of a surface looks like.
 - No GDScript and no `Expression` from an agent's text.
 - No condition, loop or call written as JSON keys. `data/scenes/` shows where that goes: it has `let`, `if`, `repeat` and
   `when`, and is frozen.

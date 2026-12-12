@@ -15,6 +15,14 @@ var open := 0.0                          # how far the cover is open this frame:
 ## The page blocks as last placed: (left top, left thickness, right top, right thickness), for anything that must sit at a sheet's
 ## height inside one.
 var stack_depth := Vector4.ZERO
+## How each leaf lies this frame ([BookSection]): the left page's, the right page's and the turning leaf's roll off the spine,
+## and how high each meets it (the book's units; the left leaf's in its half's own frame, [member pivot]).
+var roll_l := Vector4.ZERO
+var roll_r := Vector4.ZERO
+var roll_t := Vector4.ZERO
+var spine_l := 0.0
+var spine_r := 0.0
+var spine_t := 0.0
 var cover_sub := ""                      # the note's `subtitle`, set small under the title
 var root3: Node3D                        # the book's world
 var node: Node3D                         # the book itself (desk, case, pages): a format that sets it on another desk scales it
@@ -23,7 +31,7 @@ var cam: Camera3D
 var lamp: SpotLight3D
 var fill: DirectionalLight3D
 var pivot: Node3D                        # hinges the whole left half of the book at the spine
-var stack_l: Node3D                      # the make's page blocks, each a block of the book's own size at scale 1
+var stack_l: Node3D                      # the make's page blocks, each a block of the book's own size at scale 1 (unseen)
 var stack_r: Node3D
 var leaf_l: MeshInstance3D
 var leaf_r: MeshInstance3D

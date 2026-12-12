@@ -17,7 +17,7 @@ class_name DispatchRows
 ## test's, keep their own): the desk's number (`seed`, 0 the note's own file's, [method desk_seed]) - it places the things that
 ## can wander, grows the roots and draws the radar's aircraft, never what the script does - and, set on the Props card
 ## ([DispatchProps]), the makes chosen for its parts (`things`, `{role: choice}`, [PropMakes]), the desk itself (`desk`,
-## [DispatchDesk]), the roots (`roots`, [Roots]), the phones' colors (`phones`, [constant DispatchSet.PHONE_FIELDS]), the
+## [DispatchDesk]), the roots (`roots`, [Growth]), the phones' colors (`phones`, [constant DispatchSet.PHONE_FIELDS]), the
 ## terminal's and the radar's glass colors (`terminal_screen`, `radar_screen`, [constant DispatchSet.TERMINAL_FIELDS], [constant
 ## DispatchSet.RADAR_FIELDS]), the receiver's glows (`receiver_glow`, [constant DispatchSet.RECEIVER_FIELDS]) and the security
 ## monitor's static (`feed_screen`, [constant DispatchSet.FEED_FIELDS]), each `{seed, <its fields set>}` - none, their own.
@@ -26,13 +26,20 @@ class_name DispatchRows
 
 ## Its format's key in [member Format.REGISTRY].
 const KEY := "dispatch"
-## The parts kept as properties and a number, and what each can be told.
-const PARTS := {"desk": DeskMake.FIELDS, "roots": Roots.FIELDS, "phones": DispatchSet.PHONE_FIELDS,
+## The parts kept as properties and a number, and what each can be told (the roots' from their row: [method parts]).
+const PARTS := {"desk": DeskMake.FIELDS, "phones": DispatchSet.PHONE_FIELDS,
 	"terminal_screen": DispatchSet.TERMINAL_FIELDS, "radar_screen": DispatchSet.RADAR_FIELDS,
 		"receiver_glow": DispatchSet.RECEIVER_FIELDS,
 	"feed_screen": DispatchSet.FEED_FIELDS}
 
 signal noted(text: String)
+
+
+## The parts kept as properties and a number ([constant PARTS], the roots' told by their row, [method DispatchSet.roots_row]).
+static func parts() -> Dictionary:
+	var out := PARTS.duplicate()
+	out["roots"] = DispatchSet.roots_row()["told"]
+	return out
 
 var _panel: ReadingPanel = null
 var _seen := ""                  # the note as it was last read ([method _read_again])
@@ -143,7 +150,7 @@ func document() -> Dictionary:
 			pictures[key] = ProjectSettings.globalize_path(path)
 	var out := {"seed": desk_seed(), "things": things().duplicate(true), "pictures": pictures, "clips": clips, "head": _head(),
 		"films": films().duplicate(true), "sounds": SoundEffects.made_in(_body())}
-	for p: Variant in PARTS:
+	for p: Variant in parts():
 		out[p] = part(p)
 	return out
 
@@ -199,21 +206,21 @@ func choose(role: String, choice: Dictionary) -> String:
 	return ""
 
 
-## Part [param name] (a key of [constant PARTS]) as kept: `{seed, <its fields set>}`, {} its own.
+## Part [param name] (a key of [method parts]) as kept: `{seed, <its fields set>}`, {} its own.
 func part(name: String) -> Dictionary:
-	if not PARTS.has(name):
+	if not parts().has(name):
 		return {}
 	# ([DispatchPart]'s row of that name, made safe as it is read)
 	var kept: Variant = _parts_rows.value(KEY, name)
-	return Roll.clean_spec(PARTS[name], kept if kept is Dictionary else {})
+	return Roll.clean_spec(parts()[name], kept if kept is Dictionary else {})
 
 
 ## Part [param name] kept as [param spec] from here ({} its own), made safe: kept in the block and drawn at once while the note
 ## plays. "" done, else why not.
 func set_part(name: String, spec: Dictionary) -> String:
-	if not PARTS.has(name):
+	if not parts().has(name):
 		return "the desk has no such part"
-	_parts_rows.put(KEY, name, Roll.clean_spec(PARTS[name], spec))
+	_parts_rows.put(KEY, name, Roll.clean_spec(parts()[name], spec))
 	_redress_live()
 	return ""
 
@@ -344,7 +351,7 @@ func _redress_live() -> void:
 	if _panel == null or not is_instance_valid(_panel):
 		return
 	var live := {"seed": desk_seed(), "things": things(), "films": _films}
-	for p: Variant in PARTS:
+	for p: Variant in parts():
 		live[p] = part(p)
 	_panel.publish_live("dispatch", live, true)
 

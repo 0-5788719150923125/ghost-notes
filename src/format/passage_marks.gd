@@ -10,7 +10,8 @@ class_name PassageMarks
 ##   <!-- turn: forward -->                the leaf turned by hand, on to the next two pages (`back`: to the two before);
 ##                                          it lies there until the next turn, reading or opening
 ##   <!-- mark: fig tree -->               those words, where they were last read, underlined: they stay underlined
-##   <!-- loved: John 3:16 -->             a passage highlighted from here on, wherever the book lies open to it
+##
+## Any other comment is no mark: it does nothing to the book, and the words round it are said as if it were not there.
 ##
 ## [method read] reads a script: every word it says, which of them are the page's own (the verse and the word of it each is),
 ## where each mark falls among the words said, and what is wrong with it ([member Read.faults], a line each: a reference the
@@ -19,17 +20,17 @@ class_name PassageMarks
 ## Test: tests/format/passage_marks_unit.gd.
 
 ## A pattern finding any of the marks in a comment (what cleans a written passage keeps a comment it finds).
-const EITHER := "<!--\\s*/?\\s*(?:open|read|turn|mark|loved)\\b"
+const EITHER := "<!--\\s*/?\\s*(?:open|read|turn|mark)\\b"
 ## Any comment; a mark: its closing slash, its verb, what follows its colon.
 const COMMENT := "<!--[\\s\\S]*?-->"
-const MARK := "^<!--\\s*(/?)\\s*(open|read|turn|mark|loved)\\s*(?::\\s*([\\s\\S]*?))?\\s*-->$"
+const MARK := "^<!--\\s*(/?)\\s*(open|read|turn|mark)\\s*(?::\\s*([\\s\\S]*?))?\\s*-->$"
 ## What is wrong with a mark, in the words its writer reads (rules/table/study.md).
 const FAULTS := "table/study.fault_"
 ## The most of a passage a fault quotes back (letters).
 const QUOTED_MOST := 900
 
-## A mark as it falls in a script: what it is (`open`, `loved`, `turn`, `mark`, or `read` for each run read) and how many words
-## are said before it. An `open`, a `loved` and a `read` have their verses, first and last; a `turn` its way (1 forward, -1
+## A mark as it falls in a script: what it is (`open`, `turn`, `mark`, or `read` for each run read) and how many words are said
+## before it. An `open` and a `read` have their verses, first and last; a `turn` its way (1 forward, -1
 ## back); a `mark` the verses and the words of them it underlines, first and last.
 class Event:
 	extends RefCounted
@@ -111,7 +112,7 @@ static func read(script: String, text: VerseText, names: Dictionary = {}) -> Rea
 		if closes:
 			continue
 		match verb:
-			"open", "loved", "read":
+			"open", "read":
 				var span := text.find(arg, names)
 				if span.x < 0:
 					out.faults.append(Rules.say(FAULTS + ("no_passage" if not text.is_empty() else "no_text"),

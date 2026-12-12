@@ -106,7 +106,7 @@ const PARTS := {
 	"page_camera": {"label": "Page camera", "script": "res://src/legacy/bespoke/page_camera.gd",
 		"blurb": "The camera on a page someone reads or writes - a book's spread, a pad, a tablet's screen: what the page frames, seen from each page's own angle, wandering, followed by the one follow."},
 	"book_hand": {"label": "Written by hand", "script": "res://src/legacy/bespoke/book_hand_part.gd",
-		"card": "res://src/legacy/bespoke/book_hand_rows.gd",
+		"card": "res://src/reading/format_walk.gd",
 		"blurb": "A book written in a hand: the session's hand, each voice's ink, emphasis underlined, the writing drifting off its rules letter by letter."},
 	"clipped_photos": {"label": "Clipped photos", "script": "res://src/legacy/bespoke/clipped_photos_part.gd",
 		"blurb": "Photos paper-clipped over a book's writing, lifted off while the words under them are read, the clips showing past the page blocks."},

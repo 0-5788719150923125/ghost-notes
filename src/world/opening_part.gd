@@ -5,8 +5,11 @@ class_name OpeningPart
 ## [ShowOpening] says): the show's name over the picture thrown out of focus ([TitleCard], [IntroBlur], the eye's focus pulled in
 ## as the first word comes), and, where it has the whole-show fade (`own_fade`), the world brought up over `fade_up` seconds and
 ## down to black over the outro from the end of the last word ([method Openings.fade_out]). When the words come is the part's that
-## follows them (the format's [method Format.words_followed]); a show that follows no words opens as its intro's hold ends. The
-## name and byline are the document's `title` and `byline`. A format whose opening is its own (or a part of it) says so by
+## follows them (the format's [method Format.words_followed]); a show that follows no words opens as its intro's hold ends. THE
+## NAME STANDS FOR THE WHOLE INTRO: the settle is the voice's rest after it, never seconds taken out of the hold. The
+## name and byline are the document's `title` and `byline`. THE INTRO IS THE TOP'S, AND THE DOCUMENT SAYS WHERE A READING BEGAN:
+## one started part way (a scrub; its `start_words`, `start_index`, `start_time`) opens on the picture, sharp, in every format,
+## with a part following its words or none ([method opens_as]). A format whose opening is its own (or a part of it) says so by
 ## answering `opening_held_at()` (where the settle before it begins). Else the spine's ([SpineState]) has it, and where the close
 ## begins, the focus pull as the black has it and its own blacks over the fades.
 ##
@@ -77,8 +80,7 @@ func owns_bookend() -> bool:
 func bind_captions(subs: Variant) -> bool:
 	_subs = subs
 	_seen = -2
-	if _title != null:
-		_read_document()
+	_read_document()
 	return false
 
 
@@ -147,32 +149,37 @@ var _fade_up := 0.0
 var _own_fade := true
 
 
-## Where the opening's settle begins: the format's own where it holds it (a desk's, a letter's, a table's), else the spine's.
+## Where the opening's settle begins: the format's own where it holds it (a desk's, a letter's, a table's), else the spine's -
+## never before the intro's hold ends ([method ShowFeed.lead]): THE NAME STANDS FOR THE WHOLE INTRO, whatever is placed early.
 func opening_from() -> float:
-	return float(format.asked("opening_held_at", [], spine_st.opening() if spine_st != null else opening()))
+	return maxf(float(format.asked("opening_held_at", [], spine_st.opening() if spine_st != null else opening())),
+		format.feed.lead())
 
 
 ## The focus pull at show time [param now] (0 the intro's blur, 1 sharp).
 func focus_at(now: float) -> float:
 	var w := format.held_words()
 	var at := opening_from()
-	var pull := ShowOpening.pull(ShowOpening.style_of(format.feed.opening, w.midway), now, at, w.heard_n > 0)
+	var pull := ShowOpening.pull(opens_as(), now, at, w.heard_n > 0)
 	return spine_st.pull(now, at) if spine_st != null else pull
 
 
 ## How far up the name is at show time [param now] (0-1).
 func title_alpha_at(now: float) -> float:
 	var w := format.held_words()
-	return ShowOpening.title_alpha(ShowOpening.style_of(format.feed.opening, w.midway), now, opening_from(), w.heard_n > 0)
+	return ShowOpening.title_alpha(opens_as(), now, opening_from(), w.heard_n > 0)
 
 
 ## Where the opening's settle before the first word begins (show time, s): INF until the first word is heard.
 func opening() -> float:
 	var follower := format.held_words().follower
 	if follower == null:
-		# (no words are followed: a show of scenes opens as its intro's hold ends)
+		# (no part follows the words: a settle before the first word the captions hold, never inside the intro's hold; a show
+		# of scenes opens as the hold ends)
 		var lead := format.feed.lead()
-		return lead - Openings.settle(lead)
+		var words := heard_words(_subs)
+		var first := float((words[0] as Dictionary).get("t0", lead)) if not words.is_empty() else lead
+		return maxf(lead, first - Openings.settle(first))
 	if follower.said0.is_empty() or follower.said0[0] == ReadingFollower.NO_TIME:
 		return INF
 	return follower.said0[0] - Openings.settle(follower.said0[0])
@@ -198,5 +205,25 @@ func _read_document() -> void:
 		return
 	_seen = v
 	var d: Dictionary = _subs.get("document") if _subs.get("document") is Dictionary else {}
+	_midway = started_midway(d)
+	if _title == null:
+		return
 	_title.channel = String(d.get("title", ""))
 	_title.byline = String(d.get("byline", ""))
+
+
+## Whether the reading document [param d] tells of began part way (a scrub: its `start_words`, `start_index`, `start_time`).
+static func started_midway(d: Dictionary) -> bool:
+	var sw: Variant = d.get("start_words")
+	return (sw is PackedStringArray and not (sw as PackedStringArray).is_empty()) or int(d.get("start_index", -1)) > 0 \
+		or float(d.get("start_time", 0.0)) > 0.0
+
+
+## The reading began part way: it opens on the picture, sharp, never on the name again ([method opens_as]).
+var _midway := false
+
+
+## How this reading opens ([constant Openings.ROWS]): the note's way from the top, "none" for one begun part way - as the
+## document says it was, whatever part follows the words or none.
+func opens_as() -> String:
+	return ShowOpening.style_of(format.feed.opening, _midway or format.held_words().midway)

@@ -47,7 +47,7 @@ static func for_note(ctx: Dictionary) -> LetterRows:
 		card._panel.walk = Walk.new(card)
 		card._panel.publish = Publish.new(card)
 	# (which desk and its cards' words are the Format card's generic rows, [DeskLookPart]; what is on it the Props card's)
-	card._desk = FormatDesk.rows(ctx, KEY, card.hand_seed)
+	card._desk = DeskRows.on_card(ctx, KEY, card.hand_seed)
 	card._desk.redress.connect(card._redress_live)
 	card._build(doc.doc_path() if doc != null else "")
 	# a note saved elsewhere has its sketches carried there ([method Sketches.carry]): read them there

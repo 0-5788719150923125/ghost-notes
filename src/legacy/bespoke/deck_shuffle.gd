@@ -39,6 +39,8 @@ var shuffle_room := INF
 var jump_room := -1.0
 ## ...and the speed its action is performed at.
 var jump_scale := 1.0
+## The law a kind of move is played by, by its kind (`overhand`, `cut`): its file in data/laws/ where this names none.
+var laws := {}
 ## The fan-out calmed ([constant CALM_HZ]); a test's control turns it off.
 var wash_calm := true
 
@@ -53,22 +55,6 @@ const RUNS := {
 	"cut": {"weight": 2.0, "n": [2, 5], "dur": [1.15, 1.5], "gap": [0.05, 0.25]},
 	"wash": {"weight": 0.9, "n": [1, 1], "dur": [26.0, 32.0], "gap": [0.0, 0.0]},
 }
-## How many packets an overhand pass peels off the held cards.
-const OVERHAND_PACKETS := 5
-## A riffle's cards fall in clumps. The deck is cut near its middle, not at it: RIFFLE_CUT is the spread
-## of the cut (cards, times the square root of the deck - a fair coin's for each card) and how far off
-## the middle it may land (a share of the deck). Each half lets go of its cards from the bottom, the
-## next from either half as likely as the cards it still holds (the Gilbert-Shannon-Reeds model of a
-## riffle) and, past that, from the half that just let go as often as the cards stick: each riffle draws
-## its stickiness from RIFFLE_STICK, so one is neater than the next. A clump is RIFFLE_CLUMP cards at
-## most while the other half still holds some; what is left when one half runs out falls as one. A clump
-## falls together, its cards RIFFLE_STAGGER seconds apart, and the next a beat after it, the beat
-## jittered by RIFFLE_BEAT - so a riffle of 78 lets go about thirty times, not 78 ([constant RUNS]).
-const RIFFLE_CUT := Vector2(0.5, 0.15)
-const RIFFLE_STICK := Vector2(0.2, 0.45)
-const RIFFLE_CLUMP := 7
-const RIFFLE_STAGGER := 0.004
-const RIFFLE_BEAT := Vector2(0.6, 1.4)
 ## The share of the deck that lies the other way round, face down (the share CardDeck.shuffled turns up
 ## reversed). Shuffles carry each card's way with it; the one that ends on top is the way the next card
 ## drawn comes up.
@@ -200,7 +186,9 @@ var _roomy := true                    # a big deck spreads wider ([constant WASH
 var _flip0 := PackedByteArray()
 var _flip_key := ""                  # what [member _flip0] was made for...
 var _flip_moves: Array = []          # ...and the chain of moves it was made on
-var _riffles := {}                   # "seed|n" -> the riffle's plan ([method _riffle_plan])
+var _riffles := {}                   # "seed|dur|n" -> a riffle asked outside the chain ([method riffle])
+var _rests_at: Array[Transform3D] = []   # the deck's slots at rest ([method _rests])...
+var _rests_base := Vector3.INF           # ...where it stood when they were taken
 
 # --- the shuffle ------------------------------------------------------------------------------
 
@@ -221,13 +209,11 @@ func shuffle_xf(i: int, u: float) -> Transform3D:
 func _move_xf(i: int, v: float, m: Dictionary) -> Transform3D:
 	var dur := float(m["dur"])
 	match String(m["kind"]):
-		"riffle":
-			return riffle(i, v, dur, int(m["seed"]))
-		"overhand":
-			return _overhand(i, v, dur, int(m["seed"]))
-		"cut":
-			return _cut(i, v, dur, int(m["seed"]))
+		"riffle", "overhand", "cut":
+			return GroupLaws.pose(_tracks(m), i, v, _rests())
 		"wash":
+			if laws.has("wash"):
+				return GroupLaws.pose(_tracks(m), i, v, _rests())
 			return wash(i, v, m)
 	return format._rest_xf(i)
 
@@ -272,17 +258,10 @@ func _move_goes(m: Dictionary) -> Dictionary:
 	to.resize(n)
 	turned.resize(n)
 	match String(m["kind"]):
-		"riffle":
-			to = _riffle_of(int(m["seed"]))["to"]
-		"overhand":
-			for i in n:
-				to[i] = _overhand_to(i, n).x
-		"cut":
-			var rng := RandomNumberGenerator.new()
-			rng.seed = int(m["seed"])
-			var a := _cut_split(rng, n)
-			for i in n:
-				to[i] = (i - a) if i >= a else (n - a + i)
+		"riffle", "overhand", "cut":
+			to = _tracks(m).to
+		"wash" when laws.has("wash"):
+			to = _tracks(m).to
 		"wash":
 			var plan := _wash_fit(m)
 			var order: Array = plan.get("order", [])
@@ -462,8 +441,14 @@ func plan_moves(seed_value: int) -> void:
 	var table := format.format.part_by("table") if format.format != null else null
 	if table != null and table.get("live_build") == true:
 		for m: Dictionary in moves:
-			if String(m["kind"]) == "wash":
+			if String(m["kind"]) == "wash" and laws.has("wash"):
+				_tracks(m)
+			elif String(m["kind"]) == "wash":
 				_whole(m)
+			elif String(m["kind"]) in ["riffle", "overhand", "cut"]:
+				_tracks(m)
+		if String(format._plan.first_shown().get("kind", "")) == "jumper":
+			_tracks(_riffle_move(hash([format._plan.seed_value, "jumper-riffle"]), CardsPart.JUMP_RIFFLE))
 
 
 ## The room, from the schedule the table poses: the shuffle runs from [param ts] to the first card at
@@ -535,209 +520,68 @@ func move_at(u: float) -> Dictionary:
 	return {}
 
 
-# --- riffle, overhand, cut --------------------------------------------------------------------
+# --- the deck's moves, as laws (data/laws/, [method _tracks]) ---------------------------------
 
-## The riffle of [param seed] for a deck of [param n] ([constant RIFFLE_STICK]): `{cut, to, at, nth,
-## spread}` - the cut (the slots under it go to the left hand), where each slot lands, and for each
-## place it lands in, the share of the drop its clump falls at (0 the first clump, 1 the last) and how
-## many cards of its clump fell before it; and the longest of those, in seconds of stagger. Pure, so a
-## gate reads it without a table.
-static func _riffle_plan(seed: int, n: int) -> Dictionary:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = hash([seed, "riffle"])
-	var to := PackedInt32Array()
-	var at := PackedFloat32Array()
-	var nth := PackedInt32Array()
-	to.resize(n)
-	at.resize(n)
-	nth.resize(n)
-	if n < 2:
-		return {"cut": n, "to": to, "at": at, "nth": nth, "spread": 0.0}
-	var lo := maxi(1, ceili(float(n) * (RIFFLE_CUT.x - RIFFLE_CUT.y)))
-	var hi := maxi(lo, mini(n - 1, floori(float(n) * (RIFFLE_CUT.x + RIFFLE_CUT.y))))
-	var cut := clampi(roundi(float(n) * RIFFLE_CUT.x + rng.randfn(0.0, sqrt(float(n)) * 0.5)), lo, hi)
-	var stick := rng.randf_range(RIFFLE_STICK.x, RIFFLE_STICK.y)
-	var next := [0, cut]            # the slot each half lets go of next, its bottom card
-	var side := -1
-	var clump := -1
-	var firsts := PackedInt32Array()   # per clump, the place its first card lands in
-	for j in n:
-		var held := [cut - int(next[0]), n - int(next[1])]
-		var go := 1 if int(held[0]) == 0 else 0
-		if int(held[0]) > 0 and int(held[1]) > 0:
-			var share := float(held[0]) / float(int(held[0]) + int(held[1]))
-			if side < 0:
-				go = 0 if rng.randf() < share else 1
-			elif j - int(firsts[clump]) >= RIFFLE_CLUMP:
-				go = 1 - side
-			else:
-				var mine := share if side == 0 else 1.0 - share
-				go = side if rng.randf() < stick + (1.0 - stick) * mine else 1 - side
-		if go != side:
-			clump += 1
-			firsts.append(j)
-			side = go
-		to[int(next[go])] = j
-		next[go] = int(next[go]) + 1
-		nth[j] = j - int(firsts[clump])
-	# each clump a beat after the one before, the beats jittered
-	var beats := PackedFloat32Array([0.0])
-	for c in range(1, firsts.size()):
-		beats.append(beats[c - 1] + rng.randf_range(RIFFLE_BEAT.x, RIFFLE_BEAT.y))
-	var last := maxf(beats[beats.size() - 1], 0.0001)
-	var longest := 0
-	for c in firsts.size():
-		var end := int(firsts[c + 1]) if c + 1 < firsts.size() else n
-		for j in range(int(firsts[c]), end):
-			at[j] = beats[c] / last if firsts.size() > 1 else 0.0
-		longest = maxi(longest, end - int(firsts[c]) - 1)
-	return {"cut": cut, "to": to, "at": at, "nth": nth, "spread": RIFFLE_STAGGER * float(longest)}
+## Deck slot [param i] at [param v] seconds into a riffle of [param seed] [param dur] long asked outside the shuffle's chain (a
+## jumper's): the riffle law played as a move of its own, kept by its seed.
+func riffle(i: int, v: float, dur: float, seed: int) -> Transform3D:
+	return GroupLaws.pose(_tracks(_riffle_move(seed, dur)), i, v, _rests())
 
 
-## [method _riffle_plan] for this deck, kept by the move's seed: every card asks it every frame.
-func _riffle_of(seed: int) -> Dictionary:
-	var key := "%d|%d" % [seed, format._plan.deck_n]
+## The deck slot that lands on top in the riffle of [param seed] [param dur] long: the last card to fall, the top of the half
+## that lets go last - which a jumper rides until it springs.
+func riffle_top(seed: int, dur: float) -> int:
+	return _tracks(_riffle_move(seed, dur)).to.find(format._plan.deck_n - 1)
+
+
+## A riffle outside the chain as a move ([method riffle]), the same one each time it is asked.
+func _riffle_move(seed: int, dur: float) -> Dictionary:
+	var key := "%d|%.3f|%d" % [seed, dur, format._plan.deck_n]
 	if not _riffles.has(key):
 		if _riffles.size() > 32:
 			_riffles.clear()
-		_riffles[key] = _riffle_plan(seed, format._plan.deck_n)
+		_riffles[key] = {"kind": "riffle", "dur": dur, "seed": seed}
 	return _riffles[key]
 
 
-## The deck slot that lands on top in the riffle of [param seed]: the last card to fall, the top of
-## the half that lets go last - which a jumper rides until it springs.
-func riffle_top(seed: int) -> int:
-	return (_riffle_of(seed)["to"] as PackedInt32Array).find(format._plan.deck_n - 1)
+## The deck's slots at rest, where it stands now: the rests a law's move blends between ([GroupLaws.pose]).
+func _rests() -> Array[Transform3D]:
+	if _rests_base != format._cur_base or _rests_at.size() != format._plan.deck_n:
+		_rests_base = format._cur_base
+		_rests_at.clear()
+		for slot in format._plan.deck_n:
+			_rests_at.append(format._rest_xf(slot))
+	return _rests_at
 
 
-## Deck slot [param i] at [param v] seconds into the riffle of [param seed], [param dur] long: lifted
-## into its half, held until its clump lets go, fallen onto the cards under it, then squared.
-func riffle(i: int, v: float, dur: float, seed: int) -> Transform3D:
-	var plan := _riffle_of(seed)
-	var cut := int(plan["cut"])
-	var left := i < cut
-	var k := i if left else i - cut
-	var side := -1.0 if left else 1.0
-	var j: int = (plan["to"] as PackedInt32Array)[i]
-	var nth: int = (plan["nth"] as PackedInt32Array)[j]
-	var split_end := 0.5
-	var drop0 := 0.55
-	var drop1 := dur - 0.6
-	var fall := 0.11
-	var held_rot := Basis(Vector3(0, 0, 1), side * deg_to_rad(9.0)) * Basis(Vector3.UP, side * deg_to_rad(6.0))
-	var held := Transform3D(held_rot, format._cur_base
-		+ Vector3(side * 0.052, 0.016 + (float(k) + 0.5) * CardsPart.DECK_T, 0.004))
-	if v < split_end:
-		return format._rest_xf(i).interpolate_with(held, smoothstep(0.0, 1.0, v / split_end))
-	var tj := drop0 + maxf(drop1 - drop0 - float(plan["spread"]), 0.0) * (plan["at"] as PackedFloat32Array)[j] \
-		+ RIFFLE_STAGGER * float(nth)
-	if v < tj:
-		return held
-	# a clump lands as one: its cards share their first card's slip
-	var messy := _messy(j, seed, j - nth)
-	if v < tj + fall:
-		return held.interpolate_with(messy, (v - tj) / fall)
-	var sq := clampf((v - drop1 - fall) / maxf(dur - drop1 - fall, 0.05), 0.0, 1.0)
-	return messy.interpolate_with(format._rest_xf(j), smoothstep(0.0, 1.0, sq))
+## Move [param m]'s law (data/laws/, by its kind) worked for the deck into tables, the first time anything asks and kept on the
+## move: a table built on a worker to be played has them made there ([method plan_moves]).
+func _tracks(m: Dictionary) -> GroupLaws.Tracks:
+	if not m.has("tracks"):
+		var law: Dictionary = laws[m["kind"]] if laws.has(m["kind"]) else Data.read("laws", String(m["kind"]))
+		var given := {"thick": CardsPart.DECK_T}
+		if String(m["kind"]) == "wash":
+			var room := _room()
+			given.merge({"wide": CardsPart.CARD.x, "long": CardsPart.CARD.y, "room_x": room.x, "room_z": room.y})
+		m["tracks"] = GroupLaws.baked(law, format._plan.deck_n, float(m["dur"]), int(m["seed"]), given)
+	return m["tracks"]
 
 
-## Where an overhand shuffle puts slot [param i] of a deck of [param n], and the packet it is peeled off
-## in (-1: not among the held cards, it stays): packets peel off the top of the held cards and land in
-## turn on the deck, the top packet first, so the held cards' order is reversed packet by packet.
-static func _overhand_to(i: int, n: int) -> Vector2i:
-	var k0 := int(n * 0.42)
-	if i < k0:
-		return Vector2i(i, -1)
-	var held_n := n - k0
-	var from_top := n - 1 - i
-	var p := mini(OVERHAND_PACKETS - 1, int(float(from_top) * float(OVERHAND_PACKETS) / float(held_n)))
-	var lo := int(ceil(float(p) * float(held_n) / float(OVERHAND_PACKETS)))
-	var hi := int(ceil(float(p + 1) * float(held_n) / float(OVERHAND_PACKETS)))
-	var in_packet := (n - 1 - lo) - i          # 0 = the packet's top card
-	return Vector2i(k0 + lo + (hi - lo - 1 - in_packet), p)
-
-
-func _overhand(i: int, v: float, dur: float, seed: int) -> Transform3D:
-	var k0 := int(format._plan.deck_n * 0.42)
-	if i < k0:
-		return format._rest_xf(i)
-	var packets := OVERHAND_PACKETS
-	var lift_end := 0.45
-	var casc0 := 0.5
-	var casc1 := dur - 0.45
-	var held := Transform3D(Basis(Vector3.UP, deg_to_rad(-7.0)),
-		format._cur_base + Vector3(0.07, 0.032 + (float(i - k0) + 0.5) * CardsPart.DECK_T, 0.012))
-	if v < lift_end:
-		return format._rest_xf(i).interpolate_with(held, smoothstep(0.0, 1.0, v / lift_end))
-	var to := _overhand_to(i, format._plan.deck_n)
-	var p := to.y
-	var j := to.x
-	var tp := casc0 + (casc1 - casc0) * float(p) / float(packets)
-	var pd := (casc1 - casc0) / float(packets) * 0.85
-	if v < tp:
-		return held
-	var messy := _messy(j, seed)
-	if v < tp + pd:
-		var e := smoothstep(0.0, 1.0, (v - tp) / pd)
-		var xf := held.interpolate_with(messy, e)
-		xf.origin.y += sin(PI * e) * 0.012
-		return xf
-	var sq := clampf((v - casc1) / maxf(dur - casc1, 0.05), 0.0, 1.0)
-	return messy.interpolate_with(format._rest_xf(j), smoothstep(0.0, 1.0, sq))
-
-
-## Where a cut of the move seeded [param rng] (its first draw) is made in a deck of [param n]: the
-## first slot of the packet that is lifted off.
-static func _cut_split(rng: RandomNumberGenerator, n: int) -> int:
-	return rng.randi_range(int(n * 0.3), int(n * 0.7))
-
-
-## A cut, quick enough to be done several times running: the top packet (from a point of the move's
-## own) is lifted off and set down beside the deck, the rest is put on top of it, and the deck is drawn
-## back to its place. Each cut in a run goes to its own side.
-func _cut(i: int, v: float, dur: float, seed: int) -> Transform3D:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = seed
-	var a := _cut_split(rng, format._plan.deck_n)
-	var side := -1.0 if rng.randf() < 0.5 else 1.0
-	var aside := Vector3(side * rng.randf_range(0.08, 0.095), 0.0, rng.randf_range(-0.012, 0.018))
-	var top := i >= a
-	# where each card ends: the old top packet underneath, the old bottom on it
-	var j := (i - a) if top else (format._plan.deck_n - a + i)
-	var out := Vector2(0.0, 0.36) * dur          # the top packet goes aside
-	var over := Vector2(0.4, 0.74) * dur         # the rest goes on top of it
-	var back := Vector2(0.8, 1.0) * dur          # the whole deck back to its place
-	var spot := func(slot: int, off: Vector3) -> Transform3D:
-		var r := format._rest_xf(slot)
-		r.origin += off
-		return r
-	if v >= back.x:
-		var e := smoothstep(0.0, 1.0, (v - back.x) / (back.y - back.x))
-		return (spot.call(j, aside) as Transform3D).interpolate_with(format._rest_xf(j), e)
-	if top:
-		if v < out.x:
-			return format._rest_xf(i)
-		var e := smoothstep(0.0, 1.0, clampf((v - out.x) / (out.y - out.x), 0.0, 1.0))
-		var xf := format._rest_xf(i).interpolate_with(spot.call(j, aside), e)
-		xf.origin.y += sin(PI * e) * 0.022
-		return xf
-	if v < over.x:
-		return format._rest_xf(i)
-	var e2 := smoothstep(0.0, 1.0, clampf((v - over.x) / (over.y - over.x), 0.0, 1.0))
-	var xf2 := format._rest_xf(i).interpolate_with(spot.call(j, aside), e2)
-	xf2.origin.y += sin(PI * e2) * 0.028
-	return xf2
-
-
-## A card just landed on the deck in place [param j], not yet squared - slipped as the card landing in
-## place [param like] is, when it came down stuck to it.
-func _messy(j: int, seed: int, like := -1) -> Transform3D:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = hash([seed, j if like < 0 else like, "messy"])
-	var xf := format._rest_xf(j)
-	xf.origin += Vector3(rng.randf_range(-0.003, 0.003), 0.0, rng.randf_range(-0.003, 0.003))
-	xf.basis = Basis(Vector3.UP, rng.randf_range(-0.07, 0.07)) * xf.basis
-	return xf
+## The room a wash played by a law keeps its cards' middles in, about the deck's place (half its width and depth): the
+## spread as drawn ([constant WASH_ROOMY]), shrunk until nothing standing on the table comes within a card's reach of it.
+func _room() -> Vector2:
+	var roomy := sqrt(maxf(float(format._plan.deck_n) / WASH_ROOMY, 1.0)) if _roomy else 1.0
+	var r := Vector2(0.29, 0.15) * roomy
+	var reach := Vector2(CardsPart.CARD.x, CardsPart.CARD.y).length() * 0.5 + 0.01
+	var off := Vector2(format._plan.mid.x, format._plan.mid.z)
+	var s := 1.0
+	for i in format._things_part.standing.size():
+		var c: Vector2 = format._things_part.standing_c[i] - off
+		var gap := c.length() - format._things_part.standing_r[i] - reach
+		var th := c.angle()
+		var edge := r.x * r.y / sqrt(pow(r.y * cos(th), 2.0) + pow(r.x * sin(th), 2.0))
+		s = minf(s, maxf(gap, 0.0) / edge)
+	return Vector2(clampf(r.x * s, 0.08, 0.5), clampf(r.y * s, 0.05, 0.3))
 
 
 # --- a wash posed, and its flights ------------------------------------------------------------

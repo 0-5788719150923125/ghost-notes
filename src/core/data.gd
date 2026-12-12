@@ -30,6 +30,10 @@ const KINDS := {
 	"cards": {"dir": "res://data/cards", "schema": "res://src/core/facets.gd", "constant": "CARD", "why": "authored"},
 	"sticker_book": {"file": "res://data/figures/sticker_book.json", "schema": "res://src/legacy/bespoke/sticker_poses.gd",
 		"why": "catalog"},
+	"laws": {"dir": "res://data/laws", "schema": "res://src/world/group_laws.gd", "why": "authored"},
+	"bends": {"dir": "res://data/bends", "schema": "res://src/world/sheet.gd", "why": "authored"},
+	"faces": {"dir": "res://data/faces", "schema": "res://src/world/faces.gd", "why": "authored"},
+	"grids": {"dir": "res://data/grids", "schema": "res://src/world/text_grid.gd", "why": "authored"},
 }
 ## Where the words agents read are kept: their files are the catalog `rules` (`group/role`).
 const RULES_DIR := "res://rules"

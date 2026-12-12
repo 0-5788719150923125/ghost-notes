@@ -6,10 +6,10 @@ class_name BookSurface
 ## [constant BookLayout.PAGE]'s width, the right leaf's on past it - in the book's page pixels.
 ##
 ## The pen's way is worked out flat, in meters ([method world]: from the spine, x right and z toward the reader, y up off the
-## page), as a pad's is; [method to_world] lays that onto the book: a point onto the leaf under it, risen as the leaf rises out of
-## the gutter to its page block ([method BoundBookPart.leaf_height]; past the leaf's edge, as high as its edge), and a page as
-## wide as [constant W_M] meters, so a pen of a pad's size writes on it. The pen lying beside it lies on the desk. It reaches the
-## bound book through the format (`the_bound_book`).
+## page), as a pad's is; [method to_world] lays that onto the book: a point onto the leaf's paper as far along it, where the leaf
+## rolls out of the gutter onto its page block ([method BoundBookPart.leaf_point]; past the leaf's edge, as its edge lies), and a
+## page as wide as [constant W_M] meters, so a pen of a pad's size writes on it. The pen lying beside it lies on the desk. It
+## reaches the bound book through the format (`the_bound_book`).
 ##
 ## Test: tests/format/notebook_check.gd.
 
@@ -88,8 +88,7 @@ func to_world(xf: Transform3D) -> Transform3D:
 		return xf
 	var o := xf.origin
 	var x := o.x / W_M
-	var y: float = b.leaf_height(absf(x), x >= 0.0) + o.y / W_M
-	# (a resting leaf reaches a hair past the spine, BoundBookPart.LEAF_SHADER)
-	var local := Transform3D(xf.basis.scaled(Vector3.ONE / W_M), Vector3(x - signf(x) * 0.006, y, o.z / W_M))
+	var on := b.leaf_point(absf(x), x >= 0.0)
+	var local := Transform3D(xf.basis.scaled(Vector3.ONE / W_M), Vector3(signf(x) * on.x, on.y + o.y / W_M, o.z / W_M))
 	var book: Node3D = b.book.node
 	return (book.global_transform if book.is_inside_tree() else book.transform) * local

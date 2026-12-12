@@ -8,6 +8,9 @@ class_name WorkTune
 ## outside a row's bounds is brought inside them and said ([method sanitize]); a key with no row is
 ## said and left out.
 
+## What the rows are called where a person sets them ([OfferedForm], the Episode card's).
+const HEAD := {"label": "Pacing",
+	"blurb": "How this show's hands work at the table. Unset is the default; the table is set with a change the next time it stands."}
 const ROWS := {
 	"slow_most": {"label": "Slowest stroke",
 		"blurb": "How far an act's strokes may be slowed (a share of a hand's pace) before what is left is rests between them.",
@@ -50,7 +53,7 @@ static func sanitize(raw: Variant) -> Dictionary:
 ## The rows as a form's fields ([SchemaForm]): each a number within its bounds - a slider beside its
 ## box - labeled and explained as its row is, with its unit. Given [param laws], only the rows that
 ## pace one of them (each row's `laws`), so a show that paints nothing is offered no brush's
-## (the Episode card's Pacing rows, [EpisodePacing]).
+## (the Episode card's Pacing rows, [OfferedForm]).
 static func fields(laws: Variant = null) -> Dictionary:
 	var out := {}
 	for k: Variant in ROWS:

@@ -65,11 +65,11 @@ const LAWS := {
 			["c", "floor(ph)"],
 			["k", "smoothstep(0, 1, fract(ph))"],
 			["a", "reach * (1 + 0.22 * lerp(noise((c) * 7.31 + s), noise((c + 1) * 7.31 + s), k))"],
-			["e", "0.78 + 0.08 * lerp(noise((c + 120) * 7.31 + s), noise((c + 121) * 7.31 + s), k)"],
+			["oval", "0.78 + 0.08 * lerp(noise((c + 120) * 7.31 + s), noise((c + 121) * 7.31 + s), k)"],
 			["th", "tau * ph"],
 			["tilt", "0.4 * noise(t * 0.11 + s + 17)"],
 			["cu", "cos(th) * a"],
-			["cw", "sin(th) * a * e"],
+			["cw", "sin(th) * a * oval"],
 			["land", "smoothstep(0, lead, t) * (open + (1 - open) * smoothstep(0, tail, d - t))"],
 			["u", "cu * cos(tilt) - cw * sin(tilt) + 0.004 * noise(t * 0.15 + s + 3)"],
 			["w", "cu * sin(tilt) + cw * cos(tilt) + 0.004 * noise(t * 0.17 + s + 4)"],
@@ -204,7 +204,8 @@ const AROUND := 16.0
 const OVER := 9.0
 
 
-## Law [param law]'s terms compiled once: `[[name, code], ...]`; an unknown law or a term that does not read is an error.
+## Law [param law]'s terms compiled once ([method Terms.compile]): `[[name, code], ...]`; an unknown law or a refused term is an
+## error.
 static func compiled(law: String) -> Array:
 	if _compiled.has(law):
 		return _compiled[law]
@@ -212,14 +213,11 @@ static func compiled(law: String) -> Array:
 	if not LAWS.has(law):
 		push_error("VerbLaws: \"%s\" is no law" % law)
 		return out
-	var names := PackedStringArray(NAMES)
-	for term: Variant in (LAWS[law] as Dictionary)["terms"]:
-		var made: Dictionary = Formula.compile(String(term[1]), names)
-		if not bool(made["ok"]):
-			push_error("VerbLaws: %s's %s does not read: %s" % [law, String(term[0]), String(made["error"])])
-			return []
-		out.append([String(term[0]), made["code"]])
-		names.append(String(term[0]))
+	var made := Terms.compile((LAWS[law] as Dictionary)["terms"], PackedStringArray(NAMES))
+	if not bool(made["ok"]):
+		push_error("VerbLaws: %s: %s" % [law, String(made["error"])])
+		return out
+	out = made["code"]
 	_compiled[law] = out
 	return out
 
@@ -254,8 +252,7 @@ static func strokes(seed: int, secs: float, o := {}) -> Dictionary:
 	on.resize(m)
 	for i in m:
 		vars["t"] = minf(float(i) / RATE, secs)
-		for term: Variant in code:
-			vars[String(term[0])] = Formula.run(term[1], vars)
+		Terms.work(code, vars)
 		u[i] = float(vars.get("u", 0.0))
 		w[i] = float(vars.get("w", 0.0))
 		pr[i] = float(vars.get("press", 0.0))

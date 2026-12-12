@@ -20,6 +20,8 @@ extends Node
 ##   how far and why, and each it could not stand.
 ## - `--watch`: parts or things whose names hold any of these words: place (cm), tilt and turn (degrees), whether a hand has it
 ##   and how far off its hand, and what last held it back.
+## - `--law=KIND:PATH`: the deck's moves of that kind (`cut`, `overhand`, `wash`) played by the law in that file; with it each
+##   such move is said with how far its cards went from their rests at most.
 ## - `--acts`: when each act runs, as the schedule placed it. `--plan-as-app` (with `--seek`): after the scrub, the plan made
 ##   again only as the app makes it (the spine's `plan_ahead`), not at every word. `--cards` (after a `--seek`): the table's
 ##   clock, each card action the schedule placed and when, and each card's draw and lay. `--acts-file`: the copy's `acts.json`
@@ -180,6 +182,16 @@ func _run() -> void:
 	subs.document = book
 	var clock := Time.get_ticks_msec()
 	format._key = ""
+	# (`--law=KIND:PATH`: the deck's moves of that kind played by the law in that file, [member DeckShuffle.laws])
+	var law_arg := _arg(args, "law", "")
+	var cards := format.format.part_by("cards") as CardsPart if format.format != null else null
+	if law_arg.contains(":") and cards != null:
+		var kind := law_arg.get_slice(":", 0)
+		var law_path := law_arg.substr(kind.length() + 1)
+		var law: Variant = JSON.parse_string(FileAccess.get_file_as_string(law_path))
+		if law is Dictionary:
+			cards._shuffles.laws[kind] = law
+			print("episode_bake_probe: the deck's %s moves played by %s (%s)" % [kind, law_path, GroupLaws.why_not(law)])
 	# ...played live, the table is built as the app builds it: on a worker, the app drawing meanwhile - each frame it drew said
 	TablePart.away_in_tests = live
 	format._ensure_doc()
@@ -259,6 +271,22 @@ func _run() -> void:
 		WorkActs.of(w).paint.keep_out = false
 	print("episode_bake_probe: %s - %d things, %d works, %d acts, stood in %d ms"
 		% [copy, w.things.size(), w.works.size(), w.acts.size(), Time.get_ticks_msec() - clock])
+	# ...and each move the law plays in the first two minutes, with how far its cards went (`--law`)
+	if law_arg.contains(":") and cards != null:
+		var kind := law_arg.get_slice(":", 0)
+		var deck := cards._shuffles
+		deck.move_at(120.0)
+		print("  the deck's moves: %s" % ", ".join(deck.moves.map(func(m: Dictionary) -> String: return String(m["kind"]))))
+		for m: Dictionary in deck.moves:
+			if String(m["kind"]) != kind or float(m["t0"]) > 120.0:
+				continue
+			var widest := 0.0
+			for k in 13:
+				var u := float(m["t0"]) + float(m["dur"]) * float(k) / 12.0
+				for i in cards._plan.deck_n:
+					widest = maxf(widest, deck.shuffle_xf(i, u).origin.distance_to(cards._rest_xf(i).origin))
+			print("  %s at %.2f s for %.2f s: its cards %.1f cm from their rests at most" % [kind, float(m["t0"]),
+				float(m["dur"]), widest * 100.0])
 	# ...each thing the table moved from where it was written, how far and why (`--placed`: [method TableThings.blueprint])
 	if _arg(args, "placed", "") != "":
 		var bp := format.blueprint()

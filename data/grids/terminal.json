@@ -1,0 +1,10 @@
+{"label": "Terminal",
+	"blurb": "A program's fixed screen: its title and the panel's name, a second line, a body that scrolls, its keys and a command line.",
+	"columns": 70, "rows": 22,
+	"regions": {"title": {"top": 0},
+		"sub": {"top": 1},
+		"body": {"top": 3, "rows": 16},
+		"keys": {"top": 20},
+		"command": {"top": 21}},
+	"fill": {"mark": ".", "least": 2, "wait": 0.35, "end": 0.88, "end_spread": 0.07, "freeze": 0.12, "freeze_more": 7.0,
+		"burst": 0.22}}

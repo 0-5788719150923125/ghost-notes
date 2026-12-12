@@ -2674,7 +2674,7 @@ static func _along(v: Vector3, n: Vector3) -> Vector3:
 # A formula a row writes ([param v]: a number, or text over [param names]) compiled once: its steps for [method Formula.run].
 static func _formula(v: Variant, names: PackedStringArray) -> Array:
 	if v is float or v is int:
-		return [["num", float(v)]]
+		return [[Formula.NUM, float(v)]]
 	var key := hash([str(v), names])
 	_formulas_lock.lock()
 	var got: Variant = _formulas.get(key)
@@ -2684,7 +2684,7 @@ static func _formula(v: Variant, names: PackedStringArray) -> Array:
 	var c := Formula.compile(str(v), names)
 	if not bool(c["ok"]):
 		push_warning("FigureParts: the formula '%s' does not read: %s" % [str(v), c["error"]])
-	var code: Array = c["code"] if bool(c["ok"]) else [["num", 0.0]]
+	var code: Array = c["code"] if bool(c["ok"]) else [[Formula.NUM, 0.0]]
 	_formulas_lock.lock()
 	_formulas[key] = code
 	_formulas_lock.unlock()

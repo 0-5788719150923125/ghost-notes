@@ -13,7 +13,8 @@ extends Node
 ## transparency) for every `<!-- popup: -->`, `--cover <png>` for the cover's picture; `--image a.png,b.png` (and `--popup`) hands
 ## several out in turn, a design's layers by spread, so a turn's two spreads are told apart. The words are timed from what the
 ## voice reads ([method TextWalk.spoken]; the format's walk, [FormatWalk] - the pop-up book's [method PopupPart.voiced] - for the
-## session it plays: the rests it gives the voice in it): no sources, no citations. `--length S` gives the show a length (bookends
+## session it plays: the rests it gives the voice in it), or with `--take <a take's .json>` as that take said them: no sources, no
+## citations. `--length S` gives the show a length (bookends
 ## included) and `--intro S` its intro and `--outro S` its outro, as a take would: the format then sees its end coming (a pop-up
 ## book closes its cover before it); `--focus S` has the picture come into focus over its first S seconds, as the Director draws
 ## it, and `--opening title` (or `blur`) opens it so through its intro ([Openings]; set for the run, never saved). `--design
@@ -39,7 +40,7 @@ extends Node
 ##
 ## `--frame portrait` (or `standard`) shows it in that frame and `--short N` sets its short side in pixels (720): the stage is the
 ## frame's shape, and the book's camera fits what it frames to it. `--track 1` follows the eye over every frame stepped and says
-## the framing's changes as they come (what the framing answers `book_framing_line`), then the camera's numbers - its holds, its
+## when the framing comes close and when it goes wide, then the camera's numbers - its holds, its
 ## moves a minute, its quickest aim, turn, push and eye - and the show audit ([ShowAudit]) of the desk's things against the eye
 ## ([RigSamples]) and of the eye's own motion, taken as a thing in view. `--moments 1` photographs the first turn's moments by
 ## name (`_1_left` to `_8_close`: the left page read, the pan, the right page, the pull out, the spread before the leaf lifts, mid
@@ -83,6 +84,7 @@ var _scene := false    # the set as an agent placing its things sees it ([SceneL
 var _scene_at := -1.0   # ...and through the show's camera this many seconds into the video too (`--scene-at S`)
 var _scene_of := ""    # ...asked about this thing (a name a place is written under)
 var _opening := Openings.DEFAULT    # what the picture does through the intro ([Openings])
+var _take := ""         # a take's .json: its words' times in place of the steady voice's
 var _own := ""          # an episode's own.json: its set's makes stand, from the author's library
 var _things: Variant = null  # what is on the desk (a pop-up book's), as the Props card ticks it
 var _top := {}          # the desk itself as the Props card sets it ([DeskMake])
@@ -132,6 +134,7 @@ func _run() -> void:
 			"--make": _make = args[i + 1]
 			"--stand": _stand = args[i + 1]
 			"--own": _own = args[i + 1]
+			"--take": _take = args[i + 1]
 			"--scene":
 				_scene = true
 				_scene_of = "" if args[i + 1] == "1" else args[i + 1]
@@ -206,7 +209,7 @@ func _run() -> void:
 
 	var subs: Subtitles = preload("res://src/show/subtitles.gd").new()
 	_session = {"seed": format.feed.session_seed(), "hand": format.feed.hand}
-	subs.words = _timeline(body)
+	subs.words = _timeline(body) if _take.is_empty() else _taken(_take)
 	# the voices' inks, as the Generative panel hands them over (book_document)
 	var inks := {}
 	var voices: Variant = ((FrontMatter.read_block(body).data as Dictionary).get("voice", {}) as Dictionary).get("voices", {})
@@ -289,6 +292,7 @@ func _run() -> void:
 		_add_moments(format)
 	_times.sort()
 	for want: Variant in _times:
+		_say_opening(format, float(want))
 		while t < float(want):
 			t += DT
 			Spectrum.virtual_clock = t
@@ -438,6 +442,16 @@ func _timeline(body: String) -> Array:
 		if tail.ends_with(".") or tail.ends_with("?") or tail.ends_with("!"):
 			si += 1
 			t += 0.45
+	return out
+
+
+## A kept take's words, each as it was said.
+func _taken(path: String) -> Array:
+	var got: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	var out: Array = []
+	for w: Variant in (got as Dictionary).get("words", []) if got is Dictionary else []:
+		out.append({"text": String(w["text"]), "t0": float(w["t0"]), "t1": float(w["t1"]), "sentence": int(w["sentence"]),
+			"emph": 0})
 	return out
 
 
@@ -631,15 +645,39 @@ func _follow(format: Format, bk: BoundBookPart, t: float) -> void:
 	_audit_eye.add({"t": t, "things": {"eye": {"kind": "eye", "xf": xf, "box": AABB(Vector3.ONE * -0.01, Vector3.ONE * 0.02),
 		"held": false, "shown": true}}})
 	var framing: BookFramingPart = format.part_by("book_framing")
-	var line := String(framing.call("framing_line")) if framing != null and framing.has_method("framing_line") else ""
+	var shot := framing.page_shot() if framing != null else null
+	var line := _framing_said if shot == null else ("close" if shot.k > 0.75 else "wide" if shot.k < 0.25 else _framing_said)
 	if line != _framing_said:
 		_framing_said = line
-		print("book_look_probe: framing at t=%.2f %s (%s)" % [t, line, bk.debug_line()])
+		print("book_look_probe: framing at t=%.2f %s, %.3f m off (%s)" % [t, line, dist, bk.debug_line()])
 
 
 ## The first turn's moments added to the times photographed, each named: the left page read, the reading crossing to the right
 ## page and half through it, the pull out before the leaf lifts and the spread just before it does, the leaf half over, the push
 ## in after it lies down and the new left page read - from the words' times and the book's turn lead.
+## Where the format's opening stands as show time [param want] is stepped to: when its settle begins, its first word and the
+## acts placed before any word, and how far up the name is at each second up to then.
+func _say_opening(format: Format, want: float) -> void:
+	var op := format.part(OpeningPart) as OpeningPart
+	if op == null or not Openings.blurred(_opening):
+		return
+	var first: PackedStringArray = []
+	var plan := format.act_plan()
+	var acts: Array = plan.get("acts", [])
+	var t0: PackedFloat32Array = plan.get("t0", PackedFloat32Array())
+	for i in mini(acts.size(), t0.size()):
+		if int((acts[i] as Dictionary).get("after", -1)) == 0:
+			first.append("%s at %.2f"
+				% [String((acts[i] as Dictionary).get("verb", (acts[i] as Dictionary).get("act", "?"))), t0[i]])
+	var name: PackedStringArray = []
+	for s in range(0, ceili(want) + 1):
+		name.append("%d s: %.2f" % [s, op.title_alpha_at(float(s))])
+	print(("book_look_probe: the opening before %.1f s - intro %.1f s, its settle from %.2f s, first word at %.2f s, "
+		+ "acts before any word [%s]; the name's alpha %s")
+		% [want, _intro, op.opening_from(), (op.spine_st.word_t0(0) if op.spine_st != null else -1.0), ", ".join(first),
+		", ".join(name)])
+
+
 func _add_moments(format: Format) -> void:
 	var tp: Variant = format.answerer("the_pages")
 	var bk := format.part(BoundBookPart) as BoundBookPart
@@ -651,7 +689,13 @@ func _add_moments(format: Format) -> void:
 	var n: Array = (lay.pages[2] as Dictionary)["words"]
 	if n.is_empty():
 		n = (lay.pages[3] as Dictionary)["words"]
-	if p0.is_empty() or p1.is_empty() or n.is_empty():
+	# (a first spread with a picture for a page: both pages' moments are its written page's)
+	if p0.is_empty():
+		p0 = p1
+	if p1.is_empty():
+		p1 = p0
+	if p0.is_empty() or n.is_empty():
+		print("book_look_probe: no first turn to photograph (the first spread or the one after it has no words)")
 		return
 	var said: Dictionary = tp.pages.lay_t0
 	var lift := float(said.get(int(n[0]), 0.0)) - float(bk._turn_lead())

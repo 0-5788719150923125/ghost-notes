@@ -16,12 +16,16 @@ const FIELDS := {
 		"blurb": "Each state by the act and mark that set it -> its row ([constant STATE]): its role, the feed, the words it may be said in and each one's value, when and how it changes, what is heard and looked at."},
 }
 
-## A state's row. `values` is required: each word it may be said in -> its value, `*` any other word.
+## A state's row: `values` (each word it may be said in -> its value, `*` any other word) or `from` (a field of its act its value
+## is read from), one at least.
 const STATE := {"type": "record", "fields": {
 	"role": {"type": "ref", "to": "roles", "default": "",
 		"blurb": "The thing it is fed to, heard from and looked at ([method Format.where]); the state's own key where empty."},
 	"feed": {"type": "key", "default": "", "blurb": "The name its value is fed to its role by; nothing is fed where empty."},
-	"values": {"type": "map", "of": {"type": "signed"}, "required": true, "blurb": "Each word -> its value."},
+	"values": {"type": "map", "of": {"type": "signed"}, "default": {}, "blurb": "Each word -> its value."},
+	"from": {"type": "key", "default": "",
+		"blurb": "A field of its act its value is read from (a bearing, a time), times `scale`; its word's value where empty."},
+	"scale": {"type": "number", "default": 1.0, "blurb": "What `from`'s number is multiplied by."},
 	"rest": {"type": "text", "default": "", "blurb": "The word it stands at before any act (the first of `values` where empty)."},
 	"at": {"type": "seconds", "default": 0.0, "blurb": "How far into its act it changes (at speed 1)."},
 	"fade": {"type": "seconds", "default": 0.1, "blurb": "How long it takes to change."},
@@ -55,6 +59,8 @@ class State:
 	var role := ""
 	var feed := ""
 	var values := {}
+	var from := ""
+	var scale := 1.0
 	var rest := 0.0
 	var at := 0.0
 	var fade := 0.1
@@ -116,11 +122,12 @@ func _take_settings() -> void:
 
 
 ## Row [param row] of state [param key] as a [State], its row's defaults under it ([constant STATE]); null (said) where it
-## names no values. A field the row has not is the definition's check's ([method Format.problems]).
+## names neither values nor a field to read. A field the row has not is the definition's check's ([method Format.problems]).
 static func compile(key: String, given: Dictionary) -> State:
 	var row: Dictionary = Schema.filled(given, STATE)
 	var values: Variant = row.get("values", {})
-	if not (values is Dictionary) or (values as Dictionary).is_empty():
+	var from := String(row.get("from", ""))
+	if not (values is Dictionary) or ((values as Dictionary).is_empty() and from.is_empty()):
 		push_error("StatesPart: state '%s' names no values" % key)
 		return null
 	var s := State.new()
@@ -128,8 +135,12 @@ static func compile(key: String, given: Dictionary) -> State:
 	s.role = String(row["role"]) if not String(row["role"]).is_empty() else key
 	s.feed = String(row["feed"])
 	s.values = values
+	s.from = from
+	s.scale = float(row["scale"])
 	var rest := String(row["rest"])
-	s.rest = s.value_of(rest if not rest.is_empty() else String((values as Dictionary).keys()[0]))
+	var first := String((values as Dictionary).keys()[0]) if not (values as Dictionary).is_empty() else ""
+	s.rest = s.value_of(rest if not rest.is_empty() else first) if not (values as Dictionary).is_empty() else \
+		(rest.to_float() if rest.is_valid_float() else 0.0)
 	if is_nan(s.rest):
 		s.rest = 0.0
 	s.at = float(row["at"])
@@ -160,7 +171,8 @@ func _index() -> void:
 	index_acts(_by_kind, format.held_plan().acts if format != null else [])
 
 
-## Each state of [param by_kind] (an act's kind -> its [State]) told which of [param acts] change it, and to what.
+## Each state of [param by_kind] (an act's kind -> its [State]) told which of [param acts] change it, and to what: its word's
+## value, or the number in the act's field its row reads (`from`).
 static func index_acts(by_kind: Dictionary, acts: Array) -> void:
 	for k: Variant in by_kind:
 		var st: State = by_kind[k]
@@ -173,12 +185,21 @@ static func index_acts(by_kind: Dictionary, acts: Array) -> void:
 		if s == null:
 			continue
 		var w := String(a.get("said", ""))
-		var v := s.value_of(w)
+		var v := s.value_of(w) if s.from.is_empty() else _number(a.get(s.from), s.scale)
 		if is_nan(v):
 			continue
 		s.acts.append(i)
 		s.targets.append(v)
 		s.words.append(w)
+
+
+## [param v], a field of an act, as a state's number times [param scale]: NAN where it is none.
+static func _number(v: Variant, scale: float) -> float:
+	if v is float or v is int:
+		return float(v) * scale
+	if v is String and (v as String).is_valid_float():
+		return (v as String).to_float() * scale
+	return NAN
 
 
 func _ready_states() -> void:

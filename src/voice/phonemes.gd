@@ -192,7 +192,8 @@ const FUNCTION_WORDS := [
 
 ## Expand a paragraph into sentences of timed-ready words. Returns an Array of sentences; each sentence
 ## is an Array of word Dictionaries:
-## `{text, phones: [String], stressed: bool, pause_after: "none"|"comma"|"stop"}`.
+## `{text, phones: [String], stressed: bool, pause_after: "none"|"comma"|"stop"}`, with `line` and `para`, the lines and the
+## blank lines before it in [param text] (a sentence's paragraph is its first word's, [method ReadingPlan.place]).
 ## `[K AE T]` bracket groups pass through as literal phonemes (shown as the bracketed text in subtitles); a word in
 ## [param said] (a script's `say:` marks, [method said_as]) is said with its own phonemes and shown as written.
 static func parse(text: String, said := {}) -> Array:
@@ -219,6 +220,9 @@ static func parse(text: String, said := {}) -> Array:
 	var dv_new: Array = []
 	# Hesitation sentinels peeled off the current token, not yet given to a word.
 	var hold_acc := {"lead": 0, "tail": 0, "count": 0, "carry": 0}
+	var line := 0
+	var para := 0
+	var counted := 0                 # how far into the text its lines are counted
 	for ti in toks.size():
 		var token: String = toks[ti]
 		# peel the sentinels first, before anything reads the token: the dictionary must not see them
@@ -270,6 +274,11 @@ static func parse(text: String, said := {}) -> Array:
 		# first token of a run carries the source and the rest nothing to draw. `src_span` groups them
 		# so a subtitle spans the run's whole duration.
 		var start: int = tok_at[ti] if ti < tok_at.size() else -1
+		if start > counted:
+			var broken := breaks(text, counted, start)
+			line += broken.x
+			para += broken.y
+			counted = start
 		var in_span := -1
 		var span_src := ""
 		while span_at < spans.size():
@@ -284,6 +293,8 @@ static func parse(text: String, said := {}) -> Array:
 		if token.begins_with("["):
 			var lit := _literal_word(token)
 			lit["emph"] = emph
+			lit["line"] = line
+			lit["para"] = para
 			_delivered(lit, dv, dv_new)
 			words.append(lit)
 			continue
@@ -315,7 +326,7 @@ static func parse(text: String, said := {}) -> Array:
 		if bare.begins_with("%"):
 			words.append({"text": "…", "display": "…", "phones": ["AH", "M"],
 				"stressed": false, "pause_after": pause, "punct": punct, "hesit": true,
-				"emph": emph})
+				"emph": emph, "line": line, "para": para})
 			_delivered(words[words.size() - 1], dv, dv_new)
 			if pause == "stop" and words.size() > 0 and _ends_sentence(toks, ti):
 				sentences.append(words)
@@ -381,6 +392,8 @@ static func parse(text: String, said := {}) -> Array:
 					"pause_after": pause,
 					"punct": punct,
 					"emph": emph,
+					"line": line,
+					"para": para,
 				}
 				# a capital "A" inside a sentence is the letter: the article is only capitalized where a
 				# sentence starts, and read as the article it comes out a clipped schwa. Pinned as `literal`
@@ -408,6 +421,22 @@ static func parse(text: String, said := {}) -> Array:
 		sentences.append(words)
 	_pin_words(sentences)
 	return sentences
+
+
+## The line breaks in [param text] from [param from] up to [param to] (x), and the blank lines among them, a run of them one (y).
+static func breaks(text: String, from: int, to: int) -> Vector2i:
+	var out := Vector2i.ZERO
+	var run := 0
+	for i in range(from, to):
+		var c := text[i]
+		if c == "\n":
+			out.x += 1
+			run += 1
+			if run == 2:
+				out.y += 1
+		elif c != " " and c != "\t" and c != "\r":
+			run = 0
+	return out
 
 
 ## Whether [param token] carries any sentinel ([constant TextNorm.SENTINELS]).

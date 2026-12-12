@@ -244,7 +244,7 @@ static func wants_of(parsed: Dictionary, source: String) -> Dictionary:
 
 
 ## The makes a document's [param dispatch] chooses for the desk's parts: `{role: choice}` ([DispatchProps], [PropMakes]) - and,
-## where it keeps them otherwise than its own, the desk itself (`desk`, [DispatchDesk]), the roots (`roots`, [Roots]), the
+## where it keeps them otherwise than its own, the desk itself (`desk`, [DispatchDesk]), the roots (`roots`, [Growth]), the
 ## phones' colors (`phones`, [constant DispatchSet.PHONE_FIELDS]), the terminal's and the radar's glass colors (`terminal_screen`,
 ## `radar_screen`, [constant DispatchSet.TERMINAL_FIELDS], [constant DispatchSet.RADAR_FIELDS]), the receiver's glows
 ## (`receiver_glow`, [constant DispatchSet.RECEIVER_FIELDS]) and the security monitor's static (`feed_screen`, [constant
@@ -255,7 +255,7 @@ static func makes_of(dispatch: Dictionary) -> Dictionary:
 	for role: Variant in things:
 		if PropMakes.valid_for(String(role), things[role]) and not (things[role] as Dictionary).is_empty():
 			out[String(role)] = (things[role] as Dictionary).duplicate(true)
-	var parts := DispatchRows.PARTS
+	var parts := DispatchRows.parts()
 	for part: Variant in parts:
 		var spec := Roll.clean_spec(parts[part], dispatch.get(part))
 		if not spec.is_empty():

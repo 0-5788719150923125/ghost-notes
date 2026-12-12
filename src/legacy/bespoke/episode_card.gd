@@ -75,7 +75,7 @@ var _source_window: SourceWindow = null    # ✎'s window, made the first time a
 var _tune := {}                     # the show's `tune:` ([WorkTune]), as its block tells it - {} for none
 var _laws_seen := "-"               # the episode and acts the laws below were read from ([method pacing_rows])
 var _laws_now: Array = []
-var _pacing: EpisodePacing          # the Pacing rows, looked at again as the episode moves ([method _episode_moved])
+var _pacing: OfferedForm           # the Pacing rows, looked at again as the episode moves ([method _episode_moved])
 var _moving := false                # a file of the episode changed, and it is told it moved at the end of the frame
 var _taking := false                # the voice's take being made ([method _make_take])
 var _taking_dir := ""                # ...of the episode in this folder
@@ -318,7 +318,7 @@ class Bed extends ReadingBed:
 		return under.gain_db() if under != null else 0.0
 
 
-## What the episode is paced by (its Pacing rows, [EpisodePacing]): the numbers that pace the laws its acts use ([method
+## What the episode is paced by (its Pacing rows, [OfferedForm]): the numbers that pace the laws its acts use ([method
 ## WorkTune.fields]: a show that paints nothing is offered no brush's), told in the show's block (`tune:`). The laws are read
 ## again only when the acts change.
 func pacing_rows() -> Dictionary:
@@ -938,7 +938,7 @@ func _build() -> void:
 		# no draw, reversals or jumpers knobs: the producer chooses them from the brief - how many cards in the plan's spread, the
 		# rest in its staging ([constant TableLook.REVERSALS], `jumpers`)
 	# What the show's hands are paced by at the table: only the numbers its acts use, and nothing while it has none
-	_pacing = EpisodePacing.new(pacing_rows, func() -> Dictionary: return _tune.duplicate(), set_tune)
+	_pacing = OfferedForm.new(WorkTune.HEAD, pacing_rows, func() -> Dictionary: return _tune.duplicate(), set_tune)
 	box.add_child(_pacing)
 
 

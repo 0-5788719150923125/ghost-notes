@@ -8,8 +8,8 @@ class_name BoundBookPart
 ## Real 3D: the stage SubViewport has a world of its own, the definition's [WorldPart] (its root, environment and eye, the lens
 ## long: a wide one stood close makes every downstroke converge on one vanishing point, so roman type leans like italics toward
 ## the frame's edges), so the book is geometry in it: a lamp, a desk, the book, and three leaves (the left page, the right page,
-## and the one being turned), each leaf a subdivided plane bent by `LEAF_SHADER` into the gutter curve and, while turning, rolled
-## over the spine with a curl.
+## and the one being turned), each leaf a subdivided plane bent by `LEAF_SHADER` along its roll into the binding and, while
+## turning, swung over the spine with a curl.
 ##
 ## THE BOOK IS A PROP IN A ROLE ([PropMakes], its `role`: `bound_book` a clothbound book, `composition_book` a composition book's
 ## marbled boards and taped spine; the same make a desk's books lie closed as, [BookMake]), its make chosen on the note's Props
@@ -19,13 +19,16 @@ class_name BoundBookPart
 ## stand, its left edge the spine. What lies left of the spine hangs off one pivot there, folded over the right half while the
 ## book is closed. THE BOARDS ARE ONE CASE, BOUND AT THE SPINE ([method case_spine], [method _place_case]): a spine panel of the
 ## make's own cloth as wide as the shut book is thick, hinged to both boards - upright across the book's back while it is shut,
-## its title along it, flat under the gutter while it lies open, each board that half its width out from the spine. Its `block
-## left` and `block right` are the page blocks, each made a block of the book's own size that the surface thickens on the read
-## side as the chapter goes by ([method _place_leaves_own]). THE BOOK WEARS ITS MAKE AS WRITTEN, as the Props card pictures it:
-## its cloth is the make's, changed by choosing or refining the book there, never by the session. THE COVER IS THE MAKE'S: the
-## title is said on its `title` face, the author on its `author` and the subtitle on its `subtitle` where it has one ([method
-## _say_cover], [method PropRig.say]), each in that face's own lettering ([FaceWords]: its typeface, size, ink, rim or foil) -
-## in a hand's font where a part gives one ([member OpenBook.cover_font]) - and the title along the spine as its face letters it.
+## its title along it, flat under the gutter while it lies open, each board that half its width out from the spine - as wide as
+## the book's blocks are thick together ([method _fit_case]). THE PAGES LIE AS A BOUND BOOK'S DO ([BookSection]): the blocks
+## thicken on the read side as the chapter goes by, both open pages come off the spine at one height and roll onto their own block
+## by their paper's own length, and each block is built in section under its page ([method fill_blocks]) in the look of the make's
+## `block left` and `block right`, its fore-edge the ramp its fanned leaves end on. THE BOOK WEARS ITS MAKE AS WRITTEN, as the
+## Props card pictures it: its cloth is the make's, changed by choosing or refining the book there, never by the session. THE
+## COVER IS THE MAKE'S: the title is said on its `title` face, the author on its `author` and the subtitle on its `subtitle` where
+## it has one ([method _say_cover], [method PropRig.say]), each in that face's own lettering ([FaceWords]: its typeface, size,
+## ink, rim or foil) - in a hand's font where a part gives one ([member OpenBook.cover_font]) - and the title along the spine as
+## its face letters it.
 ##
 ## A cover painted for the chapter (`<!-- image (cover): -->`, [member BookLayout.cover], or a format's own, [method fit_cover])
 ## is a plate on the front board, under the words: on the make's `cover` face where it has one, else on the board between its
@@ -73,10 +76,10 @@ uniform sampler2D back : source_color, filter_linear, repeat_disable;
 uniform float side = 1.0;
 uniform float angle = 0.0;
 uniform float curl = 0.0;
-uniform float lift = 0.05;
-uniform float base_y = 0.0;
-// Where every leaf meets the spine. A leaf rises from here to its own stack (base_y) across the
-// gutter, so both pages dip into ONE gutter however unevenly the book is read - see _place_leaves.
+// How the leaf comes off the spine onto its block ([BookSection]: it leaves at roll.x off its flat, turns to roll.y over roll.z
+// of its length and back to flat over roll.w), and how high it meets the spine: both pages of a book lying open at ONE height
+// however unevenly it is read - see _place_leaves.
+uniform vec4 roll = vec4(0.0);
 uniform float spine_y = 0.0;
 uniform float page_h = 1.5;
 uniform float has_back = 0.0;
@@ -96,71 +99,15 @@ uniform sampler2D front_glow : hint_default_transparent, filter_linear, repeat_d
 uniform sampler2D back_glow : hint_default_transparent, filter_linear, repeat_disable;
 uniform float glow = 0.2;
 varying float own_hue;
-// The leaf turning over this one while one turns: which side of it this leaf lies on (-1 behind it, the page it rose from; 1
-// before its face, the page it lands on; 0 while none turns, and on the turning leaf itself) and its (angle, curl, lift, base_y).
-// Where the two roll into the binding together this leaf is never seen through it ([method _place_leaves_own]).
-uniform float turning_side = 0.0;
-uniform vec4 turning_leaf = vec4(0.0);
-// how far behind the turning leaf this one is cut away already (page widths, [constant LEAF_NEAR]): more than a leaf's sheet
-// strays from its curve, so nothing of it is left standing through the other's sheet
-const float NEAR = 0.0004;
-// where this point of the leaf is in the book, (across, up)
-varying vec2 book_at;
 
-// The leaf's center line, arc length s from the spine, as (across, up): it leaves the spine
-// at `angle` and bends by `curl` along its width, then the gutter swell is added along its
-// own normal so a resting page still rises out of the spine.
-vec2 profile(float s) {
-	vec2 l = leaf_line(s, curl, lift);
-	return vec2(l.x * cos(angle) - l.y * sin(angle), l.x * sin(angle) + l.y * cos(angle));
-}
-
-// how many steps the roll's length is measured in
-const int ROLL_STEPS = 16;
-
-// The roll's length, a step's share each: a quarter of an ellipse CURL_INTO across and as tall as the leaf's block stands over
-// the spine.
-float roll_whole() {
-	float tall = abs(base_y - spine_y);
-	float whole = 0.0;
-	for (int i = 0; i < ROLL_STEPS; i++) {
-		float u = (float(i) + 0.5) / float(ROLL_STEPS) * 1.5707963;
-		whole += length(vec2(CURL_INTO * sin(u), tall * cos(u)));
-	}
-	return whole;
-}
-
-// The paper rolling into the binding: met upright at the spine, out to flat over CURL_INTO, a quarter of an ellipse as tall as the
-// leaf's block stands over the spine - never a sharp V at the seam. Where the sheet's point s from the spine lies across it (0
-// the spine, 1 where it lies flat), evenly along the roll's length. WHAT IS PRINTED THERE IS ANOTHER MATTER: the roll of a thick
-// block is longer than the paper that lies flat over it, so the print is laid by the paper's own length (vertex, `printed`).
-float roll_at(float s) {
-	float want = clamp(s / CURL_INTO, 0.0, 1.0);
-	float tall = abs(base_y - spine_y);
-	float whole = roll_whole();
-	float goal = want * whole;
-	float run = 0.0;
-	for (int i = 0; i < ROLL_STEPS; i++) {
-		float u = (float(i) + 0.5) / float(ROLL_STEPS) * 1.5707963;
-		float d = length(vec2(CURL_INTO * sin(u), tall * cos(u)));
-		if (run + d >= goal) {
-			return 1.0 - cos((float(i) + (goal - run) / max(d, 1e-6)) / float(ROLL_STEPS) * 1.5707963);
-		}
-		run += d;
-	}
-	return 1.0;
-}
-
-// Where the paper s from the spine lies, (across, up): its center line rolled into the binding ([method leaf_rise] is the roll's
-// height, line for line). Both leaves reach a hair past the spine, so no crack ever opens between them for the cloth to show
-// through. ALONG THE LEAF'S OWN DIRECTION at the spine, not along world x: a turning leaf that has swung over is flipped, and a
-// world-x overlap put its landed text 0.012 to the side of the flat page that takes over from it - the text jumped as every turn
-// finished.
+// Where the paper s along the leaf from the spine lies, (across, up): its line ([LeafLine]'s roll_line - the paper's own length,
+// so what is printed on it is nowhere stretched) swung about the spine by `angle`. Both leaves reach a hair past the spine, so
+// no crack ever opens between them for the cloth to show through - ALONG THE LEAF'S OWN FLAT, not along world x: a turning leaf
+// that has swung over is flipped, and a world-x overlap puts its landed text to the side of the flat page that takes over from
+// it.
 vec2 leaf_at(float s) {
-	float g = s < CURL_INTO ? roll_at(s) : 1.0;
-	vec2 p = profile(s < CURL_INTO ? g * CURL_INTO : s);
-	float rise = mix(spine_y, base_y, sqrt(1.0 - (1.0 - g) * (1.0 - g)));
-	return vec2(p.x - PAST_SPINE * cos(angle), p.y - PAST_SPINE * sin(angle) + rise);
+	vec2 l = roll_line(s, roll, curl) - vec2(PAST_SPINE, 0.0);
+	return vec2(l.x * cos(angle) - l.y * sin(angle), l.x * sin(angle) + l.y * cos(angle) + spine_y);
 }
 
 void vertex() {
@@ -171,19 +118,10 @@ void vertex() {
 	vec2 t = normalize(leaf_at(s + 0.004) - p);
 	float z = mix(-(page_h * 0.5 + ext_top), page_h * 0.5 + ext_bot, UV.y);
 	VERTEX = vec3(p.x * side, p.y, z);
-	book_at = VERTEX.xy;
 	vec3 tan3 = vec3(t.x * side, t.y, 0.0);
 	vec3 nrm = normalize(cross(vec3(0.0, 0.0, 1.0), tan3));
 	if (side < 0.0) nrm = -nrm;
 	NORMAL = nrm;
-	// THE PRINT KEEPS ITS SIZE DOWN THE ROLL: paper lies along it by its own length, measured back from where the leaf goes flat,
-	// so a letter there is as wide as one on the flat page, and the foot of a tall roll - more paper than the page has - is the
-	// page's bare inner edge (the texture's edge, held), bound into the spine.
-	if (s < CURL_INTO) {
-		float printed = CURL_INTO - (CURL_INTO - s) * roll_whole() * 1.5707963 / float(ROLL_STEPS) / CURL_INTO;
-		float u = printed / (1.0 + ext);
-		UV.x = side > 0.0 ? u : 1.0 - u;
-	}
 }
 
 // A small box filter over the pixel's footprint. Page targets have no mipmaps, and printed
@@ -201,20 +139,6 @@ vec4 tap(sampler2D tex, vec2 uv) {
 }
 
 void fragment() {
-	if (turning_side != 0.0) {
-		// both leaves leave the spine upright, and the turning one starts a hair past it along its own way: down in the binding
-		// this leaf's paper would stand through it, the page under a rising leaf seen along the gutter. Cut only where the
-		// turning leaf has paper to cover the cut (from its start out): short of it a leaf lying level with the spine is as near
-		// the turning leaf's plane as the cut is deep, and would be cut wide open with nothing over it
-		vec2 way = vec2(cos(turning_leaf.x), sin(turning_leaf.x));
-		vec2 at = book_at - vec2(0.0, turning_leaf.w);
-		vec2 dip = vec2(0.0, spine_y - turning_leaf.w);
-		float along = dot(at, way);
-		if (along > dot(dip, way) - PAST_SPINE && along < CURL_INTO && turning_side * off_leaf(at, way,
-				vec2(-way.y, way.x), dip, turning_leaf.y, turning_leaf.z) < NEAR) {
-			discard;
-		}
-	}
 	bool up = FRONT_FACING;
 	if (side < 0.0) up = !up;
 	vec4 col;
@@ -262,6 +186,8 @@ var _spine_from: PropRig         # ...made for this make
 var _case := {}                  # the panel as built ([method case_spine]): `{node, xf, long, thick, deep}`
 var _case_thick := 0.03          # ...its thickness and half its length, and whether the leaves are bare paper (no boards), as
 var _case_half := 0.04           # a frame reads them ([method _place_case], [method _place_leaves_own])
+var _case_gap := 0.0             # ...and how far apart it holds the boards shut ([method _fit_case])
+var _geo := {}                   # the make as it stands ([method place]), for its spine made again
 var _bare_leaves := false
 var _make_at := Vector3.ZERO     # where the make stands with the book shut: its back board's edge at the spine
 var _rig: PropRig                # the make's working parts: its faces say the cover's words
@@ -421,11 +347,10 @@ func _build_world_own() -> void:
 	book.leaf_t.visible = false
 
 
-## Where the page blocks stand, and where every leaf meets the spine (the book's units).
+## Where the page blocks stand: the boards' top (the book's units).
 const FLOOR_Y := -0.043
 ## Where the desk of the book's own world lies under it (the book's units).
 const DESK_Y := -0.075
-const SPINE_Y := FLOOR_Y + 0.012
 ## A make's back board is made this wide (the book's units: a page is 1 wide), and each of its page blocks this size at scale 1,
 ## the surface's to thicken ([method _place_leaves_own]).
 const CASE_W := 1.06
@@ -449,23 +374,23 @@ func _stand_make() -> AABB:
 static func built(role: String, choice: Dictionary) -> Dictionary:
 	var b := PropMakes.made(role, choice, hash([role, "book"])) if PropMakes.ROLES.has(role) else {}
 	var geo := place(b)
-	return {"b": b, "geo": geo, "case": case_spine(role, choice, geo)}
+	return {"b": b, "geo": geo, "case": case_spine(role, choice, geo, CASE_GAP)}
 
 
 ## The case's spine for role [param role]'s make [param choice] stood as [param geo] ([method place]): a panel built as any prop
 ## is ([Props]) in the make's own cloth - its `spine` part's material, else that of what wraps its boards at the spine, else its
-## back board's - as long as the boards, as thick as they are and as wide as the shut book is thick ([constant CASE_GAP]) between
-## the boards' middles, its long edges round. `{node, xf, long, thick, deep}`: its node, where that stands with the panel lying
+## back board's - as long as the boards, as thick as they are and as wide as the shut book is thick ([param gap]) between the
+## boards' middles, its long edges round. `{node, xf, long, thick, deep}`: its node, where that stands with the panel lying
 ## flat round the origin (the book's units), the width between its two hinges, the boards' thickness and its length along the
 ## spine; {} where there is no make. Touches no tree.
-static func case_spine(role: String, choice: Dictionary, geo: Dictionary) -> Dictionary:
+static func case_spine(role: String, choice: Dictionary, geo: Dictionary, gap: float) -> Dictionary:
 	if geo.is_empty():
 		return {}
 	var sp := PropMakes.spec(role, choice, hash([role, "book"]))
 	var back: AABB = geo["back"]
 	var k := (geo["frame"] as Transform3D).basis.x.length()
 	var thick := back.size.y
-	var long := CASE_GAP + thick
+	var long := gap + thick
 	var parts: Array = (sp.get("thing", {}) as Dictionary).get("parts", []) if sp.get("thing") is Dictionary else []
 	var like := _spine_like(parts)
 	# (written in centimeters at the make's own size)
@@ -523,6 +448,7 @@ func _hang_make(b: Dictionary, geo: Dictionary) -> AABB:
 	_boards = []
 	_label_box = AABB()
 	_rig = null
+	_geo = geo
 	if geo.is_empty():
 		if b.get("node") is Node:
 			(b["node"] as Node).free()
@@ -543,6 +469,10 @@ func _hang_make(b: Dictionary, geo: Dictionary) -> AABB:
 	for k: Variant in geo["blocks"]:
 		_hang(geo["blocks"][k][0], stacks[k], geo["blocks"][k][1])
 		_hung.append(geo["blocks"][k][0])
+	# (the make's blocks lend their look to the blocks built for the book as it lies, [method fill_blocks], and are not seen)
+	book.stack_l.visible = false
+	book.stack_r.visible = false
+	_blocks_key = ""
 	_boards = geo["boards"]
 	_label_box = geo["label"]
 	_faces = geo["faces"]
@@ -803,28 +733,25 @@ static func _under(n: Node, nodes: Dictionary, top: Node) -> bool:
 	return false
 
 
-## How many strips a leaf's sheet is cut into across its roll into the binding, across the rest of it, and along it.
-const LEAF_CUTS := Vector3i(18, 40, 30)
-## How far behind the leaf turning over it a resting leaf is cut away already (page widths): [constant LEAF_SHADER]'s `NEAR`. A
-## leaf's sheet strays from its roll by less ([method leaf_mesh]).
-const LEAF_NEAR := 0.0004
+## How many strips a leaf's sheet is cut into across what of it may roll into the binding ([constant LEAF_FINE] of it from the
+## spine), across the rest of it, and along it.
+const LEAF_CUTS := Vector3i(24, 36, 30)
+const LEAF_FINE := 0.25
 ## How much of the light on one side of a leaf comes through to the other ([constant LEAF_SHADER]'s `through`), as a legal pad's
-## sheet passes it ([constant LegalPad.THROUGH]): a leaf standing mid-turn, its seen side away from the lamp, is dim paper.
+## sheet passes it ([constant Sheet.THROUGH]): a leaf standing mid-turn, its seen side away from the lamp, is dim paper.
 const LEAF_THROUGH := 0.45
 
 
 ## A leaf's sheet for [constant LEAF_SHADER] to bend: a grid whose points say only where they are across and along the leaf (UV),
-## cut fine across the roll into the binding - on the spine's side, [param side] (1 a right leaf, -1 a left) - and finest at the
-## spine itself, where the paper turns in a bend a few thousandths of a page across: cut evenly there, the sheets of two leaves
-## leaving the spine together stray from their curves by more than lies between them. [param ext] is the page target's margin
-## past the leaf's edge (page widths). Pure.
+## cut fine on the spine's side - [param side] (1 a right leaf, -1 a left) - where the paper rolls into the binding. [param ext]
+## is the page target's margin past the leaf's edge (page widths). Pure.
 static func leaf_mesh(side: float, ext: float) -> ArrayMesh:
-	var roll := CURL_INTO / (1.0 + ext)
+	var fine := LEAF_FINE / (1.0 + ext)
 	var us := PackedFloat32Array()
 	for i in LEAF_CUTS.x:
-		us.append(roll * pow(float(i) / float(LEAF_CUTS.x), 2.0))
+		us.append(fine * float(i) / float(LEAF_CUTS.x))
 	for i in LEAF_CUTS.y + 1:
-		us.append(lerpf(roll, 1.0, float(i) / float(LEAF_CUTS.y)))
+		us.append(lerpf(fine, 1.0, float(i) / float(LEAF_CUTS.y)))
 	var v := PackedVector3Array()
 	var uv := PackedVector2Array()
 	var idx := PackedInt32Array()
@@ -936,9 +863,12 @@ func advance(_features: Variant, delta: float, bookend: float) -> void:
 	if lay == null:
 		return
 	if lay != _laid:
-		# typeset again: the same text keeps its spread, a new one opens at the first
+		# typeset again: the same text keeps its spread, a new one opens at the first, or where the part beside it lays it open
 		_laid = lay
-		book.spread = clampi(book.spread if pages.reflowed else 0, 0, maxi(0, lay.spreads() - 1))
+		if not pages.reflowed:
+			book.spread = 0
+			book.spread = _spread_wanted(0)
+		book.spread = clampi(book.spread, 0, maxi(0, lay.spreads() - 1))
 	book.open = book.open_now.call()
 	_refresh_cover()
 	_tick_turn(delta)
@@ -1042,112 +972,105 @@ func _place_leaves() -> void:
 		_leaves_by.call()
 	else:
 		_place_leaves_own()
-	fill_gutter()
+	fill_blocks()
 
 
-## The page block closed at the spine on each side: from the spine to where that side's block begins (held back from it, where the
-## leaves dip into the gutter), its head and tail page edges in the blocks' own look, each its profile from the leaves' curve a
-## hair under them down to the boards - so the book's ends show a block bound at its spine, never a hollow under the paper. Built
-## again only where a block or its leaf moved (a spread's thickness).
-func fill_gutter() -> void:
+## The page blocks: each side's leaves in section under the page open on it ([method BookSection.profile]), from the spine out to
+## its fore-edge - its head and tail in the look of the make's own blocks, their top the leaf's own line a hair under it, their
+## fore-edge the ramp its fanned leaves end on - so a page lies on its block wherever it lies, and the book's ends show a block
+## bound at its spine. Built again only where a block or its leaf's roll changed (a spread's thickness, the cover opening).
+func fill_blocks() -> void:
 	if book.stack_l == null or book.stack_r == null:
 		return
-	var inner_l := absf(book.stack_l.position.x) - absf(book.stack_l.scale.x) * BLOCK.x * 0.5
-	var inner_r := absf(book.stack_r.position.x) - absf(book.stack_r.scale.x) * BLOCK.x * 0.5
-	var key := "%.4f|%.4f|%.4f|%.4f" % [inner_l, inner_r, book.stack_depth.x, book.stack_depth.z]
-	if key == _gutter_key:
+	var key := "%s|%s|%.4f|%.4f" % [book.roll_l, book.roll_r, book.stack_depth.y, book.stack_depth.w]
+	if key == _blocks_key:
 		return
-	_gutter_key = key
-	if _gutter_l == null:
-		_gutter_l = MeshInstance3D.new()
-		_gutter_l.name = "Gutter left"
-		_gutter_l.set_meta("shadow_own", true)       # (built again as the spreads go by: it casts itself)
-		book.pivot.add_child(_gutter_l)
-		_gutter_r = MeshInstance3D.new()
-		_gutter_r.name = "Gutter right"
-		_gutter_r.set_meta("shadow_own", true)
-		book.node.add_child(_gutter_r)
+	_blocks_key = key
+	if _block_l == null:
+		_block_l = MeshInstance3D.new()
+		_block_l.name = "Block left"
+		_block_l.set_meta("shadow_own", true)       # (built again as the spreads go by: it casts itself)
+		book.pivot.add_child(_block_l)
+		_block_r = MeshInstance3D.new()
+		_block_r.name = "Block right"
+		_block_r.set_meta("shadow_own", true)
+		book.node.add_child(_block_r)
 	var look := _block_look()
-	_gutter_l.mesh = gutter_mesh(-1.0, inner_l, book.stack_depth.x)
-	_gutter_r.mesh = gutter_mesh(1.0, inner_r, book.stack_depth.z)
-	# (its head and tail in the blocks' page edges; its top keeps the gutter's dark)
-	for g: Variant in [_gutter_l, _gutter_r]:
-		if (g as MeshInstance3D).mesh != null:
-			((g as MeshInstance3D).mesh as ArrayMesh).surface_set_material(0, look)
+	_block_l.mesh = block_mesh(-1.0, BookSection.profile(book.roll_l, book.stack_depth.y))
+	_block_r.mesh = block_mesh(1.0, BookSection.profile(book.roll_r, book.stack_depth.w))
+	# (its head, tail and fore-edge in the blocks' page edges; its top and its back keep the gutter's dark)
+	for g: MeshInstance3D in [_block_l, _block_r]:
+		(g.mesh as ArrayMesh).surface_set_material(0, look)
 
 
-## How high a leaf resting at [param base] stands [param s] (page widths) from the spine: rolled into the binding from the spine's
-## height as a quarter circle over [constant CURL_INTO], flat past it - [constant LEAF_SHADER]'s rise, line for line.
-static func leaf_rise(s: float, base: float) -> float:
-	var g := clampf(s / CURL_INTO, 0.0, 1.0)
-	return lerpf(SPINE_Y, base, sqrt(1.0 - (1.0 - g) * (1.0 - g)))
-
-
-## How far from the spine a leaf rolls into the binding (page widths): [constant LEAF_SHADER]'s `CURL_INTO`.
-const CURL_INTO := 0.12
-## How far past the spine a leaf starts, along its own way (page widths): [LeafLine]'s `PAST_SPINE`.
+## How far past the spine a leaf starts, along its own flat (page widths): [LeafLine]'s `PAST_SPINE`.
 const PAST_SPINE := 0.006
 
 
-var _gutter_l: MeshInstance3D = null
-var _gutter_r: MeshInstance3D = null
-var _gutter_key := ""
-## How far under the leaves the gutter's block stops (the book's units), so the two never fight for one surface.
+var _block_l: MeshInstance3D = null
+var _block_r: MeshInstance3D = null
+var _blocks_key := ""
+## How far under the leaves a block's head and tail stop (the book's units), so the two never fight for one surface.
 const GUTTER_UNDER := 0.002
-## How much further under the leaves the gutter block's top keeps (the book's units), clear of where they pass over it.
+## How much further under the leaves a block's top keeps (the book's units), clear of where they pass over it.
 const GUTTER_TOP_UNDER := 0.004
-## The gutter's dark: what shows of its block between two leaves, the binding's shadow.
+## The gutter's dark: what shows of a block between two leaves and under the spine's hollow, the binding's shadow.
 const GUTTER_TONE := Color(0.30, 0.22, 0.15)
-## How many steps the gutter's block takes across, following the leaves' curve; how far it runs on over the page block's end (the
-## book's units: past the round of a make's block's edges, which would show between the two as a groove), and how far its head
-## and tail stand out from the block's, so the two never fight for one surface where they lap.
-const GUTTER_STEPS := 28
-const GUTTER_LAP := 0.014
-const GUTTER_OUT := 0.00015
+## How far inside the leaves' outer edge a block's fore-edge stands (the book's units).
+const FORE_IN := 0.003
 
 
-## The gutter's block on side [param side] (-1 left, 1 right) from the spine out to [param reach] across and a lap over the page
-## block's end there, under a leaf resting at [param base]: its head and tail, each the profile from the leaves' curve ([constant
-## LEAF_SHADER]'s rise, where the leaf lies: [constant PAST_SPINE] toward the spine) a hair under them down to [constant FLOOR_Y],
-## at either end of the page's depth. Null where there is no gap to fill. Pure.
-static func gutter_mesh(side: float, reach: float, base: float) -> ArrayMesh:
-	if reach <= 1e-4:
-		return null
+## The page block on side [param side] (-1 left, 1 right) in section [param prof] ([method BookSection.profile]: across from
+## where its leaf meets the spine - [constant PAST_SPINE] short of the spine itself, as the leaf lies - and up over the
+## boards), from [constant FLOOR_Y] up: its head and tail at either end of the page's depth, a hair under the leaf; its
+## fore-edge; and, in the gutter's dark, its top further under the leaf and its back over the spine's hollow. Pure.
+static func block_mesh(side: float, prof: BookSection.Profile) -> ArrayMesh:
 	var half_z := BLOCK.z * 0.5
+	var n := prof.top.size()
+	var tops := PackedVector2Array()
+	var lows := PackedVector2Array()
+	for i in n:
+		var x := side * maxf(prof.top[i].x - PAST_SPINE, 0.0)
+		var low := FLOOR_Y + prof.under[i].y
+		tops.append(Vector2(x, maxf(FLOOR_Y + prof.top[i].y - GUTTER_UNDER, low)))
+		lows.append(Vector2(side * maxf(prof.under[i].x - PAST_SPINE, 0.0), low))
+	var fore := PackedVector2Array()
+	for p in prof.fore:
+		fore.append(Vector2(side * (p.x - PAST_SPINE - FORE_IN), FLOOR_Y + maxf(p.y - GUTTER_UNDER, 0.0)))
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	# (cut by the roll's own turn, finest where it stands upright at the spine: cut evenly across, its chords there leave the
-	# leaf's curve by more than lies between the two, and the gutter's dark shows along it)
-	var tops := PackedVector2Array()
-	for i in GUTTER_STEPS + 1:
-		var sx := minf(CURL_INTO * (1.0 - cos(float(i) / float(GUTTER_STEPS) * PI * 0.5)), reach)
-		# (where the leaf itself lies: a hair past the spine, [constant PAST_SPINE])
-		tops.append(Vector2(side * (sx - PAST_SPINE), maxf(leaf_rise(sx, base) - GUTTER_UNDER, FLOOR_Y + 0.0005)))
-		if sx >= reach:
-			break
-	# ...and on over the page block's end, so no groove shows where the two meet
-	tops.append(Vector2(side * (reach + GUTTER_LAP), maxf(leaf_rise(reach + GUTTER_LAP, base) - GUTTER_UNDER, FLOOR_Y + 0.0005)))
-	half_z += GUTTER_OUT
-	# its head and tail: the profile down to the boards
-	for z: Variant in [-half_z, half_z]:
-		for i in tops.size() - 1:
-			var a := tops[i]
-			var b := tops[i + 1]
-			_quad(st, Vector3(a.x, FLOOR_Y, z), Vector3(b.x, FLOOR_Y, z), Vector3(b.x, b.y, z), Vector3(a.x, a.y, z),
-				Vector3(0.0, 0.0, signf(z)))
+	var foot := Vector2(fore[0].x, FLOOR_Y)
+	for z: float in [-half_z, half_z]:
+		var out := Vector3(0.0, 0.0, signf(z))
+		for i in n - 1:
+			_quad(st, Vector3(lows[i].x, lows[i].y, z), Vector3(lows[i + 1].x, lows[i + 1].y, z),
+				Vector3(tops[i + 1].x, tops[i + 1].y, z), Vector3(tops[i].x, tops[i].y, z), out)
+		# (what lies past the top leaf's edge, out to the ramp)
+		for j in fore.size() - 1:
+			_quad(st, Vector3(foot.x, foot.y, z), Vector3(fore[j + 1].x, fore[j + 1].y, z), Vector3(fore[j].x, fore[j].y, z),
+				Vector3(foot.x, foot.y, z), out)
+	for j in fore.size() - 1:
+		_quad(st, Vector3(fore[j].x, fore[j].y, -half_z), Vector3(fore[j + 1].x, fore[j + 1].y, -half_z),
+			Vector3(fore[j + 1].x, fore[j + 1].y, half_z), Vector3(fore[j].x, fore[j].y, half_z), Vector3(side, 0.5, 0.0))
 	st.generate_normals()
 	var mesh := st.commit()
 	# ...and its top, further under the leaves and in the gutter's own dark: where a crack opens between them at the spine (a leaf
-	# lifting to turn) it is the gutter's shadow that shows, never the boards' cloth
-	var top := SurfaceTool.new()
-	top.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in tops.size() - 1:
+	# lifting to turn) it is the gutter's shadow that shows, never the boards' cloth; and its back, the leaves' bound ends over
+	# the hollow under the spine
+	var dark := SurfaceTool.new()
+	dark.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in n - 1:
 		var a := tops[i] - Vector2(0.0, GUTTER_TOP_UNDER)
 		var b := tops[i + 1] - Vector2(0.0, GUTTER_TOP_UNDER)
-		_quad(top, Vector3(a.x, a.y, -half_z), Vector3(b.x, b.y, -half_z), Vector3(b.x, b.y, half_z), Vector3(a.x, a.y, half_z),
+		_quad(dark, Vector3(a.x, a.y, -half_z), Vector3(b.x, b.y, -half_z), Vector3(b.x, b.y, half_z), Vector3(a.x, a.y, half_z),
 			Vector3.UP)
-	top.generate_normals()
-	top.commit(mesh)
+		if lows[i].y > FLOOR_Y + 1e-5 or lows[i + 1].y > FLOOR_Y + 1e-5:
+			_quad(dark, Vector3(lows[i].x, lows[i].y, -half_z), Vector3(lows[i + 1].x, lows[i + 1].y, -half_z),
+				Vector3(lows[i + 1].x, lows[i + 1].y, half_z), Vector3(lows[i].x, lows[i].y, half_z), Vector3(-side, -1.0, 0.0))
+	_quad(dark, Vector3(tops[0].x, tops[0].y, -half_z), Vector3(lows[0].x, lows[0].y, -half_z),
+		Vector3(lows[0].x, lows[0].y, half_z), Vector3(tops[0].x, tops[0].y, half_z), Vector3(-side, -0.2, 0.0))
+	dark.generate_normals()
+	dark.commit(mesh)
 	mesh.surface_set_material(1, _gutter_dark())
 	return mesh
 
@@ -1166,7 +1089,8 @@ static func _gutter_dark() -> StandardMaterial3D:
 ## A quad [param a] [param b] [param c] [param d] into [param st], wound to face [param toward] (Godot's front faces wind
 ## clockwise as seen).
 static func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, toward: Vector3) -> void:
-	var ccw := (b - a).cross(c - a).dot(toward) > 0.0
+	# (by its diagonals: two of its corners may be one point, where a block's leaves fan from)
+	var ccw := (c - a).cross(d - b).dot(toward) > 0.0
 	var pts := [a, c, b, a, d, c] if ccw else [a, b, c, a, c, d]
 	for p: Variant in pts:
 		st.set_uv(Vector2((p as Vector3).x, (p as Vector3).z))
@@ -1183,10 +1107,10 @@ const CLOSED_AIR := 0.006
 const STACK_LEAST := 0.012
 const STACK_GROWS := 0.035
 ## How far apart the boards lie with the book shut: the two page blocks and the air between their leaves - the spine panel's
-## width.
+## width, of a book whose blocks are the least ([method _fit_case]: a thicker book's is its own).
 const CASE_GAP := STACK_LEAST * 2.0 + STACK_GROWS + CLOSED_AIR * 2.0
-## How far a paper leaf swells off its block lying open (the book's units): it lies flatter as the book shuts on it.
-const SWELL := 0.05
+## How far over the leaves it leaves and lands on a turning leaf is carried (the book's units).
+const TURN_OVER := 0.003
 
 
 ## The spine panel [param made] ([method case_spine]) stood in the book in place of the one before.
@@ -1196,6 +1120,7 @@ func _stand_case(made: Dictionary) -> void:
 	_case = made
 	_case_thick = float(made.get("thick", 0.03))
 	_case_half = float(made.get("long", CASE_GAP + _case_thick)) * 0.5
+	_case_gap = _case_half * 2.0 - _case_thick
 	_bare_leaves = not bool(setting("boards"))
 	if made.is_empty():
 		return
@@ -1203,6 +1128,20 @@ func _stand_case(made: Dictionary) -> void:
 	n.transform = made["xf"]
 	_spine.add_child(n)
 	_fit_spine()
+
+
+## The case's spine made as wide as a book whose blocks are [param total] thick together is shut: its panel built again, and
+## its title fitted to it, only where that width changed (a work's whole block, known once its text is here).
+func _fit_case(total: float) -> void:
+	var gap := maxf(CASE_GAP, total + CLOSED_AIR * 2.0)
+	if absf(gap - _case_gap) < 1e-4 or _geo.is_empty():
+		return
+	if _spine_words != null:
+		_spine_words.queue_free()
+		_spine_words = null
+	var role := String(setting("role"))
+	_stand_case(case_spine(role, _choice(role), _geo, gap))
+	_case_gap = gap
 
 
 ## The title along the spine, on its outside, read from the head to the foot with the book lying shut: lettered as the make's
@@ -1240,8 +1179,10 @@ func _fit_spine() -> void:
 ## The case as the book is [param open] (0 shut, 1 lying open), a chain of three stiff pieces hinged along the middle of their
 ## thickness: the back board, the spine panel and the front board. The front board is turned from lying open by twice what the
 ## panel is, so the panel's middle stays over the spine and the left half turns about it: shut, the panel stands upright across
-## the book's back, both boards' edges on the spine; open, it lies flat under the gutter, each board half its width out.
-func _place_case(open: float) -> void:
+## the book's back, both boards' edges on the spine; open, it lies flat under the gutter, each board half its width out -
+## [param aside] of the gutter (toward +x), where the two blocks come down onto their boards unevenly: the gutter of a book
+## lying open moves across its spine as its leaves go over.
+func _place_case(open: float, aside: float) -> void:
 	var turned := PI * (1.0 - open)
 	var fold := turned * 0.5
 	var thick := _case_thick
@@ -1251,10 +1192,10 @@ func _place_case(open: float) -> void:
 		* Transform3D(Basis(Vector3(0.0, 0.0, 1.0), -turned), Vector3.ZERO) \
 		* Transform3D(Basis.IDENTITY, Vector3(0.0, -hinge, 0.0))
 	var out := half * cos(fold)
-	_case_l.position = Vector3(-out, 0.0, 0.0)
+	_case_l.position = Vector3(aside - out, 0.0, 0.0)
 	if _make != null and is_instance_valid(_make):
-		_make.position = _make_at + Vector3(out, 0.0, 0.0)
-	_spine.transform = Transform3D(Basis(Vector3(0.0, 0.0, 1.0), -fold), Vector3(0.0, hinge, 0.0))
+		_make.position = _make_at + Vector3(aside + out, 0.0, 0.0)
+	_spine.transform = Transform3D(Basis(Vector3(0.0, 0.0, 1.0), -fold), Vector3(aside, hinge, 0.0))
 
 
 ## Whether the book, where it is not lying open, is shut over its back: asked of the part that answers `book_shut_back`, else
@@ -1309,66 +1250,58 @@ func _place_leaves_own() -> void:
 	var prog := clampf(float(book.spread) / float(n), 0.0, 1.0)
 	# The stacks thicken on the read side as the chapter goes by (a work read by reference: as its part says, `book_block`).
 	var thick := OpenBook.stacks(STACK_LEAST, STACK_GROWS, prog, _block_by.call() if _block_by.is_valid() else Vector2.ZERO)
+	_fit_case(thick.x + thick.y)
+	# (the make's own blocks, whose look the blocks built wear: [method fill_blocks])
 	book.stack_l.scale = Vector3(1.0, thick.x / BLOCK.y, 1.0)
 	book.stack_r.scale = Vector3(1.0, thick.y / BLOCK.y, 1.0)
-	var floor_y := FLOOR_Y
-	# held back from the spine, where the leaves dip below the stacks' tops into the gutter (the block
-	# spans x = STACK_GAP + 0.0075 .. 0.9925 from the spine)
-	book.stack_l.position = Vector3(-(BookKit.STACK_GAP + 1.0) * 0.5, floor_y + thick.x * 0.5, 0.0)
-	book.stack_r.position = Vector3((BookKit.STACK_GAP + 1.0) * 0.5, floor_y + thick.y * 0.5, 0.0)
-	var yl := floor_y + thick.x
-	var yr := floor_y + thick.y
+	book.stack_l.position = Vector3(-(BookKit.STACK_GAP + 1.0) * 0.5, FLOOR_Y + thick.x * 0.5, 0.0)
+	book.stack_r.position = Vector3((BookKit.STACK_GAP + 1.0) * 0.5, FLOOR_Y + thick.y * 0.5, 0.0)
+	var yl := FLOOR_Y + thick.x
+	var yr := FLOOR_Y + thick.y
 	book.stack_depth = Vector4(yl, thick.x, yr, thick.y)
-	# The gutter is shared: both leaves meet at the thin-stack height and rise to their own across the
-	# gutter, as bound pages do (else the ruled lines step across the binding).
-	var spine := SPINE_Y
-	for leaf: Variant in [book.leaf_l, book.leaf_r, book.leaf_t]:
-		((leaf as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter("spine_y", spine)
+	# The gutter is shared: lying open, both leaves meet the spine at one height and come onto their own blocks from it, as bound
+	# pages do ([BookSection]) - flat between the boards while the book is shut, rolled in as it opens.
+	var op := book.open
+	var lies := smoothstep(0.0, 1.0, op)
+	var crest := BookSection.crest_of(thick.x, thick.y)
+	book.roll_l = BookSection.opened(BookSection.roll_of(thick.x, crest), lies)
+	book.roll_r = BookSection.opened(BookSection.roll_of(thick.y, crest), lies)
+	book.spine_l = yl - BookSection.rise(book.roll_l)
+	book.spine_r = yr - BookSection.rise(book.roll_r)
 	var turning := book.turn_t >= 0.0
 	var left_page := book.spread * 2
 	var right_page := (book.turn_to if turning else book.spread) * 2 + 1
-	_bind(book.leaf_l, left_page, -1, yl)
-	_bind(book.leaf_r, right_page, -1, yr)
+	_bind(book.leaf_l, left_page, -1, book.roll_l, book.spine_l)
+	_bind(book.leaf_r, right_page, -1, book.roll_r, book.spine_r)
 	book.leaf_t.visible = turning
-	var over := Vector4.ZERO
 	if turning:
+		# The leaf turning swings about the spine from the right page's roll to the left's, a hair over both: between them all
+		# the way, so the three papers never cross.
 		var k := _turn_k()
 		var a := PI * k
+		book.roll_t = book.roll_r.lerp(BookSection.turned(book.roll_l), k)
+		book.spine_t = lerpf(book.spine_r, book.spine_l, k) + TURN_OVER
 		var mat := book.leaf_t.material_override as ShaderMaterial
 		mat.set_shader_parameter("angle", a)
-		var bend := _leaf_bend(a)
-		mat.set_shader_parameter("curl", bend.x)
-		mat.set_shader_parameter("lift", bend.y)
-		var base := lerpf(yr, yl, k) + 0.003
-		_bind(book.leaf_t, book.spread * 2 + 1, book.turn_to * 2, base)
-		over = Vector4(a, bend.x, bend.y, base)
-	# A resting leaf keeps to its own side of the one turning over it, down in the binding where their papers would cross: the
-	# page it rose from behind it, the page it lands on before its face (the left one while the book lies open, its half
-	# unturned).
-	for side: Variant in [[book.leaf_l, 1.0], [book.leaf_r, -1.0]]:
-		var mat := (side[0] as MeshInstance3D).material_override as ShaderMaterial
-		var lies: bool = turning and (side[0] != book.leaf_l or book.pivot.transform.is_equal_approx(Transform3D.IDENTITY))
-		mat.set_shader_parameter("turning_side", float(side[1]) if lies else 0.0)
-		mat.set_shader_parameter("turning_leaf", over)
-	# The opening: the left half folded over the right with the case ([method _place_case]), paper leaves lying flat between the
-	# boards while it is shut and swelling off their blocks as it opens.
-	var op := book.open
-	var swell := SWELL * smoothstep(0.0, 1.0, op) if _bare_leaves else 0.0
-	for leaf: Variant in [book.leaf_l, book.leaf_r]:
-		((leaf as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter("lift", swell)
-	_place_case(op)
+		mat.set_shader_parameter("curl", _leaf_curl(a))
+		_bind(book.leaf_t, book.spread * 2 + 1, book.turn_to * 2, book.roll_t, book.spine_t)
+	# The opening: the left half folded over the right with the case ([method _place_case]), which lies midway between where the
+	# two blocks come down onto their boards.
+	_place_case(op, (BookSection.foot(book.roll_r) - BookSection.foot(book.roll_l)) * 0.5)
 	_place_over(op, shut_back())
 
 
-## How high a resting leaf lies [param s] page widths out from the spine (the book's units; the right leaf's where [param right],
-## else the left's): as [constant LEAF_SHADER] bends it, out of the gutter to its page block; past its edge, as high as its edge.
+## Where a resting leaf's paper lies [param s] page widths along it from the spine (the right leaf's where [param right], else
+## the left's): how far across from the spine and how high (the book's units), as [constant LEAF_SHADER] lays it - out of the
+## gutter onto its page block; past the leaf's edge, as its edge lies on.
+func leaf_point(s: float, right: bool) -> Vector2:
+	var p := BookSection.line(s, book.roll_r if right else book.roll_l)
+	return Vector2(p.x - PAST_SPINE, (book.spine_r if right else book.spine_l) + p.y)
+
+
+## How high a resting leaf lies [param s] page widths along it from the spine ([method leaf_point]).
 func leaf_height(s: float, right: bool) -> float:
-	var base := book.stack_depth.z if right else book.stack_depth.x
-	var at := minf(s, 1.0)
-	# (the shader's own `lift`, a resting leaf's; the spine where both leaves meet, [method _place_leaves_own])
-	var lift := SWELL
-	return lift * (1.0 - exp(-at * 7.0)) - lift * 0.3 * at \
-		+ lerpf(SPINE_Y, base, sqrt(1.0 - (1.0 - minf(at / CURL_INTO, 1.0)) ** 2))
+	return leaf_point(s, right).y
 
 
 ## Where the desk's face is under the book (the book's units).
@@ -1376,14 +1309,15 @@ func desk_height() -> float:
 	return DESK_Y
 
 
-## How high the spine lies, where every leaf's paper comes down to meet it (the book's units).
+## How high the spine lies with the book open, where both leaves' paper comes down to meet it (the book's units).
 func spine_height() -> float:
-	return SPINE_Y
+	return book.spine_r
 
 
-func _bind(leaf: MeshInstance3D, page: int, back_page: int, y: float) -> void:
+func _bind(leaf: MeshInstance3D, page: int, back_page: int, roll: Vector4, spine: float) -> void:
 	var mat := leaf.material_override as ShaderMaterial
-	mat.set_shader_parameter("base_y", y)
+	mat.set_shader_parameter("roll", roll)
+	mat.set_shader_parameter("spine_y", spine)
 	var need := book.needed_pages()
 	mat.set_shader_parameter("front", drawing.picture_of(page, need, pages.layout))
 	mat.set_shader_parameter("front_glow", drawing.lit_of(page))
@@ -1542,14 +1476,10 @@ func _labeled() -> bool:
 
 # --- hooks for a book in another hand ----------------------------------------------
 
-## How a turning leaf bends at angle [param a] (0 lying right, PI lying left): `(curl, lift)` - paper curls over the
-## spine and swells off it. The swell is along the leaf's own normal, which points down once the leaf is past
-## vertical, so the lift is signed by side (0 at vertical, so continuous); unsigned it sank the landing leaf under
-## the page it covers.
-func _leaf_bend(a: float) -> Vector2:
-	if not _bare_leaves:
-		return Vector2.ZERO
-	return Vector2(1.1 * sin(a), 0.05 * (1.0 - sin(a)) * (1.0 if a < PI * 0.5 else -1.0))
+## How far a turning leaf curls over the spine at angle [param a] (0 lying right, PI lying left), bent away from the face it
+## shows: paper's; a board turns flat.
+func _leaf_curl(a: float) -> float:
+	return 1.1 * sin(a) if _bare_leaves else 0.0
 
 
 ## (asked of the part that answers `book_turn_lead`, else the book's own, [method _turn_lead_own])
