@@ -3,16 +3,18 @@ extends "res://tests/unit_ok_case.gd"
 ## The flags on a book's pages ([PageTabs]), on a book a fifth of a page thick lying open a third of the way through:
 ##
 ##   Which and where along the head: one tab a page asked, in the order of their pages whatever order they were asked in, each
-##   stuck further from the spine than the one before, never more than [constant PageTabs.MOST]. Control: two tabs asked the
-##   other way round are planned the same.
+##   stuck further from the spine than the one before, never more than [constant PageTabs.MOST]; a right page's on the left
+##   page it lies open with. Control: two tabs asked the other way round are planned the same.
 ##
 ##   Either side: a tab whose leaf lies before the pages open is on the left block, as far under its top as the paper between;
-##   one after them on the right block; one on a page open lies on that page, a hair over it; any other at least [constant
-##   PageTabs.INSIDE] under the page open, between the leaves. Control: the same tab with the book opened past its page has
+##   one after them on the right block; one on the left page open lies on that page, a hair over it; any other at least
+##   [constant PageTabs.INSIDE] under the page open, between the leaves - on the right, the nearest under it too (control: as
+##   near under the left page's face it lies on the page). Control: the same tab with the book opened past its page has
 ##   changed sides.
 ##
 ##   Going over: while a heap of leaves goes over ([LeafLeap]) a tab on a leaf in it goes with it, up over the spine half way,
-##   and a tab outside it stays where it lay; a tab on the leaf being turned rides that leaf.
+##   and a tab outside it stays where it lay; a tab on the leaf being turned rides that leaf, on its back: under it as it
+##   lifts, over it as it lands.
 ##
 ##   a unit of tests/world/world_units_check.gd (`-- --only=page_tabs_unit`)
 
@@ -70,6 +72,8 @@ func _planned() -> void:
 		same = same and other[i].key == tabs[i].key and is_equal_approx(other[i].along, tabs[i].along) \
 			and other[i].tone == tabs[i].tone
 	_ok(same, "control: asked the other way round they are planned the same")
+	_ok(PageTabs.stuck_on(7) == 6 and PageTabs.stuck_on(6) == 6 and PageTabs.stuck_on(1) == 0 and PageTabs.stuck_on(0) == 0,
+		"the tab of a right page is stuck on the left page it lies open with (control: a left page's on its own)")
 	var many := PackedFloat32Array()
 	for i in 30:
 		many.append(float(i) / 30.0)
@@ -95,9 +99,11 @@ func _sides() -> void:
 	var on_l := PageTabs.lies(open_l, book)
 	var on_r := PageTabs.lies(open_r, book)
 	var near := PageTabs.lies(next, book)
-	_ok(on_l.left and not on_r.left and absf(on_l.at.y - (book.stack_depth.x + PageTabs.LIFT)) < 1e-4
-		and absf(on_r.at.y - (book.stack_depth.z + PageTabs.LIFT)) < 1e-4,
-		"a tab on a page lying open lies on that page, a hair over it")
+	_ok(on_l.left and absf(on_l.at.y - (book.stack_depth.x + PageTabs.LIFT)) < 1e-4,
+		"a tab on the left page lying open lies on that page, a hair over it")
+	_ok(not on_r.left and on_r.at.y <= book.stack_depth.z - PageTabs.INSIDE + 1e-6,
+		"...one as near under the right page's face lies under it (%.4f under): a tab is on the back of its leaf"
+		% (book.stack_depth.z - on_r.at.y))
 	_ok(not near.left and near.at.y <= book.stack_depth.z - PageTabs.INSIDE + 1e-6,
 		"...and one a leaf under it lies between the leaves (%.4f under)" % (book.stack_depth.z - near.at.y))
 	var past := PageTabs.lies(_tab(0.8), _book(0.9))
@@ -137,3 +143,10 @@ func _over() -> void:
 	var rides := PageTabs.lies(riding, book)
 	_ok(absf(rides.at.x) < 0.02 and rides.at.y > book.spine_r + 0.5 and absf(absf(rides.tilt) - PI * 0.5) < 0.05,
 		"a tab on the leaf being turned rides it: upright over the spine half way")
+	var off := PackedFloat32Array()
+	for i in 2:
+		book.turn_k = 0.05 if i == 0 else 0.95
+		var leaf := LeafLeap.leaf_at(riding.along, book.roll_t, book.curl_t, PI * book.turn_k, book.spine_t)
+		off.append(PageTabs.lies(riding, book).at.y - leaf.y)
+	_ok(off[0] < -PageTabs.LIFT * 0.5 and off[1] > PageTabs.LIFT * 0.5,
+		"...on its back: under the leaf as it lifts (%.4f), over it as it lands (%.4f)" % [off[0], off[1]])

@@ -11,7 +11,8 @@ extends "res://tests/probe_case.gd"
 ##   taken out struck and the lines put in, a line added alone (control: the lines kept round it are not shown), and what it
 ##   cost with what came from the cache.
 ## - The window draws each turn, the last again as it grows, and starts again on a new conversation pressed twice (control:
-##   pressed once it is kept). Enter sends, and a refused send keeps the words and says why (control: Shift+Enter sends nothing).
+##   pressed once it is kept). Shift+Enter sends, in the one-shot refine as well, and a refused send keeps the words and says
+##   why (control: Enter alone starts a new line and sends nothing).
 ## - The box written in grows with what is written, its lines counted as they wrap, never scrolling until its most lines and then
 ##   no taller (control: empty, it is its fewest lines), and shrinks back as the words are cleared; every Refine's box is one
 ##   ([GrowingText]: the conversation's and the one-shot refine's alike).
@@ -104,24 +105,43 @@ func _window() -> bool:
 	chat.changed.emit()
 	_ok(w._labels.size() == 2 and (w._labels[1] as RichTextLabel).text.contains("Darkened."), "the last drawn again as it grows")
 	w._box.text = "Make it rhyme."
-	var shift := InputEventKey.new()
-	shift.pressed = true
-	shift.keycode = KEY_ENTER
-	shift.shift_pressed = true
-	w._box_key(shift)
-	_ok(chat.turns.size() == 2 and w._box.text == "Make it rhyme.", "CONTROL: Shift+Enter sends nothing")
-	var enter := InputEventKey.new()
-	enter.pressed = true
-	enter.keycode = KEY_ENTER
-	w._box_key(enter)
-	_ok(chat.turns.size() == 2 and w._box.text == "Make it rhyme." and not w._line.text.is_empty(),
-		"Enter sends; refused, the words stay and it says why (%s)" % w._line.text)
+	w.visible = true
+	w._box.grab_focus()
+	w._box.set_caret_column(w._box.text.length())
+	_press(w._box, false)
+	_ok(chat.turns.size() == 2 and w._box.text == "Make it rhyme.\n" and w._line.text.is_empty(),
+		"CONTROL: Enter alone starts a new line and sends nothing (%s)" % w._box.text.c_escape())
+	_press(w._box, true)
+	_ok(chat.turns.size() == 2 and w._box.text == "Make it rhyme.\n" and not w._line.text.is_empty(),
+		"Shift+Enter sends; refused, the words stay as written and it says why (%s)" % w._line.text)
+	var one := PropRefine.new("picture")
+	get_tree().root.add_child(one)
+	one.visible = true
+	var asked: Array[String] = []
+	one.asked.connect(func(direction: String, _pick: Dictionary) -> void: asked.append(direction))
+	one.set_direction("Darker.")
+	one._text.grab_focus()
+	_press(one._text, false)
+	_ok(asked.is_empty(), "CONTROL: Enter alone asks for nothing in the one-shot refine")
+	_press(one._text, true)
+	_ok(asked.size() == 1 and asked[0] == "Darker.", "Shift+Enter asks in the one-shot refine (%s)" % str(asked))
+	one.queue_free()
 	w._forget_pressed()
 	_ok(chat.turns.size() == 2, "CONTROL: a new conversation pressed once keeps this one")
 	w._forget_pressed()
 	_ok(chat.turns.is_empty() and w._labels.is_empty() and w._empty.visible, "pressed twice it starts again")
 	w.queue_free()
 	return true
+
+
+## Enter pressed in [param box], which has the focus, as the keyboard presses it; [param shift] held or not.
+func _press(box: Control, shift: bool) -> void:
+	var k := InputEventKey.new()
+	k.pressed = true
+	k.keycode = KEY_ENTER
+	k.physical_keycode = KEY_ENTER
+	k.shift_pressed = shift
+	box.get_viewport().push_input(k)
 
 
 func _grows() -> bool:

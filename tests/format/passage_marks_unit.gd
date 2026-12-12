@@ -13,6 +13,8 @@ extends "res://tests/unit_ok_case.gd"
 ##   underlines what was read up to it and the reading goes on.
 ## - A comment that is no mark of these, in a reading or out of one, changes nothing (control: the same comment written as a
 ##   mark is one more).
+## - The words read that the page has in italics are written so, the speaker's own and the page's others as they were (control: a
+##   reading of none is the script untouched); one an author stressed already, alone or in a run, is left; the same words are said.
 ## - The references a line of prose names are found, the longer name kept where one ends in another (`1 John` is never also
 ##   `John`) - only those the text has. A chapter and verse with no book is of the book named last before it that has one, in
 ##   the line or in what stood before it (control: with no book named anywhere, it is no reference).
@@ -83,6 +85,20 @@ func _initialize() -> void:
 		"with no text yet, a mark says it is being fetched")
 	_ok(PassageMarks.marked(SCRIPT) and not PassageMarks.marked("plain <!-- delivery: fast --> words"),
 		"a script with marks is known from one with none")
+
+	var slant := func(script: String) -> String:
+		var got := PassageMarks.read(script, t, NAMES)
+		return PassageMarks.leaned(script, got, PassageMarks.italics(got, t))
+	var vine := "Okay, a certain man. <!-- read: Mark 12:1 -->A certain man <!-- mark: man -->planted a vineyard, and set an hedge about it, and<!-- /read --> so."
+	_ok(slant.call(vine) == vine.replace("-->A certain", "-->A *certain*").replace("about it,", "about *it*,"),
+		"the words in italics on the page are written so (%s)" % slant.call(vine))
+	_ok(slant.call(SCRIPT) == SCRIPT, "control: a reading of none is the script as it was")
+	_ok(PassageMarks.read(slant.call(vine), t, NAMES).spoken == PassageMarks.read(vine, t, NAMES).spoken
+		and PassageMarks.read(slant.call(vine), t, NAMES).faults.is_empty(), "the same words are said")
+	var own: String = vine.replace("-->A certain man", "-->A *certain man*").replace("about it", "about **it**")
+	_ok(slant.call(own) == own, "words stressed already are left as they are (%s)" % slant.call(own))
+	_ok(PassageMarks.books_read(SCRIPT + "<!-- open: John 3 --> <!-- read: Luke 2:1 -->", NAMES) == PackedStringArray(["MAR", "JOH"]),
+		"the books its marks name, those the text has")
 
 	var refs := PassageMarks.references_in("Open at Mark 11:12-14, then 2 Samuel 21:19; she skips Luke 2 and jude 1:2.", t, NAMES)
 	_ok(refs == PackedStringArray(["Mark 11:12-14", "2 Samuel 21:19", "jude 1:2"]),

@@ -20,8 +20,9 @@ class_name PassagesPart
 ##     thick on a page `page_width` wide, are the block - shared between the two sides by how far through the work it lies open.
 ##   - HOW CLOSE IT IS SEEN (`book_attention`, `book_place`): close on the words read and through the speaker's short asides
 ##     (`aside_words`), the whole desk while their own words run longer.
-##   - WHAT IS TABBED (`tabs`): a flag on each page its script opens ([PageTabs]), stuck from the first frame, lying where
-##     its leaf does - left of the pages open, right of them, or going over with the leaves.
+##   - WHAT IS TABBED (`tabs`): a flag at each page its script opens ([PageTabs]), on the left page of the two open there,
+##     stuck from the first frame, lying where its leaf does - left of the pages open, right of them, or going over with the
+##     leaves.
 ##   - WHAT IS MARKED (`book_draw_image`, `book_page_state`): words the script marks are underlined from then on. Nothing else is
 ##     left on the paper: words read are lit as they are said, and the page is clean again after them.
 ##
@@ -51,8 +52,10 @@ const FIELDS := {
 		"blurb": "The most words of the speaker's own, between two readings, that the camera stays close on the page through; past it, it pulls back to the whole desk until the next (0: for any)."},
 	"sheet": {"label": "Leaf", "type": "number", "default": 0.05,
 		"blurb": "How thick one leaf of its paper is, in millimeters (thin paper: 0.04 to 0.06)."},
+	"italics": {"label": "Stress its italics", "type": "toggle", "default": true, "note": true,
+		"blurb": "Words printed in italics on the page are stressed as they are read aloud, as your own italics are. In a King James Bible those are words its translators supplied, not words they meant to stress: turn it off for them read as plainly as the rest."},
 	"tabs": {"label": "Page tabs", "type": "toggle", "default": true,
-		"blurb": "A flag stuck on each page its script opens, its end out past the page's head from the first frame: on the left of the pages open for an earlier page, on the right for a later one."},
+		"blurb": "A flag stuck at each page its script opens, on the left page of the two open there, its end out past the page's head from the first frame: on the left of the pages open for an earlier page, on the right for a later one."},
 }
 
 ## The rules its reader is told ([Rules]).
@@ -212,8 +215,8 @@ func after_advance(_delta: float) -> void:
 	_lay_tabs()
 
 
-## A tab on every page the script opens, one where two passages are on one page (the pages reckoned as its pages are numbered,
-## `page_words`): known from the script, so they are there before a word is said.
+## A tab for every page the script opens, one where two passages are on one page (the pages reckoned as its pages are
+## numbered, `page_words`): known from the script, so they are there before a word is said.
 func _stick_tabs() -> void:
 	var shares := PackedFloat32Array()
 	var verses := PackedInt32Array()
@@ -230,7 +233,8 @@ func _stick_tabs() -> void:
 
 
 ## Where each tab's leaf lies through the book this frame ([member PageTabs.Tab.at]): as far as its page is through the work
-## ([method OpenBook.stacks]) - a page of the pages typeset, as many pages from the spread open - and the tabs laid there.
+## ([method OpenBook.stacks]) - a page of the pages typeset, as many pages from the spread open as the left page of its
+## spread is, the leaf a tab is stuck on - and the tabs laid there.
 func _lay_tabs() -> void:
 	var block := book_block()
 	var grows := maxf(block.x - book.stack_least * 2.0, 0.0)
@@ -241,9 +245,9 @@ func _lay_tabs() -> void:
 		if li < 0:
 			tab.at = book.stack_least + grows * tab.share
 			continue
-		var page := _lay.word_page[li]
+		var page := PageTabs.stuck_on(_lay.word_page[li])
 		tab.at = open_at + (float(page - book.spread * 2) - 0.5) * PageTabs.PAGE
-		tab.on_leaf = book.turn_t >= 0.0 and (page == book.spread * 2 + 1 or page == book.turn_to * 2)
+		tab.on_leaf = book.turn_t >= 0.0 and page == book.turn_to * 2
 	_tabs.place(book, BookKit.PAGE_H * 0.5)
 
 
@@ -751,6 +755,46 @@ static func text_of(key: String) -> VerseText:
 		UrlCache.want(url, member)
 		return VerseText.parse("")
 	return VerseText.held(UrlCache.path_of(url, member))
+
+
+## [param text] as format [param key] has its voice read it: the words printed in italics on the page it reads from written so
+## (`*was*`), unless the note ([param doc] `parts`) says not to (`italics`). Only the books its readings name are read of the
+## work, and nothing is changed while the work is not fetched.
+static func voiced(key: String, text: String, doc: Dictionary = {}) -> String:
+	var told := _told(key)
+	var parts: Dictionary = doc.get("parts", {}) if doc.get("parts") is Dictionary else {}
+	var mine: Dictionary = parts.get("passages", {}) if parts.get("passages") is Dictionary else {}
+	var url := String(told["source"])
+	var member := String(told["file"])
+	if not bool(mine.get("italics", told["italics"])) or not PassageMarks.marked(text):
+		return text
+	if not UrlCache.has(url, member):
+		UrlCache.want(url, member)
+		return text
+	return leaned(text, UrlCache.path_of(url, member), told["books"] if told["books"] is Dictionary else {})
+
+
+## [param text] with the words it reads that are in italics in the work at [param path] written so ([method PassageMarks.leaned]),
+## the last one asked held: a reading is asked for many times as it stands.
+static func leaned(text: String, path: String, names: Dictionary) -> String:
+	var of := [text, path, names]
+	_leaned_lock.lock()
+	var held: String = _leaned if of == _leaned_of else ""
+	_leaned_lock.unlock()
+	if not held.is_empty():
+		return held
+	var work := VerseText.of_books(path, PassageMarks.books_read(text, names)) if not names.is_empty() else VerseText.held(path)
+	var got := PassageMarks.read(text, work, names)
+	var out := PassageMarks.leaned(text, got, PassageMarks.italics(got, work))
+	_leaned_lock.lock()
+	_leaned_of = of
+	_leaned = out
+	_leaned_lock.unlock()
+	return out
+
+static var _leaned_lock := Mutex.new()
+static var _leaned_of: Array = []
+static var _leaned := ""
 
 
 ## The marks a reader may write in its passages in format [param key] ([constant PassageMarks.EITHER]).

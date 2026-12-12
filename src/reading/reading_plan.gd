@@ -67,6 +67,8 @@ static func make(body: String, title: String, ask: Dictionary, from_sentence := 
 	var sentence_no := from_sentence
 	var bare: PackedStringArray = PackedStringArray()
 	var unknown: Array = []
+	# the words said one way wherever they come: the note's ([param ask] `words`), then the text's own
+	var ways: Dictionary = (ask.get("words", {}) as Dictionary).merged(AlwaysWords.in_text(body), true)
 	for seg: Variant in passages(body, title, ask):
 		var text := String((seg as Dictionary)["text"])
 		var who := String((seg as Dictionary)["speaker"])
@@ -82,7 +84,14 @@ static func make(body: String, title: String, ask: Dictionary, from_sentence := 
 		var toks: Array = []
 		for c: Variant in chunks:
 			toks.append_array((c as Dictionary)["tokens"])
-		DeliveryBank.resolve(toks, (seg as Dictionary).get("spans", []), (seg as Dictionary).get("always", {}))
+		var under: Array = []
+		for w: Dictionary in AlwaysWords.found(ways, chunks):
+			var d: Dictionary = DeliveryBank.parse(String(w["terms"]), (seg as Dictionary)["defs"])
+			under.append({"d": d, "names": Array(DeliveryBank.names_in(String(w["terms"]), (seg as Dictionary)["defs"])), "on": w["at"]})
+			for u: Variant in d["unknown"]:
+				if not unknown.has(String(u)):
+					unknown.append(String(u))
+		DeliveryBank.resolve(toks, (seg as Dictionary).get("spans", []), under + ((seg as Dictionary)["always"] as Array))
 		# ...and each hesitation as long as the delivery of the word it follows says ([method DeliveryBank.rest_of])
 		for c: Variant in chunks:
 			_rested(c)
@@ -149,7 +158,7 @@ static func said_in(source: String) -> Dictionary:
 	return said
 
 
-## Split a script into passages by speaker: `[{speaker, text, fade, spans, always, unknown, holds, said}]` - `said` every word a `say:`
+## Split a script into passages by speaker: `[{speaker, text, fade, spans, always, defs, unknown, holds, said}]` - `said` every word a `say:`
 ## mark has told so far ([constant Manuscript.SAY]). Text before the first cue (and a script with no cues at all) is the reader's
 ## ([param ask] `reader`).
 ##
@@ -227,10 +236,10 @@ static func passages(body: String, title: String, ask: Dictionary) -> Array:
 			# A passage of nothing but hesitations: its rests would have no word to sit on.
 			if not out.replace(TextNorm.HOLD_MARK, "").strip_edges().is_empty():
 				# what its voice says unmarked ([method ReadingCast.delivery_tuning])
-				var always := {}
+				var always: Array = []
 				for d_name: Variant in (unmarked.get("", []) as Array) + (unmarked.get(who, []) as Array):
-					always[d_name] = DeliveryBank.parse(String(d_name), defs)
-				kept.append({"speaker": who, "text": out, "always": always,
+					always.append({"d": DeliveryBank.parse(String(d_name), defs), "names": [d_name]})
+				kept.append({"speaker": who, "text": out, "always": always, "defs": defs,
 					"fade": fading, "spans": res["spans"], "unknown": res["unknown"], "holds": res["holds"], "over": over,
 						"together": together,
 					"heard": heard, "said": said, "para": opens and k == 0})

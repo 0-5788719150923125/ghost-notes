@@ -117,6 +117,8 @@ const SCHEMA := {"type": "record", "fields": {
 		"drawn": {"type": "seconds", "blurb": "The host's: the seconds it holds at degree 1."},
 		"clip": {"type": "toggle", "blurb": "The host's: its sounds are clipped."},
 		"cut": {"type": "toggle", "blurb": "The host's: it is cut short."}}}}}}
+## The act that says a word as it stands.
+const PLAIN := "none"
 static var ACTS: Dictionary = Data.read("delivery", "", SCHEMA)["acts"]
 
 
@@ -424,8 +426,9 @@ const BANK := {
 const EASE_SYLLABLES := 4.0
 const EASE_SHARE := 0.15
 const RELEASE_SYLLABLES := 6.0
-## The seconds a `drawn` act holds at degree 1, its row's `drawn` (GAT's `:` is 0.2-0.5 s, a prolongation 0.29-0.34 on average).
+## The seconds a `drawn` act holds at degree 1, its row's `drawn`, and the most one kept in a spec may hold.
 static var DRAWN_SECONDS: float = float(Registry.field(ACTS, "drawn", "drawn", 0.0))
+const DRAWN_MOST := 1.4
 
 ## The ARPAbet vowels: what counts a token's syllables.
 const VOWELS := ["AA", "AE", "AH", "AO", "AW", "AY", "EH", "ER", "EY", "IH", "IY", "OW", "OY", "UH", "UW"]
@@ -707,10 +710,11 @@ static func syllables(tok: Dictionary) -> float:
 ## A passage's stretches laid over its tokens: each token of [param tokens] (in order, each with `_dv`, the stretches
 ## it is in by sentinel id, and `_dvn`, those it opens) given its axis values (`x`, the host's units), its acts
 ## (`acts`, `[name, degree]`) and its stress (`emph`), and `_dv` and `_dvn` taken off. [param spans] are the
-## passage's stretches in the order they open: `{id, d (a parse), closed, names}`, `names` the deliveries it says. [param always]
-## are those said over the whole passage without a mark, `{name: a parse}`: under the marks, so a word a mark gives a pitch of its
-## own keeps that one alone, and left off the words a mark says the same delivery on.
-static func resolve(tokens: Array, spans: Array, always := {}) -> void:
+## passage's stretches in the order they open: `{id, d (a parse), closed, names}`, `names` the deliveries it says. [param under]
+## are those said without a mark, each `{d, names, on}`, `on` the places of its words (none: every word), the first of them over the
+## next and the marks over all: a word one gives a pitch of its own has none from those under it, and one is left off the words a
+## mark says the same delivery on. One told of its words (`on`) is left off those a mark says plain (`none`) altogether.
+static func resolve(tokens: Array, spans: Array, under: Array = []) -> void:
 	var queue := {}               # id -> the stretches with that id still to open, in order
 	for i in spans.size():
 		var id := int((spans[i] as Dictionary)["id"])
@@ -732,23 +736,26 @@ static func resolve(tokens: Array, spans: Array, always := {}) -> void:
 				(members[s] as Array).append(ti)
 		t.erase("_dv")
 		t.erase("_dvn")
-	# ...the unmarked ones last, each a closed stretch round all the words but those
-	var first_always := spans.size()
-	if not always.is_empty():
+	# ...the unmarked ones last, each a closed stretch round its words but those
+	var marked := spans.size()
+	if not under.is_empty():
 		spans = spans.duplicate()
-		for name: Variant in always:
+		for u: Dictionary in under:
 			var except := {}
 			for s: Variant in members:
-				if int(s) >= first_always:
+				if int(s) >= marked:
 					continue
 				var says: PackedStringArray = (spans[int(s)] as Dictionary).get("names", PackedStringArray())
-				if says.has(String(name)):
+				var plain: bool = u.has("on") and ((spans[int(s)] as Dictionary)["d"]["acts"] as Array).any(
+					func(a: Variant) -> bool: return String((a as Array)[0]) == PLAIN)
+				if plain or (u["names"] as Array).any(func(n: Variant) -> bool: return says.has(String(n))):
 					for k: Variant in members[s]:
 						except[k] = true
-			var on := range(tokens.size()).filter(func(k: int) -> bool: return not except.has(k))
+			var all: Array = u["on"] if u.has("on") else range(tokens.size())
+			var on := all.filter(func(k: int) -> bool: return not except.has(k))
 			if not on.is_empty():
 				members[spans.size()] = on
-			spans.append({"d": always[name], "closed": true})
+			spans.append({"d": u["d"], "closed": true})
 	if members.is_empty():
 		return
 	var syl: Array = []
@@ -759,7 +766,7 @@ static func resolve(tokens: Array, spans: Array, always := {}) -> void:
 	var emph := []
 	var secs := []                # per token: {rest kind: seconds}, exact over a stretch
 	var curves := []              # per token: what its places draw ([method DeliveryCurves.lay])
-	var drawn := {}               # the words a mark gives a pitch of their own
+	var drawn := {}               # the words given a pitch of their own -> by which: 0 a mark, 1 and on those under, in order
 	for _t: Variant in tokens:
 		sum.append({})
 		acts.append([])
@@ -769,7 +776,8 @@ static func resolve(tokens: Array, spans: Array, always := {}) -> void:
 	for s: Variant in members:
 		var span: Dictionary = spans[int(s)]
 		var d: Dictionary = span["d"]
-		var under := int(s) >= first_always
+		var layer := maxi(int(s) - marked + 1, 0)
+		var has_own := func(k: int) -> bool: return int(drawn.get(k, layer)) < layer
 		var idx: Array = members[s]
 		var eased := not bool(span["closed"])
 		var total := 0.0
@@ -795,21 +803,21 @@ static func resolve(tokens: Array, spans: Array, always := {}) -> void:
 		for act: Variant in d["acts"]:
 			var pitched := String(Registry.field(ACTS, String(act[0]), "kind", "")) == "contour"
 			for k: Variant in (idx if bool(Registry.field(ACTS, String(act[0]), "every", false)) else [last]):
-				if pitched and under and drawn.has(int(k)):
+				if pitched and has_own.call(int(k)):
 					continue
 				(acts[int(k)] as Array).append(act)
-				if pitched and not under:
-					drawn[int(k)] = true
+				if pitched and not drawn.has(int(k)):
+					drawn[int(k)] = layer
 		# ...and its curves, each on its places
 		var shape := String(d["shape"])
 		DeliveryCurves.lay(d.get("curves", []), tokens, idx, syl,
 			func(x: float) -> float: return share(shape, x, 0.0, false),
 			func(k: int, c: Dictionary) -> void:
-				if not c.has("wide") and under and drawn.has(k):
+				if not c.has("wide") and has_own.call(k):
 					return
 				(curves[k] as Array).append(c)
-				if not c.has("wide") and not under:
-					drawn[k] = true)
+				if not c.has("wide") and not drawn.has(k):
+					drawn[k] = layer)
 		# ...and a stretch to its paragraph's end lets go over the syllables after it, as it came in
 		if eased and String(d["shape"]) != "sudden":
 			var held: Dictionary = {}
@@ -967,7 +975,7 @@ static func from_spec(spec: Dictionary) -> Dictionary:
 		if key == "hit" or key == "hit hard":
 			out["emph"] = maxi(int(out["emph"]), 1 if key == "hit" else 2)
 			continue
-		var a := [key, clampf(float(acts[name]), 0.0, 4.0)]
+		var a := [key, clampf(float(acts[name]), 0.0, DRAWN_MOST / DRAWN_SECONDS if key == "drawn" else 4.0)]
 		if contours.get(key) is Array and not (contours[key] as Array).is_empty():
 			a.append(_contour_clean(contours[key]))
 		(out["acts"] as Array).append(a)
@@ -1148,7 +1156,8 @@ static func explained(terms: String, off: Array = []) -> String:
 ## its deliveries ([param tuning], [method defs_for]; `about` each own name's words), those it set aside left out, its own names
 ## and those kept in the library listed with what each is, and the speaker's own (`locked`, said wherever they fit) and those
 ## the writer may say or leave (`free`), and those the voice says unmarked (`always`, `{voice: [name]}`, "" every voice),
-## rules/voice/delivery.md's `speaker`.
+## rules/voice/delivery.md's `speaker`. Words the show has said one way wherever they come ([AlwaysWords]; `words`, `{words:
+## terms}`) are listed with it.
 static func listed(tuning: Dictionary = {}) -> String:
 	var off: Array = tuning.get("off", []) if tuning.get("off") is Array else []
 	var lines := PackedStringArray()
@@ -1188,6 +1197,8 @@ static func listed(tuning: Dictionary = {}) -> String:
 		for name: Variant in always[voice]:
 			unmarked[name] = true
 			by_itself.append({"name": String(name), "voice": String(voice)})
+	var ways: Dictionary = tuning.get("words", {}) if tuning.get("words") is Dictionary else {}
+	var words := ways.keys().map(func(w: Variant) -> Dictionary: return {"words": w, "terms": ways[w]})
 	var marked := func(list: Variant) -> PackedStringArray:
 		var all: Array = list if list is Array else []
 		return PackedStringArray(all.filter(func(n: Variant) -> bool: return not unmarked.has(n)))
@@ -1195,7 +1206,8 @@ static func listed(tuning: Dictionary = {}) -> String:
 	var free: PackedStringArray = marked.call(tuning.get("free"))
 	var speaker := Rules.say("voice/delivery.speaker", {"own": ", ".join(own_said), "free": ", ".join(free),
 		"has_own": not own_said.is_empty(), "has_free": not free.is_empty(), "always": by_itself,
-		"has_always": not by_itself.is_empty()})
+		"has_always": not by_itself.is_empty(), "words": words, "has_words": not words.is_empty(),
+		"capitals": words.any(func(w: Dictionary) -> bool: return String(w["words"]) != String(w["words"]).to_lower())})
 	if not speaker.strip_edges().is_empty():
 		lines.append(speaker.strip_edges())
 	if not off.is_empty():

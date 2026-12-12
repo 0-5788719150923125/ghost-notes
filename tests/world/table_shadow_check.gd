@@ -13,8 +13,11 @@ extends "res://tests/check_case.gd"
 ##     [constant STAIRS_MOST] pixels.
 ##   - The shadow is there: the plate's shadow is darker than half the plane lit beside it (a normal bias big enough to lift every
 ##     shadow off the plane would pass all of the above).
+##   - A SUN'S EDGE HOLDS STILL: a block's shadow by a sun filtered as [Lights] makes it ([constant Lights.SUN_TEXELS]), the
+##     camera moved a pixel at a time and each picture read against the next where the same cloth is: what changes is the
+##     filter's grain, which is fixed to the screen, and it keeps under [constant BOIL_MOST] of the light the sun throws.
 ##
-## Two-sided: the same scenes lit with a 1.5 cm light, PCSS, on a 4096 atlas without debanding shade the deck's open top, ring and
+## Two-sided: a sun at the engine's own quality, filtered as wide, boils past that bound; the same scenes lit with a 1.5 cm light, PCSS, on a 4096 atlas without debanding shade the deck's open top, ring and
 ## stair past the bounds; and a thin thing at a graze, its shadow drawn as a cube copied into the paraboloids, strays from its
 ## line.
 ##
@@ -35,6 +38,8 @@ const PLATE_H := 0.006
 const STAIRS_MOST := 5.0
 ## ...and of the thin thing's (0.08 mm each).
 const ROD_STAIRS_MOST := 4.0
+## The most a point of cloth on a sun's shadow edge changes as the camera moves a pixel (of the sun's own light, a mean).
+const BOIL_MOST := 0.08
 ## The rows read together for each point of an edge: the filter's own grain is finer than a stair.
 const EDGE_ROWS := 8
 
@@ -73,6 +78,16 @@ func _run() -> void:
 			% [float(rod["stairs"]), float(rod["dark"])])
 	_ok(float(rod_cube["stairs"]) > float(rod["stairs"]) * 2.0,
 		"THE CONTROL: drawn as a cube, the thin thing's shadow strays only %.2f px" % float(rod_cube["stairs"]))
+	var quality := ShadowFilter.quality()
+	var still := await _boil(quality)
+	var boils := await _boil(RenderingServer.SHADOW_QUALITY_SOFT_LOW)
+	ShadowFilter.set_quality(quality)
+	_ok(int(still["edge"]) > 2000 and float(still["boil"]) < BOIL_MOST,
+		"a sun's shadow edge holds still as the camera moves: %.2f%% of its light, over %d pixels"
+			% [float(still["boil"]) * 100.0, int(still["edge"])])
+	_ok(float(boils["boil"]) > BOIL_MOST, "THE CONTROL: at the engine's own quality it boils: %.2f%%" % (float(boils["boil"]) * 100.0))
+	_ok(absf(float(still["wide"]) - float(boils["wide"])) < 0.1 * float(boils["wide"]),
+		"and is as wide at either: %.1f and %.1f pixels" % [float(still["wide"]), float(boils["wide"])])
 	print("table_shadow_check: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(0 if _fails == 0 else 1)
 
@@ -102,7 +117,7 @@ func _flame(kind: String) -> OmniLight3D:
 
 ## [param rect] (x, z, meters) of a dark plane with a deck on it, photographed from straight above and lit
 ## by [param light] alone - on the stage as the table sets it, or ([param table] false) as it was before.
-func _shoot(rect: Rect2, light: OmniLight3D, table: bool, also: Array = []) -> Image:
+func _shoot(rect: Rect2, light: Light3D, table: bool, also: Array = []) -> Image:
 	var vp := SubViewport.new()
 	vp.size = Vector2i(W, H)
 	vp.own_world_3d = true
@@ -286,6 +301,52 @@ func _rod(kind: String) -> Dictionary:
 
 func _px(rect: Rect2, at: Vector2) -> Vector2:
 	return Vector2((at.x - rect.position.x) / rect.size.x * W, (at.y - rect.position.y) / rect.size.y * H)
+
+
+## The edge of a block's shadow under a sun filtered at [param quality], photographed as the camera moves a pixel a picture: how
+## far the same point of the plane changes from one to the next (`boil`, a mean over the edge, of the sun's own light), how many
+## pixels of edge were read (`edge`) and how wide it is (`wide`, pixels a row).
+func _boil(quality: int) -> Dictionary:
+	ShadowFilter.set_quality(quality)
+	var rect := Rect2(0.5, -0.05, 0.2, 0.1)
+	var pics: Array[Image] = []
+	for k in 4:
+		var sun := DirectionalLight3D.new()
+		sun.shadow_enabled = true
+		sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+		sun.directional_shadow_max_distance = 2.6
+		sun.shadow_blur = ShadowFilter.blur(Lights.SUN_TEXELS.y)
+		var biases := Lights.sun_biases(50.0)
+		sun.shadow_bias = biases.x
+		sun.shadow_normal_bias = biases.y
+		sun.basis = Basis.looking_at(-Vector3(-0.5, 0.75, 0.2).normalized(), Vector3.UP)
+		var plate := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.2, 0.04, 0.4)
+		plate.mesh = bm
+		plate.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		plate.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(25.0)), Vector3(0.48, 0.03, 0.0))
+		pics.append(await _shoot(Rect2(rect.position + Vector2(rect.size.x / W * k, 0.0), rect.size), sun, false, [plate]))
+	var dark := INF
+	var lit := 0.0
+	for y in range(0, H, 4):
+		for x in range(0, W, 4):
+			var l := pics[0].get_pixel(x, y).get_luminance()
+			dark = minf(dark, l)
+			lit = maxf(lit, l)
+	var throws := maxf(lit - dark, 1e-6)
+	var sum := 0.0
+	var n := 0
+	for k in pics.size() - 1:
+		for y in H:
+			for x in range(1, W):
+				var a := pics[k].get_pixel(x, y).get_luminance()
+				var b := pics[k + 1].get_pixel(x - 1, y).get_luminance()
+				var share := ((a + b) * 0.5 - dark) / throws
+				if share > 0.1 and share < 0.9:
+					sum += absf(a - b) / throws
+					n += 1
+	return {"boil": sum / float(n) if n > 0 else INF, "edge": n, "wide": float(n) / float((pics.size() - 1) * H)}
 
 
 ## A plate [constant PLATE_H] over the plane, its edge aslant, lit from about 86 cm off by a light made as

@@ -43,6 +43,8 @@ const LIGHTS := [[Vector3(-52.0, -35.0, 0.0), 1.5, Color(1.0, 0.95, 0.86), true]
 ## face clean.
 const BIAS := 0.0055
 const NORMAL_BIAS := 1.5
+## How wide the key's shadow is filtered (texels of its map, [method ShadowFilter.blur]).
+const SHADOW_TEXELS := 2.0
 
 
 ## The studio's air: its background, ambient light, sky for reflections, tone mapping and glow (a flame blooms).
@@ -84,6 +86,7 @@ static func light(root: Node3D, reach := 3.0) -> Array[DirectionalLight3D]:
 		d.directional_shadow_max_distance = reach
 		d.shadow_bias = 0.02
 		d.shadow_normal_bias = 0.6
+		d.shadow_blur = ShadowFilter.blur(SHADOW_TEXELS)
 		d.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 		root.add_child(d)
 		made.append(d)

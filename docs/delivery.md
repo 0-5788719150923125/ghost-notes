@@ -104,7 +104,7 @@ The `acts` of [data/delivery/acts.json](../data/delivery/acts.json), 17 rows.
 | `reminder` | A step down onto the stressed vowel: as we know (H+!H*). |  | `as we know` |
 | `held` | Level from the stressed vowel on, no fall: not finished, a list, suspense. |  | `level`, `suspended`, `hanging` |
 | `chant` | Two levels held, high then a step lower: a name called across a room. |  | `calling contour`, `sing-song call` |
-| `drawn` | The word's last vowel and what sounds after it held a third of a second more, its pitch a gentle hill (up, then down): searching, suspense, savoring. |  | `drawn out`, `elongated`, `stretched`, `lengthened`, `prolonged` |
+| `drawn` | The word's last vowel held a little longer, falling and fading to the word's end: searching, suspense, savoring. Longer by a degree or in seconds (drawn 0.4 s). |  | `drawn out`, `elongated`, `stretched`, `lengthened`, `prolonged` |
 | `clipped` | The word's last sound cut short, no trail: curt. |  | `curt` |
 | `cut off` | The word stops at its first vowel's end, as if interrupted. |  | `broken off`, `interrupted` |
 | `spaced` | Every word hit and slowed, crisp: ab-so-lute-ly. | yes | `marcato`, `each syllable` |

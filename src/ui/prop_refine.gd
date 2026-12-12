@@ -73,6 +73,8 @@ func _init(what: String) -> void:
 	col.add_child(above)
 	_text = GrowingText.new()
 	_text.placeholder_text = String(words["hint"])
+	_text.tooltip_text = "Shift+Enter sends; Enter starts a new line."
+	_text.sent.connect(_ask)
 	col.add_child(_text)
 	_bar = ProgressBar.new()
 	_bar.indeterminate = true

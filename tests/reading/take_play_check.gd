@@ -7,7 +7,8 @@ extends "res://tests/probe_case.gd"
 ##
 ## On a take of its own under user:// (never the author's), a panel built by hand, its episode keeping that take:
 ##   - what a take is said from ([method ReadingPanel.take_sig]) is the same for the same words and voices; controls: another
-##     word and another pace each another;
+##     word and another pace each another, and so is a word the note, which is not what is read, always says one way - the plan
+##     asked the same, and the same mark in the words read no second time;
 ##   - the take is the reading's only where it was said from these words in these voices; controls: other words, a voice
 ##     changed, an episode with no take;
 ##   - Play plays it as a file with no voice host at all: the transport's length is the file's and all of it is ready, a seek
@@ -90,6 +91,14 @@ func _ready() -> void:
 	_ed._cast._slot_write("pace", pace)
 	_ok(_ed.take_sig(BODY + " Seven.") != sig and paced != sig and _ed.take_sig(BODY) == sig,
 		"the controls: another word, another pace - each another take")
+
+	var was := _ed._text.text
+	_ed._text.text = "A brief. <!-- always: Two = hit -->"
+	_ok(_ed.take_sig(BODY) != sig and (_ed._plan_ask(BODY)["words"] as Dictionary) == {"Two": "hit"},
+		"a word the note always says one way makes another take, and is asked of its plan")
+	_ed._text.text = "A brief."
+	_ok(_ed.take_sig(BODY) == sig, "the control: other words in the note, the same take")
+	_ed._text.text = was
 
 	# the take kept
 	var wav := root.path_join("take.wav")

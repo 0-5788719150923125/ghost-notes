@@ -398,6 +398,11 @@ func _parsers_agree() -> void:
 				_ok(bool(io.get("literal", false)) and (io.get("phones", []) as Array) == ["AY", "OW", "EY"]
 					and String(io.get("display", "")) == "Io-A",
 					"a say mark does not have its word said as it spells it and shown as written (%s)" % str(io))
+			"always":
+				var plan := ReadingPlan.make("%s\n\nIt's all Him." % ex, "", {"reader": "Ann"})
+				var toks: Array = plan["chunks"][0]["tokens"]
+				_ok((plan["chunks"] as Array).size() == 1 and toks.size() == 3 and int((toks[2] as Dictionary).get("emph", 0)) == 1
+					and int((toks[1] as Dictionary).get("emph", 0)) == 0, "an always mark is read aloud, or its words are not said its way")
 			"stretched":
 				var ws: Array = Phonemes.parse("It is %s good." % ex)[0]
 				var longer: Array = Phonemes.parse("It is %s good." % ex.replace("ooo", "oooooo"))[0]
@@ -641,6 +646,11 @@ func _cards_brief() -> void:
 			and TableProducer.odd_marks(in_script) == PackedStringArray(["<!-- zoom in -->"]),
 		"a say mark in an episode's script is not kept and read (passage: %s; odd: %s)"
 			% [passage, str(TableProducer.odd_marks(in_script))])
+	# The words a brief always says one way are no agent's to copy, and one in an episode's script is kept for its reading
+	var ways := "<!-- always: He, Him = hit -->"
+	_ok(not TablePrompts.brief(body + "\n" + ways + "\n").contains("always:")
+			and TableProducer.clean_spoken(ways + "\n\nIt's all Him.").contains(ways),
+		"a brief's always mark reaches the agents, or a script's own is taken out")
 	# A pronunciation written inline stays in a reader's passage, a letter's name too (the control: a direction in brackets goes)
 	var inline := TableProducer.clean_spoken("The [K AE1 T] sat down [sighs] on point [a]. [LAUGHS]")
 	_ok(inline.contains("[K AE1 T]") and inline.contains("[a]") and not inline.contains("sighs")

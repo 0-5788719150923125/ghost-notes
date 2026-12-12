@@ -11,6 +11,10 @@ extends RefCounted
 ## is in the left block, that far under its top; over it, in the right block - so a tab is on the left for an earlier page and on
 ## the right for a later one, and goes over with its leaf.
 ##
+## A TAB IS STUCK ON THE BACK OF ITS LEAF, the page on the left where the book lies open at it: its leaf is the last of those
+## taken up to open there, so the book cut at the tab opens at its page. On the left it lies on its page; in the right block
+## and on a leaf not yet over it is under its leaf, only its end showing.
+##
 ## Test: tests/world/page_tabs_unit.gd.
 
 ## How wide a tab is, how far it reaches out past the page's head and in over the page (page widths).
@@ -27,8 +31,8 @@ const MOST := 12
 ## How far over its page a tab lies (the book's units), and how far apart two pages of the pages typeset lie through the book.
 const LIFT := 0.0012
 const PAGE := 0.0003
-## How near the top of a block a tab's leaf is the page lying open (a tab lies on it), and how far under the page open any other
-## lies at the least (the book's units): between the leaves, only its end showing.
+## How near the top of the left block a tab's leaf is the page lying open (a tab lies on it), and how far under the page open
+## any other lies at the least (the book's units): between the leaves, only its end showing.
 const TOP := PAGE * 0.75
 const INSIDE := 0.0015
 ## What tabs come in.
@@ -77,6 +81,12 @@ static func plan(shares: PackedFloat32Array, keys: PackedInt32Array, seed: int) 
 		out[i].along = lerpf(ALONG_FROM, ALONG_TO, (float(i % SLOTS) + 0.5) / float(maxi(slots, 1)))
 		out[i].tone = TONES[(first + i) % TONES.size()]
 	return out
+
+
+## The page the tab of [param page] is stuck on (pages counted from 0, the left of the first two open): the left of the two it
+## lies open with.
+static func stuck_on(page: int) -> int:
+	return page - (page & 1)
 
 
 ## Its tabs made as [param planned], each a node under [param book]'s right half until it is placed; those it had are freed.
@@ -141,17 +151,15 @@ static func lies(tab: Tab, book: OpenBook) -> Lie:
 		right_from = left + heap.thick
 	var floor := book.stack_depth.x - book.stack_depth.y
 	if tab.at > left and tab.at < right_from:
-		# in the heap going over: on the face that is its page, a hair off it; else between its faces, as deep as its leaf lies
+		# in the heap going over: on its under face where that is its page, a hair off it; else between its faces, as deep as
+		# its leaf lies
 		var deep := 0.5
-		var off := LIFT
-		if tab.at - left <= TOP:
-			deep = 0.0
-		elif right_from - tab.at <= TOP:
+		var off := 0.0
+		if right_from - tab.at <= TOP:
 			deep = 1.0
 			off = -LIFT
 		elif heap.thick > INSIDE * 2.0:
 			deep = clampf(tab.at - left, INSIDE, heap.thick - INSIDE) / heap.thick
-			off = 0.0
 		var p := LeafLeap.heap_at(heap, s, deep)
 		var q := LeafLeap.heap_at(heap, s + 0.01, deep)
 		out.tilt = (q - p).angle()
@@ -162,10 +170,10 @@ static func lies(tab: Tab, book: OpenBook) -> Lie:
 	var roll := book.roll_l if out.left else book.roll_r
 	var thick := book.stack_depth.y if out.left else book.stack_depth.w
 	under = minf(under, thick)
-	# (the leaves under a page lie as it does, each as much lower as the paper between: on the page open a hair over it, under
-	# it between the leaves)
+	# (the leaves under a page lie as it does, each as much lower as the paper between: on the left page open a hair over it,
+	# under a page open between the leaves)
 	var top := BookSection.line(s, roll)
-	var on_top := under <= TOP
+	var on_top := out.left and under <= TOP
 	var flat := 1.0 if on_top else 1.0 - maxf(under, INSIDE) / maxf(thick, INSIDE)
 	var high := (book.spine_l if out.left else book.spine_r) + top.y - floor
 	var x := top.x - LeafLeap.PAST_SPINE
@@ -177,9 +185,9 @@ static func lies(tab: Tab, book: OpenBook) -> Lie:
 	return out
 
 
-## [param out] as a tab on a leaf in the air lies [param s] along it ([method LeafLeap.leaf_at]).
+## [param out] as a tab on the back of a leaf in the air lies [param s] along it ([method LeafLeap.leaf_at]).
 static func _on_leaf(out: Lie, s: float, roll: Vector4, bow: float, angle: float, spine: float) -> void:
 	var p := LeafLeap.leaf_at(s, roll, bow, angle, spine)
 	var q := LeafLeap.leaf_at(s + 0.01, roll, bow, angle, spine)
 	out.tilt = (q - p).angle()
-	out.at = p + Vector2(-sin(out.tilt), cos(out.tilt)) * LIFT * (1.0 if angle < PI * 0.5 else -1.0)
+	out.at = p - Vector2(-sin(out.tilt), cos(out.tilt)) * LIFT

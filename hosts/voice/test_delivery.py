@@ -221,8 +221,8 @@ def contours() -> None:
     check(marks[0].shapes() == [[("stress<", 0.0), (1.0, 10.0)]],
         "an act's own contour is drawn in place of the row's, times its degree")
     marks, _ = inflection.delivered([{"text": "so", "acts": [["drawn", 4.0, [[0.0, 0.0], [0.5, 2.0]]]]}], q)
-    check(marks[0].shapes() == [[(0.0, 0.0), (0.5, 4.0)]] and marks[0].drawn > 1.0,
-          "a drawn word's own hill is drawn, times the square root of its degree, and the word still held")
+    check(marks[0].settles == [(0.0, 0.0), (0.5, 4.0)] and not marks[0].shapes() and abs(marks[0].held - 4.0 * inflection.DRAWN_SECONDS) < 1e-9,
+          "a drawn word's own pitch is laid on what it holds, times the square root of its degree, and the word still held")
 
 
 def bank_contours() -> None:
@@ -249,8 +249,8 @@ def bank_contours() -> None:
         found += 1
         shown = [tuple(p) for p in row["contour"]]
         c = inflection.act_mark(name, 1.0, q)
-        check(c is not None and [tuple(p) for p in c.pitch] == shown, "%s's contour as the Lab shows it is the host's (%s, %s)"
-              % (name, shown, c.pitch if c else None))
+        check(c is not None and [tuple(p) for p in c.pitch or c.settles] == shown,
+              "%s's contour as the Lab shows it is the host's (%s, %s)" % (name, shown, (c.pitch or c.settles) if c else None))
     check(found >= 12, "every act's contour is read from the file (%d)" % found)
     off = {**q, "rise": 4.0}
     check([tuple(p) for p in inflection.act_mark("rise", 1.0, off).pitch] != [tuple(p) for p in rows["rise"]["contour"]],

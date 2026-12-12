@@ -145,15 +145,13 @@ GAP_BACK = 0.015
 HOLD_LEAST = 0.09
 # graph calls whose plans are kept for a second ear (`_ran`): a long reading's sentences make a few calls each
 SEEN_KEPT = 8192
-# A script's delivery on Kokoro's plan (inflection.py `delivered`): a clipped word's last sound times CLIP_SCALE; a drawn
-# word's extra frames DRAWN_VOWEL on its last vowel and the rest shared by the sounds after it that can be held.
+# A script's delivery on Kokoro's plan (inflection.py `delivered`): a clipped word's last sound times CLIP_SCALE.
 CLIP_SCALE = 0.6
 # The longest a word's last vowel is before a comma, semicolon or colon (seconds at length scale 1): Kokoro lengthens it
 # there half as much again ("bird," 150 ms -> 225 ms) and lays its continuation rise across all of it, heard drawn out.
 PRE_MARK_VOWEL_MOST = 0.18
 # The short (lax) vowels, never planned that long: a word ending on one is not planned again to find out.
 _LAX = frozenset("ɪɛʊʌəɐᵻ")
-DRAWN_VOWEL = 0.7
 # A stretched word's diphthong (`_opened`) is said as its open vowel and then itself, the diphthong given this share of the
 # time it is held: one letter to Kokoro, held alone it goes to its closing half at once ("sooo" is heard "suuu").
 OPENS = {"O": ("ʌ", 0.3), "Q": ("ə", 0.3), "A": ("ɛ", 0.4), "I": ("a", 0.3), "W": ("a", 0.3), "Y": ("ɔ", 0.4)}
@@ -1742,25 +1740,8 @@ class KokoroBackend(PiperBackend):
                         if t and t[0] > 0.0:
                             scale[k] *= t[1] / t[0]
                     fed_scale = fed_scale or bool(totals)
-            # a word drawn out: its last vowel, and what sounds after it in the word, held that many seconds more in whole
-            # frames, floored where the plan put them (DRAWN_VOWEL of it on the vowel)
-            drawn = {w: float(m.drawn) for w, m in said_of.items() if m.drawn > 0.0}
-            if drawn and told_plan and any(owner[k] in drawn for k in range(a, b)):
-                plan = plan_of(a, b)
-                for w, secs in drawn.items():
-                    ks = [k for k in range(a, b) if owner[k] == w and sound[k]]
-                    vs = [k for k in ks if vowel[k]]
-                    if not vs:
-                        continue
-                    v = vs[-1]
-                    tail = [k for k in ks if k > v and units[unit_of[k]][0] in _SONORANTS]
-                    extra = secs / frame_s
-                    on_vowel = DRAWN_VOWEL if tail else 1.0
-                    floor[v] = max(floor[v], float(plan[1 + v - a]) + float(round(extra * on_vowel)))
-                    for k in tail:
-                        floor[k] = max(floor[k], float(plan[1 + k - a]) + float(round(extra * (1.0 - on_vowel) / len(tail))))
-                fed_floor = True
-            # a stretched word: the vowel it holds, that many heard seconds more in whole frames over its units' shares
+            # a word held, stretched or drawn out: the vowel it holds, that many heard seconds more in whole frames over its
+            # units' shares
             stretched = [k for k in range(a, b) if unit_of[k] in held_units]
             if stretched and told_plan:
                 plan = plan_of(a, b)
@@ -1774,7 +1755,7 @@ class KokoroBackend(PiperBackend):
                     extra = secs * ratio / frame_s * share
                     floor[k] = max(floor[k], float(plan[1 + k - a]) + float(round(extra)))
                 fed_floor = True
-            # a word's last vowel before a comma, semicolon or colon at most PRE_MARK_VOWEL_MOST, a drawn word's aside
+            # a word's last vowel before a comma, semicolon or colon at most PRE_MARK_VOWEL_MOST, a held word's aside
             # (all of the vowel: "ɜː" is two ids)
             if told_plan:
                 runs: dict = {}
@@ -1792,7 +1773,7 @@ class KokoroBackend(PiperBackend):
                         j += 1
                     lax = all(units[unit_of[k]][0] in _LAX for k in rs[-1])
                     inside = any(sound[k] for k in range(j + 1, b))  # a mark that ends the take is its end's
-                    if w not in drawn and w not in holds and not lax and j < b and ids[j] in mid_marks and inside:
+                    if w not in holds and not lax and j < b and ids[j] in mid_marks and inside:
                         capped.append(rs[-1])
                 if capped:
                     plan = plan_of(a, b)

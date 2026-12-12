@@ -267,6 +267,15 @@ const REGISTRY := {
 			"song": "How a word is sung, in ARPAbet (a vowel's stress its digit), wherever it comes in the song - still shown as written; its syllables and stress are the ones the tune is set to. IPA between slashes after it is what the voice sings instead, for a sound ARPAbet cannot spell."},
 		"pattern": Manuscript.SAY,
 	},
+	"always": {
+		"label": "Always said",
+		"group": "pronunciation",
+		"blurb": "Words said one way wherever they come in the note, in the delivery bank's terms: hit is the stress of an italic word, and a delivery of your own works too. A word written with a capital (He, Him, His) is found only inside a sentence, where the capital means something; written in lower case it is found everywhere. He's and He'll go with He. A mark on the word itself wins: [He]{none} is plain.",
+		"before": "<!-- always: ", "fill": "He, Him, His = hit", "after": " -->", "line": "own",
+		"modes": ["generative", "table"],
+		"blurbs": {"table": "Words said one way wherever they come in every episode of the show, in the delivery bank's terms (`He, Him, His = hit; fam = drawn`), on a line of its own. In the brief it holds for every episode; in an episode's script, for that episode. The writers are told of it and go on writing the words alone. A word written with a capital is found only inside a sentence, never opening one, where every word has a capital: there the writer marks it ([He]{hit}) where it is meant. Written in lower case it is found everywhere."},
+		"pattern": Manuscript.ALWAYS,
+	},
 	"stretched": {
 		"label": "Stretched word",
 		"group": "pronunciation",

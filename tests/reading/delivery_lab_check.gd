@@ -394,6 +394,10 @@ func _padlocks(sec: DeliverySection, cast: ReadingCast) -> void:
 	shown.episode.said = "Some words."
 	sec._swept()
 	_ok(cast.deliveries.has("held"), "another episode shown takes an unlocked delivery off the list")
+	_ed._text.text = "<!-- always: Him = held -->"
+	shown.episode.said = "Other words."
+	sec._swept()
+	_ok(cast.deliveries.has("held"), "a delivery the note always says a word with comes off the list with no mark in the script")
 	_ed._text.text = "Nothing said their way here."
 	shown.episode.said = "Nothing said their way here."
 	sec._swept()

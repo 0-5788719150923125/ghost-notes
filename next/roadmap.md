@@ -73,6 +73,10 @@ then what crosses parts. What is built is the auto-docs' (docs/). `python docs.p
   feed; the other agents reading the Direction too (the sketcher, the painter, the upload); a change on the set seen without
   the table standing again (a move is; the table's own properties and a thing an act names are not), and a table built aside
   while the last one still shows.
+- **History and backup** (history.md) - planned: every save a commit in a git repository of the app's own, shown rolled up
+  with a diff, sources backed up by a push and artifacts never; first, more than five versions of a script.
+- **Writing and print** (books.md) - proposed: a long work written, heard and set for paper from one manuscript; first, one note
+  to a PDF and a Word file; then history, a work of many parts, editions, covers.
 - **Sound** - the chorus by ear, as a cast of singers; lyrics aligned by Whisper; a piano roll on the Timeline; a key's mode;
   the band by ear; sound effects judged by ear.
 - **Voices** - Manzanita by ear; delivery tuned by ear, with `{breath}`, `{sigh}` and `{um}` between words and the `energy`,

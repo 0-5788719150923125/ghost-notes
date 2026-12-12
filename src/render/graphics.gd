@@ -31,7 +31,7 @@ class_name Graphics
 ## Shadow filtering keeps every shadow's width: Godot spreads a light's `shadow_blur` over a radius its quality sets,
 ## and [ShadowFilter] divides a light's blur by that radius as it is made, so the quality is written where
 ## ShadowFilter reads it before any light is made, and a light already made has its blur rescaled
-## ([method _set_shadows]). Only positional lights': the sun's blur is set by hand.
+## ([method _set_shadows]): a lamp's, a candle's and a sun's.
 
 ## Where the choices are kept, in ghost.cfg.
 const SECTION := "graphics"
@@ -58,7 +58,7 @@ const SETTINGS := {
 		"blurb": "Light carried under the surface of wax, skin, paper and stone. Higher takes more samples, so it spreads smoothly rather than in steps.",
 		"options": [[1, "Low"], [2, "Medium"], [3, "High"]], "live": 1, "export": 3},
 	"shadows": {"label": "Shadow filtering",
-		"blurb": "How many taps soften a candle's or a lamp's shadow edge. The edge is as wide at either; more taps make it smoother.",
+		"blurb": "How many taps soften the edge of a shadow - a candle's, a lamp's or the sun's. The edge is as wide at either; more taps make it smoother, and still as the camera moves.",
 		"options": [[4, "High"], [5, "Ultra"]], "live": 4, "export": 5},
 	"fog": {"label": "Fog detail",
 		"blurb": "The grid the volumetric fog and its light shafts are worked out on. Finer is smoother, and costs as a cube.",
@@ -265,18 +265,16 @@ static func supersample_for(size: Vector2i, want: float) -> float:
 	return clampf(minf(want, sqrt(SUPERSAMPLE_MOST / px)), 1.0, maxf(want, 1.0))
 
 
-## The positional shadows' filter at quality [param q], every shadow as wide as it was (see the header).
+## The shadows' filter, every light's, at quality [param q], every shadow as wide as it was (see the header).
 static func _set_shadows(q: int) -> void:
-	var was := clampi(int(ProjectSettings.get_setting(ShadowFilter.QUALITY_SETTING, 2)), 0, ShadowFilter.QUALITY_RADIUS.size()
-		- 1)
+	var was := ShadowFilter.quality()
 	q = clampi(q, 0, ShadowFilter.QUALITY_RADIUS.size() - 1)
-	ProjectSettings.set_setting(ShadowFilter.QUALITY_SETTING, q)
-	RenderingServer.positional_soft_shadow_filter_set_quality(q as RenderingServer.ShadowQuality)
+	ShadowFilter.set_quality(q)
 	if was == q or stage() == null:
 		return
 	var k := float(ShadowFilter.QUALITY_RADIUS[was]) / float(ShadowFilter.QUALITY_RADIUS[q])
 	for n in stage().find_children("*", "Light3D", true, false):
-		if (n is OmniLight3D or n is SpotLight3D) and (n as Light3D).shadow_enabled:
+		if (n as Light3D).shadow_enabled:
 			(n as Light3D).shadow_blur *= k
 
 

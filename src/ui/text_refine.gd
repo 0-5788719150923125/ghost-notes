@@ -89,8 +89,8 @@ func _init(conversation: WriterChat, what: String) -> void:
 
 	_box = GrowingText.new()
 	_box.placeholder_text = "What should change? Which part is wrong, and how should it read instead - or ask about it."
-	_box.tooltip_text = "Enter sends; Shift+Enter starts a new line. The writer sees the text as it stands, your edits included."
-	_box.gui_input.connect(_box_key)
+	_box.tooltip_text = "Shift+Enter sends; Enter starts a new line. The writer sees the text as it stands, your edits included."
+	_box.sent.connect(_box_sent)
 	col.add_child(_box)
 
 	var row := Controls.row(8)
@@ -158,13 +158,7 @@ func send() -> void:
 	_scroll_down()
 
 
-func _box_key(e: InputEvent) -> void:
-	var k := e as InputEventKey
-	if k == null or not k.pressed or k.echo or (k.keycode != KEY_ENTER and k.keycode != KEY_KP_ENTER):
-		return
-	if k.shift_pressed:
-		return
-	_box.accept_event()
+func _box_sent() -> void:
 	if not chat.busy():
 		send()
 

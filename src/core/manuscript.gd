@@ -91,6 +91,8 @@ const HEARD := "<!--\\s*heard\\s*:\\s*([A-Za-z_]+)\\s*-->"
 ## How a word is said: `<!-- say: Io-A = AY1 OW0 EY1; Io-B = AY1 OW0 B IY1 -->` - each word its ARPAbet, a
 ## vowel's stress its digit - said so wherever it comes in the note, and shown as written: group 1. [ReadingPlan], [Phonemes].
 const SAY := "<!--\\s*say\\s*:\\s*([^>]*?)\\s*-->"
+## Words said one way wherever they come: `<!-- always: He, Him, His = hit -->` - group 1. [AlwaysWords].
+const ALWAYS := "<!--\\s*always\\s*:\\s*([^>]*?)\\s*-->"
 ## A silence, written where the reader stops talking and the work goes on: `<!-- quiet: 4 -->`, group 1 its seconds. A rest as a
 ## table's move is, never a hesitation, as long as it says up to QUIET_MOST ([method voice_marks]).
 const QUIET := "<!--\\s*quiet\\s*:\\s*([0-9]*\\.?[0-9]+)\\s*-->"

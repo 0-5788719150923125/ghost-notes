@@ -17,7 +17,7 @@ Generated from the source of record (doc comments, registries, the scene roster)
 - [Props and the library](props.md) (22 shapes, 18 materials, 48 roles) - the library of props and voices, the Dex, the Props card, roles any make can play, refining a prop into versions, and what every prop is made of.
 - [The Environment](surroundings.md) (23 kinds, 6 lights) - what is round the scene a note is shown in, a list of elements: its light, shafts through its haze, what drifts in its air, what is heard - each with properties a person sets or Roll draws - and how strongly each lit thing shines.
 - [Masking](masking.md) (21 effects) - the video effects editor: its model, its effects and its headless tools.
-- [Writing a script](script.md) (98 marks) - every mark a script may carry - the script editor's palette.
+- [Writing a script](script.md) (99 marks) - every mark a script may carry - the script editor's palette.
 - [Delivery](delivery.md) (128 deliveries, 17 acts) - how a script says its words are said: expressions, axes, ramps, shapes and word acts, on words, stretches and paragraphs.
 - [Agents](agents.md) (4 writers, 3 painters, 3 assistants) - the AI command-line tools Ghost Notes hands its words, pictures and fixes to: which does what, how each is run, and how to install one.
 - [Tools](tools.md) () - the tools Ghost Notes serves an agent while it works, each a row: what it is, when it is offered and what it changes.
@@ -391,6 +391,7 @@ What every note's panel is built from, and what it asks of the window it is in: 
 
 Text to narrated audio in two paths: ghost's own formant synthesizer (no models, no weights, fully inspectable, and the only path that can sing), made in-process, and local neural voices run by a subprocess host - both answered alike to the reading. Shared between them: the text front end and its normalization, the room and the buffer effects.
 
+- [`always_words.gd`](../src/voice/always_words.gd) **AlwaysWords** - words said one way wherever they come, told once (`Manuscript.ALWAYS`):
 - [`delivery.gd`](../src/voice/delivery.gd) **Delivery** - how one voice's settings become what the voice host is asked for and what its room is dialed to
 - [`delivery_bank.gd`](../src/voice/delivery_bank.gd) **DeliveryBank** - the vocabulary a script says HOW its words are said in, and what it makes of a stretch of them
 - [`delivery_curves.gd`](../src/voice/delivery_curves.gd) **DeliveryCurves** - the pitch a delivery draws on PLACES of the words it covers

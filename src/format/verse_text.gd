@@ -99,6 +99,59 @@ static func printed(words: String) -> PackedStringArray:
 	return words.replace("¶", " ").split(" ", false)
 
 
+## Which of [param words] are the translators' own, printed in italics: for each word as it is said ([method plain]), 1 where it is.
+static func italics(words: String) -> PackedByteArray:
+	var out := PackedByteArray()
+	var inside := false
+	for w in printed(words):
+		var any := inside
+		var letters := false
+		for ch in w:
+			if ch == "[":
+				inside = true
+				any = true
+			elif ch == "]":
+				inside = false
+			else:
+				letters = true
+		if letters:
+			out.append(1 if any else 0)
+	return out
+
+
+## The verses of the books [param codes] alone, of the text at [param path] ([method parse]): a book asked by itself costs its own
+## verses, never the whole work's. A book's verses are in one run. The last books asked are held.
+static func of_books(path: String, codes: PackedStringArray) -> VerseText:
+	var of := "%s|%s|%d" % [path, ",".join(codes), FileAccess.get_modified_time(path) if FileAccess.file_exists(path) else 0]
+	_books_lock.lock()
+	var kept: VerseText = _books if _books_of == of else null
+	_books_lock.unlock()
+	if kept != null:
+		return kept
+	var raw := "\n" + FileAccess.get_file_as_string(path).replace("\r", "") if FileAccess.file_exists(path) else ""
+	var runs := PackedStringArray()
+	for code in codes:
+		var head := "%s " % code
+		var from := raw.find("\n" + head) + 1
+		if from == 0:
+			continue
+		var to := from
+		while to < raw.length() and raw.substr(to, head.length()) == head:
+			var end := raw.find("\n", to)
+			to = end + 1 if end >= 0 else raw.length()
+		runs.append(raw.substr(from, to - from).strip_edges())
+	kept = parse("\n".join(runs))
+	_books_lock.lock()
+	_books_of = of
+	_books = kept
+	_books_lock.unlock()
+	return kept
+
+static var _books_lock := Mutex.new()
+static var _books_of := ""
+static var _books: VerseText = null
+
+
 ## [param words] as they are said: no paragraph marks and no brackets.
 static func plain(words: String) -> String:
 	return " ".join(words.replace("¶", " ").replace("[", "").replace("]", "").split(" ", false))

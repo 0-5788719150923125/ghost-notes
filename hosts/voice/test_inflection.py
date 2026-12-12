@@ -253,11 +253,18 @@ def delivered() -> None:
     d[2]["acts"] = [["drawn", 1.0], ["held", 1.0]]
     d[3]["x"] = {"pitch": 2.0, "rate": 1.25, "range": 0.5, "tremor": 0.4, "push": 0.6, "breath": -0.2, "precision": 0.5}
     m = inflection.plan(d, True)
-    check(2 in m and abs(m[2].drawn - inflection.DRAWN_SECONDS) < 1e-9 and m[2].flatten == 1.0,
+    check(2 in m and abs(m[2].held - inflection.DRAWN_SECONDS) < 1e-9 and m[2].flatten == 1.0 and m[2].shapes(),
           "a drawn, held word is not drawn at a level pitch")
     check(3 in m and m[3].level == 2.0 and abs(m[3].pace - 0.8) < 1e-9 and m[3].range == 0.5 and m[3].tremor == 0.4
           and m[3].push == 0.6 and m[3].breath == -0.2 and m[3].precision == 0.5 and m[3].pitched(),
           "a word's axis values do not ride on its Mark")
+    lean = words("a *frog and *five arrows.")
+    lean[1]["acts"] = [["drawn", 1.0]]
+    m = inflection.plan(lean, True)
+    check(not m[1].shapes() and m[1].settles and m[1].fades and m[1].slow > 1.0 and m[1].held_at == inflection.LAST_VOWEL,
+          "a word leaned on and drawn out lifts twice, or is not leaned on")
+    check(bool(m[3].shapes()) and m[3].held == 0.0, "a word only leaned on has no accent (the control)")
+    m = inflection.plan(d, True)
     check(0 not in m and 1 not in m and 4 not in m, "words a script says nothing of are marked (the control)")
     c = words("I came home.")
     c[1]["acts"] = [["cut off", 1.0]]
@@ -311,6 +318,17 @@ def holding() -> None:
     up = 2.0 ** (np.linspace(0.0, 4.0, steps) / 12.0)
     own, _ = inflection.holding({0: Mark(held=0.4, pitch=[(0.0, 0.0), (1.0, 4.0)])}, {0: (a, b, end)}, f0, n, f0, shaped=up, own={0})
     check(float(own[b - 8]) > float(own[a + 8]), "a word's own contour is not drawn over its hold")
+    drawn = inflection.act_mark("drawn", 1.0, {})
+    said, fading = inflection.holding({0: drawn}, {0: (a, b, end)}, f0, n, f0, lead=4)
+    st = 12.0 * np.log2(np.maximum(said, 1.0) / 200.0)
+    check(float(st[a:b].max()) < 1.5 and float(st[b - 6]) < -2.0 and abs(float(st[end - 6] - st[b - 5])) < 0.3
+          and float(np.diff(st[a + 4:b - 6]).max()) < 0.12, "a drawn word does not fall to its end")
+    check(float(fading[a + 4] - fading[b - 14]) > 2.0 and float(fading[a + 4]) < inflection.HELD_PLAIN_ENERGY - 2.0,
+          "a drawn word does not fade, or is as loud as a stretched one")
+    check(abs(float(loud[a + 4] - loud[b - 14])) < 1.0, "a stretched word fades with it (the control)")
+    lasting = np.full(steps, 9.0)
+    check(bool(np.allclose(inflection.holding({0: drawn}, {0: (a, b, end)}, f0, lasting, f0, lead=4)[1], lasting)),
+          "a drawn word the model keeps up is told another loudness")
     check(inflection.holding({0: Mark(held=0.4)}, {0: (a, a + 2, a + 2)}, f0, n, f0) is None, "a sliver is held")
     d = inflection.drift(400, 3)
     check(abs(float(d.std()) - 1.0) < 0.01 and float(np.abs(np.diff(d)).mean()) < 0.5, "the drift jitters")

@@ -63,7 +63,7 @@ static func speaker_of(c: ReadingCast) -> Dictionary:
 	var free: Array = []
 	if c == null:
 		return {"locked": own, "free": free}
-	var in_script := said_in(c.panel._cast_text() if c.panel != null else "", own_names_of(c.deliveries))
+	var in_script := said_in(script_of(c), own_names_of(c.deliveries))
 	var names: Array = in_script.keys()
 	for n: Variant in c.deliveries:
 		if not names.has(n):
@@ -92,7 +92,7 @@ func _swept() -> void:
 	if not written:
 		return
 	# (what it says read from its script, marks and all: its words are said with them taken out)
-	var in_script := said_in(cast.panel._cast_text(), _own_names())
+	var in_script := said_in(script_of(cast), _own_names())
 	var gone := false
 	for n: Variant in cast.deliveries.keys():
 		if not locked(String(n)) and not in_script.has(n) and not (cast.deliveries[n] as Dictionary).has("always"):
@@ -124,12 +124,24 @@ func groups() -> Array:
 
 ## What the script says now: `{name: {terms: [the marks' terms that say it], defined: terms where the script defines the name}}`.
 func said() -> Dictionary:
-	var text := cast.panel._cast_text() if cast != null and cast.panel != null else ""
+	var text := script_of(cast)
 	if text == _said_cache[0]:
 		return _said_cache[1]
 	var out := said_in(text, _own_names())
 	_said_cache = [text, out]
 	return out
+
+
+## The script [param c]'s voices read, marks and all, with the words the note says one way wherever they come ([constant
+## Manuscript.ALWAYS]) where the script is not the note's own (an episode's).
+static func script_of(c: ReadingCast) -> String:
+	if c == null or c.panel == null:
+		return ""
+	var text := c.panel._cast_text()
+	for mark in c.panel.always_marks():
+		if not text.contains(mark):
+			text += "\n" + mark
+	return text
 
 
 ## What script [param text] says ([method said]), the names of [param own] its own ([method own_names_of]).
@@ -139,6 +151,7 @@ static func said_in(text: String, own: Dictionary) -> Dictionary:
 	var marks: Array = []
 	for m in Manuscript._rx(Manuscript.DELIVERED).search_all(text):
 		marks.append(m.get_string(2))
+	marks.append_array(AlwaysWords.in_text(text).values())
 	for m in Manuscript._rx(Manuscript.DELIVERY).search_all(text):
 		var terms := m.get_string(1)
 		var eq := terms.find("=")

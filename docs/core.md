@@ -5,14 +5,14 @@
 
 `src/core/` is the bottom of the stack: it names nothing above it, so it is read without knowing anything else. Everything else is data, a facet's one implementation, or a named primitive built on it ([next/small_core.md](../next/small_core.md)).
 
-24 scripts, 6,115 lines; the aim is under 5,000, 1,115 over it.
+24 scripts, 6,132 lines; the aim is under 5,000, 1,132 over it.
 
 | script | lines | what it is |
 | --- | --- | --- |
 | [`BlockCode`](#blockcode) | 354 | a block of settings (maps, lists, text, whole numbers, decimals, switches, null: what a note's block holds) as a code of letters and digits, and the code back to the same block. REVERSIBLE, NOT A HASH: the code holds every value, so it is as long as what is set. A word in the caller's list is one ... |
 | [`Citations`](#citations) | 249 | a note's sources as a page prints them, found by their shape and never by a list of words: what the words cite, what they cite it from, and the text a page sets for both as the note asks (`printed`). |
 | [`Clock`](#clock) | 29 | how the app tells the time: m:ss, h:mm:ss past an hour, whole seconds. The transport's rail, every timeline's ruler and playhead (`TimelineView`), an episode's chapters and an agent's progress all say it this one way, and a time typed is read back the same way (`parse`). Names no autoload, ... |
-| [`Data`](#data) | 220 | the one loader of the files under data/ (the data rules, docs/design.md). Every file is of a kind (`KINDS`): a folder of like files, keyed by their names, or one file. Each kind has one schema (`Schema`), the `SCHEMA` constant of the script beside the engine that reads it, named here by ... |
+| [`Data`](#data) | 235 | the one loader of the files under data/ (the data rules, docs/design.md). Every file is of a kind (`KINDS`): a folder of like files, keyed by their names, or one file. Each kind has one schema (`Schema`), the `SCHEMA` constant of the script beside the engine that reads it, named here by ... |
 | [`DataPath`](#datapath) | 154 | edits of nested data (Dictionaries and Arrays) as pure functions, addressed by a path: the keys and indexes from the root down, `["sequence", 2, "track", "spans", 0, "from"]`. |
 | [`Defaults`](#defaults) | 186 | what a note's blocks hold where they say nothing, pinned by version (next/small_core.md, "What a note stores", point 5). A note names the snapshot it was made with in one line of its `ghost:` block (`defaults: <hash>`, `KEY`): as the note is read its snapshot's values are laid under what ... |
 | [`Facets`](#facets) | 261 | what a thing carries beside what it is (next/small_core.md, "Property and facet"): a light, a sound of its own. Each is a file in `data/facets/` (`<key>.json`: `{label, blurb, properties}`), each property a typed row (`Types`) with its own label, blurb and bounds, and `when` where only a thing that ... |
@@ -25,7 +25,7 @@
 | [`JsonLayout`](#jsonlayout) | 91 | JSON written in data/'s layout (scripts/autodoc/data_layout.py): a value on one line where the line fits `WIDTH` columns (a tab counted as four); else its members packed onto lines of WIDTH, the first on its opening line and the rest a tab deeper, an object or a list of lists starting a ... |
 | [`KeptVersions`](#keptversions) | 233 | the versions of one thing kept in a folder of its own, one keeper for every kind (a delivery's spec, an environment's element): `versions.json`, `{versions: [{<key>: value, note, by, at}], used}` - each version the thing as it was then (under the kind's `key`), the words that asked for it, ... |
 | [`macros`](#macros) | 263 | Macros - the names a line of a note may carry (`%title%`, `%episode%`, `%author%`, `%book%`, `%seed%`, and the dates `%date%`, `%tonight%`, `%days since 2019-11-20%`, `%nights since 2019-11-20%`), a row each (`ROWS`), and the line with them filled. One set for every place that takes them: ... |
-| [`Manuscript`](#manuscript) | 588 | what a chapter file says about itself, beyond the words to be read. |
+| [`Manuscript`](#manuscript) | 590 | what a chapter file says about itself, beyond the words to be read. |
 | [`Registry`](#registry) | 38 | reading any of ghost's registries, which are one shape: a Dictionary of rows, one per key, in the order they are offered, each row a Dictionary of fields. Every row has a `label` (what a person reads) and a `blurb` (a sentence or two: a tooltip, a line of the docs); the rest is its own kind's (a ... |
 | [`Roll`](#roll) | 172 | a thing's properties as a person tunes them: each a field row (SchemaForm's shape - `label`, `blurb`, `type`, `default`, `min`/`max`/`step` or `options`), and the ones a person never set drawn from the thing's own number inside the field's `roll`, so a new number is another variant of the same ... |
 | [`Rules`](#rules) | 507 | what the agents are told, kept as text a person reads: `rules/<group>/<role>.md`. The code decides when a rule applies and fills in what it knows; the words are here. |
@@ -70,7 +70,7 @@ Offers `text`, `parse`.
 
 ## Data
 
-[`src/core/data.gd`](../src/core/data.gd), 220 lines.
+[`src/core/data.gd`](../src/core/data.gd), 235 lines.
 
 Data - the one loader of the files under data/ (the data rules, docs/design.md). Every file is of a kind (`KINDS`): a folder of like files, keyed by their names, or one file. Each kind has one schema (`Schema`), the `SCHEMA` constant of the script beside the engine that reads it, named here by path. `read` parses a file once, drops every `//` key (a maintainer's note), checks it against its schema, lays its defaults in (`Schema.filled`) and hands it back read-only; a problem is an error that names the file and the path inside it (`problems` says them all).
 
@@ -80,9 +80,9 @@ A kind's `why` is what earns it a place in data/ (the rules' "a file earns its p
 
 The files of data/ not yet read here are each read by their own engine, and come here as their kind gets its schema (next/bespoke.md).
 
-Read under a lock: a set stood on a worker reads its rows too. Pure after that.
+Any thread: a set stood on a worker reads its rows too. THE LOCK IS NEVER HELD ACROSS A LOAD: a script's `static var` may read its data as a loader thread compiles it, under the engine's own script lock, so a reader loading a schema's script while it held this one would wait for that thread as it waited here, and the app would stop. Two threads may each work a file out; the first one's answer is kept.
 
-Test: tests/core/data_unit.gd.
+Test: tests/core/data_unit.gd, tests/core/data_lock_check.gd.
 
 Offers `read`, `keys`, `path_of`, `schema_of`, `catalogs`, `problems`, `parsed`.
 
@@ -238,7 +238,7 @@ Offers `line`, `fill`, `dated`, `pattern`, `named_in`, `unfilled`, `said`, `toda
 
 ## Manuscript
 
-[`src/core/manuscript.gd`](../src/core/manuscript.gd), 588 lines.
+[`src/core/manuscript.gd`](../src/core/manuscript.gd), 590 lines.
 
 Manuscript - what a chapter file says about itself, beyond the words to be read.
 

@@ -3927,7 +3927,7 @@ func _reader_name() -> String:
 ## spells it; a cue naming anyone else is taken out, and its words stay with whoever was speaking (otherwise a writer's invented
 ## name would become a new voice in the show's document). A cue naming the reader by the show's own name for it ([param reader])
 ## hands the line back to the reader.
-## A reader writes words and the voice's marks - a delivery, a hesitation, a change of speaker, how a word is said (`say:`, read
+## A reader writes words and the voice's marks - a delivery, a hesitation, a change of speaker, how a word is said (`say:`, `always:`, read
 ## by the episode's reading wherever it stands in the script) - and nothing else (next/notes.md
 ## step 9): every other comment in a reply goes, a table mark above all (`<!-- table: draw 2 -->` would be parsed as an action
 ## when the script is composed - [method CardReading.parse] reads every own-line mark - and deal a card nobody drew; the table's
@@ -3939,7 +3939,8 @@ func _reader_name() -> String:
 static func voice_marks_only(text: String, acts: Array = [], marks := "") -> String:
 	var keep := [Manuscript._rx(Manuscript.DELIVERY), Manuscript._rx(Manuscript.DELIVERY_END),
 		Manuscript._rx(Manuscript.HESITATION),
-		Manuscript._rx(Manuscript.SPEAKER), Manuscript._rx(CardReading.QUIET_MARK), Manuscript._rx(Manuscript.SAY)]
+		Manuscript._rx(Manuscript.SPEAKER), Manuscript._rx(CardReading.QUIET_MARK), Manuscript._rx(Manuscript.SAY),
+		Manuscript._rx(Manuscript.ALWAYS)]
 	# ...and the marks the episode's format lets its reader write ([method _format_marks]: the studio's acts)
 	if not marks.is_empty():
 		keep.append(Manuscript._rx(marks))

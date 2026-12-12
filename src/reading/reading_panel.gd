@@ -1011,7 +1011,8 @@ func stop_speaking() -> void:
 ## The deliveries a script of this note may say, as an agent writing it is told them ([method DeliveryBank.listed]): the bank's
 ## and the library's, the note's own, what the Voice card sets aside, and the speaker's own ([method DeliverySection.speaker_of]).
 func delivery_told() -> String:
-	return DeliveryBank.listed(_cast.delivery_tuning().merged(DeliverySection.speaker_of(_cast), true))
+	return DeliveryBank.listed(_cast.delivery_tuning().merged(DeliverySection.speaker_of(_cast), true).merged(
+		{"words": AlwaysWords.in_text(_text.text if _text != null else "")}))
 
 
 ## Every voice the cast has, by the name the script cues it with - the reader's first.
@@ -1075,6 +1076,14 @@ func _reading_of(body: String) -> Dictionary:
 ## The text the cast is derived from - the speaker cues in it are the tabs.
 func _cast_text() -> String:
 	return walk.cast_text(_text.text)
+
+
+## The marks of the note's own text that say words one way wherever they come ([constant Manuscript.ALWAYS]).
+func always_marks() -> PackedStringArray:
+	var out := PackedStringArray()
+	for m in Manuscript._rx(Manuscript.ALWAYS).search_all(_text.text if _text != null else ""):
+		out.append(m.get_string())
+	return out
 
 
 ## The text the live session is fingerprinted by (its scenes' seed, the pad's notes).
@@ -1270,6 +1279,8 @@ func _plan_ask(body := "") -> Dictionary:
 	# how the note says its words ([constant Manuscript.SAY]), read off its own text as well as the words read: a format's walk
 	# hands on only what is said, and an episode's script (a walk that reads something else) has none of the note's
 	ask["said"] = ReadingPlan.said_in(_text.text if _text != null else "").merged(ReadingPlan.said_in(body), true)
+	# ...and the words it says one way wherever they come ([AlwaysWords]), told the same way
+	ask["words"] = AlwaysWords.in_text(_text.text if _text != null else "").merged(AlwaysWords.in_text(body), true)
 	# how the note says its deliveries: those kept, tuned, said stronger or weaker, set aside (the Voice card's list)
 	ask["deliveries"] = _cast.delivery_tuning()
 	return ask
@@ -1727,6 +1738,18 @@ func take_sig(body := "") -> String:
 			told.erase(w)
 	if not told.is_empty():
 		parts.append(told)
+	# ...and, the same way, the words said one way wherever they come
+	var ways := AlwaysWords.in_text(_text.text if _text != null else "")
+	var own_ways := AlwaysWords.in_text(b)
+	for w: Variant in ways.keys():
+		if own_ways.has(w):
+			ways.erase(w)
+	if not ways.is_empty():
+		parts.append(["always", ways])
+	# ...and what else the voice is told of the words by the pages they are read from ([method TextWalk.told_beyond])
+	var beyond := walk.told_beyond(b)
+	if not beyond.is_empty():
+		parts.append(beyond)
 	# ...and the head's phrases it is placed by ([HeadBank])
 	var bank := HeadBank.hash_of(head_bank())
 	if not bank.is_empty():

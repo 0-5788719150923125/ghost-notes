@@ -11,10 +11,13 @@ class_name EpisodeWalk
 var episode: Callable
 ## Called once a person is renamed in the episodes, for the card to show them as they now are.
 var renamed := Callable()
+## What the note sets of the Format's parts ([method FormatWalk._parts_of]): `() -> Dictionary`.
+var parts: Callable
 
 
-func _init(current: Callable) -> void:
+func _init(current: Callable, parts_now := Callable()) -> void:
 	episode = current
+	parts = parts_now
 
 
 func body(_pulled: String) -> String:
@@ -31,8 +34,20 @@ func _voiced(text: String) -> String:
 	var ep: TableEpisode = episode.call() if episode.is_valid() else null
 	if ep == null:
 		return text
-	var said: Variant = Format.answer(ep.format(), "voiced", [text, ep.document()])
+	var doc := ep.document()
+	doc["parts"] = parts.call() if parts.is_valid() else {}
+	var said: Variant = Format.answer(ep.format(), "voiced", [text, doc])
 	return String(said) if said is String else text
+
+
+## The words the episode's Format leans on that the script does not (a page's italics, [method PassagesPart.voiced]).
+func told_beyond(text: String) -> Array:
+	var ep: TableEpisode = episode.call() if episode.is_valid() else null
+	if ep == null or not Format.names_part(ep.format(), "passages"):
+		return []
+	var doc := {"parts": parts.call() if parts.is_valid() else {}}
+	var said := PassagesPart.voiced(ep.format(), text, doc)
+	return [] if said == text else ["page italics", said.sha256_text().left(16)]
 
 
 func cast_text(_written: String) -> String:

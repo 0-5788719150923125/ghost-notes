@@ -66,6 +66,7 @@ static func _stand(root: Node3D, m: Dictionary, upto: int) -> void:
 	sun.light_energy = 0.95
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 3.0
+	sun.shadow_blur = ShadowFilter.blur(StudioLook.SHADOW_TEXELS)
 	root.add_child(sun)
 	var ground := MeshInstance3D.new()
 	var pm := PlaneMesh.new()

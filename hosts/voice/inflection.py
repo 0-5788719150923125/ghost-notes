@@ -86,6 +86,12 @@ HELD_RELEASE = 0.16
 HELD_ENERGY = 14.0
 # ...and one held on a single symbol, which it lets go mid-hold sooner than the two a diphthong is opened into.
 HELD_PLAIN_ENERGY = 17.0
+# A word drawn out (`Mark.fades`) keeps the loudness the model gives it while that is never more than FADED_UNDER under the call's
+# typical voiced one: told louder, a short vowel splits in two ("him him"). One the model whispers or lets die is told at least
+# FADED_ENERGY, falling FADED_BY.
+FADED_UNDER = 2.0
+FADED_ENERGY = 13.0
+FADED_BY = 4.0
 ANCHORS = ("stress<", "stress", "stress>")
 # What a curve may be on (`Curve.at`), and which of a word's vowels one on a syllable holds (`Mark.held_at`: from 0, or these).
 LAST_VOWEL = -1
@@ -118,7 +124,6 @@ class Mark:
     range: float = 1.0      # the swing of the model's pitch about the call's mean, and of the word's shapes
     tremor: float = 0.0     # 0..1: TREMOR_SEMIS of shaking at about TREMOR_HZ
     pace: float = 1.0       # every sound's frames times this (a delivery's rate is 1 / it): shorter as well as longer
-    drawn: float = 0.0      # seconds the word's last vowel and what sounds after it are held longer
     clip: bool = False      # its last sound cut short, no trail
     cut: bool = False       # it stops at its first vowel's end
     push: float = 0.0       # the style lanes it is read in (blend.py: push 1 = PUSH_SIGMAS, breath 1 = BREATH_SIGMAS)
@@ -128,16 +133,19 @@ class Mark:
     held_at: int = 0
     curves: list = field(default_factory=list)  # [Curve], each on its own place of the word
     held_to: float = 0.0    # ...or as long as makes the word this many seconds in all, where that is more
+    fades: bool = False     # ...as loud as the model has it, or fading where that dies
+    settles: list = field(default_factory=list)  # ...and its pitch, [(0..1 along it, semitones)], in HELD_SHAPE's place
 
     def add(self, other: "Mark") -> "Mark":
         return Mark(self.pitch, self.slow * other.slow, self.stretch * other.stretch,
                     max(self.flatten, other.flatten), self.more + ([other.pitch] if other.pitch else []) + other.more,
                     self.voice or other.voice, self.level + other.level, self.range * other.range,
-                    max(self.tremor, other.tremor), self.pace * other.pace, max(self.drawn, other.drawn),
+                    max(self.tremor, other.tremor), self.pace * other.pace,
                     self.clip or other.clip, self.cut or other.cut, self.push + other.push, self.breath + other.breath,
                     self.precision + other.precision, max(self.held, other.held),
                     self.held_at if self.held >= other.held else other.held_at, self.curves + other.curves,
-                    max(self.held_to, other.held_to))
+                    max(self.held_to, other.held_to), self.fades or other.fades,
+                    self.settles or other.settles)
 
     def pitched(self) -> bool:
         """Whether the word asks anything of the pitch curve (a lane does too: its own pull on the pitch is taken out)."""
@@ -270,7 +278,8 @@ def _acts_file() -> Path:
 # Every act a script may put on a word, by name (DeliveryBank.ACTS). What a row asks of the host, each optional: `contour`
 # [[at, semitones]] at degree 1, times the degree (its square root where `grows` is "sqrt"); `rule` "question" for the
 # question rule's rise in its place; `flatten`; `voice`; `slow`, `stretch` and `precision` the share each degree adds; `drawn`
-# seconds a degree; `clip`; `cut`. A row of kind "contour" replaces the rules' marks on its word.
+# the seconds a degree its last vowel is held longer (`holding`), a contour with no anchor then the pitch of
+# what is held (`Mark.settles`); `clip`; `cut`. A row of kind "contour" replaces the rules' marks on its word.
 ACTS: dict = json.loads(_acts_file().read_text())["acts"]
 # What a row may ask of the host.
 MARKED = ("contour", "rule", "flatten", "voice", "slow", "stretch", "drawn", "precision", "clip", "cut")
@@ -345,11 +354,14 @@ def act_mark(name: str, d: float, q_fields: dict, own: list | None = None):
         m = Mark(pitch=_scaled(keys, k), flatten=float(row.get("flatten", 0.0)), voice=bool(row.get("voice", False)),
                  slow=1.0 + float(row["slow"]) * d if "slow" in row else 1.0,
                  stretch=1.0 + float(row["stretch"]) * d if "stretch" in row else 1.0,
-                 drawn=float(row["drawn"]) * d if "drawn" in row else 0.0,
                  precision=float(row["precision"]) * d if "precision" in row else 0.0,
                  clip=bool(row.get("clip", False)), cut=bool(row.get("cut", False)))
     if own is not None and m.pitch:
         m.pitch = _scaled(own, k)
+    if "drawn" in row:
+        m.held, m.held_at, m.fades = float(row["drawn"]) * d, LAST_VOWEL, True
+        if not any(isinstance(at, str) for at, _st in m.pitch):
+            m.settles, m.pitch, m.flatten = m.pitch, [], 0.0
     return m
 
 
@@ -408,6 +420,8 @@ def plan(group: list, settings) -> dict:
             for ti, m in row["fn"](group, fields).items():
                 if key == "question" and any(not c.wide and c.at != "first" for c in curves_of(group[ti])[0]):
                     continue
+                if key == "emphasis" and "drawn" in acts_of(group[ti]):
+                    m.pitch = []  # (leaned on and drawn out: the lift is the hold's own)
                 out[ti] = out[ti].add(m) if ti in out else m
     said, replaced = delivered(group, q_fields)
     for ti in replaced:
@@ -679,9 +693,9 @@ def holding(marks: dict, spans: dict, planned, energy, pitch, lead: int = 0, sha
     """The pitch (Hz) and energy a step to feed where words hold a vowel (`Mark.held`): `pitch` and `energy` as they are but over
     `spans` {token: (its held vowel's first step, its end, the end of what is voiced after it in the word)}, where both are told
     outright. The pitch starts from the vowel's own planned one, never under the call's typical one, and moves by a drift,
-    by `shaped` (`curve(..., own=False)`, laid early already), and by HELD_SHAPE but for the tokens `own`, which draw it
-    themselves (`drawn_over`) - laid `lead` steps early as every shape is, its last value kept through the voiced sounds after it. The energy is the vowel's own peak, at least
-    HELD_ENERGY (HELD_PLAIN_ENERGY for the tokens `plain`), let down to the plan at its end. `planned` is the model's pitch."""
+    by `shaped` (`curve(..., own=False)`, laid early already), and by its shape (`Mark.settles`, else HELD_SHAPE) but for the tokens `own`, which draw it
+    themselves (`drawn_over`) - laid `lead` steps early as every shape is, that shape's last value kept through the voiced sounds after it. The energy is the vowel's own peak, at least
+    HELD_ENERGY (HELD_PLAIN_ENERGY for the tokens `plain`; for a mark that `fades`, the model's own, or where that dies FADED_ENERGY falling FADED_BY), let down to the plan at its end. `planned` is the model's pitch."""
     import numpy as np
 
     import singing
@@ -700,19 +714,29 @@ def holding(marks: dict, spans: dict, planned, energy, pitch, lead: int = 0, sha
         head = head[head > VOICED]
         base = max(float(np.median(head)) if head.size else 0.0, float(np.median(over)))
         lo = max(0, a - lead)
+        stop = min(steps, max(b, end - lead))
         ramp = np.minimum(1.0, np.minimum(np.arange(n), n - np.arange(n)) / 8.0)
         semis = HELD_DRIFT * drift(n, ti + a) * ramp
         if shaped is not None:
             semis = semis + 12.0 * np.log2(np.asarray(shaped, dtype=np.float64)[lo:lo + n])
         if ti not in own:
-            semis = semis + np.asarray([shape_at(list(HELD_SHAPE), (i + 0.5) / n) for i in range(n)])
+            keys = marks[ti].settles or list(HELD_SHAPE)
+            semis = semis + np.asarray([shape_at(keys, (i + 0.5) / n) for i in range(n)])
         semis = np.convolve(np.pad(semis, 2, mode="edge"), np.array([1.0, 2.0, 3.0, 2.0, 1.0]) / 9.0, mode="valid")
-        stop = min(steps, max(b, end - lead))
-        semis = np.concatenate((semis, np.full(max(0, stop - lo - n), semis[-1])))[:stop - lo]
+        after = np.full(max(0, stop - lo - n), semis[-1])
+        if shaped is not None and after.size:
+            laid = 12.0 * np.log2(np.asarray(shaped, dtype=np.float64)[lo + n - 1:stop])
+            after = after + laid[1:] - laid[0]
+        semis = np.concatenate((semis, after))[:stop - lo]
         out[lo:stop] = base * 2.0 ** (semis / 12.0)
         told[lo:stop] = True
-        want = max(float(np.max(plan_n[a:a + 10])), HELD_PLAIN_ENERGY if ti in plain else HELD_ENERGY) + HELD_SWELL * drift(n,
-            ti + a + 1)
+        fades = marks[ti].fades
+        if fades and float(np.min(plan_n[a:b])) > float(np.median(plan_n[f0 > VOICED])) - FADED_UNDER:
+            continue  # (its own loudness lasts as long as it does)
+        least = FADED_ENERGY if fades else HELD_PLAIN_ENERGY if ti in plain else HELD_ENERGY
+        want = max(float(np.max(plan_n[a:a + 10])), least) + HELD_SWELL * drift(n, ti + a + 1)
+        if fades:
+            want = want - FADED_BY * (np.arange(n) / n) ** 1.5
         down = max(4, int(HELD_RELEASE * n))
         want[n - down:] = plan_n[b - down:b] + np.maximum(want[n - down:] - plan_n[b - down:b], 0.0) * np.linspace(1.0, 0.0,
             down) ** 0.7

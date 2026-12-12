@@ -39,6 +39,12 @@ func spoken(text: String, title: String) -> Dictionary:
 	return {"body": Manuscript.without_citations(Manuscript.read_part(text)), "title": title}
 
 
+## What the voice is told of [param text] that its words do not say (a format reading from a page: its italics), [] for nothing:
+## part of what a take was made of.
+func told_beyond(_text: String) -> Array:
+	return []
+
+
 ## The text the cast is derived from (its speaker cues are the tabs) and the live session is
 ## fingerprinted by. [param written] is the note's text as the editor holds it now.
 func cast_text(written: String) -> String:

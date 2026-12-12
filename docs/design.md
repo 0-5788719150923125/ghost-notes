@@ -99,9 +99,9 @@ Owned by [`Formula`](../src/core/formula.gd). Held by docs.py's `check_hot_path`
 
 One main loop: a frame that takes 300 ms blocks input for 300 ms, and a voice heard as it is made stutters. A loop over every sample, word or file is a worker's.
 
-NOTHING HEAVY RUNS ON THE APP'S THREAD: a loop over every sample, word or file is a worker's (a `{box, task}` polled each frame, as `ReadingStream` holds its room and its takes; one awaited, `Workers.away`) and the app's thread only takes what comes back. What is heard as it is made is high priority: the pool keeps the rest to a few of its threads. A WORKER IS NEVER WAITED FOR AS ITS OWNER IS FREED: a `RefCounted` can go under GDScript's own lock, and a worker making any script object then deadlocks it - `NOTIFICATION_PREDELETE` hands the task to `Workers.release`, the task writing into a box.
+NOTHING HEAVY RUNS ON THE APP'S THREAD: a loop over every sample, word or file is a worker's (a `{box, task}` polled each frame, as `ReadingStream` holds its room and its takes; one awaited, `Workers.away`) and the app's thread only takes what comes back. What is heard as it is made is high priority: the pool keeps the rest to a few of its threads. A WORKER IS NEVER WAITED FOR AS ITS OWNER IS FREED: a `RefCounted` can go under GDScript's own lock, and a worker making any script object then deadlocks it - `NOTIFICATION_PREDELETE` hands the task to `Workers.release`, the task writing into a box. A LOCK IS NEVER HELD ACROSS A `load()`: a script's `static var` may take it as a loader thread compiles the script under the engine's own lock, and each then waits for the other (`Data.read`).
 
-Owned by [`ReadingStream`](../src/reading/reading_stream.gd), [`StageGovernor`](../src/render/stage_governor.gd), [`Workers`](../src/platform/workers.gd). Held by nothing yet: review keeps it.
+Owned by [`ReadingStream`](../src/reading/reading_stream.gd), [`StageGovernor`](../src/render/stage_governor.gd), [`Workers`](../src/platform/workers.gd). Held by [data_lock_check.gd](../tests/core/data_lock_check.gd).
 
 ### 10. Play never waits on what could be made before it
 
@@ -371,9 +371,9 @@ Owned by [`SoundEffects`](../src/music/sound_effects.gd).
 
 ### Delivery
 
-one vocabulary of how words are said (`DeliveryBank`); a way of speaking is a delivery's data - axes, acts and curves on places of its words (`DeliveryCurves`) an agent or a person writes - never code for one voice; one a voice says unmarked is its entry's `always`, under whatever the script marks; one tuning per show, its padlock only what each episode's writer is told (locked the speaker's own, `DeliverySection.speaker_of`).
+one vocabulary of how words are said (`DeliveryBank`); a way of speaking is a delivery's data - axes, acts and curves on places of its words (`DeliveryCurves`) an agent or a person writes - never code for one voice; one a voice says unmarked is its entry's `always`, under whatever the script marks, and one a word is always said with is the note's `always:` mark (`AlwaysWords`), told once and never copied by a writer; one tuning per show, its padlock only what each episode's writer is told (locked the speaker's own, `DeliverySection.speaker_of`).
 
-Owned by [`DeliveryBank`](../src/voice/delivery_bank.gd), [`DeliveryCurves`](../src/voice/delivery_curves.gd), [`DeliverySection`](../src/reading/delivery_section.gd). 
+Owned by [`DeliveryBank`](../src/voice/delivery_bank.gd), [`DeliveryCurves`](../src/voice/delivery_curves.gd), [`AlwaysWords`](../src/voice/always_words.gd), [`DeliverySection`](../src/reading/delivery_section.gd). Held by [always_words_unit.gd](../tests/voice/always_words_unit.gd).
 
 ### Cartoon
 

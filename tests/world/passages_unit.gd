@@ -19,7 +19,8 @@ extends "res://tests/unit_ok_case.gd"
 ## - A passage far off is opened ahead of its words by what the leaves take to go over (control: further ahead, not yet), and
 ##   its pages are typeset only once the pages open are kept for the leap, the block shared as it was until then (control: a
 ##   book with no leap to make is typeset at once; a leap nobody answers is not waited for).
-## - A tab is stuck on each page the script opens: on the page open, right of it for a later page, left for an earlier one.
+## - A tab is stuck at each page the script opens, on the left page of the two open there: under the left block's top for the
+##   pages open, right of them for a later page, left for an earlier one.
 ## - A reading begun part way lies open where it starts before its first word is heard (control: from the top, at the script's
 ##   first passage).
 ## - The framing is close on the words read and through an aside of at most `aside_words`, while the book lies where it was read
@@ -29,6 +30,7 @@ extends "res://tests/unit_ok_case.gd"
 ## - Its reader is told the marks and the books' names, the same words whatever is planned elsewhere; with work planned, the
 ##   words of each passage it names, copied from the text (control: none named, none copied).
 ## - The framing is let in to the page for the words read off it, and a moment before and after.
+## - The voice is handed the page's italics as an author's (control: the note says not to, or the script reads nothing).
 ## - The study format's definition is made of this part and reads from an address, its book on the desk a set generates; its desk
 ##   has no things of its own, so a plan is expected to list them.
 
@@ -194,6 +196,15 @@ func _initialize() -> void:
 		and RegEx.create_from_string(PassagesPart.reader_marks("study")).search("<!-- delivery: fast -->") == null,
 			"its marks are known from the voice's")
 
+	var slanted := "<!-- read: Mark 12:1 -->A certain man planted a vineyard<!-- /read -->"
+	_ok(PassagesPart.leaned(slanted, "res://tests/fixtures/verses.txt", NAMES) == slanted.replace("certain", "*certain*"),
+		"the voice is handed the page's italics as an author's")
+	_ok(PassagesPart.voiced("study", slanted, {"parts": {"passages": {"italics": false}}}) == slanted
+		and PassagesPart.voiced("study", "A certain man.") == "A certain man.",
+		"control: the note says not to, or nothing is read off the page")
+	_ok(Format.note_rows("study").any(func(r: Dictionary) -> bool: return r["part"] == "passages" and r["field"] == "italics"),
+		"...and the note may say")
+
 	var def: Dictionary = Format.REGISTRY.get("study", {})
 	_ok(Format.mode_of("study") == "table"
 		and String(Format.part_settings("study", "passages").get("source", "")).begins_with("https://")
@@ -315,9 +326,9 @@ func _check_leap() -> void:
 	part.after_advance(0.016)
 	var tabs := part._tabs.tabs
 	var open_at := 0.012 + maxf(part.book_block().x - 0.024, 0.0) * share
-	_ok(tabs.size() == 2 and tabs[0].node != null and absf(tabs[0].at - open_at) <= PageTabs.PAGE * 4.0
+	_ok(tabs.size() == 2 and tabs[0].node != null and tabs[0].at < open_at and open_at - tabs[0].at <= PageTabs.PAGE
 		and tabs[1].at > open_at + PageTabs.PAGE * 4.0,
-		"a tab is stuck on each page the script opens: on the pages open, and right of them for a later page")
+		"a tab is stuck at each page the script opens: on the left page of the two open, and right of them for a later page")
 	heard.at = here - PassagesPart.OPEN_LEAD + 0.5
 	part.advance(null, 0.016, 0.0)
 	var ahead: Array = part._focus()
@@ -336,8 +347,9 @@ func _check_leap() -> void:
 	part.book_typeset(lay)
 	part.after_advance(0.016)
 	var now_at := 0.012 + maxf(part.book_block().x - 0.024, 0.0) * part.book_block().y
-	_ok(tabs.size() == 2 and tabs[0].at < now_at - PageTabs.PAGE * 4.0 and absf(tabs[1].at - now_at) <= PageTabs.PAGE * 4.0,
-		"...and the tab of the page left is on the left of the pages open now")
+	_ok(tabs.size() == 2 and tabs[0].at < now_at - PageTabs.PAGE * 4.0 and tabs[1].at < now_at
+		and now_at - tabs[1].at <= PageTabs.PAGE,
+		"...and the tab of the page left is on the left of the pages open now, the other on the left page of the two")
 	part.free()
 	book.node.free()
 

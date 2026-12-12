@@ -224,6 +224,8 @@ const WALL_SUN := 65.0
 ## itself in fine stripes: under it the normal bias grows by that cotangent, the depth bias by half as much, up to
 ## SUN_BIAS_MOST times ([method sun_biases]).
 const SUN_BIAS := Vector2(0.015, 0.35)
+## How wide a sun's shadow is filtered (texels of its map, [method ShadowFilter.blur]): a crisp sun's, and the softest's.
+const SUN_TEXELS := Vector2(1.8, 8.0)
 const SUN_BIAS_HEIGHT := 45.0
 const SUN_BIAS_MOST := 4.0
 ## How soft a screen's shade is when none is said (`soft`, 0-1): a canopy high over the table throws
@@ -2110,7 +2112,7 @@ static func build(light: Dictionary, stage: Dictionary, seed: int) -> Rig:
 		var seen: PackedVector3Array = stage.get("seen", PackedVector3Array())
 		rig.geom = screens_of(light, middle, stage.get("bounds", AABB(middle - Vector3(1, 0, 1), Vector3(2, 0.4, 2))), seen, seed)
 		var n_suns := SOFT_SUNS if any_soft(rig.geom) else 1
-		rig.sun_blur = lerpf(0.9, 4.0, float(sun["softness"]))
+		rig.sun_texels = lerpf(SUN_TEXELS.x, SUN_TEXELS.y, float(sun["softness"]))
 		for k in n_suns:
 			var sn := DirectionalLight3D.new()
 			sn.name = "Sun" if k == 0 else "Sun%d" % k
@@ -2126,7 +2128,7 @@ static func build(light: Dictionary, stage: Dictionary, seed: int) -> Rig:
 			sn.shadow_bias = biases.x
 			sn.shadow_normal_bias = biases.y
 			sn.light_angular_distance = 0.0
-			sn.shadow_blur = rig.sun_blur
+			sn.shadow_blur = ShadowFilter.blur(rig.sun_texels)
 			sn.light_specular = 0.7 / float(n_suns)
 			# each casts everything but the other suns' copies of a soft screen
 			if n_suns > 1:
@@ -2384,7 +2386,7 @@ class Rig:
 	var sun_asked := 0.0                # the sun's energy as its strength asked
 	var sun_energy := 0.0               # ...and as the palest thing it falls on allows ([method fit])
 	var sun_height := 40.0
-	var sun_blur := 1.0
+	var sun_texels := Lights.SUN_TEXELS.x    # how wide the sun's shadows are filtered, in texels of its map ([ShadowFilter])
 	var geom: Array = []                # the screens' places ([method Lights.screens_of])
 	var screens: Array[RigScreen] = []
 	var tint := Color(1, 1, 1)          # a canvas over the table: its color, and how much of the light under it it tints
@@ -2491,7 +2493,8 @@ class Rig:
 			var cloud := 1.0 - tau
 			for sn: Variant in suns:
 				(sn as DirectionalLight3D).light_energy = sun_energy * tau / float(suns.size())
-				(sn as DirectionalLight3D).shadow_blur = sun_blur * (1.0 + 3.0 * cloud * float(field.get("thin", 0.0)))
+				(sn as DirectionalLight3D).shadow_blur = ShadowFilter.blur(sun_texels * (1.0 + 3.0 * cloud
+					* float(field.get("thin", 0.0))))
 			# what stirs, stirs harder in a gust
 			var gust := Winds.gust_at(wind, t) if not wind.is_empty() else 0.0
 			for s in screens:

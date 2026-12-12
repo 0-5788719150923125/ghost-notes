@@ -17,9 +17,12 @@ class_name Data
 ## The files of data/ not yet read here are each read by their own engine, and come here as their kind gets its schema
 ## (next/bespoke.md).
 ##
-## Read under a lock: a set stood on a worker reads its rows too. Pure after that.
+## Any thread: a set stood on a worker reads its rows too. THE LOCK IS NEVER HELD ACROSS A LOAD: a script's `static var` may read
+## its data as a loader thread compiles it, under the engine's own script lock, so a reader loading a schema's script while it
+## held this one would wait for that thread as it waited here, and the app would stop. Two threads may each work a file out; the
+## first one's answer is kept.
 ##
-## Test: tests/core/data_unit.gd.
+## Test: tests/core/data_unit.gd, tests/core/data_lock_check.gd.
 
 ## Each kind of data: `dir` (a folder of like files, keyed by name) or `file` (one file, key ""), the script whose `SCHEMA` is
 ## its schema, and `why` it is data.
@@ -65,19 +68,26 @@ static var _lock := Mutex.new()
 static func read(kind: String, key: String = "", shape: Dictionary = {}) -> Dictionary:
 	var path := path_of(kind, key)
 	_lock.lock()
-	if not _read.has(path):
-		var schema := shape if not shape.is_empty() else schema_of(kind)
-		var got := _parse(path)
-		var said := _beside(path, got, schema)
-		said.append_array(Schema.problems(got, schema, path.trim_prefix("res://"), catalogs()) if not got.is_empty()
-			else PackedStringArray(["%s is not there, or is not a map" % path]))
-		for p: String in said:
-			push_error("Data: " + p)
-		var filled: Variant = Schema.filled(got, schema)
-		_freeze(filled)
+	var held: Variant = _read.get(path)
+	_lock.unlock()
+	if held != null:
+		return held
+	var schema := shape if not shape.is_empty() else schema_of(kind)
+	var got := _parse(path)
+	var said := _beside(path, got, schema)
+	said.append_array(Schema.problems(got, schema, path.trim_prefix("res://"), catalogs()) if not got.is_empty()
+		else PackedStringArray(["%s is not there, or is not a map" % path]))
+	var filled: Variant = Schema.filled(got, schema)
+	_freeze(filled)
+	_lock.lock()
+	var first := not _read.has(path)
+	if first:
 		_read[path] = filled
 	var out: Dictionary = _read[path]
 	_lock.unlock()
+	if first:
+		for p: String in said:
+			push_error("Data: " + p)
 	return out
 
 
@@ -123,11 +133,16 @@ static func catalogs(code: bool = false) -> Dictionary:
 	out["rules"] = rules
 	if code:
 		_lock.lock()
-		if _code.is_empty():
-			for name: String in CATALOGS:
-				_code[name] = _catalog(CATALOGS[name])
+		var held := _code
 		_lock.unlock()
-		out.merge(_code)
+		if held.is_empty():
+			held = {}
+			for name: String in CATALOGS:
+				held[name] = _catalog(CATALOGS[name])
+			_lock.lock()
+			_code = held
+			_lock.unlock()
+		out.merge(held)
 	return out
 
 

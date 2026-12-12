@@ -154,7 +154,8 @@ func serve(panel: ReadingPanel) -> void:
 	_text = reading.source_box()
 	Director.frame_changed.connect(_frame_episode)
 	Director.resolved_format_changed.connect(_frame_episode)
-	reading.walk = EpisodeWalk.new(func() -> TableEpisode: return _episode)
+	reading.walk = EpisodeWalk.new(func() -> TableEpisode: return _episode,
+		func() -> Dictionary: return FormatWalk._parts_of(reading) if is_instance_valid(reading) else {})
 	(reading.walk as EpisodeWalk).renamed = _on_renamed
 	var was := reading.bed
 	reading.bed = Bed.new(self)

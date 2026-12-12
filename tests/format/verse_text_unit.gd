@@ -11,6 +11,8 @@ extends "res://tests/unit_ok_case.gd"
 ##   the text has not, a verse past the chapter's last, finds none).
 ## - What is said has no brackets and no paragraph mark, and what is printed keeps the brackets on its words: the same count
 ##   of words either way.
+## - A word in brackets is in italics, as many flags as words said (control: a verse with none has none).
+## - Some of its books read alone have their verses as the whole has them (control: one it has not adds none).
 ## - The words before each verse add up to the whole.
 
 const FIXTURE := "res://tests/fixtures/verses.txt"
@@ -49,6 +51,20 @@ func _initialize() -> void:
 		"the same words printed as said")
 	_ok(t.said(t.find("MAR 11:12").x, t.find("MAR 11:13").x).begins_with("And on the morrow, when they were come from Bethany, he was hungry: And seeing a fig tree"),
 		"a run is said a space between its verses")
+
+	var slanted := func(v: String) -> Array:
+		var flags := VerseText.italics(v)
+		var words := VerseText.plain(v).split(" ", false)
+		return [flags.size() == words.size()] + range(flags.size()).filter(func(i: int) -> bool: return flags[i] == 1).map(
+			func(i: int) -> String: return words[i])
+	_ok(slanted.call(bracketed) == [true, "the", "brother", "of", "was"], "the words in brackets are in italics (%s)" % [slanted.call(bracketed)])
+	_ok(slanted.call("He said, [is it] so [¶] and heard [it.]") == [true, "is", "it", "it."], "...each bracketed run, its stop in it")
+	_ok(slanted.call(t.lines[t.find("MAR 11:12").x]) == [true], "control: a verse with none has none")
+
+	var two := VerseText.of_books(FIXTURE, PackedStringArray(["JUD", "MAR", "LUK"]))
+	_ok(two.books == PackedStringArray(["JUD", "MAR"]) and two.lines.size() == 12
+		and two.lines[two.find("MAR 12:2").x] == t.lines[t.find("MAR 12:2").x] and two.find("JOH 3:16").x < 0,
+		"some of its books alone, as the whole has them (%s, %d)" % [two.books, two.lines.size()])
 
 	var sum := 0
 	var adds := true

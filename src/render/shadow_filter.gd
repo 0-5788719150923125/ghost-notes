@@ -16,6 +16,10 @@ class_name ShadowFilter
 ## shadow's softness is then its texels' angle seen from the light: a bigger shadow atlas makes a stage's shadows
 ## finer, at the cost of a bigger normal bias, which wipes out the shadows of things thinner than it lifts.
 ##
+## A SUN'S EDGE TAKES THE SAME FILTER: Godot turns a filter's few taps by a pattern fixed to the screen, so a wide edge of few
+## taps is a grain of lit and shaded pixels that the world slides under as the camera moves - it boils, as if two surfaces fought
+## for one depth. A sun's width is given through [method blur] like any light's, so its quality may be as fine.
+##
 ## An omni light's map is its cube: Godot draws its six faces at half its atlas slot and copies them into the slot's
 ## two paraboloids, where its `shadow_blur` is counted, so a filter counted in the slot's texels spans a texel and a
 ## half of the cube and the cube's stairs show through it. Counted in the cube's own texels ([constant OMNI_MAP]),
@@ -25,15 +29,30 @@ class_name ShadowFilter
 ## qualities (RendererSceneRenderRD: hard, very low, low, format, high, ultra).
 const QUALITY_RADIUS := [1.0, 1.5, 2.0, 2.0, 3.0, 4.0]
 const QUALITY_SETTING := "rendering/lights_and_shadows/positional_shadow/soft_shadow_filter_quality"
+## ...and a sun's, a setting of its own in Godot, always the same quality here ([method set_quality]).
+const SUN_QUALITY_SETTING := "rendering/lights_and_shadows/directional_shadow/soft_shadow_filter_quality"
 ## How many of its atlas slot's texels make one of an omni light's own: Godot draws its cube at half the
 ## slot (RendererSceneRenderRD, `shadow_size / 2`).
 const OMNI_MAP := 2.0
 
 
+## The renderer's soft shadow quality set to [param q], a lamp's and a sun's alike, and written where [method quality_radius]
+## reads it.
+static func set_quality(q: int) -> void:
+	ProjectSettings.set_setting(QUALITY_SETTING, q)
+	ProjectSettings.set_setting(SUN_QUALITY_SETTING, q)
+	RenderingServer.positional_soft_shadow_filter_set_quality(q as RenderingServer.ShadowQuality)
+	RenderingServer.directional_soft_shadow_filter_set_quality(q as RenderingServer.ShadowQuality)
+
+
 ## The radius the project's soft shadow quality spreads a filter's `shadow_blur` over.
 static func quality_radius() -> float:
-	var q := int(ProjectSettings.get_setting(QUALITY_SETTING, 2))
-	return float(QUALITY_RADIUS[clampi(q, 0, QUALITY_RADIUS.size() - 1)])
+	return float(QUALITY_RADIUS[quality()])
+
+
+## The project's soft shadow quality as it is now, held to those there are.
+static func quality() -> int:
+	return clampi(int(ProjectSettings.get_setting(QUALITY_SETTING, 2)), 0, QUALITY_RADIUS.size() - 1)
 
 
 ## [param light]'s shadow filtered [param texels] wide (the filter's radius, in texels of its own

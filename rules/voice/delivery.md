@@ -260,8 +260,9 @@ voiced x{{voiced}}
 {{! THE SPEAKER'S OWN - what a script's writer is told of the deliveries on a show's Voice card (DeliveryBank.listed, after the
 bank's lists): each on it locked is the speaker's own way of speaking, said wherever it fits so the voice stays itself from
 episode to episode; each unlocked is the writer's to say or leave; and those a voice says on everything it reads, with no mark.
-The code gives {{own}} and {{free}} (names, comma-joined), the list `always` ({name, voice}, the voice empty for every voice) and
-the flags `has_own`, `has_free` and `has_always`. }}
+And the words the show says one way wherever they come (AlwaysWords). The code gives {{own}} and {{free}} (names, comma-joined), the
+lists `always` ({name, voice}, the voice empty for every voice) and `words` ({words, terms}), and the flags `has_own`, `has_free`,
+`has_always`, `has_words` and `capitals` (one of those words is written with a capital). }}
 # speaker
 
 {{#has_own}}
@@ -277,3 +278,15 @@ Said with no mark, on everything its voice reads - never mark these, write the w
 - {{name}}{{#voice}}, by {{voice}}{{/voice}}{{^voice}}, by every voice{{/voice}}
 {{/each}}
 {{/has_always}}
+{{#has_words}}
+These words are said their own way wherever they come, with no mark - write them alone:
+{{#each words}}
+- {{words}}: {{terms}}
+{{/each}}
+{{#capitals}}
+One listed with a capital is said so only where the capital tells it apart, inside a sentence: "it's all Him". At the
+start of a sentence or a quotation any word has a capital, so there it is said plain. Where one opens a sentence and
+means what its capital means, mark it yourself, with the terms beside it here: `[He]{hit} shut their mouths`. Where it
+is only somebody, leave it: "He's running".
+{{/capitals}}
+{{/has_words}}

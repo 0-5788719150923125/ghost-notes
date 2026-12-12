@@ -16,7 +16,7 @@ extends Node
 ##   handed whatever is chosen. Control: the live viewer, with 4K chosen, is not. Whoever sizes the stage is asked to
 ##   again when a row is applied, and never while the stage is being bound.
 ## - A shadow keeps its width as the filter's quality changes: a light on the stage, softened by [ShadowFilter] at one
-##   quality, has the same blur times radius at the other. Control: the same light off the stage is not rescaled,
+##   quality, has the same blur times radius at the other - a candle and a sun alike, at one quality. Control: the same light off the stage is not rescaled,
 ##   and its width changes.
 ## - What is kept is read, and what no option has is not: a choice written to `[graphics]` is the value; a value no
 ##   option offers (a hand-edited file) is the default. Bounce light reaches a format's environment handed to
@@ -147,6 +147,9 @@ func _shadows() -> void:
 	var on := OmniLight3D.new()
 	on.shadow_enabled = true
 	st.add_child(on)
+	var sun := DirectionalLight3D.new()
+	sun.shadow_enabled = true
+	st.add_child(sun)
 	var off := OmniLight3D.new()
 	off.shadow_enabled = true
 	add_child(off)
@@ -154,6 +157,7 @@ func _shadows() -> void:
 	Graphics.apply()
 	ShadowFilter.filter(on, 3.0)
 	ShadowFilter.filter(off, 3.0)
+	sun.shadow_blur = ShadowFilter.blur(5.0)
 	var r4 := ShadowFilter.quality_radius()
 	var width_on := on.shadow_blur * r4
 	var width_off := off.shadow_blur * r4
@@ -163,11 +167,15 @@ func _shadows() -> void:
 	_ok(r5 > r4, "the export's quality spreads a blur wider (%.1f > %.1f)" % [r5, r4])
 	_ok(is_equal_approx(on.shadow_blur * r5, width_on), "a light on the stage keeps its width (%.3f, %.3f)"
 		% [on.shadow_blur * r5, width_on])
+	_ok(is_equal_approx(sun.shadow_blur * r5, 5.0), "and so does a sun (%.3f)" % (sun.shadow_blur * r5))
+	_ok(ProjectSettings.get_setting(ShadowFilter.SUN_QUALITY_SETTING) == ProjectSettings.get_setting(ShadowFilter.QUALITY_SETTING),
+		"a sun's shadow is filtered as finely as a lamp's")
 	_ok(not is_equal_approx(off.shadow_blur * r5, width_off), "CONTROL: one off the stage, not rescaled, does not")
 	Graphics.tier_override = "live"
 	Graphics.apply()
 	_ok(is_equal_approx(on.shadow_blur * r4, width_on), "and back at the live quality, it is as it was")
 	on.queue_free()
+	sun.queue_free()
 	off.queue_free()
 	Graphics.tier_override = ""
 

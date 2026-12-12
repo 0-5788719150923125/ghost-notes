@@ -63,6 +63,9 @@ class Read:
 	## Each word said: the verse of the text it is read from (-1: the speaker's own) and its place among that verse's words.
 	var verse_of := PackedInt32Array()
 	var word_of := PackedInt32Array()
+	## Where each word said starts in the script, and how many letters it is there.
+	var starts := PackedInt32Array()
+	var lengths := PackedInt32Array()
 	## Each mark, in the order they fall.
 	var events: Array[Event] = []
 	## What is wrong with its marks, a line each.
@@ -72,6 +75,8 @@ class Read:
 static var _norm_rx := RegEx.create_from_string("[^\\p{L}\\p{N}]")
 static var _comment_rx := RegEx.create_from_string(COMMENT)
 static var _mark_rx := RegEx.create_from_string(MARK)
+## Words an author stressed, in one line (`*was hungry*`, `**was**`).
+static var _leaned_rx := RegEx.create_from_string("(\\*{1,3})(?=[^\\s*])[^\\n]*?[^\\s*]\\1")
 static var _either_rx := RegEx.create_from_string(EITHER)
 
 
@@ -94,7 +99,7 @@ static func read(script: String, text: VerseText, names: Dictionary = {}) -> Rea
 	var run_from := 0
 	var last_read: Array[Vector2i] = []   # the last reading's words: (verse, word) each
 	for m in _comment_rx.search_all(script):
-		_say(out, script.substr(at, m.get_start() - at))
+		_say(out, script.substr(at, m.get_start() - at), at)
 		at = m.get_end()
 		var mark := _mark_rx.search(m.get_string())
 		if mark == null:
@@ -140,7 +145,7 @@ static func read(script: String, text: VerseText, names: Dictionary = {}) -> Rea
 					under.verses = found[0]
 					under.words = found[1]
 					out.events.append(under)
-	_say(out, script.substr(at))
+	_say(out, script.substr(at), at)
 	if reading.x >= 0 and out.spoken.size() > run_from:
 		_land_run(out, text, reading, reading_ref, run_from)
 	out.events.sort_custom(func(a: Event, b: Event) -> bool: return a.at < b.at)
@@ -148,17 +153,75 @@ static func read(script: String, text: VerseText, names: Dictionary = {}) -> Rea
 
 
 ## [param words] said: each its own word of [param out], the speaker's own until a reading lands them ([method _land_run]). A
-## heading's line is not said.
-static func _say(out: Read, words: String) -> void:
-	for line in words.split("\n", false):
+## heading's line is not said. They start [param from] letters into the script.
+static func _say(out: Read, words: String, from: int) -> void:
+	var line_at := from
+	for line in words.split("\n"):
+		var at := line_at
+		line_at += line.length() + 1
 		if line.strip_edges().begins_with("#"):
 			continue
-		for w in line.split(" ", false):
+		for w in line.split(" "):
 			var n := norm(w)
 			if not n.is_empty():
 				out.spoken.append(n)
 				out.verse_of.append(-1)
 				out.word_of.append(-1)
+				out.starts.append(at)
+				out.lengths.append(w.length())
+			at += w.length() + 1
+
+
+## The words [param script] reads off the page that are printed there in italics ([method VerseText.italics]), as places among the
+## words it says ([member Read.spoken]).
+static func italics(read_: Read, text: VerseText) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	var of := {}
+	for k in read_.spoken.size():
+		var v := read_.verse_of[k]
+		if v < 0:
+			continue
+		if not of.has(v):
+			of[v] = VerseText.italics(text.lines[v])
+		if (of[v] as PackedByteArray)[read_.word_of[k]] == 1:
+			out.append(k)
+	return out
+
+
+## [param script] with the words at [param places] ([method italics]) written in italics (`*was*`), as the voice reads an author's
+## own: one that is marked already is left as it is.
+static func leaned(script: String, read_: Read, places: PackedInt32Array) -> String:
+	var out := script
+	var runs := _leaned_rx.search_all(script)
+	for i in range(places.size() - 1, -1, -1):
+		var at := read_.starts[places[i]]
+		var w := script.substr(at, read_.lengths[places[i]])
+		if w.contains("*") or runs.any(func(m: RegExMatch) -> bool: return m.get_start() <= at and at < m.get_end()):
+			continue
+		var a := 0
+		while norm(w[a]).is_empty():
+			a += 1
+		var b := w.length()
+		while norm(w[b - 1]).is_empty():
+			b -= 1
+		out = out.left(at) + w.left(a) + "*" + w.substr(a, b - a) + "*" + w.substr(b) + out.substr(at + w.length())
+	return out
+
+
+## The books [param script]'s marks name, by their codes in [param names] (`{code: name}`).
+static func books_read(script: String, names: Dictionary) -> PackedStringArray:
+	var shelf := VerseText.new()
+	shelf.books = PackedStringArray(names.keys())
+	var out := PackedStringArray()
+	for m in _comment_rx.search_all(script):
+		var mark := _mark_rx.search(m.get_string())
+		if mark == null:
+			continue
+		var ref := shelf._ref_rx.search(mark.get_string(3))
+		var code := shelf.book_named(ref.get_string(1) if ref != null else mark.get_string(3), names)
+		if not code.is_empty() and not out.has(code):
+			out.append(code)
+	return out
 
 
 ## The words said since [param run_from] landed on verses [param span] of [param text] as a run of their own words - each word
