@@ -22,6 +22,8 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
+import fry
+
 from . import Backend, BackendError, open_session, register, report
 
 
@@ -414,6 +416,28 @@ def _trail_weight(mark: str, params: dict, after: float = 0.0, share: float = 1.
     return k * min(1.0, rest / TRAIL_REST_FULL)
 
 
+def _syllables(symbols: list, said: dict) -> dict:
+    """{word: ([(start, end) of each run of its vowels, seconds], which of them is stressed)} from each symbol's `said` time: what
+    a curve on a place of a word is laid on once it is heard (`_said_curve`)."""
+    out: dict = {}
+    struck: dict = {}
+    last = (-1, -2)  # the last vowel's word and place
+    for j, (sym, src) in enumerate(symbols):
+        if src < 0:
+            continue
+        if sym == _STRESS:
+            struck.setdefault(src, len(out.get(src, [])))
+        if j not in said or not (sym in _VOWELS or sym in _VOWEL_MARKS):
+            continue
+        runs = out.setdefault(src, [])
+        if runs and last == (src, j - 1):
+            runs[-1] = (runs[-1][0], said[j][1])
+        else:
+            runs.append(said[j])
+        last = (src, j)
+    return {w: (runs, min(struck.get(w, 0), len(runs) - 1)) for w, runs in out.items()}
+
+
 def _nuclei(symbols: list) -> set:
     """Positions in `symbols` that are each source's nucleus: the run of vowels (and length marks) after
     its primary stress, or its first vowel run if none. A diphthong is one run.
@@ -758,7 +782,7 @@ RESAMPLE_CUTOFF = 0.94
 RESAMPLE_PHASES = 4096
 
 
-def _emphasize(audio, edges: dict, group: list, sr: int):
+def _emphasize(audio, edges: dict, group: list, sr: int, syllables: dict | None = None):
     """The level half of `EMPHASIS`: each leaned-on word a little louder, eased in and out.
 
     `edges` is {token: (first sound, last sound)} in seconds - the word's own sounds, so the
@@ -771,9 +795,9 @@ def _emphasize(audio, edges: dict, group: list, sr: int):
         for ti, t in enumerate(group)
         if int(t.get("emph", 0) or 0) in EMPHASIS and ti in edges
     ]
-    # ...and a script's delivery: each word's volume (dB) and tremor, as curves across the take (`_word_curve`)
-    vol = _word_curve(edges, group, "volume", audio.size, sr)
-    shake = _word_curve(edges, group, "tremor", audio.size, sr)
+    # ...and a script's delivery: each word's volume (dB) and tremor, as curves across the take (`_said_curve`)
+    vol = _said_curve(edges, group, "volume", audio.size, sr, syllables or {})
+    shake = _said_curve(edges, group, "tremor", audio.size, sr, syllables or {})
     if (not lifts and vol is None and shake is None) or audio.size == 0:
         return audio
     gain = np.ones(audio.size, dtype=np.float64)
@@ -848,6 +872,49 @@ def _word_curve(edges: dict, group: list, key: str, n: int, sr: int, scale: floa
     xs = np.array([p[0] for p in pts])
     order = np.argsort(xs, kind="stable")
     return np.interp(np.arange(n) / float(sr), xs[order], np.array([p[1] for p in pts])[order])
+
+
+# Seconds a curve on a place of a word comes in and lets go over, so nothing it moves steps.
+PLACE_EASE = 0.012
+
+
+def _said_curve(edges: dict, group: list, key: str, n: int, sr: int, syllables: dict, scale: float = 1.0):
+    """A script's delivery value `key` a sample at a time: each word's own (`_word_curve`) and what its curves of that axis draw
+    on their places (inflection.py `curves_of`), `syllables` {token: ([(start, end) of each vowel], the stressed one)}. A place
+    that ends its word holds its last value into the rest, to the next word at most. None where nothing moves it."""
+    import numpy as np
+
+    import inflection
+
+    out = _word_curve(edges, group, key, n, sr, scale)
+    for ti, t in enumerate(group):
+        if ti not in edges or not t.get("curves"):
+            continue
+        a, b = (float(x) for x in edges[ti])
+        runs, struck = syllables.get(ti, ([], 0))
+        after = min((float(e[0]) for k, e in edges.items() if k > ti), default=n / float(sr))
+        for c in inflection.curves_of(t)[0]:
+            if c.axis != key:
+                continue
+            lo, hi = a, b
+            if c.at != "word" and runs:
+                k = {"first": 0, "stress": struck}.get(c.at, len(runs) - 1)
+                lo, hi = float(runs[k][0]), float(runs[k + 1][0]) if k + 1 < len(runs) else b
+            far = max(after, hi) if hi >= b else hi
+            i0, i1 = max(0, int(lo * sr)), min(n, int(math.ceil(far * sr)))
+            if i1 <= i0 or hi <= lo:
+                continue
+            # read a few times a millisecond: a curve has no more in it
+            at = np.linspace(i0, i1, max(2, (i1 - i0) // 32))
+            drawn = np.interp(np.arange(i0, i1), at, [c.value((x / sr - lo) / (hi - lo)) for x in at])
+            if not c.wide:
+                ease = max(1, min(int(PLACE_EASE * sr), (i1 - i0) // 2))
+                drawn[:ease] *= np.linspace(0.0, 1.0, ease)
+                drawn[-ease:] *= np.linspace(1.0, 0.0, ease)
+            if out is None:
+                out = np.zeros(n)
+            out[i0:i1] += drawn * scale
+    return out if out is not None and np.any(out) else None
 
 
 def _whisper_of(tok: dict, params: dict) -> float:
@@ -2331,6 +2398,7 @@ class PiperBackend(Backend):
         self._last_floor = None
         self._last_rests: list = []
         self._last_edges: dict = {}
+        self._last_syllables: dict = {}
         self._last_hisses: dict = {}
 
     # -- storage -----------------------------------------------------------
@@ -3030,6 +3098,8 @@ class PiperBackend(Backend):
         """
         import numpy as np
 
+        import inflection
+
         phonemizer = str(params.get("phonemizer", "espeak"))
         groups: list[list] = []
         cur: list = []
@@ -3052,6 +3122,8 @@ class PiperBackend(Backend):
         base = 0
         plan = _discourse_plan(groups, params)
         for gi, group in enumerate(groups):
+            if self.inflects:
+                group = inflection.yielded(group, params.get("inflect"))
             # The sentence's own prosody. A pitch move is bought as the Tone shift buys one: render `pr`
             # times slower, play back `pr` times faster, so the sentence lands at its nominal duration and a
             # higher register.
@@ -3091,7 +3163,8 @@ class PiperBackend(Backend):
                 group_rests = list(self._last_rests)
                 edges = dict(self._last_edges)
                 frame = self.hop / float(sr)
-                audio = _emphasize(audio, edges, group, sr)
+                syllables = dict(self._last_syllables)
+                audio = _emphasize(audio, edges, group, sr, syllables)
                 audio = _cut_off(audio, said, group, sr)
                 if self.quiets_lead:
                     audio = _quiet_lead(audio, edges, group, params, sr)
@@ -3114,11 +3187,13 @@ class PiperBackend(Backend):
                         file=sys.stderr,
                     )
                 audio = _effort(audio, sr, float(step["tilt"]), float(step["gain_db"]),
-                                _word_curve(edges, group, "effort", audio.size, sr, EFFORT_TILT))
+                                _said_curve(edges, group, "effort", audio.size, sr, syllables, EFFORT_TILT))
+                # struck slower where a script's delivery puts it in fry: the voice's own pulses, so before a whisper takes them
+                audio = fry.fried(audio, sr, _said_curve(edges, group, "fry", audio.size, sr, syllables))
                 # The source, if this reading wants a different one. Before the pitch move because a whisper has
                 # no pitch to move and the other order spends the work twice.
                 audio = _whisper(audio, sr, float(params.get("whisper", 0.0)),
-                                 _word_curve(edges, group, "whisper", audio.size, sr))
+                                 _said_curve(edges, group, "whisper", audio.size, sr, syllables))
                 audio = _muffle(audio, sr, float(params.get("muffle", 0.0)))
                 if abs(pr - 1.0) > 1e-4:
                     # The ratio is measured, not assumed: playing back by exactly `pr` tilts the pace across a
@@ -3624,6 +3699,7 @@ class PiperBackend(Backend):
         self._last_rests: list = []
         # {token: (first sound start, last sound end)} in the same seconds - see `sound`.
         self._last_edges: dict = {}
+        self._last_syllables: dict = {}
         # [{p, t0, t1, w}]: every sound with its time in the same seconds, `w` its token - see
         # `said_by`. A length mark is its vowel's; stress marks, word-spaces and marks are no sound.
         self._last_phones: list = []
@@ -3677,6 +3753,7 @@ class PiperBackend(Backend):
                         self._last_phones[-1]["t1"] = b
                         continue
                     self._last_phones.append({"p": sym, "t0": a, "t1": b, "w": src})
+                self._last_syllables = _syllables(symbols, said)
         return audio, spans
 
     @staticmethod

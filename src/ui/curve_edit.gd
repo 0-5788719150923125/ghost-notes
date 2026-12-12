@@ -55,6 +55,7 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	focus_mode = Control.FOCUS_NONE
 	clip_contents = true
+	set_process_input(false)
 
 
 func _ready() -> void:
@@ -230,13 +231,10 @@ func _gui_input(event: InputEvent) -> void:
 			accept_event()
 		elif mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed:
 			_drag = _nearest(mb.position)
+			set_process_input(_drag >= 0)
 			accept_event()
-		elif mb.button_index == MOUSE_BUTTON_LEFT and not mb.pressed and _drag >= 0:
-			_drag = -1
-			points = _sorted()
-			queue_redraw()
-			edited.emit()
-			accept_event()
+		elif mb.button_index == MOUSE_BUTTON_LEFT and not mb.pressed:
+			accept_event()   # a drag's release is [method _input]'s
 		elif mb.button_index == MOUSE_BUTTON_RIGHT and mb.pressed:
 			var i := _nearest(mb.position)
 			if i >= 0:
@@ -248,13 +246,51 @@ func _gui_input(event: InputEvent) -> void:
 	var mm := event as InputEventMouseMotion
 	if mm != null:
 		_hover = mm.position
-		if _drag >= 0 and _drag < points.size():
-			var v := _from_px(mm.position)
-			var p: Array = points[_drag]
-			# (a pinned point, or a lone one - a value held all along - moves up and down only)
-			var fixed: bool = p[0] is String or points.size() == 1
-			points[_drag] = [p[0] if fixed else snappedf(v.x, 0.01), snappedf(v.y, 0.01)]
 		queue_redraw()
+
+
+## A drag, from its press to the button's release: the point follows the pointer, and the curve is said ([signal edited]) only
+## when the button comes up. Read here rather than in [method _gui_input], which stops hearing the pointer when its window loses
+## focus mid-drag and is never told of the release: the point would stop following and stay taken. A motion with the button up
+## is a release missed while the pointer was elsewhere.
+func _input(event: InputEvent) -> void:
+	if _drag < 0:
+		set_process_input(false)
+		return
+	var mb := event as InputEventMouseButton
+	if mb != null and mb.button_index == MOUSE_BUTTON_LEFT and not mb.pressed:
+		_let_go()
+		_handled()
+		return
+	var mm := event as InputEventMouseMotion
+	if mm == null:
+		return
+	if mm.button_mask & MOUSE_BUTTON_MASK_LEFT == 0:
+		_let_go()
+		return
+	var at := (make_input_local(mm) as InputEventMouseMotion).position if is_inside_tree() else mm.position
+	_hover = at
+	if _drag < points.size():
+		var v := _from_px(at)
+		var p: Array = points[_drag]
+		# (a pinned point, or a lone one - a value held all along - moves up and down only)
+		var fixed: bool = p[0] is String or points.size() == 1
+		points[_drag] = [p[0] if fixed else snappedf(v.x, 0.01), snappedf(v.y, 0.01)]
+	queue_redraw()
+	_handled()
+
+
+func _handled() -> void:
+	if is_inside_tree():
+		get_viewport().set_input_as_handled()
+
+
+func _let_go() -> void:
+	_drag = -1
+	set_process_input(false)
+	points = _sorted()
+	queue_redraw()
+	edited.emit()
 
 
 func _notification(what: int) -> void:

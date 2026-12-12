@@ -145,6 +145,10 @@ func _notification(what: int) -> void:
 		_task = -1
 
 
+func owns_bookend() -> bool:
+	return true
+
+
 func owns_cast() -> bool:
 	return true
 
@@ -213,7 +217,10 @@ func _poses_cut(path: String) -> void:
 		_looked_ms = -LOOK_EVERY
 
 
-func advance(_features: Variant, _delta: float, _bookend: float) -> void:
+func advance(_features: Variant, _delta: float, bookend: float) -> void:
+	# (the scene the Director would fade is a stand-in nobody sees)
+	picture_light = bookend
+	_root.modulate = Color(bookend, bookend, bookend)
 	var t := heard_now(_subs, maxf(feed.show_time(), 0.0))
 	var every := LOOK_SOON if _held_since >= 0 else LOOK_EVERY
 	if Time.get_ticks_msec() - _looked_ms >= every and (_set_tex == null or _puppets.size() < _cast.size()):

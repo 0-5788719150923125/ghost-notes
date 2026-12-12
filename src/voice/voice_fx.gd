@@ -223,10 +223,16 @@ const KEY_HEARD := 36
 #
 # Level only, no delay: a varying sub-millisecond delay between two channels becomes a moving comb
 # filter when they are summed, and a phone speaker, a mono earbud and the bake's own analysis all sum
-# them.
+# them. The level is the head's: a head shades the far ear's highs far more than its lows, and the ear
+# places a voice by that difference, so the highs go further to the near ear than the voice's body does.
+# The near ear gains what the far one loses, so the voice is as bright as it was, only elsewhere.
 ## The near ear's share of the voice at the deepest lean: 70/30 and never further, so the far ear
 ## always hears the reader (about 7.4 dB apart at the limit).
 const LEAN_SHARE := 0.7
+## ...and its share of the highs (over about [constant LEAN_SHADE_HZ]) there: the far ear in the head's shadow (about 19 dB
+## apart at the limit).
+const LEAN_SHARE_HIGH := 0.9
+const LEAN_SHADE_HZ := 1200.0
 ## The voice's level (linear, before the room) at which the reader moves at full pace: quieter, slower, and still under a
 ## tenth of it, so a lean is made while it is heard - never across a rest between sentences, where it would land as a jump.
 const LEAN_HEARD := 0.002
@@ -269,7 +275,8 @@ const LEAN_TRAVEL_MAX := 3.2
 const LEAN_HOLD_MIN := 0.8              # how long a lean is held, at the bottom of the dial
 const LEAN_HOLD_MAX := 6.0
 const LEAN_HOLD_FLOOR := 1.2            # the hold at a side at the top of the dial (heard s): settled there a beat, then across
-const LEAN_REST_MAX := 45.0             # the longest rest at center, at the bottom of the dial
+const LEAN_REST_MAX := 45.0             # the longest rest at center, at the bottom of the dial (the clock's s, pauses and all)
+const LEAN_OPENS := 0.4                 # the rest a reading opens with, as a share of one drawn: a short passage is leaned in too
 ## Left and nearer at once. The two dials are one reader, so they compose two ways:
 ##   - an approach ([method near_to]) takes the reader toward one side this often, when Lean is up at
 ##     all - the side they are already on, or either from center - at the approach's own pace, held for
@@ -446,6 +453,8 @@ var _lean_hold := 0.0                   # seconds of rest left before the next m
 var _lean_k := -1.0                     # the dial the hold was drawn for
 var _lean_joint := false                # held at a side for an approach (see LEAN_WITH_NEAR)
 var _lp_v := 0.0                        # presence on the direct voice alone, for the lean
+var _lean_lo := 0.0                     # the direct voice under LEAN_SHADE_HZ
+var _lean_sp_lo := 0.0                  # ...and the spread's
 # The distance: targets from [method near_to], each eased through two one-pole stages.
 var _near_to := 0.0                     # -1 backed off .. 1 fully in
 var _hush_to := 0.0                     # 0..1 how far the reader has dropped their voice
@@ -544,6 +553,8 @@ func setup(sr: int) -> void:
 	_lean_k = -1.0
 	_lean_hold = 0.0
 	_lean_joint = false
+	_lean_lo = 0.0
+	_lean_sp_lo = 0.0
 	_lp_v = 0.0
 	_near_to = 0.0
 	_hush_to = 0.0
@@ -728,6 +739,11 @@ func _run(buf: PackedFloat32Array, stereo: bool) -> Array:
 		_resolve_lean()
 	var near_k := 1.0 - exp(-1.0 / (NEAR_TAU * sample_rate))
 	var heard_k := 1.0 - exp(-1.0 / (LEAN_HEARD_TAU * sample_rate))
+	var shade_k := 1.0 - exp(-TAU * LEAN_SHADE_HZ / sample_rate)
+	# the gains of the side the voice was last at, its body's and its highs'
+	var side_of := INF
+	var side_g := Vector2.ONE
+	var side_hi := Vector2.ONE
 	var near_lp_a := 1.0 - exp(-TAU * NEAR_BASS_HZ / sample_rate)
 	var res_step := PackedFloat32Array()
 	res_step.resize(TONES)
@@ -917,6 +933,8 @@ func _run(buf: PackedFloat32Array, stereo: bool) -> Array:
 		var mic := Vector2(direct, direct)
 		# each ear's gain on the direct voice, where it is placed: the spread is panned with it, the pair as one voice
 		var pan_g := Vector2.ONE
+		# ...and on its highs, where a lean shades them
+		var pan_hi := Vector2.ONE
 
 		# --- the head at the capsule: the direct voice heard by each ear from where the mouth is ---
 		if has_ears:
@@ -961,6 +979,7 @@ func _run(buf: PackedFloat32Array, stereo: bool) -> Array:
 		# --- lean: the direct voice, moved between the ears ---
 		elif stereo:
 			_lean_env += heard_k * (absf(dry) - _lean_env)
+			_lean_lo += shade_k * (direct - _lean_lo)
 			var p := pl.x if has_place else _tick_lean(smoothstep(0.1 * LEAN_HEARD, LEAN_HEARD, _lean_env))
 			if p == 0.0 and seat == 0.0:
 				out[i] = Vector2(clampf(wet + sv.x * (1.0 - SIDE_ROOM), -1.0, 1.0),
@@ -970,14 +989,23 @@ func _run(buf: PackedFloat32Array, stereo: bool) -> Array:
 				# (the head's pan is the mouth's own angle round the microphone: all of it)
 				var reach := 1.0 if has_place else (lerpf(LEAN_REACH_HOME, 1.0, c) if c >= 0.0 \
 					else lerpf(LEAN_REACH_HOME, LEAN_REACH_BACK, -c))
-				var g := lean_gains(clampf(seat + p * reach, -1.0, 1.0), PLACE_SHARE if has_place else LEAN_SHARE)
-				pan_g = g
-				mic = direct * g
-				out[i] = Vector2(clampf(wet + direct * (g.x - 1.0) + sv.x * (1.0 - SIDE_ROOM), -1.0, 1.0),
-					clampf(wet + direct * (g.y - 1.0) + sv.y * (1.0 - SIDE_ROOM), -1.0, 1.0))
+				var at_side := clampf(seat + p * reach, -1.0, 1.0)
+				# (drawn again only as the reader moves: most of a reading is held at a side)
+				if at_side != side_of:
+					side_of = at_side
+					side_g = lean_gains(at_side, PLACE_SHARE if has_place else LEAN_SHARE)
+					side_hi = side_g if has_place else lean_gains(at_side, LEAN_SHARE_HIGH)
+				pan_g = side_g
+				pan_hi = side_hi
+				mic = _lean_lo * pan_g + (direct - _lean_lo) * pan_hi
+				out[i] = Vector2(clampf(wet - direct + mic.x + sv.x * (1.0 - SIDE_ROOM), -1.0, 1.0),
+					clampf(wet - direct + mic.y + sv.y * (1.0 - SIDE_ROOM), -1.0, 1.0))
+		if has_wide:
+			_lean_sp_lo += shade_k * (sp - _lean_sp_lo)
 		if sp != 0.0:
-			out[i] = Vector2(clampf(out[i].x + sp * pan_g.x, -1.0, 1.0), clampf(out[i].y - sp * pan_g.y, -1.0, 1.0))
-			mic += Vector2(sp * pan_g.x, -sp * pan_g.y)
+			var wide_in := _lean_sp_lo * pan_g + (sp - _lean_sp_lo) * pan_hi
+			out[i] = Vector2(clampf(out[i].x + wide_in.x, -1.0, 1.0), clampf(out[i].y - wide_in.y, -1.0, 1.0))
+			mic += Vector2(wide_in.x, -wide_in.y)
 		if metering:
 			_meter_peak = Vector2(maxf(_meter_peak.x, absf(mic.x)), maxf(_meter_peak.y, absf(mic.y)))
 			_meter_n += 1
@@ -1291,7 +1319,7 @@ func _resolve_lean() -> void:
 	# the reading opens at rest, at center: the first rest is drawn here rather than the reader
 	# leaning on the first word
 	if _lean_k < 0.0 and not _lean_joint:
-		_lean_hold = _lean_rng.randf_range(0.4, 1.0) * LEAN_REST_MAX * pow(1.0 - k, 1.5)
+		_lean_hold = LEAN_OPENS * _lean_rng.randf_range(0.4, 1.0) * LEAN_REST_MAX * pow(1.0 - k, 1.5)
 	_lean_k = k
 	if _lean_joint:
 		# an approach's lean is the approach's to end - unless the dial is gone
@@ -1306,7 +1334,8 @@ func _resolve_lean() -> void:
 
 
 ## One sample of the reader's movement at [param pace] (0..1, how much of the voice is heard: [constant LEAN_HEARD]): the
-## position, eased (raised cosine, so every move starts and ends at rest - a person leaning, not a pan sweep).
+## position, eased (raised cosine, so every move starts and ends at rest - a person leaning, not a pan sweep). A side is held by
+## what is heard from it, and a rest at center by the clock, so long pauses never make the leans rarer.
 func _tick_lean(pace: float) -> float:
 	var dt := pace / sample_rate
 	if _lean_dur > 0.0:
@@ -1318,7 +1347,7 @@ func _tick_lean(pace: float) -> float:
 			var u := _lean_t / _lean_dur
 			_lean_pos = lerpf(_lean_from, _lean_to, 0.5 - 0.5 * cos(PI * u))
 		return _lean_pos
-	_lean_hold -= dt
+	_lean_hold -= dt if _lean_pos != 0.0 else 1.0 / sample_rate
 	if _lean_hold <= 0.0:
 		_next_lean()
 	return _lean_pos

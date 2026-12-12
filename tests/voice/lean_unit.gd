@@ -16,6 +16,10 @@ extends "res://tests/unit_case.gd"
 ##   - same seed, same moves.
 ##   - it moves while the voice is heard: through a silence the reader stays where they are, and the move carries on when
 ##     the voice comes back (control: the same run under the voice moves).
+##   - the rest at center goes by the clock: a reading half of pauses is leaned in as soon as one without, and a short passage
+##     before it is over (control: a rest counted in heard voice alone comes later).
+##   - the far ear is shaded: a high tone goes further over than a low one, the pair as loud as it was, and what the ears
+##     sum to keeps its highs (control: at center neither moves).
 ##   - it composes with Near: an approach often takes the reader to one side and holds them
 ##     there, and only up close does a lean reach 70/30 (control: with Lean at 0, an approach
 ##     never moves the reader sideways).
@@ -35,6 +39,8 @@ func _initialize() -> void:
 	_check_seeded()
 	_check_composes_with_near()
 	_check_still_in_silence()
+	_check_rests_by_the_clock()
+	_check_far_ear_shaded()
 	if _fails.is_empty():
 		print("lean_unit: ALL OK")
 		quit(0)
@@ -328,3 +334,69 @@ func _moved_over(voiced: bool) -> float:
 			lo = minf(lo, fx._lean_pos)
 			hi = maxf(hi, fx._lean_pos)
 	return hi - lo
+
+
+## The first second the reader is off center at Lean [param k], of voice in [param on] of every [param of] tenths of a second.
+func _first_lean(k: float, seed: int, on: int, of: int) -> float:
+	var fx := VoiceFX.new()
+	fx.pad_seed = seed
+	fx.setup(SR)
+	fx.lean = k
+	var quiet := PackedFloat32Array()
+	quiet.resize(SR / 10)
+	for b in 600:
+		fx.process_stereo(_tone(SR / 10, SR) if b % of < on else quiet.duplicate())
+		if absf(fx._lean_pos) > 0.3:
+			return float(b) * 0.1
+	return 60.0
+
+
+func _check_rests_by_the_clock() -> void:
+	var steady := 0.0
+	var paused := 0.0
+	var latest := 0.0
+	for seed in range(1, 21):
+		steady += _first_lean(0.6, seed, 1, 1) / 20.0
+		var t := _first_lean(0.6, seed, 30, 60)
+		paused += t / 20.0
+		latest = maxf(latest, t)
+	print("lean_unit: first lean at 0.6 after %.1f s, %.1f s in a reading half pauses (%.1f at the latest)"
+		% [steady, paused, latest])
+	_ok(paused < steady * 1.6, "pauses make the leans rarer (%.1f s against %.1f)" % [paused, steady])
+	_ok(latest < 10.0, "a short passage is over before its first lean (%.1f s)" % latest)
+	_ok(_first_lean(0.6, 1, 0, 1) == 60.0, "control: with no voice at all the reader leaned")
+
+
+## The near ear's level over the far one's (dB), both ears' power together and their sum's level, for a tone of [param hz] with
+## the voice seated at [param seat].
+func _seated(hz: float, seat: float) -> Vector3:
+	var sr := 22050
+	var fx := VoiceFX.new()
+	fx.pad_seed = 4
+	fx.setup(sr)
+	fx.seat = seat
+	var src := PackedFloat32Array()
+	src.resize(sr)
+	for i in sr:
+		src[i] = 0.2 * sin(TAU * hz * float(i) / float(sr))
+	var st := fx.process_stereo(src)
+	var l := 0.0
+	var r := 0.0
+	var both := 0.0
+	for i in range(sr / 10, sr):
+		l += st[i].x * st[i].x
+		r += st[i].y * st[i].y
+		both += pow((st[i].x + st[i].y) * 0.5, 2.0)
+	return Vector3(linear_to_db(sqrt(r / l)), linear_to_db(sqrt(l + r)), linear_to_db(sqrt(both)))
+
+
+func _check_far_ear_shaded() -> void:
+	var low := _seated(200.0, 1.0)
+	var high := _seated(6000.0, 1.0)
+	print("lean_unit: ears apart by %.1f dB at 200 Hz, %.1f dB at 6 kHz" % [low.x, high.x])
+	_ok(low.x < 8.5, "the far ear lost the voice's body (%.1f dB)" % low.x)
+	_ok(high.x > low.x + 4.0, "the far ear is not shaded (%.1f dB against %.1f)" % [high.x, low.x])
+	var mid := _seated(6000.0, 0.0)
+	_ok(absf(mid.x) < 0.01, "control: at center the ears differ (%.2f dB)" % mid.x)
+	_ok(absf(high.y - mid.y) < 0.5, "a side is louder or duller than center (%.2f dB)" % (high.y - mid.y))
+	_ok(high.z > mid.z - 2.5, "summed to one speaker a side is muffled (%.2f dB)" % (high.z - mid.z))

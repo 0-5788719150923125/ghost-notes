@@ -16,6 +16,7 @@ extends ShowFeed
 
 signal scene_cut                      # a new scene just took the stage (see main's governor)
 signal filters_changed                # the look over the whole picture changed (see [Filters])
+signal picture_lit(light: float)      # the picture went up or down in a fade ([member picture_light])
 signal format_changed                 # the remembered format changed; rows that follow it re-show
 signal resolved_format_changed        # what [method resolved_format] answers may have changed: a pick, a pin or a pin let go
 signal frame_changed                  # the frame (or what the format allows of it) changed: the stage refits
@@ -1299,6 +1300,26 @@ func _bookend_fade() -> float:
 	return minf(minf(a_in, a_out), live_fade)
 
 
+## How lit the picture on the stage is (0 black, 1 whole): the show's fade up and down, and a dip between two scenes - the
+## format's own where it has the fade ([method Format.picture_light]), else what the scenes up are drawn at. Whatever is laid over
+## the finished frame goes by it ([method Filters.light]).
+var picture_light := 1.0
+
+
+func _tell_light() -> void:
+	var lit := 1.0
+	if _format != null and is_instance_valid(_format) and _format.owns_bookend():
+		lit = _format.picture_light()
+	elif _current != null:
+		lit = _current.modulate.a
+		if _transitioning and _next != null:
+			lit += _next.modulate.a
+	lit = clampf(lit, 0.0, 1.0)
+	if lit != picture_light:
+		picture_light = lit
+		picture_lit.emit(lit)
+
+
 ## The picture coming into focus as the show fades up ([member focus_in], [method Openings.focus_sigma]): the whole stage thrown
 ## out of focus over whatever format draws it, under a title a format sets over its own opening, cleared within the intro hold
 ## and then not drawn. A pure function of show time, so a live reading and an export open alike; nothing before a show has a
@@ -1375,6 +1396,7 @@ func _process(delta: float) -> void:
 		# the capped animation step: the format's camera is picture, not schedule
 		_format.advance(_song().current, anim, _bookend_fade())
 	_tick_focus()
+	_tell_light()
 	_advanced = true
 
 

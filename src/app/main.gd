@@ -776,6 +776,8 @@ func _stage_host() -> Node:
 	#material here is a post-process over every scene at once and over nothing else (panels and the
 	#karaoke line stay unfiltered).
 	Director.filters_changed.connect(_sync_filters)
+	#...and the look goes up and down with the picture's own fades
+	Director.picture_lit.connect(func(light: float) -> void: Filters.light(_stage_view, light))
 	get_viewport().size_changed.connect(_follow_room)
 	#...and when the show's frame changes (a portrait note, a format without one): the stage refits
 	Director.frame_changed.connect(_sync_stage_size)
@@ -810,7 +812,7 @@ func _sync_filters() -> void:
 	if _stage_view == null or not is_instance_valid(_stage_view):
 		return
 	var look := Director.resolved_filters()
-	Filters.apply(_stage_view, look, _stage_view.size)
+	Filters.apply(_stage_view, look, _stage_view.size, Director.picture_light)
 	#Said once per change, not per call (this is reached by every window resize and every frame of a
 	#dial being dragged): it tells a render's log what look it inherited.
 	var said := Filters.describe(Director.resolved_filters(false))

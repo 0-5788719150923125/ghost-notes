@@ -257,7 +257,8 @@ func advance(_features: Variant, _delta: float, _bookend: float) -> void:
 		return
 	_take_voice()
 	_land_library()
-	format.modulate = Color.WHITE * _brightness(t)
+	picture_light = _brightness(t)
+	format.modulate = Color.WHITE * picture_light
 	format.modulate.a = 1.0
 	draw_at(_now)
 

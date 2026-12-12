@@ -58,6 +58,15 @@ float rings(vec2 p) {
 	return fract(r / max(grain, 0.1));
 }
 
+// How much of a ring's late wood is at [param ring] (0-1 through it): rising from [param lo] to [param hi], then falling back
+// to the next ring's early wood. THE FALL IS WIDER THAN A PIXEL ([param aa], cm): a ring ends where the next begins, and a fall
+// of no width is a cliff a pixel's slope either holds or misses - each ring's line breaks into dashes that crawl as the camera
+// moves, as if two surfaces fought for one depth.
+float late_wood(float ring, float lo, float hi, float aa) {
+	float fall = clamp(2.5 * aa / max(grain, 0.1), 0.08, 0.5);
+	return smoothstep(lo, hi, ring) * (1.0 - smoothstep(1.0 - fall, 1.0, ring));
+}
+
 float seam(vec2 p, float aa) {
 	if (tiles > 0.0) {
 		vec2 f = abs(fract(rot2(p, -board_turn) / tiles) - 0.5) * tiles;
@@ -74,7 +83,7 @@ float natural(vec2 p, float aa) {
 	float h = 0.0;
 	float fade = 1.0 - smoothstep(0.2, 0.8, aa / max(grain, 0.1));
 	if (kind == 7) {
-		h = (smoothstep(0.55, 0.85, rings(p)) - 1.0) * 0.45 * fade;
+		h = (late_wood(rings(p), 0.55, 0.85, aa) - 1.0) * 0.45 * fade;
 	} else if (kind == 6) {
 		vec2 c = cells(vec3(p / max(grain * 0.4, 0.1), seed)).xy;
 		h = -(1.0 - smoothstep(0.0, 0.12, c.x)) * 0.25 * wear;
@@ -114,18 +123,20 @@ void fragment() {
 	if (kind == 7) {
 		// WOOD: its rings, its fibers, each board a shade of its own
 		float ring = rings(q);
-		float late = smoothstep(0.5, 0.9, ring) * (1.0 - smoothstep(0.92, 1.0, ring));
+		float late = late_wood(ring, 0.5, 0.9, aa);
 		vec4 b = board_at(q);
 		float fiber = fbm(vec3(b.x * 0.6, b.y * 6.0, b.z));
 		albedo = mix(color, color2, late * figure * 0.85) * (0.92 + 0.14 * fiber) * (0.92 + 0.16 * hb(b.z + 1.0));
 		rough = mix(0.86, 0.25, polish);
+		// (two boards' shades meet in the seam between them)
+		albedo = mix(albedo, color, seam(q, aa));
 		coat = coated(polish) * 0.5;
 		spec = mix(0.3, 0.5, polish);
 	} else if (kind == 6) {
 		// STONE: veins running through it, flecks
 		float n1 = fbm(opos * 0.7);
 		float t = opos.x * 0.8 + opos.z * 0.3 + n1 * 4.0;
-		float vein = 1.0 - smoothstep(0.0, 0.06 + 0.12 * (1.0 - figure), abs(sin(t)));
+		float vein = 1.0 - smoothstep(0.0, 0.06 + 0.12 * (1.0 - figure) + 2.0 * aa / max(grain, 0.05), abs(sin(t)));
 		albedo = mix(color * (0.88 + 0.24 * fbm(opos * 3.1)), color2, vein * figure);
 		rough = mix(0.85, 0.1, polish);
 		coat = coated(polish) * 0.4;

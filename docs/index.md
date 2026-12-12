@@ -18,7 +18,7 @@ Generated from the source of record (doc comments, registries, the scene roster)
 - [The Environment](surroundings.md) (23 kinds, 6 lights) - what is round the scene a note is shown in, a list of elements: its light, shafts through its haze, what drifts in its air, what is heard - each with properties a person sets or Roll draws - and how strongly each lit thing shines.
 - [Masking](masking.md) (21 effects) - the video effects editor: its model, its effects and its headless tools.
 - [Writing a script](script.md) (99 marks) - every mark a script may carry - the script editor's palette.
-- [Delivery](delivery.md) (128 deliveries, 17 acts) - how a script says its words are said: expressions, axes, ramps, shapes and word acts, on words, stretches and paragraphs.
+- [Delivery](delivery.md) (129 deliveries, 17 acts) - how a script says its words are said: expressions, axes, ramps, shapes and word acts, on words, stretches and paragraphs.
 - [Agents](agents.md) (4 writers, 3 painters, 3 assistants) - the AI command-line tools Ghost Notes hands its words, pictures and fixes to: which does what, how each is run, and how to install one.
 - [Tools](tools.md) () - the tools Ghost Notes serves an agent while it works, each a row: what it is, when it is offered and what it changes.
 
@@ -394,7 +394,7 @@ Text to narrated audio in two paths: ghost's own formant synthesizer (no models,
 - [`always_words.gd`](../src/voice/always_words.gd) **AlwaysWords** - words said one way wherever they come, told once (`Manuscript.ALWAYS`):
 - [`delivery.gd`](../src/voice/delivery.gd) **Delivery** - how one voice's settings become what the voice host is asked for and what its room is dialed to
 - [`delivery_bank.gd`](../src/voice/delivery_bank.gd) **DeliveryBank** - the vocabulary a script says HOW its words are said in, and what it makes of a stretch of them
-- [`delivery_curves.gd`](../src/voice/delivery_curves.gd) **DeliveryCurves** - the pitch a delivery draws on PLACES of the words it covers
+- [`delivery_curves.gd`](../src/voice/delivery_curves.gd) **DeliveryCurves** - the pitch, or a quality of the voice, a delivery draws on PLACES of the words it covers
 - [`delivery_library.gd`](../src/voice/delivery_library.gd) **DeliveryLibrary** - deliveries kept to say any note's words with
 - [`delivery_shelf.gd`](../src/voice/delivery_shelf.gd) **DeliveryShelf** - the deliveries on the Dex's shelves (`DexWindow`)
 - [`formant_singing.gd`](../src/voice/formant_singing.gd) **FormantSinging** - a phrase sung by the formant voice (`FormantVoice`)

@@ -69,6 +69,9 @@ var toolset: Callable
 ## What is wrong with the text's marks as it stands: `func(text: String) -> String` ([member TextTools.check]), told the writer
 ## after each change it makes; unset, nothing is checked.
 var check: Callable
+## Whether its writer may search the web, where the one picked can ([method TextGen.Backend.searches]): for a text whose ask may
+## need looking up. Never in an [method aside], which asks for nothing a person wants researched.
+var web := false
 ## Whether it is the app's quiet conversation beside a person's ([method aside]): its turns are the app's, never shown.
 var app := false
 
@@ -232,6 +235,8 @@ func send(message: String, chosen: Dictionary, noted := "") -> String:
 	var text := String(read_text.call()) if read_text.is_valid() else ""
 	var tools := gen.takes_tools(String(pick["model"]))
 	var info: Dictionary = about.call() if about.is_valid() else {}
+	var searching := web and gen.searches()
+	info["web"] = searching
 	var system := system_of(info, tools, rules)
 	# ...a session begun under other rules is not resumed: it would go on by the ones it was begun with
 	_told = system.sha256_text().left(16)
@@ -248,6 +253,8 @@ func send(message: String, chosen: Dictionary, noted := "") -> String:
 	var spec := {"kind": "text", "backend": agent, "tier": "best", "dir": ProjectSettings.globalize_path(run),
 		"cwd": ProjectSettings.globalize_path(dir), "system": system, "prompt": prompt,
 		"label": "refine %s" % String(info.get("what", "text")), "model": pick["model"], "effort": pick["effort"]}
+	if searching:
+		spec["web"] = true
 	if gen.sessions():
 		spec["session"] = {"id": String(session["id"]) if _resumed else AssistantBackends.new_session_id(), "resume": _resumed}
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir))
@@ -418,6 +425,7 @@ static func system_of(info: Dictionary, tools: bool, from := "agents/refine") ->
 	vars["has_parts"] = not (vars["parts"] as Array).is_empty()
 	vars["has_marks"] = not (vars["marks"] as Array).is_empty()
 	vars["tools"] = tools
+	vars["web"] = bool(info.get("web", false))
 	return Rules.say(from + ".system", vars)
 
 

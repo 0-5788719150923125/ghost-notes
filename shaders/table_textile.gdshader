@@ -2,7 +2,7 @@
 // a fabric and a pattern (table_common.gdshaderinc), hanging over the table's edge where it passes it
 // (the drape is geometry; UV is the cloth's own flat space, cm), its ends fringed.
 shader_type spatial;
-render_mode blend_mix, depth_draw_opaque, cull_disabled, diffuse_burley, specular_schlick_ggx;
+render_mode blend_mix, depth_draw_opaque, cull_disabled, diffuse_burley, specular_schlick_ggx, alpha_to_coverage;
 
 // Tables.FABRICS: 1 linen, 2 cotton, 3 wool, 4 felt, 5 velvet, 6 silk, 7 brocade, 8 lace, 9 burlap
 uniform int fabric = 2;
@@ -30,11 +30,11 @@ float natural(vec2 p, float aa) {
 		return (fbm(vec3(p * 2.5, seed)) - 1.0) * 0.6;
 	}
 	float tp = pitch();
-	float fade = 1.0 - smoothstep(0.35, 0.9, aa / tp);
+	float fade = 1.0 - smoothstep(0.25, 0.5, aa / tp);
 	if (fade <= 0.0) {
 		return -0.5;
 	}
-	float slub = fabric == 1 || fabric == 9 ? (vnoise(vec3(p.x * 1.3, floor(p.y / tp), seed)) - 0.5) * 0.5 : 0.0;
+	float slub = fabric == 1 || fabric == 9 ? (vnoise(vec3(p.x * 1.3, p.y / tp, seed)) - 0.5) * 0.5 : 0.0;
 	float wx = sin(6.2831853 * p.x / tp);
 	float wz = sin(6.2831853 * (p.y / tp + slub));
 	float over = 0.5 + 0.5 * wx * wz;
@@ -44,13 +44,15 @@ float natural(vec2 p, float aa) {
 #include "res://shaders/table_relief.gdshaderinc"
 
 // LACE: a net of round holes, a ring of smaller ones round each - kept whole along the hem
-float lace_holes(vec2 p, float hem) {
+float lace_holes(vec2 p, float aa, float hem) {
 	vec2 c = p / 1.1;
 	float row = floor(c.y);
 	vec2 l = fract(vec2(c.x + 0.5 * mod(row, 2.0), c.y)) - 0.5;
 	float d = length(l);
-	float hole = 1.0 - smoothstep(0.2, 0.24, d);
-	float ring = smoothstep(0.32, 0.34, d) * (1.0 - smoothstep(0.38, 0.4, d)) * step(0.5, fract(atan(l.y, l.x) * 1.91));
+	float w = aa / 1.1;
+	float hole = 1.0 - smoothstep(0.2 - w, 0.24 + w, d);
+	float ring = smoothstep(0.32 - w, 0.34 + w, d) * (1.0 - smoothstep(0.38 - w, 0.4 + w, d))
+		* half_on(atan(l.y, l.x) * 1.91, 1.91 * w / max(d, 0.05));
 	return max(hole, ring) * smoothstep(1.2, 2.0, hem);
 }
 
@@ -112,7 +114,7 @@ void fragment() {
 		aniso = 0.35;
 	} else if (fabric == 8) {
 		rough = 0.85;
-		alpha = 1.0 - lace_holes(p, hem);
+		alpha = 1.0 - lace_holes(p, aa, hem);
 	} else if (fabric == 9) {
 		rough = 1.0;
 		albedo *= 0.85 + 0.25 * vnoise(vec3(p * 3.0, seed));
@@ -122,8 +124,8 @@ void fragment() {
 		float across = p.y;
 		float tassel = abs(fract(across / 1.2) - 0.5);
 		float spread = mix(0.12, 0.42, clamp(out_fringe / max(fringe, 0.1), 0.0, 1.0));
-		float thread = step(0.5, fract(across / 0.18 + out_fringe * 0.15));
-		alpha = (1.0 - smoothstep(spread - 0.05, spread, tassel)) * mix(1.0, thread, smoothstep(0.15, 0.5, out_fringe / max(fringe, 0.1)));
+		float thread = half_on(across / 0.18 + out_fringe * 0.15, aa / 0.18);
+		alpha = (1.0 - smoothstep(spread - 0.05 - aa / 1.2, spread + aa / 1.2, tassel)) * mix(1.0, thread, smoothstep(0.15, 0.5, out_fringe / max(fringe, 0.1)));
 		alpha *= 1.0 - smoothstep(fringe * 0.85, fringe, out_fringe);
 		albedo = mix(albedo, border > 0.0 ? border_color : pal(0), 0.5);
 	}
@@ -142,6 +144,10 @@ void fragment() {
 	ANISOTROPY_FLOW = vec2(1.0, 0.0);
 	RIM = rim;
 	RIM_TINT = 0.5;
+	// a hole's edge is as soft as a pixel, shared among its samples ([constant WorldStage.STAGE]'s msaa): a plain cut at a half is
+	// a stair that crawls
 	ALPHA = alpha;
-	ALPHA_SCISSOR_THRESHOLD = 0.5;
+	ALPHA_SCISSOR_THRESHOLD = 0.05;
+	ALPHA_ANTIALIASING_EDGE = 0.45;
+	ALPHA_TEXTURE_COORDINATE = UV;
 }

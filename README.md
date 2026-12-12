@@ -41,7 +41,7 @@ Ghost Notes is built from registries. Each page below is generated from one, lis
 - [The Environment](docs/surroundings.md) (23 kinds, 6 lights) - what is round the scene a note is shown in, a list of elements: its light, shafts through its haze, what drifts in its air, what is heard - each with properties a person sets or Roll draws - and how strongly each lit thing shines.
 - [Masking](docs/masking.md) (21 effects) - the video effects editor: its model, its effects and its headless tools.
 - [Writing a script](docs/script.md) (99 marks) - every mark a script may carry - the script editor's palette.
-- [Delivery](docs/delivery.md) (128 deliveries, 17 acts) - how a script says its words are said: expressions, axes, ramps, shapes and word acts, on words, stretches and paragraphs.
+- [Delivery](docs/delivery.md) (129 deliveries, 17 acts) - how a script says its words are said: expressions, axes, ramps, shapes and word acts, on words, stretches and paragraphs.
 - [Agents](docs/agents.md) (4 writers, 3 painters, 3 assistants) - the AI command-line tools Ghost Notes hands its words, pictures and fixes to: which does what, how each is run, and how to install one.
 - [Tools](docs/tools.md) () - the tools Ghost Notes serves an agent while it works, each a row: what it is, when it is offered and what it changes.
 

@@ -81,12 +81,12 @@ static func sanitize(raw: Variant) -> Dictionary:
 
 
 ## Put the look on the picture. [param rect] is main's stage view, [param amounts] a sanitized set,
-## [param size] the rect's pixel size.
+## [param size] the rect's pixel size, [param light_now] how lit the picture is ([method light]).
 ##
 ## Nothing on means no material, not a material with every dial at zero: the picture is the same, but
 ## the default show runs the code it always ran, and that is checkable. The material is reused across
 ## calls, as rebuilding it re-compiles the shader on every step of a dial drag.
-static func apply(rect: CanvasItem, amounts: Dictionary, size: Vector2) -> void:
+static func apply(rect: CanvasItem, amounts: Dictionary, size: Vector2, light_now := 1.0) -> void:
 	if rect == null or not is_instance_valid(rect):
 		return
 	var live := sanitize(amounts)
@@ -105,6 +105,15 @@ static func apply(rect: CanvasItem, amounts: Dictionary, size: Vector2) -> void:
 	# The dot lattice and the grain are sized in pixels, so they need the frame's real size; in UV a dot
 	# would get coarser as the window grows.
 	mat.set_shader_parameter("u_size", size)
+	light(rect, light_now)
+
+
+## The look taken up and down with the show's fades: [param amount] is how lit the picture on [param rect] is (0 black, 1 whole,
+## [member Director.picture_light]). The picture reaches the shader faded already; what the look lays over it in a light of its
+## own (a white vignette, the dust's light specks) is told, or it would stand alone over the black.
+static func light(rect: CanvasItem, amount: float) -> void:
+	if rect != null and is_instance_valid(rect) and rect.material is ShaderMaterial:
+		(rect.material as ShaderMaterial).set_shader_parameter("u_light", clampf(amount, 0.0, 1.0))
 
 
 ## The corners' angle off the axis at the top of the Fisheye dial: `FISHEYE_FIELD` in

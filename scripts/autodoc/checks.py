@@ -1614,6 +1614,10 @@ def check_registries() -> None:
         warn(f"TableRows.ACT length's max ({length.get('max') if length else None}) is not Motions.MAX_LENGTH ({most})")
 
 
+# The stage filter's floats that are no filter's amount: how lit the picture is (`Filters.light`).
+NOT_FILTERS = ("u_light",)
+
+
 def _filter_wrongs(rows: Dict[str, Any], shader: str) -> List[str]:
     """What is wrong between the Look's filters [param rows] (data/filters.json, `Filters.REGISTRY`) and the shader [param shader]
     that renders them."""
@@ -1626,7 +1630,7 @@ def _filter_wrongs(rows: Dict[str, Any], shader: str) -> List[str]:
             if field not in r:
                 out.append(f"data/filters.json's row '{k}' has no `{field}`")
     for m in re.finditer(r"uniform float (u_\w+)", shader):
-        if m.group(1) not in uniforms.values():
+        if m.group(1) not in uniforms.values() and m.group(1) not in NOT_FILTERS:
             out.append(f"shaders/stage_filter.gdshader declares {m.group(1)}, which no row of data/filters.json drives - it can never be set")
     return out
 

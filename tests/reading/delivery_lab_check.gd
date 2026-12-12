@@ -259,11 +259,22 @@ func _run() -> void:
 	_ok((_token("and").get("curves", []) as Array).size() == 1 and String(_token("and")["curves"][0]["at"]) == "last",
 		"a curve added does not reach its place: %s" % str(_token("and").get("curves")))
 	var picks := lab._curves_box.find_children("*", "OptionButton", true, false)
-	(picks[0] as OptionButton).item_selected.emit(DeliveryCurves.AT.keys().find("first syllable"))
+	(picks[1] as OptionButton).item_selected.emit(DeliveryCurves.AT.keys().find("first syllable"))
 	_ok(String(_token("and")["curves"][0]["at"]) == "first", "its place picked does not move it")
 	lab.load_spec()
 	_ok(lab._curves_box.get_child_count() == 1 and String(lab.spec_now()["curves"][0]["at"]) == "first syllable",
 		"its curve is not shown again as it was kept")
+	# made to draw a quality, it draws that one in its own range; back to the pitch, a pitch
+	var draws := func(k: String) -> void:
+		(lab._curves_box.find_children("*", "OptionButton", true, false)[0] as OptionButton).item_selected.emit(
+			DeliveryCurves.axes().keys().find(k))
+	draws.call("fry")
+	var fried: Dictionary = _token("and")["curves"][0]
+	_ok(String(fried.get("axis", "")) == "fry" and String(fried["at"]) == "first" and lab._curves_box.get_child_count() == 1
+		and (lab._curves_box.find_children("*", "CurveEdit", true, false)[0] as CurveEdit).hi == 1.0,
+		"a curve made to draw fry does not, or left its place: %s" % fried)
+	draws.call("pitch")
+	_ok(not (_token("and")["curves"][0] as Dictionary).has("axis"), "made to draw the pitch again, it does not")
 	(lab._curves_box.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text == "×")[0] as Button).pressed.emit()
 	_ok(not _token("and").has("curves") and not lab.spec_now().has("curves"), "a curve taken off is still drawn")
 	# said unmarked: on the voice's every word, kept in the block, and in neither of its Lab's takes
@@ -298,6 +309,29 @@ func _run() -> void:
 	_ok(not plain_tokens.is_empty() and plain_tokens.all(func(t: Dictionary) -> bool: return not t.has("acts") and not t.has("x")),
 		"Plain asks the host with a delivery on its words")
 	_ed.stop_testing()
+	# ...and on the long passage, the delivery in every paragraph
+	_host.asked.clear()
+	lab._play("prose")
+	_ok(_ed.testing() and lab._prose_b.text == "Prose ■" and not _host.asked.is_empty(),
+		"Prose does not play, or does not say so")
+	lab._play("prose")
+	_ok(not _ed.testing() and lab._prose_b.text == "Prose", "Prose pressed again does not stop it")
+	for name: String in ["excited", "held"]:
+		var text := DeliveryHearing.prose_of(name)
+		var paragraphs := text.split("\n\n", false)
+		var chunks: Array = ReadingPlan.make(text, "", DeliveryHearing.ask_of(_ed, text))["chunks"]
+		var words := 0
+		var said := 0
+		for c: Dictionary in chunks:
+			for t: Dictionary in c["tokens"]:
+				words += 1
+				said += 1 if t.has("x") or t.has("acts") else 0
+		_ok(paragraphs.size() > 5 and Array(paragraphs).all(func(p: String) -> bool: return p.contains(name)),
+			"the passage has a paragraph %s is not said in" % name)
+		_ok(DeliveryHearing.plain_of(text).strip_edges() == ReadingAudition.PASSAGE.strip_edges(),
+			"%s changes the passage's words" % name)
+		_ok(said > words * 0.9 if name == "excited" else (said > 10 and said < words * 0.3),
+			"%s is said on %d of the passage's %d words" % [name, said, words])
 
 	# a designer's version, picking, keeping
 	var mine := lab.spec_now()

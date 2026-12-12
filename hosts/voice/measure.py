@@ -5,7 +5,8 @@ twin. Pure numpy.
 
 The pitch is the first autocorrelation peak within 0.85 of the best lag in 70-400 Hz, a frame voiced where that peak is over 0.5
 and the frame within 32 dB of the take's peak; a breathy voice loses its low phrase ends below that, so compare its upper
-quantiles more than its median.
+quantiles more than its median. A voice in fry has no pitch there either: `fry` is the seconds whose pulses are heard one by one
+(`in_fry`).
 """
 
 from __future__ import annotations
@@ -19,6 +20,13 @@ HIGH_HZ = 400.0
 VOICED = 0.5
 QUIET_DB = 32.0
 TENTHS = 10
+# Fry: a window this long holds at least three pulses, FRY_LEAST to FRY_MOST a second, the loudness between them under FRY_FALLS
+# of theirs, most of its power under FRY_TOP Hz (a hiss crackles too).
+FRY_WIN = 0.1
+FRY_LEAST = 25.0
+FRY_MOST = 95.0
+FRY_FALLS = 0.3
+FRY_TOP = 3000.0
 
 
 def _load(path: str):
@@ -72,17 +80,50 @@ def track(a, sr: int):
     return np.array(f0), np.array(lv)
 
 
+def in_fry(a, sr: int, f0, lv):
+    """Which HOP steps of a take are in fry, by its `track`: unvoiced there, loud enough, its pulses apart."""
+    import numpy as np
+
+    out = np.zeros(f0.size, dtype=bool)
+    if f0.size == 0:
+        return out
+    spec = np.fft.rfft(a)
+    low = np.fft.irfft(np.where(np.fft.rfftfreq(a.size, 1.0 / sr) < FRY_TOP, spec, 0.0), a.size)
+    k = max(3, int(0.004 * sr))
+    w = np.hanning(k)
+    env = np.convolve(np.abs(low), w / w.sum(), mode="same")
+    hop, half, off = int(HOP * sr), int(FRY_WIN * sr / 2), int(WIN * sr / 2)
+    step = max(1, int(0.001 * sr))
+    for i in np.nonzero(np.isnan(f0) & (lv > lv.max() - QUIET_DB))[0]:
+        mid = i * hop + off
+        lo, hi = max(0, mid - half), min(a.size, mid + half)
+        if np.sum(low[lo:hi] ** 2) < 0.6 * np.sum(a[lo:hi] ** 2):
+            continue
+        e = env[lo:hi:step]
+        top = float(e.max())
+        # every pulse, a plain voice's three or four a hundredth of a second too: passing over any reads it as slower than it is
+        peaks = [j for j in range(1, e.size - 1) if e[j] >= 0.12 * top and e[j] == e[max(0, j - 2):j + 3].max()]
+        if len(peaks) < 3:
+            continue
+        gaps = np.diff(peaks) * step / float(sr)
+        falls = [float(e[p:q].min()) / float(min(e[p], e[q])) for p, q in zip(peaks, peaks[1:])]
+        out[i] = 1.0 / FRY_MOST < float(np.median(gaps)) < 1.0 / FRY_LEAST and float(np.median(falls)) < FRY_FALLS
+    return out
+
+
 def of_samples(a, sr: int) -> dict:
     """The numbers of one take's samples (mono float)."""
     import numpy as np
 
     f0, lv = track(a, sr)
-    out = {"seconds": round(a.size / float(sr), 3), "voiced": 0.0, "pitch": None, "pitch_low": None, "pitch_high": None,
+    out = {"seconds": round(a.size / float(sr), 3), "voiced": 0.0, "fry": 0.0, "pitch": None, "pitch_low": None,
+        "pitch_high": None,
            "spread": None, "level": None, "pitch_tenths": [], "level_tenths": []}
     if f0.size == 0:
         return out
     ok = ~np.isnan(f0)
     out["voiced"] = round(float(ok.sum()) * HOP, 3)
+    out["fry"] = round(float(in_fry(a, sr, f0, lv).sum()) * HOP, 3)
     loud = lv > (lv.max() - QUIET_DB)
     if loud.any():
         out["level"] = round(float(10.0 * np.log10(np.mean(10.0 ** (lv[loud] / 10.0)))), 2)

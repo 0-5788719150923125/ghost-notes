@@ -292,6 +292,26 @@ func _alone() -> bool:
 	return true
 
 
+## The web is searched by a job that asks for it alone, and no page is ever opened.
+func _searching() -> void:
+	var none := {"dir": "/tmp/turn", "tier": "best"}
+	var web := {"dir": "/tmp/turn", "tier": "best", "web": true}
+	var cl := func(job: Dictionary) -> String: return " ".join(TextGen.Claude.argv(job, "/s.txt", PackedStringArray()))
+	_ok(String(cl.call(web)).contains("--tools WebSearch") and String(cl.call(web)).contains("--allowedTools WebSearch")
+		and not String(cl.call(web)).contains("WebFetch"), "Claude searches the web for a job that asks (%s)" % cl.call(web))
+	_ok(not String(cl.call(none)).contains("WebSearch"), "CONTROL: and for no other")
+	_ok(TextGen.Codex.argv(web, []).has("web_search=\"live\"") and not TextGen.Codex.argv(none, []).has("web_search=\"live\""),
+		"Codex searches for a job that asks, and no other")
+	var gw := " ".join(TextGen.Grok.argv(web, false))
+	_ok(gw.contains("read_file,web_search") and not gw.contains("--disable-web-search") and not gw.contains("web_fetch")
+		and " ".join(TextGen.Grok.argv(none, false)).contains("--disable-web-search"),
+			"Grok searches for a job that asks, and no other")
+	var about := {"name": "uptalk", "web": true}
+	_ok(WriterChat.system_of(about, true, "voice/delivery").contains("You can search the web")
+		and not WriterChat.system_of({"name": "uptalk"}, true, "voice/delivery").contains("search the web"),
+		"a designer is told it may search only where it can")
+
+
 func _sessions() -> bool:
 	var job := {"dir": "/tmp/turn", "cwd": "/tmp/chat", "tier": "best", "session": {"id": "u-1", "resume": false}}
 	var a := TextGen.Claude.argv(job, "/tmp/turn/system.txt", PackedStringArray())
@@ -314,6 +334,7 @@ func _sessions() -> bool:
 		"a fresh conversation's first run keeps its thread (%s)" % str(cf))
 	var cs := TextGen.Codex.argv({"dir": "/tmp/turn", "tier": "best"}, [])
 	_ok(cs.has("--ephemeral") and not cs.has("resume"), "CONTROL: a stateless Codex run is ephemeral")
+	_searching()
 	var told := TextGen.Codex.compose({"dir": "/tmp/turn", "system": "SYSTEM WORDS", "prompt": "Shorter.",
 		"session": {"id": "th-9", "resume": true}})
 	var fresh := TextGen.Codex.compose({"dir": "/tmp/turn", "system": "SYSTEM WORDS", "prompt": "Shorter."})

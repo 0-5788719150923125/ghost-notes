@@ -28,7 +28,8 @@ class_name TextGen
 ## cache rather than sent again ([WriterChat]). A session is found by the folder a run starts in, so a
 ## conversation's runs share one `cwd` while each keeps its own `dir`. Claude is run with
 ## none of its own tools; Codex, whose `exec` keeps a read-only shell, is told to work only from the
-## message ([constant Codex.ONLY_THIS]); Grok keeps `read_file` only when it has pictures to look at.
+## message ([constant Codex.ONLY_THIS]); Grok keeps `read_file` only when it has pictures to look at. A job that says `web` may
+## search the web too, where the backend [method AgentBackend.searches]: to search, never to open a page.
 ##
 ## Ghost's tools: a job with `tools_url` (an [AgentTools] endpoint) runs as an agent whose only tools
 ## are the ones ghost serves there; every call is kept beside its prompt (`tools.jsonl`). A backend
@@ -50,7 +51,7 @@ const LOOK_EDGE := 1568
 ## string literal, not a `+` continuation, so docs.py reads it whole).
 const REGISTRY := {
 	"claude": {"label": "Claude (Claude Code CLI)", "backend": Claude,
-		"blurb": "Anthropic's models through the Claude Code CLI, run with no tools and no project context. Uses the Claude Code login."},
+		"blurb": "Anthropic's models through the Claude Code CLI, run with no project context and none of its own tools, but web search where a job asks for it. Uses the Claude Code login."},
 	"codex": {"label": "OpenAI (Codex CLI)", "backend": Codex,
 		"blurb": "OpenAI's models through the Codex CLI, run read-only in the job's own folder and told to work only from the message it is given - and Ghost Notes' tools where a job serves them, as the card table's set dresser does. Uses the Codex login."},
 	"grok": {"label": "xAI (Grok Build CLI)", "backend": Grok,
@@ -279,11 +280,11 @@ class Backend:
 ##
 ## `--safe-mode` leaves out the author's CLAUDE.md, memory, skills, hooks, MCP servers, plugins and output styles, and
 ## `--system-prompt-file` replaces Claude Code's own agent prompt, so the model sees the two files and nothing else. `--tools ""`
-## removes every tool. `--no-session-persistence`: nothing is resumed - unless the job keeps a `session`, started under its id
-## (`--session-id`) and resumed by it (`--resume`); the CLI then holds the system prompt as first sent for every later turn. The
-## message goes in as stream-json (one user message on stdin), the only input that carries pictures; the reply is the stream's
-## `result` event (`--verbose` is required with stream-json output). `--bare` is not used: it reads only ANTHROPIC_API_KEY, never
-## the subscription login.
+## removes every tool, and a job that asks for the web has its search alone. `--no-session-persistence`: nothing is resumed -
+## unless the job keeps a `session`, started under its id (`--session-id`) and resumed by it (`--resume`); the CLI then holds the
+## system prompt as first sent for every later turn. The message goes in as stream-json (one user message on stdin), the only
+## input that carries pictures; the reply is the stream's `result` event (`--verbose` is required with stream-json output).
+## `--bare` is not used: it reads only ANTHROPIC_API_KEY, never the subscription login.
 class Claude:
 	extends Backend
 
@@ -332,6 +333,9 @@ class Claude:
 	func takes_tools(_model := "") -> bool:
 		return true
 
+	func searches() -> bool:
+		return true
+
 	func start(job: Dictionary) -> int:
 		var p := Backend.paths(job)
 		var m := Claude.compose(job)
@@ -365,10 +369,12 @@ class Claude:
 			args.append_array(["--effort", String(job["effort"])])
 		args.append_array(PackedStringArray(["--setting-sources", ""]) if not tools.is_empty()
 			else PackedStringArray(["--safe-mode"]))
-		args.append_array(["--tools", "",
+		args.append_array(["--tools", "WebSearch" if bool(job.get("web", false)) else "",
 			"--system-prompt-file", system_path,
 			"--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
 			"--include-partial-messages"])
+		if bool(job.get("web", false)) and tools.is_empty():
+			args.append_array(["--allowedTools", "WebSearch"])
 		var session := TextGen.session_in(job)
 		if String(session.get("id", "")).is_empty():
 			args.append("--no-session-persistence")
@@ -397,7 +403,8 @@ class Claude:
 	## Ghost's tools for a job with a `tools_url`: the server named in a config file beside the prompt
 	## (`mcp.json` - a path in argv, never the URL's token), no other server (`--strict-mcp-config`), its
 	## tools allowed without asking (a print run has nobody to ask) and as long as [constant
-	## TOOL_TIMEOUT_MS] to answer. Claude's own tools stay off (`--tools ""`). Empty for a job without
+	## TOOL_TIMEOUT_MS] to answer. Claude's own tools stay off (`--tools ""`) but its web search, for a
+	## job that asks for it. Empty for a job without
 	## tools, or when the config cannot be written.
 	static func tool_args(job: Dictionary) -> PackedStringArray:
 		var url := String(job.get("tools_url", ""))
@@ -408,7 +415,8 @@ class Claude:
 			"timeout": TOOL_TIMEOUT_MS}}}, "\t"))
 		if not err.is_empty():
 			return PackedStringArray()
-		return PackedStringArray(["--mcp-config", cfg, "--strict-mcp-config", "--allowedTools", "mcp__ghost"])
+		return PackedStringArray(["--mcp-config", cfg, "--strict-mcp-config",
+			"--allowedTools", "mcp__ghost,WebSearch" if bool(job.get("web", false)) else "mcp__ghost"])
 
 	## The message: each picture under its label, then the prompt - as the stream-json line the CLI reads
 	## (`input`) and as the record a person reads (`shown`). `error` names a picture that could not be
@@ -544,6 +552,9 @@ class Codex:
 	func takes_tools(_model := "") -> bool:
 		return true
 
+	func searches() -> bool:
+		return true
+
 	func start(job: Dictionary) -> int:
 		var p := Backend.paths(job)
 		var m := Codex.compose(job)
@@ -611,6 +622,8 @@ class Codex:
 			"-o", String(Backend.paths(job)["last"])])
 		if not String(job.get("model", "")).is_empty():
 			args.append_array(["-m", String(job["model"])])
+		if bool(job.get("web", false)):
+			args.append_array(["-c", "web_search=\"live\""])
 		var url := String(job.get("tools_url", ""))
 		if not url.is_empty():
 			#ghost's server - its token in the environment, never here (see the class note)
@@ -751,6 +764,9 @@ class Grok:
 	func takes_tools(_model := "") -> bool:
 		return true
 
+	func searches() -> bool:
+		return true
+
 	## `$GROK_HOME`, defaulting to ~/.grok like the CLI does.
 	static func home() -> String:
 		var h := OS.get_environment("GROK_HOME")
@@ -858,11 +874,12 @@ class Grok:
 	static func agent_path(job: Dictionary) -> String:
 		return String(job["dir"]).path_join("agent.md")
 
-	## What every run shares, after its own flags: no memory, no helpers, no web, the job's folder as
-	## its workspace, and the model and effort chosen - else [param effort], else the model's own.
+	## What every run shares, after its own flags: no memory, no helpers, no web but for a job that asks for it, the job's folder
+	## as its workspace, and the model and effort chosen - else [param effort], else the model's own.
 	static func common(job: Dictionary, effort: String) -> PackedStringArray:
-		var args := PackedStringArray(["--no-memory", "--no-subagents", "--disable-web-search",
-			"--cwd", TextGen.cwd_of(job)])
+		var args := PackedStringArray(["--no-memory", "--no-subagents", "--cwd", TextGen.cwd_of(job)])
+		if not bool(job.get("web", false)):
+			args.append("--disable-web-search")
 		var session := TextGen.session_in(job)
 		if not String(session.get("id", "")).is_empty():
 			args.append_array(["--resume" if bool(session.get("resume", false)) else "-s", String(session["id"])])
@@ -941,7 +958,8 @@ class Grok:
 		if not tools:
 			deny.append_array(["search_tool", "use_tool"])
 		var args := PackedStringArray(["--agent", Grok.agent_path(job),
-			"--prompt-file", String(Backend.paths(job)["prompt"]), "--verbatim", "--tools", "read_file"])
+			"--prompt-file", String(Backend.paths(job)["prompt"]), "--verbatim",
+			"--tools", "read_file,web_search" if bool(job.get("web", false)) else "read_file"])
 		if not deny.is_empty():
 			args.append_array(["--disallowed-tools", ",".join(deny)])
 		if tools:

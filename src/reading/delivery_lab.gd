@@ -41,6 +41,7 @@ var _pick_words: OptionButton
 var _words: TextEdit
 var _said_b: Button
 var _plain_b: Button
+var _prose_b: Button
 var _hear_b: Button
 var _heard: Label
 var _shape: OptionButton
@@ -134,6 +135,8 @@ func _init(owner: DeliverySection, name_: String) -> void:
 	trow.add_child(_plain_b)
 	_hear_b = _button("Measure", "Say both and measure them: how much longer or shorter, higher or lower, wider or flatter, louder or softer it is than plain, and pitch and level across it. Its designer hears these numbers.", _measure)
 	trow.add_child(_hear_b)
+	_prose_b = _button("Prose", "The Voice Lab's long test passage said with the delivery, every paragraph of it: how it wears over minutes. Press again to stop.", func() -> void: _play("prose"))
+	trow.add_child(_prose_b)
 	top.add_child(trow)
 	var wrow := Controls.row(6)
 	wrow.add_child(_label("Words", 12))
@@ -240,7 +243,7 @@ func _init(owner: DeliverySection, name_: String) -> void:
 	_add_curve.fit_to_longest_item = false
 	_add_curve.custom_minimum_size = Vector2(180, 0)
 	_add_curve.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	_add_curve.tooltip_text = "A pitch drawn wherever a place comes round - the last syllable of every clause, the first word of every sentence - from a shape to start with."
+	_add_curve.tooltip_text = "A pitch, or a quality of the voice (fry, breath, volume), drawn wherever a place comes round - the last syllable of every clause, the first word of every sentence - from a shape to start with."
 	_add_curve.add_item("+ A curve")
 	_add_curve.set_item_metadata(0, "")
 	for k: Variant in DeliveryCurves.STARTS:
@@ -339,12 +342,13 @@ func _close() -> void:
 	hide()
 
 
-## The two buttons say which of this Lab's tests plays ([signal ReadingPanel.testing_changed]).
+## The buttons say which of this Lab's tests plays ([signal ReadingPanel.testing_changed]).
 func _show_playing(_on := false) -> void:
 	if _playing != "" and not section.cast.panel.testing():
 		_playing = ""
 	_said_b.text = "As said ■" if _playing == "said" else "As said"
 	_plain_b.text = "Plain ■" if _playing == "plain" else "Plain"
+	_prose_b.text = "Prose ■" if _playing == "prose" else "Prose"
 
 
 func _fill_voices() -> void:
@@ -487,8 +491,9 @@ func _fill_curves() -> void:
 		_curves_box.add_child(_curve_row(c))
 
 
-## A curve on a place: its shape, where it comes round, how much of the voice's own melody it takes out there and how much longer
-## the place is held, and a × that takes it off. What it says is its `curve` meta.
+## A curve on a place: what it draws (the pitch, or a quality of the voice), its shape, where it comes round, how much of the
+## voice's own melody a pitch takes out there and how much longer the place is held, and a × that takes it off. What it says is
+## its `curve` meta.
 func _curve_row(c: Dictionary) -> Control:
 	var box := Controls.column(4)
 	box.set_meta("curve", c)
@@ -504,6 +509,10 @@ func _curve_row(c: Dictionary) -> Control:
 		c[key] = value
 		fit.call()
 		_edited()
+	var axis := DeliveryCurves.axis_of(c)
+	row.add_child(_picker(DeliveryCurves.axes(), axis, "What it draws there: the voice's melody, or one of its qualities.",
+		func(k: String) -> void: _curve_axis(box, c, k)))
+	row.add_child(_label("on", 12))
 	row.add_child(_picker(DeliveryCurves.AT, String(c["at"]), "Which part of each piece it is drawn on.", func(k: String) -> void: moved.call("at", k)))
 	row.add_child(_label("of", 12))
 	row.add_child(_picker(DeliveryCurves.OF, String(c["of"]), "What the words it covers are cut into.", func(k: String) -> void: moved.call("of", k)))
@@ -514,14 +523,18 @@ func _curve_row(c: Dictionary) -> Control:
 	box.add_child(row)
 	var ce := CurveEdit.new()
 	ce.custom_minimum_size = Vector2(240, CONTOUR_H)
-	ce.lo = -DeliveryCurves.MOST_SEMIS
-	ce.hi = DeliveryCurves.MOST_SEMIS
-	ce.knee = 2.0
-	ce.unit = "st"
+	var held := DeliveryCurves.bounds(axis)
+	ce.lo = held.x
+	ce.hi = held.y
+	ce.knee = 2.0 if axis == DeliveryCurves.PITCH else (held.y - held.x) / KNEE_SHARE
+	ce.unit = DeliveryCurves.unit_of(axis)
 	ce.between = "ease"
 	ce.marks = [[0.0, "start"], [1.0, "end"]]
 	ce.points = (c["points"] as Array).duplicate(true)
-	ce.tooltip_text = "The pitch it draws along that place, its start to its end, in semitones from where the voice would be: double-click to add a point or take one off, drag to move it."
+	ce.tooltip_text = ("The pitch it draws along that place, its start to its end, in semitones from where the voice would be"
+		if axis == DeliveryCurves.PITCH
+			else "How much of it there is along that place, its start to its end, added to its own curve over the stretch") \
+		+ ": double-click to add a point or take one off, drag to move it."
 	ce.edited.connect(func() -> void: moved.call("points", ce.points.duplicate(true)))
 	box.add_child(ce)
 	form.append(SchemaForm.bound({
@@ -529,11 +542,29 @@ func _curve_row(c: Dictionary) -> Control:
 			"default": DeliveryCurves.flatten_for(String(c["of"]), String(c["at"])),
 			"blurb": "How much of the voice's own melody is taken out there, so the curve is what is heard: 1 all of it, 0 the curve laid over it."},
 		"hold": {"type": "seconds", "label": "Hold", "min": 0.0, "max": DeliveryCurves.MOST_HOLD, "step": 0.01, "default": 0.0,
-			"blurb": "How much longer its vowel is held, in seconds."}},
+			"blurb": "How much longer that place is held, in seconds: a level pitch on its vowel, anything else on the last of the voice before it fades."}},
 		func(k: String) -> Variant: return c[k], moved))
 	fit.call()
+	form[0].show_row("flatten", axis == DeliveryCurves.PITCH)
 	box.add_child(form[0])
 	return box
+
+
+## Curve row [param box], of [param c], made to draw [param axis]: in by a third of its place and held, from a size it is heard
+## at.
+func _curve_axis(box: Control, c: Dictionary, axis: String) -> void:
+	var d := c.duplicate(true)
+	d["axis"] = axis
+	var most := 3.0 if axis == DeliveryCurves.PITCH else (-6.0 if axis == "volume" else 1.0)
+	d["points"] = [[0.0, 0.0], [0.35, most], [1.0, most]]
+	d.erase("flatten")
+	var at := box.get_index()
+	_curves_box.remove_child(box)
+	box.queue_free()
+	var row := _curve_row(DeliveryCurves.clean([d])[0])
+	_curves_box.add_child(row)
+	_curves_box.move_child(row, at)
+	_edited()
 
 
 ## A picker of [param rows] (key -> `{label, blurb}`) at [param now], [param picked] handed each key.
@@ -769,7 +800,8 @@ func _play(which: String) -> void:
 		_playing = ""
 		panel.stop_testing()
 		return
-	var text := passage() if which == "said" else DeliveryHearing.plain_of(passage())
+	var text := {"said": passage(), "plain": DeliveryHearing.plain_of(passage()),
+		"prose": DeliveryHearing.prose_of(delivery)}[which] as String
 	var plan := ReadingPlan.make(text, "", DeliveryHearing.ask_of(panel, text))
 	if (plan["chunks"] as Array).is_empty():
 		_say("There are no words to say.")

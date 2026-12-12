@@ -82,30 +82,44 @@ vec2 bands(float x, float s, float aa) {
 	return vec2(b - 1.0, smoothstep(-aa, aa, (f - b) * s));
 }
 
-// A TARTAN'S SETT: the band [param x] falls in - every color in turn, each its own width (drawn from
-// the seed), then back again, mirrored, as a sett is woven.
-int sett(float x) {
-	int n = max(ncolors, 1);
+// ON FOR THE SECOND HALF OF EVERY TURN of [param x], off for the first, its edges [param w] turns wide to either side.
+float half_on(float x, float w) {
+	return smoothstep(-w, w, 0.25 - abs(fract(x - 0.25) - 0.5));
+}
+
+// A TARTAN'S SETT: the band [param x] falls in - every color in turn, each its own width (drawn from the seed), then back
+// again, mirrored, as a sett is woven: (the band over the nearest edge, the band, how far it is into that band), the edge as
+// soft as a pixel ([param aa], cm).
+vec3 sett(float x, float aa) {
+	int n = clamp(ncolors, 1, 6);
 	float total = 0.0;
-	for (int i = 0; i < 6; i++) {
-		if (i < n) {
-			total += pat_scale * (0.35 + 1.3 * h1(float(i)));
-		}
+	for (int i = 0; i < n; i++) {
+		total += pat_scale * (0.35 + 1.3 * h1(float(i)));
 	}
 	float u = mod(x, 2.0 * total);
 	if (u > total) {
 		u = 2.0 * total - u;
 	}
-	float acc = 0.0;
-	for (int i = 0; i < 6; i++) {
-		if (i < n) {
-			acc += pat_scale * (0.35 + 1.3 * h1(float(i)));
-			if (u < acc) {
-				return i;
+	float lo = 0.0;
+	for (int i = 0; i < n; i++) {
+		float hi = lo + pat_scale * (0.35 + 1.3 * h1(float(i)));
+		if (u < hi || i == n - 1) {
+			if (u - lo < hi - u) {
+				return vec3(float(max(i - 1, 0)), float(i), smoothstep(-aa, aa, u - lo));
 			}
+			return vec3(float(min(i + 1, n - 1)), float(i), smoothstep(-aa, aa, hi - u));
 		}
+		lo = hi;
 	}
-	return n - 1;
+	return vec3(0.0, 0.0, 1.0);
+}
+
+vec3 sett_color(vec3 band) {
+	return mix(pal(int(band.x)), pal(int(band.y)), band.z);
+}
+
+float sett_figure(vec3 band) {
+	return mix(float(band.x > 0.5), float(band.y > 0.5), band.z);
 }
 
 vec2 painting_uv(vec2 p) {
@@ -200,22 +214,23 @@ vec4 pattern_at(vec2 p, float aa, float lod) {
 		fig = sx * sz;
 	} else if (pattern == 3) {
 		// PLAID - a tartan: the sett both ways, warp and weft showing in turn along a twill
-		vec3 warp = pal(sett(q.x));
-		vec3 weft = pal(sett(q.y));
-		float tw = step(0.5, fract((p.x + p.y) / 0.36));
+		vec3 warp = sett(q.x, aa);
+		vec3 weft = sett(q.y, aa);
+		float tw = half_on((p.x + p.y) / 0.36, aa / 0.36);
 		tw = mix(tw, 0.5, clamp(aa / 0.12, 0.0, 1.0));
-		c = mix(warp, weft, tw);
-		fig = float(sett(q.x) != 0) * 0.5 + float(sett(q.y) != 0) * 0.5;
+		c = mix(sett_color(warp), sett_color(weft), tw);
+		fig = (sett_figure(warp) + sett_figure(weft)) * 0.5;
 	} else if (pattern == 4) {
 		// DIAMONDS - a harlequin, each lozenge its color in turn
 		vec2 d = vec2(q.x + q.y, q.x - q.y) / (s * 1.41421);
 		int k = int(floor(d.x) + floor(d.y));
-		vec2 f = abs(fract(d) - 0.5);
-		float edge = (0.5 - max(f.x, f.y)) * s * 1.41421;
-		c = pal(k);
-		fig = float(wrap(k) != 0);
-		// a thread of the ground between them
-		c = mix(c, mix(pal(k), pal(k + 1), 0.5), 1.0 - smoothstep(0.0, aa * 1.5, edge));
+		vec2 f = fract(d) - 0.5;
+		float edge = (0.5 - max(abs(f.x), abs(f.y))) * s * 1.41421;
+		// the lozenge over the nearest edge: the two meet there halfway between them
+		int over = k + ((abs(f.x) > abs(f.y) ? f.x : f.y) > 0.0 ? 1 : -1);
+		float own = 0.5 + 0.5 * smoothstep(0.0, aa * 1.5, edge);
+		c = mix(pal(over), pal(k), own);
+		fig = mix(float(wrap(over) != 0), float(wrap(k) != 0), own);
 	} else if (pattern == 5) {
 		// DOTS on the ground, rows set off by half
 		vec2 cell = q / s;
@@ -239,38 +254,47 @@ vec4 pattern_at(vec2 p, float aa, float lod) {
 		float m = 0.0;
 		float ring_aa = aa / max(min(half_size.x, half_size.y), 1.0) * 6.0;
 		if (h < 0.33) {
-			m = 1.0 - smoothstep(-ring_aa, ring_aa, f - (0.5 + 0.38 * cos(n * a + h * 6.2831)));
+			// (as wide as a pixel across the petal's own slope, steep near the middle)
+			float petal_aa = ring_aa * length(vec2(1.0, 0.38 * n / max(band, 0.05)));
+			m = 1.0 - smoothstep(-petal_aa, petal_aa, f - (0.5 + 0.38 * cos(n * a + h * 6.2831)));
 		} else if (h < 0.66) {
 			float ray = abs(fract(n * a / 6.2831853 + h) - 0.5);
-			m = 1.0 - smoothstep(0.18, 0.18 + ring_aa * 2.0 + 0.02, ray);
+			float ray_aa = n * aa / (6.2831853 * max(length(p), 0.01));
+			m = 1.0 - smoothstep(0.18 - ray_aa, 0.2 + ray_aa, ray);
 		} else {
 			vec2 bead = vec2((fract(n * 2.0 * a / 6.2831853) - 0.5) * 6.2831853 * R * 6.0 / (n * 2.0), f - 0.5);
 			m = 1.0 - smoothstep(0.28 - ring_aa, 0.28 + ring_aa, length(bead));
 		}
 		// a fine rule between rings
-		float rule = 1.0 - smoothstep(0.0, ring_aa * 1.5 + 0.03, min(f, 1.0 - f));
+		float off = min(f, 1.0 - f);
+		float rule = 1.0 - smoothstep(0.0, ring_aa * 1.5 + 0.03, off);
 		int ki = int(k);
 		c = mix(pal(ki), pal(ki + 1), m);
-		c = mix(c, pal(ki + 2), rule * 0.8);
+		// (the rule is its edge's, one color from both sides, and whole at the edge itself, where the rings change)
+		c = mix(c, pal(int(floor(band + 0.5)) + 1), max(rule * 0.8, 1.0 - smoothstep(0.0, ring_aa * 1.5, off)));
 		fig = max(m, rule);
-		if (k >= 6.0) {
-			c = pal(0);
-			fig = 0.0;
-		}
+		float past = smoothstep(6.0, 6.0 + ring_aa * 2.0, band);
+		c = mix(c, pal(0), past);
+		fig *= 1.0 - past;
 	} else if (pattern == 7) {
 		// CLOUDS - soft blots of each color melting into the next: batik, tie-dye, marbling
 		float v = fbm(vec3(q / s, pat_seed * 3.7)) * float(max(ncolors, 1)) * 1.3;
 		float k = floor(v);
-		float t = smoothstep(0.35, 0.65, fract(v));
+		float soft = clamp(aa * float(max(ncolors, 1)) * 2.6 / s, 0.15, 0.5);
+		float t = smoothstep(0.5 - soft, 0.5 + soft, fract(v));
 		c = mix(pal(int(k)), pal(int(k) + 1), t);
 		fig = mix(float(wrap(int(k)) != 0), float(wrap(int(k) + 1) != 0), t);
 	} else if (pattern == 8) {
 		// IKAT - stripes along the warp whose edges are feathered and stepped, as resist-dyed
 		// threads land a little off where they were tied
-		float x = q.x + (h1(floor(q.y / 0.5)) - 0.5) * s * 0.3 + sin(q.y / s * 1.7 + pat_seed) * s * 0.35;
-		vec2 b = bands(x, s, aa + s * 0.04);
-		c = mix(pal(int(b.x)), pal(int(b.x) + 1), b.y);
-		fig = mix(float(wrap(int(b.x)) != 0), float(wrap(int(b.x) + 1) != 0), b.y);
+		float x = q.x + sin(q.y / s * 1.7 + pat_seed) * s * 0.35;
+		// (the pick of threads here and the one over its nearest edge, met there as softly as a pixel)
+		vec2 pick = bands(q.y, 0.5, aa);
+		vec2 b = bands(x + (h1(pick.x) - 0.5) * s * 0.3, s, aa + s * 0.04);
+		vec2 b2 = bands(x + (h1(pick.x + 1.0) - 0.5) * s * 0.3, s, aa + s * 0.04);
+		c = mix(mix(pal(int(b.x)), pal(int(b.x) + 1), b.y), mix(pal(int(b2.x)), pal(int(b2.x) + 1), b2.y), pick.y);
+		fig = mix(mix(float(wrap(int(b.x)) != 0), float(wrap(int(b.x) + 1) != 0), b.y),
+			mix(float(wrap(int(b2.x)) != 0), float(wrap(int(b2.x) + 1) != 0), b2.y), pick.y);
 	} else if (pattern == 9) {
 		// THE PAINTING
 		if (has_painting > 0.5) {
@@ -304,9 +328,11 @@ float border_at(float hem, float aa) {
 // stitched quilting, buttoned tufts, the painting's own detail
 float shaped(vec2 p, float aa, float lod, float hem) {
 	if (relief == 2 || relief == 3) {
-		// the figures with sloped walls, a millimeter or so wide, never a cliff a pixel wide
-		vec4 pt = pattern_at(p, max(aa, 0.08), lod);
-		float fig = max(pt.a, border_at(hem, max(aa, 0.08)));
+		// the figures with sloped walls, as wide as they are deep (to a millimeter and a half), never a cliff a pixel wide: a wall
+		// steeper than the eye looks down at it hides itself, and its edge is a stair
+		float wall = max(aa * 1.5, clamp(relief_depth * 0.1, 0.08, 0.15));
+		vec4 pt = pattern_at(p, wall, lod);
+		float fig = max(pt.a, border_at(hem, wall));
 		return relief == 2 ? fig - 1.0 : -fig;
 	} else if (relief == 4) {
 		// QUILTED: stitched along a diamond lattice, puffed between the stitches

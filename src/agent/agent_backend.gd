@@ -17,6 +17,11 @@ func takes_tools(_model := "") -> bool:
 	return false
 
 
+## Whether a job that asks for the web (`web`) may search it here.
+func searches() -> bool:
+	return false
+
+
 ## Whether this agent keeps a job's `session` and resumes it.
 func sessions() -> bool:
 	return false

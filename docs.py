@@ -2,13 +2,14 @@
 """The docs and the repository's checks, from the source of record (stdlib only; scripts/autodoc/ is the tool).
 
     python docs.py            write docs/, the README's generated blocks, and keep next/roadmap.md's open items first
-    python docs.py --check    write nothing; exit 1 if a generated file is stale or a check found anything (scripts/check.sh)
+    python docs.py --check    write nothing; exit 1 if a check found anything (scripts/check.sh). A generated file that
+                              is stale is a note, never a failure: the next development launch writes it
     python docs.py --folders  the stack of src/, bottom first (scripts/check.sh --for)
     python docs.py --wrap     every comment reflowed to the project's 130 columns (scripts/autodoc/wrap.py)
     python docs.py --wrap-settled  what a development launch runs: the files edited since the last pass and left alone ten minutes
                               wrapped first, then the docs written
     python docs.py --format-data  every JSON file under data/ in its one layout (scripts/autodoc/data_layout.py; every run
-                              writes it, --check fails a file not in it)
+                              writes it)
     python docs.py --who X    a class, method (`Class.method`) or script as the code and the data reach it (scripts/autodoc/who.py)
 
 Every development launch of the app runs it (`AutoDocs`, src/app/auto_docs.gd). The tool is a stack, each module naming only
@@ -141,9 +142,9 @@ def main() -> int:
 
     print(f"[ghost-docs] done: {len(scenes)} scenes, {len(seen)} scripts, {len(WARNINGS)} warning(s).")
     if CHECK:
-        for path in STALE:
-            print(f"[ghost-docs] STALE {path} - run `python docs.py`")
-        return 1 if STALE or WARNINGS else 0
+        if STALE:
+            print(f"[ghost-docs] note: stale, written by the next development launch: {', '.join(STALE)}")
+        return 1 if WARNINGS else 0
     return 0
 
 

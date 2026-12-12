@@ -1,9 +1,9 @@
 // HOW A TABLE SURFACE'S RELIEF IS SEEN (see table_common.gdshaderinc): included after the shader
 // defines `float natural(vec2 p, float aa)` - its material's own relief, in [-1, 0].
 
-// The whole height field at [param p], millimeters below the surface (<= 0).
-float height_mm(vec2 p, float aa, float lod, float hem) {
-	float h = natural(p, aa) * natural_depth;
+// The height field at [param p], millimeters below the surface (<= 0), the material's own relief taken [param own] of it.
+float field_mm(vec2 p, float aa, float lod, float hem, float own) {
+	float h = own > 0.0 ? natural(p, aa) * natural_depth * own : 0.0;
 	// a painted surface's own relief, where the painter drew its height: the painting's depth
 	if (relief == 1 && has_height > 0.5) {
 		h += (painting_detail(p, lod) - 1.0) * natural_depth;
@@ -12,6 +12,11 @@ float height_mm(vec2 p, float aa, float lod, float hem) {
 		h += shaped(p, aa, lod, hem) * relief_depth;
 	}
 	return h;
+}
+
+// The whole of it.
+float height_mm(vec2 p, float aa, float lod, float hem) {
+	return field_mm(p, aa, lod, hem, 1.0);
 }
 
 // The deepest the field goes, millimeters.
@@ -44,6 +49,8 @@ mat3 surface_frame(vec3 pos, vec3 n, vec2 uv) {
 // PARALLAX: where the line of sight through [param p] first meets the field below the surface - the
 // point the pixel really shows, its hollows hidden behind the ridges in front of them. [param vt] is
 // the eye's direction in the surface's frame (z out of it). Steep steps, then one refinement.
+// A material's own relief is left out where it would move a pixel's point by about a pixel: a thread or a fiber hidden behind
+// the next is then no depth seen, only points that jump as the camera moves.
 vec2 parallax(vec2 p, vec3 vt, float aa, float lod, float hem) {
 	float dmax = depth_mm();
 	if (dmax < 0.05 || vt.z < 0.02) {
@@ -51,10 +58,14 @@ vec2 parallax(vec2 p, vec3 vt, float aa, float lod, float hem) {
 	}
 	// centimeters along the surface per millimeter down
 	vec2 dir = -vt.xy / max(vt.z, 0.12) * 0.1;
+	float own = smoothstep(3.0, 8.0, length(dir) * natural_depth / aa);
+	if (own <= 0.0 && relief < 2 && has_height < 0.5) {
+		return p;
+	}
 	int n = int(mix(22.0, 6.0, clamp(vt.z, 0.0, 1.0)));
 	float step_mm = dmax / float(n);
 	float d = 0.0;
-	float h = -height_mm(p, aa, lod, hem);
+	float h = -field_mm(p, aa, lod, hem, own);
 	float pd = 0.0;
 	float ph = h;
 	for (int i = 0; i < 24; i++) {
@@ -64,7 +75,7 @@ vec2 parallax(vec2 p, vec3 vt, float aa, float lod, float hem) {
 		pd = d;
 		ph = h;
 		d += step_mm;
-		h = -height_mm(p + dir * d, aa, lod, hem);
+		h = -field_mm(p + dir * d, aa, lod, hem, own);
 	}
 	float a = ph - pd;
 	float b = h - d;

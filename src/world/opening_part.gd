@@ -104,7 +104,7 @@ func advance(_features: Variant, _delta: float, _bookend: float) -> void:
 	if not _settings_taken:
 		_take_settings()
 	if _own_fade and format.world_env != null:
-		format.world_env.adjustment_brightness = brightness_at(t, now)
+		light_world(format.world_env, brightness_at(t, now))
 	# (the lens's own pull only where the world is this part's to fade: another's camera keeps its depth of field)
 	var attrs: CameraAttributesPractical = format.world_camera.attributes as CameraAttributesPractical if _own_fade \
 		and format.world_camera != null else null

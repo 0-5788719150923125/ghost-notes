@@ -872,7 +872,7 @@ func advance(_features: Variant, delta: float, bookend: float) -> void:
 	if slen <= 0.0 or t < slen * 0.5:
 		b = clampf(t / FADE_IN, 0.0, 1.0)
 	# a live reading's outro mark fades the picture with the voice
-	_env.adjustment_brightness = clampf(b * format.feed.live_fade, 0.0, 1.0)
+	light_world(_env, b * format.feed.live_fade)
 	var lay := pages.layout
 	if lay == null:
 		return

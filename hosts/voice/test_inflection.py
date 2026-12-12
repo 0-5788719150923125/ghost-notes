@@ -6,8 +6,8 @@
 Held, each with the case that must not change:
 
   1. a question marks its last word alone (a full stop marks nothing; a trailing token with no words is passed over);
-     a wh-question in front falls (no mark), with a conjunction, preposition or adverb before its wh-word, and
-     rises at `wh` of the rise where set; an echo, a wh-word in a clause or a relative, and an untagged sentence rise;
+     one asked with a wh-word rises as any other, and one planned low and faint is raised to the call's pitch and loudness
+     first (CONTROL: its rise alone leaves it under), never a word high already, held, or not a question's;
   2. emphasis marks each leaned-on word, bold more than italic, an unmarked word nothing; a question keeps its last
      word's length and a sentence's last leaned-on word keeps less of its lengthening (the trail holds it already);
   3. settings: off is nothing, a rule turned off is gone, a field set is used, a rule left out is on;
@@ -22,7 +22,7 @@ Held, each with the case that must not change:
      its stressed vowel on, never the flattening of a fall before it - CONTROL: times the whole curve it overshoots;
      louder to the call's voiced energy), and a voiced word or a mark that does not voice is left to the plan;
   9. the script overrides word by word: "none" unmarks (a question, a leaned-on word), "rise" gives the last word of
-     each run a question's rise (a wh-question, a run mid-sentence), by the question rule's fields;
+     each run a question's rise (a statement's end, a run mid-sentence), by the question rule's fields;
  10. a stretched word (`held`) is marked whatever else marks it, every field of both marks kept; its vowel's pitch settles
      (up, then down past where it began) with a slow drift, its energy stays up and comes back to the plan at its end, and
      nothing outside it moves (CONTROL: the plan it is given dies away); a contour of the word's own is drawn in its place.
@@ -59,29 +59,57 @@ def words(line: str) -> list:
     return out
 
 
-def tagged(pairs: str) -> list:
-    """'where/WRB did/VBD it/PRP go/VB?' as tokens with their `pos`."""
-    out = []
-    for w in pairs.split():
-        punct = "?" if w.endswith("?") else ""
-        text, pos = w.rstrip("?").split("/")
-        out.append({"text": text, "punct": punct, "pos": pos})
-    return out
+
+def asked() -> None:
+    for line in ("where did you put them?", "so what's your lion?", "why not?", "you did what?", "is it raining?"):
+        q = inflection.plan(words(line), True)
+        check(list(q) == [len(line.split()) - 1], f"a question rises, a wh-word in it or not: {line}")
 
 
-def wh() -> None:
-    falls = ("where/WRB did/VBD you/PRP put/VB them/PRP?", "and/CC how/WRB did/VBD you/PRP know/VB?",
-             "in/IN which/WDT room/NN is/VBZ it/PRP?", "so/RB where/WRB are/VBP we/PRP?", "why/WRB not/RB?")
-    for line in falls:
-        check(inflection.plan(tagged(line), True) == {}, f"a wh-question falls: {line}")
-    rises = ("you/PRP did/VBD what/WP?", "do/VB you/PRP know/VB where/WRB he/PRP went/VBD?",
-             "the/DT man/NN that/WDT came/VBD is/VBZ here/RB?", "is/VBZ it/PRP raining/VBG?")
-    for line in rises:
-        check(bool(inflection.plan(tagged(line), True)), f"...and this one rises: {line}")
-    check(bool(inflection.plan(words("where did you put them?"), True)), "an untagged sentence rises")
-    some = inflection.plan(tagged(falls[0]), {"question": {"wh": 0.5}})
-    check(bool(some) and some[4].pitch[-1][1] == 0.5 * inflection.RULES["question"]["fields"]["rise"],
-          "a wh-question rises `wh` of the rise where set")
+def reaching() -> None:
+    """A question's last word planned 5 semitones under the call, faint: raised, and loud enough to have a pitch."""
+    frames = [4, 12, 12, 12, *FRAMES[4:]]  # (a word before it long enough that the call's typical pitch is not its own)
+    at = [2 * int(sum(frames[:k])) for k in range(len(frames) + 1)]
+    steps, a, b = at[-1], at[4], at[8]
+    f0 = np.full(steps, 200.0)
+    f0[a:] = 200.0 * 2.0 ** (-5.0 / 12.0)
+    f = inflection.RULES["question"]["fields"]
+    q = inflection.plan(words("see it?"), True)
+
+    def said(marks: dict, plan_f0) -> np.ndarray:
+        return 12.0 * np.log2(plan_f0 * inflection.curve(marks, OWNERS, frames, SOUNDS, STRESS, plan_f0) / 200.0)
+
+    up = inflection.reached(q, OWNERS, frames, SOUNDS, STRESS, f0)
+    st = said(up, f0)
+    check(abs(float(st[b - 1]) - f["base"] - f["rise"]) < 0.5,
+        f"a sunken question ends over the call's pitch ({st[b - 1]:+.1f} st)")
+    check(abs(float(st[a - 8])) < 0.1, "...the word before it left alone")
+    check(float(said(q, f0)[b - 1]) < -2.0, "CONTROL: its rise alone leaves it under the call's pitch")
+    high = np.full(steps, 200.0)
+    high[a:] = 200.0 * 2.0 ** (4.0 / 12.0)
+    check(inflection.reached(q, OWNERS, frames, SOUNDS, STRESS, high)[1].pitch == q[1].pitch,
+        "a word over it already is not raised")
+    deep = np.where(f0 < 199.0, 200.0 * 2.0 ** (-11.0 / 12.0), f0)
+    lift = inflection.reached(q, OWNERS, frames, SOUNDS, STRESS, deep)[1].pitch[0][1]
+    check(abs(lift - f["most"]) < 1e-6, f"a word is raised `most` semitones at the most ({lift:.1f})")
+    held = {1: Mark(held=0.2).add(q[1])}
+    check(inflection.reached(held, OWNERS, frames, SOUNDS, STRESS, f0)[1].pitch == held[1].pitch,
+        "a held word is not raised twice")
+    lively = f0.copy()
+    lively[at[2]:at[3]] = 200.0 * 2.0 ** (6.0 / 12.0)
+    top = said(inflection.reached(q, OWNERS, frames, SOUNDS, STRESS, lively), lively)[b - 1]
+    check(abs(float(top) - 6.0) < 0.5, f"a lively sentence's question ends as high as its high words ({top:+.1f} st)")
+    lean = inflection.plan(words("see *it*."), True)
+    check(inflection.reached(lean, OWNERS, frames, SOUNDS, STRESS, f0) == lean, "a word that asks for no reach is left alone")
+    v0, v1 = at[5], at[7]
+    spans = inflection.rising(up, OWNERS, frames, SOUNDS, {2, 5, 6}, set(), STRESS, f0, steps)
+    check(all(v0 <= x and y <= v1 for x, y in spans) and len(spans) > 0, f"its vowels are kept loud, no other word's ({spans})")
+    check(not inflection.rising(lean, OWNERS, frames, SOUNDS, {2, 5, 6}, set(), STRESS, f0, steps),
+        "...and none of a statement's")
+    faint = np.where(np.arange(steps) < a, 7.0, 3.0)
+    _p, loud = inflection.asked(f0, faint, spans, np.ones(steps), f0)
+    check(float(loud[v0 + 4]) >= float(np.median(faint)) + inflection.REACH_OVER - 0.1 and float(loud[2]) == 7.0,
+          "...over the call's typical energy")
 
 
 def rules() -> None:
@@ -229,16 +257,16 @@ def script() -> None:
     lean = words("I said *she* did.")
     lean[2]["acts"] = [["none", 1.0]]
     check(inflection.plan(lean, True) == {}, "a leaned-on word the script says to inflect none is not accented")
-    wh = tagged("then/RB who/WP did/VBD I/PRP flash/VB?")
-    check(inflection.plan(wh, True) == {}, "a wh-question falls (the control)")
-    wh[4]["acts"] = [["rise", 1.0]]
-    up = inflection.plan(wh, True)
+    said = words("then I did it again.")
+    check(inflection.plan(said, True) == {}, "a statement falls (the control)")
+    said[4]["acts"] = [["rise", 1.0]]
+    up = inflection.plan(said, True)
     rise = inflection.RULES["question"]["fields"]["rise"]
     check(list(up) == [4] and up[4].shapes()[0][-1][1] == rise, "...and rises on its last word where the script says rise")
     run = words("he went home and slept.")
     run[2]["acts"] = [["rise", 1.0]]
     check(list(inflection.plan(run, True)) == [2], "a rise run rises on its own last word, mid-sentence")
-    some = inflection.plan(wh, {"question": {"rise": 3.0}})
+    some = inflection.plan(said, {"question": {"rise": 3.0}})
     check(some[4].shapes()[0][-1][1] == 3.0, "...by the question rule's fields as set")
 
 
@@ -331,9 +359,46 @@ def holding() -> None:
     check(bool(np.allclose(inflection.holding({0: drawn}, {0: (a, b, end)}, f0, lasting, f0, lead=4)[1], lasting)),
           "a drawn word the model keeps up is told another loudness")
     check(inflection.holding({0: Mark(held=0.4)}, {0: (a, a + 2, a + 2)}, f0, n, f0) is None, "a sliver is held")
-    d = inflection.drift(400, 3)
-    check(abs(float(d.std()) - 1.0) < 0.01 and float(np.abs(np.diff(d)).mean()) < 0.5, "the drift jitters")
 
+    # held as the model says it: by a quality, or by a pitch laid over the model's own
+    def own(**curve) -> bool:
+        g = words("we waited.")
+        g[1]["curves"] = [{"at": "last", "points": [[0, 0.0], [1, 0.5]], "hold": 0.2, **curve}]
+        return inflection.plan(g, False)[1].held_own
+
+    check(own(axis="fry") and own(flatten=0.0),
+        "a hold under fry, or under a pitch laid over the voice's own, is told another melody")
+    check(not own(flatten=1.0) and not own(flatten=0.8),
+        "a pitch drawn in place of the voice's own holds the voice's (the control)")
+    # ids: a sound before, the stress mark, the vowel, what closes the word
+    short, long, run = [4, 8, 8, 6], [4, 8, 28, 6], [(1, 2, 2)]
+    st = lambda f: 12.0 * np.log2(f)  # noqa: E731
+    # voiced on its stress mark, its own frames the closing: the voiced part is what lengthens
+    was = np.concatenate((np.full(8, 200.0), np.linspace(190.0, 130.0, 16), np.zeros(28)))
+    n_was = np.concatenate((np.full(8, 8.0), np.linspace(8.0, 4.0, 16), np.full(28, -4.0)))
+    f, e = inflection.drawn_out(was, n_was, short, long, run)
+    check(f.size == 92 and bool(np.allclose(f[:7], 200.0)) and int((f > inflection.VOICED).sum()) == 8 + 16 + 40,
+          "what is drawn out is not the voiced part, or what stands beside it moves")
+    check(bool(np.all(np.diff(f[9:64]) <= 0.01)) and st(190.0 / f[10]) < 1.0, "a held vowel does not fall as it fell, slower")
+    check(float(e[12:36].min()) > 8.0 and float(e[70:].max()) < 0.0, "it dies before its end, or its closing is told loud")
+    # a vowel planned voiced to its end, its pitch planned back up as it fades, with a plunge to creak in it
+    up = np.concatenate((np.full(8, 160.0), np.linspace(150.0, 120.0, 16), np.linspace(120.0, 145.0, 16), np.zeros(12)))
+    up[20:23] = 55.0
+    fade = np.concatenate((np.full(16, 8.0), np.linspace(8.0, 3.0, 24), np.full(12, -4.0)))
+    f, _e = inflection.drawn_out(up, fade, short, long, run)
+    tail = f[8:80]
+    check(float(tail.min()) > 100.0 and float(np.diff(tail).max()) < 1.0 and tail[-1] < 118.0,
+          "a held vowel climbs as it fades, or plunges to creak")
+    f, _e = inflection.drawn_out(up, np.full(52, 8.0), short, long, run)
+    check(f[78] > 140.0, "one that stays loud keeps its rise (the control)")
+    f, e = inflection.drawn_out(up, fade, short, short, [])
+    check(bool(np.allclose(f, up)) and bool(np.allclose(e, fade)), "a word not held is moved (the control)")
+    f, _e = inflection.drawn_out(np.zeros(52), fade, short, long, run)
+    check(not f.any(), "a word with no voice in it is given one")
+    _f, late = inflection.drawn_out(up, fade, short, long, run)
+    _f, e = inflection.drawn_out(up, fade, short, long, run, lead=6)
+    check(float(late[76]) > float(e[76]) + 0.1 and abs(float(e[76]) - float(np.interp(76, [40, 80], [fade[30], fade[39]]))) < 1.5,
+          "it is told loud where what follows is already heard")
 
 def placed() -> None:
     """A delivery's curves (`curves`): each on its own place of the word."""
@@ -347,6 +412,60 @@ def placed() -> None:
     check(bool(inflection.plan(c, True)[2].pitch), "a slice of a wide curve leaves the question its rise (the control)")
     c[2]["curves"] = [{"at": "toe", "points": up}]
     check(not inflection.plan(c, False), "a place no word has is passed over")
+
+    # what a word closes on is not voiced: one word, a sound, its stress mark, its vowel planned voiced and then let go
+    # and its mark, which is the word's too but no sound
+    owners, frames, vowels, stress = [0, 0, 0, 0], [4, 5, 10, 4], {2}, {0: (1, 2)}
+    sounds = [True, True, True, False]
+    closing = np.concatenate((np.linspace(180.0, 130.0, 26), np.zeros(20)))
+    ones = np.ones(46)
+
+    def filled(mark, f0=closing):
+        return inflection.voiced({0: mark}, owners, frames, vowels, stress, f0, ones, lead=4, sounds=sounds)
+
+    fry_on = inflection.Curve("word", [(0.0, 0.2)], 0.0, False, "fry")
+    check(filled(Mark(voice=True, curves=[fry_on])) is None, "a fried word is voiced after its own voice has closed")
+    check(filled(Mark(voice=True, held=0.2, held_own=True)) is None, "a held one is")
+    check(filled(Mark(voice=True, pitch=[(0.0, 2.0), (1.0, 2.0)])) is None, "a raised word's last vowel is")
+    hushed = np.concatenate((np.full(8, 180.0), np.zeros(38)))
+    check(filled(Mark(voice=True, curves=[fry_on]), hushed) is not None, "a whispered one is given a voice (the control)")
+
+    # a question's rise: voiced and kept up to its end, and no further
+    def risen(f0, n, owners=owners, frames=frames, sounds=sounds):
+        spans = inflection.rising({0: Mark(reach=(1.0, 10.0))}, owners, frames, sounds, {2}, set(), stress, f0, len(f0), 4)
+        return spans, *inflection.asked(f0, n, spans, np.ones(len(f0)), f0)
+
+    typical = lambda n, f0: float(np.median(n[f0 > inflection.VOICED]))  # noqa: E731
+    n = np.concatenate((np.full(8, 8.0), np.linspace(8.0, 1.0, 18), np.full(20, -5.0)))
+    spans, p, e = risen(closing, n)
+    check(spans == [(8, 26)] and float(e[12:20].min()) > typical(n,
+        closing) + 1.0 and float(e[30:].max()) < 0.0 and not p[27:].any(),
+          "a last vowel's rise dies, or runs on into the silence")
+    # closed by a t: its vowel's end planned with no voice, the t heard 4 steps before its place
+    owners2, frames2 = [0, 0, 0, 0], [4, 5, 5, 6]
+    f0 = np.concatenate((np.linspace(180.0, 130.0, 20), np.zeros(20)))
+    n = np.concatenate((np.full(10, 8.0), np.linspace(8.0, -2.0, 30)))
+    spans, p, e = risen(f0, n, owners2, frames2, [True] * 4)
+    check(spans == [(8, 24)] and float(p[8:24].min()) > 100.0 and float(e[10:20].min()) > typical(n, f0) + 1.0,
+        "a closed vowel's rise is breath")
+    check(not p[24:].any() and float(e[30:].max()) < 4.0, "what closes it is told loud (the control)")
+
+    # fry on the word a question raises gives way to it
+    fried = [{"at": "word", "axis": "fry", "points": [[0, 0.1], [1, 0.1]], "hold": 0.2}]
+
+    def left(text: str, settings=True, acts=None) -> bool:
+        g = words(text)
+        g[-1]["curves"] = [*fried, {"at": "word", "axis": "volume", "points": [[0, -2.0], [1, -2.0]]}]
+        if acts:
+            g[-1]["acts"] = acts
+        mine = [c["axis"] for c in inflection.yielded(g, settings)[-1]["curves"]]
+        check("volume" in mine and len(g[-1]["curves"]) == 2, "a curve that is not fry goes with it, or the request is changed")
+        return "fry" in mine
+
+    check(not left("or not?"), "a question's last word rises in fry")
+    check(left("or not."), "a statement's loses its fry (the control)")
+    check(left("or not?", False) and left("or not?", {"question": False}) and left("or not?", True, [["none", 1.0]]),
+          "a question that does not rise loses its fry")
 
     # two words: the first of three vowels (ids 1, 3, 5) with its stress on the second
     owners, frames = [0, 0, 0, 0, 0, 0, 1, 1], [4, 8, 4, 8, 4, 20, 4, 8]
@@ -383,7 +502,8 @@ def frames_share(frames: list, k: int, n: int) -> float:
 
 if __name__ == "__main__":
     rules()
-    wh()
+    asked()
+    reaching()
     settings()
     curves()
     voicing()

@@ -87,6 +87,19 @@ static func passage_of(name: String, words: String) -> String:
 	return "<!-- delivery: %s -->%s<!-- /delivery -->" % [name, w]
 
 
+## The Voice Lab's test passage ([constant ReadingAudition.PASSAGE]) said with delivery [param name]: every paragraph a stretch
+## of its own, or for an act, on the last word of every sentence.
+static func prose_of(name: String) -> String:
+	if DeliveryBank.ACTS.has(name):
+		var rx := RegEx.new()
+		rx.compile("([\\w'’]+)([.!?][\"”’]?)(?=\\s|$)")
+		return rx.sub(ReadingAudition.PASSAGE, "[$1]{%s}$2" % name, true)
+	var out: PackedStringArray = []
+	for p in ReadingAudition.PASSAGE.split("\n\n", false):
+		out.append("<!-- delivery: %s -->%s<!-- /delivery -->" % [name, p.strip_edges()])
+	return "\n\n".join(out)
+
+
 ## [param text] with every delivery taken off: its plain twin.
 static func plain_of(text: String) -> String:
 	var rx := RegEx.new()
@@ -203,6 +216,8 @@ static func text_of(plain: Dictionary, said: Dictionary) -> String:
 		change["spread"] = "%.2f" % (float(said["spread"]) / float(plain["spread"]))
 	if plain.get("level") != null and said.get("level") != null:
 		change["level"] = "%+.1f" % (float(said["level"]) - float(plain["level"]))
+	if absf(float(said.get("fry", 0.0)) - float(plain.get("fry", 0.0))) >= 0.02:
+		change["fry"] = "%+.2f" % (float(said.get("fry", 0.0)) - float(plain.get("fry", 0.0)))
 	if float(plain.get("voiced", 0.0)) > 0.0:
 		change["voiced"] = "%.2f" % (float(said.get("voiced", 0.0)) / float(plain["voiced"]))
 	return Rules.say("voice/delivery.measured", {"plain": _line(plain), "said": _line(said),
@@ -213,7 +228,8 @@ static func text_of(plain: Dictionary, said: Dictionary) -> String:
 
 static func _line(m: Dictionary) -> String:
 	var v := {"seconds": "%.2f" % float(m.get("seconds", 0.0)), "voiced": "%.2f" % float(m.get("voiced", 0.0)),
-		"pitched": m.get("pitch") != null, "leveled": m.get("level") != null}
+		"in_fry": float(m.get("fry", 0.0)) > 0.0, "fry": "%.2f" % float(m.get("fry", 0.0)), "pitched": m.get("pitch") != null,
+			"leveled": m.get("level") != null}
 	if m.get("pitch") != null:
 		v.merge({"pitch": "%.1f" % float(m["pitch"]), "low": "%.1f" % float(m["pitch_low"]),
 			"high": "%.1f" % float(m["pitch_high"]), "spread": "%.1f" % float(m["spread"])})

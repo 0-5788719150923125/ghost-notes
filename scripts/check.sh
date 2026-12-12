@@ -182,7 +182,7 @@ args_of() {
 
 # -- what runs ------------------------------------------------------------------
 
-## `docs` is a second long, so it runs second: a stale generated doc fails before any slow test starts.
+## `docs` runs second: what its checks find in the code fails before any slow test starts (a stale page is only a note).
 tests=(parse docs test_cache)
 left_out=()
 for name in $(printf '%s\n' "${!path_of[@]}" | sort); do

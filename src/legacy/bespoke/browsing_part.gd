@@ -432,7 +432,7 @@ func advance(_features: Variant, delta: float, bookend: float) -> void:
 	var slen := feed.show_length()
 	var b := bookend if slen > 0.0 and t > slen * 0.5 else clampf(t / 1.2, 0.0, 1.0)
 	# a live reading's outro mark fades the picture with the voice
-	_env.adjustment_brightness = clampf(b * feed.live_fade, 0.0, 1.0)
+	light_world(_env, b * feed.live_fade)
 	_ensure_doc()
 	_now = heard_now(_subs, t)
 	# A seek (the scrubber, in a file session) is a cut, not a move: the camera lands at once.

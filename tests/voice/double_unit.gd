@@ -10,7 +10,8 @@ extends "res://tests/unit_case.gd"
 ##   - spliced, the spread takes the take's own cuts: as long, silent through the hesitation (control: a take with no
 ##     spread splices none).
 ##   - placed to one side (a seat, a lean), the pair moves as one voice: each ear is its share of the middle and the
-##     spread together, turned up or down by the same gain (control: the spread left where it was fits neither ear).
+##     spread together, turned up or down by the same gains, its body's and its highs' (control: the spread left where it was fits
+##     neither ear).
 ##   - the chain puts it in the ears: the left less the right is twice the spread (as much as the room leaves of the
 ##     direct voice), and the two together are the chain
 ##     without it, the room and the echo included - the room hears the middle alone (control: with no spread the ears are
@@ -155,11 +156,17 @@ func _check_placed() -> void:
 	fx.spread = wide
 	var st := fx.process_stereo(mid.duplicate())
 	var g := VoiceFX.lean_gains(0.8, VoiceFX.LEAN_SHARE)
+	var g_high := VoiceFX.lean_gains(0.8, VoiceFX.LEAN_SHARE_HIGH)
+	var shade_k := 1.0 - exp(-TAU * VoiceFX.LEAN_SHADE_HZ / float(SR))
+	var body := Vector2.ZERO             # each ear's own reading under the shade
 	var off := 0.0
 	var off_left_in_place := 0.0
 	for i in st.size():
-		off = maxf(off, absf(st[i].x - g.x * (mid[i] + wide[i])) + absf(st[i].y - g.y * (mid[i] - wide[i])))
-		off_left_in_place = maxf(off_left_in_place, absf(st[i].x - (g.x * mid[i] + wide[i])))
+		var pair := Vector2(mid[i] + wide[i], mid[i] - wide[i])
+		body += shade_k * (pair - body)
+		var want := body * g + (pair - body) * g_high
+		off = maxf(off, absf(st[i].x - want.x) + absf(st[i].y - want.y))
+		off_left_in_place = maxf(off_left_in_place, absf(st[i].x - (want.x - g.x * wide[i] + wide[i])))
 	_ok(absf(g.x - g.y) > 0.1, "the seat puts the voice to one side (%.2f, %.2f)" % [g.x, g.y])
-	_ok(off < 1e-4, "each ear is its share of the pair, turned by the seat's gain (off by %f)" % off)
+	_ok(off < 1e-4, "each ear is its share of the pair, turned by the seat's gains (off by %f)" % off)
 	_ok(off_left_in_place > 1e-3, "control: the spread left where it was fits the left ear (off by %f)" % off_left_in_place)

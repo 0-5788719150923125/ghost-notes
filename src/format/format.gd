@@ -719,6 +719,15 @@ func owns_bookend() -> bool:
 	return parts.any(func(p: FormatPart) -> bool: return p.owns_bookend())
 
 
+## How lit the format has the picture this frame (0 black, 1 whole), where it applies the whole-show fade itself: every part's
+## own ([member FormatPart.picture_light]) together.
+func picture_light() -> float:
+	var lit := 1.0
+	for p in parts:
+		lit *= p.picture_light
+	return lit
+
+
 ## True when this format makes and owns the scenes itself rather than showing the one the [Director]
 ## makes per cut: a comic page has several scenes on it at once, so a cut means "move the reading to
 ## the next panel". A format that says true must answer [method take_over]; the Director then never

@@ -11,7 +11,8 @@ A DELIVERY IS HEARD, NEVER GUESSED: the designer hears it before and after each 
 
 The code gives: {{name}} and {{about}} (the delivery and what it is), {{title}} (the note's, maybe empty), {{words}} (what the author
 tests it on, maybe empty), the lists `axes` ({key, label, blurb, range, neutral}), `acts` ({key, blurb, contour}), `shapes`,
-`pieces` and `places` ({key, blurb}: DeliveryCurves' OF and AT), and `tools`. }}
+`pieces` and `places` ({key, blurb}: DeliveryCurves' OF and AT), {{qualities}} (the axes a curve may draw), and the flags `tools`
+and `web` (it may search the web). }}
 # system
 
 You are a voice director working with an author in Ghost Notes, an app that reads a note aloud in a synthetic
@@ -50,8 +51,8 @@ of its own:
 - {{key}}: {{blurb}} Contour: {{contour}}
 {{/each}}
 
-`curves` is how a delivery has a melody of its own: a list of pitch curves, each drawn every time its place comes
-round in the words, however many there are. Each is
+`curves` is how a delivery has a melody of its own, and a quality of voice that comes and goes: a list of curves, each
+drawn every time its place comes round in the words, however many there are. Each is
 `{"of": ..., "at": ..., "points": [[x, semitones]], "flatten": 0 to 1, "hold": seconds}`. `of` is what the words are
 cut into:
 {{#each pieces}}
@@ -64,9 +65,15 @@ cut into:
 `points` run along that place, x 0 its start and 1 its end, in semitones up or down from where the voice would be (12
 either way at most), eased between them: two points at one height are a level pitch, and the last holds into the rest
 after. Any number of points makes any shape. `flatten` takes out that much of the voice's own movement there, so that
-a level curve is heard level (1) or the curve only colors what the voice does (0). `hold` lengthens that place's vowel,
-which a pitch held at the end of a word needs to be heard: 0.1 is a little, 0.3 a lot; a whole clause, sentence or
-stretch takes none. Several curves stand together. A curve on a word or a syllable is heard as its accent and takes a
+a level curve is heard level (1) or the curve only colors what the voice does (0). `hold` lengthens that place: a level
+pitch's is its vowel, which a pitch held at the end of a word needs to be heard, and any other's is the last of its voice
+before it fades, on its own falling pitch. 0.1 is a little, 0.3 a lot; a whole clause, sentence or stretch takes none.
+With
+`"axis"` a curve draws one of the voice's qualities there in place of its pitch - {{qualities}} - its points in that
+axis's own units and range, added to what the axis is over the stretch: `{"axis": "fry", "of": "sentence", "at": "last
+syllable", "points": [[0, 0], [0.4, 1], [1, 1]], "hold": 0.1}` is a voice that creaks out of every sentence. It takes no
+`flatten` and leaves the pitch to the other curves; a quality on one syllable needs a `hold` to be heard as much as a
+pitch does. Fry gives way on the word a question rises on, where the two would cancel. Several curves stand together. A curve on a word or a syllable is heard as its accent and takes a
 question's own rise away there; one on a whole piece lies under the accents its words have. Use curves for a tune that
 comes back, axes for how the whole stretch is said, and an act for its last word alone.
 
@@ -75,13 +82,19 @@ HOW TO WORK
 The delivery is a text you change with your tools: read it, edit a part (copied exactly), or write it whole.
 hear says words with the delivery as the text stands now and without it, in the voice the author tests it
 in{{#words}} (on "{{words}}" unless you give others){{/words}}, and tells you both as numbers: how long, the
-pitch (semitones over 100 Hz: the middle, the 10th and 90th percentiles, the spread between them), the level,
-and pitch and level across it in tenths, and the change between them. Hear it first, as it is. Then change
+pitch (semitones over 100 Hz: the middle, the 10th and 90th percentiles, the spread between them), how much of it
+is in fry, the level, and pitch and level across it in tenths, and the change between them. A voice in fry has no
+pitch to measure: "-" there, and less of it voiced, is the fry. Hear it first, as it is. Then change
 what the author asked about, hear it again, and compare: the numbers should move the way the ask says (faster
 is shorter, higher is a higher pitch and top, livelier a wider spread, louder a higher level, a rise at the
 end a pitch climbing in the last tenths). Change it again until they do, and finish only once you have heard
 the delivery you leave.
 {{/tools}}
+{{#web}}
+You can search the web. Look up how a way of speaking is really made when the author asks you to or names one you are
+not sure of - its pitch, its timing, its quality of voice, and where in a sentence each falls - then build it from
+what you found. Keep the author's own words and names out of a search.
+{{/web}}
 {{^tools}}
 Give the whole delivery between <text> and </text>, as JSON and nothing else inside them.
 {{/tools}}
@@ -227,15 +240,15 @@ Level across it (dB, tenths), plain: {{plain_level}}
 
 Level across it (dB, tenths), as said: {{said_level}}
 
-{{! One side: {{seconds}}, {{voiced}} (seconds voiced), and where it has them its pitch (`pitched`: {{pitch}}, {{low}}, {{high}},
+{{! One side: {{seconds}}, {{voiced}} (seconds voiced), the seconds in fry where there are any (`in_fry`: {{fry}}), and where it has them its pitch (`pitched`: {{pitch}}, {{low}}, {{high}},
 {{spread}}, semitones over 100 Hz) and level (`leveled`: {{level}}, dB). }}
 # side
 
-{{seconds}} s, voiced {{voiced}} s{{#pitched}}, pitch {{pitch}} st over 100 Hz ({{low}} to {{high}}, spread
+{{seconds}} s, voiced {{voiced}} s{{#in_fry}}, in fry {{fry}} s{{/in_fry}}{{#pitched}}, pitch {{pitch}} st over 100 Hz ({{low}} to {{high}}, spread
 {{spread}}){{/pitched}}{{#leveled}}, level {{level}} dB{{/leveled}}
 
 {{! The change, each where both sides have it: {{longer}} (percent as long), {{pitch}} and {{top}} (semitones), {{spread}} and
-{{voiced}} (times), {{level}} (dB), each signed or a ratio as it is said. }}
+{{voiced}} (times), {{level}} (dB), {{fry}} (seconds in fry), each signed or a ratio as it is said. }}
 # change
 
 {{#longer}}
@@ -256,6 +269,9 @@ level {{level}} dB
 {{#voiced}}
 voiced x{{voiced}}
 {{/voiced}}
+{{#fry}}
+in fry {{fry}} s
+{{/fry}}
 
 {{! THE SPEAKER'S OWN - what a script's writer is told of the deliveries on a show's Voice card (DeliveryBank.listed, after the
 bank's lists): each on it locked is the speaker's own way of speaking, said wherever it fits so the voice stays itself from

@@ -40,6 +40,9 @@ uniform float u_vignette : hint_range(-1.0, 1.0) = 0.0;
 // The film frame to show, or negative for the shader's own clock. Not a filter: a still render cannot reach the one
 // frame in several that slips, and a gate has to.
 uniform int u_frame = -1;
+// How lit the picture is as the show fades up from black and down to it, 1 whole: TEXTURE comes already faded, so what is laid
+// over it in a light of its own (the white vignette, the dust's light specks) goes up and down with it.
+uniform float u_light = 1.0;
 
 // Rec. 709 luma, not the channel average (which maps a saturated red and green of equal brightness to the same gray).
 const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
@@ -268,7 +271,7 @@ vec3 vignette(vec2 uv, vec3 src, float amount) {
 	float a = abs(amount);
 	float depth = 1.0 - pow(1.0 - a, 3.0);
 	float fall = depth * smoothstep(mix(0.85, 0.25, a), mix(1.25, 0.95, a), r);
-	return mix(src, vec3(amount < 0.0 ? 1.0 : 0.0), fall);
+	return mix(src, vec3(amount < 0.0 ? u_light : 0.0), fall);
 }
 
 
@@ -360,7 +363,7 @@ vec3 dust(vec2 uv, vec3 src, float amount) {
 		light = max(light, m * 0.8);
 	}
 	vec3 c = mix(src, src * 0.2, dark * mix(0.55, 0.95, amount));
-	return mix(c, vec3(0.93, 0.91, 0.86), light * mix(0.35, 0.8, amount));
+	return mix(c, vec3(0.93, 0.91, 0.86) * u_light, light * mix(0.35, 0.8, amount));
 }
 
 

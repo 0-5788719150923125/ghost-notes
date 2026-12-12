@@ -345,6 +345,18 @@ func owns_bookend() -> bool:
 	return false
 
 
+## How lit this part has the picture (0 black, 1 whole): what the whole-show fade it applies came to this frame, kept by whatever
+## applies it ([method light_world], or a part that dims its own drawing) for what is laid over the finished frame ([method
+## Format.picture_light]).
+var picture_light := 1.0
+
+
+## The world [param env] lights brought to [param amount] of its brightness (0 black, 1 whole): the one way a part fades a world.
+func light_world(env: Environment, amount: float) -> void:
+	picture_light = clampf(amount, 0.0, 1.0)
+	env.adjustment_brightness = picture_light
+
+
 ## True when this part makes and owns the scenes ([method Format.owns_cast]); it then answers [method take_over].
 func owns_cast() -> bool:
 	return false

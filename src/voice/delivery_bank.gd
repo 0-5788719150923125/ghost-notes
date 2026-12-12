@@ -20,7 +20,9 @@ class_name DeliveryBank
 ## values (`x`) and acts (`acts`) as the voice host reads them (hosts/voice/inflection.py, piper.py).
 
 ## The axes a delivery moves, each against the voice's own. `kind` "mult" adds in log space (a multiplier),
-## "add" adds as it is; `lo`/`hi` clamp the sum.
+## "add" adds as it is; `lo`/`hi` clamp the sum. One that is `placed` is a quality made in the finished sound, which a curve
+## may draw on a place of the words too ([DeliveryCurves]); `push` and `breath` are the model's own style, louder where it
+## changes within a sentence, so they lie on whole stretches.
 const AXES := {
 	"rate": {"label": "Rate", "blurb": "How fast the words go, as a multiplier on the voice's own pace.", "kind": "mult",
 		"lo": 0.25, "hi": 4.0, "unit": "x"},
@@ -38,10 +40,10 @@ const AXES := {
 		"lo": -24.0, "hi": 24.0, "unit": "st"},
 	"range": {"label": "Range", "blurb": "How far the pitch swings about its running mean, as a multiplier: 0 is a monotone, 2 twice as lively. Scales the inflections too.", "kind": "mult", "lo": 0.02, "hi": 5.0, "unit": "x"},
 	"volume": {"label": "Volume", "blurb": "The level in the mix, in dB, eased in and out and never into the clip.",
-		"kind": "add", "lo": -48.0, "hi": 24.0, "unit": "dB"},
+		"kind": "add", "lo": -48.0, "hi": 24.0, "unit": "dB", "placed": true},
 	"effort": {"label": "Effort",
 		"blurb": "The spectral tilt of a tense (1, past it more) or lax (-1, past it more) voice, the level kept.",
-		"kind": "add", "lo": -2.0, "hi": 2.0, "unit": ""},
+		"kind": "add", "lo": -2.0, "hi": 2.0, "unit": "", "placed": true},
 	"push": {"label": "Push",
 		"blurb": "The pressed voice of the model's own style space: 1 is two of its readers' standard deviations along it, past 1 beyond any of them.",
 		"kind": "add", "lo": -2.0, "hi": 2.0, "unit": ""},
@@ -49,10 +51,13 @@ const AXES := {
 		"blurb": "The breathy voice of the model's own style space: 1 is three of its readers' standard deviations along it, past 1 beyond any of them.",
 		"kind": "add", "lo": -2.0, "hi": 2.0, "unit": ""},
 	"whisper": {"label": "Whisper", "blurb": "How much of the voice is breath in place of its voicing: 1 a whisper.",
-		"kind": "add", "lo": 0.0, "hi": 1.0, "unit": ""},
+		"kind": "add", "lo": 0.0, "hi": 1.0, "unit": "", "placed": true},
 	"tremor": {"label": "Tremor",
 		"blurb": "A shaking voice: 1 is +-0.8 semitones and +-3 dB at about six a second, its rate wandering; 3 three times that.",
-		"kind": "add", "lo": 0.0, "hi": 3.0, "unit": ""},
+		"kind": "add", "lo": 0.0, "hi": 3.0, "unit": "", "placed": true},
+	"fry": {"label": "Fry",
+		"blurb": "Vocal fry, the creak a voice drops into: 0.4 strikes it half as often as its pitch, a rough low voice; 1 a few dozen uneven pulses a second, each heard alone.",
+		"kind": "add", "lo": 0.0, "hi": 1.0, "unit": "", "placed": true},
 	"precision": {"label": "Precision",
 		"blurb": "Consonants held longer (crisp, 1, past it more) or shorter (slurred, -1, past it more).",
 		"kind": "add", "lo": -2.0, "hi": 2.0, "unit": ""},
@@ -177,6 +182,9 @@ const BANK := {
 	"clearer": {"label": "Clearer", "blurb": "Against the model's breathy axis.", "family": "axis", "terms": "breath -0.5",
 		"aka": []},
 	"whispered": {"label": "Whispered", "blurb": "All breath, no voicing.", "family": "axis", "terms": "whisper 1", "aka": []},
+	"creaky": {"label": "Creaky", "blurb": "In vocal fry: low, uneven pulses, heard one by one.", "family": "axis",
+		"terms": "fry 0.8",
+		"aka": ["vocal fry", "in fry"]},
 	"unhesitating": {"label": "Unhesitating", "blurb": "Its marked hesitations a fifth as long: sure of every word.",
 		"family": "axis", "terms": "hesitations 0.2", "aka": ["fluent", "without hesitating"]},
 	"unhurried": {"label": "Unhurried",
@@ -433,7 +441,7 @@ const DRAWN_MOST := 1.4
 ## The ARPAbet vowels: what counts a token's syllables.
 const VOWELS := ["AA", "AE", "AH", "AO", "AW", "AY", "EH", "ER", "EY", "IH", "IY", "OW", "OY", "UH", "UW"]
 
-const NUMBER_TERM := "^(rate|pauses|commas|ends|paragraphs|hesitations|pitch|range|volume|effort|push|breath|whisper|tremor|precision)\\s*[:=]?\\s*([+-]?[0-9]*\\.?[0-9]+)\\s*(st|db|x|%|s|secs?|seconds)?(?:\\s*(?:\\.\\.|to)\\s*([+-]?[0-9]*\\.?[0-9]+)\\s*(st|db|x|%)?)?$"
+const NUMBER_TERM := "^(rate|pauses|commas|ends|paragraphs|hesitations|pitch|range|volume|effort|push|breath|whisper|tremor|fry|precision)\\s*[:=]?\\s*([+-]?[0-9]*\\.?[0-9]+)\\s*(st|db|x|%|s|secs?|seconds)?(?:\\s*(?:\\.\\.|to)\\s*([+-]?[0-9]*\\.?[0-9]+)\\s*(st|db|x|%)?)?$"
 ## The kinds of rest a delivery lengthens or shortens, each over the voice's own dial ([constant AXES]), and given in seconds
 ## where a term says them so (`paragraphs 2s`: that rest, whatever the dial says; `pauses 1s` every kind). A rest belongs to
 ## the word before it.
@@ -813,10 +821,11 @@ static func resolve(tokens: Array, spans: Array, under: Array = []) -> void:
 		DeliveryCurves.lay(d.get("curves", []), tokens, idx, syl,
 			func(x: float) -> float: return share(shape, x, 0.0, false),
 			func(k: int, c: Dictionary) -> void:
-				if not c.has("wide") and has_own.call(k):
+				var accent := DeliveryCurves.accents(c)
+				if accent and has_own.call(k):
 					return
 				(curves[k] as Array).append(c)
-				if not c.has("wide") and not drawn.has(k):
+				if accent and not drawn.has(k):
 					drawn[k] = layer)
 		# ...and a stretch to its paragraph's end lets go over the syllables after it, as it came in
 		if eased and String(d["shape"]) != "sudden":

@@ -35,8 +35,8 @@ of the first times the curved dial: Double 0.1 is nearly one voice on every line
 
 THE TWO KEEP ONE CLOCK: neither reading is moved in time. A millisecond's head start is enough for the ear it reaches first to
 hold the voice (the precedence effect), and a level difference - a Lean, a Seat - cannot pull it across: a second reading always
-late keeps the voice in the left ear whatever leans it right, and one swaying early and late moves each ear on its own. The time
-between the ears is the Lean's, heard live (VoiceFX.LEAN_LAG): none at center, the far ear later as it leans.
+late keeps the voice in the left ear whatever leans it right, and one swaying early and late moves each ear on its own. Where
+the voice is between the ears is the Lean's, heard live (VoiceFX.lean_gains).
 
 MONO IS THE MEAN: left plus right is both takes equally, so a phone's speaker hears the two averaged.
 """

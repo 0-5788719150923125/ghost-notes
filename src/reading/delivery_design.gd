@@ -50,6 +50,7 @@ func _init(folder: String, delivery: String) -> void:
 		tools.text = t
 		tools.hear = hear
 		return tools, "composer")
+	chat.web = true
 
 
 func _spec() -> Dictionary:
@@ -106,6 +107,10 @@ func about() -> Dictionary:
 		var c := DeliveryBank.contour_of(String(k))
 		acts.append({"key": k, "blurb": String(DeliveryBank.ACTS[k]["blurb"]), "contour": JSON.stringify(c) if not c.is_empty()
 			else "none"})
+	var qualities: Array = []
+	for k: Variant in DeliveryCurves.axes():
+		if k != DeliveryCurves.PITCH:
+			qualities.append(String(k))
 	var shapes: Array = []
 	for k: Variant in DeliveryBank.SHAPES:
 		shapes.append({"key": k, "blurb": String(DeliveryBank.SHAPES[k]["blurb"])})
@@ -114,7 +119,8 @@ func about() -> Dictionary:
 	var blurb := DeliveryBank.blurb_of(name)
 	return {"title": title, "name": name, "about": blurb if not blurb.is_empty() else Rules.say("voice/delivery.own"),
 		"axes": axes, "acts": acts, "shapes": shapes, "pieces": rows.call(DeliveryCurves.OF),
-			"places": rows.call(DeliveryCurves.AT), "words": String(words_of.call()) if words_of.is_valid() else ""}
+			"places": rows.call(DeliveryCurves.AT), "qualities": ", ".join(qualities), "words": String(words_of.call())
+				if words_of.is_valid() else ""}
 
 
 ## The draft heard ([DeliveryTools]' `hear`): [param words] ("" the Lab's) said with it and without. `{text}` or `{error}`, in

@@ -9,6 +9,8 @@ extends "res://tests/unit_ok_case.gd"
 ## - IT IS ITS OWN INVERSE: every value read back from where it is drawn is itself, with a knee and without, on a log scale too.
 ## - A LONE POINT MOVES UP AND DOWN ONLY: dragged sideways, it keeps its place along and takes the new value (control: one of two
 ##   points dragged so moves along too).
+## - A DRAG IS SAID ON ITS RELEASE: not while the point moves, once when the button comes up; a release that never arrived (its
+##   window lost the pointer) is read off the next move with the button up, which moves nothing.
 ## - WHAT IS HEARD: the curve heard at a place is its value the heard share of the way from neutral - all of it at 1, half the
 ##   dB at a half, a multiplier's log halved, nothing past the end where the share is 0; and a tail puts the end that far in
 ##   from the box's right.
@@ -52,6 +54,31 @@ func _init() -> void:
 	_drag(one, one._to_px(0.3, 0.0), one._to_px(0.6, 6.0))
 	_ok(absf(float(one.points[0][0]) - 0.6) < 0.02, "control: one of two points dragged so moves along too (%.2f)"
 		% float(one.points[0][0]))
+	# a drag is said once, on its release; a release missed is read off the next move
+	var said := [0]
+	one.edited.connect(func() -> void: said[0] += 1)
+	one.points = [[0.3, 0.0], [0.9, 0.0]]
+	var down := InputEventMouseButton.new()
+	down.button_index = MOUSE_BUTTON_LEFT
+	down.pressed = true
+	down.position = one._to_px(0.3, 0.0)
+	one._gui_input(down)
+	for k in 4:
+		_move(one, one._to_px(0.3 + 0.05 * k, 1.0 + k))
+	_ok(said[0] == 0 and one._drag == 0, "a curve is said while its point is still dragged (%d times)" % said[0])
+	var up := InputEventMouseButton.new()
+	up.button_index = MOUSE_BUTTON_LEFT
+	up.pressed = false
+	one._input(up)
+	_ok(said[0] == 1 and one._drag < 0, "a drag let go is not said once (%d times)" % said[0])
+	down.position = one._to_px(float(one.points[0][0]), float(one.points[0][1]))
+	one._gui_input(down)
+	_move(one, one._to_px(0.5, 2.0))
+	var at := (one.points[0] as Array).duplicate()
+	_ok(one._drag == 0 and is_equal_approx(float(at[0]), 0.5), "control: the second drag does not take its point (%s)" % str(at))
+	_move(one, one._to_px(0.7, 5.0), false)
+	_ok(said[0] == 2 and one._drag < 0 and one.points[0] == at,
+		"a move with the button up does not end a drag whose release was missed, or moves its point (%s)" % str(one.points))
 	# what is heard
 	one.points = [[0.5, -6.0]]
 	one.heard = func(x: float, _ramp: bool) -> float: return 1.0 if x <= 1.0 else 0.0
@@ -85,11 +112,17 @@ func _drag(c: CurveEdit, from: Vector2, to: Vector2) -> void:
 	down.pressed = true
 	down.position = from
 	c._gui_input(down)
-	var mv := InputEventMouseMotion.new()
-	mv.position = to
-	c._gui_input(mv)
+	_move(c, to)
 	var up := InputEventMouseButton.new()
 	up.button_index = MOUSE_BUTTON_LEFT
 	up.pressed = false
 	up.position = to
-	c._gui_input(up)
+	c._input(up)
+
+
+## A move to [param to] with the button [param held], as a drag reads it.
+func _move(c: CurveEdit, to: Vector2, held := true) -> void:
+	var mv := InputEventMouseMotion.new()
+	mv.position = to
+	mv.button_mask = MOUSE_BUTTON_MASK_LEFT if held else 0
+	c._input(mv)

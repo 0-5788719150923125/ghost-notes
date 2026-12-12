@@ -26,13 +26,13 @@ Where each is chosen: a note's **Agents** card, a row a role with its agent, mod
 
 ### `claude` - Claude (Claude Code CLI)
 
-_Anthropic's models through the Claude Code CLI, run with no tools and no project context. Uses the Claude Code login._
+_Anthropic's models through the Claude Code CLI, run with no project context and none of its own tools, but web search where a job asks for it. Uses the Claude Code login._
 
 Claude through the Claude Code CLI, as a bare writer.
 
-`--safe-mode` leaves out the author's CLAUDE.md, memory, skills, hooks, MCP servers, plugins and output styles, and `--system-prompt-file` replaces Claude Code's own agent prompt, so the model sees the two files and nothing else. `--tools ""` removes every tool. `--no-session-persistence`: nothing is resumed - unless the job keeps a `session`, started under its id (`--session-id`) and resumed by it (`--resume`); the CLI then holds the system prompt as first sent for every later turn. The message goes in as stream-json (one user message on stdin), the only input that carries pictures; the reply is the stream's `result` event (`--verbose` is required with stream-json output). `--bare` is not used: it reads only ANTHROPIC_API_KEY, never the subscription login.
+`--safe-mode` leaves out the author's CLAUDE.md, memory, skills, hooks, MCP servers, plugins and output styles, and `--system-prompt-file` replaces Claude Code's own agent prompt, so the model sees the two files and nothing else. `--tools ""` removes every tool, and a job that asks for the web has its search alone. `--no-session-persistence`: nothing is resumed - unless the job keeps a `session`, started under its id (`--session-id`) and resumed by it (`--resume`); the CLI then holds the system prompt as first sent for every later turn. The message goes in as stream-json (one user message on stdin), the only input that carries pictures; the reply is the stream's `result` event (`--verbose` is required with stream-json output). `--bare` is not used: it reads only ANTHROPIC_API_KEY, never the subscription login.
 
-Runs the Claude Code CLI. Source: [src/agent/text_gen.gd:287](../src/agent/text_gen.gd#L287)
+Runs the Claude Code CLI. Source: [src/agent/text_gen.gd:288](../src/agent/text_gen.gd#L288)
 
 ### `codex` - OpenAI (Codex CLI)
 
@@ -44,7 +44,7 @@ OpenAI through the Codex CLI.
 
 Ghost's tools (`AgentTools`) are its server `ghost`, named in `-c mcp_servers.ghost.*` overrides: the bare endpoint in argv and the job's token in an environment variable set for this run alone (`bearer_token_env_var`), so no argv holds it; calls approved (`default_tools_approval_mode = "approve"`, since `codex exec` never asks); and room for a slow one (`tool_timeout_sec`).
 
-Runs the OpenAI Codex CLI. Source: [src/agent/text_gen.gd:514](../src/agent/text_gen.gd#L514)
+Runs the OpenAI Codex CLI. Source: [src/agent/text_gen.gd:522](../src/agent/text_gen.gd#L522)
 
 ### `grok` - xAI (Grok Build CLI)
 
@@ -64,7 +64,7 @@ An agent file's body is a template (`${{ ... }}` is filled in), so a system prom
 
 No session is kept: Grok keeps every run and has no switch against it, so a finished run's sessions are deleted with `sessions delete` as the job's last steps (`forget`) - unless the job keeps a `session`, started under its id (`-s`) and resumed by it (`--resume`), and left for the next turn. The painter (`ImageGen.Grok`) shares all of this.
 
-Runs the Grok Build CLI (xAI). Source: [src/agent/text_gen.gd:718](../src/agent/text_gen.gd#L718)
+Runs the Grok Build CLI (xAI). Source: [src/agent/text_gen.gd:731](../src/agent/text_gen.gd#L731)
 
 ### `bedrock` - Amazon Bedrock (AWS CLI)
 
@@ -78,7 +78,7 @@ Which models, and where to call them, is the account's own answer: `BedrockCatal
 
 Converse evens out most differences between providers; the two that remain are retried as steps: a model that takes no system prompt is sent it at the head of the message, and one whose output limit is under `MAX_TOKENS` is asked again inside it.
 
-Runs the AWS CLI. Source: [src/agent/text_gen.gd:1129](../src/agent/text_gen.gd#L1129)
+Runs the AWS CLI. Source: [src/agent/text_gen.gd:1147](../src/agent/text_gen.gd#L1147)
 
 ## Painters (3)
 

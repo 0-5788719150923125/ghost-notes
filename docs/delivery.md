@@ -15,7 +15,7 @@ Source: [src/voice/delivery_bank.gd](../src/voice/delivery_bank.gd)
 
 ## Axes
 
-`DeliveryBank.AXES` in [src/voice/delivery_bank.gd](../src/voice/delivery_bank.gd), 15 rows.
+`DeliveryBank.AXES` in [src/voice/delivery_bank.gd](../src/voice/delivery_bank.gd), 16 rows.
 
 | Axis | Unit | Least | Most | What it moves |
 | --- | --- | --- | --- | --- |
@@ -33,6 +33,7 @@ Source: [src/voice/delivery_bank.gd](../src/voice/delivery_bank.gd)
 | `breath` |  | -2 | 2 | The breathy voice of the model's own style space: 1 is three of its readers' standard deviations along it, past 1 beyond any of them. |
 | `whisper` |  | 0 | 1 | How much of the voice is breath in place of its voicing: 1 a whisper. |
 | `tremor` |  | 0 | 3 | A shaking voice: 1 is +-0.8 semitones and +-3 dB at about six a second, its rate wandering; 3 three times that. |
+| `fry` |  | 0 | 1 | Vocal fry, the creak a voice drops into: 0.4 strikes it half as often as its pitch, a rough low voice; 1 a few dozen uneven pulses a second, each heard alone. |
 | `precision` |  | -2 | 2 | Consonants held longer (crisp, 1, past it more) or shorter (slurred, -1, past it more). |
 
 ## Degrees
@@ -114,7 +115,7 @@ The `acts` of [data/delivery/acts.json](../data/delivery/acts.json), 17 rows.
 
 ## The deliveries
 
-`DeliveryBank.BANK` in [src/voice/delivery_bank.gd](../src/voice/delivery_bank.gd), 128 rows.
+`DeliveryBank.BANK` in [src/voice/delivery_bank.gd](../src/voice/delivery_bank.gd), 129 rows.
 
 **One axis.** A word for a step along one axis.
 
@@ -140,6 +141,7 @@ The `acts` of [data/delivery/acts.json](../data/delivery/acts.json), 17 rows.
 | `breathier` | `breath 0.5` | Along the model's breathy axis. | `breathy` |
 | `clearer` | `breath -0.5` | Against the model's breathy axis. |  |
 | `whispered` | `whisper 1` | All breath, no voicing. |  |
+| `creaky` | `fry 0.8` | In vocal fry: low, uneven pulses, heard one by one. | `vocal fry`, `in fry` |
 | `unhesitating` | `hesitations 0.2` | Its marked hesitations a fifth as long: sure of every word. | `fluent`, `without hesitating` |
 | `unhurried` | `ends 1.3, paragraphs 1.5` | Longer rests after its sentences and its paragraphs, its words at their own pace. | `taking its time`, `leisurely` |
 | `crisp` | `precision 0.6` | Consonants held longer. | `precise` |

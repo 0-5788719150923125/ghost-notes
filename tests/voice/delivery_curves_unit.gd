@@ -7,6 +7,8 @@ extends "res://tests/unit_ok_case.gd"
 ## - a curve over a whole clause is cut into a slice a word that meet end to end, wherever its takes are cut;
 ## - a degree and a strength scale its semitones and its hold, its shape how much of each piece is heard;
 ## - a spec keeps its curves there and back, what no curve takes left out and named, and a spec with none says none;
+## - one that draws a quality of the voice says which to its word, stands beside a mark's own pitch where a pitch gives way, is
+##   held to its axis's range, and one of an axis no place takes is left out and named;
 ## - said unmarked, it lies on every word of the voice that says it and on no other voice's, a mark's own pitch stands in its
 ##   place, and one the script marks is not said twice;
 ## - an agent is told it needs no mark, and not told to say it.
@@ -49,9 +51,34 @@ func _init() -> void:
 	_ok(landed["unknown"] == ["a curve of toe"], "what no curve takes is named (%s)" % [landed["unknown"]])
 	_ok(DeliveryBank.line_of(back).contains("last syllable of every clause 0 → +4 st, held 0.2 s"), DeliveryBank.line_of(back))
 
+	_qualities(last)
 	_unmarked(last)
 	print("delivery_curves_unit: %s (%d failure%s)" % ["ALL OK" if _fails == 0 else "FAILED", _fails, "" if _fails == 1 else "s"])
 	quit(0 if _fails == 0 else 1)
+
+
+func _qualities(last: Dictionary) -> void:
+	var fry := {"axis": "fry", "of": "sentence", "at": "last syllable", "points": [[0.0, 0.0], [0.4, 1.0], [1.0, 1.0]],
+		"flatten": 0.0, "hold": 0.1}
+	var got := _curved(TEXT, [fry])
+	_ok(got.keys() == ["back", "you"] and String(got["back"][0]["axis"]) == "fry"
+		and not (got["back"][0] as Dictionary).has("flatten"),
+		"a quality rides on its place, named (%s)" % got)
+	_ok(not (_curved(TEXT, [last])["you"][0] as Dictionary).has("axis"), "CONTROL: a pitch names no axis")
+	_ok(DeliveryCurves.clean([{"axis": "fry", "points": [[0.0, -3.0], [1.0, 9.0]]}])[0]["points"] == [[0.0, 0.0], [1.0, 1.0]],
+		"held to its axis's range")
+	var landed := DeliveryDesign.landed(JSON.stringify({"curves": [fry, {"axis": "rate", "points": [[0.0, 2.0]]}]}))
+	_ok(landed["spec"]["curves"] == [fry] and (landed["unknown"] as Array).size() == 1
+		and String(landed["unknown"][0]).contains("axis rate"), "an axis no place takes is left out and named (%s)" % [landed])
+	_ok(DeliveryCurves.line_of(fry) == "fry on the last syllable of every sentence 0 → 1, held 0.1 s",
+		DeliveryCurves.line_of(fry))
+	var both := _tokens("Hello everyone. Welcome [back]{fall}.",
+		{"tuned": {"mine": {"curves": [last, fry]}}, "always": {"": ["mine"]}})
+	var on: Array = (both["back"] as Dictionary).get("curves", [])
+	_ok(on.size() == 1 and String((on[0] as Dictionary).get("axis", "")) == "fry",
+		"under a mark's own pitch it stays, where a pitch gives way (%s)" % [on])
+	_ok((both["everyone"]["curves"] as Array).size() == 2, "CONTROL: both where no mark is")
+	_ok(float((_tokens("[Hello]{creaky} there.", {})["hello"]["x"] as Dictionary)["fry"]) == 0.8, "a script says it by name")
 
 
 func _unmarked(last: Dictionary) -> void:

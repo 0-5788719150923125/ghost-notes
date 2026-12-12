@@ -24,6 +24,9 @@ extends SceneTree
 ##   off far harder than the top on 16:9) rather than the ellipse that falls off equally; grain weighted
 ##   to the midtones rather than flat (flat noise lands in a black that exposed nothing).
 ##
+##   The look goes up and down with the show's fades ([method Filters.light]): over a picture faded to black nothing of it
+##   is left (the control: told no light, the white vignette stands over the black), and half way up it is half as bright.
+##
 ##   They combine: two filters on together differ from either alone and keep each other's property.
 ##
 ##   The fisheye moves the picture by [method Filters.lens], the curve a click on the stage goes through: the ramp's
@@ -70,6 +73,7 @@ func _run() -> void:
 	await _check_each_filter_acts()
 	await _check_monochrome()
 	await _check_vignette()
+	await _check_light()
 	await _check_grain()
 	await _check_dust()
 	await _check_bloom()
@@ -248,6 +252,27 @@ func _check_vignette() -> void:
 					worst = maxf(worst, absf(b[ch] - p[ch] * (1.0 - fell)))
 		_ok(most > 0.6, "a vignette of %.1f and its white twin are only %.3f apart at most" % [a, most])
 		_ok(worst < 0.012, "the white vignette at %.1f is another shape than the black: %.3f out" % [a, worst])
+
+
+## Over a picture faded out every filter is out with it, at the full dial and either way of a signed one.
+func _check_light() -> void:
+	var lit := _tex
+	var img := Image.create(W, H, false, Image.FORMAT_RGBA8)
+	img.fill(Color.BLACK)
+	_tex = ImageTexture.create_from_image(img)
+	for key: Variant in Filters_.REGISTRY:
+		for a: float in [1.0, -1.0]:
+			if Filters_.held(String(key), a) == 0.0:
+				continue
+			var most := 0.0
+			for frame: int in FRAMES:
+				most = maxf(most, _max_diff(await _render({String(key): a}, frame, 0.0), img))
+			_ok(most < 0.005, "'%s' at %.0f shows %.3f over a picture faded to black" % [key, a, most])
+	var whole := await _render({"vignette": -1.0})
+	var half := await _render({"vignette": -1.0}, -1, 0.5)
+	_ok(whole.get_pixel(1, 1).r > 0.98, "the control is wrong - a white vignette told no light is not white over black")
+	_ok(absf(half.get_pixel(1, 1).r - 0.5) < 0.02, "half way up the white vignette is at %.3f" % half.get_pixel(1, 1).r)
+	_tex = lit
 
 
 ## The gate slip is its own filter (not the top of the Grain dial). Held: the slip fires on some film
@@ -515,7 +540,7 @@ func _centroid(img: Image) -> Vector2:
 
 ## The stage view's arrangement in miniature: the picture in a TextureRect, the filter material on the
 ## rect, read back out of a SubViewport.
-func _render(amounts: Dictionary, frame := -1) -> Image:
+func _render(amounts: Dictionary, frame := -1, light := 1.0) -> Image:
 	var vp := SubViewport.new()
 	vp.size = Vector2i(W, H)
 	vp.disable_3d = true
@@ -526,7 +551,7 @@ func _render(amounts: Dictionary, frame := -1) -> Image:
 	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	tr.stretch_mode = TextureRect.STRETCH_SCALE
 	tr.size = Vector2(W, H)
-	Filters_.apply(tr, amounts, Vector2(W, H))
+	Filters_.apply(tr, amounts, Vector2(W, H), light)
 	if frame >= 0 and tr.material != null:
 		(tr.material as ShaderMaterial).set_shader_parameter("u_frame", frame)
 	vp.add_child(tr)

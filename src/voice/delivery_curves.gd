@@ -1,14 +1,18 @@
 extends RefCounted
 class_name DeliveryCurves
 
-## DeliveryCurves - the pitch a delivery draws on PLACES of the words it covers: each clause's last syllable, every sentence's
-## first word, a whole clause. A delivery's spec ([method DeliveryBank.spec_of]) holds them in `curves`, each a row
+## DeliveryCurves - the pitch, or a quality of the voice, a delivery draws on PLACES of the words it covers: each clause's last
+## syllable, every sentence's first word, a whole clause. A delivery's spec ([method DeliveryBank.spec_of]) holds them in
+## `curves`, each a row
 ##
 ##   {of: "clause", at: "last syllable", points: [[0.0, 0.0], [0.4, 4.0], [1.0, 4.0]], flatten: 1.0, hold: 0.15}
+##   {axis: "fry", of: "sentence", at: "last syllable", points: [[0.0, 0.0], [0.4, 1.0], [1.0, 1.0]], flatten: 0.0, hold: 0.1}
 ##
+## - `axis` what it draws: the pitch where it says none, or an axis of the bank's that is `placed` ([constant DeliveryBank.AXES]),
+##   its points then in that axis's units, added to what the axis is over the stretch;
 ## - `of` ([constant OF]) the pieces its words are cut into, `at` ([constant AT]) the place in each, `points` semitones from where
 ## the voice would be, along that place (0 to 1), eased between; `flatten` how much of the voice's own melody there is taken out;
-## `hold` the seconds that place's vowel is held longer.
+## `hold` the seconds that place is held longer: a level pitch's vowel, else the last of its voice (hosts/voice/inflection.py).
 ##
 ## [method lay] puts each on its words as the voice host reads it (a token's `curves`, hosts/voice/inflection.py): one on a word
 ## or a syllable whole, one over several words cut into a slice a word (`wide`), so it reads the same wherever a take is cut.
@@ -47,6 +51,7 @@ const STARTS := {
 ## The marks that end a sentence.
 const SENTENCE_ENDS := [".", "?", "!"]
 const MOST_SEMIS := 12.0
+const PITCH := "pitch"
 const MOST_HOLD := 1.0
 ## The host's name for each place within a word (inflection.py `CURVE_AT`).
 const HOST_AT := {"first syllable": "first", "stressed syllable": "stress", "last syllable": "last"}
@@ -64,19 +69,57 @@ static func clean(list: Variant) -> Array:
 		var at := String((c as Dictionary).get("at", "whole"))
 		if not OF.has(of) or not AT.has(at):
 			continue
+		var axis := axis_of(c)
+		if not axes().has(axis):
+			continue
 		if of == "word" and at.ends_with(" word"):
 			at = "whole"
+		var held := bounds(axis)
 		var points: Array = []
 		for p: Variant in ((c as Dictionary).get("points") if (c as Dictionary).get("points") is Array else []):
 			if p is Array and (p as Array).size() >= 2 and _number(p[0]) and _number(p[1]):
-				points.append([clampf(float(p[0]), 0.0, 1.0), clampf(float(p[1]), -MOST_SEMIS, MOST_SEMIS)])
+				points.append([clampf(float(p[0]), 0.0, 1.0), clampf(float(p[1]), held.x, held.y)])
 		points.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
 		var hold := clampf(_num(c, "hold", 0.0), 0.0, MOST_HOLD) if not is_wide(of, at) else 0.0
 		if points.is_empty() and hold <= 0.0:
 			continue
-		out.append({"of": of, "at": at, "points": points,
-			"flatten": clampf(_num(c, "flatten", flatten_for(of, at)), 0.0, 1.0), "hold": hold})
+		var row := {"of": of, "at": at, "points": points,
+			"flatten": clampf(_num(c, "flatten", flatten_for(of, at)), 0.0, 1.0) if axis == PITCH else 0.0, "hold": hold}
+		if axis != PITCH:
+			row["axis"] = axis
+		out.append(row)
 	return out
+
+
+## What a curve may draw: the pitch, then every axis of the bank's that is `placed`, key -> `{label, blurb}`.
+static func axes() -> Dictionary:
+	var out := {PITCH: {"label": "Pitch", "blurb": "The voice's melody there, in semitones from where it would be."}}
+	for k: Variant in DeliveryBank.AXES:
+		if bool((DeliveryBank.AXES[k] as Dictionary).get("placed", false)):
+			out[k] = DeliveryBank.AXES[k]
+	return out
+
+
+## What curve [param c] draws: a key of [method axes].
+static func axis_of(c: Dictionary) -> String:
+	return String(c.get("axis", PITCH))
+
+
+## The least and the most a curve of [param axis] is drawn at.
+static func bounds(axis: String) -> Vector2:
+	if axis == PITCH:
+		return Vector2(-MOST_SEMIS, MOST_SEMIS)
+	return Vector2(float(DeliveryBank.AXES[axis]["lo"]), float(DeliveryBank.AXES[axis]["hi"]))
+
+
+## The unit a curve of [param axis] is drawn in, "" for a plain number.
+static func unit_of(axis: String) -> String:
+	return "st" if axis == PITCH else String(DeliveryBank.AXES[axis]["unit"])
+
+
+## Whether [param c], as [method lay] puts it on a word, is that word's accent: its pitch, and of the word alone.
+static func accents(c: Dictionary) -> bool:
+	return axis_of(c) == PITCH and not c.has("wide")
 
 
 ## How much of the voice's own melody a curve takes out where it does not say: most of it on a word or a syllable, none over
@@ -98,41 +141,51 @@ static func unknown_in(list: Variant) -> Array:
 			out.append("a curve that is no object")
 			continue
 		for k: Variant in c:
-			if not String(k) in ["of", "at", "points", "flatten", "hold"]:
+			if not String(k) in ["axis", "of", "at", "points", "flatten", "hold"]:
 				out.append("a curve's " + String(k))
 		if not OF.has(String((c as Dictionary).get("of", "clause"))):
 			out.append("a curve of " + String(c["of"]))
 		if not AT.has(String((c as Dictionary).get("at", "whole"))):
 			out.append("a curve at " + String(c["at"]))
+		if not axes().has(axis_of(c)):
+			out.append("a curve of the axis %s: it is moved over the whole stretch alone" % axis_of(c)
+				if DeliveryBank.AXES.has(axis_of(c)) else "a curve of the axis " + axis_of(c))
 	return out
 
 
-## [param list] said [param deg] times as much: its semitones and its holds.
+## [param list] said [param deg] times as much: what it draws and its holds.
 static func scaled(list: Array, deg: float) -> Array:
 	var out: Array = []
 	for c: Dictionary in list:
 		var d := c.duplicate(true)
+		var held := bounds(axis_of(c))
 		for p: Array in d["points"]:
-			p[1] = clampf(float(p[1]) * deg, -MOST_SEMIS, MOST_SEMIS)
+			p[1] = clampf(float(p[1]) * deg, held.x, held.y)
 		d["hold"] = clampf(float(d["hold"]) * deg, 0.0, MOST_HOLD)
 		out.append(d)
 	return out
 
 
-## Curve [param c] in a few words, as a list shows it: "last syllable of every clause 0 → +4 st, held 0.15 s".
+## Curve [param c] in a few words, as a list shows it: "last syllable of every clause 0 → +4 st, held 0.15 s", "fry on the last
+## syllable of every sentence 0 → 1".
 static func line_of(c: Dictionary) -> String:
 	var of := String(OF[c["of"]]["label"])
 	var at := String(AT[c["at"]]["label"]).to_lower()
 	var out := of if at == "all" else "%s of %s" % [at, of]
+	var axis := axis_of(c)
+	if axis != PITCH:
+		out = "%s on %s" % [String(DeliveryBank.AXES[axis]["label"]).to_lower(), out if at == "all" else "the " + out]
+	# a quality with no under to it says its numbers plain
+	var signed := bounds(axis).x < 0.0
 	var points: Array = c["points"]
 	if not points.is_empty():
 		var said := PackedStringArray()
 		for p: Array in points:
-			var v := ("%+.1f" % float(p[1])).trim_suffix(".0")
+			var v := (("%+.1f" if signed else "%.1f") % float(p[1])).trim_suffix(".0")
 			v = "0" if v in ["+0", "-0"] else v
 			if said.is_empty() or said[said.size() - 1] != v:
 				said.append(v)
-		out += " %s st" % " → ".join(said)
+		out += (" %s %s" % [" → ".join(said), unit_of(axis)]).rstrip(" ")
 	if float(c["hold"]) > 0.0:
 		out += ", held %s s" % String.num(float(c["hold"]), 2)
 	return out
@@ -162,6 +215,8 @@ static func lay(list: Array, tokens: Array, idx: Array, syl: Array, share: Calla
 				row["flatten"] = float(one["flatten"])
 			if float(one["hold"]) > 0.0:
 				row["hold"] = snappedf(float(one["hold"]), 0.001)
+			if axis_of(one) != PITCH:
+				row["axis"] = axis_of(one)
 			put.call(k, row)
 
 
@@ -177,6 +232,8 @@ static func _lay_wide(c: Dictionary, piece: Array, syl: Array, long: float, put:
 		var row := {"at": "word", "points": _rounded(points), "wide": true}
 		if float(c["flatten"]) > 0.0:
 			row["flatten"] = float(c["flatten"])
+		if axis_of(c) != PITCH:
+			row["axis"] = axis_of(c)
 		put.call(int(k), row)
 		at = to
 

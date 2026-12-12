@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Tests for a script's delivery in the voice host's pipeline: what each word's `x` and acts do to the
 take once the model has made it - its volume and tremor (`_emphasize`), its effort (`_effort`, held short of a muffled voice),
-its whisper (`_whisper`), a
-word cut off (`_cut_off`), the rest after it (`_pauses_of`), the curve each is laid on (`_word_curve`), and the one file of
+its whisper (`_whisper`), its fry (fry.py), a
+word cut off (`_cut_off`), the rest after it (`_pauses_of`), the curve each is laid on (`_word_curve`), a quality drawn on one
+syllable of a word (`_said_curve`), and the one file of
 acts the app and the host both read (data/delivery/acts.json, `bank_contours`).
 
 Run it directly with the voice venv's python (no pytest):
@@ -183,6 +184,88 @@ def whisper() -> None:
           "a whispered word loses its voicing, the others keep theirs")
 
 
+def placed() -> None:
+    """A curve of a quality lies on its own place of its own word."""
+    import numpy as np
+    from backends.piper import _said_curve
+
+    audio, edges, group = _take()
+    syllables = {1: ([(0.62, 0.7), (0.8, 0.9)], 0)}
+    row = {"axis": "fry", "at": "last", "points": [[0.0, 0.0], [0.5, 1.0], [1.0, 1.0]]}
+    n = audio.size
+    group[1]["curves"] = [{**row, "axis": "pitch"}]
+    check(_said_curve(edges, group, "fry", n, SR, syllables) is None, "a pitch curve is no fry (control)")
+    group[1]["curves"] = [row]
+    c = _said_curve(edges, group, "fry", n, SR, syllables)
+    at = lambda t: float(c[int(t * SR)])  # noqa: E731
+    check(at(0.3) == 0.0 and at(0.7) == 0.0 and at(0.82) < 0.3 and at(0.95) > 0.95 and at(1.2) == 0.0,
+          "fry on a word's last syllable is there, drawn as it is, and nowhere else")
+    check(at(1.05) > 0.95, "its last value holds into the rest after the word")
+    check(float(np.max(np.abs(np.diff(c)))) < 0.02, "it steps nowhere")
+    group[1]["curves"] = [{**row, "at": "stress"}]
+    c = _said_curve(edges, group, "fry", n, SR, syllables)
+    check(at(0.75) > 0.9 and at(0.9) == 0.0, "on the stressed syllable it ends where the next one starts")
+    group[1]["x"] = {"fry": 0.2}
+    c = _said_curve(edges, group, "fry", n, SR, syllables)
+    check(abs(at(0.95) - 0.2) < 0.01 and at(0.75) > 1.1, "it is added to what the word has over the stretch")
+
+
+def _vowel(f0: float, secs: float = 0.8):
+    """A voice on one vowel: pulses at `f0` through three resonances."""
+    import numpy as np
+
+    n = int(secs * SR)
+    e = (np.diff(np.floor(np.arange(n + 1) * f0 / SR)) > 0.0).astype(np.float64)
+    e = np.convolve(e, np.exp(-np.arange(60) / 12.0))[:n]
+    size = 1 << (2 * n).bit_length()
+    x, w = np.fft.rfft(e, size), np.exp(-2j * np.pi * np.fft.rfftfreq(size))
+    for f, b in ((700, 90), (1200, 110), (2600, 160)):
+        r = np.exp(-np.pi * b / SR)
+        x = x / (1.0 - 2.0 * r * np.cos(2.0 * np.pi * f / SR) * w + r * r * w * w)
+    out = np.fft.irfft(x, size)[:n]
+    return (0.4 * out / np.abs(out).max()).astype(np.float32)
+
+
+def fried() -> None:
+    """Fry is the voice struck slower and unevenly, the mouth the same, and it is measured as such."""
+    import fry
+    import measure
+    import numpy as np
+
+    noise = (np.random.default_rng(3).standard_normal(SR) * 0.1).astype(np.float32)
+    for f0 in (110.0, 210.0):
+        a = _vowel(f0)
+        check(fry.fried(a, SR, None) is a and fry.fried(a, SR, np.zeros(a.size)) is a, "no fry leaves the take alone (control)")
+        b = fry.fried(a, SR, np.ones(a.size))
+        s = np.abs(b[int(0.1 * SR):int(0.7 * SR)])
+        env = np.convolve(s, np.hanning(60) / 30.0, "same")
+        peaks = [i for i in range(1, env.size - 1) if env[i] > 0.35 * env.max() and env[i] == env[max(0, i - 90):i + 90].max()]
+        gaps = np.diff(peaks) / float(SR)
+        check(35.0 < 1.0 / gaps.mean() < 50.0 and gaps.std() / gaps.mean() > 0.1,
+              "a %.0f Hz voice in fry is struck %.0f times a second, unevenly (%.2f)" % (f0, 1.0 / gaps.mean(),
+                  gaps.std() / gaps.mean()))
+        check(np.median([env[p:q].min() / env[p] for p, q in zip(peaks, peaks[1:])]) < 0.05, "each pulse dies before the next")
+
+        def tall(x, lo, hi):
+            sp = np.convolve(np.abs(np.fft.rfft(x, 1 << 16)) ** 2, np.hanning(700), "same")
+            f = np.fft.rfftfreq(1 << 16, 1.0 / SR)
+            on = (f > lo) & (f < hi)
+            return float(f[on][np.argmax(sp[on])])
+
+        check(abs(tall(b, 450, 950) - 700) < 60 and abs(tall(b, 2200, 3000) - 2600) < 150, "its resonances stay where they were")
+        plain, creaked = measure.of_samples(a.astype(np.float64), SR), measure.of_samples(b.astype(np.float64), SR)
+        check(plain["fry"] == 0.0 and creaked["fry"] > 0.5,
+            "it is measured in fry (%.2f s), the plain voice in none" % creaked["fry"])
+        half = np.zeros(a.size)
+        half[a.size // 2:] = 1.0
+        c = fry.fried(a, SR, half)
+        check(np.allclose(c[:a.size // 2 - int(0.02 * SR)], a[:a.size // 2 - int(0.02 * SR)], atol=1e-4),
+            "nothing before it is touched")
+    check(measure.of_samples(noise.astype(np.float64), SR)["fry"] == 0.0, "noise is not fry (control)")
+    hiss = fry.fried(noise, SR, np.ones(noise.size))
+    check(np.corrcoef(hiss, noise)[0, 1] > 0.9, "what is not voiced is left as it is")
+
+
 def cut() -> None:
     from backends.piper import _cut_off
 
@@ -237,7 +320,7 @@ def bank_contours() -> None:
     path = HERE.parent.parent / "data" / "delivery" / "acts.json"
     rows = json.loads(path.read_text())["acts"]
     src = (HERE.parent.parent / "src" / "voice" / "delivery_bank.gd").read_text()
-    check("res://data/delivery/acts.json" in src and not re.search(r"^const ACTS\b", src, re.M),
+    check('static var ACTS: Dictionary = Data.read("delivery"' in src and not re.search(r"^const ACTS\b", src, re.M),
           "delivery_bank.gd reads its acts from data/delivery/acts.json and holds none of its own")
     check(inflection.ACTS == rows and inflection._acts_file() == path.resolve(), "the host's acts are the file's rows")
     q = inflection.RULES["question"]["fields"]
@@ -277,7 +360,7 @@ def measured() -> None:
 
 
 if __name__ == "__main__":
-    for fn in (curve, volume, tremor, effort, held_tilt, whisper, cut, pauses, contours, bank_contours, measured):
+    for fn in (curve, volume, tremor, effort, held_tilt, whisper, placed, fried, cut, pauses, contours, bank_contours, measured):
         print(fn.__name__)
         fn()
     print(f"\n{len(FAILS)} failed" if FAILS else "\nall passed")
