@@ -20,7 +20,7 @@ signal changed(key: String)
 signal finished(key: String, ok: bool, message: String)
 
 ## Installed at every interactive launch: small, and needed by most of ghost.
-const BOOT := ["uv", "ffmpeg", "python"]
+const BOOT := ["git", "uv", "ffmpeg", "python"]
 const UPDATE_EVERY_S := 86400
 ## A failed install is not retried by a feature asking again before this; the panel's retry is.
 const RETRY_AFTER_MS := 60000
@@ -372,6 +372,15 @@ func _tool_job(key: String, action: String) -> void:
 	var src := Provision.source(row)
 	_begin(key, action, "looking for the newest release" if action == "install"
 		else "checking for a newer release")
+	if action == "install" and not Provision.bundled(key).is_empty():
+		_step(key, "unpacking")
+		var programs := PackedStringArray(row.get("provides", []))
+		var win := Deps.platform() == "windows"
+		var took: Variant = await _on_worker(func() -> Dictionary: return Provision.take_bundled(key, programs, win))
+		if took is Dictionary and bool(took["ok"]):
+			Deps.forget_all()
+			_end(key, true, "%s %s unpacked" % [name, String(Provision.installed(key).get("version", ""))])
+			return
 	var rel: Dictionary = await _release(row, src)
 	if rel.has("error"):
 		_end(key, false, String(rel["error"]))
@@ -707,6 +716,9 @@ func _bench_job(key: String, action: String) -> void:
 		"PATH": sep.join(tools) + sep + OS.get_environment("PATH"),
 		"MATHLIB_CACHE_DIR": Provision.lean_dir().path_join("cache"),
 	}}
+	# (Lake runs git by its name: ghost's own is told where its parts are)
+	var gits := Git.home_env(Provision.tool_path("git", "git"), Deps.platform() == "windows", String(io["env"]["PATH"]))
+	(io["env"] as Dictionary).merge(gits, true)
 	var steps := [
 		["fetching Mathlib and the REPL", PackedStringArray(["update"])],
 		["downloading Mathlib, compiled", PackedStringArray(["exe", "cache", "get"])],

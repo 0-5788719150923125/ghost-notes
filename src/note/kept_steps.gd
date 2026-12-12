@@ -62,6 +62,8 @@ func _changed() -> void:
 const RECORD_FILE := "steps.json"
 const VERSIONS_DIR := "versions"
 const VERSIONS_KEPT := 5
+## ...and of a step that is text, which takes no room: what Ctrl+Z walks (every state there has been is the history's, [History]).
+const TEXT_KEPT := 40
 ## A file this much newer than its job's last file was changed after the job made it ([method adopt]).
 const CHANGED_AFTER_S := 60
 ## A file modified this recently is hashed again, whatever the cache says ([method _digest_of]).
@@ -262,9 +264,9 @@ func set_by_hand(step: String, on: bool) -> String:
 	return _write_records(all)
 
 
-## [param step]'s files a version back, as they stand - copied, or moved with [param move] (what throws it away). The
-## same as the newest version already kept is not kept twice; past [constant VERSIONS_KEPT] the oldest goes. "" kept
-## or nothing to keep.
+## [param step]'s files a version back, as they stand - copied, or moved with [param move] (what throws it away). The same as the
+## newest version already kept is not kept twice; past [constant VERSIONS_KEPT] ([constant TEXT_KEPT] for text) the oldest goes.
+## "" kept or nothing to keep.
 func keep_version(step: String, move := false) -> String:
 	if not has(step):
 		return ""
@@ -294,11 +296,37 @@ func keep_version(step: String, move := false) -> String:
 		if not err.is_empty():
 			return "could not keep %s a version back (%s)" % [src.get_file(), err]
 	list.append({"dir": name, "digest": now, "by": String(r.get("by", "")), "at": int(r.get("at", 0)), "from": r.get("from", {})})
-	while list.size() > VERSIONS_KEPT:
+	while list.size() > (TEXT_KEPT if is_text(step) else VERSIONS_KEPT):
 		Files.remove_tree(base.path_join(String((list.pop_front() as Dictionary).get("dir", ""))))
 	r["versions"] = list
 	all[step] = r
 	return _write_records(all)
+
+
+## Is [param step] words alone, its every state kept by the history ([HistorySources])?
+func is_text(step: String) -> bool:
+	return file_of(step).get_extension().to_lower() in ["md", "txt", "json"]
+
+
+## The text step whose file in the episode's folder is [param file] made to say [param text]: what stood goes a version back, the
+## new words are kept as a hand's, and nothing made from them goes stale for it alone. Its step's name is [method step_in].
+## "" done, else why not.
+func put_text(file: String, text: String) -> String:
+	var step := step_in(file)
+	if step.is_empty() or not is_text(step):
+		return "%s is no step of this episode now" % file
+	var err := keep_version(step)
+	if not err.is_empty():
+		return err
+	return carry_over(func() -> String: return Files.write_text(dir.path_join(file), text))
+
+
+## The step whose file in the episode's folder is [param file], "" for none.
+func step_in(file: String) -> String:
+	for s: Variant in steps() + records().keys():
+		if file_of(String(s)).get_file() == file:
+			return String(s)
+	return ""
 
 
 ## [param step]'s versions kept, oldest first: [{dir, digest, by, at, from}] whose folder is there.
@@ -332,8 +360,9 @@ func restore(step: String, i: int) -> String:
 	return _write_records(all)
 
 
-## Every step's versions, newest first, for a list to put one back from: `[{at, said, key: [step, i], id}]` - `id` the version's
-## own (`step/vNNN`), the same while older ones go - [param name_of] (`(step) -> String`) naming a step as its card does.
+## Every step's versions, newest first, for a list to put one back from: `[{at, said, key: [step, i], id, text}]` - `id` the
+## version's own (`step/vNNN`), the same while older ones go, `text` whether the step is words ([method is_text]) - [param
+## name_of] (`(step) -> String`) naming a step as its card does.
 func step_versions(name_of := Callable()) -> Array:
 	var out: Array = []
 	# (every step with a record - what keeps its versions - whether or not the plan lists it now)
@@ -345,6 +374,7 @@ func step_versions(name_of := Callable()) -> Array:
 			var by := String(v.get("by", ""))
 			var who := "yours" if by == "hand" else ("made by the %s" % by if not by.is_empty() and by != "code" else "as it was")
 			out.append({"at": float(v.get("at", 0)), "key": [s, i], "id": "%s/%s" % [s, String(v.get("dir", ""))],
+				"text": is_text(s),
 				"said": "%s, %s" % [String(name_of.call(s)) if name_of.is_valid() else s, who]})
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["at"]) > float(b["at"]))
 	return out

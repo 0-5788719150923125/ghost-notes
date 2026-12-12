@@ -50,6 +50,7 @@ var _check_now: Button
 var _app_update: AppUpdate
 var _app_version: Label
 var _app_action: Button
+var _kept_line: Label
 var _open_key := ""
 var _ui := {}                    # key -> {button, glyph, name, value, bar}
 var _reprobe := false            # a job finished while a probe was running
@@ -159,6 +160,15 @@ func _build_ui() -> void:
 	app_row.add_child(_app_version)
 	_app_action = _action_button("check app", "Check GitHub for a newer Ghost Notes build", _on_app_action)
 	app_row.add_child(_app_action)
+	var kept_row := Controls.row(8)
+	_body.add_child(kept_row)
+	_kept_line = Label.new()
+	_kept_line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_kept_line.clip_text = true
+	_kept_line.add_theme_font_size_override("font_size", 11)
+	_kept_line.add_theme_color_override("font_color", COL_TEXT)
+	kept_row.add_child(_kept_line)
+	kept_row.add_child(_action_button("backup…", BackupWindow.TIP, func() -> void: BackupWindow.open_over(self)))
 
 	_list = VBoxContainer.new()
 	_list.add_theme_constant_override("separation", 1)
@@ -266,12 +276,24 @@ func _probe_worker(shown: bool) -> void:
 
 ## Opened: the xvfb-run row is checked if it has not been this session ([method _probe_worker]).
 func _on_shown() -> void:
+	_say_kept()
 	if not is_visible_in_tree() or not Exporter.display_known().is_empty():
 		return
 	# (no row yet: the launch probe is still out, and is asked again behind it)
 	var x := _row("xvfb")
 	if x.is_empty() or bool(x.get("found", false)) or bool(x.get("broken", false)):
 		_start_probe()
+
+
+## How the history and its backup stand ([method BackupWindow.line]).
+func _say_kept() -> void:
+	if not is_visible_in_tree():
+		return
+	var line: String = await BackupWindow.line()
+	_kept_line.text = line
+	_kept_line.tooltip_text = line
+	_kept_line.add_theme_color_override("font_color", COL_TEXT if History.fault.is_empty() and HistoryBackup.fault.is_empty()
+		else COL_BAD)
 
 
 func _apply(rows: Array) -> void:
@@ -421,6 +443,10 @@ func _group_label(text: String) -> Control:
 ## The one-line state for the header, in order of what the reader most needs: a failure, something a
 ## feature needs that is missing, an install in progress, all well.
 func _problem() -> String:
+	if not History.fault.is_empty() and Git.ready():
+		return "history not kept"
+	if not HistoryBackup.fault.is_empty():
+		return "backup not sent"
 	for r: Dictionary in _rows:
 		var key := String(r.get("key", ""))
 		var s := Provision.state(key)

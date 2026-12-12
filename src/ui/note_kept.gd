@@ -4,13 +4,12 @@ class_name NoteKept
 ## NoteKept - what is kept of a note, on its Body card, the card every note has:
 ##
 ##   - Cache opens the folder of what is made for what the note shows: the picked episode's, else the note's own.
-##   - Restore... lists every state it can go back to, newest first, each its moment and what changed: the note's every save
-##     ([NoteHistory], kept as the note's file is written), its storyboard's every state ([method NoteHistory.record_data])
-##     and, where it shows an episode, that episode's step versions ([method EpisodeFeed.versions]) and every state of what it
-##     keeps of its own ([EpisodeOwn]: its things moved, locked, swapped). Going back keeps what stood: the note, storyboard or
-##     episode's things put back is kept as its newest state, a step put back sends what stood a version back - so the list only
-##     grows.
-##   - Ctrl+Z and Ctrl+Y walk that timeline a change at a time, among a person's changes to the app's settings and the steps of
+##   - History... opens every state there has been of the note, its storyboard and the texts of the episode it shows
+##     ([HistoryWindow], [History]), and among them its pictures as they stood ([method EpisodeFeed.versions]). Going back keeps
+##     what stood: whatever is put back is kept as its newest state, so the history only grows.
+##   - Ctrl+Z and Ctrl+Y walk the newest of it a change at a time - the note's saves ([NoteHistory], kept as its file is
+##     written), its storyboard's ([method NoteHistory.record_data]), the episode's step versions and what it keeps of its own
+##     ([EpisodeOwn]: its things moved, locked, swapped) - among a person's changes to the app's settings and the steps of
 ##     the note's things' store ([member things]: each value set, put back in the store with no file written and read back; a
 ##     save that changed nothing else is no step of its own, [method Things.held_alone]) by time: the
 ##     keys and the session's cursor ([UndoCursor]) are the [Shell]'s, this the note's keeper there ([method claim_undo]) -
@@ -45,8 +44,6 @@ var say: Callable = Callable()
 ## them put back).
 var own_taken: Callable = Callable()
 
-var _window: AcceptDialog = null
-var _list: VBoxContainer
 var _saves_for_test := false
 
 
@@ -60,11 +57,10 @@ func _init() -> void:
 	cache.pressed.connect(open_cache)
 	add_child(cache)
 	var back := Button.new()
-	back.text = "Restore…"
+	back.text = "History…"
 	back.focus_mode = Control.FOCUS_NONE
-	back.tooltip_text = ("Every state this note can go back to, newest first, and what changed in each: its every save, and the "
-		+ "episode's steps as they stood. Going back keeps what stood now as the newest entry, so nothing is lost either way.")
-	back.pressed.connect(open_restore)
+	back.tooltip_text = HistoryWindow.TIP
+	back.pressed.connect(open_history)
 	add_child(back)
 
 
@@ -110,7 +106,7 @@ func keep_now() -> String:
 	var path := doc.doc_path()
 	if dir.is_empty() or path.is_empty() or not FileAccess.file_exists(path):
 		return "the note has no file yet"
-	return NoteHistory.record(dir, FileAccess.get_file_as_string(path), NoteHistory.KEPT,
+	return NoteHistory.record(dir, FileAccess.get_file_as_string(path), 0,
 		Things.held_alone if things != null else Callable())
 
 
@@ -158,7 +154,7 @@ func entries() -> Array:
 			var step := String((key as Array)[0]) if key is Array and not (key as Array).is_empty() else ""
 			out.append({"at": float((v as Dictionary)["at"]), "where": "The episode", "said": String((v as Dictionary)["said"]),
 				"key": key, "id": ep + "/" + String((v as Dictionary).get("id", str(key))), "store": ep + "/" + step, "group": ep,
-				"replaced": true})
+				"text": bool((v as Dictionary).get("text", false)), "replaced": true})
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["at"]) > float(b["at"]))
 	return out
 
@@ -189,27 +185,10 @@ func put_back(e: Dictionary) -> String:
 	if e.has("step"):
 		err = things.put_step(int(e["step"]), bool(e.get("undo", false))) if things != null else "the note's things are gone"
 	elif e.has("note"):
-		var dir := String(history_dir.call()) if history_dir.is_valid() else ""
-		var text := NoteHistory.text_of(dir, e["note"])
-		var path := doc.doc_path() if doc != null else ""
-		if text.is_empty() or path.is_empty():
-			return "that state is no longer kept"
-		doc.settle()
-		keep_now()
-		var wrote := Files.write_text(path, text)
-		if not wrote.is_empty():
-			return wrote
-		doc.reload()
-		keep_now()
+		err = _put_note(NoteHistory.text_of(String(history_dir.call()) if history_dir.is_valid() else "", e["note"]))
 	elif e.has("own"):
 		var folder := String(e["folder"])
-		var text := NoteHistory.text_of(folder.path_join(EpisodeOwn.HISTORY), e["own"])
-		var data: Variant = JSON.parse_string(text) if not text.is_empty() else null
-		if not (data is Dictionary):
-			return "that state is no longer kept"
-		err = EpisodeOwn.write(folder, data as Dictionary, true)
-		if err.is_empty() and own_taken.is_valid():
-			own_taken.call()
+		err = _put_own(folder, NoteHistory.text_of(folder.path_join(EpisodeOwn.HISTORY), e["own"]))
 	elif e.has("board"):
 		var bdir := String(board_history.call()) if board_history.is_valid() else ""
 		var data := NoteHistory.data_of(bdir, e["board"]) if not bdir.is_empty() else {}
@@ -257,50 +236,75 @@ func _say(text: String) -> void:
 		StatusLog.say("undo", text)
 
 
-func open_restore() -> void:
-	if _window == null or not is_instance_valid(_window):
-		_window = AcceptDialog.new()
-		_window.title = "Restore"
-		_window.ok_button_text = "Close"
-		var scroll := ScrollContainer.new()
-		scroll.custom_minimum_size = Vector2(640, 420)
-		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-		_list = VBoxContainer.new()
-		_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		scroll.add_child(_list)
-		_window.add_child(scroll)
-		add_child(_window)
-	_fill()
-	_window.popup_centered()
+## Every state there has been, opened ([HistoryWindow]): the note's, its storyboard's and its episode's texts from the history,
+## each put back through what holds it, and among them what only this keeps - an episode's pictures as they stood.
+func open_history() -> void:
+	settle()
+	var path := doc.doc_path() if doc != null else ""
+	var places := PackedStringArray()
+	if not path.is_empty():
+		var key := String(HistorySources.names_of(PackedStringArray([path]))[path])
+		places = PackedStringArray(["notes/" + key, "readings/%s/storyboard.json" % key])
+	var f: EpisodeFeed = feed.call() if feed.is_valid() else null
+	if f != null and not f.folder().is_empty() and not History.place_in(f.folder()).is_empty():
+		places.append(History.place_in(f.folder()))
+	HistoryWindow.open_on(self, path.get_file().get_basename(), places, put_text, _only_here, put_back)
 
 
-func _fill() -> void:
-	for c in _list.get_children():
-		_list.remove_child(c)
-		c.queue_free()
-	var all := entries()
-	if all.is_empty():
-		var none := Controls.label("Nothing is kept for this note yet: each save is, from now on.")
-		_list.add_child(none)
-		return
-	for e: Variant in all:
-		var row := HBoxContainer.new()
-		var said := Label.new()
-		said.text = "%s   %s: %s" % [Time.get_datetime_string_from_unix_time(int(float(e["at"])), true).substr(5, 11),
-			String(e["where"]), String(e["said"])]
-		said.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		said.clip_text = true
-		said.tooltip_text = String(e["said"])
-		said.mouse_filter = Control.MOUSE_FILTER_STOP
-		row.add_child(said)
-		var go := Button.new()
-		go.text = "Restore"
-		go.focus_mode = Control.FOCUS_NONE
-		go.pressed.connect(func() -> void:
-			var err := put_back(e)
-			if not err.is_empty():
-				said.text = "Not put back: " + err
-			else:
-				_fill())
-		row.add_child(go)
-		_list.add_child(row)
+## The entries only this keeps: the episode's pictures as they stood - and every state, while there is no history to read.
+func _only_here() -> Array:
+	var open := History.is_open()
+	return entries().filter(func(e: Dictionary) -> bool:
+		if not open:
+			return not e.has("step")
+		return e.has("key") and not bool(e.get("text", false)))
+
+
+## The text kept at [param place] of the history put back where it came from: the note through its file, a brief beside it, its
+## storyboard, the episode's things or one of its steps. "" done, else why not.
+func put_text(place: String, text: String) -> String:
+	if not _may_write():
+		return "this session is read-only"
+	var path := doc.doc_path() if doc != null else ""
+	var err := ""
+	if place.begins_with("notes/") and place.contains("/beside/"):
+		err = Files.write_text(path.get_basename().path_join(place.substr(place.find("/beside/") + 8)), text)
+	elif place.begins_with("notes/"):
+		err = _put_note(text)
+	elif place.begins_with("readings/"):
+		var data: Variant = JSON.parse_string(text)
+		err = String(board_restore.call(data)) if data is Dictionary and board_restore.is_valid() \
+			else "the storyboard is not open here"
+	else:
+		var f: EpisodeFeed = feed.call() if feed.is_valid() else null
+		if f == null or History.place_in(f.folder()) != place.get_base_dir():
+			return "its episode is not the one shown"
+		err = _put_own(f.folder(), text) if place.get_file() == EpisodeOwn.FILE else f.put_text(place.get_file(), text)
+	if err.is_empty() and after.is_valid():
+		after.call()
+	return err
+
+
+## The note's file made to say [param text], and read back into the panel; what stood is kept.
+func _put_note(text: String) -> String:
+	var path := doc.doc_path() if doc != null else ""
+	if text.is_empty() or path.is_empty():
+		return "that state is no longer kept"
+	doc.settle()
+	keep_now()
+	var wrote := Files.write_text(path, text)
+	if wrote.is_empty():
+		doc.reload()
+		keep_now()
+	return wrote
+
+
+## The things the episode in [param folder] keeps of its own as [param text] has them.
+func _put_own(folder: String, text: String) -> String:
+	var data: Variant = JSON.parse_string(text) if not text.is_empty() else null
+	if not (data is Dictionary):
+		return "that state is no longer kept"
+	var err := EpisodeOwn.write(folder, data as Dictionary, true)
+	if err.is_empty() and own_taken.is_valid():
+		own_taken.call()
+	return err

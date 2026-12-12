@@ -293,6 +293,10 @@ CLI_FLAGS: List[Tuple[str, str, str, bool]] = [
      "feature's environment too with `all`, one row by its key with what it needs (`mathlib` brings Lean), or bring "
      "everything installed to its newest release with `update`. The same jobs an ordinary launch runs in the "
      "background. Exits non-zero if anything asked for could not be had. Pairs with `--headless`.", False),
+    ("--bring-home", "<note or folder>",
+     "Copy a note kept outside Ghost Notes' folder, or every listed note of a folder, into it: the note, the briefs beside it, what "
+     "was made for it, its place in the list and its history - then exit. The files there were are left as they are. Pairs with "
+     "`--headless`; close the app first. Exits non-zero if any was left where it is (src/app/note_home.gd).", False),
     ("--from", "<seconds>",
      "With `--export`: render from this point on the show clock - the take played from there, a storyboard's entry played "
      "up to its moment - so a late fix renders only its stretch; with `--until`, the stretch's end. The exporter's \"A "
@@ -399,7 +403,7 @@ TOP_LEVEL: List[Tuple[str, str]] = [
     ("src/format/", "The formats - what a note is shown in. See [docs/formats.md](docs/formats.md)."),
     ("shaders/", "The GPU shaders: the Look, every Masking effect, the card table and a few scenes."),
     ("data/",
-     "Data the code reads - pronunciation (CMUdict, `english.yml`), the LibriTTS speaker table, the README's "
+     "Data the code reads - formats, sets, figures, sounds and settings as rows, pronunciation (CMUdict, `english.yml`), the LibriTTS speaker table, the README's "
      "animation (`showcase.json`, a storyboard) - each license beside its file."),
     ("fonts/", "Faces the media draw with: the notebook's handwriting and the card table's lettering."),
     ("hosts/",
@@ -413,6 +417,10 @@ TOP_LEVEL: List[Tuple[str, str]] = [
      "The tests (`*_check.gd`) and probes (`*_probe.gd`), in folders that mirror `src/` (a test lives with what it "
      "holds), and their runners and fixtures at the top; `scripts/check.sh` runs them all, and `--for` the ones a "
      "change can reach."),
+    ("rules/",
+        "Every word an agent is told, in Markdown: what each writer, painter and designer is asked, and its tools' words."),
+    ("docs.py", "Writes `docs/` and this README's lists from the code; `--check` says what is wrong and writes nothing."),
+    ("export_presets.cfg", "The builds `scripts/build.sh` makes: Linux, Windows, macOS and Android, and what each carries."),
     ("docs/", "Generated documentation. Regenerate with `python docs.py`; do not edit by hand."),
     ("next/",
      "Where Ghost Notes is going: [roadmap.md](next/roadmap.md), one line a part, and a note for each piece of work still "

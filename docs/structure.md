@@ -7,15 +7,15 @@
 
 Written from `FOLDERS` and `UPWARD` in [docs.py](../docs.py), which holds the code to both at every `python docs.py --check`: a new reference that points up fails, and so does a listed one that is gone.
 
-Between scripts today: 1514 references inside a folder, 3065 down the stack, 0 up it.
+Between scripts today: 1545 references inside a folder, 3105 down the stack, 0 up it.
 
-Where the code is: `legacy/bespoke/` 79,407 lines, `world/` 110,591 lines, `data/` 5,583 lines of JSON. A conversion from `legacy/bespoke/` lowers the first by more than it raises the other two (next/bespoke.md).
+Where the code is: `legacy/bespoke/` 79,428 lines, `world/` 110,591 lines, `data/` 5,583 lines of JSON. A conversion from `legacy/bespoke/` lowers the first by more than it raises the other two (next/bespoke.md).
 
 ## The stack, top first
 
 | folder | what it is | scripts | names |
 | --- | --- | --- | --- |
-| `app/` | The shell | 17 | `legacy/bespoke`, `world`, `reading`, `export`, `music`, `timeline`, `show`, `format`, `ui`, `note`, `agent`, `stage`, `render`, `audio`, `platform`, `core` |
+| `app/` | The shell | 18 | `legacy/bespoke`, `world`, `reading`, `export`, `music`, `timeline`, `show`, `format`, `ui`, `note`, `agent`, `stage`, `render`, `audio`, `platform`, `core` |
 | `masking/` | Masking | 14 | `timeline`, `voice`, `ui`, `note`, `platform`, `core` |
 | `likeness/` | Likeness | 15 | `world`, `reading`, `show`, `format`, `voice`, `ui`, `note`, `agent`, `scene`, `platform`, `core` |
 | `legacy/bespoke/` | Bespoke (legacy) | 135 | `world`, `cartoon`, `reading`, `export`, `music`, `timeline`, `show`, `format`, `voice`, `ui`, `note`, `agent`, `stage`, `scene`, `geometry`, `motion`, `render`, `audio`, `platform`, `core` |
@@ -28,8 +28,8 @@ Where the code is: `legacy/bespoke/` 79,407 lines, `world/` 110,591 lines, `data
 | `show/` | The show | 14 | `format`, `ui`, `note`, `agent`, `legacy/scenes`, `stage`, `scene`, `motion`, `render`, `audio`, `platform`, `core` |
 | `format/` | Formats | 20 | `voice`, `ui`, `note`, `agent`, `scene`, `motion`, `platform`, `core` |
 | `voice/` | Synthesis (voice) | 28 | `ui`, `audio`, `platform`, `core` |
-| `ui/` | The panel kit | 55 | `note`, `agent`, `render`, `audio`, `platform`, `core` |
-| `note/` | Notes | 23 | `agent`, `platform`, `core` |
+| `ui/` | The panel kit | 57 | `note`, `agent`, `render`, `audio`, `platform`, `core` |
+| `note/` | Notes | 29 | `agent`, `platform`, `core` |
 | `agent/` | Agents | 13 | `platform`, `core` |
 | `legacy/scenes/` | Scenes (legacy) | 43 | `stage`, `scene`, `legacy/geometry`, `geometry`, `motion`, `render`, `audio` |
 | `stage/` | Storyboards & stage | 32 | `scene`, `legacy/geometry`, `motion`, `render`, `audio`, `platform`, `core` |
@@ -39,7 +39,7 @@ Where the code is: `legacy/bespoke/` 79,407 lines, `world/` 110,591 lines, `data
 | `motion/` | Motion & simulation | 30 | `render`, `audio`, `platform`, `core` |
 | `render/` | Drawing | 24 | `platform`, `core` |
 | `audio/` | Audio & analysis | 18 | `platform`, `core` |
-| `platform/` | The machine | 18 | `core` |
+| `platform/` | The machine | 19 | `core` |
 | `core/` | The core | 24 | nothing |
 
 ## The folders, bottom first
@@ -54,7 +54,7 @@ Plain data in and out, at the bottom because it needs nothing: the YAML-subset p
 
 The machine under Ghost Notes: the one owner of its settings file, the earliest hook of a launch, the icon drawn for the machine (and for a build's package), every child program in one place, what ghost installs for itself and keeps current, the app's own update, and what this platform can do.
 
-[`app_icon`](../src/platform/app_icon.gd), [`app_icon_tool`](../src/platform/app_icon_tool.gd), [`app_update`](../src/platform/app_update.gd), [`boot`](../src/platform/boot.gd), [`bundled_hosts`](../src/platform/bundled_hosts.gd), [`capabilities`](../src/platform/capabilities.gd), [`deps`](../src/platform/deps.gd), [`file_watch`](../src/platform/file_watch.gd), [`library`](../src/platform/library.gd), [`provision`](../src/platform/provision.gd), [`provisioner`](../src/platform/provisioner.gd), [`settings`](../src/platform/settings.gd), [`subprocess`](../src/platform/subprocess.gd), [`system_keyboard`](../src/platform/system_keyboard.gd), [`ui_scale`](../src/platform/ui_scale.gd), [`url_cache`](../src/platform/url_cache.gd), [`work_watch`](../src/platform/work_watch.gd), [`workers`](../src/platform/workers.gd)
+[`app_icon`](../src/platform/app_icon.gd), [`app_icon_tool`](../src/platform/app_icon_tool.gd), [`app_update`](../src/platform/app_update.gd), [`boot`](../src/platform/boot.gd), [`bundled_hosts`](../src/platform/bundled_hosts.gd), [`capabilities`](../src/platform/capabilities.gd), [`deps`](../src/platform/deps.gd), [`file_watch`](../src/platform/file_watch.gd), [`git`](../src/platform/git.gd), [`library`](../src/platform/library.gd), [`provision`](../src/platform/provision.gd), [`provisioner`](../src/platform/provisioner.gd), [`settings`](../src/platform/settings.gd), [`subprocess`](../src/platform/subprocess.gd), [`system_keyboard`](../src/platform/system_keyboard.gd), [`ui_scale`](../src/platform/ui_scale.gd), [`url_cache`](../src/platform/url_cache.gd), [`work_watch`](../src/platform/work_watch.gd), [`workers`](../src/platform/workers.gd)
 
 ### `audio/` - Audio & analysis
 
@@ -112,13 +112,13 @@ Every piece of writing and painting ghost asks an AI for: who writes (TextGen) a
 
 The note as a file: where notes live, a document kept in step with its file, the registry of what a note can carry (`Components`), the registry of the marks a script may carry (`ScriptMarks`), and where a note's cards meet without naming each other: what each hands the note's one list of what is made for it (`PipelineSection`, `PipelineRow`), the episode one card makes (`EpisodeFeed`) and the steps the others make from it (`EpisodeStep`, `EpisodeSteps`).
 
-[`components`](../src/note/components.gd), [`direction`](../src/note/direction.gd), [`doc_source`](../src/note/doc_source.gd), [`episode`](../src/note/episode.gd), [`episode_feed`](../src/note/episode_feed.gd), [`episode_own`](../src/note/episode_own.gd), [`episode_step`](../src/note/episode_step.gd), [`episode_steps`](../src/note/episode_steps.gd), [`kept_steps`](../src/note/kept_steps.gd), [`made_steps`](../src/note/made_steps.gd), [`note_history`](../src/note/note_history.gd), [`note_store`](../src/note/note_store.gd), [`pipeline_row`](../src/note/pipeline_row.gd), [`pipeline_section`](../src/note/pipeline_section.gd), [`quiet_save`](../src/note/quiet_save.gd), [`references`](../src/note/references.gd), [`save_mark`](../src/note/save_mark.gd), [`script_marks`](../src/note/script_marks.gd), [`show_producer`](../src/note/show_producer.gd), [`step_plan`](../src/note/step_plan.gd), [`things`](../src/note/things.gd), [`things_tools`](../src/note/things_tools.gd), [`undo_cursor`](../src/note/undo_cursor.gd)
+[`components`](../src/note/components.gd), [`direction`](../src/note/direction.gd), [`doc_source`](../src/note/doc_source.gd), [`episode`](../src/note/episode.gd), [`episode_feed`](../src/note/episode_feed.gd), [`episode_own`](../src/note/episode_own.gd), [`episode_step`](../src/note/episode_step.gd), [`episode_steps`](../src/note/episode_steps.gd), [`history`](../src/note/history.gd), [`history_backup`](../src/note/history_backup.gd), [`history_import`](../src/note/history_import.gd), [`history_roll`](../src/note/history_roll.gd), [`history_sources`](../src/note/history_sources.gd), [`history_stream`](../src/note/history_stream.gd), [`kept_steps`](../src/note/kept_steps.gd), [`made_steps`](../src/note/made_steps.gd), [`note_history`](../src/note/note_history.gd), [`note_store`](../src/note/note_store.gd), [`pipeline_row`](../src/note/pipeline_row.gd), [`pipeline_section`](../src/note/pipeline_section.gd), [`quiet_save`](../src/note/quiet_save.gd), [`references`](../src/note/references.gd), [`save_mark`](../src/note/save_mark.gd), [`script_marks`](../src/note/script_marks.gd), [`show_producer`](../src/note/show_producer.gd), [`step_plan`](../src/note/step_plan.gd), [`things`](../src/note/things.gd), [`things_tools`](../src/note/things_tools.gd), [`undo_cursor`](../src/note/undo_cursor.gd)
 
 ### `ui/` - The panel kit
 
 What every note's panel is built from, and what it asks of the window it is in: a side panel that cannot outgrow the window and its "+", a component's card in its family's color and the chips over the cards, the cards a note's components bring (built from the registry's rows, attached and detached), the one list of what is made for a note (`PipelineCard`), the Script card every note has (its editor window and highlighter), rows drawn from a table of fields, two small controls, and `Shell` - the bottom-right row, room along the bottom edge, the way back to the notes. Above `note/` because it is a kit for a note's components.
 
-[`agent_pick`](../src/ui/agent_pick.gd), [`armed_delete`](../src/ui/armed_delete.gd), [`card`](../src/ui/card.gd), [`card_row`](../src/ui/card_row.gd), [`controls`](../src/ui/controls.gd), [`curve_edit`](../src/ui/curve_edit.gd), [`design_window`](../src/ui/design_window.gd), [`dex_window`](../src/ui/dex_window.gd), [`direction_card`](../src/ui/direction_card.gd), [`entry`](../src/ui/entry.gd), [`entry_card`](../src/ui/entry_card.gd), [`field_focus`](../src/ui/field_focus.gd), [`find_bar`](../src/ui/find_bar.gd), [`graphics_panel`](../src/ui/graphics_panel.gd), [`growing_text`](../src/ui/growing_text.gd), [`icons`](../src/ui/icons.gd), [`kept_shelf`](../src/ui/kept_shelf.gd), [`keys_window`](../src/ui/keys_window.gd), [`level_meter`](../src/ui/level_meter.gd), [`log_highlighter`](../src/ui/log_highlighter.gd), [`mark_palette`](../src/ui/mark_palette.gd), [`note_cards`](../src/ui/note_cards.gd), [`note_editor`](../src/ui/note_editor.gd), [`note_grid`](../src/ui/note_grid.gd), [`note_kept`](../src/ui/note_kept.gd), [`note_tile`](../src/ui/note_tile.gd), [`offered_form`](../src/ui/offered_form.gd), [`panel_deck`](../src/ui/panel_deck.gd), [`picture_window`](../src/ui/picture_window.gd), [`pipeline_card`](../src/ui/pipeline_card.gd), [`prop_refine`](../src/ui/prop_refine.gd), [`prop_refining`](../src/ui/prop_refining.gd), [`prop_section`](../src/ui/prop_section.gd), [`prop_versions`](../src/ui/prop_versions.gd), [`prop_viewer`](../src/ui/prop_viewer.gd), [`props_card`](../src/ui/props_card.gd), [`refine_dock`](../src/ui/refine_dock.gd), [`row_status`](../src/ui/row_status.gd), [`schema_form`](../src/ui/schema_form.gd), [`script_highlighter`](../src/ui/script_highlighter.gd), [`script_writer`](../src/ui/script_writer.gd), [`shelf_section`](../src/ui/shelf_section.gd), [`shelf_union`](../src/ui/shelf_union.gd), [`shell`](../src/ui/shell.gd), [`side_panel`](../src/ui/side_panel.gd), [`source_window`](../src/ui/source_window.gd), [`status_log`](../src/ui/status_log.gd), [`tag_field`](../src/ui/tag_field.gd), [`text_field`](../src/ui/text_field.gd), [`text_refine`](../src/ui/text_refine.gd), [`touch_text`](../src/ui/touch_text.gd), [`typing_tooltips`](../src/ui/typing_tooltips.gd), [`undo_walk`](../src/ui/undo_walk.gd), [`volume_knob`](../src/ui/volume_knob.gd), [`window_keys`](../src/ui/window_keys.gd)
+[`agent_pick`](../src/ui/agent_pick.gd), [`armed_delete`](../src/ui/armed_delete.gd), [`backup_window`](../src/ui/backup_window.gd), [`card`](../src/ui/card.gd), [`card_row`](../src/ui/card_row.gd), [`controls`](../src/ui/controls.gd), [`curve_edit`](../src/ui/curve_edit.gd), [`design_window`](../src/ui/design_window.gd), [`dex_window`](../src/ui/dex_window.gd), [`direction_card`](../src/ui/direction_card.gd), [`entry`](../src/ui/entry.gd), [`entry_card`](../src/ui/entry_card.gd), [`field_focus`](../src/ui/field_focus.gd), [`find_bar`](../src/ui/find_bar.gd), [`graphics_panel`](../src/ui/graphics_panel.gd), [`growing_text`](../src/ui/growing_text.gd), [`history_window`](../src/ui/history_window.gd), [`icons`](../src/ui/icons.gd), [`kept_shelf`](../src/ui/kept_shelf.gd), [`keys_window`](../src/ui/keys_window.gd), [`level_meter`](../src/ui/level_meter.gd), [`log_highlighter`](../src/ui/log_highlighter.gd), [`mark_palette`](../src/ui/mark_palette.gd), [`note_cards`](../src/ui/note_cards.gd), [`note_editor`](../src/ui/note_editor.gd), [`note_grid`](../src/ui/note_grid.gd), [`note_kept`](../src/ui/note_kept.gd), [`note_tile`](../src/ui/note_tile.gd), [`offered_form`](../src/ui/offered_form.gd), [`panel_deck`](../src/ui/panel_deck.gd), [`picture_window`](../src/ui/picture_window.gd), [`pipeline_card`](../src/ui/pipeline_card.gd), [`prop_refine`](../src/ui/prop_refine.gd), [`prop_refining`](../src/ui/prop_refining.gd), [`prop_section`](../src/ui/prop_section.gd), [`prop_versions`](../src/ui/prop_versions.gd), [`prop_viewer`](../src/ui/prop_viewer.gd), [`props_card`](../src/ui/props_card.gd), [`refine_dock`](../src/ui/refine_dock.gd), [`row_status`](../src/ui/row_status.gd), [`schema_form`](../src/ui/schema_form.gd), [`script_highlighter`](../src/ui/script_highlighter.gd), [`script_writer`](../src/ui/script_writer.gd), [`shelf_section`](../src/ui/shelf_section.gd), [`shelf_union`](../src/ui/shelf_union.gd), [`shell`](../src/ui/shell.gd), [`side_panel`](../src/ui/side_panel.gd), [`source_window`](../src/ui/source_window.gd), [`status_log`](../src/ui/status_log.gd), [`tag_field`](../src/ui/tag_field.gd), [`text_field`](../src/ui/text_field.gd), [`text_refine`](../src/ui/text_refine.gd), [`touch_text`](../src/ui/touch_text.gd), [`typing_tooltips`](../src/ui/typing_tooltips.gd), [`undo_walk`](../src/ui/undo_walk.gd), [`volume_knob`](../src/ui/volume_knob.gd), [`window_keys`](../src/ui/window_keys.gd)
 
 ### `voice/` - Synthesis (voice)
 
@@ -196,7 +196,7 @@ The video chroma-key masking editor - a second app surface inside ghost. See [ma
 
 The lifecycle around everything, and the one folder that names every other: main, the furniture every mode gets (Chrome), the notes list and a note's own panel, the phone shell, the authoring loop - the log, the feedback console and the Assistant - and the recorder of the README's animation, which drives the real app.
 
-[`assistant`](../src/app/assistant.gd), [`auto_docs`](../src/app/auto_docs.gd), [`chrome`](../src/app/chrome.gd), [`console`](../src/app/console.gd), [`delete_dialog`](../src/app/delete_dialog.gd), [`deps_panel`](../src/app/deps_panel.gd), [`feedback`](../src/app/feedback.gd), [`main`](../src/app/main.gd), [`note_defaults`](../src/app/note_defaults.gd), [`note_panel`](../src/app/note_panel.gd), [`note_rewrite`](../src/app/note_rewrite.gd), [`notes_list`](../src/app/notes_list.gd), [`phone_shell`](../src/app/phone_shell.gd), [`prop_rewrite`](../src/app/prop_rewrite.gd), [`provision_badge`](../src/app/provision_badge.gd), [`showcase`](../src/app/showcase.gd), [`showcase_recorder`](../src/app/showcase_recorder.gd)
+[`assistant`](../src/app/assistant.gd), [`auto_docs`](../src/app/auto_docs.gd), [`chrome`](../src/app/chrome.gd), [`console`](../src/app/console.gd), [`delete_dialog`](../src/app/delete_dialog.gd), [`deps_panel`](../src/app/deps_panel.gd), [`feedback`](../src/app/feedback.gd), [`main`](../src/app/main.gd), [`note_defaults`](../src/app/note_defaults.gd), [`note_home`](../src/app/note_home.gd), [`note_panel`](../src/app/note_panel.gd), [`note_rewrite`](../src/app/note_rewrite.gd), [`notes_list`](../src/app/notes_list.gd), [`phone_shell`](../src/app/phone_shell.gd), [`prop_rewrite`](../src/app/prop_rewrite.gd), [`provision_badge`](../src/app/provision_badge.gd), [`showcase`](../src/app/showcase.gd), [`showcase_recorder`](../src/app/showcase_recorder.gd)
 
 ## What still points up
 
@@ -208,5 +208,5 @@ Godot compiles a script with every script it names by class or preload, wherever
 
 | launch | builds | scripts | lines |
 | --- | --- | --- | --- |
-| the phone shell | `app/main`, `app/phone_shell` | 124 | 43,669 |
-| the desktop's notes list | `app/main`, `app/chrome`, `app/notes_list`, `app/showcase`, `app/auto_docs` | 180 | 67,920 |
+| the phone shell | `app/main`, `app/phone_shell` | 312 | 119,965 |
+| the desktop's notes list | `app/main`, `app/chrome`, `app/notes_list`, `app/showcase`, `app/auto_docs` | 325 | 123,829 |

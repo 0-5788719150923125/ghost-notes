@@ -412,6 +412,14 @@ class Feed extends EpisodeFeed:
 		card._after_hand(String(k[0]), err)
 		return err
 
+	# (the script's words go back to their passages, as the Script window's do)
+	func put_text(file: String, text: String) -> String:
+		var step := episode.step_in(file)
+		var err := card._producer.write_script(text) if step == "script" and card._episode == episode and card._producer != null \
+			else episode.put_text(file, text)
+		card._after_hand(step, err)
+		return err
+
 	func make(steps: Array, again := false) -> String:
 		if card._episode != episode:
 			return "another episode is open now"
@@ -2264,7 +2272,15 @@ func open_script() -> void:
 			_mark_stale()
 			_set_status("The script is saved: its words are yours, and each picture changed waits for Generate.")
 		add_child(_script_window)
+	_script_window.history = open_history
 	_script_window.open_on(_episode, _producer, self)
+
+
+## The script's every state ([HistoryWindow]), put back through its passages.
+func open_history() -> void:
+	var f := _feed
+	HistoryWindow.open_on(self, "Script", PackedStringArray([History.place_in(_episode.dir).path_join("script.md")]),
+		func(place: String, text: String) -> String: return f.put_text(place.get_file(), text))
 
 
 ## A person renamed in the episodes ([EpisodeRename]): the reading, and the script open, as the files now stand.

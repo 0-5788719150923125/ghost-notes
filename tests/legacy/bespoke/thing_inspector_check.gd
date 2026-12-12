@@ -74,15 +74,15 @@ func _run() -> void:
 	_ok(refused.contains("levitate") and String((ep.read_json("acts") as Dictionary)["acts"][0]["tracks"][0]["law"]) == "to",
 		"the control: a track with no such law is refused, said, the acts unchanged (%s)" % refused)
 
-	# What is kept of the note, on its body card ([NoteKept]): Cache and Restore…, Restore listing the episode's step versions
+	# What is kept of the note, on its body card ([NoteKept]): Cache and History…, its entries listing the episode's step versions
 	# beside the note's saves; a version put back is the step as it stood - the control: a read-only session puts nothing back
 	var kept: NoteKept = _ed.get("_kept")
 	var names: Array = kept.find_children("*", "Button", true, false).map(func(b: Node) -> String: return (b as Button).text) if kept != null else []
 	var listed: Array = kept.entries().filter(func(e: Dictionary) -> bool:
 		return String(e["where"]) == "The episode" and String((e["key"] as Array)[0]) == "acts" \
 			and String(e["said"]).contains("yours")) if kept != null else []
-	_ok(names.has("Cache") and names.has("Restore…") and not listed.is_empty(),
-		"the Body card keeps Cache and Restore…, Restore listing the episode's step versions (%d: %s)"
+	_ok(names.has("Cache") and names.has("History…") and not listed.is_empty(),
+		"the Body card keeps Cache and History…, its entries listing the episode's step versions (%d: %s)"
 			% [listed.size(), String(listed[0]["said"]) if not listed.is_empty() else ""])
 	var length_now := float((ep.read_json("acts") as Dictionary)["acts"][0]["length"])
 	_ok(not listed.is_empty() and not kept.put_back(listed[0]).is_empty(), "the control: a read-only session puts nothing back")

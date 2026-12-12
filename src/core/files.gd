@@ -11,6 +11,9 @@ class_name Files
 ## place anywhere else. A path may be `user://`, `res://` or absolute. Since every write lands here, so does knowing when a file
 ## read often must be read again ([method held]).
 ##
+## TEXT IS KEPT ONE WAY ON EVERY MACHINE ([method plain]): UTF-8 with no byte-order mark, each line ended by LF alone. Whoever
+## wants to know of each file written, whatever wrote it, is told through [member landed] (the history, [History]).
+##
 ## IT IS THE ONE PLACE A FILE IS TAKEN AWAY too ([method remove], [method remove_tree], [method trash]; `docs.py --check` fails
 ## `DirAccess.remove_absolute` or `OS.move_to_trash` anywhere else), so one guard says what never goes ([method unremovable]):
 ## the root of anything, and in a test's launch whatever is not the test's own.
@@ -20,6 +23,10 @@ class_name Files
 ## The owner's alone: to read and write a file, and to enter a folder ([method write_private]).
 const OWNER_FILE := FileAccess.UNIX_READ_OWNER | FileAccess.UNIX_WRITE_OWNER
 const OWNER_DIR := OWNER_FILE | FileAccess.UNIX_EXECUTE_OWNER
+
+## Told of every file written whole, once it is in place: `(full: String) -> void`, the file's absolute path. CALLED ON THE THREAD
+## THAT WROTE IT, so it only notes the path; unset, nobody is told.
+static var landed := Callable()
 
 static var _parts := 0
 static var _parts_lock := Mutex.new()
@@ -92,9 +99,16 @@ static func _wrote(full: String) -> void:
 	_held_lock.unlock()
 
 
-## [param text] kept at [param path], its folder made where it is missing; [param read_back], read back and found as written
-## before it replaces what stood (a note's words). "" done, else why not.
-static func write_text(path: String, text: String, read_back := false) -> String:
+## [param text] as text is kept: no byte-order mark, its lines ended by LF alone.
+static func plain(text: String) -> String:
+	var out := text.trim_prefix("\uFEFF")
+	return out.replace("\r\n", "\n").replace("\r", "\n") if out.contains("\r") else out
+
+
+## [param words] kept at [param path] as text is ([method plain]), its folder made where it is missing; [param read_back], read
+## back and found as written before it replaces what stood (a note's words). "" done, else why not.
+static func write_text(path: String, words: String, read_back := false) -> String:
+	var text := plain(words)
 	var fill := func(f: FileAccess) -> String:
 		f.store_string(text)
 		return ""
@@ -219,6 +233,8 @@ static func put_in_place(part: String, path: String) -> String:
 	var from := ProjectSettings.globalize_path(part)
 	_wrote(ProjectSettings.globalize_path(path))
 	if DirAccess.rename_absolute(from, ProjectSettings.globalize_path(path)) == OK:
+		if landed.is_valid():
+			landed.call(ProjectSettings.globalize_path(path).simplify_path())
 		return ""
 	DirAccess.remove_absolute(from)
 	return "could not move %s into place" % path

@@ -34,7 +34,7 @@ from autodoc.base import CHECK, DOCS, ROOT, SCENES_DIR, SCRIPTS, STALE, script_p
 from autodoc.maps import FOLDERS
 from autodoc.gd import class_index, find
 from autodoc.pages import (
-    _sort_roadmap, agents_source, cli_source, collect_scenes, components_source, design_source, environment_source,
+    _sort_roadmap, agents_source, cli_source, collect_scenes, components_source, design_source, setup_source,
     formats_source, index_page, masking_source, parts_source, readme_blocks, scan_flags, scenes_source, shelves_source,
     core_source, data_source, stage_source, structure_source, surroundings_source,
 )
@@ -121,7 +121,7 @@ def main() -> int:
         "masking": lambda: masking_source(s("mask_session"), s("mask_editor")),
         "formats": lambda: formats_source(s("format")),
         "parts": lambda: parts_source(),
-        "environment": lambda: environment_source(s("deps")),
+        "setup": lambda: setup_source(s("deps")),
         "agents": lambda: agents_source(s("text_gen"), s("image_gen"), s("assistant_backends"), s("deps")),
         "structure": lambda: structure_source(edges, boot),
         "core": lambda: core_source(),
@@ -133,8 +133,13 @@ def main() -> int:
     specs = page_specs()
     for spec in specs:
         _write_if_changed(DOCS / f"{spec['page']}.md", drawn.page(spec))
-    features = [(sp["page"], sp["title"].split(":")[0], drawn.counted(sp), sp["line"]) for sp in specs if not sp.get("subsystem")]
-    subsystems = [(sp["title"].split(":")[0], f"docs/{sp['page']}.md", sp["line"]) for sp in specs if sp.get("subsystem")]
+    def listed(sp: dict) -> str:
+        name = sp["title"].split(":")[0].removeprefix("The ")
+        return name[0].upper() + name[1:]
+
+    specs = sorted(specs, key=lambda sp: listed(sp).lower())
+    features = [(sp["page"], listed(sp), drawn.counted(sp), sp["line"]) for sp in specs if not sp.get("subsystem")]
+    subsystems = [(listed(sp), f"docs/{sp['page']}.md", sp["line"]) for sp in specs if sp.get("subsystem")]
     _write_if_changed(DOCS / "index.md", index_page(scenes, features, subsystems))
     for name, body in readme_blocks(features, subsystems).items():
         _patch_readme_block(name, body)

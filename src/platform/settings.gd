@@ -156,6 +156,11 @@ func has(section: String, key: String) -> bool:
 	return _cfg.has_section_key(section, key)
 
 
+## Every section there is.
+func sections() -> PackedStringArray:
+	return _cfg.get_sections()
+
+
 ## One line a key, `section<TAB>key`, the first time this process reads it (see [member _reads_dir]).
 func _note_read(section: String, key: String) -> void:
 	var line := section + "\t" + key

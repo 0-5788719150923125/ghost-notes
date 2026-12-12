@@ -17,6 +17,8 @@ class_name NoteStore
 const DEFAULT := "user://notes"
 ## Where notes are made and listed from: [constant DEFAULT], or a test's own folder.
 static var root := DEFAULT
+## The folders and files listed beside the default folder's, when set: a test's seam, the author's left unread.
+static var listed := PackedStringArray()
 ## [Settings] section: `sources`, the folders and files the user added.
 const SECTION := "notes"
 const EXTS := ["md", "markdown"]
@@ -36,6 +38,8 @@ static func folder() -> String:
 
 ## The folders and files the user added, as absolute paths.
 static func sources() -> PackedStringArray:
+	if not listed.is_empty():
+		return listed
 	var v: Variant = Settings.read(SECTION, "sources", [])
 	var out := PackedStringArray()
 	for p: Variant in (v as Array if v is Array else []):
@@ -69,8 +73,16 @@ static func remove(path: String) -> void:
 ## Every note, newest first: `{path, title, mtime}` - the default folder and every source, each file once. The title
 ## is the frontmatter's `title:` (read textually, one line), else the file's name.
 static func list() -> Array:
-	var seen := {}
 	var out: Array = []
+	for p in paths():
+		out.append({"path": p, "title": title_of(p), "mtime": placed_at(p)})
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["mtime"]) > int(b["mtime"]))
+	return out
+
+
+## The path of every note, each file once, none of them read.
+static func paths() -> PackedStringArray:
+	var out := PackedStringArray()
 	var dirs := PackedStringArray([folder()])
 	var files := PackedStringArray()
 	for s in sources():
@@ -84,11 +96,8 @@ static func list() -> Array:
 				files.append(d.path_join(f))
 	for f in files:
 		var p := f.simplify_path()
-		if seen.has(p):
-			continue
-		seen[p] = true
-		out.append({"path": p, "title": title_of(p), "mtime": placed_at(p)})
-	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["mtime"]) > int(b["mtime"]))
+		if not out.has(p):
+			out.append(p)
 	return out
 
 

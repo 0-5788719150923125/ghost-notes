@@ -28,6 +28,8 @@ var episode: TableEpisode
 var producer: TableProducer
 ## Called after a save is written, for the card to show what it changed.
 var saved := Callable()
+## Opens every state the script has had ([HistoryWindow]).
+var history := Callable()
 
 var _text: CodeEdit
 var _said: Label
@@ -103,6 +105,9 @@ func _init() -> void:
 	hint.modulate = Color(1, 1, 1, 0.55)
 	foot.add_child(hint)
 	foot.add_child(_find.button())
+	foot.add_child(Controls.button("History…", HistoryWindow.TIP, func() -> void:
+		if _quiet.flush() and history.is_valid():
+			history.call()))
 	var refine := Button.new()
 	refine.text = "Refine…"
 	refine.tooltip_text = ("Talk the script over with a writer: say what to change, and it changes it here as you watch - the words, "

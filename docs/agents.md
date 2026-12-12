@@ -147,4 +147,4 @@ Runs the AWS CLI. Source: [src/agent/image_gen.gd:468](../src/agent/image_gen.gd
   - macOS: `brew install awscli   ·   or the installer: https://awscli.amazonaws.com/AWSCLIV2.pkg`
   - Windows: `winget install Amazon.AWSCLI   ·   or msiexec.exe /i https://awscli.amazonaws.com/AWSCLIV2.msi`
 
-Source: the registries above, and `Deps.TOOLS` in [src/platform/deps.gd](../src/platform/deps.gd), which the Setup panel and every launch resolve through - see [environment.md](environment.md).
+Source: the registries above, and `Deps.TOOLS` in [src/platform/deps.gd](../src/platform/deps.gd), which the Setup panel and every launch resolve through - see [setup.md](setup.md).

@@ -581,8 +581,8 @@ def install_lines(row: Dict[str, Any]) -> List[str]:
     return [f"  - {PLATFORMS.get(p, p)}: `{hint}`" for p, hint in pairs(row, "install").items()]
 
 
-def environment_source(deps: Script) -> List[Block]:
-    """docs/environment.md, from Deps.FETCHED / MANAGED / TOOLS - the rows the Setup panel
+def setup_source(deps: Script) -> List[Block]:
+    """docs/setup.md, from Deps.FETCHED / MANAGED / TOOLS - the rows the Setup panel
     and `--deps` render: what each is for, its size, the machines it cannot be built on and why,
     and the install hints for what stays the machine's."""
     tables = {t: deps.const(t, []) for t in ("FETCHED", "MANAGED", "TOOLS")}
@@ -727,7 +727,7 @@ def agents_source(text_gen: Script, image_gen: Script, assistant: Script, deps: 
         [line for d in clis for line in [f"- **{cli_name(d)}**" + (f" - {site(d)}" if site(d) else "")]
          + install_lines(tools.get(d, {}))],
         f"Source: the registries above, and `Deps.TOOLS` in {link(deps.rel)}, which the "
-        "Setup panel and every launch resolve through - see [environment.md](environment.md).",
+        "Setup panel and every launch resolve through - see [setup.md](setup.md).",
     ]
 
 
@@ -843,6 +843,10 @@ extend `Scene3D` instead: a `lens`, `add_body(...)` / `add_plane(...)` and a dep
 # ---------------------------------------------------------------------------
 
 
+def _counted(count: str) -> str:
+    return f" ({count})" if count else ""
+
+
 def index_page(scenes: Dict[str, Scene], features: List[Tuple[str, str, str, str]], subsystems: List[Tuple[str, str,
         str]]) -> str:
     blocks: List[Block] = [
@@ -850,7 +854,7 @@ def index_page(scenes: Dict[str, Scene], features: List[Tuple[str, str, str, str
         "[README](../README.md) says what Ghost Notes is and how to run it, [design.md](design.md) the rules it is built by, and "
         "the [roadmap](../next/roadmap.md) where each part stands and what comes next. Regenerate with `python docs.py`.",
         "## Feature registries",
-        [f"- [{title}]({slug}.md) ({count}) - {desc}" for slug, title, count, desc in features],
+        [f"- [{title}]({slug}.md){_counted(count)} - {desc}" for slug, title, count, desc in features],
         "## Subsystems",
         [f"- [{title}]({_docs_relative(path)}) - {desc}" for title, path, desc in subsystems],
         "## Directory layout",
@@ -1031,9 +1035,9 @@ def _docs_relative(path: str) -> str:
 def layout_block(link_prefix: str = "") -> List[str]:
     """The top-level layout as a list, each entry linked where it is in the repository (a
     git-ignored runtime folder is not, since it is not there to link to). `link_prefix` rebases
-    the links for a page outside the root (`../` from docs/)."""
+    the links for a page outside the root (`../` from docs/). Folders first, then files, each by name."""
     out = []
-    for name, desc in TOP_LEVEL:
+    for name, desc in sorted(TOP_LEVEL, key=lambda t: (not t[0].endswith("/"), t[0].lower())):
         label = f"`{name}`" if "git-ignored" in desc else f"[`{name}`]({link_prefix}{name})"
         out.append(f"- **{label}** - {_reprefix(desc) if link_prefix else desc}")
     return out
@@ -1045,7 +1049,7 @@ def readme_blocks(features: List[Tuple[str, str, str, str]], subsystems: List[Tu
         "FEATURES": "\n".join(
             ["Ghost Notes is built from registries. Each page below is generated from one, listing "
              "every entry and where it lives; [docs/index.md](docs/index.md) is the whole map.", ""]
-            + [f"- [{title}](docs/{slug}.md) ({count}) - {desc}" for slug, title, count, desc in features]),
+            + [f"- [{title}](docs/{slug}.md){_counted(count)} - {desc}" for slug, title, count, desc in features]),
         "SUBSYSTEMS": "\n".join(["Documented outside the registry pages.", ""]
                                 + [f"- [{title}]({path}) - {desc}" for title, path, desc in subsystems]),
         "LAYOUT": "Top-level layout; every script is in [docs/index.md](docs/index.md).\n\n"

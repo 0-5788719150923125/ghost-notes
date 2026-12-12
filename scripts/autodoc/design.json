@@ -130,7 +130,15 @@
 		{"rule": "A key that reaches the disk or seeds a draw is frozen",
 			"why": "Notes and episodes on disk name steps, parts and roles, and a salt picks a show: renaming one orphans what was made or re-rolls it.",
 			"detail": "A KEY THAT REACHES THE DISK OR SEEDS A DRAW IS FROZEN: a salt, a scene's file name, a step's name, a part's key, a role is renamed only with a one-time migration of notes and episodes, and a salt never.",
-			"owners": ["Roll"], "held": []}
+			"owners": ["Roll"], "held": []},
+		{"rule": "Every save is kept",
+			"why": "What a person or an agent wrote cannot be made again, and what was made from it can: so each save of a source is kept for good, and nothing else is.",
+			"detail": "EVERY SAVE IS A COMMIT IN GHOST'S OWN REPOSITORY (`History`, found by the write itself: `Files.landed`), NONE EVER REWRITTEN; entries are how it is shown (`HistoryRoll.roll`). A new kind of text an agent or a person writes under `user://` is a pattern in `HistorySources.WHAT`, or it is not kept; a picture, a take, a run's log and a token never are. A repository a person keeps is read and never written, a push never forced (`HistoryBackup`), a file gone from the disk never taken out, and what is put back is a save like any other. Git is run by `Git` alone, over a repository it names, with none of the person's own settings.",
+			"owners": ["History", "HistorySources", "HistoryRoll", "HistoryBackup", "Git"], "held": ["tests/note/history_check.gd", "tests/note/history_backup_check.gd", "tests/note/history_sources_unit.gd", "tests/platform/git_check.gd"]},
+		{"rule": "Text is kept one way on every machine",
+			"why": "A note written on Windows and read on Linux is the same note: one saved the same is no change, and a diff shows words, never line ends.",
+			"detail": "UTF-8 with no byte-order mark, each line ended by LF alone (`Files.plain`, which every `write_text` goes through), in the tree as in `user://` (`.gitattributes`). What another program wrote otherwise is read as it is and kept plain.",
+			"owners": ["Files"], "held": ["tests/core/files_check.gd"]}
 	],
 	"parts": [
 		{"rule": "Table",

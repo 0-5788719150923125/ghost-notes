@@ -156,6 +156,20 @@ func _ready() -> void:
 				printerr("ghost/export-smoke: missing card font ", face)
 				get_tree().quit(1)
 				return
+		#The git this build carries for this machine, unpacked and put to work.
+		if Provision.bundled("git").is_empty() and OS.get_name() in ["Linux", "Windows", "macOS"]:
+			printerr("ghost/export-smoke: this build carries no git for ", Provision.platform_key())
+			get_tree().quit(1)
+			return
+		if not Provision.bundled("git").is_empty():
+			var took := Provision.take_bundled("git", PackedStringArray(["git"]), Deps.platform() == "windows")
+			Deps.forget_all()
+			var git_says: String = await Git.proof(ProjectSettings.globalize_path("user://cache/git_proof")) if bool(took["ok"]) \
+				else String(took["error"])
+			if not git_says.is_empty():
+				printerr("ghost/export-smoke: the git it carries does not work here: ", git_says)
+				get_tree().quit(1)
+				return
 		var feedback_probe: Node = _script(FEEDBACK).new()
 		var feedback_dir := String(feedback_probe.get(&"dir"))
 		feedback_probe.free()
@@ -181,6 +195,10 @@ func _ready() -> void:
 	#ordinary launch runs in the background). Exits non-zero if anything asked for could not be had.
 	if args.has("--provision"):
 		_provision(_arg_value(args, "--provision"))
+		return
+	#`--bring-home <file or folder>`: notes kept elsewhere copied into the notes folder with all they have, then exit.
+	if args.has("--bring-home"):
+		get_tree().quit(await NoteHome.run_cli(_arg_value(args, "--bring-home")))
 		return
 	#`--episode-check <dir>`: print what is wrong with an episode as it stands, then exit; non-zero when
 	#anything is.
@@ -273,6 +291,8 @@ func _ready() -> void:
 	add_child(_script(SHOWCASE).new())
 	add_child(_script(AUTO_DOCS).new())
 	Spectrum.song_finished.connect(_on_song_finished)
+	#every save kept from here on ([History]), what was kept before moved in the first time
+	History.begin()
 	_adopt_old_episodes()
 	#each note's format, moved once into its `format:` block
 	_adopt_old_media()
@@ -492,6 +512,7 @@ func note_moved(from: String, to: String) -> String:
 		_chrome.set_note(_note, open_file)
 	var kept := ""
 	var may := not Settings.is_read_only()
+	History.moved(from, to)
 	for why: Variant in [_script(NOTE_SKETCHES).call("carry", from, to, may),
 			_script(NOTE_UPLOAD).call("carry", from, to, may)]:
 		if not String(why).is_empty():
@@ -1070,6 +1091,7 @@ func _shutdown() -> void:
 	#This function is the single funnel for both ways out (the close request and Escape, which raises no
 	#WM_CLOSE_REQUEST). `Subprocess` also binds each child to this process in the kernel, which covers a
 	#ghost killed from outside.
+	History.leave()
 	Subprocess.reap_all()
 	#Likewise the --live-tap recording: Spectrum writes it in _exit_tree, which the hard exit never reaches.
 	Spectrum._write_tap()

@@ -263,6 +263,22 @@ A KEY THAT REACHES THE DISK OR SEEDS A DRAW IS FROZEN: a salt, a scene's file na
 
 Owned by [`Roll`](../src/core/roll.gd). Held by nothing yet: review keeps it.
 
+### 31. Every save is kept
+
+What a person or an agent wrote cannot be made again, and what was made from it can: so each save of a source is kept for good, and nothing else is.
+
+EVERY SAVE IS A COMMIT IN GHOST'S OWN REPOSITORY (`History`, found by the write itself: `Files.landed`), NONE EVER REWRITTEN; entries are how it is shown (`HistoryRoll.roll`). A new kind of text an agent or a person writes under `user://` is a pattern in `HistorySources.WHAT`, or it is not kept; a picture, a take, a run's log and a token never are. A repository a person keeps is read and never written, a push never forced (`HistoryBackup`), a file gone from the disk never taken out, and what is put back is a save like any other. Git is run by `Git` alone, over a repository it names, with none of the person's own settings.
+
+Owned by [`History`](../src/note/history.gd), [`HistorySources`](../src/note/history_sources.gd), [`HistoryRoll`](../src/note/history_roll.gd), [`HistoryBackup`](../src/note/history_backup.gd), [`Git`](../src/platform/git.gd). Held by [history_check.gd](../tests/note/history_check.gd), [history_backup_check.gd](../tests/note/history_backup_check.gd), [history_sources_unit.gd](../tests/note/history_sources_unit.gd), [git_check.gd](../tests/platform/git_check.gd).
+
+### 32. Text is kept one way on every machine
+
+A note written on Windows and read on Linux is the same note: one saved the same is no change, and a diff shows words, never line ends.
+
+UTF-8 with no byte-order mark, each line ended by LF alone (`Files.plain`, which every `write_text` goes through), in the tree as in `user://` (`.gitattributes`). What another program wrote otherwise is read as it is and kept plain.
+
+Owned by [`Files`](../src/core/files.gd). Held by [files_check.gd](../tests/core/files_check.gd).
+
 ## Rules by part
 
 ### Table
@@ -345,9 +361,9 @@ Owned by [`PropsCard`](../src/ui/props_card.gd), [`PropViewer`](../src/ui/prop_v
 
 ### Surfaces
 
-an ornament or a texture is an agent's shader code (`Ornaments`); every material has a surface.
+an ornament or a texture is an agent's shader code (`Ornaments`); every material has a surface; NOTHING DRAWN IN A SHADER IS NARROWER THAN A PIXEL - an edge, a wall or a line is widened by the pixel's footprint (`aa`), a step of no width breaks into dashes that crawl as the camera drifts and reads as two surfaces fighting for one depth; a lattice is counted in whole numbers, or its noise cracks along its cells.
 
-Owned by [`Ornaments`](../src/world/ornaments.gd). 
+Owned by [`Ornaments`](../src/world/ornaments.gd), [`Tables`](../src/world/tables.gd). Held by [surface_still_check.gd](../tests/world/surface_still_check.gd).
 
 ### Pipeline
 

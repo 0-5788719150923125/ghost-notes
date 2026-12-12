@@ -225,12 +225,13 @@ vec4 pattern_at(vec2 p, float aa, float lod) {
 		vec2 d = vec2(q.x + q.y, q.x - q.y) / (s * 1.41421);
 		int k = int(floor(d.x) + floor(d.y));
 		vec2 f = fract(d) - 0.5;
-		float edge = (0.5 - max(abs(f.x), abs(f.y))) * s * 1.41421;
-		// the lozenge over the nearest edge: the two meet there halfway between them
-		int over = k + ((abs(f.x) > abs(f.y) ? f.x : f.y) > 0.0 ? 1 : -1);
-		float own = 0.5 + 0.5 * smoothstep(0.0, aa * 1.5, edge);
-		c = mix(pal(over), pal(k), own);
-		fig = mix(float(wrap(over) != 0), float(wrap(k) != 0), own);
+		// the lozenges over the nearest edge each way, and past the corner: they meet halfway between them
+		int kx = f.x > 0.0 ? 1 : -1;
+		int ky = f.y > 0.0 ? 1 : -1;
+		vec2 own = 0.5 + 0.5 * smoothstep(vec2(0.0), vec2(aa * 1.5), (0.5 - abs(f)) * s * 1.41421);
+		c = mix(mix(pal(k + kx + ky), pal(k + ky), own.x), mix(pal(k + kx), pal(k), own.x), own.y);
+		fig = mix(mix(float(wrap(k + kx + ky) != 0), float(wrap(k + ky) != 0), own.x),
+			mix(float(wrap(k + kx) != 0), float(wrap(k) != 0), own.x), own.y);
 	} else if (pattern == 5) {
 		// DOTS on the ground, rows set off by half
 		vec2 cell = q / s;
@@ -290,11 +291,13 @@ vec4 pattern_at(vec2 p, float aa, float lod) {
 		float x = q.x + sin(q.y / s * 1.7 + pat_seed) * s * 0.35;
 		// (the pick of threads here and the one over its nearest edge, met there as softly as a pixel)
 		vec2 pick = bands(q.y, 0.5, aa);
-		vec2 b = bands(x + (h1(pick.x) - 0.5) * s * 0.3, s, aa + s * 0.04);
-		vec2 b2 = bands(x + (h1(pick.x + 1.0) - 0.5) * s * 0.3, s, aa + s * 0.04);
+		vec2 b = bands(x + (h1(float(int(pick.x))) - 0.5) * s * 0.3, s, aa + s * 0.04);
+		// (the next pick counted in whole numbers: the hash turns on its input's last bit, and is one pick's from both sides)
+		vec2 b2 = bands(x + (h1(float(int(pick.x) + 1)) - 0.5) * s * 0.3, s, aa + s * 0.04);
 		c = mix(mix(pal(int(b.x)), pal(int(b.x) + 1), b.y), mix(pal(int(b2.x)), pal(int(b2.x) + 1), b2.y), pick.y);
-		fig = mix(mix(float(wrap(int(b.x)) != 0), float(wrap(int(b.x) + 1) != 0), b.y),
-			mix(float(wrap(int(b2.x)) != 0), float(wrap(int(b2.x) + 1) != 0), b2.y), pick.y);
+		// (dye has no thickness: a figure raised or sunk follows the stripe, never each pick's end)
+		vec2 bf = bands(x, s, aa + s * 0.04);
+		fig = mix(float(wrap(int(bf.x)) != 0), float(wrap(int(bf.x) + 1) != 0), bf.y);
 	} else if (pattern == 9) {
 		// THE PAINTING
 		if (has_painting > 0.5) {
@@ -328,9 +331,9 @@ float border_at(float hem, float aa) {
 // stitched quilting, buttoned tufts, the painting's own detail
 float shaped(vec2 p, float aa, float lod, float hem) {
 	if (relief == 2 || relief == 3) {
-		// the figures with sloped walls, as wide as they are deep (to a millimeter and a half), never a cliff a pixel wide: a wall
+		// the figures with sloped walls, half as wide again as they are deep (to two millimeters), never a cliff a pixel wide: a wall
 		// steeper than the eye looks down at it hides itself, and its edge is a stair
-		float wall = max(aa * 1.5, clamp(relief_depth * 0.1, 0.08, 0.15));
+		float wall = max(aa * 1.5, clamp(relief_depth * 0.15, 0.08, 0.2));
 		vec4 pt = pattern_at(p, wall, lod);
 		float fig = max(pt.a, border_at(hem, wall));
 		return relief == 2 ? fig - 1.0 : -fig;

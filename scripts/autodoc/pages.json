@@ -9,6 +9,21 @@
 		]
 	},
 	{
+		"page": "history",
+		"subsystem": true,
+		"title": "Version control",
+		"line": "every save of every note, script and thing kept for good in a git repository of Ghost Notes' own, with no commands to learn: what changed word by word, any passage put back, and a backup to a private repository or a folder that a whole library can be made again from. A git comes with every desktop build.",
+		"sections": [
+			{"doc": "History"},
+			{"title": "What is kept", "doc": "HistorySources"},
+			{"title": "As it is shown", "doc": "HistoryRoll"},
+			{"title": "Seen and put back", "doc": "HistoryWindow"},
+			{"title": "Backup, and back from one", "doc": "HistoryBackup"},
+			{"title": "What was kept before", "doc": "HistoryImport"},
+			{"title": "The git it runs", "doc": "Git"}
+		]
+	},
+	{
 		"page": "components",
 		"title": "Components",
 		"line": "what a note can carry, the room each part takes, which panel runs it, and what each part asks of the platform.",
@@ -30,6 +45,7 @@
 		"page": "formats",
 		"title": "Formats: what carries the show",
 		"line": "what a note is shown in.",
+		"counts": [["data/formats/*.json", "formats"]],
 		"sections": [
 			{"source": "formats"}
 		]
@@ -86,6 +102,22 @@
 		]
 	},
 	{
+		"page": "storyboard",
+		"title": "Storyboards: a show written down",
+		"line": "a show as data: its entries, how each is timed, the camera over it and what is on its stage - written by a person, drawn from the seed or made by agents, and edited from beside Play.",
+		"counts": [["Storyboard.ENTRY", "settings an entry"], ["Ease.KINDS", "eases"]],
+		"sections": [
+			{"doc": "Storyboard"},
+			{"title": "An entry", "rows": "Storyboard.ENTRY"},
+			{"title": "How long it stays", "rows": "Storyboard.TIMINGS"},
+			{"title": "The camera", "rows": "Storyboard.CAMERA"},
+			{"title": "Eases", "rows": "Ease.KINDS"},
+			{"title": "A note's own", "doc": "NoteStoryboard"},
+			{"title": "The document under every show", "doc": "Timeline"},
+			{"title": "A camera that follows", "doc": "CameraFollow"}
+		]
+	},
+	{
 		"page": "table",
 		"title": "Table: a show's data as rows",
 		"line": "a table show's data as rows: what a person may set of an act, a thing and a part, and every law a track may move its thing by.",
@@ -97,6 +129,24 @@
 			{"title": "A part of a thing", "rows": "TableRows.PART", "columns": [["Key", "@key"], ["In the inspector", "label"], ["Type", "type"], ["Options", "options"], ["What it is", "blurb"]]},
 			{"title": "The laws", "doc": "Motions"},
 			{"entries": "Motions.LAWS"}
+		]
+	},
+	{
+		"page": "making",
+		"title": "Making things: built, painted, sorted",
+		"line": "what hands can do to the things on a table: build one of many parts, paint its surface, dress a brush, lay out, pile and sort a group.",
+		"counts": [["Assembly.OPS", "building steps"], ["Skins.FINISHES", "finishes"], ["Skins.MANNERS", "ways a tool lays paint"], ["Bristles.KINDS", "brushes"]],
+		"sections": [
+			{"title": "Built", "doc": "Assembly"},
+			{"title": "Its steps", "rows": "Assembly.OPS"},
+			{"title": "Painted", "doc": "Skins"},
+			{"title": "Finishes", "rows": "Skins.FINISHES"},
+			{"title": "How a tool lays it on", "rows": "Skins.MANNERS"},
+			{"title": "Brushes", "doc": "Bristles"},
+			{"title": "Their kinds", "rows": "Bristles.KINDS"},
+			{"title": "A group moved by a law", "doc": "GroupLaws"},
+			{"title": "How it settles", "rows": "GroupLaws.SETTLES"},
+			{"title": "The order it goes in", "rows": "GroupLaws.ORDERS"}
 		]
 	},
 	{
@@ -171,6 +221,76 @@
 		]
 	},
 	{
+		"page": "voices",
+		"title": "Voices: who reads, and how they are made",
+		"line": "who reads a note: a local neural voice, one blended from several or taught from recordings, or the formant voice synthesized from first principles - each speaker's settings, and the room or the phone they are heard through.",
+		"counts": [["ReadingCast.SLOT_ROWS", "settings a speaker"], ["VoiceBlend.METHODS", "ways to blend"], ["VoiceFX.HEARD", "ways to be heard"]],
+		"sections": [
+			{"doc": "VoiceCard"},
+			{"title": "The cast", "doc": "ReadingCast"},
+			{"title": "A speaker's settings", "rows": "ReadingCast.SLOT_ROWS"},
+			{"title": "Blended", "doc": "VoiceBlend"},
+			{"title": "How", "rows": "VoiceBlend.METHODS"},
+			{"title": "Shaped", "rows": "VoiceBlend.SHAPES"},
+			{"title": "The formant voice", "doc": "Phonemes"},
+			{"title": "Bred in the Lab", "doc": "VoiceFishing"},
+			{"title": "Heard through", "doc": "VoiceFX"},
+			{"title": "What it is heard through", "rows": "VoiceFX.HEARD"},
+			{"title": "Its subtitles", "doc": "Subtitles"}
+		]
+	},
+	{
+		"page": "sound",
+		"title": "Sound: songs, and everything heard",
+		"line": "what a note is timed by and heard with: a song from a file, or one composed for the note from its choices and its seed, every instrument synthesized and the note's words sung - and the one mixer all of it plays through.",
+		"counts": [["Instruments.ROWS", "instruments"], ["SongParts.PARTS", "parts"], ["SongParts.PATTERNS", "patterns"], ["SongParts.PROGRESSIONS", "progressions"], ["MusicTheory.SCALES", "scales"]],
+		"sections": [
+			{"doc": "SoundCard"},
+			{"title": "Where a song comes from", "rows": "SoundCard.KINDS"},
+			{"title": "Composed", "doc": "Composer"},
+			{"title": "What a song is made of", "doc": "SongParts"},
+			{"title": "Parts", "rows": "SongParts.PARTS"},
+			{"title": "Sections", "rows": "SongParts.SECTIONS"},
+			{"title": "Progressions", "rows": "SongParts.PROGRESSIONS"},
+			{"title": "Patterns", "rows": "SongParts.PATTERNS"},
+			{"title": "Instruments", "doc": "Instruments"},
+			{"rows": "Instruments.ROWS"},
+			{"title": "Scales", "rows": "MusicTheory.SCALES"},
+			{"title": "Who sings", "doc": "Singers"},
+			{"title": "The mixer", "doc": "Mixer"},
+			{"title": "Its tracks", "rows": "Mixer.TRACKS"},
+			{"title": "Its effects", "rows": "Mixer.EFFECTS"}
+		]
+	},
+	{
+		"page": "cartoon",
+		"title": "The cartoon",
+		"line": "a story told by drawn characters in painted places: each rigged from its maker's drawing, its scenes staged and acted by agents, all of it keys a person can move.",
+		"counts": [["PuppetSheet.REGISTRY", "drawings a character"], ["CartoonKeys.PROPERTIES", "keyed properties"], ["PoseBank.FACES", "faces"]],
+		"sections": [
+			{"doc": "CartoonCard"},
+			{"title": "What its agents make", "doc": "CartoonProducer"},
+			{"title": "A character's sheet", "doc": "PuppetSheet"},
+			{"rows": "PuppetSheet.REGISTRY"},
+			{"title": "As keys", "doc": "CartoonKeys"},
+			{"title": "What is keyed", "rows": "CartoonKeys.PROPERTIES"},
+			{"title": "Faces", "rows": "PoseBank.FACES"},
+			{"title": "Mouths", "rows": "PoseBank.MOUTHS"}
+		]
+	},
+	{
+		"page": "actor",
+		"title": "The actor: a person from footage",
+		"line": "a person made from video of them, their face and their voice learned on this machine, who then reads a note in their own room.",
+		"counts": [["ActorSteps.REGISTRY", "steps"]],
+		"sections": [
+			{"doc": "ActorCard"},
+			{"title": "How one is made", "doc": "ActorSteps"},
+			{"rows": "ActorSteps.REGISTRY"},
+			{"title": "What its steps take", "rows": "ActorSteps.SETTINGS"}
+		]
+	},
+	{
 		"page": "agents",
 		"title": "Agents: who writes, paints and fixes",
 		"line": "the AI command-line tools Ghost Notes hands its words, pictures and fixes to: which does what, how each is run, and how to install one.",
@@ -180,9 +300,36 @@
 		]
 	},
 	{
+		"page": "pipeline",
+		"title": "The Pipeline: what is made for a note",
+		"line": "everything agents and tools make for a note, one list: each step kept with the versions before it, gone stale when what it was made from changes, locked, edited or made again - and the references a whole show is kept on model by.",
+		"counts": [["PipelineRow.STATES", "states"], ["References.KINDS", "kinds of reference"]],
+		"sections": [
+			{"doc": "PipelineCard"},
+			{"title": "Where a row stands", "rows": "PipelineRow.STATES"},
+			{"title": "Steps kept", "doc": "KeptSteps"},
+			{"title": "References", "doc": "References"},
+			{"title": "Their kinds", "rows": "References.KINDS"}
+		]
+	},
+	{
+		"page": "export",
+		"title": "Export and upload",
+		"line": "a show rendered to video in the background, its sound and picture checked, then sent to YouTube or TikTok with a title, a description, tags and a thumbnail.",
+		"counts": [["YouTubeCard.TARGETS", "places to upload"]],
+		"sections": [
+			{"doc": "Exporter"},
+			{"title": "The Upload card", "doc": "YouTubeCard"},
+			{"title": "YouTube", "doc": "youtube"},
+			{"title": "TikTok", "doc": "tiktok"},
+			{"title": "Signing in", "doc": "oauth"}
+		]
+	},
+	{
 		"page": "tools",
 		"title": "Tools: what an agent calls while it works",
 		"line": "the tools Ghost Notes serves an agent while it works, each a row: what it is, when it is offered and what it changes.",
+		"counts": [[["TextTools.TOOLS", "SoundTools.TOOLS", "DeliveryTools.TOOLS", "EnvironmentSoundTools.TOOLS", "OrnamentTools.TOOLS", "SetDresserTools.TOOLS", "PuppeteerTools.TOOLS", "ModelTools.TOOLS", "DecoratorTools.TOOLS", "PainterTools.TOOLS", "SolverTools.TOOLS", "GamePrepTools.TOOLS", "GameTools.TOOLS", "DioramaTools.TOOLS", "PopupTools.TOOLS", "RiggerTools.TOOLS", "SurveyorTools.TOOLS"], "tools"]],
 		"sections": [
 			{"doc": "AgentToolset"},
 			{"title": "What a tool changes", "rows": "AgentToolset.WRITES"},
@@ -223,12 +370,22 @@
 		]
 	},
 	{
-		"page": "environment",
+		"page": "setup",
 		"subsystem": true,
-		"title": "The environment",
+		"title": "Setup",
 		"line": "what Ghost Notes installs itself, and the few programs that stay the machine's.",
 		"sections": [
-			{"source": "environment"}
+			{"source": "setup"}
+		]
+	},
+	{
+		"page": "feedback",
+		"subsystem": true,
+		"title": "Feedback and the Assistant",
+		"line": "a report written on what is playing, with its picture and everything needed to reproduce it, browsed in the app and, where you choose, handed to an agent that fixes it.",
+		"sections": [
+			{"doc": "FeedbackConsole"},
+			{"title": "The Assistant", "doc": "Assistant"}
 		]
 	},
 	{

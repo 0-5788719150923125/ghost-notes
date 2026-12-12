@@ -34,7 +34,8 @@ enum { KIND_TOOL, KIND_MANAGED, KIND_FETCHED }
 ## where each machine's build comes from (`*` is every machine), in a form [Provision] reads. A row
 ## with `tree` is a whole distribution, unpacked as it ships (a TeX, a Lean toolchain), its
 ## programs found by name in a `bin` folder inside it; any other row is a few programs lifted out.
-## Only `uv`, FFmpeg and Python are fetched at launch ([constant Provisioner.BOOT]); the rest the
+## A `bundled` row's program is carried by every desktop build too ([method Provision.bundled]).
+## Only `uv`, FFmpeg, Git and Python are fetched at launch ([constant Provisioner.BOOT]); the rest the
 ## first time a feature asks.
 const FETCHED := [
 	{
@@ -73,6 +74,36 @@ const FETCHED := [
 			+ "feature's packages, from its own cache. The newest release, from PyPI.",
 		"sources": {"*": {"via": "pypi", "package": "uv"}},
 		"site": "https://docs.astral.sh/uv/",
+	},
+	{
+		"key": "git",
+		"name": "Git",
+		"kind": KIND_FETCHED,
+		"provides": ["git"],
+		"tree": true,
+		"bundled": true,
+		"version_args": ["--version"],
+		"tier": TIER_FEATURE,
+		"size": "~45 MB (~65 MB on a Mac)",
+		"used_for": "Keeps the history: every save of your notes, scripts and things, in a repository of "
+			+ "Ghost Notes' own, and its backup. GitHub Desktop's standalone build, its newest release; every "
+			+ "desktop build of Ghost Notes carries one, so it is there with no network. Lake, Lean's build "
+			+ "tool, fetches with it too.",
+		"sources": {
+			"linux-x86_64": {"via": "github", "repo": "desktop/dugite-native",
+				"asset": "^dugite-native-v([0-9.]+)-[0-9a-f]+-ubuntu-x64\\.tar\\.gz$"},
+			"linux-arm64": {"via": "github", "repo": "desktop/dugite-native",
+				"asset": "^dugite-native-v([0-9.]+)-[0-9a-f]+-ubuntu-arm64\\.tar\\.gz$"},
+			"macos-arm64": {"via": "github", "repo": "desktop/dugite-native",
+				"asset": "^dugite-native-v([0-9.]+)-[0-9a-f]+-macOS-arm64\\.tar\\.gz$"},
+			"macos-x86_64": {"via": "github", "repo": "desktop/dugite-native",
+				"asset": "^dugite-native-v([0-9.]+)-[0-9a-f]+-macOS-x64\\.tar\\.gz$"},
+			"windows-x86_64": {"via": "github", "repo": "desktop/dugite-native",
+				"asset": "^dugite-native-v([0-9.]+)-[0-9a-f]+-windows-x64\\.tar\\.gz$"},
+			"windows-arm64": {"via": "github", "repo": "desktop/dugite-native",
+				"asset": "^dugite-native-v([0-9.]+)-[0-9a-f]+-windows-arm64\\.tar\\.gz$"},
+		},
+		"site": "https://github.com/desktop/dugite-native",
 	},
 	{
 		"key": "tex",
@@ -474,22 +505,6 @@ const TOOLS := [
 			"linux": "sudo pacman -S xorg-server-xvfb   ·   sudo apt install xvfb   ·   sudo dnf install xorg-x11-server-Xvfb",
 		},
 		"site": "https://www.x.org/",
-	},
-	{
-		"key": "git",
-		"name": "Git",
-		"bins": ["git"],
-		"version_args": ["--version"],
-		"tier": TIER_FEATURE,
-		"used_for": "Lake, Lean's build tool, fetches Mathlib and the Lean REPL with it when the "
-			+ "Lean workbench is built. Every developer machine has it; ghost does not "
-			+ "fetch its own.",
-		"install": {
-			"linux": "sudo pacman -S git   ·   sudo apt install git   ·   sudo dnf install git",
-			"macos": "xcode-select --install   (or: brew install git)",
-			"windows": "winget install Git.Git",
-		},
-		"site": "https://git-scm.com/downloads",
 	},
 	{
 		"key": "curl",

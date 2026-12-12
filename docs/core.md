@@ -5,7 +5,7 @@
 
 `src/core/` is the bottom of the stack: it names nothing above it, so it is read without knowing anything else. Everything else is data, a facet's one implementation, or a named primitive built on it ([next/small_core.md](../next/small_core.md)).
 
-24 scripts, 6,132 lines; the aim is under 5,000, 1,132 over it.
+24 scripts, 6,150 lines; the aim is under 5,000, 1,150 over it.
 
 | script | lines | what it is |
 | --- | --- | --- |
@@ -17,9 +17,9 @@
 | [`Defaults`](#defaults) | 186 | what a note's blocks hold where they say nothing, pinned by version (next/small_core.md, "What a note stores", point 5). A note names the snapshot it was made with in one line of its `ghost:` block (`defaults: <hash>`, `KEY`): as the note is read its snapshot's values are laid under what ... |
 | [`Facets`](#facets) | 261 | what a thing carries beside what it is (next/small_core.md, "Property and facet"): a light, a sound of its own. Each is a file in `data/facets/` (`<key>.json`: `{label, blurb, properties}`), each property a typed row (`Types`) with its own label, blurb and bounds, and `when` where only a thing that ... |
 | [`FeedbackFile`](#feedbackfile) | 95 | the one writer of feedback records: `NNNN.json` (the record, its `query` the words) and its pictures (`NNNN.png`, then `NNNN.2.png`...) in `res://feedback/` in the editor, `user://feedback/` in an exported app (`dir`). The feedback console writes what a person says through it, and an agent's ... |
-| [`Files`](#files) | 454 | THE ONE PLACE A FILE IS WRITTEN. What is kept on the disk is written whole or not at all: made in a part beside it, its own to this process and this write, then moved into place (`write_text`, `write_json`, `write_bytes`, `write_with`, `write_private`, [method ... |
+| [`Files`](#files) | 470 | THE ONE PLACE A FILE IS WRITTEN. What is kept on the disk is written whole or not at all: made in a part beside it, its own to this process and this write, then moved into place (`write_text`, `write_json`, `write_bytes`, `write_with`, `write_private`, [method ... |
 | [`Formula`](#formula) | 338 | a number an agent writes as arithmetic: anywhere a motion law takes a number (`Motions`), it may take a formula of the act's time instead - `"90 + 30 * sin(tau * t / 1.5)"` - read here. |
-| [`FrontMatter`](#frontmatter) | 426 | YAML frontmatter on a Markdown document, read and (carefully) written. |
+| [`FrontMatter`](#frontmatter) | 428 | YAML frontmatter on a Markdown document, read and (carefully) written. |
 | [`HttpWire`](#httpwire) | 118 | a local server's wire, pure: an HTTP request read out of the bytes come so far (`parse_request`), the response that goes back (`http_response`), whether a page's origin is this machine (`local_origin`), and JSON-RPC's envelopes (`rpc_result`, `rpc_error`, [method ... |
 | [`ImageHeader`](#imageheader) | 64 | a picture file's size read from its header alone, never decoding it: PNG, JPEG and WebP. What lays pictures out asks it, so a layout of many pictures never waits for every one to be read (`BookPagesPart`). |
 | [`JsonLayout`](#jsonlayout) | 91 | JSON written in data/'s layout (scripts/autodoc/data_layout.py): a value on one line where the line fits `WIDTH` columns (a tab counted as four); else its members packed onto lines of WIDTH, the first on its opening line and the rest a tab deeper, an object or a list of lists starting a ... |
@@ -136,15 +136,17 @@ Offers `feed`, `dir`, `writable`, `write`, `next_index`, `pictures_of`.
 
 ## Files
 
-[`src/core/files.gd`](../src/core/files.gd), 454 lines.
+[`src/core/files.gd`](../src/core/files.gd), 470 lines.
 
 Files - THE ONE PLACE A FILE IS WRITTEN. What is kept on the disk is written whole or not at all: made in a part beside it, its own to this process and this write, then moved into place (`write_text`, `write_json`, `write_bytes`, `write_with`, `write_private`, `save_image`, `save_wav`, `save_config`, `copy`; `put_in_place` for a part another program wrote), so a crash mid-write never leaves half a file where a whole one was, and two writers never share a part. What is written as it goes - a log, a stream a program reads while it grows, a file appended to - is opened by `stream`, and a file changed where it stands (a header written last) by `patch`. `docs.py --check` fails a file opened for writing, a picture, a sound or a config saved, a file copied, or a part moved into place anywhere else. A path may be `user://`, `res://` or absolute. Since every write lands here, so does knowing when a file read often must be read again (`held`).
+
+TEXT IS KEPT ONE WAY ON EVERY MACHINE (`plain`): UTF-8 with no byte-order mark, each line ended by LF alone. Whoever wants to know of each file written, whatever wrote it, is told through `landed` (the history, `History`).
 
 IT IS THE ONE PLACE A FILE IS TAKEN AWAY too (`remove`, `remove_tree`, `trash`; `docs.py --check` fails `DirAccess.remove_absolute` or `OS.move_to_trash` anywhere else), so one guard says what never goes (`unremovable`): the root of anything, and in a test's launch whatever is not the test's own.
 
 Test: tests/core/files_check.gd.
 
-Offers `note_folder`, `held`, `settings`, `authors_writable`, `write_text`, `write_private`, `write_json`, `write_bytes`, `write_with`, `save_image`, `save_wav`, `copy`, `save_config`, `put_in_place`, `part_of`, `stream`, `patch`, `remove`, `remove_tree`, `move`, `trash`, `unremovable`, `is_probe_launch`, `size_of`, `entries`, `entries_held`.
+Offers `note_folder`, `held`, `settings`, `authors_writable`, `plain`, `write_text`, `write_private`, `write_json`, `write_bytes`, `write_with`, `save_image`, `save_wav`, `copy`, `save_config`, `put_in_place`, `part_of`, `stream`, `patch`, `remove`, `remove_tree`, `move`, `trash`, `unremovable`, `is_probe_launch`, `size_of`, `entries`, `entries_held`.
 
 ## Formula
 
@@ -160,7 +162,7 @@ Offers `names_in`, `compile`, `run`, `noise2`, `noise1`.
 
 ## FrontMatter
 
-[`src/core/front_matter.gd`](../src/core/front_matter.gd), 426 lines.
+[`src/core/front_matter.gd`](../src/core/front_matter.gd), 428 lines.
 
 FrontMatter - YAML frontmatter on a Markdown document, read and (carefully) written.
 
@@ -173,6 +175,8 @@ The voice: ghost writes every dial (reader, tone, room, the cast of a multi-spea
 The write is the dangerous half, because the file is the author's work and often open in their editor at the same time. Four rules, enforced in `write_block` for the voice and mirrored in `write_body` for the words written in ghost's own editor:
 
 1. Never from a cache: the file is re-read from disk immediately before the edit. 2. One key, textually: line surgery on our own top-level key; nothing else in the frontmatter is re-serialized, so a comment, quoting style, key order or unparseable construct survives. 3. Verify before committing: `_verify` re-splits the proposed text and requires the body to be byte-identical and every foreign frontmatter line unchanged; a mismatch aborts with an error. 4. Atomic: the new text goes to a sibling temp file, is read back, then renamed over the original.
+
+A document is read however its lines end, and written with LF alone, as all text is (`Files.plain`).
 
 Nothing here touches the scene tree, so `tests/note/doc_source_unit.gd` holds all of it headless.
 

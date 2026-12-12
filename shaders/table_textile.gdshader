@@ -51,8 +51,9 @@ float lace_holes(vec2 p, float aa, float hem) {
 	float d = length(l);
 	float w = aa / 1.1;
 	float hole = 1.0 - smoothstep(0.2 - w, 0.24 + w, d);
+	// (the small ones, finer than a pixel can hold, at their own mean)
 	float ring = smoothstep(0.32 - w, 0.34 + w, d) * (1.0 - smoothstep(0.38 - w, 0.4 + w, d))
-		* half_on(atan(l.y, l.x) * 1.91, 1.91 * w / max(d, 0.05));
+		* mix(half_on(atan(l.y, l.x) * 1.91, 1.91 * w / max(d, 0.05)), 0.5, smoothstep(0.02, 0.04, w));
 	return max(hole, ring) * smoothstep(1.2, 2.0, hem);
 }
 

@@ -69,7 +69,8 @@ func take() -> String:
 
 
 ## The episode's steps as they stood before, to be put back (the Body card's Restore, Ctrl+Z): newest first,
-## `[{at (unix seconds), said, key, id}]` (`id` the version's own, the same while it is kept) - none for an episode that keeps
+## `[{at (unix seconds), said, key, id, text?}]` (`id` the version's own, the same while it is kept; `text` one that is words,
+## which the history has too) - none for an episode that keeps
 ## no versions.
 func versions() -> Array:
 	return []
@@ -78,6 +79,12 @@ func versions() -> Array:
 ## Version [param key] (from [method versions]) put back: what stands now goes a version back in its place. "" done, else why not.
 func put_back(_key: Variant) -> String:
 	return "nothing here keeps versions"
+
+
+## The episode's file [param file] (its name in [method folder]) made to say [param text] again, as the history has it
+## ([HistoryWindow]). "" done, else why not.
+func put_text(_file: String, _text: String) -> String:
+	return "nothing here can be put back"
 
 ## [param steps] of the episode made by its maker alone, made again where [param again]: a card asking for a step it shows
 ## ([ReferenceCard]'s Write from the guide). "" once asked, else why not.

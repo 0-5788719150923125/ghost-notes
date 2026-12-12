@@ -5,51 +5,64 @@ Generated from the source of record (doc comments, registries, the scene roster)
 
 ## Feature registries
 
-- [Components](components.md) (20 components, 4 workspaces) - what a note can carry, the room each part takes, which panel runs it, and what each part asks of the platform.
-- [Scene catalog](scenes.md) (71 entries) - the visualizer scenes in the rotation, each from its own doc comment.
-- [Formats](formats.md) () - what a note is shown in.
-- [Format parts](parts.md) (59 parts) - what a format's definition is made of, by key, and each part's settings.
-- [Filters](filters.md) (9 filters, 3 tonemappers) - the post-process over the whole picture, and the tonemappers a 3D set's light is shown through.
-- [Layers](layers.md) (23 layers) - the visual components scenes compose - weather, skies, atmosphere.
-- [Forces](forces.md) (8 forces) - the physics primitives particles compose.
-- [Stage](stage.md) (5 actors, 36 verbs) - what a storyboard's `stage` entries are made of.
-- [Table](table.md) (18 laws) - a table show's data as rows: what a person may set of an act, a thing and a part, and every law a track may move its thing by.
-- [Props and the library](props.md) (22 shapes, 18 materials, 48 roles) - the library of props and voices, the Dex, the Props card, roles any make can play, refining a prop into versions, and what every prop is made of.
-- [The Environment](surroundings.md) (23 kinds, 6 lights) - what is round the scene a note is shown in, a list of elements: its light, shafts through its haze, what drifts in its air, what is heard - each with properties a person sets or Roll draws - and how strongly each lit thing shines.
-- [Masking](masking.md) (21 effects) - the video effects editor: its model, its effects and its headless tools.
-- [Writing a script](script.md) (99 marks) - every mark a script may carry - the script editor's palette.
-- [Delivery](delivery.md) (129 deliveries, 17 acts) - how a script says its words are said: expressions, axes, ramps, shapes and word acts, on words, stretches and paragraphs.
+- [Actor](actor.md) (28 steps) - a person made from video of them, their face and their voice learned on this machine, who then reads a note in their own room.
 - [Agents](agents.md) (4 writers, 3 painters, 3 assistants) - the AI command-line tools Ghost Notes hands its words, pictures and fixes to: which does what, how each is run, and how to install one.
-- [Tools](tools.md) () - the tools Ghost Notes serves an agent while it works, each a row: what it is, when it is offered and what it changes.
+- [Cartoon](cartoon.md) (13 drawings a character, 17 keyed properties, 9 faces) - a story told by drawn characters in painted places: each rigged from its maker's drawing, its scenes staged and acted by agents, all of it keys a person can move.
+- [Components](components.md) (20 components, 4 workspaces) - what a note can carry, the room each part takes, which panel runs it, and what each part asks of the platform.
+- [Delivery](delivery.md) (129 deliveries, 17 acts) - how a script says its words are said: expressions, axes, ramps, shapes and word acts, on words, stretches and paragraphs.
+- [Environment](surroundings.md) (23 kinds, 6 lights) - what is round the scene a note is shown in, a list of elements: its light, shafts through its haze, what drifts in its air, what is heard - each with properties a person sets or Roll draws - and how strongly each lit thing shines.
+- [Export and upload](export.md) (2 places to upload) - a show rendered to video in the background, its sound and picture checked, then sent to YouTube or TikTok with a title, a description, tags and a thumbnail.
+- [Filters](filters.md) (9 filters, 3 tonemappers) - the post-process over the whole picture, and the tonemappers a 3D set's light is shown through.
+- [Forces](forces.md) (8 forces) - the physics primitives particles compose.
+- [Format parts](parts.md) (59 parts) - what a format's definition is made of, by key, and each part's settings.
+- [Formats](formats.md) (15 formats) - what a note is shown in.
+- [Layers](layers.md) (23 layers) - the visual components scenes compose - weather, skies, atmosphere.
+- [Making things](making.md) (14 building steps, 7 finishes, 9 ways a tool lays paint, 6 brushes) - what hands can do to the things on a table: build one of many parts, paint its surface, dress a brush, lay out, pile and sort a group.
+- [Masking](masking.md) (21 effects) - the video effects editor: its model, its effects and its headless tools.
+- [Pipeline](pipeline.md) (9 states, 5 kinds of reference) - everything agents and tools make for a note, one list: each step kept with the versions before it, gone stale when what it was made from changes, locked, edited or made again - and the references a whole show is kept on model by.
+- [Props and the library](props.md) (22 shapes, 18 materials, 48 roles) - the library of props and voices, the Dex, the Props card, roles any make can play, refining a prop into versions, and what every prop is made of.
+- [Scene catalog](scenes.md) (71 entries) - the visualizer scenes in the rotation, each from its own doc comment.
+- [Sound](sound.md) (40 instruments, 8 parts, 62 patterns, 19 progressions, 9 scales) - what a note is timed by and heard with: a song from a file, or one composed for the note from its choices and its seed, every instrument synthesized and the note's words sung - and the one mixer all of it plays through.
+- [Stage](stage.md) (5 actors, 36 verbs) - what a storyboard's `stage` entries are made of.
+- [Storyboards](storyboard.md) (6 settings an entry, 11 eases) - a show as data: its entries, how each is timed, the camera over it and what is on its stage - written by a person, drawn from the seed or made by agents, and edited from beside Play.
+- [Table](table.md) (18 laws) - a table show's data as rows: what a person may set of an act, a thing and a part, and every law a track may move its thing by.
+- [Tools](tools.md) (83 tools) - the tools Ghost Notes serves an agent while it works, each a row: what it is, when it is offered and what it changes.
+- [Voices](voices.md) (21 settings a speaker, 5 ways to blend, 7 ways to be heard) - who reads a note: a local neural voice, one blended from several or taught from recordings, or the formant voice synthesized from first principles - each speaker's settings, and the room or the phone they are heard through.
+- [Writing a script](script.md) (99 marks) - every mark a script may carry - the script editor's palette.
 
 ## Subsystems
 
-- [Design](design.md) - the rules Ghost Notes is built by, each with why, the parts that own it and what holds it - a docs.py check or a test (`scripts/check.sh`); one nothing holds yet says so. Then each part's rules, and where each area of the code lives with its traps.
-- [The environment](environment.md) - what Ghost Notes installs itself, and the few programs that stay the machine's.
-- [The structure](structure.md) - `src/` as a stack of folders: what each is, what it names, and what still points up.
-- [The data](data.md) - Every kind of data the one loader reads, each from its schema: where its files are, why it is data, every field.
-- [The core](core.md) - `src/core/` on one page: each script's header and what it offers, and its lines against the aim.
 - [CLI flags](cli.md) - every command-line flag.
+- [Core](core.md) - `src/core/` on one page: each script's header and what it offers, and its lines against the aim.
+- [Data](data.md) - Every kind of data the one loader reads, each from its schema: where its files are, why it is data, every field.
+- [Design](design.md) - the rules Ghost Notes is built by, each with why, the parts that own it and what holds it - a docs.py check or a test (`scripts/check.sh`); one nothing holds yet says so. Then each part's rules, and where each area of the code lives with its traps.
+- [Feedback and the Assistant](feedback.md) - a report written on what is playing, with its picture and everything needed to reproduce it, browsed in the app and, where you choose, handed to an agent that fixes it.
+- [Setup](setup.md) - what Ghost Notes installs itself, and the few programs that stay the machine's.
+- [Structure](structure.md) - `src/` as a stack of folders: what each is, what it names, and what still points up.
+- [Version control](history.md) - every save of every note, script and thing kept for good in a git repository of Ghost Notes' own, with no commands to learn: what changed word by word, any passage put back, and a backup to a private repository or a folder that a whole library can be made again from. A git comes with every desktop build.
 
 ## Directory layout
 
-- **[`project.godot`](../project.godot)** - Godot 4.7 project; autoloads `Settings`, `Boot`, `Spectrum`, `Director`, `Provisioner`; `scenes/main.tscn` is the entry scene.
-- **[`scenes/`](../scenes/)** - The Godot entry scene (`main.tscn`). Everything else is code-built.
-- **[`src/`](../src/)** - All GDScript, in one level of folders that are a stack: a script names its own folder and the ones below. [docs/structure.md](../docs/structure.md) is the stack; [docs/index.md](../docs/index.md) has every script.
-- **[`src/legacy/scenes/`](../src/legacy/scenes/)** - The visualizer scene catalog - one class per scene. See [docs/scenes.md](../docs/scenes.md).
-- **[`src/format/`](../src/format/)** - The formats - what a note is shown in. See [docs/formats.md](../docs/formats.md).
-- **[`shaders/`](../shaders/)** - The GPU shaders: the Look, every Masking effect, the card table and a few scenes.
-- **[`data/`](../data/)** - Data the code reads - pronunciation (CMUdict, `english.yml`), the LibriTTS speaker table, the README's animation (`showcase.json`, a storyboard) - each license beside its file.
+- **`audio/`** - Drop a `song.wav` here to bundle one (runtime, git-ignored); or use `--audio`.
+- **[`data/`](../data/)** - Data the code reads - formats, sets, figures, sounds and settings as rows, pronunciation (CMUdict, `english.yml`), the LibriTTS speaker table, the README's animation (`showcase.json`, a storyboard) - each license beside its file.
+- **`dist/`** - Build artifacts and the tests' logs (runtime, git-ignored).
+- **[`docs/`](../docs/)** - Generated documentation. Regenerate with `python docs.py`; do not edit by hand.
+- **`feedback/`** - Feedback console output: `NNNN.json` + `NNNN.png` per report (runtime, git-ignored).
 - **[`fonts/`](../fonts/)** - Faces the media draw with: the notebook's handwriting and the card table's lettering.
 - **[`hosts/`](../hosts/)** - The Python hosts ghost spawns, each in an environment of its own the Provisioner builds (`src/platform/deps.gd`): `voice/` the neural voice, `face/` Masking's face and body pre-passes, `capture/` the tablet's page capture. Kept out of the exported .pck.
-- **[`scripts/`](../scripts/)** - Build and check scripts: `scripts/check.sh` runs every test (`--gpu` adds the ones that need a real renderer), `scripts/build.sh` exports a target into `dist/`.
-- **[`tests/`](../tests/)** - The tests (`*_check.gd`) and probes (`*_probe.gd`), in folders that mirror `src/` (a test lives with what it holds), and their runners and fixtures at the top; `scripts/check.sh` runs them all, and `--for` the ones a change can reach.
-- **[`docs/`](../docs/)** - Generated documentation. Regenerate with `python docs.py`; do not edit by hand.
-- **[`next/`](../next/)** - Where Ghost Notes is going: [roadmap.md](../next/roadmap.md), one line a part, and a note for each piece of work still under way.
 - **`masks/`** - Saved Masking sessions, one directory per source video (runtime, git-ignored).
-- **`feedback/`** - Feedback console output: `NNNN.json` + `NNNN.png` per report (runtime, git-ignored).
-- **`dist/`** - Build artifacts and the tests' logs (runtime, git-ignored).
-- **`audio/`** - Drop a `song.wav` here to bundle one (runtime, git-ignored); or use `--audio`.
+- **[`next/`](../next/)** - Where Ghost Notes is going: [roadmap.md](../next/roadmap.md), one line a part, and a note for each piece of work still under way.
+- **[`rules/`](../rules/)** - Every word an agent is told, in Markdown: what each writer, painter and designer is asked, and its tools' words.
+- **[`scenes/`](../scenes/)** - The Godot entry scene (`main.tscn`). Everything else is code-built.
+- **[`scripts/`](../scripts/)** - Build and check scripts: `scripts/check.sh` runs every test (`--gpu` adds the ones that need a real renderer), `scripts/build.sh` exports a target into `dist/`.
+- **[`shaders/`](../shaders/)** - The GPU shaders: the Look, every Masking effect, the card table and a few scenes.
+- **[`src/`](../src/)** - All GDScript, in one level of folders that are a stack: a script names its own folder and the ones below. [docs/structure.md](../docs/structure.md) is the stack; [docs/index.md](../docs/index.md) has every script.
+- **[`src/format/`](../src/format/)** - The formats - what a note is shown in. See [docs/formats.md](../docs/formats.md).
+- **[`src/legacy/scenes/`](../src/legacy/scenes/)** - The visualizer scene catalog - one class per scene. See [docs/scenes.md](../docs/scenes.md).
+- **[`tests/`](../tests/)** - The tests (`*_check.gd`) and probes (`*_probe.gd`), in folders that mirror `src/` (a test lives with what it holds), and their runners and fixtures at the top; `scripts/check.sh` runs them all, and `--for` the ones a change can reach.
+- **[`docs.py`](../docs.py)** - Writes `docs/` and this README's lists from the code; `--check` says what is wrong and writes nothing.
+- **[`export_presets.cfg`](../export_presets.cfg)** - The builds `scripts/build.sh` makes: Linux, Windows, macOS and Android, and what each carries.
+- **[`project.godot`](../project.godot)** - Godot 4.7 project; autoloads `Settings`, `Boot`, `Spectrum`, `Director`, `Provisioner`; `scenes/main.tscn` is the entry scene.
 
 ## Script map
 
@@ -96,6 +109,7 @@ The machine under Ghost Notes: the one owner of its settings file, the earliest 
 - [`capabilities.gd`](../src/platform/capabilities.gd) **Capabilities** - what this platform can do, and what is ready now
 - [`deps.gd`](../src/platform/deps.gd) **Deps** - every external program and environment ghost uses, in one place
 - [`file_watch.gd`](../src/platform/file_watch.gd) **FileWatch** - the one place a file changing on the disk is noticed
+- [`git.gd`](../src/platform/git.gd) **Git** - the git ghost runs, over a repository of its own
 - [`library.gd`](../src/platform/library.gd) **Library** - what a person keeps to use on every note
 - [`provision.gd`](../src/platform/provision.gd) **Provision** - what ghost installs for itself, and the one door every feature asks through
 - [`provisioner.gd`](../src/platform/provisioner.gd) **provisioner** - installs, updates and reports on everything ghost fetches for itself
@@ -311,9 +325,15 @@ The note as a file: where notes live, a document kept in step with its file, the
 - [`episode_own.gd`](../src/note/episode_own.gd) **EpisodeOwn** - what an episode keeps of its own of its note's settings, in its folder (`FILE`)
 - [`episode_step.gd`](../src/note/episode_step.gd) **EpisodeStep** - a thing one card makes from the episode another card makes
 - [`episode_steps.gd`](../src/note/episode_steps.gd) **EpisodeSteps** - the steps one card makes from the episode another card makes (`EpisodeStep`, `EpisodeFeed`), the maker of its own section of the note's Pipeline card (`MadeSteps`)
+- [`history.gd`](../src/note/history.gd) **History** - every save of everything a person or an agent writes, kept for good in one git repository of ghost's own (`DEFAULT`, `Git`), and read back
+- [`history_backup.gd`](../src/note/history_backup.gd) **HistoryBackup** - the history (`History`) sent somewhere else, and read back from there
+- [`history_import.gd`](../src/note/history_import.gd) **HistoryImport** - what was kept before there was a history, moved into it once (`run`, by `History` the first time it opens)
+- [`history_roll.gd`](../src/note/history_roll.gd) **HistoryRoll** - saves made readable
+- [`history_sources.gd`](../src/note/history_sources.gd) **HistorySources** - what the history keeps (`History`)
+- [`history_stream.gd`](../src/note/history_stream.gd) **HistoryStream** - what goes to git and comes back, as git reads and writes it
 - [`kept_steps.gd`](../src/note/kept_steps.gd) **KeptSteps** - an episode's steps, kept, never deleted, for every show that makes episodes a step at a time (`Episode`)
 - [`made_steps.gd`](../src/note/made_steps.gd) **MadeSteps** - THE PIPELINE'S ONE VIEW (`PipelineCard`)
-- [`note_history.gd`](../src/note/note_history.gd) **NoteHistory** - a note's every saved state, to go back to
+- [`note_history.gd`](../src/note/note_history.gd) **NoteHistory** - a note's newest saved states, what Ctrl+Z walks
 - [`note_store.gd`](../src/note/note_store.gd) **NoteStore** - where notes live
 - [`pipeline_row.gd`](../src/note/pipeline_row.gd) **PipelineRow** - one thing made for a note, as one line of its Pipeline card (`PipelineSection`, `PipelineCard`)
 - [`pipeline_section.gd`](../src/note/pipeline_section.gd) **PipelineSection** - what one card hands a note's Pipeline card (`PipelineCard`)
@@ -333,6 +353,7 @@ What every note's panel is built from, and what it asks of the window it is in: 
 
 - [`agent_pick.gd`](../src/ui/agent_pick.gd) **AgentPick** - who does one role, as one row
 - [`armed_delete.gd`](../src/ui/armed_delete.gd) **ArmedDelete** - a delete pressed twice, because it cannot be undone
+- [`backup_window.gd`](../src/ui/backup_window.gd) **BackupWindow** - where the history is backed up to, and what comes back from there (`HistoryBackup`)
 - [`card.gd`](../src/ui/card.gd) **Card** - one component's settings on a side panel
 - [`card_row.gd`](../src/ui/card_row.gd) **CardRow** - the chips under a panel's title, one per `Card` in its color
 - [`controls.gd`](../src/ui/controls.gd) **Controls** - the buttons and labels every card, window and bar builds, made one way
@@ -346,6 +367,7 @@ What every note's panel is built from, and what it asks of the window it is in: 
 - [`find_bar.gd`](../src/ui/find_bar.gd) **FindBar** - find and replace in a `TextEdit`, as a code editor has it
 - [`graphics_panel.gd`](../src/ui/graphics_panel.gd) **GraphicsPanel** - how finely the picture is drawn, live and in an export, above the bottom-right row (Chrome's framed-picture button, beside the Environment's)
 - [`growing_text.gd`](../src/ui/growing_text.gd) **GrowingText** - a box written in that is as tall as what is written in it, its lines counted as they wrap at its width
+- [`history_window.gd`](../src/ui/history_window.gd) **HistoryWindow** - every state a note, a script or an episode has been in (`History`), what changed in each, and any of it put back
 - [`icons.gd`](../src/ui/icons.gd) **Icons** - the few pictures a button wears in place of words
 - [`kept_shelf.gd`](../src/ui/kept_shelf.gd) **KeptShelf** - what one kind kept in the library (`Library`) puts on the Dex's shelves (`DexWindow`), one way for every kind
 - [`keys_window.gd`](../src/ui/keys_window.gd) **KeysWindow** - every keyboard shortcut, in a small window
@@ -973,6 +995,7 @@ The lifecycle around everything, and the one folder that names every other: main
 - [`feedback.gd`](../src/app/feedback.gd) **FeedbackConsole** - the authoring feedback channel
 - [`main.gd`](../src/app/main.gd) **main** - the entry point
 - [`note_defaults.gd`](../src/app/note_defaults.gd) **NoteDefaults** - the values the code falls back on where a note says nothing, as a defaults snapshot holds them (`Defaults`)
+- [`note_home.gd`](../src/app/note_home.gd) **NoteHome** - notes kept somewhere else brought into Ghost Notes' own folder, with everything they have
 - [`note_panel.gd`](../src/app/note_panel.gd) **NotePanel** - a note's own panel
 - [`note_rewrite.gd`](../src/app/note_rewrite.gd) **NoteRewrite** - a note written once as a note keeps it now
 - [`notes_list.gd`](../src/app/notes_list.gd) **NotesList** - where Ghost Notes opens

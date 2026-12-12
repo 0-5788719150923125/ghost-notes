@@ -231,6 +231,12 @@ if ! python3 scripts/package_hosts.py; then
 	bad "could not bundle the Python hosts."
 	exit 1
 fi
+
+# The git each desktop build carries for its own machines (export_presets.cfg leaves the others' out).
+if ! python3 scripts/package_git.py; then
+	bad "could not bundle git."
+	exit 1
+fi
 if [ "$smoke" -eq 0 ]; then
 	say "SKIPPING the standalone Linux launch check (--no-smoke)."
 fi

@@ -1,31 +1,33 @@
 extends RefCounted
 class_name NoteHistory
 
-## NoteHistory - a note's every saved state, to go back to. Each time a note's file is written (its autosave, after
-## every change) its text is kept in a folder of the note's own (`history/` in what is made for it) with the moment and
-## a line of what changed since the one before: a setting by its place in the note's blocks (`look.vignette 0.4 →
-## 0.35`), the words by how many more or fewer.
+## NoteHistory - a note's newest saved states, what Ctrl+Z walks: read at once, on the app's thread, with no program run. Every
+## save there has been is the history's ([History]), which is fed by the same writes; here the newest are kept ([member most]).
+## Each time a note's file is written (its autosave, after every change) its text is kept in a folder of the note's own
+## (`history/` in what is made for it) with the moment and a line of what changed since the one before: a setting by its place in
+## the note's blocks (`look.vignette 0.4 → 0.35`), the words by how many more or fewer.
 ##
-## Going back never loses the way forward: a state put back is written as the note's file and so is kept as the newest
-## entry, the state it replaced stays in the history, and "forward" is putting back a later entry. The history only
-## grows. The newest [constant KEPT] are kept. A tree the note keeps beside its file (its storyboard) is kept the same way,
-## as JSON in a folder of its own ([method record_data]).
+## Going back never loses the way forward: a state put back is written as the note's file and so is kept as the newest entry, the
+## state it replaced stays in the history, and "forward" is putting back a later entry. A tree the note keeps beside its file (its
+## storyboard) is kept the same way, as JSON in a folder of its own ([method record_data]).
 
 const KEPT := 300
+## How many are kept: [constant KEPT] until the history holds them all, then those Ctrl+Z needs ([constant History.UNDO_KEPT]).
+static var most := KEPT
 const INDEX := "history.json"
 
 
-## The note's text [param text] kept in [param dir] (the newest [param kept]), the change since the one before said, and marked
-## `quiet` where [param quiet] (`(before: String, after: String) -> bool`) says another store holds that change as steps of its
-## own ([method Things.held_alone]). "" kept, or the same as the newest (kept once); else why not.
-static func record(dir: String, text: String, kept := KEPT, quiet := Callable()) -> String:
+## The note's text [param text] kept in [param dir] (the newest [param kept], 0 for [member most]), the change since the one
+## before said, and marked `quiet` where [param quiet] (`(before: String, after: String) -> bool`) says another store holds that
+## change as steps of its own ([method Things.held_alone]). "" kept, or the same as the newest (kept once); else why not.
+static func record(dir: String, text: String, kept := 0, quiet := Callable()) -> String:
 	return _keep(dir, text, "md", summary, kept, quiet)
 
 
 ## [param data], a tree the note keeps beside its file (its storyboard), kept in [param dir] as JSON, the change since
 ## the one before said by each place in the tree. "" kept, or the same as the newest by value (its keys in another order, a
 ## whole number written as a fraction: kept once); else why not.
-static func record_data(dir: String, data: Dictionary, kept := KEPT) -> String:
+static func record_data(dir: String, data: Dictionary, kept := 0) -> String:
 	var list := _index(dir)
 	if not list.is_empty() and DataPath.same(data_of(dir, list.back()), data):
 		return ""
@@ -72,7 +74,7 @@ static func _keep(dir: String, text: String, ext: String, said: Callable, kept: 
 		else "as it was first kept"})
 	if list.size() > 1 and quiet.is_valid() and bool(quiet.call(before, text)):
 		(list.back() as Dictionary)["quiet"] = true
-	while list.size() > kept:
+	while list.size() > (kept if kept > 0 else most):
 		Files.remove(dir.path_join(String((list.pop_front() as Dictionary)["file"])))
 	if not Files.write_text(dir.path_join(INDEX), JSON.stringify(list, "\t")).is_empty():
 		return "could not write the history's index"

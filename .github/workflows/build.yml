@@ -132,6 +132,8 @@ jobs:
           key: android-debug-keystore-v1
       - name: Export (release), with the Linux launch check and the APK's signature check
         run: scripts/build.sh --release --no-check linux windows macos android
+        env:
+          GH_TOKEN: ${{ github.token }}  # scripts/package_git.py asks GitHub for the newest release
       - name: Package
         run: |
           python3 scripts/package_release.py archive linux

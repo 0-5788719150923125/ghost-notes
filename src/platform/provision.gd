@@ -336,6 +336,52 @@ static func tool_path(key: String, prog: String) -> String:
 	return p if FileAccess.file_exists(p) else ""
 
 
+## What every desktop build carries of the programs a feature cannot wait for (scripts/package_git.py): a zip a machine, unpacked
+## the first time ghost starts there, so each is there with no network. `<key>-<machine>.zip`, its version in `version.txt`.
+const CARRIED := "res://data/carried"
+
+
+## The zip this build carries of program `key` for this machine, "" for none, as in a checkout no build was made from.
+static func bundled(key: String) -> String:
+	var p := CARRIED.path_join("%s-%s.zip" % [key, platform_key()])
+	return p if FileAccess.file_exists(p) else ""
+
+
+## What this build carries of `key` unpacked and made the one in use: {ok} or {ok: false, error}. File IO only, so it may run on
+## a worker.
+static func take_bundled(key: String, programs: PackedStringArray, windows: bool) -> Dictionary:
+	var zr := ZIPReader.new()
+	if zr.open(bundled(key)) != OK:
+		return {"ok": false, "error": "what this build carries of it cannot be read"}
+	var version := zr.read_file("version.txt").get_string_from_utf8().strip_edges()
+	var dest := tools_dir().path_join(key).path_join(version.validate_filename())
+	var staging := dest + ".staging"
+	Files.remove_tree(staging)
+	for member in zr.get_files():
+		if member.ends_with("/") or member == "version.txt":
+			continue
+		if member.begins_with("/") or ".." in member.split("/"):
+			zr.close()
+			return {"ok": false, "error": "what this build carries of it names a file outside itself"}
+		var at := staging.path_join(member)
+		var wrote := Files.write_bytes(at, zr.read_file(member))
+		if not wrote.is_empty():
+			zr.close()
+			Files.remove_tree(staging)
+			return {"ok": false, "error": wrote}
+		if not windows and (member.begins_with("bin/") or member.begins_with("libexec/")):
+			FileAccess.set_unix_permissions(at, FileAccess.UNIX_READ_OWNER | FileAccess.UNIX_WRITE_OWNER
+				| FileAccess.UNIX_EXECUTE_OWNER | FileAccess.UNIX_READ_GROUP | FileAccess.UNIX_EXECUTE_GROUP
+				| FileAccess.UNIX_READ_OTHER | FileAccess.UNIX_EXECUTE_OTHER)
+	zr.close()
+	var res := adopt_tree(staging, programs, dest, windows)
+	if not bool(res["ok"]):
+		return res
+	var now := int(Time.get_unix_time_from_system())
+	return {"ok": write_installed(key, {"version": version, "dir": dest.get_file(), "files": res["files"], "source": "bundled",
+		"installed_at": now, "checked_at": now}), "error": "could not say which is in use"}
+
+
 ## Is every program `key` provides there?
 static func tool_ok(key: String) -> bool:
 	var row := Deps.entry(key)

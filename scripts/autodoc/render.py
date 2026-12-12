@@ -23,7 +23,7 @@ import re
 from typing import Any, Callable, Dict, List, Optional
 
 from autodoc.base import ROOT, warn
-from autodoc.gd import Class, Script, const, md, paragraphs
+from autodoc.gd import Class, Script, const, find, md, paragraphs
 from autodoc.kit import Block, field_table, link, page, table
 from autodoc.words import worded
 
@@ -124,7 +124,8 @@ class Pages:
         self.sources = sources
 
     def script(self, name: str) -> Optional[Script]:
-        sc = self.classes.get(name)
+        # (a script with no class_name by its file's name)
+        sc = self.classes.get(name) or (find(name) if name.islower() else None)
         if sc is None:
             warn(f"pages.json names {name}, which no script declares")
         return sc
@@ -233,9 +234,15 @@ class Pages:
         return page(spec["title"], [b for b in blocks if b])
 
     def counted(self, spec: Dict[str, Any]) -> str:
-        """What a page lists, counted as its `counts` say (`[[Class.CONST, noun]...]`): "12 roles, 9 shapes"."""
+        """What a page lists, counted as its `counts` say (`[[Class.CONST, noun]...]`): "12 roles, 9 shapes". A count is of one
+        registry, of several together (a list of them) or of a folder's files (`data/formats/*.json`). "" for a page of no
+        registry; one that lists a registry and counts nothing is said."""
         out = []
-        for ref, noun in spec.get("counts", []):
-            _sc, rows = self.rows(ref)
-            out.append(f"{len(rows)} {noun}")
+        for refs, noun in spec.get("counts", []):
+            n = 0
+            for ref in refs if isinstance(refs, list) else [refs]:
+                n += len(list(ROOT.glob(ref))) if "*" in ref else len(self.rows(ref)[1])
+            out.append(f"{n} {noun}")
+        if not out and not spec.get("subsystem") and any("rows" in s or "entries" in s or "source" in s for s in spec.get("sections", [])):
+            warn(f"pages.json: {spec['page']} lists a registry and has no `counts`, so the README cannot say how many")
         return ", ".join(out)

@@ -114,6 +114,19 @@ func _initialize() -> void:
 		"a check that says why leaves what stood")
 	_ok(Files.write_text(deep, "read back", true).is_empty() and FileAccess.get_file_as_string(deep) == "read back",
 		"a text read back as written replaces what stood")
+	var told: Array = []
+	var raw := root.path_join("raw.bin")
+	var heard_by := Files.landed
+	Files.landed = func(full: String) -> void: told.append(full)
+	_ok(Files.write_text(deep, "\uFEFFone\r\ntwo\rthree\n", true).is_empty()
+		and FileAccess.get_file_as_bytes(deep) == "one\ntwo\nthree\n".to_utf8_buffer(),
+		"text is kept one way: no byte-order mark, each line ended by LF alone")
+	_ok(Files.write_bytes(raw, "a\r\n".to_utf8_buffer()).is_empty() and FileAccess.get_file_as_bytes(raw)
+		== "a\r\n".to_utf8_buffer(),
+		"the control: bytes are kept as they are")
+	_ok(told == [ProjectSettings.globalize_path(deep), ProjectSettings.globalize_path(raw)],
+		"each file written is told of, by its path (%s)" % str(told))
+	Files.landed = heard_by
 	_ok(not _parts_in(deep.get_base_dir()) and not _parts_in(root), "no write, kept or refused, leaves a part")
 	# a credential, a stream, a patch
 	var secret := root.path_join("own/token.json")

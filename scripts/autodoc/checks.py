@@ -70,7 +70,8 @@ RULES: List[Rule] = [
              "mask_editor.gd",
                "storyboard_editor.gd", "timeline_dock.gd", "source_window.gd", "episode_script.gd",
                    "mark_palette.gd", "design_window.gd",
-                   "note_kept.gd", "note_grid.gd", "assistant.gd", "dex_window.gd", "prop_refine.gd", "text_refine.gd",
+                   "history_window.gd", "backup_window.gd", "note_grid.gd", "assistant.gd", "dex_window.gd", "prop_refine.gd",
+                       "text_refine.gd",
                        "delivery_lab.gd", "picture_window.gd", "reference_editor.gd", "console.gd",
                            "figure_viewer.gd")),
     # Films hooks its pump to the frame as a cut starts: a window cut is an ffmpeg child, and something with a frame must
