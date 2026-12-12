@@ -529,8 +529,15 @@ its end; a word's act goes on the last word in brackets; a rest or an axis takes
 says. {{deliveries}}
 
 Where you would really stop - a beat before a reveal - put <!-- hesitation --> at that exact spot (<!--
-hesitation: 2 --> for two seconds); where you would rather hold the word than stop, draw it out instead. A
-stretch can breathe its own way too: its rests longer or shorter than the voice's own. Mark where a host would
+hesitation: 2 --> for two seconds); where you would rather hold the word than stop, draw it out instead.
+
+A word you would hold the way people do out loud - "that is sooo good", "heeey, you guuuys" - you spell that
+way, its vowel written three times or more, and the voice holds that vowel. The more times you write it, the
+longer the hold: three is a short hold, and each one more holds it a little longer (sooo, soooo, sooooooo).
+It is still said as its plain word, so spell the rest of the word as it is and write nothing about how it is
+said. The subtitle shows it as you spell it. One now and then, where a person would really do it.
+
+A stretch can breathe its own way too: its rests longer or shorter than the voice's own. Mark where a host would
 really change, and let the words carry the feeling: a delivery that fights them lands weakly. Sparingly: most
 paragraphs carry no mark at all, and a passage seldom more than one or two. These marks are never read aloud,
 so never also describe the delivery in words.

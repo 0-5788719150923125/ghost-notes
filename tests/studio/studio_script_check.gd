@@ -793,7 +793,8 @@ func _check_places() -> void:
 	# one answer placing the camera and its tripod together, by name
 	var put := {}
 	var fake := {"role": "camera",
-		"roles": [{"role": "camera", "label": "the camera", "now": {}}, {"role": "tripod", "label": "the tripod", "now": {}}],
+		"roles": func() -> Array:
+			return [{"role": "camera", "label": "the camera", "now": {}}, {"role": "tripod", "label": "the tripod", "now": {}}],
 		"place": func(pl: Dictionary) -> String:
 			put["camera"] = pl
 			return "",
@@ -811,11 +812,13 @@ func _check_places() -> void:
 	# the designer looks at the scene and places the camera and its tripod together through its tools
 	Rules.missing.clear()
 	put.clear()
-	var scene := {"now": {"y": 2.0}, "fields": SetPlaces.fields(), "role": "camera", "roles": fake["roles"],
+	var scene := {"now": func() -> Dictionary: return {"y": 2.0}, "fields": SetPlaces.fields(), "role": "camera", "roles": fake["roles"],
 		"needs": RoleDesign.needs_text("camera"), "place": fake["place"], "place_role": fake["place_role"],
-		"look": func(_dir: String) -> Dictionary: return {"report": "THE STUDIO, measured.", "views": []}}
+		"look": func(_dir: String, _draft: Dictionary) -> Dictionary:
+			return {"report": "THE STUDIO, measured.", "views": [], "drafted": true}}
 	var tools := PropTools.new()
 	tools.text = TextTools.new()
+	tools.text.read_text = func() -> Variant: return "{}"
 	tools.name = "a camera"
 	tools.scene = func() -> Dictionary: return scene
 	var seen: Dictionary = await tools.call_tool("scene", {})

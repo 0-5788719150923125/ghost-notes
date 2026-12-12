@@ -7,7 +7,8 @@ class_name BookPagePart
 ##
 ## Each visible page is a SubViewport drawn by [BookPagePart.PageCanvas], redrawn only when what is printed or lit on it changes.
 ## Four page targets cover the worst case, a turn (old left, old right, new left and new right all in shot). The words are lit as
-## a trail: each letter in its own hue the moment it is said, cooling back to ink ([constant BookKit.TRAIL_TAU]). THE LIT WORDS
+## a trail: each letter in its own hue the moment it is said, cooling back to ink by the clock alone ([method BookKit.trail],
+## [method TypesetPages.trail]), through a pause and through words no page prints. THE LIT WORDS
 ## ARE SEEN IN ANY LIGHT: beside each page target is one of its lit letters alone ([method draw_glow], [BookPagePart.GlowCanvas]),
 ## by which a leaf keeps their hue under a colored light ([PaperLight]'s `own_hue`) and lets them shine of their own in shadow
 ## (`glow`).
@@ -228,12 +229,14 @@ func _refresh_pages_own() -> void:
 		_refresh_written()
 		return
 	var r := pages.reading()
+	var now := heard_now(pages.subs, 0.0)
+	var trail := pages.trail(r.sub, now) if r != null else null
 	var pad: float = drawing.page_pad.call()
 	var top: float = drawing.page_pad_top.call()
 	for i in 4:
 		var page := int(drawing.page_of[i])
 		var c: PageCanvas = _canvases[i]
-		var hl := _highlight_for(page, r)
+		var hl := _highlight_for(page, r, trail, now)
 		# the page sits inside the margin: past its outer edge (left, on a left-hand page) and
 		# its top
 		var at := Vector2(pad if page % 2 == 0 else 0.0, top) * _scale
@@ -360,7 +363,10 @@ static func _sketch_part(ci: CanvasItem, tex: Texture2D, box: Rect2, part: Rect2
 	ci.draw_texture_rect_region(tex, r, src)
 
 
-func _highlight_for(page: int, r: TypesetPages.Reading) -> Dictionary:
+## What lies lit on page [param page]: how far the pages are `read`, and - only while a word of this one is lit - the words of
+## it `said` and still cooling, the `word` being said over its `span` as far as `frac`, and the clock (`now`). A page with
+## nothing lit is settled and never redraws.
+func _highlight_for(page: int, r: TypesetPages.Reading, trail: TypesetPages.Trail, now: float) -> Dictionary:
 	if r == null:
 		return {}
 	var span := pages.page_span(page)
@@ -369,14 +375,21 @@ func _highlight_for(page: int, r: TypesetPages.Reading) -> Dictionary:
 	var lo := span.x
 	var hi := span.y
 	var li := r.layout
-	var now := heard_now(pages.subs, 0.0)
-	# Glowing here if the voice is on this page, or has just left it and the trail is still cooling;
-	# otherwise the page is settled and never redraws.
-	var cooling := li > hi and now - float(pages.lay_t.get(hi, -1e9)) < BookKit.TRAIL_TAU * 4.0
-	if li < lo or (li > hi and not cooling):
-		return {"read": li} if li > hi else {}
+	var said := {}
+	for i: int in trail.said:
+		if i >= lo and i <= hi:
+			said[i] = trail.said[i]
+	var front := trail.front if trail.front >= lo and trail.front <= hi else -1
+	var out := {"read": li} if li >= lo else {}
+	if said.is_empty() and (front < 0 or now - trail.front_span.y > BookKit.TRAIL_OVER):
+		return out
 	# Quantized, so a page redraws some twenty times a second while its trail cools.
-	return {"word": li, "now": snappedf(now, 0.05), "read": li, "frac": snappedf(r.frac, 0.02), "alpha": snappedf(r.alpha, 0.02)}
+	out["said"] = said
+	out["word"] = front
+	out["span"] = trail.front_span if front >= 0 else Vector2.ZERO
+	out["frac"] = snappedf(r.frac, 0.02) if front >= 0 else 0.0
+	out["now"] = snappedf(now, 0.05)
+	return out
 
 
 ## How dark a lit letter's ink is printed (its color's value): a colored ink on the paper, and the same hue at full value where it
@@ -384,16 +397,22 @@ func _highlight_for(page: int, r: TypesetPages.Reading) -> Dictionary:
 const LIT_INK := 0.55
 
 
-## How lit letter [param k] of a word's [param n] is, 0 to 1: a word already said ([param said]) cooling since the voice passed
-## each letter (the word said from [param t0] to [param t1], now [param now]), the word being said lit up to the eased cursor
-## [param frac], freshest at the front.
-static func _letter_lit(k: int, n: int, said: bool, now: float, frac: float, t0: float, t1: float) -> float:
+## Whether any letter of word [param i] may be lit under [param hl] ([method _highlight_for]).
+static func _word_lit(hl: Dictionary, i: int) -> bool:
+	return hl.has("said") and (i == int(hl["word"]) or (hl["said"] as Dictionary).has(i))
+
+
+## How lit letter [param k] of the [param n] of word [param i] is under [param hl], 0 to 1, for a word that is ([method
+## _word_lit]): cooling since the voice passed it ([method BookKit.trail]); in the word being said, only as far as the eased
+## cursor has come - past it, what an earlier reading of the word left.
+static func _letter_lit(hl: Dictionary, i: int, k: int, n: int) -> float:
 	var at := (float(k) + 0.5) / float(maxi(n, 1))
-	if said:
-		return exp(-maxf(now - lerpf(t0, t1, at), 0.0) / BookKit.TRAIL_TAU)
-	if at <= frac:
-		return exp(-maxf((frac - at) * maxf(t1 - t0, 0.05), 0.0) / BookKit.TRAIL_TAU)
-	return 0.0
+	var now := float(hl["now"])
+	var said: Dictionary = hl["said"]
+	var g := BookKit.trail(at, said[i], now) if said.has(i) else 0.0
+	if i == int(hl["word"]) and at <= float(hl["frac"]):
+		g = maxf(g, BookKit.trail(at, hl["span"], now))
+	return g
 
 
 ## The color letter [param k] of word [param i] is lit in at [param now], at [param value]: its voice's hue stepping along the
@@ -425,27 +444,20 @@ func _draw_glyph(ci: CanvasItem, gl: Dictionary, fs: int, i: int, base: Vector2,
 ## value, as opaque as it is lit - what a leaf keeps the hue of and lets shine ([constant BoundBookPart.LEAF_SHADER]).
 func draw_glow(ci: CanvasItem, page: int, hl: Dictionary) -> void:
 	var lay := pages.layout
-	var li := int(hl.get("word", -1))
-	var alpha := float(hl.get("alpha", 0.0))
-	if lay == null or page < 0 or page >= lay.pages.size() or li < 0 or alpha <= 0.0:
+	if lay == null or page < 0 or page >= lay.pages.size():
 		return
-	var lay_t := pages.lay_t
-	var lay_t0 := pages.lay_t0
 	var now := float(hl.get("now", 0.0))
-	var frac := float(hl.get("frac", 0.0))
 	for wi: Variant in lay.pages[page]["words"]:
 		var i := int(wi)
-		if i > li or (i < li and now - float(lay_t.get(i, -1e9)) > BookKit.TRAIL_TAU * 4.0):
+		if not _word_lit(hl, i):
 			continue
 		var w: Dictionary = lay.words[i]
 		var text := String(w["text"])
 		var fs := int(w["fs"])
-		var t0 := float(lay_t0.get(i, now))
-		var t1 := float(lay_t.get(i, now))
 		for gl: Variant in _glyphs(lay.face(int(w["emph"])), text, fs):
-			var g := _letter_lit(int(gl["start"]), text.length(), i < li, now, frac, t0, t1)
+			var g := _letter_lit(hl, i, int(gl["start"]), text.length())
 			if g > 0.01:
-				_draw_glyph(ci, gl, fs, i, w["base"], int(w["page"]), Color(_lit_color(i, int(gl["start"]), now, 1.0), g * alpha))
+				_draw_glyph(ci, gl, fs, i, w["base"], int(w["page"]), Color(_lit_color(i, int(gl["start"]), now, 1.0), g))
 
 
 ## Draw page [param page] of the layout onto [param ci].
@@ -463,15 +475,10 @@ func draw_page_own(ci: CanvasItem, page: int, hl: Dictionary) -> void:
 	ci.draw_rect(Rect2(Vector2.ZERO, size), drawing.paper)
 	if lay == null or page < 0 or page >= lay.pages.size():
 		return
-	var lay_t := pages.lay_t
-	var lay_t0 := pages.lay_t0
 	var pg: Dictionary = lay.pages[page]
 	drawing.draw_paper.call(ci, pg)
-	var alpha := float(hl.get("alpha", 0.0))
-	var li := int(hl.get("word", -1))
 	var read := int(hl.get("read", -1))
 	var now := float(hl.get("now", 0.0))
-	var frac := float(hl.get("frac", 0.0))
 	for wi: Variant in pg["words"]:
 		var w: Dictionary = lay.words[int(wi)]
 		var ink: Color = drawing.ink_for.call(w)
@@ -481,24 +488,20 @@ func draw_page_own(ci: CanvasItem, page: int, hl: Dictionary) -> void:
 		var font := lay.face(int(w["emph"]))
 		var text := String(w["text"])
 		var fs := int(w["fs"])
-		var lit := li >= 0 and alpha > 0.0 and i <= li
-		if lit and i < li and now - float(lay_t.get(i, -1e9)) > BookKit.TRAIL_TAU * 4.0:
-			lit = false                            # long cooled: all ink
+		var lit := _word_lit(hl, i)
 		# Every word is drawn the same way, lit or not: its own shaped glyphs, each at its own shaped
 		# position, each given a color. Two drawing paths snap glyphs to the pixel grid differently, so
 		# switching when the highlight arrived would move letters by a pixel; with one path the highlight
 		# only changes a color.
-		var t0 := float(lay_t0.get(i, now))
-		var t1 := float(lay_t.get(i, now))
 		var n := text.length()
 		var base: Vector2 = w["base"]
 		for gl: Variant in _glyphs(font, text, fs):
 			var k := int(gl["start"])
 			var col := ink
 			if lit:
-				var g := _letter_lit(k, n, i < li, now, frac, t0, t1)
+				var g := _letter_lit(hl, i, k, n)
 				if g > 0.01:
-					col = ink.lerp(_lit_color(i, k, now, LIT_INK), g * alpha)
+					col = ink.lerp(_lit_color(i, k, now, LIT_INK), g)
 			_draw_glyph(ci, gl, fs, i, base, int(w["page"]), col)
 		drawing.decorate_word.call(ci, i, w, ink)
 	for l: Dictionary in pg["labels"]:

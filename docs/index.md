@@ -17,7 +17,7 @@ Generated from the source of record (doc comments, registries, the scene roster)
 - [Props and the library](props.md) (22 shapes, 18 materials, 48 roles) - the library of props and voices, the Dex, the Props card, roles any make can play, refining a prop into versions, and what every prop is made of.
 - [The Environment](surroundings.md) (23 kinds, 6 lights) - what is round the scene a note is shown in, a list of elements: its light, shafts through its haze, what drifts in its air, what is heard - each with properties a person sets or Roll draws - and how strongly each lit thing shines.
 - [Masking](masking.md) (21 effects) - the video effects editor: its model, its effects and its headless tools.
-- [Writing a script](script.md) (97 marks) - every mark a script may carry - the script editor's palette.
+- [Writing a script](script.md) (98 marks) - every mark a script may carry - the script editor's palette.
 - [Delivery](delivery.md) (128 deliveries, 17 acts) - how a script says its words are said: expressions, axes, ramps, shapes and word acts, on words, stretches and paragraphs.
 - [Agents](agents.md) (4 writers, 3 painters, 3 assistants) - the AI command-line tools Ghost Notes hands its words, pictures and fixes to: which does what, how each is run, and how to install one.
 - [Tools](tools.md) () - the tools Ghost Notes serves an agent while it works, each a row: what it is, when it is offered and what it changes.
@@ -139,6 +139,7 @@ How things get drawn and how a heavy scene stays interactive: thousands of shape
 - [`frame_forge.gd`](../src/render/frame_forge.gd) **FrameForge** - scene geometry built off the main thread, so a heavy scene frame never blocks the UI
 - [`graphics.gd`](../src/render/graphics.gd) **Graphics** - how finely the stage is drawn, live and in an export
 - [`intro_blur.gd`](../src/render/intro_blur.gd) **IntroBlur** - a picture thrown out of focus
+- [`kept_picture.gd`](../src/render/kept_picture.gd) **KeptPicture** - a picture kept as it is now
 - [`late_label.gd`](../src/render/late_label.gd) **LateLabel** - words laid on a thing, made where the app's thread may not touch a `Label3D`
 - [`lens3d.gd`](../src/render/lens3d.gd) **Lens3D** - a positionable perspective camera for the unified 3D path
 - [`letter_cut.gd`](../src/render/letter_cut.gd) **LetterCut** - words cut from a font as flat shapes
@@ -150,6 +151,7 @@ How things get drawn and how a heavy scene stays interactive: thousands of shape
 - [`scheme.gd`](../src/render/scheme.gd) **Scheme** - a scene's color identity, drawn from a named mood
 - [`shadow_casters.gd`](../src/render/shadow_casters.gd) **ShadowCasters** - what casts a candle's shadow, cut fine enough to be drawn in a paraboloid
 - [`shadow_filter.gd`](../src/render/shadow_filter.gd) **ShadowFilter** - a positional light's shadow, softened by a filter of a set width and never by the light's size
+- [`stage_fit.gd`](../src/render/stage_fit.gd) **StageFit** - when the stage's pixels follow the room it is shown in
 - [`stage_governor.gd`](../src/render/stage_governor.gd) **StageGovernor** - how often the stage is drawn while a scene is heavy on the app's own thread
 - [`sticker_thumbs.gd`](../src/render/sticker_thumbs.gd) **StickerThumbs** - small pictures of picture files for a card's rows and tiles (a sticker book's drawings and sets on the Dex's shelf, `StickerShelf`, and a game episode's Props card
 - [`studio_look.gd`](../src/render/studio_look.gd) **StudioLook** - how a thing is lit when it is looked at alone
@@ -402,6 +404,7 @@ Text to narrated audio in two paths: ghost's own formant synthesizer (no models,
 - [`room_mark.gd`](../src/voice/room_mark.gd) **RoomMark** - where the room under a reading's voice changes, at a frame of its take (`ReadingJoin.marks`)
 - [`speech.gd`](../src/voice/speech.gd) **Speech** - who is speaking at a moment, and how far their mouth is open, for a drawn character's mouth
 - [`splice.gd`](../src/voice/splice.gd) **Splice** - the cuts a reading makes in a voice's take once the model has rendered it
+- [`stretched.gd`](../src/voice/stretched.gd) **Stretched** - a word spelled with a letter held ("sooo", "Heeeey", "guuuys")
 - [`text_norm.gd`](../src/voice/text_norm.gd) **TextNorm** - turn written English into speakable words, before anything else
 - [`visemes.gd`](../src/voice/visemes.gd) **Visemes** - the mouth shapes a voice's sounds are seen as
 - [`voice.gd`](../src/voice/voice.gd) **Voice** - the source-filter speech synthesizer
@@ -623,7 +626,7 @@ What any format's 3D world is made of (next/formats_as_data.md): the things in i
 - [`film_panel.gd`](../src/world/film_panel.gd) **FilmPanel** - a frame of real footage on a page that frames scenes (`FramedScenesPart`), cast among the scenes
 - [`films_part.gd`](../src/world/films_part.gd) **FilmsPart** - what a world's screens play over show time
 - [`fingers.gd`](../src/world/fingers.gd) **Fingers** - what a hand does with what it holds, for as long as it holds it
-- [`flame.gd`](../src/world/flame.gd) **Flame** - a candle's flame, for any host that burns one (a set's `SetLight`, a desk's `DeskLight`)
+- [`flame.gd`](../src/world/flame.gd) **Flame** - a candle's flame, for any host that burns one (a card table's `SetLight`, every other set's `SetFlames`)
 - [`flip_screen.gd`](../src/world/flip_screen.gd) **FlipScreen** - a recording camera's flip screen (`ScreenPart`)
 - [`frame_pictures.gd`](../src/world/frame_pictures.gd) **FramePictures** - pictures over the whole frame, as any format shows them (a letter's flashbacks, a dispatch night's passages)
 - [`framed_scenes_part.gd`](../src/world/framed_scenes_part.gd) **FramedScenesPart** - the show's scenes cast into the frames of a book's pages
@@ -638,6 +641,7 @@ What any format's 3D world is made of (next/formats_as_data.md): the things in i
 - [`ink_picture.gd`](../src/world/ink_picture.gd) **InkPicture** - THE ONE WAY INK BECOMES VISIBLE. A page's ink is drawn once, off the app's thread and off the tree, into a picture that says of each point how much ink is on it, which of the page's writes put it ...
 - [`layout.gd`](../src/world/layout.gd) **Layout** - things laid out on a surface by a recipe
 - [`layout_placer.gd`](../src/world/layout_placer.gd) **LayoutPlacer** - things stood one by one on a surface by a recipe's `place` row (`Layout`)
+- [`leaf_leap.gd`](../src/world/leaf_leap.gd) **LeafLeap** - a bound book opened far from where it lay
 - [`leaf_line.gd`](../src/world/leaf_line.gd) **LeafLine** - a leaf's paper as a book's leaf shader bends it (`BoundBookPart.LEAF_SHADER`), for every shader that has to keep to one side of a leaf
 - [`library_props.gd`](../src/world/library_props.gd) **LibraryProps** - the library's props on the Dex's one props shelf (`DexWindow`, `PropSection.SHELF`)
 - [`library_versions.gd`](../src/world/library_versions.gd) **LibraryVersions** - the versions of the library's props, and refining one (`PropVersions`, `ThingLibrary`)
@@ -659,6 +663,7 @@ What any format's 3D world is made of (next/formats_as_data.md): the things in i
 - [`ornament_shelf.gd`](../src/world/ornament_shelf.gd) **OrnamentShelf** - the ornaments and textures kept in the library on the Dex's shelves (`KeptShelf`, `OrnamentLibrary`), under Surfaces
 - [`ornament_tools.gd`](../src/world/ornament_tools.gd) **OrnamentTools** - what a designer can do to one ornament's or texture's code while it works on it with the author (`WriterChat`, `OrnamentDesign`)
 - [`ornaments.gd`](../src/world/ornaments.gd) **Ornaments** - a surface written by an agent
+- [`page_tabs.gd`](../src/world/page_tabs.gd) **PageTabs** - the little flags stuck on a book's pages to find them again
 - [`paint_layers.gd`](../src/world/paint_layers.gd) **PaintLayers** - repaints a picture of the finished surface with the table's own paints and tools
 - [`paint_made.gd`](../src/world/paint_made.gd) **PaintMade** - what an element's design made on its skin, for one manner and size of tool (`WorkPaint._made_for`, kept by them)
 - [`paint_skin.gd`](../src/world/paint_skin.gd) **PaintSkin** - a surface the painter works (`WorkPaint`)
@@ -712,6 +717,7 @@ What any format's 3D world is made of (next/formats_as_data.md): the things in i
 - [`screens_part.gd`](../src/world/screens_part.gd) **ScreensPart** - what a world's little screens show over show time
 - [`script_walk.gd`](../src/world/script_walk.gd) **ScriptWalk** - a note's script walked block by block
 - [`set_air.gd`](../src/world/set_air.gd) **SetAir** - the air a sticker book's set stands in, blowing on its people's hair and cloth (`CelPuppet.wind`)
+- [`set_flames.gd`](../src/world/set_flames.gd) **SetFlames** - the flames of everything that burns on a set, whoever brought it there (`SetPart.burning_of`)
 - [`set_light.gd`](../src/world/set_light.gd) **SetLight** - a set's light
 - [`set_part.gd`](../src/world/set_part.gd) **SetPart** - a set
 - [`set_places.gd`](../src/world/set_places.gd) **SetPlaces** - what any part may ask of where a set's things stand

@@ -253,7 +253,7 @@ static func apply_places(text: String, scene: Dictionary) -> Dictionary:
 		return {}
 	var d: Dictionary = got
 	var own := String(scene.get("role", ""))
-	var names: Array = (scene.get("roles", []) as Array).map(func(r: Dictionary) -> String: return String(r["role"]))
+	var names: Array = ((scene["roles"] as Callable).call() as Array).map(func(r: Dictionary) -> String: return String(r["role"]))
 	var out := {"moved": {}}
 	var others: Dictionary = d["places"] if d.get("places") is Dictionary else {}
 	for k: Variant in others:

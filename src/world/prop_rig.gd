@@ -393,6 +393,14 @@ func copy() -> PropRig:
 		var m := l.duplicate()
 		m["node"] = _found(dup, l["node"])
 		return m)
+	# what burns on it burns by its own wax: its meshes, and each wick's material as the copy wears it
+	if not (built.get("wicks", []) as Array).is_empty():
+		var worn := {}
+		b["meshes"] = (built["meshes"] as Array).map(func(m: MeshInstance3D) -> MeshInstance3D:
+			var own := _found(dup, m) as MeshInstance3D
+			worn[m.material_override] = own.material_override
+			return own)
+		b["glows"] = (built.get("glows", []) as Array).map(func(g: Variant) -> Variant: return worn.get(g, g))
 	var wet: Variant = built.get("liquids")
 	if wet is PropLiquids and is_instance_valid(wet):
 		b["liquids"] = (wet as PropLiquids).copy_into(_found(dup, wet) as PropLiquids, func(n: Node) -> Node: return _found(dup, n))

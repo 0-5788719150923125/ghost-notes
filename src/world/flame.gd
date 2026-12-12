@@ -1,7 +1,7 @@
 extends RefCounted
 class_name Flame
 
-## Flame - a candle's flame, for any host that burns one (a set's [SetLight], a desk's [DeskLight]): its
+## Flame - a candle's flame, for any host that burns one (a card table's [SetLight], every other set's [SetFlames]): its
 ## wick and quad (or its body, where it is looked down on: [constant SOLID]), how it flickers and gutters in its own time, how
 ## its light flickers and strays with it, the shadow its light throws, and the render layer that keeps a candle out of its own
 ## shadows. Pure and static: a host keeps the nodes and the clock.
@@ -11,10 +11,14 @@ class_name Flame
 ## The render layer of the first candle's body (the next is the next bit), so each flame can leave
 ## its own candle out of its shadows - and only its own: a candle stands in the key's light.
 const LAYER := 1 << 12
+## How many burning things have a layer of their own: the bits after are the sun's screens' ([constant Lights.SCREEN_LAYERS]).
+const LAYERS := 4
 ## A candle's flame: how tall it burns (meters - what a draft must blow against, [method Winds.flame]) and
 ## the quad it is drawn on, standing on its wick.
 const H := 0.03
 const QUAD := 0.03
+## Where a wick's middle stands over the top of its wax (meters).
+const STUB := Vector3(0.0, 0.0035, 0.0)
 ## How a flame leans: the share of its lean that bends it (foot upright, tip leaned), the rest tipping the whole
 ## sprite; and how far its tip licks from side to side, in flame heights, in still air and fanned to a full draft.
 const BEND := 0.6
@@ -49,6 +53,11 @@ void fragment() {
 	ALPHA = body;
 }
 """
+
+
+## The render layer of burning thing [param i]: its own for the first [constant LAYERS], the last's for any more.
+static func layer_of(i: int) -> int:
+	return LAYER << clampi(i, 0, LAYERS - 1)
 
 
 ## The render layer of a burning thing's parts close under its flames ([method under]): lit as any thing is, and left out of
@@ -189,7 +198,7 @@ static func nodes(at: Vector3, own: int, solid := false, size := 1.0) -> Array:
 	wmat.albedo_color = Color(0.07, 0.05, 0.04)
 	wmat.roughness = 0.9
 	wick.material_override = wmat
-	wick.position = at + Vector3(0.0, 0.0035, 0.0)
+	wick.position = at + STUB
 	wick.layers = own
 	var flame := MeshInstance3D.new()
 	if solid:

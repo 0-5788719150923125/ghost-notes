@@ -9,10 +9,10 @@ class_name Filters
 ## scene, and the UI stays legible. Subtitles are not filtered (grain over a karaoke line is hard to
 ## read, and a caption is not part of the photograph).
 ##
-## Filters combine, so this is a registry of amounts, not a picker: every entry has its own 0..1 dial and
-## all are applied in one fragment shader in one pass. A filter at 0 is arithmetically a no-op, and when
-## every filter is at 0 the material is removed from the rect, so the default show runs the code it
-## always ran.
+## Filters combine, so this is a registry of amounts, not a picker: every entry has its own dial, 0..1 or
+## as its `type` says (the vignette's -1..1), and all are applied in one fragment shader in one pass. A
+## filter at 0 is arithmetically a no-op, and when every filter is at 0 the material is removed from the
+## rect, so the default show runs the code it always ran.
 ##
 ## The registry order is the pipeline order, top to bottom, and cannot be read off the shader: the test
 ## slip and the fisheye first (they move where the picture is read), then dots (they re-sample the picture,
@@ -40,6 +40,8 @@ const SCHEMA := {"type": "record", "fields": {
 		"label": {"type": "text", "required": true,
 			"blurb": "Its name, in docs/filters.md and the look said in a line ([method describe])."},
 		"uniform": {"type": "key", "required": true, "blurb": "The shader uniform its amount drives."},
+		"type": {"type": "key", "default": "fraction",
+			"blurb": "Its amount's type, data/types.json: `signed` for a dial that goes either way from 0."},
 		"default": {"type": "fraction", "required": true,
 			"blurb": "Where its dial lands the first time it is switched on. Not 1: the top of every range is deliberately too much."},
 		"blurb": {"type": "text", "required": true, "blurb": "One line, for docs/filters.md and the Look card."}}}}}}
@@ -52,7 +54,13 @@ static func keys() -> Array:
 	return REGISTRY.keys()
 
 
-## A stored dictionary cleaned up: known keys only, every amount a float in 0..1, anything at zero
+## [param amount] held to what filter [param key]'s dial spans (its row's `type`).
+static func held(key: String, amount: float) -> float:
+	var r := Types.of(String(REGISTRY[key]["type"]))
+	return clampf(amount, float(r["min"]), float(r["max"]))
+
+
+## A stored dictionary cleaned up: known keys only, every amount a float its dial spans ([method held]), anything at zero
 ## dropped so "is anything on" is `is_empty`. Everything that reads a filter set goes through here, so a
 ## key removed from the registry degrades to "that filter is off" rather than a null uniform write.
 static func sanitize(raw: Variant) -> Dictionary:
@@ -66,8 +74,8 @@ static func sanitize(raw: Variant) -> Dictionary:
 	for k: Variant in REGISTRY:
 		if not (raw as Dictionary).has(k):
 			continue
-		var v := clampf(float((raw as Dictionary)[k]), 0.0, 1.0)
-		if v > 0.0:
+		var v := held(String(k), float((raw as Dictionary)[k]))
+		if v != 0.0:
 			out[k] = v
 	return out
 
@@ -134,7 +142,7 @@ static func from_args(args: PackedStringArray) -> Variant:
 		if not REGISTRY.has(key):
 			push_warning("ghost: --filter %s is not a known filter - ignored" % key)
 			continue
-		out[key] = clampf(float(bits[1]) if bits.size() > 1 else 1.0, 0.0, 1.0)
+		out[key] = held(key, float(bits[1]) if bits.size() > 1 else 1.0)
 	return sanitize(out)
 
 

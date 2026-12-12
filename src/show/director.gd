@@ -511,11 +511,11 @@ func frame_aspect() -> float:
 func set_filter(key: String, amount: float) -> void:
 	if not Filters.REGISTRY.has(key):
 		return
-	var a := clampf(amount, 0.0, 1.0)
+	var a := Filters.held(key, amount)
 	var had: float = float(filters.get(key, 0.0))
 	if is_equal_approx(a, had):
 		return
-	if a > 0.0:
+	if a != 0.0:
 		filters[key] = a
 	else:
 		filters.erase(key)

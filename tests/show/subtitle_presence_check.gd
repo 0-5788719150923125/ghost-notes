@@ -15,7 +15,12 @@ extends Node
 ##
 ## The format's say ([member Subtitles.captions]; the letter captions only what cannot be read on its
 ## page): a line the format does not caption goes dark and the one after, captioned, is on again; the
-## control is the same line with no format asked, on.
+## control is the same line with no format asked, on. The line drawn is never the uncaptioned one, not even as the line before it
+## lingers and fades.
+##
+## The words a format lights on a page of its own ([member Subtitles.on_page]; a book read from): in no line, the speaker's own
+## words round them in the same sentence a line by themselves, for a line, a word and the credits alike (control: no format
+## asked, the whole sentence is one line).
 ##
 ## Run inside a real boot (the overlay is a CanvasLayer, and Subtitles reads the Spectrum autoload):
 ##   tests/run_boot_probe.sh tests/show/subtitle_presence_check.gd 90
@@ -138,7 +143,17 @@ func _ready() -> void:
 		_fails.append("a format's say: the line it does not caption is %.0f, the one it does %.0f" % [written_off, thought_on])
 	if unasked != 1.0:
 		_fails.append("control: with no format asked, a line being spoken is %.0f" % unasked)
+	# ...and at the seam after a captioned line, that line is the one drawn, then none: never the one written
+	asked.captions = func(w0: int, _w1: int, _t: float) -> bool: return w0 < 2
+	var drawn := {}
+	for i in 60:
+		for item: Variant in asked._overlay._current_sentence(1.5 + float(i) * 0.02):
+			drawn[int(item.idx)] = true
+	if drawn.keys() != [0, 1]:
+		_fails.append("a format's say: the words drawn round a line it does not caption are %s, not the line before's"
+			% [drawn.keys()])
 	asked.queue_free()
+	_check_on_page()
 
 	subs.queue_free()
 	if _fails.is_empty():
@@ -149,6 +164,47 @@ func _ready() -> void:
 	for f: Variant in _fails:
 		print("   ", f)
 	get_tree().quit(1)
+
+
+## A sentence read off a page but for its last three words, after one of the speaker's own.
+func _check_on_page() -> void:
+	var subs := Subtitles.new()
+	subs.reveal = LINE
+	add_child(subs)
+	var k := 0
+	for text: String in ["Turn", "there.", "And", "he", "wept,", "he", "really", "did."]:
+		subs.words.append({"text": text, "t0": 1.0 + k * 0.5, "t1": 1.45 + k * 0.5, "sentence": 0 if k < 2 else 1})
+		k += 1
+	var shown := func(from: float, to: float) -> Array:
+		var out := {}
+		var t := from
+		while t < to:
+			for item: Variant in subs._overlay._current_sentence(t):
+				out[int(item.idx)] = true
+			t += 0.02
+		return out.keys()
+	if shown.call(2.1, 5.0) != [2, 3, 4, 5, 6, 7]:
+		_fails.append("control: with no page, the sentence is one line (%s)" % [shown.call(2.1, 5.0)])
+	subs.on_page = func(w: int) -> bool: return w >= 2 and w <= 4
+	if shown.call(0.5, 6.0) != [0, 1, 5, 6, 7]:
+		_fails.append("on a page: the words drawn are %s, not the speaker's own" % [shown.call(0.5, 6.0)])
+	_off(subs, 3.2, "the page's words are being read, the line before gone")
+	_on(subs, 3.6, "the speaker's own words after the page's, in the same sentence")
+	if subs.word_captioned(3, 2.6) or not subs.word_captioned(6, 4.1):
+		_fails.append("on a page: one word at a time shows the page's, or not the speaker's own")
+	var lay: Dictionary = subs._overlay._credits_layout(subs._overlay.get_theme_default_font(), 30, 900.0, 14.0)
+	var rolled: Array = []
+	for line: Variant in lay["lines"]:
+		for item: Variant in line["items"]:
+			rolled.append(int(item.idx))
+	if rolled != [0, 1, 5, 6, 7]:
+		_fails.append("on a page: the credits roll words %s, not the speaker's own" % [rolled])
+	# the page's say changed: cut again only once told so
+	subs.on_page = func(_w: int) -> bool: return false
+	if shown.call(2.1, 5.0) != [2, 3, 4, 5, 6, 7]:
+		_fails.append("on a page: a page that reads none of them leaves the sentence one line")
+	print("subtitle_presence_check: a sentence partly read off a page - the speaker's own words alone are drawn")
+	subs.queue_free()
 
 
 func _on(subs: Subtitles, t: float, why: String) -> void:

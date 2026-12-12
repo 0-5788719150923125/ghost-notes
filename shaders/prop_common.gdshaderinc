@@ -644,3 +644,32 @@ vec2 ornament(vec2 uv, vec2 uv2) {
 	return vec2(h, h) * inzone;
 }
 
+// GLASS'S OWN SHAPE: the relief of ornament [param o] that is the glass itself and not etched into it (flutes, hammering, what an
+// ornament of its own raises past where it marks), in meters. It is as deep as it is wide, so eight broad flutes are cut as steeply
+// as forty narrow ones; a band runs out over half a flute at its ends; and it fades where a flute comes under a few pixels, where it
+// would only alias. [param px]: a pixel across, in meters. Called on every pixel: its relief is bumped by its derivatives
+const float SHAPE_DEEP = 0.2;
+float glass_shape(vec2 o, vec2 uv, vec2 uv2, float px) {
+	float wide = orn == 10 ? 1.0 / (0.9 + orn_count * 0.08) : max(dims.x / max(orn_count, 1.0), 0.05);
+	float ends = min(uv2.x - min(orn_zone.x, orn_zone.y), max(orn_zone.x, orn_zone.y) - uv2.x) * dims.y;
+	float run = orn == 10 ? 1.0 : smoothstep(0.0, wide * 0.5, ends);
+	// (flutes run together toward a floor's middle: how many a pixel covers there, not only how wide they are at the girth)
+	float crowd = max(px * 100.0 / wide, orn == 10 ? 0.0 : fwidth(uv.x) * orn_count);
+	float sharp = 1.0 - smoothstep(0.12, 0.4, crowd);
+	return max(o.x - etched(o), 0.0) * orn_depth * SHAPE_DEEP * wide * 0.01 * run * sharp;
+}
+
+// The way a wall facing [param n] at [param pos] faces once it has that shape, kept facing the eye ([param v]); a plain wall as it was
+vec3 shaped_wall(vec3 n, vec3 pos, vec3 v, float shape) {
+	vec3 b = bump(n, pos, shape);
+	return shape > 0.0 ? toward_eye(b, v) : n;
+}
+
+// What glass facing [param n] where its wall as a whole faces [param wall] does to the view: x how much it turns it aside, 0..1 - a
+// flute's flank shows as the glass's edge does, its crest and its groove stay clear - and y how light what it turns it to is: one
+// flank of a flute gathers the room's light and the other its dark, so it is seen over a pale ground and a dark one alike
+vec2 flank(vec3 n, vec3 wall) {
+	vec3 tip = n - wall;
+	float on = smoothstep(0.0, 0.35, length(tip));
+	return vec2(on, mix(1.0, mix(0.12, 1.15, smoothstep(-0.12, 0.12, dot(tip.xy, vec2(0.7, 0.7)))), on));
+}

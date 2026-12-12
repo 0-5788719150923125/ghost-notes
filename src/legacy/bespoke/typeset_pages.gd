@@ -9,8 +9,8 @@ extends RefCounted
 var layout: BookLayout = null
 var subs: Object = null                  # the Subtitles node (a test's stand-in): words, clock and the eased cursor
 var map := PackedInt32Array()            # spoken word -> printed word (-1 none)
-var lay_t := {}                          # printed word -> when it finished being said (show time)
-var lay_t0 := {}                         # ...and when it began
+var lay_t := {}                          # printed word -> when it finished being said (show time), the last time it is read
+var lay_t0 := {}                         # ...and when it began, the first (one reading's times together: [method trail])
 var char0 := PackedInt32Array()          # printed word -> its first letter's index in the text
 var voice_of := PackedInt32Array()       # printed word -> its voice's place among the chapter's (Scheme.voice_hue)
 var source := ""                         # what the layout was built from: "" typesets it again
@@ -27,14 +27,22 @@ var _last := PackedInt32Array()
 var _heard := FormatPart.Heard.new()
 
 
-## Where the reading is ([method reading]): the spoken word, the printed word it is, how far into it the eased cursor is (0 to 1)
-## and how present the words are (0 to 1).
+## Where the reading is ([method reading]): the spoken word, the printed word it is and how far into it the eased cursor is (0 to
+## 1).
 class Reading:
 	extends RefCounted
 	var sub := 0
 	var layout := 0
 	var frac := 0.0
-	var alpha := 0.0
+
+
+## The words lit ([method trail]): each printed word already said and not yet ink again, with when it was said (`{word:
+## Vector2(from, to)}`); the word being said now (-1 where what is said is not printed) and when it is.
+class Trail:
+	extends RefCounted
+	var said := {}
+	var front := -1
+	var front_span := Vector2.ZERO
 
 
 ## Where the reading is, null before any.
@@ -53,11 +61,37 @@ func reading() -> Reading:
 	var r := Reading.new()
 	r.sub = i
 	r.layout = li
-	# A spoken word with no printed one leaves the last printed word fully lit (handing its progress on
-	# would re-light that word from its first letter).
+	# A spoken word with no printed one leaves the last printed word read to its end (handing its progress on
+	# would read that word again from its first letter).
 	r.frac = clampf(c - float(i), 0.0, 1.0) if k == i else 1.0
-	r.alpha = clampf(float(subs.get(&"presence")), 0.0, 1.0)
 	return r
+
+
+## The words lit at [param now] with the eye at spoken word [param sub], walked back from it as far as the trail reaches. EACH
+## READING OF A WORD HAS ITS OWN TIMES: a word read again is lit by the last reading the eye has reached, never by one still to
+## come (a reading arrives ahead of the voice).
+func trail(sub: int, now: float) -> Trail:
+	var out := Trail.new()
+	var times := heard()
+	var last := mini(sub, mini(map.size(), times.t1.size()) - 1)
+	if last < 0:
+		return out
+	out.front = map[last]
+	out.front_span = Vector2(times.t0[last], times.t1[last])
+	for k in range(last - 1, -1, -1):
+		if now - times.t1[k] > BookKit.TRAIL_OVER:
+			break
+		if map[k] >= 0 and not out.said.has(map[k]):
+			out.said[map[k]] = Vector2(times.t0[k], times.t1[k])
+	return out
+
+
+## The voice followed from its first word again: no word of it heard yet, nothing lit.
+func follow_again() -> void:
+	map = PackedInt32Array()
+	lay_t = {}
+	lay_t0 = {}
+	_heard = FormatPart.Heard.new()
 
 
 ## When each spoken word began and ended ([FormatPart.Heard]), read on from [member subs] as its words grow.

@@ -64,7 +64,7 @@ copies go round, which way it faces - and write it so it is built where it belon
 before you finish, and finish only when what was built is what the author asked for.
 {{#in_scene}}
 THIS PROP STANDS IN A SCENE, and where it stands there is the scene's, not the prop's. `scene` shows the scene
-as it stands - measured and pictured - and what the scene works on the prop, which every version keeps. Where
+as it stands, this prop in it as its text now has it - measured and pictured - and what the scene works on the prop, which every version keeps. Where
 the author asks to move it, turn it, tip it, make it bigger or smaller there, or set it on, against or beside
 something else, PLACE it with `place`, which changes nothing of the prop and makes no new version; the scene's
 other things are placed with it where the ask moves them too. Change the prop itself only where the ask is
@@ -163,7 +163,7 @@ Look at the scene
 
 # tools.scene.blurb
 
-The scene the prop stands in, as it stands: measured (where the show is seen from, where each thing falls in
+The scene the prop stands in, as it stands and with the prop in it as its text stands now: measured (where the show is seen from, where each thing falls in
 each frame) and pictured (from the viewer's eye, from the prop's right, from above it and through the camera's
 lens), with where the prop is placed now, the scene's other things by the names a place is written under, the
 place's fields, and what the scene works on the prop.
@@ -279,11 +279,19 @@ It builds nothing: no part of it can be built.
 
 The prop stands in no scene here: there is nothing to look at or place it in.
 
-{{! The scene as it stands: {{report}} (measured), `pictured` (pictures of it come with this), `cameras` (it is a studio's,
+{{! The scene as it stands: `drafted` (the prop stands in it as the text has it; else as it was last kept, the text building
+nothing, `has_unbuilt` {{unbuilt}}, or without what the scene works on it, {{lacks}}), {{report}} (measured), `pictured` (pictures of it come with this), `cameras` (it is a studio's,
 told through its cameras; else SceneLook's, rules/table/scene.md), {{now}} (where the prop is placed
 now, as JSON), {{fields}} (the place's fields), {{roles}} (the scene's things by name) and `has_needs` {{needs}}. }}
 # replies.seen
 
+{{#drafted}}
+The prop stands in it as your text has it now.
+{{/drafted}}
+{{^drafted}}
+THE PROP STANDS IN IT AS IT WAS LAST KEPT, NOT AS YOUR TEXT HAS IT NOW: {{#has_unbuilt}}{{unbuilt}}{{/has_unbuilt}}{{^has_unbuilt}}the
+scene works on it what your text lacks ({{lacks}}).{{/has_unbuilt}} Put that right, then look again.
+{{/drafted}}
 {{#pictured}}
 {{#cameras}}
 The pictures show the scene as it stands: from the viewer's eye, from the prop's right, from above it, and

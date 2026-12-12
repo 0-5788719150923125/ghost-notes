@@ -22,7 +22,10 @@ Held, each with the case that must not change:
      its stressed vowel on, never the flattening of a fall before it - CONTROL: times the whole curve it overshoots;
      louder to the call's voiced energy), and a voiced word or a mark that does not voice is left to the plan;
   9. the script overrides word by word: "none" unmarks (a question, a leaned-on word), "rise" gives the last word of
-     each run a question's rise (a wh-question, a run mid-sentence), by the question rule's fields.
+     each run a question's rise (a wh-question, a run mid-sentence), by the question rule's fields;
+ 10. a stretched word (`held`) is marked whatever else marks it, every field of both marks kept; its vowel's pitch settles
+     (up, then down past where it began) with a slow drift, its energy stays up and comes back to the plan at its end, and
+     nothing outside it moves (CONTROL: the plan it is given dies away); a contour of the word's own is drawn in its place.
 """
 
 from __future__ import annotations
@@ -278,6 +281,40 @@ def delivered() -> None:
           "range moves the pitch with no planned pitch to scale (the control)")
 
 
+def holding() -> None:
+    c = words("*so glad.")
+    c[0]["held"] = {"sec": 0.2, "vowel": 0}
+    c[0]["x"] = {"rate": 1.1, "range": 0.8}
+    c[0]["acts"] = [["clipped", 1.0]]
+    m = inflection.plan(c, True)[0]
+    check(m.held == 0.2 and m.clip and not m.cut and m.range == 0.8 and abs(m.pace - 1 / 1.1) < 1e-9 and m.pitched(),
+          "a stretched word keeps its hold and every other mark it has")
+    check(0 not in inflection.plan(words("so glad."), False), "a plain word is held (the control)")
+
+    steps, a, b, end = 120, 30, 80, 90
+    f0 = np.full(steps, 200.0)
+    f0[60:80] = 0.0  # the model lets a long vowel go
+    n = np.full(steps, 9.0)
+    n[a:b] = np.linspace(9.0, -3.0, b - a)
+    pitch, loud = inflection.holding({0: Mark(held=0.4)}, {0: (a, b, end)}, f0, n, f0, lead=4)
+    st = 12.0 * np.log2(np.maximum(pitch, 1.0) / 200.0)
+    check(float(st[a:a + 12].max()) > 2.0 and -3.6 < float(st[b - 5]) < -2.0, "a held vowel does not settle")
+    check(bool((pitch[a:b] > 100.0).all()), "a held vowel is not voiced throughout")
+    check(float(loud[a + 2:b - 10].min()) > 10.0 and abs(float(loud[b - 1] - n[b - 1])) < 1.0,
+          "a held vowel's energy does not stay up, or is not let down at its end")
+    check(float(n[a + 2:b - 10].min()) < 1.0, "the plan does not die away (the control)")
+    check(bool(np.allclose(loud[:a - 3], n[:a - 3]) and np.allclose(loud[b:], n[b:]) and np.allclose(pitch[:a - 12], f0[:a - 12])),
+          "a hold moves what is outside it")
+    again = inflection.holding({0: Mark(held=0.4)}, {0: (a, b, end)}, f0, n, f0, lead=4)
+    check(bool(np.array_equal(again[0], pitch) and np.array_equal(again[1], loud)), "the same hold twice is not the same")
+    up = 2.0 ** (np.linspace(0.0, 4.0, steps) / 12.0)
+    own, _ = inflection.holding({0: Mark(held=0.4, pitch=[(0.0, 0.0), (1.0, 4.0)])}, {0: (a, b, end)}, f0, n, f0, shaped=up)
+    check(float(own[b - 8]) > float(own[a + 8]), "a word's own contour is not drawn over its hold")
+    check(inflection.holding({0: Mark(held=0.4)}, {0: (a, a + 2, a + 2)}, f0, n, f0) is None, "a sliver is held")
+    d = inflection.drift(400, 3)
+    check(abs(float(d.std()) - 1.0) < 0.01 and float(np.abs(np.diff(d)).mean()) < 0.5, "the drift jitters")
+
+
 if __name__ == "__main__":
     rules()
     wh()
@@ -286,5 +323,6 @@ if __name__ == "__main__":
     voicing()
     script()
     delivered()
+    holding()
     print(f"\n{len(FAILS)} failed" if FAILS else "\nall passed")
     raise SystemExit(1 if FAILS else 0)

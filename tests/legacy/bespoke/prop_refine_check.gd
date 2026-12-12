@@ -212,7 +212,7 @@ func _land() -> void:
 	tools.text = TextTools.new()
 	tools.text.read_text = func() -> Variant: return TALLER
 	tools.name = "cup"
-	var worn := {"wears": "THE SHOW LAYS A SAUCER UNDER IT.", "needs": "- a part named \"rim\"",
+	var worn := {"wears": func(_t: Dictionary) -> String: return "THE SHOW LAYS A SAUCER UNDER IT.", "needs": "- a part named \"rim\"",
 		"lacks": func(_t: Dictionary) -> PackedStringArray: return PackedStringArray(["a part named \"rim\""])}
 	tools.scene = func() -> Dictionary: return worn
 	var rendered: Dictionary = await tools.call_tool("render", {})

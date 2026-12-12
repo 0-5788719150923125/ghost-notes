@@ -7,7 +7,7 @@ extends Node
 ##
 ## - The section's rows are the table's things, ticked; unticked, a thing moves to the table's `aside` (a hand's version, kept)
 ##   and the table stood from it stands it no more - the control, before, it does; ticked again it stands again. The card draws a
-##   row for each.
+##   row for each. What throws light on the table is told to the Environment card ([method PropSection.lit]), by its name.
 ## - The place a take is heard in is what the table sounds ([method EpisodeCard.bed_of]): setting a thing aside leaves it as it
 ##   was (the control: a wind written into the table changes it).
 ## - An entry's × takes a thing off the table for good, from Used or Set aside (the control: one not there cannot be).
@@ -96,6 +96,8 @@ func _run() -> void:
 	var rows := sec.rows().filter(func(r: Dictionary) -> bool: return String(r["group"]) != "furniture")
 	_ok(rows.size() == 2 and rows.all(func(r: Dictionary) -> bool: return r["on"] == true and String(r["group"]) == "table"),
 		"the rows are the table's things, ticked (%s)" % str(rows.map(func(r: Dictionary) -> String: return String(r["key"]))))
+	_ok(sec.lit().size() == 1 and String(sec.lit()[0]["name"]) == "candle" and bool(sec.lit()[0]["burns"]),
+		"the Environment is told of the candle and its flame, and not of the cup (control) (%s)" % str(sec.lit()))
 	_ok(_stands(ep, "cup"), "the control: before it is set aside, the cup stands")
 	_ok(sec.set_on("thing:cup", false).is_empty(), "the cup is set aside")
 	var t: Dictionary = ep.read_json("table")

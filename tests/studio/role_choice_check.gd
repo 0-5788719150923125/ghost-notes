@@ -11,6 +11,10 @@ extends Node
 ## - A version used that lacks what the part works keeps the old choice, version and all, and says what it lacks: the studio's
 ##   camera without its lens point, the desk's terminal without its screen face ([method PropMakes.missing], which names a role's
 ##   faces as well as its needs). The control: the fitting version used again is chosen again.
+## - A scene looked at while a prop is refined stands the prop as its designer's text has it ([PropTools]' `scene`): the report is
+##   the one the same version used gives (control: the version kept gives another); a text that builds nothing, or lacks what the
+##   studio works, is said to, the version kept standing in its place; nothing looked at is chosen; a thing placed is told where
+##   it stands since, though the scene was handed before.
 ## - A thing played through no role: any make plays it ([method PropMakes.choose_kept] with no role).
 ## - Each section asks for its props' pictures from its library's pictures, each prop as its `prop_of` says it is (control: a key
 ##   with no prop asks for nothing); one with no pictures of its own asks for none.
@@ -48,6 +52,7 @@ func _run() -> void:
 	TableEpisode.root = ROOT.path_join("table")
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(ROOT.path_join("table")))
 	_studio()
+	await _scene()
 	_dispatch()
 	_desk_thing()
 	_pictures()
@@ -89,6 +94,65 @@ func _studio() -> void:
 	told = sp.refined("role:camera", name)
 	_ok(told.is_empty() and String(card.make_of("camera").get("v", "")) == first_v,
 		"control: the fitting version used again is chosen (%s, %s)" % [told, str(card.make_of("camera"))])
+	sp.settle()
+	card.free()
+
+
+## The studio looked at by the camera's designer, its text changed and not kept yet.
+func _scene() -> void:
+	var card := WorldRows.for_note({})
+	var sp := WorldProps.new(card)
+	var name := "boxy camera"
+	_ok(sp.refined("role:camera", name).is_empty(), "the studio plays the camera")
+	var chosen := card.make_of("camera")
+	var handed := sp.scene_of("role:camera")
+	var draft := {"text": ""}
+	var tools := PropTools.new()
+	tools.text = TextTools.new()
+	tools.text.read_text = func() -> Variant: return draft["text"]
+	tools.name = name
+	tools.dir = ProjectSettings.globalize_path(ROOT.path_join("looks"))
+	tools.scene = func() -> Dictionary: return handed
+	var text_of := func(thing: Dictionary) -> String: return JSON.stringify({"thing": thing, "materials": CAM_MATS})
+	var measured := func(seen: Dictionary) -> String: return String(seen.get("text", "")).get_slice("measured:", 1)
+	Rules.missing.clear()
+	draft["text"] = text_of.call(CAM)
+	var kept_seen: Dictionary = await tools.call_tool("scene", {})
+	var wide: Dictionary = CAM.duplicate(true)
+	((wide["parts"] as Array)[0] as Dictionary)["size"] = [24, 8, 6]
+	draft["text"] = text_of.call(wide)
+	var wide_seen: Dictionary = await tools.call_tool("scene", {})
+	_ok(String(wide_seen.get("text", "")).contains("as your text has it now") and card.make_of("camera") == chosen,
+		"the scene says it stands the prop as the text has it, and chooses nothing (%s)" % str(wide_seen).left(200))
+	var lensless: Dictionary = wide.duplicate(true)
+	((lensless["parts"] as Array)[0] as Dictionary)["points"] = {"body": [0, 8, 0]}
+	draft["text"] = text_of.call(lensless)
+	var lensless_seen: Dictionary = await tools.call_tool("scene", {})
+	draft["text"] = "{\"thing\": {"
+	var broken_seen: Dictionary = await tools.call_tool("scene", {})
+	_ok(String(lensless_seen.get("text", "")).contains("AS IT WAS LAST KEPT")
+		and String(lensless_seen["text"]).contains("point lens")
+		and measured.call(lensless_seen) == measured.call(kept_seen),
+		"a text that lacks what the studio works is said to, the version kept standing there (%s)" % str(lensless_seen).left(300))
+	_ok(String(broken_seen.get("text", "")).contains("AS IT WAS LAST KEPT")
+		and String(broken_seen["text"]).contains("builds nothing")
+		and measured.call(broken_seen) == measured.call(kept_seen),
+		"a text that builds nothing is said to, the version kept standing there (%s)" % str(broken_seen).left(300))
+	# the same version kept and used: what the draft's look told
+	ThingLibrary.use_version(name, ThingLibrary.add_version(name, wide, CAM_MATS, "wider", "the gate"))
+	_ok(sp.refined("role:camera", name).is_empty(), "the wider camera is used")
+	draft["text"] = "{"
+	var used_seen: Dictionary = await tools.call_tool("scene", {})
+	_ok(not String(measured.call(used_seen)).is_empty() and measured.call(wide_seen) == measured.call(used_seen)
+		and measured.call(kept_seen) != measured.call(used_seen),
+		"the draft is measured as that version is once it is used (control: the version kept before measured otherwise)")
+	var placed: Dictionary = await tools.call_tool("place", {"place": {"y": 4.0}})
+	var after: Dictionary = await tools.call_tool("scene", {})
+	_ok(not placed.has("error") and String(after.get("text", "")).contains("placed now at {\"y\":4")
+		and not String(used_seen["text"]).contains("placed now at {\"y\":4"),
+		"a thing placed is told where it stands since, though the scene was handed before (%s)" % str(placed))
+	_ok(Rules.missing.is_empty(), "every name the answer says is given (%s)" % ", ".join(Rules.missing))
+	ThingLibrary.use_version(name, 0)
 	sp.settle()
 	card.free()
 

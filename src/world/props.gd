@@ -1102,6 +1102,14 @@ static func has_light(parts: Array) -> bool:
 	return false
 
 
+## What thing [param thing] (as written or made safe) throws light by, {} where it throws none: `{burns}` - whether it is a
+## flame's, whose flicker is tuned too ([method flames_written]), else a part's own light ([method has_light]). THE ONE ANSWER to
+## what is listed as throwing light ([method PropSection.lit]), whichever section sets the thing down.
+static func lights_of(thing: Dictionary) -> Dictionary:
+	var burns := flames_written(thing) > 0
+	return {"burns": burns} if burns or (thing.get("parts") is Array and has_light(thing["parts"])) else {}
+
+
 ## The flames a part or a thing [param p] asks for as written, every copy of it: a `wick`, or `wicks` (how many, or where each
 ## stands), on it or on any part in its groups.
 static func flames_written(p: Dictionary) -> int:
@@ -1264,6 +1272,7 @@ static func flames_of(part: Dictionary) -> int:
 ## [param part] standing unlit - a group with every part in it.
 static func unlit(part: Dictionary) -> void:
 	part["wick"] = false
+	part["wicks"] = 0
 	for q: Variant in (part.get("parts", []) if part.get("parts") is Array else []):
 		unlit(q as Dictionary)
 
@@ -1489,15 +1498,15 @@ const SHELTER := Vector2(0.05, 0.1)
 
 ## A thing, built: `node` (its meshes, in meters: base on y = 0, centered over what it stands on, front toward +z), `size` (its
 ## bounds), `foot` (the convex outline of where it meets the cloth, up to [constant FOOT_H], x by z), `low` (its convex outline up
-## to [constant LOW_H]: what a card on the cloth runs into), `outline` (its whole outline
-## seen from above), `wicks` (where its flames are lit, in its node's own space: a node made larger carries them), `flames` (how
-## tall each burns, in candle flames: a part's `flame`), `glows` (each wick's wax material, whose `flame` the table sets as the
-## flame flickers), `meshes` (every MeshInstance3D in it), `movers` (what moves with the ride and the wind, [method _holder]),
-## `sized` (how much it was made smaller), and what a scene plays ([PropRig]): `faces` (`{name, node, xform, part, sheet, words}` - a
-## face's node stands at its middle, facing +z, its size in its `size` meta) and `lights` (`{name, node, energy}`). [param
-## materials] are the sanitized materials; [param seed] varies drips, scatter, lumps and the patterns' noise. [param keep]: built
-## where it was written, neither moved to stand on the origin nor made smaller - a strand draped across the table is laid in the
-## table's own space ([method LayoutPlacer._drape]).
+## to [constant LOW_H]: what a card on the cloth runs into), `outline` (its whole outline seen from above), `wicks` (where its
+## flames are lit, in its node's own space: a node made larger carries them), `flames` (how tall each burns, in candle flames: a
+## part's `flame`), `glows` (each wick's wax material, whose `flame` the table sets as the flame flickers), `meshes` (every
+## MeshInstance3D in it), `movers` (what moves with the ride and the wind, [method _holder]), `sized` (how much it was made
+## smaller), and what a scene plays ([PropRig]): `faces` (`{name, node, xform, part, sheet, words}` - a face's node stands at its
+## middle, facing +z, its size in its `size` meta) and `lights` (`{name, node, energy}`). [param materials] are the sanitized
+## materials; [param seed] varies drips, scatter, lumps and the patterns' noise. [param keep]: built where it was written, neither
+## moved to stand on the origin nor made smaller - a strand draped across the table is laid in the table's own space ([method
+## LayoutPlacer._drape]).
 static func build(thing: Dictionary, materials: Dictionary, seed: int, keep := false, merge := false) -> Dictionary:
 	var inner := Node3D.new()
 	var all := PackedVector3Array()

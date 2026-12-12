@@ -5,14 +5,14 @@
 
 `src/core/` is the bottom of the stack: it names nothing above it, so it is read without knowing anything else. Everything else is data, a facet's one implementation, or a named primitive built on it ([next/small_core.md](../next/small_core.md)).
 
-24 scripts, 6,081 lines; the aim is under 5,000, 1,081 over it.
+24 scripts, 6,115 lines; the aim is under 5,000, 1,115 over it.
 
 | script | lines | what it is |
 | --- | --- | --- |
 | [`BlockCode`](#blockcode) | 354 | a block of settings (maps, lists, text, whole numbers, decimals, switches, null: what a note's block holds) as a code of letters and digits, and the code back to the same block. REVERSIBLE, NOT A HASH: the code holds every value, so it is as long as what is set. A word in the caller's list is one ... |
 | [`Citations`](#citations) | 249 | a note's sources as a page prints them, found by their shape and never by a list of words: what the words cite, what they cite it from, and the text a page sets for both as the note asks (`printed`). |
 | [`Clock`](#clock) | 29 | how the app tells the time: m:ss, h:mm:ss past an hour, whole seconds. The transport's rail, every timeline's ruler and playhead (`TimelineView`), an episode's chapters and an agent's progress all say it this one way, and a time typed is read back the same way (`parse`). Names no autoload, ... |
-| [`Data`](#data) | 186 | the one loader of the files under data/ (the data rules, docs/design.md). Every file is of a kind (`KINDS`): a folder of like files, keyed by their names, or one file. Each kind has one schema (`Schema`), the `SCHEMA` constant of the script beside the engine that reads it, named here by ... |
+| [`Data`](#data) | 220 | the one loader of the files under data/ (the data rules, docs/design.md). Every file is of a kind (`KINDS`): a folder of like files, keyed by their names, or one file. Each kind has one schema (`Schema`), the `SCHEMA` constant of the script beside the engine that reads it, named here by ... |
 | [`DataPath`](#datapath) | 154 | edits of nested data (Dictionaries and Arrays) as pure functions, addressed by a path: the keys and indexes from the root down, `["sequence", 2, "track", "spans", 0, "from"]`. |
 | [`Defaults`](#defaults) | 186 | what a note's blocks hold where they say nothing, pinned by version (next/small_core.md, "What a note stores", point 5). A note names the snapshot it was made with in one line of its `ghost:` block (`defaults: <hash>`, `KEY`): as the note is read its snapshot's values are laid under what ... |
 | [`Facets`](#facets) | 261 | what a thing carries beside what it is (next/small_core.md, "Property and facet"): a light, a sound of its own. Each is a file in `data/facets/` (`<key>.json`: `{label, blurb, properties}`), each property a typed row (`Types`) with its own label, blurb and bounds, and `when` where only a thing that ... |
@@ -70,9 +70,11 @@ Offers `text`, `parse`.
 
 ## Data
 
-[`src/core/data.gd`](../src/core/data.gd), 186 lines.
+[`src/core/data.gd`](../src/core/data.gd), 220 lines.
 
 Data - the one loader of the files under data/ (the data rules, docs/design.md). Every file is of a kind (`KINDS`): a folder of like files, keyed by their names, or one file. Each kind has one schema (`Schema`), the `SCHEMA` constant of the script beside the engine that reads it, named here by path. `read` parses a file once, drops every `//` key (a maintainer's note), checks it against its schema, lays its defaults in (`Schema.filled`) and hands it back read-only; a problem is an error that names the file and the path inside it (`problems` says them all).
+
+A field whose schema row says `beside` (a shader body: `"beside": "hook"`) is read from the file of that extension beside the row's own (`data/faces/flip_clock.hook` beside `flip_clock.json`), never written as one string in the JSON: a file with both is a problem. `parsed` reads any file so (a test's fixture too).
 
 A kind's `why` is what earns it a place in data/ (the rules' "a file earns its place"): `authored` (a person or an agent makes instances of it), `shared` (another process reads it too) or `catalog` (many instances of one schema).
 
@@ -82,7 +84,7 @@ Read under a lock: a set stood on a worker reads its rows too. Pure after that.
 
 Test: tests/core/data_unit.gd.
 
-Offers `read`, `keys`, `path_of`, `schema_of`, `catalogs`, `problems`.
+Offers `read`, `keys`, `path_of`, `schema_of`, `catalogs`, `problems`, `parsed`.
 
 ## DataPath
 

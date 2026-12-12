@@ -180,13 +180,54 @@ def _rest_floor(mark: str, params: dict, share: float = 1.0) -> float:
 # another mark (an aside) or whose own run is as short and follows one (a list's last item).
 SHORT_TAIL = 2
 SHORT_TAIL_REST = 0.35
+# The comma after a sentence's first SHORT_HEAD words or fewer ("Like, he was...", "That said, ...") rests
+# SHORT_HEAD_REST of a comma for the same reason: the words lean on what they open. A list's first item keeps its
+# rest (`_opens_list`), as does a head the caller rests after.
+SHORT_HEAD = 3
+SHORT_HEAD_REST = 0.35
+# What joins a list's last item to the others.
+LIST_JOINS = frozenset(("and", "or"))
+
+
+def _opens_list(group: list) -> bool:
+    """Whether a sentence's first phrase is an item of a list: its phrases all as long as each other ("One, two,
+    three."), or short ones up to a third or later that is joined on ("red, white, and blue")."""
+    phrases: list = [[]]
+    for t in group:
+        if str(t.get("text", "")).strip():
+            phrases[-1].append(str(t["text"]).strip().lower())
+        if str(t.get("punct", "")):
+            phrases.append([])
+    phrases = [p for p in phrases if p]
+    if len({len(p) for p in phrases}) == 1:
+        return True
+    for k, p in enumerate(phrases):
+        if k >= 2 and p[0] in LIST_JOINS:
+            return True
+        if len(p) > SHORT_HEAD:
+            return False
+    return False
+
+
+def _short_head(group: list, ti: int) -> bool:
+    """Whether the comma after `group[ti]` closes a short opening: the sentence's first mark, SHORT_HEAD words in or
+    fewer, of a sentence said to its end and no list."""
+    if any(str(t.get("punct", "")) for t in group[:ti]) or _rest_after(group[ti]) > 0.0:
+        return False
+    words = sum(1 for t in group[: ti + 1] if str(t.get("text", "")).strip())
+    if not 0 < words <= SHORT_HEAD or str(group[-1].get("punct", "")) not in SENTENCE_END:
+        return False
+    return not _opens_list(group)
 
 
 def _tail_share(group: list, ti: int) -> float:
-    """The share of its mark's rest `group[ti]` gets: SHORT_TAIL_REST after a comma whose sentence ends
-    SHORT_TAIL words or fewer later, 1 otherwise. `group` is one sentence's tokens."""
+    """The share of its mark's rest `group[ti]` gets: SHORT_HEAD_REST after a comma that closes a short opening
+    (`_short_head`), SHORT_TAIL_REST after one whose sentence ends SHORT_TAIL words or fewer later, 1 otherwise.
+    `group` is one sentence's tokens."""
     if str(group[ti].get("punct", "")) != ",":
         return 1.0
+    if _short_head(group, ti):
+        return SHORT_HEAD_REST
     head = 1
     for t in reversed(group[:ti]):
         if str(t.get("punct", "")):
@@ -2193,7 +2234,7 @@ TRAINED = "trained"
 # How this backend reads a request, said on every voice's row (`voices`): a row keys the takes kept in its voice
 # (TakeCache), so raising it has every sentence kept before said again. Raised when the same request comes out
 # another take - and kokoro.py's READS with it when the change is in what the two share (the splice, a rest's cut).
-READS = 10
+READS = 11
 
 
 @register

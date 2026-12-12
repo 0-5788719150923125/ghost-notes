@@ -14,8 +14,8 @@ extends "res://tests/check_case.gd"
 ##     the button out of its tree while it closes (control: a color dragged through writes nothing);
 ##   - a reference is a choice among the names the context lists under its `of`, "" first;
 ##   - one row shape ([method SchemaForm.normalize]): a row with no type is typed by what it writes (a tonemap adjustment's and a
-##     filter's sliders, a switch's box), and a choice with no options listed is a line (control: a row already in that shape is
-##     left as it is).
+##     plain dial's sliders, a switch's box), and a choice with no options listed is a line (control: a row already in that shape
+##     is left as it is).
 
 
 func _initialize() -> void:
@@ -89,11 +89,11 @@ func _run() -> void:
 			ref = o
 	_ok(ref != null and ref.get_item_text(1) == "blue" and ref.get_item_text(2) == "red",
 		"a reference is a choice among the names its context lists")
-	# One row shape: a row with no type is typed by what it writes - a switch's bool a toggle, a tonemap adjustment (bounds) and
-	# a filter (a dial, no bounds) numbers with sliders - and a choice with its options listed is a pick, one with none a line;
+	# One row shape: a row with no type is typed by what it writes - a switch's bool a toggle, a tonemap adjustment (bounds) and a
+	# number with no bounds (a dial) numbers with sliders - and a choice with its options listed is a pick, one with none a line;
 	# control: a row already in this shape is left as it is
 	var shapes := {"switch": {"label": "Switch", "default": false}, "words": {"label": "Words", "type": "text"},
-		"exposure": Tonemaps.ADJUSTMENTS["exposure"], "slip": Filters.REGISTRY["slip"],
+		"exposure": Tonemaps.ADJUSTMENTS["exposure"], "slip": {"label": "Slip", "default": 0.45},
 		"choice": {"label": "Kind", "type": "choice", "options": ["", "a", "b"]},
 		"unlisted": {"label": "Named", "type": "choice", "default": "a"}}
 	var n := {}

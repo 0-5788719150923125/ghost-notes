@@ -807,16 +807,18 @@ func _stands() -> bool:
 ## The set as it stands, for an agent placing [param role] (a name a place is written under; "": the whole of it): `{report,
 ## views}`, the pictures saved in [param dir] - the studio's with its cameras ([SetScene]), any other set's [SceneLook]'s, seen
 ## through the show's own eye as the video stands and, with [param at], [param at] seconds into it ([method _eyes]); {} where it
-## cannot be stood now ([method _stands]).
-func look(role: String, dir: String, at := -1.0) -> Dictionary:
+## cannot be stood now ([method _stands]). With [param draft] (`{name, thing, materials}`) [param role] plays that draft of its
+## prop ([method PropMakes.drafting]), not the version kept.
+func look(role: String, dir: String, at := -1.0, draft := {}) -> Dictionary:
+	var makes := make_of_all() if draft.is_empty() else PropMakes.drafting(make_of_all(), role, draft)
 	if not HandsPart.of(_key).is_empty():
-		return await SetScene.look(_key, make_of_all(), places_all(), role, dir)
+		return await SetScene.look(_key, makes, places_all(), role, dir)
 	if not _stands():
 		return {}
 	var eyes := await _eyes(at)
 	if not is_instance_valid(self):
 		return {}
-	return await SceneLook.look(_key, make_of_all(), places_all(), _handed(), role, dir, eyes)
+	return await SceneLook.look(_key, makes, places_all(), _handed(), role, dir, eyes)
 
 
 ## How long a jump of the video is waited for (ms), and how many frames it is let settle once there.

@@ -350,7 +350,7 @@ func set_stood(stood: Dictionary) -> void:
 ## it, the room's ambient only while it has a light, the flat fill where that light writes no room.
 func _relight(stood: Dictionary) -> void:
 	_ambient_now()
-	_light.build(page_st.look, (stood.get("generated", {}) as Dictionary).get("lit", []), page_st.seed)
+	_light.build(page_st.look, stood.get("burning", []), page_st.seed)
 	_fill.visible = not _light.lights_room() and not DeskLook.unlit(page_st.look)
 	_shine_lamp()
 

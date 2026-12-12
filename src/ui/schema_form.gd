@@ -175,7 +175,7 @@ func show_fields(schema: Dictionary, values: Dictionary, context := {}) -> void:
 ## and `min`/`max`/`step`, `options` or `of` as its type has them. A row that names its type is read as it is, but a
 ## `choice` with no `options` listed, which is a line of text (a scene's names its table: [method SceneRoster.fields_of]
 ## lists its options first). A row with no type is typed by what it writes: the Look's tonemap adjustments
-## (`min`/`max`/`step`) a number, the Look's filters (a number and no bounds) a dial from 0 to 1, a bool a toggle, a string
+## (`min`/`max`/`step`) a number, a number with no bounds a dial from 0 to 1, a bool a toggle, a string
 ## text, anything else data.
 static func normalize(row: Dictionary) -> Dictionary:
 	var out := row.duplicate()

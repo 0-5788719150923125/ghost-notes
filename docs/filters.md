@@ -7,7 +7,7 @@ The look the whole picture is put through, after the scenes have drawn.
 
 Scenes draw into one `SubViewport` that main presents through a single `TextureRect` at child index 0, with every panel and the karaoke overlay above it on their own CanvasLayers. A material on that rect is a post-process over the whole show and nothing else: no extra render target or pass, no change to a scene, and the UI stays legible. Subtitles are not filtered (grain over a karaoke line is hard to read, and a caption is not part of the photograph).
 
-Filters combine, so this is a registry of amounts, not a picker: every entry has its own 0..1 dial and all are applied in one fragment shader in one pass. A filter at 0 is arithmetically a no-op, and when every filter is at 0 the material is removed from the rect, so the default show runs the code it always ran.
+Filters combine, so this is a registry of amounts, not a picker: every entry has its own dial, 0..1 or as its `type` says (the vignette's -1..1), and all are applied in one fragment shader in one pass. A filter at 0 is arithmetically a no-op, and when every filter is at 0 the material is removed from the rect, so the default show runs the code it always ran.
 
 The registry order is the pipeline order, top to bottom, and cannot be read off the shader: the test slip and the fisheye first (they move where the picture is read), then dots (they re-sample the picture, so anything after grades the dots), then the optics a lens adds, the grade, the emulsion, the frame. Monochrome before Noir makes the pair read as black-and-white noir, since Noir's split-tone is applied to whatever it is handed.
 
@@ -29,7 +29,7 @@ The `filters` of [data/filters.json](../data/filters.json), 9 rows.
 | `noir` Film noir | u_noir | 0.55 | The hard grade: contrast pushed until the blacks close up and the highlights burn, with cold shadows against warm highlights. It grades whatever it is handed, so put Monochrome above it for black-and-white and leave it off for something closer to Technicolor. |
 | `static` Static | u_static | 0.4 | Fine noise over the picture, strongest in the midtones and nearly absent in the blacks and the blown highlights, where the emulsion's own noise lives, and it moves at a film's frame rate. |
 | `dust` Dust & scratches | u_dust | 0.45 | Dirt on the print: specks of dust (mostly dark, some light), the odd curled hair, and now and then a scratch down the frame that holds for a moment and wanders. It changes every film frame, the way dirt on a moving print does. |
-| `vignette` Vignette | u_vignette | 0.45 | The corners fallen off, as a fast lens does wide open. Measured on the frame's own diagonal, so it is the same shape of falloff on a phone clip as on a widescreen render. |
+| `vignette` Vignette | u_vignette | 0.45 | The edges fallen off, as a fast lens does wide open: to black above 0, to white below it, the same shape either way. Measured on the frame's own diagonal, so it is the same shape of falloff on a phone clip as on a widescreen render. |
 
 ## Tonemappers
 

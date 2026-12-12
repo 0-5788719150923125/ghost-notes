@@ -204,8 +204,8 @@ static var _owns_lock := Mutex.new()
 ## tree: a scene builds on a worker. Built once and copied after ([PropBuilds]), so a set stood again costs no building.
 static func made(role: String, choice: Dictionary, seed: int) -> Dictionary:
 	var row: Dictionary = ROLES.get(role, {})
-	var kept := choice.has("kept") and not ThingLibrary.read(String(choice["kept"])).is_empty() \
-		and fits(role, ThingLibrary.read(String(choice["kept"]))["thing"])
+	var e := _kept_of(choice)
+	var kept := not e.is_empty() and fits(role, e["thing"])
 	var sp := spec(role, choice, seed)
 	if sp.is_empty():
 		return {}
@@ -254,18 +254,40 @@ static func fitted(b: Dictionary, own: float, tall: Array) -> Dictionary:
 ## 3D view are made from - or {} where there is none. A kept make that cannot play the role ([method fits]) is the role's own.
 static func spec(role: String, choice: Dictionary, seed: int) -> Dictionary:
 	var row: Dictionary = ROLES.get(role, {})
-	if choice.has("kept"):
-		# ...asked at every refresh of a row: the entry read as held, and only what plays copied (never its versions)
-		var e := ThingLibrary.held(String(choice["kept"]))
-		if e.is_empty():
-			e = ThingLibrary.read(String(choice["kept"]))
-		if not e.is_empty() and fits(role, e["thing"]):
-			return {"thing": lettered(role, e["thing"]), "materials": (e["materials"] as Dictionary).duplicate(true)}
+	# (asked at every refresh of a row: only what plays is copied, never its versions)
+	var e := _kept_of(choice)
+	if not e.is_empty() and fits(role, e["thing"]):
+		return {"thing": lettered(role, e["thing"]), "materials": (e["materials"] as Dictionary).duplicate(true)}
 	if row.has("own"):
 		var o := own_of(role)
 		return {"thing": o["thing"], "materials": o["materials"]} if not o.is_empty() else {}
 	return {}
 
+
+
+## What kept choice [param choice] plays, only to be read: the draft it carries ([method drafting]), else the entry its name finds
+## as held; {} for none.
+static func _kept_of(choice: Dictionary) -> Dictionary:
+	if not choice.has("kept"):
+		return {}
+	if choice.get("draft") is Dictionary:
+		return choice["draft"]
+	var e := ThingLibrary.held(String(choice["kept"]))
+	return e if not e.is_empty() else ThingLibrary.read(String(choice["kept"]))
+
+
+## Makes [param makes] (`{key: choice}`) as they would be with draft [param draft] of a kept prop (`{name, thing, materials}`)
+## used: a copy where [param key], and every other key the same prop plays, plays the draft. Only for a look at a set
+## ([SceneLook]): a choice that carries a draft is never kept.
+static func drafting(makes: Dictionary, key: String, draft: Dictionary) -> Dictionary:
+	var out := makes.duplicate(true)
+	var choice := {"kept": String(draft["name"]), "draft": {"thing": draft["thing"], "materials": draft["materials"]}}
+	for k: Variant in out.keys() + [key]:
+		var was: Dictionary = out.get(k, {}) if out.get(k) is Dictionary else {}
+		if String(k) == key or String(was.get("kept", "")) == String(draft["name"]):
+			# (what else it says, the words it was asked for in, stays)
+			out[k] = was.merged(choice, true)
+	return out
 
 
 ## Kept make [param thing] as [param role] plays it: a copy, each face the role letters (its row's `lettering`) that says nothing

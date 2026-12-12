@@ -206,6 +206,11 @@ var _turn_varies := 0.0
 var _turn_seed := 0
 var _turn_of := [-1, 0.0]        # the spread a turn's length was last worked out for, and that length
 var _laid: Object = null         # the layout the spread was last kept to
+var _heap_under: MeshInstance3D  # a heap of leaves going over ([LeafLeap]): its under face (its upper is the leaf turning)
+var _heap_body: MeshInstance3D   # ...and its edges
+var _kept: Array[KeptPicture] = []   # ...the pages that lay open as drawn, made as first kept: left, its lit, right, its lit
+var _show_at := -1.0             # the show's time a frame ago, and how many frames since it was sought to another moment
+var _sought := 0
 
 
 func _init() -> void:
@@ -345,6 +350,12 @@ func _build_world_own() -> void:
 	book.leaf_r = _leaf(1.0)
 	book.leaf_t = _leaf(1.0)
 	book.leaf_t.visible = false
+	_heap_under = _leaf(1.0)
+	_heap_under.visible = false
+	_heap_body = MeshInstance3D.new()
+	_heap_body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	book.node.add_child(_heap_body)
+	_kept.clear()
 
 
 ## Where the page blocks stand: the boards' top (the book's units).
@@ -824,6 +835,9 @@ func bind_captions(subs: Variant) -> bool:
 func _reset_turn() -> void:
 	book.spread = 0
 	book.turn_t = -1.0
+	_sought = SOUGHT_FRAMES
+	if book.leap != null:
+		book.leap.drop()
 
 
 ## How long the leaf leaving [param spread] takes to turn (seconds): the book's own, where a part plans no turns.
@@ -862,16 +876,33 @@ func advance(_features: Variant, delta: float, bookend: float) -> void:
 	var lay := pages.layout
 	if lay == null:
 		return
+	# (a show sought to another moment lies as it lies there: no leaves go over for it)
+	_sought = SOUGHT_FRAMES if _show_at >= 0.0 and absf(t - _show_at - delta) > SOUGHT_SECS else maxi(_sought - 1, 0)
+	_show_at = t
+	var leap := book.leap
 	if lay != _laid:
 		# typeset again: the same text keeps its spread, a new one opens at the first, or where the part beside it lays it open
+		# - the leaves between going over where the pages that lay open were kept for it ([LeafLeap])
+		var was := Vector2(book.stack_depth.y, book.stack_depth.w)
+		var leaps := _laid != null and _may_leap() and leap.held
 		_laid = lay
 		if not pages.reflowed:
 			book.spread = 0
 			book.spread = _spread_wanted(0)
 		book.spread = clampi(book.spread, 0, maxi(0, lay.spreads() - 1))
+		if leaps:
+			_leap_to(book.spread, was, _stacks().x < was.x)
+		elif leap != null:
+			leap.drop()
 	book.open = book.open_now.call()
 	_refresh_cover()
 	_tick_turn(delta)
+	if leap != null:
+		if leap.asked and not leap.held:
+			_keep_open()
+		elif not leap.asked:
+			leap.held = false
+		leap.asked = false
 	book.turn_k = _turn_k()
 	_place_leaves()
 
@@ -883,6 +914,12 @@ func advance(_features: Variant, delta: float, bookend: float) -> void:
 ## reflow) is not a turn and simply lands. Where a pen's plan turns the leaves ([method PageState.leaf_turn]), the leaf is where
 ## its plan has it.
 func _tick_turn(delta: float) -> void:
+	var leap := book.leap
+	if leap != null and leap.running():
+		if _sought == 0:
+			leap.on(delta)
+			return
+		leap.drop()
 	var planned: BookKit.LeafTurn = page_st.leaf_turn(pen_st) if page_st != null and pen_st != null else null
 	if planned != null:
 		var last := maxi(0, pages.layout.spreads() - 1)
@@ -907,6 +944,28 @@ func _tick_turn(delta: float) -> void:
 				want = ns
 	want = _spread_wanted(want)
 	if want == book.spread:
+		if leap != null:
+			leap.fanning = false
+		return
+	var by_one := want == book.spread + 1 or (want == book.spread - 1 and bool(setting("turns_back")))
+	if _may_leap() and not (by_one and not leap.fanning):
+		# Opened further off than a leaf ([LeafLeap]): a few leaves are fanned over one by one, quickly; more go over as a
+		# heap first, once the pages lying open are kept as they are drawn (a frame on).
+		want = clampi(want, 0, maxi(0, pages.layout.spreads() - 1))
+		if not leap.fanning and absi(want - book.spread) > LeafLeap.FAN_MOST + 1:
+			if leap.held:
+				_leap_to(want, Vector2(book.stack_depth.y, book.stack_depth.w), want < book.spread)
+			else:
+				leap.asked = true
+			return
+		if want != book.spread:
+			_turn_len = leap.fan()
+			if want > book.spread:
+				book.turn_to = book.spread + 1
+				book.turn_t = 0.0
+				book.turning_back = false
+			else:
+				book.turn_back(book.spread - 1, _turn_len)
 		return
 	if want == book.spread + 1:
 		if not book.turn_ready.call():
@@ -920,6 +979,47 @@ func _tick_turn(delta: float) -> void:
 		book.turn_back(want, _turn_len)
 	else:
 		book.spread = clampi(want, 0, maxi(0, pages.layout.spreads() - 1))
+		if leap != null:
+			leap.drop()
+
+
+## How far a frame's show time may be from the last frame's and its length (seconds) before the show was sought to another
+## moment, and for how many frames after one the book lands where it is wanted.
+const SOUGHT_SECS := 0.75
+const SOUGHT_FRAMES := 3
+
+
+## Whether leaves may go over to a page far off now ([member OpenBook.leap], where a part beside the book gives it one): the
+## book lying open, the show playing on from the frame before.
+func _may_leap() -> bool:
+	return book.leap != null and _sought == 0 and book.open >= 1.0
+
+
+## The pages lying open kept as they are drawn now ([KeptPicture]), for a heap of leaves to go over them.
+func _keep_open() -> void:
+	if _kept.is_empty():
+		for i in 4:
+			_kept.append(KeptPicture.new())
+			book.node.add_child(_kept[i])
+	var l := book.spread * 2
+	var r := (book.turn_to if book.turn_t >= 0.0 else book.spread) * 2 + 1
+	var need := book.needed_pages()
+	_kept[0].keep(drawing.picture_of(l, need, pages.layout))
+	_kept[1].keep(drawing.lit_of(l))
+	_kept[2].keep(drawing.picture_of(r, need, pages.layout))
+	_kept[3].keep(drawing.lit_of(r))
+	book.leap.held = true
+
+
+## A leap begun to spread [param target] from blocks [param was] thick, back to an earlier page where [param back]: the book
+## lies at the spread its heap lands on, the leaves after it fanned on from there ([method _tick_turn]).
+func _leap_to(target: int, was: Vector2, back: bool) -> void:
+	book.spread = target
+	# (never landing on the last spread, where the pages typeset run out, unless it is the one wanted)
+	book.leap.begin(was, _stacks(), target, maxi(target, pages.layout.spreads() - 2), back)
+	book.spread = book.leap.at
+	book.turn_t = -1.0
+	book.turning_back = false
 
 
 ## The book starts closed and opens to the first spread: 0 closed, 1 open. A pure function of show time, so a render opens as the
@@ -978,7 +1078,8 @@ func _place_leaves() -> void:
 ## The page blocks: each side's leaves in section under the page open on it ([method BookSection.profile]), from the spine out to
 ## its fore-edge - its head and tail in the look of the make's own blocks, their top the leaf's own line a hair under it, their
 ## fore-edge the ramp its fanned leaves end on - so a page lies on its block wherever it lies, and the book's ends show a block
-## bound at its spine. Built again only where a block or its leaf's roll changed (a spread's thickness, the cover opening).
+## bound at its spine. Built again only where a block or its leaf's roll changed (a spread's thickness, the cover opening),
+## and with it what casts its shadow ([method block_caster]): the block itself casts none.
 func fill_blocks() -> void:
 	if book.stack_l == null or book.stack_r == null:
 		return
@@ -987,20 +1088,35 @@ func fill_blocks() -> void:
 		return
 	_blocks_key = key
 	if _block_l == null:
-		_block_l = MeshInstance3D.new()
-		_block_l.name = "Block left"
-		_block_l.set_meta("shadow_own", true)       # (built again as the spreads go by: it casts itself)
-		book.pivot.add_child(_block_l)
-		_block_r = MeshInstance3D.new()
-		_block_r.name = "Block right"
-		_block_r.set_meta("shadow_own", true)
-		book.node.add_child(_block_r)
+		_block_l = _block_under(book.pivot, "Block left")
+		_block_r = _block_under(book.node, "Block right")
 	var look := _block_look()
-	_block_l.mesh = block_mesh(-1.0, BookSection.profile(book.roll_l, book.stack_depth.y))
-	_block_r.mesh = block_mesh(1.0, BookSection.profile(book.roll_r, book.stack_depth.w))
-	# (its head, tail and fore-edge in the blocks' page edges; its top and its back keep the gutter's dark)
+	var left := BookSection.profile(book.roll_l, book.stack_depth.y)
+	var right := BookSection.profile(book.roll_r, book.stack_depth.w)
+	_block_l.mesh = block_mesh(-1.0, left)
+	_block_r.mesh = block_mesh(1.0, right)
+	(_block_l.get_child(0) as MeshInstance3D).mesh = block_caster(-1.0, left)
+	(_block_r.get_child(0) as MeshInstance3D).mesh = block_caster(1.0, right)
+	# (its head, tail and fore-edge in the blocks' page edges; its top and its end at the spine keep the gutter's dark)
 	for g: MeshInstance3D in [_block_l, _block_r]:
 		(g.mesh as ArrayMesh).surface_set_material(0, look)
+
+
+## A page block under [param parent]: drawn, casting nothing itself, and under it what casts its shadow in its place (as
+## [method ShadowCasters.cut_under] leaves a caster: a block's faces are far longer than a candle's shadow draws true).
+func _block_under(parent: Node3D, called: String) -> MeshInstance3D:
+	var block := MeshInstance3D.new()
+	block.name = called
+	block.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	block.set_meta("shadow_twin", true)
+	var caster := MeshInstance3D.new()
+	caster.name = "ShadowTwin"
+	caster.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	caster.material_override = _caster_look()
+	caster.set_meta("shadow_of", true)
+	block.add_child(caster)
+	parent.add_child(block)
+	return block
 
 
 ## How far past the spine a leaf starts, along its own flat (page widths): [LeafLine]'s `PAST_SPINE`.
@@ -1014,7 +1130,7 @@ var _blocks_key := ""
 const GUTTER_UNDER := 0.002
 ## How much further under the leaves a block's top keeps (the book's units), clear of where they pass over it.
 const GUTTER_TOP_UNDER := 0.004
-## The gutter's dark: what shows of a block between two leaves and under the spine's hollow, the binding's shadow.
+## The gutter's dark: what shows of a block between two leaves, the binding's shadow.
 const GUTTER_TONE := Color(0.30, 0.22, 0.15)
 ## How far inside the leaves' outer edge a block's fore-edge stands (the book's units).
 const FORE_IN := 0.003
@@ -1023,7 +1139,8 @@ const FORE_IN := 0.003
 ## The page block on side [param side] (-1 left, 1 right) in section [param prof] ([method BookSection.profile]: across from
 ## where its leaf meets the spine - [constant PAST_SPINE] short of the spine itself, as the leaf lies - and up over the
 ## boards), from [constant FLOOR_Y] up: its head and tail at either end of the page's depth, a hair under the leaf; its
-## fore-edge; and, in the gutter's dark, its top further under the leaf and its back over the spine's hollow. Pure.
+## fore-edge; and, in the gutter's dark, its top further under the leaf and its end at the spine, where the other block's
+## meets it. Solid from its leaf to the board all the way in to the spine. Pure.
 static func block_mesh(side: float, prof: BookSection.Profile) -> ArrayMesh:
 	var half_z := BLOCK.z * 0.5
 	var n := prof.top.size()
@@ -1031,14 +1148,14 @@ static func block_mesh(side: float, prof: BookSection.Profile) -> ArrayMesh:
 	var lows := PackedVector2Array()
 	for i in n:
 		var x := side * maxf(prof.top[i].x - PAST_SPINE, 0.0)
-		var low := FLOOR_Y + prof.under[i].y
-		tops.append(Vector2(x, maxf(FLOOR_Y + prof.top[i].y - GUTTER_UNDER, low)))
-		lows.append(Vector2(side * maxf(prof.under[i].x - PAST_SPINE, 0.0), low))
+		tops.append(Vector2(x, FLOOR_Y + maxf(prof.top[i].y - GUTTER_UNDER, 0.0)))
+		lows.append(Vector2(x, FLOOR_Y))
 	var fore := PackedVector2Array()
 	for p in prof.fore:
 		fore.append(Vector2(side * (p.x - PAST_SPINE - FORE_IN), FLOOR_Y + maxf(p.y - GUTTER_UNDER, 0.0)))
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(-1)       # (each face flat: an end and the fore-edge meet at a corner, never a rounding)
 	var foot := Vector2(fore[0].x, FLOOR_Y)
 	for z: float in [-half_z, half_z]:
 		var out := Vector3(0.0, 0.0, signf(z))
@@ -1055,24 +1172,103 @@ static func block_mesh(side: float, prof: BookSection.Profile) -> ArrayMesh:
 	st.generate_normals()
 	var mesh := st.commit()
 	# ...and its top, further under the leaves and in the gutter's own dark: where a crack opens between them at the spine (a leaf
-	# lifting to turn) it is the gutter's shadow that shows, never the boards' cloth; and its back, the leaves' bound ends over
-	# the hollow under the spine
+	# lifting to turn) it is the gutter's shadow that shows, never the boards' cloth; and its end at the spine
 	var dark := SurfaceTool.new()
 	dark.begin(Mesh.PRIMITIVE_TRIANGLES)
+	dark.set_smooth_group(-1)
 	for i in n - 1:
 		var a := tops[i] - Vector2(0.0, GUTTER_TOP_UNDER)
 		var b := tops[i + 1] - Vector2(0.0, GUTTER_TOP_UNDER)
 		_quad(dark, Vector3(a.x, a.y, -half_z), Vector3(b.x, b.y, -half_z), Vector3(b.x, b.y, half_z), Vector3(a.x, a.y, half_z),
 			Vector3.UP)
-		if lows[i].y > FLOOR_Y + 1e-5 or lows[i + 1].y > FLOOR_Y + 1e-5:
-			_quad(dark, Vector3(lows[i].x, lows[i].y, -half_z), Vector3(lows[i + 1].x, lows[i + 1].y, -half_z),
-				Vector3(lows[i + 1].x, lows[i + 1].y, half_z), Vector3(lows[i].x, lows[i].y, half_z), Vector3(-side, -1.0, 0.0))
 	_quad(dark, Vector3(tops[0].x, tops[0].y, -half_z), Vector3(lows[0].x, lows[0].y, -half_z),
 		Vector3(lows[0].x, lows[0].y, half_z), Vector3(tops[0].x, tops[0].y, half_z), Vector3(-side, -0.2, 0.0))
 	dark.generate_normals()
 	dark.commit(mesh)
 	mesh.surface_set_material(1, _gutter_dark())
 	return mesh
+
+
+## The longest step of what casts a block's shadow (the book's units): as fine as a leaf is cut along its depth, and on a desk
+## under [constant ShadowCasters.MOST].
+const CAST_STEP := 0.04
+
+
+## What casts the shadow of the page block on side [param side] in section [param prof] ([method block_mesh]'s own shape): its
+## top, its fore-edge and its two ends as a grid no step of which is longer than [constant CAST_STEP], its points alone - a
+## candle's shadow is drawn true only of small triangles ([ShadowCasters]). Pure.
+static func block_caster(side: float, prof: BookSection.Profile) -> ArrayMesh:
+	var half_z := BLOCK.z * 0.5
+	# the block's outline in section, from the spine over its top and down its fore-edge
+	var line := PackedVector2Array()
+	var last := prof.top.size() - 1
+	for i in last + 1:
+		_cast_to(line, Vector2(side * maxf(prof.top[i].x - PAST_SPINE, 0.0), FLOOR_Y + maxf(prof.top[i].y - GUTTER_UNDER, 0.0)),
+			i == last)
+	var tall := 0.0
+	for p in prof.fore:
+		_cast_to(line, Vector2(side * (p.x - PAST_SPINE - FORE_IN), FLOOR_Y + maxf(p.y - GUTTER_UNDER, 0.0)), true)
+	for p in line:
+		tall = maxf(tall, p.y - FLOOR_Y)
+	var pts := PackedVector3Array()
+	var idx := PackedInt32Array()
+	var n := line.size()
+	# its top and fore-edge, row by row along the page's depth
+	var rows := ceili(BLOCK.z / CAST_STEP)
+	for k in rows + 1:
+		var z := lerpf(-half_z, half_z, float(k) / float(rows))
+		for p in line:
+			pts.append(Vector3(p.x, p.y, z))
+	_cast_grid(idx, 0, rows, n)
+	# its two ends, each column of the outline cut from the board up
+	var ups := maxi(1, ceili(tall / CAST_STEP))
+	for z: float in [-half_z, half_z]:
+		var base := pts.size()
+		for j in ups + 1:
+			for p in line:
+				pts.append(Vector3(p.x, lerpf(FLOOR_Y, p.y, float(j) / float(ups)), z))
+		_cast_grid(idx, base, ups, n)
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = pts
+	arrays[Mesh.ARRAY_INDEX] = idx
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return out
+
+
+## [param line] carried on to [param p] in steps no longer than [constant CAST_STEP]; a point nearer the last than half a step
+## is left out unless [param always].
+static func _cast_to(line: PackedVector2Array, p: Vector2, always: bool) -> void:
+	if line.is_empty():
+		line.append(p)
+		return
+	var from := line[line.size() - 1]
+	var gap := from.distance_to(p)
+	if gap < CAST_STEP * 0.5 and not always:
+		return
+	var steps := maxi(1, ceili(gap / CAST_STEP))
+	for i in range(1, steps + 1):
+		line.append(from.lerp(p, float(i) / float(steps)))
+
+
+## The triangles of a grid of [param rows] rows of [param n] points each, from point [param base], into [param idx].
+static func _cast_grid(idx: PackedInt32Array, base: int, rows: int, n: int) -> void:
+	for k in rows:
+		for i in n - 1:
+			var a := base + k * n + i
+			idx.append_array(PackedInt32Array([a, a + 1, a + n + 1, a, a + n + 1, a + n]))
+
+
+static var _caster_mat: StandardMaterial3D = null
+
+## What a block's caster is drawn in: seen from either side, as only a shadow reads it.
+static func _caster_look() -> StandardMaterial3D:
+	if _caster_mat == null:
+		_caster_mat = StandardMaterial3D.new()
+		_caster_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_caster_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	return _caster_mat
 
 
 static var _gutter_dark_mat: StandardMaterial3D = null
@@ -1127,6 +1323,8 @@ func _stand_case(made: Dictionary) -> void:
 	var n: Node3D = made["node"]
 	n.transform = made["xf"]
 	_spine.add_child(n)
+	# (a panel built again after its desk cut its casters casts as they do)
+	ShadowCasters.cut_under(n, CAST_STEP)
 	_fit_spine()
 
 
@@ -1245,12 +1443,31 @@ func _block_look() -> Material:
 	return null
 
 
-func _place_leaves_own() -> void:
+## How thick the left and the right page blocks stand with the book open where it is ([method OpenBook.stacks]): thicker on
+## the read side as the chapter goes by (a work read by reference: as its part says, `book_block`).
+func _stacks() -> Vector2:
 	var n := maxi(1, pages.layout.spreads() - 1)
 	var prog := clampf(float(book.spread) / float(n), 0.0, 1.0)
-	# The stacks thicken on the read side as the chapter goes by (a work read by reference: as its part says, `book_block`).
-	var thick := OpenBook.stacks(STACK_LEAST, STACK_GROWS, prog, _block_by.call() if _block_by.is_valid() else Vector2.ZERO)
+	return OpenBook.stacks(STACK_LEAST, STACK_GROWS, prog, _block_by.call() if _block_by.is_valid() else Vector2.ZERO)
+
+
+## How far aside the case lies under blocks [param thick] thick, lying open: midway under their two fore-edges.
+static func _aside_of(thick: Vector2) -> float:
+	var crest := BookSection.crest_of(thick.x, thick.y)
+	return (BookSection.lean(BookSection.roll_of(thick.y, crest), thick.y)
+		- BookSection.lean(BookSection.roll_of(thick.x, crest), thick.x)) * 0.5
+
+
+func _place_leaves_own() -> void:
+	var thick := _stacks()
 	_fit_case(thick.x + thick.y)
+	# A heap of leaves going over ([LeafLeap]): the blocks lie as it leaves them until it lands.
+	var heap: LeafLeap.Lies = null
+	var heap_k := 0.0
+	if book.leap != null and book.leap.running():
+		heap_k = book.leap.over()
+		heap = book.leap.lies(heap_k)
+		thick = Vector2(heap.left, heap.right)
 	# (the make's own blocks, whose look the blocks built wear: [method fill_blocks])
 	book.stack_l.scale = Vector3(1.0, thick.x / BLOCK.y, 1.0)
 	book.stack_r.scale = Vector3(1.0, thick.y / BLOCK.y, 1.0)
@@ -1259,13 +1476,14 @@ func _place_leaves_own() -> void:
 	var yl := FLOOR_Y + thick.x
 	var yr := FLOOR_Y + thick.y
 	book.stack_depth = Vector4(yl, thick.x, yr, thick.y)
+	book.stack_least = STACK_LEAST
 	# The gutter is shared: lying open, both leaves meet the spine at one height and come onto their own blocks from it, as bound
 	# pages do ([BookSection]) - flat between the boards while the book is shut, rolled in as it opens.
 	var op := book.open
 	var lies := smoothstep(0.0, 1.0, op)
 	var crest := BookSection.crest_of(thick.x, thick.y)
-	book.roll_l = BookSection.opened(BookSection.roll_of(thick.x, crest), lies)
-	book.roll_r = BookSection.opened(BookSection.roll_of(thick.y, crest), lies)
+	book.roll_l = BookSection.opened(BookSection.roll_of(thick.x, heap.crest_l if heap != null else crest), lies)
+	book.roll_r = BookSection.opened(BookSection.roll_of(thick.y, heap.crest_r if heap != null else crest), lies)
 	book.spine_l = yl - BookSection.rise(book.roll_l)
 	book.spine_r = yr - BookSection.rise(book.roll_r)
 	var turning := book.turn_t >= 0.0
@@ -1273,8 +1491,12 @@ func _place_leaves_own() -> void:
 	var right_page := (book.turn_to if turning else book.spread) * 2 + 1
 	_bind(book.leaf_l, left_page, -1, book.roll_l, book.spine_l)
 	_bind(book.leaf_r, right_page, -1, book.roll_r, book.spine_r)
-	book.leaf_t.visible = turning
-	if turning:
+	book.leaf_t.visible = turning or heap != null
+	_heap_under.visible = false
+	_heap_body.visible = false
+	if heap != null:
+		_place_heap(heap)
+	elif turning:
 		# The leaf turning swings about the spine from the right page's roll to the left's, a hair over both: between them all
 		# the way, so the three papers never cross.
 		var k := _turn_k()
@@ -1282,13 +1504,54 @@ func _place_leaves_own() -> void:
 		book.roll_t = book.roll_r.lerp(BookSection.turned(book.roll_l), k)
 		book.spine_t = lerpf(book.spine_r, book.spine_l, k) + TURN_OVER
 		var mat := book.leaf_t.material_override as ShaderMaterial
+		book.curl_t = _leaf_curl(a)
 		mat.set_shader_parameter("angle", a)
-		mat.set_shader_parameter("curl", _leaf_curl(a))
+		mat.set_shader_parameter("curl", book.curl_t)
 		_bind(book.leaf_t, book.spread * 2 + 1, book.turn_to * 2, book.roll_t, book.spine_t)
-	# The opening: the left half folded over the right with the case ([method _place_case]), which lies midway between where the
-	# two blocks come down onto their boards.
-	_place_case(op, (BookSection.foot(book.roll_r) - BookSection.foot(book.roll_l)) * 0.5)
+	# The opening: the left half folded over the right with the case ([method _place_case]), which lies midway under the two
+	# blocks' fore-edges, as much of each board showing past its block.
+	var aside := (BookSection.lean(book.roll_r, thick.y) - BookSection.lean(book.roll_l, thick.x)) * 0.5
+	if heap != null:
+		aside = lerpf(_aside_of(book.leap.was), _aside_of(book.leap.to), heap_k)
+	_place_case(op, aside)
 	_place_over(op, shut_back())
+
+
+## A heap of leaves going over, lying as [param lie] ([LeafLeap]): its upper face the leaf turning, its under face and its
+## edges beside it. The pages that lay open show as they were kept ([method _keep_open]) - the one the heap lands on until it
+## is covered, the other on the face the heap lifts - and the pages it opens at are on its other face and the block it leaves.
+## A heap too thin to show edges is the one leaf, a page on each face.
+func _place_heap(lie: LeafLeap.Lies) -> void:
+	var back := book.leap.back
+	var thin := lie.thick < LeafLeap.EDGE_LEAST
+	var page := book.spread * 2
+	_show_kept(book.leaf_r if back else book.leaf_l, 2 if back else 0, false)
+	book.roll_t = lie.roll_up
+	book.spine_t = FLOOR_Y + lie.spine_up
+	_bind(book.leaf_t, page + 1, page if thin else -1, book.roll_t, book.spine_t)
+	_bind(_heap_under, page, page, lie.roll_under, FLOOR_Y + lie.spine_under)
+	if not back:
+		_show_kept(book.leaf_t, 2, false)
+	else:
+		_show_kept(book.leaf_t if thin else _heap_under, 0, true)
+	for leaf: MeshInstance3D in [book.leaf_t, _heap_under]:
+		var mat := leaf.material_override as ShaderMaterial
+		mat.set_shader_parameter("angle", lie.angle)
+		mat.set_shader_parameter("curl", lie.bow)
+	_heap_under.visible = not thin
+	var body := LeafLeap.body(lie, BLOCK.z * 0.5, FLOOR_Y)
+	_heap_body.mesh = body
+	_heap_body.visible = body != null
+	if body != null:
+		body.surface_set_material(0, _block_look())
+
+
+## Kept page [param i] ([member _kept]: 0 the left, 2 the right) and its lit letters on [param leaf]'s front, or its back where
+## [param behind].
+func _show_kept(leaf: MeshInstance3D, i: int, behind: bool) -> void:
+	var mat := leaf.material_override as ShaderMaterial
+	mat.set_shader_parameter("back" if behind else "front", _kept[i].picture())
+	mat.set_shader_parameter("back_glow" if behind else "front_glow", _kept[i + 1].picture())
 
 
 ## Where a resting leaf's paper lies [param s] page widths along it from the spine (the right leaf's where [param right], else

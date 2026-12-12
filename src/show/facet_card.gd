@@ -212,7 +212,7 @@ func _summarize() -> void:
 		var shown := str(v)
 		if (row.get("labels", {}) as Dictionary).has(v):
 			shown = String(row["labels"][v])
-		elif String(row.get("type", "")) == "fraction":
+		elif String(row.get("type", "")) in ["fraction", "signed"]:
 			shown = "%d%%" % roundi(float(v) * 100.0)
 		elif v is float or v is int:
 			shown = String.num(float(v), 2) + String(row.get("suffix", ""))

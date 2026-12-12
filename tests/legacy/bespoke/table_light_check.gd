@@ -13,6 +13,7 @@ extends "res://tests/probe_case.gd"
 ##   - Its exposure follows the cloth: on a pale cloth the sun is held lower than on a dark one.
 ##   - One draft leans every flame alike on the screen: candles at the table's two ends in one wind lean the same on the screen -
 ##     where each read across its own line of sight to the lens, they would not (the control).
+##   - Each candle's light is its share of the Environment's, by its thing's name: one put out leaves the other burning (control).
 ##   - The cards are never in the dark: with nothing in the light reaching them and no candle to lead, the lamp hangs over the
 ##     table after all - against a torch, which needs none.
 ##
@@ -192,6 +193,13 @@ func _wind_lean() -> void:
 		% [shown[0], shown[1]])
 	_ok(absf(by_sight[0] - by_sight[1]) > 0.15, "control: read across their own sight they would lean alike (%.2f and %.2f)"
 		% [by_sight[0], by_sight[1]])
+	var lights: Array = format._lights.map(func(l: Dictionary) -> Light3D: return l["light"])
+	var lit: bool = lights.all(func(l: Light3D) -> bool: return l.light_energy > 0.0)
+	format._light_part.shares = {"a pillar": 0.0}
+	format._light_part.tick_props(20.0)
+	_ok(lit and (lights[0] as Light3D).light_energy == 0.0 and (lights[1] as Light3D).light_energy > 0.0,
+		"a candle's share on the Environment card puts out its light, and no other's")
+	format._light_part.shares = {}
 
 
 func _legacy() -> void:

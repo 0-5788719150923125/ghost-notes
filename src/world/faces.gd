@@ -7,7 +7,8 @@ class_name Faces
 ## each point `uv` of the face at show time `t`, composing the layers through `layer(k, uv)` (`shaders/face.gdshader`). A face
 ## with no `drawn` shows its layers one over another.
 ##
-## A face is data: `data/faces/` (the kind `faces`), or rows wherever a thing's description holds one.
+## A face is data: `data/faces/` (the kind `faces`: its rows in NAME.json, its body in NAME.hook beside them), or rows wherever
+## a thing's description holds one.
 ##
 ## Use: [method why_not] says why a face is refused; [method shown] draws one under a node on [method Glass.canvas] and gives a
 ## [Faces.Shown], whose texture goes on a glass ([method Glass.material]) and whose show time and states its owner sets each
@@ -51,7 +52,8 @@ const SCHEMA := {"type": "record", "fields": {
 			"cells": {"type": "vec2", "default": [10.0, 1.0], "blurb": "A grid's columns and rows."}}}},
 	"states": {"type": "list", "of": {"type": "key"},
 		"blurb": "The thing's states its hook reads, each by its name (at most eight)."},
-	"drawn": {"type": "text", "default": "", "blurb": "The body of its hook, `vec4 own_face(vec2 uv, float s)`."}}}
+	"drawn": {"type": "text", "default": "", "beside": "hook",
+		"blurb": "The body of its hook, `vec4 own_face(vec2 uv, float s)`: in a file, the `.hook` file beside its rows ([Data])."}}}
 
 static var _shaders := {}
 static var _lock := Mutex.new()

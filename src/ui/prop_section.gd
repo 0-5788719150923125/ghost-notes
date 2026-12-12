@@ -170,7 +170,8 @@ func refined(_key: String, _name: String) -> String:
 ## The things it sets down that throw light: `[{key, name, burns, row}]` - `key` the name the scene reads its light by ([method
 ## Surroundings.share_of]), the thing's name in [Things], `burns` where its light is a flame's, whose flicker is tuned too
 ## ([method Surroundings.flicker_of]), and `row` the key of the row it stands in (its `key` where it says none). Its `light` facet
-## is tuned on its row and on the Environment card, one value ([PropsCard], [EnvironmentSection]). None by default.
+## is tuned on its row and on the Environment card, one value ([PropsCard], [EnvironmentSection]). None by default. A SECTION
+## THAT SETS BUILT THINGS DOWN LISTS EVERY ONE `Props.lights_of` ANSWERS FOR, never by a rule of its own.
 func lit() -> Array:
 	return []
 
@@ -183,15 +184,17 @@ func heard() -> Array:
 
 
 ## The scene row [param key]'s prop stands in, for a refine that may place it there as well as change it ([PropViewer],
-## [PropVersions]): `{role, now, fields, roles, needs, lacks, place, place_role, look}` - `role` its name in the scene, `now`
-## where it is placed (`fields` what a place is written as), `roles` every thing the scene can place (`{role, label, now}`),
+## [PropVersions]): `{role, now, fields, roles, needs, lacks, place, place_role, look}` - `role` its name in the scene, `now` (`()
+## -> Dictionary`) where it is placed (`fields` what a place is written as), `roles` (`() -> Array`) every thing the scene can
+## place (`{role, label, now}`) - WHAT CHANGES AS A DESIGNER WORKS IS A CALLABLE, ASKED AGAIN EACH TIME, never a value read once -
 ## `needs` what the scene works on it (a text) and `lacks` (`(thing) -> PackedStringArray`) what a version of it lacks of that,
 ## `place` (`(place: Dictionary) -> String`, "" done) puts it there and `place_role` (`(role, place) -> String`) another of them -
-## neither a version of a prop - and `look` (`(dir: String) -> {report, views}`, awaited) the scene as it stands: a report in
-## numbers and the paths of pictures. A scene that dresses the prop says so too, placing or not: `wears` (a text: what it lays
-## on the prop that the prop does not write, and which of its parts decide it) and `views` (`(thing, materials, hash, dir) ->
-## Array`, awaited: the prop's own pictures taken dressed, [method PropStudio.views]'s shape). {} where the prop stands in no
-## scene.
+## neither a version of a prop - and `look` (`(dir: String, draft: Dictionary) -> {report, views, drafted}`, awaited) the scene as
+## it stands with the prop as `draft` has it (`{name, thing, materials}`, {} for the version kept): a report in numbers, the paths
+## of pictures and whether the draft stands in them. A scene that dresses the prop says so too, placing or not: `wears` (`(thing)
+## -> String`: what it lays on that version of the prop that it does not write, and which of its parts decide it) and `views`
+## (`(thing, materials, hash, dir) -> Array`, awaited: the prop's own pictures taken dressed, [method PropStudio.views]'s shape).
+## {} where the prop stands in no scene.
 func scene_of(_key: String) -> Dictionary:
 	return {}
 

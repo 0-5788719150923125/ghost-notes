@@ -113,9 +113,14 @@ func fog(foggy: bool) -> void:
 		rig._rig.set_fog(foggy)
 
 
-## The light at show time [param t]: the things' flames, then the rig and the room (the set's own room light standing down while
-## the note's Environment lights the room, `environment_room`).
+## The light at show time [param t]: the things' flames, each thing's as the note's Environment tunes it, then the rig and the
+## room (the set's own room light standing down while the note's Environment lights the room, `environment_room`).
 func tick(t: float) -> void:
 	rig.given_room = bool(format.asked("environment_room", [], false)) if format != null else false
+	var part := format.part_by("environment") if format != null else null
+	var env: EnvironmentRig = part.call(&"rig") if part != null else null
+	if env != null:
+		rig.shares = env.spec["lights"]
+		rig.flickers = env.spec.get("flicker", {})
 	rig.tick_props(t)
 	rig.tick(t)

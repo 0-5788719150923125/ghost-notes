@@ -172,19 +172,21 @@ func scene_of(key: String) -> Dictionary:
 	if role.is_empty() or _rows == null:
 		return {}
 	var fmt := _rows
-	var roles: Array = []
-	for r: Variant in fmt._names():
-		roles.append({"role": String(r),
-			"label": String((PropMakes.ROLES.get(PropMakes.role_of_key(String(r)),
-				{"label": r}) as Dictionary)["label"]).to_lower(),
-			"now": fmt.place_of(String(r))})
 	var plays := PropMakes.role_of_key(role)
-	return {"role": role, "now": fmt.place_of(role), "fields": SetPlaces.fields(), "roles": roles,
+	return {"role": role, "fields": SetPlaces.fields(),
+		"now": func() -> Dictionary: return fmt.place_of(role),
+		"roles": func() -> Array: return (fmt._names() as Array).map(func(r: Variant) -> Dictionary:
+			return {"role": String(r), "label": String((PropMakes.ROLES.get(PropMakes.role_of_key(String(r)),
+				{"label": r}) as Dictionary)["label"]).to_lower(), "now": fmt.place_of(String(r))}),
 		"needs": RoleDesign.needs_text(plays), "cameras": not HandsPart.of(fmt._key).is_empty(),
 		"lacks": func(thing: Dictionary) -> PackedStringArray: return PropMakes.missing(plays, thing, true),
 		"place": func(place: Dictionary) -> String: return fmt.set_place(role, place, "by a refine of the %s" % role),
 		"place_role": func(other: String, place: Dictionary) -> String: return fmt.set_place(other, place, "by a refine of the %s" % role),
-		"look": func(dir: String) -> Dictionary: return await fmt.look(role, dir)}
+		"look": func(dir: String, draft: Dictionary) -> Dictionary:
+			# (a draft that lacks what the set works would not be played: the set is looked at as it stands)
+			var plays_draft := not draft.is_empty() and PropMakes.fits(plays, draft["thing"])
+			var seen := await fmt.look(role, dir, -1.0, draft if plays_draft else {})
+			return seen.merged({"drafted": plays_draft})}
 
 
 ## The whole set, for the card's Refine… ([method PropSection.refines_all], [SceneTools]): a conversation kept with the note in
@@ -283,9 +285,9 @@ func pictures_from() -> Object:
 	return library.pictures
 
 
-## The studio's things whose make throws light - the ring light's, any other with a `light` - each tuned on the Environment card
-## by its role ([method Surroundings.share_of], the studio (data/formats/studio.json)). Worked out again only when the makes
-## change (the Environment card asks every second; a kept make carries its version, [method PropMakes.chosen]).
+## The set's things whose make throws light - the ring light's, a candle's, any other's ([method Props.lights_of]) - each tuned on
+## the Environment card by its role ([method Surroundings.share_of], the studio (data/formats/studio.json)). Worked out again only
+## when the makes change (the Environment card asks every second; a kept make carries its version, [method PropMakes.chosen]).
 func lit() -> Array:
 	if _rows == null:
 		return []
@@ -295,9 +297,10 @@ func lit() -> Array:
 	var out: Array = []
 	for role: Variant in SetPart.keys_of(_rows._key, _rows.make_of_all()):
 		var sp := _spec(String(role), _rows.make_of(String(role)))
-		if not (sp[1] as Dictionary).is_empty() and Props.has_light(((sp[1] as Dictionary).get("parts", [])) as Array):
+		var throws := Props.lights_of(sp[1])
+		if not throws.is_empty():
 			# (named as its row on the Props card is: the make kept, else what the role is)
-			out.append({"key": String(role), "row": "role:" + String(role),
+			out.append({"key": String(role), "row": "role:" + String(role), "burns": throws["burns"],
 				"name": PropMakes.name_of(PropMakes.role_of_key(String(role)), _rows.make_of(String(role)))})
 	_lit_key = key
 	_lit = out

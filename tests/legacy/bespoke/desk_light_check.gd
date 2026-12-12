@@ -213,18 +213,18 @@ func _candles() -> void:
 		wicks += ((t as Dictionary)["wicks"] as Array).size()
 	var flames := 0
 	var filtered := true
-	for c: Variant in light._candles:
+	for c: Variant in light.flames.candles:
 		flames += (c as SetLight.Candle).flames.size()
 		var l := (c as SetLight.Candle).light
 		filtered = filtered and l.shadow_enabled and l.light_size == 0.0 \
 			and is_equal_approx(l.shadow_normal_bias, ShadowFilter.normal_bias(l, Lights.SHADOW_TEXELS))
 	var lights := 0
 	for t: Variant in lit:
-		lights += clampi(((t as Dictionary)["wicks"] as Array).size(), 1, DeskLight.LIGHTS_MOST)
+		lights += clampi(((t as Dictionary)["wicks"] as Array).size(), 1, SetFlames.LIGHTS_MOST)
 	_check(seed >= 0 and lit.size() >= 2 and flames == wicks and light.candles() == lit.size() and filtered
 		and light.lights() == lights,
 		"desk %d: %d candles, a flame on each of %d wicks and a light to a flame (%d, at most %d to a candle), their shadows filtered, never sized"
-			% [seed, lit.size(), wicks, light.lights(), DeskLight.LIGHTS_MOST])
+			% [seed, lit.size(), wicks, light.lights(), SetFlames.LIGHTS_MOST])
 	# the key: the candle that lights the page most, brighter than the fills
 	var e := light.energies()
 	var key := -1
@@ -253,7 +253,7 @@ func _candles() -> void:
 	var stood := func() -> Array:
 		light.tick(3.0)
 		var out: Array = []
-		for c: Variant in light._candles:
+		for c: Variant in light.flames.candles:
 			for f: Variant in (c as SetLight.Candle).flames:
 				out.append((f as SetLight.CandleFlame).mesh.transform)
 		return out
@@ -283,7 +283,7 @@ func _minute(light: DeskLight) -> Array:
 	var hi := {}
 	for i in 240:
 		light.tick(float(i) * 0.25)
-		for c: Variant in light._candles:
+		for c: Variant in light.flames.candles:
 			var cd: SetLight.Candle = c
 			far = maxf(far, cd.light.position.distance_to(cd.light_base))
 			var e := cd.light.light_energy / maxf(cd.energy, 1e-6)
@@ -305,9 +305,9 @@ func _flickers(light: DeskLight) -> void:
 		"over a minute a candle's light strays with its flame (%.1f mm) and flickers (%.2f of itself)"
 			% [float(made[0]) * 1000.0, float(made[1])])
 	var all := {}
-	for c: Variant in light._candles:
+	for c: Variant in light.flames.candles:
 		all[(c as SetLight.Candle).kind] = 0.0
-	light.flickers = all
+	light.flames.flickers = all
 	var steady := _minute(light)
 	_check(float(steady[0]) < 1e-6 and float(steady[1]) < 1e-6,
 		"control: at a flicker of 0 its light is steady and still (%.2f mm, %.3f)"
@@ -317,13 +317,14 @@ func _flickers(light: DeskLight) -> void:
 	var wild := _minute(light)
 	_check(float(wild[0]) > 1.9 * float(made[0]) and float(wild[1]) > 1.5 * float(made[1]),
 		"at a flicker of 2 it strays and flickers about twice as far (%.1f mm, %.2f)" % [float(wild[0]) * 1000.0, float(wild[1])])
-	light.flickers = {}
+	light.flames.flickers = {}
 	# the Environment's wind: heard, and as much of it as gets in on the flames
 	var wind := {"kind": "wind", "seed": 5, "strength": 0.8, "gusts": 0.8, "draft": 1.0}
 	var env := Surroundings.sanitize({"elements": [wind]})
-	light.blow(env)
+	light.flames.blow(env)
 	var heard: Dictionary = Surroundings.heard(env)["wind"]
-	_check(Winds.blows(light.wind) and is_equal_approx(light.draft, 1.0) and light.wind["starts"] == heard["starts"]
+	_check(Winds.blows(light.flames.wind) and is_equal_approx(light.flames.draft, 1.0) and light.flames.wind["starts"]
+		== heard["starts"]
 		and (heard["starts"] as PackedFloat32Array).size() > 3, "the wind on the flames is the wind that is heard, gust for gust")
 	var blown := _minute(light)
 	_check(float(blown[2]) > 0.5 and float(blown[0]) > 1.5 * float(made[0]) and float(made[2]) < 0.1,
@@ -332,15 +333,15 @@ func _flickers(light: DeskLight) -> void:
 	wind["strength"] = 0.2
 	wind["gusts"] = 0.2
 	wind["draft"] = 0.4
-	light.blow(Surroundings.sanitize({"elements": [wind]}))
+	light.flames.blow(Surroundings.sanitize({"elements": [wind]}))
 	var gentle := _minute(light)
 	_check(float(gentle[2]) > 0.02 and float(gentle[2]) < 0.6 * float(blown[2]),
 		"a gentle wind leans it less (%.2f of its height)" % float(gentle[2]))
 	wind["draft"] = 0.0
-	light.blow(Surroundings.sanitize({"elements": [wind]}))
-	_check(not Winds.blows(light.wind) and str(_minute(light)) == str(made),
+	light.flames.blow(Surroundings.sanitize({"elements": [wind]}))
+	_check(not Winds.blows(light.flames.wind) and str(_minute(light)) == str(made),
 		"control: a wind with no draft is only heard - the flames burn as in still air")
-	light.blow(Surroundings.sanitize({}))
+	light.flames.blow(Surroundings.sanitize({}))
 
 
 ## The tea lights' prop: no two stand in each other, every tin on its saucer's floor.
@@ -613,7 +614,7 @@ func _landed(m: DeskPart) -> void:
 static func _candle_light(m: DeskPart) -> PackedFloat32Array:
 	m._light.tick(1.0)
 	var out := PackedFloat32Array()
-	for c: Variant in m._light._candles:
+	for c: Variant in m._light.flames.candles:
 		out.append((c as SetLight.Candle).light.light_energy)
 	return out
 
@@ -648,7 +649,7 @@ func _set_stood() -> void:
 	var sp := m.part(SetPart) as SetPart
 	var seed := _candlelit()
 	m.load_lesson("", {"seed": seed})
-	var lit: Array = (m.format.world_set.get("generated", {}) as Dictionary).get("lit", [])
+	var lit: Array = m.format.world_set.get("burning", [])
 	var kinds := DeskLook.kinds(m.page_st.look).filter(func(k: String) -> bool: return k != "mat") + ["legal_pad"]
 	var rigs: Array = m.format.world_rigs.keys()
 	rigs.sort()

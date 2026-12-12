@@ -1127,7 +1127,6 @@ static func generate(inputs: Dictionary, told: Dictionary) -> Dictionary:
 			else:
 				kept.append(t)
 		dressed["things"] = kept
-		dressed["lit"] = (dressed["lit"] as Array).filter(func(l: Dictionary) -> bool: return is_instance_valid(l.get("node")))
 	# what stood, for what lists the desk ([method stood_of])
 	var stood: Array = (dressed["things"] as Array).map(func(t: Dictionary) -> String: return String(t["key"]))
 	var at := {}
@@ -1151,8 +1150,8 @@ static func generate(inputs: Dictionary, told: Dictionary) -> Dictionary:
 	for t: Variant in dressed["things"]:
 		if placed_by_hand(look, String((t as Dictionary)["key"])) != null:
 			(t as Dictionary)["settle"] = true
-	return {"root": dressed["node"], "things": dressed["things"], "lit": dressed["lit"], "ground": dressed["ground"],
-		"floor": dressed["floor"]}
+	return {"root": dressed["node"], "things": dressed["things"], "ground": dressed["ground"], "floor": dressed["floor"],
+		"fixtures": dressed["fixtures"]}
 
 
 static var _stood := {}          # a look's key ([method stood_key]) -> the things its set stood, by kind
@@ -1214,12 +1213,12 @@ static func stood_key(look: Dictionary, seed: int) -> String:
 	return str([seed, look.get("told", {}), things])
 
 
-## The desk, dressed: the top and what lies on it ([method Tables.build]) and every thing standing where [method _placed]
-## puts it, under one node, the top's face at [param face] (the pad's frame, the pad's middle at x = z = 0). Built off the
-## tree; the caller adds it. `{node, lit, things, ground, floor}`: `lit` the things that burn, each `{node, wicks, glows,
-## meshes}` as [method Props.build] gives them (`wicks` in the thing's own space); `things` each thing on it, `{key, role, made}`
-## (its kind, and what [method Props.build] made of it, placed); `ground` its top, `floor` how high the floor under it is
-## ([Resting]).
+## The desk, dressed: the top and what lies on it ([method Tables.build]) and every thing standing where [method _placed] puts it,
+## under one node, the top's face at [param face] (the pad's frame, the pad's middle at x = z = 0). Built off the tree; the caller
+## adds it. `{node, lit, things, ground, floor, fixtures}`: `lit` the things that burn ([method SetFlames.of]); `things` each
+## thing on it, `{key, role, made}` (its kind, and what [method Props.build] made of it, placed); `ground` its top, `floor` how
+## high the floor under it is ([Resting]); `fixtures` the kept make playing the desk itself, its [PropRig] by its role ({} for a
+## drawn one).
 ##
 ## [param cfg] is what it is told ([method told_of]); none, what its look was drawn with ([method of]).
 static func dress(look: Dictionary, seed: int, face: float, cfg := {}) -> Dictionary:
@@ -1232,13 +1231,14 @@ static func dress(look: Dictionary, seed: int, face: float, cfg := {}) -> Dictio
 	top["base"] = "none"
 	var spec := Tables.sanitize(top, look["layers"], look["materials"], [])
 	var built := Tables.build(spec, seed)
+	var fixtures := {}
 	var furniture: Node3D = built["node"]
 	furniture.position = Vector3(-Tables.ORIGIN.x, face, -Tables.ORIGIN.y)
 	root.add_child(furniture)
 	# the top things stand on, in the pad's frame: the drawn top's, or a kept desk's working surface
 	var surface := Geo.moved(Tables.edge_points(Tables.top_outline(spec["top"]), GROUND_RAYS), -Tables.ORIGIN)
 	if look.get("desk_make") is Dictionary:
-		var surf := _stand_desk(look, seed, face, root, furniture)
+		var surf := _stand_desk(look, seed, face, root, furniture, fixtures)
 		if surf.has_area():
 			c = _on_surface(c, surf)
 			surface = Geo.of_rect(surf)
@@ -1251,7 +1251,7 @@ static func dress(look: Dictionary, seed: int, face: float, cfg := {}) -> Dictio
 	var mat := _mat_rect(spec)
 	if bool(look.get("picked", false)):
 		_pack(look, seed, face, root, mat, lit, things, c)
-		return {"node": root, "lit": lit, "things": things, "ground": ground, "floor": floor_y}
+		return {"node": root, "lit": lit, "things": things, "ground": ground, "floor": floor_y, "fixtures": fixtures}
 	for i in (look["things"] as Array).size():
 		var t: Dictionary = look["things"][i]
 		var made := Props.build(t["thing"], t["materials"], hash([seed, "desk thing", i]))
@@ -1300,18 +1300,20 @@ static func dress(look: Dictionary, seed: int, face: float, cfg := {}) -> Dictio
 		_aim(made, String(t["kind"]), face, DeskLight.paper_lum(look))
 		root.add_child(node)
 		things.append({"key": String(t["kind"]), "role": String(t["kind"]), "made": made})
-		if not (made["wicks"] as Array).is_empty():
-			lit.append({"node": node, "wicks": made["wicks"], "flames": made.get("flames", []), "glows": made["glows"],
-				"meshes": made["meshes"]})
-	return {"node": root, "lit": lit, "things": things, "ground": ground, "floor": floor_y}
+		SetFlames.add(lit, String(t["kind"]), made)
+	return {"node": root, "lit": lit, "things": things, "ground": ground, "floor": floor_y, "fixtures": fixtures}
 
 
 ## The kept make playing [param look]'s desk ([constant DeskMake.ROLE], its `desk_make`) built for [param seed] and stood under
 ## [param root] with its working surface ([method DeskMake.surface_of]) where the drawn top's face was - at [param face], its
 ## middle the top's - and the drawn top taken out of [param furniture], the mat laid on it kept. Its surface in the pad's frame
-## (x, z), an empty rect where it cannot play the desk (the drawn top then stays).
-static func _stand_desk(look: Dictionary, seed: int, face: float, root: Node3D, furniture: Node3D) -> Rect2:
-	return _stood_desk(PropMakes.made(DeskMake.ROLE, look["desk_make"], hash([seed, "desk"])), look, face, root, furniture)
+## (x, z), an empty rect where it cannot play the desk (the drawn top then stays); stood, its rig is put in [param fixtures].
+static func _stand_desk(look: Dictionary, seed: int, face: float, root: Node3D, furniture: Node3D, fixtures: Dictionary) -> Rect2:
+	var b := PropMakes.made(DeskMake.ROLE, look["desk_make"], hash([seed, "desk"]))
+	var on := _stood_desk(b, look, face, root, furniture)
+	if on.has_area():
+		fixtures[DeskMake.ROLE] = PropRig.new(b)
+	return on
 
 
 ## Desk make [param b] ([method Props.build]'s answer) stood as [method _stand_desk] stands it.
@@ -1455,9 +1457,7 @@ static func _pack(look: Dictionary, seed: int, face: float, root: Node3D, mat: R
 		_aim(made, kind, face, DeskLight.paper_lum(look))
 		root.add_child(node)
 		things_out.append({"key": kind, "role": kind, "made": made})
-		if not (made["wicks"] as Array).is_empty():
-			lit.append({"node": node, "wicks": made["wicks"], "flames": made.get("flames", []), "glows": made["glows"],
-				"meshes": made["meshes"]})
+		SetFlames.add(lit, kind, made)
 
 
 ## Where on the desk a lamp of look [param look] stands: back from where its light hangs (the look's `lamp` `at`, the place its

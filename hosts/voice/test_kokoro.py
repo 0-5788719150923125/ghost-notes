@@ -29,7 +29,9 @@ Held, each with the case that must not change:
   in its own accent, and the ids it is taught on (`ids_of`) are the ones the graph is sent;
  10. the happy vowel: where the dictionary reading has an unstressed "ee" and eSpeak a lax ɪ, after a stress
  or before a vowel, Kokoro is sent i; an unstressed prefix before a consonant, vowels that do not line up, a
- word no dictionary holds and every word Piper reads are left as eSpeak read them;
+ word no dictionary holds and every word Piper reads are left as eSpeak read them; a secondary stress the
+ dictionary has before the main one is written where eSpeak leaves it out ("okay"), and a first word alone before
+ a comma keeps the frames of its onset (LONE_ONSET);
  11. a blend of readers (blend.py): its line as src/voice/voice_blend.gd writes it; mix, spherical and split
  made row by row; its accent its heaviest reader's unless it says one, its level its readers'; a request's
  `blend` made of the checkpoint's packs once and fed to the graph (a reader it does not hold left out, fewer
@@ -277,6 +279,25 @@ def test_units_keep_their_places():
 
 
 @check
+def test_a_held_diphthong_opens():
+    """A stretched word's diphthong is said as its open vowel and then itself, most of the hold on the first; another word's
+    (the control), a plain vowel's and another of the word's own vowels are as they were."""
+    from backends.kokoro import _opened, kokoro_symbols
+
+    syms = _syms("soʊ", 0) + _syms("soʊ", 1)
+    units, shares = _opened(kokoro_symbols(syms, False), syms, {0: 0})
+    eq("".join(s for s, _, _ in units), "sʌOsO", "the stretched word's diphthong opens, the other's does not")
+    eq({k: v[0] for k, v in shares.items()}, {1: 0, 2: 0}, "both its units are held")
+    ok(abs(sum(v[1] for v in shares.values()) - 1.0) < 1e-9 and shares[1][1] > shares[2][1], "most of it on the open vowel")
+    syms = _syms("əmˈeɪzɪŋ", 0)
+    units, shares = _opened(kokoro_symbols(syms, False), syms, {0: 1})
+    eq("".join(s for s, _, _ in units).replace("ˈ", ""), "əmɛAzɪŋ", "the vowel named is the one held")
+    syms = _syms("lʌv", 0)
+    units, shares = _opened(kokoro_symbols(syms, False), syms, {0: 4})
+    eq(("".join(s for s, _, _ in units), shares), ("lʌv", {1: (0, 1.0)}), "a plain vowel is held whole, the last past the end")
+
+
+@check
 def test_the_happy_vowel():
     """eSpeak's readings, as measured, against the words' dictionary readings (ghost's CMUdict ARPAbet)."""
     from backends.kokoro import KokoroBackend, happy_vowels
@@ -301,6 +322,48 @@ def test_the_happy_vowel():
        "CONTROL: a word no dictionary holds (its ARPAbet a guess), as eSpeak read it")
     eq(PiperBackend()._dictionary_reading("bˈeɪbɪsˌɪɾɚ", tok), "bˈeɪbɪsˌɪɾɚ",
        "CONTROL: Piper, taught on eSpeak's own readings, is sent them")
+
+
+@check
+def test_the_stress_before_the_main_one():
+    """A secondary stress the dictionary has before the main one, and eSpeak leaves out, is written."""
+    from backends.kokoro import KokoroBackend, opening_stress
+
+    okay = ["OW2", "K0", "EY1"]
+    eq(opening_stress("oʊkˈeɪ", okay), "ˌoʊkˈeɪ", "okay: its o is said")
+    eq(opening_stress("kɑːnvɚsˈeɪʃən", "K0 AA2 N0 V0 ER0 S0 EY1 SH0 AH0 N0".split()), "kˌɑːnvɚsˈeɪʃən", "conversation")
+    eq(opening_stress("hoʊtˈɛl", "HH0 OW0 T0 EH1 L0".split()), "hoʊtˈɛl",
+       "CONTROL: hotel - the dictionary leaves it unstressed too")
+    eq(opening_stress("dᵻsˈaɪd", "D0 IH2 S0 AY1 D0".split()), "dᵻsˈaɪd", "CONTROL: a reduced vowel stays reduced")
+    eq(opening_stress("ˌoʊkˈeɪ", okay), "ˌoʊkˈeɪ", "CONTROL: one eSpeak marks is as it was")
+    eq(opening_stress("kˈeɪ", okay), "kˈeɪ", "CONTROL: vowels that do not line up are left alone")
+    tok = {"text": "okay", "fallback": okay}
+    eq(KokoroBackend()._dictionary_reading("oʊkˈeɪ", tok), "ˌoʊkˈeɪ", "Kokoro is sent it")
+
+
+@check
+def test_a_first_word_alone_keeps_its_onset():
+    """No consonant a first word opens on is planned under LONE_ONSET where a comma follows it; the rest of it, and of
+    the sentence, is planned as it was."""
+    import backends.kokoro as K
+
+    def frames(mark):
+        toks = [_tok("like", "lˈaɪk", mark), _tok("he", "hiː"), _tok("was", "wʌz", ".")]
+        _res, sess, _rate, _n = _render(toks)
+        fed = sess.fed[-1]
+        return [(VOCAB[i], int(f)) for i, f in zip(fed["ids"], fed["frames"])]
+
+    was = K.LONE_ONSET
+    try:
+        K.LONE_ONSET = 0.0
+        bare, running = frames(","), frames("")
+        K.LONE_ONSET = 0.15  # past anything the fake plans, so the floor is what is seen
+        alone, run_on = frames(","), frames("")
+    finally:
+        K.LONE_ONSET = was
+    ok(dict(bare)["l"] < 6 <= dict(alone)["l"], "the l of 'Like,' is held to its least", str(alone))
+    eq([f for f in alone if f[0] != "l"], [f for f in bare if f[0] != "l"], "nothing else is: not its k, nor the words after")
+    eq(run_on, running, "CONTROL: with no comma after it, the word is planned as it was")
 
 
 # -- 2. the ids ----------------------------------------------------------------
@@ -431,7 +494,7 @@ def test_a_held_vowel_fades_whole_without_a_step():
     a = (0.5 * np.sin(2 * np.pi * 180.0 * t)).astype(np.float32)  # one voice, sounding throughout
     edges = {0: (0.10, 0.40), 1: (0.45, 0.90)}
     group = [{"text": "you", "punct": ","}, {"text": "my", "punct": ""}, {"text": "love", "punct": ""},
-             {"text": "again", "punct": "."}]  # a comma's whole rest: more than SHORT_TAIL words after it
+             {"text": "again", "punct": ""}]  # a comma's whole rest: cut short, neither opening nor tail is a short one
     params = {"pause_scale": 6.5}
 
     def gain(out, t0, t1):

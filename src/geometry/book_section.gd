@@ -5,27 +5,34 @@ class_name BookSection
 ## to lie on its block, from how thick the two blocks are - and a book's sizes as a printer reckons them (its block's thickness
 ## from its pages and its paper, the inner margin its page count asks). A page is 1 wide; heights are over the boards.
 ##
-## THE SPINE STANDS UP UNDER THE GUTTER, the hollow of a book's back: the two open pages meet on it at one height (the crest,
-## [method crest_of]). A page comes off the crest as a ROLL, a line of two arcs and then flat ([method roll_of]; `Vector4(a0, a1,
-## l1, l2)`: it leaves at a0 off its flat, turns to a1 over l1 of its length and back to flat over l2). Onto a block higher than
-## the crest it rises in one arc, the block's leaves nested under it round the joint where the block meets its board - its
-## radius the block's thickness, no tighter than paper bends ([constant BEND_LEAST]) - so a thick book's gutter is as wide as
-## it is deep, never a crease. The thicker block's page lies [constant GUTTER_SHARE] of its thickness over the crest where the
-## thinner block is as high, on the thinner block's own top where it is lower, and never so far over it that it leaves the
-## spine steeper than [constant ROLL_MOST]; a block lower than the crest then (the thin side of a book open near an end) has
-## its page fall to it over a hump and a hollow, no steeper than [constant DRAPE_MOST].
+## THE TWO HALVES ARE ONE BLOCK, bound all its thickness to one spine: each is solid from its open page down to the board and
+## in to the spine, where it meets the other, so a book's ends show paper from fore-edge to fore-edge and never what lies
+## under it. The blocks share the book's one thickness, so what one gains as the leaves go over the other loses: open at its
+## middle the two pages lie level and the gutter is a crease between them; anywhere else the thicker block's page comes down
+## to the thinner's. The pages meet over the spine at one height (the crest, [method crest_of]), under the thinner block's top
+## by [constant GUTTER_SHARE] of its thickness.
+##
+## A page comes off the crest as a ROLL, a line of two arcs and then flat ([method roll_of]; `Vector4(a0, a1, l1, l2)`: it
+## leaves at a0 off its flat, turns to a1 over l1 of its length and back to flat over l2; a resting page's is one arc, a
+## turning leaf's lies between two). It rises onto its block in an arc as wide as it has to be to leave the spine no steeper
+## than [constant ROLL_MOST], never tighter than paper bends ([constant BEND_LEAST]) or than the block is thick; where that
+## would roll more of the page than [constant ROLL_REACH] (a thick book open near an end) it leaves steeper, in that length,
+## and at most upright - the shoulder of a thick block.
 ##
 ## PAPER KEEPS ITS LENGTH: a leaf is a page wide along its own line ([method line]), so what is printed on it is nowhere
-## stretched, and a leaf that turns further into the binding reaches less far out - the fore-edge of a block whose leaves fan
-## is a ramp ([method profile]'s `fore`). The leaf shaders bend by the same line ([LeafLine]'s `roll_line`, line for line).
+## stretched, and a leaf that turns further into the binding reaches less far out - the fore-edge of a block leans out toward
+## its board by the angle its page leaves the spine at, no more than [constant ROLL_MOST] ([method profile]'s `fore`, [method
+## lean]). The leaf shaders bend by the same line ([LeafLine]'s `roll_line`, line for line).
 ##
 ## Test: tests/geometry/book_section_unit.gd.
 
-## How far over the spine the thicker block's page lies where the thinner block lets it: a share of the block's thickness.
-const GUTTER_SHARE := 0.3
-## The steepest a page leaves the spine for a block higher than it, and falls from it to one lower (radians).
-const ROLL_MOST := PI / 3.0
-const DRAPE_MOST := PI / 6.0
+## How far under the thinner block's top the gutter lies: a share of that block's thickness, small - a book open at its middle
+## lies almost flat across its spine.
+const GUTTER_SHARE := 0.08
+## The steepest a page leaves the spine where its roll has the room (radians), and the most of a page a roll takes (page
+## widths) before it leaves steeper.
+const ROLL_MOST := PI / 6.0
+const ROLL_REACH := 0.3
 ## The tightest paper turns into a binding (the top leaf's radius, page widths).
 const BEND_LEAST := 0.1
 ## How far apart a block's section is cut along a turning leaf (page widths), and how many steps its fore-edge takes.
@@ -60,22 +67,34 @@ static func inner_margin(pages: int, page_m: float) -> float:
 
 ## Where the two open pages meet the spine over the boards, with blocks [param left] and [param right] thick.
 static func crest_of(left: float, right: float) -> float:
-	var t := maxf(left, right)
-	var least := t - maxf(t, BEND_LEAST) * (1.0 - cos(ROLL_MOST))
-	return maxf(minf(minf(left, right), t * (1.0 - GUTTER_SHARE)), maxf(least, 0.0))
+	return minf(left, right) * (1.0 - GUTTER_SHARE)
 
 
-## The roll of the page open on a block [param thick] thick, off a spine standing [param crest] over the boards.
+## The roll of the page open on a block [param thick] thick, off a spine standing [param crest] over the boards (no higher than
+## the block).
 static func roll_of(thick: float, crest: float) -> Vector4:
-	var d := thick - crest
-	if d >= 0.0:
-		var r := maxf(thick, BEND_LEAST)
-		var phi := acos(clampf(1.0 - d / r, 0.0, 1.0))
-		return Vector4(phi, 0.0, r * phi, 0.0)
-	var h := -d
-	var rd := maxf(BEND_LEAST, h / (2.0 * (1.0 - cos(DRAPE_MOST))))
-	var psi := acos(clampf(1.0 - h / (2.0 * rd), 0.0, 1.0))
-	return Vector4(0.0, -psi, rd * psi, rd * psi)
+	var d := maxf(thick - crest, 0.0)
+	var r := maxf(maxf(thick, BEND_LEAST), d / (1.0 - cos(ROLL_MOST)))
+	var phi := acos(clampf(1.0 - d / r, 0.0, 1.0))
+	if r * phi > ROLL_REACH:
+		phi = _turn_over(d / ROLL_REACH)
+		r = d / (1.0 - cos(phi))
+	return Vector4(phi, 0.0, r * phi, 0.0)
+
+
+## The angle an arc turns through to rise [param share] of its own length (radians): a quarter turn at most.
+static func _turn_over(share: float) -> float:
+	var lo := 0.0
+	var hi := PI * 0.5
+	if share >= (1.0 - cos(hi)) / hi:
+		return hi
+	for i in 32:
+		var mid := 0.5 * (lo + hi)
+		if (1.0 - cos(mid)) / mid < share:
+			lo = mid
+		else:
+			hi = mid
+	return 0.5 * (lo + hi)
 
 
 ## [param roll] as far in as a book [param open] (0 shut, its leaves flat between its boards; 1 lying open).
@@ -126,12 +145,6 @@ static func rise(roll: Vector4) -> float:
 	return line(roll.z + roll.w, roll).y
 
 
-## How far out from the spine the block under a leaf rolled as [param roll] comes down onto its board: where a rising roll
-## goes flat, its leaves nested round that joint; at the spine itself under a page that lies flat or falls from it.
-static func foot(roll: Vector4) -> float:
-	return maxf(line(roll.z, roll).x, 0.0) if roll.x > 0.0 else 0.0
-
-
 ## Where the flat of a leaf rolled as [param roll] would meet the spine, were it flat all its length: from where its paper
 ## does, in its own frame. A point [param s] along the leaf, past its roll, lies `s` along its flat from here.
 static func flat_from(roll: Vector4) -> Vector2:
@@ -157,13 +170,12 @@ static func along(x: float, roll: Vector4) -> float:
 	return 0.5 * (lo + hi)
 
 
-## A block in section under its top leaf: `top` the leaf's own line from the spine to its outer edge, `under` under each point
-## of it the lowest leaf's there (the board, where the block lies square), `fore` the fore-edge from the top leaf's edge down
-## to the board - each (across from where the leaf meets the spine, up over the boards).
+## A block in section under its top leaf, solid from it down to the board: `top` the leaf's own line from the spine to its
+## outer edge, `fore` the fore-edge from the top leaf's edge down to the board - each (across from where the leaf meets the
+## spine, up over the boards).
 class Profile:
 	extends RefCounted
 	var top := PackedVector2Array()
-	var under := PackedVector2Array()
 	var fore := PackedVector2Array()
 
 
@@ -171,38 +183,24 @@ class Profile:
 static func profile(roll: Vector4, thick: float) -> Profile:
 	var out := Profile.new()
 	var start := thick - rise(roll)
-	# (each arc with its own bend at both its ends, so the leaves under it meet where two arcs do)
-	var cuts: Array[Vector2] = []
-	var from := 0.0
-	for seg: Vector2 in [Vector2(roll.z, (roll.y - roll.x) / maxf(roll.z, 1e-5)), Vector2(roll.w, -roll.y / maxf(roll.w, 1e-5))]:
-		if seg.x > 1e-6:
-			var n := ceili(seg.x / CUT)
-			for i in n + 1:
-				cuts.append(Vector2(minf(from + seg.x * float(i) / float(n), 1.0), seg.y))
-			from += seg.x
-	cuts.append(Vector2(minf(from, 1.0), 0.0))
-	cuts.append(Vector2(1.0, 0.0))
+	var cuts := PackedFloat32Array()
+	var whole := minf(roll.z + roll.w, 1.0)
+	for i in ceili(whole / CUT):
+		cuts.append(float(i) * CUT)
+	cuts.append(whole)
+	cuts.append(1.0)
 	for c in cuts:
-		var p := line(c.x, roll) + Vector2(0.0, start)
-		var th := heading(c.x, roll) if c.y != 0.0 else 0.0
-		# (a leaf under a hump lies inside it, no further than the hump's middle; under a hollow, outside it)
-		var deep := minf(thick, -1.0 / c.y) if c.y < -1e-6 else thick
-		var low := p + deep * Vector2(sin(th), -cos(th))
-		out.top.append(p)
-		out.under.append(Vector2(low.x, maxf(low.y, 0.0)))
-	# the fore-edge: a leaf deeper in the block turns less far into the binding, and reaches that much further out
+		out.top.append(line(c, roll) + Vector2(0.0, start))
 	var edge := out.top[out.top.size() - 1]
 	for j in FORE_STEPS + 1:
 		var d := thick * float(j) / float(FORE_STEPS)
-		out.fore.append(Vector2(edge.x + _reach(roll, d), thick - d))
+		out.fore.append(Vector2(edge.x + lean(roll, d), thick - d))
 	return out
 
 
-## How much further out than the top leaf's a leaf [param d] under it reaches, under a leaf rolled as [param roll].
-static func _reach(roll: Vector4, d: float) -> float:
-	var gain := 0.0
-	for seg: Vector2 in [Vector2(roll.z, roll.y - roll.x), Vector2(roll.w, -roll.y)]:
-		if seg.x <= 1e-6 or absf(seg.y) < 1e-6:
-			continue
-		gain -= seg.y * (minf(d, seg.x / absf(seg.y)) if seg.y < 0.0 else d)
-	return maxf(gain, 0.0)
+## How far the fore-edge of a block leans out from its top leaf's edge, [param deep] under it, under a leaf rolled as [param
+## roll] (page widths): a leaf deeper in the block turns less far into the binding, and reaches that much further out.
+static func lean(roll: Vector4, deep: float) -> float:
+	if roll.x <= 0.0 or roll.z <= 1e-6:
+		return 0.0
+	return minf(roll.x, ROLL_MOST) * minf(deep, roll.z / roll.x)

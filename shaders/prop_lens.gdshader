@@ -26,8 +26,12 @@ const float THROUGH_FULL = 0.03;
 
 void fragment() {
 	vec2 o = ornament(UV, UV2);
-	float facing = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
-	float fr = pow(1.0 - facing, 3.0);
+	// an ornament that is its shape (flutes, hammering) bends the view as the rest of it does
+	float shape = glass_shape(o, UV, UV2, max(length(dFdx(VERTEX)), length(dFdy(VERTEX))));
+	vec3 shaped = shaped_wall(NORMAL, VERTEX, VIEW, shape);
+	float facing = clamp(dot(shaped, VIEW), 0.0, 1.0);
+	vec2 side = flank(shaped, NORMAL);
+	float fr = max(pow(1.0 - facing, 3.0), side.x * 0.7);
 	float frost = clamp(max(1.0 - clarity, etched(o) * orn_depth), 0.0, 1.0);
 	// Turned over: the line of sight is bent toward the middle and past it, so the edge of the
 	// thing shows what lies beyond its far side - the further away it stands, the smaller the bend
@@ -43,7 +47,7 @@ void fragment() {
 #endif
 	vec4 behind = INV_PROJECTION_MATRIX * vec4(ndc0, 1.0);
 	k *= smoothstep(0.0, THROUGH_FULL, -behind.z / behind.w + VERTEX.z);
-	vec2 bent = clamp(SCREEN_UV + NORMAL.xy * vec2(-1.0, bend_y) * k, vec2(0.0), vec2(1.0));
+	vec2 bent = clamp(SCREEN_UV + shaped.xy * vec2(-1.0, bend_y) * k, vec2(0.0), vec2(1.0));
 	// Only what is behind it: the screen holds what stands in front of the glass too, so a bent sample nearer the
 	// lens than this point of the glass is not seen through it; the line of sight goes straight through instead
 #if CURRENT_RENDERER == RENDERER_COMPATIBILITY
@@ -62,7 +66,7 @@ void fragment() {
 	vec3 tint = mix(vec3(1.0), color, 0.55 + 0.45 * deep);
 	// milky where it is not clear: some of its own color, lit
 	ALBEDO = color * 0.6 * frost;
-	EMISSION = seen * tint * (1.0 - fr * 0.55) * (1.0 - frost * 0.7);
+	EMISSION = seen * tint * side.y * (1.0 - fr * 0.55) * (1.0 - frost * 0.7);
 	ROUGHNESS = mix(0.02 + (1.0 - polish) * 0.15, 0.45, frost);
 	METALLIC = 0.0;
 	SPECULAR = 0.6;
@@ -82,6 +86,6 @@ void fragment() {
 		ALBEDO = mix(ALBEDO, orn_color, o.y * orn_paint);
 		EMISSION *= 1.0 - o.y * orn_paint;
 	}
-	NORMAL = bump(NORMAL, VERTEX, o.x * orn_depth * 0.0004);
+	NORMAL = bump(shaped, VERTEX, etched(o) * orn_depth * 0.0004);
 	ALPHA = 1.0;
 }

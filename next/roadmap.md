@@ -21,8 +21,7 @@ then what crosses parts. What is built is the auto-docs' (docs/). `python docs.p
   reads no faster than a key: a frame's time is in its calls, `scripts/profile.py`).
 - **Formats as data** (formats_as_data.md) - done; left: the hot path's last 33 functions, Dispatch's camera spots and device
   builders as data, Studio's keep-out volumes and tracks on `Work`'s channels, one drawing of ink for the table and the desk.
-- **The docs** (docs.md) - the remaining pages as data, the line width check and formatter, guides, every header to its full
-  shape.
+- **The docs** (docs.md) - the remaining pages as data, guides, every header to its full shape.
 - **The framework** - a GPU test over a whole Studio episode and the whole `--gpu` suite run again; Studio's sound bodies as
   data; its frame intervals measured, cold and warm.
 - **Table** - verbs that find their own geometry (the `roll` and `present` laws, the puppeteer's `trace`); one model of where a
@@ -42,7 +41,8 @@ then what crosses parts. What is built is the auto-docs' (docs/). `python docs.p
   path, things the plan adds to the room.
 - **Study** - a reference work read by reference, its book on the Letter's desk (`data/formats/study.json`, `PassagesPart`,
   `BookDeskPart`): an episode judged by eye (the things a plan brings standing round the book, the wide and close framings,
-  the block's thickness and its section - the gutter, a thick book open near an end (`BookSection`) - an underline landing,
+  the block's thickness and its section - the gutter, a thick book open near an end (`BookSection`) - the leaves going over
+  to a passage far off and the tabs on the pages opened (`LeafLeap`, `PageTabs`), an underline landing,
   the desk under each light); a sentence
   past some length said in pieces, so a reading whose first sentence is long starts as soon as any other (`ReadingPlan.cut`);
   the pop-up book's desk hosted by `BookDeskPart` too;

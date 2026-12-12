@@ -182,6 +182,7 @@ static func views(key: String, makes: Dictionary, places: Dictionary, role: Stri
 	var world := Node3D.new()
 	vp.add_child(world)
 	world.add_child(built["root"])
+	SetFlames.still(built)
 	var cam := Camera3D.new()
 	cam.environment = StudioLook.environment()
 	cam.near = 0.01

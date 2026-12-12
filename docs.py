@@ -5,6 +5,8 @@
     python docs.py --check    write nothing; exit 1 if a generated file is stale or a check found anything (scripts/check.sh)
     python docs.py --folders  the stack of src/, bottom first (scripts/check.sh --for)
     python docs.py --wrap     every comment reflowed to the project's 130 columns (scripts/autodoc/wrap.py)
+    python docs.py --wrap-settled  what a development launch runs: the files edited since the last pass and left alone ten minutes
+                              wrapped first, then the docs written
     python docs.py --format-data  every JSON file under data/ in its one layout (scripts/autodoc/data_layout.py; every run
                               writes it, --check fails a file not in it)
     python docs.py --who X    a class, method (`Class.method`) or script as the code and the data reach it (scripts/autodoc/who.py)
@@ -20,6 +22,7 @@ it). The design page's rules are scripts/autodoc/design.json.
 
 from __future__ import annotations
 
+import os
 import sys
 from pathlib import Path
 from typing import Dict
@@ -42,7 +45,7 @@ from autodoc.checks import (
     check_scene_language,
 )
 from autodoc.render import Pages, pages as page_specs
-from autodoc.wrap import check_width, files as wrap_files, wrap
+from autodoc.wrap import check_width, files as wrap_files, wrap, wrap_settled
 from autodoc.data_layout import format_data
 
 def main() -> int:
@@ -65,6 +68,12 @@ def main() -> int:
         # the stack, bottom first, one a line: what scripts/check.sh --for reads
         print("\n".join(folder for folder, _t, _d in FOLDERS))
         return 0
+    launch = "--wrap-settled" in sys.argv[1:]
+    if launch:
+        # beside the app as it opens: out of its way, and before the docs, which count lines
+        if hasattr(os, "nice"):
+            os.nice(19)
+        wrap_settled()
     seen: Dict[str, str] = {}
     for p in script_paths():
         rel = p.relative_to(ROOT).as_posix()
@@ -92,7 +101,8 @@ def main() -> int:
     check_words()
     check_design()
     check_headers()
-    check_width()
+    if not launch:
+        check_width()
     format_data()
     if CHECK:
         from autodoc.who import check_who

@@ -212,9 +212,9 @@ func _run() -> void:
 				fails += 1
 			# An off filter's row has no ↺ and an on one has, or an inert control looks live.
 			var reset := ((look._row_of[k] as Node).get_child(2) as Control).modulate.a > 0.0
-			if reset != (live > 0.0):
+			if reset != (live != 0.0):
 				print("format_pick_check: FAILED - '%s' row %s ↺ while the filter is %s"
-					% [k, "has its" if reset else "has no", "on" if live > 0.0 else "off"])
+					% [k, "has its" if reset else "has no", "on" if live != 0.0 else "off"])
 				fails += 1
 		# One round trip through the first filter, then put it back: moved, it is on at that amount; its reset turns it off.
 		var first := String(Filters.REGISTRY.keys()[0])

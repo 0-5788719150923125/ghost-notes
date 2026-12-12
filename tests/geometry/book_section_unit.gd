@@ -10,13 +10,15 @@ extends "res://tests/unit_ok_case.gd"
 ##   stretched, and the page reaches less far out the further it turns into the binding. Control: the same line read as if it
 ##   lay flat (its distance across) is shorter than the paper.
 ##
-##   The gutter is never a crease: a page leaves the spine no steeper than [constant BookSection.ROLL_MOST], falls from it no
-##   steeper than [constant BookSection.DRAPE_MOST], and turns no tighter than [constant BookSection.BEND_LEAST]. Control: the
-##   thicker block's page brought down to the boards (no hollow under the spine) is steeper.
+##   The gutter is gentle: a page leaves the spine no steeper than [constant BookSection.ROLL_MOST] wherever its roll is
+##   shorter than [constant BookSection.ROLL_REACH], never past upright, and turns no tighter than [constant
+##   BookSection.BEND_LEAST]; a book open at its middle lies almost flat across its spine. Control: a thick block's page brought
+##   down to the boards is steeper.
 ##
-##   A page lies on its block: the block's section is under its page everywhere and over the boards, as thick as the block
-##   where the page lies flat, and its fore-edge runs from the page's edge to the board, further out the deeper the leaf where
-##   the page rolled up. Control: a page lying flat has a square fore-edge.
+##   The blocks are one: the two share the book's thickness, the crest is under the thinner block's top, and each block's
+##   section runs under its page from the spine, as thick as the block where the page lies flat, its fore-edge from the page's
+##   edge to the board leaning out by no more than [constant LEAN_MOST] of the block's thickness. Control: a page lying flat
+##   has a square fore-edge.
 ##
 ##   A press's sizes: a block's thickness goes by its pages and its paper, and the inner margin by the page count, holding the
 ##   roll of a book open at its middle inside it on a press's own paper. Control: a book of ten times the pages is ten times
@@ -30,6 +32,8 @@ const BOOKS := [0.059, 0.156, 0.33]
 const OPEN_AT := [0.02, 0.2, 0.33, 0.5, 0.62, 0.8, 0.98]
 ## The least a block is (page widths).
 const LEAST := 0.012
+## The most a block's fore-edge leans out, as a share of its thickness.
+const LEAN_MOST := 0.6
 
 
 func _init() -> void:
@@ -88,55 +92,63 @@ func _length() -> void:
 			for s: float in [0.01, 0.05, 0.3, 0.9]:
 				worst = maxf(worst, absf(BookSection.along(BookSection.line(s, roll).x, roll) - s))
 	_ok(worst < 1e-4, "a leaf's line is not its paper's own length (%.6f off)" % worst)
-	_ok(short > 0.03, "the control is wrong - no page reaches less far across than its paper is long (%.4f)" % short)
+	_ok(short > 0.005, "the control is wrong - no page reaches less far across than its paper is long (%.4f)" % short)
 
 
 func _gentle() -> void:
+	var held := true
 	var steep := 0.0
-	var falls := 0.0
 	var tight := INF
+	var dip := 0.0
 	for pair in _pairs():
 		var crest := BookSection.crest_of(pair.x, pair.y)
 		for thick: float in [pair.x, pair.y]:
 			var roll := BookSection.roll_of(thick, crest)
 			steep = maxf(steep, roll.x)
-			falls = maxf(falls, -roll.y)
-			for seg: Vector2 in [Vector2(roll.z, roll.y - roll.x), Vector2(roll.w, roll.y)]:
-				if absf(seg.y) > 1e-6:
-					tight = minf(tight, seg.x / absf(seg.y))
-	_ok(steep <= BookSection.ROLL_MOST + 1e-5 and falls <= BookSection.DRAPE_MOST + 1e-5 and tight >= BookSection.BEND_LEAST
-		- 1e-5,
-		"a page leaves the spine at %.1f degrees, falls at %.1f, or turns in %.3f of a page" % [rad_to_deg(steep),
-			rad_to_deg(falls), tight])
+			held = held and roll.x >= 0.0 and roll.x <= PI * 0.5 + 1e-5 and roll.y == 0.0 and roll.w == 0.0
+			held = held and (roll.x <= BookSection.ROLL_MOST + 1e-5 or roll.z >= BookSection.ROLL_REACH - 1e-4)
+			if roll.x > 1e-6:
+				tight = minf(tight, roll.z / roll.x)
+			if is_equal_approx(pair.x, pair.y):
+				dip = maxf(dip, (thick - crest) / thick)
+	_ok(held and tight >= BookSection.BEND_LEAST - 1e-5,
+		"a page leaves the spine steeper than its roll's length asks (%.1f degrees at most), or turns in %.3f of a page"
+			% [rad_to_deg(steep), tight])
+	_ok(dip > 0.0 and dip < 0.1,
+		"a book open at its middle does not lie almost flat across its spine (a gutter %.2f of a block deep)"
+		% dip)
 	_ok(BookSection.roll_of(0.3, 0.0).x > BookSection.ROLL_MOST + 0.3,
 		"the control is wrong - a thick block's page brought down to the boards is no steeper")
 
 
 func _blocks() -> void:
-	var over := 0.0
-	var thin := 0.0
+	var off := 0.0
 	var ramp := true
 	var ramps := 0
 	for pair in _pairs():
 		var crest := BookSection.crest_of(pair.x, pair.y)
+		off = maxf(off, maxf(crest - minf(pair.x, pair.y), 0.0))
 		for thick: float in [pair.x, pair.y]:
 			var roll := BookSection.roll_of(thick, crest)
 			var p := BookSection.profile(roll, thick)
-			for i in p.top.size():
-				over = maxf(over, maxf(p.under[i].y - p.top[i].y, -p.under[i].y))
 			var last := p.top.size() - 1
-			thin = maxf(thin, absf(p.top[last].y - p.under[last].y - thick))
+			off = maxf(off, maxf(absf(p.top[0].x), absf(p.top[0].y - crest)))
+			off = maxf(off, absf(p.top[last].y - thick))
+			for i in last:
+				ramp = ramp and p.top[i + 1].x >= p.top[i].x and p.top[i + 1].y >= p.top[i].y - 1e-6
 			ramp = ramp and p.fore[0].is_equal_approx(p.top[last]) and absf(p.fore[p.fore.size() - 1].y) < 1e-6
 			for j in p.fore.size() - 1:
 				ramp = ramp and p.fore[j + 1].x >= p.fore[j].x - 1e-6 and p.fore[j + 1].y < p.fore[j].y
+			ramp = ramp and BookSection.lean(roll, thick) <= thick * LEAN_MOST
 			if roll.x > 0.2:
 				ramps += 1
-				ramp = ramp and p.fore[p.fore.size() - 1].x > p.fore[0].x + 0.01
-	_ok(over < 1e-5 and thin < 1e-5,
-		"a block does not lie under its page and over the boards, whole where the page is flat (%.5f, %.5f)"
-		% [over, thin])
-	_ok(ramp and ramps > 5, "a block's fore-edge does not run from its page's edge out and down to the board (%d rolled up)"
-		% ramps)
+				ramp = ramp and p.fore[p.fore.size() - 1].x > p.fore[0].x + 1e-4
+	_ok(off < 1e-5,
+		"a block's section does not run from the crest at the spine, under the thinner block's top, to its own top (%.5f)"
+		% off)
+	_ok(ramp and ramps > 5,
+		"a block's page does not rise to it, or its fore-edge does not run a little out and down to the board (%d rolled up)"
+			% ramps)
 	var square := BookSection.profile(Vector4.ZERO, 0.1)
 	_ok(absf(square.fore[square.fore.size() - 1].x - square.fore[0].x) < 1e-6,
 		"the control is wrong - a page lying flat has a fore-edge that is no square")

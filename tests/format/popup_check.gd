@@ -197,6 +197,7 @@ func _layout() -> void:
 	_ok(short_pages.keys() == [4], "a scene of two lines is split over its pages: %s" % str(short_pages.keys()))
 	_split_balance()
 	_gutter()
+	_block_casts()
 	_long_scene()
 	_ok(back_words > 10, "the sources are not set at the back")
 	# a paragraph's end near the middle is passed over where what follows it would not fit on the right page
@@ -294,6 +295,43 @@ func _gutter() -> void:
 	_ok(_over_leaf(flat, 0, rolled, 0.047) > 0.01,
 		"the control is wrong - the block of a page lying flat keeps under a page that rolls (%.4f)"
 			% _over_leaf(flat, 0, rolled, 0.047))
+
+
+## A page block's faces are flat and it casts through a caster cut fine ([method BoundBookPart.block_caster]): every normal
+## of its ends and fore-edge is an end's or lies across the page (none between the two, a corner shaded round), and what casts
+## its shadow has the block's own bounds and no edge longer than a candle's shadow draws true on a desk ([constant
+## ShadowCasters.MOST], a page [constant BookSurface.W_M] wide) - a thin block's and a thick one's. Control: the block as it
+## is drawn has edges far longer.
+func _block_casts() -> void:
+	for pair: Vector2 in [Vector2(0.03, 0.03), Vector2(0.1, 0.2), Vector2(0.02, 0.31)]:
+		var thick := pair.y
+		var prof := BookSection.profile(BookSection.roll_of(thick, BookSection.crest_of(pair.x, pair.y)), thick)
+		var m := BoundBookPart.block_mesh(1.0, prof)
+		var flat := true
+		var across := 0
+		for nrm in (m.surface_get_arrays(0)[Mesh.ARRAY_NORMAL] as PackedVector3Array):
+			flat = flat and (absf(nrm.z) > 0.999 or absf(nrm.z) < 1e-3)
+			across += 1 if absf(nrm.z) < 1e-3 else 0
+		_ok(flat and across > 0, "a block %.3f thick has a face shaded round a corner (%d normals across the page)"
+			% [thick, across])
+		var caster := BoundBookPart.block_caster(1.0, prof)
+		var box := caster.get_aabb()
+		var want := m.get_aabb()
+		_ok(_longest_edge(caster) * BookSurface.W_M <= ShadowCasters.MOST
+			and box.position.distance_to(want.position) < 2e-3 and box.end.distance_to(want.end) < 2e-3,
+			"a block %.3f thick casts by edges %.4f m long, or by another shape than its own (%s for %s)"
+				% [thick, _longest_edge(caster) * BookSurface.W_M, str(box), str(want)])
+		_ok(_longest_edge(m) * BookSurface.W_M > ShadowCasters.MOST * 4.0,
+			"the control is wrong - the block as it is drawn has no long edge (%.4f m)" % (_longest_edge(m) * BookSurface.W_M))
+
+
+## The longest triangle edge of [param m] (its own units).
+func _longest_edge(m: ArrayMesh) -> float:
+	var f := MeshFaces.of(m)
+	var most := 0.0
+	for i in range(0, f.size() - 2, 3):
+		most = maxf(most, maxf(f[i].distance_to(f[i + 1]), maxf(f[i + 1].distance_to(f[i + 2]), f[i + 2].distance_to(f[i]))))
+	return most
 
 
 ## How far over its leaf the highest point of surface [param surface] of block [param m] stands (under it, below zero): the

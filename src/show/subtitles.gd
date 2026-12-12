@@ -211,6 +211,14 @@ var overlay_hidden := false
 ## [member words]) and the time, it answers whether the line is drawn; the line eases out and in as any
 ## does. Unset, every line is.
 var captions: Callable = Callable()
+## A format that lights some of the words on a page of its own as they are said (a book read from, [PassagesPart]) says which:
+## handed a word's index, whether it is the page's. Those words are in no line here, whatever the reveal: a sentence is cut where
+## they begin and end, so the speaker's own words in it are a line by themselves. Unset, none are. Where its answers change,
+## it calls [method recut].
+var on_page: Callable = Callable():
+	set(v):
+		on_page = v
+		recut()
 ## Where the frame is in the window (main sets it as the stage fits): the subtitles lay out in the show's
 ## frame, not the window; an empty rect means the whole viewport (an export). A portrait frame keeps its
 ## safe area clear ([constant SAFE]).
@@ -294,6 +302,9 @@ var _cursor := 0.0                  # the narrator's eye: global word progress, 
 ## second; a format that lights its own printed words by it sets this to light each as it is said.
 var lead := 0.0
 var _hue_sm := 0.6
+## The first and last word of the line last on screen: what the draw fades out once no line is due ([method span_at]), so a line
+## never gives way to a page's words, or snaps off, as it goes. (-1, -1) for none.
+var _leaving := Vector2i(-1, -1)
 ## The water the line's color moves on: the eye raises its waves ([method _process]), the draw reads them.
 var sea := SubtitleSea.new()
 var _letters := PackedInt32Array()  # word k's first letter through the whole reading (a gap is one)
@@ -439,13 +450,21 @@ func _target(t: float) -> float:
 	return last_end
 
 
-## Sentence spans: `[{si, lo, hi}]` in time order, lo/hi the first word's start and the last word's end,
-## so a span covers a sentence's internal pauses. Cached, as the list is walked every frame and can run to
+## Sentence spans: `[{si, lo, hi, w0, w1, page}]` in time order, lo/hi the first word's start and the last word's end,
+## so a span covers a sentence's internal pauses; a sentence partly read off a page ([member on_page]) is a span for each run
+## of it, `page` the page's own. Cached, as the list is walked every frame and can run to
 ## thousands of words; rebuilt when it changes, which is word by word while a take streams (a live
 ## [VoiceStream] shares this array by reference, and [ReadingPanel] clears it in place between takes).
 var _spans: Array = []
 var _spans_n := -1
 var _spans_tail := -1.0
+var _cuts := 0                      # how many times the spans were asked for afresh ([method recut])
+
+
+## The spans cut again: which words are a page's ([member on_page]) has changed.
+func recut() -> void:
+	_spans_n = -1
+	_cuts += 1
 
 
 func _spans_now() -> Array:
@@ -458,50 +477,75 @@ func _spans_now() -> Array:
 	for k in n:
 		var w: Dictionary = words[k]
 		var si := int(w.sentence)
-		if at.has(si):
+		var page := on_page.is_valid() and bool(on_page.call(k))
+		if at.has(si) and bool(_spans[int(at[si])].page) == page:
 			var e: Dictionary = _spans[int(at[si])]
 			e.lo = minf(float(e.lo), float(w.t0))
 			e.hi = maxf(float(e.hi), float(w.t1))
 			e.w1 = k
 		else:
 			at[si] = _spans.size()
-			_spans.append({"si": si, "lo": float(w.t0), "hi": float(w.t1), "w0": k, "w1": k})
+			_spans.append({"si": si, "lo": float(w.t0), "hi": float(w.t1), "w0": k, "w1": k, "page": page})
 	_spans_n = n
 	_spans_tail = tail
 	return _spans
 
 
+## Whether span [param i] is a line of these subtitles at [param t]: none of a page's words ([member on_page]), and one the
+## format captions ([member captions]).
+func _is_line(i: int, t: float) -> bool:
+	var e: Dictionary = _spans_now()[i]
+	return not bool(e.page) and (not captions.is_valid() or bool(captions.call(int(e.w0), int(e.w1), t)))
+
+
 ## The one rule for what belongs on screen at [param t]: the position in [method _spans_now] of the
-## sentence to show, or -1 for nothing. The presence ease and the draw both use it, so a pause longer
+## line to show, or -1 for nothing. The presence ease and the draw both use it, so a pause longer
 ## than 1.2 s inside a sentence (a colon with a `pause_scale` over 1) cannot leave `presence` at 1.0 with
-## nothing to draw. In order of preference:
-##   1. t inside a span, internal pauses included;
-##   2. else the next sentence, if it starts within LEAD (it takes over at a seam);
-##   3. else the previous sentence, if it ended within HANG (a line lingers rather than snapping off);
-##   4. else nothing: the speaking has stopped.
+## nothing to draw. A span that is no line ([method _is_line]) is never the answer. In order of preference:
+##   1. t inside a line, internal pauses included;
+##   2. else, between spans, the next one, if it is a line that starts within LEAD (it takes over at a seam);
+##   3. else the last line, if it ended within HANG (a line lingers rather than snapping off);
+##   4. else nothing: the speaking has stopped, or its words are read elsewhere.
 func span_at(t: float) -> int:
 	var spans := _spans_now()
+	var inside := false
+	var nxt := spans.size()
 	for i in spans.size():
 		var e: Dictionary = spans[i]
-		if t >= float(e.lo) and t < float(e.hi):
-			return i
-	var nxt := -1
-	var prv := -1
-	for i in spans.size():
-		if t < float(spans[i].lo):
+		if t < float(e.lo):
 			nxt = i
 			break
-		prv = i
-	if nxt >= 0 and float(spans[nxt].lo) - t <= LEAD:
+		if t < float(e.hi):
+			inside = true
+			if _is_line(i, t):
+				return i
+	if not inside and nxt < spans.size() and float(spans[nxt].lo) - t <= LEAD and _is_line(nxt, t):
 		return nxt
-	if prv >= 0 and t - float(spans[prv].hi) <= HANG:
-		return prv
+	for i in range(nxt - 1, -1, -1):
+		if t - float(spans[i].hi) > HANG:
+			break
+		if t >= float(spans[i].hi) and _is_line(i, t):
+			return i
 	return -1
 
 
-## Should anything be on screen at time [param t], and how strongly? 1 while a sentence is selected by
-## [method span_at] and the format captions it ([member captions]), else 0: the question the draw asks, so
-## the plate and the text cannot disagree about whether there is anything to read.
+## The span the voice is at [param t], a line or not ([method span_at]'s order with every span a line): the one lit among
+## others on screen.
+func span_said(t: float) -> int:
+	var spans := _spans_now()
+	var last := -1
+	for i in spans.size():
+		if t < float(spans[i].lo):
+			if float(spans[i].lo) - t <= LEAD and (last < 0 or t >= float(spans[last].hi)):
+				return i
+			break
+		last = i
+	return last if last >= 0 and t - float(spans[last].hi) <= HANG else -1
+
+
+## Should anything be on screen at time [param t], and how strongly? 1 while a line is selected by
+## [method span_at], else 0: the question the draw asks, so the plate and the text cannot disagree about
+## whether there is anything to read.
 func _presence_target(t: float) -> float:
 	if reveal_now() == "credits":
 		var spans := _spans_now()
@@ -510,23 +554,17 @@ func _presence_target(t: float) -> float:
 	if reveal_now() == "word":
 		var at := word_at(words, t)
 		return 1.0 if int(at[0]) >= 0 and word_captioned(int(at[0]), t) else 0.0
-	var i := span_at(t)
-	if i < 0:
-		return 0.0
-	if captions.is_valid():
-		var e: Dictionary = _spans_now()[i]
-		return 1.0 if bool(captions.call(int(e.w0), int(e.w1), t)) else 0.0
-	return 1.0
+	return 1.0 if span_at(t) >= 0 else 0.0
 
 
-## Whether the format captions word [param k] at [param t] ([member captions], asked with the word's sentence as for a line).
+## Whether word [param k] is shown at [param t]: its span is a line ([method _is_line]).
 func word_captioned(k: int, t: float) -> bool:
-	if not captions.is_valid():
+	if not captions.is_valid() and not on_page.is_valid():
 		return true
-	var si := int((words[k] as Dictionary).get("sentence", 0))
-	for e: Variant in _spans_now():
-		if int(e.si) == si:
-			return bool(captions.call(int(e.w0), int(e.w1), t))
+	var spans := _spans_now()
+	for i in spans.size():
+		if k >= int(spans[i].w0) and k <= int(spans[i].w1):
+			return _is_line(i, t)
 	return true
 
 
@@ -535,6 +573,9 @@ func _process(delta: float) -> void:
 		presence = 0.0
 		return
 	var now := _now()
+	var line := span_at(now)
+	if line >= 0:
+		_leaving = Vector2i(int(_spans_now()[line].w0), int(_spans_now()[line].w1))
 	presence = lerpf(presence, _presence_target(now), 1.0 - exp(-delta / maxf(0.01, FADE)))
 	# Snap the tail of the ease to zero: an exponential never arrives, and a plate at alpha 0.003 is a
 	# faint gray bar over a bright scene for the whole silence.
@@ -546,6 +587,7 @@ func _process(delta: float) -> void:
 	var gap := target - _cursor
 	if absf(gap) > 3.0:
 		_cursor = target             # a loop seam or a restart: snap, don't chase
+		_leaving = Vector2i(-1, -1)
 	else:
 	# the weave: momentum grows with how far behind the eye is
 		var rate := 3.0 + 7.0 * clampf(absf(gap) - 0.15, 0.0, 1.5)
@@ -634,6 +676,8 @@ class Overlay:
 			return
 		var t: float = owner_node._now()
 		var line_words: Array = _current_sentence(t)
+		if line_words.is_empty() and owner_node._leaving.x >= 0 and owner_node._leaving.y < owner_node.words.size():
+			line_words = _items(owner_node._leaving.x, owner_node._leaving.y)
 		if line_words.is_empty():
 			return
 		var font := get_theme_default_font()
@@ -762,7 +806,7 @@ class Overlay:
 			y += lh
 
 	var _roll_of := ""               # the words the credits were laid out for, their size and width...
-	# ...and how they lie: {rows: [[items]], line_of: [row's line], mids, times, lines: [{si, r0, r1}]}
+	# ...and how they lie: {rows: [[items]], line_of: [row's line], mids, times, lines: [{span, items}]}
 	var _roll := {}
 
 	## The credits ([constant Subtitles.REVEALS] `credits`): every line laid out down the frame, rolled to where the clock has
@@ -784,8 +828,7 @@ class Overlay:
 		var edge := frame.size.y * Subtitles.CREDITS_EDGE
 		var cx := frame.position.x + frame.size.x * 0.5
 		var gap := Subtitles.GAP * k
-		var pos: int = owner_node.span_at(now)
-		var lit_si := int(owner_node._spans_now()[pos].si) if pos >= 0 else -1
+		var lit: int = owner_node.span_said(now)
 		var base_hue := _harmonic_hue()
 		var line_of: Array = lay["line_of"]
 		var tops: PackedFloat32Array = lay["tops"]
@@ -799,19 +842,19 @@ class Overlay:
 				continue
 			var row: Array = rows[ri]
 			var line: Dictionary = (lay["lines"] as Array)[int(line_of[ri])]
-			var si := int(line["si"])
+			var at := int(line["span"])
 			var total := -gap
 			for item: Variant in row:
 				total += float(item.w) + gap
 			var x := cx - total * 0.5
 			var sea := PackedFloat32Array()
 			var ccur := 0.0
-			if si == lit_si:
+			if at == lit:
 				ccur = _char_cursor(line["items"])
 				var last: Dictionary = (line["items"] as Array).back()
 				sea = owner_node.sea.line(float(owner_node.letter_of(int((line["items"] as Array)[0].idx))),
 					int(last.cstart) + String(last.word.text).length(), now)
-			var said := lit_si < 0 or si < lit_si
+			var said := lit < 0 or at < lit
 			for item: Variant in row:
 				var text: String = item.word.text
 				var face := _face(font, int((item.word as Dictionary).get("emph", 0)))
@@ -820,7 +863,7 @@ class Overlay:
 					var glyph := text.substr(ch, 1)
 					var cw := face.get_string_size(glyph, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 					var col: Color
-					if si == lit_si:
+					if at == lit:
 						col = _glyph_color(base_hue, int(item.cstart) + ch, ccur, sea, order)
 					else:
 						col = Color.from_hsv(Scheme.voice_hue(base_hue + float(int(item.cstart) + ch) * HUE_SPAN, order), 0.16,
@@ -832,24 +875,21 @@ class Overlay:
 					x += cw
 				x += gap
 
-	## How the credits lie for the words as they stand at size [param fs], [param wide] across: each line (a sentence) wrapped
+	## How the credits lie for the words as they stand at size [param fs], [param wide] across: each line (a span none of it a
+	## page's, [member Subtitles.on_page]) wrapped
 	## into rows, the roll's one speed ([method Subtitles.credits_pace]), each line's middle down the roll ([method
 	## Subtitles.credits_places]) and each row's place from it. Laid out again only when the words, the size or the width change.
 	func _credits_layout(font: Font, fs: int, wide: float, gap: float) -> Dictionary:
 		var all: Array = owner_node.words
-		var key := "%d|%d|%d|%s" % [all.size(), fs, int(wide), str(float(all.back().t1)) if not all.is_empty() else ""]
+		var tail := str(float(all.back().t1)) if not all.is_empty() else ""
+		var key := "%d|%d|%d|%d|%s" % [all.size(), owner_node._cuts, fs, int(wide), tail]
 		if key == _roll_of:
 			return _roll
 		var lines: Array = []
-		var by := {}
-		for k in all.size():
-			var si := int(all[k].sentence)
-			if not by.has(si):
-				by[si] = lines.size()
-				lines.append({"si": si, "items": [], "c": 0})
-			var line: Dictionary = lines[int(by[si])]
-			(line["items"] as Array).append({"idx": k, "word": all[k], "w": 0.0, "cstart": int(line["c"])})
-			line["c"] = int(line["c"]) + String(all[k].text).length() + 1
+		var spans: Array = owner_node._spans_now()
+		for i in spans.size():
+			if not bool(spans[i].page):
+				lines.append({"span": i, "items": _items(int(spans[i].w0), int(spans[i].w1))})
 		var wrapped: Array = []
 		var times := PackedFloat32Array()
 		for li in lines.size():
@@ -940,15 +980,20 @@ class Overlay:
 	## first-character index within the sentence (words separated by one gap character), so color is keyed
 	## on the continuous character sequence.
 	func _current_sentence(t: float) -> Array:
-		var all: Array = owner_node.words
 	# One rule, shared with the presence ease: see Subtitles.span_at.
 		var pos: int = owner_node.span_at(t)
 		if pos < 0:
 			return []
-		var si := int(owner_node._spans_now()[pos].si)
+		var e: Dictionary = owner_node._spans_now()[pos]
+		return _items(int(e.w0), int(e.w1))
+
+	## The line of words [param w0] to [param w1], one sentence's, as [method _current_sentence] hands it.
+	func _items(w0: int, w1: int) -> Array:
+		var all: Array = owner_node.words
+		var si := int(all[w0].sentence)
 		var out: Array = []
 		var cstart := 0
-		for k in all.size():
+		for k in range(w0, w1 + 1):
 			if int(all[k].sentence) == si:
 				out.append({"idx": k, "word": all[k], "w": 0.0, "cstart": cstart})
 				cstart += String(all[k].text).length() + 1   # +1 for the inter-word gap

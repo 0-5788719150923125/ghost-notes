@@ -192,6 +192,7 @@ FRAME_HOOKS: List[Tuple[str, Tuple[str, ...], str]] = [
     ("ReadingStream", ("tick",), "ReadingPanel._process"),
     ("ReadingAudition", ("tick",), "ReadingPanel._process"),
     ("StageGovernor", ("step",), "main._process"),
+    ("StageFit", ("step",), "main._process"),
     ("Subtitles", ("_process",), "the engine: the words follow the show"),
     ("MaskEditor", ("_apply_frame_state", "_apply_main_fade"), "MaskEditor._process, each frame a clip plays"),
 ]
@@ -204,7 +205,6 @@ HOT_PATH: List[Tuple[str, int, str]] = [
     ('music/song_bake._start_host', 1, '_process > "ffmpeg"'),
     ("reading/reading_stream._pump_fx", 1, "tick > func"),
     ('show/subtitles.word_at', 2, '_process > _presence_target > "t0", "t1"'),
-    ('show/subtitles.word_captioned', 1, '_process > _presence_target > "sentence"'),
     ('stage/actions.Arrive._right', 1, 'apply > num("upright")'),
     ('stage/actions.Blink.apply', 1, ' > num("duration")'),
     ('stage/actions.Emerge.apply', 1, ' > num("rise")'),

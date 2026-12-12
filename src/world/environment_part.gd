@@ -157,7 +157,8 @@ func _shine() -> void:
 	if format.world_rigs != _rigs_seen and not format.world_rigs.is_empty():
 		_rigs_seen = format.world_rigs
 		_shares = setting("shares")
-		_rig.shine(_rigs_seen, _shared_as)
+		# (what its set's generator stood beside its things shines too: the desk itself, [SetPart] `fixtures`)
+		_rig.shine(_rigs_seen.merged(format.world_set.get("fixtures", {})), _shared_as)
 
 
 var _shares := {}   # each role's share by the role it shines as (`shares`, [method _shine])

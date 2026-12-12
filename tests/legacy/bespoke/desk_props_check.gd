@@ -252,8 +252,12 @@ func _all_that_light(rows: PartRows, desk: DeskRows, props: DeskProps) -> void:
 	# the scene: what it burns is what the list says burns, and every prop set out stands on the desk
 	var got := DeskLook.generate({"look": _scene_look(rows, desk), "seed": desk.desk_seed()}, desk.told)
 	var burning := {}
-	for l: Variant in got["lit"]:
-		burning[String(((l as Dictionary)["node"] as Node).get_meta("kind", ""))] = true
+	var set := {"rigs": {}, "roles": {}, "fixtures": got["fixtures"]}
+	for t: Dictionary in got["things"]:
+		set["rigs"][t["key"]] = PropRig.new(t["made"])
+		set["roles"][t["key"]] = t["role"]
+	for t: Dictionary in SetPart.burning_of(set):
+		burning[String(t["key"])] = true
 	var stood: Array = (got["things"] as Array).map(func(t: Dictionary) -> String: return String(t["key"]))
 	(got["root"] as Node).free()
 	var agree := true

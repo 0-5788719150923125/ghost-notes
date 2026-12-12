@@ -9,7 +9,8 @@ class_name WorkGame
 ## What it reads is the work's own (its root, its things and their meshes, the eye, the seed), what its members answer (which
 ## event a reading's action names, [method Work.event_of]; the beat it begins, [method Work.beat_of]: the `intro` beat opens the
 ## show; whether the set is on a stage, [method Work.on_stage]; a breath, [method Work.breathe]) and of the format its feed's
-## cameras and the frame it is shown in (the `aspect` question, [constant Format.QUESTIONS]), never a format's part.
+## cameras, the frame it is shown in (the `aspect` question, [constant Format.QUESTIONS]) and how its Environment tunes a flame
+## ([method SetFlames.heed]), never a format's part.
 ##
 ## A die rises from where its person keeps their dice, is shaken in the hand, then goes where the record has it ([DiceBake]: real
 ## bodies thrown from where they sit, the same record for live and render); it lies until the next throw or a while passes, and
@@ -187,6 +188,8 @@ var _top := "wood"
 var _pictures := {}           # a picture's file -> its texture, once loaded
 var _homes: Array = []        # each person's own dice, lying at their place: {node, who, shape}
 var _diorama: GameDiorama = null
+var _models := {}            # each place and figure modeled, by name -> its [PropRig]
+var _flames := SetFlames.new()
 var _minis := {}              # the night's modeled figures: {figures: name -> thing, materials}
 var _pages: Array = []        # {node, mat, event, size}
 var _claims: Array = []       # what each camera wants: {sort, rank, t0, t1, ...} ([method _plan_cameras])
@@ -261,6 +264,7 @@ func stand() -> void:
 	_stand_rolls()
 	_stand_homes()
 	_stand_tilt()
+	_light_models()
 	# ...the cameras planned before any mark is placed: a live reading places a stretch's marks only as its words come, and
 	# until the first, the long talk before it is already a camera's
 	_plan_cameras()
@@ -277,6 +281,19 @@ func _stand_board() -> void:
 	var m: Variant = _read_json("minis.json")
 	if m is Dictionary and (m as Dictionary).get("figures") is Dictionary:
 		_minis = m
+
+
+## The flames of the models on the table - the board's places, the night's figures - lit as any set's are ([SetFlames]), beside
+## the table's own candles.
+func _light_models() -> void:
+	if _diorama != null:
+		for name: Variant in _diorama.places:
+			_models[String(name)] = (_diorama.places[name] as Dictionary)["rig"]
+	var burning: Array = []
+	for name: String in _models:
+		SetFlames.add(burning, name, (_models[name] as PropRig).built)
+	_flames.build(burning, root, seed_value, "game", Flame.LAYERS - 1)
+	_flames.ease()
 
 
 func _read_json(file: String) -> Variant:
@@ -447,6 +464,8 @@ func _mini_node(life: Dictionary, raw: Dictionary) -> Node3D:
 	if (safe["things"] as Array).is_empty():
 		return null
 	var built := Props.build((safe["things"] as Array)[0], safe["materials"], hash([seed_value, String(life["name"]), "mini"]))
+	# (its rig: what brings its own lights on, [PropRig])
+	_models[String(life["name"])] = PropRig.new(built)
 	var node := Node3D.new()
 	node.visible = false
 	root.add_child(node)
@@ -875,6 +894,8 @@ func tick(t: float) -> void:
 		return
 	if not _rolls.is_empty() and _record.is_empty():
 		_land_record()
+	_flames.heed(format)
+	_flames.tick(t)
 	_tick_maps(t)
 	_tick_figures(t)
 	_tick_reveals(t)

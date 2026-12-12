@@ -35,6 +35,12 @@ own), and `rise` is the question rule's rise (its row's `rule`). Its `x` is how 
 `level` held over the word), `range` (the swing of the pitch about the call's mean, the word's shapes scaled with it),
 `tremor`, `rate` (its `pace`), `precision`, `push` and `breath` (the style lanes it is read in). `delivered` makes them.
 
+A STRETCHED WORD ("sooo", stretched.gd) comes as its plain word with `held` ({sec, vowel}): that vowel held `sec` longer as it
+is heard, its pitch and loudness told outright (`holding`), for a model given more frames alone lets the vowel die away. The
+pitch is HELD_SHAPE - a quick lift, a long slow fall, a drop at its end - or the word's own contour where it has one, over a
+slow drift: a held vowel with no fluctuation buzzes, one that jitters every period is rough, and one that drifts as 1/f is a
+voice (Aoki and Ifukube 1999).
+
 Outside a marked word the curve is 1 (the model's own pitch), and the whole is eased over SMOOTH steps so no rule
 makes a step the decoder would click on. `settings` is True (every rule at its defaults), False/None (none), or
 {rule: True, False or {field: value}}: a rule left out is on.
@@ -49,6 +55,7 @@ from pathlib import Path
 
 # Curve steps (12.5 ms each, two a duration frame) the pitch curve is eased over: a Hann window of about 90 ms.
 SMOOTH = 7
+STEP = 0.0125
 # Hz under which a planned pitch is unvoiced (singing.py's VOICED), and the share of a word's median pitch a step must
 # reach to be read as voiced by flattening (a step on the edge of voicing reads a few tens of Hz).
 VOICED = 40.0
@@ -57,6 +64,21 @@ VOICED_SHARE = 0.5
 FLATTEN_MOST = 6.0
 # A voiced step's energy is raised to the call's median voiced energy less this (the curve's own log units).
 ENERGY_UNDER = 0.5
+# A stretched word's held vowel (`holding`): its pitch [(0..1 along it, semitones over the word's own)], the drift laid over that
+# (sd, semitones: 0.8% of a period, a speaker's own) and over its loudness (sd, the energy curve's log units), nothing in
+# either quicker than DRIFT_FASTEST or slower than DRIFT_SLOWEST (Hz).
+HELD_SHAPE = ((0.0, 0.0), (0.15, 2.5), (0.7, 0.0), (1.0, -3.0))
+HELD_DRIFT = 0.14
+HELD_SWELL = 0.15
+DRIFT_SLOWEST = 0.6
+DRIFT_FASTEST = 12.0
+# The share of the held vowel, at its end, its loudness is let back down to the model's plan over.
+HELD_RELEASE = 0.16
+# The least a held vowel's energy is told (the curve's log units): under it the decoder breathes a long vowel instead of
+# voicing it, as it plans a sentence's last word.
+HELD_ENERGY = 14.0
+# ...and one held on a single symbol, which it lets go mid-hold sooner than the two a diphthong is opened into.
+HELD_PLAIN_ENERGY = 17.0
 ANCHORS = ("stress<", "stress", "stress>")
 # Penn tags of a wh-word, and of what may stand before one at the front of a wh-question (conjunction, preposition,
 # interjection, adverb, a comma).
@@ -82,6 +104,8 @@ class Mark:
     push: float = 0.0       # the style lanes it is read in (blend.py: push 1 = PUSH_SIGMAS, breath 1 = BREATH_SIGMAS)
     breath: float = 0.0
     precision: float = 0.0  # consonants' frames times 1 + PRECISION of it
+    held: float = 0.0       # seconds, as heard, the vowel `held_at` (0 the word's first) is held longer (`holding`)
+    held_at: int = 0
 
     def add(self, other: "Mark") -> "Mark":
         return Mark(self.pitch, self.slow * other.slow, self.stretch * other.stretch,
@@ -89,12 +113,13 @@ class Mark:
                     self.voice or other.voice, self.level + other.level, self.range * other.range,
                     max(self.tremor, other.tremor), self.pace * other.pace, max(self.drawn, other.drawn),
                     self.clip or other.clip, self.cut or other.cut, self.push + other.push, self.breath + other.breath,
-                    self.precision + other.precision)
+                    self.precision + other.precision, max(self.held, other.held),
+                    self.held_at if self.held >= other.held else other.held_at)
 
     def pitched(self) -> bool:
         """Whether the word asks anything of the pitch curve (a lane does too: its own pull on the pitch is taken out)."""
         return (bool(self.shapes()) or self.flatten > 0.0 or self.level != 0.0 or self.range != 1.0 or self.tremor > 0.0
-                or self.push != 0.0 or self.breath != 0.0)
+                or self.push != 0.0 or self.breath != 0.0 or self.held > 0.0)
 
     def shapes(self) -> list:
         return [sh for sh in [self.pitch, *self.more] if sh]
@@ -331,6 +356,11 @@ def plan(group: list, settings) -> dict:
         out.pop(ti, None)
     for ti, m in said.items():
         out[ti] = out[ti].add(m) if ti in out else m
+    for ti, t in enumerate(group):
+        h = t.get("held")
+        if isinstance(h, dict) and float(h.get("sec", 0.0)) > 0.0:
+            m = Mark(held=float(h["sec"]), held_at=int(h.get("vowel", 0)))
+            out[ti] = out[ti].add(m) if ti in out else m
     return out
 
 
@@ -533,6 +563,65 @@ def voiced(marks: dict, owners: list, frames: list, vowels, stress: dict | None,
     if not told.any():
         return None
     return singing.seam_pitch(out, told, f0).astype(np.float32), told, loud
+
+
+def drift(n: int, seed: int):
+    """`n` curve steps of 1/f fluctuation, sd 1, the same for the same `seed`."""
+    import numpy as np
+
+    size = max(4096, 2 * n)
+    hz = np.fft.rfftfreq(size, STEP)
+    amp = np.where((hz >= DRIFT_SLOWEST) & (hz <= DRIFT_FASTEST), 1.0 / np.sqrt(np.maximum(hz, DRIFT_SLOWEST)), 0.0)
+    turn = np.exp(2j * np.pi * np.random.default_rng(seed).random(hz.size))
+    x = np.fft.irfft(amp * turn, size)[:n]
+    return (x - x.mean()) / (x.std() + 1e-9)
+
+
+def holding(marks: dict, spans: dict, planned, energy, pitch, lead: int = 0, shaped=None, plain=()):
+    """The pitch (Hz) and energy a step to feed where words hold a vowel (`Mark.held`): `pitch` and `energy` as they are but
+    over `spans` {token: (its held vowel's first step, its end, the end of what is voiced after it in the word)}, where
+    both are told outright. The pitch starts from the vowel's own planned one, never under the call's typical one, and moves
+    by HELD_SHAPE and a drift - by `shaped` (`curve(..., own=False)`, laid early already) where the word has a contour of
+    its own - laid `lead` steps early as every shape is, its last value kept through the voiced sounds after it. The energy is
+    the vowel's own peak, at least HELD_ENERGY (HELD_PLAIN_ENERGY for the tokens `plain`), let down to the plan at its end. `planned` is the model's pitch."""
+    import numpy as np
+
+    import singing
+
+    f0 = np.asarray(planned, dtype=np.float64).ravel()
+    plan_n = np.asarray(energy, dtype=np.float64).ravel()
+    out, loud = np.array(pitch, dtype=np.float64).ravel(), plan_n.copy()
+    steps = out.size
+    told = np.zeros(steps, dtype=bool)
+    over = f0[f0 > VOICED]
+    for ti, (a, b, end) in spans.items():
+        m, n = marks[ti], b - a
+        if n < 4 or over.size == 0:
+            continue
+        head = f0[a:a + max(10, n // 3)]
+        head = head[head > VOICED]
+        base = max(float(np.median(head)) if head.size else 0.0, float(np.median(over)))
+        lo = max(0, a - lead)
+        ramp = np.minimum(1.0, np.minimum(np.arange(n), n - np.arange(n)) / 8.0)
+        semis = HELD_DRIFT * drift(n, ti + a) * ramp
+        if m.shapes() and shaped is not None:
+            semis = semis + 12.0 * np.log2(np.asarray(shaped, dtype=np.float64)[lo:lo + n])
+        else:
+            semis = semis + m.level + np.asarray([shape_at(list(HELD_SHAPE), (i + 0.5) / n) for i in range(n)])
+        semis = np.convolve(np.pad(semis, 2, mode="edge"), np.array([1.0, 2.0, 3.0, 2.0, 1.0]) / 9.0, mode="valid")
+        stop = min(steps, max(b, end - lead))
+        semis = np.concatenate((semis, np.full(max(0, stop - lo - n), semis[-1])))[:stop - lo]
+        out[lo:stop] = base * 2.0 ** (semis / 12.0)
+        told[lo:stop] = True
+        want = max(float(np.max(plan_n[a:a + 10])), HELD_PLAIN_ENERGY if ti in plain else HELD_ENERGY) + HELD_SWELL * drift(n, ti + a + 1)
+        down = max(4, int(HELD_RELEASE * n))
+        want[n - down:] = plan_n[b - down:b] + np.maximum(want[n - down:] - plan_n[b - down:b], 0.0) * np.linspace(1.0, 0.0, down) ** 0.7
+        loud[a:b] = np.maximum(plan_n[a:b], want)
+        # the onset eased into, over the last steps of what is before the vowel
+        loud[max(0, a - 3):a] += (loud[a] - loud[max(0, a - 3):a]).clip(min=0.0) * np.linspace(0.25, 0.75, a - max(0, a - 3))
+    if not told.any():
+        return None
+    return singing.seam_pitch(out, told, f0).astype(np.float32), loud.astype(np.float32)
 
 
 def lifted(energy, told, planned):

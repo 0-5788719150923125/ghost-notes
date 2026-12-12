@@ -234,8 +234,9 @@ func lit() -> Array:
 		if _choice(String(role)).has("aside"):
 			continue
 		var p := prop_of("role:" + String(role))
-		if not p.is_empty() and Props.has_light((p["thing"] as Dictionary).get("parts", [])):
-			out.append({"key": String(role), "row": "role:" + String(role),
+		var throws := Props.lights_of(p.get("thing", {}))
+		if not throws.is_empty():
+			out.append({"key": String(role), "row": "role:" + String(role), "burns": throws["burns"],
 				"name": PropMakes.name_of(String(role), _choice(String(role)))})
 	_lit_key = key
 	_lit = out

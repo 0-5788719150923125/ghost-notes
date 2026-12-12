@@ -569,6 +569,10 @@ static func cut(body: String, sentence_no: int, holds: Array = [], said := {}) -
 						# host reads it as Wiktionary has it, its full vowels stressed (lexicon.py)
 			elif Phonemes.guessed(w):
 				tok["rare"] = true
+						# A word spelled with a letter held ("sooo"): its text is the plain word, held as long as its letters say
+						# ([Stretched]). Sent only when set.
+			if w.has("held"):
+				tok["held"] = w["held"]
 						# A word leaned on (`*so*`, `**so**`) is spoken leaned on: the host holds its stressed vowel longer and
 						# lifts the word a little (piper.py `EMPHASIS`). Sent only when set.
 			if stressed_at.has(flat):

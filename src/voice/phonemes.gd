@@ -354,9 +354,18 @@ static func parse(text: String, said := {}) -> Array:
 			if not mark.is_empty() and mark != "\n":
 				prev["display"] = String(prev.get("display", "")) + " " + mark
 		if bare.length() > 0:
+			# a word spelled with a letter held ("sooo") is the word it stretches, held as its letters say ([Stretched]); a `say:`
+			# mark on the stretched spelling is read only where no dictionary has the plain word
+			var drawn := Stretched.of(bare, cased)
+			var spelled := bare
+			if not drawn.is_empty():
+				bare = String(drawn["word"])
+				cased = Stretched.cased_as(bare, cased)
 			# a word the script says how to say ([method said_as]): exactly so - and its possessive or plural, the s said as ever
 			var told: Dictionary = said.get(bare, {})
-			if not said.has(bare):
+			if told.is_empty() and spelled != bare and not listed(bare):
+				told = said.get(spelled, {})
+			if told.is_empty():
 				told = told_with_s(said, bare)
 			var got := told if not (told.get("phones", []) as Array).is_empty() else lookup(bare)
 			var phones: Array = got.phones
@@ -395,6 +404,9 @@ static func parse(text: String, said := {}) -> Array:
 					"line": line,
 					"para": para,
 				}
+				if not drawn.is_empty():
+					entry["stressed"] = true
+					entry["held"] = {"sec": drawn["sec"], "vowel": drawn["vowel"], "spelled": spelled}
 				# a capital "A" inside a sentence is the letter: the article is only capitalized where a
 				# sentence starts, and read as the article it comes out a clipped schwa. Pinned as `literal`
 				# so eSpeak cannot reduce it downstream. A sentence-initial "A" stays the article.
@@ -638,6 +650,7 @@ static var _names := {}                   # invented words / proper nouns (data/
 static var _cmu := {}                     # word -> raw "F AA1 DH ER0"
 static var _clitics := {}
 static var _function_words := {}
+static var _single := {}                  # words a stretched spelling is read as before their doubled twin (data/english.yml)
 static var _suffixes: Array = []
 static var _loaded := false
 static var _load_lock := Mutex.new()
@@ -691,6 +704,8 @@ static func _read_data() -> void:
 		_names[String(nm).to_lower()] = String(data.names[nm])
 	for fw: Variant in (data.get("function_words", []) as Array):
 		_function_words[String(fw)] = true
+	for w: Variant in (data.get("stretched_single", []) as Array):
+		_single[String(w)] = true
 	for c: Variant in (data.get("clitics", {}) as Dictionary):
 		_clitics[String(c)] = _split_phones(String(data.clitics[c]))
 	for entry: Variant in (data.get("suffixes", []) as Array):
@@ -762,6 +777,9 @@ static func lookup(word: String) -> Dictionary:
 	elif _cmu.has(word):
 		got = _parse_cmu(String(_cmu[word]))
 	else:
+		var drawn := Stretched.of(word)
+		if not drawn.is_empty():
+			return lookup(String(drawn["word"]))
 		got = _with_default_stress(word_to_phones(word))
 	# a function word is unstressed whatever the dictionary says: CMUdict lists citation forms (`has` as
 	# HH AE1 Z), and a stress-1 mark stops the reduction stage from touching it. Stripping the stress
@@ -774,6 +792,18 @@ static func lookup(word: String) -> Dictionary:
 			flat.append(0)
 		got.stress = flat
 	return got
+
+
+## Where in [param phones] its vowel [param n] (from 0) stands, the last where it has fewer; -1 for none.
+static func vowel_at(phones: Array, n: int) -> int:
+	var at := -1
+	for i in phones.size():
+		if (TABLE.get(phones[i], {}) as Dictionary).get("type", "") == "vowel":
+			at = i
+			if n <= 0:
+				return i
+			n -= 1
+	return at
 
 
 static func _syllables(phones: Array) -> int:
@@ -875,6 +905,18 @@ static func guessed(w: Dictionary) -> bool:
 	var text := String(w.get("text", ""))
 	var shown := _edges.sub(String(w.get("display", text)), "", true)
 	return not text.is_empty() and shown.to_lower() == text.to_lower() and not is_known(text)
+
+
+## Whether a dictionary lists [param word] itself (lower case): no affix taken off, nothing guessed.
+static func listed(word: String) -> bool:
+	_load_data()
+	return _known_stem(word)
+
+
+## Whether a stretched spelling of [param word] is it, though the dictionary has a doubled twin ([Stretched]).
+static func stretched_single(word: String) -> bool:
+	_load_data()
+	return _single.has(word) or is_function_word(word)
 
 
 ## A stem answered outright, without recursing back through the affix stripping (which would let a word

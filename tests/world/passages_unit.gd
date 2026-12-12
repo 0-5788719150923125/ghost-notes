@@ -13,8 +13,13 @@ extends "res://tests/unit_ok_case.gd"
 ##   word and the speaker's own are none (control: the same words with no reading are none); the book lies open where the
 ##   reading is, a leaf on while the script has turned one, back again after; the block lies open as far through the work as the
 ##   passage is.
+## - The subtitles are told which words are read off the page: the passage's, never the speaker's own round them.
 ## - The book stays at a passage while its last word is read and opens elsewhere as that word ends (control: after the speaker's
 ##   own word a mark is reached as the word is said).
+## - A passage far off is opened ahead of its words by what the leaves take to go over (control: further ahead, not yet), and
+##   its pages are typeset only once the pages open are kept for the leap, the block shared as it was until then (control: a
+##   book with no leap to make is typeset at once; a leap nobody answers is not waited for).
+## - A tab is stuck on each page the script opens: on the page open, right of it for a later page, left for an earlier one.
 ## - A reading begun part way lies open where it starts before its first word is heard (control: from the top, at the script's
 ##   first passage).
 ## - The framing is close on the words read and through an aside of at most `aside_words`, while the book lies where it was read
@@ -36,6 +41,13 @@ Okay. <!-- read: Mark 11:12 -->And on the morrow, when they were come from Betha
 Anyway, moving on.
 """
 
+## A passage read, some words of the speaker's own, then another book opened.
+const FAR := """<!-- open: Mark 11 -->
+Okay. <!-- read: Mark 11:12 -->And on the morrow<!-- /read --> Nice one there. Really nice words. So moving along now.
+<!-- open: Jude 1:3 -->
+Here it is.
+"""
+
 const SCRIPT := """Okay so turn with me.
 <!-- open: Mark 11 -->
 I love this one. <!-- read: Mark 11:12-13 -->And on the morrow, when they were come from Bethany, he was hungry: And
@@ -52,6 +64,11 @@ class Heard:
 	extends RefCounted
 	var words: Array = []
 	var at := 0.0
+	var on_page := Callable()
+	var cut := 0
+
+	func recut() -> void:
+		cut += 1
 
 	func cursor() -> float:
 		return at
@@ -113,6 +130,16 @@ func _initialize() -> void:
 	_ok(li >= 0 and String((lay.words[li] as Dictionary)["norm"]) == "morrow", "a word read off the page is its printed word")
 	_ok(part.book_printed(said.find("Okay"), {}) == -1 and part.book_printed(said.find("Wow."), {}) == -1,
 		"the speaker's own words are no word of the page")
+	# (asked of a word just heard, before the part's own frame)
+	part._forget_heard()
+	_ok(part.read_off(morrow), "a word just heard is known for the page's at once")
+	var off := PackedStringArray()
+	for i in said.size():
+		if part.read_off(i):
+			off.append(said[i])
+	_ok(" ".join(off).begins_with("And on the morrow,") and " ".join(off).ends_with("a fig tree")
+		and heard.cut > 0 and bool(heard.on_page.call(morrow)) and not bool(heard.on_page.call(said.find("Wow."))),
+		"the subtitles are told which words are read off the page, the speaker's own none of them (%s)" % " ".join(off))
 	var first_spread := int(lay.word_page[lay.verse_word[0]] / 2.0)
 	_ok(part.book_spread_wanted(7) == first_spread, "the book lies open at the passage opened, whatever spread it lay at")
 	var state0 := part.book_page_state(0)
@@ -148,6 +175,7 @@ func _initialize() -> void:
 	part.free()
 	bare.free()
 	_check_leaving(t)
+	_check_leap()
 
 	var nothing := PassagesPart.rules_with(NAMES, "", null)
 	_ok(nothing.contains("<!-- read: Mark 11:12-14 -->") and nothing.contains("2 Samuel, Mark, John, Jude")
@@ -240,6 +268,102 @@ func _check_aside_end() -> void:
 		and PassagesPart._aside_end(read, 1, 2) == -1 and PassagesPart._aside_end(read, 5, 1) == -1
 		and PassagesPart._aside_end(read, 0, 0) == 1,
 		"an aside ends at the next word read or the script's end (control: past the most words it has none)")
+
+
+## A part hearing [constant FAR] a word a second from its first, its book [param book], its first section typeset - on leaves
+## thick enough for the few verses of the fixture to be a block.
+func _far(t: VerseText, heard: Heard, book: OpenBook) -> PassagesPart:
+	heard.at = 0.0
+	var part := PassagesPart.new()
+	part.settings = {"books": NAMES, "section_words": 100000, "page_words": 30, "sheet": 60.0}
+	part.settings_changed()
+	part.book = book
+	part.bind_captions(heard)
+	part.took_document({"source": FAR}, PackedStringArray(["source"]))
+	part.take_text(t)
+	part.advance(null, 0.016, 0.0)
+	var lay := ColumnsLayout.new()
+	lay.build(part.book_text(), Callable())
+	part.book_typeset(lay)
+	return part
+
+
+## A passage far off: opened ahead of its words, its pages typeset once the pages open are kept for the leap, and the tabs.
+func _check_leap() -> void:
+	var t := VerseText.parse(FileAccess.get_file_as_string("res://tests/fixtures/verses.txt"))
+	var heard := Heard.new()
+	var said := PackedStringArray()
+	for w in RegEx.create_from_string("<!--[\\s\\S]*?-->").sub(FAR, " ", true).split("\n", false):
+		said.append_array(w.split(" ", false))
+	for i in said.size():
+		heard.words.append({"text": said[i], "t0": float(i), "t1": float(i) + 0.9})
+	var here := float(said.find("Here"))
+	var jude := t.find("JUD 1:3").x
+	var book := OpenBook.new()
+	book.leap = LeafLeap.new()
+	book.open = 1.0
+	book.stack_least = 0.012
+	book.node = Node3D.new()
+	book.pivot = Node3D.new()
+	book.node.add_child(book.pivot)
+	var part := _far(t, heard, book)
+	var mark_rows := part.book_text()
+	heard.at = here - PassagesPart.OPEN_LEAD - 1.0
+	part.advance(null, 0.016, 0.0)
+	var before: Array = part._focus()
+	var share := part.book_block().y
+	part.after_advance(0.016)
+	var tabs := part._tabs.tabs
+	var open_at := 0.012 + maxf(part.book_block().x - 0.024, 0.0) * share
+	_ok(tabs.size() == 2 and tabs[0].node != null and absf(tabs[0].at - open_at) <= PageTabs.PAGE * 4.0
+		and tabs[1].at > open_at + PageTabs.PAGE * 4.0,
+		"a tab is stuck on each page the script opens: on the pages open, and right of them for a later page")
+	heard.at = here - PassagesPart.OPEN_LEAD + 0.5
+	part.advance(null, 0.016, 0.0)
+	var ahead: Array = part._focus()
+	_ok(int(before[0]) != jude and int(ahead[0]) == jude,
+		"a passage far off is opened %.1f s ahead of its words (control: a second before that, not yet)" % PassagesPart.OPEN_LEAD)
+	_ok(book.leap.asked and part.book_text() == mark_rows and is_equal_approx(part.book_block().y, share),
+		"...its pages wait a frame for the pages open to be kept, the block shared as it was")
+	book.leap.asked = false
+	book.leap.held = true
+	part.advance(null, 0.016, 0.0)
+	_ok(part.book_text() != mark_rows and part.book_block().y > share + 0.05,
+		"...and are typeset once they are, the block shared at the passage opened (%.2f to %.2f)" % [share, part.book_block().y])
+	book.leap.held = false
+	var lay := ColumnsLayout.new()
+	lay.build(part.book_text(), Callable())
+	part.book_typeset(lay)
+	part.after_advance(0.016)
+	var now_at := 0.012 + maxf(part.book_block().x - 0.024, 0.0) * part.book_block().y
+	_ok(tabs.size() == 2 and tabs[0].at < now_at - PageTabs.PAGE * 4.0 and absf(tabs[1].at - now_at) <= PageTabs.PAGE * 4.0,
+		"...and the tab of the page left is on the left of the pages open now")
+	part.free()
+	book.node.free()
+
+	var plain := OpenBook.new()
+	plain.open = 1.0
+	var at_once := _far(t, heard, plain)
+	var rows := at_once.book_text()
+	heard.at = here - 1.0
+	at_once.advance(null, 0.016, 0.0)
+	_ok(at_once.book_text() != rows, "control: a book with no leap to make is typeset at once")
+	at_once.free()
+
+	var deaf := OpenBook.new()
+	deaf.leap = LeafLeap.new()
+	deaf.open = 1.0
+	var unanswered := _far(t, heard, deaf)
+	rows = unanswered.book_text()
+	heard.at = here - 1.0
+	var waited := 0
+	while unanswered.book_text() == rows and waited < 20:
+		deaf.leap.asked = false
+		unanswered.advance(null, 0.016, 0.0)
+		waited += 1
+	_ok(waited == PassagesPart.ASKED_MOST + 1, "control: a leap nobody answers is waited for %d frames, no more (%d)"
+		% [PassagesPart.ASKED_MOST, waited])
+	unanswered.free()
 
 
 ## The book stays at a passage until its last word has been said: opened elsewhere straight after, it lies there through that

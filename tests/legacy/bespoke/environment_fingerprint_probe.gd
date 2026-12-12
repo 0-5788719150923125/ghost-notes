@@ -151,7 +151,7 @@ func _fingerprint(h: Dictionary) -> PackedStringArray:
 			out.append("rig %s light scale = %s" % [k, _v((md._set.rigs[k] as PropRig).get("_light_scale"))])
 	else:
 		out.append("lamp vis=%s energy=%s" % [m._lamp.visible, _v(m._lamp.light_energy)])
-		out.append("candle shares = %s" % _v(m._light.shares))
+		out.append("candle shares = %s" % _v(m._light.flames.shares))
 	return out
 
 

@@ -9,6 +9,8 @@ extends "res://tests/unit_ok_case.gd"
 ##   each fail against that kind's schema.
 ## - Every kind names a schema, a folder or file that is there, and why it is data; every catalog a ref may name holds keys.
 ## - A file is read once and handed back read-only, every `//` note dropped.
+## - A field whose schema says `beside` is read from the file of that extension beside the rows (a face's body from its
+##   `.hook`); a file holding the field as well is a problem (control: one that does not hold it is not).
 
 
 func _initialize() -> void:
@@ -17,7 +19,19 @@ func _initialize() -> void:
 	_files()
 	_controls()
 	_reading()
+	_beside()
 	quit(1 if _fails > 0 else 0)
+
+
+## A face's body from the `.hook` beside its rows (tests/fixtures/beside/).
+func _beside() -> void:
+	var one := Data._parse("res://tests/fixtures/beside/one.json")
+	var said := Data._beside("res://tests/fixtures/beside/one.json", one, Faces.SCHEMA)
+	_ok(said.is_empty() and String(one.get("drawn", "")).begins_with("// the plain picture"),
+		"a face's body is read from the .hook beside its rows (%s)" % ", ".join(said))
+	var both := Data._parse("res://tests/fixtures/beside/both.json")
+	var told := Data._beside("res://tests/fixtures/beside/both.json", both, Faces.SCHEMA)
+	_ok(told.size() == 1 and told[0].contains("drawn"), "a file holding the body as well is a problem (%s)" % ", ".join(told))
 
 
 func _kinds() -> void:

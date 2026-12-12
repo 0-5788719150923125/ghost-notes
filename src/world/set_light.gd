@@ -84,6 +84,11 @@ var wind := {}
 ## hidden and unticked, while it does.
 var given_room := false
 
+## How strongly each thing throws its light and how much its light and shadows flicker, by its name ([method
+## Surroundings.share_of], [method Surroundings.flicker_of]): the Environment card's.
+var shares := {}
+var flickers := {}
+
 var _flame_n := 0                     # flames lit so far, each with its own flicker
 var _glows: Array = []              # [{light, base, energy, flicker}] - candles in the room, out of shot
 var _key_flame := -1                  # the key: the flame that leads the light, or -1 for the lamp
@@ -107,7 +112,8 @@ class Candle:
 	var light_base := Vector3.ZERO
 	var flicker: Dictionary = {}    # a glow's own ([method Flame.flicker])
 	var flames: Array = []          # [CandleFlame]
-	var kind := ""                  # a desk candle's kind, its share of the light ([member DeskLight.shares])
+	# its thing's name, its share of the light and its flicker ([member shares], [member flickers])
+	var kind := ""
 
 
 ## A flame of a [Candle] as a frame flickers it, and the wind on it kept to be filled again ([method Winds.flame_in]).
@@ -172,8 +178,9 @@ func move_lights(indices: Array, by: Transform3D) -> bool:
 
 ## A lit thing's one light, for every flame on it: a candelabra's tapers or a pillar's three wicks light the room as
 ## one light from among them, so a candle costs one shadow however many flames it has ([method Flame.light]: never on its
-## own thing, render layer [param own]). Its brightness follows its flames'; each still flickers in its own time.
-func light_flames(flames: Array, own: int) -> void:
+## own thing, render layer [param own]). Its brightness follows its flames'; each still flickers in its own time. [param kind]:
+## the thing's name, what its share and flicker are kept by.
+func light_flames(flames: Array, own: int, kind := "") -> void:
 	var at := Vector3.ZERO
 	var tall := 0.0
 	for f: Variant in flames:
@@ -185,7 +192,7 @@ func light_flames(flames: Array, own: int) -> void:
 	light.light_energy = 0.35 * Flame.bright_of(tall)
 	props.add_child(light)
 	lights.append({"light": light, "base": at, "light_base": light.position, "energy": 0.28 * Flame.bright_of(tall),
-		"flames": flames})
+		"flames": flames, "kind": kind})
 	_candles = null
 
 
@@ -515,6 +522,7 @@ func tick_props(t: float) -> void:
 		var bright := 0.0
 		var leans := Vector3.ZERO
 		var strays := Vector3.ZERO
+		var k := float(flickers.get(cd.kind, 1.0))
 		for f: CandleFlame in cd.flames:
 			var fl := _flame_at(f.flicker, t, not blows)
 			var fast := noise.get_noise_2d(t * 9.0 * f.rate, f.seed + 91.0)
@@ -554,15 +562,15 @@ func tick_props(t: float) -> void:
 			Flame.lick(mesh.material_override as ShaderMaterial, noise, f.rate, f.seed, t, drawn.x * Flame.QUAD, draft)
 			if f.glow != null:
 				f.glow.set_shader_parameter("flame", fl.x)
-			bright += fl.x
+			bright += Flame.lit(fl, k)
 			leans += lean
-			strays += Flame.strayed(f.flicker, fl, 1.0, f.size)
+			strays += Flame.strayed(f.flicker, fl, k, f.size)
 		var n := maxf(float(cd.flames.size()), 1.0)
 		var light := cd.light
-		light.light_energy = cd.energy * bright / n
+		light.light_energy = cd.energy * bright / n * float(shares.get(cd.kind, 1.0))
 		# the light strays with its flames, so the shadows move with them ([method Flame.strayed]) - and leans with them in a
 		# draft, or aboard something that moves
-		light.position = cd.light_base + (strays + (leans if blows or riding else Vector3.ZERO)) / n
+		light.position = cd.light_base + (strays + (leans * k if blows or riding else Vector3.ZERO)) / n
 	for gl: Candle in _glow_lights:
 		gl.light.light_energy = gl.energy * _flame_at(gl.flicker, t).x
 
@@ -575,6 +583,7 @@ func _candles_made() -> void:
 		cd.light = d["light"]
 		cd.energy = float(d["energy"])
 		cd.light_base = d["light_base"]
+		cd.kind = String(d.get("kind", ""))
 		for fd: Dictionary in d["flames"]:
 			var fv := CandleFlame.new()
 			fv.mesh = fd["mesh"]

@@ -23,6 +23,11 @@ var roll_t := Vector4.ZERO
 var spine_l := 0.0
 var spine_r := 0.0
 var spine_t := 0.0
+var curl_t := 0.0                        # ...and how the turning leaf bows
+var stack_least := 0.0                   # the least a page block stands, whatever page the book lies open at ([method stacks])
+## Leaves going over to a page far off ([LeafLeap]): given by a part beside the book whose book is opened so (none: the book
+## lies at such a page at once).
+var leap: LeafLeap = null
 var cover_sub := ""                      # the note's `subtitle`, set small under the title
 var root3: Node3D                        # the book's world
 var node: Node3D                         # the book itself (desk, case, pages): a format that sets it on another desk scales it

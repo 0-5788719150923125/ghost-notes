@@ -276,7 +276,7 @@ func dress_placed() -> void:
 					(float(sizes[i]) if i < sizes.size() else 1.0) * absf(node.scale.y))
 				f["open"] = Props.open_to_air(wick, node, b["meshes"])
 				flames.append(f)
-			format._light_part.light_flames(flames, own)
+			format._light_part.light_flames(flames, own, String(t.get("name", "")))
 		var shades: Array = []          # its shade on the cloth, for the work to carry with it ([WorkActs])
 		if foot.size() >= 3:
 			# A moving shoebox gets its own moving soft shade. A fixed decal projects onto

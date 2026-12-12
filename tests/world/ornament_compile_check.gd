@@ -16,6 +16,9 @@ extends SceneTree
 ##   sees one.
 ## - A texture's body likewise: it compiles into a variant, with an ornament's beside it; one that does not is told at its own
 ##   line (control: called right, it compiles); its swatch is photographed, no flat field.
+## - AN ORNAMENT THAT IS CLEAR GLASS'S SHAPE IS SEEN: flutes over part of a straight wall, narrow and broad, and hammering, on a
+##   hollow bottle and on a solid rod, change the picture over a share of what they cover (control: cut to no depth they change
+##   none of it), and the wall past the band's ends is as it was.
 
 const GOOD := "vec2 q = rot(p, 0.3);\nfloat d = sd_spiral(q, 0.09, 2.5);\nfloat h = stroke(d, 0.035);\nreturn vec2(h, h);"
 const BROKEN := "float d = sd_spiral(p, 0.09);\nreturn vec2(d, d);"
@@ -24,6 +27,10 @@ const TEX := "vec3 to;\nvec3 c = near_cell(p, to);\nfloat h = c.x * c.x * 1.3;\n
 const TEX_BROKEN := "vec3 c = cellsid(p, 2.0);\nreturn vec3(c.x);"
 const TEX_MENDED := "vec3 c = cellsid(p * 2.0);\nreturn vec3(c.x);"
 const DIR := "user://ornament_compile_check"
+## A change of brightness seen at a glance (0-1), and how many pixels of a picture an ornament on glass changes by it at the
+## least.
+const SEEN := 0.04
+const SHOWN := 4000
 
 var _fails := 0
 
@@ -86,6 +93,56 @@ func _ok(cond: bool, what: String) -> void:
 	if not cond:
 		_fails += 1
 		print("  FAIL: " + what)
+
+
+## Clear glass turned to [param profile] with [param orn] on it, from its front as an agent is shown it ([method
+## PropStudio.views]).
+func _glass(profile: Array, orn: Dictionary) -> Image:
+	var part := {"shape": "lathe", "material": "g", "profile": profile}
+	if not orn.is_empty():
+		part["ornament"] = orn
+	var paths: Array = await PropStudio.views({"name": "glass", "parts": [part]},
+		{"g": {"kind": "glass", "color": "#f2f6f4", "clarity": 0.95, "polish": 0.95}}, "glass",
+			ProjectSettings.globalize_path(DIR))
+	var img: Image = Image.load_from_file(String(paths[0])) if not paths.is_empty() else null
+	for p: Variant in paths:
+		Files.remove(String(p))
+	return img
+
+
+## How many pixels of [param rows] (shares of the height) differ between [param a] and [param b] by more than an eye passes over.
+func _changed(a: Image, b: Image, rows := Vector2(0.0, 1.0)) -> int:
+	var n := 0
+	for y in range(int(a.get_height() * rows.x), int(a.get_height() * rows.y)):
+		for x in a.get_width():
+			if absf(a.get_pixel(x, y).get_luminance() - b.get_pixel(x, y).get_luminance()) > SEEN:
+				n += 1
+	return n
+
+
+func _glass_shape() -> void:
+	var bottle := [[0, 0], [2.0, 0], [2.0, 5.0], [0.85, 5.8], [0.85, 6.8], [0.68, 6.8], [0.68, 5.9], [1.82, 4.9], [1.82, 0.4],
+		[0, 0.4]]
+	var rod := [[0, 0], [2, 0], [2, 5], [0, 5]]
+	for c: Variant in [["bottle", bottle], ["rod", rod]]:
+		var what := String(c[0])
+		var plain := await _glass(c[1], {})
+		for o: Variant in [{"kind": "flutes", "count": 24, "from": 0.08, "to": 0.3},
+			{"kind": "flutes", "count": 8, "from": 0.08, "to": 0.4},
+				{"kind": "hammered", "count": 12}]:
+			var orn: Dictionary = o
+			var cut := await _glass(c[1], orn.merged({"depth": 1.0}))
+			var flat := await _glass(c[1], orn.merged({"depth": 0.0}))
+			if plain == null or cut == null or flat == null:
+				_ok(false, "a glass %s is photographed" % what)
+				return
+			var named := "%d %s on a clear glass %s" % [int(orn["count"]), orn["kind"], what]
+			var n := _changed(plain, cut)
+			print("  %s: %d pixels changed" % [named, n])
+			_ok(n > SHOWN, "%s are seen (%d pixels changed of %d at least)" % [named, n, SHOWN])
+			_ok(_changed(plain, flat) == 0, "the control: %s cut to no depth change nothing" % named)
+			if orn.has("to") and what == "bottle":
+				_ok(_changed(plain, cut, Vector2(0.0, 0.4)) == 0, "%s leave the wall past their band as it was" % named)
 
 
 func _run() -> void:
@@ -151,6 +208,7 @@ func _run() -> void:
 		Vector2.ZERO)
 	_ok(glints == 0 and shine > 0,
 		"a pitted stone's underside in its 3D view shows no white glint (%d), a chrome ball its highlight (%d)" % [glints, shine])
+	await _glass_shape()
 	Files.remove(DIR)
 	print("ornament_compile_check: %s (%d failure%s)"
 		% ["ALL OK" if _fails == 0 else "FAILED", _fails, "" if _fails == 1 else "s"])

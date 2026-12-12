@@ -19,6 +19,5 @@
  ],
  "states": [
   "n"
- ],
- "drawn": "// three wheels of digits, the right one turning with n, each to its left rolling over as the one to its right passes 9\nfloat k = floor(uv.x * 3.0);\nfloat turn = n / pow(10.0, 2.0 - k);\nfloat r = k < 2.0 ? smoothstep(0.85, 1.0, fract(turn)) : fract(turn);\nfloat d = mod(floor(turn), 10.0);\nfloat y = uv.y + r;\nfloat dg = y < 1.0 ? d : mod(d + 1.0, 10.0);\nvec4 g = layer(0, vec2((mod(dg, 5.0) + fract(uv.x * 3.0)) / 5.0, (floor(dg / 5.0) + fract(y)) / 2.0));\nfloat rim = abs(fract(uv.x * 3.0) - 0.5) > 0.46 ? 0.0 : 1.0;\nreturn vec4(mix(vec3(0.92, 0.9, 0.84), g.rgb, g.a) * rim, 1.0);"
+ ]
 }

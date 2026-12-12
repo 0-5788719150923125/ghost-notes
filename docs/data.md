@@ -115,6 +115,7 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | `filters` | map of record | yes | One row a filter, in pipeline order. |
 | `filters.*.label` | text | yes | Its name, in docs/filters.md and the look said in a line ([method describe]). |
 | `filters.*.uniform` | key | yes | The shader uniform its amount drives. |
+| `filters.*.type` | key |  | Its amount's type, data/types.json: `signed` for a dial that goes either way from 0. |
 | `filters.*.default` | fraction | yes | Where its dial lands the first time it is switched on. Not 1: the top of every range is deliberately too much. |
 | `filters.*.blurb` | text | yes | One line, for docs/filters.md and the Look card. |
 
@@ -302,7 +303,7 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | `layers[].align` | choice: left, center, right |  | Where its words lie across its span. |
 | `layers[].cells` | vec2 |  | A grid's columns and rows. |
 | `states` | list of key |  | The thing's states its hook reads, each by its name (at most eight). |
-| `drawn` | text |  | The body of its hook, `vec4 own_face(vec2 uv, float s)`. |
+| `drawn` | text |  | The body of its hook, `vec4 own_face(vec2 uv, float s)`: in a file, the `.hook` file beside its rows ([Data]). |
 
 ## grids
 

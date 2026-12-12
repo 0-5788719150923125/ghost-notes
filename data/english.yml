@@ -260,6 +260,38 @@ function_words:
   - off
   - down
 
+# ---------------------------------------------------------------- stretched words
+# A word spelled with a letter held ("gooo") is read as the dictionary's word, and
+# where a run of o or e could be one letter or two, two wins ("gooood" is good).
+# These are the words that are one, though CMUdict also lists their doubled twin
+# (mostly surnames: Loong, Moore). A function word ("sooo") needs no row.
+stretched_single:
+  - go
+  - long
+  - song
+  - more
+  - stop
+  - drop
+  - hot
+  - lot
+  - both
+  - gold
+  - total
+  - hole
+  - rope
+  - bone
+  - nose
+  - rose
+  - broke
+  - broken
+  - money
+  - body
+  - cover
+  - none
+  - let
+  - step
+  - lose
+
 # ---------------------------------------------------------------- clitics
 #
 # Split at the apostrophe: the HEAD goes through this same pipeline, the

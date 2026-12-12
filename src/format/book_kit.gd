@@ -21,6 +21,7 @@ const TURN_LEAD := 1.1
 ## overlay's values to read as ink on paper.
 const HUE_STEP := 0.011      # hue per LETTER along the text - the subtitles' HUE_SPAN
 const TRAIL_TAU := 2.6       # seconds for a spoken word's color to fall to about a third
+const TRAIL_OVER := TRAIL_TAU * 4.0       # ...and to be ink again
 ## A clipped photo's white border, in page pixels.
 const PHOTO_BORDER := 18.0
 ## A paper clip's length, and how far its outer loop stands off the page edge it grips - a clip is pushed on from the edge, so
@@ -30,6 +31,13 @@ const CLIP_OVERHANG := 6.0
 ## The dark colors books are bound in, one a session ([method roll]).
 const CLOTHS := [Color(0.34, 0.07, 0.06), Color(0.07, 0.19, 0.14), Color(0.08, 0.11, 0.24), Color(0.25, 0.15, 0.07),
 	Color(0.16, 0.16, 0.17)]
+
+
+## How lit a letter the voice has reached is at [param now], 1 to 0: one standing [param at] of the way through a word said over
+## [param span] (from, to). THE TRAIL'S ONE LAW: a letter cools by the clock from when the voice passed it, whatever is said or
+## not said after it. Pure.
+static func trail(at: float, span: Vector2, now: float) -> float:
+	return exp(-maxf(now - lerpf(span.x, span.y, at), 0.0) / TRAIL_TAU)
 
 
 ## Session [param seed]'s `{paper, ink, cloth}`: paper cream, never white; ink a warm near-black; the cloth one of [constant

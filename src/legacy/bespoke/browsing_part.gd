@@ -1217,7 +1217,7 @@ func _lit(page: int) -> WebPage.Lit:
 	var si := r.si
 	var times := {}
 	for k in range(si, -1, -1):
-		if _st1[k] != NO_TIME and _now - _st1[k] > BookKit.TRAIL_TAU * 4.0:
+		if _st1[k] != NO_TIME and _now - _st1[k] > BookKit.TRAIL_OVER:
 			break
 		var wi := spoken[k]
 		if _word_page[wi] != page or _st0[k] == NO_TIME:

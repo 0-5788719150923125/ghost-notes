@@ -60,6 +60,7 @@ var _format: Format = null
 # `_process` (_frame_begins) to the moment it is handed to the renderer (_frame_handed), never the whole
 # frame's time (which includes the graphics card and the display), and acts on what the stage adds to it.
 var _governor := StageGovernor.new()
+var _stage_fit := StageFit.new()     # when the stage's pixels follow a window or a panel being dragged (_follow_room)
 var _frame_began := 0                # ticks (usec) as this frame's processing began
 var _frame_own_ms := 0.0             # what the last frame cost this thread, until the renderer took it
 var _slow_said := false              # slow frames this thread is not behind: said once a scene
@@ -265,7 +266,7 @@ func _ready() -> void:
 	_chrome = _script(CHROME).new()
 	add_child(_chrome)
 	#something docked under the show took, or gave back, part of the frame: the stage refits
-	_chrome.stage_room_changed.connect(_sync_stage_size)
+	_chrome.stage_room_changed.connect(_follow_room)
 	if args.has("--showcase"):
 		add_child(_made(SHOWCASE_RECORDER, {"main": self, "work": _arg_value(args, "--showcase")}))
 		return
@@ -775,7 +776,7 @@ func _stage_host() -> Node:
 	#material here is a post-process over every scene at once and over nothing else (panels and the
 	#karaoke line stay unfiltered).
 	Director.filters_changed.connect(_sync_filters)
-	get_viewport().size_changed.connect(_sync_stage_size)
+	get_viewport().size_changed.connect(_follow_room)
 	#...and when the show's frame changes (a portrait note, a format without one): the stage refits
 	Director.frame_changed.connect(_sync_stage_size)
 	_sync_format()
@@ -872,22 +873,50 @@ func _sync_format() -> void:
 	print("ghost: format '%s'" % _format.key)
 
 
+## The stage shown in the room there is and drawn at its size, now: a show's frame changed, a resolution was chosen.
 func _sync_stage_size() -> void:
 	if _stage == null:
 		return
+	_place_stage()
+	_fit_stage()
+
+
+## The window or what stands beside the show changed its size, as it does many times a frame while an edge is dragged: the
+## picture is scaled to the room at once, and the stage drawn at the room's size once it is still ([StageFit]). A render's
+## frames are all the film's: it is sized at once.
+func _follow_room() -> void:
+	if _stage == null:
+		return
+	if _export_mode or not Engine.get_write_movie_path().is_empty():
+		_sync_stage_size()
+		return
+	_place_stage()
+	_stage_fit.moved()
+
+
+## The stage's picture laid in the room there is, whatever size it is drawn at, and what lies over it with it.
+func _place_stage() -> void:
 	var r := _frame_rect()
-	#The stage is drawn at the Graphics menu's Resolution row: the frame's own canvas units unless
-	#chosen. What is on the stage is told the stage's size, what lies over it the frame's. Units of the
-	#canvas a unit to a unit: an interface drawn larger (UiScale) has fewer of them, never a coarser show.
-	_stage.size = Graphics.stage_size(r.size * get_window().content_scale_factor)
 	_stage_view.position = r.position
 	_stage_view.size = r.size
 	Director.frame_rect = r
 	_sync_filters()
-	if _format != null and is_instance_valid(_format):
-		_format.on_stage_resized(Vector2(_stage.size))
 	if _subtitles != null and is_instance_valid(_subtitles):
 		_subtitles.frame_rect = r
+
+
+## The stage drawn at the size it is shown at. EVERY BUFFER IT HAS IS MADE AGAIN: never called from what a drag repeats.
+func _fit_stage() -> void:
+	_stage_fit.fitted()
+	#The stage is drawn at the Graphics menu's Resolution row: the frame's own canvas units unless
+	#chosen. What is on the stage is told the stage's size, what lies over it the frame's. Units of the
+	#canvas a unit to a unit: an interface drawn larger (UiScale) has fewer of them, never a coarser show.
+	_stage.size = Graphics.stage_size(_stage_view.size * get_window().content_scale_factor)
+	# new buffers are empty: drawn this frame, though the governor has the stage sit it out
+	if _stage.render_target_update_mode != SubViewport.UPDATE_ALWAYS:
+		_stage.render_target_update_mode = SubViewport.UPDATE_ONCE
+	if _format != null and is_instance_valid(_format):
+		_format.on_stage_resized(Vector2(_stage.size))
 
 
 ## The preview is the frame: the stage is the show's frame - 16:9, or 9:16 for a
@@ -963,6 +992,8 @@ func _process(delta: float) -> void:
 			_stage.render_target_update_mode = SubViewport.UPDATE_ONCE
 		elif _stage.render_target_update_mode != SubViewport.UPDATE_ALWAYS:
 			_stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	if _stage_fit.step(delta):
+		_fit_stage()
 	_say_slow_frames(delta)
 
 

@@ -117,6 +117,9 @@ static func text_of(tokens: Array) -> String:
 			for p: Variant in d["arpa"] as Array:
 				phones.append(String(p).rstrip("0123456789"))
 			said = "[%s]" % " ".join(phones)
+		elif d.get("held") is Dictionary:
+			# a stretched word as the page spells it, for [method Phonemes.parse] to hold again
+			said = String((d["held"] as Dictionary).get("spelled", said))
 		words.append(said + String(d.get("punct", "")))
 	return " ".join(words)
 

@@ -1073,6 +1073,53 @@ def test_a_short_tail_rests_a_share_of_a_comma():
 
 
 @check
+def test_a_short_opening_rests_a_share_of_a_comma():
+    """The comma after a sentence's first word or few ("Like, he was...") rests SHORT_HEAD_REST of a comma; the
+    controls: four words, a list, a later phrase, a hesitation after it, a colon and a sentence cut short keep theirs."""
+    from backends.piper import PAUSE_AFTER, SHORT_HEAD_REST, _dwell_for, _pause_multiplier, _rest_from, _tail_share
+
+    def said(line: str) -> list:
+        out = []
+        for w in line.split():
+            word = w.rstrip(",.:?!")
+            out.append(_tok(word, w[len(word):], ["AH1", "N"]))
+        return out
+
+    def share(line: str) -> float:
+        """The share its first mark gets."""
+        g = said(line)
+        return _tail_share(g, next(i for i, t in enumerate(g) if t["punct"]))
+
+    for line in ("Like, he was managing people, and he prayed.", "Okay, Daniel, I see you.", "Okay, so, my week?",
+                 "That said, it never happened again.", "And just, give yourself some grace."):
+        eq(share(line), SHORT_HEAD_REST, line)
+    for line, why in (("So then we went, and it was closed.", "four words in"),
+                      ("Posture, protection, promotion.", "a list"),
+                      ("Red, white, and blue.", "a list joined at its end"),
+                      ("Evening, and morning, and at noon, will I pray.", "a list joined throughout"),
+                      ("Mine: the whole of it.", "a colon"),
+                      ("Like, he was managing", "a sentence cut short")):
+        eq(share(line), 1.0, "CONTROL: %s: %s" % (why, line))
+    g = said("I went to the store, and then, it happened again.")
+    eq([_tail_share(g, 4), _tail_share(g, 6)], [1.0, 1.0], "CONTROL: the commas of a phrase further in")
+    g = said("Like, he was managing people.")
+    g[0]["rest_after"] = 0.5
+    eq(_tail_share(g, 0), 1.0, "CONTROL: one the caller rests after")
+
+    paused = {"pause_scale": 7.0}
+    mult = _pause_multiplier(paused)
+
+    def added(line: str) -> int:
+        return (synth(said(line), paused)["bytes"] - synth(said(line), {"pause_scale": 0.0})["bytes"]) // 2
+
+    def rest(k: float) -> int:
+        return round(_rest_from(_dwell_for(",") * k, PAUSE_AFTER[","] * k, mult, 0.0) * SR)
+
+    within(added("Like, he was managing people."), rest(SHORT_HEAD_REST), "heard: a share of a comma's rest")
+    within(added("So then we went, and it was closed."), rest(1.0), "control: four words in, a whole comma")
+
+
+@check
 def test_phones_path_inserts_the_right_totals():
     from backends.piper import PAUSE_AFTER, _dwell_for, _gap_for, _rest_from
 

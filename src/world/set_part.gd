@@ -24,9 +24,10 @@ class_name SetPart
 ##           `generated` settings and what the format hands it ([method generate]: a writing desk's look and number). Its script's
 ##           static `generate(inputs, told) -> {root, things: [{key, role, made | rig}], ...}` stands them off the tree,
 ##           each `made` a [method Props.build] result already placed under `root` (or the [PropRig] it made of one, `rig`);
-##           the rest of what it hands back is the stood set's `generated` (what burns, for the format's light), but its `ground`
-##           (the tops it stood its things on, [Resting]), its `floor` (how high the floor under them is, else the set's) and each
-##           thing's `settle` (set down by a hand wherever it was put).
+##           the rest of what it hands back is the stood set's `generated`, but its `ground` (the tops it stood its things on,
+##           [Resting]), its `floor` (how high the floor under them is, else the set's), its `fixtures` (`{name: PropRig}`: what it
+##           stood that is no thing of the set and may burn or shine, the desk itself) and each thing's `settle` (set down by a
+##           hand wherever it was put).
 ##           Its things are rigs, anchored, audited and published as any set's are.
 ##           The things a definition writes beside a generator stand with its own (a tablet lying on a drawn desk), played by
 ##           the note's makes and moved by its places as any set's are (the things an episode brings to a drawn desk).
@@ -37,6 +38,11 @@ class_name SetPart
 ## a hand set down, stands on the highest surface under its foot - the set's ground, or another's top that holds it, climbing
 ## onto it or sliding aside - its Up a lift over it; what stood on it goes with it; and in a set written by hand nothing stands
 ## in the ground. Built off the tree (a worker builds it).
+##
+## WHATEVER BURNS ON A SET IS LIT, whoever brought it ([method burning_of], the stood set's `burning`: every thing whose make has
+## a wick, its generator's, its definition's and its episode's alike): by the light of the format that has one for its set (its
+## generator's row says `lights_flames`), else here ([SetFlames]), tuned by the format's Environment. A set read for what burns is
+## asked for `burning`, never a list of its generator's.
 ##
 ## MOUNTED in a format (its definition's part, these its settings), it stands the set the note's Format block chooses - its
 ## `makes` (each a make its role can take, [method makes_of]) and `places` - whenever they change (a generated set whenever its
@@ -96,18 +102,22 @@ const LIGHT := {"type": "record", "fields": {
 	"range": {"type": "meters"}, "angle": {"type": "degrees"}, "attenuation": {"type": "number"},
 	"shadow_blur": {"type": "number"}, "rotation": {"type": "vec3"}}}
 
-## What may draw and place a set's things ([method generate]): each a script whose static `generate(inputs, told)` stands them.
+## What may draw and place a set's things ([method generate]): each a script whose static `generate(inputs, told)` stands them;
+## `lights_flames` where the formats it stands for light what burns on it themselves.
 const GENERATORS := {
 	"dispatch": {"label": "The Dispatch desk", "script": "res://src/legacy/bespoke/dispatch_set.gd",
 		"blurb": "The Dispatch desk in its hollow of roots: every thing on it its role's make, packed by its own outline and laid with its cables, the roots round it ([DispatchSet], [Growth]), from the screens' labels, the night's number, what the script uses and the note's makes."},
-	"table": {"label": "A card table's things", "script": "res://src/legacy/bespoke/table_set.gd",
+	"table": {"label": "A card table's things", "script": "res://src/legacy/bespoke/table_set.gd", "lights_flames": true,
 		"blurb": "The set dresser's things stood round a card table's cards, the deck box first ([TableSet]): each written where it stands, else in its zone with its group, resting on another where it says; handed the table's plan, top, lens and the cloth's heat."},
-	"desk": {"label": "A writing desk", "script": "res://src/legacy/bespoke/desk_look.gd",
+	"desk": {"label": "A writing desk", "script": "res://src/legacy/bespoke/desk_look.gd", "lights_flames": true,
 		"blurb": "A desk's top and what lies on it round the pad, drawn from the desk's number and what was chosen for it ([DeskLook]); told `clear` `[x, z]`, the half-size of a stretch round the middle where nothing lies (a book open on it)."},
 }
 
 ## Who holds the show while a set is stood ([method ShowFeed.wait_for]).
 const WAIT_FOR := "set"
+
+## The flames of what burns on the set, where its format lights none of them.
+var _flames := SetFlames.new()
 
 ## The set as it last stood here (`{root, rigs, anchors, geo}`), {} before.
 var stood := {}:
@@ -206,6 +216,7 @@ var _by_generator := false
 
 func advance(_features: Variant, _delta: float, _bookend: float) -> void:
 	_land()
+	_burn()
 	# (a generated set is stood as its format hands it inputs, [method generate])
 	if not _settings_taken:
 		_take_settings()
@@ -379,9 +390,44 @@ func _land() -> void:
 		if p != self and p.has_method("stood"):
 			p.call("stood", stood)
 	format.asked("set_stood", [stood])
+	_light_flames()
 	if not _want.is_empty() and str(_want) != _for:
 		_preview(_want[0], _want[1], _want[2])
 		restand(_want[0], _want[1], _want[2])
+
+
+## What burns on the set just stood lit here, unless its format lights it, each eased onto what it stands on, and what casts their
+## shadows cut fine enough for them ([ShadowCasters]).
+func _light_flames() -> void:
+	if bool((GENERATORS.get(String(setting("generator")), {}) as Dictionary).get("lights_flames", false)):
+		return
+	_flames.build(stood["burning"], stood["root"], int(setting("seed")), "set")
+	if not _flames.things.is_empty():
+		_flames.ease()
+		ShadowCasters.cut_under(stood["root"])
+
+
+## The flames lit here as they burn now, tuned by the format's Environment where it changed.
+func _burn() -> void:
+	if _flames.things.is_empty():
+		return
+	_flames.heed(format)
+	_flames.tick(maxf(format.feed.show_time(), 0.0))
+
+
+## Every thing of stood set [param set] that burns, as [SetFlames] lights it: each of its rigs with a wick, then what its
+## generator stood beside them (`fixtures`), by the name the Environment card keeps its light by - its own where its role is one
+## of many, else its role's (a pair of blocks a "block").
+static func burning_of(set: Dictionary) -> Array:
+	var out: Array = []
+	var roles: Dictionary = set.get("roles", {})
+	for k: Variant in set["rigs"]:
+		var role := String(roles.get(k, k))
+		SetFlames.add(out, String(k) if PropMakes.role_of_key(String(k)) == role else role, (set["rigs"][k] as PropRig).built)
+	var fixtures: Dictionary = set.get("fixtures", {})
+	for k: Variant in fixtures:
+		SetFlames.add(out, String(k), (fixtures[k] as PropRig).built)
+	return out
 
 
 ## The metadata a thing's node carries while it is shown moved before its set stands again ([method _preview]): how far it is
@@ -466,8 +512,9 @@ static func makes_of(block: Dictionary) -> Dictionary:
 
 ## The set [param spec] describes (its `things` and `lights`, above) stood off the tree with [param seed], the makes a note chose
 ## ([param makes], `{role: choice}`) and its places ([param places], `{name: place}`), then rested ([method Resting.rest_set]):
-## `{root, rigs: {key: PropRig}, anchors: {key: {point: Vector3, "foot": Vector3}}, roles, grounds, ground}` - `grounds` the
-## things that are the ground itself, `ground` the surfaces it stands on ([Resting]). A role with no make stands nothing. Where it
+## `{root, rigs: {key: PropRig}, anchors: {key: {point: Vector3, "foot": Vector3}}, roles, grounds, ground, burning}` - `grounds`
+## the things that are the ground itself, `ground` the surfaces it stands on ([Resting]), `burning` what burns on it ([method
+## burning_of]). A role with no make stands nothing. Where it
 ## names a `generator`, that stands its things from [param inputs] ([constant GENERATORS]), and what else it hands back is the
 ## set's `generated`. Touches no tree.
 static func stand(spec: Dictionary, seed: int, makes := {}, places := {}, inputs := {}) -> Dictionary:
@@ -482,6 +529,7 @@ static func stand(spec: Dictionary, seed: int, makes := {}, places := {}, inputs
 	_stand_things(spec, seed, makes, places, out, rest)
 	Resting.rest_set(rest, root, out["ground"], true)
 	out["rest"] = rest
+	out["burning"] = burning_of(out)
 	for l: Variant in spec.get("lights", []):
 		_light(root, l as Dictionary)
 	return out
@@ -623,7 +671,9 @@ static func _generated(gen: String, spec: Dictionary, inputs: Dictionary, places
 		push_error("SetPart: no set generator '%s'" % gen)
 		var none := Node3D.new()
 		none.name = "Set"
-		return {"root": none, "rigs": {}, "anchors": {}, "roles": {}, "grounds": {}, "ground": [], "generated": {}}
+		return {"root": none, "rigs": {}, "anchors": {}, "roles": {}, "grounds": {}, "ground": [], "generated": {},
+			"fixtures": {},
+			"burning": []}
 	var told: Dictionary = spec.get("generated", {}) if spec.get("generated") is Dictionary else {}
 	var got: Dictionary = script.call("generate", inputs, told)
 	var root: Node3D = got["root"]
@@ -645,13 +695,15 @@ static func _generated(gen: String, spec: Dictionary, inputs: Dictionary, places
 	generated.erase("things")
 	generated.erase("ground")
 	generated.erase("floor")
+	generated.erase("fixtures")
 	var ground: Array = (got["ground"] as Array).duplicate() if got.get("ground") is Array else []
 	ground.append(Resting.floor_at(float(got.get("floor", spec.get("floor", 0.0)))))
 	var out := {"root": root, "rigs": rigs, "anchors": anchors, "roles": roles, "grounds": {}, "ground": ground,
-		"generated": generated}
+		"generated": generated, "fixtures": got.get("fixtures", {})}
 	_stand_things(spec, seed, makes, places, out, rest)
 	Resting.rest_set(rest, root, ground)
 	out["rest"] = rest
+	out["burning"] = burning_of(out)
 	return out
 
 

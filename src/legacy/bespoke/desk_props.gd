@@ -499,18 +499,22 @@ func _desk_values() -> Dictionary:
 
 
 ## What on the desk throws light: each thing on it that burns or shines, by its role - what its row says ([member
-## DeskLook.THINGS] `lit`, `shines`) and what the prop playing it is written with (a flame, [method Props.flames_written]; a
-## part's light, [method Props.has_light]) - only what stands there ([EnvironmentPart] shines each at its share).
+## DeskLook.THINGS] `lit`, `shines`) and what the prop playing it throws ([method Props.lights_of]) - only what stands there - and
+## the prop playing the desk itself, where one does ([EnvironmentPart] shines each at its share).
 func lit() -> Array:
 	var out: Array = []
 	for k: Variant in desk.desk_things():
 		var key := String(k)
 		var row: Dictionary = DeskLook.THINGS.get(key, {})
 		var thing: Dictionary = prop_of(key).get("thing", {})
-		var burns := bool(row.get("lit", false)) or Props.flames_written(thing) > 0
-		if burns or bool(row.get("shines", false)) or (thing.get("parts") is Array and Props.has_light(thing["parts"])):
+		var throws := Props.lights_of(thing)
+		var burns := bool(row.get("lit", false)) or bool(throws.get("burns", false))
+		if burns or bool(row.get("shines", false)) or not throws.is_empty():
 			out.append({"key": key, "row": key, "burns": burns, "name": key.substr(DeskLook.KEPT.length()) if _kept(key)
 				else SetThings.thing_name(String(row["label"]))})
+	var top := Props.lights_of(_desk_kept().get("thing", {}))
+	if not top.is_empty():
+		out.append({"key": DeskMake.ROLE, "row": DESK, "burns": top["burns"], "name": "The desk"})
 	return out
 
 

@@ -398,6 +398,12 @@ func _parsers_agree() -> void:
 				_ok(bool(io.get("literal", false)) and (io.get("phones", []) as Array) == ["AY", "OW", "EY"]
 					and String(io.get("display", "")) == "Io-A",
 					"a say mark does not have its word said as it spells it and shown as written (%s)" % str(io))
+			"stretched":
+				var ws: Array = Phonemes.parse("It is %s good." % ex)[0]
+				var longer: Array = Phonemes.parse("It is %s good." % ex.replace("ooo", "oooooo"))[0]
+				_ok(String(ws[2]["text"]) == "so" and String(ws[2]["display"]) == ex
+						and float(ws[2]["held"]["sec"]) < float(longer[2]["held"]["sec"]),
+					"a stretched word is not said as its plain word, held longer by more letters")
 			"letter":
 				var ws: Array = Phonemes.parse("Take %s to be two." % ex)[0]
 				_ok(ws.size() == 5 and String(ws[1]["text"]) == TextNorm.LETTER_NAMES[fill]

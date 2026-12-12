@@ -326,11 +326,18 @@ func _shown_book() -> void:
 		and not bare.shown_as("no such row").is_valid(),
 		"control: a section with no note shows the make as written, no plate (%s)" % str(as_written))
 	var scene := sec.scene_of(role)
-	var told := String(scene.get("wears", ""))
+	var make: Dictionary = written["thing"]
+	var plateless: Dictionary = make.duplicate(true)
+	plateless["parts"] = (make["parts"] as Array).filter(func(p: Dictionary) -> bool: return String(p.get("name", "")) != "cover")
+	var plated: Dictionary = plateless.duplicate(true)
+	(plated["parts"] as Array).append({"shape": "face", "name": "cover", "size": [6, 6], "at": [-8, 1, 0], "material": "cloth"})
+	var told := String((scene["wears"] as Callable).call(plateless))
+	_ok(told.contains("This make has none") and String((scene["wears"] as Callable).call(plated)).contains("This make has one"),
+		"told of the plate by the version rendered: one with no `cover` face, and one given it")
 	_ok(told.contains("Another Book") and told.contains("`cover`") and told.contains("PLATE") and scene.get("views") is Callable
 		and not String(scene.get("needs", "")).is_empty() and scene.get("lacks") is Callable and not scene.has("place"),
 		"a refine of the book is told what the show lays on it and shown it dressed, and places nothing (%s)" % told.left(120))
-	_ok(String(bare.scene_of(role).get("wears", "x")).is_empty() and sec.scene_of("no such row").is_empty(),
+	_ok(String((bare.scene_of(role)["wears"] as Callable).call(make)).is_empty() and sec.scene_of("no such row").is_empty(),
 		"control: a section with no note tells a refine nothing of a cover")
 	for g: Dictionary in [got, version, plain]:
 		if g.get("node") is Node:

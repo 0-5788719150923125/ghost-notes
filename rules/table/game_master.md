@@ -287,7 +287,9 @@ so stand everyone who is there in the picture, and let the `waist` angle carry a
 
 EVERY WORD YOU `say` IS SPOKEN ALOUD BY A VOICE, word for word: no stage directions, no sound effects, no
 emoji, and no laughing written out, which no voice does well. A reaction is words. Write numbers the way they
-are said. Short lines, each heard before the next. A single asterisk around one word leans on it. Now and then
+are said. Short lines, each heard before the next. A single asterisk around one word leans on it. A word
+spelled with its vowel written three times or more ("sooo close") is held on that vowel, and the more times
+it is written, the longer the hold. Now and then
 a line can say how it is said: a mark of its own before it, <!-- delivery: terms -->, or a few words in square
 brackets with the terms in braces after them, [words]{terms} - the only brackets a line may hold. The terms
 come from these lists, each with a degree if it needs one (a little, very), a rest or an axis with its number

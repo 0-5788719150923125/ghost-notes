@@ -163,17 +163,16 @@ func scene_of(key: String) -> Dictionary:
 	var role := _role
 	return {"needs": RoleDesign.needs_text(role),
 		"lacks": func(thing: Dictionary) -> PackedStringArray: return PropMakes.missing(role, thing, true),
-		"wears": wears(), "views": _views}
+		"wears": wears, "views": _views}
 
 
-## What the show lays on the book that its make does not write, as an agent refining it is told: the note's words on its
-## lettered faces, and the painted cover's plate - the make's `cover` face, or where it lies on a make with none. "" where the
-## note's cover is not known.
-func wears() -> String:
+## What the show lays on the book that [param thing] (a make of it, or a draft of one) does not write, as an agent refining it is
+## told: the note's words on its lettered faces, and the painted cover's plate - the make's `cover` face, or where it lies on a
+## make with none. "" where the note's cover is not known.
+func wears(thing: Dictionary) -> String:
 	var c := cover()
 	if c.is_empty():
 		return ""
-	var thing: Dictionary = _spec(make_of())[1]
 	var own := PropMakes.faces_of(thing.get("parts", []) if thing.get("parts") is Array else []).has("cover")
 	var said := PackedStringArray()
 	for nm: Variant in BookMake.WORDS:

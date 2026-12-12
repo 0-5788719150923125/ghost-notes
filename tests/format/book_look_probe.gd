@@ -28,7 +28,8 @@ extends Node
 ## describes it (the first such thing its set writes: a study's desk things); `--own <own.json>` stands an episode's own makes
 ## instead, from the author's library as it is. `--scene 1` (or a thing's name) then says the set as an agent placing its things
 ## reads it ([SceneLook]) and saves its pictures beside the others (`<out>_scene/`), through the show's own eye too; `--scene-at
-## S` asks the whole-scene Refine's look for the camera S seconds in as well.
+## S` asks the whole-scene Refine's look for the camera S seconds in as well. `--draft <prop.json>` looks at it as the Refine of
+## the thing `--scene` names does with that text ([PropTools]' `scene`), its pictures in `<out>_draft/`.
 ##
 ## `--audit 1` (a book a pen writes: the notebook) renders nothing: every line's pen against its voice ([method PenPace.audit])
 ## - how far behind and ahead of the words, its quickest pace, how often its pace jumps, how long it crawls - for voices of
@@ -45,6 +46,9 @@ extends Node
 ## ([RigSamples]) and of the eye's own motion, taken as a thing in view. `--moments 1` photographs the first turn's moments by
 ## name (`_1_left` to `_8_close`: the left page read, the pan, the right page, the pull out, the spread before the leaf lifts, mid
 ## turn, the push in, the new left page).
+##
+## `--format study` follows its script's passages only in a document with no front matter (the part matches the words heard
+## against the whole source); a far passage's leap ([LeafLeap]) is photographed with `--times` a tenth of a second apart.
 ##
 ## It asserts only that a frame is not uniform.
 
@@ -83,6 +87,7 @@ var _stand := ""        # .prop.json files kept there too, each one of the thing
 var _scene := false    # the set as an agent placing its things sees it ([SceneLook]): its report said, its pictures saved
 var _scene_at := -1.0   # ...and through the show's camera this many seconds into the video too (`--scene-at S`)
 var _scene_of := ""    # ...asked about this thing (a name a place is written under)
+var _draft := ""        # ...its prop as this file has it, in place of the version kept
 var _opening := Openings.DEFAULT    # what the picture does through the intro ([Openings])
 var _take := ""         # a take's .json: its words' times in place of the steady voice's
 var _own := ""          # an episode's own.json: its set's makes stand, from the author's library
@@ -115,6 +120,7 @@ func _run() -> void:
 			"--length": _length = float(args[i + 1])
 			"--intro": _intro = float(args[i + 1])
 			"--scene-at": _scene_at = float(args[i + 1])
+			"--draft": _draft = args[i + 1]
 			"--opening": _opening = Openings.known(args[i + 1])
 			"--focus": _focus = float(args[i + 1])
 			"--outro": _outro = float(args[i + 1])
@@ -386,6 +392,16 @@ func _run() -> void:
 			var rows := WorldRows.for_note({"format": _format}) as WorldRows
 			add_child(rows)
 			rows.apply({"parts": {"set": {"makes": makes}}})
+			if not _draft.is_empty():
+				var tools := PropTools.new()
+				tools.text = TextTools.new()
+				tools.text.read_text = func() -> Variant: return FileAccess.get_file_as_string(_draft)
+				tools.name = String(rows.make_of(_scene_of).get("kept", ""))
+				tools.dir = _out + "_draft"
+				tools.scene = func() -> Dictionary: return rows._props.scene_of("role:" + _scene_of)
+				var told: Dictionary = await tools.call_tool("scene", {})
+				print("book_look_probe: %s as its draft has it, %d pictures\n%s" % [_scene_of,
+					(told.get("images", []) as Array).size(), String(told.get("text", "")).left(400)])
 			var sc: Dictionary = rows._props._scene()
 			var things: Array = (sc["things"] as Callable).call()
 			if not things.is_empty():

@@ -67,6 +67,8 @@ var _table_key := ""              # the episode and its table's digest, as last 
 var _table := {}
 # the table as last read, made safe ([method TableLook.sanitize_table]): its top and cloths as built
 var _made := {}
+var _lit: Array = []              # [method lit] as worked out for the table and the models in [member _lit_key]
+var _lit_key := "-"
 var _look := {}                   # the episode's look, as last read with it
 var _dresser_key := ""            # the set dresser's last table, made safe, while a hand's version of it stands
 var _dresser := {}
@@ -620,6 +622,33 @@ func model_of(key: String) -> Dictionary:
 	if p.is_empty():
 		return {}
 	return await PropStudio.model(p["thing"], p["materials"], String(p["hash"]))
+
+
+## What this episode's table throws light by ([method Props.lights_of]): each thing on it as it is built - one past the most a
+## table lights stands unlit ([method TableLook.sanitize_table]) and is not listed - and each place and figure modeled for its
+## game, by its name.
+func lit() -> Array:
+	if card._episode == null:
+		return []
+	_read_table()
+	var models := _read_models()
+	var key := "%s|%s" % [_table_key, _models_key if not models.is_empty() else ""]
+	if key == _lit_key:
+		return _lit
+	var out: Array = []
+	for th: Dictionary in (_made.get("things", []) if not _table.is_empty() else []):
+		var throws := Props.lights_of(th)
+		if not throws.is_empty():
+			var name := String(th.get("name", ""))
+			out.append({"key": name, "row": "thing:" + name, "burns": throws["burns"], "name": name})
+	for kind: String in models:
+		for name: String in models[kind]:
+			var throws := Props.lights_of(models[kind][name]["thing"])
+			if not throws.is_empty():
+				out.append({"key": name, "row": "%s:%s" % [kind, name], "burns": throws["burns"], "name": name})
+	_lit_key = key
+	_lit = out
+	return out
 
 
 # --- adding: the library's shelves, each offered to Use here -----------------------------------------

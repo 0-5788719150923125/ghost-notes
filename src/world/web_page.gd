@@ -1204,6 +1204,11 @@ class Lit:
 	var char0 := PackedInt32Array()
 	var hue0 := 0.0
 
+	## How lit the letter standing [param at] of the way through word [param wi] (one of [member times]) is, 0 to 1: cooling since
+	## the voice passed it ([method BookKit.trail]); in the word being said, only as far as it has come.
+	func letter(wi: int, at: float) -> float:
+		return BookKit.trail(at, times[wi], now) if wi != cur or at <= frac else 0.0
+
 	## Whether it lights what [param o] does.
 	func same(o: Lit) -> bool:
 		return o != null and times == o.times and cur == o.cur and frac == o.frac and now == o.now and char0 == o.char0 \
@@ -1342,10 +1347,7 @@ func _draw_word(ci: CanvasItem, d: Dictionary, dy: float, hl: Lit) -> void:
 	# the book's: each letter its own hue by its place in the text, lit as the voice reaches it and
 	# cooling back to ink behind it.
 	var lit := hl != null and hl.times.has(wi)
-	var cur := hl.cur if lit else -1
 	var now := hl.now if lit else 0.0
-	var frac := hl.frac if lit else 0.0
-	var tt: Vector2 = hl.times[wi] if lit else Vector2.ZERO
 	var c0 := 0
 	if lit:
 		c0 = hl.char0[wi] if wi < hl.char0.size() else 0
@@ -1355,11 +1357,7 @@ func _draw_word(ci: CanvasItem, d: Dictionary, dy: float, hl: Lit) -> void:
 		var gc := col
 		if lit:
 			var at := (float(k) + 0.5) / float(maxi(n, 1))
-			var g := 0.0
-			if wi != cur:
-				g = exp(-maxf(now - lerpf(tt.x, tt.y, at), 0.0) / BookKit.TRAIL_TAU)
-			elif at <= frac:
-				g = exp(-maxf((frac - at) * maxf(tt.y - tt.x, 0.05), 0.0) / BookKit.TRAIL_TAU)
+			var g := hl.letter(wi, at)
 			if g > 0.01:
 				var ci_i := c0 + k
 				var hue := fposmod(hl.hue0 + float(ci_i) * BookKit.HUE_STEP, 1.0)

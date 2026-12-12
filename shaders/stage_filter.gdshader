@@ -7,8 +7,8 @@ shader_type canvas_item;
 // layer, the medium's comic page - and nothing above it on a CanvasLayer is touched, so the karaoke line and the panels
 // stay readable.
 //
-// Nine filters, one fragment, in a fixed order, each with its own 0..1 amount and each an exact no-op at 0. The order
-// is the one in Filters.REGISTRY:
+// Nine filters, one fragment, in a fixed order, each with its own 0..1 amount (the vignette's -1..1) and each an exact
+// no-op at 0. The order is the one in Filters.REGISTRY:
 //
 //   0. Gate slip moves where the print is sampled, so it comes before anything reads it.
 //   1. Fisheye is the lens the picture was taken through: every read of the picture (the frame's own, the dots', the
@@ -18,7 +18,7 @@ shader_type canvas_item;
 //   4. Monochrome, then 5. noir: noir grades whatever it is handed, so monochrome above it is black-and-white noir.
 //   6. Static is the emulsion's own noise the graded light is exposed onto.
 //   7. Dust is dirt on the print - specks, hairs, scratches - so it goes over the image.
-//   8. Vignette is the frame, last because it darkens everything including the dust.
+//   8. Vignette is the frame, last because it covers everything including the dust.
 //
 // Cost: pointillism is nine taps for the neighborhood, bloom eight, the fisheye four.
 // Nothing here reads the audio: a look is a decision about the photograph, and a look that pumped on the beat would be
@@ -36,7 +36,7 @@ uniform float u_monochrome : hint_range(0.0, 1.0) = 0.0;
 uniform float u_noir : hint_range(0.0, 1.0) = 0.0;
 uniform float u_static : hint_range(0.0, 1.0) = 0.0;
 uniform float u_dust : hint_range(0.0, 1.0) = 0.0;
-uniform float u_vignette : hint_range(0.0, 1.0) = 0.0;
+uniform float u_vignette : hint_range(-1.0, 1.0) = 0.0;
 // The film frame to show, or negative for the shader's own clock. Not a filter: a still render cannot reach the one
 // frame in several that slips, and a gate has to.
 uniform int u_frame = -1;
@@ -260,13 +260,15 @@ vec3 static_noise(vec2 uv, vec3 src, float amount) {
 // corners are sqrt(2). It comes in from all four sides at once, heaviest in the corners, an oval on a widescreen frame
 // (a circle from the optical axis darkens the sides long before the top; an inset rounded rectangle looks square).
 //
-// A vignette is dark, not tinted: the depth saturates early (0.3 is two-thirds dark, 0.5 nearly black) and the dial's
-// travel is mostly reach - both ends of the falloff move inward with it, so the top of the range is solid black at every
-// edge.
+// It goes to black above 0 and to white below, and only the color reads the sign: the shape is the amount's size. Never a
+// tint: the depth saturates early (0.3 is two-thirds of the way, 0.5 nearly all) and the dial's travel is mostly reach - both
+// ends of the falloff move inward with it, so either end of the range is solid at every edge.
 vec3 vignette(vec2 uv, vec3 src, float amount) {
 	float r = length((uv - vec2(0.5)) * 2.0);
-	float depth = 1.0 - pow(1.0 - amount, 3.0);
-	return src * (1.0 - depth * smoothstep(mix(0.85, 0.25, amount), mix(1.25, 0.95, amount), r));
+	float a = abs(amount);
+	float depth = 1.0 - pow(1.0 - a, 3.0);
+	float fall = depth * smoothstep(mix(0.85, 0.25, a), mix(1.25, 0.95, a), r);
+	return mix(src, vec3(amount < 0.0 ? 1.0 : 0.0), fall);
 }
 
 
@@ -391,7 +393,7 @@ void fragment() {
 	if (u_dust > 0.0) {
 		c = dust(uv, c, u_dust);
 	}
-	if (u_vignette > 0.0) {
+	if (u_vignette != 0.0) {
 		c = vignette(uv, c, u_vignette);
 	}
 	COLOR = vec4(clamp(c, vec3(0.0), vec3(1.0)), tex.a);

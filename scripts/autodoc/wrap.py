@@ -5,17 +5,28 @@ prefix alone, are reflowed only where one runs past WIDTH. Kept as written: a ta
 line indented past the prefix's one space (code in a comment), a heading, and anything inside a triple-quoted string (a shader's
 `#define` lines in a GDScript string are no comment). A list item (`- `, `* `, `1. `) is reflowed with its continuation lines
 under its text.
+
+Nobody wraps a line by hand: a development launch does (`AutoDocs`, `docs.py --wrap-settled`), in each file edited since the last
+pass and untouched for SETTLED seconds, so one someone is in the middle of waits for a later launch. `docs.py --check` names the
+files still to be wrapped and fails for none of them.
 """
 
 from __future__ import annotations
 
+import os
 import re
+import shutil
+import time
 from pathlib import Path
 from typing import List, Tuple
 
 from autodoc.base import ROOT, warn
 
 WIDTH = 130
+## How long a file has been left alone (seconds) before [method wrap_settled] touches it.
+SETTLED = 600.0
+## The moment the last settled pass reached: every file last written before it has been looked at.
+STAMP = ROOT / "dist" / "wrapped_to"
 GLOBS = ("src/**/*.gd", "tests/**/*.gd", "scripts/**/*.py", "hosts/**/*.py", "docs.py")
 _COMMENT = re.compile(r"^(\s*)(##?)( ?)(.*)$")
 _ITEM = re.compile(r"^((?:[-*]|\d+\.) )(.*)$")
@@ -23,6 +34,11 @@ _ITEM = re.compile(r"^((?:[-*]|\d+\.) )(.*)$")
 _RUN = re.compile(r"(?:^|\s)(?:timeout \d+ )?(?:GHOST_\w+=\S+ )?(?:godot |tests/run_\w+\.sh )|\\\s*$")
 ## What marks an indented comment line as code or a command, kept as written.
 _CODE = re.compile(r"godot |scripts/|\.sh\b|:=|\bfunc |\bvar |=>|\$ |`\w+\(|^\s+[\[{]")
+
+
+## What [method _over] stops at outside a string, and inside one begun by each quote: an escape, or its end.
+_STOPS = re.compile(r"\"\"\"|'''|[\"'#()\[\]{}]")
+_ESCAPED = {q: re.compile(r"\\.?|" + q) for q in ('"', "'", '"""', "'''")}
 
 
 def width(line: str) -> int:
@@ -39,15 +55,40 @@ def files() -> List[Path]:
 def comment_lines(text: str) -> List[Tuple[int, str]]:
     """Each comment line of [param text] outside a triple-quoted string: `(index, line)`."""
     out: List[Tuple[int, str]] = []
-    in_str = ""
+    quote = ""
     for i, line in enumerate(text.split("\n")):
-        if not in_str and _COMMENT.match(line) and line.lstrip().startswith("#"):
+        if not quote and _COMMENT.match(line) and line.lstrip().startswith("#"):
             out.append((i, line))
-        for q in ('"""', "'''"):
-            n = line.count(q)
-            if n % 2 == 1:
-                in_str = "" if in_str == q else (q if not in_str else in_str)
+        _depth, quote = _over(line, 0, quote)
     return out
+
+
+def _over(line: str, depth: int = 0, quote: str = "") -> Tuple[int, str]:
+    """The bracket depth and the open string's quote ("" outside one) after [param line], begun at [param depth] inside
+    [param quote]: a string may run over lines, triple-quoted or continued with a `\\`. A comment is not read."""
+    i = 0
+    while True:
+        if quote:
+            while True:
+                m = _ESCAPED[quote].search(line, i)
+                if not m:
+                    return depth, quote
+                i = m.end()
+                if m.group() == quote:
+                    break
+            quote = ""
+            continue
+        m = _STOPS.search(line, i)
+        if not m or m.group() == "#":
+            return depth, quote
+        c = m.group()
+        i = m.end()
+        if c in "([{":
+            depth += 1
+        elif c in ")]}":
+            depth -= 1
+        else:
+            quote = c
 
 
 def _fill(prefix: str, lead: str, hang: str, words: List[str]) -> List[str]:
@@ -164,23 +205,69 @@ def _reflow_block(block: List[str], prefix: str, bare: str) -> List[str]:
 
 
 def wrap(paths: List[Path]) -> int:
-    """Reflow the comments of [param paths] in place, and break a GDScript file's long code lines; how many files changed."""
+    """Reflow the comments of [param paths] in place, and break their long code lines; how many files changed. A file is replaced
+    whole, so a program reading it never meets half of one, and left as it is if it was written while this worked on it."""
     n = 0
     for p in paths:
-        text = p.read_text()
-        new = _formatted(p, text)
-        if new != text:
-            p.write_text(new)
-            n += 1
+        try:
+            read_at = p.stat().st_mtime_ns
+            text = p.read_text()
+            new = _formatted(p, text)
+            if new == text:
+                continue
+            # not named .gd: the editor would take its class_name
+            beside = p.with_name(f".{p.name}.{os.getpid()}.wrap")
+            try:
+                beside.write_text(new)
+                shutil.copymode(p, beside)
+                if p.stat().st_mtime_ns != read_at:
+                    continue
+                os.replace(beside, p)
+            finally:
+                beside.unlink(missing_ok=True)
+        except (OSError, UnicodeDecodeError) as e:
+            print(f"[ghost-docs] not wrapped: {p.name} ({e})")
+            continue
+        print(f"[ghost-docs] wrapped {p.relative_to(ROOT)}")
+        n += 1
     return n
+
+
+def wrap_settled() -> int:
+    """[method wrap] over the files written since the last pass and left alone for SETTLED seconds (every file, where no pass is
+    recorded); how many changed. A file written later than that is the next pass's."""
+    try:
+        since = float(STAMP.read_text())
+    except (OSError, ValueError):
+        since = 0.0
+    upto = time.time() - SETTLED
+    due: List[Path] = []
+    for p in files():
+        try:
+            if _settled(p.stat().st_mtime, since, upto):
+                due.append(p)
+        except OSError:   # taken away since it was listed
+            continue
+    n = wrap(due)
+    STAMP.parent.mkdir(parents=True, exist_ok=True)
+    STAMP.write_text(repr(upto))
+    return n
+
+
+def _settled(written: float, since: float, upto: float) -> bool:
+    return since < written <= upto
 
 
 def _formatted(p: Path, text: str) -> str:
     """[param text] (the file at [param p]) as `--wrap` leaves it: comments reflowed, and GDScript's long code lines broken, or
-    Python's docstrings refilled and its long code lines broken - a Python file whose tree would change is left whole."""
+    Python's docstrings refilled and its long code lines broken - a file whose code would change is left whole."""
     new = reflow(text)
     if p.suffix == ".gd":
-        return wrap_code(new)
+        new = wrap_code(new)
+        if new == text:
+            return text
+        was = _statements(text)
+        return new if was and _statements(new) == was else text
     if p.suffix == ".py":
         new = wrap_python(reflow_docstrings(new))
         try:
@@ -190,13 +277,41 @@ def _formatted(p: Path, text: str) -> str:
     return new
 
 
-def check_width() -> None:
-    """Every source file is as `python3 docs.py --wrap` leaves it: no comment paragraph, Python docstring paragraph or code line
-    past WIDTH columns where the formatter can break it (a line long only by one string, an inline lambda, a table, an indented
-    run or a test's run line is left as written).
+def _statements(text: str) -> List[str]:
+    """[param text]'s GDScript as statements, each its indent and its code with no space, `\\` or comment: what wrapping must
+    leave the same. Empty where its brackets or strings do not close (a file half edited, or one this cannot read)."""
+    out: List[str] = []
+    depth = 0
+    quote = ""
+    more = False
+    for line in text.split("\n"):
+        inside = bool(quote)
+        joined = inside or depth > 0 or more
+        at = -1 if inside else _scan(line)[0]
+        depth, quote = _over(line, depth, quote)
+        if depth < 0:
+            return []
+        code = (line if at < 0 or quote else line[:at]).rstrip()
+        if not code.strip():
+            continue
+        more = code.endswith("\\")
+        squashed = re.sub(r"[\s\\]", "", code)
+        if joined and out:
+            out[-1] += squashed
+        else:
+            out.append(code[:len(code) - len(code.lstrip())] + squashed)
+    return [] if depth or quote else out
 
-    The control, run first: a long comment paragraph must be reflowed under the width, its words kept in order, a long line inside
-    a triple-quoted string left as it is, and a long call broken after a comma, its code the same.
+
+def check_width() -> None:
+    """Names the files `python3 docs.py --wrap` would change: a comment paragraph, Python docstring paragraph or code line past
+    WIDTH columns where the formatter can break it (a line long only by one string, an inline lambda, a table, an indented run or
+    a test's run line is left as written). A note, never a failure: the next development launch wraps them.
+
+    The formatter's controls, run first, do fail: a long comment paragraph must be reflowed under the width, its words kept in
+    order, a long line inside a triple-quoted string left as it is, and a long call broken after a comma, its code the same. After
+    a string continued over lines a statement broken outside brackets takes its `\\`; a break without one is another statement; a
+    file whose brackets do not close is left whole; and a file just written is not settled.
     """
     from autodoc.base import control
     long_words = " ".join(f"word{i}" for i in range(60))
@@ -213,11 +328,23 @@ def check_width() -> None:
     py_done = _formatted(Path("x.py"), py)
     control("check_width's Python", py_done != py and all(width(x) <= WIDTH for x in py_done.split("\n"))
             and _tree_of(py_done, False) == _tree_of(py, False))
+    test = "if " + " or ".join(f"argument_{i} > {i}" for i in range(12)) + ":"
+    over = "const A := {\"a\": \"one (\\\ntwo) it's\"}\nfunc f() -> void:\n\t" + test + "\n\t\tpass\n"
+    over_done = _formatted(Path("x.gd"), over)
+    lost = over_done.replace(" \\\n", "\n")
+    control("check_width's statements", over_done != over and " \\\n\t\t" in over_done
+            and _statements(over_done) == _statements(over) and _statements(lost) != _statements(over))
+    half = over.replace("func f() -> void:", "func f( -> void:")
+    control("check_width's half-edited file", _formatted(Path("x.gd"), half) == half)
+    control("check_width's settled files", _settled(5.0, 1.0, 9.0) and not _settled(9.5, 1.0, 9.0) and not _settled(1.0, 1.0,
+        9.0))
+    long = []
     for p in files():
         text = p.read_text()
-        done = _formatted(p, text)
-        if done != text:
-            warn(f"{p.relative_to(ROOT)}: lines past {WIDTH} columns the formatter would break: python3 docs.py --wrap")
+        if _formatted(p, text) != text:
+            long.append(p.relative_to(ROOT).as_posix())
+    if long:
+        print(f"[ghost-docs] note: past {WIDTH} columns, wrapped by a development launch: {', '.join(long)}")
 
 
 # --- code lines ---------------------------------------------------------------------------------------------------------------
@@ -282,26 +409,7 @@ def _scan(line: str, depth: int = 0) -> Tuple[int, List[Tuple[int, int, str]]]:
 
 def _depth_at(text: str, depth: int = 0) -> int:
     """The bracket depth after [param text], begun at [param depth], strings and a trailing comment left out."""
-    q = ""
-    i = 0
-    while i < len(text):
-        c = text[i]
-        if q:
-            if c == "\\":
-                i += 2
-                continue
-            if c == q:
-                q = ""
-        elif c in "\"'":
-            q = c
-        elif c == "#":
-            break
-        elif c in "([{":
-            depth += 1
-        elif c in ")]}":
-            depth -= 1
-        i += 1
-    return depth
+    return _over(text, depth)[0]
 
 
 def _points(line: str, depth: int) -> List[Tuple[int, int, int]]:
@@ -369,26 +477,24 @@ def wrap_code_line(line: str, depth: int = 0, base: int = 0) -> List[str]:
 
 def wrap_code(text: str) -> str:
     """Every GDScript code line of [param text] past WIDTH broken where it can be ([method wrap_code_line]); comments, and lines
-    in a triple-quoted string, left alone. Not yet run by `--wrap`: a break must carry its bracket depth to the next piece (an
-    `and` still inside brackets takes no `\\`) and keep out of an inline lambda, whose body is line by line."""
+    in a string that runs over lines, left alone. A break carries its bracket depth to the next piece (an `and` still inside
+    brackets takes no `\\`) and keeps out of an inline lambda, whose body is line by line."""
     out: List[str] = []
-    in_str = ""
+    quote = ""
     carry = 0   # the bracket depth a line begins at: what the lines before it left open
     lambdas: List[Tuple[int, int]] = []   # each open lambda body: (its opener's indent, the depth its statements stand at)
     for line in text.split("\n"):
-        starts_in = in_str
-        for q in ('"""', "'''"):
-            if line.count(q) % 2 == 1:
-                in_str = "" if in_str == q else (q if not in_str else in_str)
-        if starts_in or in_str or line.lstrip().startswith("#"):
+        starts_in = quote
+        start = carry
+        depth, quote = _over(line, carry, quote)
+        carry = max(depth, 0)
+        if starts_in or quote or line.lstrip().startswith("#"):
             out.append(line)
             continue
-        start = carry
         tabs = len(line) - len(line.lstrip("\t"))
         while lambdas and line.strip() and lambdas[-1][0] >= tabs:
             lambdas.pop()
         base = lambdas[-1][1] if lambdas else 0
-        carry = max(_depth_at(line, carry), 0)
         code_part = line[:_scan(line)[0]] if _scan(line)[0] >= 0 else line
         if re.search(r"\bfunc\s*\(.*\)\s*(->\s*[\w\[\]]+\s*)?:\s*$", code_part.rstrip()) and carry > base:
             lambdas.append((tabs, carry))

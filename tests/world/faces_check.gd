@@ -12,8 +12,8 @@ extends "res://tests/check_case.gd"
 ## - the flip clock (data/faces/flip_clock.json): a card flapping from 8 to 1 falls faster all the way - half its fall, less than
 ##   half of its top shows the new digit (the control, an even turn, would show all of it) - and has slapped down whole on the new
 ##   digit at LAND of its flap;
-## - a second face, not a clock (tests/fixtures/faces/counter.json, three wheels rolling with a count): its right wheel stands
-##   between digits on a fraction, its middle wheel stays while the right turns 5 to 6 and rolls as it passes 9.
+## - a second face, not a clock (tests/fixtures/faces/counter.json and its .hook, three wheels rolling with a count): its right
+##   wheel stands between digits on a fraction, its middle wheel stays while the right turns 5 to 6 and rolls as it passes 9.
 ##
 ##   tests/run_quiet.sh faces_check
 ##
@@ -120,7 +120,7 @@ func _clock() -> void:
 
 ## The counter, a face that is not a clock: its wheels at a few counts.
 func _counter() -> void:
-	var face: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/faces/counter.json"))
+	var face := Data.parsed("res://tests/fixtures/faces/counter.json", Faces.SCHEMA)
 	_ok(Faces.compile_errors(face).is_empty(), "the counter's face compiles (%s)" % Faces.compile_errors(face))
 	var right := Rect2i(260, 4, 120, 120)
 	var middle := Rect2i(132, 4, 120, 120)

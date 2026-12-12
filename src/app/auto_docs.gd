@@ -6,6 +6,9 @@ class_name AutoDocs
 ## files whose text changed (the same output `python docs.py --check` holds); what it says lands in the app's
 ## log as `[docs.py] ...`, its warnings (drift a person must resolve) as errors.
 ##
+## ...and long lines wrapped first (`--wrap-settled`, scripts/autodoc/wrap.py), in the files edited since the last launch that
+## nobody has touched for ten minutes.
+##
 ## ...and what is wrong with any file under data/ ([method Data.problems]), each said as an error.
 ##
 ## ...and the defaults' snapshot the same way ([NoteDefaults]): a second ghost, headless, with `--defaults-snapshot`, which adds a
@@ -17,6 +20,8 @@ class_name AutoDocs
 ## installed it, a `python3` on the machine stands in. docs.py is stdlib only.
 
 const SCRIPT := "res://docs.py"
+## The flag that wraps long lines before the docs are written (docs.py).
+const WRAP := "--wrap-settled"
 ## The flag that writes the defaults' snapshot (main.gd).
 const SNAPSHOT := "--defaults-snapshot"
 
@@ -27,7 +32,7 @@ func _ready() -> void:
 		var py := python()
 		if py.is_empty():
 			print("ghost docs: not regenerated - no Python yet")
-		elif Subprocess.start(py, PackedStringArray(["-I", ProjectSettings.globalize_path(SCRIPT)]), "docs.py") <= 0:
+		elif Subprocess.start(py, PackedStringArray(["-I", ProjectSettings.globalize_path(SCRIPT), WRAP]), "docs.py") <= 0:
 			print("ghost docs: could not start docs.py")
 		for problem: String in Data.problems():
 			push_error("Data: " + problem)

@@ -154,16 +154,22 @@ PRE_MARK_VOWEL_MOST = 0.18
 # The short (lax) vowels, never planned that long: a word ending on one is not planned again to find out.
 _LAX = frozenset("ɪɛʊʌəɐᵻ")
 DRAWN_VOWEL = 0.7
+# A stretched word's diphthong (`_opened`) is said as its open vowel and then itself, the diphthong given this share of the
+# time it is held: one letter to Kokoro, held alone it goes to its closing half at once ("sooo" is heard "suuu").
+OPENS = {"O": ("ʌ", 0.3), "Q": ("ə", 0.3), "A": ("ɛ", 0.4), "I": ("a", 0.3), "W": ("a", 0.3), "Y": ("ɔ", 0.4)}
 _SONORANTS = frozenset("nmŋlɹrwjvzðʒ")
 # The frames a vowel the pace shortens keeps at least, or what it has at speed 1.0 where that is fewer (the
 # module's header, "The pace never squashes a vowel"). A diphthong is one id.
 VOWEL_LEAST = 2
+# A word that opens its sentence and stands alone before a comma ("Like, he was...") is planned as if it ran on, its l a
+# single frame, and is heard "ike": no consonant before its first vowel is planned under this many seconds.
+LONE_ONSET = 0.075
 STYLE = 256
 PAD_ID = 0
 # How this backend reads a request, said on every voice's row (`voices`): a row keys the takes kept in its voice
 # (TakeCache), so raising it has every sentence kept before said again. Raised when the same request comes out
 # another take.
-READS = 21
+READS = 23
 
 LICENSE = (
     "Apache-2.0 (hexgrad/Kokoro-82M). Its training data includes synthetic audio from closed "
@@ -333,6 +339,29 @@ def happy_vowels(ipa: str, arpa: list) -> str:
     return out
 
 
+# A vowel before the main stress that the dictionary gives a secondary one, eSpeak often leaves bare ("okay"
+# oʊkˈeɪ, "conversation" kɑːnvɚsˈeɪʃən), where misaki's dictionary marks it (ˌOkˈA). Bare, Kokoro lets the syllable
+# go: a sentence's opening "Okay," has its O 13 to 28 dB under the rest and is heard "kay". One the dictionary leaves
+# unstressed too ("hotel", as misaki's) stays so, and so does a reduced one.
+_REDUCED = frozenset("əɪᵻɐɚiʊu")
+
+
+def opening_stress(ipa: str, arpa: list) -> str:
+    """eSpeak's reading `ipa` of a word with the secondary stress the dictionary's `arpa` has before its main one
+    (above): `ipa` as it is where it marks one there itself, the two do not line up, or the vowel is a reduced one."""
+    stresses = [str(ph)[-1] for ph in arpa if str(ph).rstrip("012") in _ARPA_VOWELS]
+    main = ipa.find(_STRESS)
+    if main < 0 or "ˌ" in ipa[:main] or "1" not in stresses or "2" not in stresses[: stresses.index("1")]:
+        return ipa
+    nuclei = list(_NUCLEUS.finditer(ipa))
+    if len(nuclei) != len(stresses):
+        return ipa
+    vowel = nuclei[stresses.index("2")]
+    if vowel.start() >= main or vowel.group(0) in _REDUCED:
+        return ipa
+    return ipa[: vowel.start()] + "ˌ" + ipa[vowel.start() :]
+
+
 def kokoro_symbols(symbols: list, british: bool) -> list:
     """eSpeak's (symbol, source) pairs as Kokoro's: [(symbol, source, positions)], `positions` the
     places in `symbols` it was written from - one unit, which may be two of Kokoro's symbols (ɚ is
@@ -372,6 +401,31 @@ def kokoro_symbols(symbols: list, british: bool) -> list:
             out.append((ch, src, at))
         j += took
     return out
+
+
+def _opened(units: list, symbols: list, held: dict) -> tuple:
+    """`units` (`kokoro_symbols`) with the diphthong each stretched word holds opened (OPENS), and where the time it is held
+    goes: {place in the units: (its word, share)}, the first of a word's the start of what is held. `held` is
+    {source: which of its vowels, from 0}, its last where it has fewer."""
+    vowels: dict = {}
+    for u, (ksym, src, at) in enumerate(units):
+        if src in held and ksym not in _LENGTHENS and any(symbols[j][0] in _VOWELS for j in at):
+            runs = vowels.setdefault(src, [])
+            if not runs or units[runs[-1]][2] != at:
+                runs.append(u)
+    of = {runs[min(max(int(held[src]), 0), len(runs) - 1)]: src for src, runs in vowels.items()}
+    out: list = []
+    shares: dict = {}
+    for u, (ksym, src, at) in enumerate(units):
+        if u in of and ksym in OPENS:
+            first, share = OPENS[ksym]
+            shares[len(out)] = (src, 1.0 - share)
+            out.append((first, src, at))
+            shares[len(out)] = (src, share)
+        elif u in of:
+            shares[len(out)] = (src, 1.0)
+        out.append((ksym, src, at))
+    return out, shares
 
 
 def _ends_word(symbols: list, j: int) -> bool:
@@ -1155,12 +1209,13 @@ class KokoroBackend(PiperBackend):
         return [home / MODEL, home / "voices" / f"{pack}.bin"]
 
     def _dictionary_reading(self, ipa: str, token: dict) -> str:
-        """eSpeak's reading with the happy vowel misaki's dictionary writes (`happy_vowels`), from the word's own
-        dictionary reading - none for a word no dictionary holds (`rare`), whose ARPAbet is a guess."""
+        """eSpeak's reading with the happy vowel misaki's dictionary writes (`happy_vowels`) and the secondary stress
+        before the main one (`opening_stress`), from the word's own dictionary reading - none for a word no
+        dictionary holds (`rare`), whose ARPAbet is a guess."""
         arpa = token.get("fallback")
         if not arpa or token.get("rare"):
             return ipa
-        return happy_vowels(ipa, list(arpa))
+        return opening_stress(happy_vowels(ipa, list(arpa)), list(arpa))
 
     def _symbols(self, tokens: list, phonemizer: str, espeak_voice: str = "en-us", voice: str = "") -> list:
         """Piper's, without its lead-in spaces (LEAD_IN_SPACES) or its last word-space: the sentence's own
@@ -1216,7 +1271,8 @@ class KokoroBackend(PiperBackend):
         (`PiperBackend._render_symbols`), on Kokoro's ids: one id a symbol, a pad at each end, no
         blanks between. What the plan is told: a stretch on a source's nucleus, a hold on its final
         rime's consonants and its last vowel floored at HOLD_LEAST (shared with its length mark), the opening vowel
-        floored, the first pad held at its own length (the module's header, THE OPENING), above speed 1.0
+        floored, the onset of a first word alone before a comma floored (LONE_ONSET), the first pad held at its own
+        length (the module's header, THE OPENING), above speed 1.0
         every vowel floored at its frames at speed 1.0 up to VOWEL_LEAST - and no rest (below).
 
         A sentence over MAX_TOKENS is read in pieces cut at a word-space - after a mark where one
@@ -1254,6 +1310,13 @@ class KokoroBackend(PiperBackend):
         open_frames = float(np.ceil(opening * ls / frame_s - 1e-9)) if opening > 0.0 else 0.0
 
         units = kokoro_symbols(symbols, bool(kk["british"]))
+        # the vowels stretched words hold, each diphthong opened first (inflection.py's `held`)
+        holds = {src: m.held_at for src, m in (inflect or {}).items() if m.held > 0.0}
+        units, held_units = _opened(units, symbols, holds) if holds else (units, {})
+        # whether the first word stands alone: the mark of a pause straight after it, and more said after that
+        after_first = [k for k, src, _at in units if k not in (" ", _STRESS, "ˌ") and (src != first or k in _MARK_SYMBOLS)]
+        lone = len(after_first) > 1 and after_first[0] in ",;:"
+        lone_frames = max(1.0, round(LONE_ONSET * ls / frame_s)) if lone and LONE_ONSET > 0.0 else 0.0
 
         def vowel_of_rime(ksym, src, at) -> bool:
             """A unit of the final vowel of a held source: a vowel of its rime, or the length mark."""
@@ -1313,6 +1376,9 @@ class KokoroBackend(PiperBackend):
             if core and src == first and open_frames > 0.0 and not opened and ksym != _STRESS:
                 rest = max(rest, open_frames)
                 opened = True
+            if lone_frames and src == first and ksym not in (" ", _STRESS, "ˌ") and not any(vowel) \
+                    and not any(symbols[j][0] in _VOWELS for j in at):
+                rest = max(rest, lone_frames)
             mk = said_of.get(src)
             if mk is not None:
                 mul *= mk.pace
@@ -1498,7 +1564,8 @@ class KokoroBackend(PiperBackend):
             stress = {w: (ks[0], ks[-1]) for w, ks in cores.items()}
             f0 = energy = None
             marks = inflect
-            if contours is not None and (lanes or any(m.flatten > 0.0 or m.voice or m.range != 1.0 for m in inflect.values())):
+            if contours is not None and (lanes or any(m.flatten > 0.0 or m.voice or m.range != 1.0 or m.held > 0.0
+                                                       for m in inflect.values())):
                 got = self._ran(contours, feeds)
                 names = [o.name for o in contours.get_outputs()]
                 f0, energy = got[names.index("f0_planned")], got[names.index("n_planned")]
@@ -1525,17 +1592,42 @@ class KokoroBackend(PiperBackend):
             lead_steps = int(round(PLAN_LEAD / (frame_s / 2.0)))
             keep = inflection.curve(marks, owners, plan.tolist(), sounds, stress, f0, lead=lead_steps)
             if keep is None:
-                return None
+                if f0 is None or not any(owner[k] in holds for k in range(a, b)):
+                    return None
+                keep = np.ones(int(round(float(plan.sum()))) * 2, np.float32)  # a held vowel's pitch is told, not bent
             # a vowel the plan whispers, voiced where a mark asks (`voice`): the pitch told outright
             vowels = {1 + front + k - a for k in range(a, b) if vowel[k]}
             shaped = inflection.curve(marks, owners, plan.tolist(), sounds, stress, f0, lead=lead_steps, own=False)
             got = inflection.voiced(marks, owners, plan.tolist(), vowels, stress, f0, keep, lead=lead_steps,
                                     shaped=np.ones_like(keep) if shaped is None else shaped)
+            pitch = loudness = None
             if got is not None:
                 pitch, _told, loud = got
+                loudness = inflection.lifted(energy, loud, f0)
+            # the vowels stretched words hold, their pitch and loudness told outright
+            if f0 is not None and any(owner[k] in holds for k in range(a, b)):
+                starts = np.concatenate(([0.0], np.cumsum(plan.astype(np.float64))))
+                spans: dict = {}
+                for k in range(a, b):
+                    if unit_of[k] in held_units:
+                        w = owner[k]
+                        j = 1 + front + k - a
+                        # from its stress mark, which Kokoro plans the vowel's onset on
+                        onset = j - 1 if k > a and owner[k - 1] == w and units[unit_of[k - 1]][0] == _STRESS else j
+                        lo = spans[w][0] if w in spans else int(starts[onset] * 2)
+                        end = j + 1
+                        while end < len(owners) and owners[end] == w and sounds[end] and units[unit_of[a + end - 1 - front]][0] in _SONORANTS:
+                            end += 1
+                        spans[w] = (lo, int(starts[j + 1] * 2), int(starts[end] * 2))
+                planned = np.asarray(f0, dtype=np.float64).ravel()
+                held = inflection.holding(marks, spans, planned, energy if loudness is None else loudness,
+                                          planned * keep if pitch is None else pitch, lead=lead_steps, shaped=shaped,
+                                          plain={w for w, share in held_units.values() if share == 1.0})
+                if held is not None:
+                    pitch, loudness = held
+            if pitch is not None:
                 return {**feeds, "f0_keep": np.zeros(1, np.float32), "f0_set": pitch.reshape(1, -1),
-                        "n_keep": np.zeros(1, np.float32),
-                        "n_set": inflection.lifted(energy, loud, f0).reshape(1, -1)}
+                        "n_keep": np.zeros(1, np.float32), "n_set": loudness.reshape(1, -1)}
             return {**feeds, "f0_keep": keep.reshape(1, -1)}
 
         def read(a: int, b: int, more: list, told=None, lead=()):
@@ -1635,6 +1727,15 @@ class KokoroBackend(PiperBackend):
                     for k in tail:
                         floor[k] = max(floor[k], float(plan[1 + k - a]) + float(round(extra * (1.0 - on_vowel) / len(tail))))
                 fed_floor = True
+            # a stretched word: the vowel it holds, that many heard seconds more in whole frames over its units' shares
+            stretched = [k for k in range(a, b) if unit_of[k] in held_units]
+            if stretched and told_plan:
+                plan = plan_of(a, b)
+                for k in stretched:
+                    w, share = held_units[unit_of[k]]
+                    extra = said_of[w].held * float(params.get("play_ratio", 1.0)) / frame_s * share
+                    floor[k] = max(floor[k], float(plan[1 + k - a]) + float(round(extra)))
+                fed_floor = True
             # a word's last vowel before a comma, semicolon or colon at most PRE_MARK_VOWEL_MOST, a drawn word's aside
             # (all of the vowel: "ɜː" is two ids)
             if told_plan:
@@ -1653,7 +1754,7 @@ class KokoroBackend(PiperBackend):
                         j += 1
                     lax = all(units[unit_of[k]][0] in _LAX for k in rs[-1])
                     inside = any(sound[k] for k in range(j + 1, b))  # a mark that ends the take is its end's
-                    if w not in drawn and not lax and j < b and ids[j] in mid_marks and inside:
+                    if w not in drawn and w not in holds and not lax and j < b and ids[j] in mid_marks and inside:
                         capped.append(rs[-1])
                 if capped:
                     plan = plan_of(a, b)

@@ -5,7 +5,8 @@ class_name PropTools
 ## text, change a part of it, write it whole (the text's own tools, [TextTools]) and RENDER it - the text as it stands built,
 ## photographed from three sides (as its scene dresses it, where it stands in one: [method PropStudio.views]) and measured
 ## ([method PropStudio.adrift]), told what its scene works on it that the text lacks. Standing in a scene that places things, it
-## also LOOKS AT THE SCENE, measured and pictured, and PLACES the prop and the scene's other things there ([method
+## also LOOKS AT THE SCENE with the prop in it as the text stands, measured and pictured (the version kept stands there only where
+## the text cannot, and the answer says so), and PLACES the prop and the scene's other things there ([method
 ## LibraryVersions.apply_places]), which makes no version. It SEARCHES THE LIBRARY ([method ThingLibrary.found]) and LOOKS at a
 ## prop there, pictured and written out, to take from it what the ask wants. The designer sees what it built before it says it is
 ## done.
@@ -60,22 +61,35 @@ static func _live(sc: Dictionary, key: String) -> bool:
 	return sc.get(key) is Callable and (sc[key] as Callable).is_valid()
 
 
-## The text built and pictured; [param args] `at` (seconds of the video, a few) adds a picture posed at each.
-func _render(args: Dictionary = {}) -> Dictionary:
+## The prop as its text stands: `{made, thing}` - as it would be kept ([method ThingLibrary.sanitized]) and its thing as written -
+## or `{error}`, why it builds nothing (`closed` where it is open no more).
+func _now() -> Dictionary:
 	var raw: Variant = text.read_text.call() if text.read_text.is_valid() else null
 	if raw == null:
-		return {"error": reply("closed")}
+		return {"error": reply("closed"), "closed": true}
 	var a := LibraryVersions.answered(String(raw), was.call() if was.is_valid() else {})
 	if a.has("error"):
 		return {"error": reply("unbuilt", {"why": String(a["error"])})}
 	var t: Dictionary = (a["thing"] as Dictionary).duplicate(true)
 	t["name"] = name
 	var made := ThingLibrary.sanitized({"name": name, "thing": t, "materials": a["materials"]})
-	if made.is_empty():
-		return {"error": reply("empty")}
+	return {"made": made, "thing": a["thing"]} if not made.is_empty() else {"error": reply("empty")}
+
+
+## What scene [param sc] works on prop [param thing] that it lacks.
+static func _lacks(sc: Dictionary, thing: Dictionary) -> PackedStringArray:
+	return (sc["lacks"] as Callable).call(thing) if _live(sc, "lacks") else PackedStringArray()
+
+
+## The text built and pictured; [param args] `at` (seconds of the video, a few) adds a picture posed at each.
+func _render(args: Dictionary = {}) -> Dictionary:
+	var now := _now()
+	if now.has("error"):
+		return now
+	var made: Dictionary = now["made"]
 	var sc := _scene_now()
-	var lacks: PackedStringArray = (sc["lacks"] as Callable).call(made["thing"]) if _live(sc, "lacks") else PackedStringArray()
-	var wears := String(sc.get("wears", ""))
+	var lacks := _lacks(sc, made["thing"])
+	var wears := String((sc["wears"] as Callable).call(made["thing"])) if _live(sc, "wears") else ""
 	var needs := String(sc.get("needs", ""))
 	var words := {"has_wears": not wears.is_empty(), "wears": wears, "has_needs": not needs.is_empty(), "needs": needs,
 		"has_lacks": not lacks.is_empty(), "lacks": ", ".join(lacks), "has_adrift": false, "adrift": ""}
@@ -91,18 +105,25 @@ func _render(args: Dictionary = {}) -> Dictionary:
 		else await PropStudio.views(made["thing"], made["materials"], h, dir.path_join("draft"), Callable(), false, at)
 	words["at"] = ", ".join(PackedStringArray(at.map(func(t: Variant) -> String: return str(snappedf(float(t), 0.1)))))
 	words["has_at"] = not at.is_empty() and not pics.is_empty()
-	var adrift := Props.left_out(a["thing"])
+	var adrift := Props.left_out(now["thing"])
 	adrift.append_array(await PropStudio.adrift(made["thing"], made["materials"], h))
 	words["has_adrift"] = not adrift.is_empty()
 	words["adrift"] = "\n".join(PackedStringArray(Array(adrift).map(func(l: String) -> String: return "- " + l)))
 	return {"text": reply("pictured", words), "images": _images(pics)}
 
 
+## The scene with the prop in it as its text stands; as it was last kept where the text builds nothing or lacks what the scene
+## works, which the answer says.
 func _scene() -> Dictionary:
 	var sc := _scene_now()
 	if not _live(sc, "look"):
 		return {"error": reply("no_scene")}
-	var seen: Dictionary = await (sc["look"] as Callable).call(dir.path_join("scene"))
+	var now := _now()
+	if bool(now.get("closed", false)):
+		return now
+	var made: Dictionary = now.get("made", {})
+	var seen: Dictionary = await (sc["look"] as Callable).call(dir.path_join("scene"),
+		{"name": name, "thing": made["thing"], "materials": made["materials"]} if not made.is_empty() else {})
 	if String(seen.get("report", "")).is_empty():
 		return {"error": reply("no_scene")}
 	var fields: Array = []
@@ -113,14 +134,17 @@ func _scene() -> Dictionary:
 		fields.append({"key": String(k), "blurb": String(f["blurb"]), "ranged": ranged, "toggle": toggle,
 			"other": not ranged and not toggle, "min": str(f.get("min", "")), "max": str(f.get("max", "")),
 			"type": String(f.get("type", ""))})
-	var roles := say("roles", {"roles": (sc.get("roles", []) as Array).map(func(r: Dictionary) -> Dictionary:
+	var roles := say("roles", {"roles": ((sc["roles"] as Callable).call() as Array if _live(sc, "roles") else []).map(func(r: Dictionary) -> Dictionary:
 		return {"role": String(r["role"]), "label": String(r["label"]), "this": String(r["role"]) == String(sc.get("role", "")),
 			"now": JSON.stringify(r.get("now", {}))})})
 	var views: Array = seen.get("views", []) if seen.get("views") is Array else []
 	var needs := String(sc.get("needs", ""))
 	return {"text": reply("seen", {"pictured": not views.is_empty(), "cameras": bool(sc.get("cameras", false)),
+		"drafted": bool(seen.get("drafted", false)), "unbuilt": String(now.get("error", "")),
+		"has_unbuilt": now.has("error"), "lacks": ", ".join(_lacks(sc, made["thing"])) if not made.is_empty() else "",
 		"report": String(seen.get("report", "")),
-		"now": JSON.stringify(sc.get("now", {})), "roles": roles, "fields": say("fields", {"fields": fields}),
+		"now": JSON.stringify((sc["now"] as Callable).call() if _live(sc, "now") else {}), "roles": roles,
+			"fields": say("fields", {"fields": fields}),
 			"has_needs": not needs.is_empty(),
 		"needs": needs}), "images": _images(views)}
 

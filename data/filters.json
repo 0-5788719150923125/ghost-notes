@@ -1,5 +1,5 @@
 {"label": "Filters",
-	"blurb": "The look the whole picture is put through after the scenes draw (Filters.REGISTRY), in pipeline order, one row a filter: its `uniform` the float of shaders/stage_filter.gdshader its 0..1 amount drives, and its `default` where its dial lands the first time it is switched on (never 1: the top of every range is deliberately too much). The look facet takes each row as a property (data/facets/look.json).",
+	"blurb": "The look the whole picture is put through after the scenes draw (Filters.REGISTRY), in pipeline order, one row a filter: its `uniform` the float of shaders/stage_filter.gdshader its amount drives, its `type` the amount's (0..1 where it names none, `signed` for a dial that goes either way from 0), and its `default` where its dial lands the first time it is switched on (never 1: the top of every range is deliberately too much). The look facet takes each row as a property (data/facets/look.json).",
 	"filters": {
 		"slip": {"label": "Gate slip", "uniform": "u_slip", "default": 0.45,
 			"blurb": "Tearing: now and then a band of the picture jumps sideways for one frame and snaps back, the way a frame that does not seat squarely in a projector's gate is printed offset. The dial is how often and how far."},
@@ -17,5 +17,5 @@
 			"blurb": "Fine noise over the picture, strongest in the midtones and nearly absent in the blacks and the blown highlights, where the emulsion's own noise lives, and it moves at a film's frame rate."},
 		"dust": {"label": "Dust & scratches", "uniform": "u_dust", "default": 0.45,
 			"blurb": "Dirt on the print: specks of dust (mostly dark, some light), the odd curled hair, and now and then a scratch down the frame that holds for a moment and wanders. It changes every film frame, the way dirt on a moving print does."},
-		"vignette": {"label": "Vignette", "uniform": "u_vignette", "default": 0.45,
-			"blurb": "The corners fallen off, as a fast lens does wide open. Measured on the frame's own diagonal, so it is the same shape of falloff on a phone clip as on a widescreen render."}}}
+		"vignette": {"label": "Vignette", "uniform": "u_vignette", "type": "signed", "default": 0.45,
+			"blurb": "The edges fallen off, as a fast lens does wide open: to black above 0, to white below it, the same shape either way. Measured on the frame's own diagonal, so it is the same shape of falloff on a phone clip as on a widescreen render."}}}

@@ -7,6 +7,10 @@ class_name Data
 ## maintainer's note), checks it against its schema, lays its defaults in ([method Schema.filled]) and hands it back read-only;
 ## a problem is an error that names the file and the path inside it ([method problems] says them all).
 ##
+## A field whose schema row says `beside` (a shader body: `"beside": "hook"`) is read from the file of that extension beside
+## the row's own (`data/faces/flip_clock.hook` beside `flip_clock.json`), never written as one string in the JSON: a file with
+## both is a problem. [method parsed] reads any file so (a test's fixture too).
+##
 ## A kind's `why` is what earns it a place in data/ (the rules' "a file earns its place"): `authored` (a person or an agent
 ## makes instances of it), `shared` (another process reads it too) or `catalog` (many instances of one schema).
 ##
@@ -62,10 +66,11 @@ static func read(kind: String, key: String = "", shape: Dictionary = {}) -> Dict
 	var path := path_of(kind, key)
 	_lock.lock()
 	if not _read.has(path):
-		var got := _parse(path)
 		var schema := shape if not shape.is_empty() else schema_of(kind)
-		var said := Schema.problems(got, schema, path.trim_prefix("res://"), catalogs()) if not got.is_empty() \
-			else PackedStringArray(["%s is not there, or is not a map" % path])
+		var got := _parse(path)
+		var said := _beside(path, got, schema)
+		said.append_array(Schema.problems(got, schema, path.trim_prefix("res://"), catalogs()) if not got.is_empty()
+			else PackedStringArray(["%s is not there, or is not a map" % path]))
 		for p: String in said:
 			push_error("Data: " + p)
 		var filled: Variant = Schema.filled(got, schema)
@@ -153,8 +158,37 @@ static func problems() -> PackedStringArray:
 		for key: String in keys(kind):
 			var path := path_of(kind, key)
 			var got := _parse(path)
+			out.append_array(_beside(path, got, shape))
 			out.append_array(Schema.problems(got, shape, path.trim_prefix("res://"), cats) if not got.is_empty()
 				else PackedStringArray(["%s is not there, or is not a map" % path]))
+	return out
+
+
+## The file at [param path], its notes dropped and each field [param shape] reads from beside it filled in (`beside`, the
+## header); {} for a file that is not there or is not a map. Not checked: [method read] checks.
+static func parsed(path: String, shape: Dictionary) -> Dictionary:
+	var got := _parse(path)
+	for p: String in _beside(path, got, shape):
+		push_error("Data: " + p)
+	return got
+
+
+## Each top field of record [param shape] that says `beside` filled into [param got] from the file of that extension beside
+## [param path]; what is wrong (a file holding the field itself as well).
+static func _beside(path: String, got: Dictionary, shape: Dictionary) -> PackedStringArray:
+	var out := PackedStringArray()
+	if got.is_empty():
+		return out
+	var fields: Dictionary = shape.get("fields", {})
+	for k: String in fields:
+		var ext := String((fields[k] as Dictionary).get("beside", ""))
+		var side := path.get_basename() + "." + ext
+		if ext.is_empty() or not FileAccess.file_exists(side):
+			continue
+		if got.has(k):
+			out.append("%s has `%s` and %s beside it: its %s is the file's alone" % [path.trim_prefix("res://"), k,
+				side.get_file(), k])
+		got[k] = FileAccess.get_file_as_string(side)
 	return out
 
 

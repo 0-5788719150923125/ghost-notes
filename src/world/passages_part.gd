@@ -12,12 +12,16 @@ class_name PassagesPart
 ##     BookSection.inner_margin]).
 ##   - WHICH WORDS ARE THE PAGE'S (`book_printed`): the script's words are followed as they are heard ([WordMatch]); those inside
 ##     a reading are the printed words of their verse and light as they are said, the speaker's own are no word of the page.
+##     A word read off the page is never a subtitle as well ([method read_off], [member Subtitles.on_page]).
 ##   - WHERE THE BOOK LIES OPEN (`book_spread_wanted`): at the passage last opened or the word last read, a leaf on or back
-##     where the script turns one by hand.
+##     where the script turns one by hand. Opened at a passage far off, the leaves between go over ([LeafLeap], [member
+##     OpenBook.leap]): its pages are typeset for the passage a frame after the pages open are kept as drawn.
 ##   - HOW THICK IT IS (`book_block`): the whole work's words over the words a page holds are its pages; its leaves, each `sheet`
 ##     thick on a page `page_width` wide, are the block - shared between the two sides by how far through the work it lies open.
 ##   - HOW CLOSE IT IS SEEN (`book_attention`, `book_place`): close on the words read and through the speaker's short asides
 ##     (`aside_words`), the whole desk while their own words run longer.
+##   - WHAT IS TABBED (`tabs`): a flag on each page its script opens ([PageTabs]), stuck from the first frame, lying where
+##     its leaf does - left of the pages open, right of them, or going over with the leaves.
 ##   - WHAT IS MARKED (`book_draw_image`, `book_page_state`): words the script marks are underlined from then on. Nothing else is
 ##     left on the paper: words read are lit as they are said, and the page is clean again after them.
 ##
@@ -47,6 +51,8 @@ const FIELDS := {
 		"blurb": "The most words of the speaker's own, between two readings, that the camera stays close on the page through; past it, it pulls back to the whole desk until the next (0: for any)."},
 	"sheet": {"label": "Leaf", "type": "number", "default": 0.05,
 		"blurb": "How thick one leaf of its paper is, in millimeters (thin paper: 0.04 to 0.06)."},
+	"tabs": {"label": "Page tabs", "type": "toggle", "default": true,
+		"blurb": "A flag stuck on each page its script opens, its end out past the page's head from the first frame: on the left of the pages open for an earlier page, on the right for a later one."},
 }
 
 ## The rules its reader is told ([Rules]).
@@ -79,9 +85,16 @@ var _read_reach := PackedInt32Array()    # ...and the furthest of them read off 
 var _now := -1                           # the script word the voice has reached
 var _read_now := -1                      # ...and the last read off the page by then
 var _said := false                       # ...and whether the word the voice is in has been said to its end
-var _heard_t1 := PackedFloat64Array()    # each word heard -> when it ends
+var _heard_t0 := PackedFloat64Array()    # each word heard -> when it begins
+var _heard_t1 := PackedFloat64Array()    # ...and ends
+var _at := -1                            # the word heard the voice is in
 var _from := -1                          # the script word a reading begun part way starts at ([method _started_at])
 var _win := Vector2i(-1, -1)             # the verses typeset, first and last
+var _open_at := -1                       # the verse the book's block is shared at: the passage open, once its pages are typeset
+var _asked := 0                          # frames the pages open have been asked kept for a leap
+var _tabs := PageTabs.new()              # the flags on the pages its script opens
+var _tabs_of: Array = []                 # ...the reading and the book they were made for
+var _tabbed := true
 var _rows := ""                          # ...as the layout's rows
 var _lay: ColumnsLayout = null
 var _page_words := 0.0                   # the words a page holds, as first typeset
@@ -95,6 +108,8 @@ var _box := {}
 
 func took_parts() -> void:
 	book = format.asked("the_bound_book")
+	if book != null:
+		book.leap = LeafLeap.new()
 	_take_settings()
 	UrlCache.want(_source, _file)
 
@@ -114,14 +129,37 @@ func _take_settings() -> void:
 	_sheet = float(setting("sheet"))
 	_aside_words = int(setting("aside_words"))
 	_page_width = float(setting("page_width"))
+	_tabbed = bool(setting("tabs"))
 	_sections.clear()
 
 
 func bind_captions(subs: Variant) -> bool:
 	super.bind_captions(subs)
 	_subs = subs as Object
+	if _subs != null and "on_page" in _subs:
+		_subs.set(&"on_page", read_off)
 	_forget_heard()
 	return false
+
+
+## Whether word [param i] heard is read off the page: it is a verse's, or a word the script has not, heard between two that are.
+func read_off(i: int) -> bool:
+	if _read == null or i < 0:
+		return false
+	if i >= _said_at.size():
+		_follow()        # (a word just heard, asked of before this frame's own advance)
+	if i >= _said_at.size():
+		return false
+	var j := _reach[i]
+	if j < 0 or _read.verse_of[j] < 0:
+		return false
+	return _said_at[i] >= 0 or (j + 1 < _read.verse_of.size() and _read.verse_of[j + 1] >= 0)
+
+
+## The subtitles told that which words are the page's has changed.
+func _recut() -> void:
+	if _subs != null and is_instance_valid(_subs) and _subs.has_method(&"recut"):
+		_subs.call(&"recut")
 
 
 func took_document(doc: Dictionary, changed: PackedStringArray) -> void:
@@ -135,6 +173,8 @@ func took_document(doc: Dictionary, changed: PackedStringArray) -> void:
 func release() -> void:
 	super.release()
 	_subs = null
+	_tabs.clear()
+	_tabs_of = []
 	_let_go()
 
 
@@ -156,6 +196,55 @@ func advance(_features: Variant, delta: float, bookend: float) -> void:
 		return
 	_follow()
 	_window()
+
+
+# --- the tabs ---------------------------------------------------------------------------------
+
+func after_advance(_delta: float) -> void:
+	if book == null or book.node == null or _text == null or _read == null or not _tabbed:
+		if not _tabs.tabs.is_empty():
+			_tabs.clear()
+			_tabs_of = []
+		return
+	if _tabs_of != [_read, book.node]:
+		_tabs_of = [_read, book.node]
+		_stick_tabs()
+	_lay_tabs()
+
+
+## A tab on every page the script opens, one where two passages are on one page (the pages reckoned as its pages are numbered,
+## `page_words`): known from the script, so they are there before a word is said.
+func _stick_tabs() -> void:
+	var shares := PackedFloat32Array()
+	var verses := PackedInt32Array()
+	var pages := {}
+	for e in _read.events:
+		var page := int(float(_text.words_before[e.from]) / float(maxi(_folio_words, 1))) if e.from >= 0 else -1
+		if e.verb != "open" or page < 0 or pages.has(page):
+			continue
+		pages[page] = true
+		shares.append(float(_text.words_before[e.from]) / float(maxi(_text.words_total, 1)))
+		verses.append(e.from)
+	_tabs.stand(PageTabs.plan(shares, verses, format.feed.session_seed() if format != null and format.feed != null else 0),
+		book)
+
+
+## Where each tab's leaf lies through the book this frame ([member PageTabs.Tab.at]): as far as its page is through the work
+## ([method OpenBook.stacks]) - a page of the pages typeset, as many pages from the spread open - and the tabs laid there.
+func _lay_tabs() -> void:
+	var block := book_block()
+	var grows := maxf(block.x - book.stack_least * 2.0, 0.0)
+	var open_at := book.stack_least + grows * block.y
+	for tab in _tabs.tabs:
+		var li := _printed(tab.key, 0)
+		tab.on_leaf = false
+		if li < 0:
+			tab.at = book.stack_least + grows * tab.share
+			continue
+		var page := _lay.word_page[li]
+		tab.at = open_at + (float(page - book.spread * 2) - 0.5) * PageTabs.PAGE
+		tab.on_leaf = book.turn_t >= 0.0 and (page == book.spread * 2 + 1 or page == book.turn_to * 2)
+	_tabs.place(book, BookKit.PAGE_H * 0.5)
 
 
 ## The text, once it is fetched: read on a worker and taken as it lands; at once where pictures wait for what is built (a render,
@@ -220,7 +309,10 @@ func _forget_heard() -> void:
 	_read_t0 = PackedFloat64Array()
 	_read_t1 = PackedFloat64Array()
 	_read_at = PackedInt32Array()
+	_heard_t0 = PackedFloat64Array()
 	_heard_t1 = PackedFloat64Array()
+	_at = -1
+	_recut()
 
 
 ## The words heard followed onto the script's as far as they have come, and where the voice is among them.
@@ -238,6 +330,7 @@ func _follow() -> void:
 	_now = -1
 	_read_now = -1
 	_said = false
+	_at = -1
 	if _said_at.is_empty() and from > 0:
 		# ...and before its first word is heard the book lies where it starts, never back at the script's first passage
 		_now = from - 1
@@ -249,6 +342,7 @@ func _follow() -> void:
 	if _said_at.is_empty() or _subs == null or not is_instance_valid(_subs) or not _subs.has_method(&"cursor"):
 		return
 	var at := clampi(int(floor(float(_subs.call(&"cursor")))), 0, _said_at.size() - 1)
+	_at = at
 	_now = _reach[at]
 	_read_now = _read_reach[at]
 	_said = heard_now(_subs, 0.0) >= _heard_t1[at]
@@ -268,6 +362,7 @@ func _follow_on(words: Array) -> void:
 	for i in range(_said_at.size(), words.size()):
 		var got := _match.step(PassageMarks.norm(String((words[i] as Dictionary).get("text", ""))), _read.spoken)
 		_said_at.append(got)
+		_heard_t0.append(float((words[i] as Dictionary).get("t0", 0.0)))
 		_heard_t1.append(float((words[i] as Dictionary).get("t1", 0.0)))
 		_reach.append(maxi(got, _reach[i - 1] if i > 0 else -1))
 		var was := _read_reach[i - 1] if i > 0 else -1
@@ -276,6 +371,7 @@ func _follow_on(words: Array) -> void:
 			_read_t0.append(float((words[i] as Dictionary).get("t0", 0.0)))
 			_read_t1.append(float((words[i] as Dictionary).get("t1", 0.0)))
 			_read_at.append(got)
+	_recut()
 
 
 ## Whether a mark with [param at] words said before it has been reached: as the word before it is said - and where that word is
@@ -286,17 +382,40 @@ func _reached(at: int) -> bool:
 	return at == _now + 1 and (_said or _now < 0 or _read.verse_of[_now] < 0)
 
 
-## Where the book lies open: `[verse, word, script word]` - the passage last opened or read from by now, or the word last read
-## where that is later; the script's first passage before any; [] where it names none.
+## How long before the words after it a passage is opened (seconds): what the leaves between take to go over ([LeafLeap]).
+const OPEN_LEAD := 2.0
+
+
+## Whether a passage opened with [param at] words said before it is opened ahead of them: the word after it is heard within
+## [constant OPEN_LEAD], and no word before it is still to be read off the page. From the words handed so far: a voice heard
+## only as it speaks opens it as the word before is said ([method _reached]).
+func _opens_ahead(at: int) -> bool:
+	if _at < 0 or (_now >= 0 and not _said and _read.verse_of[_now] >= 0):
+		return false
+	var now := heard_now(_subs, 0.0)
+	for k in range(_at + 1, _said_at.size()):
+		if _heard_t0[k] - now > OPEN_LEAD:
+			return false
+		var j := _said_at[k]
+		if j >= at:
+			return true
+		if j >= 0 and _read.verse_of[j] >= 0:
+			return false
+	return false
+
+
+## Where the book lies open: `[verse, word, script word]` - the passage last opened ([method _opens_ahead]) or read from by
+## now, or the word last read where that is later; the script's first passage before any; [] where it names none.
 func _focus() -> Array:
 	var out: Array = []
 	for e in _read.events:
 		var verb := e.verb
 		if verb != "open" and verb != "read":
 			continue
-		if _reached(e.at) or out.is_empty():
+		var here := _reached(e.at) or (verb == "open" and _opens_ahead(e.at))
+		if here or out.is_empty():
 			out = [e.from, 0, e.at]
-		if not _reached(e.at):
+		if not here:
 			break
 	if _read_now >= 0 and (out.is_empty() or _read_now >= int(out[2])):
 		out = [_read.verse_of[_read_now], _read.word_of[_read_now], _read_now]
@@ -310,10 +429,35 @@ func _window() -> void:
 		return
 	var sec := section_of(int(focus[0]))
 	if sec == _win:
+		_open_at = int(focus[0])
 		return
+	if _leaps_first():
+		return
+	_asked = 0
+	_open_at = int(focus[0])
 	_win = sec
 	_rows = rows_of(_text, _names, sec, _folio_words,
 		BookSection.inner_margin(pages_of(_text.words_total, float(_folio_words)), _page_width) * BookLayout.PAGE.x)
+
+
+## Whether another section's pages wait to be typeset: for a leaf still turning or a leap under way, and a frame for the
+## pages open to be kept as drawn, so the leaves between go over them ([LeafLeap]). Never where the book has no leap to make
+## (it is shut, nothing is typeset yet), nor past [constant ASKED_MOST] frames unanswered.
+func _leaps_first() -> bool:
+	var leap := book.leap if book != null else null
+	if leap == null or _win.x < 0 or _lay == null or book.open < 1.0 or leap.held or _asked >= ASKED_MOST:
+		return false
+	if leap.running() or leap.fanning or book.turn_t >= 0.0:
+		return true
+	_asked += 1
+	leap.asked = true
+	var now := heard_now(_subs, 0.0)
+	var k := _read_t0.bsearch(now, false)
+	leap.within = _read_t0[k] - now if k < _read_t0.size() else INF
+	return true
+
+
+const ASKED_MOST := 4
 
 
 ## The section verse [param v] is typeset in: whole chapters of its book, cut from the book's first into runs of about
@@ -379,7 +523,8 @@ func book_typeset(lay: BookLayout) -> void:
 	# (measured once: a block that changed its thickness with the section typeset would be seen to)
 	if _lay != null and _page_words <= 0.0 and _lay.words_a_page() > 0.0:
 		_page_words = _lay.words_a_page()
-	# (other pages lie in the book now: it lies open at its passage at once, no leaf of the pages before left turning)
+	# (other pages lie in the book now: it lies open at its passage, no leaf of the pages before left turning - the bound book
+	# takes the leaves between over to it where it may)
 	if book != null and _lay != null:
 		book.turn_t = -1.0
 		book.turning_back = false
@@ -435,12 +580,14 @@ const LOOK_EASE := 2.5
 func book_attention() -> float:
 	if _read == null or _lay == null or book == null:
 		return 0.0
+	if book.leap != null and book.leap.busy():
+		return 0.0                  # leaves going over: the whole book is the subject
 	var now := heard_now(_subs, 0.0)
 	var k := _read_t0.bsearch(now, false)
 	var here := _read_now >= 0 and _shown(_read_now)
 	var since := maxf(now - _read_t1[k - 1], 0.0) if k > 0 and here else INF
 	var until := _read_t0[k] - now if k < _read_t0.size() and _shown(_read_at[k]) else INF
-	# the next word read past a leaf: it lifts for it a turn's lead before (a passage typeset apart is opened with none)
+	# the next word read past a leaf: it lifts for it a turn's lead before - and the leaves go over to a passage opened elsewhere
 	var lead := float(format.asked("book_turn_lead", [], BookKit.TURN_LEAD)) if format != null else BookKit.TURN_LEAD
 	var leaves := INF
 	while k < _read_t0.size() and _read_t0[k] - now < lead + LOOK_EASE:
@@ -448,8 +595,36 @@ func book_attention() -> float:
 			leaves = _read_t0[k] - lead - now
 			break
 		k += 1
+	leaves = minf(leaves, _open_due(now))
 	var next := _aside_end(_read, _read_now, _aside_words) if _read_now >= 0 else -1
 	return attention(since, until, next >= 0 and (here or (next < _read.verse_of.size() and _shown(next))), leaves)
+
+
+## How long before the leaves go over the framing is out to the whole book (seconds): what a lazy camera takes to follow it.
+const OUT_AHEAD := 1.0
+
+
+## How long until the framing is out for the leaves going over to the next passage opened elsewhere (seconds from [param now],
+## INF where none is known to come within the time it takes to pull out): [constant OUT_AHEAD] before they go, [constant
+## OPEN_LEAD] before the word after its mark - from the words handed so far.
+func _open_due(now: float) -> float:
+	var next: PassageMarks.Event = null
+	for e in _read.events:
+		if e.verb == "open" and e.at > _now and not _reached(e.at):
+			next = e
+			break
+	if next == null or next.from < 0:
+		return INF
+	var li := _printed(next.from, 0)
+	if li >= 0 and _lay.word_page[li] / 2 == book.spread:
+		return INF
+	for k in range(maxi(_at + 1, 0), _said_at.size()):
+		var due := _heard_t0[k] - OPEN_LEAD - OUT_AHEAD - now
+		if due > LOOK_EASE:
+			return INF
+		if _said_at[k] >= next.at:
+			return maxf(due, 0.0)
+	return INF
 
 
 ## [method book_attention] from how long ago a word on these pages was last read ([param since]), how long until the next is
@@ -489,8 +664,9 @@ func book_place() -> int:
 func book_block() -> Vector2:
 	if _text == null or _text.words_total <= 0:
 		return Vector2.ZERO
-	var focus := _focus() if _read != null else []
-	var through := float(_text.words_before[int(focus[0])]) / float(_text.words_total) if not focus.is_empty() else 0.5
+	var through := 0.5
+	if _open_at >= 0 and _open_at < _text.words_before.size():
+		through = float(_text.words_before[_open_at]) / float(_text.words_total)
 	return Vector2(thickness(_text.words_total, _page_words if _page_words > 0.0 else float(_folio_words), _sheet, _page_width),
 		through)
 

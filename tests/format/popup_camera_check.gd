@@ -220,7 +220,7 @@ func _own_shadows(format: Format) -> void:
 ## nothing dresses the desk again while nothing about it changed (control: the light let go, its candles are gone).
 func _kept_lit(format: Format) -> void:
 	var pp := format.part_by("popup") as PopupPart
-	var lit := func() -> bool: return pp._desk.light._root != null and is_instance_valid(pp._desk.light._root)
+	var lit := func() -> bool: return pp._desk.light.candles() > 0 and is_instance_valid(pp._desk.light.flames.root)
 	var before: bool = lit.call()
 	format.release()
 	var after: bool = lit.call()
@@ -273,6 +273,9 @@ func _show(doc: String, frame: String, how: String) -> Dictionary:
 	var subs: Subtitles = preload("res://src/show/subtitles.gd").new()
 	subs.words = _timeline(doc, SHORT_INTRO if broken else INTRO)
 	subs.document = {"source": doc, "inks": {}, "popup": DESIGN}
+	# (a candle on the desk for [method _kept_lit]; a document's `parts` reads the settings broken above again)
+	if not broken:
+		subs.document["parts"] = {"desk_look": {"things": ["pillar"]}}
 	add_child(subs)
 	subs.set_process(false)
 	format.bind_captions(subs)

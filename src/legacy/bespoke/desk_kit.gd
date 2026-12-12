@@ -18,6 +18,4 @@ static func shine_lamp(lamp: SpotLight3D, candles: DeskLight, look: Dictionary, 
 	if look.is_empty() or lamp == null:
 		return
 	lamp.visible = false
-	candles.shares = env["lights"]
-	candles.flickers = env.get("flicker", {})
-	candles.blow(env)
+	candles.flames.tune(env)

@@ -153,11 +153,9 @@ func advance(_features: Variant, delta: float, bookend: float) -> void:
 
 
 func _reset_map() -> void:
-	pages.map = PackedInt32Array()
+	pages.follow_again()
 	_seen = -1
 	_match.reset(0)
-	pages.lay_t = {}
-	pages.lay_t0 = {}
 
 
 # --- the text ------------------------------------------------------------------

@@ -1008,6 +1008,10 @@ static func plan(text: String, spec: Spec, events: Array = []) -> Array:
 					reduce = 0.6
 					semis = -2.0 + (0.0 if RAW_MODE else field.sample("f0", t_cursor) * 0.3)
 					dur *= 1.5
+				# a stretched word's held vowel ([Stretched]), as long as its letters say
+				var held: Dictionary = w.get("held", {})
+				if is_vowel and not held.is_empty() and Phonemes.vowel_at(w.phones, int(held["vowel"])) == pi:
+					dur += float(held["sec"])
 				t_cursor += dur
 				wsegs.append({
 					"p": p, "dur": dur, "word": wi, "sentence": si,

@@ -27,7 +27,7 @@ const FIELDS := {
 	"actor.hue": {"label": "Hue", "blurb": "An actor's color around the wheel, 0-1 (its `actor` names which).", "kind": "num"},
 	"actor.fade": {"label": "Shown", "blurb": "How far an actor is shown, 0 hidden to 1 (its `actor` names which).",
 		"kind": "num"},
-	"look": {"label": "The Look", "blurb": "A filter's dial over the whole picture, 0 off to 1 (its `filter` names which of the Look's filters). From its first key on, the Look card's own setting is overruled.", "kind": "num"},
+	"look": {"label": "The Look", "blurb": "A filter's dial over the whole picture, 0 off to 1, the vignette's also down to -1 for a white one (its `filter` names which of the Look's filters). From its first key on, the Look card's own setting is overruled.", "kind": "num"},
 }
 const EASES := {
 	"ramp": {"label": "Ramp", "blurb": "Arrives at its moment, eased in over the seconds before it."},

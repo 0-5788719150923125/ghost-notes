@@ -260,12 +260,21 @@ const REGISTRY := {
 	"say": {
 		"label": "Say as",
 		"group": "pronunciation",
-		"blurb": "How words are said, in ARPAbet (a vowel's stress its digit), wherever they come in the note - each still shown as written. For a name every voice gets wrong. IPA between slashes after it (`Gödel = G ER1 D AH0 L /ɡˈøːdl̩/`) is what a neural voice says instead, for a sound ARPAbet cannot spell.",
+		"blurb": "How words are said, in ARPAbet (a vowel's stress its digit), wherever they come in the note - each still shown as written. For a name every voice gets wrong; a stretched spelling (sooo) needs none. IPA between slashes after it (`Gödel = G ER1 D AH0 L /ɡˈøːdl̩/`) is what a neural voice says instead, for a sound ARPAbet cannot spell.",
 		"before": "<!-- say: ", "fill": "Io-A = AY1 OW0 EY1", "after": " -->", "line": "own",
 		"modes": ["generative", "table", "song"],
-		"blurbs": {"table": "How words are said in every episode of the show, in ARPAbet (a vowel's stress its digit; `Heeeey = HH EY1; bae = B EY1`), on a line of its own. In the brief it holds for every episode of the show, and no writer has to do anything: they go on spelling the word as it reads. In an episode's script it holds for that episode, wherever in the script it stands. The voice says each word so wherever it comes, its plural and possessive too, and the subtitles show it as written. For a word the voice gets wrong. IPA between slashes after it is what a neural voice says instead, for a sound ARPAbet cannot spell.",
+		"blurbs": {"table": "How words are said in every episode of the show, in ARPAbet (a vowel's stress its digit; `Io-A = AY1 OW0 EY1; bae = B EY1`), on a line of its own. In the brief it holds for every episode of the show, and no writer has to do anything: they go on spelling the word as it reads. In an episode's script it holds for that episode, wherever in the script it stands. The voice says each word so wherever it comes, its plural and possessive too, and the subtitles show it as written. For a word the voice gets wrong, never one spelled stretched (sooo, Heeeey): that is said as its plain word and held by itself. IPA between slashes after it is what a neural voice says instead, for a sound ARPAbet cannot spell.",
 			"song": "How a word is sung, in ARPAbet (a vowel's stress its digit), wherever it comes in the song - still shown as written; its syllables and stress are the ones the tune is set to. IPA between slashes after it is what the voice sings instead, for a sound ARPAbet cannot spell."},
 		"pattern": Manuscript.SAY,
+	},
+	"stretched": {
+		"label": "Stretched word",
+		"group": "pronunciation",
+		"blurb": "A word spelled with a letter three times or more in a row is held on that vowel, and the more letters, the longer the hold: sooo a short one, sooooooo a long one. It is said as its plain word (sooo is so, guuuys is guys) and shown as it is spelled, so it needs no pronunciation of its own.",
+		"before": "", "fill": "sooo", "after": "", "line": "",
+		"modes": ["generative", "table"],
+		"blurbs": {"table": "In a line the brief gives the host to say word for word, a word spelled with a letter three times or more in a row is held on that vowel, and the more letters, the longer the hold: Heeey a short one, Heeeeeeey a long one. It is said as its plain word and shown as it is spelled, so it needs no `say:` mark."},
+		"pattern": "(?i)\\b(?=[a-z']*[aeiouy])(?=[a-z']*([a-z])\\1\\1)[a-z']+\\b",
 	},
 	"letter": {
 		"label": "Letter",

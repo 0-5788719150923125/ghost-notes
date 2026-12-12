@@ -194,7 +194,8 @@ func _check_monochrome() -> void:
 
 ## The vignette comes in from every edge: an oval fitted to the frame, so the top and the side move alike
 ## at a low setting, the corners most, the center not at all (a circular lens on 16:9 puts the mid-left
-## 0.87 of the way to a corner and the mid-top 0.49). It is dark, not a gray veil. Roundness is not gated.
+## 0.87 of the way to a corner and the mid-top 0.49). It is dark, not a gray veil. Roundness is not gated. Under 0 it goes to
+## white by exactly as much at every pixel.
 func _check_vignette() -> void:
 	var low := await _render({"vignette": 0.3})
 	var left := _fall(low, Rect2i(0, H / 2 - 12, 12, 24))
@@ -229,6 +230,24 @@ func _check_vignette() -> void:
 		_ok(f > 0.45,
 			"at full strength the %s EDGE fell by only %.3f - the vignette is still only "
 			% [name, f] + "covering the corners")
+
+	# black leaves p(1 - f) of a pixel p and white leaves p(1 - f) + f, so the two differ by the fall f in every channel
+	for a: float in [0.3, 1.0]:
+		var black := await _render({"vignette": a})
+		var white := await _render({"vignette": -a})
+		var worst := 0.0
+		var most := 0.0
+		for y in range(0, H, 4):
+			for x in range(0, W, 4):
+				var p := _plain.get_pixel(x, y)
+				var b := black.get_pixel(x, y)
+				var w := white.get_pixel(x, y)
+				for ch in 3:
+					var fell: float = w[ch] - b[ch]
+					most = maxf(most, fell)
+					worst = maxf(worst, absf(b[ch] - p[ch] * (1.0 - fell)))
+		_ok(most > 0.6, "a vignette of %.1f and its white twin are only %.3f apart at most" % [a, most])
+		_ok(worst < 0.012, "the white vignette at %.1f is another shape than the black: %.3f out" % [a, worst])
 
 
 ## The gate slip is its own filter (not the top of the Grain dial). Held: the slip fires on some film

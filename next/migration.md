@@ -314,9 +314,9 @@ member that owns what it makes, or stays and is named in the report's Left.
 - [x] **D3 - `TextGrid`** (design). Needs D1. From `terminal_program.gd` (1,125; pure already): a grid of letters played
   from a list of events (print, type at a pace, clear, swap a region), its regions rows. It names no terminal. Second
   thing: a fixture screen that is not a terminal (a pager's two lines).
-- [ ] **D3b - a face's body in its own file** (mechanical; before D4 adds faces). `data/faces/flip_clock.json` holds a 36-line
-  hook body in one string: it moves to `data/faces/flip_clock.hook` beside its rows (`Faces.SCHEMA`'s `drawn` says
-  `"beside": "hook"`; `Data` fills the field from the file and refuses a face that has both). Inside an artifact the app
+- [x] **D3b - a face's body in its own file** (mechanical). A face's hook body is `data/faces/NAME.hook` beside its rows
+  (`Faces.SCHEMA`'s `drawn` says `"beside": "hook"`; `Data` fills the field from the file, `Data.parsed` a fixture, and a file
+  holding both is a problem), never one string in the JSON. Inside an artifact the app
   writes (a prop's `code`, a kept ornament) a body stays a field (dist/migration_reports/FABLE-bends.md, part 2).
 - [ ] **D4 - the screens**, smallest first, a script a run. Needs D2 and D3: `screen_plays` (250; moved to
   `world/` by the old gate, to be cut down to `NestedShow` and `ScreenFilm` with its lookup as rows), `printer_part`

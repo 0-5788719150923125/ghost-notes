@@ -101,11 +101,11 @@ func dress(format: Format, rows: Dictionary, env: Dictionary, desk: int) -> void
 	format.asked("generate", [{"look": look, "seed": seed, "face": LegalPad.DESK_Y}])
 
 
-## The desk's set has stood ([param on], [SetPart]) under [param root]: the room's light and the candles that burn on it, the flat
+## The desk's set has stood ([param on], [SetPart]) under [param root]: the room's light and everything that burns on it, the flat
 ## fill only where the look's light writes no room (never where the Environment has no light), each at its share, and what casts
 ## a candle's shadow cut fine enough for its paraboloids ([ShadowCasters]).
 func stood(on: Dictionary, root: Node3D) -> void:
-	_lit = (on.get("generated", {}) as Dictionary).get("lit", [])
+	_lit = on.get("burning", [])
 	light.build(look, _lit, seed)
 	_fill.visible = not light.lights_room() and not DeskLook.unlit(look)
 	shine()

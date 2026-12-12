@@ -106,6 +106,19 @@ func _look() -> void:
 		"a filter moved off 0 is on and written (%s)" % [card.capture()])
 	store.set_value(Things.NOTE, "look", "noir", 0.0)
 	_ok(not card.capture().has("noir") and Director.filter_amount("noir") == 0.0, "a filter at 0 is off and unwritten")
+	# a signed dial goes either way from 0, and a fraction does not (the control)
+	store.set_value(Things.NOTE, "look", "vignette", -0.4)
+	_ok(is_equal_approx(float(card.capture().get("vignette", 0.0)), -0.4)
+		and is_equal_approx(Director.filter_amount("vignette"), -0.4)
+		and card._summary.text == "Vignette -40%"
+			and is_equal_approx(float(Filters.from_args(["--filter", "vignette=-0.4"])["vignette"]), -0.4),
+		"a vignette under 0 is kept, played and said (%s, %s)" % [card.capture(), card._summary.text])
+	var least := func(p: String) -> float:
+		return ((card._form._row_of[p] as Node).find_children("*", "HSlider", true, false)[0] as HSlider).min_value
+	_ok(float(least.call("vignette")) == -1.0 and float(least.call("noir")) == 0.0
+		and Filters.sanitize({"vignette": -3.0, "noir": -0.4}) == {"vignette": -1.0},
+		"its dial runs from -1, and control: another filter's from 0, under which it is off")
+	store.set_value(Things.NOTE, "look", "vignette", 0.0)
 	store.set_value(Things.NOTE, "look", "agx_contrast", 1.0)
 	_ok(not card.capture().has("agx_contrast"), "control: an adjustment is unwritten at its default")
 
@@ -218,7 +231,7 @@ func _camera() -> void:
 
 
 ## What of [param props] (a look facet's properties) is not the registries' own, "" where all is: the filters in pipeline order,
-## each a fraction off at 0 with its row's label, default and blurb; the tonemapper, whose default is the registry's; each
+## each off at 0 with its row's type, label and blurb; the tonemapper, whose default is the registry's; each
 ## tonemapper's adjustments, every field its row's, shown while it is chosen; the subtitles.
 func _not_registries(props: Dictionary) -> String:
 	var keys: Array = Filters.REGISTRY.keys() + ["tonemap"]
@@ -230,7 +243,7 @@ func _not_registries(props: Dictionary) -> String:
 	for k: String in Filters.REGISTRY:
 		var row: Dictionary = props[k]
 		var reg: Dictionary = Filters.REGISTRY[k]
-		if row.get("type") != "fraction" or row.has("unset") or row.get("label") != reg["label"] \
+		if row.get("type") != reg["type"] or row.has("unset") or row.get("label") != reg["label"] \
 				or row.get("default") != 0.0 or not String(row.get("blurb", "")).begins_with(String(reg["blurb"])):
 			return "%s is %s" % [k, row]
 	for tm: String in Tonemaps.REGISTRY:

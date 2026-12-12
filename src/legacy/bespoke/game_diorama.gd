@@ -356,7 +356,9 @@ func build(breathe := Callable()) -> Node3D:
 		if (safe["things"] as Array).is_empty():
 			continue
 		var b := Props.build((safe["things"] as Array)[0], safe["materials"], hash([seed_value, String(d["name"]), "place"]))
-		places[String(d["name"])] = {"node": b["node"], "size": b["size"], "at": Vector2(d["at"][0], d["at"][1]),
+		# (its rig: what brings its own lights on, [PropRig])
+		places[String(d["name"])] = {"rig": PropRig.new(b), "node": b["node"], "size": b["size"],
+			"at": Vector2(d["at"][0], d["at"][1]),
 			"turn": float(d["turn"])}
 	_heights(breathe)
 	root.add_child(_ground_mesh())

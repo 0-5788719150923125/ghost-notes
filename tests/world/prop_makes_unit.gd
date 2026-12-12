@@ -7,6 +7,8 @@ extends "res://tests/unit_ok_case.gd"
 ##   the role's own);
 ## - a kept make lacking what the role works on - a face the scene shows something on - never plays it (control: the same make
 ##   plays a role that asks for no face);
+## - a draft of a kept prop ([method PropMakes.drafting]) plays every key that prop plays, the words it was asked for in kept
+##   (control: another prop's key plays what it did), the makes handed unchanged and the library's own untouched;
 ## - a role no row has plays nothing;
 ## - a role's needs name a part by its whole name, spaces and all (control: the legal pad without its `sheet 10` misses it).
 ##
@@ -41,6 +43,17 @@ func _init() -> void:
 		"a kept make with no screen never plays the terminal: the terminal's own does (%s)"
 			% str(PropMakes.missing("terminal", ThingLibrary.read(kept)["thing"])))
 	_ok(PropMakes.fits("mug", ThingLibrary.read(kept)["thing"]), "the control: the same make plays a role that asks for no face")
+	var tall: Dictionary = CUP.duplicate(true)
+	((tall["parts"] as Array)[0] as Dictionary)["profile"] = [[0, 0], [3, 0], [3, 12], [0, 12]]
+	var makes := {"mug": {"kept": kept, "asked": "a cup"}, "desk_thing": {"kept": kept}, "desk_thing_2": {"kept": "a jar"}}
+	var was := makes.duplicate(true)
+	var drafted := PropMakes.drafting(makes, "mug", {"name": kept, "thing": tall, "materials": CLAY})
+	var told := [PropMakes.spec("mug", drafted["mug"], 1), PropMakes.spec("desk_thing", drafted["desk_thing"], 1)].map(
+		func(s: Dictionary) -> bool: return str((s.get("thing", {}) as Dictionary).get("parts")) == str(tall["parts"]))
+	_ok(told == [true, true] and String((drafted["mug"] as Dictionary)["asked"]) == "a cup"
+		and drafted["desk_thing_2"] == makes["desk_thing_2"] and makes == was
+		and str(PropMakes.spec("mug", makes["mug"], 1)) == str(as_mug),
+		"a draft plays every key its prop plays, the control another's none, and nothing is kept of it (%s)" % str(told))
 	_ok(PropMakes.spec("no such role", {}, 1).is_empty(), "a role no row has plays nothing")
 	var pad: Dictionary = PropMakes.own_of("legal_pad")["thing"]
 	var torn: Dictionary = pad.duplicate(true)
