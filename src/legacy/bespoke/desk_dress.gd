@@ -4,8 +4,8 @@ class_name DeskDress
 ## DeskDress - a desk dressed round what a format shows on it (a pop-up book open on it, a tablet lying on it): its look drawn
 ## from its number and what the note chose for it ([DeskLook]), its top and the things on it stood by the format's set (its `desk`
 ## generator, [SetPart], asked through the format's `generate`, which lights what burns on it), and what is round it, its room's
-## light with it, dressed by the format's [EnvironmentPart] (`dress`). The part that shows the thing on the desk holds one and hands it
-## the note's rows and Environment as they change ([method dress]).
+## light with it, dressed by the format's [EnvironmentPart] (`dress`). The part that shows the thing on the desk holds one and
+## hands it the note's rows and Environment as they change ([method dress]).
 ##
 ## Test: tests/format/popup_check.gd, tests/format/tablet_camera_check.gd.
 
@@ -30,8 +30,8 @@ static func number(rows: Dictionary, title: String, salt: String) -> int:
 
 
 ## The desk number [param desk] dressed as [param rows] (the Format card's desk rows, [method DeskLook.picks_of]) and [param env]
-## (the Environment card's block) say for format [param format], once for each change: its top and what lies on it again only where
-## its number or what was chosen for it changed, what is round it and its room's light where the Environment did.
+## (the Environment card's block) say for format [param format], once for each change: its top and what lies on it again only
+## where its number or what was chosen for it changed, what is round it and its room's light where the Environment did.
 func dress(format: Format, rows: Dictionary, env: Dictionary, desk: int) -> void:
 	_told = DeskLook.told_by(format)
 	var picks := DeskLook.picks_of(rows, env, desk, _told)
@@ -56,15 +56,16 @@ func dress(format: Format, rows: Dictionary, env: Dictionary, desk: int) -> void
 	format.asked("generate", [{"look": look, "seed": seed, "face": Pad.page("legal").under}])
 
 
-## What the desk hands its EnvironmentPart: [method inputs_of] its look, seen by [param camera] through [param fov] as they are now.
+## What the desk hands its EnvironmentPart: [method inputs_of] its look, seen by [param camera] through [param fov] as they are
+## now.
 func environment_inputs(camera: Transform3D, fov: float) -> Dictionary:
 	return inputs_of(look, seed, _told, camera, fov, widest, vfov)
 
 
-## What a desk of look [param look] (number [param desk], told [param told]) hands its EnvironmentPart: its top, its mood's light and
-## the room's light it draws, the way through its window, the view [param camera] its air is laid out for and its lens [param fov],
-## where the room's light is laid out - the widest [param wide] it is framed, through [param lens] - and the page it is fitted to.
-## Not `ready` before it has a look.
+## What a desk of look [param look] (number [param desk], told [param told]) hands its EnvironmentPart: its top, its mood's light
+## and the room's light it draws, the way through its window, the view [param camera] its air is laid out for and its lens [param
+## fov], where the room's light is laid out - the widest [param wide] it is framed, through [param lens] - and the page it is
+## fitted to. Not `ready` before it has a look.
 static func inputs_of(look: Dictionary, desk: int, told: Dictionary, camera: Transform3D, fov: float, wide: Dictionary,
 		lens: float) -> Dictionary:
 	var ruled := Pad.page("legal")
@@ -77,7 +78,8 @@ static func inputs_of(look: Dictionary, desk: int, told: Dictionary, camera: Tra
 	out["sun"] = (look.get("light", {}) as Dictionary).get("sun")
 	out["camera"] = camera
 	out["room_stage"] = EnvironmentRig.stage_over(AABB(Vector3(reach.position.x, ruled.under - 0.04, reach.position.y),
-		Vector3(reach.size.x, 0.4, reach.size.y)), Vector3(0.0, ruled.under, 0.0), float(wide["dist"]), float(wide["pitch"]), lens)
+		Vector3(reach.size.x, 0.4, reach.size.y)), Vector3(0.0, ruled.under, 0.0), float(wide["dist"]), float(wide["pitch"]),
+			lens)
 	out["window"] = DeskLook.window_of(desk, told)
 	out["room_hot"] = DeskLook.paper_lum(look)
 	return out

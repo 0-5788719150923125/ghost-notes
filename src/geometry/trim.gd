@@ -1,10 +1,10 @@
 extends RefCounted
 class_name Trim
 
-## Trim - what is printed along an outline, as data (data/trims/, [constant SCHEMA]): the rules of a frame round a picture, brackets
-## at its corners, a vine or a string of beads round a card's edge, a rope round a label. A trim is RUNS drawn in order, each one
-## mark: a line all the way round, a band that tapers, or a small shape set again and again at even steps, a whole number of them
-## round whatever it runs on. Two inks, the sheet's own.
+## Trim - what is printed along an outline, as data (data/trims/, [constant SCHEMA]): the rules of a frame round a picture,
+## brackets at its corners, a vine or a string of beads round a card's edge, a rope round a label. A trim is RUNS drawn in order,
+## each one mark: a line all the way round, a band that tapers, or a small shape set again and again at even steps, a whole number
+## of them round whatever it runs on. Two inks, the sheet's own.
 ##
 ## LENGTHS ARE 560THS OF THE SHEET'S WIDTH, so a trim is one design at every size. A mark's points are `[along, in]`: along the
 ## outline and in from it; a mark that leans has its first axis along its lean, one that stands upright has the sheet's own.
@@ -25,21 +25,30 @@ const RUN := {"type": "record", "fields": {
 	"light": {"type": "fraction", "default": 0.0, "blurb": "How much lighter than that it is."},
 	"wide": {"type": "number", "min": 0.1, "max": 60.0, "default": 1.0, "blurb": "How wide its line is."},
 	"out": {"type": "number", "min": -60.0, "max": 60.0, "default": 0.0, "blurb": "How far outside the outline it runs."},
-	"cut": {"type": "number", "min": 0.0, "max": 120.0, "default": 0.0, "blurb": "How much of a square corner its line cuts off."},
+	"cut": {"type": "number", "min": 0.0, "max": 120.0, "default": 0.0,
+		"blurb": "How much of a square corner its line cuts off."},
 	"points": {"type": "list", "of": POINT, "blurb": "A shape's or a stroke's points, each `[along, in]`."},
 	"size": {"type": "list", "of": {"type": "number", "min": 0.1, "max": 120.0},
 		"blurb": "A leaf's length and width, a disc's radius, a bracket's arm."},
-	"edge": {"type": "number", "min": 0.0, "max": 20.0, "default": 0.0, "blurb": "How wide the line round a shape, a disc or a band is, in ink; 0 none."},
-	"every": {"type": "number", "min": 0.0, "max": 400.0, "default": 0.0, "blurb": "How far apart its marks are; 0: one, where it starts."},
-	"at": {"type": "list", "of": {"type": "number", "min": 0.0, "max": 1.0}, "blurb": "Where in each step a mark stands, shares of it; the step's start, left out."},
-	"nth": {"type": "list", "of": {"type": "count", "max": 60}, "blurb": "`[of, which]`: of that many marks in turn, only this one."},
+	"edge": {"type": "number", "min": 0.0, "max": 20.0, "default": 0.0,
+		"blurb": "How wide the line round a shape, a disc or a band is, in ink; 0 none."},
+	"every": {"type": "number", "min": 0.0, "max": 400.0, "default": 0.0,
+		"blurb": "How far apart its marks are; 0: one, where it starts."},
+	"at": {"type": "list", "of": {"type": "number", "min": 0.0, "max": 1.0},
+		"blurb": "Where in each step a mark stands, shares of it; the step's start, left out."},
+	"nth": {"type": "list", "of": {"type": "count", "max": 60},
+		"blurb": "`[of, which]`: of that many marks in turn, only this one."},
 	"from": {"type": "number", "min": 0.0, "max": 400.0, "default": 0.0, "blurb": "How far past the start it begins."},
 	"to": {"type": "number", "min": 0.0, "max": 400.0, "default": 0.0, "blurb": "How far short of the end it stops."},
-	"side": {"type": "choice", "options": ["in", "out", "both", "turns"], "default": "in", "blurb": "Which side of the outline its marks stand to."},
-	"off": {"type": "list", "of": {"type": "number", "min": -100.0, "max": 100.0}, "blurb": "Where a mark stands from its place, `[along, in]`."},
-	"lean": {"type": "list", "of": {"type": "number", "min": -1.0, "max": 1.0}, "blurb": "Which way a mark points, `[along, in]`; along the outline, left out."},
+	"side": {"type": "choice", "options": ["in", "out", "both", "turns"], "default": "in",
+		"blurb": "Which side of the outline its marks stand to."},
+	"off": {"type": "list", "of": {"type": "number", "min": -100.0, "max": 100.0},
+		"blurb": "Where a mark stands from its place, `[along, in]`."},
+	"lean": {"type": "list", "of": {"type": "number", "min": -1.0, "max": 1.0},
+		"blurb": "Which way a mark points, `[along, in]`; along the outline, left out."},
 	"upright": {"type": "toggle", "default": false, "blurb": "Whether a mark stands upright on the sheet wherever it is."},
-	"swing": {"type": "list", "of": {"type": "number", "min": 0.0, "max": 400.0}, "blurb": "`[how far, every]`: it winds in and out as it goes."},
+	"swing": {"type": "list", "of": {"type": "number", "min": 0.0, "max": 400.0},
+		"blurb": "`[how far, every]`: it winds in and out as it goes."},
 	"taper": {"type": "list", "of": {"type": "number", "min": 0.0, "max": 60.0},
 		"blurb": "`[first, last, how late]`: a band's half width from its start to its end; a mark's points are sized by it."},
 }}
@@ -77,8 +86,8 @@ static func reach(trim: Dictionary) -> float:
 	return most / UNITS
 
 
-## Trim [param trim] drawn on [param ci] along [param outline] (`func(out: float) -> PackedVector2Array`: the outline, so far outside
-## itself), one of its units [param u] pixels, in [param ink] and [param accent].
+## Trim [param trim] drawn on [param ci] along [param outline] (`func(out: float) -> PackedVector2Array`: the outline, so far
+## outside itself), one of its units [param u] pixels, in [param ink] and [param accent].
 static func draw(ci: CanvasItem, trim: Dictionary, outline: Callable, u: float, ink: Color, accent: Color) -> void:
 	for run: Dictionary in trim.get("runs", []):
 		var pts := Outlines.clipped(outline.call(float(run["out"]) * u), float(run["cut"]) * u)
@@ -106,8 +115,8 @@ static func draw(ci: CanvasItem, trim: Dictionary, outline: Callable, u: float, 
 					_mark(ci, run, m, u, color, ink)
 
 
-## Where [param run]'s marks stand along [param way], each its axes and its place (pixels; its axes one unit long, or as long as its
-## `taper` says there).
+## Where [param run]'s marks stand along [param way], each its axes and its place (pixels; its axes one unit long, or as long as
+## its `taper` says there).
 static func marks(run: Dictionary, way: Outlines.Way, u: float) -> Array[Transform2D]:
 	var out: Array[Transform2D] = []
 	var at: Array = run.get("at", [0.0])
@@ -125,7 +134,8 @@ static func marks(run: Dictionary, way: Outlines.Way, u: float) -> Array[Transfo
 		var on := way.at(s)
 		on.origin += on.y * _swung(run, way, s, u)
 		var side := String(run["side"])
-		for way_in: float in ([1.0, -1.0] if side == "both" else [-1.0 if side == "out" or (side == "turns" and k % 2 == 1) else 1.0]):
+		for way_in: float in ([1.0, -1.0] if side == "both"
+			else [-1.0 if side == "out" or (side == "turns" and k % 2 == 1) else 1.0]):
 			var x := on.x
 			var y := on.y * way_in
 			if run.has("lean"):

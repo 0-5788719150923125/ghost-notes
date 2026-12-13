@@ -1,14 +1,14 @@
 extends RefCounted
 class_name TypeColumn
 
-## TypeColumn - printed matter set down a column, as data (data/columns/, [constant SCHEMA]): a booklet's page, the text on the back
-## of a card, a label, a ticket. A column is ROWS set from its top down, each a line of words, a list, a rule, a small shape or the
-## running text, in the fields it is handed by name; a row set at the `foot` goes at its bottom, and the running text takes the
-## room between. EVERYTHING FITS: a line is set as large as its size says or as its width lets it be, the text as large as its
+## TypeColumn - printed matter set down a column, as data (data/columns/, [constant SCHEMA]): a booklet's page, the text on the
+## back of a card, a label, a ticket. A column is ROWS set from its top down, each a line of words, a list, a rule, a small shape
+## or the running text, in the fields it is handed by name; a row set at the `foot` goes at its bottom, and the running text takes
+## the room between. EVERYTHING FITS: a line is set as large as its size says or as its width lets it be, the text as large as its
 ## room lets it be. A row whose words are not there is not set, and takes no room.
 ##
-## Type nobody wrote ([method draw] with `unsaid`) is ruled word by word where the column would set it, its lengths drawn from a seed:
-## the backs of a deck's unread cards, a page seen across a room.
+## Type nobody wrote ([method draw] with `unsaid`) is ruled word by word where the column would set it, its lengths drawn from a
+## seed: the backs of a deck's unread cards, a page seen across a room.
 ##
 ## Lengths are the caller's pixels. Draws on any canvas item, in its `_draw`.
 ##
@@ -27,11 +27,14 @@ const ROW := {"type": "record", "fields": {
 	"ink": {"type": "choice", "options": INKS, "default": "ink", "blurb": "Its color."},
 	"size": {"type": "count", "min": 6, "max": 200, "default": 24, "blurb": "Its type's size, at the most."},
 	"least": {"type": "count", "min": 6, "max": 200, "default": 14, "blurb": "The smallest the running text is set."},
-	"align": {"type": "choice", "options": ["left", "center", "right", "justified"], "default": "left", "blurb": "How it is set across."},
+	"align": {"type": "choice", "options": ["left", "center", "right", "justified"], "default": "left",
+		"blurb": "How it is set across."},
 	"before": {"type": "number", "min": -40.0, "max": 200.0, "default": 0.0, "blurb": "The room over it."},
 	"gap": {"type": "number", "min": -40.0, "max": 200.0, "default": 0.0, "blurb": "The room under it."},
-	"share": {"type": "vec2", "default": [0.0, 1.0], "blurb": "From where to where across the column a rule runs, shares of its width."},
-	"wide": {"type": "number", "min": 0.0, "max": 40.0, "default": 1.0, "blurb": "How heavy a rule or a box's line is; a box of 0 is filled."},
+	"share": {"type": "vec2", "default": [0.0, 1.0],
+		"blurb": "From where to where across the column a rule runs, shares of its width."},
+	"wide": {"type": "number", "min": 0.0, "max": 40.0, "default": 1.0,
+		"blurb": "How heavy a rule or a box's line is; a box of 0 is filled."},
 	"stays": {"type": "toggle", "default": false, "blurb": "Whether what comes next is set from where this one was."},
 	"beside": {"type": "record", "blurb": "Another field on the same line, at its right end.", "fields": {
 		"say": {"type": "key", "required": true, "blurb": "The field."},
@@ -39,12 +42,17 @@ const ROW := {"type": "record", "fields": {
 		"ink": {"type": "choice", "options": INKS, "default": "accent", "blurb": "Its color."}}},
 	"joined": {"type": "text", "blurb": "A list set on one line, with this between its words."},
 	"most": {"type": "count", "min": 1, "max": 40, "default": 12, "blurb": "The most of a list that is set."},
-	"columns": {"type": "count", "min": 1, "max": 4, "default": 1, "blurb": "How many columns a list is set in, filled down the left one first."},
-	"bullet": {"type": "number", "min": 0.0, "max": 20.0, "default": 0.0, "blurb": "The radius of the dot before each of a list."},
-	"capital": {"type": "count", "max": 6, "default": 0, "blurb": "How many lines tall the letter the text opens on is; 0 for none."},
+	"columns": {"type": "count", "min": 1, "max": 4, "default": 1,
+		"blurb": "How many columns a list is set in, filled down the left one first."},
+	"bullet": {"type": "number", "min": 0.0, "max": 20.0, "default": 0.0,
+		"blurb": "The radius of the dot before each of a list."},
+	"capital": {"type": "count", "max": 6, "default": 0,
+		"blurb": "How many lines tall the letter the text opens on is; 0 for none."},
 	"points": {"type": "list", "of": {"type": "vec2"}, "blurb": "A shape's points, from where it stands."},
-	"inset": {"type": "vec2", "default": [0.0, 0.0], "blurb": "How far in from the sheet's edges a box is, at its sides and its ends."},
-	"tall": {"type": "number", "min": 0.0, "max": 4000.0, "default": 0.0, "blurb": "How tall a box is; 0: to the sheet's other end."},
+	"inset": {"type": "vec2", "default": [0.0, 0.0],
+		"blurb": "How far in from the sheet's edges a box is, at its sides and its ends."},
+	"tall": {"type": "number", "min": 0.0, "max": 4000.0, "default": 0.0,
+		"blurb": "How tall a box is; 0: to the sheet's other end."},
 	"round": {"type": "number", "min": 0.0, "max": 60.0, "default": 0.0, "blurb": "How round a box's corners are."},
 	"foot": {"type": "toggle", "default": false, "blurb": "Whether it is set at the column's foot, the last of them lowest."},
 }}
@@ -55,7 +63,8 @@ const SCHEMA := {"type": "record", "fields": {
 	"margins": {"type": "list", "of": {"type": "number", "min": 0.0, "max": 400.0}, "required": true,
 		"blurb": "The room kept at its sides, its top and its bottom."},
 	"rows": {"type": "list", "required": true, "of": ROW, "blurb": "What is set, from the top down."}}}
-## Type nobody wrote: how thick its bars are against the type's size, how strong, and how much of a line a name's and a fact's take.
+## Type nobody wrote: how thick its bars are against the type's size, how strong, and how much of a line a name's and a fact's
+## take.
 const BAR := 0.4
 const BAR_INK := 0.55
 const NAME_LONG := Vector2(0.45, 0.85)
@@ -83,9 +92,9 @@ static func fit(font: Font, text: String, size: int, width: float) -> int:
 	return size
 
 
-## Column [param column] set on sheet [param sheet] of [param ci]: [param say] its fields by name (words, or a list of them), [param faces]
-## its type faces (`title`, `book`, `italic`), [param inks] its colors ([constant INKS]). [param unsaid]: a seed, where nobody
-## wrote it, -1 where it is written.
+## Column [param column] set on sheet [param sheet] of [param ci]: [param say] its fields by name (words, or a list of them),
+## [param faces] its type faces (`title`, `book`, `italic`), [param inks] its colors ([constant INKS]). [param unsaid]: a seed,
+## where nobody wrote it, -1 where it is written.
 static func draw(ci: CanvasItem, column: Dictionary, sheet: Rect2, say: Dictionary, faces: Dictionary, inks: Dictionary,
 		unsaid := -1) -> void:
 	_setting(ci, column, sheet, say, faces, inks, unsaid).run(column["rows"])
@@ -104,7 +113,8 @@ static func _setting(ci: CanvasItem, column: Dictionary, sheet: Rect2, say: Dict
 	var m: Array = column["margins"]
 	c.ci = ci
 	c.sheet = sheet
-	c.room = Rect2(sheet.position + Vector2(float(m[0]), float(m[1])), sheet.size - Vector2(2.0 * float(m[0]), float(m[1]) + float(m[2])))
+	c.room = Rect2(sheet.position + Vector2(float(m[0]), float(m[1])), sheet.size
+		- Vector2(2.0 * float(m[0]), float(m[1]) + float(m[2])))
 	for k: Variant in say:
 		c.say[k] = Array(say[k] as PackedStringArray) if say[k] is PackedStringArray else say[k]
 	c.faces = faces
@@ -183,12 +193,14 @@ class Setting:
 		return inks.get(row["ink"], Color.BLACK)
 
 	## [param text] on one line at [param base], set across [param w] from [param x].
-	func _say(font: Font, x: float, base: float, w: float, text: String, align: HorizontalAlignment, size: int, color: Color) -> void:
+	func _say(font: Font, x: float, base: float, w: float, text: String, align: HorizontalAlignment, size: int,
+		color: Color) -> void:
 		var l := Line.new()
 		var wide := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 		l.text = text
 		l.size = size
-		l.box = Rect2(x + (w - wide) * (0.5 if align == HORIZONTAL_ALIGNMENT_CENTER else (1.0 if align == HORIZONTAL_ALIGNMENT_RIGHT else 0.0)),
+		l.box = Rect2(x + (w - wide)
+			* (0.5 if align == HORIZONTAL_ALIGNMENT_CENTER else (1.0 if align == HORIZONTAL_ALIGNMENT_RIGHT else 0.0)),
 			base - font.get_ascent(size), wide, font.get_height(size))
 		lines.append(l)
 		if ci != null:
@@ -223,7 +235,8 @@ class Setting:
 				var share: Array = row["share"]
 				var at := y + float(row["wide"]) * 0.5
 				if ci != null:
-					ci.draw_line(Vector2(x + w * float(share[0]), at), Vector2(x + w * float(share[1]), at), _ink(row), float(row["wide"]), true)
+					ci.draw_line(Vector2(x + w * float(share[0]), at), Vector2(x + w * float(share[1]), at), _ink(row),
+						float(row["wide"]), true)
 				y += float(row["wide"])
 			"shape":
 				var pts := PackedVector2Array()
@@ -264,7 +277,8 @@ class Setting:
 
 	func _listed(row: Dictionary) -> void:
 		var font: Font = faces[row["face"]]
-		var items := _list(row) if rng == null else PackedStringArray(range(rng.randi_range(2, mini(5, int(row["most"])))).map(str))
+		var items := _list(row) if rng == null \
+			else PackedStringArray(range(rng.randi_range(2, mini(5, int(row["most"])))).map(str))
 		var columns := int(row["columns"]) if items.size() > 1 else 1
 		var down := ceili(float(items.size()) / columns)
 		var wide := room.size.x / columns
@@ -272,7 +286,8 @@ class Setting:
 		var pitch := font.get_height(int(row["size"])) + float(row["gap"])
 		for i in items.size():
 			var size := _size(row, items[i], wide - lead)
-			var at := Vector2(room.position.x + wide * (i / down) + lead, y + pitch * (i % down) + font.get_ascent(int(row["size"])))
+			var at := Vector2(room.position.x + wide * (i / down) + lead, y + pitch * (i % down)
+				+ font.get_ascent(int(row["size"])))
 			if lead > 0.0 and ci != null:
 				ci.draw_circle(at - Vector2(lead - float(row["bullet"]) * 1.5, size * 0.3), float(row["bullet"]), inks["accent"])
 			if rng != null:
@@ -316,20 +331,22 @@ class Setting:
 			TextServer.JUSTIFICATION_KASHIDA | TextServer.JUSTIFICATION_WORD_BOUND | TextServer.JUSTIFICATION_SKIP_LAST_LINE
 				| TextServer.JUSTIFICATION_DO_NOT_SKIP_SINGLE_LINE)
 
-	## [param words] at [param size], the first [param tall_by] lines beside a capital: how tall they are, and, with a capital, how large it
-	## is, the words beside it a line each, and the rest.
+	## [param words] at [param size], the first [param tall_by] lines beside a capital: how tall they are, and, with a capital,
+	## how large it is, the words beside it a line each, and the rest.
 	func _lay(font: Font, words: String, size: int, tall_by: int) -> Laid:
 		var out := Laid.new()
 		out.rest = words
 		if tall_by > 0:
 			out.rest = words.substr(1)
 			out.capital = int(font.get_height(size) * (tall_by + 0.3))
-			var wide: float = room.size.x - (faces["title"] as Font).get_string_size(words.left(1), HORIZONTAL_ALIGNMENT_LEFT, -1, out.capital).x - 12.0
+			var wide: float = room.size.x \
+				- (faces["title"] as Font).get_string_size(words.left(1), HORIZONTAL_ALIGNMENT_LEFT, -1, out.capital).x - 12.0
 			var all := out.rest.split(" ", false)
 			var i := 0
 			for l in tall_by:
 				var line := ""
-				while i < all.size() and font.get_string_size((line + " " + all[i]).strip_edges(), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x <= wide:
+				while i < all.size() \
+					and font.get_string_size((line + " " + all[i]).strip_edges(), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x <= wide:
 					line = (line + " " + all[i]).strip_edges()
 					i += 1
 				out.beside.append(line)
@@ -360,7 +377,8 @@ class Setting:
 			ci.draw_string(font, Vector2(room.position.x + in_by, at), line, HORIZONTAL_ALIGNMENT_LEFT, -1, size, _ink(row))
 			at += high
 		if not laid.rest.is_empty():
-			ci.draw_multiline_string(font, Vector2(room.position.x, at), laid.rest, HORIZONTAL_ALIGNMENT_LEFT, room.size.x, size, -1, _ink(row))
+			ci.draw_multiline_string(font, Vector2(room.position.x, at), laid.rest, HORIZONTAL_ALIGNMENT_LEFT, room.size.x, size,
+				-1, _ink(row))
 
 	## Words nobody wrote, from [param x0] to [param x1] on line [param base].
 	func _bars(x0: float, x1: float, base: float, size: int, color: Color) -> void:

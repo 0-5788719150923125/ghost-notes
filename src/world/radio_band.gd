@@ -5,45 +5,57 @@ class_name RadioBand
 ## ([SignalScope], [method output]), and the band round the dial, a row of a software radio's waterfall ([Waterfall], [method
 ## rows_at]). Which band, through what filter, is a row ([constant SCHEMA], data/bands/).
 ##
-## Drawn from what the receiver sounds ([ReceiverSound]): the band's hiss inside the receiver's filter (bright in its passband, dark
-## past its edges), a storm laid over it - pops as short streaks across the band, the very pops the sound plays, or swells of noise -
-## and a voice that comes in on it as a station: its carrier a line down the middle, keyed up a beat before the first word and down
-## after the last, and the voice's own spectrum mirrored either side of it, read off the heard audio's bands ([AudioFeatures]) only
-## while that voice is speaking. So a voice in the room never reaches it.
+## Drawn from what the receiver sounds ([ReceiverSound]): the band's hiss inside the receiver's filter (bright in its passband,
+## dark past its edges), a storm laid over it - pops as short streaks across the band, the very pops the sound plays, or swells of
+## noise - and a voice that comes in on it as a station: its carrier a line down the middle, keyed up a beat before the first word
+## and down after the last, and the voice's own spectrum mirrored either side of it, read off the heard audio's bands
+## ([AudioFeatures]) only while that voice is speaking. So a voice in the room never reaches it.
 ##
 ## Both are pure functions of their moment and what they are handed: a worker's. With the power down there is neither. Levels are
 ## display decibels, the row's `black` the screen's bottom and `white` its top.
 ##
-## Test: tests/world/radio_band_unit.gd; on a desk's receiver, tests/legacy/bespoke/dispatch_spectrum_unit.gd and dispatch_scope_unit.gd.
+## Test: tests/world/radio_band_unit.gd; on a desk's receiver, tests/legacy/bespoke/dispatch_spectrum_unit.gd and
+## dispatch_scope_unit.gd.
 
 const SCHEMA := {"type": "record", "fields": {
 	"label": {"type": "text", "required": true, "blurb": "What it is called."},
 	"blurb": {"type": "text", "required": true, "blurb": "What band it is, and through what, in a sentence."},
-	"span": {"type": "number", "min": 1.0, "max": 1000000.0, "required": true, "blurb": "How much of the band is across the screen (Hz), the dial in its middle."},
-	"columns": {"type": "count", "min": 3, "max": 4096, "required": true, "blurb": "Its columns, the middle one the carrier's: as many as its waterfall's."},
+	"span": {"type": "number", "min": 1.0, "max": 1000000.0, "required": true,
+		"blurb": "How much of the band is across the screen (Hz), the dial in its middle."},
+	"columns": {"type": "count", "min": 3, "max": 4096, "required": true,
+		"blurb": "Its columns, the middle one the carrier's: as many as its waterfall's."},
 	"black": {"type": "number", "min": -300.0, "max": 100.0, "required": true, "blurb": "The screen's bottom (display dB)."},
 	"white": {"type": "number", "min": -300.0, "max": 100.0, "required": true, "blurb": "...and its top."},
-	"floor": {"type": "number", "min": -300.0, "max": 100.0, "required": true, "blurb": "The radio's own floor, off the receiver's filter."},
-	"level": {"type": "number", "min": -300.0, "max": 100.0, "required": true, "blurb": "Where a receiver's full scale is on the screen's: 20 log10 of an amplitude, plus this."},
+	"floor": {"type": "number", "min": -300.0, "max": 100.0, "required": true,
+		"blurb": "The radio's own floor, off the receiver's filter."},
+	"level": {"type": "number", "min": -300.0, "max": 100.0, "required": true,
+		"blurb": "Where a receiver's full scale is on the screen's: 20 log10 of an amplitude, plus this."},
 	"filter": {"type": "record", "required": true, "blurb": "The receiver's filter, either side of the carrier.", "fields": {
 		"flat": {"type": "number", "min": 0.0, "max": 1000000.0, "required": true, "blurb": "Flat to here (Hz)."},
 		"edge": {"type": "number", "min": 0.0, "max": 1000000.0, "required": true, "blurb": "...and rolled off by here."},
-		"sag": {"type": "number", "min": -300.0, "max": 0.0, "default": 0.0, "blurb": "How far it sags where it stops being flat (dB)."},
+		"sag": {"type": "number", "min": -300.0, "max": 0.0, "default": 0.0,
+			"blurb": "How far it sags where it stops being flat (dB)."},
 		"out": {"type": "number", "min": -300.0, "max": 0.0, "default": -20.0, "blurb": "...and how far down it ends."}}},
 	"swells": {"type": "map", "of": {"type": "number", "min": 0.0, "max": 1.0}, "default": {},
 		"blurb": "The storms ([ReceiverSound]) that are swells of noise, each its amplitude at a crest; every other is pops."},
-	"pop_frame": {"type": "number", "min": 0.0001, "max": 1.0, "default": 0.004, "blurb": "A pop is held in a row as a frame this long would hold it (s)."},
+	"pop_frame": {"type": "number", "min": 0.0001, "max": 1.0, "default": 0.004,
+		"blurb": "A pop is held in a row as a frame this long would hold it (s)."},
 	"voice": {"type": "record", "required": true, "blurb": "A voice that comes in on it.", "fields": {
-		"level": {"type": "number", "min": -300.0, "max": 100.0, "required": true, "blurb": "A heard band's decibels on the screen's scale, plus this."},
-		"low": {"type": "number", "min": 1.0, "max": 1000000.0, "required": true, "blurb": "Its audio is eased in over the octave from here (Hz)..."},
+		"level": {"type": "number", "min": -300.0, "max": 100.0, "required": true,
+			"blurb": "A heard band's decibels on the screen's scale, plus this."},
+		"low": {"type": "number", "min": 1.0, "max": 1000000.0, "required": true,
+			"blurb": "Its audio is eased in over the octave from here (Hz)..."},
 		"top": {"type": "number", "min": 1.0, "max": 1000000.0, "required": true, "blurb": "...and out from here..."},
 		"high": {"type": "number", "min": 1.0, "max": 1000000.0, "required": true, "blurb": "...to here."},
-		"in": {"type": "number", "min": 0.001, "max": 60.0, "default": 0.04, "blurb": "How long before each word it is taken (s)..."},
+		"in": {"type": "number", "min": 0.001, "max": 60.0, "default": 0.04,
+			"blurb": "How long before each word it is taken (s)..."},
 		"out": {"type": "number", "min": 0.001, "max": 60.0, "default": 0.12, "blurb": "...and how long after."}}},
 	"carrier": {"type": "record", "required": true, "blurb": "The line its station stands on.", "fields": {
 		"level": {"type": "number", "min": -300.0, "max": 100.0, "required": true, "blurb": "How bright (display dB)."},
-		"ease": {"type": "number", "min": 0.001, "max": 60.0, "default": 0.25, "blurb": "How long it takes to come up, and go down (s)."},
-		"sides": {"type": "list", "of": {"type": "number", "min": -300.0, "max": 0.0}, "default": [], "blurb": "How far down each column beside it reads, nearest first (dB)."}}}}}
+		"ease": {"type": "number", "min": 0.001, "max": 60.0, "default": 0.25,
+			"blurb": "How long it takes to come up, and go down (s)."},
+		"sides": {"type": "list", "of": {"type": "number", "min": -300.0, "max": 0.0}, "default": [],
+			"blurb": "How far down each column beside it reads, nearest first (dB)."}}}}}
 
 ## How many noise draws a cell picks among ([method _lay]); decibels to power and back by [method exp] and [method log].
 const SPECKLE := 4096
@@ -139,8 +151,8 @@ class Stretches:
 		return -1
 
 
-## The receiver's output over the [param secs] seconds up to [param t] at [constant SignalScope.RATE]: its own static, and the heard voice
-## where one comes in on it, eased in and out with its words.
+## The receiver's output over the [param secs] seconds up to [param t] at [constant SignalScope.RATE]: its own static, and the
+## heard voice where one comes in on it, eased in and out with its words.
 func output(t: float, open: Array, features: AudioFeatures, powered: bool, share: float,
 		secs: float) -> PackedFloat32Array:
 	var n := int(secs * float(SignalScope.RATE))
@@ -162,7 +174,8 @@ func output(t: float, open: Array, features: AudioFeatures, powered: bool, share
 	return s
 
 
-## What a scope draws of it at show time [param t] ([method SignalScope.tick]): the output for as long as it is asked ([method output]).
+## What a scope draws of it at show time [param t] ([method SignalScope.tick]): the output for as long as it is asked ([method
+## output]).
 func source(t: float, open: Array, features: AudioFeatures, powered: bool, share: float) -> Callable:
 	return func(secs: float) -> PackedFloat32Array: return output(t, open, features, powered, share, secs)
 
@@ -228,8 +241,8 @@ func rows_at(t: float, heard_then: Variant, open: Stretches, powered: bool, ever
 	return out
 
 
-## What a waterfall asks for its rows ([method Waterfall.tick]): [method rows_at] on [param open]. It holds this band, which a method's own
-## Callable does not: a worker may be making a row as the show it is for goes.
+## What a waterfall asks for its rows ([method Waterfall.tick]): [method rows_at] on [param open]. It holds this band, which a
+## method's own Callable does not: a worker may be making a row as the show it is for goes.
 func rows(open: Stretches, powered: bool, every: float) -> Callable:
 	return func(t: float, heard_then: Variant) -> PackedFloat32Array: return self.rows_at(t, heard_then, open, powered, every)
 

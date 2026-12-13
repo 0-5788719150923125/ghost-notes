@@ -1,7 +1,8 @@
 extends "res://tests/unit_case.gd"
 
-## The table itself as a prop ([Tables], its rows in data/forms/table_top.json and cloth.json read by [Described], [TableRefine]): what holds it up, a top's material written out in it, and
-## every property a person sets written back into what the set dresser wrote.
+## The table itself as a prop ([Tables], its rows in data/forms/table_top.json and cloth.json read by [Described], [TableRefine]):
+## what holds it up, a top's material written out in it, and every property a person sets written back into what the set dresser
+## wrote.
 ##
 ##   a unit of tests/legacy/bespoke/legacy_bespoke_units_check.gd (`-- --only=table_prop_unit`)
 ##
@@ -154,7 +155,8 @@ func _properties() -> void:
 	var dflt := EpisodeProps.told_cloth(null, _safe(raw)["layers"], 0, "fabric", "silk")
 	_ok(dflt.size() == 1 and String((dflt[0] as Dictionary)["fabric"]) == "silk",
 		"a cloth set on a table that wrote none is the default cloth")
-	_ok(EpisodeProps.told_cloth(cloths, made_l, 0, "fabric", null) == cloths, "control: a null value leaves the cloths as they were")
+	_ok(EpisodeProps.told_cloth(cloths, made_l, 0, "fabric", null) == cloths,
+		"control: a null value leaves the cloths as they were")
 
 
 func _top(top: Dictionary) -> Dictionary:

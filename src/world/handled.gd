@@ -1,17 +1,19 @@
 extends RefCounted
 class_name Handled
 
-## Handled - things a hand moves between named places over show time (its stand, the ear, the table, held up to be read): each [Move] one
-## thing from a place to another, as long as it takes. A thing's moves are never two at once: one begun before the one before it is done
-## waits for it ([method lay]), and takes with it the one that follows straight on ([member Move.then]). What lies somewhere several can
-## lie has a slot there, the first one free ([Slots]).
+## Handled - things a hand moves between named places over show time (its stand, the ear, the table, held up to be read): each
+## [Move] one thing from a place to another, as long as it takes. A thing's moves are never two at once: one begun before the one
+## before it is done waits for it ([method lay]), and takes with it the one that follows straight on ([member Move.then]). What
+## lies somewhere several can lie has a slot there, the first one free ([Slots]).
 ##
-## Whoever has the things writes their moves and says how long each takes; what a place is, and what a thing does there, is theirs.
+## Whoever has the things writes their moves and says how long each takes; what a place is, and what a thing does there, is
+## theirs.
 ##
 ## Pure. Test: tests/world/handled_unit.gd.
 
 
-## One thing carried: `thing` from a place to another, leaving at `t0`, `dur` on its way, `slot` where the place has several (-1 none).
+## One thing carried: `thing` from a place to another, leaving at `t0`, `dur` on its way, `slot` where the place has several (-1
+## none).
 class Move extends RefCounted:
 	var thing := ""
 	var from := ""

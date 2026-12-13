@@ -109,7 +109,8 @@ func _init() -> void:
 	_ok(lit == 0.0 and dark.size() == band.columns, "with the grid down the screen is dark")
 	_ok(band.row_at(61.5, open, bands, true) == heard, "a row is the same twice")
 	# the waterfall is this band's, in the radio's rows
-	_ok(int(Data.read("waterfalls", "radio_band")["columns"]) == band.columns and is_equal_approx(float(Data.read("waterfalls", "radio_band")["rate"]), RATE),
+	_ok(int(Data.read("waterfalls", "radio_band")["columns"]) == band.columns
+		and is_equal_approx(float(Data.read("waterfalls", "radio_band")["rate"]), RATE),
 		"the waterfall has a column for each of the band's, at the pace its rows are read")
 	# the SDR's make
 	var b := PropMakes.made("sdr", {}, 1)

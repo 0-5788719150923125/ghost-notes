@@ -1,20 +1,19 @@
 extends RoleProps
 class_name DeskProps
 
-## DeskProps - a desk on the Props card ([PropsCard]): the desk itself ([method DeskLook.top_rows], the Dispatch desk's too: its top's
-## properties set here or rolled, kept in the rows' `top`, [method DeskRows.set_desk]), then an entry for each thing the scene
-## builds on it ([method DeskRows.on_desk] - the mat among them - never a list worked out apart from it), pictured as it is on
-## this desk ([method DeskLook.of]), its × taking it off, its entry opened to turn, place and size it by hand.
-## A thing placed stands where it was put, Across and Depth each set and unset on its own; a library prop the set leaves off
-## (no room, or under the open book) keeps its entry, which says so. THE DESK'S OWN
-## ENTRY HOLDS ITS CODE ([method DeskRows.code]: the desk's number and everything set here, reversible) and Roll, which draws
-## again only what nothing set; "+ Add a prop" opens the Dex on the desk's things
-## not on it, each pictured as its role's own prop ([method DeskLook.spec_of]), and on every prop kept in the library ([constant
-## DeskLook.KEPT]: it stands on the desk as itself, placed by the desk's packer like any thing), Use setting it out; "New prop…"
-## there has an agent design one from a few words ([DexWindow], [method LibraryVersions.design]), kept in the library and set
-## out. What is on it is the rows' own
-## ([method DeskRows.set_thing]): until one changes, the desk's number chooses what is on it, and the first change keeps it.
-## Handed to the panel by the format the rows are on ([LetterRows], [EpisodeDeskRows]).
+## DeskProps - a desk on the Props card ([PropsCard]): the desk itself ([method DeskLook.top_rows], the Dispatch desk's too: its
+## top's properties set here or rolled, kept in the rows' `top`, [method DeskRows.set_desk]), then an entry for each thing the
+## scene builds on it ([method DeskRows.on_desk] - the mat among them - never a list worked out apart from it), pictured as it is
+## on this desk ([method DeskLook.of]), its × taking it off, its entry opened to turn, place and size it by hand. A thing placed
+## stands where it was put, Across and Depth each set and unset on its own; a library prop the set leaves off (no room, or under
+## the open book) keeps its entry, which says so. THE DESK'S OWN ENTRY HOLDS ITS CODE ([method DeskRows.code]: the desk's number
+## and everything set here, reversible) and Roll, which draws again only what nothing set; "+ Add a prop" opens the Dex on the
+## desk's things not on it, each pictured as its role's own prop ([method DeskLook.spec_of]), and on every prop kept in the
+## library ([constant DeskLook.KEPT]: it stands on the desk as itself, placed by the desk's packer like any thing), Use setting it
+## out; "New prop…" there has an agent design one from a few words ([DexWindow], [method LibraryVersions.design]), kept in the
+## library and set out. What is on it is the rows' own ([method DeskRows.set_thing]): until one changes, the desk's number chooses
+## what is on it, and the first change keeps it. Handed to the panel by the format the rows are on ([LetterRows],
+## [EpisodeDeskRows]).
 ##
 ## Each thing is a role ([PropMakes]), and so is the desk: Choose… opens the Dex on every prop that may play it ([MakeShelf]) - a
 ## kept desk needs a `top` to work on ([method PropMakes.surface_of]). A thing opened in 3D is
@@ -435,8 +434,8 @@ func _thing_values(key: String) -> Dictionary:
 
 
 ## The desk itself as its row: its top pictured as it is built alone ([method DeskLook.top_alone]), its code ([method
-## DeskRows.code]: the whole desk, reversible), its properties ([method DeskLook.top_rows], those that apply to it) each what the desk's number drew until
-## set, Roll (another number: everything nothing set drawn again) and Desk's own.
+## DeskRows.code]: the whole desk, reversible), its properties ([method DeskLook.top_rows], those that apply to it) each what the
+## desk's number drew until set, Roll (another number: everything nothing set drawn again) and Desk's own.
 func _desk_row() -> Dictionary:
 	var spec := desk.desk_spec()
 	var rows := DeskLook.top_rows(desk.desk_seed())

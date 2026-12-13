@@ -1,14 +1,15 @@
 extends "res://tests/unit_ok_case.gd"
 
-## draws_unit - what a number draws, written as rows ([Draws]). No renderer. On a glazed bowl (tests/fixtures/draws/glazed_bowl.json):
+## draws_unit - what a number draws, written as rows ([Draws]). No renderer. On a glazed bowl
+## (tests/fixtures/draws/glazed_bowl.json):
 ##
-## - Every form gives what it says, over many seeds: a roll inside its bounds, a whole one whole with both ends met, a formula over
-##   what was handed and what was drawn before it, one of several about as often as its weight, the value under a name, a color, and
-##   nothing left out of its map (control: the same rows with the weight of nothing taken away always have a band).
-## - The same seed draws the same, another seed another, and one thing's draws never move another's (control: salted otherwise, the
-##   same seed draws another).
-## - A value that cannot be drawn is refused by where it is and why ([method Draws.why_not]): a formula naming what is not known, a
-##   name not drawn yet, a roll of one number, a form with a key not its own (control: the fixture, as it is, is not).
+## - Every form gives what it says, over many seeds: a roll inside its bounds, a whole one whole with both ends met, a formula
+##   over what was handed and what was drawn before it, one of several about as often as its weight, the value under a name, a
+##   color, and nothing left out of its map (control: the same rows with the weight of nothing taken away always have a band).
+## - The same seed draws the same, another seed another, and one thing's draws never move another's (control: salted otherwise,
+##   the same seed draws another).
+## - A value that cannot be drawn is refused by where it is and why ([method Draws.why_not]): a formula naming what is not known,
+##   a name not drawn yet, a roll of one number, a form with a key not its own (control: the fixture, as it is, is not).
 ## - Every file of data/draws/ can be drawn with the names it says it is handed.
 ##
 ##   a unit of tests/core/core_units_check.gd (`-- --only=draws_unit`)
@@ -54,8 +55,10 @@ func _initialize() -> void:
 
 	var names := PackedStringArray(["shelf"])
 	_ok(Draws.why_not(bowl, names).is_empty(), "control: the bowl as it is can be drawn (%s)" % Draws.why_not(bowl, names))
-	for bad: Array in [[{"a": {"formula": "nobody * 2"}}, "nobody"], [{"a": {"drawn": "later"}}, "later"], [{"a": {"roll": [1.0]}}, "roll"],
-			[{"a": {"roll": [1.0, 2.0], "weight": 3.0}}, "weight"], [{"let": {"x": {"formula": "y"}, "y": 1.0}, "give": 1.0}, "y"],
+	for bad: Array in [[{"a": {"formula": "nobody * 2"}}, "nobody"], [{"a": {"drawn": "later"}}, "later"],
+		[{"a": {"roll": [1.0]}}, "roll"],
+			[{"a": {"roll": [1.0, 2.0], "weight": 3.0}}, "weight"],
+				[{"let": {"x": {"formula": "y"}, "y": 1.0}, "give": 1.0}, "y"],
 			[{"one_of": [["a"]]}, "weight"]]:
 		var why := Draws.why_not(bad[0], names)
 		_ok(why.contains(String(bad[1])), "%s is refused, saying why (%s)" % [JSON.stringify(bad[0]), why])

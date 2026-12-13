@@ -323,7 +323,8 @@ static func voiced(key: String, text: String, pay: Dictionary) -> String:
 	var full: Array = []
 	for e: Variant in ends:
 		full.append(bool((e as Dictionary)["stop"]))
-	var rests := PenPace.voice_rests(DeskScript.lay_out(lesson["actions"], lesson["records"]), full, full, quiet, Pad.page("legal").park(),
+	var rests := PenPace.voice_rests(DeskScript.lay_out(lesson["actions"], lesson["records"]), full, full, quiet,
+		Pad.page("legal").park(),
 		String(Format.part_settings(key, "pen").get("travel", "page")) == "hand")
 	var keys := rests.keys()
 	keys.sort()

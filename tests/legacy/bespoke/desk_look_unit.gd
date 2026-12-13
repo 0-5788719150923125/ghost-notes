@@ -8,10 +8,10 @@ extends "res://tests/unit_ok_case.gd"
 ##   picks by daylight have none);
 ## - dressed, things lie round the rect the set's `clear` names, none in it and none lost (control: dressed without it, the same
 ##   desk has things standing there);
-## - its numbers are what its definition tells it ([method DeskLook.told_of], what its layout `takes`): told five things, a drawn desk has more than told
-##   none; told every chosen thing leans right, they stand to the pad's right, and told none does, to its left (control: told
-##   nothing, the desk is the one its number draws); told its `layout`, it is placed by that recipe of data/layouts/ (control:
-##   told none, or a number, its own).
+## - its numbers are what its definition tells it ([method DeskLook.told_of], what its layout `takes`): told five things, a drawn
+##   desk has more than told none; told every chosen thing leans right, they stand to the pad's right, and told none does, to its
+##   left (control: told nothing, the desk is the one its number draws); told its `layout`, it is placed by that recipe of
+##   data/layouts/ (control: told none, or a number, its own).
 ##
 ##   a unit of tests/legacy/bespoke/legacy_bespoke_units_check.gd (`-- --only=desk_look_unit`)
 

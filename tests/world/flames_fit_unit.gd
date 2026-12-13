@@ -43,7 +43,8 @@ func _init() -> void:
 	_ok(led > SetFlames.FILL and is_equal_approx(_thrown(flames, 0), SetFlames.FILL * Flame.bright_of(1.0)),
 		"the one that lights it most leads, the other fills (%.3f, %.3f)" % [led, _thrown(flames, 0)])
 	flames.fit({"onto": SHELF, "lum": 0.8, "leads": false})
-	_ok(_thrown(flames, 1) <= SetFlames.FILL * Flame.bright_of(1.0) + 1e-6, "control: where the flames do not lead, it fills too (%.3f)"
+	_ok(_thrown(flames, 1) <= SetFlames.FILL * Flame.bright_of(1.0) + 1e-6,
+		"control: where the flames do not lead, it fills too (%.3f)"
 		% _thrown(flames, 1))
 	flames.fit({"onto": SHELF, "lum": 0.08, "leads": true})
 	_ok(_thrown(flames, 1) > led, "darker work is lit more (%.3f, %.3f)" % [_thrown(flames, 1), led])

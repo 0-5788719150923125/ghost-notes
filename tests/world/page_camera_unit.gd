@@ -127,7 +127,8 @@ func _a_map() -> void:
 	map.shot.now = 1.0
 	cam.after_advance(1.0 / 30.0)
 	_ok(cam.camera_aim().is_equal_approx(map.shot.wide_aim) and is_equal_approx(cam.distance(), 1.5)
-		and (-eye.basis.z).angle_to(map.shot.wide_aim - eye.position) < 1e-3, "the map's first look is at %s from %.2f" % [cam.camera_aim(), cam.distance()])
+		and (-eye.basis.z).angle_to(map.shot.wide_aim - eye.position) < 1e-3, "the map's first look is at %s from %.2f"
+			% [cam.camera_aim(), cam.distance()])
 	map.shot.k = 1.0
 	map.shot.now += 1.0 / 30.0
 	cam.after_advance(1.0 / 30.0)
@@ -135,7 +136,8 @@ func _a_map() -> void:
 	_ok(left > 0.5, "control: a frame after it turns to the other place, it is already %.3f m from it" % left)
 	map.shot.now += 5.0
 	cam.after_advance(1.0 / 30.0)
-	_ok(cam.camera_aim().distance_to(map.shot.close_aim) < 1e-4, "past a jump of the clock it is still %.3f m away" % cam.camera_aim().distance_to(map.shot.close_aim))
+	_ok(cam.camera_aim().distance_to(map.shot.close_aim) < 1e-4, "past a jump of the clock it is still %.3f m away"
+		% cam.camera_aim().distance_to(map.shot.close_aim))
 	f.parts = []
 	eye.free()
 	f.free()

@@ -23,7 +23,8 @@ const SCHEMA := {
 	"chain": {"type": "list", "of": {"type": "key"}, "blurb": "The holder's joints by name, base first."},
 	"tip": {"type": "key", "blurb": "The holder's point that takes hold."},
 	"foot": {"type": "key", "blurb": "The holder's part that stands on the surface."},
-	"wrist": {"type": "record", "blurb": "The joints past the tip that turn to the thing held: their `chain`, and the `tip` that meets it.",
+	"wrist": {"type": "record",
+		"blurb": "The joints past the tip that turn to the thing held: their `chain`, and the `tip` that meets it.",
 		"fields": {"chain": {"type": "list", "of": {"type": "key"}}, "tip": {"type": "key"}}},
 	"places": {"type": "record", "required": true,
 		"blurb": "Where its middle may be: every one of `x` out from the surface's middle, with every `z` and every height `h` over it.",
@@ -32,12 +33,14 @@ const SCHEMA := {
 	"faces": {"type": "any", "default": "eye", "blurb": "What its face is turned to: `eye`, or a direction [x, y, z]."},
 	"turn": {"type": "value", "default": 0.0, "blurb": "Turned off that by up to this many degrees, either way."},
 	"grip_back": {"type": "number", "default": 0.0, "blurb": "How far behind its back the holder's tip stops."},
-	"foot_from": {"type": "number", "default": 0.0, "blurb": "Where along the surface's back the foot is first looked for, out from the middle..."},
+	"foot_from": {"type": "number", "default": 0.0,
+		"blurb": "Where along the surface's back the foot is first looked for, out from the middle..."},
 	"foot_step": {"type": "number", "default": 0.02, "blurb": "...and every this far from there to the surface's end."},
 	"foot_in": {"type": "number", "default": 0.04, "blurb": "How far in from the back edge the foot stands."},
 	"foot_end": {"type": "number", "default": 0.04, "blurb": "How far short of the surface's end it is looked for."},
 	"margin": {"type": "number", "default": 0.015, "blurb": "The room kept round the foot and the thing held."},
-	"clear": {"type": "number", "default": 0.025, "blurb": "How far past the held thing's outline, and behind its back, its holder keeps."},
+	"clear": {"type": "number", "default": 0.025,
+		"blurb": "How far past the held thing's outline, and behind its back, its holder keeps."},
 	"thick": {"type": "number", "default": 0.02, "blurb": "Half as thick as the holder is taken to be."},
 	"behind": {"type": "number", "default": 0.08, "blurb": "How far past the back edge the holder may lean."},
 	"starts": {"type": "list", "of": {"type": "list", "of": {"type": "number"}},
@@ -48,11 +51,14 @@ const SCHEMA := {
 		"reach": {"type": "number", "default": 0.0, "blurb": "A meter from the holder's first joint to its tip."},
 		"hidden": {"type": "number", "default": 0.0, "blurb": "All of its face hidden, from the eye or its close-up."},
 		"out_of_frame": {"type": "number", "default": 0.0, "blurb": "All of its face out of the whole view."},
-		"hides": {"type": "number", "default": 0.0, "blurb": "All of what must stay seen hidden behind it, past what each allows, or behind its holder."},
+		"hides": {"type": "number", "default": 0.0,
+			"blurb": "All of what must stay seen hidden behind it, past what each allows, or behind its holder."},
 		"chance": {"type": "number", "default": 0.0, "blurb": "Up to this much, drawn."}}},
-	"face_points": {"type": "list", "of": {"type": "number"}, "default": [5, 3], "blurb": "The points its face is looked at by, across and up..."},
+	"face_points": {"type": "list", "of": {"type": "number"}, "default": [5, 3],
+		"blurb": "The points its face is looked at by, across and up..."},
 	"face_span": {"type": "list", "of": {"type": "number"}, "default": [0.8, 0.7], "blurb": "...over this share of it."},
-	"chain_points": {"type": "number", "default": 8, "blurb": "How many steps each stretch of the holder is tried in for what stands..."},
+	"chain_points": {"type": "number", "default": 8,
+		"blurb": "How many steps each stretch of the holder is tried in for what stands..."},
 	"held_points": {"type": "number", "default": 16, "blurb": "...and for the thing held."},
 	"aspect": {"type": "list", "of": {"type": "number"}, "default": [16, 9], "blurb": "The picture's width and height."},
 }
@@ -66,7 +72,8 @@ static func row_of(row: Dictionary) -> Dictionary:
 ## Where [param held] stands by row [param row] ([method row_of]) on [param holder] in [param scene], drawn from [param r]: `{xf,
 ## foot, values, points, bad}` - its middle's place, its holder's foot (x, z), each joint's value, the chain as a line, and what
 ## it cost. With no free foot or none that reaches, the least bad is still given, its `values` empty where nothing reaches it.
-static func place(row: Dictionary, held: Dictionary, holder: Dictionary, scene: Dictionary, r: RandomNumberGenerator) -> Dictionary:
+static func place(row: Dictionary, held: Dictionary, holder: Dictionary, scene: Dictionary,
+	r: RandomNumberGenerator) -> Dictionary:
 	var surface: Dictionary = scene["surface"]
 	var eye: Vector3 = scene["eye"]
 	var side := float(scene.get("side", 1.0))
@@ -78,7 +85,8 @@ static func place(row: Dictionary, held: Dictionary, holder: Dictionary, scene: 
 		for z: Variant in row["places"]["z"]:
 			for h: Variant in row["places"]["h"]:
 				var c := Vector3(side * float(x), float(surface["y"]) + float(h), float(z))
-				var to: Vector3 = eye - c if row["faces"] is String else Vector3(row["faces"][0], row["faces"][1], row["faces"][2])
+				var to: Vector3 = eye - c if row["faces"] is String \
+					else Vector3(row["faces"][0], row["faces"][1], row["faces"][2])
 				var b := _facing(to).rotated(Vector3.UP, deg_to_rad(r.randf_range(-turn, turn)))
 				var xf := Transform3D(b, c)
 				var grip: Vector3 = xf * (held["grip"] as Vector3)
@@ -130,7 +138,8 @@ static func foot_meets(row: Dictionary, holder: Dictionary, at: Vector2, scene: 
 ## How [param holder] bends from its foot at [param foot] to take hold of [param held] standing as [param xf]: `{values, points,
 ## met}`, from each of the row's `starts` in turn, the first that meets nothing, else the one that meets least; `values` and
 ## `points` empty where it does not reach.
-static func reached(row: Dictionary, holder: Dictionary, held: Dictionary, xf: Transform3D, foot: Vector2, scene: Dictionary) -> Dictionary:
+static func reached(row: Dictionary, holder: Dictionary, held: Dictionary, xf: Transform3D, foot: Vector2,
+	scene: Dictionary) -> Dictionary:
 	var base := Transform3D(Basis.IDENTITY, Vector3(foot.x, float((scene["surface"] as Dictionary)["y"]), foot.y))
 	var to: Vector3 = base.affine_inverse() * (xf * (held["grip"] as Vector3))
 	var best := {"values": PackedFloat32Array(), "points": PackedVector3Array(), "met": 1 << 30}
@@ -191,7 +200,8 @@ static func holding(row: Dictionary, got: Dictionary, scene: Dictionary) -> floa
 	var points: PackedVector3Array = got["points"]
 	if points.is_empty():
 		return float(weights["unreached"])
-	var bad := int(got["met"]) * float(weights["in_thing"]) + points[0].distance_to(points[points.size() - 1]) * float(weights["reach"])
+	var bad := int(got["met"]) * float(weights["in_thing"]) + points[0].distance_to(points[points.size() - 1]) \
+		* float(weights["reach"])
 	var hides := float(weights["hides"])
 	if hides > 0.0:
 		var thick := float(row["thick"])

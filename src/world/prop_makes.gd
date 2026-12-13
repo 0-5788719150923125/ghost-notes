@@ -16,8 +16,9 @@ class_name PropMakes
 ## scene keeps the choice in its note. A prop refined is chosen again through [method choose_kept], the one operation every
 ## scene's Props card uses: the version used checked against the role, read once.
 
-## What a book's make has, written lying open ([constant BOOK_FOLDS]): its boards and blocks boxes, its cover's faces on its front board. A
-## `spine` part (a strip between the boards' edges, hidden while it lies open) is stood across its back when it lies closed.
+## What a book's make has, written lying open ([constant BOOK_FOLDS]): its boards and blocks boxes, its cover's faces on its front
+## board. A `spine` part (a strip between the boards' edges, hidden while it lies open) is stood across its back when it lies
+## closed.
 const BOOK_NEEDS := {"part front board": "the front cover, a box lying open flat left of the spine (-x), its outside down",
 	"part back board": "the back cover, a box lying flat right of the spine (+x), the spine its left edge",
 	"part block left": "the block of pages read, a box lying on the front board", "part block right":
@@ -136,11 +137,14 @@ const ROLES := {
 		"blurb": "The flat monitor on its arm, the view straight down from orbit on it.",
 		"own": "res://data/props/flat_monitor.prop.json", "find": "monitor", "tall": [12.0, 35.0], "faces": ["screen"],
 		"feeds": {"glow": "how brightly its picture lights the desk"}},
-	"monitor_arm": {"label": "The monitor's arm", "blurb": "The jointed arm the flat monitor is held on, clamped to the desk's back edge.",
+	"monitor_arm": {"label": "The monitor's arm",
+		"blurb": "The jointed arm the flat monitor is held on, clamped to the desk's back edge.",
 		"own": "res://data/props/monitor_arm.prop.json", "find": "monitor arm", "tall": [20.0, 60.0], "faces": [],
-		"feeds": {"collar": "how high its collar stands on the post (cm)", "swivel": "how far it is turned about the post (degrees)",
+		"feeds": {"collar": "how high its collar stands on the post (cm)",
+			"swivel": "how far it is turned about the post (degrees)",
 			"upper": "how far its first beam is raised", "twist": "how far the second beam leans over to a side",
-			"fore": "how far it folds at the elbow", "pan": "how far its plate is turned to a side", "tilt": "how far its plate is tipped up"},
+			"fore": "how far it folds at the elbow", "pan": "how far its plate is turned to a side",
+				"tilt": "how far its plate is tipped up"},
 		"needs": {"point foot": "where it grips the desk's top, at the back edge", "point head": "the end of its second beam",
 			"point plate": "where its plate meets the monitor's back"}},
 	"tv": {"label": "The television", "blurb": "The small television: a live picture of the desk, a clip, static.",
@@ -354,12 +358,14 @@ static func shipped(path: String, told := {}) -> Dictionary:
 	return ThingLibrary.sanitized(PropTakes.written(e, told)) if e.has("takes") else e
 
 
-## The prop in file [param path] told [param told] ([method shipped]), made safe to build ([method Props.build]): `{thing, materials}`, {}
-## for none.
+## The prop in file [param path] told [param told] ([method shipped]), made safe to build ([method Props.build]): `{thing,
+## materials}`, {} for none.
 static func to_build(path: String, told := {}) -> Dictionary:
 	var e := shipped(path, told)
-	var safe := Props.sanitize({"things": [e["thing"]], "materials": e["materials"]}, ["#888888"]) if not e.is_empty() else {"things": []}
-	return {"thing": (safe["things"] as Array)[0], "materials": safe["materials"]} if not (safe["things"] as Array).is_empty() else {}
+	var safe := Props.sanitize({"things": [e["thing"]], "materials": e["materials"]}, ["#888888"]) if not e.is_empty() \
+		else {"things": []}
+	return {"thing": (safe["things"] as Array)[0], "materials": safe["materials"]} if not (safe["things"] as Array).is_empty() \
+		else {}
 
 
 ## Whether [param thing] (as written) can play role [param role]: it has every face the scene shows something on, and all else the

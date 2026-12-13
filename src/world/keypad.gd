@@ -1,20 +1,22 @@
 extends RefCounted
 class_name Keypad
 
-## Keypad - how text is keyed in on a pad whose keys hold more than one letter: when each character lands, as a practiced hand's - a letter
-## takes as many presses as its place on its key, anything on no key one, each with an unevenness of its own drawn from the text, so the
-## same words are keyed the same way. A pad is a row ([constant SCHEMA], `data/keypads/`): a phone's, or with a key to a letter a
-## keyboard's.
+## Keypad - how text is keyed in on a pad whose keys hold more than one letter: when each character lands, as a practiced hand's -
+## a letter takes as many presses as its place on its key, anything on no key one, each with an unevenness of its own drawn from
+## the text, so the same words are keyed the same way. A pad is a row ([constant SCHEMA], `data/keypads/`): a phone's, or with a
+## key to a letter a keyboard's.
 ##
 ## Pure. Test: tests/world/keypad_unit.gd.
 
 const SCHEMA := {"type": "record", "fields": {
 	"label": {"type": "text", "required": true, "blurb": "What it is."},
 	"blurb": {"type": "text", "required": true, "blurb": "How it is keyed, in a sentence."},
-	"keys": {"type": "list", "of": {"type": "text"}, "default": [], "blurb": "The letters of each key that holds several, in the order it is pressed through them."},
+	"keys": {"type": "list", "of": {"type": "text"}, "default": [],
+		"blurb": "The letters of each key that holds several, in the order it is pressed through them."},
 	"rate": {"type": "number", "min": 0.1, "max": 60.0, "default": 3.5, "blurb": "How many characters a second, on the whole."},
 	"most": {"type": "seconds", "default": 18.0, "blurb": "The longest any text takes: past it, keyed faster."},
-	"reach": {"type": "fraction", "default": 0.55, "blurb": "What a character takes beside its presses, a share of a one-press character's time."},
+	"reach": {"type": "fraction", "default": 0.55,
+		"blurb": "What a character takes beside its presses, a share of a one-press character's time."},
 	"uneven": {"type": "vec2", "default": [0.65, 1.45], "blurb": "How much quicker or slower than its time a character may be."}}}
 
 var rate := 1.0

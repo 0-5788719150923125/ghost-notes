@@ -327,7 +327,8 @@ func chain(names: PackedStringArray, tip: String, foot := "", foot_point := "foo
 		var wk: _Work = _works[wi]
 		var xf := Transform3D(Basis.IDENTITY, off) * _in_node(wk.node.get_parent())
 		var slide := wk.joint == Joint.SLIDE
-		joints.append({"slide": slide, "at": xf * wk.pivot, "axis": xf.basis * wk.axis * 0.01 if slide else (xf.basis * wk.axis).normalized(),
+		joints.append({"slide": slide, "at": xf * wk.pivot, "axis": xf.basis * wk.axis * 0.01 if slide
+			else (xf.basis * wk.axis).normalized(),
 			"range": wk.span if wk.ranged else Vector2(-36000, 36000)})
 	var end: Variant = point(tip)
 	if not (end is Vector3):

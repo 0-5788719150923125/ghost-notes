@@ -94,7 +94,8 @@ static func _worked(v: Variant, told: Dictionary, names: Dictionary) -> Variant:
 	if v is Array:
 		var out: Array = []
 		for x: Variant in v:
-			if not (x is Dictionary and (x as Dictionary).has("when") and is_zero_approx(Layout.value({"formula": x["when"]}, names))):
+			if not (x is Dictionary and (x as Dictionary).has("when")
+				and is_zero_approx(Layout.value({"formula": x["when"]}, names))):
 				out.append(_worked(x, told, names))
 		return out
 	if not (v is Dictionary):

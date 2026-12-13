@@ -323,8 +323,8 @@ func _try(r: Dictionary, salt: int, attempt: int) -> Dictionary:
 	return {"good": good, "dur": dur, "dice": out_dice, "hits": hits, "against": against, "hand": hand}
 
 
-## How squarely a die of [param shape] faces lies when it is truly flat, a face to the table (1 quite): a cocked one fails this and is
-## thrown again. One of many faces has its next only a few degrees off, and lies flat or not at all.
+## How squarely a die of [param shape] faces lies when it is truly flat, a face to the table (1 quite): a cocked one fails this
+## and is thrown again. One of many faces has its next only a few degrees off, and lies flat or not at all.
 static func flat_enough(shape: int) -> float:
 	return 0.997 if shape >= 12 else 0.995
 

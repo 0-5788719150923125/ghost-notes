@@ -1,15 +1,15 @@
 extends FormatPart
 class_name PageCameraPart
 
-## PageCameraPart - the camera that looks down at something flat someone is reading or writing: a book's spread, a pad on a desk, a
-## tablet's screen, a map. What it frames is the page's owner's to say, each frame, as a [PageShot] (the part that answers `page_shot`: a book's
-## framing, the desk, the tablet's browsing): how close it is (0 the wide look, 1 the close one), where each look aims and how far
-## and steeply it stands, which page is up, a turn no spring follows (a tablet turned to landscape), the clock its wander is read
-## at and what the moment makes of its pace. The camera does the rest: the page's own small set-up (each page seen from its own
-## turn, roll and tilt, hashed from the session and the page), a slow wander over minutes, a breath nearer and farther, and every
-## channel followed by the one follow every flown camera has ([CameraFollow]: the Camera card's over the format's own), the
-## angles several times slower than the framing. Tilt is paid for in distance, so a page keeps its size in the frame however
-## steeply it is seen. A jump in the shot's clock of more than [constant CUT] is a cut.
+## PageCameraPart - the camera that looks down at something flat someone is reading or writing: a book's spread, a pad on a desk,
+## a tablet's screen, a map. What it frames is the page's owner's to say, each frame, as a [PageShot] (the part that answers
+## `page_shot`: a book's framing, the desk, the tablet's browsing): how close it is (0 the wide look, 1 the close one), where each
+## look aims and how far and steeply it stands, which page is up, a turn no spring follows (a tablet turned to landscape), the
+## clock its wander is read at and what the moment makes of its pace. The camera does the rest: the page's own small set-up (each
+## page seen from its own turn, roll and tilt, hashed from the session and the page), a slow wander over minutes, a breath nearer
+## and farther, and every channel followed by the one follow every flown camera has ([CameraFollow]: the Camera card's over the
+## format's own), the angles several times slower than the framing. Tilt is paid for in distance, so a page keeps its size in the
+## frame however steeply it is seen. A jump in the shot's clock of more than [constant CUT] is a cut.
 ##
 ## How it moves is the format's row of [Cameras] its `camera` names - each format's feel as data, set on the Camera card - and the
 ## Camera dial reaches it as far as that row's `dial` says. How far ahead its framing looks is the definition's (`lead`): a pen's

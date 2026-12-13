@@ -17,11 +17,11 @@ class_name DispatchRows
 ## test's, keep their own): the desk's number (`seed`, 0 the note's own file's, [method desk_seed]) - it places the things that
 ## can wander, grows the roots and draws the radar's aircraft, never what the script does - and, set on the Props card
 ## ([DispatchProps]), the makes chosen for its parts (`things`, `{role: choice}`, [PropMakes]), the desk itself (`desk`,
-## [DispatchDesk]), the roots (`roots`, [Growth]), the phones' colors (`phones`, data/forms/phones.json), the
-## terminal's and the radar's glass colors (`terminal_screen`, `radar_screen`, data/forms/terminal_glass.json, data/forms/radar_glass.json), the receiver's glows (`receiver_glow`, data/forms/receiver.json) and the security
-## monitor's static (`feed_screen`, data/forms/feed.json), each `{seed, <its fields set>}` - none, their own.
-## Changed while the note plays, they are handed to the reading's live document and the desk is drawn again at once ([method
-## _redress_live]).
+## [DispatchDesk]), the roots (`roots`, [Growth]), the phones' colors (`phones`, data/forms/phones.json), the terminal's and the
+## radar's glass colors (`terminal_screen`, `radar_screen`, data/forms/terminal_glass.json, data/forms/radar_glass.json), the
+## receiver's glows (`receiver_glow`, data/forms/receiver.json) and the security monitor's static (`feed_screen`,
+## data/forms/feed.json), each `{seed, <its fields set>}` - none, their own. Changed while the note plays, they are handed to the
+## reading's live document and the desk is drawn again at once ([method _redress_live]).
 
 ## Its format's key in [member Format.REGISTRY].
 const KEY := "dispatch"

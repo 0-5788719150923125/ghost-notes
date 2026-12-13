@@ -1,7 +1,7 @@
 extends "res://tests/unit_ok_case.gd"
 
-## desk_top_unit - the desk itself is one prop for every desk (data/forms/desk.json, [Described]): the Dispatch desk's and a desk format's ([DeskLook]),
-## with no tree:
+## desk_top_unit - the desk itself is one prop for every desk (data/forms/desk.json, [Described]): the Dispatch desk's and a desk
+## format's ([DeskLook]), with no tree:
 ##
 ## - a desk format's top, unset, is the desk its number draws: its rows ([method DeskLook.top_rows]) build the same top again, on
 ##   60 desks (control: another desk's fields build another top);

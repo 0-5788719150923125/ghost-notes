@@ -220,7 +220,8 @@ func picks() -> Dictionary:
 	return out
 
 
-## What the note set of the desk itself ([method DeskLook.top_rows]): `{field: value}`, with its `seed` where it was rolled; {} its own.
+## What the note set of the desk itself ([method DeskLook.top_rows]): `{field: value}`, with its `seed` where it was rolled; {}
+## its own.
 func desk_spec() -> Dictionary:
 	var v: Variant = _get_knob("top")
 	return (v as Dictionary).duplicate(true) if v is Dictionary else {}

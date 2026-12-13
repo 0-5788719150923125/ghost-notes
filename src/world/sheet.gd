@@ -318,8 +318,9 @@ static func _planned(bend: Dictionary) -> Dictionary:
 	return out
 
 
-## The sheet shader's source with bend [param bend] written in (the flat one for {}), a book's page's where [param page]: its handed names and numbers as locals,
-## its terms ([method Terms.glsl]), its walk unrolled one [code]arc_on[/code] an arc, and the point it reads back.
+## The sheet shader's source with bend [param bend] written in (the flat one for {}), a book's page's where [param page]: its
+## handed names and numbers as locals, its terms ([method Terms.glsl]), its walk unrolled one [code]arc_on[/code] an arc, and the
+## point it reads back.
 static func source(bend: Dictionary, page := false) -> String:
 	var whole := _SHADER.replace(_KIND, _KIND + "\n#define PAGE") if page else _SHADER
 	if bend.is_empty() or not why_not(bend).is_empty():
@@ -522,8 +523,9 @@ static func is_mirrored(sheet: MeshInstance3D) -> bool:
 	return m != null and float(m) < 0.0
 
 
-## The face of page [param sheet] ([method made] with `page`), or its back where [param behind], showing [param picture] (null: plain
-## paper) and over it the letters lit there ([param lit]: theirs alone, clear everywhere else), shining [param glow] of their own.
+## The face of page [param sheet] ([method made] with `page`), or its back where [param behind], showing [param picture] (null:
+## plain paper) and over it the letters lit there ([param lit]: theirs alone, clear everywhere else), shining [param glow] of
+## their own.
 static func side(sheet: MeshInstance3D, behind: bool, picture: Texture2D, lit: Texture2D, glow: float) -> void:
 	var nm := "back" if behind else "front"
 	var m := sheet.material_override as ShaderMaterial

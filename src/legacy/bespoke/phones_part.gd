@@ -164,8 +164,8 @@ func _index() -> void:
 		_ix_secs[i] = float(a.get("secs", 0.0)) if kind == Act.FADE and _ix_clock[i] >= 0 else 0.0
 
 
-## A phone's move: how it is part of its call (`dial`, `answer`), a dial's `until` and when it is dialed, when its call began and when its
-## first word is said; since when a phone held up has been read, and when it goes home.
+## A phone's move: how it is part of its call (`dial`, `answer`), a dial's `until` and when it is dialed, when its call began and
+## when its first word is said; since when a phone held up has been read, and when it goes home.
 class Carry extends Handled.Move:
 	var how := ""
 	var until := -INF
@@ -180,7 +180,8 @@ class Carry extends Handled.Move:
 		dialed += by
 
 
-## Phone [param label] carried from [param from] to [param to] at [param t0], part of an action at speed [param sp]: at least [param secs].
+## Phone [param label] carried from [param from] to [param to] at [param t0], part of an action at speed [param sp]: at least
+## [param secs].
 func _carry(label: String, from: String, to: String, slot: int, t0: float, secs: float, sp: float) -> Carry:
 	var mv := Carry.new()
 	mv.thing = label
@@ -266,9 +267,9 @@ func _screens(label: String, t: float) -> _Screens:
 	return sc
 
 
-## The phones' moves from the calls, hang-ups, rings and texts ([Handled]): each takes as long as the script times it, or longer where its
-## way is longer than that allows at the show audit's pace ([method secs_of]), a dial's lift and its way to the ear together, and a text is
-## held up as long as it takes to read once it is up.
+## The phones' moves from the calls, hang-ups, rings and texts ([Handled]): each takes as long as the script times it, or longer
+## where its way is longer than that allows at the show audit's pace ([method secs_of]), a dial's lift and its way to the ear
+## together, and a text is held up as long as it takes to read once it is up.
 func build() -> void:
 	_p()
 	_hand.moves.clear()

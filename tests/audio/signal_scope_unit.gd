@@ -20,7 +20,8 @@ const TUNER := {"label": "Tuner", "level": 0.4, "gain": [0.1, 50], "sweep": {"sp
 func _init() -> void:
 	var wrong := PackedStringArray()
 	for name: String in Data.keys("scopes"):
-		wrong.append_array(Schema.problems(JSON.parse_string(FileAccess.get_file_as_string("res://data/scopes/%s.json" % name)), SignalScope.SCHEMA, name))
+		wrong.append_array(Schema.problems(JSON.parse_string(FileAccess.get_file_as_string("res://data/scopes/%s.json" % name)),
+			SignalScope.SCHEMA, name))
 	wrong.append_array(Schema.problems(TUNER, SignalScope.SCHEMA, "tuner"))
 	_ok(wrong.is_empty(), "the scopes are as their schema says (%s)" % ", ".join(wrong))
 	var row: Dictionary = Schema.filled(TUNER, SignalScope.SCHEMA)
@@ -29,24 +30,34 @@ func _init() -> void:
 	var a := SignalScope.worked(row, 1.0, _source(1.0, 0.5), 1.0, -1.0)
 	var b := SignalScope.worked(row, 1.0 + frame, _source(1.0 + frame, 0.5), float(a["gain"]), frame)
 	var still := _apart(a["trace"], b["trace"]) / (0.5 * float(a["gain"]))
-	var runs := _apart(SignalScope.swept(row["sweep"], _source(1.0, 0.5).call(0.04), 0.2), SignalScope.swept(row["sweep"], _source(1.0 + frame, 0.5).call(0.04), 0.2)) / 0.1
-	_ok(still < 0.3 and runs > 0.6, "a held tone stands still from frame to frame (%.2f of its size apart; control, below the trigger, %.2f)" % [still, runs])
+	var runs := _apart(SignalScope.swept(row["sweep"], _source(1.0, 0.5).call(0.04), 0.2),
+		SignalScope.swept(row["sweep"], _source(1.0 + frame, 0.5).call(0.04), 0.2)) / 0.1
+	_ok(still < 0.3 and runs > 0.6,
+		"a held tone stands still from frame to frame (%.2f of its size apart; control, below the trigger, %.2f)" % [still, runs])
 	var faint := SignalScope.worked(row, 1.0, _source(1.0, 0.02), 1.0, -1.0)
-	_ok(float(faint["gain"]) > 10.0 and _peak(faint["trace"]) > 0.3 and float(a["gain"]) < 2.0, "a faint signal is brought up to the glass, a loud one down (%.1f, %.2f)" % [float(faint["gain"]), float(a["gain"])])
+	_ok(float(faint["gain"]) > 10.0 and _peak(faint["trace"]) > 0.3 and float(a["gain"]) < 2.0,
+		"a faint signal is brought up to the glass, a loud one down (%.1f, %.2f)" % [float(faint["gain"]), float(a["gain"])])
 	var down := SignalScope.worked(row, 1.0, _source(1.0, 0.5), 40.0, 0.02)
 	var up := SignalScope.worked(row, 1.0, _source(1.0, 0.02), 1.0, 0.02)
-	_ok(float(down["gain"]) < 15.0 and float(up["gain"]) < 2.0, "the gain comes down quickly and goes back up slowly (%.1f from 40, %.2f from 1)" % [float(down["gain"]), float(up["gain"])])
+	_ok(float(down["gain"]) < 15.0 and float(up["gain"]) < 2.0,
+		"the gain comes down quickly and goes back up slowly (%.1f from 40, %.2f from 1)"
+		% [float(down["gain"]), float(up["gain"])])
 	var ring: PackedFloat32Array = _source(0.0, 0.5, 250.0).call(0.05)
 	var flat := {"delay": 0.001, "morph_delay": 0.0, "rate": 1.0, "turn": 0.0, "tilt": 0.0}
 	var circle: PackedVector2Array = SignalScope.figured(fig, ring, 1.0, flat)["points"]
 	var line: PackedVector2Array = SignalScope.figured(fig, ring, 1.0, flat.merged({"delay": 0.0}, true))["points"]
 	var radii := _radii(circle)
-	_ok(radii.x > 0.4 and radii.y - radii.x < 0.08 and _off_diagonal(line) < 0.01 and _off_diagonal(circle) > 0.3, "a tone against itself a quarter period behind is a ring (radius %.3f to %.3f; control, no delay, a line)" % [radii.x, radii.y])
+	_ok(radii.x > 0.4 and radii.y - radii.x < 0.08 and _off_diagonal(line) < 0.01 and _off_diagonal(circle) > 0.3,
+		"a tone against itself a quarter period behind is a ring (radius %.3f to %.3f; control, no delay, a line)"
+		% [radii.x, radii.y])
 	var quarter := {"delay": 0.0, "morph_delay": 0.002, "rate": 1.5, "turn": PI * 0.5, "tilt": 0.0}
 	var off := _morph_error(fig, SignalScope.figured(fig, ring, 1.0, quarter)["points"], 250.0, 1.5, 0.002)
-	var plain := _morph_error(fig, SignalScope.figured(fig, ring, 1.0, quarter.merged({"rate": 1.0}, true))["points"], 250.0, 1.5, 0.002)
-	_ok(off < 0.02 and plain > 0.2, "the morphed copy is the signal read at its rate and delay (off by %.4f; control, read at one, %.2f)" % [off, plain])
-	var turned := SignalScope.figured(fig, ring, 1.0, {"delay": 0.001, "morph_delay": 0.003, "rate": 1.25, "turn": 0.8, "tilt": 0.4})
+	var plain := _morph_error(fig, SignalScope.figured(fig, ring, 1.0, quarter.merged({"rate": 1.0}, true))["points"], 250.0, 1.5,
+		0.002)
+	_ok(off < 0.02 and plain > 0.2,
+		"the morphed copy is the signal read at its rate and delay (off by %.4f; control, read at one, %.2f)" % [off, plain])
+	var turned := SignalScope.figured(fig, ring, 1.0,
+		{"delay": 0.001, "morph_delay": 0.003, "rate": 1.25, "turn": 0.8, "tilt": 0.4})
 	var on := SignalScope.figured(fig, ring, 1.0, {"delay": 0.001, "morph_delay": 0.003, "rate": 1.25, "turn": 1.4, "tilt": 0.4})
 	var p: PackedVector2Array = turned["points"]
 	var q: PackedVector2Array = on["points"]
@@ -58,13 +69,19 @@ func _init() -> void:
 		most = maxf(most, p[i].distance_to(q[i]))
 		slow = i if p[i + 1].distance_to(p[i - 1]) < p[slow + 1].distance_to(p[slow - 1]) else slow
 		fast = i if p[i + 1].distance_to(p[i - 1]) > p[fast + 1].distance_to(p[fast - 1]) else fast
-	_ok(most > 0.2 and glow[slow] > glow[fast], "turned further it is another view, its beam brightest where it moves slowest (%.2f against %.2f)" % [glow[slow], glow[fast]])
-	_ok(SignalScope.params(fig, 57, 30.0) == SignalScope.params(fig, 57, 30.0) and SignalScope.params(fig, 57, 30.0) != SignalScope.params(fig, 57, 50.0), "its drift is the same at the same moment, and moves on")
+	_ok(most > 0.2 and glow[slow] > glow[fast],
+		"turned further it is another view, its beam brightest where it moves slowest (%.2f against %.2f)"
+		% [glow[slow], glow[fast]])
+	_ok(SignalScope.params(fig, 57, 30.0) == SignalScope.params(fig, 57, 30.0) and SignalScope.params(fig, 57, 30.0)
+		!= SignalScope.params(fig, 57, 50.0), "its drift is the same at the same moment, and moves on")
 	var scope := SignalScope.new(row)
-	var landed := scope.tick(1.0, _source(1.0, 0.5), true) and scope.tick(1.1, _source(1.1, 0.5), true) and scope.tick(1.2, _source(1.2, 0.5), true)
-	_ok(landed and scope.figure.size() == 256 and scope.trails.size() == 1 and scope.shown().has("figure"), "the worker's figure is taken in, as many before it fading as its numbers say")
+	var landed := scope.tick(1.0, _source(1.0, 0.5), true) and scope.tick(1.1, _source(1.1, 0.5), true) \
+		and scope.tick(1.2, _source(1.2, 0.5), true)
+	_ok(landed and scope.figure.size() == 256 and scope.trails.size() == 1 and scope.shown().has("figure"),
+		"the worker's figure is taken in, as many before it fading as its numbers say")
 	scope.mode = "sweep"
-	_ok(scope.tick(1.3, _source(1.3, 0.5), true) and scope.trace.size() == 64 and scope.figure.is_empty(), "...and a sweep, told so")
+	_ok(scope.tick(1.3, _source(1.3, 0.5), true) and scope.trace.size() == 64 and scope.figure.is_empty(),
+		"...and a sweep, told so")
 	print("signal_scope_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(1 if _fails > 0 else 0)
 

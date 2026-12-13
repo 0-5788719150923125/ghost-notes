@@ -1,9 +1,9 @@
 extends RefCounted
 class_name Stacked
 
-## Stacked - things set one on another as one thing: a pile of books, a stack of plates, boxes in a corner. Each is a description as
-## written, sized whole, turned and slid a little on the one under it, its materials its own where they are not the pile's already,
-## and one kind of them in another color where it says (`wears`). Pure data: the pile is built as any prop is ([Props]).
+## Stacked - things set one on another as one thing: a pile of books, a stack of plates, boxes in a corner. Each is a description
+## as written, sized whole, turned and slid a little on the one under it, its materials its own where they are not the pile's
+## already, and one kind of them in another color where it says (`wears`). Pure data: the pile is built as any prop is ([Props]).
 ##
 ## Nothing in a pile is worked, so its parts lose their names; what is said on a face is said before ([method FaceWords.worded]).
 ## No more things than the parts one may have ([constant Props.MAX_PARTS]).
@@ -11,10 +11,10 @@ class_name Stacked
 ## Test: tests/world/folded_unit.gd.
 
 
-## The things of [param pile], from the bottom up, as one called [param name]: `{thing, materials}`, {} for none. Each says its `thing`
-## (its foot's middle at its origin) and `materials` (as written), how `high` it stands (centimeters, at its own size), and may say
-## its `scale`, its `turn` (degrees about the upright), its `shift` (a Vector2, centimeters across) and what it `wears` (`{a kind of
-## material: a Color}`).
+## The things of [param pile], from the bottom up, as one called [param name]: `{thing, materials}`, {} for none. Each says its
+## `thing` (its foot's middle at its origin) and `materials` (as written), how `high` it stands (centimeters, at its own size),
+## and may say its `scale`, its `turn` (degrees about the upright), its `shift` (a Vector2, centimeters across) and what it
+## `wears` (`{a kind of material: a Color}`).
 static func of(pile: Array, name: String) -> Dictionary:
 	var parts: Array = []
 	var mats := {}

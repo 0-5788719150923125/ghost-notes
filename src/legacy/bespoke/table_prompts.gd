@@ -102,7 +102,8 @@ static func _printed_vars() -> Dictionary:
 	var out := {}
 	# ...a written CARD's own choices among them ([method TableLook.frames] `written`), each with its words
 	for reg: Variant in [["frame_options", TableLook.frames()], ["window_options", Outlines.SHAPES],
-		["ornament_options", TableLook.ornaments()], ["page_options", TypeColumn.offered("page")], ["hand_options", SheetWriting.HANDS],
+		["ornament_options", TableLook.ornaments()], ["page_options", TypeColumn.offered("page")],
+			["hand_options", SheetWriting.HANDS],
 			["ruling_options", TableLook.RULINGS]]:
 		var opts := PackedStringArray()
 		for k: Variant in reg[1]:

@@ -2,11 +2,11 @@ extends RefCounted
 class_name Convex
 
 ## Convex - a convex solid from nothing but its corners ([method of]): its flat faces, found; the solid with its edges taken back
-## ([method body]); which face looks a way ([method facing]); which faces are opposite ([method paired]); and the solid's own turns
-## onto itself ([method turn]). A die, a cut gem, a cobble, a crystal: anything whose corners can be written down.
+## ([method body]); which face looks a way ([method facing]); which faces are opposite ([method paired]); and the solid's own
+## turns onto itself ([method turn]). A die, a cut gem, a cobble, a crystal: anything whose corners can be written down.
 ##
-## A solid of matching faces thrown by physics can be shown to have landed on any face asked for: what is printed on it is turned by
-## [method turn], the body left as it fell.
+## A solid of matching faces thrown by physics can be shown to have landed on any face asked for: what is printed on it is turned
+## by [method turn], the body left as it fell.
 ##
 ## Kept by its corners, and read-only once made: any thread. Finding the faces tries every three corners: a few dozen corners, not
 ## hundreds ([constant MOST]).
@@ -136,8 +136,8 @@ func paired() -> PackedInt32Array:
 	return out
 
 
-## Which of its faces looks most nearly [param way] (a unit) with the solid turned by [param basis], and how squarely (x: the face;
-## y: 1 flat on).
+## Which of its faces looks most nearly [param way] (a unit) with the solid turned by [param basis], and how squarely (x: the
+## face; y: 1 flat on).
 func facing(basis: Basis, way: Vector3) -> Vector2:
 	var out := Vector2(-1.0, -2.0)
 	for i in faces.size():
@@ -183,8 +183,8 @@ func onto_itself(r: Basis) -> bool:
 
 
 ## The solid with its edges taken back by [param round] (a share of each face, 0 sharp): each face drawn in from its corners, a
-## strip across every edge, a little fan over every corner, normals running between them. [param tri] is called once a triangle, with
-## its three corners and then their three normals.
+## strip across every edge, a little fan over every corner, normals running between them. [param tri] is called once a triangle,
+## with its three corners and then their three normals.
 func body(round: float, tri: Callable) -> void:
 	var inset: Array[Dictionary] = []
 	for f in faces:

@@ -22,8 +22,8 @@ class_name DeskLook
 ## The desk is lit as a table is: each desk has a mood ([constant Surroundings.LIGHTS], the Environment card's light) - the lamp
 ## at night, candles, a window's daylight, a low sun at dusk, the moon, none - and the light it writes is the card table's
 ## ([Lights]: the sky's fill, the sun or the moon through a window, lamps out of the shot), drawn here as the set dresser would
-## write it and lit by the format's [EnvironmentRig]; the candles it puts on the desk are things like any other ([Props], a wick on the wax),
-## their flames the table's.
+## write it and lit by the format's [EnvironmentRig]; the candles it puts on the desk are things like any other ([Props], a wick
+## on the wax), their flames the table's.
 ##
 ## What is on the desk stays out of the pen's way and the pages': nothing on the pad or behind it (the turned pages lie
 ## there, [Pad]), nothing tall beside the pad's right edge, where the pen leans out as it writes and waits ([method
@@ -61,19 +61,21 @@ const BOOK_LOW := 0.9
 const BOOK_HUES := [[0.0, 3.0], [0.36, 1.5], [0.62, 2.0], [0.07, 1.5], [0.11, 0.8], [0.8, 0.5]]
 const BOOK_SAT := Vector2(0.3, 0.7)
 const BOOK_VALUE := Vector2(0.14, 0.42)
-## What a desk's number draws of it (data/draws/, [Draws]): the pad's paper, ink and binding, the pen, where the lamp stands, the top
-## and its mat, and the room's light.
+## What a desk's number draws of it (data/draws/, [Draws]): the pad's paper, ink and binding, the pen, where the lamp stands, the
+## top and its mat, and the room's light.
 const DRAWS := "writing_desk"
-## The role a kept make plays the desk itself by ([constant PropMakes.ROLES]), and its key among a desk's makes ([method makes_of]).
+## The role a kept make plays the desk itself by ([constant PropMakes.ROLES]), and its key among a desk's makes ([method
+## makes_of]).
 const DESK := "desk"
 ## How long the page's pen is as it lies ([method pen_rest], meters): as [DeskPart] builds it, nib to top.
 const PEN_LONG := 0.155
-## A dog tag's name ([method tag_name]): the share of tags engraved, and the salt of the generator that names them (a fixed number:
-## tests/legacy/bespoke/letter_check.gd holds the resulting name by its digest, so the name is never written in the code).
+## A dog tag's name ([method tag_name]): the share of tags engraved, and the salt of the generator that names them (a fixed
+## number: tests/legacy/bespoke/letter_check.gd holds the resulting name by its digest, so the name is never written in the code).
 const TAG_NAMED := 0.25
 const TAG_NAME_SALT := 88283
 ## What is written on the index cards ([method picks_of]'s `card_text`) lies on the top of the stack ([method FaceWords.over]), in
-## the letter's hand and the desk's ink, as large as on the pad or as the card has room for, a hair off square (radians, either way).
+## the letter's hand and the desk's ink, as large as on the pad or as the card has room for, a hair off square (radians, either
+## way).
 const CARD_TILT := 0.025
 ## The desk's layout where its definition names none (its told `layout`), a recipe of data/layouts/ ([Layout]): where its things
 ## may lie round the pad and how they are packed, by what it takes ([method told_of]) and the pad's size ([method _names]).
@@ -111,9 +113,9 @@ static func _told_in(look: Dictionary) -> Dictionary:
 
 
 ## The look of the desk with seed [param seed]: `paper`, `rule`, `margin`, `ink`, `binding`, `board` (colors); `pen` ({body, trim,
-## rest - its nib and turn, [method pen_rest]}); `lamp` ({at, share - of it on}); `mood`
-## ([constant Surroundings.LIGHTS]) and `light` (the room's, [method Lights.sanitize]d); `top` and `layers` ([Tables]' spec, `materials` its materials) and `things` ([{kind, thing, materials}], not
-## yet placed - [method dress] places them; the candles first).
+## rest - its nib and turn, [method pen_rest]}); `lamp` ({at, share - of it on}); `mood` ([constant Surroundings.LIGHTS]) and
+## `light` (the room's, [method Lights.sanitize]d); `top` and `layers` ([Tables]' spec, `materials` its materials) and `things`
+## ([{kind, thing, materials}], not yet placed - [method dress] places them; the candles first).
 ##
 ## [param picks] is what was chosen for it ([method picks_of]): `things` (the [member THINGS] keys on it, the mat among
 ## them - each once, any order), `mood`, what is written on its index cards (`card_text`, in `hand`), and the props kept that
@@ -144,7 +146,8 @@ static func of(seed: int, picks := {}, told := {}) -> Dictionary:
 		mood = mood_of(seed)
 	out["mood"] = mood
 	var lamp: Array = Draws.of(DRAWS, "lamp", seed)
-	out["lamp"] = {"at": Vector2(float(lamp[0]), float(lamp[1])), "share": float((Surroundings.LIGHTS[mood] as Dictionary)["lamp"])}
+	out["lamp"] = {"at": Vector2(float(lamp[0]), float(lamp[1])),
+		"share": float((Surroundings.LIGHTS[mood] as Dictionary)["lamp"])}
 	# the room's light: its Environment entries where they are placed ([method room_of]), else as the mood draws it - lit by the
 	# format's [EnvironmentRig] either way
 	out["light"] = Lights.sanitize(picks["room"] if picks.get("room") is Dictionary else _light(seed, mood, cfg))
@@ -178,9 +181,9 @@ static func of(seed: int, picks := {}, told := {}) -> Dictionary:
 
 
 ## [param things] (a desk's, [method of]) each played by the prop [param makes] keeps for its kind (`{kind: {kept: name}}`, a desk
-## thing refined - [method DeskRows.set_make]): its parts and materials the kept one's, its kind and writing its own; a stack's books ([method stacked]) the kept make laid closed on
-## the desk of [param seed]. A name the library lacks, or a make that cannot play the role ([method PropMakes.fits]), is the
-## desk's own.
+## thing refined - [method DeskRows.set_make]): its parts and materials the kept one's, its kind and writing its own; a stack's
+## books ([method stacked]) the kept make laid closed on the desk of [param seed]. A name the library lacks, or a make that cannot
+## play the role ([method PropMakes.fits]), is the desk's own.
 static func _played(things: Array, makes: Dictionary, seed: int) -> Array:
 	if makes.is_empty():
 		return things
@@ -404,9 +407,10 @@ static func _candles(seed: int, mood: String) -> Array:
 	return out
 
 
-## The desk's top and what lies on it, as the set dresser would write them ([Tables]): a mat under the pad when [param
-## mat_chosen] says so, or now and then when it is null (nothing chosen) - its look drawn the same either way. The top is the
-## desk's ([method top_rows]): drawn here, its material written out in it, and what the note set of it ([param desk], its `top`) laid over what was drawn.
+## The desk's top and what lies on it, as the set dresser would write them ([Tables]): a mat under the pad when [param mat_chosen]
+## says so, or now and then when it is null (nothing chosen) - its look drawn the same either way. The top is the desk's ([method
+## top_rows]): drawn here, its material written out in it, and what the note set of it ([param desk], its `top`) laid over what
+## was drawn.
 static func _desk(seed: int, mat_chosen: Variant = null, desk := {}) -> Dictionary:
 	var top: Dictionary = Draws.of(DRAWS, "top", seed)
 	var made_of: Dictionary = top["made"]
@@ -444,8 +448,8 @@ static func _own_rows(top: Dictionary) -> Dictionary:
 	return Described.over(rows, Described.values(rows, safe))
 
 
-## The desk's top of the desk of [param seed] with what the note set of it ([param desk]), made safe ([Tables]) with [param layers]
-## on it, for its picture and its 3D view: standing on four legs, or a piece of it [param cut] centimeters wide and deep.
+## The desk's top of the desk of [param seed] with what the note set of it ([param desk]), made safe ([Tables]) with [param
+## layers] on it, for its picture and its 3D view: standing on four legs, or a piece of it [param cut] centimeters wide and deep.
 static func top_alone(seed: int, desk: Dictionary, layers: Array = [], cut := Vector2.ZERO) -> Dictionary:
 	var top: Dictionary = (_desk(seed, false, desk)["top"] as Dictionary).duplicate(true)
 	top["base"] = "legs"
@@ -542,8 +546,8 @@ static func _shipped(kind: String, seed: int) -> Dictionary:
 
 
 ## Book make [param thing] with its [param materials] (as written) laid closed as thing [param kind]'s stack on the desk of [param
-## seed] ([Folded], [Stacked]): `{things, materials}`, the stack one thing. How many lie in it is the kind's `stack`, each book drawn on a
-## generator of its own - its depth, its pages' thickness, its cloth, its title and author made up ([method
+## seed] ([Folded], [Stacked]): `{things, materials}`, the stack one thing. How many lie in it is the kind's `stack`, each book
+## drawn on a generator of its own - its depth, its pages' thickness, its cloth, its title and author made up ([method
 ## BrowserChrome.made_up]) and how askew it lies on the one under it - the biggest at the bottom. A [param kept] make is worn as
 ## kept on the top book, the books under it in cloths of their own. A make that is no book lies as it is.
 static func stacked(kind: String, thing: Dictionary, materials: Dictionary, seed: int, kept: bool) -> Dictionary:
@@ -581,7 +585,8 @@ static func stacked(kind: String, thing: Dictionary, materials: Dictionary, seed
 	if kept and not books.is_empty():
 		(books[books.size() - 1] as Dictionary).erase("cloth")
 	var pile := books.map(func(b: Dictionary) -> Dictionary:
-		return {"thing": Folded.shut(FaceWords.worded(thing, b, PropMakes.ROLES[kind]["faces"] + ["subtitle"]), row, float(b["pages"])), "materials": materials,
+		return {"thing": Folded.shut(FaceWords.worded(thing, b, PropMakes.ROLES[kind]["faces"] + ["subtitle"]), row,
+			float(b["pages"])), "materials": materials,
 			"high": hb.x + hb.y * float(b["pages"]), "scale": float(b["long"]) / deep, "turn": b["turn"], "shift": b["shift"],
 			"wears": {"fabric": b["cloth"]} if b.has("cloth") else {}})
 	var got := Stacked.of(pile, String(thing.get("name", "a book")))
@@ -598,8 +603,8 @@ static func tag_name(seed: int) -> String:
 	return BrowserChrome.made_up(r)
 
 
-## What is written on the index cards [param made] ([param w], `{text, hand}`), in [param ink]: the pad's own size at the most, its
-## first line the nearest way up to the writer however the number turned the cards ([param turn], their node's `rotation.y`).
+## What is written on the index cards [param made] ([param w], `{text, hand}`), in [param ink]: the pad's own size at the most,
+## its first line the nearest way up to the writer however the number turned the cards ([param turn], their node's `rotation.y`).
 static func _writing(made: Dictionary, w: Dictionary, turn: float, ink: Color, r: RandomNumberGenerator) -> FaceWords:
 	var ruled := Pad.page("legal")
 	var hand := String(w["hand"])
@@ -623,12 +628,12 @@ static func placed_by_hand(look: Dictionary, kind: String) -> Variant:
 
 
 ## The desk as a set generator ([constant SetPart.GENERATORS] `desk`): [param inputs] `{look, seed, face}` dressed ([method
-## dress]) round [param told]'s `clear` (`[x, z]`, half the stretch round the pad's middle a book open on it covers: nothing is laid
-## there, and what a hand placed stands wherever it was put), and the pad a page is written on where `pad`
-## names its role and make (`{role, choice}`, [method PagePart.pad]: the make [PropMakes] chooses, stood by its page at the pad's
-## middle, [method Pad.place]): `{root, things: [{key, role, made, settle}], lit, ground, floor}`, each thing its kind's
-## role, one a hand placed resting on what is under it where it was put (`settle`, [method Resting.rest_set]) on the top
-## (`ground`) or the floor under it (`floor`). Touches no tree.
+## dress]) round [param told]'s `clear` (`[x, z]`, half the stretch round the pad's middle a book open on it covers: nothing is
+## laid there, and what a hand placed stands wherever it was put), and the pad a page is written on where `pad` names its role and
+## make (`{role, choice}`, [method PagePart.pad]: the make [PropMakes] chooses, stood by its page at the pad's middle, [method
+## Pad.place]): `{root, things: [{key, role, made, settle}], lit, ground, floor}`, each thing its kind's role, one a hand placed
+## resting on what is under it where it was put (`settle`, [method Resting.rest_set]) on the top (`ground`) or the floor under it
+## (`floor`). Touches no tree.
 static func generate(inputs: Dictionary, told: Dictionary) -> Dictionary:
 	var face := float(inputs.get("face", Pad.page("legal").under))
 	var look: Dictionary = inputs["look"]
@@ -659,7 +664,8 @@ static func generate(inputs: Dictionary, told: Dictionary) -> Dictionary:
 			(t as Dictionary)["settle"] = true
 	return {"root": dressed["node"], "things": dressed["things"], "ground": dressed["ground"], "floor": dressed["floor"],
 		"fixtures": dressed["fixtures"], "work": {"onto": page(), "lum": paper_lum(look),
-			"leads": bool((Surroundings.LIGHTS.get(String(look.get("mood", "lamplight")), {}) as Dictionary).get("leads", false))}}
+			"leads": bool((Surroundings.LIGHTS.get(String(look.get("mood", "lamplight")), {}) as Dictionary).get("leads",
+				false))}}
 
 
 ## The page the desk is lit for, at the pad's middle (m).
@@ -813,17 +819,17 @@ static func _on_surface(c: Dictionary, surface: Rect2) -> Dictionary:
 	return out
 
 
-## The desk's things packed in to the paper, chosen ([method _chosen]) or drawn ([method _things]), by the desk's layout ([constant LAYOUT]'s `pack`, [method
-## Layout.pack]). The widest framing sees the stretch `seen`, and while the pen writes the camera sees about four
-## centimeters past the pad's sides. Each thing is tried at many places (`pack_tries`), most snug against the pad, and
-## set where it is closest to the paper and most in the wide frame, its footprint its own turned rectangle (a long thing lying
-## along the pad), never the circle round it. Flat things first, smallest first; then what stands, kept back from the pad
-## (`tall_left`, `tall_right`); and the candles last, wherever is left nearest their bands, since their light
-## falls on the page from anywhere - first where the page is read by them alone (a light that `leads`). Each thing leans to a side of the pad by the seed (`pack_right`); nothing lies on
-## the pad or behind it, in the lane beside its right edge where the pen taps the desk (`tap_lane`), or on the pens
-## ([method pen_rest]), and nothing tall where the pen leans out and waits ([method Pad.Page.park]). Each thing's tries are its
-## own kind's ([method _rng]). Each is added under [param root], what burns to [param lit] and each thing to [param things_out]
-## as [method dress] gives them.
+## The desk's things packed in to the paper, chosen ([method _chosen]) or drawn ([method _things]), by the desk's layout
+## ([constant LAYOUT]'s `pack`, [method Layout.pack]). The widest framing sees the stretch `seen`, and while the pen writes the
+## camera sees about four centimeters past the pad's sides. Each thing is tried at many places (`pack_tries`), most snug against
+## the pad, and set where it is closest to the paper and most in the wide frame, its footprint its own turned rectangle (a long
+## thing lying along the pad), never the circle round it. Flat things first, smallest first; then what stands, kept back from the
+## pad (`tall_left`, `tall_right`); and the candles last, wherever is left nearest their bands, since their light falls on the
+## page from anywhere - first where the page is read by them alone (a light that `leads`). Each thing leans to a side of the pad
+## by the seed (`pack_right`); nothing lies on the pad or behind it, in the lane beside its right edge where the pen taps the desk
+## (`tap_lane`), or on the pens ([method pen_rest]), and nothing tall where the pen leans out and waits ([method Pad.Page.park]).
+## Each thing's tries are its own kind's ([method _rng]). Each is added under [param root], what burns to [param lit] and each
+## thing to [param things_out] as [method dress] gives them.
 static func _pack(look: Dictionary, seed: int, face: float, root: Node3D, mat: Rect2, lit: Array, things_out: Array,
 	c: Dictionary) -> void:
 	var pack_gap := float(c["pack_gap"])

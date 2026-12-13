@@ -1,10 +1,11 @@
 extends RefCounted
 class_name Swept
 
-## Swept - what a sweep paints on a round scope over show time: a contact tracked between places, its earlier paints fading behind it, what
-## drifts across now and then or as it is called, and the clutter that comes up as the gain is turned up: a radar, a sonar, a weather
-## scope. What kind is a row ([constant SCHEMA], `data/sweeps/`). Whoever has the scope hands it the contact's [Leg]s, the [Turn]s of its
-## gain, the [Crossing]s called and what is [Overhead]; [method at] is the scope at any moment, worked from those alone.
+## Swept - what a sweep paints on a round scope over show time: a contact tracked between places, its earlier paints fading behind
+## it, what drifts across now and then or as it is called, and the clutter that comes up as the gain is turned up: a radar, a
+## sonar, a weather scope. What kind is a row ([constant SCHEMA], `data/sweeps/`). Whoever has the scope hands it the contact's
+## [Leg]s, the [Turn]s of its gain, the [Crossing]s called and what is [Overhead]; [method at] is the scope at any moment, worked
+## from those alone.
 ##
 ## On the scope the middle is nought, its edge 1, north up.
 ##
@@ -15,28 +16,44 @@ const SCHEMA := {"type": "record", "fields": {
 	"blurb": {"type": "text", "required": true, "blurb": "What it shows, in a sentence."},
 	"sweep": {"type": "seconds", "default": 2.5, "blurb": "Seconds the sweep takes to go round once."},
 	"trail": {"type": "whole", "default": 6, "blurb": "How many of a contact's earlier paints fade behind it."},
-	"paint_jitter": {"type": "number", "default": 0.006, "blurb": "How far off where it is each paint lands, give or take (the scope's radius 1)."},
+	"paint_jitter": {"type": "number", "default": 0.006,
+		"blurb": "How far off where it is each paint lands, give or take (the scope's radius 1)."},
 	"cross_secs": {"type": "seconds", "default": 70.0, "blurb": "Seconds one crossing takes to drift from edge to edge."},
-	"cross_every": {"type": "seconds", "default": 900.0, "blurb": "Seconds between those that cross of their own accord (one somewhere in each stretch this long)."},
+	"cross_every": {"type": "seconds", "default": 900.0,
+		"blurb": "Seconds between those that cross of their own accord (one somewhere in each stretch this long)."},
 	"cross_in": {"type": "seconds", "default": 0.4, "blurb": "Seconds after one is called it comes over the scope's edge."},
-	"cross_off": {"type": "number", "default": 0.45, "blurb": "How far off the middle the line of one called may pass (the scope's radius 1), so it comes well in."},
-	"track_pace": {"type": "number", "default": 0.018, "blurb": "How far a contact goes on the scope a second of a way given no numbers (its radius 1)."},
-	"walk_word": {"type": "seconds", "default": 0.42, "blurb": "Seconds of travel each word said on the way gives a place with no numbers."},
-	"step_least": {"type": "number", "default": 0.05, "blurb": "The shortest step between two places with no numbers (the scope's radius 1)."},
-	"step_most": {"type": "number", "default": 0.4, "blurb": "The longest step between two places with no numbers (the scope's radius 1)."},
-	"step_bare": {"type": "number", "default": 0.13, "blurb": "The step to a place with no numbers reached with no words on the way."},
-	"step_off": {"type": "number", "default": 0.04, "blurb": "How far a place's words after a comma put it off the place its head names."},
-	"turn_most": {"type": "number", "default": 0.7, "blurb": "How sharply a track laid out from words turns at each place, at most (radians)."},
-	"track_edge": {"type": "number", "default": 0.82, "blurb": "How far out a track laid out from words may reach (the scope's radius 1): made smaller to fit."},
-	"clutter_most": {"type": "whole", "default": 40, "blurb": "The most clutter blips the scope paints, with the gain at its most."},
-	"clutter_curve": {"type": "number", "default": 1.25, "blurb": "How sharply the clutter grows as the knob is turned up past its rest."},
-	"clutter_room": {"type": "vec2", "default": [0.4, 0.18], "blurb": "The room the clutter stands in round the contact, its width and depth (the scope's radius 1)."},
+	"cross_off": {"type": "number", "default": 0.45,
+		"blurb": "How far off the middle the line of one called may pass (the scope's radius 1), so it comes well in."},
+	"track_pace": {"type": "number", "default": 0.018,
+		"blurb": "How far a contact goes on the scope a second of a way given no numbers (its radius 1)."},
+	"walk_word": {"type": "seconds", "default": 0.42,
+		"blurb": "Seconds of travel each word said on the way gives a place with no numbers."},
+	"step_least": {"type": "number", "default": 0.05,
+		"blurb": "The shortest step between two places with no numbers (the scope's radius 1)."},
+	"step_most": {"type": "number", "default": 0.4,
+		"blurb": "The longest step between two places with no numbers (the scope's radius 1)."},
+	"step_bare": {"type": "number", "default": 0.13,
+		"blurb": "The step to a place with no numbers reached with no words on the way."},
+	"step_off": {"type": "number", "default": 0.04,
+		"blurb": "How far a place's words after a comma put it off the place its head names."},
+	"turn_most": {"type": "number", "default": 0.7,
+		"blurb": "How sharply a track laid out from words turns at each place, at most (radians)."},
+	"track_edge": {"type": "number", "default": 0.82,
+		"blurb": "How far out a track laid out from words may reach (the scope's radius 1): made smaller to fit."},
+	"clutter_most": {"type": "whole", "default": 40,
+		"blurb": "The most clutter blips the scope paints, with the gain at its most."},
+	"clutter_curve": {"type": "number", "default": 1.25,
+		"blurb": "How sharply the clutter grows as the knob is turned up past its rest."},
+	"clutter_room": {"type": "vec2", "default": [0.4, 0.18],
+		"blurb": "The room the clutter stands in round the contact, its width and depth (the scope's radius 1)."},
 	"clutter_near": {"type": "number", "default": 0.022, "blurb": "How near the contact the nearest blip of clutter may stand."},
 	"clutter_moving": {"type": "whole", "default": 4, "blurb": "One blip in this many drifts as the rounds go by."},
 	"clutter_drift": {"type": "number", "default": 0.012, "blurb": "How far a drifting blip wanders."},
 	"clutter_fade": {"type": "seconds", "default": 4.0, "blurb": "Seconds a blip the knob no longer reaches takes to fade."},
-	"clutter_jitter": {"type": "number", "default": 0.004, "blurb": "How far off where it stands each round paints a blip, give or take."},
-	"own_gain": {"type": "whole", "default": 9, "blurb": "From this gain the scope paints what stands at its own middle too, faint and unnamed."},
+	"clutter_jitter": {"type": "number", "default": 0.004,
+		"blurb": "How far off where it stands each round paints a blip, give or take."},
+	"own_gain": {"type": "whole", "default": 9,
+		"blurb": "From this gain the scope paints what stands at its own middle too, faint and unnamed."},
 	"own_at": {"type": "vec2", "default": [0.0, 0.04], "blurb": "Where that blip is, just off the middle."},
 	"gain_rest": {"type": "whole", "default": 3, "blurb": "Where the gain knob stands at the start: at or under it, no clutter."},
 	"gain_most": {"type": "whole", "default": 10, "blurb": "The knob's highest step: every blip of clutter painted."}}}
@@ -174,10 +191,10 @@ func sweep_at(t: float) -> float:
 	return fposmod(t / _sweep, 1.0) * TAU - PI * 0.5
 
 
-## The scope at [param t]: the sweep's clock and angle (`t`, `sweep`); the contact as the sweep paints it (where it was as it was last
-## passed, the paints before it fading behind, a step apart where it is moving), with the place it last came to and its ring (`blip`,
-## `ping`, `ping_len`, `trail`); what crosses (`planes`, each `{at, heading}`); the range `rings`; with the gain past its rest, the
-## `clutter` round it ([method clutter_at]).
+## The scope at [param t]: the sweep's clock and angle (`t`, `sweep`); the contact as the sweep paints it (where it was as it was
+## last passed, the paints before it fading behind, a step apart where it is moving), with the place it last came to and its ring
+## (`blip`, `ping`, `ping_len`, `trail`); what crosses (`planes`, each `{at, heading}`); the range `rings`; with the gain past its
+## rest, the `clutter` round it ([method clutter_at]).
 func at(t: float) -> Dictionary:
 	var sweep_secs := _sweep
 	var trail_n := _trail
@@ -273,8 +290,8 @@ func clutter_n(level: int) -> int:
 
 
 ## Where the clutter stands round the contact by number [param by]: offsets on the scope, nearest first (the rooms of one building
-## turned its own way, the contact in it off its middle), so each step the knob is turned up paints the next nearest. The same every
-## time.
+## turned its own way, the contact in it off its middle), so each step the knob is turned up paints the next nearest. The same
+## every time.
 func clutter_of(by: int) -> Array:
 	var building := _pair("clutter_room")
 	var nearest := float(row["clutter_near"])
@@ -291,8 +308,8 @@ func clutter_of(by: int) -> Array:
 	return out
 
 
-## Where called crossing [param c] is at [param t], `{at, heading}` as the ones passing now and then: on a line across the scope drawn
-## from the seed, on its edge `cross_in` after the call, at the pace they cross; {} once it is gone.
+## Where called crossing [param c] is at [param t], `{at, heading}` as the ones passing now and then: on a line across the scope
+## drawn from the seed, on its edge `cross_in` after the call, at the pace they cross; {} once it is gone.
 func crossing_at(c: Crossing, t: float) -> Dictionary:
 	var off_most := _cross_off
 	var ang := _unit(seed + 43, c.i) * TAU
@@ -306,10 +323,10 @@ func crossing_at(c: Crossing, t: float) -> Dictionary:
 	return {"at": d * lerpf(-1.05, 1.05, u) + d.orthogonal() * off, "heading": ang}
 
 
-## The clutter on the scope at [param t]: `[{at, fade, own?}]` - each blip the gain reaches, round where the contact was when the knob
-## was turned up past its rest, and from `own_gain` what stands at the scope's own middle (`own: true`); each painted once the sweep
-## has passed it since the knob reached it and a little off where it was each round (the few that move drift); a blip the knob no
-## longer reaches fades over a sweep or two and is never painted again.
+## The clutter on the scope at [param t]: `[{at, fade, own?}]` - each blip the gain reaches, round where the contact was when the
+## knob was turned up past its rest, and from `own_gain` what stands at the scope's own middle (`own: true`); each painted once
+## the sweep has passed it since the knob reached it and a little off where it was each round (the few that move drift); a blip
+## the knob no longer reaches fades over a sweep or two and is never painted again.
 func clutter_at(t: float) -> Array:
 	const OWN := -1                      # its own middle's key among the blips
 	var own_gain := _own_gain
@@ -379,12 +396,12 @@ func clutter_at(t: float) -> Array:
 
 ## Where each ping's place is on the scope (its middle nought, its edge 1), from the acts alone - [param stops] `[{place, words,
 ## bearing?, range?}]` in order. A place given a bearing and a range is where it is reported: the bearing clockwise from the
-## scope's top, the range in [param of_rings] range rings out from the middle ([method scope_at]); named again bare, it is that same
-## spot, and one whose head (before a comma) was placed is a little off it. A place given no numbers is laid out from the words:
-## the first its own spot ([method place_on_scope]); each after it a step on from the last, as long as the walk its words give it
-## (`track_pace` a second, `walk_word` seconds a word; `step_bare` with none),
-## turning at most `turn_most` from the way it was going (a compass word sets the way: north is up). A track with no numbers at
-## all is then centered on the scope, made smaller only if it would run off it. Nothing is to scale.
+## scope's top, the range in [param of_rings] range rings out from the middle ([method scope_at]); named again bare, it is that
+## same spot, and one whose head (before a comma) was placed is a little off it. A place given no numbers is laid out from the
+## words: the first its own spot ([method place_on_scope]); each after it a step on from the last, as long as the walk its words
+## give it (`track_pace` a second, `walk_word` seconds a word; `step_bare` with none), turning at most `turn_most` from the way it
+## was going (a compass word sets the way: north is up). A track with no numbers at all is then centered on the scope, made
+## smaller only if it would run off it. Nothing is to scale.
 func track_of(stops: Array, of_rings := 4.0) -> Array:
 	var out: Array = []
 	var seen := {}

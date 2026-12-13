@@ -19,15 +19,15 @@ class_name RollNotation
 ##
 ## and any number of those added and taken away: `2d6+1d4-1`.
 ##
-## A die on the table is a solid ([CutSolid], its prop `data/props/die_N.prop.json`): what is rolled here says which solid and which
-## of its faces (`thrown`), one entry a body, so what is shown and what was rolled are one list, and [method printed] what is on its
-## faces. A rerolled or exploded die is thrown too.
+## A die on the table is a solid ([CutSolid], its prop `data/props/die_N.prop.json`): what is rolled here says which solid and
+## which of its faces (`thrown`), one entry a body, so what is shown and what was rolled are one list, and [method printed] what
+## is on its faces. A rerolled or exploded die is thrown too.
 ##
 ## A function of its seed: the same notation and the same seed give the same dice, whoever asks and in what order.
 ## Test: tests/world/roll_notation_unit.gd.
 
-## The sides a die can have, which are the solids a table has (data/props/die_N.prop.json), and the ones played on another's body: a
-## percentile is two tens, and a two and a three are sixes numbered over.
+## The sides a die can have, which are the solids a table has (data/props/die_N.prop.json), and the ones played on another's body:
+## a percentile is two tens, and a two and a three are sixes numbered over.
 const SHAPES := [4, 6, 8, 10, 12, 20]
 const STAND_INS := {2: 6, 3: 6, 100: 10}
 ## The most dice one roll may throw: more is no longer dice, and a real table's bucket is about this.

@@ -438,7 +438,8 @@ func _crease() -> void:
 		last_lean = lean
 	_ok(rigid, "a crease is not square to its feet at every opening: the card would stretch")
 	_ok(leaning, "as the leaf rises, the pieces do not lean steadily forward (their ridges toward the reader)")
-	_ok(Creased.crease(left, Vector3(-1.0, 0.001, 0.0), PopupPart.FOLD) == Vector3.ZERO, "a closed spread still stands its pieces")
+	_ok(Creased.crease(left, Vector3(-1.0, 0.001, 0.0), PopupPart.FOLD) == Vector3.ZERO,
+		"a closed spread still stands its pieces")
 	# control: feet square to the spine never rise (the crease runs along the spine)
 	var square := Creased.crease(left, Vector3(cos(0.3), sin(0.3), 0.0), 90.0)
 	_ok(square == Vector3.ZERO or absf(square.z) > 0.99,

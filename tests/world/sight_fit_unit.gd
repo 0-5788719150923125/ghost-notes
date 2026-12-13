@@ -65,13 +65,16 @@ func _panel() -> void:
 	var foot: Vector2 = got["foot"]
 	var places: Dictionary = row["places"]
 	_ok(_among(xf.origin.x, places["x"]) and _among(xf.origin.z, places["z"]) and _among(xf.origin.y - 0.9, places["h"])
-		and xf.basis.z.dot((EYE - xf.origin).normalized()) > 0.95, "held at one of the row's places, turned to the eye (%s)" % xf.origin)
-	_ok(is_equal_approx(foot.y, -0.35 + float(row["foot_in"])) and absf(foot.x) < 0.7 and not SightFit.foot_meets(row, holder, foot, scene),
+		and xf.basis.z.dot((EYE - xf.origin).normalized()) > 0.95, "held at one of the row's places, turned to the eye (%s)"
+			% xf.origin)
+	_ok(is_equal_approx(foot.y, -0.35 + float(row["foot_in"])) and absf(foot.x) < 0.7
+		and not SightFit.foot_meets(row, holder, foot, scene),
 		"its foot grips the back edge, clear of what stands there (%s)" % foot)
 	_ok(SightFit.foot_meets(row, holder, Vector2(0.44, -0.32), scene), "control: a foot set on the box meets it")
 	var points: PackedVector3Array = got["points"]
 	_ok(not points.is_empty() and SightFit.meets(row, points, scene) == 0 and SightFit.through(row, points, held, xf) == 0
-		and (xf.affine_inverse() * points[points.size() - 1]).z < 0.0, "the arm bends from its foot to behind the panel, through nothing")
+		and (xf.affine_inverse() * points[points.size() - 1]).z < 0.0,
+			"the arm bends from its foot to behind the panel, through nothing")
 	var off := Transform3D(xf.basis, xf.origin + Vector3(0, 0, 2))
 	var none := SightFit.reached(row, holder, held, off, foot, scene)
 	_ok((none["values"] as PackedFloat32Array).is_empty() and SightFit.misfit(row, held, off, none, scene) >= 10000.0,
@@ -115,7 +118,8 @@ func _lamp() -> void:
 	_ok(not (got["values"] as PackedFloat32Array).is_empty() and _hid(held, got["xf"], sight) <= 0.1
 		and SightFit.meets(row, got["points"], scene) == 0 and SightFit.through(row, got["points"], held, got["xf"]) == 0,
 		"the shade leaves the page in sight, its arms meeting nothing (%.2f of it hidden)" % _hid(held, got["xf"], sight))
-	_ok(_hid(held, short["xf"], sight) > 0.1, "control: nothing charged for what it hides, the shortest reach covers the page (%.2f)"
+	_ok(_hid(held, short["xf"], sight) > 0.1,
+		"control: nothing charged for what it hides, the shortest reach covers the page (%.2f)"
 		% _hid(held, short["xf"], sight))
 
 

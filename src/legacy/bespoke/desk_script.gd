@@ -301,10 +301,10 @@ static func _flush(text: String, spoken: PackedStringArray, speak: PackedStringA
 		said.append(plain)
 
 
-## Where each action writes: its page and its place on it ([constant Handwriting.PX_PER_PT] scaled, baselines on the rules), the page
-## turned only where the next formula would run off its foot - `turn` on the one that starts a new page. A strike crosses
-## out the last thing written (`of`); a point, the latest thing written under its name (`of`, -1 for none; `part` when the
-## name is a piece of it). Pure: a function of the actions and the typeset items.
+## Where each action writes: its page and its place on it ([constant Handwriting.PX_PER_PT] scaled, baselines on the rules), the
+## page turned only where the next formula would run off its foot - `turn` on the one that starts a new page. A strike crosses out
+## the last thing written (`of`); a point, the latest thing written under its name (`of`, -1 for none; `part` when the name is a
+## piece of it). Pure: a function of the actions and the typeset items.
 static func lay_out(actions: Array, sizes: Dictionary) -> Array:
 	var ruled := Pad.page("legal")
 	var out: Array = []

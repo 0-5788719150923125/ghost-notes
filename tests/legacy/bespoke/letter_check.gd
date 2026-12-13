@@ -1618,7 +1618,8 @@ func _packed() -> void:
 		for c in (dressed["node"] as Node).get_children():
 			if (c as Node).has_meta("kind") and String(c.get_meta("kind")) == "dog_tag":
 				var foot: PackedVector2Array = c.get_meta("foot")
-				var near := Layout.gap_to(foot, Layout.rect(Layout.recipe(DeskLook.LAYOUT)["pack"]["score"]["near"], DeskLook._names(TOLD)))
+				var near := Layout.gap_to(foot,
+					Layout.rect(Layout.recipe(DeskLook.LAYOUT)["pack"]["score"]["near"], DeskLook._names(TOLD)))
 				snug += int(near >= 0.0 and near <= 0.04)
 				var tag := PropMakes.own_of("dog_tag")
 				var halves: Array = (Props.sanitize({"things": [tag["thing"]], "materials": tag["materials"]},
@@ -1686,7 +1687,8 @@ func _packed() -> void:
 			right[kind] = int(right.get(kind, 0)) + int(mid.x > 0.0)
 			stretch += int(mid.x > ruled.m.x * 0.5 and mid.x < float(TOLD["tall_right"]) and absf(mid.y) < ruled.m.y * 0.5)
 			for q in foot:
-				in_lane += int(q.x > ruled.m.x * 0.5 + 0.001 and q.x < ruled.m.x * 0.5 + float(TOLD["tap_lane"]) - 0.001 and absf(q.y)
+				in_lane += int(q.x > ruled.m.x * 0.5 + 0.001 and q.x < ruled.m.x * 0.5 + float(TOLD["tap_lane"]) - 0.001
+					and absf(q.y)
 					< ruled.m.y * 0.5)
 			for pen: Variant in pens:
 				for k in 11:
@@ -1712,7 +1714,9 @@ func _packed() -> void:
 				# never in the pen's stretch beside the pad's right
 				var foot: PackedVector2Array = ((t as Dictionary)["node"] as Node).get_meta("foot")
 				for q in foot:
-					clear = clear and not (q.x > 0.0 and q.x < float(TOLD["tall_right"]) and q.y < ruled.m.y * 0.5 + float(TOLD["pad_room"]))
+					clear = clear \
+						and not (q.x > 0.0 and q.x < float(TOLD["tall_right"]) and q.y < ruled.m.y * 0.5
+						+ float(TOLD["pad_room"]))
 			if kinds.size() == 2:
 				alone += sides
 			else:
@@ -1852,7 +1856,8 @@ func _dog_tag() -> void:
 		unnamed_seed += 1
 	var bare := true
 	for desk: Variant in [NAMED_DESK, unnamed_seed]:
-		var dressed := DeskLook.dress(DeskLook.of(desk, {"things": ["dog_tag"], "mood": "lamplight"}), desk, Pad.page("legal").under)
+		var dressed := DeskLook.dress(DeskLook.of(desk, {"things": ["dog_tag"], "mood": "lamplight"}), desk,
+			Pad.page("legal").under)
 		for c in (dressed["node"] as Node).get_children():
 			if not (c as Node).has_meta("kind"):
 				continue
@@ -2502,7 +2507,8 @@ func _frame_cost() -> void:
 		for k in 20:
 			(m.pg as PagePart).state.written_of(page, (m.pg as PagePart).pen_st))
 	var drawn_ms := WorkClock.cost_ms(func() -> void:
-		InkPicture.drawn(Vector2i(int(Pad.page("legal").px.x), int(Pad.page("legal").px.y)), (m.pg as PagePart).state._ink_draws.get(page, []),
+		InkPicture.drawn(Vector2i(int(Pad.page("legal").px.x), int(Pad.page("legal").px.y)),
+			(m.pg as PagePart).state._ink_draws.get(page, []),
 			Vector2.ZERO, 1.0),
 		Callable(), 1)
 	_check(drawn_ms > 0.0 and shown_ms < drawn_ms * 0.05,

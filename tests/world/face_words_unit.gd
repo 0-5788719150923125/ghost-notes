@@ -7,8 +7,8 @@ extends "res://tests/unit_ok_case.gd"
 ##   names one of the thing's materials (control: one that names none is dropped), an unknown hand dropped;
 ## - words are laid as large as fit: a long title allowed three lines is broken and stands larger than on one (control: allowed
 ##   one line it is not broken), a lower `fill` sets it smaller, and what is laid lies inside the face;
-## - a `tall` face sets no capital higher than it says (control: a smaller one asked is smaller); a `page`'s words start at its top
-##   left, a line too long wrapped once the words are small enough, a long note smaller still and whole inside the page, read
+## - a `tall` face sets no capital higher than it says (control: a smaller one asked is smaller); a `page`'s words start at its
+##   top left, a line too long wrapped once the words are small enough, a long note smaller still and whole inside the page, read
 ##   back word for word (control: at the size asked it overruns it);
 ## - words laid over a thing with no face lie flat on its top, in the room its quarter turn leaves them; a thing said words on
 ##   some of its faces keeps the others' (control: a face given none says nothing);
@@ -151,7 +151,8 @@ func _over() -> void:
 		and turned.basis.x.z < -0.99, "words over a thing lie flat on its top, in the room their quarter turn leaves them")
 	flat.free()
 	turned.free()
-	var thing := {"parts": [{"shape": "face", "name": "a", "text": "old"}, {"parts": [{"shape": "face", "name": "b", "text": "old"}]},
+	var thing := {"parts": [{"shape": "face", "name": "a", "text": "old"},
+		{"parts": [{"shape": "face", "name": "b", "text": "old"}]},
 		{"shape": "face", "name": "c", "text": "old"}]}
 	var parts: Array = FaceWords.worded(thing, {"a": "new"}, ["a", "b"])["parts"]
 	_ok(String(parts[0]["text"]) == "new" and not (parts[1]["parts"][0] as Dictionary).has("text")

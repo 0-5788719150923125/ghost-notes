@@ -1,10 +1,10 @@
 extends FormatPart
 class_name CountPart
 
-## CountPart - a thing in a world that shows a number running over show time ([Counted]): a clock on a desk, a counter on a wall. What
-## kind it is is a row of `data/counts/` (its `count`), what shows it a face of `data/faces/` (`shows`) on its thing. It is set by an act
-## that carries a number (`act`, `reads`), runs to the end of what is heard, is heard as its wheels land where its thing stands, and is
-## looked at as the picture comes up from the black on it.
+## CountPart - a thing in a world that shows a number running over show time ([Counted]): a clock on a desk, a counter on a wall.
+## What kind it is is a row of `data/counts/` (its `count`), what shows it a face of `data/faces/` (`shows`) on its thing. It is
+## set by an act that carries a number (`act`, `reads`), runs to the end of what is heard, is heard as its wheels land where its
+## thing stands, and is looked at as the picture comes up from the black on it.
 ##
 ## Test: tests/world/counted_unit.gd (the count); tests/legacy/bespoke/dispatch_check.gd (the Dispatch desk's clock).
 
@@ -14,7 +14,8 @@ const FIELDS := {
 		"blurb": "The face it is drawn on ([method Counted.states] its states)."},
 	"role": {"label": "Role", "type": "ref", "to": "roles", "default": "",
 		"blurb": "What its thing plays in the set: where it is heard from and looked at ([method Format.where])."},
-	"face": {"label": "Face", "type": "key", "default": "", "blurb": "Which face of its thing it is shown on (its make's `face`)."},
+	"face": {"label": "Face", "type": "key", "default": "",
+		"blurb": "Which face of its thing it is shown on (its make's `face`)."},
 	"act": {"label": "Set by", "type": "key", "default": "", "blurb": "The kind of act that sets it."},
 	"reads": {"label": "Reads", "type": "key", "default": "",
 		"blurb": "The field of that act its number is read from (below nought: the act sets nothing)."},
@@ -59,10 +60,11 @@ func count_at(t: float) -> int:
 	return now.to if now != null else -1
 
 
-## When it is set and how far it runs, from where the acts fell: each act that carries a number turns it `after` into it, set from the
-## act's start; it runs to the voice's last word, what is done after it ([method SpineState.after_last]) and the outro, and while the
-## last word is not heard yet only `ahead` past the last word that is (the plan is made again as words come). A mid-way start's acts
-## before it count from where they fall on the reading (the spine's `on_reading`), never from the far past they are placed in.
+## When it is set and how far it runs, from where the acts fell: each act that carries a number turns it `after` into it, set from
+## the act's start; it runs to the voice's last word, what is done after it ([method SpineState.after_last]) and the outro, and
+## while the last word is not heard yet only `ahead` past the last word that is (the plan is made again as words come). A mid-way
+## start's acts before it count from where they fall on the reading (the spine's `on_reading`), never from the far past they are
+## placed in.
 func count_planned() -> void:
 	var w := format.words_followed()
 	var f: ReadingFollower = w.get("follower")
@@ -118,8 +120,8 @@ func look_key(a: Dictionary) -> String:
 	return String(setting("role")) if _set_by(a) >= 0 else ""
 
 
-## Up from the black on it: the eye there in the dark ([method SpineState.black_from]), holding while its wheels turn and the voice rests,
-## then easing to the whole view.
+## Up from the black on it: the eye there in the dark ([method SpineState.black_from]), holding while its wheels turn and the
+## voice rests, then easing to the whole view.
 func looks_for(i: int, spot: Callable) -> Array:
 	var plan := format.held_plan()
 	if i >= plan.acts.size() or plan.t0[i] == INF or _set_by(plan.acts[i]) < 0:
@@ -145,8 +147,8 @@ static func count_turn(c: ScriptWalk) -> float:
 	return Counted.new(Data.read("counts", String(_told(c)["count"]))).whole()
 
 
-## The walk done ([method ScriptWalk.read]): a line that opens on a number more than `off` from the count as it is said is warned of, both
-## placed by a steady voice ([constant WORD], the rests at their lengths).
+## The walk done ([method ScriptWalk.read]): a line that opens on a number more than `off` from the count as it is said is warned
+## of, both placed by a steady voice ([constant WORD], the rests at their lengths).
 static func walked(c: ScriptWalk) -> void:
 	var told := _told(c)
 	var kind := String(told["said_by"])
@@ -178,4 +180,5 @@ static func walked(c: ScriptWalk) -> void:
 			if wraps > 0:
 				off = posmod(off + wraps / 2, wraps) - wraps / 2
 			if absi(off) > int(told["off"]):
-				c.warnings.append("%s: %s is said about %s on it (%+d, by a steady voice)" % [told["role"], counts.text(said), counts.text(now), off])
+				c.warnings.append("%s: %s is said about %s on it (%+d, by a steady voice)"
+					% [told["role"], counts.text(said), counts.text(now), off])

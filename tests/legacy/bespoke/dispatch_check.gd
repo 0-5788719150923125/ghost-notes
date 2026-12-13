@@ -816,7 +816,8 @@ func _gain_bell_lamp(md: DispatchPart, actions: Array, t0: PackedFloat32Array, h
 	var chair:= full.filter(func(c: Dictionary) -> bool: return c.has("own"))
 	var near := true
 	for c: Variant in round_him:
-		if ((c as Dictionary)["at"] as Vector2).distance_to(him) > ((md.radar() as RadarPart).swept._pair("clutter_room")).length() \
+		if ((c as Dictionary)["at"] as Vector2).distance_to(him) \
+			> ((md.radar() as RadarPart).swept._pair("clutter_room")).length() \
 			+ float((md.radar() as RadarPart).swept.row["clutter_drift"]) + 0.01 \
 				or (c as Dictionary).has("label"):
 			near = false
@@ -1248,7 +1249,8 @@ func _clock_mid_way(md: DispatchPart, body: String, parsed: Dictionary, words: A
 	var part := [_clock_at(mid, turn + 59.0 - since).get("to", ""),
 		_clock_at(mid, turn + 61.0 - since).get("to", "")]
 	var far := mid._t0[up] + SpinePart.FADE / mid._sp[up]
-	var counted := Counted.new(Data.read("counts", "flip_clock")).text(int(md._actions[up]["clock"]) + int(floor((turn + 61.0 - since - far) / 60.0)))
+	var counted := Counted.new(Data.read("counts", "flip_clock")).text(int(md._actions[up]["clock"])
+		+ int(floor((turn + 61.0 - since - far) / 60.0)))
 	_ok((mid.spine() as SpinePart).state.follower.start_si == k and far < -1000.0 and whole == ["23:40", "23:41"] and part
 		== whole and counted
 		!= "23:41",
@@ -1890,7 +1892,8 @@ func _layout() -> void:
 		var line: PackedVector3Array = s.sat["points"]
 		if arm.is_empty() and (line.is_empty() or panel.basis.z.dot(to) < 0.95):
 			arm = "desk %d" % seed
-		# held from behind: no part of the arm in the panel or across its glass (the control: the panel standing a little further back)
+		# held from behind: no part of the arm in the panel or across its glass (the control: the panel standing a little further
+		# back)
 		var sat_held: Dictionary = s.sat["held"]
 		if arm_through.is_empty() and SightFit.through(s.sat["row"], line, sat_held, panel) > 0:
 			arm_through = "desk %d" % seed
@@ -2073,12 +2076,14 @@ func _settling(md: DispatchPart, radar: Dictionary) -> void:
 			t += 0.25
 		return true
 	# a glance is held long enough to be seen, then let go of at once
-	var glance := {"t0": 0.0, "t1": 1.0, "spot": radar, "linger": float((md.attention() as AttentionPart).setting("acts")["ping"]["linger"])}
+	var glance := {"t0": 0.0, "t1": 1.0, "spot": radar,
+		"linger": float((md.attention() as AttentionPart).setting("acts")["ping"]["linger"])}
 	var held: Array = (md.attention() as AttentionPart).settle([glance.duplicate()])
 	_ok(on.call(held, LOOK_LEAST - 0.3) == radar
 		and on.call(held, LOOK_LEAST + float((md.attention() as AttentionPart).setting("acts")["ping"]["linger"]) + 0.5)
 		== home
-		and on.call([glance.duplicate()], 1.0 + float((md.attention() as AttentionPart).setting("acts")["ping"]["linger"]) + 0.5) == home,
+		and on.call([glance.duplicate()], 1.0 + float((md.attention() as AttentionPart).setting("acts")["ping"]["linger"]) + 0.5)
+			== home,
 		"a look is held %.0f s to be seen, then let go of (the control: as it was, gone after its linger)" % LOOK_LEAST)
 	# a ping to its hold - and a hold gives way to what begins next, never gone back to
 	var ping := {"t0": 0.0, "t1": 3.1, "hold": 8.0, "spot": radar,
@@ -2219,9 +2224,11 @@ func _clock_skip(st: SubViewport, feed: ShowFeed) -> void:
 	var all_words := ScriptWalk.rehearsal(DispatchScript.parse(body), 0.32)
 	md.feed.outro_hold = 1200.0
 	md._build_sound()
-	var whole: Variant = (md.clock() as CountPart).counted.turns((md.clock() as CountPart).sets, (md.clock() as CountPart).until).size()
+	var whole: Variant = (md.clock() as CountPart).counted.turns((md.clock() as CountPart).sets,
+		(md.clock() as CountPart).until).size()
 	md.format.take_words(all_words.slice(0, all_words.size() - 2))
-	var live: Variant = (md.clock() as CountPart).counted.turns((md.clock() as CountPart).sets, (md.clock() as CountPart).until).size()
+	var live: Variant = (md.clock() as CountPart).counted.turns((md.clock() as CountPart).sets,
+		(md.clock() as CountPart).until).size()
 	md.feed.outro_hold = ShowFeed.OUTRO_DEFAULT
 	_ok(live <= 2 + int(float(FormatPart.default_of("count", "ahead")) / 60.0) + 2 and whole > live + 5,
 		"live, the clock's turns are planned only a little past the last word heard (%d; the control, the whole reading and a long outro, %d)" % [live, whole])

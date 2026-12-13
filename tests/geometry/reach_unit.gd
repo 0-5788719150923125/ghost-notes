@@ -43,7 +43,8 @@ func _init() -> void:
 						var span: Vector2 = lamp[i]["range"]
 						return got[i] >= span.x and got[i] <= span.y))
 				stiff += int(not Reach.solved(_lamp(Vector2(-5, 0)), TIP, to, start).is_empty())
-	_ok(near == n and ranged == n, "the tip ends at each point over the page, every joint in its range (%d, %d of %d)" % [near, ranged, n])
+	_ok(near == n and ranged == n, "the tip ends at each point over the page, every joint in its range (%d, %d of %d)"
+		% [near, ranged, n])
 	_ok(stiff < n, "control: an elbow held to its last five degrees does not reach them all (%d of %d)" % [stiff, n])
 	_ok(Reach.solved(lamp, TIP, Vector3(0.6, 0.1, 0.0), start).is_empty()
 		and not Reach.solved(lamp, TIP, Vector3(0.3, 0.1, 0.0), start).is_empty(),
@@ -68,7 +69,8 @@ func _init() -> void:
 	for yaw in range(0, 360, 30):
 		for pitch: float in [-60.0, -20.0, 20.0, 60.0]:
 			ways += 1
-			var at := Vector3(0, 0, 0.3) + Vector3(0, 0, 0.05).rotated(Vector3.LEFT, deg_to_rad(pitch)).rotated(Vector3.UP, deg_to_rad(yaw))
+			var at := Vector3(0, 0, 0.3) \
+				+ Vector3(0, 0, 0.05).rotated(Vector3.LEFT, deg_to_rad(pitch)).rotated(Vector3.UP, deg_to_rad(yaw))
 			var got := Reach.turned(arm, hand, at, PackedFloat32Array([0]))
 			turned += int(got[0] == 0.0 and Reach.points(arm, hand, got)[3].distance_to(at) <= Reach.NEAR)
 			var alone := Reach.solved(still, hand, at, PackedFloat32Array([0, 0, 0]))

@@ -169,7 +169,8 @@ func _on_faces() -> void:
 	for seed in 60:
 		for notation: String in ["1d20", "1d10", "1d8", "1d3", "1d2", "4dF"]:
 			for d: Dictionary in RollNotation.roll(notation, seed)["thrown"]:
-				var on := RollNotation.printed(int(d["shape"]), int(d["sides"]), d.get("labels", PackedStringArray()))[int(d["face"])]
+				var on := RollNotation.printed(int(d["shape"]), int(d["sides"]),
+					d.get("labels", PackedStringArray()))[int(d["face"])]
 				_check(on == String(d["label"]) or (int(d["sides"]) == 10 and on == "0" and String(d["label"]) == "10"),
 					"%s: its face reads what was rolled, %s and %s" % [notation, on, d["label"]])
 

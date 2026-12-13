@@ -6,8 +6,8 @@ class_name RadarPart
 ## up the clutter round him. A pure function of show time and the format's acts ([method Format.act_plan]): `ping` (`place`,
 ## `bearing`, `range`, `jump`), `moving` (`passing`, `leave`: seconds into it he sets off), `plane` and `gain` (`from`, `to`,
 ## `reach` and `turn`: seconds to the knob and to turn it). The format hands it the desk's seed and range rings ([method begin]),
-## what crosses overhead as it is heard ([method build]), and asks it the scope's state ([method Swept.at]) to draw and the
-## knob's place ([method Swept.gain_at]); it draws its own glass ([method show], [method texture]) - the coordinates beside the blip
+## what crosses overhead as it is heard ([method build]), and asks it the scope's state ([method Swept.at]) to draw and the knob's
+## place ([method Swept.gain_at]); it draws its own glass ([method show], [method texture]) - the coordinates beside the blip
 ## drawn as written, for the format to hide ([method redactions]) - and plays its own sounds ([method sounds]).
 ##
 ## Test: tests/legacy/bespoke/dispatch_check.gd (the Dispatch desk's radar).
@@ -177,7 +177,8 @@ func build(now: float, overhead: Array = []) -> void:
 	_build_track(now)
 
 
-## The target's track: each ping's place a spot laid out from the acts alone ([method Swept.track_of]), and a leg to it under the voice
+## The target's track: each ping's place a spot laid out from the acts alone ([method Swept.track_of]), and a leg to it under the
+## voice
 ## - from the `moving` since the last ping, else over the moments before it (`leg_most` at most), arriving as it pings; the first
 ## found where he is. A live plan's leg without a `moving` never begins before the plan knew of its ping.
 func _build_track(now: float) -> void:

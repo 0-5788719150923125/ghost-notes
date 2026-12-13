@@ -215,7 +215,8 @@ func _build_file() -> void:
 		xfs = Filed.on_edge(inner, stands_as, CardsPart.CARD_T, count, pitch, stand, rng, rows, 0.004)
 	else:
 		# (a card drawn up out of the file does not scrape through the ones beside it: box_clip_check)
-		xfs = Filed.on_edge(inner, stands_as, CardsPart.CARD_T, count, FILE_PITCH, stand, rng, 1, 0.0, 1.0, tail, FILE_LEAN if fill < 0.96 else 0.0)
+		xfs = Filed.on_edge(inner, stands_as, CardsPart.CARD_T, count, FILE_PITCH, stand, rng, 1, 0.0, 1.0, tail, FILE_LEAN
+			if fill < 0.96 else 0.0)
 	# The drawn cards' places in the file, away from the leaning tail
 	var free: Array = range(0, count - tail)
 	if shoebox:
@@ -339,7 +340,8 @@ func _pile_places(inner: AABB, size: Vector2, count: int, pitch: float, rng: Ran
 		if _held(piles, stocked) < late:
 			stocked.append(back)
 			stocked.sort_custom(func(a: int, b: int) -> bool:
-				return ((piles[a] as Dictionary)["things"] as Array).size() < ((piles[b] as Dictionary)["things"] as Array).size())
+				return ((piles[a] as Dictionary)["things"] as Array).size() \
+					< ((piles[b] as Dictionary)["things"] as Array).size())
 			back = int(stocked.pop_front())
 		if _held(piles, stocked) < format._cards.size():
 			stocked.append(back)

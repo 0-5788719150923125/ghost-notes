@@ -573,14 +573,15 @@ class Face:
 				num_size, text_ink)
 		_details("card_front", panel, text_ink, accent)
 
-	## The card's facts in [param panel], set by column [param column] (data/columns/) - ruled word by word on a card nobody wrote.
+	## The card's facts in [param panel], set by column [param column] (data/columns/) - ruled word by word on a card nobody
+	## wrote.
 	func _details(column: String, panel: Rect2, text_ink: Color, accent: Color) -> void:
 		TypeColumn.draw(self, TypeColumn.of(column), panel, CardFaces.said(card), CardFaces.faces_of(look),
 			{"ink": text_ink, "accent": accent, "pale": text_ink, "on_accent": text_ink},
 			absi(hash([seed, String(card.get("key", "")), "ruled type"])) if anonymous else -1)
 
-	## The card's text on its back: a panel of the card's stock over the back's design. Its paper is opaque and pale: a dark design
-	## under it makes a long entry unreadable by candlelight, the more on dark stock.
+	## The card's text on its back: a panel of the card's stock over the back's design. Its paper is opaque and pale: a dark
+	## design under it makes a long entry unreadable by candlelight, the more on dark stock.
 	func _printed_back(win: Rect2, stock: Color, ink: Color, accent: Color) -> void:
 		var panel := win.grow(-win.size.x * 0.07)
 		var paper := stock.lightened(0.8)
@@ -673,12 +674,13 @@ static func page_colors(look: Dictionary, shade: float) -> Dictionary:
 		"accent": TableLook.legible_ink(Colors.color(String(frame.get("accent", "#7a2e3a"))), paper)}
 
 
-## What a card says in print, by the fields a column sets ([TypeColumn]): its name and numeral, its entry's keywords and text - the
-## one for a card that lies reversed, where it does and has one - and that it lies so.
+## What a card says in print, by the fields a column sets ([TypeColumn]): its name and numeral, its entry's keywords and text -
+## the one for a card that lies reversed, where it does and has one - and that it lies so.
 static func said(card: Dictionary) -> Dictionary:
 	var b: Dictionary = card.get("booklet", {}) if card.get("booklet") is Dictionary else {}
 	var over := bool(card.get("reversed", false))
-	return {"name": String(card.get("name", "")), "numeral": String(card.get("numeral", "")), "keywords": DataPath.strings(b.get("keywords", [])),
+	return {"name": String(card.get("name", "")), "numeral": String(card.get("numeral", "")),
+		"keywords": DataPath.strings(b.get("keywords", [])),
 		"text": String(b.get("upright", "")), "over": String(b.get("reversed" if over and b.has("reversed") else "upright", "")),
 		"reversed": "Reversed" if over else ""}
 
@@ -689,8 +691,8 @@ static func faces_of(look: Dictionary) -> Dictionary:
 		"italic": Fonts.face(Fonts.BOOK_ITALIC)}
 
 
-## The booklet page beside a drawn card: its entry in the deck's little booklet, set as the deck's `page` says (data/columns/) in the
-## card's colors ([method page_colors]). Shown, never read aloud.
+## The booklet page beside a drawn card: its entry in the deck's little booklet, set as the deck's `page` says (data/columns/) in
+## the card's colors ([method page_colors]). Shown, never read aloud.
 class Page:
 	extends Node2D
 
@@ -715,4 +717,5 @@ class Page:
 		say["text"] = say["over"] if not String(say["over"]).strip_edges().is_empty() else "The booklet is silent on this card."
 		var column := TypeColumn.of(String(look.get("page", "classic")))
 		TypeColumn.draw(self, column if not column.is_empty() else TypeColumn.of("classic"), Rect2(Vector2.ZERO, sz), say,
-			CardFaces.faces_of(look), {"ink": ink, "accent": accent, "pale": ink.lerp(paper, 0.13), "on_accent": TableLook.legible_ink(paper, accent)})
+			CardFaces.faces_of(look),
+				{"ink": ink, "accent": accent, "pale": ink.lerp(paper, 0.13), "on_accent": TableLook.legible_ink(paper, accent)})

@@ -41,7 +41,8 @@ const EnvFlags := preload("res://tests/world/environment_flags.gd")
 const ProbeMake := preload("res://tests/legacy/bespoke/probe_make.gd")
 var _card := ""
 var _make := ""                    # a .prop.json kept in the probe's own library and played by the desk's books
-var _top := {}                     # the desk itself as the Props card sets it (data/forms/desk.json): `--top made=stone,wood=#7f8a92`
+# the desk itself as the Props card sets it (data/forms/desk.json): `--top made=stone,wood=#7f8a92`
+var _top := {}
 
 
 func _ready() -> void:

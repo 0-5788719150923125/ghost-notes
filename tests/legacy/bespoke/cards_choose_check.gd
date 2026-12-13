@@ -94,7 +94,8 @@ func _framing() -> bool:
 		and not aside_prompt.contains("HIDDEN DETAILS"),
 		"an aside leaves the held card entirely out of the writer's prompt")
 	# The producer asks every show for its kind of cards, and names none of its own
-	var chosen := String(TablePrompts.producer("Show and Tell", BRIEF, 7, Fonts.FACES, TableLook.frames(), [], [], true)["prompt"])
+	var chosen := String(TablePrompts.producer("Show and Tell", BRIEF, 7, Fonts.FACES, TableLook.frames(), [], [],
+		true)["prompt"])
 	var listed := String(TablePrompts.producer("T", "B", 7, Fonts.FACES, TableLook.frames(), [], FixtureDeck.cards())["prompt"])
 	for pr: Variant in [chosen, listed]:
 		_ok(String(pr).contains("\"kind\": \"what these cards are") and not String(pr).to_lower().contains("tarot"),

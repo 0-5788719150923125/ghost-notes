@@ -9,8 +9,8 @@ class_name ReceiverPart
 ## draws its scope - its own output, a voice's real waveform off the heard audio ([SignalScope]) - and the software radio's screen
 ## ([Waterfall]) each frame ([method tick]), both from what comes in on its band ([RadioBand]).
 ##
-## Test: tests/world/radio_band_unit.gd (a walkie-talkie), tests/legacy/bespoke/dispatch_check.gd (a desk's receiver), tests/legacy/bespoke/dispatch_scope_unit.gd,
-## tests/legacy/bespoke/dispatch_spectrum_unit.gd.
+## Test: tests/world/radio_band_unit.gd (a walkie-talkie), tests/legacy/bespoke/dispatch_check.gd (a desk's receiver),
+## tests/legacy/bespoke/dispatch_scope_unit.gd, tests/legacy/bespoke/dispatch_spectrum_unit.gd.
 
 const FIELDS := {
 	"role": {"label": "Role", "type": "ref", "to": "roles", "default": "receiver",
@@ -29,13 +29,19 @@ const FIELDS := {
 		"blurb": "How long before a voice's first word the storm is brought down under it."},
 	"under_tail": {"label": "Under until", "type": "seconds", "default": 0.35,
 		"blurb": "How long past a voice's last word the storm stays down."},
-	"band": {"label": "Band", "type": "ref", "to": "bands", "default": "shortwave", "blurb": "The band it is tuned to (data/bands/)."},
-	"scope": {"label": "Scope", "type": "ref", "to": "scopes", "default": "receiver", "blurb": "How its scope draws its output (data/scopes/)."},
-	"scope_face": {"label": "Scope's glass", "type": "ref", "to": "faces", "default": "receiver_scope", "blurb": "The face that draws it (data/faces/)."},
-	"waterfall": {"label": "Waterfall", "type": "ref", "to": "waterfalls", "default": "radio_band", "blurb": "How the SDR's screen rolls its band (data/waterfalls/)."},
-	"sdr_face": {"label": "SDR's glass", "type": "ref", "to": "faces", "default": "radio_waterfall", "blurb": "The face that draws it (data/faces/)."},
+	"band": {"label": "Band", "type": "ref", "to": "bands", "default": "shortwave",
+		"blurb": "The band it is tuned to (data/bands/)."},
+	"scope": {"label": "Scope", "type": "ref", "to": "scopes", "default": "receiver",
+		"blurb": "How its scope draws its output (data/scopes/)."},
+	"scope_face": {"label": "Scope's glass", "type": "ref", "to": "faces", "default": "receiver_scope",
+		"blurb": "The face that draws it (data/faces/)."},
+	"waterfall": {"label": "Waterfall", "type": "ref", "to": "waterfalls", "default": "radio_band",
+		"blurb": "How the SDR's screen rolls its band (data/waterfalls/)."},
+	"sdr_face": {"label": "SDR's glass", "type": "ref", "to": "faces", "default": "radio_waterfall",
+		"blurb": "The face that draws it (data/faces/)."},
 	"ink": {"label": "Trace", "type": "color", "default": "#49ff60", "blurb": "The scope's trace as its glass is made for it."},
-	"glass": {"label": "Glass", "type": "color", "default": "#010502", "blurb": "...and the glass, tinted with whatever trace it is given."},
+	"glass": {"label": "Glass", "type": "color", "default": "#010502",
+		"blurb": "...and the glass, tinted with whatever trace it is given."},
 }
 ## How long past a voice's last word an act heard through it is looked at, and how long one not heard yet is (s).
 const LOOK_AFTER := 1.0
@@ -75,7 +81,8 @@ func set_ink(ink: Color, mode: String) -> void:
 	_take_settings()
 	_scope.mode = mode
 	if _scope_face != null:
-		_scope_face.fill({"ink": "#" + ink.to_html(), "glass": "#" + Glass.tinted(Color.html(String(setting("glass"))), Color.html(String(setting("ink"))), ink).to_html()})
+		_scope_face.fill({"ink": "#" + ink.to_html(), "glass": "#"
+			+ Glass.tinted(Color.html(String(setting("glass"))), Color.html(String(setting("ink"))), ink).to_html()})
 
 
 ## Where it is open, made again from the format's acts ([method Format.act_plan]) for desk number [param seed], each word's said

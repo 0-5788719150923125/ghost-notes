@@ -352,7 +352,8 @@ func _format_and_card() -> void:
 	# the dial in the color picked (the control: the desk's own, the warm lamp it has always had)
 	var recv_row: Dictionary = by_key.call("role:receiver")
 	_ok((recv_row.get("fields", {}) as Dictionary).has("scope") and (recv_row.get("fields", {}) as Dictionary).has("dial")
-		and (DispatchSet.receiver_inks({})["scope"] as Color).to_html(false) == String(ReceiverPart.FIELDS["ink"]["default"]).trim_prefix("#"),
+		and (DispatchSet.receiver_inks({})["scope"] as Color).to_html(false)
+			== String(ReceiverPart.FIELDS["ink"]["default"]).trim_prefix("#"),
 		"the receiver's entry carries its oscilloscope's color and its dial lamp's, the scope's own until set")
 	var glows := DispatchScript.makes_of(fmt.document()) if sec.set_field("role:receiver", "dial", "#b8ffc8").is_empty() \
 		and sec.set_field("role:receiver", "scope", "#7fd4ff").is_empty() else {}

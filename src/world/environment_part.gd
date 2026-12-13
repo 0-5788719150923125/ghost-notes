@@ -17,11 +17,10 @@ class_name EnvironmentPart
 ## and `fov` (where its air is laid out for), `regions` (its own places for the air, in place of this part's boxes), `stage` (what
 ## the air is laid out in beside them, [member EnvironmentRig.stage_more]), `air_seed` (what varies the air, in place of the
 ## session's), `room_stage`, `window` and `room_hot` (where the room's light is laid out, what its sun falls through and the
-## palest thing it falls on: [member EnvironmentRig.room_stage]), `own_room` (the room's light its look draws, where the block has no
-## entry of one: [member EnvironmentRig.own_room]) - and its own lights the block tunes by answering
-## `environment_tune()` ([member EnvironmentRig.tune_own]: a lamp, candles). One whose look changed says [method redress]. A part
-## with a room light of its own asks `environment_room` whether the Environment lights the room instead ([method
-## environment_room]).
+## palest thing it falls on: [member EnvironmentRig.room_stage]), `own_room` (the room's light its look draws, where the block has
+## no entry of one: [member EnvironmentRig.own_room]) - and its own lights the block tunes by answering `environment_tune()`
+## ([member EnvironmentRig.tune_own]: a lamp, candles). One whose look changed says [method redress]. A part with a room light of
+## its own asks `environment_room` whether the Environment lights the room instead ([method environment_room]).
 ##
 ## Applied as the reading's document changes ([LiveDocument], counted here, never compared), ticked each frame, let go as the
 ## format leaves (a session's end only forgets the document, so the next one dresses it again with its own seed).

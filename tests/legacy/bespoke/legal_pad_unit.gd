@@ -25,7 +25,8 @@ func _init() -> void:
 		head_edge = maxf(head_edge, Pad._box_in(mi, b["node"]).end.z)
 	var foot := -float(g.get("thick", 0.0))
 	_ok(not g.is_empty() and absf(box.end.y) < 1e-5 and absf(box.get_center().x) < 1e-5
-		and is_equal_approx(canvas_top, -ruled.m.y * 0.5) and absf(head_edge - float(Data.read("pads", "legal")["binding_over"]) - canvas_top) < 1e-5
+		and is_equal_approx(canvas_top, -ruled.m.y * 0.5)
+			and absf(head_edge - float(Data.read("pads", "legal")["binding_over"]) - canvas_top) < 1e-5
 		and (g["stack"] as Array).size() == 9 and foot > ruled.under
 		and foot - ruled.under <= Tables.LAYERS_UNDER + 0.0002,
 		("the shipped pad stands by its page: face at %.5f, canvas top at %.4f under the binding's edge %.4f, %d sheets under it,"

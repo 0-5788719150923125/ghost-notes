@@ -1,10 +1,11 @@
 extends RefCounted
 class_name PaperLight
 
-## PaperLight - how light falls on paper and card, for every shader of a sheet seen from both sides: a sheet's ([Sheet]: a
-## legal pad's pages, a book's leaves) and a creased card's ([Creased]). Paper is thin: some of the light on one side comes through to the other, so a side turned from every
-## light is dim, never black - seen edge-on it would read as a slit cut in the page behind it. WHAT COMES THROUGH CARRIES THE
-## SHADOWS ON THE OTHER SIDE, as sharp as they fall there: right for a sheet, where a card may pass none.
+## PaperLight - how light falls on paper and card, for every shader of a sheet seen from both sides: a sheet's ([Sheet]: a legal
+## pad's pages, a book's leaves) and a creased card's ([Creased]). Paper is thin: some of the light on one side comes through to
+## the other, so a side turned from every light is dim, never black - seen edge-on it would read as a slit cut in the page behind
+## it. WHAT COMES THROUGH CARRIES THE SHADOWS ON THE OTHER SIDE, as sharp as they fall there: right for a sheet, where a card may
+## pass none.
 ##
 ## Set after a shader's `fragment()`, which writes `BACKLIGHT` (how much comes through, in the paper's color) and the varyings
 ## `seen_back` and `own_hue`, and names its specular once as the const `SHEEN` (its `SPECULAR`). `own_hue` 1: what is printed

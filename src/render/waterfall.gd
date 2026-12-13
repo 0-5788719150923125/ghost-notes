@@ -1,15 +1,15 @@
 extends RefCounted
 class_name Waterfall
 
-## Waterfall - a picture rolling down a row at a time, as data (data/waterfalls/, [constant SCHEMA]): a radio's band, a room's sound, any
-## levels over time. What a row shows is its maker's (`func(t: float, heard: Variant) -> PackedFloat32Array`: a level 0 to 1 a column
-## at show time [param t], from what was [param heard] then, null for nothing); it is called on a worker too, so it reads only what
-## it captured.
+## Waterfall - a picture rolling down a row at a time, as data (data/waterfalls/, [constant SCHEMA]): a radio's band, a room's
+## sound, any levels over time. What a row shows is its maker's (`func(t: float, heard: Variant) -> PackedFloat32Array`: a level 0
+## to 1 a column at show time [param t], from what was [param heard] then, null for nothing); it is called on a worker too, so it
+## reads only what it captured.
 ##
 ## The rows made are kept in a ring ([member image], the newest at row [method top]: a face draws it rolled there), each in the
-## palette's colors, and what each was heard with where its caller says so; where the show jumps (a scrub, a reading begun mid-way,
-## its first frame) the rows before are made again on a worker ([method _refill]), with what was heard there before, so the picture
-## is always full. [member trace] is the newest rows eased into: a line over it.
+## palette's colors, and what each was heard with where its caller says so; where the show jumps (a scrub, a reading begun
+## mid-way, its first frame) the rows before are made again on a worker ([method _refill]), with what was heard there before, so
+## the picture is always full. [member trace] is the newest rows eased into: a line over it.
 ##
 ## Test: tests/render/waterfall_unit.gd.
 
@@ -19,15 +19,17 @@ const SCHEMA := {"type": "record", "fields": {
 	"rows": {"type": "count", "min": 2, "max": 2048, "default": 120, "blurb": "How many rows it shows."},
 	"rate": {"type": "number", "min": 0.1, "max": 60.0, "default": 24.0, "blurb": "How many rows a second it makes."},
 	"ease": {"type": "fraction", "default": 0.5, "blurb": "How far its line goes toward each newest row."},
-	"keeps": {"type": "count", "max": 1000000, "default": 30000, "blurb": "How many rows' heard is kept, the nearest the show's place."},
+	"keeps": {"type": "count", "max": 1000000, "default": 30000,
+		"blurb": "How many rows' heard is kept, the nearest the show's place."},
 	"palette": {"type": "list", "required": true, "of": {"type": "record", "fields": {
 		"at": {"type": "fraction", "required": true, "blurb": "The level."},
-		"color": {"type": "color", "required": true, "blurb": "Its color."}}}, "blurb": "Its colors, low to high, eased between."}}}
+		"color": {"type": "color", "required": true, "blurb": "Its color."}}},
+			"blurb": "Its colors, low to high, eased between."}}}
 ## The most rows one frame makes itself, past which the picture is made again on a worker.
 const MOST_A_FRAME := 8
 
-## The rows up to `to` to be made again on a worker: what makes a row, what was kept of them, the ring's size, its pace and palette, and
-## the picture handed back.
+## The rows up to `to` to be made again on a worker: what makes a row, what was kept of them, the ring's size, its pace and
+## palette, and the picture handed back.
 class Refill extends RefCounted:
 	var to := 0
 	var make := Callable()
@@ -69,8 +71,8 @@ func _init(row: Dictionary) -> void:
 	trace.resize(columns)
 
 
-## The rows due by show time [param t] made by [param make] with what is [param heard] now and laid in; [param keep]: what is heard is
-## kept with them. True when anything changed. A jump back, or on by more than a frame makes, is made again on a worker.
+## The rows due by show time [param t] made by [param make] with what is [param heard] now and laid in; [param keep]: what is
+## heard is kept with them. True when anything changed. A jump back, or on by more than a frame makes, is made again on a worker.
 func tick(t: float, make: Callable, heard: Variant = null, keep := false) -> bool:
 	var changed := _land()
 	var now := int(floor(t * rate))
@@ -132,7 +134,8 @@ static func palette(stops: Array) -> PackedByteArray:
 			var hi: Dictionary = stops[k]
 			col = Color.html(String(hi["color"]))
 			if x <= float(hi["at"]):
-				col = Color.html(String(lo["color"])).lerp(col, clampf(inverse_lerp(float(lo["at"]), float(hi["at"]), x), 0.0, 1.0))
+				col = Color.html(String(lo["color"])).lerp(col,
+					clampf(inverse_lerp(float(lo["at"]), float(hi["at"]), x), 0.0, 1.0))
 				break
 		out[i * 4] = col.r8
 		out[i * 4 + 1] = col.g8
@@ -141,8 +144,8 @@ static func palette(stops: Array) -> PackedByteArray:
 	return out
 
 
-## The rows up to row [param to] made again on a worker ([method _made]), with what was kept of them, where the show jumps; asked while
-## one runs, it waits for that one, which is then stale.
+## The rows up to row [param to] made again on a worker ([method _made]), with what was kept of them, where the show jumps; asked
+## while one runs, it waits for that one, which is then stale.
 func _refill(to: int, make: Callable) -> void:
 	var heard := {}
 	for r in range(to - rows + 1, to + 1):
@@ -192,8 +195,8 @@ func _land(wait := false) -> bool:
 	return landed
 
 
-## Job [param job]'s rows up to its `to`, each in its place round the ring, in its palette's colors: a worker's, touching nothing but
-## what it is handed.
+## Job [param job]'s rows up to its `to`, each in its place round the ring, in its palette's colors: a worker's, touching nothing
+## but what it is handed.
 static func _made(job: Refill) -> void:
 	var size := job.size
 	var px := PackedByteArray()

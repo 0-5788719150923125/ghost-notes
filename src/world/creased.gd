@@ -1,14 +1,14 @@
 extends RefCounted
 class_name Creased
 
-## Creased - a printed card folded upright into panels, standing on two leaves hinged along a line: a greeting card's inside, a pop-up
-## book's piece, a folding screen on a floor (two leaves lying flat). As the leaves close its creases lean over together ([method
-## crease]) until it lies flat between them.
+## Creased - a printed card folded upright into panels, standing on two leaves hinged along a line: a greeting card's inside, a
+## pop-up book's piece, a folding screen on a floor (two leaves lying flat). As the leaves close its creases lean over together
+## ([method crease]) until it lies flat between them.
 ##
 ## A card is said by its creases (shares across its picture) and the way each panel turns from square to the hinge's line ([method
-## feet]); [method made] is one standing nowhere yet, and [method stood] stands it on its [Leaves] - each frame, where they move: the
-## renderer works every corner. What of it falls behind either leaf is cut away, each leaf as its paper lies, rolled at the hinge where
-## it is one of a book ([LeafLine]). Its back is blank, lit by what comes round it ([PaperLight]).
+## feet]); [method made] is one standing nowhere yet, and [method stood] stands it on its [Leaves] - each frame, where they move:
+## the renderer works every corner. What of it falls behind either leaf is cut away, each leaf as its paper lies, rolled at the
+## hinge where it is one of a book ([LeafLine]). Its back is blank, lit by what comes round it ([PaperLight]).
 ##
 ## The leaves' space: the hinge along z, each leaf running out from it across x, up their side.
 ##
@@ -97,8 +97,8 @@ void fragment() {
 }
 """ + PaperLight.GLSL
 
-## The two leaves a card stands on: each its direction out from the hinge, a point of its flat, where it meets the hinge and how it rolls
-## from there ([LeafLine]'s roll; all nought: flat from the hinge). Made so, they lie open on a floor.
+## The two leaves a card stands on: each its direction out from the hinge, a point of its flat, where it meets the hinge and how
+## it rolls from there ([LeafLine]'s roll; all nought: flat from the hinge). Made so, they lie open on a floor.
 class Leaves extends RefCounted:
 	var left := Vector3.LEFT
 	var right := Vector3.RIGHT
@@ -115,9 +115,9 @@ static var _meshes := {}         # a card's creases -> its panels
 static var _lock := Mutex.new()
 
 
-## The direction every crease of a card leans, its leaves lying [param left] and [param right] (directions from the hinge across each,
-## square to it): a V-fold's, whose feet run back from the hinge at [param fold_deg] to it - square to both feet, on the side the
-## leaves face. ZERO where the leaves are closed and everything lies flat between them.
+## The direction every crease of a card leans, its leaves lying [param left] and [param right] (directions from the hinge across
+## each, square to it): a V-fold's, whose feet run back from the hinge at [param fold_deg] to it - square to both feet, on the
+## side the leaves face. ZERO where the leaves are closed and everything lies flat between them.
 static func crease(left: Vector3, right: Vector3, fold_deg: float) -> Vector3:
 	var l := left.normalized()
 	var r := right.normalized()
@@ -132,9 +132,9 @@ static func crease(left: Vector3, right: Vector3, fold_deg: float) -> Vector3:
 	return (c if c.dot(up) >= 0.0 else -c).normalized()
 
 
-## Where the creases of a card 1 tall and [param aspect] wide stand from the crease [param at] (across x, along the hinge z): [param u] its
-## creases ([method panels]), [param turns] how far each panel turns from square to the hinge (degrees; one left out, 0), all of them
-## [param turned] more.
+## Where the creases of a card 1 tall and [param aspect] wide stand from the crease [param at] (across x, along the hinge z):
+## [param u] its creases ([method panels]), [param turns] how far each panel turns from square to the hinge (degrees; one left
+## out, 0), all of them [param turned] more.
 static func feet(u: PackedFloat32Array, turns: Array, at: int, turned: float, aspect: float) -> PackedVector2Array:
 	var n := u.size() - 1
 	var out := PackedVector2Array()
@@ -149,7 +149,8 @@ static func feet(u: PackedFloat32Array, turns: Array, at: int, turned: float, as
 	return out
 
 
-## The creases of a card folded at [param folds] (shares across it, in order; past [constant MOST] panels left out), its edges with them.
+## The creases of a card folded at [param folds] (shares across it, in order; past [constant MOST] panels left out), its edges
+## with them.
 static func creases(folds: Array) -> PackedFloat32Array:
 	var u := PackedFloat32Array([0.0])
 	for f: Variant in folds.slice(0, MOST - 1):
@@ -158,8 +159,8 @@ static func creases(folds: Array) -> PackedFloat32Array:
 	return u
 
 
-## A card creased at [param u] (shares of its width, its two edges with them) as quads, one a panel, each vertex told its crease and its
-## panel's other (UV2).
+## A card creased at [param u] (shares of its width, its two edges with them) as quads, one a panel, each vertex told its crease
+## and its panel's other (UV2).
 static func panels(u: PackedFloat32Array) -> ArrayMesh:
 	var v := PackedVector3Array()
 	var uv := PackedVector2Array()
@@ -208,9 +209,9 @@ static func shader() -> Shader:
 	return sh
 
 
-## Card [param m] ([method made]) showing [param picture]'s [param uv] (shares of it; [param whole]: its clear parts plain), creased at [param
-## u], its creases' feet [param at] (across from the hinge, along it), [param tall], leaning along [param lean] ([method crease]) on [param
-## leaves].
+## Card [param m] ([method made]) showing [param picture]'s [param uv] (shares of it; [param whole]: its clear parts plain),
+## creased at [param u], its creases' feet [param at] (across from the hinge, along it), [param tall], leaning along [param lean]
+## ([method crease]) on [param leaves].
 static func stood(m: MeshInstance3D, picture: Texture2D, uv: Rect2, whole: bool, u: PackedFloat32Array, at: PackedVector2Array,
 		tall: float, lean: Vector3, leaves: Leaves) -> void:
 	_lock.lock()

@@ -12,10 +12,10 @@ extends Node
 ## - A kept make that fits is chosen from the card and kept in the block with its version; a version that lacks the cover's faces
 ##   keeps the old choice and says what it lacks; the Dex offers the role's own and the kept make that fits, never the one with no
 ##   faces (the control); "Its own" puts the role's own back and the block keeps nothing.
-## - One book make plays both roles ([constant PropMakes.BOOK_FOLDS]): a kept book is offered for the pop-up's open book and its desk's closed books,
-##   never the faceless one (control: a mug is offered any make); chosen for both, both wear it; a refine through the open book
-##   brings the desk's choice to its version, and both wear the refine (control: a desk on rows of its own keeps the version it
-##   was chosen at); the desk's books are built from it, and its own wear none of it (control).
+## - One book make plays both roles ([constant PropMakes.BOOK_FOLDS]): a kept book is offered for the pop-up's open book and its
+##   desk's closed books, never the faceless one (control: a mug is offered any make); chosen for both, both wear it; a refine
+##   through the open book brings the desk's choice to its version, and both wear the refine (control: a desk on rows of its own
+##   keeps the version it was chosen at); the desk's books are built from it, and its own wear none of it (control).
 ## - The playing book takes the choice as the note sets it: the kept make stands in place of its own, the cover's words on its
 ##   faces - its title face moved, the title moves with it (control: the role's own again puts the title back where it was).
 ## - The book on the Props card is the note's book, nothing playing: its cover is read from the note as the show reads it - the

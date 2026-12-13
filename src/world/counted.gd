@@ -2,12 +2,13 @@ extends RefCounted
 class_name Counted
 
 ## Counted - a number running over show time, shown on wheels whose marks turn over one at a time: a flip clock, an odometer, a
-## departures board, a game's score. What it is is a row ([constant SCHEMA], `data/counts/`): its wheels from the left, how often it goes
-## on by one, how a wheel turns and what is heard as it lands.
+## departures board, a game's score. What it is is a row ([constant SCHEMA], `data/counts/`): its wheels from the left, how often
+## it goes on by one, how a wheel turns and what is heard as it lands.
 ##
-## It is set at moments ([Set], in order): a number set comes up `short` of it and turns that much to it, whatever it had run to before;
-## between them it goes on by itself. Everything is worked from the sets and the moment asked, so any moment can be asked in any
-## order: [method at] what it shows, [method turns] every turn it makes, [method states] what a face of it is told ([Faces]).
+## It is set at moments ([Set], in order): a number set comes up `short` of it and turns that much to it, whatever it had run to
+## before; between them it goes on by itself. Everything is worked from the sets and the moment asked, so any moment can be asked
+## in any order: [method at] what it shows, [method turns] every turn it makes, [method states] what a face of it is told
+## ([Faces]).
 ##
 ## Pure. Test: tests/world/counted_unit.gd.
 
@@ -15,7 +16,8 @@ const SCHEMA := {"type": "record", "fields": {
 	"label": {"type": "text", "required": true, "blurb": "What it counts."},
 	"blurb": {"type": "text", "required": true, "blurb": "How it is seen to count, in a sentence."},
 	"wheels": {"type": "list", "required": true, "blurb": "Its wheels, from the left.", "of": {"type": "record", "fields": {
-		"each": {"type": "count", "default": 1, "blurb": "How much it counts between one of its marks and the next (a tens wheel: 10)."},
+		"each": {"type": "count", "default": 1,
+			"blurb": "How much it counts between one of its marks and the next (a tens wheel: 10)."},
 		"marks": {"type": "count", "default": 10, "blurb": "How many marks it has before it comes round, ten at most."}}}},
 	"wraps": {"type": "count", "default": 0, "blurb": "What it comes round to nought at (a day's minutes: 1440); 0 never."},
 	"written": {"type": "text", "default": "",
@@ -118,7 +120,8 @@ func text(n: int) -> String:
 	return out
 
 
-## The number [param said] opens on, written as it is ([method text]; the first of its groups may go without its noughts): -1 for none.
+## The number [param said] opens on, written as it is ([method text]; the first of its groups may go without its noughts): -1 for
+## none.
 func read(said: String) -> int:
 	var form := String(row["written"]) if not String(row["written"]).is_empty() else "_".repeat(_each.size())
 	var rest := said.strip_edges(true, false)
@@ -131,7 +134,8 @@ func read(said: String) -> int:
 	if digits < 1 or digits > lead:
 		return -1
 	rest = "0".repeat(lead - digits) + rest
-	if rest.length() < form.length() or (rest.length() > form.length() and rest[form.length()] >= "0" and rest[form.length()] <= "9"):
+	if rest.length() < form.length() \
+		or (rest.length() > form.length() and rest[form.length()] >= "0" and rest[form.length()] <= "9"):
 		return -1
 	var n := 0
 	var k := 0
@@ -147,8 +151,8 @@ func read(said: String) -> int:
 	return n
 
 
-## When each wheel of a turn from [param was] to [param now] begins to turn, in seconds after the turn begins: the rightmost that changes
-## first, each changed one to its left `stagger` after; -1 for a wheel that stays.
+## When each wheel of a turn from [param was] to [param now] begins to turn, in seconds after the turn begins: the rightmost that
+## changes first, each changed one to its left `stagger` after; -1 for a wheel that stays.
 func starts(was: int, now: int) -> PackedFloat32Array:
 	var a := marks_of(was)
 	var b := marks_of(now)
@@ -181,8 +185,8 @@ func at(sets: Array[Set], t: float) -> Shown:
 	return Shown.new(was if gone == 0 else now - 1, now, into / whole()) if into < whole() else Shown.new(now, now, 1.0)
 
 
-## Every turn it makes, set as [param sets] says and running to [param until]: each [Set]'s, from `short` of it, and each it goes on by
-## after, to the next. Counted, never asked of [method at] a moment at a time.
+## Every turn it makes, set as [param sets] says and running to [param until]: each [Set]'s, from `short` of it, and each it goes
+## on by after, to the next. Counted, never asked of [method at] a moment at a time.
 func turns(sets: Array[Set], until: float) -> Array[Turn]:
 	var out: Array[Turn] = []
 	for k in sets.size():
@@ -206,8 +210,8 @@ func landings(sets: Array[Set], until: float) -> PackedFloat64Array:
 	return out
 
 
-## What a face of it is told ([Faces]' states): for each wheel k, `dk` the mark it turns from times ten plus the one it turns to (-1 blank,
-## with nothing set yet: [param shown] null) and `fk` how far it has turned over, 0 to 1.
+## What a face of it is told ([Faces]' states): for each wheel k, `dk` the mark it turns from times ten plus the one it turns to
+## (-1 blank, with nothing set yet: [param shown] null) and `fk` how far it has turned over, 0 to 1.
 func states(shown: Shown) -> Dictionary:
 	var out := {}
 	var a := marks_of(shown.from) if shown != null else PackedInt32Array()

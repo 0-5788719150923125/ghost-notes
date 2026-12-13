@@ -100,7 +100,8 @@ func _bound(leaf: Dictionary) -> void:
 	var worst := 0.0
 	var stray := 0.0
 	var past := 0.006
-	for c: Array in [[Vector2(0.012, 0.047), 0.0, 0.0], [Vector2(0.31, 0.02), 0.0, 0.0], [Vector2(0.1, 0.2), 0.4, 1.0], [Vector2(0.1, 0.2), 0.85, 0.25]]:
+	for c: Array in [[Vector2(0.012, 0.047), 0.0, 0.0], [Vector2(0.31, 0.02), 0.0, 0.0], [Vector2(0.1, 0.2), 0.4, 1.0],
+		[Vector2(0.1, 0.2), 0.85, 0.25]]:
 		var thick: Vector2 = c[0]
 		var crest := BookSection.crest_of(thick.x, thick.y)
 		var left := BookSection.turned(BookSection.roll_of(thick.x, crest))
@@ -108,12 +109,14 @@ func _bound(leaf: Dictionary) -> void:
 		var told := {"leaves": roll.x, "rolls": roll.y, "near": roll.z, "rest": roll.w, "spine": 0.02, "bow": c[2], "past": past}
 		for k in 21:
 			var s := float(k) / 20.0
-			var line := (BookSection.line(s, roll, float(c[2])) - Vector2(past, 0.0)).rotated(PI * float(c[1])) + Vector2(0.0, 0.02)
+			var line := (BookSection.line(s, roll, float(c[2])) - Vector2(past, 0.0)).rotated(PI * float(c[1])) \
+				+ Vector2(0.0, 0.02)
 			var p := Sheet.at(leaf, Vector2(s, 0.5), float(c[1]), Vector2(1.0, 1.4), told)
 			worst = maxf(worst, Vector2(p.x, p.y).distance_to(line))
 			var q := Sheet.at(leaf, Vector2(s, 0.5), float(c[1]), Vector2(1.0, 1.4), told.merged({"near": 0.0}, true))
 			stray = maxf(stray, Vector2(q.x, q.y).distance_to(line))
-	_ok(worst < 1e-6 and stray > 0.01, "a book's leaf lies along its section's line (%.8f off; control, its first arc gone, %.3f)" % [worst, stray])
+	_ok(worst < 1e-6 and stray > 0.01, "a book's leaf lies along its section's line (%.8f off; control, its first arc gone, %.3f)"
+		% [worst, stray])
 	var cuts := PackedFloat32Array([0.0, 0.1, 0.3, 1.0])
 	var firsts: Array = []
 	for other: bool in [false, true]:
@@ -125,7 +128,8 @@ func _bound(leaf: Dictionary) -> void:
 		var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
 		firsts.append([snappedf(uv[0].x, 0.001), snappedf(uv[1].x, 0.001), snappedf(uv[2].x, 0.001), uv.size()])
 		sheet.free()
-	_ok(str(firsts) == str([[0.0, 0.1, 0.3, 12], [0.0, 0.7, 0.9, 12]]), "a sheet is cut where it is told from the edge its line starts at (%s)" % str(firsts))
+	_ok(str(firsts) == str([[0.0, 0.1, 0.3, 12], [0.0, 0.7, 0.9, 12]]),
+		"a sheet is cut where it is told from the edge its line starts at (%s)" % str(firsts))
 
 
 ## The pad's page at turn 0, 1 and 0.2, told where the pad is by its defaults.

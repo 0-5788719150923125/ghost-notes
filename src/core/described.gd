@@ -1,25 +1,25 @@
 extends RefCounted
 class_name Described
 
-## Described - a thing's properties read from and written into the description it is built from: the rows of a form (`data/forms/`,
-## [constant SchemaForm.ROWS]) each saying where in the description its value lies, so a card tunes a table's top, a cloth or a desk
-## with nothing of it in code. A row of a description says, beside what every row does:
+## Described - a thing's properties read from and written into the description it is built from: the rows of a form
+## (`data/forms/`, [constant SchemaForm.ROWS]) each saying where in the description its value lies, so a card tunes a table's top,
+## a cloth or a desk with nothing of it in code. A row of a description says, beside what every row does:
 ##
 ## - `at`: the path to its value, keys and indexes from the root (`["material", "color"]`, `["size", 0]`);
 ## - `also`: what else its value writes, `[{at, darken}]` a color that much darker, `[{at, be}]` a value of its own;
 ## - `whole`: those of its options that stand for all its path begins at (`painting`, in place of a material written out);
 ## - `keeps`: what beside it stays when it changes (another material, in the color it had): everything, where it does not say;
 ## - `other`: what it is where the description says a value that is none of its options;
-## - `where` and `unless`: `{name: [values]}` of another row or of the description's own keys: the row is neither shown nor written
-##   where one of `where` is something else, or one of `unless` is one of its values.
+## - `where` and `unless`: `{name: [values]}` of another row or of the description's own keys: the row is neither shown nor
+##   written where one of `where` is something else, or one of `unless` is one of its values.
 ##
 ## A row with no `at` is its owner's: never read or written here. Pure: descriptions go in and come out, never changed.
 ##
 ## Test: tests/core/described_unit.gd.
 
 
-## What [param made] (a whole description, as it was made safe) says of each of [param rows] that has a place in it - its default, of
-## one that does not apply.
+## What [param made] (a whole description, as it was made safe) says of each of [param rows] that has a place in it - its default,
+## of one that does not apply.
 static func values(rows: Dictionary, made: Dictionary) -> Dictionary:
 	var said_now := {}
 	for k: Variant in rows:
@@ -79,9 +79,9 @@ static func of(rows: Dictionary, vals: Dictionary, base := {}) -> Dictionary:
 	return out
 
 
-## The description as written ([param raw], which may leave anything out) with row [param key] at [param value], read against what it
-## was made into ([param made]): all that its path begins at is then written as it stands, the rest of [param raw] as it was. A row
-## that is not there, or a value of null, changes nothing.
+## The description as written ([param raw], which may leave anything out) with row [param key] at [param value], read against what
+## it was made into ([param made]): all that its path begins at is then written as it stands, the rest of [param raw] as it was. A
+## row that is not there, or a value of null, changes nothing.
 static func put(rows: Dictionary, raw: Dictionary, made: Dictionary, key: String, value: Variant) -> Dictionary:
 	var row: Dictionary = rows.get(key, {})
 	if value == null or not row.has("at"):
@@ -106,7 +106,8 @@ static func put(rows: Dictionary, raw: Dictionary, made: Dictionary, key: String
 static func said(rows: Dictionary, vals: Dictionary, keys: Array) -> String:
 	var out := PackedStringArray()
 	for k: Variant in keys:
-		out.append(String(((rows[k] as Dictionary).get("labels", {}) as Dictionary).get(str(vals.get(k)), str(vals.get(k)))).to_lower())
+		out.append(String(((rows[k] as Dictionary).get("labels", {}) as Dictionary).get(str(vals.get(k)),
+			str(vals.get(k)))).to_lower())
 	return ", ".join(out)
 
 
@@ -127,7 +128,8 @@ static func _written(out: Dictionary, row: Dictionary, value: Variant) -> Dictio
 		return _put(out, [path[0]], value)
 	out = _put(out, path, value)
 	for a: Dictionary in row.get("also", []):
-		out = _put(out, _path(a["at"]), "#" + Color.html(String(value)).darkened(float(a["darken"])).to_html(false) if a.has("darken")
+		out = _put(out, _path(a["at"]), "#" + Color.html(String(value)).darkened(float(a["darken"])).to_html(false)
+			if a.has("darken")
 			else a.get("be"))
 	return out
 

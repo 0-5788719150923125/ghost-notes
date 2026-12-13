@@ -2,9 +2,9 @@ extends "res://tests/unit_ok_case.gd"
 
 ## convex_unit - a solid from its corners alone ([Convex]): a cube's six faces and a wedge's five are found with their corners in
 ## order, a cube standing off to one side is the same cube, opposite faces are paired from both ends, and any face of a cube is
-## turned onto any other by a turn that lays the cube onto itself. Its edges taken back, it stays inside its corners and closes: no
-## gap, every edge of every triangle met by another running the other way. Controls: a turn that is no symmetry is told apart, a
-## solid with a triangle left out does not close, and corners in one plane make no solid.
+## turned onto any other by a turn that lays the cube onto itself. Its edges taken back, it stays inside its corners and closes:
+## no gap, every edge of every triangle met by another running the other way. Controls: a turn that is no symmetry is told apart,
+## a solid with a triangle left out does not close, and corners in one plane make no solid.
 ##
 ##     a unit of tests/geometry/geometry_units_check.gd (`-- --only=convex_unit`)
 
@@ -25,10 +25,12 @@ func _init() -> void:
 				var a := c.verts[f.ring[k]] - f.center
 				var b := c.verts[f.ring[(k + 1) % f.ring.size()]] - f.center
 				turned += a.signed_angle_to(b, f.normal)
-			return is_equal_approx(turned, TAU) and (f.center - c.mid).dot(f.normal) > 0.0), "each face looks out, its corners in order round it")
+			return is_equal_approx(turned, TAU) and (f.center - c.mid).dot(f.normal) \
+				> 0.0), "each face looks out, its corners in order round it")
 	var aside := Convex.of(_cube(Vector3(10, 3, -4)))
 	_ok(aside.faces.size() == 6 and aside.mid.is_equal_approx(Vector3(10, 3, -4)), "a cube off to one side is the same cube")
-	_ok(Convex.of(PackedVector3Array([Vector3.ZERO, Vector3.RIGHT, Vector3.BACK, Vector3(1, 0, 1)])).faces.is_empty(), "corners in one plane make no solid")
+	_ok(Convex.of(PackedVector3Array([Vector3.ZERO, Vector3.RIGHT, Vector3.BACK, Vector3(1, 0, 1)])).faces.is_empty(),
+		"corners in one plane make no solid")
 
 	var pairs := cube.paired()
 	_ok(range(3).all(func(k: int) -> bool: return cube.faces[pairs[k]].normal.is_equal_approx(-cube.faces[pairs[5 - k]].normal)),
@@ -37,7 +39,8 @@ func _init() -> void:
 	var seen := {}
 	for f in odd:
 		seen[f] = true
-	_ok(seen.size() == 5 and not seen.has(-1), "a solid with faces that have none opposite still has a place for each (%s)" % [odd])
+	_ok(seen.size() == 5 and not seen.has(-1), "a solid with faces that have none opposite still has a place for each (%s)"
+		% [odd])
 
 	var turns := true
 	for a in 6:
@@ -48,7 +51,8 @@ func _init() -> void:
 	_ok(turns, "every face of a cube turns onto every other, the cube onto itself")
 	_ok(not cube.onto_itself(Basis(Vector3.UP, 0.3)), "control: a turn that is none of its own is told apart")
 	var up := cube.facing(Basis(Vector3.RIGHT, 0.1), Vector3.UP)
-	_ok(cube.faces[int(up.x)].normal.is_equal_approx(Vector3.UP) and is_equal_approx(up.y, cos(0.1)), "which face looks up, and how squarely")
+	_ok(cube.faces[int(up.x)].normal.is_equal_approx(Vector3.UP) and is_equal_approx(up.y, cos(0.1)),
+		"which face looks up, and how squarely")
 
 	for c: Convex in [cube, wedge]:
 		for round: float in [0.0, 0.1, 0.4]:

@@ -32,8 +32,8 @@ class_name BoundBookPart
 ##
 ## A cover painted for the chapter (`<!-- image (cover): -->`, [member BookLayout.cover], or a format's own, [method fit_cover])
 ## is a plate on the front board, under the words: on the make's `cover` face where it has one, else on the board between its
-## title and its author inside `cover_margin` ([method cover_room]). The picture stands whole on it ([method Mounted.plan]): one on
-## a plain ground lends the plate its ground, its subject kept to `cover_most` of it; one painted to its edges is the plate.
+## title and its author inside `cover_margin` ([method cover_room]). The picture stands whole on it ([method Mounted.plan]): one
+## on a plain ground lends the plate its ground, its subject kept to `cover_most` of it; one painted to its edges is the plate.
 ##
 ## A book in another hand (one written in a hand, a pop-up book, clipped photos) answers in its place on its [OpenBook] (the
 ## world built, the opening, the fade, whether a leaf may turn) and its `book_*` questions (the leaves placed, the turn's lead,
@@ -988,7 +988,8 @@ func _block_under(parent: Node3D, called: String) -> MeshInstance3D:
 	return block
 
 
-## How far past the spine a leaf starts, along its own flat (page widths), as [LeafLine]'s `PAST_SPINE` is: the pieces of a pop-up keep to it.
+## How far past the spine a leaf starts, along its own flat (page widths), as [LeafLine]'s `PAST_SPINE` is: the pieces of a pop-up
+## keep to it.
 const PAST_SPINE := 0.006
 
 

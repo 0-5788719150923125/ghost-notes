@@ -9,13 +9,14 @@ class_name DispatchProps
 ## desk works it. Opened with no note (the Dex on its own), it is a shelf of them all as the first desk draws them, to look at in
 ## 3D and keep.
 ##
-## Above them stand the desk itself ([DispatchDesk]) and the hollow's roots ([Growth]): each a prop of properties a person
-## sets or Roll draws from a number of its own, kept in the block's `desk` and `roots` (Desk's own: back to how the desk's number
-## has it). Each is pictured and turned in 3D as it is built - the roots grown round the note's own desk, which stands with them
-## for scale - and the desk's Choose… opens the Dex on desks drawn from many numbers ([DeskDraws]). The phones' entry carries
-## their colors the same way ([constant ROLE_PARTS], data/forms/phones.json): each its own from a palette, or all the
-## make's; the terminal's and the radar's carry the color their glass glows in, and the receiver's its oscilloscope's and its dial
-## lamp's, any color picked (data/forms/terminal_glass.json, data/forms/radar_glass.json, data/forms/receiver.json); the security monitor's how much static shows over its picture (data/forms/feed.json).
+## Above them stand the desk itself ([DispatchDesk]) and the hollow's roots ([Growth]): each a prop of properties a person sets or
+## Roll draws from a number of its own, kept in the block's `desk` and `roots` (Desk's own: back to how the desk's number has it).
+## Each is pictured and turned in 3D as it is built - the roots grown round the note's own desk, which stands with them for scale
+## - and the desk's Choose… opens the Dex on desks drawn from many numbers ([DeskDraws]). The phones' entry carries their colors
+## the same way ([constant ROLE_PARTS], data/forms/phones.json): each its own from a palette, or all the make's; the terminal's
+## and the radar's carry the color their glass glows in, and the receiver's its oscilloscope's and its dial lamp's, any color
+## picked (data/forms/terminal_glass.json, data/forms/radar_glass.json, data/forms/receiver.json); the security monitor's how much
+## static shows over its picture (data/forms/feed.json).
 ##
 ## A row's make is pictured from what it is written as ([PropPictures], [ThingLibrary.hash_of]), on a worker, as every prop is:
 ## its faces show their own materials and words, never the program the desk runs on them.

@@ -5,8 +5,8 @@ class_name ReceiverSound
 ## it opens up on - Jupiter's at 20.1 MHz as NASA's Radio JOVE describes them: Io-B's S-bursts, short pops in clusters over the
 ## hiss; Io-A's L-bursts, long swells of noise - brought down under a voice said over it, the needle swinging with each word. Pure
 ## functions of a stretch the receiver is open (`{t, t1, storm, seed, under, words}`, [method ReceiverPart.stretches]) and the
-## seconds into it: the live sound plays them, and the scope ([SignalScope]) and the software radio's screen ([Waterfall]) draw the very
-## same ([method receiver_wave], the pops in the very slots and sizes the sound begins them).
+## seconds into it: the live sound plays them, and the scope ([SignalScope]) and the software radio's screen ([Waterfall]) draw
+## the very same ([method receiver_wave], the pops in the very slots and sizes the sound begins them).
 
 ## The storms the receiver opens up on (`<!-- static: 5, surf -->`; bare is popcorn).
 const STORMS := {

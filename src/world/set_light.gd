@@ -3,8 +3,8 @@ class_name SetLight
 
 ## SetLight - a set's light: its flames and how each flickers, leans in a draft and licks, the glow and the heat shimmer over
 ## them, the rig the set's `light` builds ([Lights]: the sun, its screens, the sky, lamps out of shot) and which of them is the
-## key, the room's own lamp and out-of-shot candles where it writes none, the contact shadows under what stands, and the light
-## on a face held up to the lens. Beside [Flame] (a flame's own drawing and flicker) and [SetFlames] (what burns on any other set).
+## key, the room's own lamp and out-of-shot candles where it writes none, the contact shadows under what stands, and the light on
+## a face held up to the lens. Beside [Flame] (a flame's own drawing and flicker) and [SetFlames] (what burns on any other set).
 ##
 ## It reads only what its owner hands it (the members under "what the owner hands", set before [method build]; the ground's
 ## lightness again whenever it is repainted, [method hand_ground]) and holds its own state (the rig, the glows, the flames

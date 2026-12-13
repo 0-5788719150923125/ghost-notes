@@ -323,8 +323,8 @@ static func _sanitize_top(t: Dictionary, materials: Dictionary, pal: Array, note
 	return out
 
 
-## Made-safe [param top] as one would write it whole: its material written out in it, what a card's rows read and write ([Described],
-## data/forms/table_top.json).
+## Made-safe [param top] as one would write it whole: its material written out in it, what a card's rows read and write
+## ([Described], data/forms/table_top.json).
 static func written(top: Dictionary) -> Dictionary:
 	var out := top.duplicate(true)
 	if String(out.get("material", "")) != "painting" and out.get("look") is Dictionary:

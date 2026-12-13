@@ -2,8 +2,8 @@ extends "res://tests/unit_ok_case.gd"
 
 ## quoted_unit - what a voice reads off a written text while it says much else ([Quoted]), on a notice and what is said of it:
 ##
-## - a sentence read off it is found whole, its short first words too, though much is said before and after it (the control: the same words
-##   in a longer sentence there are followed, and read off nothing);
+## - a sentence read off it is found whole, its short first words too, though much is said before and after it (the control: the
+##   same words in a longer sentence there are followed, and read off nothing);
 ## - a stray word of it said in passing is not found;
 ## - a mark with no letters is read past, and reading goes on over a sentence's end only onto two words said;
 ## - what is said to something else (typed into a box) is never looked for, and breaks a run;
@@ -15,15 +15,19 @@ const NOTICE := "The pool is closed until Monday. | A child's red shoe was found
 
 
 func _init() -> void:
-	_ok(Quoted.ends_sentence("done.\")") and Quoted.ends_sentence("what?*") and not Quoted.ends_sentence("done") and not Quoted.ends_sentence(")"),
+	_ok(Quoted.ends_sentence("done.\")") and Quoted.ends_sentence("what?*") and not Quoted.ends_sentence("done")
+		and not Quoted.ends_sentence(")"),
 		"a word ends a sentence through its closing marks")
 	var text := _text(NOTICE)
 	var said := "so it says a child's red shoe was found by the deep end ask at the desk and nobody has"
 	var got := _read(text, said)
-	_ok(_words(text, got) == "a childs red shoe was found by the deep end ask at the desk", "a sentence is found whole, over a dash in it (%s)" % _words(text, got))
-	_ok(got.hits[0].said > got.hits[0].since and said.split(" ")[got.hits[0].since] == "a", "its run starts at the short word before the first found")
+	_ok(_words(text, got) == "a childs red shoe was found by the deep end ask at the desk",
+		"a sentence is found whole, over a dash in it (%s)" % _words(text, got))
+	_ok(got.hits[0].said > got.hits[0].since and said.split(" ")[got.hits[0].since] == "a",
+		"its run starts at the short word before the first found")
 	got = _read(text, "look a shoe was found by the deep end of the lake")
-	_ok(got.hits.size() >= 5 and got.whole.is_empty(), "the control: part of a longer sentence is followed, and read off nothing (%d)" % got.hits.size())
+	_ok(got.hits.size() >= 5 and got.whole.is_empty(),
+		"the control: part of a longer sentence is followed, and read off nothing (%d)" % got.hits.size())
 	got = _read(text, "until then nobody swims in the deep water")
 	_ok(got.hits.is_empty(), "a stray word is not found (%d)" % got.hits.size())
 	got = _read(text, "the sign says closed until monday. a woman came".replace(".", ""))

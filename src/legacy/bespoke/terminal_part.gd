@@ -653,8 +653,8 @@ static func walk_state(c: ScriptWalk) -> Marks:
 	return m
 
 
-## What a printer is told to print ([method PrinterPart.mark_print]): all typed since it last was, what is not struck; with nothing typed,
-## what stands on the glass, every redacted character an X.
+## What a printer is told to print ([method PrinterPart.mark_print]): all typed since it last was, what is not struck; with
+## nothing typed, what stands on the glass, every redacted character an X.
 static func to_print(c: ScriptWalk) -> String:
 	var mine := c.of("terminal") as Marks
 	var text := PackedStringArray()

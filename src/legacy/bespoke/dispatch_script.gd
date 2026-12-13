@@ -250,8 +250,9 @@ static func wants_of(parsed: Dictionary, source: String) -> Dictionary:
 ## The makes a document's [param dispatch] chooses for the desk's parts: `{role: choice}` ([DispatchProps], [PropMakes]) - and,
 ## where it keeps them otherwise than its own, the desk itself (`desk`, [DispatchDesk]), the roots (`roots`, [Growth]), the
 ## phones' colors (`phones`, data/forms/phones.json), the terminal's and the radar's glass colors (`terminal_screen`,
-## `radar_screen`, data/forms/terminal_glass.json, data/forms/radar_glass.json), the receiver's glows
-## (`receiver_glow`, data/forms/receiver.json) and the security monitor's static (`feed_screen`, data/forms/feed.json), each `{seed, <its fields set>}`.
+## `radar_screen`, data/forms/terminal_glass.json, data/forms/radar_glass.json), the receiver's glows (`receiver_glow`,
+## data/forms/receiver.json) and the security monitor's static (`feed_screen`, data/forms/feed.json), each `{seed, <its fields
+## set>}`.
 static func makes_of(dispatch: Dictionary) -> Dictionary:
 	var out := {}
 	var things: Dictionary = dispatch.get("things", {}) if dispatch.get("things") is Dictionary else {}

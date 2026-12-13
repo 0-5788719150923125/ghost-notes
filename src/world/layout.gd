@@ -31,8 +31,8 @@ class_name Layout
 ##   a thing where its `at` says or nudged to the nearest spot it may stand, room found in its zone with its group, or set on or
 ##   in another thing.
 ## - what grows or runs over a surface, each a primitive of its own the recipe's row of its key sets: what grows through the space
-##   and across a surface ([Growth], the Dispatch desk's `roots`), a thing held where it is seen best (`arm`, [SightFit]), cords between things and a
-##   strip folded onto a heap ([CordLay]: the desk's `cables` and `paper`).
+##   and across a surface ([Growth], the Dispatch desk's `roots`), a thing held where it is seen best (`arm`, [SightFit]), cords
+##   between things and a strip folded onto a heap ([CordLay]: the desk's `cables` and `paper`).
 ##
 ## Test: tests/world/layout_unit.gd (the values, what a recipe takes and a pack, each with its control).
 

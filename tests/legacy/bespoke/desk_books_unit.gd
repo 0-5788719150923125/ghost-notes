@@ -1,9 +1,9 @@
 extends "res://tests/unit_ok_case.gd"
 
-## desk_books_unit - the desk's closed books ([method DeskLook.stacked]) are the open book's make, with no tree: the bound book's parts
-## and materials, laid closed and piled ([Folded], [Stacked]), drawn the same for the same seed and otherwise for another; a kept
-## make plays them, worn as kept on the top book (control: the role's own wears none of it), and a kept make that does not fold
-## lies as it is.
+## desk_books_unit - the desk's closed books ([method DeskLook.stacked]) are the open book's make, with no tree: the bound book's
+## parts and materials, laid closed and piled ([Folded], [Stacked]), drawn the same for the same seed and otherwise for another; a
+## kept make plays them, worn as kept on the top book (control: the role's own wears none of it), and a kept make that does not
+## fold lies as it is.
 ##
 ##   a unit of tests/legacy/bespoke/legacy_bespoke_units_check.gd (`-- --only=desk_books_unit`)
 

@@ -1,13 +1,13 @@
 extends Node3D
 class_name Mounted
 
-## Mounted - a picture mounted on a plate: standing whole on it, on its own ground where that is plain and there its subject as large as the
-## plate lets it, else framed. What a picture is - its ground, where its subject lies - is read from its pixels once ([method Seen.of], a
-## worker's if asked there); where it stands is [method plan]'s; how it is framed is a row ([constant SCHEMA], `data/mounts/`): a book's
-## painted cover, a print on a wall, a label on a jar.
+## Mounted - a picture mounted on a plate: standing whole on it, on its own ground where that is plain and there its subject as
+## large as the plate lets it, else framed. What a picture is - its ground, where its subject lies - is read from its pixels once
+## ([method Seen.of], a worker's if asked there); where it stands is [method plan]'s; how it is framed is a row ([constant
+## SCHEMA], `data/mounts/`): a book's painted cover, a print on a wall, a label on a jar.
 ##
-## Two flat panels in the plate's own frame (x across it, y up it, z out of it), laid again whenever its picture or its fit changes
-## ([method lay]).
+## Two flat panels in the plate's own frame (x across it, y up it, z out of it), laid again whenever its picture or its fit
+## changes ([method lay]).
 ##
 ## Test: tests/world/mounted_unit.gd.
 
@@ -79,9 +79,10 @@ func under_now() -> Dictionary:
 		"color": (_under.material_override as StandardMaterial3D).albedo_color}
 
 
-## Where a picture [param shape] (its pixels) stands on a plate [param size] (pixels, y down): whole, as large as fits - the subject of
-## one on a plain ground ([param seen]) taking at most [param most] of the plate each way - at [param share] of that, moved by [param
-## shift] (-1 to 1 each way) across what the plate leaves round it; nothing at its middle where either has no size. Pure.
+## Where a picture [param shape] (its pixels) stands on a plate [param size] (pixels, y down): whole, as large as fits - the
+## subject of one on a plain ground ([param seen]) taking at most [param most] of the plate each way - at [param share] of that,
+## moved by [param shift] (-1 to 1 each way) across what the plate leaves round it; nothing at its middle where either has no
+## size. Pure.
 static func plan(size: Vector2, shape: Vector2, seen: Seen, most: float, share: float, shift: Vector2) -> Rect2:
 	if shape.x <= 0.0 or shape.y <= 0.0 or size.x <= 0.0 or size.y <= 0.0:
 		return Rect2(size * 0.5, Vector2.ZERO)

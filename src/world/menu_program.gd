@@ -1,8 +1,9 @@
 extends RefCounted
 class_name MenuProgram
 
-## MenuProgram - a program of panels and keys on a fixed screen, worked by a script's blocks of lines: an office's old database, a library's
-## catalog, a cash machine. Its screen, its prompt and its pace are a row ([constant SCHEMA], data/programs/). Every line of a block is one thing that happens on the glass, in order.
+## MenuProgram - a program of panels and keys on a fixed screen, worked by a script's blocks of lines: an office's old database, a
+## library's catalog, a cash machine. Its screen, its prompt and its pace are a row ([constant SCHEMA], data/programs/). Every
+## line of a block is one thing that happens on the glass, in order.
 ##
 ## The glass is its row's `grid` (data/grids/, [TextGrid]), never a scrolling shell: row 1 the program's title (inverse)
 ## and the panel's name, row 2 the panel's second line, a blank, the body (drawn a line at a time; when it is full the body
@@ -62,37 +63,55 @@ class_name MenuProgram
 const SCHEMA := {"type": "record", "fields": {
 	"label": {"type": "text", "required": true, "blurb": "What it is called."},
 	"blurb": {"type": "text", "required": true, "blurb": "What program it is, in a sentence."},
-	"grid": {"type": "ref", "to": "grids", "required": true, "blurb": "Its glass: the grid whose regions are `title`, `sub`, `body`, `keys` and `command`."},
+	"grid": {"type": "ref", "to": "grids", "required": true,
+		"blurb": "Its glass: the grid whose regions are `title`, `sub`, `body`, `keys` and `command`."},
 	"typist": {"type": "ref", "to": "typists", "required": true, "blurb": "Whose hand is at its keys."},
-	"block": {"type": "key", "required": true, "blurb": "The note's block its title, width and keys are read from; a warning begins with it."},
-	"width": {"type": "count", "min": 4, "max": 400, "required": true, "blurb": "A panel's width where the note gives none (columns)."},
+	"block": {"type": "key", "required": true,
+		"blurb": "The note's block its title, width and keys are read from; a warning begins with it."},
+	"width": {"type": "count", "min": 4, "max": 400, "required": true,
+		"blurb": "A panel's width where the note gives none (columns)."},
 	"prompt": {"type": "text", "default": "> ", "blurb": "What its command line begins with."},
 	"invalid": {"type": "text", "required": true, "blurb": "What an alert says when a command opens nothing."},
 	"lit_glyph": {"type": "fraction", "required": true, "blurb": "How much of a character's cell its glyph lights."},
-	"lit_full": {"type": "number", "min": 0.01, "max": 1.0, "required": true, "blurb": "The share of the screen's cells lit that is as bright as the screen gets: a panel full of text."},
+	"lit_full": {"type": "number", "min": 0.01, "max": 1.0, "required": true,
+		"blurb": "The share of the screen's cells lit that is as bright as the screen gets: a panel full of text."},
 	"wake": {"type": "number", "min": 0.0, "max": 60.0, "required": true, "blurb": "A sleeping screen waking (s)."},
-	"prompt_wait": {"type": "number", "min": 0.0, "max": 60.0, "required": true, "blurb": "The cursor waiting on the command line before the first key (s)."},
+	"prompt_wait": {"type": "number", "min": 0.0, "max": 60.0, "required": true,
+		"blurb": "The cursor waiting on the command line before the first key (s)."},
 	"enter_after": {"type": "number", "min": 0.0, "max": 60.0, "required": true, "blurb": "Enter after the last key (s)."},
 	"answer_after": {"type": "number", "min": 0.0, "max": 60.0, "required": true, "blurb": "The program answering (s)."},
 	"line_each": {"type": "number", "min": 0.0, "max": 60.0, "required": true, "blurb": "A body line drawn (s)."},
-	"key_line": {"type": "number", "min": 0.0, "max": 60.0, "required": true, "blurb": "A `key:` line's key, and a row's changed by `set:` (s)..."},
-	"key_line_most": {"type": "number", "min": 0.01, "max": 600.0, "required": true, "blurb": "...the whole line typed in this at most (s)."},
-	"choice_think": {"type": "number", "min": 0.0, "max": 60.0, "required": true, "blurb": "How long the operator thinks over a panel's options before choosing one, past reading it (s)."},
-	"choice_hold": {"type": "number", "min": 0.0, "max": 60.0, "required": true, "blurb": "How long the choice stays in sight before what follows (s)."},
-	"read_least": {"type": "number", "min": 0.0, "max": 60.0, "required": true, "blurb": "A new panel is read before the next step for this long (s)..."},
+	"key_line": {"type": "number", "min": 0.0, "max": 60.0, "required": true,
+		"blurb": "A `key:` line's key, and a row's changed by `set:` (s)..."},
+	"key_line_most": {"type": "number", "min": 0.01, "max": 600.0, "required": true,
+		"blurb": "...the whole line typed in this at most (s)."},
+	"choice_think": {"type": "number", "min": 0.0, "max": 60.0, "required": true,
+		"blurb": "How long the operator thinks over a panel's options before choosing one, past reading it (s)."},
+	"choice_hold": {"type": "number", "min": 0.0, "max": 60.0, "required": true,
+		"blurb": "How long the choice stays in sight before what follows (s)."},
+	"read_least": {"type": "number", "min": 0.0, "max": 60.0, "required": true,
+		"blurb": "A new panel is read before the next step for this long (s)..."},
 	"read_word": {"type": "number", "min": 0.0, "max": 60.0, "required": true, "blurb": "...and this for each word on it (s)..."},
 	"read_most": {"type": "number", "min": 0.0, "max": 60.0, "required": true, "blurb": "...at most this (s)."},
-	"known_look": {"type": "number", "min": 0.0, "max": 60.0, "required": true, "blurb": "A panel come back to is glanced at for this long (s)."},
+	"known_look": {"type": "number", "min": 0.0, "max": 60.0, "required": true,
+		"blurb": "A panel come back to is glanced at for this long (s)."},
 	"read_drawn": {"type": "number", "min": 0.0, "max": 60.0, "required": true, "blurb": "A word drawn onto a panel already up is read for this long (s): an answer is taken in before it is answered..."},
 	"read_drawn_most": {"type": "number", "min": 0.0, "max": 60.0, "required": true, "blurb": "...at most this (s)."},
-	"alert_least": {"type": "number", "min": 0.0, "max": 60.0, "required": true, "blurb": "An alert is read for this long (s)..."},
+	"alert_least": {"type": "number", "min": 0.0, "max": 60.0, "required": true,
+		"blurb": "An alert is read for this long (s)..."},
 	"alert_word": {"type": "number", "min": 0.0, "max": 60.0, "required": true, "blurb": "...and this for each word of it (s)."},
-	"backspace": {"type": "number", "min": 0.1, "max": 1000.0, "required": true, "blurb": "How many characters a second are backspaced."},
-	"select_first": {"type": "number", "min": 0.0, "max": 60.0, "required": true, "blurb": "A `select:`'s bar is up this long before the first arrow key (s)."},
-	"select_each": {"type": "number", "min": 0.0, "max": 60.0, "required": true, "blurb": "An arrow key a press (s), each item glanced at as it passes."},
-	"select_hold": {"type": "number", "min": 0.0, "max": 60.0, "required": true, "blurb": "The item chosen is looked at this long before Enter (s)."},
-	"voice_after": {"type": "number", "min": 0.0, "max": 60.0, "required": true, "blurb": "The voice comes back this long after a block's last step (s)."},
-	"crash_hold": {"type": "number", "min": 0.0, "max": 60.0, "required": true, "blurb": "A crash is seen this long before what comes after it (s)."}}}
+	"backspace": {"type": "number", "min": 0.1, "max": 1000.0, "required": true,
+		"blurb": "How many characters a second are backspaced."},
+	"select_first": {"type": "number", "min": 0.0, "max": 60.0, "required": true,
+		"blurb": "A `select:`'s bar is up this long before the first arrow key (s)."},
+	"select_each": {"type": "number", "min": 0.0, "max": 60.0, "required": true,
+		"blurb": "An arrow key a press (s), each item glanced at as it passes."},
+	"select_hold": {"type": "number", "min": 0.0, "max": 60.0, "required": true,
+		"blurb": "The item chosen is looked at this long before Enter (s)."},
+	"voice_after": {"type": "number", "min": 0.0, "max": 60.0, "required": true,
+		"blurb": "The voice comes back this long after a block's last step (s)."},
+	"crash_hold": {"type": "number", "min": 0.0, "max": 60.0, "required": true,
+		"blurb": "A crash is seen this long before what comes after it (s)."}}}
 
 ## A block's line kinds: group 1 the kind, group 2 a voice (`type (Name):`, `read (Name):`), group 3 the rest.
 const LINE_KIND := "^(panel|keys|type|read|key|show|select|set|wait|alert|crash)\\s*(?:\\(\\s*([^)]*?)\\s*\\))?\\s*:\\s?(.*)$"
@@ -208,7 +227,8 @@ func config_of(body: String) -> Dictionary:
 		for k: Variant in given as Dictionary:
 			keys[String(k).strip_edges().to_lower()] = String((given as Dictionary)[k]).strip_edges().to_lower()
 	var wide := int(d["width"]) if str(d.get("width", "")).is_valid_int() else width
-	return {"title": String(d.get("title", "")), "width": clampi(wide, mini(20, int(_grid["columns"])), int(_grid["columns"])), "keys": keys}
+	return {"title": String(d.get("title", "")), "width": clampi(wide, mini(20, int(_grid["columns"])), int(_grid["columns"])),
+		"keys": keys}
 
 
 ## The glass before anything: asleep, no panel.

@@ -2,7 +2,8 @@ extends RefCounted
 class_name Reach
 
 ## Reach - a chain of hinges and slides solved for where its tip should be: a monitor's arm, a lamp's, a crane's. Pure: the chain
-## is numbers ([method PropRig.chain] reads one off a built prop), and what comes back is each joint's value as the prop is fed it.
+## is numbers ([method PropRig.chain] reads one off a built prop), and what comes back is each joint's value as the prop is fed
+## it.
 ##
 ## A joint is `{slide: bool, at: Vector3, axis: Vector3, range: Vector2}`, base first, in the thing's own space as it stands with
 ## every joint at nought (meters): a hinge turns about `axis` through `at`, its value degrees; a slide moves by `axis` for each

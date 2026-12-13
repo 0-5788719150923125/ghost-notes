@@ -2,9 +2,9 @@ extends RefCounted
 class_name LetterCut
 
 ## LetterCut - words cut from a font as flat shapes: the triangles that fill their letters and the outlines round them, set in
-## centered lines (or from the left) as a [Label3D] sets them. For lettering that has to be bent ([FaceWords]), which a label's flat pictures of
-## letters cannot be. Every letter is cleaned first, so one drawn with strokes that cross or overlap is whole (a [TextMesh]
-## leaves such a letter out). Pure, off the fonts' own contours.
+## centered lines (or from the left) as a [Label3D] sets them. For lettering that has to be bent ([FaceWords]), which a label's
+## flat pictures of letters cannot be. Every letter is cleaned first, so one drawn with strokes that cross or overlap is whole (a
+## [TextMesh] leaves such a letter out). Pure, off the fonts' own contours.
 ##
 ## Test: tests/render/letter_cut_unit.gd.
 

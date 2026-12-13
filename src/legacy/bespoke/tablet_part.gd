@@ -53,10 +53,10 @@ const FRAME := 0.05
 ## The tablet's page: eased to what is said over EASE seconds, what is said kept this far down the view; with nothing said on it,
 ## eased down the page over the time it is up (GLIDE_LEAST seconds or more: a page left sooner stays where it is), never faster
 ## than GLIDE pixels a second (a reader's skim, never past where its writing ends: the desk's pages have no padding), or DRIFT
-## pixels a second while how long it is up is not known. A word said is followed where [Quoted] finds it, and the sentences read whole
-## are lit as the tablet format lights what its voice reads. What the finger goes to is brought this far down the view (a link, a search box; a message box,
-## which the keyboard rises under), unless it is in view already, this far from the view's edges. The keyboard rises
-## and goes down as the browsing engine has it ([constant ScreenBrowsing.KEYBOARD]).
+## pixels a second while how long it is up is not known. A word said is followed where [Quoted] finds it, and the sentences read
+## whole are lit as the tablet format lights what its voice reads. What the finger goes to is brought this far down the view (a
+## link, a search box; a message box, which the keyboard rises under), unless it is in view already, this far from the view's
+## edges. The keyboard rises and goes down as the browsing engine has it ([constant ScreenBrowsing.KEYBOARD]).
 const PAGE_EASE := 0.9
 const PAGE_GLIDE := 36.0
 const PAGE_GLIDE_LEAST := 2.0
@@ -522,12 +522,12 @@ func _page_end(i: int) -> float:
 	return INF
 
 
-## How page action [param i] follows what is said while it is up: `{marks: [[when, to]], lit: [[page word, spoken word]]}`.
-## Each word said that is found on the page ([Quoted]) is a mark the page scrolls to, kept [constant PAGE_KEEP] down the view ([param
-## view] high, [param most] the furthest down), and the sentences read whole off it are lit as they are said. A reply typed into the page
-## is a mark too, its message box brought [constant BOX_KEEP] down the view, and its words are typed, never followed.
-## A page with places marked for what is said (the script's `said` marks) goes to those alone, each as its words
-## begin ([method _said_place]): no word is looked for on it, and none lit.
+## How page action [param i] follows what is said while it is up: `{marks: [[when, to]], lit: [[page word, spoken word]]}`. Each
+## word said that is found on the page ([Quoted]) is a mark the page scrolls to, kept [constant PAGE_KEEP] down the view ([param
+## view] high, [param most] the furthest down), and the sentences read whole off it are lit as they are said. A reply typed into
+## the page is a mark too, its message box brought [constant BOX_KEEP] down the view, and its words are typed, never followed. A
+## page with places marked for what is said (the script's `said` marks) goes to those alone, each as its words begin ([method
+## _said_place]): no word is looked for on it, and none lit.
 func page_follow(i: int, view: float, most: float) -> Dictionary:
 	var f := _follow_of(i, view, most)
 	return {"marks": f.marks, "lit": f.lit}

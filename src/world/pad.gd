@@ -1,29 +1,31 @@
 extends Node3D
 class_name Pad
 
-## Pad - a pad of leaves bound at its head, its pages turned over it and folded round its back: a legal pad, a reporter's notebook, a wall
-## calendar. It is the surface a pen writes on over a make's pages: the page being written drawn on the make's top page, and the pages
-## turned lying over its head. What kind is a row ([constant SCHEMA], `data/pads/`): its sheet and how it is ruled ([Page]), its binding,
-## its loops. The make is a prop ([PropMakes]): its pages are its `sheet` parts, the highest the one written on, and what stands over their
-## head (the binding) is its head. [method place] stands a make by its page - the canvas's top just under the head's edge, its
-## face at y = 0 - and [method take] dresses it: the top page drawn by the surface, the stack under it in the page's paper, the
-## role's own make in the look's board and binding. With no make it draws the page alone, the size of its canvas.
+## Pad - a pad of leaves bound at its head, its pages turned over it and folded round its back: a legal pad, a reporter's
+## notebook, a wall calendar. It is the surface a pen writes on over a make's pages: the page being written drawn on the make's
+## top page, and the pages turned lying over its head. What kind is a row ([constant SCHEMA], `data/pads/`): its sheet and how it
+## is ruled ([Page]), its binding, its loops. The make is a prop ([PropMakes]): its pages are its `sheet` parts, the highest the
+## one written on, and what stands over their head (the binding) is its head. [method place] stands a make by its page - the
+## canvas's top just under the head's edge, its face at y = 0 - and [method take] dresses it: the top page drawn by the surface,
+## the stack under it in the page's paper, the role's own make in the look's board and binding. With no make it draws the page
+## alone, the size of its canvas.
 ##
-## A page is turned as a hand turns one, by the row's `bend` (data/bends/, [Sheet]): lifted at its foot, rolled up toward the binding, over
-## it, its free end curled down behind and under as the pad's head is lifted on its foot ([method tilt]) and set down again on it. Each
-## sheet is told where the page and the head are, how round its loop is, how high its root and how far under the pad its end ([method
-## _shape_page], [method show_turned]: the numbers the bend takes).
+## A page is turned as a hand turns one, by the row's `bend` (data/bends/, [Sheet]): lifted at its foot, rolled up toward the
+## binding, over it, its free end curled down behind and under as the pad's head is lifted on its foot ([method tilt]) and set
+## down again on it. Each sheet is told where the page and the head are, how round its loop is, how high its root and how far
+## under the pad its end ([method _shape_page], [method show_turned]: the numbers the bend takes).
 ##
-## It stays round the head. Each page turned later comes over it a little rounder: a page's root is under the roots of the pages turned
-## before it, so its loop goes round theirs, the newest outermost. The loops' bulge in front of the binding covers the top of the page being
-## written, above its first rule, and they fan apart round the head. The `kept` newest are drawn - older ones lie inside them, unseen - and as
-## one more comes over, the rest close up a loop's width.
+## It stays round the head. Each page turned later comes over it a little rounder: a page's root is under the roots of the pages
+## turned before it, so its loop goes round theirs, the newest outermost. The loops' bulge in front of the binding covers the top
+## of the page being written, above its first rule, and they fan apart round the head. The `kept` newest are drawn - older ones
+## lie inside them, unseen - and as one more comes over, the rest close up a loop's width.
 ##
 ## A pure function of how many pages are over and how far the one turning has gone ([method show_turned]), so a seek lands
 ## on the pad as it was. A sheet is bent in the pad's own (z, y) - z toward the foot, y up - from its root at the page's top
 ## edge, under the binding, to its foot; the pad's body - the make and every sheet with it - is turned on its foot by the tilt.
 ##
-## Test: tests/world/pad_unit.gd, tests/legacy/bespoke/legal_pad_unit.gd (a make stood by its page), tests/world/sheet_check.gd (the turn).
+## Test: tests/world/pad_unit.gd, tests/legacy/bespoke/legal_pad_unit.gd (a make stood by its page), tests/world/sheet_check.gd
+## (the turn).
 
 const METERS := {"type": "number", "min": 0.0, "max": 5.0}
 const PIXELS := {"type": "number", "min": 0.0, "max": 8192.0}
@@ -33,28 +35,41 @@ const SCHEMA := {"type": "record", "fields": {
 	"size": {"type": "list", "of": METERS, "required": true, "blurb": "Its sheet, across and down (meters)."},
 	"px": {"type": "list", "of": PIXELS, "required": true, "blurb": "...and its canvas's pixels, at one scale both ways."},
 	"rule": {"type": "number", "min": 1.0, "max": 8192.0, "required": true, "blurb": "From one rule to the next (px)."},
-	"first_rule": {"type": "number", "min": 0.0, "max": 8192.0, "required": true, "blurb": "How far down the first rule is (px)."},
+	"first_rule": {"type": "number", "min": 0.0, "max": 8192.0, "required": true,
+		"blurb": "How far down the first rule is (px)."},
 	"left": {"type": "number", "min": 0.0, "max": 8192.0, "required": true, "blurb": "Where a line of writing begins (px)."},
-	"indent": {"type": "number", "min": 0.0, "max": 8192.0, "required": true, "blurb": "Where a formula set off from it does (px)."},
+	"indent": {"type": "number", "min": 0.0, "max": 8192.0, "required": true,
+		"blurb": "Where a formula set off from it does (px)."},
 	"right": {"type": "number", "min": 0.0, "max": 8192.0, "default": 50.0, "blurb": "The room left at the right edge (px)."},
 	"foot": {"type": "number", "min": 0.0, "max": 8192.0, "default": 90.0, "blurb": "The room left at the foot (px)."},
-	"thick": {"type": "number", "min": 0.0001, "max": 0.2, "required": true, "blurb": "How far its make's page stands over its foot (meters)."},
-	"binding": {"type": "number", "min": 0.0, "max": 0.5, "default": 0.022, "blurb": "With no make under it: how deep the binding behind its head is (meters)."},
-	"binding_over": {"type": "number", "min": 0.0, "max": 0.1, "default": 0.0015, "blurb": "How far a binding reaches down over the canvas's top (meters)."},
-	"tape": {"type": "number", "min": 0.0, "max": 0.05, "default": 0.0017, "blurb": "How high the binding stands over the page (meters)."},
-	"tint": {"type": "color", "default": "#edebe0", "blurb": "What the page's picture is multiplied by: paper is not quite white under a lamp."},
+	"thick": {"type": "number", "min": 0.0001, "max": 0.2, "required": true,
+		"blurb": "How far its make's page stands over its foot (meters)."},
+	"binding": {"type": "number", "min": 0.0, "max": 0.5, "default": 0.022,
+		"blurb": "With no make under it: how deep the binding behind its head is (meters)."},
+	"binding_over": {"type": "number", "min": 0.0, "max": 0.1, "default": 0.0015,
+		"blurb": "How far a binding reaches down over the canvas's top (meters)."},
+	"tape": {"type": "number", "min": 0.0, "max": 0.05, "default": 0.0017,
+		"blurb": "How high the binding stands over the page (meters)."},
+	"tint": {"type": "color", "default": "#edebe0",
+		"blurb": "What the page's picture is multiplied by: paper is not quite white under a lamp."},
 	"bend": {"type": "key", "default": "pad_turn", "blurb": "The bend a page turns by (data/bends/)."},
-	"loop": {"type": "number", "min": 0.001, "max": 0.05, "default": 0.007, "blurb": "The innermost page's loop over the binding (its radius, meters)."},
-	"gap": {"type": "number", "min": 0.0, "max": 0.05, "default": 0.0006, "blurb": "How much rounder each later page's is (meters)."},
+	"loop": {"type": "number", "min": 0.001, "max": 0.05, "default": 0.007,
+		"blurb": "The innermost page's loop over the binding (its radius, meters)."},
+	"gap": {"type": "number", "min": 0.0, "max": 0.05, "default": 0.0006,
+		"blurb": "How much rounder each later page's is (meters)."},
 	"gap_spread": {"type": "fraction", "default": 0.35, "blurb": "...and how much that varies, a share of it."},
 	"kept": {"type": "count", "max": 64, "default": 8, "blurb": "How many of the pages over it are drawn."},
-	"root": {"type": "number", "min": 0.0, "max": 0.05, "default": 0.0004, "blurb": "How high the newest page's root is over the page being written (meters)."},
-	"root_step": {"type": "number", "min": 0.0, "max": 0.05, "default": 0.0001, "blurb": "...each older one so much higher: it lay over it in the pad."},
-	"under": {"type": "number", "min": 0.0, "max": 0.05, "default": 0.00005, "blurb": "How far below the pad's back the oldest page's end lies (meters)."},
+	"root": {"type": "number", "min": 0.0, "max": 0.05, "default": 0.0004,
+		"blurb": "How high the newest page's root is over the page being written (meters)."},
+	"root_step": {"type": "number", "min": 0.0, "max": 0.05, "default": 0.0001,
+		"blurb": "...each older one so much higher: it lay over it in the pad."},
+	"under": {"type": "number", "min": 0.0, "max": 0.05, "default": 0.00005,
+		"blurb": "How far below the pad's back the oldest page's end lies (meters)."},
 	"under_step": {"type": "number", "min": 0.0, "max": 0.05, "default": 0.00004, "blurb": "...each later one so much lower."},
 	"lift": {"type": "list", "of": {"type": "fraction"}, "default": [0.2, 0.48, 0.62, 0.92],
 		"blurb": "As a page comes over, when the pad's head is lifted, up, let down and down again (shares of the turn; the bend works the same numbers)."},
-	"lift_most": {"type": "number", "min": 0.0, "max": 1.5, "default": 0.42, "blurb": "...and how far it is lifted at most (radians)."}}}
+	"lift_most": {"type": "number", "min": 0.0, "max": 1.5, "default": 0.42,
+		"blurb": "...and how far it is lifted at most (radians)."}}}
 
 
 ## A pad's sheet as what is written on it is laid out (px), and its size in the world (meters).
@@ -319,13 +334,13 @@ func _dress_make() -> void:
 					mat.set_shader_parameter("color2", (pair[1] as Color).darkened(0.25))
 
 
-## Built make [param b] ([method PropMakes.made]: its node at the origin) stood by its page, for the pad of row [param of_row], touching no tree: its pages are its
-## `sheet` parts, the highest the one written on, and its head what stands over their head edge. Moved so the canvas lies on that
-## page - its top the row's `binding_over` under the head's edge (the page's own edge where nothing stands over it), centered across
-## it, the page's face at y = 0 - and handed back with what [method take] reads under `page`: `frame` (where the page lies in the
-## node's own space), `top`, `len`, `wid`, `off`, `back`, `tape`, `thick`, `front` (the pad's frame, meters), `page_node` (the
-## top page's part), `stack` (the other pages' parts), `head` and `under` (the rest's meshes). A make with no sheet is handed back
-## as it is.
+## Built make [param b] ([method PropMakes.made]: its node at the origin) stood by its page, for the pad of row [param of_row],
+## touching no tree: its pages are its `sheet` parts, the highest the one written on, and its head what stands over their head
+## edge. Moved so the canvas lies on that page - its top the row's `binding_over` under the head's edge (the page's own edge where
+## nothing stands over it), centered across it, the page's face at y = 0 - and handed back with what [method take] reads under
+## `page`: `frame` (where the page lies in the node's own space), `top`, `len`, `wid`, `off`, `back`, `tape`, `thick`, `front`
+## (the pad's frame, meters), `page_node` (the top page's part), `stack` (the other pages' parts), `head` and `under` (the rest's
+## meshes). A make with no sheet is handed back as it is.
 static func place(b: Dictionary, of_row: Dictionary) -> Dictionary:
 	var row: Dictionary = Schema.filled(of_row, SCHEMA)
 	var node: Node3D = b.get("node")

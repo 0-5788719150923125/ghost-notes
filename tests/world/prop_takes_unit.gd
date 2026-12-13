@@ -32,15 +32,18 @@ func _init() -> void:
 		"untold, it stands at its defaults, its terms worked (%s)" % [parts[1]["size"]])
 	_ok((open["thing"]["parts"] as Array).size() == 1 and open["thing"]["parts"][0]["copies"]["line"]["count"] == 5.0,
 		"told, its numbers are what it was told, the part left out that its `when` leaves out (control: untold, it stands)")
-	_ok(String(own["materials"]["wood"]["color"]) == "#" + Color.html("#804020").darkened(0.5).to_html(false), "a color taken, darkened")
+	_ok(String(own["materials"]["wood"]["color"]) == "#" + Color.html("#804020").darkened(0.5).to_html(false),
+		"a color taken, darkened")
 	var plain := {"thing": {"name": "a box", "parts": []}}
 	_ok(PropTakes.written(plain) == plain, "one that takes nothing comes back as it is")
 	var bad := SHELF.duplicate(true)
 	bad["thing"]["parts"][1]["size"][1] = {"formula": "taller"}
 	var none := SHELF.duplicate(true)
 	none["materials"]["wood"]["color"] = {"take": "paint"}
-	_ok(PropTakes.why_not(bad).contains("taller") and PropTakes.why_not(none).contains("paint") and PropTakes.why_not(SHELF).is_empty(),
-		"a name it does not take is told (%s; %s; control: as written, nothing)" % [PropTakes.why_not(bad), PropTakes.why_not(none)])
+	_ok(PropTakes.why_not(bad).contains("taller") and PropTakes.why_not(none).contains("paint")
+		and PropTakes.why_not(SHELF).is_empty(),
+		"a name it does not take is told (%s; %s; control: as written, nothing)"
+			% [PropTakes.why_not(bad), PropTakes.why_not(none)])
 
 	var base: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/props/desk_base.prop.json"))
 	_ok(PropTakes.why_not(base).is_empty(), "the desk's base reads (%s)" % PropTakes.why_not(base))
@@ -55,14 +58,16 @@ func _init() -> void:
 			(b["node"] as Node3D).free()
 	_ok(heights.all(func(h: float) -> bool: return is_equal_approx(h, 0.703)), "each base stands to the underside of a top 6 cm thick (%s)" % [heights])
 	_ok(shapes[["pedestals", 4]] - shapes[["pedestals", 2]] == 8 and shapes[["pedestal", 4]] - shapes[["pedestal", 2]] == 4
-		and shapes[["legs", 4]] == shapes[["legs", 2]], "two drawers more are two fronts and two handles on each pedestal, none on legs (%s)" % shapes)
+		and shapes[["legs", 4]] == shapes[["legs", 2]],
+			"two drawers more are two fronts and two handles on each pedestal, none on legs (%s)" % shapes)
 	var odd := PackedStringArray()
 	for f in DirAccess.get_files_at("res://data/props"):
 		if f.ends_with(".json"):
 			_odd(JSON.parse_string(FileAccess.get_file_as_string("res://data/props/" + f)), f, odd)
 	var told := PackedStringArray()
 	_odd({"shape": "cylinder"}, "a tin", told)
-	_ok(odd.is_empty() and told.size() == 1, "every prop shipped names only shapes there are (%s; control: one that is none is told)" % [odd])
+	_ok(odd.is_empty() and told.size() == 1,
+		"every prop shipped names only shapes there are (%s; control: one that is none is told)" % [odd])
 	print("prop_takes_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(1 if _fails > 0 else 0)
 

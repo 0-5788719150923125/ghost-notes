@@ -3,8 +3,8 @@ class_name Folded
 
 ## Folded - a thing written lying open, laid shut: one half turned over onto the other about the edge between them - a book, a
 ## compact, a hinged box, a folding case. What folds is said by its parts' names, in a row ([constant ROW]) a role carries
-## ([constant PropMakes.ROLES]' `folds`), so any make with those parts shuts, refined or kept. Pure data, in and out: what is shut is
-## built as any prop is ([Props]), and can be one of a stack ([Stacked]).
+## ([constant PropMakes.ROLES]' `folds`), so any make with those parts shuts, refined or kept. Pure data, in and out: what is shut
+## is built as any prop is ([Props]), and can be one of a stack ([Stacked]).
 ##
 ## The half that turns lies left (-x) of the half that stays; whatever else of the thing lies left of the edge goes with it. Their
 ## fillings (a book's blocks of pages, a compact's powder and glass) come to lie one on the other, as thick as asked. A `spine`, a
@@ -22,8 +22,8 @@ static func folds(thing: Dictionary, row: Dictionary) -> bool:
 	return not _measured(_parts_of(thing), row).is_empty()
 
 
-## [param thing] (as written) laid shut as [param row] says, its fillings [param thicker] times as thick: a thing as written, of two
-## groups (what stayed and what turned), its foot's middle at its origin; {} where it does not fold.
+## [param thing] (as written) laid shut as [param row] says, its fillings [param thicker] times as thick: a thing as written, of
+## two groups (what stayed and what turned), its foot's middle at its origin; {} where it does not fold.
 static func shut(thing: Dictionary, row: Dictionary, thicker := 1.0) -> Dictionary:
 	var parts := _parts_of(thing)
 	var m := _measured(parts, row)
@@ -59,8 +59,8 @@ static func shut(thing: Dictionary, row: Dictionary, thicker := 1.0) -> Dictiona
 	return shut_thing
 
 
-## How high [param thing] lies shut, centimeters at its own size: x what its halves take, y what its fillings take as thick as they
-## are written, so [param thicker] times as thick it is `x + y * thicker`; zero where it does not fold.
+## How high [param thing] lies shut, centimeters at its own size: x what its halves take, y what its fillings take as thick as
+## they are written, so [param thicker] times as thick it is `x + y * thicker`; zero where it does not fold.
 static func high(thing: Dictionary, row: Dictionary) -> Vector2:
 	var m := _measured(_parts_of(thing), row)
 	return Vector2((float(m["top"]) - float(m["bottom"])) * 2.0, float(m["filled"])) if not m.is_empty() else Vector2.ZERO
@@ -98,8 +98,9 @@ static func _parts_of(thing: Dictionary) -> Array:
 	return thing.get("parts", []) if thing.get("parts") is Array else []
 
 
-## What folding [param parts] needs to know, in centimeters: the `edge` it turns about (x), the halves' `bottom` and `top`, how thick
-## both fillings are (`filled`), how `depth` the half that stays is, and the `middle` of its foot; {} where a part is missing.
+## What folding [param parts] needs to know, in centimeters: the `edge` it turns about (x), the halves' `bottom` and `top`, how
+## thick both fillings are (`filled`), how `depth` the half that stays is, and the `middle` of its foot; {} where a part is
+## missing.
 static func _measured(parts: Array, row: Dictionary) -> Dictionary:
 	var wanted: Array = [row["stays"], row["turns"]] + (row["fills"] as Array)
 	var named := {}

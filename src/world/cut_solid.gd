@@ -1,18 +1,18 @@
 extends RefCounted
 class_name CutSolid
 
-## CutSolid - a solid given by its corners, its edges taken back and words printed on its faces: a shape of [Props] (`solid`), built
-## on [Convex]. A die, a cut gem, a lettered block, a caltrop. Its printing is cut as shapes ([LetterCut]) into geometry of its own
-## as the solid is built, so it costs the app's thread nothing and any number of them stand at once, where a `face`'s words
-## ([FaceWords]) are a node each.
+## CutSolid - a solid given by its corners, its edges taken back and words printed on its faces: a shape of [Props] (`solid`),
+## built on [Convex]. A die, a cut gem, a lettered block, a caltrop. Its printing is cut as shapes ([LetterCut]) into geometry of
+## its own as the solid is built, so it costs the app's thread nothing and any number of them stand at once, where a `face`'s
+## words ([FaceWords]) are a node each.
 ##
 ## `printed` is one text a face, along [method Convex.paired]: numbers in order come to the same on any two opposite faces, as a
-## die's do. `marks` says where: in the `middle` of a face, or at its `corners` - each corner of the solid has a text then, and every
-## face shows those of the corners it has, upright toward them (a die read at its top point, a face down on the table being the one
-## that is missing it). A text that reads as another upside down has a dot after it ([constant TURNED]).
+## die's do. `marks` says where: in the `middle` of a face, or at its `corners` - each corner of the solid has a text then, and
+## every face shows those of the corners it has, upright toward them (a die read at its top point, a face down on the table being
+## the one that is missing it). A text that reads as another upside down has a dot after it ([constant TURNED]).
 ##
-## Made many times over ([method mesh]), one mesh is shared: its first surface the solid, its second the printing. What fell face up
-## is asked of [method lies]; what to turn the printing by so it reads as wanted, of [method turn_for].
+## Made many times over ([method mesh]), one mesh is shared: its first surface the solid, its second the printing. What fell face
+## up is asked of [method lies]; what to turn the printing by so it reads as wanted, of [method turn_for].
 ##
 ## Units: centimeters in, meters out, as [Props] builds. Any thread.
 ##
@@ -195,7 +195,8 @@ static func _print(c: Convex, printed: Array, marks: String, font: Font, fill: f
 
 ## Text [param k] of [param printed] laid on a face looking [param n], its middle at [param at], upright toward [param up], [param
 ## tall] high (centimeters).
-static func _lay(g: Props.Tris, c: Convex, printed: Array, k: int, font: Font, at: Vector3, n: Vector3, up: Vector3, tall: float) -> void:
+static func _lay(g: Props.Tris, c: Convex, printed: Array, k: int, font: Font, at: Vector3, n: Vector3, up: Vector3,
+	tall: float) -> void:
 	var text := String(printed[k]) if k >= 0 and k < printed.size() else ""
 	if text.is_empty():
 		return

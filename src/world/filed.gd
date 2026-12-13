@@ -1,8 +1,8 @@
 extends RefCounted
 class_name Filed
 
-## Filed - flat things kept in a hollow one: the room inside it ([method room_in]), and how they lie there - on edge, as records in a
-## crate or toast in a rack ([method on_edge]), or in uneven piles on its floor ([method piled]). Pure: places only, whatever
+## Filed - flat things kept in a hollow one: the room inside it ([method room_in]), and how they lie there - on edge, as records
+## in a crate or toast in a rack ([method on_edge]), or in uneven piles on its floor ([method piled]). Pure: places only, whatever
 ## the things are; each lies flat with its width along x, its length along z and its thickness up, as a [Pile]'s.
 ##
 ## Test: tests/world/filed_unit.gd.
@@ -13,11 +13,11 @@ const PILE_GAP := 0.006
 const NEAT := 0.4
 
 
-## The room inside a hollow thing [param b] as built ([method Props.build]: its space, meters): from over the middle of its
-## floor, the nearest of its own walls each way - at two heights - and the floor under it, whatever it was built of;
-## the front and back clear across its width and its sides along its length, so a post standing into a corner keeps what is filed
-## behind it. (Its bounds less a wall would put things through one with a handle or a corner post.) Empty when a ray from the middle
-## finds no wall or no floor: it is open on a side, or its middle is not inside it.
+## The room inside a hollow thing [param b] as built ([method Props.build]: its space, meters): from over the middle of its floor,
+## the nearest of its own walls each way - at two heights - and the floor under it, whatever it was built of; the front and back
+## clear across its width and its sides along its length, so a post standing into a corner keeps what is filed behind it. (Its
+## bounds less a wall would put things through one with a handle or a corner post.) Empty when a ray from the middle finds no wall
+## or no floor: it is open on a side, or its middle is not inside it.
 static func room_in(b: Dictionary) -> AABB:
 	var size: AABB = b.get("size", AABB())
 	var root: Node = b.get("node")
@@ -78,11 +78,11 @@ static func room_in(b: Dictionary) -> AABB:
 	return AABB(lo, hi - lo) if hi.x > lo.x and hi.z > lo.z else AABB()
 
 
-## [param count] things of [param size] (across x, and how tall as they stand), each [param thick], on edge in [param inner], from its
-## front wall back: in [param rows] files side by side, [param pitch] from one to the next, the first [param front] clear of the wall.
-## [param loose] (0 to 1): each a little aside and turned off true - never so far its sides touch the ones beside it, so one drawn up
-## out of the file does not scrape through them. The last [param tail] lean back into what is left of the room, the last by
-## [param lean] radians. [param stand] turns a thing lying flat to how it stands. `[Transform3D]`, its middle.
+## [param count] things of [param size] (across x, and how tall as they stand), each [param thick], on edge in [param inner], from
+## its front wall back: in [param rows] files side by side, [param pitch] from one to the next, the first [param front] clear of
+## the wall. [param loose] (0 to 1): each a little aside and turned off true - never so far its sides touch the ones beside it, so
+## one drawn up out of the file does not scrape through them. The last [param tail] lean back into what is left of the room, the
+## last by [param lean] radians. [param stand] turns a thing lying flat to how it stands. `[Transform3D]`, its middle.
 static func on_edge(inner: AABB, size: Vector2, thick: float, count: int, pitch: float, stand: Basis, rng: RandomNumberGenerator,
 		rows := 1, front := 0.0, loose := 0.0, tail := 0, lean := 0.0) -> Array:
 	var off_true := asin(clampf((pitch - thick) / (size.x * 0.5), 0.0, 1.0)) * 0.45
@@ -91,7 +91,8 @@ static func on_edge(inner: AABB, size: Vector2, thick: float, count: int, pitch:
 		var x := inner.position.x + inner.size.x * (float(i % rows) + 0.5) / float(rows)
 		var z := inner.end.z - pitch * (float(i / rows) + 0.5) - front
 		var b := stand
-		var back := Basis(Vector3(1, 0, 0), -lean * float(i - (count - tail) + 1) / float(tail) if tail > 0 and i >= count - tail else 0.0)
+		var back := Basis(Vector3(1, 0, 0), -lean * float(i - (count - tail) + 1) / float(tail) if tail > 0 and i >= count - tail
+			else 0.0)
 		if loose > 0.0:
 			x += rng.randf_range(-0.002, 0.002) * loose
 			b = Basis(Vector3.UP, rng.randf_range(-1.0, 1.0) * off_true * loose) * stand

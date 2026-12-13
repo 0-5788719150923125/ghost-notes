@@ -16,12 +16,12 @@ class_name DeskPart
 ## frames it: the camera on the line being written, a pure function of the voice's time but for its springs, so a seek lands on
 ## the page as it was and the camera alone eases. A reading started mid-way begins where its first words are (`start_words`).
 ##
-## The pad: a legal pad page (8.5 x 11 in), ruled, filled top to bottom ([method DeskScript.lay_out]) and turned only when
-## the next item would run off the foot ([Pad]). Each episode's desk is its own ([DeskLook], from the seed), its look set from its number and what was chosen for it ([method set_look]). It frames the
-## page for its page camera ([PageCameraPart], answering `page_shot`): a long lens from high and a little in front, wide over the
-## intro and a page turn, closer while the pen writes (its `wide` and `close` settings) - the camera moves it, slowly, by the
-## format's row. It answers how long its framing looks ahead (`camera_lead`: as far as the camera looks), which the page picks
-## the pen up after.
+## The pad: a legal pad page (8.5 x 11 in), ruled, filled top to bottom ([method DeskScript.lay_out]) and turned only when the
+## next item would run off the foot ([Pad]). Each episode's desk is its own ([DeskLook], from the seed), its look set from its
+## number and what was chosen for it ([method set_look]). It frames the page for its page camera ([PageCameraPart], answering
+## `page_shot`): a long lens from high and a little in front, wide over the intro and a page turn, closer while the pen writes
+## (its `wide` and `close` settings) - the camera moves it, slowly, by the format's row. It answers how long its framing looks
+## ahead (`camera_lead`: as far as the camera looks), which the page picks the pen up after.
 
 ## Its framings: how far the camera stands from the page and how high it looks down (meters away, degrees above the desk) - wide
 ## over the intro, a turn and the close, close while the pen writes ([method _frame_page]).
@@ -207,7 +207,8 @@ func _env_rig() -> EnvironmentRig:
 ## it has one.
 func environment_inputs(_doc: Dictionary = {}) -> Dictionary:
 	var drawn := not page_st.look.is_empty()
-	return DeskDress.inputs_of(page_st.look, page_st.seed, DeskLook.told_by(format), _wide_camera() if drawn else Transform3D(), VFOV,
+	return DeskDress.inputs_of(page_st.look, page_st.seed, DeskLook.told_by(format), _wide_camera() if drawn else Transform3D(),
+		VFOV,
 		WIDEST, VFOV)
 
 
@@ -249,7 +250,8 @@ func _dress() -> void:
 	# stood off the app's thread; what burns on it lit as it lands
 	var sp := format.part_by("set")
 	if sp != null:
-		sp.call(&"generate", {"look": page_st.look, "seed": page_st.seed, "face": Pad.page("legal").under, "pad": pg.call(&"pad")})
+		sp.call(&"generate",
+			{"look": page_st.look, "seed": page_st.seed, "face": Pad.page("legal").under, "pad": pg.call(&"pad")})
 	_tint_title()
 
 

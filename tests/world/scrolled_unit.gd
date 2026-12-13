@@ -2,8 +2,8 @@ extends "res://tests/unit_ok_case.gd"
 
 ## scrolled_unit - a long page moved under a window by whoever reads it ([Scrolled]), on a score followed as it is played:
 ##
-## - the stave being played is always inside the band, the page still while it is and dragged when it is not (the control: a page never
-##   moved loses it);
+## - the stave being played is always inside the band, the page still while it is and dragged when it is not (the control: a page
+##   never moved loses it);
 ## - a passage about to begin comes to the band's head, and one already in a good place moves nothing;
 ## - nothing read while a hand is at something moves the page;
 ## - a mark to be touched is left where it is on screen, and fetched from far down by more than one flick;
@@ -32,7 +32,8 @@ func _init() -> void:
 	_ok(lost == 0 and moved > 5 and still > moved * 2, "the stave played stays on screen, the page moved now and then (%d moves, %d still; the control, never moved, loses it: %s)" % [moved, still, 80.0 * 69.0 > VIEW])
 	s = _page()
 	s.begin(10.0, Vector2(900.0, 1300.0))
-	_ok(is_equal_approx(ScreenBrowsing.scroll_at(s.moves, 20.0), 900.0 - VIEW * 0.25), "a passage about to begin comes to the band's head")
+	_ok(is_equal_approx(ScreenBrowsing.scroll_at(s.moves, 20.0), 900.0 - VIEW * 0.25),
+		"a passage about to begin comes to the band's head")
 	var n := s.moves.size()
 	s.begin(30.0, Vector2(950.0, 1200.0))
 	_ok(s.moves.size() == n, "one already in a good place moves nothing")
@@ -44,14 +45,18 @@ func _init() -> void:
 	_ok(s.moves.is_empty(), "a mark on screen is touched where it is")
 	s.reach(1.0, 1.2, Vector2(4000.0, 4020.0))
 	var end := ScreenBrowsing.scroll_at(s.moves, 9.0)
-	_ok(s.moves.size() > 1 and 4000.0 > end and 4020.0 < end + VIEW and String(s.moves[0]["law"]) == "fling", "one far down is fetched by %d flicks" % s.moves.size())
+	_ok(s.moves.size() > 1 and 4000.0 > end and 4020.0 < end + VIEW and String(s.moves[0]["law"]) == "fling",
+		"one far down is fetched by %d flicks" % s.moves.size())
 	s = _page()
 	s.look(0.0, 9.0, PackedFloat32Array([1500.0, 2600.0]), Vector2(3400.0, 3700.0), 0.0, 1.4, 3.0)
-	_ok(absf(1500.0 - ScreenBrowsing.scroll_at(s.moves, 2.5) - VIEW * 0.475) < 0.1 and absf(2600.0 - ScreenBrowsing.scroll_at(s.moves, 5.5) - VIEW * 0.475) < 0.1
-		and is_equal_approx(ScreenBrowsing.scroll_at(s.moves, 9.5), 3400.0 - VIEW * 0.25), "each picture is stopped on, then what comes after them")
+	_ok(absf(1500.0 - ScreenBrowsing.scroll_at(s.moves, 2.5) - VIEW * 0.475) < 0.1
+		and absf(2600.0 - ScreenBrowsing.scroll_at(s.moves, 5.5) - VIEW * 0.475) < 0.1
+		and is_equal_approx(ScreenBrowsing.scroll_at(s.moves, 9.5), 3400.0 - VIEW * 0.25),
+			"each picture is stopped on, then what comes after them")
 	var share := ScreenBrowsing.scroll_at(s.moves, 20.0) / (TALL - VIEW)
 	s.turned(20.0, 500.0, 4000.0, 1)
-	_ok(is_equal_approx(ScreenBrowsing.scroll_at(s.moves, 20.0) / 3500.0, share) and int(s.moves.back()["o"]) == 1, "turned, it keeps its share of its length")
+	_ok(is_equal_approx(ScreenBrowsing.scroll_at(s.moves, 20.0) / 3500.0, share) and int(s.moves.back()["o"]) == 1,
+		"turned, it keeps its share of its length")
 	print("scrolled_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(1 if _fails > 0 else 0)
 

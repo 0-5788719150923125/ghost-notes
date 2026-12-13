@@ -3,18 +3,19 @@ class_name Draws
 
 ## Draws - what a number draws, written as rows: a file of `data/draws/` (`salt` and `gives`, each a value by its own name), so a
 ## thing's whole look - its colors, its sizes, what lies on it - is drawn anew from a seed with nothing of it in code. Each of
-## `gives` is drawn by a generator of its own ([method rng]: the file's salt, the seed and its name), so one changed moves no other.
+## `gives` is drawn by a generator of its own ([method rng]: the file's salt, the seed and its name), so one changed moves no
+## other.
 ##
-## A VALUE ([method drawn]) is a number, a text or a toggle as written, a list or a map of values drawn in the order they are written
-## (one drawn as nothing is left out of its map), or one of these, each a map of the keys named:
+## A VALUE ([method drawn]) is a number, a text or a toggle as written, a list or a map of values drawn in the order they are
+## written (one drawn as nothing is left out of its map), or one of these, each a map of the keys named:
 ## - `{"roll": [lo, hi]}`: a number between, evenly - a whole one, either end too, with `"whole": true`.
 ## - `{"formula": "..."}`: arithmetic over the numbers named ([Formula]): what the caller hands, and each `let` round it.
 ## - `{"one_of": [[value, weight], ...]}`: one of them by weight, drawn itself once chosen; `null` for nothing.
 ## - `{"let": {name: value, ...}, "give": value}`: values drawn first and named, each reading those before it, for the one given.
 ## - `{"drawn": "name"}`: what was drawn under that name, the same again.
 ## - `{"by": "name", "of": {text: value, ...}}`: the value for the text under that name; nothing where it has none.
-## - `{"hsv": [hue, saturation, value, alpha]}` (the hue wraps, the alpha may be left out), `{"rgb": [...]}` or `{"kelvin": number}`
-##   (what glows at that heat): a Color; `{"hex": color}` the same as `#rrggbb`.
+## - `{"hsv": [hue, saturation, value, alpha]}` (the hue wraps, the alpha may be left out), `{"rgb": [...]}` or `{"kelvin":
+##   number}` (what glows at that heat): a Color; `{"hex": color}` the same as `#rrggbb`.
 ##
 ## A file's words are checked whole, never as they are drawn: [method why_not].
 ##
@@ -23,11 +24,13 @@ class_name Draws
 const SCHEMA := {"type": "record", "fields": {
 	"label": {"type": "text", "required": true, "blurb": "What is drawn."},
 	"blurb": {"type": "text", "required": true, "blurb": "What a new number changes, in a sentence a person reads."},
-	"salt": {"type": "text", "required": true, "blurb": "What its generators are salted with: changed, every number draws another."},
+	"salt": {"type": "text", "required": true,
+		"blurb": "What its generators are salted with: changed, every number draws another."},
 	"hands": {"type": "list", "of": {"type": "key"}, "blurb": "The names whoever draws it hands, beside the seed."},
 	"gives": {"type": "map", "required": true, "of": {"type": "data"}, "blurb": "Each thing drawn, by its name: a value."}}}
 ## The forms a value takes beside itself, each with the keys it needs and may have.
-const FORMS := {"roll": [["roll"], ["whole"]], "formula": [["formula"], []], "one_of": [["one_of"], []], "let": [["let", "give"], []],
+const FORMS := {"roll": [["roll"], ["whole"]], "formula": [["formula"], []], "one_of": [["one_of"], []],
+	"let": [["let", "give"], []],
 	"drawn": [["drawn"], []], "by": [["by", "of"], []], "hsv": [["hsv"], []], "rgb": [["rgb"], []], "kelvin": [["kelvin"], []],
 	"hex": [["hex"], []]}
 

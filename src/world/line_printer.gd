@@ -1,24 +1,27 @@
 extends RefCounted
 class_name LinePrinter
 
-## LinePrinter - words printed a line at a time by a head going across paper: a dot-matrix printer, a receipt printer, a teletype, a
-## typewriter somebody types on. What kind is a row ([constant SCHEMA], `data/printers/`): how wide its paper is, how long a line takes and
-## how much of that the head goes across for, whether it prints on its way back, what it feeds when it is done.
+## LinePrinter - words printed a line at a time by a head going across paper: a dot-matrix printer, a receipt printer, a teletype,
+## a typewriter somebody types on. What kind is a row ([constant SCHEMA], `data/printers/`): how wide its paper is, how long a
+## line takes and how much of that the head goes across for, whether it prints on its way back, what it feeds when it is done.
 ##
-## Everything is worked from what it was given to print ([Print]) and the moment asked: [method at] is the paper then, the line coming out
-## and where the head is.
+## Everything is worked from what it was given to print ([Print]) and the moment asked: [method at] is the paper then, the line
+## coming out and where the head is.
 ##
 ## Pure. Test: tests/world/line_printer_unit.gd.
 
 const SCHEMA := {"type": "record", "fields": {
 	"label": {"type": "text", "required": true, "blurb": "What it is."},
 	"blurb": {"type": "text", "required": true, "blurb": "How it prints, in a sentence."},
-	"columns": {"type": "count", "required": true, "blurb": "How many characters across its paper is; a longer line goes on under itself."},
+	"columns": {"type": "count", "required": true,
+		"blurb": "How many characters across its paper is; a longer line goes on under itself."},
 	"lead": {"type": "seconds", "default": 0.0, "blurb": "The beat before the head moves."},
 	"line": {"type": "seconds", "required": true, "blurb": "How long a line takes, fed and all."},
-	"across": {"type": "fraction", "default": 1.0, "blurb": "The share of that the head goes across for; the rest feeds the paper a line."},
+	"across": {"type": "fraction", "default": 1.0,
+		"blurb": "The share of that the head goes across for; the rest feeds the paper a line."},
 	"back": {"type": "toggle", "default": false, "blurb": "Every other line is printed on the head's way back."},
-	"feed": {"type": "seconds", "default": 0.0, "blurb": "How long it feeds an empty line for when a print is done; 0 feeds none."},
+	"feed": {"type": "seconds", "default": 0.0,
+		"blurb": "How long it feeds an empty line for when a print is done; 0 feeds none."},
 	"least": {"type": "seconds", "default": 0.0, "blurb": "The least a print is given of the show, whatever it prints."},
 	"most": {"type": "seconds", "default": 0.0, "blurb": "The most, 0 for as long as it takes."},
 	"fold": {"type": "count", "default": 0, "blurb": "How many lines lie between two folds of its paper; 0, a roll."},
@@ -38,8 +41,8 @@ class Print extends RefCounted:
 		speed = pace
 
 
-## The paper at a moment: the `lines` on it, the line coming out as far as the head has gone (`partial`), how far into feeding the next line
-## it is (`feed`, 0 to 1) and where the head is across it (`head`, -0.5 to 0.5).
+## The paper at a moment: the `lines` on it, the line coming out as far as the head has gone (`partial`), how far into feeding the
+## next line it is (`feed`, 0 to 1) and where the head is across it (`head`, -0.5 to 0.5).
 class Page extends RefCounted:
 	var lines := PackedStringArray()
 	var partial := ""

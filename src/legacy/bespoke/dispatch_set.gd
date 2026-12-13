@@ -188,7 +188,8 @@ var _blocks := {}                 # a thing -> each of its meshes' boxes as it s
 var _wants := {}                  # the things built only where the script uses them: clock, tablet
 var _tex := {}
 var _mats := {}
-var sat := {}                     # how the satellite's monitor is held: what [method SightFit.place] found, and its `row`, `held` and the arm's `rig`
+# how the satellite's monitor is held: what [method SightFit.place] found, and its `row`, `held` and the arm's `rig`
+var sat := {}
 var _paper_baked := {}            # what the paper does as it feeds ([method Fanfold.baked])
 var _paper_at := -1.0             # the length fed its mesh is made for
 
@@ -790,8 +791,8 @@ static func own_seed(k: String, seed: int) -> int:
 
 # --- the terminal -----------------------------------------------------------------------------------------------------
 
-## The terminal's text color as [param spec] keeps it (`{seed, <its fields set>}`, data/forms/terminal_glass.json): its own until set
-## or rolled.
+## The terminal's text color as [param spec] keeps it (`{seed, <its fields set>}`, data/forms/terminal_glass.json): its own until
+## set or rolled.
 static func terminal_ink(spec: Dictionary) -> Color:
 	return Color.html(String(Roll.own_or_drawn(Data.read("forms", "terminal_glass"), spec)["text"]))
 
@@ -1255,7 +1256,8 @@ func _satellite() -> void:
 	var held := {"size": size, "face": panel.face_size("screen") if panel.face("screen") != null else SAT_GLASS,
 		"grip": Vector3(0, 0, -size.z * 0.5 - float(row["grip_back"]))}
 	sat = SightFit.place(row, held, holder, {"surface": {"w": DESK_W, "far": FAR, "y": DESK_Y}, "side": -flip,
-		"standing": {"bodies": bodies, "parts": _parts, "blocks": _blocks}, "eye": EYE, "eyes": _glass_eye, "home": spot_of("home"),
+		"standing": {"bodies": bodies, "parts": _parts, "blocks": _blocks}, "eye": EYE, "eyes": _glass_eye,
+			"home": spot_of("home"),
 		"sights": _sights(), "ctx": {"jitter_turn": float(Layout.recipe(LAYOUT)["stand"]["jitter_turn"])}}, r)
 	# (its arm is posed here for good, none of the rigs a show feeds at every frame)
 	sat.merge({"row": row, "held": held, "rig": arm})

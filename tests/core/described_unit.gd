@@ -3,10 +3,11 @@ extends "res://tests/unit_ok_case.gd"
 ## described_unit - a thing's properties read from and written into its description ([Described]), on rows of the test's own:
 ##
 ## - each row reads the description where its path leads, its default where the path leads nowhere, its `other` where the value is
-##   none of its options or it does not apply, and an option standing for the whole of it where that is written (control: the same read as a path);
+##   none of its options or it does not apply, and an option standing for the whole of it where that is written (control: the same
+##   read as a path);
 ## - a description built of its values reads back as them, an empty text writing nothing;
-## - one property set is written with all its path begins at, and nothing else (control: null writes nothing); what it keeps stays and
-##   what it does not goes; a whole option stands alone; a color writes its darker one;
+## - one property set is written with all its path begins at, and nothing else (control: null writes nothing); what it keeps stays
+##   and what it does not goes; a whole option stands alone; a color writes its darker one;
 ## - a row that does not apply is neither shown nor written (control: it is, where it applies);
 ## - no description handed in is changed.
 ##
@@ -26,15 +27,18 @@ const ROWS := {
 
 func _init() -> void:
 	print("described_unit")
-	var made := {"shape": "oval", "size": [20, 8.0], "stuff": {"kind": "clay", "tint": "#ffffff", "shade": "#101010", "glaze": 0.7}}
+	var made := {"shape": "oval", "size": [20, 8.0],
+		"stuff": {"kind": "clay", "tint": "#ffffff", "shade": "#101010", "glaze": 0.7}}
 	var was := str(made)
 	var v := Described.values(ROWS, made)
 	_ok(v == {"wide": 20.0, "deep": 8.0, "of": "clay", "tint": "#ffffff", "glaze": 0.7, "first": ""} and v["wide"] is float,
 		"each row reads where its path leads, its default where it leads nowhere (%s)" % str(v))
-	_ok(Described.values(ROWS, {"stuff": {"kind": "lead"}})["of"] == "tin" and Described.values(ROWS, {"stuff": "photo"})["of"] == "photo"
+	_ok(Described.values(ROWS, {"stuff": {"kind": "lead"}})["of"] == "tin" and Described.values(ROWS, {"stuff": "photo"})["of"]
+		== "photo"
 		and Described.values(ROWS, {"stuff": "paint"})["of"] == "clay",
 		"a value it has no option for is its other; an option standing for the whole is read as that (control: another text is not)")
-	_ok(Described.values(ROWS, {"shape": "round", "size": [3.0, 7.0]})["deep"] == 5.0, "one that does not apply stands at its default")
+	_ok(Described.values(ROWS, {"shape": "round", "size": [3.0, 7.0]})["deep"] == 5.0,
+		"one that does not apply stands at its default")
 	var built := Described.of(ROWS, v, {"shape": "oval"})
 	_ok(Described.values(ROWS, built) == v and not built.has("stripe") and built["lit"] == true
 		and String(built["stuff"]["shade"]) == "#808080",

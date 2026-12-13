@@ -22,8 +22,9 @@ class_name EnvironmentRig
 ##
 ## THE ROOM'S LIGHT IS THE BLOCK'S WHERE IT HAS ANY ENTRY OF IT, in every host: its sky the world's ambient while it stands (the
 ## host's own given back as it goes), laid out on the host's [member room_stage] (else its camera and its air's `near`), its sun
-## through the host's [member window]; and where it has none, the room's light its host's look draws ([member own_room]: a desk's),
-## lit the same way. A host that lights its room itself stands that down while [method lights_room] (a table's, [SetLight]).
+## through the host's [member window]; and where it has none, the room's light its host's look draws ([member own_room]: a
+## desk's), lit the same way. A host that lights its room itself stands that down while [method lights_room] (a table's,
+## [SetLight]).
 
 ## The host's world: the environment it is seen through, and the node shafts and air are built under.
 var env: Environment
@@ -221,9 +222,9 @@ static func toward_window(sun: Variant, fallback: Vector2) -> Vector3:
 	return Surroundings.toward(from, float(s.get("height", fallback.y)))
 
 
-## Where the room's light is laid out round a place seen from over it ([member room_stage]): the top of [param over] (meters) looked
-## down on at its middle [param at] from [param dist] off, [param pitch] degrees up, through a lens of [param lens] degrees - the widest
-## it is ever framed, so a lamp out of that shot is out of every one.
+## Where the room's light is laid out round a place seen from over it ([member room_stage]): the top of [param over] (meters)
+## looked down on at its middle [param at] from [param dist] off, [param pitch] degrees up, through a lens of [param lens] degrees
+## - the widest it is ever framed, so a lamp out of that shot is out of every one.
 static func stage_over(over: AABB, at: Vector3, dist: float, pitch: float, lens: float) -> Dictionary:
 	var p := deg_to_rad(pitch)
 	var eye := at + Vector3(0.0, sin(p), cos(p)) * dist
@@ -346,8 +347,8 @@ func _air_draft() -> Dictionary:
 		"steady": 1.0 - clampf(float(blown.get("lulls", Soundscape.LULLS)), 0.0, 1.0)}
 
 
-## The room's light [param light] (made safe, [method Lights.sanitize]) built, or none: the world's ambient its sky's while it stands,
-## the host's own given back once it goes.
+## The room's light [param light] (made safe, [method Lights.sanitize]) built, or none: the world's ambient its sky's while it
+## stands, the host's own given back once it goes.
 func _dress_room(light: Dictionary) -> void:
 	if room != null:
 		room.release()

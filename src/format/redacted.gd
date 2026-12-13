@@ -1,8 +1,8 @@
 extends RefCounted
 class_name Redacted
 
-## Redacted - words hidden in a text (`<!-- redact: ... -->`): held as characters of their own, so a screen types, wraps and scrolls them
-## as they are written, and whatever draws it knows which they are.
+## Redacted - words hidden in a text (`<!-- redact: ... -->`): held as characters of their own, so a screen types, wraps and
+## scrolls them as they are written, and whatever draws it knows which they are.
 ##
 ## Test: tests/world/menu_program_unit.gd, tests/legacy/bespoke/dispatch_redact_check.gd.
 

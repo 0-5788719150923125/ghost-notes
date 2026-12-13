@@ -40,10 +40,10 @@ class_name SetPart
 ## in the ground. Built off the tree (a worker builds it).
 ##
 ## WHATEVER BURNS ON A SET IS LIT, whoever brought it ([method burning_of], the stood set's `burning`: every thing whose make has
-## a wick, its generator's, its definition's and its episode's alike): here ([SetFlames]), tuned by the format's Environment - fitted to the
-## work it lights where the set's generator says what that is (its `work`, [method SetFlames.fit]), else eased onto what it stands
-## on - unless the format has a light of its own for its set (its generator's row says `lights_flames`). A set read for what burns is
-## asked for `burning`, never a list of its generator's.
+## a wick, its generator's, its definition's and its episode's alike): here ([SetFlames]), tuned by the format's Environment -
+## fitted to the work it lights where the set's generator says what that is (its `work`, [method SetFlames.fit]), else eased onto
+## what it stands on - unless the format has a light of its own for its set (its generator's row says `lights_flames`). A set read
+## for what burns is asked for `burning`, never a list of its generator's.
 ##
 ## MOUNTED in a format (its definition's part, these its settings), it stands the set the note's Format block chooses - its
 ## `makes` (each a make its role can take, [method makes_of]) and `places` - whenever they change (a generated set whenever its
@@ -397,9 +397,9 @@ func _land() -> void:
 		restand(_want[0], _want[1], _want[2])
 
 
-## What burns on the set just stood lit here, unless its format lights it: fitted to the work the set's generator says it lights, else
-## each eased onto what it stands on - the world's glow with it ([method WorldPart.burns]), and what casts their shadows cut fine
-## enough for them ([ShadowCasters]).
+## What burns on the set just stood lit here, unless its format lights it: fitted to the work the set's generator says it lights,
+## else each eased onto what it stands on - the world's glow with it ([method WorldPart.burns]), and what casts their shadows cut
+## fine enough for them ([ShadowCasters]).
 func _light_flames() -> void:
 	if bool((GENERATORS.get(String(setting("generator")), {}) as Dictionary).get("lights_flames", false)):
 		return

@@ -678,8 +678,9 @@ static func _ph(a: Dictionary) -> Dictionary:
 		int(a.get("m", 0)), (a.get("hops", []) as Array).size())
 
 
-## The scroll, per page, as a hand's moves in time order ([Scrolled]), told of each thing that moves it as it falls: each word read, a
-## paragraph a little ahead of its first; a link about to be tapped; a skim past the pictures to the next words read; a turn.
+## The scroll, per page, as a hand's moves in time order ([Scrolled]), told of each thing that moves it as it falls: each word
+## read, a paragraph a little ahead of its first; a link about to be tapped; a skim past the pictures to the next words read; a
+## turn.
 func _build_flings() -> void:
 	_flings = {}
 	_fling_t = {}
@@ -744,7 +745,8 @@ func _build_flings() -> void:
 						var pr: Rect2 = lp.block_rect.get(int(bi), Rect2())
 						if pr.size.y > 0.0:
 							pics.append(pr.get_center().y)
-					var next: Variant = _block_span(p, o, int((dw[int(x["wi"])] as Dictionary)["block"])) if int(x["wi"]) >= 0 else null
+					var next: Variant = _block_span(p, o, int((dw[int(x["wi"])] as Dictionary)["block"])) if int(x["wi"]) >= 0 \
+						else null
 					hand.look(t, float(x["w"]), pics, next, float(x["depth"]), WebScript.PICTURE_DRAG, WebScript.PICTURE_DWELL)
 				"link":
 					hand.reach(t, float(x["w"]), Vector2(r.position.y, r.end.y))

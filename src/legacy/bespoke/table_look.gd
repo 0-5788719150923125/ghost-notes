@@ -6,9 +6,8 @@ class_name TableLook
 ## The producer invents a whole deck for every episode (see [TablePrompts.producer]), but some of a look is drawn by ghost rather
 ## than painted: the card's frame and lettering, the booklet's type, the things standing on the table. Those are registries - the
 ## producer picks keys from them, the table draws them - so a look can be anything an agent imagines and still be something the
-## table knows how to draw. A frame and an ornament
-## are data ([Trim], data/trims/), a booklet's page too ([TypeColumn], data/columns/); another's is an entry here and a branch where it is
-## drawn ([CardFaces] for faces, [TablePart] for props).
+## table knows how to draw. A frame and an ornament are data ([Trim], data/trims/), a booklet's page too ([TypeColumn],
+## data/columns/); another's is an entry here and a branch where it is drawn ([CardFaces] for faces, [TablePart] for props).
 
 ## The frame around a card's picture - the border the deck prints on every face and back, its numeral above the picture and its
 ## name below. Or none: a borderless card is its painting to the edge, cut to the card's corners, with no window and no ornament,

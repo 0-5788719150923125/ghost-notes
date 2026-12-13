@@ -6,8 +6,8 @@ extends "res://tests/unit_case.gd"
 ## - A value ([method Layout.value]) is a number or a formula over the names handed, and a keep-out set takes in another by its
 ##   key, each box a stretch whose sides left out run far ([method Layout.keep_out]) (controls: a formula with a name left out
 ##   gives something else; one naming what is not handed is refused).
-## - What a recipe takes ([method Layout.taken]) is what it is given where that is the shape its row asks, read as its type, else the
-##   row's default, and none where the row has none (control: a pair written as a rect is not taken).
+## - What a recipe takes ([method Layout.taken]) is what it is given where that is the shape its row asks, read as its type, else
+##   the row's default, and none where the row has none (control: a pair written as a rect is not taken).
 ## - A pack ([method Layout.pack]) sets each thing clear of its class's keep-out boxes and of every thing set before it, flat
 ##   things before tall ones, the same from the same generators (control: packed with no keep-out, something lies in it).
 ## - A pack searches the whole reach before it leaves a thing off: on a top full but for one hole no drawn place finds, the thing

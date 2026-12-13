@@ -303,11 +303,12 @@ static func _same(a: Dictionary, b: Dictionary) -> bool:
 	return JSON.stringify([a.get("top"), a.get("layers")], "", true) == JSON.stringify([b.get("top"), b.get("layers")], "", true)
 
 
-## What a person tunes a made-safe cloth [param layer] by is what [Described] shows of it, said in a line: what the set dresser said
-## it is, or its fabric and pattern.
+## What a person tunes a made-safe cloth [param layer] by is what [Described] shows of it, said in a line: what the set dresser
+## said it is, or its fabric and pattern.
 static func _cloth_line(layer: Dictionary) -> String:
 	var what := String(layer.get("what", "")).strip_edges()
-	return what if not what.is_empty() else Described.said(_cloth_form(), Described.values(_cloth_form(), layer), ["fabric", "pattern"])
+	return what if not what.is_empty() \
+		else Described.said(_cloth_form(), Described.values(_cloth_form(), layer), ["fabric", "pattern"])
 
 
 ## The table and each cloth on it, as rows: the table's picture taken as it is built alone ([method Tables.alone]).
@@ -338,7 +339,8 @@ func _furniture_rows() -> Array:
 		var l: Dictionary = layers[i]
 		out.append({"key": "furniture:cloth:%d" % i, "name": String(l.get("name", "a cloth")), "line": _cloth_line(l),
 			"group": "furniture", "tip": String(l.get("what", "")), "verbs": [], "fields": Described.shown(_cloth_form(), l),
-			"values": _yours(Described.values(_cloth_form(), l), Described.values(_cloth_form(), _dressers_cloth(String(l.get("name", "")), l))),
+			"values": _yours(Described.values(_cloth_form(), l),
+				Described.values(_cloth_form(), _dressers_cloth(String(l.get("name", "")), l))),
 			"remove_tip": "Take this cloth off the table: the table is then yours, kept as a version."})
 	return out
 

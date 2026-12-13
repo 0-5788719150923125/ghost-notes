@@ -49,7 +49,8 @@ func _run() -> void:
 		Vector3(0.0, 0.0, 1.0), -1.0)).get_pixel(W / 2, H / 2).get_luminance()
 	_ok(back < DARK_MOST, "a pop-up piece's own card passes none of its lamp to its back: %.4f there" % back)
 	var leaf := _leaf()
-	await _hold("a leaf mid-turn", leaf.mesh, leaf.material_override as ShaderMaterial, Sheet.THROUGH, Vector3(0.0, 0.5, 0.0), Vector3(1.0, 0.0, 0.0))
+	await _hold("a leaf mid-turn", leaf.mesh, leaf.material_override as ShaderMaterial, Sheet.THROUGH, Vector3(0.0, 0.5, 0.0),
+		Vector3(1.0, 0.0, 0.0))
 	await _lit_letters()
 	leaf.free()
 	print("popup_light_check: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
@@ -161,7 +162,8 @@ func _piece() -> ShaderMaterial:
 
 ## A book's leaf standing upright on the spine, half way through its turn, plain paper on both sides.
 func _leaf() -> MeshInstance3D:
-	var leaf := Sheet.made(Vector2(1.0, 1.0), Data.read("bends", "bound_leaf"), _pale(), _pale(), Color.WHITE, Sheet.THROUGH, 0.0, true)
+	var leaf := Sheet.made(Vector2(1.0, 1.0), Data.read("bends", "bound_leaf"), _pale(), _pale(), Color.WHITE, Sheet.THROUGH, 0.0,
+		true)
 	Sheet.turned(leaf, 0.5)
 	return leaf
 

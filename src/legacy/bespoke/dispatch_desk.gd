@@ -1,10 +1,11 @@
 extends RefCounted
 class_name DispatchDesk
 
-## DispatchDesk - the Dispatch desk's own desk, as a prop on its Props card ([DispatchProps]): the desk every
-## scene at a desk shares (data/forms/desk.json: its top, its surfaces and the pad laid on it), and what holds it up here ([PropMakes] `desk_base`, a
-## prop that takes the desk's properties, [PropTakes]) - each a property a person sets or Roll draws ([method fields]). Kept unrolled, it is the desk the hollow has always had. Its size and where its pad lies are the scene's
-## ([constant DispatchSet.DESK_W], [constant DispatchSet.BLOTTER]), so whatever stands on it stands where it did.
+## DispatchDesk - the Dispatch desk's own desk, as a prop on its Props card ([DispatchProps]): the desk every scene at a desk
+## shares (data/forms/desk.json: its top, its surfaces and the pad laid on it), and what holds it up here ([PropMakes]
+## `desk_base`, a prop that takes the desk's properties, [PropTakes]) - each a property a person sets or Roll draws ([method
+## fields]). Kept unrolled, it is the desk the hollow has always had. Its size and where its pad lies are the scene's ([constant
+## DispatchSet.DESK_W], [constant DispatchSet.BLOTTER]), so whatever stands on it stands where it did.
 ##
 ## Built out of any tree, in the set's space ([method build]); built alone for its picture and its 3D view ([method made]).
 

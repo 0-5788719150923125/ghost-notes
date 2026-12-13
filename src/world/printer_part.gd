@@ -1,12 +1,13 @@
 extends FormatPart
 class_name PrinterPart
 
-## PrinterPart - a thing in a world that prints ([LinePrinter]): each `print` act's `lines` come out of it a line at a time, its head fed
-## across to its rig and its paper as far as it is printed, the paper's printed side a face ([Faces]). What kind of printer is a row of
-## `data/printers/` (`prints`); what it is told to print is the rest of the world's to say ([method mark_print]).
+## PrinterPart - a thing in a world that prints ([LinePrinter]): each `print` act's `lines` come out of it a line at a time, its
+## head fed across to its rig and its paper as far as it is printed, the paper's printed side a face ([Faces]). What kind of
+## printer is a row of `data/printers/` (`prints`); what it is told to print is the rest of the world's to say ([method
+## mark_print]).
 ##
-## Its set hands it the paper ([method stood]): `feed_paper` (fed so many meters, answers how far it came out), `sheet` (a sheet's size, m)
-## and `wear_print` (dresses the printed side in a material).
+## Its set hands it the paper ([method stood]): `feed_paper` (fed so many meters, answers how far it came out), `sheet` (a sheet's
+## size, m) and `wear_print` (dresses the printed side in a material).
 ##
 ## Test: tests/world/line_printer_unit.gd (the printing); tests/legacy/bespoke/dispatch_check.gd (the Dispatch desk's).
 
@@ -71,7 +72,8 @@ func _held(t: float) -> LinePrinter.Page:
 	return _page
 
 
-## What it is heard doing: each print, where its thing stands, its own timing with it (`lead`, `line`, `feed`) for its recipe to read.
+## What it is heard doing: each print, where its thing stands, its own timing with it (`lead`, `line`, `feed`) for its recipe to
+## read.
 func sounds() -> Array:
 	var out: Array = []
 	if printer == null or String(printer.row["sound"]).is_empty():
@@ -111,7 +113,8 @@ func pose(t: float) -> void:
 	var page := _held(t)
 	var line := _sheet.y / float(printer.fold)
 	var fed := float(_feed_paper.call((float(page.lines.size()) + page.feed) * line))
-	_paper.fill({"lines": Array(page.lines.slice(-printer.shows)), "printing": page.partial, "feed": page.feed, "fed": fed / line})
+	_paper.fill({"lines": Array(page.lines.slice(-printer.shows)), "printing": page.partial, "feed": page.feed, "fed": fed
+		/ line})
 
 
 # --- in a script ([ScriptWalk]) -----------------------------------------------------------------------------------------------
@@ -120,7 +123,8 @@ func pose(t: float) -> void:
 const MARKS := {"print": "mark_print"}
 
 
-## The `print` mark ([ScriptWalk]): what the rest of the world has for it to print (`to_print`: what is on a screen, what was typed).
+## The `print` mark ([ScriptWalk]): what the rest of the world has for it to print (`to_print`: what is on a screen, what was
+## typed).
 static func mark_print(c: ScriptWalk, _blk: Dictionary, _verb: String, _arg: String, at: int) -> void:
 	var told: Dictionary = Schema.filled(c.part_settings.get("printer", {}), {"type": "record", "fields": FIELDS})
 	var prints := LinePrinter.new(Data.read("printers", String(told["prints"])))
