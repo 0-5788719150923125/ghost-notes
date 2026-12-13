@@ -1,0 +1,11 @@
+{"line": "A coat button, a rim round its four holes.",
+	"materials": {"horn": {"kind": "painted", "color": "#78594d", "polish": 0.4, "wear": 0.2},
+		"hole": {"kind": "painted", "color": "#241a16", "polish": 0.1, "wear": 0.0}}, "name": "a button",
+	"thing": {"name": "a button",
+		"parts": [
+			{"shape": "lathe",
+				"profile": [[0, 0], [0.55, 0], [0.6, 0.08], [0.6, 0.2], [0.52, 0.25], [0.45, 0.18], [0, 0.18]],
+				"material": "horn"},
+			{"shape": "lathe",
+				"profile": [[0, 0], [0.06, 0], [0.06, 0.01], [0, 0.01]], "material": "hole", "at": [0, 0.18, 0],
+				"copies": {"ring": {"count": 4, "radius": 0.17}}}]}}

@@ -225,9 +225,9 @@ func _piece() -> void:
 func _adds() -> void:
 	print("-- what the plan adds")
 	var offers := SetPart.adds_of("studio")
-	var told := TablePrompts.producer("A show", "Its brief.", 3, Fonts.FACES, TableLook.FRAMES, [], [], false, "",
+	var told := TablePrompts.producer("A show", "Its brief.", 3, Fonts.FACES, TableLook.frames(), [], [], false, "",
 		TableProducer.SPREAD_MOST, offers)
-	var untold := TablePrompts.producer("A show", "Its brief.", 3, Fonts.FACES, TableLook.FRAMES, [], [], false, "",
+	var untold := TablePrompts.producer("A show", "Its brief.", 3, Fonts.FACES, TableLook.frames(), [], [], false, "",
 		TableProducer.SPREAD_MOST, [])
 	_ok(offers.map(func(o: Dictionary) -> String: return String(o["thing"])) == ["piece", "dressing"]
 		and String(told["prompt"]).contains("\"adds\"") and String(told["prompt"]).contains("- dressing: A thing in the room")

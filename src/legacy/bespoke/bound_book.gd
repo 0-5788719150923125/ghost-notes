@@ -8,11 +8,11 @@ class_name BoundBookPart
 ## Real 3D: the stage SubViewport has a world of its own, the definition's [WorldPart] (its root, environment and eye, the lens
 ## long: a wide one stood close makes every downstroke converge on one vanishing point, so roman type leans like italics toward
 ## the frame's edges), so the book is geometry in it: a lamp, a desk, the book, and three leaves (the left page, the right page,
-## and the one being turned), each leaf a subdivided plane bent by `LEAF_SHADER` along its roll into the binding and, while
+## and the one being turned), each leaf a [Sheet] bent by `bound_leaf` (data/bends/) along its roll into the binding and, while
 ## turning, swung over the spine with a curl.
 ##
 ## THE BOOK IS A PROP IN A ROLE ([PropMakes], its `role`: `bound_book` a clothbound book, `composition_book` a composition book's
-## marbled boards and taped spine; the same make a desk's books lie closed as, [BookMake]), its make chosen on the note's Props
+## marbled boards and taped spine; the same make a desk's books lie closed as, [Folded]), its make chosen on the note's Props
 ## card ([BookProps], kept in its `makes`; else the set's `makes`, else the role's own) and played where it has the parts and
 ## faces the role needs; another chosen while the note plays is built on a worker and stood in place of the one before. It is
 ## built lying open and stood in the book's frame by [method place]: its `back board` a case half wide, its top where the blocks
@@ -32,7 +32,7 @@ class_name BoundBookPart
 ##
 ## A cover painted for the chapter (`<!-- image (cover): -->`, [member BookLayout.cover], or a format's own, [method fit_cover])
 ## is a plate on the front board, under the words: on the make's `cover` face where it has one, else on the board between its
-## title and its author inside `cover_margin` ([method cover_room]). The picture stands whole on it ([method cover_plan]): one on
+## title and its author inside `cover_margin` ([method cover_room]). The picture stands whole on it ([method Mounted.plan]): one on
 ## a plain ground lends the plate its ground, its subject kept to `cover_most` of it; one painted to its edges is the plate.
 ##
 ## A book in another hand (one written in a hand, a pop-up book, clipped photos) answers in its place on its [OpenBook] (the
@@ -67,105 +67,6 @@ const FIELDS := {
 }
 
 
-const LEAF_SHADER := """
-shader_type spatial;
-render_mode cull_disabled, diffuse_burley;
-""" + LeafLine.GLSL + """
-uniform sampler2D front : source_color, filter_linear, repeat_disable;
-uniform sampler2D back : source_color, filter_linear, repeat_disable;
-uniform float side = 1.0;
-uniform float angle = 0.0;
-uniform float curl = 0.0;
-// How the leaf comes off the spine onto its block ([BookSection]: it leaves at roll.x off its flat, turns to roll.y over roll.z
-// of its length and back to flat over roll.w), and how high it meets the spine: both pages of a book lying open at ONE height
-// however unevenly it is read - see _place_leaves.
-uniform vec4 roll = vec4(0.0);
-uniform float spine_y = 0.0;
-uniform float page_h = 1.5;
-uniform float has_back = 0.0;
-// The texture's transparent margin past the page's outer and top/bottom edges, in page widths
-// (the page drawn's page_pad). 0 in a book, so the leaf is exactly the page.
-uniform float ext = 0.0;
-// ...and past its top (far) and bottom (near) edges, in page widths.
-uniform float ext_top = 0.0;
-uniform float ext_bot = 0.0;
-// how much of the light on one side of a leaf comes through to the other ([constant LEAF_THROUGH], [PaperLight])
-uniform float through = 0.45;
-const float SHEEN = 0.12;
-varying float seen_back;
-// The letters lit as they are said, alone (the page's own picture of them: each side's, laid as its page is): they keep their
-// hue whatever color the light is ([PaperLight]'s own_hue) and shine of their own by `glow`, read where shadow lies on the page
-uniform sampler2D front_glow : hint_default_transparent, filter_linear, repeat_disable;
-uniform sampler2D back_glow : hint_default_transparent, filter_linear, repeat_disable;
-uniform float glow = 0.2;
-varying float own_hue;
-
-// Where the paper s along the leaf from the spine lies, (across, up): its line ([LeafLine]'s roll_line - the paper's own length,
-// so what is printed on it is nowhere stretched) swung about the spine by `angle`. Both leaves reach a hair past the spine, so
-// no crack ever opens between them for the cloth to show through - ALONG THE LEAF'S OWN FLAT, not along world x: a turning leaf
-// that has swung over is flipped, and a world-x overlap puts its landed text to the side of the flat page that takes over from
-// it.
-vec2 leaf_at(float s) {
-	vec2 l = roll_line(s, roll, curl) - vec2(PAST_SPINE, 0.0);
-	return vec2(l.x * cos(angle) - l.y * sin(angle), l.x * sin(angle) + l.y * cos(angle) + spine_y);
-}
-
-void vertex() {
-	float s = (side > 0.0 ? UV.x : 1.0 - UV.x) * (1.0 + ext);
-	vec2 p = leaf_at(s);
-	// (lit by the way the paper really faces, down the roll too: the light falls off into the crease on the print and the white
-	// paper alike)
-	vec2 t = normalize(leaf_at(s + 0.004) - p);
-	float z = mix(-(page_h * 0.5 + ext_top), page_h * 0.5 + ext_bot, UV.y);
-	VERTEX = vec3(p.x * side, p.y, z);
-	vec3 tan3 = vec3(t.x * side, t.y, 0.0);
-	vec3 nrm = normalize(cross(vec3(0.0, 0.0, 1.0), tan3));
-	if (side < 0.0) nrm = -nrm;
-	NORMAL = nrm;
-}
-
-// A small box filter over the pixel's footprint. Page targets have no mipmaps, and printed
-// text minified without them shimmers as the camera drifts; five taps spread over the
-// footprint are what a mip level would have averaged.
-vec4 tap(sampler2D tex, vec2 uv) {
-	vec2 dx = dFdx(uv) * 0.38;
-	vec2 dy = dFdy(uv) * 0.38;
-	vec4 c = texture(tex, uv) * 2.0;
-	c += texture(tex, uv + dx + dy);
-	c += texture(tex, uv + dx - dy);
-	c += texture(tex, uv - dx + dy);
-	c += texture(tex, uv - dx - dy);
-	return c / 6.0;
-}
-
-void fragment() {
-	bool up = FRONT_FACING;
-	if (side < 0.0) up = !up;
-	vec4 col;
-	vec4 lit;
-	if (up || has_back < 0.5) {
-		col = tap(front, UV);
-		lit = tap(front_glow, UV);
-	} else {
-		col = tap(back, vec2(1.0 - UV.x, UV.y));
-		lit = tap(back_glow, vec2(1.0 - UV.x, UV.y));
-	}
-	ALBEDO = col.rgb;
-	// (the letters' picture holds their color times how lit they are, as the screen keeps it). A letter cooling stops shining
-	// before it loses its color: half lit it is colored ink, never a letter as pale as its paper
-	own_hue = lit.a;
-	EMISSION = pow(lit.rgb / max(lit.a, 1e-4), vec3(2.2)) * lit.a * lit.a * glow;
-	// The margin is empty except where something hangs off the page - a clip.
-	ALPHA = col.a;
-	ALPHA_SCISSOR_THRESHOLD = 0.5;
-	ROUGHNESS = 0.92;
-	SPECULAR = SHEEN;
-	// paper is thin: a leaf's side turned from the lamp takes what falls on its other side, by the angle it falls at
-	BACKLIGHT = ALBEDO * through;
-	seen_back = 1.0;
-}
-""" + PaperLight.GLSL
-
 ## What the bound book shares with the parts beside it ([OpenBook]): the spread open, the turn, the opening and the nodes it is
 ## built of, and its answers - its own until a part beside it answers in its place.
 var book := OpenBook.new()
@@ -192,7 +93,7 @@ var _bare_leaves := false
 var _make_at := Vector3.ZERO     # where the make stands with the book shut: its back board's edge at the spine
 var _rig: PropRig                # the make's working parts: its faces say the cover's words
 var _make_k := 1.0               # ...and how many of the book's units one of its meters is
-var _cover_plate: CoverPlate     # a painted cover's plate on the front board, under the pivot (hidden without one)
+var _cover_plate: Mounted     # a painted cover's plate on the front board, under the pivot (hidden without one)
 var _cover_room := Vector2.ZERO  # ...and its size (the book's units)
 var _cover_most := 1.0           # ...and the most of it a subject on a plain ground takes (`cover_most`)
 var _cover_title := ""
@@ -339,18 +240,18 @@ func _build_world_own() -> void:
 	book.node.add_child(book.stack_r)
 	var front := _stand_make()
 	# A painted cover: a plate on the board's underside, where the make shows its picture ([method _place_cover]).
-	_cover_plate = CoverPlate.new()
+	_cover_plate = Mounted.new(Data.read("mounts", "painted_cover"))
 	_cover_plate.visible = false
 	_case_l.add_child(_cover_plate)
 	_place_cover(front)
 
-	book.leaf_l = _leaf(-1.0)
+	book.leaf_l = _leaf(true)
 	book.node.remove_child(book.leaf_l)
 	book.pivot.add_child(book.leaf_l)
-	book.leaf_r = _leaf(1.0)
-	book.leaf_t = _leaf(1.0)
+	book.leaf_r = _leaf(false)
+	book.leaf_t = _leaf(false)
 	book.leaf_t.visible = false
-	_heap_under = _leaf(1.0)
+	_heap_under = _leaf(false)
 	_heap_under.visible = false
 	_heap_body = MeshInstance3D.new()
 	_heap_body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -555,7 +456,7 @@ func _exit_tree() -> void:
 	_make_task = -1
 
 
-## The painted cover's plate ([CoverPlate]) laid where the make shows its picture ([method cover_room]) on [param front] (where
+## The painted cover's plate ([Mounted]) laid where the make shows its picture ([method cover_room]) on [param front] (where
 ## its front board lies), and the cover's words said.
 func _place_cover(front: AABB) -> void:
 	var room := cover_room(board_of(front), Vector2(front.size.x, front.size.z), _faces, float(setting("cover_margin")))
@@ -684,7 +585,7 @@ static func place(b: Dictionary) -> Dictionary:
 		if (xf * (mi as MeshInstance3D).get_aabb()).get_center().x < 0.0:
 			fold.append([mi, xf])
 	var boards: Array = []
-	# (and its spine, where it has one: hidden while it lies open, it is the same cloth - [BookMake])
+	# (and its spine, where it has one: hidden while it lies open, it is the same cloth - [Folded])
 	for k: Variant in ["front board", "back board", "spine"]:
 		if named.has(k):
 			boards.append_array((named[k] as Node).find_children("*", "MeshInstance3D", true, false))
@@ -744,70 +645,38 @@ static func _under(n: Node, nodes: Dictionary, top: Node) -> bool:
 	return false
 
 
-## How many strips a leaf's sheet is cut into across what of it may roll into the binding ([constant LEAF_FINE] of it from the
+## How many strips a leaf's sheet is cut into across what of it may roll into the binding ([constant LEAF_FINE] of a page from the
 ## spine), across the rest of it, and along it.
 const LEAF_CUTS := Vector3i(24, 36, 30)
 const LEAF_FINE := 0.25
-## How much of the light on one side of a leaf comes through to the other ([constant LEAF_SHADER]'s `through`), as a legal pad's
-## sheet passes it ([constant Sheet.THROUGH]): a leaf standing mid-turn, its seen side away from the lamp, is dim paper.
-const LEAF_THROUGH := 0.45
 
 
-## A leaf's sheet for [constant LEAF_SHADER] to bend: a grid whose points say only where they are across and along the leaf (UV),
-## cut fine on the spine's side - [param side] (1 a right leaf, -1 a left) - where the paper rolls into the binding. [param ext]
-## is the page target's margin past the leaf's edge (page widths). Pure.
-static func leaf_mesh(side: float, ext: float) -> ArrayMesh:
-	var fine := LEAF_FINE / (1.0 + ext)
-	var us := PackedFloat32Array()
+## Where a leaf [param wide] page widths across is cut ([method Sheet.cut]): fine on the spine's side, where the paper rolls into
+## the binding. Pure.
+static func leaf_cuts(wide: float) -> PackedFloat32Array:
+	var fine := LEAF_FINE / wide
+	var out := PackedFloat32Array()
 	for i in LEAF_CUTS.x:
-		us.append(fine * float(i) / float(LEAF_CUTS.x))
+		out.append(fine * float(i) / float(LEAF_CUTS.x))
 	for i in LEAF_CUTS.y + 1:
-		us.append(lerpf(fine, 1.0, float(i) / float(LEAF_CUTS.y)))
-	var v := PackedVector3Array()
-	var uv := PackedVector2Array()
-	var idx := PackedInt32Array()
-	var across := us.size()
-	for r in LEAF_CUTS.z + 1:
-		var along := float(r) / float(LEAF_CUTS.z)
-		for u in us:
-			var x := u if side > 0.0 else 1.0 - u
-			v.append(Vector3(x - 0.5, 0.0, (along - 0.5) * BookKit.PAGE_H))
-			uv.append(Vector2(x, along))
-	for r in LEAF_CUTS.z:
-		for c in across - 1:
-			var a := r * across + c
-			var b := a + across
-			idx.append_array([a, a + 1, b, a + 1, b + 1, b] if side > 0.0 else [a, b, a + 1, a + 1, b, b + 1])
-	var arrays := []
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = v
-	arrays[Mesh.ARRAY_TEX_UV] = uv
-	arrays[Mesh.ARRAY_INDEX] = idx
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	return mesh
+		out.append(lerpf(fine, 1.0, float(i) / float(LEAF_CUTS.y)))
+	return out
 
 
-func _leaf(side: float) -> MeshInstance3D:
-	var m := MeshInstance3D.new()
-	var pad: float = drawing.page_pad.call()
-	var top: float = drawing.page_pad_top.call()
-	var bottom: float = drawing.page_pad_bottom.call()
-	m.mesh = leaf_mesh(side, pad / BookLayout.PAGE.x)
-	var sh := Shader.new()
-	sh.code = LEAF_SHADER
-	var mat := ShaderMaterial.new()
-	mat.shader = sh
-	mat.set_shader_parameter("side", side)
-	mat.set_shader_parameter("through", LEAF_THROUGH)
-	mat.set_shader_parameter("page_h", BookKit.PAGE_H)
-	# the page target's margin, in page widths: what hangs off a page shows past the leaf's edge
-	mat.set_shader_parameter("ext", pad / BookLayout.PAGE.x)
-	mat.set_shader_parameter("ext_top", top / BookLayout.PAGE.x)
-	mat.set_shader_parameter("ext_bot", bottom / BookLayout.PAGE.x)
-	m.material_override = mat
-	# The shader moves every vertex; without a generous AABB the leaf is culled mid-turn.
-	m.custom_aabb = AABB(Vector3(-1.2, -0.2, -BookKit.PAGE_H), Vector3(2.4, 1.5, BookKit.PAGE_H * 2.0))
+## A leaf of the book, a page bent by `bound_leaf` ([Sheet], in page widths), its line from its left edge, or from its right where
+## [param left]. It is as much larger than the page as the page's picture is (what hangs off a page shows past the leaf's edge).
+func _leaf(left: bool) -> MeshInstance3D:
+	var page := BookLayout.PAGE.x
+	var above: float = drawing.page_pad_top.call() / page
+	var below: float = drawing.page_pad_bottom.call() / page
+	var wide: float = 1.0 + drawing.page_pad.call() / page
+	var m := Sheet.made(Vector2(wide, BookKit.PAGE_H + above + below), Data.read("bends", "bound_leaf"), null, null, Color.WHITE,
+		Sheet.THROUGH, 0.0, true)
+	if left:
+		Sheet.mirrored(m)
+	Sheet.cut(m, leaf_cuts(wide), LEAF_CUTS.z)
+	Sheet.state(m, "past", PAST_SPINE)
+	m.position.z = (below - above) * 0.5
 	book.node.add_child(m)
 	return m
 
@@ -1119,7 +988,7 @@ func _block_under(parent: Node3D, called: String) -> MeshInstance3D:
 	return block
 
 
-## How far past the spine a leaf starts, along its own flat (page widths): [LeafLine]'s `PAST_SPINE`.
+## How far past the spine a leaf starts, along its own flat (page widths), as [LeafLine]'s `PAST_SPINE` is: the pieces of a pop-up keep to it.
 const PAST_SPINE := 0.006
 
 
@@ -1503,10 +1372,9 @@ func _place_leaves_own() -> void:
 		var a := PI * k
 		book.roll_t = book.roll_r.lerp(BookSection.turned(book.roll_l), k)
 		book.spine_t = lerpf(book.spine_r, book.spine_l, k) + TURN_OVER
-		var mat := book.leaf_t.material_override as ShaderMaterial
 		book.curl_t = _leaf_curl(a)
-		mat.set_shader_parameter("angle", a)
-		mat.set_shader_parameter("curl", book.curl_t)
+		Sheet.turned(book.leaf_t, k)
+		Sheet.state(book.leaf_t, "bow", book.curl_t)
 		_bind(book.leaf_t, book.spread * 2 + 1, book.turn_to * 2, book.roll_t, book.spine_t)
 	# The opening: the left half folded over the right with the case ([method _place_case]), which lies midway under the two
 	# blocks' fore-edges, as much of each board showing past its block.
@@ -1535,9 +1403,8 @@ func _place_heap(lie: LeafLeap.Lies) -> void:
 	else:
 		_show_kept(book.leaf_t if thin else _heap_under, 0, true)
 	for leaf: MeshInstance3D in [book.leaf_t, _heap_under]:
-		var mat := leaf.material_override as ShaderMaterial
-		mat.set_shader_parameter("angle", lie.angle)
-		mat.set_shader_parameter("curl", lie.bow)
+		Sheet.turned(leaf, lie.angle / PI)
+		Sheet.state(leaf, "bow", lie.bow)
 	_heap_under.visible = not thin
 	var body := LeafLeap.body(lie, BLOCK.z * 0.5, FLOOR_Y)
 	_heap_body.mesh = body
@@ -1549,13 +1416,11 @@ func _place_heap(lie: LeafLeap.Lies) -> void:
 ## Kept page [param i] ([member _kept]: 0 the left, 2 the right) and its lit letters on [param leaf]'s front, or its back where
 ## [param behind].
 func _show_kept(leaf: MeshInstance3D, i: int, behind: bool) -> void:
-	var mat := leaf.material_override as ShaderMaterial
-	mat.set_shader_parameter("back" if behind else "front", _kept[i].picture())
-	mat.set_shader_parameter("back_glow" if behind else "front_glow", _kept[i + 1].picture())
+	Sheet.side(leaf, behind, _kept[i].picture(), _kept[i + 1].picture(), drawing.glow)
 
 
 ## Where a resting leaf's paper lies [param s] page widths along it from the spine (the right leaf's where [param right], else
-## the left's): how far across from the spine and how high (the book's units), as [constant LEAF_SHADER] lays it - out of the
+## the left's): how far across from the spine and how high (the book's units), as its bend lays it - out of the
 ## gutter onto its page block; past the leaf's edge, as its edge lies on.
 func leaf_point(s: float, right: bool) -> Vector2:
 	var p := BookSection.line(s, book.roll_r if right else book.roll_l)
@@ -1578,17 +1443,13 @@ func spine_height() -> float:
 
 
 func _bind(leaf: MeshInstance3D, page: int, back_page: int, roll: Vector4, spine: float) -> void:
-	var mat := leaf.material_override as ShaderMaterial
-	mat.set_shader_parameter("roll", roll)
-	mat.set_shader_parameter("spine_y", spine)
+	Sheet.states(leaf, {"leaves": roll.x, "rolls": roll.y, "near": roll.z, "rest": roll.w, "spine": spine})
 	var need := book.needed_pages()
-	mat.set_shader_parameter("front", drawing.picture_of(page, need, pages.layout))
-	mat.set_shader_parameter("front_glow", drawing.lit_of(page))
-	mat.set_shader_parameter("glow", drawing.glow)
-	mat.set_shader_parameter("has_back", 1.0 if back_page >= 0 else 0.0)
+	Sheet.side(leaf, false, drawing.picture_of(page, need, pages.layout), drawing.lit_of(page), drawing.glow)
 	if back_page >= 0:
-		mat.set_shader_parameter("back", drawing.picture_of(back_page, need, pages.layout))
-		mat.set_shader_parameter("back_glow", drawing.lit_of(back_page))
+		Sheet.side(leaf, true, drawing.picture_of(back_page, need, pages.layout), drawing.lit_of(back_page), drawing.glow)
+	else:
+		Sheet.side(leaf, true, null, null, drawing.glow)
 
 
 # --- the painted cover ------------------------------------------------------------------
@@ -1607,7 +1468,7 @@ var cover_scale := 1.0
 var cover_shift := Vector2.ZERO
 ## A picture a format asks for in place of the script's cover ("" the script's, [member BookLayout.cover]).
 var cover_key := ""
-var _cover_seen: CoverPicture = null
+var _cover_seen: Mounted.Seen = null
 
 
 ## The cover's picture set in its room: at [param scale] of the largest it may stand, moved by [param shift] (-1 to 1 each way)
@@ -1620,7 +1481,7 @@ func fit_cover(scale: float, shift: Vector2, key: String) -> void:
 
 
 ## The plate laid again when its painting, its shape or its fit changed, shown while there is a painting ([method
-## CoverPlate.lay]). A new painting is read once for its ground ([CoverPicture]).
+## Mounted.lay]). A new painting is read once for its ground ([Mounted.Seen]).
 func _refresh_cover() -> void:
 	var key := cover_key if not cover_key.is_empty() else pages.layout.cover_key
 	var tex: Texture2D = pages.pictures.texture_for(key) if not key.is_empty() else null
@@ -1629,105 +1490,9 @@ func _refresh_cover() -> void:
 		return
 	_cover_drawn = state
 	if tex != _cover_tex or _cover_seen == null:
-		_cover_seen = CoverPicture.of(tex.get_image() if tex != null else null)
+		_cover_seen = Mounted.Seen.of(tex.get_image() if tex != null else null)
 	_cover_tex = tex
 	_cover_plate.lay(_cover_room, tex, _cover_seen, _cover_most, cover_scale, cover_shift, PLATE_GAP)
-
-
-## Where a painted cover's picture [param shape] (its pixels) stands on its plate [param size] (pixels): whole, as large as fits
-## - the subject of one on a plain ground ([param seen]) taking at most [param most] of the plate each way - at [param scale] of
-## that, moved by [param shift] across what the plate leaves round it. Pure, for a test.
-static func cover_plan(size: Vector2, shape: Vector2, seen: CoverPicture, most: float, scale: float,
-		shift: Vector2) -> CoverPlan:
-	var p := CoverPlan.new()
-	p.room = Rect2(Vector2.ZERO, size)
-	if shape.x <= 0.0 or shape.y <= 0.0 or size.x <= 0.0 or size.y <= 0.0:
-		p.picture = Rect2(p.room.get_center(), Vector2.ZERO)
-		return p
-	var k := minf(size.x / shape.x, size.y / shape.y)
-	if seen != null and seen.plain:
-		var sub := seen.subject.size
-		k = minf(k, minf(most * size.x / maxf(sub.x * shape.x, 1.0), most * size.y / maxf(sub.y * shape.y, 1.0)))
-	k *= clampf(scale, COVER_LEAST, 1.0)
-	var drawn := shape * k
-	var free := size - drawn
-	p.picture = Rect2(free * 0.5 * (Vector2.ONE + shift.clamp(-Vector2.ONE, Vector2.ONE)), drawn)
-	return p
-
-
-## Where a painted cover's picture lies on its plate, in the plate's pixels ([method cover_plan]).
-class CoverPlan:
-	extends RefCounted
-	var room := Rect2()              # the plate
-	var picture := Rect2()           # the picture drawn, whole
-
-
-## What a cover's picture is, read once from its pixels shrunk: whether it is painted on a plain ground (its edge nearly one
-## color), that ground, and where its subject lies (a share of the picture each way; the whole of it where the ground is not
-## plain).
-class CoverPicture:
-	extends RefCounted
-	## The picture is read this many pixels across; a pixel this near the ground (its largest channel's difference) is ground,
-	## and the ground is plain where this share of the edge is.
-	const SIDE := 48
-	const NEAR := 0.1
-	const EVEN := 0.8
-	var plain := false
-	var ground := Color(0.0, 0.0, 0.0, 0.0)
-	var subject := Rect2(0.0, 0.0, 1.0, 1.0)
-
-	static func of(img: Image) -> CoverPicture:
-		var got := CoverPicture.new()
-		if img == null or img.is_empty() or img.get_width() < 2 or img.get_height() < 2:
-			return got
-		var small := img.duplicate() as Image
-		if small.is_compressed():
-			small.decompress()
-		small.clear_mipmaps()
-		small.convert(Image.FORMAT_RGB8)
-		var w := SIDE
-		var h := maxi(2, roundi(float(SIDE) * float(img.get_height()) / float(img.get_width())))
-		small.resize(w, h, Image.INTERPOLATE_BILINEAR)
-		var edge: Array[Color] = []
-		for x in w:
-			edge.append(small.get_pixel(x, 0))
-			edge.append(small.get_pixel(x, h - 1))
-		for y in range(1, h - 1):
-			edge.append(small.get_pixel(0, y))
-			edge.append(small.get_pixel(w - 1, y))
-		var rs := PackedFloat32Array()
-		var gs := PackedFloat32Array()
-		var bs := PackedFloat32Array()
-		for c in edge:
-			rs.append(c.r)
-			gs.append(c.g)
-			bs.append(c.b)
-		rs.sort()
-		gs.sort()
-		bs.sort()
-		var mid := edge.size() / 2
-		var g := Color(rs[mid], gs[mid], bs[mid])
-		var near := 0
-		for c in edge:
-			if _apart(c, g) <= NEAR:
-				near += 1
-		if float(near) < EVEN * float(edge.size()):
-			return got
-		got.plain = true
-		got.ground = g
-		var lo := Vector2i(w, h)
-		var hi := Vector2i(-1, -1)
-		for y in h:
-			for x in w:
-				if _apart(small.get_pixel(x, y), g) > NEAR:
-					lo = Vector2i(mini(lo.x, x), mini(lo.y, y))
-					hi = Vector2i(maxi(hi.x, x), maxi(hi.y, y))
-		if hi.x >= lo.x:
-			got.subject = Rect2(float(lo.x) / w, float(lo.y) / h, float(hi.x - lo.x + 1) / w, float(hi.y - lo.y + 1) / h)
-		return got
-
-	static func _apart(a: Color, b: Color) -> float:
-		return maxf(absf(a.r - b.r), maxf(absf(a.g - b.g), absf(a.b - b.b)))
 
 
 # --- the label ------------------------------------------------------------

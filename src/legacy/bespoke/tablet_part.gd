@@ -11,7 +11,7 @@ class_name TabletPart
 ## _steps]; each page's scroll on the room's words, [method _page_scroll]) and the tablet lifted and carried. A pure function of
 ## show time, the format's acts ([method Format.act_plan]) and the words heard ([method Format.words_followed]). The format hands
 ## it the tablet's pages and the words said ([method took]); what else it needs it asks through the format ([method Format.asked]:
-## the clock's `minutes_at`, a page picture's `picture` and the `live_texture`, the eye's `arrival_at` the tablet, a moment
+## the clock's `count_at`, a page picture's `picture` and the `live_texture`, the eye's `arrival_at` the tablet, a moment
 ## `on_reading` after a mid-way start, when a reply is `sent_at`); it says what its screen shows ([method tablet_at]) and how far
 ## it is lifted ([method lift]).
 ##
@@ -53,10 +53,8 @@ const FRAME := 0.05
 ## The tablet's page: eased to what is said over EASE seconds, what is said kept this far down the view; with nothing said on it,
 ## eased down the page over the time it is up (GLIDE_LEAST seconds or more: a page left sooner stays where it is), never faster
 ## than GLIDE pixels a second (a reader's skim, never past where its writing ends: the desk's pages have no padding), or DRIFT
-## pixels a second while how long it is up is not known. A word said is followed where it is this long and the word said after it
-## is the next one there (a phrase, never one stray word), or where it reads on from the last word followed; a run of READ_RUN
-## words read on lights the sentences it reads whole as the tablet format lights what its voice reads; a word is looked for this
-## many words on from the last. What the finger goes to is brought this far down the view (a link, a search box; a message box,
+## pixels a second while how long it is up is not known. A word said is followed where [Quoted] finds it, and the sentences read whole
+## are lit as the tablet format lights what its voice reads. What the finger goes to is brought this far down the view (a link, a search box; a message box,
 ## which the keyboard rises under), unless it is in view already, this far from the view's edges. The keyboard rises
 ## and goes down as the browsing engine has it ([constant ScreenBrowsing.KEYBOARD]).
 const PAGE_EASE := 0.9
@@ -71,9 +69,6 @@ const SOUND_LEAD := 0.45
 const SOUND_TAIL := 0.5
 const PAGE_KEEP := 0.32
 const PAGE_DRIFT := 18.0
-const FOLLOW_LETTERS := 5
-const READ_RUN := 3
-const FOLLOW_WINDOW := 400
 
 ## The screen browsed ([ScreenBrowsing]): it wakes to the browser on a blank tab, its pages ending where their writing does.
 var screen := ScreenBrowsing.new()
@@ -236,12 +231,13 @@ class PageTimes:
 
 ## A page as the tablet's screen sets it ([method _tablet_page]), typed: the page laid out (null for no such page), its words in
 ## reading order with how far down each is (`[norm, y, word]`), its links (url key -> its first word) and every word written on
-## it, drawn or not.
+## it, drawn or not; its words as what is said is looked for among them.
 class PageOn:
 	var page: WebPage = null
 	var words: Array = []
 	var links := {}
 	var own := PackedInt32Array()
+	var text := Quoted.Text.new()
 
 
 ## How a page act follows what is said ([method page_follow]), typed: its marks (`[when, to]`) and the words lit (`[page word,
@@ -301,6 +297,7 @@ func _page_on(pi: int) -> PageOn:
 				own.append(wi)
 		out.page = tp
 		out.words = words
+		out.text = Quoted.Text.of(all, PackedInt32Array(words.map(func(w: Array) -> int: return int(w[2]))))
 		out.links = links
 		out.own = own
 	_pages[pi] = out
@@ -526,14 +523,9 @@ func _page_end(i: int) -> float:
 
 
 ## How page action [param i] follows what is said while it is up: `{marks: [[when, to]], lit: [[page word, spoken word]]}`.
-## A word said is found on the page reading on from the last one found (the next word there), or - one of
-## [constant FOLLOW_LETTERS] letters or more, the word said after it the next word there - further on within
-## [constant FOLLOW_WINDOW] words, its run starting back at the words said just before it that stand just before it there
-## (the short words a phrase is never found by); each found is a mark the
-## page scrolls to, kept [constant PAGE_KEEP] down the view ([param view] high, [param most] the furthest down), and a run of
-## [constant READ_RUN] or more read on in a row is read off the page, the sentences it reads whole there lit as they are said
-## ([method _read_whole]). A reply typed into the
-## page is a mark too, its message box brought [constant BOX_KEEP] down the view, and its words are typed, never followed.
+## Each word said that is found on the page ([Quoted]) is a mark the page scrolls to, kept [constant PAGE_KEEP] down the view ([param
+## view] high, [param most] the furthest down), and the sentences read whole off it are lit as they are said. A reply typed into the page
+## is a mark too, its message box brought [constant BOX_KEEP] down the view, and its words are typed, never followed.
 ## A page with places marked for what is said (the script's `said` marks) goes to those alone, each as its words
 ## begin ([method _said_place]): no word is looked for on it, and none lit.
 func page_follow(i: int, view: float, most: float) -> Dictionary:
@@ -550,10 +542,10 @@ func _follow_of(i: int, view: float, most: float) -> Follow:
 	var pg := _page_on(int(a["page"]))
 	var marks: Array = []
 	var lit: Array = []
-	var words: Array = pg.words
 	var spoken: PackedStringArray = _spoken
 	var end := _spoken_n
-	var posts: Array = []                 # the replies typed into it
+	var posts: Array[int] = []            # the replies typed into it, their words never looked for on it
+	var typed: Array[Vector2i] = []
 	for k in range(i + 1, _acts.size()):
 		var b: Dictionary = _acts[k]
 		if String(b["kind"]) == "page" or (String(b["kind"]) == "tablet" and not bool(b["up"])):
@@ -561,83 +553,29 @@ func _follow_of(i: int, view: float, most: float) -> Follow:
 			break
 		if String(b["kind"]) == "post":
 			posts.append(k)
-	var cursor := 0
-	var used := int(a["after"]) - 1       # the last spoken word followed or typed: a run reaches back no further
-	var run: Array = []                   # [page word, spoken word] read on in a row
-	var complete := true
+			typed.append(Vector2i(int(b["from"]), int(b["to"])))
+	# as far as it has been heard
+	var known := int(a["after"])
+	while known < mini(end, spoken.size()):
+		var post := -1
+		for n in typed.size():
+			if known >= typed[n].x and known < typed[n].y:
+				post = n
+		if _word_t0(known) == INF if post < 0 else (known == typed[post].x and pg.page != null and _t0[posts[post]] == INF):
+			break
+		known += 1
+	var complete := known >= mini(end, spoken.size())
+	for n in posts.size():
+		if typed[n].x < known and typed[n].x < typed[n].y and pg.page != null:
+			marks.append([_t0[posts[n]] + 0.1, clampf(pg.page.reply_rect.position.y - view * BOX_KEEP, 0.0, most), typed[n].x])
 	var places: Array = a.get("said", []) if pg.page != null else []
-	for si in range(int(a["after"]), mini(end, spoken.size())):
-		var typed := false
-		for k: Variant in posts:
-			var post: Dictionary = _acts[k]
-			if si == int(post["from"]) and pg.page != null:
-				if _t0[k] == INF:
-					complete = false
-				else:
-					marks.append([_t0[k] + 0.1,
-						clampf(pg.page.reply_rect.position.y - view * BOX_KEEP, 0.0, most)])
-			typed = typed or (si >= int(post["from"]) and si < int(post["to"]))
-		if not complete:
-			break
-		if typed:
-			if run.size() >= READ_RUN:
-				lit.append_array(_read_whole(run))
-			run = []
-			used = si
-			continue
-		var w := String(spoken[si])
-		var t := _word_t0(si)
-		if t == INF:
-			complete = false
-			break
-		if not places.is_empty():
-			continue
-		var j := -1
-		# a mark with no letters on the page (a dash, an arrow) is read past, never said
-		while not run.is_empty() and cursor < words.size() and String((words[cursor] as Array)[0]).is_empty():
-			cursor += 1
-		if cursor < words.size() and String((words[cursor] as Array)[0]) == w and not run.is_empty() \
-				and (not _ends_sentence(words[cursor - 1]) or si + 1 >= spoken.size() or cursor + 1 >= words.size()
-				or String((words[cursor + 1] as Array)[0]) == String(spoken[si + 1])):
-			# reading on past a sentence's end there takes a phrase, as finding one does ("me. I moved" is not "I have")
-			j = cursor
-		elif w.length() >= FOLLOW_LETTERS and si + 1 < spoken.size():
-			# a phrase found further on: this word and the next said, one after the other there
-			for k in range(cursor, mini(cursor + FOLLOW_WINDOW, words.size() - 1)):
-				if String((words[k] as Array)[0]) == w and String((words[k + 1] as Array)[0]) == String(spoken[si + 1]):
-					j = k
-					break
-		if j < 0:
-			if run.size() >= READ_RUN:
-				lit.append_array(_read_whole(run))
-			run = []
-			continue
-		if not run.is_empty() and j != cursor:
-			if run.size() >= READ_RUN:
-				lit.append_array(_read_whole(run))
-			run = []
-		if run.is_empty():
-			# a phrase found starts its run back at the words said just before it that stand just before it there (the
-			# short ones a phrase is never found by: "A woman in", "Same here. This one sat across"), so it is read whole
-			var back := 1
-			var pj := j - 1
-			while si - back > used and pj >= cursor:
-				if String((words[pj] as Array)[0]).is_empty():
-					pj -= 1
-					continue
-				if String((words[pj] as Array)[0]) != String(spoken[si - back]) or _word_t0(si - back) == INF:
-					break
-				run.push_front([int((words[pj] as Array)[2]), si - back])
-				back += 1
-				pj -= 1
-			if not run.is_empty():
-				t = _word_t0(int((run[0] as Array)[1]))
-		run.append([int((words[j] as Array)[2]), si])
-		marks.append([t, clampf(float((words[j] as Array)[1]) - view * PAGE_KEEP, 0.0, most)])
-		cursor = j + 1
-		used = si
-	if run.size() >= READ_RUN:
-		lit.append_array(_read_whole(run))
+	if places.is_empty():
+		var found := Quoted.new().read(pg.text, spoken, int(a["after"]), known, typed)
+		for h in found.hits:
+			marks.append([_word_t0(h.since), clampf(float((pg.words[h.word] as Array)[1]) - view * PAGE_KEEP, 0.0, most), h.said])
+		for v in found.whole:
+			lit.append([int((pg.words[v.x] as Array)[2]), v.y])
+		marks.sort_custom(func(x: Array, y: Array) -> bool: return int(x[2]) < int(y[2]))
 	if not places.is_empty():
 		var from := int(a["after"])
 		var said := spoken.slice(from, maxi(mini(end, spoken.size()), from))
@@ -652,68 +590,6 @@ func _follow_of(i: int, view: float, most: float) -> Follow:
 	if complete:
 		_follow[i] = out
 	return out
-
-
-## The pairs of [param run] (`[page word, spoken word]`, read on in a row) that read whole sentences off the page: each from
-## where one begins there (a paragraph, heading, item or cell opening, or a sentence ended before it) to where one ends. A
-## few words the room says in a sentence of its own that happen to stand on the page in a longer one are read off nothing.
-func _read_whole(run: Array) -> Array:
-	var out: Array = []
-	var open := -1
-	for k in run.size():
-		var wi := int((run[k] as Array)[0])
-		if _opens_sentence(wi):
-			open = k
-		if open >= 0 and _closes_sentence(wi):
-			out.append_array(run.slice(open, k + 1))
-			open = -1
-	return out
-
-
-## Whether page word [param wi] (of the whole tablet's words) begins a sentence as written: the first of its paragraph,
-## heading, item or cell, after a line break, or after a sentence's end (a mark with no letters before it read past).
-func _opens_sentence(wi: int) -> bool:
-	var all: Array = _doc["words"]
-	var w: Dictionary = all[wi]
-	if bool(w.get("lead", false)) or bool(w.get("brk", false)):
-		return true
-	for k in range(wi - 1, -1, -1):
-		var p: Dictionary = all[k]
-		if int(p["page"]) != int(w["page"]) or _ends_sentence_text(String(p["text"])):
-			return true
-		if not String(p["norm"]).is_empty():
-			return false
-		if bool(p.get("lead", false)) or bool(p.get("brk", false)):
-			return true
-	return true
-
-
-## Whether page word [param wi] ends a sentence as written: its own stop, or the last of its paragraph, heading, item or
-## cell (a mark with no letters after it read past).
-func _closes_sentence(wi: int) -> bool:
-	var all: Array = _doc["words"]
-	var w: Dictionary = all[wi]
-	if _ends_sentence_text(String(w["text"])):
-		return true
-	for k in range(wi + 1, all.size()):
-		var n: Dictionary = all[k]
-		if int(n["page"]) != int(w["page"]) or bool(n.get("lead", false)) or bool(n.get("brk", false)):
-			return true
-		if not String(n["norm"]).is_empty():
-			return false
-		if _ends_sentence_text(String(n["text"])):
-			return true
-	return true
-
-
-## Whether page word [param w] (`[norm, y, word]`, [method _tablet_page]) ends a sentence as written.
-func _ends_sentence(w: Array) -> bool:
-	return _ends_sentence_text(String((_doc["words"][int(w[2])] as Dictionary)["text"]))
-
-
-## Whether [param text], a word as written, ends a sentence: a stop, then any closing quote, bracket or emphasis.
-func _ends_sentence_text(text: String) -> bool:
-	return WebScript._rx("[.!?][\"')\\]”’*_]*$").search(text) != null
 
 
 ## Where the page [param pg] ([method _tablet_page]) is brought to for a `said` mark with [param before] of its words
@@ -764,7 +640,8 @@ func tablet_at(t: float) -> ScreenBrowsing.State:
 	if _face_on <= 0.0:
 		_face = ScreenBrowsing.State.new()
 		return _face
-	face.minutes = int(format.asked("minutes_at", [t], 22 * 60))
+	var told := int(format.asked("count_at", [t], -1))
+	face.minutes = told if told >= 0 else 22 * 60
 	face.battery = 64.0 - t / 600.0
 	var up := _up_at(t)
 	if up >= 0:
@@ -998,7 +875,7 @@ func look_timed(i: int, look: Dictionary) -> void:
 
 
 ## Each reply typed into a page's message box, each key's moment: each word as it is said, a word's keys struck unevenly as a hand
-## does ([method TerminalProgram.hand_times]), never before a beat into the act. INF for a word not heard yet.
+## does ([method Typist.times]), never before a beat into the act. INF for a word not heard yet.
 func keys(_was: Dictionary) -> Dictionary:
 	_p()
 	var out := {}
@@ -1015,7 +892,7 @@ func keys(_was: Dictionary) -> Dictionary:
 			continue
 		var spans: Array = a["spans"]
 		var from := int(a["from"])
-		var last := _t0[i] + TerminalProgram.TYPE_LEAD * 0.6
+		var last := _t0[i] + Typist.of("clerk").lead * 0.6
 		for k in spans.size():
 			var span: Dictionary = spans[k]
 			var c0 := int(span["c0"])
@@ -1026,7 +903,7 @@ func keys(_was: Dictionary) -> Dictionary:
 				break
 			var st := maxf(w0, last)
 			var e := maxf(w1, st + 0.04 * float(c1 - c0))
-			var hand := TerminalProgram.hand_times(text, c0, c1)
+			var hand := Typist.of("clerk").times(text, c0, c1)
 			for c in range(c0, c1):
 				times[c] = st + hand[c - c0] * (e - st)
 			last = e

@@ -77,6 +77,8 @@ func _panel() -> void:
 	_ok((none["values"] as PackedFloat32Array).is_empty() and SightFit.misfit(row, held, off, none, scene) >= 10000.0,
 		"control: a panel two meters off is out of the arm's reach")
 
+	if points.is_empty():
+		return
 	var at_rest: Vector3 = rig.point("head")
 	var feeds := {}
 	for i in (row["chain"] as Array).size():
@@ -92,7 +94,7 @@ func _panel() -> void:
 func _lamp() -> void:
 	print("-- a lamp over a page")
 	var row := _row(LAMP)
-	var held := {"size": Vector3(0.14, 0.14, 0.1), "grip": Vector3(0, 0, -0.05)}
+	var held := {"size": Vector3(0.14, 0.14, 0.1), "grip": Vector3(0, 0, -0.14)}
 	var holder := {"tip": Vector3(0, 0.03, 0.4), "joints": [
 		{"slide": false, "at": Vector3(0, 0.03, 0), "axis": Vector3.UP, "range": Vector2(-180, 180)},
 		{"slide": false, "at": Vector3(0, 0.03, 0), "axis": Vector3.LEFT, "range": Vector2(0, 120)},

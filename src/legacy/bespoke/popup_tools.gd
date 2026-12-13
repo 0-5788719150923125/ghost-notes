@@ -6,7 +6,7 @@ class_name PopupTools
 ## as a cut-out, as scenery or as a floor ([PopupDesign]) - wait while new paintings land, look at the spread as the show sees it
 ## and from above and the side ([PopupStudio]), and refine one layer's painting with only what it asks changed. The cover
 ## likewise: looked at closed as the show opens on it, its picture sized and placed in its room between the title and the author
-## ([method BoundBookPart.cover_plan]), refined or given a painting of its own in place of the script's. The design is kept at
+## ([method Mounted.plan]), refined or given a painting of its own in place of the script's. The design is kept at
 ## each change and handed to a playing book at once. The script's words are never touched. Served as tools ([AgentTools]); what
 ## the engineer reads of them and their answers, and the line its Pipeline row shows ([member doing]), is
 ## rules/popup/engineer.md's.

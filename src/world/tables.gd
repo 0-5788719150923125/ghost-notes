@@ -24,7 +24,7 @@ class_name Tables
 ## relief is not (lifting the surface would lift the cards off it, or sink them in). The base stands
 ## under the top, down to the floor [constant HIGH] below, and is left out of the built `bounds`: what
 ## lights the table measures the top and its cloths. The camera looking down across the top never sees
-## it; the table seen whole does ([TableProp]).
+## it; the table seen whole does ([method alone]).
 ##
 ## Space: a description is in centimeters, x to the reader's right and z toward the reader, from the
 ## middle of the reading - where the cards are dealt, [constant ORIGIN] on the table; the top's own
@@ -302,6 +302,9 @@ static func _sanitize_top(t: Dictionary, materials: Dictionary, pal: Array, note
 	if float((out["tiles"] as Dictionary)["size"]) > 0.0 and float((out["tiles"] as Dictionary)["size"]) < 4.0:
 		(out["tiles"] as Dictionary)["size"] = 4.0
 	out["pattern"] = _sanitize_pattern(t.get("pattern"), pal, "none")
+	# (one color is inlaid in the top's own)
+	if ((out["pattern"] as Dictionary)["colors"] as Array).size() == 1:
+		((out["pattern"] as Dictionary)["colors"] as Array).append(String((out["look"] as Dictionary).get("color", "#5c3821")))
 	out["inlay"] = _sanitize_band(t.get("inlay"), pal, 2.0)
 	var natural := float(TOP_DEPTH.get("painting" if out["material"] == "painting" else kind, 0.1))
 	if float((out["boards"] as Dictionary)["width"]) > 0.0 or float((out["tiles"] as Dictionary)["size"]) > 0.0:
@@ -317,6 +320,18 @@ static func _sanitize_top(t: Dictionary, materials: Dictionary, pal: Array, note
 		notes.append("the top was made %d%% larger, to %d x %d cm, to hold the cards" % [roundi((k - 1.0) * 100.0),
 			roundi(float(out["size"][0])), roundi(float(out["size"][1]))])
 		out["grown"] = k
+	return out
+
+
+## Made-safe [param top] as one would write it whole: its material written out in it, what a card's rows read and write ([Described],
+## data/forms/table_top.json).
+static func written(top: Dictionary) -> Dictionary:
+	var out := top.duplicate(true)
+	if String(out.get("material", "")) != "painting" and out.get("look") is Dictionary:
+		out["material"] = out["look"]
+		for k: Variant in ["density", "dissolves"]:
+			(out["material"] as Dictionary).erase(k)
+	out.erase("look")
 	return out
 
 
@@ -1257,6 +1272,39 @@ static func _surface(mat: ShaderMaterial, pattern: Dictionary, band: Dictionary,
 		else (depth if rk == "natural" else float(relief.get("natural", 0.2))))
 	mat.set_shader_parameter("relief_scale", float(relief.get("scale", 6.0)))
 	mat.set_shader_parameter("relief_invert", 1.0 if bool(relief.get("invert", false)) else 0.0)
+
+
+# --- alone ----------------------------------------------------------------------------------------
+
+## The table made safe as [param spec] (`{top, layers}`) built alone on its base for a picture and the 3D view, its grain drawn
+## from [param seed], the painting at [param painting] laid where it takes it: `{node, size}`, standing on the floor at y 0 (a
+## top with no base, its lowest point there). Built out of any tree: a worker's.
+static func alone(spec: Dictionary, seed: int, painting := "") -> Dictionary:
+	var built := build(spec, seed)
+	if not painting.is_empty() and FileAccess.file_exists(painting) and not (built["painted"] as Array).is_empty():
+		var img := Image.load_from_file(painting)
+		if img != null and not img.is_empty():
+			img.generate_mipmaps()
+			apply_painting(built, ImageTexture.create_from_image(img))
+	var b: AABB = built["bounds"]
+	var top: Dictionary = spec.get("top", {})
+	var ground := -HIGH if String(top.get("base", "legs")) != "none" else minf(b.position.y, 0.0)
+	var box := b.merge(AABB(Vector3(b.position.x, ground, b.position.z), Vector3(b.size.x, 0.001, b.size.z)))
+	var node: Node3D = built["node"]
+	node.position.y = -ground
+	return {"node": node, "size": AABB(box.position - Vector3(0.0, ground, 0.0), box.size)}
+
+
+## What a table made safe as [param spec] drawn from [param seed], with the painting whose digest is [param painting], is - as a
+## short hash: its picture's name.
+static func alone_hash(spec: Dictionary, seed: int, painting := "") -> String:
+	return ("table prop "
+		+ JSON.stringify([spec.get("top", {}), spec.get("layers", []), seed, painting], "", true)).sha256_text().left(16)
+
+
+## [method alone], built on a worker and waited for.
+static func alone_away(spec: Dictionary, seed: int, painting := "") -> Dictionary:
+	return await Workers.away(func() -> Dictionary: return alone(spec, seed, painting), "a table pictured", {})
 
 
 # --- what it is to the light ----------------------------------------------------------------------

@@ -4,7 +4,7 @@ class_name EpisodeProps
 ## EpisodeProps - a table show's props on the Props card ([PropsCard]): the table itself, what the open episode's table uses, and
 ## what is set aside from it.
 ##
-##   The table the table itself and each cloth laid on it ([TableProp]): its picture opens the table whole in 3D; its properties -
+##   The table the table itself and each cloth laid on it ([Described]): its picture opens the table whole in 3D; its properties -
 ##              size, shape, edge, base, what its top is made of and its finish; a cloth's fabric, pattern, colors, size and lie -
 ##              each change written into `table.json` as a hand's version, as unticking a thing is; Refine… has an agent rewrite
 ##              the top and cloths as a person says ([TableRefine]), in the background, its progress on the row. A cloth's ×
@@ -282,9 +282,35 @@ func _read_models() -> Dictionary:
 	return _models
 
 
-# --- the table itself ([TableProp]) -------------------------------------------------------------------
+# --- the table itself ([Described]) -------------------------------------------------------------------
 
-## The table and each cloth on it, as rows: the table's picture taken as it is built alone ([method TableProp.made]).
+## What a table's top and a cloth on it can be told, each where its description keeps it ([Described]).
+static func _top_form() -> Dictionary:
+	return Data.read("forms", "table_top")
+
+
+static func _cloth_form() -> Dictionary:
+	return Data.read("forms", "cloth")
+
+
+## What made-safe top [param top] is, by its rows.
+static func _top_values(top: Dictionary) -> Dictionary:
+	return Described.values(_top_form(), Tables.written(top))
+
+
+## Whether two tables made safe have the same top and cloths.
+static func _same(a: Dictionary, b: Dictionary) -> bool:
+	return JSON.stringify([a.get("top"), a.get("layers")], "", true) == JSON.stringify([b.get("top"), b.get("layers")], "", true)
+
+
+## What a person tunes a made-safe cloth [param layer] by is what [Described] shows of it, said in a line: what the set dresser said
+## it is, or its fabric and pattern.
+static func _cloth_line(layer: Dictionary) -> String:
+	var what := String(layer.get("what", "")).strip_edges()
+	return what if not what.is_empty() else Described.said(_cloth_form(), Described.values(_cloth_form(), layer), ["fabric", "pattern"])
+
+
+## The table and each cloth on it, as rows: the table's picture taken as it is built alone ([method Tables.alone]).
 func _furniture_rows() -> Array:
 	var ep := card._episode
 	var t := _read_table()
@@ -294,25 +320,25 @@ func _furniture_rows() -> Array:
 	var refining := TableRefine.name_of(ep.dir)
 	var spec := {"top": top, "layers": _made.get("layers", [])}
 	var paint := ep.file_of("image:surface") if ep.has("image:surface") else ""
-	var h := TableProp.hash_of(spec, ep.seed, ep.digest("image:surface") if not paint.is_empty() else "")
+	var h := Tables.alone_hash(spec, ep.seed, ep.digest("image:surface") if not paint.is_empty() else "")
 	var verbs: Array = [{"key": "refine", "label": "Refine…", "off": TableRefine.busy(ep.dir),
 		"pressed": _refine != null and is_instance_valid(_refine) and RefineDock.is_open(_refine),
 		"tip": "Have an agent change the table as you say - its top, what holds it up, the cloths on it. It runs while you work on; the table before is kept a version back." \
 			if not TableRefine.busy(ep.dir) else "An agent is refining it now."}]
-	if not _dressers_made().is_empty() and not TableProp.same(_dressers_made(), _made):
+	if not _dressers_made().is_empty() and not _same(_dressers_made(), _made):
 		verbs.append({"key": "own", "label": "Set dresser's", "tip": "The table and its cloths back as the set dresser laid them, the things on it as they are; the one you changed is kept a version back."})
-	var out: Array = [{"key": "furniture:top", "name": "The table", "line": TableProp.line_of(top), "group": "furniture",
+	var out: Array = [{"key": "furniture:top", "name": "The table", "line": Tables.summary({"top": top}), "group": "furniture",
 		"tip": String(top.get("why", "")) if not String(top.get("why", "")).is_empty() else "The table everything stands on.",
-		"picture": library.pictures.of_made(h, func() -> Dictionary: return await TableProp.made_away(spec, ep.seed, paint)),
-		"verbs": verbs, "fields": TableProp.top_rows(top), "refining_as": refining,
-		"values": _yours(TableProp.top_values(top), TableProp.top_values(_dressers_made().get("top", top))),
+		"picture": library.pictures.of_made(h, func() -> Dictionary: return await Tables.alone_away(spec, ep.seed, paint)),
+		"verbs": verbs, "fields": Described.shown(_top_form(), Tables.written(top)), "refining_as": refining,
+		"values": _yours(_top_values(top), _top_values(_dressers_made().get("top", top))),
 		"remove_off": "The table stays: everything stands on it."}]
 	var layers: Array = _made.get("layers", []) if _made.get("layers") is Array else []
 	for i in layers.size():
 		var l: Dictionary = layers[i]
-		out.append({"key": "furniture:cloth:%d" % i, "name": String(l.get("name", "a cloth")), "line": TableProp.cloth_line(l),
-			"group": "furniture", "tip": String(l.get("what", "")), "verbs": [], "fields": TableProp.cloth_rows(l),
-			"values": _yours(TableProp.cloth_values(l), TableProp.cloth_values(_dressers_cloth(String(l.get("name", "")), l))),
+		out.append({"key": "furniture:cloth:%d" % i, "name": String(l.get("name", "a cloth")), "line": _cloth_line(l),
+			"group": "furniture", "tip": String(l.get("what", "")), "verbs": [], "fields": Described.shown(_cloth_form(), l),
+			"values": _yours(Described.values(_cloth_form(), l), Described.values(_cloth_form(), _dressers_cloth(String(l.get("name", "")), l))),
 			"remove_tip": "Take this cloth off the table: the table is then yours, kept as a version."})
 	return out
 
@@ -371,11 +397,11 @@ func _set_furniture(key: String, field: String, value: Variant) -> String:
 		if was.is_empty():
 			return ""
 		if key == "furniture:top":
-			value = TableProp.top_values(was.get("top", {})).get(field)
+			value = _top_values(was.get("top", {})).get(field)
 		else:
 			var i := int(key.get_slice(":", 2))
 			var l: Dictionary = (_made.get("layers", []) as Array)[i] if i < (_made.get("layers", []) as Array).size() else {}
-			value = TableProp.cloth_values(_dressers_cloth(String(l.get("name", "")), l)).get(field)
+			value = Described.values(_cloth_form(), _dressers_cloth(String(l.get("name", "")), l)).get(field)
 		if value == null:
 			return ""
 	var ep := card._episode
@@ -388,12 +414,28 @@ func _set_furniture(key: String, field: String, value: Variant) -> String:
 		ep.keep_dressed()
 		var t: Dictionary = (raw as Dictionary).duplicate(true)
 		if key == "furniture:top":
-			t["top"] = TableProp.set_top(t.get("top", {}) if t.get("top") is Dictionary else {}, _made["top"], field, value)
+			t["top"] = told_top(t.get("top"), _made["top"], field, value)
 		else:
-			t["layers"] = TableProp.set_cloth(t.get("layers"), _made.get("layers", []), int(key.get_slice(":", 2)), field, value)
+			t["layers"] = told_cloth(t.get("layers"), _made.get("layers", []), int(key.get_slice(":", 2)), field, value)
 		return ep.write_json("table", t))
 	card._after_hand("table", err)
 	return err
+
+
+## The top as written ([param raw], `table.json`'s; anything else: the default) with property [param field] at [param value], read
+## against what it is made safe now ([param made]).
+static func told_top(raw: Variant, made: Dictionary, field: String, value: Variant) -> Dictionary:
+	var t: Dictionary = raw if raw is Dictionary and not (raw as Dictionary).is_empty() else Tables.DEFAULT_TOP
+	return Described.put(_top_form(), t, Tables.written(made), field, value)
+
+
+## The cloths as written ([param raw], `table.json`'s `layers`; null for the default cloth) with cloth [param i]'s property [param
+## field] at [param value], read against the cloths made safe now ([param made]).
+static func told_cloth(raw: Variant, made: Array, i: int, field: String, value: Variant) -> Array:
+	var ls: Array = (raw as Array).duplicate(true) if raw is Array else made.duplicate(true)
+	if i >= 0 and i < mini(ls.size(), made.size()) and ls[i] is Dictionary:
+		ls[i] = Described.put(_cloth_form(), ls[i], made[i], field, value)
+	return ls
 
 
 ## Cloth [param i] taken off the table, as a hand's version. "" written, else why not.
@@ -613,7 +655,7 @@ func prop_of(key: String) -> Dictionary:
 func model_of(key: String) -> Dictionary:
 	if key == "furniture:top" and card._episode != null and _made.get("top") is Dictionary:
 		var ep := card._episode
-		var made: Dictionary = await TableProp.made_away({"top": _made["top"], "layers": _made.get("layers", [])}, ep.seed,
+		var made: Dictionary = await Tables.alone_away({"top": _made["top"], "layers": _made.get("layers", [])}, ep.seed,
 			ep.file_of("image:surface") if ep.has("image:surface") else "")
 		if made.is_empty():
 			return {}

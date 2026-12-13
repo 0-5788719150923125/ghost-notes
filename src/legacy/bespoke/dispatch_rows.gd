@@ -17,29 +17,34 @@ class_name DispatchRows
 ## test's, keep their own): the desk's number (`seed`, 0 the note's own file's, [method desk_seed]) - it places the things that
 ## can wander, grows the roots and draws the radar's aircraft, never what the script does - and, set on the Props card
 ## ([DispatchProps]), the makes chosen for its parts (`things`, `{role: choice}`, [PropMakes]), the desk itself (`desk`,
-## [DispatchDesk]), the roots (`roots`, [Growth]), the phones' colors (`phones`, [constant DispatchSet.PHONE_FIELDS]), the
-## terminal's and the radar's glass colors (`terminal_screen`, `radar_screen`, [constant DispatchSet.TERMINAL_FIELDS], [constant
-## DispatchSet.RADAR_FIELDS]), the receiver's glows (`receiver_glow`, [constant DispatchSet.RECEIVER_FIELDS]) and the security
-## monitor's static (`feed_screen`, [constant DispatchSet.FEED_FIELDS]), each `{seed, <its fields set>}` - none, their own.
+## [DispatchDesk]), the roots (`roots`, [Growth]), the phones' colors (`phones`, data/forms/phones.json), the
+## terminal's and the radar's glass colors (`terminal_screen`, `radar_screen`, data/forms/terminal_glass.json, data/forms/radar_glass.json), the receiver's glows (`receiver_glow`, data/forms/receiver.json) and the security
+## monitor's static (`feed_screen`, data/forms/feed.json), each `{seed, <its fields set>}` - none, their own.
 ## Changed while the note plays, they are handed to the reading's live document and the desk is drawn again at once ([method
 ## _redress_live]).
 
 ## Its format's key in [member Format.REGISTRY].
 const KEY := "dispatch"
-## The parts kept as properties and a number, and what each can be told (the roots' from their row: [method parts]).
-const PARTS := {"desk": DeskMake.FIELDS, "phones": DispatchSet.PHONE_FIELDS,
-	"terminal_screen": DispatchSet.TERMINAL_FIELDS, "radar_screen": DispatchSet.RADAR_FIELDS,
-		"receiver_glow": DispatchSet.RECEIVER_FIELDS,
-	"feed_screen": DispatchSet.FEED_FIELDS}
+## The parts kept as properties and a number, and the form each is told by (data/forms/; the roots' is their own file's, [method
+## fields_of]).
+const PARTS := {"desk": "desk", "phones": "phones", "terminal_screen": "terminal_glass", "radar_screen": "radar_glass",
+	"receiver_glow": "receiver", "feed_screen": "feed"}
 
 signal noted(text: String)
 
 
-## The parts kept as properties and a number ([constant PARTS], the roots' told by their row, [method DispatchSet.roots_row]).
+## What part [param part] can be told ([constant PARTS], the roots' [method DispatchSet.roots_row]).
+static func fields_of(part: String) -> Dictionary:
+	return DispatchSet.roots_row()["told"] if part == "roots" else Data.read("forms", String(PARTS[part]))
+
+
+## Every part kept as properties and a number, with what it can be told.
 static func parts() -> Dictionary:
-	var out := PARTS.duplicate()
-	out["roots"] = DispatchSet.roots_row()["told"]
+	var out := {}
+	for part: String in PARTS.keys() + ["roots"]:
+		out[part] = fields_of(part)
 	return out
+
 
 var _panel: ReadingPanel = null
 var _seen := ""                  # the note as it was last read ([method _read_again])

@@ -12,7 +12,7 @@ class_name PenPlan
 ## The actions that put ink on the page (a script's pen marks of the same names).
 const WRITES := ["pad", "pad-text", "draw"]
 ## A page turned before the next thing written: the sheet is lifted, goes over the binding and is folded round the back of the
-## pad, its head lifted for it and set down again ([LegalPad]) - seconds.
+## pad, its head lifted for it and set down again ([Pad]) - seconds.
 const TURN := 2.2
 ## How much faster or slower than its own pace the pen may write, on the average over a dictation, to keep with the words.
 ## Past MAX_PACE it lags, and the voice waits for it at the dictation's end ([method DeskScript.tail_for]). Four times its own

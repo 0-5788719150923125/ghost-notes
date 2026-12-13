@@ -220,11 +220,12 @@ func _own_shadows(format: Format) -> void:
 ## nothing dresses the desk again while nothing about it changed (control: the light let go, its candles are gone).
 func _kept_lit(format: Format) -> void:
 	var pp := format.part_by("popup") as PopupPart
-	var lit := func() -> bool: return pp._desk.light.candles() > 0 and is_instance_valid(pp._desk.light.flames.root)
+	var flames := (format.part_by("set") as SetPart)._flames
+	var lit := func() -> bool: return not flames.things.is_empty() and is_instance_valid(flames.root)
 	var before: bool = lit.call()
 	format.release()
 	var after: bool = lit.call()
-	pp._desk.light.release()
+	flames.release()
 	_ok(before and after and not lit.call(),
 		"the desk's candles burn on after the show is released for a play again (control: the light let go, they are gone)")
 
@@ -400,7 +401,7 @@ static func _tops(pp: PopupPart) -> PackedVector3Array:
 		for f in feet:
 			if f.z == 0.0:
 				break
-			var page_dir: Vector3 = mat.get_shader_parameter("page_l" if f.z < 0.0 else "page_r")
+			var page_dir: Vector3 = mat.get_shader_parameter("leaf_l" if f.z < 0.0 else "leaf_r")
 			var org: Vector3 = mat.get_shader_parameter("org_l" if f.z < 0.0 else "org_r")
 			on.append(org + page_dir * f.x + Vector3(0.0, 0.0, f.y) + up)
 		for i in on.size() - 1:

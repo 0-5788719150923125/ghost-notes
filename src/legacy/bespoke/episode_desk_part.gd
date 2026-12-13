@@ -263,6 +263,7 @@ static func lesson_of(raw: Variant, ink: Variant, parsed: Dictionary, beats: int
 ## hand on the pad's rules.
 static func _write_of(tr: ActTrack, records: Dictionary, strokes: Dictionary, doc: Dictionary, fonts: Dictionary,
 		seed: int) -> Dictionary:
+	var ruled := Pad.page("legal")
 	var it := WorkInk.item_of(tr.draw, tr.tex, tr.text)
 	if not it.is_empty():
 		var rec := WorkInk.record_in(doc, it)
@@ -280,10 +281,10 @@ static func _write_of(tr: ActTrack, records: Dictionary, strokes: Dictionary, do
 	var hand := tr.hand if not tr.hand.is_empty() else "neat"
 	var id := "w" + (hand + "|" + text).sha256_text().substr(0, 12)
 	if not strokes.has(id):
-		var room := (LegalPad.PW - LegalPad.RIGHT - LegalPad.TEXT_X) / LegalPad.PX_PER_PT
+		var room := (ruled.px.x - ruled.right - ruled.left) / Handwriting.PX_PER_PT
 		var got := SheetWriting.words(text, hand if not SheetWriting.stroke_hand(hand).is_empty() else "neat", seed, 1.0, room,
 			false,
-			LegalPad.RULE / LegalPad.PX_PER_PT)
+			ruled.rule / Handwriting.PX_PER_PT)
 		# (from the block's top to its first baseline: the desk lays a line by its baseline)
 		var asc := float(got["ascent"])
 		var lines: Array = []
@@ -322,7 +323,7 @@ static func voiced(key: String, text: String, pay: Dictionary) -> String:
 	var full: Array = []
 	for e: Variant in ends:
 		full.append(bool((e as Dictionary)["stop"]))
-	var rests := PenPace.voice_rests(DeskScript.lay_out(lesson["actions"], lesson["records"]), full, full, quiet, PageState.PARK,
+	var rests := PenPace.voice_rests(DeskScript.lay_out(lesson["actions"], lesson["records"]), full, full, quiet, Pad.page("legal").park(),
 		String(Format.part_settings(key, "pen").get("travel", "page")) == "hand")
 	var keys := rests.keys()
 	keys.sort()

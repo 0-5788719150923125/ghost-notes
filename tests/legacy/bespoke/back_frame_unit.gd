@@ -2,7 +2,7 @@ extends "res://tests/unit_case.gd"
 
 ## back_frame_unit - that an arch round a card's back stands round the back's design. The painting keeps its marks inside the
 ## middle four sixths of the card, so the arch's springing line is above the first sixth, its foot under the last, and its dome
-## rises to the window's top. Pure geometry ([method CardFaces.back_arch], [method CardFaces.outline]).
+## rises to the window's top. Pure geometry ([method CardFaces.back_arch], [method Outlines.of]).
 ##
 ##   a unit of tests/legacy/bespoke/legacy_bespoke_units_check.gd (`-- --only=back_frame_unit`)
 ##
@@ -23,7 +23,7 @@ func _init() -> void:
 	_ok(box.position == win.position and is_equal_approx(box.size.x, win.size.x), "the arch keeps the window's top and width")
 	_ok(box.end.y <= win.end.y and box.end.y >= sz.y * 5.0 / 6.0,
 		"its foot is under the design's last sixth, no lower than the window")
-	var pts := CardFaces.outline("arch", box, 0.0, dome)
+	var pts := Outlines.of("arch", box, 0.0, dome)
 	var top := INF
 	var spring := INF
 	for p in pts:
@@ -32,12 +32,12 @@ func _init() -> void:
 			spring = minf(spring, p.y)
 	_ok(is_equal_approx(top, box.position.y), "the dome rises to the window's top (%.1f of %.1f)" % [top, box.position.y])
 	_ok(spring <= sz.y / 6.0, "the straight sides begin above the design's first sixth (%.1f)" % spring)
-	var grown := CardFaces.outline("arch", box, 10.0, dome)
+	var grown := Outlines.of("arch", box, 10.0, dome)
 	var gtop := INF
 	for p in grown:
 		gtop = minf(gtop, p.y)
 	_ok(is_equal_approx(gtop, box.position.y - 10.0), "a rule grown 10 px stands 10 px out round the dome (%.1f)" % gtop)
-	var whole := CardFaces.outline("arch", win)
+	var whole := Outlines.of("arch", win)
 	var whole_spring := INF
 	for p in whole:
 		if is_equal_approx(p.x, win.position.x):

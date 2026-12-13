@@ -1,0 +1,4 @@
+{
+	"glow": {"label": "Glow color",
+		"blurb": "The color the scope's sweep, rings and blips glow in. The light the radar throws takes its hue.",
+		"type": "color", "default": "#45ff5b", "roll": ["#45ff5b", "#ffa31a", "#d9ff4d"]}}

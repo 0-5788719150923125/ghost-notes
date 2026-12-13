@@ -9,7 +9,7 @@ extends "res://tests/check_case.gd"
 ##   its back's plain paper (its halves alike), lit;
 ## - every bend's shader compiles, and the renderer draws each where [method Sheet.at] says it lies: seen from above, every
 ##   covered pixel within 2 of a point Sheet.at places and every placed point within 2 of a covered pixel, for the leaf, the pad's
-##   turn and the flex at three turns each (control: Sheet.at asked at another turn disagrees);
+##   turn, a book's leaf and the flex at three turns each (control: Sheet.at asked at another turn disagrees);
 ## - a legal pad's page turned by `pad_turn` (data/bends/), told where the page and the binding are (its states), over a dark
 ##   pad: flat (turn 0) it covers the page's lower half; turned (turn 1) it has gone round the head, the lower half the pad's,
 ##   its loop showing over the head; early in the turn its right corner, ahead, has lifted more of the right half than the left
@@ -158,7 +158,7 @@ func _columns(right: bool) -> Array:
 	return range(half + 2, half + reach - 2) if right else range(half - reach + 2, half - 2)
 
 
-## The pad's page (meters, as LegalPad stands it with no make).
+## The pad's page (meters, as Pad stands it with no make).
 const PAGE := Vector2(0.2159, 0.2794)
 
 
@@ -189,7 +189,7 @@ func _pad() -> void:
 func _pad_shot(bend: Dictionary, turn: float, by: Shader = null) -> Image:
 	var vp := _view(Vector2i(160, 240), 0.36)
 	var port := vp.get_parent() as SubViewport
-	# (where the page, the binding and the pad's foot are: the turn's own defaults, as LegalPad stands it with no make)
+	# (where the page, the binding and the pad's foot are: the turn's own defaults, as Pad stands it with no make)
 	var PAD := Terms.taken(Data.read("bends", "pad_turn")["takes"], {})
 	var pad := MeshInstance3D.new()
 	var box := BoxMesh.new()
@@ -351,8 +351,12 @@ func _compiles(bend: Dictionary) -> String:
 ## it says at another turn).
 func _agrees() -> void:
 	var flex: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/bends/flex.json"))
+	# (a book's leaf rolled off its spine and bowed, as one turning is: straight, it stands edge on to the view)
+	var bound: Dictionary = Data.read("bends", "bound_leaf").duplicate(true)
+	for told: Array in [["leaves", 0.4], ["near", 0.05], ["bow", 4.0], ["spine", 0.01], ["past", 0.002]]:
+		bound["takes"][told[0]]["default"] = told[1]
 	var cases := [[Data.read("bends", "leaf"), SIZE, 0.5], [Data.read("bends", "pad_turn"), PAGE, 0.5],
-		[flex, Vector2(0.09, 0.06), 0.2]]
+		[bound, SIZE, 0.5], [flex, Vector2(0.09, 0.06), 0.2]]
 	var worst := 0.0
 	var said := PackedStringArray()
 	var control := 1.0

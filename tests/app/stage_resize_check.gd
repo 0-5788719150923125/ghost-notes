@@ -32,6 +32,7 @@ func _run() -> void:
 	var main := App.made()
 	add_child(main)
 	await _frames(20)
+	Director.set_frame("landscape")     # the shape this is measured in, whatever the author's settings hold
 	main._stage_host()
 	Graphics.overrides = {"resolution": 1080}
 	App.chrome(main).claim_stage_left(&"drag", 420.0)

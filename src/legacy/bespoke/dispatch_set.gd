@@ -74,20 +74,10 @@ const READ := {"terminal": ["screen"], "radar": ["scope", "scale"], "receiver": 
 	"feed": ["screen"],
 	"satellite": ["screen"], "tv": ["screen"], "switch": ["good", "bad"], "handbook": ["spine"], "chart": ["chart"],
 		"clock": ["cards"]}
-## The material each phone's make wears in a color of its own, drawn phone by phone from its palette ([constant PHONE_FIELDS]).
+## The material each phone's make wears in a color of its own, drawn phone by phone from its palette (data/forms/phones.json).
 const PHONE_TINT := "body"
 ## The phones' properties ([Roll]; kept in the block's `phones`, [DispatchProps]): each a color of its own from a palette, or all
 ## the make's own; and the palettes, each a few colors a phone is drawn in.
-const PHONE_FIELDS := {
-	"colors": {"label": "Colors",
-		"blurb": "Each phone a color of its own, drawn from the palette, or every one in its make's own.",
-		"type": "choice", "options": ["mixed", "own"], "labels": {"mixed": "Each its own", "own": "All the make's"},
-			"default": "mixed"},
-	"palette": {"label": "Palette", "blurb": "The colors the phones are drawn in.", "type": "choice",
-		"options": ["office", "bright", "metal", "pastel"],
-		"labels": {"office": "Office (dark plastics)", "bright": "Bright", "metal": "Metal", "pastel": "Pastel"},
-		"default": "office", "roll": ["office", "office", "bright", "metal", "pastel"]},
-}
 const PHONE_PALETTES := {
 	"office": [Color(0.08, 0.08, 0.09), Color(0.42, 0.43, 0.46), Color(0.07, 0.10, 0.18), Color(0.18, 0.18, 0.2),
 		Color(0.30, 0.06, 0.06)],
@@ -98,43 +88,9 @@ const PHONE_PALETTES := {
 	"pastel": [Color(0.86, 0.6, 0.66), Color(0.58, 0.8, 0.7), Color(0.58, 0.72, 0.88), Color(0.72, 0.64, 0.86),
 		Color(0.9, 0.86, 0.68)],
 }
-## The terminal's text and its screen's dark, until a color is picked.
+## The terminal's text and its screen's dark, until a color is picked (the form `terminal_glass`'s default, to 8 bits).
 const PHOSPHOR := Color(0.4315, 1.0, 0.5059)
 const SCREEN_DARK := Color(0.0056, 0.016, 0.0074)
-## The terminal's and the radar's glass colors ([Roll]; kept in the block's `terminal_screen` and `radar_screen`,
-## [DispatchProps]): any color picked, green until then, a roll drawing among a few phosphors. Each default is [constant
-## PHOSPHOR] and [constant RadarPart.GLOW] to 8 bits.
-const TERMINAL_FIELDS := {
-	"text": {"label": "Text color",
-		"blurb": "The color the screen's text glows in. The light the screen throws and the power light take its hue.",
-		"type": "color", "default": "#6eff81", "roll": ["#6eff81", "#ffb000", "#e8eef2"]},
-}
-const RADAR_FIELDS := {
-	"glow": {"label": "Glow color",
-		"blurb": "The color the scope's sweep, rings and blips glow in. The light the radar throws takes its hue.",
-		"type": "color", "default": "#45ff5b", "roll": ["#45ff5b", "#ffa31a", "#d9ff4d"]},
-}
-## The receiver's properties ([Roll]; kept in the block's `receiver_glow`): its oscilloscope's trace, the lamp behind its dial and
-## the dial's face, any color picked, the scope's default [constant ReceiverPart.SCOPE_GLOW] to 8 bits; and how its scope draws
-## ([Oscilloscope]).
-const RECEIVER_FIELDS := {
-	"scope": {"label": "Scope color", "blurb": "The color the oscilloscope's grid and trace glow in.",
-		"type": "color", "default": "#49ff60", "roll": ["#49ff60", "#ffb000", "#7fd4ff"]},
-	"dial": {"label": "Dial light", "blurb": "The color of the lamp lighting the tuning dial and the needle meter from behind.",
-		"type": "color", "default": "#ffd98c", "roll": ["#ffd98c", "#ffc070", "#b8ffc8"]},
-	"paper": {"label": "Dial face",
-		"blurb": "The color of the tuning dial's face, behind its markings, and of the needle meter's.",
-		"type": "color", "default": "#c7a86b", "roll": ["#c7a86b", "#d9d2bf", "#b8c9b0"]},
-	"trace": {"label": "Scope", "blurb": "How the scope draws what the receiver plays: a figure (it against morphed copies of itself, turning in depth) or a sweep (it over time).",
-		"type": "choice", "options": ["figure", "sweep"], "default": "figure", "roll": ["figure", "sweep"]},
-}
-## The security monitor's properties ([Roll]; kept in the block's `feed_screen`, [DispatchProps]): how much snow shows over its
-## picture. With nothing on it, it is all snow whatever this says.
-const FEED_FIELDS := {
-	"static": {"label": "Static",
-		"blurb": "How much snow shows over the monitor's picture: 0 a clean picture, 1 nothing but snow.",
-		"type": "fraction", "default": 0.12, "roll": [0.04, 0.2]},
-}
 ## The material a terminal make's lamps wear (its power light, its case's light), which take the hue of its text.
 const TERMINAL_LAMP := "green light"
 ## What the camera turns to keeps in sight ([method _sights]): of each face read (a label, a dial, a screen, the clock's
@@ -232,7 +188,7 @@ var _blocks := {}                 # a thing -> each of its meshes' boxes as it s
 var _wants := {}                  # the things built only where the script uses them: clock, tablet
 var _tex := {}
 var _mats := {}
-var sat := {}                     # how the satellite's monitor is held: what [method SightFit.place] found, and its `row`, `held`
+var sat := {}                     # how the satellite's monitor is held: what [method SightFit.place] found, and its `row`, `held` and the arm's `rig`
 var _paper_baked := {}            # what the paper does as it feeds ([method Fanfold.baked])
 var _paper_at := -1.0             # the length fed its mesh is made for
 
@@ -774,7 +730,7 @@ func _room() -> void:
 ## drawn from the desk's number; rolled, from its own.
 func _desk() -> void:
 	var own := typeof(desk.get("seed")) in [TYPE_INT, TYPE_FLOAT]
-	root.add_child(DispatchDesk.build(DeskMake.values_of(desk), int(desk["seed"]) if own else _seed))
+	root.add_child(DispatchDesk.build(DispatchDesk.values(desk), int(desk["seed"]) if own else _seed))
 
 
 # --- the makes ----------------------------------------------------------------------------------------------------------
@@ -834,33 +790,33 @@ static func own_seed(k: String, seed: int) -> int:
 
 # --- the terminal -----------------------------------------------------------------------------------------------------
 
-## The terminal's text color as [param spec] keeps it (`{seed, <its fields set>}`, [constant TERMINAL_FIELDS]): its own until set
+## The terminal's text color as [param spec] keeps it (`{seed, <its fields set>}`, data/forms/terminal_glass.json): its own until set
 ## or rolled.
 static func terminal_ink(spec: Dictionary) -> Color:
-	return Color.html(String(Roll.own_or_drawn(TERMINAL_FIELDS, spec)["text"]))
+	return Color.html(String(Roll.own_or_drawn(Data.read("forms", "terminal_glass"), spec)["text"]))
 
 
-## The radar's glow as [param spec] keeps it ([constant RADAR_FIELDS]).
+## The radar's glow as [param spec] keeps it (data/forms/radar_glass.json).
 static func radar_ink(spec: Dictionary) -> Color:
-	return Color.html(String(Roll.own_or_drawn(RADAR_FIELDS, spec)["glow"]))
+	return Color.html(String(Roll.own_or_drawn(Data.read("forms", "radar_glass"), spec)["glow"]))
 
 
-## The receiver's oscilloscope's color and its dial's lamp ([constant RECEIVER_FIELDS]) as [param spec] keeps them, and the dial's
+## The receiver's oscilloscope's color and its dial's lamp (data/forms/receiver.json) as [param spec] keeps them, and the dial's
 ## face: `{scope, dial, paper}`.
 static func receiver_inks(spec: Dictionary) -> Dictionary:
-	var v := Roll.own_or_drawn(RECEIVER_FIELDS, spec)
+	var v := Roll.own_or_drawn(Data.read("forms", "receiver"), spec)
 	return {"scope": Color.html(String(v["scope"])), "dial": Color.html(String(v["dial"])),
 		"paper": Color.html(String(v["paper"]))}
 
 
-## How much snow shows over the security monitor's picture ([constant FEED_FIELDS] `static`) as [param spec] keeps it.
+## How much snow shows over the security monitor's picture (data/forms/feed.json `static`) as [param spec] keeps it.
 static func feed_static(spec: Dictionary) -> float:
-	return float(Roll.own_or_drawn(FEED_FIELDS, spec)["static"])
+	return float(Roll.own_or_drawn(Data.read("forms", "feed"), spec)["static"])
 
 
-## How the receiver's scope draws ([constant RECEIVER_FIELDS] `trace`) as [param spec] keeps it: `figure` or `sweep`.
+## How the receiver's scope draws (data/forms/receiver.json `trace`) as [param spec] keeps it: `figure` or `sweep`.
 static func scope_trace(spec: Dictionary) -> String:
-	return String(Roll.own_or_drawn(RECEIVER_FIELDS, spec)["trace"])
+	return String(Roll.own_or_drawn(Data.read("forms", "receiver"), spec)["trace"])
 
 
 ## [param rig]'s lights, and its parts of material [param lamp] ("" for none), made to go with [param ink] in place of [param
@@ -908,10 +864,10 @@ func _terminal() -> void:
 
 # --- the phones -------------------------------------------------------------------------------------------------------
 
-## The phones' properties ([constant PHONE_FIELDS]) as kept in [param spec] (`{seed, <its fields set>}`): their own until rolled,
+## The phones' properties (data/forms/phones.json) as kept in [param spec] (`{seed, <its fields set>}`): their own until rolled,
 ## then drawn by their own number.
 static func phones_of(spec: Dictionary) -> Dictionary:
-	return Roll.own_or_drawn(PHONE_FIELDS, spec)
+	return Roll.own_or_drawn(Data.read("forms", "phones"), spec)
 
 
 ## The phones, two rows of six (or as many as there are labels): each the phone's make ([PropMakes] `phone`) lying lid up, its
@@ -1048,7 +1004,7 @@ const DIAL_GLOW := 0.22
 
 
 ## The receiver's make ([PropMakes] `receiver`): its `dial` face printed with the frequency (data/faces/shortwave_dial.json, lit
-## from behind by a lamp of the color its properties pick, [constant RECEIVER_FIELDS]), its `meter`'s card the same paper under
+## from behind by a lamp of the color its properties pick, data/forms/receiver.json), its `meter`'s card the same paper under
 ## the same lamp, its needle swinging as the format feeds it (`signal`), its oscilloscope's trace ([member scope_screen]) the
 ## format's; and two wires run up from its `antenna` points into the dark.
 func _receiver() -> void:
@@ -1074,7 +1030,7 @@ func _receiver() -> void:
 	_faces["receiver"] = _read("receiver")
 
 
-## A card of the receiver's lit from behind ([constant RECEIVER_FIELDS]): [param inks]' `paper` under the room's light, glowing in
+## A card of the receiver's lit from behind (data/forms/receiver.json): [param inks]' `paper` under the room's light, glowing in
 ## its `dial` lamp; [param tex] what is printed on it (the dial's scale), or a plain card with none (the meter's).
 static func _dial_face(inks: Dictionary, tex: Texture2D) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -1099,7 +1055,7 @@ const COAX_JACK := 0.035
 
 ## The SDR's make ([PropMakes] `sdr`), a hobbyist's addition to the old set: a little modern screen standing on the receiver,
 ## on its highest part over its oscilloscope's glass ([method atop]), turned as the receiver is - its `screen` face ([member
-## spectrum_screen]) the format's ([SdrWaterfall]) - and a coax from its dongle (its make's `coax` point) over the back and
+## spectrum_screen]) the format's ([Waterfall]) - and a coax from its dongle (its make's `coax` point) over the back and
 ## down into the receiver beside its antenna's jack. Not where a person took it off.
 func _sdr() -> void:
 	var rc: PropRig = rigs.get("receiver")
@@ -1255,9 +1211,9 @@ func feed_paper(fed: float) -> float:
 	return at
 
 
-## How much of the paper its picture shows ([constant PrinterPart.PAPER_SHEETS]), from the slot back (m).
+## How much of the paper its picture shows ([method LinePrinter.sheets]), from the slot back (m).
 static func paper_length() -> float:
-	return PrinterPart.PAPER_SHEETS * CordLay.sheet(paper_rule()).y
+	return LinePrinter.new(Data.read("printers", "dot_matrix")).sheets() * CordLay.sheet(paper_rule()).y
 
 
 # --- the small screens ------------------------------------------------------------------------------------------------
@@ -1301,7 +1257,8 @@ func _satellite() -> void:
 	sat = SightFit.place(row, held, holder, {"surface": {"w": DESK_W, "far": FAR, "y": DESK_Y}, "side": -flip,
 		"standing": {"bodies": bodies, "parts": _parts, "blocks": _blocks}, "eye": EYE, "eyes": _glass_eye, "home": spot_of("home"),
 		"sights": _sights(), "ctx": {"jitter_turn": float(Layout.recipe(LAYOUT)["stand"]["jitter_turn"])}}, r)
-	sat.merge({"row": row, "held": held})
+	# (its arm is posed here for good, none of the rigs a show feeds at every frame)
+	sat.merge({"row": row, "held": held, "rig": arm})
 	var xf: Transform3D = sat["xf"]
 	at["satellite"] = sat["foot"]
 	var s := Node3D.new()
@@ -1312,7 +1269,6 @@ func _satellite() -> void:
 	s.add_child(panel.node)
 	rigs["satellite"] = panel
 	s.add_child(arm.node)
-	rigs["monitor_arm"] = arm
 	var foot := _desk_pos(sat["foot"])
 	arm.node.position = foot - (arm.point("foot") as Vector3)
 	var values: PackedFloat32Array = sat["values"]

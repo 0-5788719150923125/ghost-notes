@@ -1,0 +1,7 @@
+{"label": "A printed back", "sort": "card",
+	"blurb": "the name, the facts between two rules, then the text: the panel on a printed card's back", "margins": [34, 34, 34],
+	"rows": [{"set": "words", "say": "name", "face": "title", "size": 46, "align": "center", "gap": 8},
+		{"set": "rule", "when": "keywords", "ink": "accent", "wide": 2, "gap": 7},
+		{"set": "list", "say": "keywords", "face": "italic", "size": 28, "most": 6, "gap": 4},
+		{"set": "rule", "when": "keywords", "ink": "accent", "wide": 2, "before": 10, "gap": 11},
+		{"set": "text", "say": "text", "size": 30, "least": 14}]}

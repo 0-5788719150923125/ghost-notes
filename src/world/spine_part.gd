@@ -238,7 +238,7 @@ func captioned(w0: int, w1: int, _t: float) -> bool:
 const MARKS := {"fade": "mark_fade"}
 const CLOCK_BEAT := 1.4
 ## A fade (seconds): how long the picture takes to go down or come up, bare; on the clock, the beat its cards are held after
-## they turn ([constant ClockPart.TURN]) before the camera eases to the desk. A said line's time this many minutes off the
+## they turn ([method CountPart.count_turn]) before the camera eases to the desk. A said line's time this many minutes off the
 ## clock is warned of, the clock's time estimated at a steady voice's pace (seconds a word).
 const FADE := 2.0
 const FADE_MOST := 20.0
@@ -277,7 +277,7 @@ static func mark_fade(c: ScriptWalk, _blk: Dictionary, _verb: String, arg: Strin
 		c.hush(c.hush_from)
 		c.hush_from = -1
 	var secs := float(f["secs"])
-	var turned := float(c.asked("clock_turn", [], 0.0)) + CLOCK_BEAT if int(f["clock"]) >= 0 else 0.0
+	var turned := float(c.asked("count_turn", [c], 0.0)) + CLOCK_BEAT if int(f["clock"]) >= 0 else 0.0
 	if down and int(f["clock"]) >= 0:
 		c.warnings.append("fade: %s - the clock is shown coming up from black" % arg)
 	c.act(at,

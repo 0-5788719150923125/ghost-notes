@@ -41,14 +41,14 @@ const SCHEMA := {
 	"thick": {"type": "number", "default": 0.02, "blurb": "Half as thick as the holder is taken to be."},
 	"behind": {"type": "number", "default": 0.08, "blurb": "How far past the back edge the holder may lean."},
 	"starts": {"type": "list", "of": {"type": "list", "of": {"type": "number"}},
-		"blurb": "The poses the holder is bent from, tried in turn: a number a joint."},
+		"blurb": "The poses the holder is bent from: a list of values a joint, every one of each tried with every one of the rest, the first joint's the slowest to change."},
 	"weights": {"type": "record", "blurb": "What each fault costs.", "fields": {
 		"unreached": {"type": "number", "default": 10000.0, "blurb": "Out of its holder's reach."},
 		"in_thing": {"type": "number", "default": 1000.0, "blurb": "In something standing, it or a point of its holder."},
 		"reach": {"type": "number", "default": 0.0, "blurb": "A meter from the holder's first joint to its tip."},
 		"hidden": {"type": "number", "default": 0.0, "blurb": "All of its face hidden, from the eye or its close-up."},
 		"out_of_frame": {"type": "number", "default": 0.0, "blurb": "All of its face out of the whole view."},
-		"hides": {"type": "number", "default": 0.0, "blurb": "All of what must stay seen hidden behind it, past what each allows."},
+		"hides": {"type": "number", "default": 0.0, "blurb": "All of what must stay seen hidden behind it, past what each allows, or behind its holder."},
 		"chance": {"type": "number", "default": 0.0, "blurb": "Up to this much, drawn."}}},
 	"face_points": {"type": "list", "of": {"type": "number"}, "default": [5, 3], "blurb": "The points its face is looked at by, across and up..."},
 	"face_span": {"type": "list", "of": {"type": "number"}, "default": [0.8, 0.7], "blurb": "...over this share of it."},
@@ -60,7 +60,7 @@ const SCHEMA := {
 
 ## Row [param row] as it is read: what it leaves out at its default.
 static func row_of(row: Dictionary) -> Dictionary:
-	return Schema.filled(row, SCHEMA)
+	return Schema.filled(row, {"type": "record", "fields": SCHEMA})
 
 
 ## Where [param held] stands by row [param row] ([method row_of]) on [param holder] in [param scene], drawn from [param r]: `{xf,
@@ -89,8 +89,13 @@ static func place(row: Dictionary, held: Dictionary, holder: Dictionary, scene: 
 					if d < near:
 						near = d
 						foot = f
+				# what it costs by itself first: its holder is bent only for a place that may yet be the best
+				var drawn := r.randf() * chance
+				var alone := stood(row, held, xf, scene, float(best["bad"])) + drawn
+				if alone >= float(best["bad"]):
+					continue
 				var got := reached(row, holder, held, xf, foot, scene)
-				var bad := misfit(row, held, xf, got, scene, float(best["bad"])) + r.randf() * chance
+				var bad := alone + holding(row, got, scene)
 				if bad < float(best["bad"]):
 					best = {"xf": xf, "foot": foot, "values": got["values"], "points": got["points"], "bad": bad}
 	return best
@@ -129,8 +134,8 @@ static func reached(row: Dictionary, holder: Dictionary, held: Dictionary, xf: T
 	var base := Transform3D(Basis.IDENTITY, Vector3(foot.x, float((scene["surface"] as Dictionary)["y"]), foot.y))
 	var to: Vector3 = base.affine_inverse() * (xf * (held["grip"] as Vector3))
 	var best := {"values": PackedFloat32Array(), "points": PackedVector3Array(), "met": 1 << 30}
-	for s: Variant in row["starts"]:
-		var values := Reach.solved(holder["joints"], holder["tip"], to, PackedFloat32Array(s as Array))
+	for start in _poses(row["starts"]):
+		var values := Reach.solved(holder["joints"], holder["tip"], to, start)
 		if values.is_empty():
 			continue
 		var points: PackedVector3Array = base * Reach.points(holder["joints"], holder["tip"], values)
@@ -174,12 +179,37 @@ static func through(row: Dictionary, points: PackedVector3Array, held: Dictionar
 	return n
 
 
-## What [param held] standing as [param xf] costs, held as [param got] ([method reached]), by the row's `weights`. Past [param
-## beat] it stops counting.
-static func misfit(row: Dictionary, held: Dictionary, xf: Transform3D, got: Dictionary, scene: Dictionary, beat := INF) -> float:
+## What [param held] standing as [param xf] costs, held as [param got] ([method reached]), by the row's `weights`.
+static func misfit(row: Dictionary, held: Dictionary, xf: Transform3D, got: Dictionary, scene: Dictionary) -> float:
+	return stood(row, held, xf, scene) + holding(row, got, scene)
+
+
+## What its holder bent as [param got] ([method reached]) costs: out of reach, in things, its length from its first joint,
+## what must stay seen behind it.
+static func holding(row: Dictionary, got: Dictionary, scene: Dictionary) -> float:
 	var weights: Dictionary = row["weights"]
-	if (got["values"] as PackedFloat32Array).is_empty():
+	var points: PackedVector3Array = got["points"]
+	if points.is_empty():
 		return float(weights["unreached"])
+	var bad := int(got["met"]) * float(weights["in_thing"]) + points[0].distance_to(points[points.size() - 1]) * float(weights["reach"])
+	var hides := float(weights["hides"])
+	if hides > 0.0:
+		var thick := float(row["thick"])
+		var beams: Array = []
+		for i in points.size() - 1:
+			var along := points[i + 1] - points[i]
+			if along.length() > 0.001:
+				beams.append(Layout.block(AABB(Vector3(-thick, -thick, 0), Vector3(thick * 2.0, thick * 2.0, along.length())),
+					Transform3D(_facing(along), points[i])))
+		for s: Variant in scene["sights"]:
+			bad += Layout.hidden(beams, s) * hides
+	return bad
+
+
+## What [param held] standing as [param xf] costs by itself: in something, its face hidden or out of the picture, what must stay
+## seen behind it. Past [param beat] it stops counting.
+static func stood(row: Dictionary, held: Dictionary, xf: Transform3D, scene: Dictionary, beat := INF) -> float:
+	var weights: Dictionary = row["weights"]
 	var standing: Dictionary = scene["standing"]
 	var bodies: Dictionary = standing["bodies"]
 	var size: Vector3 = held["size"]
@@ -195,11 +225,10 @@ static func misfit(row: Dictionary, held: Dictionary, xf: Transform3D, got: Dict
 		hi = maxf(hi, w.y)
 	var grown := Geometry2D.offset_polygon(Geometry2D.convex_hull(flat), margin)
 	var room := (block["world"] as AABB).grow(margin)
-	var met := int(got["met"])
+	var met := 0
 	for o: Variant in bodies:
 		met += int(room.intersects(bodies[o]) and Layout.meets(grown[0], lo - margin, hi + margin, standing["parts"][o]))
-	var points: PackedVector3Array = got["points"]
-	var bad := met * float(weights["in_thing"]) + points[0].distance_to(points[points.size() - 1]) * float(weights["reach"])
+	var bad := met * float(weights["in_thing"])
 	if bad >= beat:
 		return bad
 	var hides := float(weights["hides"])
@@ -231,6 +260,20 @@ static func misfit(row: Dictionary, held: Dictionary, xf: Transform3D, got: Dict
 		bad += (1.0 - Layout.in_frame(pts, scene["home"], float(row["aspect"][0]) / float(row["aspect"][1]))) \
 			* float(weights["out_of_frame"])
 	return bad
+
+
+## Every pose of [param starts] (a list of values a joint), the first joint's the slowest to change.
+static func _poses(starts: Array) -> Array[PackedFloat32Array]:
+	var out: Array[PackedFloat32Array] = [PackedFloat32Array()]
+	for joint: Array in starts:
+		var next: Array[PackedFloat32Array] = []
+		for pose in out:
+			for v: Variant in joint:
+				var longer := pose.duplicate()
+				longer.append(float(v))
+				next.append(longer)
+		out = next
+	return out
 
 
 ## A thing's turn with its +z toward [param to], upright where it can be.

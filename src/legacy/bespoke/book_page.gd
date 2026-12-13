@@ -441,7 +441,7 @@ func _draw_glyph(ci: CanvasItem, gl: Dictionary, fs: int, i: int, base: Vector2,
 
 
 ## The letters lit on page [param page] under [param hl], alone on nothing: each where the page prints it, in its hue at full
-## value, as opaque as it is lit - what a leaf keeps the hue of and lets shine ([constant BoundBookPart.LEAF_SHADER]).
+## value, as opaque as it is lit - what a leaf keeps the hue of and lets shine ([method Sheet.side]).
 func draw_glow(ci: CanvasItem, page: int, hl: Dictionary) -> void:
 	var lay := pages.layout
 	if lay == null or page < 0 or page >= lay.pages.size():

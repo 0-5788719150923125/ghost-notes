@@ -6,23 +6,21 @@ class_name TableLook
 ## The producer invents a whole deck for every episode (see [TablePrompts.producer]), but some of a look is drawn by ghost rather
 ## than painted: the card's frame and lettering, the booklet's type, the things standing on the table. Those are registries - the
 ## producer picks keys from them, the table draws them - so a look can be anything an agent imagines and still be something the
-## table knows how to draw. Adding one is an entry here and a branch where it is drawn ([CardFaces] for faces and frames,
-## [TablePart] for props).
-
+## table knows how to draw. A frame and an ornament
+## are data ([Trim], data/trims/), a booklet's page too ([TypeColumn], data/columns/); another's is an entry here and a branch where it is
+## drawn ([CardFaces] for faces, [TablePart] for props).
 
 ## The frame around a card's picture - the border the deck prints on every face and back, its numeral above the picture and its
 ## name below. Or none: a borderless card is its painting to the edge, cut to the card's corners, with no window and no ornament,
 ## and its type set on the painting over a veil of the stock ([method veil_alpha], [method CardFaces.type_boxes]).
-const FRAMES := {
-	"line": "a plain border with one thin rule inside it",
-	"double": "a border with a double rule, thick and thin",
-	"corners": "a border with ornamental brackets in the four corners",
-	"deco": "a border with stepped Art Deco corners",
-	"borderless": "no border at all: the painting fills the whole card to its edge (no window, no ornament), the name printed over its foot on a soft veil of the card stock - the further the ink stands from the stock, the lighter that veil can be",
-	"written": "a WRITTEN CARD - a recipe card, a note, a list, a letter: its writing is its face, the card's title and its lines written across it in a hand (`hand`) on its stock (`ruling`), and nothing else - no picture, no border round it and no ornament",
-}
+static func frames() -> Dictionary:
+	var out := Trim.offered("window")
+	out["borderless"] = "no border at all: the painting fills the whole card to its edge (no window, no ornament), the name printed over its foot on a soft veil of the card stock - the further the ink stands from the stock, the lighter that veil can be"
+	out["written"] = "a WRITTEN CARD - a recipe card, a note, a list, a letter: its writing is its face, the card's title and its lines written across it in a hand (`hand`) on its stock (`ruling`), and nothing else - no picture, no border round it and no ornament"
+	return out
 
-## A written card ([constant FRAMES] `written`): the hand its writing is in ([constant SheetWriting.HANDS]) and its stock's
+
+## A written card ([method frames] `written`): the hand its writing is in ([constant SheetWriting.HANDS]) and its stock's
 ## ruling, each the producer's. No picture on it: nothing is painted for one.
 const RULINGS := {
 	"ruled": "an index card's ruling: a red line under the title, faint blue lines under the writing",
@@ -30,40 +28,18 @@ const RULINGS := {
 	"grid": "faint squares of graph paper, a darker line under the title",
 }
 
-## The card itself, beyond its frame's rules: the shape of the picture's window, the card's corners (the slab is cut to them -
-## [method corner_radius]) and an ornament printed round the card's edge. Each drawn by [CardFaces], chosen by the producer.
-const WINDOWS := {
-	"rect": "a plain rectangle",
-	"rounded": "a rectangle with softly rounded corners",
-	"arch": "an arched window: straight sides and bottom, the top corners stepped in and a round arch over them",
-	"gothic": "a pointed Gothic arch over straight sides, as a church window",
-	"oval": "an oval, as a cameo or a portrait medallion",
-	"notched": "a rectangle with its corners cut in, in quarter circles, as an old label",
-	"octagon": "a rectangle with its corners cut off straight",
-}
 ## The card's corners, each its radius (meters - a card is 70 mm wide).
 const CORNERS := {
 	"square": {"r": 0.0012, "about": "all but square, as an old playing card or a trade card"},
 	"rounded": {"r": 0.0045, "about": "rounded, as most decks are"},
 	"round": {"r": 0.009, "about": "well rounded, as a modern oracle deck or a game card"},
 }
-const ORNAMENTS := {
-	"none": "nothing round the edge",
-	"vine": "a vine winding round the card's edge, leaves along it and a curl of tendril now and then",
-	"serpent": "a serpent round the card's edge, its scales drawn, its tail in its mouth",
-	"laurel": "a laurel of paired leaves running round the card's edge",
-	"beads": "a string of beads, large and small, round the card's edge",
-	"rope": "a twisted cord round the card's edge",
-	"stars": "small four-pointed stars set round the card's edge",
-	"scallops": "a scalloped lace edge, a dot in every scallop",
-}
-## The booklet's page, laid out as its printer set it: the same entry, set four ways.
-const PAGES := {
-	"classic": "centered: the numeral, the name, the keywords in one line, a small ornament, the text justified",
-	"drop": "a heading set to the left over a rule, the text opening on a large drop capital, the keywords listed at the foot",
-	"banner": "the name printed out of a band of the accent color across the top, the keywords under it, the text centered",
-	"ledger": "the name and numeral on one line over a heavy rule, the keywords listed down the page, then the text, ragged",
-}
+## The ornaments printed round a card's edge ([Trim]), each with its words, and none.
+static func ornaments() -> Dictionary:
+	var out := {"none": "nothing round the edge"}
+	out.merge(Trim.offered("edge"))
+	return out
+
 
 ## The candles: the most lit things on a table - a candle in its stick, a candelabra, a dish of tea lights - each burning as one
 ## light however many flames it has (a light each is a shadow each, six passes a frame), the brightest the key (see [method
@@ -405,12 +381,12 @@ static func sanitize_look(look: Dictionary) -> Dictionary:
 	out["palette"] = pal
 	var frame: Dictionary = look.get("frame", {}) if look.get("frame") is Dictionary else {}
 	var f := {"style": String(frame.get("style", "")).strip_edges().to_lower()}
-	if not FRAMES.has(f["style"]):
+	if not frames().has(f["style"]):
 		f["style"] = "line"
 	f["stock"] = String(frame.get("stock", "")) if Colors.is_color(String(frame.get("stock", ""))) else "#efe6d2"
 	f["ink"] = String(frame.get("ink", "")) if Colors.is_color(String(frame.get("ink", ""))) else String(pal[0])
 	f["accent"] = String(frame.get("accent", "")) if Colors.is_color(String(frame.get("accent", ""))) else String(pal[1])
-	for k: Variant in [["window", WINDOWS, "rect"], ["corners", CORNERS, "rounded"], ["ornament", ORNAMENTS, "none"]]:
+	for k: Variant in [["window", Outlines.SHAPES, "rect"], ["corners", CORNERS, "rounded"], ["ornament", ornaments(), "none"]]:
 		var v := String(frame.get(k[0], "") if frame.get(k[0]) is String else "").strip_edges().to_lower()
 		f[k[0]] = v if (k[1] as Dictionary).has(v) else String(k[2])
 	# a borderless card has no window to shape and no border to run an ornament round: its corners stay
@@ -434,7 +410,7 @@ static func sanitize_look(look: Dictionary) -> Dictionary:
 	var face := String(look.get("title_face", "")).strip_edges().to_lower()
 	out["title_face"] = face if Fonts.FACES.has(face) else "roman"
 	var page := String(look.get("page", "") if look.get("page") is String else "").strip_edges().to_lower()
-	out["page"] = page if PAGES.has(page) else "classic"
+	out["page"] = page if TypeColumn.offered("page").has(page) else "classic"
 	# the candles: a count - an older look named props, and its candles carry over
 	var candles := 1
 	var nc: Variant = look.get("candles")
@@ -585,7 +561,7 @@ static func dealt_look(look: Dictionary, staging: Dictionary) -> Dictionary:
 	return out
 
 
-## Whether [param look]'s cards are written cards ([constant FRAMES] `written`): a recipe, a note, a list - their
+## Whether [param look]'s cards are written cards ([method frames] `written`): a recipe, a note, a list - their
 ## writing the face, in a hand, a small picture beside it.
 static func written(look: Dictionary) -> bool:
 	var f: Dictionary = look.get("frame", {}) if look.get("frame") is Dictionary else {}

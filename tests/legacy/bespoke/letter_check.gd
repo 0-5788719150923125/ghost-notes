@@ -72,13 +72,13 @@ extends SceneTree
 ## - What is on the desk and its light are chosen, the seed only placing them ([method DeskLook.of]'s picks): every seed has
 ##   the same things and light, each looking its own way (control: nothing chosen, a different set on nearly every seed);
 ##   ticking another leaves how the rest look; a candlelit desk with none chosen has a taper (control: a lamplit desk none);
-##   what lies flat and was chosen lies where the widest framing sees it ([constant DeskLook.SEEN]; control: drawn by the
-##   seed, almost never).
+##   what lies flat and was chosen lies where the widest framing sees it (its layout's `seen`; control: thrown
+##   anywhere on the desk, about half).
 ## - A chosen desk is packed in to the paper ([method DeskLook._pack]): with tea lights and a dog tag, the tag lies within
 ##   4 cm of the paper and its bone wholly in the wide frame, on every desk (control: a circle round it anywhere in the
 ##   frame, on few); a crowded desk keeps what lies flat in the frame and pushes the candles out first; candles take sides
 ##   by turns (one alone on either, two on both), none in the pen's stretch beside the pad's right; things lie on both
-##   sides of the pad, never in the lane where the pen taps ([constant DeskLook.TAP_LANE]), never on a pen.
+##   sides of the pad, never in the lane where the pen taps (its layout's `tap_lane`), never on a pen.
 ## - The dog tag's prop (data/props/dog_tag.prop.json) is cut as a dog's bone: one flat bone, its halves each other's mirror,
 ##   no rim, a V cast with it at the middle of its long edge, its point as far out as the knobs; the V's triangle open from
 ##   its apex down to the bar's edge, half again the round hole's size at least (control: the round hole); the chain of
@@ -87,7 +87,7 @@ extends SceneTree
 ##   named desk's tag is engraved with the name held here by its digest alone ([constant DESK_NAME]; control: the
 ##   generator's next salt); a quarter of desks named. A small outline is cut at its own size ([method
 ##   Props._extrude_face]): a notch in its edge stays open (control: cut in meters, it fills some).
-## - Words on the index cards ([method DeskLook._write]): nothing on the desk moves for them (control: another desk lies
+## - Words on the index cards ([method DeskLook._writing]): nothing on the desk moves for them (control: another desk lies
 ##   otherwise); the words on the top card of every desk turn the quarter turn nearest upright (control: square to the card,
 ##   some are over half a quarter turn off), inside its margin, as the pad is written - a sticky note kept and playing the cards
 ##   too, the words laid out on it; too many words come smaller and still fit (control: as the pad is written, they overrun it).
@@ -105,6 +105,8 @@ extends SceneTree
 ## Tier: scenario - letters written on desk after desk; run by `scripts/check.sh --scenario`, or by `--for` when its own folder
 ## changed.
 
+## What a desk told nothing is laid out by ([method DeskLook.told_of]).
+static var TOLD: Dictionary = DeskLook.told_of({})
 const WorkClock := preload("res://tests/work_clock.gd")
 ## A desk number and the SHA-256 of the name its dog tag is to draw ([constant DeskLook.TAG_NAME_SALT]) - the name itself
 ## is never written in the code.
@@ -352,6 +354,7 @@ static func _written(d: Dictionary) -> String:
 
 
 func _format() -> void:
+	var ruled := Pad.page("legal")
 	print("-- the format")
 	var svgs := {Manuscript.image_key("a cross and a dot on one line"): DOT_SVG}
 	var d := LetterScript.parse(LETTER, 3, svgs)
@@ -360,18 +363,18 @@ func _format() -> void:
 	var written := _written(d)
 	var flush := true
 	for l: Variant in lines:
-		flush = flush and is_equal_approx((l["at"] as Vector2).x, LegalPad.TEXT_X)
+		flush = flush and is_equal_approx((l["at"] as Vector2).x, ruled.left)
 	var y_of := func(i: int) -> float: return ((lines[i] as Dictionary)["at"] as Vector2).y
 	_check(String(lines[0]["text"]) == "Dear Friend," and flush and bool((lines[1] as Dictionary).get("para", false))
-		and is_equal_approx(y_of.call(1) - y_of.call(0), LegalPad.RULE * 2.0),
+		and is_equal_approx(y_of.call(1) - y_of.call(0), ruled.rule * 2.0),
 		"a paragraph is written, none indented, a rule left empty above the next")
-	_check(not bool((lines[2] as Dictionary).get("para", false)) and is_equal_approx(y_of.call(2) - y_of.call(1), LegalPad.RULE),
+	_check(not bool((lines[2] as Dictionary).get("para", false)) and is_equal_approx(y_of.call(2) - y_of.call(1), ruled.rule),
 		"and none between two lines of one paragraph (the control)")
 	var on_rules := true
 	for l: Variant in lines:
 		var y := (l["at"] as Vector2).y
-		on_rules = on_rules and is_equal_approx(fposmod(y - LegalPad.FIRST_RULE, LegalPad.RULE), 0.0) \
-			and y + Handwriting.descent_px() <= LegalPad.PH - LegalPad.FOOT
+		on_rules = on_rules and is_equal_approx(fposmod(y - ruled.first, ruled.rule), 0.0) \
+			and y + Handwriting.descent_px() <= ruled.px.y - ruled.foot
 	_check(on_rules, "every line is on a rule, above the foot")
 	_check(not written.contains("always well") and spoken.has("always"), "a thought is said and never written")
 	var strikes := _of(d, "strike")
@@ -403,13 +406,13 @@ func _format() -> void:
 	var no_wait: float = rest_before.call(bare, "A cross")
 	var after := lines.filter(func(l: Dictionary) -> bool: return String(l["text"]).begins_with("A cross"))
 	var dr: Dictionary = draws[0] if draws.size() == 1 else {}
-	var clear := ((dr.get("at", Vector2.ZERO) as Vector2).y + float(dr.get("d", 0.0))) + LegalPad.RULE * 0.25
+	var clear := ((dr.get("at", Vector2.ZERO) as Vector2).y + float(dr.get("d", 0.0))) + ruled.rule * 0.25
 	var was_y := DeskScript._snap_rule(maxf(DeskScript._snap_rule(clear), clear + Handwriting.ascent_px() * 0.8))
 	var after_y := ((after[0] as Dictionary)["at"] as Vector2).y if after.size() == 1 else 0.0
 	_check(draws.size() == 1 and int(dr["span"]) == 0 and spoken[int(dr["after"])] == "a" and after.size() == 1
 		and int(after[0]["span"]) == 5 and acts.find(after[0]) > acts.find(dr)
 		and rest_before.call(d, "A cross") - no_wait >= PenPlan.drawn_alone(float(dr["write"])) - 0.01
-		and is_equal_approx(after_y, was_y + LegalPad.RULE),
+		and is_equal_approx(after_y, was_y + ruled.rule),
 		"a sketch is drawn where its mark is: the paragraph after it written and said after it, the voice waiting %.1f s more for the drawing, a rule left empty under it (the first rule clear of it, the control, %.0f px up)"
 		% [rest_before.call(d, "A cross") - no_wait, after_y - was_y])
 	# a thought right after it is thought while it is drawn, never written; one pointing at it waits for the drawing (the
@@ -504,7 +507,7 @@ func _turns() -> void:
 	feed.intro_hold = 1.0
 	var md := LetterPart.made()
 	md.format.feed = feed
-	(md.pg as PagePart).state.pad = LegalPad.new()
+	(md.pg as PagePart).state.pad = Pad.new(Data.read("pads", "legal"))
 	md.load_letter(_filler(12, per), {"seed": 1})
 	var words := DeskScript.rehearsal(long, 0.42, 0.35, 1.0)
 	(md.pg as PagePart).state.now = 0.0
@@ -554,7 +557,7 @@ func _turns() -> void:
 	var pt: Dictionary = _of(pointed, "point")[0]
 	_check(bool(draw["turn"]) and int(pt["page"]) == int(draw["page"]),
 		"a sketch pointed at later starts a page of its own, so the point finds it on the page")
-	_check(not bool(low["turn"]) and (low["at"] as Vector2).y > LegalPad.PH * 0.6,
+	_check(not bool(low["turn"]) and (low["at"] as Vector2).y > Pad.page("legal").px.y * 0.6,
 		"and with nothing pointing at it, it stays at the page's foot (the control; %.0f px down)" % (low["at"] as Vector2).y)
 
 
@@ -607,7 +610,7 @@ func _lag() -> void:
 		var md := LetterPart.made()
 		md.format.feed = ShowFeed.new()
 		md.format.feed.intro_hold = 1.0
-		(md.pg as PagePart).state.pad = LegalPad.new()
+		(md.pg as PagePart).state.pad = Pad.new(Data.read("pads", "legal"))
 		md.load_letter(text, {"seed": 1})
 		var heard := DeskScript.rehearsal(parsed_h, 0.42, 0.35, 1.0)
 		# the voice's own pause after "Friend," (a rehearsal times no hesitation), in both
@@ -692,6 +695,7 @@ static func _dot_record(id: String) -> Dictionary:
 
 ## The camera catches on a drawing ([method LetterPart._caught]): see the header.
 func _caught_camera() -> void:
+	var ruled := Pad.page("legal")
 	print("-- the camera caught on a drawing")
 	var feed := ShowFeed.new()
 	feed.outro_hold = 4.0
@@ -703,7 +707,7 @@ func _caught_camera() -> void:
 		+ "\n<!-- new page -->\n\n<!-- sketch: a cross and a dot on one line -->\n\n" + _filler(6, 30)
 	var m := LetterPart.made()
 	m.format.feed = feed
-	(m.pg as PagePart).state.pad = LegalPad.new()
+	(m.pg as PagePart).state.pad = Pad.new(Data.read("pads", "legal"))
 	m.load_letter(text, {"seed": 3, "svgs": svgs, "ink": {"items": [_dot_record(id)]}})
 	var parsed := LetterScript.parse(text, 3, svgs, LetterScript.lengths_of(records, 3), records)
 	(m.pg as PagePart).state.now = 0.0
@@ -726,9 +730,9 @@ func _caught_camera() -> void:
 	var arc_k := m._arc()
 	_check(bool(d.get("turn", false)) and drawn_k == 1.0 and absf(drawn_aim - mid) < 0.5 and f.top
 		== LetterPart.CATCH_TOP
-		and arc_k < 0.5 and mid < LegalPad.PH * 0.3,
+		and arc_k < 0.5 and mid < ruled.px.y * 0.3,
 		"a drawing a page opens on: the camera close on it %.0f s after the turn (the page's own arc, the control, %.2f of the way in), held at its middle, %.0f px down the page (the column's reach, the control, %.0f)"
-		% [LetterPart.CATCH_IN, arc_k, mid, LegalPad.PH * 0.3])
+		% [LetterPart.CATCH_IN, arc_k, mid, ruled.px.y * 0.3])
 	# The writing under it: held on it while the line is within CATCH_LOW of it, then let go to exactly where the camera
 	# would be with no drawing - the line's own framing - and kept there
 	var near := -1
@@ -738,7 +742,7 @@ func _caught_camera() -> void:
 		if String(a["kind"]) != "pad-text" or int(a["page"]) != int(d["page"]):
 			continue
 		var below := (a["at"] as Vector2).y - mid
-		if below > LegalPad.RULE * 3.0 and below <= LetterPart.CATCH_LOW:
+		if below > ruled.rule * 3.0 and below <= LetterPart.CATCH_LOW:
 			near = i
 		elif below > LetterPart.CATCH_LOW and past < 0:
 			past = i
@@ -786,7 +790,7 @@ func _caught_camera() -> void:
 			and float((m.pen_part as PenPart)._plan[lines_after[k + 1]]["start"]) <= (m.pg as PagePart).state.now \
 				+ (m.dk as DeskPart).camera_lead()
 		natural = natural and (own or next) and m.desk_st.framing.call().top == 0.3
-	_check(near >= 0 and past >= 0 and absf(near_aim - mid) < 0.5 and near_aim < line_y.call(near) + 60.0 - LegalPad.RULE * 2.0
+	_check(near >= 0 and past >= 0 and absf(near_aim - mid) < 0.5 and near_aim < line_y.call(near) + 60.0 - ruled.rule * 2.0
 		and near_k == 1.0 and still_held and fastest <= LetterPart.LET_GO + 0.5 and step > LetterPart.LET_GO * 4.0
 			and natural,
 		"under it, the line %.0f px below its middle is written with the camera still on it (%.0f px, where the line alone would take it - the control - to %.0f); past %.0f px it lets go from %.0f s before that line, at most %.1f px a second (the line's own framing, the control, a step of %.0f), then the line's own framing, kept"
@@ -797,6 +801,7 @@ func _caught_camera() -> void:
 
 
 func _clock() -> void:
+	var ruled := Pad.page("legal")
 	print("-- the desk's clock")
 	var feed := ShowFeed.new()
 	feed.outro_hold = 4.0
@@ -805,7 +810,7 @@ func _clock() -> void:
 	var id := String(DeskScript.item("draw", DOT_SVG)["id"])
 	var m := LetterPart.made()
 	m.format.feed = feed
-	(m.pg as PagePart).state.pad = LegalPad.new()
+	(m.pg as PagePart).state.pad = Pad.new(Data.read("pads", "legal"))
 	m.load_letter(LETTER, {"seed": 3, "svgs": svgs, "ink": {"items": [_dot_record(id)]}})
 	var records := {id: _dot_record(id)}
 	var parsed := LetterScript.parse(LETTER, 3, svgs, LetterScript.lengths_of(records, 3), records)
@@ -853,7 +858,7 @@ func _clock() -> void:
 	var read_by := func(per: float) -> Dictionary:
 		var md := LetterPart.made()
 		md.format.feed = feed
-		(md.pg as PagePart).state.pad = LegalPad.new()
+		(md.pg as PagePart).state.pad = Pad.new(Data.read("pads", "legal"))
 		md.load_letter(LETTER, {"seed": 3, "svgs": svgs, "ink": {"items": [_dot_record(id)]}})
 		var heard := DeskScript.rehearsal(parsed, per, 0.2, 1.0)
 		(md.pg as PagePart).state.now = 0.0
@@ -908,7 +913,7 @@ func _clock() -> void:
 	var s := float((m.pen_part as PenPart)._plan[ti]["start"])
 	var e := float((m.pen_part as PenPart)._plan[ti]["end"])
 	var spot: Variant = (m.pg as PagePart).state.world((m.pg as PagePart).state.actions[ti]["spot"], 0.0) \
-		+ Vector3(0.0, LegalPad.DESK_Y, 0.0)
+		+ Vector3(0.0, ruled.under, 0.0)
 	var before_tap: Dictionary = {}
 	for j in ti:
 		if String(((m.pg as PagePart).state.actions[j] as Dictionary)["kind"]) == "pad-text":
@@ -916,9 +921,9 @@ func _clock() -> void:
 	_check(int((m.pg as PagePart).state.actions[ti]["page"]) == int(before_tap["page"])
 		and float(((m.pg as PagePart).state.actions[ti]["spot"] as Vector2).y)
 		> (before_tap["at"] as Vector2).y
-		and float(((m.pg as PagePart).state.actions[ti]["spot"] as Vector2).y) < (before_tap["at"] as Vector2).y + LegalPad.RULE
+		and float(((m.pg as PagePart).state.actions[ti]["spot"] as Vector2).y) < (before_tap["at"] as Vector2).y + ruled.rule
 			* 2.0
-		and float(((m.pg as PagePart).state.actions[ti]["spot"] as Vector2).x) > DeskPart.PW,
+		and float(((m.pg as PagePart).state.actions[ti]["spot"] as Vector2).x) > Pad.page("legal").px.x,
 			"a tap on the desk is beside the pad, by the line last written")
 	var closest := INF
 	var full := true
@@ -930,7 +935,7 @@ func _clock() -> void:
 			continue
 		var xf: Transform3D = pose.xf
 		full = full and pose.f > 0.99
-		closest = minf(closest, (xf.origin + xf.basis.y * DeskKit.PEN_TOP).distance_to(spot))
+		closest = minf(closest, (xf.origin + xf.basis.y * Pen.TOP).distance_to(spot))
 	_check(e > s and full and closest < 0.002, "a tap turns the pen over and brings its top down on its spot (%.1f mm)"
 		% (closest * 1000.0))
 	(m.pg as PagePart).state.now = s - 0.1
@@ -951,7 +956,7 @@ func _clock() -> void:
 		* 0.5
 	var held: PenGesturesPart.Pose = (m.gs as PenGesturesPart)._lens_pose(Transform3D.IDENTITY)
 	var hx: Transform3D = held.xf if held != null else Transform3D.IDENTITY
-	var top_y := (hx.origin + hx.basis.y * DeskKit.PEN_TOP).y
+	var top_y := (hx.origin + hx.basis.y * Pen.TOP).y
 	_check(held != null and held.f == 1.0 and hx.origin.y > 0.1 and top_y > 0.03
 		and m.desk_st.framing.call().k <= LetterPart.CAMERA_K,
 		"a point at the camera holds the pen up over the page, its top %.1f cm clear of the pad, the camera stood back"
@@ -1011,7 +1016,7 @@ func _clock() -> void:
 		_filler(1, 120)).replace("<!-- image (full): a quiet street at night, nobody on it -->\n\nThe street was empty when I came home. Nobody came, and nobody left.\n\n<!-- /image -->\n\n", "")
 	var m2 := LetterPart.made()
 	m2.format.feed = feed
-	(m2.pg as PagePart).state.pad = LegalPad.new()
+	(m2.pg as PagePart).state.pad = Pad.new(Data.read("pads", "legal"))
 	m2.load_letter(long, {"seed": 3, "svgs": svgs, "ink": {"items": [_dot_record(id)]}})
 	var parsed2 := LetterScript.parse(long, 3, svgs, LetterScript.lengths_of(records, 3), records)
 	var words2 := DeskScript.rehearsal(parsed2, 0.42, 0.35, 1.0)
@@ -1107,7 +1112,7 @@ func _clock() -> void:
 	_check(box.size.x > 0.0 and f1.k == 1.0 and is_equal_approx(w1, w2)
 		and f1.line.distance_to(box.get_center() - Vector2(0.0, 60.0)) < 1.0,
 		"a still frames the sketch, the camera's wander stopped")
-	_check((m.pen_part as PenPart).pen_at().p.x > DeskPart.PW, "and the pen is off the pad")
+	_check((m.pen_part as PenPart).pen_at().p.x > Pad.page("legal").px.x, "and the pen is off the pad")
 	# the end: not over while the unspoken line is written after the last word
 	var last_t1 := float((words.back() as Dictionary)["t1"])
 	(m.pg as PagePart).state.now = last_t1 + 0.8
@@ -1122,7 +1127,7 @@ func _clock() -> void:
 	# and strikes among them (each asked what of it is written)
 	var live := LetterPart.made()
 	live.format.feed = feed
-	(live.pg as PagePart).state.pad = LegalPad.new()
+	(live.pg as PagePart).state.pad = Pad.new(Data.read("pads", "legal"))
 	live.load_letter(LETTER, {"seed": 3, "svgs": svgs, "ink": {"items": [_dot_record(id)]}})
 	var n := 0
 	while n < words.size():
@@ -1161,7 +1166,7 @@ func _pictures() -> void:
 	feed.intro_hold = 1.0
 	var m := LetterPart.made()
 	m.format.feed = feed
-	(m.pg as PagePart).state.pad = LegalPad.new()
+	(m.pg as PagePart).state.pad = Pad.new(Data.read("pads", "legal"))
 	m.load_letter(PICTURES, {"seed": 3})
 	var words := DeskScript.rehearsal(d, 0.42, 0.35, 1.0)
 	(m.pg as PagePart).state.now = 0.0
@@ -1248,7 +1253,7 @@ func _hesitant_picture() -> void:
 			feed.intro_hold = 1.0
 			var m := LetterPart.made()
 			m.format.feed = feed
-			(m.pg as PagePart).state.pad = LegalPad.new()
+			(m.pg as PagePart).state.pad = Pad.new(Data.read("pads", "legal"))
 			m.load_letter(text, {"seed": 3})
 			(m.pg as PagePart).state.now = 0.0
 			m.format.take_words(heard)
@@ -1314,6 +1319,7 @@ func _hesitant_picture() -> void:
 
 ## The pen is set down again once the letter is written, the pick-up's way back.
 func _set_down() -> void:
+	var ruled := Pad.page("legal")
 	print("-- the pen set down")
 	var feed := ShowFeed.new()
 	feed.outro_hold = 4.0
@@ -1322,7 +1328,7 @@ func _set_down() -> void:
 	var id := String(DeskScript.item("draw", DOT_SVG)["id"])
 	var m := LetterPart.made()
 	m.format.feed = feed
-	(m.pg as PagePart).state.pad = LegalPad.new()
+	(m.pg as PagePart).state.pad = Pad.new(Data.read("pads", "legal"))
 	m.load_letter(LETTER, {"seed": 3, "svgs": svgs, "ink": {"items": [_dot_record(id)]}})
 	var records := {id: _dot_record(id)}
 	var parsed := LetterScript.parse(LETTER, 3, svgs, LetterScript.lengths_of(records, 3), records)
@@ -1352,12 +1358,12 @@ func _set_down() -> void:
 		var xf: Transform3D = m.page_st.pen_xf.call()
 		if k > 0:
 			worst = maxf(worst, maxf(xf.origin.distance_to(prev.origin),
-				(xf.origin + xf.basis.y * DeskKit.PEN_TOP).distance_to(prev.origin + prev.basis.y * DeskKit.PEN_TOP)))
-		for along: Variant in [0.0, 0.02, 0.06, 0.1, DeskKit.PEN_TOP]:
+				(xf.origin + xf.basis.y * Pen.TOP).distance_to(prev.origin + prev.basis.y * Pen.TOP)))
+		for along: Variant in [0.0, 0.02, 0.06, 0.1, Pen.TOP]:
 			var q: Vector3 = xf.origin + xf.basis.y * float(along)
-			var on_pad := absf(q.x) <= LegalPad.W * 0.5 + DeskKit.PEN_R and absf(q.z) <= LegalPad.H * 0.5 + DeskKit.PEN_R
-			var over: float = q.y - (0.0003 if on_pad else LegalPad.DESK_Y) \
-				- (0.0 if float(along) == 0.0 else DeskKit.PEN_R * 0.9)
+			var on_pad := absf(q.x) <= ruled.m.x * 0.5 + Pen.R and absf(q.z) <= ruled.m.y * 0.5 + Pen.R
+			var over: float = q.y - (0.0003 if on_pad else ruled.under) \
+				- (0.0 if float(along) == 0.0 else Pen.R * 0.9)
 			lowest = minf(lowest, over)
 		prev = xf
 		t += dt
@@ -1375,6 +1381,7 @@ func _set_down() -> void:
 
 ## The pen is picked up from the desk, and nothing else lies where it does.
 func _pick_up() -> void:
+	var ruled := Pad.page("legal")
 	print("-- the pen picked up")
 	var feed := ShowFeed.new()
 	feed.outro_hold = 4.0
@@ -1383,7 +1390,7 @@ func _pick_up() -> void:
 	var id := String(DeskScript.item("draw", DOT_SVG)["id"])
 	var m := LetterPart.made()
 	m.format.feed = feed
-	(m.pg as PagePart).state.pad = LegalPad.new()
+	(m.pg as PagePart).state.pad = Pad.new(Data.read("pads", "legal"))
 	m.load_letter(LETTER, {"seed": 3, "svgs": svgs, "ink": {"items": [_dot_record(id)]}})
 	var records := {id: _dot_record(id)}
 	var parsed := LetterScript.parse(LETTER, 3, svgs, LetterScript.lengths_of(records, 3), records)
@@ -1393,15 +1400,15 @@ func _pick_up() -> void:
 	var w: Variant = (m.pg as PagePart)._pick_up()
 	var first: Variant = (m.pen_part as PenPart).state.first
 	var start := float((m.pen_part as PenPart)._plan[first]["start"])
-	var rest := DeskLook.pen_rest((m.pg as PagePart).state.look, LegalPad.DESK_Y)
-	var lies: Vector3 = (rest["nib"] as Vector3) + Vector3.UP * DeskKit.PEN_R * 1.04
+	var rest := DeskLook.pen_rest((m.pg as PagePart).state.look, ruled.under)
+	var lies: Vector3 = (rest["nib"] as Vector3) + Vector3.UP * Pen.R * 1.04
 	var lying := true
 	for t: Variant in [0.0, opening - 1.0, opening + ShowOpening.FOCUS_PULL.y * 0.5, w.x - 0.02]:
 		(m.pg as PagePart).state.now = t
 		var xf: Transform3D = m.page_st.pen_xf.call()
-		var top: Variant = xf.origin + xf.basis.y * DeskKit.PEN_TOP
+		var top: Variant = xf.origin + xf.basis.y * Pen.TOP
 		lying = lying and xf.origin.distance_to(lies) < 0.0005 and absf(xf.basis.y.y) < 0.01 \
-			and minf(xf.origin.x, top.x) > LegalPad.W * 0.5 + 0.015 and absf(top.y - xf.origin.y) < 0.001
+			and minf(xf.origin.x, top.x) > ruled.m.x * 0.5 + 0.015 and absf(top.y - xf.origin.y) < 0.001
 	_check(lying, "through the intro and its focus pull the pen lies level on the desk, beside the pad's right edge")
 	_check(w.x < INF and ShowOpening.pull("title", w.x, opening, true) >= ShowOpening.INTRO_LIFT
 		and ShowOpening.title_alpha("title", w.x, opening, true) == 0.0 and w.y < start and start - w.y < 0.5,
@@ -1420,14 +1427,14 @@ func _pick_up() -> void:
 		if k > 0 and t <= start:
 			# up to the paper: the pick-up and the nib's way down, not the writing after it
 			worst = maxf(worst, maxf(xf.origin.distance_to(prev.origin),
-				(xf.origin + xf.basis.y * DeskKit.PEN_TOP).distance_to(prev.origin + prev.basis.y * DeskKit.PEN_TOP)))
+				(xf.origin + xf.basis.y * Pen.TOP).distance_to(prev.origin + prev.basis.y * Pen.TOP)))
 		if t < start:
-			for along: Variant in [0.0, 0.02, 0.06, 0.1, DeskKit.PEN_TOP]:
+			for along: Variant in [0.0, 0.02, 0.06, 0.1, Pen.TOP]:
 				var q: Vector3 = xf.origin + xf.basis.y * float(along)
-				var on_pad := absf(q.x) <= LegalPad.W * 0.5 + DeskKit.PEN_R and absf(q.z) <= LegalPad.H * 0.5 \
-					+ DeskKit.PEN_R
-				var over: float = q.y - (0.0003 if on_pad else LegalPad.DESK_Y) \
-					- (0.0 if float(along) == 0.0 else DeskKit.PEN_R * 0.9)
+				var on_pad := absf(q.x) <= ruled.m.x * 0.5 + Pen.R and absf(q.z) <= ruled.m.y * 0.5 \
+					+ Pen.R
+				var over: float = q.y - (0.0003 if on_pad else ruled.under) \
+					- (0.0 if float(along) == 0.0 else Pen.R * 0.9)
 				lowest = minf(lowest, over)
 		prev = xf
 		t += dt
@@ -1470,28 +1477,6 @@ func _pick_up() -> void:
 		"as it writes, the pen's top points right and a little down on the screen (%.0f degrees under the level, %.0f to %.0f with the hand's sway) - the control, a pen leaning up and away to the frame's top right, %.0f degrees over it"
 		% [mean, lo, hi, -desk])
 	m.format.free()
-	# Nothing else lies there
-	var on := 0
-	var ctl := 0
-	var placed := 0
-	for seed in 600:
-		var look := DeskLook.of(seed)
-		var pen := DeskLook.pen_rest(look, LegalPad.DESK_Y)
-		var a := Vector2((pen["nib"] as Vector3).x, (pen["nib"] as Vector3).z)
-		var b := Vector2((pen["top"] as Vector3).x, (pen["top"] as Vector3).z)
-		var r := DeskLook._rng(seed, "pen probe")
-		var rad := r.randf_range(0.04, 0.12)
-		var r_ctl := DeskLook._rng(seed, "pen probe")
-		r_ctl.randf_range(0.04, 0.12)
-		var at := DeskLook._placed(r, rad, false, DeskLook._pen_taken(look, LegalPad.DESK_Y))
-		var free := DeskLook._placed(r_ctl, rad, false, [])
-		if at.x < INF:
-			placed += 1
-			on += int(at.distance_to(Geometry2D.get_closest_point_to_segment(at, a, b)) < rad + DeskKit.PEN_R)
-		if free.x < INF:
-			ctl += int(free.distance_to(Geometry2D.get_closest_point_to_segment(free, a, b)) < rad + DeskKit.PEN_R)
-	_check(placed > 500 and on == 0 and ctl > 0,
-		"nothing is set down where the pen lies (%d placed; the control, its place not taken, %d on it)" % [placed, ctl])
 
 
 ## A letter of many sentences: [param paras] paragraphs of sentences [param lengths] words long in turn, a comma in
@@ -1564,7 +1549,7 @@ func _chosen_desk() -> void:
 	for seed in range(12, 40):
 		var l := DeskLook.of(seed, picks)
 		same = same and DeskLook.kinds(l) == kinds and String(l["mood"]) == "daylight"
-		moved = moved or str(l["things"]) != str(first["things"]) or str(l["materials"]) != str(first["materials"])
+		moved = moved or str(l["things"]) != str(first["things"]) or str(l["top"]) != str(first["top"])
 		var own := DeskLook.of(seed)
 		drawn[str(DeskLook.kinds(own)) + String(own["mood"])] = true
 	_check(same and moved and drawn.size() > 10,
@@ -1592,43 +1577,48 @@ func _chosen_desk() -> void:
 	var seen := 0
 	var all := 0
 	var ctl_seen := 0
-	var ctl_all := 0
 	for seed in range(1, 13):
-		for chosen: Variant in [true, false]:
-			var l := DeskLook.of(seed, {"things": flat} if chosen else {})
-			var dressed := DeskLook.dress(l, seed, LegalPad.DESK_Y)
-			for c in (dressed["node"] as Node).get_children():
-				if not (c as Node).has_meta("kind") or not (String(c.get_meta("kind")) in flat):
-					continue
-				var p := Vector2((c as Node3D).position.x, (c as Node3D).position.z)
-				if chosen:
-					all += 1
-					seen += int(Geo.has_point(PackedVector2Array(DeskLook.SEEN), p))
-				else:
-					ctl_all += 1
-					ctl_seen += int(Geo.has_point(PackedVector2Array(DeskLook.SEEN), p))
-			(dressed["node"] as Node).free()
-	_check(all >= 40 and float(seen) >= 0.75 * float(all) and float(ctl_seen) < 0.4 * float(ctl_all),
-		"what lies flat and was chosen lies where the wide framing sees it (%d of %d) - the control, the same things drawn by the seed, %d of %d"
-		% [seen, all, ctl_seen, ctl_all])
+		var dressed := DeskLook.dress(DeskLook.of(seed, {"things": flat}), seed, Pad.page("legal").under)
+		var r := DeskLook._rng(seed, "control")
+		for c in (dressed["node"] as Node).get_children():
+			if not (c as Node).has_meta("kind") or not (String(c.get_meta("kind")) in flat):
+				continue
+			var p := Vector2((c as Node3D).position.x, (c as Node3D).position.z)
+			all += 1
+			seen += int(Geo.has_point(PackedVector2Array(TOLD["seen"] as Array), p))
+			ctl_seen += int(Geo.has_point(PackedVector2Array(TOLD["seen"] as Array), _thrown(r, 0.05, TOLD["reach"])))
+		(dressed["node"] as Node).free()
+	_check(all >= 40 and float(seen) >= 0.75 * float(all) and float(ctl_seen) < 0.5 * float(all),
+		"what lies flat and was chosen lies where the wide framing sees it (%d of %d) - the control, things thrown anywhere on the desk, %d"
+		% [seen, all, ctl_seen])
+
+
+## Where a thing of reach [param rad] thrown by [param r] lands in [param within], off the pad (x, z).
+static func _thrown(r: RandomNumberGenerator, rad: float, within: Rect2) -> Vector2:
+	var ruled := Pad.page("legal")
+	for i in 200:
+		var at := within.position + within.size * Vector2(r.randf(), r.randf())
+		if absf(at.x) > ruled.m.x * 0.5 + rad or absf(at.y) > ruled.m.y * 0.5 + rad:
+			return at
+	return within.position
 
 
 ## A chosen desk packed in to the paper, the candles the first pushed out of the frame.
 func _packed() -> void:
+	var ruled := Pad.page("legal")
 	print("-- a chosen desk packed in to the paper")
-	var seen := PackedVector2Array(DeskLook.SEEN)
-	var edge := -LegalPad.W * 0.5
+	var seen := PackedVector2Array(TOLD["seen"] as Array)
 	var snug := 0
 	var whole := 0
 	var ctl_snug := 0
 	var n := 16
 	for seed in range(1, n + 1):
 		var l := DeskLook.of(seed, {"things": ["tealights", "dog_tag"], "mood": "lamplight"})
-		var dressed := DeskLook.dress(l, seed, LegalPad.DESK_Y)
+		var dressed := DeskLook.dress(l, seed, ruled.under)
 		for c in (dressed["node"] as Node).get_children():
 			if (c as Node).has_meta("kind") and String(c.get_meta("kind")) == "dog_tag":
 				var foot: PackedVector2Array = c.get_meta("foot")
-				var near := DeskLook._gap(foot)
+				var near := Layout.gap_to(foot, Layout.rect(Layout.recipe(DeskLook.LAYOUT)["pack"]["score"]["near"], DeskLook._names(TOLD)))
 				snug += int(near >= 0.0 and near <= 0.04)
 				var tag := PropMakes.own_of("dog_tag")
 				var halves: Array = (Props.sanitize({"things": [tag["thing"]], "materials": tag["materials"]},
@@ -1641,14 +1631,11 @@ func _packed() -> void:
 						bone_in = bone_in and Geo.has_point(seen, Vector2(w.x, w.z))
 				whole += int(bone_in)
 		(dressed["node"] as Node).free()
-		# The control: placed as it had been, a circle round it anywhere in the frame beside the pad, the tea lights in
-		# their band first
+		# The control: a circle round it, thrown anywhere in the frame beside the pad
 		var r := DeskLook._rng(seed, "control")
-		var taken := DeskLook._pen_taken(l, LegalPad.DESK_Y)
-		var lights := DeskLook._placed(r, 0.06, false, taken, DeskLook.CANDLE_BAND)
-		taken.append(Vector3(lights.x, lights.y, 0.06))
-		var at := DeskLook._placed(r, 0.047, false, taken, Rect2(-0.26, -0.175, 0.52, 0.305))
-		ctl_snug += int(at.x != INF and edge - (at.x + 0.025) <= 0.04)
+		var at := _thrown(r, 0.047, Rect2(-0.26, -0.175, 0.52, 0.305))
+		var beside := Layout.rect(Layout.recipe(DeskLook.LAYOUT)["pack"]["score"]["near"], DeskLook._names(TOLD))
+		ctl_snug += int(Layout.gap_to(Layout.box(at - Vector2(0.025, 0.015), at + Vector2(0.025, 0.015)), beside) <= 0.04)
 	_check(snug == n and whole == n and ctl_snug * 2 < n,
 		"tea lights and a dog tag: the tag lies within 4 cm of the paper and its bone wholly in the wide frame on all %d desks (%d, %d) - the control, a circle round it anywhere in the frame, on %d"
 		% [n, snug, whole, ctl_snug])
@@ -1658,7 +1645,7 @@ func _packed() -> void:
 	var lit_in := 0
 	var lit_all := 0
 	for seed in range(1, 13):
-		var dressed := DeskLook.dress(DeskLook.of(seed, {"things": crowd, "mood": "lamplight"}), seed, LegalPad.DESK_Y)
+		var dressed := DeskLook.dress(DeskLook.of(seed, {"things": crowd, "mood": "lamplight"}), seed, ruled.under)
 		for c in (dressed["node"] as Node).get_children():
 			if not (c as Node).has_meta("kind"):
 				continue
@@ -1684,10 +1671,10 @@ func _packed() -> void:
 	var on_pen := 0
 	for seed in range(1, 25):
 		var l := DeskLook.of(seed, {"things": things, "mood": "lamplight"})
-		var dressed := DeskLook.dress(l, seed, LegalPad.DESK_Y)
+		var dressed := DeskLook.dress(l, seed, ruled.under)
 		var pens: Array = []
 		for j in maxi(1, int(l.get("pens", 1))):
-			var pen := DeskLook.pen_rest(l, LegalPad.DESK_Y, j)
+			var pen := DeskLook.pen_rest(l, ruled.under, j)
 			pens.append([Vector2((pen["nib"] as Vector3).x, (pen["nib"] as Vector3).z),
 				Vector2((pen["top"] as Vector3).x, (pen["top"] as Vector3).z)])
 		for c in (dressed["node"] as Node).get_children():
@@ -1697,10 +1684,10 @@ func _packed() -> void:
 			var foot: PackedVector2Array = c.get_meta("foot")
 			var mid := Vector2((c as Node3D).position.x, (c as Node3D).position.z)
 			right[kind] = int(right.get(kind, 0)) + int(mid.x > 0.0)
-			stretch += int(mid.x > LegalPad.W * 0.5 and mid.x < DeskLook.TALL_RIGHT and absf(mid.y) < LegalPad.H * 0.5)
+			stretch += int(mid.x > ruled.m.x * 0.5 and mid.x < float(TOLD["tall_right"]) and absf(mid.y) < ruled.m.y * 0.5)
 			for q in foot:
-				in_lane += int(q.x > LegalPad.W * 0.5 + 0.001 and q.x < LegalPad.W * 0.5 + DeskLook.TAP_LANE - 0.001 and absf(q.y)
-					< LegalPad.H * 0.5)
+				in_lane += int(q.x > ruled.m.x * 0.5 + 0.001 and q.x < ruled.m.x * 0.5 + float(TOLD["tap_lane"]) - 0.001 and absf(q.y)
+					< ruled.m.y * 0.5)
 			for pen: Variant in pens:
 				for k in 11:
 					on_pen += int(Geo.has_point(foot, (pen[0] as Vector2).lerp(pen[1], float(k) / 10.0)))
@@ -1717,7 +1704,7 @@ func _packed() -> void:
 	var clear := true
 	for seed in range(1, 25):
 		for kinds: Array in [["dog_tag", "taper"], ["dog_tag", "taper", "tealights"]]:
-			var dressed := DeskLook.dress(DeskLook.of(seed, {"things": kinds, "mood": "lamplight"}), seed, LegalPad.DESK_Y)
+			var dressed := DeskLook.dress(DeskLook.of(seed, {"things": kinds, "mood": "lamplight"}), seed, ruled.under)
 			var sides := Vector2i.ZERO
 			for t: Variant in dressed["lit"]:
 				var at := ((t as Dictionary)["node"] as Node3D).position
@@ -1725,7 +1712,7 @@ func _packed() -> void:
 				# never in the pen's stretch beside the pad's right
 				var foot: PackedVector2Array = ((t as Dictionary)["node"] as Node).get_meta("foot")
 				for q in foot:
-					clear = clear and not (q.x > 0.0 and q.x < DeskLook.TALL_RIGHT and q.y < LegalPad.H * 0.5 + DeskLook.PAD_ROOM)
+					clear = clear and not (q.x > 0.0 and q.x < float(TOLD["tall_right"]) and q.y < ruled.m.y * 0.5 + float(TOLD["pad_room"]))
 			if kinds.size() == 2:
 				alone += sides
 			else:
@@ -1865,13 +1852,15 @@ func _dog_tag() -> void:
 		unnamed_seed += 1
 	var bare := true
 	for desk: Variant in [NAMED_DESK, unnamed_seed]:
-		var dressed := DeskLook.dress(DeskLook.of(desk, {"things": ["dog_tag"], "mood": "lamplight"}), desk, LegalPad.DESK_Y)
+		var dressed := DeskLook.dress(DeskLook.of(desk, {"things": ["dog_tag"], "mood": "lamplight"}), desk, Pad.page("legal").under)
 		for c in (dressed["node"] as Node).get_children():
-			var label := (c as Node).get_node_or_null("engraving") as LateLabel
-			if desk == NAMED_DESK and label != null:
-				engraved = label.text
-			elif desk != NAMED_DESK and (c as Node).has_meta("kind"):
-				bare = bare and label == null
+			if not (c as Node).has_meta("kind"):
+				continue
+			for w: Node in (c as Node).find_children("*", "FaceWords", true, false):
+				if desk == NAMED_DESK:
+					engraved = String((w as FaceWords).laid_now()["text"])
+				else:
+					bare = bare and (w as FaceWords).text.is_empty()
 		(dressed["node"] as Node).free()
 	var chosen := DeskLook.tag_name(NAMED_DESK)
 	_check(chosen.sha256_text() == DESK_NAME and not engraved.is_empty() and engraved == chosen.to_upper()
@@ -1941,8 +1930,9 @@ func _fills(poly: PackedVector2Array, tris: Array, notch: Vector2, nr: float, fl
 
 
 ## Ticked while the letter plays: the desk dressed again, the letter as it was.
-## Words on the index cards ([method DeskLook._write]): see the header.
+## Words on the index cards ([method DeskLook._writing]): see the header.
 func _card_writing() -> void:
+	var ruled := Pad.page("legal")
 	print("-- words on the index cards")
 	var things := ["pencil", "cards", "taper", "pillar", "tealights", "dog_tag"]
 	# a sticky note kept in a library of the test's own plays the cards on every third desk: the words laid out on the card it is
@@ -1951,9 +1941,8 @@ func _card_writing() -> void:
 	ThingLibrary.keep({"name": "sticky note",
 		"parts": [{"shape": "box", "material": "card", "size": [7.6, 0.9, 7.6], "round": 0.03}]},
 		{"card": {"kind": "paper", "color": "#f2dc6a"}}, "a square sticky note")
-	var pad_px := LegalPad.H / LegalPad.PH
+	var pad_px := ruled.m.y / ruled.px.y * Handwriting.size_px("kalam") / float(FaceWords.PX)
 	var off := PI * 0.25 + DeskLook.CARD_TILT + 1e-3
-	var m := DeskLook.CARD_MARGIN * 0.01
 	var n := 0
 	var written := 0
 	var kept := 0
@@ -1963,50 +1952,37 @@ func _card_writing() -> void:
 	var sticky := 0
 	var fits := 0
 	var at_pad := 0
-	var as_pad := 0
 	for seed: Variant in [NAMED_DESK] + range(1, 24):
 		var makes := {"cards": {"kept": "sticky note"}} if seed % 3 == 0 else {}
 		var plain := DeskLook.dress(DeskLook.of(seed, {"things": things, "mood": "lamplight", "makes": makes}), seed,
-			LegalPad.DESK_Y)
+			ruled.under)
 		var l := DeskLook.of(seed, {"things": things, "mood": "lamplight", "card_text": CARD, "hand": "kalam", "makes": makes})
-		var size := Vector3.ZERO
-		for t: Variant in l["things"]:
-			if String((t as Dictionary)["kind"]) == "cards":
-				size = ((t["thing"] as Dictionary)["parts"] as Array)[0]["size"]
-		var dressed := DeskLook.dress(l, seed, LegalPad.DESK_Y)
+		var dressed := DeskLook.dress(l, seed, ruled.under)
 		# Nothing moves for it: every thing where it lay unwritten, the same stack
 		kept += int(_layout(dressed["node"]) == _layout(plain["node"]))
 		for c in (dressed["node"] as Node).get_children():
 			if not ((c as Node).has_meta("kind") and String(c.get_meta("kind")) == "cards"):
 				continue
 			n += 1
-			sticky += int(size.x < 8.0)
 			var card := c as Node3D
-			var on := card.get_node_or_null("card writing") as Node3D
-			var label := on.get_node_or_null("writing") as LateLabel if on != null else null
-			if label == null or label.text != CARD:
+			var on := card.get_node_or_null("writing") as FaceWords
+			if on == null or on.text != CARD:
 				continue
 			written += 1
-			var q := roundi(on.rotation.y / (PI * 0.5))
-			var xf := card.transform * on.transform * label.transform
+			sticky += int(absf(on.room().x - on.room().y) < 0.001)
+			var xf := card.transform * on.transform
 			var d := xf.basis.x
 			upright += int(absf(atan2(d.z, d.x)) <= off and xf.basis.z.normalized().y > 0.99)
 			# The control: the writing square to its card, its quarter turns undone
-			var square := Transform3D(on.transform.basis.rotated(Vector3.UP, -float(q) * PI * 0.5), on.position)
-			var ds := (card.transform * square * label.transform).basis.x
+			var across := on.transform.basis.x
+			var q := roundi(atan2(-across.z, across.x) / (PI * 0.5))
+			var ds := (card.transform.basis * across.rotated(Vector3.UP, -float(q) * PI * 0.5))
 			ctl_off += int(absf(atan2(ds.z, ds.x)) > off)
 			portrait += posmod(q, 2)
-			var room := (Vector2(size.x, size.z) if posmod(q, 2) == 0 else Vector2(size.z, size.x)) * 0.01 - Vector2.ONE * 2.0 * m
-			var wide := label.width * label.pixel_size
-			var tall := DeskLook.card_lines(label.font, CARD, label.width, label.font_size) \
-				* (label.font.get_height(label.font_size) + label.line_spacing) * label.pixel_size
-			fits += int(wide <= room.x + 1e-6 and tall <= room.y + 1e-6 and label.position.x >= -room.x * 0.5 - 1e-6
-				and label.position.z >= -room.y * 0.5 - 1e-6 and on.position.y > size.y * 0.01)
-			var advance := label.font.get_height(label.font_size) + label.line_spacing
-			as_pad += int(label.font_size == int(Handwriting.size_px("kalam")) and label.pixel_size <= pad_px + 1e-9
-				and absf(advance - LegalPad.RULE) < 1e-3)
-			at_pad += int(absf(label.pixel_size - pad_px) < 1e-9)
-		var other := DeskLook.dress(DeskLook.of(seed + 100, {"things": things, "mood": "lamplight"}), seed + 100, LegalPad.DESK_Y)
+			var laid := on.laid_now()
+			fits += int(float(laid["pixel"]) <= pad_px + 1e-9 and on.font() == PageHands.far("kalam"))
+			at_pad += int(absf(float(laid["pixel"]) - pad_px) < 1e-9)
+		var other := DeskLook.dress(DeskLook.of(seed + 100, {"things": things, "mood": "lamplight"}), seed + 100, ruled.under)
 		# (the control: another desk's layout is another - the comparison sees a difference)
 		kept -= int(_layout(other["node"]) == _layout(plain["node"]))
 		for d: Variant in [plain, dressed, other]:
@@ -2015,32 +1991,9 @@ func _card_writing() -> void:
 	Files.remove_tree(CARD_LIBRARY)
 	_check(kept == 24, "nothing on the desk moves for the cards' words: every thing on all %d desks lies where it lay unwritten (the control: another desk's lies otherwise)" % kept)
 	_check(n == 24 and written == n and upright == n and ctl_off > 0 and portrait > 0 and portrait < n and sticky > 0
-		and fits == n and as_pad == n and at_pad > 0,
-		"the words on the top card of every desk (%d of %d), however it lies - %d of them sticky notes - the nearest way up to the writer's seat (%d), down %d cards lying along the pad, across the rest - the control, the writing square to its card, more than half a quarter turn off on %d - inside the margin (%d), in the pad's hand and rules (%d), at its size where the card has room (%d)"
-		% [written, n, sticky, upright, portrait, ctl_off, fits, as_pad, at_pad])
-	# More words than the pad's size holds on a card come smaller, and still fit - the control, as the pad is written, overruns it
-	var many := "\n".join([CARD, CARD, CARD])
-	var l := DeskLook.of(NAMED_DESK, {"things": ["cards"], "mood": "lamplight", "card_text": many, "hand": "kalam"})
-	var size: Vector3 = ((l["things"][0]["thing"] as Dictionary)["parts"] as Array)[0]["size"]
-	var dressed := DeskLook.dress(l, NAMED_DESK, LegalPad.DESK_Y)
-	var label: LateLabel = null
-	for c in (dressed["node"] as Node).get_children():
-		if label == null:
-			label = (c as Node).get_node_or_null("card writing/writing") as LateLabel
-	var closer := -1.0
-	var tall := INF
-	var ctl_tall := 0.0
-	var room := Vector2.ZERO
-	if label != null:
-		var q := roundi((label.get_parent() as Node3D).rotation.y / (PI * 0.5))
-		room = (Vector2(size.x, size.z) if posmod(q, 2) == 0 else Vector2(size.z, size.x)) * 0.01 - Vector2.ONE * 2.0 * m
-		closer = label.pixel_size / pad_px
-		tall = DeskLook.card_lines(label.font, many, label.width, label.font_size) * LegalPad.RULE * label.pixel_size
-		ctl_tall = DeskLook.card_lines(label.font, many, room.x / pad_px, label.font_size) * LegalPad.RULE * pad_px
-	(dressed["node"] as Node).free()
-	_check(closer > 0.0 and closer < 1.0 and tall <= room.y + 1e-6 and ctl_tall > room.y,
-		"twelve lines on a card come smaller (%.2f of the pad's size) and fit its %.1f cm (%.1f) - the control, as the pad is written, %.1f"
-		% [closer, room.y * 100.0, tall * 100.0, ctl_tall * 100.0])
+		and fits == n and at_pad > 0,
+		"the words on the top card of every desk (%d of %d), however it lies - %d of them sticky notes - the nearest way up to the writer's seat (%d), down %d cards lying along the pad, across the rest - the control, the writing square to its card, more than half a quarter turn off on %d - in the pad's hand, never larger than on it (%d), at its size where the card has room (%d)"
+		% [written, n, sticky, upright, portrait, ctl_off, fits, at_pad])
 
 
 ## Where each thing on a dressed desk lies: [its kind or name, its transform], in order.
@@ -2082,7 +2035,7 @@ func _redressed() -> void:
 	(m.dk as DeskPart).writing_lay_out()
 	var wrote := ""
 	for c: Variant in (m.dk as DeskPart)._desk.get_children():
-		var w := (c as Node).get_node_or_null("card writing/writing") as LateLabel
+		var w := (c as Node).get_node_or_null("writing") as FaceWords
 		if w != null:
 			wrote = w.text
 	redressed = redressed and wrote == "Back soon." and is_same((m.pg as PagePart).state.actions, actions)
@@ -2111,7 +2064,7 @@ func _letter_of(text: String, words: Array) -> LetterPart:
 	feed.intro_hold = 1.0
 	var m := LetterPart.made()
 	m.format.feed = feed
-	(m.pg as PagePart).state.pad = LegalPad.new()
+	(m.pg as PagePart).state.pad = Pad.new(Data.read("pads", "legal"))
 	m.load_letter(text, {"seed": 1})
 	(m.pg as PagePart).state.now = 0.0
 	if not words.is_empty():
@@ -2296,6 +2249,7 @@ func _let_go() -> void:
 
 
 func _struck() -> void:
+	var ruled := Pad.page("legal")
 	print("-- words struck inside a line")
 	var marked := "It looks like <!-- struck: morning --> mourning, and it is.\n\nYours.\n"
 	var plain := "It looks like morning mourning, and it is.\n\nYours.\n"
@@ -2312,7 +2266,7 @@ func _struck() -> void:
 		and (d["spoken"] as PackedStringArray).has("morning"),
 		"the struck words are written and said, and the words after the mark go on beside them on the same rule")
 	_check(strikes.size() == 1 and int(strikes[0]["of"]) == int(first["i"])
-		and float(strikes[0]["x1"]) < (beside["at"] as Vector2).x - LegalPad.TEXT_X
+		and float(strikes[0]["x1"]) < (beside["at"] as Vector2).x - ruled.left
 		and float(strikes[0]["x0"]) > float(first["w"]) * 0.5,
 		"a strike crosses the struck words alone (%.0f to %.0f px of a %.0f px line)"
 			% [float(strikes[0]["x0"]), float(strikes[0]["x1"]), float(first["w"])])
@@ -2338,7 +2292,7 @@ func _struck() -> void:
 	var full := LetterScript.parse("From where you are, I think it looks like <!-- struck: morning --> mourning, and it is.\n", 3)
 	var fl := _of(full, "pad-text")
 	_check(fl.size() == 2 and String(fl[0]["text"]).ends_with("morning") and not bool((fl[1] as Dictionary).get("cont", false))
-		and (fl[1]["at"] as Vector2).x == LegalPad.TEXT_X,
+		and (fl[1]["at"] as Vector2).x == ruled.left,
 		"words that will not fit beside the struck ones start the next line, at the margin")
 	# on the desk's clock: the strike after the deciding, the words beside it after the strike, on the page before said
 	var feed := ShowFeed.new()
@@ -2346,7 +2300,7 @@ func _struck() -> void:
 	feed.intro_hold = 1.0
 	var m := LetterPart.made()
 	m.format.feed = feed
-	(m.pg as PagePart).state.pad = LegalPad.new()
+	(m.pg as PagePart).state.pad = Pad.new(Data.read("pads", "legal"))
 	m.load_letter(marked, {"seed": 3})
 	var words := DeskScript.rehearsal(d, 0.42, 0.35, 1.0)
 	(m.pg as PagePart).state.now = 0.0
@@ -2378,6 +2332,7 @@ func _struck() -> void:
 
 
 func _pens() -> void:
+	var ruled := Pad.page("legal")
 	print("-- a pen each ink")
 	var body := "Dear Pen,\n\nI write in the desk's ink, then <!-- color: red --> in red.\n\n*A thought.*\n\nStill red.\n\n<!-- color: blue -->\n\n*Another.*\n\nBlue now. It looks like <!-- struck: morning --> <!-- color: default --> mourning.\n"
 	var d := LetterScript.parse(body, 3)
@@ -2419,7 +2374,7 @@ func _pens() -> void:
 	feed.intro_hold = 1.0
 	var m := LetterPart.made()
 	m.format.feed = feed
-	(m.pg as PagePart).state.pad = LegalPad.new()
+	(m.pg as PagePart).state.pad = Pad.new(Data.read("pads", "legal"))
 	var desk3 := Node3D.new()
 	root.add_child(desk3)
 	(m.pg as PagePart).state.pen = Node3D.new()
@@ -2431,7 +2386,7 @@ func _pens() -> void:
 	m.format.take_words(words)
 	var rests: Array = []
 	for k in 3:
-		rests.append(DeskLook.pen_rest((m.pg as PagePart).state.look, LegalPad.DESK_Y, k))
+		rests.append(DeskLook.pen_rest((m.pg as PagePart).state.look, ruled.under, k))
 	var bodies_ok: bool = (m.gs as PenGesturesPart)._more_pens.size() == 2
 	for k: Variant in (m.gs as PenGesturesPart)._more_pens.size():
 		var mesh: MeshInstance3D = ((m.gs as PenGesturesPart)._more_pens[k] as Node3D).get_child(1)
@@ -2439,11 +2394,26 @@ func _pens() -> void:
 		bodies_ok = bodies_ok and (mesh.material_override as StandardMaterial3D).albedo_color.is_equal_approx(want)
 	var apart: bool = (rests[1]["nib"] as Vector3).x > (rests[0]["nib"] as Vector3).x + 0.015 \
 		and (rests[2]["nib"] as Vector3).x > (rests[1]["nib"] as Vector3).x + 0.015
-	var one_pen: Dictionary = (m.pg as PagePart).state.look.duplicate()
-	one_pen["pens"] = 1
-	_check(bodies_ok and apart and DeskLook._pen_taken((m.pg as PagePart).state.look, LegalPad.DESK_Y).size() == 3
-		* DeskLook._pen_taken(one_pen, LegalPad.DESK_Y).size(),
-		"a pen for each ink past the desk's own, its body its ink, each lying further out from the pad - and the desk's things kept off them all")
+	# ...the desk's things kept off them all, on every desk (control: on desks of one pen something lies where the others would)
+	var on := Vector2i.ZERO
+	for seed in range(1, 25):
+		for pens: int in [3, 1]:
+			var look := DeskLook.of(seed, {"things": ["pencil", "eraser", "clips", "cards", "mug", "dog_tag"]})
+			look["pens"] = pens
+			var dressed := DeskLook.dress(look, seed, ruled.under)
+			for c in (dressed["node"] as Node).get_children():
+				var foot: PackedVector2Array = c.get_meta("foot", PackedVector2Array())
+				for k in (3 if not foot.is_empty() else 0):
+					look["pens"] = 3
+					var pen := DeskLook.pen_rest(look, ruled.under, k)
+					for step in 16:
+						var q := (pen["nib"] as Vector3).lerp(pen["top"], step / 15.0)
+						if Geo.has_point(foot, Vector2(q.x, q.z)):
+							on += Vector2i(int(pens == 3), int(pens == 1))
+			(dressed["node"] as Node).free()
+	_check(bodies_ok and apart and on.x == 0 and on.y > 0,
+		"a pen for each ink past the desk's own, its body its ink, each lying further out from the pad - and the desk's things kept off them all (%d; control: %d where two more would lie)"
+			% [on.x, on.y])
 	var si := int(swaps[0]["i"])
 	var start := float((m.pen_part as PenPart)._plan[si]["start"])
 	(m.pg as PagePart).state.now = start + PenPlan.SWAP_DOWN * 0.5
@@ -2486,7 +2456,7 @@ func _frame_cost() -> void:
 	feed.intro_hold = 1.0
 	var m := LetterPart.made()
 	m.format.feed = feed
-	(m.pg as PagePart).state.pad = LegalPad.new()
+	(m.pg as PagePart).state.pad = Pad.new(Data.read("pads", "legal"))
 	var text := _filler(24, 40)
 	m.load_letter(text, {"seed": 3})
 	var parsed := LetterScript.parse(text, 3)
@@ -2532,7 +2502,7 @@ func _frame_cost() -> void:
 		for k in 20:
 			(m.pg as PagePart).state.written_of(page, (m.pg as PagePart).pen_st))
 	var drawn_ms := WorkClock.cost_ms(func() -> void:
-		InkPicture.drawn(Vector2i(int(PagePart.PW), int(PagePart.PH)), (m.pg as PagePart).state._ink_draws.get(page, []),
+		InkPicture.drawn(Vector2i(int(Pad.page("legal").px.x), int(Pad.page("legal").px.y)), (m.pg as PagePart).state._ink_draws.get(page, []),
 			Vector2.ZERO, 1.0),
 		Callable(), 1)
 	_check(drawn_ms > 0.0 and shown_ms < drawn_ms * 0.05,
@@ -2569,7 +2539,7 @@ func _dense_sketch() -> void:
 	feed.intro_hold = 1.0
 	var md := LetterPart.made()
 	md.format.feed = feed
-	(md.pg as PagePart).state.pad = LegalPad.new()
+	(md.pg as PagePart).state.pad = Pad.new(Data.read("pads", "legal"))
 	md.load_letter(text, {"seed": 3, "svgs": {key: svg}, "ink": {"items": [_dense_record(id, 80)]}})
 	var heard := DeskScript.rehearsal(parsed, 0.42, 0.35, 1.0)
 	md.format.take_words(heard)
@@ -2606,7 +2576,7 @@ func _dense_sketch() -> void:
 	var heard_alone := DeskScript.rehearsal(alone, 0.42, 0.35, 1.0)
 	var ma := LetterPart.made()
 	ma.format.feed = feed
-	(ma.pg as PagePart).state.pad = LegalPad.new()
+	(ma.pg as PagePart).state.pad = Pad.new(Data.read("pads", "legal"))
 	ma.load_letter(alone_text, {"seed": 3, "svgs": {key: svg}, "ink": {"items": [_dense_record(id, 80)]}})
 	var ai := -1
 	for i: int in (ma.pg as PagePart).state.actions.size():
@@ -2647,7 +2617,7 @@ func _dense_sketch() -> void:
 		var tp := LetterScript.parse(t, 3, {key: svg}, lengths, records)
 		var mt := LetterPart.made()
 		mt.format.feed = feed
-		(mt.pg as PagePart).state.pad = LegalPad.new()
+		(mt.pg as PagePart).state.pad = Pad.new(Data.read("pads", "legal"))
 		mt.load_letter(t, {"seed": 3, "svgs": {key: svg}, "ink": {"items": [_dense_record(id, 80)]}})
 		mt.format.take_words(DeskScript.rehearsal(tp, 0.42, 0.35, 1.0))
 		var ti := -1

@@ -163,7 +163,7 @@ func _script() -> bool:
 
 
 func _prompts() -> bool:
-	var producer := String(TablePrompts.producer("Show", "a brief", 7, Fonts.FACES, TableLook.FRAMES, [], [], true)["prompt"])
+	var producer := String(TablePrompts.producer("Show", "a brief", 7, Fonts.FACES, TableLook.frames(), [], [], true)["prompt"])
 	_ok(producer.contains("AN EPISODE THAT DRAWS NO CARDS runs in BEATS") and producer.contains("\"beats\": [{")
 		and producer.contains("AN EPISODE THAT DRAWS CARDS has a SPREAD") and producer.contains("\"spread\": {"),
 		"the producer is not offered beats beside a spread")
@@ -173,7 +173,7 @@ func _prompts() -> bool:
 	_ok(producer.contains("what follows of cards is for an episode that draws them"),
 		"...the staging, deck and printing are not a carded episode's alone")
 	var three := TableProducer.new(_episode(16), {"deck": FixtureDeck.cards().slice(0, 3)})
-	var carded := String(TablePrompts.producer("Show", "a brief", 7, Fonts.FACES, TableLook.FRAMES, [],
+	var carded := String(TablePrompts.producer("Show", "a brief", 7, Fonts.FACES, TableLook.frames(), [],
 		FixtureDeck.cards().slice(0, 3), false, "", three._spread_most())["prompt"])
 	_ok(carded.contains("at most 3 either way") and not carded.contains("`source` \"none\""),
 		"the control: a show's own deck of three bounds its count at three, and no show is offered to draw from nowhere")

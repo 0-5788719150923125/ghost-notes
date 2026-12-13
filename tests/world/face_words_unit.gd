@@ -7,6 +7,11 @@ extends "res://tests/unit_ok_case.gd"
 ##   names one of the thing's materials (control: one that names none is dropped), an unknown hand dropped;
 ## - words are laid as large as fit: a long title allowed three lines is broken and stands larger than on one (control: allowed
 ##   one line it is not broken), a lower `fill` sets it smaller, and what is laid lies inside the face;
+## - a `tall` face sets no capital higher than it says (control: a smaller one asked is smaller); a `page`'s words start at its top
+##   left, a line too long wrapped once the words are small enough, a long note smaller still and whole inside the page, read
+##   back word for word (control: at the size asked it overruns it);
+## - words laid over a thing with no face lie flat on its top, in the room its quarter turn leaves them; a thing said words on
+##   some of its faces keeps the others' (control: a face given none says nothing);
 ## - a weight, a spacing or a family makes a font of its own (control: a hand with none is its file's font);
 ## - printed words are a label in the face's ink with its edge; a foil's are letters cut from its material, standing off the
 ##   face, the label under them showing only an edge (control: with no edge asked, a foil has no label);
@@ -26,6 +31,8 @@ func _init() -> void:
 	_hands()
 	_safe()
 	_laid()
+	_page()
+	_over()
 	_nodes()
 	_built()
 	_lettering()
@@ -102,6 +109,54 @@ func _laid() -> void:
 		"a lower fill sets the words smaller")
 	_ok(String(FaceWords.laid("A\nWritten\nBreak", f, face, 0.86, 1)["text"]) == "A\nWritten\nBreak",
 		"words written with a break keep theirs")
+
+
+func _page() -> void:
+	var f := FaceWords.font_of({"hand": "brush"})
+	var page := Vector2(0.127, 0.075)
+	var most := 0.004 / FaceWords.capital(f)
+	var free := FaceWords.laid("Ox", f, page, 0.86, 1)
+	var held := FaceWords.laid("Ox", f, page, 0.86, 1, 0.0, most)
+	_ok(is_equal_approx(float(held["pixel"]) * FaceWords.capital(f), 0.004) and float(free["pixel"]) > most * 2.0
+		and float(FaceWords.laid("Ox", f, page, 0.86, 1, 0.0, most * 0.5)["pixel"]) < most * 0.6,
+		"a capital stands no higher than asked (free, %.1f cm)" % (float(free["pixel"]) * FaceWords.capital(f) * 100.0))
+	var note := "Milk, eggs\nand bread"
+	var small := FaceWords.paged(note, f, page, 0.86, most)
+	_ok(String(small["text"]) == note and is_equal_approx(float(small["pixel"]), most)
+		and is_equal_approx((small["at"] as Vector2).x, -page.x * 0.43) and (small["at"] as Vector2).y > 0.0,
+		"a short note is written as it is at the size asked, from the top left (%s)" % str(small["at"]))
+	var long := "Remember the man at the corner who sold the two of us the same umbrella twice, and the rain."
+	var all := PackedStringArray()
+	for _i in 6:
+		all.append(long)
+	var l := FaceWords.paged("\n".join(all), f, page, 0.86, most)
+	var rows := String(l["text"]).split("\n")
+	var wide := 0.0
+	for row in rows:
+		wide = maxf(wide, f.get_string_size(row, HORIZONTAL_ALIGNMENT_LEFT, -1, FaceWords.PX).x)
+	var px := float(l["pixel"])
+	var high := f.get_height(FaceWords.PX) * float(rows.size())
+	_ok(rows.size() > 6 and px < most and wide * px <= page.x * 0.86 + 1e-6 and high * px <= page.y * 0.86 + 1e-6
+		and String(l["text"]).replace("\n", " ") == " ".join(all) and high * most > page.y,
+		"a long one is wrapped and smaller, whole inside the page (%d lines, %.2f of the size asked; at that size %.1f cm of %.1f)"
+			% [rows.size(), px / most, high * most * 100.0, page.y * 100.0])
+
+
+func _over() -> void:
+	var box := AABB(Vector3(0.1, 0.0, 0.2), Vector3(0.12, 0.01, 0.08))
+	var flat := FaceWords.over(box, {"text": "Ox"})
+	var turned := FaceWords.over(box, {"text": "Ox"}, PI * 0.5 + 0.02)
+	_ok(flat.position.is_equal_approx(Vector3(0.16, 0.01, 0.24)) and flat.basis.z.is_equal_approx(Vector3.UP)
+		and flat.room().is_equal_approx(Vector2(0.12, 0.08)) and turned.room().is_equal_approx(Vector2(0.08, 0.12))
+		and turned.basis.x.z < -0.99, "words over a thing lie flat on its top, in the room their quarter turn leaves them")
+	flat.free()
+	turned.free()
+	var thing := {"parts": [{"shape": "face", "name": "a", "text": "old"}, {"parts": [{"shape": "face", "name": "b", "text": "old"}]},
+		{"shape": "face", "name": "c", "text": "old"}]}
+	var parts: Array = FaceWords.worded(thing, {"a": "new"}, ["a", "b"])["parts"]
+	_ok(String(parts[0]["text"]) == "new" and not (parts[1]["parts"][0] as Dictionary).has("text")
+		and String(parts[2]["text"]) == "old" and String(thing["parts"][0]["text"]) == "old",
+		"a thing is said words on the faces named, one given none says nothing, and its others and its own copy keep theirs")
 
 
 func _nodes() -> void:

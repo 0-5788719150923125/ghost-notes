@@ -1,0 +1,3 @@
+{"label": "Laurel", "blurb": "a laurel of paired leaves running round the card's edge", "runs_on": "edge",
+	"runs": [{"draw": "line", "wide": 1.4},
+		{"draw": "leaf", "every": 15, "side": "both", "lean": [0.8, 0.6], "size": [13, 5.5], "ink": 1.0}]}

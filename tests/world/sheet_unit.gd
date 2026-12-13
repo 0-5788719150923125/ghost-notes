@@ -6,6 +6,9 @@ extends "res://tests/unit_ok_case.gd"
 ## - the leaf, the flex and the thirds keep the paper's length at five turns, to a tenth of a millimeter (control: a bend
 ##   whose `at` is `1.5 * run` stretches it);
 ## - the leaf lies flat on its spine's right at turn 0 and on its left at turn 1 (control: at turn 0.5 it stands up);
+## - a book's leaf lies along its section's line ([method BookSection.line]) for a thin block, a thick one near its end and a leaf
+##   mid-turn, bowed, to a millionth of a page (control: its first arc left out, it strays); mirrored, its mesh is cut the other
+##   way round and its pictures read as they did (control: not mirrored);
 ## - the pad's page lies flat on the pad at turn 0; at turn 1 its foot is under the pad and nothing lies under the desk; at turn
 ##   0.2 its right corner is higher than its left (control: at turn 0 they are level);
 ## - refused, with why: a term past the longest, a term reading a step before, a term calling noise, nine arcs, an arc naming
@@ -43,6 +46,7 @@ func _initialize() -> void:
 	_ok(_stretch(stretched, 0.0, Vector2(0.15, 0.22)) > 0.01, "control: a bend whose `at` is 1.5 * run stretches it (%.3f m)"
 		% _stretch(stretched, 0.0, Vector2(0.15, 0.22)))
 	_leaf(bends["leaf"])
+	_bound(bends["bound_leaf"])
 	_pad(bends["pad_turn"])
 	_refusals(bends["leaf"])
 	var src := Sheet.source(bends["pad_turn"])
@@ -89,6 +93,39 @@ func _leaf(leaf: Dictionary) -> void:
 	_ok(far0.distance_to(Vector3(0.15, 0.0, 0.0)) < 1e-4 and far1.distance_to(Vector3(-0.15, 0.0, 0.0)) < 1e-4,
 		"the leaf's free edge lies on its spine's right at turn 0 and its left at turn 1 (%s, %s)" % [far0, far1])
 	_ok(mid.y > 0.05, "control: half over it stands up (%.3f m)" % mid.y)
+
+
+## A book's leaf against its section's line, and cut for a left page and a right.
+func _bound(leaf: Dictionary) -> void:
+	var worst := 0.0
+	var stray := 0.0
+	var past := 0.006
+	for c: Array in [[Vector2(0.012, 0.047), 0.0, 0.0], [Vector2(0.31, 0.02), 0.0, 0.0], [Vector2(0.1, 0.2), 0.4, 1.0], [Vector2(0.1, 0.2), 0.85, 0.25]]:
+		var thick: Vector2 = c[0]
+		var crest := BookSection.crest_of(thick.x, thick.y)
+		var left := BookSection.turned(BookSection.roll_of(thick.x, crest))
+		var roll := BookSection.roll_of(thick.y, crest).lerp(left, float(c[1]))
+		var told := {"leaves": roll.x, "rolls": roll.y, "near": roll.z, "rest": roll.w, "spine": 0.02, "bow": c[2], "past": past}
+		for k in 21:
+			var s := float(k) / 20.0
+			var line := (BookSection.line(s, roll, float(c[2])) - Vector2(past, 0.0)).rotated(PI * float(c[1])) + Vector2(0.0, 0.02)
+			var p := Sheet.at(leaf, Vector2(s, 0.5), float(c[1]), Vector2(1.0, 1.4), told)
+			worst = maxf(worst, Vector2(p.x, p.y).distance_to(line))
+			var q := Sheet.at(leaf, Vector2(s, 0.5), float(c[1]), Vector2(1.0, 1.4), told.merged({"near": 0.0}, true))
+			stray = maxf(stray, Vector2(q.x, q.y).distance_to(line))
+	_ok(worst < 1e-6 and stray > 0.01, "a book's leaf lies along its section's line (%.8f off; control, its first arc gone, %.3f)" % [worst, stray])
+	var cuts := PackedFloat32Array([0.0, 0.1, 0.3, 1.0])
+	var firsts: Array = []
+	for other: bool in [false, true]:
+		var sheet := Sheet.made(Vector2(1.0, 1.4), leaf, null, null, Color.WHITE, Sheet.THROUGH, 0.0, true)
+		if other:
+			Sheet.mirrored(sheet)
+		Sheet.cut(sheet, cuts, 2)
+		var arrays := sheet.mesh.surface_get_arrays(0)
+		var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+		firsts.append([snappedf(uv[0].x, 0.001), snappedf(uv[1].x, 0.001), snappedf(uv[2].x, 0.001), uv.size()])
+		sheet.free()
+	_ok(str(firsts) == str([[0.0, 0.1, 0.3, 12], [0.0, 0.7, 0.9, 12]]), "a sheet is cut where it is told from the edge its line starts at (%s)" % str(firsts))
 
 
 ## The pad's page at turn 0, 1 and 0.2, told where the pad is by its defaults.

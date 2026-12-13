@@ -19,8 +19,9 @@ class_name PenGesturesPart
 ## and a half under it, toward the right; or on the desk beside the pad, level with it), how long it takes to turn the pen
 ## over and back, how many taps, how high it lifts between them (m), and the pen's lean as it is held upside down (from
 ## the surface to the nib: up, right, toward the writer).
-const TAP_SPOTS := {"pad": Vector2(LegalPad.PW * 0.8, LegalPad.RULE * 1.5),
-	"desk": Vector2(LegalPad.PW + 110.0, LegalPad.RULE * 0.5)}
+static func tap_spots() -> Dictionary:
+	var on := Pad.page("legal")
+	return {"pad": Vector2(on.px.x * 0.8, on.rule * 1.5), "desk": Vector2(on.px.x + 110.0, on.rule * 0.5)}
 const TAP_FLIP := 0.55
 const TAP_N := 3
 const TAP_RISE := 0.016
@@ -89,8 +90,9 @@ func took_parts() -> void:
 
 
 ## The gestures of the page's actions as they are laid out, with [param points_at_lens] (`{after, span, linger}`) and the pens'
-## [param inks]: each tap placed by the line written last before it (on its page, [constant TAP_SPOTS]), each swap found.
+## [param inks]: each tap placed by the line written last before it (on its page, [method tap_spots]), each swap found.
 func take(points_at_lens: Array, inks: PackedStringArray) -> void:
+	var ruled := Pad.page("legal")
 	_lens_first = PackedInt32Array()
 	_lens_last = PackedInt32Array()
 	_lens_linger = PackedFloat64Array()
@@ -105,7 +107,7 @@ func take(points_at_lens: Array, inks: PackedStringArray) -> void:
 	_taps = PackedInt32Array()
 	_tap_spot = PackedVector2Array()
 	_tap_up = PackedFloat64Array()
-	var last_y := LegalPad.FIRST_RULE
+	var last_y := ruled.first
 	var last_page := 0
 	for i: int in page_st.actions.size():
 		var act: Dictionary = page_st.actions[i]
@@ -116,12 +118,12 @@ func take(points_at_lens: Array, inks: PackedStringArray) -> void:
 					last_page = int(act["page"])
 			"tap":
 				var target := String(act.get("target", "pad"))
-				var spot: Vector2 = TAP_SPOTS.get(target, TAP_SPOTS["pad"])
-				act["spot"] = Vector2(spot.x, clampf(last_y + spot.y, LegalPad.FIRST_RULE, LegalPad.PH - 60.0))
+				var spot: Vector2 = tap_spots().get(target, tap_spots()["pad"])
+				act["spot"] = Vector2(spot.x, clampf(last_y + spot.y, ruled.first, ruled.px.y - 60.0))
 				act["page"] = last_page
 				_taps.append(i)
 				_tap_spot.append(act["spot"])
-				_tap_up.append(LegalPad.DESK_Y if target == "desk" else 0.0)
+				_tap_up.append(ruled.under if target == "desk" else 0.0)
 			"swap":
 				_swaps.append(i)
 				_swap_from.append(int(act["from"]))
@@ -157,7 +159,7 @@ func lay_pens() -> void:
 
 func writing_action_point(a: Dictionary, first: bool) -> Vector2:
 	if String(a["kind"]) == "tap":
-		return a.get("spot", TAP_SPOTS["pad"])
+		return a.get("spot", tap_spots()["pad"])
 	if String(a["kind"]) == "swap":
 		var i := int(a.get("i", -1))
 		var acts := page_st.actions
@@ -260,7 +262,7 @@ func _tap_pose(_base: Transform3D) -> Pose:
 		var spot := page_st.world(_tap_spot[k], 0.0) + Vector3.UP * _tap_up[k]
 		var lean := TAP_LEAN.normalized()
 		var top := spot + Vector3.UP * h
-		return Pose.new(Pen.frame(top + lean * DeskKit.PEN_TOP, -lean), f * f * (3.0 - 2.0 * f))
+		return Pose.new(Pen.frame(top + lean * Pen.TOP, -lean), f * f * (3.0 - 2.0 * f))
 	return null
 
 

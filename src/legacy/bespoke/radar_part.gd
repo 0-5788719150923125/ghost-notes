@@ -6,13 +6,15 @@ class_name RadarPart
 ## up the clutter round him. A pure function of show time and the format's acts ([method Format.act_plan]): `ping` (`place`,
 ## `bearing`, `range`, `jump`), `moving` (`passing`, `leave`: seconds into it he sets off), `plane` and `gain` (`from`, `to`,
 ## `reach` and `turn`: seconds to the knob and to turn it). The format hands it the desk's seed and range rings ([method begin]),
-## what crosses overhead as it is heard ([method build]), and asks it the scope's state ([method radar_at]) to draw and the
-## knob's place ([method gain_at]); it draws its own glass ([method show], [method texture]) - the coordinates beside the blip
+## what crosses overhead as it is heard ([method build]), and asks it the scope's state ([method Swept.at]) to draw and the
+## knob's place ([method Swept.gain_at]); it draws its own glass ([method show], [method texture]) - the coordinates beside the blip
 ## drawn as written, for the format to hide ([method redactions]) - and plays its own sounds ([method sounds]).
 ##
 ## Test: tests/legacy/bespoke/dispatch_check.gd (the Dispatch desk's radar).
 
 const FIELDS := {
+	"sweeps": {"label": "Scope", "type": "ref", "to": "sweeps", "default": "radar",
+		"blurb": "What its sweep paints and how ([Swept])."},
 	"face": {"label": "Face", "type": "key", "default": "scope",
 		"blurb": "Which face of its thing its glass is (its make's `face`)."},
 	"ping_hold": {"label": "Ping held", "type": "seconds", "default": 12.0,
@@ -25,66 +27,12 @@ const FIELDS := {
 		"blurb": "The most the eye watches him walk to the ping where he arrives: a drive is a glance, never a stare."},
 	"role": {"label": "Role", "type": "ref", "to": "roles", "default": "radar",
 		"blurb": "What its thing plays in the set: where it is heard from ([method Format.where])."},
-	"sweep": {"label": "Sweep", "type": "seconds", "default": 2.5,
-		"blurb": "Seconds the sweep takes to go round once."},
-	"trail": {"label": "Trail", "type": "whole", "default": 6,
-		"blurb": "How many of the target's earlier paints fade behind him."},
-	"paint_jitter": {"label": "Paint jitter", "type": "number", "default": 0.006,
-		"blurb": "How far off where he is each paint lands, give or take (the scope's radius 1)."},
-	"rings": {"label": "Range rings", "type": "count", "default": 4.0,
-		"blurb": "The scope's range rings, its edge the last, where the format's words name none."},
-	"plane_pass": {"label": "Plane crossing", "type": "seconds", "max": 70.0, "default": 70.0,
-		"blurb": "Seconds an aircraft takes to drift from edge to edge."},
-	"plane_every": {"label": "Plane every", "type": "seconds", "max": 900.0, "default": 900.0,
-		"blurb": "Seconds between the aircraft that pass of their own accord (one somewhere in each stretch this long)."},
-	"plane_in": {"label": "Plane in", "type": "seconds", "default": 0.4,
-		"blurb": "Seconds after a `plane` act its aircraft comes over the glass's edge."},
-	"plane_off": {"label": "Plane off middle", "type": "number", "default": 0.45,
-		"blurb": "How far off the middle a `plane` act's aircraft's line may pass (the scope's radius 1), so it comes well in."},
-	"track_pace": {"label": "Track pace", "type": "number", "default": 0.018,
-		"blurb": "How far he goes on the scope a second of a walk given no numbers (its radius 1)."},
-	"walk_word": {"label": "Walk a word", "type": "seconds", "default": 0.42,
-		"blurb": "Seconds of walk each word said between a `moving` and its ping gives a place with no numbers."},
-	"step_least": {"label": "Least step", "type": "number", "default": 0.05,
-		"blurb": "The shortest step between two places with no numbers (the scope's radius 1)."},
-	"step_most": {"label": "Most step", "type": "number", "default": 0.4,
-		"blurb": "The longest step between two places with no numbers (the scope's radius 1)."},
-	"step_bare": {"label": "Bare step", "type": "number", "default": 0.13,
-		"blurb": "The step to a place with no numbers whose ping no `moving` set off for."},
-	"step_off": {"label": "Comma step", "type": "number", "default": 0.04,
-		"blurb": "How far a place's words after a comma put it off the place its head names."},
-	"turn_most": {"label": "Most turn", "type": "number", "default": 0.7,
-		"blurb": "How sharply a track laid out from words turns at each place, at most (radians)."},
-	"track_edge": {"label": "Track reach", "type": "number", "default": 0.82,
-		"blurb": "How far out a track laid out from words may reach (the scope's radius 1): made smaller to fit."},
 	"leg_most": {"label": "Longest leg", "type": "seconds", "default": 14.0,
 		"blurb": "The most seconds he walks to a ping no `moving` set off for."},
-	"clutter_most": {"label": "Most clutter", "type": "whole", "default": 40,
-		"blurb": "The most clutter blips the scope paints, with the gain at its most."},
-	"clutter_curve": {"label": "Clutter curve", "type": "number", "default": 1.25,
-		"blurb": "How sharply the clutter grows as the knob is turned up past its rest."},
-	"clutter_building": {"label": "Clutter building", "type": "pair", "default": [0.4, 0.18],
-		"blurb": "The building the clutter stands in round him, its width and depth (the scope's radius 1)."},
-	"clutter_near": {"label": "Clutter nearest", "type": "number", "default": 0.022,
-		"blurb": "How near him the nearest blip of clutter may stand."},
-	"clutter_moving": {"label": "Clutter moving", "type": "whole", "default": 4,
-		"blurb": "One blip in this many drifts as the rounds go by."},
-	"clutter_drift": {"label": "Clutter drift", "type": "number", "default": 0.012,
-		"blurb": "How far a drifting blip wanders."},
-	"clutter_fade": {"label": "Clutter fade", "type": "seconds", "default": 4.0,
-		"blurb": "Seconds a blip the knob no longer reaches takes to fade."},
-	"clutter_jitter": {"label": "Clutter jitter", "type": "number", "default": 0.004,
-		"blurb": "How far off where it stands each round paints a blip, give or take."},
-	"chair_gain": {"label": "Chair from", "type": "whole", "default": 9,
-		"blurb": "From this gain the scope paints whoever sits at the desk too, faint and unnamed."},
-	"chair_at": {"label": "Chair at", "type": "pair", "default": [0.0, 0.04],
-		"blurb": "Where the chair's own blip is on the scope, just off its middle."},
-	"gain_rest": {"label": "Gain at rest", "type": "whole", "default": 3,
-		"blurb": "Where the gain knob stands when the show begins: at or under it, no clutter."},
-	"gain_most": {"label": "Gain most", "type": "whole", "default": 10,
-		"blurb": "The knob's highest step: every blip of clutter painted."},
 	"echo_after": {"label": "Echo after", "type": "seconds", "default": 0.36,
 		"blurb": "Seconds after a ping's tone its echo is heard."},
+	"rings": {"label": "Range rings", "type": "count", "default": 4.0,
+		"blurb": "The scope's range rings, its edge the last, where the format's words name none."},
 }
 
 ## Its glass (px), its glow and its dark until [method set_ink] says otherwise, and the type it writes in.
@@ -112,16 +60,13 @@ const READOUT_FOOT := 0.8
 var _glass_m: ShaderMaterial = null
 var _font: Font
 var _scope: Faces.Shown
-var _shown := {}                # the radar drawn now ([method radar_at])
-var _seed := 1
-var _rings := 4.0
-var _clutter: Array = []        # where the clutter stands round him, nearest first ([method clutter_of])
-var _legs: Array = []           # the target's track: {i, place, from, to, t0 (he leaves), t1 (he arrives)}
+var _shown := {}                # the radar drawn now ([method Swept.at])
+var swept := Swept.new(Data.read("sweeps", FormatPart.default_of("radar", "sweeps")))
 var _leg_known := {}            # a bare ping's act -> the show time a plan first placed it
-var _overhead: Array = []       # what crosses overhead as it is heard: {t0, t1, closest}
 var _acts: Array = []
 var _t0 := PackedFloat32Array()
 var _sp := PackedFloat32Array()
+var _turn_of := {}              # a gain act -> its turn
 
 
 func mount(_st: SubViewport) -> void:
@@ -140,7 +85,7 @@ func set_ink(glow: Color) -> void:
 		_scope.fill({"ink": "#" + glow.to_html(), "glass": "#" + Glass.tinted(GLASS, GLOW, glow).to_html()})
 
 
-## Its glass drawn as [param st] ([method radar_at]) has it, only where that changed. The coordinates beside the blip and the
+## Its glass drawn as [param st] ([method Swept.at]) has it, only where that changed. The coordinates beside the blip and the
 ## readout of its place are laid out here, as what hides them reads where they are ([method redactions]).
 func show(st: Dictionary) -> void:
 	_shown = st
@@ -182,14 +127,13 @@ static func _lines(of: Array) -> Array:
 ## laid out again and every ping's leg forgotten.
 func begin(seed: int, rings := NAN) -> void:
 	reseed(seed)
-	_rings = rings if not is_nan(rings) else float(setting("rings"))
+	swept.rings = rings if not is_nan(rings) else float(setting("rings"))
 	_leg_known = {}
 
 
 ## The desk drawn again as number [param seed]: its clutter and its aircraft, never when anything happens.
 func reseed(seed: int) -> void:
-	_seed = seed
-	_clutter = clutter_of(seed)
+	swept.reseed(seed)
 
 
 ## The track made again from the format's acts as they are placed now ([method Format.act_plan]), at show time [param now] (a ping
@@ -200,133 +144,40 @@ func build(now: float, overhead: Array = []) -> void:
 	_acts = plan.get("acts", [])
 	_t0 = plan.get("t0", PackedFloat32Array())
 	_sp = plan.get("sp", PackedFloat32Array())
-	_overhead = overhead
-	_index()
-	_build_track(now)
-	_take_legs()
-
-
-## The acts, the legs and what crosses overhead as a frame reads them ([method build]): each act's kind, its length, a gain's
-## steps and its reach and turn; each leg's act, place, ends and times; each crossing's times.
-enum Act { OTHER, PLANE, GAIN }
-var _ix_kind := PackedByteArray()
-var _ix_len := PackedFloat64Array()
-var _ix_from := PackedInt32Array()
-var _ix_to := PackedInt32Array()
-var _ix_reach := PackedFloat64Array()
-var _ix_turn := PackedFloat64Array()
-var _lg_i := PackedInt32Array()
-var _lg_place := PackedStringArray()
-var _lg_from := PackedVector2Array()
-var _lg_to := PackedVector2Array()
-var _lg_t0 := PackedFloat64Array()
-var _lg_t1 := PackedFloat64Array()
-var _ov_t0 := PackedFloat64Array()
-var _ov_t1 := PackedFloat64Array()
-var _ov_closest := PackedFloat64Array()
-
-
-func _index() -> void:
-	var n := _acts.size()
-	_ix_kind.resize(n)
-	_ix_len.resize(n)
-	_ix_from.resize(n)
-	_ix_to.resize(n)
-	_ix_reach.resize(n)
-	_ix_turn.resize(n)
-	for i in n:
+	swept.turns.clear()
+	swept.crossings.clear()
+	swept.overhead.clear()
+	_turn_of.clear()
+	for i in _acts.size():
 		var a: Dictionary = _acts[i]
-		var kind := Act.OTHER
+		if _t0[i] == INF:
+			continue
 		match String(a["kind"]):
-			"plane": kind = Act.PLANE
-			"gain": kind = Act.GAIN
-		_ix_kind[i] = kind
-		_ix_len[i] = float(a.get("len", 0.0))
-		_ix_from[i] = int(a["from"]) if kind == Act.GAIN else 0
-		_ix_to[i] = int(a["to"]) if kind == Act.GAIN else 0
-		_ix_reach[i] = float(a.get("reach", 0.0)) if kind == Act.GAIN else 0.0
-		_ix_turn[i] = float(a.get("turn", 0.0)) if kind == Act.GAIN else 0.0
-	_ov_t0.clear()
-	_ov_t1.clear()
-	_ov_closest.clear()
-	for o: Variant in _overhead:
-		_ov_t0.append(float((o as Dictionary)["t0"]))
-		_ov_t1.append(float((o as Dictionary)["t1"]))
-		_ov_closest.append(float((o as Dictionary)["closest"]))
+			"plane":
+				var c := Swept.Crossing.new()
+				c.i = i
+				c.t = _t0[i]
+				swept.crossings.append(c)
+			"gain":
+				var turn := Swept.Turn.new()
+				turn.i = i
+				turn.t = _t0[i]
+				turn.begins = _t0[i] + float(a.get("reach", 0.0)) / _sp[i]
+				turn.secs = float(a.get("turn", 0.0)) / _sp[i]
+				turn.from = int(a["from"])
+				turn.to = int(a["to"])
+				swept.turns.append(turn)
+				_turn_of[i] = turn
+	for o: Dictionary in overhead:
+		var over := Swept.Overhead.new()
+		over.t0 = float(o["t0"])
+		over.t1 = float(o["t1"])
+		over.closest = float(o["closest"])
+		swept.overhead.append(over)
+	_build_track(now)
 
 
-func _take_legs() -> void:
-	var n := _legs.size()
-	_lg_i.resize(n)
-	_lg_place.resize(n)
-	_lg_from.resize(n)
-	_lg_to.resize(n)
-	_lg_t0.resize(n)
-	_lg_t1.resize(n)
-	for k in n:
-		var l: Dictionary = _legs[k]
-		_lg_i[k] = int(l["i"])
-		_lg_place[k] = String(l["place"])
-		_lg_from[k] = l["from"]
-		_lg_to[k] = l["to"]
-		_lg_t0[k] = float(l["t0"])
-		_lg_t1[k] = float(l["t1"])
-
-
-## Its settings as a frame reads them, taken again where the settings are another (`sweep` to `chair_at`, [constant FIELDS]).
-var _settings_seen: Variant = null
-var _sweep := 0.0
-var _trail := 0
-var _jitter := 0.0
-var _plane_pass := 0.0
-var _plane_every := 0.0
-var _plane_off := 0.0
-var _plane_in := 0.0
-var _chair_gain := 0
-var _gain_rest := 0
-var _gain_rest_at := 0.0
-var _gain_most := 0
-var _clutter_most := 0
-var _clutter_curve := 0.0
-var _clutter_moving := 0
-var _clutter_drift := 0.0
-var _clutter_fade := 0.0
-var _clutter_jitter := 0.0
-var _chair_at := Vector2.ZERO
-
-
-func _settings() -> void:
-	if not is_same(settings, _settings_seen):
-		_take_settings()
-
-
-func _take_settings() -> void:
-	_settings_seen = settings
-	_sweep = float(setting("sweep"))
-	_trail = int(setting("trail"))
-	_jitter = float(setting("paint_jitter"))
-	_plane_pass = float(setting("plane_pass"))
-	_plane_every = float(setting("plane_every"))
-	_plane_off = float(setting("plane_off"))
-	_plane_in = float(setting("plane_in"))
-	_chair_gain = int(setting("chair_gain"))
-	_gain_rest = int(setting("gain_rest"))
-	_gain_rest_at = float(setting("gain_rest"))
-	_gain_most = int(setting("gain_most"))
-	_clutter_most = int(setting("clutter_most"))
-	_clutter_curve = float(setting("clutter_curve"))
-	_clutter_moving = int(setting("clutter_moving"))
-	_clutter_drift = float(setting("clutter_drift"))
-	_clutter_fade = float(setting("clutter_fade"))
-	_clutter_jitter = float(setting("clutter_jitter"))
-	_chair_at = vec2("chair_at")
-
-
-func settings_changed() -> void:
-	_settings_seen = null
-
-
-## The target's track: each ping's place a spot laid out from the acts alone ([method track_of]), and a leg to it under the voice
+## The target's track: each ping's place a spot laid out from the acts alone ([method Swept.track_of]), and a leg to it under the voice
 ## - from the `moving` since the last ping, else over the moments before it (`leg_most` at most), arriving as it pings; the first
 ## found where he is. A live plan's leg without a `moving` never begins before the plan knew of its ping.
 func _build_track(now: float) -> void:
@@ -347,8 +198,8 @@ func _build_track(now: float) -> void:
 				idx.append(i)
 				offs.append(set_off)
 				set_off = -1
-	var spots := track_of(stops, _rings)
-	_legs = []
+	var spots := swept.track_of(stops, swept.rings)
+	swept.legs.clear()
 	var arrived := -INF
 	for k in idx.size():
 		var i: int = idx[k]
@@ -361,277 +212,22 @@ func _build_track(now: float) -> void:
 			else:
 				var known := float(_leg_known.get_or_add(i, now))
 				leave = maxf(maxf(arrived, t0 - float(setting("leg_most"))), minf(known, t0))
-		_legs.append({"i": i, "place": String((stops[k] as Dictionary)["place"]), "from": spots[maxi(k - 1, 0)],
-			"to": spots[k], "t0": leave, "t1": t0})
+		var leg := Swept.Leg.new()
+		leg.i = i
+		leg.place = String((stops[k] as Dictionary)["place"])
+		leg.from = spots[maxi(k - 1, 0)]
+		leg.to = spots[k]
+		leg.t0 = leave
+		leg.t1 = t0
+		leg.rings = float((_acts[i] as Dictionary).get("len", 0.0))
+		swept.legs.append(leg)
 		if t0 < INF:
 			arrived = t0
 
 
-## The track's legs ([method build]), in order: `{i, place, from, to, t0, t1}`.
-func legs() -> Array:
-	return _legs
-
-
-## Where the target is on the scope at [param t] - between two places on a leg, eased - or Vector2(INF, INF) before the radar has
-## found him.
-func target_at(t: float) -> Vector2:
-	var at := Vector2(INF, INF)
-	for k in _lg_t0.size():
-		var t0 := _lg_t0[k]
-		var t1 := _lg_t1[k]
-		if t0 > t:
-			break
-		if t >= t1:
-			at = _lg_to[k]
-			continue
-		var u := clampf((t - t0) / maxf(t1 - t0, 0.001), 0.0, 1.0)
-		return _lg_from[k].lerp(_lg_to[k], u * u * (3.0 - 2.0 * u))
-	return at
-
-
-## When the sweep passes the target between [param t0] and [param t1]: once a round, where he is as it comes round.
-func passes(t0: float, t1: float) -> PackedFloat32Array:
-	var out := PackedFloat32Array()
-	if t1 == INF or t0 == INF:
-		return out
-	var sweep := float(setting("sweep"))
-	for n in range(int(floor(t0 / sweep)), int(ceil(t1 / sweep)) + 1):
-		var p := target_at(float(n) * sweep)
-		if p.x == INF:
-			p = target_at(float(n + 1) * sweep)
-		if p.x == INF:
-			continue
-		var swept := (float(n) + fposmod(p.angle() + PI * 0.5, TAU) / TAU) * sweep
-		if swept >= t0 and swept <= t1 and target_at(swept).x < INF:
-			out.append(swept)
-	return out
-
-
-## The sweep's angle at [param t] (radians, the scope's top -PI/2).
-func sweep_at(t: float) -> float:
-	_settings()
-	return fposmod(t / _sweep, 1.0) * TAU - PI * 0.5
-
-
-## The radar at [param t]: the sweep's clock and angle (`t`, `sweep`); the target as the sweep paints him (where he was as it last
-## passed, the paints before it fading behind, a step apart where he is moving), with the place he last came to and its ping's
-## ring (`blip`, `ping`, `trail`); the aircraft drifting across it and what crosses overhead while it is heard (`planes`); the
-## range rings; with the gain past its rest, the clutter round him ([method clutter_at]).
-func radar_at(t: float) -> Dictionary:
-	_settings()
-	var sweep_secs := _sweep
-	var trail_n := _trail
-	var jitter := _jitter
-	var called: Array = []
-	for i in _acts.size():
-		if _t0[i] > t or _t0[i] == INF:
-			continue
-		if _ix_kind[i] == Act.PLANE:
-			var mark := plane_of(i, t)
-			if not mark.is_empty():
-				called.append(mark)
-	var st := {"t": t}
-	var sweep := sweep_at(t)
-	var now := target_at(t)
-	if now.x < INF:
-		var swept := t - fposmod(sweep - now.angle(), TAU) / TAU * sweep_secs
-		var then := target_at(swept)
-		if then.x < INF:
-			swept = t - fposmod(sweep - then.angle(), TAU) / TAU * sweep_secs
-		var paints: Array = []
-		for k in trail_n + 1:
-			var tk := swept - float(k) * sweep_secs
-			var pk := target_at(tk)
-			if pk.x == INF:
-				break
-			var n := int(floor(tk / sweep_secs))
-			pk += Vector2(_unit(_seed + 43, n) - 0.5, _unit(_seed + 47, n) - 0.5) * 2.0 * jitter
-			paints.append(pk)
-		var came := -1
-		for k in _lg_t1.size():
-			if _lg_t1[k] <= t:
-				came = k
-		if not paints.is_empty() and came >= 0:
-			st["blip"] = {"at": paints[0], "label": _lg_place[came].to_upper(), "since": t - _lg_t1[came]}
-			st["ping"] = t - _lg_t1[came]
-			st["ping_len"] = _ix_len[_lg_i[came]]
-			var trail: Array = []
-			for k in range(1, paints.size()):
-				trail.append({"at": paints[k], "age": float(k), "fade": 1.0 - float(k) / float(trail_n + 1)})
-			st["trail"] = trail
-	var planes: Array = []
-	var pass_secs := _plane_pass
-	var every := _plane_every
-	var k0 := int(floor((t - pass_secs) / every))
-	for k in range(maxi(k0, 0), int(floor(t / every)) + 1):
-		var start := float(k) * every + _unit(_seed + 31, k) * every * 0.5
-		var u := (t - start) / pass_secs
-		if u < 0.0 or u > 1.0:
-			continue
-		var ang := _unit(_seed + 37, k) * TAU
-		var off := (_unit(_seed + 41, k) - 0.5) * 1.2
-		var d := Vector2.from_angle(ang)
-		planes.append({"at": d * lerpf(-1.05, 1.05, u) + d.orthogonal() * off, "heading": ang})
-	for k in _ov_t0.size():
-		if t >= _ov_t0[k] and t < _ov_t1[k]:
-			# overhead as it is heard nearest; on past the glass's edge while its tail is heard
-			var u := (t - _ov_t0[k]) / (2.0 * _ov_closest[k])
-			planes.append({"at": Vector2(lerpf(-1.0, 1.0, u), 0.06), "heading": 0.0})
-	planes.append_array(called)
-	st["planes"] = planes
-	st["rings"] = roundi(_rings)
-	var clutter := clutter_at(t)
-	if not clutter.is_empty():
-		st["clutter"] = clutter
-	var shown := snappedf(t, 1.0 / 30.0)
-	st["t"] = shown
-	st["sweep"] = sweep_at(shown)
-	return st
-
-
-## The gain knob at [param t]: where it stands (`gain_rest` when the show begins), turned steadily from step to step while a
-## `gain` act turns it.
-func gain_at(t: float) -> float:
-	_settings()
-	var level := _gain_rest_at
-	for i in _acts.size():
-		if _ix_kind[i] != Act.GAIN or _t0[i] > t or _t0[i] == INF:
-			continue
-		var start := _t0[i] + _ix_reach[i] / _sp[i]
-		var turn := _ix_turn[i] / _sp[i]
-		level = lerpf(float(_ix_from[i]), float(_ix_to[i]), clampf((t - start) / maxf(turn, 0.001), 0.0, 1.0))
-	return level
-
-
 ## What it feeds its thing at [param t]: where its gain knob stands (`gain`).
 func feeds(t: float) -> Dictionary:
-	return {String(setting("role")): {"gain": gain_at(t)}}
-
-
-## When gain act [param i] turns the knob onto step [param d]: its click.
-func step_at(i: int, d: int) -> float:
-	var from := _ix_from[i]
-	var to := _ix_to[i]
-	var start := _t0[i] + _ix_reach[i] / _sp[i]
-	if to == from:
-		return start
-	return start + _ix_turn[i] / _sp[i] * float(d - from) / float(to - from)
-
-
-## How many clutter blips the scope paints with its gain at [param level]: none at its rest or under, all `clutter_most` at its
-## most.
-func clutter_n(level: int) -> int:
-	_settings()
-	var rest := _gain_rest
-	var u := clampf(float(level - rest) / float(maxi(_gain_most - rest, 1)), 0.0, 1.0)
-	return roundi(float(_clutter_most) * pow(u, _clutter_curve))
-
-
-## Where the clutter stands round him on desk number [param seed]: offsets on the scope, nearest him first (the rooms of one
-## building turned its own way, with him in it off its middle), so each step the knob is turned up paints the next nearest. The
-## same every time.
-func clutter_of(seed: int) -> Array:
-	var building := vec2("clutter_building")
-	var nearest := float(setting("clutter_near"))
-	var turn := _unit(seed + 51, 0) * PI
-	var off := (Vector2(_unit(seed + 53, 0), _unit(seed + 53, 1)) - Vector2(0.5, 0.5)) * building * 0.6
-	var out: Array = []
-	for k in int(setting("clutter_most")):
-		var p := (Vector2(_unit(seed + 55, k), _unit(seed + 57, k)) - Vector2(0.5, 0.5)) * building
-		var at := (p + off).rotated(turn)
-		if at.length() < nearest:
-			at = (at if at.length() > 1e-4 else Vector2.RIGHT).normalized() * nearest
-		out.append(at)
-	out.sort_custom(func(x: Vector2, y: Vector2) -> bool: return x.length() < y.length())
-	return out
-
-
-## Where act [param i]'s aircraft (a `plane` act) is at [param t], `{at, heading}` as the ones passing now and then: on a line
-## across the glass drawn from the seed, on its edge `plane_in` after the act, at the pace they cross; {} once it is gone.
-func plane_of(i: int, t: float) -> Dictionary:
-	_settings()
-	var off_most := _plane_off
-	var ang := _unit(_seed + 43, i) * TAU
-	var off := (_unit(_seed + 47, i) * 2.0 - 1.0) * off_most
-	var d := Vector2.from_angle(ang)
-	# along its line, the glass's edge is where its distance from the middle comes to 1
-	var edge := -sqrt(1.0 - off * off)
-	var u := (edge + 1.05) / 2.1 + (t - _t0[i] - _plane_in) / _plane_pass
-	if u > 1.0:
-		return {}
-	return {"at": d * lerpf(-1.05, 1.05, u) + d.orthogonal() * off, "heading": ang}
-
-
-## The clutter on the scope at [param t]: `[{at, fade, chair?}]` - each blip the gain reaches, round where the target was when the
-## knob was turned up past its rest, and from `chair_gain` the chair's own (`chair: true`); each painted once the sweep has passed
-## it since the knob reached it and a little off where it was each round (the few who move drift); a blip the knob no longer
-## reaches fades over a sweep or two and is never painted again.
-func clutter_at(t: float) -> Array:
-	const CHAIR := -1                    # the chair's key among the blips
-	_settings()
-	var chair_gain := _chair_gain
-	var on := {}                         # a blip -> when the knob reached it
-	var off := {}                        # ...and when it no longer did
-	var mid := Vector2.ZERO
-	var n := 0
-	var seated := false                  # the chair painted at the knob's last step
-	for i in _acts.size():
-		if _ix_kind[i] != Act.GAIN or _t0[i] > t or _t0[i] == INF:
-			continue
-		var from := _ix_from[i]
-		var to := _ix_to[i]
-		if n == 0 and clutter_n(to) > 0:
-			var here := target_at(_t0[i])
-			mid = here if here.x < INF else Vector2.ZERO
-		var d := from
-		while d != to:
-			d += signi(to - from)
-			var at := step_at(i, d)
-			if at > t:
-				break
-			var m := clutter_n(d)
-			for k in range(n, m):
-				on[k] = at
-				off.erase(k)
-			for k in range(m, n):
-				off[k] = at
-			n = m
-			if (d >= chair_gain) != seated:
-				seated = d >= chair_gain
-				if seated:
-					on[CHAIR] = at
-					off.erase(CHAIR)
-				else:
-					off[CHAIR] = at
-	var out: Array = []
-	var sweep_secs := _sweep
-	var sweep := sweep_at(t)
-	var most := _clutter_most
-	var moving := _clutter_moving
-	var drift := _clutter_drift
-	var fade_secs := _clutter_fade
-	var jitter := _clutter_jitter
-	var chair_at := _chair_at
-	for key: Variant in on:
-		var k := int(key)
-		var fade := 1.0 - clampf((t - float(off[k])) / fade_secs, 0.0, 1.0) if off.has(k) else 1.0
-		if fade <= 0.0:
-			continue
-		var at: Vector2 = chair_at if k == CHAIR else mid + (_clutter[k] as Vector2)
-		if k % moving == 1:
-			var w := TAU / lerpf(50.0, 110.0, _unit(_seed + 63, k))
-			at += Vector2(sin(t * w + _unit(_seed + 65, k) * TAU), sin(t * w * 0.7 + _unit(_seed + 67, k) * TAU)) * drift
-		var swept := t - fposmod(sweep - at.angle(), TAU) / TAU * sweep_secs
-		if swept < float(on[k]):
-			continue
-		var rnd := int(floor(swept / sweep_secs)) * most + maxi(k, 0)
-		var s := _seed + (73 if k == CHAIR else 69)
-		at += (Vector2(_unit(s, rnd), _unit(s + 2, rnd)) - Vector2(0.5, 0.5)) * 2.0 * jitter
-		var blip := {"at": at, "fade": fade}
-		if k == CHAIR:
-			blip["chair"] = true
-		out.append(blip)
-	return out
+	return {String(setting("role")): {"gain": swept.gain_at(t)}}
 
 
 ## What the radar is heard doing, as sounds of the format's plan where its thing stands: a ping's tone and its echo, the
@@ -651,10 +247,10 @@ func sounds() -> Array:
 				out.append({"t": t + 0.25 + float(setting("echo_after")), "what": "echo", "at": at})
 				# ...the sweeps of this reading alone: a leg set off on before a mid-way start begins far in the past
 				# ([constant ReadingFollower.START_PAST]), forty thousand sweeps ago, and none of those is heard
-				for leg: Variant in _legs:
-					if int((leg as Dictionary)["i"]) == i and float(leg["t0"]) < t:
-						for swept in passes(maxf(float(leg["t0"]), 0.0), t):
-							out.append({"t": swept, "what": "tick", "at": at})
+				for leg in swept.legs:
+					if leg.i == i and leg.t0 < t:
+						for passed in swept.passes(maxf(leg.t0, 0.0), t):
+							out.append({"t": passed, "what": "tick", "at": at})
 			"moving":
 				if bool(a.get("passing", false)):
 					continue
@@ -667,110 +263,8 @@ func sounds() -> Array:
 				var d := from
 				while d != to:
 					d += signi(to - from)
-					out.append({"t": step_at(i, d), "what": "detent", "at": at})
+					out.append({"t": Swept.step_at(_turn_of[i], d), "what": "detent", "at": at})
 	return out
-
-
-## Where each ping's place is on the scope (its middle the desk, its edge 1), from the acts alone - [param stops] `[{place, words,
-## bearing?, range?}]` in order. A place given a bearing and a range is where a radar reports it: the bearing clockwise from the
-## scope's top, the range in [param rings] range rings out from the desk ([method scope_at]); named again bare, it is that same
-## spot, and one whose head (before a comma) was placed is a little off it. A place given no numbers is laid out from the words:
-## the first its own spot ([method place_on_scope]); each after it a step on from the last, as long as the walk its words give it
-## (`track_pace` a second, `walk_word` seconds a word said between its `moving` and its ping; `step_bare` for a ping with none),
-## turning at most `turn_most` from the way he was going (a compass word sets the way: north is up). A track with no numbers at
-## all is then centered on the scope, made smaller only if it would run off it. Nothing is to scale.
-func track_of(stops: Array, rings := 4.0) -> Array:
-	var out: Array = []
-	var seen := {}
-	var way := 0.0
-	var fixed := false
-	for k in stops.size():
-		var stop: Dictionary = stops[k]
-		var place := String(stop["place"]).strip_edges()
-		var key := place.to_lower()
-		var head := key.get_slice(",", 0).strip_edges()
-		var rng := float(stop.get("range", INF))
-		var at: Vector2
-		if rng < INF:
-			at = scope_at(float(stop.get("bearing", 0.0)), rng, rings)
-			fixed = true
-			seen[key] = at
-		elif seen.has(key):
-			at = seen[key]
-		elif key != head and seen.has(head):
-			at = (seen[head] as Vector2) + Vector2.from_angle(_unit(key.hash(), 3) * TAU) * float(setting("step_off"))
-		elif out.is_empty():
-			at = place_on_scope(place)
-			way = _unit(key.hash(), 4) * TAU
-		else:
-			var prev: Vector2 = out.back()
-			var words := int(stop.get("words", 0))
-			var step := clampf(float(words) * float(setting("walk_word")) * float(setting("track_pace")),
-				float(setting("step_least")), float(setting("step_most"))) if words > 0 else float(setting("step_bare"))
-			var compass := compass_of(key)
-			way = compass if not is_nan(compass) else way + (_unit(key.hash(), 5) - 0.5) * 2.0 * float(setting("turn_most"))
-			at = prev + Vector2.from_angle(way) * step
-		if not out.is_empty() and ((out.back() as Vector2) - at).length() > 1e-4:
-			way = (at - (out.back() as Vector2)).angle()
-		if not seen.has(key):
-			seen[key] = at
-		if not seen.has(head):
-			seen[head] = at
-		out.append(at)
-	# a track laid out from words alone: its middle at the scope's, made smaller only where it would run off, keeping its shape
-	# and its compass
-	if out.is_empty() or fixed:
-		return out
-	var box := Rect2(out[0], Vector2.ZERO)
-	for p: Variant in out:
-		box = box.expand(p)
-	var mid := box.get_center()
-	var reach := 0.0
-	for p: Variant in out:
-		reach = maxf(reach, ((p as Vector2) - mid).length())
-	var fit := minf(1.0, float(setting("track_edge")) / reach) if reach > 0.0 else 1.0
-	for k in out.size():
-		out[k] = ((out[k] as Vector2) - mid) * fit
-	return out
-
-
-## Where a contact at [param bearing] (degrees clockwise from the scope's top) and [param range] (range rings out from the desk,
-## of [param rings]) is on the scope: its middle the desk, its edge 1.
-static func scope_at(bearing: float, range: float, rings: float) -> Vector2:
-	return Vector2.from_angle(deg_to_rad(bearing) - PI * 0.5) * clampf(range / maxf(rings, 1.0), 0.0, 1.0)
-
-
-## The way a compass word in [param words] points on the scope (radians, north up), NAN for none.
-static func compass_of(words: String) -> float:
-	for w in words.to_lower().split(" ", false):
-		match w.strip_edges().trim_suffix(","):
-			"north", "northward", "northbound":
-				return -PI * 0.5
-			"south", "southward", "southbound":
-				return PI * 0.5
-			"east", "eastward", "eastbound":
-				return 0.0
-			"west", "westward", "westbound":
-				return PI
-	return NAN
-
-
-## Where a place is on the scope (its middle the desk, its edge 1): from the place's words, the same every time - its first clause
-## the spot, what follows a little off it. Nothing is to scale.
-static func place_on_scope(place: String) -> Vector2:
-	var head := place.get_slice(",", 0).strip_edges().to_lower()
-	var a := _unit(head.hash(), 1) * TAU
-	var r := lerpf(0.22, 0.82, _unit(head.hash(), 2))
-	var at := Vector2.from_angle(a) * r
-	if place.contains(","):
-		var tail := place.get_slice(",", 1).strip_edges().to_lower()
-		at += Vector2.from_angle(_unit(tail.hash(), 3) * TAU) * 0.06
-	return at
-
-
-## A number from 0 to 1 for [param seed] and [param k], the same every time.
-static func _unit(seed: int, k: int) -> float:
-	return float(absi(hash([seed, k])) % 100003) / 100003.0
 
 
 ## Where the coordinates beside the blip lie on the radar shown now: `{rect, key, line, size}` for each line (px, as [method
@@ -1022,7 +516,7 @@ static func mark_gain(c: ScriptWalk, _blk: Dictionary, _verb: String, arg: Strin
 
 ## The scope at [param t].
 func pose(t: float) -> void:
-	show(radar_at(t))
+	show(swept.at(t))
 
 
 ## The script read ([method Format.part_took]): its rings and the night's seed.

@@ -39,7 +39,7 @@ func _run() -> void:
 	print("  (renderer: %s)" % RenderingServer.get_video_adapter_name())
 	var face := _face()
 	var now := Sheet.made(Vector2(1.0, 1.0), {}, face).material_override as ShaderMaterial
-	Sheet.dressed(now, Color(0.9, 0.88, 0.8), LegalPad.TINT)
+	Sheet.dressed(now, Color(0.9, 0.88, 0.8), Color.html(String(Data.read("pads", "legal")["tint"])))
 	var was := now.duplicate() as ShaderMaterial
 	was.shader = _godots(now.shader.code)
 	var back_lit := _split(await _shoot(now, -1.0, -1.0))

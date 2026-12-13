@@ -11,7 +11,7 @@ extends "res://tests/check_case.gd"
 ## - a body the renderer will not compile is told back at its line (control: the same body put right compiles);
 ## - the flip clock (data/faces/flip_clock.json): a card flapping from 8 to 1 falls faster all the way - half its fall, less than
 ##   half of its top shows the new digit (the control, an even turn, would show all of it) - and has slapped down whole on the new
-##   digit at LAND of its flap;
+##   digit where it lands in its flap;
 ## - a second face, not a clock (tests/fixtures/faces/counter.json and its .hook, three wheels rolling with a count): its right
 ##   wheel stands between digits on a fraction, its middle wheel stays while the right turns 5 to 6 and rolls as it passes 9.
 ## - shapes drawn from rows ([FaceShapes]): four bars light the four quarters their formula says and the gaps between stay
@@ -121,19 +121,20 @@ func _lit(img: Image, x0: int, x1: int) -> float:
 
 ## The flip clock's first card (448 by 200 drawn at twice that) flapping from 8 to 1.
 func _clock() -> void:
-	var face := Data.read("faces", ClockPart.FACE)
+	var face := Data.read("faces", "flip_clock")
+	var lands := float(Data.read("counts", "flip_clock")["lands"])
 	_ok(Faces.compile_errors(face).is_empty(), "the flip clock's face compiles (%s)" % Faces.compile_errors(face))
 	var blank := {"d1": -1.0, "d2": -1.0, "d3": -1.0}
 	var still_new := await _shot(face, 0.0, blank.merged({"d0": 11.0, "f0": 1.0}))
-	var half := await _shot(face, 0.0, blank.merged({"d0": 81.0, "f0": ClockPart.LAND * 0.5}))
-	var landed := await _shot(face, 0.0, blank.merged({"d0": 81.0, "f0": ClockPart.LAND}))
+	var half := await _shot(face, 0.0, blank.merged({"d0": 81.0, "f0": lands * 0.5}))
+	var landed := await _shot(face, 0.0, blank.merged({"d0": 81.0, "f0": lands}))
 	var still_old := await _shot(face, 0.0, blank.merged({"d0": 88.0, "f0": 1.0}))
 	var top := Rect2i(36, 44, 184, 152)
 	var whole := Rect2i(36, 44, 184, 312)
 	var shown := _rows_alike(half, still_new, top)
 	_ok(shown < 0.5, "half its fall a card shows the new digit in %.2f of its top (an even turn: all of it)" % shown)
 	_ok(_rows_alike(landed, still_new, whole) > 0.98 and _rows_alike(still_old, still_new, whole) < 0.9,
-		"at LAND of its flap it has slapped down whole on the new digit (%.2f of its rows; the old digit's, %.2f)"
+		"where it lands in its flap it has slapped down whole on the new digit (%.2f of its rows; the old digit's, %.2f)"
 			% [_rows_alike(landed, still_new, whole), _rows_alike(still_old, still_new, whole)])
 
 

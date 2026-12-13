@@ -17,7 +17,7 @@ extends "res://tests/probe_case.gd"
 ## of it, as a real card rocks in its file - unseen, and not counted.
 ##
 ## - A card filed in a box is inside its walls: a set dresser's chest with brass posts at its corners and a handle on its front,
-##   holding index cards on edge - no point of a filed card lies in its wood ([method DeckBox.inside_of]: the box's inside from
+##   holding index cards on edge - no point of a filed card lies in its wood ([method Filed.room_in]: the box's inside from
 ##   its own walls, never its bounds less a wall).
 ##
 ## Two-sided: the card put back laid instead on the pile a later card is drawn from is passed through by that draw; a look half as
@@ -140,7 +140,7 @@ func _one_pile() -> void:
 	_load(32533, [{}, back, {}, {}], {"look": {"candles": 0, "card_size": "large"},
 		"staging": {"source": "box", "text": "back", "box_style": "open", "contents": "loose"}, "deck": _deck(24)})
 	var size := TableLook.card_size(format._plan.look)
-	var plots := CardPositions.box_plots(cards_part._box_part.stood["inner"], size)
+	var plots := Filed.plots(cards_part._box_part.stood["inner"], size)
 	_ok(plots.x * plots.y == 1 and cards_part._box_part.contents() == "file" and cards_part._box_part.filed_on_edge(),
 		"a tin with room for one pile, a card put back before another is drawn, files its cards (%s, %d plot)" % [
 			cards_part._box_part.contents(), plots.x * plots.y])

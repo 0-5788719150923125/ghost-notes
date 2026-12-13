@@ -19,7 +19,7 @@ extends Node
 ##   things, its × taking it off again. Clear unlocked, offered beside it while an unlocked thing is carried, takes every one off
 ##   the list, the locked staying (control: nothing unlocked offers none). A set table offers Clear all, which takes every thing
 ##   off it and out of Set aside, the rest of the table kept (control: an empty table offers none).
-## - The table itself and its cloth are rows under The table ([TableProp]): the table's line says its size, its rows stand at what
+## - The table itself and its cloth are rows under The table: the table's line says its size, its rows stand at what
 ##   it is, and it offers Refine…; a property set is written into `table.json` as a hand's version, the things on it kept, its row
 ##   then saying it is yours and offering Set dresser's, and unset it goes back to the set dresser's; a cloth's property is
 ##   written the same, its × takes it off, and the table's own × cannot (control). Built whole, it stands on the floor to be
@@ -392,7 +392,7 @@ func _run() -> void:
 	_finish(ed, was_root, was_library)
 
 
-## The table itself and its cloth on the Props card ([TableProp]): set, unset, a cloth taken off, built whole.
+## The table itself and its cloth on the Props card: set, unset, a cloth taken off, built whole.
 func _furniture(sec: EpisodeProps, ep: TableEpisode) -> void:
 	var row_of := func(key: String) -> Dictionary:
 		for r: Variant in sec.rows():

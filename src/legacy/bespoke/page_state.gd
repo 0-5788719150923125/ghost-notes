@@ -13,9 +13,8 @@ class_name PageState
 
 ## How long the pen takes to be picked up, from lying on the desk to over the first stroke (seconds; [method pick_up]).
 const PICK_UP := 2.2
-## Where the pen waits off a pad while a page turns (px of the page: right of its edge, level with its top margin), where no
-## surface says ([method park]).
-const PARK := Vector2(LegalPad.PW + 90.0, LegalPad.FIRST_RULE * 0.5)
+## The sheet of a pad, where no surface says what it is ([member pad]).
+var sheet := Pad.page("legal")
 
 var now := 0.0
 var actions: Array = []             # as the part that lays the page out laid them
@@ -27,7 +26,7 @@ var seed := 1                       # the hand's: how the pen sways and drifts, 
 var look: Dictionary = DeskLook.of(1)
 var first_pen := 0                  # the pen picked up first: the page's own, or a letter's first ink
 var pen: Node3D = null              # the pen in the world
-var pad: Object = null              # what it writes on: a pad ([LegalPad]) or the bound book's leaves ([BookSurface])
+var pad: Object = null              # what it writes on: a pad ([Pad]) or the bound book's leaves ([BookSurface])
 ## Each action's page and leaf on a book (-1 for none), and how a camera frames it: on what it points at (1 in [member
 ## action_on_point]), or on [member action_line] (1 in [member action_on_line]: a drawing's middle, a line of writing's baseline).
 var action_page := PackedInt32Array()
@@ -189,7 +188,7 @@ func target_box(a: Dictionary) -> Rect2:
 	var anchors: Dictionary = (records.get(String(t["id"]), {}) as Dictionary).get("anchors", {})
 	var b: Array = anchors.get(part, []) if not part.is_empty() and anchors.get(part) is Array else []
 	if b.size() == 4:
-		var k := float(t["k"]) * LegalPad.PX_PER_PT
+		var k := float(t["k"]) * Handwriting.PX_PER_PT
 		return Rect2(at + Vector2(float(b[0]), float(b[1])) * k,
 			Vector2(float(b[2]) - float(b[0]), float(b[3]) - float(b[1])) * k)
 	return Rect2(at.x, at.y - float(t["h"]), float(t["w"]), float(t["h"]) + float(t["d"]))
@@ -211,14 +210,14 @@ func on_book() -> bool:
 # writes on is answered here. A part beside the page answers for it where it does more ([member point_of], [member nib_during]:
 # the pen's gestures').
 
-## Where the pen waits off the page while one turns: its surface's ([method LegalPad.park], [constant PARK]).
+## Where the pen waits off the page while one turns: its surface's ([method Pad.park], [method Pad.Page.park]).
 func park() -> Vector2:
-	return pad.call(&"park") if pad != null else PARK
+	return pad.call(&"park") if pad != null else sheet.park()
 
 
 ## Where the nib waits with nothing to do: beside the page's head, its surface's.
 func head() -> Vector2:
-	return pad.call(&"head") if pad != null else LegalPad.head_of()
+	return pad.call(&"head") if pad != null else sheet.head()
 
 
 ## How long action [param i] takes the pen: its ink's, else what the script gave it.
@@ -234,8 +233,8 @@ static func in_hand_by(t: float, lead: float) -> float:
 
 ## Where the pen rests after writing at [param p] ([method Pen.rest_near]), kept over the page (its surface's room).
 func rest_near(p: Vector2) -> Vector2:
-	var r := Pen.rest_near(p, LegalPad.PX_PER_PT)
-	var room: Rect2 = pad.call(&"rest_room") if pad != null else LegalPad.rest_room_of()
+	var r := Pen.rest_near(p, Handwriting.PX_PER_PT)
+	var room: Rect2 = pad.call(&"rest_room") if pad != null else sheet.rest_room()
 	return Vector2(clampf(r.x, room.position.x, room.end.x), clampf(r.y, room.position.y, room.end.y))
 
 
@@ -245,7 +244,7 @@ func pen_during(a: Dictionary, i: int, start: float, plan: PenState) -> PenWay.N
 		"pad", "pad-text", "draw":
 			var sched: Dictionary = strokes.get(String(a["id"]), {})
 			var nib := Pen.on_strokes(sched.get("strokes", []), plan.ink_time(i, now))
-			return PenWay.Nib.new((a["at"] as Vector2) + (nib["at"] as Vector2) * float(a["k"]) * LegalPad.PX_PER_PT,
+			return PenWay.Nib.new((a["at"] as Vector2) + (nib["at"] as Vector2) * float(a["k"]) * Handwriting.PX_PER_PT,
 				float(nib["lift"]))
 		"strike":
 			var of := int(a.get("of", -1))
@@ -266,8 +265,8 @@ func action_point(a: Dictionary, first: bool) -> Vector2:
 			var lines: Array = (strokes.get(String(a["id"]), {}) as Dictionary).get("strokes", [])
 			if not lines.is_empty():
 				var pts: PackedVector2Array = (lines[0 if first else lines.size() - 1] as Dictionary)["points"]
-				return (a["at"] as Vector2) + pts[0 if first else pts.size() - 1] * float(a["k"]) * LegalPad.PX_PER_PT
-			return a.get("at", Vector2(LegalPad.PW * 0.5, LegalPad.PH * 0.3))
+				return (a["at"] as Vector2) + pts[0 if first else pts.size() - 1] * float(a["k"]) * Handwriting.PX_PER_PT
+			return a.get("at", Vector2(sheet.px.x * 0.5, sheet.px.y * 0.3))
 		"strike":
 			var of := int(a.get("of", -1))
 			if of >= 0:
@@ -282,7 +281,7 @@ func action_point(a: Dictionary, first: bool) -> Vector2:
 ## end, the pen's body leans away over clean paper, never onto a line below (an aligned block's next line is closer than a
 ## rule).
 func point_path(a: Dictionary) -> Array:
-	return Pen.point_path(target_box(a), LegalPad.PX_PER_PT)
+	return Pen.point_path(target_box(a), Handwriting.PX_PER_PT)
 
 
 ## The stroke a cross-out draws through a written action: across its middle, a little rising - the whole of it, or
@@ -342,7 +341,7 @@ func struck_path(s: Dictionary) -> PackedVector2Array:
 		return PackedVector2Array([line[0], line[1]])
 	var out := PackedVector2Array()
 	var at: Vector2 = a["at"]
-	var scale := float(a["k"]) * LegalPad.PX_PER_PT
+	var scale := float(a["k"]) * Handwriting.PX_PER_PT
 	var h := float(a.get("h", 30.0))
 	for r in rows.size():
 		var row: Array = rows[r]
@@ -450,7 +449,7 @@ static func blend(a: Transform3D, b: Transform3D, f: float) -> Transform3D:
 		return a
 	if f >= 1.0:
 		return b
-	var top := DeskKit.PEN_TOP * 0.5
+	var top := Pen.TOP * 0.5
 	var basis := Basis(a.basis.get_rotation_quaternion().slerp(b.basis.get_rotation_quaternion(), f))
 	var mid := (a.origin + a.basis.y * top).lerp(b.origin + b.basis.y * top, f) + Vector3.UP * sin(PI * f) * 0.05
 	return Transform3D(basis, mid - basis.y * top)
@@ -571,7 +570,7 @@ func plan_ink() -> void:
 			var sched: Dictionary = strokes.get(String(a["id"]), {})
 			if (sched.get("strokes", []) as Array).is_empty():
 				continue
-			draw = {"sched": sched, "origin": a["at"], "px": float(a["k"]) * LegalPad.PX_PER_PT}
+			draw = {"sched": sched, "origin": a["at"], "px": float(a["k"]) * Handwriting.PX_PER_PT}
 		var named: PackedStringArray = names.get_or_add(c, PackedStringArray([""]))
 		var ink := named.find(String(a.get("ink", "")))
 		if ink < 0:

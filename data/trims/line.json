@@ -1,0 +1,2 @@
+{"label": "Line", "blurb": "a plain border with one thin rule inside it", "runs_on": "window",
+	"runs": [{"draw": "line", "wide": 3.36}, {"draw": "line", "out": 11.2, "wide": 1.12}]}

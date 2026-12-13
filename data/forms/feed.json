@@ -1,0 +1,4 @@
+{
+	"static": {"label": "Static",
+		"blurb": "How much snow shows over the monitor's picture: 0 a clean picture, 1 nothing but snow.", "type": "fraction",
+		"default": 0.12, "roll": [0.04, 0.2]}}

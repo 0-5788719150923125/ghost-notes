@@ -174,7 +174,7 @@ func _burning(f: Format, role: String) -> int:
 		return _plays(String(t["key"]), role)).size()
 
 
-## The thing playing [param role] as its format burns it - its set's own flames or its desk's - null where nothing burns it.
+## The thing playing [param role] as its format's set burns it, null where nothing burns it.
 func _thing(f: Format, role: String) -> SetFlames.Thing:
 	for flames in _flames_of(f):
 		for th in flames.things:
@@ -185,12 +185,6 @@ func _thing(f: Format, role: String) -> SetFlames.Thing:
 
 func _flames_of(f: Format) -> Array[SetFlames]:
 	var out: Array[SetFlames] = [(f.part_by("set") as SetPart)._flames]
-	for p in f.parts:
-		var dressed: Variant = p.get("_desk")
-		if dressed is DeskDress:
-			out.append((dressed as DeskDress).light.flames)
-		if p is DeskPart:
-			out.append((p as DeskPart)._light.flames)
 	return out
 
 

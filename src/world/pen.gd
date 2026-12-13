@@ -19,6 +19,10 @@ class_name Pen
 ## while it writes. Through a long wait the hand settles, its palm down on the paper: the nib just over where it stopped and
 ## still ([constant SETTLED_LIFT], `steady`), but for a readjustment now and then ([method readjust]).
 
+## The pen's body (meters): nib to the end of its barrel, how thick it is, and nib to the very top of it.
+const LEN := 0.135
+const R := 0.0048
+const TOP := LEN + 0.02
 ## How high the nib lifts between strokes, waits between actions, and points from (meters).
 const LIFT := 0.004
 const REST_LIFT := 0.022

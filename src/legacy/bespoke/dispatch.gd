@@ -718,7 +718,7 @@ func terminal() -> FormatPart:
 
 
 func clock() -> FormatPart:
-	return part_by("clock")
+	return part_by("count")
 
 
 func radar() -> FormatPart:
@@ -763,7 +763,7 @@ func attention() -> FormatPart:
 ## What is heard and when ([Synth]): each `{t, t1?, what | kind, at, ...}`, by time - its recipe `what` or `kind`.
 func _build_sound() -> void:
 	if clock() != null:
-		clock().call(&"clock_planned")
+		clock().call(&"count_planned")
 	var out: Array = []
 	for i in _actions.size():
 		var a: Dictionary = _actions[i]

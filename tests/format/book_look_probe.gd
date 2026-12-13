@@ -23,7 +23,7 @@ extends Node
 ## it open): the notebook's cover is seen so. `--citations inline|footnotes|off`, `--marks numbers|letters` and `--references
 ## hidden|printed` set the pages' rows as a note does (the document's `parts`), as do `--make <prop.json>` (that prop kept in a
 ## library of the probe's own, tests/legacy/bespoke/probe_make.gd, plays the book and the desk's books) and `--things a,b` (what
-## is on a pop-up book's desk) and `--top made=stone,wood=#7f8a92` (the desk itself, [DeskMake]); `--stand
+## is on a pop-up book's desk) and `--top made=stone,wood=#7f8a92` (the desk itself, data/forms/desk.json); `--stand
 ## a.prop.json,b.prop.json` keeps those props there too, each one of the things the format's set stands only once an episode
 ## describes it (the first such thing its set writes: a study's desk things); `--own <own.json>` stands an episode's own makes
 ## instead, from the author's library as it is. `--scene 1` (or a thing's name) then says the set as an agent placing its things
@@ -92,7 +92,7 @@ var _opening := Openings.DEFAULT    # what the picture does through the intro ([
 var _take := ""         # a take's .json: its words' times in place of the steady voice's
 var _own := ""          # an episode's own.json: its set's makes stand, from the author's library
 var _things: Variant = null  # what is on the desk (a pop-up book's), as the Props card ticks it
-var _top := {}          # the desk itself as the Props card sets it ([DeskMake])
+var _top := {}          # the desk itself as the Props card sets it (data/forms/desk.json)
 var _eye := Vector3.INF      # `--eye x,y,z`: photograph from here instead (meters from the book's middle)
 var _look := Vector3.ZERO    # `--look x,y,z`: ...looking at this
 

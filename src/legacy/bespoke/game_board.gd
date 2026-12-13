@@ -246,7 +246,7 @@ static func _dice_of(people: PackedStringArray, prep: Dictionary) -> Dictionary:
 		var material := String(d.get("material", "plastic")).to_lower()
 		var hue := fposmod(0.61 + float(k) * 0.618, 1.0)
 		var body := Color.from_hsv(hue, 0.62, 0.72)
-		out[who] = {"material": material if Dice.MATERIALS.has(material) else "plastic",
+		out[who] = {"material": material if Substances.has(material) else "plastic",
 			"color": String(d.get("color", "")) if Color.html_is_valid(String(d.get("color", ""))) else "#" + body.to_html(false),
 			"ink": String(d.get("ink", "")) if Color.html_is_valid(String(d.get("ink", ""))) else "#f6efe0",
 			"size": clampf(float(d.get("size", 1.0)), 0.7, 3.0)}

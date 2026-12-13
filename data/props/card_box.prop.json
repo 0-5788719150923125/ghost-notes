@@ -1,0 +1,12 @@
+{"line": "An open box of plain board, as wide, as deep and as tall as it is told.",
+	"materials": {"card box": {"kind": "paper", "color": {"take": "stock", "darken": 0.25}}},
+	"name": "the box the cards are kept in",
+	"takes": {"wide": {"type": "number", "default": 9.6},
+		"deep": {"type": "number", "default": 17},
+		"tall": {"type": "number", "default": 9},
+		"stock": {"type": "color", "default": "#c9b38a"}},
+	"thing": {"name": "the box the cards are kept in",
+		"parts": [
+			{"shape": "extrude", "outline": "rect",
+				"size": [{"formula": "wide"}, {"formula": "deep"}],
+				"height": {"formula": "tall"}, "wall": 0.5, "material": "card box"}]}}

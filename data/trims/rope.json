@@ -1,0 +1,3 @@
+{"label": "Rope", "blurb": "a twisted cord round the card's edge", "runs_on": "edge",
+	"runs": [{"draw": "line", "wide": 7, "ink": 1.0},
+		{"draw": "stroke", "every": 5.5, "points": [[-2.2, -3.4], [2.2, 3.4]], "wide": 1.1}]}

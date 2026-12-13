@@ -64,9 +64,9 @@ func _replaced() -> void:
 		_same(bad, "Hands.smooth", Hands.smooth(wide), _old_hands_smooth(wide))
 		for kind: Variant in ["both", "in", "out", "none"]:
 			_same(bad, "Hands.ease_by " + kind, Hands.ease_by(wide, kind), _old_ease_by(wide, kind))
-		_same(bad, "PenWay, PagePart, LegalPad smooth", Ease.smooth(u), _old_page_smooth(u))
+		_same(bad, "PenWay, PagePart, Pad smooth", Ease.smooth(u), _old_page_smooth(u))
 		_same(bad, "a page's smooth with its clamp", Ease.smooth(wide), _old_page_smooth(clampf(wide, 0.0, 1.0)))
-		_same(bad, "LegalPad.turn_progress", Ease.smooth(wide), _old_turn_progress(wide))
+		_same(bad, "Pad.turn_progress", Ease.smooth(wide), _old_turn_progress(wide))
 		_same(bad, "WebPage._ease_out", Ease.out_quad(wide), _old_ease_out(wide))
 		_same(bad, "Track linear", Ease.by(Ease.Kind.LINEAR, u), _old_track(u, "linear"))
 		_same(bad, "Track smooth", Ease.by(Ease.Kind.SMOOTH, u), _old_track(u, "smooth"))

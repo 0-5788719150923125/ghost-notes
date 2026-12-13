@@ -1,8 +1,8 @@
 extends RefCounted
 class_name LeafLine
 
-## LeafLine - a leaf's paper as a book's leaf shader bends it ([constant BoundBookPart.LEAF_SHADER]), for every shader that has to
-## keep to one side of a leaf: a pop-up book's pieces ([constant PopupPart.PIECE_SHADER]). One text, set into each shader.
+## LeafLine - a leaf's paper as a book's leaf is bent (`bound_leaf` of data/bends/, [Sheet]), for every shader that has to
+## keep to one side of a leaf: a card standing on it ([Creased]). One text, set into each shader.
 ##
 ## A leaf comes off the spine as its ROLL says ([BookSection]: `vec4(a0, a1, l1, l2)` - it leaves at a0 off its flat, turns to
 ## a1 over l1 of its length and back to flat over l2), starting a hair past the spine along its flat (`PAST_SPINE`). `roll_line`

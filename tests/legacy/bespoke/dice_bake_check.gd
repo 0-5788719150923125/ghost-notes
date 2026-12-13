@@ -93,9 +93,9 @@ func _read(rec: Dictionary) -> void:
 			var last := Vector3(keys[(n - 1) * 8 + 1], keys[(n - 1) * 8 + 2], keys[(n - 1) * 8 + 3])
 			var q := Quaternion(keys[(n - 1) * 8 + 4], keys[(n - 1) * 8 + 5], keys[(n - 1) * 8 + 6], keys[(n - 1) * 8 + 7])
 			var shape := int((rd["dice"] as Array)[k]["shape"])
-			var read := Dice.landed(shape, Basis(q.normalized()))
-			_check(float(read["dot"]) >= Dice.flat_enough(shape), "throw %d die %d lies flat: %.3f" % [id, k, float(read["dot"])])
-			_check(int(read["face"]) == int(d["face"]), "throw %d die %d says what it shows" % [id, k])
+			var read := CutSolid.lies(WorkGame.die(shape), Basis(q.normalized()))
+			_check(read.y >= DiceBake.flat_enough(shape), "throw %d die %d lies flat: %.3f" % [id, k, read.y])
+			_check(int(read.x) == int(d["face"]), "throw %d die %d says what it shows" % [id, k])
 			_check(GameBoard.lands(Vector2(last.x, last.z)), "throw %d die %d is in the picture: %s" % [id, k, str(last)])
 			_check(last.y > 0.0 and last.y < 0.05 * float((rd["dice"] as Array)[k]["size"]),
 				"throw %d die %d lies on the table: %.3f" % [id, k, last.y])

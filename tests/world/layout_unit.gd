@@ -6,8 +6,8 @@ extends "res://tests/unit_case.gd"
 ## - A value ([method Layout.value]) is a number or a formula over the names handed, and a keep-out set takes in another by its
 ##   key, each box a stretch whose sides left out run far ([method Layout.keep_out]) (controls: a formula with a name left out
 ##   gives something else; one naming what is not handed is refused).
-## - A scatter ([method Layout.scatter]) never sets a thing in a keep-out stretch nor on a thing down, and one marked `tall` keeps
-##   out only what stands (control: the same draws with no keep-out land in it).
+## - What a recipe takes ([method Layout.taken]) is what it is given where that is the shape its row asks, read as its type, else the
+##   row's default, and none where the row has none (control: a pair written as a rect is not taken).
 ## - A pack ([method Layout.pack]) sets each thing clear of its class's keep-out boxes and of every thing set before it, flat
 ##   things before tall ones, the same from the same generators (control: packed with no keep-out, something lies in it).
 ## - A pack searches the whole reach before it leaves a thing off: on a top full but for one hole no drawn place finds, the thing
@@ -27,7 +27,7 @@ var _fails := 0
 
 func _init() -> void:
 	_terms()
-	_scatter()
+	_takes()
 	_pack()
 	_search()
 	_rows()
@@ -57,31 +57,16 @@ func _terms() -> void:
 	_ok((high[1] as PackedVector2Array).has(Vector2(0.5, Layout.FAR)), "a box's side left out runs far")
 
 
-func _scatter() -> void:
-	var rule := {"tries": 200, "gap": 0.01, "keep_out": [{"left": -0.2, "right": 0.2}, {"tall": true, "back": 0.1}]}
-	var none := {"tries": 200, "gap": 0.01, "keep_out": []}
-	var within := Rect2(-0.5, -0.5, 1.0, 1.0)
-	var bad := 0
-	var bad_none := 0
-	var tall_low := 0
-	for seed in 40:
-		for tall: Variant in [false, true]:
-			var r := RandomNumberGenerator.new()
-			r.seed = seed
-			var p := Layout.scatter(rule, r, 0.03, tall, [Vector3(0.3, 0.0, 0.05)], within, true, {})
-			if p.x == INF:
-				continue
-			if absf(p.x) < 0.2 or p.distance_to(Vector2(0.3, 0.0)) < 0.09:
-				bad += 1
-			if tall and p.y > 0.1:
-				tall_low += 1
-			var r2 := RandomNumberGenerator.new()
-			r2.seed = seed
-			var q := Layout.scatter(none, r2, 0.03, tall, [], within, true, {})
-			if absf(q.x) < 0.2:
-				bad_none += 1
-	_ok(bad == 0 and tall_low == 0, "a scatter keeps out of its stretches and off what is down (%d, %d)" % [bad, tall_low])
-	_ok(bad_none > 0, "control: with no keep-out, some land in the stretch")
+func _takes() -> void:
+	var own := Layout.taken("desk", {})
+	var set := Layout.taken("desk", {"reach": [0, 0, 1, 2], "clear": [0.1, 0.2], "pack_tries": 12.0, "fills": [[3, 1]],
+		"seen": [[0, 0], [1, 0], [1, 1]]})
+	_ok(set["reach"] == Rect2(0, 0, 1, 2) and set["clear"] == Vector2(0.1, 0.2) and set["pack_tries"] is int
+		and set["fills"] == [[3, 1.0]] and set["seen"] == [Vector2.ZERO, Vector2(1, 0), Vector2(1, 1)],
+		"what a recipe is given is read as its row's type")
+	_ok(own["clear"] == null and own["reach"] is Rect2 and own["reach"] != set["reach"]
+		and Layout.taken("desk", {"pen_at": [0, 0, 1, 1]})["pen_at"] == own["pen_at"],
+		"what it is not given is its row's default, none where it has none (control: a pair written as a rect is not taken)")
 
 
 func _pack_rule(keep: bool) -> Dictionary:

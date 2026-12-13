@@ -49,9 +49,11 @@
 		{"part": "terminal"},
 		{"part": "radar"},
 		{"part": "receiver"},
-		{"part": "clock"},
+		{"part": "count",
+			"settings": {"count": "flip_clock", "shows": "flip_clock", "role": "clock", "face": "cards", "act": "fade",
+				"reads": "clock", "after": "secs", "said_by": "type"}},
 		{"part": "censor"},
-		{"part": "printer"},
+		{"part": "printer", "settings": {"prints": "dot_matrix", "shows": "continuous_paper", "role": "printer"}},
 		{"part": "states",
 			"settings": {
 				"states": {

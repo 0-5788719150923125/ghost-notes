@@ -1,0 +1,7 @@
+{"label": "Scallops", "blurb": "a scalloped lace edge, a dot in every scallop", "runs_on": "edge",
+	"runs": [
+		{"draw": "stroke", "every": 18, "at": [0.5],
+			"points": [[-9.0, -0.0], [-8.56, -2.5], [-7.28, -4.76], [-5.29, -6.55], [-2.78, -7.7], [-0.0, -8.1], [2.78, -7.7],
+				[5.29, -6.55], [7.28, -4.76], [8.56, -2.5], [9.0, -0.0]], "wide": 1.6},
+		{"draw": "disc", "every": 18, "at": [0.5], "off": [0, -3.24], "size": [1.6], "ink": 1.0},
+		{"draw": "disc", "every": 18, "size": [1.0]}]}

@@ -1,0 +1,2 @@
+{"label": "Double", "blurb": "a border with a double rule, thick and thin", "runs_on": "window",
+	"runs": [{"draw": "line", "out": 6.72, "wide": 5.04}, {"draw": "line", "out": 14.56, "wide": 2.24, "ink": 1.0}]}

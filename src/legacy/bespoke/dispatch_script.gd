@@ -112,7 +112,7 @@ class_name DispatchScript
 ##                                     black. A said line opening on a time (`22:54.`) more than five minutes off the
 ##                                     clock, by a steady voice's estimate, is warned of.
 ##
-## The terminal is one program on a fixed screen, worked through ```terminal blocks ([TerminalProgram] says every line kind):
+## The terminal is one program on a fixed screen, worked through ```terminal blocks ([MenuProgram] says every line kind):
 ## commands typed on the command line, panels kept by id that come back as they last stood, lines typed into them, rows changed in
 ## place, waits and alerts, the desk's marks at their points. A block is silent and the voice waits for it, except a `type:` line,
 ## typed and said behind the keys as the room's words; `type (Name):` says it in that voice. A block's last `key:` lines that the
@@ -120,7 +120,7 @@ class_name DispatchScript
 ## typing is never all done before the voice that reads it begins. A `read:` line is typed by the other side of the glass (the
 ## target, live on the mirror) and read aloud by the room the same way; it is not the room's typing, so a print or a strike passes
 ## it over. Said lines of one kind one straight after another in one voice are one passage: the keys run on over each line's end,
-## one to three words ahead of the voice at an even pace ([constant TerminalProgram.AHEAD_MOST]), and the voice reads it through
+## one to three words ahead of the voice at an even pace ([member Typist.most]), and the voice reads it through
 ## as a page is read, never stopping for a line. The glass is simulated through the whole note, so each action at the terminal
 ## carries the glass it starts from.
 ##
@@ -131,7 +131,7 @@ class_name DispatchScript
 ##
 ## Redacted words, on any line of a terminal block but a said one: `NAME ........ <!-- redact: DOE, JANE -->`. The words are
 ## put up as any others and hidden over the camera's finished picture ([CensorPart]), never replaced by a word. A
-## redacted character travels as itself moved into a private plane of Unicode ([constant TerminalProgram.REDACT_BASE]), so typing,
+## redacted character travels as itself moved into a private plane of Unicode ([constant Redacted.BASE]), so typing,
 ## wrapping, scrolling and a strike count it as the one character it is; the screens take it back out ([method
 ## unredacted]). A `type:` line is said, and the voice cannot say what is hidden: there the mark is warned of and its words
 ## left out.
@@ -240,15 +240,18 @@ static func works_of(parsed: Dictionary) -> Dictionary:
 ## What the desk builds only where the script uses it, for the script [param parsed] read from [param source], as its parts say
 ## (their `wants`: the clock, the tablet).
 static func wants_of(parsed: Dictionary, source: String) -> Dictionary:
-	return ScriptWalk.gather(grammar(), "wants", [parsed, desk_of(source)])
+	var desk := desk_of(source)
+	var out := ScriptWalk.gather(grammar(), "wants", [parsed, desk])
+	if desk.has("clock") or (parsed.get("actions", []) as Array).any(func(a: Dictionary) -> bool: return int(a.get("clock", -1)) >= 0):
+		out["clock"] = true
+	return out
 
 
 ## The makes a document's [param dispatch] chooses for the desk's parts: `{role: choice}` ([DispatchProps], [PropMakes]) - and,
 ## where it keeps them otherwise than its own, the desk itself (`desk`, [DispatchDesk]), the roots (`roots`, [Growth]), the
-## phones' colors (`phones`, [constant DispatchSet.PHONE_FIELDS]), the terminal's and the radar's glass colors (`terminal_screen`,
-## `radar_screen`, [constant DispatchSet.TERMINAL_FIELDS], [constant DispatchSet.RADAR_FIELDS]), the receiver's glows
-## (`receiver_glow`, [constant DispatchSet.RECEIVER_FIELDS]) and the security monitor's static (`feed_screen`, [constant
-## DispatchSet.FEED_FIELDS]), each `{seed, <its fields set>}`.
+## phones' colors (`phones`, data/forms/phones.json), the terminal's and the radar's glass colors (`terminal_screen`,
+## `radar_screen`, data/forms/terminal_glass.json, data/forms/radar_glass.json), the receiver's glows
+## (`receiver_glow`, data/forms/receiver.json) and the security monitor's static (`feed_screen`, data/forms/feed.json), each `{seed, <its fields set>}`.
 static func makes_of(dispatch: Dictionary) -> Dictionary:
 	var out := {}
 	var things: Dictionary = dispatch.get("things", {}) if dispatch.get("things") is Dictionary else {}

@@ -1,0 +1,11 @@
+{
+	"scope": {"label": "Scope color", "blurb": "The color the oscilloscope's grid and trace glow in.", "type": "color",
+		"default": "#49ff60", "roll": ["#49ff60", "#ffb000", "#7fd4ff"]},
+	"dial": {"label": "Dial light", "blurb": "The color of the lamp lighting the tuning dial and the needle meter from behind.",
+		"type": "color", "default": "#ffd98c", "roll": ["#ffd98c", "#ffc070", "#b8ffc8"]},
+	"paper": {"label": "Dial face",
+		"blurb": "The color of the tuning dial's face, behind its markings, and of the needle meter's.", "type": "color",
+		"default": "#c7a86b", "roll": ["#c7a86b", "#d9d2bf", "#b8c9b0"]},
+	"trace": {"label": "Scope",
+		"blurb": "How the scope draws what the receiver plays: a figure (it against morphed copies of itself, turning in depth) or a sweep (it over time).",
+		"type": "choice", "options": ["figure", "sweep"], "default": "figure", "roll": ["figure", "sweep"]}}

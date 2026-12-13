@@ -116,7 +116,7 @@ func _shelf(trashed: Array) -> void:
 	_ok(ThingLibrary.kept_as(ThingLibrary.hash_of(_cup(), _mats("#ff0000"))).is_empty(),
 		"the control: another prop is not found as it")
 	var renamed := _cup()
-	ThingLibrary._rename_materials(renamed, {"tin": "tin (tin cup)"})
+	ThingLibrary.rename_materials(renamed, {"tin": "tin (tin cup)"})
 	var rmats := {}
 	for m: Variant in _mats():
 		rmats["tin (tin cup)" if m == "tin" else m] = _mats()[m]

@@ -96,6 +96,10 @@ var amount := 0
 var petals := 0
 var layers := 0
 var cup := 0.0
+# a solid's printing: a text a face, and where on it ([CutSolid])
+var printed: Array = []
+var marks := ""
+var printing := ""                 # the material it is in
 # --- a face's -------------------------------------------------------------------------------------------------------------------
 var lit := 0.0
 var glass: Dictionary = {}
@@ -104,6 +108,8 @@ var text := ""
 var hand := ""
 var family := ""
 var caps: Variant = null
+var page: Variant = null
+var tall: Variant = null
 var ink := ""
 var rim := ""
 var foil := ""

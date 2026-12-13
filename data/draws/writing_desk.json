@@ -1,0 +1,216 @@
+{"label": "A writing desk",
+	"blurb": "The pad's paper and ink, the pen, the desk's top, a mat on it, and the light of the room: another number is another desk.",
+	"salt": "desk-look", "hands": ["mood", "from_lo", "from_hi"],
+	"gives": {
+		"paper": {
+			"paper": {
+				"one_of": [[{"hsv": [{"roll": [0.125, 0.15]}, {"roll": [0.12, 0.3]}, {"roll": [0.97, 1.0]}]}, 5.0],
+					[{"hsv": [{"roll": [0.1, 0.16]}, {"roll": [0.0, 0.05]}, {"roll": [0.96, 1.0]}]}, 3.0],
+					[{"hsv": [{"roll": [0.0, 1.0]}, {"roll": [0.08, 0.18]}, {"roll": [0.95, 1.0]}]}, 2.0]]},
+			"rule": {"hsv": [{"roll": [0.55, 0.6]}, {"roll": [0.3, 0.45]}, {"roll": [0.8, 0.9]}, 0.85]},
+			"margin": {"hsv": [{"roll": [-0.02, 0.02]}, {"roll": [0.45, 0.6]}, {"roll": [0.8, 0.9]}, 0.8]}},
+		"ink": {
+			"one_of": [[{"hsv": [{"roll": [0.62, 0.66]}, {"roll": [0.5, 0.7]}, {"roll": [0.24, 0.32]}]}, 4.0],
+				[{"hsv": [{"roll": [0.0, 1.0]}, {"roll": [0.0, 0.15]}, {"roll": [0.06, 0.12]}]}, 3.0],
+				[{"hsv": [{"roll": [0.6, 0.64]}, {"roll": [0.7, 0.85]}, {"roll": [0.36, 0.46]}]}, 2.0],
+				[{"hsv": [{"roll": [0.36, 0.42]}, {"roll": [0.6, 0.8]}, {"roll": [0.18, 0.26]}]}, 0.7],
+				[{"hsv": [{"roll": [0.05, 0.08]}, {"roll": [0.6, 0.8]}, {"roll": [0.18, 0.26]}]}, 0.7]]},
+		"binding": {
+			"binding": {
+				"one_of": [[{"hsv": [{"roll": [-0.03, 0.01]}, {"roll": [0.55, 0.75]}, {"roll": [0.35, 0.6]}]}, 5.0],
+					[{"hsv": [{"roll": [0.0, 1.0]}, {"roll": [0.0, 0.1]}, {"roll": [0.07, 0.14]}]}, 2.5],
+					[{"hsv": [{"roll": [0.58, 0.66]}, {"roll": [0.5, 0.7]}, {"roll": [0.25, 0.45]}]}, 1.5],
+					[{"hsv": [{"roll": [0.3, 0.4]}, {"roll": [0.4, 0.6]}, {"roll": [0.2, 0.35]}]}, 0.8],
+					[{"hsv": [{"roll": [0.06, 0.09]}, {"roll": [0.5, 0.7]}, {"roll": [0.2, 0.35]}]}, 0.8]]},
+			"board": {"hsv": [{"roll": [0.07, 0.1]}, {"roll": [0.25, 0.4]}, {"roll": [0.28, 0.4]}]}},
+		"pen": {
+			"body": {
+				"one_of": [[{"hsv": [{"roll": [0.0, 1.0]}, {"roll": [0.3, 0.7]}, {"roll": [0.08, 0.32]}]}, 0.55],
+					[{"hsv": [{"roll": [0.0, 1.0]}, {"roll": [0.0, 0.2]}, {"roll": [0.04, 0.08]}]}, 0.45]]},
+			"trim": {
+				"one_of": [[{"rgb": [0.78, 0.62, 0.32]}, 3.0],
+					[{"rgb": [0.8, 0.8, 0.82]}, 2.0],
+					[{"rgb": [0.76, 0.46, 0.33]}, 0.7]]}},
+		"lamp": [{"roll": [-0.62, -0.4]}, {"roll": [-0.36, -0.06]}],
+		"top": {"let": {"kind": {"one_of": [["wood", 6.5], ["painted", 1.2], ["stone", 1.2], ["leather", 0.6], ["fabric", 0.5]]}},
+			"give": {"shape": "rect",
+				"size": [{"roll": [150.0, 200.0]}, {"roll": [110.0, 140.0]}],
+				"thickness": {"roll": [2.5, 4.5]}, "edge": "eased", "material": "the desk",
+				"made": {"by": "kind",
+					"of": {
+						"wood": {
+							"let": {"h": {"roll": [0.04, 0.1]},
+								"s": {"roll": [0.35, 0.65]},
+								"v": {"roll": [0.14, 0.55]},
+								"dim": {"roll": [0.5, 0.72]}},
+							"give": {
+								"material": {"kind": "wood",
+									"color": {"hex": {"hsv": [{"formula": "h"}, {"formula": "s"}, {"formula": "v"}]}},
+									"color2": {
+										"hex": {
+											"hsv": [{"formula": "h"}, {"formula": "min(s + 0.08, 1)"}, {"formula": "v * dim"}]}},
+									"polish": {"roll": [0.25, 0.7]},
+									"pattern": {"roll": [0.35, 0.75]},
+									"grain": {"roll": [0.9, 2.0]},
+									"wear": {"roll": [0.0, 0.25]}},
+								"boards": {
+									"one_of": [
+										[{"width": {"roll": [9.0, 22.0]}, "turn": {"one_of": [[0.0, 0.75], [90.0, 0.25]]}}, 0.6],
+										[null, 0.4]]}}},
+						"stone": {
+							"one_of": [
+								[
+									{
+										"let": {"h": {"roll": [0.0, 1.0]},
+											"s": {"roll": [0.0, 0.1]},
+											"v": {"roll": [0.75, 0.92]},
+											"dim": {"roll": [0.3, 0.5]}},
+										"give": {
+											"material": {"kind": "stone",
+												"color": {"hex": {"hsv": [{"formula": "h"}, {"formula": "s"}, {"formula": "v"}]}},
+												"color2": {
+													"hex": {
+														"hsv": [{"formula": "h"}, {"formula": "s"}, {"formula": "v * (1 - dim)"}]}},
+												"polish": {"roll": [0.2, 0.7]},
+												"pattern": {"roll": [0.25, 0.6]}}}}, 0.5],
+								[
+									{
+										"let": {"h": {"roll": [0.0, 1.0]},
+											"s": {"roll": [0.0, 0.1]},
+											"v": {"roll": [0.12, 0.3]},
+											"lift": {"roll": [0.15, 0.3]},
+											"v2": {"formula": "v + (1 - v) * lift"}},
+										"give": {
+											"material": {"kind": "stone",
+												"color": {"hex": {"hsv": [{"formula": "h"}, {"formula": "s"}, {"formula": "v"}]}},
+												"color2": {
+													"hex": {
+														"hsv": [{"formula": "h"},
+															{"formula": "v * s * (1 - lift) / v2"},
+															{"formula": "v2"}]}},
+												"polish": {"roll": [0.2, 0.7]},
+												"pattern": {"roll": [0.25, 0.6]}}}}, 0.5]]},
+						"painted": {
+							"material": {"kind": "painted",
+								"color": {"hex": {"hsv": [{"roll": [0.0, 1.0]}, {"roll": [0.15, 0.5]}, {"roll": [0.15, 0.6]}]}},
+								"polish": {"roll": [0.3, 0.8]},
+								"wear": {"roll": [0.0, 0.3]}}},
+						"leather": {
+							"material": {"kind": "leather",
+								"color": {
+									"hex": {
+										"hsv": [{"one_of": [[{"roll": [0.0, 0.1]}, 0.7], [{"roll": [0.3, 0.42]}, 0.3]]},
+											{"roll": [0.4, 0.7]},
+											{"roll": [0.1, 0.35]}]}},
+								"wear": {"roll": [0.1, 0.4]}}},
+						"fabric": {
+							"material": {"kind": "fabric",
+								"color": {
+									"hex": {
+										"hsv": [{"one_of": [[{"roll": [0.28, 0.42]}, 0.6], [{"roll": [0.0, 1.0]}, 0.4]]},
+											{"roll": [0.3, 0.6]},
+											{"roll": [0.12, 0.35]}]}}}}}}}},
+		"mat": {
+			"let": {"lies": {"one_of": [[true, 0.45], [false, 0.55]]},
+				"h": {"roll": [0.0, 1.0]},
+				"s": {"roll": [0.15, 0.6]},
+				"v": {"roll": [0.12, 0.45]}},
+			"give": {"lies": {"drawn": "lies"},
+				"layer": {"name": "the desk mat", "what": "a mat to write on", "outline": "rect",
+					"size": [{"roll": [52.0, 75.0]}, {"roll": [38.0, 55.0]}],
+					"at": [{"roll": [-3.0, 3.0]}, {"roll": [-2.0, 5.0]}],
+					"turn": {"roll": [-3.0, 3.0]},
+					"fabric": {"one_of": [["felt", 3.0], ["wool", 1.5], ["linen", 1.0], ["cotton", 0.8]]},
+					"pattern": {"kind": "plain",
+						"colors": [{"hex": {"hsv": [{"formula": "h"}, {"formula": "s"}, {"formula": "v"}]}}]},
+					"border": {
+						"one_of": [
+							[
+								{
+									"let": {"width": {"roll": [0.6, 2.0]},
+										"inset": {"roll": [0.5, 2.5]},
+										"lift": {"roll": [0.2, 0.5]},
+										"v2": {"formula": "v + (1 - v) * lift"}},
+									"give": {"width": {"drawn": "width"},
+										"inset": {"drawn": "inset"},
+										"color": {
+											"hex": {
+												"hsv": [{"formula": "h"},
+													{"formula": "v * s * (1 - lift) / v2"},
+													{"formula": "v2"}]}}}}, 0.3], [null, 0.7]]}}}},
+		"light": {
+			"let": {"turn": {"roll": [0.0, 1.0]},
+				"from": {"formula": "lerp(from_lo, from_hi, turn)"},
+				"window": {"name": "the window",
+					"kind": {"one_of": [["window", 5.0], ["lattice", 1.0]]},
+					"at": [{"roll": [-12.0, 12.0]}, {"roll": [-15.0, 8.0]}],
+					"size": [{"roll": [80.0, 130.0]}, {"roll": [100.0, 150.0]}],
+					"panes": [{"roll": [1, 3], "whole": true}, {"roll": [2, 4], "whole": true}],
+					"bars": {"roll": [1.5, 3.0]},
+					"pattern": {"one_of": [["grid", 2.0], ["diamonds", 1.0], ["hexes", 0.5]]},
+					"cell": {"roll": [9.0, 18.0]}},
+				"night": {"hex": {"hsv": [{"roll": [0.58, 0.68]}, {"roll": [0.2, 0.45]}, {"roll": [0.35, 0.6]}]}},
+				"night_strength": {"roll": [0.1, 0.25]}},
+			"give": {"by": "mood",
+				"of": {"window": {"drawn": "window"},
+					"daylight": {
+						"sky": {
+							"color": {"hex": {"hsv": [{"roll": [0.56, 0.62]}, {"roll": [0.08, 0.2]}, {"roll": [0.82, 0.95]}]}},
+							"strength": {"roll": [0.45, 0.8]},
+							"shadows": {"roll": [0.3, 0.7]}},
+						"sun": {"look": "sun",
+							"from": {"drawn": "from"},
+							"height": {"roll": [28.0, 55.0]},
+							"strength": {"roll": [0.6, 0.9]},
+							"softness": {"roll": [0.1, 0.25]}},
+						"through": [{"drawn": "window"}],
+						"clouds": {
+							"one_of": [
+								[{"cover": {"roll": [0.2, 0.5]}, "size": {"roll": [0.3, 0.7]}, "speed": {"roll": [0.2, 0.5]}},
+									0.4], [null, 0.6]]},
+						"birds": {
+							"one_of": [
+								[
+									{"look": {"one_of": [["pigeon", 2.0], ["crow", 1.0], ["gull", 1.0], ["swallow", 1.0]]},
+										"every": {"roll": [40.0, 120.0]}}, 0.15], [null, 0.85]]}},
+					"dusk": {
+						"sky": {"color": {"hex": {"hsv": [{"roll": [0.7, 0.8]}, {"roll": [0.15, 0.35]}, {"roll": [0.5, 0.75]}]}},
+							"strength": {"roll": [0.2, 0.4]}},
+						"sun": {"look": "sun",
+							"from": {"drawn": "from"},
+							"height": {"roll": [8.0, 18.0]},
+							"strength": {"roll": [0.5, 0.8]},
+							"color": {"hex": {"kelvin": {"roll": [2200.0, 3000.0]}}},
+							"softness": {"roll": [0.15, 0.35]}},
+						"through": [{"drawn": "window"}]},
+					"moonlight": {"sky": {"color": {"drawn": "night"}, "strength": {"roll": [0.1, 0.18]}},
+						"sun": {"look": "moon",
+							"from": {"drawn": "from"},
+							"height": {"roll": [30.0, 50.0]},
+							"strength": {"roll": [0.5, 0.65]}, "color": "#e4ebff",
+							"softness": {"roll": [0.3, 0.5]}},
+						"through": [{"drawn": "window"}]}, "darkness": {},
+					"candlelight": {"sky": {"color": {"drawn": "night"}, "strength": {"roll": [0.05, 0.14]}},
+						"lamps": {
+							"one_of": [
+								[
+									[
+										{"name": "the room's light",
+											"look": {"one_of": [["fire", 1.5], ["candles", 1.5], ["lantern", 1.0]]},
+											"from": {"roll": [0.0, 360.0]},
+											"strength": {"roll": [0.3, 0.7]}}], 0.5], [null, 0.5]]}},
+					"lamplight": {"sky": {"color": {"drawn": "night"}, "strength": {"drawn": "night_strength"}},
+						"lamps": {
+							"one_of": [
+								[
+									[
+										{"name": "the room's light",
+											"look": {
+												"one_of": [["screen", 1.5], ["street lamp", 1.5], ["candles", 1.2], ["fire", 1.0],
+													["lantern", 0.6]]},
+											"from": {"roll": [0.0, 360.0]},
+											"strength": {"roll": [0.3, 0.7]}}], 0.6], [null, 0.4]]},
+						"sun": {
+							"one_of": [[{"look": "moon", "from": {"drawn": "from"}, "height": {"roll": [25.0, 50.0]}}, 0.35],
+								[null, 0.65]]},
+						"through": [{"drawn": "window"}]}}}}}}

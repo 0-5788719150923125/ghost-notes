@@ -23,6 +23,8 @@ const MAX_PARTS := 256
 const MAX_POINTS := 96
 const MAX_COPIES := 96
 const MAX_DEPTH := 3
+## ...and the most joints that ride on one another past that (an arm, a wrist, a finger: [method deeper]).
+const MAX_JOINTS := 8
 const MAX_INSTANCES := 1024
 const MAX_WICKS := 6
 ## How tall a flame burns where its part does not say (centimeters, a candle's: [constant Flame.H]), and the tallest one may
@@ -78,6 +80,7 @@ const SHAPES := {
 	"tuft": "A BRUSH'S HAIRS: a bundle of fine hairs rising from y = 0 (where they leave the ferrule) to their tips, which bend as the brush is pulled and pressed and spring back as it lifts. `kind` round (a soft point), liner (long and fine), flat (a chisel edge, wide across x), fan (spread wide), dome (full and rounded - a blending or powder brush) or bud (a cotton swab's tip: short, dense and rounded, barely bending - it lays no paint, it lifts a small or faint spill of fresh paint); `length` (centimeters out of the ferrule), `width` (across, at the ferrule), `thick` (a flat or fan's thinness), `hairs` (6-140). Build a brush as a group: a `tube` handle, a short `lathe` or `loft` ferrule, and the tuft standing out of it - give the group a free `joint` and `points` {\"tip\": the tuft's end, \"grip\": the handle's} so it can be picked up and painted with. A cotton swab is a thin `tube` stick with a bud tuft at its end, built the same way.",
 	"grains": "LOOSE STUFF, poured and never one piece: sand, salt, sugar, snow, ash, flour, seeds, peppercorns, ground herbs, tea, powder, gravel, beads. Drawn where it lies, `at` inside the vessel that holds it - it fills that vessel's inside from the bottom up to `fill` (0-1 of the way to its rim), capped at 240 grains without enlarging them - or on the cloth or a dish, where it lies in a little heap of `amount` grains (up to 240). `grain`: one grain's size in centimeters (0.1 sugar or flour, drawn as small clumps, to 1 a pea or a bead); its material is its look, and how it behaves - heavy or light, whether it dissolves. An empty receiving vessel needs no grains part: what is poured into it arrives from the source. It is REAL: tipped, its vessel spills it from the mouth and it falls, runs and heaps where it lands, and in a liquid it sinks, floats or dissolves.",
 	"extrude": "an outline raised straight up: trays, tiles, plaques, tablets, boxes, dishes and candles of any plan - a star, a hexagon, a heart. `outline` (polygon with `sides` 3-12, star with `sides` points, circle, rect, heart, lens (pointed at both ends, as a leaf or an eye is) or drop (round behind, pointed in front) - or `points` [[x, z], ...] for any outline, which may go in and out), `size` [width, depth], `height`; optional `taper` 0-0.9 (narrower at the top), `bevel` (centimeters cut off the top edge), `wall` (centimeters: hollow, as a tray or a dish is, its floor as thick as its wall). A wax extrude takes `wick` or `wicks` as a turned candle does.",
+	"solid": "A FLAT-FACED SOLID FROM ITS CORNERS: a die, a faceted gem, a lettered block, a wedge, a cobble. `points` [[x,y,z], ...] its corners, 4 to 40, in the thing's own space (what is between them is filled in: nothing hollow or dented); `bevel` how far its edges are taken back (centimeters, 0 sharp). `printed`: a list of short words or numbers, one a face, printed on it as a die's are (the first and the last on opposite faces, and so on in); `marks` middle, or corners to print them by the corners a face has (a four-sided die); `hand` the lettering's, as a `face`'s; `fill` their size, 0.6 of a face unless said; `printing` the material they are printed in.",
 	"face": "A FACE THAT SHOWS SOMETHING: a flat panel, upright, facing the thing's front (+z), placed by its middle - the glass of a screen, a dial's card, a meter's scale, a label, a sticker. `size` [width, height]; `outline` rect, round (a disc or an ellipse - a round scope) or rounded (`round` its corners' radius); `turn` [-90, 0, 0] lays it face up. What it shows is the scene's, handed by the part's `name` (a terminal's `screen`, a radar's `scope`); with nothing handed it is its material - a dark glass, a white card. `lit` 0-1: how much it shines by itself (a screen, a lit dial) rather than by the room's light. `glass`, how a screen shows its picture: `curve` 0-0.3 (a tube's bulge), `lines` 0-1 (scanlines) and `line_count`, `bloom` 0-2 (a phosphor's glow round what is lit), `mono` 0-1 (black and white), `snow` 0-1, `brightness`. `text`: words printed or written on it, set as LETTERING says - a scene may hand it other words by its name, set the same way. " + FACE_WRAP,
 }
 
@@ -585,10 +588,16 @@ static func _sanitize_thing(t: Dictionary, mats: Dictionary, pal: Array) -> Dict
 	return out
 
 
+## How deep the parts of group [param d], itself [param depth] deep, are: one deeper - or, in a group on a joint, hardly: a chain
+## of joints is one thing bending, up to [constant MAX_JOINTS] of them. Read as whole levels by [constant MAX_DEPTH].
+static func deeper(d: Dictionary, depth: float) -> float:
+	return depth + (1.0 / (MAX_JOINTS + 1) if d.get("joint") is Dictionary else 1.0)
+
+
 ## A list of parts made safe, a group's own parts with it ({"parts": [...]} placed, turned, sized and repeated as one), [constant
 ## MAX_DEPTH] groups deep at most - a group past that is dropped, with everything in it. [param budget] is how many shaped parts
 ## the thing has left ([constant MAX_PARTS] in all), spent as they are kept. A group left with no part is dropped.
-static func _sanitize_parts(raw: Variant, mats: Dictionary, pal: Array, depth: int, budget: Array) -> Array:
+static func _sanitize_parts(raw: Variant, mats: Dictionary, pal: Array, depth: float, budget: Array) -> Array:
 	var out: Array = []
 	for p: Variant in (raw if raw is Array else []):
 		if int(budget[0]) <= 0:
@@ -599,11 +608,11 @@ static func _sanitize_parts(raw: Variant, mats: Dictionary, pal: Array, depth: i
 		if d.get("parts") is Array:
 			if depth >= MAX_DEPTH:
 				continue
-			var kids := _sanitize_parts(d["parts"], mats, pal, depth + 1, budget)
+			var kids := _sanitize_parts(d["parts"], mats, pal, deeper(d, depth), budget)
 			if not kids.is_empty():
 				var group := {"parts": kids, "at": _vec3(d.get("at"), Vector3.ZERO, MAX_SIZE), "turn": _turn(d.get("turn")),
 					"wick": false, "copies": _copies_of(d), "move": {} if _burns(kids) else Rides.sanitize_move(d.get("move"))}
-				# ...sized whole about its own origin (a desk's books, each its own size: [BookMake])
+				# ...sized whole about its own origin (a pile's things, each its own size: [Stacked])
 				var k := _num(d.get("scale"), 1.0, 0.05, 10.0)
 				if not is_equal_approx(k, 1.0):
 					group["scale"] = k
@@ -836,6 +845,11 @@ static func _sanitize_part(p: Dictionary, mats: Dictionary, pal: Array) -> Dicti
 			out["grain"] = _num(p.get("grain"), 0.3, 0.05, 1.5)
 			out["fill"] = _num(p.get("fill"), 0.4, 0.0, 1.0)
 			out["amount"] = int(_num(p.get("amount"), 0.0, 0.0, 240.0))
+		"solid":
+			if not CutSolid.sanitize(p, out):
+				return {}
+			if not (out["printed"] as Array).is_empty():
+				out["printing"] = _material_key(p.get("printing", {"kind": "painted", "color": "#141414"}), mats, pal)
 		"face":
 			var fz := _points2([p.get("size")], Vector2(0.2, 0.2), Vector2(MAX_SIZE, MAX_SIZE))
 			out["size"] = fz[0] if not fz.is_empty() else Vector2(10.0, 7.5)
@@ -1020,7 +1034,7 @@ static func left_out(raw: Variant) -> PackedStringArray:
 		% [", ".join(shown), more, MAX_PARTS, MAX_DEPTH, MAX_POINTS]])
 
 
-static func _left_out(raw: Variant, at: String, depth: int, budget: Array, dropped: PackedStringArray) -> void:
+static func _left_out(raw: Variant, at: String, depth: float, budget: Array, dropped: PackedStringArray) -> void:
 	var list: Array = raw if raw is Array else []
 	for i in list.size():
 		if not (list[i] is Dictionary):
@@ -1031,7 +1045,7 @@ static func _left_out(raw: Variant, at: String, depth: int, budget: Array, dropp
 			if depth >= MAX_DEPTH:
 				dropped.append(where + " (too deep)")
 			else:
-				_left_out(d["parts"], "%s[%d].parts" % [at, i], depth + 1, budget, dropped)
+				_left_out(d["parts"], "%s[%d].parts" % [at, i], deeper(d, depth), budget, dropped)
 			continue
 		if not SHAPES.has(word(d.get("shape"), "").strip_edges().to_lower()):
 			continue
@@ -1704,7 +1718,8 @@ static func build(thing: Dictionary, materials: Dictionary, seed: int, keep := f
 			var fmi: MeshInstance3D = (held_meshes[first.get_instance_id()] as Array)[0]
 			var rec := {"name": work_name, "node": fmi, "xform": Transform3D.IDENTITY, "part": part, "sheet": sheet,
 				"lettering": _lettering(part, names, surfaces)}
-			if not part.text.is_empty() or not part.foil.is_empty():
+			# (one told a hand is for words, and stands ready for them)
+			if not part.text.is_empty() or not part.foil.is_empty() or not part.hand.is_empty():
 				var label := face_words(part, Transform3D.IDENTITY, materials, hash([seed, work_name, "foil"]), sheet)
 				fmi.add_child(label)
 				rec["words"] = label
@@ -2422,7 +2437,7 @@ static func _solid(part: PropPart) -> bool:
 	if String(part.shape) in ["extrude", "tube", "loft"]:
 		return float(part.wall) <= 0.0
 	if String(part.shape) != "lathe":
-		return String(part.shape) in ["ball", "point", "cluster", "geode", "ring", "coil", "scroll"]
+		return String(part.shape) in ["ball", "point", "cluster", "geode", "ring", "coil", "scroll", "solid"]
 	var prof: Array = part.profile
 	var top := -INF
 	for q: Variant in prof:
@@ -3139,6 +3154,8 @@ static func _shaped(p: PropPart, rng: RandomNumberGenerator) -> Array:
 			return [{"geo": _sculpt(p)}]
 		"mask":
 			return [{"geo": FaceForm.build(p)}]
+		"solid":
+			return CutSolid.shaped(p)
 		"face":
 			return [{"geo": _face(p)}]
 		"tuft":

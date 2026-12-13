@@ -1,0 +1,11 @@
+{"label": "Ledger", "sort": "page",
+	"blurb": "the name and numeral on one line over a heavy rule, the keywords listed down the page, then the text, ragged",
+	"margins": [59, 72, 59],
+	"rows": [
+		{"set": "words", "say": "name", "face": "title", "size": 46,
+			"beside": {"say": "numeral", "size": 40, "ink": "accent"}, "gap": 10},
+		{"set": "rule", "wide": 5, "gap": 14},
+		{"set": "words", "say": "reversed", "when": "reversed", "face": "italic", "size": 26, "ink": "accent", "gap": 4},
+		{"set": "list", "say": "keywords", "face": "italic", "size": 28, "columns": 2, "most": 6, "bullet": 4},
+		{"set": "rule", "ink": "accent", "wide": 1, "before": 6, "gap": 18},
+		{"set": "text", "say": "text", "size": 38, "least": 18}]}

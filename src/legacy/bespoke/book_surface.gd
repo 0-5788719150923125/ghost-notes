@@ -2,7 +2,7 @@ extends RefCounted
 class_name BookSurface
 
 ## BookSurface - the leaves of a bound book as the surface a pen writes on ([PagePart] with `surface: book`; a pad is
-## [LegalPad]): a page of the pen's plan is a spread, its canvas the two leaves side by side - the left leaf's page from x = 0 to
+## [Pad]): a page of the pen's plan is a spread, its canvas the two leaves side by side - the left leaf's page from x = 0 to
 ## [constant BookLayout.PAGE]'s width, the right leaf's on past it - in the book's page pixels.
 ##
 ## The pen's way is worked out flat, in meters ([method world]: from the spine, x right and z toward the reader, y up off the

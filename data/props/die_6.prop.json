@@ -1,0 +1,9 @@
+{"line": "A die of 6 faces: a cube, its numbers as a real one has them.",
+	"materials": {"body": {"color": "#802424", "kind": "painted", "polish": 0.72, "wear": 0.0},
+		"ink": {"color": "#f2ebd1", "kind": "painted", "polish": 0.5, "wear": 0.0}}, "name": "a die of 6",
+	"thing": {"name": "a die of 6",
+		"parts": [
+			{"shape": "solid", "material": "body", "printing": "ink", "bevel": 0.16122, "fill": 0.82, "hand": "garamond",
+				"printed": ["1", "2", "3", "4", "5", "6"],
+				"points": [[-0.95, -0.95, -0.95], [-0.95, -0.95, 0.95], [-0.95, 0.95, -0.95], [-0.95, 0.95, 0.95],
+					[0.95, -0.95, -0.95], [0.95, -0.95, 0.95], [0.95, 0.95, -0.95], [0.95, 0.95, 0.95]]}]}}

@@ -321,7 +321,7 @@ Owned by [`LightShafts`](../src/world/light_shafts.gd), [`StageBeams`](../src/wo
 
 one follow for every flown camera (`CameraFollow`); one look-over of a paused show for every format, the format's own (`Format.look_over`, `FreeLook`: a part poses the show's eye and never knows of it); one page camera for every page shown (`PageCameraPart`: the book, the desk, the tablet each say what to frame); a format's cameras are its own, listed only where used (`Cameras`); A CAMERA HOLDS THROUGH A SHORT ASIDE AND PULLS BACK ONLY FOR A LONG ONE: between two looks at one thing it stays (`AttentionPart.settle`; a book read by reference, `PassagesPart.book_attention`, its `aside_words`).
 
-Owned by [`CameraFollow`](../src/motion/camera_follow.gd), [`Format`](../src/format/format.gd), [`FreeLook`](../src/motion/free_look.gd), [`PageCameraPart`](../src/legacy/bespoke/page_camera.gd), [`Cameras`](../src/motion/cameras.gd), [`AttentionPart`](../src/world/attention_part.gd), [`PassagesPart`](../src/world/passages_part.gd). Held by [passages_unit.gd](../tests/world/passages_unit.gd).
+Owned by [`CameraFollow`](../src/motion/camera_follow.gd), [`Format`](../src/format/format.gd), [`FreeLook`](../src/motion/free_look.gd), [`PageCameraPart`](../src/world/page_camera_part.gd), [`Cameras`](../src/motion/cameras.gd), [`AttentionPart`](../src/world/attention_part.gd), [`PassagesPart`](../src/world/passages_part.gd). Held by [passages_unit.gd](../tests/world/passages_unit.gd).
 
 ### Refine
 

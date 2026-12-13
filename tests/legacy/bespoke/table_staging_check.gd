@@ -311,7 +311,7 @@ func _search_and_linger() -> void:
 	var inner: AABB = cards_part._box_part.stood["inner"]
 	var size := TableLook.card_size(format._plan.look)
 	var by_wall := Transform3D(Basis.IDENTITY, Vector3(inner.get_center().x, inner.position.y + 0.01,
-		inner.end.z - size.y * 0.5 - CardPositions.BOX_PILE_GAP))
+		inner.end.z - size.y * 0.5 - Filed.PILE_GAP))
 	cards_part._box_part.stood["search"] = [by_wall]
 	var held_out := -INF
 	var turn_out := -INF
@@ -882,8 +882,9 @@ func _shoebox_show() -> void:
 	var box_bounds: AABB = cards_part._box_part.stood["world"]
 	_ok(absf(lid_world.x - box_bounds.get_center().x) > box_bounds.size.x + 0.01,
 		"the lid clears the side of the box")
-	var lid_layers := true
-	for panel in (cards_part._box_part.stood["lid"] as Node3D).get_children():
+	var lid_meshes := (cards_part._box_part.stood["lid"] as Node3D).find_children("*", "MeshInstance3D", true, false)
+	var lid_layers := not lid_meshes.is_empty()
+	for panel: Node in lid_meshes:
 		lid_layers = lid_layers and ((panel as MeshInstance3D).layers & 1) == 0
 	_ok(lid_layers, "the tabletop's contact shade cannot project onto the lid")
 	_ok((cards_part._cards[0] as MeshInstance3D).cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF,
@@ -1268,7 +1269,7 @@ func _bursts() -> void:
 	cards_part._spin_key = ""
 
 
-## How uneven [param piles] ([method CardPositions.box_piles]) are: `{low, high}` the shortest and the
+## How uneven [param piles] ([method Filed.piled]) are: `{low, high}` the shortest and the
 ## tallest pile's cards, `gaps` how far the widest space between two piles next to each other in a row is
 ## from the narrowest (meters), `ragged` the most a pile's cards lie off its first (meters), `kept`
 ## whether every card lies inside its own plot.
@@ -1279,7 +1280,7 @@ func _pile_measure(piles: Array, size: Vector2) -> Dictionary:
 	var kept := true
 	var rows := {}
 	for p: Variant in piles:
-		var cards: Array = (p as Dictionary)["cards"]
+		var cards: Array = (p as Dictionary)["things"]
 		var plot: Rect2 = (p as Dictionary)["rect"]
 		low = mini(low, cards.size())
 		high = maxi(high, cards.size())
@@ -1314,14 +1315,14 @@ func _piles() -> void:
 	var kept := true
 	var whole := true
 	for seed in SEEDS:
-		for mess: Variant in [CardPositions.PILES_NEAT, 1.0]:
+		for mess: Variant in [Filed.NEAT, 1.0]:
 			var rng := RandomNumberGenerator.new()
 			rng.seed = seed
-			var piles := CardPositions.box_piles(inner, size, 600, 0.00072, float(mess), rng)
+			var piles := Filed.piled(inner, size, 600, 0.00072, float(mess), rng)
 			var m := _pile_measure(piles, size)
 			var count := 0
 			for p: Variant in piles:
-				count += ((p as Dictionary)["cards"] as Array).size()
+				count += ((p as Dictionary)["things"] as Array).size()
 			whole = whole and count == 600
 			kept = kept and bool(m["kept"])
 			worst["low"] = minf(float(worst["low"]), 1.0 - float(m["low"]) / float(m["high"]))
@@ -1335,7 +1336,7 @@ func _piles() -> void:
 		[float(worst["gaps"]) * 1000.0, float(worst["ragged"]) * 1000.0])
 	var square := RandomNumberGenerator.new()
 	square.seed = 5
-	var grid := _pile_measure(CardPositions.box_piles(inner, size, 600, 0.00072, 0.0, square), size)
+	var grid := _pile_measure(Filed.piled(inner, size, 600, 0.00072, 0.0, square), size)
 	_ok(int(grid["high"]) - int(grid["low"]) <= 1 and float(grid["gaps"]) < 0.0001 and float(grid["ragged"]) < 0.0001,
 		"control: laid with no mess, the piles are the squared grid (%d to %d cards, spaces %.2f mm apart, %.2f mm off)" %
 		[int(grid["low"]), int(grid["high"]), float(grid["gaps"]) * 1000.0, float(grid["ragged"]) * 1000.0])

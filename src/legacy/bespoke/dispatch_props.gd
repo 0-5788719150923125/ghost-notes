@@ -13,11 +13,9 @@ class_name DispatchProps
 ## sets or Roll draws from a number of its own, kept in the block's `desk` and `roots` (Desk's own: back to how the desk's number
 ## has it). Each is pictured and turned in 3D as it is built - the roots grown round the note's own desk, which stands with them
 ## for scale - and the desk's Choose… opens the Dex on desks drawn from many numbers ([DeskDraws]). The phones' entry carries
-## their colors the same way ([constant ROLE_PARTS], [constant DispatchSet.PHONE_FIELDS]): each its own from a palette, or all the
+## their colors the same way ([constant ROLE_PARTS], data/forms/phones.json): each its own from a palette, or all the
 ## make's; the terminal's and the radar's carry the color their glass glows in, and the receiver's its oscilloscope's and its dial
-## lamp's, any color picked ([constant DispatchSet.TERMINAL_FIELDS], [constant DispatchSet.RADAR_FIELDS], [constant
-## DispatchSet.RECEIVER_FIELDS]); the security monitor's how much static shows over its picture ([constant
-## DispatchSet.FEED_FIELDS]).
+## lamp's, any color picked (data/forms/terminal_glass.json, data/forms/radar_glass.json, data/forms/receiver.json); the security monitor's how much static shows over its picture (data/forms/feed.json).
 ##
 ## A row's make is pictured from what it is written as ([PropPictures], [ThingLibrary.hash_of]), on a worker, as every prop is:
 ## its faces show their own materials and words, never the program the desk runs on them.
@@ -87,7 +85,7 @@ func rows() -> Array:
 		if ROLE_PARTS.has(role):
 			var part := String(ROLE_PARTS[role])
 			var spec := _rows.part(part)
-			row["fields"] = Roll.shown_for(DispatchRows.PARTS[part], spec)
+			row["fields"] = Roll.shown_for(DispatchRows.fields_of(part), spec)
 			row["values"] = _set_of(spec)
 			var verbs: Array = row["verbs"]
 			verbs.insert(1, {"key": "roll", "label": "Roll", "tip": "Every property you have not set drawn again."})
@@ -182,7 +180,7 @@ func model_of(key: String) -> Dictionary:
 		return PropStudio.model_made(grown)
 	if key == "part:desk" and _rows != null:
 		var spec := _rows.part("desk")
-		return PropStudio.model_made(await desk_away(DeskMake.values_of(spec), _part_seed(spec)))
+		return PropStudio.model_made(await desk_away(DispatchDesk.values(spec), _part_seed(spec)))
 	return await super(key)
 
 
@@ -203,7 +201,7 @@ func _notification(what: int) -> void:
 ## The desk's and the roots' entries, as the block keeps them.
 func _part_rows() -> Array:
 	var desk := _rows.part("desk")
-	var dv := DeskMake.values_of(desk)
+	var dv := DispatchDesk.values(desk)
 	var dseed := _part_seed(desk)
 	var h := part_hash(dv, dseed)
 	var desk_verbs: Array = [{"key": "choose", "label": "Choose…", "opens": true,
@@ -220,10 +218,10 @@ func _part_rows() -> Array:
 	if not roots.is_empty():
 		root_verbs.append({"key": "own", "label": "Desk's own", "tip": "Back to the roots the desk's number grows."})
 	return [
-		{"key": "part:desk", "name": "The desk", "line": DeskMake.line_of(dv), "group": "desk",
+		{"key": "part:desk", "name": "The desk", "line": DispatchDesk.line_of(dv), "group": "desk",
 			"tip": "The desk everything stands on: its wood, its top, its pad and what holds it up.",
 			"picture": library.pictures.of_made(h, func() -> Dictionary: return await desk_away(dv, dseed)),
-			"verbs": desk_verbs, "fields": Roll.shown_for(DeskMake.FIELDS, desk), "values": _set_of(desk),
+			"verbs": desk_verbs, "fields": Roll.shown_for(DispatchDesk.fields(), desk), "values": _set_of(desk),
 			"remove_off": "The desk stays: everything stands on it."},
 		{"key": "part:roots", "name": "The roots", "line": Growth.line_of(roots_row, rv), "group": "desk",
 			"tip": "The roots crawling down from the hollow's ceiling, beside the desk and across it.",
@@ -257,7 +255,7 @@ static func part_hash(v: Dictionary, seed: int) -> String:
 
 ## The desk of [param v] drawn from [param seed] built alone on a worker ([method DispatchDesk.made]): `{node, size}`.
 static func desk_away(v: Dictionary, seed: int) -> Dictionary:
-	return await DeskMake.away(func() -> Dictionary: return DispatchDesk.made(v, seed))
+	return await Workers.away(func() -> Dictionary: return DispatchDesk.made(v, seed), "a desk pictured", {})
 
 
 ## The roots of a desk of [param grow] ([method roots_away]), grown once for as long as nothing changes them: a copy each time
@@ -313,7 +311,7 @@ static func _roots_made(labels: PackedStringArray, seed: int, wants: Dictionary,
 	node.add_child(grown)
 	var desk: Dictionary = makes.get("desk", {})
 	var own := typeof(desk.get("seed")) in [TYPE_INT, TYPE_FLOAT]
-	node.add_child(DispatchDesk.build(DeskMake.values_of(desk), int(desk["seed"]) if own else seed))
+	node.add_child(DispatchDesk.build(DispatchDesk.values(desk), int(desk["seed"]) if own else seed))
 	return {"node": node, "size": box}
 
 
@@ -363,11 +361,11 @@ class DeskDraws extends PropSection:
 		var out: Array = []
 		for sd: Variant in _seeds():
 			var spec := {} if int(sd) < 0 else {"seed": int(sd)}
-			var v := DeskMake.values_of(spec)
+			var v := DispatchDesk.values(spec)
 			var seed := owner._part_seed(spec)
 			var in_use := now == spec
 			out.append({"key": "desk:%d" % int(sd), "name": "The desk's own" if int(sd) < 0 else "Desk no. %d" % int(sd),
-				"line": DeskMake.line_of(v), "shelf": "desks", "tip": DeskMake.line_of(v),
+				"line": DispatchDesk.line_of(v), "shelf": "desks", "tip": DispatchDesk.line_of(v),
 				"picture": owner.library.pictures.of_made(DispatchProps.part_hash(v, seed), func() -> Dictionary: return await DispatchProps.desk_away(v, seed)),
 				"verbs": [{"key": "now", "label": "In use", "off": true, "tip": "The desk in use."}] if in_use else []})
 		return out
@@ -381,7 +379,7 @@ class DeskDraws extends PropSection:
 	func model_of(key: String) -> Dictionary:
 		var sd := int(key.substr(5)) if key.begins_with("desk:") else -1
 		var spec := {} if sd < 0 else {"seed": sd}
-		var made: Dictionary = await DispatchProps.desk_away(DeskMake.values_of(spec), owner._part_seed(spec))
+		var made: Dictionary = await DispatchProps.desk_away(DispatchDesk.values(spec), owner._part_seed(spec))
 		return PropStudio.model_made(made)
 
 	func adds() -> Dictionary:

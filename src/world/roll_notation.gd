@@ -19,13 +19,14 @@ class_name RollNotation
 ##
 ## and any number of those added and taken away: `2d6+1d4-1`.
 ##
-## A die on the table is a solid ([Dice]): what is rolled here says which solid and which of its faces (`thrown`), one entry a
-## body, so what is shown and what was rolled are one list. A rerolled or exploded die is thrown too.
+## A die on the table is a solid ([CutSolid], its prop `data/props/die_N.prop.json`): what is rolled here says which solid and which
+## of its faces (`thrown`), one entry a body, so what is shown and what was rolled are one list, and [method printed] what is on its
+## faces. A rerolled or exploded die is thrown too.
 ##
 ## A function of its seed: the same notation and the same seed give the same dice, whoever asks and in what order.
 ## Test: tests/world/roll_notation_unit.gd.
 
-## The sides a die can have, which are the solids a table has ([constant Dice.SHAPES]), and the ones played on another's body: a
+## The sides a die can have, which are the solids a table has (data/props/die_N.prop.json), and the ones played on another's body: a
 ## percentile is two tens, and a two and a three are sixes numbered over.
 const SHAPES := [4, 6, 8, 10, 12, 20]
 const STAND_INS := {2: 6, 3: 6, 100: 10}
@@ -34,6 +35,22 @@ const MOST := 60
 ## How many more an exploding die may roll, in all.
 const EXPLODE_MOST := 20
 const FUDGE := ["-1", "-1", "0", "0", "+1", "+1"]
+
+
+## What is printed on each face of a die of [param shape] faces thrown for [param sides], one text a face in order, or [param
+## names] of its own over and over: 00 to 90 on a percentile's tens, 0 to 9 on a ten, a two and a three on a six numbered over.
+static func printed(shape: int, sides: int, names: PackedStringArray = PackedStringArray()) -> PackedStringArray:
+	var out := PackedStringArray()
+	for k in shape:
+		if not names.is_empty():
+			out.append(names[k % names.size()])
+		elif sides == 100:
+			out.append("%d0" % k if k > 0 else "00")
+		elif sides == 10:
+			out.append(str(k))
+		else:
+			out.append(str(k / (shape / sides) + 1 if sides < shape else k + 1))
+	return out
 
 
 static func _rx() -> RegEx:

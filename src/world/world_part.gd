@@ -26,8 +26,8 @@ const FIELDS := {
 		"fields": {"intensity": {"type": "number"}, "bloom": {"type": "number"}, "threshold": {"type": "number"},
 		"strength": {"type": "number"}, "hdr_scale": {"type": "number"},
 		"blend": {"type": "choice", "options": ["additive", "screen", "softlight", "replace", "mix"]},
-		"levels": {"type": "list", "of": {"type": "fraction"}}}, "default": {},
-		"blurb": "A glow round what is brightest, `{intensity, bloom, threshold, strength, hdr_scale, blend, levels}` - `blend` \"additive\", \"screen\", \"softlight\", \"replace\" or \"mix\", `levels` each level's share from the finest (none: no glow)."},
+		"levels": {"type": "list", "of": {"type": "fraction"}}, "burning": {"type": "toggle"}}, "default": {},
+		"blurb": "A glow round what is brightest, `{intensity, bloom, threshold, strength, hdr_scale, blend, levels}` - `blend` \"additive\", \"screen\", \"softlight\", \"replace\" or \"mix\", `levels` each level's share from the finest, `burning` whether it is there only while something burns on the set (none: no glow)."},
 	"fog": {"label": "Fog", "type": "map", "fields": {"color": {"type": "color"}, "density": {"type": "number"}}, "default": {},
 		"blurb": "A fog through the world, `{color, density}` (none: no fog; the environment part's own fog is its)."},
 	"eye": {"label": "Eye", "type": "vec3", "default": [0.0, 1.3, 0.0], "blurb": "Where the eye stands (meters, the world's)."},
@@ -73,7 +73,7 @@ func mount(st: SubViewport) -> void:
 		Tonemaps.dress(env, float(setting("exposure")))
 	var glow: Dictionary = setting("glow") if setting("glow") is Dictionary else {}
 	if not glow.is_empty():
-		env.glow_enabled = true
+		env.glow_enabled = not bool(glow.get("burning", false))
 		env.glow_intensity = float(glow.get("intensity", 0.8))
 		env.glow_bloom = float(glow.get("bloom", 0.0))
 		env.glow_hdr_threshold = float(glow.get("threshold", 1.0))
@@ -112,6 +112,13 @@ func mount(st: SubViewport) -> void:
 	_placeholder.init_with_seed(1, "drift")
 	_placeholder.visible = false
 	format.add_child(_placeholder)
+
+
+## Something burns on the world's set now, or ([param on] false) nothing does: a glow that is `burning`'s is on only then.
+func burns(on: bool) -> void:
+	var glow: Dictionary = setting("glow") if setting("glow") is Dictionary else {}
+	if bool(glow.get("burning", false)) and format.world_env != null:
+		format.world_env.glow_enabled = on
 
 
 ## A format seen in a world of its own draws its own cast, never the Director's scenes.

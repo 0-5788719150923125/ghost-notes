@@ -631,7 +631,7 @@ func _spread_most() -> int:
 
 func _make_plan() -> void:
 	var p := TablePrompts.producer(String(spec.get("title", "")), String(spec.get("brief", "")),
-		episode.seed, Fonts.FACES, TableLook.FRAMES, TableEpisode.archive(episode.show, episode.seed), _deck(),
+		episode.seed, Fonts.FACES, TableLook.frames(), TableEpisode.archive(episode.show, episode.seed), _deck(),
 			bool(spec.get("chooses", false)),
 		String(spec.get("uploads_as", "")), _spread_most(), _offers())
 	_submit_text("plan", p, "best")
@@ -3747,7 +3747,7 @@ func _land_check(step: String, text: String) -> String:
 func _land_design(step: String, text: String) -> String:
 	var d: Variant = TextGen.extract_json(text)
 	var k := int(step.get_slice(":", 1))
-	# A written card's writing ([constant TableLook.FRAMES] `written`): its title and its lines, kept as written -
+	# A written card's writing ([method TableLook.frames] `written`): its title and its lines, kept as written -
 	# and as its entry's text, a line to each, for every reader and the work that read a card's entry. It has no picture.
 	if d is Dictionary and TableLook.written(TableLook.look_of(_look(), _card(k))):
 		var w: Variant = (d as Dictionary).get("writing", {})

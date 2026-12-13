@@ -151,8 +151,9 @@
 		"prop": "monitor_arm", "chain": ["collar", "swivel", "upper", "twist", "fore"], "tip": "head", "foot": "clamp",
 		"wrist": {"chain": ["pan", "tilt"], "tip": "plate"}, "grip_back": 0.05,
 		"places": {"x": [0.66, 0.74, 0.82, 0.9], "z": [-0.52, -0.47, -0.42], "h": [0.34, 0.38, 0.42, 0.46]},
-		"turn": {"formula": "jitter_turn"}, "foot_from": 0.12, "foot_step": 0.02, "foot_in": 0.04, "margin": 0.015, "clear": 0.025,
-		"behind": 0.08, "starts": [[26, 90, 40, 20, -80], [26, -90, 40, -20, -80], [26, 90, 40, 70, -80], [26, -90, 40, -70, -80], [20, 90, 20, 0, -40], [20, -90, 20, 0, -40]],
+		"turn": {"formula": "jitter_turn"}, "foot_from": 0.12, "foot_step": 0.02, "foot_in": 0.04, "margin": 0.015,
+		"clear": 0.025, "behind": 0.08,
+		"starts": [[28], [130, 50, -50, -130], [45], [50, -50], [-90]],
 		"weights": {"unreached": 10000.0, "in_thing": 1000.0, "reach": 1.5, "hidden": 1.0, "out_of_frame": 1.0, "hides": 1.0,
 			"chance": 0.01}, "aspect": [16.0, 9.0]},
 	"cables": {

@@ -1,6 +1,6 @@
 extends SceneTree
 
-## A written card ([constant TableLook.FRAMES] `written`; for a box of recipe cards), with no renderer: what is laid out, measured
+## A written card ([method TableLook.frames] `written`; for a box of recipe cards), with no renderer: what is laid out, measured
 ## in the fonts it is set in.
 ##
 ##   godot --headless --path . --script res://tests/legacy/bespoke/written_card_check.gd

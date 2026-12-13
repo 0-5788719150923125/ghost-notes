@@ -17,7 +17,8 @@ class_name EnvironmentPart
 ## and `fov` (where its air is laid out for), `regions` (its own places for the air, in place of this part's boxes), `stage` (what
 ## the air is laid out in beside them, [member EnvironmentRig.stage_more]), `air_seed` (what varies the air, in place of the
 ## session's), `room_stage`, `window` and `room_hot` (where the room's light is laid out, what its sun falls through and the
-## palest thing it falls on: [member EnvironmentRig.room_stage]) - and its own lights the block tunes by answering
+## palest thing it falls on: [member EnvironmentRig.room_stage]), `own_room` (the room's light its look draws, where the block has no
+## entry of one: [member EnvironmentRig.own_room]) - and its own lights the block tunes by answering
 ## `environment_tune()` ([member EnvironmentRig.tune_own]: a lamp, candles). One whose look changed says [method redress]. A part
 ## with a room light of its own asks `environment_room` whether the Environment lights the room instead ([method
 ## environment_room]).
@@ -235,6 +236,8 @@ func apply(doc: Variant) -> void:
 		_rig.room_stage = given["room_stage"]
 	if given.get("window") is Dictionary:
 		_rig.window = given["window"]
+	if given.get("own_room") is Dictionary:
+		_rig.own_room = given["own_room"]
 	if given.has("room_hot"):
 		_rig.room_hot = float(given["room_hot"])
 	_rig.air_seed = int(given["air_seed"]) if given.has("air_seed") \

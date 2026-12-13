@@ -35,6 +35,8 @@ extends Node
 ##
 ## The library is the test's own ([member Library.root]).
 
+## What a desk told nothing is laid out by ([method DeskLook.told_of]).
+static var TOLD: Dictionary = DeskLook.told_of({})
 const SEED := 3128
 const ROOT := "user://desk_props_check"
 const CANDLE := "a test candle"
@@ -147,13 +149,13 @@ func _refined(rows: PartRows, desk: DeskRows, props: DeskProps) -> void:
 	_ok(props.set_field(DeskProps.DESK, "made", "stone").is_empty()
 		and props.set_field(DeskProps.DESK, "wood", "#7f8a92").is_empty(),
 		"the desk's top is set to stone, its color too")
-	var m: Dictionary = (_scene_look(rows, desk)["materials"] as Dictionary)[DeskMake.MATERIAL]
+	var m: Dictionary = _scene_look(rows, desk)["top"]["material"]
 	var row: Dictionary = props.rows()[0]
 	_ok(String(m["kind"]) == "stone" and String(m["color"]).to_lower() == "#7f8a92"
-		and String(row["line"]).begins_with("stone") and String((row["values"] as Dictionary).get("made", "")) == "stone",
+		and String(row["line"]).contains("of stone") and String((row["values"] as Dictionary).get("made", "")) == "stone",
 		"the desk set on the card plays on the desk format: a stone top in its color (%s, %s)" % [m["kind"], row["line"]])
 	_ok(props.act(DeskProps.DESK, "own").is_empty()
-		and String(((_scene_look(rows, desk)["materials"] as Dictionary)[DeskMake.MATERIAL] as Dictionary)["kind"]) == "wood",
+		and String((_scene_look(rows, desk)["top"]["material"] as Dictionary)["kind"]) == "wood",
 		"control: Desk's own puts the drawn wood back")
 
 
@@ -161,8 +163,7 @@ func _own_shown(desk: DeskRows, props: DeskProps) -> void:
 	var shelf := props.choices(DeskProps.DESK) as MakeShelf
 	var own: Array = shelf.offers().filter(func(o: Dictionary) -> bool: return String(o["key"]) == "own")
 	var asked := shelf.pictured(["own"])
-	var name := DeskMake.hash_of(DeskMake.values_of(desk.desk_spec(), DeskLook.desk_own(desk.desk_seed())),
-		DeskLook.desk_size(desk.desk_seed()))
+	var name := Tables.alone_hash(DeskLook.top_alone(desk.desk_seed(), desk.desk_spec()), 1)
 	_ok(own.size() == 1 and asked.size() == 1 and String(asked[0][0]) == name and asked[0][1] is Callable
 		and String((own[0] as Dictionary)["line"]) == String((props.rows()[0] as Dictionary)["line"]),
 		"the desk's Choose… pictures the desk's own as the card does, built by the scene (%s)" % str(asked.map(
@@ -172,8 +173,8 @@ func _own_shown(desk: DeskRows, props: DeskProps) -> void:
 		"and it is built whole to be turned in 3D (%s)" % got.get("size", ""))
 	if got.get("node") is Node:
 		(got["node"] as Node).free()
-	var bare := MakeShelf.of(DeskMake.ROLE, desk.desk_seed(), props.library, desk,
-		func() -> Dictionary: return desk.desk_makes().get(DeskMake.ROLE, {}) as Dictionary)
+	var bare := MakeShelf.of(DeskLook.DESK, desk.desk_seed(), props.library, desk,
+		func() -> Dictionary: return desk.desk_makes().get(DeskLook.DESK, {}) as Dictionary)
 	_ok(bare.pictured(["own"]).is_empty() and (await bare.model_of("own")).is_empty(),
 		"control: a shelf not told how the scene builds the desk pictures nothing of it")
 	var mug := props.choices("mug").pictured(["own"])
@@ -413,10 +414,10 @@ func _placed(rows: PartRows, desk: DeskRows, props: DeskProps) -> void:
 	_ok(props.set_field(key, "x", 50.0).is_empty() and (_stood(rows, desk)[key][0] as Vector3).x <= reach.end.x + 1e-4,
 		"a place past the desk is held to where things may lie")
 	var far := reach.position.y
-	_ok(far < DeskLook.REACH.position.y - 0.05 and props.set_field(key, "z", far).is_empty()
+	_ok(far < (TOLD["reach"] as Rect2).position.y - 0.05 and props.set_field(key, "z", far).is_empty()
 		and absf((_stood(rows, desk)[key][0] as Vector3).y - far) < 0.0005,
 		"a hand reaches the whole top, past where the desk's number lays things (%.2f m back, the packer's %.2f)"
-			% [far, DeskLook.REACH.position.y])
+			% [far, (TOLD["reach"] as Rect2).position.y])
 	_ok(props.set_field(key, "size", null).is_empty() and is_equal_approx(float(_stood(rows, desk)[key][1]), float(was[key][1]))
 		and _same(was, _stood(rows, desk), key), "unset, it is its own size again, the rest still where they stood")
 	# put where the open book lies, it stands there all the same (control: on a desk whose book covers everything, what the

@@ -23,6 +23,12 @@ class_name Sheet
 ## box filter (a picture with no mipmaps keeps its thin lines in a wide shot) and tinted ([method dressed]); its back is plain
 ## paper unless given a picture of its own, and the writing on its face shows through it where light comes from the face's side.
 ##
+## A PAGE of a book (made so) is a sheet whose sides' pictures may be clear at their margins (what hangs off a page shows, and the
+## rest of the margin is cut away), whose two sides pass light alike ([PaperLight]'s `seen_back`), and whose letters said now are
+## lit: a picture of them alone for each side ([method side]), keeping their hue whatever color the light is and shining of
+## their own. A sheet may lie the other way round ([method mirrored]: its line runs from its right edge, as a book's left leaf
+## does), and be cut finer where it bends most ([method cut]).
+##
 ## Use: [method made] gives the sheet's mesh, its material bending it; [method turned] sets how far over it is each frame (show
 ## time is the caller's: never the renderer's clock). [method plain] is the same paper on any mesh, unbent. [method why_not] says
 ## why a bend is refused; [method at] where a point of a sheet is.
@@ -68,6 +74,7 @@ const THROUGH := 0.45
 const KEPT := 32
 
 const _MARK := "return vec3((uv.x - 0.5) * size.x, 0.0, (uv.y - 0.5) * size.y); // OWN BEND"
+const _KIND := "shader_type spatial;"
 const _VERTEX_FROM := "void vertex() {"
 const _VERTEX_TO := "void fragment() {"
 const _SHADER := """
@@ -89,6 +96,15 @@ uniform float seed = 0.0;
 uniform float st[8];
 // how much of the light on one side comes through to the other ([constant Sheet.THROUGH])
 uniform float through = 0.45;
+// -1: the sheet is bent as its mirror image, its line from its right edge
+uniform float mirror = 1.0;
+#ifdef PAGE
+// the letters lit as they are said, alone, each side's laid as its picture is (sampled alike, or one `tap` cannot take both), and how
+// much they shine of their own
+uniform sampler2D front_glow : hint_default_transparent, filter_linear_mipmap, repeat_disable;
+uniform sampler2D back_glow : hint_default_transparent, filter_linear_mipmap, repeat_disable;
+uniform float glow = 0.2;
+#endif
 const float SHEEN = 0.12;
 varying float seen_back;
 varying float own_hue;
@@ -110,6 +126,12 @@ vec3 own_bend(vec2 uv, float turn, float s) {
 	""" + _MARK + """
 }
 
+// ...and where it is on a sheet that may lie the other way round
+vec3 bent(vec2 uv) {
+	vec3 p = own_bend(vec2(mirror < 0.0 ? 1.0 - uv.x : uv.x, uv.y), sheet_turn, seed);
+	return vec3(p.x * mirror, p.y, p.z);
+}
+
 // a small box filter over the pixel's footprint: a picture with no mipmaps keeps its thin lines in a wide shot
 vec4 tap(sampler2D tex, vec2 uv) {
 	vec2 dx = dFdx(uv) * 0.38;
@@ -125,26 +147,41 @@ vec4 tap(sampler2D tex, vec2 uv) {
 void vertex() {
 	vec2 du = vec2(0.00390625, 0.0);
 	vec2 dv = vec2(0.0, 0.00390625);
-	VERTEX = own_bend(UV, sheet_turn, seed);
-	vec3 a = own_bend(UV + du, sheet_turn, seed) - own_bend(UV - du, sheet_turn, seed);
-	vec3 b = own_bend(UV + dv, sheet_turn, seed) - own_bend(UV - dv, sheet_turn, seed);
+	VERTEX = bent(UV);
+	vec3 a = bent(UV + du) - bent(UV - du);
+	vec3 b = bent(UV + dv) - bent(UV - dv);
 	vec3 n = cross(b, a);
 	NORMAL = dot(n, n) > 1e-20 ? normalize(n) : vec3(0.0, 1.0, 0.0);
 }
 
 void fragment() {
 	vec2 at = vec2(0.5 + (UV.x - 0.5) * place.x, UV.y * place.y + place.w);
-	vec3 written = has_front > 0.5 ? tap(front, at).rgb * tint : paper;
-	vec3 rear = has_back > 0.5 ? texture(back, vec2(1.0 - UV.x, UV.y)).rgb * paper : paper;
-	ALBEDO = FRONT_FACING ? written : rear;
+	vec2 behind = vec2(1.0 - UV.x, UV.y);
+	vec4 face = has_front > 0.5 ? tap(front, at) * vec4(tint, 1.0) : vec4(paper, 1.0);
+	vec4 rear = has_back > 0.5 ? tap(back, behind) * vec4(paper, 1.0) : vec4(paper, face.a);
+	vec3 written = face.rgb;
+	ALBEDO = FRONT_FACING ? face.rgb : rear.rgb;
 	BACKLIGHT = ALBEDO * through;
+#ifdef PAGE
+	ALPHA = FRONT_FACING ? face.a : rear.a;
+	ALPHA_SCISSOR_THRESHOLD = 0.5;
+	vec4 near_lit = tap(front_glow, at);
+	vec4 far_lit = tap(back_glow, behind);
+	vec4 lit = FRONT_FACING ? near_lit : far_lit;
+	// (the letters' picture holds their color times how lit they are, as the screen keeps it). A letter cooling stops shining before
+	// it loses its color: half lit it is colored ink, never a letter as pale as its paper
+	own_hue = lit.a;
+	EMISSION = pow(lit.rgb / max(lit.a, 1e-4), vec3(2.2)) * lit.a * lit.a * glow;
+	seen_back = 1.0;
+#else
 	// light through it from the face's side shows the writing there (its rules and ink keep some of it back)
-	if (!FRONT_FACING && has_front > 0.5) {
+	if (!FRONT_FACING && has_front > 0.5 && has_back < 0.5) {
 		float kept = clamp(dot(written, vec3(0.3, 0.59, 0.11)) / max(dot(paper, vec3(0.3, 0.59, 0.11)), 0.01), 0.0, 1.0);
 		BACKLIGHT *= mix(1.0, kept, 0.6);
 	}
 	seen_back = FRONT_FACING ? 0.0 : 1.0;
 	own_hue = 0.0;
+#endif
 	ROUGHNESS = 0.92;
 	SPECULAR = SHEEN;
 }
@@ -281,11 +318,12 @@ static func _planned(bend: Dictionary) -> Dictionary:
 	return out
 
 
-## The sheet shader's source with bend [param bend] written in (the flat one for {}): its handed names and numbers as locals,
+## The sheet shader's source with bend [param bend] written in (the flat one for {}), a book's page's where [param page]: its handed names and numbers as locals,
 ## its terms ([method Terms.glsl]), its walk unrolled one [code]arc_on[/code] an arc, and the point it reads back.
-static func source(bend: Dictionary) -> String:
+static func source(bend: Dictionary, page := false) -> String:
+	var whole := _SHADER.replace(_KIND, _KIND + "\n#define PAGE") if page else _SHADER
 	if bend.is_empty() or not why_not(bend).is_empty():
-		return _SHADER
+		return whole
 	var plan := _plan(bend)
 	var slots: PackedStringArray = plan["slots"]
 	var length := String(bend["along"]) == "length"
@@ -325,7 +363,7 @@ static func source(bend: Dictionary) -> String:
 	var off := "s%d" % int(plan["off"])
 	lines.append("return vec3((%s - 0.5) * s%d, %s, %s);" % [across, slots.find("wide"), off, at] if length
 		else "return vec3(%s, %s, (%s - 0.5) * s%d);" % [at, off, across, slots.find("long")])
-	return _SHADER.replace(_MARK, "\n\t".join(lines))
+	return whole.replace(_MARK, "\n\t".join(lines))
 
 
 ## Where point [param uv] of a sheet [param size] meters (width, length) bent by [param bend] lies at [param turn], in the
@@ -373,8 +411,8 @@ static func arc_on(w: Vector4, far: float, to: float, c: float) -> Vector4:
 
 
 ## The shader bending a sheet by [param bend] (the flat one for {} or a bend [method why_not] refuses), compiled once a process.
-static func shader_of(bend: Dictionary) -> Shader:
-	var src := source(bend)
+static func shader_of(bend: Dictionary, page := false) -> Shader:
+	var src := source(bend, page)
 	var key := src.sha256_text()
 	_lock.lock()
 	var sh: Shader = _shaders.get(key)
@@ -390,15 +428,15 @@ static func shader_of(bend: Dictionary) -> Shader:
 
 ## A sheet [param size] meters (width, length) bent by [param bend] (a bend's rows: {} for flat), its face [param front] and its
 ## back [param back] (null: plain paper in [param paper]), passing [param through] of the light to its other side, [param seed]
-## its own number: its mesh, lying as at turn 0.
+## its own number, a book's page where [param page]: its mesh, lying as at turn 0.
 static func made(size: Vector2, bend: Dictionary, front: Texture2D = null, back: Texture2D = null,
-		paper := Color(0.93, 0.92, 0.88), through := THROUGH, seed := 0.0) -> MeshInstance3D:
+		paper := Color(0.93, 0.92, 0.88), through := THROUGH, seed := 0.0, page := false) -> MeshInstance3D:
 	var mesh := PlaneMesh.new()
 	mesh.size = size
 	mesh.subdivide_width = CELLS
 	mesh.subdivide_depth = CELLS
 	var m := ShaderMaterial.new()
-	m.shader = shader_of(bend)
+	m.shader = shader_of(bend, page)
 	m.set_shader_parameter("size", size)
 	m.set_shader_parameter("paper", paper)
 	m.set_shader_parameter("tint", paper)
@@ -429,7 +467,8 @@ static func made(size: Vector2, bend: Dictionary, front: Texture2D = null, back:
 
 ## Sheet [param sheet] ([method made]) cut [param size] meters (width, length) instead.
 static func resized(sheet: MeshInstance3D, size: Vector2) -> void:
-	(sheet.mesh as PlaneMesh).size = size
+	if sheet.mesh is PlaneMesh:
+		(sheet.mesh as PlaneMesh).size = size
 	(sheet.material_override as ShaderMaterial).set_shader_parameter("size", size)
 	_fit_box(sheet, size)
 
@@ -440,16 +479,75 @@ static func _fit_box(sheet: MeshInstance3D, size: Vector2) -> void:
 	sheet.custom_aabb = AABB(Vector3(-r, -r, -r), Vector3(2.0 * r, 2.0 * r, 2.0 * r))
 
 
+## Sheet [param sheet] cut at [param across] (shares of its width from the edge its line starts at, 0 to 1 in order) and into
+## [param along] strips down its length, in place of the even grid it is made with: finer where it bends most.
+static func cut(sheet: MeshInstance3D, across: PackedFloat32Array, along: int) -> void:
+	var m := sheet.material_override as ShaderMaterial
+	var size: Vector2 = m.get_shader_parameter("size")
+	var us := across.duplicate()
+	if is_mirrored(sheet):
+		us.reverse()
+		for i in us.size():
+			us[i] = 1.0 - us[i]
+	var v := PackedVector3Array()
+	var uv := PackedVector2Array()
+	var idx := PackedInt32Array()
+	for r in along + 1:
+		var k := float(r) / float(along)
+		for u in us:
+			v.append(Vector3((u - 0.5) * size.x, 0.0, (k - 0.5) * size.y))
+			uv.append(Vector2(u, k))
+	for r in along:
+		for c in us.size() - 1:
+			var a := r * us.size() + c
+			var b := a + us.size()
+			idx.append_array([a, a + 1, b, a + 1, b + 1, b])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = v
+	arrays[Mesh.ARRAY_TEX_UV] = uv
+	arrays[Mesh.ARRAY_INDEX] = idx
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	sheet.mesh = mesh
+
+
+## Sheet [param sheet] bent as its mirror image: its line runs from its right edge, its pictures read as they did.
+static func mirrored(sheet: MeshInstance3D) -> void:
+	(sheet.material_override as ShaderMaterial).set_shader_parameter("mirror", -1.0)
+
+
+static func is_mirrored(sheet: MeshInstance3D) -> bool:
+	var m: Variant = (sheet.material_override as ShaderMaterial).get_shader_parameter("mirror")
+	return m != null and float(m) < 0.0
+
+
+## The face of page [param sheet] ([method made] with `page`), or its back where [param behind], showing [param picture] (null: plain
+## paper) and over it the letters lit there ([param lit]: theirs alone, clear everywhere else), shining [param glow] of their own.
+static func side(sheet: MeshInstance3D, behind: bool, picture: Texture2D, lit: Texture2D, glow: float) -> void:
+	var nm := "back" if behind else "front"
+	var m := sheet.material_override as ShaderMaterial
+	m.set_shader_parameter("has_" + nm, 1.0 if picture != null else 0.0)
+	m.set_shader_parameter(nm, picture)
+	m.set_shader_parameter(nm + "_glow", lit)
+	m.set_shader_parameter("glow", glow)
+
+
 ## Sheet [param sheet]'s number [param name] (one its bend takes) set to [param value], held to its range; a name it does not
 ## take is nothing.
 static func state(sheet: MeshInstance3D, name: String, value: float) -> void:
+	states(sheet, {name: value})
+
+
+## ...and several at once, [param given] by name.
+static func states(sheet: MeshInstance3D, given: Dictionary) -> void:
 	var held: Dictionary = sheet.get_meta("sheet_takes", {})
-	if not held.has(name):
-		return
-	var at: Vector3 = held[name]
 	var m := sheet.material_override as ShaderMaterial
 	var st: PackedFloat32Array = m.get_shader_parameter("st")
-	st[int(at.x)] = clampf(value, at.y, at.z)
+	for k: Variant in given:
+		if held.has(k):
+			var at: Vector3 = held[k]
+			st[int(at.x)] = clampf(float(given[k]), at.y, at.z)
 	m.set_shader_parameter("st", st)
 
 

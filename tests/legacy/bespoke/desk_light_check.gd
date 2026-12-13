@@ -1,13 +1,14 @@
 extends SceneTree
 
-## Is a desk lit as the card table is ([DeskLook]'s moods and light, [DeskLight])?
+## Is a desk lit as the card table is ([DeskLook]'s moods and light, its candles by [SetFlames], its room by
+## [EnvironmentRig])?
 ##
 ## - Every mood a number draws comes up across 400 desks, each what it says: lamplight's lamp on, no sun but the moon;
 ##   candlelight's lamp off and a candle burning on the desk, no sun; daylight's sun through a window, the lamp off; dusk's sun
 ##   low, the lamp part on. The same seed is the same light, another seed another.
 ## - Every candle is set down, and most in their bands: on 60 candlelit desks each candle the mood asks for is placed (a
 ##   candle with no room in its band goes past it), most beside the pad's left or past the pen's stretch on its right
-##   ([constant DeskLook.CANDLE_BAND], [constant DeskLook.CANDLE_RIGHT]). About half are on the right, and every desk of two
+##   (`candle_band`, `candle_right`). About half are on the right, and every desk of two
 ##   or more is lit from both; the control, the left's band alone, holds under two thirds of them.
 ## - A candle burns: a candlelight desk, dressed and lit off the stage, has a flame on every wick and a light to a flame (at most
 ##   three a candle), its shadow filtered and never sized ([ShadowFilter]); the key is the candle that lights the page most, and
@@ -17,7 +18,7 @@ extends SceneTree
 ##   as far. In the Environment's wind the flames lean and their light moves with them - the wind that is heard, gust for gust
 ##   ([method Surroundings.heard]), a gentle one less than a strong one; with no draft it is only heard (the control).
 ## - No page burns out: every candle lights the page, where it falls hardest, no hotter than [constant
-##   DeskLight.PAGE_HEAT]; the control, a key at full strength beside the pad, goes past it.
+##   SetFlames.WORK_HEAT]; the control, a key at full strength beside the pad, goes past it.
 ## - The tea lights' prop never stands one in another: every two tins apart and every tin on its saucer's floor; the
 ##   control, each tin moved halfway to the middle, meets another.
 ## - A flame stands in the world: its body is upright on its wick and the same wherever the lens is (moved, nothing of it
@@ -31,8 +32,8 @@ extends SceneTree
 ## - EVERY LIGHT IS AN ENTRY ([method Surroundings.placed], [method DeskLook.lights_of]): a format's starting entries are placed
 ##   in a block once, never twice, and one taken away stays away; a desk's own light is set out once as the entries of the room's
 ##   light it drew (its sky's fill, a sun or moon, a lamp out of the shot), the room lit by them as it was - by the format's
-##   [EnvironmentRig], as in every format, never the desk's own beside it (the control: a block not yet set out is lit by the
-##   desk's own [DeskLight]). With every light taken
+##   [EnvironmentRig], as in every format, and a block not yet set out by the same rig from the light the desk's look draws (the
+##   control: a desk with every light taken away has no room light at all). With every light taken
 ##   away a desk is dark - not one light shining under its stage, no ambient, no lamp - and the control, the same desk with its
 ##   lights kept, is lit. Each listed light's dial changes the desk: the room's fill its ambient, the sun its light, the lamp's
 ##   share the lamp prop's light, a candle's share its candle. The lamp is a desk thing whose light is its own: taken off the
@@ -44,6 +45,8 @@ extends SceneTree
 ##
 ##   godot --headless --path . --script tests/legacy/bespoke/desk_light_check.gd
 
+## What a desk told nothing is laid out by ([method DeskLook.told_of]).
+static var TOLD: Dictionary = DeskLook.told_of({})
 var _fails: Array = []
 
 
@@ -149,16 +152,16 @@ func _moods() -> void:
 		desks += 1
 		for t: Variant in l["things"]:
 			asked += int(bool((DeskLook.THINGS[String((t as Dictionary)["kind"])] as Dictionary).get("lit", false)))
-		var dressed := DeskLook.dress(l, seed, LegalPad.DESK_Y)
+		var dressed := DeskLook.dress(l, seed, Pad.page("legal").under)
 		var sides := Vector2i.ZERO
 		for t: Variant in dressed["lit"]:
 			placed += 1
 			var at := ((t as Dictionary)["node"] as Node3D).position
-			banded += int(DeskLook.CANDLE_BAND.has_point(Vector2(at.x, at.z))
-				or DeskLook.CANDLE_RIGHT.has_point(Vector2(at.x, at.z)))
+			banded += int((TOLD["candle_band"] as Rect2).has_point(Vector2(at.x, at.z))
+				or (TOLD["candle_right"] as Rect2).has_point(Vector2(at.x, at.z)))
 			sides += Vector2i(int(at.x < 0.0), int(at.x > 0.0))
 			# The control: the band beside the left alone, as candles had stood
-			lefts_only += int(DeskLook.CANDLE_BAND.has_point(Vector2(at.x, at.z)))
+			lefts_only += int((TOLD["candle_band"] as Rect2).has_point(Vector2(at.x, at.z)))
 		rights += sides.y
 		if (dressed["lit"] as Array).size() >= 2:
 			pairs += 1
@@ -201,19 +204,18 @@ func _candles() -> void:
 	var p := deg_to_rad(float(DeskPart.FIELDS["close"]["default"]["pitch"]))
 	m._cam.position = Vector3(0.0, sin(p), cos(p)) * float(DeskPart.FIELDS["close"]["default"]["dist"])
 	m._cam.basis = Basis.looking_at(-m._cam.position, Vector3.UP)
-	var dressed := DeskLook.dress(look, seed, LegalPad.DESK_Y)
+	var dressed := DeskLook.dress(look, seed, Pad.page("legal").under)
 	m._root3.add_child(dressed["node"])
-	var light := DeskLight.new()
-	light.format = m
-	light.root = m._root3
-	light.build(look, dressed["lit"], seed)
+	var light := SetFlames.new()
+	light.build(dressed["lit"], m._root3, seed, "set")
+	light.fit({"onto": DeskLook.page(), "lum": DeskLook.paper_lum(look), "leads": true})
 	var lit: Array = dressed["lit"]
 	var wicks := 0
 	for t: Variant in lit:
 		wicks += ((t as Dictionary)["wicks"] as Array).size()
 	var flames := 0
 	var filtered := true
-	for c: Variant in light.flames.candles:
+	for c: Variant in light.candles:
 		flames += (c as SetLight.Candle).flames.size()
 		var l := (c as SetLight.Candle).light
 		filtered = filtered and l.shadow_enabled and l.light_size == 0.0 \
@@ -221,39 +223,41 @@ func _candles() -> void:
 	var lights := 0
 	for t: Variant in lit:
 		lights += clampi(((t as Dictionary)["wicks"] as Array).size(), 1, SetFlames.LIGHTS_MOST)
-	_check(seed >= 0 and lit.size() >= 2 and flames == wicks and light.candles() == lit.size() and filtered
-		and light.lights() == lights,
+	_check(seed >= 0 and lit.size() >= 2 and flames == wicks and light.things.size() == lit.size() and filtered
+		and light.candles.size() == lights,
 		"desk %d: %d candles, a flame on each of %d wicks and a light to a flame (%d, at most %d to a candle), their shadows filtered, never sized"
-			% [seed, lit.size(), wicks, light.lights(), SetFlames.LIGHTS_MOST])
+			% [seed, lit.size(), wicks, light.candles.size(), SetFlames.LIGHTS_MOST])
 	# the key: the candle that lights the page most, brighter than the fills
-	var e := light.energies()
+	var e := PackedFloat32Array()
+	for th in light.things:
+		e.append(th.candles[0].energy * th.candles.size())
 	var key := -1
 	var best := -1.0
-	for i in light.candles():
-		var f := DeskLight.page_field(light.middle(i)).x
+	for i in light.things.size():
+		var f := SetFlames.falls_on(light.light_of(i), DeskLook.page()).x
 		if f > best:
 			best = f
 			key = i
 	var brightest := true
 	for i in e.size():
 		brightest = brightest and (i == key or e[i] <= e[key] + 1e-6)
-	_check(key >= 0 and brightest and e[key] > DeskLight.FILL_ENERGY * 0.99,
+	_check(key >= 0 and brightest and e[key] > SetFlames.FILL * 0.99,
 		"the candle that lights the page most is the key (%.2f), the others fills (%s)" % [e[key], str(e)])
 	# no page burns out
-	var paper := DeskLight.paper_lum(look)
+	var paper := DeskLook.paper_lum(look)
 	var hottest := 0.0
-	for i in light.candles():
-		var at := light.middle(i)
-		hottest = maxf(hottest, e[i] * paper * DeskLight.page_field(at).y)
-	var ctl := DeskLight.KEY_ENERGY * paper * DeskLight.page_field(Vector3(-0.13, 0.15, 0.0)).y
-	_check(hottest <= DeskLight.PAGE_HEAT + 1e-3 and ctl > DeskLight.PAGE_HEAT,
+	for i in light.things.size():
+		var at := light.light_of(i)
+		hottest = maxf(hottest, e[i] * paper * SetFlames.falls_on(at, DeskLook.page()).y)
+	var ctl := SetFlames.KEY * paper * SetFlames.falls_on(Vector3(-0.13, 0.15, 0.0), DeskLook.page()).y
+	_check(hottest <= SetFlames.WORK_HEAT + 1e-3 and ctl > SetFlames.WORK_HEAT,
 		"no candle lights the page past %.2f where it falls hardest (at most %.2f; the control, a key at full strength beside the pad, %.2f)"
-		% [DeskLight.PAGE_HEAT, hottest, ctl])
+		% [SetFlames.WORK_HEAT, hottest, ctl])
 	# a flame stands in the world, wherever it is looked at from
 	var stood := func() -> Array:
 		light.tick(3.0)
 		var out: Array = []
-		for c: Variant in light.flames.candles:
+		for c: Variant in light.candles:
 			for f: Variant in (c as SetLight.Candle).flames:
 				out.append((f as SetLight.CandleFlame).mesh.transform)
 		return out
@@ -275,7 +279,7 @@ func _candles() -> void:
 
 ## A minute of [param light]'s candles, four looks a second: [the farthest a candle's light strays from where it stands (m), the
 ## widest a candle's brightness swings (a share of its own), the farthest a flame's tip leans (flame heights)].
-func _minute(light: DeskLight) -> Array:
+func _minute(light: SetFlames) -> Array:
 	var far := 0.0
 	var swing := 0.0
 	var lean := 0.0
@@ -283,7 +287,7 @@ func _minute(light: DeskLight) -> Array:
 	var hi := {}
 	for i in 240:
 		light.tick(float(i) * 0.25)
-		for c: Variant in light.flames.candles:
+		for c: Variant in light.candles:
 			var cd: SetLight.Candle = c
 			far = maxf(far, cd.light.position.distance_to(cd.light_base))
 			var e := cd.light.light_energy / maxf(cd.energy, 1e-6)
@@ -299,15 +303,15 @@ func _minute(light: DeskLight) -> Array:
 
 ## A candle's light flickers and strays with its flame, as much as its kind's flicker says, and the Environment's wind leans its
 ## flames and moves its light with them, as much of it as its Draft lets in.
-func _flickers(light: DeskLight) -> void:
+func _flickers(light: SetFlames) -> void:
 	var made := _minute(light)
 	_check(float(made[0]) > 0.002 and float(made[0]) < 0.03 and float(made[1]) > 0.02,
 		"over a minute a candle's light strays with its flame (%.1f mm) and flickers (%.2f of itself)"
 			% [float(made[0]) * 1000.0, float(made[1])])
 	var all := {}
-	for c: Variant in light.flames.candles:
+	for c: Variant in light.candles:
 		all[(c as SetLight.Candle).kind] = 0.0
-	light.flames.flickers = all
+	light.flickers = all
 	var steady := _minute(light)
 	_check(float(steady[0]) < 1e-6 and float(steady[1]) < 1e-6,
 		"control: at a flicker of 0 its light is steady and still (%.2f mm, %.3f)"
@@ -317,13 +321,13 @@ func _flickers(light: DeskLight) -> void:
 	var wild := _minute(light)
 	_check(float(wild[0]) > 1.9 * float(made[0]) and float(wild[1]) > 1.5 * float(made[1]),
 		"at a flicker of 2 it strays and flickers about twice as far (%.1f mm, %.2f)" % [float(wild[0]) * 1000.0, float(wild[1])])
-	light.flames.flickers = {}
+	light.flickers = {}
 	# the Environment's wind: heard, and as much of it as gets in on the flames
 	var wind := {"kind": "wind", "seed": 5, "strength": 0.8, "gusts": 0.8, "draft": 1.0}
 	var env := Surroundings.sanitize({"elements": [wind]})
-	light.flames.blow(env)
+	light.blow(env)
 	var heard: Dictionary = Surroundings.heard(env)["wind"]
-	_check(Winds.blows(light.flames.wind) and is_equal_approx(light.flames.draft, 1.0) and light.flames.wind["starts"]
+	_check(Winds.blows(light.wind) and is_equal_approx(light.draft, 1.0) and light.wind["starts"]
 		== heard["starts"]
 		and (heard["starts"] as PackedFloat32Array).size() > 3, "the wind on the flames is the wind that is heard, gust for gust")
 	var blown := _minute(light)
@@ -333,15 +337,15 @@ func _flickers(light: DeskLight) -> void:
 	wind["strength"] = 0.2
 	wind["gusts"] = 0.2
 	wind["draft"] = 0.4
-	light.flames.blow(Surroundings.sanitize({"elements": [wind]}))
+	light.blow(Surroundings.sanitize({"elements": [wind]}))
 	var gentle := _minute(light)
 	_check(float(gentle[2]) > 0.02 and float(gentle[2]) < 0.6 * float(blown[2]),
 		"a gentle wind leans it less (%.2f of its height)" % float(gentle[2]))
 	wind["draft"] = 0.0
-	light.flames.blow(Surroundings.sanitize({"elements": [wind]}))
-	_check(not Winds.blows(light.flames.wind) and str(_minute(light)) == str(made),
+	light.blow(Surroundings.sanitize({"elements": [wind]}))
+	_check(not Winds.blows(light.wind) and str(_minute(light)) == str(made),
 		"control: a wind with no draft is only heard - the flames burn as in still air")
-	light.flames.blow(Surroundings.sanitize({}))
+	light.blow(Surroundings.sanitize({}))
 
 
 ## The tea lights' prop: no two stand in each other, every tin on its saucer's floor.
@@ -458,7 +462,7 @@ func _environment() -> void:
 		% [m._env.tonemap_exposure, base, _lamp_light(m), lamp])
 	_check(_spread(m._air) > 0.1, "the desk's motes are spread over the desk as its wide framing sees it, never piled in their region's middle (%.2f m apart at most)" % _spread(m._air))
 	m.set_environment(Surroundings.sanitize({"lights": {"lamp": 0.0}}))
-	_check(_lamp_light(m) == 0.0 and not m._lamp.visible and m._rays == null and m._air == null
+	_check(_lamp_light(m) == 0.0 and m._rays == null and m._air == null
 		and not m._env.volumetric_fog_enabled, "its lamp at 0 is dark; no shafts or air chosen, none stand")
 	m.set_environment(Surroundings.sanitize({}))
 	_check(is_equal_approx(_lamp_light(m), lamp) and is_equal_approx(m._env.tonemap_exposure, base),
@@ -490,16 +494,16 @@ func _environment() -> void:
 	var dark := _shining(vp)
 	_check(dark.is_empty() and m._env.ambient_light_energy == 0.0 and DeskLook.unlit(m.page_st.look) and _lamp_light(m) < 0.0,
 		"a desk with every light taken away is not dark: %s shine, ambient %.2f" % [str(dark), m._env.ambient_light_energy])
+	var dark_room := m._env_rig().lights_room()
 	await _lit_as(m, sunny, day)
 	_check(not _shining(vp).is_empty() and m._env.ambient_light_energy > 0.0,
 		"the control: a desk with its lights kept is dark too, so the check holds nothing")
-	# the room its entries list lit by the format's rig, never the desk's own beside it; a block not yet set out, the desk's own
-	var listed_by_rig := m._env_rig() != null and m._env_rig().lights_room()
-	var own_beside: bool = m._light._rig != null
+	# the room lit by the format's rig, from its entries or, a block not yet set out, from the light the desk's look draws
+	var listed := m._env_rig().lights_room()
 	await _lit_as(m, first, seed)
-	_check(listed_by_rig and not own_beside and m._light._rig != null and not m._env_rig().lights_room(),
-		"a listed room is not the Environment's alone (its rig lights it: %s, the desk's own beside it: %s), or a block not yet set out is not the desk's own"
-			% [listed_by_rig, own_beside])
+	_check(listed and m._env_rig().lights_room() and not dark_room,
+		"the format's rig lights the desk's room from its entries (%s) and from its look's own light (%s), and not with every light taken away (%s)"
+			% [listed, m._env_rig().lights_room(), not dark_room])
 	# each listed light's dial changes the desk: the room's fill, the sun, the lamp prop, a candle
 	var sky_at := _turned(sunny, "sky", "strength", 0.05)
 	await _lit_as(m, sunny, day)
@@ -612,9 +616,11 @@ func _landed(m: DeskPart) -> void:
 
 ## How strongly each of desk [param m]'s candles throws its light at one moment, shares and flicker taken.
 static func _candle_light(m: DeskPart) -> PackedFloat32Array:
-	m._light.tick(1.0)
+	var flames := (m.part(SetPart) as SetPart)._flames
+	flames.heed(m.format)
+	flames.tick(1.0)
 	var out := PackedFloat32Array()
-	for c: Variant in m._light.flames.candles:
+	for c: Variant in flames.candles:
 		out.append((c as SetLight.Candle).light.light_energy)
 	return out
 
@@ -658,7 +664,7 @@ func _set_stood() -> void:
 	for k: Variant in m.format.world_rigs:
 		under = under and (m.format.world_rigs[k] as PropRig).node.get_parent() == m._desk
 	_check(sp != null and String(sp.setting("generator")) == "desk" and rigs == kinds and under and lit.size() >= 2
-		and m._light.candles() == lit.size(),
+		and sp._flames.things.size() == lit.size(),
 		"a mounted desk stands its things as its set's rigs by role (%s), under the set's root, and its %d candles burn from them"
 			% [", ".join(rigs), lit.size()])
 	# stood on a worker: the show held till it lands

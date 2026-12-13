@@ -11,9 +11,10 @@ class_name Layout
 ## `{left, right, back, front}` of values, a side left out running on ([method stretch_of]); a polygon is named ([method
 ## points]).
 ##
+## A recipe `takes` what whoever lays it out may set, each a row by name ([method taken]): `label`, `blurb`, a `type` of [constant
+## TAKES] and its `default` (left out: none). Its values and its caller read them by those names.
+##
 ## The primitives, each a row of the recipe by its own key:
-## - `scatter` ([method scatter]): a round thing set at random in a stretch, clear of the round things down and of the row's
-##   `keep_out` stretches (open, or `closed`; one marked `tall` keeps out only what stands up).
 ## - `pack` ([method pack]): things packed by their turned footprints, each tried at many places and set at the best - its
 ##   `classes` ranking them (flattest and smallest first), naming the `keep_out` boxes each keeps clear of, the edges it sits
 ##   snug against on either side (`snug`) or the bands it stands round, a side each by turns (`toward`); `turn` how a long thing
@@ -33,13 +34,19 @@ class_name Layout
 ##   and across a surface ([Growth], the Dispatch desk's `roots`), a thing held where it is seen best (`arm`, [SightFit]), cords between things and a
 ##   strip folded onto a heap ([CordLay]: the desk's `cables` and `paper`).
 ##
-## Test: tests/world/layout_unit.gd (the values, a scatter and a pack, each with its control).
+## Test: tests/world/layout_unit.gd (the values, what a recipe takes and a pack, each with its control).
 
 const DIR := "res://data/layouts/"
 ## How far a side of a box kept clear that its recipe leaves out runs (meters): past any surface.
 const FAR := 9.0
 
+## The shapes a number, a stretch or a list a recipe `takes` is written in, each read as ([method taken]): a `pair` `[a, b]` a
+## Vector2, a `rect` `[x, z, width, depth]` a Rect2, `points` `[[x, z], ...]` (three or more) Vector2s, `weights` `[[how many,
+## weight], ...]` as whole counts and their weights, a `number`, a `whole` one.
+const TAKES: PackedStringArray = ["pair", "rect", "points", "weights", "number", "whole"]
+
 static var _recipes := {}
+static var _unknown := {}           # recipe|name -> an error said once ([method taken])
 static var _recipes_lock := Mutex.new()
 static var _formulas := {}          # a formula's text -> its steps ([method Formula.compile]), compiled once
 static var _formulas_lock := Mutex.new()
@@ -56,6 +63,55 @@ static func recipe(key: String) -> Dictionary:
 		_recipes[key] = d if d is Dictionary else {}
 	var out: Dictionary = _recipes[key]
 	_recipes_lock.unlock()
+	return out
+
+
+## What recipe [param key] `takes`, set: each of [param given]'s values where it is the shape its row asks, else the row's
+## `default`, as its type is read ([constant TAKES]); null for one with neither. A name the recipe does not take is an error, said
+## once.
+static func taken(key: String, given: Dictionary) -> Dictionary:
+	var rows: Dictionary = recipe(key).get("takes", {})
+	var out := {}
+	for k: Variant in rows:
+		var row: Dictionary = rows[k]
+		var v: Variant = _read_as(String(row["type"]), given[k]) if given.has(k) else null
+		out[k] = v if v != null else _read_as(String(row["type"]), row.get("default"))
+	for k: Variant in given:
+		if rows.has(k):
+			continue
+		_recipes_lock.lock()
+		var said := _unknown.has("%s|%s" % [key, k])
+		_unknown["%s|%s" % [key, k]] = true
+		_recipes_lock.unlock()
+		if not said:
+			push_error("Layout: recipe '%s' takes nothing called '%s'" % [key, k])
+	return out
+
+
+## [param v] as written, read as [param type] ([constant TAKES]); null where it is not that shape.
+static func _read_as(type: String, v: Variant) -> Variant:
+	if type == "number" or type == "whole":
+		if not (v is float or v is int):
+			return null
+		return int(v) if type == "whole" else float(v)
+	if not (v is Array):
+		return null
+	var a: Array = v
+	match type:
+		"pair":
+			return Vector2(float(a[0]), float(a[1])) if a.size() == 2 else null
+		"rect":
+			return Rect2(float(a[0]), float(a[1]), float(a[2]), float(a[3])) if a.size() == 4 else null
+	if a.size() < (3 if type == "points" else 1):
+		return null
+	var out: Array = []
+	for q: Variant in a:
+		if not (q is Array) or (q as Array).size() != 2:
+			return null
+		if type == "points":
+			out.append(Vector2(float(q[0]), float(q[1])))
+		else:
+			out.append([int(q[0]), float(q[1])])
 	return out
 
 
@@ -127,52 +183,6 @@ static func keep_out(sets: Dictionary, key: String, ctx: Dictionary) -> Array:
 		else:
 			out.append(box_of(b, ctx))
 	return out
-
-
-# --- scatter ----------------------------------------------------------------------------------------------------------
-
-## Where a round thing of reach [param rad] stands (x, z) by the recipe's `scatter` row [param rule]: drawn from [param r]
-## within [param within] - its middle, the stretch grown by its reach, or the whole of it within where [param whole] - clear of
-## the round things [param taken] (`[x, z, reach]`, kept the row's `gap` apart) and of each `keep_out` stretch (one marked `tall`
-## only where [param tall]); (INF, INF) when the row's `tries` find none. The row's terms may name `rad`.
-static func scatter(rule: Dictionary, r: RandomNumberGenerator, rad: float, tall: bool, taken: Array, within: Rect2,
-	whole: bool, ctx: Dictionary) -> Vector2:
-	var c := ctx.duplicate()
-	c["rad"] = rad
-	var zones: Array = []
-	for z: Variant in rule.get("keep_out", []):
-		var zone: Dictionary = z
-		if bool(zone.get("tall", false)) and not tall:
-			continue
-		var sides := stretch_of(zone, c, INF)
-		zones.append([sides[0], sides[1], sides[2], sides[3], bool(zone.get("closed", false))])
-	var gap := value(rule.get("gap", 0.0), c)
-	var area := within if whole else within.grow(rad)
-	for _try in int(value(rule.get("tries", 80), c)):
-		var p := Vector2(r.randf_range(area.position.x + rad, area.end.x - rad),
-			r.randf_range(area.position.y + rad, area.end.y - rad))
-		var out := false
-		for z: Variant in zones:
-			if _in_zone(p, z):
-				out = true
-				break
-		if out:
-			continue
-		var clear := true
-		for q: Variant in taken:
-			if p.distance_to(Vector2((q as Vector3).x, (q as Vector3).y)) < rad + (q as Vector3).z + gap:
-				clear = false
-				break
-		if clear:
-			return p
-	return Vector2(INF, INF)
-
-
-## Whether [param p] is in [param z] (`[x0, x1, z0, z1, closed]`): strictly inside, or on its edges too where closed.
-static func _in_zone(p: Vector2, z: Array) -> bool:
-	if bool(z[4]):
-		return p.x >= float(z[0]) and p.x <= float(z[1]) and p.y >= float(z[2]) and p.y <= float(z[3])
-	return p.x > float(z[0]) and p.x < float(z[1]) and p.y > float(z[2]) and p.y < float(z[3])
 
 
 # --- pack -------------------------------------------------------------------------------------------------------------

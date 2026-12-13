@@ -1,0 +1,3 @@
+{"label": "Corners", "blurb": "a border with ornamental brackets in the four corners", "runs_on": "window",
+	"runs": [{"draw": "line", "wide": 2.8},
+		{"draw": "bracket", "out": 12.32, "size": [61.6], "wide": 6.72, "edge": 9.4, "ink": 1.0}]}

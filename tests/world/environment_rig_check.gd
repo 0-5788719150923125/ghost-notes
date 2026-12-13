@@ -12,6 +12,7 @@ extends SceneTree
 ## - that change re-dresses only the parts its group feeds, an element of every other group standing as it was; the same block
 ##   again re-dresses nothing;
 ## - each lit prop the format shines at its share;
+## - a room its host lights itself ([member EnvironmentRig.own_room]) has what the host gave it and no more;
 ## - release leaves nothing dressed (the room's light taken down, the world's ambient its own again), and the next apply
 ##   dresses it all again;
 ## - the format reads the note's environment from its document into its rig, its definition's starting entries placed in it once
@@ -101,6 +102,7 @@ func _run() -> void:
 		_again(String(f["key"]), rig)
 		_lit(String(f["key"]), rig)
 		_release(String(f["key"]), rig)
+		_own_room(String(f["key"]), rig)
 		if desk_like == null and is_zero_approx(rig.fog_density):
 			desk_like = _copy(rig, SkipsFog.new(Environment.new(), Node3D.new()))
 			var only := _copy(rig, OnlyShafts.new(Environment.new(), Node3D.new()))
@@ -408,10 +410,23 @@ func _lit(host: String, rig: EnvironmentRig) -> void:
 
 
 ## Release leaves nothing dressed (the world's ambient its own again), and the next apply dresses every part again.
+func _own_room(host: String, rig: EnvironmentRig) -> void:
+	var had := rig.own_room
+	rig.own_room = Lights.sanitize({"sky": {"strength": 0.3}, "lamps": [{"name": "a fire", "look": "fire"}]})
+	rig.apply({})
+	var night := rig.room != null and rig.room.sun == null and rig.room.lamps.size() == 1
+	rig.own_room = Lights.sanitize({"sky": {"strength": 0.3}, "sun": {}})
+	rig.apply({})
+	_ok(night and rig.room != null and rig.room.sun != null,
+		"%s: its host's own room by night is lit by its lamp and no sun (control: one with a sun has it)" % host)
+	rig.own_room = had
+	rig.release()
+
+
 func _release(host: String, rig: EnvironmentRig) -> void:
 	var block := {"elements": [{"kind": "shafts", "seed": SEED}, {"kind": "beams", "seed": SEED}, {"kind": "fog", "seed": SEED},
 		{"kind": "dust", "seed": SEED}, {"kind": "sky", "seed": SEED, "strength": 0.9}]}
-	rig.apply({})
+	rig.release()
 	var own_ambient := rig.env.ambient_light_energy if rig.env != null else 0.0
 	rig.apply(block)
 	var rays_root := rig.rays.root if rig.rays != null else null

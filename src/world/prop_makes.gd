@@ -8,7 +8,7 @@ class_name PropMakes
 ## parts), never by its shapes.
 ##
 ## A role's own make is a prop shipped with the app (`own`, a `.prop.json` in data/props/ as Export writes one), the scene's own
-## (neither: the desk, its top drawn from its properties, [DeskMake]), or none (`designed`: an agent designs each make,
+## (neither: the desk, its top drawn from its properties, data/forms/desk.json), or none (`designed`: an agent designs each make,
 ## [RoleDesign]); MANY PROPS MAY PLAY ONE ROLE - any kept prop that fits it. A choice is
 ## `{}` (the role's own), `{kept}` (a prop kept in the library by that name, [ThingLibrary]) or `{aside: true}` (taken off: a
 ## scene that lets the role go sets nothing out for it, and its picture is its own make's). A make missing what the scene works
@@ -16,7 +16,7 @@ class_name PropMakes
 ## scene keeps the choice in its note. A prop refined is chosen again through [method choose_kept], the one operation every
 ## scene's Props card uses: the version used checked against the role, read once.
 
-## What a book's make has, written lying open ([BookMake]): its boards and blocks boxes, its cover's faces on its front board. A
+## What a book's make has, written lying open ([constant BOOK_FOLDS]): its boards and blocks boxes, its cover's faces on its front board. A
 ## `spine` part (a strip between the boards' edges, hidden while it lies open) is stood across its back when it lies closed.
 const BOOK_NEEDS := {"part front board": "the front cover, a box lying open flat left of the spine (-x), its outside down",
 	"part back board": "the back cover, a box lying flat right of the spine (+x), the spine its left edge",
@@ -24,6 +24,8 @@ const BOOK_NEEDS := {"part front board": "the front cover, a box lying open flat
 		"the block of pages still to read, a box lying on the back board",
 	"face title": "where the book's title is set: on the outside of the front board, facing down (-y) and reading toward its far edge (-z), as wide as the title may run",
 	"face author": "where its author is set: on the outside of the front board below the title, facing down (-y) and reading toward its far edge (-z)"}
+## ...and what of it folds as it is laid closed ([Folded]).
+const BOOK_FOLDS := {"stays": "back board", "turns": "front board", "fills": ["block left", "block right"], "spine": "spine"}
 ## What a book's designer may make of its cover ([constant ROLES] `design`).
 const BOOK_DESIGN := "THE COVER IS YOURS TO DESIGN. The book writes its own title and author on those faces, in each face's LETTERING: choose a typeface that suits the book, how large it stands on its face (`fill`, `lines`), its ink or a `foil` (gilt stamping in a polished metal of the thing's, blind embossing in the cover's own material, `raised`), a `rim`. Each face's `text` is a stand-in that shows the lettering (Title, Author). Optional faces, placed the same way: `subtitle`, a smaller line under the title; `cover`, where a painted cover's picture is laid on a plate exactly the face's size (any size on the board - a small panel, a square, the whole board); with no `cover` face the plate is a square between the title and the author. The boards may be any material - cloth, leather, paper over board - with an ornament, a texture, and thin parts laid on their outside: rules, corner pieces, bands across the spine."
 ## A book's cover words on a kept make whose faces say nothing of their lettering ([constant ROLES] `lettering`): gilt on its
@@ -39,10 +41,10 @@ const LABEL_WORDS := {"title": {"text": "Title", "hand": "marker", "ink": "#1c1c
 ## following each as their `runs` say ([Motions] `follow`); `needs` what else the scene works on a make, each `face NAME`, `part
 ## NAME` or `point NAME` -> what it is (a designer is told it, [RoleDesign]); `design` what of it is the designer's to make, told
 ## beside them; `lettering` how the scene's words are set on a kept make's face that says nothing of its own, by the face's name
-## ([method spec]).
+## ([method spec]); `folds` how a make written lying open is laid shut ([constant Folded.ROW]).
 ##
 ## A BOOK IS ONE MAKE: the open book (`bound_book`) and a desk's closed books (`books`) need the same parts ([constant
-## BOOK_NEEDS]), so whatever plays one plays the other - written open, laid closed by [BookMake].
+## BOOK_NEEDS]), so whatever plays one plays the other - written open, laid closed as its `folds` says.
 const ROLES := {
 	"desk": {"label": "The desk",
 		"blurb": "The desk everything stands on: its top the working surface the pad, an open book and the desk's things lie on, and what holds it up below.",
@@ -71,11 +73,11 @@ const ROLES := {
 	"bound_book": {"label": "The bound book",
 		"blurb": "A clothbound book lying open, its leaves turned as it is read: the cover's cloth one color a session, its title in gilt. The same make lies closed among a desk's books.",
 		"own": "res://data/props/bound_book.prop.json", "find": "book", "tall": [0.5, 8.0], "faces": ["title", "author"],
-		"lettering": GILT_WORDS, "design": BOOK_DESIGN, "feeds": {}, "needs": BOOK_NEEDS},
+		"lettering": GILT_WORDS, "design": BOOK_DESIGN, "folds": BOOK_FOLDS, "feeds": {}, "needs": BOOK_NEEDS},
 	"composition_book": {"label": "The composition book",
 		"blurb": "A composition book lying open, written in as it is read: marbled boards, its spine taped, its name on a paper label.",
 		"own": "res://data/props/composition_book.prop.json", "find": "notebook", "tall": [0.5, 8.0],
-		"faces": ["title", "author"], "lettering": LABEL_WORDS, "design": BOOK_DESIGN, "feeds": {},
+		"faces": ["title", "author"], "lettering": LABEL_WORDS, "design": BOOK_DESIGN, "folds": BOOK_FOLDS, "feeds": {},
 		"needs": {"part front board": "the front cover, lying open flat left of the spine (-x), its outside down",
 			"part back board": "the back cover, lying flat right of the spine (+x), the spine its left edge",
 			"part block left": "the block of pages written, lying on the front board", "part block right":
@@ -87,7 +89,7 @@ const ROLES := {
 	"books": {"label": "The books",
 		"blurb": "One to three books lying closed in a stack, each a little askew: a book's make, the open book's too, each its own size, cloth and title.",
 		"own": "res://data/props/bound_book.prop.json", "find": "book", "tall": [0.5, 8.0], "faces": ["title", "author"],
-		"lettering": GILT_WORDS, "design": BOOK_DESIGN, "feeds": {}, "needs": BOOK_NEEDS},
+		"lettering": GILT_WORDS, "design": BOOK_DESIGN, "folds": BOOK_FOLDS, "feeds": {}, "needs": BOOK_NEEDS},
 	"clips": {"label": "The paper clips", "blurb": "A few bent-wire clips lying loose.",
 		"own": "res://data/props/clips.prop.json", "find": "clip", "tall": [0.1, 2.0], "faces": [], "feeds": {}},
 	"cards": {"label": "The index cards", "blurb": "A stack of index cards or a pad of sticky notes.",
@@ -337,8 +339,11 @@ static func written(sp: Dictionary) -> Array:
 ## thing, materials, hash}`, or {} where it has none.
 static func own_of(role: String, told := {}) -> Dictionary:
 	var path := String((ROLES.get(role, {}) as Dictionary).get("own", ""))
-	if path.is_empty():
-		return {}
+	return shipped(path, told) if not path.is_empty() else {}
+
+
+## The prop in file [param path] (a `.prop.json` of data/props/), as [method own_of] hands a role's.
+static func shipped(path: String, told := {}) -> Dictionary:
 	_owns_lock.lock()
 	if not _owns.has(path):
 		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else null
@@ -347,6 +352,14 @@ static func own_of(role: String, told := {}) -> Dictionary:
 	var e: Dictionary = (_owns[path] as Dictionary).duplicate(true)
 	_owns_lock.unlock()
 	return ThingLibrary.sanitized(PropTakes.written(e, told)) if e.has("takes") else e
+
+
+## The prop in file [param path] told [param told] ([method shipped]), made safe to build ([method Props.build]): `{thing, materials}`, {}
+## for none.
+static func to_build(path: String, told := {}) -> Dictionary:
+	var e := shipped(path, told)
+	var safe := Props.sanitize({"things": [e["thing"]], "materials": e["materials"]}, ["#888888"]) if not e.is_empty() else {"things": []}
+	return {"thing": (safe["things"] as Array)[0], "materials": safe["materials"]} if not (safe["things"] as Array).is_empty() else {}
 
 
 ## Whether [param thing] (as written) can play role [param role]: it has every face the scene shows something on, and all else the
@@ -559,3 +572,52 @@ static func valid(choice: Variant) -> bool:
 	return false
 
 
+## Where a make built as [param b] ([method Props.build]'s answer, fitted or not) has its working surface, its part named
+## `top`: `{rect, y}` - the part's extent seen from above (x by z, meters) and the height of its upper face, in the frame the
+## built node stands in. {} where it has no such part: what a make is worked on, a desk's.
+static func surface_of(b: Dictionary) -> Dictionary:
+	var root: Node3D = b.get("node")
+	var box := AABB()
+	var found := false
+	for s: Variant in (b.get("solids", []) as Array):
+		var solid: Dictionary = s
+		# (a part's name is where making it safe keeps it: its `work`)
+		var part: PropPart = solid["part"]
+		if String(part.work.get("name", "")) != "top":
+			continue
+		var xf: Transform3D = solid["xform"]
+		var n: Node = solid["holder"]
+		while n != null:
+			xf = (n as Node3D).transform * xf
+			if n == root:
+				break
+			n = n.get_parent()
+		var placed: AABB = xf * (solid["box"] as AABB)
+		box = placed if not found else box.merge(placed)
+		found = true
+	if not found:
+		return {}
+	return {"rect": Rect2(box.position.x, box.position.z, box.size.x, box.size.z), "y": box.end.y}
+
+
+static var _surfaces := {}       # a role and a make's now_key -> its surface_of
+static var _surfaces_lock := Mutex.new()
+
+
+## Where [param choice] (`{kept}`) has its working surface as [param role] builds it ([method surface_of]), built once for each
+## version of it and held; {} where it cannot play the role.
+static func surface_for(role: String, choice: Dictionary) -> Dictionary:
+	var key := role + " " + now_key(choice)
+	_surfaces_lock.lock()
+	var got: Variant = _surfaces.get(key)
+	_surfaces_lock.unlock()
+	if got is Dictionary:
+		return got
+	var b := made(role, choice, 0) if choice.has("kept") else {}
+	var surf := surface_of(b) if not b.is_empty() else {}
+	if b.get("node") is Node:
+		(b["node"] as Node).free()
+	_surfaces_lock.lock()
+	_surfaces[key] = surf
+	_surfaces_lock.unlock()
+	return surf

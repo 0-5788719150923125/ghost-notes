@@ -1,0 +1,4 @@
+{
+	"text": {"label": "Text color",
+		"blurb": "The color the screen's text glows in. The light the screen throws and the power light take its hue.",
+		"type": "color", "default": "#6eff81", "roll": ["#6eff81", "#ffb000", "#e8eef2"]}}

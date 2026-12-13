@@ -237,18 +237,17 @@ func _format_and_card() -> void:
 			and fmt.part("desk").is_empty()
 		and not _kept(fmt).has("desk") and not _kept(fmt).has("roots"),
 		"the desk and the roots stand first, their properties shown, never taken off; kept as their own, the block says nothing of them")
-	_ok(DeskMake.values_of({})["base"] == "pedestals" and DeskMake.values_of({})["wood"] == "#2a1810"
+	_ok(DispatchDesk.values({})["base"] == "pedestals" and DispatchDesk.values({})["wood"] == "#2a1810"
 		and int(Growth.told(DispatchSet.roots_row(), {})["hanging"]) == 24,
 			"unrolled, the desk and the roots are the hollow's own")
 	_ok(sec.set_field("part:desk", "base", "legs").is_empty() and sec.act("part:desk", "roll").is_empty(),
 		"a property set, and rolled")
 	var rolled := fmt.part("desk")
-	var legs := DispatchDesk.build(DeskMake.values_of(rolled), 3)
-	var own_desk := DispatchDesk.build(DeskMake.values_of({}), 3)
+	var legs := DispatchDesk.build(DispatchDesk.values(rolled), 3)
+	var own_desk := DispatchDesk.build(DispatchDesk.values({}), 3)
 	_ok(rolled.get("base") == "legs" and rolled.has("seed") and _kept(fmt)["desk"] == rolled and fmt.document()["desk"]
 		== rolled
-		and legs.find_children("Leg*", "", true, false).size() == 4
-			and own_desk.find_children("Leg*", "", true, false).is_empty(),
+		and _legs(legs) == 4 and _legs(own_desk) == 0,
 		"Roll keeps what is set and draws the rest from a number of its own, kept in the block and the document: four legs - the control, the desk's own, none")
 	legs.free()
 	own_desk.free()
@@ -353,7 +352,7 @@ func _format_and_card() -> void:
 	# the dial in the color picked (the control: the desk's own, the warm lamp it has always had)
 	var recv_row: Dictionary = by_key.call("role:receiver")
 	_ok((recv_row.get("fields", {}) as Dictionary).has("scope") and (recv_row.get("fields", {}) as Dictionary).has("dial")
-		and (DispatchSet.receiver_inks({})["scope"] as Color).to_html(false) == ReceiverPart.SCOPE_GLOW.to_html(false),
+		and (DispatchSet.receiver_inks({})["scope"] as Color).to_html(false) == String(ReceiverPart.FIELDS["ink"]["default"]).trim_prefix("#"),
 		"the receiver's entry carries its oscilloscope's color and its dial lamp's, the scope's own until set")
 	var glows := DispatchScript.makes_of(fmt.document()) if sec.set_field("role:receiver", "dial", "#b8ffc8").is_empty() \
 		and sec.set_field("role:receiver", "scope", "#7fd4ff").is_empty() else {}
@@ -662,7 +661,7 @@ func _remade_live() -> void:
 			% [md._feed_static, own_static])
 	_ok(own_inks
 		== PackedStringArray([DispatchSet.PHOSPHOR.to_html(false), RadarPart.GLOW.to_html(false),
-		ReceiverPart.SCOPE_GLOW.to_html(false)])
+		String(ReceiverPart.FIELDS["ink"]["default"]).trim_prefix("#")])
 		and inks.call() == PackedStringArray(["ffb000", "ffa31a", "7fd4ff"])
 			and absf((md.part(OpeningPart) as OpeningPart).title().ink.h - Color.html("#ffb000").h) < 0.01
 		and (md.spine() as SpinePart).state.built_n == built_n,
@@ -682,3 +681,18 @@ func _mug_tall(s: DispatchSet) -> float:
 		box = b if first else box.merge(b)
 		first = false
 	return box.size.y
+
+
+## How many legs desk [param desk] stands on: what reaches from the floor to its top and is no thicker than a hand.
+static func _legs(desk: Node3D) -> int:
+	var n := 0
+	for c in desk.find_children("*", "MeshInstance3D", true, false):
+		var m := c as MeshInstance3D
+		var xf := m.transform
+		var up := m.get_parent()
+		while up != desk:
+			xf = (up as Node3D).transform * xf
+			up = up.get_parent()
+		var b: AABB = xf * m.get_aabb()
+		n += int(b.position.y < 0.01 and b.size.y > 0.5 and b.size.x < 0.1 and b.size.z < 0.1)
+	return n

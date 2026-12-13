@@ -3,9 +3,9 @@ class_name SetFlames
 
 ## SetFlames - the flames of everything that burns on a set, whoever brought it there ([method SetPart.burning_of]): a [Flame] on
 ## each wick, standing in the world as tall as its part says, its thing's light thrown from them, flickering in their own time and
-## leaning in the Environment's wind. The one part that burns a set's things: a desk's light fits their energies to its page
-## ([DeskLight]); a set whose format has no light of its own for them is lit by its [SetPart], eased onto what each stands on
-## ([method ease]); an agent's look at a set burns them still ([method still]).
+## leaning in the Environment's wind. The one part that burns a set's things, for its [SetPart]: fitted to the work they light where
+## the set says what that is ([method fit]: a desk's page), else each eased onto what it stands on ([method ease]); an agent's look
+## at a set burns them still ([method still]).
 ##
 ## EACH FLAME THROWS ITS OWN LIGHT, at most [constant LIGHTS_MOST] to a thing (more flames share them): the shadows round a candle
 ## of several wicks are each flame's, moving apart as the flames do.
@@ -15,7 +15,8 @@ class_name SetFlames
 ##
 ## Pure of the show: a host hands it what burns and the node it builds under, and ticks it with the show's time.
 ##
-## Test: tests/world/set_flames_check.gd (every format's set), tests/legacy/bespoke/desk_light_check.gd (a desk's).
+## Test: tests/world/set_flames_check.gd (every format's set), tests/world/flames_fit_unit.gd (the fit),
+## tests/legacy/bespoke/desk_light_check.gd (a desk's).
 
 ## The most lights a thing's flames throw: each flame its own up to this many, more flames sharing them in turn.
 const LIGHTS_MOST := 3
@@ -24,6 +25,11 @@ const LIGHTS_MOST := 3
 const ENERGY := 0.2
 const HEAT := 1.0
 const GROUND_LUM := 0.5
+## A set's work lit by what burns round it ([method fit]): the energy at most of the flames that light it most, where they lead, and
+## of any other; and the most the work may be lit (its lightness, linear, times the light on it; a desk lamp's is about 1).
+const KEY := 1.5
+const FILL := 0.2
+const WORK_HEAT := 1.15
 
 
 ## A thing that burns: its node and where that stood as its flames were last laid, its wicks (its own space) and how tall each
@@ -193,6 +199,44 @@ func ease() -> void:
 		var th := things[i]
 		var high := maxf(th.middle.y - (th.stood * th.size).position.y, 0.01)
 		throw(i, minf(ENERGY * Flame.bright_of(th.tall), HEAT / GROUND_LUM * high * high))
+
+
+## Every thing's light fitted to the work [param work] it falls on, `{onto, lum, leads}`: a box whose top it lies on (meters, the set's
+## space), how pale the palest of it is (linear) and whether the flames lead the light there: the thing that lights it most is
+## then its key, every other a fill. A taller flame is a brighter light ([method Flame.bright_of]), and none is more than the work can
+## take where its light falls hardest ([constant WORK_HEAT]), so a page never burns out.
+func fit(work: Dictionary) -> void:
+	var onto: AABB = work["onto"]
+	var lum := float(work.get("lum", GROUND_LUM))
+	var falls := PackedVector2Array()
+	var key := -1
+	for i in things.size():
+		falls.append(falls_on(light_of(i), onto))
+		if falls[i].x > (falls[key].x if key >= 0 else 0.0):
+			key = i
+	for i in things.size():
+		var most := (KEY if bool(work.get("leads", false)) and i == key else FILL) * Flame.bright_of(things[i].tall)
+		throw(i, minf(most, WORK_HEAT / maxf(lum * falls[i].y, 1e-4)))
+
+
+## Where thing [param i]'s light stands: over the middle of its flames.
+func light_of(i: int) -> Vector3:
+	return things[i].middle + Vector3(0.0, Flame.QUAD * 0.5 * things[i].tall + 0.001, 0.0)
+
+
+## How a light at [param at] falls on the top of [param onto] at energy 1: its mean and its most. The light on a point is its slant
+## over its distance squared ([method SetLight.light_set]).
+static func falls_on(at: Vector3, onto: AABB) -> Vector2:
+	var sum := 0.0
+	var most := 0.0
+	for gz in 7:
+		for gx in 5:
+			var d := at - Vector3(onto.position.x + onto.size.x * float(gx) / 4.0, onto.end.y,
+				onto.position.z + onto.size.z * float(gz) / 6.0)
+			var f := maxf(d.y, 0.005) / maxf(d.length_squared(), 1e-4)
+			sum += f
+			most = maxf(most, f)
+	return Vector2(sum / 35.0, most)
 
 
 ## The lights as the Environment block [param env] (made safe) tunes them: each thing's share and flicker, and its wind.

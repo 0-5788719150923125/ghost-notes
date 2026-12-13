@@ -1,0 +1,6 @@
+{"label": "Legal pad",
+	"blurb": "An 8.5 by 11 sheet, ruled, bound at its head under a tape, its pages turned over the head and folded behind.",
+	"size": [0.2159, 0.2794], "px": [1100.0, 1424.0], "rule": 46.0, "first_rule": 196.0, "left": 150.0, "indent": 196.0,
+	"right": 50.0, "foot": 90.0, "thick": 0.0033, "binding": 0.022, "binding_over": 0.0015, "tape": 0.0017, "tint": "#edebe0",
+	"bend": "pad_turn", "loop": 0.007, "gap": 0.0006, "gap_spread": 0.35, "kept": 8, "root": 0.0004, "root_step": 0.0001,
+	"under": 0.00005, "under_step": 0.00004, "lift": [0.2, 0.48, 0.62, 0.92], "lift_most": 0.42}

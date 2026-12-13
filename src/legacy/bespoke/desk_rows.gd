@@ -16,7 +16,7 @@ class_name DeskRows
 ## Its owner hands what draws the desk [method picks], touches the note on [signal changed] and dresses a playing desk again on
 ## [signal redress]. Its keys on the generic rows' `desk_look`: the desk's number (0: the owner's own), the index cards' words,
 ## and, once chosen, `things` ([member DeskLook.THINGS] keys), `makes` (`{kind: {kept: name}}`) and the desk itself (`top`,
-## [DeskMake]).
+## [method DeskLook.top_rows]).
 ##
 ## WHAT IS ON THE DESK IS WHAT THE SCENE BUILDS ([method on_desk]): the look drawn as the scene draws it - its number, what its
 ## definition tells the desk ([member told]) - and, once the set has stood, what it stood ([method DeskLook.stood_of]: nothing
@@ -220,7 +220,7 @@ func picks() -> Dictionary:
 	return out
 
 
-## What the note set of the desk itself ([DeskMake]): `{field: value}`, with its `seed` where it was rolled; {} its own.
+## What the note set of the desk itself ([method DeskLook.top_rows]): `{field: value}`, with its `seed` where it was rolled; {} its own.
 func desk_spec() -> Dictionary:
 	var v: Variant = _get_knob("top")
 	return (v as Dictionary).duplicate(true) if v is Dictionary else {}
@@ -535,10 +535,10 @@ func choose(kind: String, choice: Dictionary) -> String:
 	return ""
 
 
-## Thing [param kind] ([member DeskLook.THINGS], or the desk itself, [constant DeskMake.ROLE]) played by [param choice]: `{kept:
+## Thing [param kind] ([member DeskLook.THINGS], or the desk itself, [constant DeskLook.DESK]) played by [param choice]: `{kept:
 ## name}`, a prop kept in the library (any that plays its role, [PropMakes]), or {} its role's own.
 func set_make(kind: String, choice: Dictionary) -> void:
-	if not DeskLook.THINGS.has(kind) and kind != DeskMake.ROLE:
+	if not DeskLook.THINGS.has(kind) and kind != DeskLook.DESK:
 		return
 	var makes := desk_makes()
 	if choice.get("kept") is String and not String(choice["kept"]).strip_edges().is_empty():
@@ -562,5 +562,5 @@ func parts() -> PartRows:
 
 ## Whether [param kind] is a role on this desk a kept prop may play: one of its things that is a role, or the desk itself.
 static func _plays(kind: String) -> bool:
-	return PropMakes.ROLES.has(kind) and (DeskLook.THINGS.has(kind) or kind == DeskMake.ROLE)
+	return PropMakes.ROLES.has(kind) and (DeskLook.THINGS.has(kind) or kind == DeskLook.DESK)
 

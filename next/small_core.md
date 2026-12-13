@@ -50,7 +50,6 @@ worker (`Workers.away`). Every word an agent reads is in `rules/` (`check_words`
 
 - Environment, Props and Pictures as views of things, declared in `data/cards/` like the rest.
 - `DocSource`'s autosave and the Props card's sections on `Things.changed`, once each control's value is an entry.
-- `TableRows` onto `PartRows`.
 - The props' section served by `KeptShelf` (`LibraryProps` is still a `PropSection` of its own).
 - The toolset's `kinds`, `add`, `remove`, `keep` and `version`, and the drafting tools (the set dresser's `put`, the
   modeler's `shape`) on the store.

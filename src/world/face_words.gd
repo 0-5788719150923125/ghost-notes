@@ -60,14 +60,21 @@ const HANDS := {
 ## What a face may say of how its words are set, each `[default, least, most]`: `weight` (100 hairline to 900 black; 0 the hand's
 ## own), `spacing` between letters (hundredths of a letter's height, 0 as designed), `fill` (the share of the face's width the
 ## words may take, its height in proportion), `lines` (the most lines they are broken over), `rim_width` (the outline round each
-## letter, hundredths of a letter's height) and `raised` (how far a foil stands off the face, cm).
+## letter, hundredths of a letter's height), `raised` (how far a foil stands off the face, cm) and `tall` (the most a capital may
+## stand, cm; 0 as large as fits).
 const NUMBERS := {"weight": [0.0, 0.0, 900.0], "spacing": [0.0, -8.0, 60.0], "fill": [0.86, 0.15, 1.0], "lines": [1.0, 1.0, 4.0],
-	"rim_width": [6.0, 1.0, 24.0], "raised": [0.02, 0.0, 0.3]}
+	"rim_width": [6.0, 1.0, 24.0], "raised": [0.02, 0.0, 0.3], "tall": [0.0, 0.0, 10.0]}
 ## Pixels a letter is drawn at before it is fitted to its face, how far off the face printed words stand (meters), the share of
 ## the face's height the words may take where they take all of `fill` of its width, and a line's height in letters' heights.
 const PX := 64
 const LIFT := 0.0003
+## ...and off the top of a thing with no face of its own ([method over]): its other parts may stand a hair proud of it.
+const OVER := 0.0006
 const TALL := 0.9
+## How high a capital is, as a share of its font's ascent.
+const CAPITAL := 0.72
+## How small words written as on a page ([method paged]) come, as a share of the size asked, before a line too long is wrapped.
+const WRAPS := 0.7
 ## The least a foil is thick (meters): a leaf of metal laid on, catching the light at its edge.
 const LEAF := 0.00006
 ## How finely a foil's letters are cut (the engine's curve step, pixels): finer costs triangles.
@@ -80,7 +87,7 @@ const EDGE_UNDER := 0.00006
 const ROUND := 4
 
 ## What a face says of its lettering beside [constant NUMBERS]: read by [method sanitize], told by [method told].
-const WORDS := ["text", "hand", "family", "caps", "ink", "rim", "foil"]
+const WORDS := ["text", "hand", "family", "caps", "page", "ink", "rim", "foil"]
 
 ## The face's part as written: its `size` (cm) and how its words are set. Kept through a copy of its thing ([method
 ## PropRig.copy]), as its words and its foil are.
@@ -101,6 +108,7 @@ var _type: MeshInstance3D = null # a foil's letters
 var _worn: MeshInstance3D = null # the words of a face laid round something: edge, then ink or foil
 @export_storage var _worn_as: Array = [] # ...and what they were cut for, so a copy keeps its letters uncut
 var _font: Font = null
+var _at := Vector2.ZERO          # where the words stand on the face ([method laid_now]'s `at`)
 
 
 ## The words of face [param part] as it stands at [param xf] (meters, in the node it hangs in), its letters cut from
@@ -117,6 +125,40 @@ static func of(face_part: Dictionary, xf: Transform3D, foil_material: Material =
 	if round_on != null:
 		w._wear()
 	return w
+
+
+## The words of [param style] (a face's lettering, its `text` with it) laid on the top of a thing filling [param box] (meters, its
+## own space), where it has no face for them: lying flat, turned [param turn] about the upright (radians, its quarter turns
+## counted in the room they have). To be hung in the thing's own node.
+static func over(box: AABB, style: Dictionary, turn := 0.0) -> FaceWords:
+	var across := posmod(roundi(turn / (PI * 0.5)), 2) == 0
+	var room_of := Vector2(box.size.x, box.size.z) if across else Vector2(box.size.z, box.size.x)
+	var mid := box.get_center()
+	var w := FaceWords.of(style.merged({"size": room_of * 100.0}, true),
+		Transform3D(Basis(Vector3.UP, turn) * Basis(Vector3.RIGHT, -PI * 0.5), Vector3(mid.x, box.end.y, mid.z)))
+	w.lift = OVER
+	return w
+
+
+## Thing [param thing] (as written) with each face named in [param names] saying its words of [param words] (a name -> its text)
+## in place of what it is written with - nothing, where it is given none: a copy.
+static func worded(thing: Dictionary, words: Dictionary, names: Array) -> Dictionary:
+	var out := thing.duplicate(true)
+	_word(out.get("parts", []) if out.get("parts") is Array else [], words, names)
+	return out
+
+
+static func _word(parts: Array, words: Dictionary, names: Array) -> void:
+	for p: Variant in parts:
+		if not (p is Dictionary):
+			continue
+		var d: Dictionary = p
+		if d.get("parts") is Array:
+			_word(d["parts"], words, names)
+		elif String(d.get("shape", "")) == "face" and String(d.get("name", "")) in names:
+			d.erase("text")
+			if not String(words.get(String(d["name"]), "")).is_empty():
+				d["text"] = String(words[String(d["name"])])
 
 
 ## Other words in its place, fitted again.
@@ -173,10 +215,25 @@ func font() -> Font:
 	return _font
 
 
-## The words as they are laid on the face now ([method laid]): `{text, pixel}`.
+## The words as they are laid on the face now ([method laid], or [method paged] where the face is a `page`): `{text, pixel, at}` -
+## `at` the middle of centered words, or the left edge and middle height of a page's.
 func laid_now() -> Dictionary:
 	var edge := edge_px(part)
-	return laid(_cased(text), font(), room(), float(part.get("fill", NUMBERS["fill"][0])), int(part.get("lines", 1)), edge)
+	var fill := float(part.get("fill", NUMBERS["fill"][0]))
+	var tall := float(part.get("tall", 0.0)) * 0.01
+	var most := tall / capital(font()) if tall > 0.0 else INF
+	if _paged():
+		return paged(_cased(text), font(), room(), fill, most, edge)
+	return laid(_cased(text), font(), room(), fill, int(part.get("lines", 1)), edge, most).merged({"at": Vector2.ZERO})
+
+
+func _paged() -> bool:
+	return bool(part.get("page", false))
+
+
+## How high a capital of [param f] is at [constant PX] (pixels).
+static func capital(f: Font) -> float:
+	return maxf(f.get_ascent(PX) * CAPITAL, 1.0)
 
 
 ## The font face [param style] names: its hand's file or the machine's family, at its `weight`, its letters `spacing` apart.
@@ -223,9 +280,9 @@ static func edge_px(style: Dictionary) -> float:
 
 ## [param words] laid on a face [param size] (meters) in [param f]: broken over the number of lines, up to [param lines], that
 ## sets them largest (words written with a line break keep theirs), inside [param fill] of its width and that share of
-## [constant TALL] of its height, an [param edge] (pixels) round each letter counted. `{text, pixel}`: the words with their
-## breaks, and a pixel's size (meters) at [constant PX]. Pure.
-static func laid(words: String, f: Font, size: Vector2, fill: float, lines: int, edge := 0.0) -> Dictionary:
+## [constant TALL] of its height, an [param edge] (pixels) round each letter counted, a pixel never over [param most].
+## `{text, pixel}`: the words with their breaks, and a pixel's size (meters) at [constant PX]. Pure.
+static func laid(words: String, f: Font, size: Vector2, fill: float, lines: int, edge := 0.0, most := INF) -> Dictionary:
 	var best := {"text": words, "pixel": 0.0}
 	var written := words.contains("\n")
 	var bits := words.split(" ", false)
@@ -237,10 +294,51 @@ static func laid(words: String, f: Font, size: Vector2, fill: float, lines: int,
 			widest = maxf(widest, f.get_string_size(row, HORIZONTAL_ALIGNMENT_LEFT, -1, PX).x)
 		widest += 2.0 * edge
 		var tall := maxf(f.get_height(PX) * float(rows.size()) + 2.0 * edge, 1.0)
-		var pixel := minf(size.x * fill / widest, size.y * fill * TALL / tall)
+		var pixel := minf(minf(size.x * fill / widest, size.y * fill * TALL / tall), most)
 		if pixel > float(best["pixel"]) * 1.02:
 			best = {"text": broken, "pixel": pixel}
 	return best
+
+
+## [param words] as they are written on a page [param size] (meters) in [param f]: from its top left, inside [param fill] of it as
+## [method laid] counts it, a pixel [param most] at the most - smaller while a line is too long for the page, to [constant WRAPS]
+## of that, then wrapped, and smaller again only where the lines overrun it. `{text, pixel, at}`: `at` their left edge and middle
+## height. Pure.
+static func paged(words: String, f: Font, size: Vector2, fill: float, most := INF, edge := 0.0) -> Dictionary:
+	var page := Vector2(size.x * fill, size.y * fill * TALL)
+	var written := words.split("\n").size()
+	var high := f.get_height(PX)
+	var pixel := minf(most, page.y / (high * float(written) + 2.0 * edge))
+	var asked := pixel
+	var broken := words
+	while pixel > asked * 0.02:
+		broken = _wrapped(words, f, page.x / pixel - 2.0 * edge)
+		var rows := broken.split("\n")
+		var widest := 0.0
+		for row in rows:
+			widest = maxf(widest, f.get_string_size(row, HORIZONTAL_ALIGNMENT_LEFT, -1, PX).x)
+		var fits := (widest + 2.0 * edge) * pixel <= page.x \
+			and (high * float(rows.size()) + 2.0 * edge) * pixel <= page.y
+		if fits and (rows.size() == written or pixel <= asked * WRAPS):
+			break
+		pixel *= 0.97
+	var tall := (high * float(broken.count("\n") + 1) + 2.0 * edge) * pixel
+	return {"text": broken, "pixel": pixel, "at": Vector2(edge * pixel - page.x * 0.5, (page.y - tall) * 0.5)}
+
+
+## [param words] with every line longer than [param wide] (pixels at [constant PX]) broken at the last space that fits.
+static func _wrapped(words: String, f: Font, wide: float) -> String:
+	var out := PackedStringArray()
+	for line in words.split("\n"):
+		var row := ""
+		for bit in line.split(" ", false):
+			var longer := bit if row.is_empty() else row + " " + bit
+			if not row.is_empty() and f.get_string_size(longer, HORIZONTAL_ALIGNMENT_LEFT, -1, PX).x > wide:
+				out.append(row)
+				longer = bit
+			row = longer
+		out.append(row)
+	return "\n".join(out)
 
 
 ## [param bits] (words) over [param n] lines as even as they go: each line filled to the mean width before the next begins.
@@ -285,9 +383,10 @@ func _make() -> void:
 		_label.font_size = PX
 		_label.shaded = true
 		_label.double_sided = false
-		_label.alpha_cut = Label3D.ALPHA_CUT_DISCARD
+		# (a page's writing is small and its strokes thin: blended, since a cut would drop them from across a desk)
+		_label.alpha_cut = Label3D.ALPHA_CUT_DISABLED if _paged() else Label3D.ALPHA_CUT_DISCARD
 		_label.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-		_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if _paged() else HORIZONTAL_ALIGNMENT_CENTER
 		_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		_label.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var ink := Color.html(String(part.get("ink", "#141414")))
@@ -303,7 +402,7 @@ func _make() -> void:
 		tm.font_size = PX
 		tm.curve_step = CUT
 		tm.depth = foil_deep()
-		tm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		tm.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if _paged() else HORIZONTAL_ALIGNMENT_CENTER
 		tm.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		tm.material = foil
 		_type.mesh = tm
@@ -322,9 +421,9 @@ func _stand() -> void:
 	if sheet != null:
 		_wear()
 	if _label != null:
-		_label.position = Vector3(0.0, 0.0, lift)
+		_label.position = Vector3(_at.x, _at.y, lift)
 	if _type != null:
-		_type.position = Vector3(0.0, 0.0, lift + LIFT + (_type.mesh as TextMesh).depth * 0.5)
+		_type.position = Vector3(_at.x, _at.y, lift + LIFT + (_type.mesh as TextMesh).depth * 0.5)
 
 
 ## The words it says set on its nodes, laid and fitted ([method laid]).
@@ -341,6 +440,8 @@ func _lay() -> void:
 		tm.text = String(l["text"])
 		tm.pixel_size = float(l["pixel"])
 		_type.visible = not text.is_empty()
+	_at = l["at"]
+	_stand()
 
 
 ## The words it says cut and bent on its sheet ([SheetWrap]): the edge round them under their ink or their foil. Cut as it is
@@ -361,8 +462,15 @@ func _wear() -> void:
 	var l := laid_now()
 	if String(l["text"]).strip_edges().is_empty() or float(l["pixel"]) <= 0.0:
 		return
-	var cut := LetterCut.of(String(l["text"]), font(), PX, CUT)
+	var cut := LetterCut.of(String(l["text"]), font(), PX, CUT, _paged())
 	var px := float(l["pixel"])
+	if _paged():
+		var by := Transform2D(0.0, (l["at"] as Vector2) / px)
+		cut["fill"] = by * (cut["fill"] as PackedVector2Array)
+		var moved: Array[PackedVector2Array] = []
+		for ring: PackedVector2Array in cut["rings"]:
+			moved.append(by * ring)
+		cut["rings"] = moved
 	var rings: Array[PackedVector2Array] = cut["rings"]
 	var deep := foil_deep() if foil != null else 0.0
 	var v := PackedVector3Array()
@@ -452,8 +560,9 @@ static func sanitize(p: Dictionary, out: Dictionary, mats: Dictionary) -> void:
 		out["hand"] = hand
 	if p.get("family") is String and not String(p["family"]).strip_edges().is_empty():
 		out["family"] = Props._text(p["family"], 60)
-	if p.has("caps"):
-		out["caps"] = Props._flag(p["caps"])
+	for k: Variant in ["caps", "page"]:
+		if p.has(k):
+			out[k] = Props._flag(p[k])
 	for k: Variant in ["ink", "rim"]:
 		if p.get(k) is String and not String(p[k]).strip_edges().is_empty():
 			out[k] = Props._color(p[k], "#141414")
@@ -471,5 +580,5 @@ static func told() -> String:
 	var hands := PackedStringArray()
 	for k: Variant in HANDS:
 		hands.append("%s (%s)" % [k, Registry.blurb(HANDS, k)])
-	return "LETTERING, how a face's `text` is set - the words as large as fit the face, broken over lines where that sets them larger: `hand` the typeface, one of %s. `family` with hand system: the family's name. `weight` 100-900 (400 regular, 700 bold; where the hand takes any weight, else 600 and over thickens it). `spacing` between letters, hundredths of a letter's height (0 as designed; 8-20 is the wide tracking of an engraved title). `caps` true sets it all in capitals. `fill` 0.15-1: the share of the face's width the words may take (0.86 unless said) - a small title in a wide margin is a low fill. `lines`: the most lines they may be broken over (1 unless said; up to 4). `ink` their color, #rrggbb. `rim` a second color drawn round each letter (a gold title with a dark edge, a dark one with a pale halo) and `rim_width` its width, hundredths of a letter's height (6 unless said). `foil`: the name of one of the thing's own materials to CUT THE LETTERS FROM in place of ink - a gold or silver for gilt stamping (a `metal` mirrors its room and goes dark in a dim one; a polished `painted` gold reads in any light), the cover's own leather or cloth for blind embossing - standing `raised` centimeters off the face (0.02 a stamped foil, 0.05-0.15 embossed), lit and shadowed as the thing is." \
+	return "LETTERING, how a face's `text` is set - the words as large as fit the face, broken over lines where that sets them larger: `hand` the typeface, one of %s. `family` with hand system: the family's name. `weight` 100-900 (400 regular, 700 bold; where the hand takes any weight, else 600 and over thickens it). `spacing` between letters, hundredths of a letter's height (0 as designed; 8-20 is the wide tracking of an engraved title). `caps` true sets it all in capitals. `tall`: the most a capital letter may stand, centimeters, where the words should not grow to fill the face (0 as large as fits) - an engraved name, a note in a person's hand. `page` true writes the words as on a page - from the top left corner, a line too long wrapped - for a note, a list or a letter. `fill` 0.15-1: the share of the face's width the words may take (0.86 unless said) - a small title in a wide margin is a low fill. `lines`: the most lines they may be broken over (1 unless said; up to 4). `ink` their color, #rrggbb. `rim` a second color drawn round each letter (a gold title with a dark edge, a dark one with a pale halo) and `rim_width` its width, hundredths of a letter's height (6 unless said). `foil`: the name of one of the thing's own materials to CUT THE LETTERS FROM in place of ink - a gold or silver for gilt stamping (a `metal` mirrors its room and goes dark in a dim one; a polished `painted` gold reads in any light), the cover's own leather or cloth for blind embossing - standing `raised` centimeters off the face (0.02 a stamped foil, 0.05-0.15 embossed), lit and shadowed as the thing is." \
 		% ", ".join(hands)

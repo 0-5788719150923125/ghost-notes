@@ -111,14 +111,18 @@ const DRAWN_IN := "^([0-9]*\\.?[0-9]+)\\s*(?:s|secs?|seconds)?$"
 const PAUSE_END := "[.?!…,;:—–][\"'’”)\\]]*$"
 ## The page, as the pad's: the first line's baseline (a rule below the pad's first) and how far a line may
 ## run (px).
-const FIRST_LINE := LegalPad.FIRST_RULE + LegalPad.RULE
+static func first_line() -> float:
+	var on := Pad.page("legal")
+	return on.first + on.rule
 ## Rules left empty under a sketch before the writing goes on.
 const UNDER_SKETCH := 1.0
 ## A drawing that opens a page waits for the camera (seconds after the turn; the action's `settle`, which [DeskPart]'s
 ## plan and the voice's rests both read): the turn is seen wide, and [LetterPart]'s camera comes in on the drawing from
 ## its middle.
 const DRAW_SETTLE := 1.5
-const LINE_W := LegalPad.PW - LegalPad.RIGHT - LegalPad.TEXT_X
+static func line_w() -> float:
+	var on := Pad.page("legal")
+	return on.room(on.left)
 ## A struck line is crossed through this high: the share of the hand's body above the baseline.
 const STRIKE_H := 20.0
 ## Where a rest goes inside a paragraph while its voice text is made (a turn's, a sentence's beat): a
@@ -989,7 +993,7 @@ static func _hold_pen(actions: Array, voice: Array, held: int, want: int, after:
 	return want
 
 
-## The lines of a paragraph: [param text] cut into lines as the page's width allows ([constant LINE_W]), each a `pad-text`
+## The lines of a paragraph: [param text] cut into lines as the page's width allows ([method line_w]), each a `pad-text`
 ## action with the [param hand]'s strokes - laid on the page by [method lay_out], the first marked `para` (a rule is left
 ## empty above it). [param base] is the paragraph's first spoken word, [param n] the letter's line count so far (each
 ## line's hand is salted by its place), [param page_break] whether its first line starts a page.
@@ -1004,7 +1008,7 @@ static func _lay_para(text: String, base: int, seed: int, n: int, page_break: bo
 	var cur: Array = []
 	var x := 0.0
 	var from_x := 0.0                # where the line being built begins, along its rule
-	var sp := Handwriting.space(hand) * LegalPad.PX_PER_PT
+	var sp := Handwriting.space(hand) * Handwriting.PX_PER_PT
 	var ends := {}                   # a written word's index after a struck run -> the cut's index
 	for c in cuts.size():
 		ends[int((cuts[c] as Dictionary)["at"])] = c
@@ -1013,12 +1017,12 @@ static func _lay_para(text: String, base: int, seed: int, n: int, page_break: bo
 	var ws := _written(text)
 	for wi in ws.size():
 		var w: Dictionary = ws[wi]
-		var adv := Handwriting.advance(String(w["text"]), hand) * LegalPad.PX_PER_PT
+		var adv := Handwriting.advance(String(w["text"]), hand) * Handwriting.PX_PER_PT
 		if bool(w.get("glued", false)) and x > 0.0:
 			x -= sp
 			if cur.is_empty():
 				from_x = x
-		if x + adv > LINE_W and (not cur.is_empty() or from_x > 0.0):
+		if x + adv > line_w() and (not cur.is_empty() or from_x > 0.0):
 			if not cur.is_empty():
 				out.append(_line_of(cur, base, seed, n + out.size(), hand, from_x, -1, said))
 				said += _said_in(cur)
@@ -1143,13 +1147,14 @@ static func _keep_with(actions: Array, spans: Array) -> void:
 ## made over, which may no longer hold what it names ([method PageState.target_box]). Pure: a function of the actions and
 ## the typeset drawings.
 static func lay_out(actions: Array, sizes: Dictionary, hand := Handwriting.DEFAULT) -> Array:
+	var ruled := Pad.page("legal")
 	var out: Array = []
 	var page := 0
-	var y := FIRST_LINE - LegalPad.RULE       # the last baseline used
+	var y := first_line() - ruled.rule       # the last baseline used
 	var bottom := y                             # how far down the page is written
 	var started := false                        # anything on this page yet
 	var under_text := false                     # ...and the last of it a line of writing
-	var foot := LegalPad.PH - LegalPad.FOOT
+	var foot := ruled.px.y - ruled.foot
 	for a: Variant in actions:
 		var act: Dictionary = (a as Dictionary).duplicate()
 		act["i"] = out.size()
@@ -1157,9 +1162,9 @@ static func lay_out(actions: Array, sizes: Dictionary, hand := Handwriting.DEFAU
 		act["turn"] = false
 		match String(act["kind"]):
 			"pad-text":
-				var gap := LegalPad.RULE if under_text and bool(act.get("para", false)) else 0.0
-				var base := _snap_rule(maxf(y + LegalPad.RULE, bottom + Handwriting.ascent_px(hand) * 0.8) + gap)
-				var x := LegalPad.TEXT_X
+				var gap := ruled.rule if under_text and bool(act.get("para", false)) else 0.0
+				var base := _snap_rule(maxf(y + ruled.rule, bottom + Handwriting.ascent_px(hand) * 0.8) + gap)
+				var x := ruled.left
 				if bool(act.get("cont", false)) and started and under_text:
 					# beside the words struck: on the same rule, from where they end ([method _lay_para])
 					base = y
@@ -1167,11 +1172,11 @@ static func lay_out(actions: Array, sizes: Dictionary, hand := Handwriting.DEFAU
 				elif started and (bool(act.get("page_break", false)) or base + Handwriting.descent_px(hand) > foot):
 					page += 1
 					act["turn"] = true
-					base = FIRST_LINE
+					base = first_line()
 				act["page"] = page
 				act["at"] = Vector2(x, base)
 				act["k"] = 1.0
-				act["w"] = float(act.get("w_pt", 0.0)) * LegalPad.PX_PER_PT
+				act["w"] = float(act.get("w_pt", 0.0)) * Handwriting.PX_PER_PT
 				act["h"] = STRIKE_H
 				act["d"] = Handwriting.descent_px(hand) * 0.5
 				y = base
@@ -1182,32 +1187,32 @@ static func lay_out(actions: Array, sizes: Dictionary, hand := Handwriting.DEFAU
 				var r: Dictionary = sizes.get(String(act["id"]), {})
 				if r.is_empty():
 					r = DeskScript.figure_size(String(act.get("tex", "")))
-				var w := float(r.get("w", 200.0)) * LegalPad.PX_PER_PT
-				var h := float(r.get("h", 100.0)) * LegalPad.PX_PER_PT
-				var d := float(r.get("d", 0.0)) * LegalPad.PX_PER_PT
-				var room := LegalPad.PW - LegalPad.RIGHT - LegalPad.TEXT_X
+				var w := float(r.get("w", 200.0)) * Handwriting.PX_PER_PT
+				var h := float(r.get("h", 100.0)) * Handwriting.PX_PER_PT
+				var d := float(r.get("d", 0.0)) * Handwriting.PX_PER_PT
+				var room := ruled.px.x - ruled.right - ruled.left
 				var k := minf(1.0, room / w) if w > 0.0 else 1.0
-				var top := bottom + LegalPad.RULE * 0.5
+				var top := bottom + ruled.rule * 0.5
 				# the lines kept with it: the first lands up to a rule and a half under it past the rule left empty, each next a
 				# rule on
 				var keep := int(act.get("keep", 0))
-				var kept := (float(keep) + 1.0 + UNDER_SKETCH) * LegalPad.RULE + Handwriting.descent_px(hand) if keep > 0 \
+				var kept := (float(keep) + 1.0 + UNDER_SKETCH) * ruled.rule + Handwriting.descent_px(hand) if keep > 0 \
 					else 0.0
-				var fresh := FIRST_LINE - LegalPad.RULE * 0.5 + (h + d) * k + kept <= foot
+				var fresh := first_line() - ruled.rule * 0.5 + (h + d) * k + kept <= foot
 				if started and (bool(act.get("page_break", false)) or top + (h + d) * k > foot
 						or (fresh and top + (h + d) * k + kept > foot)):
 					page += 1
 					act["turn"] = true
 					act["settle"] = DRAW_SETTLE
-					top = FIRST_LINE - LegalPad.RULE * 0.5
+					top = first_line() - ruled.rule * 0.5
 				act["page"] = page
-				act["at"] = Vector2(LegalPad.TEXT_X + maxf(0.0, (room - w * k) * 0.5), top + h * k)
+				act["at"] = Vector2(ruled.left + maxf(0.0, (room - w * k) * 0.5), top + h * k)
 				act["k"] = k
 				act["w"] = w * k
 				act["h"] = h * k
 				act["d"] = d * k
-				bottom = top + (h + d) * k + LegalPad.RULE * (0.25 + UNDER_SKETCH)
-				y = _snap_rule(bottom) - LegalPad.RULE
+				bottom = top + (h + d) * k + ruled.rule * (0.25 + UNDER_SKETCH)
+				y = _snap_rule(bottom) - ruled.rule
 				started = true
 				under_text = false
 			"strike":
@@ -1219,7 +1224,7 @@ static func lay_out(actions: Array, sizes: Dictionary, hand := Handwriting.DEFAU
 
 ## The first rule at or below [param y].
 static func _snap_rule(y: float) -> float:
-	return DeskScript._snap_rule(y)
+	return Pad.page("legal").snap(y)
 
 
 ## [param body] as the voice reads it.

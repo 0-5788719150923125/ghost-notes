@@ -253,7 +253,7 @@ func _watched(what: String, secs: float) -> void:
 				_air_frames.append([Time.get_ticks_usec() / 1000.0, Spectrum.current.time, eye.global_position, eye.global_basis,
 					pl.get_playback_position(), pl.get_playback_position() + AudioServer.get_time_since_last_mix()])
 				var pp := (Director._format as Format).part(PopupPart) as PopupPart if Director._format is Format else null
-				var air: Variant = pp._desk.light.get("_env_rig") if pp != null else null
+				var air: Variant = (pp.format.part_by("environment") as EnvironmentPart).rig() if pp != null else null
 				var went := Vector3.ZERO
 				for m in (_main.get("_stage") as SubViewport).find_children("*", "MultiMeshInstance3D", true, false):
 					var mat := (m as MultiMeshInstance3D).material_override as ShaderMaterial

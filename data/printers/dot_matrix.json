@@ -1,0 +1,4 @@
+{"label": "Dot-matrix printer",
+	"blurb": "A head going across and back, every other line printed on its way home, the paper fed a line at a time and once more at the end.",
+	"columns": 80, "lead": 0.5, "line": 0.42, "across": 0.82, "back": true, "feed": 0.8, "least": 2.4, "most": 9.0, "fold": 38,
+	"holds": 238.9333333, "sound": "print"}

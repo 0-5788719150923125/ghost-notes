@@ -164,7 +164,7 @@ func _init() -> void:
 	desk.append({"t": k + 3.0, "t1": k + 5.8, "kind": "buzz", "pattern": "ring", "ears": Vector2(0.8, 0.6),
 		"cycle": PhonesPart.BUZZ_ON + PhonesPart.BUZZ_OFF, "on": PhonesPart.BUZZ_ON})
 	desk.append({"t": k + 6.0, "t1": k + 8.5, "kind": "print", "lines": 4, "ears": Vector2(0.9, 0.4),
-		"lead": PrinterPart.LEAD, "line": PrinterPart.LINE, "feed": PrinterPart.FEED})
+		"lead": 0.5, "line": 0.42, "feed": 0.8})
 	desk.append({"t": k + 8.6, "t1": k + 8.6 + BELL_LEN, "kind": "bell", "ears": Vector2(0.7071, 0.7071)})
 	var heard := _render(desk, k + 9.0)
 	# bell, alone

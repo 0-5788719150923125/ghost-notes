@@ -479,7 +479,7 @@ func desk_framing() -> PageShot.Framing:
 	var f: PageShot.Framing = dk.call(&"_framing_own")
 	var caught := _caught()
 	f.k = _arc(caught != null)
-	f.line = Vector2(LegalPad.TEXT_X + LetterScript.LINE_W * 0.5, f.line.y)
+	f.line = Vector2(Pad.page("legal").left + LetterScript.line_w() * 0.5, f.line.y)
 	if caught != null:
 		# (the desk aims 60 px under the line it is handed) - letting go, toward the writing no quicker than LET_GO
 		var natural := f.line.y + 60.0

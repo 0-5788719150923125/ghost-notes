@@ -1,0 +1,10 @@
+{"line": "The lid of a box, as wide and as deep as it is told.",
+	"materials": {"board": {"kind": "paper", "color": {"take": "stock", "darken": 0.3}}}, "name": "a box's lid",
+	"takes": {"wide": {"type": "number", "default": 23.6},
+		"deep": {"type": "number", "default": 34.6},
+		"stock": {"type": "color", "default": "#c9b38a"}},
+	"thing": {"name": "a box's lid",
+		"parts": [
+			{"shape": "extrude", "outline": "rect",
+				"size": [{"formula": "wide"}, {"formula": "deep"}], "height": 2.95, "wall": 0.3, "material": "board",
+				"turn": [180, 0, 0]}]}}

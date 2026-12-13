@@ -212,9 +212,7 @@ var _root3: Node3D
 var _cam: Camera3D
 var _env: Environment
 var _glow: OmniLight3D
-var _lamp: SpotLight3D
-var _fill: DirectionalLight3D
-var _desk: DeskDress
+var _desk := DeskDress.new()
 var _glass_xf := Transform3D(Basis(Vector3.RIGHT, Vector3.FORWARD, Vector3.UP), Vector3.ZERO)
 var _glass := SCREEN             # the face read, meters
 var _seed := 0
@@ -256,22 +254,12 @@ func mount(_st: SubViewport) -> void:
 
 
 ## The world is its definition's world part (the root, the environment and the eye); the device and the desk are its set's,
-## stood as the desk is dressed ([DeskDress]); its lamp, its fill and the screen's light on the desk stand in it here.
+## stood as the desk is dressed ([DeskDress]); the screen's light on the desk stands in it here.
 func _build_world() -> void:
 	_root3 = world_root
 	_env = world_env
 	_cam = world_camera
-	_lamp = SpotLight3D.new()
-	_root3.add_child(_lamp)
-	DeskDress.shape_lamp(_lamp)
-	_fill = DirectionalLight3D.new()
-	_fill.light_energy = 0.16
-	_root3.add_child(_fill)
-	_fill.rotation_degrees = Vector3(-55.0, 30.0, 0.0)
-	_desk = DeskDress.new(_lamp, _fill)
-	_desk.light.format = self
-	_desk.light.root = _root3
-	_desk.light.vfov = float((format.part_by("world")).setting("fov"))
+	_desk.vfov = float((format.part_by("world")).setting("fov"))
 	_glow = OmniLight3D.new()
 	_glow.light_color = Color(0.8, 0.88, 1.0)
 	_glow.omni_range = GLOW_RANGE
@@ -297,12 +285,6 @@ func stood(on: Dictionary) -> void:
 	_glow.position = _glass_xf * Vector3(0.0, 0.0, GLOW_UP * _sized())
 	_snap = true
 
-
-## The desk's set has stood: its room light and candles lit ([DeskDress]).
-func set_stood(on: Dictionary) -> void:
-	_desk.stood(on, _root3)
-
-
 ## How much bigger the face read is than the screen the camera's distances are for.
 func _sized() -> float:
 	return _glass.y / SCREEN.y if _glass.y > 0.0 else 1.0
@@ -313,7 +295,7 @@ func _sized() -> float:
 func _dress_desk(rows: Dictionary, env: Dictionary, title: String) -> void:
 	if _root3 == null:
 		return
-	_desk.light.widest = {"dist": WIDE.x * _sized(), "pitch": PITCH_WIDE}
+	_desk.widest = {"dist": WIDE.x * _sized(), "pitch": PITCH_WIDE}
 	_desk.dress(format, rows, env, DeskDress.number(rows, title, "%s desk" % String(key)))
 
 
@@ -340,11 +322,6 @@ func environment_inputs(_doc: Dictionary = {}) -> Dictionary:
 		else 22.0)
 
 
-## The desk's own lights as the environment tunes them: the lamp and each kind of candle.
-func environment_tune() -> void:
-	_desk.shine()
-
-
 func begin_session() -> void:
 	_seed = feed.session_seed()
 	screen.seed = _seed
@@ -355,11 +332,6 @@ func begin_session() -> void:
 func release() -> void:
 	_subs = null
 	_reset_reading()
-
-
-## The desk's candles burn as long as the tablet is in the world: a show stopped and played again keeps the same desk.
-func _exit_tree() -> void:
-	_desk.light.release()
 
 
 func _reset_reading() -> void:
@@ -447,7 +419,6 @@ func advance(_features: Variant, delta: float, bookend: float) -> void:
 	if _desk.look.is_empty():
 		# (a desk of its own until a document says otherwise)
 		_dress_desk({}, Surroundings.sanitize({}), "")
-	_desk.light.tick(t)
 	_frame_camera(delta)
 	_show()
 
@@ -707,11 +678,8 @@ static func _ph(a: Dictionary) -> Dictionary:
 		int(a.get("m", 0)), (a.get("hops", []) as Array).size())
 
 
-## The scroll, per page, as a list of moves in time order. Two kinds of move, as a hand makes them: a
-## flick (fast at once, then gliding to rest) to reach a link about to be tapped, and a drag (eased in
-## and out) for everything else - keeping the line being read in view, and a skim, which drags down to
-## each picture it passes, rests on it, and drags on to the next words read. A turn re-states the place
-## as the same share of the new layout's length.
+## The scroll, per page, as a hand's moves in time order ([Scrolled]), told of each thing that moves it as it falls: each word read, a
+## paragraph a little ahead of its first; a link about to be tapped; a skim past the pictures to the next words read; a turn.
 func _build_flings() -> void:
 	_flings = {}
 	_fling_t = {}
@@ -749,88 +717,38 @@ func _build_flings() -> void:
 				ev.append({"t": float(e["t0"]) + (float(ph["fade0"]) + float(ph["fade1"])) * 0.5
 					* float(e["s"]) + 0.001, "kind": "turn"})
 		ev.sort_custom(func(x: Variant, y: Variant) -> Variant: return float(x["t"]) < float(y["t"]))
-		var list: Array = []
-		var cur := 0.0
 		var o := _orient_at(t_show)
-		var busy_until := -INF
+		var hand := Scrolled.new(READ_BAND, MIN_SWIPE, LINK_MARGIN)
+		hand.open(ScreenBrowsing.view(o), screen.page(p, o).height, o)
 		for x: Variant in ev:
 			var t := maxf(float(x["t"]), t_show)
 			if x["kind"] == "turn":
 				var no := _orient_at(t)
-				if no == o:
-					continue
-				var m0 := maxf(1.0, screen.page(p, o).height - ScreenBrowsing.view(o))
-				var m1 := maxf(0.0, screen.page(p, no).height - ScreenBrowsing.view(no))
-				cur = clampf(ScreenBrowsing.scroll_at(list, t) / m0 * m1, 0.0, m1)
-				o = no
-				ScreenBrowsing.jump(list, t, cur)["o"] = o
+				if no != o:
+					o = no
+					hand.turned(t, ScreenBrowsing.view(o), screen.page(p, o).height, o)
 				continue
 			var lp := screen.page(p, o)
 			var r: Rect2 = lp.word_rect.get(int(x["wi"]), Rect2())
-			var vh := ScreenBrowsing.view(o)
-			var mx := maxf(0.0, lp.height - vh)
 			match String(x["kind"]):
 				"read":
-					if t < busy_until:
-						continue
-					var to := cur
 					if bool(x["lead"]):
-						to = _place(_block_span(p, o, int(x["block"])), cur, vh, mx)
-					elif r.end.y > cur + vh * READ_BAND.y or r.position.y < cur + vh * 0.02:
-						to = clampf(r.position.y - vh * READ_BAND.x, 0.0, mx)
-					if to != cur:
-						cur = to
-						var dur := ScreenBrowsing.drag_time(absf(cur - ScreenBrowsing.scroll_at(list, t)))
-						ScreenBrowsing.move(list, t, cur, dur)["o"] = o
-						busy_until = t + dur
+						hand.begin(t, _block_span(p, o, int(x["block"])))
+					else:
+						hand.read(t, Vector2(r.position.y, r.end.y))
 				"skim":
-					# stops: each picture centered where the camera looks, then the next words placed as a
-					# paragraph is - and a stop already as good as made is not made
-					var stops: Array = []
-					var at := cur
-					var mid := (READ_BAND.x + READ_BAND.y) * 0.5
+					# each picture held still for a real look, then the next words - or a glance before leaving: a screen for an
+					# unread page, a third of one on a real page, whose top is the part worth looking at
+					var pics := PackedFloat32Array()
 					for bi: Variant in x["pics"]:
 						var pr: Rect2 = lp.block_rect.get(int(bi), Rect2())
 						if pr.size.y > 0.0:
-							var c := clampf(pr.get_center().y - vh * mid, 0.0, mx)
-							at = at if absf(c - at) < vh * 0.06 else c
-							stops.append(at)
-					if int(x["wi"]) >= 0:
-						var w0: Dictionary = dw[int(x["wi"])]
-						stops.append(_place(_block_span(p, o, int(w0["block"])), at, vh, mx))
-					else:
-						# a glance before leaving: some way further down (a screen for an unread page, a
-						# third of one on a real page, whose top is the part worth looking at)
-						stops.append(clampf(ScreenBrowsing.scroll_at(list, t) + vh * float(x["depth"]), 0.0, mx))
-					# each picture: dragged to, then held still for a real look; the last stop (the next
-					# words) takes whatever of the window is left
-					var win := float(x["w"])
-					var tk := t
-					for k in stops.size():
-						var last := k == stops.size() - 1
-						var dur := maxf(1.0, t + win - tk) if last else WebScript.PICTURE_DRAG
-						if absf(float(stops[k]) - ScreenBrowsing.scroll_at(list, tk)) >= 6.0:
-							ScreenBrowsing.move(list, tk, float(stops[k]), dur)["o"] = o
-						tk += WebScript.PICTURE_DWELL
-					cur = float(stops.back())
-					busy_until = t + win
+							pics.append(pr.get_center().y)
+					var next: Variant = _block_span(p, o, int((dw[int(x["wi"])] as Dictionary)["block"])) if int(x["wi"]) >= 0 else null
+					hand.look(t, float(x["w"]), pics, next, float(x["depth"]), WebScript.PICTURE_DRAG, WebScript.PICTURE_DWELL)
 				"link":
-					var from := ScreenBrowsing.scroll_at(list, t)
-					# A link on screen is tapped where it is; only one off screen (or at its edge) is fetched
-					if r.position.y >= from + vh * LINK_MARGIN and r.end.y <= from + vh * (1.0 - LINK_MARGIN):
-						continue
-					var want := clampf(r.position.y - vh * 0.45, 0.0, mx)
-					if absf(want - from) < 8.0:
-						continue
-					var flicks := maxi(1, int(ceil(absf(want - from) / (vh * 1.1))))
-					var win := float(x["w"])
-					for f in flicks:
-						var tf := t + win * float(f) / float(flicks)
-						var to := lerpf(from, want, float(f + 1) / float(flicks))
-						ScreenBrowsing.move(list, tf, to, minf(ScreenBrowsing.fling_time(absf(to - from) / float(flicks)),
-							win / float(flicks) * 1.5), "fling")["o"] = o
-					cur = want
-					busy_until = t + win
+					hand.reach(t, float(x["w"]), Vector2(r.position.y, r.end.y))
+		var list := hand.moves
 		_flings[p] = list
 		var ts := PackedFloat64Array()
 		var os := PackedInt32Array()
@@ -839,21 +757,6 @@ func _build_flings() -> void:
 			os.append(int((f as Dictionary).get("o", -1)))
 		_fling_t[p] = ts
 		_fling_o[p] = os
-
-
-## Where to scroll for a paragraph spanning [param span] (top, bottom on its page) about to be read, from
-## scroll [param at]: where it is, if it fits inside the reading band; else its top to the band's head,
-## unless that moves the page by less than MIN_SWIPE and the paragraph is on screen.
-static func _place(span: Vector2, at: float, vh: float, mx: float) -> float:
-	if span.y <= span.x:
-		return at
-	var on_screen := span.x >= at + vh * 0.02 and span.x < at + vh * 0.9
-	if on_screen and span.y <= at + vh * READ_BAND.y:
-		return at
-	var to := clampf(span.x - vh * READ_BAND.x, 0.0, mx)
-	if on_screen and absf(to - at) < vh * MIN_SWIPE:
-		return at
-	return to
 
 
 ## The extent of block [param bi] of page [param p] in the layout for [param o], top to bottom, from its

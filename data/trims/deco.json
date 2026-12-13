@@ -1,0 +1,4 @@
+{"label": "Deco", "blurb": "a border with stepped Art Deco corners", "runs_on": "window",
+	"runs": [{"draw": "line", "wide": 2.24, "cut": 28.0},
+		{"draw": "line", "out": 10.08, "wide": 3.36, "cut": 44.8, "ink": 1.0},
+		{"draw": "line", "out": 20.16, "wide": 2.24, "cut": 61.6}]}

@@ -1,7 +1,7 @@
 extends RoleProps
 class_name DeskProps
 
-## DeskProps - a desk on the Props card ([PropsCard]): the desk itself ([DeskMake], the Dispatch desk's too: its top's
+## DeskProps - a desk on the Props card ([PropsCard]): the desk itself ([method DeskLook.top_rows], the Dispatch desk's too: its top's
 ## properties set here or rolled, kept in the rows' `top`, [method DeskRows.set_desk]), then an entry for each thing the scene
 ## builds on it ([method DeskRows.on_desk] - the mat among them - never a list worked out apart from it), pictured as it is on
 ## this desk ([method DeskLook.of]), its × taking it off, its entry opened to turn, place and size it by hand.
@@ -17,18 +17,18 @@ class_name DeskProps
 ## Handed to the panel by the format the rows are on ([LetterRows], [EpisodeDeskRows]).
 ##
 ## Each thing is a role ([PropMakes]), and so is the desk: Choose… opens the Dex on every prop that may play it ([MakeShelf]) - a
-## kept desk needs a `top` to work on ([DeskMake]). A thing opened in 3D is
+## kept desk needs a `top` to work on ([method PropMakes.surface_of]). A thing opened in 3D is
 ## refined into versions: kept in the library on its first refine, and played on the desk by the version
 ## used ([method refined], [method DeskRows.set_make]) - Desk's own puts the role's own prop back. The books are pictured as they
 ## lie on this desk, closed in their stack ([method DeskLook.stacked]); opened in 3D, kept or refined, they are their book's make,
-## the one an open book plays too ([BookMake]).
+## the one an open book plays too.
 
 const GROUPS := [{"key": "the_desk", "label": "The desk",
 	"tip": "The desk everything stands on. Open it to change what its top is made of, its color, its boards and edge, a pattern inlaid in it; Roll draws another."},
 	{"key": "desk", "label": "On the desk",
 	"tip": "What is on this desk. Until one is taken off or added the desk's number chooses them; the first change keeps them. Open one's picture to turn it in 3D and refine it."}]
 
-## The desk itself's row ([DeskMake]).
+## The desk itself's row.
 const DESK := "part:desk"
 ## What each thing on the desk can be told on its entry: its turn about the upright, kept on the thing's `placed` facet ([method
 ## DeskRows.set_turn]); unset, the desk's number lays it.
@@ -261,7 +261,7 @@ func act(key: String, verb: String) -> String:
 				return ""
 			"own":
 				desk.set_desk({})
-				desk.set_make(DeskMake.ROLE, {})
+				desk.set_make(DeskLook.DESK, {})
 				return ""
 		return "nothing here does that"
 	if not DeskLook.THINGS.has(key):
@@ -274,8 +274,8 @@ func act(key: String, verb: String) -> String:
 
 func choices(key: String) -> PropSection:
 	if key == DESK:
-		var shelf := MakeShelf.of(DeskMake.ROLE, desk.desk_seed(), library, desk,
-			func() -> Dictionary: return desk.desk_makes().get(DeskMake.ROLE, {}) as Dictionary)
+		var shelf := MakeShelf.of(DeskLook.DESK, desk.desk_seed(), library, desk,
+			func() -> Dictionary: return desk.desk_makes().get(DeskLook.DESK, {}) as Dictionary)
 		# (a desk of a person's words may be designed: the designer told where it stands)
 		if shelf != null:
 			shelf.show = DESIGN_DESK
@@ -338,31 +338,37 @@ func _shown(key: String, p: Dictionary) -> Array:
 
 func model_of(key: String) -> Dictionary:
 	if key == "mat":
-		var v := _desk_values()
-		var layer := DeskLook.mat_layer(desk.desk_seed())
-		if layer.is_empty():
-			return {}
-		return PropStudio.model_made(await DeskMake.away(func() -> Dictionary: return DeskMake.mat_made(v, layer)))
+		var mat := _mat_spec(DeskLook.mat_layer(desk.desk_seed()))
+		return PropStudio.model_made(await Tables.alone_away(mat, 1)) if not mat.is_empty() else {}
 	if key == DESK and _desk_kept().is_empty():
 		var made: Dictionary = await (_desk_built()["maker"] as Callable).call()
 		return PropStudio.model_made(made)
 	return await super(key)
 
 
+## The desk mat [param layer] lying on a piece of the desk a little larger than it, for its picture and its 3D view ([method
+## DeskLook.top_alone]); {} where the desk has none.
+func _mat_spec(layer: Dictionary) -> Dictionary:
+	if layer.is_empty():
+		return {}
+	return DeskLook.top_alone(desk.desk_seed(), desk.desk_spec(), [layer.merged({"at": [0.0, 0.0], "turn": 0.0}, true)],
+		Vector2(float(layer["size"][0]), float(layer["size"][1])) + Vector2(8.0, 8.0))
+
+
 ## The desk mat as its row: no prop of a role but a layer of the desk's top, pictured as it lies on a piece of the desk ([method
-## DeskMake.mat_made]), its × taking it off.
+## _mat_spec]), its × taking it off.
 func _mat_row() -> Dictionary:
 	var row: Dictionary = DeskLook.THINGS["mat"]
 	var layer := DeskLook.mat_layer(desk.desk_seed())
-	var v := _desk_values()
+	var mat := _mat_spec(layer)
 	var size := "" if layer.is_empty() else "%d x %d cm" % [roundi(float(layer["size"][0])), roundi(float(layer["size"][1]))]
 	return {"key": "mat", "name": SetThings.thing_name(String(row["label"])), "line": size, "tip": String(row["blurb"]),
-		"group": "desk", "picture": null if layer.is_empty() else library.pictures.of_made(DeskMake.mat_hash(v, layer),
-			func() -> Dictionary: return await DeskMake.away(func() -> Dictionary: return DeskMake.mat_made(v, layer))),
+		"group": "desk", "picture": null if layer.is_empty() else library.pictures.of_made(Tables.alone_hash(mat, 1),
+			func() -> Dictionary: return await Tables.alone_away(mat, 1)),
 		"verbs": [], "remove_tip": "Take it off the desk. \"+ Add a prop\" sets it out again."}
 
 
-## A property of the desk itself set ([DeskMake]; null: back to the desk's own for it), kept in the rows' `top`.
+## A property of the desk itself set ([method DeskLook.top_rows]; null: back to the desk's own for it), kept in the rows' `top`.
 func set_field(key: String, field: String, value: Variant) -> String:
 	if field == "turn" and not DeskLook.row_of(key).is_empty() and key != "mat":
 		desk.set_turn(key, value)
@@ -377,7 +383,7 @@ func set_field(key: String, field: String, value: Variant) -> String:
 	if key == DESK and field == "code":
 		return "" if value == null or String(value).strip_edges().is_empty() or String(value).strip_edges() == desk.code() \
 			else desk.set_code(String(value))
-	if key != DESK or not DeskMake.TOP.has(field):
+	if key != DESK or not DeskLook.top_rows(desk.desk_seed()).has(field):
 		return "nothing here is tuned"
 	var spec := desk.desk_spec()
 	if value == null:
@@ -428,12 +434,12 @@ func _thing_values(key: String) -> Dictionary:
 	return out
 
 
-## The desk itself as its row: its top pictured as it is built alone ([method DeskMake.made]), its code ([method
-## DeskRows.code]: the whole desk, reversible), its properties ([constant DeskMake.TOP]) each what the desk's number drew until
+## The desk itself as its row: its top pictured as it is built alone ([method DeskLook.top_alone]), its code ([method
+## DeskRows.code]: the whole desk, reversible), its properties ([method DeskLook.top_rows], those that apply to it) each what the desk's number drew until
 ## set, Roll (another number: everything nothing set drawn again) and Desk's own.
 func _desk_row() -> Dictionary:
 	var spec := desk.desk_spec()
-	var v := _desk_values()
+	var rows := DeskLook.top_rows(desk.desk_seed())
 	var built := _desk_built()
 	var kept := _desk_kept()
 	var verbs: Array = [{"key": "roll", "label": "Roll",
@@ -452,41 +458,35 @@ func _desk_row() -> Dictionary:
 			"picture": library.pictures.of(String(kept["hash"]), kept["thing"], kept["materials"]), "verbs": verbs,
 			"values": {"code": set["code"]}, "fields": CODE.duplicate(true),
 				"remove_off": "The desk stays: everything stands on it."}
-	return {"key": DESK, "name": "The desk", "line": DeskMake.top_line(v), "group": "the_desk",
+	return {"key": DESK, "name": "The desk", "line": built["line"], "group": "the_desk",
 		"tip": "The desk everything stands on: what its top is made of, its color, boards and edge, a pattern inlaid in it.",
 		"picture": library.pictures.of_made(String(built["hash"]), built["maker"]),
 		"verbs": verbs, "values": set,
-		"fields": CODE.merged(DeskMake.shown_for(spec, DeskLook.desk_own(desk.desk_seed()), DeskMake.TOP)),
+		"fields": CODE.merged(Roll.shown_for(Described.applying(rows, Roll.own_or_drawn(rows, spec)), spec)),
 		"remove_off": "The desk stays: everything stands on it."}
 
 
 ## The desk's own as it is built alone, for its picture and its 3D view ([member MakeShelf.own_made]'s shape): its top as the
 ## note set it over what its number drew.
 func _desk_built() -> Dictionary:
-	var v := _desk_values()
-	var size := DeskLook.desk_size(desk.desk_seed())
-	return {"hash": DeskMake.hash_of(v, size), "line": DeskMake.top_line(v),
-		"maker": func() -> Dictionary: return await DeskMake.away(func() -> Dictionary: return DeskMake.made(v, size))}
+	var top := DeskLook.top_alone(desk.desk_seed(), desk.desk_spec())
+	return {"hash": Tables.alone_hash(top, 1), "line": Tables.summary(top),
+		"maker": func() -> Dictionary: return await Tables.alone_away(top, 1)}
 
 
-## The prop kept in the library playing the desk ([constant DeskMake.ROLE]) as [method prop_of] answers one, {} for the desk's
+## The prop kept in the library playing the desk ([constant DeskLook.DESK]) as [method prop_of] answers one, {} for the desk's
 ## own (or one that cannot play it: it has no `top`).
 func _desk_kept() -> Dictionary:
-	var name := String((desk.desk_makes().get(DeskMake.ROLE, {}) as Dictionary).get("kept", ""))
+	var name := String((desk.desk_makes().get(DeskLook.DESK, {}) as Dictionary).get("kept", ""))
 	if name.is_empty():
 		return {}
 	# (asked at every refresh of the rows: the entry as held, read only where it is not)
 	var e := ThingLibrary.held(name)
 	if e.is_empty():
 		e = ThingLibrary.read(name)
-	if e.is_empty() or not PropMakes.fits(DeskMake.ROLE, e["thing"]):
+	if e.is_empty() or not PropMakes.fits(DeskLook.DESK, e["thing"]):
 		return {}
 	return {"name": name, "thing": e["thing"], "materials": e["materials"], "hash": String(e["hash"])}
-
-
-## The desk itself now: what the note set over what its number drew ([method DeskMake.values_of]).
-func _desk_values() -> Dictionary:
-	return DeskMake.values_of(desk.desk_spec(), DeskLook.desk_own(desk.desk_seed()))
 
 
 ## What on the desk throws light: each thing on it that burns or shines, by its role - what its row says ([member
@@ -505,14 +505,14 @@ func lit() -> Array:
 				else SetThings.thing_name(String(row["label"]))})
 	var top := Props.lights_of(_desk_kept().get("thing", {}))
 	if not top.is_empty():
-		out.append({"key": DeskMake.ROLE, "row": DESK, "burns": top["burns"], "name": "The desk"})
+		out.append({"key": DeskLook.DESK, "row": DESK, "burns": top["burns"], "name": "The desk"})
 	return out
 
 
 ## A thing refined is played on the desk by the prop kept from it, whichever of its versions is used ([method
 ## PropMakes.choose_kept]: a desk thing's role works no face, so any make plays it).
 func refined(key: String, name: String) -> String:
-	var role := DeskMake.ROLE if key == DESK else key
+	var role := DeskLook.DESK if key == DESK else key
 	if not DeskLook.THINGS.has(key) and key != DESK:
 		return ""
 	var r := PropMakes.choose_kept(role, name, desk.desk_makes().get(role, {}))

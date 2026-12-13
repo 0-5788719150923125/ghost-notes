@@ -769,7 +769,7 @@ func _no_objects() -> bool:
 	_ok(objects.is_empty(), "a plan naming objects still makes steps for them: %s" % str(objects))
 	_ok(ep.steps().has("image:card:3") and ep.steps().has("image:surface"), "the plan's other steps went too: %s"
 		% str(ep.steps()))
-	var p := TablePrompts.producer("T", "B", 7, Fonts.FACES, TableLook.FRAMES, [], FixtureDeck.cards())
+	var p := TablePrompts.producer("T", "B", 7, Fonts.FACES, TableLook.frames(), [], FixtureDeck.cards())
 	_ok(p.has("prompt") and not String(p["prompt"]).contains("\"objects\""), "the planner is still asked for objects")
 	return true
 
@@ -1056,7 +1056,7 @@ func _ways_up() -> bool:
 	var said := "you turned it the right way up"
 	_ok(String(prompts.get("righted", "")).contains(said) and not String(prompts.get("plain", "x")).contains(said),
 		"the reader of a righted card was not told so, or the reader of another was")
-	var p := String(TablePrompts.producer("T", "B", 7, Fonts.FACES, TableLook.FRAMES, [], FixtureDeck.cards())["prompt"])
+	var p := String(TablePrompts.producer("T", "B", 7, Fonts.FACES, TableLook.frames(), [], FixtureDeck.cards())["prompt"])
 	var missing := PackedStringArray()
 	for k: Variant in TableLook.REVERSALS:
 		if not p.contains("`reversals` \"%s\"" % k):
@@ -1632,14 +1632,14 @@ func _retired_heap(n: int, jit: float, radius: float, bounds: Dictionary, rng: R
 ## writes - but a title in capitals alone is set in sentence case.
 func _episode_title() -> bool:
 	var line := "Test Tarot: " + TablePrompts.TITLE_MARK
-	var told := String(TablePrompts.producer("Test Tarot", "B", 7, Fonts.FACES, TableLook.FRAMES, [],
+	var told := String(TablePrompts.producer("Test Tarot", "B", 7, Fonts.FACES, TableLook.frames(), [],
 		FixtureDeck.cards(), false, line)["prompt"])
 	_ok(told.contains("The video goes up as \"%s\"" % line), "the producer is not shown the line its title goes up in")
 	_ok(told.contains("its own part of the line the video goes up as"),
 		"the reply's title is not said to be one part of that line")
 	_ok(told.contains("THE TITLE, `episode_title`, is set in title case"), "the producer is not asked for title case")
 	_ok(not told.contains("as it appears on YouTube"), "the reply's title is still called the whole of the video's")
-	var bare := String(TablePrompts.producer("Test Tarot", "B", 7, Fonts.FACES, TableLook.FRAMES, [],
+	var bare := String(TablePrompts.producer("Test Tarot", "B", 7, Fonts.FACES, TableLook.frames(), [],
 		FixtureDeck.cards())["prompt"])
 	_ok(not bare.contains("goes up as") and bare.contains("is set in title case"),
 		"control: with no line to show, the producer is still told of one (or not of title case)")
@@ -1676,10 +1676,10 @@ func _episode_title() -> bool:
 func _card_stock() -> bool:
 	# shown an earlier deck's stock - two-sided: with no history that color is nowhere in the prompt
 	var past := [{"seed": 5, "plan": {"episode_title": "E", "look": {"frame": {"stock": "#2b1d3c"}}}}]
-	var p := String(TablePrompts.producer("T", "B", 1, Fonts.FACES, TableLook.FRAMES, past)["prompt"])
+	var p := String(TablePrompts.producer("T", "B", 1, Fonts.FACES, TableLook.frames(), past)["prompt"])
 	_ok(p.contains("THE CARD STOCK"), "the producer is not told what the card stock is")
 	_ok(p.contains("Card stock #2b1d3c"), "the producer is not shown an earlier deck's stock")
-	var fresh := String(TablePrompts.producer("T", "B", 1, Fonts.FACES, TableLook.FRAMES, [])["prompt"])
+	var fresh := String(TablePrompts.producer("T", "B", 1, Fonts.FACES, TableLook.frames(), [])["prompt"])
 	_ok(not fresh.contains("#2b1d3c"), "control: a stock no earlier episode used is in the prompt")
 	_ok(not TablePrompts.dice(1).has("stock"), "a die still decides the card stock")
 	# The name reads on any stock: an ink that does not is moved until it does, either way round...
@@ -1718,7 +1718,7 @@ func _card_stock() -> bool:
 ## window leaves a band above it and below it, and every name of the fixture deck's 78 fits the band below at a readable size in
 ## every face.
 func _card_frame() -> bool:
-	_ok(not TableLook.FRAMES.has("bleed"),
+	_ok(not TableLook.frames().has("bleed"),
 		"the old `bleed` style, which set the name on a plate too narrow for it, is offered again")
 	_ok(String((TableLook.sanitize_look({"frame": {"style": "bleed"}})["frame"] as Dictionary)["style"]) == "line",
 		"a look naming the old `bleed` style is not drawn with a border")
@@ -1728,7 +1728,7 @@ func _card_frame() -> bool:
 		"the picture's window leaves no border or no band for the numeral and the name: %s" % str(win))
 		# the ornament's room: with every frame style, the window leaves the ornament's line, its own band and the frame's
 		# outermost rule - the picture's rules never touch the ornament
-	for style: Variant in TableLook.FRAMES:
+	for style: Variant in TableLook.frames():
 		if style in ["borderless", "written"]:
 			continue  # no border to keep: _borderless, and written_card_check
 		var orn := {"frame": {"style": style, "ornament": "beads"}}
@@ -1751,7 +1751,7 @@ func _card_frame() -> bool:
 			var name := String((c as Dictionary)["name"])
 			if String(f) in ["roman", "deco", "sign", "typed"]:
 				name = name.to_upper()
-			var size := CardFaces._fit(face, name, int(sz.y * 0.052), room)
+			var size := TypeColumn.fit(face, name, int(sz.y * 0.052), room)
 			if size < int(worst["size"]):
 				worst = {"size": size, "name": name, "face": f}
 			_ok(face.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x <= room, "%s in %s runs past the band"
@@ -1761,7 +1761,7 @@ func _card_frame() -> bool:
 		# a picture still to come, in every window: nothing the renderer cannot triangulate
 		# the control: a disc that grazes an oval window leaves a sliver no renderer can fill, and it is refused
 	var oval_r := Rect2(56, 128, 448, 675.2)
-	var oval := CardFaces.outline("oval", oval_r)
+	var oval := Outlines.of("oval", oval_r)
 	var disc := PackedVector2Array()
 	for j in 24:
 		disc.append(Vector2(497.28116, 634.99677) + Vector2.from_angle(TAU * float(j) / 24.0) * 69.68580055236816
@@ -1770,19 +1770,19 @@ func _card_frame() -> bool:
 		return Geometry2D.triangulate_polygon(q).is_empty())
 	_ok(not slivers.is_empty(), "the control: the grazing disc no longer leaves a sliver - find another")
 	for q: Variant in slivers:
-		_ok(not CardFaces.drawable(q), "the sliver an oval window left is called drawable")
-	_ok(CardFaces.placeholder_pieces(oval_r, [], 253, oval).all(func(e: Array) -> bool: return CardFaces.drawable(e[0])),
+		_ok(not Outlines.drawable(q), "the sliver an oval window left is called drawable")
+	_ok(CardFaces.placeholder_pieces(oval_r, [], 253, oval).all(func(e: Array) -> bool: return Outlines.drawable(e[0])),
 		"the picture still to come on that oval draws the sliver")
-	_ok(CardFaces.drawable(PackedVector2Array([Vector2.ZERO, Vector2(10, 0), Vector2(0, 10)])),
+	_ok(Outlines.drawable(PackedVector2Array([Vector2.ZERO, Vector2(10, 0), Vector2(0, 10)])),
 		"a plain triangle is not drawable")
 	var undrawable := 0
-	for shape: Variant in TableLook.WINDOWS:
+	for shape: Variant in Outlines.SHAPES:
 		var look := TableLook.sanitize_look({"window": shape})
 		for back: Variant in [false, true]:
 			var r := CardFaces.window(back, look)
 			for seed in 200:
-				for piece: Variant in CardFaces.placeholder_pieces(r, [], seed, CardFaces.outline(String(shape), r)):
-					undrawable += 0 if CardFaces.drawable(piece[0]) else 1
+				for piece: Variant in CardFaces.placeholder_pieces(r, [], seed, Outlines.of(String(shape), r)):
+					undrawable += 0 if Outlines.drawable(piece[0]) else 1
 	_ok(undrawable == 0, "%d pieces of a picture still to come cannot be drawn" % undrawable)
 	print("cards_check: card frame - a border round every bordered style; the smallest name %s in %s at %d px"
 		% [worst["name"], worst["face"], worst["size"]])
@@ -1797,7 +1797,7 @@ func _card_frame() -> bool:
 ## opaque (a border again), and the bound is broken by a painting of the ink's own color under no veil at all. The pixels are
 ## tests/legacy/bespoke/card_veil_check.gd's.
 func _borderless() -> bool:
-	_ok(TableLook.FRAMES.has("borderless"), "the producer is not offered a borderless card")
+	_ok(TableLook.frames().has("borderless"), "the producer is not offered a borderless card")
 	var look := TableLook.sanitize_look({"frame": {"style": "borderless", "window": "gothic", "ornament": "serpent",
 		"corners": "round"}})
 	var f: Dictionary = look["frame"]
@@ -2150,7 +2150,7 @@ func _cloth_prompt() -> bool:
 		"the cloth's picture is not asked for dry, bare, flat-lit and landscape")
 	_ok(p.contains("%d cm of the surface from side to side" % int(TableLook.CLOTH_PICTURE.x)),
 		"the cloth's picture is not told its scale")
-	var plan := String(TablePrompts.producer("T", "B", 7, Fonts.FACES, TableLook.FRAMES, [], FixtureDeck.cards())["prompt"])
+	var plan := String(TablePrompts.producer("T", "B", 7, Fonts.FACES, TableLook.frames(), [], FixtureDeck.cards())["prompt"])
 	_ok(plan.contains("the bare material, dry"), "the producer is not told the surface is the bare material, dry")
 	var cloth := Vector2(1.2, 0.72)
 	for pic: Variant in [Vector2(1024, 1024), Vector2(1536, 1024), Vector2(1024, 1536), Vector2(2048, 800)]:
@@ -2270,7 +2270,7 @@ func _archive() -> bool:
 	ep.write_text("say:intro", "Opening of this episode.")
 	var prod := TableProducer.new(ep, {"title": "Test Tarot", "brief": brief, "deck": deck})
 	var producer := func() -> String:
-		return String(TablePrompts.producer("Test Tarot", brief, 4242, Fonts.FACES, TableLook.FRAMES,
+		return String(TablePrompts.producer("Test Tarot", brief, 4242, Fonts.FACES, TableLook.frames(),
 			TableEpisode.archive(show, 4242), deck)["prompt"])
 	var designer := func(k: int) -> String:
 		return String(TablePrompts.designer("Test Tarot", brief, prod._look(), prod._card(k), true,

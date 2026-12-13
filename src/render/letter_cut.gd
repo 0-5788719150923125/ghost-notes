@@ -2,7 +2,7 @@ extends RefCounted
 class_name LetterCut
 
 ## LetterCut - words cut from a font as flat shapes: the triangles that fill their letters and the outlines round them, set in
-## centered lines as a [Label3D] sets them. For lettering that has to be bent ([FaceWords]), which a label's flat pictures of
+## centered lines (or from the left) as a [Label3D] sets them. For lettering that has to be bent ([FaceWords]), which a label's flat pictures of
 ## letters cannot be. Every letter is cleaned first, so one drawn with strokes that cross or overlap is whole (a [TextMesh]
 ## leaves such a letter out). Pure, off the fonts' own contours.
 ##
@@ -17,8 +17,9 @@ const SPECK := 0.02
 
 ## [param words] (lines apart by a new line) in [param font] at [param px] pixels, its curves cut every [param fine] pixels:
 ## `{fill, rings}` - every three points of `fill` a triangle, wound clockwise (a front, seen from +z); each of `rings` an
-## outline, a letter's own counterclockwise and a hole's clockwise. In pixels, y up, round the middle of the whole.
-static func of(words: String, font: Font, px: int, fine: float) -> Dictionary:
+## outline, a letter's own counterclockwise and a hole's clockwise. In pixels, y up, round the middle of the whole - or, [param
+## left], every line from x 0.
+static func of(words: String, font: Font, px: int, fine: float, left := false) -> Dictionary:
 	var ts := TextServerManager.get_primary_interface()
 	var fill := PackedVector2Array()
 	var rings: Array[PackedVector2Array] = []
@@ -32,7 +33,7 @@ static func of(words: String, font: Font, px: int, fine: float) -> Dictionary:
 	var cut := {}     # a letter met before: font, size and glyph -> its shapes
 	var y := tall * 0.5
 	for line in rows:
-		var at := Vector2(-line.get_size().x * 0.5, y - line.get_line_ascent())
+		var at := Vector2(0.0 if left else -line.get_size().x * 0.5, y - line.get_line_ascent())
 		for g: Dictionary in ts.shaped_text_get_glyphs(line.get_rid()):
 			var id := int(g["index"])
 			var face: RID = g["font_rid"]

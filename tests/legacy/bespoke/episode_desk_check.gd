@@ -178,7 +178,7 @@ func _struck() -> void:
 	for r: Variant in rows:
 		glyphs.append({"y": r[0], "x": r[1], "w": float(r[2]) - float(r[1])})
 	var m := EpisodeDeskPart.made()
-	(m.pg as PagePart).state.pad = LegalPad.new()
+	(m.pg as PagePart).state.pad = Pad.new(Data.read("pads", "legal"))
 	var write := {"kind": "pad-text", "id": "r", "at": Vector2(100.0, 200.0), "k": 1.0, "w": 230.0, "h": 8.0, "d": 40.0}
 	(m.pg as PagePart).state.records = {"r": {"glyphs": glyphs}, "one": {"glyphs": glyphs.slice(0, 2)}}
 	(m.pg as PagePart).state.actions = [write, {"kind": "strike", "of": 0, "write": 1.0},
@@ -220,7 +220,7 @@ func _played() -> void:
 	feed.intro_hold = 1.0
 	var m := EpisodeDeskPart.made()
 	m.format.feed = feed
-	(m.pg as PagePart).state.pad = LegalPad.new()
+	(m.pg as PagePart).state.pad = Pad.new(Data.read("pads", "legal"))
 	m.load_episode({"dir": DIR, "seed": 3, "plan": {}}, script)
 	var parsed := CardReading.parse(script)
 	var words: Array = []
@@ -247,7 +247,7 @@ func _played() -> void:
 	# ...a pen drawn evenly over its words, the same ink and words
 	var plain := EpisodeDeskPart.made()
 	plain.format.feed = feed
-	(plain.pg as PagePart).state.pad = LegalPad.new()
+	(plain.pg as PagePart).state.pad = Pad.new(Data.read("pads", "legal"))
 	plain.load_episode({"dir": DIR, "seed": 3, "plan": {}}, script)
 	var map: PackedVector2Array = ((m.pg as PagePart).state.actions[0] as Dictionary)["map"]
 	((plain.pg as PagePart).state.actions[0] as Dictionary)["map"] = PackedVector2Array([Vector2.ZERO,
@@ -324,7 +324,7 @@ func _framed() -> void:
 	feed.intro_hold = 1.0
 	var m := EpisodeDeskPart.made()
 	m.format.feed = feed
-	(m.pg as PagePart).state.pad = LegalPad.new()
+	(m.pg as PagePart).state.pad = Pad.new(Data.read("pads", "legal"))
 	m.load_episode({"dir": DIR, "seed": 3, "plan": {}}, script)
 	var parsed := CardReading.parse(script)
 	var spoken: PackedStringArray = parsed["spoken"]
@@ -577,11 +577,11 @@ func _settles() -> void:
 		settled = maxf(settled, Pen.drift(float(k) * 0.37, 3, Pen.SETTLED_LIFT, 1.0).length())
 	_ok(settled < held * 0.05, "and its drift nearly gone (%.2f mm, held %.2f mm)" % [settled * 1000.0, held * 1000.0])
 	var stopped: Vector2 = (m.pg as PagePart).state.action_point((m.pg as PagePart).state.actions[0], false)
-	_ok(at.p.x < DeskPart.PW and at.p.distance_to(stopped) < 150.0,
+	_ok(at.p.x < Pad.page("legal").px.x and at.p.distance_to(stopped) < 150.0,
 		"it rests on the page beside where it stopped (%s, it stopped at %s)" % [str(at.p), str(stopped)])
 	((m.pg as PagePart).state.actions[1] as Dictionary)["turn"] = true
 	(m.pg as PagePart).state.now = end + PenPart.PARK_AFTER + PenPart.PARK_EASE + 0.5
-	_ok((m.pen_part as PenPart).pen_at().p.distance_to(PagePart.PARK) < 5.0,
+	_ok((m.pen_part as PenPart).pen_at().p.distance_to(Pad.page("legal").park()) < 5.0,
 		"CONTROL: before a page turns, it leaves the pad (%s)" % str((m.pen_part as PenPart).pen_at().p))
 	((m.pg as PagePart).state.actions[1] as Dictionary)["turn"] = false
 	# ...readjusting its hold now and then, the top more than the nib, and still between; a held pen sways all the time
@@ -666,7 +666,7 @@ func _live() -> void:
 		var m: EpisodeDeskPart = d
 		m.format.feed = ShowFeed.new()
 		m.format.feed.intro_hold = 1.0
-		(m.pg as PagePart).state.pad = LegalPad.new()
+		(m.pg as PagePart).state.pad = Pad.new(Data.read("pads", "legal"))
 		m.load_episode({"dir": DIR, "seed": 3, "plan": {}}, script)
 		# the first desk knows every word's time; the others are handed the words up to the first sentence's end, as live -
 		# and, as a playing reading does, asked every half second as the time goes on
@@ -710,7 +710,7 @@ func _playing(m: EpisodeDeskPart, script: String, word: float, pause := 0.0) -> 
 	var feed := ShowFeed.new()
 	feed.intro_hold = 1.0
 	m.format.feed = feed
-	(m.pg as PagePart).state.pad = LegalPad.new()
+	(m.pg as PagePart).state.pad = Pad.new(Data.read("pads", "legal"))
 	m.load_episode({"dir": DIR, "seed": 3, "plan": {}}, script)
 	var words: Array = []
 	var parsed := CardReading.parse(script)
@@ -818,7 +818,7 @@ func _paced() -> void:
 	var turned := CardReading.parse(EpisodeDeskPart.voiced("desk", TURNED, pay))
 	var turn_rest := _quiet_at(turned, int(_cues(turned)["tall"]))
 	# ...the pen's way off the pad, the turn, and its way back to the new page ([method PenPace.voice_rests])
-	var most_back := PenPlan.TURN * PenPlan.PARK_BACK + PenPlan.reach(PageState.PARK.length() * 2.0)
+	var most_back := PenPlan.TURN * PenPlan.PARK_BACK + PenPlan.reach(Pad.page("legal").park().length() * 2.0)
 	_ok(turn_rest > PenPlan.TURN + PenPlan.PARK_CLEAR - 0.11 and turn_rest < PenPlan.PARK_CLEAR + maxf(PenPlan.TURN, most_back)
 		+ 0.11,
 		"the voice waits for a page turned before a write's words: off the pad, the turn and back (%.1f s)" % turn_rest)

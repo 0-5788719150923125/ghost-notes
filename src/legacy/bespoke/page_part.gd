@@ -4,7 +4,7 @@ class_name PagePart
 ## PagePart - a page a pen writes on by itself as the voice reads (next/formats_as_data.md, step 3): its ink laid as the pen's
 ## plan says ([PenPart]), the pen picked up from where it lies and set down again, and the pages turned, on the surface its
 ## `surface` names. On a `pad`, the pages of a prop in a role (its `role`, the desk's legal pad: [PropMakes], stood by the desk's
-## set, [method DeskLook.generate]), the page drawn on its top page and turned over its head ([LegalPad], the surface over the
+## set, [method DeskLook.generate]), the page drawn on its top page and turned over its head ([Pad], the surface over the
 ## make's pages). On a `book`, the leaves of the bound book ([BookSurface]): a page of the plan is a spread, its canvas the two
 ## leaves side by side, each leaf's ink drawn by the page drawn ([method PageState.ink_of], [BookPagePart]) and the leaf turned
 ## at the plan's turn ([method PageState.leaf_turn]). A format with a pen names `page` beside `pen`.
@@ -33,7 +33,7 @@ class_name PagePart
 ## little with where the nib is on the page, its top trailing the nib's travel; off the paper the nib drifts a few millimeters,
 ## never while it writes. It points at what is spoken of: the nib comes down close over the named thing, sweeping along under a
 ## wide one, and stays beside its right end so the body leans over clean paper. When it does each thing is its pen part's, and its
-## nib's way between them too ([PenWay]); before a page turns it drifts off the pad's top right ([constant PARK]).
+## nib's way between them too ([PenWay]); before a page turns it drifts off the pad's top right ([method Pad.Page.park]).
 ##
 ## Test: tests/legacy/bespoke/letter_check.gd, tests/legacy/bespoke/episode_desk_check.gd, tests/format/notebook_check.gd (on a
 ## book).
@@ -50,13 +50,11 @@ const SURFACES := ["pad", "book"]
 
 ## A pad's canvas (an 8.5 x 11 sheet) and the sheet in the world, in meters: the surface's own, a book's otherwise
 ## ([member PageState.pad]'s `canvas` and `size_m`).
-const PW := LegalPad.PW
-const PH := LegalPad.PH
-const PAD_W := LegalPad.W
-const PAD_H := LegalPad.H
-## The pen's body, in meters: nib to top, as [method make_pen] builds it ([DeskKit]'s).
-const PEN_LEN := DeskKit.PEN_LEN
-const PEN_R := DeskKit.PEN_R
+## The sheet of the pad it writes on ([Pad]).
+var sheet := Pad.page("legal")
+## The pen's body, in meters: nib to top, as [method make_pen] builds it ([Pen]'s).
+const PEN_LEN := Pen.LEN
+const PEN_R := Pen.R
 ## The pick-up ([method _pick_up_pose]): how long it takes, from lying on the desk to over the first stroke (seconds,
 ## [constant PageState.PICK_UP]); where the fingers hold it, up from the nib (m); the share of the way it is turned up into the
 ## hand over, and the share it is raised alone before it is carried; and how high its grip arcs over the pad (m) - its nib
@@ -69,8 +67,6 @@ const PICK_ARC := 0.05
 ## The set-down ([method _set_down_pose]): how long after the pen's last action it begins (seconds) - the nib settles
 ## beside where it stopped first, as after any line ([PenPart]); the way back is the pick-up's, [constant PICK_UP] long.
 const SET_DOWN_AFTER := 1.0
-## Where the pen waits off a pad while a page turns: its surface's ([method LegalPad.park], [constant PageState.PARK]).
-const PARK := PageState.PARK
 ## The page's margin line, from its left edge (px). Its colors, the paper's and the ink's are [member PageState.look]'s.
 const MARGIN_X := 128.0
 ## A canvas's pen place past all its writes: everything on it shown.
@@ -78,7 +74,7 @@ const ALL_WRITTEN := 1.0e6
 
 var _subs: Object = null
 ## What the parts round it read and lay out ([PageState]): the actions and their ink, the hand's seed, the look, the pen and the
-## surface it writes on (a pad, [LegalPad], or the bound book's leaves, [BookSurface]), the moment the reading is at, each
+## surface it writes on (a pad, [Pad], or the bound book's leaves, [BookSurface]), the moment the reading is at, each
 ## action's page and framing, and its answers - its own until the pen's gestures answer in its place.
 var state := PageState.new()
 
@@ -108,13 +104,14 @@ class PadCanvas extends Node2D:
 		if sheet == null:
 			return
 		var look: Dictionary = sheet.state.look
-		draw_rect(Rect2(0, 0, PW, PH), look["paper"])
-		var y := LegalPad.FIRST_RULE
-		while y < PH - 20.0:
-			draw_line(Vector2(0, y), Vector2(PW, y), look["rule"], 2.6, true)
-			y += LegalPad.RULE
-		draw_line(Vector2(MARGIN_X, 0), Vector2(MARGIN_X, PH), look["margin"], 2.0)
-		draw_line(Vector2(MARGIN_X + 6.0, 0), Vector2(MARGIN_X + 6.0, PH), look["margin"], 1.5)
+		var on := Pad.page("legal")
+		draw_rect(Rect2(0, 0, on.px.x, on.px.y), look["paper"])
+		var y := on.first
+		while y < on.px.y - 20.0:
+			draw_line(Vector2(0, y), Vector2(on.px.x, y), look["rule"], 2.6, true)
+			y += on.rule
+		draw_line(Vector2(MARGIN_X, 0), Vector2(MARGIN_X, on.px.y), look["margin"], 2.0)
+		draw_line(Vector2(MARGIN_X + 6.0, 0), Vector2(MARGIN_X + 6.0, on.px.y), look["margin"], 1.5)
 
 
 # --- mount -------------------------------------------------------------------------------
@@ -136,7 +133,7 @@ func mount(_st: SubViewport) -> void:
 	_ink = _vp.get_child(1) as InkPicture.PageLayer
 	_vp_turn = _page_viewport()
 	_ink_turn = _vp_turn.get_child(1) as InkPicture.PageLayer
-	state.pad = LegalPad.new()
+	state.pad = Pad.new(Data.read("pads", "legal"))
 	format.world_root.add_child(state.pad)
 	_mount_pen()
 
@@ -156,7 +153,7 @@ func _mount_pen() -> void:
 ## A page's viewport: its paper ([PadCanvas]) under its ink ([InkPicture.PageLayer]).
 func _page_viewport() -> SubViewport:
 	var vp := SubViewport.new()
-	vp.size = Vector2i(int(PW), int(PH))
+	vp.size = Vector2i(int(sheet.px.x), int(sheet.px.y))
 	vp.disable_3d = true
 	vp.transparent_bg = false
 	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
@@ -185,7 +182,7 @@ func on_book() -> bool:
 	return state.on_book()
 
 
-## The set has stood ([SetPart]): the thing playing its `role` taken as the make its pages are on ([method LegalPad.take]), the
+## The set has stood ([SetPart]): the thing playing its `role` taken as the make its pages are on ([method Pad.take]), the
 ## role's own dressed in the look's colors; none, the page alone.
 func stood(st: Dictionary) -> void:
 	if state.pad == null or on_book():
@@ -439,7 +436,7 @@ var _lying_xf: Array[Transform3D] = []    # ...each pen's, in order
 
 ## Pen [param k] lying at its place by the pad ([method _lying]).
 func _lying_made(k: int) -> Transform3D:
-	var rest := DeskLook.pen_rest(state.look, LegalPad.DESK_Y, k)
+	var rest := DeskLook.pen_rest(state.look, Pad.page("legal").under, k)
 	var lie := Vector3.UP * PEN_R * 1.04
 	var nib: Vector3 = (state.pad as Node3D).transform * ((rest["nib"] as Vector3) + lie)
 	return Pen.frame(nib, (state.pad as Node3D).transform * ((rest["top"] as Vector3) + lie) - nib)
@@ -483,8 +480,8 @@ func _held_xf() -> Transform3D:
 	var before := pen_st.way.at(state.now).p
 	state.now = keep
 	var moved := (p - before) / Pen.MOTION_DT
-	var across := p.x / PW
-	var motion := Vector3(moved.x / PW * PAD_W, 0.0, moved.y / PH * PAD_H)
+	var across := p.x / sheet.px.x
+	var motion := Vector3(moved.x / sheet.px.x * sheet.m.x, 0.0, moved.y / sheet.px.y * sheet.m.y)
 	if on_book():
 		var px: Vector2 = state.pad.call(&"canvas")
 		var m: Vector2 = state.pad.call(&"size_m")

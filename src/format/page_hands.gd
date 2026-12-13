@@ -13,3 +13,20 @@ const ROWS := {
 		"bold": "res://fonts/hands/Kalam-Bold.ttf", "size": 36},
 	"patrick": {"regular": "res://fonts/hands/PatrickHand-Regular.ttf", "bold": "", "size": 40},
 }
+
+static var _far := {}            # a hand -> its font for what is seen from afar ([method far])
+static var _far_lock := Mutex.new()
+
+
+## The font [param hand] (any name, [constant ROWS]) is written in on a small thing seen from across a desk: its glyphs with
+## mipmaps, several of their pixels to one of the screen's.
+static func far(hand: String) -> Font:
+	var key := hand if ROWS.has(hand) else String(ROWS.keys()[0])
+	_far_lock.lock()
+	if not _far.has(key):
+		var f := (load(String(ROWS[key]["regular"])) as FontFile).duplicate() as FontFile
+		f.generate_mipmaps = true
+		_far[key] = f
+	var out: Font = _far[key]
+	_far_lock.unlock()
+	return out

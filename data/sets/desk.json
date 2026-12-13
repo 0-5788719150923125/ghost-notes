@@ -1,8 +1,10 @@
 {
 	"parts": [{"part": "desk_look"},
 		{"part": "world",
-			"settings": {"background": "#050504", "ambient": "#8c8073", "ambient_energy": 0.35, "exposure": 1.0, "fov": 20.0,
-				"near": 0.05, "far": 40.0}},
+			"settings": {"background": "#050504", "ambient": "#8c8073", "ambient_energy": 0.0,
+				"glow": {"intensity": 0.75, "strength": 1.0, "bloom": 0.0, "threshold": 1.6, "hdr_scale": 2.0, "blend": "screen",
+					"levels": [0.0, 0.6, 1.0, 0.8, 0.4, 0.0, 0.0], "burning": true}, "exposure": 1.0, "fov": 20.0, "near": 0.05,
+				"far": 40.0}},
 		{"part": "set", "settings": {"generator": "desk"}},
 		{"part": "environment",
 			"settings": {"near": [-0.42, 0.0, -0.34, 0.84, 0.32, 0.62], "far": [-1.6, -0.6, -2.6, 3.2, 1.8, 2.0],

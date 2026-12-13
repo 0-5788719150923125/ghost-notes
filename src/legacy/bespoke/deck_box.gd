@@ -12,6 +12,9 @@ class_name DeckBox
 ## The [CardsPart] this is a part of: everything read through it is what this part is handed.
 var format: CardsPart
 
+## A show's own box where its set dresser made none, and a shoebox's lid (data/props/).
+const BOX := "res://data/props/card_box.prop.json"
+const LID := "res://data/props/box_lid.prop.json"
 ## The box the cards are kept in: how thick its walls are taken to be (meters), and the cards filed in it - their
 ## pitch (a card and the air beside it), and how far the last of them lean into the gap.
 const BOX_WALL := 0.006
@@ -72,14 +75,10 @@ func build(things: Array, built: Array) -> void:
 	if t.is_empty():
 		var stock := Colors.color(String((format._plan.look.get("frame", {}) as Dictionary).get("stock", "#c9b38a")))
 		# an open box as wide as its cards stand, and more
-		t = {"name": "the box the cards are kept in", "place": "by the deck", "holds_cards": true, "parts": [
-			{"shape": "extrude", "outline": "rect", "size": [22.0, 33.0] if shoebox
-				else [maxf(9.6, (card_wh.x * 1.03 + 0.012) * 100.0), 17.0],
-				"height": 11.0 if shoebox else 9.0, "wall": 0.5, "material": "card box"}]}
-		var mats := {"card box": Props.sanitize_material({"kind": "paper", "color": "#" + stock.darkened(0.25).to_html(false)},
-			"#a08060")}
-		b = Props.build(Props.sanitize({"things": [t], "materials": mats}, [])["things"][0], mats,
-			hash([format._plan.seed_value, "card box"]))
+		var own := PropMakes.to_build(BOX, {"wide": 22.0 if shoebox else maxf(9.6, (card_wh.x * 1.03 + 0.012) * 100.0),
+			"deep": 33.0 if shoebox else 17.0, "tall": 11.0 if shoebox else 9.0, "stock": "#" + stock.to_html(false)})
+		t = (own["thing"] as Dictionary).merged({"place": "by the deck", "holds_cards": true})
+		b = Props.build(t, own["materials"], hash([format._plan.seed_value, "card box"]))
 	var size: AABB = b["size"]
 	if size.size.x <= 0.0 or size.size.z <= 0.0:
 		return
@@ -90,8 +89,8 @@ func build(things: Array, built: Array) -> void:
 	var d := size.size.x if turn != 0.0 else size.size.z
 	var most := TableLook.box_most(format._plan.look, shoebox)
 	var k := minf(1.0, minf(most.x / w, minf(most.z / d, most.y / maxf(size.size.y, 0.001))))
-	# Its own inside ([method inside_of]); an open box is never stood so small its cards no longer stand in it
-	var own := DeckBox.inside_of(b)
+	# Its own inside ([method Filed.room_in]); an open box is never stood so small its cards no longer stand in it
+	var own := Filed.room_in(b)
 	if not shoebox and own.has_volume():
 		k = maxf(k, minf(1.0, card_wh.x * 1.03 / (own.size.z if turn != 0.0 else own.size.x)))
 	var basis := Basis(Vector3.UP, turn).scaled(Vector3(k, k, k))
@@ -129,17 +128,13 @@ func build(things: Array, built: Array) -> void:
 	# the foot; it cannot cast the long shadow away from a candle or lamp.
 	if shoebox:
 		var lid := Node3D.new()
-		var mat := StandardMaterial3D.new()
-		mat.albedo_color = Colors.color(String((format._plan.look.get("frame", {}) as Dictionary).get("stock",
-			"#c9b38a"))).darkened(0.3)
-		mat.roughness = 0.9
-		var lx := size.size.x + 0.016
-		var lz := size.size.z + 0.016
-		_lid_piece(lid, mat, Vector3(lx, 0.003, lz), Vector3.ZERO)
-		for sx: Variant in [-1.0, 1.0]:
-			_lid_piece(lid, mat, Vector3(0.003, 0.028, lz), Vector3(sx * (lx - 0.003) * 0.5, -0.0155, 0.0))
-		for sz: Variant in [-1.0, 1.0]:
-			_lid_piece(lid, mat, Vector3(lx - 0.006, 0.028, 0.003), Vector3(0.0, -0.0155, sz * (lz - 0.003) * 0.5))
+		var made := PropMakes.to_build(LID, {"wide": size.size.x * 100.0 + 1.6, "deep": size.size.z * 100.0 + 1.6,
+			"stock": String((format._plan.look.get("frame", {}) as Dictionary).get("stock", "#c9b38a"))})
+		var top := Props.build(made["thing"], made["materials"], 0)
+		(top["node"] as Node3D).position.y = 0.0015 - (top["size"] as AABB).end.y
+		for m: MeshInstance3D in top["meshes"]:
+			m.layers = TablePart.THING_LAYER
+		lid.add_child(top["node"])
 		(b["node"] as Node3D).add_child(lid)
 		stood["lid"] = lid
 		stood["lid_rest"] = Vector3(size.get_center().x, size.end.y + 0.009, size.get_center().z)
@@ -152,84 +147,6 @@ func build(things: Array, built: Array) -> void:
 		# across them in the positional atlas. The box keeps its soft tabletop shade.
 		for card: Variant in format._cards:
 			(card as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-
-
-## The inside of a box [param b] as built ([method Props.build]: its space, meters): from over the middle of its
-## floor, the nearest of its own walls each way - at two heights - and the floor under it, whatever it was built of;
-## the front and back clear across its width, where its cards stand, and its sides along its length, so a post
-## standing into a corner keeps the file behind it. Taken from its bounds less [constant BOX_WALL] a handle or corner
-## post would put cards through the wall. Empty when a ray from the middle finds no wall or no floor: the box is open
-## on a side, or its middle is not inside it.
-static func inside_of(b: Dictionary) -> AABB:
-	var size: AABB = b.get("size", AABB())
-	var root: Node = b.get("node")
-	var faces := PackedVector3Array()
-	for m: Variant in b.get("meshes", []):
-		var mi := m as MeshInstance3D
-		if mi == null or mi.mesh == null:
-			continue
-		var xf := Transform3D()
-		var n: Node = mi
-		while n != null and n != root:
-			if n is Node3D:
-				xf = (n as Node3D).transform * xf
-			n = n.get_parent()
-		faces.append_array(xf * MeshFaces.of(mi.mesh))
-	if faces.is_empty() or not size.has_volume():
-		return AABB()
-	var tm := TriangleMesh.new()
-	tm.create_from_faces(faces)
-	var c := size.get_center()
-	var down: Dictionary = tm.intersect_ray(Vector3(c.x, size.end.y + 0.01, c.z), Vector3.DOWN)
-	if down.is_empty():
-		return AABB()
-	var floor_y := (down["position"] as Vector3).y
-	var rim := size.end.y
-	if rim - floor_y < 0.005:
-		return AABB()
-	var lo := Vector3(-INF, floor_y, -INF)
-	var hi := Vector3(INF, rim, INF)
-	# how far a ray from [param o] along an axis [param dir] goes before a wall, or NAN past every wall
-	var wall := func(o: Vector3, dir: Vector3) -> float:
-		var hit: Dictionary = tm.intersect_ray(o, dir)
-		return ((hit["position"] as Vector3) - o).dot(dir) if not hit.is_empty() else NAN
-	var heights := [floor_y + minf(0.01, (rim - floor_y) * 0.25), lerpf(floor_y, rim, 0.6)]
-	for y: Variant in heights:
-		var o := Vector3(c.x, y, c.z)
-		var to := [wall.call(o, Vector3.LEFT), wall.call(o, Vector3.RIGHT), wall.call(o, Vector3.FORWARD),
-			wall.call(o, Vector3.BACK)]
-		if to.any(func(d: float) -> bool: return is_nan(d)):
-			return AABB()
-		lo.x = maxf(lo.x, c.x - float(to[0]))
-		hi.x = minf(hi.x, c.x + float(to[1]))
-		lo.z = maxf(lo.z, c.z - float(to[2]))
-		hi.z = minf(hi.z, c.z + float(to[3]))
-	for y: Variant in heights:
-		for f: Variant in [0.03, 0.25, 0.75, 0.97]:
-			var o := Vector3(lerpf(lo.x, hi.x, f), y, c.z)
-			var back: float = wall.call(o, Vector3.FORWARD)
-			var front: float = wall.call(o, Vector3.BACK)
-			lo.z = maxf(lo.z, c.z - back) if not is_nan(back) else lo.z
-			hi.z = minf(hi.z, c.z + front) if not is_nan(front) else hi.z
-		for f: Variant in [0.25, 0.75]:
-			var o := Vector3(c.x, y, lerpf(lo.z, hi.z, f))
-			var left: float = wall.call(o, Vector3.LEFT)
-			var right: float = wall.call(o, Vector3.RIGHT)
-			lo.x = maxf(lo.x, c.x - left) if not is_nan(left) else lo.x
-			hi.x = minf(hi.x, c.x + right) if not is_nan(right) else hi.x
-	return AABB(lo, hi - lo) if hi.x > lo.x and hi.z > lo.z else AABB()
-
-
-static func _lid_piece(parent: Node3D, mat: Material, dimensions: Vector3, at: Vector3) -> void:
-	var part := MeshInstance3D.new()
-	var mesh := BoxMesh.new()
-	mesh.size = dimensions
-	part.mesh = mesh
-	part.material_override = mat
-	part.position = at
-	part.layers = TablePart.THING_LAYER
-	part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-	parent.add_child(part)
 
 
 ## The cards in the box: an open box of cards on edge and a shoebox fill out their printings with physical copies
@@ -253,7 +170,7 @@ func _build_file() -> void:
 	var under_lid := stood.has("lid")
 	var stands := inner.size.x >= size.x * 1.03 and inner.size.y >= size.y * (1.03 if under_lid else 0.6)
 	var lies_on_edge := inner.size.x >= size.y * 1.03 and inner.size.y >= size.x * (1.03 if under_lid else 0.6)
-	var plots := CardPositions.box_plots(inner, size)
+	var plots := Filed.plots(inner, size)
 	if content in ["piles", "loose"] and plots.x * plots.y == 1 and _late_draws() > 0 and (stands or lies_on_edge):
 		content = "file"
 	stood["contents"] = content
@@ -288,32 +205,17 @@ func _build_file() -> void:
 	stood["count"] = count
 	var fill := minf(1.0, float(count) * FILE_PITCH / maxf(inner.size.z, FILE_PITCH))
 	var tail := mini(6, count / 4)
-	# How far a filed card may be turned off true: no further than keeps its sides clear of the cards filed either
-	# side of it, so a card drawn up out of the file does not scrape through them (box_clip_check)
-	var off_true := asin(clampf((FILE_PITCH - CardsPart.CARD_T) / ((size.x if upright else size.y) * 0.5), 0.0, 1.0)) * 0.45
 	var xfs: Array = []
+	var stands_as := Vector2(size.x if upright else size.y, v)
 	if piled:
 		xfs = _pile_places(inner, size, count, rise, rng)
-	for i in count if not piled else 0:
-		if shoebox:
-			if content == "file":
-				var rows := maxi(1, int(floor(inner.size.x / (size.x + 0.006))))
-				var row := i % rows
-				var layer := i / rows
-				var pitch := minf(CardsPart.CARD_T * 1.02, (inner.size.z - size.x * 0.1)
-					/ float(maxi(int(ceil(float(count) / rows)), 1)))
-				var x := inner.position.x + inner.size.x * (float(row) + 0.5) / float(rows)
-				var z := inner.end.z - pitch * (float(layer) + 0.5) - 0.004
-				xfs.append(Transform3D(stand, Vector3(x, inner.position.y + v * 0.5, z)))
-				continue
-		# from the front wall back; the last few lean back into the gap
-		var z := inner.end.z - FILE_PITCH * (float(i) + 0.5)
-		var lean := 0.0
-		if fill < 0.96 and i >= count - tail:
-			lean = FILE_LEAN * float(i - (count - tail) + 1) / float(tail)
-		var bottom := Vector3(inner.get_center().x + rng.randf_range(-0.002, 0.002), inner.position.y, z)
-		var b := Basis(Vector3(1, 0, 0), -lean) * Basis(Vector3.UP, rng.randf_range(-1.0, 1.0) * off_true) * stand
-		xfs.append(Transform3D(b, bottom + Basis(Vector3(1, 0, 0), -lean) * Vector3(0.0, v * 0.5, 0.0)))
+	elif shoebox:
+		var rows := maxi(1, int(floor(inner.size.x / (size.x + 0.006))))
+		var pitch := minf(CardsPart.CARD_T * 1.02, (inner.size.z - size.x * 0.1) / float(maxi(int(ceil(float(count) / rows)), 1)))
+		xfs = Filed.on_edge(inner, stands_as, CardsPart.CARD_T, count, pitch, stand, rng, rows, 0.004)
+	else:
+		# (a card drawn up out of the file does not scrape through the ones beside it: box_clip_check)
+		xfs = Filed.on_edge(inner, stands_as, CardsPart.CARD_T, count, FILE_PITCH, stand, rng, 1, 0.0, 1.0, tail, FILE_LEAN if fill < 0.96 else 0.0)
 	# The drawn cards' places in the file, away from the leaning tail
 	var free: Array = range(0, count - tail)
 	if shoebox:
@@ -411,7 +313,7 @@ func _waits(k: int, xf: Transform3D) -> Transform3D:
 	return xf
 
 
-## The cards lying in piles in the box ([method CardPositions.box_piles]: a collection kept in piles, or cards left as
+## The cards lying in piles in the box ([method Filed.piled]: a collection kept in piles, or cards left as
 ## they fell), all [param count] of them. The drawn cards wait on top of the piles (`at_k`), the first to be drawn
 ## uppermost where two share a pile, so every card is taken off a pile and none out from under another. A card put
 ## back goes on a pile none is drawn from (`return_at`, and the way that pile lies, `return_turn`), one on the last.
@@ -423,11 +325,11 @@ func _waits(k: int, xf: Transform3D) -> Transform3D:
 ## returns then lie on its top as it is when they come. A box of one pile is filed on edge instead ([method
 ## _build_file]).
 func _pile_places(inner: AABB, size: Vector2, count: int, pitch: float, rng: RandomNumberGenerator) -> Array:
-	var mess := 1.0 if contents() == "loose" else CardPositions.PILES_NEAT
-	var piles := CardPositions.box_piles(inner, size, count, pitch, mess, rng)
+	var mess := 1.0 if contents() == "loose" else Filed.NEAT
+	var piles := Filed.piled(inner, size, count, pitch, mess, rng)
 	var stocked: Array = []
 	for i in piles.size():
-		if not ((piles[i] as Dictionary)["cards"] as Array).is_empty():
+		if not ((piles[i] as Dictionary)["things"] as Array).is_empty():
 			stocked.append(i)
 	var first := _first_back()
 	var late := _late_draws()
@@ -437,7 +339,7 @@ func _pile_places(inner: AABB, size: Vector2, count: int, pitch: float, rng: Ran
 		if _held(piles, stocked) < late:
 			stocked.append(back)
 			stocked.sort_custom(func(a: int, b: int) -> bool:
-				return ((piles[a] as Dictionary)["cards"] as Array).size() < ((piles[b] as Dictionary)["cards"] as Array).size())
+				return ((piles[a] as Dictionary)["things"] as Array).size() < ((piles[b] as Dictionary)["things"] as Array).size())
 			back = int(stocked.pop_front())
 		if _held(piles, stocked) < format._cards.size():
 			stocked.append(back)
@@ -460,19 +362,19 @@ func _pile_places(inner: AABB, size: Vector2, count: int, pitch: float, rng: Ran
 		spare = 0
 	var tall := stocked.duplicate()
 	tall.sort_custom(func(a: int, b: int) -> bool:
-		return ((piles[a] as Dictionary)["cards"] as Array).size() > ((piles[b] as Dictionary)["cards"] as Array).size())
+		return ((piles[a] as Dictionary)["things"] as Array).size() > ((piles[b] as Dictionary)["things"] as Array).size())
 	while spare > 0:
 		if _held(piles, stocked.filter(func(i: int) -> bool: return not tall.slice(0, spare).has(i))) >= format._cards.size():
 			break
 		spare -= 1
 	for n in spare:
 		stocked.erase(tall[n])
-		seats.append(((piles[int(tall[n])] as Dictionary)["cards"] as Array).pop_back())
+		seats.append(((piles[int(tall[n])] as Dictionary)["things"] as Array).pop_back())
 	stood["search_kept"] = not seats.is_empty()
 	if seats.is_empty():
 		for i: Variant in stocked:
 			if i != back or stocked.size() == 1:
-				var top: Transform3D = ((piles[i] as Dictionary)["cards"] as Array)[-1]
+				var top: Transform3D = ((piles[i] as Dictionary)["things"] as Array)[-1]
 				seats.append(top.translated(Vector3(0.0, pitch, 0.0)))
 	var turn := 0
 	for k in format._cards.size():
@@ -483,8 +385,8 @@ func _pile_places(inner: AABB, size: Vector2, count: int, pitch: float, rng: Ran
 				var i := int(stocked[(turn + tries) % stocked.size()])
 				if i == back and k > first and not under:
 					continue
-				if not ((piles[i] as Dictionary)["cards"] as Array).is_empty():
-					from = (piles[i] as Dictionary)["cards"]
+				if not ((piles[i] as Dictionary)["things"] as Array).is_empty():
+					from = (piles[i] as Dictionary)["things"]
 					turn += tries + 1
 					break
 			if not from.is_empty():
@@ -493,7 +395,7 @@ func _pile_places(inner: AABB, size: Vector2, count: int, pitch: float, rng: Ran
 			else Transform3D(Basis.IDENTITY, inner.get_center())))
 	# the returns go on the top their pile has once the draws before them are made
 	if back >= 0:
-		var left: Array = (piles[back] as Dictionary)["cards"]
+		var left: Array = (piles[back] as Dictionary)["things"]
 		var plot: Rect2 = (piles[back] as Dictionary)["rect"]
 		var top: Transform3D = left[-1] if not left.is_empty() \
 			else Transform3D(Basis.IDENTITY,
@@ -502,7 +404,7 @@ func _pile_places(inner: AABB, size: Vector2, count: int, pitch: float, rng: Ran
 		stood["return_turn"] = atan2(-top.basis.x.z, top.basis.x.x)
 	var rest: Array = []
 	for p: Variant in piles:
-		rest.append_array((p as Dictionary)["cards"])
+		rest.append_array((p as Dictionary)["things"])
 	stood["search"] = seats
 	return rest
 
@@ -515,39 +417,13 @@ func _build_box_objects() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([format._plan.seed_value, "box keepsakes"])
 	for item: Variant in format._plan.staging.get("keepsakes", []) if format._plan.staging.get("keepsakes") is Array else []:
-		var kind := String(item)
-		var mesh: PrimitiveMesh
-		var color := Color(0.72, 0.65, 0.49)
-		match kind:
-			"coin", "button":
-				var round_mesh := CylinderMesh.new()
-				round_mesh.top_radius = 0.008 if kind == "coin" else 0.006
-				round_mesh.bottom_radius = round_mesh.top_radius
-				round_mesh.height = 0.0015 if kind == "coin" else 0.0025
-				mesh = round_mesh
-				color = Color(0.68, 0.54, 0.29) if kind == "coin" else Color(0.47, 0.35, 0.3)
-			"marble":
-				var round_mesh := SphereMesh.new()
-				round_mesh.radius = 0.006
-				round_mesh.height = 0.012
-				mesh = round_mesh
-				color = Color(0.21, 0.47, 0.56)
-			"ticket":
-				var paper := BoxMesh.new()
-				paper.size = Vector3(0.024, 0.0007, 0.014)
-				mesh = paper
-				color = Color(0.78, 0.72, 0.58)
-			_:
-				continue
-		var obj := MeshInstance3D.new()
-		obj.mesh = mesh
-		var mat := StandardMaterial3D.new()
-		mat.albedo_color = color
-		mat.roughness = 0.55 if kind == "marble" else 0.85
-		obj.material_override = mat
+		var own := PropMakes.to_build("res://data/props/%s.prop.json" % item)
+		if own.is_empty():
+			continue
+		var obj: Node3D = Props.build(own["thing"], own["materials"], hash([format._plan.seed_value, item]))["node"]
 		var x := inner.get_center().x + rng.randf_range(-0.28, 0.28) * inner.size.x
 		var z := inner.position.z + inner.size.z * rng.randf_range(0.07, 0.13)
-		obj.position = Vector3(x, inner.position.y + (0.006 if kind == "marble" else 0.002), z)
+		obj.position = Vector3(x, inner.position.y + 0.001, z)
 		obj.rotation.y = rng.randf_range(-0.25, 0.25)
 		format._root3.add_child(obj)
 		objects.append(obj)
@@ -626,7 +502,7 @@ func _late_draws() -> int:
 static func _held(piles: Array, which: Array) -> int:
 	var n := 0
 	for i: Variant in which:
-		n += ((piles[int(i)] as Dictionary)["cards"] as Array).size()
+		n += ((piles[int(i)] as Dictionary)["things"] as Array).size()
 	return n
 
 

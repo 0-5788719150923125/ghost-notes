@@ -1517,7 +1517,7 @@ func _troubles(t: Dictionary) -> PackedStringArray:
 	return out
 
 
-func _part_troubles(list: Array, depth: int, budget: Array, path: String, out: PackedStringArray) -> void:
+func _part_troubles(list: Array, depth: float, budget: Array, path: String, out: PackedStringArray) -> void:
 	for i in list.size():
 		var where := "%s%d" % [path, i + 1]
 		if int(budget[0]) <= 0:
@@ -1531,7 +1531,7 @@ func _part_troubles(list: Array, depth: int, budget: Array, path: String, out: P
 			if depth >= Props.MAX_DEPTH:
 				out.append(reply("too_deep", {"part": where, "most": Props.MAX_DEPTH}))
 			else:
-				_part_troubles(d["parts"], depth + 1, budget, where + ".", out)
+				_part_troubles(d["parts"], Props.deeper(d, depth), budget, where + ".", out)
 			continue
 		var shape := String(d.get("shape", "")).strip_edges().to_lower()
 		if not Props.SHAPES.has(shape):

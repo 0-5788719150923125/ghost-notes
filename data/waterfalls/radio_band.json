@@ -1,0 +1,11 @@
+{"label": "Radio band", "columns": 201, "rows": 120, "rate": 24, "ease": 0.5,
+	"palette": [{"at": 0, "color": "#000008"},
+		{"at": 0.12, "color": "#00063b"},
+		{"at": 0.28, "color": "#0a2a99"},
+		{"at": 0.42, "color": "#1f5ee0"},
+		{"at": 0.52, "color": "#59a8ff"},
+		{"at": 0.6, "color": "#d9edff"},
+		{"at": 0.68, "color": "#ffe859"},
+		{"at": 0.78, "color": "#ffb021"},
+		{"at": 0.88, "color": "#ff6b0f"},
+		{"at": 1, "color": "#e8210a"}]}

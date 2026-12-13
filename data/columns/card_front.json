@@ -1,0 +1,7 @@
+{"label": "Under a picture", "sort": "card",
+	"blurb": "the name over a rule, a few facts in italics, then the text: under the picture on a card's front",
+	"margins": [12, 5, 5],
+	"rows": [{"set": "words", "say": "name", "face": "title", "size": 42, "align": "center", "gap": 10},
+		{"set": "rule", "ink": "accent", "wide": 2, "gap": 8},
+		{"set": "list", "say": "keywords", "face": "italic", "size": 24, "most": 3, "gap": 3},
+		{"set": "text", "say": "text", "size": 26, "least": 13, "before": 9}]}

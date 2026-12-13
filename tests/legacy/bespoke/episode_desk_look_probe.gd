@@ -378,7 +378,7 @@ func _audit_run(source: String, pay: Dictionary, words: Array, live: float) -> A
 	var m := EpisodeDeskPart.made()
 	m.format.feed = ShowFeed.new()
 	m.format.feed.intro_hold = 1.0
-	(m.pg as PagePart).state.pad = LegalPad.new()
+	(m.pg as PagePart).state.pad = Pad.new(Data.read("pads", "legal"))
 	m.load_episode(pay, source)
 	var opens := _sentence_starts(words)
 	var writes: Array = []

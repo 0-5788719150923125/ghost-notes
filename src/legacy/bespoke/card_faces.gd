@@ -53,17 +53,6 @@ static func redraw(vp: SubViewport) -> void:
 	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
-## A rounded rectangle, filled or outlined.
-static func _box(ci: CanvasItem, r: Rect2, col: Color, radius: float, fill := true, width := 2.0) -> void:
-	var sb := Controls.box(col if fill else Color(0, 0, 0, 0), int(radius))
-	sb.draw_center = fill
-	sb.anti_aliasing = true
-	if not fill:
-		sb.set_border_width_all(int(maxf(1.0, width)))
-		sb.border_color = col
-	ci.draw_style_box(sb, r)
-
-
 ## What of a picture [param ts] across is seen when it covers a place [param dst] across: the whole of it one way,
 ## and the other way cut evenly off both ends - the picture's center kept.
 static func _cover_src(ts: Vector2, dst: Vector2) -> Rect2:
@@ -168,176 +157,21 @@ static func placeholder_pieces(r: Rect2, palette: Array, seed: int, hole := Pack
 			for j in 24:
 				disc.append(p + Vector2.from_angle(TAU * float(j) / 24.0) * rad * (1.0 - float(k) * 0.17))
 			for piece in Geometry2D.intersect_polygons(disc, hole):
-				if drawable(piece):
+				if Outlines.drawable(piece):
 					out.append([piece, c])
 	return out
 
 
-## Whether [param poly] can be drawn as a filled polygon: the renderer triangulates it as this does.
-static func drawable(poly: PackedVector2Array) -> bool:
-	return poly.size() >= 3 and not Geometry2D.triangulate_polygon(poly).is_empty()
-
-
-## The ornament round the card's edge ([constant TableLook.ORNAMENTS]), along [method edge_path] - in the
-## frame's ink and accent, on face and back alike.
+## The ornament round the card's edge ([Trim]), along [method edge_path] - in the frame's ink and accent, on face and back alike.
 static func ornament(ci: CanvasItem, look: Dictionary, ink: Color, accent: Color) -> void:
-	var kind := ornament_of(look)
-	if kind == "none":
-		return
-	var sz := Vector2(face_px(look))
-	var w := walk(edge_path(look, sz.x * ORNAMENT_INSET))
-	var L := float(w["length"])
-	var u := sz.x / 560.0          # sizes below are written for a 560 px face
-	match kind:
-		"vine":
-			var lam := 64.0 * u
-			var amp := 6.0 * u
-			var n := maxi(roundi(L / lam), 4)
-			lam = L / float(n)
-			var stem := PackedVector2Array()
-			var steps := int(L / (2.0 * u))
-			for i in steps + 1:
-				var s := L * float(i) / float(steps)
-				var at := walked(w, s)
-				stem.append((at[0] as Vector2) + (at[2] as Vector2) * amp * sin(TAU * s / lam))
-			ci.draw_polyline(stem, ink, 2.2 * u, true)
-			for i in n * 2:
-				var s := lam * (0.25 + 0.5 * float(i))
-				var at := walked(w, s)
-				var side := 1.0 if i % 2 == 0 else -1.0
-				var base: Vector2 = (at[0] as Vector2) + (at[2] as Vector2) * amp * sin(TAU * s / lam)
-				var dir := ((at[1] as Vector2) * 0.55 + (at[2] as Vector2) * side * 0.85).normalized()
-				ci.draw_colored_polygon(leaf(base, dir, 20.0 * u, 9.5 * u), accent)
-				ci.draw_line(base, base + dir * 15.0 * u, ink, 0.9 * u, true)
-				if i % 5 == 2:
-					# a curl of tendril, the other way
-					var curl := PackedVector2Array()
-					for j in 13:
-						var a := float(j) / 12.0 * TAU * 0.9
-						var rr := 5.0 * u * (1.0 - float(j) / 16.0)
-						var c0: Vector2 = base - (at[2] as Vector2) * side * 6.0 * u
-						curl.append(c0 + ((at[1] as Vector2) * cos(a) - (at[2] as Vector2) * side * sin(a)) * rr)
-					ci.draw_polyline(curl, ink, 1.0 * u, true)
-		"serpent":
-			# The body: a strip along the path, broadest behind the head and tapering to the tail, which ends in
-			# its mouth; its markings along it, then the head - at the top, in the middle
-			var head := 30.0 * u
-			w["start"] = _nearest(w, Vector2(sz.x * 0.5, 0.0))
-			var lam := 120.0 * u
-			var steps := int(L / (2.0 * u))
-			var left := PackedVector2Array()
-			var right := PackedVector2Array()
-			var mids: Array = []
-			for i in steps + 1:
-				var s := lerpf(head * 0.6, L - head * 0.35, float(i) / float(steps))
-				var at := walked(w, s)
-				var k := s / L
-				var half := lerpf(8.5, 1.2, pow(k, 1.4)) * u
-				var c: Vector2 = (at[0] as Vector2) + (at[2] as Vector2) * 2.5 * u * sin(TAU * s / lam)
-				left.append(c + (at[2] as Vector2) * half)
-				right.append(c - (at[2] as Vector2) * half)
-				mids.append([c, at[1], at[2], half])
-			var body := left.duplicate()
-			var back := right.duplicate()
-			back.reverse()
-			body.append_array(back)
-			ci.draw_colored_polygon(body, accent)
-			ci.draw_polyline(left, ink, 1.2 * u, true)
-			ci.draw_polyline(right, ink, 1.2 * u, true)
-			for i in range(0, mids.size(), 4):
-				var m: Array = mids[i]
-				var c: Vector2 = m[0]
-				var t: Vector2 = m[1]
-				var nn: Vector2 = m[2]
-				var half := float(m[3]) * 0.8
-				if i % 12 == 0:
-					# a diamond down its back
-					ci.draw_colored_polygon(PackedVector2Array([c - t * half * 1.1, c + nn * half * 0.7, c + t * half * 1.1, c
-						- nn * half * 0.7]),
-						ink.lerp(accent, 0.35))
-				else:
-					ci.draw_polyline(PackedVector2Array([c + nn * half - t * half * 0.5, c + t * half * 0.5, c - nn * half - t
-						* half * 0.5]),
-						ink.lerp(accent, 0.5), 0.8 * u, true)
-			var at0 := walked(w, head * 0.25)
-			var hc: Vector2 = at0[0]
-			var ht: Vector2 = -(at0[1] as Vector2)
-			var hn: Vector2 = at0[2]
-			var skull := PackedVector2Array()
-			for j in 20:
-				var a := TAU * float(j) / 20.0
-				var rx := 15.0 * u * (1.0 if cos(a) < 0.0 else 0.75)
-				skull.append(hc + ht * cos(a) * rx + hn * sin(a) * (10.0 if cos(a) < 0.0 else 8.0) * u)
-			ci.draw_colored_polygon(skull, accent)
-			ci.draw_polyline(closed(skull), ink, 1.3 * u, true)
-			ci.draw_circle(hc + ht * 4.0 * u + hn * 4.0 * u, 2.2 * u, ink)
-			ci.draw_circle(hc + ht * 4.0 * u - hn * 4.0 * u, 2.2 * u, ink)
-			# its jaws round the tail
-			ci.draw_line(hc + ht * 11.5 * u, hc + ht * 5.0 * u, ink, 1.4 * u, true)
-		"laurel":
-			var step := 15.0 * u
-			var n := int(L / step)
-			step = L / float(n)
-			var stem := PackedVector2Array()
-			for i in int(L / (3.0 * u)) + 1:
-				stem.append((walked(w, float(i) * 3.0 * u)[0]) as Vector2)
-			ci.draw_polyline(stem, ink, 1.4 * u, true)
-			for i in n:
-				var at := walked(w, float(i) * step)
-				for side: float in [1.0, -1.0]:
-					var dir: Vector2 = ((at[1] as Vector2) * 0.8 + (at[2] as Vector2) * side * 0.6).normalized()
-					ci.draw_colored_polygon(leaf(at[0], dir, 13.0 * u, 5.5 * u), accent)
-		"beads":
-			var step := 10.0 * u
-			var n := int(L / step)
-			step = L / float(n)
-			for i in n:
-				var p: Vector2 = walked(w, float(i) * step)[0]
-				var r := (4.2 if i % 2 == 0 else 2.3) * u
-				ci.draw_circle(p, r, accent)
-				ci.draw_arc(p, r, 0.0, TAU, 16, ink, 0.8 * u, true)
-				ci.draw_circle(p + Vector2(-0.35, -0.35) * r, r * 0.3, accent.lightened(0.5))
-		"rope":
-			var band := PackedVector2Array()
-			for i in int(L / (3.0 * u)) + 1:
-				band.append((walked(w, float(i) * 3.0 * u)[0]) as Vector2)
-			ci.draw_polyline(band, accent, 7.0 * u, true)
-			var step := 5.5 * u
-			for i in int(L / step):
-				var at := walked(w, float(i) * step)
-				var p: Vector2 = at[0]
-				ci.draw_line(p - (at[2] as Vector2) * 3.4 * u - (at[1] as Vector2) * 2.2 * u,
-					p + (at[2] as Vector2) * 3.4 * u + (at[1] as Vector2) * 2.2 * u, ink, 1.1 * u, true)
-		"stars":
-			var step := 30.0 * u
-			var n := int(L / step)
-			step = L / float(n)
-			for i in n:
-				var p: Vector2 = walked(w, float(i) * step)[0]
-				var big := i % 2 == 0
-				ci.draw_colored_polygon(star(p, (7.0 if big else 4.0) * u, (2.0 if big else 1.3) * u, 4), accent)
-		"scallops":
-			var step := 18.0 * u
-			var n := int(L / step)
-			step = L / float(n)
-			for i in n:
-				var a := walked(w, float(i) * step)
-				var mid := walked(w, (float(i) + 0.5) * step)
-				var c: Vector2 = mid[0]
-				var nn: Vector2 = mid[2]
-				var t: Vector2 = mid[1]
-				var arc := PackedVector2Array()
-				for j in 11:
-					var th := PI * float(j) / 10.0
-					arc.append(c - t * cos(th) * step * 0.5 - nn * sin(th) * step * 0.45)
-				ci.draw_polyline(arc, ink, 1.6 * u, true)
-				ci.draw_circle(c - nn * step * 0.18, 1.6 * u, accent)
-				ci.draw_circle(a[0], 1.0 * u, ink)
+	var wide := float(face_px(look).x)
+	Trim.draw(ci, Trim.of(ornament_of(look)), func(out: float) -> PackedVector2Array:
+		return edge_path(look, wide * ORNAMENT_INSET - out), wide / Trim.UNITS, ink, accent)
 
 
 ## Where the picture goes on a card face (pixels, [constant FACE_PX]): inside a border of stock, with
 ## a band above it for the numeral and below it for the name - a back has no bands. A card printed with an
-## ornament round its edge ([constant TableLook.ORNAMENTS]) keeps a wider border for it: the ornament's
+## ornament round its edge ([Trim]) keeps a wider border for it: the ornament's
 ## line, its own width, then the frame's outermost rule ([method frame_reach]) - so the rules never crowd it.
 ## A borderless card's picture is the whole card, face and back: its type is set over it ([method type_boxes]).
 static func window(back := false, look: Dictionary = {}) -> Rect2:
@@ -390,7 +224,7 @@ const PITCH := Vector2(0.115, 0.05)
 
 ## A written card's writing laid out ([member Face.writing]): its title [param title] on the head line, and [param lines] each on
 ## a rule of its own, wrapped onto the next one, indented, where it runs long, across the whole card (it has no picture: [constant
-## TableLook.FRAMES] `written`). As large as fits every line, from [constant PITCH]'s largest down; past its smallest, what does
+## TableLook.frames] `written`). As large as fits every line, from [constant PITCH]'s largest down; past its smallest, what does
 ## not fit is left off with an ellipsis. `{pitch, size, head, rules: [y], title: {at, size}, rows: [{text, at}]}` - pixels, in
 ## [param font] at its hand's [param scale] ([constant SheetWriting.HANDS]).
 static func written_layout(look: Dictionary, title: String, lines: PackedStringArray, font: Font, scale := 1.0) -> Dictionary:
@@ -399,7 +233,7 @@ static func written_layout(look: Dictionary, title: String, lines: PackedStringA
 	var m := short * WRITTEN_MARGIN
 	var head := m + short * 0.17
 	var title_w := sz.x - 2.0 * m
-	var ts := mini(int(short * 0.1), _fit(font, title, int(short * 0.1), title_w))
+	var ts := mini(int(short * 0.1), TypeColumn.fit(font, title, int(short * 0.1), title_w))
 	var out := {"head": head,
 		"title": {"at": Vector2(m, head - font.get_descent(ts) - short * 0.012), "size": ts, "width": title_w}}
 	var bottom := sz.y - m * 0.7
@@ -528,15 +362,12 @@ static func bare(look: Dictionary, details := false, numbered := false, named :=
 const ORNAMENT_INSET := 0.045
 const ORNAMENT_BAND := 0.04
 
-## How far each frame style's outermost mark stands outside the picture's window (a share of the card's
-## width, the stroke's own width included) - what [method Face._frame] draws, so the room kept round the
-## window and the type set under it clears it. Keep each entry at or over what its branch draws.
-const FRAME_REACH := {"line": 0.021, "double": 0.028, "corners": 0.039, "deco": 0.038, "borderless": 0.0}
 
-
+## How far the frame's outermost rule stands outside the picture's window (a share of the card's width, [method Trim.reach]): what
+## the room kept round the window and the type set under it clear.
 static func frame_reach(look: Dictionary) -> float:
 	var f: Dictionary = look.get("frame", {}) if look.get("frame") is Dictionary else {}
-	return float(FRAME_REACH.get(String(f.get("style", "line")), FRAME_REACH["line"]))
+	return Trim.reach(Trim.of(String(f.get("style", "line"))))
 
 
 static func ornament_of(look: Dictionary) -> String:
@@ -549,182 +380,13 @@ static func window_of(look: Dictionary) -> String:
 	return String(f.get("window", "rect"))
 
 
-## The window's outline ([constant TableLook.WINDOWS]) round the picture's box [param r], grown outward by
-## [param g] pixels - every rule of the frame is the same shape a little further out, so a grown outline is
-## an offset of it, not the shape scaled. Closed, clockwise on screen, the first point not repeated.
-## [param dome] is how tall an arch's dome stands, as a share of a half circle's height ([method back_arch]).
-static func outline(shape: String, r: Rect2, g := 0.0, dome := 1.0) -> PackedVector2Array:
-	var rr := r.grow(g)
-	var x0 := rr.position.x
-	var y0 := rr.position.y
-	var x1 := rr.end.x
-	var y1 := rr.end.y
-	var w := r.size.x
-	var pts := PackedVector2Array()
-	match shape:
-		"rounded":
-			var cr := maxf(w * 0.06 + g, 0.5)
-			pts.append_array(_arc(Vector2(x0 + cr, y0 + cr), cr, PI, 1.5 * PI))
-			pts.append_array(_arc(Vector2(x1 - cr, y0 + cr), cr, 1.5 * PI, TAU))
-			pts.append_array(_arc(Vector2(x1 - cr, y1 - cr), cr, 0.0, 0.5 * PI))
-			pts.append_array(_arc(Vector2(x0 + cr, y1 - cr), cr, 0.5 * PI, PI))
-		"arch":
-			# the shoulders step in by the same amount however far out the rule is; the arch grows with it
-			var sh := w * 0.07
-			var R := rr.size.x * 0.5 - sh
-			var ry := (w * 0.5 - sh) * dome + g
-			var ys := r.position.y + (w * 0.5 - sh) * dome
-			pts.append(Vector2(x0, y1))
-			pts.append(Vector2(x0, ys))
-			pts.append(Vector2(x0 + sh, ys))
-			for a in _arc(Vector2.ZERO, 1.0, PI, TAU, 40).slice(1, 40):
-				pts.append(Vector2(rr.get_center().x + a.x * R, ys + a.y * ry))
-			pts.append(Vector2(x1 - sh, ys))
-			pts.append(Vector2(x1, ys))
-			pts.append(Vector2(x1, y1))
-		"gothic":
-			# two arcs from centers inside the springing line, meeting in a point; grown, the same centers
-			var rad := w * 0.6
-			var dx := w * 0.5 - rad
-			var apex := sqrt(rad * rad - dx * dx)
-			var ys := r.position.y + apex
-			var ra := rad + g
-			var h := sqrt(maxf(ra * ra - dx * dx, 0.0))
-			var cl := Vector2(r.position.x + rad, ys)
-			var cr2 := Vector2(r.end.x - rad, ys)
-			pts.append(Vector2(x0, y1))
-			pts.append_array(_arc(cl, ra, PI, TAU + atan2(-h, dx), 20))
-			pts.append_array(_arc(cr2, ra, TAU + atan2(-h, -dx), TAU, 20).slice(1, 21))
-			pts.append(Vector2(x1, y1))
-		"oval":
-			var c := rr.get_center()
-			for i in 72:
-				var a := PI + TAU * float(i) / 72.0
-				pts.append(c + Vector2(cos(a) * rr.size.x * 0.5, sin(a) * rr.size.y * 0.5))
-		"notched":
-			var n := maxf(w * 0.09 - g, 0.5)
-			pts.append_array(_arc(Vector2(x0, y0), n, 0.5 * PI, 0.0, 8))
-			pts.append_array(_arc(Vector2(x1, y0), n, PI, 0.5 * PI, 8))
-			pts.append_array(_arc(Vector2(x1, y1), n, 1.5 * PI, PI, 8))
-			pts.append_array(_arc(Vector2(x0, y1), n, TAU, 1.5 * PI, 8))
-		"octagon":
-			var c := w * 0.08 + g * 0.414
-			pts.append_array(PackedVector2Array([Vector2(x0, y0 + c), Vector2(x0 + c, y0), Vector2(x1 - c, y0),
-				Vector2(x1, y0 + c),
-				Vector2(x1, y1 - c), Vector2(x1 - c, y1), Vector2(x0 + c, y1), Vector2(x0, y1 - c)]))
-		_:
-			pts.append_array(PackedVector2Array([Vector2(x0, y0), Vector2(x1, y0), Vector2(x1, y1), Vector2(x0, y1)]))
-	return pts
-
-
-## Points round an arc, [param a0] to [param a1] (radians, screen-wise: y down), [param n] steps.
-static func _arc(c: Vector2, r: float, a0: float, a1: float, n := 10) -> PackedVector2Array:
-	var out := PackedVector2Array()
-	for i in n + 1:
-		var a := lerpf(a0, a1, float(i) / float(n))
-		out.append(c + Vector2(cos(a), sin(a)) * r)
-	return out
-
-
-## [param pts] closed for a polyline.
-static func closed(pts: PackedVector2Array) -> PackedVector2Array:
-	var out := pts.duplicate()
-	if not pts.is_empty():
-		out.append(pts[0])
-	return out
-
-
 ## The card's own edge, [param inset] pixels in: a rectangle rounded as the card is cut ([method
 ## TableLook.corner_radius]) - the line an ornament runs along.
 static func edge_path(look: Dictionary, inset: float) -> PackedVector2Array:
 	var sz := Vector2(face_px(look))
 	var r := Rect2(Vector2(inset, inset), sz - Vector2(inset, inset) * 2.0)
 	var cr := maxf(TableLook.corner_radius(look) / 0.07 * sz.x - inset, sz.x * 0.03)
-	var pts := PackedVector2Array()
-	pts.append_array(_arc(Vector2(r.position.x + cr, r.position.y + cr), cr, PI, 1.5 * PI))
-	pts.append_array(_arc(Vector2(r.end.x - cr, r.position.y + cr), cr, 1.5 * PI, TAU))
-	pts.append_array(_arc(Vector2(r.end.x - cr, r.end.y - cr), cr, 0.0, 0.5 * PI))
-	pts.append_array(_arc(Vector2(r.position.x + cr, r.end.y - cr), cr, 0.5 * PI, PI))
-	return pts
-
-
-## A closed path walked by length: `{pts, at}` - its points (closed) and the length along it to each.
-static func walk(pts: PackedVector2Array) -> Dictionary:
-	var c := closed(pts)
-	var at := PackedFloat32Array([0.0])
-	for i in range(1, c.size()):
-		at.append(at[i - 1] + c[i].distance_to(c[i - 1]))
-	return {"pts": c, "at": at, "length": at[at.size() - 1], "mid": _mean(pts)}
-
-
-static func _mean(pts: PackedVector2Array) -> Vector2:
-	var m := Vector2.ZERO
-	for p in pts:
-		m += p
-	return m / maxf(float(pts.size()), 1.0)
-
-
-## Where [param s] along a [method walk] is: `[point, tangent, inward normal]` - from its `start`, when it
-## has one.
-static func walked(w: Dictionary, s: float) -> Array:
-	var at: PackedFloat32Array = w["at"]
-	var pts: PackedVector2Array = w["pts"]
-	var L := float(w["length"])
-	s = fposmod(s + float(w.get("start", 0.0)), L)
-	var i := at.bsearch(s)
-	i = clampi(i, 1, at.size() - 1)
-	var seg := maxf(at[i] - at[i - 1], 1e-4)
-	var p := pts[i - 1].lerp(pts[i], (s - at[i - 1]) / seg)
-	var t := (pts[i] - pts[i - 1]).normalized()
-	var n := t.orthogonal()
-	if n.dot((w["mid"] as Vector2) - p) < 0.0:
-		n = -n
-	return [p, t, n]
-
-
-## How far along [param w] its point nearest [param p] lies.
-static func _nearest(w: Dictionary, p: Vector2) -> float:
-	var L := float(w["length"])
-	var best := 0.0
-	var near := INF
-	var s := 0.0
-	while s < L:
-		var d := (walked(w, s)[0] as Vector2).distance_squared_to(p)
-		if d < near:
-			near = d
-			best = s
-		s += 2.0
-	return best + float(w.get("start", 0.0))
-
-
-## A leaf's outline: pointed at both ends, from [param base] [param length] along [param dir].
-static func leaf(base: Vector2, dir: Vector2, length: float, width: float) -> PackedVector2Array:
-	var out := PackedVector2Array()
-	var side := dir.orthogonal()
-	for i in 9:
-		var u := float(i) / 8.0
-		out.append(base + dir * length * u + side * sin(u * PI) * width * 0.5)
-	for i in range(7, 0, -1):
-		var u := float(i) / 8.0
-		out.append(base + dir * length * u - side * sin(u * PI) * width * 0.5)
-	return out
-
-
-## A star of [param points] points at [param c].
-static func star(c: Vector2, outer: float, inner: float, points: int, turn := 0.0) -> PackedVector2Array:
-	var out := PackedVector2Array()
-	for i in points * 2:
-		var a := turn - PI * 0.5 + PI * float(i) / float(points)
-		out.append(c + Vector2(cos(a), sin(a)) * (outer if i % 2 == 0 else inner))
-	return out
-
-
-## The largest font size up to [param size] at which [param text] fits [param width].
-static func _fit(font: Font, text: String, size: int, width: float) -> int:
-	var s := size
-	while s > 10 and font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, s).x > width:
-		s -= 1
-	return s
+	return Outlines.rounded(r, cr)
 
 
 ## The printed card - face or back. Everything it draws comes from the episode's look and the
@@ -776,7 +438,7 @@ class Face:
 			var fit := CardFaces.back_arch(look, win)
 			frame_win = fit["win"]
 			dome = fit["dome"]
-		var hole := CardFaces.outline(shape, frame_win, 0.0, dome)
+		var hole := Outlines.of(shape, frame_win, 0.0, dome)
 		if written:
 			# ...nothing painted on it: its writing is all a written card's face is
 			pass
@@ -790,7 +452,8 @@ class Face:
 		# is its writing
 		var bare_card := CardFaces.borderless(look)
 		if not bare_card and not TableLook.written(look):
-			_frame(style, shape, frame_win, ink, accent, sz, dome)
+			Trim.draw(self, Trim.of(style), func(out: float) -> PackedVector2Array: return Outlines.of(shape, frame_win, out, dome),
+				sz.x / Trim.UNITS, ink, accent)
 			CardFaces.ornament(self, look, ink, accent)
 		if written:
 			_writing(layout, ink, sz)
@@ -892,7 +555,7 @@ class Face:
 			_veil(panel_box, v["veil"], v["alpha"])
 			if not anonymous:
 				_painted_numeral(ink, stock)
-			_details(panel_box, v["ink"], accent)
+			_details("card_front", panel_box, v["ink"], accent)
 			return
 		var full := CardFaces.window(false, look)
 		# the frame's rules stand outside the window: the type starts clear of them, not under them
@@ -905,171 +568,25 @@ class Face:
 		if not anonymous and not number.is_empty():
 			var face := Fonts.face(String(look.get("title_face", "roman")))
 			var w := panel.size.x - 24.0
-			var num_size := CardFaces._fit(face, number, 34, w)
+			var num_size := TypeColumn.fit(face, number, 34, w)
 			draw_string(face, Vector2(panel.position.x + 12.0, full.position.y - below), number, HORIZONTAL_ALIGNMENT_CENTER, w,
 				num_size, text_ink)
-		_details(panel, text_ink, accent)
+		_details("card_front", panel, text_ink, accent)
 
-	## The card's facts in [param panel]: its name, a rule, its keywords and its text, as large as fits.
-	func _details(panel: Rect2, text_ink: Color, accent: Color) -> void:
-		var face := Fonts.face(String(look.get("title_face", "roman")))
-		var book := Fonts.face(Fonts.BOOK_FACE)
-		var italic := Fonts.face(Fonts.BOOK_ITALIC)
-		var x := panel.position.x + 12.0
-		var w := panel.size.x - 24.0
-		var y := panel.position.y + 5.0
-		if anonymous:
-			_ruled_type(Rect2(x, y, w, panel.end.y - 5.0 - y), text_ink, accent)
-			return
-		var name := String(card.get("name", ""))
-		var ns := CardFaces._fit(face, name, 42, w)
-		y += face.get_ascent(ns)
-		draw_string(face, Vector2(x, y), name, HORIZONTAL_ALIGNMENT_CENTER, w, ns, text_ink)
-		y += face.get_descent(ns) + 10.0
-		draw_line(Vector2(x, y), Vector2(x + w, y), accent, 2.0, true)
-		y += 9.0
-		var b: Dictionary = card.get("booklet", {}) if card.get("booklet") is Dictionary else {}
-		var facts := DataPath.strings(b.get("keywords", [])).slice(0, 3)
-		for fact in facts:
-			var fs := CardFaces._fit(italic, String(fact), 24, w)
-			y += italic.get_ascent(fs)
-			draw_string(italic, Vector2(x, y), String(fact), HORIZONTAL_ALIGNMENT_LEFT, w, fs, text_ink)
-			y += italic.get_descent(fs) + 3.0
-		var body := String(b.get("upright", "")).strip_edges()
-		if body.is_empty():
-			return
-		y += 6.0
-		var room := panel.end.y - y - 5.0
-		var size := 26
-		while size > 13 and book.get_multiline_string_size(body, HORIZONTAL_ALIGNMENT_LEFT, w, size).y > room:
-			size -= 1
-		draw_multiline_string(book, Vector2(x, y + book.get_ascent(size)), body,
-			HORIZONTAL_ALIGNMENT_LEFT, w, size, -1, text_ink)
+	## The card's facts in [param panel], set by column [param column] (data/columns/) - ruled word by word on a card nobody wrote.
+	func _details(column: String, panel: Rect2, text_ink: Color, accent: Color) -> void:
+		TypeColumn.draw(self, TypeColumn.of(column), panel, CardFaces.said(card), CardFaces.faces_of(look),
+			{"ink": text_ink, "accent": accent, "pale": text_ink, "on_accent": text_ink},
+			absi(hash([seed, String(card.get("key", "")), "ruled type"])) if anonymous else -1)
 
-	## The card's text on its back: a panel of the card's stock over the back's design - its name, its
-	## facts (the booklet's keywords) and its text, set to fill the panel.
+	## The card's text on its back: a panel of the card's stock over the back's design. Its paper is opaque and pale: a dark design
+	## under it makes a long entry unreadable by candlelight, the more on dark stock.
 	func _printed_back(win: Rect2, stock: Color, ink: Color, accent: Color) -> void:
 		var panel := win.grow(-win.size.x * 0.07)
-				# The reverse's printing replaces its artwork with paper: a dark design under a translucent panel makes long
-				# entries nearly invisible in candlelight, especially on dark stock.
 		var paper := stock.lightened(0.8)
-		CardFaces._box(self, panel, paper, win.size.x * 0.03)
-		CardFaces._box(self, panel.grow(-6.0), accent, win.size.x * 0.025, false, 3.0)
-		var text_ink := TableLook.legible_ink(ink, paper, TableLook.TEXT_CONTRAST)
-		var face := Fonts.face(String(look.get("title_face", "roman")))
-		var book := Fonts.face(Fonts.BOOK_FACE)
-		var italic := Fonts.face(Fonts.BOOK_ITALIC)
-		var m := panel.size.x * 0.08
-		var x := panel.position.x + m
-		var w := panel.size.x - 2.0 * m
-		var y := panel.position.y + m
-		if anonymous:
-			_ruled_type(Rect2(x, y, w, panel.end.y - m - y), text_ink, accent)
-			return
-		var name := String(card.get("name", ""))
-		var ns := CardFaces._fit(face, name, 46, w)
-		y += face.get_ascent(ns)
-		draw_string(face, Vector2(x, y), name, HORIZONTAL_ALIGNMENT_CENTER, w, ns, text_ink)
-		y += face.get_descent(ns) + 8.0
-		var b: Dictionary = card.get("booklet", {}) if card.get("booklet") is Dictionary else {}
-		var kw := DataPath.strings(b.get("keywords", []))
-		if not kw.is_empty():
-			draw_line(Vector2(x, y), Vector2(x + w, y), accent, 2.0, true)
-			y += 8.0
-			# the facts one to a line, as a card's back lists them
-			for line in kw.slice(0, 6):
-				var ks := CardFaces._fit(italic, String(line), 28, w)
-				y += italic.get_ascent(ks)
-				draw_string(italic, Vector2(x, y), String(line), HORIZONTAL_ALIGNMENT_LEFT, w, ks, text_ink)
-				y += italic.get_descent(ks) + 4.0
-			y += 6.0
-			draw_line(Vector2(x, y), Vector2(x + w, y), accent, 2.0, true)
-			y += 12.0
-		var text := String(b.get("upright", "")).strip_edges()
-		if text.is_empty():
-			return
-		var room := panel.end.y - m - y
-		var size := 30
-		while size > 14 and book.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, w, size).y > room:
-			size -= 1
-		draw_multiline_string(book, Vector2(x, y + book.get_ascent(size)), text, HORIZONTAL_ALIGNMENT_LEFT, w,
-			size, -1, text_ink)
-
-	## Type nobody wrote, in [param room]: ruled word by word where a printed back sets it - a centered
-	## name, a few facts between the accent's rules, a paragraph ending on a short line.
-	func _ruled_type(room: Rect2, ink: Color, accent: Color) -> void:
-		var rng := RandomNumberGenerator.new()
-		rng.seed = hash([seed, String(card.get("key", "")), "ruled type"])
-		var x := room.position.x
-		var w := room.size.x
-		var y := room.position.y
-		var words := func(from: float, to: float, top: float, thick: float) -> void:
-			var cx := from
-			while cx < to - thick:
-				var run := minf(thick * rng.randf_range(1.5, 6.0), to - cx)
-				draw_rect(Rect2(cx, top, run, thick), Color(ink, 0.55))
-				cx += run + thick * 0.9
-		var name_w := w * rng.randf_range(0.45, 0.85)
-		words.call(x + (w - name_w) * 0.5, x + (w + name_w) * 0.5, y + 12.0, 20.0)
-		y += 54.0
-		draw_line(Vector2(x, y), Vector2(x + w, y), accent, 2.0, true)
-		y += 14.0
-		for i in rng.randi_range(2, 5):
-			words.call(x, x + w * rng.randf_range(0.3, 0.75), y, 11.0)
-			y += 30.0
-		y += 2.0
-		draw_line(Vector2(x, y), Vector2(x + w, y), accent, 2.0, true)
-		y += 16.0
-		var lines := mini(int((room.end.y - y) / 28.0), maxi(2, int((room.end.y - y) / 28.0 * rng.randf_range(0.55, 1.0))))
-		for i in lines:
-			words.call(x, x + w * (rng.randf_range(0.3, 0.8) if i == lines - 1 else 1.0), y, 10.0)
-			y += 28.0
-
-	## The rules round the picture, in the window's own shape ([method CardFaces.outline]).
-	func _frame(style: String, shape: String, win: Rect2, ink: Color, accent: Color, sz: Vector2, dome := 1.0) -> void:
-		var r := sz.x * 0.02
-		var line := func(g: float, col: Color, w: float) -> void:
-			draw_polyline(CardFaces.closed(CardFaces.outline(shape, win, g, dome)), col, w, true)
-		match style:
-			"double":
-				line.call(sz.x * 0.012, ink, sz.x * 0.009)
-				line.call(sz.x * 0.026, accent, sz.x * 0.004)
-			"corners":
-				line.call(0.0, ink, sz.x * 0.005)
-				var L := sz.x * 0.11
-				var off := sz.x * 0.022
-				var w := sz.x * 0.012
-				# a bracket at every corner the outline turns out at, sharply - a rectangle's four, an arch's
-				# foot and shoulders - never on a curve or where it turns in
-				var o := CardFaces.outline(shape, win, off, dome)
-				var n := o.size()
-				for i in n:
-					var c := o[i]
-					var din := (c - o[(i - 1 + n) % n]).normalized()
-					var dout := (o[(i + 1) % n] - c).normalized()
-					if din.cross(dout) < 0.6:
-						continue
-					draw_polyline(PackedVector2Array([c - din * L, c, c + dout * L]), accent, w, true)
-					draw_circle(c, w * 1.4, accent)
-			"deco":
-				if shape != "rect":
-					for i in 3:
-						line.call(sz.x * 0.018 * float(i), accent if i == 1 else ink, sz.x * (0.006 if i == 1 else 0.004))
-					return
-				var g := sz.x * 0.018
-				for i in 3:
-					var rr := win.grow(g * float(i))
-					var st := sz.x * (0.05 + 0.03 * float(i))
-					var pts := PackedVector2Array([
-						rr.position + Vector2(st, 0), Vector2(rr.end.x - st, rr.position.y),
-						Vector2(rr.end.x - st, rr.position.y + st * 0.0), Vector2(rr.end.x, rr.position.y + st),
-						Vector2(rr.end.x, rr.end.y - st), Vector2(rr.end.x - st, rr.end.y),
-						Vector2(rr.position.x + st, rr.end.y), Vector2(rr.position.x, rr.end.y - st),
-						Vector2(rr.position.x, rr.position.y + st), rr.position + Vector2(st, 0)])
-					draw_polyline(pts, accent if i == 1 else ink, sz.x * (0.006 if i == 1 else 0.004), true)
-			_:
-				line.call(0.0, ink, sz.x * 0.006)
-				line.call(sz.x * 0.02, ink, sz.x * 0.002)
+		TypeColumn.box(self, panel, paper, win.size.x * 0.03)
+		TypeColumn.box(self, panel.grow(-6.0), accent, win.size.x * 0.025, 3.0)
+		_details("card_back", panel, TableLook.legible_ink(ink, paper, TableLook.TEXT_CONTRAST), accent)
 
 	func _lettering(win: Rect2, ink: Color, sz: Vector2) -> void:
 		var face := Fonts.face(String(look.get("title_face", "roman")))
@@ -1083,7 +600,7 @@ class Face:
 		var band_top := Rect2(Vector2(plain.position.x, sz.y * 0.06 * 0.5), Vector2(plain.size.x, win.position.y - sz.y * 0.03))
 		var band_bot := Rect2(Vector2(plain.position.x, win.end.y), Vector2(plain.size.x, sz.y - win.end.y - sz.x * 0.05))
 		var pad := sz.x * 0.06
-		var size := CardFaces._fit(face, name, int(sz.y * 0.052), band_bot.size.x - pad * 2.0)
+		var size := TypeColumn.fit(face, name, int(sz.y * 0.052), band_bot.size.x - pad * 2.0)
 		var asc := face.get_ascent(size)
 		var desc := face.get_descent(size)
 		var y := band_bot.get_center().y + (asc - desc) * 0.5
@@ -1156,7 +673,23 @@ static func page_colors(look: Dictionary, shade: float) -> Dictionary:
 		"accent": TableLook.legible_ink(Colors.color(String(frame.get("accent", "#7a2e3a"))), paper)}
 
 
-## The booklet page beside a drawn card: its entry in the deck's little booklet, printed in the
+## What a card says in print, by the fields a column sets ([TypeColumn]): its name and numeral, its entry's keywords and text - the
+## one for a card that lies reversed, where it does and has one - and that it lies so.
+static func said(card: Dictionary) -> Dictionary:
+	var b: Dictionary = card.get("booklet", {}) if card.get("booklet") is Dictionary else {}
+	var over := bool(card.get("reversed", false))
+	return {"name": String(card.get("name", "")), "numeral": String(card.get("numeral", "")), "keywords": DataPath.strings(b.get("keywords", [])),
+		"text": String(b.get("upright", "")), "over": String(b.get("reversed" if over and b.has("reversed") else "upright", "")),
+		"reversed": "Reversed" if over else ""}
+
+
+## The type faces a card and its page are printed in.
+static func faces_of(look: Dictionary) -> Dictionary:
+	return {"title": Fonts.face(String(look.get("title_face", "roman"))), "book": Fonts.face(Fonts.BOOK_FACE),
+		"italic": Fonts.face(Fonts.BOOK_ITALIC)}
+
+
+## The booklet page beside a drawn card: its entry in the deck's little booklet, set as the deck's `page` says (data/columns/) in the
 ## card's colors ([method page_colors]). Shown, never read aloud.
 class Page:
 	extends Node2D
@@ -1173,267 +706,13 @@ class Page:
 		var paper: Color = col["paper"]
 		var ink: Color = col["ink"]
 		var accent: Color = col["accent"]
-		CardFaces._box(self, Rect2(Vector2.ZERO, sz), paper, sz.x * 0.012)
+		TypeColumn.box(self, Rect2(Vector2.ZERO, sz), paper, sz.x * 0.012)
 		# the page's own grain: a few soft blotches, never a texture that fights the type
 		for i in 24:
 			var c := paper.darkened(rng.randf_range(0.004, 0.012))
 			draw_circle(Vector2(rng.randf(), rng.randf()) * sz, rng.randf_range(20.0, 90.0), c)
-		var m := sz.x * 0.1
-		var face := Fonts.face(String(look.get("title_face", "roman")))
-		var book := Fonts.face(Fonts.BOOK_FACE)
-		var italic := Fonts.face(Fonts.BOOK_ITALIC)
-		var rev := bool(card.get("reversed", false))
-		var b: Dictionary = card.get("booklet", {}) if card.get("booklet") is Dictionary else {}
-		var kw := DataPath.strings(b.get("keywords", []))
-		var text := String(b.get("reversed" if rev and b.has("reversed") else "upright", ""))
-		if text.strip_edges().is_empty():
-			text = "The booklet is silent on this card."
-		var f := {"face": face, "book": book, "italic": italic, "ink": ink, "accent": accent, "paper": paper,
-			"rev": rev, "kw": kw, "text": text, "m": m, "sz": sz}
-		match String(look.get("page", "classic")):
-			"drop":
-				_drop(f)
-			"banner":
-				_banner(f)
-			"ledger":
-				_ledger(f)
-			_:
-				_classic(f)
-
-	## The page as it always was: everything centered, the text justified.
-	func _classic(f: Dictionary) -> void:
-		var sz: Vector2 = f["sz"]
-		var m := float(f["m"])
-		var face: Font = f["face"]
-		var italic: Font = f["italic"]
-		var ink: Color = f["ink"]
-		var accent: Color = f["accent"]
-		var paper: Color = f["paper"]
-		CardFaces._box(self, Rect2(Vector2(m * 0.5, m * 0.5), sz - Vector2(m, m)), accent, 4.0, false, 2.0)
-		var x := m
-		var w := sz.x - 2.0 * m
-		var y := m * 1.25
-		var num := String(card.get("numeral", ""))
-		if not num.is_empty():
-			draw_string(face, Vector2(x, y + 28.0), num, HORIZONTAL_ALIGNMENT_CENTER, w, 30, accent)
-			y += 44.0
-		var name := String(card.get("name", ""))
-		var ns := CardFaces._fit(face, name, 52, w)
-		y += face.get_ascent(ns)
-		draw_string(face, Vector2(x, y), name, HORIZONTAL_ALIGNMENT_CENTER, w, ns, ink)
-		y += face.get_descent(ns) + 10.0
-		if bool(f["rev"]):
-			y += 30.0
-			draw_string(italic, Vector2(x, y), "Reversed", HORIZONTAL_ALIGNMENT_CENTER, w, 28, accent)
-		var kw: PackedStringArray = f["kw"]
-		if not kw.is_empty():
-			y += 40.0
-			var line := "  ·  ".join(kw)
-			var ks := CardFaces._fit(italic, line, 32, w)
-			draw_string(italic, Vector2(x, y), line, HORIZONTAL_ALIGNMENT_CENTER, w, ks, ink.lerp(paper, 0.12))
-		# the ornament between the head and the text
-		y += 30.0
-		var cx := sz.x * 0.5
-		draw_line(Vector2(cx - w * 0.22, y), Vector2(cx - 12.0, y), accent, 2.0, true)
-		draw_line(Vector2(cx + 12.0, y), Vector2(cx + w * 0.22, y), accent, 2.0, true)
-		var d := PackedVector2Array([Vector2(cx, y - 7.0), Vector2(cx + 7.0, y), Vector2(cx, y + 7.0), Vector2(cx - 7.0, y)])
-		draw_colored_polygon(d, accent)
-		y += 26.0
-		_text(f, x, y, w, sz.y - m * 1.1, HORIZONTAL_ALIGNMENT_FILL)
-
-	## How far a glyph's ink rises above its baseline (x) and hangs below it (y), per unit of font size.
-	static func _ink_extent(font: Font, ch: String) -> Vector2:
-		var rids := font.get_rids()
-		if rids.is_empty() or ch.is_empty():
-			return Vector2.ZERO
-		var ts := TextServerManager.get_primary_interface()
-		var gi := ts.font_get_glyph_index(rids[0], 100, ch.unicode_at(0), 0)
-		var pts: PackedVector3Array = ts.font_get_glyph_contours(rids[0], 100, gi).get("points", PackedVector3Array())
-		var lo := 0.0
-		var hi := 0.0
-		for p in pts:
-			lo = minf(lo, p.y)
-			hi = maxf(hi, p.y)
-		return Vector2(-lo, hi) / 100.0
-
-	## A heading to the left over a rule, the text opening on a drop capital, the keywords at the foot.
-	func _drop(f: Dictionary) -> void:
-		var sz: Vector2 = f["sz"]
-		var m := float(f["m"])
-		var face: Font = f["face"]
-		var italic: Font = f["italic"]
-		var book: Font = f["book"]
-		var ink: Color = f["ink"]
-		var accent: Color = f["accent"]
-		CardFaces._box(self, Rect2(Vector2(m * 0.4, m * 0.4), sz - Vector2(m * 0.8, m * 0.8)), ink, 2.0, false, 1.0)
-		var x := m
-		var w := sz.x - 2.0 * m
-		var y := m * 1.2
-		var num := String(card.get("numeral", ""))
-		var name := String(card.get("name", ""))
-		if not num.is_empty():
-			draw_string(italic, Vector2(x, y + 24.0), num, HORIZONTAL_ALIGNMENT_LEFT, w, 28, accent)
-			y += 34.0
-		var ns := CardFaces._fit(face, name, 50, w)
-		y += face.get_ascent(ns)
-		draw_string(face, Vector2(x, y), name, HORIZONTAL_ALIGNMENT_LEFT, w, ns, ink)
-		y += face.get_descent(ns) + 12.0
-		draw_line(Vector2(x, y), Vector2(x + w, y), accent, 3.0, true)
-		draw_line(Vector2(x, y + 6.0), Vector2(x + w * 0.6, y + 6.0), accent, 1.0, true)
-		y += 22.0
-		if bool(f["rev"]):
-			draw_string(italic, Vector2(x, y + 24.0), "Reversed", HORIZONTAL_ALIGNMENT_LEFT, w, 26, accent)
-			y += 40.0
-		# the keywords at the foot, the text above them
-		var kw: PackedStringArray = f["kw"]
-		var foot := sz.y - m * 1.1
-		if not kw.is_empty():
-			var line := ", ".join(kw)
-			var ks := CardFaces._fit(italic, line, 28, w)
-			draw_string(italic, Vector2(x, foot), line, HORIZONTAL_ALIGNMENT_LEFT, w, ks, accent)
-			foot -= ks + 18.0
-			draw_line(Vector2(x, foot + 4.0), Vector2(x + w * 0.3, foot + 4.0), accent, 1.0, true)
-			foot -= 10.0
-		var text := String(f["text"]).strip_edges()
-		var cap := text.substr(0, 1)
-		var rest := text.substr(1)
-		var size := 38
-		var lines := 3
-		while size > 18:
-			var hh := book.get_multiline_string_size(rest, HORIZONTAL_ALIGNMENT_LEFT, w - size * 3.0, size).y
-			if hh <= foot - y:
-				break
-			size -= 1
-		# The capital stands as tall as the three lines beside it
-		var cs := int(book.get_height(size) * 3.3)
-		var base := y + book.get_height(size) * 2.0 + book.get_ascent(size)
-		# A capital that hangs below its baseline (J, Q) must not reach the fourth line: it is raised
-		# by the overhang past the room under the third line and shrunk so its top stays put.
-		var ext := _ink_extent(face, cap)
-		if ext.y > 0.0:
-			var room := maxf(book.get_height(size) - size * 0.75 - 2.0, 0.0)
-			if ext.y * cs > room:
-				var scaled := (ext.x * cs + room) / (ext.x + ext.y)
-				base -= ext.y * scaled - room
-				cs = int(scaled)
-		var cw := face.get_string_size(cap, HORIZONTAL_ALIGNMENT_LEFT, -1, cs).x + 12.0
-		draw_string(face, Vector2(x, base), cap, HORIZONTAL_ALIGNMENT_LEFT, -1, cs, accent)
-		# the first lines run beside the capital, the rest under it
-		var lh := book.get_height(size)
-		var words := rest.split(" ", false)
-		var beside := PackedStringArray()
-		var i := 0
-		var yy := y + book.get_ascent(size)
-		for l in lines:
-			var row := PackedStringArray()
-			while i < words.size() \
-				and book.get_string_size(" ".join(row + PackedStringArray([words[i]])), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x \
-				<= w - cw:
-				row.append(words[i])
-				i += 1
-			draw_string(book, Vector2(x + cw, yy), " ".join(row), HORIZONTAL_ALIGNMENT_LEFT, w - cw, size, ink)
-			yy += lh
-		var tail := " ".join(words.slice(i))
-		if not tail.is_empty():
-			draw_multiline_string(book, Vector2(x, yy), tail, HORIZONTAL_ALIGNMENT_LEFT, w, size, -1, ink)
-
-	## The name out of a band of the accent across the top, the keywords under it, the text centered.
-	func _banner(f: Dictionary) -> void:
-		var sz: Vector2 = f["sz"]
-		var m := float(f["m"])
-		var face: Font = f["face"]
-		var italic: Font = f["italic"]
-		var ink: Color = f["ink"]
-		var accent: Color = f["accent"]
-		var paper: Color = f["paper"]
-		var x := m
-		var w := sz.x - 2.0 * m
-		var band := Rect2(Vector2(m * 0.5, m * 0.6), Vector2(sz.x - m, 112.0))
-		CardFaces._box(self, band, accent, 6.0)
-		var on := TableLook.legible_ink(paper, accent)
-		var num := String(card.get("numeral", ""))
-		var name := String(card.get("name", ""))
-		var ns := CardFaces._fit(face, name, 50, w)
-		var ny := band.get_center().y + (face.get_ascent(ns) - face.get_descent(ns)) * 0.5 + (10.0 if not num.is_empty() else 0.0)
-		draw_string(face, Vector2(x, ny), name, HORIZONTAL_ALIGNMENT_CENTER, w, ns, on)
-		if not num.is_empty():
-			draw_string(italic, Vector2(x, band.position.y + 30.0), num, HORIZONTAL_ALIGNMENT_CENTER, w, 24, on)
-		CardFaces._box(self, Rect2(Vector2(m * 0.5, m * 0.6), sz - Vector2(m, m * 1.2)), accent, 6.0, false, 2.0)
-		var y := band.end.y + 44.0
-		if bool(f["rev"]):
-			draw_string(italic, Vector2(x, y), "Reversed", HORIZONTAL_ALIGNMENT_CENTER, w, 28, accent)
-			y += 36.0
-		var kw: PackedStringArray = f["kw"]
-		if not kw.is_empty():
-			var line := " ~ ".join(kw)
-			var ks := CardFaces._fit(italic, line, 30, w)
-			draw_string(italic, Vector2(x, y), line, HORIZONTAL_ALIGNMENT_CENTER, w, ks, ink.lerp(paper, 0.15))
-			y += 22.0
-		draw_colored_polygon(CardFaces.star(Vector2(sz.x * 0.5, y + 8.0), 9.0, 3.0, 4), accent)
-		y += 32.0
-		_text(f, x, y, w, sz.y - m * 1.1, HORIZONTAL_ALIGNMENT_CENTER)
-
-	## The name and numeral on one line over a heavy rule, the keywords listed, then the text, ragged.
-	func _ledger(f: Dictionary) -> void:
-		var sz: Vector2 = f["sz"]
-		var m := float(f["m"])
-		var face: Font = f["face"]
-		var italic: Font = f["italic"]
-		var ink: Color = f["ink"]
-		var accent: Color = f["accent"]
-		var x := m * 0.9
-		var w := sz.x - 1.8 * m
-		var y := m * 1.1
-		var num := String(card.get("numeral", ""))
-		var name := String(card.get("name", ""))
-		var nw := face.get_string_size(num, HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x + 16.0 if not num.is_empty() else 0.0
-		var ns := CardFaces._fit(face, name, 46, w - nw)
-		y += face.get_ascent(ns)
-		draw_string(face, Vector2(x, y), name, HORIZONTAL_ALIGNMENT_LEFT, w - nw, ns, ink)
-		if not num.is_empty():
-			draw_string(face, Vector2(x, y), num, HORIZONTAL_ALIGNMENT_RIGHT, w, 40, accent)
-		y += face.get_descent(ns) + 10.0
-		draw_rect(Rect2(Vector2(x, y), Vector2(w, 5.0)), ink)
-		y += 30.0
-		if bool(f["rev"]):
-			y += 14.0
-			draw_string(italic, Vector2(x, y), "Reversed", HORIZONTAL_ALIGNMENT_LEFT, w, 26, accent)
-			y += 34.0
-		# the keywords in two columns, filled down the left one first
-		var kw: PackedStringArray = f["kw"]
-		var shown := kw.slice(0, 6)
-		if shown.size() % 2 == 1 and shown.size() > 1:
-			shown = shown.slice(0, shown.size() - 1)  # two columns stay even
-		var rows := (shown.size() + 1) / 2
-		var cw := w * 0.5
-		var row_end := y
-		for i in shown.size():
-			var col := i / rows
-			var kx := x + cw * col
-			var ky := y + float(i % rows) * 36.0
-			var ks := CardFaces._fit(italic, String(shown[i]), 28, cw - 30.0)
-			draw_circle(Vector2(kx + 6.0, ky - ks * 0.3), 4.0, accent)
-			draw_string(italic, Vector2(kx + 22.0, ky), String(shown[i]), HORIZONTAL_ALIGNMENT_LEFT, cw - 30.0, ks, ink)
-			row_end = maxf(row_end, ky + 8.0)
-		y = row_end
-		y += 6.0
-		draw_line(Vector2(x, y), Vector2(x + w, y), accent, 1.0, true)
-		y += 18.0
-		_text(f, x, y, w, sz.y - m * 0.9, HORIZONTAL_ALIGNMENT_LEFT)
-
-	## The entry's text from [param top] down to [param bottom], as large as fits.
-	func _text(f: Dictionary, x: float, top: float, w: float, bottom: float, align: HorizontalAlignment) -> void:
-		var book: Font = f["book"]
-		var text := String(f["text"])
-		var room := bottom - top
-		var size := 38
-		while size > 18:
-			var h := book.get_multiline_string_size(text, align, w, size).y
-			if h <= room:
-				break
-			size -= 1
-		# justified, except the paragraph's last line - stretched, it read "others   or   oneself."
-		draw_multiline_string(book, Vector2(x, top + book.get_ascent(size)), text, align, w, size, -1, f["ink"],
-			TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND,
-			TextServer.JUSTIFICATION_KASHIDA | TextServer.JUSTIFICATION_WORD_BOUND
-			| TextServer.JUSTIFICATION_SKIP_LAST_LINE | TextServer.JUSTIFICATION_DO_NOT_SKIP_SINGLE_LINE)
+		var say := CardFaces.said(card)
+		say["text"] = say["over"] if not String(say["over"]).strip_edges().is_empty() else "The booklet is silent on this card."
+		var column := TypeColumn.of(String(look.get("page", "classic")))
+		TypeColumn.draw(self, column if not column.is_empty() else TypeColumn.of("classic"), Rect2(Vector2.ZERO, sz), say,
+			CardFaces.faces_of(look), {"ink": ink, "accent": accent, "pale": ink.lerp(paper, 0.13), "on_accent": TableLook.legible_ink(paper, accent)})

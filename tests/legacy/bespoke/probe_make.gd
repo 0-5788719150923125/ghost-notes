@@ -29,7 +29,7 @@ static func keep(path: String, beside := false) -> Dictionary:
 	return PropMakes.chosen({"kept": String(ThingLibrary.read(String(thing["name"])).get("name", thing["name"]))})
 
 
-## A probe's `k=v,k=v` (`--top`, the desk itself as the Props card sets it, [DeskMake]) as the fields it sets: numbers read as
+## A probe's `k=v,k=v` (`--top`, the desk itself as the Props card sets it, data/forms/desk.json) as the fields it sets: numbers read as
 ## numbers, the rest as words.
 static func fields_of(said: String) -> Dictionary:
 	var out := {}

@@ -1,4 +1,4 @@
-{"engraving": {"at": [2.40931224822998, 0.100000001490116, 7.1126914024353], "cap": 0.42, "wide": 2.77199031829834},
+{
 	"line": "A flat, polished steel tag cut in the shape of a dog's bone, a V of two straight struts at the middle of its edge cast with it and a long fine chain through it - dropped beside it in a heap, its clasp along it.",
 	"materials": {"chain": {"color": "#cdcfd2", "kind": "metal", "polish": 0.85},
 		"tag": {"color": "#d2d4d7", "kind": "metal", "polish": 0.928697764873505, "wear": 0.0}}, "name": "a dog tag",
@@ -56,4 +56,6 @@
 					[-2.24040985107422, -1.79112911224365], [-0.06, -0.850249767303467]], "shape": "strand", "thickness": 0.15},
 			{"at": [2.40931224822998, 0.0, 7.1126914024353], "material": "chain",
 				"path": [[0.138431519269943, 0.0750000029802322, -8.98687362670898],
-					[-0.272031784057617, 0.0750000029802322, -8.70135688781738]], "radius": 0.0900000035762787, "shape": "tube"}]}}
+					[-0.272031784057617, 0.0750000029802322, -8.70135688781738]], "radius": 0.0900000035762787, "shape": "tube"},
+			{"at": [2.40931224822998, 0.12, 7.1126914024353], "caps": true, "fill": 1.0, "hand": "print", "ink": "#33363b",
+				"material": "tag", "name": "name", "shape": "face", "size": [2.77, 1.2], "tall": 0.42, "turn": [-90, 0, 0]}]}}

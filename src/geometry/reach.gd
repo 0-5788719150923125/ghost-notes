@@ -24,14 +24,28 @@ static func solved(joints: Array, tip: Vector3, to: Vector3, start: PackedFloat3
 
 
 ## The values of a chain whose first joints are already posed at [param held], the ones past them turned so [param tip] is as
-## near [param to] as they bring it: a wrist past an arm. Those past [param held] start at nought.
+## near [param to] as they bring it: a wrist past an arm. The first past [param held] is tried from each quarter of its turn
+## until one brings the tip within [constant NEAR] (a joint can stop at the end of its range facing the wrong way), the rest from
+## nought; the nearest is kept.
 static func turned(joints: Array, tip: Vector3, to: Vector3, held: PackedFloat32Array, passes := 32) -> PackedFloat32Array:
 	var still := joints.duplicate()
 	var start := held.duplicate()
 	start.resize(joints.size())
 	for i in held.size():
 		still[i] = (joints[i] as Dictionary).merged({"range": Vector2(held[i], held[i])}, true)
-	return _bent(still, tip, to, start, passes)
+	var best := PackedFloat32Array()
+	var off := INF
+	for quarter: float in [0.0, 90.0, -90.0, 180.0]:
+		if held.size() < joints.size() and not bool(joints[held.size()]["slide"]):
+			start[held.size()] = quarter
+		var values := _bent(still, tip, to, start, passes)
+		var miss := (_frames(still, values)[joints.size()] * tip).distance_to(to)
+		if miss < off:
+			off = miss
+			best = values
+		if off <= NEAR:
+			break
+	return best
 
 
 ## Each joint's place posed at [param values], then the tip's: the chain as a line.

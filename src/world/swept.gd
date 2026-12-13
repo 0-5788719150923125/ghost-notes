@@ -1,0 +1,479 @@
+extends RefCounted
+class_name Swept
+
+## Swept - what a sweep paints on a round scope over show time: a contact tracked between places, its earlier paints fading behind it, what
+## drifts across now and then or as it is called, and the clutter that comes up as the gain is turned up: a radar, a sonar, a weather
+## scope. What kind is a row ([constant SCHEMA], `data/sweeps/`). Whoever has the scope hands it the contact's [Leg]s, the [Turn]s of its
+## gain, the [Crossing]s called and what is [Overhead]; [method at] is the scope at any moment, worked from those alone.
+##
+## On the scope the middle is nought, its edge 1, north up.
+##
+## Pure. Test: tests/world/swept_unit.gd.
+
+const SCHEMA := {"type": "record", "fields": {
+	"label": {"type": "text", "required": true, "blurb": "What it is."},
+	"blurb": {"type": "text", "required": true, "blurb": "What it shows, in a sentence."},
+	"sweep": {"type": "seconds", "default": 2.5, "blurb": "Seconds the sweep takes to go round once."},
+	"trail": {"type": "whole", "default": 6, "blurb": "How many of a contact's earlier paints fade behind it."},
+	"paint_jitter": {"type": "number", "default": 0.006, "blurb": "How far off where it is each paint lands, give or take (the scope's radius 1)."},
+	"cross_secs": {"type": "seconds", "default": 70.0, "blurb": "Seconds one crossing takes to drift from edge to edge."},
+	"cross_every": {"type": "seconds", "default": 900.0, "blurb": "Seconds between those that cross of their own accord (one somewhere in each stretch this long)."},
+	"cross_in": {"type": "seconds", "default": 0.4, "blurb": "Seconds after one is called it comes over the scope's edge."},
+	"cross_off": {"type": "number", "default": 0.45, "blurb": "How far off the middle the line of one called may pass (the scope's radius 1), so it comes well in."},
+	"track_pace": {"type": "number", "default": 0.018, "blurb": "How far a contact goes on the scope a second of a way given no numbers (its radius 1)."},
+	"walk_word": {"type": "seconds", "default": 0.42, "blurb": "Seconds of travel each word said on the way gives a place with no numbers."},
+	"step_least": {"type": "number", "default": 0.05, "blurb": "The shortest step between two places with no numbers (the scope's radius 1)."},
+	"step_most": {"type": "number", "default": 0.4, "blurb": "The longest step between two places with no numbers (the scope's radius 1)."},
+	"step_bare": {"type": "number", "default": 0.13, "blurb": "The step to a place with no numbers reached with no words on the way."},
+	"step_off": {"type": "number", "default": 0.04, "blurb": "How far a place's words after a comma put it off the place its head names."},
+	"turn_most": {"type": "number", "default": 0.7, "blurb": "How sharply a track laid out from words turns at each place, at most (radians)."},
+	"track_edge": {"type": "number", "default": 0.82, "blurb": "How far out a track laid out from words may reach (the scope's radius 1): made smaller to fit."},
+	"clutter_most": {"type": "whole", "default": 40, "blurb": "The most clutter blips the scope paints, with the gain at its most."},
+	"clutter_curve": {"type": "number", "default": 1.25, "blurb": "How sharply the clutter grows as the knob is turned up past its rest."},
+	"clutter_room": {"type": "vec2", "default": [0.4, 0.18], "blurb": "The room the clutter stands in round the contact, its width and depth (the scope's radius 1)."},
+	"clutter_near": {"type": "number", "default": 0.022, "blurb": "How near the contact the nearest blip of clutter may stand."},
+	"clutter_moving": {"type": "whole", "default": 4, "blurb": "One blip in this many drifts as the rounds go by."},
+	"clutter_drift": {"type": "number", "default": 0.012, "blurb": "How far a drifting blip wanders."},
+	"clutter_fade": {"type": "seconds", "default": 4.0, "blurb": "Seconds a blip the knob no longer reaches takes to fade."},
+	"clutter_jitter": {"type": "number", "default": 0.004, "blurb": "How far off where it stands each round paints a blip, give or take."},
+	"own_gain": {"type": "whole", "default": 9, "blurb": "From this gain the scope paints what stands at its own middle too, faint and unnamed."},
+	"own_at": {"type": "vec2", "default": [0.0, 0.04], "blurb": "Where that blip is, just off the middle."},
+	"gain_rest": {"type": "whole", "default": 3, "blurb": "Where the gain knob stands at the start: at or under it, no clutter."},
+	"gain_most": {"type": "whole", "default": 10, "blurb": "The knob's highest step: every blip of clutter painted."}}}
+
+
+## A stretch of the contact's track: to `place`, from one spot to another, leaving at `t0` and coming there at `t1`, its ring
+## `rings` seconds long; `i` whoever laid it knows it by.
+class Leg extends RefCounted:
+	var i := 0
+	var place := ""
+	var from := Vector2.ZERO
+	var to := Vector2.ZERO
+	var t0 := INF
+	var t1 := INF
+	var rings := 0.0
+
+
+## The gain turned from a step to another: reached for at `t`, turning from `begins` for `secs`.
+class Turn extends RefCounted:
+	var i := 0
+	var t := 0.0
+	var begins := 0.0
+	var secs := 0.0
+	var from := 0
+	var to := 0
+
+
+## Something called to cross the scope, at `t`; `i` draws its line.
+class Crossing extends RefCounted:
+	var i := 0
+	var t := 0.0
+
+
+## Something passing overhead from `t0` to `t1`, nearest `closest` seconds in.
+class Overhead extends RefCounted:
+	var t0 := 0.0
+	var t1 := 0.0
+	var closest := 1.0
+
+
+var row: Dictionary
+## Draws the clutter and what crosses of its own accord ([method reseed]).
+var seed := 1
+var rings := 4.0
+var legs: Array[Leg] = []
+var turns: Array[Turn] = []
+var crossings: Array[Crossing] = []
+var overhead: Array[Overhead] = []
+var _stands: Array = []          # where the clutter stands ([method clutter_of])
+var _sweep := 0.0
+var _trail := 0
+var _paint_jitter := 0.0
+var _cross_secs := 0.0
+var _cross_every := 0.0
+var _cross_in := 0.0
+var _cross_off := 0.0
+var _clutter_most := 0
+var _clutter_curve := 0.0
+var _clutter_moving := 0
+var _clutter_drift := 0.0
+var _clutter_fade := 0.0
+var _clutter_jitter := 0.0
+var _own_gain := 0
+var _own_at := Vector2.ZERO
+var _gain_rest := 0
+var _gain_most := 0
+
+
+func _init(of_row: Dictionary) -> void:
+	row = Schema.filled(of_row, SCHEMA)
+	_sweep = float(row["sweep"])
+	_trail = int(row["trail"])
+	_paint_jitter = float(row["paint_jitter"])
+	_cross_secs = float(row["cross_secs"])
+	_cross_every = float(row["cross_every"])
+	_cross_in = float(row["cross_in"])
+	_cross_off = float(row["cross_off"])
+	_clutter_most = int(row["clutter_most"])
+	_clutter_curve = float(row["clutter_curve"])
+	_clutter_moving = int(row["clutter_moving"])
+	_clutter_drift = float(row["clutter_drift"])
+	_clutter_fade = float(row["clutter_fade"])
+	_clutter_jitter = float(row["clutter_jitter"])
+	_own_gain = int(row["own_gain"])
+	_own_at = _pair("own_at")
+	_gain_rest = int(row["gain_rest"])
+	_gain_most = int(row["gain_most"])
+	reseed(1)
+
+
+func _pair(key: String) -> Vector2:
+	return Vector2(float(row[key][0]), float(row[key][1]))
+
+
+## Its clutter and what crosses of its own accord drawn by number [param by], never when anything happens.
+func reseed(by: int) -> void:
+	seed = by
+	_stands = clutter_of(by)
+
+
+## Where the contact is on the scope at [param t] - between two places on a leg, eased - or Vector2(INF, INF) before it is found.
+func target_at(t: float) -> Vector2:
+	var at := Vector2(INF, INF)
+	for leg in legs:
+		if leg.t0 > t:
+			break
+		if t >= leg.t1:
+			at = leg.to
+			continue
+		var u := clampf((t - leg.t0) / maxf(leg.t1 - leg.t0, 0.001), 0.0, 1.0)
+		return leg.from.lerp(leg.to, u * u * (3.0 - 2.0 * u))
+	return at
+
+
+## When the sweep passes the contact between [param t0] and [param t1]: once a round, where it is as the sweep comes round.
+func passes(t0: float, t1: float) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	if t1 == INF or t0 == INF:
+		return out
+	var sweep := float(row["sweep"])
+	for n in range(int(floor(t0 / sweep)), int(ceil(t1 / sweep)) + 1):
+		var p := target_at(float(n) * sweep)
+		if p.x == INF:
+			p = target_at(float(n + 1) * sweep)
+		if p.x == INF:
+			continue
+		var swept := (float(n) + fposmod(p.angle() + PI * 0.5, TAU) / TAU) * sweep
+		if swept >= t0 and swept <= t1 and target_at(swept).x < INF:
+			out.append(swept)
+	return out
+
+
+## The sweep's angle at [param t] (radians, the scope's top -PI/2).
+func sweep_at(t: float) -> float:
+	return fposmod(t / _sweep, 1.0) * TAU - PI * 0.5
+
+
+## The scope at [param t]: the sweep's clock and angle (`t`, `sweep`); the contact as the sweep paints it (where it was as it was last
+## passed, the paints before it fading behind, a step apart where it is moving), with the place it last came to and its ring (`blip`,
+## `ping`, `ping_len`, `trail`); what crosses (`planes`, each `{at, heading}`); the range `rings`; with the gain past its rest, the
+## `clutter` round it ([method clutter_at]).
+func at(t: float) -> Dictionary:
+	var sweep_secs := _sweep
+	var trail_n := _trail
+	var jitter := _paint_jitter
+	var called: Array = []
+	for c in crossings:
+		if c.t <= t:
+			var mark := crossing_at(c, t)
+			if not mark.is_empty():
+				called.append(mark)
+	var st := {"t": t}
+	var sweep := sweep_at(t)
+	var now := target_at(t)
+	if now.x < INF:
+		var swept := t - fposmod(sweep - now.angle(), TAU) / TAU * sweep_secs
+		var then := target_at(swept)
+		if then.x < INF:
+			swept = t - fposmod(sweep - then.angle(), TAU) / TAU * sweep_secs
+		var paints: Array = []
+		for k in trail_n + 1:
+			var tk := swept - float(k) * sweep_secs
+			var pk := target_at(tk)
+			if pk.x == INF:
+				break
+			var n := int(floor(tk / sweep_secs))
+			pk += Vector2(_unit(seed + 43, n) - 0.5, _unit(seed + 47, n) - 0.5) * 2.0 * jitter
+			paints.append(pk)
+		var came: Leg = null
+		for leg in legs:
+			if leg.t1 <= t:
+				came = leg
+		if not paints.is_empty() and came != null:
+			st["blip"] = {"at": paints[0], "label": came.place.to_upper(), "since": t - came.t1}
+			st["ping"] = t - came.t1
+			st["ping_len"] = came.rings
+			var trail: Array = []
+			for k in range(1, paints.size()):
+				trail.append({"at": paints[k], "age": float(k), "fade": 1.0 - float(k) / float(trail_n + 1)})
+			st["trail"] = trail
+	var planes: Array = []
+	var pass_secs := _cross_secs
+	var every := _cross_every
+	var k0 := int(floor((t - pass_secs) / every))
+	for k in range(maxi(k0, 0), int(floor(t / every)) + 1):
+		var start := float(k) * every + _unit(seed + 31, k) * every * 0.5
+		var u := (t - start) / pass_secs
+		if u < 0.0 or u > 1.0:
+			continue
+		var ang := _unit(seed + 37, k) * TAU
+		var off := (_unit(seed + 41, k) - 0.5) * 1.2
+		var d := Vector2.from_angle(ang)
+		planes.append({"at": d * lerpf(-1.05, 1.05, u) + d.orthogonal() * off, "heading": ang})
+	for o in overhead:
+		if t >= o.t0 and t < o.t1:
+			# overhead as it is heard nearest; on past the scope's edge while its tail is heard
+			var u := (t - o.t0) / (2.0 * o.closest)
+			planes.append({"at": Vector2(lerpf(-1.0, 1.0, u), 0.06), "heading": 0.0})
+	planes.append_array(called)
+	st["planes"] = planes
+	st["rings"] = roundi(rings)
+	var clutter := clutter_at(t)
+	if not clutter.is_empty():
+		st["clutter"] = clutter
+	var shown := snappedf(t, 1.0 / 30.0)
+	st["t"] = shown
+	st["sweep"] = sweep_at(shown)
+	return st
+
+
+## The gain knob at [param t]: where it stands (`gain_rest` when the show begins), turned steadily from step to step while a
+## `gain` act turns it.
+func gain_at(t: float) -> float:
+	var level := float(row["gain_rest"])
+	for turn in turns:
+		if turn.t <= t:
+			level = lerpf(float(turn.from), float(turn.to), clampf((t - turn.begins) / maxf(turn.secs, 0.001), 0.0, 1.0))
+	return level
+
+
+## When gain act [param i] turns the knob onto step [param d]: its click.
+static func step_at(turn: Turn, d: int) -> float:
+	if turn.to == turn.from:
+		return turn.begins
+	return turn.begins + turn.secs * float(d - turn.from) / float(turn.to - turn.from)
+
+
+## How many clutter blips the scope paints with its gain at [param level]: none at its rest or under, all `clutter_most` at its
+## most.
+func clutter_n(level: int) -> int:
+	var rest := _gain_rest
+	var u := clampf(float(level - rest) / float(maxi(_gain_most - rest, 1)), 0.0, 1.0)
+	return roundi(float(_clutter_most) * pow(u, _clutter_curve))
+
+
+## Where the clutter stands round the contact by number [param by]: offsets on the scope, nearest first (the rooms of one building
+## turned its own way, the contact in it off its middle), so each step the knob is turned up paints the next nearest. The same every
+## time.
+func clutter_of(by: int) -> Array:
+	var building := _pair("clutter_room")
+	var nearest := float(row["clutter_near"])
+	var turn := _unit(by + 51, 0) * PI
+	var off := (Vector2(_unit(by + 53, 0), _unit(by + 53, 1)) - Vector2(0.5, 0.5)) * building * 0.6
+	var out: Array = []
+	for k in int(row["clutter_most"]):
+		var p := (Vector2(_unit(by + 55, k), _unit(by + 57, k)) - Vector2(0.5, 0.5)) * building
+		var at := (p + off).rotated(turn)
+		if at.length() < nearest:
+			at = (at if at.length() > 1e-4 else Vector2.RIGHT).normalized() * nearest
+		out.append(at)
+	out.sort_custom(func(x: Vector2, y: Vector2) -> bool: return x.length() < y.length())
+	return out
+
+
+## Where called crossing [param c] is at [param t], `{at, heading}` as the ones passing now and then: on a line across the scope drawn
+## from the seed, on its edge `cross_in` after the call, at the pace they cross; {} once it is gone.
+func crossing_at(c: Crossing, t: float) -> Dictionary:
+	var off_most := _cross_off
+	var ang := _unit(seed + 43, c.i) * TAU
+	var off := (_unit(seed + 47, c.i) * 2.0 - 1.0) * off_most
+	var d := Vector2.from_angle(ang)
+	# along its line, the glass's edge is where its distance from the middle comes to 1
+	var edge := -sqrt(1.0 - off * off)
+	var u := (edge + 1.05) / 2.1 + (t - c.t - _cross_in) / _cross_secs
+	if u > 1.0:
+		return {}
+	return {"at": d * lerpf(-1.05, 1.05, u) + d.orthogonal() * off, "heading": ang}
+
+
+## The clutter on the scope at [param t]: `[{at, fade, own?}]` - each blip the gain reaches, round where the contact was when the knob
+## was turned up past its rest, and from `own_gain` what stands at the scope's own middle (`own: true`); each painted once the sweep
+## has passed it since the knob reached it and a little off where it was each round (the few that move drift); a blip the knob no
+## longer reaches fades over a sweep or two and is never painted again.
+func clutter_at(t: float) -> Array:
+	const OWN := -1                      # its own middle's key among the blips
+	var own_gain := _own_gain
+	var on := {}                         # a blip -> when the knob reached it
+	var off := {}                        # ...and when it no longer did
+	var mid := Vector2.ZERO
+	var n := 0
+	var own_on := false                  # that painted at the knob's last step
+	for turn in turns:
+		if turn.t > t:
+			continue
+		var from := turn.from
+		var to := turn.to
+		if n == 0 and clutter_n(to) > 0:
+			var here := target_at(turn.t)
+			mid = here if here.x < INF else Vector2.ZERO
+		var d := from
+		while d != to:
+			d += signi(to - from)
+			var at := step_at(turn, d)
+			if at > t:
+				break
+			var m := clutter_n(d)
+			for k in range(n, m):
+				on[k] = at
+				off.erase(k)
+			for k in range(m, n):
+				off[k] = at
+			n = m
+			if (d >= own_gain) != own_on:
+				own_on = d >= own_gain
+				if own_on:
+					on[OWN] = at
+					off.erase(OWN)
+				else:
+					off[OWN] = at
+	var out: Array = []
+	var sweep_secs := _sweep
+	var sweep := sweep_at(t)
+	var most := _clutter_most
+	var moving := _clutter_moving
+	var drift := _clutter_drift
+	var fade_secs := _clutter_fade
+	var jitter := _clutter_jitter
+	var own_at := _own_at
+	for key: Variant in on:
+		var k := int(key)
+		var fade := 1.0 - clampf((t - float(off[k])) / fade_secs, 0.0, 1.0) if off.has(k) else 1.0
+		if fade <= 0.0:
+			continue
+		var at: Vector2 = own_at if k == OWN else mid + (_stands[k] as Vector2)
+		if k % moving == 1:
+			var w := TAU / lerpf(50.0, 110.0, _unit(seed + 63, k))
+			at += Vector2(sin(t * w + _unit(seed + 65, k) * TAU), sin(t * w * 0.7 + _unit(seed + 67, k) * TAU)) * drift
+		var swept := t - fposmod(sweep - at.angle(), TAU) / TAU * sweep_secs
+		if swept < float(on[k]):
+			continue
+		var rnd := int(floor(swept / sweep_secs)) * most + maxi(k, 0)
+		var s := seed + (73 if k == OWN else 69)
+		at += (Vector2(_unit(s, rnd), _unit(s + 2, rnd)) - Vector2(0.5, 0.5)) * 2.0 * jitter
+		var blip := {"at": at, "fade": fade}
+		if k == OWN:
+			blip["own"] = true
+		out.append(blip)
+	return out
+
+
+## Where each ping's place is on the scope (its middle nought, its edge 1), from the acts alone - [param stops] `[{place, words,
+## bearing?, range?}]` in order. A place given a bearing and a range is where it is reported: the bearing clockwise from the
+## scope's top, the range in [param of_rings] range rings out from the middle ([method scope_at]); named again bare, it is that same
+## spot, and one whose head (before a comma) was placed is a little off it. A place given no numbers is laid out from the words:
+## the first its own spot ([method place_on_scope]); each after it a step on from the last, as long as the walk its words give it
+## (`track_pace` a second, `walk_word` seconds a word; `step_bare` with none),
+## turning at most `turn_most` from the way it was going (a compass word sets the way: north is up). A track with no numbers at
+## all is then centered on the scope, made smaller only if it would run off it. Nothing is to scale.
+func track_of(stops: Array, of_rings := 4.0) -> Array:
+	var out: Array = []
+	var seen := {}
+	var way := 0.0
+	var fixed := false
+	for k in stops.size():
+		var stop: Dictionary = stops[k]
+		var place := String(stop["place"]).strip_edges()
+		var key := place.to_lower()
+		var head := key.get_slice(",", 0).strip_edges()
+		var rng := float(stop.get("range", INF))
+		var at: Vector2
+		if rng < INF:
+			at = scope_at(float(stop.get("bearing", 0.0)), rng, of_rings)
+			fixed = true
+			seen[key] = at
+		elif seen.has(key):
+			at = seen[key]
+		elif key != head and seen.has(head):
+			at = (seen[head] as Vector2) + Vector2.from_angle(_unit(key.hash(), 3) * TAU) * float(row["step_off"])
+		elif out.is_empty():
+			at = place_on_scope(place)
+			way = _unit(key.hash(), 4) * TAU
+		else:
+			var prev: Vector2 = out.back()
+			var words := int(stop.get("words", 0))
+			var step := clampf(float(words) * float(row["walk_word"]) * float(row["track_pace"]),
+				float(row["step_least"]), float(row["step_most"])) if words > 0 else float(row["step_bare"])
+			var compass := compass_of(key)
+			way = compass if not is_nan(compass) else way + (_unit(key.hash(), 5) - 0.5) * 2.0 * float(row["turn_most"])
+			at = prev + Vector2.from_angle(way) * step
+		if not out.is_empty() and ((out.back() as Vector2) - at).length() > 1e-4:
+			way = (at - (out.back() as Vector2)).angle()
+		if not seen.has(key):
+			seen[key] = at
+		if not seen.has(head):
+			seen[head] = at
+		out.append(at)
+	# a track laid out from words alone: its middle at the scope's, made smaller only where it would run off, keeping its shape
+	# and its compass
+	if out.is_empty() or fixed:
+		return out
+	var box := Rect2(out[0], Vector2.ZERO)
+	for p: Variant in out:
+		box = box.expand(p)
+	var mid := box.get_center()
+	var reach := 0.0
+	for p: Variant in out:
+		reach = maxf(reach, ((p as Vector2) - mid).length())
+	var fit := minf(1.0, float(row["track_edge"]) / reach) if reach > 0.0 else 1.0
+	for k in out.size():
+		out[k] = ((out[k] as Vector2) - mid) * fit
+	return out
+
+
+## Where a contact at [param bearing] (degrees clockwise from the scope's top) and [param range] (range rings out from the middle,
+## of [param rings]) is on the scope: its middle nought, its edge 1.
+static func scope_at(bearing: float, range: float, rings: float) -> Vector2:
+	return Vector2.from_angle(deg_to_rad(bearing) - PI * 0.5) * clampf(range / maxf(rings, 1.0), 0.0, 1.0)
+
+
+## The way a compass word in [param words] points on the scope (radians, north up), NAN for none.
+static func compass_of(words: String) -> float:
+	for w in words.to_lower().split(" ", false):
+		match w.strip_edges().trim_suffix(","):
+			"north", "northward", "northbound":
+				return -PI * 0.5
+			"south", "southward", "southbound":
+				return PI * 0.5
+			"east", "eastward", "eastbound":
+				return 0.0
+			"west", "westward", "westbound":
+				return PI
+	return NAN
+
+
+## Where a place is on the scope (its middle nought, its edge 1): from the place's words, the same every time - its first clause
+## the spot, what follows a little off it. Nothing is to scale.
+static func place_on_scope(place: String) -> Vector2:
+	var head := place.get_slice(",", 0).strip_edges().to_lower()
+	var a := _unit(head.hash(), 1) * TAU
+	var r := lerpf(0.22, 0.82, _unit(head.hash(), 2))
+	var at := Vector2.from_angle(a) * r
+	if place.contains(","):
+		var tail := place.get_slice(",", 1).strip_edges().to_lower()
+		at += Vector2.from_angle(_unit(tail.hash(), 3) * TAU) * 0.06
+	return at
+
+
+## A number from 0 to 1 for [param by] and [param k], the same every time.
+static func _unit(by: int, k: int) -> float:
+	return float(absi(hash([by, k])) % 100003) / 100003.0

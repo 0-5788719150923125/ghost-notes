@@ -100,9 +100,9 @@ static func _staging_vars() -> Dictionary:
 ## The printed card's options, each registry's keys with its words (rules/table/producer.md `printed_card`).
 static func _printed_vars() -> Dictionary:
 	var out := {}
-	# ...a written CARD's own choices among them ([constant TableLook.FRAMES] `written`), each with its words
-	for reg: Variant in [["frame_options", TableLook.FRAMES], ["window_options", TableLook.WINDOWS],
-		["ornament_options", TableLook.ORNAMENTS], ["page_options", TableLook.PAGES], ["hand_options", SheetWriting.HANDS],
+	# ...a written CARD's own choices among them ([method TableLook.frames] `written`), each with its words
+	for reg: Variant in [["frame_options", TableLook.frames()], ["window_options", Outlines.SHAPES],
+		["ornament_options", TableLook.ornaments()], ["page_options", TypeColumn.offered("page")], ["hand_options", SheetWriting.HANDS],
 			["ruling_options", TableLook.RULINGS]]:
 		var opts := PackedStringArray()
 		for k: Variant in reg[1]:
@@ -248,9 +248,9 @@ static func producer(title: String, brief: String, seed: int,
 			"uploads_as": uploads_as.strip_edges(),
 		"place": String(d["place"]), "year": int(d["year"]), "hue": int(d["hue"]), "hour": int(d["hour"]),
 			"direction": int(d["direction"]),
-		"frame_styles": ", ".join(frames.keys()), "windows": ", ".join(TableLook.WINDOWS.keys()),
+		"frame_styles": ", ".join(frames.keys()), "windows": ", ".join(Outlines.SHAPES.keys()),
 			"corners": ", ".join(TableLook.CORNERS.keys()),
-		"ornaments": ", ".join(TableLook.ORNAMENTS.keys()), "pages": ", ".join(TableLook.PAGES.keys()),
+		"ornaments": ", ".join(TableLook.ornaments().keys()), "pages": ", ".join(TypeColumn.offered("page").keys()),
 			"faces": ", ".join(faces.keys()),
 		"has_offers": not offers.is_empty(), "offers": offers,
 			"offer_keys": ", ".join(PackedStringArray(offers.map(func(o: Dictionary) -> String: return String(o["thing"]))))}
@@ -265,7 +265,7 @@ static func designer(title: String, brief: String, look: Dictionary, card: Dicti
 		reversals: bool, history: Array = [], text := "booklet", siblings: Array = []) -> Dictionary:
 	var group := String(card.get("group", ""))
 	var on_back := text == "back"
-	# A written card writes its face ([constant TableLook.FRAMES] `written`), in place of an entry printed under a picture
+	# A written card writes its face ([method TableLook.frames] `written`), in place of an entry printed under a picture
 	var written := TableLook.written(look)
 	var on_front := text == "front" and not written
 	var ledger := String(look.get("page", "")) == "ledger"
@@ -667,7 +667,7 @@ static func game_prep(title: String, brief: String, plan: Dictionary, people: Pa
 			earlier.append(line)
 	vars.merge({"premise": String(plan.get("premise", "")), "has_past": not earlier.is_empty(), "past": "; ".join(earlier),
 		"submit_format": Rules.say("table/game_master.prep_format",
-			{"materials": " | ".join(PackedStringArray(Dice.MATERIALS.keys())), "gm": String(vars["gm"])})})
+			{"materials": " | ".join(Substances.names()), "gm": String(vars["gm"])})})
 	return {"system": show_context(title, brief), "prompt": Rules.say("table/game_master.prep", vars)}
 
 
@@ -1146,7 +1146,7 @@ static func _card_now(plan: Dictionary, positions: Array, drawn: Array, k: int, 
 		out["now_boxed"] = true
 	else:
 		out["now_drawn"] = true
-	# A written card has no picture: its writing is what the viewer reads on it ([constant TableLook.FRAMES] `written`)
+	# A written card has no picture: its writing is what the viewer reads on it ([method TableLook.frames] `written`)
 	var written := c.get("writing") is Dictionary
 	if written:
 		out["on_card"] = true
@@ -1518,7 +1518,7 @@ static func card_image(look: Dictionary, card: Dictionary, art: String, target: 
 	var vars := _look_vars(look, target)
 	vars["sent_back"] = Array(sent_back)
 	vars.merge({"name": String(card.get("name", "")), "art": art.strip_edges(), "has_back": has_back, "chain": chain,
-		"chain_many": chain > 1, "window": String(TableLook.WINDOWS.get(CardFaces.window_of(look), "a plain rectangle")),
+		"chain_many": chain > 1, "window": String(Outlines.SHAPES.get(CardFaces.window_of(look), "a plain rectangle")),
 		"borderless": CardFaces.borderless(look), "details": details,
 		"numbered": not String(card.get("numeral", "")).is_empty()}, true)
 	return Rules.say("table/painter.card", vars)
@@ -1548,14 +1548,14 @@ static func back_image(look: Dictionary, target: String, reversed := true, print
 	# the window cuts the back as it cuts a face: a shaped one slices what the painting runs to its edge with
 	var shape := CardFaces.window_of(look)
 	var borderless := CardFaces.borderless(look)
-	var shaped := shape != "rect" and TableLook.WINDOWS.has(shape) and not borderless
+	var shaped := shape != "rect" and Outlines.SHAPES.has(shape) and not borderless
 	# ...and any window cuts it to the card's shape: told how much, its border and corners stay on the card
 	var cut := CardFaces.back_cut(look)
 	var canvas := CardFaces.PAINTED
 	var sides := cut.x > 0
 	var off := cut.x if sides else cut.y
 	vars.merge({"reversed": reversed, "printed": printed, "shaped": shaped,
-		"window": String(TableLook.WINDOWS.get(shape, "a plain rectangle")), "borderless": borderless,
+		"window": String(Outlines.SHAPES.get(shape, "a plain rectangle")), "borderless": borderless,
 		"cut": off > 0 and not shaped, "cut_px": off, "cut_percent": ceili(100.0 * off / (canvas.x if sides else canvas.y)),
 		"cut_where": Rules.say("table/painter.edges_" + ("sides" if sides else "ends")),
 			"whole_where": Rules.say("table/painter.edges_" + ("ends" if sides else "sides")),

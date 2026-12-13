@@ -1,10 +1,10 @@
 extends "res://tests/unit_ok_case.gd"
 
-## cover_plate_unit - a painted cover's plate ([CoverPlate]) and the book shown as the show has it ([BookProps]), with no tree:
+## cover_plate_unit - a painted cover's plate ([Mounted]) and the book shown as the show has it ([BookProps]), with no tree:
 ##
 ## - a picture on a plain ground is laid whole inside its plate, its shape kept, the plate its ground; one painted to its edges
 ##   fills the plate one way and is framed a hair wider than itself; with no picture the plate is hidden (control);
-## - a book's make says the words it is given on its faces for them ([method BookMake.worded]), its stand-ins gone and one given
+## - a book's make says the words it is given on its faces for them ([method FaceWords.worded]), its stand-ins gone and one given
 ##   none saying nothing, the make as written untouched (control);
 ## - laid on a built book ([method BookProps.lay_cover]), the plate lies on the make's `cover` face, facing as it faces, and
 ##   the title stands clear of it; a cover with no picture lays nothing (control).
@@ -17,13 +17,13 @@ func _init() -> void:
 	var img := Image.create(200, 300, false, Image.FORMAT_RGB8)
 	img.fill(Color(0.9, 0.85, 0.7))
 	var tex := ImageTexture.create_from_image(img)
-	var plain := BoundBookPart.CoverPicture.new()
+	var plain := Mounted.Seen.new()
 	plain.plain = true
 	plain.ground = Color(0.9, 0.85, 0.7)
 	plain.subject = Rect2(0.3, 0.2, 0.4, 0.6)
-	var painted := BoundBookPart.CoverPicture.new()
+	var painted := Mounted.Seen.new()
 	var size := Vector2(0.8, 0.76)
-	var plate := CoverPlate.new()
+	var plate := Mounted.new(Data.read("mounts", "painted_cover"))
 	plate.lay(size, tex, plain, 0.84, 1.0, Vector2.ZERO, 0.0003)
 	var pic := plate.picture_now()
 	var under := plate.under_now()
@@ -38,7 +38,7 @@ func _init() -> void:
 	ps = pic["size"]
 	_ok(absf(ps.y - size.y) < 1e-5 and absf((pic["at"] as Vector3).x - (size.x - ps.x) * 0.5) < 1e-5
 		and (under["size"] as Vector2).x > ps.x and (under["size"] as Vector2).x < ps.x * 1.05
-		and (under["color"] as Color).is_equal_approx(CoverPlate.FRAME),
+		and (under["color"] as Color).is_equal_approx(Color.html(String(Data.read("mounts", "painted_cover")["frame"]))),
 		"one painted to its edges fills its plate one way, moved where it is asked, framed a hair wider (%s, frame %s)"
 			% [ps, under["size"]])
 	plate.lay(size, null, painted, 0.84, 1.0, Vector2.ZERO, 0.0003)
@@ -46,7 +46,7 @@ func _init() -> void:
 	plate.free()
 	# a make saying its words
 	var own := PropMakes.own_of("bound_book")
-	var said := BookMake.worded(own["thing"], {"title": "Cut It Out", "author": "A. Writer"})
+	var said := FaceWords.worded(own["thing"], {"title": "Cut It Out", "author": "A. Writer"}, BookProps.WORDS)
 	var texts := {}
 	for p: Variant in said["parts"]:
 		if String((p as Dictionary).get("shape", "")) == "face":
@@ -66,9 +66,9 @@ func _init() -> void:
 	_ok((b["node"] as Node).get_child_count() == before, "control: a cover with no picture lays nothing")
 	cover["picture"] = tex
 	BookProps.lay_cover(b, cover)
-	var laid: CoverPlate = null
+	var laid: Mounted = null
 	for c in (b["node"] as Node).get_children():
-		if c is CoverPlate:
+		if c is Mounted:
 			laid = c
 	var rig := PropRig.new(b)
 	var face := rig.face_xf("cover")

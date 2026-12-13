@@ -13,7 +13,7 @@ class_name DiceBake
 ##
 ## What does not count is thrown again: a die that leans on something, leaves the table, leaves the picture, or takes too long to
 ## stop. Which number it shows is not this file's: it comes to rest on a face, and the die's printing is turned onto that face
-## ([method Dice.turn_for]), so whatever a throw lands on, it reads what was rolled.
+## ([method CutSolid.turn_for]), so whatever a throw lands on, it reads what was rolled.
 ##
 ## At ten times its size, as [AssemblyWorld] and for its reason: Jolt's margins are made for things a meter across, so everything
 ## is scaled going in and coming out, gravity with it.
@@ -191,7 +191,7 @@ func _shape_of(shape: int, scale: float) -> RID:
 	var key := "%d:%.3f" % [shape, scale]
 	if not _shapes.has(key):
 		var s := PhysicsServer3D.convex_polygon_shape_create()
-		var pts := Dice.hull(shape, scale)
+		var pts := CutSolid.corners(WorkGame.die(shape), scale)
 		for i in pts.size():
 			pts[i] = pts[i] * SIM
 		PhysicsServer3D.shape_set_data(s, pts)
@@ -229,7 +229,7 @@ func _try(r: Dictionary, salt: int, attempt: int) -> Dictionary:
 	var bodies: Array = []
 	var reach := 0.0
 	for d: Variant in list:
-		reach = maxf(reach, Dice.radius_of(int((d as Dictionary)["shape"])) * float((d as Dictionary)["size"]))
+		reach = maxf(reach, CutSolid.reach(WorkGame.die(int((d as Dictionary)["shape"]))) * float((d as Dictionary)["size"]))
 	var cols := ceili(sqrt(float(list.size())))
 	var side := (Vector3(toward.x - hand.x, 0.0, toward.z - hand.z).normalized()).cross(Vector3.UP)
 	var ahead := Vector3(toward.x - hand.x, 0.0, toward.z - hand.z).normalized()
@@ -237,7 +237,7 @@ func _try(r: Dictionary, salt: int, attempt: int) -> Dictionary:
 		var d: Dictionary = list[k]
 		var shape := int(d["shape"])
 		var scale := float(d["size"])
-		var material: Dictionary = Dice.MATERIALS.get(String(d.get("material", "plastic")), Dice.MATERIALS["plastic"])
+		var material := Substances.of(String(d.get("material", "")))
 		var b := PhysicsServer3D.body_create()
 		PhysicsServer3D.body_set_mode(b, PhysicsServer3D.BODY_MODE_RIGID)
 		PhysicsServer3D.body_add_shape(b, _shape_of(shape, scale))
@@ -315,12 +315,18 @@ func _try(r: Dictionary, salt: int, attempt: int) -> Dictionary:
 		var xf: Transform3D = PhysicsServer3D.body_get_state(rid, PhysicsServer3D.BODY_STATE_TRANSFORM)
 		var p := xf.origin / SIM
 		var shape := int(bd["shape"])
-		var read := Dice.landed(shape, xf.basis.orthonormalized())
-		good = good and float(read["dot"]) >= Dice.flat_enough(shape) and GameBoard.lands(Vector2(p.x, p.z)) and p.y > 0.0
+		var read := CutSolid.lies(WorkGame.die(shape), xf.basis.orthonormalized())
+		good = good and read.y >= flat_enough(shape) and GameBoard.lands(Vector2(p.x, p.z)) and p.y > 0.0
 		dur = maxf(dur, float(bd["rest"]) if float(bd["rest"]) >= 0.0 else WATCH_MOST)
-		out_dice.append({"keys": bd["keys"], "face": int(read["face"])})
+		out_dice.append({"keys": bd["keys"], "face": int(read.x)})
 		PhysicsServer3D.free_rid(rid)
 	return {"good": good, "dur": dur, "dice": out_dice, "hits": hits, "against": against, "hand": hand}
+
+
+## How squarely a die of [param shape] faces lies when it is truly flat, a face to the table (1 quite): a cocked one fails this and is
+## thrown again. One of many faces has its next only a few degrees off, and lies flat or not at all.
+static func flat_enough(shape: int) -> float:
+	return 0.997 if shape >= 12 else 0.995
 
 
 ## A key of this die. Taken out and put back: appending through a cast appends to a copy of a packed array.

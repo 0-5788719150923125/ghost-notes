@@ -22,7 +22,8 @@ class_name BookSection
 ## PAPER KEEPS ITS LENGTH: a leaf is a page wide along its own line ([method line]), so what is printed on it is nowhere
 ## stretched, and a leaf that turns further into the binding reaches less far out - the fore-edge of a block leans out toward
 ## its board by the angle its page leaves the spine at, no more than [constant ROLL_MOST] ([method profile]'s `fore`, [method
-## lean]). The leaf shaders bend by the same line ([LeafLine]'s `roll_line`, line for line).
+## lean]). A book's leaves are bent by the same line
+## (`bound_leaf` of data/bends/), and what keeps to their side of one ([LeafLine]'s `roll_line`, line for line).
 ##
 ## Test: tests/geometry/book_section_unit.gd.
 

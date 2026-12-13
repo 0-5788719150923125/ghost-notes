@@ -335,7 +335,7 @@ func _longest_edge(m: ArrayMesh) -> float:
 
 
 ## How far over its leaf the highest point of surface [param surface] of block [param m] stands (under it, below zero): the
-## leaf rolled as [param roll] onto a block [param thick] thick, as it lies ([constant BoundBookPart.LEAF_SHADER]). Never
+## leaf rolled as [param roll] onto a block [param thick] thick, as it lies. Never
 ## under the boards.
 func _over_leaf(m: ArrayMesh, surface: int, roll: Vector4, thick: float) -> float:
 	var start := BoundBookPart.FLOOR_Y + thick - BookSection.rise(roll)
@@ -348,15 +348,12 @@ func _over_leaf(m: ArrayMesh, surface: int, roll: Vector4, thick: float) -> floa
 	return worst
 
 
-## A leaf's sheet keeps to its roll into the binding ([method BoundBookPart.leaf_mesh]): cut as it is, no stretch of it strays
+## A leaf's sheet keeps to its roll into the binding ([method BoundBookPart.leaf_cuts]): cut as it is, no stretch of it strays
 ## from the roll's line by as much as its block lies under it ([constant BoundBookPart.GUTTER_UNDER]) - the pages of a chapter,
 ## of a thick book open at its middle and near its end, the thick side's and the thin's - so a page never shows its block
 ## through it. The control, a sheet cut in a few even strips, strays further.
 func _leaf_cut() -> void:
-	var cuts := PackedFloat32Array()
-	for uv in (BoundBookPart.leaf_mesh(1.0, 0.0).surface_get_arrays(0)[Mesh.ARRAY_TEX_UV] as PackedVector2Array):
-		if cuts.is_empty() or uv.x > cuts[cuts.size() - 1] + 1e-7:
-			cuts.append(uv.x)
+	var cuts := BoundBookPart.leaf_cuts(1.0)
 	var even := PackedFloat32Array()
 	for i in 9:
 		even.append(float(i) / 8.0)
@@ -420,7 +417,7 @@ func _long_scene() -> void:
 
 func _crease() -> void:
 	var left := Vector3(-1.0, 0.0, 0.0)
-	var open := PopupPart.crease(left, Vector3(1.0, 0.0, 0.0))
+	var open := Creased.crease(left, Vector3(1.0, 0.0, 0.0), PopupPart.FOLD)
 	_ok(open.distance_to(Vector3.UP) < 1e-4, "open flat, a piece does not stand upright: %s" % str(open))
 	var s := sin(deg_to_rad(PopupPart.FOLD))
 	var k := cos(deg_to_rad(PopupPart.FOLD))
@@ -430,7 +427,7 @@ func _crease() -> void:
 	for i in range(1, 18):
 		var a := PI * float(i) / 18.0
 		var right := Vector3(cos(a), sin(a), 0.0)
-		var c := PopupPart.crease(left, right)
+		var c := Creased.crease(left, right, PopupPart.FOLD)
 		if c == Vector3.ZERO:
 			continue
 		if absf(c.dot(left * s - Vector3(0.0, 0.0, k))) > 1e-4 or absf(c.dot(right * s - Vector3(0.0, 0.0, k))) > 1e-4:
@@ -441,9 +438,9 @@ func _crease() -> void:
 		last_lean = lean
 	_ok(rigid, "a crease is not square to its feet at every opening: the card would stretch")
 	_ok(leaning, "as the leaf rises, the pieces do not lean steadily forward (their ridges toward the reader)")
-	_ok(PopupPart.crease(left, Vector3(-1.0, 0.001, 0.0)) == Vector3.ZERO, "a closed spread still stands its pieces")
+	_ok(Creased.crease(left, Vector3(-1.0, 0.001, 0.0), PopupPart.FOLD) == Vector3.ZERO, "a closed spread still stands its pieces")
 	# control: feet square to the spine never rise (the crease runs along the spine)
-	var square := PopupPart.crease(left, Vector3(cos(0.3), sin(0.3), 0.0), 90.0)
+	var square := Creased.crease(left, Vector3(cos(0.3), sin(0.3), 0.0), 90.0)
 	_ok(square == Vector3.ZERO or absf(square.z) > 0.99,
 		"control: feet square to the spine rise, so the fold angle holds nothing")
 
@@ -689,12 +686,12 @@ func _proportions() -> void:
 			str(stood_now)])
 
 
-## The painted cover's plate ([method BoundBookPart.cover_room], [method BoundBookPart.cover_plan]): on a board lettered with a
+## The painted cover's plate ([method BoundBookPart.cover_room], [method Mounted.plan]): on a board lettered with a
 ## title above and an author below, the plate is a square between them inside the margin, never under either; on a make with a
 ## `cover` face it is that face; where the lettering leaves it no room it is the whole board inside the margin. For every shape of
 ## picture, subject, size and place asked the picture is drawn whole (its shape kept) on its plate; a subject on a plain ground
 ## takes at most its share of the plate, and a picture painted to its edges fills it one way. A picture is read for its ground
-## ([BoundBookPart.CoverPicture]): a tall subject on a plain ground is plain, its subject found narrower than the picture; a scene
+## ([Mounted.Seen]): a tall subject on a plain ground is plain, its subject found narrower than the picture; a scene
 ## painted to its edges is not plain. The control: a plate over the whole board lies under the title and the author.
 func _cover() -> void:
 	var fields := {}
@@ -735,8 +732,8 @@ func _cover() -> void:
 	_ok(absf((crowded["size"] as Vector2).y - (1.5 - 2.0 * margin)) < 1e-5,
 		"lettering that leaves a plate no room does not leave it the board: %s" % str(crowded["size"]))
 	# the picture on its plate
-	var whole := BoundBookPart.CoverPicture.new()
-	var small := BoundBookPart.CoverPicture.new()
+	var whole := Mounted.Seen.new()
+	var small := Mounted.Seen.new()
 	small.plain = true
 	small.subject = Rect2(0.3, 0.25, 0.4, 0.5)
 	var most := float(fields["cover_most"])
@@ -748,50 +745,46 @@ func _cover() -> void:
 			for seen: Variant in [whole, small]:
 				for scale: Variant in [1.0, 0.6, 0.1, 3.0]:
 					for shift: Variant in [Vector2.ZERO, Vector2(-1, -1), Vector2(1, 1), Vector2(5, -5)]:
-						var p := BoundBookPart.cover_plan(size, shape, seen, most, scale, shift)
+						var p := Mounted.plan(size, shape, seen, most, scale, shift)
 						cases += 1
-						var why := _cover_wrong(p, shape)
+						var why := _cover_wrong(p, size, shape)
 						if not why.is_empty() and bad.size() < 4:
 							bad.append("%s %s at %s: %s" % [str(shape), str(scale), str(shift), why])
 	_ok(bad.is_empty(), "a cover's picture leaves its plate or loses its shape (%d cases): %s" % [cases, "; ".join(bad)])
 	var plate := Vector2(1100, 1500)
-	var tall := BoundBookPart.cover_plan(plate, Vector2(1024, 1536), whole, most, 1.0, Vector2.ZERO)
-	_ok(absf(tall.picture.size.x - plate.x) < 0.5 or absf(tall.picture.size.y - plate.y) < 0.5,
-		"a picture painted to its edges does not fill its plate one way: %s on %s" % [tall.picture, plate])
-	var free := BoundBookPart.cover_plan(plate, Vector2(1024, 1536), small, most, 1.0, Vector2.ZERO)
-	var subject := free.picture.size * small.subject.size
+	var tall := Mounted.plan(plate, Vector2(1024, 1536), whole, most, 1.0, Vector2.ZERO)
+	_ok(absf(tall.size.x - plate.x) < 0.5 or absf(tall.size.y - plate.y) < 0.5,
+		"a picture painted to its edges does not fill its plate one way: %s on %s" % [tall, plate])
+	var free := Mounted.plan(plate, Vector2(1024, 1536), small, most, 1.0, Vector2.ZERO)
+	var subject := free.size * small.subject.size
 	_ok(subject.x <= plate.x * most + 0.5 and subject.y <= plate.y * most + 0.5
-		and absf(free.picture.get_center().x - plate.x * 0.5) < 0.5,
-		"a subject on a plain ground does not stand centered inside its share of the plate: %s on %s" % [free.picture, plate])
+		and absf(free.get_center().x - plate.x * 0.5) < 0.5,
+		"a subject on a plain ground does not stand centered inside its share of the plate: %s on %s" % [free, plate])
 	# the control: a picture stretched over its plate is found to have lost its shape
-	var under := BoundBookPart.CoverPlan.new()
-	under.room = Rect2(Vector2.ZERO, plate)
-	under.picture = Rect2(Vector2.ZERO, plate)
-	_ok(_cover_wrong(under, Vector2(2400, 300)).contains("not whole"),
+	_ok(_cover_wrong(Rect2(Vector2.ZERO, plate), plate, Vector2(2400, 300)).contains("not whole"),
 		"control: a picture stretched over its plate is not found, so the check holds nothing")
 	# a picture read for its ground
 	var feather := Image.create(256, 384, false, Image.FORMAT_RGB8)
 	feather.fill(Color(0.92, 0.88, 0.8))
 	feather.fill_rect(Rect2i(110, 8, 36, 368), Color(0.25, 0.3, 0.45))
-	var got := BoundBookPart.CoverPicture.of(feather)
+	var got := Mounted.Seen.of(feather)
 	_ok(got.plain and absf(got.ground.r - 0.92) < 0.02 and got.subject.size.x < 0.3 and got.subject.size.y > 0.9,
 		"a tall subject on a plain ground is not read so: plain %s, ground %s, subject %s" % [got.plain, got.ground, got.subject])
 	var scene := Image.create(256, 384, false, Image.FORMAT_RGB8)
 	for y in 384:
 		scene.fill_rect(Rect2i(0, y, 256, 1), Color(0.2, 0.3 + 0.5 * float(y) / 384.0, 0.7 - 0.5 * float(y) / 384.0))
 	scene.fill_rect(Rect2i(0, 250, 128, 134), Color(0.2, 0.45, 0.2))
-	_ok(not BoundBookPart.CoverPicture.of(scene).plain, "a scene painted to its edges is read as a plain ground")
+	_ok(not Mounted.Seen.of(scene).plain, "a scene painted to its edges is read as a plain ground")
 
 
-## What is wrong with cover plan [param p] for a picture [param shape]: "" where nothing is.
-static func _cover_wrong(p: BoundBookPart.CoverPlan, shape: Vector2) -> String:
+## What is wrong with a picture [param shape] standing at [param pic] on a plate [param room]: "" where nothing is.
+static func _cover_wrong(pic: Rect2, room: Vector2, shape: Vector2) -> String:
 	var out := PackedStringArray()
-	var pic := p.picture
 	if pic.size.x <= 0.0 or pic.size.y <= 0.0:
 		out.append("not drawn")
 	elif absf(pic.size.x / pic.size.y - shape.x / shape.y) > 0.01 * shape.x / shape.y:
 		out.append("not whole (its shape changed)")
-	if not p.room.grow(0.5).encloses(pic):
+	if not Rect2(Vector2.ZERO, room).grow(0.5).encloses(pic):
 		out.append("leaves its plate")
 	return ", ".join(out)
 

@@ -1,6 +1,6 @@
 extends "res://tests/unit_case.gd"
 
-## The table itself as a prop ([TableProp], [Tables], [TableRefine]): what holds it up, a top's material written out in it, and
+## The table itself as a prop ([Tables], its rows in data/forms/table_top.json and cloth.json read by [Described], [TableRefine]): what holds it up, a top's material written out in it, and
 ## every property a person sets written back into what the set dresser wrote.
 ##
 ##   a unit of tests/legacy/bespoke/legacy_bespoke_units_check.gd (`-- --only=table_prop_unit`)
@@ -11,8 +11,8 @@ extends "res://tests/unit_case.gd"
 ##   `bounds` are the top and cloths alone, the same with a base as without.
 ## - A top's material written out in it is its own look, its color kept; a name the table has no material of is a dark wood
 ##   (control).
-## - Every property of the top and of a cloth, set and made safe again, reads back as it was set ([method TableProp.top_values],
-##   [method TableProp.cloth_values]); a round top's width is both its sizes; a color set darkens its second color with it; a
+## - Every property of the top and of a cloth, set and made safe again, reads back as it was set ([method EpisodeProps.told_top],
+##   [method EpisodeProps.told_cloth]); a round top's width is both its sizes; a color set darkens its second color with it; a
 ##   cloth set on a table that wrote no cloths is set on the default cloth. A value of null leaves the table as it was (control).
 ## - What a person is offered fits the top: a round top has no depth or corners, the painting no color, a cloth of the painting no
 ##   colors; a rectangle of wood has every row (control).
@@ -112,28 +112,28 @@ func _properties() -> void:
 		"made": "stone"}
 	var bad: Array = []
 	for f: Variant in sets:
-		var t := TableProp.set_top(raw, made, f, sets[f])
-		var back := TableProp.top_values(_safe(t)["top"])
+		var t := EpisodeProps.told_top(raw, made, f, sets[f])
+		var back := _top(_safe(t)["top"])
 		if str(back[f]) != str(sets[f]) \
 			and not (typeof(back[f]) == TYPE_FLOAT and is_equal_approx(float(back[f]), float(sets[f]))):
 			bad.append("%s: %s" % [f, back[f]])
-	var wood := TableProp.set_top(raw, made, "made", "wood")
+	var wood := EpisodeProps.told_top(raw, made, "made", "wood")
 	var wood_made: Dictionary = _safe(wood)["top"]
 	for f: Variant in {"color": "#224466", "polish": 0.9, "wear": 0.6, "boards": 24.0}:
 		var v: Variant = {"color": "#224466", "polish": 0.9, "wear": 0.6, "boards": 24.0}[f]
-		var back := TableProp.top_values(_safe(TableProp.set_top(wood, wood_made, f, v))["top"])
+		var back := _top(_safe(EpisodeProps.told_top(wood, wood_made, f, v))["top"])
 		if str(back[f]) != str(v) and not (typeof(back[f]) == TYPE_FLOAT and is_equal_approx(float(back[f]), float(v))):
 			bad.append("%s: %s" % [f, back[f]])
 	_ok(bad.is_empty(), "every property of the top reads back as set (%s)" % ", ".join(PackedStringArray(bad.map(func(b: Variant) -> String: return str(b)))))
-	var colored: Dictionary = _safe(TableProp.set_top(wood, wood_made, "color", "#ffffff"))["top"]
+	var colored: Dictionary = _safe(EpisodeProps.told_top(wood, wood_made, "color", "#ffffff"))["top"]
 	_ok(String(colored["look"]["color2"]) != String(wood_made["look"]["color2"])
 		and Color.html(String(colored["look"]["color2"])).v < 0.9,
 		"a color set darkens the second color with it")
 	var round_raw := {"shape": "round", "size": [140.0]}
-	var rt := TableProp.set_top(round_raw, _safe(round_raw)["top"], "width", 160.0)
-	_ok(rt["size"] == [160.0, 160.0], "a round top's width is both its sizes")
-	_ok(TableProp.set_top(raw, made, "width", null) == raw, "control: a null value leaves the top as it was")
-	_ok(TableProp.set_top({}, _safe(null)["top"], "edge", "bevel").get("material") == Tables.DEFAULT_TOP["material"],
+	var rt := EpisodeProps.told_top(round_raw, _safe(round_raw)["top"], "width", 160.0)
+	_ok(_safe(rt)["top"]["size"] == [160.0, 160.0], "a round top's width is both its sizes")
+	_ok(EpisodeProps.told_top(raw, made, "width", null) == raw, "control: a null value leaves the top as it was")
+	_ok(EpisodeProps.told_top({}, _safe(null)["top"], "edge", "bevel").get("material") == Tables.DEFAULT_TOP["material"],
 		"a top the set dresser never wrote is set on the default top")
 	# the cloths
 	var cloths := [{"name": "the runner", "outline": "rect", "size": [200, 40], "fabric": "linen",
@@ -143,46 +143,58 @@ func _properties() -> void:
 		"depth": 50.0, "turn": 45.0, "fringe": 6.0, "sheen": 0.9}
 	var lbad: Array = []
 	for f: Variant in lsets:
-		var ls := TableProp.set_cloth(cloths, made_l, 0, f, lsets[f])
-		var back := TableProp.cloth_values(_safe(raw, ls)["layers"][0])
+		var ls := EpisodeProps.told_cloth(cloths, made_l, 0, f, lsets[f])
+		var back := _cloth(_safe(raw, ls)["layers"][0])
 		if str(back[f]) != str(lsets[f]) \
 			and not (typeof(back[f]) == TYPE_FLOAT and is_equal_approx(float(back[f]), float(lsets[f]))):
 			lbad.append("%s: %s" % [f, back[f]])
 	_ok(lbad.is_empty(), "every property of a cloth reads back as set (%s)" % ", ".join(PackedStringArray(lbad.map(func(b: Variant) -> String: return str(b)))))
-	var third: Array = TableProp.set_cloth(cloths, made_l, 0, "color", "#aa0000")[0]["pattern"]["colors"]
+	var third: Array = EpisodeProps.told_cloth(cloths, made_l, 0, "color", "#aa0000")[0]["pattern"]["colors"]
 	_ok(third.size() == 3 and String(third[2]) == "#778899", "a cloth's color set keeps its other colors")
-	var dflt := TableProp.set_cloth(null, _safe(raw)["layers"], 0, "fabric", "silk")
+	var dflt := EpisodeProps.told_cloth(null, _safe(raw)["layers"], 0, "fabric", "silk")
 	_ok(dflt.size() == 1 and String((dflt[0] as Dictionary)["fabric"]) == "silk",
 		"a cloth set on a table that wrote none is the default cloth")
-	_ok(TableProp.set_cloth(cloths, made_l, 0, "fabric", null) == cloths, "control: a null value leaves the cloths as they were")
+	_ok(EpisodeProps.told_cloth(cloths, made_l, 0, "fabric", null) == cloths, "control: a null value leaves the cloths as they were")
+
+
+func _top(top: Dictionary) -> Dictionary:
+	return Described.values(Data.read("forms", "table_top"), Tables.written(top))
+
+
+func _top_rows(top: Dictionary) -> Dictionary:
+	return Described.shown(Data.read("forms", "table_top"), Tables.written(top))
+
+
+func _cloth(layer: Dictionary) -> Dictionary:
+	return Described.values(Data.read("forms", "cloth"), layer)
 
 
 func _rows() -> void:
-	var rnd := TableProp.top_rows(_safe({"shape": "round", "size": [140], "material": "painting"})["top"])
+	var rnd := _top_rows(_safe({"shape": "round", "size": [140], "material": "painting"})["top"])
 	_ok(not rnd.has("depth") and not rnd.has("corner") and not rnd.has("color") and rnd.has("width"),
 		"a round top of the painting has no depth, corners or color")
-	var all := TableProp.top_rows(_safe({"shape": "rect", "size": [190, 85],
+	var all := _top_rows(_safe({"shape": "rect", "size": [190, 85],
 		"material": {"kind": "wood", "color": "#5c3821"}})["top"])
-	_ok(all.size() == TableProp.FIELDS.size(), "control: a rectangle of wood has every row (%d of %d)"
-		% [all.size(), TableProp.FIELDS.size()])
+	_ok(all.size() == Data.read("forms", "table_top").size(), "control: a rectangle of wood has every row (%d of %d)"
+		% [all.size(), Data.read("forms", "table_top").size()])
 	_ok(float(all["width"]["default"]) == 190.0 and String(all["made"]["default"]) == "wood",
 		"each row stands at what the table is now")
-	var painted := TableProp.cloth_rows(_safe(null)["layers"][0])
+	var painted := Described.shown(Data.read("forms", "cloth"), _safe(null)["layers"][0])
 	_ok(not painted.has("color") and not painted.has("color2") and painted.has("fabric"), "a cloth of the painting has no colors")
-	var line := TableProp.line_of(_safe({"shape": "rect", "size": [190, 85], "base": "trestle"})["top"])
+	var line := Tables.summary(_safe({"shape": "rect", "size": [190, 85], "base": "trestle"}, []))
 	_ok(line.contains("190 x 85") and line.contains("trestles"), "the table's line says its size and what holds it up (%s)"
 		% line)
 
 
 func _made() -> void:
 	var spec := _safe({"shape": "rect", "size": [160, 80], "base": "legs"})
-	var m := TableProp.made(spec, 5)
+	var m := Tables.alone(spec, 5)
 	var box: AABB = m["size"]
 	_ok(absf(box.position.y) < 0.002 and absf(box.end.y - Tables.HIGH) < 0.01
 		and absf((m["node"] as Node3D).position.y - Tables.HIGH) < 0.001,
 		"built alone, it stands on the floor, its top as high as a table's (%s)" % str(box))
 	(m["node"] as Node).free()
-	_ok(TableProp.hash_of(spec, 5) != TableProp.hash_of(_safe({"shape": "rect", "size": [161, 80]}), 5),
+	_ok(Tables.alone_hash(spec, 5) != Tables.alone_hash(_safe({"shape": "rect", "size": [161, 80]}), 5),
 		"its picture's name changes with it")
 
 

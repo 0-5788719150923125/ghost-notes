@@ -40,8 +40,9 @@ class_name SetPart
 ## in the ground. Built off the tree (a worker builds it).
 ##
 ## WHATEVER BURNS ON A SET IS LIT, whoever brought it ([method burning_of], the stood set's `burning`: every thing whose make has
-## a wick, its generator's, its definition's and its episode's alike): by the light of the format that has one for its set (its
-## generator's row says `lights_flames`), else here ([SetFlames]), tuned by the format's Environment. A set read for what burns is
+## a wick, its generator's, its definition's and its episode's alike): here ([SetFlames]), tuned by the format's Environment - fitted to the
+## work it lights where the set's generator says what that is (its `work`, [method SetFlames.fit]), else eased onto what it stands
+## on - unless the format has a light of its own for its set (its generator's row says `lights_flames`). A set read for what burns is
 ## asked for `burning`, never a list of its generator's.
 ##
 ## MOUNTED in a format (its definition's part, these its settings), it stands the set the note's Format block chooses - its
@@ -109,7 +110,7 @@ const GENERATORS := {
 		"blurb": "The Dispatch desk in its hollow of roots: every thing on it its role's make, packed by its own outline and laid with its cables, the roots round it ([DispatchSet], [Growth]), from the screens' labels, the night's number, what the script uses and the note's makes."},
 	"table": {"label": "A card table's things", "script": "res://src/legacy/bespoke/table_set.gd", "lights_flames": true,
 		"blurb": "The set dresser's things stood round a card table's cards, the deck box first ([TableSet]): each written where it stands, else in its zone with its group, resting on another where it says; handed the table's plan, top, lens and the cloth's heat."},
-	"desk": {"label": "A writing desk", "script": "res://src/legacy/bespoke/desk_look.gd", "lights_flames": true,
+	"desk": {"label": "A writing desk", "script": "res://src/legacy/bespoke/desk_look.gd",
 		"blurb": "A desk's top and what lies on it round the pad, drawn from the desk's number and what was chosen for it ([DeskLook]); told `clear` `[x, z]`, the half-size of a stretch round the middle where nothing lies (a book open on it)."},
 }
 
@@ -396,13 +397,22 @@ func _land() -> void:
 		restand(_want[0], _want[1], _want[2])
 
 
-## What burns on the set just stood lit here, unless its format lights it, each eased onto what it stands on, and what casts their
-## shadows cut fine enough for them ([ShadowCasters]).
+## What burns on the set just stood lit here, unless its format lights it: fitted to the work the set's generator says it lights, else
+## each eased onto what it stands on - the world's glow with it ([method WorldPart.burns]), and what casts their shadows cut fine
+## enough for them ([ShadowCasters]).
 func _light_flames() -> void:
 	if bool((GENERATORS.get(String(setting("generator")), {}) as Dictionary).get("lights_flames", false)):
 		return
 	_flames.build(stood["burning"], stood["root"], int(setting("seed")), "set")
-	if not _flames.things.is_empty():
+	var world := format.part_by("world")
+	if world != null:
+		world.call(&"burns", not _flames.things.is_empty())
+	var work: Dictionary = (stood.get("generated", {}) as Dictionary).get("work", {})
+	if not work.is_empty():
+		# (whatever the work is, what is worked there casts on it too)
+		_flames.fit(work)
+		ShadowCasters.cut_under(format.world_root)
+	elif not _flames.things.is_empty():
 		_flames.ease()
 		ShadowCasters.cut_under(stood["root"])
 

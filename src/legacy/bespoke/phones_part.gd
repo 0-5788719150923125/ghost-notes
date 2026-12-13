@@ -73,14 +73,9 @@ const TEXT_AGAIN := 9.0
 ## A reply's sending, once it is typed and said.
 const REPLY_SEND := 0.7
 ## A reply, typed into the phone in hand on its keypad before it is said: a beat before its first key, its keys at a practiced
-## thumb's pace on a phone's keys (characters a second, on the whole: each letter takes as long as its presses, and a hand's
-## unevenness, [method key_times]), at most this long in all.
+## thumb's pace ([Keypad], the row of data/keypads/ it names).
 const REPLY_LEAD := 0.4
-const T9_RATE := 3.5
-const REPLY_MOST := 18.0
-## A phone's keypad: each letter, and how many presses it takes there.
-const T9_KEYS := "abcdefghijklmnopqrstuvwxyz"
-const T9_PRESSES := [1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3, 4, 1, 2, 3, 1, 2, 3, 4]
+const PAD := "phone"
 ## A phone's screen (px), how many can be lit at once (the one in hand, the ones on the desk, one ringing or texting), and the
 ## type they show.
 const FACE := "phone_screen"
@@ -92,7 +87,7 @@ const RINGBACK_MOST := 4
 
 var _faces: Array[Faces.Shown] = []   # the screens, a pool the lit faces take in turn
 var _font: Font
-var _moves: Array = []           # {label, from, to, t0, dur, slot, sp, how}
+var _hand := Handled.new("row")  # the phones' moves ([Carry])
 var _acts: Array = []
 var _t0 := PackedFloat32Array()
 var _sp := PackedFloat32Array()
@@ -101,9 +96,9 @@ var _said0 := PackedFloat32Array()
 var _said1 := PackedFloat32Array()
 
 
-## The moves as last planned ([method build]), in order: `{label, from, to, t0, dur, slot, sp, how...}`.
-func moves() -> Array:
-	return _moves
+## The moves as last planned ([method build]), in order, each a [Carry].
+func moves() -> Array[Handled.Move]:
+	return _hand.moves
 
 
 ## The acts and the words as they stand now; the acts indexed again where they are another list ([method _index]).
@@ -169,45 +164,34 @@ func _index() -> void:
 		_ix_secs[i] = float(a.get("secs", 0.0)) if kind == Act.FADE and _ix_clock[i] >= 0 else 0.0
 
 
-## A move as a frame reads it ([method build]): its phone, from and to where, when and how long, its action's speed; a dial's
-## `until` and when it is dialed; when its call began, and since when a phone held up has been read.
-class _Move:
-	var label := ""
-	var from := ""
-	var to := ""
-	var t0 := 0.0
-	var dur := 0.0
-	var sp := 1.0
+## A phone's move: how it is part of its call (`dial`, `answer`), a dial's `until` and when it is dialed, when its call began and when its
+## first word is said; since when a phone held up has been read, and when it goes home.
+class Carry extends Handled.Move:
 	var how := ""
 	var until := -INF
-	var dialed := 0.0
-	var has_dialed := false
-	var began := 0.0
-	var has_began := false
-	var since := 0.0
+	var dialed := INF
+	var began := NAN
+	var answered := INF
+	var since := NAN
+	var down := INF
+
+	func wait(by: float) -> void:
+		super.wait(by)
+		dialed += by
 
 
-var _mv: Array = []                     # the moves as a frame reads them ([_Move]), in order
-
-
-func _take_moves() -> void:
-	_mv = []
-	for d: Dictionary in _moves:
-		var mv := _Move.new()
-		mv.label = String(d["label"])
-		mv.from = String(d["from"])
-		mv.to = String(d["to"])
-		mv.t0 = float(d["t0"])
-		mv.dur = float(d["dur"])
-		mv.sp = float(d.get("sp", 1.0))
-		mv.how = String(d.get("how", ""))
-		mv.until = float(d.get("until", -INF))
-		mv.has_dialed = d.has("dialed")
-		mv.dialed = float(d.get("dialed", 0.0))
-		mv.has_began = d.has("began")
-		mv.began = float(d.get("began", 0.0))
-		mv.since = float(d.get("since", d["t0"]))
-		_mv.append(mv)
+## Phone [param label] carried from [param from] to [param to] at [param t0], part of an action at speed [param sp]: at least [param secs].
+func _carry(label: String, from: String, to: String, slot: int, t0: float, secs: float, sp: float) -> Carry:
+	var mv := Carry.new()
+	mv.thing = label
+	mv.from = from
+	mv.to = to
+	mv.slot = slot
+	mv.t0 = t0
+	mv.sp = sp
+	mv.dur = secs_of(label, from, to, slot, t0, secs)
+	_hand.moves.append(mv)
+	return mv
 
 
 ## What a phone's screens show at a moment ([method _screens]), typed: its lid, whether a hand has it, and each lit screen (0
@@ -234,23 +218,13 @@ func _word_t1(si: int) -> float:
 	return INF if si < 0 or si >= _said1.size() or _said1[si] == ReadingFollower.NO_TIME else _said1[si]
 
 
-func _secs(label: String, from: String, to: String, slot: int, t0: float, secs: float) -> float:
-	return secs_of(label, from, to, slot, t0, secs)
-
-
 func _on_reading(i: int, x: float) -> float:
 	return float(format.asked("on_reading", [i, x], x))
 
 
 ## Where phone [param label] is at [param t]: "row", "ear", "read", "desk", or "moving".
 func phone_at(label: String, t: float) -> String:
-	var mv := {}
-	for m: Variant in _moves:
-		if String((m as Dictionary)["label"]) == label and float(m["t0"]) <= t:
-			mv = m
-	if mv.is_empty():
-		return "row"
-	return String(mv["to"]) if t >= float(mv["t0"]) + float(mv["dur"]) else "moving"
+	return _hand.place(label, t)
 
 
 ## What phone [param label]'s screens show at [param t], typed: its lid, whether a hand has it, and each screen's state.
@@ -258,10 +232,7 @@ func _screens(label: String, t: float) -> _Screens:
 	_p()
 	var sc := _Screens.new()
 	var place := "row"
-	var mv: _Move = null
-	for m: _Move in _mv:
-		if m.label == label and m.t0 <= t:
-			mv = m
+	var mv := _hand.last(label, t) as Carry
 	var open := 0.0
 	if mv != null:
 		var u := clampf((t - mv.t0) / maxf(mv.dur, 0.01), 0.0, 1.0)
@@ -271,8 +242,8 @@ func _screens(label: String, t: float) -> _Screens:
 		var ou := clampf(u * 2.2, 0.0, 1.0) if to_open > from_open else clampf(u * 2.5, 0.0, 1.0)
 		open = lerpf(from_open, to_open, Hands.smooth(ou))
 		var dialing := mv.how == "dial" and t < mv.until
-		if dialing and t < (mv.dialed if mv.has_dialed else -INF) + SEND_AT / mv.sp:
-			var pressed := t >= (mv.dialed if mv.has_dialed else INF) + SPEED_PRESS / mv.sp
+		if dialing and mv.dialed < INF and t < mv.dialed + SEND_AT / mv.sp:
+			var pressed := t >= mv.dialed + SPEED_PRESS / mv.sp
 			sc.lit(0, {"mode": "dial", "label": label, "digits": "1" if pressed else ""}, 0)
 		elif place == "ear" or (place == "moving" and mv.to == "ear") or dialing:
 			sc.lit(0, {"mode": "calling" if dialing else "call", "label": label, "secs": call_secs(label, t)}, 0)
@@ -295,15 +266,13 @@ func _screens(label: String, t: float) -> _Screens:
 	return sc
 
 
-## The phones' moves from the calls, hang-ups, rings and texts: `{label, from, to, t0, dur, slot, sp, how}` - from and to "row",
-## "ear", "read" or "desk", `sp` the speed of the action it is part of. Each takes as long as the script times it, or longer where
-## its way is longer than that allows at the show audit's pace (the format's `secs`); a phone's moves never overlap, one pushed
-## on until the one before it is done (a dial's lift and its way to the ear together), and a text is held up as long as it takes
-## to read once it is up.
+## The phones' moves from the calls, hang-ups, rings and texts ([Handled]): each takes as long as the script times it, or longer where its
+## way is longer than that allows at the show audit's pace ([method secs_of]), a dial's lift and its way to the ear together, and a text is
+## held up as long as it takes to read once it is up.
 func build() -> void:
 	_p()
-	_moves = []
-	var on_desk: Array = []                  # what lies open on the desk, by slot
+	_hand.moves.clear()
+	var lying := Handled.Slots.new()         # what lies open on the desk
 	for i in _acts.size():
 		var a: Dictionary = _acts[i]
 		var t := _t0[i]
@@ -315,50 +284,33 @@ func build() -> void:
 				for part: Dictionary in a["parts"]:
 					var label := String(part["label"])
 					var at := t + float(part["at"]) / s
+					var until := t + float(a["rest"]) / s
 					match String(part["move"]):
 						"lay_down":
-							var slot := on_desk.find("")
-							if slot < 0:
-								slot = on_desk.size()
-								on_desk.append(label)
-							else:
-								on_desk[slot] = label
-							_moves.append({"label": label, "from": "ear", "to": "desk", "t0": at, "slot": slot, "sp": s,
-								"dur": _secs(label, "ear", "desk", slot, at, PhonesPart.LAY_DOWN / s)})
+							_carry(label, "ear", "desk", lying.take(label), at, LAY_DOWN / s, s)
 						"pick_up":
-							var slot := on_desk.find(label)
-							if slot >= 0:
-								on_desk[slot] = ""
-							_moves.append({"label": label, "from": "desk", "to": "ear", "t0": at, "slot": slot, "sp": s,
-								"dur": _secs(label, "desk", "ear", slot, at, PhonesPart.PICK_UP / s)})
+							_carry(label, "desk", "ear", lying.free_of(label), at, PICK_UP / s, s)
 						"dial":
-							var until := t + float(a["rest"]) / s
-							var up := _secs(label, "row", "read", -1, at, PhonesPart.LIFT / s)
-							var ear_at := at + up + (PhonesPart.DIAL - PhonesPart.TO_EAR) / s
-							var to_ear := {"label": label, "from": "read", "to": "ear", "t0": ear_at, "how": "dial",
-								"until": until, "slot": -1,
-								"sp": s, "began": _on_reading(i, t),
-									"dur": _secs(label, "read", "ear", -1, ear_at, PhonesPart.TO_EAR / s)}
-							_moves.append({"label": label, "from": "row", "to": "read", "t0": at, "dur": up, "how": "dial",
-								"dialed": at + up,
-								"until": until, "slot": -1, "sp": s, "began": _on_reading(i, t),
-									"answered": _word_t0(int(a["after"])), "then": to_ear})
-							_moves.append(to_ear)
-							continue
+							var up := _carry(label, "row", "read", -1, at, LIFT / s, s)
+							up.how = "dial"
+							up.until = until
+							up.dialed = up.ends()
+							up.began = _on_reading(i, t)
+							up.answered = _word_t0(int(a["after"]))
+							var to_ear := _carry(label, "read", "ear", -1, up.dialed + (DIAL - TO_EAR) / s, TO_EAR / s, s)
+							to_ear.how = "dial"
+							to_ear.until = until
+							to_ear.began = up.began
+							up.then = to_ear
 						_:
-							_moves.append({"label": label, "from": "row", "to": "ear", "t0": at,
-								"how": String(part["move"]),
-								"until": t + float(a["rest"]) / s, "slot": -1, "sp": s, "began": _on_reading(i, t),
-								"dur": _secs(label, "row", "ear", -1, at, PhonesPart.LIFT / s)})
+							var mv := _carry(label, "row", "ear", -1, at, LIFT / s, s)
+							mv.how = String(part["move"])
+							mv.until = until
+							mv.began = _on_reading(i, t)
 			"hang_up":
 				var label := String(a["label"])
-				var slot := on_desk.find(label)
-				var from := "ear"
-				if slot >= 0:
-					on_desk[slot] = ""
-					from = "desk"
-				_moves.append({"label": label, "from": from, "to": "row", "t0": t, "slot": slot, "sp": s,
-					"dur": _secs(label, from, "row", slot, t, PhonesPart.HANG_UP / s)})
+				var slot := lying.free_of(label)
+				_carry(label, "desk" if slot >= 0 else "ear", "row", slot, t, HANG_UP / s, s)
 	# The texts, once the calls are laid out: each phone up out of its row to be read (when the calls leave it there), and
 	# home again once read and answered - unless it texts again in a moment, when it stays up
 	var up := {}                             # a phone held up -> the move that brought it, its `down` when it goes home
@@ -367,61 +319,34 @@ func build() -> void:
 		if String(a["kind"]) != "text" or _t0[i] == INF:
 			continue
 		var label := String(a["label"])
-		var arrives := _t0[i] + PhonesPart.TEXT_CHIME / _sp[i]
+		var arrives := _t0[i] + TEXT_CHIME / _sp[i]
 		if up.has(label):
-			var open_mv: Dictionary = up[label]
-			if arrives < float(open_mv["down"]) + PhonesPart.TEXT_AGAIN:
-				open_mv["down"] = maxf(float(open_mv["down"]), read_until(i))
+			var brought: Carry = up[label]
+			if arrives < brought.down + TEXT_AGAIN:
+				brought.down = maxf(brought.down, read_until(i))
 				continue
-			_put_down(open_mv)
+			_put_down(brought)
 			up.erase(label)
-		if _call_place(label, arrives) != "row":
+		if _hand.bound(label, arrives) != "row":
 			continue
-		var lift := _secs(label, "row", "read", -1, arrives, PhonesPart.READ_LIFT / _sp[i])
+		var mv := _carry(label, "row", "read", -1, arrives, READ_LIFT / _sp[i], _sp[i])
 		# read once it is up, for as long as the script gives it after the lift
-		var reading := (float(a["rest"]) - PhonesPart.TEXT_CHIME - PhonesPart.READ_LIFT) / _sp[i]
-		var mv := {"label": label, "from": "row", "to": "read", "t0": arrives, "dur": lift, "slot": -1, "sp": _sp[i],
-			"since": arrives,
-			"down": maxf(read_until(i), arrives + lift + reading)}
-		_moves.append(mv)
+		mv.since = arrives
+		mv.down = maxf(read_until(i), mv.ends() + (float(a["rest"]) - TEXT_CHIME - READ_LIFT) / _sp[i])
 		up[label] = mv
 	for label: Variant in up:
 		_put_down(up[label])
-	_moves.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return float(x["t0"]) < float(y["t0"]))
-	# one phone's moves one after another: a move begun before the one before it is done waits for it
-	var free := {}
-	for mv: Dictionary in _moves:
-		var late := float(free.get(String(mv["label"]), -INF)) - float(mv["t0"])
-		if late > 0.0:
-			mv["t0"] = float(mv["t0"]) + late
-			if mv.has("dialed"):
-				mv["dialed"] = float(mv["dialed"]) + late
-				(mv["then"] as Dictionary)["t0"] = float((mv["then"] as Dictionary)["t0"]) + late
-		free[String(mv["label"])] = float(mv["t0"]) + float(mv["dur"])
-	_moves.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return float(x["t0"]) < float(y["t0"]))
-	_take_moves()
+	_hand.lay()
 
 
 ## A phone held up to be read [param mv] goes home at its `down` (not while what it waits for is unheard).
-func _put_down(mv: Dictionary) -> void:
-	if float(mv["down"]) < INF:
-		var at := float(mv["down"])
-		var label := String(mv["label"])
-		_moves.append({"label": label, "from": "read", "to": "row", "t0": at, "slot": -1, "sp": 1.0,
-			"dur": _secs(label, "read", "row", -1, at, PhonesPart.READ_DOWN)})
-
-
-## Where the calls have phone [param label] at [param t]: "row", "ear", "desk" (or on its way).
-func _call_place(label: String, t: float) -> String:
-	var at := "row"
-	for d: Dictionary in _moves:
-		if String(d["label"]) == label and float(d["t0"]) <= t:
-			at = String(d["to"])
-	return at
+func _put_down(mv: Carry) -> void:
+	if mv.down < INF:
+		_carry(mv.thing, "read", "row", -1, mv.down, READ_DOWN, 1.0)
 
 
 ## When a text is done with: read - and, where the room answers it, the answer typed and sent ([constant
-## PhonesPart.REPLY_SEND] after its last key); INF while the answer is not heard yet.
+## REPLY_SEND] after its last key); INF while the answer is not heard yet.
 func read_until(i: int) -> float:
 	_p()
 	var a: Dictionary = _acts[i]
@@ -445,7 +370,7 @@ func sent_at(k: int) -> float:
 	var said := _word_t1(_ix_to[k] - 1)
 	if times.is_empty() or times[times.size() - 1] == INF or said == INF:
 		return INF
-	return maxf(times[times.size() - 1], said) + PhonesPart.REPLY_SEND / _sp[k]
+	return maxf(times[times.size() - 1], said) + REPLY_SEND / _sp[k]
 
 
 ## How long the call phone [param label] is on at [param t] has been on, in the night's own time ([method _night_at]): a call
@@ -490,22 +415,17 @@ func call_began(label: String, t: float) -> float:
 	_p()
 	var began := t
 	var latest := -INF
-	for mv: _Move in _mv:
+	for mv: Carry in _hand.moves:
 		var at := mv.t0
-		if mv.label != label or at > t or at < latest:
+		if mv.thing != label or at > t or at < latest:
 			continue
 		if mv.from == "row" and mv.to in ["ear", "read"]:
-			began = mv.began if mv.has_began else at
+			began = at if is_nan(mv.began) else mv.began
 			latest = at
 		elif mv.to == "row":
 			began = t
 			latest = at
 	return began
-
-
-## The speed a move [param mv] was made at (its action's), for the moments inside it.
-func _sp_of(mv: Dictionary) -> float:
-	return float(mv.get("sp", 1.0))
 
 
 ## What a phone held up to be read shows at [param t]: `{mode: read, label, thread: [[in | out, words, sent]]}` - the texts from
@@ -514,16 +434,16 @@ func _sp_of(mv: Dictionary) -> float:
 func reading(label: String, t: float) -> Dictionary:
 	_p()
 	var since := -INF
-	for mv: _Move in _mv:
-		if mv.label == label and mv.to == "read" and mv.t0 <= t + 0.001:
-			since = mv.since
+	for mv: Carry in _hand.moves:
+		if mv.thing == label and mv.to == "read" and mv.t0 <= t + 0.001:
+			since = mv.t0 if is_nan(mv.since) else mv.since
 	var thread: Array = []
 	for k in _acts.size():
 		if _ix_label[k] != label or _t0[k] == INF or _t0[k] > t:
 			continue
 		match _ix_kind[k]:
 			Act.TEXT:
-				if _t0[k] + PhonesPart.TEXT_CHIME >= since - 0.01:
+				if _t0[k] + TEXT_CHIME >= since - 0.01:
 					thread.append(["in", _ix_words[k], true])
 			Act.REPLY:
 				if not thread.is_empty():
@@ -547,24 +467,24 @@ func sounds() -> Array:
 	var near := format.before_eye(vec3("held")) if format != null else Vector3.ZERO
 	var home_of := func(label: String) -> Vector3: return format.where("%s %s" % [String(setting("role")), label]) if format != null else Vector3.ZERO
 	var out: Array = []
-	for m: Dictionary in _moves:
-		var at: Vector3 = home_of.call(String(m["label"]))
-		var t := float(m["t0"])
-		var dur := float(m["dur"])
-		match [String(m["from"]), String(m["to"])]:
+	for m: Carry in _hand.moves:
+		var at: Vector3 = home_of.call(m.thing)
+		var t := m.t0
+		var dur := m.dur
+		match [m.from, m.to]:
 			["row", "ear"]:
 				out.append({"t": t + dur * 0.25, "what": "flip", "at": at})
 			["row", "read"]:
 				out.append({"t": t + dur * 0.25, "what": "flip", "at": at})
-				if String(m.get("how", "")) == "dial":
-					var k := _sp_of(m)
-					var dialed := float(m["dialed"])
+				if m.how == "dial":
+					var k := m.sp
+					var dialed := m.dialed
 					out.append({"t": dialed + SPEED_PRESS / k, "what": "dtmf", "digit": 1, "secs": SPEED_HOLD / k, "at": at})
 					out.append({"t": dialed + SEND_AT / k, "what": "pad", "at": at})
 					var ring_from := dialed + DIAL / k
 					# the far end rings until it answers: its rings, cut off the moment its first word is said
 					var rung := ring_from + RING_CYCLE * float(RINGBACK_MOST - 1) + RING_ON
-					out.append({"t": ring_from, "t1": minf(rung, float(m.get("answered", INF))), "kind": "ringback",
+					out.append({"t": ring_from, "t1": minf(rung, m.answered), "kind": "ringback",
 						"cycle": RING_CYCLE, "on": RING_ON})
 			["ear", "desk"]:
 				out.append({"t": t + dur * 0.9, "what": "lay", "at": at})
@@ -581,10 +501,7 @@ func sounds() -> Array:
 		match String(a["kind"]):
 			"ring":
 				var label := String(a["label"])
-				var stop := t + float(a["len"]) / _sp[i]
-				for mv: Variant in _moves:
-					if String((mv as Dictionary)["label"]) == label and float(mv["t0"]) >= t and float(mv["t0"]) < stop:
-						stop = float(mv["t0"])
+				var stop := _hand.taken(label, t, t + float(a["len"]) / _sp[i])
 				out.append({"t": t, "t1": stop, "kind": "buzz", "pattern": "ring", "at": home_of.call(label), "cycle": BUZZ_ON
 					+ BUZZ_OFF,
 					"on": BUZZ_ON})
@@ -619,41 +536,16 @@ func look_timed(i: int, look: Dictionary) -> void:
 			look["t1"] = until + 0.3 if until < INF else look["t1"]
 
 
-## How long a reply [param shown] takes to type on a phone's keypad (seconds): its characters at [constant T9_RATE], at most
-## [constant REPLY_MOST].
-static func reply_typing(shown: String) -> float:
-	return minf(float(shown.length()) / T9_RATE, REPLY_MOST)
-
-
-## Where each character of [param text] is typed on a phone's keypad, 0 to 1 of the way through its typing (the middle of its
-## keys): a letter takes as many presses as it does there (an "a" one, a "c" three, an "s" four), a space or a mark one, each
-## with a hand's unevenness of its own - drawn from the text, so the same reply is typed the same way.
-static func key_times(text: String) -> PackedFloat32Array:
-	var w := PackedFloat32Array()
-	w.resize(text.length())
-	var total := 0.0
-	for c in text.length():
-		var ch := text[c].to_lower()
-		var presses := 1.0
-		var at := T9_KEYS.find(ch)
-		if at >= 0:
-			presses = float(T9_PRESSES[at])
-		var r := hash([text, c]) % 1000
-		w[c] = (0.55 + 0.45 * presses) * lerpf(0.65, 1.45, float(r) / 999.0)
-		total += w[c]
-	var out := PackedFloat32Array()
-	out.resize(text.length())
-	var run := 0.0
-	for c in text.length():
-		out[c] = (run + w[c] * 0.5) / maxf(total, 1e-6)
-		run += w[c]
-	return out
+## The pad a reply is keyed on.
+static func pad() -> Keypad:
+	return Keypad.new(Data.read("keypads", PAD))
 
 
 ## Each reply's keys, each key's moment: typed on the keypad in the rest before it is said, every key as long as its presses and a
-## hand's unevenness make it ([method key_times]), `REPLY_LEAD` after the act begins. INF until it is placed.
+## hand's unevenness make it ([Keypad]), `REPLY_LEAD` after the act begins. INF until it is placed.
 func keys(_was: Dictionary) -> Dictionary:
 	_p()
+	var keyed := pad()
 	var out := {}
 	for i in _acts.size():
 		var a: Dictionary = _acts[i]
@@ -664,11 +556,11 @@ func keys(_was: Dictionary) -> Dictionary:
 		times.resize(text.length())
 		times.fill(INF)
 		if _t0[i] < INF:
-			var at := key_times(text)
-			var t9 := _t0[i] + REPLY_LEAD / _sp[i]
-			var typing := reply_typing(text) / _sp[i]
+			var at := keyed.times(text)
+			var from := _t0[i] + REPLY_LEAD / _sp[i]
+			var typing := keyed.secs(text) / _sp[i]
 			for c in text.length():
-				times[c] = t9 + at[c] * typing
+				times[c] = from + at[c] * typing
 		out[i] = times
 	return out
 
@@ -680,26 +572,23 @@ func keys(_was: Dictionary) -> Dictionary:
 func work_acts(thing_of: Callable) -> Array:
 	_p()
 	var out: Array = []
-	for k in _moves.size():
-		var mv: Dictionary = _moves[k]
-		var label := String(mv["label"])
+	for k in _hand.moves.size():
+		var mv := _hand.moves[k]
+		var label := mv.thing
 		var ti := int(thing_of.call("phone " + label))
 		if ti < 0:
 			continue
-		var from := String(mv["from"])
-		var to := String(mv["to"])
 		var tr := {"_ch": "t%d:pose" % ti, "_ti": ti, "law": "carry", "between": Vector2(0.0, 1.0), "by": Vector3.ZERO,
-			"lift": lift(from, to) * 100.0}
-		if from in ["ear", "read"]:
-			tr["from_place"] = from
-		match to:
+			"lift": lift(mv.from, mv.to) * 100.0}
+		if mv.from in ["ear", "read"]:
+			tr["from_place"] = mv.from
+		match mv.to:
 			"ear", "read":
-				tr["place"] = to
+				tr["place"] = mv.to
 			"desk":
-				tr["place"] = "desk %d" % maxi(int(mv.get("slot", 0)), 0)
+				tr["place"] = "desk %d" % maxi(mv.slot, 0)
 				tr["rests"] = true
-		out.append({"name": "phone %s %d" % [label, k], "tracks": [tr], "t0": float(mv["t0"]), "t1": float(mv["t0"])
-			+ float(mv["dur"])})
+		out.append({"name": "phone %s %d" % [label, k], "tracks": [tr], "t0": mv.t0, "t1": mv.ends()})
 	var shake := float(setting("rattle")) * 100.0
 	for k in _acts.size():
 		var a: Dictionary = _acts[k]
@@ -711,9 +600,7 @@ func work_acts(thing_of: Callable) -> Array:
 			continue
 		var t0 := _t0[k]
 		var t1 := t0 + float(a["len"]) / _sp[k] if kind == "ring" else t0 + TEXT_BUZZ
-		for m: Variant in _moves:
-			if String((m as Dictionary)["label"]) == String(a["label"]) and float(m["t0"]) >= t0:
-				t1 = minf(t1, float(m["t0"]))
+		t1 = _hand.taken(String(a["label"]), t0, t1)
 		var buzz := {"_ch": "t%d:pose" % ti, "_ti": ti, "law": "buzz", "on": BUZZ_ON, "off": BUZZ_OFF, "shake": shake,
 			"twist": float(setting("rattle_turn")), "rate": 37.0}
 		if kind == "text":
@@ -847,14 +734,14 @@ static func _heard(who: String, room: String, in_hand: String, held: Array) -> S
 	if not in_hand.is_empty() or not held.is_empty():
 		return "far"
 	return ""
-## How long a dialed phone rings in the earpiece before it is answered: [constant PhonesPart.RINGS] rings' cycles, answered as the
+## How long a dialed phone rings in the earpiece before it is answered: [constant RINGS] rings' cycles, answered as the
 ## last one's pair of rings ends.
 static func _rung() -> float:
-	return PhonesPart.RING_CYCLE * float(PhonesPart.RINGS - 1) + PhonesPart.RING_ON + PhonesPart.ANSWER
+	return RING_CYCLE * float(RINGS - 1) + RING_ON + ANSWER
 ## How long after the room's reply its answer [param words] comes back: read and thought over ([constant THEIRS_THINK]), and
 ## typed at the same pace, at most [constant THEIRS_MOST].
 static func answer_wait(words: String) -> float:
-	return minf(THEIRS_THINK + float(words.length()) / PhonesPart.T9_RATE, THEIRS_MOST)
+	return minf(THEIRS_THINK + float(words.length()) / pad().rate, THEIRS_MOST)
 ## A label as the phones are labeled: capitals, trimmed.
 static func label_of(s: String) -> String:
 	return s.strip_edges().to_upper()
@@ -912,7 +799,7 @@ static func before_said(c: ScriptWalk, who: String, _heard_as: String, text: Str
 	var m := c.of("phones") as Marks
 	var shown := " ".join(text.split("\n", false))
 	var wn := ScriptWalk.words_of(text).size()
-	var typing := reply_typing(shown)
+	var typing := pad().secs(shown)
 	c.act(c.spoken.size(), {"kind": "reply", "label": c.reply_to, "text": shown, "from": c.spoken.size(),
 		"to": c.spoken.size() + wn, "spans": ScriptWalk.typed_spans(shown)}, REPLY_LEAD + typing, REPLY_LEAD + typing)
 	m.replied[c.reply_to] = true
@@ -933,15 +820,15 @@ static func mark_call(c: ScriptWalk, _blk: Dictionary, _verb: String, arg: Strin
 	if not m.in_hand.is_empty():
 		parts.append({"label": m.in_hand, "move": "lay_down", "at": 0.0})
 		m.held.append(m.in_hand)
-		rest += PhonesPart.LAY_DOWN
+		rest += LAY_DOWN
 	var how := "dial"
 	if m.held.has(label):
 		how = "pick_up"
 		m.held.erase(label)
 	elif c.ringing == label:
 		how = "answer"
-	var own := float({"pick_up": PhonesPart.PICK_UP, "answer": PhonesPart.LIFT + PhonesPart.ANSWER}.get(how,
-		PhonesPart.LIFT + PhonesPart.DIAL + _rung()))
+	var own := float({"pick_up": PICK_UP, "answer": LIFT + ANSWER}.get(how,
+		LIFT + DIAL + _rung()))
 	parts.append({"label": label, "move": how, "at": rest})
 	rest += float(own)
 	m.in_hand = label
@@ -963,8 +850,8 @@ static func mark_end_call(c: ScriptWalk, _blk: Dictionary, _verb: String, arg: S
 	else:
 		c.warnings.append("/call: %s is not open" % label)
 		return
-	var hung := c.act(at, {"kind": "hang_up", "label": label}, PhonesPart.HANG_UP_REST,
-		PhonesPart.HANG_UP)
+	var hung := c.act(at, {"kind": "hang_up", "label": label}, HANG_UP_REST,
+		HANG_UP)
 	(c.actions[hung] as Dictionary)["hold_at"] = c.pending.size() - 1
 
 ## The `ring` mark ([ScriptWalk]).
@@ -975,9 +862,9 @@ static func mark_ring(c: ScriptWalk, _blk: Dictionary, _verb: String, arg: Strin
 		c.warnings.append("ring: %s is no phone on the desk" % label)
 		m.phones.append(label)
 	c.ringing = label
-	var cycle := PhonesPart.BUZZ_ON + PhonesPart.BUZZ_OFF
-	c.act(at, {"kind": "ring", "label": label}, cycle * PhonesPart.BUZZES, cycle
-		* PhonesPart.BUZZES_OUT)
+	var cycle := BUZZ_ON + BUZZ_OFF
+	c.act(at, {"kind": "ring", "label": label}, cycle * BUZZES, cycle
+		* BUZZES_OUT)
 
 ## The `text` mark ([ScriptWalk]).
 static func mark_text(c: ScriptWalk, _blk: Dictionary, _verb: String, arg: String, at: int) -> void:
@@ -987,8 +874,8 @@ static func mark_text(c: ScriptWalk, _blk: Dictionary, _verb: String, arg: Strin
 	if not m.phones.has(label):
 		c.warnings.append("text: %s is no phone on the desk" % label)
 		m.phones.append(label)
-	var rest := PhonesPart.TEXT_CHIME + PhonesPart.READ_LIFT + PhonesPart.READ_WORD \
-		* float(words.split(" ", false).size()) + PhonesPart.READ_BEAT
+	var rest := TEXT_CHIME + READ_LIFT + READ_WORD \
+		* float(words.split(" ", false).size()) + READ_BEAT
 	# an answer to what was just sent: not before the other end could have typed it back
 	if m.replied.has(label):
 		var theirs := answer_wait(words)
@@ -997,7 +884,7 @@ static func mark_text(c: ScriptWalk, _blk: Dictionary, _verb: String, arg: Strin
 		m.replied.erase(label)
 	_wait_home(c, label)
 	c.act(at, {"kind": "text", "label": label, "words": words}, rest, rest
-		+ PhonesPart.READ_DOWN)
+		+ READ_DOWN)
 	m.last_text = label
 
 ## The `reply` mark ([ScriptWalk]).

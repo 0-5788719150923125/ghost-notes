@@ -7,7 +7,7 @@ class_name PopupPart
 ## Everything that makes the book work is the book's (the 3D spread, the turn, the voice followed word by word, the
 ## camera); here is what a pop-up book does differently.
 ##
-## THE DESK IS THE LETTER'S ([DeskLook], [DeskLight]): its top, the things lying on it (none under the open book), its lamp,
+## THE DESK IS THE LETTER'S ([DeskLook]): its top, the things lying on it (none under the open book), its lamp,
 ## its candles and the room's light as its mood says, chosen on the Format card's desk rows ([PopupRows], the document's
 ## `format`) and lit as the Environment card says (`environment`). The book is set on it at its real size ([constant
 ## BOOK_M] a page's width), the camera worked out in the book's own units.
@@ -30,7 +30,7 @@ class_name PopupPart
 ## stands. The camera is the book's reading camera ([BookFramingPart], `close_on: page`): close on the page read, fitted to the
 ## frame (portrait as well as landscape) with all that stands on it ([method book_standing]), wide on the spread about each turn.
 ## It opens on the closed book, its painted cover (`<!-- image (cover): -->`, or the design's own, a plate on the book's cover:
-## [CoverPlate]) held through the intro hold while the camera sweeps in ([method book_opens_at]); after the last words (and the
+## [Mounted]) held through the intro hold while the camera sweeps in ([method book_opens_at]); after the last words (and the
 ## sources, where there is time) the cover shuts again, held shut through the outro hold, the camera rising back over it, and only
 ## then does the picture fade.
 
@@ -81,11 +81,10 @@ func took_parts() -> void:
 
 ## A page's width on the desk, in meters: the open book is about as wide as the Letter's legal pad is tall.
 const BOOK_M := 0.19
-## The angle each crease's feet make with the spine, degrees ([method crease]).
+## The angle each crease's feet make with the spine, degrees ([method Creased.crease]).
 const FOLD := 72.0
-## The most panels one piece may have, and the most pieces two spreads in shot stand (each spread its scenery and as many
+## The most pieces two spreads in shot stand (each spread its scenery and as many
 ## cut-outs as a design stands, [constant PopupDesign.MOST]): a leaf turning shows the spread it leaves and the one it opens.
-const MOST_PANELS := 11
 const POOL := 2 * (1 + PopupDesign.MOST)
 ## Where a spread's cut-outs stand when the note's design says nothing, by how many it has: `[z of the ridge, most
 ## height, most width of a panel]` each, farthest back first, each a V with its ridge toward the reader ([constant V]).
@@ -134,89 +133,7 @@ const END_FADE := ShowFeed.END_FADE
 ## A turn to the sources is not begun with less than this long left to see them before the cover closes.
 const SOURCES_LEAST := 2.5
 
-const PIECE_SHADER := """
-shader_type spatial;
-render_mode cull_disabled, diffuse_burley;
-""" + LeafLine.GLSL + """
-uniform sampler2D tex : source_color, filter_linear_mipmap, repeat_disable;
-uniform vec4 uv_rect = vec4(0.0, 0.0, 1.0, 1.0);
-// each crease's foot: (its distance from the spine along its page, its depth z, which page: -1 left, 1 right)
-uniform vec3 foot[12];
-uniform vec3 page_l;
-uniform vec3 page_r;
-uniform vec3 org_l;
-uniform vec3 org_r;
-// where each page's paper meets the spine, and how it rolls into the binding from there onto its flat ([BookSection]), as
-// seen from the face the piece stands on
-uniform vec3 start_l;
-uniform vec3 start_r;
-uniform vec4 roll_l;
-uniform vec4 roll_r;
-uniform vec3 crease;
-// how far behind a page a piece may stand before it is cut away (the book's units): its foot sits on the page, a hair either
-// side - seen from the page's own side, where the paper hides the rest. Seen from the page's other side (through the turning
-// leaf) it is cut a hair short of the paper, or what lies folded along the leaf shows on its far face.
-const float BEHIND = 0.004;
-const float SHORT = 0.0005;
-uniform float height = 0.4;
-uniform float whole = 0.0;
-uniform vec3 card : source_color = vec3(0.92, 0.9, 0.85);
-// how much of the light on one side of the card comes through to the other ([constant THROUGH], [PaperLight])
-uniform float through = 0.0;
-const float SHEEN = 0.1;
-varying float seen_back;
-// (nothing printed here keeps its hue from the light, [PaperLight])
-varying float own_hue;
-// where this vertex is in the book's own space, for the fragment to keep to the pages' side, and where the eye is in it
-varying vec3 book_pos;
-varying vec3 book_eye;
-
-vec3 base_of(int i) {
-	vec3 f = foot[i];
-	return f.z < 0.0 ? org_l + page_l * f.x + vec3(0.0, 0.0, f.y) : org_r + page_r * f.x + vec3(0.0, 0.0, f.y);
-}
-
-// UV across the whole picture; UV2 = (this vertex's crease, the other crease of its panel), so a panel is lit by its own
-// normal and the creases stay sharp.
-void vertex() {
-	int i = int(UV2.x + 0.5);
-	int j = int(UV2.y + 0.5);
-	VERTEX = base_of(i) + (1.0 - UV.y) * height * crease;
-	NORMAL = normalize(cross(base_of(max(i, j)) - base_of(min(i, j)), crease));
-	book_pos = VERTEX;
-	book_eye = (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz;
-}
-
-void fragment() {
-	// a piece stands in the wedge between the two pages it stands on - both lying flat, or one the leaf turning: what of it falls
-	// behind either page (into the book under the paper, through the turning leaf) is never seen. Each page is its paper as it
-	// lies, rolled into the binding at the spine (a board: nothing bent, so the side asked of it may be its back).
-	vec3 up_l = normalize(cross(page_l, vec3(0.0, 0.0, 1.0)));
-	vec3 up_r = normalize(cross(vec3(0.0, 0.0, 1.0), page_r));
-	float least_l = dot(book_eye - org_l, up_l) > 0.0 ? -BEHIND : SHORT;
-	float least_r = dot(book_eye - org_r, up_r) > 0.0 ? -BEHIND : SHORT;
-	if (off_roll((book_pos - start_l).xy, page_l.xy, up_l.xy, roll_l, 0.0) < least_l
-			|| off_roll((book_pos - start_r).xy, page_r.xy, up_r.xy, roll_r, 0.0) < least_r) {
-		discard;
-	}
-	vec4 c = texture(tex, mix(uv_rect.xy, uv_rect.zw, UV));
-	bool front = dot(NORMAL, VIEW) > 0.0;
-	if (!front) {
-		NORMAL = -NORMAL;
-	}
-	ALBEDO = front ? c.rgb : card;
-	ALPHA = whole > 0.5 ? 1.0 : c.a;
-	ALPHA_SCISSOR_THRESHOLD = 0.5;
-	ROUGHNESS = 0.88;
-	SPECULAR = SHEEN;
-	// what comes through the card from its other side ([constant THROUGH]: none), by the angle it falls at
-	BACKLIGHT = ALBEDO * through;
-	seen_back = 1.0;
-	own_hue = 0.0;
-}
-""" + PaperLight.GLSL
-
-## How much of the light on one side of a piece's card comes through to the other ([constant PIECE_SHADER]'s `through`): none.
+## How much of the light on one side of a piece's card comes through to the other ([method Creased.made]'s `through`): none.
 ## CARD IS OPAQUE: what passes carries every shadow that falls on the printed side, sharp, onto the blank back - a picture of
 ## the scene on a face turned from it. A side turned from every lamp is lit by the room alone (the Environment's fill).
 const THROUGH := 0.0
@@ -227,8 +144,6 @@ var _desk := DeskDress.new()
 var _design: Dictionary = {}
 
 var _pool: Array = []            # MeshInstance3D
-var _meshes := {}                # panel u's -> ArrayMesh
-var _shader: Shader
 var _blank: Texture2D            # a piece not yet painted: a plain card
 var _shown := ""
 ## What stands on each spread lying open ([method book_standing]), by spread, as the layout and the pictures were when made.
@@ -244,36 +159,19 @@ func mount(st: SubViewport) -> void:
 	# Boards, not paper: a page lies flat to the spine, and passes no more light than its pieces' card does.
 	for leaf: Variant in [book.leaf_l, book.leaf_r, book.leaf_t]:
 		((leaf as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter("through", THROUGH)
-	_shader = Shader.new()
-	_shader.code = PIECE_SHADER
-	var warm := _panel_mesh(PackedFloat32Array([0.0, 0.5, 1.0]))
 	for i in POOL:
-		var m := MeshInstance3D.new()
-		var mat := ShaderMaterial.new()
-		mat.shader = _shader
-		mat.set_shader_parameter("card", CARD)
-		mat.set_shader_parameter("through", THROUGH)
-		m.material_override = mat
+		var m := Creased.made(CARD, THROUGH)
 		m.custom_aabb = AABB(Vector3(-1.6, -0.5, -1.3), Vector3(3.2, 2.2, 2.6))
-		# drawn once, unseen, as the show is put up (the next placing hides it), so the pipelines a piece is drawn with are made
-		# before the first scene stands, never as the cover opens
-		m.mesh = warm
-		# (given a new shape as each spread stands: it casts its own shadow, never a twin cut once from a shape it no longer has)
-		m.set_meta("shadow_own", true)
+		# (drawn once, unseen, as the show is put up - the next placing hides it - so the pipelines a piece is drawn with are made
+		# before the first scene stands, never as the cover opens)
 		book.node.add_child(m)
 		_pool.append(m)
 	_blank = _blank_card()
-	_desk.light.format = bound
-	_desk.light.root = book.root3
 
 
 func book_build_world() -> void:
 	bound.call(&"_build_world_own")
-	# the book at its real size on the desk, its floor on the desk's top
-	book.node.scale = Vector3.ONE * BOOK_M
-	book.node.position = Vector3(0.0, LegalPad.DESK_Y + 0.075 * BOOK_M, 0.0)
-	book.desk_plane.visible = false
-	DeskDress.shape_lamp(book.lamp)
+	book.stand_on(Pad.page("legal").under, BOOK_M)
 
 
 ## A pop-up not yet painted stands as a plain card with a pencil edge, so the spread shows where it goes.
@@ -328,49 +226,18 @@ static func pictures_in(body: String) -> Array:
 
 # --- the pieces ------------------------------------------------------------------------
 
-## The crease every piece of a spread leans along, its pages lying [param left] and [param right] (directions from the
-## spine across each, perpendicular to it): a V-fold's, whose feet run back from the spine at [param fold_deg] to it -
-## square to both feet, on the side the pages face. ZERO where the spread is closed and everything lies flat in it.
-static func crease(left: Vector3, right: Vector3, fold_deg := FOLD) -> Vector3:
-	var l := left.normalized()
-	var r := right.normalized()
-	if l.dot(r) > 0.995:
-		return Vector3.ZERO
-	var s := sin(deg_to_rad(fold_deg))
-	var k := cos(deg_to_rad(fold_deg))
-	var c := (l * s - Vector3(0.0, 0.0, k)).cross(r * s - Vector3(0.0, 0.0, k))
-	if c.length() < 1e-4:
-		return Vector3.ZERO
-	var up := l.cross(Vector3(0.0, 0.0, 1.0)) + Vector3(0.0, 0.0, 1.0).cross(r)
-	return (c if c.dot(up) >= 0.0 else -c).normalized()
-
-
 ## A piece standing on an open spread, as [param piece] says (`z`, `x`, `height`, `folds`, `turns`, `turn`, `at`) for a picture
 ## [param aspect] wide for each of its tall: `{feet, u, height}` - each crease's foot (x across, z toward the reader; page
 ## units), each crease's place across the picture, and the height it stands at: the one asked, or less where it would
 ## not otherwise stand inside the page, off the words below [param words_z], and fold flat inside the page - but for one a hand
 ## sized ([method sized_by_hand]), held only to where its feet stand: on the page, off the words.
 static func footprint(piece: Dictionary, aspect: float, words_z: float) -> Dictionary:
-	var folds: Array = (piece.get("folds", []) as Array).slice(0, MOST_PANELS - 1)
-	var u := PackedFloat32Array([0.0])
-	for f: Variant in folds:
-		u.append(clampf(float(f), u[u.size() - 1], 1.0))
-	u.append(1.0)
+	var u := Creased.creases(piece.get("folds", []))
 	var n := u.size() - 1
-	var turns: Array = piece.get("turns", [])
-	var at := clampi(int(piece.get("at", n / 2)), 0, n)
-	# its shape at a height of 1, from the crease on the spine
-	var shape := PackedVector2Array()
-	shape.resize(n + 1)
-	shape[at] = Vector2.ZERO
-	# (its folds turned as one where a hand set it so: [constant PopupDesign.HAND] `turn`)
-	var turned := float(piece.get("turn", 0.0))
-	for i in range(at, n):
-		var th := deg_to_rad((float(turns[i]) if i < turns.size() else 0.0) + turned)
-		shape[i + 1] = shape[i] + Vector2(cos(th), -sin(th)) * (u[i + 1] - u[i]) * aspect
-	for i in range(at - 1, -1, -1):
-		var th := deg_to_rad((float(turns[i]) if i < turns.size() else 0.0) + turned)
-		shape[i] = shape[i + 1] - Vector2(cos(th), -sin(th)) * (u[i + 1] - u[i]) * aspect
+	# its shape at a height of 1, from the crease on the spine (its folds turned as one where a hand set it so: [constant
+	# PopupDesign.HAND] `turn`)
+	var shape := Creased.feet(u, piece.get("turns", []), clampi(int(piece.get("at", n / 2)), 0, n), float(piece.get("turn", 0.0)),
+		aspect)
 	var origin := Vector2(float(piece.get("x", 0.0)), float(piece.get("z", 0.0)))
 	var h := maxf(float(piece.get("height", 0.4)), 0.02)
 	var s := sin(deg_to_rad(FOLD))
@@ -614,85 +481,47 @@ func _place_pieces() -> void:
 	var leaf_from := Vector3(0.0, book.spine_t, 0.0)
 	var flat_from := Vector3(0.0, book.spine_r, 0.0)
 	var leaf_at := leaf_from + Vector3(-sin(a), cos(a), 0.0) * BookSection.rise(book.roll_t)
-	var views := [[book.spread, left, left_at, leaf if turning else flat, leaf_at if turning else flat_at,
-		left_from, leaf_from if turning else flat_from, book.roll_l, book.roll_t if turning else book.roll_r]]
+	var open := Creased.Leaves.new()
+	open.left = left
+	open.left_at = left_at
+	open.left_from = left_from
+	open.left_roll = book.roll_l
+	open.right = leaf if turning else flat
+	open.right_at = leaf_at if turning else flat_at
+	open.right_from = leaf_from if turning else flat_from
+	open.right_roll = book.roll_t if turning else book.roll_r
+	var views := {book.spread: open}
 	if turning:
-		views.append([book.turn_to, leaf, leaf_at, flat, flat_at, leaf_from, flat_from, BookSection.turned(book.roll_t),
-			book.roll_r])
+		var next := Creased.Leaves.new()
+		next.left = leaf
+		next.left_at = leaf_at
+		next.left_from = leaf_from
+		next.left_roll = BookSection.turned(book.roll_t)
+		next.right = flat
+		next.right_at = flat_at
+		next.right_from = flat_from
+		next.right_roll = book.roll_r
+		views[book.turn_to] = next
 	if book.spread != _warmed:
 		# the next scene's pictures read ahead, so it stands painted as the leaf opens it
 		_warmed = book.spread
 		_pieces_of(book.spread + 1)
 	var shown: Array = []
 	var used := 0
-	for view: Variant in views:
-		var c := crease(view[1], view[3])
+	for s: int in views:
+		var leaves: Creased.Leaves = views[s]
+		var c := Creased.crease(leaves.left, leaves.right, FOLD)
 		if c == Vector3.ZERO:
 			continue
-		for pc: Variant in _pieces_of(int(view[0])):
+		for pc: Variant in _pieces_of(s):
 			if used >= _pool.size():
 				break
 			var m: MeshInstance3D = _pool[used]
 			used += 1
-			_stand(m, pc, c, view)
-			shown.append("%d:%s" % [int(view[0]), String(pc["key"]).substr(0, 6)])
+			Creased.stood(m, pc["tex"], pc["uv"], bool(pc["whole"]), pc["u"], pc["feet"], float(pc["height"]), c, leaves)
+			m.visible = true
+			shown.append("%d:%s" % [s, String(pc["key"]).substr(0, 6)])
 	_shown = ",".join(shown)
-
-
-## Piece [param pc] stood by mesh [param m] along crease [param c], on the pages of [param view].
-func _stand(m: MeshInstance3D, pc: Dictionary, c: Vector3, view: Array) -> void:
-	var u: PackedFloat32Array = pc["u"]
-	var key := str(u)
-	if not _meshes.has(key):
-		_meshes[key] = _panel_mesh(u)
-	m.mesh = _meshes[key]
-	var feet := PackedVector3Array()
-	for p in (pc["feet"] as PackedVector2Array):
-		feet.append(Vector3(absf(p.x), p.y, -1.0 if p.x < -1e-5 else 1.0))
-	while feet.size() < 12:
-		feet.append(Vector3.ZERO)
-	var mat := m.material_override as ShaderMaterial
-	var uv: Rect2 = pc["uv"]
-	mat.set_shader_parameter("tex", pc["tex"])
-	mat.set_shader_parameter("uv_rect", Vector4(uv.position.x, uv.position.y, uv.end.x, uv.end.y))
-	mat.set_shader_parameter("foot", feet)
-	mat.set_shader_parameter("page_l", (view[1] as Vector3).normalized())
-	mat.set_shader_parameter("org_l", view[2])
-	mat.set_shader_parameter("page_r", (view[3] as Vector3).normalized())
-	mat.set_shader_parameter("org_r", view[4])
-	mat.set_shader_parameter("start_l", view[5])
-	mat.set_shader_parameter("start_r", view[6])
-	mat.set_shader_parameter("roll_l", view[7])
-	mat.set_shader_parameter("roll_r", view[8])
-	mat.set_shader_parameter("crease", c)
-	mat.set_shader_parameter("height", pc["height"])
-	mat.set_shader_parameter("whole", 1.0 if bool(pc["whole"]) else 0.0)
-	m.visible = true
-
-
-## A piece of [param u]'s creases as quads, one a panel, each vertex told its crease and its panel's other (UV2).
-static func _panel_mesh(u: PackedFloat32Array) -> ArrayMesh:
-	var v := PackedVector3Array()
-	var uv := PackedVector2Array()
-	var uv2 := PackedVector2Array()
-	var idx := PackedInt32Array()
-	for i in u.size() - 1:
-		var b := v.size()
-		for c: Variant in [[i, i + 1, 0.0], [i + 1, i, 0.0], [i, i + 1, 1.0], [i + 1, i, 1.0]]:
-			var at := int(c[0])
-			v.append(Vector3(u[at], 1.0 - float(c[2]), 0.0))
-			uv.append(Vector2(u[at], float(c[2])))
-			uv2.append(Vector2(float(c[0]), float(c[1])))
-		idx.append_array([b, b + 1, b + 2, b + 1, b + 3, b + 2])
-	var arrays := []
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = v
-	arrays[Mesh.ARRAY_TEX_UV] = uv
-	arrays[Mesh.ARRAY_TEX_UV2] = uv2
-	arrays[Mesh.ARRAY_INDEX] = idx
-	var am := ArrayMesh.new()
-	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	return am
 
 
 ## What stands on spread [param s] lying open, for its reading camera ([BookKit.Standing]): the top edge of each panel of every
@@ -742,7 +571,6 @@ func advance(_features: Variant, _delta: float, _bookend: float) -> void:
 		_dress_desk({}, Surroundings.sanitize({}), "")
 		if not _desk.look.is_empty():
 			_standing.clear()        # what stands is told how far its desk reaches
-	_desk.light.tick(maxf(format.feed.show_time(), 0.0))
 
 
 ## What the document says of the book and its desk, taken as it changes ([method FormatPart.took_document]): the note's design
@@ -775,27 +603,16 @@ static func desk_seed(rows: Dictionary, title: String) -> int:
 
 
 ## The desk dressed as [param rows] (the Format card's desk rows) and [param env] (the Environment card) say ([DeskDress]): its
-## top and what lies on it - nothing under the open book, its set's `clear` - its lamp, candles and room light.
+## top and what lies on it - nothing under the open book, its set's `clear`.
 func _dress_desk(rows: Dictionary, env: Dictionary, title: String) -> void:
 	if book.root3 == null:
 		return
-	_desk.lit_by(book.lamp, book.fill)
 	_desk.dress(format, rows, env, desk_seed(rows, title))
-
-
-## The desk's set has stood ([SetPart]): its room light and candles lit ([DeskDress]).
-func set_stood(stood: Dictionary) -> void:
-	_desk.stood(stood, book.root3)
 
 
 ## What the book's desk hands its EnvironmentPart ([DeskDress]): the wide view and its lens as they are now.
 func environment_inputs(_doc: Dictionary = {}) -> Dictionary:
 	return _desk.environment_inputs(_wide_camera() if not _desk.look.is_empty() else Transform3D(), book.cam.fov)
-
-
-## The desk's own lights as the environment tunes them: the lamp and each kind of candle.
-func environment_tune() -> void:
-	_desk.shine()
 
 
 ## Where the wide view's camera stands, in the world.
@@ -805,12 +622,6 @@ func _wide_camera() -> Transform3D:
 	var aim := book.node.position + (w["aim"] as Vector3) * BOOK_M
 	var at := aim + Vector3(0.0, sin(p), cos(p)) * float(w["dist"]) * BOOK_M
 	return Transform3D(Basis.IDENTITY, at).looking_at(aim, Vector3.UP)
-
-
-## The desk's candles burn as long as the book is in the world: a show stopped and played again keeps the same desk, and nothing
-## dresses it again while nothing about it changed.
-func _exit_tree() -> void:
-	_desk.light.release()
 
 
 # --- the opening and the close ---------------------------------------------------------------

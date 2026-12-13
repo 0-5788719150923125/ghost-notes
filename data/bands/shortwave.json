@@ -1,0 +1,7 @@
+{"label": "Shortwave, 20.1 MHz",
+	"blurb": "Twelve kilohertz round 20.1 MHz as a software radio shows them, through a receiver's voice filter.",
+	"span": 12000.0, "columns": 201, "black": -110.0, "white": -30.0, "floor": -108.0, "level": -41.0,
+	"filter": {"flat": 3000.0, "edge": 4200.0, "sag": -1.5, "out": -20.0},
+	"swells": {"surf": 0.03}, "pop_frame": 0.004,
+	"voice": {"level": -18.0, "low": 150.0, "top": 2600.0, "high": 3400.0, "in": 0.04, "out": 0.12},
+	"carrier": {"level": -36.0, "ease": 0.25, "sides": [-18.0, -32.0]}}

@@ -1,0 +1,3 @@
+{"line": "A glass marble.",
+	"materials": {"glass": {"kind": "glass", "color": "#36788f", "polish": 0.95}}, "name": "a marble",
+	"thing": {"name": "a marble", "parts": [{"shape": "ball", "size": [1.2, 1.2, 1.2], "material": "glass"}]}}

@@ -12,7 +12,7 @@ extends Node
 ## - A kept make that fits is chosen from the card and kept in the block with its version; a version that lacks the cover's faces
 ##   keeps the old choice and says what it lacks; the Dex offers the role's own and the kept make that fits, never the one with no
 ##   faces (the control); "Its own" puts the role's own back and the block keeps nothing.
-## - One book make plays both roles ([BookMake]): a kept book is offered for the pop-up's open book and its desk's closed books,
+## - One book make plays both roles ([constant PropMakes.BOOK_FOLDS]): a kept book is offered for the pop-up's open book and its desk's closed books,
 ##   never the faceless one (control: a mug is offered any make); chosen for both, both wear it; a refine through the open book
 ##   brings the desk's choice to its version, and both wear the refine (control: a desk on rows of its own keeps the version it
 ##   was chosen at); the desk's books are built from it, and its own wear none of it (control).
@@ -354,7 +354,7 @@ func _worn(node: Variant) -> Dictionary:
 		var n: Node = todo.pop_back()
 		if n is FaceWords:
 			(out["words"] as Array).append((n as FaceWords).text)
-		elif n is CoverPlate and (n as CoverPlate).visible:
+		elif n is Mounted and (n as Mounted).visible:
 			out["plates"] = int(out["plates"]) + 1
 		todo.append_array(n.get_children())
 	return out

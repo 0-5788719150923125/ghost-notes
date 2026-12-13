@@ -1,0 +1,4 @@
+{"label": "Time of day",
+	"blurb": "The time on four cards, hours and minutes: a minute a minute, each card that changes flapping over, the rightmost first.",
+	"wheels": [{"each": 600}, {"each": 60}, {"each": 10, "marks": 6}, {"each": 1}], "wraps": 1440, "written": "__:__",
+	"every": 60.0, "short": 1, "flap": 0.16, "lands": 0.8, "stagger": 0.06, "sound": "detent"}

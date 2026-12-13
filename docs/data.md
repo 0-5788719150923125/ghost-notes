@@ -16,12 +16,27 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | [`kit`](#kit) | `data/figures/kit.json` | authored | [src/world/pose_maker.gd](../src/world/pose_maker.gd) |
 | [`cards`](#cards) | `data/cards` | authored | [src/core/facets.gd](../src/core/facets.gd) |
 | [`sticker_book`](#sticker_book) | `data/figures/sticker_book.json` | catalog | [src/legacy/bespoke/sticker_poses.gd](../src/legacy/bespoke/sticker_poses.gd) |
+| [`draws`](#draws) | `data/draws` | authored | [src/core/draws.gd](../src/core/draws.gd) |
 | [`laws`](#laws) | `data/laws` | authored | [src/world/group_laws.gd](../src/world/group_laws.gd) |
 | [`bends`](#bends) | `data/bends` | authored | [src/world/sheet.gd](../src/world/sheet.gd) |
 | [`faces`](#faces) | `data/faces` | authored | [src/world/faces.gd](../src/world/faces.gd) |
 | [`parts`](#parts) | `data/parts` | authored | [src/format/format_part.gd](../src/format/format_part.gd) |
 | [`forms`](#forms) | `data/forms` | catalog | [src/ui/schema_form.gd](../src/ui/schema_form.gd) |
 | [`grids`](#grids) | `data/grids` | authored | [src/world/text_grid.gd](../src/world/text_grid.gd) |
+| [`substances`](#substances) | `data/substances` | catalog | [src/world/substances.gd](../src/world/substances.gd) |
+| [`trims`](#trims) | `data/trims` | catalog | [src/geometry/trim.gd](../src/geometry/trim.gd) |
+| [`columns`](#columns) | `data/columns` | catalog | [src/render/type_column.gd](../src/render/type_column.gd) |
+| [`counts`](#counts) | `data/counts` | authored | [src/world/counted.gd](../src/world/counted.gd) |
+| [`printers`](#printers) | `data/printers` | authored | [src/world/line_printer.gd](../src/world/line_printer.gd) |
+| [`programs`](#programs) | `data/programs` | authored | [src/world/menu_program.gd](../src/world/menu_program.gd) |
+| [`typists`](#typists) | `data/typists` | authored | [src/world/typist.gd](../src/world/typist.gd) |
+| [`bands`](#bands) | `data/bands` | authored | [src/world/radio_band.gd](../src/world/radio_band.gd) |
+| [`pads`](#pads) | `data/pads` | authored | [src/world/pad.gd](../src/world/pad.gd) |
+| [`keypads`](#keypads) | `data/keypads` | authored | [src/world/keypad.gd](../src/world/keypad.gd) |
+| [`mounts`](#mounts) | `data/mounts` | authored | [src/world/mounted.gd](../src/world/mounted.gd) |
+| [`sweeps`](#sweeps) | `data/sweeps` | authored | [src/world/swept.gd](../src/world/swept.gd) |
+| [`scopes`](#scopes) | `data/scopes` | authored | [src/audio/signal_scope.gd](../src/audio/signal_scope.gd) |
+| [`waterfalls`](#waterfalls) | `data/waterfalls` | authored | [src/render/waterfall.gd](../src/render/waterfall.gd) |
 
 ## formats
 
@@ -241,6 +256,18 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | `shots.*.blurb` | text | yes | What it holds. |
 | `shots.*.tall` | fraction | yes | How much of a person's standing height the frame's height holds, from the top of their head. |
 
+## draws
+
+`data/draws`, authored; its schema is [src/core/draws.gd](../src/core/draws.gd)'s `SCHEMA`.
+
+| field | type | required | what it is |
+| --- | --- | --- | --- |
+| `label` | text | yes | What is drawn. |
+| `blurb` | text | yes | What a new number changes, in a sentence a person reads. |
+| `salt` | text | yes | What its generators are salted with: changed, every number draws another. |
+| `hands` | list of key |  | The names whoever draws it hands, beside the seed. |
+| `gives` | map of data | yes | Each thing drawn, by its name: a value. |
+
 ## laws
 
 `data/laws`, authored; its schema is [src/world/group_laws.gd](../src/world/group_laws.gd)'s `SCHEMA`.
@@ -343,6 +370,16 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | `.*.min` | number |  | The least it may be. |
 | `.*.max` | number |  | The most it may be. |
 | `.*.step` | number |  | How its dial steps. |
+| `.*.options` | list of key |  | For a `choice`: what it is one of. |
+| `.*.labels` | map of text |  | Each option as a person reads it, where its key does not say it. |
+| `.*.roll` | data |  | What a roll draws it from ([Roll]): a list of options or colors, or [least, most, step]. |
+| `.*.at` | list of data |  | Where its value lies in the thing's description ([Described]). |
+| `.*.also` | list of data |  | What else its value writes there ([Described]). |
+| `.*.whole` | list of key |  | The options standing for all its path begins at ([Described]). |
+| `.*.keeps` | list of key |  | The rows that stay where it changes ([Described]). |
+| `.*.other` | key |  | The option a value of none of them is shown as ([Described]). |
+| `.*.where` | map of list |  | What other rows must be for it to apply ([Described]). |
+| `.*.unless` | map of list |  | What other rows must not be ([Described]). |
 | `.*.to` | key |  | For a `ref`: the names it is one of, as the form's context lists them. |
 | `.*.options_of` | key |  | For a `choice`: its options, as the form's context lists them. |
 
@@ -368,3 +405,366 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | `fill.freeze` | number |  | How often a mark stops a while. |
 | `fill.freeze_more` | number |  | How many times longer a stop is. |
 | `fill.burst` | number |  | How often a mark comes with the one before it. |
+
+## substances
+
+`data/substances`, catalog; its schema is [src/world/substances.gd](../src/world/substances.gd)'s `SCHEMA`.
+
+| field | type | required | what it is |
+| --- | --- | --- | --- |
+| `label` | text | yes | What it is called. |
+| `blurb` | text | yes | What it is like, in a few words. |
+| `friction` | fraction | yes | How hard it is to slide. |
+| `bounce` | fraction | yes | How much of a fall it comes back up with. |
+| `mass` | number | yes | How heavy one is, against a plastic one. |
+| `sound` | text | yes | What a hit on it rings as, by the name the work's sounds know it by. |
+| `metal` | fraction |  | How far it shines as a metal does. |
+| `rough` | fraction |  | How dull its surface is. |
+| `clear` | fraction |  | How much is seen through it. |
+
+## trims
+
+`data/trims`, catalog; its schema is [src/geometry/trim.gd](../src/geometry/trim.gd)'s `SCHEMA`.
+
+| field | type | required | what it is |
+| --- | --- | --- | --- |
+| `label` | text | yes | What it is called. |
+| `blurb` | text | yes | What it looks like, as an agent choosing one is told. |
+| `runs_on` | choice: edge, window | yes | Whether it is printed round a sheet's edge or round the picture on it. |
+| `starts` | vec2 |  | Where on the outline it starts, shares of its box; anywhere, left out. |
+| `runs` | list of record | yes | What it is made of, drawn in order. |
+| `runs[].draw` | choice | yes | What it draws: a `line` all the way round; a `band`, filled, as wide as its `taper`; or, at each step, a filled `shape`, a `stroke` through points, a `leaf`, a `disc`; or a `bracket` at each sharp corner. |
+| `runs[].ink` | fraction |  | Its color, from the sheet's ink (0) to its accent (1). |
+| `runs[].light` | fraction |  | How much lighter than that it is. |
+| `runs[].wide` | number |  | How wide its line is. |
+| `runs[].out` | number |  | How far outside the outline it runs. |
+| `runs[].cut` | number |  | How much of a square corner its line cuts off. |
+| `runs[].points` | list of list |  | A shape's or a stroke's points, each `[along, in]`. |
+| `runs[].size` | list of number |  | A leaf's length and width, a disc's radius, a bracket's arm. |
+| `runs[].edge` | number |  | How wide the line round a shape, a disc or a band is, in ink; 0 none. |
+| `runs[].every` | number |  | How far apart its marks are; 0: one, where it starts. |
+| `runs[].at` | list of number |  | Where in each step a mark stands, shares of it; the step's start, left out. |
+| `runs[].nth` | list of count |  | `[of, which]`: of that many marks in turn, only this one. |
+| `runs[].from` | number |  | How far past the start it begins. |
+| `runs[].to` | number |  | How far short of the end it stops. |
+| `runs[].side` | choice: in, out, both, turns |  | Which side of the outline its marks stand to. |
+| `runs[].off` | list of number |  | Where a mark stands from its place, `[along, in]`. |
+| `runs[].lean` | list of number |  | Which way a mark points, `[along, in]`; along the outline, left out. |
+| `runs[].upright` | toggle |  | Whether a mark stands upright on the sheet wherever it is. |
+| `runs[].swing` | list of number |  | `[how far, every]`: it winds in and out as it goes. |
+| `runs[].taper` | list of number |  | `[first, last, how late]`: a band's half width from its start to its end; a mark's points are sized by it. |
+
+## columns
+
+`data/columns`, catalog; its schema is [src/render/type_column.gd](../src/render/type_column.gd)'s `SCHEMA`.
+
+| field | type | required | what it is |
+| --- | --- | --- | --- |
+| `label` | text | yes | What the setting is called. |
+| `blurb` | text | yes | How it is set, as an agent choosing one is told. |
+| `sort` | key | yes | What it is a setting of: those of one sort are offered together. |
+| `margins` | list of number | yes | The room kept at its sides, its top and its bottom. |
+| `rows` | list of record | yes | What is set, from the top down. |
+| `rows[].set` | choice: words, list, rule, shape, box, space, text | yes | What is set: a line of `words`, a `list` of them, a `rule`, a small `shape` in the middle, a `box` round the column's sheet, a `space`, or the running `text`, which takes the room left. |
+| `rows[].say` | key |  | The field its words come from. |
+| `rows[].when` | key |  | The field it is set only with. |
+| `rows[].face` | choice: title, book, italic |  | Which type face. |
+| `rows[].ink` | choice |  | Its color. |
+| `rows[].size` | count |  | Its type's size, at the most. |
+| `rows[].least` | count |  | The smallest the running text is set. |
+| `rows[].align` | choice: left, center, right, justified |  | How it is set across. |
+| `rows[].before` | number |  | The room over it. |
+| `rows[].gap` | number |  | The room under it. |
+| `rows[].share` | vec2 |  | From where to where across the column a rule runs, shares of its width. |
+| `rows[].wide` | number |  | How heavy a rule or a box's line is; a box of 0 is filled. |
+| `rows[].stays` | toggle |  | Whether what comes next is set from where this one was. |
+| `rows[].beside` | record |  | Another field on the same line, at its right end. |
+| `rows[].beside.say` | key | yes | The field. |
+| `rows[].beside.size` | count |  | Its size. |
+| `rows[].beside.ink` | choice |  | Its color. |
+| `rows[].joined` | text |  | A list set on one line, with this between its words. |
+| `rows[].most` | count |  | The most of a list that is set. |
+| `rows[].columns` | count |  | How many columns a list is set in, filled down the left one first. |
+| `rows[].bullet` | number |  | The radius of the dot before each of a list. |
+| `rows[].capital` | count |  | How many lines tall the letter the text opens on is; 0 for none. |
+| `rows[].points` | list of vec2 |  | A shape's points, from where it stands. |
+| `rows[].inset` | vec2 |  | How far in from the sheet's edges a box is, at its sides and its ends. |
+| `rows[].tall` | number |  | How tall a box is; 0: to the sheet's other end. |
+| `rows[].round` | number |  | How round a box's corners are. |
+| `rows[].foot` | toggle |  | Whether it is set at the column's foot, the last of them lowest. |
+
+## counts
+
+`data/counts`, authored; its schema is [src/world/counted.gd](../src/world/counted.gd)'s `SCHEMA`.
+
+| field | type | required | what it is |
+| --- | --- | --- | --- |
+| `label` | text | yes | What it counts. |
+| `blurb` | text | yes | How it is seen to count, in a sentence. |
+| `wheels` | list of record | yes | Its wheels, from the left. |
+| `wheels[].each` | count |  | How much it counts between one of its marks and the next (a tens wheel: 10). |
+| `wheels[].marks` | count |  | How many marks it has before it comes round, ten at most. |
+| `wraps` | count |  | What it comes round to nought at (a day's minutes: 1440); 0 never. |
+| `written` | text |  | How it is written, a `_` for each wheel (`__:__`); its marks side by side where empty. |
+| `every` | seconds |  | How often it goes on by one; 0 only where it is set. |
+| `short` | count |  | How far short of a number set it comes up, turning the rest. |
+| `flap` | seconds |  | How long one wheel takes to turn over. |
+| `lands` | fraction |  | The share of that at which it lands, and is heard. |
+| `stagger` | seconds |  | How long after the changed wheel on its right each turns, the rightmost first. |
+| `sound` | key |  | What is heard as a wheel lands; nothing where empty. |
+
+## printers
+
+`data/printers`, authored; its schema is [src/world/line_printer.gd](../src/world/line_printer.gd)'s `SCHEMA`.
+
+| field | type | required | what it is |
+| --- | --- | --- | --- |
+| `label` | text | yes | What it is. |
+| `blurb` | text | yes | How it prints, in a sentence. |
+| `columns` | count | yes | How many characters across its paper is; a longer line goes on under itself. |
+| `lead` | seconds |  | The beat before the head moves. |
+| `line` | seconds | yes | How long a line takes, fed and all. |
+| `across` | fraction |  | The share of that the head goes across for; the rest feeds the paper a line. |
+| `back` | toggle |  | Every other line is printed on the head's way back. |
+| `feed` | seconds |  | How long it feeds an empty line for when a print is done; 0 feeds none. |
+| `least` | seconds |  | The least a print is given of the show, whatever it prints. |
+| `most` | seconds |  | The most, 0 for as long as it takes. |
+| `fold` | count |  | How many lines lie between two folds of its paper; 0, a roll. |
+| `holds` | number |  | How many lines its paper's picture is tall. |
+| `sound` | key |  | What is heard while it prints; nothing where empty. |
+
+## programs
+
+`data/programs`, authored; its schema is [src/world/menu_program.gd](../src/world/menu_program.gd)'s `SCHEMA`.
+
+| field | type | required | what it is |
+| --- | --- | --- | --- |
+| `label` | text | yes | What it is called. |
+| `blurb` | text | yes | What program it is, in a sentence. |
+| `grid` | ref of grids | yes | Its glass: the grid whose regions are `title`, `sub`, `body`, `keys` and `command`. |
+| `typist` | ref of typists | yes | Whose hand is at its keys. |
+| `block` | key | yes | The note's block its title, width and keys are read from; a warning begins with it. |
+| `width` | count | yes | A panel's width where the note gives none (columns). |
+| `prompt` | text |  | What its command line begins with. |
+| `invalid` | text | yes | What an alert says when a command opens nothing. |
+| `lit_glyph` | fraction | yes | How much of a character's cell its glyph lights. |
+| `lit_full` | number | yes | The share of the screen's cells lit that is as bright as the screen gets: a panel full of text. |
+| `wake` | number | yes | A sleeping screen waking (s). |
+| `prompt_wait` | number | yes | The cursor waiting on the command line before the first key (s). |
+| `enter_after` | number | yes | Enter after the last key (s). |
+| `answer_after` | number | yes | The program answering (s). |
+| `line_each` | number | yes | A body line drawn (s). |
+| `key_line` | number | yes | A `key:` line's key, and a row's changed by `set:` (s)... |
+| `key_line_most` | number | yes | ...the whole line typed in this at most (s). |
+| `choice_think` | number | yes | How long the operator thinks over a panel's options before choosing one, past reading it (s). |
+| `choice_hold` | number | yes | How long the choice stays in sight before what follows (s). |
+| `read_least` | number | yes | A new panel is read before the next step for this long (s)... |
+| `read_word` | number | yes | ...and this for each word on it (s)... |
+| `read_most` | number | yes | ...at most this (s). |
+| `known_look` | number | yes | A panel come back to is glanced at for this long (s). |
+| `read_drawn` | number | yes | A word drawn onto a panel already up is read for this long (s): an answer is taken in before it is answered... |
+| `read_drawn_most` | number | yes | ...at most this (s). |
+| `alert_least` | number | yes | An alert is read for this long (s)... |
+| `alert_word` | number | yes | ...and this for each word of it (s). |
+| `backspace` | number | yes | How many characters a second are backspaced. |
+| `select_first` | number | yes | A `select:`'s bar is up this long before the first arrow key (s). |
+| `select_each` | number | yes | An arrow key a press (s), each item glanced at as it passes. |
+| `select_hold` | number | yes | The item chosen is looked at this long before Enter (s). |
+| `voice_after` | number | yes | The voice comes back this long after a block's last step (s). |
+| `crash_hold` | number | yes | A crash is seen this long before what comes after it (s). |
+
+## typists
+
+`data/typists`, authored; its schema is [src/world/typist.gd](../src/world/typist.gd)'s `SCHEMA`.
+
+| field | type | required | what it is |
+| --- | --- | --- | --- |
+| `label` | text | yes | Who types. |
+| `blurb` | text | yes | How, in a sentence. |
+| `key` | number | yes | How long a key takes (s)... |
+| `give` | fraction |  | ...give or take this share of it... |
+| `space` | number |  | ...a space this many times as long. |
+| `lead` | number |  | How long the cursor waits before a line that is said (s), the eye there. |
+| `ahead` | count |  | How many words are typed before the voice begins. |
+| `least` | count |  | The fewest words the keys are ahead of the word being said... |
+| `most` | count |  | ...and the most. |
+| `quickest` | number |  | What is typed on past the words said is typed no quicker than this a key (s). |
+
+## bands
+
+`data/bands`, authored; its schema is [src/world/radio_band.gd](../src/world/radio_band.gd)'s `SCHEMA`.
+
+| field | type | required | what it is |
+| --- | --- | --- | --- |
+| `label` | text | yes | What it is called. |
+| `blurb` | text | yes | What band it is, and through what, in a sentence. |
+| `span` | number | yes | How much of the band is across the screen (Hz), the dial in its middle. |
+| `columns` | count | yes | Its columns, the middle one the carrier's: as many as its waterfall's. |
+| `black` | number | yes | The screen's bottom (display dB). |
+| `white` | number | yes | ...and its top. |
+| `floor` | number | yes | The radio's own floor, off the receiver's filter. |
+| `level` | number | yes | Where a receiver's full scale is on the screen's: 20 log10 of an amplitude, plus this. |
+| `filter` | record | yes | The receiver's filter, either side of the carrier. |
+| `filter.flat` | number | yes | Flat to here (Hz). |
+| `filter.edge` | number | yes | ...and rolled off by here. |
+| `filter.sag` | number |  | How far it sags where it stops being flat (dB). |
+| `filter.out` | number |  | ...and how far down it ends. |
+| `swells` | map of number |  | The storms ([ReceiverSound]) that are swells of noise, each its amplitude at a crest; every other is pops. |
+| `pop_frame` | number |  | A pop is held in a row as a frame this long would hold it (s). |
+| `voice` | record | yes | A voice that comes in on it. |
+| `voice.level` | number | yes | A heard band's decibels on the screen's scale, plus this. |
+| `voice.low` | number | yes | Its audio is eased in over the octave from here (Hz)... |
+| `voice.top` | number | yes | ...and out from here... |
+| `voice.high` | number | yes | ...to here. |
+| `voice.in` | number |  | How long before each word it is taken (s)... |
+| `voice.out` | number |  | ...and how long after. |
+| `carrier` | record | yes | The line its station stands on. |
+| `carrier.level` | number | yes | How bright (display dB). |
+| `carrier.ease` | number |  | How long it takes to come up, and go down (s). |
+| `carrier.sides` | list of number |  | How far down each column beside it reads, nearest first (dB). |
+
+## pads
+
+`data/pads`, authored; its schema is [src/world/pad.gd](../src/world/pad.gd)'s `SCHEMA`.
+
+| field | type | required | what it is |
+| --- | --- | --- | --- |
+| `label` | text | yes | What it is. |
+| `blurb` | text | yes | How it is made, in a sentence. |
+| `size` | list of number | yes | Its sheet, across and down (meters). |
+| `px` | list of number | yes | ...and its canvas's pixels, at one scale both ways. |
+| `rule` | number | yes | From one rule to the next (px). |
+| `first_rule` | number | yes | How far down the first rule is (px). |
+| `left` | number | yes | Where a line of writing begins (px). |
+| `indent` | number | yes | Where a formula set off from it does (px). |
+| `right` | number |  | The room left at the right edge (px). |
+| `foot` | number |  | The room left at the foot (px). |
+| `thick` | number | yes | How far its make's page stands over its foot (meters). |
+| `binding` | number |  | With no make under it: how deep the binding behind its head is (meters). |
+| `binding_over` | number |  | How far a binding reaches down over the canvas's top (meters). |
+| `tape` | number |  | How high the binding stands over the page (meters). |
+| `tint` | color |  | What the page's picture is multiplied by: paper is not quite white under a lamp. |
+| `bend` | key |  | The bend a page turns by (data/bends/). |
+| `loop` | number |  | The innermost page's loop over the binding (its radius, meters). |
+| `gap` | number |  | How much rounder each later page's is (meters). |
+| `gap_spread` | fraction |  | ...and how much that varies, a share of it. |
+| `kept` | count |  | How many of the pages over it are drawn. |
+| `root` | number |  | How high the newest page's root is over the page being written (meters). |
+| `root_step` | number |  | ...each older one so much higher: it lay over it in the pad. |
+| `under` | number |  | How far below the pad's back the oldest page's end lies (meters). |
+| `under_step` | number |  | ...each later one so much lower. |
+| `lift` | list of fraction |  | As a page comes over, when the pad's head is lifted, up, let down and down again (shares of the turn; the bend works the same numbers). |
+| `lift_most` | number |  | ...and how far it is lifted at most (radians). |
+
+## keypads
+
+`data/keypads`, authored; its schema is [src/world/keypad.gd](../src/world/keypad.gd)'s `SCHEMA`.
+
+| field | type | required | what it is |
+| --- | --- | --- | --- |
+| `label` | text | yes | What it is. |
+| `blurb` | text | yes | How it is keyed, in a sentence. |
+| `keys` | list of text |  | The letters of each key that holds several, in the order it is pressed through them. |
+| `rate` | number |  | How many characters a second, on the whole. |
+| `most` | seconds |  | The longest any text takes: past it, keyed faster. |
+| `reach` | fraction |  | What a character takes beside its presses, a share of a one-press character's time. |
+| `uneven` | vec2 |  | How much quicker or slower than its time a character may be. |
+
+## mounts
+
+`data/mounts`, authored; its schema is [src/world/mounted.gd](../src/world/mounted.gd)'s `SCHEMA`.
+
+| field | type | required | what it is |
+| --- | --- | --- | --- |
+| `label` | text | yes | What it is. |
+| `blurb` | text | yes | How it shows a picture, in a sentence. |
+| `frame` | color |  | The frame round a picture painted to its edges. |
+| `frame_wide` | fraction |  | The frame's width, a share of the plate's. |
+| `rough` | fraction |  | How rough the picture and what is under it are. |
+
+## sweeps
+
+`data/sweeps`, authored; its schema is [src/world/swept.gd](../src/world/swept.gd)'s `SCHEMA`.
+
+| field | type | required | what it is |
+| --- | --- | --- | --- |
+| `label` | text | yes | What it is. |
+| `blurb` | text | yes | What it shows, in a sentence. |
+| `sweep` | seconds |  | Seconds the sweep takes to go round once. |
+| `trail` | whole |  | How many of a contact's earlier paints fade behind it. |
+| `paint_jitter` | number |  | How far off where it is each paint lands, give or take (the scope's radius 1). |
+| `cross_secs` | seconds |  | Seconds one crossing takes to drift from edge to edge. |
+| `cross_every` | seconds |  | Seconds between those that cross of their own accord (one somewhere in each stretch this long). |
+| `cross_in` | seconds |  | Seconds after one is called it comes over the scope's edge. |
+| `cross_off` | number |  | How far off the middle the line of one called may pass (the scope's radius 1), so it comes well in. |
+| `track_pace` | number |  | How far a contact goes on the scope a second of a way given no numbers (its radius 1). |
+| `walk_word` | seconds |  | Seconds of travel each word said on the way gives a place with no numbers. |
+| `step_least` | number |  | The shortest step between two places with no numbers (the scope's radius 1). |
+| `step_most` | number |  | The longest step between two places with no numbers (the scope's radius 1). |
+| `step_bare` | number |  | The step to a place with no numbers reached with no words on the way. |
+| `step_off` | number |  | How far a place's words after a comma put it off the place its head names. |
+| `turn_most` | number |  | How sharply a track laid out from words turns at each place, at most (radians). |
+| `track_edge` | number |  | How far out a track laid out from words may reach (the scope's radius 1): made smaller to fit. |
+| `clutter_most` | whole |  | The most clutter blips the scope paints, with the gain at its most. |
+| `clutter_curve` | number |  | How sharply the clutter grows as the knob is turned up past its rest. |
+| `clutter_room` | vec2 |  | The room the clutter stands in round the contact, its width and depth (the scope's radius 1). |
+| `clutter_near` | number |  | How near the contact the nearest blip of clutter may stand. |
+| `clutter_moving` | whole |  | One blip in this many drifts as the rounds go by. |
+| `clutter_drift` | number |  | How far a drifting blip wanders. |
+| `clutter_fade` | seconds |  | Seconds a blip the knob no longer reaches takes to fade. |
+| `clutter_jitter` | number |  | How far off where it stands each round paints a blip, give or take. |
+| `own_gain` | whole |  | From this gain the scope paints what stands at its own middle too, faint and unnamed. |
+| `own_at` | vec2 |  | Where that blip is, just off the middle. |
+| `gain_rest` | whole |  | Where the gain knob stands at the start: at or under it, no clutter. |
+| `gain_most` | whole |  | The knob's highest step: every blip of clutter painted. |
+
+## scopes
+
+`data/scopes`, authored; its schema is [src/audio/signal_scope.gd](../src/audio/signal_scope.gd)'s `SCHEMA`.
+
+| field | type | required | what it is |
+| --- | --- | --- | --- |
+| `label` | text | yes | What it is called. |
+| `window` | number |  | How much of the signal it is levelled by, and a sweep is found in (s). |
+| `level` | number |  | The signal's RMS its gain holds, the glass's half height 1. |
+| `gain` | vec2 |  | Its least and its most gain. |
+| `down` | number |  | How quickly its gain comes down (s). |
+| `up` | number |  | ...and goes back up (s). |
+| `sweep` | record |  | The signal over time. |
+| `sweep.span` | number |  | How long the beam takes across the glass (s). |
+| `sweep.points` | count |  | The points it is drawn through. |
+| `sweep.trigger` | number |  | The level, rising, it starts at. |
+| `figure` | record |  | The signal against its own copies. |
+| `figure.span` | number |  | How much of the signal it draws (s). |
+| `figure.history` | number |  | How much is asked for it: its span and as far back as its copies read (s). |
+| `figure.points` | count |  | The points it is drawn through. |
+| `figure.size` | number |  | How large, for the gain's level. |
+| `figure.tone` | hertz |  | The low tone it is drawn through, so its loops are smooth. |
+| `figure.most` | number |  | Its most gain: its tone takes most of a hiss away. |
+| `figure.delay` | vec2 |  | What the first copy's delay wanders between (s). |
+| `figure.morph_delay` | vec2 |  | ...and the copy's read at another rate (s). |
+| `figure.wander` | number |  | How long between a wandering number's turns (s). |
+| `figure.rates` | list of number |  | The rates that copy is read at, one drawn at a time: near 1 it precesses, others tie knots. |
+| `figure.hold` | number |  | How long a rate is held (s). |
+| `figure.ease` | number |  | How long the next is eased into (s). |
+| `figure.turn` | number |  | How fast it turns about the upright (radians a second). |
+| `figure.tilt` | vec2 |  | Its tilt toward the eye, and how much it gives either way (radians). |
+| `figure.beam` | vec2 |  | A step this long glows fully; a longer one dimmer, down to the second. |
+| `figure.depth` | number |  | How much brighter its near side is than its far. |
+| `figure.trails` | count |  | How many figures before it still glow. |
+
+## waterfalls
+
+`data/waterfalls`, authored; its schema is [src/render/waterfall.gd](../src/render/waterfall.gd)'s `SCHEMA`.
+
+| field | type | required | what it is |
+| --- | --- | --- | --- |
+| `label` | text | yes | What it is called. |
+| `columns` | count |  | How many levels a row has. |
+| `rows` | count |  | How many rows it shows. |
+| `rate` | number |  | How many rows a second it makes. |
+| `ease` | fraction |  | How far its line goes toward each newest row. |
+| `keeps` | count |  | How many rows' heard is kept, the nearest the show's place. |
+| `palette` | list of record | yes | Its colors, low to high, eased between. |
+| `palette[].at` | fraction | yes | The level. |
+| `palette[].color` | color | yes | Its color. |

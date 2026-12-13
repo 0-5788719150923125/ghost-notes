@@ -68,16 +68,16 @@ func _run() -> void:
 			arrive = i
 	var t_ping := md.act_starts()[arrive] if arrive >= 0 else INF
 	var began := INF
-	for leg: Variant in (md.radar() as RadarPart).legs():
-		if int((leg as Dictionary)["i"]) == arrive:
-			began = float(leg["t0"])
+	for leg in (md.radar() as RadarPart).swept.legs:
+		if leg.i == arrive:
+			began = leg.t0
 	var ticks := md.sound_plan().filter(func(x: Dictionary) -> bool: return String(x.get("what", "")) == "tick")
 	var early := ticks.filter(func(x: Dictionary) -> bool: return float(x["t"]) < 0.0).size()
-	var own: Variant = (md.radar() as RadarPart).passes(0.0, t_ping).size()
-	var every: Variant = (md.radar() as RadarPart).passes(began, t_ping).size() if began < INF else 0
+	var own: Variant = (md.radar() as RadarPart).swept.passes(0.0, t_ping).size()
+	var every: Variant = (md.radar() as RadarPart).swept.passes(began, t_ping).size() if began < INF else 0
 	_ok((md.spine() as SpinePart).state.follower.start_si == k and set_off >= 0 and int(md._actions[set_off]["after"]) < k
 		and t_ping > 2.0
-		* float((md.radar() as RadarPart).setting("sweep"))
+		* float((md.radar() as RadarPart).swept.row["sweep"])
 			and t_ping < INF and began < -1000.0,
 		"the reading starts inside the walk: he set off before it, far in the past, and arrives in it (leg from %.0f s, ping at %.1f s)" % [began, t_ping])
 	_ok(early == 0 and ticks.size() == own and own >= 1 and every > 1000,

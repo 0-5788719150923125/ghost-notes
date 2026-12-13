@@ -301,14 +301,15 @@ static func _flush(text: String, spoken: PackedStringArray, speak: PackedStringA
 		said.append(plain)
 
 
-## Where each action writes: its page and its place on it ([constant LegalPad.PX_PER_PT] scaled, baselines on the rules), the page
+## Where each action writes: its page and its place on it ([constant Handwriting.PX_PER_PT] scaled, baselines on the rules), the page
 ## turned only where the next formula would run off its foot - `turn` on the one that starts a new page. A strike crosses
 ## out the last thing written (`of`); a point, the latest thing written under its name (`of`, -1 for none; `part` when the
 ## name is a piece of it). Pure: a function of the actions and the typeset items.
 static func lay_out(actions: Array, sizes: Dictionary) -> Array:
+	var ruled := Pad.page("legal")
 	var out: Array = []
 	var page := 0
-	var cursor := LegalPad.FIRST_RULE - LegalPad.RULE
+	var cursor := ruled.first - ruled.rule
 	var last_written := -1
 	var named := {}         # a name -> {of, part}: the latest thing written under it
 	for a: Variant in actions:
@@ -329,20 +330,20 @@ static func lay_out(actions: Array, sizes: Dictionary) -> Array:
 				var r: Dictionary = sizes.get(String(act["id"]), {})
 				if r.is_empty() and drawn:
 					r = figure_size(String(act.get("tex", "")))
-				var w := float(r.get("w", 6.0 * String(act.get("tex", "")).length())) * LegalPad.PX_PER_PT
-				var h := float(r.get("h", 8.0)) * LegalPad.PX_PER_PT
-				var d := float(r.get("d", 2.0)) * LegalPad.PX_PER_PT
-				var x := LegalPad.MATH_X if String(act["kind"]) == "pad" else LegalPad.TEXT_X
-				var room := LegalPad.PW - LegalPad.RIGHT - x
+				var w := float(r.get("w", 6.0 * String(act.get("tex", "")).length())) * Handwriting.PX_PER_PT
+				var h := float(r.get("h", 8.0)) * Handwriting.PX_PER_PT
+				var d := float(r.get("d", 2.0)) * Handwriting.PX_PER_PT
+				var x := ruled.indent if String(act["kind"]) == "pad" else ruled.left
+				var room := ruled.px.x - ruled.right - x
 				var k := minf(1.0, room / w) if w > 0.0 else 1.0
-				var clear := LegalPad.RULE * 0.5 if drawn else 0.0
+				var clear := ruled.rule * 0.5 if drawn else 0.0
 				if drawn:
-					x = LegalPad.TEXT_X + maxf(0.0, (room - w * k) * 0.5)
+					x = ruled.left + maxf(0.0, (room - w * k) * 0.5)
 				var base := _snap_rule(cursor + 10.0 + clear + h * k)
-				if base + d * k > LegalPad.PH - LegalPad.FOOT and cursor > LegalPad.FIRST_RULE:
+				if base + d * k > ruled.px.y - ruled.foot and cursor > ruled.first:
 					page += 1
 					act["turn"] = true
-					base = _snap_rule(LegalPad.FIRST_RULE - LegalPad.RULE + 10.0 + h * k)
+					base = _snap_rule(ruled.first - ruled.rule + 10.0 + h * k)
 				act["page"] = page
 				act["at"] = Vector2(x, base)
 				act["k"] = k
@@ -361,8 +362,7 @@ static func lay_out(actions: Array, sizes: Dictionary) -> Array:
 
 ## The first rule at or below [param y].
 static func _snap_rule(y: float) -> float:
-	var n := ceilf((y - LegalPad.FIRST_RULE) / LegalPad.RULE)
-	return LegalPad.FIRST_RULE + maxf(n, 0.0) * LegalPad.RULE
+	return Pad.page("legal").snap(y)
 
 
 ## When each of [param parsed]'s spoken words begins in a steady voice ([method rehearsal]), from the top: what a desk

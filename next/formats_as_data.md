@@ -17,7 +17,7 @@ things.
    is done to (`HandLayer`). An act's motion is made by `Work.motion`. What the hands hold is posed by `Work`'s member
    `HandsWork`.
 3. **The desk family** (desk, Letter, the episode desk, pop-up). It is generic parts in `world/` (`PagePart`, `Pen`, `Ink`,
-   `LegalPad`, the desk's set generator). `src/letter/` is gone, and the Letter keeps only its marks' layout and its camera's arc
+   `Pad`, the desk's set generator). `src/letter/` is gone, and the Letter keeps only its marks' layout and its camera's arc
    (`LetterPart`).
 4. **Table.** Its parts are `Work`'s members (physics, paint, sheets and ink, liquids, plumes and air, assembly, the game), all in
    `world/`. The table, its cards and the show the agents make are bespoke code in `src/legacy/bespoke/`, to become data

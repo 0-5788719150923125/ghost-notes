@@ -3,8 +3,8 @@ extends "res://tests/check_case.gd"
 ## A leaf turned from its light is dim, never black ([PaperLight]): some of the light on its other side comes through. Seen
 ## edge-on, a black side reads as a slit cut in the page behind it. A pop-up piece's card passes none ([constant
 ## PopupPart.THROUGH]): what came through would lay the shadows on its printed side over its blank back. Held for a pop-up
-## book's piece ([constant PopupPart.PIECE_SHADER], one panel standing on a page, as a sheet passing [constant SHEET] would
-## be lit) and a book's leaf ([constant BoundBookPart.LEAF_SHADER], standing mid-turn), each under one lamp and no other light:
+## book's piece ([constant Creased.SHADER], one panel standing on a page, as a sheet passing [constant SHEET] would
+## be lit) and a book's leaf (a page of [Sheet], bent by `bound_leaf`, standing mid-turn), each under one lamp and no other light:
 ##
 ##   - Seen from the side away from the lamp, it is lit (its middle over [constant LIT_LEAST]); the control, the same with
 ##     nothing passing through (`through` 0), is black (under [constant DARK_MOST]) - as a piece's own card is.
@@ -41,16 +41,17 @@ func _init() -> void:
 func _run() -> void:
 	print("  (renderer: %s)" % RenderingServer.get_video_adapter_name())
 	# a piece: one panel standing on the right page, across z = 0; a leaf: standing on the spine, across x = 0
-	await _hold("a pop-up piece", PopupPart._panel_mesh(PackedFloat32Array([0.0, 1.0])), _piece(), SHEET,
+	await _hold("a pop-up piece", Creased.panels(PackedFloat32Array([0.0, 1.0])), _piece(), SHEET,
 		Vector3(0.5, 0.3, 0.0), Vector3(0.0, 0.0, 1.0))
 	var card := _piece()
 	card.set_shader_parameter("through", PopupPart.THROUGH)
-	var back := (await _shoot(PopupPart._panel_mesh(PackedFloat32Array([0.0, 1.0])), card, Vector3(0.5, 0.3, 0.0),
+	var back := (await _shoot(Creased.panels(PackedFloat32Array([0.0, 1.0])), card, Vector3(0.5, 0.3, 0.0),
 		Vector3(0.0, 0.0, 1.0), -1.0)).get_pixel(W / 2, H / 2).get_luminance()
 	_ok(back < DARK_MOST, "a pop-up piece's own card passes none of its lamp to its back: %.4f there" % back)
-	await _hold("a leaf mid-turn", BoundBookPart.leaf_mesh(1.0, 0.0), _leaf(), BoundBookPart.LEAF_THROUGH,
-		Vector3(0.0, 0.5, 0.0), Vector3(1.0, 0.0, 0.0))
+	var leaf := _leaf()
+	await _hold("a leaf mid-turn", leaf.mesh, leaf.material_override as ShaderMaterial, Sheet.THROUGH, Vector3(0.0, 0.5, 0.0), Vector3(1.0, 0.0, 0.0))
 	await _lit_letters()
+	leaf.free()
 	print("popup_light_check: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(0 if _fails == 0 else 1)
 
@@ -86,8 +87,9 @@ func _lit_letters() -> void:
 	var orange := Color(1.0, 0.45, 0.15)
 	var mid := Vector3(0.0, 0.5, 0.0)
 	var out := Vector3(1.0, 0.0, 0.0)
-	var mesh := BoundBookPart.leaf_mesh(1.0, 0.0)
-	var plain := _leaf()
+	var leaf := _leaf()
+	var mesh := leaf.mesh
+	var plain := leaf.material_override as ShaderMaterial
 	plain.set_shader_parameter("front", _card(teal))
 	plain.set_shader_parameter("back", _card(teal))
 	plain.set_shader_parameter("glow", 0.0)
@@ -117,6 +119,7 @@ func _lit_letters() -> void:
 	var shines := (await _shoot(mesh, lit, mid, out, 1.0, orange, 0.0)).get_pixel(W / 2, H / 2)
 	_ok(shines.get_luminance() > 0.05 and shines.b > shines.r * 1.5, "with no light a lit letter shines in its hue: %s" % shines)
 	_ok(none.get_luminance() < DARK_MOST, "control: with no glow it is black there: %.4f" % none.get_luminance())
+	leaf.free()
 
 
 ## A plain pale card for a picture.
@@ -131,10 +134,10 @@ func _card(color: Color) -> Texture2D:
 	return ImageTexture.create_from_image(img)
 
 
-## One panel of a piece standing straight up on the right page, 0.2 to 0.8 from the spine, as [method PopupPart._stand] hands it.
+## One panel of a piece standing straight up on the right page, 0.2 to 0.8 from the spine, as [method Creased.stood] hands it.
 func _piece() -> ShaderMaterial:
 	var sh := Shader.new()
-	sh.code = PopupPart.PIECE_SHADER
+	sh.code = Creased.SHADER
 	var mat := ShaderMaterial.new()
 	mat.shader = sh
 	var feet := PackedVector3Array([Vector3(0.2, 0.0, 1.0), Vector3(0.8, 0.0, 1.0)])
@@ -142,9 +145,9 @@ func _piece() -> ShaderMaterial:
 		feet.append(Vector3.ZERO)
 	mat.set_shader_parameter("tex", _pale())
 	mat.set_shader_parameter("foot", feet)
-	mat.set_shader_parameter("page_l", Vector3(-1.0, 0.0, 0.0))
+	mat.set_shader_parameter("leaf_l", Vector3(-1.0, 0.0, 0.0))
 	mat.set_shader_parameter("org_l", Vector3.ZERO)
-	mat.set_shader_parameter("page_r", Vector3(1.0, 0.0, 0.0))
+	mat.set_shader_parameter("leaf_r", Vector3(1.0, 0.0, 0.0))
 	mat.set_shader_parameter("org_r", Vector3.ZERO)
 	mat.set_shader_parameter("start_l", Vector3.ZERO)
 	mat.set_shader_parameter("start_r", Vector3.ZERO)
@@ -156,18 +159,11 @@ func _piece() -> ShaderMaterial:
 	return mat
 
 
-## A leaf standing upright on the spine, half way through its turn, plain paper on both sides.
-func _leaf() -> ShaderMaterial:
-	var sh := Shader.new()
-	sh.code = BoundBookPart.LEAF_SHADER
-	var mat := ShaderMaterial.new()
-	mat.shader = sh
-	mat.set_shader_parameter("front", _pale())
-	mat.set_shader_parameter("back", _pale())
-	mat.set_shader_parameter("has_back", 1.0)
-	mat.set_shader_parameter("angle", PI * 0.5)
-	mat.set_shader_parameter("page_h", 1.0)
-	return mat
+## A book's leaf standing upright on the spine, half way through its turn, plain paper on both sides.
+func _leaf() -> MeshInstance3D:
+	var leaf := Sheet.made(Vector2(1.0, 1.0), Data.read("bends", "bound_leaf"), _pale(), _pale(), Color.WHITE, Sheet.THROUGH, 0.0, true)
+	Sheet.turned(leaf, 0.5)
+	return leaf
 
 
 ## [param mesh] in [param mat] under one lamp out along [param out] from its middle [param mid], seen from the lamp's side

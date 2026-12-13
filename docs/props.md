@@ -96,15 +96,16 @@ Source: [src/ui/prop_viewer.gd](../src/ui/prop_viewer.gd)
 
 The parts a scene gives a prop to play (a role: the desk's mug, its terminal, a phone), and the make chosen to play one, built (next/library.md). What a role does is the scene's - a mug is lifted to the mouth, a terminal shows its program on its screen - and any make of it is built in the role's frame so that holds: its foot on y = 0, centered, its front toward +z, its height within the role's (`made`). A scene works a make through its rig (`PropRig`: its faces, lights and named parts), never by its shapes.
 
-A role's own make is a prop shipped with the app (`own`, a `.prop.json` in data/props/ as Export writes one), the scene's own (neither: the desk, its top drawn from its properties, `DeskMake`), or none (`designed`: an agent designs each make, `RoleDesign`); MANY PROPS MAY PLAY ONE ROLE - any kept prop that fits it. A choice is `{}` (the role's own), `{kept}` (a prop kept in the library by that name, `ThingLibrary`) or `{aside: true}` (taken off: a scene that lets the role go sets nothing out for it, and its picture is its own make's). A make missing what the scene works (`faces`, `needs`: `missing`) cannot play the role: the role's own plays it. The Dex offers makes (`MakeShelf`); the scene keeps the choice in its note. A prop refined is chosen again through `choose_kept`, the one operation every scene's Props card uses: the version used checked against the role, read once.
+A role's own make is a prop shipped with the app (`own`, a `.prop.json` in data/props/ as Export writes one), the scene's own (neither: the desk, its top drawn from its properties, data/forms/desk.json), or none (`designed`: an agent designs each make, `RoleDesign`); MANY PROPS MAY PLAY ONE ROLE - any kept prop that fits it. A choice is `{}` (the role's own), `{kept}` (a prop kept in the library by that name, `ThingLibrary`) or `{aside: true}` (taken off: a scene that lets the role go sets nothing out for it, and its picture is its own make's). A make missing what the scene works (`faces`, `needs`: `missing`) cannot play the role: the role's own plays it. The Dex offers makes (`MakeShelf`); the scene keeps the choice in its note. A prop refined is chosen again through `choose_kept`, the one operation every scene's Props card uses: the version used checked against the role, read once.
 
 Source: [src/world/prop_makes.gd](../src/world/prop_makes.gd)
 
-`PropMakes.ROLES` in [src/world/prop_makes.gd](../src/world/prop_makes.gd), 48 rows.
+`PropMakes.ROLES` in [src/world/prop_makes.gd](../src/world/prop_makes.gd), 50 rows.
 
 | Role | What it does | Its own | Faces | Feeds | Height (cm) |
 | --- | --- | --- | --- | --- | --- |
 | `desk` The desk | The desk everything stands on: its top the working surface the pad, an open book and the desk's things lie on, and what holds it up below. |  |  |  | 60 - 120 |
+| `desk_base` The desk's base | What holds the desk up: pedestals of drawers, or legs. | data/props/desk_base.prop.json |  |  | 40 - 110 |
 | `mug` The mug | A mug drunk from: lifted to the mouth and set down again in its ring of old coffee. | data/props/mug.prop.json |  |  | 7 - 13 |
 | `pencil_cup` The cup of pencils | A cup holding a few pencils, standing on the desk. | data/props/pencil_cup.prop.json |  |  | 8 - 22 |
 | `pencil` The pencil | A hexagonal pencil lying down, sharpened, an eraser in a metal band at its end. | data/props/pencil.prop.json |  |  | 0.5 - 2.5 |
@@ -131,6 +132,7 @@ Source: [src/world/prop_makes.gd](../src/world/prop_makes.gd)
 | `printer` The printer | The printer whose paper feeds off the desk's end, its head running across as it prints. | data/props/printer.prop.json |  | `head` where the head is across its rail, -0.5 to 0.5 | 8 - 25 |
 | `feed` The security monitor | The little monitor the security cameras' pictures play on. | data/props/security_monitor.prop.json | `screen` | `glow` how brightly its picture lights the desk | 12 - 35 |
 | `satellite` The satellite's monitor | The flat monitor on its arm, the view straight down from orbit on it. | data/props/flat_monitor.prop.json | `screen` | `glow` how brightly its picture lights the desk | 12 - 35 |
+| `monitor_arm` The monitor's arm | The jointed arm the flat monitor is held on, clamped to the desk's back edge. | data/props/monitor_arm.prop.json |  | `collar` how high its collar stands on the post (cm); `swivel` how far it is turned about the post (degrees); `upper` how far its first beam is raised; `twist` how far the second beam leans over to a side; `fore` how far it folds at the elbow; `pan` how far its plate is turned to a side; `tilt` how far its plate is tipped up | 20 - 60 |
 | `tv` The television | The small television: a live picture of the desk, a clip, static. | data/props/tv.prop.json | `screen` | `glow` how brightly its picture lights the desk | 20 - 58 |
 | `tv_stand` The television's stand | What the television stands on, high enough to be seen over the radar. | data/props/tv_stand.prop.json |  |  | 15 - 35 |
 | `lamp` The lamp | The desk lamp, its light on the keyboard, switched off by the script's lamp. | data/props/lamp.prop.json |  | `lit` how much of its light is on, 0 to 1 | 30 - 60 |
@@ -159,17 +161,21 @@ The versions of the library's props, and refining one (`PropVersions`, `ThingLib
 
 Source: [src/world/library_versions.gd](../src/world/library_versions.gd)
 
-## The table itself
+## What a table, a cloth and a desk are told
 
-The table itself as a prop: its top, what holds it up and the cloths laid on it, as a person tunes them on a table show's Props card (`EpisodeProps`) and an agent refines them (`TableRefine`). Each property reads the table as it is made safe (`Tables`) and writes what the set dresser wrote (`table.json`'s `top` and `layers`), so the table stands as it did but for what was changed: its size, shape, corners, edge and thickness, what holds it up, what its top is made of and its finish; a cloth's fabric, pattern, colors, size and lie.
+A thing's properties read from and written into the description it is built from: the rows of a form (`data/forms/`, `SchemaForm.ROWS`) each saying where in the description its value lies, so a card tunes a table's top, a cloth or a desk with nothing of it in code. A row of a description says, beside what every row does:
 
-Built alone for its picture and its 3D view (`made`): the table whole on its base, the painting laid where it takes it.
+- `at`: the path to its value, keys and indexes from the root (`["material", "color"]`, `["size", 0]`); - `also`: what else its value writes, `[{at, darken}]` a color that much darker, `[{at, be}]` a value of its own; - `whole`: those of its options that stand for all its path begins at (`painting`, in place of a material written out); - `keeps`: what beside it stays when it changes (another material, in the color it had): everything, where it does not say; - `other`: what it is where the description says a value that is none of its options; - `where` and `unless`: `{name: [values]}` of another row or of the description's own keys: the row is neither shown nor written where one of `where` is something else, or one of `unless` is one of its values.
 
-Source: [src/legacy/bespoke/table_prop.gd](../src/legacy/bespoke/table_prop.gd)
+A row with no `at` is its owner's: never read or written here. Pure: descriptions go in and come out, never changed.
+
+Test: tests/core/described_unit.gd.
+
+Source: [src/core/described.gd](../src/core/described.gd)
 
 ## Refining the table
 
-An episode's table refined by an agent, as a person asks on its Props card row (`EpisodeProps`, `TableProp`): its top and the cloths laid on it as written, changed where the words say and nowhere else (`rules/table/table_refiner.md`), and written as a hand's version of `table.json` - made as it stands, never locked (the lock is the author's), the table before it a version back - the things on it as they stand when the answer lands. It runs in the background whether or not its card or window stays (`PropRefining`, under `name_of`): the row says what the agent is doing, and the window, while it is open.
+An episode's table refined by an agent, as a person asks on its Props card row (`EpisodeProps`): its top and the cloths laid on it as written, changed where the words say and nowhere else (`rules/table/table_refiner.md`), and written as a hand's version of `table.json` - made as it stands, never locked (the lock is the author's), the table before it a version back - the things on it as they stand when the answer lands. It runs in the background whether or not its card or window stays (`PropRefining`, under `name_of`): the row says what the agent is doing, and the window, while it is open.
 
 Source: [src/legacy/bespoke/table_refine.gd](../src/legacy/bespoke/table_refine.gd)
 
@@ -185,7 +191,7 @@ Source: [src/world/props.gd](../src/world/props.gd)
 
 ## Shapes
 
-`Props.SHAPES` in [src/world/props.gd](../src/world/props.gd), 22 rows.
+`Props.SHAPES` in [src/world/props.gd](../src/world/props.gd), 23 rows.
 
 | Shape | What it is |
 | --- | --- |
@@ -210,6 +216,7 @@ Source: [src/world/props.gd](../src/world/props.gd)
 | `tuft` | A BRUSH'S HAIRS: a bundle of fine hairs rising from y = 0 (where they leave the ferrule) to their tips, which bend as the brush is pulled and pressed and spring back as it lifts. `kind` round (a soft point), liner (long and fine), flat (a chisel edge, wide across x), fan (spread wide), dome (full and rounded - a blending or powder brush) or bud (a cotton swab's tip: short, dense and rounded, barely bending - it lays no paint, it lifts a small or faint spill of fresh paint); `length` (centimeters out of the ferrule), `width` (across, at the ferrule), `thick` (a flat or fan's thinness), `hairs` (6-140). Build a brush as a group: a `tube` handle, a short `lathe` or `loft` ferrule, and the tuft standing out of it - give the group a free `joint` and `points` {"tip": the tuft's end, "grip": the handle's} so it can be picked up and painted with. A cotton swab is a thin `tube` stick with a bud tuft at its end, built the same way. |
 | `grains` | LOOSE STUFF, poured and never one piece: sand, salt, sugar, snow, ash, flour, seeds, peppercorns, ground herbs, tea, powder, gravel, beads. Drawn where it lies, `at` inside the vessel that holds it - it fills that vessel's inside from the bottom up to `fill` (0-1 of the way to its rim), capped at 240 grains without enlarging them - or on the cloth or a dish, where it lies in a little heap of `amount` grains (up to 240). `grain`: one grain's size in centimeters (0.1 sugar or flour, drawn as small clumps, to 1 a pea or a bead); its material is its look, and how it behaves - heavy or light, whether it dissolves. An empty receiving vessel needs no grains part: what is poured into it arrives from the source. It is REAL: tipped, its vessel spills it from the mouth and it falls, runs and heaps where it lands, and in a liquid it sinks, floats or dissolves. |
 | `extrude` | an outline raised straight up: trays, tiles, plaques, tablets, boxes, dishes and candles of any plan - a star, a hexagon, a heart. `outline` (polygon with `sides` 3-12, star with `sides` points, circle, rect, heart, lens (pointed at both ends, as a leaf or an eye is) or drop (round behind, pointed in front) - or `points` [[x, z], ...] for any outline, which may go in and out), `size` [width, depth], `height`; optional `taper` 0-0.9 (narrower at the top), `bevel` (centimeters cut off the top edge), `wall` (centimeters: hollow, as a tray or a dish is, its floor as thick as its wall). A wax extrude takes `wick` or `wicks` as a turned candle does. |
+| `solid` | A FLAT-FACED SOLID FROM ITS CORNERS: a die, a faceted gem, a lettered block, a wedge, a cobble. `points` [[x,y,z], ...] its corners, 4 to 40, in the thing's own space (what is between them is filled in: nothing hollow or dented); `bevel` how far its edges are taken back (centimeters, 0 sharp). `printed`: a list of short words or numbers, one a face, printed on it as a die's are (the first and the last on opposite faces, and so on in); `marks` middle, or corners to print them by the corners a face has (a four-sided die); `hand` the lettering's, as a `face`'s; `fill` their size, 0.6 of a face unless said; `printing` the material they are printed in. |
 | `face` | "A FACE THAT SHOWS SOMETHING: a flat panel, upright, facing the thing's front (+z), placed by its middle - the glass of a screen, a dial's card, a meter's scale, a label, a sticker. `size` [width, height]; `outline` rect, round (a disc or an ellipse - a round scope) or rounded (`round` its corners' radius); `turn` [-90, 0, 0] lays it face up. What it shows is the scene's, handed by the part's `name` (a terminal's `screen`, a radar's `scope`); with nothing handed it is its material - a dark glass, a white card. `lit` 0-1: how much it shines by itself (a screen, a lit dial) rather than by the room's light. `glass`, how a screen shows its picture: `curve` 0-0.3 (a tube's bulge), `lines` 0-1 (scanlines) and `line_count`, `bloom` 0-2 (a phosphor's glow round what is lit), `mono` 0-1 (black and white), `snow` 0-1, `brightness`. `text`: words printed or written on it, set as LETTERING says - a scene may hand it other words by its name, set the same way. " + FACE_WRAP |
 
 ## Materials

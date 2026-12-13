@@ -7,6 +7,8 @@ extends "res://tests/unit_ok_case.gd"
 ##   darkened), and a part whose `when` is nought is left out (control: told otherwise, it stands).
 ## - What is left untold is at its default; a description with no `takes` comes back as it is.
 ## - A formula naming nothing it takes, and a `take` of none, are told in words (control: as written, nothing is wrong).
+## - EVERY SHIPPED PROP NAMES ONLY SHAPES THERE ARE: one that is none is dropped as it is built, without a word (control: one
+##   named here is told).
 ## - THE DESK'S BASE BUILDS for each base, its top at the underside of a top that thick, its drawers as many as it is told.
 ##
 ##   a unit of tests/world/world_units_check.gd (`-- --only=prop_takes_unit`)
@@ -49,10 +51,30 @@ func _init() -> void:
 			var b := PropMakes.made("desk_base", {}, 1, {"base": kind, "drawers": drawers, "thick": 6.0})
 			var size: AABB = b["size"]
 			heights.append(snappedf(size.size.y, 0.001))
-			shapes[[kind, drawers]] = (b["node"] as Node3D).find_children("*", "MeshInstance3D", true, false).size()
+			shapes[[kind, drawers]] = (b["solids"] as Array).size()
 			(b["node"] as Node3D).free()
 	_ok(heights.all(func(h: float) -> bool: return is_equal_approx(h, 0.703)), "each base stands to the underside of a top 6 cm thick (%s)" % [heights])
 	_ok(shapes[["pedestals", 4]] - shapes[["pedestals", 2]] == 8 and shapes[["pedestal", 4]] - shapes[["pedestal", 2]] == 4
 		and shapes[["legs", 4]] == shapes[["legs", 2]], "two drawers more are two fronts and two handles on each pedestal, none on legs (%s)" % shapes)
+	var odd := PackedStringArray()
+	for f in DirAccess.get_files_at("res://data/props"):
+		if f.ends_with(".json"):
+			_odd(JSON.parse_string(FileAccess.get_file_as_string("res://data/props/" + f)), f, odd)
+	var told := PackedStringArray()
+	_odd({"shape": "cylinder"}, "a tin", told)
+	_ok(odd.is_empty() and told.size() == 1, "every prop shipped names only shapes there are (%s; control: one that is none is told)" % [odd])
 	print("prop_takes_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(1 if _fails > 0 else 0)
+
+
+## Each `shape` in [param v] that is none of [constant Props.SHAPES], with [param where] it is.
+static func _odd(v: Variant, where: String, out: PackedStringArray) -> void:
+	if v is Array:
+		for x: Variant in v:
+			_odd(x, where, out)
+	elif v is Dictionary:
+		var d: Dictionary = v
+		if d.get("shape") is String and not Props.SHAPES.has(d["shape"]):
+			out.append("%s: %s" % [where, d["shape"]])
+		for k: Variant in d:
+			_odd(d[k], where, out)

@@ -17,8 +17,7 @@ class_name DeskPart
 ## the page as it was and the camera alone eases. A reading started mid-way begins where its first words are (`start_words`).
 ##
 ## The pad: a legal pad page (8.5 x 11 in), ruled, filled top to bottom ([method DeskScript.lay_out]) and turned only when
-## the next item would run off the foot ([LegalPad]). Each episode's desk is its own ([DeskLook], from the seed), lit by the
-## room and candles ([DeskLight]), its look set from its number and what was chosen for it ([method set_look]). It frames the
+## the next item would run off the foot ([Pad]). Each episode's desk is its own ([DeskLook], from the seed), its look set from its number and what was chosen for it ([method set_look]). It frames the
 ## page for its page camera ([PageCameraPart], answering `page_shot`): a long lens from high and a little in front, wide over the
 ## intro and a page turn, closer while the pen writes (its `wide` and `close` settings) - the camera moves it, slowly, by the
 ## format's row. It answers how long its framing looks ahead (`camera_lead`: as far as the camera looks), which the page picks
@@ -106,17 +105,13 @@ func doc_changed(subs: Object) -> bool:
 
 
 ## The page's canvas (an 8.5 x 11 sheet), in its pixels: what the camera frames on it.
-const PW := LegalPad.PW
-const PH := LegalPad.PH
+var sheet := Pad.page("legal")
 ## The camera: a long lens (a wide one stood close bends the page's lines), wide enough to hold the whole pad with room
 ## round it, closer while the pen writes ([constant FIELDS] `wide` and `close`); mostly looking down.
 const VFOV := 20.0
 ## The widest any desk is framed (its `wide` by default): what its light is stood for, so a lamp out of that shot is out of
-## every shot ([DeskLight]).
+## every shot ([method DeskDress.inputs_of]).
 const WIDEST := {"dist": 1.45, "pitch": 74.0}
-## The room's light where the desk's look writes none ([DeskLight]): a warm gray.
-const AMBIENT := Color(0.55, 0.5, 0.45)
-const AMBIENT_ENERGY := 0.35
 ## A page turn is seen whole: the camera stands back this long before it (its springs are slow) and aims this far down the
 ## page, so the pad's head, where the page goes round, is in the shot.
 const TURN_BACK := 3.0
@@ -164,8 +159,6 @@ var _env: Environment
 ## The desk's top and the things on it: its set as its [SetPart] last stood it ([method set_stood]), null before.
 var _desk: Node3D:
 	get: return world_set["root"] if is_instance_valid(world_set.get("root")) else null
-## The desk's light beyond its lamp: the room's and the candles' ([DeskLight]).
-var _light := DeskLight.new()
 ## What is round the desk is its state's `environment`, as the document's Environment chooses it ([Surroundings], made safe;
 ## [method set_environment]): how bright, how strongly its lamp and each kind of candle shine, shafts of light through the haze,
 ## what drifts in the air. Its light preset is the desk's mood ([method DeskLook.picks_of]).
@@ -175,8 +168,6 @@ var _rays: Node3D:
 	get: return _env_rig().rays.root if _env_rig() != null and _env_rig().rays != null else null
 var _air: Effects.Air:
 	get: return _env_rig().air if _env_rig() != null else null
-var _lamp: SpotLight3D
-var _fill: DirectionalLight3D
 var _dressed := -1                 # the seed the desk was last dressed for
 ## What its page camera frames ([method page_shot]), framed each frame ([method _frame_page]).
 var _shot := PageShot.new()
@@ -192,9 +183,6 @@ var _close_pitch := 79.0
 # --- mount -------------------------------------------------------------------------------
 
 func mount(st: SubViewport) -> void:
-	_light.format = self
-	_light.widest = WIDEST
-	_light.vfov = VFOV
 	_build_world()
 	# the name in the pad's own ink: the card table's light name is cream on cream over the paper; dark, its shade turns light
 	# round it
@@ -218,31 +206,9 @@ func _env_rig() -> EnvironmentRig:
 ## where the room's light is laid out, the window its sun falls through and the page it is fitted to - none of the look's before
 ## it has one.
 func environment_inputs(_doc: Dictionary = {}) -> Dictionary:
-	var out := {"offset": Vector3(0.0, LegalPad.DESK_Y, 0.0), "ready": not page_st.look.is_empty(), "fov": VFOV}
-	if not page_st.look.is_empty():
-		out["own_preset"] = String(page_st.look.get("mood", "lamplight"))
-		out["sun"] = (page_st.look.get("light", {}) as Dictionary).get("sun")
-		out["camera"] = _wide_camera()
-		out["room_stage"] = _light.room_stage()
-		out["window"] = DeskLook.window_of(page_st.seed, DeskLook.told_by(format))
-		out["room_hot"] = DeskLight.paper_lum(page_st.look)
-	return out
-
-
-## The desk's own lights as the environment tunes them ([member EnvironmentRig.tune_own]): the lamp, each kind of candle, and the
-## room's ambient where the Environment does not light the room.
-func environment_tune() -> void:
-	_shine_lamp()
-	_ambient_now()
-
-
-## The room's own ambient while the Environment does not light the room ([method EnvironmentRig.lights_room]): none where the
-## look has no room light.
-func _ambient_now() -> void:
-	if _env == null or bool(format.asked("environment_room", [], false)):
-		return
-	_env.ambient_light_color = AMBIENT
-	_env.ambient_light_energy = 0.0 if DeskLook.unlit(page_st.look) else AMBIENT_ENERGY
+	var drawn := not page_st.look.is_empty()
+	return DeskDress.inputs_of(page_st.look, page_st.seed, DeskLook.told_by(format), _wide_camera() if drawn else Transform3D(), VFOV,
+		WIDEST, VFOV)
 
 
 ## The document's environment ([param env], made safe): the desk lit and dressed again as it says where it changed. Its light
@@ -254,11 +220,6 @@ func set_environment(env: Dictionary) -> void:
 	_dress_environment()
 
 
-## The lamp at its share of the desk's mood and of the environment's tuning of it (`lamp`), and each kind of candle at its share.
-func _shine_lamp() -> void:
-	DeskKit.shine_lamp(_lamp, _light, page_st.look, state.environment)
-
-
 ## What is round the desk as its state's `environment` says ([EnvironmentRig]): its motes spread over the desk as the wide framing
 ## sees it, never over wherever the camera happens to be (on first dressing it is placed nowhere yet, and every mote would be put
 ## in the middle of its region).
@@ -268,29 +229,12 @@ func _dress_environment() -> void:
 		p.call(&"dress", state.environment)
 
 
-## The desk's world is its definition's [WorldPart] (data/formats/): the root, the environment and the eye; its lamp and fill
-## stand in it here, beside the page's pad and pen ([PagePart]).
+## The desk's world is its definition's [WorldPart] (data/formats/): the root, the environment and the eye.
 func _build_world() -> void:
 	_root3 = world_root
-	_light.root = _root3
 	_env = world_env
 	_cam = world_camera
 	_attrs = _cam.attributes as CameraAttributesPractical
-	# the lamp, up and to the left of the pad, so the pen's shadow falls across the page to the right; where exactly, how
-	# warm and how bright are the desk's look's
-	_lamp = SpotLight3D.new()
-	_lamp.spot_range = 4.0
-	_lamp.spot_angle = 42.0
-	_lamp.spot_angle_attenuation = 1.4
-	_lamp.shadow_enabled = true
-	_lamp.shadow_bias = 0.005
-	_lamp.shadow_normal_bias = 0.15
-	_lamp.shadow_blur = ShadowFilter.blur(2.8)
-	_root3.add_child(_lamp)
-	_fill = DirectionalLight3D.new()
-	_fill.light_energy = 0.18
-	_root3.add_child(_fill)
-	_fill.rotation_degrees = Vector3(-60.0, 35.0, 0.0)
 
 
 ## The desk dressed in [member PageState.look]: the page and its pen ([method PagePart.take_look]), its top, the pad and the
@@ -300,19 +244,12 @@ func _dress() -> void:
 		return
 	_dressed = page_st.seed
 	pg.call(&"take_look")
-	var lamp: Dictionary = page_st.look["lamp"]
-	_lamp.light_color = lamp["color"]
-	_shine_lamp()
-	_lamp.position = lamp["at"]
-	_lamp.look_at_from_position(_lamp.position, Vector3(0.02, 0.0, 0.02), Vector3.UP)
-	_fill.light_color = page_st.look["fill"]
-	_ambient_now()
 	_dress_environment()
 	# the top, the pad the page is written on and the things round it: the desk's set ([SetPart], its generator [DeskLook]),
-	# stood off the app's thread; lit as it lands
+	# stood off the app's thread; what burns on it lit as it lands
 	var sp := format.part_by("set")
 	if sp != null:
-		sp.call(&"generate", {"look": page_st.look, "seed": page_st.seed, "face": LegalPad.DESK_Y, "pad": pg.call(&"pad")})
+		sp.call(&"generate", {"look": page_st.look, "seed": page_st.seed, "face": Pad.page("legal").under, "pad": pg.call(&"pad")})
 	_tint_title()
 
 
@@ -325,8 +262,7 @@ func set_look(chosen: Dictionary, desk: int, pens := 0) -> void:
 			and (pens <= 0 or pens == int(page_st.look.get("pens", 1))):
 		state.picks = chosen
 		page_st.look["light"] = Lights.sanitize(chosen["room"])
-		page_st.look["given"] = bool(chosen.get("given", false))
-		_relight(format.world_set)
+		_dress_environment()
 		return
 	if chosen != state.picks or (pens > 0 and pens != int(page_st.look.get("pens", 1))):
 		_dressed = -1
@@ -336,23 +272,6 @@ func set_look(chosen: Dictionary, desk: int, pens := 0) -> void:
 	if pens > 0:
 		page_st.look["pens"] = pens
 	_dress()
-
-
-## The desk's set has stood ([SetPart]): the room's light and the candles that burn on it ([DeskLight]), the flat fill only where
-## the look's light writes no room (never where the Environment has no light), each candle at its share, and what casts a candle's
-## shadow cut fine enough for its paraboloids ([ShadowCasters], [method Flame.shadow]).
-func set_stood(stood: Dictionary) -> void:
-	_relight(stood)
-	ShadowCasters.cut_under(_root3)
-
-
-## The desk lit as its look's light says, over the set [param stood] as it stands: the room's light and the candles that burn on
-## it, the room's ambient only while it has a light, the flat fill where that light writes no room.
-func _relight(stood: Dictionary) -> void:
-	_ambient_now()
-	_light.build(page_st.look, stood.get("burning", []), page_st.seed)
-	_fill.visible = not _light.lights_room() and not DeskLook.unlit(page_st.look)
-	_shine_lamp()
 
 
 func settings_changed() -> void:
@@ -373,15 +292,9 @@ func bind_captions(subs: Variant) -> bool:
 	return false
 
 
-## After its parts (the page's before it: the words taken, the pages shown, the pen placed): the page framed for the camera,
-## and the light.
+## After its parts (the page's before it: the words taken, the pages shown, the pen placed): the page framed for the camera.
 func after_advance(_delta: float) -> void:
 	_frame_page()
-	_light.tick(page_st.now)
-
-
-func _exit_tree() -> void:
-	_light.release()
 
 
 ## The close: 1 until the lesson is over, then down to black over the outro ([method ShowOpening.end_fade]).
@@ -539,7 +452,7 @@ func _begin(spoken: PackedStringArray, start: PackedStringArray, near: int, est_
 func _framing_own() -> PageShot.Framing:
 	var k := 0.0
 	var turn := false
-	var line := Vector2(PW * 0.5, PH * 0.5)
+	var line := Vector2(sheet.px.x * 0.5, sheet.px.y * 0.5)
 	var opening: float = state.opening.call()
 	var lead := camera_lead()
 	# close once the lesson has opened and the pen is picked up for its first stroke (the springs given their lead); wide
@@ -592,9 +505,9 @@ func _frame_page() -> void:
 	var line := f.line
 	_shot.eye = _cam
 	_shot.k = f.k
-	_shot.wide_aim = page_st.world(Vector2(PW * 0.5, PH * (TURN_AIM if f.turn else 0.45)), 0.0)
-	_shot.close_aim = page_st.world(Vector2(clampf(line.x, PW * 0.35, PW * 0.65),
-		clampf(line.y + 60.0, PH * f.top, PH * 0.72)), 0.0)
+	_shot.wide_aim = page_st.world(Vector2(sheet.px.x * 0.5, sheet.px.y * (TURN_AIM if f.turn else 0.45)), 0.0)
+	_shot.close_aim = page_st.world(Vector2(clampf(line.x, sheet.px.x * 0.35, sheet.px.x * 0.65),
+		clampf(line.y + 60.0, sheet.px.y * f.top, sheet.px.y * 0.72)), 0.0)
 	_shot.wide_dist = _wide_far
 	_shot.wide_pitch = _wide_pitch
 	_shot.close_dist = _close_far
@@ -629,7 +542,7 @@ func _wide_frame() -> Dictionary:
 
 ## Where the camera stands in its wide framing, unturned: over the whole pad, as [method _frame_page] frames it.
 func _wide_camera() -> Transform3D:
-	var aim := page_st.world(Vector2(PW * 0.5, PH * 0.45), 0.0)
+	var aim := page_st.world(Vector2(sheet.px.x * 0.5, sheet.px.y * 0.45), 0.0)
 	var wide := _wide_frame()
 	var p := deg_to_rad(float(wide["pitch"]))
 	var eye := aim + Vector3(0.0, sin(p), cos(p)) * float(wide["dist"])

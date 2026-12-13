@@ -1411,7 +1411,7 @@ func _read_cards() -> void:
 		_written.append(c is Dictionary and TableLook.written(TableLook.look_of(TableLook.sanitize_look(look), c as Dictionary)))
 
 
-## Whether card [param k] is a written card ([constant TableLook.FRAMES] `written`): its writing is its face, and nothing is
+## Whether card [param k] is a written card ([method TableLook.frames] `written`): its writing is its face, and nothing is
 ## painted for it, so no art director's look at one.
 func written_card(k: int) -> bool:
 	_read_cards()
@@ -1771,7 +1771,7 @@ func document() -> Dictionary:
 						(card["position"] as Dictionary)[k] = laid[i][k]
 			var design: Variant = read_json("design:%d" % i)
 			card["booklet"] = (design as Dictionary).get("booklet", {}) if design is Dictionary else {}
-			# a written card's writing, which its face is ([constant TableLook.FRAMES] `written`)
+			# a written card's writing, which its face is ([method TableLook.frames] `written`)
 			if design is Dictionary and (design as Dictionary).get("writing") is Dictionary:
 				card["writing"] = (design as Dictionary)["writing"]
 			card["art"] = file_of("image:card:%d" % i) if has("image:card:%d" % i) else ""

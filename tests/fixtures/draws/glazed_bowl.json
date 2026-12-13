@@ -1,0 +1,15 @@
+{"label": "A glazed bowl",
+	"blurb": "A bowl off a potter's shelf: its clay, its glaze and how far it runs down, and a band or none.",
+	"salt": "glazed-bowl",
+	"hands": ["shelf"],
+	"gives": {
+		"bowl": {"let": {"clay": {"one_of": [["red", 2.0], ["white", 1.0]]}, "hue": {"roll": [0.45, 0.6]}, "high": {"roll": [5.0, 9.0]}},
+			"give": {
+				"clay": {"drawn": "clay"},
+				"high": {"formula": "min(high, shelf - 1)"},
+				"wide": {"formula": "high * 1.8"},
+				"feet": {"roll": [3, 4], "whole": true},
+				"body": {"by": "clay", "of": {"red": {"rgb": [0.55, 0.27, 0.18]}, "white": {"rgb": [0.9, 0.88, 0.82]}}},
+				"glaze": {"hex": {"hsv": [{"formula": "hue"}, {"roll": [0.3, 0.6]}, {"roll": [0.3, 0.7]}]}},
+				"band": {"one_of": [[{"hue": {"drawn": "hue"}, "wide": {"roll": [0.3, 1.0]}}, 0.5], [null, 0.5]]}}},
+		"crackle": {"roll": [0.0, 1.0]}}}

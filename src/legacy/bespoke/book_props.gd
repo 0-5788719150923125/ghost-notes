@@ -15,6 +15,8 @@ class_name BookProps
 
 ## The part whose role it offers, by its key in a definition.
 const PART := "bound_book"
+## The faces a book's words are said on.
+const WORDS := ["title", "subtitle", "author"]
 
 var _role := ""
 var _rows: PartRows = null       # the Format card's rows the choice is kept on, null where there are none
@@ -132,7 +134,7 @@ func _model(thing: Dictionary, materials: Dictionary, h: String) -> Dictionary:
 	var c := await _painted(cover())
 	if c.is_empty():
 		return await PropStudio.model(thing, materials, h)
-	return await PropStudio.model(BookMake.worded(thing, c), materials, h, func(b: Dictionary) -> void: lay_cover(b, c))
+	return await PropStudio.model(FaceWords.worded(thing, c, WORDS), materials, h, func(b: Dictionary) -> void: lay_cover(b, c))
 
 
 ## The show the book is in, for a refine ([method PropSection.scene_of]): what it works on the book (`needs`, `lacks`), what it
@@ -155,7 +157,7 @@ func wears(thing: Dictionary) -> String:
 		return ""
 	var own := PropMakes.faces_of(thing.get("parts", []) if thing.get("parts") is Array else []).has("cover")
 	var said := PackedStringArray()
-	for nm: Variant in BookMake.WORDS:
+	for nm: Variant in WORDS:
 		said.append("`%s` \"%s\"" % [nm, String(c.get(nm, ""))])
 	var out := PackedStringArray(["THE SHOW DRESSES THIS BOOK, and the pictures show it dressed. It lies open on its cover, so the "
 		+ "last picture shows it turned over: its cover as a reader sees it, the front board at the right. Its lettered faces say the note's "
@@ -167,7 +169,7 @@ func wears(thing: Dictionary) -> String:
 		var pic := ""
 		if held.get("picture") is Texture2D:
 			var px := (held["picture"] as Texture2D).get_size()
-			var seen: BoundBookPart.CoverPicture = held.get("seen")
+			var seen: Mounted.Seen = held.get("seen")
 			pic = " The picture is %d x %d, %s." % [int(px.x), int(px.y), "its subject on a plain ground, which fills the plate"
 				if seen != null and seen.plain else "painted to its edges, so it shows whole with the plate's shape or smaller"]
 		out.append("The note's painted cover picture lies on a PLATE on the outside of the front board, and stands whole inside "
@@ -188,7 +190,7 @@ func _views(thing: Dictionary, materials: Dictionary, h: String, dir: String) ->
 	var c := await _painted(cover())
 	if c.is_empty():
 		return await PropStudio.views(thing, materials, h, dir)
-	var worn := BookMake.worded(PropMakes.lettered(_role, thing), c)
+	var worn := FaceWords.worded(PropMakes.lettered(_role, thing), c, WORDS)
 	var dress := func(b: Dictionary) -> void: lay_cover(b, c)
 	# (it lies open on its cover: turned over, its cover is seen)
 	return await PropStudio.views(worn, materials, h, dir, dress) + await PropStudio.views(worn, materials, h, dir, dress, true)
@@ -251,7 +253,7 @@ func _told(field: String) -> Variant:
 	return (BoundBookPart.FIELDS[field] as Dictionary)["default"]
 
 
-## Cover [param c] with its picture read - `picture`, and how it is `seen` ([BoundBookPart.CoverPicture]) - on a worker, once
+## Cover [param c] with its picture read - `picture`, and how it is `seen` ([Mounted.Seen]) - on a worker, once
 ## for a file; as it is where it has none.
 func _painted(c: Dictionary) -> Dictionary:
 	var file := String(c.get("file", ""))
@@ -262,7 +264,7 @@ func _painted(c: Dictionary) -> Dictionary:
 		Workers.release(WorkerThreadPool.add_task(func() -> void:
 			var img := Image.load_from_file(file)
 			if img != null and not img.is_empty():
-				box[1] = BoundBookPart.CoverPicture.of(img)
+				box[1] = Mounted.Seen.of(img)
 				PictureMips.make(img)
 				box[0] = img
 			box[2] = true, false, "a book's cover"))
@@ -273,7 +275,7 @@ func _painted(c: Dictionary) -> Dictionary:
 
 
 ## Cover [param c]'s picture laid on built book [param b] where the playing book lays it ([method BoundBookPart.cover_room],
-## [CoverPlate]), its words standing clear of it. Nothing where there is no picture.
+## [Mounted]), its words standing clear of it. Nothing where there is no picture.
 static func lay_cover(b: Dictionary, c: Dictionary) -> void:
 	if not (c.get("picture") is Texture2D):
 		return
@@ -284,7 +286,7 @@ static func lay_cover(b: Dictionary, c: Dictionary) -> void:
 	var front: AABB = geo["front"]
 	var room := BoundBookPart.cover_room(BoundBookPart.board_of(front), Vector2(front.size.x, front.size.z), geo["faces"],
 		float(c.get("margin", 0.0)))
-	var plate := CoverPlate.new()
+	var plate := Mounted.new(Data.read("mounts", "painted_cover"))
 	# (laid in the book's own units, as the playing book lays it: the make's node is in meters)
 	plate.transform = frame.affine_inverse() * (room["xf"] as Transform3D) \
 		* Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, BoundBookPart.PLATE_LIFT))
@@ -292,7 +294,7 @@ static func lay_cover(b: Dictionary, c: Dictionary) -> void:
 		c.get("shift", Vector2.ZERO), BoundBookPart.PLATE_GAP)
 	(b["node"] as Node3D).add_child(plate)
 	var rig := PropRig.new(b)
-	for nm: Variant in BookMake.WORDS:
+	for nm: Variant in WORDS:
 		var w := rig.say(nm, String(c.get(nm, "")))
 		if w != null:
 			w.stand_off(BoundBookPart.words_off(frame.basis.x.length()))

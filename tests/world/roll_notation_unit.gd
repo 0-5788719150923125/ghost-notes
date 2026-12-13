@@ -3,7 +3,8 @@ extends "res://tests/unit_case.gd"
 ## roll_notation_unit - what a roll is: every kind of game's way of asking for dice, read and rolled, from the seed alone
 ## (next/tabletop.md). No game is named in the code, so four games' rolls stand here as the fixtures: a d20 plus a number with a
 ## keep, a d20 judged by the agent in degrees, a wargame's bucket of sixes counted, a percentile. Control: dice that come up the
-## wrong way fail the fairness measure, and a notation nobody reads is refused in words.
+## wrong way fail the fairness measure, and a notation nobody reads is refused in words. What is on each face of the die thrown
+## ([method RollNotation.printed]) reads what was rolled.
 ##
 ##     a unit of tests/world/world_units_check.gd (`-- --only=roll_notation_unit`)
 
@@ -22,6 +23,7 @@ func _init() -> void:
 	_buckets()
 	_percentile()
 	_printed()
+	_on_faces()
 	_same_seed()
 	_fair()
 	_refuses()
@@ -155,6 +157,21 @@ static func _chi(counts: Array, n: int) -> float:
 static func _limit(k: int) -> float:
 	var df := float(k - 1)
 	return df + 3.3 * sqrt(2.0 * df) + 4.0
+
+
+func _on_faces() -> void:
+	_check(Array(RollNotation.printed(20, 20)) == range(1, 21).map(func(v: int) -> String: return str(v)), "a twenty is 1 to 20")
+	_check(Array(RollNotation.printed(10, 10)) == range(10).map(func(v: int) -> String: return str(v)), "a ten is 0 to 9")
+	_check(RollNotation.printed(10, 100)[0] == "00" and RollNotation.printed(10, 100)[9] == "90", "a percentile's tens")
+	_check(Array(RollNotation.printed(6, 3)) == ["1", "1", "2", "2", "3", "3"], "a three on a six")
+	_check(Array(RollNotation.printed(6, 2)) == ["1", "1", "1", "2", "2", "2"], "a two on a six")
+	_check(RollNotation.printed(6, 6, PackedStringArray(RollNotation.FUDGE))[4] == "+1", "names of its own")
+	for seed in 60:
+		for notation: String in ["1d20", "1d10", "1d8", "1d3", "1d2", "4dF"]:
+			for d: Dictionary in RollNotation.roll(notation, seed)["thrown"]:
+				var on := RollNotation.printed(int(d["shape"]), int(d["sides"]), d.get("labels", PackedStringArray()))[int(d["face"])]
+				_check(on == String(d["label"]) or (int(d["sides"]) == 10 and on == "0" and String(d["label"]) == "10"),
+					"%s: its face reads what was rolled, %s and %s" % [notation, on, d["label"]])
 
 
 func _refuses() -> void:

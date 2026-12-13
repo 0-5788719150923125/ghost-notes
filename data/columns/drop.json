@@ -1,0 +1,13 @@
+{"label": "Drop capital", "sort": "page",
+	"blurb": "a heading set to the left over a rule, the text opening on a large drop capital, the keywords listed at the foot",
+	"margins": [66, 79, 64],
+	"rows": [{"set": "box", "inset": [26, 26], "round": 2, "wide": 1},
+		{"set": "words", "say": "numeral", "face": "italic", "size": 28, "ink": "accent", "before": -5, "gap": 1},
+		{"set": "words", "say": "name", "face": "title", "size": 50, "gap": 12},
+		{"set": "rule", "ink": "accent", "wide": 3, "gap": 3},
+		{"set": "rule", "share": [0, 0.6], "ink": "accent", "wide": 1, "gap": 15},
+		{"set": "words", "say": "reversed", "when": "reversed", "face": "italic", "size": 26, "ink": "accent", "before": -3,
+			"gap": 8},
+		{"set": "text", "say": "text", "size": 38, "least": 18, "capital": 3},
+		{"set": "rule", "when": "keywords", "share": [0, 0.3], "ink": "accent", "wide": 1, "before": 14, "gap": 12, "foot": true},
+		{"set": "list", "say": "keywords", "joined": ", ", "face": "italic", "size": 28, "ink": "accent", "foot": true}]}

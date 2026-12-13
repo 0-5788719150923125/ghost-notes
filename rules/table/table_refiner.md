@@ -1,5 +1,4 @@
-{{! THE TABLE REFINER - an episode's table refined as the author asks on its row of the Props card (TableRefine, EpisodeProps,
-TableProp): the top, what holds it up and the cloths laid on it, as written, changed where the author says. The things standing on
+{{! THE TABLE REFINER - an episode's table refined as the author asks on its row of the Props card (TableRefine, EpisodeProps): the top, what holds it up and the cloths laid on it, as written, changed where the author says. The things standing on
 the table are not this agent's; they stay where they are.
 
 THE AUTHOR'S ASK IS KEPT AND NOTHING ELSE CHANGES: every key, size, color and cloth the direction does not touch stays exactly as

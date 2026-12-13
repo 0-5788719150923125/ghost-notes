@@ -92,3 +92,13 @@ static func stacks(least: float, grows: float, through: float, block: Vector2) -
 	var g := maxf(block.x - least * 2.0, 0.0) if block.x > 0.0 else grows
 	var k := clampf(block.y if block.x > 0.0 else through, 0.0, 1.0)
 	return Vector2(least + g * k, least + g * (1.0 - k))
+
+
+## The book at its real size on a desk of its format's set: a page [param page] wide (m), its floor on the desk's top at [param top],
+## its own plain desk put away and its lamp and fill put out.
+func stand_on(top: float, page: float) -> void:
+	node.scale = Vector3.ONE * page
+	node.position = Vector3(0.0, top - desk_plane.position.y * page, 0.0)
+	desk_plane.visible = false
+	lamp.visible = false
+	fill.visible = false

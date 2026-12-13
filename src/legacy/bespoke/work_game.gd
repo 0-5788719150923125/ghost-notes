@@ -14,7 +14,7 @@ class_name WorkGame
 ##
 ## A die rises from where its person keeps their dice, is shaken in the hand, then goes where the record has it ([DiceBake]: real
 ## bodies thrown from where they sit, the same record for live and render); it lies until the next throw or a while passes, and
-## goes home. Its printing is turned once so the number rolled is on the face it lands on ([method Dice.turn_for]).
+## goes home. Its printing is turned once so the number rolled is on the face it lands on ([method CutSolid.turn_for]).
 ##
 ## The shot goes to the dice ([method shot_at]): a die is too small to read from across a table, so as they land the camera eases
 ## in, and eases back after the words go on. Never fast.
@@ -555,9 +555,9 @@ func _stand_rolls() -> void:
 		var nodes: Array = []
 		for th: Dictionary in d.get("thrown", []):
 			var shape := int(th["shape"])
-			var labels := Dice.labels_of(shape, int(th.get("sides", shape)), th.get("labels", PackedStringArray()))
 			var n := MeshInstance3D.new()
-			n.mesh = Dice.mesh_of(shape, labels)
+			n.mesh = CutSolid.mesh(die(shape), Array(RollNotation.printed(shape, int(th.get("sides", shape)),
+				th.get("labels", PackedStringArray()))))
 			_paint_die(n, set)
 			n.scale = Vector3.ONE * float(set.get("size", 1.0))
 			n.visible = false
@@ -592,7 +592,7 @@ func _stand_homes() -> void:
 		for k in SET.size():
 			var shape := int(SET[k])
 			var n := MeshInstance3D.new()
-			n.mesh = Dice.mesh_of(shape, Dice.labels_of(shape, shape))
+			n.mesh = CutSolid.mesh(die(shape), die(shape).printed)
 			_paint_die(n, set)
 			var scale_of := float(set.get("size", 1.0))
 			var lying := _lying_on(shape, rng.randi_range(0, shape - 1))
@@ -608,15 +608,19 @@ func _stand_homes() -> void:
 			_home_views.append(hv)
 
 
+## The die of [param shape] faces, a prop's solid.
+static func die(shape: int) -> PropPart:
+	return CutSolid.of_file("res://data/props/die_%d.prop.json" % shape)
+
+
 ## A body's turn for lying on its face [param face]: that face down.
 static func _lying_on(shape: int, face: int) -> Basis:
-	var n: Vector3 = ((Dice.solid(shape)["faces"] as Array)[face] as Dictionary)["normal"]
-	return Basis(Quaternion(n, Vector3.DOWN))
+	return Basis(Quaternion(CutSolid.convex(die(shape)).faces[face].normal, Vector3.DOWN))
 
 
 ## How far a die's middle stands from the table, lying on a face.
 static func _lift_of(shape: int) -> float:
-	return (((Dice.solid(shape)["faces"] as Array)[0] as Dictionary)["center"] as Vector3).length() * Dice.radius_of(shape)
+	return CutSolid.lift(die(shape))
 
 
 func _tick_homes(t: float) -> void:
@@ -632,16 +636,8 @@ func _tick_homes(t: float) -> void:
 
 
 func _paint_die(n: MeshInstance3D, set: Dictionary) -> void:
-	var material: Dictionary = Dice.MATERIALS.get(String(set.get("material", "plastic")), Dice.MATERIALS["plastic"])
-	var body := StandardMaterial3D.new()
-	var color := Color.from_string(String(set.get("color", "")), Color(0.5, 0.14, 0.14))
-	body.albedo_color = color
-	body.metallic = float(material["metal"])
-	body.roughness = float(material["rough"])
-	if String(set.get("material", "")) == "glass":
-		body.albedo_color = Color(color, 0.68)
-		body.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	n.set_surface_override_material(0, body)
+	n.set_surface_override_material(0, Substances.look(String(set.get("material", "")),
+		Color.from_string(String(set.get("color", "")), Color(0.5, 0.14, 0.14))))
 	if n.mesh.get_surface_count() > 1:
 		var ink := StandardMaterial3D.new()
 		ink.albedo_color = Color.from_string(String(set.get("ink", "")), Color(0.95, 0.92, 0.82))
@@ -870,7 +866,7 @@ func _read_record() -> void:
 			rv.rec_keys.append((d as Dictionary)["keys"])
 		for k in mini(dice.size(), nodes.size()):
 			var nd: Dictionary = nodes[k]
-			nd["turn"] = Dice.turn_for(int(nd["shape"]), int(nd["face"]), int((dice[k] as Dictionary)["face"]))
+			nd["turn"] = CutSolid.turn_for(die(int(nd["shape"])), int(nd["face"]), int((dice[k] as Dictionary)["face"]))
 			nd["keys"] = (dice[k] as Dictionary)["keys"]
 			rv.dice[k].turn = nd["turn"]
 			rv.dice[k].keys = nd["keys"]
@@ -1843,7 +1839,7 @@ func sounds_in(t0: float, t1: float) -> Array:
 			continue
 		var thrown := at + RISE + SHAKE
 		var set: Dictionary = (game.get("dice", {}) as Dictionary).get(String((rd["event"] as Dictionary).get("who", "")), {})
-		var material: Dictionary = Dice.MATERIALS.get(String(set.get("material", "plastic")), Dice.MATERIALS["plastic"])
+		var material := Substances.of(String(set.get("material", "")))
 		var rings := String(material["sound"])
 		var weight := float(material["mass"])
 		var rec: Dictionary = _record.get(int(rd["id"]), {})

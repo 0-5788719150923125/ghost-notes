@@ -1,0 +1,6 @@
+{"label": "Stars", "blurb": "small four-pointed stars set round the card's edge", "runs_on": "edge",
+	"runs": [
+		{"draw": "shape", "every": 30, "nth": [2, 0], "upright": true,
+			"points": [[0, -7], [1.41, -1.41], [7, 0], [1.41, 1.41], [0, 7], [-1.41, 1.41], [-7, 0], [-1.41, -1.41]], "ink": 1.0},
+		{"draw": "shape", "every": 30, "nth": [2, 1], "upright": true,
+			"points": [[0, -4], [0.92, -0.92], [4, 0], [0.92, 0.92], [0, 4], [-0.92, 0.92], [-4, 0], [-0.92, -0.92]], "ink": 1.0}]}

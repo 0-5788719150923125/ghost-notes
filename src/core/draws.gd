@@ -1,0 +1,199 @@
+extends RefCounted
+class_name Draws
+
+## Draws - what a number draws, written as rows: a file of `data/draws/` (`salt` and `gives`, each a value by its own name), so a
+## thing's whole look - its colors, its sizes, what lies on it - is drawn anew from a seed with nothing of it in code. Each of
+## `gives` is drawn by a generator of its own ([method rng]: the file's salt, the seed and its name), so one changed moves no other.
+##
+## A VALUE ([method drawn]) is a number, a text or a toggle as written, a list or a map of values drawn in the order they are written
+## (one drawn as nothing is left out of its map), or one of these, each a map of the keys named:
+## - `{"roll": [lo, hi]}`: a number between, evenly - a whole one, either end too, with `"whole": true`.
+## - `{"formula": "..."}`: arithmetic over the numbers named ([Formula]): what the caller hands, and each `let` round it.
+## - `{"one_of": [[value, weight], ...]}`: one of them by weight, drawn itself once chosen; `null` for nothing.
+## - `{"let": {name: value, ...}, "give": value}`: values drawn first and named, each reading those before it, for the one given.
+## - `{"drawn": "name"}`: what was drawn under that name, the same again.
+## - `{"by": "name", "of": {text: value, ...}}`: the value for the text under that name; nothing where it has none.
+## - `{"hsv": [hue, saturation, value, alpha]}` (the hue wraps, the alpha may be left out), `{"rgb": [...]}` or `{"kelvin": number}`
+##   (what glows at that heat): a Color; `{"hex": color}` the same as `#rrggbb`.
+##
+## A file's words are checked whole, never as they are drawn: [method why_not].
+##
+## Test: tests/core/draws_unit.gd.
+
+const SCHEMA := {"type": "record", "fields": {
+	"label": {"type": "text", "required": true, "blurb": "What is drawn."},
+	"blurb": {"type": "text", "required": true, "blurb": "What a new number changes, in a sentence a person reads."},
+	"salt": {"type": "text", "required": true, "blurb": "What its generators are salted with: changed, every number draws another."},
+	"hands": {"type": "list", "of": {"type": "key"}, "blurb": "The names whoever draws it hands, beside the seed."},
+	"gives": {"type": "map", "required": true, "of": {"type": "data"}, "blurb": "Each thing drawn, by its name: a value."}}}
+## The forms a value takes beside itself, each with the keys it needs and may have.
+const FORMS := {"roll": [["roll"], ["whole"]], "formula": [["formula"], []], "one_of": [["one_of"], []], "let": [["let", "give"], []],
+	"drawn": [["drawn"], []], "by": [["by", "of"], []], "hsv": [["hsv"], []], "rgb": [["rgb"], []], "kelvin": [["kelvin"], []],
+	"hex": [["hex"], []]}
+
+static var _formulas := {}          # a formula's text -> its steps, compiled once
+static var _formulas_lock := Mutex.new()
+
+
+## What [param seed] draws of [param what], one of file [param key]'s `gives`, with [param names] handed. Any thread.
+static func of(key: String, what: String, seed: int, names := {}) -> Variant:
+	var row := Data.read("draws", key, SCHEMA)
+	return drawn((row["gives"] as Dictionary)[what], rng(String(row["salt"]), seed, what), names)
+
+
+## The generator [param seed] draws [param what] with, salted [param salt].
+static func rng(salt: String, seed: int, what: String) -> RandomNumberGenerator:
+	var r := RandomNumberGenerator.new()
+	r.seed = hash([salt, seed, what])
+	return r
+
+
+## Value [param v] drawn from [param r], [param names] what it may read by name.
+static func drawn(v: Variant, r: RandomNumberGenerator, names := {}) -> Variant:
+	if v is Array:
+		return (v as Array).map(func(e: Variant) -> Variant: return drawn(e, r, names))
+	if not (v is Dictionary):
+		return v
+	var d: Dictionary = v
+	match form_of(d):
+		"roll":
+			var span: Array = d["roll"]
+			if bool(d.get("whole", false)):
+				return r.randi_range(int(span[0]), int(span[1]))
+			return r.randf_range(float(span[0]), float(span[1]))
+		"formula":
+			return _worked(String(d["formula"]), names)
+		"one_of":
+			return drawn(picked(r, d["one_of"]), r, names)
+		"let":
+			var known := names.duplicate()
+			for k: Variant in d["let"]:
+				known[k] = drawn(d["let"][k], r, known)
+			return drawn(d["give"], r, known)
+		"drawn":
+			return names[String(d["drawn"])]
+		"by":
+			return drawn((d["of"] as Dictionary).get(String(names[String(d["by"])])), r, names)
+		"hsv":
+			var c: Array = drawn(d["hsv"], r, names)
+			return Color.from_hsv(fposmod(float(c[0]), 1.0), float(c[1]), float(c[2]), float(c[3]) if c.size() > 3 else 1.0)
+		"rgb":
+			var c: Array = drawn(d["rgb"], r, names)
+			return Color(float(c[0]), float(c[1]), float(c[2]))
+		"kelvin":
+			return glow(float(drawn(d["kelvin"], r, names)))
+		"hex":
+			return "#" + (drawn(d["hex"], r, names) as Color).to_html(false)
+	var out := {}
+	for k: Variant in d:
+		var got: Variant = drawn(d[k], r, names)
+		if got != null:
+			out[k] = got
+	return out
+
+
+## One of [param options] (`[[value, weight], ...]`) by weight, as written.
+static func picked(r: RandomNumberGenerator, options: Array) -> Variant:
+	var total := 0.0
+	for o: Variant in options:
+		total += float((o as Array)[1])
+	var x := r.randf() * total
+	for o: Variant in options:
+		x -= float((o as Array)[1])
+		if x <= 0.0:
+			return (o as Array)[0]
+	return (options[options.size() - 1] as Array)[0]
+
+
+## The color of what glows at [param k] kelvin (Tanner Helland's fit to blackbody colors).
+static func glow(k: float) -> Color:
+	var t := k / 100.0
+	var red := 1.0 if t <= 66.0 else clampf(329.698727446 * pow(t - 60.0, -0.1332047592) / 255.0, 0.0, 1.0)
+	var green := clampf((99.4708025861 * log(t) - 161.1195681661) / 255.0, 0.0, 1.0) if t <= 66.0 \
+		else clampf(288.1221695283 * pow(t - 60.0, -0.0755148492) / 255.0, 0.0, 1.0)
+	var blue := 1.0 if t >= 66.0 \
+		else (0.0 if t <= 19.0 else clampf((138.5177312231 * log(t - 10.0) - 305.0447927307) / 255.0, 0.0, 1.0))
+	return Color(red, green, blue)
+
+
+## Which of [constant FORMS] map [param d] is written in, "" for a plain map: one whose keys are a form's and no others.
+static func form_of(d: Dictionary) -> String:
+	for k: String in FORMS:
+		var needs: Array = FORMS[k][0]
+		var may: Array = FORMS[k][1]
+		if d.has_all(needs) and d.keys().all(func(has: Variant) -> bool: return has in needs or has in may):
+			return k
+	return ""
+
+
+## Why value [param v] cannot be drawn with [param names] known, and where in it; "" where it can.
+static func why_not(v: Variant, names: PackedStringArray, at := "") -> String:
+	if v is Array:
+		for i in (v as Array).size():
+			var why := why_not(v[i], names, "%s[%d]" % [at, i])
+			if not why.is_empty():
+				return why
+		return ""
+	if not (v is Dictionary):
+		return ""
+	var d: Dictionary = v
+	match form_of(d):
+		"roll":
+			var span: Variant = d["roll"]
+			if not (span is Array) or (span as Array).size() != 2 or not (span as Array).all(_is_number):
+				return "%s: a roll is two numbers, [least, most]" % at
+			return ""
+		"formula":
+			var got := Formula.compile(String(d["formula"]), names)
+			return "" if bool(got["ok"]) else "%s: %s" % [at, got["error"]]
+		"one_of":
+			if not (d["one_of"] is Array) or (d["one_of"] as Array).is_empty():
+				return "%s: one_of is a list, [[value, weight], ...]" % at
+			for o: Variant in d["one_of"]:
+				if not (o is Array) or (o as Array).size() != 2 or not _is_number(o[1]):
+					return "%s: each of one_of is [value, weight]" % at
+				var why := why_not(o[0], names, at + ".one_of")
+				if not why.is_empty():
+					return why
+			return ""
+		"let":
+			var known := names.duplicate()
+			for k: Variant in d["let"]:
+				var why := why_not(d["let"][k], known, "%s.%s" % [at, k])
+				if not why.is_empty():
+					return why
+				known.append(String(k))
+			return why_not(d["give"], known, at)
+		"drawn":
+			return "" if String(d["drawn"]) in names else "%s: nothing is drawn under \"%s\"" % [at, d["drawn"]]
+		"by":
+			if not (String(d["by"]) in names):
+				return "%s: nothing is drawn under \"%s\"" % [at, d["by"]]
+			return why_not((d["of"] as Dictionary).values(), names, at + ".of")
+		"hsv", "rgb":
+			var c: Variant = d.get("hsv", d.get("rgb"))
+			if not (c is Array) or (c as Array).size() < 3:
+				return "%s: a color is three numbers" % at
+			return why_not(c, names, at)
+	for k: Variant in d:
+		if FORMS.has(k) and form_of(d).is_empty():
+			return "%s: \"%s\" is written with keys that are not its own (%s)" % [at, k, ", ".join(PackedStringArray(d.keys()))]
+		var why := why_not(d[k], names, "%s.%s" % [at, k])
+		if not why.is_empty():
+			return why
+	return ""
+
+
+static func _is_number(v: Variant) -> bool:
+	return v is float or v is int
+
+
+static func _worked(text: String, names: Dictionary) -> float:
+	_formulas_lock.lock()
+	var code: Variant = _formulas.get(text)
+	if code == null:
+		var got := Formula.compile(text, Formula.names_in(text))
+		code = got["code"]
+		_formulas[text] = code
+	_formulas_lock.unlock()
+	return Formula.run(code, names) if not (code as Array).is_empty() else 0.0

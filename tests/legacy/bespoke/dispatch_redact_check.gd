@@ -44,7 +44,7 @@ func _ok(cond: bool, what: String) -> void:
 
 
 static func _r(words: String) -> String:
-	return TerminalProgram.redacted("<!-- redact: %s -->" % words)
+	return Redacted.hidden("<!-- redact: %s -->" % words)
 
 
 func _run() -> void:
@@ -90,7 +90,7 @@ func _run() -> void:
 	var blank := PackedStringArray()
 	var plain := PackedStringArray()
 	for line in lines:
-		var drawn := TerminalProgram.unredacted(String(line))
+		var drawn := Redacted.read(String(line))
 		var text := String(drawn["text"])
 		plain.append(text)
 		for sp: Variant in drawn["spans"]:

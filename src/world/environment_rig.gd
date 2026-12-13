@@ -22,8 +22,8 @@ class_name EnvironmentRig
 ##
 ## THE ROOM'S LIGHT IS THE BLOCK'S WHERE IT HAS ANY ENTRY OF IT, in every host: its sky the world's ambient while it stands (the
 ## host's own given back as it goes), laid out on the host's [member room_stage] (else its camera and its air's `near`), its sun
-## through the host's [member window]; a host with a room light of its own stands it down while [method lights_room] (a desk's,
-## [DeskLight]; a set's, [SetLight]).
+## through the host's [member window]; and where it has none, the room's light its host's look draws ([member own_room]: a desk's),
+## lit the same way. A host that lights its room itself stands that down while [method lights_room] (a table's, [SetLight]).
 
 ## The host's world: the environment it is seen through, and the node shafts and air are built under.
 var env: Environment
@@ -55,6 +55,8 @@ var exposure := 1.0
 var room_stage := {}
 var window := {}
 var room_hot := 0.8
+## The host's own room light where the block has no entry of one, made safe ([method Lights.sanitize]), {} for none.
+var own_room := {}
 ## The host's own volumetric fog: its density (0: none, so on only where fog lies), how far from the lens it is worked out (m; 0
 ## leaves the host's own), and its albedo where the block chooses no light (null: as [method Surroundings.fog_for] has it).
 var fog_density := 0.0
@@ -165,7 +167,7 @@ func release() -> void:
 
 # --- what a host reads ---------------------------------------------------------------------------------------------------
 
-## Whether the block lights the room itself ([member room]): a host's own room light stands down.
+## Whether the room is lit here ([member room]): a light a host lights it with itself stands down.
 func lights_room() -> bool:
 	return room != null
 
@@ -219,11 +221,28 @@ static func toward_window(sun: Variant, fallback: Vector2) -> Vector3:
 	return Surroundings.toward(from, float(s.get("height", fallback.y)))
 
 
+## Where the room's light is laid out round a place seen from over it ([member room_stage]): the top of [param over] (meters) looked
+## down on at its middle [param at] from [param dist] off, [param pitch] degrees up, through a lens of [param lens] degrees - the widest
+## it is ever framed, so a lamp out of that shot is out of every one.
+static func stage_over(over: AABB, at: Vector3, dist: float, pitch: float, lens: float) -> Dictionary:
+	var p := deg_to_rad(pitch)
+	var eye := at + Vector3(0.0, sin(p), cos(p)) * dist
+	var cam := Transform3D(Basis.looking_at(at - eye, Vector3.UP), eye)
+	var seen := PackedVector3Array()
+	for gz in 12:
+		for gx in 16:
+			var q := Vector3(over.position.x + (gx + 0.5) * over.size.x / 16.0, at.y,
+				over.position.z + (gz + 0.5) * over.size.z / 12.0)
+			if Cameras.in_shot(cam, lens, q):
+				seen.append(q)
+	return {"camera": cam, "fov": lens, "aspect": 16.0 / 9.0, "middle": at, "bounds": over, "seen": seen}
+
+
 # --- the parts ------------------------------------------------------------------------------------------------------------
 
 func _inputs() -> Array:
 	return [env, root, regions, near_more, camera, fov, aspect, around, air_seed, stage_more, toward, onto, reach, exposure,
-		room_stage, window, room_hot, fog_density, fog_length, fog_albedo, own_preset, own_key, own_fog]
+		room_stage, window, room_hot, own_room, fog_density, fog_length, fog_albedo, own_preset, own_key, own_fog]
 
 
 ## What each part is dressed from, worked out once a call.
@@ -233,7 +252,10 @@ func _signatures() -> Dictionary:
 	for el: Variant in Surroundings.in_use(spec, "light"):
 		if String((el as Dictionary)["kind"]) in ["shafts", "beams"]:
 			ways.append([all.find(el), el])
-	var lit_room := Surroundings.room_of(spec, window)
+	# (the host's own is made safe already, and is not again: none of a thing as that writes it, `"sun": {}`, asks for one)
+	var lit_room := Lights.sanitize(Surroundings.room_of(spec, window))
+	if lit_room.is_empty():
+		lit_room = own_room
 	var sound := Surroundings.sound_of(spec)
 	return {
 		"light": [exposure * Surroundings.brightness(spec)],
@@ -324,7 +346,7 @@ func _air_draft() -> Dictionary:
 		"steady": 1.0 - clampf(float(blown.get("lulls", Soundscape.LULLS)), 0.0, 1.0)}
 
 
-## The room's light [param light] ([method Surroundings.room_of]) built, or none: the world's ambient its sky's while it stands,
+## The room's light [param light] (made safe, [method Lights.sanitize]) built, or none: the world's ambient its sky's while it stands,
 ## the host's own given back once it goes.
 func _dress_room(light: Dictionary) -> void:
 	if room != null:
@@ -335,7 +357,7 @@ func _dress_room(light: Dictionary) -> void:
 		return
 	if _ambient.is_empty() and env != null:
 		_ambient = [env.ambient_light_source, env.ambient_light_color, env.ambient_light_energy]
-	room = Lights.build(Lights.sanitize(light), _room_stage(), hash([air_seed, "room"]))
+	room = Lights.build(light, _room_stage(), hash([air_seed, "room"]))
 	root.add_child(room.root)
 	room.fit(room_hot)
 	room.set_fog(Surroundings.hazy(spec))

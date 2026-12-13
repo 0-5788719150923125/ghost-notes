@@ -1,0 +1,10 @@
+{"label": "Vine", "blurb": "a vine winding round the card's edge, leaves along it and a curl of tendril now and then",
+	"runs_on": "edge",
+	"runs": [{"draw": "line", "swing": [6, 64], "wide": 2.2},
+		{"draw": "leaf", "every": 64, "at": [0.25, 0.75], "side": "turns", "swing": [6, 64], "lean": [0.54, 0.84],
+			"size": [20, 9.5], "ink": 1.0},
+		{"draw": "stroke", "every": 64, "at": [0.25, 0.75], "side": "turns", "swing": [6, 64], "lean": [0.54, 0.84],
+			"points": [[0, 0], [15, 0]], "wide": 0.9},
+		{"draw": "stroke", "every": 64, "at": [0.25, 0.75], "side": "turns", "swing": [6, 64], "nth": [5, 2],
+			"points": [[5.0, -6.0], [4.18, -8.13], [2.57, -9.54], [0.64, -10.01], [-1.16, -9.57], [-2.43, -8.43], [-2.97, -6.97],
+				[-2.78, -5.56], [-2.02, -4.53], [-0.99, -4.05], [-0.0, -4.12], [0.71, -4.61], [1.01, -5.27]], "wide": 1.0}]}

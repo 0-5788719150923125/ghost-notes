@@ -315,8 +315,8 @@ func _dice(tg: WorkGame, ev: Array, when: Dictionary) -> void:
 			_check(n.visible, "it has been thrown")
 			var shape := int(nd["shape"])
 			var face := int((thrown_list[k] as Dictionary)["face"])
-			var solid := Dice.solid(shape)
-			var printed_at: Vector3 = ((solid["faces"] as Array)[int((solid["printed"] as Array)[face])] as Dictionary)["normal"]
+			var solid := CutSolid.convex(WorkGame.die(shape))
+			var printed_at := solid.faces[solid.paired()[face]].normal
 			var world: Vector3 = (n.transform.basis.orthonormalized() * printed_at).normalized()
 			var up := Vector3.DOWN if shape == 4 else Vector3.UP
 			_check(world.dot(up) > 0.99, "roll %d die %d shows what was rolled: %.3f" % [id, k, world.dot(up)])

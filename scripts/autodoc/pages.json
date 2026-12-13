@@ -167,7 +167,7 @@
 			{"title": "Roles", "doc": "PropMakes"},
 			{"rows": "PropMakes.ROLES", "columns": [["Role", "@key", "label"], ["What it does", "blurb"], ["Its own", "own"], ["Faces", "faces"], ["Feeds", "feeds"], ["Height (cm)", "tall"]]},
 			{"title": "Refining a prop", "doc": "LibraryVersions"},
-			{"title": "The table itself", "doc": "TableProp"},
+			{"title": "What a table, a cloth and a desk are told", "doc": "Described"},
 			{"title": "Refining the table", "doc": "TableRefine"},
 			{"title": "What a prop is made of", "doc": "Props"},
 			{"title": "Shapes", "rows": "Props.SHAPES", "columns": [["Shape", "@key"], ["What it is", "value"]]},

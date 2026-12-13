@@ -1,7 +1,7 @@
 extends RefCounted
 class_name TableRefine
 
-## TableRefine - an episode's table refined by an agent, as a person asks on its Props card row ([EpisodeProps], [TableProp]): its
+## TableRefine - an episode's table refined by an agent, as a person asks on its Props card row ([EpisodeProps]): its
 ## top and the cloths laid on it as written, changed where the words say and nowhere else (`rules/table/table_refiner.md`), and
 ## written as a hand's version of `table.json` - made as it stands, never locked (the lock is the author's), the table before it
 ## a version back - the things on it as they stand when the answer lands. It runs in the background whether or not its card or

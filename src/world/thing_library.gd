@@ -94,7 +94,7 @@ static func hash_of(thing: Dictionary, materials: Dictionary) -> String:
 	var canon := {}
 	for i in names.size():
 		canon[names[i]] = "m%d" % i
-	_rename_materials(t, canon)
+	rename_materials(t, canon)
 	var used := {}
 	for m: Variant in names:
 		if materials.has(m):
@@ -524,7 +524,7 @@ static func put_on(table: Dictionary, entry: Dictionary, at: Variant = Vector2.Z
 		if to != String(m):
 			renamed[String(m)] = to
 	if not renamed.is_empty():
-		_rename_materials(thing, renamed)
+		rename_materials(thing, renamed)
 	things.append(thing)
 	out["things"] = things
 	out["materials"] = mats
@@ -617,12 +617,13 @@ static func _words(text: String) -> Dictionary:
 	return out
 
 
-## What a part names a material by beside `material`: a cluster's or a geode's rock, a vine's leaves, a face's letters.
-const OTHER_MATERIALS := ["base", "leaves", "foil"]
+## What a part names a material by beside `material`: a cluster's or a geode's rock, a vine's leaves, a face's letters, a
+## solid's printing. One not listed here is lost as a thing is kept.
+const OTHER_MATERIALS := ["base", "leaves", "foil", "printing"]
 
 
 ## The materials [param part] (a thing, or one of its parts) and every part inside it name: its `material` (one, or a list its
-## copies take in turn), a cluster's or a geode's rock (`base`), a vine's `leaves` and a face's `foil`.
+## copies take in turn), a cluster's or a geode's rock (`base`), a vine's `leaves`, a face's `foil` and a solid's `printing`.
 static func materials_used(part: Dictionary) -> Array:
 	var out: Array = []
 	var named: Array = []
@@ -645,7 +646,7 @@ static func materials_used(part: Dictionary) -> Array:
 
 
 ## Every material [param part] and the parts inside it name, renamed as [param to] says (old -> new).
-static func _rename_materials(part: Dictionary, to: Dictionary) -> void:
+static func rename_materials(part: Dictionary, to: Dictionary) -> void:
 	if part.get("material") is String and to.has(String(part["material"]).strip_edges()):
 		part["material"] = to[String(part["material"]).strip_edges()]
 	elif part.get("material") is Array:
@@ -656,7 +657,7 @@ static func _rename_materials(part: Dictionary, to: Dictionary) -> void:
 			part[k] = to[String(part[k]).strip_edges()]
 	for p: Variant in (part.get("parts", []) if part.get("parts") is Array else []):
 		if p is Dictionary:
-			_rename_materials(p, to)
+			rename_materials(p, to)
 
 
 ## [param d] (an entry, or a bare `{thing, materials}`, from anywhere) made safe to keep: refused ({}) where [method
@@ -680,7 +681,7 @@ static func sanitized(d: Dictionary) -> Dictionary:
 ## thing, then a list and a group for each), and what a part itself nests (a loft's `sections` of sizes, a `copies` of a
 ## `line` of a `step`, a `move`). A VALUE CUT FOR ITS DEPTH LEAVES ITS MAP EMPTY, which builds as that map's defaults - a line
 ## of rivets left `{}` is three of them two centimeters apart - so the bound is past anything a part can say.
-const DEEP := 2 * (Props.MAX_DEPTH + 1) + 8
+const DEEP := 2 * (Props.MAX_DEPTH + Props.MAX_JOINTS + 1) + 8
 
 
 ## [param v] as plain data, bounded: maps and lists cut short, texts cut, numbers finite, anything else - or anything nested
@@ -718,7 +719,7 @@ static func _bounded(v: Variant, depth: int) -> Variant:
 
 ## A list of parts kept within [param budget] shaped parts ([constant Props.MAX_PARTS] in all) and [constant Props.MAX_DEPTH]
 ## groups deep, as [method Props.sanitize] keeps them.
-static func _capped(raw: Variant, depth: int, budget: Array) -> Array:
+static func _capped(raw: Variant, depth: float, budget: Array) -> Array:
 	var out: Array = []
 	for p: Variant in (raw if raw is Array else []):
 		if int(budget[0]) <= 0:
@@ -730,7 +731,7 @@ static func _capped(raw: Variant, depth: int, budget: Array) -> Array:
 			if depth >= Props.MAX_DEPTH:
 				continue
 			var group := d.duplicate()
-			group["parts"] = _capped(d["parts"], depth + 1, budget)
+			group["parts"] = _capped(d["parts"], Props.deeper(d, depth), budget)
 			if not (group["parts"] as Array).is_empty():
 				out.append(group)
 			continue

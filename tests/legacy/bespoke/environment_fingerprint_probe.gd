@@ -150,8 +150,7 @@ func _fingerprint(h: Dictionary) -> PackedStringArray:
 		for k: Variant in keys:
 			out.append("rig %s light scale = %s" % [k, _v((md._set.rigs[k] as PropRig).get("_light_scale"))])
 	else:
-		out.append("lamp vis=%s energy=%s" % [m._lamp.visible, _v(m._lamp.light_energy)])
-		out.append("candle shares = %s" % _v(m._light.flames.shares))
+		out.append("candle shares = %s" % _v(((m as FormatPart).format.part_by("set") as SetPart)._flames.shares))
 	return out
 
 

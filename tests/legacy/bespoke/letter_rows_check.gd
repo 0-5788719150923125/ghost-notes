@@ -18,7 +18,7 @@ extends SceneTree
 ##   format, the hand and the rows' keys; the walk reads the letter as [method LetterScript.speakable] does, with no title
 ##   announced.
 ## - what is on the desk is chosen: with nothing chosen the desk is what its number drew, an entry on the Props card for each
-##   thing on it after the desk itself ([DeskMake]) and the rest offered on the Dex ([DeskProps]); another number keeps them
+##   thing on it after the desk itself and the rest offered on the Dex ([DeskProps]); another number keeps them
 ##   (control: that number's own desk is another) and is the desk's alone, the letter said the same at either (control: the hand
 ##   seeded by the number otherwise); a thing added from the Dex and one taken off by its × are kept in the block, carried by the
 ##   document and round trip through the frontmatter (an empty desk too; unknown things are dropped). Its light is no row of the

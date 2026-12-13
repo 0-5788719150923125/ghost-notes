@@ -149,10 +149,9 @@ func _run() -> void:
 		_ok(found.is_empty(), "the night breaks no `%s`%s" % [rule, "" if found.is_empty() else ": " + str(found.slice(0, 3))])
 	var overlaps := 0
 	var free := {}
-	for m: Variant in (md.phones() as PhonesPart).moves():
-		var mv: Dictionary = m
-		overlaps += int(float(mv["t0"]) < float(free.get(String(mv["label"]), -INF)) - 0.001)
-		free[String(mv["label"])] = float(mv["t0"]) + float(mv["dur"])
+	for mv in (md.phones() as PhonesPart).moves():
+		overlaps += int(mv.t0 < float(free.get(mv.thing, -INF)) - 0.001)
+		free[mv.thing] = mv.ends()
 	var lies: Transform3D = md._set.tablet_home
 	var tucked := not md._set.slab_clear(md._set.tablet_box, lies, [lies.translated(Vector3.UP * 0.03)],
 		float(DispatchSet.tablet_rule()["gap"]),

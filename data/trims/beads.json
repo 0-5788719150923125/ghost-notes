@@ -1,0 +1,7 @@
+{"label": "Beads", "blurb": "a string of beads, large and small, round the card's edge", "runs_on": "edge",
+	"runs": [{"draw": "disc", "every": 10, "nth": [2, 0], "size": [4.2], "ink": 1.0, "edge": 0.8},
+		{"draw": "disc", "every": 10, "nth": [2, 0], "size": [1.26], "off": [-1.47, -1.47], "upright": true, "ink": 1.0,
+			"light": 0.5},
+		{"draw": "disc", "every": 10, "nth": [2, 1], "size": [2.3], "ink": 1.0, "edge": 0.8},
+		{"draw": "disc", "every": 10, "nth": [2, 1], "size": [0.69], "off": [-0.8, -0.8], "upright": true, "ink": 1.0,
+			"light": 0.5}]}

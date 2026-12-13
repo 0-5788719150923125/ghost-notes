@@ -42,7 +42,7 @@ class_name PopupDesign
 ## cut-outs given heights) is read as one with them ([method migrated]): each cut-out's size worked back from the height it
 ## stood at, so the book keeps its shape until the engineer stands it again.
 ##
-## The cover is composed by the book ([method BoundBookPart.fit_cover], [method BoundBookPart.cover_plan]). A scene the design
+## The cover is composed by the book ([method BoundBookPart.fit_cover], [method Mounted.plan]). A scene the design
 ## says nothing of stands what the script's own picture marks say, if any (`<!-- image: -->` its scenery,
 ## `<!-- popup: -->` its cut-outs).
 
