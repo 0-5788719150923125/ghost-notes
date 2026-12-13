@@ -2,7 +2,7 @@ extends RefCounted
 class_name Parallax
 
 ## Parallax - how far a layer of a page is drawn shifted as its camera moves off the page's middle, so what is far passes slower
-## than the cast and what is near passes faster ([StickerBook], an angle's `parallax`). A layer that passes at [param speed] (a
+## than the cast and what is near passes faster ([CutoutBook], an angle's `parallax`). A layer that passes at [param speed] (a
 ## share of how fast the cast at the middle depth passes: the place's painting its angle's `parallax`, a person or a thing its
 ## size against the middle depth's) is drawn shifted by `(frame's middle - page's middle) * (1 - speed)`: at the page's middle
 ## nothing shifts, at speed 1 nothing ever does, and a layer slower than the cast follows the camera part of the way.

@@ -6,7 +6,7 @@ extends "res://tests/probe_case.gd"
 ##     there at once by as far as its place says - the same node, the table not built again - and a candle's flame and light go
 ##     with it; its record follows (its box) and so does what the cards go round, and a thing not moved stays where it stood
 ##     (the control);
-##   - moved onto where a card lies, it stands there and the spread steps aside from it ([method CardPositions.stepped_clear]),
+##   - moved onto where a card lies, it stands there and the spread steps aside from it ([method LaidFlat.stepped_clear]),
 ##     live and built (the control: as planned, a card meets it), and goes back once it is moved off;
 ##   - the moment the acts are placed against ([method Format.now]) is the episode's clock, which a scrub keeps going, never the
 ##     reading's own (the control: that one is elsewhere);
@@ -44,7 +44,7 @@ func _run() -> void:
 	subs = preload("res://src/show/subtitles.gd").new()
 	add_child(subs)
 	format.format.bind_captions(subs)
-	_script = CardReading.compose([{"kind": "shuffle", "card": 0, "text": "Shuffle the deck."},
+	_script = MarkedScript.of("table").compose([{"kind": "shuffle", "card": 0, "text": "Shuffle the deck."},
 		{"kind": "draw", "card": 1, "text": "One."}, {"kind": "spread", "card": 0, "text": "Done."}])
 
 	# the control: built with nothing moved, each stands where it is written
@@ -113,7 +113,7 @@ func _run() -> void:
 	var on: PackedVector2Array = _entry("a box")["outline"]
 	_ok(Vector2(box_node.position.x, box_node.position.z).is_equal_approx(Vector2(slot.x, slot.z))
 		and _cards_meet(planned, on) and not _cards_meet(format._plan.slots, on)
-		and CardPositions.troubles(format._plan.slots, format._plan.seed_value).is_empty(),
+		and LaidFlat.of("table").troubles(format._plan.slots, TableLook.layout_of(format._plan.seed_value), format._plan.kept()).is_empty(),
 		"moved onto a card's place, it stands there and the spread steps aside (the control: as planned, a card meets it)")
 	_build(onto)
 	_ok(not _cards_meet(format._plan.slots, _entry("a box")["outline"]), "and built there, the cards lie round it too")
@@ -147,7 +147,7 @@ func _run() -> void:
 ## Whether any card of [param slots] lies on outline [param o].
 func _cards_meet(slots: Array, o: PackedVector2Array) -> bool:
 	for sl: Variant in slots:
-		var r := TableLook.footprint((sl as Dictionary)["pos"], float((sl as Dictionary)["yaw"]), CardPositions.CARD)
+		var r := FlatLay.foot((sl as Dictionary)["pos"], float((sl as Dictionary)["yaw"]), CardsPart.CARD)
 		if Geo.within(o, Geo.of_rect(r), 0.0):
 			return true
 	return false

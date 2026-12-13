@@ -144,8 +144,8 @@ func _run() -> void:
 	_ok(int(desk.value("desk_look", "seed")) == 42 and desk.carried_from() == "4",
 		"control: one set by hand is carried as it is (%s, from #%s)" % [desk.value("desk_look", "seed"), desk.carried_from()])
 	# ...each thing a role plays on the desk has its padlock; one carried unlocked is designed again on Generate
-	var rows := EpisodeDeskRows.for_note({"parts_rows": desk})
-	var props: DeskProps = rows._desk.props()
+	var rows := EpisodeTopRows.for_note({"format": "desk", "parts_rows": desk})
+	var props: TopProps = rows._top.props()
 	var kind := ""
 	var open := true
 	for r: Dictionary in props.rows():

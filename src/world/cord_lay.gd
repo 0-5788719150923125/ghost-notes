@@ -44,6 +44,7 @@ const _NUMBERS := {"type": "list", "of": {"type": "number"}}
 ## What a cord's row holds, by its `way`.
 const SCHEMA := {"type": "one_of", "by": "way", "fields": {"blurb": {"type": "text"}}, "shapes": {
 	"route": {"fields": {
+		"colors": {"type": "list", "of": {"type": "color"}, "blurb": "What the cords are colored, by turns."},
 		"count": {"type": "whole", "required": true, "blurb": "How many sockets, each a cord."},
 		"from": {"type": "record", "required": true, "blurb": "The row of sockets: on `thing`, the first `at` (x, y, z off its place), each next `step` along x, its front `front` before its place.",
 			"fields": {"thing": {"type": "key", "required": true}, "at": _NUMBERS, "step": _M, "front": _M}},
@@ -70,7 +71,8 @@ const SCHEMA := {"type": "one_of", "by": "way", "fields": {"blurb": {"type": "te
 		"from": {"type": "record", "blurb": "Where it feeds out: a `thing`'s named `point`.",
 			"fields": {"thing": {"type": "key"}, "point": {"type": "key"}}},
 		"leans": _NUMBERS, "links": {"type": "whole"}, "sheet": _NUMBERS, "heap_gap": _M, "heap_h": _M, "heap_layer": _M,
-		"heap_shift": _NUMBERS, "heap_turn": {"type": "degrees"}, "end_step": _M, "drape": _M}}}}
+		"heap_shift": _NUMBERS, "heap_turn": {"type": "degrees"}, "end_step": _M, "drape": _M,
+		"color": {"type": "color", "blurb": "The sheet's own."}}}}}
 
 var _w := 0.0
 var _far := 0.0
@@ -785,7 +787,7 @@ static func _side_outlines(n: Node3D, xf: Transform3D, slot: Vector3, size: Vect
 		var side := PackedVector2Array()
 		var lo := INF
 		var hi := -INF
-		for q in xf * MeshFaces.of(mi.mesh):
+		for q in xf * MeshFaces.held(mi.mesh):
 			lo = minf(lo, q.x)
 			hi = maxf(hi, q.x)
 			side.append(Vector2(slot.z - q.z, q.y - slot.y))

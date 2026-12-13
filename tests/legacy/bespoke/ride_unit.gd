@@ -214,7 +214,7 @@ func _knocks() -> bool:
 
 
 func _lens() -> bool:
-	var px := 1080.0 / deg_to_rad(TableLook.VFOV)
+	var px := 1080.0 / deg_to_rad(42.0)
 	for on: Variant in Rides.ON:
 		var p := _plan(on, 1.0, 1.0)
 		var sq := 0.0

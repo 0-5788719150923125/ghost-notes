@@ -1,7 +1,7 @@
 extends RefCounted
 class_name ScreenPlays
 
-## ScreenPlays - what a screen plays when a script says `play (terminal): WHAT` ([DispatchScript]), found by what it names:
+## ScreenPlays - what a screen plays when a script says `play (terminal): WHAT` ([FilmsPart]), found by what it names:
 ## another NOTE by its title, played live inside the desk ([NestedShow]: its own scenes and song, nothing rendered ahead), or a
 ## VIDEO FILE by its path, decoded as it plays ([ScreenFilm]).
 ##

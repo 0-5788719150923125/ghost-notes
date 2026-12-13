@@ -17,6 +17,12 @@ const WINDOW := 12
 ## The fewest letters a heard word must have to match the start of a script word past the cursor.
 const PREFIX := 2
 
+## Words are said as another text opens ([method said_as_opens]) where at least SAID_LEAST of them are, in order, the first within
+## SAID_OPENS words of both starts, no more than SAID_GAP words parting two on either side (a word left out, a clause put in).
+const SAID_LEAST := 3
+const SAID_OPENS := 3
+const SAID_GAP := 8
+
 ## The next script word looked for.
 var j := 0
 ## What is left of a script word the voice has said only part of.
@@ -100,3 +106,44 @@ static func find_run(norms: PackedStringArray, start: PackedStringArray, near :=
 			best_hits = hits
 			best = at[i]
 	return best
+
+
+## Where words [param tokens] (normalized, [method norm]) are said in [param words] as they open: `[Vector2i(token, word)]`, the
+## longest match in order, kept from its start while no more than [constant SAID_GAP] words part two matches on either side, and
+## opening within [constant SAID_OPENS] words of both. [] for fewer than [constant SAID_LEAST]: the words say something else.
+static func said_as_opens(tokens: PackedStringArray, words: PackedStringArray) -> Array:
+	var n := tokens.size()
+	var m := mini(words.size(), n * 2 + SAID_GAP * 2)
+	if n == 0 or m == 0:
+		return []
+	var dp := PackedInt32Array()
+	dp.resize((n + 1) * (m + 1))
+	for i in range(n - 1, -1, -1):
+		for k in range(m - 1, -1, -1):
+			var here := i * (m + 1) + k
+			if tokens[i] == words[k]:
+				dp[here] = dp[(i + 1) * (m + 1) + k + 1] + 1
+			else:
+				dp[here] = maxi(dp[(i + 1) * (m + 1) + k], dp[i * (m + 1) + k + 1])
+	var pairs: Array = []
+	var i := 0
+	var k := 0
+	while i < n and k < m:
+		if tokens[i] == words[k] and dp[i * (m + 1) + k] == dp[(i + 1) * (m + 1) + k + 1] + 1:
+			pairs.append(Vector2i(i, k))
+			i += 1
+			k += 1
+		elif dp[(i + 1) * (m + 1) + k] >= dp[i * (m + 1) + k + 1]:
+			i += 1
+		else:
+			k += 1
+	if pairs.is_empty() or (pairs[0] as Vector2i).x > SAID_OPENS or (pairs[0] as Vector2i).y > SAID_OPENS:
+		return []
+	var kept: Array = [pairs[0]]
+	for q in range(1, pairs.size()):
+		var a: Vector2i = kept.back()
+		var b: Vector2i = pairs[q]
+		if b.x - a.x - 1 > SAID_GAP or b.y - a.y - 1 > SAID_GAP:
+			break
+		kept.append(b)
+	return kept if kept.size() >= SAID_LEAST else []

@@ -1,6 +1,6 @@
 extends SceneTree
 
-## sticker_look_probe - a sticker book's pages seen ([StickerBook], next/tabletop.md): its pages laid one after another, every
+## sticker_look_probe - a sticker book's pages seen ([CutoutBook], next/tabletop.md): its pages laid one after another, every
 ## `--every` seconds, and frames written at the moments asked - a page held, the glide between two on one set, a wipe to another.
 ## A probe, for looking: it needs a real renderer.
 ##
@@ -34,7 +34,7 @@ func _run() -> void:
 		return
 	DirAccess.make_dir_recursive_absolute(out)
 	var every := float(_args.get("every", "3"))
-	var book := StickerBook.new(game, dir, 9.0 / 16.0 if _args.has("portrait") else 16.0 / 9.0)
+	var book := CutoutBook.new(game, dir, PageStaging.of("front_row", 9.0 / 16.0 if _args.has("portrait") else 16.0 / 9.0))
 	book.build()
 	if _args.has("lines"):
 		book.speech = _heard(String(_args["lines"]))

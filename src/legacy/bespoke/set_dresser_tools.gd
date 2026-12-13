@@ -856,12 +856,12 @@ func _model_cut() -> float:
 
 
 ## How tall a thing written at [param t]'s `at` can stand and be seen whole, meters ([method
-## TableLook.headroom_at]) - INF where it is not written.
+## TopView.headroom_at]) - INF where it is not written.
 func _room_at(t: Dictionary) -> float:
 	if not t.has("at"):
 		return INF
 	var lay := TableLook.layout_of(episode.seed, TableLook.game_of(plan))
-	return TableLook.headroom_at(lay["camera"], float(lay["fov"]), Tables.ORIGIN + Vector2(float(t["at"][0]), float(t["at"][1]))
+	return TopView.headroom_at(lay["camera"], float(lay["fov"]), Tables.ORIGIN + Vector2(float(t["at"][0]), float(t["at"][1]))
 		* 0.01)
 
 
@@ -1210,11 +1210,11 @@ func _describe_light() -> PackedStringArray:
 	var middle := Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y)
 	var sun: Dictionary = light["sun"]
 	if not sun.is_empty() and not (light["through"] as Array).is_empty():
-		var seen := TableLook.seen_points(cam, fov, _safe()["top"])
+		var seen := TopView.seen_points(cam, fov, _safe()["top"], TableLook.places().seen, TableLook.places().seen_by)
 		var geom := Lights.screens_of(light, middle, AABB(Vector3(-1.2, -0.1, -0.9), Vector3(2.4, 0.8, 1.8)), seen, seed)
 		var s := Lights.sun_dir(sun)
 		out.append(reply("sun_reach", {"seen": roundi(Lights.coverage(geom, s, seen, 0.0) * 100.0), "carded": _carded(),
-			"cards": roundi(Lights.coverage(geom, s, TableLook.card_points(), 0.0) * 100.0)}))
+			"cards": roundi(Lights.coverage(geom, s, TopView.points(Tables.HOLDS, Vector2i(18, 12)), 0.0) * 100.0)}))
 	var w := Lights.weather(light, seed)
 	if not (light["clouds"] as Dictionary).is_empty():
 		if float(w["cloud"]) >= 0.99:
@@ -1250,8 +1250,8 @@ func _describe_shadows(light: Dictionary, lamps_at: Dictionary, in_shot: Callabl
 	if casters.is_empty():
 		return out
 	var lay := TableLook.layout_of(episode.seed, TableLook.game_of(plan))
-	var seen := TableLook.seen_points(lay["camera"], float(lay["fov"]), _safe()["top"])
-	var cards := TableLook.card_points()
+	var seen := TopView.seen_points(lay["camera"], float(lay["fov"]), _safe()["top"], TableLook.places().seen, TableLook.places().seen_by)
+	var cards := TopView.points(Tables.HOLDS, Vector2i(18, 12))
 	var middle := Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y)
 	var stage := {"middle": middle, "bounds": AABB(Vector3(-1.0, -0.1, -0.7), Vector3(2.0, 0.65, 1.3)), "in_shot": in_shot}
 	var s := Lights.sun_dir(light["sun"]) if not (light["sun"] as Dictionary).is_empty() else Vector3.UP
@@ -1506,7 +1506,7 @@ func _troubles(t: Dictionary) -> PackedStringArray:
 		return out
 	_part_troubles(t["parts"], 0, [Props.MAX_PARTS], "", out)
 	var place := String(t.get("place", "")).strip_edges().to_lower()
-	if not t.has("at") and not place.is_empty() and not TableLook.ZONES.has(place):
+	if not t.has("at") and not place.is_empty() and not TableLook.places().zones.has(place):
 		out.append(reply("not_place", {"place": place}))
 	if t.has("at") \
 		and not (t["at"] is Array and (t["at"] as Array).size() == 2 and TableLook._is_num(t["at"][0])
@@ -1670,8 +1670,8 @@ func _air_troubles(e: Dictionary) -> PackedStringArray:
 		return out
 	if kind == "fog" or kind == "motes":
 		var where := String(e.get("where", "")).strip_edges().to_lower()
-		if not TableLook.AIR.has(where):
-			out.append(reply("air_where", {"where": where, "places": ", ".join(PackedStringArray(TableLook.AIR.keys()))}))
+		if not TableLook.places().air.has(where):
+			out.append(reply("air_where", {"where": where, "places": ", ".join(PackedStringArray(TableLook.places().air.keys()))}))
 	if kind == "motes" or kind == "burst":
 		var look := String(e.get("look", "")).strip_edges().to_lower()
 		var looks: Dictionary = Effects.MOTES if kind == "motes" else Effects.BURSTS
@@ -1697,8 +1697,8 @@ func _air_troubles(e: Dictionary) -> PackedStringArray:
 			out.append(reply("drift_from", {"from": from, "froms": ", ".join(PackedStringArray(Drifts.FROMS.keys()))}))
 	if kind == "burst":
 		var on := String(e.get("on", "")).strip_edges().to_lower()
-		if not TableLook.MOMENTS.has(on):
-			out.append(reply("air_moment", {"on": on, "moments": ", ".join(PackedStringArray(TableLook.MOMENTS.keys()))}))
+		if not TableLook.places().moments.has(on):
+			out.append(reply("air_moment", {"on": on, "moments": ", ".join(PackedStringArray(TableLook.places().moments.keys()))}))
 		elif on == "jumper" and not _jumps():
 			out.append(reply("air_jumper"))
 	return out

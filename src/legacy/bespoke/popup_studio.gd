@@ -6,13 +6,13 @@ class_name PopupStudio
 ## seen open on its scene from the views asked: as the show sees it (`front`, its wide camera), from straight above (`above`:
 ## where every foot stands) and from its right side (`side`: what stands upright, what leans, what is in front of what). The
 ## cover is seen as the show opens on it: the book closed, before it opens ([method look_cover]). The book's own format draws it
-## ([PopupPart]), so what is seen is what plays.
+## ([SpreadLayersPart]), so what is seen is what plays.
 ##
 ## One at a time; nothing is drawn where this session can take no pictures ([method PropStudio.can_see]).
 
 const SIZE := Vector2i(1024, 576)
 const VIEWS := PopupTools.VIEWS
-## Show seconds the cover is photographed at - the book faded in ([constant BoundBookPart.FADE_IN]) - and the voice's lead
+## Show seconds the cover is photographed at - the book faded in ([BoundBookPart]'s `opening`) - and the voice's lead
 ## then, so the book opens long after.
 const COVER_AT := 2.0
 const COVER_LEAD := 60.0
@@ -25,7 +25,7 @@ static func look(doc: Dictionary, scene: int, views: Array) -> Array:
 	if not PropStudio.can_see():
 		return []
 	var st: Stand = await _stand(doc, StudioFeed.new())
-	var lay := st.med.pages.layout as PopupLayout
+	var lay := st.med.pages.layout as SpreadLayout
 	var out: Array = []
 	if lay != null:
 		var s := lay.scene_of.find(scene)
@@ -79,7 +79,7 @@ static func _stand(doc: Dictionary, feed: ShowFeed) -> Stand:
 	st.fmt = Format.make("popup")
 	st.fmt.feed = feed
 	st.fmt.mount(st.vp)
-	st.med = st.fmt.part(PopupPart) as PopupPart
+	st.med = st.fmt.part(SpreadLayersPart) as SpreadLayersPart
 	# by path at the moment it is wanted: the subtitles read the show's clock, which a bare test has none of
 	var subs: Node = (load("res://src/show/subtitles.gd") as GDScript).new()
 	subs.set("words", [])
@@ -99,8 +99,8 @@ static func _sit(st: Stand) -> void:
 
 
 ## The camera of [param med] put where view [param view] looks from (the book's middle, in the world).
-static func _aim(med: PopupPart, view: String) -> void:
-	var w := PopupPart.BOOK_M
+static func _aim(med: SpreadLayersPart, view: String) -> void:
+	var w := SpreadLayersPart.page_m("popup")
 	var mid := med.book.node.position + Vector3(0.0, 0.05, -0.1) * w
 	var cam := med.book.cam
 	if view == "above":
@@ -117,7 +117,7 @@ class Stand:
 	extends RefCounted
 	var vp: SubViewport
 	var fmt: Format
-	var med: PopupPart
+	var med: SpreadLayersPart
 
 
 ## The show's clock for a still: long open with no end in sight, so the book stands open and nothing turns - or, at a time

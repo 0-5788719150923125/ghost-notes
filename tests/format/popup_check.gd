@@ -1,7 +1,7 @@
 extends SceneTree
 
-## popup_check - that a pop-up book is set, stood, folded and read the way [PopupLayout], [PopupPart] and [method
-## PopupPart.voiced] say.
+## popup_check - that a pop-up book is set, stood, folded and read the way [SpreadLayout], [SpreadLayersPart] and [method
+## BookOpensPart.voiced] say.
 ##
 ## Held: a scene opens at a picture after words and takes a spread of its own, which says which scene it shows; its pop-ups stand
 ## on it in the order written, at most three; its picture stands behind them as its scenery, and a floor picture is printed across
@@ -13,22 +13,22 @@ extends SceneTree
 ## front facing the reader, and any piece at any height asked kept inside the page, off the words and folding flat inside the
 ## page. The voice rests where each scene opens, longest after the title. A spread's brief is its own and never painted. The paper
 ## engineer is told every scene's words, brief and pictures; the layers it stands are each their own picture, painted as what they
-## are (once), told when made smaller, at most [constant PopupDesign.MOST]; a layer is refined only once painted; five cut-outs
-## stand back to front; its prompt renders whole. The cover's picture is a plate between the book's own title and author, whole
-## on it ([method _cover]); the engineer looks at it, sets its picture's size and place, has it painted
-## again or anew, and is told to begin with it ([method _cover_tools]). The cover opens over its time and closes never before the
-## last word, shut a while before the end. Nothing on the desk lies under the open book: its set's `clear` (data/formats/
-## popup.json, [method DeskLook.generate]) covers the book's own footprint ([constant PopupPart.BOOK_M]) with room round it, and a
-## desk dressed with it lays nothing there - the control, the same desk with nothing cleared, does.
+## are (once), told when made smaller, at most its row's `most`; a layer is refined only once painted; five cut-outs stand back to
+## front; its prompt renders whole. The cover's picture is a plate between the book's own title and author, whole on it ([method
+## _cover]); the engineer looks at it, sets its picture's size and place, has it painted again or anew, and is told to begin with
+## it ([method _cover_tools]). The cover opens over its time and closes never before the last word, shut a while before the end.
+## Nothing on the desk lies under the open book: its set's `clear` (data/formats/ popup.json, [method DressedTop.generate]) covers
+## the book's own footprint ([method SpreadLayersPart.page_m]) with room round it, and a desk dressed with it lays nothing there -
+## the control, the same desk with nothing cleared, does.
 ##
 ## The reading camera ([BookFramingPart] `close_on: page`): a page's look fitted to a portrait frame holds the page across its
 ## width, to a landscape frame up its height, all of it inside either way ([method PageShot.fit]); and it is on the left page,
 ## then the right from as far ahead of its first word as the camera looks, then the whole spread from its time before the leaf
 ## lifts until the next spread lies still and has been seen whole, a scene too short to come close for seen whole
-## ([method BookFramingPart.page_wanted]); a scene standing taller than its height eases the pitch, never under the least
-## ([method BookFramingPart.eased]), a panel's top edge is cut to the page it stands over ([method BookFramingPart.cut_to]); the
+## ([method CloseSpell.half_at]); a scene standing taller than its height eases the pitch, never under the least
+## ([method LookOver.eased]), a panel's top edge is cut to the page it stands over ([method LookOver.cut_to]); the
 ## close look drifts steadily across a spread's reading, held (drift 0) only steps onto the right page, a firm one keeps most of
-## the way for the crossing ([PageDrift]).
+## the way for the crossing ([PanAcross]).
 ## The page block is closed at the spine under the leaves' dip, its ends under their curve (control: no gap, nothing built). A
 ## leaf's sheet is cut fine enough at the spine to keep to its roll (control: the same cuts laid evenly stray further). A
 ## scene too long for its spread is set smaller and kept on it, never spilling onto a bare spread.
@@ -43,6 +43,7 @@ extends SceneTree
 
 var fails := 0
 var checks := 0
+var made := LayeredDesign.of("popup")
 
 const DOC := """---
 title: The Paper Town
@@ -106,11 +107,11 @@ func _ok(cond: bool, what: String) -> void:
 		print("FAIL: " + what)
 
 
-## The open book's stretch of the desk, cleared ([method DeskLook.generate]'s `clear`, the definition's): it covers the book's own
-## footprint, and nothing lies in it; the control, the same desk cleared of nothing, lays something there.
+## The open book's stretch of the desk, cleared ([method DressedTop.generate]'s `clear`, the definition's): it covers the book's
+## own footprint, and nothing lies in it; the control, the same desk cleared of nothing, lays something there.
 func _clear() -> void:
 	var clear: Array = (Format.part_settings("popup", "set").get("generated", {}) as Dictionary).get("clear", [])
-	var book := Vector2(1.06 * PopupPart.BOOK_M, (BookKit.PAGE_H + 0.1) * 0.5 * PopupPart.BOOK_M)
+	var book := Vector2(1.06 * SpreadLayersPart.page_m("popup"), (BookKit.PAGE_H + 0.1) * 0.5 * SpreadLayersPart.page_m("popup"))
 	_ok(clear.size() == 2 and float(clear[0]) >= book.x + 0.03 and float(clear[1]) >= book.y + 0.03,
 		"the pop-up's set clears the open book's footprint with room round it (%s for a book %.3f by %.3f)"
 			% [clear, book.x, book.y])
@@ -118,9 +119,10 @@ func _clear() -> void:
 	var under := 0
 	var under_control := 0
 	while seed < 60:
-		var look := DeskLook.of(seed, {"things": ["books", "eraser", "pencil", "clips", "ruler", "cards"], "mood": "lamplight"})
+		var look := DressedTop.of("desk", seed,
+			{"things": ["books", "eraser", "pencil", "clips", "ruler", "cards"], "mood": "lamplight"})
 		for told: Dictionary in [{"clear": clear}, {}]:
-			var got := DeskLook.generate({"look": look, "seed": seed}, told)
+			var got := DressedTop.generate({"look": look, "seed": seed}, told)
 			for t: Variant in got["things"]:
 				var n: Node3D = (t as Dictionary)["made"]["node"]
 				if clear.size() == 2 and absf(n.position.x) < float(clear[0]) and absf(n.position.z) < float(clear[1]):
@@ -135,7 +137,7 @@ func _clear() -> void:
 
 
 func _layout() -> void:
-	var lay := PopupLayout.new()
+	var lay := SpreadLayout.new(Data.read("spreads", "popup"))
 	lay.build(DOC, func(_k: String) -> Vector2: return Vector2.ZERO)
 	_ok(lay.spreads() == 4 and lay.back_from == 3, "three scenes and the back are not four spreads, the back last (%d, back %d)"
 		% [lay.spreads(), lay.back_from])
@@ -169,7 +171,7 @@ func _layout() -> void:
 	_ok(not titled and lay.words.size() > 1 and String(lay.words[0]["text"]) == "The" and String(lay.words[1]["text"]) == "first"
 		and int(lay.words[0]["page"]) == 0, "the title is printed on a spread, or comes before the story's first words: %s"
 			% str(lay.words.slice(0, 3)))
-	var top := BookLayout.PAGE.y * PopupLayout.TEXT_TOP
+	var top := BookLayout.PAGE.y * float(Data.read("spreads", "popup")["text_top"])
 	var lines := [{}, {}]
 	var above := 0
 	var outside := 0
@@ -210,7 +212,7 @@ func _layout() -> void:
 		pb.append(lorem[(i + 3) % lorem.size()])
 	# four lines, then thirteen: split at the paragraph's end, the right page would overflow by four
 	var split_doc := "<!-- spread: a field -->\n\n" + " ".join(pa) + ".\n\n" + " ".join(pb) + ".\n"
-	var tight := PopupLayout.new()
+	var tight := SpreadLayout.new(Data.read("spreads", "popup"))
 	tight.build(split_doc, func(_k: String) -> Vector2: return Vector2.ZERO)
 	var tight_pages := {}
 	for w: Variant in tight.words:
@@ -241,7 +243,7 @@ func _split_balance() -> void:
 		for i in 9:
 			lines.append([y, y + 20.0])
 			y += 22.0 + (12.0 if i == para_after else 0.0)
-		var split: float = PopupLayout.new()._split_at(lines)
+		var split: float = SpreadLayout.new(Data.read("spreads", "popup"))._split_at(lines)
 		var left := lines.filter(func(l: Array) -> bool: return float(l[1]) <= split).size()
 		return [left, lines.size() - left]
 	var far: Array = at.call(6)
@@ -257,7 +259,7 @@ func _split_balance() -> void:
 			var h := 34.0 if head and i == 0 else 20.0
 			lines.append([y, y + h])
 			y += h + (12.0 if i == para_after else 0.0)       # set solid, as the book's lines are
-		var split: float = PopupLayout.new()._split_at(lines)
+		var split: float = SpreadLayout.new(Data.read("spreads", "popup"))._split_at(lines)
 		var left := lines.filter(func(l: Array) -> bool: return float(l[1]) <= split).size()
 		return [left, lines.size() - left]
 	var two: Array = few.call(5, 2)
@@ -269,7 +271,7 @@ func _split_balance() -> void:
 	_ok(headed == [4, 0], "a short scene is split under its heading, left alone on its page: %s" % str(headed))
 
 
-## A page block is built under its leaf from the spine to its fore-edge ([method BoundBookPart.block_mesh]): every point of its
+## A page block is built under its leaf from the spine to its fore-edge ([method PageBlock.mesh]): every point of its
 ## head, tail and fore-edge, and of its dark top and back, lies under the leaf's own line by the block's margin (where the leaf
 ## lies, a hair past the spine) and over the boards, its two ends closed - under a page that rolls up out of the gutter and one
 ## that falls to a thin block (control: the block of a page lying flat stands through the page that rolls).
@@ -277,36 +279,36 @@ func _gutter() -> void:
 	for pair: Vector2 in [Vector2(0.012, 0.047), Vector2(0.03, 0.03), Vector2(0.1, 0.2), Vector2(0.31, 0.02)]:
 		var thick := pair.y
 		var roll := BookSection.roll_of(thick, BookSection.crest_of(pair.x, pair.y))
-		var m := BoundBookPart.block_mesh(1.0, BookSection.profile(roll, thick))
+		var m := _section().mesh(1.0, BookSection.profile(roll, thick))
 		var ends := {}
 		var span := Vector2(INF, -INF)
 		for v in (m.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array):
 			span = Vector2(minf(span.x, v.x), maxf(span.y, v.x))
 			ends[snappedf(v.z, 0.001)] = true
-		_ok(m.get_surface_count() == 2 and _over_leaf(m, 0, roll, thick) < -BoundBookPart.GUTTER_UNDER + 1e-4
-			and _over_leaf(m, 1, roll, thick) < -BoundBookPart.GUTTER_UNDER + 1e-4,
+		_ok(m.get_surface_count() == 2 and _over_leaf(m, 0, roll, thick) < -_section().under + 1e-4
+			and _over_leaf(m, 1, roll, thick) < -_section().under + 1e-4,
 			"a block %.3f thick beside one %.3f does not lie under its leaf by its margin (%.4f, its dark top and back %.4f)"
 				% [thick, pair.x, _over_leaf(m, 0, roll, thick), _over_leaf(m, 1, roll, thick)])
 		_ok(absf(span.x) < 1e-5 and span.y > 0.9 and ends.size() == 2,
 			"a block %.3f thick does not reach from the spine to its fore-edge, closed at its two ends (%s, %s)"
 				% [thick, str(span), str(ends.keys())])
 	var rolled := BookSection.roll_of(0.047, BookSection.crest_of(0.012, 0.047))
-	var flat := BoundBookPart.block_mesh(1.0, BookSection.profile(Vector4.ZERO, 0.047))
+	var flat := _section().mesh(1.0, BookSection.profile(Vector4.ZERO, 0.047))
 	_ok(_over_leaf(flat, 0, rolled, 0.047) > 0.01,
 		"the control is wrong - the block of a page lying flat keeps under a page that rolls (%.4f)"
 			% _over_leaf(flat, 0, rolled, 0.047))
 
 
-## A page block's faces are flat and it casts through a caster cut fine ([method BoundBookPart.block_caster]): every normal
-## of its ends and fore-edge is an end's or lies across the page (none between the two, a corner shaded round), and what casts
-## its shadow has the block's own bounds and no edge longer than a candle's shadow draws true on a desk ([constant
-## ShadowCasters.MOST], a page [constant BookSurface.W_M] wide) - a thin block's and a thick one's. Control: the block as it
-## is drawn has edges far longer.
+## A page block's faces are flat and it casts through a caster cut fine ([method PageBlock.caster]): every normal of its ends and
+## fore-edge is an end's or lies across the page (none between the two, a corner shaded round), and what casts its shadow has the
+## block's own bounds and no edge longer than a candle's shadow draws true on a desk ([constant ShadowCasters.MOST], a page as
+## wide as its leaves are, [OpenLeaves]) - a thin block's and a thick one's. Control: the block as it is drawn has edges far
+## longer.
 func _block_casts() -> void:
 	for pair: Vector2 in [Vector2(0.03, 0.03), Vector2(0.1, 0.2), Vector2(0.02, 0.31)]:
 		var thick := pair.y
 		var prof := BookSection.profile(BookSection.roll_of(thick, BookSection.crest_of(pair.x, pair.y)), thick)
-		var m := BoundBookPart.block_mesh(1.0, prof)
+		var m := _section().mesh(1.0, prof)
 		var flat := true
 		var across := 0
 		for nrm in (m.surface_get_arrays(0)[Mesh.ARRAY_NORMAL] as PackedVector3Array):
@@ -314,15 +316,20 @@ func _block_casts() -> void:
 			across += 1 if absf(nrm.z) < 1e-3 else 0
 		_ok(flat and across > 0, "a block %.3f thick has a face shaded round a corner (%d normals across the page)"
 			% [thick, across])
-		var caster := BoundBookPart.block_caster(1.0, prof)
+		var caster := _section().caster(1.0, prof)
 		var box := caster.get_aabb()
 		var want := m.get_aabb()
-		_ok(_longest_edge(caster) * BookSurface.W_M <= ShadowCasters.MOST
+		_ok(_longest_edge(caster) * _leaf_width() <= ShadowCasters.MOST
 			and box.position.distance_to(want.position) < 2e-3 and box.end.distance_to(want.end) < 2e-3,
 			"a block %.3f thick casts by edges %.4f m long, or by another shape than its own (%s for %s)"
-				% [thick, _longest_edge(caster) * BookSurface.W_M, str(box), str(want)])
-		_ok(_longest_edge(m) * BookSurface.W_M > ShadowCasters.MOST * 4.0,
-			"the control is wrong - the block as it is drawn has no long edge (%.4f m)" % (_longest_edge(m) * BookSurface.W_M))
+				% [thick, _longest_edge(caster) * _leaf_width(), str(box), str(want)])
+		_ok(_longest_edge(m) * _leaf_width() > ShadowCasters.MOST * 4.0,
+			"the control is wrong - the block as it is drawn has no long edge (%.4f m)" % (_longest_edge(m) * _leaf_width()))
+
+
+## A bound book's page blocks, in section.
+static func _section() -> PageBlock:
+	return PageBlock.new({}, BoundBookPart.BLOCK.z, BoundBookPart.FLOOR_Y, LeafLeap.PAST_SPINE)
 
 
 ## The longest triangle edge of [param m] (its own units).
@@ -341,7 +348,7 @@ func _over_leaf(m: ArrayMesh, surface: int, roll: Vector4, thick: float) -> floa
 	var start := BoundBookPart.FLOOR_Y + thick - BookSection.rise(roll)
 	var worst := -INF
 	for v in (m.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX] as PackedVector3Array):
-		var on := BookSection.line(BookSection.along(v.x + BoundBookPart.PAST_SPINE, roll), roll)
+		var on := BookSection.line(BookSection.along(v.x + LeafLeap.PAST_SPINE, roll), roll)
 		worst = maxf(worst, v.y - (start + on.y))
 		if v.y < BoundBookPart.FLOOR_Y - 1e-5:
 			return INF
@@ -349,7 +356,7 @@ func _over_leaf(m: ArrayMesh, surface: int, roll: Vector4, thick: float) -> floa
 
 
 ## A leaf's sheet keeps to its roll into the binding ([method BoundBookPart.leaf_cuts]): cut as it is, no stretch of it strays
-## from the roll's line by as much as its block lies under it ([constant BoundBookPart.GUTTER_UNDER]) - the pages of a chapter,
+## from the roll's line by as much as its block lies under it ([member PageBlock.under]) - the pages of a chapter,
 ## of a thick book open at its middle and near its end, the thick side's and the thin's - so a page never shows its block
 ## through it. The control, a sheet cut in a few even strips, strays further.
 func _leaf_cut() -> void:
@@ -365,9 +372,9 @@ func _leaf_cut() -> void:
 		for thick: float in [pair.x, pair.y]:
 			worst = maxf(worst, _strays(cuts, BookSection.roll_of(thick, crest)))
 			control = maxf(control, _strays(even, BookSection.roll_of(thick, crest)))
-	_ok(cuts.size() > 8 and worst < BoundBookPart.GUTTER_UNDER * 0.5 and control > BoundBookPart.GUTTER_UNDER,
+	_ok(cuts.size() > 8 and worst < _section().under * 0.5 and control > _section().under,
 		"a leaf's sheet strays from its roll into the binding (%.5f of %.5f allowed over %d cuts), or the control holds nothing (%.5f)"
-			% [worst, BoundBookPart.GUTTER_UNDER * 0.5, cuts.size(), control])
+			% [worst, _section().under * 0.5, cuts.size(), control])
 
 
 ## How far a sheet cut at [param cuts] (page widths along it from the spine) strays from the line of a leaf rolled as [param
@@ -390,21 +397,21 @@ func _long_scene() -> void:
 	for i in 15:
 		long += "The long scene goes on and on with words enough to run past one spread. "
 	var doc := "<!-- popup: a lighthouse -->\n\nA short first scene.\n\n<!-- popup: a fishing boat -->\n\n%s" % long
-	var lay := PopupLayout.new()
+	var lay := SpreadLayout.new(Data.read("spreads", "popup"))
 	lay.build(doc, func(_k: String) -> Vector2: return Vector2.ZERO)
 	var fs := {}
 	var last_spread := -1
 	for w: Variant in lay.words:
 		last_spread = maxi(last_spread, int(w["page"]) / 2)
 		fs[int(w["fs"])] = true
-	_ok(lay.spreads() == 2 and last_spread == 1 and fs.keys().any(func(f: int) -> bool: return f < PopupLayout.POPUP_FS)
-		and fs.keys().all(func(f: int) -> bool: return f >= PopupLayout.POPUP_FS_LEAST),
+	_ok(lay.spreads() == 2 and last_spread == 1 and fs.keys().any(func(f: int) -> bool: return f < int(Data.read("spreads", "popup")["size"]))
+		and fs.keys().all(func(f: int) -> bool: return f >= int(Data.read("spreads", "popup")["least"])),
 		"a long scene spills past its own spread or is not set smaller (%d spreads, sizes %s)" % [lay.spreads(), str(fs.keys())])
 	# ...and with its citations footnoted, whose notes take the pages' foot that one measured column never shows
 	var cited := ""
 	for i in 11:
 		cited += "The long scene goes on and on with words enough to run past one spread (Plutarch, %d). " % (1900 + i)
-	var noted := PopupLayout.new()
+	var noted := SpreadLayout.new(Data.read("spreads", "popup"))
 	noted.citations = {"citations": "footnotes", "citation_marks": "numbers", "references": "hidden"}
 	noted.build("<!-- popup: a lighthouse -->\n\nA short first scene.\n\n<!-- popup: a fishing boat -->\n\n%s" % cited,
 		func(_k: String) -> Vector2: return Vector2.ZERO)
@@ -417,17 +424,17 @@ func _long_scene() -> void:
 
 func _crease() -> void:
 	var left := Vector3(-1.0, 0.0, 0.0)
-	var open := Creased.crease(left, Vector3(1.0, 0.0, 0.0), PopupPart.FOLD)
+	var open := Creased.crease(left, Vector3(1.0, 0.0, 0.0), made.cards.fold)
 	_ok(open.distance_to(Vector3.UP) < 1e-4, "open flat, a piece does not stand upright: %s" % str(open))
-	var s := sin(deg_to_rad(PopupPart.FOLD))
-	var k := cos(deg_to_rad(PopupPart.FOLD))
+	var s := sin(deg_to_rad(made.cards.fold))
+	var k := cos(deg_to_rad(made.cards.fold))
 	var last_lean := -1.0
 	var rigid := true
 	var leaning := true
 	for i in range(1, 18):
 		var a := PI * float(i) / 18.0
 		var right := Vector3(cos(a), sin(a), 0.0)
-		var c := Creased.crease(left, right, PopupPart.FOLD)
+		var c := Creased.crease(left, right, made.cards.fold)
 		if c == Vector3.ZERO:
 			continue
 		if absf(c.dot(left * s - Vector3(0.0, 0.0, k))) > 1e-4 or absf(c.dot(right * s - Vector3(0.0, 0.0, k))) > 1e-4:
@@ -438,7 +445,7 @@ func _crease() -> void:
 		last_lean = lean
 	_ok(rigid, "a crease is not square to its feet at every opening: the card would stretch")
 	_ok(leaning, "as the leaf rises, the pieces do not lean steadily forward (their ridges toward the reader)")
-	_ok(Creased.crease(left, Vector3(-1.0, 0.001, 0.0), PopupPart.FOLD) == Vector3.ZERO,
+	_ok(Creased.crease(left, Vector3(-1.0, 0.001, 0.0), made.cards.fold) == Vector3.ZERO,
 		"a closed spread still stands its pieces")
 	# control: feet square to the spine never rise (the crease runs along the spine)
 	var square := Creased.crease(left, Vector3(cos(0.3), sin(0.3), 0.0), 90.0)
@@ -449,38 +456,39 @@ func _crease() -> void:
 ## A V's ridge comes toward the reader; a box's front faces the reader; every piece, at any height asked, stands inside the
 ## page and off the words and folds flat inside the page.
 func _footprints() -> void:
-	var words_z := (PopupLayout.TEXT_TOP - 0.5) * BookKit.PAGE_H - 0.02
-	var v := PopupPart.footprint(PopupPart.V.merged({"z": 0.0, "height": 0.3}), 1.0, words_z)
-	var feet: PackedVector2Array = v["feet"]
+	var words_z := made.cards.front
+	var v := made.cards.stood(made.cards.one.merged({"z": 0.0, "height": 0.3}), 1.0)
+	var feet: PackedVector2Array = v.feet
 	_ok(feet.size() == 3 and feet[1].is_equal_approx(Vector2.ZERO) and feet[0].y < 0.0 and feet[2].y < 0.0
 		and feet[0].x < 0.0 and feet[2].x > 0.0, "a V's ridge is not toward the reader: %s" % str(feet))
-	var box := PopupPart.footprint({"z": 0.0, "height": 0.3, "folds": [0.25, 0.75], "turns": [-80.0, 0.0, 80.0], "at": 1}, 2.0,
-		words_z)
-	var bf: PackedVector2Array = box["feet"]
+	var box := made.cards.stood({"z": 0.0, "height": 0.3, "folds": [0.25, 0.75], "turns": [-80.0, 0.0, 80.0], "at": 1}, 2.0,
+		)
+	var bf: PackedVector2Array = box.feet
 	_ok(bf.size() == 4 and absf(bf[1].y - bf[2].y) < 1e-4 and bf[0].y < bf[1].y and bf[3].y < bf[2].y,
 		"a box's front does not face the reader, its sides running back: %s" % str(bf))
-	var s := sin(deg_to_rad(PopupPart.FOLD))
-	var k := cos(deg_to_rad(PopupPart.FOLD))
-	var shapes := [PopupPart.V, {"folds": [0.25, 0.75], "turns": [-80.0, 0.0, 80.0], "at": 1},
+	var s := sin(deg_to_rad(made.cards.fold))
+	var k := cos(deg_to_rad(made.cards.fold))
+	var shapes := [made.cards.one, {"folds": [0.25, 0.75], "turns": [-80.0, 0.0, 80.0], "at": 1},
 		{"folds": [0.2, 0.4, 0.6, 0.8], "turns": [30.0, -30.0, 30.0, -30.0, 30.0], "at": 2},
 			{"folds": [0.5], "turns": [-6.0, 6.0], "at": 1}]
 	var bad := 0
 	for shape: Variant in shapes:
 		for z: Variant in [-0.4, -0.1, 0.12]:
-			var fp := PopupPart.footprint((shape as Dictionary).merged({"z": z, "height": 5.0}), 1.6, words_z)
-			var h := float(fp["height"])
-			for p in (fp["feet"] as PackedVector2Array):
-				if absf(p.x) > PopupPart.REACH_X + 1e-4 or p.y < PopupPart.BACK_Z - 1e-4 or p.y > words_z + 1e-4 \
-						or absf(p.x) + h * k > PopupPart.SHUT_X + 1e-4 or p.y + h * s > PopupPart.SHUT_Z + 1e-4:
+			var fp := made.cards.stood((shape as Dictionary).merged({"z": z, "height": 5.0}), 1.6)
+			var h := fp.height
+			for p in fp.feet:
+				if absf(p.x) > made.cards.reach + 1e-4 or p.y < made.cards.back - 1e-4 or p.y > words_z + 1e-4 \
+						or absf(p.x) + h * k > made.cards.shut.x + 1e-4 or p.y + h * s > made.cards.shut.y + 1e-4:
 					bad += 1
 	_ok(bad == 0, "%d feet of pieces asked too tall stand outside the page, on the words, or fold out past the page" % bad)
 	# every default slot stands its V whole, in front of the scenery
-	for n: Variant in PopupPart.SLOTS:
-		for sl: Variant in PopupPart.SLOTS[n]:
-			var fp := PopupPart.footprint(PopupPart.V.merged({"z": sl[0], "height": sl[1]}), 1.0, words_z)
-			_ok(is_equal_approx(float(fp["height"]), float(sl[1])) and (fp["feet"] as PackedVector2Array)[0].y
-				> float(PopupPart.SCENERY["z"]),
-				"slot %s of %d does not stand whole in front of the scenery (%.3f)" % [str(sl), n, float(fp["height"])])
+	for n in range(1, 4):
+		for i in n:
+			var sl := made.cards.place(i, n, 1.0)
+			var fp := made.cards.stood(made.cards.one.merged(sl), 1.0)
+			_ok(is_equal_approx(fp.height, float(sl["height"])) and fp.feet[0].y
+				> float(made.cards.scenery["z"]),
+				"slot %s of %d does not stand whole in front of the scenery (%.3f)" % [str(sl), n, fp.height])
 
 
 func _rests() -> void:
@@ -491,8 +499,9 @@ func _rests() -> void:
 	var got: Array = []
 	for m in rx.search_all(body):
 		got.append([float(m.get_string(1)), m.get_string(2)])
-	_ok(got.size() == 3 and got[0][1] == "The" and is_equal_approx(float(got[0][0]), PopupPart.OPEN_REST)
-		and is_equal_approx(float(got[1][0]), PopupPart.TURN_REST) and is_equal_approx(float(got[2][0]), PopupPart.TURN_REST),
+	var turn := BookOpensPart.told("popup", "turn")
+	_ok(got.size() == 3 and got[0][1] == "The" and is_equal_approx(float(got[0][0]), OpensShuts.new().rest())
+		and is_equal_approx(float(got[1][0]), float(turn["rest"])) and is_equal_approx(float(got[2][0]), float(turn["rest"])),
 		"the voice does not rest where each scene opens, longest before the first word: %s" % str(got))
 	_ok(not body.contains("Leavitt") and not body.contains("References"), "the sources or a citation are read aloud")
 
@@ -500,30 +509,31 @@ func _rests() -> void:
 ## The cover opens smoothly from its start; the book closes in the outro hold, never before the last word, shut before the show
 ## fades out, its sound with it.
 func _timing() -> void:
-	_ok(PopupPart.opened_at(9.0, 10.0, 4.0) == 0.0 and PopupPart.opened_at(14.5, 10.0, 4.0) == 1.0
-		and absf(PopupPart.opened_at(12.0, 10.0, 4.0) - 0.5) < 1e-6, "the cover does not open over its time")
+	var cover := OpensShuts.new()
+	_ok(OpensShuts.eased(9.0, 10.0, 4.0) == 0.0 and OpensShuts.eased(14.5, 10.0, 4.0) == 1.0
+		and absf(OpensShuts.eased(12.0, 10.0, 4.0) - 0.5) < 1e-6, "the cover does not open over its time")
 	var length := 240.0
-	var long_start := PopupPart.close_start(length, 220.0, 9.0)
+	var long_start := cover.shuts_at(length, 220.0, 9.0)
 	_ok(is_equal_approx(long_start, length - 9.0)
-		and is_equal_approx(PopupPart.close_time(length, long_start), PopupPart.CLOSING),
+		and is_equal_approx(cover.shuts_in(length, long_start), cover.closing),
 		"a long outro does not begin with the book closing, over its whole time (%.1f, %.1f s)"
-			% [long_start, PopupPart.close_time(length, long_start)])
-	_ok(PopupPart.close_start(length, 236.0, 9.0) >= 236.0, "the cover closes before the last word has been said")
+			% [long_start, cover.shuts_in(length, long_start)])
+	_ok(cover.shuts_at(length, 236.0, 9.0) >= 236.0, "the cover closes before the last word has been said")
 	# an outro too short for the whole close: sooner where the words allow, else quicker - shut before the show fades out
-	_ok(is_equal_approx(PopupPart.close_start(length, 220.0, 5.0), length - PopupPart.END_FADE - PopupPart.SHUT_HOLD
-		- PopupPart.CLOSING),
+	_ok(is_equal_approx(cover.shuts_at(length, 220.0, 5.0), length - ShowFeed.END_FADE - cover.shut_hold
+		- cover.closing),
 		"a short outro's close does not start early enough to be whole before the fade")
-	var late := PopupPart.close_start(length, length - 6.0, 6.0)
-	var took := PopupPart.close_time(length, late)
-	_ok(late >= length - 6.0 and took < PopupPart.CLOSING and took >= PopupPart.CLOSING_LEAST
-		and late + took <= length - PopupPart.END_FADE + 1e-4,
+	var late := cover.shuts_at(length, length - 6.0, 6.0)
+	var took := cover.shuts_in(length, late)
+	_ok(late >= length - 6.0 and took < cover.closing and took >= cover.closing_least
+		and late + took <= length - ShowFeed.END_FADE + 1e-4,
 		"words to the outro's start: the book is not shut before the show fades out (from %.1f over %.1f s of %.0f)"
 			% [late, took, length])
 	_ok(is_equal_approx(ShowFeed.end_gain(3.0, 6.0), 1.0) and is_zero_approx(ShowFeed.end_gain(0.0, 6.0))
 		and ShowFeed.end_gain(1.2, 6.0) > 0.4 and ShowFeed.end_gain(1.2, 6.0) < 0.6
 			and is_equal_approx(ShowFeed.end_gain(0.0, 0.0), 1.0),
 		"the show's sound does not go out over its last seconds (control: with no outro hold it is whole)")
-	_ok(is_equal_approx(PopupPart.OPEN_REST, PopupPart.OPENING + PopupPart.OPEN_DONE),
+	_ok(is_equal_approx(cover.rest(), cover.opening + cover.ready),
 		"the voice does not rest past the intro exactly as long as the cover takes to open and settle")
 	_turns()
 
@@ -543,21 +553,22 @@ func _turns() -> void:
 	var least := INF
 	var most := 0.0
 	for spread in 40:
-		var t := BoundBookPart.turn_secs_of(secs, varies, 7, spread)
+		var t := LeafTurns.secs_of(secs, varies, 7, spread)
 		least = minf(least, t)
 		most = maxf(most, t)
 	_ok(least >= secs * (1.0 - varies) - 1e-4 and most <= secs * (1.0 + varies) + 1e-4 and most - least > secs * varies,
 		"a book's turns do not stray within their share, some quicker than others: %.2f to %.2f s" % [least, most])
-	_ok(is_equal_approx(BoundBookPart.turn_secs_of(secs, varies, 7, 3), BoundBookPart.turn_secs_of(secs, varies, 7, 3))
-		and not is_equal_approx(BoundBookPart.turn_secs_of(secs, varies, 7, 3), BoundBookPart.turn_secs_of(secs, varies, 8, 3)),
+	_ok(is_equal_approx(LeafTurns.secs_of(secs, varies, 7, 3), LeafTurns.secs_of(secs, varies, 7, 3))
+		and not is_equal_approx(LeafTurns.secs_of(secs, varies, 7, 3), LeafTurns.secs_of(secs, varies, 8, 3)),
 		"a leaf does not turn the same in the same session, or turns the same in every session")
-	_ok(is_equal_approx(BoundBookPart.turn_secs_of(secs, 0.0, 7, 3), secs)
-		and is_equal_approx(BoundBookPart.turn_secs_of(secs, 0.0, 7, 4), secs), "control: told no straying, a book's turns stray")
-	_ok(secs * (1.0 + varies) + PopupPart.TURN_SETTLED <= PopupPart.TURN_EARLY + 1e-4
-		and PopupPart.TURN_EARLY + PopupPart.TURN_OUT <= PopupPart.TURN_REST + 1e-4,
+	_ok(is_equal_approx(LeafTurns.secs_of(secs, 0.0, 7, 3), secs)
+		and is_equal_approx(LeafTurns.secs_of(secs, 0.0, 7, 4), secs), "control: told no straying, a book's turns stray")
+	var turn := BookOpensPart.told("popup", "turn")
+	_ok(secs * (1.0 + varies) + float(turn["settled"]) <= float(turn["early"]) + 1e-4
+		and float(turn["early"]) + float(turn["out"]) <= float(turn["rest"]) + 1e-4,
 		"the longest leaf does not turn inside the voice's rest for it, the camera out before and the scene stood after: %.2f s"
-			% [secs * (1.0 + varies)] + " and %.2f in %.2f of %.2f" % [PopupPart.TURN_SETTLED, PopupPart.TURN_EARLY,
-				PopupPart.TURN_REST])
+			% [secs * (1.0 + varies)] + " and %.2f in %.2f of %.2f" % [float(turn["settled"]), float(turn["early"]),
+				float(turn["rest"])])
 
 
 func _guide() -> void:
@@ -597,42 +608,42 @@ func _engineer() -> void:
 		and listed.contains("The script's own picture (cut-out): \"a lighthouse\"")
 			and listed.contains("(floor): \"cobblestones\""),
 		"the engineer is not told every scene's words, brief and pictures: %s" % listed.left(500))
-	var v := PopupPart.V
+	var v := made.cards.one
 	var said := tools._stand(DOC, {"scene": 2, "back": {"picture": "a river and hills", "aspect": 2.4}, "scale": 0.25,
 		"sizes": {"Bridge": 40.0, "bird": 1.0},
 		"pieces": [v.merged({"picture": "a stone bridge", "z": -0.1, "kind": "bridge"}),
 			v.merged({"picture": "a heron", "z": 0.12, "kind": "bird"})]})
 	var placed: Array = painted.map(func(im: Dictionary) -> String: return String(im["placement"]))
 	_ok(painted.size() == 3 and placed == ["spread", "popup", "popup"] and String(said.get("text", "")).contains("being painted")
-		and String(said.get("text", "")).contains("whole spread made") and is_equal_approx(PopupDesign.size_of(tools.design,
+		and String(said.get("text", "")).contains("whole spread made") and is_equal_approx(LayeredDesign.size_of(tools.design,
 			{"kind": "bridge"}), 40.0) and tools.scenes_text(DOC).contains("\"bridge\":40"),
 		"standing new layers does not paint each as what it is, keep the book's sizes, or say the spread was made smaller: %s %s"
 			% [str(placed), str(said)])
-	var pics := PopupDesign.pictures_of(tools.design)
-	_ok(pics.size() == 3 and PopupDesign.layered(PopupDesign.scene_of(tools.design, 2))
-		and not PopupDesign.layered(PopupDesign.scene_of(tools.design, 0))
-		and String(pics[1]["key"]) == PopupDesign.key_of("piece", "a stone bridge"),
+	var pics := made.pictures_of(tools.design)
+	_ok(pics.size() == 3 and LayeredDesign.layered(LayeredDesign.scene_of(tools.design, 2))
+		and not LayeredDesign.layered(LayeredDesign.scene_of(tools.design, 0))
+		and String(pics[1]["key"]) == LayeredDesign.key_of("piece", "a stone bridge"),
 			"the design's layers are not its own pictures: %s" % str(pics))
 	painted.clear()
 	tools._stand(DOC, {"scene": 2, "pieces": [v.merged({"picture": "a stone bridge", "z": -0.1, "kind": "bridge"})]})
 	_ok(painted.is_empty(), "a picture already asked for is painted again: %s" % str(painted))
 	var over := []
-	for k in PopupDesign.MOST + 1:
+	for k in made.most + 1:
 		over.append({"picture": "a stone %d" % k})
 	_ok(tools._stand(DOC, {"scene": 2, "pieces": over}).has("error"), "a spread stands more cut-outs than it may")
 	_ok(tools._stand(DOC, {"scene": 9}).has("error"), "a scene that is not there is stood")
 	_ok(tools._refine(DOC, {"scene": 2, "layer": "0", "ask": "seen straight on"}).has("error"),
 		"a layer not painted yet is refined")
-	states[PopupDesign.key_of("piece", "a stone bridge")] = "ready"
+	states[LayeredDesign.key_of("piece", "a stone bridge")] = "ready"
 	var r := tools._refine(DOC, {"scene": 2, "layer": "0", "ask": "seen straight on"})
 	_ok(not r.has("error") and redone.size() == 1 and String(redone[0][1]) == "seen straight on",
 		"a painted layer is not refined with its ask: %s" % str(r))
-	_ok(PopupPart.slot(4, 5, 1.0)["z"] > PopupPart.slot(0, 5, 1.0)["z"] and float(PopupPart.slot(4, 5, 1.0)["height"])
-		< float(PopupPart.slot(0, 5, 1.0)["height"]),
+	_ok(made.cards.place(4, 5, 1.0)["z"] > made.cards.place(0, 5, 1.0)["z"] and float(made.cards.place(4, 5, 1.0)["height"])
+		< float(made.cards.place(0, 5, 1.0)["height"]),
 		"five cut-outs do not stand back to front, the nearest smallest")
 	Rules.clear()
 	var vars := {"title": "The Paper Town", "scenes": tools.scenes_text(DOC), "cover": tools.cover_text(DOC),
-		"most": PopupDesign.MOST, "fold": 72, "words_z": "0.16", "style": "carved prints"}
+		"most": made.most, "fold": 72, "words_z": "0.16", "style": "carved prints"}
 	var sys := Rules.say("popup/engineer.system", vars)
 	var ask := Rules.say("popup/engineer.prompt", vars)
 	_ok(Rules.missing.is_empty() and not sys.contains("{{") and not ask.contains("{{") and ask.contains("Brief: a bridge")
@@ -640,54 +651,64 @@ func _engineer() -> void:
 		"the engineer's prompt does not render whole: %s" % str(Rules.missing))
 
 
-## Things keep their true sizes to each other ([method PopupPart.stood_heights], [method PopupDesign.asked_height]): on a spread
+## Things keep their true sizes to each other ([method UprightCards.together], [method LayeredDesign.asked_height]): on a spread
 ## of people, a house and a dog, two people at one depth stand the same height - one of them a wide row whose picture would not
 ## stand whole at its size, so the whole spread shrinks with it - a dog never outstands a person nor a person a house there, and a
 ## person farther back stands smaller. The control, which must fail: each cut-out made smaller on its own to fit, as the book
 ## once stood them, leaves the wide row shorter than the other person. A design written before sizes keeps its shape
-## ([method PopupDesign.migrated]): each cut-out stands as tall as it did, and the migration changes nothing a second time.
+## ([method LayeredDesign.migrated]): each cut-out stands as tall as it did, and the migration changes nothing a second time.
 func _proportions() -> void:
 	var design := {"sizes": {"person": 1.8, "house": 6.0, "dog": 0.6}}
 	var entry := {"scale": 0.3}
-	var words_z := (PopupLayout.TEXT_TOP - 0.5) * BookKit.PAGE_H - 0.02
-	var pieces: Array = [PopupPart.V.merged({"kind": "person", "z": -0.2, "x": -0.5}),
-		PopupPart.V.merged({"kind": "person", "z": -0.2, "x": 0.4}),
-		PopupPart.V.merged({"kind": "house", "z": -0.2, "x": 0.0}),
-		PopupPart.V.merged({"kind": "dog", "z": -0.2, "x": 0.7}),
-		PopupPart.V.merged({"kind": "person", "z": -0.55, "x": -0.3})]
+	var pieces: Array = [made.cards.one.merged({"kind": "person", "z": -0.2, "x": -0.5}),
+		made.cards.one.merged({"kind": "person", "z": -0.2, "x": 0.4}),
+		made.cards.one.merged({"kind": "house", "z": -0.2, "x": 0.0}),
+		made.cards.one.merged({"kind": "dog", "z": -0.2, "x": 0.7}),
+		made.cards.one.merged({"kind": "person", "z": -0.55, "x": -0.3})]
 	var aspects := PackedFloat32Array([0.4, 3.2, 1.2, 1.5, 0.4])
 	var asks := PackedFloat32Array()
 	for pc: Variant in pieces:
-		asks.append(PopupDesign.asked_height(design, entry, pc))
-	var h := PopupPart.stood_heights(pieces, asks, aspects, words_z)
+		asks.append(made.asked_height(design, entry, pc))
+	var h := made.cards.together(pieces, asks, aspects)
 	_ok(absf(h[0] - h[1]) < 1e-5 and h[3] < h[0] and h[0] < h[2] and h[4] < h[0] and h[1] < asks[1],
 		"cut-outs do not keep their true sizes to each other (people %.3f and %.3f, a house %.3f, a dog %.3f, a person farther %.3f)"
 			% [h[0], h[1], h[2], h[3], h[4]])
 	# the control: each made smaller on its own, the wide row of people shorter than the other person
 	var alone := []
 	for i in pieces.size():
-		alone.append(float(PopupPart.footprint((pieces[i] as Dictionary).merged({"height": asks[i]}), aspects[i],
-			words_z)["height"]))
+		alone.append(made.cards.stood((pieces[i] as Dictionary).merged({"height": asks[i]}), aspects[i]).height)
 	_ok(float(alone[1]) < float(alone[0]) - 0.01,
 		"control: each cut-out shrunk on its own keeps two people alike, so the check holds nothing (%s)" % str(alone))
 	# a design of heights read as one of sizes stands as it stood
-	var old := {"spreads": [{"pieces": [PopupPart.V.merged({"picture": "a man", "z": -0.3, "height": 0.44}),
-		PopupPart.V.merged({"picture": "a jar", "z": 0.1, "height": 9.0})]}]}
-	var now := PopupDesign.migrated(old)
+	var old := {"spreads": [{"pieces": [made.cards.one.merged({"picture": "a man", "z": -0.3, "height": 0.44}),
+		made.cards.one.merged({"picture": "a jar", "z": 0.1, "height": 9.0})]}]}
+	var now := made.migrated(old)
 	var e: Dictionary = now["spreads"][0]
 	var stood_then: Array = []
 	var stood_now: Array = []
 	for i in 2:
-		stood_then.append(float(PopupPart.footprint(old["spreads"][0]["pieces"][i], PopupDesign.SHAPE, words_z)["height"]))
-		stood_now.append(PopupDesign.asked_height(now, e, e["pieces"][i]))
+		stood_then.append(made.cards.stood(old["spreads"][0]["pieces"][i], made.shape).height)
+		stood_now.append(made.asked_height(now, e, e["pieces"][i]))
 	_ok(absf(float(stood_then[0]) - float(stood_now[0])) < 1e-3 and absf(float(stood_then[1]) - float(stood_now[1])) < 1e-3
 		and not (e["pieces"][0] as Dictionary).has("height") and (old["spreads"][0]["pieces"][0] as Dictionary).has("height")
-		and PopupDesign.migrated(now) == now,
+		and made.migrated(now) == now,
 		"a design of heights does not keep its shape read as one of sizes, or is changed in place: %s, %s" % [str(stood_then),
 			str(stood_now)])
 
 
-## The painted cover's plate ([method BoundBookPart.cover_room], [method Mounted.plan]): on a board lettered with a
+static func _face(board: Transform3D, at: Vector2, size: Vector2) -> OpenMake.Face:
+	var out := OpenMake.Face.new()
+	out.xf = board * Transform3D(Basis.IDENTITY, Vector3(at.x, at.y, 0.0))
+	out.size = size
+	return out
+
+
+## Where a book's painted cover lies on [param board].
+static func _room(board: Transform3D, size: Vector2, faces: Dictionary, margin: float) -> Mounted.Room:
+	return Mounted.room_on(board, size, faces, BoundBookPart.PICTURE, BoundBookPart.WORDS, margin)
+
+
+## The painted cover's plate ([method Mounted.room_on], [method Mounted.plan]): on a board lettered with a
 ## title above and an author below, the plate is a square between them inside the margin, never under either; on a make with a
 ## `cover` face it is that face; where the lettering leaves it no room it is the whole board inside the margin. For every shape of
 ## picture, subject, size and place asked the picture is drawn whole (its shape kept) on its plate; a subject on a plain ground
@@ -703,35 +724,34 @@ func _cover() -> void:
 	# the plate's room on a board 1 wide and 1.5 tall, lettered above and below
 	var board := Transform3D(Basis(Vector3(-1, 0, 0), Vector3(0, 0, -1), Vector3(0, -1, 0)), Vector3(-0.5, 0.2, 0.0))
 	var wide := Vector2(1.0, 1.5)
-	var on := func(y: float, tall: float) -> Dictionary:
-		return {"xf": board * Transform3D(Basis.IDENTITY, Vector3(0.0, y, 0.0)), "size": Vector2(0.8, tall)}
+	var on := func(y: float, tall: float) -> OpenMake.Face: return _face(board, Vector2(0.0, y), Vector2(0.8, tall))
 	var faces := {"title": on.call(0.5, 0.3), "author": on.call(-0.6, 0.15)}
 	var margin := float(fields["cover_margin"])
-	var room: Dictionary = BoundBookPart.cover_room(board, wide, faces, margin)
-	var at := (board.affine_inverse() * (room["xf"] as Transform3D).origin).y
-	var half := (room["size"] as Vector2).y * 0.5
+	var room := _room(board, wide, faces, margin)
+	var at := (board.affine_inverse() * room.xf.origin).y
+	var half := room.size.y * 0.5
 	_ok(at + half <= 0.35 - margin + 1e-5 and at - half >= -0.525 + margin - 1e-5 and half > 0.2
-		and absf((room["size"] as Vector2).x - (room["size"] as Vector2).y) < 1e-5,
+		and absf(room.size.x - room.size.y) < 1e-5,
 		"a cover's plate is not a square between its title and its author: %.3f to %.3f, %s"
-			% [at - half, at + half, room["size"]])
+			% [at - half, at + half, room.size])
 	# ...never a band wider than it is tall, however little the lettering leaves it
-	var low: Dictionary = BoundBookPart.cover_room(board, wide, {"title": on.call(0.3, 0.5), "author": on.call(-0.5, 0.2)},
+	var low := _room(board, wide, {"title": on.call(0.3, 0.5), "author": on.call(-0.5, 0.2)},
 		margin)
-	_ok((low["size"] as Vector2).x <= (low["size"] as Vector2).y + 1e-5 and (low["size"] as Vector2).y < 0.45,
-		"a low room between a title and an author is a band wider than it is tall: %s" % str(low["size"]))
+	_ok(low.size.x <= low.size.y + 1e-5 and low.size.y < 0.45,
+		"a low room between a title and an author is a band wider than it is tall: %s" % str(low.size))
 	# the control: over the whole board it lies under both
-	var whole_board: Dictionary = BoundBookPart.cover_room(board, wide, {}, 0.0)
-	_ok(absf((whole_board["size"] as Vector2).y - 1.5) < 1e-5 and (whole_board["size"] as Vector2).y * 0.5 > 0.35,
+	var whole_board := _room(board, wide, {}, 0.0)
+	_ok(absf(whole_board.size.y - 1.5) < 1e-5 and whole_board.size.y * 0.5 > 0.35,
 		"control: a plate over the whole board does not reach under the title, so the check holds nothing")
-	faces["cover"] = {"xf": board * Transform3D(Basis.IDENTITY, Vector3(0.1, -0.1, 0.0)), "size": Vector2(0.4, 0.4)}
-	var own: Dictionary = BoundBookPart.cover_room(board, wide, faces, margin)
-	_ok((own["size"] as Vector2).is_equal_approx(Vector2(0.4, 0.4))
-		and (own["xf"] as Transform3D).origin.is_equal_approx(board * Vector3(0.1, -0.1, 0.0)),
+	faces["cover"] = _face(board, Vector2(0.1, -0.1), Vector2(0.4, 0.4))
+	var own := _room(board, wide, faces, margin)
+	_ok(own.size.is_equal_approx(Vector2(0.4, 0.4))
+		and own.xf.origin.is_equal_approx(board * Vector3(0.1, -0.1, 0.0)),
 		"a make with a cover face does not show its picture there: %s" % str(own))
-	var crowded: Dictionary = BoundBookPart.cover_room(board, wide, {"title": on.call(0.2, 0.9), "author": on.call(-0.4, 0.6)},
+	var crowded := _room(board, wide, {"title": on.call(0.2, 0.9), "author": on.call(-0.4, 0.6)},
 		margin)
-	_ok(absf((crowded["size"] as Vector2).y - (1.5 - 2.0 * margin)) < 1e-5,
-		"lettering that leaves a plate no room does not leave it the board: %s" % str(crowded["size"]))
+	_ok(absf(crowded.size.y - (1.5 - 2.0 * margin)) < 1e-5,
+		"lettering that leaves a plate no room does not leave it the board: %s" % str(crowded.size))
 	# the picture on its plate
 	var whole := Mounted.Seen.new()
 	var small := Mounted.Seen.new()
@@ -811,7 +831,7 @@ func _cover_tools() -> void:
 	_ok(told.contains("Title: none") and told.contains("\"a paper town on a hill\"") and told.contains("the script's")
 		and told.contains("1.00 of the largest"), "the engineer is not told the cover as it stands: %s" % told)
 	var said := tools._cover(DOC, {"scale": 0.05, "x": 0.5, "y": -2.0})
-	var c := PopupDesign.cover_of(tools.design)
+	var c := LayeredDesign.cover_of(tools.design)
 	_ok(is_equal_approx(float(c["scale"]), BoundBookPart.COVER_LEAST) and is_equal_approx(float(c["x"]), 0.5)
 		and is_equal_approx(float(c["y"]), -1.0) and String(said.get("text", "")).contains("kept to it")
 		and String(said.get("text", "")).contains("x 0.50"),
@@ -819,13 +839,13 @@ func _cover_tools() -> void:
 	_ok(painted.is_empty(), "setting the cover's place paints a picture")
 	_ok(tools._cover(DOC, {"ask": "warmer"}).has("error"), "a cover not painted yet is painted again")
 	tools._cover(DOC, {"picture": "one quill on a plain ground"})
-	var ck := PopupDesign.cover_key(PopupDesign.cover_of(tools.design))
+	var ck := LayeredDesign.cover_key(LayeredDesign.cover_of(tools.design))
 	_ok(painted.size() == 1 and String(painted[0]["placement"]) == Illustrations.COVER and String(painted[0]["key"]) == ck
 		and tools.cover_text(DOC).contains("the cover's own")
-			and is_equal_approx(float(PopupDesign.cover_of(tools.design)["scale"]),
+			and is_equal_approx(float(LayeredDesign.cover_of(tools.design)["scale"]),
 			BoundBookPart.COVER_LEAST),
 		"a new cover picture is not painted as a cover, or the place set before is lost: %s" % str(painted))
-	var pics := PopupDesign.pictures_of(tools.design)
+	var pics := made.pictures_of(tools.design)
 	_ok(not pics.is_empty() and String(pics[0]["layer"]) == "cover" and String(pics[0]["key"]) == ck,
 		"the design does not list the cover's own picture: %s" % str(pics))
 	states[ck] = "ready"
@@ -840,7 +860,7 @@ func _cover_tools() -> void:
 		"the cover tool does not say how small its picture may be: %s" % String(cover_row["description"]))
 	Rules.clear()
 	var vars := {"title": "The Paper Town", "scenes": tools.scenes_text(DOC), "cover": tools.cover_text(DOC),
-		"most": PopupDesign.MOST, "fold": 72, "words_z": "0.16", "style": "carved prints"}
+		"most": made.most, "fold": 72, "words_z": "0.16", "style": "carved prints"}
 	var sys := Rules.say("popup/engineer.system", vars)
 	var ask := Rules.say("popup/engineer.prompt", vars)
 	_ok(Rules.missing.is_empty() and not ask.contains("{{") and ask.contains("one quill on a plain ground")
@@ -866,32 +886,35 @@ func _reading_camera() -> void:
 		% crossed)
 	# a spread read from 10 s, its right page from 20 s, its leaf lifting at 30 s; looking 1 s ahead, out 3 s before the lift
 	var at := func(now: float, lift := 30.0, out := 3.0) -> int:
-		return BookFramingPart.page_wanted(now, 10.0, 20.0, lift, 9.0, 1.0, out)
+		return CloseSpell.new().half_at(now, 10.0, 20.0, lift, 9.0, 1.0, out)
 	_ok(at.call(8.5) == -1 and at.call(15.0) == 0 and at.call(19.5) == 1 and at.call(26.9) == 1 and at.call(27.1) == -1
 		and at.call(30.8) == -1, "the reading camera is not on the spread, then the left page, the right and the spread again: %s"
 			% [[at.call(8.5), at.call(15.0), at.call(19.5), at.call(26.9), at.call(27.1), at.call(30.8)]])
-	_ok(BookFramingPart.page_wanted(15.0, 10.0, 20.0, 30.0, INF, 1.0, 3.0) == -1,
+	_ok(CloseSpell.new().half_at(15.0, 10.0, 20.0, 30.0, INF, 1.0, 3.0) == -1,
 		"the reading camera comes close while the leaf turns")
 	_ok(at.call(11.0, 15.0) == -1, "a scene too short to come close for is not seen whole")
 	_ok(at.call(29.9, 30.0, 0.0) == 1, "control: a camera given no time to pull out is not close as the leaf lifts")
 	# a tall scene eases the pitch: none at or under its height, 30 degrees a unit past it, never under the least
-	var eased := [BookFramingPart.eased(50.0, 0.5, 0.5, 30.0, 32.0), BookFramingPart.eased(50.0, 0.8, 0.5, 30.0, 32.0),
-		BookFramingPart.eased(50.0, 1.5, 0.5, 30.0, 32.0), BookFramingPart.eased(28.0, 1.5, 0.5, 30.0, 32.0)]
+	var over := LookOver.new({"tall_from": 0.5, "tall_ease": 30.0, "least_pitch": 32.0})
+	var eased := [over.eased(50.0, 0.5), over.eased(50.0, 0.8),
+		over.eased(50.0, 1.5), over.eased(28.0, 1.5)]
 	_ok(is_equal_approx(eased[0], 50.0) and is_equal_approx(eased[1], 41.0) and is_equal_approx(eased[2], 32.0)
 		and is_equal_approx(eased[3], 28.0), "a tall scene does not ease the pitch as far as it stands past its height: %s"
 			% str(eased))
 	# a panel's top edge over the spine is cut at it for each page's look; one over the other page gives none
 	var cut := PackedVector3Array()
-	BookFramingPart.cut_to(Vector3(-0.4, 0.9, -0.6), Vector3(0.6, 0.9, -0.5), -1.0, 0.0, cut)
+	LookOver.cut_to(Vector3(-0.4, 0.9, -0.6), Vector3(0.6, 0.9, -0.5), -1.0, 0.0, cut)
 	var none := PackedVector3Array()
-	BookFramingPart.cut_to(Vector3(0.2, 0.9, -0.6), Vector3(0.6, 0.9, -0.5), -1.0, 0.0, none)
+	LookOver.cut_to(Vector3(0.2, 0.9, -0.6), Vector3(0.6, 0.9, -0.5), -1.0, 0.0, none)
 	_ok(cut.size() == 2 and cut[0].is_equal_approx(Vector3(-0.4, 0.9, -0.6)) and cut[1].is_equal_approx(Vector3(0.0, 0.9, -0.56))
 		and none.is_empty(), "a panel's top edge is not cut to the page it stands over: %s, %s" % [str(cut), str(none)])
 	# the drift across a spread of words 10 to 40, its right page from word 25: from a share of the way across before its first
 	# word, steadily to the right end at its last - counted in words, whatever the voice has timed yet
-	var drift := [PageDrift.across_words(5, 10, 40, 25, 0.0, 1.0), PageDrift.across_words(20, 10, 40, 25, 0.0, 1.0),
-		PageDrift.across_words(30, 10, 40, 25, 0.0, 1.0), PageDrift.across_words(45, 10, 40, 25, 0.0, 1.0)]
-	_ok(is_equal_approx(drift[0], PageDrift.ENTER) and PageDrift.ENTER > 0.0 and drift[1] > drift[0] and drift[1] < drift[2]
+	var pan := PanAcross.new()
+	var drift := [pan.at(5, 10, 40, 25, 0.0, 1.0), pan.at(20, 10, 40, 25, 0.0, 1.0),
+		pan.at(30, 10, 40, 25, 0.0, 1.0), pan.at(45, 10, 40, 25, 0.0, 1.0)]
+	_ok(is_equal_approx(drift[0], float(PanAcross.SCHEMA["fields"]["enter"]["default"]))
+		and float(PanAcross.SCHEMA["fields"]["enter"]["default"]) > 0.0 and drift[1] > drift[0] and drift[1] < drift[2]
 		and drift[2] < 1.0 and drift[3] == 1.0,
 		"the close look does not start a share across and drift steadily through the spread's words: %s" % str(drift))
 	# one constant speed between its short eases (control: a smoothstep's speed swings from slow ends to a quick middle)
@@ -899,16 +922,16 @@ func _reading_camera() -> void:
 	var smooth := []
 	for i in 5:
 		var a := 0.2 + 0.12 * i
-		speeds.append(PageDrift.steady(a + 0.06) - PageDrift.steady(a))
+		speeds.append(pan.steady(a + 0.06) - pan.steady(a))
 		smooth.append(smoothstep(0.0, 1.0, a + 0.06) - smoothstep(0.0, 1.0, a))
-	_ok(speeds.max() - speeds.min() < 1e-4 and smooth.max() - smooth.min() > 0.01 and is_equal_approx(PageDrift.steady(1.0), 1.0)
-		and PageDrift.steady(0.0) == 0.0,
+	_ok(speeds.max() - speeds.min() < 1e-4 and smooth.max() - smooth.min() > 0.01 and is_equal_approx(pan.steady(1.0), 1.0)
+		and pan.steady(0.0) == 0.0,
 		"the drift does not pan at one speed between its eases (%s), or the control (%s) holds nothing"
 			% [str(speeds), str(smooth)])
-	_ok(PageDrift.across_words(20, 10, 40, 25, 0.0, 0.0) == 0.0 and PageDrift.across_words(26, 10, 40, 25, 0.0, 0.0) == 1.0
-		and PageDrift.across_words(20, 10, 40, -1, 0.0, 1.0) == 0.0,
+	_ok(pan.at(20, 10, 40, 25, 0.0, 0.0) == 0.0 and pan.at(26, 10, 40, 25, 0.0, 0.0) == 1.0
+		and pan.at(20, 10, 40, -1, 0.0, 1.0) == 0.0,
 		"held (no drift), the close look does not keep the left page until the right's first word, or drifts to a right page with no words")
-	_ok(absf(PageDrift.across_words(20, 10, 40, 25, 0.9, 1.0) - 0.1 * drift[1]) < 1e-5,
+	_ok(absf(pan.at(20, 10, 40, 25, 0.9, 1.0) - 0.1 * drift[1]) < 1e-5,
 		"a firm drift does not keep all but its share for the crossing")
 	# about a turn the look eases out, holds wide and eases in, with no corner where they meet: the spread read from 5 s, out from
 	# 20 s to the leaf lifting at 28 s, still again by 32 s (control: the step the reading camera once took, all at once)
@@ -916,13 +939,13 @@ func _reading_camera() -> void:
 	var jump := 0.0
 	var t := 0.0
 	while t < 40.0:
-		var a := BookFramingPart.page_k(t, 5.0, 28.0, 32.0 if t >= 30.0 else -INF, 1.2, 8.0)
-		var b := BookFramingPart.page_k(t + 0.05, 5.0, 28.0, 32.0 if t + 0.05 >= 30.0 else -INF, 1.2, 8.0)
+		var a := CloseSpell.new().close_at(t, 5.0, 28.0, 32.0 if t >= 30.0 else -INF, 1.2, 8.0)
+		var b := CloseSpell.new().close_at(t + 0.05, 5.0, 28.0, 32.0 if t + 0.05 >= 30.0 else -INF, 1.2, 8.0)
 		jump = maxf(jump, absf(b - a))
 		ks.append(a)
 		t += 0.05
-	var step_jump := absf(float(BookFramingPart.page_wanted(19.99, 5.0, 15.0, 28.0, -INF, 1.2, 8.0) >= 0)
-		- float(BookFramingPart.page_wanted(20.01, 5.0, 15.0, 28.0, -INF, 1.2, 8.0) >= 0))
+	var step_jump := absf(float(CloseSpell.new().half_at(19.99, 5.0, 15.0, 28.0, -INF, 1.2, 8.0) >= 0)
+		- float(CloseSpell.new().half_at(20.01, 5.0, 15.0, 28.0, -INF, 1.2, 8.0) >= 0))
 	_ok(jump < 0.05 and is_equal_approx(float(ks[int(10.0 / 0.05)]), 1.0) and float(ks[int(29.0 / 0.05)]) == 0.0
 		and step_jump == 1.0,
 		"the look does not ease out and in about a turn without a jump (%.3f a frame), or the control (%.0f) holds nothing"
@@ -942,3 +965,7 @@ static func _seen_as(pts: PackedVector3Array, f: PageShot.Fit, pitch: float, hal
 		var d := -r.dot(back)
 		most = most.max(Vector2(absf(r.x / (d * half.x)), absf(r.dot(up) / (d * half.y))))
 	return most
+
+
+static func _leaf_width() -> float:
+	return OpenLeaves.new(Data.read("leaves", "composition")).width

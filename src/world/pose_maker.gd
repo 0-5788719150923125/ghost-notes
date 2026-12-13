@@ -56,7 +56,7 @@ const DRAWING := {"type": "record", "fields": {"pose": {"type": "key", "required
 static var KIT: Dictionary = Data.read("kit", "", SCHEMA)
 ## The pose every character's bank holds, whatever is wanted: how it stands.
 const FIRST := "stand"
-## The drawings a page that travels walks its people through, in order ([StickerBook]).
+## The drawings a page that travels walks its people through, in order ([CutoutBook]).
 const WALK := ["walk_1", "walk_2", "walk_3", "walk_4"]
 ## The close of a pose with no close of its own, and the mark a pose's close is named with (`bust_point`).
 const CLOSE := "bust"
@@ -219,7 +219,7 @@ static func view_on(row: Dictionary, said: Variant) -> String:
 ## starter ([method kit_of]); what its pages stand it in, in the view each shows it from (a page that travels, its walk); the
 ## close of the pose of each page whose angle stands its cast apart ([method close_for]); then what its acting beats ask -
 ## a pose, or its close on a page that stands them apart (a beat's `page`, its page's index, where the book found it).
-## [param angles] are the book's angle rows ([member StickerPoses.ANGLES]): `travel`, `apart`, `view`.
+## [param angles] are the book's angle rows ([member CutoutWords.ANGLES]): `travel`, `apart`, `view`.
 static func wanted_in(book: Dictionary, k: int, angles: Dictionary) -> PackedStringArray:
 	var out := kit_of()
 	var cast: Array = book.get("cast", []) if book.get("cast") is Array else []

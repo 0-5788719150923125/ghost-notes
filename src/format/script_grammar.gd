@@ -80,9 +80,8 @@ static func marks_of(script: Script, settings: Dictionary) -> Dictionary:
 	return out
 
 
-## The pattern of an own-line mark for [param marks] ([method verbs]): group 1 the verb as written, 2 what follows its colon -
-## or, [param named], 2 the mark's name (`<!-- draw #fig: ... -->`) and 3 what follows its colon.
-static func mark_pattern(marks: PackedStringArray, named := false) -> String:
+## The pattern of an own-line mark for [param marks] ([method verbs]): group 1 the verb as written, 2 what follows its colon.
+static func mark_pattern(marks: PackedStringArray) -> String:
 	var forms := PackedStringArray()
 	var by_length := Array(marks)
 	by_length.sort_custom(func(a: String, b: String) -> bool: return a.length() > b.length())
@@ -96,7 +95,7 @@ static func mark_pattern(marks: PackedStringArray, named := false) -> String:
 		for w in v.split(" ", false):
 			words.append(_escaped(String(w)))
 		forms.append(lead + "\\s+".join(words))
-	return "^\\s*<!--\\s*(" + "|".join(forms) + ")" + ("(?:\\s+#([\\w-]+))?" if named else "") \
+	return "^\\s*<!--\\s*(" + "|".join(forms) + ")" \
 		+ "\\s*(?::\\s*((?:(?!-->)[\\s\\S])*?))?\\s*-->\\s*$"
 
 
@@ -113,11 +112,9 @@ static func _escaped(word: String) -> String:
 ## mark or by the end); what answers each mark (`MARKS` as `{verb: handler}`) and block (`BLOCKS`) for [method each_block]; the
 ## patterns a fence opens with and an own-line mark is ([method mark_pattern] of [method verbs]). The own script's options say how
 ## its lines are read, each off where it says nothing: `VOICE` (its voice comments' verbs), `IN_PARA` (the kinds of line kept in
-## the paragraph round them - `voice`, `speaker`, `note`, `heard`), `NAMED` (a mark may carry a `#name`), `JOINED` (a paragraph
-## says whether it opens on the line straight after an own-line block, `joined`), `PARA_JOIN` and `PARA_STRIP` (a paragraph's
-## lines joined by that, a line break where it says none, each stripped), `RUNS_OVER` (the verbs whose own-line marks may run over
-## several lines; any comment where it names none), `RUN_RAW` (a comment over several lines joined as written, every line of it
-## kept), `LINES` (an own-line block keeps its `line`) and `PASSAGES` (the script is passages, [method _passages]).
+## the paragraph round them - `voice`, `speaker`, `note`, `heard`), `PARA_JOIN` and `PARA_STRIP` (a paragraph's lines joined by
+## that, a line break where it says none, each stripped), `RUN_RAW` (a comment over several lines joined as written, every line of
+## it kept), `LINES` (an own-line block keeps its `line`) and `PASSAGES` (the script is passages, [method _passages]).
 static func grammar(format_key: String, own_script: Script = null) -> Dictionary:
 	var key := "%s|%s" % [format_key, own_script.resource_path if own_script != null else ""]
 	if _grammars.has(key):
@@ -151,10 +148,9 @@ static func grammar(format_key: String, own_script: Script = null) -> Dictionary
 	var said := verbs(format_key, own_script)
 	var g := {"scripts": scripts, "fences": fences, "regions": regions, "marks": marks, "kinds": kinds, "own": own_script,
 		"open": "^\\s*```\\s*(%s)\\s*$" % "|".join(PackedStringArray(fences.keys())),
-		"mark": mark_pattern(said, bool(own.get("NAMED", false))) if not said.is_empty() else "", "voice": voiced,
-		"in_para": PackedStringArray(own.get("IN_PARA", [])), "named": bool(own.get("NAMED", false)),
-		"joined": bool(own.get("JOINED", false)), "para_join": String(own.get("PARA_JOIN", "\n")),
-		"para_strip": bool(own.get("PARA_STRIP", false)), "runs_over": PackedStringArray(own.get("RUNS_OVER", [])),
+		"mark": mark_pattern(said) if not said.is_empty() else "", "voice": voiced,
+		"in_para": PackedStringArray(own.get("IN_PARA", [])), "para_join": String(own.get("PARA_JOIN", "\n")),
+		"para_strip": bool(own.get("PARA_STRIP", false)),
 		"run_raw": bool(own.get("RUN_RAW", false)), "lines": bool(own.get("LINES", false)),
 		"passages": bool(own.get("PASSAGES", false))}
 	_grammars[key] = g
@@ -175,14 +171,13 @@ static func blocks(body: String, g: Dictionary, whole := false) -> Array:
 	if bool(g.get("passages", false)):
 		return _passages(src, g)
 	var out: Array = []
-	var p := {"lines": [], "head": {}, "joined": false}  # the paragraph being read
+	var p := {"lines": [], "head": {}}  # the paragraph being read
 	var run := {}  # the run being read (a part's line that says `runs`)
 	var fence := ""
 	var fenced := PackedStringArray()
 	var region := ""
 	var region_arg := ""
 	var regioned := PackedStringArray()
-	var after_block := false  # the line before was an own-line block
 	var in_para: PackedStringArray = g.get("in_para", PackedStringArray())
 	var strip := bool(g.get("para_strip", false))
 	var regions: Dictionary = g.get("regions", {})
@@ -213,7 +208,6 @@ static func blocks(body: String, g: Dictionary, whole := false) -> Array:
 			run = {}
 			_end_para(out, p, g)
 			fence = fo.get_string(1)
-			after_block = false
 			continue
 		var b := classify(s, g)
 		var kind := String(b.get("kind", ""))
@@ -224,13 +218,10 @@ static func blocks(body: String, g: Dictionary, whole := false) -> Array:
 			region = String(b["verb"])
 			region_arg = String(b["arg"])
 			regioned = PackedStringArray()
-			after_block = false
 			continue
 		if b.is_empty() or in_para.has(kind):
 			_end_run(out, run)
 			run = {}
-			if (p["lines"] as Array).is_empty():
-				p["joined"] = after_block
 			(p["lines"] as Array).append(s.strip_edges() if strip else s)
 			continue
 		if bool(b.get("runs", false)):
@@ -242,7 +233,6 @@ static func blocks(body: String, g: Dictionary, whole := false) -> Array:
 				run.erase("text")
 				run["lines"] = []
 			(run["lines"] as Array).append(String(b.get("text", "")))
-			after_block = false
 			continue
 		_end_run(out, run)
 		run = {}
@@ -254,8 +244,7 @@ static func blocks(body: String, g: Dictionary, whole := false) -> Array:
 			p["head"] = head
 			(p["lines"] as Array).append(String(b.get("text", "")))
 			continue
-		after_block = not kind in ["blank", "note"]
-		if after_block:
+		if not kind in ["blank", "note"]:
 			if bool(g.get("lines", false)):
 				b["line"] = s
 			out.append(b)
@@ -292,21 +281,13 @@ static func _passages(src: String, g: Dictionary) -> Array:
 
 
 ## [param src]'s lines, a comment that runs over several lines joined into one - outside a fenced block, whose lines are kept as
-## they are. Where grammar [param g] names the verbs that run over (`runs_over`), only an own-line mark of one does; where it says
-## `run_raw`, every line of the comment is kept as written (a space for each line break).
+## they are. Where grammar [param g] says `run_raw`, every line of the comment is kept as written (a space for each line break).
 static func _logical_lines(src: String, g: Dictionary) -> PackedStringArray:
 	var out := PackedStringArray()
 	var held := ""
 	var fenced := false
 	var opens := not (g["fences"] as Dictionary).is_empty()
 	var raw := bool(g.get("run_raw", false))
-	var over: PackedStringArray = g.get("runs_over", PackedStringArray())
-	var starts := ""
-	if not over.is_empty():
-		var forms := PackedStringArray()
-		for verb in over:
-			forms.append(_escaped(String(verb)))
-		starts = "^\\s*<!--\\s*(?:%s)\\b" % "|".join(forms)
 	for line in src.split("\n"):
 		var s := String(line)
 		if not held.is_empty():
@@ -331,9 +312,7 @@ static func _logical_lines(src: String, g: Dictionary) -> PackedStringArray:
 			out.append(s)
 			continue
 		var runs := false
-		if not starts.is_empty():
-			runs = Manuscript._rx(starts).search(s) != null and not s.contains("-->")
-		elif raw:
+		if raw:
 			runs = _unclosed(s)
 		else:
 			var open := s.rfind("<!--")
@@ -401,8 +380,7 @@ static func classify(s: String, g: Dictionary) -> Dictionary:
 	return {}
 
 
-## Line [param s] as an own-line mark of grammar [param g]: `{kind: "mark", verb, arg}` (and its `name` where the grammar says
-## `named`), {} for any other line.
+## Line [param s] as an own-line mark of grammar [param g]: `{kind: "mark", verb, arg}`, {} for any other line.
 static func _mark_of(s: String, g: Dictionary) -> Dictionary:
 	var pattern := String(g.get("mark", ""))
 	if pattern.is_empty():
@@ -411,13 +389,16 @@ static func _mark_of(s: String, g: Dictionary) -> Dictionary:
 	if m == null:
 		return {}
 	var verb := m.get_string(1).replace(" ", "").to_lower()
-	if bool(g.get("named", false)):
-		return {"kind": "mark", "verb": verb, "name": m.get_string(2), "arg": m.get_string(3).strip_edges()}
 	return {"kind": "mark", "verb": verb, "arg": m.get_string(2).strip_edges()}
 
 
-## Line [param s] as the first of grammar [param g]'s parts that reads it reads it (its `classify(line)`), {} where none does.
+## Line [param s] as the first of grammar [param g]'s parts that reads it reads it (its `classify(line)`), {} where none does; before them,
+## what a reader whose marks are rows lays over its grammar (`reads`, a Callable of the line).
 static func _classified(s: String, g: Dictionary) -> Dictionary:
+	if g.has("reads"):
+		var read: Dictionary = (g["reads"] as Callable).call(s)
+		if not read.is_empty():
+			return read
 	for sc: Variant in g["scripts"]:
 		if answers(sc, "classify"):
 			var b: Dictionary = (sc as Script).call("classify", s)
@@ -435,12 +416,9 @@ static func _end_para(out: Array, p: Dictionary, g: Dictionary) -> void:
 	var head: Dictionary = p["head"]
 	var b: Dictionary = head.duplicate() if not head.is_empty() else {"kind": "para"}
 	b["text"] = String(g.get("para_join", "\n")).join(PackedStringArray(lines))
-	if bool(g.get("joined", false)) and head.is_empty():
-		b["joined"] = bool(p["joined"])
 	out.append(b)
 	p["lines"] = []
 	p["head"] = {}
-	p["joined"] = false
 
 
 ## The run [param run] read so far as its block ({} for none).

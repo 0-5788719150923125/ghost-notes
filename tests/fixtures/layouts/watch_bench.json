@@ -1,0 +1,35 @@
+{
+	"label": "The watchmaker's bench",
+	"blurb": "A narrow bench with one row of clocks to mend, a lamp on either side, a cup of tools and a page to read: a test's top, unlike the Dispatch desk's in everything its rows say.",
+	"top": {"w": 1.5, "far": -0.3, "near": 0.32, "y": 0.92},
+	"seat": [0.1, 1.5, 0.75],
+	"hides": {"most": 0.1},
+	"keeps": {"brass": {"form": "phones", "role": "clock"}},
+	"said": {"it": "the bench", "own": "Bench's own", "counted": "{count} clocks: {labels}."},
+	"things": [
+		{"key": "lamp", "by": "base", "mirrored": true},
+		{"key": "clocks", "role": "clock", "copies": {"says": "tape", "wears": {"form": "phones", "kept": "brass", "material": "dark",
+			"palettes": {"office": ["#b08d3c", "#8c8f94"], "bright": ["#ffd24a"]}}}},
+		{"key": "tools", "role": "pencil_cup", "spare": true},
+		{"key": "tea", "role": "mug", "reads_whole": true, "lifted": true},
+		{"key": "page", "role": "tablet", "asked": true, "taken": "reading"}
+	],
+	"stand": {"mirror": 0.5, "fixed": {"clocks": [[-0.1, -0.16], 0.0]}, "places": {"lamp": [[0.6, -0.2], 0.0]}, "groups": {},
+		"jitter": 0.0, "jitter_turn": 0.0, "still": []},
+	"clocks": {"per_row": 5, "step": [0.2, 0.2], "jitter": 0.0, "turn": 0.0},
+	"fit": {"tries": 120, "flat_lift": 0.001, "anywhere": [[{"formula": "-half_w"}, {"formula": "half_w"}], [{"formula": "far"}, {"formula": "near"}]],
+		"misfit": {"edges": {"left": {"formula": "-half_w + 0.02"}, "right": {"formula": "half_w - 0.02"}, "near": {"formula": "near"}},
+			"low_over": 0.0, "margin": 0.01, "flat_margin": 0.005, "off": 10000.0, "in_thing": 1000.0, "away": [], "flat_off": []},
+		"rows": {
+			"tea": {"side": 0, "x": [0.2, 0.6], "z": [0.05, 0.25], "turn": [-30.0, 30.0], "anywhere": true},
+			"tools": {"side": 0, "x": [0.2, 0.6], "z": [0.0, 0.25], "turn": [-90.0, 90.0], "spare": true, "anywhere": true},
+			"page": {"side": 0, "x": [0.0, 0.5], "z": [0.05, 0.2], "turn": [-5.0, 5.0], "anywhere": true, "low": true}}},
+	"reading": {"held": [0.0, 0.3, 0.3], "tilt": 35.0, "over": [0.04, 0.3], "gap": 0.01},
+	"wires": [{"way": "sag", "from": "tea/handle", "to": "lamp/base", "from_or": [0.0, 0.05, 0.0], "sag": 0.4, "radius": 0.002}],
+	"rings": [{"under": "tea", "color": "#33261a"}],
+	"spots": {
+		"home": {"label": "The bench", "aim": {"off": [0.0, 0.1, 0.0]}, "fov": 46.0},
+		"clocks": {"label": "The clocks", "aim": {"rows": [5, 1], "off": [0.0, 0.05, 0.0]}, "eye": {"toward": 0.4}, "fov": 30.0},
+		"page": {"label": "The page", "needs": "page", "aim": {"held": true}, "fov": 28.0},
+		"tea": {"aim": {"place": "tea"}, "fov": 30.0}}
+}

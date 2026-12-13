@@ -154,7 +154,7 @@ func _run() -> void:
 		print("format_pick_check: a table show offers its table and a desk; another format's block is kept until one is picked")
 	kept.free()
 	var episodic := ["text", "audio", "reading", "episode"]
-	var two: Array = DeskLook.THINGS.keys().slice(0, 2)
+	var two: Array = DressedTop.stock("desk").things.keys().slice(0, 2)
 	var desk_block := {"use": "desk", "mood": "dusk", "things": two}
 	var at_desk := FormatCard.new({"reading": true, "provides": episodic, "blocks": {"format": desk_block}})
 	at_desk.apply(desk_block)
@@ -166,7 +166,7 @@ func _run() -> void:
 	var bare := at_its_table.own() == null
 	at_its_table._pick(at_its_table._keys.find("desk"))
 	await get_tree().process_frame
-	if not (own is EpisodeDeskRows) or String(desk_kept.get("use", "")) != "desk" \
+	if not (own is EpisodeTopRows) or String(desk_kept.get("use", "")) != "desk" \
 			or desk_kept.has("mood") \
 				or ((desk_kept.get("parts", {}) as Dictionary).get("desk_look", {}) as Dictionary).get("things") != two \
 			or not bare or not reshaped[0]:

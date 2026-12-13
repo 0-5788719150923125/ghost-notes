@@ -10,9 +10,9 @@ extends Node
 ## Movie Maker runs as the exporter runs it (`override.cfg` from [method Exporter.override_text], `--write-movie`, `--export`
 ## which keeps the child's settings read-only) for a moment of a full-frame show on a fixture song. The AVI's header must say
 ## 1080x1920, and the view the child laid the show out in (its `ghost export: view` line, in a log of its own) must be that same
-## picture, and it keeps its show audit ([RenderAudit], `--audit-file`). Two-sided: the same render with the old override (480x270
-## window, no `aspect`) must lay out in a view the recording does not hold, or this proves nothing. Refused while an export is
-## under way (its override.cfg is in the project).
+## picture, and it audits nothing, even handed a file for it ([AuditSteps] audits a show before its export). Two-sided: the same
+## render with the old override (480x270 window, no `aspect`) must lay out in a view the recording does not hold, or this proves
+## nothing. Refused while an export is under way (its override.cfg is in the project).
 
 var _fails: Array = []
 
@@ -32,8 +32,7 @@ func _run() -> void:
 	var good: Dictionary = await _render(root, Exporter.override_text(1080, 1920), song)
 	_ok(good["recorded"] == Vector2i(1080, 1920), "the portrait render records 1080x1920 (%s)" % good["recorded"])
 	_ok(good["view"] == good["recorded"], "...and the show was laid out in exactly that picture (view %s)" % good["view"])
-	_ok((good["audit"] as Dictionary).has("audited") and not bool(good["audit"]["audited"]),
-		"...and the render kept its show audit, a full-frame show answering none (%s)" % str(good["audit"]))
+	_ok((good["audit"] as Dictionary).is_empty(), "...and the render audited nothing (%s)" % str(good["audit"]))
 	var old := "[display]\n\nwindow/size/viewport_width=1080\nwindow/size/viewport_height=1920\nwindow/size/window_width_override=480\nwindow/size/window_height_override=270\nwindow/stretch/mode=\"viewport\"\n"
 	var trapped: Dictionary = await _render(root, old, song)
 	_ok(trapped["recorded"] != Vector2i.ZERO and trapped["view"] != Vector2i.ZERO and trapped["view"] != trapped["recorded"],

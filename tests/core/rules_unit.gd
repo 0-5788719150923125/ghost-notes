@@ -487,7 +487,7 @@ func _prompts() -> bool:
 	_ok(bare_tall.contains("cuts 64 pixels (about 7%) off the canvas's left and right and nothing off its top and bottom")
 		and bare_tall.contains("the middle 896 x 1536 is ever seen"),
 		"a borderless 70 x 120 back is told 64 pixels come off each side: %s"
-			% str(CardFaces.back_cut({"card_size": "large", "frame": {"style": "borderless"}})))
+			% str(TableLook.printing({"card_size": "large", "frame": {"style": "borderless"}}).back_cut()))
 	var bare_short: String = told.call("trading", {"style": "borderless"})
 	_ok(bare_short.contains("cuts 51 pixels (about 4%) off the canvas's top and bottom and nothing off its left and right"),
 		"a borderless trading card's back is told 51 pixels come off each end, not its sides")
@@ -498,7 +498,7 @@ func _prompts() -> bool:
 		"a back whose design names a border is not told it may have none")
 	# the controls: a shaped window keeps its own, wider rule; a picture the place's own shape is cut by nothing
 	_ok(not shaped_back.contains("THE CARD IS NOT THE SHAPE"), "control: a back cut to an arch keeps to the arch's rule alone")
-	_ok(CardFaces._cover_src(Vector2(1024.0, 1536.0), Vector2(560.0, 840.0)) == Rect2(0.0, 0.0, 1024.0, 1536.0),
+	_ok(PictureFit.cover(Vector2(1024.0, 1536.0), Vector2(560.0, 840.0)) == Rect2(0.0, 0.0, 1024.0, 1536.0),
 		"control: a card the canvas's own shape would cut nothing")
 	texts.append(TablePrompts.surface_image(look, "/x.png"))
 	texts.append(TablePrompts.height_image(look, "/x.png"))
@@ -544,7 +544,7 @@ func _prompts() -> bool:
 	var pop_doc := "---\ntitle: A Book\nbook: A Book\nauthor: Someone\n---\n\n<!-- image (cover): a lantern -->\n\n" \
 		+ "<!-- spread: a field at dusk -->\n\nThe words of a scene.\n"
 	var pop_vars := {"title": "A Book", "scenes": pop.scenes_text(pop_doc), "cover": pop.cover_text(pop_doc),
-		"most": PopupDesign.MOST, "fold": 72, "words_z": "0.16", "style": "ink and wash"}
+		"most": LayeredDesign.of("popup").most, "fold": 72, "words_z": "0.16", "style": "ink and wash"}
 	var pop_told := Rules.say("popup/engineer.system", pop_vars) + "\n" + Rules.say("popup/engineer.prompt", pop_vars)
 	texts.append(pop_told)
 	_ok(pop_told.contains("Title: A Book") and pop_told.contains("Author: Someone") and pop_told.contains("\"a lantern\"")

@@ -432,13 +432,13 @@ func _start_over() -> bool:
 	return true
 
 
-## A SILENCE ([CardReading]): it is a rest in what the voice reads, kept whatever a voice's hesitations, and it does not stop a
+## A SILENCE ([MarkedScript]): it is a rest in what the voice reads, kept whatever a voice's hesitations, and it does not stop a
 ## cue inside it.
 func _reading() -> bool:
 	var talk := _talk()
-	var n := CardReading.OPEN_WORDS
+	var n := Moves.of("table").opening_words
 	var body := "<!-- table: begin -->\n\n" + talk + " Words before it. <!-- act: first --> <!-- quiet: 40 --> <!-- act: second --> <!-- quiet: 20 --> And words after.\n\n<!-- table: work 1 -->\n\nMore words here. <!-- quiet: 30 -->\n\n<!-- table: spread -->\n\nThe end.\n"
-	var p := CardReading.parse(body)
+	var p := MarkedScript.of("table").parse(body)
 	var speak := String(p["speakable"])
 	_ok(speak.contains("action-hold: 40"), "a silence is a rest the voice takes: %s" % speak)
 	_ok(not speak.contains("quiet"), "the mark itself is not read")
@@ -455,7 +455,7 @@ func _reading() -> bool:
 	var work: Dictionary = actions[1]
 	_ok(float(work.get("tail", 0.0)) == 30.0, "a passage's last silence is its own: %s" % str(work))
 	_ok(float((actions[0] as Dictionary).get("tail", 0.0)) == 0.0, "control: words after its silence, a passage has no tail")
-	var opens := CardReading.parse("<!-- table: begin -->\n\n" + talk
+	var opens := MarkedScript.of("table").parse("<!-- table: begin -->\n\n" + talk
 		+ "\n\n<!-- table: work 1 -->\n\n<!-- quiet: 25 --> Words <!-- quiet: 5 --> after.\n")
 	var opening: Dictionary = (opens["actions"] as Array)[1]
 	_ok(float(opening.get("lead", 0.0)) == 25.0, "a later passage's opening silence is known, and only that one: %s"
@@ -475,30 +475,30 @@ func _reading() -> bool:
 		"a beat that opens in silence begins before it, never after: %.1f, its word at %.1f"
 		% [float((placed[1] as Dictionary)["t0"]), said_at])
 	# a cue at a word is untouched
-	var plain := CardReading.parse("<!-- table: begin -->\n\nSome <!-- act: here --> words.\n")
+	var plain := MarkedScript.of("table").parse("<!-- table: begin -->\n\nSome <!-- act: here --> words.\n")
 	_ok(not ((plain["cues"] as Array)[0] as Dictionary).has("quiet"), "control: a cue at a word has no silence")
 	# ...and it survives what a reader's words go through
 	var kept := TableProducer.clean_spoken("A word. <!-- quiet: 30 --> Another.", [])
 	_ok(kept.contains("<!-- quiet: 30 -->"), "a reader's silence is kept: %s" % kept)
 	# ...a live reading estimates what it has not heard with its silences in it: without them, the work under one is hurried
 	var plan := TablePlan.new()
-	plan.parse = CardReading.parse("<!-- table: begin -->\n\n" + talk + " One two. <!-- quiet: 60 --> Three four.\n")
+	plan.parse = MarkedScript.of("table").parse("<!-- table: begin -->\n\n" + talk + " One two. <!-- quiet: 60 --> Three four.\n")
 	var est := plan.estimated_times(n + 4)
 	_ok(est[n + 2] - est[n + 1] >= 60.0, "an estimate of a reading has its silences in it: %s" % str(est.slice(n)))
 	_ok(est[n + 1] - est[n] < 1.0, "control: and only where they are")
-	var capped := CardReading.parse("<!-- table: begin -->\n\n" + talk + " Word. <!-- quiet: 9000 --> <!-- act: x --> Word.\n")
-	_ok(float(((capped["cues"] as Array)[0] as Dictionary)["quiet"]) == CardReading.QUIET_MOST,
+	var capped := MarkedScript.of("table").parse("<!-- table: begin -->\n\n" + talk + " Word. <!-- quiet: 9000 --> <!-- act: x --> Word.\n")
+	_ok(float(((capped["cues"] as Array)[0] as Dictionary)["quiet"]) == Manuscript.QUIET_MOST,
 		"a cue in a silence is as far in as the silence is long, and no further: %s" % str(capped["cues"]))
-	var long := CardReading.parse("<!-- table: begin -->\n\n" + talk + " Word. <!-- quiet: 9000 --> Word.\n")
-	_ok(String(long["speakable"]).contains("action-hold: %s" % String.num(CardReading.QUIET_MOST, 2)),
+	var long := MarkedScript.of("table").parse("<!-- table: begin -->\n\n" + talk + " Word. <!-- quiet: 9000 --> Word.\n")
+	_ok(String(long["speakable"]).contains("action-hold: %s" % String.num(Manuscript.QUIET_MOST, 2)),
 		"control: a silence is held to the most")
 	return true
 
 
-## As many words as an episode opens with before any silence ([method CardReading.opens_talking]).
+## As many words as an episode opens with before any silence ([method MarkedScript.opens_talking]).
 static func _talk() -> String:
 	var words := PackedStringArray()
-	for i in CardReading.OPEN_WORDS:
+	for i in Moves.of("table").opening_words:
 		words.append("word%d" % i)
 	return " ".join(words) + "."
 
@@ -507,24 +507,24 @@ static func _talk() -> String:
 func _opens_talking() -> bool:
 	# that very episode's opening, as its reader wrote it
 	var wrote := "<!-- table: begin -->\n\n<!-- act: first-stir --> <!-- quiet: 43 -->\nSupper's not for a while, so. No hurry on anything.\n\nI carried boxes all day and my arms are still kind of carrying them. They just hang there, waiting for the next one.\n\n<!-- quiet: 6 -->\n\nYou don't have to watch this, by the way. Have your own thing going, I won't know.\n\nGray. Sure, why not.\n\n<!-- act: second-gray --> <!-- quiet: 31 -->\nThere was this tower on the drive up. An old fire lookout, I think, way up on long legs, with a little room on top and nothing around it but trees for about an hour in any direction. I almost pulled over, and I didn't.\n\nAnd I keep thinking, somebody sat up in that room.\n\n<!-- table: work 1 -->\n\nSo that's a tower, I guess. <!-- quiet: 37 --> Two bricks of tower.\n"
-	var p := CardReading.parse(wrote)
+	var p := MarkedScript.of("table").parse(wrote)
 	var quiets: Array = p["quiets"]
 	_ok(not quiets.is_empty(), "the silence is kept: %s" % str(quiets))
 	var first: Dictionary = quiets[0]
-	_ok(int(first["si"]) >= CardReading.OPEN_WORDS, "the first silence comes after the talking has begun: at word %d"
+	_ok(int(first["si"]) >= Moves.of("table").opening_words, "the first silence comes after the talking has begun: at word %d"
 		% int(first["si"]))
-	_ok(float(first["s"]) <= CardReading.OPEN_HELD, "and is no longer than it may be: %.0f s" % float(first["s"]))
-	_ok(CardReading.opens_talking(wrote).contains("and I didn't.\n\n<!-- quiet: 30 -->"),
-		"it falls at the end of a thought, never in one: %s" % CardReading.opens_talking(wrote).substr(300, 200))
+	_ok(float(first["s"]) <= Moves.of("table").opening_held, "and is no longer than it may be: %.0f s" % float(first["s"]))
+	_ok(MarkedScript.of("table").opens_talking(wrote).contains("and I didn't.\n\n<!-- quiet: 30 -->"),
+		"it falls at the end of a thought, never in one: %s" % MarkedScript.of("table").opens_talking(wrote).substr(300, 200))
 	var cues: Array = p["cues"]
 	_ok(String((cues[0] as Dictionary)["name"]) == "first-stir" and int((cues[0] as Dictionary)["si"]) == 0,
 		"the hands are at work from the first word: %s" % str(cues[0]))
 	_ok(String(p["speakable"]).contains("action-hold: 37"), "a silence later in the show is left where it is")
 	# ...a breath stays; a show with nothing to move is what it was
 	var breath := "<!-- table: begin -->\n\nOne. <!-- quiet: 2 --> Two.\n"
-	_ok(CardReading.opens_talking(breath) == breath, "control: a breath stays")
+	_ok(MarkedScript.of("table").opens_talking(breath) == breath, "control: a breath stays")
 	var none := "<!-- table: begin -->\n\nOne. Two.\n\n<!-- table: work 1 -->\n\n<!-- quiet: 20 --> Three.\n"
-	_ok(CardReading.opens_talking(none) == none,
+	_ok(MarkedScript.of("table").opens_talking(none) == none,
 		"control: a later passage's silence is none of its business, however short the first")
 	return true
 

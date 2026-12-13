@@ -11,7 +11,7 @@ extends SceneTree
 ## - The top holds the cards: every preset spread, the deck and the shuffle of a thousand seeded layouts lie inside
 ##   [constant Tables.HOLDS]; a top too small for it is grown until it holds it (two-sided: the same top ungrown does not).
 ## - The outline is one thing: each shape's edge points lie on its distance field's zero, inside is inside; a card off a round top
-##   is refused by [method CardPositions.given] and the same card kept with no top (two-sided).
+##   is refused by [method LaidFlat.given] and the same card kept with no top (two-sided).
 ## - A layer hangs over the edge: every point of a cloth past the top's edge is below the top and outside its outline; every point
 ##   on the top lies flat at its layer's height; a layer wholly on the top hangs nowhere (control). Layers stack upward, all under
 ##   where a card rests.
@@ -123,8 +123,8 @@ func _made_safe() -> void:
 		and ((ol[0] as Dictionary)["pattern"] as Dictionary)["kind"] == "painting"
 		and (ol[0] as Dictionary)["at"] == [0.0, 0.0], "no layers is the painting as a 120 x 72 cloth under the reading")
 	var o := Tables.layer_outline(ol[0], ot)
-	_ok(((o["center"] as Vector2) - CardPositions.CLOTH_MIDDLE).length() < 1e-6
-		and (o["half"] as Vector2).is_equal_approx(CardPositions.CLOTH * 0.5),
+	_ok(((o["center"] as Vector2) - LaidFlat.of("table").top.get_center()).length() < 1e-6
+		and (o["half"] as Vector2).is_equal_approx(LaidFlat.of("table").top.size * 0.5),
 		"...lying exactly where the old cloth lay")
 	_ok((TableLook.sanitize_table({"layers": []}, {})["layers"] as Array).is_empty(), "`layers: []` is a bare top")
 	var painted := TableLook.sanitize_table({"top": {"material": "painting"}, "layers": []}, {})
@@ -145,12 +145,12 @@ func _holds_cards() -> void:
 		for n in range(1, 11):
 			var rng := RandomNumberGenerator.new()
 			rng.seed = seed * 31 + n
-			for sl: Variant in CardPositions.seeded(n, rng, lay):
-				for c in CardPositions.corners(sl):
+			for sl: Variant in LaidFlat.of("table").drawn(n, rng, lay, TableLook.deck_keep(lay["deck"])):
+				for c in FlatLay.corners(sl, CardsPart.CARD):
 					if not holds.has_point(c):
 						out += 1
 						worst = maxf(worst, maxf(holds.position.y - c.y, c.y - holds.end.y))
-		var deck: Rect2 = CardPositions.deck_keep(lay["deck"])
+		var deck: Rect2 = TableLook.deck_keep(lay["deck"])
 		for c: Variant in [deck.position, deck.end]:
 			if not holds.grow(0.001).has_point(c):
 				out += 1
@@ -203,11 +203,10 @@ func _outlines() -> void:
 	for x in range(-50, 0, 2):
 		for z in range(-34, -10, 2):
 			var cards := [{"position": {"x": x / 100.0, "z": z / 100.0, "yaw": 0.0}}]
-			if not CardPositions.given(cards, seed).is_empty() and CardPositions.given(cards, seed, round).is_empty():
+			if not _given(cards, lay).is_empty() and _given(cards, lay, round).is_empty():
 				probe = cards[0]
 	_ok(not probe.is_empty(), "a card off a round top's edge but on the cloth is refused with the top, kept without it (%s)"
 		% str(probe.get("position", {})))
-	var _unused := lay
 
 
 func _drape() -> void:
@@ -502,3 +501,6 @@ func _height_map() -> void:
 		Files.remove(ep.dir.path_join(fn))
 	TableEpisode.root = TableEpisode.ROOT
 
+
+static func _given(cards: Array, lay: Dictionary, top := {}) -> Array:
+	return LaidFlat.of("table").given(cards.map(TableLook.place_of), lay, TableLook.deck_keep(lay["deck"]), top)

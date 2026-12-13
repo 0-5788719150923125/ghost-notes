@@ -1,6 +1,6 @@
 extends "res://tests/unit_ok_case.gd"
 
-## legal_pad_unit - the page's pad is a prop stood by its page ([method Pad.place], [method DeskLook.generate]'s `pad`), with
+## legal_pad_unit - the page's pad is a prop stood by its page ([method Pad.place], [method DressedTop.generate]'s `pad`), with
 ## no desk mounted:
 ##
 ## - the role's own make (`legal_pad`) is stood with its page's face at y = 0, the canvas's top the row's `binding_over`
@@ -53,9 +53,9 @@ func _init() -> void:
 	_ok(not placed.has("page") and (placed["node"] as Node3D).position == none_at and not g.is_empty(),
 		"a make with no sheet is handed back as it is (control: the shipped make was moved)")
 	(none["node"] as Node).free()
-	var look := DeskLook.of(5, {"things": ["pencil"], "mood": "daylight"})
-	var with_pad := DeskLook.generate({"look": look, "seed": 5, "pad": {"role": "legal_pad", "choice": {}}}, {})
-	var without := DeskLook.generate({"look": look, "seed": 5}, {})
+	var look := DressedTop.of("desk", 5, {"things": ["pencil"], "mood": "daylight"})
+	var with_pad := DressedTop.generate({"look": look, "seed": 5, "pad": {"role": "legal_pad", "choice": {}}}, {})
+	var without := DressedTop.generate({"look": look, "seed": 5}, {})
 	var roles := (with_pad["things"] as Array).map(func(t: Dictionary) -> String: return String(t["role"]))
 	var roles_none := (without["things"] as Array).map(func(t: Dictionary) -> String: return String(t["role"]))
 	_ok(roles.has("legal_pad") and not roles_none.has("legal_pad"),

@@ -48,7 +48,7 @@ func _build_table(spec: Dictionary = {}) -> void:
 	tp._work.clear()
 	tp._work.materials = spec["materials"]
 	tp._tw.assembly_spec = spec.get("assembly", {}) if spec.get("assembly") is Dictionary else {}
-	# A game played here ([WorkGame]): what its session came to, and where what it had painted is
+	# A game played here ([PlayedTop]): what its session came to, and where what it had painted is
 	tp._tw.game_spec = tp._plan.pay.get("game", {}) if tp._plan.pay.get("game") is Dictionary else {}
 	tp._tw.game_dir = String(tp._plan.pay.get("dir", ""))
 	tp._tw.game_seed = tp._plan.seed_value

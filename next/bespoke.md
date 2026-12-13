@@ -15,7 +15,7 @@ terminal, a book are ARTIFACTS: written by an agent or a person with the framewo
 reports the lines in `legacy/bespoke/`, `world/` and `data/`).
 
 **Made from data so far.** The lamp, the switch and the grid (`StatesPart`, Dispatch's rows); the desk's table (the
-`episode_desk` part's `table`); the pen's travel (a `travel` setting, not a pace); the pen's paces (one pen part, its
+`written_acts` part's `table`); the pen's travel (a `travel` setting, not a pace); the pen's paces (one pen part, its
 `pace` `way` or `ahead`); the voice's rests for every pen (`PenPace.voice_rests`, on one voice, `Manuscript.VOICE_WORD`);
 the pop-up book's rests (its part's `voiced`, read through `FormatWalk`); one camera arc (`PageShot.arc`); one sentence
 end (`Manuscript.SENTENCE_END`); the desk's catalog of things (`data/sets/desk.json`); the game's poses, effects, angles

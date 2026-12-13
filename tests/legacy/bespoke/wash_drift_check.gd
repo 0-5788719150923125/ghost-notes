@@ -54,7 +54,7 @@ func _run() -> void:
 	subs = preload("res://src/show/subtitles.gd").new()
 	add_child(subs)
 	format.format.bind_captions(subs)
-	var script := CardReading.compose([{"kind": "shuffle", "card": 0, "text": "Shuffle the deck."},
+	var script := MarkedScript.of("table").compose([{"kind": "shuffle", "card": 0, "text": "Shuffle the deck."},
 		{"kind": "draw", "card": 1, "text": "One."}, {"kind": "spread", "card": 0, "text": "Done."}])
 	var cards: Array = [{"key": "c0", "name": "Card", "numeral": "0", "reversed": false, "jumper": false,
 		"position": {}, "booklet": {}, "art": ""}]
@@ -146,7 +146,7 @@ func _run() -> void:
 ## The air the pieces lie in: a still one, over a table a meter across with the wash in its middle.
 func _stage() -> Dictionary:
 	var cam := Transform3D(Basis.looking_at(Vector3(0.0, -0.45, -0.6), Vector3.UP), Vector3(0.0, 0.45, 0.55))
-	return {"regions": TableLook.AIR, "camera": cam, "fov": 42.0, "aspect": 16.0 / 9.0,
+	return {"regions": TableLook.places().air, "camera": cam, "fov": 42.0, "aspect": 16.0 / 9.0,
 		"occluders": [AABB(Vector3(-0.5, -0.75, -0.35), Vector3(1.0, 0.75, 0.7))],
 		"wind": Winds.plan({"from": "left", "strength": 0.0, "gusts": 0.0, "every": 60}, 3)}
 
@@ -159,7 +159,7 @@ func _judged() -> Dictionary:
 ## [param sw]; [param base] its height lying on the cloth, [param m] half its size) against the cards
 ## there, counted into [param tot].
 func _judge(sw: Dictionary, pos: PackedVector3Array, s0: int, base: float, m: float, tot: Dictionary) -> void:
-	var half := Vector2(CardPositions.CARD.x, CardPositions.CARD.y) * 0.5
+	var half := Vector2(CardsPart.CARD.x, CardsPart.CARD.y) * 0.5
 	var n := int(sw["cards"])
 	var st := Drifts.CARD_STRIDE
 	var last := (int(sw["frames"]) - 1) * Drifts.SUBSTEPS
@@ -254,7 +254,7 @@ func _control(sw: Dictionary, rest_y: float, m: float) -> Dictionary:
 	moves.sort_custom(func(x: Array, y: Array) -> bool: return float(x[0]) > float(y[0]))
 	# ...and of them, the one with a side the cloth beside it stays clearest of every other card on
 	# (a deck of 78 lies thick: beside the furthest mover there is mostly another card)
-	var half := Vector2(CardPositions.CARD.x, CardPositions.CARD.y) * 0.5
+	var half := Vector2(CardsPart.CARD.x, CardsPart.CARD.y) * 0.5
 	var pick := Vector3i(-1, -1, 1)
 	var most := -1
 	for e: Array in moves.slice(0, 60):

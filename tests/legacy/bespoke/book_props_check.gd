@@ -1,8 +1,8 @@
 extends Node
 
-## book_props_check - the bound book's role on a note's Props card ([BookProps]), its make chosen there and kept among the Format
-## card's rows ([PartRows], the bound book's `makes`), and the cover's words on the make's faces ([BoundBookPart]), on a library
-## of the test's own:
+## book_props_check - the bound book's role on a note's Props card ([BoundBookProps]), its make chosen there and kept among the
+## Format card's rows ([PartRows], the bound book's `makes`), and the cover's words on the make's faces ([BoundBookPart]), on a
+## library of the test's own:
 ##
 ##   tests/run_boot_probe.sh tests/legacy/bespoke/book_props_check.gd 120
 ##
@@ -82,10 +82,10 @@ func _run() -> void:
 func _offered() -> void:
 	var roles := {}
 	for k: Variant in ["book", "comic", "notebook", "popup", "tablet"]:
-		roles[k] = BookProps.role_of(k)
+		roles[k] = BoundBookProps.role_of(k)
 	_ok(roles == {"book": "bound_book", "comic": "bound_book", "notebook": "composition_book", "popup": "bound_book",
 		"tablet": ""}, "every definition with a bound book offers its role, the tablet none (%s)" % str(roles))
-	_ok(BookProps.for_note({"format": "tablet"}) == null, "control: a definition with no bound book hands no section")
+	_ok(BoundBookProps.for_note({"format": "tablet"}) == null, "control: a definition with no bound book hands no section")
 
 
 ## The Format card hands the panel the book's section, and the tablet's hands none.
@@ -93,8 +93,8 @@ func _card() -> void:
 	for k: Variant in ["book", "tablet"]:
 		var panel := FakePanel.new()
 		var card := FormatCard.new({"reading": true, "blocks": {"format": {"use": k}}, "workspace": panel})
-		var books := panel.prop_sections.filter(func(s: Variant) -> bool: return s is BookProps)
-		var rows: Array = (books[0] as BookProps).rows() if books.size() == 1 else []
+		var books := panel.prop_sections.filter(func(s: Variant) -> bool: return s is BoundBookProps)
+		var rows: Array = (books[0] as BoundBookProps).rows() if books.size() == 1 else []
 		if k == "book":
 			_ok(rows.size() == 1 and String((rows[0] as Dictionary)["key"]) == "role:bound_book"
 				and String((rows[0] as Dictionary)["name"]) == "The bound book",
@@ -104,14 +104,14 @@ func _card() -> void:
 			_ok(books.is_empty(), "control: the tablet's Format card hands the Props card no book (%d sections)"
 				% panel.prop_sections.size())
 		for s: Variant in books:
-			(s as BookProps).settle()
+			(s as BoundBookProps).settle()
 		card.free()
 
 
 ## A make chosen from the card, refined, offered on the Dex and put back.
 func _chosen() -> void:
 	var rows := PartRows.for_note({"format": "book"})
-	var sec := BookProps.for_note({"format": "book", "parts_rows": rows})
+	var sec := BoundBookProps.for_note({"format": "book", "parts_rows": rows})
 	var own := PropMakes.own_of("bound_book")
 	var thing: Dictionary = (own["thing"] as Dictionary).duplicate(true)
 	thing["name"] = "old book"
@@ -147,9 +147,9 @@ func _chosen() -> void:
 ## One book make plays the pop-up's open book and its desk's closed books, and a refine through one reaches both.
 func _one_make() -> void:
 	var rows := PartRows.for_note({"format": "popup"})
-	var sec := BookProps.for_note({"format": "popup", "parts_rows": rows})
-	var desk := DeskRows.new(func() -> int: return 7, rows)
-	var alone := DeskRows.new(func() -> int: return 7)
+	var sec := BoundBookProps.for_note({"format": "popup", "parts_rows": rows})
+	var desk := TopRows.new("letter", func() -> int: return 7, rows)
+	var alone := TopRows.new("letter", func() -> int: return 7)
 	var own := PropMakes.own_of("bound_book")
 	var thing: Dictionary = (own["thing"] as Dictionary).duplicate(true)
 	thing["name"] = "green book"
@@ -177,15 +177,15 @@ func _one_make() -> void:
 	var told := sec.refined("role:bound_book", name)
 	var v := String(ThingLibrary.read(name).get("hash", ""))
 	_ok(told.is_empty() and String(sec.make_of().get("v", "")) == v
-		and String((desk.desk_makes().get("books", {}) as Dictionary).get("v", "")) == v,
-		"a refine through the open book is the version the desk's books are chosen at too (%s)" % str(desk.desk_makes()))
+		and String((desk.kept_makes().get("books", {}) as Dictionary).get("v", "")) == v,
+		"a refine through the open book is the version the desk's books are chosen at too (%s)" % str(desk.kept_makes()))
 	_ok(_open_cloth(sec) == "#7a1d1d" and _desk_cloth(desk) == "#7a1d1d",
 		"the refine reaches both: the open book and the desk's books in its red cloth (%s, %s)" % [_open_cloth(sec),
 			_desk_cloth(desk)])
-	_ok(String((alone.desk_makes().get("books", {}) as Dictionary).get("v", "")) != v,
+	_ok(String((alone.kept_makes().get("books", {}) as Dictionary).get("v", "")) != v,
 		"control: a desk on rows of its own keeps the version it was chosen at")
-	var look := DeskLook.of(7, desk.picks())
-	var got := DeskLook.generate({"look": look, "seed": 7}, {})
+	var look := DressedTop.of("desk", 7, desk.picks())
+	var got := DressedTop.generate({"look": look, "seed": 7}, {})
 	var cloth := 0
 	for t: Variant in got["things"]:
 		if String((t as Dictionary)["key"]) == "books":
@@ -210,14 +210,14 @@ func _cloth(mats: Dictionary, color: String) -> Dictionary:
 
 
 ## The open book's cloth as [param sec] chooses its make.
-func _open_cloth(sec: BookProps) -> String:
+func _open_cloth(sec: BoundBookProps) -> String:
 	var sp := PropMakes.spec("bound_book", sec.make_of(), 1)
 	return String(((sp.get("materials", {}) as Dictionary).get("book cloth", {}) as Dictionary).get("color", ""))
 
 
 ## The cloth of the desk's books worn as the make has it (the top book's), "" where none wears it, as [param desk] draws them.
-func _desk_cloth(desk: DeskRows) -> String:
-	for t: Variant in DeskLook.of(7, desk.picks())["things"]:
+func _desk_cloth(desk: TopRows) -> String:
+	for t: Variant in DressedTop.of("desk", 7, desk.picks())["things"]:
 		if String((t as Dictionary)["kind"]) == "books":
 			var m: Dictionary = (t as Dictionary)["materials"]
 			if _uses((t as Dictionary)["thing"], "book cloth") and m.has("book cloth"):
@@ -246,9 +246,9 @@ func _played() -> void:
 	f.begin_session()
 	var bb: Object = f.answerer("the_bound_book")
 	var title_at := func() -> Vector3:
-		return (((bb.get("_faces") as Dictionary)["title"] as Dictionary)["xf"] as Transform3D).origin
+		return ((bb.get("_make") as OpenMake).faces["title"] as OpenMake.Face).xf.origin
 	var titled := func() -> FaceWords:
-		for c in ((((bb.get("_faces") as Dictionary)["title"] as Dictionary)["node"]) as Node).get_children():
+		for c in ((bb.get("_make") as OpenMake).faces["title"] as OpenMake.Face).node.get_children():
 			if c is FaceWords:
 				return c
 		return null
@@ -264,7 +264,7 @@ func _played() -> void:
 			(p as Dictionary)["at"] = [-10.07, 0.0, 4.0]
 	_ok(ThingLibrary.keep(moved, own["materials"], "a book with its title low").is_empty(), "the book titled low is kept")
 	var choice := PropMakes.chosen({"kept": String(ThingLibrary.read("book titled low").get("name", ""))})
-	var was_make: Node = bb.get("_make")
+	var was_make: OpenMake = bb.get("_make")
 	f.take_note({"bound_book": {"makes": {"bound_book": choice}}})
 	bb.call("_land_make")
 	var at: Vector3 = title_at.call()
@@ -295,8 +295,8 @@ func _shown_book() -> void:
 		"versions": [{"file": png, "sig": "", "at": 0}], "current": 0}}}, true)
 	var panel := BookNote.new()
 	panel.doc = {"source": src, "book": "The Feather Book", "author": "A. Writer"}
-	var sec := BookProps.for_note({"format": "book", "workspace": panel, "path": ""})
-	var role := "role:" + BookProps.role_of("book")
+	var sec := BoundBookProps.for_note({"format": "book", "workspace": panel, "path": ""})
+	var role := "role:" + BoundBookProps.role_of("book")
 	var c := sec.cover()
 	_ok(not key.is_empty() and c.get("title") == "The Feather Book" and c.get("author") == "A. Writer" and c.get("subtitle") == ""
 		and c.get("file") == png, "the cover is read from the note: its title, its author and its picture (%s)" % str(c))
@@ -319,7 +319,7 @@ func _shown_book() -> void:
 	var worn := _worn(version.get("node"))
 	_ok("Another Book" in (worn["words"] as Array) and int(worn["plates"]) == 1, "a version of it is shown the same (%s)"
 		% str(worn))
-	var bare := BookProps.for_note({"format": "book"})
+	var bare := BoundBookProps.for_note({"format": "book"})
 	var plain: Dictionary = await bare.model_of(role)
 	var as_written := _worn(plain.get("node"))
 	_ok(bare.cover().is_empty() and "Title" in (as_written["words"] as Array) and int(as_written["plates"]) == 0
@@ -334,9 +334,10 @@ func _shown_book() -> void:
 	var told := String((scene["wears"] as Callable).call(plateless))
 	_ok(told.contains("This make has none") and String((scene["wears"] as Callable).call(plated)).contains("This make has one"),
 		"told of the plate by the version rendered: one with no `cover` face, and one given it")
-	_ok(told.contains("Another Book") and told.contains("`cover`") and told.contains("PLATE") and scene.get("views") is Callable
+	_ok(told.contains("Another Book") and told.contains("`cover`") and not told.contains("{{") and told.contains("PLATE")
+		and scene.get("views") is Callable
 		and not String(scene.get("needs", "")).is_empty() and scene.get("lacks") is Callable and not scene.has("place"),
-		"a refine of the book is told what the show lays on it and shown it dressed, and places nothing (%s)" % told.left(120))
+		"a refine of the book is told what the show lays on it and shown it dressed, and places nothing (%s)" % told)
 	_ok(String((bare.scene_of(role)["wears"] as Callable).call(make)).is_empty() and sec.scene_of("no such row").is_empty(),
 		"control: a section with no note tells a refine nothing of a cover")
 	for g: Dictionary in [got, version, plain]:

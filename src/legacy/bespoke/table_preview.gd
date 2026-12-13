@@ -262,7 +262,7 @@ class Tags:
 
 ## One effect in motion: the effect named [param name] in [param raw]'s `effects`, on the episode's
 ## table, photographed four times - a burst a moment after the thing it marks happens (a card leaping
-## from the deck, one held up and twirled, one laid down...: [constant TableLook.MOMENTS], staged
+## from the deck, one held up and twirled, one laid down...: [member NamedPlaces.moments], staged
 ## here as the table stages them), fog or motes a few seconds apart, so their roll and their wander
 ## show. A sheet of four, `{image, frames: [seconds after]}`; `error` when it cannot be shown.
 func watch(raw: Dictionary, name: String) -> Dictionary:
@@ -768,32 +768,32 @@ func _air_at(t: float) -> void:
 func _staged(on: String) -> Dictionary:
 	var m := _format
 	var c := _cards_part
-	var consts := (c.get_script() as Script).get_script_constant_map()
+	c.dealing()
 	var t0 := AIR_AT
 	var card: Array = []
 	var moments: Array = []
 	match on:
 		"shuffle":
-			c._cur_base = m._plan.mid
+			c.dealing().pile.base = m._plan.mid
 			moments.append({"t": t0, "dur": 0.5, "from": "point",
 				"path": [[t0, Transform3D(Basis.IDENTITY, (m._plan.mid as Vector3) + Vector3(0.0, 0.03, 0.0))]]})
 		"jumper":
 			# a card springing off the deck in the middle and flying to land, as a jumper does
-			c._cur_base = m._plan.mid
-			var fly: Vector2 = consts.get("JUMP_FLY", Vector2(1.15, 2.25))
+			c.dealing().pile.base = m._plan.mid
+			var fly: Array = c.dealt.row["flown"]["fly"]
 			var path: Array = []
 			for i in 9:
-				var u := lerpf(fly.x, fly.y, float(i) / 8.0)
-				path.append([t0 + (u - fly.x), c._card_poses._jump_xf(0, u, Transform3D.IDENTITY)])
+				path.append([t0 + (float(fly[1]) - float(fly[0])) * float(i) / 8.0,
+					c.dealt.flying(0, float(i) / 8.0)])
 			card = path
-			moments.append({"t": t0, "dur": fly.y - fly.x, "from": "card", "path": path})
+			moments.append({"t": t0, "dur": float(fly[1]) - float(fly[0]), "from": "card", "path": path})
 		"reveal":
-			var xf: Transform3D = c._card_poses._present_xf(0, t0)
+			var xf: Transform3D = c.dealt.held(0, t0)
 			card = [[t0, xf]]
 			moments.append({"t": t0, "dur": 0.3, "from": "card", "path": card})
 		"pirouette":
 			# a card held up and twirled round three times, winding down as a hand's flourish does
-			var held: Transform3D = c._card_poses._present_xf(0, t0)
+			var held: Transform3D = c.dealt.held(0, t0)
 			var up: Vector3 = (m._plan.cam_base as Transform3D).basis.y
 			var path: Array = []
 			for i in 17:
@@ -803,11 +803,12 @@ func _staged(on: String) -> Dictionary:
 			card = path
 			moments.append({"t": t0, "dur": 1.8, "from": "card", "path": path})
 		"lay":
-			card = [[t0, c._slot_xf(0)]]
-			moments.append({"t": t0, "dur": 0.2, "from": "card", "path": card})
+			if not c.dealt.things.is_empty():
+				card = [[t0, c.dealt.things[0].lies(CardsPart.CARD_T)]]
+				moments.append({"t": t0, "dur": 0.2, "from": "card", "path": card})
 		"close":
 			for k in (c._cards as Array).size():
-				moments.append({"t": t0, "dur": 0.8, "from": "card", "path": [[t0, c._slot_xf(k)]]})
+				moments.append({"t": t0, "dur": 0.8, "from": "card", "path": [[t0, c.dealt.things[k].lies(CardsPart.CARD_T)]]})
 	return {"moments": moments, "card": card}
 
 
@@ -818,9 +819,9 @@ func _pose_moment(on: String, moment: Dictionary, t: float) -> void:
 	var m := _cards_part
 	_pose_spread()
 	if on == "shuffle" or on == "jumper":
-		m._cur_base = m._plan.mid
+		m.dealing().pile.base = m._plan.mid
 		for i in (m._deck as Array).size():
-			(m._deck[i] as MeshInstance3D).transform = m._rest_xf(i)
+			(m._deck[i] as MeshInstance3D).transform = m.dealt.pile.rest(i)
 		for k in (m._cards as Array).size():
 			(m._cards[k] as MeshInstance3D).visible = false
 	var card: Array = moment.get("card", [])
@@ -977,9 +978,9 @@ func _pose_spread(light_at := -1.0) -> void:
 	var m := _format
 	var c := _cards_part
 	var card_t := float((c.get_script() as Script).get_script_constant_map().get("CARD_T", 0.0007))
-	c._cur_base = m._plan.deck_base
+	c.dealing().pile.base = m._plan.deck_base
 	for i in (c._deck as Array).size():
-		(c._deck[i] as MeshInstance3D).transform = c._rest_xf(i)
+		(c._deck[i] as MeshInstance3D).transform = c.dealt.pile.rest(i)
 	for k in (c._cards as Array).size():
 		var s: Dictionary = m._plan.slots[k]
 		var card: MeshInstance3D = c._cards[k]
@@ -1049,7 +1050,7 @@ func _placed(spec: Dictionary) -> Dictionary:
 			entry["why"] = String(th.get("why", ""))
 			entry["foot"] = bb.size * 100.0
 			entry["height"] = (th["box"] as AABB).end.y * 100.0
-			entry["room"] = TableLook.headroom_at(cam, fov, Vector2(node.position.x, node.position.z)) * 100.0
+			entry["room"] = TopView.headroom_at(cam, fov, Vector2(node.position.x, node.position.z)) * 100.0
 			entry["shown"] = rect.intersection(Rect2(0.0, 0.0, 1.0, 1.0)).get_area() / maxf(rect.get_area(), 1e-9)
 			# ...and, out of the shot, what it still gives the picture
 			if float(entry["shown"]) < ShotReach.OUT:

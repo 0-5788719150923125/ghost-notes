@@ -326,7 +326,7 @@ func _bottom() -> float:
 	return PAGE.y - MARGIN_BOTTOM
 
 
-## The rules the page is drawn with (`rule`, `header`, `last`, `margin`, in page pixels), empty where it writes on none: print.
+## The lines printed on its page ([RuledPaper]'s row), empty where it writes on none: print.
 func ruling() -> Dictionary:
 	return {}
 

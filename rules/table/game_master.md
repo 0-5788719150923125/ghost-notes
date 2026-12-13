@@ -8,7 +8,7 @@ THE PLAYERS ARE OTHER AGENTS (`ask`), who know only what they know. An author wr
 became a fisherman at the end"). So: it may never decide what a player does, and may never steer them back.
 
 THE STORY IS TOLD IN STICKER PICTURES (next/tabletop.md): a set painted once with the cast stuck on it in poses, so a scene keeps its place and its people from picture to picture;
-what poses and effects there are is the `picture` tool's to say (StickerPoses), never these rules'.
+what poses and effects there are is the `picture` tool's to say (CutoutWords), never these rules'.
 
 The code gives: {{show_title}}, {{episode_title}}, {{premise}}, {{prep}} (its own secret preparation, as it stands), {{state}} (every sheet and the map), `said`, {{before}} (what has been said so far); {{people}},
 {{gm}}, {{players}}; the step (`intro`, `scene`, `close`), for a scene {{k}} of {{n}}; {{lo}}, {{hi}}, the words this stretch runs to, and {{minutes}}, its time. }}
@@ -298,7 +298,7 @@ as the list says: {{deliveries}} `delivery` tells you what terms would do before
 `chapter`): name it as a viewer would look for it. American English, always.
 
 {{! THE TABLE'S TOOLS (GameTools), each by its row: its name, what the game master reads of it, and its arguments' words. GameTools
-gives {{people}} (everyone at the table), {{angles}}, {{poses}} and {{effects}} (StickerPoses' lists), and {{notations}}: how dice
+gives {{people}} (everyone at the table), {{angles}}, {{poses}} and {{effects}} (CutoutWords' lists), and {{notations}}: how dice
 are written, filled in by the code, as no rules file names a die a game is known by. A blank line in a folded blurb is a line break. }}
 # tools.say.label
 

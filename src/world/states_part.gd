@@ -393,9 +393,9 @@ static func mark_state(c: ScriptWalk, _blk: Dictionary, verb: String, arg: Strin
 	c.act(at, {"kind": verb, "said": said, "role": s.role, "keeps": bool(row.get("keeps", false))}, pause, pause)
 
 
-## The spare things a read script [param parsed] works, which cannot be taken off ([method ScriptWalk.gather]): each role a
+## The spare things a read script [param parsed] works, which cannot be taken off ([method ScriptWalk.works_of]): each role a
 ## state that `keeps` is acted on.
-static func works(parsed: Dictionary) -> Dictionary:
+static func works(_settings: Dictionary, parsed: Dictionary) -> Dictionary:
 	var out := {}
 	for a: Variant in parsed.get("actions", []):
 		if bool((a as Dictionary).get("keeps", false)):

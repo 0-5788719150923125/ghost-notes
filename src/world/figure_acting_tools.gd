@@ -9,7 +9,7 @@ class_name FigureActingTools
 
 const RULES := "figures/animator"
 const TOOLS := {
-	"render": {"args": {"seed": {"type": "integer"}, "side": {"type": "string"}, "words": {"type": "string"}},
+	"render": {"args": {"seed": {"type": "whole"}, "side": {"type": "string"}, "words": {"type": "string"}},
 		"writes": "nothing", "by": "_render"},
 }
 

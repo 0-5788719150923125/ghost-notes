@@ -56,6 +56,37 @@ static func of(pile: Array, name: String) -> Dictionary:
 	return {"thing": {"name": name, "parts": parts}, "materials": mats} if not parts.is_empty() else {}
 
 
+## Make [param thing] with its [param materials] (as written) laid closed, once for each of [param books], the biggest at the
+## bottom: `{things, materials}`, the pile one thing. It folds by [param row] ([Folded]); each book is `long` (centimeters deep),
+## its `pages` so much thicker than the make's, its cloth (the material of kind `fabric`) `cloth`, `turn`ed (degrees) and
+## `shift`ed (`[x, z]`, centimeters) on the one under it, and its [param faces] say what it says of them (`title`, `author`).
+## Where the pile would stand over [param most] centimeters its pages are thinned. [param kept]: worn as it is on the top one,
+## those under it in cloths of their own. A make that does not fold lies as it is.
+static func shut(thing: Dictionary, materials: Dictionary, row: Dictionary, faces: Array, books: Array, most: float, kept: bool) \
+		-> Dictionary:
+	var hb := Folded.high(thing, row)
+	var deep := Folded.depth(thing, row)
+	if deep <= 0.0:
+		return {"things": [thing], "materials": materials}
+	var sorted := books.duplicate()
+	sorted.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["long"]) > float(b["long"]))
+	var boards := 0.0
+	var blocks := 0.0
+	for b: Dictionary in sorted:
+		boards += float(b["long"]) / deep * hb.x
+		blocks += float(b["long"]) / deep * hb.y * float(b["pages"])
+	var thin := maxf(0.3, (most - boards) / blocks) if boards + blocks > most and blocks > 0.0 else 1.0
+	var pile: Array = []
+	for b: Dictionary in sorted:
+		var pages := float(b["pages"]) * thin
+		var worn: Dictionary = {} if kept and pile.size() == sorted.size() - 1 else {"fabric": b["cloth"]}
+		pile.append({"thing": Folded.shut(FaceWords.worded(thing, b, faces + ["subtitle"]), row, pages), "materials": materials,
+			"high": hb.x + hb.y * pages, "scale": float(b["long"]) / deep, "turn": b["turn"],
+			"shift": Vector2(float(b["shift"][0]), float(b["shift"][1])), "wears": worn})
+	var got := of(pile, String(thing.get("name", "a book")))
+	return {"things": [got["thing"]], "materials": got["materials"]}
+
+
 ## How many shaped parts [param thing] (as written) and its groups hold.
 static func parts_in(thing: Dictionary) -> int:
 	var n := 0

@@ -150,7 +150,7 @@ func _run() -> void:
 				words.append("slowly" if k % 7 else "and then, slowly")
 			text = " ".join(words) + "."
 		passages.append({"kind": m["kind"], "card": m.get("card", 0), "text": text})
-	var script := CardReading.compose(passages)
+	var script := MarkedScript.of("table").compose(passages)
 	var stage := SubViewport.new()
 	stage.size = Vector2i(W, H)
 	stage.own_world_3d = true
@@ -162,7 +162,7 @@ func _run() -> void:
 	Director.attach(stage, format)
 	Director.hold(true)
 	var subs: Subtitles = preload("res://src/show/subtitles.gd").new()
-	subs.words = preload("res://tests/legacy/bespoke/table_look_probe.gd").timeline(CardReading.parse(script), WORD,
+	subs.words = preload("res://tests/legacy/bespoke/table_look_probe.gd").timeline(MarkedScript.of("table").parse(script), WORD,
 		Director.intro_hold)
 	subs.document = {"source": script, "title": "Paint Look",
 		"table": {"show": "paint-look", "seed": 731905, "dir": DIR, "plan": plan, "cards": cards}}

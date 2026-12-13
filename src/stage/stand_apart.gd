@@ -1,7 +1,7 @@
 extends RefCounted
 class_name StandApart
 
-## StandApart - where a page's cast stands at an angle that stands it a frame apart ([StickerBook], an angle's `apart`), so each
+## StandApart - where a page's cast stands at an angle that stands it a frame apart ([CutoutBook], an angle's `apart`), so each
 ## is alone in a single: left to right across the painting, evenly, all at the middle depth, their middles at least one frame's
 ## width apart where the painting is wide enough. With more than can stand so (more than three, on most paintings) they are
 ## spread evenly across it and overlap.

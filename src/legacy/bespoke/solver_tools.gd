@@ -51,7 +51,7 @@ const TOOLS := {
 	"run": {"args": {"code": {"type": "string"}, "seconds": {"type": "number"}}, "required": ["code"], "writes": "episode",
 		"by": "_run_program", "when": "_runnable"},
 	"submit_result": {"tool": "submit", "args": {"result": {"type": "string"}, "runs": {"type": "array",
-			"items": {"type": "integer"}}}, "required": ["result", "runs"],
+			"items": {"type": "whole"}}}, "required": ["result", "runs"],
 		"writes": "job", "by": "_hand_in_result", "when": "_computing"},
 	"submit_proof": {"tool": "submit", "args": {"code": {"type": "string"}}, "required": ["code"], "writes": "job",
 		"by": "_hand_in_proof", "when": "_proving"},

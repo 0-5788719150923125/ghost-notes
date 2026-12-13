@@ -18,8 +18,8 @@ const SPECK := 0.02
 ## [param words] (lines apart by a new line) in [param font] at [param px] pixels, its curves cut every [param fine] pixels:
 ## `{fill, rings}` - every three points of `fill` a triangle, wound clockwise (a front, seen from +z); each of `rings` an
 ## outline, a letter's own counterclockwise and a hole's clockwise. In pixels, y up, round the middle of the whole - or, [param
-## left], every line from x 0.
-static func of(words: String, font: Font, px: int, fine: float, left := false) -> Dictionary:
+## left], every line from x 0. The lines stand [param apart] line heights from each other.
+static func of(words: String, font: Font, px: int, fine: float, left := false, apart := 1.0) -> Dictionary:
 	var ts := TextServerManager.get_primary_interface()
 	var fill := PackedVector2Array()
 	var rings: Array[PackedVector2Array] = []
@@ -29,7 +29,7 @@ static func of(words: String, font: Font, px: int, fine: float, left := false) -
 		var line := TextLine.new()
 		line.add_string(row, font, px)
 		rows.append(line)
-		tall += line.get_size().y
+		tall += line.get_size().y * (1.0 if rows.size() == 1 else apart)
 	var cut := {}     # a letter met before: font, size and glyph -> its shapes
 	var y := tall * 0.5
 	for line in rows:
@@ -48,7 +48,7 @@ static func of(words: String, font: Font, px: int, fine: float, left := false) -
 					for ring: PackedVector2Array in (cut[key] as Dictionary)["rings"]:
 						rings.append(to * ring)
 				at.x += float(g["advance"])
-		y -= line.get_size().y
+		y -= line.get_size().y * apart
 	return {"fill": fill, "rings": rings}
 
 

@@ -14,6 +14,7 @@ extends "res://tests/unit_ok_case.gd"
 ##
 ##   a unit of tests/world/world_units_check.gd (`-- --only=growth_unit`)
 
+const Desk := preload("res://tests/legacy/bespoke/dispatch_kit.gd")
 const FIXTURE := "res://tests/fixtures/layouts/ivy_wall.json"
 const WINDOW := Rect2(0.9, 0.8, 1.2, 0.9)
 const FEET := [Rect2(-0.3, -0.35, 0.6, 0.3), Rect2(0.6, -0.2, 0.3, 0.3)]
@@ -83,7 +84,7 @@ func _roots() -> void:
 	var row: Dictionary = Layout.recipe("dispatch")["roots"]
 	var said := Growth.problems(row, PackedStringArray(["ceiling", "half", "w", "d", "y", "far", "near"]))
 	_ok(said.is_empty(), "the Dispatch roots row has nothing wrong with it %s" % str(said))
-	var g := DispatchSet.roots(FEET, [])
+	var g := Desk.roots(FEET, [])
 	g.grow(2)
 	var systems := {}
 	for run: Dictionary in g.runs:

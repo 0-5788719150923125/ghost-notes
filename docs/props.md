@@ -100,7 +100,7 @@ A role's own make is a prop shipped with the app (`own`, a `.prop.json` in data/
 
 Source: [src/world/prop_makes.gd](../src/world/prop_makes.gd)
 
-`PropMakes.ROLES` in [src/world/prop_makes.gd](../src/world/prop_makes.gd), 50 rows.
+`PropMakes.ROLES` in [src/world/prop_makes.gd](../src/world/prop_makes.gd), 52 rows.
 
 | Role | What it does | Its own | Faces | Feeds | Height (cm) |
 | --- | --- | --- | --- | --- | --- |
@@ -133,6 +133,8 @@ Source: [src/world/prop_makes.gd](../src/world/prop_makes.gd)
 | `feed` The security monitor | The little monitor the security cameras' pictures play on. | data/props/security_monitor.prop.json | `screen` | `glow` how brightly its picture lights the desk | 12 - 35 |
 | `satellite` The satellite's monitor | The flat monitor on its arm, the view straight down from orbit on it. | data/props/flat_monitor.prop.json | `screen` | `glow` how brightly its picture lights the desk | 12 - 35 |
 | `monitor_arm` The monitor's arm | The jointed arm the flat monitor is held on, clamped to the desk's back edge. | data/props/monitor_arm.prop.json |  | `collar` how high its collar stands on the post (cm); `swivel` how far it is turned about the post (degrees); `upper` how far its first beam is raised; `twist` how far the second beam leans over to a side; `fore` how far it folds at the elbow; `pan` how far its plate is turned to a side; `tilt` how far its plate is tipped up | 20 - 60 |
+| `patch_panel` The patch panel | A low box the cords along a desk's back are plugged into. | data/props/patch_panel.prop.json |  |  | 3 - 12 |
+| `office_chair` The chair | The empty chair the viewer sits in, seen only from behind it. | data/props/office_chair.prop.json |  |  | 80 - 130 |
 | `tv` The television | The small television: a live picture of the desk, a clip, static. | data/props/tv.prop.json | `screen` | `glow` how brightly its picture lights the desk | 20 - 58 |
 | `tv_stand` The television's stand | What the television stands on, high enough to be seen over the radar. | data/props/tv_stand.prop.json |  |  | 15 - 35 |
 | `lamp` The lamp | The desk lamp, its light on the keyboard, switched off by the script's lamp. | data/props/lamp.prop.json |  | `lit` how much of its light is on, 0 to 1 | 30 - 60 |

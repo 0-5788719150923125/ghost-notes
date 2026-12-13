@@ -18,7 +18,7 @@ const GUESS_FROM := 10.0
 
 
 ## When each of [param work]'s acts runs, from the reading's placed schedule [param sched] (`[{a, t0, s}]`, [method
-## ReadingFollower.place]), its walk [param parse] ([method CardReading.parse]) and when each spoken word
+## ReadingFollower.place]), its walk [param parse] ([method MarkedScript.parse]) and when each spoken word
 ## was said ([param said0], [param said1] - [constant ReadingFollower.NO_TIME] where not yet; [param est],
 ## each word's estimated time from the top, gives the pace of what is not yet heard). [param now]: what
 ## has begun by then never moves.
@@ -77,7 +77,7 @@ func place(work: Work, sched: Array, parse: Dictionary, said0: PackedFloat32Arra
 		if not e.is_empty():
 			b0 = float(e["t0"]) + float(a["dur"]) * float(e["s"])
 		var b1 := float(w1.call(si1 - 1)) if si1 > si0 else b0 + 2.0
-		# ...and its last silence is its own ([CardReading], a quiet its words end on): the work goes on through it
+		# ...and its last silence is its own ([MarkedScript], a quiet its words end on): the work goes on through it
 		b1 += float(a.get("tail", 0.0))
 		spans[beat] = Vector2(b0, maxf(b1, b0 + 1.0))
 	# Each cue as the act it starts ([method resolve_cues]): an act's own name, or a painted layer's

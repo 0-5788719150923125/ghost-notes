@@ -1,0 +1,10 @@
+{"label": "Cards dealt at a table",
+	"blurb": "Cards off a squared deck or out of their box: drawn, turned and held up beside their booklet page, dealt, swept out in a run, laid in the spread and turned there; one may fly out of the shuffle on its own.",
+	"holds": "card", "moves": "table",
+	"drawn": {"finds": 0.45, "off": 1.0, "over": 1.9, "up": 2.8, "beside": [2.6, 3.4]}, "dealt": 1.9,
+	"swept": {"secs": 1.45, "flat": 0.25},
+	"flown": {"mixed": 2.4, "fly": [1.15, 2.25], "rests": 3.3, "up": 4.3, "beside": [4.2, 5.0]},
+	"shown": {"slid": 0.45, "up": 1.1, "beside": [0.9, 1.6]},
+	"laid": {"secs": 1.7, "moves": [0.15, 1.45]},
+	"turned": {"secs": 0.8, "over_secs": 1.1},
+	"pile": {"secs": 0.85, "aside": 0.45}}

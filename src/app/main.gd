@@ -89,7 +89,8 @@ var _clock_frames := 0
 ## desktop - stops itself rather than record stills. `--fault-file` is where it tells the exporter why.
 var _draw_watch := RenderWatch.new()
 var _fault_file := ""
-var _render_audit: RenderAudit = null     # an export render audits what it records ([RenderAudit], the render's `--audit-file`)
+# an audit run's, which records nothing ([RenderAudit], `--audit-run`); null in an export
+var _render_audit: RenderAudit = null
 
 func _ready() -> void:
 	#window-close runs _shutdown (see _notification): the WM close button must run our teardown
@@ -257,10 +258,10 @@ func _ready() -> void:
 				_render_audit.finish()
 			get_tree().quit())
 		_begin_session()
-		_render_audit = RenderAudit.new(_format, _arg_value(args, "--audit-file"), func() -> float: return Spectrum.current.time)
-		_render_audit.length = Spectrum.song_length()
-		_render_audit.steady = _audit_run
-		_render_audit.watch(self if _audit_run else null)
+		if _audit_run:
+			_render_audit = RenderAudit.new(_format, _arg_value(args, "--audit-file"), func() -> float: return Spectrum.current.time)
+			_render_audit.length = Spectrum.song_length()
+			_render_audit.watch(self)
 		#`--from <seconds>`: render only a stretch from there (Stitch puts it back into the earlier export)
 		var from := float(_arg_value(args, "--from")) if not _arg_value(args, "--from").is_empty() else 0.0
 		if from > 0.0 and Spectrum.has_audio():

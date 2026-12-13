@@ -213,8 +213,8 @@ func _initialize() -> void:
 	_ok(String(Format.part_settings("study", "book_pages").get("layout", "")) == "columns", "...its pages typeset in columns")
 	_check_attention(t)
 	_check_aside_end()
-	_ok(Format.part_settings("study", "book_desk").has("page_m") and String(Format.part_settings("study", "set")["generator"])
-		== "desk",
+	_ok(Format.part_settings("study", "laid_book").has("page_m") and String(Format.part_settings("study", "set")["generator"])
+		== "dressed_top",
 		"...its book lies on the desk a set generates")
 	var offers := SetPart.adds_of("study")
 	_ok(offers.size() == 1 and bool((offers[0] as Dictionary)["many"]) and bool((offers[0] as Dictionary)["expected"])

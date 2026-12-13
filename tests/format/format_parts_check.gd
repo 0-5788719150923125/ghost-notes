@@ -229,17 +229,14 @@ func _books() -> void:
 			_ok(w.is_empty() and made.part(WorldPart) == null and cam == null,
 				"control: Full frame names no world part and sees through no eye of one")
 		else:
-			# (what sees it: the part that holds the eye - the book's, as it lies ([OpenBook]), the tablet's)
-			var eye: Variant = null
-			var world: Variant = null
+			# (what sees it: the part that holds the eye - a book's, as it lies ([OpenBook]) - or the format's own)
+			var eye: Variant = cam
+			var world: Variant = made.world_root
 			for p in made.parts:
 				var b: Variant = p.get("book")
 				if b is OpenBook:
 					eye = (b as OpenBook).cam
 					world = (b as OpenBook).root3
-				elif p.get("_cam") != null:
-					eye = p.get("_cam")
-					world = p.get("_root3")
 			_ok(cam != null and cam.current and cam == eye and is_equal_approx(cam.fov, float(w["fov"]))
 				and is_equal_approx(cam.near, float(w["near"])) and world == made.world_root,
 				"%s sees through its definition's world: its eye current at lens %s and nearest %s"
@@ -266,19 +263,19 @@ func _books() -> void:
 			var by := _beside(bk.book.spread_bare, bk)
 			var drawn := _beside(pd.drawing.glyph_xform if k == "notebook" else pd.drawing.draw_paper, pd)
 			var want := {"book": [null, null], "comic": [null, null], "notebook": [null, made.part_by("book_hand")],
-				"popup": [made.part(PopupPart), made.part(PopupPart)]}
+				"popup": [made.part(SpreadLayersPart), made.part(SpreadLayersPart)]}
 			_ok([by, drawn] == want[k] and (k == "book" or k == "comic" or drawn != null),
 				"%s's book takes the answers of the part beside it (a bare spread %s, the page %s)" % [k, by, drawn])
 			# ...and is seen by its own camera part, which a book in another hand tells where to look: the pop-up book's wide view
 			# stands above the book looking down on it, asked as its desk is dressed (the novel has no desk to dress: the control)
 			_ok(made.part(BookFramingPart) != null and made.part(PageCameraPart) != null,
 				"%s's book has no framing part or no page camera beside it" % k)
-			var pp := made.part(PopupPart) as PopupPart
+			var top := made.part_by("top") as TopPart
 			var wide: Variant = null
-			if pp != null:
-				pp._desk.look = {"mood": "lamplight"}
-				wide = pp.environment_inputs().get("camera")
-				pp._desk.look = {}
+			if top != null:
+				top._top.look = {"of": "desk", "mood": "lamplight"}
+				wide = top.environment_inputs().get("camera")
+				top._top.look = {}
 			var down := wide is Transform3D and (wide as Transform3D).basis.z.y > 0.1
 			_ok(down == (k == "popup"), "%s's wide view as its desk is dressed: %s" % [k, str(wide)])
 		made.release()

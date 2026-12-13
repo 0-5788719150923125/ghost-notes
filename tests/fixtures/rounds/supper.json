@@ -1,0 +1,4 @@
+{"label": "Supper", "blurb": "A round table laid for supper, a quilted cloth in its middle.",
+	"middle": [0.1, 0.0], "top": [1.5, 1.5], "board": [0.6, 0.6], "round": 2.0, "sides": [60.0, 120.0],
+	"home": [0.55, 0.55], "reach": [0.8, 0.8], "aim": [0.2, 0.2], "spread": 4.0, "up": [0.2, 0.3], "tries": 3,
+	"figure": {"share": 0.5, "wide": [0.01, 0.1], "tall": 2.0}}

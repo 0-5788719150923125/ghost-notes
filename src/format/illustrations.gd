@@ -661,7 +661,7 @@ static func placement_guide(placement: String) -> String:
 
 ## A pop-up's placement ([method Manuscript.blocks]): painted on flat magenta, then cut out of it.
 const POPUP := "popup"
-## A picture a pop-up book prints across a spread behind its pop-ups ([method PopupPart.pictures_in]).
+## A picture a pop-up book prints across a spread behind its pop-ups ([method SpreadLayersPart.pictures_in]).
 const SPREAD := "spread"
 ## A book's front cover (`<!-- image (cover): -->`, [BookLayout.cover]): set whole between its title and its author.
 const COVER := "cover"

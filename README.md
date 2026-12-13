@@ -37,13 +37,13 @@ Ghost Notes is built from registries. Each page below is generated from one, lis
 - [Export and upload](docs/export.md) (2 places to upload) - a show rendered to video in the background, its sound and picture checked, then sent to YouTube or TikTok with a title, a description, tags and a thumbnail.
 - [Filters](docs/filters.md) (9 filters, 3 tonemappers) - the post-process over the whole picture, and the tonemappers a 3D set's light is shown through.
 - [Forces](docs/forces.md) (8 forces) - the physics primitives particles compose.
-- [Format parts](docs/parts.md) (59 parts) - what a format's definition is made of, by key, and each part's settings.
+- [Format parts](docs/parts.md) (65 parts) - what a format's definition is made of, by key, and each part's settings.
 - [Formats](docs/formats.md) (15 formats) - what a note is shown in.
 - [Layers](docs/layers.md) (23 layers) - the visual components scenes compose - weather, skies, atmosphere.
 - [Making things](docs/making.md) (14 building steps, 7 finishes, 9 ways a tool lays paint, 6 brushes) - what hands can do to the things on a table: build one of many parts, paint its surface, dress a brush, lay out, pile and sort a group.
 - [Masking](docs/masking.md) (21 effects) - the video effects editor: its model, its effects and its headless tools.
 - [Pipeline](docs/pipeline.md) (9 states, 5 kinds of reference) - everything agents and tools make for a note, one list: each step kept with the versions before it, gone stale when what it was made from changes, locked, edited or made again - and the references a whole show is kept on model by.
-- [Props and the library](docs/props.md) (23 shapes, 18 materials, 50 roles) - the library of props and voices, the Dex, the Props card, roles any make can play, refining a prop into versions, and what every prop is made of.
+- [Props and the library](docs/props.md) (23 shapes, 18 materials, 52 roles) - the library of props and voices, the Dex, the Props card, roles any make can play, refining a prop into versions, and what every prop is made of.
 - [Scene catalog](docs/scenes.md) (71 entries) - the visualizer scenes in the rotation, each from its own doc comment.
 - [Sound](docs/sound.md) (40 instruments, 8 parts, 62 patterns, 19 progressions, 9 scales) - what a note is timed by and heard with: a song from a file, or one composed for the note from its choices and its seed, every instrument synthesized and the note's words sung - and the one mixer all of it plays through.
 - [Stage](docs/stage.md) (5 actors, 36 verbs) - what a storyboard's `stage` entries are made of.

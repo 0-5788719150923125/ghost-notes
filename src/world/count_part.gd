@@ -65,7 +65,7 @@ func count_at(t: float) -> int:
 ## while the last word is not heard yet only `ahead` past the last word that is (the plan is made again as words come). A mid-way
 ## start's acts before it count from where they fall on the reading (the spine's `on_reading`), never from the far past they are
 ## placed in.
-func count_planned() -> void:
+func looked() -> void:
 	var w := format.words_followed()
 	var f: ReadingFollower = w.get("follower")
 	var last := spine_st.word_t1(int(w.get("spoken_n", 0)) - 1) if spine_st != null else INF
@@ -182,3 +182,13 @@ static func walked(c: ScriptWalk) -> void:
 			if absi(off) > int(told["off"]):
 				c.warnings.append("%s: %s is said about %s on it (%+d, by a steady voice)"
 					% [told["role"], counts.text(said), counts.text(now), off])
+
+
+## What a script has the set build only for it ([method ScriptWalk.wants_of]): its thing, where an act sets it to a number or the
+## note's own block names it.
+static func wants(told: Dictionary, parsed: Dictionary, block: Dictionary) -> Dictionary:
+	var role := String(told.get("role", FIELDS["role"]["default"]))
+	var reads := String(told.get("reads", FIELDS["reads"]["default"]))
+	if block.has(role) or (parsed.get("actions", []) as Array).any(func(a: Dictionary) -> bool: return int(a.get(reads, -1)) >= 0):
+		return {role: true}
+	return {}

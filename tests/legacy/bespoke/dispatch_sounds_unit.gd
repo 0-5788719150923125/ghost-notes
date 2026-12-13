@@ -44,8 +44,8 @@ class Plan extends RefCounted:
 
 func _init() -> void:
 	# jet
-	var waits := float(DispatchScript.SOUNDS["jet"]["secs"])
-	var span := waits + float(DispatchScript.SOUNDS["jet"]["tail"])
+	var waits := float(Synth.marked("dispatch")["jet"]["secs"])
+	var span := waits + float(Synth.marked("dispatch")["jet"]["tail"])
 	var early := SynthKinds.doppler_pitch(Synth.sound("dispatch", "jet"), 0.5)
 	var late := SynthKinds.doppler_pitch(Synth.sound("dispatch", "jet"), waits - 0.5)
 	var falls := true
@@ -157,12 +157,14 @@ func _init() -> void:
 	var desk: Array = []
 	var k := 0.2
 	for what: Variant in ["flip", "snap", "lay", "key", "space", "ping", "echo", "toggle", "thud", "crt", "click", "detent",
+		"leaf",
 		"lamp"]:
 		desk.append({"t": k, "what": what, "at": Vector3(0.3, 0.76, 0.0)})
 		k += 0.35
-	desk.append({"t": k, "t1": k + 2.6, "kind": "ringback", "cycle": PhonesPart.RING_CYCLE, "on": PhonesPart.RING_ON})
+	desk.append({"t": k, "t1": k + 2.6, "kind": "ringback", "cycle": Handset.of("flip_phone").far_cycle,
+		"on": Handset.of("flip_phone").far_on})
 	desk.append({"t": k + 3.0, "t1": k + 5.8, "kind": "buzz", "pattern": "ring", "ears": Vector2(0.8, 0.6),
-		"cycle": PhonesPart.BUZZ_ON + PhonesPart.BUZZ_OFF, "on": PhonesPart.BUZZ_ON})
+		"cycle": Handset.of("flip_phone").ring_on + Handset.of("flip_phone").ring_off, "on": Handset.of("flip_phone").ring_on})
 	desk.append({"t": k + 6.0, "t1": k + 8.5, "kind": "print", "lines": 4, "ears": Vector2(0.9, 0.4),
 		"lead": 0.5, "line": 0.42, "feed": 0.8})
 	desk.append({"t": k + 8.6, "t1": k + 8.6 + BELL_LEN, "kind": "bell", "ears": Vector2(0.7071, 0.7071)})
@@ -175,6 +177,13 @@ func _init() -> void:
 		"the bell is one short beep, heard over the hiss and gone when it ends (%.4f, then %.4f)" % [ringing, after_bell])
 	_ok(_peak(heard) < PEAK_MOST * 1.6 and _rms(heard, 0.1, k + 9.0) > _rms(quiet, 0.5, 4.5) * 1.5,
 		"the desk's sounds are heard, and subdued (peak %.3f)" % _peak(heard))
+	# the clock's card is heard from across the desk: more of it than a keystroke, less than a phone snapped shut (the control: a
+	# knob's detent, under a keystroke)
+	var one := {}
+	for what: String in ["leaf", "key", "snap", "detent"]:
+		one[what] = _rms(_render([{"t": 0.5, "what": what, "at": Vector3(0.9, 0.9, -0.6)}], 0.7), 0.49, 0.55)
+	_ok(one["leaf"] > one["key"] * 1.5 and one["leaf"] < one["snap"] * 1.3 and one["detent"] < one["key"],
+		"a flip clock's card is heard turning over (%s)" % [one])
 	# a pure function of the schedule
 	var again := _render(desk, k + 9.0)
 	var same := again.size() == heard.size()

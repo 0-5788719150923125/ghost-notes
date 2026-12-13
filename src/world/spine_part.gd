@@ -215,7 +215,7 @@ func bind_captions(subs: Variant) -> bool:
 func captioned(w0: int, w1: int, _t: float) -> bool:
 	if bool(format.asked("frame_covered", [], false)):
 		return true
-	var map: Array = state.follower.map
+	var map := state.follower.map
 	var shown := {}
 	var asked := false
 	for w in range(w0, w1 + 1):

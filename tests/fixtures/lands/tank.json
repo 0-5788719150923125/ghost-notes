@@ -1,0 +1,120 @@
+{
+	"label": "A tank's bed",
+	"blurb": "Sand and coral on the floor of a glass tank.",
+	"size": [
+		60.0,
+		40.0
+	],
+	"thick": 5.0,
+	"cell": 2.0,
+	"water_down": 1.0,
+	"pad": 0.5,
+	"trees": 30,
+	"grain": 3.0,
+	"lists": {
+		"hills": {
+			"most": 2,
+			"radius": [
+				5.0,
+				1.0,
+				20.0
+			],
+			"height": [
+				2.0,
+				-3.0,
+				8.0
+			],
+			"rough": [
+				0.5,
+				0.0,
+				1.0
+			]
+		},
+		"rivers": {
+			"most": 1,
+			"width": [
+				3.0,
+				1.0,
+				4.0
+			],
+			"depth": [
+				2.0,
+				1.5,
+				4.0
+			]
+		},
+		"lakes": {
+			"most": 0,
+			"radius": [
+				2.0,
+				1.0,
+				3.0
+			]
+		},
+		"roads": {
+			"most": 1,
+			"width": [
+				1.0,
+				0.5,
+				2.0
+			]
+		},
+		"woods": {
+			"most": 3,
+			"radius": [
+				5.0,
+				1.0,
+				10.0
+			],
+			"trees": [
+				4.0,
+				1.0,
+				20.0
+			],
+			"tall": [
+				2.0,
+				1.0,
+				3.0
+			]
+		},
+		"places": {
+			"most": 1
+		}
+	},
+	"colors": {
+		"grass": "#d9c79a",
+		"earth": "#b59f6e",
+		"stone": "#777777",
+		"road": "#eeeeee",
+		"water": "#113355",
+		"floor": "#cccccc"
+	},
+	"paint": {
+		"dry": "#e8dcb5",
+		"bed": "#554433",
+		"edge": "#101010",
+		"high": "#ffffff",
+		"woods": "#aa3355",
+		"mark": "#ff0000"
+	},
+	"sorts": {
+		"coral": {
+			"cones": [
+				{
+					"at": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"wide": [
+						0.1,
+						0.2
+					],
+					"tall": 1.0,
+					"sides": 5,
+					"color": "#dd5577"
+				}
+			]
+		}
+	}
+}

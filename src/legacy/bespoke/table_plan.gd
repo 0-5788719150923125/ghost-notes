@@ -64,7 +64,7 @@ static func make(document: Dictionary, table_json: Variant, intro_hold: float) -
 	p.pay = document.get("table", {}) if document.get("table") is Dictionary else {}
 	p.hold = intro_hold
 	var src := String(document.get("source", ""))
-	p.parse = CardReading.parse(src) if not src.is_empty() else {}
+	p.parse = MarkedScript.of("table").parse(src) if not src.is_empty() else {}
 	var plan: Dictionary = p.pay.get("plan", {}) if p.pay.get("plan") is Dictionary else {}
 	p.staging = TableLook.staging_of(plan)
 	p.look = TableLook.dealt_look(TableLook.sanitize_look(plan.get("look", {}) if plan.get("look") is Dictionary else {}),
@@ -123,8 +123,11 @@ static func make(document: Dictionary, table_json: Variant, intro_hold: float) -
 	# frame and clear of the deck), else the seeded preset. The preset is drawn either way, so every
 	# draw after it lands where it always has.
 	var cards: Array = p.pay.get("cards", [])
-	var seeded := CardPositions.staged(cards, rng, TableLook.layout_of(p.seed_value), p.box_keep(), p.box_center())
-	var given := CardPositions.given(cards, p.seed_value, p.table["top"], p.box_keep(), p.box_center())
+	var places := cards.map(TableLook.place_of)
+	var view := TableLook.layout_of(p.seed_value)
+	var seeded := LaidFlat.of("table").piled(places, rng, view, p.kept(), p.box_keep() != Vector2.ZERO,
+		p.box_center() != Vector3.ZERO)
+	var given := LaidFlat.of("table").given(places, view, p.kept(), p.table["top"])
 	p.slots = given if not given.is_empty() else seeded
 	var placement := RandomNumberGenerator.new()
 	placement.seed = hash([p.seed_value, "lay by hand"])
@@ -178,7 +181,7 @@ func estimated_times(n: int) -> PackedFloat32Array:
 		rests[k] = float(rests.get(k, 0.0)) + float((q as Dictionary)["s"])
 	var out := PackedFloat32Array()
 	out.resize(n)
-	# (the intro, and the settle the voice rests after it - [method CardReading.parse])
+	# (the intro, and the settle the voice rests after it - [method MarkedScript.parse])
 	var t := maxf(hold, 0.0) + float(parse.get("settle", 0.0))
 	for j in n:
 		t += float(rests.get(j, 0.0))
@@ -224,6 +227,11 @@ func box_keep() -> Vector2:
 	return Vector2(most.x, most.z) if cards_from == "box" else Vector2.ZERO
 
 
+## The rectangle no card lies in: round the deck, or the box they are kept in ([method TableLook.deck_keep]).
+func kept() -> Rect2:
+	return TableLook.deck_keep(deck_base, box_keep(), box_center())
+
+
 ## Where the box the cards are kept in stands: an open box at its written center (in the same centimeters as the other things), a
 ## shoebox in the middle of the table, where it settles; Vector3.ZERO for an open box not placed.
 func box_center() -> Vector3:
@@ -232,7 +240,7 @@ func box_center() -> Vector3:
 			if bool((t as Dictionary).get("holds_cards", false)) and (t as Dictionary).has("at"):
 				var at: Array = t["at"]
 				return Vector3(Tables.ORIGIN.x + float(at[0]) * 0.01, 0.0, Tables.ORIGIN.y + float(at[1]) * 0.01)
-	return CardPositions.SHOEBOX_AT if cards_from == "box" and String(staging.get("box_style", "open")) == "shoebox" \
+	return TableLook.SHOEBOX_AT if cards_from == "box" and String(staging.get("box_style", "open")) == "shoebox" \
 		else Vector3.ZERO
 
 
@@ -250,11 +258,9 @@ func work_spot(top_o: Dictionary, feet: Array = []) -> Vector3:
 	var keep: Array = feet.duplicate()
 	var card := TableLook.card_size(look)
 	for sl: Variant in slots:
-		keep.append(TableLook.footprint((sl as Dictionary)["pos"], float((sl as Dictionary)["yaw"]), card))
-	if cards_from == "deck":
-		keep.append(CardPositions.deck_keep(deck_base))
-	elif cards_from == "box":
-		keep.append(CardPositions.deck_keep(deck_base, box_keep(), box_center()))
+		keep.append(FlatLay.foot((sl as Dictionary)["pos"], float((sl as Dictionary)["yaw"]), card))
+	if cards_from == "deck" or cards_from == "box":
+		keep.append(kept())
 	for clear: Variant in WORK_CLEAR:
 		var best := Vector2.INF
 		var best_d := INF
@@ -298,8 +304,8 @@ func put_aside(top: Dictionary) -> void:
 			maxf(0.0, maxf(a.position.y - b.end.y, b.position.y - a.end.y))).length()
 	var feet: Array = []
 	for sl: Variant in slots:
-		feet.append(TableLook.footprint((sl as Dictionary)["pos"], float((sl as Dictionary)["yaw"]), TableLook.card_size(look)))
-	var keep := CardPositions.deck_keep(deck_base)
+		feet.append(FlatLay.foot((sl as Dictionary)["pos"], float((sl as Dictionary)["yaw"]), TableLook.card_size(look)))
+	var keep := TableLook.deck_keep(deck_base)
 	var crowd := -1
 	for i in feet.size():
 		if float(gap.call(keep, feet[i])) < CardsPart.DECK_CROWD:
@@ -315,8 +321,8 @@ func put_aside(top: Dictionary) -> void:
 	for dx in range(4, 17):
 		for dz in range(-3, 3):
 			var at := deck_base + Vector3(side * float(dx) * 0.01, 0.0, float(dz) * 0.02)
-			var r := CardPositions.deck_keep(at)
-			if not CardPositions._frame_trouble(r, lay).is_empty():
+			var r := TableLook.deck_keep(at)
+			if not LaidFlat.seen_whole(r, lay):
 				continue
 			if not (Tables.inside(top, r.position, Tables.EDGE) and Tables.inside(top, r.end, Tables.EDGE)
 					and Tables.inside(top, Vector2(r.position.x, r.end.y), Tables.EDGE)
@@ -341,7 +347,7 @@ func put_aside(top: Dictionary) -> void:
 ## The first action that shows a card ({} for none): a jumper's, where the first card jumps.
 func first_shown() -> Dictionary:
 	for a: Variant in parse.get("actions", []):
-		if CardActions.shows(String((a as Dictionary)["kind"])):
+		if Moves.of("table").move(String((a as Dictionary)["kind"])).shows:
 			return a
 	return {}
 
@@ -364,7 +370,7 @@ func hold_wash() -> void:
 		return
 	# the shuffle starts its lead before the first word; the jumper a beat after the intro's last
 	var est := estimated_times(spoken.size())
-	var at := est[k - 1] + 0.4 + TablePart.LEAD - (est[0] - CardActions.SHUFFLE_LEAD - TablePart.TAIL)
+	var at := est[k - 1] + 0.4 + TablePart.LEAD - (est[0] - Moves.of("table").move("shuffle").rest - TablePart.TAIL)
 	wash_held = true
 	wash_from = at - CardsPart.JUMPER_WASH_LEAD
 	wash_until = at + CardsPart.JUMPER_WASH_SLACK

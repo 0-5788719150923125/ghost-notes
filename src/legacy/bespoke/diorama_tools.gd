@@ -2,7 +2,7 @@ extends AgentToolset
 class_name DioramaTools
 
 ## DioramaTools - the model maker's bench (next/tabletop.md): what it has while it models a game's land
-## ([GameDiorama], the `diorama` step) or the night's figures (the `minis` step). Served as tools ([AgentTools]) like the set
+## ([ModeledLand], the `diorama` step) or the night's figures (the `minis` step). Served as tools ([AgentTools]) like the set
 ## dresser's.
 ##
 ##   land     the ground: hills, rivers, lakes, roads, woods, its colors (land only)
@@ -31,7 +31,7 @@ const FIGURE_MOST := 22.0
 const THING := {"type": "object"}
 
 const TOOLS := {
-	"land": {"args": {"name": {"type": "string"}, "ground": {"type": "string", "enum": GameDiorama.GROUNDS},
+	"land": {"args": {"name": {"type": "string"}, "ground": {"type": "string", "enum": LandKind.GROUNDS},
 			"hills": {"type": "array"}, "rivers": {"type": "array"}, "lakes": {"type": "array"}, "roads": {"type": "array"},
 			"woods": {"type": "array"}, "colors": {"type": "object"}},
 		"writes": "draft", "by": "_land_put", "when": "_of_land"},
@@ -56,7 +56,7 @@ const TOOLS := {
 var mode := "land"
 var dir := ""
 var seed_value := 0
-## The land as it stands: [GameDiorama]'s spec, raw (sanitized as it is handed in).
+## The land as it stands: [ModeledLand]'s spec, raw (sanitized as it is handed in).
 var land := {}
 ## The figures: name -> thing, and the materials every figure and place uses.
 var figures := {}
@@ -191,7 +191,7 @@ func told() -> String:
 			listed.append({"name": nm, "modeled": figures.has(nm)})
 		return reply("figures_now", {"figures": listed})
 	var spec := _spec()
-	return reply("board_now", {"board": GameDiorama.told(spec), "hills": (spec["hills"] as Array).size(),
+	return reply("board_now", {"board": PlayedKind.of("board").land.told(spec), "hills": (spec["hills"] as Array).size(),
 		"rivers": (spec["rivers"] as Array).size(), "roads": (spec["roads"] as Array).size(),
 		"woods": (spec["woods"] as Array).size()})
 
@@ -199,7 +199,7 @@ func told() -> String:
 func _spec() -> Dictionary:
 	var raw := land.duplicate(true)
 	raw["materials"] = materials
-	return GameDiorama.sanitize(raw)
+	return PlayedKind.of("board").land.sanitize(raw)
 
 
 ## The thing of place or figure [param nm], {} for none.
@@ -235,7 +235,7 @@ func _look(nm: String) -> Dictionary:
 
 func _plan() -> Dictionary:
 	var spec := _spec()
-	var plan := func() -> Image: return GameDiorama.new(spec, seed_value).plan_image()
+	var plan := func() -> Image: return ModeledLand.new(PlayedKind.of("board").land, spec, seed_value).plan_image()
 	var img: Variant = await Workers.away(plan, "a diorama planned")
 	return {"text": told(), "images": [img] if img != null else []}
 

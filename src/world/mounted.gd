@@ -17,6 +17,8 @@ const SCHEMA := {"type": "record", "fields": {
 	"frame": {"type": "color", "default": "#24170d", "blurb": "The frame round a picture painted to its edges."},
 	"frame_wide": {"type": "fraction", "default": 0.006, "blurb": "The frame's width, a share of the plate's."},
 	"rough": {"type": "fraction", "default": 0.62, "blurb": "How rough the picture and what is under it are."}}}
+## The least of a board's height a plate between what is lettered on it may be.
+const ROOM_LEAST := 0.2
 ## The plate measured in these many units across for [method plan] (a picture's pixels are of this order).
 const ACROSS := 1100.0
 
@@ -92,6 +94,47 @@ static func plan(size: Vector2, shape: Vector2, seen: Seen, most: float, share: 
 		k = minf(k, minf(most * size.x / maxf(sub.x * shape.x, 1.0), most * size.y / maxf(sub.y * shape.y, 1.0)))
 	var drawn := shape * k * clampf(share, 0.01, 1.0)
 	return Rect2((size - drawn) * 0.5 * (Vector2.ONE + shift.clamp(-Vector2.ONE, Vector2.ONE)), drawn)
+
+
+## Where a plate lies: its middle, square to what it is on, and its size.
+class Room extends RefCounted:
+	var xf := Transform3D.IDENTITY
+	var size := Vector2.ZERO
+
+
+## Where a plate lies on a board [param size] (across, tall) whose outside stands at [param board] (x across it as it is read, y
+## up it, z out of it): on face [param on] where [param faces] (each an [OpenMake.Face] by its name) has one; else the board
+## inside [param margin] (a share of its width), kept below what is lettered on its upper half and above what is lettered on its
+## lower (the faces [param words] names) - the whole board inside the margin where they leave it less than [constant ROOM_LEAST]
+## of its height - and never wider than it is tall: a square between a title and an author. Pure.
+static func room_on(board: Transform3D, size: Vector2, faces: Dictionary, on: String, words: PackedStringArray,
+	margin: float) -> Room:
+	var out := Room.new()
+	if faces.has(on):
+		var own: OpenMake.Face = faces[on]
+		out.xf = Transform3D(own.xf.basis.orthonormalized(), own.xf.origin)
+		out.size = own.size
+		return out
+	var m := size.x * margin
+	var top := size.y * 0.5
+	var foot := -size.y * 0.5
+	var inv := board.affine_inverse()
+	for nm in words:
+		if not faces.has(nm):
+			continue
+		var face: OpenMake.Face = faces[nm]
+		var at := (inv * face.xf.origin).y
+		if at > 0.0:
+			top = minf(top, at - face.size.y * 0.5)
+		else:
+			foot = maxf(foot, at + face.size.y * 0.5)
+	if top - foot - 2.0 * m < size.y * ROOM_LEAST:
+		top = size.y * 0.5
+		foot = -size.y * 0.5
+	var tall := top - foot - 2.0 * m
+	out.xf = board * Transform3D(Basis.IDENTITY, Vector3(0.0, (top + foot) * 0.5, 0.0))
+	out.size = Vector2(minf(size.x - 2.0 * m, tall), tall)
+	return out
 
 
 ## What a picture is, read once from its pixels shrunk: whether it is painted on a plain ground (its edge nearly one

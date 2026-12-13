@@ -6,11 +6,11 @@ extends "res://tests/probe_case.gd"
 ##     filed on edge in an open box and in a shoebox, and a tin with room for one pile), each with cards put back between later
 ##     draws and a search, over several seeds: no card of the show, and no card a search looks at, passes through another card or
 ##     lies in one, the box's own filed cards included. A card put back lies where no card still to be drawn waits under it
-##     ([method DeckBox._pile_places]).
+##     ([Stocked]).
 ##   - A tin with room for one pile, whose reading puts a card back before another is drawn, files its cards on edge
 ##     ([method DeckBox.contents]), and the card put back goes back into its own place.
 ##   - A search stops on each card: its front is held to the eye for most of a second at least, lying or on edge
-##     ([constant CardActions.RUMMAGE], [method CardPose.searched_xf]).
+##     (`rummage` of [Moves], [method DrawnOut.looked_at]).
 ##
 ## What counts is what shows: in a box of cards filed on edge, a crossing below the tops of the filed cards is behind the cards in
 ## front of it. A card drawn part of the way up out of a file and leaned back to the eye swings its foot into the cards in front
@@ -120,13 +120,12 @@ func _show(what: String, seed: int, staging: Dictionary, size: String, positions
 	_ok(String(staging["contents"]) == "file" or size == "large" or cards_part._box_part.contents()
 		== String(staging["contents"]),
 		"the box holds its cards as planned (%s)" % cards_part._box_part.contents())
-	var tm := cards_part._times()
-	var t0 := _at(0, "arrive") - 0.5
-	var t1 := float(tm["spread"]) + 2.0
+	var t0 := cards_part.dealing().things[0].taken().t0 - 0.5
+	var t1 := cards_part.dealing().ends + 2.0
 	var c := _clips(t0, t1)
 	_ok(int(c["hits"]) == 0, "nothing in the box or out of it passes through a card (%d times, first at %.2f s: %s)" % [
 		int(c["hits"]), float(c["first"]), String(c["what"])])
-	var looks := _looks(tm)
+	var looks := _looks()
 	if not looks.is_empty():
 		var least: float = looks.min()
 		_ok(least >= LOOK_LEAST, "each card a search looks at is held to the eye %.2f s at the least (%d looks)"
@@ -145,7 +144,7 @@ func _one_pile() -> void:
 		"a tin with room for one pile, a card put back before another is drawn, files its cards (%s, %d plot)" % [
 			cards_part._box_part.contents(), plots.x * plots.y])
 	var own: Transform3D = (cards_part._box_part.stood["at_k"] as Array)[1]
-	var gone: Transform3D = cards_part._slot_xf(1)
+	var gone: Transform3D = cards_part.dealing().things[1].lies(CardsPart.CARD_T)
 	_ok(gone.origin.distance_to(own.origin) < 0.0005, "the card put back goes back into its own place in the file")
 	# the same tin when nothing is put back keeps its loose cards
 	_load(32534, [{}, {}, {}, {}], {"look": {"candles": 0, "card_size": "large"},
@@ -166,7 +165,8 @@ func _control() -> void:
 	var turn := float(stood["return_turn"])
 	stood["return_at"] = last.origin + Vector3(0.0, CardsPart.CARD_T * 1.5, 0.0)
 	stood["return_turn"] = atan2(-last.basis.x.z, last.basis.x.x)
-	var c := _clips(_at(4, "arrive") - 0.2, _at(4, "arrive") + 3.0)
+	cards_part.deal()
+	var c := _clips(cards_part.dealing().things[4].taken().t0 - 0.2, cards_part.dealing().things[4].taken().t0 + 3.0)
 	stood["return_at"] = kept
 	stood["return_turn"] = turn
 	_ok(int(c["hits"]) > 0, "control: put back on the pile the last card waits in, it is passed through by that draw (%d times)"
@@ -174,7 +174,7 @@ func _control() -> void:
 	# and a look half as long holds a front up too briefly
 	_load(42, [{}, {"comes": "searched"}, {}], {"look": {"candles": 0, "card_size": "trading"},
 		"staging": {"source": "box", "text": "back", "box_style": "shoebox", "contents": "piles"}, "deck": _deck(24)})
-	var looks := _looks(cards_part._times(), 0.5)
+	var looks := _looks(0.5)
 	_ok(not looks.is_empty() and looks.min() < LOOK_LEAST, "control: a look half as long holds a front up %.2f s"
 		% (looks.min() if not looks.is_empty() else 0.0))
 
@@ -269,15 +269,15 @@ func _cards_now() -> Array:
 
 
 ## How long each card a search looks at shows the eye its front, seconds (a look [param scale] as long).
-func _looks(tm: Dictionary, scale := 1.0) -> Array:
+func _looks(scale := 1.0) -> Array:
 	var out: Array = []
-	for e: Variant in tm["rummages"]:
-		var span := CardActions.RUMMAGE * float((e as Dictionary)["s"]) * scale
-		var n := cards_part._card_poses.search_looks()
+	for e in cards_part.dealing().searches:
+		var span := Moves.of("table").move("rummage").rest * e.s * scale
+		var n := cards_part._box_part.out.looks()
 		for i in n:
 			var shown := 0
 			for step in 200:
-				var xf := cards_part._card_poses.searched_xf(i, float(step) / 199.0)
+				var xf := cards_part._box_part.out.looked_at(i, float(step) / 199.0, format._plan.cam_base, format._cam.fov)
 				if _faces_camera(xf) > 0.7:
 					shown += 1
 			out.append(float(shown) / 200.0 * span / float(n))
@@ -322,9 +322,9 @@ func _load(seed: int, positions: Array, plan: Dictionary, tin := false, table :=
 	for m: Dictionary in TableProducer.choreography(plan, cards):
 		passages.append({"kind": m["kind"], "card": m.get("card", 0), "last": m.get("last", m.get("card", 0)),
 			"text": "Some words said about it, at an easy pace, for a while." if not String(m.get("say", "")).is_empty() else ""})
-	var script := CardReading.compose(passages)
+	var script := MarkedScript.of("table").compose(passages)
 	var doc := {"show": "box-clip-check", "seed": seed, "dir": DIR, "plan": plan, "cards": cards}
-	subs.words = LookProbe.timeline(CardReading.parse(script), 0.36, Director.intro_hold)
+	subs.words = LookProbe.timeline(MarkedScript.of("table").parse(script), 0.36, Director.intro_hold)
 	subs.document = {"source": script, "title": "Box Clip Check", "table": doc}
 	format._key = ""
 	format._ensure_doc()
@@ -369,11 +369,11 @@ func _chest() -> void:
 		"control: a filed card moved a centimeter forward lies in the chest's front wall")
 
 
-## When card [param k]'s event of kind [param kind] begins.
-func _at(k: int, kind: String) -> float:
-	for e: Variant in (cards_part._times()["events"] as Array)[k]:
-		if String((e as Dictionary)["k"]) == kind:
-			return float((e as Dictionary)["t0"])
+## When card [param k]'s event that goes [param way] begins.
+func _at(k: int, way: String) -> float:
+	for e in cards_part.dealing().things[k].events:
+		if e.way == way:
+			return e.t0
 	return INF
 
 

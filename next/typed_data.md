@@ -109,8 +109,8 @@ enter. Inside, code reads fields.
   whom it is close on, the stage's eye level and floor, where its row stands, its frame and subject and a close on each of its
   people; `StickerMember` - one of them made ready and laid: its sticker or its character's painted pose, its size, depth and
   rank, which way it faces, whose voice moves its mouth, whether it walks or moves as it talks, its head and its shadow.
-  `StickerBook.layout` hands a page, null for none. The book is built on a worker, so a member's copy is field by field.
-- Held by `tests/legacy/bespoke/sticker_book_check.gd` and the game's checks. Reads by key in `StickerBook`: 276 to 103.
+  `CutoutBook.layout` hands a page, null for none. The book is built on a worker, so a member's copy is field by field.
+- Held by `tests/legacy/bespoke/sticker_book_check.gd` and the game's checks. Reads by key in `CutoutBook`: 276 to 103.
 
 ## A light's rig (built)
 

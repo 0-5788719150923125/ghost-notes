@@ -16,6 +16,9 @@ class_name Draws
 ## - `{"by": "name", "of": {text: value, ...}}`: the value for the text under that name; nothing where it has none.
 ## - `{"hsv": [hue, saturation, value, alpha]}` (the hue wraps, the alpha may be left out), `{"rgb": [...]}` or `{"kelvin":
 ##   number}` (what glows at that heat): a Color; `{"hex": color}` the same as `#rrggbb`.
+## - `{"many": [least, most], "of": value}`: a list of that many, each drawn anew.
+## - `{"word": [least, most]}`: a made-up word of that many syllables ([method word]); `{"words": [value, ...]}` texts drawn in
+##   order and set a space apart, one drawn as nothing left out.
 ##
 ## A file's words are checked whole, never as they are drawn: [method why_not].
 ##
@@ -32,7 +35,7 @@ const SCHEMA := {"type": "record", "fields": {
 const FORMS := {"roll": [["roll"], ["whole"]], "formula": [["formula"], []], "one_of": [["one_of"], []],
 	"let": [["let", "give"], []],
 	"drawn": [["drawn"], []], "by": [["by", "of"], []], "hsv": [["hsv"], []], "rgb": [["rgb"], []], "kelvin": [["kelvin"], []],
-	"hex": [["hex"], []]}
+	"hex": [["hex"], []], "many": [["many", "of"], []], "word": [["word"], []], "words": [["words"], []]}
 
 static var _formulas := {}          # a formula's text -> its steps, compiled once
 static var _formulas_lock := Mutex.new()
@@ -42,6 +45,16 @@ static var _formulas_lock := Mutex.new()
 static func of(key: String, what: String, seed: int, names := {}) -> Variant:
 	var row := Data.read("draws", key, SCHEMA)
 	return drawn((row["gives"] as Dictionary)[what], rng(String(row["salt"]), seed, what), names)
+
+
+## Whether file [param key] draws [param what].
+static func gives(key: String, what: String) -> bool:
+	return (Data.read("draws", key, SCHEMA)["gives"] as Dictionary).has(what)
+
+
+## The generator [param seed] draws [param what] with by file [param key]'s salt: what its owner draws itself.
+static func rng_of(key: String, seed: int, what: String) -> RandomNumberGenerator:
+	return rng(String(Data.read("draws", key, SCHEMA)["salt"]), seed, what)
 
 
 ## The generator [param seed] draws [param what] with, salted [param salt].
@@ -87,6 +100,20 @@ static func drawn(v: Variant, r: RandomNumberGenerator, names := {}) -> Variant:
 			return glow(float(drawn(d["kelvin"], r, names)))
 		"hex":
 			return "#" + (drawn(d["hex"], r, names) as Color).to_html(false)
+		"many":
+			var out_of: Array = []
+			for i in r.randi_range(int(d["many"][0]), int(d["many"][1])):
+				out_of.append(drawn(d["of"], r, names))
+			return out_of
+		"word":
+			return word(r, int(d["word"][0]), int(d["word"][1]))
+		"words":
+			var said := PackedStringArray()
+			for w: Variant in d["words"]:
+				var one: Variant = drawn(w, r, names)
+				if one != null:
+					said.append(String(one))
+			return " ".join(said)
 	var out := {}
 	for k: Variant in d:
 		var got: Variant = drawn(d[k], r, names)
@@ -106,6 +133,17 @@ static func picked(r: RandomNumberGenerator, options: Array) -> Variant:
 		if x <= 0.0:
 			return (o as Array)[0]
 	return (options[options.size() - 1] as Array)[0]
+
+
+## A made-up word of [param least] to [param most] syllables from [param r], each a consonant and a vowel, capitalized: a name
+## that is nobody's and says nothing.
+static func word(r: RandomNumberGenerator, least: int, most: int) -> String:
+	var cons := "bcdfghklmnprstvz"
+	var vow := "aeiou"
+	var s := ""
+	for k in r.randi_range(least, most):
+		s += cons[r.randi() % cons.length()] + vow[r.randi() % vow.length()]
+	return s.capitalize()
 
 
 ## The color of what glows at [param k] kelvin (Tanner Helland's fit to blackbody colors).
@@ -142,10 +180,14 @@ static func why_not(v: Variant, names: PackedStringArray, at := "") -> String:
 	var d: Dictionary = v
 	match form_of(d):
 		"roll":
-			var span: Variant = d["roll"]
-			if not (span is Array) or (span as Array).size() != 2 or not (span as Array).all(_is_number):
-				return "%s: a roll is two numbers, [least, most]" % at
-			return ""
+			return "" if _is_span(d["roll"]) else "%s: a roll is two numbers, [least, most]" % at
+		"many":
+			return why_not(d["of"], names, at + ".of") if _is_span(d["many"]) \
+				else "%s: how many is two numbers, [least, most]" % at
+		"word":
+			return "" if _is_span(d["word"]) else "%s: a word is two numbers, its least and most syllables" % at
+		"words":
+			return why_not(d["words"], names, at + ".words") if d["words"] is Array else "%s: words is a list" % at
 		"formula":
 			var got := Formula.compile(String(d["formula"]), names)
 			return "" if bool(got["ok"]) else "%s: %s" % [at, got["error"]]
@@ -189,6 +231,10 @@ static func why_not(v: Variant, names: PackedStringArray, at := "") -> String:
 
 static func _is_number(v: Variant) -> bool:
 	return v is float or v is int
+
+
+static func _is_span(v: Variant) -> bool:
+	return v is Array and (v as Array).size() == 2 and (v as Array).all(_is_number)
 
 
 static func _worked(text: String, names: Dictionary) -> float:

@@ -42,7 +42,7 @@ const SCHEMA := {"type": "record", "fields": {
 	"uses": {"type": "list", "of": {"type": "choice", "options": FEATURES},
 		"blurb": "Which optional settings it uses, as the Format card's group names; a setting a format has no use for is hidden. `scenes`: it cuts the Director's scenes; `camera`: its shots steered by the Camera card's Severity; `illustrations`: the Pictures card stands; `handwriting`: the shared hand row; `ink`: a voice's pen color; `opening`: it draws an opening of its own through the intro hold ([Openings], [ShowOpening])."},
 	"frames": {"type": "list", "of": {"type": "choice", "options": ["landscape", "standard", "portrait"]},
-		"blurb": "The frames it can be shown in: landscape for every one, standard where a narrower view still holds it, portrait only where it was measured to work ([method TableLook.lens])."},
+		"blurb": "The frames it can be shown in: landscape for every one, standard where a narrower view still holds it, portrait only where it was measured to work ([method Cameras.lens])."},
 	"needs": {"type": "list", "of": {"type": "key"},
 		"blurb": "What it needs from the note beyond a sound to cut on: a reading, or an `episode` (a table show's, which Table makes: offered to a note with one, and such a note is offered nothing else, [method offered])."},
 	"about": {"type": "text", "blurb": "What its own rows say first on the Format card (what an episode in it is)."},
@@ -71,9 +71,6 @@ const SLOW_MS := 250
 ## THE CODE A FORMAT STILL HAS OF ITS OWN, by its key (laid into its row as the definitions are read): `card`, its own rows on
 ## the Format card. Kept here so a definition holds no path; a row goes as its rows become its parts' (next/formats_as_data.md).
 const SCRIPTED := {
-	"desk": {"card": "res://src/legacy/bespoke/episode_desk_rows.gd"},
-	"dispatch": {"card": "res://src/legacy/bespoke/dispatch_rows.gd"},
-	"letter": {"card": "res://src/legacy/bespoke/letter_rows.gd", "roles": ["writer"]},
 	"popup": {"card": "res://src/legacy/bespoke/popup_rows.gd"},
 }
 
@@ -225,7 +222,7 @@ static func pictures_of(key: String, body: String, note := "") -> Array:
 		for im: Variant in out:
 			own_keys[String((im as Dictionary).get("key", ""))] = true
 		var all: Array = []
-		for im: Variant in (made.call("pictures_of_note", note, out) as Array):
+		for im: Variant in (made.call("pictures_of_note", key, note, out) as Array):
 			# (each the part made listed on the Pipeline by its maker's own section, never the Pictures section again)
 			all.append(im if own_keys.has(String((im as Dictionary).get("key", "")))
 				else (im as Dictionary).merged({"made": true}))
@@ -237,7 +234,7 @@ static func pictures_of(key: String, body: String, note := "") -> Array:
 ## card to watch ([FileWatch]) and list its pictures again when it changes; "" for none.
 static func pictures_file(key: String, note: String) -> String:
 	var made := _script_with(key, "pictures_file")
-	return String(made.call("pictures_file", note)) if made != null and not note.is_empty() else ""
+	return String(made.call("pictures_file", key, note)) if made != null and not note.is_empty() else ""
 
 
 ## [param pictures], each picture once, where it is first shown: a picture shown twice is one picture to make.
@@ -266,7 +263,7 @@ static func _pictures_script(key: String) -> GDScript:
 ## `cover_fit_of_note`).
 static func of_note(key: String, method: String, args: Array, dflt: Variant = null) -> Variant:
 	var s := _script_with(key, method)
-	return s.callv(method, args) if s != null else dflt
+	return s.callv(method, [key] + args) if s != null else dflt
 
 
 ## The first of the format's parts whose script has a static method [param method] (null where none has it), found once.
@@ -909,10 +906,12 @@ const QUESTIONS := {
 		"blurb": "Where the format's camera aims now, in the world: what a pen pointed at the lens is held over."},
 	"camera_lead": {"label": "Camera lead", "args": 0, "optional": true,
 		"blurb": "How long a camera's framing looks ahead of what it frames (s): a page's pen is picked up once it has had that long."},
-	"desk_ensure_doc": {"label": "Desk ensure doc", "optional": true,
-		"blurb": "A desk's ensure doc, asked of the part beside it (a letter's, an episode desk's); the desk's own where none answers."},
+	"close_held_at": {"label": "Close held at", "args": 0, "optional": true,
+		"blurb": "Where the close begins, held by the format itself (a pen still writing after the last word), INF while it is not known; the spine's where none answers."},
 	"dress": {"label": "Dress", "args": 1, "optional": false,
 		"blurb": "The environment dressed now with what a format hands in (the environment part's)."},
+	"dress_top": {"label": "Dress the top", "args": 1, "optional": true,
+		"blurb": "The top a page lies on dressed as the document says now, with the blocks handed laid over it: asked by what lays the page out, once it has."},
 	"ends": {"label": "Act ends", "args": 0, "optional": true,
 		"blurb": "Where each act ends, as the placing part placed them (s)."},
 	"environment_room": {"label": "Environment lights the room", "args": 0, "optional": true,
@@ -923,8 +922,6 @@ const QUESTIONS := {
 		"blurb": "What a feedback report says of the episode playing."},
 	"eye_spot": {"label": "Eye's spot", "args": 1, "optional": true,
 		"blurb": "Where the eye is looking at a moment, for a carried thing kept out of its way."},
-	"feed_static": {"label": "Static", "args": 0, "optional": true,
-		"blurb": "How much snow a security feed's screen shows."},
 	"film_power": {"label": "Film power", "args": 1, "optional": true,
 		"blurb": "How much power a screen's footage has at a moment, by its key (0-1)."},
 	"frame_covered": {"label": "Frame covered", "args": 0, "optional": true,
@@ -947,18 +944,22 @@ const QUESTIONS := {
 		"blurb": "What a part works out of where the set's things stand, on the worker that stood it ([method SetPart.stand])."},
 	"count_at": {"label": "Count at", "args": 1, "optional": true,
 		"blurb": "The number a running count shows at a moment (a clock's: minutes past midnight), -1 before it is set."},
+	"lens_near": {"label": "Lens near", "args": 2, "optional": true,
+		"blurb": "Whether a pen is held up to the camera at a moment or within so long after it (s): what a camera over a page stands back for."},
 	"on_reading": {"label": "On the reading", "args": 2, "optional": true,
 		"blurb": "A moment of an act's own time put on the reading's clock (s)."},
 	"opening_held_at": {"label": "Opening held at", "args": 0, "optional": true,
 		"blurb": "Where the opening's settle begins, held by the format itself (a desk's, a table's)."},
-	"opening_title": {"label": "Opening title", "args": 0, "optional": false,
+	"opening_title": {"label": "Opening title", "args": 0, "optional": true,
 		"blurb": "The name the opening shows, for the part that colors it."},
 	"overhead": {"label": "Overhead", "args": 0, "optional": true,
 		"blurb": "What passes overhead for the radar to show."},
 	"page_opening": {"label": "Page opening", "optional": true,
 		"blurb": "What the pen's plan asks of its page ([PenPart]): opening."},
 	"page_shot": {"label": "Page shot", "args": 0, "optional": true,
-		"blurb": "What a page camera frames now, a `PageShot` (the wide look and the close one, how close it is between them, the page up): the page's owner's - a book's framing, the desk, the tablet's browsing."},
+		"blurb": "What a page camera frames now, a `PageShot` (the wide look and the close one, how close it is between them, the page up): the page's owner's - a book's framing, a written page's, the tablet's browsing."},
+	"pens_lying": {"label": "Pens lying", "args": 0, "optional": true,
+		"blurb": "How many pens lie by the page, one for each ink it is written in (the pen's gestures')."},
 	"plan_again": {"label": "Plan again", "args": 0, "optional": true,
 		"blurb": "The plan made again where a note set a setting it reads ([method take_note]): the spine's."},
 	"pick": {"label": "Pick", "optional": true,
@@ -969,8 +970,6 @@ const QUESTIONS := {
 		"blurb": "Whether a spoken word is read under a picture, where nobody reads along with the pen ([PenPart]): a letter's."},
 	"planned_first": {"label": "Planned first", "args": 0, "optional": true,
 		"blurb": "What holds the plan works out where its acts fell, first, as the spine plans."},
-	"receiver_share": {"label": "Receiver share", "args": 0, "optional": true,
-		"blurb": "How strongly the receiver is heard (its share of the Environment's light and sound)."},
 	"redress": {"label": "Redress", "args": 0, "optional": false,
 		"blurb": "The environment dressed again at the next frame: a format whose look changed says it."},
 	"ride_give": {"label": "Ride's give", "args": 1, "optional": true,
@@ -983,22 +982,26 @@ const QUESTIONS := {
 		"blurb": "Whether a screen shows what its part draws at a moment, by its key."},
 	"still_between": {"label": "Still between", "args": 2, "optional": true,
 		"blurb": "Whether a still begins between two spoken words, the pen out of the way for it ([PenPart]): a letter's."},
+	"sound_share": {"label": "Sound's share", "args": 1, "optional": true,
+		"blurb": "How much of the sounds sharing a name is let through, as the note's Environment has it: what a thing drawing its own sound draws."},
 	"starts": {"label": "Act starts", "args": 0, "optional": true,
 		"blurb": "Where each act starts, as the placing part placed them (s)."},
 	"take_acts": {"label": "Take acts", "args": 1, "optional": false,
 		"blurb": "The acts handed to the placing part, none placed."},
 	"the_bound_book": {"label": "The bound book", "optional": true,
 		"blurb": "The part that is bound book, reached through the format (never by its class)."},
-	"the_desk": {"label": "The desk", "optional": true,
-		"blurb": "The part that is desk, reached through the format (never by its class)."},
 	"the_page": {"label": "The page", "optional": true,
 		"blurb": "The part that is page, reached through the format (never by its class)."},
 	"the_pages": {"label": "The pages", "optional": true,
 		"blurb": "The part that is pages, reached through the format (never by its class)."},
+	"top_look": {"label": "Top's look", "args": 0, "optional": true,
+		"blurb": "The look of the dressed top a format's things lie on ([DressedTop]), {} before it is dressed."},
+	"top_seen": {"label": "Top seen", "args": 0, "optional": true,
+		"blurb": "Where a dressed top is seen from at its widest, a `Transform3D` in the world, asked of the part that lays the thing read on it: what its light and air are laid out for."},
 	"work_report": {"label": "Work report", "args": 0, "optional": true,
 		"blurb": "What a feedback report says of the work at the table."},
 	"writing_lay_out": {"label": "Writing lay out", "optional": true,
-		"blurb": "A writing page laid out again where its document changed, asked of the part that lays it out (a desk's) each frame before the page reads the moment."},
+		"blurb": "A writing page laid out again where its document changed, asked of the part that lays it out (a book's hand) each frame before the page reads the moment."},
 }
 static var _said_questions := {}
 static var _said_lock := Mutex.new()

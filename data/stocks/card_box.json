@@ -1,0 +1,7 @@
+{"label": "A box of cards",
+	"blurb": "Cards on edge in an open box, or laid in piles; a lidded one holds a collection, filed in rows or heaped.",
+	"needs": 1.03, "shows": 0.6, "neat": 0.4, "looked_at": 9,
+	"open": {"file": {"pitch": 0.0011, "fills": 0.5, "loose": 1.0, "leans": 6, "lean": 0.35, "leans_under": 0.96},
+		"rise": 0.00025},
+	"lidded": {"file": {"rows_gap": 0.006, "thick": 1.02, "front": 0.004, "tip": 0.1, "near": [4, 24]}, "thick": 1.02},
+	"piles": {"full": 0.6, "over": 0.004, "spare": [2, 1]}, "most": 1000}

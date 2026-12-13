@@ -7,7 +7,7 @@ class_name PageLookTools
 ##
 ##   pages    the pages, in order or a stretch of them: each one's set, angle, cast left to right and close, and the words said
 ##            while it is up
-##   look     stills of pages it names, in a run or anywhere in the night, as the book lays them ([StickerBook])
+##   look     stills of pages it names, in a run or anywhere in the night, as the book lays them ([CutoutBook])
 ##   restage  a page staged again: its set, angle, part of the set, cast (poses, facing, depth, view), close and effects
 ##   undo     a page put back as it was played
 ##   submit   hand it in
@@ -28,23 +28,23 @@ const STILLS_MOST := 90
 const STILL_AT := 0.8
 
 const TOOLS := {
-	"pages": {"args": {"from": {"type": "integer", "minimum": 1}, "to": {"type": "integer", "minimum": 1}},
+	"pages": {"args": {"from": {"type": "whole", "minimum": 1}, "to": {"type": "whole", "minimum": 1}},
 		"writes": "nothing", "by": "_pages"},
-	"look": {"args": {"pages": {"type": "array", "items": {"type": "integer", "minimum": 1}}}, "required": ["pages"],
+	"look": {"args": {"pages": {"type": "array", "items": {"type": "whole", "minimum": 1}}}, "required": ["pages"],
 		"writes": "nothing", "by": "_look_at"},
-	"restage": {"args": {"page": {"type": "integer", "minimum": 1}, "set": {"type": "string"}, "angle": {"type": "string"},
+	"restage": {"args": {"page": {"type": "whole", "minimum": 1}, "set": {"type": "string"}, "angle": {"type": "string"},
 			"where": {"type": "string"}, "cast": {"type": "array", "items": {"type": "object", "properties": {
 				"who": {"type": "string"}, "thing": {"type": "string"}, "pose": {"type": "string"}, "facing": {"type": "string"},
 				"depth": {"type": "string"}, "view": {"type": "string"}, "shadow": {"type": "boolean"}}}},
 			"close": {"type": "string"}, "shot": {"type": "string"}, "fx": {"type": "array", "items": {"type": "string"}},
 			"why": {"type": "string"}},
 		"required": ["page", "why"], "writes": "draft", "by": "_restage"},
-	"undo": {"args": {"page": {"type": "integer", "minimum": 1}}, "required": ["page"], "writes": "draft", "by": "_undo"},
+	"undo": {"args": {"page": {"type": "whole", "minimum": 1}}, "required": ["page"], "writes": "draft", "by": "_undo"},
 	"submit": {"args": {"notes": {"type": "string"}}, "writes": "job", "by": "_submit"},
 }
 
 var dir := ""
-## The book as it was gathered from what was played ([method GameBoard.gather]): its pages and its lists.
+## The book as it was gathered from what was played ([method PlayedKind.gather]): its pages and its lists.
 var played := {}
 ## The episode's folder, where the book's pictures are.
 var pictures := ""
@@ -57,7 +57,7 @@ var restaged := {}
 var submitted := false
 
 var _stills := 0
-var _book: StickerBook = null
+var _book: CutoutBook = null
 var _book_sign := ""
 
 
@@ -95,7 +95,7 @@ func _refuse(_name: String) -> Dictionary:
 
 # --- the book as it stands ------------------------------------------------------------------------------------------------------
 
-## [param game] (a book as [method GameBoard.gather] gathers it) with the pages a look restaged ([param staging], its file) laid
+## [param game] (a book as [method PlayedKind.gather] gathers it) with the pages a look restaged ([param staging], its file) laid
 ## over it: each only where the page is still as it was when it was looked at, an angle no page asked for before listed after the
 ## others. A pure function: what [TableProducer] writes as the night's book, and what the look's stills are drawn from.
 static func staged(game: Dictionary, staging: Dictionary) -> Dictionary:
@@ -175,7 +175,7 @@ func page_said(n: int, p: Dictionary, lines: Array) -> String:
 	for d: Dictionary in p.get("cast", []):
 		var thing := d.has("thing")
 		cast.append(reply("member", {"name": String(d.get("thing" if thing else "who", "")), "thing": thing,
-			"pose": StickerPoses.label(String(d.get("pose", "stand"))), "facing": String(d.get("facing", "")),
+			"pose": CutoutWords.label(String(d.get("pose", "stand"))), "facing": String(d.get("facing", "")),
 			"depth": String(d.get("depth", "")), "view": String(d.get("view", "")), "shadow": bool(d.get("shadow", false))}))
 	var heard := PackedStringArray()
 	for d: Dictionary in lines:
@@ -183,7 +183,7 @@ func page_said(n: int, p: Dictionary, lines: Array) -> String:
 			"says": String(d["says"])}))
 	var angle := String(p.get("angle", "wide"))
 	return reply("page", {"n": n, "name": String(p.get("name", "")), "set": String(p.get("set", "")),
-		"angle": String(Registry.label(StickerPoses.ANGLES, angle)) if StickerPoses.ANGLES.has(angle) else angle,
+		"angle": String(Registry.label(CutoutWords.ANGLES, angle)) if CutoutWords.ANGLES.has(angle) else angle,
 		"where": String(p.get("where", "")), "cast": "; ".join(cast), "empty": cast.is_empty(),
 		"close": String(p.get("close", "")), "shot": String(p.get("shot", "")),
 		"fx": ", ".join(PackedStringArray(p.get("fx", []) if p.get("fx") is Array else [])),
@@ -244,7 +244,7 @@ func still(n: int) -> Image:
 	if _book == null or sign != _book_sign:
 		if _book != null and _book.viewport != null:
 			_book.viewport.queue_free()
-		var made := StickerBook.new(b, pictures, aspect)
+		var made := CutoutBook.new(b, pictures, PageStaging.of("front_row", aspect))
 		var built: Variant = await Workers.away(func() -> bool:
 			made.build()
 			return true, "page look", false)
@@ -286,8 +286,8 @@ func _restage(args: Dictionary) -> Dictionary:
 		p["set"] = s
 	if args.has("angle"):
 		var angle := String(args["angle"]).strip_edges().to_lower()
-		if not StickerPoses.ANGLES.has(angle):
-			return {"text": reply("no_angle", {"name": angle, "angles": ", ".join(StickerPoses.ANGLES.keys())}), "error": true}
+		if not CutoutWords.ANGLES.has(angle):
+			return {"text": reply("no_angle", {"name": angle, "angles": ", ".join(CutoutWords.ANGLES.keys())}), "error": true}
 		if angle == "wide":
 			p.erase("angle")
 		else:
@@ -296,17 +296,17 @@ func _restage(args: Dictionary) -> Dictionary:
 		var part := String(args["where"]).strip_edges().to_lower()
 		if part.is_empty():
 			p.erase("where")
-		elif part in GameLedger.WHERE:
+		elif part in CutoutPages.WHERE:
 			p["where"] = part
 		else:
-			return {"text": reply("no_where", {"where": ", ".join(GameLedger.WHERE)}), "error": true}
+			return {"text": reply("no_where", {"where": ", ".join(CutoutPages.WHERE)}), "error": true}
 	if args.has("cast"):
 		var cast := _cast(args["cast"])
 		if cast.has("error"):
 			return {"text": String(cast["error"]), "error": true}
 		p["cast"] = cast["cast"]
 	if args.has("fx"):
-		p["fx"] = StickerPoses.effects_of(args["fx"])
+		p["fx"] = Registry.keys_in(CutoutWords.EFFECTS, args["fx"])
 	if args.has("close"):
 		var close := String(args["close"]).strip_edges()
 		p.erase("close")
@@ -326,7 +326,7 @@ func _restage(args: Dictionary) -> Dictionary:
 		p.erase("shot")
 	if args.has("shot") and p.has("close"):
 		var shot := String(args["shot"]).strip_edges().to_lower()
-		if StickerPoses.SHOTS.has(shot):
+		if CutoutWords.SHOTS.has(shot):
 			p["shot"] = shot
 		else:
 			p.erase("shot")
@@ -366,8 +366,8 @@ func _submit(args: Dictionary) -> Dictionary:
 ## tonight, is in it twice, or the page is a crowd.
 func _cast(raw: Variant) -> Dictionary:
 	var list: Array = raw if raw is Array else []
-	if list.size() > GameLedger.PAGE_CAST_MOST:
-		return {"error": reply("crowd", {"most": GameLedger.PAGE_CAST_MOST})}
+	if list.size() > int(CutoutWords.PAGES["cast"]):
+		return {"error": reply("crowd", {"most": int(CutoutWords.PAGES["cast"])})}
 	var out: Array = []
 	var said := PackedStringArray()
 	for c: Variant in list:
@@ -385,7 +385,7 @@ func _cast(raw: Variant) -> Dictionary:
 		if not thing:
 			# ...in a pose it is drawn in: what its bank holds ([method PoseMaker.kit_poses]) and what the night stands it in -
 			# only the host's pictures and the acting ask for a new drawing
-			m["pose"] = StickerPoses.key_of(String(d.get("pose", "")))
+			m["pose"] = CutoutWords.key_of(String(d.get("pose", "")))
 			var kit := PoseMaker.kit_poses(nm)
 			for pg: Variant in played.get("pages", []) if played.get("pages") is Array else []:
 				for o: Variant in (pg as Dictionary).get("cast", []) if (pg as Dictionary).get("cast") is Array else []:
@@ -399,7 +399,7 @@ func _cast(raw: Variant) -> Dictionary:
 		if facing in ["left", "right"]:
 			m["facing"] = facing
 		var depth := String(d.get("depth", "")).strip_edges().to_lower()
-		if depth in GameLedger.DEPTHS:
+		if depth in CutoutPages.DEPTHS:
 			m["depth"] = depth
 		var view := String(d.get("view", "")).strip_edges().to_lower()
 		if not thing and FigureBody.VIEWS.has(view) and view != FigureBody.FIRST_VIEW:

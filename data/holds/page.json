@@ -1,0 +1,8 @@
+{"label": "A page held beside a card",
+	"blurb": "A booklet's page held to the camera at the right, a hair behind the card beside it.", "at": [0.088, 0.012],
+	"off": 0.234,
+	"sway": {
+		"yaw": {"lean": [-6.0, -6.0], "waves": [{"by": 2.8, "rate": 0.45, "from": 2.0}, {"by": 1.4, "rate": 0.19, "from": 0.7}]},
+		"roll": {"waves": [{"by": 0.8, "rate": 0.27}]},
+		"tilt": {"waves": [{"by": 2.0, "rate": 0.33, "from": 1.1}]},
+		"up": {"waves": [{"by": 0.0012, "rate": 0.8, "from": 0.4}]}}}

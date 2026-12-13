@@ -30,7 +30,7 @@ extends "res://tests/check_case.gd"
 ## each spread's layers among the format's pictures, and names the file the card watches to list them again (control: with
 ## no note, only the words' own); the Pipeline lists them only in their maker's section, never the Pictures section (control:
 ## a picture not marked as made is a row of it). A spread's brief is never a picture. The design a card asks of at each refresh
-## ([method PopupDesign.held_of]) is the file's, and one written again is held at the next ask (control: the one held before).
+## ([method LayeredDesign.held_of]) is the file's, and one written again is held at the next ask (control: the one held before).
 ##
 ## Delete all, beside Generate all: the first press asks (control: everything still painted), the second deletes every version
 ## of every picture listed, files and all.
@@ -73,6 +73,8 @@ const CLIP := {"kind": "image", "prompt": "a small brown dog on a kitchen floor,
 ## The test's own folder for the videos it decodes.
 const CLIP_DIR := "user://pictures_card_check_clip"
 
+
+var made := LayeredDesign.of("popup")
 
 func _init() -> void:
 	_run.call_deferred()
@@ -551,7 +553,7 @@ func _design_pictures() -> void:
 	var was: String = uploads.get("root")
 	uploads.set("root", "user://pictures_card_check_design")
 	var note := "user://pictures_card_check_design/the-paper-town.md"
-	var file := PopupDesign.path_of(note)
+	var file := made.path_of(note)
 	DirAccess.make_dir_recursive_absolute(file.get_base_dir())
 	var f := FileAccess.open(file, FileAccess.WRITE)
 	f.store_string(JSON.stringify({"cover": {"picture": "a single carved feather"},
@@ -566,7 +568,7 @@ func _design_pictures() -> void:
 	var script_cover := String((Format.pictures_of("popup", words)[0] as Dictionary)["key"])
 	_ok(not keys.has(script_cover) and plain.has(script_cover),
 		"the design's own cover stands in for the script's, listed once (control: with no design, the script's): %s" % str(keys))
-	var cover := PopupDesign.cover_key(PopupDesign.cover_of(JSON.parse_string(FileAccess.get_file_as_string(file))))
+	var cover := LayeredDesign.cover_key(LayeredDesign.cover_of(JSON.parse_string(FileAccess.get_file_as_string(file))))
 	_ok(keys.size() >= plain.size() + 1 and keys.has(cover) and not plain.has(cover)
 		and Format.pictures_file("popup", note) == file and Format.pictures_file("popup", "").is_empty(),
 		"a pop-up's engineer's cover and layers are its pictures, from the file the card watches (control: no note, the words' own): %s / %s"
@@ -584,12 +586,12 @@ func _design_pictures() -> void:
 		"what the engineer made is no row of the Pictures section, whose own pictures are (control: unmarked, it is): %s"
 			% str(rows))
 	# what a card's refresh asks of is the design as the file has it, and a design written is the one held at the next ask
-	var held := PopupDesign.held_of(note)
-	_ok(not held.is_empty() and str(held) == str(PopupDesign.load_of(note)), "the design held is not the file's: %s" % str(held))
-	var more: Dictionary = PopupDesign.written(file).duplicate(true)
+	var held := made.held_of(note)
+	_ok(not held.is_empty() and str(held) == str(made.load_of(note)), "the design held is not the file's: %s" % str(held))
+	var more: Dictionary = LayeredDesign.written(file).duplicate(true)
 	(more["spreads"] as Array).append({"pieces": [{"picture": "a ferry"}]})
 	_ok(Files.write_text(file, JSON.stringify(more)).is_empty(), "the design could not be written again")
-	_ok((PopupDesign.held_of(note)["spreads"] as Array).size() == 2 and (held["spreads"] as Array).size() == 1,
+	_ok((made.held_of(note)["spreads"] as Array).size() == 2 and (held["spreads"] as Array).size() == 1,
 		"a design written again is not the one held at the next ask (control: the one held before has one spread)")
 	panel.free()
 	Files.remove(file)

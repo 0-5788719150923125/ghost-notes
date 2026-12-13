@@ -87,7 +87,7 @@ func _episode(more: Dictionary, seed: int) -> void:
 			"position": {}, "booklet": {}, "art": ""})
 	var table := {"show": "wash-deck-check", "seed": seed, "dir": "", "plan": {"look": {"candles": 2}}, "cards": cards}
 	table.merge(more, true)
-	subs.document = {"source": CardReading.compose([{"kind": "shuffle", "card": 0, "text": "Shuffle."}]),
+	subs.document = {"source": MarkedScript.of("table").compose([{"kind": "shuffle", "card": 0, "text": "Shuffle."}]),
 		"title": "Wash Deck Check", "table": table}
 	format._ensure_doc()
 	cards_part._shuffles.shuffle_room = INF
@@ -112,7 +112,7 @@ func _counts() -> void:
 		var c: Array = cases[k]
 		_episode(c[1], 101 + k)
 		var want := int(c[2])
-		var top := cards_part._rest_xf(format._plan.deck_n - 1).origin.y - cards_part._cur_base.y + CardsPart.DECK_T * 0.5
+		var top := cards_part.dealt.pile.rest(format._plan.deck_n - 1).origin.y - cards_part.dealt.pile.base.y + CardsPart.DECK_T * 0.5
 		_ok(format._plan.deck_n == want and cards_part._deck.size() == want and absf(top - float(want) * CardsPart.DECK_T) < 1e-6,
 			"the deck is %s: %d cards, %d meshes, %.1f mm high (want %d)"
 				% [c[0], format._plan.deck_n, cards_part._deck.size(), top * 1000.0, want])
@@ -137,7 +137,7 @@ func _stack(m: Dictionary, v: float) -> Array:
 	for i in (plan["tracks"] as Array).size():
 		var xf: Transform3D = cards_part._shuffles.wash(i, v, m)
 		var b := xf.basis
-		var o := xf.origin - cards_part._cur_base
+		var o := xf.origin - cards_part.dealt.pile.base
 		var d := Vector2(-o.x, -o.z)
 		if v < ins[i] and DeckShuffle._cards_overlap(Vector2(o.x, o.z), DeckShuffle._wash_at(plan, i, v).w, Vector2.ZERO, 0.0):
 			strays += 1

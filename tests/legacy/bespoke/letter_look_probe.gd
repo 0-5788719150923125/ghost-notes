@@ -1,7 +1,7 @@
 extends Node
 
-## Not a test. Drives a real letter-format session ([LetterPart]) over a letter with a synthetic voice ([method
-## DeskScript.rehearsal] over [method LetterScript.parse]: every spoken word at a steady pace, and the rests the letter
+## Not a test. Drives a real letter-format session ([WrittenPart]) over a letter with a synthetic voice ([method
+## SteadyVoice.words] over [method WrittenScript.parse]: every spoken word at a steady pace, and the rests the letter
 ## asks the voice for) and writes PNGs to look at.
 ##
 ##   GHOST_PROBE_GPU=1 tests/run_boot_probe.sh tests/legacy/bespoke/letter_look_probe.gd 400 \
@@ -83,7 +83,7 @@ func _run() -> void:
 	var ink: Variant = JSON.parse_string(FileAccess.get_file_as_string(_ink)) if not _ink.is_empty() else {}
 	var pictures := {}
 	if not _picture.is_empty():
-		for s: Variant in LetterScript.parse(source, _seed)["spans"]:
+		for s: Variant in WrittenScript.parse(source, _seed)["spans"]:
 			if String((s as Dictionary)["kind"]) == "image":
 				pictures[String(s["key"])] = _picture
 	var letter := {"seed": _seed, "hand": _hand, "svgs": svgs if svgs is Dictionary else {},
@@ -98,11 +98,11 @@ func _run() -> void:
 			letter["makes"] = {"books": choice}
 	if not _card.is_empty():
 		letter["card_text"] = _card
-	var records := LetterScript.records_of(letter["ink"])
+	var records := WorkInk.records_of(letter["ink"])
 	var fonts: Dictionary = (letter["ink"] as Dictionary).get("fonts", {})
-	var parsed := LetterScript.parse(source, _seed, letter["svgs"], LetterScript.lengths_of(records, _seed, fonts), records,
+	var parsed := WrittenScript.parse(source, _seed, letter["svgs"], WorkInk.lengths_of(records, _seed, fonts), records,
 		_hand)
-	var words := _rehearse(parsed, _word, SENTENCE, 1.0)
+	var words := SteadyVoice.words(parsed, _word, SENTENCE, 1.0, HESITATE)
 	var stage := SubViewport.new()
 	stage.size = Vector2i(W, H)
 	stage.own_world_3d = true
@@ -188,31 +188,8 @@ func _run() -> void:
 	get_tree().quit(1 if _flat > 0 else 0)
 
 
-## [method DeskScript.rehearsal], and a hesitation's rest too (a timed one its seconds, a bare one [constant HESITATE]): a
-## letter's still is held over one.
+## A bare hesitation's length here, long: a letter's still is held over one.
 const HESITATE := 1.5
-
-
-static func _rehearse(parsed: Dictionary, word: float, pause: float, lead: float) -> Array:
-	var spoken: PackedStringArray = parsed["spoken"]
-	var token := RegEx.create_from_string("<!--\\s*action-hold\\s*:\\s*([0-9.]+)\\s*-->|<!--\\s*hesitation\\s*(?::\\s*([0-9.]+))?\\s*-->|<!--.*?-->|\\S+")
-	var out: Array = []
-	var t := lead
-	for chunk in String(parsed["speakable"]).split("\n\n"):
-		var words := false
-		for m in token.search_all(String(chunk)):
-			if not m.get_string(1).is_empty():
-				t += float(m.get_string(1))
-			elif m.get_string().contains("hesitation"):
-				t += float(m.get_string(2)) if not m.get_string(2).is_empty() else HESITATE
-			elif not m.get_string().begins_with("<!--") and not WordMatch.norm(m.get_string()).is_empty():
-				if out.size() < spoken.size():
-					out.append({"text": spoken[out.size()], "t0": t, "t1": t + word * 0.9, "sentence": 0})
-				t += word
-				words = true
-		if words:
-			t += pause
-	return out
 
 
 ## When spoken word [param i] of [param words] begins (the last word's end past it).

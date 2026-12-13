@@ -17,7 +17,7 @@ class_name VerbLaws
 ## off in slow waves, each its own length).
 ##
 ## THE VERBS ARE ROWS TOO ([constant VERBS]: rub, brush, scratch, tap, scrape, knock, cup, show, swirl), each naming its law and
-## setting its numbers, with every word an act's mark may say of one - its side round the microphone, hand, pace, pressure and how
+## setting its numbers, with every word an act's mark may say of one - its side round the listener, hand, pace, pressure and how
 ## the pressure goes over the act, pattern and tool ([constant SIDES], [constant PACES], [constant PRESSES], [constant
 ## PRESS_WAYS], [constant PATTERNS], [constant TOOLS]; [method vocabulary]) - and where on a surface a stroke goes ([method
 ## stroke_opts], [method dir_at], [method tangents]). What the verbs are done to is a set's, never these rows'. Each verb says
@@ -94,28 +94,29 @@ const RATE := 60.0
 ## pace in cycles a second, half a stroke `reach` in m, how hard `press` in N) or its `taps` (taps a second in a roll `rate`, the
 ## most in a roll `group`, the rest between rolls `gap` in s, the speed landing `speed` in m/s, how far off between rolls `hover`
 ## in m) - each moved by its `law` ([constant LAWS]; the circles pattern by `circles`). Laid by the layer of the kind of thing it
-## is done to: its own way where it names one (`lays`, a function of that layer), unless the thing is one of the kinds it names in
-## `not_on`; else that layer's `on`.
+## is done to: its own way where it names one (`lays`, a function of that layer), else that layer's `on`; by a tool's layer where
+## the set's hands bring one for it.
 const VERBS := {
-	"rub": {"label": "Rub", "blurb": "Fingertips rubbed over it: on the windscreen a deep, soft sweep that rises and roughens as they go faster; on a hard thing its grain under a soft fingertip.",
+	"rub": {"label": "Rub", "blurb": "Fingertips rubbed over it: on fur a deep, soft sweep that rises and roughens as they go faster; on a hard thing its grain under a soft fingertip.",
 		"tool": "skin", "secs": 14.0, "law": "strokes", "strokes": {"pace": 1.5, "reach": 0.024, "press": 1.1}, "loud": 0.0},
-	"brush": {"label": "Brush", "blurb": "The powder brush swept over it: on the windscreen a soft, airy swish and crackle; on the camera's lens, quiet and far from the microphone.",
+	"brush": {"label": "Brush",
+		"blurb": "Bristles swept over it: on fur a soft, airy swish and crackle; on a hard thing a quiet, fine one.",
 		"tool": "bristle", "secs": 14.0, "law": "strokes", "strokes": {"pace": 1.1, "reach": 0.03, "press": 1.0},
-		"lays": "brush", "not_on": ["pair"], "loud": -4.0},
-	"scratch": {"label": "Scratch", "blurb": "Fingernails scratched over it in short strokes: on the windscreen a crisp crackle over a deep rumble; on a hard thing a bright scratch that rings it. Slow and soft, it is a gentle, sustained crackle; quick and firm, a dense, loud one.",
+		"loud": -4.0},
+	"scratch": {"label": "Scratch", "blurb": "Scratched over in short strokes: on fur a crisp crackle over a deep rumble; on a hard thing a bright scratch that rings it. Slow and soft, it is a gentle, sustained crackle; quick and firm, a dense, loud one.",
 		"tool": "nail", "secs": 10.0, "law": "strokes", "strokes": {"pace": 2.2, "reach": 0.011, "press": 0.9}, "loud": 5.0},
-	"tap": {"label": "Tap", "blurb": "Tapped in rolls of two to five with rests between: a nail's click and what the thing rings with - the camera's hollow plastic, the microphone's metal body, a wooden block; on the windscreen a soft thump.",
+	"tap": {"label": "Tap", "blurb": "Tapped in rolls of two to five with rests between: a nail's click and what the thing rings with; on fur a soft thump.",
 		"tool": "nail", "secs": 8.0, "law": "taps", "taps": {"rate": 6.5, "group": 4, "gap": 0.55, "speed": 0.38},
 			"lays": "tap", "loud": 1.0},
-	"scrape": {"label": "Scrape", "blurb": "One wooden block slid along the other: a rasp that rises with the speed, and a creak where it goes slow and presses hard.",
+	"scrape": {"label": "Scrape", "blurb": "One of the two slid along the other: a rasp that rises with the speed, and a creak where it goes slow and presses hard.",
 		"tool": "wood", "secs": 12.0, "law": "strokes", "strokes": {"pace": 1.0, "reach": 0.035, "press": 1.4},
 			"lays": "scrape", "loud": 4.0},
 	"knock": {"label": "Knock",
-		"blurb": "The two wooden blocks struck together in rolls: a dry, quick knock, deep this close to the microphone.",
+		"blurb": "The two struck together in rolls: a dry, quick knock.",
 		"tool": "wood", "secs": 8.0, "law": "taps", "taps": {"rate": 4.5, "group": 3, "gap": 0.55, "speed": 0.45, "hover": 0.03},
 		"lays": "knock", "loud": 7.0},
 	"cup": {"label": "Cup",
-		"blurb": "Both hands closed round the windscreen, squeezing and turning: a deep pressure rumble in both ears at once.",
+		"blurb": "Both hands closed round it, squeezing and turning: a deep pressure rumble in both ears at once.",
 		"tool": "skin", "secs": 12.0, "law": "strokes", "strokes": {"pace": 0.45, "reach": 0.012, "press": 2.6}, "lays": "cup",
 		"loud": 3.0},
 	"show": {"label": "Show",
@@ -127,10 +128,10 @@ const VERBS := {
 		"tool": "skin", "secs": 8.0, "law": "strokes", "strokes": {"pace": 1.5, "reach": 0.02, "press": 0.0}, "lays": "swirl",
 		"loud": -14.0, "holds": true},
 }
-## Where round the microphone, as the listener hears it: `at` a direction (x right, y up, z toward the viewer), or `sweep`
+## Where round the listener, as it is heard: `at` a direction (x right, y up, z toward the viewer), or `sweep`
 ## for one that moves over the act.
 const SIDES := {
-	"left": {"label": "Left", "blurb": "The microphone's left, as you see it: the left ear.", "at": Vector3(-1.0, 0.0, 0.0)},
+	"left": {"label": "Left", "blurb": "Its left, as you see it: the left ear.", "at": Vector3(-1.0, 0.0, 0.0)},
 	"right": {"label": "Right", "blurb": "Its right: the right ear.", "at": Vector3(1.0, 0.0, 0.0)},
 	"front": {"label": "Front", "blurb": "The side toward the camera.", "at": Vector3(0.0, 0.0, -1.0)},
 	"back": {"label": "Back", "blurb": "The side toward you.", "at": Vector3(0.0, 0.0, 1.0)},
@@ -141,7 +142,9 @@ const SIDES := {
 		"at": Vector3(0.7071, 0.0, -0.7071)},
 	"back-left": {"label": "Back left", "blurb": "Between your side and the left.", "at": Vector3(-0.7071, 0.0, 0.7071)},
 	"back-right": {"label": "Back right", "blurb": "Between your side and the right.", "at": Vector3(0.7071, 0.0, 0.7071)},
-	"around": {"label": "Around", "blurb": "Circling the microphone once over the act: from the left, round the front, to the right and back round your side.", "sweep": "around"},
+	"around": {"label": "Around",
+		"blurb": "Circling it once over the act: from the left, round the front, to the right and back round your side.",
+		"sweep": "around"},
 	"left to right": {"label": "Left to right", "blurb": "From the left ear over the top to the right.", "sweep": "over"},
 	"right to left": {"label": "Right to left", "blurb": "From the right ear over the top to the left.", "sweep": "over back"},
 }
@@ -383,17 +386,19 @@ static func busy(verb: String, kind: String, hand: String) -> Array:
 	return [hand]
 
 
-## Every word an act's mark may use, as a reader is told them (rules/table/studio.md): each verb with what it sounds like and
-## the things it takes, then the things ([param hands]: a set's `things` and `takes`), sides, paces, pressures, patterns and tools
+## Every word an act's mark may use, as a reader is told them (rules/table/studio.md): each verb with what it sounds like and the
+## things it takes, then the things ([param hands]: a set's `things` and `takes`, what it says a verb or a side is, `says`, over
+## these rows' own lines, and what its `listener` is `called`), sides, paces, pressures, patterns and tools
 ## - from these rows, so what a reader is told is what the format reads.
 static func vocabulary(hands: Dictionary) -> String:
 	var out := PackedStringArray()
 	var takes: Dictionary = hands.get("takes", {})
 	var things: Dictionary = hands.get("things", {})
+	var says: Dictionary = hands.get("says", {})
 	out.append("Verbs (what the hands do), each with what it can be done to - the first its own when no thing is named:")
 	for v: Variant in VERBS:
 		if takes.has(v):
-			out.append("- %s (%s): %s" % [v, ", ".join(PackedStringArray(takes[v])), String(VERBS[v]["blurb"])])
+			out.append("- %s (%s): %s" % [v, ", ".join(PackedStringArray(takes[v])), String(says.get(v, VERBS[v]["blurb"]))])
 	out.append("Things:")
 	for k: Variant in things:
 		var row: Dictionary = things[k]
@@ -403,12 +408,13 @@ static func vocabulary(hands: Dictionary) -> String:
 		if float(row.get("wet", 0.0)) > 0.0:
 			made.append("liquid")
 		out.append("- %s%s: %s" % [k, " (%s)" % ", ".join(made) if not made.is_empty() else "", String(row["blurb"])])
-	for group: Variant in [["Sides round the microphone", SIDES], ["Paces", PACES], ["Pressures", PRESSES],
+	for group: Variant in [["Sides round %s" % String((hands.get("listener", {}) as Dictionary).get("called", "the listener")),
+		SIDES], ["Paces", PACES], ["Pressures", PRESSES],
 		["The pressure over the act", PRESS_WAYS], ["Patterns", PATTERNS]]:
 		out.append("%s:" % String(group[0]))
 		var rows: Dictionary = group[1]
 		for k: Variant in rows:
-			out.append("- %s: %s" % [k, String(rows[k]["blurb"])])
+			out.append("- %s: %s" % [k, String(says.get(k, rows[k]["blurb"]))])
 	out.append("Tools: %s (the verb's own when none is named)." % ", ".join(PackedStringArray(TOOLS.keys())))
 	out.append("Hands: %s - which hand does it (else the one on the side it works, else a free one; %s take both)."
 		% [", ".join(PackedStringArray(HANDS.keys())), ", ".join(PackedStringArray(BOTH_HANDS))])

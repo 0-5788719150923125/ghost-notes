@@ -283,8 +283,8 @@ func _init() -> void:
 	# as a stroke turns back its hairs swing over, never flipped at once, some before others (control: followed as stiffly as a
 	# painter's brush, they turn over much faster)
 	var turning := HandsWork.made(ActMarks.new(HandsPart.of("studio")).act_of("brush", "fur, left, 12, slow, hard", []), geo)
-	var swing := _brush_swing(turning, BrushTool.LEAD_HZ)
-	var swing_late := _brush_swing(turning, BrushTool.LATE_HZ)
+	var swing := _brush_swing(turning, SweptTool.LEAD_HZ)
+	var swing_late := _brush_swing(turning, SweptTool.LATE_HZ)
 	var swing_stiff := _brush_swing(turning, Bristles.SPRING_HZ)
 	_ok(swing < swing_stiff * 0.6 and swing_late < swing,
 		"its hairs swing over as a stroke turns back: their tips %.2f m/s at most, the last of them %.2f (control: stiff, %.2f)"
@@ -296,8 +296,8 @@ func _init() -> void:
 	var in_heard := 0.0
 	var lane: PackedFloat32Array = ((turning["sound"]["contacts"] as Array)[0]["lanes"] as Dictionary)["force"]
 	var brush_way: Dictionary = turning["tracks"]["brush"]
-	var tip_v: Vector3 = geo.get("brush_tip_v", Vector3(0.0, float(geo["brush_tip"]), 0.0))
-	var reach := float(geo["fur_r"]) + float(geo["fur_len"])
+	var tip_v: Vector3 = HandLayer.tip_at(geo, "brush")
+	var reach := float(geo["ball"]["r"]) + float(geo["ball"]["fur"])
 	var ks: PackedFloat32Array = (turning["press"] as Dictionary)["brush"]
 	# (taken out once: a packed array read out of a Dictionary is a copy)
 	var way_pos: PackedVector3Array = brush_way["pos"]
@@ -305,7 +305,7 @@ func _init() -> void:
 	var way_rate := float(brush_way.get("rate", Gesture.RATE))
 	for j in mini(lane.size(), ks.size()):
 		var tip := Work.track_along(way_pos, way_rot, way_rate, float(j) / Gesture.RATE) * tip_v
-		if tip.distance_to(FurSurface.at(geo, Vector3.ZERO)) > reach + 0.002:
+		if tip.distance_to(HandLayer.on_ball(geo, Vector3.ZERO)) > reach + 0.002:
 			out_heard = maxf(out_heard, lane[j])
 			out_pressed = maxf(out_pressed, ks[j])
 		else:
@@ -858,12 +858,12 @@ func _geo() -> Dictionary:
 	# (the top block on the other, as the set stacks them)
 	rests["block_a"] = HandsPart.stacked(rests["block_b"], rests["block_a"], HandsPart.pair_box("studio"))
 	return {"listener": Transform3D(view, SetPart.at_of("studio", "microphone")),
-		"eye": Transform3D(view, WorldPart.eye_of("studio")), "fur_r": 0.088, "fur_len": 0.024,
-		"brush_tip": 0.186, "block_size": Vector3(0.15, 0.02, 0.05), "mic_body": SetPart.at_of("studio", "microphone")
+		"eye": Transform3D(view, WorldPart.eye_of("studio")), "ball": {"r": 0.088, "fur": 0.024},
+		"tools": {"brush": {"length": 0.186}}, "mic_body": SetPart.at_of("studio", "microphone")
 			+ Vector3(0.0, -0.14, 0.034),
 		"camera_body": SetPart.at_of("studio", "camera") + Vector3(0.03, 0.04, -0.1), "lens": SetPart.at_of("studio", "camera"),
 			"lens_n": Vector3(0.0, 0.0, 1.0),
-		"camera_at": SetPart.at_of("studio", "camera"), "rests": rests, "block_box": HandsPart.pair_box("studio"),
+		"camera_at": SetPart.at_of("studio", "camera"), "rests": rests, "pair": {"box": HandsPart.pair_box("studio")},
 			"hands": HandsPart.of("studio")}
 
 
@@ -890,10 +890,10 @@ func _min(x: PackedFloat32Array) -> float:
 	return m
 
 
-## How far brush motion [param m]'s hairs are laid over in the middle of its work, on average ([method BrushTool.responded]): the
+## How far brush motion [param m]'s hairs are laid over in the middle of its work, on average ([method SweptTool.responded]): the
 ## fixture brush's tuft, 5 cm of hair from 13.6 cm up its handle.
 func _brush_lay(m: Dictionary, geo: Dictionary) -> Vector2:
-	var bt := BrushTool.BendTarget.new()
+	var bt := SweptTool.BendTarget.new()
 	var track: Dictionary = (m["tracks"] as Dictionary)["brush"]
 	bt.m = m
 	bt.geo = geo
@@ -915,16 +915,16 @@ func _brush_lay(m: Dictionary, geo: Dictionary) -> Vector2:
 	var count := 0
 	var t := HandsWork.COME + 2.0
 	while t < bt.secs - HandsWork.GO - 2.0:
-		sum += ((BrushTool.responded(bt.at, t, bt.len) as Array)[2] as Vector2).y
+		sum += ((SweptTool.responded(bt.at, t, bt.len) as Array)[2] as Vector2).y
 		count += 1
 		t += 0.25
 	return Vector2(0.0, sum / maxf(float(count), 1.0))
 
 
 ## The fastest brush motion [param m]'s hairs' tips move as they bend in the middle of its work (m/s), followed as a spring of
-## [param hz] follows ([method BrushTool.responded]).
+## [param hz] follows ([method SweptTool.responded]).
 func _brush_swing(m: Dictionary, hz: float) -> float:
-	var bt := BrushTool.BendTarget.new()
+	var bt := SweptTool.BendTarget.new()
 	var track: Dictionary = (m["tracks"] as Dictionary)["brush"]
 	bt.m = m
 	bt.pos = track["pos"]
@@ -945,7 +945,7 @@ func _brush_swing(m: Dictionary, hz: float) -> float:
 	var was := Vector3.ZERO
 	var t := HandsWork.COME + 1.0
 	while t < bt.secs - HandsWork.GO - 1.0:
-		var b: Vector3 = (BrushTool.responded(bt.at, t, bt.len, hz) as Array)[0]
+		var b: Vector3 = (SweptTool.responded(bt.at, t, bt.len, hz) as Array)[0]
 		if t > HandsWork.COME + 1.01:
 			most = maxf(most, (b - was).length() * 60.0)
 		was = b

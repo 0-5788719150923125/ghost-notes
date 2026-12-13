@@ -941,7 +941,8 @@ def structure_source(edges: Dict[str, set], boot: Dict[str, Tuple[int, int]]) ->
 
 def _shape_rows(shape: Any, path: str, out: List[List[str]], named: Callable[[str], Any] = lambda _: None) -> None:
     """The rows of [param shape]'s table on docs/data.md, each `[field, type, required, what it is]`, nested fields by their path
-    (`filters.*.label`: each row of the map `filters`). A shape written as another constant's name is that constant ([named])."""
+    (`filters.*.label`: each row of the map `filters`). A shape or its fields written as another constant's name is that constant
+    ([named])."""
     shape = named(shape) if isinstance(shape, str) else shape
     if not isinstance(shape, dict):
         return
@@ -949,7 +950,9 @@ def _shape_rows(shape: Any, path: str, out: List[List[str]], named: Callable[[st
     if t in ("record", "one_of"):
         variants = shape.get("shapes", {}) if t == "one_of" else {"": shape}
         for name, variant in variants.items():
-            for k, row in (variant.get("fields", {}) or {}).items():
+            fields = variant.get("fields")
+            fields = named(fields) if isinstance(fields, str) else fields
+            for k, row in (fields or {}).items():
                 row = named(row) if isinstance(row, str) else row
                 if not isinstance(row, dict):
                     continue
@@ -967,6 +970,14 @@ def _shape_rows(shape: Any, path: str, out: List[List[str]], named: Callable[[st
                 _shape_rows(row, at, out, named)
     elif shape.get("of"):
         _shape_rows(shape["of"], (path + ".*") if t == "map" else (path + "[]"), out, named)
+
+
+def _constant(name: str, script: Any) -> Any:
+    """The constant [param name] is, as [param script] writes it: its own (`NAME`) or another class's (`Class.NAME`); else None."""
+    from autodoc.gd import class_index
+    m = re.fullmatch(r"(?:(\w+)\.)?([A-Z_][A-Z0-9_]*)", name)
+    owner = None if m is None else class_index().get(m.group(1)) if m.group(1) else script
+    return owner.const(m.group(2), None) if owner is not None else None
 
 
 def data_source() -> List[Block]:
@@ -994,7 +1005,7 @@ def data_source() -> List[Block]:
             warn(f"src/core/data.gd: kind {kind} names {rel}, which holds no {name} docs.py can read")
             continue
         rows: List[List[str]] = []
-        _shape_rows(shape, "", rows, lambda n, s=script: s.const(n, None) if re.fullmatch(r"[A-Z_][A-Z0-9_]*", n) else None)
+        _shape_rows(shape, "", rows, lambda n, s=script: _constant(n, s))
         blocks += [f"## {kind}", f"`{(v.get('dir') or v.get('file', '')).replace('res://', '')}`, {v.get('why', '')}; its "
                    f"schema is {link(rel)}'s `{name}`.", table(["field", "type", "required", "what it is"], rows)]
     return blocks

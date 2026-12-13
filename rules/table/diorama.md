@@ -1,5 +1,5 @@
 {{! THE MODEL MAKER - builds a game's land as a model on a board in the middle of the table, and the night's figures (next/tabletop.md, "The diorama"; TablePrompts.diorama and
-.miniatures fill it in; DioramaTools is what it has). What it makes is data: the ground is built from its numbers (GameDiorama) and each place and figure is a thing of parts, as
+.miniatures fill it in; DioramaTools is what it has). What it makes is data: the ground is built from its numbers (ModeledLand) and each place and figure is a thing of parts, as
 a prop is (Props), so what it is told of shapes and materials is the same words the set dresser reads.
 
 THESE RULES NAME NO GAME AND NO THING IN ONE: the places and the figures are the preparation's and the session's. NO SAMPLE PLACE OR FIGURE: a sample is built every run.
@@ -289,7 +289,7 @@ could not write it
 
 Handed in. Your work is done.
 
-{{! WHAT THE BOARD IS, IN WORDS (GameDiorama.told): its size and how it is measured, then where each place, river and wood is - for the
+{{! WHAT THE BOARD IS, IN WORDS (ModeledLand.told): its size and how it is measured, then where each place, river and wood is - for the
 one running the game (game_master.md's {{board_told}}) and in `board_now`. The code gives `inside` (the inside of somewhere: its
 ground a floor), {{width}} and {{depth}} (cm), and the lists `places` ({name, x, z, line}), `rivers` ({x0, z0, x1, z1}: where each
 runs from and to) and `woods` ({sort, x, z}). }}
@@ -308,3 +308,18 @@ each a model standing on it:
 {{#each woods}}
 - {{sort}} woods round [{{x}}, {{z}}]
 {{/each}}
+
+{{! WHAT MAY BE WRITTEN OF A LAND (LandKind.takes; the `{{board}}` of `land`): the board's size and each list's bounds, from the land's row
+(data/lands/), as {{<list>_<field>_least}} and {{<list>_<field>_most}}; {{sorts}} is its sorts of tree. }}
+# board_takes
+
+THE BOARD is {{width}} x {{depth}} cm, measured from its far left corner: x across to the right (0 to {{width}}), z toward the head of the table, where the viewer sits (0 to {{depth}}). It is as big as a model railway layout, eight feet long: work all of it, edge to edge, the far corners as worked as the middle. Everything is in centimeters at model scale: a person's figure is about 4 cm tall, a cottage about 8 cm across, a castle's keep 20-30 cm high.
+
+- `ground`: "land" (the default) - open country, hills, woods and water between the places, its ground flat flocked grass to begin with; or "floor" - the inside of somewhere, seen with its roof off: the board is one flat, dry floor (no hills, water or woods), and every room, hall, passage and stair is a place standing on it, built of its walls (low enough to see over, with gaps for its doorways), its own floor and what is in it
+- `hills` [{`at` [x, z], `radius`, `height` (up to {{hills_height_most}}; negative up to {{hills_height_least}} is a hollow, filled with water where it is deep enough), `rough` 0-1 (rocky, stony slopes)}]
+- `rivers` [{`path` [[x, z], ...] (in from one edge and out at another, or into a lake), `width` ({{rivers_width_least}}-{{rivers_width_most}}), `depth` ({{rivers_depth_least}}-{{rivers_depth_most}})}]: cut into the ground and poured with resin water
+- `lakes` [{`at`, `radius`}]
+- `roads` [{`path`, `width` ({{roads_width_least}}-{{roads_width_most}})}]: packed earth, the way between places
+- `woods` [{`at`, `radius`, `trees` (how many), `sort` ({{sorts}}), `tall` (a tree's height, {{woods_tall_least}}-{{woods_tall_most}})}]
+- `colors` {`grass`, `earth`, `stone`, `road`, `water`, `floor`}: the ground's own paint, as hex, if not the usual (`floor` is the whole board's, where `ground` is "floor")
+- `places` [{`name` (as the game will call it: the mill, the bridge, the old keep), `at` [x, z], `turn` (degrees about up), `line` (what it is, in a few words), and `thing` - a model built of parts, as a prop is, its base on y = 0, its front toward +z, in centimeters at this scale; its materials in the board's own `materials`}]. A bridge stands across a river; a building on a hill sits on it: the ground is made flat under each place.

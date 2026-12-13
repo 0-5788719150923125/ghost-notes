@@ -24,6 +24,8 @@ extends "res://tests/unit_ok_case.gd"
 ## - of two things as low moved to one spot the wider rests first, so a pen lies on a journal whichever was handed first
 ##   (control: with no journal, on the floor); a thin thing moved over one its foot's points miss slides aside (control: moved
 ##   beside it, it stands where it was moved).
+## - a thing's shape is read once for each way it is turned and sized and moved to where it stands, as it would be read there
+##   (control: the same thing turned is another shape), so a set rested again with one thing moved reads that one alone.
 ##
 ##   a unit of tests/world/world_units_check.gd (`-- --only=resting_unit`)
 
@@ -43,6 +45,7 @@ func _init() -> void:
 	_check_nowhere()
 	_check_apart()
 	_check_thin()
+	_check_held()
 	print("resting_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(0 if _fails == 0 else 1)
 
@@ -303,6 +306,42 @@ func _check_thin() -> void:
 	Resting.rest_set([{"node": beside.get_child(0)}, by], beside, FLOOR)
 	_ok(not by.has("slid") and absf(j3.position.x) < 0.001, "control: moved beside the pen, it stands where it was moved")
 	beside.free()
+
+
+## A shape held: read once, moved to where it stands, another once turned.
+func _check_held() -> void:
+	var root := Node3D.new()
+	var candle := _candle(root, 0.03, 0.2, Vector3(0.1, 0.0, 0.0))
+	var book := _box(root, BOOK, Vector3(0.5, 0.0, 0.0))
+	Resting.rest_set([{"node": candle, "place": {"x": 1.0}}, {"node": book, "place": {"x": -20.0}}], root, FLOOR)
+	var shapes := Resting._known.size()
+	candle.position = Vector3(0.1, 0.0, 0.0)
+	book.position = Vector3(0.5, 0.0, 0.0)
+	Resting.rest_set([{"node": candle, "place": {"x": 1.0}}, {"node": book, "place": {"x": -24.0}}], root, FLOOR)
+	var moved := Resting._known.size() - shapes
+	var held := Resting.shape_of(book, book.transform)
+	book.rotation.y = 0.6
+	var turned := Resting.shape_of(book, book.transform)
+	Resting._known.clear()
+	Resting._known_points = 0
+	var fresh := Resting.shape_of(book, book.transform)
+	book.rotation.y = 0.0
+	var straight := Resting.shape_of(book, book.transform)
+	_ok(moved == 0 and _same_shape(held, straight) and _same_shape(turned, fresh) and not _same_shape(held, turned),
+		"a set rested again reads no shape again (%d), each as it would be read where it stands (control: turned, another)"
+			% moved)
+	root.free()
+
+
+static func _same_shape(a: Dictionary, b: Dictionary) -> bool:
+	var ta: PackedVector3Array = a["tris"]
+	var tb: PackedVector3Array = b["tris"]
+	if ta.size() != tb.size() or not is_equal_approx(float(a["low"]), float(b["low"])):
+		return false
+	for i in ta.size():
+		if ta[i].distance_to(tb[i]) > 1e-5:
+			return false
+	return true
 
 
 # --- fixtures and measures -----------------------------------------------------------------------------------------------

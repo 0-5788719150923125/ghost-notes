@@ -222,18 +222,19 @@ func _parsers_agree() -> void:
 				# words, never a note dropped whole (a pattern for a comment that runs on past its own close), while a line of
 				# comments alone is still a note (the control)
 				var own := "<!-- speaker: Van -->\n\n%s\n\n<!-- speaker: Control -->\n\nGo home.\n" % ex
-				var desk := DispatchScript.speakable("<!-- call: VAN -->\n\n" + own)
+				var desk := String(ScriptWalk.read("<!-- call: VAN -->\n\n" + own, {}, {}, "dispatch")["speakable"])
 				var desk_made := ReadingPlan.make(desk, "",
 					{"reader": "Control", "bare": 1.0, "outro": 0.0})["chunks"] as Array
 				var desk_said := _acts_of(desk_made)
 				_ok(desk_said.get("fired", "") == "none" and desk_said.get("go", "x") == "",
 					"a dispatch desk drops the words an inflection mark wraps on a line of its own (%s)" % str(desk_said))
 				var letter := ""
-				for b: Variant in LetterScript.blocks(own):
+				for b: Variant in WrittenScript.blocks(own):
 					if String((b as Dictionary)["kind"]) == "para":
 						letter += String((b as Dictionary)["text"])
 				_ok(letter.contains("Am I fired?"), "a letter drops the words an inflection mark wraps on a line of its own")
-				_ok(ScriptGrammar.classify("<!-- hesitation: 2 --> <!-- sound: a door -->", DispatchScript.grammar()).get("kind",
+				_ok(ScriptGrammar.classify("<!-- hesitation: 2 --> <!-- sound: a door -->",
+					ScriptGrammar.grammar("dispatch")).get("kind",
 					"")
 					== "note",
 					"a line of comments alone is no longer a note")
@@ -260,13 +261,13 @@ func _parsers_agree() -> void:
 				_ok(Manuscript.unspoken("A frog, %s five." % ex) == "A frog, and five.", "%s survives into a reading of no marks"
 					% ex)
 				var letter := ""
-				for blk: Variant in LetterScript.blocks("A frog, %s five arrows.\n" % ex):
+				for blk: Variant in WrittenScript.blocks("A frog, %s five arrows.\n" % ex):
 					if String((blk as Dictionary)["kind"]) == "para":
 						letter += String((blk as Dictionary)["text"])
 				_ok(not letter.contains("{") and Manuscript.unspoken(letter).contains("and five"),
 					"a letter writes %s as written (%s)" % [ex, letter])
-				var desk := DispatchScript.speakable("<!-- call: VAN -->\n\n<!-- speaker: Van -->\n\n"
-					+ Manuscript.delivered_as_marks("A frog, %s five arrows.\n" % ex))
+				var desk := String(ScriptWalk.read("<!-- call: VAN -->\n\n<!-- speaker: Van -->\n\n"
+					+ Manuscript.delivered_as_marks("A frog, %s five arrows.\n" % ex), {}, {}, "dispatch")["speakable"])
 				var desk_acts := _acts_of(ReadingPlan.make(desk, "",
 					{"reader": "Control", "bare": 1.0, "outro": 0.0})["chunks"] as Array)
 				_ok(String(desk_acts.get("and", "")).contains("drawn"), "a dispatch desk drops %s (%s)" % [ex, str(desk_acts)])
@@ -301,13 +302,13 @@ func _parsers_agree() -> void:
 				_ok(_kinds(WebScript.parse("<!-- url: a.test -->\n\nText.\n\n%s\n<!-- url: b.test -->\n\nMore.\n"
 					% ex)).has("tab"),
 					"a new tab mark opens no tab")
-				var desk := DispatchScript.parse("<!-- speaker: Control -->\n\n<!-- tablet -->\n\n```page\nurl: a.test\n```\n\n%s\n\n```page\nurl: b.test\n```\n\n<!-- /tablet -->\n\nDone.\n" % ex)
+				var desk := ScriptWalk.read("<!-- speaker: Control -->\n\n<!-- tablet -->\n\n```page\nurl: a.test\n```\n\n%s\n\n```page\nurl: b.test\n```\n\n<!-- /tablet -->\n\nDone.\n" % ex, {}, {}, "dispatch")
 				_ok(_hows(desk) == ["type", "tab", "type"] and (desk["warnings"] as PackedStringArray).is_empty(),
 					"a new tab mark opens no tab on a dispatch desk's tablet (%s)" % str(_hows(desk)))
 			"back":
 				var d := WebScript.parse("<!-- url: a.test -->\n\nOne.\n\n<!-- url: b.test -->\n\nTwo.\n\n%s\n" % ex)
 				_ok(_kinds(d).has("back"), "a back mark goes nowhere")
-				var desk := DispatchScript.parse("<!-- speaker: Control -->\n\n<!-- tablet -->\n\n```page\nurl: a.test\n\n[B](b.test)\n```\n\n```page\nurl: b.test\n```\n\n%s\n\n<!-- /tablet -->\n\nDone.\n" % ex)
+				var desk := ScriptWalk.read("<!-- speaker: Control -->\n\n<!-- tablet -->\n\n```page\nurl: a.test\n\n[B](b.test)\n```\n\n```page\nurl: b.test\n```\n\n%s\n\n<!-- /tablet -->\n\nDone.\n" % ex, {}, {}, "dispatch")
 				_ok(_hows(desk) == ["type", "tap", "back"] and (desk["warnings"] as PackedStringArray).is_empty(),
 					"a back mark goes nowhere on a dispatch desk's tablet (%s)" % str(_hows(desk)))
 			"redirect":
@@ -362,7 +363,7 @@ func _parsers_agree() -> void:
 				var d := WebScript.parse("<!-- url: a.test -->\n%s\n\n# Site\n" % ex)
 				_ok(((d["pages"][0] as Dictionary).get("nav", PackedStringArray()) as PackedStringArray).size() == 4,
 					"a nav mark names no menu")
-				var desk := DispatchScript.parse("<!-- speaker: Control -->\n\n<!-- tablet -->\n\n```page\nurl: a.test\nnav: %s\n\n# Site\n```\n\n<!-- /tablet -->\n\nDone.\n" % fill)
+				var desk := ScriptWalk.read("<!-- speaker: Control -->\n\n<!-- tablet -->\n\n```page\nurl: a.test\nnav: %s\n\n# Site\n```\n\n<!-- /tablet -->\n\nDone.\n" % fill, {}, {}, "dispatch")
 				_ok(((desk["tablet"]["pages"][0] as Dictionary).get("nav", PackedStringArray()) as PackedStringArray).size() == 4,
 					"a page fence's nav: line names no menu on a dispatch desk's tablet")
 			"timestamp":
@@ -798,7 +799,7 @@ func _highlighter() -> void:
 	te2.free()
 
 
-## A dispatch desk's mark ([DispatchScript]), read by the desk's own parser: what each makes the desk do, what the voice
+## A dispatch desk's mark ([ScriptWalk]), read by the desk's own parser: what each makes the desk do, what the voice
 ## says and what it is heard through.
 func _dispatch_mark(k: String, ex: String) -> void:
 	var head := "<!-- speaker: Control -->\n\nThe night begins.\n\n"
@@ -807,8 +808,9 @@ func _dispatch_mark(k: String, ex: String) -> void:
 		"call", "hang_up":
 			var call := ex if k == "call" else "<!-- call: AISLE -->"
 			var end := ex if k == "hang_up" else "<!-- /call -->"
-			var d := DispatchScript.parse(head + call
-				+ "\n\n<!-- speaker: Aisle -->\n\nHello?\n\n<!-- speaker: Control -->\n\nGo.\n\n" + end + tail)
+			var d := ScriptWalk.read(head + call
+				+ "\n\n<!-- speaker: Aisle -->\n\nHello?\n\n<!-- speaker: Control -->\n\nGo.\n\n" + end + tail, {}, {},
+					"dispatch")
 			var kinds: Array = []
 			for a: Variant in d["actions"]:
 				kinds.append(String(a["kind"]))
@@ -820,25 +822,26 @@ func _dispatch_mark(k: String, ex: String) -> void:
 				"%s: a call is not dialed, its voice not heard through it, or a phone is left open (%s, %s)"
 					% [k, str(kinds), str(d["warnings"])])
 		"ring":
-			var d := DispatchScript.parse(head + ex
-				+ "\n\n<!-- call: LIGHTS -->\n\n<!-- speaker: Lights -->\n\nGot him.\n\n<!-- /call -->" + tail)
+			var d := ScriptWalk.read(head + ex
+				+ "\n\n<!-- call: LIGHTS -->\n\n<!-- speaker: Lights -->\n\nGot him.\n\n<!-- /call -->" + tail, {}, {},
+					"dispatch")
 			_ok(String(d["actions"][0]["kind"]) == "ring" and String(d["actions"][1]["how"]) == "answer",
 				"a call straight after a ring does not answer it")
 		"text_msg":
-			var d := DispatchScript.parse(head + ex + tail)
+			var d := ScriptWalk.read(head + ex + tail, {}, {}, "dispatch")
 			var a: Dictionary = d["actions"][0]
 			_ok(String(a["kind"]) == "text" and String(a["label"]) == "AISLE" and String(a["words"]) == "He looked at me"
 				and not (d["spoken"] as PackedStringArray).has("looked") and float(a["rest"]) > 1.0,
 					"a text is said, or not shown on its phone")
 		"reply":
-			var d := DispatchScript.parse(head + "<!-- text: AISLE | He looked at me -->\n\n" + ex + "\n\nGood. Let him wonder."
-				+ tail)
+			var d := ScriptWalk.read(head + "<!-- text: AISLE | He looked at me -->\n\n" + ex + "\n\nGood. Let him wonder."
+				+ tail, {}, {}, "dispatch")
 			var kinds: Array = (d["actions"] as Array).map(func(x: Dictionary) -> String: return String(x["kind"]))
 			_ok(kinds == ["text", "reply"] and String(d["actions"][1]["label"]) == "AISLE" and String(d["actions"][1]["text"])
 				== "Good. Let him wonder."
 				and (d["spoken"] as PackedStringArray).has("wonder"),
 					"a reply is not typed into the phone that texted, or not said (%s)" % str(kinds))
-			var on_page := DispatchScript.parse(head + "<!-- tablet -->\n\n```page\nurl: chat.test\n\n# Chat\n```\n\n<!-- reply: tablet -->\n\nHello there.\n\n<!-- /tablet -->" + tail)
+			var on_page := ScriptWalk.read(head + "<!-- tablet -->\n\n```page\nurl: chat.test\n\n# Chat\n```\n\n<!-- reply: tablet -->\n\nHello there.\n\n<!-- /tablet -->" + tail, {}, {}, "dispatch")
 			var page_kinds: Array = (on_page["actions"] as Array).map(func(x: Dictionary) -> String: return String(x["kind"]))
 			_ok(page_kinds == ["tablet", "page", "post", "sent", "tablet"] and String(on_page["actions"][2]["text"])
 				== "Hello there."
@@ -847,44 +850,47 @@ func _dispatch_mark(k: String, ex: String) -> void:
 				and bool((((on_page["tablet"] as Dictionary)["pages"] as Array)[0] as Dictionary).get("reply", false)),
 				"reply: tablet is not typed into the page's message box, or not said (%s)" % str(page_kinds))
 		"ping":
-			var a: Dictionary = DispatchScript.parse(head + ex + tail)["actions"][0]
+			var a: Dictionary = ScriptWalk.read(head + ex + tail, {}, {}, "dispatch")["actions"][0]
 			_ok(String(a["kind"]) == "ping" and String(a["place"]) == "the stairwell"
-				and is_equal_approx(float(a["rest"]), RadarPart.PING)
+				and is_equal_approx(float(a["rest"]), float(Swept.new(Data.read("sweeps", "radar")).row["found_rest"]))
 				and is_equal_approx(float(a["bearing"]), 210.0) and is_equal_approx(float(a["range"]), 0.7),
 				"a ping does not carry its place, bearing and range, or holds the voice past its beat")
 		"moving":
-			var d := DispatchScript.parse(head + ex + "\n\nHe is walking.\n\n<!-- ping: the stairwell | 210, 0.7 -->" + tail)
+			var d := ScriptWalk.read(head + ex + "\n\nHe is walking.\n\n<!-- ping: the stairwell | 210, 0.7 -->" + tail, {}, {},
+				"dispatch")
 			var kinds: Array = (d["actions"] as Array).map(func(x: Dictionary) -> String: return String(x["kind"]))
-			_ok(kinds == ["moving", "ping"] and is_equal_approx(float(d["actions"][0]["rest"]), RadarPart.MOVING)
+			_ok(kinds == ["moving", "ping"]
+				and is_equal_approx(float(d["actions"][0]["rest"]),
+				float(Swept.new(Data.read("sweeps", "radar")).row["leaves_rest"]))
 				and (d["spoken"] as PackedStringArray).has("walking"),
 					"a moving mark does not set him off under the words before the ping (%s)" % str(kinds))
 		"plane":
-			var acts: Array = DispatchScript.parse(head + ex + tail)["actions"]
+			var acts: Array = ScriptWalk.read(head + ex + tail, {}, {}, "dispatch")["actions"]
 			_ok(acts.size() == 1 and String(acts[0]["kind"]) == "plane" and is_equal_approx(float(acts[0]["rest"]), 0.0),
 				"a plane mark is not an aircraft the voice never waits for")
 		"desk_sound":
-			var a: Dictionary = DispatchScript.parse(head + ex + tail)["actions"][0]
+			var a: Dictionary = ScriptWalk.read(head + ex + tail, {}, {}, "dispatch")["actions"][0]
 			_ok(String(a["kind"]) == "sound" and String(a["sound"]) == "jet"
-				and is_equal_approx(float(a["rest"]), float(DispatchScript.SOUNDS["jet"]["secs"])),
+				and is_equal_approx(float(a["rest"]), float(Synth.marked("dispatch")["jet"]["secs"])),
 				"a sound's words do not find its sound")
 		"static":
-			var a: Dictionary = DispatchScript.parse(head + ex + tail)["actions"][0]
-			var sea: Dictionary = DispatchScript.parse(head + "<!-- static: 3, surf -->" + tail)["actions"][0]
+			var a: Dictionary = ScriptWalk.read(head + ex + tail, {}, {}, "dispatch")["actions"][0]
+			var sea: Dictionary = ScriptWalk.read(head + "<!-- static: 3, surf -->" + tail, {}, {}, "dispatch")["actions"][0]
 			_ok(String(a["kind"]) == "static" and is_equal_approx(float(a["rest"]), 5.0) and String(a["storm"]) == "popcorn"
 				and String(sea["storm"]) == "surf", "a static's seconds or its storm are not read")
 		"print":
-			var d := DispatchScript.parse(head + "```terminal\ntype: LOGGED.\n```\n\n" + ex + tail)
+			var d := ScriptWalk.read(head + "```terminal\ntype: LOGGED.\n```\n\n" + ex + tail, {}, {}, "dispatch")
 			var a: Dictionary = (d["actions"] as Array).back()
 			_ok(String(a["kind"]) == "print" and Array(a["lines"]).has("LOGGED."), "a print does not print what was typed")
 		"sleep", "screen_off", "look", "lift", "switch", "live":
-			var a: Dictionary = DispatchScript.parse(head + ex + tail)["actions"][0]
+			var a: Dictionary = ScriptWalk.read(head + ex + tail, {}, {}, "dispatch")["actions"][0]
 			var want := String({"sleep": "sleep", "screen_off": "off", "look": "look", "lift": "lift", "switch": "switch",
 				"live": "live"}[k])
 			var arg := String(a.get("screen", a.get("at", a.get("thing", a.get("said", "")))))
 			_ok(String(a["kind"]) == want and (k == "sleep" or arg in ["tv", "radar", "mug", "BAD"]),
 				"%s: the desk does not do it (%s)" % [k, str(a)])
 		"image_screen":
-			var d := DispatchScript.parse(head + ex + tail)
+			var d := ScriptWalk.read(head + ex + tail, {}, {}, "dispatch")
 			var a: Dictionary = d["actions"][0]
 			_ok(String(a["kind"]) == "picture" and String(a["screen"]) == "feed"
 				and Manuscript.images(ScreensPart.pictures_only(ex)).size() == 1
@@ -892,7 +898,7 @@ func _dispatch_mark(k: String, ex: String) -> void:
 					"a picture on a screen is not pinned there, or not painted")
 			# told `unwatched`, it is the same mark to the editor and the same picture to the painter
 			var aside := ex.replace("(feed)", "(feed, unwatched)")
-			var told: Dictionary = DispatchScript.parse(head + aside + tail)["actions"][0]
+			var told: Dictionary = ScriptWalk.read(head + aside + tail, {}, {}, "dispatch")["actions"][0]
 			var row := RegEx.new()
 			row.compile(String(ScriptMarks.REGISTRY[k]["pattern"]))
 			var found := row.search(aside)
@@ -902,7 +908,7 @@ func _dispatch_mark(k: String, ex: String) -> void:
 					== 1,
 				"a picture told unwatched is not its row's mark, or not the same picture")
 		"video_screen":
-			var d := DispatchScript.parse(head + ex + tail)
+			var d := ScriptWalk.read(head + ex + tail, {}, {}, "dispatch")
 			var a: Dictionary = d["actions"][0]
 			var clips := 0
 			for im: Variant in ScreensPart.pictures_in(ex):
@@ -913,7 +919,7 @@ func _dispatch_mark(k: String, ex: String) -> void:
 				and not (d["spoken"] as PackedStringArray).has("dog"),
 					"a clip on a screen is not pinned there as a clip, or is said")
 		"terminal":
-			var d := DispatchScript.parse(head + ex + tail)
+			var d := ScriptWalk.read(head + ex + tail, {}, {}, "dispatch")
 			var a: Dictionary = d["actions"][0]
 			var g := _prog.at(a["glass"], a["ops"], INF)
 			_ok(String(a["kind"]) == "session" and String(g["up"]) == "assets" and Array(MenuProgram.up(g)["body"])
@@ -924,7 +930,7 @@ func _dispatch_mark(k: String, ex: String) -> void:
 				"a terminal block does not open its panel silently with the voice waiting, then type and say its type: line (%s)"
 					% str(d["warnings"]))
 		"fade":
-			var d := DispatchScript.parse(head + "<!-- fade: to-black -->\n\n" + ex + tail)
+			var d := ScriptWalk.read(head + "<!-- fade: to-black -->\n\n" + ex + tail, {}, {}, "dispatch")
 			var a: Dictionary = d["actions"][1]
 			_ok(String(a["kind"]) == "fade" and not bool(a["to"]) and int(a["clock"]) == 74 and float(a["rest"])
 				> SpinePart.FADE
@@ -934,7 +940,7 @@ func _dispatch_mark(k: String, ex: String) -> void:
 			var page := ex if k == "page" else "```page\nurl: eyeball.vid/@pen-and-ink\n\n# Pen & Ink\n```"
 			var body := (ex if k == "tablet" else "<!-- tablet -->") + "\n\n" + page + "\n\n" \
 				+ (ex if k == "tablet_end" else "<!-- /tablet -->")
-			var d := DispatchScript.parse(head + body + tail)
+			var d := ScriptWalk.read(head + body + tail, {}, {}, "dispatch")
 			var kinds: Array = []
 			for x: Variant in d["actions"]:
 				kinds.append(String((x as Dictionary)["kind"]))
@@ -943,45 +949,46 @@ func _dispatch_mark(k: String, ex: String) -> void:
 				and not (d["spoken"] as PackedStringArray).has("pen") and not (d["spoken"] as PackedStringArray).has("forum"),
 				"%s: the tablet is not picked up, its page shown and never said, and put down (%s)" % [k, str(kinds)])
 		"player":
-			var d := DispatchScript.parse(head + "<!-- tablet -->\n\n```page\nurl: a.vid/watch\n\n" + ex
-				+ "\n```\n\n<!-- live: tablet -->\n\n<!-- /tablet -->" + tail)
+			var d := ScriptWalk.read(head + "<!-- tablet -->\n\n```page\nurl: a.vid/watch\n\n" + ex
+				+ "\n```\n\n<!-- live: tablet -->\n\n<!-- /tablet -->" + tail, {}, {}, "dispatch")
 			var blocks: Array = (((d["tablet"] as Dictionary)["pages"] as Array)[0] as Dictionary)["blocks"]
 			var players := blocks.filter(func(b: Dictionary) -> bool:
-				return String(b["kind"]) == "image" and String(b.get("key", "")) == Manuscript.image_key(TabletPart.PLAYER))
+				return String(b["kind"]) == "image" and String(b.get("key", "")) == Manuscript.image_key(BrowsedPart.PLAYER))
 			_ok(players.size() == 1 and (d["warnings"] as PackedStringArray).is_empty()
 				and ScreensPart.pictures_in(head + ex + tail).is_empty(), "a player is not on the page, or is painted")
 		"replay":
-			var d := DispatchScript.parse(head + "<!-- tablet -->\n\n" + ex + "\n\n<!-- /tablet -->" + tail)
+			var d := ScriptWalk.read(head + "<!-- tablet -->\n\n" + ex + "\n\n<!-- /tablet -->" + tail, {}, {}, "dispatch")
 			_ok(String(d["speakable"]).contains("<!-- heard: tablet -->") and (d["spoken"] as PackedStringArray).count("begins")
 				== 2
 				and (d["warnings"] as PackedStringArray).is_empty(),
 					"a replay does not say the earlier words again through the tablet (%s)" % str(d["warnings"]))
 		"gain":
-			var d := DispatchScript.parse(head + ex + tail)
+			var d := ScriptWalk.read(head + ex + tail, {}, {}, "dispatch")
 			var a: Dictionary = d["actions"][0]
-			_ok(String(a["kind"]) == "gain" and int(a["from"]) == RadarPart.GAIN_REST and int(a["to"]) == 9
-				and float(a["rest"]) > RadarPart.GAIN_BEAT
+			_ok(String(a["kind"]) == "gain" and int(a["from"]) == float(Swept.new(Data.read("sweeps", "radar")).row["gain_rest"])
+				and int(a["to"]) == 9
+				and float(a["rest"]) > float(Swept.new(Data.read("sweeps", "radar")).row["gain_beat"])
 				and not (d["spoken"] as PackedStringArray).has("gain"),
 					"a gain does not turn the knob from three to its number (%s)" % str(a))
 		"bell":
-			var d := DispatchScript.parse(head + ex + "\n\n```terminal\nalert: INVALID OPTION\n```" + tail)
+			var d := ScriptWalk.read(head + ex + "\n\n```terminal\nalert: INVALID OPTION\n```" + tail, {}, {}, "dispatch")
 			var kinds: Array = (d["actions"] as Array).map(func(x: Dictionary) -> String: return String(x["kind"]))
-			_ok(kinds == ["bell", "session"] and is_equal_approx(float(d["actions"][0]["rest"]), TerminalPart.BELL)
+			_ok(kinds == ["bell", "session"] and is_equal_approx(float(d["actions"][0]["rest"]), ProgramPart.program().bell)
 				and not String(d["speakable"]).contains("bell"), "a bell is not rung before the block after it, or is said (%s)"
 					% str(kinds))
 		"lamp":
-			var a: Dictionary = DispatchScript.parse(head + ex + tail)["actions"][0]
+			var a: Dictionary = ScriptWalk.read(head + ex + tail, {}, {}, "dispatch")["actions"][0]
 			_ok(String(a["kind"]) == "lamp" and String(a["said"]) == "off", "a lamp mark does not switch the lamp off (%s)"
 				% str(a))
 		"power":
-			var d := DispatchScript.parse(head + ex + tail)
+			var d := ScriptWalk.read(head + ex + tail, {}, {}, "dispatch")
 			var a: Dictionary = d["actions"][0]
 			_ok(String(a["kind"]) == "power" and String(a["said"]) == "off"
 				and is_equal_approx(float(a["rest"]), float(StatesPart.row_in("dispatch", "power")["pause"]))
 				and not String(d["speakable"]).contains("power") and (d["warnings"] as PackedStringArray).is_empty(),
 				"a power mark does not take the grid down with the voice waiting, or is said (%s)" % str(a))
 		"environment_switch":
-			var d := DispatchScript.parse(head + ex + tail)
+			var d := ScriptWalk.read(head + ex + tail, {}, {}, "dispatch")
 			var a: Dictionary = d["actions"][0]
 			_ok(String(a["kind"]) == "environment" and (a["set"] as Dictionary) == {"shafts": false, "beams": true}
 				and is_equal_approx(float(a["secs"]), EnvironmentPart.ENVIRONMENT_FADE)
@@ -992,7 +999,7 @@ func _dispatch_mark(k: String, ex: String) -> void:
 			# the film's seconds are what the parse is handed; the voice waits for the rest of it, and never says it
 			var fill := String(ScriptMarks.REGISTRY[k]["fill"])
 			var films := {fill: {"kind": "note", "ready": true, "secs": 30.0}}
-			var d := DispatchScript.parse(head + ex + tail, films)
+			var d := ScriptWalk.read(head + ex + tail, films, {}, "dispatch")
 			var a: Dictionary = d["actions"][0]
 			var left := 30.0 - (FilmsPart.PLAY_LEAD + ScriptWalk.REST_PAD)
 			var sp := String(d["speakable"])
@@ -1002,7 +1009,7 @@ func _dispatch_mark(k: String, ex: String) -> void:
 				"a play mark does not put its film on the terminal with the voice waiting for it, or is said (%s; %s)"
 					% [str(a), str(d["warnings"])])
 		"redact":
-			var d := DispatchScript.parse(head + "```terminal\nNAME ........ " + ex + "\n```" + tail)
+			var d := ScriptWalk.read(head + "```terminal\nNAME ........ " + ex + "\n```" + tail, {}, {}, "dispatch")
 			var line := String((MenuProgram.up(_prog.at(d["actions"][0]["glass"], d["actions"][0]["ops"],
 				INF))["body"] as PackedStringArray)[0])
 			var drawn := Redacted.read(line)
@@ -1012,14 +1019,14 @@ func _dispatch_mark(k: String, ex: String) -> void:
 					"redacted words are not on the screen as themselves, hidden (%s)" % str(drawn))
 
 
-## A LETTER'S MARK ([LetterScript]), read by the letter's own parser: what each does to what the pen
+## A LETTER'S MARK ([WrittenScript]), read by the letter's own parser: what each does to what the pen
 ## writes, what the voice says and what the screen follows.
 func _letter_mark(k: String, ex: String) -> void:
 	var dot := "<svg viewBox=\"0 0 360 40\"><circle id=\"the-dot\" cx=\"300\" cy=\"20\" r=\"4\" fill=\"black\"/></svg>"
 	var svgs := {Manuscript.image_key("a dot"): dot}
 	match k:
 		"thought":
-			var d := LetterScript.parse("Written first.\n\n%s\n\nWritten after.\n" % ex)
+			var d := WrittenScript.parse("Written first.\n\n%s\n\nWritten after.\n" % ex)
 			var written := ""
 			for a: Dictionary in d["actions"]:
 				written += String(a.get("text", "")) + " "
@@ -1027,14 +1034,14 @@ func _letter_mark(k: String, ex: String) -> void:
 				and (d["spans"] as Array).size() == 1 and String(d["spans"][0]["kind"]) == "thought",
 				"a thought is written, or not said")
 		"strike":
-			var d := LetterScript.parse("Kept.\n\nCrossed out.\n\n%s\n" % ex)
+			var d := WrittenScript.parse("Kept.\n\nCrossed out.\n\n%s\n" % ex)
 			var of := -1
 			for a: Variant in d["actions"]:
 				if String(a["kind"]) == "strike":
 					of = int(a["of"])
 			_ok(of >= 0 and String(d["actions"][of]["text"]) == "Crossed out.", "a strike crosses out the wrong line")
 		"struck":
-			var d := LetterScript.parse("It looks like %s mourning.\n" % ex)
+			var d := WrittenScript.parse("It looks like %s mourning.\n" % ex)
 			var st: Dictionary = {}
 			for a: Variant in d["actions"]:
 				if String(a["kind"]) == "strike":
@@ -1045,7 +1052,7 @@ func _letter_mark(k: String, ex: String) -> void:
 				and not String(d["speakable"]).contains("struck"),
 				"struck words are not written, said and crossed out alone, the words after them beside them")
 		"color":
-			var d := LetterScript.parse("Before %s after.\n" % ex)
+			var d := WrittenScript.parse("Before %s after.\n" % ex)
 			var swap: Dictionary = {}
 			for a: Variant in d["actions"]:
 				if String(a["kind"]) == "swap":
@@ -1054,11 +1061,11 @@ func _letter_mark(k: String, ex: String) -> void:
 				and not String(d["speakable"]).contains("color"),
 				"an ink mark does not change the pen there, or is read aloud")
 		"unspoken":
-			var d := LetterScript.parse("Said.\n\n%s\n" % ex)
+			var d := WrittenScript.parse("Said.\n\n%s\n" % ex)
 			var line: Dictionary = (d["actions"] as Array).back()
 			_ok(String(line["text"]) == "Dear Ink," and int(line["span"]) == 0
 				and not String(d["speakable"]).contains("Dear"), "an unspoken line is said, or not written")
-			var inline := LetterScript.parse("I said %s goodbye.\n" % ex)
+			var inline := WrittenScript.parse("I said %s goodbye.\n" % ex)
 			_ok(String(inline["actions"][0]["text"]) == "I said Dear Ink, goodbye."
 				and not String(inline["speakable"]).contains("Dear")
 				and String(inline["speakable"]).contains("goodbye"), "unspoken words inside a line are said, or not written")
@@ -1066,8 +1073,8 @@ func _letter_mark(k: String, ex: String) -> void:
 			# its time told, its key its words' (the drawing made untimed is kept), seen by a page and painted by nobody
 			var prompt := "a tree of small dots"
 			var tree := {Manuscript.image_key(prompt): dot}
-			var timed := LetterScript.parse("%s\n\nAfter it.\n" % ex, 1, tree)
-			var plain := LetterScript.parse("<!-- sketch: %s -->\n\nAfter it.\n" % prompt, 1, tree)
+			var timed := WrittenScript.parse("%s\n\nAfter it.\n" % ex, 1, tree)
+			var plain := WrittenScript.parse("<!-- sketch: %s -->\n\nAfter it.\n" % prompt, 1, tree)
 			var t_draw: Dictionary = timed["actions"][0]
 			var p_draw: Dictionary = plain["actions"][0]
 			_ok(String(t_draw["kind"]) == "draw" and is_equal_approx(float(t_draw.get("drawn_in", 0.0)), 10.0)
@@ -1076,30 +1083,30 @@ func _letter_mark(k: String, ex: String) -> void:
 				"a timed sketch is not drawn, not told its time, or is read aloud")
 			var imgs := Manuscript.images("Prose.\n\n%s\n\nMore prose.\n" % ex)
 			_ok(imgs.size() == 1 and String(imgs[0]["placement"]) == "sketch" and String(imgs[0]["prompt"]) == prompt
-				and not LetterScript.pictures_only(ex).contains("sketch"),
+				and not WrittenScript.pictures_only(ex).contains("sketch"),
 				"a timed sketch is not a page's sketch, or is handed to the painter")
 		"point":
-			var d := LetterScript.parse("<!-- sketch: a dot -->\n\nA dot.\n\n%s *That one.*\n" % ex, 1, svgs)
+			var d := WrittenScript.parse("<!-- sketch: a dot -->\n\nA dot.\n\n%s *That one.*\n" % ex, 1, svgs)
 			var pt: Dictionary = (d["actions"] as Array).back()
 			_ok(String(pt["kind"]) == "point" and String(pt["part"]) == "the-dot"
 				and String(d["actions"][int(pt["of"])]["kind"]) == "draw" and int(pt["after"]) == 2,
 				"a point does not go to the part of the sketch it names")
 			_ok(not String(d["speakable"]).contains("point"), "a point is read aloud")
 		"tap":
-			var d := LetterScript.parse("One.\n\n%s\n\n*Two.*\n" % ex)
+			var d := WrittenScript.parse("One.\n\n%s\n\n*Two.*\n" % ex)
 			_ok(String((d["actions"] as Array).back()["kind"]) == "tap" and String(d["speakable"]).contains("action-hold"),
 				"a tap is not the pen's, or the voice does not wait for it")
 		"image_end":
-			var d := LetterScript.parse("<!-- image (full): a street -->\n\nUnder it.\n\n%s\n\nAfter it.\n" % ex)
+			var d := WrittenScript.parse("<!-- image (full): a street -->\n\nUnder it.\n\n%s\n\nAfter it.\n" % ex)
 			var sp: Dictionary = d["spans"][0]
 			_ok(String(sp["kind"]) == "image" and int(sp["from"]) == 0 and int(sp["to"]) == 2,
 				"a picture is not shown over exactly its passage")
 		"still":
-			var d := LetterScript.parse("<!-- sketch: a dot -->\n\nA dot.\n\n%s\n\n*Look.*\n\nWritten.\n" % ex, 1, svgs)
+			var d := WrittenScript.parse("<!-- sketch: a dot -->\n\nA dot.\n\n%s\n\n*Look.*\n\nWritten.\n" % ex, 1, svgs)
 			var sp: Dictionary = d["spans"][0]
 			_ok(String(sp["kind"]) == "still" and int(sp["from"]) == 2 and int(sp["to"]) == 3,
 				"a still does not hold from its mark to the next written line")
 		"new_page":
-			var d := LetterScript.parse("One.\n\n%s\n\nTwo.\n" % ex)
+			var d := WrittenScript.parse("One.\n\n%s\n\nTwo.\n" % ex)
 			_ok(bool((d["actions"] as Array).back()["turn"]) and int((d["actions"] as Array).back()["page"]) == 1,
 				"a new page mark does not turn the page")

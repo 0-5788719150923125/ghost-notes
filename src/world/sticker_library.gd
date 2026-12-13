@@ -1,7 +1,7 @@
 extends RefCounted
 class_name StickerLibrary
 
-## StickerLibrary - what a sticker book draws ([StickerBook], next/tabletop.md), kept in the library ([Library]) to be drawn the
+## StickerLibrary - what a sticker book draws ([CutoutBook], next/tabletop.md), kept in the library ([Library]) to be drawn the
 ## same on any later night: a CHARACTER (or a thing, a character of one drawing) on the `cast` shelf, a folder by its name holding
 ## its model (`model.png`, cut; `model_painted.png`, as painted on its ground, what its poses are painted beside), every pose kept
 ## with it (`<pose>.png`) and `about.json` ({name, looks, height, thing}); a SET on the `sets` shelf the cartoon's sets hang on
@@ -45,7 +45,7 @@ static func set_path(name: String) -> String:
 	return root.path_join(safe + ".png")
 
 
-## A pose's file name in a character's folder: its key, made a name ([method StickerPoses.key_of]).
+## A pose's file name in a character's folder: its key, made a name ([method CutoutWords.key_of]).
 static func pose_file(pose: String) -> String:
 	return pose.replace("own:", "own_").replace(" ", "_").validate_filename() + ".png"
 

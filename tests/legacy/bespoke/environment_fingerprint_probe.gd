@@ -8,6 +8,7 @@ extends SceneTree
 ##
 ##   godot --headless --path . --script tests/legacy/bespoke/environment_fingerprint_probe.gd --log-file dist/env_fp.log | grep '^FP' > dist/env_fp.txt
 
+const Desk := preload("res://tests/legacy/bespoke/dispatch_kit.gd")
 const FIXTURE := "res://tests/fixtures/dispatch_note.md"
 
 ## The blocks: none; moonlit with shafts and pixies and shares; candlelit fog and dust; shafts, beams, haze and snow with the lamp
@@ -55,7 +56,7 @@ func _process(_delta: float) -> bool:
 ## A desk's number whose look lights it through a window (its `sun` says where from), for shafts that follow it.
 func _sun_seed() -> int:
 	for s in range(2, 400):
-		var light: Dictionary = DeskLook.of(s).get("light", {})
+		var light: Dictionary = DressedTop.of("desk", s).get("light", {})
 		if light.get("sun") is Dictionary \
 			and ((light["sun"] as Dictionary).get("from") is float or (light["sun"] as Dictionary).get("from") is int):
 			return s
@@ -69,10 +70,10 @@ func _mount(host: String) -> Dictionary:
 	root.add_child(vp)
 	var m: Object
 	if host.begins_with("desk:"):
-		var d := Format.make("desk").part_by("desk") as DeskPart
-		d.format.feed = ShowFeed.new()
-		d.format.mount(vp)
-		d.load_lesson("", {"seed": int(host.get_slice(":", 1))})
+		var d := Format.make("desk")
+		d.feed = ShowFeed.new()
+		d.mount(vp)
+		_dress_top(d, {}, int(host.get_slice(":", 1)))
 		m = d
 	elif host == "popup":
 		var p := Format.make("popup")
@@ -80,28 +81,30 @@ func _mount(host: String) -> Dictionary:
 		p.mount(vp)
 		m = p
 	else:
-		var md := DispatchPart.made()
+		var md: Desk = Desk.made()
 		md.feed = ShowFeed.new()
 		md.format.mount(vp)
-		md.load_note(FileAccess.get_file_as_string(FIXTURE), {"seed": 3})
+		(md.script() as ScriptPart).load_note(FileAccess.get_file_as_string(FIXTURE), {"seed": 3})
 		m = md
 	return {"host": host, "vp": vp, "m": m}
 
 
 func _dress(h: Dictionary, spec: Dictionary) -> void:
 	var m: Variant = h["m"]
-	if m is DispatchPart:
-		(m as DispatchPart)._surround = spec
-		(m as DispatchPart)._dress_environment()
-	elif m is Format and (m as Format).part(PopupPart) != null:
-		((m as Format).part(PopupPart) as PopupPart)._dress_desk({}, spec, "Fixture")
+	if m is Desk:
+		(m as Desk).dress(spec)
 	else:
-		(m as DeskPart).set_environment(spec)
+		_dress_top(m as Format, spec, 1 if String(h["host"]) == "popup" else int(String(h["host"]).get_slice(":", 1)))
+
+
+## Format [param f]'s top dressed with nothing chosen on it, in Environment [param spec], as number [param number].
+static func _dress_top(f: Format, spec: Dictionary, number: int) -> void:
+	(f.part_by("top") as TopPart)._dress({}, Surroundings.sanitize(spec), number)
 
 
 func _unmount(h: Dictionary) -> void:
 	var vp: SubViewport = h["vp"]
-	var m: Node = h["m"]
+	var m: Node = (h["m"] as Desk).format if h["m"] is Desk else h["m"]
 	if m.get_parent() != null:
 		m.get_parent().remove_child(m)
 	m.free()
@@ -116,8 +119,9 @@ func _print(head: String, lines: PackedStringArray) -> void:
 func _fingerprint(h: Dictionary) -> PackedStringArray:
 	var out := PackedStringArray()
 	var m: Variant = h["m"]
-	var env: Environment = m._env
-	var w3: Node3D = m._root3
+	var f: Format = (m as Desk).format if m is Desk else m
+	var env := f.world_env
+	var w3 := f.world_root
 	for k: Variant in ["background_color", "tonemap_mode", "tonemap_exposure", "tonemap_white", "ambient_light_color",
 		"ambient_light_energy",
 			"fog_enabled", "fog_density", "volumetric_fog_enabled", "volumetric_fog_density", "volumetric_fog_albedo",
@@ -139,18 +143,18 @@ func _fingerprint(h: Dictionary) -> PackedStringArray:
 	for i in lights.size():
 		var l: Light3D = lights[i]
 		out.append("light %d %s vis=%s energy=%s color=%s" % [i, l.get_class(), l.visible, _v(l.light_energy), _v(l.light_color)])
-	if m is DispatchPart:
-		var md: DispatchPart = m
+	if m is Desk:
+		var md: Desk = m
 		out.append("dispatch lamp share = %s crack = %s/%s vis=%s candles = %s vis=%s receiver = %s"
-			% [_v(md._lamp_share), _v(md._crack_energy),
-			_v(md._crack.light_energy), md._crack.visible, _v(md._candles.light_energy), md._candles.visible,
-			_v(md._sounds.share("receiver") if md._sounds != null else -1.0)])
-		var keys: Array = md._set.rigs.keys()
+			% [_v(md.own_lights().lamp_share()), _v(md.own_lights()._strong[1]),
+			_v(md.crack.light_energy), md.crack.visible, _v(md.candles.light_energy), md.candles.visible,
+			_v((md.synth() as SynthPart).synth.share("receiver") if (md.synth() as SynthPart).synth != null else -1.0)])
+		var keys: Array = md.top.rigs.keys()
 		keys.sort()
 		for k: Variant in keys:
-			out.append("rig %s light scale = %s" % [k, _v((md._set.rigs[k] as PropRig).get("_light_scale"))])
+			out.append("rig %s light scale = %s" % [k, _v((md.top.rigs[k] as PropRig).get("_light_scale"))])
 	else:
-		out.append("candle shares = %s" % _v(((m as FormatPart).format.part_by("set") as SetPart)._flames.shares))
+		out.append("candle shares = %s" % _v((f.part_by("set") as SetPart)._flames.shares))
 	return out
 
 

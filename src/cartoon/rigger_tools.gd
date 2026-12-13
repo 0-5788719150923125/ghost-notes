@@ -17,8 +17,8 @@ const HOST := "res://hosts/puppet/rig.py"
 const RUN_MOST := 180.0
 
 const TOOLS := {
-	"cut": {"args": {"holes": {"type": "array", "items": {"type": "integer"}},
-			"keep": {"type": "array", "items": {"type": "integer"}},
+	"cut": {"args": {"holes": {"type": "array", "items": {"type": "whole"}},
+			"keep": {"type": "array", "items": {"type": "whole"}},
 			"erase": {"type": "array", "items": {}}},
 		"writes": "library", "by": "_cut_off"},
 	"rig": {"args": {"bones": {"type": "array", "items": {"type": "object"}},

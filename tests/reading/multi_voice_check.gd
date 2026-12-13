@@ -743,18 +743,18 @@ func _check_turn_rest() -> void:
 	_ed._cast._cast_form.edit("turn", 1.0)
 
 
-## A card reading in two voices: the script from [method CardReading.speakable] splits at the familiar's
+## A card reading in two voices: the script from [method MarkedScript.speakable] splits at the familiar's
 ## lines, the card after a quip opens in the reader's voice, and every rest the table moves in survives the
 ## split as a hold (a rest left alone on a passage with no words is dropped).
 func _check_cards_familiar() -> void:
 	_cast([Manuscript.NARRATOR, "Familiar"])
-	var script := CardReading.compose([
+	var script := MarkedScript.of("table").compose([
 		{"kind": "shuffle", "card": 0, "text": "Hello, my loves.\n<!-- speaker: Familiar -->\nHere we go again.\n<!-- speaker: Narrator -->\nShush. Let's shuffle."},
 		{"kind": "draw", "card": 1,
 			"text": "The Tower. Big changes for you.\n<!-- speaker: Familiar -->\nThere is always a tower."},
 		{"kind": "draw", "card": 2, "text": "The Star. Hope, my loves."},
 		{"kind": "spread", "card": 0, "text": "That is the reading. Go and do the thing."}])
-	var segs: Array = _ed._split_speakers(CardReading.speakable(script))
+	var segs: Array = _ed._split_speakers(MarkedScript.of("table").speakable(script))
 	var n := Manuscript.NARRATOR
 	_ok(_who(segs) == [n, "Familiar", n, "Familiar", n], "a card reading's voices go %s" % str(_who(segs)))
 	var star := ""

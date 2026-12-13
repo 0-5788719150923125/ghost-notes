@@ -4,7 +4,7 @@ class_name PopupEngineer
 ## PopupEngineer - a pop-up book's paper engineer at work ([PopupTools]; rules/popup/engineer.md): an agent that sets the cover
 ## right first, then makes each scene's spread in layers of its own from the script's brief, has each layer's picture painted,
 ## looks at the cover and every spread as the show sees them, and refines them in rounds. One at a time a note; it runs to its end
-## whoever lets go of it, and what it made is kept at each change ([PopupDesign]).
+## whoever lets go of it, and what it made is kept at each change ([LayeredDesign]).
 
 ## What each note's engineer is doing, by the note's path: `{job, url, line, error}`.
 static var running := {}
@@ -15,16 +15,17 @@ static func start(note: String, tools: PopupTools) -> String:
 	if busy(note):
 		return "already at work"
 	var words := String(tools.body.call()) if tools.body.is_valid() else ""
-	var dir := PopupDesign.folder_of(note)
+	var dir := LayeredDesign.folder_of(note)
 	if dir.is_empty():
 		return "the note has no file"
 	dir = dir.path_join("jobs").path_join("popup_engineer_%d" % int(Time.get_unix_time_from_system()))
 	var look: Variant = (FrontMatter.read_block(words).data as Dictionary).get("illustrations", {})
 	var style := Illustrations.style_in(look as Dictionary) if look is Dictionary else ""
-	var vars := {"title": FrontMatter.field_of(words, "title"), "scenes": tools.scenes_text(words), "most": PopupDesign.MOST,
+	var vars := {"title": FrontMatter.field_of(words, "title"), "scenes": tools.scenes_text(words),
+		"most": LayeredDesign.of("popup").most,
 		"cover": tools.cover_text(words),
 		"style": style.replace("\"", "'") if not style.is_empty() else Rules.say("popup/engineer.style_own"),
-		"fold": int(PopupPart.FOLD), "words_z": "%.2f" % ((PopupLayout.TEXT_TOP - 0.5) * BookKit.PAGE_H - 0.02)}
+		"fold": int(LayeredDesign.of("popup").cards.fold), "words_z": "%.2f" % LayeredDesign.of("popup").cards.front}
 	var url := AgentTools.open(dir, tools)
 	if url.is_empty():
 		return "this session cannot serve an agent its tools"

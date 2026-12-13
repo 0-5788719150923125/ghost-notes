@@ -63,7 +63,20 @@ func _initialize() -> void:
 	f.extend(words)
 	m.reset()
 	var alone := _run(m, script, take)
-	_ok(f.map == alone, "the follower lands a take's words where the matcher does (%s against %s)" % [f.map, alone])
+	_ok(f.map == PackedInt32Array(alone), "the follower lands a take's words where the matcher does (%s against %s)"
+		% [f.map, alone])
+
+	# words typed, found where a text opens by saying them: a clause put in is stepped over
+	var typed := PackedStringArray(["put", "it", "back", "on", "the", "shelf"])
+	var says := PackedStringArray(["so", "put", "it", "back", "would", "you", "on", "the", "shelf", "and", "sit", "down"])
+	var found := WordMatch.said_as_opens(typed, says)
+	_ok(found.size() == 6 and found[0] == Vector2i(0, 1) and found[5] == Vector2i(5, 8),
+		"a typed line is found where a text opens by saying it (%s)" % [found])
+	var late := PackedStringArray(["well", "then", "my", "dear", "friend"])
+	late.append_array(says)
+	_ok(WordMatch.said_as_opens(typed, late).is_empty()
+		and WordMatch.said_as_opens(typed, PackedStringArray(["put", "it", "down"])).is_empty(),
+		"controls: said later than its opening, or in two words only, it is not")
 
 	print("word_match_unit: %s" % ("FAILED (%d)" % _fails if _fails > 0 else "ALL OK"))
 	quit(1 if _fails > 0 else 0)

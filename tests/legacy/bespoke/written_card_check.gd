@@ -56,10 +56,10 @@ func _sideways() -> void:
 	var look := _written()
 	var size := TableLook.card_size(look)
 	_ok(size.x > size.y, "an index card is not held sideways: %s" % size)
-	var px := CardFaces.face_px(look)
-	_ok(px.y == CardFaces.WRITTEN_PX and px.x > px.y, "a written index card's face is %s pixels" % px)
+	var px := TableLook.printing(look).px
+	_ok(px.y == int(PrintedCard.row_of("card")["written_px"]) and px.x > px.y, "a written index card's face is %s pixels" % px)
 	var tall := TableLook.sanitize_look({"card_size": "large"})
-	_ok(CardFaces.face_px(tall) == CardFaces.FACE_PX, "a tall card's face changed: %s" % CardFaces.face_px(tall))
+	_ok(TableLook.printing(tall).px == Vector2i(560, 960), "a tall card's face changed: %s" % TableLook.printing(tall).px)
 
 
 func _look() -> void:
@@ -77,17 +77,17 @@ func _look() -> void:
 
 func _layout() -> void:
 	var look := _written()
-	var face := CardFaces.Face.new()
-	face.look = look
+	var face := PrintedCard.Face.new()
+	face.printing = TableLook.printing(look)
 	var hand := face._hand()
 	face.free()
-	var sz := Vector2(CardFaces.face_px(look))
-	var m := minf(sz.x, sz.y) * CardFaces.WRITTEN_MARGIN
-	var lay := CardFaces.written_layout(look, "Brew for Finding Your Way Home", PackedStringArray(RECIPE), hand)
+	var sz := Vector2(TableLook.printing(look).px)
+	var m := minf(sz.x, sz.y) * 0.06
+	var lay := TableLook.printing(look).written_layout("Brew for Finding Your Way Home", PackedStringArray(RECIPE), hand)
 	_ok(absf(float((lay["title"] as Dictionary)["width"]) - (sz.x - 2.0 * m)) < 0.5,
 		"a written card's title does not run its width: %s" % lay["title"])
-	_ok(CardFaces.window(false, look) == Rect2(Vector2.ZERO, sz), "a written card keeps a picture's window: %s"
-		% CardFaces.window(false, look))
+	_ok(TableLook.printing(look).window() == Rect2(Vector2.ZERO, sz), "a written card keeps a picture's window: %s"
+		% TableLook.printing(look).window())
 	var rows: Array = lay["rows"]
 	var fs := int(lay["size"])
 	var px := float(lay["pitch"])
@@ -104,7 +104,7 @@ func _layout() -> void:
 	_ok(" ".join(said).replace("  ", " ") == " ".join(PackedStringArray(RECIPE)),
 		"the rows are not the recipe's words in order:\n%s" % "\n".join(said))
 	# a long line wraps, its run indented
-	var long := CardFaces.written_layout(look, "Notes", PackedStringArray(["Keep the fire low and stir the pot slowly, sunwise, until the brew turns from olive to a deep sea green and the steam thins."]), hand)
+	var long := TableLook.printing(look).written_layout("Notes", PackedStringArray(["Keep the fire low and stir the pot slowly, sunwise, until the brew turns from olive to a deep sea green and the steam thins."]), hand)
 	var lr: Array = long["rows"]
 	_ok(lr.size() >= 2 and ((lr[1] as Dictionary)["at"] as Vector2).x > ((lr[0] as Dictionary)["at"] as Vector2).x,
 		"a long line did not wrap onto an indented row: %s" % str(lr))
@@ -112,10 +112,10 @@ func _layout() -> void:
 	var many := PackedStringArray()
 	for i in 40:
 		many.append("line %d of a great deal more writing than any card holds" % i)
-	var over := CardFaces.written_layout(look, "Too Much", many, hand)
+	var over := TableLook.printing(look).written_layout("Too Much", many, hand)
 	var or_rows: Array = over["rows"]
 	_ok(String((or_rows[or_rows.size() - 1] as Dictionary)["text"]).ends_with("...") and float(over["pitch"]) <= minf(sz.x, sz.y)
-		* CardFaces.PITCH.y + 0.01,
+		* 0.05 + 0.01,
 		"the control: forty lines were not cut short at the smallest pitch")
 
 

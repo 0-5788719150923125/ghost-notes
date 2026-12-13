@@ -252,7 +252,8 @@ func _watched(what: String, secs: float) -> void:
 				var pl: AudioStreamPlayer = Spectrum.get("_player")
 				_air_frames.append([Time.get_ticks_usec() / 1000.0, Spectrum.current.time, eye.global_position, eye.global_basis,
 					pl.get_playback_position(), pl.get_playback_position() + AudioServer.get_time_since_last_mix()])
-				var pp := (Director._format as Format).part(PopupPart) as PopupPart if Director._format is Format else null
+				var pp := (Director._format as Format).part(SpreadLayersPart) as SpreadLayersPart if Director._format is Format \
+					else null
 				var air: Variant = (pp.format.part_by("environment") as EnvironmentPart).rig() if pp != null else null
 				var went := Vector3.ZERO
 				for m in (_main.get("_stage") as SubViewport).find_children("*", "MultiMeshInstance3D", true, false):
@@ -361,10 +362,10 @@ func _say_air() -> void:
 
 ## How far through its turn the pop-up's leaf is, 0-1: -1 with none turning.
 func _turned() -> float:
-	var pp := (Director._format as Format).part(PopupPart) as PopupPart if Director._format is Format else null
+	var pp := (Director._format as Format).part(SpreadLayersPart) as SpreadLayersPart if Director._format is Format else null
 	if pp == null or pp.bound == null or pp.book.turn_t < 0.0:
 		return -1.0
-	return pp.book.turn_t / maxf((pp.bound as BoundBookPart)._turn_len, 0.01)
+	return pp.book.turn_t / maxf((pp.bound as BoundBookPart).turns.long, 0.01)
 
 
 ## The stage camera's frame cast onto the desk's top (y = 0): its four corners as (x, z), top left first and round, a corner
@@ -404,7 +405,7 @@ func _lit(main_node: Node) -> void:
 		print("popup_app_probe: light %d %s at %s toward %s, energy %.2f, color %s, shadow %s, range %s, size %s, under %s" % [i,
 			l.get_class(), str(l.global_position), str(-l.global_basis.z), l.light_energy, str(l.light_color), l.shadow_enabled,
 			str(l.get("omni_range") if l is OmniLight3D else l.get("spot_range")), str(l.light_size), str(l.get_parent().name)])
-	var pp := (Director._format as Format).part(PopupPart) as PopupPart
+	var pp := (Director._format as Format).part(SpreadLayersPart) as SpreadLayersPart
 	var pieces: Array = pp._pool.filter(func(m: MeshInstance3D) -> bool: return m.visible)
 	for i in pieces.size():
 		var mat := (pieces[i] as MeshInstance3D).material_override as ShaderMaterial

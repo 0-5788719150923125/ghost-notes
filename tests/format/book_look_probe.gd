@@ -12,24 +12,24 @@ extends Node
 ## `--sketch <png>` stands in for every `<!-- sketch: -->` as `--image` does for pictures, and `--popup <png>` (a cut-out on
 ## transparency) for every `<!-- popup: -->`, `--cover <png>` for the cover's picture; `--image a.png,b.png` (and `--popup`) hands
 ## several out in turn, a design's layers by spread, so a turn's two spreads are told apart. The words are timed from what the
-## voice reads ([method TextWalk.spoken]; the format's walk, [FormatWalk] - the pop-up book's [method PopupPart.voiced] - for the
-## session it plays: the rests it gives the voice in it), or with `--take <a take's .json>` as that take said them: no sources, no
-## citations. `--length S` gives the show a length (bookends
-## included) and `--intro S` its intro and `--outro S` its outro, as a take would: the format then sees its end coming (a pop-up
-## book closes its cover before it); `--focus S` has the picture come into focus over its first S seconds, as the Director draws
-## it, and `--opening title` (or `blur`) opens it so through its intro ([Openings]; set for the run, never saved). `--design
-## <popup.json>` stands a pop-up book's spreads as that design says (its layers' pictures stood in by `--image`, `--popup` and
-## `--cover` as the script's are). `--opens 1` starts the book closed and opens it whatever its definition says (`--opens 0` lies
-## it open): the notebook's cover is seen so. `--citations inline|footnotes|off`, `--marks numbers|letters` and `--references
-## hidden|printed` set the pages' rows as a note does (the document's `parts`), as do `--make <prop.json>` (that prop kept in a
-## library of the probe's own, tests/legacy/bespoke/probe_make.gd, plays the book and the desk's books) and `--things a,b` (what
-## is on a pop-up book's desk) and `--top made=stone,wood=#7f8a92` (the desk itself, data/forms/desk.json); `--stand
-## a.prop.json,b.prop.json` keeps those props there too, each one of the things the format's set stands only once an episode
-## describes it (the first such thing its set writes: a study's desk things); `--own <own.json>` stands an episode's own makes
-## instead, from the author's library as it is. `--scene 1` (or a thing's name) then says the set as an agent placing its things
-## reads it ([SceneLook]) and saves its pictures beside the others (`<out>_scene/`), through the show's own eye too; `--scene-at
-## S` asks the whole-scene Refine's look for the camera S seconds in as well. `--draft <prop.json>` looks at it as the Refine of
-## the thing `--scene` names does with that text ([PropTools]' `scene`), its pictures in `<out>_draft/`.
+## voice reads ([method TextWalk.spoken]; the format's walk, [FormatWalk] - the pop-up book's [method BookOpensPart.voiced] - for
+## the session it plays: the rests it gives the voice in it), or with `--take <a take's .json>` as that take said them: no
+## sources, no citations. `--length S` gives the show a length (bookends included) and `--intro S` its intro and `--outro S` its
+## outro, as a take would: the format then sees its end coming (a pop-up book closes its cover before it); `--focus S` has the
+## picture come into focus over its first S seconds, as the Director draws it, and `--opening title` (or `blur`) opens it so
+## through its intro ([Openings]; set for the run, never saved). `--design <popup.json>` stands a pop-up book's spreads as that
+## design says (its layers' pictures stood in by `--image`, `--popup` and `--cover` as the script's are). `--opens 1` starts the
+## book closed and opens it whatever its definition says (`--opens 0` lies it open): the notebook's cover is seen so. `--citations
+## inline|footnotes|off`, `--marks numbers|letters` and `--references hidden|printed` set the pages' rows as a note does (the
+## document's `parts`), as do `--make <prop.json>` (that prop kept in a library of the probe's own,
+## tests/legacy/bespoke/probe_make.gd, plays the book and the desk's books) and `--things a,b` (what is on a pop-up book's desk)
+## and `--top made=stone,wood=#7f8a92` (the desk itself, data/forms/desk.json); `--stand a.prop.json,b.prop.json` keeps those
+## props there too, each one of the things the format's set stands only once an episode describes it (the first such thing its set
+## writes: a study's desk things); `--own <own.json>` stands an episode's own makes instead, from the author's library as it is.
+## `--scene 1` (or a thing's name) then says the set as an agent placing its things reads it ([SceneLook]) and saves its pictures
+## beside the others (`<out>_scene/`), through the show's own eye too; `--scene-at S` asks the whole-scene Refine's look for the
+## camera S seconds in as well. `--draft <prop.json>` looks at it as the Refine of the thing `--scene` names does with that text
+## ([PropTools]' `scene`), its pictures in `<out>_draft/`.
 ##
 ## `--audit 1` (a book a pen writes: the notebook) renders nothing: every line's pen against its voice ([method PenPace.audit])
 ## - how far behind and ahead of the words, its quickest pace, how often its pace jumps, how long it crawls - for voices of
@@ -170,7 +170,7 @@ func _run() -> void:
 				idx[String(im["key"])] = {"versions": [{"file": f, "sig": ""}], "current": 0}
 		# a design's own layers stood in for the same way: its scenery and floor as pictures, its cut-outs as pop-ups
 		var design: Variant = JSON.parse_string(FileAccess.get_file_as_string(_design)) if not _design.is_empty() else null
-		for pic: Variant in PopupDesign.pictures_of(design if design is Dictionary else {}):
+		for pic: Variant in LayeredDesign.of("popup").pictures_of(design if design is Dictionary else {}):
 			var layer := String((pic as Dictionary)["layer"])
 			var f := _cover if layer == "cover" else _one_of(_popup if layer.begins_with("piece") else _image, int(pic["scene"]))
 			if not f.is_empty():
@@ -311,7 +311,7 @@ func _run() -> void:
 			if _track:
 				_follow(format, bk, t)
 			# The end of a turn, frame by frame: the last frames of the leaf and the first after it lies down.
-			if _settle > 0 and bk.book.turn_t >= bk._turn_len - 3.0 * DT:
+			if _settle > 0 and bk.book.turn_t >= bk.turns.long - 3.0 * DT:
 				await get_tree().process_frame
 				stage.get_texture().get_image().save_png("%s_end_%02d.png" % [_out, _settle_i])
 				_settle_i += 1
@@ -365,14 +365,14 @@ func _run() -> void:
 		var pad: float = bv.drawing.page_pad.call()
 		var top: float = bv.drawing.page_pad_top.call()
 		c.position = Vector2(pad if int(p) % 2 == 0 else 0.0, top)
-		c.hl = {}
+		c.lit = null
 		c.queue_redraw()
 		(bv._vps[0] as SubViewport).render_target_update_mode = SubViewport.UPDATE_ONCE
 		for _i in 3:
 			await get_tree().process_frame
 		var pimg := (bv._vps[0] as SubViewport).get_texture().get_image()
 		pimg.save_png("%s_page%02d.png" % [_out, int(p)])
-		bv._slot_state[0] = ""
+		bv._slots[0] = BookPagePart.Slot.new()
 	if _track:
 		_say_track()
 	if _scene:
@@ -715,7 +715,7 @@ func _add_moments(format: Format) -> void:
 		return
 	var said: Dictionary = tp.pages.lay_t0
 	var lift := float(said.get(int(n[0]), 0.0)) - float(bk._turn_lead())
-	var land := lift + float(bk.turn_secs(0))
+	var land := lift + bk.turns.secs_from(0)
 	var at := {"1_left": float(said.get(int(p0[p0.size() / 2]), 0.0)), "2_pan": float(said.get(int(p1[0]), 0.0)) - 0.2,
 		"3_right": float(said.get(int(p1[p1.size() / 2]), 0.0)), "4_out": lift - 2.0, "5_spread": lift - 0.1,
 		"6_turn": lift + 0.8, "7_in": land + 1.4, "8_close": land + 4.5}

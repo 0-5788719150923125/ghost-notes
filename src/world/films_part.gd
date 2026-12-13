@@ -434,6 +434,17 @@ const MONO := "mono"
 const PLAY_LEAD := 1.2
 
 
+## What each `play` of script [param body] in format [param format_key] plays (a note's title, a video file's path), once each, in
+## order.
+static func films_in(body: String, format_key: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	for b: Dictionary in ScriptGrammar.blocks(body, ScriptGrammar.grammar(format_key)):
+		var what := String(b.get("what", "")) if String(b["kind"]) == "play" else ""
+		if not what.is_empty() and not out.has(what):
+			out.append(what)
+	return out
+
+
 ## A film still playing as its silence ends ([method ScriptWalk.hold]): the voice waits for the rest of it - each `play` in the
 ## silence whose film runs past what is written after it there (its own rest, the marks and hesitations after it) has the rest of
 ## its seconds written in as a rest of the voice's, once. Marks written after a `play` in the same silence so happen while it
@@ -501,6 +512,12 @@ func show_on(key: String, m: ShaderMaterial, t: float) -> bool:
 		return false
 	show_film(m, film, t)
 	return true
+
+
+## What the document gives beside the words ([ScriptPart]): what each film is (`films`, [method take]).
+func given(told: Dictionary, again: bool) -> void:
+	if not again:
+		take(told["films"] if told.get("films") is Dictionary else {})
 
 
 ## The script read ([method Format.part_took]): which acts play films.

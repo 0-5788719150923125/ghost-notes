@@ -73,19 +73,19 @@ func _ready_reading(seed: int, reversed: bool) -> Dictionary:
 	var words := ""
 	for i in 150:
 		words += "slow "
-	var script := CardReading.compose([{"kind": "shuffle", "card": 0, "text": "Shuffle the deck, " + words + "slowly."},
+	var script := MarkedScript.of("table").compose([{"kind": "shuffle", "card": 0, "text": "Shuffle the deck, " + words + "slowly."},
 		{"kind": "draw", "card": 1, "text": "One."}, {"kind": "spread", "card": 0, "text": "Done."}])
 	var cards: Array = [{"key": "c0", "name": "Card", "numeral": "0", "reversed": reversed, "jumper": false,
 		"position": {}, "booklet": {}, "art": ""}]
 	var doc := {"show": "turns-check", "seed": seed, "dir": "", "plan": {"look": {"candles": 2}}, "cards": cards}
-	subs.words = LookProbe.timeline(CardReading.parse(script), 0.36, Director.intro_hold)
+	subs.words = LookProbe.timeline(MarkedScript.of("table").parse(script), 0.36, Director.intro_hold)
 	subs.document = {"source": script, "title": "Turns Check", "table": doc}
 	format._ensure_doc()
 	format._follow.extend(subs.words)
 	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TablePart.LEAD,
 		TablePart.TAIL)
-	var tm: Dictionary = cards_part._times()
-	return {"ts": float(tm["shuffle"]), "te": float((tm["first"] as Array)[0]), "tm": tm}
+	var d := cards_part.dealing()
+	return {"ts": d.mixes, "te": d.first.t0}
 
 
 ## The deck's meshes posed at show time [param t]: whether each lies upright.
@@ -201,7 +201,7 @@ func _ends_on_the_next_card() -> void:
 			var r := _ready_reading(100 + s + (1000 if reversed else 0), reversed)
 			var te: float = r["te"]
 			cards_part._plan_moves()
-			var face := _facing(te + CardsPart.SQUARE - 0.01)
+			var face := _facing(te + cards_part.finds() - 0.01)
 			var hi := 0
 			for i in format._plan.deck_n:
 				if (cards_part._deck[i] as MeshInstance3D).transform.origin.y \
@@ -267,7 +267,7 @@ func _finished() -> void:
 			var prev := _deck_now()
 			var was := prev
 			# (as it settles the deck is posed slot by slot again - its cards alike, the hand-over unseen)
-			while t < te + CardsPart.SQUARE - dt * 1.5:
+			while t < te + cards_part.finds() - dt * 1.5:
 				t += dt
 				format._now = t
 				cards_part._pose(t)
@@ -291,16 +291,16 @@ func _finished() -> void:
 			var before: Array = []
 			for i in format._plan.deck_n:
 				before.append(cards_part._shuffles.shuffle_xf(i, te - ts))
-			while tc < te + CardsPart.SQUARE:
+			while tc < te + cards_part.finds():
 				tc += dt
-				var f := smoothstep(0.0, 1.0, clampf((tc - te) / CardsPart.SQUARE, 0.0, 1.0))
+				var f := smoothstep(0.0, 1.0, clampf((tc - te) / cards_part.finds(), 0.0, 1.0))
 				var eased: Array = []
 				for i in format._plan.deck_n:
-					eased.append(cards_part._shuffles.shuffle_xf(i, te - ts).interpolate_with(cards_part._rest_xf(i), f))
+					eased.append(cards_part._shuffles.shuffle_xf(i, te - ts).interpolate_with(cards_part.dealt.pile.rest(i), f))
 				old[kind] = int(old[kind]) + _passes(before, eased)
 				before = eased
 			# the top, settled, faces the way the first card comes up - and did on its way there
-			var face_end := _facing(te + CardsPart.SQUARE - 0.01)
+			var face_end := _facing(te + cards_part.finds() - 0.01)
 			var hi := -1
 			var hy := -INF
 			for i in format._plan.deck_n:
@@ -308,9 +308,9 @@ func _finished() -> void:
 				if y > hy:
 					hy = y
 					hi = i
-			var settled := _facing(te + CardsPart.SQUARE + 0.05)
-			if bool(face_end[hi]) != bool(cards_part._reversed(0)) and bool(settled[format._plan.deck_n - 1]) \
-				!= bool(cards_part._reversed(0)):
+			var settled := _facing(te + cards_part.finds() + 0.05)
+			if bool(face_end[hi]) != cards_part.dealt.things[0].reversed and bool(settled[format._plan.deck_n - 1]) \
+				!= cards_part.dealt.things[0].reversed:
 				tops_ok += 1
 	for kind: Variant in passes:
 		_ok(int(passes[kind]) <= int(own[kind]),
@@ -331,7 +331,7 @@ func _handed_off() -> void:
 		var r := _ready_reading(400 + s, s % 2 == 1)
 		var te: float = r["te"]
 		cards_part._plan_moves()
-		var leave := cards_part._leaves(0)
+		var leave := cards_part.dealing().leaves(0)
 		n += 1
 		var hidden := true
 		var t := te - 0.1

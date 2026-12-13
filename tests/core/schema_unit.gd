@@ -15,7 +15,8 @@ extends "res://tests/unit_ok_case.gd"
 ##   shape is caught, a shared field is checked. A map with `fields` is a record.
 ## - A row naming a type data/types.json has not is caught.
 ## - Filled: a record's defaults are laid under what it holds, records within records and lists of records too, and the value
-##   handed is not changed (control: a given value is never replaced by a default).
+##   handed is not changed (control: a given value is never replaced by a default). Whole: a record nobody wrote has its own
+##   fields' defaults too (control: filled leaves it as its default is).
 
 
 func _initialize() -> void:
@@ -25,6 +26,7 @@ func _initialize() -> void:
 	_refs()
 	_variants()
 	_filled()
+	_whole()
 	quit(1 if _fails > 0 else 0)
 
 
@@ -101,3 +103,14 @@ func _filled() -> void:
 	_ok(got["fade"] == 0.1 and got["at"] == 0.3 and got["rows"][0]["on"] == true and got["rows"][1]["on"] == false,
 		"defaults laid under what it holds, a list's records too; a given value kept (%s)" % JSON.stringify(got))
 	_ok(not given.has("fade") and (given["rows"][0] as Dictionary).is_empty(), "the value handed is not changed")
+
+
+func _whole() -> void:
+	var lamp := {"type": "record", "default": {}, "fields": {"watts": {"type": "number", "default": 40},
+		"shade": {"type": "record", "default": {}, "fields": {"color": {"type": "color", "default": "#ffffff"}}}}}
+	var room := {"type": "record", "fields": {"lamp": lamp, "lamps": {"type": "list", "of": lamp, "default": []}}}
+	_ok(Schema.whole({}, room) == {"lamp": {"watts": 40, "shade": {"color": "#ffffff"}}, "lamps": []}, "a record nobody wrote is whole")
+	_ok((Schema.filled({}, room) as Dictionary)["lamp"] == {}, "control: filled leaves it empty")
+	var given := {"lamp": {"watts": 60}, "lamps": [{"shade": {"color": "#000000"}}]}
+	_ok(Schema.whole(given, room) == {"lamp": {"watts": 60, "shade": {"color": "#ffffff"}},
+		"lamps": [{"watts": 40, "shade": {"color": "#000000"}}]} and given["lamp"] == {"watts": 60}, "what was written stays, and the value handed is not changed")

@@ -74,7 +74,7 @@ func _els_of(t: Dictionary) -> Array:
 
 
 func _fx(t: Dictionary) -> Array:
-	return Effects.sanitize(t.get("effects", []), PALETTE, TableLook.AIR.keys(), TableLook.MOMENTS.keys())
+	return Effects.sanitize(t.get("effects", []), PALETTE, TableLook.places().air.keys(), TableLook.places().moments.keys())
 
 
 func _index_of(els: Array, kind: String) -> int:

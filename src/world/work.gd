@@ -683,7 +683,7 @@ static func _ray(tm: TriangleMesh, from: Vector3, dir: Vector3) -> Dictionary:
 
 
 ## Which act each cue starts:
-## [param cues] as [method CardReading.parse] gives them, each named for the act it starts - its own name
+## [param cues] as [method MarkedScript.parse] gives them, each named for the act it starts - its own name
 ## where an act is called that, else the next act not yet cued that lays the layer it names (an act made
 ## from a painting is named by its place in line, which a repaint changes; its layers keep their names).
 ## A cue naming neither is left as it is, and starts nothing: the problem a Timeline says ([method

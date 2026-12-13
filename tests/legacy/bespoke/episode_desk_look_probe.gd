@@ -1,6 +1,6 @@
 extends Node
 
-## Not a test. Drives a real desk session ([EpisodeDeskPart]) over a table episode with a synthetic voice (every spoken word of
+## Not a test. Drives a real desk session ([WrittenActsPart]) over a table episode with a synthetic voice (every spoken word of
 ## its script at a steady pace, and each silence it writes) and writes PNGs to look at.
 ##
 ##   GHOST_PROBE_GPU=1 tests/run_boot_probe.sh tests/legacy/bespoke/episode_desk_look_probe.gd 600 \
@@ -12,7 +12,7 @@ extends Node
 ## formulas and a drawing, a point and a strike, written to a scratch folder. `--every S` photographs every S seconds to the end
 ## instead of `--times`; `--page 1` also writes the flat pad texture beside each frame. `--words W` reads at W seconds a word
 ## (0.32 by default). `--things` is what the Props card chose for the desk and `--light` the Environment card's light ([method
-## DeskLook.picks_of]; none: the seed's). `--audit 1` renders nothing: every write's pen against its voice ([method
+## DressedTop.picks_of]; none: the seed's). `--audit 1` renders nothing: every write's pen against its voice ([method
 ## PenPace.audit]) - how far behind and ahead of the words, its quickest pace, how often its pace jumps, how long it crawls - for
 ## voices of 0.35, 0.45 and 0.55 s a word reading the desk's rests (and `--take`'s, as it was recorded), each with every word's
 ## time known and handed live a sentence at a time (a second ahead, and as it begins); and the rests the voice takes. `--live S`
@@ -27,6 +27,7 @@ const H := 720
 const DT := 1.0 / 30.0
 const SAMPLE := "user://episode_desk_probe"
 
+static var _work := WrittenActs.new(MarkedScript.of("table"), Pad.page("legal"))
 var _out := "user://episode_desk"
 var _episode := ""
 var _seed := 7
@@ -88,14 +89,15 @@ func _run() -> void:
 	# ...with the episode's plan where it has one: its beats say which of its acts are played
 	var plan: Variant = JSON.parse_string(FileAccess.get_file_as_string(dir.path_join("plan.json"))) \
 		if FileAccess.file_exists(dir.path_join("plan.json")) else {}
-	var pay := {"dir": ProjectSettings.globalize_path(dir), "seed": _seed, "plan": plan if plan is Dictionary else {}}
-	# the voice reads the script with the desk's rests in it, as the reading's walk hands it ([method EpisodeDeskPart.voiced])
-	var parsed := CardReading.parse(EpisodeDeskPart.voiced("desk", source, pay))
+	var pay := {"dir": ProjectSettings.globalize_path(dir), "seed": _seed,
+		"beats": TableLook.beats(plan) if plan is Dictionary and TableLook.cardless(plan) else 0}
+	# the voice reads the script with the desk's rests in it, as the reading's walk hands it ([method WrittenActsPart.voiced])
+	var parsed := MarkedScript.of("table").parse(WrittenActsPart.voiced("desk", source, pay))
 	if _audit:
 		_audit_all(source, pay)
 		get_tree().quit(0)
 		return
-	var words := _rehearse(parsed, _word, EpisodeDeskPart.voiced("desk", source, pay)) if _take.is_empty() else _taken(_take)
+	var words := _rehearse(parsed, _word, WrittenActsPart.voiced("desk", source, pay)) if _take.is_empty() else _taken(_take)
 	var stage := SubViewport.new()
 	stage.size = Vector2i(W, H)
 	stage.own_world_3d = true
@@ -120,7 +122,7 @@ func _run() -> void:
 	if format.bind_captions(subs):
 		subs.overlay_hidden = true
 	var end := float((words.back() as Dictionary)["t1"]) + 8.0
-	var desk := format.part_by("episode_desk") as EpisodeDeskPart
+	var desk := format.part_by("written_acts") as WrittenActsPart
 	desk.format.advance(Spectrum.current, DT, 1.0)
 	for i: int in (desk.pg as PagePart).state.actions.size():
 		var a: Dictionary = (desk.pg as PagePart).state.actions[i]
@@ -246,7 +248,7 @@ static func _rehearse(parsed: Dictionary, word: float, text := "") -> Array:
 	for q: Variant in parsed.get("quiets", []):
 		quiet[int((q as Dictionary)["si"])] = float(q["s"])
 	# ...which words end a sentence, read off the script (the spoken words are normalized: no stops in them)
-	var ends: Array = EpisodeDeskPart._word_ends(text) if not text.is_empty() else []
+	var ends: Array = _work.word_ends(text) if not text.is_empty() else []
 	var out: Array = []
 	var t := 1.0 + float(parsed.get("settle", 0.0))
 	var sentence := 0
@@ -262,7 +264,7 @@ static func _rehearse(parsed: Dictionary, word: float, text := "") -> Array:
 
 ## Each pen action: its words (from its first to the last it keeps with), when the pen begins and ends it, and how far past
 ## its words it runs.
-static func _print_plan(desk: EpisodeDeskPart, words: Array) -> void:
+static func _print_plan(desk: WrittenActsPart, words: Array) -> void:
 	print("episode_desk_look_probe: kind      words from - to     pen from - to      past  write  behind  ahead  what")
 	for i: int in (desk.pg as PagePart).state.actions.size():
 		var a: Dictionary = (desk.pg as PagePart).state.actions[i]
@@ -281,7 +283,7 @@ static func _print_plan(desk: EpisodeDeskPart, words: Array) -> void:
 
 
 ## How write [param i]'s pen keeps with its own words ([method PenPace.audit]), every word's time known ([param words]).
-static func _kept(desk: EpisodeDeskPart, words: Array, i: int) -> Dictionary:
+static func _kept(desk: WrittenActsPart, words: Array, i: int) -> Dictionary:
 	var a: Dictionary = (desk.pg as PagePart).state.actions[i]
 	var said: Array = []
 	for k in (a["own"] as PackedInt32Array):
@@ -335,8 +337,8 @@ const AUDIT_FASTEST := 4.3
 
 
 func _audit_all(source: String, pay: Dictionary) -> void:
-	var heard := EpisodeDeskPart.voiced("desk", source, pay)
-	var parsed := CardReading.parse(heard)
+	var heard := WrittenActsPart.voiced("desk", source, pay)
+	var parsed := MarkedScript.of("table").parse(heard)
 	var added := _rests_added(source, heard)
 	print("episode_desk_look_probe: audit - the voice's rests for the pens: %d, %.1f s in all, the longest %.1f s"
 		% [added.size(),
@@ -375,11 +377,11 @@ func _audit_all(source: String, pay: Dictionary) -> void:
 ## One desk playing [param words] - all known ([param live] below 0), or handed a sentence at a time [param live] seconds
 ## before it begins - asked every tenth of a second: each write's audit.
 func _audit_run(source: String, pay: Dictionary, words: Array, live: float) -> Array:
-	var m := EpisodeDeskPart.made()
+	var m := Format.make("desk").part_by("written_acts") as WrittenActsPart
 	m.format.feed = ShowFeed.new()
 	m.format.feed.intro_hold = 1.0
 	(m.pg as PagePart).state.pad = Pad.new(Data.read("pads", "legal"))
-	m.load_episode(pay, source)
+	m.load_show(pay, source)
 	var opens := _sentence_starts(words)
 	var writes: Array = []
 	for i: int in (m.pg as PagePart).state.actions.size():

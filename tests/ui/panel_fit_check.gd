@@ -69,7 +69,7 @@ func _run() -> void:
 		# (the Letter's sketches are its sketch step's: the script it last listed them from, and the list)
 		var step: Object = letter_card.get("_step")
 		step.set("_seen", FileAccess.get_file_as_string(_letter.note_path))
-		step.set("listed", LetterScript.sketches(String(step.get("_seen"))))
+		step.set("listed", WrittenScript.sketches(String(step.get("_seen"))))
 		# The note's pictures are a card of their own beside it ([PicturesCard]): its list, as the reading hands it the words
 		var pictures: Object = _letter._block_cards.get("illustrations")
 		if pictures != null:

@@ -4,7 +4,7 @@ class_name WebScript
 ## WebScript - a chapter written as somebody browsing the web: the grammar a definition names as its part `web` (its `MARKS`,
 ## `REGIONS`, `BLOCKS` and [method classify], [ScriptGrammar]), so a script for that format is read on its definition's grammar
 ## ([method parse]); any device that shows web pages browses by its walk (the tablet format's screen, [BrowsingPart]; the Dispatch
-## desk's tablet, [TabletPart]; both on one browsing engine, [ScreenBrowsing]). The chapter is ordinary markdown (what is on each
+## desk's tablet, [BrowsedPart]; both on one browsing engine, [ScreenBrowsing]). The chapter is ordinary markdown (what is on each
 ## page) plus own-line marks for what the hand does between them:
 ##
 ##     <!-- url: www.duckduckduck.mom -->    the page that follows lives at this address; with
@@ -57,7 +57,7 @@ class_name WebScript
 ## which the Generative panel splices like a hesitation). The rest and the format's schedule come from
 ## the same [method phases].
 ##
-## The Dispatch desk's script ([DispatchScript]) writes its page fences and marks out as these marks, and each action says which
+## A script browsed on a screen ([BrowsedPart]) writes its page fences and marks out as these marks, and each action says which
 ## mark made it (`mark`).
 
 ## What a chapter is read by ([method ScriptGrammar.blocks]): own-line actions (each mark's verb its handler), a live chat as a

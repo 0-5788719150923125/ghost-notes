@@ -70,7 +70,7 @@ const SPREAD_MOST := 10
 ## How many times the art director may send one card's painting back ([method _land_check]): past
 ## that the last painting stands, and the reader is told what it gets wrong.
 const REPAINTS := 2
-## Where a set's or an angle's stage guide is kept in its painting's job ([method StickerBook.stage_guide]).
+## Where a set's or an angle's stage guide is kept in its painting's job ([method PageStaging.stage_guide]).
 const STAGE_GUIDE := "stage_guide.png"
 ## The picture painted first is painted again in this many layers at the least and the most ([method _land_layers]).
 const LAYERS_LEAST := 3
@@ -878,7 +878,7 @@ func _make_sticker(step: String, look: Dictionary) -> void:
 		who = (episode.game().get("cast", []) as Array)[m - 1] if m > 0 else {"name": String(entry.get("who", ""))}
 	# ...a set or an angle painted to the stage it is seen on: its guide the last image attached
 	if kind in ["set", "angle"]:
-		var why := Files.save_image(StickerBook.stage_guide(String(entry.get("angle", "")) if kind == "angle" else "wide"),
+		var why := Files.save_image(PageStaging.of("front_row").stage_guide(String(entry.get("angle", "")) if kind == "angle" else "wide"),
 			episode.job_dir(step).path_join(STAGE_GUIDE))
 		if not why.is_empty():
 			_errors[step] = why
@@ -1081,7 +1081,7 @@ func _painted_fits(step: String) -> bool:
 
 ## The painting of sticker step [param step] cut off its flat ground into the step's own file, by the puppet host (`rig.py
 ## sticker`): the drawing with what is round it clear, its soft edge kept, cropped to it - or, for a pose that is its model with
-## one thing changed ([method StickerPoses.same]), the model's sticker with only what changed laid on it.
+## one thing changed ([method CutoutWords.same]), the model's sticker with only what changed laid on it.
 func _start_cut(step: String) -> void:
 	_waiting.erase(step)
 	if not Provision.ensure("puppet_venv"):
@@ -1101,7 +1101,7 @@ func _start_cut(step: String) -> void:
 	var spec_path := dir.path_join("spec.json")
 	var spec := {"src": episode.painted_of(step), "out": episode.file_of(step) + ".part.png", "dir": dir}
 	# ...a pose that is its model with one thing changed: only what changed kept, on the model's own sticker
-	if step.begins_with("image:pose:") and StickerPoses.same(String(episode.picture_entry(step).get("pose", ""))):
+	if step.begins_with("image:pose:") and CutoutWords.same(String(episode.picture_entry(step).get("pose", ""))):
 		var m := episode.model_of_pose(step)
 		if m > 0 and episode.has("image:model:%d" % m):
 			spec["base"] = episode.file_of("image:model:%d" % m)
@@ -1422,7 +1422,7 @@ func _make_scene(who: String) -> void:
 	var people := _people()
 	var past := episode.events_before(step)
 	var diorama := _diorama()
-	var ledger := GameLedger.from(sheets_of(prep_d, people), past, GameDiorama.board_of(diorama) if not diorama.is_empty()
+	var ledger := Ledger.of("game", sheets_of(prep_d, people), past, PlayedKind.of("board").land.map_of(diorama) if not diorama.is_empty()
 		else {})
 	if ledger.over and who != "close":
 		_finish(step, episode.write_text(step, ""))
@@ -1449,10 +1449,10 @@ func _make_scene(who: String) -> void:
 		before, toolset.words_aim, diorama, episode.tall()), "best", {"tools_url": url})
 
 
-## The model of the land the game is played on ([GameDiorama]), {} where it has none.
+## The model of the land the game is played on ([ModeledLand]), {} where it has none.
 func _diorama() -> Dictionary:
 	var d: Variant = episode.read_json("diorama") if episode.has("diorama") else null
-	return GameDiorama.sanitize(d) if d is Dictionary else {}
+	return PlayedKind.of("board").land.sanitize(d) if d is Dictionary else {}
 
 
 ## The model maker at its bench ([DioramaTools]): the land from the preparation (`diorama`), or the night's figures from what was
@@ -1611,8 +1611,8 @@ func _gathered() -> Dictionary:
 	var prep: Variant = episode.read_json("prep")
 	var prep_d: Dictionary = prep if prep is Dictionary else {}
 	var diorama := _diorama()
-	var game := GameBoard.gather(episode.events_before(""), people, prep_d, spec.get("seats", {})
-		if spec.get("seats") is Dictionary else {}, GameDiorama.board_of(diorama) if not diorama.is_empty() else {})
+	var game := PlayedKind.of("board").gather(episode.events_before(""), people, prep_d, spec.get("seats", {})
+		if spec.get("seats") is Dictionary else {}, PlayedKind.of("board").land.map_of(diorama) if not diorama.is_empty() else {})
 	var plan: Variant = episode.read_json("plan")
 	if plan is Dictionary and TableLook.ink_of(plan as Dictionary):
 		game["ink"] = true
@@ -2046,7 +2046,7 @@ func _beat_seconds() -> Dictionary:
 		var text := episode.read_text(step)
 		var words := Manuscript._rx(Manuscript.COMMENT).sub(text, "", true).replace("\n", " ").split(" ", false).size()
 		var quiet := 0.0
-		for m in Manuscript._rx(CardReading.QUIET_MARK).search_all(text):
+		for m in Manuscript._rx(Manuscript.QUIET).search_all(text):
 			quiet += float(m.get_string(1))
 		out[beat] = float(out.get(beat, 0.0)) + float(words) * _said_word() + quiet
 	return out
@@ -2707,7 +2707,7 @@ func _acts_of(beat: String) -> Array[Act]:
 
 
 ## The script edited whole, written back to its passages (next/editing.md, design point 3): [param text] split where its marks are
-## ([method CardReading.split]) and each passage's words written to its step, then the script put together from them again, so
+## ([method MarkedScript.split]) and each passage's words written to its step, then the script put together from them again, so
 ## neither is ever made over the other. Its table marks are the show's: the same moves in the same order ([method choreography]);
 ## the words between them, and every mark among the words (the studio's acts), are the hand's. A passage the same as in [param
 ## base] (the text as it was read) is left as the episode has it, so a passage made again under a window still open is never
@@ -2718,13 +2718,13 @@ func write_script(text: String, base := "") -> String:
 	if episode.wants_game():
 		return write_game_script(text)
 	var moves := choreography(_plan(), _drawn(episode.card_count()))
-	var parts := CardReading.split(text)
+	var parts := MarkedScript.of("table").split(text)
 	if not String((parts[0] as Dictionary)["text"]).is_empty():
 		return "the script has words before its first mark, where no passage is"
 	var marked: Array = parts.slice(1)
 	if marked.size() != moves.size():
 		return "the script has %d marks where the show has %d moves: edit the words between them, and leave the marks as they are" % [marked.size(), moves.size()]
-	var before: Array = CardReading.split(base).slice(1) if not base.is_empty() else []
+	var before: Array = MarkedScript.of("table").split(base).slice(1) if not base.is_empty() else []
 	var marks := _format_marks()
 	var writes := {}
 	for i in moves.size():
@@ -2786,7 +2786,7 @@ func script_faults(text: String) -> String:
 		return ""
 	var marks := _format_marks()
 	var out := PackedStringArray()
-	for d: Dictionary in CardReading.split(text).slice(1):
+	for d: Dictionary in MarkedScript.of("table").split(text).slice(1):
 		var t := String(d.get("text", ""))
 		if t.is_empty():
 			continue
@@ -2979,11 +2979,11 @@ func _make_script() -> String:
 		if episode.wants_game() and text.is_empty() and String(mv["kind"]) == "work":
 			continue
 		passages.append({"kind": mv["kind"], "card": mv.get("card", 0), "last": mv.get("last", mv.get("card", 0)), "text": text})
-	return episode.write_text("script", CardReading.compose(passages))
+	return episode.write_text("script", MarkedScript.of("table").compose(passages))
 
 
 ## The moves of an episode, in order, from its [param plan]'s staging and positions and its [param cards] as drawn: `[{kind, card,
-## last, say}]` - each a written verb ([CardActions]) and the passage read after it (`say`, a step's name, or "" for a move with
+## last, say}]` - each a written verb ([Moves]) and the passage read after it (`say`, a step's name, or "" for a move with
 ## no words of its own). The opening (the shuffle, or the box opened) and the intro; then each card as its position says it comes
 ## - drawn (a jumper when it flew out), dealt, or swept out with the swept positions after it, each then shown - and the moves its
 ## position makes after its passage (`then`: tap, untap); the spread and the close. A show that draws no cards begins, and each of
@@ -2992,7 +2992,7 @@ static func choreography(plan: Dictionary, cards: Array) -> Array:
 	var staging := TableLook.staging_of(plan)
 	var pos: Array = ((plan.get("spread", {}) as Dictionary).get("positions", [])) as Array if plan.get("spread") is Dictionary \
 		else []
-	var out: Array = [{"kind": String((CardActions.SOURCES[staging["source"]] as Dictionary)["opens"]), "card": 0,
+	var out: Array = [{"kind": Moves.of("table").source_of(String(staging["source"])).opens, "card": 0,
 		"say": "say:intro"}]
 	if String(staging["source"]) == "none":
 		for b in range(1, pos.size() + 1):
@@ -3115,7 +3115,7 @@ func _land(step: String, res: Dictionary) -> bool:
 			"references":
 				err = _land_references(String(res.get("text", "")))
 			"say":
-				# ...keeping the act cues its own beat's acts may be started by ([CardReading], `<!-- act: name -->`)
+				# ...keeping the act cues its own beat's acts may be started by ([MarkedScript], `<!-- act: name -->`)
 				var beat_acts := _acts_of(_beat_of(step, episode.cardless()))
 				var cues: Array = beat_acts.map(func(a: Act) -> String: return a.name)
 				var t := own_voices(clean_spoken(String(res.get("text", "")), cues, _format_marks()), _voices(), _reader_name())
@@ -3275,7 +3275,7 @@ func _land_plan(text: String) -> String:
 	if not (plan.get("look") is Dictionary):
 		return "the plan has no look"
 	plan["look"] = TableLook.sanitize_look(plan["look"] as Dictionary)
-	# a show that draws cards never draws them from nowhere ([constant CardActions.SOURCES] `none`)
+	# a show that draws cards never draws them from nowhere ([Moves] sources `none`)
 	if plan.get("staging") is Dictionary and str((plan["staging"] as Dictionary).get("source", "")).strip_edges().to_lower() \
 		== "none":
 		(plan["staging"] as Dictionary)["source"] = "deck"
@@ -3648,13 +3648,13 @@ static func passed(p: Dictionary, positions: Array) -> bool:
 
 
 ## A spread position as it lands: its name and question, and how its card comes and lies
-## ([constant CardPositions.COMES]) - only what the table knows, and only where it can be: the first card
+## ([constant LaidFlat.COMES]) - only what the table knows, and only where it can be: the first card
 ## stacks on nothing, and `then` turns only a card already on the table by then (one of 1..[param k], or
 ## of its waterfall's) among the reading's [param n].
 func _land_position(q: Dictionary, k: int, n: int) -> Dictionary:
 	var out := {"name": _str(q.get("name", "")), "asks": _str(q.get("asks", ""))}
 	var comes := _str(q.get("comes", "")).to_lower()
-	if comes in CardPositions.COMES and comes != "drawn":
+	if comes in LaidFlat.COMES and comes != "drawn":
 		out["comes"] = comes
 	if _str(q.get("lies", "")).to_lower() == "sideways":
 		out["lies"] = "sideways"
@@ -3813,13 +3813,13 @@ func _land_table(text: String) -> String:
 		return "the table was not JSON"
 	# ...the show's fixed things stand in it as the brief writes them, whatever was handed in ([FixedTable])
 	d = FixedTable.merge(d as Dictionary, spec.get("fixed", {}) if spec.get("fixed") is Dictionary else {})
-	# ...a game's table is never smaller than its board and the room round it wants (GameBoard.TOP_LEAST), whatever was written
+	# ...a game's table is never smaller than its board and the room round it wants ([member SatRound.top]), whatever was written
 	if episode.wants_game() and (d as Dictionary).get("top") is Dictionary:
 		var top: Dictionary = (d as Dictionary)["top"]
 		var asked: Variant = top.get("size")
 		var w := float(asked[0]) if asked is Array and (asked as Array).size() >= 2 else 0.0
 		var h := float(asked[1]) if asked is Array and (asked as Array).size() >= 2 else 0.0
-		top["size"] = [maxf(w, GameBoard.TOP_LEAST.x), maxf(h, GameBoard.TOP_LEAST.y)]
+		top["size"] = [maxf(w, roundf(PlayedKind.of("board").sat.top.x * 100.0)), maxf(h, roundf(PlayedKind.of("board").sat.top.y * 100.0))]
 		if String(top.get("shape", "rect")) == "round":
 			top["shape"] = "rect"
 	if (TableLook.sanitize_table(d as Dictionary, _look())["things"] as Array).is_empty():
@@ -3928,22 +3928,22 @@ func _reader_name() -> String:
 ## hands the line back to the reader. A reader writes words and the voice's marks - a delivery, a hesitation, a change of speaker,
 ## how a word is said (`say:`, `always:`, read by the episode's reading wherever it stands in the script) - and nothing else
 ## (next/notes.md step 9): every other comment in a reply goes, a table mark above all (`<!-- table: draw 2 -->` would be parsed
-## as an action when the script is composed - [method CardReading.parse] reads every own-line mark - and deal a card nobody drew;
-## the table's actions are the producer's to write, [method CardReading.compose]).
+## as an action when the script is composed - [method MarkedScript.parse] reads every own-line mark - and deal a card nobody drew;
+## the table's actions are the producer's to write, [method MarkedScript.compose]).
 ##
-## [param acts]: the names of the acts this passage may start at a word (`<!-- act: name -->`, [CardReading]); a cue naming any
+## [param acts]: the names of the acts this passage may start at a word (`<!-- act: name -->`, [MarkedScript]); a cue naming any
 ## other is dropped as any mark is. A chapter the reader names (`<!-- chapter: name -->`) stays, its name one line: the export
-## times it from the take ([method CardReading.chapters]).
+## times it from the take ([method MarkedScript.chapters]).
 static func voice_marks_only(text: String, acts: Array = [], marks := "") -> String:
 	var keep := [Manuscript._rx(Manuscript.DELIVERY), Manuscript._rx(Manuscript.DELIVERY_END),
 		Manuscript._rx(Manuscript.HESITATION),
-		Manuscript._rx(Manuscript.SPEAKER), Manuscript._rx(CardReading.QUIET_MARK), Manuscript._rx(Manuscript.SAY),
+		Manuscript._rx(Manuscript.SPEAKER), Manuscript._rx(Manuscript.QUIET), Manuscript._rx(Manuscript.SAY),
 		Manuscript._rx(Manuscript.ALWAYS)]
 	# ...and the marks the episode's format lets its reader write ([method _format_marks]: the studio's acts)
 	if not marks.is_empty():
 		keep.append(Manuscript._rx(marks))
-	var cue := Manuscript._rx(CardReading.ACT_MARK)
-	var chapter := Manuscript._rx(CardReading.CHAPTER_MARK)
+	var cue := Manuscript._rx(MarkedScript.ACT_MARK)
+	var chapter := Manuscript._rx(MarkedScript.CHAPTER_MARK)
 	var out := ""
 	var at := 0
 	for m in Manuscript._rx(Manuscript.COMMENT).search_all(text):
@@ -3978,12 +3978,12 @@ static func fit_silence(text: String, acts: Array[Act], said_word := Manuscript.
 		return text
 	var words := Manuscript._rx(Manuscript.COMMENT).sub(text, "", true).split(" ", false).size()
 	var quiet := 0.0
-	for m in Manuscript._rx(CardReading.QUIET_MARK).search_all(text):
+	for m in Manuscript._rx(Manuscript.QUIET).search_all(text):
 		quiet += float(m.get_string(1))
 	var short := least - float(words) * said_word - quiet
 	if short < SILENCE_LEAST:
 		return text
-	short = minf(short, CardReading.QUIET_MOST)
+	short = minf(short, Manuscript.QUIET_MOST)
 	var mark := "<!-- quiet: %d --> " % roundi(short)
 	# ...before its last sentence, its last words left for after it
 	var at := -1

@@ -154,4 +154,5 @@
 		"close": {"label": "Close", "tall": 0.3,
 			"blurb": "the head and shoulders filling the frame: a reaction, a line that lands"},
 		"extreme": {"label": "Extreme close", "tall": 0.17,
-			"blurb": "the eyes alone, so close the frame cuts the face: shock, fury, a stare-down, the moment before it goes wrong"}}}
+			"blurb": "the eyes alone, so close the frame cuts the face: shock, fury, a stare-down, the moment before it goes wrong"}},
+	"pages": {"cast": 5, "person": 170.0, "thing": 40.0, "tall": [3.0, 3000.0]}}

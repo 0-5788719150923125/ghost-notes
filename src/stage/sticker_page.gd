@@ -22,6 +22,16 @@ var whole := false
 var apart := false
 var parallax := 1.0
 var center := 0.0
+## How far the row stepped back to fit, 1 for not at all.
+var back := 1.0
 var frame := Rect2()
 var subject := Vector2.ZERO
 var closes: Dictionary = {}
+
+
+## Its member keyed [param key], null for none.
+func member(key: String) -> StickerMember:
+	for d in members:
+		if d.key == key:
+			return d
+	return null

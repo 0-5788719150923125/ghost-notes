@@ -316,8 +316,8 @@ func format() -> String:
 	return m if Format.mode_of(m) == "table" else "table"
 
 
-## Is the episode shown at the desk ([method format], [EpisodeDeskPart])? A desk's show draws no cards: its table is a pad and a
-## pen (the desk's `table`, [method EpisodeDeskPart.own_table]), nothing painted for it.
+## Is the episode shown at the desk ([method format], [WrittenActsPart])? A desk's show draws no cards: its table is a pad and a
+## pen (the desk's `table`, [method WrittenActsPart.own_table]), nothing painted for it.
 func at_desk() -> bool:
 	return format() == "desk" and cardless()
 
@@ -498,7 +498,7 @@ func poses_for(k: int) -> PackedStringArray:
 ## What character [param k] of book [param book] needs drawn ([method poses_for], of a book as restaged): [method
 ## PoseMaker.wanted_in] on the book's angles.
 static func poses_in(book: Dictionary, k: int) -> PackedStringArray:
-	return PoseMaker.wanted_in(book, k, StickerPoses.ANGLES)
+	return PoseMaker.wanted_in(book, k, CutoutWords.ANGLES)
 
 
 ## The art director's checks of every painting of a sticker book: what its look at the laid pages waits for, beside the
@@ -632,7 +632,7 @@ func events_file(say: String) -> String:
 	return dir.path_join("events_%s.json" % say.trim_prefix("say:"))
 
 
-## Every event of the scenes before [param say], in order: what a [GameLedger] stands from.
+## Every event of the scenes before [param say], in order: what a [Ledger] stands from.
 func events_before(say: String) -> Array:
 	var out: Array = []
 	var order := ["say:intro"]
@@ -1374,7 +1374,7 @@ func printing_of(k: int) -> String:
 
 
 ## The last card the reader of card [param k]'s passage has seen: [param k] itself - or, when it was swept out in a waterfall
-## ([constant CardPositions.COMES] `swept`), the last card of that waterfall, which all lie face up on the table together.
+## ([constant LaidFlat.COMES] `swept`), the last card of that waterfall, which all lie face up on the table together.
 func reveal_of(k: int) -> int:
 	_read_cards()
 	var swept := func(i: int) -> bool: return i >= 1 and i <= _swept.size() and bool(_swept[i - 1])
@@ -1456,7 +1456,7 @@ func complete() -> bool:
 
 
 ## What an upload of the episode says: the title, the description (else the premise) and the tags of the plan - as the panel left
-## them - and, given the take at [param take], its chapters timed from its sidecar's word timings ([method CardReading.chapters]):
+## them - and, given the take at [param take], its chapters timed from its sidecar's word timings ([method MarkedScript.chapters]):
 ## each the name the reader gave it, else the intro's ([constant INTRO_CHAPTER]), the card by its place and name ([method
 ## card_chapter]), the beat by its name, the close's ([constant CLOSE_CHAPTER]) - and as YouTube takes them ([method
 ## YouTube.fit_chapters]). `{title, description, chapters, tags}`; no chapters without a readable take.
@@ -1485,7 +1485,7 @@ func upload_notes(take := "") -> Dictionary:
 	var beat_pos: Array = (((p.get("spread", {}) as Dictionary).get("positions", [])) as Array) if cardless() \
 		and p.get("spread") is Dictionary else []
 	var timed: Array = []
-	for d: Dictionary in CardReading.chapters(script(), words):
+	for d: Dictionary in MarkedScript.of("table").chapters(script(), words):
 		var label := String(d.get("name", ""))
 		if label.is_empty():
 			match String(d["kind"]):
@@ -1576,7 +1576,7 @@ func timeline() -> Dictionary:
 		var says := ["say:%d" % k] if bare else ["say:%d" % k, "say:work:%d" % k]
 		beats.append([str(k), "%d. %s" % [k, nm] if not nm.is_empty() else "%s %d" % [beat_word(), k], says])
 	beats.append(["close", "Close", ["say:close"]])
-	var cue := RegEx.create_from_string(CardReading.ACT_MARK)
+	var cue := RegEx.create_from_string(MarkedScript.ACT_MARK)
 	var mark := RegEx.create_from_string("<!--.*?-->")
 	var groups: Array = []
 	var start := 0.0
@@ -1676,7 +1676,7 @@ func set_act_length(i: int, seconds: float) -> String:
 ## done.
 func move_cue(step: String, n: int, at: float) -> String:
 	var text := read_text(step)
-	var cues := RegEx.create_from_string(CardReading.ACT_MARK).search_all(text)
+	var cues := RegEx.create_from_string(MarkedScript.ACT_MARK).search_all(text)
 	if n < 0 or n >= cues.size():
 		return "%s has no cue %d" % [step, n + 1]
 	var cue: RegExMatch = cues[n]
@@ -1728,6 +1728,17 @@ func problems() -> PackedStringArray:
 
 # --- what the table is given ------------------------------------------------------------
 
+## Its table's air and sound as Environment elements ([method SetSurroundings.elements_of]), [] where it has no table yet.
+func elements() -> Array:
+	var table: Variant = read_json("table") if has("table") else null
+	if not table is Dictionary:
+		return []
+	var plan: Variant = read_json("plan")
+	var look: Variant = (plan as Dictionary).get("look", {}) if plan is Dictionary else {}
+	var palette: Array = TableLook.sanitize_look(look if look is Dictionary else {}).get("palette", [])
+	return TableLook.surroundings_of(table, seed, palette)
+
+
 ## The episode as the table draws it, handed to the format beside the script (live, through the Generative panel's book document;
 ## in a render, through the take's sidecar). Plain data and absolute paths, because a render is a second process with no producer
 ## in it.
@@ -1740,16 +1751,20 @@ func document() -> Dictionary:
 		"left": (draw as Dictionary).get("left", []) if draw is Dictionary and (draw as Dictionary).get("left") is Array else [],
 		# how many cards the deck the draw was shuffled from held (0: drawn before the draw counted them)
 		"deck_n": int((draw as Dictionary).get("deck_n", 0)) if draw is Dictionary else 0}
+	# how many beats its acts are numbered by, where they are no card's ([WrittenActs])
+	out["beats"] = TableLook.beats(out["plan"]) if TableLook.cardless(out["plan"]) else 0
+	# what its table is heard with and lasts in its air: a format that dresses its own room reads them here ([BroughtPart])
+	out["elements"] = elements()
 	for k: Variant in ["back", "surface", "backdrop"]:
 		if has("image:" + k):
 			out["images"][k] = file_of("image:" + k)
-	# What the session came to: the table's to stage ([WorkGame])
+	# What the session came to: the table's to stage ([PlayedTop])
 	if has("game"):
 		out["game"] = game()
 	if draw is Dictionary:
 		var spread: Array = (((out["plan"] as Dictionary).get("spread", {}) as Dictionary)
 			.get("positions", [])) as Array
-		# A layout written into the episode, laid over the plan's positions: where each card lies (CardPositions)
+		# A layout written into the episode, laid over the plan's positions: where each card lies ([LaidFlat])
 		var laid := {}
 		var layout: Variant = read_json("layout")
 		for p: Variant in ((layout as Dictionary).get("positions", []) if layout is Dictionary else []):

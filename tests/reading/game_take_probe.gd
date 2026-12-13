@@ -36,7 +36,7 @@ func _run() -> void:
 	var cast := _cast_of(FileAccess.get_file_as_string(note))
 	print("game_take_probe: voices %s" % str(cast.keys()))
 	var reader := String(cast.keys()[0])
-	var speak := String(CardReading.parse("<!-- table: begin -->\n\n" + "\n\n".join(body))["speakable"])
+	var speak := String(MarkedScript.of("table").parse("<!-- table: begin -->\n\n" + "\n\n".join(body))["speakable"])
 	var plan := ReadingPlan.make(speak, "", {"reader": reader, "bare": 1.2, "outro": 0.0})
 	var chunks: Array = plan["chunks"]
 	print("game_take_probe: %d chunks" % chunks.size())

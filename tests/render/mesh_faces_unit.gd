@@ -9,6 +9,8 @@ extends "res://tests/unit_ok_case.gd"
 ##   another list); no mesh gives none.
 ## - A mesh whose points lie off the weld's grid gives `get_faces`' snapped points, point for point (control: its points as they
 ##   are differ).
+## - One held is read once and handed back, to a copy of its thing too, and let go as it goes; given another shape in place it is
+##   read again (control: the first asked for is read). One told as it is made is never read, and is as it would have been.
 
 
 func _initialize() -> void:
@@ -36,5 +38,21 @@ func _initialize() -> void:
 	var off_raw: PackedVector3Array = off_mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 	_ok(MeshFaces.of(off_mesh) == off_mesh.get_faces() and off_raw != off_mesh.get_faces(),
 		"points off the weld's grid are not snapped as get_faces snaps them (control: as they are, they differ)")
+	var reads := MeshFaces.reads
+	var first := MeshFaces.held(indexed)
+	var once := MeshFaces.reads - reads
+	_ok(once == 1 and MeshFaces.held(indexed) == first and first == ours and MeshFaces.reads - reads == 1,
+		"a mesh asked for twice is read once (%d; control: the first is read)" % once)
+	var other := box.get_mesh_arrays()
+	indexed.clear_surfaces()
+	indexed.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, other)
+	_ok(MeshFaces.held(indexed) == MeshFaces.of(indexed) and MeshFaces.held(indexed) != first,
+		"one given another shape in place is read again")
+	reads = MeshFaces.reads
+	var corners := PackedVector3Array([Vector3(0.0123456, 0.0, -0.0076543), Vector3(0.2101987, 0.0000449, 0.0),
+		Vector3(-0.0000551, 0.1789012, 0.0333333)])
+	MeshFaces.tell(off_mesh, corners)
+	_ok(MeshFaces.held(off_mesh) == MeshFaces.of(off_mesh) and MeshFaces.held(off_mesh) == MeshFaces.of(off_mesh)
+		and MeshFaces.reads == reads, "one told its points as it is made is never read, and is as it would have been")
 	print("mesh_faces_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(1 if _fails > 0 else 0)

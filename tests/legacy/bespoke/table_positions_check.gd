@@ -58,7 +58,7 @@ func _presets() -> void:
 			r1.seed = hash([seed, "positions-check"])
 			var r2 := RandomNumberGenerator.new()
 			r2.seed = r1.seed
-			var new := CardPositions.seeded(n, r1, lay)
+			var new := LaidFlat.of("table").drawn(n, r1, lay, TableLook.deck_keep(lay["deck"]))
 			var old := _old(n, r2, lay["deck"])
 			if r1.state != r2.state:
 				drift += 1
@@ -71,9 +71,9 @@ func _presets() -> void:
 				same += 1
 			else:
 				relaid += 1
-				if CardPositions.troubles(old, seed).is_empty():
+				if LaidFlat.of("table").troubles(old, lay, TableLook.deck_keep(lay["deck"])).is_empty():
 					relaid_sound += 1
-			if not CardPositions.troubles(new, seed).is_empty():
+			if not LaidFlat.of("table").troubles(new, lay, TableLook.deck_keep(lay["deck"])).is_empty():
 				troubled += 1
 	_ok(drift == 0, "the presets draw exactly what the old spread drew (%d drifted)" % drift)
 	_ok(relaid_sound == 0, "a spread is re-laid only when the old one had a card cut off (%d re-laid, %d of them sound)"
@@ -97,16 +97,16 @@ func _aside() -> void:
 			m._plan.seed_value = seed
 			m._plan.cards_from = "deck"
 			m._plan.deck_base = lay["deck"]
-			m._plan.slots = CardPositions.seeded(n, rng, lay)
+			m._plan.slots = LaidFlat.of("table").drawn(n, rng, lay, TableLook.deck_keep(lay["deck"]))
 			m._plan.put_aside({})
 			if m._plan.aside_card < 0 and m._plan.deck_far == lay["deck"]:
 				continue
 			moved += 1
 			lone += 1 if n == 1 else 0
-			var r := CardPositions.deck_keep(m._plan.deck_far)
-			bad += 0 if CardPositions._frame_trouble(r, lay).is_empty() else 1
+			var r := TableLook.deck_keep(m._plan.deck_far)
+			bad += 0 if LaidFlat.seen_whole(r, lay) else 1
 			for sl: Variant in m._plan.slots:
-				bad += 1 if TableLook.footprint(sl["pos"], float(sl["yaw"]), CARD).intersects(r) else 0
+				bad += 1 if FlatLay.foot(sl["pos"], float(sl["yaw"]), CARD).intersects(r) else 0
 	m.free()
 	_ok(moved > 0, "a crowded deck is put aside now and then (%d of 400 long spreads)" % (moved - lone))
 	_ok(bad == 0, "always in the frame and clear of every card (%d not)" % bad)
@@ -119,14 +119,14 @@ func _given() -> void:
 	var cards := [{"position": {"name": "Past", "x": -0.1, "z": -0.1, "yaw": 2.0}},
 		{"position": {"name": "Present", "x": 0.0, "z": -0.1, "yaw": 0.0}},
 		{"position": {"name": "Future", "x": 0.1, "z": -0.1, "yaw": -2.0}}]
-	var got := CardPositions.given(cards, seed)
+	var got := _laid(cards, seed)
 	_ok(got.size() == 3 and is_equal_approx((got[0]["pos"] as Vector3).x, -0.1), "a plan's coordinates for every card are used")
 	var off := cards.duplicate(true)
 	off[2]["position"]["x"] = 0.9
-	_ok(CardPositions.given(off, seed).is_empty(), "one card off the cloth, and the table lays its preset")
+	_ok(_laid(off, seed).is_empty(), "one card off the cloth, and the table lays its preset")
 	var bare := cards.duplicate(true)
 	(bare[1]["position"] as Dictionary).erase("x")
-	_ok(CardPositions.given(bare, seed).is_empty(), "one card without coordinates, and the table lays its preset")
+	_ok(_laid(bare, seed).is_empty(), "one card without coordinates, and the table lays its preset")
 
 
 func _old(n: int, rng: RandomNumberGenerator, deck_base: Vector3) -> Array:
@@ -146,7 +146,7 @@ func _old(n: int, rng: RandomNumberGenerator, deck_base: Vector3) -> Array:
 	elif kind in ["row", "arc"] and n >= 5:
 		var split := RandomNumberGenerator.new()
 		split.seed = hash([rng.seed, "tarot-long-row"])
-		if split.randf() < CardPositions.SPLIT_LONG * (0.5 if n == 5 else 1.0):
+		if split.randf() < 0.5 * (0.5 if n == 5 else 1.0):
 			kind = "rows"
 	var pos: Array = []
 	match kind:
@@ -181,7 +181,12 @@ func _old(n: int, rng: RandomNumberGenerator, deck_base: Vector3) -> Array:
 		out.append({"pos": p, "yaw": yaw})
 	var keep := Rect2(deck_base.x - CARD.x * 0.5 - DECK_CLEAR, deck_base.z - CARD.y * 0.5 - DECK_CLEAR,
 		CARD.x + DECK_CLEAR * 2.0, CARD.y + DECK_CLEAR * 2.0)
-	var off := TableLook.clear_of(out, CARD, keep)
+	var off := FlatLay.clear_of(out, CARD, keep)
 	for sl: Variant in out:
 		sl["pos"] = sl["pos"] + Vector3(off.x, 0.0, off.y)
 	return out
+
+
+static func _laid(cards: Array, seed: int) -> Array:
+	var lay := TableLook.layout_of(seed)
+	return LaidFlat.of("table").given(cards.map(TableLook.place_of), lay, TableLook.deck_keep(lay["deck"]))

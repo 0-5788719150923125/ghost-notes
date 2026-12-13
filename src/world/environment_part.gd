@@ -242,6 +242,9 @@ func apply(doc: Variant) -> void:
 	_rig.air_seed = int(given["air_seed"]) if given.has("air_seed") \
 		else hash([format.feed.session_seed(), String(setting("air_salt"))])
 	_rig.apply(d.get("environment"), given.get("elements", []) if given.get("elements") is Array else [])
+	for p in format.parts:
+		if p.has_method("dressed"):
+			p.call("dressed", _rig)
 
 
 ## The document's Environment block [param raw] with its definition's starting entries placed in it (`start`, [method
@@ -256,7 +259,7 @@ func redress() -> void:
 
 
 ## What the format's look hands in for document [param doc] ({} for a format with none), and what each other part answering
-## `environment_inputs(doc)` adds (its `elements` beside the format's: a table show's episode's own, [EpisodePart]).
+## `environment_inputs(doc)` adds (its `elements` beside the format's: a show's own, [BroughtPart]).
 func _inputs(doc: Dictionary = {}) -> Dictionary:
 	if format == null:
 		return {}

@@ -1,8 +1,8 @@
 extends RefCounted
 class_name Handwriting
 
-## Handwriting - words in a hand, as a pen's strokes: a letter's lines at the desk ([LetterScript]) and words a pen writes at
-## the table ([SheetWriting]).
+## Handwriting - words in a hand, as a pen's strokes: a script's lines written as it is read ([HandLines]) and words a pen writes
+## at the table ([SheetWriting]).
 ##
 ## The hand writes its own lines, no TeX: a formula needs TeX to lay it out ([Ink]), a line of words needs only its words'
 ## widths, so this sets each word itself and hands back strokes in the shape [method Ink.strokes_of] does - points in TeX
@@ -18,7 +18,7 @@ class_name Handwriting
 ## The hand is seeded, never the layout: each word is a little bigger or smaller, set a little off its line and turned a
 ## hair, and each line drifts - from the seed and the line's own salt - but a word's width is the font's ([method
 ## advance]), so where the lines break is a function of the words alone and the voice's rests and the desk's pages always
-## agree ([LetterScript]). The seed's salt is a letter's: another would rewrite every letter's hand.
+## agree ([WrittenScript]). The seed's salt is a letter's: another would rewrite every letter's hand.
 
 ## The hands, by [constant PageHands.ROWS]' names: the stroke font each is traced into, and what Hershey's format
 ## cannot hold, as the tracer prints it - a font unit's share of the em (`units`), the baseline (font
@@ -33,7 +33,7 @@ const HANDS := {
 }
 ## The hand words that name none are written in: the hand layout's own first choice.
 const DEFAULT := "kalam"
-## A page's pixels to a TeX point: the desk's page canvas ([DeskScript]) and the size a hand is set at ([method size_px]).
+## A page's pixels to a TeX point: a page's canvas ([RuledFill]) and the size a hand is set at ([method size_px]).
 const PX_PER_PT := 3.1
 ## A word's space, as a share of the font's own.
 const SPACE := 1.0
@@ -41,7 +41,7 @@ const SPACE := 1.0
 ## did not lift.
 const JOIN := 0.02
 ## How fast the hand writes, against the desk's pen at its own pace ([method Ink.schedule]'s `pace`), and steadily
-## ([LetterScript]): about 48 words a minute in Kalam, a brisk letter-writer's; a voice reads 120 to 140.
+## ([PenWaits]): about 48 words a minute in Kalam, a brisk letter-writer's; a voice reads 120 to 140.
 const PACE := 2.3
 ## How unsteady the hand is (em of the hand): a word's size (share), its place off the line, its turn
 ## (radians); a line's drift (radians); a point's tremor.

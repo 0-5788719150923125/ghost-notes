@@ -111,7 +111,7 @@ func _sanitize() -> bool:
 		"not clamped: %s" % str(d))
 	var many := Effects.sanitize([{"kind": "drift", "look": "leaves"}, {"kind": "drift", "look": "seeds"},
 		{"kind": "drift", "look": "petals"}],
-		["#ffffff"], TableLook.AIR.keys(), TableLook.MOMENTS.keys())
+		["#ffffff"], TableLook.places().air.keys(), TableLook.places().moments.keys())
 	_ok(many.size() == Drifts.MAX_DRIFTS, "%d drifts in one air" % many.size())
 	return true
 
@@ -120,7 +120,7 @@ func _sanitize() -> bool:
 func _stage(wind: Dictionary, cover := Callable()) -> Dictionary:
 	var cam := Transform3D(Basis.looking_at(Vector3(0.0, -0.45, -0.6), Vector3.UP), Vector3(0.0, 0.45, 0.55))
 	var table := AABB(Vector3(-0.95, -0.75, -0.45), Vector3(1.9, 0.75, 0.9))
-	return {"regions": TableLook.AIR, "camera": cam, "fov": 42.0, "aspect": 16.0 / 9.0,
+	return {"regions": TableLook.places().air, "camera": cam, "fov": 42.0, "aspect": 16.0 / 9.0,
 		"occluders": [table, AABB(Vector3(0.2, 0.0, -0.3), Vector3(0.12, 0.18, 0.12))], "wind": Winds.plan(wind, 3),
 			"cover": cover}
 
@@ -391,7 +391,7 @@ func _laid() -> bool:
 	# the first leaf lying: a card comes down with its middle a little off the leaf
 	var lies: Vector3 = Drifts.pose(pop, (pop["lives"] as Array)[0], 1.0).origin
 	var card := Vector2(lies.x + 0.01, lies.z - 0.02)
-	var half := Vector2(CardPositions.CARD.x, CardPositions.CARD.y) * 0.5
+	var half := Vector2(CardsPart.CARD.x, CardsPart.CARD.y) * 0.5
 	var under := func(p: Vector3) -> bool: return absf(p.x - card.x) < half.x and absf(p.z - card.y) < half.y
 	Drifts.at(pop, 60.0)
 	Drifts.laid(pop, [_lay(down, card)])
@@ -459,7 +459,7 @@ func _under_wash(sw: Dictionary, o: Vector3, base: float, t: float) -> bool:
 	var data: PackedFloat32Array = sw["data"]
 	var n := int(sw["cards"])
 	var f := clampf((t - float(sw["t"])) * float(sw["hz"]), 0.0, float(int(sw["frames"]) - 1))
-	var half := Vector2(CardPositions.CARD.x, CardPositions.CARD.y) * 0.5 - Vector2.ONE * 0.001
+	var half := Vector2(CardsPart.CARD.x, CardsPart.CARD.y) * 0.5 - Vector2.ONE * 0.001
 	for k in n:
 		var a := (int(f) * n + k) * 5
 		if data[a + 3] < 0.0:
@@ -475,7 +475,7 @@ func _on_wash(sw: Dictionary, o: Vector3, t: float, slack: float) -> bool:
 	var data: PackedFloat32Array = sw["data"]
 	var n := int(sw["cards"])
 	var f := clampf((t - float(sw["t"])) * float(sw["hz"]), 0.0, float(int(sw["frames"]) - 1))
-	var half := Vector2(CardPositions.CARD.x, CardPositions.CARD.y) * 0.5 + Vector2.ONE * slack
+	var half := Vector2(CardsPart.CARD.x, CardsPart.CARD.y) * 0.5 + Vector2.ONE * slack
 	for k in n:
 		var a := (int(f) * n + k) * 5
 		if data[a + 3] < 0.0:
@@ -564,7 +564,7 @@ func _hauled(at: Array, slot: Array, a: float, w0: float) -> Dictionary:
 		n = maxi(n, int(k) + 1)
 	var data := PackedFloat32Array()
 	data.resize(frames * n * 5)
-	var come := CardPositions.CARD.x * 0.5 + 0.02
+	var come := CardsPart.CARD.x * 0.5 + 0.02
 	for f in frames:
 		var v := float(f) / 20.0
 		for k in n:
@@ -610,7 +610,7 @@ func _shaken() -> bool:
 		var slots: Array = []
 		for i in (pop["lives"] as Array).size():
 			var o: Vector3 = Drifts.pose(pop, pop["lives"][i], 1.0).origin
-			if spots.all(func(q: Vector3) -> bool: return absf(q.z - o.z) > CardPositions.CARD.y):
+			if spots.all(func(q: Vector3) -> bool: return absf(q.z - o.z) > CardsPart.CARD.y):
 				var k := 0
 				while slots.has(k) or not _lets_ride(pop, pop["lives"][i], k):
 					k += 1

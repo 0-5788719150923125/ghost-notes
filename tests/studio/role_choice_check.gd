@@ -1,7 +1,7 @@
 extends Node
 
 ## role_choice_check - a prop refined and chosen again for the part it plays ([method PropMakes.choose_kept]), from the Studio's
-## and the Dispatch desk's Props cards ([WorldProps], [DispatchProps]), and the pictures every props section takes the one way
+## and the Dispatch desk's Props cards ([WorldProps], [LaidTopProps]), and the pictures every props section takes the one way
 ## ([method ShelfSection.pictures_from], [method PropSection.pictured]), on a library of the test's own:
 ##
 ##   tests/run_boot_probe.sh tests/studio/role_choice_check.gd 120
@@ -159,8 +159,8 @@ func _scene() -> void:
 
 ## The Dispatch desk's terminal refined: its own make kept, then a version of it with no screen.
 func _dispatch() -> void:
-	var fmt := DispatchRows.for_note({})
-	var dp := DispatchProps.new(fmt)
+	var fmt := LaidTopRows.for_note({"format": "dispatch"})
+	var dp := LaidTopProps.new(fmt)
 	var own := PropMakes.own_of("terminal")
 	var thing: Dictionary = (own["thing"] as Dictionary).duplicate(true)
 	thing["name"] = "old terminal"
@@ -204,7 +204,7 @@ func _pictures() -> void:
 	var lib := LibraryProps.seeing(TableEpisode.root)
 	var shelf := MakeShelf.new("mug", 3, lib, func(_c: Dictionary) -> String: return "", func() -> Dictionary: return {})
 	var desk_things := SetThings.new()
-	var desk := DispatchProps.new()
+	var desk := LaidTopProps.new()
 	var sections := {"the library": [lib, "kept:boxy camera"], "a part's makes": [shelf, "own"],
 		"a desk's things": [desk_things, "desk:mug"],
 		"the Dispatch desk's shelf": [desk, "role:mug"]}
@@ -215,7 +215,7 @@ func _pictures() -> void:
 		var asked := sec.pictured([key, "no such key"])
 		_ok(sec.pictures_from() != null and not p.is_empty() and asked.size() == 1 and String(asked[0][0]) == String(p["hash"])
 			and asked[0][1] == p["thing"], "%s asks for its prop's picture as its prop is (%s)" % [what, str(asked.size())])
-	_ok(DispatchProps.DeskDraws.new(desk).pictures_from() == null, "control: a section with no pictures of its own asks for none")
+	_ok(LaidTopProps.DeskDraws.new(desk).pictures_from() == null, "control: a section with no pictures of its own asks for none")
 	for sec: Variant in [lib, desk_things, desk]:
 		(sec as Object).call("settle")
 

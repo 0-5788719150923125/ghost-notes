@@ -113,16 +113,16 @@ static func scrub_to(body: String, phrase: String) -> Dictionary:
 ## nothing on screen is being read.
 func frame(tab: BrowsingPart) -> Dictionary:
 	_measure_pictures(tab)
-	if woke_at < 0.0 and tab._st.on > 0.001:
-		woke_at = tab._now
-	var r: Dictionary = tab._reading()
-	var page := tab._current_page()
-	if r.is_empty() or page < 0:
+	if woke_at < 0.0 and tab.shown.on > 0.001:
+		woke_at = tab.now
+	var r := tab.reading()
+	var page := tab.shown.page
+	if r == null or page < 0:
 		return {}
-	var wi := int(r["wi"])
+	var wi := tab._spoken[r.word]
 	var dw: Array = tab._doc["words"]
-	var o := tab._st.orient
-	var turn := tab._st_turn
+	var o := tab.shown.orient
+	var turn := tab.turned
 	if int((dw[wi] as Dictionary)["page"]) != page or (turn > 0.001 and turn < 0.999):
 		return {}
 	var lp := tab.screen.page(page, o)
@@ -130,11 +130,11 @@ func frame(tab: BrowsingPart) -> Dictionary:
 		return {}
 	var L := ScreenBrowsing.logical(o)
 	var vh := L.y - ScreenBrowsing.TOP
-	var scroll := tab.scroll_of(page, tab._now, o)
+	var scroll := tab.scrolls.at(page, tab.now, o)
 	var wr: Rect2 = lp.word_rect[wi]
 	var y0 := wr.position.y - scroll + ScreenBrowsing.TOP
-	var busy := tab._st_busy
-	var cam := tab._cam
+	var busy := tab.hand & BrowseActs.BUSY != 0
+	var cam := tab.format.world_camera
 	var c := tab._world_of(Vector2(wr.get_center().x, y0 + wr.size.y * 0.5))
 	var sp := cam.unproject_position(c)
 	var fy := sp.y / frame_size.y
@@ -142,11 +142,12 @@ func frame(tab: BrowsingPart) -> Dictionary:
 	var aim_y := _aim_y(tab, o)
 	var row := {"wi": wi, "vp_y": (y0 - ScreenBrowsing.TOP) / vh, "fy": fy, "aim_y": aim_y,
 		"scroll": scroll, "busy": busy}
-	var si0 := int(r["si"])
-	if not first_heard.has(page) and tab._st0[si0] != BrowsingPart.NO_TIME and tab._now >= tab._st0[si0]:
+	var si0 := r.word
+	if not first_heard.has(page) and tab.words_heard().st0[si0] != ReadingFollower.NO_TIME and tab.now \
+		>= tab.words_heard().st0[si0]:
 		first_heard[page] = {"scroll": scroll, "vp_y": row["vp_y"], "busy": busy}
 		if first_word_at < 0.0:
-			first_word_at = tab._now
+			first_word_at = tab.now
 	var where := "%d|%d" % [page, o]
 	if busy or where != _where:
 		_where = where
@@ -155,13 +156,13 @@ func frame(tab: BrowsingPart) -> Dictionary:
 		return row
 	var moving := _last_scroll >= 0.0 and absf(scroll - _last_scroll) > 0.5
 	_last_scroll = scroll
-	if moving and not tab._st_skim and tab._now - _drag_t > 3.0:
+	if moving and not (tab.hand & BrowseActs.SKIMMING != 0) and tab.now - _drag_t > 3.0:
 		finish()
-		_drag_t = tab._now
+		_drag_t = tab.now
 		_drag_aim = aim_y
 		_drag_dist = (tab.format.part_by("page_camera") as PageCameraPart).distance()
 		_drag_far = (tab.format.part_by("page_camera") as PageCameraPart).distance()
-	if tab._now - _drag_t < REDIRECT_S and aim_y >= 0.0:
+	if tab.now - _drag_t < REDIRECT_S and aim_y >= 0.0:
 		_excursion = maxf(_excursion, absf(aim_y - _drag_aim))
 		_drag_far = maxf(_drag_far, (tab.format.part_by("page_camera") as PageCameraPart).distance())
 	if aim_y >= 0.0 and _last_aim >= 0.0:
@@ -175,13 +176,15 @@ func frame(tab: BrowsingPart) -> Dictionary:
 func count(row: Dictionary, tab: BrowsingPart, dt: float) -> void:
 	if row.is_empty() or bool(row["busy"]):
 		return
-	var si := int(tab._reading().get("si", -1))
-	if si < 0 or tab._st0[si] < 0.0 or tab._now < tab._st0[si] or tab._now > tab._st1[si] + 0.35:
+	var r := tab.reading()
+	var si := r.word if r != null else -1
+	if si < 0 or tab.words_heard().st0[si] < 0.0 or tab.now < tab.words_heard().st0[si] or tab.now > tab.words_heard().st1[si] \
+		+ 0.35:
 		return
 	read_s += dt
 	var vp := float(row["vp_y"])
 	lowest = maxf(lowest, vp)
-	if vp > BrowsingPart.READ_BAND.y + 0.03:
+	if vp > tab.scrolls.band.y + 0.03:
 		low_s += dt
 	var fy := float(row["fy"])
 	var word := String((tab._doc["words"][int(row["wi"])] as Dictionary)["text"])
@@ -194,17 +197,17 @@ func count(row: Dictionary, tab: BrowsingPart, dt: float) -> void:
 	elif fy < 0.08 or fy > 0.92:
 		edge_s += dt
 	if (off_vp or off_cam) and (lapses.is_empty() or not String(lapses.back()).begins_with(word + "@")):
-		lapses.append("%s@%.1f viewport %s frame %s (vp_y %.2f, frame_y %.2f)" % [word, tab._now,
+		lapses.append("%s@%.1f viewport %s frame %s (vp_y %.2f, frame_y %.2f)" % [word, tab.now,
 			"OFF" if off_vp else "ok", "OUT" if off_cam else "in", vp, fy])
 
 
 ## The skims' picture stops, from the schedule (re-read whenever it grows), and each measured
 ## when the show reaches the middle of its hold.
 func _measure_pictures(tab: BrowsingPart) -> void:
-	if tab._sched.size() != _planned:
-		_planned = tab._sched.size()
+	if tab.acts.sched.size() != _planned:
+		_planned = tab.acts.sched.size()
 		_pic_plan = []
-		for e: Variant in tab._sched:
+		for e: Variant in tab.acts.sched:
 			var a: Dictionary = e["a"]
 			if String(a["kind"]) != "skim" or not a.has("word"):
 				continue
@@ -213,23 +216,23 @@ func _measure_pictures(tab: BrowsingPart) -> void:
 			for k in pics.size():
 				var tm := float(e["t0"]) + float(ph["scroll0"]) * float(e["s"]) \
 					+ WebScript.PICTURE_DWELL * k + WebScript.PICTURE_DRAG + WebScript.PICTURE_HOLD * 0.5
-				if tm > tab._now:
+				if tm > tab.now:
 					_pic_plan.append({"t": tm, "page": int(a["from"]), "bi": int(pics[k])})
 		_pic_plan.sort_custom(func(x: Variant, y: Variant) -> bool: return float(x["t"]) < float(y["t"]))
-	while not _pic_plan.is_empty() and tab._now >= float(_pic_plan[0]["t"]):
+	while not _pic_plan.is_empty() and tab.now >= float(_pic_plan[0]["t"]):
 		var pp: Dictionary = _pic_plan.pop_front()
 		var page := int(pp["page"])
-		if tab._current_page() != page:
+		if tab.shown.page != page:
 			continue
-		var o := tab._st.orient
+		var o := tab.shown.orient
 		var rect: Rect2 = tab.screen.page(page, o).block_rect.get(int(pp["bi"]), Rect2())
 		if rect.size.y <= 0.0:
 			continue
-		var dy := ScreenBrowsing.TOP - tab.scroll_of(page, tab._now, o)
+		var dy := ScreenBrowsing.TOP - tab.scrolls.at(page, tab.now, o)
 		var x := rect.get_center().x
 		var f := func(y: float) -> float:
-			return tab._cam.unproject_position(tab._world_of(Vector2(x, y + dy))).y / frame_size.y
-		pictures.append({"t": tab._now, "page": page, "bi": int(pp["bi"]), "top": f.call(rect.position.y),
+			return tab.format.world_camera.unproject_position(tab._world_of(Vector2(x, y + dy))).y / frame_size.y
+		pictures.append({"t": tab.now, "page": page, "bi": int(pp["bi"]), "top": f.call(rect.position.y),
 			"mid": f.call(rect.get_center().y), "bot": f.call(rect.end.y)})
 
 
@@ -271,8 +274,8 @@ func summary() -> String:
 
 ## Where the frame's center falls on the page, in logical y, or -1.
 static func _aim_y(tab: BrowsingPart, o: int) -> float:
-	var cam := tab._cam
-	var hit: Variant = tab.glass_plane().intersects_ray(cam.global_position, -cam.global_transform.basis.z)
+	var cam := tab.format.world_camera
+	var hit: Variant = tab.glass.plane().intersects_ray(cam.global_position, -cam.global_transform.basis.z)
 	if hit == null:
 		return -1.0
-	return (ScreenBrowsing.content_xf(o).affine_inverse() * tab.screen_of(hit as Vector3)).y
+	return (ScreenBrowsing.content_xf(o).affine_inverse() * tab.glass.pixel(hit as Vector3, ScreenBrowsing.SIZE)).y

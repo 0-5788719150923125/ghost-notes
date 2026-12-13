@@ -55,7 +55,7 @@ Definition: [data/formats/book.json](../data/formats/book.json)
 
 _The chapter as a pop-up book open on the Letter's desk, one scene a spread: its cut-outs (`<!-- popup: ... -->`) stand up off the gutter, creased and turned as the note's design says, in front of its scenery (`<!-- image: ... -->`); they fold flat as the stiff page turns, the voice resting while it does, and the words are set below, each lit as it is spoken. It opens from its painted cover and shuts it again at the end._
 
-Made of: [`desk_look`](parts.md), [`world`](parts.md), [`set`](parts.md), [`environment`](parts.md), [`book_pages`](parts.md), [`bound_book`](parts.md), [`book_page`](parts.md), [`popup`](parts.md), [`book_framing`](parts.md), [`page_camera`](parts.md).
+Made of: [`desk_look`](parts.md), [`world`](parts.md), [`set`](parts.md), [`environment`](parts.md), [`book_pages`](parts.md), [`bound_book`](parts.md), [`book_page`](parts.md), [`top`](parts.md), [`laid_book`](parts.md), [`spread_layers`](parts.md), [`book_opens`](parts.md), [`book_framing`](parts.md), [`page_camera`](parts.md).
 
 Definition: [data/formats/popup.json](../data/formats/popup.json)
 
@@ -71,7 +71,7 @@ Definition: [data/formats/notebook.json](../data/formats/notebook.json)
 
 _Somebody browsing on a tablet lying on a desk: the chapter is web pages (`<!-- url: -->`), read aloud as they are scrolled, with searches, new tabs, a turn to landscape and links followed between them - every tap and keystroke timed into the rests the voice leaves for it._
 
-Made of: [`desk_look`](parts.md), [`world`](parts.md), [`set`](parts.md), [`environment`](parts.md), [`spine`](parts.md), [`gaps`](parts.md), [`web`](parts.md), [`browsing`](parts.md), [`page_camera`](parts.md).
+Made of: [`desk_look`](parts.md), [`world`](parts.md), [`set`](parts.md), [`environment`](parts.md), [`spine`](parts.md), [`gaps`](parts.md), [`top`](parts.md), [`web`](parts.md), [`browsing`](parts.md), [`page_camera`](parts.md).
 
 Definition: [data/formats/tablet.json](../data/formats/tablet.json)
 
@@ -79,7 +79,7 @@ Definition: [data/formats/tablet.json](../data/formats/tablet.json)
 
 _Somebody writing a letter at a desk, reading it aloud as the pen puts it down in a cursive hand: a thought said and not written, a line crossed out, a sketch drawn as it is described, the pen tapped while the writer thinks or pointed at whoever watches, and a picture over the whole screen for a passage read over it._
 
-Made of: [`desk_look`](parts.md), [`world`](parts.md), [`set`](parts.md), [`environment`](parts.md), [`spine`](parts.md), [`pen`](parts.md), [`opening`](parts.md), [`page`](parts.md), [`pen_gestures`](parts.md), [`pictures`](parts.md), [`desk`](parts.md), [`letter`](parts.md), [`page_camera`](parts.md).
+Made of: [`desk_look`](parts.md), [`world`](parts.md), [`set`](parts.md), [`environment`](parts.md), [`spine`](parts.md), [`pen`](parts.md), [`opening`](parts.md), [`page`](parts.md), [`pen_gestures`](parts.md), [`pictures`](parts.md), [`top`](parts.md), [`written`](parts.md), [`page_framing`](parts.md), [`page_camera`](parts.md).
 
 Definition: [data/formats/letter.json](../data/formats/letter.json)
 
@@ -87,7 +87,7 @@ Definition: [data/formats/letter.json](../data/formats/letter.json)
 
 _One desk late at night in a hollow under the ground, seen from the chair: an old terminal that types what is said, a dozen labeled flip phones that ring and are held to the ear (every voice but the room's heard through one), a radar, a shortwave receiver, a printer, small screens - the camera turning to whatever is active, roots growing across the desk._
 
-Made of: [`world`](parts.md), [`set`](parts.md), [`attention`](parts.md), [`environment`](parts.md), [`spine`](parts.md), [`rests`](parts.md), [`films`](parts.md), [`terminal`](parts.md), [`radar`](parts.md), [`receiver`](parts.md), [`count`](parts.md), [`censor`](parts.md), [`printer`](parts.md), [`states`](parts.md), [`screens`](parts.md), [`pictures`](parts.md), [`phones`](parts.md), [`tablet`](parts.md), [`lift`](parts.md), [`work`](parts.md), [`opening`](parts.md), [`live`](parts.md), [`dispatch`](parts.md).
+Made of: [`world`](parts.md), [`set`](parts.md), [`attention`](parts.md), [`environment`](parts.md), [`own_lights`](parts.md), [`spine`](parts.md), [`rests`](parts.md), [`films`](parts.md), [`terminal`](parts.md), [`radar`](parts.md), [`receiver`](parts.md), [`count`](parts.md), [`censor`](parts.md), [`printer`](parts.md), [`states`](parts.md), [`screens`](parts.md), [`pictures`](parts.md), [`phones`](parts.md), [`tablet`](parts.md), [`lift`](parts.md), [`work`](parts.md), [`opening`](parts.md), [`live`](parts.md), [`script`](parts.md), [`synth`](parts.md), [`dispatch`](parts.md), [`laid_top`](parts.md).
 
 Definition: [data/formats/dispatch.json](../data/formats/dispatch.json)
 
@@ -103,7 +103,7 @@ Definition: [data/formats/table.json](../data/formats/table.json)
 
 _A lesson at a desk, seen close from the chair: a legal pad under a lamp or candles, and a pen writing what the episode's work writes - formulas, drawings, words in a hand - stroke by stroke as the words are said, pointing at what is talked about, turning a page over the binding when it is full. The desk is the Letter's._
 
-Made of: [`desk_look`](parts.md), [`world`](parts.md), [`set`](parts.md), [`environment`](parts.md), [`spine`](parts.md), [`pen`](parts.md), [`opening`](parts.md), [`page`](parts.md), [`desk`](parts.md), [`episode_desk`](parts.md), [`page_camera`](parts.md).
+Made of: [`desk_look`](parts.md), [`world`](parts.md), [`set`](parts.md), [`environment`](parts.md), [`spine`](parts.md), [`pen`](parts.md), [`opening`](parts.md), [`page`](parts.md), [`top`](parts.md), [`written_acts`](parts.md), [`page_framing`](parts.md), [`page_camera`](parts.md).
 
 Definition: [data/formats/desk.json](../data/formats/desk.json)
 
@@ -111,7 +111,7 @@ Definition: [data/formats/desk.json](../data/formats/desk.json)
 
 _A table show's episode as raw ASMR footage from a creator's chair: a camera in the middle of the frame looks back at you, its flip screen showing what it sees - nobody, only the things the hands work - with a giant fluffy microphone between; every sound a thing makes (fur rubbed, a brush swept, blocks scraped and knocked, taps) made by the motion that makes it, heard from where it happens round the microphone._
 
-Made of: [`world`](parts.md), [`set`](parts.md), [`environment`](parts.md), [`spine`](parts.md), [`words`](parts.md), [`head`](parts.md), [`hands`](parts.md), [`work`](parts.md), [`screen`](parts.md), [`opening`](parts.md), [`episode`](parts.md).
+Made of: [`world`](parts.md), [`set`](parts.md), [`environment`](parts.md), [`spine`](parts.md), [`words`](parts.md), [`head`](parts.md), [`hands`](parts.md), [`work`](parts.md), [`screen`](parts.md), [`opening`](parts.md), [`brought`](parts.md).
 
 Definition: [data/formats/studio.json](../data/formats/studio.json)
 
@@ -127,7 +127,7 @@ Definition: [data/formats/likeness.json](../data/formats/likeness.json)
 
 _A table show's episode as a reading from a thick reference work lying open on the Letter's desk among the things its episode brings - a scripture, a statute book - fetched once and kept: its real pages in two columns of numbered verses, the words read aloud lit as they are said, a leaf turned on and back by hand, a word underlined where the reader stops on it. Round the book, the things the episode brings to the desk._
 
-Made of: [`desk_look`](parts.md), [`world`](parts.md), [`set`](parts.md), [`environment`](parts.md), [`book_desk`](parts.md), [`passages`](parts.md), [`book_pages`](parts.md), [`bound_book`](parts.md), [`book_page`](parts.md), [`book_framing`](parts.md), [`page_camera`](parts.md).
+Made of: [`desk_look`](parts.md), [`world`](parts.md), [`set`](parts.md), [`environment`](parts.md), [`top`](parts.md), [`laid_book`](parts.md), [`passages`](parts.md), [`book_pages`](parts.md), [`bound_book`](parts.md), [`book_page`](parts.md), [`book_framing`](parts.md), [`page_camera`](parts.md).
 
 Definition: [data/formats/study.json](../data/formats/study.json)
 

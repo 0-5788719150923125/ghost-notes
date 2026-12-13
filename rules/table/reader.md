@@ -433,7 +433,7 @@ AFTER YOUR LAST WORD: {{after}}
 {{! THE VIDEO'S CHAPTERS (the user, 2026-10-31, of the-quiet-crucible 841899's description - "0:00 Intro, 1:58
 The Card from the Tin - Lighting a New Furnace, 9:14 The spread": a seven-minute brew in one chapter, and a
 card word for a show that brews): the reader knows where its words turn, and the take's word timings place
-each mark (CardReading.chapters), so no agent writes a time. A chapter under YouTube's ten seconds is
+each mark (MarkedScript.chapters), so no agent writes a time. A chapter under YouTube's ten seconds is
 dropped (YouTube.fit_chapters). No sample name is given: it would be written in every episode. }}
 # chapters
 
@@ -611,7 +611,7 @@ its name --> <!-- quiet: 30 -->. The seconds here are an example: choose your ow
 one twice in a row. The marks are never read aloud, and nothing in the words apologizes for them or remarks on
 them.
 {{/quiet}}
-{{! AN EPISODE OPENS TALKING (the user, 2026-11-03: "a solid 45 seconds of silence at the beginning ... feels wrong. We definitely need an intro"; CardReading.opens_talking
+{{! AN EPISODE OPENS TALKING (the user, 2026-11-03: "a solid 45 seconds of silence at the beginning ... feels wrong. We definitely need an intro"; MarkedScript.opens_talking
 holds it whatever is written) }}
 {{#quiet_opening}}
 THIS PASSAGE OPENS THE VIDEO, AND YOU ARE TALKING FROM ITS FIRST SECOND. No silence comes before your first

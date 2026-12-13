@@ -78,7 +78,7 @@ func _run() -> void:
 	for c: Variant in _ed._stream.chunks:
 		holds += ((c as Dictionary).get("holds", []) as Array).size()
 	print("cards_voice_probe: planned %d chunks, %d rests" % [_ed._stream.chunks.size(), holds])
-	var acts: Array = CardReading.parse(_show._episode.script())["actions"]
+	var acts: Array = MarkedScript.of("table").parse(_show._episode.script())["actions"]
 	_ok(holds == acts.size(), "every action has its rest in the voice (%d rests, %d actions)" % [holds, acts.size()])
 	var shots := _times.duplicate()
 	shots.sort()
@@ -118,7 +118,7 @@ func _run() -> void:
 			var table: Dictionary = book.get("table", {})
 			_ok(not table.is_empty() and (table.get("cards", []) as Array).size() == _show._episode.card_count(),
 				"the sidecar carries the episode for the render's table")
-			_ok(CardReading.is_reading(String(book.get("source", ""))), "the sidecar carries the reading's script")
+			_ok(MarkedScript.of("table").is_marked(String(book.get("source", ""))), "the sidecar carries the reading's script")
 			var words: Array = (j.data as Dictionary).get("words", [])
 			print("cards_voice_probe: sidecar - %d words, %.1fs to the last" % [words.size(),
 				float((words.back() as Dictionary)["t1"]) if not words.is_empty() else 0.0])

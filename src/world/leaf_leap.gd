@@ -196,21 +196,12 @@ static func body(lie: Lies, half: float, floor: float) -> ArrayMesh:
 	st.set_smooth_group(-1)
 	for z: float in [-half, half]:
 		for i in CUTS:
-			_quad(st, Vector3(under[i].x, under[i].y, z), Vector3(under[i + 1].x, under[i + 1].y, z),
+			Faced.quad(st, Vector3(under[i].x, under[i].y, z), Vector3(under[i + 1].x, under[i + 1].y, z),
 				Vector3(up[i + 1].x, up[i + 1].y, z), Vector3(up[i].x, up[i].y, z), Vector3(0.0, 0.0, signf(z)))
 	var a := up[CUTS]
 	var b := under[CUTS]
 	var out_way := (a + b) * 0.5 - (up[CUTS - 1] + under[CUTS - 1]) * 0.5
-	_quad(st, Vector3(a.x, a.y, -half), Vector3(b.x, b.y, -half), Vector3(b.x, b.y, half), Vector3(a.x, a.y, half),
+	Faced.quad(st, Vector3(a.x, a.y, -half), Vector3(b.x, b.y, -half), Vector3(b.x, b.y, half), Vector3(a.x, a.y, half),
 		Vector3(out_way.x, out_way.y, 0.0))
 	st.generate_normals()
 	return st.commit()
-
-
-## A quad into [param st], wound to face [param toward] (Godot's front faces wind clockwise as seen).
-static func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, toward: Vector3) -> void:
-	var ccw := (c - a).cross(d - b).dot(toward) > 0.0
-	var pts := [a, c, b, a, d, c] if ccw else [a, b, c, a, c, d]
-	for p: Vector3 in pts:
-		st.set_uv(Vector2(p.x, p.z))
-		st.add_vertex(p)

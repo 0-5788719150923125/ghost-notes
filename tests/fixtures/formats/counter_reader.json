@@ -1,0 +1,17 @@
+{"label": "Counter reader",
+	"blurb": "A small reader lying askew on a kitchen counter, read while something cooks: its page kept high on its screen, seen from further off.",
+	"order": 99, "uses": ["camera"], "frames": ["landscape"], "needs": ["reading"],
+	"parts": [
+		{"part": "world", "settings": {"background": "#101214", "fov": 24.0, "near": 0.01, "far": 30.0}},
+		{"part": "set",
+			"settings": {"generator": "dressed_top", "generated": {"clear": [0.12, 0.14]},
+				"things": [{"role": "tablet", "at": [0.0, 0.0, 0.0], "turn": 30.0}]}},
+		{"part": "environment", "settings": {"reads_document": false, "start": [{"kind": "light", "preset": "own"}]}},
+		{"part": "spine", "settings": {"plan_ahead": 60.0}},
+		{"part": "gaps", "settings": {"lead": 0.35, "tail": 0.3, "opening_least": 0.4}},
+		{"part": "top", "settings": {"top": "res://tests/fixtures/sets/counter.json", "widest": {"dist": 0.9, "pitch": 60.0}}},
+		{"part": "web"},
+		{"part": "browsing",
+			"settings": {"sight": {"wide": [0.9, 0.7], "near": [0.5, 0.42], "pitch_wide": 60.0, "pitch_near": 70.0, "arrive_wide": 6.0},
+				"hand": {"from": 0.12, "to": 0.45}, "status": {"from": 420, "over": 60, "charge": [100.0, 100.0]}}},
+		{"part": "page_camera", "settings": {"camera": "tablet", "lead": 0.0}}]}

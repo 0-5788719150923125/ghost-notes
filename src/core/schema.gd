@@ -66,6 +66,20 @@ static func filled(value: Variant, shape: Dictionary) -> Variant:
 	return value
 
 
+## [method filled], a record nobody wrote filled from its own fields' defaults too, as deep as they go.
+static func whole(value: Variant, shape: Dictionary) -> Variant:
+	if value is Dictionary and _is_record(shape):
+		var out: Dictionary = filled(value, shape)
+		var fields := _fields_of(value, shape)
+		for k: Variant in fields:
+			if out.has(k):
+				out[k] = whole(out[k], fields[k] as Dictionary)
+		return out
+	if value is Array and shape.get("of") is Dictionary:
+		return (value as Array).map(func(x: Variant) -> Variant: return whole(x, shape["of"]))
+	return value
+
+
 ## The type a value of [param shape] is written as: one of [constant SHAPES], or the root of its type's chain in [Types]; "" for a
 ## row with no type (anything), and [code]?[/code] for a type that is not there.
 static func root_of(shape: Dictionary) -> String:
@@ -170,7 +184,8 @@ static func _check(v: Variant, shape: Dictionary, at: String, catalogs: Dictiona
 			if not (v is String):
 				bad = "a key of %s" % shape.get("to", "a catalog")
 			elif not (v as String).is_empty() and catalogs.has(String(shape.get("to", ""))) \
-					and not (catalogs[shape["to"]] as Array).has(v):
+					and not (catalogs[shape["to"]] as Array).has(v) \
+					and not ((v as String).begins_with("res://") and FileAccess.file_exists(v)):
 				bad = "a key of %s ('%s' is none)" % [shape["to"], v]
 		"list":
 			if not (v is Array):

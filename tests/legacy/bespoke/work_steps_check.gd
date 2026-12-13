@@ -124,12 +124,12 @@ func _script() -> bool:
 	var passages: Array = []
 	for m: Dictionary in moves:
 		passages.append({"kind": m["kind"], "card": m.get("card", 0), "text": "Words of %s." % String(m.get("say", "nothing"))})
-	var parse := CardReading.parse(CardReading.compose(passages))
+	var parse := MarkedScript.of("table").parse(MarkedScript.of("table").compose(passages))
 	var work: Dictionary = {}
 	for a: Variant in parse["actions"]:
 		if String((a as Dictionary)["kind"]) == "work":
 			work = a
-	_ok(not work.is_empty() and is_equal_approx(float(work["dur"]), CardActions.LAY + CardActions.WORK_LEAD),
+	_ok(not work.is_empty() and is_equal_approx(float(work["dur"]), Moves.of("table").lay + Moves.of("table").move("work").rest),
 		"the work's mark rests %s, not the lay and its lead" % str(work.get("dur", "nothing")))
 	return true
 

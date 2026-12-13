@@ -3,7 +3,7 @@ class_name TitleCard
 
 ## TitleCard - the channel's name over the picture while the intro holds, and its byline under it
 ## ("with Pen & Ink"), on a soft shade with a halo round every letter, so it reads over whatever is
-## behind it. Used by the table ([TablePart]) and the desk ([DeskPart]); the format says when
+## behind it. Used by the table ([TablePart]) and the opening ([OpeningPart]); the format says when
 ## it shows (`alpha`) and in what faces.
 
 ## A shade behind the type, at its middle (it fades to nothing above and below), and the halo round

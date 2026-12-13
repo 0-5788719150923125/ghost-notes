@@ -1,0 +1,17 @@
+{"name": "the chair", "line": "An empty office chair: a padded seat and back, two arms, a steel post on five feet.",
+	"thing": {"name": "the chair",
+		"parts": [{"shape": "box", "size": [50.0, 8.0, 48.0], "round": 3.0, "at": [0.0, 43.0, 0.0], "material": "fabric"},
+			{"shape": "box", "size": [48.0, 55.0, 7.0], "round": 3.0, "at": [0.0, 54.8, 21.2], "turn": [8.0, 0.0, 0.0],
+				"material": "fabric"},
+			{"shape": "lathe", "profile": [[0, 0], [2.5, 0], [2.5, 36.0], [0, 36.0]], "at": [0.0, 7.0, 0.0], "material": "steel"},
+			{"parts": [{"shape": "box", "size": [30.0, 3.0, 3.0], "round": 0.6, "at": [15.0, 0.0, 0.0], "material": "dark"}],
+				"at": [0.0, 4.5, 0.0],
+				"copies": {"ring": {"count": 5, "radius": 0.5}}},
+			{
+				"parts": [{"shape": "box", "size": [4.0, 3.0, 30.0], "round": 0.8, "at": [0.0, 18.0, 0.0], "material": "dark"},
+					{"shape": "box", "size": [2.5, 18.0, 2.5], "round": 0.4, "at": [0.0, 0.0, 4.0], "material": "dark"}],
+				"at": [26.0, 46.5, 2.0],
+				"copies": {"mirror": {"axis": "x"}}}]},
+	"materials": {"fabric": {"kind": "fabric", "color": "#1a1a1c"},
+		"steel": {"kind": "metal", "color": "#8c8f94", "polish": 0.7},
+		"dark": {"kind": "painted", "color": "#1a1a1c", "polish": 0.4}}}

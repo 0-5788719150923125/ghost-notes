@@ -137,7 +137,7 @@ func _run() -> void:
 						print("    %s seed %d: %s differs" % [c["label"], s, k])
 			off_plan += 0 if format._cam.transform.is_equal_approx(format._plan.cam_base) \
 				and is_equal_approx(format._cam.fov, format._plan.fov) \
-				and cards_part._cur_base.is_equal_approx(format._plan.mid) else 1
+				and cards_part.dealt.pile.base.is_equal_approx(format._plan.mid) else 1
 			# the whole show: the shuffle, each draw and lay, the spread, as the voice's words land
 			format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TablePart.LEAD,
 				TablePart.TAIL)
@@ -162,14 +162,14 @@ func _run() -> void:
 ## The fixture episodes: a label, a reading, how many cards, the plan's staging, and the set dresser's
 ## table (a Dictionary), the spread's places given ("given"), or none.
 func _configs() -> Array:
-	var plain := CardReading.compose([{"kind": "shuffle", "card": 0, "text": "Shuffle the deck."},
+	var plain := MarkedScript.of("table").compose([{"kind": "shuffle", "card": 0, "text": "Shuffle the deck."},
 		{"kind": "draw", "card": 1, "text": "One."}, {"kind": "draw", "card": 2, "text": "Two."},
 		{"kind": "draw", "card": 3, "text": "Three."}, {"kind": "spread", "card": 0, "text": "Done."}])
-	var jumper := CardReading.compose([{"kind": "shuffle", "card": 0,
+	var jumper := MarkedScript.of("table").compose([{"kind": "shuffle", "card": 0,
 		"text": "Shuffle the deck, and shuffle it for a long while, as the voice goes on and on."},
 		{"kind": "jumper", "card": 1, "text": "One jumped."}, {"kind": "draw", "card": 2, "text": "Two."},
 		{"kind": "draw", "card": 3, "text": "Three."}, {"kind": "spread", "card": 0, "text": "Done."}])
-	var boxed := CardReading.compose([{"kind": "open", "card": 0, "text": "Open the box."},
+	var boxed := MarkedScript.of("table").compose([{"kind": "open", "card": 0, "text": "Open the box."},
 		{"kind": "draw", "card": 1, "text": "One."}, {"kind": "draw", "card": 2, "text": "Two."},
 		{"kind": "draw", "card": 3, "text": "Three."}, {"kind": "spread", "card": 0, "text": "Done."}])
 	var long := [{"kind": "shuffle", "card": 0, "text": "Shuffle."}]
@@ -179,7 +179,7 @@ func _configs() -> Array:
 	return [
 		{"label": "deck", "script": plain, "n": 3, "plan": {}, "table": null},
 		{"label": "jumper", "script": jumper, "n": 3, "plan": {}, "table": null},
-		{"label": "seven", "script": CardReading.compose(long), "n": 7, "plan": {}, "table": null},
+		{"label": "seven", "script": MarkedScript.of("table").compose(long), "n": 7, "plan": {}, "table": null},
 		{"label": "box", "script": boxed, "n": 3, "plan": {"staging": {"source": "box"}}, "table": null},
 		{"label": "placed_box", "script": boxed, "n": 3, "plan": {"staging": {"source": "box"}}, "table": {
 			"materials": {"wood": {"kind": "wood"}}, "things": [{"name": "chest", "holds_cards": true, "at": [30, -30],

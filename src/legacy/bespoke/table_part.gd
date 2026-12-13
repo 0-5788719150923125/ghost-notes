@@ -149,10 +149,6 @@ func _beside(k: String) -> FormatPart:
 ## Tables.DEFAULT_TOP]; the room measures from its far edge); the cloth on it.
 const TABLE := Vector3(1.9, 0.05, 0.85)
 const TABLE_Z := 0.02
-const VFOV := TableLook.VFOV
-## Where the cloth's lightness is gathered for the light ([member SetLight.lum]): the stretch of the table the camera can see.
-const LUM_RECT := TableLook.SEEN_RECT
-const LUM_GRID := TableLook.SEEN_GRID
 ## The render layer of a thing with no flame: off the cloth's layer, so the shade a thing presses
 ## into the cloth falls on the cloth alone.
 const THING_LAYER := 1 << 1
@@ -220,7 +216,7 @@ var _painting_tex: Texture2D = null  # the episode's surface painting, as laid o
 var _height_tex: Texture2D = null    # ...the painter's height map of it, when one lined up with it
 var _props: Node3D
 var _probe: ReflectionProbe
-var _lum := PackedFloat32Array()      # the table's linear luminance where candles may stand (LUM_RECT); empty: not yet built
+var _lum := PackedFloat32Array()      # the table's linear luminance where candles may stand ([member NamedPlaces.seen]); empty: not yet built
 var _table_mt := -2                   # the table file's time when it was last built (-1: none)
 
 var _mtimes := {}
@@ -440,7 +436,7 @@ func advance(_features: Variant, delta: float, _bookend: float) -> void:
 		_now = heard_now(_subs, t) + _follow.offset
 		spine().take_words(heard_words(_subs), false)
 		_now = heard_now(_subs, t) + _follow.offset
-		# ...and to a game's pictures, whose mouths and cuts follow who says what ([method WorkGame.hear])
+		# ...and to a game's pictures, whose mouths and cuts follow who says what ([method PlayedTop.hear])
 		if _tw.game != null:
 			_tw.game.hear(heard_words(_subs), heard_phones(_subs), _follow.offset)
 	if _cards_beside != null:
@@ -593,7 +589,7 @@ func _move_things(moved: Dictionary) -> void:
 	_cards_due = true
 
 
-## The spread stepped aside from each thing moved onto it ([method CardPositions.stepped_clear]): the things stand where they
+## The spread stepped aside from each thing moved onto it ([method LaidFlat.stepped_clear]): the things stand where they
 ## are moved, and the cards go round them - back where they were planned once nothing is on their place.
 func step_cards_clear() -> void:
 	if _plan == null:
@@ -605,8 +601,8 @@ func step_cards_clear() -> void:
 	for e: Dictionary in _things_part.on_table:
 		if _moved_shown.has(String(e.get("name", ""))):
 			outlines.append(e["outline"])
-	var slots := CardPositions.stepped_clear(_slots_planned, outlines, _plan.seed_value, _plan.table.get("top", {}),
-		_plan.box_keep(), _plan.box_center())
+	var slots := LaidFlat.of("table").stepped_clear(_slots_planned, outlines, TableLook.layout_of(_plan.seed_value), _plan.kept(),
+		_plan.table.get("top", {}))
 	if not is_same(slots, _plan.slots):
 		_plan.slots = slots
 
@@ -838,13 +834,13 @@ func _painting_small(path: String) -> Image:
 	return img
 
 
-## The table's lightness where candles may stand ([constant LUM_RECT], row by row, linear): whatever lies uppermost
+## The table's lightness where candles may stand ([member NamedPlaces.seen], row by row, linear): whatever lies uppermost
 ## there - a layer, the top - for [method _heat].
 func _surface_lum() -> PackedFloat32Array:
 	if _furniture.is_empty():
 		return PackedFloat32Array()
 	var path := String(_plan.pay.get("dir", "")).path_join("surface.png")
-	return Tables.surface_lum(_furniture["spec"], _painting_small(path) if _painting_tex != null else null, LUM_RECT, LUM_GRID,
+	return Tables.surface_lum(_furniture["spec"], _painting_small(path) if _painting_tex != null else null, TableLook.places().seen, TableLook.places().seen_by,
 		_cloth_fallback())
 
 
@@ -867,8 +863,8 @@ func _hand_light() -> void:
 	var stock := Colors.color(String((_plan.look.get("frame", {}) as Dictionary).get("stock", "#efe6d2"))).srgb_to_linear()
 	((_beside("light")) as Object).call(&"hand", {"props": _props, "camera": _plan.cam_base, "seed": _plan.seed_value,
 		"middle": Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y), "lying_at": _plan.mid, "room": _backdrop_mat,
-		"lamp_base": _plan.lamp_base, "ambient": _plan.ambient, "ride": _ride, "lum_rect": LUM_RECT, "lum_grid": LUM_GRID,
-		"lum": _lum, "flat": _cloth_lum(), "seen": TableLook.seen_points(_plan.cam_base, _cam.fov, _top),
+		"lamp_base": _plan.lamp_base, "ambient": _plan.ambient, "ride": _ride, "lum_rect": TableLook.places().seen, "lum_grid": TableLook.places().seen_by,
+		"lum": _lum, "flat": _cloth_lum(), "seen": TopView.seen_points(_plan.cam_base, _cam.fov, _top, TableLook.places().seen, TableLook.places().seen_by),
 		"paper_lum": stock.r * 0.2126 + stock.g * 0.7152 + stock.b * 0.0722})
 
 
@@ -1115,7 +1111,7 @@ func lens() -> Vector2:
 
 
 ## The reader's eye at show time [param t] ([TripodPart]): at the plan's base and through its lens (or the At the table camera's
-## own Lens, [Cameras]) - or a game's shot ([WorkGame]) - turned about the middle of the reading when let go of.
+## own Lens, [Cameras]) - or a game's shot ([PlayedTop]) - turned about the middle of the reading when let go of.
 func _tick_camera(t: float) -> void:
 	((_beside("tripod")) as Object).call(&"tick", t, _plan.cam_base, _plan.mid, _tw.game, _plan.fov)
 
@@ -1195,7 +1191,7 @@ func _tick_ride(t: float) -> void:
 
 ## The air ([AirPart]): the set dresser's staging in it (its table's `effects`, [Effects]: bursts and what the wind carries) built
 ## for this camera, its fog and motes handed to the Environment as the table's own elements ([SetSurroundings]) in its places for
-## the air ([constant TableLook.AIR], the Environment's `far`, `near` and `room` among them), with the stage's volumetric fog on
+## the air ([member NamedPlaces.air], the Environment's `far`, `near` and `room` among them), with the stage's volumetric fog on
 ## only while there is fog to draw - and the light told so. The cards are told what bursts ([method CardsPart.took_effects]).
 func _build_air(spec: Dictionary) -> void:
 	var all_fx: Array = spec.get("effects", []) if spec.get("effects") is Array else []
@@ -1207,9 +1203,9 @@ func _build_air(spec: Dictionary) -> void:
 		_cards_beside.call(&"took_effects", fx)
 	var foggy: bool = all_fx.any(func(e: Variant) -> bool:
 		return e is Dictionary and String((e as Dictionary).get("kind", "")) == "fog")
-	var regions := TableLook.AIR.duplicate()
+	var regions := TableLook.places().air.duplicate()
 	for k: Variant in SetSurroundings.PLACES:
-		regions[k] = TableLook.AIR[SetSurroundings.PLACES[k]]
+		regions[k] = TableLook.places().air[SetSurroundings.PLACES[k]]
 	var els := TableLook.surroundings_of(spec, _plan.seed_value,
 		_plan.look.get("palette", []) if _plan.look.get("palette") is Array else [])
 	((_beside("air")) as Object).call(&"build", fx, _air_stage(), foggy, els, regions, _plan.cam_base, _plan.seed_value)
@@ -1237,7 +1233,7 @@ func _air_stage() -> Dictionary:
 		far = maxf(far, d)
 	var top: Dictionary = (_furniture.get("spec", {}) as Dictionary).get("top", Tables.DEFAULT_TOP)
 	var reach := _room_reach(false)
-	return {"regions": TableLook.AIR, "camera": _plan.cam_base, "fov": _cam.fov,
+	return {"regions": TableLook.places().air, "camera": _plan.cam_base, "fov": _cam.fov,
 		"aspect": float(format.asked("aspect", [], TableLook.DRESSED)), "occluders": under,
 		"wind": _wind, "on_top": func(p: Vector2) -> bool: return Tables.inside(top, p, 0.01), "cover": _cover,
 		"sharp": Vector2(near, far), "defocus": _room().call(&"defocus", far),
@@ -1279,11 +1275,11 @@ func opening_held_at() -> float:
 	return _intro_end()
 
 ## When the intro is over: the table seen sharp, its name gone, [method Openings.settle] before the reading opens - its opening
-## verb's moment ([method CardActions.source_of]: the deck's shuffle, the box's opening, a cardless show's first words). INF until
+## verb's moment ([member Moves.Move.source]: the deck's shuffle, the box's opening, a cardless show's first words). INF until
 ## the opening is placed.
 func _intro_end() -> float:
 	var o := INF
 	for e: Variant in _sched:
-		if not CardActions.source_of(String(((e as Dictionary)["a"] as Dictionary)["kind"])).is_empty():
+		if not Moves.of("table").move(String(((e as Dictionary)["a"] as Dictionary)["kind"])).source.is_empty():
 			o = minf(o, float((e as Dictionary)["t0"]))
 	return o - Openings.settle(o) if o < INF else INF

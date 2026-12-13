@@ -1,6 +1,6 @@
 extends "res://tests/check_case.gd"
 
-## script_whole_check - the script is one text ([method CardReading.split],
+## script_whole_check - the script is one text ([method MarkedScript.split],
 ## [method TableProducer.write_script]).
 ##
 ##   godot --headless --path . --script res://tests/legacy/bespoke/script_whole_check.gd
@@ -37,8 +37,8 @@ func _initialize() -> void:
 	_ok(prod._make_script().is_empty() and ep.has("script"), "the script is put together")
 	ep.note_made("script", "code")
 	var script := ep.read_text("script")
-	var parts := CardReading.split(script)
-	_ok(CardReading.compose(parts.slice(1)) == script and String((parts[0] as Dictionary)["text"]).is_empty(),
+	var parts := MarkedScript.of("table").split(script)
+	_ok(MarkedScript.of("table").compose(parts.slice(1)) == script and String((parts[0] as Dictionary)["text"]).is_empty(),
 		"what compose joined, split gives back (%d marks)" % (parts.size() - 1))
 	var edited := script.replace("The first beat's words.", "The first beat, said again by hand.")
 	var before := ep.versions("say:1").size()

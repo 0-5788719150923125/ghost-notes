@@ -1,0 +1,3 @@
+{"label": "Photo album",
+	"blurb": "One photograph a spread, high on both pages, a line or two under it in a small hand.",
+	"text_top": 0.8, "size": 30, "least": 16, "step": 3, "back_size": 14, "gap": 20.0, "most": 1, "few": 2, "head_taller": 1.4}

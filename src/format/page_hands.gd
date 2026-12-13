@@ -30,3 +30,14 @@ static func far(hand: String) -> Font:
 	var out: Font = _far[key]
 	_far_lock.unlock()
 	return out
+
+
+## The hand a session seeded [param seed] is written in: [param chosen] where it is one of [constant ROWS], else the seed's draw.
+static func drawn(chosen: String, seed: int) -> String:
+	if ROWS.has(chosen):
+		return chosen
+	var r := RandomNumberGenerator.new()
+	r.seed = seed ^ 0x40E7
+	var keys := ROWS.keys()
+	keys.sort()
+	return String(keys[r.randi() % keys.size()])

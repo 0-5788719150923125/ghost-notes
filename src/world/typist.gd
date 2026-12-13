@@ -86,3 +86,93 @@ func times(text: String, c0: int, c1: int) -> PackedFloat32Array:
 		out[k] = (run + w[k] * 0.5) / maxf(total, 1e-6)
 		run += w[k]
 	return out
+
+
+## When each key of [param text] is struck (show seconds, INF past the words heard yet) by a hand typing ahead of a voice that
+## says it: its first [member ahead] words at its own pace from [param start] (after part of its [member lead]), done as the voice
+## begins; then a way through the band - the keys at least [member least] and at most [member most] words ahead of the word being
+## said - at its evenest pace ([method PenPace.taut]), so a short word is not rushed nor a pause crawled through; each word's keys
+## struck unevenly on it ([method times]). [param spans] are the words said, each its characters (`{c0, c1}`), and [param said]
+## when each is said (INF not heard yet). The keys already struck by [param now] in [param was] stay as they were, the way going
+## on from the last of them.
+func keys_ahead(text: String, spans: Array, said: PackedFloat32Array, start: float, was := PackedFloat32Array(),
+		now := -INF) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	out.resize(text.length())
+	out.fill(INF)
+	if spans.is_empty():
+		return out
+	var heard := 0
+	while heard < spans.size() and said[heard] < INF:
+		heard += 1
+	var begins := start + lead * 0.6
+	var first := mini(ahead, spans.size())
+	var first_c := _end_of(spans, first - 1)
+	var first_end := begins + first_c * key
+	if heard > 0:
+		first_end = minf(first_end, said[0] - 0.05)
+	var done := 0
+	var go := Vector2(begins, 0.0)
+	if was.size() == text.length():
+		while done < text.length() and was[done] <= now:
+			out[done] = was[done]
+			done += 1
+		if done > 0:
+			go = Vector2(was[done - 1], float(done))
+	var knots := PackedVector2Array([go])
+	if go.y < first_c:
+		knots.append(Vector2(maxf(first_end, go.x + 0.01), first_c))
+	if heard > first:
+		var lows := PackedVector2Array()
+		var highs := PackedVector2Array()
+		for k in heard:
+			lows.append(Vector2(said[k] - 0.05, _end_of(spans, mini(k + least, heard - 1))))
+			if k + most < spans.size():
+				highs.append(Vector2(said[k], _end_of(spans, k + most)))
+		var end := Vector2(said[heard - 1] - 0.05, _end_of(spans, heard - 1))
+		var here := knots[knots.size() - 1]
+		if end.y > here.y:
+			end.x = maxf(end.x, here.x + 0.01)
+			var way := PenPace.taut(here, lows, highs, end)
+			for p in way.slice(1):
+				knots.append(p)
+	# what is typed past the last word said (a line said only in part): on at the pace it was typed at, once all are heard
+	var tail_from := knots[knots.size() - 1]
+	var said_to := _end_of(spans, spans.size() - 1)
+	if heard == spans.size() and tail_from.y >= said_to and tail_from.y < float(text.length()):
+		var pace := (tail_from.x - knots[0].x) / maxf(tail_from.y - knots[0].y, 1.0)
+		pace = clampf(pace, quickest, key)
+		knots.append(Vector2(tail_from.x + pace * (float(text.length()) - tail_from.y), float(text.length())))
+	var reach := knots[knots.size() - 1].y
+	if reach >= float(text.length()) and said_to < float(text.length()):
+		spans = spans.duplicate()
+		spans.append({"c0": int(said_to), "c1": text.length()})
+	for k in spans.size():
+		var c0 := int((spans[k] as Dictionary)["c0"])
+		var c1 := int((spans[k] as Dictionary)["c1"])
+		if float(c1) > reach + 0.001:
+			break
+		if c1 <= done:
+			continue
+		var s := _on_way(knots, float(c0))
+		var e := _on_way(knots, float(c1))
+		var hand := times(text, c0, c1)
+		for c in range(maxi(c0, done), c1):
+			out[c] = maxf(s + hand[c - c0] * (e - s), go.x)
+	return out
+
+
+## How many characters are typed when span [param k] of [param spans] is.
+static func _end_of(spans: Array, k: int) -> float:
+	return float(int((spans[k] as Dictionary)["c1"]))
+
+
+## When a way of keys ([method keys_ahead]'s knots, `Vector2(time, keys struck)`) has struck [param keys]; INF past it.
+static func _on_way(knots: PackedVector2Array, keys: float) -> float:
+	if keys <= knots[0].y:
+		return knots[0].x
+	for k in range(1, knots.size()):
+		if keys <= knots[k].y:
+			var dy := knots[k].y - knots[k - 1].y
+			return knots[k].x if dy <= 1e-6 else lerpf(knots[k - 1].x, knots[k].x, (keys - knots[k - 1].y) / dy)
+	return INF

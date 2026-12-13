@@ -56,6 +56,20 @@ func _init() -> void:
 		ordered = ordered and keys[k] > keys[k - 1]
 	_ok(ordered and program.typist.stroke(1, 0, " ") > program.typist.stroke(1, 0, "b"),
 		"a word's keys are struck in order within it, a space's longer")
+	_ahead()
+	# what it is heard doing and how long it thinks are its row's
+	var quiet: Dictionary = row.duplicate(true)
+	quiet.merge({"heard": {"key": {"what": "tap"}}, "decide": 1.0, "decide_most": 5.0}, true)
+	quiet["glass"] = (quiet["glass"] as Dictionary).merged({"type": 40, "left": 12}, true)
+	_ok(Schema.problems(quiet, MenuProgram.SCHEMA, "row").is_empty(), "a quiet catalog's row reads")
+	var hushed := MenuProgram.new(quiet, SMALL)
+	_ok(hushed.sound("key", 2.0, Vector3.ONE) == {"t": 2.0, "at": Vector3.ONE, "what": "tap"}
+		and hushed.sound("enter", 2.0, Vector3.ONE).is_empty() and not program.sound("enter", 2.0, Vector3.ONE).is_empty(),
+		"it is heard as its row says, and silent where it says nothing (control: the panels' enter)")
+	_ok(is_equal_approx(hushed.decided(""), 1.0) and is_equal_approx(hushed.decided("9"), 5.0)
+		and is_equal_approx(hushed.decided("2"), 2.0), "a strike is thought over as long as it says, at most its row's")
+	_ok(hushed.glass.type == 40 and is_equal_approx(hushed.glass.left, 12.0) and program.glass.type == 22
+		and hushed.glass.size.x > 0.0, "its glass is set by its own numbers")
 	var held := Redacted.hidden("see <!-- redact: AB CD --> now")
 	var read := Redacted.read(held)
 	_ok(held.length() == 13 and String(read["text"]) == "see AB CD now" and read["spans"] == [Vector2i(4, 9)]
@@ -73,3 +87,42 @@ func _typing(run: Dictionary) -> float:
 			var keys: PackedFloat32Array = op["keys"]
 			return keys[keys.size() - 1] - keys[0]
 	return 0.0
+
+
+## A line typed ahead of the voice saying it: the keys stay ahead of each word as it is said, those struck before now stay put,
+## and nothing is typed past the words heard (control: a hand that keeps no distance types the next word later).
+func _ahead() -> void:
+	var text := "the heron stood in the reeds"
+	var spans := ScriptWalk.typed_spans(text)
+	var said := PackedFloat32Array()
+	for k in spans.size():
+		said.append(3.0 + 0.6 * float(k))
+	var row: Dictionary = Data.read("typists", "clerk").duplicate(true)
+	var hand := Typist.new(row)
+	var keys := hand.keys_ahead(text, spans, said, 1.0)
+	var close: Dictionary = row.duplicate(true)
+	close.merge({"ahead": 1, "least": 0, "most": 1}, true)
+	var later := Typist.new(close).keys_ahead(text, spans, said, 1.0)
+	var ahead := keys.size() == text.length()
+	var ordered := true
+	for k in range(1, spans.size() - 1):
+		ahead = ahead and keys[int((spans[k + 1] as Dictionary)["c1"]) - 1] <= said[k]
+	for k in range(1, keys.size()):
+		ordered = ordered and keys[k] >= keys[k - 1]
+	var next := int((spans[4] as Dictionary)["c1"]) - 1
+	_ok(ahead and ordered and later[next] > keys[next],
+		"typed ahead of the voice, a word in hand (word 5 struck by %.2f s, said at %.2f; control, no distance kept: %.2f s)"
+			% [keys[next], said[4], later[next]])
+	var part := said.duplicate()
+	for k in range(3, part.size()):
+		part[k] = INF
+	var some := hand.keys_ahead(text, spans, part, 1.0)
+	var more := hand.keys_ahead(text, spans, said, 1.0, some, 3.4)
+	var stay := true
+	var struck := 0
+	for k in some.size():
+		if some[k] <= 3.4:
+			struck += 1
+			stay = stay and more[k] == some[k]
+	_ok(some[text.length() - 1] == INF and more[text.length() - 1] < INF and struck > 5 and stay,
+		"past the words heard nothing is typed, and the %d keys struck by then stay where they were" % struck)

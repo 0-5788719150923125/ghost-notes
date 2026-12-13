@@ -1,12 +1,12 @@
 extends "res://tests/unit_ok_case.gd"
 
-## cover_plate_unit - a painted cover's plate ([Mounted]) and the book shown as the show has it ([BookProps]), with no tree:
+## cover_plate_unit - a painted cover's plate ([Mounted]) and the book shown as the show has it ([BoundBookProps]), with no tree:
 ##
 ## - a picture on a plain ground is laid whole inside its plate, its shape kept, the plate its ground; one painted to its edges
 ##   fills the plate one way and is framed a hair wider than itself; with no picture the plate is hidden (control);
 ## - a book's make says the words it is given on its faces for them ([method FaceWords.worded]), its stand-ins gone and one given
 ##   none saying nothing, the make as written untouched (control);
-## - laid on a built book ([method BookProps.lay_cover]), the plate lies on the make's `cover` face, facing as it faces, and
+## - laid on a built book ([method BoundBookProps.lay_cover]), the plate lies on the make's `cover` face, facing as it faces, and
 ##   the title stands clear of it; a cover with no picture lays nothing (control).
 ##
 ##   a unit of tests/legacy/bespoke/legacy_bespoke_units_check.gd (`-- --only=cover_plate_unit`)
@@ -46,7 +46,7 @@ func _init() -> void:
 	plate.free()
 	# a make saying its words
 	var own := PropMakes.own_of("bound_book")
-	var said := FaceWords.worded(own["thing"], {"title": "Cut It Out", "author": "A. Writer"}, BookProps.WORDS)
+	var said := FaceWords.worded(own["thing"], {"title": "Cut It Out", "author": "A. Writer"}, BoundBookPart.WORDS)
 	var texts := {}
 	for p: Variant in said["parts"]:
 		if String((p as Dictionary).get("shape", "")) == "face":
@@ -62,10 +62,10 @@ func _init() -> void:
 	var cover := {"title": "Cut It Out", "subtitle": "", "author": "A. Writer", "picture": null, "seen": plain, "most": 0.84,
 		"margin": 0.06, "scale": 1.0, "shift": Vector2.ZERO}
 	var before := (b["node"] as Node).get_child_count()
-	BookProps.lay_cover(b, cover)
+	BoundBookProps.lay_cover(b, cover)
 	_ok((b["node"] as Node).get_child_count() == before, "control: a cover with no picture lays nothing")
 	cover["picture"] = tex
-	BookProps.lay_cover(b, cover)
+	BoundBookProps.lay_cover(b, cover)
 	var laid: Mounted = null
 	for c in (b["node"] as Node).get_children():
 		if c is Mounted:

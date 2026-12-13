@@ -10,7 +10,8 @@ class_name AuditSteps
 ##
 ## AN AUDIT RUN IS THE EXPORT'S RENDER WITH NOTHING RECORDED: the same invocation ([method Exporter.show_args]) with `--headless`
 ## and `--audit-run` in place of Movie Maker, its clock counted from frames as fast as they come ([member Spectrum.free_clock]),
-## sampled after each frame ([RenderAudit]) - so what it finds is what the export's own audit would. It plays a copy of the
+## sampled after each frame ([RenderAudit]) - so what it finds is what the export would
+## show, and an export audits nothing itself. It plays a copy of the
 ## episode's take whose sidecar holds the note as it stands now, as an export's copy does ([method ReadingPanel.audit_take]); its
 ## spectrum is the take's, baked once and kept for the next run (`--bake-from`). It runs beside the app at the lowest priority.
 ##

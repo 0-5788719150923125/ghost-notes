@@ -33,6 +33,8 @@ const RULE := 46.0
 const HEADER := 196.0
 ## The red margin line, on the left of every page as a composition book has it.
 const MARGIN_X := 172.0
+## How far past it a line of writing begins.
+const PAST_MARGIN := 16.0
 ## How close writing comes to the outer edge, and to the spine.
 const PAD_OUTER := 64.0
 const PAD_SPINE := 100.0
@@ -41,7 +43,7 @@ const PAD_SPINE := 100.0
 const PRINT_LONG := 0.5
 ## A sketch is centered in the column and drawn as large as its shape allows: [constant SKETCH_WIDTH]
 ## of the column's width, with as many rows as that takes at its own aspect (the drawing's ink,
-## cropped - see [method BookPictures.ink_texture]), between [constant SKETCH_ROWS] and
+## cropped - see [method PicturesRead.as_ink]), between [constant SKETCH_ROWS] and
 ## [constant SKETCH_ROWS_MAX].
 const SKETCH_ROWS := 6
 const SKETCH_ROWS_MAX := 13
@@ -151,9 +153,10 @@ func _bottom() -> float:
 	return HEADER + RULE * floor((PAGE.y - 80.0 - HEADER) / RULE)
 
 
-## The rules the page is drawn with: the pitch, the heavier top rule, the last rule and the red margin line, in page pixels.
+## The lines printed on its page ([RuledPaper]): the rules, the top one heavier, and the red margin line.
 func ruling() -> Dictionary:
-	return {"rule": RULE, "header": HEADER, "last": _bottom(), "margin": MARGIN_X}
+	return {"first": HEADER, "every": RULE, "last": _bottom(), "wide": 1.8, "first_wide": 2.6,
+		"margins": [{"at": MARGIN_X, "wide": 2.2}]}
 
 
 ## Whole rules, as many as the size needs, measured against the size itself, not a leading factor: a
@@ -170,8 +173,8 @@ func _space(lines: float) -> void:
 
 func column(p: int) -> Vector2:
 	if _side(p) == 0:
-		return Vector2(MARGIN_X + 16.0, PAGE.x - PAD_SPINE)
-	return Vector2(MARGIN_X + 16.0, PAGE.x - PAD_OUTER)
+		return Vector2(MARGIN_X + PAST_MARGIN, PAGE.x - PAD_SPINE)
+	return Vector2(MARGIN_X + PAST_MARGIN, PAGE.x - PAD_OUTER)
 
 
 func _justify() -> bool:

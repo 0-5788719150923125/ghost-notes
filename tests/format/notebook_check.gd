@@ -84,7 +84,7 @@ func _layout(with_images: bool, strokes := false) -> HandLayout:
 	l.hand_seed = 7
 	l.body_fs = int(PageHands.ROWS["kalam"]["size"])
 	if strokes:
-		l.advance_of = BookHandPart.advance_in("kalam")
+		l.advance_of = PenLines.measure("kalam")
 	var doc := DOC if with_images else Manuscript.strip_frontmatter(DOC)
 	if not with_images:
 		var re := RegEx.new()
@@ -99,6 +99,7 @@ func _layout(with_images: bool, strokes := false) -> HandLayout:
 ## angles a print is turned to, and the whole peel; the raw outline is counted too, since a sweep that never
 ## produces the fault proves nothing.
 func _check_curl_shadow_fills() -> void:
+	var roll := RolledPrint.new()
 	var raw_bad := 0
 	var bad := 0
 	var n := 0
@@ -109,58 +110,15 @@ func _check_curl_shadow_fills() -> void:
 				var ang := deg_to_rad(float(deg))
 				for pk in 21:
 					var peel := float(pk) / 20.0
-					var a := Vector2(0, 1)
-					var o := Vector2(0, -sz.y * 0.5)
-					var length := sz.y
-					var width := sz.x
-					if hinge == "right":
-						a = Vector2(-1, 0)
-						o = Vector2(sz.x * 0.5, 0)
-						length = sz.x
-						width = sz.y
-					elif hinge == "left":
-						a = Vector2(1, 0)
-						o = Vector2(-sz.x * 0.5, 0)
-						length = sz.x
-						width = sz.y
-					var side := Vector2(-a.y, a.x) * width * 0.5
-					var t0 := 0.3
-					var theta := peel * PI
-					var rem := (1.0 - t0) * length
-					var r := minf(ClippedPhotosPart.CURL_RADIUS, rem / PI)
-					var fold := o + a * t0 * length
-					var us := PackedFloat32Array()
-					var zs := PackedFloat32Array()
-					var ph := PackedFloat32Array()
-					for i in 41:
-						var sv := rem * float(i) / 40.0
-						var bent := minf(sv / r, theta) if theta > 0.0 else 0.0
-						var u := r * sin(bent)
-						var z := r * (1.0 - cos(bent))
-						var rest := sv - bent * r
-						if rest > 0.0:
-							u += rest * cos(theta)
-							z += rest * sin(theta)
-						us.append(u)
-						zs.append(z)
-						ph.append(bent)
-					for g: Variant in [4.0, 0.0]:
+					var held := RolledPrint.Held.new(sz, String(hinge))
+					var fold := held.from + held.along * 0.3 * held.long
+					var rolled := roll.rolled(0.7 * held.long, peel)
+					for g: float in [4.0, 0.0]:
 						n += 1
-						var poly := ClippedPhotosPart.curl_shadow(o, fold, side, a, us, zs, ph, ang, g)
-						if Geometry2D.triangulate_polygon(poly).is_empty():
+						if Geometry2D.triangulate_polygon(roll.shadow(held, fold, rolled, ang, g)).is_empty():
 							bad += 1
-					# the raw outline, as it was drawn before
-					var light := ClippedPhotosPart.LIGHT_DIR.rotated(-ang)
-					var base_off := ClippedPhotosPart.SHADOW_BASE.rotated(-ang)
-					var upper := PackedVector2Array([o + side + base_off, fold + side + base_off])
-					var lower := PackedVector2Array([o - side + base_off, fold - side + base_off])
-					for i in range(1, 41):
-						if ph[i] > PI * 0.5 + 0.01:
-							break
-						upper.append(fold + a * us[i] + side + base_off + light * zs[i])
-						lower.append(fold + a * us[i] - side + base_off + light * zs[i])
-					lower.reverse()
-					if Geometry2D.triangulate_polygon(upper + lower).is_empty():
+					# the outline as the lamp throws it
+					if Geometry2D.triangulate_polygon(roll.outline_of(held, fold, rolled, ang)).is_empty():
 						raw_bad += 1
 	print("notebook_check: curl shadow - %d raw outlines unfillable, %d of %d after" % [raw_bad, bad, n])
 	_ok(raw_bad > 0, "the sweep never produces the unfillable outline - it tests nothing")
@@ -281,7 +239,7 @@ func _check_keying() -> void:
 	img.fill_rect(Rect2i(8, 8, 16, 16), Color.BLACK)  # a stroke
 	img.fill_rect(Rect2i(40, 8, 16, 16), Color(0.55, 0.55, 0.55))  # hatching gray
 	var ink := Color(0.1, 0.16, 0.46)
-	var out := BookPictures.ink_texture(img, ink).get_image()
+	var out := PicturesRead.as_ink(img, ink)
 	_ok(out.get_pixel(2, 2).a < 0.02, "paper survived keying (alpha %.2f)" % out.get_pixel(2, 2).a)
 	_ok(out.get_pixel(14, 14).a > 0.98, "a black stroke keyed away (alpha %.2f)" % out.get_pixel(14, 14).a)
 	var mid := out.get_pixel(48, 14).a
@@ -419,15 +377,16 @@ func _check_photo_covers() -> void:
 
 
 ## A lifted photo does not flicker. Held: once up it stays up while "early" goes false, it drops only after the
-## reading passes its last word, never within PEEL_HOLD of lifting, and it does not lift for a reading nowhere near it.
+## reading passes its last word, never within its least of lifting, and it does not lift for a reading nowhere near it.
 func _check_peel_holds() -> void:
-	var L := ClippedPhotosPart.peel_latch
+	var aside := LiftedAside.new()
+	var L := aside.latch
 	var at: float = L.call(NAN, 10.0, 50, 60, 90, true)
 	_ok(not is_nan(at), "an early lift did not lift")
 	at = L.call(at, 10.5, 51, 60, 90, false)
 	_ok(not is_nan(at), "the photo dropped when the early test changed its mind")
 	at = L.call(at, 11.0, 91, 60, 90, false)
-	_ok(not is_nan(at), "the photo dropped within PEEL_HOLD of lifting")
+	_ok(not is_nan(at), "the photo dropped within its least of lifting")
 	at = L.call(at, 14.5, 92, 60, 90, false)
 	_ok(is_nan(at), "the photo stayed up after its words were read and the hold was over")
 	_ok(is_nan(L.call(NAN, 1.0, 5, 60, 90, false)), "a photo lifted for a reading far above it")
@@ -437,22 +396,17 @@ func _check_peel_holds() -> void:
 ## the cover's inside, with no sheet), and the back is a different drawing from the front - the inner tongue and the
 ## end past the edge, not the whole clip.
 func _check_clip_sides() -> void:
-	_ok(ClippedPhotosPart._sheet_partner(1) == 2 and ClippedPhotosPart._sheet_partner(2) == 1
-		and ClippedPhotosPart._sheet_partner(5) == 6 and ClippedPhotosPart._sheet_partner(0) == -1,
+	_ok(BetweenLeaves.other_side(1) == 2 and BetweenLeaves.other_side(2) == 1
+		and BetweenLeaves.other_side(5) == 6 and BetweenLeaves.other_side(0) == -1,
 		"pages are not paired into sheets")
-	var front: Array = ClippedPhotosPart._clip_path(false)
-	var back: Array = ClippedPhotosPart._clip_path(true)
 	var fmax := 0.0
-	for pth: Variant in front:
-		for pt: Variant in pth:
-			fmax = maxf(fmax, (pt as Vector2).y)
+	for pt in WireClip.new().path(false):
+		fmax = maxf(fmax, pt.y)
 	var bmax := 0.0
-	for pth: Variant in back:
-		for pt: Variant in pth:
-			bmax = maxf(bmax, (pt as Vector2).y)
+	for pt in WireClip.new().path(true):
+		bmax = maxf(bmax, pt.y)
 	# the front is the small loop, the back the big one - one loop a side
 	_ok(fmax < bmax * 0.85, "the front of a clip is not its small loop (%.0f vs %.0f)" % [fmax, bmax])
-	_ok(front.size() == 1 and back.size() == 1, "a side of the clip is drawn as more than one wire")
 
 
 ## The hand drifts, it does not jitter: words sit exactly on the line (no per-word offset) and the drift is smooth -
@@ -468,40 +422,37 @@ func _check_hand_drift() -> void:
 		ys[snappedf((w["base"] as Vector2).y, 0.01)] = true
 		rules[int(round((w["base"] as Vector2).y / HandLayout.RULE))] = true
 	_ok(ys.size() == rules.size(), "words are offset one by one: %d baselines on %d lines" % [ys.size(), rules.size()])
-	var nf := Format.make("notebook")
-	var m := nf.part_by("book_hand") as BookHandPart
-	(nf.part(BookPagePart) as BookPagePart).drawing.seed = 1234
+	var drift := BookHandPart.drift_of({}, 1234)
 	var worst := 0.0
 	var y := HandLayout.HEADER + HandLayout.RULE * 4.0
 	for x in range(200, 1000, 4):
-		worst = maxf(worst, absf(m._drift(3, float(x) + 4.0, y) - m._drift(3, float(x), y)))
+		worst = maxf(worst, absf(drift.off(3, float(x) + 4.0, y) - drift.off(3, float(x), y)))
 	_ok(worst < 0.2, "the drift jumps %.2f px between letters 4 px apart" % worst)
-	var a := m._drift(3, 900.0, y) - m._drift(3, 250.0, y)
-	var b := m._drift(3, 900.0, y + HandLayout.RULE) - m._drift(3, 250.0, y + HandLayout.RULE)
+	var a := drift.off(3, 900.0, y) - drift.off(3, 250.0, y)
+	var b := drift.off(3, 900.0, y + HandLayout.RULE) - drift.off(3, 250.0, y + HandLayout.RULE)
 	_ok(absf(a - b) < 2.0, "neighboring lines do not lean alike (%.1f vs %.1f px)" % [a, b])
 	# The hand leans right (positive skew in Godot leans a glyph's top right): every line's slant, per-letter wobble
 	# included, stays right of upright or at it.
 	var lefts := 0
 	for li in 60:
 		for k in 5:
-			var xf: Transform2D = m._glyph_xform_uncached(li * 7 + k, k,
+			var xf: Transform2D = drift.letter(li * 7 + k, k,
 				Vector2(400.0, HandLayout.HEADER + HandLayout.RULE * float(li)), 3)
 			# the direction a glyph's upright stroke is drawn in: its top, from its baseline
 			var up := xf.basis_xform(Vector2(0.0, -1.0))
 			if up.x < -0.02:
 				lefts += 1
 	_ok(lefts == 0, "%d of 300 letters lean left - the hand should lean right or stand upright" % lefts)
-	nf.free()
 
 
 # --- the pen writing the book --------------------------------------------------------------------------------------------
 
-## The pen's actions over the layout ([method BookHandPart.writes_of]): every word written once and in order, each word's ink on
+## The pen's actions over the layout ([PenLines]): every word written once and in order, each word's ink on
 ## the word as the layout set it, a turn where a spread begins, the sketch drawn. The control: the layout measured by another
 ## hand sets words where this hand's strokes do not fall.
 func _check_pen_writes() -> void:
 	var l := _layout(true, true)
-	var out := BookHandPart.writes_of(l.written(), "kalam", 7, {})
+	var out := _pen().written(l.written())
 	var actions: Array = out["actions"]
 	_ok(actions.size() > 8, "the pen has %d actions" % actions.size())
 	var said := PackedInt32Array()
@@ -528,10 +479,14 @@ func _check_pen_writes() -> void:
 	_ok(off == 0, "%d words' ink lies off where the layout set them" % off)
 	# the control: measured by another hand's strokes, the words are set where this hand's ink does not fall
 	var other := _layout(true, false)
-	other.advance_of = BookHandPart.advance_in("patrick")
+	other.advance_of = PenLines.measure("patrick")
 	other.build(DOC, func(_k: String) -> Vector2: return Vector2(1536, 1024), "Station Notes")
-	var off_other := _ink_off_words(other, BookHandPart.writes_of(other.written(), "kalam", 7, {}))
+	var off_other := _ink_off_words(other, _pen().written(other.written()))
 	_ok(off_other > 0, "the control is wrong - measured by another hand, every word's ink still lies on it")
+
+
+func _pen() -> PenLines:
+	return PenLines.new({}, "kalam", BookHandPart.drift_of({}, 7), {}, "book")
 
 
 ## How many of [param l]'s words have ink ([param out]'s strokes) whose middle lies off the middle of the word's box by more than
@@ -622,16 +577,16 @@ func _check_written_book() -> void:
 		var after: BookKit.LeafTurn = pg.state.leaf_turn(pg.pen_st)
 		_ok(after.says(sp, -1, -1.0), "after the plan's turn the leaf is %s" % [after])
 	# a nib laid on a leaf lies on it, risen out of the gutter (the control: the leaf is not flat)
-	var surface: BookSurface = pg.state.pad
+	var surface: OpenLeaves = pg.state.pad
 	var worst := 0.0
 	for x: Variant in [1150.0, 1400.0, 1900.0, 300.0, 900.0]:
 		var xf: Transform3D = surface.to_world(Transform3D(Basis.IDENTITY, surface.world(Vector2(x, 700.0), 0.0)))
 		var local: Vector3 = bound.book.node.global_transform.affine_inverse() * xf.origin
-		var on: Vector2 = bound.leaf_point(absf(x - BookLayout.PAGE.x) / BookLayout.PAGE.x, x >= BookLayout.PAGE.x)
+		var on: Vector2 = bound.book.leaf_point(absf(x - BookLayout.PAGE.x) / BookLayout.PAGE.x, x >= BookLayout.PAGE.x)
 		worst = maxf(worst, Vector2(absf(local.x), local.y).distance_to(on))
 	_ok(worst < 1e-4, "a nib laid on a leaf is %.5f off its paper" % worst)
-	_ok(float(bound.leaf_height(0.0, true)) < float(bound.leaf_height(0.6, true)) - 0.005
-		or float(bound.leaf_height(0.0, false)) < float(bound.leaf_height(0.6, false)) - 0.005,
+	_ok(bound.book.leaf_point(0.0, true).y < bound.book.leaf_point(0.6, true).y - 0.005
+		or bound.book.leaf_point(0.0, false).y < bound.book.leaf_point(0.6, false).y - 0.005,
 		"the control is wrong - neither leaf rises out of the gutter")
 	var left: Vector3 = surface.to_world(Transform3D(Basis.IDENTITY,
 		surface.world(Vector2(BookLayout.PAGE.x - 40.0, 700.0), 0.0))).origin

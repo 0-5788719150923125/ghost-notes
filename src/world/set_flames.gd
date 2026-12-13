@@ -239,6 +239,35 @@ static func falls_on(at: Vector3, onto: AABB) -> Vector2:
 	return Vector2(sum / 35.0, most)
 
 
+## What [method Props.build] made of a thing that throws light of its own ([param made], placed) turned where it stands, so its
+## front (its make's +z: a lamp's head reaching over) faces the work at [param at]; each light it throws aimed there from where it
+## is, as strong as work [param lum] light, filling [param onto], takes where it falls hardest ([constant WORK_HEAT]): lit as
+## brightly wherever it stands, never burnt out. Off the tree: placed by the transforms under it.
+static func aim(made: Dictionary, at: Vector3, onto: AABB, lum: float) -> void:
+	var node: Node3D = made["node"]
+	node.rotation.y = atan2(at.x - node.position.x, at.z - node.position.z)
+	var bases := {}
+	for e: Dictionary in made.get("lights", []):
+		bases[e["node"]] = e
+	for n in node.find_children("*", "Light3D", true, false):
+		var l := n as Light3D
+		var up := Transform3D.IDENTITY
+		var above: Node = l.get_parent()
+		while above != null and above != node:
+			if above is Node3D:
+				up = (above as Node3D).transform * up
+			above = above.get_parent()
+		var parent := node.transform * up
+		var from := parent * l.position
+		if (at - from).length() < 1e-3:
+			continue
+		var want := Basis.looking_at(at - from, Vector3.UP if absf((at - from).normalized().y) < 0.99 else Vector3.FORWARD)
+		l.basis = parent.basis.inverse() * want
+		l.light_energy = WORK_HEAT / maxf(lum * falls_on(from - at, onto).y, 1e-4)
+		if bases.has(l):
+			(bases[l] as Dictionary)["energy"] = l.light_energy
+
+
 ## The lights as the Environment block [param env] (made safe) tunes them: each thing's share and flicker, and its wind.
 func tune(env: Dictionary) -> void:
 	shares = env["lights"]

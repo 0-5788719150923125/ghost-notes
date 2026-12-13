@@ -73,7 +73,7 @@ func _run() -> void:
 	Director.attach(stage, format)
 	Director.hold(true)
 	var subs: Subtitles = preload("res://src/show/subtitles.gd").new()
-	var parse := CardReading.parse(script)
+	var parse := MarkedScript.of("table").parse(script)
 	subs.words = preload("res://tests/legacy/bespoke/table_look_probe.gd").timeline(parse, 0.33, Director.intro_hold)
 	subs.document = {"source": script, "title": "Truthful Tarot", "table": ep.document()}
 	add_child(subs)

@@ -87,9 +87,9 @@ func _build(bare: bool) -> void:
 		if say == ("say:2" if bare else "say:work:2"):
 			text = "Into the mortar they go and now we <!-- act: grind --> grind them slowly round and round, a little more, until they are fine."
 		passages.append({"kind": m["kind"], "card": m.get("card", 0), "text": text if not say.is_empty() else ""})
-	var script := CardReading.compose(passages)
+	var script := MarkedScript.of("table").compose(passages)
 	var doc := {"show": "table-cardless-check", "seed": 5, "dir": DIR, "plan": plan, "cards": cards, "deck_n": 0 if bare else 12}
-	subs.words = LookProbe.timeline(CardReading.parse(script), 0.36, Director.intro_hold)
+	subs.words = LookProbe.timeline(MarkedScript.of("table").parse(script), 0.36, Director.intro_hold)
 	subs.document = {"source": script, "title": "Bare Check", "table": doc}
 	format._key = ""
 	format._ensure_doc()

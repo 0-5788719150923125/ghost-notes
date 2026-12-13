@@ -284,7 +284,7 @@ func _run() -> void:
 			for k in 13:
 				var u := float(m["t0"]) + float(m["dur"]) * float(k) / 12.0
 				for i in cards._plan.deck_n:
-					widest = maxf(widest, deck.shuffle_xf(i, u).origin.distance_to(cards._rest_xf(i).origin))
+					widest = maxf(widest, deck.shuffle_xf(i, u).origin.distance_to(cards.dealt.pile.rest(i).origin))
 			print("  %s at %.2f s for %.2f s: its cards %.1f cm from their rests at most" % [kind, float(m["t0"]),
 				float(m["dur"]), widest * 100.0])
 	# ...each thing the table moved from where it was written, how far and why (`--placed`: [method TableThings.blueprint])
@@ -1966,12 +1966,10 @@ func _said_cards() -> void:
 	print("  cards: the table's clock at %.2f" % format._now)
 	for e: Variant in format._sched:
 		var a: Dictionary = (e as Dictionary)["a"]
-		if not CardActions.REGISTRY.has(String(a.get("kind", ""))) \
-			and CardActions.source_of(String(a.get("kind", ""))).is_empty():
+		if not Moves.of("table").has(String(a.get("kind", ""))):
 			continue
 		print("  cards: %-12s at %8.2f" % [String(a["kind"]), float((e as Dictionary)["t0"])])
-	var tm: Dictionary = format._cards_beside.call(&"_times")
-	for k in (tm["draw"] as Array).size():
-		print("  cards: card %d drawn %8.2f, laid %8.2f"
-			% [k + 1, float((tm["draw"][k] as Array)[0]), float((tm["lay"][k] as Array)[0])])
+	var things := (format._cards_beside as CardsPart).dealing().things
+	for k in things.size():
+		print("  cards: card %d: %s" % [k + 1, ", ".join(things[k].events.map(func(e: Dealt.Event) -> String: return "%s %.2f" % [e.way, e.t0]))])
 

@@ -23,9 +23,23 @@ const MOVES := {
 		"grow": [1.15, 1.15], "drift": [0.8, 1.0]},
 }
 
+## One picture up now: how far in it is, how big (a share over just covering the screen) and how far it has drifted over its
+## slack.
+class Up extends RefCounted:
+	var key := ""
+	var tex: Texture2D
+	var alpha := 1.0
+	var grow := 1.0
+	var drift := Vector2.ZERO
+
+	## Whether it is drawn as [param other] is.
+	func same(other: Up) -> bool:
+		return tex == other.tex and alpha == other.alpha and grow == other.grow and drift == other.drift
+
+
 ## The plate the pictures are shown on, over the desk : each up, bottom first.
 class Plate extends Node2D:
-	var layers: Array = []          # {tex, alpha, grow, drift}
+	var layers: Array[Up] = []
 
 	func _draw() -> void:
 		var view := get_viewport_rect().size
@@ -33,15 +47,15 @@ class Plate extends Node2D:
 		if cover <= 0.0:
 			return
 		draw_rect(Rect2(Vector2.ZERO, view), Color(0.0, 0.0, 0.0, cover))
-		for l: Variant in layers:
-			var tex: Texture2D = l["tex"]
+		for l in layers:
+			var tex := l.tex
 			var ts := tex.get_size()
 			if ts.x <= 0.0 or ts.y <= 0.0:
 				continue
-			var size := ts * maxf(view.x / ts.x, view.y / ts.y) * float(l["grow"])
+			var size := ts * maxf(view.x / ts.x, view.y / ts.y) * l.grow
 			var slack := size - view
-			var at := -slack * 0.5 + slack * 0.5 * (l["drift"] as Vector2)
-			draw_texture_rect(tex, Rect2(at, size), false, Color(1.0, 1.0, 1.0, float(l["alpha"])))
+			var at := -slack * 0.5 + slack * 0.5 * l.drift
+			draw_texture_rect(tex, Rect2(at, size), false, Color(1.0, 1.0, 1.0, l.alpha))
 
 
 
@@ -64,11 +78,11 @@ void fragment() {
 
 
 
-## How much of the screen [param layers] (each with an `alpha`) cover, one over another: 0 the desk, 1 none of it.
-static func cover_of(layers: Array) -> float:
+## How much of the screen [param layers] cover, one over another: 0 the desk, 1 none of it.
+static func cover_of(layers: Array[Up]) -> float:
 	var through := 1.0
-	for l: Variant in layers:
-		through *= 1.0 - clampf(float((l as Dictionary)["alpha"]), 0.0, 1.0)
+	for l in layers:
+		through *= 1.0 - clampf(l.alpha, 0.0, 1.0)
 	return 1.0 - through
 
 

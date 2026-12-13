@@ -17,11 +17,11 @@ func _run() -> void:
 	var out := String(args[1]) if args.size() > 1 else "back_frame.png"
 	var plan: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(dir.path_join("plan.json")))
 	var look := TableLook.sanitize_look(plan.get("look", {}))
-	var face := CardFaces.Face.new()
-	face.look = look
+	var face := PrintedCard.Face.new()
+	face.printing = TableLook.printing(look)
 	face.back = true
 	face.art = ImageTexture.create_from_image(Image.load_from_file(dir.path_join("back.png")))
-	var vp := CardFaces.viewport(root, face, CardFaces.face_px(look))
+	var vp := PrintedCard.viewport(root, face, TableLook.printing(look).px)
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	for i in 4:
 		await process_frame

@@ -1,8 +1,8 @@
 # A game at the table
 
 **Status.** Built: a game master who plays live through tools that write the script and `ask` player agents, dice as real bodies
-whose numbers are honest, voices over each other, a model of the land with modeled figures and a list of cameras (`GameDiorama`,
-`Cameras`), and a game's pictures as a sticker book (`StickerBook`), in landscape or portrait, played as a television cartoon
+whose numbers are honest, voices over each other, a model of the land with modeled figures and a list of cameras (`ModeledLand`,
+`Cameras`), and a game's pictures as a sticker book (`CutoutBook`), in landscape or portrait, played as a television cartoon
 plays: a page is a scene, its talk covered by the code (`Coverage`, close on whoever speaks, two in one shot for a quick
 exchange), and each character's mouth saying the sound with the voice that is theirs (`Speech.shape`: a sheet of mouths and shut
 eyes painted on each view's head, `PoseMaker`). Every painting of the book is looked at by the art director against its painter's
@@ -80,6 +80,6 @@ waits on Karma's turnaround and a Generate.
 - The painter's likeness from pose to pose over a construction figure (`data/figures/mannequin.json`): whether it takes the
   drawing's body (a goblin's head, an ogre's shoulders) while keeping the figure's pose.
 - Whether the coverage's timings (`Coverage`) read as a cartoon's cutting on a phone, and whether the closes' sizes
-  (`StickerBook.sizes_of`) and the roll read as a director's or as noise.
+  (`Coverage.sizes`) and the roll read as a director's or as noise.
 - Whether the painter keeps a likeness across views and a walk's four drawings.
 - Not yet tried by real agents: a set dresser's game table, a fight, a game that ends.

@@ -176,8 +176,10 @@ func hand_font(f: Font) -> void:
 	_font = null
 	if _label != null:
 		_label.font = font()
+		_label.line_spacing = font().get_height(PX) * (leading() - 1.0)
 	if _type != null:
 		(_type.mesh as TextMesh).font = font()
+		(_type.mesh as TextMesh).line_spacing = font().get_height(PX) * (leading() - 1.0)
 	if _label != null or _type != null or sheet != null:
 		_lay()
 
@@ -223,8 +225,13 @@ func laid_now() -> Dictionary:
 	var tall := float(part.get("tall", 0.0)) * 0.01
 	var most := tall / capital(font()) if tall > 0.0 else INF
 	if _paged():
-		return paged(_cased(text), font(), room(), fill, most, edge)
+		return paged(_cased(text), font(), room(), fill, most, edge, leading())
 	return laid(_cased(text), font(), room(), fill, int(part.get("lines", 1)), edge, most).merged({"at": Vector2.ZERO})
+
+
+## How far a page's lines stand apart, in their font's line heights (its part's `leading`; 1 as the font is designed).
+func leading() -> float:
+	return float(part.get("leading", 1.0)) if _paged() else 1.0
 
 
 func _paged() -> bool:
@@ -300,15 +307,16 @@ static func laid(words: String, f: Font, size: Vector2, fill: float, lines: int,
 	return best
 
 
-## [param words] as they are written on a page [param size] (meters) in [param f]: from its top left, inside [param fill] of it as
-## [method laid] counts it, a pixel [param most] at the most - smaller while a line is too long for the page, to [constant WRAPS]
-## of that, then wrapped, and smaller again only where the lines overrun it. `{text, pixel, at}`: `at` their left edge and middle
-## height. Pure.
-static func paged(words: String, f: Font, size: Vector2, fill: float, most := INF, edge := 0.0) -> Dictionary:
-	var page := Vector2(size.x * fill, size.y * fill * TALL)
+## [param words] as they are written on a page [param size] (meters) in [param f]: from its top left, inside a margin even all
+## round (what [param fill] leaves of its shorter side), a pixel [param most] at the most - smaller while a line is too long for
+## the page, to [constant WRAPS] of that, then wrapped, and smaller again only where the lines overrun it, which stand [param
+## apart] line heights from each other. `{text, pixel, at}`: `at` their left edge and middle height. Pure.
+static func paged(words: String, f: Font, size: Vector2, fill: float, most := INF, edge := 0.0, apart := 1.0) -> Dictionary:
+	var page := size - Vector2.ONE * minf(size.x, size.y) * (1.0 - fill)
 	var written := words.split("\n").size()
 	var high := f.get_height(PX)
-	var pixel := minf(most, page.y / (high * float(written) + 2.0 * edge))
+	var tall_of := func(rows: int) -> float: return high * (1.0 + apart * float(rows - 1)) + 2.0 * edge
+	var pixel := minf(most, page.y / float(tall_of.call(written)))
 	var asked := pixel
 	var broken := words
 	while pixel > asked * 0.02:
@@ -318,11 +326,11 @@ static func paged(words: String, f: Font, size: Vector2, fill: float, most := IN
 		for row in rows:
 			widest = maxf(widest, f.get_string_size(row, HORIZONTAL_ALIGNMENT_LEFT, -1, PX).x)
 		var fits := (widest + 2.0 * edge) * pixel <= page.x \
-			and (high * float(rows.size()) + 2.0 * edge) * pixel <= page.y
+			and float(tall_of.call(rows.size())) * pixel <= page.y
 		if fits and (rows.size() == written or pixel <= asked * WRAPS):
 			break
 		pixel *= 0.97
-	var tall := (high * float(broken.count("\n") + 1) + 2.0 * edge) * pixel
+	var tall := float(tall_of.call(broken.count("\n") + 1)) * pixel
 	return {"text": broken, "pixel": pixel, "at": Vector2(edge * pixel - page.x * 0.5, (page.y - tall) * 0.5)}
 
 
@@ -388,6 +396,7 @@ func _make() -> void:
 		_label.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 		_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if _paged() else HORIZONTAL_ALIGNMENT_CENTER
 		_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		_label.line_spacing = font().get_height(PX) * (leading() - 1.0)
 		_label.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var ink := Color.html(String(part.get("ink", "#141414")))
 		_label.modulate = ink if foil == null else Color(ink, 0.0)
@@ -404,6 +413,7 @@ func _make() -> void:
 		tm.depth = foil_deep()
 		tm.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if _paged() else HORIZONTAL_ALIGNMENT_CENTER
 		tm.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		tm.line_spacing = font().get_height(PX) * (leading() - 1.0)
 		tm.material = foil
 		_type.mesh = tm
 		_type.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -462,7 +472,7 @@ func _wear() -> void:
 	var l := laid_now()
 	if String(l["text"]).strip_edges().is_empty() or float(l["pixel"]) <= 0.0:
 		return
-	var cut := LetterCut.of(String(l["text"]), font(), PX, CUT, _paged())
+	var cut := LetterCut.of(String(l["text"]), font(), PX, CUT, _paged(), leading())
 	var px := float(l["pixel"])
 	if _paged():
 		var by := Transform2D(0.0, (l["at"] as Vector2) / px)

@@ -24,7 +24,7 @@ class_name CardsPart
 ## stands ([method table_stood]), the pictures as they land ([method poll_pictures]), the set dresser's bursts ([method
 ## took_effects]) and each frame, before the eye, the ride, the work, the light and the air ([method pose_cards]); the air asks
 ## it what lies on the cloth ([method cover_at]) and the moments it can burst on ([method air_moments]). Every card, page and
-## packet of the deck is posed from the schedule each frame - the actions are the reading's own marks ([CardReading]), placed in
+## packet of the deck is posed from the schedule each frame - the actions are the reading's own marks ([MarkedScript]), placed in
 ## the rests the voice left for them - so a render draws exactly what the live reading drew, and a scrub lands the cards where
 ## the reading is.
 ##
@@ -85,7 +85,7 @@ func _beside(k: String) -> FormatPart:
 
 
 ## A card is 70 x 120 mm. World units are meters: the table is a table.
-const CARD := CardPositions.CARD
+const CARD := Vector2(0.07, 0.12)
 const CARD_R := 0.0045
 const CARD_T := 0.0007
 ## The deck: a mesh for each of its cards, this thick - as many as the episode's deck holds ([method
@@ -96,39 +96,15 @@ const DECK_T := 0.0004
 ## The deck of an episode that says nothing of its size (one made up, as a test's is): a tarot's.
 const DECK_FALLBACK := 78
 ## How much table a laid card leaves between itself and the deck.
-const DECK_CLEAR := CardPositions.DECK_CLEAR
-## Where a shown card and its booklet page float, in the camera's frame (meters right, up, and away). The page sits a
-## hair farther back so the card always reads as in front.
-const PRESENT_DIST := 0.23
-const PAGE := Vector2(0.088, 0.012)
+const DECK_CLEAR := 0.012
+## How tall the booklet's page beside a shown card is (meters).
 const PAGE_H := 0.126
 
-## The phases of each action, in its own seconds. They sum to [CardReading]'s rests, which is what the voice waits:
-## DRAW = 3.4, LAY = 1.7, JUMP = 5.0.
-const SQUARE := 0.45          # the deck squares before a card leaves it
-const RISE_END := 2.8         # ...and comes up to be shown
-const LAY_END := 1.7
-## A jumper flies out of a shuffle: its action opens with one more riffle, and the card springs off the top of a half
-## while the halves are falling. The riffle, the flight, the card lying there, its rise, its page.
-const JUMP_RIFFLE := 2.4
-const JUMP_FLY := Vector2(1.15, 2.25)
-const JUMP_RISE := 4.3
-## A card dealt (CardActions.DEAL): off its source and turned over, then down into its place.
-const DEAL_END := 1.9
-## A waterfall (CardActions.FAN): each card leaves a beat behind the one before (CardActions.FAN_EACH) and slides out
-## to its place, turning face up as it goes.
-const FAN_MOVE := 1.45
-## A card shown from where it lies (CardActions.SHOW): it lifts and comes up; its page opens.
-const SHOW_RISE := 1.1
-## A card turned where it lies (CardActions.TURN, FLIP): the turn's own seconds.
-const TURN_END := 0.8
-const FLIP_END_LAY := 1.1
 ## How many different cards the unseen cards of one printing are printed as ([method _unseen_fronts], [method
 ## _blank_backs]) when nobody wrote them, and the most of the deck's own cards they are printed as when the episode
 ## lists them.
 const BLANKS := 3
 const WRITTEN := 6
-const SEARCH_LOOKS := 3
 ## A spread card is a real card's thickness: the plan's chains of cards lying on cards run many deep, and every
 ## millimeter a card stands on tips the card lying across it. The cloth's top, how far over it a spread card lies, a
 ## spread card's thickness, and the hair between a card and the one under it (so two faces never fight for one depth).
@@ -138,86 +114,16 @@ const CLOTH_TOP := Tables.LAYERS_UNDER
 const JUMPER_WASH := 0.5
 const JUMPER_WASH_LEAD := 24.0
 const JUMPER_WASH_SLACK := 16.0
-## The first card's PUSH (CardActions.PUSH): the deck squares, then slides to its side this long.
-const PUSH_SLIDE := 0.85
-const TURN := Vector2(0.6, 0.95)
-const PIROUETTE_HOLD := Vector2(1.6, 4.0)
-const TWIRL := Vector2(1.5, 2.1)
-## A burst on the pirouette makes one happen: about one card in forty twirls by chance, too rare for a set dresser's
-## sparks on it. The card twirled is a held one with at least this long in the hand (seconds), seeded - the
-## longest-held when none has.
-const SPIN_ROOM := 12.0
 ## The deck put aside: when a card of the spread would lie within DECK_CROWD of the deck (meters, edge to edge), the
-## reader slides the deck further out before drawing it - in an episode that draws DECK_ASIDE or under - over ASIDE_S
-## seconds, ending as that card is taken.
+## reader slides the deck further out before drawing it ([DealtPile]) - in an episode that draws DECK_ASIDE or under.
 const DECK_CROWD := 0.07
 const DECK_ASIDE := 0.75
-const ASIDE_S := 0.45
-
-const FOIL_SHADER := """
-shader_type spatial;
-render_mode blend_mix, cull_back, diffuse_burley, specular_schlick_ggx;
-uniform sampler2D tex : source_color, filter_linear, repeat_disable;
-uniform vec4 window = vec4(0.0, 0.0, 1.0, 1.0);   // the picture's part of the face, in UV
-uniform float lo = 0.8;                            // the picture's own foil key (luminance)
-uniform float hi = 0.95;
-uniform vec3 accent = vec3(0.58, 0.36, 0.02);      // the frame's foil color, linear as tex is sampled
-uniform vec3 stock = vec3(-1.0);                   // the card's stock: a shaped window's corners are stock, never foil
-uniform float foil = 0.6;                          // how much foil the deck was printed with
-uniform float pulse = 0.5;                         // the slow breath, 0..1
-uniform float glint = -1.0;                        // the sweep's place along the diagonal
-uniform float lift = 0.14;                         // a little self-light, so the art reads
-uniform float dim = 1.0;                           // the bookend
-// THE LIGHT FROM BEHIND THE LENS on a card held up to it (SetLight.held_fill): soft and diffuse alone, so it lays no glint
-// on the gloss or the foil; it stands a little above and behind the camera (its place in the camera's space)
-instance uniform float fill = 0.0;
-const vec3 FILL_AT = vec3(0.0, 0.12, 0.35);
-void fragment() {
-	// A face is a viewport's texture and has no mip chain, so a card seen smaller than its 560 x 960
-	// (always, and more so at a grazing angle) was sampled with plain bilinear taps that skip texels:
-	// a thin line came out as two offset, half-strength copies (feedback 0012, the back's ring and
-	// keys). The pixel's footprint is averaged by hand instead: a 4 x 4 box across it.
-	vec2 ddx = dFdx(UV);
-	vec2 ddy = dFdy(UV);
-	vec4 c = vec4(0.0);
-	for (int i = 0; i < 4; i++) {
-		for (int j = 0; j < 4; j++) {
-			vec2 o = vec2(float(i), float(j)) * 0.25 - 0.375;
-			c += texture(tex, UV + ddx * o.x + ddy * o.y);
-		}
-	}
-	c *= 0.0625;
-	float lum = dot(c.rgb, vec3(0.299, 0.587, 0.114));
-	float mx = max(c.r, max(c.g, c.b));
-	float mn = min(c.r, min(c.g, c.b));
-	float sat = (mx - mn) / max(mx, 0.0001);
-	float inside = step(window.x, UV.x) * step(UV.x, window.z) * step(window.y, UV.y) * step(UV.y, window.w);
-	float key = inside * smoothstep(lo, hi, lum) * mix(0.45, 1.0, sat) * smoothstep(0.03, 0.09, distance(c.rgb, stock));
-	// the frame's own accent prints as foil too - on the FRAME only: inside the painting the same
-	// color may be the whole ground of the picture
-	key = max(key, (1.0 - inside) * (1.0 - smoothstep(0.06, 0.16, distance(c.rgb, accent))));
-	key *= foil;
-	float band = 0.0;
-	if (glint > -0.5) {
-		float d = (UV.x + UV.y) * 0.5 - glint;
-		band = exp(-d * d / 0.004);
-	}
-	ALBEDO = c.rgb * dim;
-	ROUGHNESS = mix(0.66, 0.2, key);
-	METALLIC = key * 0.6;
-	SPECULAR = mix(0.4, 0.8, key);
-	float facing = max(dot(NORMAL, normalize(FILL_AT - VERTEX)), 0.0);
-	// bright enough to cross the bloom's threshold, breathing between a glow and a blaze; a
-	// foil that only ever reached the threshold was measured to change the picture by a level or two
-	EMISSION = c.rgb * dim * (lift + fill * facing * (1.0 - key * 0.6) + key * (1.3 + 2.2 * pulse) + key * band * 5.0);
-}
-"""
 
 
+var _moves := Moves.of("table")        # what a script's marks have done with the cards, and how long each takes
 var _backs := {}                      # printing name ("" the deck's own) -> {vp, canvas, mat}: each printing's back
 var _unseen_held: Array = []          # what a search turns up ([method _unseen_all]), worked out once the backs are made
 var _printed: Array = []              # per drawn card, when its text is on its back: {vp, canvas, mat}
-var _deck_gone := 0                   # deck meshes gone from the deck (a jumper thrown out of a wash)
 var _deck: Array = []               # a MeshInstance3D per deck card (TablePlan.deck_n), bottom first
 var _rummage_card: MeshInstance3D    # a search's card where the box keeps none for it (a tin's flat deck, one pile)
 var _cards: Array = []              # one MeshInstance3D per drawn card
@@ -225,27 +131,19 @@ var _faces: Array = []              # one SubViewport per drawn card's face
 var _face_canvas: Array = []
 var _face_mats: Array = []
 var _back_vp: SubViewport
-var _back_canvas: CardFaces.Face
+var _back_canvas: PrintedCard.Face
 var _back_mat: ShaderMaterial
 var _unseen_mat: StandardMaterial3D   # a deck card's face, never shown
 var _page: MeshInstance3D
 var _page_vp: SubViewport
-var _page_canvas: CardFaces.Page
+var _page_canvas: PrintedCard.Page
 var _page_mat: StandardMaterial3D
 var _page_seen := -1
 var _card_mesh: ArrayMesh
 var _meshes := {}                   # "radius|thickness" -> a card's slab cut to it ([method _mesh_for])
 var _edge_mat: StandardMaterial3D
-var _cur_base := Vector3.ZERO       # where the deck is at the moment being posed (see _deck_at)
-var _all_events: Array = []         # every card's timeline, as [method _times] last made it ([method _rest_lift])
-var _laps: Array = []               # per card: the cards its place overlaps ([method _laps_of]), for [member _laps_for]
-var _laps_for: Array = []
-var _spin_wanted := false           # a burst marks a pirouette: one card is twirled ([method _spin_card])
-var _spin_key := ""                 # ...the schedule it was chosen on
-var _spin_k := -1                   # ...and the card
-var _tm: Times = null                 # the schedule's times as a frame reads them ([method _times_now])
 var _bv: BoxView = null               # the box as a frame reads it ([method _box_now])
-var _posed := CardPose.Posed.new()    # a card's pose, filled again for each card a frame
+var _posed := Dealt.Posed.new()       # a card's pose, filled again for each card a frame
 
 
 ## The shuffle is a part of its own ([DeckShuffle]): every move the deck makes between readings, where each card is
@@ -255,9 +153,12 @@ var _posed := CardPose.Posed.new()    # a card's pose, filled again for each car
 var _shuffles := DeckShuffle.new()
 
 
-## Where each card is at a moment of the show is a part of its own ([CardPose]): no state, read off the plan, the
-## schedule and the box; [method _pose] applies what it answers.
-var _card_poses := CardPose.new()
+## Where each card is at a moment of the show, and the deck they are drawn off ([Dealt], `data/dealt/cards.json`), dealt again when
+## the plan, the spread, the cards or their box is another ([method deal]) and its acts read again when the schedule is; [method _pose]
+## applies what it answers.
+var dealt := Dealt.of("cards")
+var _dealt_of: Array = []             # what it was dealt of ([method deal])
+var _sched_of: Array = []             # ...and the schedule its acts were read off
 
 
 ## The box the deck is kept in is a part of its own ([DeckBox]): built once per episode, holding the box, its files and
@@ -267,34 +168,7 @@ var _box_part := DeckBox.new()
 
 func _init() -> void:
 	_box_part.format = self
-	_card_poses.format = self
 	_shuffles.format = self
-
-
-## When each card is drawn and laid and the shuffle runs ([method _times]) as a frame reads it: typed, made once a schedule
-## ([method _times_now]) - `d` the same as a dictionary, for the parts handed it.
-class Times:
-	var d: Dictionary = {}
-	var sched: Array = []                 # what it was made of: the schedule, the cards and the plan
-	var cards: Array = []
-	var n := 0
-	var plan: TablePlan = null
-	var shuffle := INF
-	var opening := INF
-	var end := INF
-	var events: Array = []
-	var has_first := false
-	var first_t0 := 0.0
-	var first_s := 0.0
-	var first_kind := ""
-	var aside_taken := NAN                # when the card that puts the deck aside is taken ([member TablePlan.aside_card])
-	var draw_t0 := PackedFloat64Array()
-	var from_top := PackedByteArray()     # each card: whether it comes off the deck's top ([method _from_top])
-	var leaves := PackedFloat64Array()    # ...when it leaves the deck ([method _leaves])
-	var upside := PackedByteArray()       # ...and whether it waits upside down ([method _upside])
-	var rummage_t0 := PackedFloat64Array()
-	var rummage_off := PackedFloat64Array()
-	var rummage_s := PackedFloat64Array()
 
 
 ## The deck's box as it stood ([member DeckBox.stood]) as a frame reads it: typed, made again when the box stands anew.
@@ -346,14 +220,15 @@ func mount(_st: SubViewport) -> void:
 ## What the cards stand in the world (its root is the `world` part's, the table's things the `table`'s): the card's slab, the
 ## deck's back, a search's card and the booklet's page.
 func _build_world() -> void:
-	_card_mesh = _make_card_mesh(CARD, CARD_T, CARD_R)
+	_card_mesh = RoundedSlab.mesh(CARD, CARD_T, CARD_R)
 	_edge_mat = StandardMaterial3D.new()
 	_edge_mat.albedo_color = Color(0.9, 0.88, 0.82)
 	_edge_mat.roughness = 0.8
-	_back_canvas = CardFaces.Face.new()
+	_back_canvas = PrintedCard.Face.new()
 	_back_canvas.back = true
-	_back_vp = CardFaces.viewport(self, _back_canvas, CardFaces.FACE_PX)
-	_back_mat = _foil_material(_back_vp.get_texture())
+	_back_canvas.printing = TableLook.printing({})
+	_back_vp = PrintedCard.viewport(self, _back_canvas, _back_canvas.printing.px)
+	_back_mat = FoilPrint.material(_back_vp.get_texture())
 	_back_mat.set_shader_parameter("lift", 0.06)
 	_unseen_mat = StandardMaterial3D.new()
 	_unseen_mat.albedo_color = Color(0.92, 0.9, 0.85)
@@ -362,11 +237,13 @@ func _build_world() -> void:
 	_root3.add_child(_rummage_card)
 
 	_page = MeshInstance3D.new()
+	var page_px := _back_canvas.printing.page_px()
 	var pq := QuadMesh.new()
-	pq.size = Vector2(PAGE_H * CardFaces.PAGE_ASPECT, PAGE_H)
+	pq.size = Vector2(PAGE_H * page_px.x / page_px.y, PAGE_H)
 	_page.mesh = pq
-	_page_canvas = CardFaces.Page.new()
-	_page_vp = CardFaces.viewport(self, _page_canvas, CardFaces.PAGE_PX)
+	_page_canvas = PrintedCard.Page.new()
+	_page_canvas.printing = _back_canvas.printing
+	_page_vp = PrintedCard.viewport(self, _page_canvas, Vector2i(page_px))
 	_page_mat = StandardMaterial3D.new()
 	_page_mat.albedo_texture = _page_vp.get_texture()
 	_page_mat.emission_enabled = true
@@ -378,61 +255,6 @@ func _build_world() -> void:
 	_page.visible = false
 	_root3.add_child(_page)
 
-
-## A card: a thin slab with rounded corners - surface 0 the face (on -Y), 1 the back (on +Y), 2
-## the edge. Width along X, height along Z with the card's TOP at -Z, so a card lying face down
-## with its top away from the reader turns face up the right way round when flipped about its
-## long side (see [method _face_up]).
-static func _make_card_mesh(size: Vector2, t: float, r: float) -> ArrayMesh:
-	var outline := PackedVector2Array()
-	var seg := 6
-	var hw := size.x * 0.5 - r
-	var hd := size.y * 0.5 - r
-	var centers := [Vector2(hw, hd), Vector2(-hw, hd), Vector2(-hw, -hd), Vector2(hw, -hd)]
-	for c in 4:
-		for i in seg + 1:
-			var a := (float(c) + float(i) / float(seg)) * PI * 0.5
-			outline.append(centers[c] + Vector2(cos(a), sin(a)) * r)
-	var mesh := ArrayMesh.new()
-	var n := outline.size()
-	for side: Variant in [-1.0, 1.0]:
-		var st := SurfaceTool.new()
-		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		var y: float = side * t * 0.5
-		for i in n:
-			var a := outline[i]
-			var b := outline[(i + 1) % n]
-			var tri := [Vector2.ZERO, a, b] if side > 0.0 else [Vector2.ZERO, b, a]
-			for p: Variant in tri:
-				var v := p as Vector2
-				st.set_normal(Vector3(0.0, side, 0.0))
-				# the face is seen from below until the card is turned: its U runs the other way
-				var u := (0.5 + v.x / size.x) if side > 0.0 else (0.5 - v.x / size.x)
-				st.set_uv(Vector2(u, 0.5 + v.y / size.y))
-				st.add_vertex(Vector3(v.x, y, v.y))
-		st.commit(mesh)
-	var rim := SurfaceTool.new()
-	rim.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in n:
-		var a := outline[i]
-		var b := outline[(i + 1) % n]
-		var na := Vector3(a.x, 0.0, a.y).normalized()
-		var nb := Vector3(b.x, 0.0, b.y).normalized()
-		for v: Variant in [[a, t * 0.5, na], [b, -t * 0.5, nb], [b, t * 0.5, nb],
-				[a, t * 0.5, na], [a, -t * 0.5, na], [b, -t * 0.5, nb]]:
-			rim.set_normal(v[2])
-			rim.add_vertex(Vector3((v[0] as Vector2).x, v[1], (v[0] as Vector2).y))
-	rim.commit(mesh)
-	return mesh
-
-
-func _foil_material(tex: Texture2D) -> ShaderMaterial:
-	var sh := Shader.new()
-	sh.code = FOIL_SHADER
-	var m := ShaderMaterial.new()
-	m.shader = sh
-	m.set_shader_parameter("tex", tex)
-	return m
 
 # --- what the table tells it ------------------------------------------------------------------
 
@@ -448,7 +270,6 @@ func took_parts() -> void:
 ## card with its face and its back, every printing's back, the deck as many as it holds, a search's card and the booklet's page -
 ## each face drawn once.
 func make_cards() -> void:
-	_cur_base = _plan.mid
 	# The cards
 	for c: Variant in _cards:
 		(c as Node).queue_free()
@@ -464,18 +285,18 @@ func make_cards() -> void:
 	var cards: Array = _plan.pay.get("cards", [])
 	_build_backs(cards)
 	for i in cards.size():
-		var canvas := CardFaces.Face.new()
+		var canvas := PrintedCard.Face.new()
 		# Each card in its own printing: a box may mix sets, each with its own front and back
-		canvas.look = TableLook.look_of(_plan.look, cards[i])
+		canvas.printing = TableLook.printing(TableLook.look_of(_plan.look, cards[i]))
 		canvas.card = cards[i]
 		canvas.details = String(_plan.staging["text"]) == "front"
 		canvas.seed = _plan.seed_value
-		var vp := CardFaces.viewport(self, canvas, CardFaces.face_px(canvas.look))
-		var mat := _foil_material(vp.get_texture())
-		mat.set_shader_parameter("window", _face_window(canvas))
-		_foil_stock(mat, canvas.look)
+		var vp := PrintedCard.viewport(self, canvas, canvas.printing.px)
+		var mat := FoilPrint.material(vp.get_texture())
+		FoilPrint.windowed(mat, canvas.clear_window(), canvas.printing.px)
+		_foil_stock(mat, canvas.printing.look)
 		var m := MeshInstance3D.new()
-		m.mesh = _mesh_for(canvas.look)
+		m.mesh = _mesh_for(canvas.printing.look)
 		m.set_surface_override_material(0, mat)
 		m.set_surface_override_material(1, _back_of(i, cards[i]))
 		m.set_surface_override_material(2, _edge_mat)
@@ -485,8 +306,8 @@ func make_cards() -> void:
 		_faces.append(vp)
 		_face_canvas.append(canvas)
 		_face_mats.append(mat)
-	_back_canvas.look = _plan.look
-	_back_vp.size = CardFaces.face_px(_plan.look)
+	_back_canvas.printing = TableLook.printing(_plan.look)
+	_back_vp.size = _back_canvas.printing.px
 	_back_canvas.seed = _plan.seed_value
 	_foil_stock(_back_mat, _plan.look)
 	# The deck's cards, as many as it holds
@@ -506,21 +327,20 @@ func make_cards() -> void:
 	_rummage_card.mesh = _mesh_for(_plan.look)
 	_show_searched(0)
 	_rummage_card.set_surface_override_material(2, _edge_mat)
-	_back_mat.set_shader_parameter("window", Vector4(0.0, 0.0, 1.0, 1.0))
 	_edge_mat.albedo_color = Colors.color(String((_plan.look.get("frame", {}) as Dictionary).get("stock",
 		"#efe6d2"))).darkened(0.08)
-	_page_canvas.look = _plan.look
+	_page_canvas.printing = TableLook.printing(_plan.look)
 	_page_canvas.seed = _plan.seed_value
 	_page_seen = -1
 	for vp: Variant in _faces:
-		CardFaces.redraw(vp)
-	CardFaces.redraw(_back_vp)
+		PrintedCard.redraw(vp)
+	PrintedCard.redraw(_back_vp)
 	for pb: Variant in _printed:
-		CardFaces.redraw((pb as Dictionary)["vp"])
+		PrintedCard.redraw((pb as Dictionary)["vp"])
 	for key: Variant in _backs:
 		for side: Variant in ["blank", "fronts"]:
 			for unseen: Variant in (_backs[key] as Dictionary).get(side, []) as Array:
-				CardFaces.redraw((unseen as Dictionary)["vp"])
+				PrintedCard.redraw((unseen as Dictionary)["vp"])
 
 
 ## The box the cards are kept in, stood first among the table's things ([DeckBox], [method TablePart._stand_deck]), on the
@@ -533,6 +353,7 @@ func stand_box(things: Array, built: Array) -> Dictionary:
 ## The table stood again ([method TablePart._stand_table]): the shuffle's chain made again round what stands ([method
 ## _plan_moves]).
 func table_stood() -> void:
+	deal()
 	_plan_moves()
 
 
@@ -549,12 +370,12 @@ func files() -> PackedStringArray:
 
 
 ## The set dresser's bursts and what the wind carries ([method TablePart._build_air]): a burst on the pirouette has a card twirled
-## ([method _spin_card]).
+## ([method Dealt.twirled]).
 func took_effects(fx: Array) -> void:
-	_spin_wanted = fx.any(func(e: Variant) -> bool:
+	dealt.twirls = fx.any(func(e: Variant) -> bool:
 		return e is Dictionary and String((e as Dictionary).get("kind", "")) == "burst" \
 			and String((e as Dictionary).get("on", "")) == "pirouette")
-	_spin_key = ""
+	_sched_of = []
 
 
 ## What of the cards' the air goes round ([method TablePart._air_stage]): their box, where it stood.
@@ -599,15 +420,14 @@ func _build_backs(cards: Array) -> void:
 	for name: Variant in _printings(cards):
 		if String(name).is_empty() or _backs.has(name):
 			continue
-		var canvas := CardFaces.Face.new()
+		var canvas := PrintedCard.Face.new()
 		canvas.back = true
-		canvas.look = TableLook.look_of(_plan.look, {"series": name})
+		canvas.printing = TableLook.printing(TableLook.look_of(_plan.look, {"series": name}))
 		canvas.seed = _plan.seed_value
-		var vp := CardFaces.viewport(self, canvas, CardFaces.face_px(canvas.look))
-		var mat := _foil_material(vp.get_texture())
+		var vp := PrintedCard.viewport(self, canvas, canvas.printing.px)
+		var mat := FoilPrint.material(vp.get_texture())
 		mat.set_shader_parameter("lift", 0.06)
-		mat.set_shader_parameter("window", Vector4(0.0, 0.0, 1.0, 1.0))
-		_foil_stock(mat, canvas.look)
+		_foil_stock(mat, canvas.printing.look)
 		_backs[name] = {"vp": vp, "canvas": canvas, "mat": mat, "blank": _blank_backs(String(name)),
 			"fronts": _unseen_fronts(String(name), cards)}
 	_unseen_held = []
@@ -617,7 +437,7 @@ func _build_backs(cards: Array) -> void:
 ## printed on their backs: printed as a drawn card's own back is ([method _back_of]). They are the deck's own cards
 ## where the plan lists them - the ones the draw left in the box, their name, group and meaning set as a drawn card's
 ## are ([method _left_in]; up to [constant WRITTEN] of them) - and otherwise [constant BLANKS] backs of type nobody
-## wrote ([member CardFaces.Face.anonymous]), so one box never holds two kinds of card. None otherwise: the shared back
+## wrote ([member PrintedCard.Face.anonymous]), so one box never holds two kinds of card. None otherwise: the shared back
 ## is the right one.
 func _blank_backs(name: String) -> Array:
 	var out: Array = []
@@ -625,17 +445,16 @@ func _blank_backs(name: String) -> Array:
 		return out
 	var left := _left_in(name)
 	for v in left.size() if not left.is_empty() else BLANKS:
-		var canvas := CardFaces.Face.new()
+		var canvas := PrintedCard.Face.new()
 		canvas.back = true
 		canvas.printed = true
 		canvas.anonymous = left.is_empty()
-		canvas.look = TableLook.look_of(_plan.look, {"series": name}) if not name.is_empty() else _plan.look
+		canvas.printing = TableLook.printing(TableLook.look_of(_plan.look, {"series": name}) if not name.is_empty() else _plan.look)
 		canvas.card = left[v] if not left.is_empty() else {"key": "unseen %d" % v}
 		canvas.seed = _plan.seed_value
-		var vp := CardFaces.viewport(self, canvas, CardFaces.face_px(canvas.look))
-		var mat := _foil_material(vp.get_texture())
+		var vp := PrintedCard.viewport(self, canvas, canvas.printing.px)
+		var mat := FoilPrint.material(vp.get_texture())
 		mat.set_shader_parameter("lift", 0.5)
-		mat.set_shader_parameter("window", Vector4(0.0, 0.0, 1.0, 1.0))
 		out.append({"vp": vp, "canvas": canvas, "mat": mat})
 	return out
 
@@ -644,7 +463,7 @@ func _blank_backs(name: String) -> Array:
 ## at in a search shows, and every card standing in the file. Each is one of the deck's own cards the draw left in
 ## ([method _left_in]; up to [constant WRITTEN]), printed as a drawn card's front is - its frame, its ornament, its
 ## name, its details under the picture when the text is on the front - with a stand-in painting in its window: a part of
-## a drawn card's ([method CardFaces.stand_in]; `from`, one of this printing's among [param cards] when it has any), put
+## a drawn card's ([method PrintedCard.stand_in]; `from`, one of this printing's among [param cards] when it has any), put
 ## in as that painting lands ([method _poll_pictures]). No card is painted to be glanced at in its box. Where the
 ## episode lists no card left in, [constant BLANKS] fronts with no name. A search shows fronts: nobody looks for a card
 ## by its back.
@@ -660,25 +479,25 @@ func _unseen_fronts(name: String, cards: Array) -> Array:
 	if own.is_empty():
 		own = range(cards.size())
 	for v in left.size() if not left.is_empty() else BLANKS:
-		var canvas := CardFaces.Face.new()
-		canvas.look = TableLook.look_of(_plan.look, {"series": name}) if not name.is_empty() else _plan.look
+		var canvas := PrintedCard.Face.new()
+		canvas.printing = TableLook.printing(TableLook.look_of(_plan.look, {"series": name}) if not name.is_empty() else _plan.look)
 		canvas.anonymous = left.is_empty()
 		canvas.card = left[v] if not left.is_empty() else {"key": "unseen %d" % v}
 		canvas.details = String(_plan.staging["text"]) == "front"
 		canvas.seed = _plan.seed_value
 		var pick := hash([_plan.seed_value, name, String(canvas.card.get("key", "")), "stand-in"])
-		canvas.part = CardFaces.stand_in(canvas.look.get("palette", []) if canvas.look.get("palette") is Array else [], pick)
-		var vp := CardFaces.viewport(self, canvas, CardFaces.face_px(canvas.look))
-		var mat := _foil_material(vp.get_texture())
-		mat.set_shader_parameter("window", _face_window(canvas))
-		_foil_stock(mat, canvas.look)
+		canvas.part = canvas.printing.stand_in(pick)
+		var vp := PrintedCard.viewport(self, canvas, canvas.printing.px)
+		var mat := FoilPrint.material(vp.get_texture())
+		FoilPrint.windowed(mat, canvas.clear_window(), canvas.printing.px)
+		_foil_stock(mat, canvas.printing.look)
 		out.append({"vp": vp, "canvas": canvas, "mat": mat, "from": int(own[absi(pick) % own.size()]) if not own.is_empty()
 			else -1})
 	return out
 
 
 ## The deck's cards of printing [param name] that the draw left in the box, as a card's faces set one ([class
-## CardFaces.Face]: its name and numeral, its group as its one fact, its meaning as its text) - at most [constant
+## PrintedCard.Face]: its name and numeral, its group as its one fact, its meaning as its text) - at most [constant
 ## WRITTEN], picked on the seed. They are the plan's deck less the drawn cards when the producer chose it, and
 ## otherwise what the draw says it left of the show's own (`left`, [method TableProducer._make_draw]). Empty when the
 ## episode lists neither.
@@ -771,45 +590,34 @@ func _back_of(i: int, card: Dictionary) -> Material:
 	var name := TableLook.series_of(_plan.look, card)
 	if String(_plan.staging["text"]) != "back":
 		return (_backs.get(name, _backs[""]) as Dictionary)["mat"]
-	var canvas := CardFaces.Face.new()
+	var canvas := PrintedCard.Face.new()
 	canvas.back = true
 	canvas.printed = true
-	canvas.look = TableLook.look_of(_plan.look, card)
+	canvas.printing = TableLook.printing(TableLook.look_of(_plan.look, card))
 	canvas.card = card
 	canvas.seed = _plan.seed_value
-	var vp := CardFaces.viewport(self, canvas, CardFaces.face_px(canvas.look))
-	var mat := _foil_material(vp.get_texture())
+	var vp := PrintedCard.viewport(self, canvas, canvas.printing.px)
+	var mat := FoilPrint.material(vp.get_texture())
 	# Printed details must read even when the box shades a card held over it.
 	mat.set_shader_parameter("lift", 0.5)
-	mat.set_shader_parameter("window", Vector4(0.0, 0.0, 1.0, 1.0))
 	while _printed.size() <= i:
 		_printed.append({})
 	_printed[i] = {"vp": vp, "canvas": canvas, "mat": mat, "series": name}
 	return mat
 
 
-## The part of a face that is the painting with no type over it, in UV - foil is keyed inside it (the
-## frame's foil is keyed by its color instead; [method CardFaces.Face.bare]).
-func _face_window(face: CardFaces.Face) -> Vector4:
-	var sz := Vector2(CardFaces.face_px(face.look))
-	var w := face.bare()
-	return Vector4(w.position.x / sz.x, w.position.y / sz.y, w.end.x / sz.x, w.end.y / sz.y)
-
-
-## The card's stock, for the foil to leave alone where a shaped window's corners show it. Linear, as the face's texture
-## is sampled: in sRGB a pale stock is missed and an oval's corners blaze white as foil.
+## The foil of a card printed in [param look]: its stock left alone where a shaped window's corners show it.
 static func _foil_stock(mat: ShaderMaterial, look: Dictionary) -> void:
-	var f: Dictionary = look.get("frame", {}) if look.get("frame") is Dictionary else {}
-	var c := Colors.color(String(f.get("stock", "#efe6d2"))).srgb_to_linear()
-	mat.set_shader_parameter("stock", Vector3(c.r, c.g, c.b))
+	FoilPrint.stocked(mat, Colors.color(String(_frame(look).get("stock", "#efe6d2"))))
 
 
-## The frame's accent, for the foil to find on the frame's lines. Linear too: in sRGB a line's own color misses it and the
-## half-blended texels of its edge hit it, leaving a bright, stair-stepped foil fringe (tests/legacy/bespoke/card_foil_check.gd).
+## ...and its frame's lines printed in it.
 static func _foil_accent(mat: ShaderMaterial, look: Dictionary) -> void:
-	var f: Dictionary = look.get("frame", {}) if look.get("frame") is Dictionary else {}
-	var c := Colors.color(String(f.get("accent", "#c9a227"))).srgb_to_linear()
-	mat.set_shader_parameter("accent", Vector3(c.r, c.g, c.b))
+	FoilPrint.accented(mat, Colors.color(String(_frame(look).get("accent", "#c9a227"))))
+
+
+static func _frame(look: Dictionary) -> Dictionary:
+	return look.get("frame", {}) if look.get("frame") is Dictionary else {}
 
 
 ## The card's slab for [param look], cut to its corners ([method TableLook.corner_radius]) - one mesh per
@@ -819,7 +627,7 @@ func _mesh_for(look: Dictionary, t := CARD_T) -> ArrayMesh:
 	var r := minf(TableLook.corner_radius(look), size.x * 0.12)
 	var key := "%.5f|%.5f|%.5f|%.5f" % [size.x, size.y, r, t]
 	if not _meshes.has(key):
-		_meshes[key] = _make_card_mesh(size, t, r)
+		_meshes[key] = RoundedSlab.mesh(size, t, r)
 	return _meshes[key]
 
 ## The cards' pictures that have landed since last looked, in the episode's folder [param dir] ([method TablePart._poll_pictures])
@@ -829,13 +637,12 @@ func _mesh_for(look: Dictionary, t := CARD_T) -> ArrayMesh:
 func poll_pictures(dir: String, force := false) -> void:
 	for i in _cards.size():
 		var tex := _picture(dir.path_join("card_%d.png" % (i + 1)), force)
-		if tex != null and (_face_canvas[i] as CardFaces.Face).art != tex:
-			(_face_canvas[i] as CardFaces.Face).art = tex
+		if tex != null and (_face_canvas[i] as PrintedCard.Face).art != tex:
+			(_face_canvas[i] as PrintedCard.Face).art = tex
 			var key: Vector2 = _key_of(dir.path_join("card_%d.png" % (i + 1)))
 			var mat: ShaderMaterial = _face_mats[i]
-			mat.set_shader_parameter("lo", key.x)
-			mat.set_shader_parameter("hi", key.y)
-			CardFaces.redraw(_faces[i])
+			FoilPrint.keyed(mat, key)
+			PrintedCard.redraw(_faces[i])
 		_foil_accent(_face_mats[i], _plan.look)
 		(_face_mats[i] as ShaderMaterial).set_shader_parameter("foil", _plan.foil)
 	# Each printing's back (`back.png` the deck's own, `back_<printing>.png` the others'), and every back printed with a
@@ -847,106 +654,169 @@ func poll_pictures(dir: String, force := false) -> void:
 			back = _picture(dir.path_join("back.png"), force)
 		var bk: Dictionary = _backs[name]
 		var pkey: Vector2 = _key_of(dir.path_join(file))
-		if back != null and (bk["canvas"] as CardFaces.Face).art != back:
-			(bk["canvas"] as CardFaces.Face).art = back
-			(bk["mat"] as ShaderMaterial).set_shader_parameter("lo", pkey.x)
-			(bk["mat"] as ShaderMaterial).set_shader_parameter("hi", pkey.y)
-			CardFaces.redraw(bk["vp"])
+		if back != null and (bk["canvas"] as PrintedCard.Face).art != back:
+			(bk["canvas"] as PrintedCard.Face).art = back
+			FoilPrint.keyed(bk["mat"], pkey)
+			PrintedCard.redraw(bk["vp"])
 		_foil_accent(bk["mat"], _plan.look)
 		(bk["mat"] as ShaderMaterial).set_shader_parameter("foil", _plan.foil * 0.8)
 		for blank: Variant in bk.get("blank", []) as Array:
-			if back != null and ((blank as Dictionary)["canvas"] as CardFaces.Face).art != back:
-				((blank as Dictionary)["canvas"] as CardFaces.Face).art = back
-				CardFaces.redraw((blank as Dictionary)["vp"])
+			if back != null and ((blank as Dictionary)["canvas"] as PrintedCard.Face).art != back:
+				((blank as Dictionary)["canvas"] as PrintedCard.Face).art = back
+				PrintedCard.redraw((blank as Dictionary)["vp"])
 			((blank as Dictionary)["mat"] as ShaderMaterial).set_shader_parameter("foil", _plan.foil * 0.25)
 		# The fronts of the cards nobody drew: a part of a drawn card's painting, once that one has landed
 		for front: Variant in bk.get("fronts", []) as Array:
 			var from := int((front as Dictionary).get("from", -1))
-			var fc: CardFaces.Face = (front as Dictionary)["canvas"]
+			var fc: PrintedCard.Face = (front as Dictionary)["canvas"]
 			var fmat: ShaderMaterial = (front as Dictionary)["mat"]
-			var art: Texture2D = (_face_canvas[from] as CardFaces.Face).art if from >= 0 and from < _face_canvas.size() else null
+			var art: Texture2D = (_face_canvas[from] as PrintedCard.Face).art if from >= 0 and from < _face_canvas.size() else null
 			if art != null and fc.art != art:
 				fc.art = art
 				var fkey: Vector2 = _key_of(dir.path_join("card_%d.png" % (from + 1)))
-				fmat.set_shader_parameter("lo", fkey.x)
-				fmat.set_shader_parameter("hi", fkey.y)
-				CardFaces.redraw((front as Dictionary)["vp"])
-			_foil_accent(fmat, fc.look)
+				FoilPrint.keyed(fmat, fkey)
+				PrintedCard.redraw((front as Dictionary)["vp"])
+			_foil_accent(fmat, fc.printing.look)
 			fmat.set_shader_parameter("foil", _plan.foil)
 		for pb: Variant in _printed:
 			if String((pb as Dictionary).get("series", "")) != String(name):
 				continue
-			if back != null and ((pb as Dictionary)["canvas"] as CardFaces.Face).art != back:
-				((pb as Dictionary)["canvas"] as CardFaces.Face).art = back
-				CardFaces.redraw((pb as Dictionary)["vp"])
+			if back != null and ((pb as Dictionary)["canvas"] as PrintedCard.Face).art != back:
+				((pb as Dictionary)["canvas"] as PrintedCard.Face).art = back
+				PrintedCard.redraw((pb as Dictionary)["vp"])
 			# a printed back is read, not shone: its foil kept low
 			((pb as Dictionary)["mat"] as ShaderMaterial).set_shader_parameter("foil", _plan.foil * 0.25)
 
 
-# --- the spread ------------------------------------------------------------------------------------
+# --- where they are dealt ------------------------------------------------------------------------------
 
-## Where each card goes down is data ([CardPositions]): a position given by the plan or a dealer, or the seeded preset
-## - a row, an arc, two rows, a pyramid - laid within reach of the camera, in its frame and clear of the deck.
+## [member dealt] as a frame reads it: dealt again where what it is dealt of is another, its acts read again where the schedule is.
+func dealing() -> Dealt:
+	if _dealt_of.size() != 5 or not is_same(_dealt_of[0], _plan) or not is_same(_dealt_of[1], _plan.slots) or not is_same(_dealt_of[2], _cards) \
+			or _dealt_of[3] != _cards.size() or not is_same(_dealt_of[4], _box_part.stood):
+		deal()
+	if not is_same(_sched_of, _sched):
+		dealt.read(_sched, _plan.cards_from)
+		_sched_of = _sched
+	return dealt
 
 
-## Card [param i]'s pose lying in the spread, the way it came out of the deck - face up, unless the
-## position it was given lies it face down - turned [param quarter] quarter turns sideways since (tapped,
-## [constant CardPositions.SIDEWAYS] each) and turned over when [param over].
-func _slot_xf(i: int, quarter := 0, over := false) -> Transform3D:
+## The cards dealt into their places, as the plan has them: each where it lies in the spread, the way it came out of the deck - or where it
+## waits in its box and goes back - and the deck they come off.
+func deal() -> void:
+	_dealt_of = [_plan, _plan.slots, _cards, _cards.size(), _box_part.stood]
+	_sched_of = []
+	dealt.eye = _plan.cam_base
+	dealt.seed = _plan.seed_value
+	dealt.alone = _plan.alone
+	dealt.reads = String(_plan.staging["text"]) == "back"
+	dealt.thick = CARD_T
+	dealt.size = TableLook.card_size(_plan.look)
+	dealt.keep = _plan.kept()
+	var lays := LaidFlat.of("table")
+	dealt.within = lays.top.grow(-lays.hem)
+	dealt.out = _box_part.out
+	dealt.rides = _riffled
+	dealt.lands = _plan.jump_land
+	var pile := dealt.pile
+	pile.count = _plan.deck_n
+	pile.thick = DECK_T
+	pile.off_true = _plan.slot_jit
+	pile.middle = _plan.mid
+	pile.side = _plan.deck_base
+	pile.far = _plan.deck_far
+	pile.aside_for = _plan.aside_card
+	pile.base = _plan.mid
 	var cards: Array = _plan.pay.get("cards", [])
-	if _box_part.filed_on_edge() and i < cards.size() and cards[i] is Dictionary:
-		var p: Dictionary = (cards[i] as Dictionary).get("position", {}) \
-			if (cards[i] as Dictionary).get("position") is Dictionary else {}
-		if String(p.get("destination", "")) == "box" and i < (_box_part.stood["at_k"] as Array).size():
-			var placed: Transform3D = (_box_part.stood["at_k"] as Array)[i]
-			if _box_part.stood.has("return_at"):
-				# on the pile the returns go to, each on the last, set down a little off true
-				var before := 0
-				for j in i:
-					if cards[j] is Dictionary and (cards[j] as Dictionary).get("position") is Dictionary \
-							and String(((cards[j] as Dictionary)["position"] as Dictionary).get("destination", "")) == "box":
-						before += 1
-				placed.origin = (_box_part.stood["return_at"] as Vector3) + Vector3(0.0, float(before) * CARD_T * 1.1, 0.0)
-				placed.basis = Basis(Vector3.UP, float(_box_part.stood.get("return_turn", 0.0))
-					+ (float(hash([_plan.seed_value, i, "put back"]) % 1000) / 1000.0 - 0.5) * 0.14)
-			elif _box_part.contents() != "file":
-				var inner: AABB = _box_part.stood["inner"]
-				placed.origin.y = minf(inner.end.y - CARD_T, placed.origin.y + CARD_T * 2.0)
-			if _righted(i) and not _box_part.stood.has("return_at"):
-				# it waited there upside down (DeckBox._waits) and goes back the way the hand turned it
-				placed.basis = placed.basis * Basis(Vector3.UP, PI)
-			return placed
-	var s: Dictionary = _plan.slots[i] if i < _plan.slots.size() else {"pos": Vector3.ZERO, "yaw": 0.0}
-	var hand: Vector3 = _plan.lay_jit[i] if i < _plan.lay_jit.size() else Vector3.ZERO
-	var yaw := float(s["yaw"]) + hand.z + (PI if _reversed(i) else 0.0) + CardPositions.SIDEWAYS * float(quarter)
-	var down := String(s.get("face", "up")) == "down"
-	var face := _face_up() if down == over else Basis.IDENTITY
-	return Transform3D(Basis(Vector3.UP, yaw) * face,
-		s["pos"] as Vector3 + Vector3(hand.x, CARD_T * 0.5, hand.y))
+	var things: Array[Dealt.Thing] = []
+	for i in _cards.size():
+		var card: Dictionary = cards[i]
+		var th := Dealt.Thing.new()
+		if i < _plan.slots.size():
+			var slot: Dictionary = _plan.slots[i]
+			th.pos = slot["pos"]
+			th.yaw = float(slot["yaw"])
+			th.down = String(slot.get("face", "up")) == "down"
+		th.hand = _plan.lay_jit[i] if i < _plan.lay_jit.size() else Vector3.ZERO
+		th.sideways = LaidFlat.lies_sideways(TableLook.place_of(card))
+		th.reversed = bool(card.get("reversed", false))
+		th.righted = bool(card.get("righted", false))
+		th.kept = _box_part.filed_on_edge() and i < (_box_part.stood["at_k"] as Array).size()
+		if th.kept:
+			th.kept_at = (_box_part.stood["at_k"] as Array)[i]
+			th.back = _box_part.put_back(i)
+			th.back_at = _box_part.back_at(i) if th.back else th.kept_at
+		things.append(th)
+	dealt.things = things
+	dealt.placed(CARD)
 
 
-func _reversed(i: int) -> bool:
-	var cards: Array = _plan.pay.get("cards", [])
-	return i < cards.size() and bool((cards[i] as Dictionary).get("reversed", false))
+## The slot a jumper rides ([member Dealt.rides]) [param v] seconds into the riffle it springs out of: the top of the half that lets go
+## last ([method DeckShuffle.riffle_top]), so it moves with the half and is never fallen on.
+func _riffled(v: float) -> Transform3D:
+	var seed := _jumper_riffle()
+	var secs := mixed_secs()
+	return _shuffles.riffle(_shuffles.riffle_top(seed, secs), v, secs, seed)
 
 
-## Whether card [param i] came out upside down and is turned the right way up once it is pulled
-## ([constant TableLook.REVERSALS] "righted", [method CardPose.righting]): it lies and is read the
-## right way up.
-func _righted(i: int) -> bool:
-	var cards: Array = _plan.pay.get("cards", [])
-	return i < cards.size() and bool((cards[i] as Dictionary).get("righted", false))
+func _jumper_riffle() -> int:
+	return hash([_plan.seed_value, "jumper-riffle"])
 
 
-## Whether card [param i] waits in its source upside down - on the deck, in the box, riding a riffle:
-## read reversed, or righted once it is pulled.
-func _upside(i: int) -> bool:
-	return _reversed(i) or _righted(i)
+## How long the riffle a jumper springs out of is (its action's own seconds).
+func mixed_secs() -> float:
+	return float(dealt.row["flown"]["mixed"])
 
 
-## A card turned face up about its long side.
-static func _face_up() -> Basis:
-	return Basis(Vector3(0, 0, 1), PI)
+## Deck slot [param i] in a jumper's riffle at [param v] (its action's seconds) - eased in over the first moments from [param was],
+## wherever the shuffle left that slot.
+func _jump_riffle(i: int, v: float, was: Transform3D) -> Transform3D:
+	var eased := float(dealt.row["flown"]["eased"])
+	var xf := _shuffles.riffle(i, v, mixed_secs(), _jumper_riffle())
+	return was.interpolate_with(xf, smoothstep(0.0, 1.0, v / eased)) if v < eased else xf
+
+
+## The shuffle's start, for what reads the wash a jumper comes out of: one that began in the replayed past of a mid-way start is under way
+## now, not a hundred thousand seconds in (the chain of moves is only made so far).
+func _shuffled_from(d: Dealt) -> float:
+	return maxf(d.mixes, minf(0.0, _now))
+
+
+## The deck as it is at [param t]: where it stands, and one short once a wash has thrown a jumper out of it ([param wj]).
+func _deck_stands(t: float, d: Dealt, wj: DeckShuffle.WashJump) -> void:
+	d.pile.base = _deck_at(t, d)
+	d.pile.gone = 1 if wj != null and t >= wj.end else 0
+
+
+func _deck_at(t: float, d: Dealt) -> Vector3:
+	if _plan.cards_from != "box":
+		return d.pile_at(t)
+	# In the box: a tin's deck lies flat on its floor (a box's cards are filed, the deck unseen)
+	var bv := _box_now()
+	if bv.empty:
+		return _plan.deck_base
+	var inner := bv.inner if bv.has_inner else AABB(_plan.deck_base, Vector3.ZERO)
+	return Vector3(inner.get_center().x, inner.position.y, inner.get_center().z)
+
+
+## The wash the first card is thrown out of, told to the cards ([member Dealt.thrown]), or null.
+func _thrown_from(d: Dealt) -> DeckShuffle.WashJump:
+	var wj := _shuffles.wash_jump_of(_shuffled_from(d))
+	if wj == null:
+		d.thrown = null
+		return null
+	if d.thrown == null or not is_equal_approx(d.thrown.leaves, wj.eject) or d.thrown.slot != wj.card:
+		d.thrown = Dealt.Thrown.new()
+	d.thrown.slot = wj.card
+	d.thrown.leaves = wj.eject
+	d.thrown.lands = wj.land
+	d.thrown.gathered = wj.end
+	d.thrown.pose = _washed.bind(wj)
+	return wj
+
+
+func _washed(t: float, wj: DeckShuffle.WashJump) -> Transform3D:
+	return _shuffles.wash(wj.card, t - wj.base, wj.m)
 
 # --- the air ---------------------------------------------------------------------------------------------
 
@@ -955,29 +825,27 @@ static func _face_up() -> Basis:
 ## lie uncovered. A card held up, or still in the
 ## deck, covers nothing; a deck being shuffled or washed spreads wider than it lies.
 func cover_at(p: Vector2, t: float, r: float) -> float:
-	var tm := _times()
-	var wj := _shuffles.wash_jump(maxf(float(tm["shuffle"]), minf(0.0, _now)))
-	var keep := _cur_base
-	var keep_gone := _deck_gone
-	_cur_base = _deck_at(t, tm, wj)
-	_deck_gone = 1 if not wj.is_empty() and t >= float(wj["end"]) else 0
+	var d := dealing()
+	var wj := _thrown_from(d)
+	var keep := d.pile.base
+	var keep_gone := d.pile.gone
+	_deck_stands(t, d, wj)
 	var top := -INF
 	if _plan.cards_from == "deck":
 		var loose := 0.0
-		if t >= float(tm["shuffle"]) and t < float(tm["end"]) + SQUARE:
+		if t >= d.mixes and t < _first_at(d) + finds():
 			loose = 0.1
-		if not wj.is_empty() and t >= float(wj["base"]) and t < float(wj["end"]):
+		if wj != null and t >= wj.base and t < wj.end:
 			loose = 0.12
-		if _under_card(_rest_xf(_plan.deck_n - 1), p, r + loose):
-			top = _cur_base.y + float(_plan.deck_n - _deck_gone - _taken_by(t)) * DECK_T
-	var events: Array = tm["events"]
+		if _under_card(d.pile.rest(_plan.deck_n - 1), p, r + loose):
+			top = d.pile.base.y + float(d.pile.slot_after(d.taken_by(t)) + 1) * DECK_T
+	var at := Dealt.Posed.new()
 	for k in _cards.size():
-		var pose := _card_poses.card_pose(k, t, events[k], wj)
-		var xf: Transform3D = pose["xf"]
-		if bool(pose["visible"]) and not bool(pose["up"]) and xf.origin.y < _cur_base.y + DECK_UP_AIR and _under_card(xf, p, r):
-			top = maxf(top, xf.origin.y + CARD_T)
-	_cur_base = keep
-	_deck_gone = keep_gone
+		d.pose(at, k, t)
+		if at.visible and not at.up and at.xf.origin.y < d.pile.base.y + DECK_UP_AIR and _under_card(at.xf, p, r):
+			top = maxf(top, at.xf.origin.y + CARD_T)
+	d.pile.base = keep
+	d.pile.gone = keep_gone
 	return top
 
 
@@ -992,91 +860,74 @@ static func _under_card(xf: Transform3D, p: Vector2, r: float) -> bool:
 
 
 ## The moments the air can mark, from the schedule ([method TablePart._tick_air]): `{name: [{t, dur, path, from, card}]}` (see
-## [constant TableLook.MOMENTS]) - each with the time it starts, how long it lasts, the card it is on (-1 for none), and where its
+## [member NamedPlaces.moments]) - each with the time it starts, how long it lasts, the card it is on (-1 for none), and where its
 ## emitter is through it (`path`, `[[t, Transform3D], ...]`). A card's moment is timed by when the card really gets there - faces
 ## the viewer, lands, is down for the close - and its path is the card as the table draws it over the whole window its particles
 ## are born in ([method _card_path]), never a pose it has yet to reach. A moment the voice has not reached yet is not here.
 func air_moments() -> Dictionary:
 	var out := {}
-	for m: Variant in TableLook.MOMENTS:
+	for m: Variant in TableLook.places().moments:
 		out[m] = []
-	var tm := _times()
-	if float(tm["shuffle"]) < INF:
-		var ts := float(tm["shuffle"])
-		(out["shuffle"] as Array).append({"t": ts, "dur": 0.5, "from": "point", "card": -1,
-			"path": [[ts, Transform3D(Basis.IDENTITY, _plan.mid + Vector3(0.0, DECK_T * _plan.deck_n, 0.0))]]})
-	var all_events: Array = tm["events"]
-	var wj0 := _shuffles.wash_jump(maxf(float(tm["shuffle"]), minf(0.0, _now)))
+	var d := dealing()
+	var wj := _thrown_from(d)
+	if d.mixes < INF:
+		(out["shuffle"] as Array).append({"t": d.mixes, "dur": 0.5, "from": "point", "card": -1,
+			"path": [[d.mixes, Transform3D(Basis.IDENTITY, _plan.mid + Vector3(0.0, DECK_T * _plan.deck_n, 0.0))]]})
 	# The close waits for the last card down: the spread's mark lays a card still held up, and a turn under way finishes
-	var tc := float(tm["spread"])
-	var down := tc
+	var down := d.ends
 	for k in _cards.size():
-		var ev: Array = all_events[k]
+		var ev := d.things[k].events
 		for i in ev.size():
-			var e: Dictionary = ev[i]
-			var td := float(e["t0"])
-			if td == INF:
+			var e := ev[i]
+			if e.t0 == INF:
 				continue
-			var s := maxf(float(e["s"]), 0.05)
-			var off := float(e["off"])
-			var kind := String(e["k"])
-			var how := String(e.get("how", ""))
-			var tl := float((ev[i + 1] as Dictionary)["t0"]) if i + 1 < ev.size() and String((ev[i + 1] as Dictionary)["k"]) \
-				== "lay" else INF
-			var up_at := INF
-			if kind == "arrive" and how in ["draw", "jumper"]:
-				up_at = td + (off + (JUMP_RISE if how == "jumper" else RISE_END)) * s
-			elif kind == "show":
-				up_at = td + (off + SHOW_RISE) * s
-			if how == "jumper":
+			if e.way == "flown":
 				# Along its flight, from springing off the riffle - or being thrown out of the wash - to landing
-				var t0 := td + (off + JUMP_FLY.x) * s
-				var t1 := td + (off + JUMP_FLY.y) * s
-				if k == 0 and not wj0.is_empty():
-					t0 = float(wj0["eject"])
-					t1 = float(wj0["land"])
-				(out["jumper"] as Array).append({"t": t0, "dur": t1 - t0, "from": "card", "card": k,
-					"path": _card_path(k, t0, t1 - t0, tm, wj0)})
-			if up_at < INF:
-				(out["reveal"] as Array).append({"t": up_at, "dur": 0.3, "from": "card", "card": k,
-					"path": _card_path(k, up_at, 0.3, tm, wj0)})
-				for l: Variant in _card_poses.looks(k, up_at, tl):
-					var look: Dictionary = (l as Dictionary)["look"]
-					if float(look["twirl"]) <= 0.0:
-						continue
-					# Through the twirl, the card's edges spinning with it
-					var a0 := float((l as Dictionary)["at"]) + float(look["turn"]) + float(look["hold"])
-					var dur := float(look["twirl"])
-					(out["pirouette"] as Array).append({"t": a0, "dur": dur, "from": "card", "card": k,
-						"path": _card_path(k, a0, dur, tm, wj0)})
+				var fly: Array = d.row["flown"]["fly"]
+				var t0 := e.at(float(fly[0]))
+				var t1 := e.at(float(fly[1]))
+				if k == 0 and wj != null:
+					t0 = wj.eject
+					t1 = wj.land
+				_moment(out, "jumper", k, t0, t1 - t0, d, wj)
+			var up := d.up_at(e)
+			if up < INF:
+				_moment(out, "reveal", k, up, 0.3, d, wj)
+				for look in d.looks(k, up, d.until(k, i)):
+					if look.twirl > 0.0:
+						# Through the twirl, the card's edges spinning with it
+						_moment(out, "pirouette", k, look.at + look.turn + look.hold, look.twirl, d, wj)
 			# Where it lands: laid from the hand, dealt, or swept out
-			var land := INF
-			match kind:
-				"lay":
-					land = td + LAY_END * s
-				"arrive":
-					if how == "deal":
-						land = td + (off + DEAL_END) * s
-					elif how == "fan":
-						land = td + (off + CardActions.FAN_EACH * float(e.get("i", 0)) + FAN_MOVE) * s
-			if land < INF:
-				(out["lay"] as Array).append({"t": land, "dur": 0.2, "from": "card", "card": k,
-					"path": _card_path(k, land, 0.2, tm, wj0)})
-			var still := land
-			if kind == "turn":
-				still = td + (off + (FLIP_END_LAY if how == "flip" else TURN_END)) * s
-			if td <= tc and still < INF:
+			var still := d.down_at(e)
+			if still < INF:
+				_moment(out, "lay", k, still, 0.2, d, wj)
+			elif e.turns():
+				still = d.turned_at(e)
+			if e.t0 <= d.ends and still < INF:
 				down = maxf(down, still)
-	if tc < INF:
+	if d.ends < INF:
 		for k in _cards.size():
-			(out["close"] as Array).append({"t": down, "dur": 0.8, "from": "card", "card": k,
-				"path": _card_path(k, down, 0.8, tm, wj0)})
+			_moment(out, "close", k, down, 0.8, d, wj)
 	# The wash's cards on the cloth, for what lies there to be shoved by ([method Drifts.laid]); not a moment a burst
-	# can be on, so not one of [constant TableLook.MOMENTS]
-	var ts_wash := maxf(float(tm["shuffle"]), minf(0.0, _now))
-	out["sweep"] = _shuffles.sweeps(ts_wash, float(tm["end"]), func(t: float) -> Vector3: return _deck_at(t, tm, wj0),
-		str(tm["first"]))
+	# can be on, so not one of [member NamedPlaces.moments]
+	out["sweep"] = _shuffles.sweeps(_shuffled_from(d), _first_at(d), _deck_at.bind(d),
+		"%s|%s|%s" % [_first_at(d), d.flown_pace(), wj.end if wj != null else 0.0])
 	return out
+
+
+## When the first card is taken: INF where none is yet.
+static func _first_at(d: Dealt) -> float:
+	return d.first.t0 if d.first != null else INF
+
+
+## How long the deck squares before a card leaves it (seconds).
+func finds() -> float:
+	return float(dealt.row["drawn"]["finds"])
+
+
+## Moment [param of] on card [param k], from [param t0] through [param dur] seconds, its path the card as it is drawn ([method _card_path]).
+func _moment(out: Dictionary, of: String, k: int, t0: float, dur: float, d: Dealt, wj: DeckShuffle.WashJump) -> void:
+	(out[of] as Array).append({"t": t0, "dur": dur, "from": "card", "card": k, "path": _card_path(k, t0, dur, d, wj)})
 
 
 ## How often a burst's emitter is sampled along its card's path (seconds): a frame's time at 30 - a twirl turns well
@@ -1084,24 +935,25 @@ func air_moments() -> Dictionary:
 const AIR_STEP := 1.0 / 30.0
 
 ## Card [param k] as the table draws it from [param t0] through [param dur] seconds - or through the window a moment's
-## particles are born in ([constant Effects.BIRTH]) when that is longer: its pose ([method CardPose.card_pose])
-## with the deck where [method _pose] has it, every [constant AIR_STEP]. What a burst on it rides: `[[t, Transform3D],
-## ...]`.
-func _card_path(k: int, t0: float, dur: float, tm: Dictionary, wj: Dictionary) -> Array:
-	var keep := _cur_base
-	var keep_gone := _deck_gone
+## particles are born in ([constant Effects.BIRTH]) when that is longer ([method Dealt.pose], with the deck where [method _pose] has it),
+## every [constant AIR_STEP]. What a burst on it rides: `[[t, Transform3D], ...]`.
+func _card_path(k: int, t0: float, dur: float, d: Dealt, wj: DeckShuffle.WashJump) -> Array:
+	var keep := d.pile.base
+	var keep_gone := d.pile.gone
 	var span := maxf(dur, Effects.BIRTH)
 	var n := maxi(ceili(span / AIR_STEP), 1)
-	var ev: Array = (tm["events"] as Array)[k]
+	var at := Dealt.Posed.new()
 	var path: Array = []
 	for j in n + 1:
 		var t := t0 + span * float(j) / float(n)
-		_cur_base = _deck_at(t, tm, wj)
-		_deck_gone = 1 if not wj.is_empty() and t >= float(wj["end"]) else 0
-		path.append([t, _card_poses.card_pose(k, t, ev, wj)["xf"]])
-	_cur_base = keep
-	_deck_gone = keep_gone
+		_deck_stands(t, d, wj)
+		d.pose(at, k, t)
+		path.append([t, at.xf])
+	d.pile.base = keep
+	d.pile.gone = keep_gone
 	return path
+
+
 # --- the schedule ----------------------------------------------------------------------------------------
 
 ## The shuffle's chain, made now rather than a frame at a time while it plays - and after the things on the table
@@ -1112,55 +964,6 @@ func _plan_moves() -> void:
 	_shuffles.plan_moves(_plan.seed_value)
 
 
-## [method _times] as a frame reads it ([Times]), made again when the schedule, the cards or the plan is another.
-func _times_now() -> Times:
-	if _tm == null or not is_same(_tm.sched, _sched) or not is_same(_tm.cards, _cards) or _tm.n != _cards.size() \
-			or not is_same(_tm.plan, _plan):
-		_tm = _times_of(_times())
-		_tm.sched = _sched
-		_tm.cards = _cards
-		_tm.n = _cards.size()
-		_tm.plan = _plan
-	return _tm
-
-
-## The times [param tm] ([method _times]) typed ([Times]), for the cards and the plan there are now.
-func _times_of(tm: Dictionary) -> Times:
-	var out := Times.new()
-	out.d = tm
-	out.shuffle = float(tm["shuffle"])
-	out.opening = float(tm["opening"])
-	out.end = float(tm["end"])
-	out.events = tm["events"]
-	var first: Array = tm["first"]
-	out.has_first = not first.is_empty()
-	if out.has_first:
-		out.first_t0 = float(first[0])
-		out.first_s = float(first[1])
-		out.first_kind = String(first[2])
-	var draws: Array = tm["draw"]
-	for k in draws.size():
-		out.draw_t0.append(float((draws[k] as Array)[0]))
-	if _plan.aside_card >= 0 and _plan.aside_card < draws.size():
-		var d: Array = draws[_plan.aside_card]
-		out.aside_taken = float(d[0]) + float(d[3]) * float(d[1])
-	for ev: Variant in out.events:
-		out.from_top.append(1 if _from_top_of(ev) else 0)
-		out.leaves.append(_leaves_of(ev))
-	for k in _cards.size():
-		out.upside.append(1 if _upside(k) else 0)
-	for e: Dictionary in tm["rummages"]:
-		out.rummage_t0.append(float(e["t0"]))
-		out.rummage_off.append(float(e["off"]))
-		out.rummage_s.append(float(e["s"]))
-	return out
-
-
-## The times [param tm] typed: the frame's own when they are those ([method _times_now]), else made.
-func _times_for(tm: Dictionary) -> Times:
-	return _tm if _tm != null and is_same(_tm.d, tm) else _times_of(tm)
-
-
 ## The deck's box as a frame reads it ([BoxView]), made again when it stands anew.
 func _box_now() -> BoxView:
 	if _bv == null or not is_same(_bv.stood, _box_part.stood):
@@ -1168,121 +971,14 @@ func _box_now() -> BoxView:
 	return _bv
 
 
-## When each card is drawn and laid, and when the shuffle starts and stops, from the placed schedule: `{shuffle,
-## opening, end, draw: [t0, s, kind, lead], lay: [t0, s], spread, first, events}` - a time of INF is one the voice has
-## not reached yet. `opening` is when the reading opens, whatever its source - the deck's shuffle or the box's opening:
-## the intro's end, where the name goes and the focus pulls. `events` is each card's timeline, in order: `{k: arrive
-## (how: draw, jumper, deal, fan - `i` its place in the waterfall), show, lay, turn (how: tap, untap, flip), t0, s,
-## off}` - `off` the seconds (at speed 1) its own phases wait for what goes first: the card up before it laid, or the
-## deck pushed aside.
-func _times() -> Dictionary:
-	var n := _cards.size()
-	var draw: Array = []
-	var lay: Array = []
-	var events: Array = []
-	var rummages: Array = []
-	for i in n:
-		draw.append([INF, 1.0, "draw", 0.0])
-		lay.append([INF, 1.0])
-		events.append([])
-	var shuffle := INF
-	var opening := INF
-	var first := INF
-	var spread := INF
-	var up := -1
-	var moved := false
-	var pushes := bool((CardActions.SOURCES.get(_plan.cards_from, CardActions.SOURCES["deck"]) as Dictionary)["pushes"])
-	var first_act: Array = []
-	for e: Variant in _sched:
-		var a: Dictionary = e["a"]
-		var t0 := float(e["t0"])
-		var s := float(e["s"])
-		var kind := String(a["kind"])
-		if not CardActions.source_of(kind).is_empty():
-			opening = minf(opening, t0)
-			if kind == "shuffle":
-				shuffle = t0
-			continue
-		var showing := up >= 0
-		if showing and bool((CardActions.REGISTRY.get(kind, {}) as Dictionary).get("lays", false)):
-			lay[up] = [t0, s]
-			(events[up] as Array).append({"k": "lay", "t0": t0, "s": s, "off": 0.0})
-			up = -1
-		var takes := CardActions.takes_from_source(kind)
-		var off := CardActions.lead_of(kind, takes and not moved, showing, pushes)
-		if takes and first_act.is_empty():
-			first_act = [t0, s, kind]
-			first = t0
-		var k := int(a.get("card", 0)) - 1
-		var last := maxi(int(a.get("last", k + 1)) - 1, k)
-		match kind:
-			"rummage":
-				rummages.append({"t0": t0, "s": s, "off": off})
-			"draw", "jumper", "deal":
-				if k >= 0 and k < n:
-					draw[k] = [t0, s, kind, off]
-					(events[k] as Array).append({"k": "arrive", "how": kind, "t0": t0, "s": s, "off": off})
-					if CardActions.shows(kind):
-						up = k
-			"fan":
-				for j in range(maxi(k, 0), mini(last + 1, n)):
-					draw[j] = [t0, s, kind, off]
-					(events[j] as Array).append({"k": "arrive", "how": "fan", "i": j - k, "t0": t0, "s": s, "off": off})
-			"show":
-				if k >= 0 and k < n:
-					(events[k] as Array).append({"k": "show", "t0": t0, "s": s, "off": off})
-					up = k
-			"tap", "untap", "flip":
-				if k >= 0 and k < n:
-					(events[k] as Array).append({"k": "turn", "how": kind, "t0": t0, "s": s, "off": off})
-			_:
-				if CardActions.ends(kind):
-					spread = t0
-		moved = moved or takes
-	_all_events = events
-	return {"shuffle": shuffle, "opening": opening, "end": first, "draw": draw, "lay": lay, "spread": spread,
-		"first": first_act, "events": events, "rummages": rummages}
-
-
-## Where the deck is at [param t]: in the middle while it is shuffled, then pushed to its side as the first card comes -
-## squared first (SQUARE), then slid (PUSH_SLIDE), a hair off the cloth. A jumper flies out of a riffle in the middle,
-## and the deck goes once that riffle is done - or, out of a wash ([param wj], [method DeckShuffle.wash_jump]), once
-## the wash is gathered.
-func _deck_at(t: float, tm: Dictionary, wj := {}) -> Vector3:
-	return _deck_at_in(t, _times_for(tm), float(wj["end"]) if not wj.is_empty() else NAN, _box_now())
-
-
-## [method _deck_at] of the times [param tm], [param wj_end] when the wash the jumper comes out of ends (NAN for none) and the box
-## [param bv].
-func _deck_at_in(t: float, tm: Times, wj_end: float, bv: BoxView) -> Vector3:
-	if _plan.cards_from == "box":
-		# In the box: a tin's deck lies flat on its floor (a box's cards are filed, the deck unseen)
-		var inner: AABB = bv.inner if bv.has_inner else AABB(_plan.deck_base, Vector3.ZERO)
-		return Vector3(inner.get_center().x, inner.position.y, inner.get_center().z) if not bv.empty else _plan.deck_base
-	if not tm.has_first:
-		return _plan.mid
-	var s := maxf(tm.first_s, 0.05)
-	var go := SQUARE if tm.first_kind != "jumper" else JUMP_RIFFLE
-	if not is_nan(wj_end):
-		go = (wj_end - tm.first_t0) / s
-	var u := clampf(((t - tm.first_t0) / s - go) / PUSH_SLIDE, 0.0, 1.0)
-	if u >= 1.0 and _plan.aside_card >= 0:
-		# Put aside before the card that would crowd it is taken ([method TablePlan.put_aside])
-		var taken := tm.aside_taken
-		var v := clampf((t - (taken - ASIDE_S)) / ASIDE_S, 0.0, 1.0)
-		return _plan.deck_base.lerp(_plan.deck_far, smoothstep(0.0, 1.0, v)) + Vector3(0.0, sin(PI * v) * 0.003, 0.0)
-	return _plan.mid.lerp(_plan.deck_base, smoothstep(0.0, 1.0, u)) + Vector3(0.0, sin(PI * u) * 0.004, 0.0)
-
-
 # --- posing everything --------------------------------------------------------------------------------------
 
 ## A lidded shoebox arrives from the side and settles at the center, broad side across the table. It stays there while
 ## the lid is lifted and set beside it. The contents are built at that settled position and travel with it. Scrubbing
 ## uses the same poses.
-func _pose_box(t: float, tm: Times, bv: BoxView) -> void:
+func _pose_box(t: float, open_at: float, bv: BoxView) -> void:
 	if not bv.has_lid:
 		return
-	var open_at := tm.opening
 	var u := maxf(t - open_at, 0.0) if open_at < INF else 0.0
 	var rest := bv.rest
 	var side := signf(_plan.deck_base.x)
@@ -1317,16 +1013,12 @@ func _pose_box(t: float, tm: Times, bv: BoxView) -> void:
 	lid_shade.modulate.a = 0.6 * away
 
 
-## A search looks at a few of the box's own cards, one after another, each in its place (`_box["search"]`, [method
-## _build_file] and [method _pile_places]), and at their fronts: a card on edge, standing face to the reader, is drawn up
-## out of the file along its own plane, [constant SEARCH_RISE] of its height, its face leaned back to the eye about the
-## file's top, and let back down ([constant SEARCH_LOOKS] of them); a card lying face down on a pile is lifted clear of
-## the rim, turned over to be seen, turned back and laid down ([constant SEARCH_LOOKS_LYING], a turn over taking the
-## longer). The card is the box's own, kept in that place ([method _keep_searched]), so nothing appears or changes as a
-## look begins; only a box with no place to spare (a tin's flat deck, one pile) is given a card for the length of the
+## A search looks at a few of the box's own cards, one after another, each in its place and at its front ([method
+## DrawnOut.looked_at]). The card is the box's own, kept in that place ([method DeckBox._keep_searched]), so nothing appears or
+## changes as a look begins; only a box with no place to spare (a tin's flat deck, one pile) is given a card for the length of the
 ## look ([method _show_searched]). None becomes an episode draw, and none shows a painting of its own ([method
 ## _unseen_fronts]).
-func _pose_rummage(t: float, tm: Times, bv: BoxView) -> void:
+func _pose_rummage(t: float, d: Dealt, bv: BoxView) -> void:
 	_rummage_card.visible = false
 	_box_part.looking = null
 	if _plan.cards_from != "box" or bv.empty:
@@ -1336,12 +1028,12 @@ func _pose_rummage(t: float, tm: Times, bv: BoxView) -> void:
 	var seats := bv.search
 	for i in _box_part.searched.size():
 		(_box_part.searched[i] as MeshInstance3D).transform = move * (seats[i] as Transform3D)
-	for n in tm.rummage_t0.size():
-		var start := tm.rummage_t0[n] + tm.rummage_off[n] * tm.rummage_s[n]
-		var span := CardActions.RUMMAGE * tm.rummage_s[n]
+	for n in d.searches.size():
+		var start := d.searches[n].at(0.0)
+		var span := d.search_secs() * d.searches[n].s
 		if t < start or t >= start + span:
 			continue
-		var looks := _card_poses.search_looks()
+		var looks := _box_part.out.looks()
 		var beat := fmod((t - start) / span * float(looks), 1.0)
 		var which := n * looks + int(floor((t - start) / span * float(looks)))
 		if not _box_part.searched.is_empty():
@@ -1352,7 +1044,7 @@ func _pose_rummage(t: float, tm: Times, bv: BoxView) -> void:
 			_show_searched(which)
 			_rummage_card.visible = true
 		if _box_part.looking != null:
-			_box_part.looking.transform = move * _card_poses.searched_xf(which, beat)
+			_box_part.looking.transform = move * _box_part.out.looked_at(which, beat, _plan.cam_base, _cam.fov)
 		return
 
 
@@ -1367,55 +1059,54 @@ func _show_searched(which: int) -> void:
 
 
 func _pose(t: float) -> void:
-	var tm := _times_now()
+	var d := dealing()
 	var bv := _box_now()
-	_pose_box(t, tm, bv)
-	_pose_rummage(t, tm, bv)
-	# a shuffle that began in the replayed past of a mid-way start is under way now, not a hundred thousand seconds in
-	# (the chain of moves is only made so far)
-	var ts := maxf(tm.shuffle, minf(0.0, _now))
-	var te := tm.end
+	_pose_box(t, d.opening, bv)
+	_pose_rummage(t, d, bv)
+	var ts := _shuffled_from(d)
+	var te := _first_at(d)
 	# a jumper's own riffle, on the jumper's clock (its action's scale) - or the wash it comes out of
-	var jump_s := maxf(tm.first_s, 0.05) if tm.has_first and tm.first_kind == "jumper" else 0.0
+	var jump_s := d.flown_pace()
 	_shuffles.fit_room(ts, te, jump_s)
-	var wj := _shuffles.wash_jump_of(ts)
+	var wj := _thrown_from(d)
 	var wjd: Dictionary = wj.d if wj != null else {}
-	_cur_base = _deck_at_in(t, tm, wj.end if wj != null else NAN, bv)
+	_deck_stands(t, d, wj)
+	var pile := d.pile
+	var squares := finds()
 	# The jumper's card is not in the deck once a wash throws it: its mesh is hidden while the wash runs on, and the
 	# deck is one mesh short after (identical meshes: the top one goes)
 	var gone := -1
 	if wj != null and t >= wj.eject:
 		gone = wj.card if t < wj.end else _plan.deck_n - 1
-	_deck_gone = 1 if wj != null and t >= wj.end else 0
 	# The deck: shuffling from the shuffle mark until the first card leaves it, squared after - or, when the first card
 	# is a jumper, riffled once more first: the card flies out of that riffle; or the wash under way runs on and throws
 	# it. The deck's cards lie the way they lie ([method DeckShuffle.deck_turns]): each carries its own way through the
 	# shuffle, and the one that ends on top is the way the next card drawn comes up
 	var chained := _plan.cards_from == "deck" and ts < INF
-	var turns := _shuffles.deck_turns(t, ts, te, tm.d, wjd, jump_s) if chained else PackedFloat32Array()
+	var turns := _shuffles.deck_turns(t, ts, te, wjd, jump_s) if chained else PackedFloat32Array()
 	var settled := wj.end if wj != null else te
 	# a move the first card cuts off is finished, not undone ([method DeckShuffle.finish_xf])
 	var cut := _shuffles.cut_off(ts, te) if chained and wj == null and jump_s == 0.0 else {}
 	if not cut.is_empty():
-		settled += SQUARE
-	var top_slot := _plan.deck_n - 1 - _deck_gone - _taken_by_in(tm, t)
+		settled += squares
+	var top_slot := pile.slot_after(d.taken_by(t))
 	for i in _plan.deck_n:
-		var xf := _rest_xf(i)
+		var xf := pile.rest(i)
 		if t >= ts:
 			if t < te:
 				xf = _shuffles.shuffle_xf(i, t - ts)
 			elif wj != null and t < wj.end:
 				xf = _shuffles.wash(i, t - wj.base, wj.m)
-			elif jump_s > 0.0 and wj == null and te < INF and t < te + JUMP_RIFFLE * jump_s:
-				xf = _card_poses.jump_riffle(i, (t - te) / jump_s, _shuffles.shuffle_xf(i, te - ts))
-			elif t < te + SQUARE and te < INF and jump_s == 0.0:
+			elif jump_s > 0.0 and wj == null and te < INF and t < te + mixed_secs() * jump_s:
+				xf = _jump_riffle(i, (t - te) / jump_s, _shuffles.shuffle_xf(i, te - ts))
+			elif t < te + squares and te < INF and jump_s == 0.0:
 				xf = _shuffles.finish_xf(i, t, ts, te, cut) if not cut.is_empty() \
-					else _shuffles.shuffle_xf(i, te - ts).interpolate_with(_rest_xf(i), smoothstep(0.0, 1.0, (t - te) / SQUARE))
+					else _shuffles.shuffle_xf(i, te - ts).interpolate_with(pile.rest(i), smoothstep(0.0, 1.0, (t - te) / squares))
 		# The top of the stack is the next card the viewer will see. Once the shuffle is over, give its
 		# back that card's orientation before it is uncovered; the draw mesh takes its place at t0.
 		var spin := turns[i] if chained else 0.0
 		if _plan.cards_from == "deck" and i == top_slot and (not chained or t >= settled):
-			spin = PI if _top_deck_reversed_in(t, tm) else 0.0
+			spin = PI if d.next_upside(t) else 0.0
 		if spin != 0.0:
 			xf.basis = xf.basis * Basis(Vector3.UP, spin)
 		var dm: MeshInstance3D = _deck[i]
@@ -1425,26 +1116,25 @@ func _pose(t: float) -> void:
 	# The cards, each from its own timeline
 	var showing := -1
 	var page_in := 0.0
-	var all_events := tm.events
 	var glint_t := t
 	var pose := _posed
 	for k in _cards.size():
 		var m: MeshInstance3D = _cards[k]
-		_card_poses.card_pose_in(pose, k, t, all_events[k], wjd)
+		d.pose(pose, k, t)
 		m.visible = pose.visible
 		if not m.visible:
 			continue
 		m.transform = pose.xf
-		if bv.has_lid and tm.opening < INF and t < tm.opening + 2.7:
+		if bv.has_lid and d.opening < INF and t < d.opening + 2.7:
 			m.transform = bv.node.transform * bv.rest.affine_inverse() * m.transform
 		# near the lens, its face is given what it lacks of the table's light, from behind the camera
 		var fill := snappedf(_light_part.held_fill(m.transform), 0.001)
 		if not is_equal_approx(fill, float(m.get_meta("fill", 0.0))):
 			m.set_meta("fill", fill)
 			m.set_instance_shader_parameter("fill", fill)
-		if pose.page > 0.0:
+		if pose.beside > 0.0:
 			showing = k
-			page_in = pose.page
+			page_in = pose.beside
 		if not pose.up:
 			continue
 		# The foil breathes while a card is held up, and now and then a glint crosses it
@@ -1460,152 +1150,6 @@ func _pose(t: float) -> void:
 	_back_mat.set_shader_parameter("pulse", 0.5 + 0.5 * sin(t * TAU / 7.0))
 
 
-## The card waiting on top of the deck: the next to be taken off it ([method _leaves]) - a jumper until its action
-## begins - so the deck's top card is turned the way the card it is comes up ([method _upside]), and the back exposed
-## when it is taken already lies the way of the card after it.
-func _top_deck_reversed(t: float, tm: Dictionary) -> bool:
-	return _top_deck_reversed_in(t, _times_for(tm))
-
-
-## [method _top_deck_reversed] of the times [param tm].
-func _top_deck_reversed_in(t: float, tm: Times) -> bool:
-	for k in mini(tm.draw_t0.size(), _cards.size()):
-		if t < (tm.leaves[k] if tm.from_top[k] == 1 else tm.draw_t0[k]):
-			return tm.upside[k] == 1
-	return not _cards.is_empty() and tm.upside[_cards.size() - 1] == 1
-
-
-## The cards whose places on the cloth card [param k]'s overlaps ([method CardPositions.overlaps]) -
-## none in a spread laid side by side, and nothing more is asked of it then. Made once per spread.
-func _laps_of(k: int) -> Array:
-	if not is_same(_laps_for, _plan.slots) or _laps.size() != _plan.slots.size():
-		_laps_for = _plan.slots
-		_laps = []
-		var cards: Array = _plan.pay.get("cards", [])
-		var lies: Array = []
-		for i in _plan.slots.size():
-			var p: Dictionary = (cards[i] as Dictionary).get("position", {}) \
-				if i < cards.size() and cards[i] is Dictionary and (cards[i] as Dictionary).get("position") is Dictionary else {}
-			# a card put back in its box is not on the cloth
-			var boxed := _box_part.filed_on_edge() and String(p.get("destination", "")) == "box"
-			var hand: Vector3 = _plan.lay_jit[i] if i < _plan.lay_jit.size() else Vector3.ZERO
-			lies.append({} if boxed else {"pos": (_plan.slots[i]["pos"] as Vector3) + Vector3(hand.x, 0.0, hand.y),
-				"yaw": float(_plan.slots[i]["yaw"]) + hand.z})
-			_laps.append([])
-		for i in lies.size():
-			for j in range(i + 1, lies.size()):
-				if not (lies[i] as Dictionary).is_empty() and not (lies[j] as Dictionary).is_empty() \
-						and CardPositions.overlaps(lies[i], lies[j]):
-					(_laps[i] as Array).append(j)
-					(_laps[j] as Array).append(i)
-	return _laps[k] if k < _laps.size() else []
-
-
-## Deck slot [param i] at rest - the squared deck, a hair off true per slot.
-func _rest_xf(i: int) -> Transform3D:
-	var j: Vector3 = _plan.slot_jit[i] if i < _plan.slot_jit.size() else Vector3.ZERO
-	return Transform3D(Basis(Vector3.UP, j.z), _cur_base + Vector3(j.x, (float(i) + 0.5) * DECK_T, j.y))
-
-
-## Drawn card [param k] lying on top of the deck, face down (the way it will come up): the deck's own top
-## card as the hand takes it ([method _taken_by]) - in its slot, turned as it lies, a card's thickness
-## from the slot under it. A jumper, which flies out of the deck rather than off its top, rides on it.
-func _deck_top_xf(k: int) -> Transform3D:
-	var slot := _plan.deck_n - 1 - _deck_gone - _taken_before(k) + (0 if _from_top(k) else 1)
-	var j: Vector3 = _plan.slot_jit[slot] if slot >= 0 and slot < _plan.slot_jit.size() else Vector3.ZERO
-	return Transform3D(Basis(Vector3.UP, j.z + (PI if _upside(k) else 0.0)),
-		_cur_base + Vector3(j.x, float(slot) * DECK_T + CARD_T * 0.5, j.y))
-
-
-## Whether card [param k] comes off the deck's top (a jumper flies out of it). A drawn, dealt or swept card is the
-## deck's own top card until the hand takes it, and the deck is a card shorter from then, so none appears on the top
-## while the last packet of a shuffle is still coming down through where it lies.
-func _from_top(k: int) -> bool:
-	return k < _all_events.size() and _from_top_of(_all_events[k])
-
-
-## [method _from_top] of a card whose timeline is [param ev].
-static func _from_top_of(ev: Array) -> bool:
-	for e: Variant in ev:
-		if String((e as Dictionary)["k"]) == "arrive":
-			return String((e as Dictionary)["how"]) in ["draw", "deal", "fan"]
-	return false
-
-
-## When card [param k] leaves the deck: the start of its draw or deal, or its turn in a waterfall - the
-## moment it first moves ([method CardPose.card_pose]) - or INF before it is scheduled.
-func _leaves(k: int) -> float:
-	return _leaves_of(_all_events[k]) if k < _all_events.size() else INF
-
-
-## [method _leaves] of a card whose timeline is [param ev].
-static func _leaves_of(ev: Array) -> float:
-	for d: Dictionary in ev:
-		if String(d["k"]) == "arrive":
-			var each := CardActions.FAN_EACH * float(d.get("i", 0)) if String(d["how"]) == "fan" else 0.0
-			return float(d["t0"]) + (float(d["off"]) + each) * maxf(float(d["s"]), 0.05)
-	return INF
-
-
-## How many cards have been taken off the deck's top by [param t].
-func _taken_by(t: float) -> int:
-	var n := 0
-	for k in mini(_cards.size(), _all_events.size()):
-		if _from_top(k) and _leaves(k) <= t:
-			n += 1
-	return n
-
-
-## [method _taken_by] of the times [param tm].
-func _taken_by_in(tm: Times, t: float) -> int:
-	var n := 0
-	for k in mini(_cards.size(), tm.events.size()):
-		if tm.from_top[k] == 1 and tm.leaves[k] <= t:
-			n += 1
-	return n
-
-
-## How many cards are taken off the deck's top before card [param k].
-func _taken_before(k: int) -> int:
-	var n := 0
-	for j in mini(k, _all_events.size()):
-		if _from_top(j) and _leaves(j) < INF:
-			n += 1
-	return n
-
-
-## The card twirled for a burst on the pirouette ([constant SPIN_ROOM]), or -1 when no burst marks one - chosen again whenever the
-## schedule moves.
-func _spin_card() -> int:
-	if not _spin_wanted:
-		return -1
-	var key := "%d|%d" % [spine_st.built_n, _sched.size()]
-	if key == _spin_key:
-		return _spin_k
-	_spin_key = key
-	_spin_k = -1
-	var tm := _times()
-	var order: Array = range(_cards.size())
-	var rng := RandomNumberGenerator.new()
-	rng.seed = hash([_plan.seed_value, "spin"])
-	for i in range(order.size() - 1, 0, -1):
-		var j := rng.randi_range(0, i)
-		var tmp: Variant = order[i]
-		order[i] = order[j]
-		order[j] = tmp
-	var longest := 0.0
-	for k: Variant in order:
-		var span := _card_poses.held_span(int(k), tm)
-		var room := span.y - span.x
-		if room >= SPIN_ROOM:
-			_spin_k = int(k)
-			return _spin_k
-		if room > longest and room > 1.0 + PIROUETTE_HOLD.x + TURN.x + TWIRL.y + 2.5:
-			longest = room
-			_spin_k = int(k)
-	return _spin_k
-
-
 func _pose_page(k: int, amount: float, t: float) -> void:
 	_page.visible = k >= 0 and amount > 0.001
 	if not _page.visible:
@@ -1614,11 +1158,9 @@ func _pose_page(k: int, amount: float, t: float) -> void:
 		_page_seen = k
 		var cards: Array = _plan.pay.get("cards", [])
 		_page_canvas.card = cards[k] if k < cards.size() else {}
-		CardFaces.redraw(_page_vp)
-	var c := _plan.cam_base.basis
-	var yaw := -deg_to_rad(6.0) + sin(t * 0.45 + 2.0) * deg_to_rad(2.8) + sin(t * 0.19 + 0.7) * deg_to_rad(1.4)
-	var tilt := sin(t * 0.33 + 1.1) * deg_to_rad(2.0)
-	var b := Basis(c.y, yaw) * Basis(c.x, tilt) * Basis(c.z, sin(t * 0.27) * deg_to_rad(0.8)) * c
-	var off := Vector3(PAGE.x + (1.0 - amount) * 0.22, PAGE.y + sin(t * 0.8 + 0.4) * 0.0012,
-		-PRESENT_DIST - 0.004)
-	_page.transform = Transform3D(b, _plan.cam_base * off)
+		PrintedCard.redraw(_page_vp)
+	# its mesh stands facing the camera, where a held thing lies face up
+	var at := HeldUp.of("page").held(_plan.cam_base, _plan.seed_value, k, t)
+	at.basis = at.basis * Basis(Vector3.LEFT, Vector3.FORWARD, Vector3.DOWN)
+	at.origin += _plan.cam_base.basis.x * (1.0 - amount) * 0.22
+	_page.transform = at

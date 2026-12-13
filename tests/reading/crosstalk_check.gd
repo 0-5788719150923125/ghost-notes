@@ -225,11 +225,11 @@ func _silence(seconds: float) -> PackedFloat32Array:
 ## A table's reading keeps them, and a game's mark does not hand the voice back.
 func _card_reading() -> void:
 	var body := "<!-- table: begin -->\n\n<!-- speaker: Milo -->\nI kick it.\n\n<!-- table: roll 3 -->\n\nNineteen!\n\n<!-- speaker: Bea -->\n<!-- over: 0.4 -->\nOh no."
-	var p := CardReading.parse(body)
+	var p := MarkedScript.of("table").parse(body)
 	_check(String(p["speakable"]).contains("<!-- over: 0.4 -->"), "a table's reading keeps an over for the voice")
 	var kinds: Array = (p["actions"] as Array).map(func(a: Dictionary) -> String: return String(a["kind"]))
 	_check(kinds.has("roll"), "a roll is one of its moves")
-	_check(int(p["cards"]) == 0, "a roll's number is no card")
+	_check(int(p["count"]) == 0, "a roll's number is no card")
 	var speak := String(p["speakable"])
 	var at := speak.find("Nineteen")
 	var head := speak.substr(0, at)

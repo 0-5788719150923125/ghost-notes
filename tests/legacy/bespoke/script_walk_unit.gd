@@ -9,8 +9,8 @@ extends "res://tests/unit_case.gd"
 ## - A line a part reads is its own (`classify`), a fence its own (`FENCES`), and the words' own lines are the walk's ([method
 ##   ScriptGrammar.blocks]): a speaker cue, a picture on a screen, a page fence and a paragraph in order (control: the same page
 ##   fence on a grammar with no part reading pages is no page).
-## - A grammar's options are the walk's, never a reader's ([method ScriptGrammar.grammar]): a named mark run over lines kept as
-##   written and the paragraph straight after it `joined` (control: not raw, the lines are stripped); a part's lines that run (a
+## - A grammar's options are the walk's, never a reader's ([method ScriptGrammar.grammar]): a mark run over lines kept as
+##   written (control: not raw, the lines are stripped); a part's lines that run (a
 ##   table, a quote), a line that opens a paragraph (a list's item) and a region a mark opens (a chat, to the next mark) (control:
 ##   with no region the chat is a mark); passages, every line kept between two cuts (control: read as paragraphs, the note is
 ##   dropped).
@@ -62,15 +62,13 @@ func _blocks() -> void:
 
 
 func _options() -> void:
-	var desk := ScriptGrammar.grammar("", DeskScript)
-	var lesson := "<!-- draw #fig: <svg\n  a -->\nSaid.\n\nNot.\n"
-	var got := ScriptGrammar.blocks(lesson, desk)
-	_ok(got.size() == 3 and String(got[0]["name"]) == "fig" and String(got[0]["arg"]) == "<svg   a" and bool(got[1]["joined"])
-		and not bool(got[2]["joined"]), "a named mark over lines, kept as written, and its dictation joined (%s)" % str(got))
-	var stripped := desk.duplicate()
-	stripped["run_raw"] = false
-	_ok(String(ScriptGrammar.blocks(lesson, stripped)[0]["arg"]) != "<svg   a", "control: not raw, the lines are stripped")
 	var tablet := ScriptGrammar.grammar("", WebScript)
+	var over := "<!-- url: x.test\n  a -->\n\nSaid.\n"
+	var stripped := tablet.duplicate()
+	stripped["run_raw"] = false
+	_ok(String(ScriptGrammar.blocks(over, tablet)[0]["arg"]) == "x.test   a"
+		and String(ScriptGrammar.blocks(over, stripped)[0]["arg"]) == "x.test a",
+		"a mark over two lines is kept as written (control: not raw, the lines are stripped)")
 	var page := "| a |\n| b |\n> q\n> r\n- one\ncontinued\n<!-- chat: 2 -->\n- hi\n<!-- url: x.test -->\n"
 	var kinds := ScriptGrammar.blocks(page, tablet).map(func(b: Dictionary) -> String: return String(b["kind"]))
 	var parts := ScriptGrammar.blocks(page, tablet)
@@ -81,10 +79,11 @@ func _options() -> void:
 	_ok(not ScriptGrammar.blocks(page, no_region).map(func(b: Dictionary) -> String: return String(b["kind"])).has("chat"),
 		"control: with no region the chat is a mark")
 	var reading := "a\n\n<!-- table: shuffle -->\nb\n<!-- note -->"
-	var cut := ScriptGrammar.blocks(reading, ScriptGrammar.grammar("", CardReading), true)
+	var moved := func(line: String) -> Dictionary: return {"kind": "move", "verb": "shuffle"} if line.contains("table:") else {}
+	var cut := ScriptGrammar.blocks(reading, ScriptGrammar.grammar("", MarkedScript).merged({"reads": moved}), true)
 	_ok(cut.size() == 3 and String(cut[0]["text"]) == "a\n" and String(cut[1]["verb"]) == "shuffle"
 		and String(cut[2]["text"]) == "b\n<!-- note -->", "passages, every line kept between two cuts (%s)" % str(cut))
-	var paras := ScriptGrammar.blocks(reading, ScriptGrammar.grammar("", LetterScript))
+	var paras := ScriptGrammar.blocks(reading, ScriptGrammar.grammar("", WrittenScript))
 	_ok(not str(paras).contains("note"), "control: read as paragraphs, the note is dropped")
 
 

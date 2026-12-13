@@ -8,10 +8,10 @@ extends Node
 ##
 ## Needs a real boot (the book's parts reach Director and Spectrum) but not a renderer: it drives the pop-up book over
 ## popup_check's document read at 0.35 s a word after an intro hold of [constant INTRO] s, with the rests its walk gives the voice
-## ([method PopupPart.voiced]), its first two scenes stood as a design stands them ([constant DESIGN]: the first's scenery tall, a
-## pool's worth of cut-outs on each), and measures where the book's own eye puts the paper, the words read and the top edge of
-## every panel standing on it (read off the stood pieces themselves). Held, in each frame:
-## - `opens`: the cover is shut until the intro hold is over, open [constant PopupPart.OPENING] and a second after it;
+## ([method BookOpensPart.voiced]), its first two scenes stood as a design stands them ([constant DESIGN]: the first's scenery
+## tall, a pool's worth of cut-outs on each), and measures where the book's own eye puts the paper, the words read and the top
+## edge of every panel standing on it (read off the stood pieces themselves). Held, in each frame:
+## - `opens`: the cover is shut until the intro hold is over, open the cover's `opening` and a second after it;
 ## - `entrance`: through the cover's hold the camera comes in from at least [constant ENTER_LEAST] times as far as it stands at
 ##   the end of it, never moving away, and the title moment ([method Format.title_at]) shows the cover shut;
 ## - `drifts`: while the first spread is read close, the look the framing hands the camera never stands still for
@@ -126,7 +126,7 @@ func _run() -> void:
 ## Pulled back for a turn the camera looks down at least as steeply as the reading does, a little more (control: the definition's
 ## own wide pitch, which would have it sink toward the table).
 func _turn_held_high(fr: BookFramingPart) -> void:
-	_ok(fr._paged_wide.pitch >= fr._read_pitch + BookFramingPart.TURN_LIFT - 1e-3 and fr._wide.pitch < fr._read_pitch,
+	_ok(fr._paged_wide.pitch >= fr._read_pitch + fr._turn_lift - 1e-3 and fr._wide.pitch < fr._read_pitch,
 		"the turn's pull-back looks down less steeply than the reading (%.1f against %.1f), or the control (%.1f) holds nothing"
 			% [fr._paged_wide.pitch, fr._read_pitch, fr._wide.pitch])
 
@@ -134,7 +134,7 @@ func _turn_held_high(fr: BookFramingPart) -> void:
 ## A reading begun part way (a scrub) finds the book open at its first frame, the cover and the entrance behind it (control: the
 ## same reading from the top, its cover shut through the intro).
 func _scrubbed_open(format: Format, subs: Subtitles) -> void:
-	var pp := format.part_by("popup") as PopupPart
+	var pp := format.part_by("book_opens") as BookOpensPart
 	Spectrum.virtual_clock = 0.5
 	var doc: Dictionary = subs.document
 	doc["start_words"] = PackedStringArray(["the", "scene"])
@@ -151,7 +151,7 @@ func _scrubbed_open(format: Format, subs: Subtitles) -> void:
 ## over it, shut before the show fades out, the eye on it there (the shut book's look, across the spine); open again, it lies
 ## as it lay (control: the same book shut at the show's start, over its front - its front half over, the eye on the other side).
 func _shut_back(format: Format, subs: Subtitles, feed: ShowFeed) -> void:
-	var pp := format.part_by("popup") as PopupPart
+	var pp := format.part_by("book_opens") as BookOpensPart
 	var bk := format.part(BoundBookPart) as BoundBookPart
 	var fr := format.part_by("book_framing") as BookFramingPart
 	var up := func(n: Node3D) -> float: return n.global_transform.basis.y.normalized().dot(Vector3.UP)
@@ -171,7 +171,7 @@ func _shut_back(format: Format, subs: Subtitles, feed: ShowFeed) -> void:
 	at.call(done - 1.0)
 	var open_xf := bk.book.node.transform
 	var open_ok: bool = not bk.shut_back() and float(up.call(bk.book.stack_r)) > 0.99
-	at.call(ending.length - PopupPart.END_FADE)
+	at.call(ending.length - ShowFeed.END_FADE)
 	var front: float = up.call(bk._case_l)
 	var back: float = up.call(bk.book.stack_r)
 	var over := bk.book.stack_r.global_position.x - bk.book.node.global_position.x
@@ -181,7 +181,7 @@ func _shut_back(format: Format, subs: Subtitles, feed: ShowFeed) -> void:
 		"read through, the book is not shut over its back before it fades: front half up %.2f, back half up %.2f, %.2f across, the eye %.2f across"
 			% [front, back, over, eye_on])
 	var lit := pp.book_fade_out(1.0)
-	at.call(ending.length - PopupPart.END_FADE * 0.5)
+	at.call(ending.length - ShowFeed.END_FADE * 0.5)
 	_ok(is_equal_approx(lit, 1.0) and pp.book_fade_out(1.0) < 0.6 and pp.book_fade_out(1.0) > 0.4,
 		"shut, the book is not whole until the show's last seconds, then fading (%.2f, then %.2f)" % [lit, pp.book_fade_out(1.0)])
 	at.call(done - 1.0)
@@ -200,7 +200,7 @@ func _shut_back(format: Format, subs: Subtitles, feed: ShowFeed) -> void:
 ## cut ([ShadowCasters]), no piece of the pool has a twin cut once from an old shape, and each still casts (control: a mesh not
 ## marked so is given a twin and stops casting itself).
 func _own_shadows(format: Format) -> void:
-	var pp := format.part_by("popup") as PopupPart
+	var pp := format.part_by("spread_layers") as SpreadLayersPart
 	var own := pp._pool.all(func(m: MeshInstance3D) -> bool:
 		return not m.has_meta("shadow_twin") and m.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
 	var holder := Node3D.new()
@@ -219,7 +219,7 @@ func _own_shadows(format: Format) -> void:
 ## A show stopped and played again keeps its format, its parts released: the desk's candles still burn after the release, as
 ## nothing dresses the desk again while nothing about it changed (control: the light let go, its candles are gone).
 func _kept_lit(format: Format) -> void:
-	var pp := format.part_by("popup") as PopupPart
+	var pp := format.part_by("spread_layers") as SpreadLayersPart
 	var flames := (format.part_by("set") as SetPart)._flames
 	var lit := func() -> bool: return not flames.things.is_empty() and is_instance_valid(flames.root)
 	var before: bool = lit.call()
@@ -288,12 +288,12 @@ func _show(doc: String, frame: String, how: String) -> Dictionary:
 	Spectrum.current.time = 0.0
 	subs._process(0.0)
 	format.advance(Spectrum.current, 0.0, 1.0)
-	var pp := format.part(PopupPart) as PopupPart
+	var pp := format.part(SpreadLayersPart) as SpreadLayersPart
 	if broken:
 		fr.book.standing = func(_s: int) -> BookKit.Standing: return null
 		for m: Variant in pp._pool.slice(12):
 			(m as MeshInstance3D).visible = false
-		pp._pool = pp._pool.slice(0, 12)
+		pp._pool.resize(12)
 	elif how == "roomless":
 		var deskless := Deskless.new(pp)
 		fr.book.standing = func(s: int) -> BookKit.Standing: return deskless.book_standing(s)
@@ -307,10 +307,10 @@ func _show(doc: String, frame: String, how: String) -> Dictionary:
 	var out := {"tallest": pp.book_standing(0).tallest, "room": pp.book_standing(0).desk_reach, "far": INF, "close": [],
 		"targets": [], "spread": [], "pieces": [], "open_before": 0.0, "open_after": 0.0, "enter": [], "title_open": 1.0,
 		"left_end_across": -1.0}
-	var opens_at: float = pp.book_opens_at()
+	var opens_at: float = fr.book.opens_at.call()
 	var title_at := INTRO + Format.title_at("popup")
 	var last := -INF
-	var spread_to := lift + float(bk.turn_secs(0)) + 0.2
+	var spread_to := lift + bk.turns.secs_from(0) + 0.2
 	while t < spread_to:
 		t += DT
 		Spectrum.virtual_clock = t
@@ -321,7 +321,7 @@ func _show(doc: String, frame: String, how: String) -> Dictionary:
 		var open: float = bk.book.open_now.call()
 		if t <= INTRO - 0.3:
 			out["open_before"] = maxf(float(out["open_before"]), open)
-		if absf(t - (INTRO + PopupPart.OPENING + 1.0)) < DT * 0.5:
+		if absf(t - (INTRO + OpensShuts.new().opening + 1.0)) < DT * 0.5:
 			out["open_after"] = open
 		if absf(t - title_at) < DT * 0.5:
 			out["title_open"] = open
@@ -352,12 +352,12 @@ func _show(doc: String, frame: String, how: String) -> Dictionary:
 				Vector3(1.0, 0.0, z)])
 			paper.append_array(tops)
 			(out["spread"] as Array).append({"rect": _seen(bk, stage, paper), "turning": bk.book.turn_t >= 0.0, "t": t})
-		var k: float = bk._turn_k()
+		var k: float = bk.turns.over()
 		if bk.book.turn_t >= 0.0 and k >= 0.33 and k <= 0.67:
 			var stood := 0
 			for m: Variant in pp._pool:
 				stood += 1 if (m as MeshInstance3D).visible else 0
-			var whole: int = pp._pieces_of(bk.book.spread).size() + pp._pieces_of(bk.book.turn_to).size()
+			var whole: int = pp._scene(bk.book.spread).pieces.size() + pp._scene(bk.book.turn_to).pieces.size()
 			(out["pieces"] as Array).append([stood, whole])
 	Spectrum.virtual_clock = -1.0
 	if not _light_held:
@@ -377,10 +377,10 @@ func _show(doc: String, frame: String, how: String) -> Dictionary:
 
 ## Where the word being read lies on its page (the book's units), INF for none.
 static func _word_read(tp: BookPagesPart) -> Vector3:
-	var r: TypesetPages.Reading = tp.pages.reading()
+	var r: WordsRead.Place = tp.pages.reading()
 	if r == null:
 		return Vector3.INF
-	var w: Dictionary = tp.pages.layout.words[r.layout]
+	var w: Dictionary = tp.pages.layout.words[r.word]
 	var c: Vector2 = (w["rect"] as Rect2).get_center()
 	return Vector3(c.x / BookLayout.PAGE.x - (1.0 if int(w["page"]) % 2 == 0 else 0.0), 0.0,
 		(c.y / BookLayout.PAGE.y - 0.5) * BookKit.PAGE_H)
@@ -388,7 +388,7 @@ static func _word_read(tp: BookPagesPart) -> Vector3:
 
 ## The top edge of each panel of every piece standing in the book now, in pairs (the book's units), read off the pieces as they
 ## are stood: each crease's foot on its page, raised along the spread's crease by the piece's height.
-static func _tops(pp: PopupPart) -> PackedVector3Array:
+static func _tops(pp: SpreadLayersPart) -> PackedVector3Array:
 	var out := PackedVector3Array()
 	for m: Variant in pp._pool:
 		var mi := m as MeshInstance3D
@@ -540,10 +540,10 @@ func _timeline(doc: String, intro: float) -> Array:
 ## What stands as the pop-up part says, told of no desk under it: each the same as long as the part's is.
 class Deskless:
 	extends RefCounted
-	var part: PopupPart
+	var part: SpreadLayersPart
 	var held := {}
 
-	func _init(p: PopupPart) -> void:
+	func _init(p: SpreadLayersPart) -> void:
 		part = p
 
 	func book_standing(s: int) -> BookKit.Standing:

@@ -58,7 +58,7 @@ func _tools(scene := "1", sheets := {"Bea": {"hit points": 12}, "Milo": {"hit po
 	var plan := {"_show_title": "T", "_brief": "B", "episode_title": "The Toll Bridge"}
 	var t := GameTools.new(ep, scene, plan,
 		{"people": {"Bea": {"wants": "to pet the goat", "sheet": sheets["Bea"]},
-		"Milo": {"wants": "to buy the bridge", "sheet": sheets["Milo"]}}}, people, GameLedger.from(sheets),
+		"Milo": {"wants": "to buy the bridge", "sheet": sheets["Milo"]}}}, people, Ledger.of("game", sheets),
 		ep.job_dir("say:" + scene), "Dell: Welcome.")
 	t.asker = func(who: String, q: String) -> String: return "%s says yes to %s" % [who, q]
 	return t
@@ -122,11 +122,11 @@ func _d20() -> void:
 	_check(got is Dictionary, "the scene is handed in")
 	var text := String((got as Dictionary)["text"])
 	var body := "<!-- table: begin -->\n\n%s" % text
-	var parsed := CardReading.parse(body)
+	var parsed := MarkedScript.of("table").parse(body)
 	var kinds: Array = (parsed["actions"] as Array).map(func(a: Dictionary) -> String: return String(a["kind"]))
 	for k: Variant in ["roll", "map", "place", "move", "fall", "reveal"]:
 		_check(kinds.has(k), "the script's moves include %s" % k)
-	_check(int(parsed["cards"]) == 0, "none of them draws a card")
+	_check(int(parsed["count"]) == 0, "none of them draws a card")
 	_check((parsed["chapters"] as Array).size() == 1, "a chapter named as it was played")
 	var chunks: Array = ReadingPlan.make(String(parsed["speakable"]), "",
 		{"reader": "Dell", "bare": 1.0, "outro": 0.0})["chunks"]
@@ -145,7 +145,7 @@ func _d20() -> void:
 		ids[int((e as Dictionary)["id"])] = String((e as Dictionary)["kind"])
 	for a2: Variant in parsed["actions"]:
 		var ad: Dictionary = a2
-		if CardActions.names_event(String(ad["kind"])):
+		if Moves.of("table").move(String(ad["kind"])).names == "event":
 			_check(String(ids.get(int(ad["card"]), "")) == String(ad["kind"]), "mark %s %d names what happened"
 				% [ad["kind"], ad["card"]])
 	# What was heard: rolls and lines, for the next scene and the players
@@ -187,7 +187,7 @@ func _percentile() -> void:
 	_check(not end.has("error") and t.game_over, "a game can end")
 	var got: Variant = JSON.parse_string(FileAccess.get_file_as_string(t.dir.path_join(AgentToolset.SUBMISSION)))
 	_check(bool((got as Dictionary)["over"]), "and says it did")
-	var ledger := GameLedger.from({}, (got as Dictionary)["events"])
+	var ledger := Ledger.of("game", {}, (got as Dictionary)["events"])
 	_check(ledger.over and ledger.over_how.contains("boat"), "the ledger stands over, from its events")
 	_check(((got as Dictionary)["events"] as Array).filter(func(e: Dictionary) -> bool: return String(e["kind"]) == "over").size() == 1, "and ended once")
 	# a hidden roll: what the table heard has no number
@@ -223,7 +223,7 @@ func _honest() -> void:
 	_check(not (await _call(t, "end_scene", {"chapter": "The Rope\nBridge"})).has("error") and t.submitted, "answered, it is")
 	var text := String(JSON.parse_string(FileAccess.get_file_as_string(t.dir.path_join(AgentToolset.SUBMISSION)))["text"])
 	_check(text.begins_with("<!-- chapter: The Rope Bridge -->"), "a chapter named at the end opens the stretch")
-	var chapters: Array = CardReading.parse("<!-- table: work 4 -->\n\n" + text)["chapters"]
+	var chapters: Array = MarkedScript.of("table").parse("<!-- table: work 4 -->\n\n" + text)["chapters"]
 	_check(chapters.size() == 1 and bool((chapters[0] as Dictionary)["opens"]), "and names it")
 	# a stretch with no dice is asked about once; an opening is not (the control)
 	var quiet := _tools("5")
@@ -255,7 +255,7 @@ func _prep() -> void:
 
 
 func _gather() -> void:
-	var g := GameLedger.new()
+	var g := Ledger.of("game")
 	g.map_down("The Bridge", "a bridge", [20, 14])
 	g.place("Goat", [1, 1], "a goat")
 	g.place("Milo's figure", [2, 2], "a man", "Milo")
@@ -265,7 +265,7 @@ func _gather() -> void:
 	g.map_down("The Boat", "a boat", [8, 8])
 	g.place("Goat", [1, 1], "a goat")
 	g.reveal("The Goat", "a goat")
-	var board := GameBoard.gather(g.events, people,
+	var board := PlayedKind.of("board").gather(g.events, people,
 		{"people": {"Bea": {"dice": {"material": "metal", "color": "#112233", "size": 2.0}}}}, {"Bea": -100.0})
 	_check((board["maps"] as Array).size() == 2, "each map is painted")
 	_check((board["figures"] as Array).size() == 2, "a figure is painted once, however often it stands")
@@ -276,21 +276,30 @@ func _gather() -> void:
 	_check(String(((board["dice"] as Dictionary)["Bea"] as Dictionary)["material"]) == "metal", "a person's dice are theirs")
 	_check(((board["dice"] as Dictionary)["Dell"] as Dictionary)["color"]
 		!= ((board["dice"] as Dictionary)["Milo"] as Dictionary)["color"], "and nobody's are alike by chance")
-	var at := GameBoard.figures_at_rolls(board)
+	var at := PlayedKind.of("board").in_the_way(board)
 	var ids: Array = at.keys()
 	_check((at[ids[0]] as Array).size() == 2 and (at[ids[1]] as Array).size() == 2, "what stands at each throw")
 	# a map lies in its room, and its squares are where the figures stand
 	for m: Variant in board["maps"]:
-		var rect := GameBoard.rect_of(m)
-		_check(rect.size.x <= GameBoard.MAP_MOST.x + 0.001 and rect.size.y <= GameBoard.MAP_MOST.y + 0.001,
+		var rect := PlayedKind.of("board").sat.lies(m)
+		_check(rect.size.x <= PlayedKind.of("board").sat.board.x + 0.001 and rect.size.y <= PlayedKind.of("board").sat.board.y + 0.001,
 			"a map lies in the room it has")
-		_check(is_equal_approx(rect.get_center().x, GameBoard.MIDDLE.x), "in the middle")
-		_check(rect.has_point(GameBoard.at_map(m, [0, 0]))
-			and rect.has_point(GameBoard.at_map(m, [(m["size"] as Array)[0] - 1, (m["size"] as Array)[1] - 1])),
+		_check(is_equal_approx(rect.get_center().x, PlayedKind.of("board").sat.middle.x), "in the middle")
+		_check(rect.has_point(PlayedKind.of("board").sat.square(m, [0, 0]))
+			and rect.has_point(PlayedKind.of("board").sat.square(m, [(m["size"] as Array)[0] - 1, (m["size"] as Array)[1] - 1])),
 			"a square of a map is on it")
-	var req := GameBoard.bake_request(board, [], 3, "x")
-	_check((req["rolls"] as Array).size() == 2, "a bake is handed every throw")
-	_check(is_equal_approx(float(((req["rolls"] as Array)[1] as Dictionary)["seat"]), -100.0), "from where they sit")
+	var throws := HandThrows.new(PlayedKind.of("board").row["throws"], PlayedKind.of("board").sat, 3)
+	throws.seats = board["seats"]
+	throws.sets = board["dice"]
+	var holder := Node3D.new()
+	for d: Dictionary in board["events"]:
+		if String(d["kind"]) == "roll":
+			throws.add(int(d["id"]), String(d["who"]), (d["thrown"] as Array).map(PlayedTop._thrown), false, at.get(int(d["id"]), []), holder)
+	holder.free()
+	var req := throws.request([])
+	_check((req["throws"] as Array).size() == 2, "a bake is handed every throw")
+	var hand: Vector3 = ((req["throws"] as Array)[1] as Dictionary)["hand"]
+	_check(Vector2(hand.x, hand.z).distance_to(PlayedKind.of("board").sat.at(-100.0, PlayedKind.of("board").sat.reach)) < 0.001, "from where they sit")
 
 
 ## What the agents are told: whole, and with nothing kept from one reaching another.
@@ -299,7 +308,7 @@ func _prompts() -> void:
 	var plan := {"episode_title": "The Toll Bridge", "premise": "a bridge"}
 	var prep := {"starts": "SECRET-START", "ends": ["SECRET-END"],
 		"people": {"Bea": {"wants": "BEA-WANT", "sheet": {"hp": 3}}, "Milo": {"wants": "MILO-WANT", "sheet": {"hp": 4}}}}
-	var ledger := GameLedger.from(TableProducer.sheets_of(prep, people))
+	var ledger := Ledger.of("game", TableProducer.sheets_of(prep, people))
 	var aim := TablePrompts.game_words("1", 6)
 	_check(aim.x > 0 and aim.y >= aim.x, "a stretch has a length: %s" % str(aim))
 	for step: Variant in ["intro", "2", "close"]:
@@ -373,11 +382,11 @@ func _steps() -> void:
 	_check(ep.steps().has("diorama") and ep.steps().has("minis") and ep.needs("say:intro").has("diorama"),
 		"a game models its land before play and its figures after")
 	# ...the view comes back from the pages for every throw unless told not to, and for a walk told to
-	_check(WorkGame._watched({"kind": "roll"}) and WorkGame._watched({"kind": "roll", "extreme": "lowest"})
-		and WorkGame._watched({"kind": "move", "watch": true}),
+	_check(PlayedTop.watched({"kind": "roll"}) and PlayedTop.watched({"kind": "roll", "extreme": "lowest"})
+		and PlayedTop.watched({"kind": "move", "watch": true}),
 		"every throw, and a walk watched, bring the view back to the table")
-	_check(not WorkGame._watched({"kind": "move"}) and not WorkGame._watched({"kind": "roll", "watch": false})
-		and not WorkGame._watched({"kind": "roll", "hidden": true}),
+	_check(not PlayedTop.watched({"kind": "move"}) and not PlayedTop.watched({"kind": "roll", "watch": false})
+		and not PlayedTop.watched({"kind": "roll", "hidden": true}),
 			"control: a throw told not to be watched, one behind the screen, and a walk stay under the page")
 	var not_game := TableEpisode.open("game-check", 89)
 	not_game.write_json("plan", {"staging": {"source": "none"}, "spread": {"positions": [{"name": "A"}]}, "look": {}})
@@ -391,7 +400,7 @@ func _steps() -> void:
 ## new drawing of the episode, a second refused saying what it has (control: that one again, and its starter, are shown). A night
 ## made before banks lists each of its sticker poses as a step (control), a pose made from its character's model (a model painted
 ## again leaves its poses stale, control: a set painted again leaves them fresh); every sticker prompt renders whole, on its flat
-## ground, and a pose says its model goes with it. The speaking drawing (StickerPoses.SPEAK) is the model again with its mouth
+## ground, and a pose says its model goes with it. The speaking drawing (CutoutWords.SPEAK) is the model again with its mouth
 ## alone changed, never offered to the game master; control: any other pose is drawn anew from the model.
 func _stickers() -> void:
 	var t := _tools("4")
@@ -509,12 +518,12 @@ func _stickers() -> void:
 		{"name": "Bea", "looks": "a tall woman"}, "face_shock", true)
 	_check(pose.contains("a tall woman") and pose.contains("CLOSE") and pose.contains("model drawing")
 		and not pose.contains("{{"), "a pose is told its model goes with it, and a close one is close")
-	var speak := TablePrompts.sticker_image(look, "pose", {"who": "Bea", "pose": StickerPoses.SPEAK}, "/tmp/x.png",
-		{"name": "Bea", "looks": "a tall woman"}, StickerPoses.SPEAK, true)
+	var speak := TablePrompts.sticker_image(look, "pose", {"who": "Bea", "pose": CutoutWords.SPEAK}, "/tmp/x.png",
+		{"name": "Bea", "looks": "a tall woman"}, CutoutWords.SPEAK, true)
 	_check(speak.contains("unchanged but for one thing") and not speak.contains("Never copy the model's pose")
 		and pose.contains("Never copy the model's pose"),
 		"the speaking drawing is its model again, its mouth alone changed; control: another pose is drawn anew")
-	_check(not String(tool.get("description", "")).contains(StickerPoses.SPEAK + ":"), "the game master is never offered it")
+	_check(not String(tool.get("description", "")).contains(CutoutWords.SPEAK + ":"), "the game master is never offered it")
 	_check(Rules.missing.is_empty(), "every name was given: %s" % str(Rules.missing))
 	_reuse()
 
@@ -814,13 +823,13 @@ func _budget() -> void:
 	_check(String(r.get("text", "")).contains("call `picture` now"),
 		"the game master is told to show something at the plan's pace: %s" % String(r.get("text", "")))
 	var p: Dictionary = TablePrompts.game_master("T", "B", {"picture_seconds": 8, "previously": "THE-RECAP"}, people, "intro", 1,
-		{}, GameLedger.from({}), "", intro)
+		{}, Ledger.of("game", {}), "", intro)
 	_check(String(p["prompt"]).contains("THE-RECAP") and String(p["prompt"]).contains("TONIGHT'S PACE"),
 		"the opening is told what came before, and the pace")
-	var q: Dictionary = TablePrompts.game_master("T", "B", {}, people, "intro", 1, {}, GameLedger.from({}), "", intro)
+	var q: Dictionary = TablePrompts.game_master("T", "B", {}, people, "intro", 1, {}, Ledger.of("game", {}), "", intro)
 	_check(not String(q["prompt"]).contains("WHAT CAME BEFORE") and not String(q["prompt"]).contains("TONIGHT'S PACE"),
 		"...and a plan with neither is told of neither (the control)")
-	var tall: Dictionary = TablePrompts.game_master("T", "B", {}, people, "intro", 1, {}, GameLedger.from({}), "", intro, {},
+	var tall: Dictionary = TablePrompts.game_master("T", "B", {}, people, "intro", 1, {}, Ledger.of("game", {}), "", intro, {},
 		true)
 	_check(String(tall["prompt"]).contains("TONIGHT'S PICTURES ARE TALL")
 		and not String(q["prompt"]).contains("PICTURES ARE TALL"),

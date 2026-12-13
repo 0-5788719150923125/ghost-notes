@@ -1,12 +1,12 @@
 extends Node
 
-## NOT a test. A game on the table, photographed ([WorkGame], next/tabletop.md): a small session made through the same ledger the
+## NOT a test. A game on the table, photographed ([PlayedTop], next/tabletop.md): a small session made through the same ledger the
 ## tools use, played with a synthetic voice, a frame at each moment asked or one on every event. Unpainted: a map is plain paper
 ## under its grid and a figure its owner's color, for judging where things are, how they read and how the dice go.
 ##
 ##   GHOST_PROBE_GPU=1 tests/run_boot_probe.sh tests/legacy/bespoke/game_look_probe.gd 400 [--times 12,30] [--out <dir>/game] [--size 1280x720]
 ##
-## `--diorama` plays a session on a model's board instead ([GameDiorama]): a hand-made land and figures, a march, turns round the
+## `--diorama` plays a session on a model's board instead ([ModeledLand]): a hand-made land and figures, a march, turns round the
 ## table and a page (a made picture standing in for a painted one; `--no-pages` for none, the board seen throughout), on a table
 ## as big as a game on a board wants.
 ##
@@ -18,12 +18,12 @@ extends Node
 ## to.
 ##
 ## `--frame portrait` (with `--format table`, and a `--size` of that shape: 540x960, 1080x1920) frames it at 9:16, as a show for
-## TikTok is ([method Director.frame_aspect], [method TableLook.lens]).
+## TikTok is ([method Director.frame_aspect], [method Cameras.lens]).
 ##
 ## `--claims` prints what each camera wants of the session ([Cameras]) and quits, rendering nothing.
 ##
 ## `--cameras <json>` sees through that list of cameras ([Cameras], as a note's `camera: cameras:` holds them) in place of every
-## sort at its defaults; `--floor` lays the model's board as the inside of somewhere ([GameDiorama] `ground` "floor") rather than
+## sort at its defaults; `--floor` lays the model's board as the inside of somewhere ([ModeledLand] `ground` "floor") rather than
 ## a land.
 ##
 ## `--clip A,B` writes every frame from A to B, for judging motion, and the dice's own sound under them to <out>.wav:
@@ -53,7 +53,7 @@ static func _table() -> Dictionary:
 
 
 static func _session() -> Dictionary:
-	var g := GameLedger.from({"Bea": {"hit points": 22}, "Milo": {"hit points": 9}, "Rosa": {"hit points": 15},
+	var g := Ledger.of("game", {"Bea": {"hit points": 22}, "Milo": {"hit points": 9}, "Rosa": {"hit points": 15},
 		"Guest": {"hit points": 18}})
 	var items: Array = []
 	var say := func(who: String, words: String, extra := {}) -> void:
@@ -100,7 +100,7 @@ static func _session() -> Dictionary:
 	say.call("Rosa", "I have never been more moved by a boat.")
 	var clean: Array = items.filter(func(i: Dictionary) -> bool: return not String(i.get("mark", "x")).is_empty())
 	var script := "<!-- table: begin -->\n\n" + GameTools.compose(clean, PackedStringArray(PEOPLE))
-	var game := GameBoard.gather(g.events, PackedStringArray(PEOPLE), {"people": {
+	var game := PlayedKind.of("board").gather(g.events, PackedStringArray(PEOPLE), {"people": {
 		"Bea": {"dice": {"material": "metal", "color": "#b8bcc4", "ink": "#101214"}},
 		"Milo": {"dice": {"material": "plastic", "color": "#2fb36a", "ink": "#ffffff"}},
 		"Rosa": {"dice": {"material": "stone", "color": "#5a3a70", "ink": "#f0e6c8"}},
@@ -141,8 +141,8 @@ const MINIS := {"figures": {
 
 ## A session on a model's board: figures set at places by name, a march across the bridge, turns, throws and a page.
 static func _board_session() -> Dictionary:
-	var board := GameDiorama.board_of(GameDiorama.sanitize(LAND))
-	var g := GameLedger.from({"Bea": {"hit points": 22}, "Milo": {"hit points": 9}}, [], board)
+	var board := PlayedKind.of("board").land.map_of(PlayedKind.of("board").land.sanitize(LAND))
+	var g := Ledger.of("game", {"Bea": {"hit points": 22}, "Milo": {"hit points": 9}}, [], board)
 	var items: Array = []
 	var say := func(who: String, words: String) -> void:
 		items.append({"who": who, "says": words})
@@ -153,8 +153,7 @@ static func _board_session() -> Dictionary:
 	mark.call(g.place("Bea's knight", [62, 125], "a stern knight", "Bea"), "place")
 	mark.call(g.place("Milo's rogue", [68, 129], "a small grinning thief", "Milo"), "place")
 	mark.call(g.place("The Goat", [113, 82], "an enormous goat", ""), "place")
-	mark.call(g.picture("The inn at night", "a low inn under the hill, one window lit, two travelers at its door",
-		["Bea's knight", "Milo's rogue", "the inn"]), "picture")
+	mark.call(g.page({"set": "The inn", "looks": "a low inn under the hill, one window lit, two travelers at its door", "cast": [{"who": "Bea's knight"}, {"who": "Milo's rogue"}]}), "picture")
 	say.call("Dell", "The road goes down to the river, over the bridge, and up to the keep. It is a long walk and nobody has walked it in a while.")
 	say.call("Dell", "There is a goat on the bridge. There is always a goat on the bridge.")
 	mark.call(g.turn_to("Bea"), "turn")
@@ -170,7 +169,7 @@ static func _board_session() -> Dictionary:
 	mark.call(g.roll("Dell", "1d20+5", "the goat", 41), "roll")
 	say.call("Dell", "That hits. Two dice for the horns. And for a while after that, nobody says anything at all, and the river goes on, and the keep is still up there on its hill, waiting for somebody braver.")
 	var script := "<!-- table: begin -->\n\n" + GameTools.compose(items, PackedStringArray(PEOPLE))
-	var game := GameBoard.gather(g.events, PackedStringArray(PEOPLE), {},
+	var game := PlayedKind.of("board").gather(g.events, PackedStringArray(PEOPLE), {},
 		{"Dell": 0.0, "Bea": -105.0, "Milo": 105.0, "Rosa": -50.0, "Guest": 50.0}, board)
 	return {"script": script, "game": game}
 
@@ -196,7 +195,7 @@ static func _played(dir: String, people: PackedStringArray) -> Dictionary:
 	var prep: Variant = JSON.parse_string(FileAccess.get_file_as_string(dir.path_join("prep.json")))
 	print("game_look_probe: %d events, %d files" % [events.size(), names.size()])
 	return {"script": "\n\n".join(parts),
-		"game": GameBoard.gather(events, people, prep if prep is Dictionary else {},
+		"game": PlayedKind.of("board").gather(events, people, prep if prep is Dictionary else {},
 		{"Bea": -105.0, "Milo": 105.0, "Rosa": -50.0, "Guest": 50.0})}
 
 
@@ -272,7 +271,7 @@ func _run() -> void:
 	var on_board := args.has("--diorama")
 	var table := _table()
 	if on_board:
-		(table["top"] as Dictionary)["size"] = [GameBoard.TOP_LEAST.x, GameBoard.TOP_LEAST.y]
+		(table["top"] as Dictionary)["size"] = [PlayedKind.of("board").sat.top.x * 100.0, PlayedKind.of("board").sat.top.y * 100.0]
 		table["things"] = []
 	var h := FileAccess.open(DIR.path_join("table.json"), FileAccess.WRITE)
 	h.store_string(JSON.stringify(table))
@@ -333,7 +332,7 @@ func _run() -> void:
 			if list is Array:
 				format.feed.cameras = list
 	var subs: Subtitles = preload("res://src/show/subtitles.gd").new()
-	var parse := CardReading.parse(script)
+	var parse := MarkedScript.of("table").parse(script)
 	subs.words = timeline(parse, Director.intro_hold)
 	subs.document = {"source": script, "title": "Mistakes Were Made",
 		"table": {"show": "game-look", "seed": 41, "dir": ProjectSettings.globalize_path(DIR), "plan": plan, "cards": [],
@@ -357,7 +356,7 @@ func _run() -> void:
 		print("game_look_probe: note - %s" % n)
 	# the record, first: a render waits for it whole
 	var t0 := Time.get_ticks_msec()
-	WorkActs.of(w).game.wait_whole()
+	WorkActs.of(w).game.throws.wait_whole()
 	print("game_look_probe: dice thrown in %d ms: %s" % [Time.get_ticks_msec() - t0, WorkActs.of(w).game.report()])
 	var sched := {}
 	var last := 0.0
@@ -388,19 +387,16 @@ func _run() -> void:
 			# ...the placed moves are known now: one frame shortly after each
 			for e: Variant in tm._sched:
 				var d: Dictionary = e
-				if CardActions.names_event(String((d["a"] as Dictionary)["kind"])):
+				if Moves.of("table").move(String((d["a"] as Dictionary)["kind"])).names == "event":
 					want.append(float(d["t0"]) + (2.4 if String((d["a"] as Dictionary)["kind"]) == "roll" else 0.9))
 			want.sort()
 		if args.has("--claims") and t > 0.5:
 			# ...what each camera wants of the session, in the order they are laid
-			for cl: Variant in WorkActs.of(w).game._claims:
-				var cd: Dictionary = cl
-				print("game_look_probe: claim %s %.1f-%.1f ease %.1f %s"
-					% [String(cd["sort"]), float(cd["t0"]), float(cd["t1"]), float(cd.get("ease", Cameras.EASE)),
-					String(cd.get("who", ""))])
+			var game := WorkActs.of(w).game
+			for want_of in game.film.wants:
+				print("game_look_probe: claim %s %.1f-%.1f ease %.1f %s" % [want_of.name, want_of.t0, want_of.t1, want_of.ease, want_of.who])
 			print("game_look_probe: %d marks placed, the first at %.1f"
-				% [WorkActs.of(w).game._times.size(), WorkActs.of(w).game._times.values().min()
-					if not WorkActs.of(w).game._times.is_empty() else -1.0])
+				% [game.times.size(), game.times.values().min() if not game.times.is_empty() else -1.0])
 			get_tree().quit(0)
 			return
 		var shoot := k < want.size() and t >= float(want[k])

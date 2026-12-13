@@ -130,7 +130,7 @@ func _roles(key: String, spec: Dictionary) -> Array[String]:
 		if bool(th.get("asked", false)):
 			out.append(String(th.get("role", th.get("key", ""))))
 	match String(spec.get("generator", "")):
-		"desk": out.append(DeskLook.KEPT)
+		"desk": out.append(SetStock.KEPT)
 		"dispatch": out.append("mug")
 	return out
 
@@ -146,8 +146,8 @@ func _stood(key: String, role: String, kept: String) -> Format:
 	f.feed = At.new()
 	var choice := {role: {"kept": kept}}
 	var parts := {"set": {"makes": choice}}
-	var on_desk: Array = [DeskLook.KEPT + kept] if role == DeskLook.KEPT else []
-	if role == DeskLook.KEPT:
+	var on_desk: Array = [SetStock.KEPT + kept] if role == SetStock.KEPT else []
+	if role == SetStock.KEPT:
 		parts = {"desk_look": {"things": on_desk}}
 	var subs: Subtitles = preload("res://src/show/subtitles.gd").new()
 	subs.words = [{"text": "Hello.", "t0": 1.0, "t1": 1.4, "sentence": 0, "emph": 0, "speaker": ""}]
@@ -165,7 +165,7 @@ func _stood(key: String, role: String, kept: String) -> Format:
 
 
 static func _plays(name: String, role: String) -> bool:
-	return name.begins_with(DeskLook.KEPT) if role == DeskLook.KEPT else name == role
+	return name.begins_with(SetStock.KEPT) if role == SetStock.KEPT else name == role
 
 
 ## How many of format [param f]'s things playing [param role] its set says burn.

@@ -67,7 +67,8 @@ func _init() -> void:
 		"the static alone is brought up to fill the glass (gain %.1f, peak %.2f)"
 			% [float(alone_trace["gain"]), _peak(alone_trace["trace"])])
 	# how it draws is the receiver's property
-	_ok(DispatchSet.scope_trace({}) == "figure" and DispatchSet.scope_trace({"trace": "sweep"}) == "sweep",
+	_ok(MakeDress.kept("receiver", {})["trace"] == "figure" and MakeDress.kept("receiver", {"trace": "sweep"})["trace"]
+		== "sweep",
 		"the scope draws a figure unless the receiver's property says a sweep")
 	if _fails.is_empty():
 		print("dispatch_scope_unit: ALL OK")

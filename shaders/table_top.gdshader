@@ -28,8 +28,9 @@ float coated(float p) {
 	return smoothstep(0.3, 0.9, p);
 }
 
+// A board's own number, 0..1: [param x] is whole (the board's number and which of its numbers this is)
 float hb(float x) {
-	return fract(sin(x * 91.7 + seed * 7.3) * 43758.5453);
+	return lpick(int(round(x)), seed);
 }
 
 // Where [param p] is among the boards: (along the run, across it from its own board's middle, the

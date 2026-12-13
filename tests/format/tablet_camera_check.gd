@@ -12,10 +12,12 @@ extends Node
 ## the hand starts when it ends, and the first word comes after the whole opening run.
 ##
 ## Two halves. Geometry: at its closest, at every Camera setting and both ways round, the camera sees the whole
-## reading band ([constant BrowsingPart.READ_BAND]) with room to spare, so it can look at the band's middle and never
+## reading band ([member PagesScrolled.band]) with room to spare, so it can look at the band's middle and never
 ## follow the line. Motion: a long page is read by a synthetic voice and [TabletAudit] follows every reading drag;
 ## the camera's aim must stay within REDIRECT_MAX of where it was, and every spoken word on the viewport and in
 ## frame. The run must also have drags, made while the camera was close in.
+##
+## Another device is another definition: a reader on a counter, askew, its line kept high (control: the tablet's is read lower).
 ##
 ## Its things are props: the tablet lying on the desk and what the desk's number laid round it are the set's, sampled over the
 ## same reading ([RigSamples]) and audited ([ShowAudit]) - every one of them sampled, the eye its camera, none breaking a rule
@@ -38,6 +40,10 @@ var _fail := 0
 ## The show audited over the long page's reading ([ShowAudit]), and how many things its first frame sampled.
 var _show: ShowAudit = null
 var _sampled := 0
+## The last reading's device as it lay at the end: which way its foot points, its size to its sight's, how far the wide view
+## stands, its clock and its charge; and the look of the top under it.
+var _lay: Array = []
+var _look := {}
 
 
 func _ready() -> void:
@@ -51,6 +57,7 @@ func _run() -> void:
 	await _check_motion()
 	await _check_scrub()
 	await _check_intro()
+	await _check_counter()
 	print("tablet_camera_check: %s" % ("PASS" if _fail == 0 else "FAIL (%d)" % _fail))
 	get_tree().quit(1 if _fail > 0 else 0)
 
@@ -105,13 +112,19 @@ func _check_site_name_once() -> void:
 		"a later page's opening site name is the band, not a second title (%d words set, tab '%s')" % [set, lp.title])
 
 
+## Where the tablet keeps the line being read ([member PagesScrolled.band]).
+func _tablet_band() -> Vector2:
+	return PagesScrolled.new(Format.part_settings("tablet", "browsing").get("hand", {})).band
+
+
 func _check_geometry() -> void:
-	var band := BrowsingPart.READ_BAND
+	var band := _tablet_band()
+	var sight := PageSight.new(Format.part_settings("tablet", "browsing").get("sight", {}))
 	var mid := (band.x + band.y) * 0.5
 	for sev: Variant in [Director.CAMERA_MIN, 1.0, Director.CAMERA_MAX]:
 		for o: Variant in [0, 1]:
 			var vh := ScreenBrowsing.logical(o).y - ScreenBrowsing.TOP
-			var cv := BrowsingPart.close_view(o, sev, float(Format.part_settings("tablet", "world")["fov"]))
+			var cv := sight.close_view(o, "tablet", sev, float(Format.part_settings("tablet", "world")["fov"]))
 			var above := (mid - band.x) * vh
 			var below := (band.y - mid) * vh
 			_ok(above <= cv.x * VIEW_SHARE and below <= cv.y * VIEW_SHARE,
@@ -121,7 +134,7 @@ func _check_geometry() -> void:
 
 ## Read [param body] with a synthetic voice - from the start, or from [param from] as a scrub
 ## would - and return the audit.
-func _read(body: String, from := "", intro := 1.0, show := false) -> Audit:
+func _read(body: String, from := "", intro := 1.0, show := false, of := "tablet") -> Audit:
 	var stage := SubViewport.new()
 	stage.size = Vector2i(W, H)
 	stage.own_world_3d = true
@@ -129,7 +142,7 @@ func _read(body: String, from := "", intro := 1.0, show := false) -> Audit:
 	add_child(stage)
 	Director.detach()
 	Director.camera = 1.0
-	var format: Format = Format.make("tablet")
+	var format: Format = Format.make(of)
 	format.mount(stage)
 	Director.attach(stage, format)
 	Director.hold(true)
@@ -170,6 +183,8 @@ func _read(body: String, from := "", intro := 1.0, show := false) -> Audit:
 				_sampled = (f.get("things", {}) as Dictionary).size() if f.has("eye") else 0
 			_show.add(f)
 	audit.finish()
+	_lay = [tab.glass.heading(), tab.sight.sized, (tab.page_shot() as PageShot).wide_dist, tab.shown.minutes, tab.shown.battery]
+	_look = (format.part_by("top") as TopPart).top_look()
 	Spectrum.virtual_clock = -1.0
 	Director.hold(false)
 	Director.detach()
@@ -193,8 +208,9 @@ func _check_motion() -> void:
 		"the show audits clean over the reading (%d frames, %d findings)" % [_show.frame_count(), _show.findings().size()])
 	# Close in for the whole watch (within a sixth of the way out from the closest distance); the page's arc moves
 	# the aim as it closes in and lets go, and that is not a drag being answered.
-	var near := BrowsingPart.near_of(0.0, 1.0)
-	var close_d := near + (BrowsingPart.wide_of(0.0) - near) / 6.0
+	var sight := PageSight.new(Format.part_settings("tablet", "browsing").get("sight", {}))
+	var near := sight.near_of(0.0, "tablet", 1.0)
+	var close_d := near + (sight.wide_of(0.0) - near) / 6.0
 	var close := 0
 	var worst := 0.0
 	for i: Variant in audit.redirects.size():
@@ -223,7 +239,7 @@ func _check_scrub() -> void:
 	var first: Dictionary = audit.first_heard.get(0, {})
 	_ok(not first.is_empty() and not bool(first["busy"]),
 		"a scrub opens with nothing being replayed (busy %s)" % str(first.get("busy", "?")))
-	_ok(not first.is_empty() and float(first["vp_y"]) >= 0.0 and float(first["vp_y"]) <= BrowsingPart.READ_BAND.y,
+	_ok(not first.is_empty() and float(first["vp_y"]) >= 0.0 and float(first["vp_y"]) <= _tablet_band().y,
 		"a scrub opens with the page already where the reading is (first word %.2f down the viewport)"
 		% float(first.get("vp_y", -1.0)))
 	_ok(audit.off_viewport_s == 0.0 and audit.lowest <= READ_FOOT_MAX,
@@ -244,6 +260,29 @@ func _check_intro() -> void:
 	_ok(audit.woke_at >= INTRO, "the tablet lay dark through the intro (lit at %.2f s)" % audit.woke_at)
 	_ok(audit.first_word_at >= INTRO + run * 0.95,
 		"the first word came after the intro and the whole opening run (%.2f s)" % audit.first_word_at)
+
+
+## Another device somewhere else, from its definition alone (tests/fixtures/formats/counter_reader.json): a reader lying askew on
+## a kitchen counter, its line kept high on its screen.
+func _check_counter() -> void:
+	const KEY := "counter_reader_check"
+	var tablet: Audit = await _read(_long_page())
+	var desk := _lay
+	Format.REGISTRY[KEY] = JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/formats/counter_reader.json"))
+	var audit: Audit = await _read(_long_page(), "", 1.0, false, KEY)
+	Format.REGISTRY.erase(KEY)
+	print("tablet_camera_check: on a counter - " + audit.summary())
+	_ok(absf(float(_lay[0]) - 30.0) < 0.5 and absf(float(desk[0])) < 0.5 and float(_lay[2]) > float(desk[2]) * 1.3,
+		"it lies askew and is seen from further off (its foot at %.1f degrees, the eye %.2f m off; the tablet %.1f, %.2f)" % [
+			_lay[0], _lay[2], desk[0], desk[2]])
+	_ok(int(_lay[3]) >= 420 and int(_lay[3]) < 490 and float(_lay[4]) > 95.0,
+		"its clock is a morning's, its charge full (%d, %.0f%%)"
+		% [_lay[3], _lay[4]])
+	_ok(String(_look["of"]).ends_with("counter.json") and not _look.has("pen"), "it lies on a counter (%s)" % _look["of"])
+	_ok(audit.read_s > 60.0 and audit.off_viewport_s == 0.0 and audit.out_of_frame_s == 0.0 and audit.lowest <= 0.47
+		and tablet.lowest > audit.lowest + 0.1,
+			"what is read is kept high on it, in view (lowest %.2f; control: the tablet's %.2f)" % [audit.lowest,
+			tablet.lowest])
 
 
 ## One page, long enough to scroll twice under a close camera.

@@ -52,11 +52,12 @@ static var _formulas := {}          # a formula's text -> its steps ([method For
 static var _formulas_lock := Mutex.new()
 
 
-## The recipe [param key] (`data/layouts/KEY.json`), read once and held; an unknown key is an error, said once, and {}.
+## The recipe [param key] (`data/layouts/KEY.json`, or a file kept elsewhere by its whole path), read once and held; an unknown
+## key is an error, said once, and {}.
 static func recipe(key: String) -> Dictionary:
 	_recipes_lock.lock()
 	if not _recipes.has(key):
-		var path := DIR + key + ".json"
+		var path := key if key.begins_with("res://") else DIR + key + ".json"
 		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else null
 		if not (d is Dictionary):
 			push_error("Layout: no recipe called '%s' (%s)" % [key, path])
@@ -706,7 +707,7 @@ static func gather(n: Node3D, xf: Transform3D) -> PackedVector3Array:
 	var pts := PackedVector3Array()
 	var mi := n as MeshInstance3D
 	if mi != null and mi.mesh != null and not mi.mesh.has_meta(THIN):
-		pts = xf * MeshFaces.of(mi.mesh)
+		pts = xf * MeshFaces.held(mi.mesh)
 	for c in n.get_children():
 		var c3 := c as Node3D
 		if c3 != null:
@@ -743,13 +744,13 @@ static func mesh_boxes(n: Node3D, xf: Transform3D, out: Array) -> void:
 		var own_xf := xf
 		if mi.has_meta("xform"):
 			var px: Transform3D = mi.get_meta("xform")
-			var local := px.affine_inverse() * MeshFaces.of(mi.mesh)
+			var local := px.affine_inverse() * MeshFaces.held(mi.mesh)
 			if not local.is_empty():
 				own = AABB(local[0], Vector3.ZERO)
 				for q in local:
 					own = own.expand(q)
 				own_xf = xf * px
-		var pts := xf * MeshFaces.of(mi.mesh)
+		var pts := xf * MeshFaces.held(mi.mesh)
 		var square := AABB(pts[0], Vector3.ZERO) if not pts.is_empty() else AABB()
 		for p in pts:
 			square = square.expand(p)
@@ -826,7 +827,7 @@ static func part_of(pts: PackedVector3Array) -> Dictionary:
 static func mesh_parts(n: Node3D, xf: Transform3D, out: Array, edges: Array) -> void:
 	var mi := n as MeshInstance3D
 	if mi != null and mi.mesh != null and not mi.mesh.has_meta(THIN) and not lies_flat(mi):
-		var pts := xf * MeshFaces.of(mi.mesh)
+		var pts := xf * MeshFaces.held(mi.mesh)
 		var over := PackedVector3Array()
 		var past := PackedVector3Array()
 		for q in pts:

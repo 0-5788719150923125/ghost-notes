@@ -29,23 +29,17 @@ static func cut_under(root: Node, most := MOST) -> void:
 	if root == null:
 		return
 	var done := {}
-	for n in root.find_children("*", "MeshInstance3D", true, false):
-		var mi := n as MeshInstance3D
-		# (one whose mesh is given a new shape as the show plays - a sheet turning or bending - says so with `shadow_own`, and
-		# casts itself)
-		if mi.mesh == null or mi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or mi.has_meta("shadow_twin") \
-			or mi.has_meta("shadow_of") \
-				or mi.has_meta("shadow_own"):
-			continue
+	for mi in _casters(root):
 		var key := mi.mesh.get_instance_id()
 		if not done.has(key):
-			done[key] = cut(mi.mesh, most)
+			done[key] = cut_of(mi.mesh, most)
 		var cut_mesh: Mesh = done[key]
 		if cut_mesh == mi.mesh:
 			continue
 		# (one that only casts - a foot's shadow slab - is cut itself: given no shadow of its own it would be drawn)
 		if mi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
 			mi.mesh = cut_mesh
+			mi.set_meta("shadow_cut", cut_mesh.get_instance_id())
 			continue
 		var twin := MeshInstance3D.new()
 		twin.name = "ShadowTwin"
@@ -59,13 +53,68 @@ static func cut_under(root: Node, most := MOST) -> void:
 		mi.add_child(twin)
 
 
+## The twins [method cut_under] will ask for under [param root] cut now and held ([method cut_of]): a worker's, for a set it
+## stands off the tree, so that the app's thread only hangs them.
+static func cut_ahead(root: Node, most := MOST) -> void:
+	for mi in _casters(root):
+		cut_of(mi.mesh, most)
+
+
+## The meshes under [param root] that cast a shadow and have no twin yet.
+static func _casters(root: Node) -> Array[MeshInstance3D]:
+	var out: Array[MeshInstance3D] = []
+	for n in root.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		# (one whose mesh is given a new shape as the show plays - a sheet turning or bending - says so with `shadow_own`, and
+		# casts itself)
+		if mi.mesh == null or mi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or mi.has_meta("shadow_twin") \
+			or mi.has_meta("shadow_of") \
+				or mi.has_meta("shadow_own"):
+			continue
+		# (one that only casts, standing as it was cut: a wide one keeps edges past the longest at [constant MOST_CUTS] pieces,
+		# and cut again each time a set lands it would grow by as many squared)
+		if int(mi.get_meta("shadow_cut", 0)) == mi.mesh.get_instance_id():
+			continue
+		out.append(mi)
+	return out
+
+
+# [a mesh's instance id, its longest edge] -> {ref, stamp, mesh: its cut, null where it needs none}
+static var _cuts := {}
+static var _cuts_lock := Mutex.new()
+## How many meshes [method cut_of] cut, as opposed to handed back.
+static var cuts := 0
+
+
+## [method cut] of [param mesh], worked out once while the mesh lives and keeps its shape ([method MeshFaces.stamp_of]): a set
+## stood again hangs the twins its things had.
+static func cut_of(mesh: Mesh, most := MOST) -> Mesh:
+	var key := [mesh.get_instance_id(), most]
+	var stamp := MeshFaces.stamp_of(mesh)
+	_cuts_lock.lock()
+	var e: Dictionary = _cuts.get(key, {})
+	_cuts_lock.unlock()
+	if not e.is_empty() and e["stamp"] == stamp:
+		return e["mesh"] if e["mesh"] != null else mesh
+	var out := cut(mesh, most)
+	_cuts_lock.lock()
+	cuts += 1
+	for k: Variant in _cuts.keys():
+		if (_cuts[k]["ref"] as WeakRef).get_ref() == null:
+			_cuts.erase(k)
+	# (the mesh itself is never held: it would never go)
+	_cuts[key] = {"ref": weakref(mesh), "stamp": stamp, "mesh": out if out != mesh else null}
+	_cuts_lock.unlock()
+	return out
+
+
 ## [param mesh]'s shape with no triangle edge longer than [param most] (meters), as a shadow pass reads it: its points
 ## alone, indexed, each triangle a grid of as many pieces a side as its longest edge asks ([constant MOST_CUTS] at
 ## most); [param mesh] itself where it has no such edge.
 static func cut(mesh: Mesh, most := MOST) -> Mesh:
 	if mesh == null:
 		return mesh
-	var f := MeshFaces.of(mesh)
+	var f := MeshFaces.held(mesh)
 	var m2 := most * most
 	var longer := false
 	for i in range(0, f.size() - 2, 3):

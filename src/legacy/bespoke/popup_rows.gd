@@ -1,17 +1,17 @@
 extends VBoxContainer
 class_name PopupRows
 
-## PopupRows - the pop-up book's own rows on the Format card ([PopupPart]): the Letter's desk rows ([method DeskRows.on_card]:
-## which desk by number and the index cards' words; what is on it ticked on the Props card, [DeskProps]), kept on the Format
-## card's generic rows and carried to the book in the reading's document (`parts`), beside the note's pop-up design
-## ([PopupDesign], `popup`). It hands the reading the walk that rests the voice for the book ([FormatWalk], [method
-## PopupPart.voiced]), and the note's Pipeline card the paper engineer's steps ([constant STEPS], [PopupEngineer]): the spreads
-## made in layers from the script's briefs, ⟳ making them again, and a step for each layer's picture, painted on Generate where it
-## is missing once the spreads are made; and the Props card each layer as an entry under its scene ([Pieces]), where a person
-## moves, sizes and turns it by hand ([constant PopupDesign.HAND]) and sets what the note sets on its picture (the `picture`
-## facet, as the Pictures card does: its words, style, painter and the version shown).
+## PopupRows - the pop-up book's own rows on the Format card ([SpreadLayersPart]): its desk's rows ([method TopRows.on_card]:
+## which desk by number and the index cards' words; what is on it ticked on the Props card, [TopProps]), kept on the Format card's
+## generic rows and carried to the book in the reading's document (`parts`), beside the note's pop-up design ([LayeredDesign],
+## `popup`). It hands the reading the walk that rests the voice for the book ([FormatWalk], [method BookOpensPart.voiced]), and
+## the note's Pipeline card the paper engineer's steps ([constant STEPS], [PopupEngineer]): the spreads made in layers from the
+## script's briefs, ⟳ making them again, and a step for each layer's picture, painted on Generate where it is missing once the
+## spreads are made; and the Props card each layer as an entry under its scene ([Pieces]), where a person moves, sizes and turns
+## it by hand (the design's `hand`) and sets what the note sets on its picture (the `picture` facet, as the Pictures card does:
+## its words, style, painter and the version shown).
 ##
-## A number of 0 is the note's own desk ([method PopupPart.desk_seed]).
+## A number of 0 is the note's own desk ([method TopDress.number]).
 
 ## Its format, by key in [constant Format.REGISTRY].
 const FORMAT_KEY := "popup"
@@ -25,7 +25,9 @@ const STEPS := {
 		"rules": "popup/engineer", "again": "layer", "keeps_stale": true,
 		"by": "painter"},
 }
-var _desk: DeskRows
+## The book's design in layers ([LayeredDesign]).
+var made := LayeredDesign.of("popup")
+var _top: TopRows
 var _panel: ReadingPanel = null
 var _section: MadeSteps = null
 
@@ -33,12 +35,12 @@ var _section: MadeSteps = null
 static func for_note(ctx: Dictionary) -> PopupRows:
 	var card := PopupRows.new()
 	card._panel = ctx.get("workspace") as ReadingPanel
-	card._desk = DeskRows.on_card(ctx, FORMAT_KEY, card._own_seed)
+	card._top = TopRows.on_card(ctx)
 	if card._panel != null:
 		card._panel.walk = FormatWalk.new(FORMAT_KEY, Callable())
 		card._panel.prop_sections.append(Pieces.new(card))
 		card._panel.document_parts["popup"] = func() -> Dictionary:
-			return {"popup": PopupDesign.held_of(card._panel.note_path)}
+			return {"popup": card.made.held_of(card._panel.note_path)}
 	card._section = MadeSteps.of("Pop-ups", STEPS, card)
 	return card
 
@@ -62,21 +64,21 @@ func _tools() -> PopupTools:
 	var t := PopupTools.new()
 	t.note = _note()
 	t.body = _words
-	t.design = PopupDesign.load_of(_note())
+	t.design = made.load_of(_note())
 	t.document = func() -> Dictionary:
 		var subs: Node = _panel.subtitles if _panel != null and is_instance_valid(_panel) else null
 		var live: Variant = subs.get("document") if subs != null and is_instance_valid(subs) else null
-		return live if live is Dictionary else _desk.parts().shown()
+		return live if live is Dictionary else _top.parts().shown()
 	return t
 
 
-## The design's layers' pictures, each painted or not ([method PopupDesign.pictures_of]).
+## The design's layers' pictures, each painted or not ([method LayeredDesign.pictures_of]).
 ## Listed once for each design read ([method _design_held]): SHARED, never changed.
 func _layer_pictures() -> Array:
 	var design := _design_held()
 	if not _same_read(_pictures_from, design):
 		_pictures_from = design
-		_pictures = PopupDesign.pictures_of(design)
+		_pictures = made.pictures_of(design)
 	return _pictures
 
 
@@ -108,13 +110,13 @@ static func _same_read(from: Variant, design: Dictionary) -> bool:
 
 
 static func _stood_of(design: Dictionary, words: String) -> bool:
-	var scenes := PopupLayout.scenes_of(Manuscript.blocks(Manuscript.read_part(words)).filter(func(b: Dictionary) -> bool:
+	var scenes := SpreadLayout.scenes_of(Manuscript.blocks(Manuscript.read_part(words)).filter(func(b: Dictionary) -> bool:
 		return String(b.get("placement", "")) != "cover"))
 	if scenes.is_empty():
 		return false
 	for n in scenes.size():
 		if not ((scenes[n] as Dictionary).get("brief", []) as Array).is_empty() \
-			and not PopupDesign.layered(PopupDesign.scene_of(design, n)):
+			and not LayeredDesign.layered(LayeredDesign.scene_of(design, n)):
 			return false
 	return true
 
@@ -186,25 +188,25 @@ func _layer(step: String) -> Dictionary:
 
 ## The note's design as its file has it, read once for each time the file changes ([method Files.held]): shared, never changed.
 func _design_held() -> Dictionary:
-	return PopupDesign.held_of(_note())
+	return made.held_of(_note())
 
 
-## Field [param field] of layer [param layer] of scene [param scene] set by hand ([method PopupDesign.set_by_hand]), kept in
+## Field [param field] of layer [param layer] of scene [param scene] set by hand ([method LayeredDesign.set_by_hand]), kept in
 ## the note's design and handed to the book where it plays. "" done, else why not.
 func _set_layer(scene: int, layer: String, field: String, value: Variant) -> String:
 	# (the design as written: what is read into it at each load is never kept)
-	var design := PopupDesign.written(PopupDesign.path_of(_note()))
-	var words := String(PopupDesign.layer_of(design, scene, layer).get("picture", "")).strip_edges()
-	var role := PopupDesign.role_of(layer)
-	var got := PopupDesign.set_by_hand(design, scene, layer, field, value,
-		PopupDesign.shape_of(PopupDesign.key_of(role, words)) if role == "piece" and not words.is_empty() else PopupDesign.SHAPE)
+	var design := LayeredDesign.written(made.path_of(_note()))
+	var words := String(LayeredDesign.layer_of(design, scene, layer).get("picture", "")).strip_edges()
+	var role := LayeredDesign.role_of(layer)
+	var got := made.set_by_hand(design, scene, layer, field, value,
+		made.shape_of(LayeredDesign.key_of(role, words)) if role == "piece" and not words.is_empty() else made.shape)
 	if got.has("error"):
 		return String(got["error"])
-	var err := PopupDesign.save(_note(), got["design"])
+	var err := made.save(_note(), got["design"])
 	if not err.is_empty():
 		return err
 	if _panel != null and is_instance_valid(_panel):
-		_panel.publish_live_block("popup", PopupDesign.migrated(got["design"]))
+		_panel.publish_live_block("popup", made.migrated(got["design"]))
 		_panel.touch()
 	# (set, and held smaller than asked: the card says why)
 	return String(got.get("held", ""))
@@ -212,9 +214,9 @@ func _set_layer(scene: int, layer: String, field: String, value: Variant) -> Str
 
 ## The paper pieces of each spread, on the Props card ([PropSection]): an entry for each layer of the design under its scene,
 ## named by what it is, pictured by its painting and said by its words; its fields where it stands, how large and how its folds
-## are turned ([method PopupDesign.hand_fields]), each change kept in the note's design ([method PopupRows._set_layer]), and what
-## the note sets on its picture ([method Illustrations.fields_of]: its words, style and painter; ‹ and › the version shown), the
-## same values the Pictures card and the Pipeline card show.
+## are turned ([method LayeredDesign.hand_fields]), each change kept in the note's design ([method PopupRows._set_layer]), and
+## what the note sets on its picture ([method Illustrations.fields_of]: its words, style and painter; ‹ and › the version shown),
+## the same values the Pictures card and the Pipeline card show.
 class Pieces extends PropSection:
 	var card: PopupRows
 	var _from: Variant = null   # the design the rows were last made from, as held
@@ -251,14 +253,14 @@ class Pieces extends PropSection:
 		_from = design
 		_rows = []
 		_pictures = {}
-		for d: Dictionary in PopupDesign.layers_of(design):
+		for d: Dictionary in card.made.layers_of(design):
 			var role := String(d["role"])
-			var fields := PopupDesign.hand_fields(role)
-			var hand: Variant = PopupDesign.layer_of(design, int(d["scene"]), String(d["layer"])).get("hand")
+			var fields := card.made.hand_fields(role)
+			var hand: Variant = LayeredDesign.layer_of(design, int(d["scene"]), String(d["layer"])).get("hand")
 			for f: Variant in fields:
-				fields[f]["default"] = PopupDesign.hand_now(design, int(d["scene"]), String(d["layer"]), String(f))
+				fields[f]["default"] = card.made.hand_now(design, int(d["scene"]), String(d["layer"]), String(f))
 			var key := "%d:%s" % [int(d["scene"]), String(d["layer"])]
-			var im := {"key": String(d["key"]), "prompt": String(d["words"]), "placement": PopupDesign.placement_of(role)}
+			var im := {"key": String(d["key"]), "prompt": String(d["words"]), "placement": LayeredDesign.placement_of(role)}
 			_pictures[key] = im
 			fields.merge(Illustrations.fields_of(im))
 			_rows.append({"key": key,
@@ -312,16 +314,6 @@ class Pieces extends PropSection:
 
 
 ## The block taken: each thing's turn, place and size an older note kept on the desk's rows handed to the thing ([method
-## DeskRows.apply]).
+## TopRows.apply]).
 func apply(cfg: Dictionary) -> void:
-	_desk.apply(cfg)
-
-
-## The note's own desk's number: the one the book draws from its title, read as the reading reads it - the note's field, the
-## shown words hiding their front matter.
-func _own_seed() -> int:
-	var doc := _panel.doc_source() if _panel != null and is_instance_valid(_panel) else null
-	var title := doc.field("title") if doc != null else ""
-	if title.is_empty() and doc != null:
-		title = FrontMatter.field_of(doc.shown(), "title")
-	return PopupPart.desk_seed({}, title)
+	_top.apply(cfg)

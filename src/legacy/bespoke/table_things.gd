@@ -8,7 +8,7 @@ class_name TableThings
 ## where they were written, the written where the set dresser put them on the blueprint, the rest in the zone they name with
 ## their group, and last what rests on or in another thing (its `on`). What it is handed is the card table's own ([method
 ## _names]): where nothing may stand ([method off_limits]: the spread, the deck, the shuffle, the box, what is built, a game's
-## board), each zone's aim ([constant TableLook.ZONES]), the deck's and the middle's lines, the reader's workspace, the top and
+## board), each zone's aim ([member NamedPlaces.zones]), the deck's and the middle's lines, the reader's workspace, the top and
 ## its cloths, the lens, how hot the cloth is lit at a point (a candle looks for dark cloth) and the episode's number. What stood
 ## is the placer's ([member on_table], [member standing]), for the light, the wash and the blueprint to read.
 ##
@@ -82,8 +82,8 @@ func clear(layers: Variant) -> void:
 ## reader's workspace, and how far a written thing may move and how high things stack ([TableLook]).
 func _names() -> Dictionary:
 	var aims := {}
-	for z: Variant in TableLook.ZONES:
-		aims[z] = TableLook.zone_aim(z, plan.deck_base)
+	for z: Variant in TableLook.places().zones:
+		aims[z] = TableLook.places().aim(z, plan.deck_base)
 	var layer_os: Array = []
 	for l: Variant in cloth_layers:
 		if l is Dictionary and String((l as Dictionary).get("outline", "rect")) != "top":
@@ -153,7 +153,7 @@ static func model_cut_by(assembly_spec: Dictionary, cam: Transform3D, fov: float
 			* Assembly.STUD)
 		var w := Basis(Vector3.UP, yaw) * l
 		var top := float(int(q["l"]) + int((Assembly.KINDS[String(q["kind"])] as Dictionary)["h"])) * Assembly.PLATE
-		most = maxf(most, top - TableLook.headroom_at(cam, fov, at + Vector2(w.x, w.z)))
+		most = maxf(most, top - TopView.headroom_at(cam, fov, at + Vector2(w.x, w.z)))
 	return most
 
 
@@ -165,14 +165,14 @@ func off_limits() -> Array:
 	var built_here: Dictionary = assembly
 	if not built_here.is_empty():
 		out.append_array(WorkAssembly.keep_out(built_here, base_center(built_here, plan), Tables.ORIGIN))
-	# A game's board ([GameBoard]): nothing stands where a map goes down
+	# A game's board ([PlayedKind]): nothing stands where a map goes down
 	if TableLook.game_of(plan.pay.get("plan", {}) if plan.pay.get("plan") is Dictionary else {}):
-		out.append_array(GameBoard.keep_out())
+		out.append(PlayedKind.of("board").sat.keep_out())
 	# A show with no cards keeps no room for them: no spread, no deck, no jumper's landing - the middle is the work's
 	if plan.cards_from == "none":
 		return out
 	for sl: Variant in plan.slots:
-		out.append(TableLook.footprint((sl as Dictionary)["pos"], float((sl as Dictionary)["yaw"]),
+		out.append(FlatLay.foot((sl as Dictionary)["pos"], float((sl as Dictionary)["yaw"]),
 			TableLook.card_size(plan.look)).grow(0.03))
 	out.append(Rect2(plan.deck_base.x - 0.08, plan.deck_base.z - 0.1, 0.16, 0.2))
 	if plan.aside_card >= 0:
@@ -181,7 +181,7 @@ func off_limits() -> Array:
 	out.append(shuffle_rect())
 	if plan.cards_from == "box":
 		# nothing stands where the box would, nor where a pulled card rises past it
-		out.append(CardPositions.deck_keep(plan.deck_base, plan.box_keep(), plan.box_center()))
+		out.append(plan.kept())
 		if box_stood.has("lid"):
 			var world: AABB = box_stood["world"]
 			var side := signf(plan.deck_base.x)
@@ -202,7 +202,7 @@ func shuffle_rect() -> Rect2:
 	if plan.cards_from == "box":
 		var r := Rect2()
 		for sl: Variant in plan.slots:
-			var f := TableLook.footprint((sl as Dictionary)["pos"], float((sl as Dictionary)["yaw"]),
+			var f := FlatLay.foot((sl as Dictionary)["pos"], float((sl as Dictionary)["yaw"]),
 				TableLook.card_size(plan.look))
 			r = f if r.size == Vector2.ZERO else r.merge(f)
 		return r.grow(0.03)

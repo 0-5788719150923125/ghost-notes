@@ -1,6 +1,6 @@
 {{! THE SKETCHER - draws a letter's sketch (LetterRows, SketchStep, Sketches): the letter's
 `<!-- sketch: ... -->` says in words what the writer draws on the page, and the pen draws what this
-agent hands back, line by line, while the paragraph after it is said (LetterScript).
+agent hands back, line by line, while the paragraph after it is said (WrittenScript).
 
 THE PEN DRAWS IT, SO IT IS SVG: the same drawing language the Proof teacher's pad
 reads (hosts/math/figure.py) - outlines, dots, hatching for a filled shape, labels TeX sets - laid out
@@ -13,7 +13,7 @@ figures, boxes, circles, a dot - never shading for its own sake, never colors.
 
 WHAT THE LETTER POINTS AT HAS A NAME (`<!-- point: sketch, the figure on the bed -->`): the pen goes to
 a part of the drawing by its id, so each part the letter points at is handed over as an id
-({{parts}}: LetterScript.part_id of the words) and must be on the element or group that draws it - a
+({{parts}}: WrittenScript.part_id of the words) and must be on the element or group that draws it - a
 sketch missing one is sent back once, with the ids it lacks ({{missing}}).
 
 The code gives {{description}} (the sketch mark's words), {{said}} (what is said while it is drawn,

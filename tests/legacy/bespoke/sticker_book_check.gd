@@ -89,7 +89,7 @@ func _run() -> void:
 
 
 func _ledger() -> void:
-	var g := GameLedger.new()
+	var g := Ledger.of("game")
 	var n := g.events.size()
 	_check(not bool(g.page({"cast": []})["ok"]), "a page is set somewhere")
 	_check(not bool(g.page({"set": "The Yard", "cast": []})["ok"]) and g.events.size() == n,
@@ -117,7 +117,7 @@ func _ledger() -> void:
 	_check(not bool(g.page({"set": "The Yard", "cast": [{"who": "Bea"}], "close": "Milo"})["ok"]),
 		"the camera is close only on one of the cast")
 	var crowd: Array = []
-	for i in GameLedger.PAGE_CAST_MOST + 1:
+	for i in int(CutoutWords.PAGES["cast"]) + 1:
 		crowd.append({"who": "Bea"} if i == 0 else {"thing": "T%d" % i, "looks": "a thing"})
 	_check(not bool(g.page({"set": "The Yard", "cast": crowd})["ok"]), "a crowd is refused")
 	g.map_down("The Field", "a field", [10, 10])
@@ -128,7 +128,7 @@ func _ledger() -> void:
 
 
 func _events() -> Array:
-	var g := GameLedger.new()
+	var g := Ledger.of("game")
 	g.map_down("The Field", "a field", [10, 10])
 	g.place("Milo", [0, 0], "a short man in a hat")
 	g.page({"set": "The Yard", "looks": "a muddy yard",
@@ -138,12 +138,12 @@ func _events() -> Array:
 	g.page({"set": "The Barn", "looks": "a dark barn",
 		"cast": [{"thing": "A Cake", "looks": "a cake", "height": 30}, {"who": "Bea", "pose": "wave"}]})
 	g.page({"set": "The Yard", "where": "right", "cast": [{"who": "Bea", "pose": "stand"}]})
-	g.picture("Old", "a painted page", [])
+	g.apply({"id": g.next_id(), "kind": "picture", "name": "Old", "looks": "a painted page", "shows": []})
 	return g.events
 
 
 func _gather() -> void:
-	var b := GameBoard.gather(_events(), PackedStringArray(["Dell", "Bea"]), {}, {})
+	var b := PlayedKind.of("board").gather(_events(), PackedStringArray(["Dell", "Bea"]), {}, {})
 	_check((b["sets"] as Array).size() == 2 and String((b["sets"][1] as Dictionary)["name"]) == "The Barn",
 		"each set listed once: %s" % str(b.get("sets")))
 	_check((b["cast"] as Array).size() == 2, "each character once")
@@ -158,8 +158,8 @@ func _gather() -> void:
 		and not ((pages[0] as Dictionary)["cast"][1] as Dictionary).has("looks"), "a page says its set and cast by name")
 	_check(String((pages[5] as Dictionary).get("looks", "")) == "a painted page" and not (pages[5] as Dictionary).has("set"),
 		"control: a painted page gathers as it did")
-	var plain := GameBoard.gather([{"id": 1, "kind": "picture", "name": "P", "looks": "L"}], PackedStringArray(["Dell"]), {}, {})
-	_check(not plain.has("sets") and not StickerBook.composed(plain), "control: a session of painted pages is no sticker book")
+	var plain := PlayedKind.of("board").gather([{"id": 1, "kind": "picture", "name": "P", "looks": "L"}], PackedStringArray(["Dell"]), {}, {})
+	_check(not plain.has("sets") and not CutoutBook.composed(plain), "control: a session of painted pages is no sticker book")
 
 
 ## A drawing on a clear ground, [param w] by [param h] of it in a canvas of [param cw] by [param ch], saved at [param file].
@@ -172,10 +172,10 @@ func _sticker(file: String, cw: int, ch: int, w: int, h: int) -> void:
 
 ## The night's book: as a night gathers now, or [param old] as one made before banks did, with its own sticker poses (each
 ## character's speaking drawing, Bea pointing, Milo's close shocked face on the third page).
-func _book(aspect: float, extra := [], old := false) -> StickerBook:
-	var b := GameBoard.gather(_events() + extra, PackedStringArray(["Dell", "Bea"]), {}, {})
+func _book(aspect: float, extra := [], old := false) -> CutoutBook:
+	var b := PlayedKind.of("board").gather(_events() + extra, PackedStringArray(["Dell", "Bea"]), {}, {})
 	if old:
-		b["poses"] = [{"who": "Milo", "pose": StickerPoses.SPEAK}, {"who": "Bea", "pose": StickerPoses.SPEAK},
+		b["poses"] = [{"who": "Milo", "pose": CutoutWords.SPEAK}, {"who": "Bea", "pose": CutoutWords.SPEAK},
 			{"who": "Bea", "pose": "point"}, {"who": "Milo", "pose": "face_shock"}]
 		((b["pages"] as Array)[2] as Dictionary)["cast"][0]["pose"] = "face_shock"
 	var dir := ProjectSettings.globalize_path(ROOT)
@@ -189,7 +189,7 @@ func _book(aspect: float, extra := [], old := false) -> StickerBook:
 	for i in (b["poses"] as Array).size():
 		_sticker("pose_%d.png" % (i + 1), 400, 600, 220, 520)
 	_sticker("thing_1.png", 300, 300, 200, 160)
-	var book := StickerBook.new(b, dir, aspect)
+	var book := CutoutBook.new(b, dir, PageStaging.of("front_row", aspect))
 	book.build()
 	return book
 
@@ -227,7 +227,7 @@ func _talk() -> void:
 			t += 0.25
 	var speech := Speech.new()
 	speech.take(words, phones)
-	var deaf := StickerBook.new(book.book, book.dir, book.aspect)
+	var deaf := CutoutBook.new(book.book, book.dir, PageStaging.of("front_row", book.aspect))
 	deaf.build()
 	deaf.pose_at(21.0, at, 17.0, -1, 0.0, 30.0)
 	var laid_frame := deaf._new.transform
@@ -250,7 +250,7 @@ func _talk() -> void:
 	book.pose_at(25.0, at + 1, 23.5, -1, 0.0, 30.0)
 	_check(book._on == "who:milo" and milo_s.texture == book.sticker(String(milo.speak))["tex"],
 		"on a page close on Milo, his mouth moves with the game master's words")
-	_check(not StickerPoses.told().contains(StickerPoses.SPEAK + ":"), "the game master is never offered the speaking drawing")
+	_check(not CutoutWords.told().contains(CutoutWords.SPEAK + ":"), "the game master is never offered the speaking drawing")
 	# ...in a portrait frame, too narrow for the group, even a short line of Bea's is on her (control: the landscape page stays
 	# whole for it)
 	var quick := Speech.new()
@@ -385,12 +385,12 @@ func _layout() -> void:
 
 ## A set seen from its angles, a page that glides, and a creature framed whole.
 func _angles() -> void:
-	var g := GameLedger.new()
+	var g := Ledger.of("game")
 	var angled: Dictionary = g.page({"set": "The Barn", "looks": "a barn", "angle": "Reverse", "cast": []})["event"]
 	_check(String(angled.get("angle", "")) == "reverse", "an angle is kept by its key")
 	_check(not (g.page({"set": "The Barn", "angle": "upside down", "cast": []})["event"] as Dictionary).has("angle"),
 		"control: a name that is no angle is the wide")
-	var b := GameBoard.gather(g.events, PackedStringArray(["Dell"]), {}, {})
+	var b := PlayedKind.of("board").gather(g.events, PackedStringArray(["Dell"]), {}, {})
 	_check((b["angles"] as Array).size() == 1 and String((b["angles"][0] as Dictionary)["angle"]) == "reverse",
 		"each angle of a set but its wide is painted once")
 	var dir := ProjectSettings.globalize_path(ROOT)
@@ -406,7 +406,7 @@ func _angles() -> void:
 	img.fill(Color(0.6, 0.3, 0.3))
 	img.save_png(dir.path_join("angle_1.png"))
 	_sticker("model_1.png", 800, 600, 700, 420)
-	var book := StickerBook.new(game, dir, 9.0 / 16.0)
+	var book := CutoutBook.new(game, dir, PageStaging.of("front_row", 9.0 / 16.0))
 	book.build()
 	_check(String(book.layout(0).backdrop) == "0" and String(book.layout(1).backdrop) == "0:reverse",
 		"a page stands on its angle of the set")
@@ -419,9 +419,9 @@ func _angles() -> void:
 	var gliding := book._new.transform
 	book.pose_at(9.1, 2, 9.0, -1, 6.0)
 	_check(not gliding.is_equal_approx(book._new.transform), "a page that glides moves from the framing before it")
-	book.pose_at(9.0 + StickerBook.GLIDE + 0.01, 2, 9.0, 1, 6.0)
+	book.pose_at(9.0 + float(book.shown["glide"]) + 0.01, 2, 9.0, 1, 6.0)
 	var arrived := book._new.transform
-	book.pose_at(9.0 + StickerBook.GLIDE + 0.01, 2, 9.0, -1, 6.0)
+	book.pose_at(9.0 + float(book.shown["glide"]) + 0.01, 2, 9.0, -1, 6.0)
 	_check(arrived.is_equal_approx(book._new.transform), "and is at its own once the glide is done")
 	book.viewport.free()
 	_apart(dir)
@@ -442,7 +442,7 @@ func _apart(dir: String) -> void:
 	img.save_png(dir.path_join("angle_1.png"))
 	_sticker("model_1.png", 400, 600, 160, 560)
 	_sticker("model_2.png", 400, 600, 150, 580)
-	var book := StickerBook.new(game, dir, 9.0 / 16.0)
+	var book := CutoutBook.new(game, dir, PageStaging.of("front_row", 9.0 / 16.0))
 	book.build()
 	var waist := book.layout(1)
 	_check(waist.apart and waist.members.size() == 2, "a page at the waist angle stands its cast apart")
@@ -557,9 +557,9 @@ func _bank() -> void:
 	var same := true
 	for i in 600:
 		var at := i * 0.05
-		var b := StickerBook.blink_of(milo, at)
+		var b := book.blink_of(milo, at)
 		shut += int(b > 0.5)
-		same = same and is_equal_approx(b, StickerBook.blink_of(milo, at))
+		same = same and is_equal_approx(b, book.blink_of(milo, at))
 	_check(shut > 0 and shut < 60 and same, "it blinks now and then, the same at the same moment (%d of 600 shut)" % shut)
 	book.viewport.free()
 
@@ -611,11 +611,12 @@ func _moving() -> void:
 			{"set": "Lane", "cast": three, "fx": ["tilt"]},
 			{"set": "Lane", "cast": [{"who": "Milo", "pose": "sit"}, {"who": "Bea", "pose": "stand"}], "fx": []},
 			{"set": "Lane", "cast": [{"who": "Milo", "pose": "stand", "shadow": true}, {"who": "Bea", "pose": "stand"}],
-				"fx": []}]}
-	var book := StickerBook.new(game, dir, 16.0 / 9.0)
+				"fx": []},
+			{"set": "Lane", "angle": "waist", "cast": [{"who": "Milo", "pose": "stand"}, {"who": "Bea", "pose": "stand"}], "fx": []}]}
+	var book := CutoutBook.new(game, dir, PageStaging.of("front_row", 16.0 / 9.0))
 	book.build()
 	var by := func(l: StickerPage, key: String) -> StickerMember:
-		return StickerBook._member_of(l, key)
+		return l.member(key)
 	# ...everyone turns to whoever spoke last
 	var speech := Speech.new()
 	speech.take([{"text": "hey", "t0": 5.0, "t1": 6.0, "speaker": "Milo"}], [])
@@ -654,8 +655,8 @@ func _moving() -> void:
 	var l1 := book.layout(1)
 	var walker: StickerMember = by.call(l1, "who:milo")
 	var next: StickerMember = by.call(l1, "who:bea")
-	var steps := [book.cel_at(walker, 0.0), book.cel_at(walker, StickerBook.WALK_HOLD + 0.01),
-		book.cel_at(walker, StickerBook.WALK_HOLD * 2.0 + 0.01)]
+	var steps := [book.cel_at(walker, 0.0), book.cel_at(walker, book._walk_hold + 0.01),
+		book.cel_at(walker, book._walk_hold * 2.0 + 0.01)]
 	_check(steps == ["walk_1", "walk_2", "walk_3"], "a travelling page walks its people through a walk's drawings: %s"
 		% str(steps))
 	_check(book.cel_at(next, 0.0) == "walk_2", "the next a step apart (%s)" % book.cel_at(next, 0.0))
@@ -667,11 +668,13 @@ func _moving() -> void:
 	var f1 := float(w1.get_shader_parameter("far"))
 	_check(o1 > o0, "its backdrop moves behind them (%.3f, %.3f)" % [o0, o1])
 	_check(f1 > 0.0 and f1 < o1 * 0.5, "what stands behind the ground passes slower than the ground (%.3f of %.3f)" % [f1, o1])
-	var stride := StickerBook.WALK_STRIDE * float(walker.stand) / float(l1.wide)
-	_check(is_equal_approx(o1, stride / (2.0 * StickerBook.WALK_HOLD)),
+	var stride := book._walk_stride * float(walker.stand) / float(l1.wide)
+	_check(is_equal_approx(o1, stride / (2.0 * book._walk_hold)),
 		"the ground passes a stride for every two drawings (%.3f a second)" % o1)
 	book._keys = null
 	_check(book.cel_at(milo, 0.0) == "stand" and not bool(milo.walks), "control: a page that stays put walks nobody")
+	var talker: StickerMember = by.call(book.layout(7), "who:milo")
+	_check(book.layout(7).apart and not talker.walks and book.cel_at(talker, 1.0) == "stand", "nor does one seen from the waist up")
 	# ...a page from far off
 	var near := (by.call(l0, "who:milo") as StickerMember).rect.size.y
 	var far := (by.call(book.layout(2), "who:milo") as StickerMember).rect.size.y
@@ -685,7 +688,7 @@ func _moving() -> void:
 	book.pose_at(1.0, 4, 0.5, -1, 0.0, 30.0)
 	var tilt := book._roll
 	book.pose_at(1.0, 0, 0.5, -1, 0.0, 30.0)
-	_check(close != 0.0 and absf(tilt) == deg_to_rad(StickerPoses.TILT) and book._roll == 0.0,
+	_check(close != 0.0 and absf(tilt) == deg_to_rad(CutoutWords.TILT) and book._roll == 0.0,
 		"an extreme close and a page that says tilt turn off level (%.3f, %.3f), a plain page level" % [close, tilt])
 	_check(frame.get_scale().x > book._new.transform.get_scale().x * 3.0, "an extreme close is far closer than the whole page")
 	# ...someone in shadow
@@ -705,7 +708,7 @@ func _moving() -> void:
 	_check(dark != null and not dark.shadowed and (dark.node.get_node("Turn/Cel") as Sprite2D).self_modulate == Color.WHITE
 		and not aura.visible and not veil.visible,
 			"control: the same person on a plain page is drawn as they are, no aura or veil")
-	var g := GameLedger.new()
+	var g := Ledger.of("game")
 	var kept: Array = (g.page({"set": "Lane", "looks": "a lane", "cast": [{"who": "Ann", "looks": "a woman", "pose": "stand",
 		"shadow": true}, {"thing": "Box", "looks": "a box", "shadow": true}, {"who": "Cy", "looks": "a man", "pose": "stand",
 		"shadow": "yes"}]})["event"] as Dictionary)["cast"]
@@ -715,14 +718,14 @@ func _moving() -> void:
 	book.viewport.free()
 	# ...held to ink
 	game["ink"] = true
-	var inked := StickerBook.new(game, dir, 16.0 / 9.0)
+	var inked := CutoutBook.new(game, dir, PageStaging.of("front_row", 16.0 / 9.0))
 	inked.build()
-	var held := func(b: StickerBook) -> bool:
+	var held := func(b: CutoutBook) -> bool:
 		for n: Node in b.viewport.get_children():
 			if n is CanvasLayer and (n.get_child(0) as CanvasItem).material is ShaderMaterial:
 				return true
 		return false
-	var plain := StickerBook.new(game.merged({"ink": false}, true), dir, 16.0 / 9.0)
+	var plain := CutoutBook.new(game.merged({"ink": false}, true), dir, PageStaging.of("front_row", 16.0 / 9.0))
 	plain.build()
 	_check(held.call(inked) and not held.call(plain),
 		"a game whose look says ink is held to ink; control: one that does not, is not")
@@ -731,7 +734,7 @@ func _moving() -> void:
 
 
 # Book [param book]'s motion made again from the words it has heard, waited for.
-func _keys_now(book: StickerBook) -> void:
+func _keys_now(book: CutoutBook) -> void:
 	book._keys_n = 0
 	book._refresh_keys()
 	while book._keys_task >= 0 and not WorkerThreadPool.is_task_completed(book._keys_task):
@@ -744,30 +747,32 @@ func _opening() -> void:
 		{"id": 3, "kind": "picture", "pic": 3}]}
 	var w := Work.new()
 	w.join(Marks.new())
-	var g := WorkGame.new(w, game, "", 1, null)
+	var g := PlayedTop.new(w, PlayedKind.of("board"), game, "", 1, null)
+	var holder := Node3D.new()
+	for k: int in [1, 2, 3]:
+		g.pages.add(k, k, null, holder)
+	holder.free()
+	var sees := float(g.film.row["opening"]["sees"])
 	g.schedule([{"a": {"kind": "begin"}, "t0": 6.0}, {"a": {"kind": "picture", "card": 1}, "t0": 6.4},
-		{"a": {"kind": "picture", "card": 2}, "t0": 6.0 + WorkGame.OPENING_SEES * 0.7},
+		{"a": {"kind": "picture", "card": 2}, "t0": 6.0 + sees * 0.7},
 		{"a": {"kind": "picture", "card": 3}, "t0": 20.0}])
-	var held := g.opening_end()
-	_check(is_equal_approx(held, 6.0 + WorkGame.OPENING_SEES), "the opening ends once the table has been seen: %.2f" % held)
-	var p1 := {"event": 1}
-	var p2 := {"event": 2}
-	var p3 := {"event": 3}
-	_check(is_equal_approx(g._page_at(p1), held) and is_equal_approx(g._page_at(p2), held), "no page comes up before it")
-	_check(g._page_end(g._page_at(p1), 1) <= g._page_at(p1), "of two placed before it, the earlier never shows")
-	_check(is_equal_approx(g._page_end(g._page_at(p2), 2), 20.0), "the latest shows until the next")
-	_check(is_equal_approx(g._page_at(p3), 20.0), "control: a page after the opening comes up at its own moment")
-	var top: Dictionary = g._claims.back()
-	_check(String(top["sort"]) == "opening" and is_equal_approx(float(top["t1"]), held),
-		"the opening's camera holds over every other until then")
-	var at0: Vector3 = g._opening_shot(0.0)["eye"]
-	var at1: Vector3 = g._opening_shot(held - WorkGame.OPENING_STILL)["eye"]
-	var at2: Vector3 = g._opening_shot(held)["eye"]
-	_check(at0.distance_to(at1) > 0.0 and at1.is_equal_approx(at2), "it pushes in, and is still for its last moments")
-	g.schedule_again({3: 20.0})
-	_check(is_equal_approx(g.opening_end(), held), "a schedule of the game's own events keeps the opening")
+	var held := g.film.opening_end()
+	var page := g.pages.pages
+	_check(is_equal_approx(held, 6.0 + sees), "the opening ends once the table has been seen: %.2f" % held)
+	_check(is_equal_approx(page[0].at, held) and is_equal_approx(page[1].at, held), "no page comes up before it")
+	_check(page[0].going <= page[0].at and not g.pages.shown.has(page[0]), "of two placed before it, the earlier never shows")
+	_check(is_equal_approx(page[1].going, 20.0), "the latest shows until the next")
+	_check(is_equal_approx(page[2].at, 20.0), "control: a page after the opening comes up at its own moment")
+	var top: FilmedTop.Want = g.film.wants.back()
+	_check(top.way == FilmedTop.OPENING and is_equal_approx(top.t1, held), "the opening's camera holds over every other until then")
+	var still := float(g.film.row["opening"]["still"])
+	var at1 := g.film.opening(held - still).eye
+	_check(g.film.opening(0.0).eye.distance_to(at1) > 0.0 and at1.is_equal_approx(g.film.opening(held).eye),
+		"it pushes in, and is still for its last moments")
+	g.schedule([{"a": {"kind": "picture", "card": 3}, "t0": 20.0}])
+	_check(is_equal_approx(g.film.opening_end(), held), "a schedule of the game's own events keeps the opening")
 	g.schedule([{"a": {"kind": "begin"}, "t0": INF}, {"a": {"kind": "picture", "card": 1}, "t0": INF}])
-	_check(g.opening_end() == INF and float(g._claims.back()["t1"]) == INF,
+	_check(g.film.opening_end() == INF and (g.film.wants.back() as FilmedTop.Want).t1 == INF,
 		"an opening the voice has not reached holds the table until it does")
 	g.schedule([{"a": {"kind": "spread"}, "t0": 1.0}, {"a": {"kind": "picture", "card": 1}, "t0": 2.0}])
-	_check(g.opening_end() == -INF and is_equal_approx(g._page_at(p1), 2.0), "control: a show with no opening holds nothing")
+	_check(g.film.opening_end() == -INF and is_equal_approx(page[0].at, 2.0), "control: a show with no opening holds nothing")

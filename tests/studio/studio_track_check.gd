@@ -254,14 +254,14 @@ static func _hits_near(studio: Format, i: int, t: float, seen: Dictionary) -> Ar
 ## The lanes are made from the corrected motion: the brush on the windscreen with its hard parts kept out of a fur wider by 3 cm.
 func _check_lanes(studio: Format, i: int, geo: Dictionary) -> void:
 	var act: Dictionary = (studio.part(HandsPart) as HandsPart)._acts[i]
-	var wide := geo.duplicate()
-	wide["fur_out"] = float(geo["fur_out"]) + 0.03
+	var wide := geo.duplicate(true)
+	wide["ball"]["out"] = float(geo["ball"]["out"]) + 0.03
 	var kept := HandsWork.made(act, wide, 30.0)
-	var loose := wide.duplicate()
-	loose["brush_hard"] = []
+	var loose := wide.duplicate(true)
+	loose["tools"]["brush"]["hard"] = []
 	var free := HandsWork.made(act, loose, 30.0)
 	var lis: Transform3D = geo["listener"]
-	var tip_v: Vector3 = geo["brush_tip_v"]
+	var tip_v: Vector3 = HandLayer.tip_at(geo, "brush")
 	var own := 0.0
 	var apart := 0.0
 	var lanes: Dictionary = ((kept["sound"] as Dictionary)["contacts"] as Array)[0]["lanes"]

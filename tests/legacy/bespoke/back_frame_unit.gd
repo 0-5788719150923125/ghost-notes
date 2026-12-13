@@ -2,7 +2,7 @@ extends "res://tests/unit_case.gd"
 
 ## back_frame_unit - that an arch round a card's back stands round the back's design. The painting keeps its marks inside the
 ## middle four sixths of the card, so the arch's springing line is above the first sixth, its foot under the last, and its dome
-## rises to the window's top. Pure geometry ([method CardFaces.back_arch], [method Outlines.of]).
+## rises to the window's top. Pure geometry ([method PrintedCard.back_arch], [method Outlines.of]).
 ##
 ##   a unit of tests/legacy/bespoke/legacy_bespoke_units_check.gd (`-- --only=back_frame_unit`)
 ##
@@ -15,9 +15,9 @@ var _checks := 0
 
 func _init() -> void:
 	var look := TableLook.sanitize_look({"frame": {"window": "arch", "style": "corners", "ornament": "rope"}})
-	var sz := Vector2(CardFaces.face_px(look))
-	var win := CardFaces.window(true, look)
-	var fit := CardFaces.back_arch(look, win)
+	var sz := Vector2(TableLook.printing(look).px)
+	var win := TableLook.printing(look).window(true)
+	var fit := TableLook.printing(look).back_arch(win)
 	var box: Rect2 = fit["win"]
 	var dome: float = fit["dome"]
 	_ok(box.position == win.position and is_equal_approx(box.size.x, win.size.x), "the arch keeps the window's top and width")

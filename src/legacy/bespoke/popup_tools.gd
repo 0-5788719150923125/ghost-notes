@@ -1,15 +1,14 @@
 extends AgentToolset
 class_name PopupTools
 
-## PopupTools - what the paper engineer ([PopupEngineer]) can do while it makes a pop-up book's spreads in layers: read each
-## scene (its words and the script's brief for its spread), stand a scene's layers - each a picture of its own words, painted
-## as a cut-out, as scenery or as a floor ([PopupDesign]) - wait while new paintings land, look at the spread as the show sees it
-## and from above and the side ([PopupStudio]), and refine one layer's painting with only what it asks changed. The cover
-## likewise: looked at closed as the show opens on it, its picture sized and placed in its room between the title and the author
-## ([method Mounted.plan]), refined or given a painting of its own in place of the script's. The design is kept at
-## each change and handed to a playing book at once. The script's words are never touched. Served as tools ([AgentTools]); what
-## the engineer reads of them and their answers, and the line its Pipeline row shows ([member doing]), is
-## rules/popup/engineer.md's.
+## PopupTools - what the paper engineer ([PopupEngineer]) can do while it makes a pop-up book's spreads in layers: read each scene
+## (its words and the script's brief for its spread), stand a scene's layers - each a picture of its own words, painted as a
+## cut-out, as scenery or as a floor ([LayeredDesign]) - wait while new paintings land, look at the spread as the show sees it and
+## from above and the side ([PopupStudio]), and refine one layer's painting with only what it asks changed. The cover likewise:
+## looked at closed as the show opens on it, its picture sized and placed in its room between the title and the author ([method
+## Mounted.plan]), refined or given a painting of its own in place of the script's. The design is kept at each change and handed
+## to a playing book at once. The script's words are never touched. Served as tools ([AgentTools]); what the engineer reads of
+## them and their answers, and the line its Pipeline row shows ([member doing]), is rules/popup/engineer.md's.
 
 ## The studio that photographs a spread, by path: loaded when a look is asked for (it draws through the app's own stage, which
 ## a bare test has none of).
@@ -23,19 +22,19 @@ const LAYER := {"type": "object", "properties": {
 	"picture": {"type": "string"}, "z": {"type": "number"}, "x": {"type": "number"}, "kind": {"type": "string"},
 	"size": {"type": "number"}, "height": {"type": "number"},
 	"folds": {"type": "array", "items": {"type": "number"}}, "turns": {"type": "array", "items": {"type": "number"}},
-	"at": {"type": "integer"}, "aspect": {"type": "number"}, "hidden": {"type": "boolean"}}}
+	"at": {"type": "whole"}, "aspect": {"type": "number"}, "hidden": {"type": "boolean"}}}
 
 const RULES := "popup/engineer"
 const TOOLS := {
 	"scenes": {"writes": "nothing", "by": "_scenes_said"},
-	"stand": {"args": {"scene": {"type": "integer"}, "back": LAYER, "floor": LAYER, "pieces": {"type": "array", "items": LAYER},
+	"stand": {"args": {"scene": {"type": "whole"}, "back": LAYER, "floor": LAYER, "pieces": {"type": "array", "items": LAYER},
 			"scale": {"type": "number"}, "sizes": {"type": "object", "additionalProperties": {"type": "number"}}},
 		"required": ["scene"], "writes": "note", "by": "_stand_now"},
-	"wait": {"args": {"scene": {"type": "integer"}, "seconds": {"type": "number"}}, "required": ["scene"], "writes": "nothing",
+	"wait": {"args": {"scene": {"type": "whole"}, "seconds": {"type": "number"}}, "required": ["scene"], "writes": "nothing",
 		"by": "_wait_now"},
-	"look": {"args": {"scene": {"type": "integer"}, "views": {"type": "array", "items": {"type": "string"}}},
+	"look": {"args": {"scene": {"type": "whole"}, "views": {"type": "array", "items": {"type": "string"}}},
 		"required": ["scene"], "writes": "nothing", "by": "_look_now"},
-	"refine": {"args": {"scene": {"type": "integer"}, "layer": {"type": "string"}, "ask": {"type": "string"}},
+	"refine": {"args": {"scene": {"type": "whole"}, "layer": {"type": "string"}, "ask": {"type": "string"}},
 		"required": ["scene", "layer", "ask"], "writes": "note", "by": "_refine_now"},
 	"look_cover": {"writes": "nothing", "by": "_look_cover_now"},
 	"cover": {"args": {"scale": {"type": "number"}, "x": {"type": "number"}, "y": {"type": "number"},
@@ -43,6 +42,8 @@ const TOOLS := {
 }
 
 ## The note's path: its design is kept in its folder.
+## The book's design in layers ([LayeredDesign]).
+var made := LayeredDesign.of("popup")
 var note := ""
 ## The note's words as they stand: `func() -> String`.
 var body: Callable
@@ -60,7 +61,7 @@ var _shapes := {}                # picture key -> width / height of its painting
 
 
 func _words() -> Dictionary:
-	return {"most": PopupDesign.MOST, "wait_most": WAIT_MOST, "least": BoundBookPart.COVER_LEAST}
+	return {"most": made.most, "wait_most": WAIT_MOST, "least": BoundBookPart.COVER_LEAST}
 
 
 func _refuse(_name: String) -> Dictionary:
@@ -123,7 +124,7 @@ func _cover_now(args: Dictionary) -> Dictionary:
 ## and where the picture sits in its room.
 func cover_text(words: String) -> String:
 	var pic := _cover_picture(words)
-	var c := PopupDesign.cover_of(design)
+	var c := LayeredDesign.cover_of(design)
 	return reply("cover", {"title": FrontMatter.field_of(words, "book"), "author": FrontMatter.field_of(words, "author"),
 		"has_picture": not pic.is_empty(), "picture": String(pic.get("prompt", "")),
 		"painted": _painted_said(String(pic["key"])) if not pic.is_empty() else "", "own": bool(pic.get("own", false)),
@@ -133,8 +134,8 @@ func cover_text(words: String) -> String:
 ## The cover's picture: the design's own, else the script's (`<!-- image (cover): -->`) - `{key, prompt, placement, own}`, {}
 ## for none.
 func _cover_picture(words: String) -> Dictionary:
-	var c := PopupDesign.cover_of(design)
-	var key := PopupDesign.cover_key(c)
+	var c := LayeredDesign.cover_of(design)
+	var key := LayeredDesign.cover_key(c)
 	if not key.is_empty():
 		return {"key": key, "prompt": String(c["picture"]).strip_edges(), "placement": Illustrations.COVER, "own": true}
 	for b: Variant in Manuscript.blocks(Manuscript.read_part(words)):
@@ -144,7 +145,7 @@ func _cover_picture(words: String) -> Dictionary:
 
 
 func _cover(words: String, args: Dictionary) -> Dictionary:
-	var c := PopupDesign.cover_of(design).duplicate()
+	var c := LayeredDesign.cover_of(design).duplicate()
 	var said := PackedStringArray()
 	for k: Variant in ["scale", "x", "y"]:
 		if not args.has(k):
@@ -199,14 +200,14 @@ func scenes_text(words: String) -> String:
 		if sizes is Dictionary and not (sizes as Dictionary).is_empty() else ""}), ""])
 	for d: Dictionary in _scenes(words):
 		var n := int(d["index"])
-		var entry := PopupDesign.scene_of(design, n)
+		var entry := LayeredDesign.scene_of(design, n)
 		var layers: Array = []
-		if PopupDesign.layered(entry):
+		if LayeredDesign.layered(entry):
 			for l: Variant in _layers(n):
 				layers.append({"layer": String(l["layer"]), "prompt": String(l["prompt"]),
 					"painted": _painted_said(String(l["key"])), "shape": JSON.stringify(_geometry(l["piece"]))})
 		out.append(reply("scene", {"index": n, "words": String(d["words"]), "brief": String(d["brief"]), "marks": d["marks"],
-			"scale": "%.3f" % PopupDesign.scale_of(entry), "layered": PopupDesign.layered(entry), "layers": layers}))
+			"scale": "%.3f" % made.scale_of(entry), "layered": LayeredDesign.layered(entry), "layers": layers}))
 	return "\n".join(out)
 
 
@@ -231,7 +232,7 @@ func _scenes(words: String) -> Array:
 		return String(b.get("placement", "")) != "cover")
 	var out: Array = []
 	var i := 0
-	for sc: Variant in PopupLayout.scenes_of(blocks):
+	for sc: Variant in SpreadLayout.scenes_of(blocks):
 		var said := PackedStringArray()
 		for b: Variant in sc["text"]:
 			said.append(String((b as Dictionary).get("text", "")))
@@ -251,13 +252,13 @@ func _scenes(words: String) -> Array:
 
 ## Scene [param n]'s layers as the design has them: `[{layer, role, key, prompt, placement, piece}]`, scenery and floor first.
 func _layers(n: int) -> Array:
-	var entry := PopupDesign.scene_of(design, n)
+	var entry := LayeredDesign.scene_of(design, n)
 	var out: Array = []
 	for role: Variant in ["back", "floor"]:
 		if entry.get(role) is Dictionary and not String((entry[role] as Dictionary).get("picture", "")).is_empty():
 			out.append(_layer(role, role, entry[role]))
 	var pieces: Array = entry.get("pieces", []) if entry.get("pieces") is Array else []
-	for i in mini(pieces.size(), PopupDesign.MOST):
+	for i in mini(pieces.size(), made.most):
 		if pieces[i] is Dictionary and not String((pieces[i] as Dictionary).get("picture", "")).is_empty():
 			out.append(_layer("piece", str(i), pieces[i]))
 	return out
@@ -265,8 +266,8 @@ func _layers(n: int) -> Array:
 
 static func _layer(role: String, name: String, piece: Dictionary) -> Dictionary:
 	var words := String(piece["picture"]).strip_edges()
-	return {"layer": name, "role": role, "key": PopupDesign.key_of(role, words), "prompt": words,
-		"placement": PopupDesign.placement_of(role), "piece": piece}
+	return {"layer": name, "role": role, "key": LayeredDesign.key_of(role, words), "prompt": words,
+		"placement": LayeredDesign.placement_of(role), "piece": piece}
 
 
 ## Width over height of the painting [param key] is, 0 for none painted.
@@ -305,16 +306,15 @@ func _stand(words: String, args: Dictionary) -> Dictionary:
 		design["sizes"] = sizes
 	if args.get("pieces") is Array:
 		var pieces: Array = (args["pieces"] as Array).filter(func(p: Variant) -> bool: return p is Dictionary)
-		if pieces.size() > PopupDesign.MOST:
-			return {"error": reply("too_many", {"most": PopupDesign.MOST, "given": pieces.size()})}
+		if pieces.size() > made.most:
+			return {"error": reply("too_many", {"most": made.most, "given": pieces.size()})}
 		entry["pieces"] = pieces
 	spreads[n] = entry
 	design["spreads"] = spreads
 	_keep()
 	var asked := 0
 	var said := PackedStringArray()
-	var words_z := (PopupLayout.TEXT_TOP - 0.5) * BookKit.PAGE_H - 0.02
-	var heights := _heights(n, words_z)
+	var heights := _heights(n)
 	for l: Variant in _layers(n):
 		var key := String(l["key"])
 		var st := String(state.call(key)) if state.is_valid() else "missing"
@@ -330,17 +330,17 @@ func _stand(words: String, args: Dictionary) -> Dictionary:
 			continue
 		var shape := _shape_of(key)
 		var p: Dictionary = l["piece"]
-		var aspect := maxf(float(p.get("aspect", PopupPart.SCENERY["aspect"])), 0.3) if String(l["role"]) == "back" \
+		var aspect := maxf(float(p.get("aspect", made.cards.scenery["aspect"])), 0.3) if String(l["role"]) == "back" \
 			else (shape if shape > 0.0 else 0.8)
-		said.append(reply("layer_stands", {"layer": String(l["layer"]), "stood": _stood(p, aspect, words_z,
+		said.append(reply("layer_stands", {"layer": String(l["layer"]), "stood": _stood(p, aspect,
 			shape <= 0.0 and String(l["role"]) != "back", float(heights.get(String(l["layer"]), -1.0)), entry)}))
 	return {"text": reply("stood", {"scene": n, "asked": asked, "one": asked == 1, "layers": "\n".join(said)})}
 
 
-## How tall each cut-out of scene [param n] stands, by its layer's name ([method PopupPart.stood_heights]): its size at the
+## How tall each cut-out of scene [param n] stands, by its layer's name ([method UprightCards.together]): its size at the
 ## spread's scale and its depth, the spread shrunk together where one would not stand in the page.
-func _heights(n: int, words_z: float) -> Dictionary:
-	var entry := PopupDesign.scene_of(design, n)
+func _heights(n: int) -> Dictionary:
+	var entry := LayeredDesign.scene_of(design, n)
 	var names: Array = []
 	var pieces: Array = []
 	var asks := PackedFloat32Array()
@@ -351,9 +351,9 @@ func _heights(n: int, words_z: float) -> Dictionary:
 		var shape := _shape_of(String(l["key"]))
 		names.append(String(l["layer"]))
 		pieces.append(l["piece"])
-		asks.append(PopupDesign.asked_height(design, entry, l["piece"]) if (l["piece"] as Dictionary).has("z") else -1.0)
-		aspects.append(shape if shape > 0.0 else PopupDesign.SHAPE)
-	var stood := PopupPart.stood_heights(pieces, asks, aspects, words_z)
+		asks.append(made.asked_height(design, entry, l["piece"]) if (l["piece"] as Dictionary).has("z") else -1.0)
+		aspects.append(shape if shape > 0.0 else made.shape)
+	var stood := made.cards.together(pieces, asks, aspects)
 	var out := {}
 	for i in names.size():
 		out[names[i]] = stood[i]
@@ -362,27 +362,27 @@ func _heights(n: int, words_z: float) -> Dictionary:
 
 ## How piece [param p] of spread [param entry] stands for a picture [param shape] wide for each of its tall, in words: a cut-out
 ## at [param stood] tall (its size at the spread's scale and depth, -1 for none), the scenery at its own height.
-func _stood(p: Dictionary, shape: float, words_z: float, guessed: bool, stood: float, entry: Dictionary) -> String:
+func _stood(p: Dictionary, shape: float, guessed: bool, stood: float, entry: Dictionary) -> String:
 	if bool(p.get("hidden", false)):
 		return reply("flat")
-	var size := PopupDesign.size_of(design, p)
+	var size := LayeredDesign.size_of(design, p)
 	if stood > 0.0:
 		var q := p.merged({"height": stood}, true)
-		var fp := PopupPart.footprint(q, shape, words_z)
+		var fp := made.cards.stood(q, shape)
 		var feet := PackedStringArray()
-		for f in (fp["feet"] as PackedVector2Array):
+		for f in fp.feet:
 			feet.append("(%.2f, %.2f)" % [f.x, f.y])
-		var full := PopupDesign.asked_height(design, entry, p)
+		var full := made.asked_height(design, entry, p)
 		return reply("stands_sized", {"named": p.has("kind"), "kind": String(p["kind"]) if p.has("kind") else "",
 			"size": "%.2f" % size, "z": "%.2f" % float(p.get("z", 0.0)), "stood": "%.2f" % stood, "feet": ", ".join(feet),
 			"guessed": guessed, "shrunk": "%.0f" % (100.0 * (1.0 - stood / full)) if stood < full - 0.005 else ""})
 	if not p.has("z") or not p.has("height"):
 		return reply("unplaced")
-	var fp := PopupPart.footprint(p, shape, words_z)
-	var h := float(fp["height"])
+	var fp := made.cards.stood(p, shape)
+	var h := fp.height
 	var asked := float(p.get("height", 0.4))
 	var feet := PackedStringArray()
-	for f in (fp["feet"] as PackedVector2Array):
+	for f in fp.feet:
 		feet.append("(%.2f, %.2f)" % [f.x, f.y])
 	return reply("stands", {"height": "%.2f" % h, "feet": ", ".join(feet), "guessed": guessed,
 		"asked": "%.2f" % asked if h < asked - 0.005 else ""})
@@ -458,7 +458,7 @@ func _refine(words: String, args: Dictionary) -> Dictionary:
 ## The design kept as the note's, and handed to a playing book.
 func _keep() -> void:
 	if not note.is_empty():
-		var err := PopupDesign.save(note, design)
+		var err := made.save(note, design)
 		if not err.is_empty():
 			push_warning("ghost: popup design - %s" % err)
 	if document.is_valid():

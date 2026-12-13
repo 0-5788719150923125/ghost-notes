@@ -35,7 +35,7 @@ func _ready() -> void:
 		return
 	DirAccess.make_dir_recursive_absolute(_out.get_base_dir())
 	var body := Manuscript.strip_frontmatter(FileAccess.get_file_as_string(_note))
-	var doc: Dictionary = DispatchScript.parse(body).get("tablet", {})
+	var doc: Dictionary = ScriptWalk.read(body, {}, {}, "dispatch").get("tablet", {})
 	var pages: Array = doc.get("pages", [])
 	var size := ScreenBrowsing.SIZE
 	var view := ScreenBrowsing.view(0)

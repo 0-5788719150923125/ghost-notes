@@ -35,7 +35,7 @@ const KINDS := {
 	"delivery": {"file": "res://data/delivery/acts.json", "schema": "res://src/voice/delivery_bank.gd", "why": "shared"},
 	"kit": {"file": "res://data/figures/kit.json", "schema": "res://src/world/pose_maker.gd", "why": "authored"},
 	"cards": {"dir": "res://data/cards", "schema": "res://src/core/facets.gd", "constant": "CARD", "why": "authored"},
-	"sticker_book": {"file": "res://data/figures/sticker_book.json", "schema": "res://src/legacy/bespoke/sticker_poses.gd",
+	"sticker_book": {"file": "res://data/figures/sticker_book.json", "schema": "res://src/world/cutout_words.gd",
 		"why": "catalog"},
 	"draws": {"dir": "res://data/draws", "schema": "res://src/core/draws.gd", "why": "authored"},
 	"laws": {"dir": "res://data/laws", "schema": "res://src/world/group_laws.gd", "why": "authored"},
@@ -44,18 +44,37 @@ const KINDS := {
 	"parts": {"dir": "res://data/parts", "schema": "res://src/format/format_part.gd", "constant": "ROWS", "why": "authored"},
 	"forms": {"dir": "res://data/forms", "schema": "res://src/ui/schema_form.gd", "constant": "ROWS", "why": "catalog"},
 	"grids": {"dir": "res://data/grids", "schema": "res://src/world/text_grid.gd", "why": "authored"},
+	"stocks": {"dir": "res://data/stocks", "schema": "res://src/world/stocked.gd", "why": "authored"},
 	"substances": {"dir": "res://data/substances", "schema": "res://src/world/substances.gd", "why": "catalog"},
 	"trims": {"dir": "res://data/trims", "schema": "res://src/geometry/trim.gd", "why": "catalog"},
 	"columns": {"dir": "res://data/columns", "schema": "res://src/render/type_column.gd", "why": "catalog"},
 	"counts": {"dir": "res://data/counts", "schema": "res://src/world/counted.gd", "why": "authored"},
 	"printers": {"dir": "res://data/printers", "schema": "res://src/world/line_printer.gd", "why": "authored"},
+	"prints": {"dir": "res://data/prints", "schema": "res://src/world/printed_card.gd", "why": "authored"},
 	"programs": {"dir": "res://data/programs", "schema": "res://src/world/menu_program.gd", "why": "authored"},
 	"typists": {"dir": "res://data/typists", "schema": "res://src/world/typist.gd", "why": "authored"},
 	"bands": {"dir": "res://data/bands", "schema": "res://src/world/radio_band.gd", "why": "authored"},
+	"handsets": {"dir": "res://data/handsets", "schema": "res://src/world/handset.gd", "why": "authored"},
+	"browsed": {"dir": "res://data/browsed", "schema": "res://src/world/browsed.gd", "why": "authored"},
+	"screens": {"dir": "res://data/screens", "schema": "res://src/world/small_screen.gd", "why": "authored"},
+	"dealt": {"dir": "res://data/dealt", "schema": "res://src/world/dealt.gd", "why": "authored"},
+	"holds": {"dir": "res://data/holds", "schema": "res://src/world/held_up.gd", "why": "authored"},
+	"lays": {"dir": "res://data/lays", "schema": "res://src/world/laid_flat.gd", "why": "authored"},
+	"moves": {"dir": "res://data/moves", "schema": "res://src/format/moves.gd", "why": "authored"},
+	"places": {"dir": "res://data/places", "schema": "res://src/world/named_places.gd", "why": "authored"},
 	"pads": {"dir": "res://data/pads", "schema": "res://src/world/pad.gd", "why": "authored"},
+	"spreads": {"dir": "res://data/spreads", "schema": "res://src/format/spread_layout.gd", "why": "authored"},
+	"leaves": {"dir": "res://data/leaves", "schema": "res://src/world/open_leaves.gd", "why": "authored"},
 	"keypads": {"dir": "res://data/keypads", "schema": "res://src/world/keypad.gd", "why": "authored"},
 	"mounts": {"dir": "res://data/mounts", "schema": "res://src/world/mounted.gd", "why": "authored"},
+	"layered": {"dir": "res://data/layered", "schema": "res://src/world/layered_design.gd", "why": "authored"},
 	"sweeps": {"dir": "res://data/sweeps", "schema": "res://src/world/swept.gd", "why": "authored"},
+	"lands": {"dir": "res://data/lands", "schema": "res://src/world/land_kind.gd", "why": "authored"},
+	"ledgers": {"dir": "res://data/ledgers", "schema": "res://src/world/ledger.gd", "why": "authored"},
+	"stagings": {"dir": "res://data/stagings", "schema": "res://src/world/page_staging.gd", "why": "authored"},
+	"films": {"dir": "res://data/films", "schema": "res://src/world/filmed_top.gd", "why": "authored"},
+	"played": {"dir": "res://data/played", "schema": "res://src/world/played_kind.gd", "why": "authored"},
+	"rounds": {"dir": "res://data/rounds", "schema": "res://src/world/sat_round.gd", "why": "authored"},
 	"scopes": {"dir": "res://data/scopes", "schema": "res://src/audio/signal_scope.gd", "why": "authored"},
 	"waterfalls": {"dir": "res://data/waterfalls", "schema": "res://src/render/waterfall.gd", "why": "authored"},
 }
@@ -73,6 +92,7 @@ const CATALOGS := {
 	"facet_sources": {"script": "res://src/core/facets.gd", "constants": ["SOURCES"]},
 	"panels": {"script": "res://src/core/facets.gd", "constants": ["PANELS"]},
 	"layouts": {"dir": "res://data/layouts"},
+	"sounds": {"dir": "res://data/sounds"},
 }
 
 static var _read := {}               # path -> the file as read
@@ -121,8 +141,10 @@ static func keys(kind: String) -> PackedStringArray:
 	return out
 
 
-## The file of [param kind]'s [param key].
+## The file of [param kind]'s [param key]: one of its folder's, or one kept elsewhere (a test's fixture) by its whole path.
 static func path_of(kind: String, key: String = "") -> String:
+	if key.begins_with("res://"):
+		return key
 	var k: Dictionary = KINDS.get(kind, {})
 	return String(k["file"]) if k.has("file") else String(k.get("dir", "res://data")).path_join(key + ".json")
 

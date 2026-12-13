@@ -262,18 +262,7 @@ static func draw_home(ci: CanvasItem, L: Vector2, seed: int) -> void:
 static func app_name(seed: int, i: int) -> String:
 	var r := RandomNumberGenerator.new()
 	r.seed = hash([seed, "app", i])
-	return made_up(r)
-
-
-## A made-up name from [param r]: two or three syllables, each a consonant and a vowel, capitalized - an
-## app's on a home screen, a dog's on its tag ([method DeskLook.tag_name]).
-static func made_up(r: RandomNumberGenerator) -> String:
-	var cons := "bcdfghklmnprstvz"
-	var vow := "aeiou"
-	var s := ""
-	for k in r.randi_range(2, 3):
-		s += cons[r.randi() % cons.length()] + vow[r.randi() % vow.length()]
-	return s.capitalize()
+	return Draws.word(r, 2, 3)
 
 
 static func _draw_icon(ci: CanvasItem, r: Rect2, i: int, label: String, f: Font, seed: int) -> void:

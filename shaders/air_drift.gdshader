@@ -12,7 +12,7 @@ uniform int shape = 0;
 uniform float through = 0.5;
 
 varying vec2 q;
-varying float seed;
+varying flat float seed;
 
 void vertex() {
 	q = VERTEX.xz * 2.0;
@@ -23,9 +23,7 @@ void vertex() {
 	NORMAL = normalize(vec3(-curl * 0.22 * q.x, 1.0, -curl * 0.22 * 0.35 * q.y));
 }
 
-float hash1(float n) {
-	return fract(sin(n * 12.9898 + seed * 78.233) * 43758.5453);
-}
+#include "res://shaders/whole_hash.gdshaderinc"
 
 void fragment() {
 	vec2 p = q;
@@ -57,7 +55,7 @@ void fragment() {
 		float r = length(p);
 		float a = atan(p.y, p.x);
 		float rays = abs(fract(a / 6.2831853 * 18.0 + seed) - 0.5);
-		float rim = 0.86 + 0.14 * hash1(floor(a / 6.2831853 * 18.0 + seed));
+		float rim = 0.86 + 0.14 * lpick(int(floor(a / 6.2831853 * 18.0 + seed)), seed);
 		keep = r < 0.14 || (r < rim && (r < 0.3 || rays < 0.16 + 0.1 * (1.0 - r)));
 		tint = r < 0.14 ? vec3(0.55, 0.47, 0.36) : vec3(1.0);
 	} else if (shape == 4) {

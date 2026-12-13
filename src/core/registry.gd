@@ -36,3 +36,28 @@ static func field(registry: Dictionary, key: String, field_name: String, fallbac
 static func row(registry: Dictionary, key: String) -> Dictionary:
 	var r: Variant = registry.get(key, {})
 	return r if r is Dictionary else {}
+
+
+## Every row of [param registry] as an agent is told it, "key: what it is", one a line; [param named]: its label before its blurb.
+static func told(registry: Dictionary, named := false) -> String:
+	var out := PackedStringArray()
+	for k: String in registry:
+		out.append("%s: %s%s" % [k, label(registry, k) + " - " if named else "", blurb(registry, k)])
+	return "\n".join(out)
+
+
+## The key of [param registry] that [param said] names, in any case; [param otherwise] for nothing said, or a name it has not.
+static func key_in(registry: Dictionary, said: Variant, otherwise := "") -> String:
+	var k := String(said).strip_edges().to_lower() if said is String else ""
+	return k if registry.has(k) else otherwise
+
+
+## The keys of [param registry] that [param said] - one or a list - names, in its order, each once.
+static func keys_in(registry: Dictionary, said: Variant) -> Array:
+	var out: Array = []
+	var list: Array = said if said is Array else [said]
+	for v: Variant in list:
+		var k := key_in(registry, v)
+		if not k.is_empty() and not out.has(k):
+			out.append(k)
+	return out

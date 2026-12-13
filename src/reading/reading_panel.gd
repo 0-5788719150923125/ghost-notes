@@ -251,7 +251,7 @@ var _head_placed := false
 var environment := func() -> PropSection: return null
 
 ## The note's Environment block with the scene's own light set out as entries, its show's to hand (`(block) -> Dictionary`; a
-## desk's rows hand the light its number draws, [method DeskRows.lights_of]): what the Environment card lists. None, as it is.
+## desk's rows hand the light its number draws, [method TopRows.lights_of]): what the Environment card lists. None, as it is.
 var own_lights := Callable()
 
 ## What the episode up now keeps of its own taken again as its folder holds it (`() -> void`, a state of it put back on the Body

@@ -209,13 +209,45 @@ static func _roll_group(t: Dictionary, rng: RandomNumberGenerator, thrown: Array
 				sum += int(labels[v - 1])
 			continue
 		sum += v
-		if _hits(v, String(t["cmp"]), int(t["target"])):
+		if hits(v, String(t["cmp"]), int(t["target"])):
 			hits += 1
 	return {"count": count, "sides": sides, "rolled": rolled, "kept": kept, "sum": sum, "successes": hits, "labels": names,
 		"cmp": String(t["cmp"]), "target": int(t["target"]), "sign": int(t["sign"])}
 
 
-static func _hits(v: int, cmp: String, target: int) -> bool:
+## What each comparison a roll can need is called.
+const NEEDS := {"<=": "or_less", ">": "more_than", "<": "less_than", "=": "exactly", ">=": "or_more"}
+
+
+## What a roll must come to, as it is written before it lands: a number, meaning that or more (`15`, `15+`), or a comparison and a number
+## (`<=40`, `>3`); `none` for a roll with nothing to reach. `{ok, cmp, target}`, `cmp` empty for none.
+static func needs_of(text: String) -> Dictionary:
+	var s := text.strip_edges().to_lower().replace(" ", "")
+	if s.is_empty() or s == "none":
+		return {"ok": true, "cmp": "", "target": 0}
+	var m := RegEx.create_from_string("^(>=|<=|>|<|=)?(-?\\d+)(\\+)?$").search(s)
+	if m == null or (not m.get_string(1).is_empty() and not m.get_string(3).is_empty()):
+		return {"ok": false, "cmp": "", "target": 0}
+	return {"ok": true, "cmp": m.get_string(1) if not m.get_string(1).is_empty() else ">=", "target": int(m.get_string(2))}
+
+
+## The one numbered die that counted in [param got] ([method roll]), `(its value, its sides)`; `(0, 0)` when more than one counted, or none.
+static func one_kept(got: Dictionary) -> Vector2i:
+	var found := Vector2i.ZERO
+	for d: Dictionary in got["groups"]:
+		if not (d["labels"] as PackedStringArray).is_empty():
+			return Vector2i.ZERO
+		for k in (d["rolled"] as Array).size():
+			if not bool((d["kept"] as Array)[k]):
+				continue
+			if found != Vector2i.ZERO:
+				return Vector2i.ZERO
+			found = Vector2i(int((d["rolled"] as Array)[k]), int(d["sides"]))
+	return found
+
+
+## Whether [param v] is [param cmp] [param target].
+static func hits(v: int, cmp: String, target: int) -> bool:
 	match cmp:
 		">=":
 			return v >= target

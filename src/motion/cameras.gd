@@ -7,7 +7,7 @@ class_name Cameras
 ## order: where two cameras both want a moment, the one higher in the list has it. A sort left off the list is never used, save
 ## one a format always sees through (its row's `kept`: why it stays).
 ##
-## What a camera wants a moment for and how it frames it is the format's to work out from what it is handed ([WorkGame] reads a
+## What a camera wants a moment for and how it frames it is the format's to work out from what it is handed ([PlayedTop] reads a
 ## game's turns, throws, marches and long narration; the Dispatch desk sees from its chair, and puts what stands behind it on a
 ## screen; a page someone reads or writes is seen by the page camera, [PageCameraPart], moving by its format's row - the novel's,
 ## the notebook's, the pop-up book's, the comic's `panels`, the tablet's, the Letter's and the desk's). Each entry is `{sort,
@@ -476,6 +476,12 @@ static func value(entry: Dictionary, key: String) -> float:
 	if v is float or v is int:
 		return float(v)
 	return float((fields[key] as Dictionary).get("default", 0.0))
+
+
+## Whether a camera of [param sort] has field [param key]: asked before [method value] by what is seen by cameras of several
+## sorts.
+static func declares(sort: String, key: String) -> bool:
+	return (Registry.field(REGISTRY, sort, "fields", {}) as Dictionary).has(key)
 
 
 ## Whether [param sort]'s [param key] (or the sort itself, "") has been reported unknown: what [method _unknown] said.

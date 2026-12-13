@@ -1,6 +1,6 @@
 extends "res://tests/check_case.gd"
 
-## desk_placed_check - a desk's note keeps each thing once ([DeskRows], [Things], the `placed` facet): a letter's note whose desk
+## desk_placed_check - a desk's note keeps each thing once ([TopRows], [Things], the `placed` facet): a letter's note whose desk
 ## block holds all five maps (`things`, `makes`, `turns`, `places`, `sizes`) opens on its panel to one entry a thing under
 ## `things:`, its turn, place and size beside its light, and a desk block holding only what is on it and what plays it.
 ##
@@ -14,7 +14,7 @@ extends "res://tests/check_case.gd"
 ##   (`parts.desk_look`'s `turns`, `places` and `sizes`), whether its rows or a thing changed.
 ## - A thing taken off the desk loses its place and keeps its light (the control: before, it had both).
 ## - An old desk's code pastes to the same desk.
-## - The facet's sizes are the desk's ([constant DeskLook.SIZED]); the control: its turns are not.
+## - The facet's sizes are the desk's ([constant SetDown.SIZED]); the control: its turns are not.
 ##
 ## At a table show's desk each episode keeps its things' entries ([EpisodeOwn], [method PartRows.things_for]; the episodes are
 ## tests/fixtures/episode_own's, read only, what is kept held in memory):
@@ -106,12 +106,12 @@ func _run() -> void:
 	_ok(store.capture() == OPENED, "each thing on the desk keeps its place in its one entry, a candle's beside its light; the "
 		+ "pencil's own turn kept; the ruler, off the desk, keeps nothing (%s)" % str(store.capture()))
 	var plain := _opened(BLOCKS.duplicate(true), null)
-	var plain_desk: DeskRows = (plain.call("own") as Object).get("_desk")
+	var plain_desk: TopRows = (plain.call("own") as Object).get("_top")
 	_ok(not _one_entry_each(BLOCKS["format"], BLOCKS["things"]) and plain_desk.thing_turns() == {"mug": 35.0, "pencil": 120.0},
 		"control: the note as it was written is told apart; opened with no store handed, its desk keeps them in one of its own")
 	plain.free()
 	# what the desk reads, and what the playing show reads by name
-	var desk: DeskRows = (card.call("own") as Object).get("_desk")
+	var desk: TopRows = (card.call("own") as Object).get("_top")
 	_ok(desk.thing_turns() == {"mug": 35.0, "pencil": 200.0} and desk.thing_sizes() == {"mug": 1.5}
 		and desk.placed_by_hand("taper") == Vector2i(1, 0) and desk.placed_by_hand("mug") == Vector2i.ONE,
 		"the desk reads them back from the store, the taper placed by hand across alone")
@@ -136,7 +136,7 @@ func _run() -> void:
 	# an old desk's code
 	var old := {"seed": 42, "things": ["mug", "pencil"], "turns": {"pencil": 90.0, "mug": 15.0},
 		"places": {"pencil": [0.05, 0.1, 0.02, 0.1]}, "sizes": {"pencil": 2.0}}
-	var why := desk.set_code(BlockCode.encode(old, DeskRows.CODE_WORDS))
+	var why := desk.set_code(BlockCode.encode(old, desk.code_words()))
 	var picks := desk.picks()
 	_ok(why.is_empty() and picks["things"] == old["things"] and picks["turns"] == old["turns"] and picks["places"]
 		== old["places"]
@@ -144,8 +144,8 @@ func _run() -> void:
 		"an old desk's code pastes to the same desk, every thing it does not place as the desk lays it (%s)" % why)
 	var size := Types.resolve(Facets.properties("placed")["size"])
 	var turn := Types.resolve(Facets.properties("placed")["turn"])
-	_ok(Vector2(float(size["min"]), float(size["max"])) == DeskLook.SIZED
-		and Vector2(float(turn["min"]), float(turn["max"])) != DeskLook.SIZED,
+	_ok(Vector2(float(size["min"]), float(size["max"])) == SetDown.SIZED
+		and Vector2(float(turn["min"]), float(turn["max"])) != SetDown.SIZED,
 		"the facet's sizes are the desk's (the control: its turns are not)")
 	card.free()
 	panel.free()
@@ -184,7 +184,7 @@ func _at_desk(folder: String) -> AtDesk:
 	at.store = at.panel.get("things")
 	at.card = _opened(AT_DESK.duplicate(true), at.panel, true)
 	at.rows = at.card.get("_parts")
-	at.desk = (at.card.call("own") as Object).get("_desk")
+	at.desk = (at.card.call("own") as Object).get("_top")
 	_made.append_array([at.card, at.panel, at.live])
 	return at
 
@@ -267,7 +267,7 @@ class AtDesk extends RefCounted:
 	var store: Things
 	var card: Control
 	var rows: PartRows
-	var desk: DeskRows
+	var desk: TopRows
 
 
 ## The episode up, as a table show's card says it: its folder and its number.

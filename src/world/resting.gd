@@ -90,8 +90,8 @@ static func faces_of(root: Node3D, xf: Transform3D, meshes: Array) -> PackedVect
 		var mi := m as MeshInstance3D
 		if mi == null or mi.mesh == null or _liquid(mi):
 			continue
-		var tri := MeshFaces.of(mi.mesh)
-		var to := xf * _chain(mi, root)
+		var tri := MeshFaces.held(mi.mesh)
+		var to := xf * InSpace.of(mi, root)
 		for i in range(0, tri.size() - 2, 3):
 			_flat_into(out, to * tri[i], to * tri[i + 1], to * tri[i + 2])
 	return out
@@ -155,26 +155,59 @@ static func heights(faces: PackedVector3Array, points: PackedVector2Array, most 
 ## What [param node] is where it stands at [param xf] (in the set's space): `{faces, tris, outline, foot, low, high, bb}` - the
 ## faces a thing set on it rests on ([constant FLAT]), every triangle of it, its whole outline and its foot's ([constant FOOT_H])
 ## seen from above (convex, x by z), how low and how high it reaches and the box its outline takes. Each shown mesh under it,
-## read off its arrays.
+## read off its arrays - once for each way it is turned and sized ([member _known]), moved to where it stands: a set stood again
+## with one thing moved reads that one.
 static func shape_of(node: Node3D, xf: Transform3D) -> Dictionary:
-	var faces := PackedVector3Array()
-	var pts := PackedVector3Array()
+	var of: Array = []
+	var key: Array = [xf.basis]
 	for m in node.find_children("*", "MeshInstance3D", true, false):
 		var mi := m as MeshInstance3D
 		if mi.mesh == null or not _shown_under(mi, node):
 			continue
-		var tri := MeshFaces.of(mi.mesh)
-		var to := xf * _chain(mi, node)
+		var at := InSpace.of(mi, node)
 		var wet := _liquid(mi)
+		of.append([mi.mesh, at, wet])
+		key.append_array([mi.mesh.get_instance_id(), MeshFaces.stamp_of(mi.mesh), at, wet])
+	_known_lock.lock()
+	var s: Dictionary = _known.get(key, {})
+	if not s.is_empty():
+		_known.erase(key)
+		_known[key] = s
+	_known_lock.unlock()
+	if s.is_empty():
+		s = _shape_at(of, Transform3D(xf.basis, Vector3.ZERO))
+		_known_lock.lock()
+		if not _known.has(key):
+			_known[key] = s
+			_known_points += (s["tris"] as PackedVector3Array).size()
+		while _known_points > KNOWN_MOST and _known.size() > 1:
+			var first: Variant = _known.keys()[0]
+			_known_points -= (_known[first]["tris"] as PackedVector3Array).size()
+			_known.erase(first)
+		_known_lock.unlock()
+	# (the caller's own record: what it works out from where it stands is kept on it, [method _heights_of])
+	return _shape_moved(s, xf.origin)
+
+
+static var _known := {}            # what a shape is read from -> it, standing at the middle; the least recently asked for first
+static var _known_points := 0
+static var _known_lock := Mutex.new()
+## The most points the shapes known hold ([method shape_of]).
+const KNOWN_MOST := 8000000
+
+
+## The shape of meshes [param of] (each `[mesh, where it stands in the thing, whether it is a liquid's surface]`), the thing at
+## [param xf].
+static func _shape_at(of: Array, xf: Transform3D) -> Dictionary:
+	var faces := PackedVector3Array()
+	var pts := PackedVector3Array()
+	for m: Array in of:
+		var tri := (xf * (m[1] as Transform3D)) * MeshFaces.held(m[0] as Mesh)
+		pts.append_array(tri)
+		if bool(m[2]):
+			continue
 		for i in range(0, tri.size() - 2, 3):
-			var a := to * tri[i]
-			var b := to * tri[i + 1]
-			var c := to * tri[i + 2]
-			pts.append(a)
-			pts.append(b)
-			pts.append(c)
-			if not wet:
-				_flat_into(faces, a, b, c)
+			_flat_into(faces, tri[i], tri[i + 1], tri[i + 2])
 	var low := INF
 	var high := -INF
 	for p in pts:
@@ -201,6 +234,10 @@ static func shape_of(node: Node3D, xf: Transform3D) -> Dictionary:
 static func shape_moved(s: Dictionary, by: Vector3) -> Dictionary:
 	if by.is_zero_approx():
 		return s
+	return _shape_moved(s, by)
+
+
+static func _shape_moved(s: Dictionary, by: Vector3) -> Dictionary:
 	var flat := Vector2(by.x, by.z)
 	return {"faces": _moved3(s["faces"], by), "tris": _moved3(s["tris"], by), "outline": Geo.moved(s["outline"], flat),
 		"foot": Geo.moved(s["foot"], flat),
@@ -237,10 +274,7 @@ static func top_of(node: Node3D) -> Dictionary:
 
 ## [param pts] each moved by [param by].
 static func _moved3(pts: PackedVector3Array, by: Vector3) -> PackedVector3Array:
-	var out := pts.duplicate()
-	for i in out.size():
-		out[i] += by
-	return out
+	return Transform3D(Basis.IDENTITY, by) * pts
 
 
 # --- a set's things rested ---------------------------------------------------------------------------------------------------
@@ -746,17 +780,6 @@ static func _liquid(mi: MeshInstance3D) -> bool:
 	var mat := mi.material_override as ShaderMaterial
 	var kd: Variant = mat.get_shader_parameter("kind") if mat != null else null
 	return kd != null and int(kd) == 13
-
-
-## Where [param mi] stands in [param root]'s own space, through every node between.
-static func _chain(mi: Node, root: Node) -> Transform3D:
-	var local := Transform3D.IDENTITY
-	var n: Node = mi
-	while n != null and n != root:
-		if n is Node3D:
-			local = (n as Node3D).transform * local
-		n = n.get_parent()
-	return local
 
 
 ## Whether [param n] is shown as far up as [param top].

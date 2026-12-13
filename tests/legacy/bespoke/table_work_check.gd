@@ -801,7 +801,7 @@ func _live_words() -> bool:
 			"<!-- act: grind --> And we grind it round and round, slowly, until it is soft and fine. " +
 			"<!-- act: jar-home --> The jar goes back home now. That is all it needs from us tonight.",
 		"<!-- table: spread -->", "And that is the brew for tonight. Sleep well."]))
-	var parse := CardReading.parse(script)
+	var parse := MarkedScript.of("table").parse(script)
 	var spoken: PackedStringArray = parse["spoken"]
 	var words := _slow_words(parse)
 	var plan := TablePlan.new()
@@ -1137,7 +1137,7 @@ func _cued() -> bool:
 		"<!-- table: work 1 -->",
 			"Into the mortar it goes and now we <!-- act: grind --> grind it slowly, round and round, until it is fine.",
 		"<!-- table: spread -->", "And that is the brew."]))
-	var parse := CardReading.parse(script)
+	var parse := MarkedScript.of("table").parse(script)
 	var cues: Array = parse["cues"]
 	_ok(cues.size() == 1 and String((cues[0] as Dictionary)["name"]) == "grind", "the act cued at a word was not found: %s"
 		% str(cues))

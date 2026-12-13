@@ -18,17 +18,17 @@ class_name FormatPart
 ##
 ## Test: tests/format/format_parts_check.gd.
 
-## The format this part is mounted under.
-## EVERY PART IS A ROW HERE, by the key a definition names it by (`{"part": KEY, "settings": {...}}`) - never a script's path in a
-## definition, so a part moves or is renamed without touching one, and what a definition can be made of is listed in one place
-## (docs/parts.md: each part's settings as its `FIELDS` rows say them). `script` is the part's, by path (or `rows` its file in
-## data/parts/); `card` the rows it brings
-## to the Format card ([FormatCard]) and `props` the section it hands the note's Props card ([PropSection]), each by path; `roles`
-## the agent roles its work hands to ([NoteAgents], chosen on the Agents card: [method Format.roles_of]).
-## docs.py holds both ways: every script extending FormatPart has a row, and every row's script is a FormatPart.
+## The format this part is mounted under. EVERY PART IS A ROW HERE, by the key a definition names it by (`{"part": KEY,
+## "settings": {...}}`) - never a script's path in a definition, so a part moves or is renamed without touching one, and what a
+## definition can be made of is listed in one place (docs/parts.md: each part's settings as its `FIELDS` rows say them). `script`
+## is the part's, by path (or `rows` its file in data/parts/); `card` the rows it brings to the Format card ([FormatCard]; the
+## first part with one brings the format's, unless another's holds that part's within its own, its `card_holds`) and `props` the
+## section it hands the note's Props card ([PropSection]), each by path; `roles` the agent roles its work hands to ([NoteAgents],
+## chosen on the Agents card: [method Format.roles_of]). docs.py holds both ways: every script extending FormatPart has a row, and
+## every row's script is a FormatPart.
 const PARTS := {
-	"episode": {"label": "Episode", "script": "res://src/legacy/bespoke/episode_part.gd",
-		"blurb": "What a table show's episode brings beside the note's: its own table's air and sound, round the format's world."},
+	"brought": {"label": "What the show brings", "script": "res://src/world/brought_part.gd",
+		"blurb": "What the show played in a format brings beside the note's: its own air and sound, round the format's world."},
 	"screens": {"label": "Screens", "script": "res://src/world/screens_part.gd",
 		"blurb": "What the little screens show: the last picture pinned to each, the world live, or dark after an off."},
 	"states": {"label": "States", "script": "res://src/world/states_part.gd",
@@ -43,11 +43,11 @@ const PARTS := {
 		"blurb": "What the screens play: a video file decoded as it plays, or another note played live inside the show, until something else is put on the screen."},
 	"printer": {"label": "Printer", "script": "res://src/world/printer_part.gd",
 		"blurb": "A thing that prints: each print's lines a character at a time as its head goes across, its paper fed a line at a time."},
-	"phones": {"label": "Phones", "script": "res://src/legacy/bespoke/phones_part.gd",
+	"phones": {"label": "Phones", "script": "res://src/world/handset_part.gd",
 		"blurb": "Flip phones: called and dialed to the ear, laid open on hold, ringing in their row, brought up to read a text and answer it."},
-	"tablet": {"label": "Tablet", "script": "res://src/legacy/bespoke/tablet_part.gd",
+	"tablet": {"label": "Tablet", "script": "res://src/world/browsed_part.gd",
 		"blurb": "A tablet picked up and browsed as the tablet format browses: pages reached, scrolled to what is said off them and lit, replies typed and sent, laid down lit until it locks."},
-	"terminal": {"label": "Terminal", "script": "res://src/legacy/bespoke/terminal_part.gd",
+	"terminal": {"label": "Terminal", "script": "res://src/world/program_part.gd",
 		"blurb": "A terminal's glass: one program on a fixed screen, woken, typed into and put to sleep by the acts, its keys heard."},
 	"receiver": {"label": "Receiver", "script": "res://src/world/receiver_part.gd",
 		"blurb": "A shortwave receiver: open in its storms and under the voices heard through it, its oscilloscope tracing its own output and an SDR screen its band."},
@@ -63,18 +63,29 @@ const PARTS := {
 		"blurb": "The set's things a hand carries and each part's, moved by the one act engine along the ways and to the places the parts lay."},
 	"spine": {"label": "Spine", "script": "res://src/world/spine_part.gd",
 		"blurb": "What every scripted show repeats: the heard words followed, the acts placed and what follows from them asked again as more is heard, the fades, the black, the opening and the close."},
-	"dispatch": {"label": "Dispatch desk", "script": "res://src/legacy/bespoke/dispatch.gd",
-		"blurb": "One desk late at night in a hollow under the ground, seen from the chair: the note's read, the desk built and dressed, its sound plan, and the frame posed by its parts."},
-	"desk": {"label": "Desk", "script": "res://src/legacy/bespoke/desk_part.gd",
-		"blurb": "A desk under its lamp, the page on it: the lesson laid out on the page, the desk's light, and its camera on the line being written."},
-	"page": {"label": "Writing page", "script": "res://src/legacy/bespoke/page_part.gd",
+	"script": {"label": "Script", "script": "res://src/world/script_part.gd",
+		"blurb": "The note walked as a script: read where it changed, its acts held as they are placed, what its document gives handed to the parts that take it."},
+	"synth": {"label": "Synth", "script": "res://src/world/synth_part.gd",
+		"blurb": "What the show is heard doing, from sounds kept as rows: every part's sounds and the script's own, planned as the acts are placed and made as it plays."},
+	"own_lights": {"label": "Its own lights", "script": "res://src/world/own_lights_part.gd",
+		"blurb": "The lights a format's world has of its own, tuned by the light the Environment chooses: a fill, a shaft through a crack, candles out of the shot."},
+	"laid_top": {"label": "Laid top", "script": "res://src/world/laid_top_part.gd",
+		"card": "res://src/world/laid_top_rows.gd",
+		"blurb": "A show at a crowded top laid from its recipe: stood for the labels its script names and what the note chose for its things, its printed things drawn, the world posed each frame by what the parts feed it."},
+	"dispatch": {"label": "Dispatch desk", "rows": "dispatch_desk",
+		"blurb": "What a note sets of its Dispatch desk: which desk by number, which props play its things and how each of its own parts is drawn."},
+	"page_framing": {"label": "Page's framing", "script": "res://src/world/page_framing_part.gd",
+		"blurb": "What the camera frames of a page a pen writes on: the whole of it, the line being written, a drawing it is held on, a still."},
+	"page": {"label": "Writing page", "script": "res://src/world/page_part.gd",
 		"blurb": "A legal pad's page a pen writes on by itself: the ink laid as the pen's plan says, the pen picked up and set down, the pages turned over its head."},
-	"letter": {"label": "Letter", "script": "res://src/legacy/bespoke/letter_part.gd",
-		"blurb": "The desk's pad as a letter written by hand: its own marks laid out on the page, and the camera's arc over each page, caught on a drawing and still on one."},
-	"pen_gestures": {"label": "Pen's gestures", "script": "res://src/legacy/bespoke/pen_gestures_part.gd",
+	"written": {"label": "Written as it is read", "script": "res://src/world/written_part.gd",
+		"card": "res://src/world/written_rows.gd", "card_holds": "top", "roles": ["writer"],
+		"blurb": "A script written by hand on the page as the voice reads it: its lines, drawings, strikes and points laid out, the pen ahead of the voice and the voice waiting where it cannot be."},
+	"pen_gestures": {"label": "Pen's gestures", "script": "res://src/world/pen_gestures_part.gd",
 		"blurb": "What a writing hand does with its pen besides writing: taps it on the pad or the desk, points it at the lens, changes it for a pen in another ink."},
-	"episode_desk": {"label": "Episode at the desk", "script": "res://src/legacy/bespoke/episode_desk_part.gd",
-		"blurb": "The desk's pad written as an episode's work is: formulas, drawings and words in a hand, each on its way to its words."},
+	"written_acts": {"label": "Work written on a page", "script": "res://src/world/written_acts_part.gd",
+		"card": "res://src/world/episode_top_rows.gd", "card_holds": "top",
+		"blurb": "A show's work written on one page by a pen: formulas, drawings and words in a hand, each on its way to its words."},
 	"table": {"label": "Table", "script": "res://src/legacy/bespoke/table_part.gd",
 		"blurb": "A show at a table, seen from its head: the episode's plan, the table built from what the episode says and its things, the pictures as they land, the eye, the air and when each act falls."},
 	"cards": {"label": "Cards", "script": "res://src/legacy/bespoke/cards_part.gd",
@@ -93,44 +104,48 @@ const PARTS := {
 		"blurb": "What a note says of the desk it is shown at: which desk by number, its index cards' words, what is on it and what plays it."},
 	"web": {"label": "Web pages", "script": "res://src/format/web_script.gd",
 		"blurb": "A script of web pages and the hand's marks between them (a url, a search, a new tab, back, a turn): the grammar its pages are read on."},
-	"browsing": {"label": "Browsing", "script": "res://src/legacy/bespoke/browsing_part.gd",
+	"browsing": {"label": "Browsing", "script": "res://src/world/browsing_part.gd",
 		"blurb": "A reading as somebody browsing on a device lying on a desk: its screen a prop's face, a browser, its pages and searches, the words lit as they are read."},
 	"likeness": {"label": "Likeness", "script": "res://src/likeness/likeness.gd",
 		"blurb": "The reading said by a likeness of a person: a still brought to life, mouth and head moving with the voice."},
-	"book_pages": {"label": "Pages", "script": "res://src/legacy/bespoke/book_pages.gd",
+	"book_pages": {"label": "Pages", "script": "res://src/world/book_pages_part.gd",
 		"blurb": "A reading's pages typeset from its document by the layout its row names, and the voice followed across them."},
-	"bound_book": {"label": "Bound book", "script": "res://src/legacy/bespoke/bound_book.gd",
-		"props": "res://src/legacy/bespoke/book_props.gd",
+	"bound_book": {"label": "Bound book", "script": "res://src/world/bound_book_part.gd",
+		"props": "res://src/world/bound_book_props.gd",
 		"roles": ["designer"],
 		"blurb": "The book bound: its desk, case and cover, its page blocks and leaves, the leaf turned as the reading reaches the next spread."},
-	"book_page": {"label": "Page drawn", "script": "res://src/legacy/bespoke/book_page.gd",
+	"book_page": {"label": "Page drawn", "script": "res://src/world/book_page_part.gd",
 		"blurb": "A book's page drawn: its paper and ink, the words set and lit as they are said, its pictures and sketches."},
-	"book_framing": {"label": "Book's framing", "script": "res://src/legacy/bespoke/book_framing.gd",
+	"book_framing": {"label": "Book's framing", "script": "res://src/world/book_framing_part.gd",
 		"blurb": "What of a book its page camera frames: wide on the spread, closing in on the lines being read and back out before the leaf turns; a book of frames shot by shot."},
 	"page_camera": {"label": "Page camera", "script": "res://src/world/page_camera_part.gd",
 		"blurb": "The camera on a page someone reads or writes - a book's spread, a pad, a tablet's screen: what the page frames, seen from each page's own angle, wandering, followed by the one follow."},
-	"book_hand": {"label": "Written by hand", "script": "res://src/legacy/bespoke/book_hand_part.gd",
+	"book_hand": {"label": "Written by hand", "script": "res://src/world/book_hand_part.gd",
 		"card": "res://src/reading/format_walk.gd",
 		"blurb": "A book written in a hand: the session's hand, each voice's ink, emphasis underlined, the writing drifting off its rules letter by letter."},
-	"clipped_photos": {"label": "Clipped photos", "script": "res://src/legacy/bespoke/clipped_photos_part.gd",
+	"clipped_photos": {"label": "Clipped photos", "script": "res://src/world/clipped_photos_part.gd",
 		"blurb": "Photos paper-clipped over a book's writing, lifted off while the words under them are read, the clips showing past the page blocks."},
 	"framed_scenes": {"label": "Framed scenes", "script": "res://src/world/framed_scenes_part.gd",
 		"blurb": "The show's scenes cast into the frames of a book's pages, laid out by a recipe: a cut the next frame read, a spread read the leaf turned, a clip of the library in a frame."},
 	"passages": {"label": "Passages", "script": "res://src/world/passages_part.gd",
 		"blurb": "A work read from by reference, kept a verse a line and fetched once: the pages round the passage open typeset in two columns, the words read lit as they are said, a leaf turned by hand, what is marked on its pages, and a block as thick as the whole work's pages."},
-	"book_desk": {"label": "The book's desk", "script": "res://src/legacy/bespoke/book_desk_part.gd",
-		"blurb": "A bound book lying open on the Letter's desk, at its real size: the desk's top, the things on it, its lamp and candles."},
-	"popup": {"label": "Pop-up book", "script": "res://src/legacy/bespoke/popup_part.gd",
-		"blurb": "The book as a pop-up book on the Letter's desk: boards turned flat, a scene of folded card standing on each spread."},
+	"top": {"label": "Top", "script": "res://src/world/top_part.gd", "card": "res://src/world/top_rows.gd",
+		"blurb": "A dressed top under what a format shows on it, as the note's rows and Environment say: which of its set it is, the things on it, its lamp and candles."},
+	"laid_book": {"label": "The book on its top", "script": "res://src/world/laid_book_part.gd",
+		"blurb": "A bound book lying open on a dressed top, at its real size."},
+	"spread_layers": {"label": "Standing layers", "script": "res://src/world/spread_layers_part.gd",
+		"blurb": "What stands up off each spread of a bound book: a scene's layers, each a picture on a folded card, its floor printed under them."},
+	"book_opens": {"label": "Opens and shuts", "script": "res://src/world/book_opens_part.gd",
+		"blurb": "A bound book shown shut, opened before its first word and shut after its last, its voice resting while it opens and turns to a scene."},
 	"gaps": {"label": "Gaps", "script": "res://src/world/gaps_part.gd",
 		"blurb": "Acts placed a group at a time in the gaps the voice leaves, squeezed where a gap is short: the table's placing."},
 	"beats": {"label": "Beats", "script": "res://src/world/beats_part.gd",
 		"blurb": "A work's acts placed in beats under the words: each from when its passage's action is done to the passage's last word, in order, never before the word it is cued at is heard."},
-	"pen": {"label": "Pen", "script": "res://src/legacy/bespoke/pen_part.gd",
+	"pen": {"label": "Pen", "script": "res://src/world/pen_part.gd",
 		"blurb": "What a desk's pen keeps to as it writes: how long the desk is seen first, and whether a drawing ends with its words."},
 	"rests": {"label": "Rests", "script": "res://src/world/rests_part.gd",
 		"blurb": "Acts placed in the rests the voice leaves: each before the word it is written before, squeezed where the silence is short, kept once begun."},
-	"radar": {"label": "Radar", "script": "res://src/legacy/bespoke/radar_part.gd",
+	"radar": {"label": "Radar", "script": "res://src/world/sweep_part.gd",
 		"blurb": "A radar's scope: a target found at the places the acts ping and tracked between them, aircraft crossing, clutter with the gain up."},
 	"screen": {"label": "Flip screen", "script": "res://src/world/screen_part.gd",
 		"blurb": "A recording camera's flip screen: what a thing's lens sees, mirrored, with REC, the timecode and the meters."},
@@ -138,7 +153,7 @@ const PARTS := {
 		"blurb": "The world's eye turned to what the show attends to: looks the format hands it, settled so each is seen, the eye resting on the whole view between."},
 	"head": {"label": "Head", "script": "res://src/world/head_part.gd",
 		"blurb": "The world's eye as a person's head, performed over the words from the show's phrases and the ones its script calls."},
-	"hands": {"label": "Hands", "script": "res://src/legacy/bespoke/hands_part.gd", "roles": ["composer"],
+	"hands": {"label": "Hands", "script": "res://src/world/hands_part.gd", "roles": ["composer"],
 		"blurb": "What hands nobody sees work in the world: its things by the kind of surface each is, and which things each verb takes."},
 	"world": {"label": "World", "script": "res://src/world/world_part.gd",
 		"blurb": "The 3D world it is seen in: the node it is built under, its background and ambient light, its exposure and the eye that sees it."},
@@ -164,6 +179,7 @@ const ROWS := {"type": "map", "of": {"type": "record", "fields": {
 	"range": {"type": "vec2", "blurb": "The least and most a number may be."},
 	"note": {"type": "toggle", "blurb": "Whether a note may set it."},
 	"set_on": {"type": "text", "blurb": "The card it is set on, where that is not the Format card."},
+	"roll": {"type": "text", "blurb": "What rolling it does, where its card can roll it."},
 	"was": {"type": "key", "blurb": "What an older note kept it as in its Format block."},
 	"empty": {"type": "text", "blurb": "What an empty field says."}}}}
 
@@ -358,8 +374,8 @@ static func heard_phones(subs: Object) -> Array:
 ## read on as they grow, and from the first again where they are another reading's ([method read_on]).
 class Heard:
 	extends RefCounted
-	var t0 := PackedFloat64Array()
-	var t1 := PackedFloat64Array()
+	var t0 := PackedFloat32Array()
+	var t1 := PackedFloat32Array()
 	var _of: Array = []
 
 	## [param subs]' words read on: only those added since, every one where they are another array or fewer.

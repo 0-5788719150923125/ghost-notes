@@ -27,7 +27,7 @@ class_name ReadingFollower
 ##
 ## A word the voice went past is said all the same: [member said0] / [member said1] give it its share
 ## of the time between the matched words either side, and the words past the last match the voice's
-## unmatched words after it, one each - so a format that waits on a word's time ([DeskPart]) waits
+## unmatched words after it, one each - so a pen that waits on a word's time waits
 ## only for what the voice has not reached.
 
 ## A word's time is unknown only at exactly this; every other value, negative included, is a time.
@@ -47,7 +47,7 @@ var near_past := false
 const A_WORD := 0.4
 
 ## subtitle word index -> spoken index (or -1 for a word that matched nothing)
-var map: Array = []
+var map := PackedInt32Array()
 ## spoken index -> when it began / ended (NO_TIME until heard)
 var st0 := PackedFloat32Array()
 var st1 := PackedFloat32Array()
@@ -77,7 +77,7 @@ var _placing := false               # a seek's clock not yet put where its first
 func reset(norms: PackedStringArray, from_si := -1, est := PackedFloat32Array()) -> void:
 	_norms = norms
 	_est = est
-	map = []
+	map = PackedInt32Array()
 	_match.reset(0)
 	_loose = []
 	_gaps = {}
@@ -121,7 +121,7 @@ func seek(from_si: int, at: float, est := PackedFloat32Array()) -> void:
 		var e1 := est[from_si] if from_si < est.size() else float(from_si) * A_WORD
 		st0[k] = at - maxf(e1 - e0, 0.0)
 		st1[k] = st0[k] + 0.3
-	map = []
+	map = PackedInt32Array()
 	_match.reset(clampi(from_si, 0, _norms.size()))
 	_loose = []
 	_gaps = {}
@@ -211,21 +211,6 @@ func known_last() -> int:
 	return _known
 
 
-## The spoken word being read at the overlay's [param cursor] (its eased word position) and how
-## far through it: `{si, frac}`, or empty before anything has been matched.
-func reading(cursor: float) -> Dictionary:
-	if map.is_empty():
-		return {}
-	var i := clampi(int(floor(cursor)), 0, map.size() - 1)
-	var k := i
-	while k > 0 and int(map[k]) < 0:
-		k -= 1
-	var si := int(map[k])
-	if si < 0:
-		return {}
-	return {"si": si, "frac": clampf(cursor - float(i), 0.0, 1.0) if k == i else 1.0}
-
-
 ## The schedule. Place every group of actions in the gap the voice left for it: `actions` are
 ## `{after, dur, ...}` (anchored after spoken word `after`, in order); the result is `[{a, t0, s}]` -
 ## each action, when it starts, and the speed it is performed at (1, or less when the gap is short).
@@ -262,7 +247,7 @@ func place(actions: Array, opening: float, lead: float, tail: float) -> Array:
 				next = st0[k]
 				break
 		var total := 0.0
-		# ...before a silence its passage opens on (`lead`, [method CardReading.quiet_at_start]): set
+		# ...before a silence its passage opens on (`lead`, [method MarkedScript.quiet_at_start]): set
 		# against the next word it would wait out the whole of it
 		var quiet := 0.0
 		for a: Variant in group:

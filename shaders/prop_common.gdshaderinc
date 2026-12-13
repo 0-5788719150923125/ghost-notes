@@ -49,7 +49,7 @@ uniform float bristle_splay = 0.0;
 // ...LAID ON A LEVEL SURFACE they are pressed down onto (Bristles.laid): the share of each lying along it and the angle its arc turns
 // through to meet it - bowed the way bristle_bend points; none (y 0), bent as bristle_bend says. (Bristles.LAID_MOST)
 uniform vec2 bristle_lay = vec2(0.0);
-// ...NOT ALL AT ONCE (BrushTool.bend): each hair as far toward the bend the slowest of them has (the _late ones) as its share of
+// ...NOT ALL AT ONCE (SweptTool.Drawn.bend): each hair as far toward the bend the slowest of them has (the _late ones) as its share of
 // bristle_stagger, by the hair's own number - so some move before others as a stroke turns back. 0: all as one.
 uniform float bristle_stagger = 0.0;
 uniform vec3 bristle_bend_late = vec3(0.0);

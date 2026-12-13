@@ -40,6 +40,10 @@ const FIELDS := {
 	"sdr_face": {"label": "SDR's glass", "type": "ref", "to": "faces", "default": "radio_waterfall",
 		"blurb": "The face that draws it (data/faces/)."},
 	"ink": {"label": "Trace", "type": "color", "default": "#49ff60", "blurb": "The scope's trace as its glass is made for it."},
+	"trace": {"label": "Trace kept", "type": "map", "fields": MakeDress.TOLD, "default": {},
+		"blurb": "The color of what a note keeps that its scope's trace is drawn in (none: `ink`)."},
+	"draws": {"label": "Scope kept", "type": "map", "fields": MakeDress.TOLD, "default": {},
+		"blurb": "What a note keeps of how its scope draws, `figure` or `sweep` (none: as it is made)."},
 	"glass": {"label": "Glass", "type": "color", "default": "#010502",
 		"blurb": "...and the glass, tinted with whatever trace it is given."},
 }
@@ -73,6 +77,14 @@ func scope_texture() -> Texture2D:
 
 func sdr_texture() -> Texture2D:
 	return _sdr_face.texture() if _sdr_face != null else null
+
+
+## What a note keeps of the set's things handed on ([LaidTopPart]): its scope drawn as they say (`trace`, `draws`).
+func took_makes(makes: Dictionary) -> void:
+	var trace: Dictionary = setting("trace")
+	var draws: Dictionary = setting("draws")
+	if not trace.is_empty() and not draws.is_empty():
+		set_ink(Color.html(String(MakeDress.told(trace, makes))), String(MakeDress.told(draws, makes)))
 
 
 ## The scope's trace drawn in [param ink] (its glass tinted with it, [method Glass.tinted]) and how ([param mode]: `figure` or
@@ -279,12 +291,12 @@ var _sdr_m: ShaderMaterial = null
 var _heard: AudioFeatures = null     # what the show's own bus heard this frame ([method advance])
 
 
-## The receiver at [param t]: the scope drawing its own output (as much of it as the format lets through, its `receiver_share`),
+## The receiver at [param t]: the scope drawing its own output (as much of it as is let through, `sound_share`),
 ## the SDR screen's rows made as show time passes them. Hands back what it hears: the storm, swelling in a word said over it,
 ## never quite still, as much as the grid gives it.
 func pose(t: float) -> Dictionary:
 	var power := format.grid(t)
-	tick(t, _heard, power, float(format.asked("receiver_share", [], 1.0)), ShowFeed.render_waits(), _sdr_m != null)
+	tick(t, _heard, power, float(format.asked("sound_share", [_role], 1.0)), ShowFeed.render_waits(), _sdr_m != null)
 	var level := 0.0
 	var voice := 0.0
 	for n in _open_t0.size():

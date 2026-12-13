@@ -43,7 +43,8 @@ func _run() -> void:
 	Director.hold(true)          # nothing but this probe advances the reading
 	cam = v.part_by("book_framing") as BookFramingPart
 	frames = v.part_by("framed_scenes") as FramedScenesPart
-	var row := cam._camera_row()
+	cam._take_row()
+	var row := cam._row
 	var was := Director.camera
 	var swing: Array = []
 	var spread: Array = []
@@ -88,18 +89,18 @@ func _run() -> void:
 
 ## Draw SHOTS shots at Camera [param sev]: the mean change of the angle's walk, its farthest, and the framings' range.
 func _measure(row: Dictionary, sev: float) -> Dictionary:
-	cam._walk = 0.0
+	cam.shots.walk = 0.0
 	var swing := 0.0
 	var worst := 0.0
 	var lo := INF
 	var hi := -INF
 	for n in SHOTS:
-		var before := cam._walk
-		cam._draw_shot(10000 + n, row, sev)
-		swing += absf(cam._walk - before)
-		worst = maxf(worst, absf(cam._walk))
-		lo = minf(lo, cam._fill)
-		hi = maxf(hi, cam._fill)
+		var before := cam.shots.walk
+		cam.shots.draw(10000 + n, row, sev)
+		swing += absf(cam.shots.walk - before)
+		worst = maxf(worst, absf(cam.shots.walk))
+		lo = minf(lo, cam.shots.fill)
+		hi = maxf(hi, cam.shots.fill)
 	return {"swing": swing / float(SHOTS), "worst": worst, "lo": lo, "hi": hi, "spread": hi - lo}
 
 
@@ -118,9 +119,9 @@ func _check_film_fit(v: Format, row: Dictionary) -> void:
 	eye.fov = Cameras.value(row, "lens")
 	var out := {}
 	for whole: Variant in [false, true]:
-		cam._fill = Cameras.value(row, "close")
+		cam.shots.fill = Cameras.value(row, "close")
 		var pitch := 62.0
-		var d := cam._fit(rect.size / BookLayout.PAGE.x, pitch, whole)
+		var d := cam.shots.far(rect.size / BookLayout.PAGE.x, pitch, whole, eye.fov, cam._frame_aspect())
 		var mid := FramedScenesPart.page_point(page, rect.get_center())
 		var dir := Vector3(0.0, sin(deg_to_rad(pitch)), cos(deg_to_rad(pitch)))
 		eye.global_position = mid + dir * d

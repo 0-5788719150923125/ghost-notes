@@ -1,0 +1,4 @@
+{"name": "the patch panel", "line": "A low black box with a row of sockets along its front.",
+	"thing": {"name": "the patch panel",
+		"parts": [{"shape": "box", "size": [44.0, 4.5, 5.0], "round": 0.0, "at": [0.0, 0.0, 0.0], "material": "black"}]},
+	"materials": {"black": {"kind": "painted", "color": "#09090a", "polish": 0.5}}}

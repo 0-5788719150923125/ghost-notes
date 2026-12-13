@@ -8,6 +8,7 @@ extends Node
 ##
 ##   tests/run_boot_probe.sh tests/legacy/bespoke/dispatch_paper_probe.gd 300 --out <png> [--shots N] [--lean degrees] [--end m] [--hand 1 [--rest 1]] [--test 1]
 
+const Desk := preload("res://tests/legacy/bespoke/dispatch_kit.gd")
 const Fold := preload("res://src/geometry/fanfold.gd")
 const SCALE := 520.0
 const CELL := Vector2i(430, 420)
@@ -80,8 +81,9 @@ static func _desk() -> Dictionary:
 	var rig := PropRig.new(b)
 	var named: Variant = rig.point("slot")
 	var slot: Vector3 = named if named is Vector3 else Vector3(0, 0.125, -0.06)
-	var scene := CordLay.fold_scene(DispatchSet.paper_rule(), node, slot, DispatchSet.DESK_Y + slot.y, _end,
-		float(DispatchSet.paper_rule()["leans"][0]), DispatchSet.DESK_Y)
+	var scene := CordLay.fold_scene((Desk.recipe()["paper"] as Dictionary), node, slot, float(Desk.recipe()["top"]["y"]) + slot.y,
+		_end,
+		float((Desk.recipe()["paper"] as Dictionary)["leans"][0]), float(Desk.recipe()["top"]["y"]))
 	node.free()
 	return scene
 

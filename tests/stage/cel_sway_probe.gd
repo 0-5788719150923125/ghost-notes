@@ -31,7 +31,7 @@ func _run() -> void:
 		print("cel_sway_probe: %s has no wind mask: cut its bank again" % key)
 		quit(1)
 		return
-	var air := SetAir.of(StickerPoses.AIRS[StickerPoses.air_of(args.get("air", "windy"))], 1, 0)
+	var air := SetAir.of(CutoutWords.AIRS[Registry.key_in(CutoutWords.AIRS, args.get("air", "windy"), CutoutWords.AIR)], 1, 0)
 	# ...four moments across its first gust: rising, at its peak, falling, nearly gone
 	var starts: PackedFloat32Array = air.plan["starts"]
 	var t0 := float(starts[0]) if not starts.is_empty() else 0.0

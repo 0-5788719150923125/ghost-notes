@@ -37,6 +37,9 @@ const SCHEMA := {"type": "record", "fields": {
 	"rule": {"type": "number", "min": 1.0, "max": 8192.0, "required": true, "blurb": "From one rule to the next (px)."},
 	"first_rule": {"type": "number", "min": 0.0, "max": 8192.0, "required": true,
 		"blurb": "How far down the first rule is (px)."},
+	"rule_wide": {"type": "number", "min": 0.0, "max": 100.0, "default": 1.8, "blurb": "How heavy a rule is (px)."},
+	"margins": {"type": "list", "of": RuledPaper.SCHEMA["fields"]["margins"]["of"], "default": [],
+		"blurb": "The lines printed down it, `at` so far in and so `wide` (px)."},
 	"left": {"type": "number", "min": 0.0, "max": 8192.0, "required": true, "blurb": "Where a line of writing begins (px)."},
 	"indent": {"type": "number", "min": 0.0, "max": 8192.0, "required": true,
 		"blurb": "Where a formula set off from it does (px)."},
@@ -82,6 +85,8 @@ class Page extends RefCounted:
 	var indent := 0.0
 	var right := 0.0
 	var foot := 0.0
+	## The lines printed on it, as [RuledPaper] prints them, stopping a breath over its foot.
+	var lines := {}
 	## Where the face of what it lies on is, its page at 0 (meters): under whatever layers are between them.
 	var under := 0.0
 
@@ -96,6 +101,8 @@ class Page extends RefCounted:
 		out.indent = float(row["indent"])
 		out.right = float(row["right"])
 		out.foot = float(row["foot"])
+		out.lines = {"first": out.first, "every": out.rule, "last": out.px.y - 21.0, "wide": row["rule_wide"],
+			"margins": row["margins"]}
 		out.under = -float(row["thick"]) - Tables.LAYERS_UNDER - 0.0001
 		return out
 
@@ -208,7 +215,7 @@ func _lies(geo: Dictionary) -> void:
 	_front = float(geo.get("front", half + 0.0025))
 
 
-## The surface as a page asks it ([PagePart]; [BookSurface] answers the same of a book's leaves): its canvas in pixels and
+## The surface as a page asks it ([PagePart]; [OpenLeaves] answers the same of an open book's): its canvas in pixels and
 ## meters, where the pen parks off it while a page turns and waits with nothing to do, the room it rests in, and where a point of
 ## the canvas is in the world.
 func canvas() -> Vector2:
@@ -237,7 +244,7 @@ func world(p: Vector2, lift: float) -> Vector3:
 	return transform * local
 
 
-## The surface's own sheets dressed in [param look]'s colors ([method DeskLook.of]): the page being written (its texture
+## The surface's own sheets dressed in [param look]'s colors ([method DressedTop.of]): the page being written (its texture
 ## [param page]), the turning sheet's face [param turning], the pages over, and the make it is on where it has one.
 func build(look: Dictionary, page: Texture2D, turning: Texture2D) -> void:
 	if _body == null:

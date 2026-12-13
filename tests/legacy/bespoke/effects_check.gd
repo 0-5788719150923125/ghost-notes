@@ -55,7 +55,7 @@ func _stage() -> Dictionary:
 		var d := (table.get_endpoint(i) - cam.origin).dot(-cam.basis.z)
 		near = minf(near, d)
 		far = maxf(far, d)
-	return {"regions": TableLook.AIR, "camera": cam, "fov": float(lay["fov"]), "aspect": 16.0 / 9.0,
+	return {"regions": TableLook.places().air, "camera": cam, "fov": float(lay["fov"]), "aspect": 16.0 / 9.0,
 		"occluders": [table], "sharp": Vector2(near, far), "defocus": 0.01 / (1.0 / far - 1.0 / 3.2), "deep": 2.88}
 
 
@@ -83,7 +83,7 @@ func _run() -> void:
 
 
 func _clean(raw: Array) -> Array:
-	return Effects.sanitize(raw, ["#102030", "#aabbcc"], TableLook.AIR.keys(), TableLook.MOMENTS.keys())
+	return Effects.sanitize(raw, ["#102030", "#aabbcc"], TableLook.places().air.keys(), TableLook.places().moments.keys())
 
 
 func _sanitize() -> bool:
@@ -441,7 +441,7 @@ func _homes() -> bool:
 	var stage := _stage()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 11
-	var box: AABB = (TableLook.AIR["beyond the table"] as Dictionary)["motes"]
+	var box: AABB = (TableLook.places().air["beyond the table"] as Dictionary)["motes"]
 	var seen := 0
 	var hidden := 0
 	for i in 200:

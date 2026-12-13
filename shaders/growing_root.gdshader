@@ -12,15 +12,10 @@ uniform float damp : hint_range(0.0, 1.0) = 0.55;
 
 varying vec2 along;
 
-float h21(vec2 p) {
-	return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453);
-}
+#include "res://shaders/whole_hash.gdshaderinc"
 
 float vnoise(vec2 p) {
-	vec2 i = floor(p);
-	vec2 f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y);
+	return lnoise(p, 0u);
 }
 
 void vertex() {

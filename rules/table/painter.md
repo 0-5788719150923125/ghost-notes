@@ -114,7 +114,7 @@ design above does not name ({{^borderless}}the card's frame is printed
 separately{{/borderless}}{{#borderless}}the card is printed to its edge{{/borderless}}), no text, no numbers,
 no watermark, no signature.
 {{! A BACK IS CUT TO THE CARD'S SHAPE, and the painter is told how much (TablePrompts.back_image,
-CardFaces.back_cut): the canvas is 2:3 and no card is. Told nothing, a border and corner marks ran past the cut
+PrintedCard.back_cut): the canvas is 2:3 and no card is. Told nothing, a border and corner marks ran past the cut
 (true-tarot 279427, 64 pixels off each side of a 70 x 120 card: no border left or right, its corner discs
 sliced, the top and bottom whole). A shaped window has its own rule below, which keeps further in than this. }}
 {{#cut}}
@@ -373,7 +373,7 @@ table, dice, figures or the people playing. Fills the whole frame, edge to edge.
 {{palette}}.{{/own_hand}} No text, no lettering, no border, no caption.
 {{/tall}}
 {{! A portrait show (TikTok, 9:16): the page is painted tall and shown on a phone held upright, a little narrower than painted and pushed in
-slowly, so its sides and its bottom are trimmed (WorkGame._page_size, _tick_pages); the subtitles stand over its lower middle and TikTok's buttons and
+slowly, so its sides and its bottom are trimmed (`LensPages`); the subtitles stand over its lower middle and TikTok's buttons and
 caption over its right edge and bottom third (Subtitles.SAFE). }}
 {{#tall}}
 A real illustration, composed for a TALL page, as a phone held upright shows it: one subject, big, and the
@@ -394,7 +394,7 @@ as a model, then each of its POSES from that model, and each THING once - all bu
 away (hosts/puppet/rig.py `sticker`), so each drawing is laid over any set as a cel is over its background. The
 code shows the set behind every page there and moves its camera across it, so a set is a wide view with room to stand in. The
 hand is the show's ({{art}}); the magenta is no part of it. TablePrompts.sticker_image fills these in: {{name}}, {{looks}},
-{{height}} for a character or thing, {{pose}} for a pose (what the painter is told of it, StickerPoses), {{close}} for a close
+{{height}} for a character or thing, {{pose}} for a pose (what the painter is told of it, CutoutWords), {{close}} for a close
 pose, {{same}} for a pose that is the model with one thing changed (only what changed is kept, laid on the model), {{has_model}}
 where a model is attached. }}
 # game_set
@@ -427,7 +427,7 @@ THIS PICTURE WAS PAINTED BEFORE, and the art director sent it back for:
 Paint it again with every one of these put right, and everything else as asked.
 {{/sent_back}}
 
-{{! Where a set's floor lies, as the guide attached last draws it (StickerBook.stage_guide): people are stood on the picture there. }}
+{{! Where a set's floor lies, as the guide attached last draws it (PageStaging.stage_guide): people are stood on the picture there. }}
 # stage_guide
 
 THE LAST ATTACHED IMAGE is a GUIDE to where the camera stands, a plain diagram that is never painted itself:
@@ -521,7 +521,7 @@ nowhere in the thing itself.
 {{> sent_back}}
 FORMAT: SQUARE 1:1 (1024x1024). No text, no lettering, no border, no watermark, no signature.
 
-{{! Another ANGLE of a set (StickerPoses.ANGLES): the same place as its first painting, attached, seen from elsewhere - so a scene is cut
+{{! Another ANGLE of a set (CutoutWords.ANGLES): the same place as its first painting, attached, seen from elsewhere - so a scene is cut
 between views of one place as a film's coverage is. {{name}}, {{looks}}: the set's; {{angle}}: what the view is. }}
 # game_angle
 

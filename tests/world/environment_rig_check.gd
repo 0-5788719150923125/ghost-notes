@@ -44,6 +44,9 @@ class Doc extends RefCounted:
 	func now() -> float:
 		return 0.0
 
+	func cursor() -> float:
+		return 0.0
+
 
 ## A rig whose apply never reaches the fog: the control a fog must catch.
 class SkipsFog extends EnvironmentRig:

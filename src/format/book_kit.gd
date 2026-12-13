@@ -76,36 +76,9 @@ static func grime(seed: int, freq: float, octaves: int, contrast: float) -> Text
 	return ImageTexture.create_from_image(img)
 
 
-## [param img] as ink of color [param ink] on transparency: white (>= 235) is paper, black (<= 60) is full ink, between is a
-## lighter stroke; shrunk first (a pass over every pixel; a page never shows it larger than half its width) and cropped to the
-## ink with a hair of margin, as the white border an image model draws would make every sketch look small in its space.
-static func ink_image(img: Image, ink: Color) -> Image:
-	img = img.duplicate()
-	var s := minf(1.0, 900.0 / float(maxi(img.get_width(), img.get_height())))
-	if s < 1.0:
-		img.resize(int(img.get_width() * s), int(img.get_height() * s), Image.INTERPOLATE_LANCZOS)
-	img.convert(Image.FORMAT_L8)
-	var lum := img.get_data()
-	var out := PackedByteArray()
-	out.resize(lum.size() * 4)
-	var r := ink.r8
-	var g := ink.g8
-	var b := ink.b8
-	for i in lum.size():
-		out[i * 4] = r
-		out[i * 4 + 1] = g
-		out[i * 4 + 2] = b
-		out[i * 4 + 3] = clampi((235 - int(lum[i])) * 255 / 175, 0, 255)
-	var ink_img := Image.create_from_data(img.get_width(), img.get_height(), false, Image.FORMAT_RGBA8, out)
-	var used := ink_img.get_used_rect()
-	if used.size.x > 8 and used.size.y > 8:
-		ink_img = ink_img.get_region(used.grow(6).intersection(Rect2i(Vector2i.ZERO, ink_img.get_size())))
-	return ink_img
-
-
-## The size picture [param key] is laid out at, as a book's pages measure it: a sketch's ink, cropped ([method ink_image]), any
-## other picture whole; none without a picture. Kept by file (a picture painted again is a new file), so a walk sizing the voice's
-## rests by the layout measures each once.
+## The size picture [param key] is laid out at, as a book's pages measure it: a sketch's ink, cropped ([method
+## PicturesRead.as_ink]), any other picture whole; none without a picture. Kept by file (a picture painted again is a new file),
+## so a walk sizing the voice's rests by the layout measures each once.
 static var _laid_sizes := {}
 
 static func laid_size(key: String) -> Vector2:
@@ -117,7 +90,7 @@ static func laid_size(key: String) -> Vector2:
 	if not _laid_sizes.has(held):
 		var img := Image.load_from_file(path)
 		_laid_sizes[held] = Vector2.ZERO if img == null or img.is_empty() \
-			else Vector2(ink_image(img, Color.BLACK).get_size() if inked else img.get_size())
+			else Vector2(PicturesRead.as_ink(img, Color.BLACK).get_size() if inked else img.get_size())
 	return _laid_sizes[held]
 
 

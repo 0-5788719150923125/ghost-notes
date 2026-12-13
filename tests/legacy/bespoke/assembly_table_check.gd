@@ -71,8 +71,8 @@ func _build(table: Dictionary, acts: Dictionary, said: Dictionary) -> void:
 		var say := String(m.get("say", ""))
 		passages.append({"kind": m["kind"], "card": m.get("card", 0),
 			"text": String(said.get(say, "A few plain words said for a while at an easy pace."))})
-	var script := CardReading.compose(passages)
-	subs.words = Look.timeline(CardReading.parse(script), Director.intro_hold)
+	var script := MarkedScript.of("table").compose(passages)
+	subs.words = Look.timeline(MarkedScript.of("table").parse(script), Director.intro_hold)
 	subs.document = {"source": script, "title": "Bricks Check",
 		"table": {"show": "assembly-table-check", "seed": 41, "dir": DIR, "plan": plan, "cards": []}}
 	format._key = ""

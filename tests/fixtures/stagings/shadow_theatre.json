@@ -1,0 +1,4 @@
+{"label": "A shadow theatre", "blurb": "Cut-outs on a lit sheet, shoulder to shoulder on its bottom edge, the screen always whole.",
+	"horizon": 1.0, "feet": 1.0, "person": 0.8, "person_cm": 30.0, "near": 1.0, "far": 1.0, "gap": 0.0, "row_most": 1.0, "overlap": 0.0,
+	"ranks_from": 100, "where": {"wings": 0.1, "middle": 0.5}, "frame_least": 1.0, "room": {"head": 0.0, "side": 0.0, "foot": 0.0},
+	"close": {"usual": "medium", "body": 1.0, "thing": 1.0, "behind": 1.0, "wide": 5.0, "eyes_off": 0.0}, "push": 0.0}

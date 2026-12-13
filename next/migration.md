@@ -1,9 +1,10 @@
 # Migration: `legacy/bespoke/` into artifacts
 
-**Status.** Under way. `src/legacy/bespoke/` holds 117 scripts and about 70,300 lines (147 and 82,500 at the start). Its
+**Status.** Under way. `src/legacy/bespoke/` holds 48 scripts and about 30,700 lines (147 and 82,500 at the start). Its
 engines are built (`Terms`, `GroupLaws`, `Pile`, `Filed`, `Faces` with `FaceShapes`, `Sheet`, `TextGrid`, `Growth`, `CordLay`, `Reach`,
 `SightFit`, `PropTakes`, `Draws`, `Described`, `Convex` with `CutSolid`, `Folded` with `Stacked`, `Outlines` with `Trim`, `TypeColumn`,
-`SignalScope`, `Waterfall`, `Creased`, `Counted`, `LinePrinter`, `Swept`, `Mounted`, `Handled`, `Keypad`, `Scrolled`, `Quoted`, `Pad`, `RadioBand`, `MenuProgram`, `Typist`). Of Fable's order (dist/migration_reports/FABLE-judgments.md, section 8) P1 to P9 are done,
+`SignalScope`, `Waterfall`, `Creased`, `Counted`, `LinePrinter`, `Swept`, `Mounted`, `Handled`, `Keypad`, `Scrolled`, `Quoted`, `Pad`, `RadioBand`, `MenuProgram`, `Typist`, `UprightCards` with `LayeredDesign`, `OpensShuts`, `SceneRests`, `PrintedAcross`, and the books' own: `OpenLeaves`, `PageBlock`, `HingedCase`, `OpenMake`,
+`LeafTurns`, `BetweenLeaves`, `RolledPrint`, `WireClip`, `LiftedAside`, `WordsRead`, `PicturesRead`, `LookOver`, `CloseSpell`, `PenLines`, `VoiceRests`, `StickPoses`, the hands' `HandLayer` and `HeldPiece`, `Moves` with `MarkedScript`, `Legible`, `TopView`, `NamedPlaces`, `LaidFlat`, `PrintedCard`, `WrittenActs`, `Stocked`, `HeldUp`, `DrawnOut`, `ThrownBake`, `SatRound`, `LandKind` with `ModeledLand`, `CutoutWords` with `CutoutPages`, `PageStaging` and `CutoutBook`, `Ledger`, `Dealt` with `DealtPile`, `FoilPrint`, `RoundedSlab`, `PlayedTop` over `HandThrows`, `StoodPieces`, `ShownFlat`, `LensPages` and `FilmedTop`). Of Fable's order (dist/migration_reports/FABLE-judgments.md, section 8) P1 to P9 are done,
 `desk_look` mostly. This note is the whole procedure for emptying it: the rules, one loop every conversion
 follows, the gates, when to stop, and the queue in order. next/procedures.md says what an artifact may be written in (rows, a law, a hook, a primitive's key);
 next/bespoke.md says why and where the folder stands.
@@ -171,23 +172,23 @@ that is a thing's becomes a facet card in `data/cards/` (`FacetCard`). One that 
 member that owns what it makes, or stays and is named in the report's Left.
 
 - [ ] **A1 - rows on the Format card**, smallest first, a script a run: `format_desk` (24, done), `book_hand_rows` (30, done),
-  `desk_look_part` (47, done), `episode_pacing` (52, done), `table_rows` (120, done), `episode_desk_rows` (124, stopped),
-  `letter_rows` (173, stopped), `popup_rows` (327, stopped), `dispatch_rows` (350, stopped), `animation_rows` (422, stopped),
-  `desk_rows` (549, stopped). `world_rows` (1,524) is the Studio's pipeline - designing its things, making its sounds, keeping its
+  `desk_look_part` (47, done), `episode_pacing` (52, done), `table_rows` (120, done), `episode_desk_rows` (124, done: `EpisodeTopRows`),
+  `letter_rows` (173, done: `WrittenRows`), `popup_rows` (327, stopped), `dispatch_rows` (350, done: `LaidTopRows`, dist/migration_reports/A2-laid_top_props.md), `animation_rows` (422, stopped),
+  `desk_rows` (549, done: `TopRows`, dist/migration_reports/A1-top_rows.md). `world_rows` (1,524) is the Studio's pipeline - designing its things, making its sounds, keeping its
   plans - with no setting drawn in it: it goes to Track F. Each stop's why is in dist/migration_reports/A1-*.md.
-- [ ] **A2 - sections, shelves and windows**, a script a run: `sound_class_shelf` (37, stopped), `desk_things` (68, done),
+- [ ] **A2 - sections, shelves and windows**, a script a run: `sound_class_shelf` (37, done: with C8), `desk_things` (68, done),
   `sticker_shelf` (77, moved to `world/` by the old gate, still the sticker book's), `design_window` (148, done),
   `table_plan_view` (166, stopped), `episode_script` (250, stopped),
-  `world_props` (289), `episode_environment` (328, stopped), `book_props` (360, stopped), `dispatch_props` (523, stopped),
-  `desk_props` (546, stopped), `episode_props` (786, stopped). The first four of the things that play roles stand on one
+  `world_props` (289), `episode_environment` (328, stopped), `book_props` (360, done: `BoundBookProps`), `dispatch_props` (523, done: `LaidTopProps`, with it),
+  `desk_props` (546, done: `TopProps`), `episode_props` (786, stopped). The first four of the things that play roles stand on one
   section, `RoleProps` (dist/migration_reports/A2-role_props.md); what each still has is its own. Each stop's why is in dist/migration_reports/A2-*.md: each
   names a script of Track B, C, D or F still in legacy, and its list is on `PropSection`, `KeptShelf` or `EnvironmentSection`
   already.
 
-RE-SORTED (dist/migration_reports/FABLE-judgments.md, R2), whatever list below still names them: `episode_desk_rows`, `popup_rows`,
+RE-SORTED (dist/migration_reports/FABLE-judgments.md, R2), whatever list below still names them: `popup_rows`,
 `animation_rows`, `table_plan_view`, `episode_script`, `fixed_table`, `table_build`, `table_things`, `table_set` to Track F;
-`card_positions`, `deck_box` to C7; `game_board` to C11; `sound_class_shelf` to C9; `book_surface`, `clipped_photos_part` to E3;
-`popup_layout`, `popup_design` a `rows` package of their own.
+`card_positions`, `deck_box` to C7; `game_board` to C11; `book_surface`, `clipped_photos_part` (done) to E3;
+`popup_layout`, `popup_design` done (`SpreadLayout`, `LayeredDesign`).
 
 ### Track B - things and where they stand (`node`, `prop`, `rows`; no new engine; mechanical)
 
@@ -204,14 +205,14 @@ RE-SORTED (dist/migration_reports/FABLE-judgments.md, R2), whatever list below s
   - [x] `panel_arm`: `Reach` (`src/geometry/reach.gd`) and `SightFit` (`src/world/sight_fit.gd`), the arm a prop of seven
     joints (`data/props/monitor_arm.prop.json`), the second thing a lamp over a page (`sight_fit_unit`).
 - [ ] **B2 - things built in code** (`prop`), a script a run: `desk_kit` (23, done), `cover_plate` (71, done: `Mounted`, dist/migration_reports/B2-cover_plate.md),
-  `dispatch_desk` (138; what holds it up is `data/props/desk_base.prop.json` on `PropTakes`, its top's rows `data/forms/desk.json` on `Described`), `book_make` (216, done: `Folded`, `Stacked`, dist/migration_reports/P8-book_make.md), `desk_make` (250, done: `Described`), `table_prop` (264, done: `Described`),
+  `dispatch_desk` (138, done: `DescribedDesk`, with B3), `book_make` (216, done: `Folded`, `Stacked`, dist/migration_reports/P8-book_make.md), `desk_make` (250, done: `Described`), `table_prop` (264, done: `Described`),
   `dice` (510, done: `CutSolid`, dist/migration_reports/P9-dice.md), `deck_box` (to C7). The thing becomes a `data/props/NAME.prop.json` on `Props.SHAPES`; what
   a person tunes of it stays rows on its card. A shape `Props` lacks is a primitive (a die needs a solid given by its
   vertices): add it to `Props.SHAPES` with a unit, and make a second solid with it.
 - [ ] **B3 - sets and catalogs** (`rows`), a script a run: `table_set` (78, stopped), `fixed_table` (141, stopped),
-  `desk_dress` (155, a dressing step), `table_build` (219, stopped), `table_things` (295, stopped), `game_board` (310, stopped),
-  `desk_light` (336, done: `SetFlames.fit` and the rig, dist/migration_reports/P5-desk_lights.md), `card_positions` (619, stopped), `table_look` (918, stopped), `desk_look` (1,632, to 1,020: dist/migration_reports/B3-desk_look.md),
-  `dispatch_set` (1,953, stopped). What may stand in a place goes to `data/sets/` (the
+  `desk_dress` (155, done: `TopDress`), `table_build` (219, stopped), `table_things` (295, stopped), `game_board` (done: `PlayedKind`, with C11),
+  `desk_light` (336, done: `SetFlames.fit` and the rig, dist/migration_reports/P5-desk_lights.md), `card_positions` (done, with C7), `table_look` (918, to about 630: its general parts are engines, dist/migration_reports/B3-table_look.md), `desk_look` (1,632, done: `DressedTop`, `SetStock`, `SetDown`, `RoomDrawn`, dist/migration_reports/B3-dressed_top.md),
+  `dispatch_set` (done: `LaidTop` over `StoodOn`, `SetSpots`, `TakenUp`, `Wires`, `FedPaper`, `RoomShell`, dist/migration_reports/B3-laid_top.md). What may stand in a place goes to `data/sets/` (the
   desk's is there: `data/sets/desk.json`, its schema `Sets`); how it is laid out goes to `data/layouts/` as primitives a
   recipe names (`Layout`); a number drawn from a range is `{"roll": [lo, hi]}` (contract 28), its seed's salt unchanged.
   Words an agent reads of a catalog go to `rules/`.
@@ -290,23 +291,22 @@ RE-SORTED (dist/migration_reports/FABLE-judgments.md, R2), whatever list below s
   DONE (dist/migration_reports/C6-wash_law.md): `data/laws/wash.json` (41 terms, Fable's design), played in place of the
   legacy wash only with the probe's `--law=wash:res://data/laws/wash.json`; unit `wash_law_unit`, second thing
   `tests/fixtures/laws/stir.json`, cost `wash_law_check`. Phase 2 (the switch and the deletions) waits for the author's eye.
-- [ ] **C7 - the rest of the deck**, a script a run: `deck_box` (635, to 511: `Filed`, dist/migration_reports/C7-deck_box.md), `card_deck` (173), `card_actions` (268), `card_reading` (448),
-  `card_pose` (913), `cards_part` (1,624), what is left of `deck_shuffle`. A card drawn, shown and laid is an act of
+- [ ] **C7 - the rest of the deck**, a script a run: `deck_box` (635, to 328: `Filed`, `Stocked`, `DrawnOut`, dist/migration_reports/C7-deck_box.md, C7-stocked.md), `card_deck` (173), `card_actions` and `card_reading` (done: `Moves`, `MarkedScript`, dist/migration_reports/C7-marks_as_moves.md),
+  `card_positions` (done: `LaidFlat`, dist/migration_reports/C7-laid_flat.md), `card_faces` (done: `PrintedCard`, dist/migration_reports/C7-printed_card.md),
+  `card_pose` (done: `HeldUp`, `DrawnOut`, `Dealt`, dist/migration_reports/C7-dealt.md), `cards_part` (1,614, to 1,166), what is left of `deck_shuffle`. A card drawn, shown and laid is an act of
   `Motions`' laws on a thing; what deals a group of flat things is a part in `world/` that names no card. STOPPED at
   `card_deck` (the sort rule: a brief's deck and the episode's draw, read only by Track F).
-- [ ] **C8 - hands and what they work**, a script a run: `body_surface` (153), `fur_surface` (219), `hand_layer` (237),
-  `pen_gestures_part` (300), `held_piece` (359), `pair_surface` (363), `work_acts` (402), `brush_tool` (522),
-  `hands_work` (907), `hands_part` (1,604). The verbs are laws already (`VerbLaws.LAWS`): what is left is which thing
-  takes which verb (rows) and the layers (`node`, by the node gate). STOPPED: every layer names another or `HandsWork`;
-  the surfaces as one primitive picked by key is a `design` step (dist/migration_reports/C8-C9-hands_and_sounds.md).
-- [ ] **C9 - sounds made from motion** (`rows`): `sound_classes` (212), `contact_sounds` (699), onto `Synth`'s recipes in
-  `data/sounds/`. STOPPED: the sounds are made by the music host from contact lanes, not by `Synth` (a new engine, a
-  `design` step), and both wait for C8.
+- [x] **C8 - hands and what they work**: DONE (dist/migration_reports/C8-hands_set.md). `HandLayer` (its kinds rows, each its
+  script), `BallSurface`, `BodySurface`, `PairSurface`, `HeldPiece`, `SweptTool` (any tool a verb is done with), `HandsWork`,
+  `HandsPart`, in `world/`. `work_acts` (402) is the table's: C7.
+- [x] **C9 - sounds made from motion**: DONE, with C8. `ContactSounds`, `SoundClasses`, `SoundClassShelf`, in `world/`: the
+  sounds are the hands' set's rows (`data/sounds/hands.json`) made by the music host.
 - [ ] **C10 - dice thrown** (`node`): `dice_notation` (261; moved to `world/` as `RollNotation` by the old gate, NOT
-  MIGRATED: a grammar in a string - a roll is rows, its notation read at the tool's edge), `dice_bake` (344; STOPPED:
-  names `Dice` and `GameBoard`, waits for C11): a throw is bodies stepped and recorded, for any solid.
-- [ ] **C11 - a game at the table**: `sticker_poses` (230), `game_ledger` (568), `game_diorama` (802), `sticker_book`
-  (1,376), `work_game` (2,012). Last in the track; next/tabletop.md's work is paused, so it migrates as the rest does.
+  MIGRATED: a grammar in a string - a roll is rows, its notation read at the tool's edge), `dice_bake` (done:
+  `ThrownBake`, dist/migration_reports/C11-dice_cutouts_seats_land.md): a throw is bodies stepped and recorded, for any solid.
+- [x] **C11 - a game at the table**: DONE: `sticker_poses` (done: `CutoutWords`), `game_diorama` (done: `LandKind`, `ModeledLand`), `game_board` (done:
+  `SatRound`, `PlayedKind`), all in dist/migration_reports/C11-dice_cutouts_seats_land.md; `game_ledger` (done: `Ledger`, `CutoutPages`), `sticker_book`
+  (done: `PageStaging`, `CutoutBook`), `work_game` (done: `PlayedTop` over its engines).
 
 ### Track D - faces and devices (`face`; builds `Faces`)
 
@@ -335,19 +335,18 @@ RE-SORTED (dist/migration_reports/FABLE-judgments.md, R2), whatever list below s
   engine fills, never a hook reading a texture.
   DONE: every device's drawing is a face (dist/migration_reports/P1-P3-parts-and-faces-as-rows.md); where each act turns the eye is rows
   of `AttentionPart`'s `acts` (D4-looks.md); the scope and the waterfall (`SignalScope`, `Waterfall`, D4-scope_and_waterfall.md); the clock
-  and the printer (`Counted` and `CountPart`, `LinePrinter`, both parts in `world/`, D4-clock_and_printer.md); what the radar paints
-  (`Swept`, D4-radar.md; 558 left, its marks, acts and lettering); the receiver (`RadioBand`, its part in `world/`, D4-receiver.md); the terminal's program (`MenuProgram`, `Typist`, `Redacted`, D4-terminal_program.md).
-  LEFT: `terminal_part` (about 910), `phones_part`
-  (1,132: its moves by `Handled`, its keys by `Keypad`, D4-phones.md), `screen_plays` (250; in `world/`, to be cut down to `NestedShow` and `ScreenFilm` with its lookup as rows). What each screen of a phone says, and which it
-  shows as it is carried, are still code: rows of states, with the marks (D7).
+  and the printer (`Counted` and `CountPart`, `LinePrinter`, both parts in `world/`, D4-clock_and_printer.md); the radar
+  (`Swept`, `Callout`, its part `SweepPart` in `world/`, D4-radar.md, D4-radar_part.md); the receiver (`RadioBand`, its part in `world/`, D4-receiver.md); the terminal (`MenuProgram`, `Typist`, `Redacted`, its part `ProgramPart` in `world/`, D4-terminal_program.md, D4-terminal_part.md).
+  The phones (`Handled`, `Keypad`, `SmallScreen`, `StoryTime`, `Handset`, its part `HandsetPart` in `world/`, D4-phones.md, D4-phone_screens.md,
+  D4-handset_part.md). LEFT: `screen_plays` (250; in `world/`, to be cut down to `NestedShow` and `ScreenFilm` with its lookup as rows).
 - [x] **D5 - printed faces**: `card_faces` (1,439, to 718). Its frames and ornaments are rows on `Trim` along `Outlines`, its type rows on
   `TypeColumn` (dist/migration_reports/D5-card_faces.md). What is left is the card itself, with C7.
-- [ ] **D6 - the tablet**: `browsing_part` (1,236, to 1,139), `tablet_part` (1,498, to 1,361), onto `ScreenBrowsing` (built, in `world/`).
-  Done: how a page scrolls under a reader and what is read off it (`Scrolled`, `Quoted`, dist/migration_reports/D6-scroll_and_quote.md).
-  WAITS: `browsing_part` names `DeskDress` (B3).
-- [ ] **D7 - Dispatch's own part and script** (`rows`): `dispatch_walk` (34), `dispatch_script` (294), `dispatch` (855),
-  onto `ScriptGrammar` and the definition (`data/formats/dispatch.json`). WAITS for D4: each mark needs the part that
-  answers it.
+- [x] **D6 - the tablet**: `tablet_part` (1,498; gone: `Browsed`, its part `BrowsedPart` in `world/`, dist/migration_reports/D6-browsed_part.md);
+  how a page scrolls under a reader and what is read off it (`Scrolled`, `Quoted`, dist/migration_reports/D6-scroll_and_quote.md).
+  `browsing_part` done: dist/migration_reports/D6-browsing_part.md.
+- [x] **D7 - Dispatch's own part and script**: `dispatch_walk` (34), `dispatch_script` (294) and `dispatch` (855) gone: any show walked from
+  its script and heard from its sounds (`ScriptPart`, `SynthPart`, `ActsWalk`, dist/migration_reports/D7-script_and_synth.md). The desk
+  stands by `LaidTopPart`, its own lights are rows of `OwnLightsPart` (dist/migration_reports/B3-laid_top.md).
 
 ### Track E - sheets, pages and writing (`hook`, `node`; builds `Sheet`)
 
@@ -359,24 +358,22 @@ RE-SORTED (dist/migration_reports/FABLE-judgments.md, R2), whatever list below s
 - [x] **E1 - the legal pad's turn** (design; the pilot). Needs E0. `legal_pad.gd` (620): its `SHEET_SHADER` becomes a
   bend. Second thing: a fixture bend that is not a page turn (a card flexed between two fingers). The same stop rule as
   D1: longer than half of what it deletes, stop.
-- [ ] **E2 - the other sheets**, a script a run. Needs E1: `book_surface` (95), `popup_layout` (402), `popup_design`
-  (516), `clipped_photos_part` (757), `popup_part` (1,066), `bound_book` (1,559; its leaf done: `data/bends/bound_leaf.json`,
-  dist/migration_reports/P6-book_leaf.md). The first four are no sheet (dist/migration_reports/E2-other_sheets.md); `popup_part`'s
-  pieces stand by `Creased` (863 left, dist/migration_reports/P7-creased.md).
-- [ ] **E3 - pages and their camera** (`node`), by the node gate, as one group once none names a script outside it:
-  `page_drawing` (66), `page_drift` (68), `typeset_pages` (98), `book_desk_part` (100), `book_pictures` (176),
-  `page_camera` (done: in `world/`, dist/migration_reports/E3-page_camera.md), `book_pages` (290), `page_part` (500), `book_hand_part` (576), `page_state` (655), `book_page`
-  (702), `book_framing` (1,031). WAITS: the group names `DeskLook`, `DeskDress` and `BookSurface` (the pad is `Pad` in `world/`, dist/migration_reports/E1-pad.md)
-  (dist/migration_reports/D5-D7-E3-E4-waiting.md).
-- [ ] **E4 - writing at a desk** (`node` and `rows`): `desk_state` (32), `pen_state` (46), `desk_script` (420),
-  `episode_desk_part` (454), `letter_part` (612), `desk_part` (652), `pen_part` (839), `letter_script` (1,276). What is
-  generic goes through the node gate; a format's own marks and grammar go to its definition (`ScriptGrammar`). WAITS
-  for E3 and the desk's B2/B3 packages.
+- [x] **E2 - the other sheets**. What was no sheet is cards standing on two leaves and what is made of them: `UprightCards` (where a
+  folded card may stand, and how tall), `LayeredDesign` (`data/layered/`: scenes made in layers, a hand's changes laid over them),
+  its part `SpreadLayersPart`; `OpensShuts` and `SceneRests`, their part `BookOpensPart`; `PrintedAcross`
+  (dist/migration_reports/E2-popup.md). LEFT in legacy: `popup_rows`, `popup_tools`, `popup_engineer`, `popup_studio` (Track F's kind).
+- [x] **E3 - pages and their camera**: every book's pages, hands, camera, binding and photos are parts in `world/` on engines of their
+  own (dist/migration_reports/E3-pages_and_book.md).
+- [x] **E4 - writing at a desk**: what a camera over a page watches is `PageWatch` (part `page_framing`); a script written as it is
+  read is `WrittenScript` (part `written`) on `WrittenWords`, `HandLines`, `RuledFill` (what goes down a ruled page, the desk
+  episode's too), `PenWaits` (the voice held for the pen) and `SteadyVoice`; the letter's numbers are its definition's
+  (dist/migration_reports/E4-writing_at_a_desk.md). An episode's acts written on a page
+  are `WrittenActs` (part `written_acts`, dist/migration_reports/E4-written_acts.md).
 
 ### Track F - the table show's makers and the agents' tools (`pipeline`; NOT STARTED, NOT TO BE STARTED)
 
 `table_producer`, `table_episode`, `table_prompts`, `table_plan`, `table_part`, `table_refine`, `table_state`,
-`step_graph`, `episode_card`, `episode_part`, `episode_walk`, `episode_rename`, `head_design`, `popup_engineer`, and
+`step_graph`, `episode_card`, `episode_walk`, `episode_rename`, `head_design`, `popup_engineer`, and
 every `*_tools`, `table_blueprint`, `table_preview`, `set_scene`, `model_studio`, `popup_studio`: 31 scripts, about 20,400
 lines. A step's gathering (a card's siblings, the pictures painted before it) is behavior none of the four notations
 says, and a step table in data was tried and returned to code. This track waits for the author's decision
@@ -421,7 +418,12 @@ Each conversion adds a line here: what looks, sounds or times differently, and w
 - A desk whose things its number draws (nothing chosen on the Props card) lays them by the packer a chosen one does: beside the pad and
   in the shot, none lost under an open book. A desk lit by candles sets them down first. The lamp stands elsewhere in its band. Seen in
   Letter, Proof, Study, the pop-up book and the tablet.
-- What is written on the index cards starts a little lower on the card and its lines stand a little farther apart.
+- What is written on the index cards lies where it did: near the card's top, its lines a pad's rule apart. Seen in a Letter's wide shot.
+- A tablet note's desk stands on its Props card as a letter's does: what is on it, taken off, added, turned, refined, and the desk itself.
+- The Dispatch desk is laid from rows (`data/layouts/dispatch.json`): everything stands, hangs and runs where it did. Its chair is a prop,
+  its back leaning the right way (seen on the little TV). The Props card lists its things in the recipe's order. What the note's Environment
+  lights is the same. Seen in any Dispatch episode.
+- A flip clock's card is heard slapping down (`leaf`, data/sounds/dispatch.json). Seen on the Dispatch desk as a minute turns.
 - The table's and the desk's lines on the Props card are said another way ("a rect top of wood, 190 x 85 cm, eased edge - on legs"), and
   the desk shows Inlay color and Boards run only where it has an inlay or boards.
 - Dice (P9): the same dice, their numbers cut finer in the same face. Seen in any tabletop session.
@@ -432,8 +434,16 @@ Each conversion adds a line here: what looks, sounds or times differently, and w
 - P7: a pop-up book's pieces stand, lean and fold away as they did.
 - D4: the receiver's scope and the software radio's waterfall should look as they did. Seen on the Dispatch desk.
 - D4: the Dispatch clock, printer, radar, phones, receiver and terminal should look, time and sound as they did.
-- E3: the camera over a book, a pad or the tablet should move as it did.
+- E3: the camera over a book, a pad or the tablet should move as it did; a book's cover, blocks, leaves and leaps, and a notebook's
+  clipped photos as they lift and curl, should look as they did.
+- E4: a letter writes, breaks its lines, turns its pages and is followed by its camera as it did, with two differences: the closing
+  fade waits for the pen's last stroke again, and in Proof a drawing that begins a page sits a rule lower, as one on the first page
+  does.
+- E2: the pop-up book's scenes, floors, cover, opening and close should look and time as they did.
 - E1: the Letter's and Proof's pad should lie, take the pen and turn its pages as it did.
+- B3: a desk's top, its things, where they lie, its lamp, candles and light, the index cards' words and the pen's rest should be as
+  they were: in Letter, Proof, Study, the pop-up book and the tablet.
+- D7: a Dispatch episode is read, sought through, rolled again and heard as it was.
 - D6: the tablet format's pages and the Dispatch tablet's should scroll and light their words as they did.
 - B2: the pop-up book's painted cover should lie on its board as it did.
 - C7: cards lie in their box exactly as they did; its lid, and a coin, a button, a marble or a ticket lying with them, are props now (the
@@ -441,6 +451,12 @@ Each conversion adds a line here: what looks, sounds or times differently, and w
 - C6 (only with the probe's `--law=wash:res://data/laws/wash.json`): the wash as a law - cards move only under a hand, none
   is knocked or thrown, the room is as wide as the table's things leave it, a sweep slides its cards into the pile at their
   slots' height; a deck of 78 bakes in about 4.9 s of a worker (the legacy plan 1.9 s).
+- The table's marks, spreads and cards are read, laid and printed as they were, with one mend: a card held sideways with a border has its
+  name in the middle (it sat to the left). Seen in a table show with index or recipe cards whose frame is not a written one.
+- Cards are pulled from their box, held up, twirled, righted and put back as they were.
+- A tabletop session's dice are thrown again, once: the numbers are the session's, where they land is new. Its land, seats and figures
+  are as they were. At the picture angle "Waist up" a painted character stands and acts; they walked in place with a still face.
+- ASMR for Influencers looks and sounds as it did. Proof writes as it did.
 - A2: the design window's buttons (an Episode card's painted design, ✎) no longer take keyboard focus, as no button made by
   `Controls` does. A set file in `data/sets/` with `things` now adds a shelf of its things to the Dex (`SetThings`).
 
@@ -474,5 +490,4 @@ order to unblock A, B, D and E) and FABLE-procedures.md (the old-gate scripts as
 - Where graduated parts go if `world/` splits (next/legibility.md).
 - Circling acts by eye and ear once C0 lands: a turn is about 3.5 times narrower across than it plays today, so the
   sound made from it changes and a circling act's `reach` may want raising.
-- The cupped hands (`FurSurface.cup`) set a key `circles` that nothing reads, so they stroke unless their act's pattern
-  says circles: whether they should circle (C8).
+- The cupped hands (`BallSurface.cup`) stroke unless their act's pattern says circles: whether they should circle.

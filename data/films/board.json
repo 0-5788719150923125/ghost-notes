@@ -1,0 +1,11 @@
+{"label": "Round a board",
+	"blurb": "A table seen from its head as a model, the camera falling onto who stands on the board, then going to the dice, to whoever's turn it is and beside whoever walks.",
+	"wants": {"dice": "rests", "seat": "turns", "march": "walks", "drift": "lulls"}, "head": 0.55, "band": [0.24, 0.05],
+	"sheet": 0.1, "horizon": 4.0,
+	"rests": {"leads": 0.55, "in": 1.5, "out": 3.0, "arrives": 0.3, "travel": 1.4, "most": 4},
+	"turns": {"off": 7.0, "clear": 0.1, "toward": 0.12, "look": 0.04},
+	"walks": {"together": 1.0, "lead": 0.08, "look": 0.015},
+	"lulls": {"from": 180.0, "deep": 0.75, "look": 0.03},
+	"opening": {"sees": 1.5, "least": 5.0, "still": 0.6, "low": 0.045, "back": 0.28, "swing": 30.0, "lens": 32.0, "mini": 0.35,
+		"group": 0.12, "look": 0.015, "clear": 0.004, "seen": 0.02, "bearings": [1, -1, 2, -2, 0, 3, -3, 4, -4, 6],
+		"lifts": [0.0, 0.03, 0.07, 0.12], "push": [0.12, 0.6], "margin": 0.08}}

@@ -25,7 +25,7 @@ class_name EpisodeProps
 ## takes it off this episode (unlocked, listed no more), and "+ Add a prop" puts a library prop on it, listed under Used and
 ## placed by the set dresser when Generate sets the table.
 ##
-## A game's model ([GameDiorama]) adds two lists, each kept from its 3D view, so what was modeled for one night can be kept in the
+## A game's model ([ModeledLand]) adds two lists, each kept from its 3D view, so what was modeled for one night can be kept in the
 ## library and found again on the next:
 ##
 ##   The land   each place on the board (`diorama.json`)
@@ -117,7 +117,8 @@ func rows() -> Array:
 				"tip": String(thing.get("why", name)), "group": "table" if list == "things" else "aside",
 				"picture": pics.of(h, thing, mats), "on": list == "things", "on_tip": ON_TIP, "verbs": verbs,
 				"remove_tip": "Take it off this episode's table for good: the table is then yours, as unticking it makes it."})
-			if list == "things":
+			# (where a format sets its own table - a desk's pad and pen - its things stand where its work puts them)
+			if list == "things" and not card._episode.own_set():
 				out[-1]["fields"] = fields
 				out[-1]["values"] = moved.get(name, {})
 			if list == "things" and _keeps_own():
@@ -504,7 +505,7 @@ func refines(key: String) -> bool:
 func set_field(key: String, field: String, value: Variant) -> String:
 	if key.begins_with("furniture:"):
 		return _set_furniture(key, field, value)
-	if key.begins_with("thing:") and SetPlaces.fields().has(field):
+	if key.begins_with("thing:") and SetPlaces.fields().has(field) and not card._episode.own_set():
 		return _set_moved(key.substr(key.find(":") + 1), field, value)
 	return "nothing here is tuned"
 

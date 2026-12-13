@@ -219,11 +219,11 @@ static func _least_round() -> float:
 ## top), every key the builder reads present, every number in range, every name one it knows, and the
 ## top grown to hold the cards. [param materials] are the table's materials, made safe by [Props]
 ## (the top names one); [param palette] fills the colors left out. What had to change is said in
-## [param notes], for the set dresser.
+## [param notes], for the set dresser. Where no [param cards] are dealt on it the top keeps the size it was told.
 static func sanitize(top: Variant, layers: Variant, materials: Dictionary, palette: Array,
-		notes: PackedStringArray = PackedStringArray()) -> Dictionary:
+		notes: PackedStringArray = PackedStringArray(), cards := true) -> Dictionary:
 	var pal: Array = palette if not palette.is_empty() else ["#3a2a20", "#c9a227", "#e8dcc0"]
-	var t := _sanitize_top(top if top is Dictionary else DEFAULT_TOP, materials, pal, notes)
+	var t := _sanitize_top(top if top is Dictionary else DEFAULT_TOP, materials, pal, notes, cards)
 	var ls: Array = []
 	if layers == null:
 		ls = default_layers()
@@ -248,7 +248,8 @@ static func default_layers() -> Array:
 		"fabric": "cotton", "pattern": {"kind": "painting"}}, 0, [], PackedStringArray())]
 
 
-static func _sanitize_top(t: Dictionary, materials: Dictionary, pal: Array, notes: PackedStringArray) -> Dictionary:
+static func _sanitize_top(t: Dictionary, materials: Dictionary, pal: Array, notes: PackedStringArray,
+	cards := true) -> Dictionary:
 	var shape := String(t.get("shape", "rect")).strip_edges().to_lower() if t.get("shape") is String else "rect"
 	if shape in ["circle", "circular"]:
 		shape = "round"
@@ -313,7 +314,7 @@ static func _sanitize_top(t: Dictionary, materials: Dictionary, pal: Array, note
 	# The top holds the cards: grown, its proportions kept, until every corner of where they go lies
 	# EDGE inside it
 	var k := 1.0
-	while not holds_cards(out) and k < 4.0:
+	while cards and not holds_cards(out) and k < 4.0:
 		k *= 1.03
 		out["size"] = [size.x * k, size.y * k]
 	if k > 1.0:

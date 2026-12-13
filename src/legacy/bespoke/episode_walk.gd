@@ -25,7 +25,7 @@ func body(_pulled: String) -> String:
 
 
 func spoken(text: String, _title: String) -> Dictionary:
-	return {"body": CardReading.speakable(_voiced(text)), "title": ""}
+	return {"body": MarkedScript.of("table").speakable(_voiced(text)), "title": ""}
 
 
 ## [param text] as the Format the episode up now is shown in has its voice read it: the row's script's `voiced` where it has

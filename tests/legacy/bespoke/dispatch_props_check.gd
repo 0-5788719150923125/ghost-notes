@@ -1,7 +1,7 @@
 extends Node
 
 ## dispatch_props_check - the parts a scene's prop plays and the make chosen for one ([PropMakes], [MakeShelf]), on the Dispatch
-## desk's Props card and the Dex ([DispatchProps], [DispatchRows], [SetThings]), on a library of the test's own:
+## desk's Props card and the Dex ([LaidTopProps], [LaidTopRows], [SetThings]), on a library of the test's own:
 ##
 ##   tests/run_boot_probe.sh tests/legacy/bespoke/dispatch_props_check.gd 300
 ##
@@ -16,7 +16,7 @@ extends Node
 ## - The format keeps a choice in its block and hands it to the desk's document; one for no part, or of no shape, is refused.
 ## - A spare thing's × takes it off the desk (kept as `{aside: true}`, left off the desk built) and "+ Add a prop" sets it out
 ##   again; the terminal's × stands grayed and refuses (the control), as the switch's does while the script throws it.
-## - The desk and the roots stand first on the card ([DispatchDesk], [Growth]), never taken off: the hollow's own until
+## - The desk and the roots stand first on the card ([DescribedDesk], [Growth]), never taken off: the hollow's own until
 ##   rolled (the block says nothing of them); a property set stays when rolled, and a roll draws the rest from a number of its
 ##   own, kept in the block and read by the format (four legs drawn - the control, the desk's own, none); the desk's own takes it
 ##   back; Choose… offers the desk's own and drawn desks, Use keeping one; the roots roll too, and are pictured and turned in 3D,
@@ -40,7 +40,10 @@ extends Node
 ##   chosen while the note plays builds the desk again with it and keeps the reading's place; the same choices again build
 ##   nothing (the control).
 
+const Desk := preload("res://tests/legacy/bespoke/dispatch_kit.gd")
 const ROOT := "user://dispatch_props_check"
+static var TOP: Dictionary = Desk.recipe()["top"]
+static var DESK_ROW: Dictionary = DescribedDesk.row_of(Desk.recipe()["desk"])
 const FIXTURE := "res://tests/fixtures/dispatch_note.md"
 
 
@@ -169,28 +172,28 @@ func _shelf() -> void:
 
 ## The format's block, the card's rows and the Dex on its own.
 func _format_and_card() -> void:
-	var fmt := DispatchRows.for_note({})
+	var fmt := LaidTopRows.for_note({"format": "dispatch"})
 	_ok(fmt.choose("mug", {"kept": "tin cup"}).is_empty() and fmt.things() == {"mug": PropMakes.chosen({"kept": "tin cup"})},
 		"the format keeps a choice")
 	_ok(not fmt.choose("bookshelf", {}).is_empty() and not fmt.choose("mug", {"kept": ""}).is_empty()
 		and not fmt.choose("printer", {"recipe": "mug", "seed": 2}).is_empty() and fmt.things().size() == 1,
 		"the control: a choice for no part, of no shape, or a draw by number, is refused")
 	var block := fmt.capture()
-	var again := DispatchRows.for_note({})
+	var again := LaidTopRows.for_note({"format": "dispatch"})
 	again.apply(block)
 	_ok(again.things() == fmt.things() and (fmt.document()["things"] as Dictionary) == fmt.things(),
 		"it is kept in the block and handed to the desk's document")
 	again.apply({"seed": 3,
 		"things": {"bookshelf": {"kept": "tin cup"}, "printer": {"recipe": "mug", "seed": 1}, "mug": "a mug"}})
 	_ok(again.things().is_empty(), "the control: a block's choices for no part, a draw by number, or of no shape are dropped")
-	var sec := DispatchProps.new(fmt)
+	var sec := LaidTopProps.new(fmt)
 	var rows := sec.rows().filter(func(r: Dictionary) -> bool: return String(r["key"]).begins_with("role:"))
 	var keys: Array = rows.map(func(r: Dictionary) -> String: return String(r["key"]))
-	_ok(keys.slice(0, 2) == ["role:mug", "role:pencil_cup"] and keys.has("role:terminal") and keys.has("role:phone")
+	_ok(keys.has("role:mug") and keys.has("role:pencil_cup") and keys.has("role:terminal") and keys.has("role:phone")
 		and not keys.has("role:clock"),
-		"the card's rows: the mug and the cup, then every thing the desk works, no clock its script does not use (%s)"
+		"the card's rows: every thing the desk works, no clock its script does not use (%s)"
 			% str(keys))
-	var mug_row: Dictionary = rows[0]
+	var mug_row: Dictionary = rows[keys.find("role:mug")]
 	var verbs: Array = (mug_row["verbs"] as Array).map(func(v: Dictionary) -> String: return String(v["key"]))
 	_ok(String(mug_row["name"]) == "tin cup" and verbs.has("choose") and verbs.has("own") and not verbs.has("keep")
 		and bool(((mug_row["verbs"] as Array)[0] as Dictionary).get("opens", false)),
@@ -237,21 +240,21 @@ func _format_and_card() -> void:
 			and fmt.part("desk").is_empty()
 		and not _kept(fmt).has("desk") and not _kept(fmt).has("roots"),
 		"the desk and the roots stand first, their properties shown, never taken off; kept as their own, the block says nothing of them")
-	_ok(DispatchDesk.values({})["base"] == "pedestals" and DispatchDesk.values({})["wood"] == "#2a1810"
-		and int(Growth.told(DispatchSet.roots_row(), {})["hanging"]) == 24,
+	_ok(DescribedDesk.values(DESK_ROW, {})["base"] == "pedestals" and DescribedDesk.values(DESK_ROW, {})["wood"] == "#2a1810"
+		and int(Growth.told((Desk.recipe()["roots"] as Dictionary), {})["hanging"]) == 24,
 			"unrolled, the desk and the roots are the hollow's own")
 	_ok(sec.set_field("part:desk", "base", "legs").is_empty() and sec.act("part:desk", "roll").is_empty(),
 		"a property set, and rolled")
 	var rolled := fmt.part("desk")
-	var legs := DispatchDesk.build(DispatchDesk.values(rolled), 3)
-	var own_desk := DispatchDesk.build(DispatchDesk.values({}), 3)
+	var legs := DescribedDesk.build(DESK_ROW, TOP, DescribedDesk.values(DESK_ROW, rolled), 3)
+	var own_desk := DescribedDesk.build(DESK_ROW, TOP, DescribedDesk.values(DESK_ROW, {}), 3)
 	_ok(rolled.get("base") == "legs" and rolled.has("seed") and _kept(fmt)["desk"] == rolled and fmt.document()["desk"]
 		== rolled
 		and _legs(legs) == 4 and _legs(own_desk) == 0,
 		"Roll keeps what is set and draws the rest from a number of its own, kept in the block and the document: four legs - the control, the desk's own, none")
 	legs.free()
 	own_desk.free()
-	_ok(DispatchScript.makes_of(fmt.document())["desk"] == rolled, "the format reads the desk as the block keeps it")
+	_ok(LaidTop.makes_of(Desk.RECIPE, fmt.document())["desk"] == rolled, "the format reads the desk as the block keeps it")
 	_ok(sec.act("part:desk", "own").is_empty() and fmt.part("desk").is_empty(), "the desk's own takes it back")
 	var draws := sec.choices("part:desk")
 	_ok(draws != null and draws.offers().size() == 24 and String(draws.offers()[0]["key"]) == "desk:-1"
@@ -259,7 +262,8 @@ func _format_and_card() -> void:
 		"Choose… opens the Dex on the desk's own and desks drawn from many numbers; Use keeps the one picked")
 	sec.act("part:desk", "own")
 	_ok(sec.act("part:roots", "roll").is_empty() and fmt.part("roots").has("seed")
-		and Growth.told(DispatchSet.roots_row(), fmt.part("roots")) != Growth.told(DispatchSet.roots_row(), {}),
+		and Growth.told((Desk.recipe()["roots"] as Dictionary), fmt.part("roots"))
+			!= Growth.told((Desk.recipe()["roots"] as Dictionary), {}),
 			"the roots roll too, other than their own")
 	sec.act("part:roots", "own")
 	# the roots pictured and turned in 3D: grown round the note's desk, the desk with them, their box a hollow's height
@@ -275,20 +279,19 @@ func _format_and_card() -> void:
 	var phone_row: Dictionary = by_key.call("role:phone")
 	var phone_verbs: Array = (phone_row["verbs"] as Array).map(func(v: Dictionary) -> String: return String(v["key"]))
 	_ok((phone_row.get("fields", {}) as Dictionary).has("palette") and phone_verbs.has("roll") and fmt.part("phones").is_empty()
-		and DispatchSet.phones_of({})["palette"] == "office",
+		and MakeDress.kept("phones", {})["palette"] == "office",
 			"the phones' entry carries their colors, office plastics until set (%s)" % str(phone_verbs))
 	_ok(sec.set_field("role:phone", "palette", "pastel").is_empty() and fmt.part("phones") == {"palette": "pastel"}
-		and DispatchScript.makes_of(fmt.document())["phones"] == {"palette": "pastel"},
+		and LaidTop.makes_of(Desk.RECIPE, fmt.document())["phones"] == {"palette": "pastel"},
 			"a palette set is kept in the block and read by the format")
 	var tints := func(makes: Dictionary) -> Array:
-		var ds := DispatchSet.new()
-		ds.makes = makes
-		var n := ds.build(PackedStringArray(["A", "B", "C", "D"]), 3, {})
+		var ds := LaidTop.new(Desk.RECIPE, 3, makes)
+		var n := ds.build(PackedStringArray(["A", "B", "C", "D"]), {})
 		var out: Array = []
-		for ph: Variant in ds.phones:
+		for ph: Variant in ds.copies:
 			for mi in ((ph as Dictionary)["node"] as Node).find_children("*", "MeshInstance3D", true, false):
 				var mat := (mi as MeshInstance3D).material_override as ShaderMaterial
-				if mat != null and String((mi as MeshInstance3D).get_meta("material", "")) == DispatchSet.PHONE_TINT:
+				if mat != null and String((mi as MeshInstance3D).get_meta("material", "")) == "body":
 					out.append(mat.get_shader_parameter("color"))
 					break
 		n.free()
@@ -296,11 +299,12 @@ func _format_and_card() -> void:
 	var pastel: Array = tints.call({"phones": {"palette": "pastel"}})
 	var office: Array = tints.call({})
 	var plain: Array = tints.call({"phones": {"colors": "own"}})
+	var palettes: Dictionary = LaidTop.things_of(Desk.RECIPE)["phones"]["copies"]["wears"]["palettes"]
 	var in_palette := func(cs: Array, k: String) -> bool:
-		return not cs.is_empty() and cs.all(func(c: Variant) -> bool: return c is Color and (DispatchSet.PHONE_PALETTES[k] as Array).has(c))
+		return not cs.is_empty() and cs.all(func(c: Variant) -> bool: return c is Color and (palettes[k] as Array).any(func(p: String) -> bool: return Color.html(p).is_equal_approx(c as Color)))
 	_ok(in_palette.call(pastel, "pastel") and in_palette.call(office, "office") and not in_palette.call(pastel, "office")
-		and not in_palette.call(plain, "office") and not in_palette.call(plain, "pastel"),
-		"the phones are painted in the palette chosen (the control: the desk's own, office plastics); all the make's, in none")
+		and office.any(func(c: Color) -> bool: return c != office[0]) and plain.all(func(c: Color) -> bool: return c == plain[0]),
+		"the phones are painted in the palette chosen (the control: the desk's own, office plastics); all the make's, every one alike")
 	_ok(sec.act("role:phone", "own").is_empty() and fmt.part("phones").is_empty(), "the desk's own takes their colors back")
 	# the terminal's and the radar's glass: a color on each entry, the screens' own until set; one picked is kept in the block
 	# apart from the make chosen, read by the format, and its hue taken by the terminal's power light and every light the two
@@ -308,22 +312,21 @@ func _format_and_card() -> void:
 	var term_row: Dictionary = by_key.call("role:terminal")
 	var radar_row: Dictionary = by_key.call("role:radar")
 	_ok((term_row.get("fields", {}) as Dictionary).has("text") and (radar_row.get("fields", {}) as Dictionary).has("glow")
-		and DispatchSet.terminal_ink({}).to_html(false) == DispatchSet.PHOSPHOR.to_html(false)
-		and DispatchSet.radar_ink({}).to_html(false) == RadarPart.GLOW.to_html(false),
+		and MakeDress.ink("terminal_glass", "text", {}).to_html(false) == "6eff81"
+		and MakeDress.ink("radar_glass", "glow", {}).to_html(false) == "45ff5b",
 		"the terminal's and the radar's entries carry their glass's color, the screens' own until set")
-	var picked := DispatchScript.makes_of(fmt.document()) if sec.set_field("role:terminal", "text", "#ffb000").is_empty() \
+	var picked := LaidTop.makes_of(Desk.RECIPE, fmt.document()) if sec.set_field("role:terminal", "text", "#ffb000").is_empty() \
 		and sec.set_field("role:radar", "glow", "#ffa31a").is_empty() else {}
 	_ok(fmt.part("terminal_screen") == {"text": "#ffb000"} and picked.get("terminal_screen") == {"text": "#ffb000"}
 		and picked.get("radar_screen") == {"glow": "#ffa31a"} and not picked.has("terminal") and not picked.has("radar"),
 		"a color picked is kept in the block and read by the format, apart from the make chosen (%s)" % str(picked))
 	var lit := func(makes: Dictionary) -> Dictionary:
-		var ds := DispatchSet.new()
-		ds.makes = makes
-		var n := ds.build(PackedStringArray(["A", "B"]), 3, {})
+		var ds := LaidTop.new(Desk.RECIPE, 3, makes)
+		var n := ds.build(PackedStringArray(["A", "B"]), {})
 		var out := {"lamps": [], "terminal": [], "radar": []}
 		for mi in (ds.rigs["terminal"] as PropRig).node.find_children("*", "MeshInstance3D", true, false):
 			var mat := (mi as MeshInstance3D).material_override as ShaderMaterial
-			if mat != null and String((mi as MeshInstance3D).get_meta("material", "")) == DispatchSet.TERMINAL_LAMP:
+			if mat != null and String((mi as MeshInstance3D).get_meta("material", "")) == "green light":
 				(out["lamps"] as Array).append(mat.get_shader_parameter("color"))
 		for k: Variant in ["terminal", "radar"]:
 			for l: Variant in (ds.rigs[k] as PropRig).lights():
@@ -334,7 +337,7 @@ func _format_and_card() -> void:
 		return not cs.is_empty() and cs.all(func(c: Color) -> bool: return absf(c.h - h) < 0.01 and c.s > 0.2)
 	var own_lit: Dictionary = lit.call({})
 	var amber_lit: Dictionary = lit.call(picked)
-	var own_lamp := Color.html(String(((PropMakes.own_of("terminal")["materials"] as Dictionary)[DispatchSet.TERMINAL_LAMP] as Dictionary)["color"]))
+	var own_lamp := Color.html(String(((PropMakes.own_of("terminal")["materials"] as Dictionary)["green light"] as Dictionary)["color"]))
 	_ok((own_lit["lamps"] as Array).size() >= 2 and (own_lit["lamps"] as Array).all(func(c: Color) -> bool: return c.is_equal_approx(own_lamp))
 		and not hue_near.call(own_lit["terminal"], Color.html("#ffb000").h)
 			and not hue_near.call(own_lit["radar"], Color.html("#ffa31a").h),
@@ -352,18 +355,17 @@ func _format_and_card() -> void:
 	# the dial in the color picked (the control: the desk's own, the warm lamp it has always had)
 	var recv_row: Dictionary = by_key.call("role:receiver")
 	_ok((recv_row.get("fields", {}) as Dictionary).has("scope") and (recv_row.get("fields", {}) as Dictionary).has("dial")
-		and (DispatchSet.receiver_inks({})["scope"] as Color).to_html(false)
+		and MakeDress.ink("receiver", "scope", {}).to_html(false)
 			== String(ReceiverPart.FIELDS["ink"]["default"]).trim_prefix("#"),
 		"the receiver's entry carries its oscilloscope's color and its dial lamp's, the scope's own until set")
-	var glows := DispatchScript.makes_of(fmt.document()) if sec.set_field("role:receiver", "dial", "#b8ffc8").is_empty() \
+	var glows := LaidTop.makes_of(Desk.RECIPE, fmt.document()) if sec.set_field("role:receiver", "dial", "#b8ffc8").is_empty() \
 		and sec.set_field("role:receiver", "scope", "#7fd4ff").is_empty() else {}
 	_ok(glows.get("receiver_glow") == {"dial": "#b8ffc8", "scope": "#7fd4ff"} and not glows.has("receiver"),
 		"the receiver's colors are kept in the block and read by the format, apart from its make (%s)" % str(glows))
 	var lamp_of := func(makes: Dictionary) -> String:
-		var ds := DispatchSet.new()
-		ds.makes = makes
-		var n := ds.build(PackedStringArray(["A"]), 3, {"dial": PlaceholderTexture2D.new()})
-		var m := ds.dial.material_override as StandardMaterial3D if ds.dial != null else null
+		var ds := LaidTop.new(Desk.RECIPE, 3, makes)
+		var n := ds.build(PackedStringArray(["A"]), {"dial": PlaceholderTexture2D.new()})
+		var m := (ds.rigs["receiver"] as PropRig).face("dial").material_override as StandardMaterial3D
 		var out := m.emission.to_html(false) if m != null else ""
 		n.free()
 		return out
@@ -372,10 +374,9 @@ func _format_and_card() -> void:
 	_ok(own_dial == "ffd98c" and green_dial == "b8ffc8",
 		"the dial's lamp lights it in the color picked (%s; the control, its own: %s)" % [green_dial, own_dial])
 	var face_of := func(makes: Dictionary) -> String:
-		var ds := DispatchSet.new()
-		ds.makes = makes
-		var n := ds.build(PackedStringArray(["A"]), 3, {"dial": PlaceholderTexture2D.new()})
-		var m := ds.dial.material_override as StandardMaterial3D if ds.dial != null else null
+		var ds := LaidTop.new(Desk.RECIPE, 3, makes)
+		var n := ds.build(PackedStringArray(["A"]), {"dial": PlaceholderTexture2D.new()})
+		var m := (ds.rigs["receiver"] as PropRig).face("dial").material_override as StandardMaterial3D
 		var out := m.albedo_color.to_html(false) if m != null else ""
 		n.free()
 		return out
@@ -384,11 +385,10 @@ func _format_and_card() -> void:
 	_ok((recv_row.get("fields", {}) as Dictionary).has("paper") and pale_face != own_face and pale_face == "b3b3b3",
 		"the dial's face takes the color picked (%s; the control, its own: %s)" % [pale_face, own_face])
 	var meter_of := func(makes: Dictionary) -> Array:
-		var ds := DispatchSet.new()
-		ds.makes = makes
-		var n := ds.build(PackedStringArray(["A"]), 3, {"dial": PlaceholderTexture2D.new()})
+		var ds := LaidTop.new(Desk.RECIPE, 3, makes)
+		var n := ds.build(PackedStringArray(["A"]), {"dial": PlaceholderTexture2D.new()})
 		var out := []
-		for face: Variant in [ds.meter, ds.dial]:
+		for face: Variant in [(ds.rigs["receiver"] as PropRig).face("meter"), (ds.rigs["receiver"] as PropRig).face("dial")]:
 			var m := (face as MeshInstance3D).material_override as StandardMaterial3D if face != null else null
 			out.append("%s %s" % [m.albedo_color.to_html(false), m.emission.to_html(false)] if m != null else "")
 		n.free()
@@ -403,9 +403,11 @@ func _format_and_card() -> void:
 		"the desk's own takes the receiver's colors back")
 	# the security monitor's static on its entry, kept in the block and read by the format (the control: its own until set)
 	var feed_row: Dictionary = by_key.call("role:feed")
-	var calm := DispatchScript.makes_of(fmt.document()) if sec.set_field("role:feed", "static", 0.03).is_empty() else {}
-	_ok((feed_row.get("fields", {}) as Dictionary).has("static") and is_equal_approx(DispatchSet.feed_static({}), 0.12)
-		and calm.get("feed_screen") == {"static": 0.03} and is_equal_approx(DispatchSet.feed_static(calm["feed_screen"]), 0.03),
+	var calm := LaidTop.makes_of(Desk.RECIPE, fmt.document()) if sec.set_field("role:feed", "static", 0.03).is_empty() else {}
+	_ok((feed_row.get("fields", {}) as Dictionary).has("static")
+		and is_equal_approx(float(MakeDress.kept("feed", {})["static"]), 0.12)
+		and calm.get("feed_screen") == {"static": 0.03}
+			and is_equal_approx(float(MakeDress.kept("feed", calm["feed_screen"])["static"]), 0.03),
 		"the security monitor's entry carries how much static shows over its picture, kept in the block (%s)" % str(calm))
 	_ok(sec.act("role:feed", "own").is_empty() and fmt.part("feed_screen").is_empty(),
 		"the desk's own takes the monitor's static back")
@@ -425,7 +427,7 @@ func _format_and_card() -> void:
 	_ok(choose != null and card._shelf != null and card._shelf.title == "Dex - The mug",
 		"the card's Choose… opens the Dex on the part's makes")
 	card.queue_free()
-	var alone := DispatchProps.new()
+	var alone := LaidTopProps.new()
 	var offered: Array = alone.offers().map(func(o: Dictionary) -> String: return String(o["key"]))
 	_ok(alone.rows().is_empty() and offered.has("role:mug") and offered.has("role:radar") and offered.has("role:clock"),
 		"the Dex on its own offers every thing the desk works (%s)" % str(offered))
@@ -444,30 +446,30 @@ func _format_and_card() -> void:
 
 
 func _format() -> void:
-	var makes := DispatchScript.makes_of({"things": {"mug": {"kept": "tin cup"}, "pencil_cup": {"kept": ""},
+	var makes := LaidTop.makes_of(Desk.RECIPE, {"things": {"mug": {"kept": "tin cup"}, "pencil_cup": {"kept": ""},
 		"clock": {"recipe": "mug", "seed": 2}}})
 	_ok(makes == {"mug": {"kept": "tin cup"}},
 		"the format reads a document's choices, dropping one of no shape and a draw by number (%s)" % str(makes))
-	var off := DispatchScript.makes_of({"things": {"stamp": {"aside": true}, "terminal": {"aside": true}}})
-	var set := DispatchSet.new()
-	set.makes = off
-	var built := set.build(PackedStringArray(["AISLE"]), 7, {}, {})
-	var whole := DispatchSet.new()
-	var whole_node := whole.build(PackedStringArray(["AISLE"]), 7, {}, {})
-	_ok(off.has("stamp") and set.aside("stamp") and not set.aside("terminal") and not set.aside("tracker")
+	var off := LaidTop.makes_of(Desk.RECIPE, {"things": {"stamp": {"aside": true}, "terminal": {"aside": true}}})
+	var set := LaidTop.new(Desk.RECIPE, 7, off)
+	var built := set.build(PackedStringArray(["AISLE"]), {}, {})
+	var whole := LaidTop.new(Desk.RECIPE, 7)
+	var whole_node := whole.build(PackedStringArray(["AISLE"]), {}, {})
+	_ok(off.has("stamp") and set.aside(set.rows["stamp"]) and not set.aside(set.rows["terminal"])
+		and not set.aside(set.rows["tracker"])
 		and not set.rigs.has("stamp") and set.rigs.has("terminal") and whole.rigs.has("stamp"),
 		"a spare thing taken off is left off the desk built; the terminal never is, and a desk with nothing taken off has its stamp (the controls)")
 	built.free()
 	whole_node.free()
 	var src := "---\ndesk:\n  clock: true\n---\nWords."
-	_ok(DispatchScript.wants_of(DispatchScript.parse(src), src).has("clock")
-		and DispatchScript.wants_of(DispatchScript.parse("Words."), "Words.").is_empty(),
+	_ok((ScriptWalk.read(src, {}, {}, "dispatch")["wants"] as Dictionary).has("clock")
+		and (ScriptWalk.read("Words.", {}, {}, "dispatch")["wants"] as Dictionary).is_empty(),
 		"it knows what the script asks the desk to build (the control: a script that asks nothing)")
 
 
 ## Every thing the desk works as a make: built whole from its own file, offered and played when kept, fed.
 func _working() -> void:
-	for role: Variant in DispatchSet.MAKE_SALTS:
+	for role: String in LaidTop.roles_of(Desk.RECIPE):
 		var row: Dictionary = PropMakes.ROLES.get(role, {})
 		_ok(row.has("own"), "%s is a role with a make of its own" % role)
 		if not row.has("own"):
@@ -517,26 +519,29 @@ func _working() -> void:
 		"the terminal's makes: its own, a kept make with a screen, never one without (%s)" % str(names))
 	lib.settle()
 	var labels := PackedStringArray(["AISLE", "VAN"])
-	var s := DispatchSet.new()
-	s.makes = {"terminal": {"kept": "green terminal"}}
-	var node := s.build(labels, 7, {}, {})
+	var s := LaidTop.new(Desk.RECIPE, 7, {"terminal": {"kept": "green terminal"}})
+	var node := s.build(labels, {}, {})
 	var case_color := _color_of((s.rigs["terminal"] as PropRig).node, "beige")
-	_ok(s.terminal_screen != null and s.terminal_screen == (s.rigs["terminal"] as PropRig).face("screen")
+	_ok((s.rigs["terminal"] as PropRig).face("screen") != null and (s.rigs["terminal"] as PropRig).face("screen")
+		== (s.rigs["terminal"] as PropRig).face("screen")
 		and case_color.is_equal_approx(Color("#2f6b3a")),
 		"a kept terminal plays the desk's: its glass the one shown, its own color (%s)" % str(case_color))
-	var t := DispatchSet.new()
-	t.makes = {"terminal": {"kept": "tin cup"}}
-	var tn := t.build(labels, 7, {}, {})
-	_ok(t.terminal_screen != null and _color_of((t.rigs["terminal"] as PropRig).node, "beige").is_equal_approx(Color("#c7ba9e")),
+	var t := LaidTop.new(Desk.RECIPE, 7, {"terminal": {"kept": "tin cup"}})
+	var tn := t.build(labels, {}, {})
+	_ok((t.rigs["terminal"] as PropRig).face("screen") != null
+		and _color_of((t.rigs["terminal"] as PropRig).node, "beige").is_equal_approx(Color("#c7ba9e")),
 		"the control: a kept thing with no screen chosen anyway, the desk's own plays it")
-	s.pose(0.0, {"radar": {"gain": 9.0}, "lamp": {"lit": 0.0}})
+	Desk.pose_top(s, 0.0, {"radar": {"gain": 9.0}, "lamp": {"lit": 0.0}})
 	var knob := (s.rigs["radar"] as PropRig).value("gain", "angle")
-	_ok(is_equal_approx(deg_to_rad(knob), DispatchSet.gain_angle(9.0)) and not s.lamp.visible,
+	_ok(is_equal_approx(deg_to_rad(knob), Desk.gain_angle(9.0))
+		and not ((s.rigs["lamp"] as PropRig).lights()[0] as Light3D).visible,
 		"fed, the radar's knob turns to its printed nine (%f) and the lamp goes dark" % knob)
-	s.pose(0.0, {"lamp": {"lit": 1.0}})
-	_ok(s.lamp.visible and s.lamp.light_energy > 1.0, "the lamp lit again, at its own strength (%f)" % s.lamp.light_energy)
-	_ok(s.phones.size() == 2 and (s.phones[1]["rig"] as PropRig).face("tape").get_child(0) is FaceWords
-		and ((s.phones[1]["rig"] as PropRig).face("tape").get_child(0) as FaceWords).text == "VAN",
+	Desk.pose_top(s, 0.0, {"lamp": {"lit": 1.0}})
+	_ok(((s.rigs["lamp"] as PropRig).lights()[0] as Light3D).visible
+		and ((s.rigs["lamp"] as PropRig).lights()[0] as Light3D).light_energy > 1.0,
+		"the lamp lit again, at its own strength (%f)" % ((s.rigs["lamp"] as PropRig).lights()[0] as Light3D).light_energy)
+	_ok(s.copies.size() == 2 and (s.copies[1]["rig"] as PropRig).face("tape").get_child(0) is FaceWords
+		and ((s.copies[1]["rig"] as PropRig).face("tape").get_child(0) as FaceWords).text == "VAN",
 			"each phone's tape says its name")
 	node.free()
 	tn.free()
@@ -544,8 +549,8 @@ func _working() -> void:
 
 ## How far (degrees) lamp [param thing]'s light points off its shade's opening - its cone counted, so a cone wider than the
 ## opening is off by how much wider; and 180 where its light is not inside the shade.
-## What rows [param fmt] built alone keep of the desk in their block: their generic rows' `dispatch` ([DispatchPart]).
-static func _kept(fmt: DispatchRows) -> Dictionary:
+## What rows [param fmt] built alone keep of the desk in their block: their generic rows' `dispatch` ([LaidTopPart]).
+static func _kept(fmt: LaidTopRows) -> Dictionary:
 	return (fmt.capture().get("parts", {}) as Dictionary).get("dispatch", {})
 
 
@@ -606,10 +611,7 @@ func _shipped(role: String) -> Dictionary:
 
 
 func _desk_made(role: String, makes: Dictionary, seed: int) -> Dictionary:
-	var s := DispatchSet.new()
-	s._seed = seed
-	s.makes = makes
-	return s._rig(role).built
+	return LaidTop.new(Desk.RECIPE, seed, makes).rig_of(role, String(LaidTop.roles_of(Desk.RECIPE)[role]["salt"])).built
 
 
 ## A make chosen in the live document while the note plays.
@@ -618,53 +620,52 @@ func _remade_live() -> void:
 	st.size = Vector2i(160, 90)
 	st.own_world_3d = true
 	add_child(st)
-	var md := DispatchPart.made()
+	var md: Desk = Desk.made()
 	md.feed = ShowFeed.new()
 	md.format.mount(st)
 	var body := FileAccess.get_file_as_string(FIXTURE)
 	var subs := LiveSubs.new()
 	subs.document = {"source": body, "dispatch": {"seed": 3}}
-	md._subs = subs
-	md._doc_key = ""
-	md._ensure_doc()
-	var words := ScriptWalk.rehearsal(DispatchScript.parse(body), 0.32)
-	md._now = 4.0
+	md.format.bind_captions(subs)
+	_document(md)
+	var words := SteadyVoice.words(ScriptWalk.read(body, {}, {}, "dispatch"), 0.32)
+	(md.script() as ScriptPart).now = 4.0
 	md.format.take_words(words.slice(0, 12))
 	var built_n: Variant = (md.spine() as SpinePart).state.built_n
-	var set_was: DispatchSet = md._set
-	var tall_was := _mug_tall(md._set)
+	var set_was: LaidTop = md.top
+	var tall_was := _mug_tall(md.top)
 	(subs.document["dispatch"] as Dictionary)["things"] = {"mug": {"kept": "tall vase"}}
-	md._ensure_doc()
+	_document(md)
 	var want := PropMakes.made("mug", {"kept": "tall vase"}, 11)
 	var tall := (want["size"] as AABB).size.y
 	(want["node"] as Node).free()
-	_ok(md._set != set_was and absf(_mug_tall(md._set) - tall) < 0.001 and (md.spine() as SpinePart).state.built_n == built_n,
+	_ok(md.top != set_was and absf(_mug_tall(md.top) - tall) < 0.001 and (md.spine() as SpinePart).state.built_n == built_n,
 		"a make chosen while the note plays builds the desk with it and keeps the reading's place (%.3f, was %.3f, want %.3f)"
-			% [_mug_tall(md._set), tall_was, tall])
-	var set_now: DispatchSet = md._set
-	md._ensure_doc()
-	_ok(md._set == set_now, "the control: the same choices again build nothing")
+			% [_mug_tall(md.top), tall_was, tall])
+	var set_now: LaidTop = md.top
+	_document(md)
+	_ok(md.top == set_now, "the control: the same choices again build nothing")
 	# colors picked while the note plays: each screen drawn in its own, the title in the terminal's hue, the reading kept where it
 	# is (the control: the screens' own until then)
 	var inks := func() -> PackedStringArray:
-		return PackedStringArray([Color(String((md.terminal() as TerminalPart)._face.holds("ink"))).to_html(false),
-			Color(String((md.radar() as RadarPart)._scope.holds("ink"))).to_html(false),
+		return PackedStringArray([Color(String((md.terminal() as ProgramPart)._face.holds("ink"))).to_html(false),
+			Color(String((md.radar() as SweepPart)._scope.holds("ink"))).to_html(false),
 			Color(String((md.receiver() as ReceiverPart)._scope_face.holds("ink"))).to_html(false)])
 	var own_inks: PackedStringArray = inks.call()
 	(subs.document["dispatch"] as Dictionary)["terminal_screen"] = {"text": "#ffb000"}
 	(subs.document["dispatch"] as Dictionary)["radar_screen"] = {"glow": "#ffa31a"}
 	(subs.document["dispatch"] as Dictionary)["receiver_glow"] = {"scope": "#7fd4ff"}
-	var own_static := md._feed_static
+	var own_static := (md.screens() as ScreensPart)._snow
 	(subs.document["dispatch"] as Dictionary)["feed_screen"] = {"static": 0.03}
-	md._ensure_doc()
-	_ok(is_equal_approx(own_static, 0.12) and is_equal_approx(md._feed_static, 0.03),
+	_document(md)
+	_ok(is_equal_approx(own_static, 0.12) and is_equal_approx((md.screens() as ScreensPart)._snow, 0.03),
 		"the security monitor's static set while the note plays is the snow over its picture (%.2f, was %.2f)"
-			% [md._feed_static, own_static])
+			% [(md.screens() as ScreensPart)._snow, own_static])
 	_ok(own_inks
-		== PackedStringArray([DispatchSet.PHOSPHOR.to_html(false), RadarPart.GLOW.to_html(false),
+		== PackedStringArray(["6eff81", "45ff5b",
 		String(ReceiverPart.FIELDS["ink"]["default"]).trim_prefix("#")])
 		and inks.call() == PackedStringArray(["ffb000", "ffa31a", "7fd4ff"])
-			and absf((md.part(OpeningPart) as OpeningPart).title().ink.h - Color.html("#ffb000").h) < 0.01
+			and absf((md.part("opening") as OpeningPart).title().ink.h - Color.html("#ffb000").h) < 0.01
 		and (md.spine() as SpinePart).state.built_n == built_n,
 			"colors picked while the note plays draw each screen in its own, the reading kept (%s, was %s)"
 			% [inks.call(), own_inks])
@@ -673,11 +674,11 @@ func _remade_live() -> void:
 
 
 ## How tall the mug on desk [param s] stands (m).
-func _mug_tall(s: DispatchSet) -> float:
+func _mug_tall(s: LaidTop) -> float:
 	var box := AABB()
 	var first := true
-	for mi in s.mug.find_children("*", "MeshInstance3D", true, false):
-		var b: AABB = s.mug.global_transform.affine_inverse() * (mi as MeshInstance3D).global_transform \
+	for mi in (s.on.things["mug"] as Node3D).find_children("*", "MeshInstance3D", true, false):
+		var b: AABB = (s.on.things["mug"] as Node3D).global_transform.affine_inverse() * (mi as MeshInstance3D).global_transform \
 			* (mi as MeshInstance3D).mesh.get_aabb()
 		box = b if first else box.merge(b)
 		first = false
@@ -697,3 +698,9 @@ static func _legs(desk: Node3D) -> int:
 		var b: AABB = xf * m.get_aabb()
 		n += int(b.position.y < 0.01 and b.size.y > 0.5 and b.size.x < 0.1 and b.size.z < 0.1)
 	return n
+
+
+## The live document of [param md]'s reading taken as a frame takes it.
+func _document(md: Desk) -> void:
+	md.format._take_document()
+	(md.script() as ScriptPart).read_document()

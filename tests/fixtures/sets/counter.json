@@ -1,0 +1,11 @@
+{"parts": [],
+	"top": {"draws": "res://tests/fixtures/draws/counter.json", "form": "table_top",
+		"layout": "res://tests/fixtures/layouts/counter.json", "work_size": [0.4, 0.26], "light_from": "sun"},
+	"things": {
+		"pencil_cup": {"label": "a jar of spoons", "blurb": "Wooden spoons standing in a jar.", "tall": true, "weight": 2.0},
+		"mug": {"label": "a cup", "blurb": "A cup of something hot.", "tall": true, "weight": 2.0, "twice": true},
+		"eraser": {"label": "a block of butter", "blurb": "A pat of butter out of its paper.", "tall": false, "weight": 1.0},
+		"ruler": {"label": "a knife", "blurb": "A knife laid down.", "tall": false, "weight": 1.0},
+		"tealights": {"label": "tea lights", "blurb": "Tea lights in their tins.", "tall": false, "weight": 0.0, "lit": true, "burns": 1.0},
+		"lamp": {"label": "a lamp", "blurb": "A lamp bent over the board.", "tall": true, "weight": 0.0, "shines": true, "aims": true,
+			"foot": 0.09, "reaches": 0.32}}}

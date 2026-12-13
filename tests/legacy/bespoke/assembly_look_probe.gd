@@ -245,7 +245,7 @@ func _run() -> void:
 		passages.append({"kind": m["kind"], "card": m.get("card", 0),
 			"text": String(said.get(say, "A few plain words said for a while at an easy pace."))})
 	# the wreck is its own beat, not the close's: its cue stands in the passage it was written in
-	var script := CardReading.compose(passages)
+	var script := MarkedScript.of("table").compose(passages)
 	if not episode.is_empty():
 		plan = JSON.parse_string(FileAccess.get_file_as_string(DIR.path_join("plan.json")))
 		script = FileAccess.get_file_as_string(DIR.path_join("script.md"))
@@ -261,7 +261,7 @@ func _run() -> void:
 	Director.attach(stage, format)
 	Director.hold(true)
 	var subs: Subtitles = preload("res://src/show/subtitles.gd").new()
-	var parse := CardReading.parse(script)
+	var parse := MarkedScript.of("table").parse(script)
 	subs.words = timeline(parse, Director.intro_hold)
 	subs.document = {"source": script, "title": "Brick Look",
 		"table": {"show": "assembly-look" if episode.is_empty() else "brick-by-brick", "seed": 41 if episode.is_empty()

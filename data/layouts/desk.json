@@ -1,5 +1,5 @@
 {"label": "A writing desk",
-	"blurb": "Things round a pad on a desk (DeskLook): nothing on the pad or behind it where the turned pages lie, a lane kept beside its right edge where the pen taps the desk, nothing tall beside it where the pen leans out or in front where the camera looks over it. Its names are what it takes and the pad's size: pad_w, pad_h, pad_half_w, pad_half_h, binding.",
+	"blurb": "Things round a pad on a desk (DressedTop): nothing on the pad or behind it where the turned pages lie, a lane kept beside its right edge where the pen taps the desk, nothing tall beside it where the pen leans out or in front where the camera looks over it. Its names are what it takes and the pad's size: pad_w, pad_h, pad_half_w, pad_half_h, binding.",
 	"takes": {
 		"clear": {"label": "Kept clear", "type": "pair",
 			"blurb": "The half-size of a stretch round the pad's middle where nothing lies, `[x, z]` (meters): a book open on the desk."},
@@ -58,19 +58,19 @@
 			"blurb": "How far each pen after the first may be turned off the first (degrees, either way)."}},
 	"pack": {"tries": {"formula": "pack_tries"},
 		"gap": {"formula": "pack_gap"}, "reach": "reach", "seen": "seen",
-		"back": {"formula": "-pad_half_h - binding - 0.3"},
+		"back": {"formula": "-work_half_h - behind - 0.3"},
 		"rise": {"from": "flat", "to": "tall", "at": {"formula": "tall_h"}},
 		"keep_out": {
 			"flat": [
-				{"left": {"formula": "-pad_half_w - pad_room"},
-					"right": {"formula": "pad_half_w + tap_lane"},
-					"front": {"formula": "pad_half_h + pad_room"}}],
+				{"left": {"formula": "-work_half_w - pad_room"},
+					"right": {"formula": "work_half_w + tap_lane"},
+					"front": {"formula": "work_half_h + pad_room"}}],
 			"tall": ["flat",
 				{"left": {"formula": "-tall_left"}, "right": {"formula": "tall_right"}},
-				{"back": {"formula": "pad_half_h - 0.028"}}]},
+				{"back": {"formula": "work_half_h - 0.028"}}]},
 		"classes": {
 			"flat": {"rank": 0, "keep_out": "flat",
-				"snug": {"right": {"formula": "pad_half_w + tap_lane"}, "left": {"formula": "-pad_half_w - pad_room"}}},
+				"snug": {"right": {"formula": "work_half_w + tap_lane"}, "left": {"formula": "-work_half_w - pad_room"}}},
 			"tall": {"rank": 1, "keep_out": "tall",
 				"snug": {"right": {"formula": "tall_right"}, "left": {"formula": "-tall_left"}}},
 			"leads": {"rank": -1,
@@ -87,7 +87,7 @@
 			"seen": {"formula": "pack_seen"}, "rest": 0.25,
 			"edge": {"formula": "pack_edge"}, "edge_from": 0.01,
 			"side": {"formula": "pack_side"},
-			"near": [{"formula": "-pad_half_w"},
-				{"formula": "-pad_half_h - binding"},
-				{"formula": "pad_w + tap_lane - pad_room"},
-				{"formula": "pad_h + binding"}]}}}
+			"near": [{"formula": "-work_half_w"},
+				{"formula": "-work_half_h - behind"},
+				{"formula": "work_w + tap_lane - pad_room"},
+				{"formula": "work_h + behind"}]}}}

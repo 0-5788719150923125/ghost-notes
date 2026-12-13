@@ -1,8 +1,8 @@
 extends "res://tests/check_case.gd"
 
 ## A leaf turned from its light is dim, never black ([PaperLight]): some of the light on its other side comes through. Seen
-## edge-on, a black side reads as a slit cut in the page behind it. A pop-up piece's card passes none ([constant
-## PopupPart.THROUGH]): what came through would lay the shadows on its printed side over its blank back. Held for a pop-up
+## edge-on, a black side reads as a slit cut in the page behind it. A pop-up piece's card passes none (the part's
+## `through`): what came through would lay the shadows on its printed side over its blank back. Held for a pop-up
 ## book's piece ([constant Creased.SHADER], one panel standing on a page, as a sheet passing [constant SHEET] would
 ## be lit) and a book's leaf (a page of [Sheet], bent by `bound_leaf`, standing mid-turn), each under one lamp and no other light:
 ##
@@ -44,7 +44,7 @@ func _run() -> void:
 	await _hold("a pop-up piece", Creased.panels(PackedFloat32Array([0.0, 1.0])), _piece(), SHEET,
 		Vector3(0.5, 0.3, 0.0), Vector3(0.0, 0.0, 1.0))
 	var card := _piece()
-	card.set_shader_parameter("through", PopupPart.THROUGH)
+	card.set_shader_parameter("through", float(SpreadLayersPart.FIELDS["through"]["default"]))
 	var back := (await _shoot(Creased.panels(PackedFloat32Array([0.0, 1.0])), card, Vector3(0.5, 0.3, 0.0),
 		Vector3(0.0, 0.0, 1.0), -1.0)).get_pixel(W / 2, H / 2).get_luminance()
 	_ok(back < DARK_MOST, "a pop-up piece's own card passes none of its lamp to its back: %.4f there" % back)

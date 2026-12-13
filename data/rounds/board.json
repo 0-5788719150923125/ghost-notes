@@ -1,0 +1,6 @@
+{"label": "A board in the middle of a table",
+	"blurb": "People round a wide table, a map in squares on the board between them, each with their dice by the board's edge.",
+	"middle": [0.0, -0.03], "top": [3.3, 2.4], "board": [2.44, 1.52], "round": 5.0, "clear": 0.015, "edge": 0.03,
+	"sides": [50.0, 125.0], "home": [1.34, 0.88], "reach": [1.52, 1.04], "aim": [1.28, 0.82], "spread": 9.0, "up": [0.09, 0.15],
+	"tries": 14,
+	"figure": {"share": 0.95, "wide": [0.024, 0.04], "tall": 1.5}}

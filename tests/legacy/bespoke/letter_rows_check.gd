@@ -1,24 +1,24 @@
 extends SceneTree
 
 ## Does the Letter format hold together without an agent or TeX: its row, what the drawer is told, what is kept, and what its rows
-## hand the reading ([LetterRows], its sketches' step [SketchStep] and [Sketches], [LetterRows.Walk])?
+## hand the reading ([WrittenRows], its sketches' step [SketchStep] and [Sketches], [WrittenRows.Walk])?
 ##
 ## - the row: a Letter is one of the Format card's formats: offered on a reading and not to a song alone (control), its own rows
 ##   named by path; its pictures' look is a block of the note's (`illustrations:`) that comes with the Format.
-## - what the drawer is told ([constant LetterRows.SKETCHER]): the prompt renders whole, names each id a point needs, and on a
+## - what the drawer is told ([constant WrittenRows.SKETCHER]): the prompt renders whole, names each id a point needs, and on a
 ##   second try says what the last drawing lacked or why it could not be read (control: a first try says neither).
 ## - what lands: the SVG is taken out of an answer however wrapped (none from an answer with none, control); missing ids are
 ##   found.
 ## - what is kept (under a scratch root): a sketch not drawn is missing, one drawn from its words ready, the same sketch pointed
 ##   at a new part stale; the ink is ready with nothing to lay out, missing before it is laid out, ready for its drawings, stale
 ##   for others.
-## - what the rows hand the reading (on the first frame: they name the Director): built for a note shown as a letter (none for a
-##   tablet or a letter on a song alone: controls); their block round trips without a hand (the hand is the Format card's
-##   Handwriting; Random is drawn from the note's number; an unknown one is Kalam: control); the Format card's one block holds the
-##   format, the hand and the rows' keys; the walk reads the letter as [method LetterScript.speakable] does, with no title
-##   announced.
+## - what the rows hand the reading (on the first frame: they name the Director): built for a note shown as a letter (its desk's
+##   alone for a tablet, none for a letter on a song alone: controls); their block round trips without a hand (the hand is the
+##   Format card's Handwriting; Random is drawn from the note's number; an unknown one is Kalam: control); the Format card's one
+##   block holds the format, the hand and the rows' keys; the walk reads the letter as [method WrittenScript.speakable] does, with
+##   no title announced.
 ## - what is on the desk is chosen: with nothing chosen the desk is what its number drew, an entry on the Props card for each
-##   thing on it after the desk itself and the rest offered on the Dex ([DeskProps]); another number keeps them
+##   thing on it after the desk itself and the rest offered on the Dex ([TopProps]); another number keeps them
 ##   (control: that number's own desk is another) and is the desk's alone, the letter said the same at either (control: the hand
 ##   seeded by the number otherwise); a thing added from the Dex and one taken off by its × are kept in the block, carried by the
 ##   document and round trip through the frontmatter (an empty desk too; unknown things are dropped). Its light is no row of the
@@ -35,7 +35,7 @@ extends SceneTree
 ##
 ##   godot --headless --path . --script tests/legacy/bespoke/letter_rows_check.gd
 
-## What the Letter's drawer is told ([constant LetterRows.SKETCHER]): named here, as the rows name the Director, which this
+## What the Letter's drawer is told ([constant WrittenRows.SKETCHER]): named here, as the rows name the Director, which this
 ## script has no autoload for until its first frame.
 const SKETCHER := "letter/sketcher"
 const LETTER := """Dear Friend,
@@ -78,9 +78,8 @@ func _row() -> void:
 	_check(Format.offered(["audio", "reading"]).has("letter") and not Format.offered(["audio"]).has("letter"),
 		"offered on a reading, not to a song alone (the control)")
 	# (not loaded here: the rows name the Director, and this runs before the autoloads are up)
-	_check(ResourceLoader.exists(String(Format.REGISTRY["letter"]["card"]))
-		and String(Format.REGISTRY["letter"]["card"]).ends_with("letter_rows.gd"),
-		"its own rows are named by path")
+	_check(Format.names_part("letter", "written") and ResourceLoader.exists(String(FormatPart.PARTS["written"]["card"])),
+		"its own rows are its written part's, named by path")
 	_check(Components.blocks_of("format").has("illustrations")
 		and Components.with_parts(Components.attached_of({"voice": {}, "format": {"use": "letter"}})).has("illustrations"),
 		"its pictures' look is kept in the note (`illustrations:`), with the Format")
@@ -88,7 +87,7 @@ func _row() -> void:
 
 func _prompt() -> void:
 	print("-- what the drawer is told")
-	var sketch: Dictionary = LetterScript.sketches(LETTER)[0]
+	var sketch: Dictionary = WrittenScript.sketches(LETTER)[0]
 	Rules.missing.clear()
 	var p := Sketches.prompt(SKETCHER, sketch)
 	var all := String(p["system"]) + String(p["prompt"])
@@ -118,7 +117,7 @@ func _kept() -> void:
 	var store := Sketches.new("user://notes/letter check.md")
 	_check(store.dir.begins_with(ProjectSettings.globalize_path(_scratch)) and store.dir.get_file().begins_with("letter-check-"),
 		"a note's sketches are kept in a folder of its own, named after it")
-	var sketch: Dictionary = LetterScript.sketches(LETTER)[0]
+	var sketch: Dictionary = WrittenScript.sketches(LETTER)[0]
 	_check(store.state(sketch) == "missing", "a sketch not drawn is missing")
 	var svg := "<svg viewBox=\"0 0 360 40\"><circle id=\"the-dot\" cx=\"300\" cy=\"20\" r=\"4\"/></svg>"
 	_check(store._write(store._file(String(sketch["key"])), {"svg": svg, "prompt": sketch["prompt"],
@@ -129,7 +128,7 @@ func _kept() -> void:
 	moved["parts"] = ["the-dot", "the-cross"]
 	_check(store.state(moved) == "stale", "the same sketch pointed at a new part is stale")
 	_check(store.ink_state([]) == "ready", "the ink is ready with nothing to lay out")
-	var items := LetterScript.items(LETTER, store.svgs([sketch]))
+	var items := WrittenScript.items(LETTER, store.svgs([sketch]))
 	_check(items.size() == 1 and store.ink_state(items) == "missing", "and missing before it is laid out")
 	store._write(store.dir.path_join("ink.json"), {"items": [], "from": Sketches.ink_from(items)})
 	var other := [{"id": "pzzz", "tex": "<svg/>", "mode": "figure"}]
@@ -150,14 +149,15 @@ func _card() -> void:
 	var as_tablet: Control = format_card.new({"reading": true, "blocks": {"format": {"use": "tablet"}}})
 	var on_song: Control = format_card.new({"reading": false, "blocks": {"format": {"use": "letter", "seed": 9}}})
 	var rows: Control = as_letter.call("own")
-	_check(rows != null and String(rows.get_script().resource_path).ends_with("letter_rows.gd")
-		and as_tablet.call("own") == null and on_song.call("own") == null,
-		"the Format card builds the Letter's rows for a letter - none for a tablet, nor for a letter on a song alone (the controls)")
+	_check(rows != null and String(rows.get_script().resource_path).ends_with("written_rows.gd")
+		and String((as_tablet.call("own") as Control).get_script().resource_path).ends_with("top_rows.gd") and on_song.call("own")
+			== null,
+		"the Format card builds a written script's rows for a letter - its desk's alone for a tablet, none for a letter on a song alone (the controls)")
 	on_song.call("apply", {"use": "letter", "seed": 9})
 	_check(on_song.call("capture") == {"use": "letter", "seed": 9} and director.get("format") == "full",
 		"a letter on a song alone is kept as it was, and not shown")
-	var script: GDScript = load("res://src/legacy/bespoke/letter_rows.gd")
-	var card: Control = script.call("call", "for_note", {})
+	var script: GDScript = load("res://src/world/written_rows.gd")
+	var card: Control = script.call("call", "for_note", {"format": "letter"})
 	card.call("apply", {"seed": 42, "hand": "patrick", "writer": "claude", "writer_model": "m", "writer_effort": ""})
 	var block: Dictionary = card.call("capture")
 	director.call("set_hand", "caveat")
@@ -182,10 +182,10 @@ func _card() -> void:
 	# the hand back to the default the walk is compared against (the Format card's own, which the walk follows)
 	director.call("set_hand", Handwriting.DEFAULT)
 	card.call("apply", {})
-	_check(int(_rows(card).call("desk_seed")) == 1, "without a note, its desk is the first")
-	var walk: TextWalk = ((load("res://src/legacy/bespoke/letter_rows.gd") as GDScript).get("Walk") as GDScript).new(card)
+	_check(int(_rows(card).call("top_seed")) == 1, "without a note, its desk is the first")
+	var walk: TextWalk = ((load("res://src/world/written_rows.gd") as GDScript).get("Walk") as GDScript).new(card)
 	var read: Dictionary = walk.spoken(LETTER, "A Title")
-	_check(String(read["title"]).is_empty() and String(read["body"]) == LetterScript.speakable(LETTER, 1),
+	_check(String(read["title"]).is_empty() and String(read["body"]) == WrittenScript.speakable(LETTER, 1),
 		"the walk reads the letter as the letter's own format does, with no title announced")
 	for c: Variant in [card, as_letter, as_tablet, on_song]:
 		(c as Node).free()
@@ -196,9 +196,9 @@ func _card() -> void:
 	_finish()
 
 
-## The Letter's desk rows ([DeskRows]).
+## The Letter's desk rows ([TopRows]).
 func _rows(card: Object) -> Object:
-	return card.get("_desk")
+	return card.get("_top")
 
 
 ## What [param block] (the Letter's rows' own, built alone) keeps of the desk: its generic rows' `desk_look` (the part
@@ -211,44 +211,44 @@ static func _desk_of(block: Dictionary) -> Dictionary:
 func _desk() -> void:
 	_candles()
 	print("-- what is on the desk, chosen")
-	var script: GDScript = load("res://src/legacy/bespoke/letter_rows.gd")
-	var card: Control = script.call("call", "for_note", {})
+	var script: GDScript = load("res://src/world/written_rows.gd")
+	var card: Control = script.call("call", "for_note", {"format": "letter"})
 	# in the tree, as it is on a panel: a Range out of it never says its value changed
 	root.add_child(card)
 	card.call("apply", {"seed": 42})
-	var drawn := DeskLook.kinds(DeskLook.of(42))
+	var drawn := DressedTop.kinds(DressedTop.of("desk", 42))
 	var props: PropSection = _rows(card).call("props")
 	# (the desk itself first, which stays; then each thing on it)
-	var things: Array = props.rows().filter(func(r: Dictionary) -> bool: return String(r["key"]) != DeskProps.DESK)
+	var things: Array = props.rows().filter(func(r: Dictionary) -> bool: return String(r["key"]) != TopProps.ITSELF)
 	var listed: Array = things.map(func(r: Dictionary) -> String: return String(r["key"]))
 	# (the desk's own things: the library's props are offered beside them, on a shelf of their own)
-	var offered: Array = props.offers().filter(func(o: Dictionary) -> bool: return String(o["shelf"]) == "desk_things") \
+	var offered: Array = props.offers().filter(func(o: Dictionary) -> bool: return String(o["shelf"]) == "things") \
 		.map(func(o: Dictionary) -> String: return String(o["key"]))
-	var rest := DeskLook.THINGS.keys().filter(func(k: String) -> bool: return not k in drawn)
-	_check(_rows(card).call("desk_things") == drawn and not _desk_of(card.call("capture")).has("things") and listed == drawn
+	var rest := DressedTop.stock("desk").things.keys().filter(func(k: String) -> bool: return not k in drawn)
+	_check(_rows(card).call("things_on") == drawn and not _desk_of(card.call("capture")).has("things") and listed == drawn
 		and offered == rest
 		and things.all(func(r: Dictionary) -> bool: return r.has("remove_tip")) and not props.adds().is_empty()
-		and String((props.rows()[0] as Dictionary)["key"]) == DeskProps.DESK,
+		and String((props.rows()[0] as Dictionary)["key"]) == TopProps.ITSELF,
 		"with nothing chosen the desk is what its number drew, an entry each on the Props card, its × taking it off, the rest offered on the Dex (%s)" % ", ".join(drawn))
 	# another number, whose own desk is not this one's
 	var other := 43
-	while DeskLook.kinds(DeskLook.of(other)) == drawn:
+	while DressedTop.kinds(DressedTop.of("desk", other)) == drawn:
 		other += 1
 	_rows(card).call("set_seed", other)
 	var block: Dictionary = _desk_of(card.call("capture"))
 	_check(int(block["seed"]) == other and block.get("things") == drawn and not block.has("mood"),
 		"another number keeps what was on the desk - the control, that number's own desk, is another (%s)"
-		% ", ".join(DeskLook.kinds(DeskLook.of(other))))
+		% ", ".join(DressedTop.kinds(DressedTop.of("desk", other))))
 	# the number is the desk's alone: the words written and said as they were
 	var long := LETTER + "\n" \
 		+ "I keep the tag by the lamp, where I can see it while I write to you about the days we had. ".repeat(6) + "\n"
-	var walk: TextWalk = ((load("res://src/legacy/bespoke/letter_rows.gd") as GDScript).get("Walk") as GDScript).new(card)
+	var walk: TextWalk = ((load("res://src/world/written_rows.gd") as GDScript).get("Walk") as GDScript).new(card)
 	var at_other: String = walk.spoken(long, "")["body"]
 	_rows(card).call("set_seed", 777)
 	var doc_now: Dictionary = card.call("document")
 	_check(int(doc_now["desk"]) == 777 and int(doc_now["seed"]) == int(card.call("hand_seed"))
-		and String(walk.spoken(long, "")["body"]) == at_other and LetterScript.speakable(long, 777)
-			!= LetterScript.speakable(long, other),
+		and String(walk.spoken(long, "")["body"]) == at_other and WrittenScript.speakable(long, 777)
+			!= WrittenScript.speakable(long, other),
 		"the number is the desk's alone: the document's hand is the note's own, and the letter is said the same at either desk - the control, the hand seeded by the number, is said otherwise")
 	var gone := String(drawn[0])
 	props.remove(gone)
@@ -260,14 +260,14 @@ func _desk() -> void:
 	_check((block["things"] as Array).has("dog_tag") and doc["things"] == block["things"] and not doc.has("mood"),
 		"a thing added from the Dex is kept in the block, and the document a render reads carries it")
 	# the block as the note keeps it: written and read back
-	var again: Control = script.call("call", "for_note", {})
+	var again: Control = script.call("call", "for_note", {"format": "letter"})
 	again.call("apply", MiniYaml.parse(MiniYaml.emit({"letter": card.call("capture")}))["data"]["letter"])
-	var none: Control = script.call("call", "for_note", {})
+	var none: Control = script.call("call", "for_note", {"format": "letter"})
 	none.call("apply", MiniYaml.parse(MiniYaml.emit({"letter": {"seed": other, "things": []}}))["data"]["letter"])
-	var odd: Control = script.call("call", "for_note", {})
+	var odd: Control = script.call("call", "for_note", {"format": "letter"})
 	odd.call("apply", {"seed": other, "things": ["mug", "a spaceship"], "mood": "dusk"})
-	_check(_rows(again).call("desk_things") == block["things"]
-		and (_rows(none).call("desk_things") as Array).is_empty() and _rows(odd).call("desk_things") == ["mug"]
+	_check(_rows(again).call("things_on") == block["things"]
+		and (_rows(none).call("things_on") as Array).is_empty() and _rows(odd).call("things_on") == ["mug"]
 		and not (odd.call("capture") as Dictionary).has("mood"),
 		"the block round trips through the note's frontmatter, an empty desk too; a thing it does not know is dropped, and a light too")
 	# what is written on the index cards (the Format card's generic rows: built alone, the rows' own)
@@ -276,33 +276,51 @@ func _desk() -> void:
 	var whole: Dictionary = card.call("capture")
 	block = _desk_of(whole)
 	doc = card.call("document")
-	var picks := DeskLook.picks_of(doc)
+	var picks := DressedTop.picks_of("desk", doc)
 	var back: Dictionary = MiniYaml.parse(MiniYaml.emit({"letter": whole}))["data"]["letter"]
-	var reread: Control = script.call("call", "for_note", {})
+	var reread: Control = script.call("call", "for_note", {"format": "letter"})
 	reread.call("apply", back)
 	_check(String(block["card_text"]) == address and String(doc["card_text"]) == address
 		and String(picks.get("card_text", "")) == address and String(picks.get("hand", "")) == String(doc["hand"])
 		and String(_desk_of(reread.call("capture"))["card_text"]) == address and String(_rows(reread).call("card_text"))
 			== address,
 		"what is written on the index cards is kept in the block, carried by the document to the desk with the letter's hand, and round trips through the frontmatter, its lines and all")
+	# ...and begins near the card's top, all the desk's shot shows of it: its first line whole in the top 2 cm (the control: a
+	# wider margin, its first line under the shot's edge)
+	var made: Dictionary = DressedTop.generate({"look": DressedTop.of("desk", 4230,
+		DressedTop.picks_of("desk", {"card_text": address, "hand": "kalam",
+		"things": ["cards"]})), "seed": 4230}, {})
+	var on := (made["root"] as Node).find_child("writing", true, false) as FaceWords
+	var line_ends := func(w: FaceWords) -> float:
+		var l := w.laid_now()
+		var high := w.font().get_height(FaceWords.PX) * float(l["pixel"])
+		return (w.room().y * 0.5 - (l["at"] as Vector2).y - high * w.leading() * 1.5 + high * 0.5) * 100.0
+	var ends := float(line_ends.call(on)) if on != null else INF
+	var loose := FaceWords.over(AABB(Vector3.ZERO, Vector3(0.075, 0.006, 0.127)),
+		{"text": address, "page": true, "fill": 0.62, "tall": float(on.part["tall"]) if on != null else 0.4})
+	_check(ends < 2.0 and float(line_ends.call(loose)) > 2.4,
+		"the cards' first line is written whole at their top, %.2f cm down (control: %.2f)"
+			% [ends, float(line_ends.call(loose))])
+	loose.free()
+	(made["root"] as Node).free()
 	for c: Variant in [card, again, none, odd, reread]:
 		(c as Node).free()
 
 
 func _candles() -> void:
 	print("-- the candles the desk's light sets on it")
-	var lit_kinds := DeskLook.THINGS.keys().filter(func(k: String) -> bool:
-		return bool((DeskLook.THINGS[k] as Dictionary).get("lit", false)))
+	var lit_kinds := DressedTop.stock("desk").things.keys().filter(func(k: String) -> bool:
+		return bool((DressedTop.stock("desk").things[k] as Dictionary).get("lit", false)))
 	var n := 1
-	while n < 200 and DeskLook.kinds(DeskLook.of(n)).any(func(k: String) -> bool: return k in lit_kinds):
+	while n < 200 and DressedTop.kinds(DressedTop.of("desk", n)).any(func(k: String) -> bool: return k in lit_kinds):
 		n += 1
-	var rows := DeskRows.new(func() -> int: return n)
-	var own := rows.desk_things()
+	var rows := TopRows.new("letter", func() -> int: return n)
+	var own := rows.things_on()
 	rows.environment = func() -> Variant: return {"elements": [{"kind": "light", "preset": "candlelight"}]}
-	var lit_now := rows.desk_things().filter(func(k: String) -> bool: return k in lit_kinds)
+	var lit_now := rows.things_on().filter(func(k: String) -> bool: return k in lit_kinds)
 	var named: Array = rows.props().lit().map(func(l: Dictionary) -> String: return String(l["key"]))
 	_check(not lit_now.is_empty() and lit_now.all(func(k: String) -> bool: return named.has(k))
-		and lit_now == DeskLook.kinds(DeskLook.of(n, {"mood": "candlelight"})).filter(func(k: String) -> bool:
+		and lit_now == DressedTop.kinds(DressedTop.of("desk", n, {"mood": "candlelight"})).filter(func(k: String) -> bool:
 			return k in lit_kinds)
 		and not own.any(func(k: String) -> bool: return k in lit_kinds),
 		"in candlelight the desk lists its candles, on the Props card and as lit (control: its own light, none): %s / %s"
@@ -321,7 +339,8 @@ func _steps() -> void:
 	(ed.get("_doc") as VBoxContainer).set("_fields", {"title": "A Letter", "tags": "letters"})
 	ed.set("note_path", _scratch.path_join("notes/A Letter.md"))
 	(ed.get("_text") as TextEdit).text = LETTER
-	var card: VBoxContainer = (load("res://src/legacy/bespoke/letter_rows.gd") as GDScript).call("for_note", {"workspace": ed})
+	var card: VBoxContainer = (load("res://src/world/written_rows.gd") as GDScript).call("for_note",
+		{"format": "letter", "workspace": ed})
 	ed.call("_add_block", card)
 	ed.call("_attach", "youtube")
 	var up: VBoxContainer = ed.get("_note_upload")
@@ -420,7 +439,7 @@ func _reopened() -> void:
 ## A refresh of the note and the rows, as their _process makes one.
 func _tick_steps(card: Object, up: Object, pipe: Object) -> void:
 	(card.get("_step") as VBoxContainer).set("_seen", card.call("_body"))
-	(card.get("_step") as VBoxContainer).set("listed", LetterScript.sketches((card.get("_step") as VBoxContainer).get("_seen")))
+	(card.get("_step") as VBoxContainer).set("listed", WrittenScript.sketches((card.get("_step") as VBoxContainer).get("_seen")))
 	up.call("refresh")
 	pipe.call("refresh")
 

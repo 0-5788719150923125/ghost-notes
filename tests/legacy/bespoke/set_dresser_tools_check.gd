@@ -254,7 +254,7 @@ func _put_reports() -> bool:
 	_ok(text.contains("2 lit things (2 asked for)"), "the tally does not count lit things against the ask:\n%s" % text)
 	# A thing taller than its spot shows is said where it is written - and a thing not yet placed is not judged
 	var lay := TableLook.layout_of(ep.seed)
-	var room := TableLook.headroom_at(lay["camera"], float(lay["fov"]), Tables.ORIGIN + Vector2(0.0, -0.3)) * 100.0
+	var room := TopView.headroom_at(lay["camera"], float(lay["fov"]), Tables.ORIGIN + Vector2(0.0, -0.3)) * 100.0
 	r = await t.call_tool("put", {"things": [{"name": "a tall jar", "at": [0, -30], "parts": [{"shape": "box",
 		"size": [6, roundi(room) + 10, 6], "material": "beeswax"}]}, {"name": "a tall jug", "parts": [{"shape": "box",
 		"size": [6, roundi(room) + 10, 6], "material": "beeswax"}]}]})
@@ -483,8 +483,8 @@ func _prompts() -> bool:
 			else:
 				_ok(text.contains("- %s:" % k), "the set dresser %s is not told the shape %s" % [tag, k])
 		# Zones for the reply written blind; the blueprint for the one that sees
-		for z: Variant in TableLook.ZONES:
-			_ok(text.contains("\"%s\": %s; up to %d cm" % [z, String((TableLook.ZONES[z] as Dictionary)["about"]), int(head[z])])
+		for z: Variant in TableLook.places().zones:
+			_ok(text.contains("\"%s\": %s; up to %d cm" % [z, String((TableLook.places().zones[z] as Dictionary)["about"]), int(head[z])])
 				== (looks == 0),
 				"the set dresser %s is %s the zone %s" % [tag, "told" if looks > 0 else "not told", z])
 		_ok(text.contains("WHERE THINGS STAND is yours to write, on the table's BLUEPRINT") == (looks > 0),
@@ -504,7 +504,7 @@ func _prompts() -> bool:
 			"the set dresser %s is not told of shadows out of the shot" % tag)
 		for k: Variant in Effects.KINDS.keys() + Effects.MOTES.keys() + Effects.BURSTS.keys():
 			_ok(text.contains("- %s:" % k), "the set dresser %s is not told the effect word %s" % [tag, k])
-		for k: Variant in TableLook.AIR.keys() + TableLook.MOMENTS.keys():
+		for k: Variant in TableLook.places().air.keys() + TableLook.places().moments.keys():
 			_ok(text.contains("- \"%s\":" % k), "the set dresser %s is not told the place or moment %s" % [tag, k])
 		_ok(text.contains("HOW YOU WORK") == (looks > 0) and text.contains("Reply with ONLY a JSON object") == (looks == 0),
 			"the set dresser %s is told the other way of working" % tag)
@@ -1025,13 +1025,13 @@ func _drawing() -> bool:
 		var head := TableLook.headroom(seed)
 		var worst := 0.0
 		var wide := 0.0
-		for z: Variant in TableLook.ZONES:
+		for z: Variant in TableLook.places().zones:
 			# the walk stops at 60 cm
 			if float(head[z]) >= 59.0:
 				continue
-			var aim := TableLook.zone_aim(String(z), lay["deck"])
-			worst = maxf(worst, absf(TableLook.headroom_at(cam, fov, aim) * 100.0 - float(head[z])))
-			wide = maxf(wide, absf(TableLook.headroom_at(cam, fov + 10.0, aim) * 100.0 - float(head[z])))
+			var aim := TableLook.places().aim(String(z), lay["deck"])
+			worst = maxf(worst, absf(TopView.headroom_at(cam, fov, aim) * 100.0 - float(head[z])))
+			wide = maxf(wide, absf(TopView.headroom_at(cam, fov + 10.0, aim) * 100.0 - float(head[z])))
 		_ok(worst <= 1.01, "#%d: the blueprint's headroom is %.1f cm off the frame's" % [seed, worst])
 		_ok(wide > 2.0, "#%d: control: a lens 10 degrees wider agrees with the frame (%.1f cm) - the comparison proves nothing"
 			% [seed, wide])
@@ -1041,11 +1041,11 @@ func _drawing() -> bool:
 			var seg := TableBlueprint.height_line(cam, fov, float(h) * 0.01, area)
 			if seg.size() < 2:
 				continue
-			var ends := absf(TableLook.headroom_at(cam, fov, seg[0]) - float(h) * 0.01) \
-				+ absf(TableLook.headroom_at(cam, fov, seg[1]) - float(h) * 0.01)
+			var ends := absf(TopView.headroom_at(cam, fov, seg[0]) - float(h) * 0.01) \
+				+ absf(TopView.headroom_at(cam, fov, seg[1]) - float(h) * 0.01)
 			var mid := (seg[0] + seg[1]) * 0.5
-			var near := TableLook.headroom_at(cam, fov, mid + Vector2(0.0, 0.03))
-			var far := TableLook.headroom_at(cam, fov, mid - Vector2(0.0, 0.03))
+			var near := TopView.headroom_at(cam, fov, mid + Vector2(0.0, 0.03))
+			var far := TopView.headroom_at(cam, fov, mid - Vector2(0.0, 0.03))
 			_ok(ends < 0.001 and near > float(h) * 0.01 and far < float(h) * 0.01,
 				"#%d: the %d cm line does not hold %d cm (ends off by %.4f m; %.3f nearer, %.3f behind)"
 					% [seed, h, h, ends, near, far])

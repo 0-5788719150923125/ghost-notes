@@ -18,6 +18,7 @@
 // relief, in [-1, 0]) and includes table_relief.gdshaderinc.
 
 #include "res://shaders/noise_common.gdshaderinc"
+#include "res://shaders/whole_hash.gdshaderinc"
 
 // Tables.PATTERNS: 0 plain, 1 stripes, 2 checks, 3 plaid, 4 diamonds, 5 dots, 6 medallion,
 // 7 clouds, 8 ikat, 9 painting
@@ -69,8 +70,9 @@ float lum(vec3 c) {
 	return dot(c, vec3(0.2126, 0.7152, 0.0722));
 }
 
-float h1(float x) {
-	return fract(sin(x * 127.1 + pat_seed * 13.7) * 43758.5453);
+// The pattern's [param k]th number, 0..1
+float h1(int k) {
+	return lpick(k, pat_seed);
 }
 
 // THE BAND x falls in, bands [param s] wide, and how far it has turned into the next at a band's
@@ -94,7 +96,7 @@ vec3 sett(float x, float aa) {
 	int n = clamp(ncolors, 1, 6);
 	float total = 0.0;
 	for (int i = 0; i < n; i++) {
-		total += pat_scale * (0.35 + 1.3 * h1(float(i)));
+		total += pat_scale * (0.35 + 1.3 * h1(i));
 	}
 	float u = mod(x, 2.0 * total);
 	if (u > total) {
@@ -102,7 +104,7 @@ vec3 sett(float x, float aa) {
 	}
 	float lo = 0.0;
 	for (int i = 0; i < n; i++) {
-		float hi = lo + pat_scale * (0.35 + 1.3 * h1(float(i)));
+		float hi = lo + pat_scale * (0.35 + 1.3 * h1(i));
 		if (u < hi || i == n - 1) {
 			if (u - lo < hi - u) {
 				return vec3(float(max(i - 1, 0)), float(i), smoothstep(-aa, aa, u - lo));
@@ -239,7 +241,7 @@ vec4 pattern_at(vec2 p, float aa, float lod) {
 		vec2 l = fract(vec2(cell.x + 0.5 * mod(row, 2.0), cell.y)) - 0.5;
 		float d = length(l) * s - 0.28 * s;
 		float t = 1.0 - smoothstep(-aa, aa, d);
-		int k = 1 + int(floor(h1(floor(cell.x + 0.5 * mod(row, 2.0)) * 7.0 + row * 3.0) * float(max(ncolors - 1, 1))));
+		int k = 1 + int(floor(h1(int(floor(cell.x + 0.5 * mod(row, 2.0))) * 7 + int(row) * 3) * float(max(ncolors - 1, 1))));
 		c = mix(pal(0), pal(ncolors > 1 ? k : 0), t);
 		fig = t;
 	} else if (pattern == 6) {
@@ -251,7 +253,7 @@ vec4 pattern_at(vec2 p, float aa, float lod) {
 		float band = R * 6.0;
 		float k = floor(band);
 		float f = fract(band);
-		float h = h1(k * 3.1 + 1.0);
+		float h = h1(int(k));
 		float m = 0.0;
 		float ring_aa = aa / max(min(half_size.x, half_size.y), 1.0) * 6.0;
 		if (h < 0.33) {
@@ -291,9 +293,9 @@ vec4 pattern_at(vec2 p, float aa, float lod) {
 		float x = q.x + sin(q.y / s * 1.7 + pat_seed) * s * 0.35;
 		// (the pick of threads here and the one over its nearest edge, met there as softly as a pixel)
 		vec2 pick = bands(q.y, 0.5, aa);
-		vec2 b = bands(x + (h1(float(int(pick.x))) - 0.5) * s * 0.3, s, aa + s * 0.04);
+		vec2 b = bands(x + (h1(int(pick.x)) - 0.5) * s * 0.3, s, aa + s * 0.04);
 		// (the next pick counted in whole numbers: the hash turns on its input's last bit, and is one pick's from both sides)
-		vec2 b2 = bands(x + (h1(float(int(pick.x) + 1)) - 0.5) * s * 0.3, s, aa + s * 0.04);
+		vec2 b2 = bands(x + (h1(int(pick.x) + 1) - 0.5) * s * 0.3, s, aa + s * 0.04);
 		c = mix(mix(pal(int(b.x)), pal(int(b.x) + 1), b.y), mix(pal(int(b2.x)), pal(int(b2.x) + 1), b2.y), pick.y);
 		// (dye has no thickness: a figure raised or sunk follows the stripe, never each pick's end)
 		vec2 bf = bands(x, s, aa + s * 0.04);

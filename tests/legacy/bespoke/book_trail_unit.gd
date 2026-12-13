@@ -1,7 +1,7 @@
 extends "res://tests/unit_ok_case.gd"
 
 ## book_trail_unit - the words a page lights as they are said always cool back to ink ([method BookKit.trail], [method
-## TypesetPages.trail], [BookPagePart]'s highlight; a web page's, [method WebPage.Lit.letter]), with no renderer.
+## TypesetPages.trail], [BookPagePart]'s, [LitWords]), with no renderer.
 ##
 ##   a unit of tests/legacy/bespoke/legacy_bespoke_units_check.gd (`-- --only=book_trail_unit`)
 ##
@@ -12,7 +12,7 @@ extends "res://tests/unit_ok_case.gd"
 ##   end, which is ahead of the voice, holds its last letters lit).
 ## - A letter never brightens but as the voice reaches it: none comes back after a pause.
 ## - Once the trail is over each page is settled, in the aside and at the end: nothing lit, nothing that changes with the clock.
-## - A web page's word being said, the voice gone quiet on it, cools the same (control: at the moment it is said it is lit).
+## - A word being said, the voice gone quiet on it, cools the same (control: at the moment it is said it is lit).
 
 const STEP := 0.05
 const LETTERS := 9
@@ -71,13 +71,13 @@ func _pages() -> void:
 	for s in int(END / STEP):
 		voice.at = float(s) * STEP
 		var r := pages.reading()
-		var trail := pages.trail(r.sub, voice.at)
+		var trail := pages.trail(r.heard, voice.at)
 		for page in 2:
-			var hl := part._highlight_for(page, r, trail, voice.at)
+			var lit := part._lit_on(page, r, trail, voice.at)
 			var last := -INF
 			for i in range(page * 3, page * 3 + 3):
 				for k in LETTERS:
-					var g := BookPagePart._letter_lit(hl, i, k, LETTERS) if BookPagePart._word_lit(hl, i) else 0.0
+					var g := lit.letter(i, k, LETTERS) if lit != null and lit.lights(i) else 0.0
 					var said := _said(i, k, voice.at)
 					last = maxf(last, said)
 					# (a frame of the page is a twentieth of a second, its eased cursor a fiftieth of a word)
@@ -90,7 +90,7 @@ func _pages() -> void:
 					if i == 1 and voice.at > 15.0 and voice.at < 29.0:
 						mixed = maxf(mixed,
 							BookKit.trail((float(k) + 0.5) / LETTERS, Vector2(HEARD[1][1], HEARD[9][2]), voice.at))
-			if voice.at - last > BookKit.TRAIL_OVER + 1.0 and hl.size() > 1:
+			if voice.at - last > BookKit.TRAIL_OVER + 1.0 and lit != null:
 				unsettled.append("page %d at %.1f" % [page, voice.at])
 	_ok(most > 0.95, "a word is lit as it is said (%.2f)" % most)
 	_ok(over < 0.02, "no letter is lit past what the clock leaves of when it was last said (%.3f over)" % over)
@@ -111,13 +111,13 @@ func _said(i: int, k: int, now: float) -> float:
 
 
 func _web() -> void:
-	var lit := WebPage.Lit.new()
-	lit.times = {7: Vector2(1.0, 1.5)}
-	lit.cur = 7
+	var lit := LitWords.new()
+	lit.front = 7
+	lit.span = Vector2(1.0, 1.5)
 	lit.frac = 1.0
 	lit.now = 1.5
-	_ok(lit.letter(7, 0.95) > 0.95, "control: a web page's word is lit as it is said")
+	_ok(lit.letter(7, 9, 10) > 0.95, "control: a word is lit as it is said")
 	lit.now = 1.5 + BookKit.TRAIL_OVER
-	_ok(lit.letter(7, 0.95) < 0.02, "a web page's last word cools though the voice has not left it (%.3f)" % lit.letter(7, 0.95))
+	_ok(lit.letter(7, 9, 10) < 0.02, "the last word cools though the voice has not left it (%.3f)" % lit.letter(7, 9, 10))
 	lit.frac = 0.5
-	_ok(lit.letter(7, 0.95) == 0.0, "a letter not yet reached is ink")
+	_ok(lit.letter(7, 9, 10) == 0.0, "a letter not yet reached is ink")

@@ -73,7 +73,7 @@ func _run() -> void:
 	subs = preload("res://src/show/subtitles.gd").new()
 	add_child(subs)
 	format.format.bind_captions(subs)
-	var script := CardReading.compose([{"kind": "shuffle", "card": 0, "text": "Shuffle the deck."},
+	var script := MarkedScript.of("table").compose([{"kind": "shuffle", "card": 0, "text": "Shuffle the deck."},
 		{"kind": "draw", "card": 1, "text": "One."}, {"kind": "spread", "card": 0, "text": "Done."}])
 	var cards: Array = [{"key": "c0", "name": "Card", "numeral": "0", "reversed": false, "jumper": false,
 		"position": {}, "booklet": {}, "art": ""}]
@@ -169,7 +169,7 @@ func _cut_short() -> void:
 	var m := {"t0": 10.0, "dur": 30.0, "seed": 4242, "plan": full}
 	cards_part._shuffles.shuffle_room = 10.0 + DeckShuffle.WASH_ROOM - 1.0
 	_ok(cards_part._shuffles._wash_fit(m).is_empty()
-		and cards_part._shuffles.wash(3, 2.0, m).is_equal_approx(cards_part._rest_xf(3)),
+		and cards_part._shuffles.wash(3, 2.0, m).is_equal_approx(cards_part.dealt.pile.rest(3)),
 		"with no room to wash, the deck waits squared")
 	cards_part._shuffles.shuffle_room = 10.0 + 17.0
 	_ok(not cards_part._shuffles._wash_fit(m).is_empty() and float(m.get("cut_dur", 0.0)) == 17.0, "with room, it is cut to fit")
@@ -180,43 +180,42 @@ func _cut_short() -> void:
 ## deck is squared and still when the jumper's action begins. At the spring the deck must be riffling, the card off the top of a
 ## half rather than the resting deck, and the deck square again once it lands.
 func _jumper() -> void:
-	var script := CardReading.compose([{"kind": "shuffle", "card": 0,
+	var script := MarkedScript.of("table").compose([{"kind": "shuffle", "card": 0,
 		"text": "Shuffle the deck, and talk a while about nothing much at all."},
 		{"kind": "jumper", "card": 1, "text": "Oh, a jumper."}, {"kind": "spread", "card": 0, "text": "Done."}])
 	var cards: Array = [{"key": "c0", "name": "Card", "numeral": "0", "reversed": false, "jumper": true,
 		"position": {}, "booklet": {}, "art": ""}]
 	var doc := {"show": "wash-check", "seed": 77, "dir": "", "plan": {"look": {"candles": 2}}, "cards": cards}
-	subs.words = LookProbe.timeline(CardReading.parse(script), 0.36, Director.intro_hold)
+	subs.words = LookProbe.timeline(MarkedScript.of("table").parse(script), 0.36, Director.intro_hold)
 	subs.document = {"source": script, "title": "Wash Check", "table": doc}
 	format._ensure_doc()
 	format._follow.extend(subs.words)
 	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TablePart.LEAD,
 		TablePart.TAIL)
 	cards_part._shuffles.moves = [{"kind": "riffle", "t0": 0.15, "dur": 2.4, "pause": 1000.0, "seed": 1}]   # then quiet
-	var tm := cards_part._times()
-	var first: Array = tm["first"]
-	_ok(not first.is_empty() and String(first[2]) == "jumper", "the reading opens on a jumper")
-	if first.is_empty():
+	var first := cards_part.dealing().first
+	_ok(first != null and first.way == "flown", "the reading opens on a jumper")
+	if first == null:
 		return
-	var te := float(first[0])
-	var sc := float(first[1])
+	var te := first.t0
+	var sc := first.s
 	var moving := func(t: float) -> int:
 		format._now = t
 		cards_part._pose(t)
 		var n := 0
 		for i in format._plan.deck_n:
 			var at: Transform3D = (cards_part._deck[i] as MeshInstance3D).transform
-			var rest := cards_part._rest_xf(i)
+			var rest := cards_part.dealt.pile.rest(i)
 			# a card of the deck may lie half a turn round (tests/legacy/bespoke/deck_turns_check.gd): still at rest
 			var turned := rest.basis * Basis(Vector3.UP, PI)
 			var still := at.basis.is_equal_approx(rest.basis) or at.basis.is_equal_approx(turned)
 			n += 1 if at.origin.distance_to(rest.origin) > 0.004 or not still else 0
 		return n
 	var before: int = moving.call(te - 0.3)
-	var at_spring: int = moving.call(te + CardsPart.JUMP_FLY.x * sc)
+	var at_spring: int = moving.call(te + float(cards_part.dealt.row["flown"]["fly"][0]) * sc)
 	var card: Transform3D = (cards_part._cards[0] as MeshInstance3D).transform
-	var lift := card.origin.distance_to(cards_part._deck_top_xf(0).origin)
-	var after: int = moving.call(te + (CardsPart.JUMP_RIFFLE + 0.05) * sc)
+	var lift := card.origin.distance_to(cards_part.dealt.on_pile(0).origin)
+	var after: int = moving.call(te + (cards_part.mixed_secs() + 0.05) * sc)
 	_ok(before == 0, "control: the shuffle had gone quiet before the jumper (%d of %d cards moving)"
 		% [before, format._plan.deck_n])
 	_ok(at_spring >= 10, "when the card springs, the deck is riffling (%d of %d cards in the riffle)"
@@ -251,7 +250,7 @@ func _resting() -> void:
 	var lever := 0.0
 	for s in range(1, 5):
 		var doc := {"show": "wash-check", "seed": s, "dir": "", "plan": {"look": {"candles": 2}}, "cards": []}
-		subs.document = {"source": CardReading.compose([{"kind": "shuffle", "card": 0, "text": "Shuffle."}]),
+		subs.document = {"source": MarkedScript.of("table").compose([{"kind": "shuffle", "card": 0, "text": "Shuffle."}]),
 			"title": "Wash Check", "table": doc}
 		format._ensure_doc()
 		var plan: Dictionary = cards_part._shuffles._wash_plan(3000 + s, 30.0)
@@ -394,7 +393,7 @@ func _posed() -> void:
 	var fan := {true: [0, 0], false: [0, 0]}
 	for s in range(1, 4):
 		var doc := {"show": "wash-check", "seed": s, "dir": "", "plan": {"look": {"candles": 2}}, "cards": []}
-		subs.document = {"source": CardReading.compose([{"kind": "shuffle", "card": 0, "text": "Shuffle."}]),
+		subs.document = {"source": MarkedScript.of("table").compose([{"kind": "shuffle", "card": 0, "text": "Shuffle."}]),
 			"title": "Wash Check", "table": doc}
 		format._ensure_doc()
 		cards_part._shuffles.shuffle_room = INF
@@ -568,7 +567,7 @@ func _blended(plan: Dictionary, m: Dictionary, i: int, v: float) -> Transform3D:
 	var r := ra.lerp(rb, f - float(a))
 	return Transform3D(DeckShuffle._tipped(q.w, Vector2(r.y, r.z))
 		* Basis.from_scale(Vector3(1.0, th / CardsPart.DECK_T, 1.0)),
-		cards_part._cur_base + Vector3(q.x, r.x, q.z))
+		cards_part.dealt.pile.base + Vector3(q.x, r.x, q.z))
 
 
 ## A meeting is a nudge: a card sliding into one lying still, struck at its middle, an edge or a corner, at the strongest the
@@ -667,24 +666,22 @@ func _throw_facts(plan: Dictionary) -> void:
 ## riffle keeps the shuffle as it was.
 func _wash_jumper() -> void:
 	var words := "I'm just mixing the cards slowly, no rush at all, while we settle in. Nobody needs anything from you right now. Breathe out, and let the hour be whatever hour it is. There."
-	var script := CardReading.compose([{"kind": "shuffle", "card": 0, "text": words},
+	var script := MarkedScript.of("table").compose([{"kind": "shuffle", "card": 0, "text": words},
 		{"kind": "jumper", "card": 1, "text": "Oh, one jumped."}, {"kind": "spread", "card": 0, "text": "Done."}])
 	for reversed: Variant in [false, true]:
 		var cards: Array = [{"key": "c0", "name": "Card", "numeral": "0", "reversed": reversed, "jumper": true,
 			"position": {}, "booklet": {}, "art": ""}]
 		var doc := {"show": "wash-check", "seed": 78 if reversed else 77, "dir": "", "plan": {"look": {"candles": 2}},
 			"cards": cards}
-		subs.words = LookProbe.timeline(CardReading.parse(script), 0.36, Director.intro_hold)
+		subs.words = LookProbe.timeline(MarkedScript.of("table").parse(script), 0.36, Director.intro_hold)
 		subs.document = {"source": script, "title": "Wash Check", "table": doc}
 		format._ensure_doc()
 		format._follow.extend(subs.words)
 		format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TablePart.LEAD,
 			TablePart.TAIL)
-		var tm := cards_part._times()
-		var first: Array = tm["first"]
-		var ts := float(tm["shuffle"])
-		var te := float(first[0])
-		var sc := maxf(float(first[1]), 0.05)
+		var ts := cards_part.dealing().mixes
+		var te := cards_part.dealt.first.t0
+		var sc := cards_part.dealt.first.s
 		# the deck is being washed as the jumper comes: twelve seconds into it
 		var w0 := maxf(0.15, te - ts - 12.0)
 		cards_part._shuffles.moves = [{"kind": "wash", "t0": w0, "dur": 30.0, "pause": 1000.0, "seed": 4321,
@@ -703,7 +700,7 @@ func _wash_jumper() -> void:
 		var lies_right := true
 		var on_top := true
 		var through := 0
-		var rest_at := te + CardPose.JUMP_REST * sc
+		var rest_at := te + float(cards_part.dealt.row["flown"]["rests"]) * sc
 		var t := ts + w0 + 2.0
 		while t < float(wj["end"]) + 2.0:
 			format._now = t
@@ -739,17 +736,17 @@ func _wash_jumper() -> void:
 		_ok(on_top and through == 0, "on top of whatever it came down on, nothing through it while it lies there (%s, %d)"
 			% [str(on_top), through])
 		# picked up and shown; the deck one card short, squared and pushed aside
-		var up_at := te + CardsPart.JUMP_RISE * sc
+		var up_at := te + float(cards_part.dealt.row["flown"]["up"]) * sc
 		format._now = up_at + 0.1
 		cards_part._pose(up_at + 0.1)
-		var shown := card.transform.origin.distance_to(cards_part._card_poses._present_xf(0, up_at + 0.1, up_at, INF).origin)
-		var late := float(wj["end"]) + CardsPart.PUSH_SLIDE * sc + 0.5
+		var shown := card.transform.origin.distance_to(cards_part.dealt.held(0, up_at + 0.1, up_at, INF).origin)
+		var late := float(wj["end"]) + cards_part.dealt.pile.secs * sc + 0.5
 		format._now = late
 		cards_part._pose(late)
 		var visible := 0
 		for i in format._plan.deck_n:
 			visible += 1 if (cards_part._deck[i] as MeshInstance3D).visible else 0
-		var at_side := cards_part._cur_base.distance_to(format._plan.deck_base)
+		var at_side := cards_part.dealt.pile.base.distance_to(format._plan.deck_base)
 		_ok(shown < 0.002, "then it is picked up and shown (%.1f mm from the shown place)" % (shown * 1000.0))
 		_ok(visible == format._plan.deck_n - 1 and at_side < 0.002,
 			"the deck is gathered one card short and pushed aside (%d meshes, %.1f mm off its place)"
@@ -759,7 +756,7 @@ func _wash_jumper() -> void:
 	var held := -1
 	var free := -1
 	var long_intro := " ".join(PackedStringArray([words, words, words, words]))
-	var long_script := CardReading.compose([{"kind": "shuffle", "card": 0, "text": long_intro},
+	var long_script := MarkedScript.of("table").compose([{"kind": "shuffle", "card": 0, "text": long_intro},
 		{"kind": "jumper", "card": 1, "text": "Oh, one jumped."}, {"kind": "spread", "card": 0, "text": "Done."}])
 	for sd in range(1, 60):
 		if held >= 0 and free >= 0:
@@ -839,12 +836,12 @@ func _looks() -> void:
 	var bad_plain := 0
 	var draws := 600
 	for i in draws:
-		var look := CardPose._look_of(rng)
-		var way := float(look["way"])
-		var turn := float(look["turn"])
-		var hold := float(look["hold"])
-		var total := float(look["total"])
-		var spin := float(look["twirl"]) > 0.0
+		var look := HeldUp.of("card").look_of(rng)
+		var way := look.way
+		var turn := look.turn
+		var hold := look.hold
+		var total := look.secs()
+		var spin := look.twirl > 0.0
 		if spin:
 			spins += 1
 		else:
@@ -853,12 +850,12 @@ func _looks() -> void:
 		var against := false
 		var prev := 0.0
 		for s in 600:
-			var a := CardPose._look_angle(look, total * float(s + 1) / 600.0)
+			var a := look.angle(total * float(s + 1) / 600.0)
 			if (a - prev) * way < -1e-5:
 				against = true
 			prev = a
-		var on_back := absf(CardPose._look_angle(look, turn + hold * 0.5) - way * PI) < 1e-4
-		var end := CardPose._look_angle(look, total)
+		var on_back := absf(look.angle(turn + hold * 0.5) - way * PI) < 1e-4
+		var end := look.angle(total)
 		if spin:
 			bad_spin += 0 if (not against and on_back and absf(end - way * 6.0 * PI) < 1e-3) else 1
 		else:
@@ -896,7 +893,7 @@ func _looks() -> void:
 		var past := false
 		for f in int(until * 30.0):
 			var t := float(f) / 30.0
-			var a := cards_part._card_poses._turn_of(k, t, 0.0, until)
+			var a := HeldUp.turned(cards_part.dealt.looks(k, 0.0, until), t)
 			worst = maxf(worst, absf(wrapf(a - prev, -PI, PI)))
 			round_seen += 1 if absf(a) > TAU else 0
 			if t > until - 1.0 and absf(a) > 1e-6:
@@ -926,13 +923,12 @@ func _looks() -> void:
 	for k in 40:
 		var until := 9.0 + 0.5 * float(k)
 		for forced: Variant in [true, false]:
-			cards_part._spin_wanted = forced
-			cards_part._spin_key = "%d|%d" % [(format.spine() as SpinePart).state.built_n, format._sched.size()]
-			cards_part._spin_k = k if forced else -1
+			cards_part.dealt.twirls = forced
+			cards_part.dealt._twirled = k if forced else -1
 			var spun := false
 			var prev2 := 0.0
 			for f in int(until * 30.0):
-				var a := cards_part._card_poses._turn_of(k, float(f) / 30.0, 0.0, until)
+				var a := HeldUp.turned(cards_part.dealt.looks(k, 0.0, until), float(f) / 30.0)
 				worst = maxf(worst, absf(wrapf(a - prev2, -PI, PI)))
 				spun = spun or absf(a) > TAU
 				prev2 = a
@@ -941,8 +937,8 @@ func _looks() -> void:
 					forced_seen += 1
 				else:
 					free_seen += 1
-	cards_part._spin_wanted = false
-	cards_part._spin_key = ""
+	cards_part.dealt.twirls = false
+	cards_part._sched_of = []
 	_ok(forced_seen == 40, "a card chosen for a pirouette burst twirls (%d of 40)" % forced_seen)
 	_ok(free_seen < 10, "control: the same cards left to chance twirl %d of 40" % free_seen)
 	_ok(worst < 0.8, "a forced twirl never jumps (%.2f rad a frame at most)" % worst)

@@ -35,7 +35,7 @@ func _timeline(parse: Dictionary) -> Array:
 	for a: Variant in parse["actions"]:
 		var k := int((a as Dictionary)["after"])
 		rests[k] = float(rests.get(k, 0.0)) + float((a as Dictionary)["dur"]) + 0.5
-	# where each sentence ends, from the passages' words as the parse counted them ([method CardReading.parse])
+	# where each sentence ends, from the passages' words as the parse counted them ([method MarkedScript.parse])
 	var ends := []
 	for p: Variant in parse["passages"]:
 		for w in String((p as Dictionary)["text"]).split(" ", false):
@@ -83,7 +83,7 @@ func _run() -> void:
 		print("work_arrival_probe: no script in %s" % ep.dir)
 		get_tree().quit(2)
 		return
-	var parse := CardReading.parse(script)
+	var parse := MarkedScript.of("table").parse(script)
 	var words := _timeline(parse)
 	var end := float((words.back() as Dictionary)["t1"]) + 4.0
 	var whole := await _play(ep, script, words, end, false)

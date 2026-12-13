@@ -6,12 +6,12 @@ class_name OpeningPart
 ## as the first word comes), and, where it has the whole-show fade (`own_fade`), the world brought up over `fade_up` seconds and
 ## down to black over the outro from the end of the last word ([method Openings.fade_out]). When the words come is the part's that
 ## follows them (the format's [method Format.words_followed]); a show that follows no words opens as its intro's hold ends. THE
-## NAME STANDS FOR THE WHOLE INTRO: the settle is the voice's rest after it, never seconds taken out of the hold. The
-## name and byline are the document's `title` and `byline`. THE INTRO IS THE TOP'S, AND THE DOCUMENT SAYS WHERE A READING BEGAN:
-## one started part way (a scrub; its `start_words`, `start_index`, `start_time`) opens on the picture, sharp, in every format,
-## with a part following its words or none ([method opens_as]). A format whose opening is its own (or a part of it) says so by
-## answering `opening_held_at()` (where the settle before it begins). Else the spine's ([SpineState]) has it, and where the close
-## begins, the focus pull as the black has it and its own blacks over the fades.
+## NAME STANDS FOR THE WHOLE INTRO: the settle is the voice's rest after it, never seconds taken out of the hold. The name and
+## byline are the document's `title` and `byline`. THE INTRO IS THE TOP'S, AND THE DOCUMENT SAYS WHERE A READING BEGAN: one
+## started part way (a scrub; its `start_words`, `start_index`, `start_time`) opens on the picture, sharp, in every format, with a
+## part following its words or none ([method opens_as]). A format whose opening is its own (or a part of it) says so by answering
+## `opening_held_at()` (where the settle before it begins) and `close_held_at()` (where the close begins). Else the spine's
+## ([SpineState]) has it, and where the close begins, the focus pull as the black has it and its own blacks over the fades.
 ##
 ## EVERY FORMAT HAS ONE: a definition that writes none is given the plain one, which fades nothing itself ([method
 ## Format._opened]).
@@ -24,6 +24,8 @@ const FIELDS := {
 	"italic": {"label": "Byline face", "type": "ref", "to": "fonts", "default": "book_italic",
 		"blurb": "The face the byline is set in, by its key."},
 	"ink": {"label": "Ink", "type": "color", "default": "#ede6db", "blurb": "The name's color."},
+	"ink_with": {"label": "Ink goes with", "type": "map", "fields": MakeDress.TOLD, "default": {},
+		"blurb": "The color of what a note keeps that the name's goes with, as it changes (none: the ink alone)."},
 	"fade_up": {"label": "Fade up", "type": "seconds", "default": 1.2,
 		"blurb": "How long the picture takes to come up from black."},
 	"own_fade": {"label": "Fades the world", "type": "toggle", "default": true,
@@ -66,6 +68,13 @@ func title() -> TitleCard:
 
 func blur() -> IntroBlur:
 	return _blur
+
+
+## What a note keeps of the set's things handed on ([LaidTopPart]): the name's ink going with the color it reads of them.
+func took_makes(makes: Dictionary) -> void:
+	var row: Dictionary = setting("ink_with")
+	if not row.is_empty() and _title != null:
+		_title.ink = MakeDress.going_with(color("ink"), row, makes)
 
 
 ## The name it shows, for the part that colors it to stand out from its world (a table's, as its set dresser chose).
@@ -125,7 +134,7 @@ func show_now(t: float) -> float:
 ## How bright the world is at feed time [param t] and show time [param now] (0-1): up over `fade_up`, down over the outro from
 ## where the close begins, the show's live fade, and the format's own blacks.
 func brightness_at(t: float, now: float) -> float:
-	var close := spine_st.close_from() if spine_st != null else last_word()
+	var close := float(format.asked("close_held_at", [], spine_st.close_from() if spine_st != null else last_word()))
 	var own := (1.0 - spine_st.fade_at(now)) if spine_st != null else 1.0
 	if not _settings_taken:
 		_take_settings()
@@ -150,8 +159,12 @@ var _own_fade := true
 
 
 ## Where the opening's settle begins: the format's own where it holds it (a desk's, a letter's, a table's), else the spine's -
-## never before the intro's hold ends ([method ShowFeed.lead]): THE NAME STANDS FOR THE WHOLE INTRO, whatever is placed early.
+## never before the intro's hold ends ([method ShowFeed.lead]): THE NAME STANDS FOR THE WHOLE INTRO, whatever is placed early. A
+## show that opens in the black goes down to it in its intro, and its name with it ([method SpineState.opened_black]): never on
+## the black.
 func opening_from() -> float:
+	if spine_st != null and spine_st.dark0 and not spine_st.midway:
+		return spine_st.opening()
 	return maxf(float(format.asked("opening_held_at", [], spine_st.opening() if spine_st != null else opening())),
 		format.feed.lead())
 

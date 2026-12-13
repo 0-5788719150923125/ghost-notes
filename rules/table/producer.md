@@ -308,7 +308,7 @@ more samples giving the same result.{{/run}} In "history", never invent a name, 
 less rather than guess. The title names what the viewer will wonder about, never the theorem's textbook name
 alone, and never promises more than the episode gives.
 
-{{! THE STAGING: where the cards come from and where their text is (CardActions.SOURCES, TableLook.TEXTS
+{{! THE STAGING: where the cards come from and where their text is (data/moves/table.json's sources, TableLook.TEXTS
 - the registries' own words, as `sources` and `texts`), and how each position's card comes and lies.
 WHERE A CARD GOES was a soft rule ("mix those outcomes only for a stated purpose") and the-shoebox
 65803 gave its fourth card a story and put it back while two others lay on a pile (the user,

@@ -97,21 +97,17 @@ const THING := {"type": "record", "fields": {
 		"blurb": "The set has none of its own: a plan is told to list every one its brief describes."}}}
 
 ## A light of the set's own, as the header says (a directional light reads only its name, energy, color and rotation).
-const LIGHT := {"type": "record", "fields": {
-	"kind": {"type": "choice", "options": ["spot", "directional"], "default": "spot"}, "name": {"type": "text"},
-	"color": {"type": "color"}, "energy": {"type": "number"}, "at": {"type": "vec3"}, "aim": {"type": "vec3"},
-	"range": {"type": "meters"}, "angle": {"type": "degrees"}, "attenuation": {"type": "number"},
-	"shadow_blur": {"type": "number"}, "rotation": {"type": "vec3"}}}
+const LIGHT := LitRow.SCHEMA
 
 ## What may draw and place a set's things ([method generate]): each a script whose static `generate(inputs, told)` stands them;
 ## `lights_flames` where the formats it stands for light what burns on it themselves.
 const GENERATORS := {
-	"dispatch": {"label": "The Dispatch desk", "script": "res://src/legacy/bespoke/dispatch_set.gd",
-		"blurb": "The Dispatch desk in its hollow of roots: every thing on it its role's make, packed by its own outline and laid with its cables, the roots round it ([DispatchSet], [Growth]), from the screens' labels, the night's number, what the script uses and the note's makes."},
+	"laid_top": {"label": "A crowded top", "script": "res://src/world/laid_top.gd",
+		"blurb": "A top and all that stands on it and runs round it, by a layout recipe alone ([LaidTop]): told its `recipe`; handed its copies' labels, its number, the pictures printed on its things and what was chosen for it."},
 	"table": {"label": "A card table's things", "script": "res://src/legacy/bespoke/table_set.gd", "lights_flames": true,
 		"blurb": "The set dresser's things stood round a card table's cards, the deck box first ([TableSet]): each written where it stands, else in its zone with its group, resting on another where it says; handed the table's plan, top, lens and the cloth's heat."},
-	"desk": {"label": "A writing desk", "script": "res://src/legacy/bespoke/desk_look.gd",
-		"blurb": "A desk's top and what lies on it round the pad, drawn from the desk's number and what was chosen for it ([DeskLook]); told `clear` `[x, z]`, the half-size of a stretch round the middle where nothing lies (a book open on it)."},
+	"dressed_top": {"label": "A dressed top", "script": "res://src/world/dressed_top.gd",
+		"blurb": "A top and what lies on it round what is worked there, drawn from its number and what was chosen for it ([DressedTop], handed its look); told `clear` `[x, z]`, the half-size of a stretch round the middle where nothing lies (a book open on it)."},
 }
 
 ## Who holds the show while a set is stood ([method ShowFeed.wait_for]).
@@ -315,7 +311,10 @@ var _places := {}       # ...and the places handed with it
 func _stand_generated() -> void:
 	var block := {"makes": setting("makes"), "places": setting("places")}
 	var makes := makes_of(block)
-	restand(makes, _places.merged(SetPlaces.places_of(block, SetPlaces.place_names(settings, makes)), true), _inputs)
+	var places := _places.merged(SetPlaces.places_of(block, SetPlaces.place_names(settings, makes)), true)
+	_preview_drawn(_inputs)
+	_preview(makes, places, _inputs)
+	restand(makes, places, _inputs)
 
 
 ## The set stood again with [param makes] and [param places] (a generated one with [param inputs]), unless that is the set
@@ -344,8 +343,12 @@ func restand(makes: Dictionary, places := {}, inputs := {}) -> void:
 		by = who.call("measurer") if who.has_method("measurer") else Callable(who, "measure_set")
 	var m := makes.duplicate(true)
 	var pl := places.duplicate(true)
+	var lit := _lights_flames()
 	var made := func() -> void:
 		var s := stand(spec, seed, m, pl, inputs)
+		# (what casts its flames' shadows cut here, so landing only hangs it: [method _light_flames])
+		if lit and not (s["burning"] as Array).is_empty():
+			ShadowCasters.cut_ahead(s["root"])
 		s["geo"] = by.call(s["rigs"], pl) if by.is_valid() else {}
 		(s["geo"] as Dictionary)["ground"] = s.get("ground", [])
 		box["asked"] = [m, pl, inputs]
@@ -393,6 +396,7 @@ func _land() -> void:
 	format.asked("set_stood", [stood])
 	_light_flames()
 	if not _want.is_empty() and str(_want) != _for:
+		_preview_drawn(_want[2])
 		_preview(_want[0], _want[1], _want[2])
 		restand(_want[0], _want[1], _want[2])
 
@@ -401,7 +405,7 @@ func _land() -> void:
 ## else each eased onto what it stands on - the world's glow with it ([method WorldPart.burns]), and what casts their shadows cut
 ## fine enough for them ([ShadowCasters]).
 func _light_flames() -> void:
-	if bool((GENERATORS.get(String(setting("generator")), {}) as Dictionary).get("lights_flames", false)):
+	if not _lights_flames():
 		return
 	_flames.build(stood["burning"], stood["root"], int(setting("seed")), "set")
 	var world := format.part_by("world")
@@ -415,6 +419,11 @@ func _light_flames() -> void:
 	elif not _flames.things.is_empty():
 		_flames.ease()
 		ShadowCasters.cut_under(stood["root"])
+
+
+## Whether what burns on the set is lit here: its format lights none of it.
+func _lights_flames() -> bool:
+	return not bool((GENERATORS.get(String(setting("generator")), {}) as Dictionary).get("lights_flames", false))
 
 
 ## The flames lit here as they burn now, tuned by the format's Environment where it changed.
@@ -484,6 +493,27 @@ func _preview(makes: Dictionary, places: Dictionary, inputs := {}) -> void:
 		node.set_meta(NUDGED, node.transform * rested.affine_inverse())
 
 
+## The set standing shown at once as its generator is now handed [param inputs], where it can say where a hand moved a thing it
+## placed (its `moved_thing(name, node, rested, was, now) -> Transform3D`): each thing it says stands elsewhere put there, the
+## rest left to the set stood again.
+func _preview_drawn(inputs: Dictionary) -> void:
+	if stood.is_empty() or _asked.size() != 3 or (_asked[2] as Dictionary).is_empty():
+		return
+	var script := load(String((GENERATORS[String(setting("generator"))] as Dictionary)["script"])) as GDScript
+	if not script.has_method("moved_thing"):
+		return
+	for name: Variant in stood["rigs"]:
+		var node: Node3D = ((stood["rigs"] as Dictionary)[name] as PropRig).node
+		if not is_instance_valid(node):
+			continue
+		var rested: Transform3D = _rested.get(node, node.transform)
+		var to: Transform3D = script.call("moved_thing", String(name), node, rested, _asked[2], inputs)
+		if to == rested and not _rested.has(node):
+			continue
+		_rested[node] = rested
+		node.transform = to
+
+
 ## Transform [param rested] (a thing as its set rested it with place [param was]) moved to place [param now] ([SetPlaces]): as
 ## far across, up and toward the viewer as the places differ, turned and sized about its own origin as [Resting] turns it.
 static func moved_by(rested: Transform3D, was: Dictionary, now: Dictionary) -> Transform3D:
@@ -541,7 +571,7 @@ static func stand(spec: Dictionary, seed: int, makes := {}, places := {}, inputs
 	out["rest"] = rest
 	out["burning"] = burning_of(out)
 	for l: Variant in spec.get("lights", []):
-		_light(root, l as Dictionary)
+		LitRow.stand(root, l as Dictionary)
 	return out
 
 
@@ -771,31 +801,6 @@ static func _light_round(n: Node, layer: int) -> void:
 	for l in n.find_children("*", "Light3D", true, false):
 		(l as Light3D).light_cull_mask &= ~own
 		(l as Light3D).shadow_caster_mask &= ~own
-
-
-## A light of the set ([param l], above) under [param root].
-static func _light(root: Node3D, l: Dictionary) -> void:
-	if String(l.get("kind", "spot")) == "directional":
-		var d := DirectionalLight3D.new()
-		d.name = String(l.get("name", "Light"))
-		d.light_energy = float(l.get("energy", 1.0))
-		d.light_color = FormatPart.as_color(l.get("color", "#ffffff"))
-		root.add_child(d)
-		d.rotation_degrees = _vec3(l.get("rotation", [0.0, 0.0, 0.0]))
-		return
-	var s := SpotLight3D.new()
-	s.name = String(l.get("name", "Light"))
-	s.light_color = FormatPart.as_color(l.get("color", "#ffffff"))
-	s.light_energy = float(l.get("energy", 1.0))
-	s.spot_range = float(l.get("range", 4.0))
-	s.spot_angle = float(l.get("angle", 38.0))
-	s.spot_angle_attenuation = float(l.get("attenuation", 1.0))
-	s.shadow_enabled = l.has("shadow_blur")
-	if l.has("shadow_blur"):
-		s.shadow_blur = ShadowFilter.blur(float(l["shadow_blur"]))
-	root.add_child(s)
-	var at := _vec3(l.get("at", [0.0, 0.0, 0.0]))
-	s.transform = Transform3D(Basis.looking_at(_vec3(l.get("aim", [0.0, 0.0, -1.0])) - at, Vector3.UP), at)
 
 
 static func _vec3(v: Variant) -> Vector3:

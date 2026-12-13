@@ -8,7 +8,7 @@ class_name GameTools
 ##
 ##   say       lines, in batches: who, their words, whether they come in over the last line or together with it. Said is said.
 ##   roll dice thrown from where a person sits, what they must come to fixed first: the number comes back then, from the seed
-##   ([GameLedger], [RollNotation]),
+##   ([Ledger], [RollNotation]),
 ##             with whether it made it, and its mark is in the script at this point.
 ##   change    a field of a sheet                  move, place, fall, rise, remove   a figure on the map
 ##   map       another map goes down               reveal                            a picture held up
@@ -30,8 +30,8 @@ class_name GameTools
 ## been said aloud, and hands its answer back to this one's call. The game master may not decide what they do, only what comes of
 ## it. A gate replaces the job ([member asker]).
 ##
-## Where the table has a model's board ([member diorama], [GameDiorama]) it is the map: a figure is set at a place by its name or
-## at centimeters, several go together in one move, and no other map is laid. A turn passes ([method GameLedger.turn_to]) to a
+## Where the table has a model's board ([member diorama], [ModeledLand]) it is the map: a figure is set at a place by its name or
+## at centimeters, several go together in one move, and no other map is laid. A turn passes ([method Ledger.turn_to]) to a
 ## player asked and to whoever throws, its mark where it happens, so the view goes round to them ([Cameras] `seat`).
 ##
 ## No game is named here: dice, fields, a board, a table of people. The rules are the brief's and the game master's. What the game
@@ -101,11 +101,11 @@ const TOOLS := {
 			"looks": {"type": "string"},
 			"air": {"type": "string", "enum": "{air_names}"},
 			"angle": {"type": "string", "enum": "{angle_names}"},
-			"where": {"type": "string", "enum": GameLedger.WHERE},
+			"where": {"type": "string", "enum": CutoutPages.WHERE},
 			"cast": {"type": "array", "items": {"type": "object", "properties": {
 				"who": {"type": "string"}, "pose": {"type": "string"}, "thing": {"type": "string"}, "looks": {"type": "string"},
 				"height": {"type": "number"}, "facing": {"type": "string", "enum": ["left", "right"]},
-				"depth": {"type": "string", "enum": GameLedger.DEPTHS}, "view": {"type": "string", "enum": "{view_names}"},
+				"depth": {"type": "string", "enum": CutoutPages.DEPTHS}, "view": {"type": "string", "enum": "{view_names}"},
 				"shadow": {"type": "boolean"}}}},
 			"close": {"type": "string"},
 			"shot": {"type": "string", "enum": "{shot_names}"},
@@ -127,7 +127,7 @@ var plan := {}
 var prep := {}
 ## Everyone at the table, the game master first. The names are the show's voices.
 var people: PackedStringArray = PackedStringArray()
-var ledger: GameLedger
+var ledger: Ledger
 var dir := ""
 ## What was said in the scenes before this one, with names ([method heard]).
 var said_before := ""
@@ -145,7 +145,7 @@ var words_aim := Vector2i(400, 1000)
 ## The most words said with nothing shown before the game master is told to show something: the plan's pace
 ## ([method TablePrompts.picture_words]), else [constant PICTURE_EVERY].
 var picture_every := PICTURE_EVERY
-## The model's board this game is played on ([GameDiorama]), or {} for maps laid as it goes.
+## The model's board this game is played on ([ModeledLand]), or {} for maps laid as it goes.
 var diorama := {}
 
 var _asked := {}          # a person -> [{q, a}] in this scene
@@ -155,7 +155,7 @@ var _pictures_told := false
 
 
 func _init(ep: TableEpisode, scene: String, plan_data: Dictionary, prep_data: Dictionary, cast: PackedStringArray,
-	start: GameLedger, job_dir: String, before: String) -> void:
+	start: Ledger, job_dir: String, before: String) -> void:
 	episode = ep
 	step = scene
 	plan = plan_data
@@ -178,18 +178,18 @@ func instructions() -> String:
 
 
 func _words() -> Dictionary:
-	return {"people": ", ".join(people), "angles": StickerPoses.angles_told(), "poses": StickerPoses.told(),
-		"effects": StickerPoses.effects_told(), "angle_names": StickerPoses.ANGLES.keys(), "notations": NOTATIONS,
-		"views": StickerPoses.views_told(), "view_names": FigureBody.VIEWS.keys(), "shots": StickerPoses.shots_told(),
-		"shot_names": StickerPoses.SHOTS.keys(), "airs": StickerPoses.airs_told(), "air_names": StickerPoses.AIRS.keys(),
+	return {"people": ", ".join(people), "angles": Registry.told(CutoutWords.ANGLES), "poses": CutoutWords.told(),
+		"effects": Registry.told(CutoutWords.EFFECTS), "angle_names": CutoutWords.ANGLES.keys(), "notations": NOTATIONS,
+		"views": CutoutWords.views_told(), "view_names": FigureBody.VIEWS.keys(), "shots": Registry.told(CutoutWords.SHOTS),
+		"shot_names": CutoutWords.SHOTS.keys(), "airs": Registry.told(CutoutWords.AIRS), "air_names": CutoutWords.AIRS.keys(),
 		"held": _held_told(), "most": PoseMaker.asked_most()}
 
 
 # What each character the night knows - one with a sheet, or drawn already - has drawings of, a line each: "Name: pose, pose".
 func _held_told() -> String:
 	var names := PackedStringArray(ledger.sheets.keys()) if ledger != null else PackedStringArray()
-	for n: Variant in ledger.drawn if ledger != null else {}:
-		if not bool((ledger.drawn[n] as Dictionary).get("thing", false)) and not names.has(String(n)):
+	for n: Variant in ledger.pages.drawn if ledger != null else {}:
+		if not bool((ledger.pages.drawn[n] as Dictionary).get("thing", false)) and not names.has(String(n)):
 			names.append(String(n))
 	var out := PackedStringArray()
 	for n: String in names:
@@ -230,7 +230,7 @@ func _roll(args: Dictionary) -> Dictionary:
 	if need.strip_edges().is_empty():
 		return {"text": reply("needs"), "error": true}
 	# ...the thrower's turn first, where the throw can be made at all
-	if bool(GameLedger.needs_of(need)["ok"]) and bool(RollNotation.roll(String(args.get("dice", "")), 0)["ok"]):
+	if bool(RollNotation.needs_of(need)["ok"]) and bool(RollNotation.roll(String(args.get("dice", "")), 0)["ok"]):
 		_turn(_person(args.get("who", "")))
 	var thrown := ledger.roll(_person(args.get("who", "")), String(args.get("dice", "")), String(args.get("why", "")),
 		seed_value, bool(args.get("hidden", false)), need)
@@ -247,7 +247,7 @@ func _change(args: Dictionary) -> Dictionary:
 func _map(args: Dictionary) -> Dictionary:
 	var size: Array = args.get("size", [20, 14]) if args.get("size") is Array else [20, 14]
 	return _did(ledger.map_down(String(args.get("name", "")), String(args.get("looks", "")), size,
-		bool(args.get("grid", true)), String(args.get("unit", GameLedger.UNIT))), "map")
+		bool(args.get("grid", true)), String(args.get("unit", ""))), "map")
 
 
 func _place(args: Dictionary) -> Dictionary:
@@ -271,7 +271,7 @@ func _picture(args: Dictionary) -> Dictionary:
 			continue
 		var who := String((c as Dictionary).get("who", ""))
 		var kit := PoseMaker.kit_poses(who)
-		var key := StickerPoses.key_of(String((c as Dictionary)["pose"]))
+		var key := CutoutWords.key_of(String((c as Dictionary)["pose"]))
 		if key.is_empty() or not PoseMaker.vocabulary().has(key):
 			return {"text": reply("no_pose", {"pose": String((c as Dictionary)["pose"]),
 				"poses": ", ".join(PoseMaker.vocabulary())}), "error": true}
@@ -325,7 +325,7 @@ func _end_game(args: Dictionary) -> Dictionary:
 	return _submit(String(args.get("chapter", "")), true, String(args.get("how", "")))
 
 
-## An answer that happened, its mark put in the script at this point when a viewer sees it ([constant GameLedger.KINDS] `table`).
+## An answer that happened, its mark put in the script at this point when a viewer sees it ([Moves], `names` "event").
 func _did(got: Dictionary, mark := "") -> Dictionary:
 	if not bool(got.get("ok", false)):
 		return {"text": String(got.get("words", "no")), "error": true}
@@ -352,7 +352,7 @@ func _where(v: Variant, figure: String) -> Array:
 		return v
 	if diorama.is_empty() or not (v is String):
 		return []
-	var at := GameDiorama.place_at(diorama, String(v))
+	var at := LandKind.place_at(diorama, String(v))
 	if at.is_empty():
 		return []
 	# ...a few figures sent to one place stand round it, as a hand sets them down
@@ -362,8 +362,8 @@ func _where(v: Variant, figure: String) -> Array:
 			k += 1
 	var a := float(k) * 2.4
 	var r := 0.0 if k == 0 else 3.2 + float(k) * 0.35
-	return [clampf(float(at[0]) + cos(a) * r, 0.0, GameDiorama.SIZE.x),
-		clampf(float(at[1]) + sin(a) * r, 0.0, GameDiorama.SIZE.y)]
+	return [clampf(float(at[0]) + cos(a) * r, 0.0, PlayedKind.of("board").land.size.x),
+		clampf(float(at[1]) + sin(a) * r, 0.0, PlayedKind.of("board").land.size.y)]
 
 
 func _nowhere(v: Variant) -> String:
@@ -675,7 +675,7 @@ func _rolls() -> int:
 	return n
 
 
-## The scene as a script ([CardReading]): each line under its speaker's cue, an overlap's mark after the cue, each thing a viewer
+## The scene as a script ([MarkedScript]): each line under its speaker's cue, an overlap's mark after the cue, each thing a viewer
 ## sees as its own-line mark, in order. The game master speaks as the reader ([constant Manuscript.NARRATOR]), since the show's
 ## first voice is its voice.
 static func compose(list: Array, cast: PackedStringArray) -> String:

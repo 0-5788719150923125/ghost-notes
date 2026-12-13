@@ -34,25 +34,24 @@ then what crosses parts. What is built is the auto-docs' (docs/). `python docs.p
 - **What is painted** - the author's eye; finishes (gloss, glitter, stones, mist) in a layered episode; work no longer than its
   words; one plan and one canvas everywhere; the host's sponge matching the table's.
 - **The desk, the Letter and a lesson** - a lesson watched; the producer choosing the format among those a note allows; the set
-  dresser dressing the desk (`DeskLook.dress`); the Letter's sketches paced by `PenPace`; instruments beside the pad.
+  dresser dressing the desk (`DressedTop.dress`); the Letter's sketches paced by `PenPace`; instruments beside the pad.
 - **Dispatch** - the author's eye and ear on a real night; agents dressing the desk from a note's `desk:` block; an imported
   clip's sound heard from its screen.
 - **Studio** (studio.md) - its next episode, by ear and eye: the slow brush, loudness against the voice, a piece, the head's
   path, things the plan adds to the room.
 - **Study** - a reference work read by reference, its book on the Letter's desk (`data/formats/study.json`, `PassagesPart`,
-  `BookDeskPart`): an episode judged by eye (the things a plan brings standing round the book, the wide and close framings,
+  `TopPart`, `LaidBookPart`): an episode judged by eye (the things a plan brings standing round the book, the wide and close framings,
   the block's thickness and its section - the gutter, a thick book open near an end (`BookSection`) - the leaves going over
   to a passage far off and the tabs on the pages opened (`LeafLeap`, `PageTabs`), an underline landing,
   the desk under each light); a sentence
   past some length said in pieces, so a reading whose first sentence is long starts as soon as any other (`ReadingPlan.cut`);
-  the pop-up book's desk hosted by `BookDeskPart` too;
   the whole-scene Refine (the Props card's top, `SceneTools`) run by a real designer and judged: a desk of dozens of things
   placed, added and taken off by asking, and the things lit where they stand (the lamp's pool is the book's);
   the designer's look through the show's camera at a moment it jumps the paused video to (`WorldRows._eyes`) run in the app:
   with a finished take, and with a reading still streamed (it speaks again from that sentence);
   a spread thing's place kept as where it stands, never as a move from its drawn spot (an earlier thing refined to another
   size redraws the spots after it, and each place moves with its spot);
-  the desk's lamp stood on the desk (`DeskLook.lamp_stand` stands its base past the edge on some desks, out of the shot);
+  the desk's lamp stood on the desk (`DressedTop.lamp_stand` stands its base past the edge on some desks, out of the shot);
   a thing the plan's words place stood there at Generate (things find clear spots by size, `Spread`; only a refine reads
   where words put one); what a format tells its producer of
   planning its work (a study's references by book: a show's own brief says it now);

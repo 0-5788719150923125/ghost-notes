@@ -323,7 +323,7 @@ func _viewer() -> void:
 	viewer._close()
 	viewer.open(lib, kept_key, "jug")
 	viewer.step(-1)
-	var dp := DispatchProps.new()
+	var dp := LaidTopProps.new()
 	viewer.open(dp, "role:terminal", "terminal")
 	_ok(ThingLibrary.used_of(ThingLibrary.read("jug")) == 0, "and the one shown when it opens another prop")
 	var other_ep := TableEpisode.open("yet another", 5)
@@ -495,8 +495,8 @@ func _scenes() -> void:
 	var digest := ep.digest("table")
 	_ok(sec.refined("thing:bowl", name).is_empty() and ep.digest("table") == digest,
 		"the control: the same version again writes nothing")
-	var fmt := DispatchRows.for_note({})
-	var dp := DispatchProps.new(fmt)
+	var fmt := LaidTopRows.for_note({"format": "dispatch"})
+	var dp := LaidTopProps.new(fmt)
 	var dk := dp.versions_of().keep(dp.prop_of("role:mug"))
 	_ok(dp.refined("role:mug", String(dk.get("name", ""))).is_empty() and fmt.things().get("mug")
 		== PropMakes.chosen({"kept": String(dk.get("name", ""))}),
@@ -514,7 +514,7 @@ func _scenes() -> void:
 	dp.settle()
 	fmt.free()
 	# a Letter desk's thing refined
-	var rows := DeskRows.new()
+	var rows := TopRows.new("letter")
 	rows.seen_root = TableEpisode.root
 	rows.apply({"seed": 7, "things": ["cards", "pencil"], "card_text": "Send letters to:"})
 	var dsec := rows.props()
@@ -525,38 +525,38 @@ func _scenes() -> void:
 		(blue[m] as Dictionary)["color"] = "#2244aa"
 	ThingLibrary.add_version(ck, ThingLibrary.read(ck)["thing"], blue, "blue cards", "claude")
 	ThingLibrary.use_version(ck, 1)
-	_ok(dsec.refined("cards", ck).is_empty() and rows.desk_makes() == {"cards": PropMakes.chosen({"kept": ck})}
+	_ok(dsec.refined("cards", ck).is_empty() and rows.kept_makes() == {"cards": PropMakes.chosen({"kept": ck})}
 		and String(dsec.prop_of("cards").get("name", "")) == ck, "a desk's thing refined is played by the prop kept from it (%s)"
-			% str(rows.desk_makes()))
+			% str(rows.kept_makes()))
 	var on_desk := _desk_thing(rows, "cards")
 	_ok(String((on_desk.get("materials", {}) as Dictionary).values()[0]["color"]) == "#2244aa" and String(on_desk.get("kind", ""))
 		== "cards"
 		and String((on_desk.get("writing", {}) as Dictionary).get("text", "")) == "Send letters to:",
 		"the desk draws it as the version used, the words on its cards its own (%s)" % str(on_desk.get("writing", {})))
 	var shipped_color := String((PropMakes.own_of("cards")["materials"] as Dictionary).values()[0]["color"])
-	_ok(dsec.act("cards", "own").is_empty() and rows.desk_makes().is_empty() and String(dsec.prop_of("cards").get("hash", ""))
+	_ok(dsec.act("cards", "own").is_empty() and rows.kept_makes().is_empty() and String(dsec.prop_of("cards").get("hash", ""))
 		== String(own["hash"])
 		and String((_desk_thing(rows, "cards").get("materials", {}) as Dictionary).values()[0]["color"]).to_lower()
 			== shipped_color.to_lower(),
 		"the control: Desk's own puts back its role's own prop")
 	# every thing a desk sets out is pictured: handed to its picture as written, it is made safe and built - the control, the
 	# thing as the desk built it, made safe once already, comes back empty for some
-	var all_rows := DeskRows.new()
+	var all_rows := TopRows.new("letter")
 	all_rows.seen_root = TableEpisode.root
-	all_rows.apply({"seed": 7, "things": DeskLook.THINGS.keys().filter(func(k: String) -> bool: return PropMakes.ROLES.has(k))})
+	all_rows.apply({"seed": 7, "things": DressedTop.stock("desk").things.keys().filter(func(k: String) -> bool: return PropMakes.ROLES.has(k))})
 	var all_sec := all_rows.props()
 	var pictured := 0
 	var offered := 0
 	for r: Variant in all_sec.rows():
 		# (the desk itself is no prop: its top is the card's own fields, data/forms/desk.json)
-		if String(r["key"]) == DeskProps.DESK:
+		if String(r["key"]) == TopProps.ITSELF:
 			continue
 		var p: Dictionary = all_sec.prop_of(String(r["key"]))
 		offered += 1
 		pictured += int(not p.is_empty()
 			and not (Props.sanitize({"things": [p["thing"]], "materials": p["materials"]}, [])["things"] as Array).is_empty())
 	var built_empty := 0
-	for built: Variant in DeskLook.of(7, DeskLook.picks_of(all_rows.picks()))["things"]:
+	for built: Variant in DressedTop.of("desk", 7, DressedTop.picks_of("desk", all_rows.picks()))["things"]:
 		built_empty += int((Props.sanitize({"things": [(built as Dictionary)["thing"]],
 			"materials": (built as Dictionary)["materials"]}, [])["things"] as Array).is_empty())
 	_ok(offered >= 13 and pictured == offered and built_empty > 0,
@@ -571,16 +571,17 @@ func _scenes() -> void:
 	var other := String(kept_keys[0]) if not kept_keys.is_empty() else ""
 	_ok(pick is MakeShelf and keys.has("own") and not other.is_empty()
 		and pick.add(other).is_empty()
-		and rows.desk_makes().get("pencil") == PropMakes.chosen({"kept": other.substr(5)}) and dsec.choices("mat") == null,
+		and rows.kept_makes().get("pencil") == PropMakes.chosen({"kept": other.substr(5)}) and dsec.choices("mat") == null,
 		"a desk's thing's Choose… offers its own and the props kept, Use playing one (the control: the mat, no role, has none) (%s)" % str(keys))
 	dsec.settle()
 	rows.free()
 	ed.free()
 
 
-## Thing [param kind] as desk [param rows] draws it ([method DeskLook.of]).
-static func _desk_thing(rows: DeskRows, kind: String) -> Dictionary:
-	for t: Variant in DeskLook.of(rows.desk_seed(), DeskLook.picks_of(rows.picks()))["things"]:
+## Thing [param kind] as desk [param rows] draws it ([method DressedTop.of]).
+static func _desk_thing(rows: TopRows, kind: String) -> Dictionary:
+	for t: Variant in DressedTop.of("desk", rows.top_seed(),
+		DressedTop.picks_of("desk", rows.picks()))["things"]:
 		if String((t as Dictionary)["kind"]) == kind:
 			return t
 	return {}

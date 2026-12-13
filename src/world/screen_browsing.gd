@@ -2,7 +2,7 @@ extends RefCounted
 class_name ScreenBrowsing
 
 ## ScreenBrowsing - a hand browsing the web on a device's screen: one engine for every screen that does (the tablet format's,
-## [BrowsingPart]; the Dispatch desk's tablet, [TabletPart]). Its driver says what the hand does as STEPS, each a few primitives
+## [BrowsingPart]; the Dispatch desk's tablet, [BrowsedPart]). Its driver says what the hand does as STEPS, each a few primitives
 ## timed by what drives it, every time in show seconds:
 ##
 ##     t0                      when the step begins (the steps in order of it); `pace`, how fast the hand goes (1 at speed 1)
@@ -113,7 +113,7 @@ class State:
 	var orient := 0               # the layout it is drawn in, and its clock
 	var now := 0.0
 	# what its driver adds: the words lit, the status bar's clock and battery, a notification up ({} none) and how long
-	var lit: WebPage.Lit = null
+	var lit: LitWords = null
 	var minutes := 0
 	var battery := 70.0
 	var note := {}
@@ -295,17 +295,11 @@ func titles(st: State) -> Array:
 	return out
 
 
-## The words of a page lit as a voice reads them, for [method WebPage.draw]: when each was said ([param times], `{word:
-## Vector2(from, to)}`), the word being said ([param cur]) and how far through it ([param frac]) at [param now].
-func lit(times: Dictionary, cur: int, frac: float, now: float) -> WebPage.Lit:
-	var out := WebPage.Lit.new()
-	out.times = times
-	out.cur = cur
-	out.frac = frac
-	out.now = now
-	out.char0 = char0
-	out.hue0 = float(hash([seed, "hue"]) & 0xFFFF) / 65535.0
-	return out
+## [param words], a page's words lit as a voice reads them, in this screen's own text and hue.
+func lit(words: LitWords) -> LitWords:
+	words.char0 = char0
+	words.hue0 = LitWords.hue_of(seed)
+	return words
 
 
 # --- a page's scroll -----------------------------------------------------------------------------------------------------------

@@ -10,6 +10,8 @@ extends "res://tests/unit_ok_case.gd"
 ##   the same seed draws another).
 ## - A value that cannot be drawn is refused by where it is and why ([method Draws.why_not]): a formula naming what is not known,
 ##   a name not drawn yet, a roll of one number, a form with a key not its own (control: the fixture, as it is, is not).
+## - So many of a thing are drawn, each anew; a made-up word has its syllables, and words are set a space apart, one that is
+##   nothing left out (control: never nothing, every name has two words).
 ## - Every file of data/draws/ can be drawn with the names it says it is handed.
 ##
 ##   a unit of tests/core/core_units_check.gd (`-- --only=draws_unit`)
@@ -53,13 +55,31 @@ func _initialize() -> void:
 	_ok(Draws.drawn(bowl, Draws.rng("another salt", 7, "bowl"), {"shelf": 8.0}) != _bowl(bowl, 7),
 		"control: salted otherwise, the same seed draws another")
 
+	var two := {"words": [{"word": [2, 2]}, {"one_of": [[{"word": [3, 3]}, 1.0], [null, 1.0]]}]}
+	var sure := {"words": [{"word": [2, 2]}, {"word": [3, 3]}]}
+	var counts := {}
+	var spans := {}
+	var sized := true
+	for seed in 60:
+		var some: Array = Draws.drawn({"many": [1, 3], "of": two}, Draws.rng("names", seed, "names"))
+		counts[some.size()] = true
+		sized = sized and (some.size() < 2 or some[0] != some[1])
+		for said: String in some:
+			var bits := said.split(" ")
+			spans[bits.size()] = true
+			sized = sized and bits[0].length() == 4 and (bits.size() == 1 or bits[1].length() == 6)
+		sized = sized and String(Draws.drawn(sure, Draws.rng("names", seed, "names"))).split(" ").size() == 2
+	_ok(counts.size() == 3 and counts.has(1) and counts.has(3) and spans.size() == 2 and spans.has(1) and spans.has(2) and sized,
+		"one to three names, each its own, of one word or two (control: never nothing, always two)")
+
 	var names := PackedStringArray(["shelf"])
 	_ok(Draws.why_not(bowl, names).is_empty(), "control: the bowl as it is can be drawn (%s)" % Draws.why_not(bowl, names))
 	for bad: Array in [[{"a": {"formula": "nobody * 2"}}, "nobody"], [{"a": {"drawn": "later"}}, "later"],
 		[{"a": {"roll": [1.0]}}, "roll"],
 			[{"a": {"roll": [1.0, 2.0], "weight": 3.0}}, "weight"],
 				[{"let": {"x": {"formula": "y"}, "y": 1.0}, "give": 1.0}, "y"],
-			[{"one_of": [["a"]]}, "weight"]]:
+			[{"one_of": [["a"]]}, "weight"], [{"many": [2], "of": 1.0}, "how many"], [{"word": 2}, "syllables"],
+			[{"words": [{"drawn": "nobody"}]}, "nobody"]]:
 		var why := Draws.why_not(bad[0], names)
 		_ok(why.contains(String(bad[1])), "%s is refused, saying why (%s)" % [JSON.stringify(bad[0]), why])
 

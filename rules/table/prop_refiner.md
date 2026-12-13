@@ -490,3 +490,23 @@ The scene through the camera's lens (its flip screen's picture):
 # picture
 
 A picture:
+
+{{! What a show lays on a bound book that its make does not write (BoundBookProps): `words` (its lettered faces and what each says
+now), and where its note has a painted cover `has_cover`, `known` (the picture is read: {{w}} x {{h}}, `plain` its subject on a
+plain ground) and `own` (the make has a `cover` face). }}
+# worn_book
+
+THE SHOW DRESSES THIS BOOK, and the pictures show it dressed. It lies open on its cover, so the last picture shows it turned
+over: its cover as a reader sees it, the front board at the right. Its lettered faces say the note's own words in place of their
+`text` (now {{words}}; an empty one says nothing), each in its face's LETTERING. Another note's words are other lengths: a
+lettered face is sized for its lettering, and its `text` stays a stand-in.
+
+{{#has_cover}}
+The note's painted cover picture lies on a PLATE on the outside of the front board, and stands whole inside it.
+{{#known}}The picture is {{w}} x {{h}}, {{#plain}}its subject on a plain ground, which fills the plate{{/plain}}{{^plain}}painted to its edges, so it shows whole with the plate's shape or smaller{{/plain}}.{{/known}}
+THE PLATE IS THE MAKE'S `cover` FACE: a face named `cover` on the front board, placed and turned as the title's face is, and the
+plate is exactly that face - where it is, how wide and how tall (a square face is a square plate).
+{{#own}}This make has one.{{/own}}{{^own}}This make has none, so the plate takes a square between the title's face and the author's.{{/own}}
+To move the plate or change its size or shape, write or change the `cover` face, clear of the lettered faces. The title's and the
+author's faces only size their lettering, and the boards are the book: none of them changes for the plate.
+{{/has_cover}}

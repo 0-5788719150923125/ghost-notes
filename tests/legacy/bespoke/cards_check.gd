@@ -210,12 +210,12 @@ func _script() -> bool:
 		{"kind": "draw", "card": 2, "text": "The *Star*, reversed. Spirit says: drink water."},
 		{"kind": "spread", "card": 0, "text": "Like and subscribe. It won't change your life."},
 	]
-	var body := CardReading.compose(passages)
-	_ok(CardReading.is_reading(body), "a composed reading is not recognized as one")
-	_ok(not CardReading.is_reading("Once upon a time."), "a chapter is taken for a card reading")
-	var p := CardReading.parse(body)
+	var body := MarkedScript.of("table").compose(passages)
+	_ok(MarkedScript.of("table").is_marked(body), "a composed reading is not recognized as one")
+	_ok(not MarkedScript.of("table").is_marked("Once upon a time."), "a chapter is taken for a card reading")
+	var p := MarkedScript.of("table").parse(body)
 	_ok((p["passages"] as Array).size() == 4, "the reading has %d passages, not 4" % (p["passages"] as Array).size())
-	_ok(int(p["cards"]) == 2, "the reading draws %d cards, not 2" % int(p["cards"]))
+	_ok(int(p["count"]) == 2, "the reading draws %d cards, not 2" % int(p["count"]))
 	var actions: Array = p["actions"]
 	_ok(actions.size() == 4, "%d actions, not 4" % actions.size())
 	var kinds := []
@@ -229,8 +229,8 @@ func _script() -> bool:
 		holds.append(float(m.get_string(1)))
 	# (the first the settle the table is seen in before anything begins - [constant Openings.SETTLE])
 	_ok(holds.size() == 5, "the voice is given %d rests for a settle and 4 actions" % holds.size())
-	var want := [Openings.SETTLE, CardReading.SHUFFLE_LEAD, CardReading.JUMP, CardReading.LAY + CardReading.DRAW,
-		CardReading.LAY + CardReading.SETTLE]
+	var want := [Openings.SETTLE, Moves.of("table").move("shuffle").rest, Moves.of("table").move("jumper").rest, Moves.of("table").lay + Moves.of("table").move("draw").rest,
+		Moves.of("table").lay + Moves.of("table").move("spread").rest]
 	for i in mini(holds.size(), want.size()):
 		_ok(absf(float(holds[i]) - float(want[i])) < 0.011, "rest %d is %.2fs, the table takes %.2fs" % [i, holds[i], want[i]])
 	# Every word spoken is a word the table follows, in order
@@ -247,7 +247,7 @@ func _script() -> bool:
 		% int((actions[2] as Dictionary)["after"]))
 	_ok(not speak.contains("table:"), "a table mark survives into what the voice reads")
 	# The reader's delivery marks reach the voice, and no comment is ever a word the table follows
-	var marked := CardReading.parse(CardReading.compose([{"kind": "shuffle",
+	var marked := MarkedScript.of("table").parse(MarkedScript.of("table").compose([{"kind": "shuffle",
 		"text": "Hello.\n\n<!-- delivery: excited -->\nOh wow. <!-- hesitation: 1.5 --> Look. <!-- a note --> Done."}]))
 	var said := String(marked["speakable"])
 	_ok(said.contains("<!-- delivery: excited -->") and said.contains("<!-- hesitation: 1.5 -->") and not said.contains("a note"),
@@ -255,24 +255,24 @@ func _script() -> bool:
 	_ok(not (marked["spoken"] as PackedStringArray).has("delivery") and not (marked["spoken"] as PackedStringArray).has("excited")
 		and not (marked["spoken"] as PackedStringArray).has("hesitation"), "a mark is counted as a word the table follows")
 	# The first card waits for the deck: shuffled in the middle, it is pushed to its side first
-	var plain := CardReading.parse(CardReading.compose([{"kind": "shuffle", "text": "one two"},
+	var plain := MarkedScript.of("table").parse(MarkedScript.of("table").compose([{"kind": "shuffle", "text": "one two"},
 		{"kind": "draw", "card": 1, "text": "three four"}, {"kind": "draw", "card": 2, "text": "five six"}]))
 	var dur: Array = []
 	for a: Variant in plain["actions"]:
 		dur.append(float((a as Dictionary)["dur"]))
-	_ok(dur.size() == 3 and absf(float(dur[1]) - (CardReading.PUSH + CardReading.DRAW)) < 0.01
-		and absf(float(dur[2]) - (CardReading.LAY + CardReading.DRAW)) < 0.01,
+	_ok(dur.size() == 3 and absf(float(dur[1]) - (Moves.of("table").move("push").rest + Moves.of("table").move("draw").rest)) < 0.01
+		and absf(float(dur[2]) - (Moves.of("table").lay + Moves.of("table").move("draw").rest)) < 0.01,
 		"the first draw does not wait for the deck to be pushed aside, or a later one does: %s" % str(dur))
-	_ok(CardReading.speakable("Plain text.") == "Plain text.", "a text that is no card reading is rewritten")
+	_ok(MarkedScript.of("table").speakable("Plain text.") == "Plain text.", "a text that is no card reading is rewritten")
 	return true
 
 
 func _schedule() -> bool:
-	var body := CardReading.compose([
+	var body := MarkedScript.of("table").compose([
 		{"kind": "shuffle", "text": "one two three four"},
 		{"kind": "draw", "card": 1, "text": "five six seven"},
 		{"kind": "spread", "text": "eight nine"}])
-	var p := CardReading.parse(body)
+	var p := MarkedScript.of("table").parse(body)
 	var f := ReadingFollower.new()
 	f.reset(p["spoken"])
 	# the voice: words 0.3 s apart from t=5, with each action's rest left before its word
@@ -630,20 +630,20 @@ func _clear_of_deck() -> bool:
 		rows.append({"pos": Vector3((float(k) - 2.0) * 0.085, 0.0, -0.165 + float(row) * 0.1344), "yaw": 0.02})
 	var touching := 0
 	for sl: Variant in rows:
-		touching += 1 if TableLook.footprint(sl["pos"], sl["yaw"], card).intersects(keep) else 0
+		touching += 1 if FlatLay.foot(sl["pos"], sl["yaw"], card).intersects(keep) else 0
 	_ok(touching > 0, "the control does not reach the deck - the check below proves nothing")
-	var off := TableLook.clear_of(rows, card, keep)
+	var off := FlatLay.clear_of(rows, card, keep)
 	var still := 0
 	for sl: Variant in rows:
 		var moved: Vector3 = (sl["pos"] as Vector3) + Vector3(off.x, 0.0, off.y)
-		still += 1 if TableLook.footprint(moved, sl["yaw"], card).intersects(keep) else 0
+		still += 1 if FlatLay.foot(moved, sl["yaw"], card).intersects(keep) else 0
 	_ok(still == 0, "%d cards still lie in the deck after the spread moved by %s" % [still, str(off)])
 	_ok(off.length() < 0.12, "the spread moved %.3f to clear the deck" % off.length())
 	var far: Array = [{"pos": Vector3(-0.1, 0.0, -0.1), "yaw": 0.0}, {"pos": Vector3(0.0, 0.0, -0.1), "yaw": 0.0}]
-	_ok(TableLook.clear_of(far, card, keep) == Vector2.ZERO, "a spread clear of the deck was moved")
+	_ok(FlatLay.clear_of(far, card, keep) == Vector2.ZERO, "a spread clear of the deck was moved")
 	# a card past the deck's far side rules out stepping aside (it would cross the deck)
 	var past: Array = [{"pos": Vector3(0.14, 0.0, 0.03), "yaw": 0.0}, {"pos": Vector3(0.3, 0.0, 0.03), "yaw": 0.0}]
-	var po := TableLook.clear_of(past, card, keep)
+	var po := FlatLay.clear_of(past, card, keep)
 	_ok(po.x == 0.0 and po.y < 0.0, "a spread was stepped aside through the deck: %s" % str(po))
 	return true
 
@@ -1159,8 +1159,8 @@ func _table_step() -> bool:
 		_ok(text.contains("- %s:" % k), "the set dresser is not told the ornament %s" % k)
 	for k: Variant in Props.PLAYS:
 		_ok(text.contains("- %s:" % k), "the set dresser is not told the play of light %s" % k)
-	for z: Variant in TableLook.ZONES:
-		_ok(text.contains("\"%s\": %s; up to %d cm" % [z, String((TableLook.ZONES[z] as Dictionary)["about"]), int(head[z])]),
+	for z: Variant in TableLook.places().zones:
+		_ok(text.contains("\"%s\": %s; up to %d cm" % [z, String((TableLook.places().zones[z] as Dictionary)["about"]), int(head[z])]),
 			"the set dresser is not told the zone %s and its headroom" % z)
 	_ok(text.contains("Exactly 1 lit thing -"), "the set dresser is not told how many lit things the look has")
 	_ok(text.contains("a brass bell"), "the set dresser is not told what earlier tables held")
@@ -1684,11 +1684,11 @@ func _card_stock() -> bool:
 	_ok(not TablePrompts.dice(1).has("stock"), "a die still decides the card stock")
 	# The name reads on any stock: an ink that does not is moved until it does, either way round...
 	for pair: Variant in [["#14121a", "#1d1a2b"], ["#efe6d2", "#f2e4c4"], ["#7a7a7a", "#808080"]]:
-		_ok(Colors.contrast(Color.html(pair[1]), Color.html(pair[0])) < TableLook.INK_CONTRAST,
+		_ok(Colors.contrast(Color.html(pair[1]), Color.html(pair[0])) < Legible.LARGE,
 			"control: %s on %s already reads" % [pair[1], pair[0]])
 		var f: Dictionary = TableLook.sanitize_look({"frame": {"stock": pair[0], "ink": pair[1]}})["frame"]
 		_ok(Colors.contrast(Colors.color(String(f["ink"])), Colors.color(String(f["stock"])))
-			>= TableLook.INK_CONTRAST, "ink %s on stock %s was left unreadable (now %s)" % [pair[1], pair[0], f["ink"]])
+			>= Legible.LARGE, "ink %s on stock %s was left unreadable (now %s)" % [pair[1], pair[0], f["ink"]])
 	# ...and one that already reads is the producer's own, untouched
 	var kept: Dictionary = TableLook.sanitize_look({"frame": {"stock": "#e6d8bb", "ink": "#3A2A20"}})["frame"]
 	_ok(String(kept["ink"]) == "#3A2A20", "a readable ink was changed: %s" % kept["ink"])
@@ -1699,13 +1699,13 @@ func _card_stock() -> bool:
 			{"frame": {"stock": "#16131c", "ink": "#2a2433", "accent": "#3a2f45"}}]:
 		var stock := Colors.color(String((look["frame"] as Dictionary)["stock"]))
 		for shade: Variant in [0.0, 1.0]:
-			var col := CardFaces.page_colors(look, shade)
+			var col := TableLook.printing(look).page_colors(shade)
 			var paper: Color = col["paper"]
 			_ok(Colors.contrast(paper, stock) < 1.15, "the booklet page %s is not the card's stock %s"
 				% [paper.to_html(false), stock.to_html(false)])
-			_ok(Colors.contrast(col["ink"], paper) >= TableLook.TEXT_CONTRAST,
+			_ok(Colors.contrast(col["ink"], paper) >= Legible.BODY,
 				"the booklet's text does not read on its page: %s" % str(look))
-			_ok(Colors.contrast(col["accent"], paper) >= TableLook.INK_CONTRAST,
+			_ok(Colors.contrast(col["accent"], paper) >= Legible.LARGE,
 				"the booklet's accent does not read on its page: %s" % str(look))
 	# control: the fixed cream page the booklet had is nothing like a dark stock
 	_ok(Colors.contrast(Color(0.955, 0.935, 0.885), Color.html("#1b2a3f")) > 3.0,
@@ -1722,8 +1722,8 @@ func _card_frame() -> bool:
 		"the old `bleed` style, which set the name on a plate too narrow for it, is offered again")
 	_ok(String((TableLook.sanitize_look({"frame": {"style": "bleed"}})["frame"] as Dictionary)["style"]) == "line",
 		"a look naming the old `bleed` style is not drawn with a border")
-	var sz := Vector2(CardFaces.FACE_PX)
-	var win := CardFaces.window()
+	var sz := Vector2(Vector2i(560, 960))
+	var win := TableLook.printing({}).window()
 	_ok(win.position.x > 0.0 and win.end.x < sz.x and win.position.y >= sz.y * 0.075 and sz.y - win.end.y >= sz.y * 0.105,
 		"the picture's window leaves no border or no band for the numeral and the name: %s" % str(win))
 		# the ornament's room: with every frame style, the window leaves the ornament's line, its own band and the frame's
@@ -1732,15 +1732,15 @@ func _card_frame() -> bool:
 		if style in ["borderless", "written"]:
 			continue  # no border to keep: _borderless, and written_card_check
 		var orn := {"frame": {"style": style, "ornament": "beads"}}
-		var ow := CardFaces.window(false, orn)
-		var need := sz.x * (CardFaces.ORNAMENT_INSET + CardFaces.ORNAMENT_BAND + CardFaces.frame_reach(orn))
+		var ow := TableLook.printing(orn).window()
+		var need := sz.x * (0.045 + 0.04 + TableLook.printing(orn).frame_reach())
 		_ok(ow.position.x >= need - 0.01 and sz.x - ow.end.x >= need - 0.01,
 			"%s: the window keeps %.1f px from the card's edge, the ornament and its rules need %.1f"
 				% [style, ow.position.x, need])
-		_ok(ow.position.x > CardFaces.window().position.x, "%s: an ornament leaves the window no narrower than a plain border"
+		_ok(ow.position.x > TableLook.printing({}).window().position.x, "%s: an ornament leaves the window no narrower than a plain border"
 			% style)
-	_ok(CardFaces.window(false, {"frame": {"style": "deco", "ornament": "beads"}}).position.x
-		> CardFaces.window(false, {"frame": {"style": "line", "ornament": "beads"}}).position.x,
+	_ok(TableLook.printing({"frame": {"style": "deco", "ornament": "beads"}}).window().position.x
+		> TableLook.printing({"frame": {"style": "line", "ornament": "beads"}}).window().position.x,
 		"control: a wider frame keeps no more room than a thin one")
 	var room := win.size.x - sz.x * 0.06 * 2.0
 	var worst := {"size": 999, "name": "", "face": ""}
@@ -1771,7 +1771,7 @@ func _card_frame() -> bool:
 	_ok(not slivers.is_empty(), "the control: the grazing disc no longer leaves a sliver - find another")
 	for q: Variant in slivers:
 		_ok(not Outlines.drawable(q), "the sliver an oval window left is called drawable")
-	_ok(CardFaces.placeholder_pieces(oval_r, [], 253, oval).all(func(e: Array) -> bool: return Outlines.drawable(e[0])),
+	_ok(TableLook.printing({}).placeholder_pieces(oval_r, 253, oval).all(func(e: Array) -> bool: return Outlines.drawable(e[0])),
 		"the picture still to come on that oval draws the sliver")
 	_ok(Outlines.drawable(PackedVector2Array([Vector2.ZERO, Vector2(10, 0), Vector2(0, 10)])),
 		"a plain triangle is not drawable")
@@ -1779,9 +1779,9 @@ func _card_frame() -> bool:
 	for shape: Variant in Outlines.SHAPES:
 		var look := TableLook.sanitize_look({"window": shape})
 		for back: Variant in [false, true]:
-			var r := CardFaces.window(back, look)
+			var r := TableLook.printing(look).window(back)
 			for seed in 200:
-				for piece: Variant in CardFaces.placeholder_pieces(r, [], seed, Outlines.of(String(shape), r)):
+				for piece: Variant in TableLook.printing({}).placeholder_pieces(r, seed, Outlines.of(String(shape), r)):
 					undrawable += 0 if Outlines.drawable(piece[0]) else 1
 	_ok(undrawable == 0, "%d pieces of a picture still to come cannot be drawn" % undrawable)
 	print("cards_check: card frame - a border round every bordered style; the smallest name %s in %s at %d px"
@@ -1804,15 +1804,15 @@ func _borderless() -> bool:
 	_ok(String(f["style"]) == "borderless" and String(f["window"]) == "rect" and String(f["ornament"]) == "none"
 		and String(f["corners"]) == "round",
 		"a borderless look keeps a window shape or an ornament, or loses its corners: %s" % str(f))
-	var sz := Vector2(CardFaces.face_px(look))
+	var sz := Vector2(TableLook.printing(look).px)
 	for back: Variant in [false, true]:
-		_ok(CardFaces.window(back, look) == Rect2(Vector2.ZERO, sz), "a borderless %s's painting is not the whole card"
+		_ok(TableLook.printing(look).window(back) == Rect2(Vector2.ZERO, sz), "a borderless %s's painting is not the whole card"
 			% ("back" if back else "face"))
-	_ok(CardFaces.front_window(look, true) == Rect2(Vector2.ZERO, sz), "a borderless card with details cuts its painting short")
-	_ok(CardFaces.front_window({}, true).size.y < CardFaces.window().size.y,
+	_ok(TableLook.printing(look).front_window(true) == Rect2(Vector2.ZERO, sz), "a borderless card with details cuts its painting short")
+	_ok(TableLook.printing({}).front_window(true).size.y < TableLook.printing({}).window().size.y,
 		"control: a bordered card with details keeps its painting whole")
 	# The type fits its bands, every name in every face: set as the card sets it, keyline and all
-	var boxes := CardFaces.type_boxes(look)
+	var boxes := TableLook.printing(look).type_boxes()
 	var band: Rect2 = boxes["name"]
 	var worst := {"size": 999, "name": "", "face": ""}
 	for fk: Variant in Fonts.FACES:
@@ -1821,10 +1821,10 @@ func _borderless() -> bool:
 			var name := String((c as Dictionary)["name"])
 			if String(fk) in ["roman", "deco", "sign", "typed"]:
 				name = name.to_upper()
-			var size := CardFaces.fit_box(face, name, int(sz.y * 0.052), band)
+			var size := TableLook.printing(look).fit_box(face, name, int(sz.y * 0.052), band)
 			if size < int(worst["size"]):
 				worst = {"size": size, "name": name, "face": fk}
-			var ring := CardFaces.keyline(size)
+			var ring := TableLook.printing(look).keyline(size)
 			_ok(face.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x + ring <= band.size.x
 				and face.get_ascent(size) + face.get_descent(size) + ring <= band.size.y, "%s in %s runs out of its band"
 					% [name, fk])
@@ -1841,13 +1841,13 @@ func _borderless() -> bool:
 		var ink := Color(rng.randf(), rng.randf(), rng.randf())
 		var stock := Color(rng.randf(), rng.randf(), rng.randf())
 		var a := rng.randf()
-		var bound := TableLook.veil_contrast(ink, stock, a)
+		var bound := Legible.over_any(ink, stock, a)
 		for j in 30:
 			var paint := Color(rng.randf(), rng.randf(), rng.randf()) if j > 1 else (Color.BLACK if j == 0 else Color.WHITE)
 			if Colors.contrast(ink, paint.lerp(stock, a)) < bound - 1e-4:
 				under += 1
 	_ok(under == 0, "%d paintings left the type less contrast than the veil's bound" % under)
-	_ok(TableLook.veil_contrast(Color("#e8dcc0"), Color("#2f5d62"), 0.0) == 1.0
+	_ok(Legible.over_any(Color("#e8dcc0"), Color("#2f5d62"), 0.0) == 1.0
 		and Colors.contrast(Color("#e8dcc0"), Color("#e8dcc0").lerp(Color("#2f5d62"), 0.0)) < 1.01,
 		"control: with no veil, a painting the ink's own color does not hide the type")
 	# Every deck's veil: random decks, printed as sanitize_look leaves them (the ink readable on the stock)
@@ -1861,33 +1861,33 @@ func _borderless() -> bool:
 			"ink": "#" + Color(rng.randf(), rng.randf(), rng.randf()).to_html(false)}})
 		var stock := Colors.color(String(d["frame"]["stock"]))
 		var ink := Colors.color(String(d["frame"]["ink"]))
-		for want: Variant in [[TableLook.TEXT_CONTRAST, TableLook.VEIL_HEAVIEST],
-			[TableLook.PANEL_CONTRAST, TableLook.PANEL_HEAVIEST]]:
-			var v := TableLook.veil_of(ink, stock, want[0], want[1])
-			var a := float(v["alpha"])
+		for want: Variant in [[Legible.BODY, 0.6],
+			[Legible.CLEAR, 0.8]]:
+			var v := Legible.veil_under(ink, stock, want[0], want[1])
+			var a := v.alpha
 			heavy += 1 if a > float(want[1]) + 1e-6 else 0
-			weak += 1 if TableLook.veil_contrast(v["ink"], v["veil"], a) < float(want[0]) - 1e-4 else 0
+			weak += 1 if Legible.over_any(v.ink, v.color, a) < float(want[0]) - 1e-4 else 0
 			# planned to the least: a little less veil and the type no longer reads over every painting
-			weak += 1 if a > 0.01 and TableLook.veil_contrast(v["ink"], v["veil"], a - 0.01) >= float(want[0]) else 0
+			weak += 1 if a > 0.01 and Legible.over_any(v.ink, v.color, a - 0.01) >= float(want[0]) else 0
 			var was_lighter := Colors.luminance(ink) > Colors.luminance(stock)
-			turned += 1 if (Colors.luminance(v["ink"]) > Colors.luminance(v["veil"])) != was_lighter else 0
-			stock_only += 1 if TableLook.veil_alpha(ink, stock, want[0]) > float(want[1]) else 0
+			turned += 1 if (Colors.luminance(v.ink) > Colors.luminance(v.color)) != was_lighter else 0
+			stock_only += 1 if Legible.alpha_for(ink, stock, want[0]) > float(want[1]) else 0
 	_ok(heavy == 0, "%d decks' veils are heavier than allowed" % heavy)
 	_ok(weak == 0, "%d decks' veils are not planned to the least that reads over every painting" % weak)
 	_ok(turned == 0, "%d decks' type was turned light for dark or dark for light" % turned)
 	_ok(stock_only > 100, "control: planned on the stock and ink as they were, only %d of 600 veils needed more than allowed"
 		% stock_only)
-	var teal := TableLook.veil_alpha(Color("#e8dcc0"), Color("#2f5d62"), TableLook.TEXT_CONTRAST)
+	var teal := Legible.alpha_for(Color("#e8dcc0"), Color("#2f5d62"), Legible.BODY)
 	_ok(teal > 0.9, "control: cream on teal, planned on its stock alone, no longer needs a band all but opaque (%.2f)" % teal)
 	# The foil keys none of the type: the painting clear of the veils' full strength
-	var named := CardFaces.bare(look, false, true, true)
+	var named := TableLook.printing(look).clear_window(false, true, true)
 	_ok(named.position.y >= (boxes["numeral"] as Rect2).end.y and named.end.y <= band.position.y,
 		"the foil may key a borderless card's name or numeral: %s" % str(named))
-	_ok(CardFaces.bare(look, true, false, true).end.y <= (boxes["panel"] as Rect2).position.y,
+	_ok(TableLook.printing(look).clear_window(true, false, true).end.y <= (boxes["facts"] as Rect2).position.y,
 		"the foil may key a borderless card's details")
-	_ok(CardFaces.bare(look, false, false, false) == Rect2(Vector2.ZERO, sz),
+	_ok(TableLook.printing(look).clear_window(false, false, false) == Rect2(Vector2.ZERO, sz),
 		"a borderless card with no type keeps no foil off its painting")
-	_ok(CardFaces.bare({}, false, true, true) == CardFaces.front_window({}), "control: a bordered card's foil is not its window")
+	_ok(TableLook.printing({}).clear_window(false, true, true) == TableLook.printing({}).front_window(), "control: a bordered card's foil is not its window")
 	print("cards_check: borderless - smallest name %s in %s at %d px; %d of 600 stock-only veils too heavy"
 		% [worst["name"], worst["face"], worst["size"], stock_only])
 	return true
@@ -1954,8 +1954,8 @@ func _title_screen() -> bool:
 			for sat: Variant in [0.0, 0.6, 1.0]:
 				var ink := Color.from_hsv(h / 12.0, sat, v)
 				worst = minf(worst, Colors.contrast(ink, TitleCard.shade(ink)))
-	_ok(worst >= TableLook.INK_CONTRAST, "a name's shade reads against it at only %.2f" % worst)
-	_ok(Colors.contrast(cream, cream.lerp(Color.BLACK, 0.2)) < TableLook.INK_CONTRAST, "control: a shade barely pushed reads")
+	_ok(worst >= Legible.LARGE, "a name's shade reads against it at only %.2f" % worst)
+	_ok(Colors.contrast(cream, cream.lerp(Color.BLACK, 0.2)) < Legible.LARGE, "control: a shade barely pushed reads")
 	_ok(TitleCard.shade(cream).get_luminance() < 0.15 and TitleCard.shade(Color.html("#1d2f5c")).get_luminance() > 0.8,
 		"the shade is not dark round a light name and light round a dark one")
 	print("cards_check: title screen - the name as large as fits, the set dresser's color, a shade it reads against")
@@ -2108,17 +2108,17 @@ func _candles() -> bool:
 
 ## The room's picture is asked for as the table projects it: from the reader's eye, tilted down to the middle of the band the
 ## camera sees past the table ([method TableLook.backdrop_view]), through the lens the table assumes ([constant
-## TableLook.BACKDROP_LENS]) - so that band lies across the picture's middle, where its place is painted - with where the horizon
+## RoomPart.LENS]) - so that band lies across the picture's middle, where its place is painted - with where the horizon
 ## and the band fall said in the numbers the view gives. Control: a level picture puts that band in its bottom quarter.
 func _room_prompt() -> bool:
 	var lying := true
 	for seed: Variant in [1, 77, 1234, 98765]:
 		var v := TableLook.backdrop_view(seed)
 		var b: Array = v["band"]
-		var a0 := TableLook.backdrop_share(v, float(b[0]))
-		var a1 := TableLook.backdrop_share(v, float(b[1]))
+		var a0 := TopView.down_picture(v, float(b[0]))
+		var a1 := TopView.down_picture(v, float(b[1]))
 		if not (float(b[0]) < float(b[1]) and float(v["tilt"]) >= float(b[0]) - 0.5 and float(v["tilt"]) <= float(b[1]) + 0.5
-				and a0 > 0.35 and a1 < 0.65 and TableLook.backdrop_share(v, 0.0) < a0 and int(v["eye_cm"]) > 95
+				and a0 > 0.35 and a1 < 0.65 and TopView.down_picture(v, 0.0) < a0 and int(v["eye_cm"]) > 95
 					and int(v["eye_cm"]) < 125):
 			lying = false
 			print("  view of %d: %s, band %.2f-%.2f" % [seed, v, a0, a1])
@@ -2126,14 +2126,14 @@ func _room_prompt() -> bool:
 	var view := TableLook.backdrop_view(1234)
 	var level := view.duplicate()
 	level["tilt"] = 0.0
-	_ok(TableLook.backdrop_share(level, float((view["band"] as Array)[0])) > 0.7,
+	_ok(TopView.down_picture(level, float((view["band"] as Array)[0])) > 0.7,
 		"control: a level picture's band is not in its bottom part")
 	var band: Array = view["band"]
-	var from := roundi(TableLook.backdrop_share(view, float(band[0])) * 100.0)
-	var to := roundi(TableLook.backdrop_share(view, float(band[1])) * 100.0)
+	var from := roundi(TopView.down_picture(view, float(band[0])) * 100.0)
+	var to := roundi(TopView.down_picture(view, float(band[1])) * 100.0)
 	var p := TablePrompts.backdrop_image({"setting": "a quiet room", "palette": ["#112233"]}, "/tmp/x.png", view)
 	_ok(p.contains("TILTED DOWN %d degrees" % roundi(float(view["tilt"])))
-		and p.contains("%d mm lens" % int(TableLook.BACKDROP_LENS))
+		and p.contains("%d mm lens" % int(RoomPart.LENS))
 		and p.contains("%d cm above the floor" % int(view["eye_cm"])) and p.contains("below about %d%%" % to)
 		and p.contains("cuts it at about %d%%" % from) and p.contains("ONLY A BAND"),
 		"the room's picture is not asked for tilted to the band the camera sees, through the table's lens, the band said where it falls")
@@ -2204,10 +2204,10 @@ func _familiar() -> bool:
 	var texts := ["Hello, my loves. Welcome back.\n<!-- speaker: Familiar -->\nHere we go again.\n<!-- speaker: Narrator -->\nShush. Let's shuffle.",
 		"The Tower. Big changes for you. <!-- speaker: Familiar --> There is always a tower.",
 		"The Star. Hope, my loves, hope.", "That is the reading. Go and do the thing."]
-	var script := CardReading.compose([{"kind": "shuffle", "card": 0, "text": texts[0]},
+	var script := MarkedScript.of("table").compose([{"kind": "shuffle", "card": 0, "text": texts[0]},
 		{"kind": "draw", "card": 1, "text": texts[1]},
 		{"kind": "draw", "card": 2, "text": texts[2]}, {"kind": "spread", "card": 0, "text": texts[3]}])
-	var p := CardReading.parse(script)
+	var p := MarkedScript.of("table").parse(script)
 	var who: Array = []
 	var star := ""
 	for q: Variant in Manuscript.passages(String(p["speakable"])):

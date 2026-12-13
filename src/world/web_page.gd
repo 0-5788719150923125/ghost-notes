@@ -1193,33 +1193,11 @@ func _filler(salt: String) -> void:
 
 # --- drawing ----------------------------------------------------------------------------
 
-## The words of a page lit as a voice reads them ([method ScreenBrowsing.lit]): when each was said ([member times], `{word:
-## Vector2(from, to)}`), the word being said ([member cur]) and how far through it ([member frac]), the clock ([member now]),
-## where each word's letters begin in the text ([member char0]) and the hue the first letter takes ([member hue0]).
-class Lit:
-	var times := {}
-	var cur := -1
-	var frac := 0.0
-	var now := 0.0
-	var char0 := PackedInt32Array()
-	var hue0 := 0.0
-
-	## How lit the letter standing [param at] of the way through word [param wi] (one of [member times]) is, 0 to 1: cooling since
-	## the voice passed it ([method BookKit.trail]); in the word being said, only as far as it has come.
-	func letter(wi: int, at: float) -> float:
-		return BookKit.trail(at, times[wi], now) if wi != cur or at <= frac else 0.0
-
-	## Whether it lights what [param o] does.
-	func same(o: Lit) -> bool:
-		return o != null and times == o.times and cur == o.cur and frac == o.frac and now == o.now and char0 == o.char0 \
-			and hue0 == o.hue0
-
-
 ## Draw the page onto [param ci] with its top at [param top] - [param scroll], keeping to the
 ## band [param clip_y0]..[param clip_y1]. [param lit] is the reading's highlight, null for none; [param sent] the replies
 ## sent from it (`{text, at}`), [param sound] whether a live page's sound is on.
 func draw(ci: CanvasItem, top: float, scroll: float, clip_y0: float, clip_y1: float,
-		lit: Lit, now: float, textures: Callable, sent: Array = [], sound := false) -> void:
+		lit: LitWords, now: float, textures: Callable, sent: Array = [], sound := false) -> void:
 	ci.draw_rect(Rect2(0.0, clip_y0, width, clip_y1 - clip_y0), bg)
 	var dy := top - scroll
 	for it: Variant in items:
@@ -1327,7 +1305,7 @@ func draw(ci: CanvasItem, top: float, scroll: float, clip_y0: float, clip_y1: fl
 						width * (0.3 - j * 0.06), 8.0, ink.lerp(bg, 0.7), _h("foot%d" % j))
 
 
-func _draw_word(ci: CanvasItem, d: Dictionary, dy: float, hl: Lit) -> void:
+func _draw_word(ci: CanvasItem, d: Dictionary, dy: float, hl: LitWords) -> void:
 	var wi := int(d["wi"])
 	var fs := int(d["fs"])
 	var f := _face(serif, int(d["lvl"])) if not d.has("logo") else face(false, 2)
@@ -1346,55 +1324,17 @@ func _draw_word(ci: CanvasItem, d: Dictionary, dy: float, hl: Lit) -> void:
 	# to the pixel grid differently and the letters would jump as the color reached them. The color is
 	# the book's: each letter its own hue by its place in the text, lit as the voice reaches it and
 	# cooling back to ink behind it.
-	var lit := hl != null and hl.times.has(wi)
-	var now := hl.now if lit else 0.0
-	var c0 := 0
-	if lit:
-		c0 = hl.char0[wi] if wi < hl.char0.size() else 0
+	var lit := hl != null and hl.lights(wi)
 	var n := text.length()
-	for gl: Variant in glyphs(f, text, fs):
-		var k := int(gl["start"])
+	for gl in GlyphRun.of(f, text, fs):
 		var gc := col
 		if lit:
-			var at := (float(k) + 0.5) / float(maxi(n, 1))
-			var g := hl.letter(wi, at)
+			var g := hl.letter(wi, gl.start, n)
 			if g > 0.01:
-				var ci_i := c0 + k
-				var hue := fposmod(hl.hue0 + float(ci_i) * BookKit.HUE_STEP, 1.0)
-				var sw := 0.5 + 0.35 * sin(float(ci_i) * 0.21 - now * 0.9) \
-					+ 0.15 * sin(float(ci_i) * 0.36 + now * 0.45)
-				var sat := lerpf(0.45, 0.9, clampf(sw, 0.0, 1.0))
-				gc = col.lerp(Color.from_hsv(hue, sat, 0.55), g)
-		_ts.font_draw_glyph(gl["rid"], ci.get_canvas_item(), fs, p + (gl["pos"] as Vector2), int(gl["index"]), gc)
+				gc = col.lerp(hl.color(wi, gl.start, 0.55), g)
+		gl.draw(ci, fs, p, gc)
 	if bool(d["link"]):
 		ci.draw_line(p + Vector2(0.0, fs * 0.16), p + Vector2(float(d.get("ul", d["w"])), fs * 0.16), Color(col, 0.6), 2.0)
-
-
-## A word's shaped glyphs, `[{index, rid, pos, start}]` - the book's [method BookPagePart._glyphs],
-## cached the same way.
-static var _glyph_cache := {}
-static var _ts: TextServer = TextServerManager.get_primary_interface()
-
-static func glyphs(font: Font, text: String, fs: int) -> Array:
-	var key := "%d|%d|%s" % [font.get_instance_id(), fs, text]
-	if _glyph_cache.has(key):
-		return _glyph_cache[key]
-	var line := TextLine.new()
-	line.add_string(text, font, fs)
-	var out: Array = []
-	var x := 0.0
-	for g in _ts.shaped_text_get_glyphs(line.get_rid()):
-		var gd: Dictionary = g
-		for _r in maxi(1, int(gd.get("repeat", 1))):
-			var off: Vector2 = gd.get("offset", Vector2.ZERO)
-			if int(gd.get("index", 0)) != 0 or not gd.has("font_rid"):
-				out.append({"index": int(gd.get("index", 0)), "rid": gd.get("font_rid", RID()),
-					"pos": Vector2(x, 0.0) + off, "start": int(gd.get("start", 0))})
-			x += float(gd.get("advance", 0.0))
-	if _glyph_cache.size() > 20000:
-		_glyph_cache = {}
-	_glyph_cache[key] = out
-	return out
 
 
 func _draw_image(ci: CanvasItem, r: Rect2, d: Dictionary, textures: Callable) -> void:
@@ -1403,14 +1343,7 @@ func _draw_image(ci: CanvasItem, r: Rect2, d: Dictionary, textures: Callable) ->
 		# Not yet painted: soft blobs of color, the picture's placeholder as squiggles are the writing's
 		blobs(ci, r, int(d.get("seed", 0)))
 		return
-	var ts := Vector2(tex.get_size())
-	var want := r.size.x / r.size.y
-	var src := Rect2(Vector2.ZERO, ts)
-	if ts.x / ts.y > want:
-		src = Rect2((ts.x - ts.y * want) * 0.5, 0.0, ts.y * want, ts.y)
-	else:
-		src = Rect2(0.0, (ts.y - ts.x / want) * 0.5, ts.x, ts.x / want)
-	ci.draw_texture_rect_region(tex, r, src)
+	ci.draw_texture_rect_region(tex, r, PictureFit.cover(tex.get_size(), r.size))
 
 
 var _box: StyleBoxFlat

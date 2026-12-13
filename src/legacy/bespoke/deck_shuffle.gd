@@ -44,7 +44,7 @@ var laws := {}
 ## The fan-out calmed ([constant CALM_HZ]); a test's control turns it off.
 var wash_calm := true
 
-const CLOTH := CardPositions.CLOTH
+const CLOTH := Vector2(1.2, 0.72)
 ## How a reader shuffles: in runs - several riffles, a string of cuts, a few overhand passes, one at a
 ## tempo - and then nothing for a while, the deck squared under their hands while they talk. A run per
 ## kind: how likely it is chosen, how many moves, each move's length and the gap inside the run. The
@@ -193,7 +193,7 @@ var _rests_base := Vector3.INF           # ...where it stood when they were take
 # --- the shuffle ------------------------------------------------------------------------------
 
 ## Deck slot [param i] at [param u] seconds into the shuffle, posed about where the deck is
-## ([member CardsPart._cur_base]). The shuffle is a chain of runs (see [constant RUNS], [method move_at]).
+## ([member DealtPile.base]). The shuffle is a chain of runs (see [constant RUNS], [method move_at]).
 ##
 ## The deck's meshes are interchangeable: every move ends with slot i's mesh in some other slot j, and
 ## the next move starts it in slot i again. They are identical cards, and a slot's small offset belongs
@@ -201,7 +201,7 @@ var _rests_base := Vector3.INF           # ...where it stood when they were take
 func shuffle_xf(i: int, u: float) -> Transform3D:
 	var m := move_at(u)
 	if m.is_empty():
-		return format._rest_xf(i)
+		return format.dealt.pile.rest(i)
 	return _move_xf(i, u - float(m["t0"]), m)
 
 
@@ -215,7 +215,7 @@ func _move_xf(i: int, v: float, m: Dictionary) -> Transform3D:
 			if laws.has("wash"):
 				return GroupLaws.pose(_tracks(m), i, v, _rests())
 			return wash(i, v, m)
-	return format._rest_xf(i)
+	return format.dealt.pile.rest(i)
 
 
 ## The move the first card cuts off: the riffle, overhand or cut still under way when the shuffle that
@@ -229,13 +229,13 @@ func cut_off(ts: float, te: float) -> Dictionary:
 
 
 ## A move cut off by the first card is finished, not undone: deck slot [param i] at [param t], from the
-## shuffle's end [param te] for [constant CardsPart.SQUARE] seconds, goes on through the rest of move
+## shuffle's end [param te] for [method CardsPart.finds] seconds, goes on through the rest of move
 ## [param m] along the move's own path, played that much faster, to the slot the move was taking its card
 ## to. Eased straight back to where it began instead, a card the move had carried down into the deck
 ## would rise back up through the cards above it to the top.
 func finish_xf(i: int, t: float, ts: float, te: float, m: Dictionary) -> Transform3D:
 	var dur := float(m["dur"])
-	var v := lerpf(te - ts - float(m["t0"]), dur, smoothstep(0.0, 1.0, clampf((t - te) / CardsPart.SQUARE, 0.0, 1.0)))
+	var v := lerpf(te - ts - float(m["t0"]), dur, smoothstep(0.0, 1.0, clampf((t - te) / format.finds(), 0.0, 1.0)))
 	return _move_xf(i, minf(v, dur), m)
 
 
@@ -342,7 +342,7 @@ func _move_index_at(u: float) -> int:
 ## round, seeded - and the one card that is on top when the shuffle ends chosen back to its start, so
 ## its way is the way the next card drawn comes up (for the jumper's wash, once it is gathered, with the
 ## jumper's card gone from it).
-func _deck_flip0(te: float, ts: float, tm: Dictionary, wj: Dictionary) -> PackedByteArray:
+func _deck_flip0(te: float, ts: float, wj: Dictionary) -> PackedByteArray:
 	var key := "%s|%s|%s|%s" % [te, ts, wj.get("end", ""), _chain_key()]
 	if key == _flip_key and is_same(_flip_moves, moves) and _flip0.size() == format._plan.deck_n:
 		return _flip0
@@ -357,7 +357,7 @@ func _deck_flip0(te: float, ts: float, tm: Dictionary, wj: Dictionary) -> Packed
 		var idx := _move_index_at(at)
 		var st := _chain_at(idx)
 		var slot := format._plan.deck_n - 1
-		var want := format._top_deck_reversed(te - 0.001, tm)
+		var want := format.dealt.next_upside(te - 0.001)
 		var turned := 0
 		if not wj.is_empty():
 			# the jumper's wash: the pile's top is the last card the wash lays, once it is down
@@ -365,7 +365,7 @@ func _deck_flip0(te: float, ts: float, tm: Dictionary, wj: Dictionary) -> Packed
 			if not order.is_empty():
 				slot = int(order[order.size() - 1])
 				turned = (wj["plan"] as Dictionary)["turned"][slot]
-			want = format._top_deck_reversed(float(wj["end"]), tm)
+			want = format.dealt.next_upside(float(wj["end"]))
 		elif not cut_off(ts, te).is_empty():
 			# a move the first card cuts off is finished ([method finish_xf]): the top is the card
 			# it brings there
@@ -387,10 +387,10 @@ func _deck_flip0(te: float, ts: float, tm: Dictionary, wj: Dictionary) -> Packed
 ## handed over, so the card is not seen to turn back ([method wash]'s cards turned half way round are
 ## squared a quarter turn at most, the rest of the turn is here). Past the end of the shuffle only the
 ## top slot's turn is the table's own ([method CardsPart._pose]).
-func deck_turns(t: float, ts: float, te: float, tm: Dictionary, wj: Dictionary, jump_s: float) -> PackedFloat32Array:
+func deck_turns(t: float, ts: float, te: float, wj: Dictionary, jump_s: float) -> PackedFloat32Array:
 	var out := PackedFloat32Array()
 	out.resize(format._plan.deck_n)
-	var f0 := _deck_flip0(te, ts, tm, wj)
+	var f0 := _deck_flip0(te, ts, wj)
 	# the deck from the shuffle's end on is the deck as the last move left it
 	var at := minf(t - ts, te - ts - 0.001)
 	var idx := _move_index_at(at)
@@ -413,7 +413,7 @@ func deck_turns(t: float, ts: float, te: float, tm: Dictionary, wj: Dictionary, 
 		return out
 	# A move the first card cuts off, once it is finished ([method finish_xf]): each slot holds the card
 	# the move brought to it, the way that card lay
-	if wj.is_empty() and jump_s == 0.0 and t >= te + CardsPart.SQUARE and not cut_off(ts, te).is_empty():
+	if wj.is_empty() and jump_s == 0.0 and t >= te + format.finds() and not cut_off(ts, te).is_empty():
 		var after := _chain_at(idx + 1)
 		for slot in format._plan.deck_n:
 			out[slot] = PI * float(f0[(after["src"] as PackedInt32Array)[slot]] ^ (after["turn"] as PackedByteArray)[slot])
@@ -421,7 +421,7 @@ func deck_turns(t: float, ts: float, te: float, tm: Dictionary, wj: Dictionary, 
 	# the weight of the hand-over: the shuffle's pose settles into the rest over this
 	var w := 0.0
 	if wj.is_empty() and t > te and te < INF:
-		w = smoothstep(0.0, 1.0, clampf((t - te) / (CardsPart.SQUARE if jump_s == 0.0 else jump_s * 0.35), 0.0, 1.0))
+		w = smoothstep(0.0, 1.0, clampf((t - te) / (format.finds() if jump_s == 0.0 else jump_s * 0.35), 0.0, 1.0))
 	for i in format._plan.deck_n:
 		out[i] = PI * (float(f0[src[i]] ^ turn[i]) + float(turned[i]) * w)
 	return out
@@ -448,7 +448,7 @@ func plan_moves(seed_value: int) -> void:
 			elif String(m["kind"]) in ["riffle", "overhand", "cut"]:
 				_tracks(m)
 		if String(format._plan.first_shown().get("kind", "")) == "jumper":
-			_tracks(_riffle_move(hash([format._plan.seed_value, "jumper-riffle"]), CardsPart.JUMP_RIFFLE))
+			_tracks(_riffle_move(hash([format._plan.seed_value, "jumper-riffle"]), format.mixed_secs()))
 
 
 ## The room, from the schedule the table poses: the shuffle runs from [param ts] to the first card at
@@ -546,11 +546,11 @@ func _riffle_move(seed: int, dur: float) -> Dictionary:
 
 ## The deck's slots at rest, where it stands now: the rests a law's move blends between ([GroupLaws.pose]).
 func _rests() -> Array[Transform3D]:
-	if _rests_base != format._cur_base or _rests_at.size() != format._plan.deck_n:
-		_rests_base = format._cur_base
+	if _rests_base != format.dealt.pile.base or _rests_at.size() != format._plan.deck_n:
+		_rests_base = format.dealt.pile.base
 		_rests_at.clear()
 		for slot in format._plan.deck_n:
-			_rests_at.append(format._rest_xf(slot))
+			_rests_at.append(format.dealt.pile.rest(slot))
 	return _rests_at
 
 
@@ -593,7 +593,7 @@ func _room() -> Vector2:
 func wash(i: int, v: float, m: Dictionary) -> Transform3D:
 	var plan := _wash_fit(m)
 	if plan.is_empty():
-		return format._rest_xf(i)
+		return format.dealt.pile.rest(i)
 	var fl := _flight_of(plan, i, v)
 	if not fl.is_empty():
 		return _flight_xf(plan, fl, v)
@@ -605,7 +605,7 @@ func wash(i: int, v: float, m: Dictionary) -> Transform3D:
 	# the jumper, down: over about its long side, face up on what it lies on
 	if int(plan.get("jumper", -1)) == i and v >= float((plan["jumper_flight"] as Dictionary)["t1"]):
 		b = b * Basis(Vector3(0.0, 0.0, 1.0), PI)
-	return Transform3D(b * Basis.from_scale(Vector3(1.0, th / CardsPart.DECK_T, 1.0)), format._cur_base
+	return Transform3D(b * Basis.from_scale(Vector3(1.0, th / CardsPart.DECK_T, 1.0)), format.dealt.pile.base
 		+ Vector3(q.x, r.x + rise, q.z))
 
 
@@ -665,7 +665,7 @@ func _flight_xf(plan: Dictionary, f: Dictionary, v: float) -> Transform3D:
 	# Clear of what it passes over: turning about its middle, an edge would dip into the cloth or a card,
 	# so it rides up over that edge, as a card does
 	xf.origin.y += _flight_clear(plan, i, v, xf)
-	xf.origin += format._cur_base
+	xf.origin += format.dealt.pile.base
 	return xf
 
 
@@ -1116,7 +1116,7 @@ func _whole(m: Dictionary) -> Dictionary:
 ## A jumper out of a wash: when the first card is a jumper ([member jump_room] into the shuffle, its
 ## action at [member jump_scale]) and wash [param m] is mixing as it comes, the wash planned on through
 ## it - mixing until the jumper is thrown [constant JUMP_EJECT] into its action, still while it lies
-## there, gathered once it is up ([constant CardsPart.JUMP_RISE]). Empty for any other wash, one only
+## there, gathered once it is up (`flown.up` of [Dealt]). Empty for any other wash, one only
 ## just spread ([constant JUMP_MIX]) or already gathering, or one with no card it could throw.
 func _jumper_plan(m: Dictionary) -> Dictionary:
 	if jump_room < 0.0 or String(m.get("kind", "")) != "wash":
@@ -1130,9 +1130,9 @@ func _jumper_plan(m: Dictionary) -> Dictionary:
 	var key := "%.3f|%.3f" % [into, s]
 	if String(m.get("jump_key", "")) != key:
 		m["jump_key"] = key
-		var pick := into + CardsPart.JUMP_RISE * s
+		var pick := into + float(format.dealt.row["flown"]["up"]) * s
 		var plan := _wash_plan(int(m["seed"]), pick + JUMP_GATHER + 0.6, _whole(m),
-			{"at": at, "pick": pick, "reversed": format._upside(0)})
+			{"at": at, "pick": pick, "reversed": format.dealt.things[0].upside()})
 		m["jump"] = plan if int(plan["jumper"]) >= 0 else {}
 	return m["jump"]
 

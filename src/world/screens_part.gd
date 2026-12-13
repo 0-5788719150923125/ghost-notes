@@ -11,7 +11,18 @@ class_name ScreensPart
 ## Test: tests/legacy/bespoke/dispatch_check.gd (the Dispatch desk's screens).
 
 const FIELDS := {
+	"snow": {"label": "Snow", "type": "map", "fields": MakeDress.TOLD, "default": {},
+		"blurb": "How much snow shows over a picture on the feed, read of what a note keeps (none: a little)."},
 }
+
+var _snow := 0.12
+
+
+## What a note keeps of the set's things handed on ([LaidTopPart]): how snowy the feed is.
+func took_makes(makes: Dictionary) -> void:
+	var row: Dictionary = setting("snow")
+	if not row.is_empty():
+		_snow = float(MakeDress.told(row, makes))
 
 
 ## What screen [param key] shows at [param t]: `{shown, since}` - `shown` a picture's key (`clip:KEY` for a moving one), `live`,
@@ -102,7 +113,7 @@ static func _tell(pic: Dictionary, told: PackedStringArray, mark: String, warnin
 		else:
 			warnings.append("%s, %s): a picture on a screen is told %s, or nothing" % [mark, w, ScriptWalk.UNWATCHED])
 	return pic
-## The screens a picture may be pinned to, each a thing on the desk ([DispatchSet]); a film plays on them or on the terminal.
+## The screens a picture may be pinned to, each a thing on the desk ([LaidTop]); a film plays on them or on the terminal.
 const SCREENS := ["feed", "satellite", "tv"]
 
 
@@ -185,7 +196,7 @@ func glass_of(key: String) -> ShaderMaterial:
 
 ## The screens at [param t]: each the film playing on it (a film's `show_on`), else the last picture pinned to it (the format's
 ## `picture`, a clip's frame ([method clip_frame]), or the world live, its `live_view`), or dark after an `off`; the feed snowy
-## with nothing on it (as snowy as the format's `feed_static`); each glass lit by the grid. Hands back how brightly each picture
+## with nothing on it (as its `snow` says); each glass lit by the grid. Hands back how brightly each picture
 ## lights the world (`{key: {glow}}`).
 func pose(t: float) -> Dictionary:
 	var out := {}
@@ -236,7 +247,7 @@ func pose(t: float) -> Dictionary:
 			out[key] = {"glow": 0.32 + 0.03 * sin(t * 17.0) * sin(t * 5.3)}
 			continue
 		if key == "feed":
-			m.set_shader_parameter("snow", float(format.asked("feed_static", [], 0.12)))
+			m.set_shader_parameter("snow", _snow)
 			m.set_shader_parameter("brightness", 1.4)
 			m.set_shader_parameter("frame", floor(t * 24.0))
 		m.set_shader_parameter("has_face", tex != null)
@@ -258,6 +269,12 @@ var _clips_seen: Variant = null
 func take_clips(clips: Dictionary) -> void:
 	_clips = clips
 	_clip_tex = {}
+
+
+## What the document gives beside the words ([ScriptPart]): each clip's frames (`clips`).
+func given(told: Dictionary, again: bool) -> void:
+	if not again:
+		take_clips(told["clips"] if told.get("clips") is Dictionary else {})
 
 
 ## Clip [param key]'s frame [param secs] into it, looping ([method Illustrations.clip_frame]); null until it is imported.

@@ -30,9 +30,9 @@ const HESITATION := "<!--\\s*hesitation\\s*(?::\\s*([0-9]*\\.?[0-9]+)\\s*(?:s|se
 ## A sketch is the same marker with `sketch` for `image`: a drawing made on the page (black ink on white,
 ## generated without the book's style or references, drawn with the white taken out so it lies on the paper).
 ## A sketch's pin may instead be a time, `(10s)`: how long a letter takes to draw it at the most ([method
-## LetterScript.drawn_in_of]); a page leaves it be, and on an image it is no pin.
+## WrittenScript.drawn_in_of]); a page leaves it be, and on an image it is no pin.
 ## A pop-up is the same marker with `popup`: a picture painted on a flat ground and cut out of it, which a pop-up
-## book stands up off its spread ([PopupPart]) and any other page prints as a picture.
+## book stands up off its spread ([SpreadLayersPart]) and any other page prints as a picture.
 ## A spread is the same marker with `spread`: a brief for a pop-up book's spread - what it shows, never painted itself - which
 ## its paper engineer makes in layers of its own ([PopupEngineer]); any other page prints it as a picture.
 ## Group 1 is which kind, 2 the pin, 3 the description.
@@ -511,7 +511,7 @@ static func _place_images(blocks_out: Array) -> void:
 		var pin := String(b.get("pin", ""))
 		if not pin.is_empty() and "0123456789.".contains(pin[0]):
 			pin = ""                         # a time is a sketch's, never an image's pin
-			#A picture over the whole screen, for a format that shows one so (a letter's, LetterScript)
+			#A picture over the whole screen, for a format that shows one so (WrittenScript)
 		if pin == "screen":
 			b["placement"] = "screen"
 			b.erase("pin")

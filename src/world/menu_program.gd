@@ -110,6 +110,31 @@ const SCHEMA := {"type": "record", "fields": {
 		"blurb": "The item chosen is looked at this long before Enter (s)."},
 	"voice_after": {"type": "number", "min": 0.0, "max": 60.0, "required": true,
 		"blurb": "The voice comes back this long after a block's last step (s)."},
+	"sleep": {"type": "number", "min": 0.0, "max": 60.0, "required": true,
+		"blurb": "The voice waits this long as the screen goes to sleep (s)..."},
+	"sleep_after": {"type": "number", "min": 0.0, "max": 60.0, "required": true,
+		"blurb": "...which is dark this far into it (s)."},
+	"bell": {"type": "number", "min": 0.0, "max": 60.0, "required": true, "blurb": "The voice waits this long for its bell (s)."},
+	"decide": {"type": "number", "min": 0.0, "max": 60.0, "required": true,
+		"blurb": "A `strike` with no number is thought over this long (s)..."},
+	"decide_most": {"type": "number", "min": 0.0, "max": 60.0, "required": true,
+		"blurb": "...and one with a number, at most this (s)."},
+	"strike_most": {"type": "number", "min": 0.0, "max": 60.0, "required": true,
+		"blurb": "A line struck is backspaced in this at most (s)."},
+	"blink": {"type": "number", "min": 0.01, "max": 60.0, "required": true,
+		"blurb": "The cursor is on this long, and off as long (s)."},
+	"glass": {"type": "record", "required": true, "blurb": "How its rows are set on its glass.", "fields": {
+		"face": {"type": "ref", "to": "faces", "required": true,
+			"blurb": "The face that draws it: it takes these numbers, `ink` and `dark`, and what is up."},
+		"font": {"type": "key", "default": "typed", "blurb": "Its type ([Fonts]): every letter as wide as the next."},
+		"type": {"type": "number", "min": 4.0, "max": 400.0, "required": true, "blurb": "Its type's size (px)..."},
+		"line": {"type": "number", "min": 4.0, "max": 800.0, "required": true, "blurb": "...a row's height (px)."},
+		"left": {"type": "number", "min": 0.0, "max": 8192.0, "required": true, "blurb": "Where its first column is (px)..."},
+		"top": {"type": "number", "min": 0.0, "max": 8192.0, "required": true, "blurb": "...and its first row's foot (px)."},
+		"crash": {"type": "count", "min": 1, "max": 20, "default": 2,
+			"blurb": "A crash's words are this many times the type's size."}}},
+	"heard": {"type": "map", "of": {"type": "map"}, "default": {},
+		"blurb": "What it is heard doing, a sound of the format's plan each, `{what: ...}` or `{kind: ...}`: `wake`, `sleep`, `key`, `space`, `enter`, `alert`, `bell`. One it does not name is silent."},
 	"crash_hold": {"type": "number", "min": 0.0, "max": 60.0, "required": true,
 		"blurb": "A crash is seen this long before what comes after it (s)."}}}
 
@@ -154,10 +179,42 @@ var select_each := 0.0
 var select_hold := 0.0
 var voice_after := 0.0
 var crash_hold := 0.0
+var sleep := 0.0
+var sleep_after := 0.0
+var bell := 0.0
+var decide := 0.0
+var decide_most := 0.0
+var strike_most := 0.0
+var blink := 0.5
+var glass: Setting
+var heard := {}
 var _grid := {}
 
 static var _made := {}
 static var _guard := Mutex.new()
+
+
+## How its rows are set on its glass (its row's `glass`), and the glass's picture size (px).
+class Setting extends RefCounted:
+	var face := ""
+	var font := ""
+	var type := 1
+	var line := 1.0
+	var left := 0.0
+	var top := 0.0
+	var crash := 1
+	var size := Vector2.ONE
+
+	func _init(row: Dictionary) -> void:
+		face = String(row["face"])
+		font = String(row["font"])
+		type = int(row["type"])
+		line = float(row["line"])
+		left = float(row["left"])
+		top = float(row["top"])
+		crash = int(row["crash"])
+		var s: Array = (Data.read("faces", face) as Dictionary)["size"]
+		size = Vector2(float(s[0]), float(s[1]))
 
 
 ## The program of row [param of_row], on [param on_grid] where one is given, its row's grid where none is.
@@ -194,6 +251,15 @@ func _init(of_row: Dictionary, on_grid := {}) -> void:
 	select_hold = float(row["select_hold"])
 	voice_after = float(row["voice_after"])
 	crash_hold = float(row["crash_hold"])
+	sleep = float(row["sleep"])
+	sleep_after = float(row["sleep_after"])
+	bell = float(row["bell"])
+	decide = float(row["decide"])
+	decide_most = float(row["decide_most"])
+	strike_most = float(row["strike_most"])
+	blink = float(row["blink"])
+	glass = Setting.new(row["glass"])
+	heard = row["heard"]
 
 
 ## Program [param named] (data/programs/), read once.
@@ -210,6 +276,19 @@ static func of(named: String) -> MenuProgram:
 ## [param pattern] compiled once ([method Manuscript._rx], safe from a worker).
 static func _rx(pattern: String) -> RegEx:
 	return Manuscript._rx(pattern)
+
+
+## The sound of [param doing] (a key of its `heard`) at show time [param t] from [param at], as a format's plan has one; {} where
+## it is silent.
+func sound(doing: String, t: float, at: Vector3) -> Dictionary:
+	var row: Dictionary = heard.get(doing, {})
+	return {} if row.is_empty() else {"t": t, "at": at}.merged(row)
+
+
+## How long a `strike` marked [param arg] is thought over: its number (seconds), else its row's.
+func decided(arg: String) -> float:
+	var a := arg.strip_edges()
+	return clampf(float(a), 0.0, decide_most) if a.is_valid_float() else decide
 
 
 ## Its glass's grid (a [TextGrid] row).

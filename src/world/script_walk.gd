@@ -31,7 +31,7 @@ const BLOCKS := {"speaker": "on_speaker", "heard": "on_heard", "voice": "on_voic
 
 
 var body := ""
-var block := {}  # the note's own block for its format (a `desk:`), as the format read it
+var block := {}  # the note's own block for its format (a `desk:`, [method block_of])
 var films := {}  # the films a `play` may name: `{what: {secs, ready, why}}`
 var sounds := {}  # the sounds made from their marks' words: `{key: {secs, tail}}`
 var spoken: PackedStringArray = PackedStringArray()
@@ -50,7 +50,8 @@ var gap: Array = []  # this silence's rests in order: [seconds, action index or 
 var part_settings := {}  # each part's settings as its definition tells them, by its key: what a mark its settings name reads
 var pending: PackedStringArray = PackedStringArray()  # voice marks and rests waiting for the next words
 var open_image: int = -1  # the picture over the whole screen still up (an index into spans)
-var reply_to: String = ""  # where the room's next words are typed (a phone's label, or a part's key)
+var reply_to: String = ""  # where the room's next words are typed (a phone's label, or one of `answers`)
+var answers := {}  # what else a `reply` may name -> asked by its part why it cannot be answered now ("" where it can)
 var told: String = ""  # what this turn is heard through, said outright (`heard:`)
 var all: Array = []  # the note's blocks, in order
 var dark := false  # in the black (before a fade up, or between two fades): what is marked happens at once
@@ -63,11 +64,9 @@ var _marks := {}  # a mark's verb -> [its script, its handler]
 var _scripts: Array = []  # each part's script, in the definition's order
 
 
-## The walk of [param body_text] as format [param format_key]'s definition has it: its parts' blocks and marks, then
-## [param own_script]'s (the format's own, its `MARKS`). [param films_found] and [param sounds_made]: what a `play` and a `sound:`
-## mark may name.
-func _init(body_text: String, films_found: Dictionary, sounds_made: Dictionary, format_key: String,
-	own_script: Script = null) -> void:
+## The walk of [param body_text] as format [param format_key]'s definition has it: its parts' blocks and marks. [param
+## films_found] and [param sounds_made]: what a `play` and a `sound:` mark may name.
+func _init(body_text: String, films_found: Dictionary, sounds_made: Dictionary, format_key: String) -> void:
 	body = body_text
 	films = films_found
 	sounds = sounds_made
@@ -79,8 +78,6 @@ func _init(body_text: String, films_found: Dictionary, sounds_made: Dictionary, 
 		if not path.is_empty():
 			part_settings[key] = entry.get("settings", {}) if entry.get("settings") is Dictionary else {}
 			_take(load(path), key)
-	if own_script != null:
-		_take(own_script, "")
 
 
 func _take(script: Script, key: String) -> void:
@@ -110,17 +107,15 @@ static func pinned(said: String) -> Dictionary:
 	return {"where": String(parts[0]).strip_edges() if not parts.is_empty() else "", "told": told}
 
 
-## Script [param body] read and walked for format [param format_key] ([param own_script] its own marks, [param own_block] the
-## note's own block for it): `{speakable, spoken, actions, spans, room, warnings, dark, heard}` and what each part says of it (its
-## `read_out(walk)`). Each part sets out before the walk (its `walk_begin(walk)`) and has its say once every block is walked (its
-## `walked(walk)`: what is left open, what is wrong); then what still plays holds the voice, the voice's last marks are written
-## and each act's silence measured ([method silences]). Pure.
-static func read(body_text: String, films_found: Dictionary, sounds_made: Dictionary, format_key: String,
-	own_script: Script = null,
-		own_block := {}) -> Dictionary:
-	var c := ScriptWalk.new(body_text, films_found, sounds_made, format_key, own_script)
-	c.block = own_block
-	c.all = ScriptGrammar.blocks(body_text, ScriptGrammar.grammar(format_key, own_script))
+## Script [param body] read and walked for format [param format_key]: `{speakable, spoken, actions, spans, room, warnings, dark,
+## heard, wants}` ([method wants_of]) and what each part says of it (its `read_out(walk)`). Each part sets out before the walk
+## (its `walk_begin(walk)`) and has its say once every block is walked (its `walked(walk)`: what is left open, what is wrong);
+## then what still plays holds the voice, the voice's last marks are written and each act's silence measured ([method silences]).
+## Pure.
+static func read(body_text: String, films_found: Dictionary, sounds_made: Dictionary, format_key: String) -> Dictionary:
+	var c := ScriptWalk.new(body_text, films_found, sounds_made, format_key)
+	c.block = block_of(body_text, format_key)
+	c.all = ScriptGrammar.blocks(body_text, ScriptGrammar.grammar(format_key))
 	c.dark = bool(c.asked("opens_dark", [c.all], false))
 	c.each("walk_begin", [c])
 	if not c.dark:
@@ -144,6 +139,7 @@ static func read(body_text: String, films_found: Dictionary, sounds_made: Dictio
 	for sc: Variant in c._scripts:
 		if ScriptGrammar.answers(sc, "read_out"):
 			out.merge((sc as Script).call("read_out", c), true)
+	out["wants"] = wants_of(format_key, out, body_text)
 	return out
 
 
@@ -172,13 +168,48 @@ func silences() -> void:
 		(sp as Dictionary).erase("in_gap")
 
 
-## What every part of grammar [param g] answers to [param what] with [param args] (each a static returning a Dictionary), merged:
-## what a script asks of its world (`wants`: what the set builds only for it; `works`: the spare things it works).
-static func gather(g: Dictionary, what: String, args: Array) -> Dictionary:
+## The note's own block that the parts of format [param format_key] read (`block` of its `script` part), as written in [param
+## body_text]'s frontmatter ({} for none).
+static func block_of(body_text: String, format_key: String) -> Dictionary:
+	var named := String(Format.part_settings(format_key, "script").get("block", ""))
+	return FrontMatter.read_block(body_text, named).get("data", {}) if not named.is_empty() else {}
+
+
+## What a script in format [param format_key] is read by, gathered here once, on the app's thread: then a worker walking one only
+## ever reads it.
+static func warm(format_key: String) -> void:
+	if not _warmed.has(format_key):
+		read("", {}, {}, format_key)
+		_warmed[format_key] = true
+
+
+static var _warmed := {}
+
+
+## What the script walked as [param parsed] (read from [param body_text]) has the set of format [param format_key] build only for
+## it, by the role it plays: each part's `wants(settings, parsed, block)` (a clock where one is set, a tablet where one is taken
+## up).
+static func wants_of(format_key: String, parsed: Dictionary, body_text: String) -> Dictionary:
+	return _gather(format_key, "wants", [parsed, block_of(body_text, format_key)])
+
+
+## The spare things the script walked as [param parsed] works, which cannot be taken off: each part's `works(settings, parsed)` (a
+## switch, where it is thrown).
+static func works_of(format_key: String, parsed: Dictionary) -> Dictionary:
+	return _gather(format_key, "works", [parsed])
+
+
+## What every part of format [param format_key] answers to [param what] (a static returning a Dictionary), handed what its
+## definition tells it then [param args], merged.
+static func _gather(format_key: String, what: String, args: Array) -> Dictionary:
 	var out := {}
-	for sc: Variant in g["scripts"]:
-		if ScriptGrammar.answers(sc, what):
-			out.merge((sc as Script).callv(what, args), true)
+	for p: Variant in (Format.REGISTRY.get(format_key, {}) as Dictionary).get("parts", []):
+		var entry: Dictionary = p if p is Dictionary else {}
+		var path := FormatPart.script_of(String(entry.get("part", "")))
+		if path.is_empty() or not ScriptGrammar.answers(load(path), what):
+			continue
+		var told: Dictionary = entry.get("settings", {}) if entry.get("settings") is Dictionary else {}
+		out.merge((load(path) as Script).callv(what, [told] + args), true)
 	return out
 
 
@@ -455,29 +486,4 @@ static func sentence_ends(parsed: Dictionary) -> PackedByteArray:
 			n += 1
 		if last >= 0:
 			out[last] = 1
-	return out
-
-
-## A steady voice's word times for [param parsed] (for a probe and a test): every spoken word [param word] seconds, a
-## sentence's rest after each paragraph, and the rests the script writes and its hesitations at their lengths - as
-## [method DeskScript.rehearsal] does for the desk, and as a live reading's words arrive: `{text, t0, t1}`.
-static func rehearsal(parsed: Dictionary, word := 0.32, pause := 0.35, lead := 1.0) -> Array:
-	var spoken: PackedStringArray = parsed["spoken"]
-	var token := rx("<!--\\s*action-hold\\s*:\\s*([0-9.]+)\\s*-->|<!--\\s*hesitation\\s*(?::\\s*([0-9.]+))?\\s*-->|<!--.*?-->|\\S+")
-	var out: Array = []
-	var t := lead
-	for chunk in String(parsed["speakable"]).split("\n\n"):
-		var any := false
-		for m in token.search_all(String(chunk)):
-			if not m.get_string(1).is_empty():
-				t += float(m.get_string(1))
-			elif m.get_string().contains("hesitation"):
-				t += float(m.get_string(2)) if not m.get_string(2).is_empty() else HESITATE
-			elif not m.get_string().begins_with("<!--") and not WordMatch.norm(m.get_string()).is_empty():
-				if out.size() < spoken.size():
-					out.append({"text": spoken[out.size()], "t0": t, "t1": t + word * 0.9, "sentence": 0})
-				t += word
-				any = true
-		if any:
-			t += pause
 	return out

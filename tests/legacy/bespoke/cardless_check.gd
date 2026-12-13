@@ -10,7 +10,7 @@ extends "res://tests/check_case.gd"
 ##   work passage of a card's: a beat's own passage waits for the one before it and its acts. The control: the
 ##   same plan staged from a deck has every card's steps.
 ## - its plan lands in beats: a plan of `beats` lands them as the spread's positions, staged from nowhere
-##   ([constant CardActions.SOURCES] `none`), with no deck, whatever else it says; a plan of cards that names
+##   ([Moves] sources `none`), with no deck, whatever else it says; a plan of cards that names
 ##   `none` is staged from a deck instead (the control), and a plan of neither is refused.
 ## - its script begins and works: `begin`, then `work K` before each beat's passage, then the spread and the
 ##   close - walked, it draws no card, comes from nowhere, and is chaptered at each beat.
@@ -135,10 +135,10 @@ func _script() -> bool:
 	for m: Dictionary in moves:
 		passages.append({"kind": m["kind"], "card": m.get("card", 0), "text": "Some words of %s, said at an easy pace."
 			% String(m["say"])})
-	var script := CardReading.compose(passages)
-	var parse := CardReading.parse(script)
-	_ok(String(parse["source"]) == "none" and int(parse["cards"]) == 0, "walked, it comes from nowhere and draws no card (%s, %d)"
-		% [String(parse["source"]), int(parse["cards"])])
+	var script := MarkedScript.of("table").compose(passages)
+	var parse := MarkedScript.of("table").parse(script)
+	_ok(String(parse["source"]) == "none" and int(parse["count"]) == 0, "walked, it comes from nowhere and draws no card (%s, %d)"
+		% [String(parse["source"]), int(parse["count"])])
 	var acted: Array = (parse["actions"] as Array).map(func(a: Dictionary) -> String: return String(a["kind"]))
 	_ok(acted == ["begin", "work", "work", "work", "spread"], "its marks: %s" % str(acted))
 	# chaptered at each beat: the words timed as a voice says them
@@ -147,18 +147,18 @@ func _script() -> bool:
 	for w: Variant in parse["spoken"]:
 		words.append({"text": String(w), "t0": t, "t1": t + 0.3})
 		t += 0.4
-	var chapters: Array = CardReading.chapters(script, words).map(func(c: Dictionary) -> String: return "%s %d" % [String(c["kind"]), int(c["card"])])
+	var chapters: Array = MarkedScript.of("table").chapters(script, words).map(func(c: Dictionary) -> String: return "%s %d" % [String(c["kind"]), int(c["card"])])
 	_ok(chapters == ["intro 0", "work 1", "work 2", "work 3", "spread 0"], "a chapter at each beat: %s" % str(chapters))
 	# the control: a reading of cards is not chaptered at its work
-	var carded := CardReading.compose([{"kind": "shuffle", "text": "Hello there everyone."},
+	var carded := MarkedScript.of("table").compose([{"kind": "shuffle", "text": "Hello there everyone."},
 		{"kind": "draw", "card": 1, "text": "One card here."},
 		{"kind": "work", "card": 1, "text": "Now we work it."}, {"kind": "spread", "text": "Goodbye now."}])
 	var cw: Array = []
 	t = 1.0
-	for w: Variant in CardReading.parse(carded)["spoken"]:
+	for w: Variant in MarkedScript.of("table").parse(carded)["spoken"]:
 		cw.append({"text": String(w), "t0": t, "t1": t + 0.3})
 		t += 0.4
-	_ok(not CardReading.chapters(carded, cw).any(func(c: Dictionary) -> bool: return String(c["kind"]) == "work"), "the control: a reading of cards has no chapter at its work")
+	_ok(not MarkedScript.of("table").chapters(carded, cw).any(func(c: Dictionary) -> bool: return String(c["kind"]) == "work"), "the control: a reading of cards has no chapter at its work")
 	return true
 
 

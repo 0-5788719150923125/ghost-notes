@@ -1,0 +1,6 @@
+{"label": "A kitchen counter", "blurb": "Its wood, and how thick it is: another number is another counter.", "salt": "counter",
+	"hands": ["mood", "from_lo", "from_hi"],
+	"gives": {
+		"top": {"shape": "rect", "size": [{"roll": [180.0, 240.0]}, {"roll": [90.0, 110.0]}], "thickness": {"roll": [3.0, 5.0]},
+			"edge": "eased", "material": "the counter",
+			"made": {"material": {"kind": "wood", "color": {"hex": {"hsv": [{"roll": [0.06, 0.1]}, 0.5, {"roll": [0.3, 0.6]}]}}}}}}}

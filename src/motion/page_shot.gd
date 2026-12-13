@@ -132,9 +132,9 @@ static func arc(at: float, start: float, end: float, rise: float, fall: float) -
 	return k if end == INF else minf(k, 1.0 - smoothstep(end - fall, end, at))
 
 
-## Where a desk's camera frames its page before it is a shot ([method DeskPart._framing], a letter's own beside it): how close
-## ([member k], 0 wide, 1 on the line), the page's point it frames ([member line], 60 px over where it aims), whether a page turns
-## ([member turn]) and how high on the pad the aim may go ([member top], a share of it).
+## What a camera over a page looks at before it is a shot ([method PageWatch.framing]): how close ([member k], 0 wide, 1 on the
+## line), the page's point it frames ([member line], over where it aims), whether a page turns ([member turn]) and how high on the
+## page the aim may go ([member top], a share of it).
 class Framing:
 	var k := 0.0
 	var line := Vector2.ZERO

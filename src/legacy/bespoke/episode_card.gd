@@ -549,7 +549,7 @@ func book(d: Dictionary, body: String) -> Dictionary:
 	d["title"] = String(_export_pin["title"]) if pinned else _show_title()
 	d["byline"] = String(_export_pin.get("byline", "")) if pinned else _byline_at(_episode)
 	d["table"] = _export_pin["doc"] if pinned else (_table_doc(_episode) if _episode != null else {})
-	# ...and the desk's rows, where it is shown at one ([EpisodeDeskPart]: its things and mood)
+	# ...and the desk's rows, where it is shown at one ([WrittenActsPart]: its things and mood)
 	var block: Variant = reading.block_now("format") if reading != null else {}
 	d["format"] = (block as Dictionary).duplicate(true) if block is Dictionary else {}
 	return d
@@ -568,29 +568,15 @@ func _table_doc(ep: TableEpisode) -> Dictionary:
 		doc["tune"] = _tune.duplicate(true)
 	if int(doc.get("deck_n", 0)) <= 0 and _text != null:
 		doc["deck_n"] = CardDeck.parse(_text.text).size()
-	# ...and what its table is heard with and lasts in its air, as Environment elements ([SetSurroundings]): a format that
-	# dresses its own room (the studio) reads them here, handed again whenever the table changes ([method _table_changed])
-	doc["elements"] = _table_elements(ep)
 	# ...and where its Props card moves its things, live and in a render alike ([method TablePart.moved_of])
 	doc["moved"] = SetPlaces.of_episode(ep.dir)
 	return doc
 
 
-## Episode [param ep]'s table as Environment elements ([method SetSurroundings.elements_of]), [] where it has none yet.
-func _table_elements(ep: TableEpisode) -> Array:
-	if ep == null or not ep.has("table"):
-		return []
-	var table: Variant = ep.read_json("table")
-	var plan: Variant = ep.read_json("plan")
-	var look: Variant = (plan as Dictionary).get("look", {}) if plan is Dictionary else {}
-	var palette: Array = TableLook.sanitize_look(look if look is Dictionary else {}).get("palette", [])
-	return TableLook.surroundings_of(table, ep.seed, palette) if table is Dictionary else []
-
-
 ## The open episode's table changed on the disk ([FileWatch]) or by a hand: its elements handed to the playing show.
 func _table_changed(_path := "") -> void:
 	if reading != null and is_instance_valid(reading) and _episode != null:
-		reading.publish_live("table", {"elements": _table_elements(_episode)}, true)
+		reading.publish_live("table", {"elements": _episode.elements()}, true)
 
 
 ## Thing [param name] of the open episode's table moved to [param place] ([constant SetPlaces.FACET]; {}: where the table
@@ -1376,10 +1362,10 @@ func made_steps() -> Array:
 				var entry: Dictionary = list[k]
 				var named := String(entry.get("name", "%s %d" % [word2, k + 1]))
 				if word2 == "pose":
-					named = "%s, %s" % [String(entry.get("who", "")), StickerPoses.label(String(entry.get("pose", "")))]
+					named = "%s, %s" % [String(entry.get("who", "")), CutoutWords.label(String(entry.get("pose", "")))]
 				elif word2 == "angle":
 					named = "%s, %s" \
-						% [String(entry.get("set", "")), Registry.label(StickerPoses.ANGLES, String(entry.get("angle", "")))]
+						% [String(entry.get("set", "")), Registry.label(CutoutWords.ANGLES, String(entry.get("angle", "")))]
 				_list(out, st, "image:%s:K" % word2, String(PICTURE_GROUPS.get(word2, "Pictures")), named)
 	# ...and each character's poses, from its bank ([PoseMaker])
 	var cast: Array = played.get("cast", [])

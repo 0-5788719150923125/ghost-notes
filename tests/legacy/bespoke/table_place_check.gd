@@ -100,7 +100,7 @@ func _run() -> void:
 	subs = preload("res://src/show/subtitles.gd").new()
 	add_child(subs)
 	format.format.bind_captions(subs)
-	_script = CardReading.compose([{"kind": "shuffle", "card": 0, "text": "Shuffle the deck."},
+	_script = MarkedScript.of("table").compose([{"kind": "shuffle", "card": 0, "text": "Shuffle the deck."},
 		{"kind": "draw", "card": 1, "text": "One."}, {"kind": "draw", "card": 2, "text": "Two."},
 		{"kind": "draw", "card": 3, "text": "Three."}, {"kind": "spread", "card": 0, "text": "Done."}])
 
@@ -286,7 +286,7 @@ func _sweep(cloth: String, candles: int, table := {}) -> Dictionary:
 			if int(t["lit"]) == 0:
 				continue
 			var p: Vector3 = (t["node"] as Node3D).position
-			var aim := TableLook.zone_aim(String(t["place"]), format._plan.deck_base)
+			var aim := TableLook.places().aim(String(t["place"]), format._plan.deck_base)
 			n["heat_at"] += format._light_part._heat(Vector3(p.x, 0.0, p.z), SetLight.HEAT_H)
 			n["heat_aim"] += format._light_part._heat(Vector3(aim.x, 0.0, aim.y), SetLight.HEAT_H)
 		# The cloth under all the flames at once, cell by cell - and, as the control, under each alone at its own limit: the key
@@ -507,8 +507,8 @@ func _flicker() -> void:
 
 ## The retired measure: the cloth's mean lightness within [param r] meters of [param at].
 func _mean_lum(at: Vector3, r: float) -> float:
-	var g := TablePart.LUM_GRID
-	var rect := TablePart.LUM_RECT
+	var g := TableLook.places().seen_by
+	var rect := TableLook.places().seen
 	var cell := rect.size / Vector2(g)
 	var sum := 0.0
 	var n := 0
@@ -604,7 +604,7 @@ func _outro() -> void:
 		cards.append({"key": "c%d" % i, "name": "Card %d" % i, "numeral": str(i), "reversed": false,
 			"jumper": false, "position": {}, "booklet": {}, "art": ""})
 	var doc := {"show": "place-check", "seed": 7, "dir": DIR.path_join("dark"), "plan": {"look": {"candles": 2}}, "cards": cards}
-	subs.words = LookProbe.timeline(CardReading.parse(_script), 0.36, Director.intro_hold)
+	subs.words = LookProbe.timeline(MarkedScript.of("table").parse(_script), 0.36, Director.intro_hold)
 	subs.document = {"source": _script, "title": "Place Check", "table": doc}
 	format._ensure_doc()
 	format._follow.extend(subs.words)
@@ -619,7 +619,7 @@ func _outro() -> void:
 	var mid := _fade(end_t + 3.0)
 	_ok(mid > 0.05 and mid < 0.95, "fading through the outro (%.2f halfway)" % mid)
 	_ok(_fade(end_t + 6.01) < 0.001, "black as the outro runs out (%.3f)" % _fade(end_t + 6.01))
-	var ts := float(cards_part._times()["shuffle"])
+	var ts := cards_part.dealing().mixes
 	var ie: float = format._intro_end()
 	_ok(ts < INF and _name_up(ie - 1.0) > 0.5, "the channel's name is up over the intro (%.2f)"
 		% _name_up(ie - 1.0))
@@ -661,7 +661,7 @@ func _outro() -> void:
 	# the shuffle and the first word - the control: timed off the shuffle, the name is still up 2.5 s before the first word
 	var first_w: float = format._follow.st0[0]
 	var sharp_at := ie + TablePart.FOCUS_PULL.y
-	_ok(String(CardReading.parse(_script)["speakable"]).begins_with("<!-- action-hold: %s -->" % String.num(Openings.SETTLE, 2)),
+	_ok(String(MarkedScript.of("table").parse(_script)["speakable"]).begins_with("<!-- action-hold: %s -->" % String.num(Openings.SETTLE, 2)),
 		"the voice rests a settle after the intro, before anything is said or done")
 	_ok(_name_up(first_w - 2.5) < 0.001 and first_w - sharp_at > 1.2 and ts - ie > 2.0,
 		"the name is gone %.1f s and the table sharp %.1f s before the first word, %.1f s before the shuffle"
@@ -676,20 +676,20 @@ func _outro() -> void:
 		t1 += 0.5
 	_ok(on == 0, "and is off for the reading (%d moments on)" % on)
 	# A box opens, it is not shuffled: the name and the blur are timed off the opening, not a shuffle a box never has
-	var box := CardReading.compose([{"kind": "open", "card": 0, "text": "Open the box."},
+	var box := MarkedScript.of("table").compose([{"kind": "open", "card": 0, "text": "Open the box."},
 		{"kind": "draw", "card": 1, "text": "One."}, {"kind": "draw", "card": 2, "text": "Two."},
 		{"kind": "draw", "card": 3, "text": "Three."}, {"kind": "spread", "card": 0, "text": "Done."}])
-	subs.words = LookProbe.timeline(CardReading.parse(box), 0.36, Director.intro_hold)
+	subs.words = LookProbe.timeline(MarkedScript.of("table").parse(box), 0.36, Director.intro_hold)
 	subs.document = {"source": box, "title": "Place Check", "table": doc}
 	format._ensure_doc()
 	format._follow.extend(subs.words)
 	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TablePart.LEAD,
 		TablePart.TAIL)
-	var tb := cards_part._times()
-	var to := float(tb["opening"])
+	var tb := cards_part.dealing()
+	var to := tb.opening
 	# control: a box reading has no shuffle, so the old timing had nothing to hold the name up by
-	_ok(format._plan.cards_from == "box" and float(tb["shuffle"]) == INF and to < INF,
-		"control: a box reading opens (%.2f s) with no shuffle (%s)" % [to, str(tb["shuffle"])])
+	_ok(format._plan.cards_from == "box" and tb.mixes == INF and to < INF,
+		"control: a box reading opens (%.2f s) with no shuffle (%s)" % [to, tb.mixes])
 	_focus(thumb)
 	_ok(_name_up(thumb) > 0.999 and _op().blur().visible and is_equal_approx(_blur_sigma(), wide),
 		"a box's title screen (%.1f s) has the name fully up over the table out of focus (%.2f)"

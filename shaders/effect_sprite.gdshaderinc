@@ -16,6 +16,8 @@
 // Included by effect_sprite.gdshader, effect_smoke.gdshader and effect_speck.gdshader, all with
 // render_mode skip_vertex_transform: VERTEX is set in view space here.
 
+#include "res://shaders/whole_hash.gdshaderinc"
+
 uniform float show_time = 0.0;
 uniform bool posed = false;
 uniform bool drifting = false;
@@ -57,8 +59,8 @@ void vertex() {
 		float wv[6];
 		float ph[6];
 		for (int k = 0; k < 6; k++) {
-			wv[k] = mix(0.05, 0.3, fract(sin(seed * 12.9898 + float(k) * 78.233) * 43758.5453)) * speed * 6.2831853;
-			ph[k] = fract(sin(seed * 39.3468 + float(k) * 11.135) * 24634.6345) * 6.2831853;
+			wv[k] = mix(0.05, 0.3, lpick(k, seed)) * speed * 6.2831853;
+			ph[k] = lpick(k + 6, seed) * 6.2831853;
 		}
 		float t = show_time;
 		pos = home + MODEL_MATRIX[0].xyz * (0.65 * sin(wv[0] * t + ph[0]) + 0.35 * sin(wv[1] * t + ph[1]))

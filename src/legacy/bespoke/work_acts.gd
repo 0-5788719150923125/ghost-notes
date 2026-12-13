@@ -50,8 +50,8 @@ var skin_ref_on := ""
 ## The episode's folder, where the painter at the table kept what it laid (`paint/elements.json` - [method
 ## WorkPaint._host_element]); "" none.
 var skin_dir := ""
-## A game played on this table ([WorkGame]; null where there is none), what it was handed and where its pictures are.
-var game: WorkGame
+## A game played on this table ([PlayedTop]; null where there is none), what it was handed and where its pictures are.
+var game: PlayedTop
 var game_spec := {}
 var game_dir := ""
 var game_seed := 0
@@ -279,7 +279,7 @@ func work_took_first(ti: int, t: Dictionary, b: Dictionary, node: Node3D, first:
 
 ## Before the acts are taken: the work's own node, the set as Work takes it, and what is built and the game made - each a member,
 ## after the physics, which lays every loose thing out of what it was built in before the rest stand ([method
-## WorkPhysics.lay_loose], [WorkAssembly], [WorkGame]).
+## WorkPhysics.lay_loose], [WorkAssembly], [PlayedTop]).
 func work_set_taken(sound: Dictionary) -> void:
 	work.node = Node3D.new()
 	work.node.name = "Work"
@@ -296,7 +296,7 @@ func work_set_taken(sound: Dictionary) -> void:
 		assembly = WorkAssembly.new(work, assembly_spec, TableThings.base_center(assembly_spec, format._plan))
 		work.join(assembly)
 	if not game_spec.is_empty():
-		game = WorkGame.new(work, game_spec, game_dir, game_seed, format.format)
+		game = PlayedTop.new(work, PlayedKind.of("board"), game_spec, game_dir, game_seed, format.format)
 		work.join(game)
 
 
@@ -308,7 +308,7 @@ func work_built() -> void:
 ## The beat a reading's action begins: the deck's moves the intro, a card's work its card's, the spread the close.
 func work_beat_of(a: Dictionary) -> Variant:
 	var kind := String(a["kind"])
-	if not CardActions.source_of(kind).is_empty():
+	if not Moves.of("table").move(kind).source.is_empty():
 		return "intro"
 	if kind == "work":
 		return str(int(a.get("card", 0)))
@@ -317,10 +317,10 @@ func work_beat_of(a: Dictionary) -> Variant:
 	return ""
 
 
-## The session's event a reading's action names: a game's verb's number is its event's id ([constant CardActions.REGISTRY]
+## The session's event a reading's action names: a game's verb's number is its event's id ([Moves]
 ## `event`), never a card.
 func work_event_of(a: Dictionary) -> Variant:
-	return int(a["card"]) if CardActions.names_event(String(a["kind"])) else null
+	return int(a["card"]) if Moves.of("table").move(String(a["kind"])).names == "event" else null
 
 
 ## An act that paints: one hand paints one thing at a time, and a paint act is never hurried far ([constant WorkPaint.LEAST]).

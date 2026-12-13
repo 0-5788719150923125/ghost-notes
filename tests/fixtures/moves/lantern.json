@@ -1,0 +1,13 @@
+{"label": "A lantern show's moves", "blurb": "Slides put before a lamp one after another, and a knock at the door.",
+	"mark": "slide", "thing": "slide", "lay": "out", "source": "tray",
+	"opening": {"words": 4, "breath": 2.0, "held": 6.0},
+	"sources": {"tray": {"about": "a round tray of slides", "opens": "light", "pushes": true}},
+	"moves": {
+		"light": {"about": "the lamp is lit", "rest": 0.3, "source": "tray"},
+		"put": {"about": "the last slide comes out and the named one goes in", "rest": 2.0, "first": 0.5, "names": "thing",
+			"shows": true, "lays": true, "takes": true, "chapter": true, "moments": ["click"]},
+		"run": {"about": "a run of slides goes by", "rest": 1.0, "each": 0.4, "names": "thing", "run": true, "lays": true,
+			"takes": true},
+		"dim": {"about": "the lamp goes down", "rest": 1.5, "ends": true},
+		"knock": {"about": "somebody knocks", "names": "event"},
+		"out": {"about": "the slide comes out", "rest": 0.75, "written": false}}}

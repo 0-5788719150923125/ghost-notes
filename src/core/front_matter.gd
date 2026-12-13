@@ -37,6 +37,12 @@ const KEY := "ghost"
 const CONFLICT := "conflict: "
 
 
+## Text [param body] with frontmatter [param head] (its lines, no fences) on it where it has none of its own: a synced note's
+## words are read without it.
+static func with_head(body: String, head: String) -> String:
+	return body if head.strip_edges().is_empty() or split(body).has else "---\n%s\n---\n%s" % [head, body]
+
+
 ## Cut [param raw] into its frontmatter and its body.
 ##
 ## Strict on purpose: a document has frontmatter only when its very first line is exactly `---` and a later

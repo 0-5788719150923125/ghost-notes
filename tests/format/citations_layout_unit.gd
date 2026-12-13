@@ -1,7 +1,7 @@
 extends "res://tests/unit_case.gd"
 
 ## citations_layout_unit - a note's citations as each layout that sets words prints them ([code]src/core/citations.gd[/code],
-## [BookLayout], [PopupLayout], [HandLayout], [WebScript], [WebPage]). No renderer.
+## [BookLayout], [SpreadLayout], [HandLayout], [WebScript], [WebPage]). No renderer.
 ##
 ##   a unit of tests/format/format_units_check.gd (`-- --only=citations_layout_unit`)
 ##
@@ -14,7 +14,7 @@ extends "res://tests/unit_case.gd"
 ## - The web page: a citation shown and never spoken (control: a parenthesis that cites nothing is spoken); footnoted, its mark on
 ##   the word before it and the page's notes after its last word.
 ## - A source's address too wide for the pop-up's back matter breaks after its slashes and dots, and inside a run of none where
-##   it outgrows the column ([method PopupLayout.breaks]); every line the breaker sets of them fits, joined back it is the word
+##   it outgrows the column ([method SpreadLayout.breaks]); every line the breaker sets of them fits, joined back it is the word
 ##   (control: the word whole is wider than the column).
 
 const DOC := """---
@@ -91,7 +91,7 @@ func _address() -> void:
 	var word := "https://example.org/papers/averyveryverylongname.pdf"
 	var wide := func(t: String) -> float: return t.length() * 10.0
 	var room := 160.0
-	var parts := PopupLayout.breaks(word, wide, room)
+	var parts := SpreadLayout.breaks(word, wide, room)
 	_ok(float(wide.call(word)) > room, "control: the address whole is wider than the column")
 	_ok("".join(parts) == word and parts[0] == "https:/" and parts.has("averyveryverylon"),
 		"an address breaks after its slashes and dots, inside a run of none where it outgrows the column (%s)" % str(parts))
@@ -110,7 +110,8 @@ func _address() -> void:
 
 
 func _built(kind: String, how: Dictionary) -> BookLayout:
-	var lay: BookLayout = PopupLayout.new() if kind == "popup" else (HandLayout.new() if kind == "hand" else BookLayout.new())
+	var lay: BookLayout = SpreadLayout.new(Data.read("spreads", "popup")) if kind == "popup" \
+		else (HandLayout.new() if kind == "hand" else BookLayout.new())
 	lay.citations = how
 	lay.build(DOC, func(_k: String) -> Vector2: return Vector2.ZERO)
 	return lay
@@ -166,7 +167,7 @@ func _book(kind: String, mode: String, voice: PackedStringArray) -> void:
 			found += 1
 	_ok(found == voice.size(), "%s every word the voice says is on the page, in order (%d of %d)" % [at, found, voice.size()])
 	if kind == "popup":
-		var back := (lay as PopupLayout).back_from
+		var back := (lay as SpreadLayout).back_from
 		var hides := mode == "numbers"
 		_ok((back < 0) == hides, "%s the references %s (back matter from spread %d)"
 			% [at, "hidden" if hides else "printed", back])

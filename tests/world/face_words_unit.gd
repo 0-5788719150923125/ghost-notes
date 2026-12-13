@@ -123,8 +123,13 @@ func _page() -> void:
 	var note := "Milk, eggs\nand bread"
 	var small := FaceWords.paged(note, f, page, 0.86, most)
 	_ok(String(small["text"]) == note and is_equal_approx(float(small["pixel"]), most)
-		and is_equal_approx((small["at"] as Vector2).x, -page.x * 0.43) and (small["at"] as Vector2).y > 0.0,
+		and is_equal_approx((small["at"] as Vector2).x, -page.x * 0.5 + page.y * 0.07) and (small["at"] as Vector2).y > 0.0,
 		"a short note is written as it is at the size asked, from the top left (%s)" % str(small["at"]))
+	var close := FaceWords.paged(note, f, page, 0.86, most, 0.0, 0.6)
+	var top := page.y * 0.5 - (close["at"] as Vector2).y - f.get_height(FaceWords.PX) * 1.6 * most * 0.5
+	_ok(is_equal_approx(top, page.y * 0.07) and (close["at"] as Vector2).y > (small["at"] as Vector2).y,
+		"its lines closer together still begin at the page's margin (%.2f cm down; control: a line height apart, its middle lower)"
+			% (top * 100.0))
 	var long := "Remember the man at the corner who sold the two of us the same umbrella twice, and the rain."
 	var all := PackedStringArray()
 	for _i in 6:
@@ -136,7 +141,7 @@ func _page() -> void:
 		wide = maxf(wide, f.get_string_size(row, HORIZONTAL_ALIGNMENT_LEFT, -1, FaceWords.PX).x)
 	var px := float(l["pixel"])
 	var high := f.get_height(FaceWords.PX) * float(rows.size())
-	_ok(rows.size() > 6 and px < most and wide * px <= page.x * 0.86 + 1e-6 and high * px <= page.y * 0.86 + 1e-6
+	_ok(rows.size() > 6 and px < most and wide * px <= page.x - page.y * 0.14 + 1e-6 and high * px <= page.y * 0.86 + 1e-6
 		and String(l["text"]).replace("\n", " ") == " ".join(all) and high * most > page.y,
 		"a long one is wrapped and smaller, whole inside the page (%d lines, %.2f of the size asked; at that size %.1f cm of %.1f)"
 			% [rows.size(), px / most, high * most * 100.0, page.y * 100.0])

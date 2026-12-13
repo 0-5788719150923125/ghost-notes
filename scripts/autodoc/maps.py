@@ -139,7 +139,7 @@ UPWARD: List[Tuple[str, str, List[Tuple[str, str]]]] = []
 # The most scripts and lines each folder of code waiting to be made from data may hold (next/bespoke.md): new work never goes
 # there, so `check_structure` warns of a folder past either number. The script count is lowered as scripts go (it asks); the
 # line cap keeps room, so a fix that touches legacy code is not held up by a line or two.
-LEGACY_MOST: Dict[str, Tuple[int, int]] = {"legacy/bespoke": (117, 80000)}
+LEGACY_MOST: Dict[str, Tuple[int, int]] = {"legacy/bespoke": (48, 80000)}
 
 # What a mounted part is handed, and never names: {script: the folders whose
 # scripts read it only through what they are handed}. A scene, a format and the table are mounted by a show
@@ -152,7 +152,7 @@ HANDED: Dict[str, List[str]] = {
 
 # The scripts in a HANDED folder that are cards a person works, not parts a show mounts: they read the show as the panel does.
 HANDED_CARDS: List[str] = ["legacy/bespoke/animation_rows", "legacy/bespoke/episode_card",
-                           "legacy/bespoke/episode_environment", "legacy/bespoke/letter_rows", "legacy/bespoke/world_rows"]
+                           "legacy/bespoke/episode_environment", "legacy/bespoke/world_rows", "world/written_rows"]
 
 # The functions a frame runs, by the class they are on (and every class extending it): (class, its frame functions, who calls
 # them every frame). `check_hot_path` follows each into the functions of its own class it calls. `Node`'s row is every class's
@@ -175,15 +175,14 @@ FRAME_HOOKS: List[Tuple[str, Tuple[str, ...], str]] = [
     ("Effects.Air", ("tick",), "EnvironmentRig.tick, WorkAir.work_tick_after, TablePart._tick_air"),
     ("Drifts", ("tick",), "Effects.Air.tick"),
     ("SetLight", ("tick", "tick_props"), "TablePart.advance"),
-    ("DeskLight", ("tick",), "DeskPart.after_advance, BrowsingPart, PopupPart"),
-    ("Synth", ("tick",), "WorkSounds.tick, DispatchPart.after_advance"),
+    ("DeskLight", ("tick",), "TopPart"),
+    ("Synth", ("tick",), "WorkSounds.tick, SynthPart.after_advance"),
     ("SynthPlayer", ("tick",), "Synth.tick"),
     ("ContactSounds", ("tick",), "HandsPart.advance"),
     ("WorkSounds", ("tick",), "WorkPart.heard"),
     ("SignalScope", ("tick",), "ReceiverPart.tick, from its pose"),
     ("Waterfall", ("tick",), "ReceiverPart.tick, from its pose"),
-    ("PropRig", ("pose",), "DispatchSet.pose, PhonesPart.pose"),
-    ("DispatchSet", ("pose",), "DispatchPart"),
+    ("PropRig", ("pose",), "Format.part_frame (each thing of the set by what the parts feed it), HandsetPart.pose"),
     ("Rides", ("posed",), "RidePart.tick"),
     ("Cast.Actor", ("update",), "the stage scene's update"),
     ("Actions.Action", ("apply",), "the stage scene's update"),
@@ -348,8 +347,8 @@ CLI_FLAGS: List[Tuple[str, str, str, bool]] = [
      "a screen locked, on a desktop), or it came up off its virtual display - for the exporter to show instead of saving "
      "stills (`src/export/render_watch.gd`).", True),
     ("--audit-file", "<path>",
-     "With `--export`: where the render keeps what the show audit finds in what it records, written as findings come and whole "
-     "at its end, for the exporter's progress line and its last word (`src/export/render_audit.gd`).", True),
+     "With `--audit-run`: where the run keeps what the show audit finds, written as it goes and whole at its end "
+     "(`src/export/render_audit.gd`). An export audits nothing.", True),
     ("--audit-run", "",
      "With `--export`: an audit run - the render headless with nothing recorded, its clock counted from frames as fast as "
      "they come and the player never started, its show audited into `--audit-file` (`src/export/audit_steps.gd`).", True),

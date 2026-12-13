@@ -102,7 +102,7 @@ static func rewritten(ghost: Dictionary) -> Dictionary:
 	return out
 
 
-## The format block's maps handed over as its rows hand them: the desk's to the things on it ([method DeskRows._hand_places]),
+## The format block's maps handed over as its rows hand them: the desk's to the things on it ([method TopRows._hand_places]),
 ## the set's to its roles, from where an older note kept them, the block itself ([method WorldRows._hand_places]).
 static func _hand_parts(fmt: Dictionary, store: Things) -> void:
 	var parts: Dictionary = fmt["parts"] if fmt.get("parts") is Dictionary else {}

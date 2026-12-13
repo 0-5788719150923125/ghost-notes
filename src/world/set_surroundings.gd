@@ -4,8 +4,8 @@ class_name SetSurroundings
 ## SetSurroundings - a set's sound and the lasting part of its air as Environment elements ([Surroundings]), and back: what the
 ## set dresser wrote (a table's `table.json`: its `sound` and `effects`) listed on the Environment card as any note's environment
 ## is, kept in the library ([EnvironmentLibrary]) and changed by hand. Its effects are made safe in the set's own places for the
-## air and the moments a burst can mark, as its owner hands them (`regions`, `moments`: a table's [constant TableLook.AIR] and
-## [constant TableLook.MOMENTS], [method TableLook.surroundings_of]). Pure.
+## air and the moments a burst can mark, as its owner hands them (`regions`, `moments`: a table's [member NamedPlaces.air] and
+## [member NamedPlaces.moments], [method TableLook.surroundings_of]). Pure.
 ##
 ## Each part of the sound is an element of its kind - the wind, the sea, rain, a fire, a stream, insects, the ride, and a creature
 ## each, and each layer of a sea, a fire or a stream written as a list - and each fog and each kind of motes in the air one too: a

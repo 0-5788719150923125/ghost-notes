@@ -118,7 +118,7 @@ func _run() -> void:
 			text = "Into the mortar it goes and now we grind it slowly round and round, a little more, until it is fine, and a little more, and a little more again."
 		passages.append({"kind": m["kind"], "card": m.get("card", 0), "text": text if not String(m.get("say", "")).is_empty()
 			else ""})
-	var script := CardReading.compose(passages)
+	var script := MarkedScript.of("table").compose(passages)
 	var stage := SubViewport.new()
 	stage.size = Vector2i(W, H)
 	stage.own_world_3d = true
@@ -130,7 +130,7 @@ func _run() -> void:
 	Director.attach(stage, format)
 	Director.hold(true)
 	var subs: Subtitles = preload("res://src/show/subtitles.gd").new()
-	subs.words = preload("res://tests/legacy/bespoke/table_look_probe.gd").timeline(CardReading.parse(script), 0.36,
+	subs.words = preload("res://tests/legacy/bespoke/table_look_probe.gd").timeline(MarkedScript.of("table").parse(script), 0.36,
 		Director.intro_hold)
 	subs.document = {"source": script, "title": "Physics Look",
 		"table": {"show": "physics-look", "seed": 4, "dir": DIR, "plan": plan, "cards": cards}}

@@ -31,18 +31,79 @@ const MOST_SVG := 12000
 const PAD_PX := 3
 ## A display environment TeX sets only outside math ([method item]).
 static var DISPLAY := RegEx.create_from_string("^\\s*\\\\begin\\{(align|gather|multline|flalign|alignat)\\*?\\}")
+## The parts a written thing names inside it: a formula's `\pin{name}{...}`, a drawing's `id="name"`.
+const PARTS := "\\\\pin\\s*\\{([\\w-]+)\\}|\\bid\\s*=\\s*[\"']([\\w-]+)[\"']"
+## How long a thing takes to write before the ink has measured it (seconds): so much, and so much more a character of a formula's
+## TeX or an element of a drawing's SVG.
+const EST_BASE := 1.2
+const EST_PER_CHAR := 0.2
+const EST_PER_ELEMENT := 0.9
+## A drawing before TeX has laid it out (points): a viewBox this wide spans the column, and none is taller than this.
+const FIGURE_VIEW := Vector2(360.0, 160.0)
+const FIGURE_TALL := 200.0
 
 
 ## The item a write lays out by TeX ([param kind] "tex", "draw" or "text"), as typeset.py takes it: `{id, tex, mode}`. Its id is
-## a digest of what it is, so the bake finds TeX's record of it from the write alone.
-static func item(kind: String, tex: String) -> Dictionary:
+## a digest of what it is, so the bake finds TeX's record of it from the write alone, [param mark] before it: the hand wavers by
+## the id ([method Ink.strokes_of]), so a script's items keep the mark they were first written with.
+static func item(kind: String, tex: String, mark := "i") -> Dictionary:
 	var mode := "text"
 	if kind == "draw":
 		mode = "figure"
 	elif kind == "tex":
 		# Math, unless it is a display environment of its own (align*, gather*), which TeX sets only outside math.
 		mode = "display" if DISPLAY.search(tex) != null else "math"
-	return {"id": "i" + (kind + "|" + tex).sha256_text().substr(0, 12), "tex": tex, "mode": mode}
+	return {"id": mark + (kind + "|" + tex).sha256_text().substr(0, 12), "tex": tex, "mode": mode}
+
+
+## The names of the parts [param tex] holds ([constant PARTS]).
+static func parts_of(tex: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	for m in Manuscript._rx(PARTS).search_all(tex):
+		var name := m.get_string(1) if not m.get_string(1).is_empty() else m.get_string(2)
+		if not out.has(name):
+			out.append(name)
+	return out
+
+
+## How long a formula, or a drawing, takes to write before the ink has measured it.
+static func estimate(tex: String) -> float:
+	if tex.strip_edges().begins_with("<svg"):
+		return EST_BASE + EST_PER_ELEMENT * float(maxi(1, tex.count("<") - tex.count("</") - 1))
+	return EST_BASE + EST_PER_CHAR * float(tex.length())
+
+
+## A drawing's size before TeX has laid it out (points, as a record has it): its viewBox's shape across the column, no taller than
+## [constant FIGURE_TALL].
+static func figure_size(svg: String) -> Dictionary:
+	var view := FIGURE_VIEW
+	var m := Manuscript._rx("viewBox\\s*=\\s*[\"']([^\"']*)[\"']").search(svg)
+	if m != null:
+		var bits := m.get_string(1).replace(",", " ").split(" ", false)
+		if bits.size() == 4 and float(bits[2]) > 0.0 and float(bits[3]) > 0.0:
+			view = Vector2(float(bits[2]), float(bits[3]))
+	var s := minf(minf(PAD_WIDTH / FIGURE_VIEW.x, PAD_WIDTH / view.x), FIGURE_TALL / view.y)
+	return {"w": view.x * s, "h": view.y * s, "d": 0.0}
+
+
+## The records of TeX's answer [param ink] (`{items}`) by id: the ones it set.
+static func records_of(ink: Variant) -> Dictionary:
+	var out := {}
+	if ink is Dictionary:
+		for r: Variant in (ink as Dictionary).get("items", []):
+			if r is Dictionary and bool((r as Dictionary).get("ok", false)):
+				out[String((r as Dictionary)["id"])] = r
+	return out
+
+
+## How long each of [param records] (id -> record) takes to write in the hand of [param seed], glyphs no hand has traced from
+## [param fonts] (the answer's `fonts`).
+static func lengths_of(records: Dictionary, seed: int, fonts: Dictionary = {}) -> Dictionary:
+	var out := {}
+	for id: Variant in records:
+		var got := Ink.strokes_of(records[id], seed, fonts)
+		out[id] = float(Ink.schedule(got["strokes"], seed)["length"])
+	return out
 
 
 ## The item [param track] (a `write`, as [method Motions.law] made it) lays out by TeX, or `{}` for words in the sheet's own hand.

@@ -69,7 +69,7 @@ func _run() -> void:
 	subs = preload("res://src/show/subtitles.gd").new()
 	add_child(subs)
 	format.format.bind_captions(subs)
-	_script = CardReading.compose([{"kind": "shuffle", "card": 0, "text": "Shuffle the deck."},
+	_script = MarkedScript.of("table").compose([{"kind": "shuffle", "card": 0, "text": "Shuffle the deck."},
 		{"kind": "draw", "card": 1, "text": "One."}, {"kind": "draw", "card": 2, "text": "Two."},
 		{"kind": "draw", "card": 3, "text": "Three."}, {"kind": "spread", "card": 0, "text": "Done."}])
 

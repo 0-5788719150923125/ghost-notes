@@ -163,7 +163,7 @@ func _run() -> void:
 	Director.attach(stage, format)
 	Director.hold(true)
 	var subs: Subtitles = preload("res://src/show/subtitles.gd").new()
-	var parse := CardReading.parse(script)
+	var parse := MarkedScript.of("table").parse(script)
 	subs.words = timeline(parse, _word, Director.intro_hold)
 	subs.document = {"source": script, "title": _name, "byline": _byline, "table": ep.document()}
 	if _from > 0:
@@ -217,7 +217,7 @@ func _run() -> void:
 		var dur := float(DeckShuffle.RUNS["wash"]["dur"][1])
 		tmed._shuffles.moves = [{"kind": "wash", "t0": 0.15, "dur": dur, "pause": 1000.0, "seed": _wash,
 			"plan": tmed._shuffles._wash_plan(_wash, dur)}]
-		var at := float(tmed._times()["shuffle"]) + 0.15
+		var at := tmed.dealing().mixes + 0.15
 		print("table_look_probe: the wash runs %.1f-%.1f s, mixing %s s into it" % [at, at + dur,
 			str((tmed._shuffles.moves[0]["plan"] as Dictionary)["mix"])])
 		if _clip.y > _clip.x:
@@ -297,7 +297,8 @@ func _run() -> void:
 			_print_looks(cp)
 		if want == _times[0] and _events:
 			print("table_look_probe: schedule ", tp._sched)
-			print("table_look_probe: events ", cp._times()["events"])
+			for th in cp.dealing().things:
+				print("table_look_probe: events ", th.events.map(func(e: Dealt.Event) -> String: return "%s %.2f" % [e.way, e.t0]))
 			if "_slots" in cp:
 				print("table_look_probe: slots ", cp.get("_slots"))
 			for r: Variant in tp._work.runs:
@@ -360,7 +361,7 @@ static func timeline(parse: Dictionary, word: float, intro: float) -> Array:
 	for a: Variant in parse["actions"]:
 		var k := int((a as Dictionary)["after"])
 		rests[k] = float(rests.get(k, 0.0)) + float((a as Dictionary)["dur"]) + 0.5
-	# (the intro, and the settle the voice rests after it - [method CardReading.parse])
+	# (the intro, and the settle the voice rests after it - [method MarkedScript.parse])
 	var t := intro + float(parse.get("settle", 0.0))
 	var sentence := 0
 	var spoken: PackedStringArray = parse["spoken"]
@@ -397,22 +398,18 @@ func _spread(img: Image) -> float:
 ## Each held card's looks at its back, as the table will pose them: from when the card is fully up
 ## until it is laid, every stretch it is turned, and whether it went round (a pirouette).
 func _print_looks(tm: CardsPart) -> void:
-	var tt := tm._times()
-	var draws: Array = tt["draw"]
-	var lays: Array = tt["lay"]
-	for k in draws.size():
-		var d: Array = draws[k]
-		if float(d[0]) == INF:
+	var d := tm.dealing()
+	for k in d.things.size():
+		var span := d.held_span(k)
+		if span.x == INF:
 			continue
-		var s := maxf(float(d[1]), 0.05)
-		var up_at := float(d[0]) + (float(d[3]) + (CardsPart.JUMP_RISE if String(d[2]) == "jumper" else CardsPart.RISE_END)) \
-			* s
-		var until := float((lays[k] as Array)[0])
+		var up_at := span.x
+		var until := span.y
 		var from := -1.0
 		var most := 0.0
 		var t := up_at
 		while t < minf(until, up_at + 600.0):
-			var a := absf(tm._card_poses._turn_of(k, t, up_at, until))
+			var a := absf(HeldUp.turned(d.looks(k, up_at, until), t))
 			if a > 1e-4 and from < 0.0:
 				from = t
 				most = 0.0

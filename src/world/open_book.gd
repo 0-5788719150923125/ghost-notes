@@ -24,6 +24,7 @@ var spine_l := 0.0
 var spine_r := 0.0
 var spine_t := 0.0
 var curl_t := 0.0                        # ...and how the turning leaf bows
+var desk_y := 0.0                        # where the desk's face is under the book (its units)
 var stack_least := 0.0                   # the least a page block stands, whatever page the book lies open at ([method stacks])
 ## Leaves going over to a page far off ([LeafLeap]): given by a part beside the book whose book is opened so (none: the book
 ## lies at such a page at once).
@@ -43,11 +44,12 @@ var leaf_r: MeshInstance3D
 var leaf_t: MeshInstance3D               # the leaf turning
 ## What a part beside the bound book (a pop-up book, clipped photos, a hand) answers in its place, set in its [method
 ## FormatPart.took_parts]; the bound book's own where none does ([BoundBookPart]): its world built, how far its cover is open now
-## (0 shut, 1 open), the picture's brightness given the Director's `bookend`, whether a leaf may turn now, the font the cover is
-## lettered in (null: its faces' own), when the cover starts to open (show time; none where nothing says), whether the open
-## spread is bare, and what stands on spread `s` lying open (null: nothing said).
+## (0 shut, 1 open), when it lies open, its cover seen first (show time), the picture's brightness given the Director's `bookend`,
+## whether a leaf may turn now, the font the cover is lettered in (null: its faces' own), when the cover starts to open (show
+## time; none where nothing says), whether the open spread is bare, and what stands on spread `s` lying open (null: nothing said).
 var build_world: Callable                # () -> void
 var open_now: Callable                   # () -> float
+var opened_by: Callable                  # () -> float
 var fade_out := func(bookend: float) -> float: return bookend
 var turn_ready := func() -> bool: return true
 var cover_font := func() -> Font: return null
@@ -62,6 +64,14 @@ func needed_pages() -> Array:
 	if turn_t >= 0.0:
 		out.append_array([turn_to * 2, turn_to * 2 + 1])
 	return out
+
+
+## Where a resting leaf's paper lies [param s] page widths along it from the spine (the right leaf's where [param right], else
+## the left's): how far across from the spine and how high (the book's units), as its bend lays it - out of the
+## gutter onto its page block; past the leaf's edge, as its edge lies on.
+func leaf_point(s: float, right: bool) -> Vector2:
+	var p := BookSection.line(s, roll_r if right else roll_l)
+	return Vector2(p.x - LeafLeap.PAST_SPINE, (spine_r if right else spine_l) + p.y)
 
 
 ## The turn under way carried on by [param delta] of its [param secs]: on to its end, where the book lies at the spread it turned

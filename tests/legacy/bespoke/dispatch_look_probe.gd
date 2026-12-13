@@ -1,7 +1,7 @@
 extends Node
 
-## Not a test. Drives a real dispatch desk ([DispatchPart]) over a note with a synthetic voice ([method
-## DispatchScript.rehearsal]: every word at a steady pace, plus the rests the script asks for) and writes PNGs to look at.
+## Not a test. Drives a real dispatch desk ([LaidTopPart]) over a note with a synthetic voice ([method
+## SteadyVoice.words]: every word at a steady pace, plus the rests the script asks for) and writes PNGs to look at.
 ##
 ##   GHOST_PROBE_GPU=1 tests/run_boot_probe.sh tests/legacy/bespoke/dispatch_look_probe.gd 600 \
 ##       --out <dir>/d --note <a note .md> [--picture <png>] [--seed N] --times 3,8,20 [--every S] [--words W] [--live 1]
@@ -23,6 +23,7 @@ extends Node
 ## it. It prints where each action falls, and each step of the desk that holds the app's thread over [constant LONG_STEP] ms (a
 ## live desk snaps its camera past a stall of a second), and asserts only that a frame is not uniform.
 
+const Desk := preload("res://tests/legacy/bespoke/dispatch_kit.gd")
 const W := 1280
 const H := 720
 const DT := 1.0 / 30.0
@@ -106,7 +107,7 @@ func _run() -> void:
 		print("dispatch_look_probe: no note at '%s'" % _note)
 		get_tree().quit(2)
 		return
-	for what in DispatchScript.films_in(source):
+	for what in FilmsPart.films_in(source, "dispatch"):
 		if not _films.has(what):
 			var made := ScreenPlays.record_of(what)
 			_films[what] = made
@@ -116,7 +117,7 @@ func _run() -> void:
 		var head := FrontMatter.read_block(source)
 		if head.ok and head.data is Dictionary and (head.data as Dictionary).get("environment") is Dictionary:
 			_environment = (head.data as Dictionary)["environment"]
-	var parsed := DispatchScript.parse(source, _films)
+	var parsed := ScriptWalk.read(source, _films, {}, "dispatch")
 	var pictures := {}
 	if not _picture.is_empty():
 		for s: Variant in parsed["spans"]:
@@ -124,7 +125,7 @@ func _run() -> void:
 		for a: Variant in parsed["actions"]:
 			if String((a as Dictionary)["kind"]) == "picture":
 				pictures[String(a["key"])] = _picture
-	var words := ScriptWalk.rehearsal(parsed, _word, 0.35, _lead)
+	var words := SteadyVoice.words(parsed, _word, 0.35, _lead)
 	var stage := SubViewport.new()
 	stage.size = Vector2i(W, H)
 	stage.own_world_3d = true
@@ -162,7 +163,8 @@ func _run() -> void:
 	var t := 0.0
 	var fed := 0
 	var audio := PackedVector2Array()
-	var desk := format.part(DispatchPart) as DispatchPart
+	var desk: Desk = Desk.new()
+	desk.format = format
 	if _looks.y > _looks.x:
 		Spectrum.virtual_clock = DT
 		Spectrum.current.time = DT
@@ -185,7 +187,7 @@ func _run() -> void:
 		await get_tree().process_frame
 		get_tree().quit(0)
 		return
-	var heard := Synth.new("dispatch", desk)
+	var heard := Synth.new("dispatch", desk.synth())
 	var voiced: Array = SpectrumBake.bake(_voice, 30, AudioFeatures.BAND_COUNT, AudioFeatures.FREQ_MIN, AudioFeatures.FREQ_MAX,
 		AudioFeatures.DB_FLOOR) if not _voice.is_empty() else []
 	var voice_info := HeardWave.wav_info(_voice) if not _voice.is_empty() else {}
@@ -207,9 +209,10 @@ func _run() -> void:
 			if not voiced.is_empty():
 				heard_now = AudioFeatures.new()
 				heard_now.time = t
-				heard_now.bands = _voice_bands(words, desk._now, voiced)
-				if _saying(words, desk._now):
-					heard_now.hear_from(HeardWave.of_wav.bind(_voice, voice_info, fmod(desk._now, float(voiced.size()) / 30.0)))
+				heard_now.bands = _voice_bands(words, (desk.script() as ScriptPart).now, voiced)
+				if _saying(words, (desk.script() as ScriptPart).now):
+					heard_now.hear_from(HeardWave.of_wav.bind(_voice, voice_info,
+						fmod((desk.script() as ScriptPart).now, float(voiced.size()) / 30.0)))
 			var began := Time.get_ticks_msec()
 			format.advance(heard_now, DT, 1.0)
 			if Time.get_ticks_msec() - began > LONG_STEP:
@@ -222,7 +225,7 @@ func _run() -> void:
 				if Time.get_ticks_msec() - began > LONG_STEP:
 					print("dispatch_look_probe: a frame at t=%.2f took %d ms" % [t, Time.get_ticks_msec() - began])
 		# (set as each frame is drawn: the Director advances the desk every frame, which turns its camera back to its spot)
-		var put := func() -> void: desk._cam.look_at_from_position(_eye, _aim, Vector3.UP)
+		var put := func() -> void: desk.cam.look_at_from_position(_eye, _aim, Vector3.UP)
 		if _eye is Vector3:
 			RenderingServer.frame_pre_draw.connect(put)
 			await get_tree().process_frame
@@ -239,10 +242,11 @@ func _run() -> void:
 			_flat += 1
 		var saying := ""
 		for w: Variant in words:
-			if float((w as Dictionary)["t0"]) <= desk._now and float(w["t1"]) >= desk._now - 0.3:
+			if float((w as Dictionary)["t0"]) <= (desk.script() as ScriptPart).now and float(w["t1"]) \
+				>= (desk.script() as ScriptPart).now - 0.3:
 				saying = String(w["text"])
 		print("dispatch_look_probe: t=%.1f (spread %.3f) %s - looking at %s, saying \"%s\""
-			% [want, st, path, desk.looking_at(desk._now), saying])
+			% [want, st, path, desk.looking_at((desk.script() as ScriptPart).now), saying])
 	if not _sound.is_empty():
 		_write_wav(_sound, audio)
 	print("dispatch_look_probe: done, %d flat" % _flat)

@@ -1,0 +1,9 @@
+{"label": "Coasters off a stack", "blurb": "Thick square coasters taken off a low stack, unhurried, and put down one by one.",
+	"holds": "page", "moves": "table",
+	"drawn": {"finds": 0.2, "off": 1.4, "slide": [0.01, 0.12], "over": 2.0, "lift": [0.05, 0.0], "up": 4.0, "beside": [4.0, 4.5]},
+	"dealt": 3.0,
+	"swept": {"secs": 2.0, "flat": 0.5, "high": 0.04},
+	"flown": {"mixed": 1.0, "fly": [0.5, 1.0], "high": 0.3, "round": 0.5, "tumbles": 1.0, "lies": -0.4, "slips": [0.0, 0.0], "rests": 1.5, "up": 3.0, "beside": [3.0, 3.5]},
+	"shown": {"slid": 0.8, "up": 2.0, "beside": [2.0, 2.5]},
+	"laid": {"secs": 2.5, "moves": [0.0, 2.0]},
+	"pile": {"secs": 2.0, "high": 0.0}}

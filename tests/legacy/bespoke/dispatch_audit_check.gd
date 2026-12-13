@@ -4,7 +4,7 @@ extends "res://tests/check_case.gd"
 ## texts, lifts the mug and picks up the tablet ([constant NIGHT]), read at a steady voice and driven over its whole time
 ## headless, 30 frames a second. It holds:
 ##
-## - the desk answers the audit ([method DispatchPart.audit_things]): every thing on it and every phone sampled, the eye its
+## - the desk answers the audit ([LaidTopPart]): every thing on it and every phone sampled, the eye its
 ##   camera; a phone held while at the ear, read or on its way, the mug while lifted, the tablet while carried, and nothing held
 ##   before the first of them (control: a plain node gives no frame);
 ## - the fixture night breaks none of [constant HELD];
@@ -19,6 +19,7 @@ extends "res://tests/check_case.gd"
 ##   godot --headless --path . --script tests/legacy/bespoke/dispatch_audit_check.gd
 
 ## The fixture night.
+const Desk := preload("res://tests/legacy/bespoke/dispatch_kit.gd")
 const NIGHT := """<!-- speaker: Control -->
 
 One two three four five six, the quiet hours again tonight, and nobody on the line.
@@ -90,24 +91,24 @@ func _run() -> void:
 	st.size = Vector2i(320, 180)
 	st.own_world_3d = true
 	root.add_child(st)
-	var md := DispatchPart.made()
+	var md: Desk = Desk.made()
 	var feed := DrivenFeed.new()
 	md.feed = feed
 	md.format.mount(st)
-	md.load_note(body, {"seed": 3})
-	md._now = 0.0
-	var words := ScriptWalk.rehearsal(DispatchScript.parse(body), 0.32)
+	(md.script() as ScriptPart).load_note(body, {"seed": 3})
+	(md.script() as ScriptPart).now = 0.0
+	var words := SteadyVoice.words(ScriptWalk.read(body, {}, {}, "dispatch"), 0.32)
 	md.format.take_words(words)
 	for i in 600:
 		md.format.advance(null, 0.0, 1.0)
-		if md._set != null:
+		if md.top != null:
 			break
 		await process_frame
 	var plain := Node.new()
-	_ok(md._set != null and RigSamples.answers(md.format) and RigSamples.new().frame(plain, 0.0).is_empty(),
+	_ok(md.top != null and RigSamples.answers(md.format) and RigSamples.new().frame(plain, 0.0).is_empty(),
 		"the desk stands and answers the audit (control: a plain node does not)")
 	plain.free()
-	if md._set == null:
+	if md.top == null:
 		_end(st)
 		return
 	var end: Variant = float((words[words.size() - 1] as Dictionary)["t1"]) + (md.spine() as SpinePart).state.after_last() + 2.0
@@ -116,9 +117,10 @@ func _run() -> void:
 	var frames: Array = []
 	var first_held := INF
 	var first_act := INF
-	for i in md._actions.size():
-		if String((md._actions[i] as Dictionary)["kind"]) in ["call", "text", "lift", "tablet"] and md._t0[i] < INF:
-			first_act = minf(first_act, md._t0[i])
+	for i in (md.script() as ScriptPart).acts.size():
+		if String(((md.script() as ScriptPart).acts[i] as Dictionary)["kind"]) in ["call", "text", "lift", "tablet"] \
+			and (md.script() as ScriptPart).t0[i] < INF:
+			first_act = minf(first_act, (md.script() as ScriptPart).t0[i])
 	var held_kinds := {}
 	var n := int(ceil(end * RATE))
 	for i in n + 1:
@@ -149,18 +151,19 @@ func _run() -> void:
 		_ok(found.is_empty(), "the night breaks no `%s`%s" % [rule, "" if found.is_empty() else ": " + str(found.slice(0, 3))])
 	var overlaps := 0
 	var free := {}
-	for mv in (md.phones() as PhonesPart).moves():
+	for mv in (md.phones() as HandsetPart).moves():
 		overlaps += int(mv.t0 < float(free.get(mv.thing, -INF)) - 0.001)
 		free[mv.thing] = mv.ends()
-	var lies: Transform3D = md._set.tablet_home
-	var tucked := not md._set.slab_clear(md._set.tablet_box, lies, [lies.translated(Vector3.UP * 0.03)],
-		float(DispatchSet.tablet_rule()["gap"]),
+	var lies: Transform3D = md.top.taken.home
+	var drawn := md.top.taken.drawn()
+	var tucked := not md.top.on.slab_clear(md.top.taken.body, lies, [lies.translated(Vector3.UP * 0.03)],
+		float((Desk.recipe()["tablet"] as Dictionary)["gap"]),
 		["tablet"], false)
-	_ok(overlaps == 0 and (md.phones() as PhonesPart).moves().size() >= 5 and tucked
-		and not md._tablet_drawn.origin.is_equal_approx(lies.origin)
-		and DispatchSet.tablet_clear(md._set, md._tablet_drawn, md._tablet_route),
+	_ok(overlaps == 0 and (md.phones() as HandsetPart).moves().size() >= 5 and tucked
+		and not drawn.origin.is_equal_approx(lies.origin)
+		and md.top.taken.clear(drawn, md.top.taken.route(drawn)),
 		"each phone's moves follow one another (%d moves, %d begun early), and the tablet tucked under an edge is slid out %.1f cm before it is lifted (the control: lifted straight up, it meets the edge: %s)"
-			% [(md.phones() as PhonesPart).moves().size(), overlaps, md._tablet_drawn.origin.distance_to(lies.origin) * 100.0,
+			% [(md.phones() as HandsetPart).moves().size(), overlaps, drawn.origin.distance_to(lies.origin) * 100.0,
 				tucked])
 	# controls: the same frames with the mug lowered into the desk while held, a phone at the ear held still, and all of it twice
 	# as fast
@@ -173,7 +176,7 @@ func _run() -> void:
 		var mug: Dictionary = (fs["things"] as Dictionary).get("mug", {})
 		if bool(mug.get("held", false)):
 			mug["xf"] = (mug["xf"] as Transform3D).translated(Vector3.DOWN
-				* (SUNK + (mug["xf"] as Transform3D).origin.y - md._set.mug_home.origin.y))
+				* (SUNK + (mug["xf"] as Transform3D).origin.y - (md.top.on.things["mug"] as Node3D).transform.origin.y))
 		sunk.add(fs)
 		var ff: Dictionary = (f as Dictionary).duplicate(true)
 		var ph: Dictionary = (ff["things"] as Dictionary).get("phone AISLE", {})

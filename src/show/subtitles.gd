@@ -207,7 +207,7 @@ var doc_version := 0
 ## format reads them, and only the drawing stops.
 var overlay_hidden := false
 ## A format that shows some of the words itself says which lines are captioned (the letter: none it has
-## written where they can be read, [LetterPart]): handed a line's first and last word (indices of
+## written where they can be read, [WrittenPart]): handed a line's first and last word (indices of
 ## [member words]) and the time, it answers whether the line is drawn; the line eases out and in as any
 ## does. Unset, every line is.
 var captions: Callable = Callable()

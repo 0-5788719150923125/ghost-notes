@@ -1,6 +1,6 @@
 extends SceneTree
 
-## dispatch_redact_check - that redacted words on the dispatch desk ([constant DispatchScript.REDACT]) are hidden over the
+## dispatch_redact_check - that redacted words on the dispatch desk ([Redacted]) are hidden over the
 ## frame ([Redaction], `shaders/dispatch_redact.gdshader`): the terminal is drawn as the desk draws it, on a bulged quad,
 ## seen by a camera off to one side, with the censor drawn over that picture. It holds:
 ##
@@ -25,7 +25,7 @@ const CURVE := 0.12
 
 var _fails := 0
 var _checks := 0
-var _term: TerminalPart
+var _term: ProgramPart
 var _vp: SubViewport
 var _cam: Camera3D
 var _glass: MeshInstance3D
@@ -48,7 +48,7 @@ static func _r(words: String) -> String:
 
 
 func _run() -> void:
-	_term = TerminalPart.new()
+	_term = ProgramPart.new()
 	root.add_child(_term)
 	_term.mount(null)
 	_vp = SubViewport.new()
@@ -69,7 +69,9 @@ func _run() -> void:
 	_glass = MeshInstance3D.new()
 	var face := _terminal_face()
 	var glass: Dictionary = face.get("glass", {})
-	_glass.mesh = DispatchSet.quad((face["size"] as Vector2) * 0.01)
+	var quad := QuadMesh.new()
+	quad.size = (face["size"] as Vector2) * 0.01
+	_glass.mesh = quad
 	var m := ShaderMaterial.new()
 	m.shader = load("res://shaders/dispatch_screen.gdshader")
 	m.set_shader_parameter("has_face", true)
@@ -198,9 +200,9 @@ func _run() -> void:
 	_ok(rest_x[rest_x.size() - 1] != rest_x[0] or rest_x[30] != rest_x[0], "the box wavers at rest")
 	_ok(within, "a box at rest stays within its waver of the words")
 	var w_rest := (tr.boxes[0]["rect"] as Rect2).size.x
-	var before := Redaction.seen(groups[0]["rect"], _glass, CURVE, _cam, Vector2(TerminalPart.SIZE))
+	var before := Redaction.seen(groups[0]["rect"], _glass, CURVE, _cam, ProgramPart.program().glass.size)
 	_cam.look_at_from_position(EYE + Vector3(0.025, 0.0, 0.0), Vector3(0.025, 0.0, 0.0) * 0.4, Vector3.UP)
-	var after := Redaction.seen(groups[0]["rect"], _glass, CURVE, _cam, Vector2(TerminalPart.SIZE))
+	var after := Redaction.seen(groups[0]["rect"], _glass, CURVE, _cam, ProgramPart.program().glass.size)
 	var jump := absf(after.position.x - before.position.x)
 	tr.cover(runs, _glass, CURVE, _cam, 11.0)
 	held_all = held_all and _holds(tr, groups)
@@ -219,10 +221,10 @@ func _run() -> void:
 	_glass.rotate_object_local(Vector3.BACK, turn)
 	var tilted := Redaction.new()
 	tilted.cover(runs, _glass, CURVE, _cam, 12.0)
-	var along := Redaction.seen_along(groups[0]["rect"], _glass, CURVE, _cam, Vector2(TerminalPart.SIZE))
+	var along := Redaction.seen_along(groups[0]["rect"], _glass, CURVE, _cam, ProgramPart.program().glass.size)
 	var b_t: Dictionary = tilted.boxes[0]
 	var oriented := (b_t["half"] as Vector2).x * (b_t["half"] as Vector2).y * 4.0
-	var upright := Redaction.seen(groups[0]["rect"], _glass, CURVE, _cam, Vector2(TerminalPart.SIZE))
+	var upright := Redaction.seen(groups[0]["rect"], _glass, CURVE, _cam, ProgramPart.program().glass.size)
 	_ok(absf(angle_difference(float(b_t["angle"]), float(along["angle"]))) < deg_to_rad(0.5) and absf(float(b_t["angle"]))
 		> deg_to_rad(8.0)
 		and _holds_words(b_t, groups[0]["rect"], 0.01) and _within(b_t, groups[0]["rect"]),
@@ -251,7 +253,7 @@ func _holds(c: Redaction, groups: Array) -> bool:
 
 ## Does box [param b], grown by [param grow] px, hold the words at [param r] (terminal px) as the camera sees them now?
 func _holds_words(b: Dictionary, r: Rect2, grow: float) -> bool:
-	var along := Redaction.seen_along(r, _glass, CURVE, _cam, Vector2(TerminalPart.SIZE))
+	var along := Redaction.seen_along(r, _glass, CURVE, _cam, ProgramPart.program().glass.size)
 	if along.is_empty():
 		return false
 	for p: Variant in along["points"]:
@@ -262,7 +264,7 @@ func _holds_words(b: Dictionary, r: Rect2, grow: float) -> bool:
 
 ## Is box [param b] within its waver of the words at [param r] (terminal px) as the camera sees them now?
 func _within(b: Dictionary, r: Rect2) -> bool:
-	var along := Redaction.seen_along(r, _glass, CURVE, _cam, Vector2(TerminalPart.SIZE))
+	var along := Redaction.seen_along(r, _glass, CURVE, _cam, ProgramPart.program().glass.size)
 	if along.is_empty():
 		return false
 	var out := (along["half"] as Vector2).y * 2.0 * Redaction.WAVER + 1.0

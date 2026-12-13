@@ -85,7 +85,7 @@ func _init() -> void:
 	print("-- marks")
 	var marks := StatesPart.marks_named({"states": {"lamp": {}, "switch": {}}})
 	_ok(marks == {"lamp": "mark_state", "switch": "mark_state"}, "each state's key is a mark (%s)" % str(marks))
-	var kept := StatesPart.works({"actions": [{"kind": "switch", "role": "switch", "keeps": true},
+	var kept := StatesPart.works({}, {"actions": [{"kind": "switch", "role": "switch", "keeps": true},
 		{"kind": "lamp", "role": "lamp", "keeps": false}]})
 	_ok(kept == {"switch": true}, "a state that keeps keeps its role, one that does not is free (%s)" % str(kept))
 	_ok(StatesPart.compile("lamp", {"values": {"on": 1}, "colour": "red"}) != null,
