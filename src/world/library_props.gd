@@ -7,7 +7,7 @@ class_name LibraryProps
 ## `.prop.json` to hand on, or removed to the trash; any is turned whole in 3D ([method model_of]). A seen prop is kept as it is
 ## used, chosen or refined ([method keep]); one the library holds already is shown once, as the library's. A prop's picture is
 ## taken once and kept by its hash ([PropStudio], [PropPictures]): those near the view first, then every other on the shelf shown.
-## Opened on its own it adds nothing; a presentation's section adds what it offers ([EpisodeProps]).
+## Opened on its own it adds nothing; a presentation's section adds what it offers ([SetProps]).
 
 ## How long what was read is trusted before it is read again (seconds): the library, and every episode's table.
 const LIBRARY_FRESH := 3.0
@@ -16,7 +16,7 @@ const SEEN_FRESH := 60.0
 ## Pictures of props, taken one at a time: shared with whatever section holds this one.
 var pictures := PropPictures.new()
 ## Where the shows stand whose sets' things are the seen props (`<show>/<seed>/table.json`, [method seen_in]): handed by
-## whoever makes this - the table show's episodes ([TableEpisode]); none, nothing is seen.
+## whoever makes this - the table show's episodes ([Episode]); none, nothing is seen.
 var seen_root := ""
 var _library: Array = []          # the library's props, as last read
 var _library_from: Variant = null # the held listing it was read from ([method Library.entries])
@@ -27,7 +27,6 @@ var _seen_t := -INF
 var _seen_task := -1
 var _seen_box := {}                # what the worker read of the episodes, under `out` ([Workers]: never this section)
 var _seen_at := {}                # offer key -> its index in _seen
-
 
 
 ## A library whose seen props are the things of the shows under [param root] ([member seen_root]).

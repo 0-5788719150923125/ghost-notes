@@ -31,8 +31,8 @@ class_name PenPart
 ## has begun keeps its start and its page's turn, what is done stays done, a line being written goes on from where it is ([method
 ## _ink_time]).
 ##
-## Test: tests/legacy/bespoke/episode_desk_check.gd (the desk seen first, a drawing done with its words, the pen kept to its
-## words), tests/legacy/bespoke/letter_check.gd.
+## Test: tests/world/episode_desk_check.gd (the desk seen first, a drawing done with its words, the pen kept to its
+## words), tests/world/letter_check.gd.
 
 const FIELDS := {
 	"pace": {"label": "Pace", "type": "choice", "options": ["way", "ahead"], "default": "way",

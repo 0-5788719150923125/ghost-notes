@@ -88,9 +88,9 @@ func _init() -> void:
 	_rests()
 	_timing()
 	_guide()
-	_engineer()
+	await _engineer()
 	_cover()
-	_cover_tools()
+	await _cover_tools()
 	_clear()
 	_reading_camera()
 	if fails == 0:
@@ -589,60 +589,74 @@ func _guide() -> void:
 		"a pop-up is not asked for at eye level on a flat magenta ground")
 
 
-func _engineer() -> void:
-	var tools := PopupTools.new()
-	tools.body = func() -> String: return DOC
+## Who paints, for a book no picture is painted for: what it is asked, and how each stands.
+class Painter extends RefCounted:
 	var painted := []
 	var states := {}
-	tools.paint = func(im: Dictionary) -> String:
+	var redone := []
+
+	func status(key: String) -> String:
+		return String(states.get(key, "missing"))
+
+	func generate(im: Dictionary) -> String:
 		painted.append(im)
 		states[String(im["key"])] = "queued"
 		return ""
-	tools.state = func(key: String) -> String: return String(states.get(key, "missing"))
-	var redone := []
-	tools.redo = func(im: Dictionary, ask: String) -> String:
+
+	func refine(im: Dictionary, ask: String) -> String:
 		redone.append([String(im["key"]), ask])
 		return ""
-	var listed := tools.scenes_text(DOC)
+
+	func error_of(_key: String) -> String:
+		return "no paint"
+
+
+func _engineer() -> void:
+	var painter := Painter.new()
+	var painted := painter.painted
+	var states := painter.states
+	var redone := painter.redone
+	var tools := DraftTools.of("popup", "", {"body": func() -> String: return DOC, "painter": painter, "live": Callable()})
+	var listed := LayeredDesign.told("popup", tools.kept, DOC, painter)
 	_ok(listed.contains("SCENE 0") and listed.contains("Brief: a bridge over a river") and listed.contains("Layers: none yet.")
 		and listed.contains("The script's own picture (cut-out): \"a lighthouse\"")
 			and listed.contains("(floor): \"cobblestones\""),
 		"the engineer is not told every scene's words, brief and pictures: %s" % listed.left(500))
 	var v := made.cards.one
-	var said := tools._stand(DOC, {"scene": 2, "back": {"picture": "a river and hills", "aspect": 2.4}, "scale": 0.25,
+	var said: Dictionary = await tools.call_tool("stand", {"scene": 2, "back": {"picture": "a river and hills", "aspect": 2.4}, "scale": 0.25,
 		"sizes": {"Bridge": 40.0, "bird": 1.0},
 		"pieces": [v.merged({"picture": "a stone bridge", "z": -0.1, "kind": "bridge"}),
 			v.merged({"picture": "a heron", "z": 0.12, "kind": "bird"})]})
 	var placed: Array = painted.map(func(im: Dictionary) -> String: return String(im["placement"]))
 	_ok(painted.size() == 3 and placed == ["spread", "popup", "popup"] and String(said.get("text", "")).contains("being painted")
-		and String(said.get("text", "")).contains("whole spread made") and is_equal_approx(LayeredDesign.size_of(tools.design,
-			{"kind": "bridge"}), 40.0) and tools.scenes_text(DOC).contains("\"bridge\":40"),
+		and String(said.get("text", "")).contains("whole spread made") and is_equal_approx(LayeredDesign.size_of(tools.kept,
+			{"kind": "bridge"}), 40.0) and LayeredDesign.told("popup", tools.kept, DOC, painter).contains("\"bridge\":40"),
 		"standing new layers does not paint each as what it is, keep the book's sizes, or say the spread was made smaller: %s %s"
 			% [str(placed), str(said)])
-	var pics := made.pictures_of(tools.design)
-	_ok(pics.size() == 3 and LayeredDesign.layered(LayeredDesign.scene_of(tools.design, 2))
-		and not LayeredDesign.layered(LayeredDesign.scene_of(tools.design, 0))
+	var pics := made.pictures_of(tools.kept)
+	_ok(pics.size() == 3 and LayeredDesign.layered(LayeredDesign.scene_of(tools.kept, 2))
+		and not LayeredDesign.layered(LayeredDesign.scene_of(tools.kept, 0))
 		and String(pics[1]["key"]) == LayeredDesign.key_of("piece", "a stone bridge"),
 			"the design's layers are not its own pictures: %s" % str(pics))
 	painted.clear()
-	tools._stand(DOC, {"scene": 2, "pieces": [v.merged({"picture": "a stone bridge", "z": -0.1, "kind": "bridge"})]})
+	await tools.call_tool("stand", {"scene": 2, "pieces": [v.merged({"picture": "a stone bridge", "z": -0.1, "kind": "bridge"})]})
 	_ok(painted.is_empty(), "a picture already asked for is painted again: %s" % str(painted))
 	var over := []
 	for k in made.most + 1:
 		over.append({"picture": "a stone %d" % k})
-	_ok(tools._stand(DOC, {"scene": 2, "pieces": over}).has("error"), "a spread stands more cut-outs than it may")
-	_ok(tools._stand(DOC, {"scene": 9}).has("error"), "a scene that is not there is stood")
-	_ok(tools._refine(DOC, {"scene": 2, "layer": "0", "ask": "seen straight on"}).has("error"),
+	_ok((await tools.call_tool("stand", {"scene": 2, "pieces": over})).has("error"), "a spread stands more cut-outs than it may")
+	_ok((await tools.call_tool("stand", {"scene": 9})).has("error"), "a scene that is not there is stood")
+	_ok((await tools.call_tool("refine", {"scene": 2, "layer": "0", "ask": "seen straight on"})).has("error"),
 		"a layer not painted yet is refined")
 	states[LayeredDesign.key_of("piece", "a stone bridge")] = "ready"
-	var r := tools._refine(DOC, {"scene": 2, "layer": "0", "ask": "seen straight on"})
+	var r: Dictionary = await tools.call_tool("refine", {"scene": 2, "layer": "0", "ask": "seen straight on"})
 	_ok(not r.has("error") and redone.size() == 1 and String(redone[0][1]) == "seen straight on",
 		"a painted layer is not refined with its ask: %s" % str(r))
 	_ok(made.cards.place(4, 5, 1.0)["z"] > made.cards.place(0, 5, 1.0)["z"] and float(made.cards.place(4, 5, 1.0)["height"])
 		< float(made.cards.place(0, 5, 1.0)["height"]),
 		"five cut-outs do not stand back to front, the nearest smallest")
 	Rules.clear()
-	var vars := {"title": "The Paper Town", "scenes": tools.scenes_text(DOC), "cover": tools.cover_text(DOC),
+	var vars := {"title": "The Paper Town", "scenes": LayeredDesign.told("popup", tools.kept, DOC, painter), "cover": LayeredDesign.cover_told("popup", tools.kept, DOC, painter),
 		"most": made.most, "fold": 72, "words_z": "0.16", "style": "carved prints"}
 	var sys := Rules.say("popup/engineer.system", vars)
 	var ask := Rules.say("popup/engineer.prompt", vars)
@@ -814,42 +828,34 @@ static func _cover_wrong(pic: Rect2, room: Vector2, shape: Vector2) -> String:
 ## them, said when asked past them), asks a new picture painted as a cover, repaints it only once painted; the design keeps it
 ## and lists its picture; `look_cover` and `cover` are its tools; its rules render whole and begin its rounds with the cover.
 func _cover_tools() -> void:
-	var tools := PopupTools.new()
-	tools.body = func() -> String: return DOC
-	var painted := []
-	var states := {}
-	tools.paint = func(im: Dictionary) -> String:
-		painted.append(im)
-		states[String(im["key"])] = "queued"
-		return ""
-	tools.state = func(key: String) -> String: return String(states.get(key, "missing"))
-	var redone := []
-	tools.redo = func(im: Dictionary, ask: String) -> String:
-		redone.append([String(im["key"]), ask])
-		return ""
-	var told := tools.cover_text(DOC)
+	var painter := Painter.new()
+	var painted := painter.painted
+	var states := painter.states
+	var redone := painter.redone
+	var tools := DraftTools.of("popup", "", {"body": func() -> String: return DOC, "painter": painter, "live": Callable()})
+	var told := LayeredDesign.cover_told("popup", tools.kept, DOC, painter)
 	_ok(told.contains("Title: none") and told.contains("\"a paper town on a hill\"") and told.contains("the script's")
 		and told.contains("1.00 of the largest"), "the engineer is not told the cover as it stands: %s" % told)
-	var said := tools._cover(DOC, {"scale": 0.05, "x": 0.5, "y": -2.0})
-	var c := LayeredDesign.cover_of(tools.design)
+	var said: Dictionary = await tools.call_tool("cover", {"scale": 0.05, "x": 0.5, "y": -2.0})
+	var c := LayeredDesign.cover_of(tools.kept)
 	_ok(is_equal_approx(float(c["scale"]), BoundBookPart.COVER_LEAST) and is_equal_approx(float(c["x"]), 0.5)
 		and is_equal_approx(float(c["y"]), -1.0) and String(said.get("text", "")).contains("kept to it")
 		and String(said.get("text", "")).contains("x 0.50"),
 		"the cover's picture is not kept to its room, or the engineer not told: %s %s" % [str(c), str(said)])
 	_ok(painted.is_empty(), "setting the cover's place paints a picture")
-	_ok(tools._cover(DOC, {"ask": "warmer"}).has("error"), "a cover not painted yet is painted again")
-	tools._cover(DOC, {"picture": "one quill on a plain ground"})
-	var ck := LayeredDesign.cover_key(LayeredDesign.cover_of(tools.design))
+	_ok((await tools.call_tool("cover", {"ask": "warmer"})).has("error"), "a cover not painted yet is painted again")
+	await tools.call_tool("cover", {"picture": "one quill on a plain ground"})
+	var ck := LayeredDesign.cover_key(LayeredDesign.cover_of(tools.kept))
 	_ok(painted.size() == 1 and String(painted[0]["placement"]) == Illustrations.COVER and String(painted[0]["key"]) == ck
-		and tools.cover_text(DOC).contains("the cover's own")
-			and is_equal_approx(float(LayeredDesign.cover_of(tools.design)["scale"]),
+		and LayeredDesign.cover_told("popup", tools.kept, DOC, painter).contains("the cover's own")
+			and is_equal_approx(float(LayeredDesign.cover_of(tools.kept)["scale"]),
 			BoundBookPart.COVER_LEAST),
 		"a new cover picture is not painted as a cover, or the place set before is lost: %s" % str(painted))
-	var pics := made.pictures_of(tools.design)
+	var pics := made.pictures_of(tools.kept)
 	_ok(not pics.is_empty() and String(pics[0]["layer"]) == "cover" and String(pics[0]["key"]) == ck,
 		"the design does not list the cover's own picture: %s" % str(pics))
 	states[ck] = "ready"
-	var r := tools._cover(DOC, {"ask": "the quill smaller in its picture"})
+	var r: Dictionary = await tools.call_tool("cover", {"ask": "the quill smaller in its picture"})
 	_ok(not r.has("error") and redone.size() == 1 and String(redone[0][0]) == ck,
 		"a painted cover is not painted again with its ask: %s" % str(r))
 	var names: Array = tools.list_tools().map(func(d: Dictionary) -> String: return String(d["name"]))
@@ -859,7 +865,7 @@ func _cover_tools() -> void:
 	_ok(String(cover_row["description"]).contains("%s to 1" % str(BoundBookPart.COVER_LEAST)),
 		"the cover tool does not say how small its picture may be: %s" % String(cover_row["description"]))
 	Rules.clear()
-	var vars := {"title": "The Paper Town", "scenes": tools.scenes_text(DOC), "cover": tools.cover_text(DOC),
+	var vars := {"title": "The Paper Town", "scenes": LayeredDesign.told("popup", tools.kept, DOC, painter), "cover": LayeredDesign.cover_told("popup", tools.kept, DOC, painter),
 		"most": made.most, "fold": 72, "words_z": "0.16", "style": "carved prints"}
 	var sys := Rules.say("popup/engineer.system", vars)
 	var ask := Rules.say("popup/engineer.prompt", vars)

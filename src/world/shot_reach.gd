@@ -3,8 +3,8 @@ class_name ShotReach
 
 ## ShotReach - what a thing out of the shot still gives the picture: a flame's light, a shadow a light throws of it onto the table
 ## in the frame, or steam or smoke it puffs up into view. A thing out of the shot that gives none of these and that the work never
-## takes up is there for nobody: the set dresser is asked about it ([SetDresserTools]), and the table played hides it ([method
-## TablePart.hide_idle]). Pure geometry over the camera, the lights and the thing's bounds; it touches no tree.
+## takes up is there for nobody: the set dresser is asked about it (`data/toolsets/set.json`), and a set played hides it ([method for_nobody],
+## [method SetPart.hide_unseen]). Pure geometry over the camera, the lights and the thing's bounds; it touches no tree.
 
 ## Less of a thing in the shot than this share of it, and it is out of it.
 const OUT := 0.05
@@ -54,6 +54,29 @@ static func gives(t: Dictionary, at: Transform3D, box: AABB, lit: bool, root: No
 			if seen_at(cam, fov, Vector3(c.x, inside.end.y + STEAM_UP * float(k) / 6.0, c.z)):
 				out.append("rising " + emits)
 				break
+	return out
+
+
+## Those of [param things] (as they stood, [member LayoutPlacer.on_table]) that are there for nobody: out of the shot, giving it nothing
+## ([method gives], each as [param written]), taken up by none of [param acts], with nothing resting on it - hidden, that would be left
+## standing on nothing - and not in [param kept] (by name: what a person put where it is).
+static func for_nobody(things: Array, written: Array, acts: Variant, kept: Dictionary, root: Node, cam: Transform3D, fov: float) -> Array[Dictionary]:
+	var by_name := {}
+	for t: Variant in written:
+		if t is Dictionary:
+			by_name[String((t as Dictionary).get("name", ""))] = t
+	var holds := {}
+	for d: Dictionary in things:
+		holds[String(d.get("on", ""))] = true
+	var out: Array[Dictionary] = []
+	for d: Dictionary in things:
+		if not (d.get("node") is Node3D) or not (d.get("rect") is Rect2) or not (d.get("box") is AABB) or shown(d["rect"]) >= OUT:
+			continue
+		var name := String(d.get("name", ""))
+		if holds.has(name) or kept.has(name) or named_in(acts, name):
+			continue
+		if gives(by_name.get(name, {}), Transform3D.IDENTITY, d["box"], not (d.get("lights", []) as Array).is_empty(), root, cam, fov).is_empty():
+			out.append(d)
 	return out
 
 
@@ -168,3 +191,24 @@ static func _in(n: Node3D, root: Node) -> Transform3D:
 			out = (p as Node3D).transform * out
 		p = p.get_parent()
 	return out
+
+
+## Whether thing [param d] as it stood ([method LayoutPlacer.told]) is out of the shot for nobody: giving the picture nothing, and not `worked`.
+static func idles(d: Dictionary) -> bool:
+	return d.has("shown") and float(d["shown"]) < OUT and (d.get("gives", []) as Array).is_empty() and not bool(d.get("worked", false))
+
+
+## Whether a thing of [param parts] (as written) is built to be worked: a part of it held or reached by named `points`, jointed, given a `start` or
+## `runs`, `loose`, or `grains` - what the work moves, fills, opens or takes from ([method Motions.sanitize_work]).
+static func worked(parts: Variant) -> bool:
+	if not (parts is Array):
+		return false
+	for p: Variant in parts:
+		if not (p is Dictionary):
+			continue
+		var d: Dictionary = p
+		if d.get("points") is Dictionary or d.get("joint") is Dictionary or d.has("start") or d.has("runs") \
+			or (d.get("loose") is bool and bool(d["loose"])) \
+				or String(d.get("shape", "")) == "grains" or worked(d.get("parts")):
+			return true
+	return false

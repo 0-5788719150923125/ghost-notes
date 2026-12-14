@@ -9,7 +9,7 @@ class_name Work
 ## table's physics, paint, liquids, sheets and game - is the format's own, answered through the hooks a format's work overrides.
 ##
 ## It sits with the set it moves ([Props], [PropRig]); its set is data: things and parts in the set's own space (meters, its
-## ground at y = 0). Being lifted out of [WorkActs] slice by slice (next/formats_as_data.md); WorkActs extends it meanwhile.
+## ground at y = 0).
 
 
 ## The words said of it, each a part of rules/table/work.md: WORDS + its name.
@@ -79,7 +79,7 @@ var _moved := {}
 var _pose_order := PackedInt32Array()   # every work, each after the part it hangs from ([method _order_of_posing])
 var _soft := {}               # work index -> true: a part that changes (fills, grows, comes and goes) or is a liquid -
                               # what a tool goes into, never a surface it is pressed onto or kept out of
-## How far into the reading the show began (seconds; [member TablePlan.since]): a part that runs all the time keeps the
+## How far into the reading the show began (seconds; [member EpisodePlan.since]): a part that runs all the time keeps the
 ## reading's time - a clock scrubbed to the middle shows the middle's.
 var since := 0.0
 ## PLACES THAT MOVE: a format's named transforms over show time, `{name: Callable(T) -> Transform3D}` in the set's space - a phone
@@ -687,7 +687,7 @@ static func _ray(tm: TriangleMesh, from: Vector3, dir: Vector3) -> Dictionary:
 ## where an act is called that, else the next act not yet cued that lays the layer it names (an act made
 ## from a painting is named by its place in line, which a repaint changes; its layers keep their names).
 ## A cue naming neither is left as it is, and starts nothing: the problem a Timeline says ([method
-## TableEpisode.timeline]). -> the cues, each a copy, `name` the act's.
+## EpisodePlan.timeline]). -> the cues, each a copy, `name` the act's.
 static func resolve_cues(cues: Array, acts: Array[Act]) -> Array:
 	var named := {}
 	for a in acts:
@@ -3263,7 +3263,7 @@ static func _channels_of(a: Act) -> PackedStringArray:
 	return out
 
 
-## A schedule of its own, for a picture of the work with no reading under it ([TablePreview]): every act
+## A schedule of its own, for a picture of the work with no reading under it ([TriedAside]): every act
 ## one after another from [param from] (seconds), at its own length, beat by beat in the reading's order.
 ## `{name: [t0, t1]}`.
 func rehearse(from: float) -> Dictionary:
@@ -3303,7 +3303,7 @@ func rehearse(from: float) -> Dictionary:
 	return times
 
 
-## The rehearsal every picture of the work is taken on ([method check], [TablePreview]): from [constant REHEARSAL].
+## The rehearsal every picture of the work is taken on ([method check], [TriedAside]): from [constant REHEARSAL].
 func rehearsed() -> Dictionary:
 	return rehearse(REHEARSAL)
 
@@ -3333,8 +3333,7 @@ func tick(t: float) -> void:
 		var x := _parent_world(node).affine_inverse() \
 			* ((baked as Transform3D) if baked != null else (value(ch, t) as Transform3D))
 		# (shown moved on the Props card before its set stands again, [method SetPart._preview])
-		if node.has_meta(SetPart.NUDGED):
-			x = (node.get_meta(SetPart.NUDGED) as Transform3D) * x
+		x = SetPart.nudged(node, x)
 		if not node.transform.is_equal_approx(x):
 			stirred[-1 - ti] = true
 		node.transform = x
@@ -4404,7 +4403,7 @@ static func held_by(s: Dictionary, t: float, by: Dictionary) -> Dictionary:
 
 # --- telling the agents ---------------------------------------------------------------------------------------------
 
-## The work's parts in words, for the agents that write its acts ([PuppeteerTools]): the work's spot, each thing, whether it may
+## The work's parts in words, for the agents that write its acts (data/toolsets/acts.json): the work's spot, each thing, whether it may
 ## be moved whole, and its named parts - their joints, points, states and what they run and emit - and what each member says.
 func parts_report() -> String:
 	var lines := PackedStringArray()
@@ -4897,7 +4896,7 @@ func _mouth_at(into: String, T: float) -> Mouth:
 ## in height (a pestle that is its own thing; a mortar's pestle leaves the mortar's shade alone, and a sheet
 ## drawn off a pad or a lid lifted off its box leaves the shade under the thing: the shade's slab, a few
 ## millimeters tall, would stand over a sheet laid flat and shade it). The one place the work reads back what
-## it posed: the shade follows the pose, never the other way. Test: tests/legacy/bespoke/sheet_shade_check.gd.
+## it posed: the shade follows the pose, never the other way. Test: tests/world/sheet_shade_check.gd.
 func _tick_shades() -> void:
 	for ti in things.size():
 		var th := things[ti]

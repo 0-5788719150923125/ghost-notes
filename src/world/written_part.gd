@@ -17,7 +17,7 @@ class_name WrittenPart
 ## before comes up as the pen is taken up again, [constant PenPlan.RESUME_LEAD] before the voice goes on. The subtitles caption
 ## only what cannot be read on the page ([method shown_words]).
 ##
-## Test: tests/world/written_part_unit.gd, tests/legacy/bespoke/letter_check.gd.
+## Test: tests/world/written_part_unit.gd, tests/world/letter_check.gd.
 
 const FIELDS := {
 	"rows": {"label": "Rows", "type": "key", "default": "format",

@@ -5,7 +5,7 @@ extends "res://tests/probe_case.gd"
 ##   tests/run_boot_probe.sh tests/timeline/timeline_dock_check.gd 60
 ##
 ## On an episode of its own (a cardless fixture under its own root), read as a Timeline
-## ([method TableEpisode.timeline]) and docked:
+## ([method EpisodePlan.timeline]) and docked:
 ##   - its groups are flags on the strip across the whole show, the first picked, its acts and cues on the lanes below;
 ##   - a group picked by its flag shows its own items; a moment scrubbed to picks the group it falls in, and is asked for;
 ##   - a group is read as a stage entry's track: a span from/to, a flag at, aimed at its lane;
@@ -23,18 +23,18 @@ const ROOT := "user://timeline_dock_check"
 
 
 func _ready() -> void:
-	TableEpisode.root = ROOT
-	var ep := TableEpisode.open("dock-show", 3)
+	Episode.root = ROOT
+	var ep := Episode.open("dock-show", 3)
 	Files.remove_tree(ep.dir)
 	ep.write_json("plan",
 		{"episode_title": "Docked", "spread": {"name": "", "positions": [{"name": "The Hook"}, {"name": "The Turn"}]},
-		"staging": {"source": "none"}, "look": TableLook.sanitize_look({})})
+		"staging": {"source": "none"}, "look": PrintedCard.look_safe({})})
 	ep.write_text("say:intro", "We begin here today.")
 	ep.write_text("say:1", "One two <!-- act: base --> three.")
 	ep.write_json("acts", {"acts": [{"name": "base", "beat": "1", "length": 6.0, "tracks": [{"law": "to", "thing": "sponge"}]},
 		{"name": "rinse", "beat": "1", "length": 2.0, "tracks": [{"law": "to", "thing": "cup"}]},
 		{"name": "wipe", "beat": "2", "length": 4.0, "tracks": [{"law": "to", "thing": "towel"}]}]})
-	var tl := ep.timeline()
+	var tl := (ep.fact("timeline") as Dictionary)
 	var dock := TimelineDock.new()
 	dock.open(tl, "Docked")
 	add_child(dock)
@@ -60,10 +60,10 @@ func _ready() -> void:
 	_ok(dock._lanes.read_only, "the control: with no one to write it, the dock is read-only")
 	dock.edit = func(it: Dictionary, from: float, to: float) -> String:
 		var src: Array = it["source"]
-		var err := ep.set_act_length(int(src[1]), to - from) if String(src[0]) == "acts" \
-			else ep.move_cue(String(src[0]), int(src[2]), from - float(it.get("passage_at", 0.0)))
+		var err := EpisodePlan.set_act_length(ep, int(src[1]), to - from) if String(src[0]) == "acts" \
+			else EpisodePlan.move_cue(ep, String(src[0]), int(src[2]), from - float(it.get("passage_at", 0.0)))
 		if err.is_empty():
-			dock.reload(ep.timeline())
+			dock.reload((ep.fact("timeline") as Dictionary))
 		return err
 	dock.pick(1)
 	var base := -1
@@ -179,7 +179,7 @@ func _ready() -> void:
 	_ok(not card.visible, "the control: no timeline open, no Timeline card")
 	card.queue_free()
 	Files.remove_tree(ROOT)
-	TableEpisode.root = TableEpisode.ROOT
+	Episode.root = Episode.ROOT
 	if _fails == 0:
 		print("timeline_dock_check: ALL OK")
 		get_tree().quit(0)

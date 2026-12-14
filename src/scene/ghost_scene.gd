@@ -58,7 +58,7 @@ var feed: ShowFeed = ShowFeed.playing()
 var params: Dictionary = {}
 
 ## The raw storyboard entry that created this scene (empty in auto mode), set by the [Director] before
-## [method init_with_seed]. A data-driven scene (see scenes/stage.gd) builds its content from this in build_params;
+## [method init_with_seed]. A data-driven scene (see stage/stage.gd) builds its content from this in build_params;
 ## an ordinary scene reads only its `set`, the settings an entry tells it ([method choice]).
 var spec: Dictionary = {}
 ## What each setting an entry may tell came out as, told or drawn ([method choice]): the scene's own
@@ -387,24 +387,28 @@ func _draw() -> void:
 
 
 ## Override (oneshot scenes only): true once the scene's sequence has finished
-## and it is ready to be exited. Loop scenes leave this false forever.
+## and it is ready to be exited. Loop scenes leave this false forever. A declared scene's is its layers' to say.
 func finished() -> bool:
-	return false
+	return bool(_play.call("finished", self)) if _play != null else false
 
 
 ## Override (morph sources): a small typed bag of state the outgoing scene hands to the incoming one during a morph,
 ## so the transition is continuous (e.g. the eye passes its color / gaze / size). Keys are by convention; the
-## receiver reads what it understands.
+## receiver reads what it understands. A declared scene hands on what its layers do.
 func morph_payload() -> Dictionary:
-	return {}
+	if _play == null:
+		return {}
+	var handed: Dictionary = _play.call("morph_payload", self)
+	return handed
 
 
 ## Override (morph targets): called by the [Director] when this scene is morphing in
 ## from a compatible scene (see [member morph_in]). [param from] is the outgoing
 ## scene - read its [method morph_payload] to continue from its state, then play the
-## morph-in animation (e.g. two_eyes starts as one eye and splits apart).
-func begin_morph(_from: GhostScene) -> void:
-	pass
+## morph-in animation (e.g. two_eyes starts as one eye and splits apart). A declared scene's layers are handed the payload.
+func begin_morph(from: GhostScene) -> void:
+	if _play != null:
+		_play.call("begin_morph", self, from.morph_payload())
 
 
 func _ready() -> void:
@@ -452,7 +456,7 @@ func fill_aa(pts: PackedVector2Array, col: Color, width := 1.0) -> void:
 	fill_aa_on(self, pts, col, width)
 
 
-## The same, for the shared drawers ([Layer], [EyeBody], [Cast]) that paint onto a scene's
+## The same, for the shared drawers ([Layer], [DiscBall], [Cast]) that paint onto a scene's
 ## CanvasItem rather than being one.
 static func fill_aa_on(ci: CanvasItem, pts: PackedVector2Array, col: Color, width := 1.0) -> void:
 	if pts.size() < 3:
@@ -463,31 +467,15 @@ static func fill_aa_on(ci: CanvasItem, pts: PackedVector2Array, col: Color, widt
 	ci.draw_polyline(ring, col, width, true)
 
 
-## Flood the whole frame with one bright, flat ground: the high-key counterpart to [Layer]'s `bed`.
+## Flood the whole frame with one bright, flat ground ([method Layer.ground]): the high-key counterpart to [Layer]'s `bed`,
+## whose brightest pixel is a mid tone and whose edges are darker than its center. A declared scene's is a `bed` told `flat`.
 ##
-## `bed` paints top / middle / bottom at val*0.5, val*1.0 and val*0.35 around a default val of 0.32, so its brightest
-## pixel is a mid tone and its edges are darker than its center. That suits a luminous subject in a dark frame, not
-## paper, daylight, or water seen from above, where the ground is the subject and must read flat and bright.
+## Sized to what the camera can see (see [method SceneView.visible_half]) rather than to the viewport scaled by a constant, so
+## a panned or rolled camera cannot walk its corner into frame. Call it first in _draw, right after begin_draw.
 ##
-## Three differences from `bed`:
-##   Flat, not vignetted: a gradient toward the corners reads as a spotlight on paper.
-##   Plain fill, never fill_aa: the antialiased variant strokes the outline on top of the fill, and on a full-frame
-##   quad that rim lands on the frame edge as a bright hairline.
-##   Oversized: the same 1.15 overdraw the layers get, so camera drift never exposes a corner. Call it first in
-##   _draw, right after begin_draw.
-##
-## [param tint] is a gentle audio-driven wash toward the accent at low strength: a bright scene reacts by shifting
-## temperature, not by dimming.
+## [param tint] is a gentle audio-driven wash toward the accent at low strength.
 func paint_ground(hue: float, sat := 0.06, val := 0.94, tint := 0.0, tint_hue := 0.0) -> void:
-	# Blended on the wheel, not along the shortest arc (see blend_hue): this full-bleed quad is the largest surface in the frame.
-	var h := blend_hue(hue, tint_hue, clampf(tint, 0.0, 1.0) * 0.5)
-	var col := Color.from_hsv(fposmod(h, 1.0), clampf(sat, 0.0, 1.0), clampf(val, 0.0, 1.0))
-	# Sized to what the camera can see (see [method SceneView.visible_half]) rather than to the viewport scaled by a
-	# constant, so a panned or rolled camera cannot walk this quad's corner into frame.
-	var hv := view_half_px()
-	draw_colored_polygon(PackedVector2Array([
-		Vector2(-hv.x, -hv.y), Vector2(hv.x, -hv.y),
-		Vector2(hv.x, hv.y), Vector2(-hv.x, hv.y)]), col)
+	Layer.ground(self, view_half_px(), hue, sat, val, tint, tint_hue)
 
 
 ## The shorter screen axis - use it to size geometry independent of aspect.
@@ -558,6 +546,7 @@ func drift_view(f: AudioFeatures, move := 0.05, zoom := 0.08, _roll := 0.0, _til
 ## layer so a scene can keep a handle on it. Layers paint back-to-front in add order.
 func add_layer(key: String, rng: RandomNumberGenerator, cfg := {}) -> Layer.Base:
 	var l := Layer.make(key, rng, cfg)
+	l.scene = self
 	layers.append(l)
 	return l
 

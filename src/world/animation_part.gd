@@ -10,7 +10,7 @@ class_name AnimationPart
 ## ([method CartoonKeys.up]). They are a pure function of show time, so a seek, a scrub and an export see the same.
 ##
 ## THE CAST is the Reference card's characters, left to right as it lists them, each speaking the lines its name is cued with.
-## Each is the puppet of its name on the library's `puppets` shelf, made on the Format card ([AnimationRows]): its paper doll
+## Each is the puppet of its name on the library's `puppets` shelf, made on the Format card ([CastRows]): its paper doll
 ## where one has been cut ([DollPuppet], a body posed whole), else its rigged drawing ([KeyPuppet]); with the Format card's Cast
 ## at `figures`, its 3D figure where one is kept ([FigurePuppet]).
 ## THE SET is the first place's wide picture. One not made yet is left out, and said over the frame. With the Format card's Set at

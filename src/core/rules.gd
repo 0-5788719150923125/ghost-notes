@@ -118,6 +118,14 @@ static func has(path: String) -> bool:
 	return false
 
 
+## Whether there is a rules file [param file] ("table/diorama"), or one held in its place ([method hold]).
+static func is_there(file: String) -> bool:
+	_lock.lock()
+	var held := _files.has(file) and not (_files[file] as Dictionary).is_empty()
+	_lock.unlock()
+	return held or FileAccess.file_exists(file_path(file))
+
+
 ## The parts under [param path], each by the rest of its name: a map's entries ("table/diorama.tools.place.args": each
 ## argument's path), or a file's every part ("table/diorama").
 static func names(path: String) -> PackedStringArray:

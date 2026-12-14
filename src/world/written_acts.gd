@@ -14,7 +14,7 @@ class_name WrittenActs
 ##
 ## A drawing keeps with every word to the next act's: they say what it shows, to its end.
 ##
-## Pure, any thread. Test: tests/world/written_acts_unit.gd, tests/legacy/bespoke/episode_desk_check.gd.
+## Pure, any thread. Test: tests/world/written_acts_unit.gd, tests/world/episode_desk_check.gd.
 
 ## The most words a write keeps with, and a point is held over, where the next act's word is further off.
 const DICTATION_MOST := 40

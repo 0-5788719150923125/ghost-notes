@@ -31,7 +31,7 @@ class_name AgentJobs
 ## How many runs of each kind at once. Each mostly waits on a network round trip, but more than a couple
 ## is a burst against the author's quota.
 const LIMITS := {"text": 2, "image": 8, "aside": 4}
-## A job another job is waiting on ([GameTools]: a player asked what they do while the game master's job
+## A job another job is waiting on ([method answers]: a player asked what they do while the game master's job
 ## runs) takes a `slot` of its own, so a parent waiting on its children does not hold the place they would
 ## start in.
 ## No run has a time limit by default: a writer still running is still working. The person ends a run with
@@ -162,6 +162,96 @@ static func said(id: String, fresh := false) -> Array:
 		(job["gen"] as AgentBackend).activity(job)
 	var now: Variant = job.get("_now")
 	return ((now as Dictionary).get("said", []) as Array).duplicate() if now is Dictionary else []
+
+
+# --- a job run under a name ---------------------------------------------------------------------
+
+## Why a job was not started where none may be ([method read_only]).
+const NOT_HERE := "this session cannot start agents"
+
+static var _named := {}          # key -> {id, line, error}
+
+
+## Job [param spec] run under [param key] to its end, whoever lets go of it: its outcome ([method result]), its `error` said where it has none of its
+## own words. One at a time a key. [param tools] (an [AgentToolset]) is served with it, and what its `doing` says is told in place of the job's own
+## activity; [param said] (`(line, id) -> void`) hears that each frame. What it is doing, and why it failed, is asked by the key meanwhile and after
+## ([method line_of], [method error_of]).
+static func run(key: String, spec: Dictionary, tools: Object = null, said := Callable()) -> Dictionary:
+	if at_work(key):
+		return {"ok": false, "error": "an agent is at it already", "text": ""}
+	var told := spec.duplicate()
+	if tools != null:
+		told["tools_url"] = AgentTools.open(String(spec["dir"]), tools)
+	var id := submit(told) if tools == null or not String(told["tools_url"]).is_empty() else ""
+	if id.is_empty():
+		if tools != null:
+			AgentTools.close(String(told["tools_url"]))
+		_named[key] = {"id": "", "line": "", "error": NOT_HERE}
+		return {"ok": false, "error": NOT_HERE, "text": ""}
+	var r := {"id": id, "line": "starting", "error": ""}
+	_named[key] = r
+	while state(id) in ["queued", "running"]:
+		var doing := String(tools.get("doing")) if tools != null and tools.get("doing") is String else ""
+		r["line"] = doing if not doing.is_empty() else activity(id)
+		if said.is_valid():
+			said.call(String(r["line"]), id)
+		await (Engine.get_main_loop() as SceneTree).process_frame
+	var out := result(id)
+	forget(id)
+	if tools != null:
+		AgentTools.close(String(told["tools_url"]))
+	if not bool(out.get("ok", false)) and String(out.get("error", "")).is_empty():
+		out["error"] = "the agent gave no answer"
+	r.merge({"id": "", "error": "" if bool(out.get("ok", false)) else String(out["error"]),
+		"line": String(out.get("text", "")).strip_edges().left(240) if bool(out.get("ok", false)) else ""}, true)
+	return out
+
+
+## Whether a job runs under [param key] now.
+static func at_work(key: String) -> bool:
+	return not String((_named.get(key, {}) as Dictionary).get("id", "")).is_empty()
+
+
+## What the one under [param key] is doing, or how its answer began once it ended; "" for none.
+static func line_of(key: String) -> String:
+	return String((_named.get(key, {}) as Dictionary).get("line", ""))
+
+
+## Why the last one under [param key] failed, "" where it did not.
+static func error_of(key: String) -> String:
+	return String((_named.get(key, {}) as Dictionary).get("error", ""))
+
+
+## The one under [param key] given up: it ends "cancelled".
+static func give_up(key: String) -> void:
+	if at_work(key):
+		cancel(String((_named[key] as Dictionary)["id"]))
+
+
+## A test's seam: `(spec) -> String`, who answers in an agent's place ([method answers]).
+static var stand_in := Callable()
+
+
+## What each of [param specs] answers, run beside one another for whoever waits on them all: its words, "" for one that had none within
+## [param most] ms of the one before it, null for one that could not be started. Once [param goes_on] says false, nobody waits any more: the rest are given up.
+static func answers(specs: Array, most: int, goes_on := Callable()) -> Array:
+	if stand_in.is_valid():
+		return specs.map(func(spec: Dictionary) -> String: return String(stand_in.call(spec)).strip_edges())
+	var ids := PackedStringArray()
+	for spec: Dictionary in specs:
+		DirAccess.make_dir_recursive_absolute(String(spec["dir"]))
+		ids.append(submit(spec))
+	var out: Array = []
+	for id in ids:
+		var began := Time.get_ticks_msec()
+		while state(id) in ["queued", "running"]:
+			if Time.get_ticks_msec() - began > most or goes_on.is_valid() and not goes_on.call():
+				cancel(id)
+				break
+			await (Engine.get_main_loop() as SceneTree).process_frame
+		out.append(String(result(id).get("text", "")).strip_edges() if not id.is_empty() else null)
+		forget(id)
+	return out
 
 
 ## Drop an ended job's outcome once the caller has taken it.

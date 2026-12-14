@@ -8,9 +8,9 @@ The code gives: `has_books` and {{books}} (the names a reference may call the wo
 work in this passage) and {{planned}} (it, in the producer's words); `has_passages` and `passages` (each passage that work
 names, as the text has it: {ref, words, cut} - `cut` where it was too long to hand over whole).
 
-With nothing planned these words are every study episode's fingerprint (TableEpisode.marks_rules): a word changed above
+With nothing planned these words are every study episode's fingerprint (Format.rules_print): a word changed above
 `work` marks each one's passages stale, to be written again under the new words (a mark only taken out need not:
-TableEpisode.MARKS_STAND). Wrapping a paragraph another way changes
+the pipeline's `stands`). Wrapping a paragraph another way changes
 nothing. }}
 # reader
 

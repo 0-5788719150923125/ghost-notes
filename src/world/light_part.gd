@@ -11,7 +11,15 @@ class_name LightPart
 ## Built where the format is mounted, before the things it lights; nothing in it needs the tree once mounted (a table is lit on a
 ## worker).
 ##
-## Test: tests/legacy/bespoke/table_light_check.gd, tests/legacy/bespoke/held_light_unit.gd.
+## Test: tests/world/table_light_check.gd, tests/world/held_light_unit.gd.
+
+const FIELDS := {
+	"mirror": {"label": "What is reflected", "type": "map", "default": {}, "fields": {
+		"size": {"label": "Size", "type": "vec3", "default": [1.9, 1.0, 1.4]},
+		"at": {"label": "Middle", "type": "vec3", "default": [0.0, 0.2, -0.05]},
+		"reach": {"label": "Reach", "type": "meters", "default": 5.0}},
+		"blurb": "The box its things reflect what is round them in, caught once as the set is lit."},
+}
 
 ## The set's light, handed what it reads ([method hand]): what flames, lights and shadows the set's things add go through it.
 var rig := SetLight.new()
@@ -25,6 +33,11 @@ var noise := FastNoiseLite.new()
 var lights: Array = []
 ## The ground's painting the set was last lit for ([method relight]).
 var lit_for: Texture2D = null
+## What the set's things reflect: the ground and the room, caught once when the set stands ([method reflect]). Metal with nothing to
+## reflect reads as flat paint. The things alone take it: what is dealt and the ground keep the light they were tuned under.
+var probe: ReflectionProbe
+var _probe_nudge := 1.0
+var _probe_at := Vector3.ZERO
 
 
 func mount(_st: SubViewport) -> void:
@@ -51,6 +64,46 @@ func mount(_st: SubViewport) -> void:
 	fill.light_energy = 0.12
 	fill.rotation_degrees = Vector3(-60.0, 25.0, 0.0)
 	root.add_child(fill)
+	_make_probe()
+
+
+func _make_probe() -> void:
+	var told: Dictionary = Schema.filled(setting("mirror"), FIELDS["mirror"])
+	probe = ReflectionProbe.new()
+	probe.update_mode = ReflectionProbe.UPDATE_ONCE
+	probe.size = _vec3(told["size"])
+	_probe_at = _vec3(told["at"])
+	probe.position = _probe_at
+	probe.box_projection = true
+	probe.max_distance = float(told["reach"])
+	probe.enable_shadows = true
+	probe.reflection_mask = SetLight.THINGS | Flame.UNDER | (Flame.LAYER * 0xF)
+	format.world_root.add_child(probe)
+
+
+## Out of the world to be built on a worker ([method Format.build_away]), the probe freed, and made again as the format comes back: one
+## that updates once catches its six faces a frame each, and one taken out partway stays on the renderer's list with no world to draw.
+func built_away() -> void:
+	if probe != null:
+		probe.free()
+		probe = null
+
+
+func built_back() -> void:
+	if probe == null:
+		_make_probe()
+
+
+## The set caught again for its things to reflect: a probe that updates once does so again when it moves, so it is moved by a hair.
+func reflect() -> void:
+	if probe == null:
+		return
+	_probe_nudge = -_probe_nudge
+	probe.position = _probe_at + Vector3(0.0, 0.0001 * _probe_nudge, 0.0)
+
+
+static func _vec3(v: Array) -> Vector3:
+	return Vector3(float(v[0]), float(v[1]), float(v[2]))
 
 
 ## The lamp hung at [param at] in [param color], aimed at [param toward] at [param energy], and the fill in [param fill_color].
@@ -124,3 +177,13 @@ func tick(t: float) -> void:
 		rig.flickers = env.spec.get("flicker", {})
 	rig.tick_props(t)
 	rig.tick(t)
+
+
+## When the part [param name] of the light is seen to move, from [param from] on ([StoodAside], [method Lights.moment_of]).
+func moment_aside(name: String, from: float) -> Dictionary:
+	if rig._rig == null:
+		return {"error": Rules.say("table/table_preview.fault_no_light")}
+	var moment := Lights.moment_of(rig._rig, name, from)
+	if moment.has("error"):
+		return moment
+	return {"times": moment["times"], "light": true, "said": {"frames": moment["times"], "what": moment["what"]}}

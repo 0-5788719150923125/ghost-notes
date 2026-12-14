@@ -158,7 +158,7 @@ func _panel() -> bool:
 	var panel := ReadingPanel.new()
 	panel.workspace = "table"
 	panel._build_panel()
-	var ed: EpisodeCard = panel._block_cards["table"]
+	var ed: EpisodesCard = panel._block_cards["table"]
 	#Not the author's show: a panel comes up synced to the document the person running this has open, and
 	#DocSource.set_field writes a synced document at once.
 	panel._doc._sync = false

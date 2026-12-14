@@ -9,7 +9,7 @@ class_name ActsWalk
 ## of the films it plays and the sounds made for it (the voice waits for each), so the last answer is kept: Play, a scrub and an
 ## export ask about the same text again and again.
 ##
-## Test: tests/legacy/bespoke/dispatch_script_unit.gd, tests/world/script_part_unit.gd.
+## Test: tests/world/dispatch_script_unit.gd, tests/world/script_part_unit.gd.
 
 ## The format's key in [member Format.REGISTRY].
 var key := ""

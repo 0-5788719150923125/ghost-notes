@@ -18,7 +18,7 @@ class_name LaidTopRows
 ## set>}` - none, its own. Changed while the note plays, they are handed to the reading's live document and the top is laid again
 ## at once ([method _redress_live]).
 ##
-## Test: tests/world/laid_top_rows_check.gd (a watchmaker's bench), tests/legacy/bespoke/dispatch_props_check.gd.
+## Test: tests/world/laid_top_rows_check.gd (a watchmaker's bench), tests/world/dispatch_props_check.gd.
 
 signal noted(text: String)
 

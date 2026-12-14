@@ -9,7 +9,7 @@ class_name SetDown
 ## What stood where is kept by a key of the look's ([method keep]), so a card can list what a scene really has and start a thing's
 ## place from where it lies.
 ##
-## Touches no tree. Test: tests/world/dressed_top_unit.gd, tests/legacy/bespoke/desk_placed_check.gd.
+## Touches no tree. Test: tests/world/dressed_top_unit.gd, tests/world/desk_placed_check.gd.
 
 ## How large a hand may make a thing, times its own size: the bounds of the `placed` facet's `size` (data/facets/placed.json).
 const SIZED := Vector2(0.4, 2.5)

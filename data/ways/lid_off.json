@@ -1,0 +1,5 @@
+{"label": "A lid taken off", "blurb": "Raised straight off what it covers, carried to beside it and set down.",
+	"keys": [{"at": 3.0, "on": "from"},
+		{"at": 3.8, "on": "from", "by": [0.0, 0.065, 0.0]},
+		{"at": 5.0, "on": "over", "by": [0.0, 0.065, 0.0]},
+		{"at": 5.9}]}

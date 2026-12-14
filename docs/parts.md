@@ -5,7 +5,7 @@ What a format's definition is made of, by key, and each part's settings.
 
 What a format is made of: a definition in `data/formats/` names its parts by these keys (`{"part": KEY, "settings": {...}}`), each told the settings below over their defaults (next/formats_as_data.md).
 
-Registry: `FormatPart.PARTS` in [src/format/format_part.gd](../src/format/format_part.gd) (62 parts)
+Registry: `FormatPart.PARTS` in [src/format/format_part.gd](../src/format/format_part.gd) (63 parts)
 
 ## `brought` - What the show brings
 
@@ -29,7 +29,7 @@ _What the little screens show: the last picture pinned to each, the world live, 
 
 ScreensPart - what a world's little screens show over show time (next/formats_as_data.md): each the last picture a `picture` act pinned to it (`key`, a clip's where it names one), or the world itself live (`live`), until the next there, or dark after an `off` - waking as a picture lands and going down as it goes. The format asks what a screen shows and since when (`shown_at`) and lights its glass with it; the eye turns to a picture landing and a screen going dark by the definition's rows (`AttentionPart`).
 
-Test: tests/legacy/bespoke/dispatch_check.gd (the Dispatch desk's screens).
+Test: tests/world/dispatch_check.gd (the Dispatch desk's screens).
 
 | Setting | Default | What it does |
 | --- | --- | --- |
@@ -45,7 +45,7 @@ _Things switched between states by the acts - a lamp on and off, a switch thrown
 
 StatesPart - things in a world switched between named states by acts (next/bespoke.md): a lamp on and off, a switch thrown to a side, the grid taken down and brought back - each a row of its `states` setting, keyed by the act and the script mark that set it (`<!-- lamp: off -->`). A state's value eases from where it was to its word's value over `fade`, from a moment `at` into its act; it is fed to its role by name (`feeds`, what the prop's own parts do with it is the prop's data, `PropRig`), heard where its role stands as it changes (`sounds`), and looked at for a beat (`looks_for`). A row marked `grid` is the power the world runs on: what `Format.grid` reads, every thing's power but its `battery`'s (`pose`).
 
-Test: tests/world/states_unit.gd (the law and the marks); tests/legacy/bespoke/dispatch_check.gd (the Dispatch desk's lamp, switch and grid).
+Test: tests/world/states_unit.gd (the law and the marks); tests/world/dispatch_check.gd (the Dispatch desk's lamp, switch and grid).
 
 | Setting | Default | What it does |
 | --- | --- | --- |
@@ -84,7 +84,7 @@ _Marked words hidden over the finished frame wherever the eye sees them on a scr
 
 CensorPart - marked words hidden over the finished frame wherever the eye sees them on a screen (next/formats_as_data.md): each run a box cracked into flat shards the color of the frame under it (`Redaction`), drawn after the world and before a picture over the whole frame - what reads the frame after it (the opening's blur) reads it censored. Each frame it gathers the runs each part has on its screens (its `censored(t)`: each `{rect, key, size, line}` in a screen's px, with the glass it is on and how that glass bulges) and hides them where the format's eye sees them.
 
-Test: tests/legacy/bespoke/dispatch_redact_check.gd (the overlay), tests/legacy/bespoke/dispatch_check.gd (the Dispatch desk's).
+Test: tests/world/dispatch_redact_check.gd (the overlay), tests/world/dispatch_check.gd (the Dispatch desk's).
 
 Named by: `dispatch`.
 
@@ -98,7 +98,7 @@ FacePlaysPart - the things of a world that show something over show time: a cloc
 
 A script is walked by the plays themselves (`walks_with`): each thing's key is its play's there (`ScriptWalk.of`), and a mark that only makes one of its acts is a row (`marks`).
 
-Test: tests/legacy/bespoke/dispatch_check.gd (the Dispatch desk's), tests/world/counted_unit.gd, tests/world/line_printer_unit.gd.
+Test: tests/world/dispatch_check.gd (the Dispatch desk's), tests/world/counted_unit.gd, tests/world/line_printer_unit.gd.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
@@ -114,7 +114,7 @@ _What the screens play: a video file decoded as it plays, or another note played
 
 FilmsPart - what a world's screens play over show time (next/formats_as_data.md): each `play` act (`screen`, `what`, and its flags `loop` and `mono`) puts a film on that screen from its start - a video file decoded as it plays (`ScreenFilm`), its sound in the room, or another note played live inside the show (`NestedShow`: its own scenes and song, nothing rendered ahead) - its glass waking first and going down after its last frame and a beat, unless something else is put on that screen first (an act of a kind `cuts` names on the same screen, or on a screen with a program of its own, one of `programs`). What is not ready shows the screen's static. The format hands it what each `play` plays (`take`) and asks what is up on a screen (`film_at`, `now`); it lights a glass with it (`show_film`).
 
-Test: tests/legacy/bespoke/dispatch_check.gd (the Dispatch desk's screens), tests/show/nested_show_check.gd.
+Test: tests/world/dispatch_check.gd (the Dispatch desk's screens), tests/show/nested_show_check.gd.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
@@ -134,7 +134,7 @@ _Flip phones: called and dialed to the ear, laid open on hold, ringing in their 
 
 HandsetPart - handsets over show time (`Handset`, data/handsets/): each `call` act's parts (`label`, `move`, `at`) - out of its place to the ear, dialed (up before the eye, dialed, then to the ear), picked back up off the table, laid open on it - a `hang_up` home, a `ring` shaking in its place, a `text` brought up to be read and home again once read and answered (`reply`, typed and sent). How long each takes, what it is heard as and what its screens say are the handset's row; a move whose way is longer than that allows takes its own time (`secs_of`). It plans the moves (`build`, `moves`), where a handset is (`phone_at`), what its screens show (`_screens`: who is on it and for how long, a thread as it is typed) and when a reply is sent (`sent_at`).
 
-Test: tests/world/handset_unit.gd (a radio's handset), tests/legacy/bespoke/dispatch_check.gd and tests/legacy/bespoke/dispatch_audit_check.gd (a desk's phones).
+Test: tests/world/handset_unit.gd (a radio's handset), tests/world/dispatch_check.gd and tests/world/dispatch_audit_check.gd (a desk's phones).
 
 | Setting | Default | What it does |
 | --- | --- | --- |
@@ -161,7 +161,7 @@ _A tablet picked up and browsed as the tablet format browses: pages reached, scr
 
 BrowsedPart - a screen picked up and browsed over show time (`Browsed`, data/browsed/; `ScreenBrowsing` draws it): woken as it is taken up (`tablet` acts, `up`), each `page` act a page of its pages (`WebScript`) reached by a link tapped, an address typed into the bar, a search into the page's own box, the back arrow or a new tab - then scrolled to what the room says off it (the sentences read whole lit as they are said) or eased down it; a reply typed into its message box (`post`) as it is said and sent; a live page's sound tapped on round what is heard through it; laid down lit until it locks itself, and playing live into its player once a `live` act on it has begun. How the hand browses and what it is heard doing are its row. A pure function of show time, the format's acts (`Format.act_plan`) and the words heard (`Format.words_followed`). The format hands it its pages and the words said (`took`); what else it needs it asks through the format (`Format.asked`: the clock's `count_at`, a page picture's `picture` and the `live_texture`, the eye's `arrival_at` it, a moment `on_reading` after a mid-way start, when a reply is `sent_at`); it says what its screen shows (`tablet_at`) and how far it is lifted (`lift`).
 
-Test: tests/world/browsed_unit.gd (a library's catalog), tests/legacy/bespoke/dispatch_check.gd (a desk's tablet), tests/world/screen_browsing_unit.gd (the screen).
+Test: tests/world/browsed_unit.gd (a library's catalog), tests/world/dispatch_check.gd (a desk's tablet), tests/world/screen_browsing_unit.gd (the screen).
 
 | Setting | Default | What it does |
 | --- | --- | --- |
@@ -182,7 +182,7 @@ _A shortwave receiver: open in its storms and under the voices heard through it,
 
 ReceiverPart - a shortwave receiver over show time : open in its storms (each `static` act, `storm` for its seconds) and under every act whose voice is heard through it (its `heard` the setting's, its words `from` to `to`), from the act's start to `tail` past its last word heard, a stretch begun within `join` of the last carrying it on; the storm brought down while the voice is said over it (`ReceiverSound`). The format hands it the desk's seed and when each word is said (`build`); it says how open it is (`storm_at`: the needle's), plays its own stretches (`stretches`) and draws its scope - its own output, a voice's real waveform off the heard audio (`SignalScope`) - and the software radio's screen (`Waterfall`) each frame (`tick`), both from what comes in on its band (`RadioBand`).
 
-Test: tests/world/radio_band_unit.gd (a walkie-talkie), tests/legacy/bespoke/dispatch_check.gd (a desk's receiver), tests/legacy/bespoke/dispatch_scope_unit.gd, tests/legacy/bespoke/dispatch_spectrum_unit.gd.
+Test: tests/world/radio_band_unit.gd (a walkie-talkie), tests/world/dispatch_check.gd (a desk's receiver), tests/world/dispatch_scope_unit.gd, tests/world/dispatch_spectrum_unit.gd.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
@@ -214,7 +214,7 @@ _The pictures a script's passages are read over, each over the whole frame: fade
 
 PicturesPart - the pictures over the whole frame a script's passages are read over (next/formats_as_data.md): a dispatch night's, a letter's flashbacks. Each faded in when it comes in (`comes_in`), dissolving into the next or out after its passage's last word, moving its own way (`FramePictures.MOVES`), on a plate over the world dimmed with the black (`FramePictures.Plate`). Its passages are the script's (`{key, prompt, from, to, blend, acts, fwd, back}`, `take`); each picture is the format's (its `picture(key)`, null for one not painted, which is not shown); the words' times and the black are the spine's (`SpineState`: `SpineState.word_t0`, `SpineState.word_t1`, `SpineState.fade_at`).
 
-Test: tests/legacy/bespoke/dispatch_check.gd, tests/legacy/bespoke/dispatch_seek_check.gd (the pictures over the desk), tests/legacy/bespoke/letter_check.gd (a letter's, dissolving into one another).
+Test: tests/world/dispatch_check.gd, tests/world/dispatch_seek_check.gd (the pictures over the desk), tests/world/letter_check.gd (a letter's, dissolving into one another).
 
 | Setting | Default | What it does |
 | --- | --- | --- |
@@ -243,7 +243,7 @@ _A thing lifted to the mouth and drunk from: carried on an arc over what stands 
 
 LiftPart - a thing lifted to the mouth and drunk from (next/formats_as_data.md): a `lift` mark lifts the thing playing `role` gently upright out of where it stands and carries it on an arc to the mouth (`CarryWays.arc`: only as high as clears what stands under it), coming up to it from below, just under the eye wherever it is now and out of the picture past its lower edge; held there for the sip, and set back the same way - each way as long as the script times it, or longer where the show audit's pace asks it (`lifts_planned`); never tipping, swaying as the hand holding it does. A hand carries it along its own way, a Work `follow` (`work_acts`, `work_paths`); the eye takes in the whole view while it goes. The set hands it where the thing stands and how a way clears (its generator's `lift_home`, `lift_tall`, `lift_radius`, `way_clear`, `desk_root`); the eye is the format's camera, where it turns as a lift begins the attention's (`eye_spot`).
 
-Test: tests/legacy/bespoke/dispatch_check.gd (the mug drunk from).
+Test: tests/world/dispatch_check.gd (the mug drunk from).
 
 | Setting | Default | What it does |
 | --- | --- | --- |
@@ -265,7 +265,7 @@ _The world seen live by a second camera, for a screen that shows it: drawn only 
 
 LiveViewPart - the world seen live by a second camera, for a screen that shows it (next/formats_as_data.md): a viewport of its own onto the format's world, its camera where the Camera card's Cameras stand the entry `camera` (a change there seen on its next frame) looking at `aim`, drawn only on a frame a part asks for it (`live_view`, through `Format.asked`) and still otherwise. Named last in a definition: it is drawn or stilled once every other part has posed.
 
-Test: tests/legacy/bespoke/dispatch_check.gd (a screen and the tablet showing the desk live).
+Test: tests/world/dispatch_check.gd (a screen and the tablet showing the desk live).
 
 | Setting | Default | What it does |
 | --- | --- | --- |
@@ -285,7 +285,7 @@ WorkPart - what a hand carries in a world, moved by the one act engine (next/for
 
 Or THE FORMAT'S WRITTEN ACTS (`written`: a table's `acts.json`, read through its own member's hooks, `WorkMember`): the work held from the first time it is asked, its first member the format's own; built over the set as the format builds it (`build_written`, on the format's worker), placed in beats under the words by the format's `beats` part once its placing part has placed the reading (`place_written`) and played where the format's frame asks (`tick`), the format keeping its frame's order; the set standing, the eye looking and the parts posing leave it be. Where the frame asks next, the show's time is held while a member is behind it (`waits`: `WorkMember.work_behind`, what the transport sees it waiting for the part's `waits_as`), a member's work reaching on while the show is paused and the feed told how far ahead it is ready (`WorkMember.work_reach`, `WorkMember.work_ready_to`); then the work is heard (`heard`: what a member brings to play its sounds, `WorkMember.work_heard`, on the host the format hands it).
 
-Test: tests/legacy/bespoke/dispatch_check.gd (what a hand carries on the desk), tests/studio/studio_track_check.gd (the studio's things), tests/legacy/bespoke/table_work_check.gd (a table's written acts).
+Test: tests/world/dispatch_check.gd (what a hand carries on the desk), tests/studio/studio_track_check.gd (the studio's things), tests/world/table_work_check.gd (a table's written acts).
 
 | Setting | Default | What it does |
 | --- | --- | --- |
@@ -305,7 +305,7 @@ SpinePart - what every scripted format repeats (next/formats_as_data.md, "The sp
 
 A pure function of the acts as placed (`Format.act_plan`) and the words heard: a render draws what the live reading drew. More heard far ahead of the show's time changes nothing seen or heard yet: in the app the plan is made again as the reading comes within `plan_ahead` of what it knows, never for every sentence a paused reading makes; a render and a test make it at once.
 
-Test: tests/world/spine_unit.gd (its phases), tests/legacy/bespoke/dispatch_check.gd, tests/legacy/bespoke/dispatch_seek_check.gd (the Dispatch desk's plan and its blacks), tests/studio/studio_live_check.gd, tests/legacy/bespoke/letter_check.gd.
+Test: tests/world/spine_unit.gd (its phases), tests/world/dispatch_check.gd, tests/world/dispatch_seek_check.gd (the Dispatch desk's plan and its blacks), tests/studio/studio_live_check.gd, tests/world/letter_check.gd.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
@@ -325,7 +325,7 @@ _The note walked as a script: read where it changed, its acts held as they are p
 
 ScriptPart - a show walked from its script (`ScriptWalk`) as it is read aloud: the document's words read where they changed (on a worker in the app, taken as they land), what the document gives beside them handed on, and the acts held as the placing part places them (`RestsPart`). Every other part is told once: what the document gives (its `given(told, again)`: its block `doc`, `again` where the same words stand), then the script (`Format.part_took`), another number to draw by (its `reseed(seed)`), and a jump of the show's clock (its `snap()`). The words heard are handed to the spine (`SpinePart`), which asks this what follows from where they fell (`planned_first`). It answers the acts as placed (`acts_planned`, `plan_held`). What stands round the script - a set, its lights - is never known here. A pure function of show time: a render draws what the live reading drew, and a scrub lands where the reading is.
 
-Test: tests/world/script_part_unit.gd (a show of rows alone), tests/legacy/bespoke/dispatch_seek_check.gd and tests/legacy/bespoke/dispatch_check.gd (a desk's).
+Test: tests/world/script_part_unit.gd (a show of rows alone), tests/world/dispatch_seek_check.gd and tests/world/dispatch_check.gd (a desk's).
 
 | Setting | Default | What it does |
 | --- | --- | --- |
@@ -342,7 +342,7 @@ _What the show is heard doing, from sounds kept as rows: every part's sounds and
 
 SynthPart - a show heard from its sounds as rows (data/sounds/, `Synth`): what each part says its things are heard doing (`Format.part_sounds`) and the script's own `sound:` marks, gathered into one plan as the acts are placed and played as the show goes. A `sound:` mark names a sound of the set that says how long the voice waits for it (`Synth.marked`) by its key among the mark's words, or one made from those words (`SoundEffects`), which plays as made; one that is neither is a rest with nothing heard. What passes over (a sound whose recipe says when it is `closest`) is told to whoever shows it (`overhead`). A sound that names a share is as loud as the note's Environment has that thing (`dressed`).
 
-Test: tests/world/script_part_unit.gd (a station's few sounds), tests/legacy/bespoke/dispatch_sounds_unit.gd (the desk's, as heard), tests/legacy/bespoke/dispatch_check.gd (when each is).
+Test: tests/world/script_part_unit.gd (a station's few sounds), tests/world/dispatch_sounds_unit.gd (the desk's, as heard), tests/world/dispatch_check.gd (when each is).
 
 | Setting | Default | What it does |
 | --- | --- | --- |
@@ -376,7 +376,7 @@ _A show at a crowded top laid from its recipe: stood for the labels its script n
 
 LaidTopPart - a show at a crowded top laid from its recipe (`LaidTop`, data/layouts/): the top stood by the format's `SetPart` (its generator `laid_top`) for the labels the script names, what it works, the night's number and what the note chose for its things, stood again whenever one of those changes while the reading is kept where it is; what its things have printed on them drawn here (the recipe's `faces`), a printed page's dates counted from the document's `night`; and every other part handed what the note keeps of the things (its `took_makes(makes)`: a screen's color, a trace's). Each frame, once every part has advanced - the camera first - the world is posed whole with what the parts feed it (`Format.part_frame`). Written last in its definition. A pure function of show time.
 
-Test: tests/world/laid_top_unit.gd, tests/legacy/bespoke/dispatch_check.gd (a desk's).
+Test: tests/world/laid_top_unit.gd, tests/world/dispatch_check.gd (a desk's).
 
 | Setting | Default | What it does |
 | --- | --- | --- |
@@ -414,7 +414,7 @@ PageFramingPart - what its page camera (`PageCameraPart`) frames of a page a pen
 
 It answers `page_shot` (the shot, framed after the page has shown the moment), `opening_held_at` (when the page is first seen sharp), `close_held_at` (when the pen has done its last, where the close waits for it), `camera_lead` (how far ahead it looks, as far as its page camera does) and `top_seen`. Of a pen's gestures it asks `lens_near` (a pen held up to the lens, now or soon).
 
-Test: tests/world/page_watch_unit.gd, tests/legacy/bespoke/letter_check.gd, tests/legacy/bespoke/episode_desk_check.gd.
+Test: tests/world/page_watch_unit.gd, tests/world/letter_check.gd, tests/world/episode_desk_check.gd.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
@@ -438,7 +438,7 @@ Its `state` answers what the pen's plan asks of its page (where an action begins
 
 The pen has no hand, and is the table's (`Pen`): it leans to the top right of the frame from its nib, swaying slowly, turning a little with where the nib is on the page, its top trailing the nib's travel; off the paper the nib drifts a few millimeters, never while it writes. It points at what is spoken of: the nib comes down close over the named thing, sweeping along under a wide one, and stays beside its right end so the body leans over clean paper. When it does each thing is its pen part's, and its nib's way between them too (`PenWay`); before a page turns it drifts off the pad's top right (`Pad.Page.park`).
 
-Test: tests/legacy/bespoke/letter_check.gd, tests/legacy/bespoke/episode_desk_check.gd, tests/format/notebook_check.gd (on a book).
+Test: tests/world/letter_check.gd, tests/world/episode_desk_check.gd, tests/format/notebook_check.gd (on a book).
 
 | Setting | Default | What it does |
 | --- | --- | --- |
@@ -463,7 +463,7 @@ Draws from the reading's document: `source`, and the block its setting `rows` na
 
 The pen writes a word or two ahead (`PenPart.ahead_times`), and the voice waits where it cannot be (the rests in the script's own text, `WrittenScript.speakable`, sized by the same `how`: `how_of`). A picture a hesitation stands before comes up as the pen is taken up again, `PenPlan.RESUME_LEAD` before the voice goes on. The subtitles caption only what cannot be read on the page (`shown_words`).
 
-Test: tests/world/written_part_unit.gd, tests/legacy/bespoke/letter_check.gd.
+Test: tests/world/written_part_unit.gd, tests/world/letter_check.gd.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
@@ -483,7 +483,7 @@ PenGesturesPart - what a writing hand does with its pen besides writing and poin
 
 The page's actions are its own: a `tap` (`target` "pad" or "desk") and a `swap` (`from`, `pen`, `i`) among them, timed by the pen's plan. What else it is handed (`take`): the points at the lens (`{after, span, linger}`: from its first word to as long after its last, the pen held up through a lingering rest) and the inks the pens are in (the first the page's own pen). It answers in the page's place (`PageState`: where an action begins or ends, where the nib is, the pen's place, how long it stays in hand, which pen is in hand and every pen placed), each the page's own where no gesture is under way; it asks the format where the camera aims (`camera_aim`), and sees its eye as the world's camera.
 
-Test: tests/legacy/bespoke/letter_check.gd.
+Test: tests/world/letter_check.gd.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
@@ -504,7 +504,7 @@ When each thing is done is the pen's (`PenPart`), the page turns under it (`Page
 
 A format that sets its own table lands it from here too (`table`, `own_table`): each thing in a role, the make chosen for it or the role's own.
 
-Test: tests/legacy/bespoke/episode_desk_check.gd.
+Test: tests/world/episode_desk_check.gd.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
@@ -516,45 +516,66 @@ Named by: `desk`.
 
 Source: [src/world/written_acts_part.gd](../src/world/written_acts_part.gd)
 
-## `table` - Table
+## `episode` - Episode
 
-_A show at a table, seen from its head: the episode's plan, the table built from what the episode says and its things, the pictures as they land, the eye, the air and when each act falls._
+_A show that is an episode: which one the document hands it, and what is said of it as it plays._
 
-TablePart - a show at a table, seen from its head: what any table show is in the table's definition (data/formats/table.json), whatever is done at it - cards read, a face painted, a game played. The rest of the show is parts beside it, reached by key and handed their inputs: the world and its eye (`world`, `tripod`), the light (`light`), the room past the table (`room`), what the table rides (`ride`), the air (`air`), the words followed and the acts placed (`spine`, `gaps`, `beats`), the work (`work`), what stands (`set`), the cards dealt on it (`cards`: none in an episode that draws none) and the opening (`opening`).
+EpisodePart - a show that is an episode: the block of the document that says which (`block`: its folder, its show's name, its number), and what is said of it as it plays (`episode_report`: a report from the feedback console may be of the episode's data, not of the code). How it is shown is the parts' beside it, which read the same block.
 
-It holds the show's plan (`TablePlan`: one seeded stream deciding the eye, the lamp, the deck and the spread together) in its `state`, what the parts beside it read (`TableState`), and builds the episode from it: the eye, the lamp and the room's dark, the table and its things (`TableBuild`), the pictures as they land - the cards made for the plan before the table stands round them, their shuffle planned once it stands. Everything is a function of show time: the acts are the reading's own marks, placed in the rests the voice left for them by the `gaps` part, so a render draws exactly what the live reading drew, and a scrub lands the table where the reading is. Its frame ticks the parts beside it in their order: the cards, the eye, the ride, the work, the light, the air.
+Test: tests/world/episode_part_unit.gd.
 
-The look is the episode's. The cloth and the room are its pictures; the table itself (its top's shape, edge and wood, and the cloths laid on it) is the set dresser's, built by `Tables`; the props and the light come from its look through `TableLook`'s registries, and the rest (the camera's height, where the deck sits) is sampled from the episode's seed. A picture still being painted is a placeholder until it lands.
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `block` Block | `table` | The block of the document the episode is handed in. |
 
-Nothing is built on the app's thread: an episode's table is built on a worker, out of the tree, the show waiting for it as it waits for its bake, and put back (`_build_away`). A render and a test build where they stand, their frames waiting for nothing; a preview's table is built aside too (`TablePreview._stand`).
+Named by: `table`, `desk`, `studio`, `study`.
 
-A thing moved on the Props card (`moved_of`) is shown there at once, the table left standing (`_move_things`), and rests there as the table is next built.
+Source: [src/world/episode_part.gd](../src/world/episode_part.gd)
 
-Test: tests/legacy/bespoke/table_plan_check.gd, tests/legacy/bespoke/table_work_live_check.gd, tests/legacy/bespoke/table_thread_check.gd, tests/legacy/bespoke/table_moved_check.gd.
+## `episode_set` - Set of an episode's files
+
+_A show whose set is an episode's files, stood as they land: its plan, the top and the things on it, the pictures, the eye, the light, the air and the work, each handed to the part it is of._
+
+EpisodeSetPart - a show whose set is an episode's files, stood as they land: what stands, what is done there and what is painted are files of the episode's folder (`STANDS_OF`, its pictures), read when it loads and looked at again as one changes. What it is a set of is the definition's: the places it is seated in, the marks its script is written with and what is dealt are settings, and the rest of the show is parts beside it, reached by key and handed what they read: the episode (`episode`), the world and its eye (`world`, `tripod`), the light (`light`), the room past it (`room`), what it rides (`ride`), the air (`air`), the words followed and the acts placed (`spine`, `gaps`, `beats`), the work (`work`), what stands (`set`), what is dealt on it (`dealt`) and the opening (`opening`).
+
+It holds the show's plan (`EpisodePlan`: one seeded stream deciding the eye, the lamp, the pile and the places together) and stands the episode from it: the eye, the lamp and the room's dark, the top (`Tables.Stood`) and the things on it, the light, the air, the work, the pictures as they land - what is dealt made for the plan before the set stands round it, its mixes planned once it stands. Everything is a function of show time: the acts are the reading's own marks, placed in the rests the voice left for them by the `gaps` part, so a render draws exactly what the live reading drew, and a scrub lands the set where the reading is. Its frame ticks the parts beside it in their order: what is dealt, the eye, the ride, the work, the light, the air.
+
+Nothing is built on the app's thread: an episode is stood on a worker, its format out of the tree, the show waiting for it as it waits for its bake, and put back (`Format.build_away`). A render and a test build where they stand, their frames waiting for nothing; a preview's set is built aside too (`Format.aside`).
+
+A thing moved on the Props card (`SetPlaces.of_pay`) is shown there at once, the set left standing (`_move_things`), and rests there as the set is next built.
+
+Test: tests/world/table_plan_check.gd, tests/world/table_work_live_check.gd, tests/world/table_thread_check.gd, tests/world/table_moved_check.gd.
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `places` Places | `table` | Where it is seated, what the eye sees and where its air and its things may be (data/places/, and the recipe of that name in data/layouts/). |
+| `moves` Moves | `table` | The marks its script is written with. |
+| `dealt` Dealt | `cards` | What is dealt on it, where anything is. |
+| `unset` Unset | `unset_table` | What draws the things that stand there before the episode's set is described. |
 
 Named by: `table`.
 
-Source: [src/legacy/bespoke/table_part.gd](../src/legacy/bespoke/table_part.gd)
+Source: [src/world/episode_set_part.gd](../src/world/episode_set_part.gd)
 
-## `cards` - Cards
+## `dealt` - Things dealt
 
-_The cards dealt on the table: the deck shuffled, the cards drawn, shown and laid, their faces and foil, the box they are kept in and the booklet's page - none where the episode draws none._
+_Flat things drawn, shown, laid, turned and mixed, as a row of data/dealt/ says: the pile they come off or the hollow thing they are kept in, what is printed on them and a page beside one held up._
 
-CardsPart - the cards a table show deals, beside the table (its `table`, reached by key): the deck, the cards drawn from it, shown and laid, their faces and foil, the box they are kept in and the booklet's page. An episode that draws no cards deals none: no deck, no box, nothing posed. The reader is a voice, never a pair of hands: the cards move on their own.
+DealtPart - flat things drawn, shown, laid, turned and mixed (`Dealt`) as they are seen: a mesh for each, what is printed on it (`PrintedCard`, drawn once by `Faces` on foil, `FoilPrint`) and drawn again as its picture lands, those nobody drew lying in the thing of the set they are kept in (`Stocked`, `DrawnOut`), and a page of one beside it as it is held up.
 
-the intro      the deck shuffles in the middle of the table under the voice, in runs (riffles, overhand passes, strings of cuts, now and then a wash across the cloth) with long stretches of nothing between them (`DeckShuffle`) the push       before the first card, the deck is squared and pushed to its side a draw         the deck squares, the top card slides off, turns over, and comes up to the camera on the left; its booklet page opens on the right - shown, never read the reading    the card and the page float there while the voice talks about it, turning a little on their axes; now and then the card is turned to look at its back the lay        the page closes and the card goes down into its place in the spread a jumper       the first card flies out of the shuffle on its own, lands face up, and is picked up and shown like a drawn one the close      the whole spread lies on the table
+Whoever plans the show fills a `Dealt` of this part's row (`of`) and hands it over through the format, at its moments (`Format.QUESTIONS`): an empty one (`to_deal`), made anew (`dealt_made`), its mixes planned round what stands (`dealt_round`), its pictures as they land (`dealt_pictures`) and every frame, before the eye and what follows it (`pose_dealt`). What they are kept in is a thing of the set like another: what moves it (`SetPart`'s `moves`) takes what lies in it along, and may begin at the moment they are first reached for (`moment_at` `opening`).
 
-What it reads of the table is its state (`TableState`, taken once the parts are made): the plan, where the acts fell, the episode's clock, what stands and the pictures as they land. The table tells it the rest at its moments: the cards made for a new plan (`make_cards`), the box stood first among the things (`stand_box`), the shuffle planned round what stands (`table_stood`), the pictures as they land (`poll_pictures`), the set dresser's bursts (`took_effects`) and each frame, before the eye, the ride, the work, the light and the air (`pose_cards`); the air asks it what lies on the cloth (`cover_at`) and the moments it can burst on (`air_moments`). Every card, page and packet of the deck is posed from the schedule each frame - the actions are the reading's own marks (`MarkedScript`), placed in the rests the voice left for them - so a render draws exactly what the live reading drew, and a scrub lands the cards where the reading is.
+Every one is posed from the acts each frame, so a render draws what the live show drew and a scrub lands them where the words are.
 
-The look is the episode's: the card back and every face are its pictures; the frame and the type come from its look through `TableLook`'s registries, and the rest (where the deck sits, how the spread is laid, which shuffles) is sampled from the episode's seed.
+Test: tests/world/dealt_part_unit.gd, tests/world/dealt_part_check.gd, tests/world/table_staging_check.gd, tests/world/deck_turns_check.gd.
 
-Foil: the brightest, most colorful parts of each painting - found per picture from its own luminance, never a fixed threshold - are printed as foil: they catch the light as a card tilts, breathe slowly, and now and then a glint sweeps across them, and the scene's bloom lets them bleed. The deck's look says how much foil it has.
-
-Test: tests/legacy/bespoke/table_staging_check.gd, tests/legacy/bespoke/deck_turns_check.gd.
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `of`  | `cards` | What is dealt (data/dealt/). |
 
 Named by: `table`.
 
-Source: [src/legacy/bespoke/cards_part.gd](../src/legacy/bespoke/cards_part.gd)
+Source: [src/world/dealt_part.gd](../src/world/dealt_part.gd)
 
 ## `light` - Set's light
 
@@ -564,7 +585,11 @@ LightPart - a set's light as a part (next/formats_as_data.md): a lamp hung over 
 
 Built where the format is mounted, before the things it lights; nothing in it needs the tree once mounted (a table is lit on a worker).
 
-Test: tests/legacy/bespoke/table_light_check.gd, tests/legacy/bespoke/held_light_unit.gd.
+Test: tests/world/table_light_check.gd, tests/world/held_light_unit.gd.
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `mirror` What is reflected | `{}` | The box its things reflect what is round them in, caught once as the set is lit. |
 
 Named by: `table`.
 
@@ -578,7 +603,7 @@ RoomPart - the room past a set (next/formats_as_data.md): a picture painted for 
 
 What holds the show's plan tells it where it stands (`stand`: the eye's base, the set's far edge, the folder its picture is in) and hands it the picture (`take`); it is placed again as either changes (`place`).
 
-Test: tests/legacy/bespoke/table_place_check.gd (the room placed for its view), tests/legacy/bespoke/table_pictures_check.gd.
+Test: tests/world/table_place_check.gd (the room placed for its view), tests/world/table_pictures_check.gd.
 
 Named by: `table`.
 
@@ -592,7 +617,7 @@ TripodPart - the world's eye from a seat (next/formats_as_data.md): locked off o
 
 The frame it sees is the show's (`aspect`), or the frame the set is dressed for where it is photographed for its agents (`previewed`). The show's frame asks it to `tick`, handed the base, the middle and the shots.
 
-Test: tests/legacy/bespoke/table_pick_check.gd (the free look), tests/legacy/bespoke/table_game_check.gd (the frame and the cuts).
+Test: tests/world/table_pick_check.gd (the free look), tests/world/table_game_check.gd (the frame and the cuts).
 
 | Setting | Default | What it does |
 | --- | --- | --- |
@@ -608,7 +633,7 @@ _What the set is aboard and the wind over it: each thing's moving parts swung, l
 
 RidePart - what a set is aboard and the wind over it (next/formats_as_data.md): each thing's moving parts (`Props.build`'s `movers`) swung, leaned and turned as the ride (`Rides`) and the wind (`Winds`) move them - a hanging thing's weight swung, a rock tipped on the edge of what it rests on, a turn about the up - inside its thing, so the light and its shadows follow; and what the eye's mount gives aboard it (`ride_give`). Planned before anything stands on the set, its wind the set's light's; a function of show time (`tick`).
 
-Test: tests/legacy/bespoke/ride_unit.gd.
+Test: tests/world/ride_unit.gd.
 
 Named by: `table`.
 
@@ -620,9 +645,9 @@ _The air over a set: the set dresser's bursts and what the wind carries, built f
 
 AirPart - the air over a set (next/formats_as_data.md): the set dresser's staging in it - its bursts and what the wind carries (`Effects`), built for the eye and laid out round what stands - and its lasting air and sound handed to what is round the world as the Environment's elements (`environment_inputs`, `EnvironmentPart`: its fog and motes in the set's own places for the air), with the stage's volumetric fog on only while there is fog to draw. Its bursts are planned on the moments the show hands it, again whenever the schedule moves, and the air is a function of show time (`tick`).
 
-What holds the show's plan builds it (`build`: the set's effects, the stage it is laid out in, its places and elements) and has the light told whether the air is foggy.
+What holds the show's plan has it dressed (`fill_air`: the set, the stage it is laid out in, its places) and the light told whether the air is foggy.
 
-Test: tests/legacy/bespoke/effects_check.gd, tests/legacy/bespoke/table_work_live_check.gd (the motes handed to the Environment).
+Test: tests/world/effects_check.gd, tests/world/table_work_live_check.gd (the motes handed to the Environment).
 
 Named by: `table`.
 
@@ -987,7 +1012,7 @@ TopPart - a top dressed round what a format shows on it (`TopDress`): a desk und
 
 A page a pen writes on may lie on it (the format's `page`, a pad's: `PagePart`): drawn in its look, its pages handed to the set to stand, a pen by it for each the gestures say (`pens_lying`). The part that lays that page out asks for it to be dressed (`dress_top`) once it has, so the pens are known.
 
-Test: tests/format/popup_check.gd, tests/format/tablet_camera_check.gd, tests/format/browsing_unit.gd, tests/legacy/bespoke/letter_check.gd.
+Test: tests/format/popup_check.gd, tests/format/tablet_camera_check.gd, tests/format/browsing_unit.gd, tests/world/letter_check.gd.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
@@ -1070,9 +1095,9 @@ _Acts placed a group at a time in the gaps the voice leaves, squeezed where a ga
 
 GapsPart - acts placed in the gaps a voice leaves, a group at a time (next/formats_as_data.md, "The spine"): the actions written after the same spoken word go together into the silence before the next, finishing its `tail` before it so the slack is spent first, and a group longer than its gap is squeezed rather than talked over (`ReadingFollower.place`). A group whose words are not heard yet waits. The spine asks it to place them (`place`); the format reads where they fell (`schedule`: `[{a, t0, s}]`, each action, when it starts and its speed). Nothing is held once begun: placed whole each time, what has begun is the work's to keep.
 
-Its numbers are its definition's, never a note's: a format's script sizes its rests by the same ones (the table's the follower's own, `TablePlan.make`, `ReadingFollower.GAP_LEAD`; the tablet's its script's), so the two never disagree.
+Its numbers are its definition's, never a note's: a format's script sizes its rests by the same ones (the table's the follower's own, `ReadingFollower.guessed`, `ReadingFollower.GAP_LEAD`; the tablet's its script's), so the two never disagree.
 
-Test: tests/legacy/bespoke/table_work_live_check.gd, tests/legacy/bespoke/table_place_check.gd (the table's plan).
+Test: tests/world/table_work_live_check.gd, tests/world/table_place_check.gd (the table's plan).
 
 | Setting | Default | What it does |
 | --- | --- | --- |
@@ -1090,7 +1115,7 @@ _A work's acts placed in beats under the words: each from when its passage's act
 
 BeatsPart - a work's acts placed in beats under the words a voice reads (next/formats_as_data.md, "The spine"): each reading action that opens a beat (the work's `Work.beat_of`, a member's answer: a table's deck moves the intro, a card's work its card's, the spread the close) runs from when its own move is done to the last word of the passage after it, and the work's acts of that beat run in it in order - from where the last ended or at the word each is cued at, never before that word is heard, waiting for its hand and its tool, an act `under` given the time the beat leaves it, the fixed ones quickened to fit. What the plan in force has begun stays begun (`Work.begun`). The runs go to the work (`Work.place_runs`); the format's `work` part asks it to place its written acts once the placing part has placed the reading's actions (a table's `gaps`).
 
-Test: tests/legacy/bespoke/table_work_check.gd (the beats under the words), tests/legacy/bespoke/table_place_check.gd.
+Test: tests/world/table_work_check.gd (the beats under the words), tests/world/table_place_check.gd.
 
 Named by: `table`.
 
@@ -1106,7 +1131,7 @@ What it keeps to: how long the desk is seen whole before the pen's first stroke 
 
 A written item starts as its dictation's first word is said (the pen down `Timing.lead` before it) and ends as the words do, between `PenPlan.MAX_PACE` and `PenPlan.MIN_PACE` of the pen's own pace; a drawing runs on past its dictation, through the talk about it (`about`), at the hand's pace (`Timing.draw_pace`), done `Timing.draw_settle` and the nib's way before the pen's next action is due (`_drawn_by`). A pure function of the voice's time: a live reading's word times arrive a sentence at a time, so a plan made again holds the past (`hold_past`): what has begun keeps its start and its page's turn, what is done stays done, a line being written goes on from where it is (`_ink_time`).
 
-Test: tests/legacy/bespoke/episode_desk_check.gd (the desk seen first, a drawing done with its words, the pen kept to its words), tests/legacy/bespoke/letter_check.gd.
+Test: tests/world/episode_desk_check.gd (the desk seen first, a drawing done with its words, the pen kept to its words), tests/world/letter_check.gd.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
@@ -1126,7 +1151,7 @@ _Acts placed in the rests the voice leaves: each before the word it is written b
 
 RestsPart - acts placed in the rests a voice leaves (next/formats_as_data.md): each act falls before the word it is written before (its `after`), back from that word by what was written after it in the same silence (`back`) and its own `rest`, never before the word before it ended plus `lead` - squeezed quicker where the silence came out short (its speed); with the word after it not heard yet, on from the word before by what was written before it (`fwd`). INF until either word is heard. Once begun an act is kept where it began: a live reading's words arrive a sentence at a time. The format hands it the acts (`begin`) and the words heard, and asks where each falls (`place`, `starts`, `speeds`).
 
-Test: tests/legacy/bespoke/dispatch_check.gd (the Dispatch desk's plan).
+Test: tests/world/dispatch_check.gd (the Dispatch desk's plan).
 
 | Setting | Default | What it does |
 | --- | --- | --- |
@@ -1163,7 +1188,7 @@ AttentionPart - the world's eye turned to what the show attends to (next/formats
 
 WHAT IS TURNED TO IS SEEN (`settle`): a look the next cuts sooner than `glance_least` is not taken (the eye would only swerve toward it), nor one between two looks at one thing sooner than `look_least` - unless it outlasts what begins over it, is `sticky`, or its kind is one turned to to read (`read`); every look is held at least `look_least` from its start and on to its own `hold`, never past what begins next; a `sticky` look until the next; the eye never leaves a thing for less than `away_least` (it stays on what it was on rather than ease to the whole view and straight back), and two looks at one thing within `same_bridge` are one; a look that `leaves` nothing behind goes on only to what begins within `leave_bridge`. After a look ends it lingers its own `linger` (`home_after` where it says none), then the eye rests on the whole view.
 
-Test: tests/legacy/bespoke/dispatch_check.gd (the Dispatch desk's chair).
+Test: tests/world/dispatch_check.gd (the Dispatch desk's chair).
 
 | Setting | Default | What it does |
 | --- | --- | --- |
@@ -1308,7 +1333,7 @@ AnimationPart - a voiced cartoon (next/animation_study.md): the Reference card's
 
 The keys are made from what the voices say (`CartoonMotion`) on a worker, again whenever more words are heard, the cast or set changes or a puppet or the set's picture comes (a close holds its face, `KeyPuppet.chin_of`; a hand that holds something never gestures, `KeyPuppet.holds_of`; a close is framed on the set's shape): the stage only reads them (`CartoonKeys.up`). They are a pure function of show time, so a seek, a scrub and an export see the same.
 
-THE CAST is the Reference card's characters, left to right as it lists them, each speaking the lines its name is cued with. Each is the puppet of its name on the library's `puppets` shelf, made on the Format card (`AnimationRows`): its paper doll where one has been cut (`DollPuppet`, a body posed whole), else its rigged drawing (`KeyPuppet`); with the Format card's Cast at `figures`, its 3D figure where one is kept (`FigurePuppet`). THE SET is the first place's wide picture. One not made yet is left out, and said over the frame. With the Format card's Set at `props` and a cast of figures, it is the library's props the place's words name, drawn in the figures' look (`FigurePlace`).
+THE CAST is the Reference card's characters, left to right as it lists them, each speaking the lines its name is cued with. Each is the puppet of its name on the library's `puppets` shelf, made on the Format card (`CastRows`): its paper doll where one has been cut (`DollPuppet`, a body posed whole), else its rigged drawing (`KeyPuppet`); with the Format card's Cast at `figures`, its 3D figure where one is kept (`FigurePuppet`). THE SET is the first place's wide picture. One not made yet is left out, and said over the frame. With the Format card's Set at `props` and a cast of figures, it is the library's props the place's words name, drawn in the figures' look (`FigurePlace`).
 
 THE SHOW WAITS FOR WHAT IT STANDS ON: held while its puppets and set are read and its first keys made (at most `HOLD_MOST`); a render reads and makes them on its own thread, at once (`ShowFeed.render_waits`), so the export draws what the live show draws.
 
@@ -1329,7 +1354,7 @@ _The things standing in the world, by role: each placed at a point or another's 
 
 SetPart - a set: things by role, each a make (`PropMakes`) worked through its rig (`PropRig`), placed by data (next/formats_as_data.md). What a format's definition writes (its `set`, `stand`):
 
-things  in order, each `{key, role, salt, copies, at, by, by_else, turn, lies, layer, light_round, placed_as, ground, asked, many}`: `key` the thing's name in the set (its role's, where `role` is not written), drawn with `salt` and the set's seed; `copies` more things of the same make (a pair of blocks); `at` where it stands - a point `[x, y, z]` (meters, the set's space) or another thing's anchor, `{"of": "camera", "point": "foot"}` - with its own point `by` brought there (`by_else` where its make has no such point; none: its origin); `turn` degrees about its upright; `lies` a resting place `[[x, y, z], [deg x, y, z]]` (a thing laid out of shot until an act takes it up); `layer` the one render layer all of it is drawn on (what a camera of the set's own leaves out), `light_round` its lights shining past that layer; `placed_as` the name a note places it by (both blocks a "block"); `ground` where it is what the set stands in (a room): never rested, never rested on; `asked` it is on the set only once someone describes it (the plan's `adds`, the Props card's "+ Add"), `many` any number of it, each under its own key (`dressing`, `dressing_2`, `keys_of`) and its own salt, and each set down on what is under where it stands unless its place hangs it (`SetPlaces.FACET` `hung`). floor   how high the floor is (m): the ground of a set written by hand (`Resting`), what nothing stands below. lights  the set's own lights, each `{kind: spot | directional, name, color, energy, at, aim, range, angle, attenuation, shadow_blur, rotation}` (`LIGHT`). generator  where the things are drawn and placed rather than written: a row of `GENERATORS` by its key, told its `generated` settings and what the format hands it (`generate`: a writing desk's look and number). Its script's static `generate(inputs, told) -> {root, things: [{key, role, made | rig}], ...}` stands them off the tree, each `made` a `Props.build` result already placed under `root` (or the `PropRig` it made of one, `rig`); the rest of what it hands back is the stood set's `generated`, but its `ground` (the tops it stood its things on, `Resting`), its `floor` (how high the floor under them is, else the set's), its `fixtures` (`{name: PropRig}`: what it stood that is no thing of the set and may burn or shine, the desk itself) and each thing's `settle` (set down by a hand wherever it was put). Its things are rigs, anchored, audited and published as any set's are. The things a definition writes beside a generator stand with its own (a tablet lying on a drawn desk), played by the note's makes and moved by its places as any set's are (the things an episode brings to a drawn desk).
+things  in order, each `{key, role, salt, copies, at, by, by_else, turn, lies, layer, light_round, placed_as, ground, asked, many}`: `key` the thing's name in the set (its role's, where `role` is not written), drawn with `salt` and the set's seed; `copies` more things of the same make (a pair of blocks); `at` where it stands - a point `[x, y, z]` (meters, the set's space) or another thing's anchor, `{"of": "camera", "point": "foot"}` - with its own point `by` brought there (`by_else` where its make has no such point; none: its origin); `turn` degrees about its upright; `lies` a resting place `[[x, y, z], [deg x, y, z]]` (a thing laid out of shot until an act takes it up); `layer` the one render layer all of it is drawn on (what a camera of the set's own leaves out), `light_round` its lights shining past that layer; `placed_as` the name a note places it by (both blocks a "block"); `ground` where it is what the set stands in (a room): never rested, never rested on; `asked` it is on the set only once someone describes it (the plan's `adds`, the Props card's "+ Add"), `many` any number of it, each under its own key (`dressing`, `dressing_2`, `keys_of`) and its own salt, and each set down on what is under where it stands unless its place hangs it (`SetPlaces.FACET` `hung`). A thing may be a prop of `data/props/` rather than a role's make (`prop`, `told` its takes); stand under a `lid`, a prop as large as it covers (`LID`); show a face of `data/faces/` on one of its own (`shows`); and, with its copies, be mixed by one law after another (`mixed`, `GroupLaws.Chain`). moves   what is moved over show time and by which way (`MOVE`): a thing brought in, a lid taken off and set down beside it, begun at a second of the show or at a moment a part of the format names (`Format.QUESTIONS` `moment_at`); its shade on the top goes with it. floor   how high the floor is (m): the ground of a set written by hand (`Resting`), what nothing stands below. lights  the set's own lights, each `{kind: spot | directional, name, color, energy, at, aim, range, angle, attenuation, shadow_blur, rotation}` (`LIGHT`). generator  where the things are drawn and placed rather than written: a row of `GENERATORS` by its key, told its `generated` settings and what the format hands it (`generate`: a writing desk's look and number). Its script's static `generate(inputs, told) -> {root, things: [{key, role, made | rig}], ...}` stands them off the tree, each `made` a `Props.build` result already placed under `root` (or the `PropRig` it made of one, `rig`); the rest of what it hands back is the stood set's `generated`, but its `ground` (the tops it stood its things on, `Resting`), its `floor` (how high the floor under them is, else the set's), its `fixtures` (`{name: PropRig}`: what it stood that is no thing of the set and may burn or shine, the desk itself) and each thing's `settle` (set down by a hand wherever it was put). Its things are rigs, anchored, audited and published as any set's are. The things a definition writes beside a generator stand with its own (a tablet lying on a drawn desk), played by the note's makes and moved by its places as any set's are (the things an episode brings to a drawn desk).
 
 Each thing publishes its anchors as the set stands it - its points, and its `foot` (its drawn lowest, under where it stands) - before the note's places move anything, so a thing placed on another's anchor stays put when the other is moved: each place moves its own thing (`SetPlaces.FACET`). THEN THE SET RESTS (`Resting.rest_set`): each thing a place moves, or a hand set down, stands on the highest surface under its foot - the set's ground, or another's top that holds it, climbing onto it or sliding aside - its Up a lift over it; what stood on it goes with it; and in a set written by hand nothing stands in the ground. Built off the tree (a worker builds it).
 
@@ -1342,13 +1367,24 @@ Test: tests/studio/studio_script_check.gd (the studio's set, from its definition
 | Setting | Default | What it does |
 | --- | --- | --- |
 | `things` Things | `[]` | Its things, in the order they stand (`THING`). |
+| `moves` Moves | `[]` | What is moved over show time (`MOVE`). |
 | `lights` Lights | `[]` | Its own lights (`LIGHT`). |
 | `seed` Seed | `1` | The number every make of the set is drawn with, wherever it is stood. |
+| `scene` Scene | `` | The rules file an agent's look at it is told in where it has cameras of its own (`SceneLook`); none: as any set's is, through the show's eye. |
 | `floor` Floor | `0.0` | How high the floor is: what a set written by hand stands its things on, nothing below it. |
 | `generator` Generator | `` | What draws and places its things, by its key (`SetPart.GENERATORS`); none: its things stand where they are written. |
 | `generated` Told its generator | `{}` | The generator's own settings (each generator's rows say). |
 | `makes` Played by | `{}` | The props that play the set's things, `{role: its make}` - designed and chosen on the Props card; a role left out stands nothing of its own. |
 | `places` Moved | `{}` | Where each thing is moved from where the set stands it, `{name: its place}` - placed by hand on the Props card, each thing's own (its `moved`, laid here by name), resting on what is under it there. |
+
+What the `written` generator (Things somebody wrote) may be told, its `generated` ([src/world/layout_placer.gd](../src/world/layout_placer.gd)):
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `recipe`  | `` | The recipe they are placed by (data/layouts/, its `place`). |
+| `places`  | `` | The zones they may name (data/places/). |
+| `salt`  | `things` | What the places found for them are drawn by, with the set's number. |
+| `apart`  | `{}` | The one stood first, the rest going round it: what something else of the show is kept in, where it has such a thing. |
 
 Named by: `popup`, `tablet`, `letter`, `dispatch`, `table`, `desk`, `studio`, `study`.
 

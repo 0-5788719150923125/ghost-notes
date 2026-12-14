@@ -25,4 +25,5 @@
 						{"name": "pen", "role": "pen", "group": "work", "at": [15.0, 0.0], "turn": 18.0,
 							"why": "does all the writing and all the pointing"}]}}},
 		{"part": "page_framing", "settings": {"wide": {"dist": 1.1, "pitch": 75.0}, "close": {"dist": 0.66, "pitch": 79.0}}},
-		{"part": "page_camera", "settings": {"camera": "desk"}}]}
+		{"part": "page_camera", "settings": {"camera": "desk"}},
+		{"part": "episode"}]}

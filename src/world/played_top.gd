@@ -16,7 +16,7 @@ class_name PlayedTop
 ## In its folder ([constant FILES]): a picture of each map, figure, picture held up and page that was painted, and the model's board and
 ## modeled figures where it has them. A figure is its model where there is one, else its painted card.
 ##
-## Test: tests/world/played_top_unit.gd, tests/legacy/bespoke/table_game_check.gd, tests/legacy/bespoke/sticker_book_check.gd.
+## Test: tests/world/played_top_unit.gd, tests/world/table_game_check.gd, tests/world/sticker_book_check.gd.
 
 const FILES := {"map": "map_%d.png", "figure": "figure_%d.png", "reveal": "reveal_%d.png", "page": "page_%d.png",
 	"land": "diorama.json", "models": "minis.json"}

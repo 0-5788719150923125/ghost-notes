@@ -74,7 +74,7 @@ func _initialize() -> void:
 	_ok(off < 1e-4, "formed: each member at its place (off by %.6f)" % off)
 	_ok(_spread(members) < 1e-3, "formed: all ten turned to one heading (spread %.6f)" % _spread(members))
 	var want := Basis(Actions.FLIP * Actions.Form.frame(fm.tilt, fm.angle) * Actions.FLIP)
-	_ok(_angle(Basis.from_euler((members[0].body as PrismBody).rot), want) < 1e-3,
+	_ok(_angle(Basis.from_euler((members[0].body as EdgedSolid).rot), want) < 1e-3,
 		"formed: the heading is the shape's own, so each member is a small copy of the whole")
 	var fitted := Actions.Form.spacing("tetra", 10, SIZE) / Actions.Form.EDGE
 	_ok(members.all(func(a: Cast.Actor) -> bool: return is_equal_approx(a.scale, fitted)), "formed: each member sized to the spacing (%.3f)" % fitted)
@@ -275,7 +275,7 @@ func _headings(f: AudioFeatures) -> void:
 				if t < float(fl["t0"]) or t > float(fl["t1"]) or a.fade <= 0.01 or not _on_frame(stage, a):
 					continue
 				var way: Vector3 = fl["way"]
-				fl["cos"] = minf(float(fl["cos"]), _drawn_3d(Basis.from_euler((a.body as PrismBody).rot)).dot(way))
+				fl["cos"] = minf(float(fl["cos"]), _drawn_3d(Basis.from_euler((a.body as EdgedSolid).rot)).dot(way))
 				if absf(way.z) > 0.5:          # in depth
 					var flat := Vector3(way.x, way.y, 0.0).normalized()
 					fl["flat"] = minf(float(fl["flat"]), _drawn_3d(Basis(Actions.travelling(flat))).dot(way))
@@ -296,15 +296,15 @@ func _headings(f: AudioFeatures) -> void:
 
 
 ## The direction a prism of frame [param b] draws its apex in, in 3D (right, up, toward the camera): its own corner
-## ([constant PrismBody.APEX], y down) with its height drawn at 0.8.
+## ([constant Actions.Form.TETRA[0]], y down) with its height drawn at 0.8.
 func _drawn_3d(b: Basis) -> Vector3:
-	var c: Vector3 = b * PrismBody.APEX
+	var c: Vector3 = b * Actions.Form.TETRA[0]
 	return Vector3(c.x, -c.y * 0.8, c.z).normalized()
 
 
-## Where a prism of frame [param b] draws its apex from its center, in its size ([method PrismBody.draw]).
+## Where a prism of frame [param b] draws its apex from its center, in its size ([method EdgedSolid.draw]).
 func _drawn_apex(b: Basis) -> Vector2:
-	var c: Vector3 = b * PrismBody.APEX
+	var c: Vector3 = b * Actions.Form.TETRA[0]
 	var persp := 2.0 / (2.0 - c.z * 0.3)
 	return Vector2(c.x * persp, c.y * persp * 0.8)
 
@@ -340,7 +340,7 @@ func _meetings(members: Array, fm: Cast.Place) -> int:
 	var corners: Array = []
 	for a: Cast.Actor in members:
 		var c: Array = []
-		for v: Vector3 in PrismBody.VERTS:
+		for v: Vector3 in Actions.Form.TETRA:
 			var w: Vector3 = a.pos + Actions.Form.SQUASH * (basis * (Actions.FLIP * (v as Vector3))) \
 				* (a.scale * Actions.Form.EDGE)
 			c.append(Vector2(w.x, w.y))
@@ -392,10 +392,10 @@ func _rng(s: int) -> RandomNumberGenerator:
 
 ## The widest gap between any member's heading and the first's.
 func _spread(who: Array) -> float:
-	var b0 := Basis.from_euler((who[0].body as PrismBody).rot)
+	var b0 := Basis.from_euler((who[0].body as EdgedSolid).rot)
 	var worst := 0.0
 	for a: Cast.Actor in who:
-		worst = maxf(worst, _angle(b0, Basis.from_euler((a.body as PrismBody).rot)))
+		worst = maxf(worst, _angle(b0, Basis.from_euler((a.body as EdgedSolid).rot)))
 	return worst
 
 

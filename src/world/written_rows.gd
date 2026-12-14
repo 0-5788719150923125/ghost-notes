@@ -19,7 +19,7 @@ class_name WrittenRows
 ## it are [TopRows]', 0 the note's own: changed while the script plays, it is dressed again at once ([method _redress_live]); the
 ## hand waits for the next Play, since it changes how every word is written.
 ##
-## Test: tests/legacy/bespoke/letter_rows_check.gd, tests/world/top_rows_check.gd (written at a kitchen counter).
+## Test: tests/world/letter_rows_check.gd, tests/world/top_rows_check.gd (written at a kitchen counter).
 
 signal noted(text: String)
 

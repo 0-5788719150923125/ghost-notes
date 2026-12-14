@@ -11,7 +11,7 @@ class_name BoundBookProps
 ## panel by the Format card for every definition with a bound book ([constant FormatPart.PARTS] `props`); a definition with none
 ## hands none.
 ##
-## Test: tests/legacy/bespoke/book_props_check.gd.
+## Test: tests/world/book_props_check.gd.
 
 ## The part whose role it offers, by its key in a definition.
 const PART := "bound_book"

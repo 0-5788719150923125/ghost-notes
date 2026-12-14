@@ -1,0 +1,17 @@
+{"label": "Where an episode is pushed",
+	"blurb": "A place, a year, a hue, an hour and which of twelve directions: numbers, never a list of words, so a new number may go anywhere.",
+	"salt": "tarot-dice", "plain": true,
+	"gives": {
+		"dice": {
+			"let": {"y": {"roll": [-55.0, 70.0]},
+				"x": {"roll": [-180.0, 180.0]},
+				"lat": {"formula": "floor(y * 10 + 0.5) / 10"},
+				"lon": {"formula": "floor(x * 10 + 0.5) / 10"}},
+			"give": {"lat": {"formula": "abs(lat)"},
+				"north": {"formula": "step(0, lat)"},
+				"lon": {"formula": "abs(lon)"},
+				"east": {"formula": "step(0, lon)"},
+				"year": {"roll": [-2400, 2150], "whole": true},
+				"hue": {"roll": [0, 359], "whole": true},
+				"hour": {"roll": [0, 23], "whole": true},
+				"direction": {"roll": [1, 12], "whole": true}}}}}

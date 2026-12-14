@@ -29,6 +29,7 @@ const SCHEMA := {"type": "record", "fields": {
 		"opens": {"type": "key", "required": true, "blurb": "The move that opens it."},
 		"pushes": {"type": "toggle", "default": false, "blurb": "Moved aside before the first thing is taken from it."},
 		"shuffles": {"type": "toggle", "default": false, "blurb": "Its things are mixed first."},
+		"kept": {"type": "toggle", "default": false, "blurb": "They are kept in something hollow and come out of it."},
 		"jumpers": {"type": "toggle", "default": false, "blurb": "A thing may leave it by itself."},
 		"beats": {"type": "toggle", "default": false,
 			"blurb": "Nothing is taken from it: each beat's move begins a chapter of its own."}}}},
@@ -100,6 +101,7 @@ class Source extends RefCounted:
 	var pushes := false
 	var shuffles := false
 	var jumpers := false
+	var kept := false
 	var beats := false
 
 	func _init(as_key := "", row := {}) -> void:
@@ -111,6 +113,7 @@ class Source extends RefCounted:
 		pushes = bool(row["pushes"])
 		shuffles = bool(row["shuffles"])
 		jumpers = bool(row["jumpers"])
+		kept = bool(row["kept"])
 		beats = bool(row["beats"])
 
 

@@ -112,7 +112,7 @@ func _tone() -> void:
 	var made := func(extra: Dictionary) -> PackedVector2Array:
 		var sound := Soundscape.sanitize({"rain": {"on": "roof", "strength": 0.6}.merged(extra)})
 		var sc := Soundscape.new(sound, {}, 11, RATE, 0.0)
-		sc.set_level(Surroundings.BED_LEVEL)
+		sc.set_level(SoundBed.LEVEL)
 		return sc.render(RATE * 4)
 	var plain: PackedVector2Array = made.call({})
 	_ok(plain == made.call({"tone": 0.0}), "a sound told Tone 0 is the sound told nothing, sample for sample")

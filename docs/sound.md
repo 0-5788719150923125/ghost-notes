@@ -23,7 +23,7 @@ Source: [src/music/sound_card.gd](../src/music/sound_card.gd)
 
 ## Composed
 
-A composed Sound's score, worked out from its `sound:` block, the note's words and the song it imported: a pure function, like `TablePlan.make`. THE SEEDED SONG IS A SCORE NOBODY WROTE DOWN: every choice the block leaves open is drawn from the seed, and the author overrides choice by choice on the Sound card.
+A composed Sound's score, worked out from its `sound:` block, the note's words and the song it imported: a pure function, like `EpisodePlan.make`. THE SEEDED SONG IS A SCORE NOBODY WROTE DOWN: every choice the block leaves open is drawn from the seed, and the author overrides choice by choice on the Sound card.
 
 score(block, {lyrics: Lyrics.parse(...), reference: {} or a reference.json, voices: Singers.kept()}) -> {tempo, beat, meter, key: {tonic, scale}, bars, start, length, sections: [{kind, label, bar, bars, start, length, parts}], chords: [{bar, beat, root, quality}], parts: [{key, instrument (resolved), notes: [{t, len, midi | hit, vel}], level, pan, fx, mute}], voices: [{key, singer, style, level, pan, fx, mute, sings, sections, phrases: [{at, text, lyric, lead, words: [{text, notes: [{t, len, midi}]}]}]}]}
 

@@ -4,7 +4,7 @@ class_name TextGen
 ## TextGen - who writes the words. The text counterpart of [ImageGen].
 ##
 ## A backend turns one system prompt plus one prompt into one reply on disk. What is asked, what the
-## reply is for and where it is kept belong to the caller ([AgentJobs] queues the work, [TableProducer]
+## reply is for and where it is kept belong to the caller ([AgentJobs] queues the work, [ShowProducer]
 ## asks for it), so a second writer is a registry entry and a class here, never a branch at a call site.
 ##
 ## The contract is [ImageGen]'s, all on the main thread (spawns go through [Subprocess], whose death

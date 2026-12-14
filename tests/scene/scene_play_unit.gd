@@ -17,9 +17,13 @@ extends "res://tests/unit_case.gd"
 ##   declaration with drift moves it.
 ## - A layer step's `live` member is set every frame: the music's key, eased as a vector from none, as a coded twin eases it;
 ##   an unknown member and a mapped key are errors. Control: the same layer with no `live` keeps the member at zero.
+## - A layer of the depth band `under` is painted before the rest wherever it is made, the rest in their order. Control: told
+##   `back`, it keeps its place.
+## - A row of a table is read by its name where no let has it, drawing nothing. Control: a pick draws.
 ## - Every declaration in data/scenes/ is its scene alone (no scene file of its name stands in for it), builds clean on every
 ##   seed, reaches each option of its choices, and the roster's inspector rows show its settings.
 
+const Elements := preload("res://src/scene/elements.gd")
 const SEEDS := 24
 
 ## A small declaration with every source a build reads.
@@ -113,6 +117,8 @@ func _initialize() -> void:
 	_told()
 	_elements()
 	_live()
+	_under()
+	_tables()
 	_errors()
 	_declarations()
 	print("scene_play_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
@@ -184,7 +190,8 @@ func _layers(layers: Array) -> String:
 		var layer: Layer.Base = l
 		out.append("cfg %s" % _text(layer.cfg))
 		for prop in layer.get_property_list():
-			if int(prop["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE and prop["name"] != "cfg":
+			# `scene` is who holds the layer, which the twin's, made alone, has not
+			if int(prop["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE and not ["cfg", "scene"].has(prop["name"]):
 				out.append("  %s=%s" % [prop["name"], _text(layer.get(prop["name"]))])
 	return "\n".join(out)
 
@@ -263,7 +270,7 @@ func _elements() -> void:
 			"gate_drive": {"mix": [0.1, {"signal": "energy", "times": rng.randf_range(0.2, 0.4)}]}})
 		for i in 3:
 			layer.update(f, 0.1, Vector2.ONE)
-		var played: PackedFloat32Array = (s.layers[0] as Layer.Elements)._levels
+		var played: PackedFloat32Array = (s.layers[0] as Elements)._levels
 		if _text(s.params) == _text({"pens": pens}) and _layers(s.layers).get_slice("\n", 0) \
 			== _layers([layer]).get_slice("\n", 0) \
 				and played == layer.get("_levels") and played.size() == n * n and played[n * n - 1] > 0.0 \
@@ -318,6 +325,39 @@ func _live() -> void:
 	_ok(played[1][1] == 0.0, "control: with no `live` the member stays at zero (strength %.2f)" % played[1][1])
 
 
+func _under() -> void:
+	for band: String in ["under", "back"]:
+		var scene := GhostScene.new()
+		scene.declaration = {"label": "Under", "blurb": "A unit's scene.", "steps": [{"layer": "dust"}, {"layer": "fog"},
+			{"layer": "bed", "set": {"z": band}}]}
+		scene.init_with_seed(1, "drift")
+		var first: Layer.Base = scene.layers[0]
+		_ok((first is Layer.Bed) == (band == "under") and scene.layers.size() == 3
+			and scene.layers.find_custom(func(l: Layer.Base) -> bool: return l is Layer.Dust)
+				< scene.layers.find_custom(func(l: Layer.Base) -> bool: return l is Layer.Fog),
+			"a ground made last and told `%s` is painted %s" % [band, "first" if band == "under" else "last"])
+		scene.free()
+
+
+func _tables() -> void:
+	var rows := {"a": {"r": 1.5}, "b": {"r": 2.5}}
+	var after := {}
+	for step: Dictionary in [{"let": "x", "of": "kinds.b.r"}, {"let": "x", "pick": "kinds"}]:
+		var dice := RandomNumberGenerator.new()
+		dice.seed = 6
+		var was := dice.state
+		var scene := GhostScene.new()
+		scene.declaration = {"label": "Tables", "blurb": "A unit's scene.", "tables": {"kinds": {"blurb": "Two.", "rows": rows}},
+			"steps": [step, {"let": "kinds", "v": {"b": {"r": 9.0}}}], "params": {"x": {"of": "x"}, "after": {"of": "kinds.b.r"}}}
+		var play := ScenePlay.new()
+		var params := play.build(scene, dice)
+		after[step.keys()[1]] = [params, dice.state == was, play.error]
+		scene.free()
+	_ok(after["of"][0]["x"] == 2.5 and after["of"][1] and after["of"][2] == "", "a row of a table is read by its name, drawing nothing")
+	_ok(after["of"][0]["after"] == 9.0, "a let of the same name comes before it")
+	_ok(not after["pick"][1], "control: a pick draws")
+
+
 # ---------------------------------------------------------------------------
 # Names
 # ---------------------------------------------------------------------------
@@ -361,7 +401,8 @@ func _declarations() -> void:
 		_ok(SceneRoster.path_of(name).ends_with(".json"), "%s: no scene file of its name stands in for it" % name)
 		var errors := 0
 		var chosen := {}
-		for seed in SEEDS:
+		var seeds := _seeds_for(GhostScene.declaration_named(name))
+		for seed in seeds:
 			var s := SceneRoster.make(name)
 			s.init_with_seed(seed * 7919 + 1)
 			if not (s.get("_play") as ScenePlay).error.is_empty():
@@ -373,7 +414,7 @@ func _declarations() -> void:
 					chosen[key] = {}
 				chosen[key][str(s.chosen[key])] = true
 			s.free()
-		_ok(errors == 0, "%s builds clean with layers on %d seeds" % [name, SEEDS])
+		_ok(errors == 0, "%s builds clean with layers on %d seeds" % [name, seeds])
 		var rows := SceneRoster.fields_of(name)
 		var d := GhostScene.declaration_named(name)
 		var fields := GhostScene.fields_in(d)
@@ -382,10 +423,22 @@ func _declarations() -> void:
 		for key: Variant in fields:
 			var row: Dictionary = fields[key]
 			if String(row["type"]) == "choice":
-				var options := GhostScene.table_in(d, String(row.get("options", "")))
+				var options := {}          # a row written twice comes up twice as often
+				for o: Variant in GhostScene.table_in(d, String(row.get("options", ""))):
+					options[str(o)] = true
 				var reached := (chosen.get(key, {}) as Dictionary).size()
 				_ok(reached == options.size(), "%s: the seeds reach every %s (%d of %d)" % [name, key, reached, options.size()])
 				_ok((rows[key]["options"] as Array).front() == "", "%s: %s's row leaves it to the seed first" % [name, key])
 			else:
 				_ok(String(rows[key]["type"]) == "sampled" and rows[key]["default"] == {"roll": row["range"]},
 					"%s: %s's row shows its range %s" % [name, key, str(row["range"])])
+
+
+## How many seeds reach every option of declaration [param d]'s choices: more for one with a long table.
+func _seeds_for(d: Dictionary) -> int:
+	var most := SEEDS
+	var fields := GhostScene.fields_in(d)
+	for key: Variant in fields:
+		if String(fields[key]["type"]) == "choice":
+			most = maxi(most, 6 * GhostScene.table_in(d, String((fields[key] as Dictionary).get("options", ""))).size())
+	return most

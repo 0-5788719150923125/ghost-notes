@@ -1,0 +1,10 @@
+{
+	"files": {"shelf.json": {"holds": "a tin and a mug"}},
+	"looks": [{"look": "whole", "args": {"numbers": {"tin": 1, "mug": 2}}}, {"look": "above"}],
+	"format": {"label": "A shelf", "parts": [
+		{"part": "world", "settings": {"eye": [0.0, 1.3, 0.6], "look": [0.0, 0.8, -0.3], "fov": 40.0, "ambient": [0.8, 0.8, 0.85]}},
+		{"part": "set", "settings": {"seed": 5,
+			"things": [
+				{"key": "tin", "prop": "card_box", "told": {"wide": 14, "deep": 10, "tall": 6, "stock": "#5d6b62"}, "at": [0.2, 0.75, -0.3]},
+				{"key": "mug", "prop": "mug", "at": [-0.2, 0.75, -0.3]}]}}]}
+}

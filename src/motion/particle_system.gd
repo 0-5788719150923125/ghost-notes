@@ -9,8 +9,8 @@ class_name ParticleSystem
 ## step() each frame and draw the particles yourself. settled() lets a oneshot
 ## scene know its sequence has come to rest.
 
-var particles: Array = []
-var forces: Array = []
+var particles: Array[Particle] = []
+var forces: Array[Primitives.Force] = []
 var _dynamic := false
 
 
@@ -27,22 +27,22 @@ func add_force(key: String, cfg := {}) -> void:
 
 
 func step(f: AudioFeatures, dt: float) -> void:
-	for p: Particle in particles:
+	for p in particles:
 		p.acc = Vector2.ZERO
-	for force: Primitives.Force in forces:
+	for force in forces:
 		force.accumulate(particles, f, dt)
 	if _dynamic:
-		for p: Particle in particles:
+		for p in particles:
 			p.vel += p.acc * dt
 			p.off += p.vel * dt
 			p.ang += p.angvel * dt
-	for force: Primitives.Force in forces:
+	for force in forces:
 		force.resolve(particles, f, dt)
 
 
 ## True when every particle has effectively stopped - used by oneshot scenes.
 func settled(thresh := 0.02) -> bool:
-	for p: Particle in particles:
+	for p in particles:
 		if p.vel.length() > thresh:
 			return false
 	return true

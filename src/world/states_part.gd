@@ -8,7 +8,7 @@ class_name StatesPart
 ## where its role stands as it changes ([method sounds]), and looked at for a beat ([method looks_for]). A row marked `grid` is
 ## the power the world runs on: what [method Format.grid] reads, every thing's power but its `battery`'s ([method pose]).
 ##
-## Test: tests/world/states_unit.gd (the law and the marks); tests/legacy/bespoke/dispatch_check.gd (the Dispatch desk's lamp,
+## Test: tests/world/states_unit.gd (the law and the marks); tests/world/dispatch_check.gd (the Dispatch desk's lamp,
 ## switch and grid).
 
 const FIELDS := {

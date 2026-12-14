@@ -610,7 +610,7 @@ static func screen_rect(corners: PackedVector3Array, at: Vector3, cam_inv: Trans
 
 
 ## Whether [param at] is in the picture of a camera at [param cam] with [param fov] (a 16:9 frame, the one a table is dressed for,
-## [constant TableLook.DRESSED]), with a margin of a tenth all round - a light there would light the table from where nothing is
+## [constant ShotReach.ASPECT]), with a margin of a tenth all round - a light there would light the table from where nothing is
 ## seen burning.
 static func in_shot(cam: Transform3D, fov: float, at: Vector3) -> bool:
 	var sp: Variant = project(cam, fov, at)

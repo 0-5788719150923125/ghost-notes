@@ -314,6 +314,62 @@ static func of_episode(folder: String) -> Dictionary:
 	return {"block": (kept as Dictionary).duplicate(true) if kept is Dictionary else {}, "from": "", "kept": kept is Dictionary}
 
 
+## What stands as the references of the episode in folder [param folder] with nothing asked: `{"entries"}` where every one it
+## stands on is locked, its [constant STEP] not among [param again]; else null. Of a deleted episode's, only what was locked is
+## left, so the rest is written anew.
+static func standing(folder: String, again: Array) -> Variant:
+	var of := of_episode(folder)
+	var kept := locked_of(of["block"], EpisodeOwn.read(folder))
+	return {"entries": kept} if not again.has(STEP) and not bool(of.get("kept", false)) and not kept.is_empty() \
+		and kept.size() == entries(of["block"]).size() else null
+
+
+## What the writer of them is told (rules/table/references.md): the kinds there are, the entries locked as they are, and how many
+## pictures of the look are attached.
+static func told(folder: String, shown: Array) -> Dictionary:
+	var kinds := PackedStringArray()
+	for k: String in KINDS:
+		kinds.append("- %s: %s" % [k, String((KINDS[k] as Dictionary)["blurb"])])
+	return {"kinds": "\n".join(kinds), "kept": text_of({"entries": locked_of(of_episode(folder)["block"], EpisodeOwn.read(folder))}),
+		"shown": shown.size()}
+
+
+## The references as their writer's [param reply] gives them, for the episode in folder [param folder]: the locked ones as they stood, then
+## each one written, a new entry (one of an unknown kind, or named as a kept one of its kind is, left out) - or `{"error": why}`.
+static func landed(folder: String, reply: String) -> Dictionary:
+	var d: Variant = TextGen.extract_json(reply)
+	var wrote: Variant = (d as Dictionary).get("references") if d is Dictionary else d
+	if not (wrote is Array):
+		return {"error": "the references were not JSON"}
+	var kept := locked_of(of_episode(folder)["block"], EpisodeOwn.read(folder))
+	var block := {"entries": kept}
+	var named := {}
+	for e: Dictionary in kept:
+		named["%s|%s" % [String(e["kind"]), String(e.get("title", "")).strip_edges().to_lower()]] = true
+	for w: Variant in wrote:
+		var r: Dictionary = w if w is Dictionary else {}
+		var kind := String(r.get("kind", ""))
+		var title := String(r.get("title", "")).strip_edges()
+		var at := "%s|%s" % [kind, title.to_lower()]
+		if not KINDS.has(kind) or title.is_empty() or named.has(at):
+			continue
+		named[at] = true
+		var made := added(block, kind, title, String(r.get("text", "")))
+		block = edited(made["block"], String(made["made"]), "called", ", ".join(Array(called_of(r))))
+	return block
+
+
+## Whether the episode in folder [param folder] is made with references: its own, or any it stands on ([method of_episode]). A show
+## whose author never asked for any keeps none.
+static func stands_on(folder: String) -> bool:
+	return FileAccess.file_exists(folder.path_join(EPISODE_FILE)) or not entries(of_episode(folder)["block"]).is_empty()
+
+
+## The references the episode in folder [param folder] stands on, as an agent is told them ([method text_of]); "" for none.
+static func standing_text(folder: String) -> String:
+	return text_of(of_episode(folder)["block"]) if stands_on(folder) else ""
+
+
 ## The entries locked in the episode in folder [param folder], kept beside its show before it is deleted ([constant KEPT_FILE]):
 ## added to what is kept there already, an entry of the same id replaced. "" done or nothing locked, else why not; nothing is
 ## written in a session that may not write the author's things ([method EpisodeOwn.writable]).

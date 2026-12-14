@@ -20,6 +20,7 @@ func took_parts() -> void:
 	_page_m = maxf(float(setting("page_m")), 0.01)
 	_book = format.asked("the_bound_book")
 	_book.build_world = _build_world
+	_book.laid = true
 
 
 ## The book's world built ([member OpenBook.build_world]): the bound book's own, then the book at its size on the top.

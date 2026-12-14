@@ -1,7 +1,7 @@
 extends Node
 
 ## The puppeteer's calls replayed: plays an episode's `jobs/acts/tools.jsonl` (every `parts`, `act`,
-## `remove`, and with `--watch` `watch`) in order through the real [PuppeteerTools] on a copy of the episode's folder, timing
+## `remove`, and with `--watch` `watch`) in order through the real acts tools (data/toolsets/acts.json) on a copy of the episode's folder, timing
 ## each call and reporting where the bake restarted and how far it baked. The benchmark for a tool's speed.
 ##
 ##   GHOST_PROBE_GPU=1 tests/run_boot_probe.sh tests/world/act_calls_probe.gd 7200 --show=the-quiet-crucible --seed=841899 \
@@ -31,7 +31,7 @@ func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	var show := _arg(args, "show", "the-quiet-crucible")
 	var seed_value := _arg(args, "seed", "841899").to_int()
-	var src := TableEpisode.open(show, seed_value)
+	var src := Episode.open(show, seed_value)
 	if not DirAccess.dir_exists_absolute(src.dir):
 		print("act_calls_probe: no episode at %s" % src.dir)
 		get_tree().quit(2)
@@ -50,13 +50,13 @@ func _run() -> void:
 	var copy_root := _arg(args, "copy", ProjectSettings.globalize_path("res://dist/act_calls_probe"))
 	var copy_dir := copy_root.path_join(show).path_join(str(seed_value))
 	_copy_dir(src.dir, copy_dir)
-	TableEpisode.root = copy_root
-	var ep := TableEpisode.open(show, seed_value)
+	Episode.root = copy_root
+	var ep := Episode.open(show, seed_value)
 	var plan: Variant = ep.read_json("plan")
 	var table: Variant = ep.read_json("table")
 	var job := ep.job_dir("acts").path_join("replay")
 	DirAccess.make_dir_recursive_absolute(job)
-	var tools := PuppeteerTools.new(ep, plan if plan is Dictionary else {}, job, table if table is Dictionary else {})
+	var tools := PaperEpisode.tools_of(ep, "acts")
 	var first := _arg(args, "first", "0").to_int()
 	var last := _arg(args, "last", str(calls.size() - 1)).to_int()
 	var watch := _arg(args, "watch", "") != ""
@@ -79,17 +79,14 @@ func _run() -> void:
 			continue
 		timed += took
 		var ph: WorkPhysics = null
-		var pv: TablePreview = tools._preview
-		if pv != null and pv._format != null and is_instance_valid(pv._format) and pv._format._work != null:
-			ph = pv._format._tw.physics
+		var pv: TriedAside = tools.given["stage"]
+		if pv != null and pv.stands():
+			ph = (pv.format.part_by("episode_set") as EpisodeSetPart)._tw.physics
 		var names := PackedStringArray()
 		for a: Variant in (c.get("args", {}) as Dictionary).get("acts", []):
 			names.append(String((a as Dictionary).get("name", "")))
-		print("call %2d %-7s %6.1f s  resumed at %7.1f s, baked to %7.1f s  %s%s" % [i, tool, took,
-			ph.resumed_at if ph != null else -1.0, ph.baked_to() if ph != null else -1.0, ",".join(names),
-			("  (stood %.1f s, baked %.1f s, checked %.1f s)"
-				% [int(pv.timing.get("stand", 0)) / 1000.0, int(pv.timing.get("bake", 0)) / 1000.0,
-				int(pv.timing.get("checks", 0)) / 1000.0]) if tool == "act" and pv != null and not pv.timing.is_empty() else ""])
+		print("call %2d %-7s %6.1f s  resumed at %7.1f s, baked to %7.1f s  %s" % [i, tool, took,
+			ph.resumed_at if ph != null else -1.0, ph.baked_to() if ph != null else -1.0, ",".join(names)])
 		var text := String(out.get("text", ""))
 		# ...and what it showed, saved beside the copy's job as the server saves it for the agent
 		for img: Variant in out.get("images", []):

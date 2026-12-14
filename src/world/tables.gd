@@ -47,7 +47,7 @@ const TOP_MIN := Vector2(60.0, 50.0)
 const TOP_MAX := Vector2(360.0, 260.0)
 const THICK := Vector2(1.5, 9.0)
 ## The most layers, and how high each lies over the one under it (meters): all of them under
-## [constant LAYERS_UNDER], where a card lying on the table rests ([constant CardsPart.CLOTH_TOP]).
+## [constant LAYERS_UNDER], where a card lying on the table rests ([Dealt]).
 const MAX_LAYERS := 4
 const LAYER_FLOOR := 0.0002
 const LAYER_GAP := 0.00012
@@ -57,6 +57,12 @@ const DROP_MOST := 0.7
 ## How high the top stands over the floor (meters, a dining table's): the reader's eye stands this much higher than the camera
 ## over the top, and a base reaches the floor from here.
 const HIGH := 0.75
+
+
+## Where the far edge of the plain top ([constant DEFAULT_TOP]) is (z, meters).
+static func far_edge() -> float:
+	return ORIGIN.y + TOP_AT.y - float((DEFAULT_TOP["size"] as Array)[1]) * 0.005
+
 ## How finely a top's face and a layer are cut into triangles (meters), and how many rays find an
 ## outline's edge.
 const TOP_STEP := 0.05
@@ -516,6 +522,15 @@ static func _grad_local(o: Dictionary, l: Vector2) -> Vector2:
 	return g.normalized() if g.length() > 1e-9 else (l.normalized() if l.length() > 1e-9 else Vector2(0.0, 1.0))
 
 
+## The ground a set's things stand on ([Resting]): [param top] (its outline [param top_o]) at the height they stand at, as thick as it is
+## built. The floor is [constant HIGH] under it.
+static func ground_of(top: Dictionary, top_o: Dictionary) -> Array:
+	return [{"name": "the table", "y": 0.0, "outline": edge_points(top_o, GROUND_RAYS), "thick": float(top.get("thickness", 4.0)) * 0.01}]
+
+## How many points round its edge that is drawn with.
+const GROUND_RAYS := 48
+
+
 ## The outline's edge as points (local, meters), going round: found along rays from its middle (every
 ## outline here is seen whole from its middle), with a ray at every corner so none is cut off.
 static func edge_points(o: Dictionary, rays := RAYS) -> PackedVector2Array:
@@ -741,6 +756,61 @@ static func apply_painting(built: Dictionary, tex: Texture2D, height: Texture2D 
 			mat.set_shader_parameter("crop", Vector4(crop.position.x, crop.position.y, crop.size.x, crop.size.y))
 
 
+## A top standing ([method build]), and the picture painted for it as it is laid: its painting, and the painting's depth where a height
+## map lies under it.
+class Stood extends RefCounted:
+	## What [method build] gave, with what it was built from (`spec`); {} before one stands.
+	var built := {}
+	## Its top, made safe: where things may lie; and its outline, read once ([method sdf]) for the thousands of spots one is tried at.
+	var top := {}
+	var outline: Dictionary = Tables.top_outline({})
+	var painting: Texture2D = null
+	var height: Texture2D = null
+
+	## What it takes up: an ordinary top's where none is built, so things stood on their own are lit and aired as on one.
+	func bounds() -> AABB:
+		return built.get("bounds", AABB(Vector3(-0.95, -0.05, -0.405), Vector3(1.9, 0.05, 0.85)))
+
+	## The top and layers [param spec] (`{top, layers}`) built under [param root], the last one's gone.
+	func stand(spec: Dictionary, seed: int, root: Node3D) -> void:
+		if not built.is_empty():
+			(built["node"] as Node).queue_free()
+		built = Tables.build(spec, seed)
+		built["spec"] = spec
+		top = spec["top"]
+		outline = Tables.top_outline(top)
+		root.add_child(built["node"])
+
+	## Its pictures in folder [param dir] as they are now, each read by [param picture] (path -> its texture, null for none): laid
+	## where either changed, and whether one did.
+	func take(dir: String, picture: Callable) -> bool:
+		var now: Texture2D = picture.call(dir.path_join("surface.png"))
+		var deep: Texture2D = picture.call(dir.path_join("height.png")) if FileAccess.file_exists(dir.path_join("height.json")) else null
+		if now == painting and deep == height:
+			return false
+		painting = now
+		height = deep
+		lay(dir)
+		return true
+
+	## They laid on whatever of it takes them ([method apply_painting]), the height map shifted onto the painting as its fit in folder
+	## [param dir] found (`height.json`).
+	func lay(dir: String) -> void:
+		var shift := Vector2.ZERO
+		var fit_path := dir.path_join("height.json")
+		if height != null and FileAccess.file_exists(fit_path):
+			var fit: Variant = JSON.parse_string(FileAccess.get_file_as_string(fit_path))
+			if fit is Dictionary and (fit as Dictionary).get("shift") is Array and ((fit as Dictionary)["shift"] as Array).size() == 2:
+				shift = Vector2(float(fit["shift"][0]), float(fit["shift"][1]))
+		Tables.apply_painting(built, painting, height, shift)
+
+	## How light it is over [param rect], [param grid] points row by row ([method surface_lum]), from [param small], the painting's small
+	## copy; [param bare] where it is painted and its painting is not there. Empty before one stands.
+	func lightness(small: Image, rect: Rect2, grid: Vector2i, bare: Color) -> PackedFloat32Array:
+		return Tables.surface_lum(built["spec"], small if painting != null else null, rect, grid, bare) if not built.is_empty() \
+			else PackedFloat32Array()
+
+
 # --- the painter's height map -----------------------------------------------------------------------
 
 ## The painting's depth, painted: the painter is handed the painting and asked for the same surface as a
@@ -787,6 +857,17 @@ static func wants_height(spec: Dictionary) -> bool:
 				and String((d.get("relief", {}) as Dictionary).get("kind", "")) in ["natural", "painting"]:
 			return true
 	return false
+
+
+## Whether the top written in the file at [param path] does ([method wants_height]), worked out once until the file changes.
+static func lies_deep(path: String) -> bool:
+	return Files.held(path, _lies_deep_at)
+
+
+static func _lies_deep_at(path: String) -> bool:
+	var t: Variant = Files.json(path) if FileAccess.file_exists(path) else null
+	return t is Dictionary and wants_height(sanitize((t as Dictionary).get("top"), (t as Dictionary).get("layers"),
+		Props.sanitize(t, [])["materials"], []))
 
 
 ## How well [param height] LIES UNDER [param painting]: `{score, shift}` - the best correlation of
@@ -1310,6 +1391,18 @@ static func alone_away(spec: Dictionary, seed: int, painting := "") -> Dictionar
 
 # --- what it is to the light ----------------------------------------------------------------------
 
+## Painting [param img] small and in linear light: what [method surface_lum] reads a top's lightness from.
+static func small_light(img: Image) -> Image:
+	var out := img.duplicate() as Image
+	if out.is_compressed():
+		out.decompress()
+	out.clear_mipmaps()
+	out.convert(Image.FORMAT_RGB8)
+	out.srgb_to_linear()
+	out.resize(96, 64, Image.INTERPOLATE_LANCZOS)
+	return out
+
+
 ## How light the table is where a candle could stand: the linear luminance of whatever lies uppermost
 ## at the middle of each cell of [param grid] over [param rect] (on the table, x z) - a layer's
 ## pattern (its colors' mean; the painting's own pixels, from [param painting], a small copy of it in
@@ -1341,8 +1434,8 @@ static func surface_lum(spec: Dictionary, painting: Image, rect: Rect2, grid: Ve
 				if String(top.get("material", "")) == "painting":
 					v = _lum_of({"kind": "painting"}, painting, to_local(o, p), o["half"], fallback)
 				elif String((top.get("pattern", {}) as Dictionary).get("kind", "none")) in ["none", ""]:
-					v = (_lin(Color.html(String(look.get("color", "#5c3821")))) * 2.0
-						+ _lin(Color.html(String(look.get("color2", "#3a2213"))))) / 3.0
+					v = (lightness(Color.html(String(look.get("color", "#5c3821")))) * 2.0
+						+ lightness(Color.html(String(look.get("color2", "#3a2213"))))) / 3.0
 				else:
 					v = _lum_of(top["pattern"], painting, to_local(o, p), o["half"], fallback)
 			out.append(v)
@@ -1352,7 +1445,7 @@ static func surface_lum(spec: Dictionary, painting: Image, rect: Rect2, grid: Ve
 static func _lum_of(pattern: Dictionary, painting: Image, l: Vector2, half: Vector2, fallback: Color) -> float:
 	if String(pattern.get("kind", "plain")) == "painting":
 		if painting == null or painting.is_empty():
-			return _lin(fallback)
+			return lightness(fallback)
 		var crop := cloth_crop(Vector2(painting.get_width(), painting.get_height()), half * 2.0)
 		var uv := crop.position + (l / (half * 2.0) + Vector2(0.5, 0.5)) * crop.size
 		var px := Vector2i(clampi(int(uv.x * painting.get_width()), 0, painting.get_width() - 1),
@@ -1363,14 +1456,15 @@ static func _lum_of(pattern: Dictionary, painting: Image, l: Vector2, half: Vect
 	if cols.is_empty():
 		return 0.2
 	if String(pattern.get("kind", "plain")) == "plain":
-		return _lin(Color.html(String(cols[0])))
+		return lightness(Color.html(String(cols[0])))
 	var s := 0.0
 	for c: Variant in cols:
-		s += _lin(Color.html(String(c)))
+		s += lightness(Color.html(String(c)))
 	return s / float(cols.size())
 
 
-static func _lin(c: Color) -> float:
+## How light color [param c] is (linear luminance).
+static func lightness(c: Color) -> float:
 	var l := c.srgb_to_linear()
 	return l.r * 0.2126 + l.g * 0.7152 + l.b * 0.0722
 
@@ -1422,6 +1516,43 @@ static func summary(spec: Dictionary) -> String:
 	return "; ".join(parts)
 
 
+## ...of table document [param doc], "" for one whose table nobody built.
+static func said_of(doc: Variant) -> String:
+	if not (doc is Dictionary) or not ((doc as Dictionary).has("top") or (doc as Dictionary).has("layers")):
+		return ""
+	var d: Dictionary = (doc as Dictionary).duplicate(true)
+	return summary(sanitize(d.get("top"), d.get("layers"), Props.sanitize(d, [])["materials"], []))
+
+
+## The top and the cloths of table document [param doc] as written, for who changes them: what it wrote none of, as it stands.
+static func spec_told(doc: Variant) -> String:
+	var d: Dictionary = DataPath.record(doc)
+	return JSON.stringify({"top": d.get("top", DEFAULT_TOP), "layers": d.get("layers", default_layers())}, "  ")
+
+
+## Table document [param doc] as an agent's [param reply] changes it: its `top` and `layers` where it gives them, and the materials it names added -
+## every thing on the table as it stands; or `{error}`.
+static func reworked(doc: Variant, reply: String) -> Dictionary:
+	var got: Dictionary = DataPath.record(TextGen.extract_json(reply))
+	if not (got.get("top") is Dictionary) and not (got.get("layers") is Array):
+		return {"error": "the agent's answer has no top and no cloths"}
+	if not (doc is Dictionary):
+		return {"error": "the table is not readable"}
+	var out: Dictionary = (doc as Dictionary).duplicate(true)
+	if got.get("top") is Dictionary:
+		out["top"] = got["top"]
+	if got.get("layers") is Array:
+		out["layers"] = (got["layers"] as Array).filter(func(l: Variant) -> bool: return l is Dictionary)
+	if got.get("materials") is Dictionary:
+		out["materials"] = DataPath.record(out.get("materials")).merged(got["materials"] as Dictionary, true)
+	return {"error": "the agent changed nothing"} if out == doc else out
+
+
+## A cloth's picture is asked for as this much of the surface, centimeters - as wide as the cloth and a little deeper, landscape as the
+## painters make it - so its grain comes out at its true size ([method cloth_crop]).
+const CLOTH_PICTURE := Vector2(120.0, 80.0)
+
+
 ## The part of a cloth's picture the cloth shows, as a UV rectangle: as much of it as fits on a cloth [param cloth] (meters) with
 ## its pixels square, cut evenly off the long side (stretched to the cloth, a square picture would be distorted, every bead and
 ## weave with it).
@@ -1430,3 +1561,45 @@ static func cloth_crop(picture: Vector2, cloth: Vector2) -> Rect2:
 	var k := (cloth.y / cloth.x) * (picture.x / maxf(picture.y, 1.0))
 	var size := Vector2(1.0, k) if k <= 1.0 else Vector2(1.0 / k, 1.0)
 	return Rect2((Vector2.ONE - size) * 0.5, size)
+
+
+## How large a cloth's picture is painted, as its painter is told it ([constant CLOTH_PICTURE]).
+static func picture_told() -> Dictionary:
+	return {"width": int(CLOTH_PICTURE.x), "height": int(CLOTH_PICTURE.y)}
+
+
+## The height map painted at [param height_path], kept only if it lies under the painting at [param paint_path] ([method height_fit]) - or is
+## flat ([constant FLAT_SPAN]) or alike everywhere ([constant EVEN_SPREAD]), which lie under anything: its score and shift, written beside it
+## (`height.json`, which the table reads), or `{"error": why}`.
+static func height_landed(paint_path: String, height_path: String) -> Dictionary:
+	var paint := Image.load_from_file(paint_path) if FileAccess.file_exists(paint_path) else null
+	var h := Image.load_from_file(height_path)
+	if paint == null or h == null or paint.is_empty() or h.is_empty():
+		return {"error": "the height map or the painting could not be read"}
+	if height_span(h) < FLAT_SPAN:
+		return {"beside": {"height.json": {"score": 1.0, "shift": [0.0, 0.0], "flat": true}}}
+	var fit := height_fit(paint, h)
+	var score := float(fit["score"])
+	if score < FIT_LEAST:
+		# (relief with no place of its own: a nap, a grain - the painting's pattern a print, not drawn)
+		if relief_spread(h) < EVEN_SPREAD:
+			return {"beside": {"height.json": {"score": score, "shift": [0.0, 0.0], "even": true}}}
+		return {"error": "the height map did not line up with the painting (%.2f, %.2f needed): the painting's own detail stands in" % [score, FIT_LEAST]}
+	var shift: Vector2 = fit["shift"]
+	return {"beside": {"height.json": {"score": score, "shift": [shift.x, shift.y]}}}
+
+
+## The rules file what is said of a set as it is written is in.
+const WRITTEN := "table/as_written."
+
+
+## The top and layers of set [param raw] as they will be built, in words, its things' colors of [param palette] - and whatever had to change on the way.
+static func told(raw: Dictionary, palette: Array) -> Array:
+	var notes := PackedStringArray()
+	var safe := sanitize(raw.get("top"), raw.get("layers"), Props.sanitize(raw, palette)["materials"], palette, notes)
+	var out: Array = [Rules.say(WRITTEN + "table", {"table": summary(safe)})]
+	if not raw.has("layers"):
+		out.append(Rules.say(WRITTEN + "no_layers"))
+	for n in notes:
+		out.append("  - " + n)
+	return out

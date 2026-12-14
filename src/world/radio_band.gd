@@ -14,7 +14,7 @@ class_name RadioBand
 ## Both are pure functions of their moment and what they are handed: a worker's. With the power down there is neither. Levels are
 ## display decibels, the row's `black` the screen's bottom and `white` its top.
 ##
-## Test: tests/world/radio_band_unit.gd; on a desk's receiver, tests/legacy/bespoke/dispatch_spectrum_unit.gd and
+## Test: tests/world/radio_band_unit.gd; on a desk's receiver, tests/world/dispatch_spectrum_unit.gd and
 ## dispatch_scope_unit.gd.
 
 const SCHEMA := {"type": "record", "fields": {

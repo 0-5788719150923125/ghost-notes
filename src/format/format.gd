@@ -25,8 +25,8 @@ class_name Format
 ## The formats are DATA: one definition a format, `data/formats/KEY.json` ([member REGISTRY]; next/formats_as_data.md), read
 ## through [Data] against [constant SCHEMA]. Adding a presentation is a definition there, never new control flow in the Director.
 ## Keys are what `--format NAME`, `[director] format` in `user://ghost.cfg` and a note's `format: use:` take. Every row without a
-## `mode` is a format of the Format card ([FormatCard]): its shared rows are shown by `uses` and its own by `card` ([constant
-## SCRIPTED]). A definition names everything by key, never a path.
+## `mode` is a format of the Format card ([FormatCard]): its shared rows are shown by `uses` and its own by its parts' `card`
+## ([constant FormatPart.PARTS]). A definition names everything by key, never a path.
 ## A part as a definition writes it.
 const PART_ROW := {"type": "record", "fields": {
 	"part": {"type": "key", "required": true, "blurb": "A key of [constant FormatPart.PARTS]."},
@@ -55,9 +55,9 @@ const SCHEMA := {"type": "record", "fields": {
 	"mode": {"type": "key",
 		"blurb": "The component it belongs to, which shows its readings in it (the table, the desk and the studio are Table's). Never remembered as the setting ([method pickable]); its component pins it for the session ([member Director.format_override]). Its parts may answer, for the agents who make an episode for it ([method answer]): `voiced`, `own_table`, `reader_marks` and `reader_rules`."},
 	"own_set": {"type": "toggle",
-		"blurb": "An episode shown in it is set by the format itself: no surface or room painted, nothing for a set dresser to build; its table is its `own_table` ([method TableEpisode.own_set])."},
+		"blurb": "An episode shown in it is set by the format itself: no surface or room painted, nothing for a set dresser to build; its table is its `own_table` (its `sets_itself`)."},
 	"own_work": {"type": "toggle",
-		"blurb": "With `own_set`: its reader writes the work among its words, as the format's marks - no puppeteer blocks it ([method TableEpisode.own_work])."},
+		"blurb": "With `own_set`: its reader writes the work among its words, as the format's marks - no puppeteer blocks it (its `writes_work`)."},
 	"episode_own": {"type": "list", "of": {"type": "record", "fields": {"part": {"type": "key"}, "field": {"type": "key"},
 			"facet": {"type": "key"}}},
 		"blurb": "What each episode keeps of its own rather than its note ([EpisodeOwn], [PartRows]): a setting of a part (`{part, field}`, a row its part marks `note`) or a facet of its things (`{facet}`, [Things])."},
@@ -67,12 +67,6 @@ const SCHEMA := {"type": "record", "fields": {
 		"blurb": "Where a show in it shows its title whole without an opening that titles it, seconds past its intro hold ([method title_at])."}}}
 ## A part's step this long or longer on the app's thread (ms) is said in the log ([method _slow]).
 const SLOW_MS := 250
-
-## THE CODE A FORMAT STILL HAS OF ITS OWN, by its key (laid into its row as the definitions are read): `card`, its own rows on
-## the Format card. Kept here so a definition holds no path; a row goes as its rows become its parts' (next/formats_as_data.md).
-const SCRIPTED := {
-	"popup": {"card": "res://src/legacy/bespoke/popup_rows.gd"},
-}
 
 ## The formats by key, in their `order` (the Format picker's), each its definition in data/formats/ - read once, as the class is
 ## first named, through [Data].
@@ -91,7 +85,6 @@ static func _read_all() -> Dictionary:
 		var row: Dictionary = (e[2] as Dictionary).duplicate(true)
 		if row.has("set"):
 			row["parts"] = (Data.read("sets", String(row["set"])).get("parts", []) as Array).duplicate(true) + row["parts"]
-		row.merge(SCRIPTED.get(String(e[1]), {}), true)
 		_opened(row)
 		out[String(e[1])] = row
 	return out
@@ -144,9 +137,41 @@ static func offered(have: Array) -> Array:
 	return out
 
 
+## Format [param key]'s row of [member REGISTRY], {} for none.
+static func row_of(key: String) -> Dictionary:
+	return REGISTRY.get(key, {})
+
+
 ## The mode [param key]'s format belongs to (a row's `mode`), or "" for one every note may pick.
 static func mode_of(key: String) -> String:
 	return String(Registry.field(REGISTRY, key, "mode", ""))
+
+
+## What an episode planned as [param plan] is shown in, a format of mode [param mode]: the one its plan names; with no plan, the one its note is shown
+## in ([param meant]); [param mode] itself for one that names none, or one of another mode.
+static func shown_in(plan: Variant, meant: String, mode: String) -> String:
+	var named := String((plan as Dictionary).get("format", mode)) if plan is Dictionary else meant
+	return named if mode_of(named) == mode else mode
+
+
+static var _prints := {}
+static var _prints_lock := Mutex.new()
+
+
+## The rules format [param key]'s reader writes its marks under (its `reader_rules`, with nothing planned), as a fingerprint: "" where it has none.
+## Worked out once a session: they are the app's own files.
+static func rules_print(key: String) -> String:
+	_prints_lock.lock()
+	var held := String(_prints.get(key, "-"))
+	_prints_lock.unlock()
+	if held != "-":
+		return held
+	var told: Variant = answer(key, "reader_rules", [{}])
+	held = String(told).sha256_text().left(16) if told is String and not String(told).is_empty() else ""
+	_prints_lock.lock()
+	_prints[key] = held
+	_prints_lock.unlock()
+	return held
 
 
 ## The keys a picker offers, in registry order: every format no mode owns.
@@ -312,8 +337,6 @@ static func show_rows(rows: Dictionary, key: String) -> void:
 		for row: Variant in rows[tag] as Array:
 			if is_instance_valid(row):
 				(row as Control).visible = on
-
-
 
 
 ## Build the format for [param key], falling back to `full` for an unknown one: assembled from the parts its definition names
@@ -908,6 +931,18 @@ const QUESTIONS := {
 		"blurb": "How long a camera's framing looks ahead of what it frames (s): a page's pen is picked up once it has had that long."},
 	"close_held_at": {"label": "Close held at", "args": 0, "optional": true,
 		"blurb": "Where the close begins, held by the format itself (a pen still writing after the last word), INF while it is not known; the spine's where none answers."},
+	"covered": {"label": "Covered", "args": 3, "optional": true,
+		"blurb": "How high what lies at a point (x, z) of a top is at a moment, so far round it: where what drifts may not come down, skid or lie uncovered; -INF where nothing lies."},
+	"dealt_files": {"label": "Files of what is dealt", "args": 0, "optional": true,
+		"blurb": "The files of a show's folder that what is dealt is printed from, for whoever watches them."},
+	"dealt_made": {"label": "Dealt made", "args": 1, "optional": true,
+		"blurb": "What is dealt made anew of what the show gives, a [Dealt] filled."},
+	"dealt_moments": {"label": "Moments of what is dealt", "args": 0, "optional": true,
+		"blurb": "The moments a burst can mark, by name: when each is, what it is on and where that goes ([method Effects.Air.plan])."},
+	"dealt_pictures": {"label": "Pictures of what is dealt", "args": 1, "optional": true,
+		"blurb": "The pictures in a folder that have landed shown on what is dealt."},
+	"dealt_round": {"label": "Dealt round", "args": 2, "optional": true,
+		"blurb": "What stands round what is dealt stands: it is dealt again and its mixes planned, the first taken reckoned to come then (s), their tables worked when ([enum GroupLaws.Worked])."},
 	"dress": {"label": "Dress", "args": 1, "optional": false,
 		"blurb": "The environment dressed now with what a format hands in (the environment part's)."},
 	"dress_top": {"label": "Dress the top", "args": 1, "optional": true,
@@ -918,6 +953,10 @@ const QUESTIONS := {
 		"blurb": "Whether the note's Environment lights the room itself (its sky, sun or lamps out of the shot): a part's own room light stands down."},
 	"environment_tune": {"label": "Environment tune", "optional": true,
 		"blurb": "A format's own lights tuned by the Environment block (a lamp, candles: [member EnvironmentRig.tune_own])."},
+	"eye_freed": {"label": "Eye freed", "args": 1, "optional": true,
+		"blurb": "The eye let go of for a person to look round, or given back: what is hidden from the show's own eye shown meanwhile."},
+	"looking_freely": {"label": "Looking freely", "args": 0, "optional": true,
+		"blurb": "Whether the eye is let go of for a person to look round ([TripodPart])."},
 	"episode_report": {"label": "Episode report", "args": 0, "optional": true,
 		"blurb": "What a feedback report says of the episode playing."},
 	"eye_spot": {"label": "Eye's spot", "args": 1, "optional": true,
@@ -946,6 +985,10 @@ const QUESTIONS := {
 		"blurb": "The number a running count shows at a moment (a clock's: minutes past midnight), -1 before it is set."},
 	"lens_near": {"label": "Lens near", "args": 2, "optional": true,
 		"blurb": "Whether a pen is held up to the camera at a moment or within so long after it (s): what a camera over a page stands back for."},
+	"moment_at": {"label": "Moment", "args": 1, "optional": true,
+		"blurb": "When a moment of the show by its name falls (s; INF: not yet): what a set's moves begin at."},
+	"moved_at": {"label": "Moved", "args": 2, "optional": true,
+		"blurb": "How far a thing of the set, by its name, is moved at a moment from where the set stands it: what lies in it goes as far."},
 	"on_reading": {"label": "On the reading", "args": 2, "optional": true,
 		"blurb": "A moment of an act's own time put on the reading's clock (s)."},
 	"opening_held_at": {"label": "Opening held at", "args": 0, "optional": true,
@@ -970,6 +1013,8 @@ const QUESTIONS := {
 		"blurb": "Whether a spoken word is read under a picture, where nobody reads along with the pen ([PenPart]): a letter's."},
 	"planned_first": {"label": "Planned first", "args": 0, "optional": true,
 		"blurb": "What holds the plan works out where its acts fell, first, as the spine plans."},
+	"pose_dealt": {"label": "Pose what is dealt", "args": 1, "optional": true,
+		"blurb": "What is dealt posed at a moment, before the eye and what follows it."},
 	"redress": {"label": "Redress", "args": 0, "optional": false,
 		"blurb": "The environment dressed again at the next frame: a format whose look changed says it."},
 	"ride_give": {"label": "Ride's give", "args": 1, "optional": true,
@@ -984,6 +1029,8 @@ const QUESTIONS := {
 		"blurb": "Whether a still begins between two spoken words, the pen out of the way for it ([PenPart]): a letter's."},
 	"sound_share": {"label": "Sound's share", "args": 1, "optional": true,
 		"blurb": "How much of the sounds sharing a name is let through, as the note's Environment has it: what a thing drawing its own sound draws."},
+	"stands_in_air": {"label": "Stands in the air", "args": 0, "optional": true,
+		"blurb": "What of a part's own the air goes round, boxes in the world, beside the set's things."},
 	"starts": {"label": "Act starts", "args": 0, "optional": true,
 		"blurb": "Where each act starts, as the placing part placed them (s)."},
 	"take_acts": {"label": "Take acts", "args": 1, "optional": false,
@@ -994,6 +1041,8 @@ const QUESTIONS := {
 		"blurb": "The part that is page, reached through the format (never by its class)."},
 	"the_pages": {"label": "The pages", "optional": true,
 		"blurb": "The part that is pages, reached through the format (never by its class)."},
+	"to_deal": {"label": "To deal", "args": 0, "optional": true,
+		"blurb": "An empty one of what a part deals ([Dealt]), for whoever plans the show to fill and hand over (`dealt_made`)."},
 	"top_look": {"label": "Top's look", "args": 0, "optional": true,
 		"blurb": "The look of the dressed top a format's things lie on ([DressedTop]), {} before it is dressed."},
 	"top_seen": {"label": "Top seen", "args": 0, "optional": true,
@@ -1358,6 +1407,83 @@ func release() -> void:
 	_look.reset()
 	for p in parts:
 		p.release()
+
+
+# --- built aside ------------------------------------------------------------------------------------------
+
+## Built off the stage by a thread that is not the app's: on a worker of its own ([method build_away]), or by whoever stands one for a
+## look. Its long loops then give the app a breath ([method breathe]).
+var aside := false
+## Out of the tree and coming back: its leaving is no teardown (a part's `_exit_tree` asks).
+var away := false
+## ...built for the show, so what it bakes goes on a thread of its own once it is back ([method WorkPhysics.build]).
+var live_build := false
+var _build_task := -1
+var _away_from: Node = null
+var _away_at := -1
+var _breaths := 0
+
+
+## [param build] run on a worker with this format out of the tree, its world with it (a worker may touch no node in it): whoever asks holds
+## the show meanwhile, sees it done ([method built]) and puts it back ([method settle_away]). Each part that keeps something in the world a
+## build may not carry lets go of it first (its `built_away()`), and takes it up again as the format comes back (`built_back()`).
+func build_away(build: Callable, what: String) -> void:
+	parts_do(&"built_away")
+	_away_from = get_parent()
+	_away_at = get_index()
+	away = true
+	aside = true
+	live_build = true
+	_away_from.remove_child(self)
+	_build_task = WorkerThreadPool.add_task(build, false, what)
+
+
+## Whether a build of it is in hand ([method build_away]), and whether that is done.
+func building() -> bool:
+	return _build_task >= 0
+
+
+func built() -> bool:
+	return _build_task >= 0 and WorkerThreadPool.is_task_completed(_build_task)
+
+
+## The build in hand done ([method Workers.wait]ed for, if it is not yet: a session let go mid-build) and the format put back where it was.
+func settle_away() -> void:
+	if _build_task < 0:
+		return
+	Workers.wait(_build_task)
+	_build_task = -1
+	aside = false
+	live_build = false
+	if _away_from != null and is_instance_valid(_away_from):
+		_away_from.add_child(self)
+		_away_from.move_child(self, mini(_away_at, _away_from.get_child_count() - 1))
+	parts_do(&"built_back")
+	away = false
+	_away_from = null
+
+
+## Every part that has method [param what] told it, handed [param args].
+func parts_do(what: StringName, args: Array = []) -> void:
+	for p in parts:
+		if p.has_method(what):
+			p.callv(what, args)
+
+
+## Whether what is baked in it is baked on the caller's thread: built aside for a look, or out of the tree.
+func solves_here() -> bool:
+	return not live_build and (aside or not is_inside_tree())
+
+
+## A breath for the app, in a format built [member aside]: a worker in a long loop of GDScript holds the engine's object locks so tightly
+## that the main thread draws at a few frames a second; a moment given up now and then gives it back its frames and the build gets no
+## slower. It changes nothing built.
+func breathe() -> void:
+	if not aside:
+		return
+	_breaths += 1
+	if _breaths % 64 == 0:
+		OS.delay_usec(0)
 
 
 ## A part's step on the app's thread that took [constant SLOW_MS] or longer since [param t0] (usec), said in the log by the part

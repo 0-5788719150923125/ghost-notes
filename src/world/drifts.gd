@@ -18,7 +18,7 @@ class_name Drifts
 ## ([method laid]) before the card is down. A piece lies higher than a card is thick and is cupped, so one left under a card would
 ## stand up through it.
 ##
-## A wash's cards ([method laid]'s `sweeps`, the table's [method DeckShuffle.sweeps]: each card's place every 1/20 s) never leave
+## A wash's cards ([method laid]'s `sweeps`, [method GroupLaws.Chain.laid_out]: each card's place every 1/20 s) never leave
 ## a piece under them. Each card it meets does one of three things on a die of its own: shoves it out the side that came against
 ## it, lets it ride (the edge slides in under it onto the face the wash poses), or flicks it (a hop and a tumble; [method
 ## _shove]). A rider has momentum: the face under its middle changes its way by no more than it grips, and the still air holds it
@@ -914,7 +914,7 @@ static func _hop(wind: Dictionary, g: int, lift: float) -> float:
 ## Comes down is blown aside first ([method _make_way]): each life is what it was planned to do, amended
 ## by these - the same for the same cards, asked at any time. The cards a voice has not reached yet are
 ## not known: a piece goes when its card is. [param sweeps] are the wash's cards sliding on the cloth
-## ([method DeckShuffle.sweeps]): what lies where they go is shoved by them ([method _shoved]).
+## ([method GroupLaws.Chain.laid_out]): what lies where they go is shoved by them ([method _shoved]).
 static func laid(pop: Dictionary, lays: Array, sweeps: Array = []) -> void:
 	var downs: Array = []
 	for m: Variant in lays:
@@ -1083,7 +1083,7 @@ static func _shoved(pop: Dictionary, lv: Dictionary, segs: Array, sweeps: Array)
 ## has [param p] (xz) within [param m] of its edge - or -1 when none does.
 static func _touched(sw: Dictionary, p: Vector2, m: float, a: int, b: int) -> int:
 	var data: PackedFloat32Array = sw["data"]
-	var n := int(sw["cards"])
+	var n := int(sw["many"])
 	var half := LAID * 0.5 + Vector2.ONE * m
 	for f in range(a, b + 1):
 		for j in n:
@@ -1113,7 +1113,7 @@ static func _world(l: Vector2, c: Vector2, yaw: float) -> Vector2:
 ## and z (the table's own - [method _rest_at]).
 static func _cards_at(sw: Dictionary, s: int) -> PackedFloat32Array:
 	var data: PackedFloat32Array = sw["data"]
-	var n := int(sw["cards"])
+	var n := int(sw["many"])
 	var last := int(sw["frames"]) - 1
 	var fa := mini(floori(float(s) / float(SUBSTEPS)), last)
 	var fb := mini(fa + 1, last)
@@ -1148,8 +1148,8 @@ static func _rest_at(sw: Dictionary, f: int) -> PackedFloat32Array:
 		if ask is Callable and (ask as Callable).is_valid():
 			out = (ask as Callable).call(f)
 		else:
-			out.resize(int(sw["cards"]) * 3)
-			for j in int(sw["cards"]):
+			out.resize(int(sw["many"]) * 3)
+			for j in int(sw["many"]):
 				out[j * 3] = CARD_LAYER
 		cache[f] = out
 		sw["rest_cache"] = cache
@@ -1178,7 +1178,7 @@ static func _shove(pop: Dictionary, lv: Dictionary, sw: Dictionary, seg: Diction
 	var dice: Array = lv.get("dice", [0, 0])
 	var hz := float(sw["hz"]) * float(SUBSTEPS)
 	var dt := 1.0 / hz
-	var n := int(sw["cards"])
+	var n := int(sw["many"])
 	var st := CARD_STRIDE
 	var last := (int(sw["frames"]) - 1) * SUBSTEPS
 	var start: Vector3 = seg["from"]

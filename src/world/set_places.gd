@@ -6,7 +6,7 @@ class_name SetPlaces
 ## placed as ([method place_names]), a set's things with their copies ([method each_thing]) and what a node draws as a box
 ## ([method box_of]). Pure, so a part reads it without naming another part ([SetPart] stands the set by it).
 ##
-## Test: tests/world/set_unit.gd; an episode's places at a table, tests/legacy/bespoke/table_moved_check.gd.
+## Test: tests/world/set_unit.gd; an episode's places at a table, tests/world/table_moved_check.gd.
 
 ## The facet a place is ([Facets], `data/facets/moved.json`): where a thing is moved from where its set stands it, as a note
 ## places it (a thing's entry on the Props card, a refine that places it) - centimeters, degrees and a size, each its range and
@@ -67,6 +67,12 @@ static func each_safe(raw: Dictionary) -> Dictionary:
 ## The places the episode kept in folder [param folder] moves its things by ([EpisodeOwn]), `{thing: place}`.
 static func of_episode(folder: String) -> Dictionary:
 	return places_in(EpisodeOwn.things_of(EpisodeOwn.read(folder)))
+
+
+## Where episode [param pay] (as a document hands it: `moved`, its `dir`) moves its things: as its document says, else as its folder keeps
+## them ([method of_episode]).
+static func of_pay(pay: Dictionary) -> Dictionary:
+	return each_safe(pay["moved"]) if pay.get("moved") is Dictionary else of_episode(String(pay.get("dir", "")))
 
 
 ## Thing [param thing] of the episode kept in folder [param folder] moved to [param place] ({}: where its set stands it), kept as

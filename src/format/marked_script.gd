@@ -362,6 +362,11 @@ func chapters(body: String, words: Array) -> Array:
 	return [out[0]] + rest
 
 
+## ...of script [param body] in marks [param key], where a take has its [param words]: [] for none.
+static func chapters_in(key: String, body: String, words: Variant) -> Array:
+	return of(key).chapters(body, words as Array) if words is Array else []
+
+
 ## What [method compose] joined, taken apart: `[{kind, THING, last, text}]`, the first the words before any move (kind ""), each
 ## after it a move and the words up to the next. `split(compose(p))` gives back `p`'s marks and words, each stripped.
 func split(script: String) -> Array:
@@ -395,3 +400,79 @@ func compose(passages: Array) -> String:
 		if not text.is_empty():
 			parts.append(text)
 	return "\n\n".join(parts) + "\n"
+
+
+# --- a script joined from its passages, and taken back to them ------------------------------------
+
+## The script of [param ep], by the moves of [param key]: each of [param moves] (`{kind, THING, last, say}`, `say` the step whose words are said
+## after it) marked, and its words. One [param played] leaves out a stretch that was never played.
+static func joined(key: String, moves: Array, ep: Episode, played: bool) -> String:
+	var by := MarkedScript.of(key)
+	var thing := by.moves.thing
+	var passages: Array = []
+	for mv: Dictionary in moves:
+		var text := ep.read_text(String(mv["say"])) if not String(mv.get("say", "")).is_empty() else ""
+		if played and text.is_empty() and String(mv["kind"]) == "work":
+			continue
+		passages.append({"kind": mv["kind"], thing: mv.get(thing, 0), "last": mv.get("last", mv.get(thing, 0)), "text": text})
+	return by.compose(passages)
+
+
+## What a hand's edit [param text] of that script comes to: `{"writes": {a step: its words}}`, the passages changed here alone - one the same as in [param
+## base], the text as it was read, is left as [param ep] has it, so a passage made again meanwhile is never written back as it was. Its marks are
+## the show's moves, the same in the same order: the words between them, and every mark among the words, are the hand's. `{"error": why}` where a
+## mark of the show's was changed, or words hold one that nothing plays ([param marks], the pattern of those a passage may carry).
+static func taken_back(key: String, text: String, base: String, moves: Array, ep: Episode, marks: Variant) -> Dictionary:
+	var by := MarkedScript.of(key)
+	var thing := by.moves.thing
+	var parts := by.split(text)
+	if not String((parts[0] as Dictionary)["text"]).is_empty():
+		return {"error": "the script has words before its first mark, where no passage is"}
+	var marked: Array = parts.slice(1)
+	if marked.size() != moves.size():
+		return {"error": "the script has %d marks where the show has %d moves: edit the words between them, and leave the marks as they are" % [marked.size(), moves.size()]}
+	var before: Array = by.split(base).slice(1) if not base.is_empty() else []
+	var writes := {}
+	for i in moves.size():
+		var mv: Dictionary = moves[i]
+		var p: Dictionary = marked[i]
+		if String(p["kind"]) != String(mv["kind"]) or int(p[thing]) != int(mv.get(thing, 0)):
+			return {"error": "mark %d is \"%s %d\" where the show has \"%s %d\": the marks are the show's moves" \
+				% [i + 1, String(p["kind"]), int(p[thing]), String(mv["kind"]), int(mv.get(thing, 0))]}
+		var say := String(mv.get("say", ""))
+		if say.is_empty():
+			if not String(p["text"]).is_empty():
+				return {"error": "the words after mark %d (%s) have no passage to go in: that move has none" % [i + 1, String(mv["kind"])]}
+			continue
+		if before.size() == marked.size() and String((before[i] as Dictionary)["text"]) == String(p["text"]):
+			continue
+		if ep.read_text(say).strip_edges() != String(p["text"]):
+			var odd := PassageText.odd_marks(String(p["text"]), String(marks) if marks is String else "")
+			if not odd.is_empty():
+				return {"error": "%s after mark %d (%s) is no mark the show plays: write it as one it knows, or take it out" \
+					% [odd[0], i + 1, String(mv["kind"])]}
+			writes[say] = String(p["text"])
+	return {"writes": writes}
+
+
+## What is wrong with the marks of script [param text], a line a passage as its writer is told it, "" for nothing: one that nothing plays ([param marks]),
+## and what format [param format] finds (its `reader_check`, told [param about]).
+static func faults_in(key: String, text: String, format: String, marks: Variant, about: Dictionary) -> String:
+	var by := MarkedScript.of(key)
+	var out := PackedStringArray()
+	for d: Dictionary in by.split(text).slice(1):
+		var t := String(d.get("text", ""))
+		if t.is_empty():
+			continue
+		var said := PackedStringArray()
+		var odd := PassageText.odd_marks(t, String(marks) if marks is String else "")
+		if not odd.is_empty():
+			said.append(Rules.say("table/show.no_mark", {"marks": ", ".join(odd)}))
+		var check: Variant = Format.answer(format, "reader_check", [t, about])
+		if check is String and not String(check).is_empty():
+			said.append(String(check))
+		if not said.is_empty():
+			var n := int(d.get(by.moves.thing, 0))
+			out.append(Rules.say("table/show.passage_faults", {"mark": "%s: %s%s" % [by.moves.mark, String(d.get("kind", "")),
+				(" %d" % n) if n > 0 else ""], "faults": "; ".join(said)}))
+	return "\n".join(out)

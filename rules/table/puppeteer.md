@@ -1,4 +1,4 @@
-{{! THE PUPPETEER - what it is told (TablePrompts.puppeteer fills it in; src/core/rules.gd says how a rules file
+{{! THE PUPPETEER - what it is told (its row in data/pipelines/table.json fills it in; src/core/rules.gd says how a rules file
 reads). Once the table is set and the cards are drawn, it blocks the WORK the producer planned:
 which things move, by what laws, for how long, beat by beat - the reader then says
 what is done as it is done. Named for object theater, where a puppeteer moves everyday things with hands
@@ -9,7 +9,7 @@ the laws' own words (Motions.describe_laws) what can be done, and what it writes
 The code gives: {{seed}}, the plan's {{episode_title}} and {{premise}}; `work`, the plan's work beat by beat
 ({{when}}, {{beat}}, {{what}}); `cards`, the cards as drawn ({{n}}, {{name}}, {{meaning}}, and a written card's {{writing}});
 `parts`, the set
-table's working parts (WorkActs.parts_report; "" for none yet); `laws` (Motions.describe_laws); `bursts`, the looks a cue's
+table's working parts (Work.parts_report; "" for none yet); `laws` (Motions.describe_laws); `bursts`, the looks a cue's
 burst can take; `tools` (it works with tools and sees what it blocks, {{looks}} pictures); `cardless`, a show
 that draws no cards, its {{beats}} beats each said while its work is done; `sheets`, a sheet on the table to
 write and draw on (`drawings`); `worked`, a problem the plan fixed and the work done on it (table/solver.worked). }}
@@ -155,13 +155,13 @@ neither takes paint from a pot. Every element is laid by the close - `act` says 
 over an element already laid with a soft tool and nothing on it softens its edges; patting a powder again
 sweeps its excess away. Put each tool back where it rests when its act is done (`paint` does it by itself).
 
-{{! Each design in {{painted_design}}, over its elements (TableProducer._plan; Skins.summary lists them): its {{name}}, the {{thing}}
+{{! Each design in {{painted_design}}, over its elements (Skins.painted_design; Skins.summary lists them): its {{name}}, the {{thing}}
 it is painted on and its {{part}} ("" for the whole thing). }}
 # painted_design
 
 "{{name}}", painted on "{{thing}}"{{#part}}/{{part}}{{/part}} - its elements in the order they go on:
 
-{{! AN ACT, and how a beat's acts are run (WorkActs.schedule) }}
+{{! AN ACT, and how a beat's acts are run (Work.schedule) }}
 # acts
 
 AN ACT is {"name", "beat", "about", "length", "tracks", "cues"}: `name` a short word of its own (lowercase,
@@ -411,7 +411,7 @@ episode of this show would have, a watering can tipped over a tray of seedlings 
  "cues": [{"at": 0.5, "where": "watering can.rose", "burst": {"look": "glitter", "colors": ["#cfe8ff"], "count": 40, "life": 1.2}}]}
 ```
 
-{{! THE PUPPETEER'S TOOLS (PuppeteerTools), each by its row: its name, what the puppeteer reads of it, and its arguments' words. }}
+{{! THE PUPPETEER'S TOOLS (data/toolsets/acts.json), each by its row: its name, what the puppeteer reads of it, and its arguments' words. }}
 # tools.parts.label
 
 Parts
@@ -478,7 +478,7 @@ the work is blocked, and so is your work.
 Tools for blocking the work done at the set table: read what on it can be worked, write acts and be told what
 they do, watch them from the camera, and submit them.
 
-{{! What the tools answer, each by the name PuppeteerTools asks for it. }}
+{{! What the tools answer, each by the name its row asks for it. }}
 # replies.closed
 
 The work has been handed in and its tools are closed.
@@ -508,20 +508,22 @@ Nothing was put: give `acts`, a list of acts.
 - {{it}}
 {{/each}}
 
-# replies.unkept
-
-"{{name}}" could not be kept.
-
-# replies.unplayed
-
-"{{name}}" could not be played: {{error}}
-
 # replies.not_kept
 
 WHAT COULD NOT BE KEPT:
 {{#each notes}}
 - {{it}}
 {{/each}}
+
+# replies.checked
+
+{{#each acts}}
+{{it}}
+{{/each}}
+{{#notes}}
+{{> replies.not_kept}}
+{{/notes}}
+{{> replies.acts_now}}
 
 # replies.acts_now
 
@@ -531,15 +533,6 @@ Acts in the work now: {{names}}.
 # replies.no_acts
 
 none yet
-
-{{! What TeX could not lay out of what the acts write, in its own words. }}
-# replies.untypeset
-
-TeX could not lay out what is written: {{error}}
-
-# replies.unset
-
-TeX could not set "{{tex}}": {{error}} - write it so that it sets
 
 # replies.removed
 
@@ -606,3 +599,11 @@ The work could not be handed in: {{error}}
 # replies.handed_in
 
 Handed in: {{acts}} act{{^one}}s{{/one}}. The work is blocked - your work is done; end with one short line.
+
+# refused.not_json
+
+the acts were not JSON
+
+# refused.no_act_kept
+
+no act could be kept: {{notes}}

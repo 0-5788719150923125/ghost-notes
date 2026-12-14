@@ -4,7 +4,7 @@ class_name Draws
 ## Draws - what a number draws, written as rows: a file of `data/draws/` (`salt` and `gives`, each a value by its own name), so a
 ## thing's whole look - its colors, its sizes, what lies on it - is drawn anew from a seed with nothing of it in code. Each of
 ## `gives` is drawn by a generator of its own ([method rng]: the file's salt, the seed and its name), so one changed moves no
-## other.
+## other (`plain` is one generator for the file).
 ##
 ## A VALUE ([method drawn]) is a number, a text or a toggle as written, a list or a map of values drawn in the order they are
 ## written (one drawn as nothing is left out of its map), or one of these, each a map of the keys named:
@@ -16,6 +16,8 @@ class_name Draws
 ## - `{"by": "name", "of": {text: value, ...}}`: the value for the text under that name; nothing where it has none.
 ## - `{"hsv": [hue, saturation, value, alpha]}` (the hue wraps, the alpha may be left out), `{"rgb": [...]}` or `{"kelvin":
 ##   number}` (what glows at that heat): a Color; `{"hex": color}` the same as `#rrggbb`.
+## - `{"pick": "name"}`: one of the list under that name, evenly; `{"mix": [color, color, value]}` the first color, that share of the way to
+##   the second.
 ## - `{"many": [least, most], "of": value}`: a list of that many, each drawn anew.
 ## - `{"word": [least, most]}`: a made-up word of that many syllables ([method word]); `{"words": [value, ...]}` texts drawn in
 ##   order and set a space apart, one drawn as nothing left out.
@@ -29,13 +31,15 @@ const SCHEMA := {"type": "record", "fields": {
 	"blurb": {"type": "text", "required": true, "blurb": "What a new number changes, in a sentence a person reads."},
 	"salt": {"type": "text", "required": true,
 		"blurb": "What its generators are salted with: changed, every number draws another."},
+	"plain": {"type": "toggle", "default": false,
+		"blurb": "One generator of the number and the salt alone, whatever is drawn: for a file that draws one thing."},
 	"hands": {"type": "list", "of": {"type": "key"}, "blurb": "The names whoever draws it hands, beside the seed."},
 	"gives": {"type": "map", "required": true, "of": {"type": "data"}, "blurb": "Each thing drawn, by its name: a value."}}}
 ## The forms a value takes beside itself, each with the keys it needs and may have.
 const FORMS := {"roll": [["roll"], ["whole"]], "formula": [["formula"], []], "one_of": [["one_of"], []],
 	"let": [["let", "give"], []],
 	"drawn": [["drawn"], []], "by": [["by", "of"], []], "hsv": [["hsv"], []], "rgb": [["rgb"], []], "kelvin": [["kelvin"], []],
-	"hex": [["hex"], []], "many": [["many", "of"], []], "word": [["word"], []], "words": [["words"], []]}
+	"hex": [["hex"], []], "pick": [["pick"], []], "mix": [["mix"], []], "many": [["many", "of"], []], "word": [["word"], []], "words": [["words"], []]}
 
 static var _formulas := {}          # a formula's text -> its steps, compiled once
 static var _formulas_lock := Mutex.new()
@@ -44,7 +48,7 @@ static var _formulas_lock := Mutex.new()
 ## What [param seed] draws of [param what], one of file [param key]'s `gives`, with [param names] handed. Any thread.
 static func of(key: String, what: String, seed: int, names := {}) -> Variant:
 	var row := Data.read("draws", key, SCHEMA)
-	return drawn((row["gives"] as Dictionary)[what], rng(String(row["salt"]), seed, what), names)
+	return drawn((row["gives"] as Dictionary)[what], rng_of(key, seed, what), names)
 
 
 ## Whether file [param key] draws [param what].
@@ -54,7 +58,12 @@ static func gives(key: String, what: String) -> bool:
 
 ## The generator [param seed] draws [param what] with by file [param key]'s salt: what its owner draws itself.
 static func rng_of(key: String, seed: int, what: String) -> RandomNumberGenerator:
-	return rng(String(Data.read("draws", key, SCHEMA)["salt"]), seed, what)
+	var row := Data.read("draws", key, SCHEMA)
+	if not bool(row.get("plain", false)):
+		return rng(String(row["salt"]), seed, what)
+	var r := RandomNumberGenerator.new()
+	r.seed = hash([seed, String(row["salt"])])
+	return r
 
 
 ## The generator [param seed] draws [param what] with, salted [param salt].
@@ -100,6 +109,12 @@ static func drawn(v: Variant, r: RandomNumberGenerator, names := {}) -> Variant:
 			return glow(float(drawn(d["kelvin"], r, names)))
 		"hex":
 			return "#" + (drawn(d["hex"], r, names) as Color).to_html(false)
+		"pick":
+			var list: Array = names[String(d["pick"])]
+			return list[r.randi_range(0, list.size() - 1)]
+		"mix":
+			var c: Array = drawn(d["mix"], r, names)
+			return _colored(c[0]).lerp(_colored(c[1]), float(c[2]))
 		"many":
 			var out_of: Array = []
 			for i in r.randi_range(int(d["many"][0]), int(d["many"][1])):
@@ -209,16 +224,17 @@ static func why_not(v: Variant, names: PackedStringArray, at := "") -> String:
 					return why
 				known.append(String(k))
 			return why_not(d["give"], known, at)
-		"drawn":
-			return "" if String(d["drawn"]) in names else "%s: nothing is drawn under \"%s\"" % [at, d["drawn"]]
+		"drawn", "pick":
+			var named := String(d.get("drawn", d.get("pick")))
+			return "" if named in names else "%s: nothing is drawn under \"%s\"" % [at, named]
 		"by":
 			if not (String(d["by"]) in names):
 				return "%s: nothing is drawn under \"%s\"" % [at, d["by"]]
 			return why_not((d["of"] as Dictionary).values(), names, at + ".of")
-		"hsv", "rgb":
-			var c: Variant = d.get("hsv", d.get("rgb"))
+		"hsv", "rgb", "mix":
+			var c: Variant = d.get("hsv", d.get("rgb", d.get("mix")))
 			if not (c is Array) or (c as Array).size() < 3:
-				return "%s: a color is three numbers" % at
+				return "%s: a color is three numbers, and a mix two colors and a share" % at
 			return why_not(c, names, at)
 	for k: Variant in d:
 		if FORMS.has(k) and form_of(d).is_empty():
@@ -227,6 +243,10 @@ static func why_not(v: Variant, names: PackedStringArray, at := "") -> String:
 		if not why.is_empty():
 			return why
 	return ""
+
+
+static func _colored(v: Variant) -> Color:
+	return v if v is Color else Color.html(String(v))
 
 
 static func _is_number(v: Variant) -> bool:
@@ -246,3 +266,37 @@ static func _worked(text: String, names: Dictionary) -> float:
 		_formulas[text] = code
 	_formulas_lock.unlock()
 	return Formula.run(code, names) if not (code as Array).is_empty() else 0.0
+
+
+# --- of so many ------------------------------------------------------------------------------------------
+
+## What says which of so many a number picks ([method some_of]).
+const SOME := {"salt": {"type": "text", "required": true, "blurb": "What picks them, with the show's number."},
+	"share": {"type": "pair", "min": 0.0, "max": 1.0, "default": [0.0, 1.0], "blurb": "How many of them, between these parts of all there are."},
+	"from": {"type": "whole", "default": 0, "min": 0, "blurb": "The first that may be picked, 0 up."},
+	"least": {"type": "whole", "default": 0, "min": 0, "blurb": "How many at the least, where there are so many."},
+	"most": {"type": "number", "default": 1.0, "min": 0.0, "max": 1.0, "blurb": "The part of them never passed."}}
+
+
+## Which of [param n] things number [param seed] picks, a yes or a no each, in their order: by [param said], a `share` of them ([least, most])
+## from number `from` (0 up) on, never fewer than `least` nor more than the part `most` of those, drawn by its `salt`.
+static func some_of(said: Dictionary, seed: int, n: int) -> Array:
+	var r := RandomNumberGenerator.new()
+	r.seed = hash([seed, String(said["salt"])])
+	var order := range(int(said.get("from", 0)), maxi(n, int(said.get("from", 0))))
+	var share := r.randf_range(float(said["share"][0]), float(said["share"][1]))
+	var count := clampi(roundi(order.size() * share), mini(int(said.get("least", 0)), order.size()), ceili(order.size() * float(said.get("most", 1.0))))
+	for i in range(order.size() - 1, 0, -1):
+		var j := r.randi_range(0, i)
+		var held: Variant = order[i]
+		order[i] = order[j]
+		order[j] = held
+	var picked := order.slice(0, count)
+	return range(n).map(func(i: int) -> bool: return picked.has(i))
+
+
+## Whether number [param seed] lets what is so [param share] of the time be, drawn by [param salt].
+static func by_chance(salt: String, seed: int, share: float) -> bool:
+	var r := RandomNumberGenerator.new()
+	r.seed = hash([seed, salt])
+	return r.randf() < share

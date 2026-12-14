@@ -10,8 +10,8 @@ class_name ScriptPart
 ## [method plan_held]). What stands round the script - a set, its lights - is never known here. A pure function of show time: a
 ## render draws what the live reading drew, and a scrub lands where the reading is.
 ##
-## Test: tests/world/script_part_unit.gd (a show of rows alone), tests/legacy/bespoke/dispatch_seek_check.gd and
-## tests/legacy/bespoke/dispatch_check.gd (a desk's).
+## Test: tests/world/script_part_unit.gd (a show of rows alone), tests/world/dispatch_seek_check.gd and
+## tests/world/dispatch_check.gd (a desk's).
 
 const FIELDS := {
 	"doc": {"label": "Document's block", "type": "key", "default": "script",

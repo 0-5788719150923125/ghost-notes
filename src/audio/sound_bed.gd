@@ -6,6 +6,10 @@ class_name SoundBed
 ## something that answers these questions ([method ReadingPanel._environment] hands it the maker; the table's
 ## [Soundscape] is the one that does today), so the reading names no table.
 
+## How loud what is heard is under the voice ([Soundscape]'s bed level).
+const LEVEL := 0.5
+
+
 ## Whether there is anything to hear.
 func active() -> bool:
 	return false

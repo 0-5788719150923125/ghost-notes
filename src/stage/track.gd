@@ -1,7 +1,7 @@
 extends RefCounted
 class_name Track
 
-## Track - the timeline runner for data-driven scenes (see scenes/stage.gd).
+## Track - the timeline runner for data-driven scenes (see stage/stage.gd).
 ##
 ## A track is a list of spans, each applying one [Actions] verb to named actors over a time window. Times
 ## are authored in seconds of the track's nominal design length; at runtime they scale by

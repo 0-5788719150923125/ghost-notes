@@ -37,9 +37,9 @@ Ghost Notes is built from registries. Each page below is generated from one, lis
 - [Export and upload](docs/export.md) (2 places to upload) - a show rendered to video in the background, its sound and picture checked, then sent to YouTube or TikTok with a title, a description, tags and a thumbnail.
 - [Filters](docs/filters.md) (9 filters, 3 tonemappers) - the post-process over the whole picture, and the tonemappers a 3D set's light is shown through.
 - [Forces](docs/forces.md) (8 forces) - the physics primitives particles compose.
-- [Format parts](docs/parts.md) (62 parts) - what a format's definition is made of, by key, and each part's settings.
+- [Format parts](docs/parts.md) (63 parts) - what a format's definition is made of, by key, and each part's settings.
 - [Formats](docs/formats.md) (15 formats) - what a note is shown in.
-- [Layers](docs/layers.md) (23 layers) - the visual components scenes compose - weather, skies, atmosphere.
+- [Layers](docs/layers.md) (41 layers) - the visual components scenes compose - weather, skies, atmosphere.
 - [Making things](docs/making.md) (14 building steps, 7 finishes, 9 ways a tool lays paint, 6 brushes) - what hands can do to the things on a table: build one of many parts, paint its surface, dress a brush, lay out, pile and sort a group.
 - [Masking](docs/masking.md) (21 effects) - the video effects editor: its model, its effects and its headless tools.
 - [Pipeline](docs/pipeline.md) (9 states, 5 kinds of reference) - everything agents and tools make for a note, one list: each step kept with the versions before it, gone stale when what it was made from changes, locked, edited or made again - and the references a whole show is kept on model by.
@@ -49,7 +49,7 @@ Ghost Notes is built from registries. Each page below is generated from one, lis
 - [Stage](docs/stage.md) (5 actors, 36 verbs) - what a storyboard's `stage` entries are made of.
 - [Storyboards](docs/storyboard.md) (6 settings an entry, 11 eases) - a show as data: its entries, how each is timed, the camera over it and what is on its stage - written by a person, drawn from the seed or made by agents, and edited from beside Play.
 - [Table](docs/table.md) (18 laws) - a table show's data as rows: what a person may set of an act, a thing and a part, and every law a track may move its thing by.
-- [Tools](docs/tools.md) (83 tools) - the tools Ghost Notes serves an agent while it works, each a row: what it is, when it is offered and what it changes.
+- [Tools](docs/tools.md) (88 tools) - the tools Ghost Notes serves an agent while it works, each a row: what it is, when it is offered and what it changes.
 - [Voices](docs/voices.md) (21 settings a speaker, 5 ways to blend, 7 ways to be heard) - who reads a note: a local neural voice, one blended from several or taught from recordings, or the formant voice synthesized from first principles - each speaker's settings, and the room or the phone they are heard through.
 - [Writing a script](docs/script.md) (99 marks) - every mark a script may carry - the script editor's palette.
 

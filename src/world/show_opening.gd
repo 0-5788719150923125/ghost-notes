@@ -1,7 +1,7 @@
 extends RefCounted
 class_name ShowOpening
 
-## ShowOpening - how a show at a table or a desk opens and closes, one way for both - the table's ([TablePart]), lifted out of it
+## ShowOpening - how a show at a table or a desk opens and closes, one way for both - the table's ([EpisodeSetPart]), lifted out of it
 ## for a page a pen writes on ([PageWatch]). A format hands it its own moment of opening and its voice; this says what the frame
 ## does.
 ##

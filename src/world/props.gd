@@ -437,6 +437,11 @@ static func draped(thing: Dictionary) -> bool:
 	return false
 
 
+## How many parts one thing has at most ([constant MAX_PARTS]), as who builds one is told.
+static func parts_most() -> int:
+	return MAX_PARTS
+
+
 ## The vocabulary, as an agent reads it: every shape, material and ornament with its words - and, [param working], the parts a
 ## scene plays (a face, a light, a part that follows what the scene feeds it: [method describe_working]) for a prop a scene works.
 static func describe(working := false) -> String:
@@ -4969,8 +4974,7 @@ static func _mid_of(list: Array, mirror: bool) -> Vector2:
 
 ## Where a sculpt is, and how finely it is cut: [box (centimeters, both sides when mirrored), cell], the cell from its thinnest
 ## added stroke - fine enough for it, within [constant SCULPT_CELLS] across its longest side - or finer where its `fine` asks,
-## within [constant SCULPT_FINE_MOST] across. A rod much thinner than a cell comes out broken ([method
-## SetDresserTools._part_troubles] says so).
+## within [constant SCULPT_FINE_MOST] across. A rod much thinner than a cell comes out broken ([method wrong] says so).
 static func _cut_of(f: Dictionary) -> Array:
 	var box := AABB()
 	var any := false
@@ -5001,7 +5005,7 @@ static func _cut_of(f: Dictionary) -> Array:
 
 
 ## The finest a sculpt part ([method _sanitize_part]) is cut, centimeters (0 for none), and each of its
-## strokes' thinnest - what [SetDresserTools] warns of before it is built.
+## strokes' thinnest - what [method wrong] warns of before it is built.
 static func sculpt_cut(p: PropPart) -> Dictionary:
 	var f := _field_of(p.strokes, bool(p.mirror), p.fine, p.shell)
 	var thin: Array = []
@@ -6904,3 +6908,115 @@ class Tris:
 		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, flags)
 		MeshFaces.tell(m, v)
 		return m
+
+
+# --- a thing as it is written ---------------------------------------------------------------------------
+
+## The rules file what is said of a set as it is written is in.
+const WRITTEN := "table/as_written."
+
+
+## What cannot be made of the parts of thing [param t] as written, its set's [param materials] with it: a line each.
+static func wrong(t: Dictionary, materials: Dictionary) -> PackedStringArray:
+	var out := PackedStringArray()
+	if not (t.get("parts") is Array) or (t["parts"] as Array).is_empty():
+		out.append(Rules.say(WRITTEN + "no_parts"))
+	else:
+		_parts_wrong(t["parts"], materials, 0, [MAX_PARTS], "", out)
+	return out
+
+
+static func _parts_wrong(list: Array, materials: Dictionary, depth: float, budget: Array, path: String, out: PackedStringArray) -> void:
+	for i in list.size():
+		var where := "%s%d" % [path, i + 1]
+		if int(budget[0]) <= 0:
+			out.append(Rules.say(WRITTEN + "past_parts", {"part": where, "most": MAX_PARTS}))
+			return
+		if not (list[i] is Dictionary):
+			out.append(Rules.say(WRITTEN + "not_part", {"part": where}))
+			continue
+		var d: Dictionary = list[i]
+		if d.get("parts") is Array:
+			if depth >= MAX_DEPTH:
+				out.append(Rules.say(WRITTEN + "too_deep", {"part": where, "most": MAX_DEPTH}))
+			else:
+				_parts_wrong(d["parts"], materials, deeper(d, depth), budget, where + ".", out)
+			continue
+		var shape := String(d.get("shape", "")).strip_edges().to_lower()
+		if not SHAPES.has(shape):
+			out.append(Rules.say(WRITTEN + "not_shape", {"part": where, "shape": str(d.get("shape", ""))}))
+			continue
+		if shape == "lathe" \
+			and _points2(d.get("profile"), Vector2(0.0, -1.0), Vector2(MAX_SIZE, MAX_SIZE)).size() < 2:
+			out.append(Rules.say(WRITTEN + "lathe_short", {"part": where}))
+			continue
+		if shape == "tube" and _points3(d.get("path"), MAX_SIZE).size() < 2:
+			out.append(Rules.say(WRITTEN + "tube_short", {"part": where}))
+			continue
+		if shape == "sculpt":
+			var strokes := _strokes(d.get("strokes"))
+			if strokes.is_empty():
+				out.append(Rules.say(WRITTEN + "sculpt_bare", {"part": where}))
+				continue
+			# a rod thinner than the sculpt is cut comes out broken: said before it is built, with how thick to make it
+			var cut := sculpt_cut(PropPart.of({"strokes": strokes, "mirror": _flag(d.get("mirror"))}))
+			var thin: Array = cut["thin"]
+			for si in thin.size():
+				if float(thin[si]) < float(cut["cell"]) * 0.6:
+					out.append(Rules.say(WRITTEN + "sculpt_thin", {"part": where, "stroke": si + 1,
+						"thick": str(snappedf(float(thin[si]), 0.01)), "cell": str(snappedf(float(cut["cell"]), 0.01))}))
+		var mv := PackedStringArray()
+		Rides.sanitize_move(d.get("move"), mv)
+		for n in mv:
+			out.append(Rules.say(WRITTEN + "part_note", {"part": where, "note": n}))
+		if d.get("move") != null and mv.is_empty() and (_flag(d.get("wick")) or d.get("wicks") != null):
+			out.append(Rules.say(WRITTEN + "flame_still", {"part": where}))
+		if d.has("warp") and not (d["warp"] is Dictionary):
+			out.append(Rules.say(WRITTEN + "warp_bad", {"part": where}))
+		elif d.get("warp") is Dictionary:
+			for k: Variant in (d["warp"] as Dictionary):
+				if not (WARPS.has(String(k)) or String(k) in ["scale", "lean"]):
+					out.append(Rules.say(WRITTEN + "warp_unknown", {"part": where, "warp": String(k)}))
+		budget[0] = int(budget[0]) - 1
+		var names: Array = d["material"] if d.get("material") is Array else [d.get("material", "")]
+		for m: Variant in names:
+			if m is Dictionary:
+				continue
+			var nm := String(m).strip_edges() if m is String else ""
+			if nm.is_empty():
+				out.append(Rules.say(WRITTEN + "no_material", {"part": where}))
+			elif not materials.has(nm) and not MATERIALS.has(nm.to_lower()):
+				out.append(Rules.say(WRITTEN + "unknown_material", {"part": where, "material": nm}))
+
+
+## What the builder cannot make of material [param m] as written.
+static func material_wrong(name: String, m: Variant) -> PackedStringArray:
+	var out := PackedStringArray()
+	if not (m is Dictionary):
+		out.append(Rules.say(WRITTEN + "material_not", {"name": name}))
+		return out
+	var d: Dictionary = m
+	var kind := String(d.get("kind", "")).strip_edges().to_lower()
+	if not MATERIALS.has(kind):
+		out.append(Rules.say(WRITTEN + "material_kind", {"name": name, "kind": kind}))
+	if not _is_color(d.get("color", "")):
+		out.append(Rules.say(WRITTEN + "material_color", {"name": name}))
+	if d.has("play") and not PLAYS.has(String(d["play"]).strip_edges().to_lower()):
+		out.append(Rules.say(WRITTEN + "material_play", {"name": name, "play": str(d["play"])}))
+	return out
+
+
+## What cannot be made of each of [param materials] as written, by its name ([method material_wrong]).
+static func materials_wrong(materials: Variant) -> Array:
+	var out: Array = []
+	for k: Variant in materials if materials is Dictionary else {}:
+		out.append_array(material_wrong(String(k).strip_edges(), materials[k]))
+	return out
+
+
+## How many parts [param parts] come to, groups and all.
+static func parts_in(parts: Variant) -> int:
+	var n := 0
+	for p: Variant in parts if parts is Array else []:
+		n += parts_in((p as Dictionary)["parts"]) if (p as Dictionary).get("parts") is Array else 1
+	return n

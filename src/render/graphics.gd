@@ -91,7 +91,7 @@ static var _refit := Callable()      # what sizes the stage again when its resol
 static var _measuring := {}          # who has asked for the stage's drawing time ([method measure]): a name -> true
 static var _envs: Array = []         # WeakRefs of the environments the mediums handed in
 ## What this process's main thread last read of each row (its key in [constant SECTION]), for what is built on a worker:
-## the settings' owner is a node of the tree, which a worker may not ask for (a table built away, `TablePreview._stand`,
+## the settings' owner is a node of the tree, which a worker may not ask for (a table built away, `StoodAside.stand`,
 ## hands its environment to [method dress]). Read on the main thread, every row, as the stage is bound ([method apply]);
 ## it and [member _envs] are held by [member _lock].
 static var _read := {}

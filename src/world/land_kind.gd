@@ -22,6 +22,13 @@ const OUTDOORS := ["hills", "rivers", "lakes", "woods"]
 const PATH_MOST := 32
 const PATH_PAST := 10.0
 
+## What stands at a place already is within this of it (centimeters); one more stands so far off it, and so much farther and round (radians)
+## for each.
+const ROUND_NEAR := 6.0
+const ROUND_FIRST := 3.2
+const ROUND_MORE := 0.35
+const ROUND_TURN := 2.4
+
 const _MOST := {"type": "count", "required": true, "blurb": "The most of them."}
 const _RANGE := {"type": "list", "of": {"type": "number"}, "required": true, "blurb": "Its usual, its least and its most (centimeters, unless it is a count or a share)."}
 const _COLOR := {"type": "text", "required": true, "blurb": "As hex."}
@@ -239,6 +246,19 @@ static func place_at(land: Dictionary, name: String) -> Array:
 		if _plain(String(p.get("name", ""))) == want:
 			return p["at"]
 	return []
+
+
+## Where one more is set down at the place of [param land] named [param name], on it, or round whatever of [param taken] (`[x, z]` each) stands
+## there already; [] where no place has that name.
+func room_at(land: Dictionary, name: String, taken: Array) -> Array:
+	var at := place_at(land, name)
+	if at.is_empty():
+		return []
+	var k := taken.filter(func(one: Array) -> bool:
+		return Vector2(float(one[0]), float(one[1])).distance_to(Vector2(float(at[0]), float(at[1]))) < ROUND_NEAR).size()
+	var a := float(k) * ROUND_TURN
+	var r := 0.0 if k == 0 else ROUND_FIRST + float(k) * ROUND_MORE
+	return [clampf(float(at[0]) + cos(a) * r, 0.0, size.x), clampf(float(at[1]) + sin(a) * r, 0.0, size.y)]
 
 
 static func _plain(s: String) -> String:

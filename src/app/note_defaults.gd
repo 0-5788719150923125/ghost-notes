@@ -21,7 +21,7 @@ static func current() -> Dictionary:
 			if v != null:
 				props[p] = v
 		facets[f] = props
-	var blocks := {VoiceCard.KEY: ReadingCast.note_defaults(), EpisodeCard.KEY: EpisodeCard.note_defaults(),
+	var blocks := {VoiceCard.KEY: ReadingCast.note_defaults(), "table": EpisodesCard.note_defaults(),
 		YouTubeCard.KEY: YouTubeCard.note_defaults(), IllustrationPanel.KEY: Illustrations.note_defaults(),
 		EnvironmentCard.KEY: EnvironmentCard.note_defaults(), NoteAgents.KEY: NoteAgents.note_defaults()}
 	return {"blocks": blocks, "facets": facets}

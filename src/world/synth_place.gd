@@ -14,7 +14,7 @@ class_name SynthPlace
 ## waiting ([method Workers.release]), the block it was making finishing into a box nobody reads. What it renders is [method
 ## render_ahead], in whole blocks of [constant Soundscape.CR].
 ##
-## Test: tests/legacy/bespoke/soundscape_check.gd, tests/world/soundscape_pulse_unit.gd, tests/world/creatures_check.gd.
+## Test: tests/world/soundscape_check.gd, tests/world/soundscape_pulse_unit.gd, tests/world/creatures_check.gd.
 
 ## The sound set a place is made from.
 const SET := "environment"
@@ -354,7 +354,7 @@ func _block() -> void:
 	_limit = lim
 	_gain0 = _gain
 	_n += Soundscape.CR
-	# On a worker, a breath now and then: GDScript calls in a tight worker loop can starve the main thread (TableState.breathe).
+	# On a worker, a breath now and then: GDScript calls in a tight worker loop can starve the main thread (Format.breathe).
 	if (_n / Soundscape.CR) % 16 == 0 and OS.get_thread_caller_id() != OS.get_main_thread_id():
 		OS.delay_usec(0)
 

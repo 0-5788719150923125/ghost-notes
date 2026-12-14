@@ -24,7 +24,7 @@ class_name LaidTop
 ## every top ever laid. A set generator ([constant SetPart.GENERATORS] `laid_top`): [method generate] says what it hands back.
 ## Touches no tree: it is built on a worker.
 ##
-## Test: tests/world/laid_top_unit.gd (a watchmaker's bench, by rows alone), tests/legacy/bespoke/dispatch_check.gd.
+## Test: tests/world/laid_top_unit.gd (a watchmaker's bench, by rows alone), tests/world/dispatch_check.gd.
 
 ## One thing of a recipe's `things`.
 const THING := {"type": "record", "fields": {

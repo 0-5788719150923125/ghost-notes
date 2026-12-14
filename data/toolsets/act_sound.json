@@ -1,0 +1,3 @@
+{"label": "Hear a sound", "blurb": "A show's sound made again as its words stand, and told in numbers.",
+	"rules": "sound/act_listen",
+	"tools": {"listen": {"writes": "nothing", "answers": {"asks": "sound_listened", "with": [{"name": "heard"}]}}}}

@@ -1,4 +1,4 @@
-{{! THE SET DRESSER - what it is told (TablePrompts.set_dresser fills it in; src/core/rules.gd says how a
+{{! THE SET DRESSER - what it is told (its row in data/pipelines/table.json fills it in; src/core/rules.gd says how a
 rules file reads). It sets the reader's table before the camera rolls: the table itself and its
 cloths, every thing that stands on it, described in parts exactly enough to be built (Props), its
 air (Effects) and its light (Lights). It knows the episode's plan and look, and no card: none has
@@ -166,7 +166,7 @@ WHERE THINGS STAND - each thing's `place`, and the tallest a thing there can be 
 {{/each}}
 {{/tools}}
 {{! THE BLUEPRINT: the user, 2026-10-18 - "do the planning and desired placements up-front, then verify
-with screenshots at the end" (SetDresserTools `blueprint`, TableBlueprint) }}
+with screenshots at the end" (`blueprint` of data/toolsets/set.json, TopPlan) }}
 {{#tools}}
 WHERE THINGS STAND is yours to write, on the table's BLUEPRINT: a plan of the table from straight above, ruled
 in centimeters from the middle of the cloth. Each thing's `at` is [x, z] there - x to the host's right, z
@@ -181,7 +181,7 @@ top of the frame passes low over the back of the cloth, which is why the back ho
 stand at the back or the sides, never {{^cardless}}by the deck{{/cardless}}{{#cardless}}in the work's
 way{{/cardless}}{{#tools}}, and every flame behind the middle of the table{{/tools}}.
 {{! the user, 2026-10-10: a low thing stood at the bottom middle, "just in front of the speaker",
-with open cloth to either side (src/legacy/bespoke/table_things.gd WORKSPACE_HALF scores such a spot worse) }}
+with open cloth to either side (src/world/layout_placer.gd WORKSPACE_HALF scores such a spot worse) }}
 THE NEAR MIDDLE OF THE CLOTH{{^cardless}}, in front of the cards,{{/cardless}} is the host's own workspace -
 their hands work there. Nothing of yours stands in it, however low: use the sides and the back, and push
 things out toward the edges.{{^cardless}} A thing that must be by the deck stands beside it, never in front of
@@ -341,13 +341,13 @@ where the pieces wait. Keep the way clear between the plate and where they wait,
 pieces go back and forth over it all episode. Build each container that holds them as a real hollow thing, in
 the frame and within a reach of the plate.
 {{/assembly}}
-{{! A SHOW'S FIXED THINGS (FixedTable): the brief's own, on every episode's table - the set dresser builds round them }}
+{{! A SHOW'S FIXED THINGS (CarriedProps): the brief's own, on every episode's table - the set dresser builds round them }}
 {{#fixed}}
 THE SHOW'S OWN THINGS stand on this table already, exactly as its brief writes them: {{fixed}}. They are on
 your blueprint and in every picture from the start. Build round them: they are never moved, made again or
 taken away, and nothing stands where they stand.
 {{/fixed}}
-{{! A SHOW'S FIXED THINGS WITH NO PLACE (FixedTable.placed_by_dresser): built as the brief writes them; the set dresser places them }}
+{{! A SHOW'S FIXED THINGS WITH NO PLACE (CarriedProps.unplaced): built as the brief writes them; the set dresser places them }}
 {{#to_place}}
 THE SHOW'S OWN THINGS WITH NO PLACE are in your draft already, built as its brief writes them: {{to_place}}.
 Place each with blueprint where it serves this table, and build the rest round them. They are not made again,
@@ -380,7 +380,7 @@ of everything round it.
 {{assembly_stock}}
 
 {{/assembly}}
-{{! A GAME IS PLAYED HERE (next/tabletop.md): seen from high up (TableLook.game_camera), with a board in the middle the table draws itself, and dice coming from every side. Nothing here names a game: that is the brief's }}
+{{! A GAME IS PLAYED HERE (next/tabletop.md): seen from high up (NamedPlaces.seated), with a board in the middle the table draws itself, and dice coming from every side. Nothing here names a game: that is the brief's }}
 {{#game}}
 A GAME IS PLAYED AT THIS TABLE, seen from high over its near edge. Its top is at least {{game_top_x}} by
 {{game_top_z}} cm: a real table, big enough for everyone. The board is laid by the show itself,
@@ -430,7 +430,7 @@ falls through, what moves, the lamps:
 - {{it}}
 {{/each}}
 
-{{! with tools it SEES what it builds and hands the table in with `submit` (SetDresserTools) }}
+{{! with tools it SEES what it builds and hands the table in with `submit` (data/toolsets/set.json) }}
 {{#tools}}
 {{> with_tools}}
 {{/tools}}
@@ -631,7 +631,7 @@ thing's foot is drawn at its real size.{{/tools}}
   "fire": {"size": 0.3, "from": "right", "distance": 0.4}}
 ```
 
-{{! THE TITLE over the table at the opening, and the color it is printed in (TableLook.title_ink) }}
+{{! THE TITLE over the table at the opening, and the color it is printed in (TitleCard.ink_of) }}
 # title
 
 THE TITLE: the video opens on this table thrown far out of focus - nothing on it can be made out, only its
@@ -642,7 +642,7 @@ of the table behind it - the cloth, its lights, what stands on it - and belongs 
 soft shade is drawn round every letter, dark round a light color and light round a dark one.
 
 {{! THE BOX THE CARDS ARE KEPT IN, when they come out of one (TableFormat._stand_box stands it where the
-deck would be); its largest from TableLook.BOX_MAX }}
+deck would be); its largest from Dealt.kept_most }}
 # box
 
 THE BOX THE CARDS ARE KEPT IN is yours to build too. Make it one of your things with "holds_cards": true, an
@@ -667,7 +667,7 @@ The cards lie in tidy piles inside.
 The cards lie at mixed angles inside.
 {{/loose}}
 
-{{! THE SET DRESSER'S TOOLS (SetDresserTools), each by its row: its name, what the set dresser reads of it, and its arguments' words. }}
+{{! THE SET DRESSER'S TOOLS (data/toolsets/set.json), each by its row: its name, what the set dresser reads of it, and its arguments' words. }}
 # tools.put.label
 
 Put
@@ -868,7 +868,7 @@ Tools for setting the host's table: build the table itself and lay its cloths, m
 the table's blueprint, light it, look at them, see the table as the camera will film it, watch what moves, and
 submit it.
 
-{{! What the tools answer, each by the name SetDresserTools asks for it. }}
+{{! What the tools answer, each by the name data/toolsets/set.json gives it; what is wrong with a set as written is table/as_written.md. }}
 # replies.closed
 
 The table has been handed in and its tools are closed.
@@ -902,23 +902,6 @@ Put {{things}} thing{{^one}}s{{/one}} (the table now holds {{all}}):
 
 The air ({{effects}} effect{{^one}}s{{/one}} in all):
 
-# replies.assembly
-
-The assembly: {{#none}}none{{/none}}{{^none}}a plate of {{size}} studs, stock: {{stock}}{{/none}}.
-{{#each said}}
-- {{it}}
-{{/each}}
-
-{{! What is built is in the picture whole, by the end. }}
-# replies.model_cut
-
-THE MODEL WOULD BE CUT OFF: where its plate stands, its top rises {{cm}} cm past the top of the picture. Bring
-the plate toward the host until all of it is seen (`base` `at`: the larger its z, the nearer).
-
-# replies.model_whole
-
-All of the model is in the picture where its plate stands, with {{cm}} cm to spare at its tallest.
-
 # replies.junk
 
 {{junk}} of the things given {{#one}}was{{/one}}{{^one}}were{{/one}} not an object {name, parts, ...} - left
@@ -930,14 +913,6 @@ Materials:
 {{#each notes}}
 - {{it}}
 {{/each}}
-
-# replies.kept_none
-
-nothing called "{{name}}" is kept in the library - search it with library
-
-# replies.kept_fixed
-
-"{{name}}" is one of the show's fixed things, which stand already
 
 {{! --- library: never the whole list, so a favorite is not put on every table }}
 # replies.need
@@ -1017,112 +992,7 @@ Not yet placed, so not on the table: {{names}} - place them with blueprint.
 
 The light is led by {{key}}.{{#held}} Held down by pale cloth near it: {{held}}.{{/held}}
 
-# replies.table
-
-The table: {{table}}.
-
-{{! Where each thing stood. A thing the table made smaller to fit is said at the size it is shown, never as a fault. }}
-# replies.stood_placed
-
-- {{name}} ({{place}}): {{x}} cm {{#right}}right{{/right}}{{^right}}left{{/right}} of the middle, {{z}} cm
-{{#near}}toward the camera{{/near}}{{^near}}back{{/near}}; {{tall}}% of the picture's height{{#shrunk}} -
-shown at {{size}}% of its size, to fit (as it may be){{/shrunk}}
-
-# replies.stood_written
-
-- {{number}}{{name}}: {{#rests}}on {{on}} ({{up}} cm up) {{/rests}}at {{at}}; {{tall}}% of the picture's
-height{{#notes}} - {{notes}}{{/notes}}
-
-# replies.left_off_why
-
-- {{number}}{{name}}: LEFT OFF - nowhere within {{most}} cm of where it was written may it stand ({{why}})
-
-# replies.left_off
-
-- {{name}}: LEFT OFF - no room for it in its place, clear of {{#carded}}the cards{{/carded}}{{^carded}}the
-work's room{{/carded}}, in the shot and not in front of another group
-
-{{! What is wrong with a thing written where it stands. Out of the shot for the work or for what it gives, or partly cut off by the
-frame's side, is no fault: a full table runs off the sides. }}
-# replies.moved
-
-MOVED {{cm}} cm from where it was written, {{written}}: {{why}}
-
-# replies.cut_top
-
-{{height}} cm tall where the frame shows {{room}} cm: its top is cut off - stand it nearer the host, or make
-it shorter
-
-# replies.out_giving
-
-out of the shot, giving the picture {{gives}}
-
-# replies.out_worked
-
-out of the shot, waiting there for the work to bring it in
-
-# replies.out_idle
-
-NOT IN THE SHOT and giving the picture nothing - no light, no shadow, nothing rising into it: move it in, or
-take it off
-
-# replies.part_shown
-
-only {{shown}}% of it is in the shot
-
-{{! A free part or loose thing built into what is round it. }}
-# replies.laid_out
-
-- {{what}} was built {{mm}} mm into {{in}}, and is laid out of it as a hand would set it down: write it
-resting there
-
-# replies.laid_through
-
-- {{what}} stands {{mm}} mm through {{in}}, which has no room for it: give it room (a hole, a ring, a box with
-`wall`) or stand it elsewhere
-
 {{! --- blueprint: each thing placed by name, then the table drawn as a plan }}
-# replies.odd_entry
-
-an entry that is not {name, at, turn, scale} - left out
-
-# replies.unput
-
-nothing called "{{name}}" has been put - make it with put first
-
-# replies.fixed_stands
-
-"{{name}}" is one of the show's fixed things: it stands where the brief puts it - build round it
-
-# replies.fixed_size
-
-"{{name}}" stands at the size the brief writes - its scale is not changed
-
-# replies.unplaceable
-
-"{{name}}" {{where}} - not placed
-
-{{! Where a thing never placed stands: the cards' box where the table keeps it, a strand along its path. }}
-# replies.stands_by
-
-{{#box}}stands where the table keeps the cards' box{{/box}}{{^box}}lies where its path is written{{/box}}
-
-# replies.bad_at
-
-"{{name}}": `at` is two numbers, [x, z] in centimeters - not moved
-
-# replies.not_number
-
-"{{name}}": `{{key}}` is a number - unchanged
-
-# replies.no_rest
-
-"{{name}}": nothing called "{{on}}" has been put for it to rest on - it stays where it was
-
-# replies.self_rest
-
-"{{name}}" cannot rest on itself - it stays where it was
-
 # replies.placed
 
 Placed: {{names}}.
@@ -1144,44 +1014,6 @@ numbers it:
 
 The work's spot (the cross): at [{{x}}, {{z}}] - each thing is brought here while it is worked; what is worked
 where it stands (a pot over its fire) stands right beside it, near the host and large in the shot.
-
-{{! Every thing on the blueprint, in words, numbered as put numbers it. }}
-# replies.plan_unplaced
-
-{{head}}: NOT YET PLACED - give it `at`{{#on}} ("{{on}}", which it is `on`, is not on the table){{/on}}
-
-# replies.plan_unbuilt
-
-{{head}}: nothing the builder can make
-
-# replies.plan_left_off
-
-{{head}}: LEFT OFF - written {{where}}, and nowhere within {{most}} cm of it may it
-{{#rests}}rest{{/rests}}{{^rests}}stand{{/rests}} ({{#known}}{{why}}{{/known}}{{^known}}no room{{/known}})
-
-# replies.plan
-
-{{head}}: {{where}}{{#scaled}}, at {{scale}}% of its size{{/scaled}}{{#rests}}; resting on {{on}}, {{up}} cm
-up{{/rests}}{{#seen}}; foot {{x}} x {{z}} cm, {{height}} cm tall - its spot shows {{room}}
-cm{{notes}}{{#hands}}; it stands in the host's hands{{#carded}}, in front of the
-cards{{/carded}}{{/hands}}{{/seen}}{{^seen}}; its spot shows {{room}} cm{{/seen}}
-
-{{! A height a spot shows where the frame's top never comes down over it. }}
-# replies.any_height
-
-any height
-
-{{! Where a thing is written to stand, and on what it rests. }}
-# replies.where
-
-{{#box}}by the deck{{/box}}{{#draped}}draped{{/draped}}{{#over}}on {{on}}, over its
-middle{{/over}}{{#loose}}not yet placed{{/loose}}{{#at}}{{#on}}on {{on}} {{/on}}at {{at}}{{#turn}}, turned
-{{turn}}{{/turn}}{{/at}}
-
-# replies.no_layers
-
-(No layers are put yet, so the painting lies on it as a 120 x 72 cm cloth, as on every table before. Put
-`layers` to lay your own, or `layers: []` for a bare top.)
 
 {{! --- overhead, watch and title }}
 # replies.unseen_above
@@ -1293,148 +1125,6 @@ The table could not be handed in: {{error}}
 
 Handed in: {{things}} thing{{^one}}s{{/one}}. The table is set - your work is done; end with one short line.
 
-{{! --- the sound and the ride, as they will be heard and felt }}
-# replies.no_sound
-
-The sound: none - the host alone, in a quiet room.
-
-# replies.sound
-
-The sound: {{sound}}.
-
-# replies.wind_silent
-
-- the light's wind blows silently: give the sound a `wind` if it should be heard
-
-# replies.ride_unheard
-
-- the ride is felt and never heard: give the sound a `ride` if it should be heard
-
-# replies.ride_silent
-
-- the sound's `ride` is silent: the table has no `ride`
-
-# replies.no_ride
-
-The ride: none - the table stands still.
-
-# replies.ride
-
-The ride: {{ride}} - {{how}}. The camera rides with the table: a faint buzz, a quick jolt at a bump.
-
-# replies.knock
-
-a wheel knocks over a rail joint every {{s}} s
-
-# replies.patter
-
-small jolts {{n}} times a second
-
-# replies.jolt
-
-a hard jolt about every {{s}} s
-
-# replies.no_jolt
-
-no hard jolt
-
-# replies.moving
-
-What moves with it: {{moving}}.
-
-# replies.none_moving
-
-Nothing on the table moves with it yet: give a part or a group that would really move a `move`.
-
-{{! What a moving part does, by its move's kind. }}
-# replies.move_kind
-
-{{#sway}}sways{{/sway}}{{#tremble}}trembles{{/tremble}}{{#swing}}swings{{/swing}}{{#needle}}a
-needle{{/needle}}{{#rock}}rocks{{/rock}}{{#slosh}}a liquid that sloshes{{/slosh}}
-
-{{! --- the light, as it will be built }}
-# replies.no_light
-
-The light: none of its own - the table is lit as every table was, by a lamp over it and candles in the room.
-
-# replies.light
-
-The light: {{light}}.
-
-# replies.sun_reach
-
-The sun reaches {{seen}}% of the table the camera sees{{#carded}}, and {{cards}}% of where the cards lie (the
-deck, the shuffle, the spread){{/carded}}.
-
-# replies.clouds_over
-
-Clouds: the sun is behind them all the while - the sky is covered, the sun a glow through it.
-
-# replies.clouds_none
-
-Clouds: none crosses the sun in the first ten minutes ({{cloud}}% of the time in cloud) - give them more
-cover, or bigger ones.
-
-# replies.clouds
-
-Clouds: the sun is behind cloud {{cloud}}% of the first ten minutes - {{passings}} passing{{^one}}s{{/one}}
-over it, {{#range}}each {{least}} to {{most}} s{{/range}}{{^range}}{{most}} s{{/range}}.
-
-# replies.birds
-
-Birds: {{birds}} crossing{{^one}}s{{/one}} in the first ten minutes, each shadow over the table for about
-{{over}} s.
-
-# replies.lamp_moved
-
-- "{{name}}" would be seen where it was put: moved up out of the shot, to {{cm}} cm over the table.
-
-# replies.shadows
-
-Shadows out of the shot:
-
-{{! Where a shadow out of the shot falls: how much of what the camera sees and of where the cards lie, and whether it was raised
-along its light's ray to stay out of the shot. }}
-# replies.shadow
-
-- "{{name}}" ({{kind}}, {{#around}}round {{by}}{{/around}}{{^around}}{{#sun}}the
-sun's{{/sun}}{{^sun}}{{by}}'s{{/sun}}{{/around}}): {{#misses}}its shadow misses the table the camera sees -
-aim it nearer the middle, or let it hang lower{{/misses}}{{^misses}}its shadow covers {{seen}}% of the table
-the camera sees, {{where}}{{#carded}}, and {{cards}}% of where the cards lie{{/carded}}{{/misses}}{{#raised}};
-raised along its light to {{cm}} cm, out of the shot and clear of the table{{/raised}}.
-
-{{! Where on the table a point is. }}
-# replies.over
-
-over {{#far}}far {{/far}}{{#near}}near {{/near}}{{#left}}the left{{/left}}{{#right}}the
-right{{/right}}{{#middle}}the middle{{/middle}}
-
-{{! The light in a line, for the table's own picture: what moves in it that a still picture does not show. }}
-# replies.light_line
-
-The light in this picture: {{light}}{{#still}} - photographed with {{#sun_out}}the sun
-out{{/sun_out}}{{#both}} and {{/both}}{{#no_bird}}no bird crossing{{/no_bird}}{{/still}}{{#moving}}; watch
-{{moving}} to see {{#many}}them{{/many}}{{^many}}it{{/many}} move{{/moving}}.
-
-# replies.wind
-
-The wind{{^written}} (none written: still air, a faint breath){{/written}}: {{gusts}} gust{{^one}}s{{/one}} in
-the first ten minutes, the strongest {{most}} m/s over a breeze of {{breeze}}.
-
-# replies.held_fast
-
-- "{{name}}": nothing lying is ever lifted (grip 1).
-
-# replies.lifts
-
-- "{{name}}": {{lifts}} of those gusts blow hard enough ({{lift}} m/s) to lift what lies on the
-cloth{{^lifts}} - none will: lower its grip, or give the wind more gusts{{/lifts}}.
-
-{{! What moves in the light where nothing does. }}
-# replies.still_light
-
-nothing that moves
-
 {{! --- what is asked of each picture: say what it shows, then judge it against what was meant }}
 # replies.judge_thing
 
@@ -1493,227 +1183,6 @@ whether it moves as you meant - and whether it is the light of this episode's wo
 {{#carded}}every card still readable{{/carded}}{{^carded}}the work still plain{{/carded}} in it. Put it again
 to change it.
 
-{{! --- each thing as built: its place, its size, its flames, and what the builder could not make as written }}
-# replies.unbuilt_thing
-
-{{number}}. {{name}}: NOTHING BUILT - {{#troubles}}{{troubles}}{{/troubles}}{{^troubles}}it has no part the
-builder can make{{/troubles}}
-
-# replies.thing
-
-{{number}}. {{name}} ({{where}}{{#group}}, group {{group}}{{/group}}): {{size}}, {{parts}}
-part{{^one}}s{{/one}}{{#lit}}, {{flames}} flame{{^one_flame}}s{{/one_flame}}{{/lit}}{{#top}}; its top holds
-what is set on it, {{top_w}} x {{top_d}} cm and {{top_up}} cm up{{/top}}{{^top}}; its top holds nothing set on
-it{{/top}}
-
-# replies.moves
-
-moves: {{moves}}
-
-# replies.shrunk
-
-larger than {{cm}} cm across: built smaller, whole
-
-# replies.triangles
-
-past the {{most}} triangles a thing may be built of: its last {{over}} part{{^one}}s{{/one}} left out - fewer
-points, sides or copies make room
-
-# replies.unlit
-
-{{unlit}} of its flames stay unlit: a table lights at most {{things}} things, {{flames}} flames on one
-
-# replies.too_tall
-
-{{height}} cm tall, and where it stands the frame shows only {{room}} cm: its top will be cut off
-
-{{! What moves in a built thing: each kind, how many, where it is held and how fast it rings on the ride. }}
-# replies.mover
-
-{{kind}}{{#many}} x{{n}}{{/many}}, held at [{{x}}, {{y}}, {{z}}]{{#hz}}, {{hz}} times a second{{/hz}}
-
-# replies.movers
-
-{{movers}}{{#still}} - nothing moves it yet: the table has no ride and no wind{{/still}}
-
-{{! What the builder cannot make of a thing as written, one line each. }}
-# replies.no_parts
-
-it has no parts
-
-# replies.not_place
-
-"{{place}}" is not a place: it will stand at the back
-
-# replies.at_unplaced
-
-its `at` is not [x, z] in centimeters: it is not placed
-
-# replies.rests_on_nothing
-
-nothing called "{{on}}" has been put for it to rest on: it stands on the table
-
-# replies.past_parts
-
-part {{part}} and the rest: past the {{most}} parts a thing may have - left out
-
-# replies.not_part
-
-part {{part}} is not a part - left out
-
-# replies.too_deep
-
-group {{part}} is more than {{most}} groups deep - left out, with everything in it
-
-# replies.not_shape
-
-part {{part}}: "{{shape}}" is not a shape - left out
-
-# replies.lathe_short
-
-part {{part}}: a lathe's profile needs two [radius, height] points or more - left out
-
-# replies.tube_short
-
-part {{part}}: a tube's path needs two [x, y, z] points or more - left out
-
-# replies.sculpt_bare
-
-part {{part}}: a sculpt needs `strokes`, each with `points` [[x, y, z, r], ...] - left out
-
-{{! A rod thinner than the sculpt is cut comes out broken: said before it is built, with how thick to make it. }}
-# replies.sculpt_thin
-
-part {{part}}: stroke {{stroke}} is {{thick}} cm thick at its thinnest, finer than this sculpt is cut (about
-{{cell}} cm) - it may come out broken or vanish: make it thicker, or the sculpt smaller
-
-# replies.part_note
-
-part {{part}}: {{note}}
-
-# replies.flame_still
-
-part {{part}}: a part with a flame never moves - its move is left out
-
-# replies.warp_bad
-
-part {{part}}: its warp is not {"bend": ..., ...} - not warped
-
-# replies.warp_unknown
-
-part {{part}}: "{{warp}}" is not a warp - ignored
-
-# replies.no_material
-
-part {{part}} names no material - painted in the episode's colors
-
-# replies.unknown_material
-
-part {{part}}: "{{material}}" is not one of the table's materials - painted in the episode's colors
-
-{{! What the builder cannot make of a material as written. }}
-# replies.material_not
-
-"{{name}}" is not a material {kind, color, ...} - painted
-
-# replies.material_kind
-
-"{{name}}": "{{kind}}" is not a kind of material - painted
-
-# replies.material_color
-
-"{{name}}": its color is not #rrggbb - one of the episode's colors
-
-# replies.material_play
-
-"{{name}}": "{{play}}" is not a play of light - none
-
-{{! The table as a whole against what the look asked for: lit things, and the others. }}
-# replies.tally
-
-The table: {{lit}} lit thing{{^one_lit}}s{{/one_lit}} ({{asked}} asked for), {{others}} other
-thing{{^one_other}}s{{/one_other}} (at most {{most}}).
-
-{{! --- the air as built: what each effect is, where or when, and what the builder could not use }}
-# replies.unbuilt_air
-
-- {{name}}: NOT BUILT - {{#troubles}}{{troubles}}{{/troubles}}{{^troubles}}there is more air than a table
-holds{{/troubles}}
-
-# replies.fog
-
-fog {{where}}, density {{density}}, reaching {{height}} cm
-
-# replies.motes
-
-{{count}} {{where}}, {{size}} mm{{#lit}}, lit{{/lit}}
-
-# replies.burst
-
-{{look}} on {{on}} ({{#listed}}times {{times}}{{/listed}}{{^listed}}{{which}}{{/listed}}), {{count}} of them,
-{{size}} mm
-
-# replies.drift
-
-{{look}} {{#above}}falling from overhead{{/above}}{{^above}}blown in on the wind{{/above}}, one every
-{{every}} s or so and up to {{shake}} a gust, {{size}} mm, {{settle}}% settling, grip {{grip}}{{#lies}},
-{{lying}} lying at the start{{/lies}}
-
-# replies.air_kind
-
-"{{kind}}" is not a kind of effect ({{kinds}})
-
-# replies.air_where
-
-"{{where}}" is not a place in the air: {{places}}
-
-# replies.air_look
-
-"{{look}}" is not a look of {{kind}}: {{looks}}
-
-# replies.air_size
-
-a {{look}} is {{least}} to {{most}} mm: its size was kept within that
-
-# replies.air_speck
-
-a {{look}} is a dark speck and carries no light: it was left unlit
-
-# replies.drift_look
-
-"{{look}}" is not a look of drift: {{looks}}
-
-# replies.drift_size
-
-{{look}} are {{least}} to {{most}} mm: their size was kept within that
-
-# replies.drift_from
-
-"{{from}}" is not where a drift comes from ({{froms}}): above
-
-# replies.air_moment
-
-"{{on}}" is not a moment: {{moments}}
-
-# replies.air_jumper
-
-no card leaps out of the deck in this episode: a burst on "jumper" would never be seen
-
-{{! The air in a line, for the table's own picture: what is in it, and that a burst is watched. }}
-# replies.air_fog
-
-{{name}} (fog, {{where}})
-
-# replies.air_drift
-
-{{name}} ({{look}}, one every {{every}} s or so{{#lies}}, {{lying}} lying{{/lies}})
-
-# replies.air_line
-
-The air in this picture: {{#still}}{{still}}{{/still}}{{^still}}none still{{/still}}.{{#bursts}} Its
-{{bursts}} burst{{^one}}s{{/one}} only show at {{#one}}its{{/one}}{{^one}}their{{/one}} moment - watch
-{{#one}}it{{/one}}{{^one}}each{{/one}}.{{/bursts}}
-
 {{! --- the looks left }}
 # replies.no_renderer
 
@@ -1731,7 +1200,7 @@ That was your last look: submit the table.
 
 Looks left: {{left}}.
 
-{{! What each picture shown to the set dresser is labeled (TableProducer): the episode's cloth, and the room, so the light agrees
+{{! What each picture shown to the set dresser is labeled (the row `table`): the episode's cloth, and the room, so the light agrees
 with it. }}
 # picture_surface
 

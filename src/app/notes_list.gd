@@ -25,6 +25,10 @@ class_name NotesList
 
 ## Set by main: open_note.call(path).
 var open_note: Callable
+## Set by main: the scripts opening a note takes, scripts_of.call(path) -> Array[String].
+var scripts_of: Callable
+## A test's: a note opened waits for its scripts there too, where one otherwise opens at once.
+static var waits_in_tests := false
 
 var _grid: NoteGrid
 var _editor: NoteEditor
@@ -129,7 +133,8 @@ func _ask_delete(path: String) -> void:
 
 
 ## The note opens on the app's thread and holds the window while its panel is built: the list darkens and takes every
-## click ([method _veil]), drawn first (two frames, since a headless run never posts a draw).
+## click ([method _veil]), drawn first (two frames, since a headless run never posts a draw). What it is made of that is not
+## compiled yet is waited for behind the veil, the frames going on ([ScriptsAhead]).
 func _open(path: String) -> void:
 	if _opening:
 		return
@@ -137,6 +142,11 @@ func _open(path: String) -> void:
 	_veil()
 	await get_tree().process_frame
 	await get_tree().process_frame
+	if scripts_of.is_valid() and (waits_in_tests or not ShowFeed.render_waits()):
+		var wanted: Array[String] = scripts_of.call(path)
+		ScriptsAhead.first(wanted)
+		while not ScriptsAhead.are_done(wanted):
+			await get_tree().process_frame
 	if open_note.is_valid():
 		open_note.call(path)
 	queue_free()
@@ -149,6 +159,13 @@ func _veil() -> void:
 	veil.color = Color(0.0, 0.0, 0.0, 0.6)
 	veil.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(veil)
+	var said := Label.new()
+	said.text = "Opening..."
+	said.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	said.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	said.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	said.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	veil.add_child(said)
 
 
 ## Existing note…: a markdown file from anywhere, kept in the list where it is ([method

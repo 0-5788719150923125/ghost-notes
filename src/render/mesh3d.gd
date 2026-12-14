@@ -259,52 +259,6 @@ func warp_masked(amp: float, detail: int, gain: float, freq: float, mask_freq: f
 		verts[i] = v + dir * (v.length() * amp * n * m)
 
 
-## A hybrid body: a crisp geometric base (cube / octahedron / tetrahedron) with rock crusting over part of it
-## where a noise mask says so ([method warp_masked]).
-static func hybrid(rng: RandomNumberGenerator) -> Mesh3D:
-	var m: Mesh3D
-	match rng.randi_range(0, 2):
-		0: m = cube()
-		1: m = octahedron()
-		_: m = tetrahedron()
-	for s in 3:
-		m._subdivide(false)        # add vertices to grow on, keep the flat geometric form
-	m.warp_masked(rng.randf_range(0.35, 0.55), 4, 0.55,
-		rng.randf_range(1.6, 2.6), rng.randf_range(0.9, 1.7), rng)
-	m.facet(rng.randi_range(2, 5), 0.6, rng)
-	m.stretch(Vector3(
-		rng.randf_range(0.85, 1.15), rng.randf_range(0.8, 1.1), rng.randf_range(0.85, 1.15)))
-	m.texturize(rng.randf_range(0.15, 0.30), rng.randf_range(2.0, 4.0), rng)
-	return m
-
-
-## A believable stone, built from data rather than displayed as a sphere: a
-## subdivided icosphere given coherent fractal mass ([method warp]), shaved into
-## angular fracture faces ([method facet]), then stretched into a natural, non-round
-## proportion. Style sets the surface character:
-##   "plain"   - smooth, rounded mass, a couple of broad flats.
-##   "rough"   - heavy lumps and many shallow facets, a craggy boulder.
-##   "crystal" - lightly warped, many deep flats - a faceted gem.
-static func rock(style: String, rng: RandomNumberGenerator) -> Mesh3D:
-	var subdiv := 3 if style == "plain" else 2
-	var m := icosphere(subdiv)
-	match style:
-		"rough":
-			m.warp(0.34, 5, 0.55, 1.4, rng)
-			m.facet(rng.randi_range(5, 9), 0.52, rng)
-		"crystal":
-			m.warp(0.14, 3, 0.5, 1.1, rng)
-			m.facet(rng.randi_range(7, 12), 0.42, rng)
-		_:
-			m.warp(0.24, 4, 0.5, 1.3, rng)
-			m.facet(rng.randi_range(2, 4), 0.7, rng)
-	m.stretch(Vector3(
-		rng.randf_range(0.82, 1.18), rng.randf_range(0.70, 1.05), rng.randf_range(0.82, 1.18)))
-	var tex := 0.20 if style == "rough" else (0.10 if style == "crystal" else 0.15)
-	m.texturize(tex, rng.randf_range(2.0, 4.0), rng)
-	return m
-
-
 ## Draw the mesh, flat-shaded and depth sorted. `explode` pushes each face out along its normal; `edge` 0 none /
 ## 1 dark / 2 bright outlines; `face_alpha` < 1 makes the faces translucent. `gloss` adds a specular highlight
 ## whose tightness is set by `rough` (low = a sharp glint, high = matte); per-face [member face_tint] mottles the surface.

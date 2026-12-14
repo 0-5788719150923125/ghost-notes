@@ -11,7 +11,7 @@ EnvironmentCard - the Environment: what is round the scene a note is shown in, a
 
 Its block in a document is `environment:` (`Surroundings.KNOBS`), its elements and Level. It hands the reading its part of the document a format is drawn from (`ReadingPanel.document_parts`: `environment`, `scene_block`: the block with each thing's light and loudness by name, as a scene reads them), and the sound it chose as the bed under the voice where no other card hands one, or where the one handed has no place of its own (`ReadingPanel.bed`, `ReadingBed.under`). Changed while the note plays, the playing scene takes it at once (the live document's `environment`). A scene that hosts no environment reads none of it.
 
-Where a component's show makes what is round the scene (`ReadingPanel.environment`: a table show's episode at its table, `EpisodeEnvironment`), the list is that show's, in place of the note's own.
+Where a component's show makes what is round the scene (`ReadingPanel.environment`: a table show's episode at its table, `SetEnvironment`), the list is that show's, in place of the note's own.
 
 EACH EPISODE KEEPS ITS OWN ENVIRONMENT in a show whose episodes keep their own things (`Format.episode_own`: the studio, the desk): the elements are the episode up now's (`EpisodeOwn`'s row `OWN_ROW`), each with a padlock (`set_locked`). A new episode begins as the one before it stands (the Format card carries what it keeps, `PartRows`): a locked element kept as it is, an unlocked one drawn again for it (`_take_episode`). An episode that keeps none of its own yet shows the note's, and its first change keeps them as its own; the note's block keeps its own elements all the while.
 

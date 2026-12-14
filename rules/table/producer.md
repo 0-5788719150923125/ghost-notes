@@ -1,8 +1,8 @@
-{{! THE PRODUCER - what it is told (TablePrompts.producer fills it in; src/core/rules.gd says how a rules
+{{! THE PRODUCER - what it is told (its row in data/pipelines/table.json fills it in; src/core/rules.gd says how a rules
 file reads). It plans an episode BEFORE the shuffle: its title and angle, how many cards it draws, the
 spread, the staging and a whole deck's look. It knows no card, because no card has been drawn.
 
-WHAT THE SHOW HAS ALREADY MADE reaches it cut short (TableEpisode.archive): every earlier episode's
+WHAT THE SHOW HAS ALREADY MADE reaches it cut short (the pipeline's `nights`): every earlier episode's
 angle, running bit, deck (what its cards pictured, and how) and cloth and room - and it NAMES THE
 HABITS they share before it plans. An agent told only to vary drifts back to the likeliest choice,
 because it cannot steer away from choices it has never seen; the habits are in the form (every deck a
@@ -12,7 +12,7 @@ WHO AN EPISODE IS FOR IS WHAT THEY KNOW, NEVER THEIR AGE (2026-11-11: a plan's "
 direction, went to every agent after it, and the safeguard stopped each solver run - the user: "We care about the level of
 experience of the viewer, not the age").
 
-THE DICE are numbers drawn from the seed (TablePrompts.dice) - a place, a year, a hue, an hour - so the
+THE DICE are numbers drawn from the seed (data/draws/episode_dice.json) - a place, a year, a hue, an hour - so the
 space they draw from is the whole world rather than a list someone typed.
 
 WHAT KIND OF CARDS these are is the brief's to say, and the producer names it in the look's `kind`
@@ -22,16 +22,16 @@ rule here names a kind of card.
 HOW MANY CARDS, AND WHETHER ANY, ARE THE PRODUCER'S (the user, 2026-10-26: "The 'draw' option is confusing
 in modes like this one ... leave it up to the agents to calculate the number of cards to draw (if they are
 even using cards at all). Then, in the markdown, we can specify a range of cards to draw"): the brief says
-in its own words what its episodes draw, and the spread's positions are the draw (TableProducer._land_plan,
+in its own words what its episodes draw, and the spread's positions are the draw (EpisodePlan.safe,
 at most {{spread_most}}). The rules give no number of their own: a sample count is the one every episode
 would draw. A SHOW THAT DRAWS NO CARDS (the user, 2026-10-26: "that card dependency shouldn't exist") is
 planned in BEATS, at most {{beats_most}}: no spread, no staging, no deck, no printing - the episode's words
-and the work at the table (`beats`, `reply_beats`); TableProducer._land_beats keeps them as the spread's
+and the work at the table (`beats`, `reply_beats`); EpisodePlan._beats_safe keeps them as the spread's
 positions. One prompt offers both, because which one an episode is, is the brief's to say.
 
 The code gives: {{seed}}, {{spread_most}}, {{beats_most}}, the flags `chooses` (the producer chooses the
 deck: the brief lists none), `habits` (there are earlier episodes, given as `past`) and `run` (code can run here,
-SolverTools.can_run: a problem may be a computation), the dice ({{place}},
+Evidence.can_run: a problem may be a computation), the dice ({{place}},
 {{year}}, {{hue}}, {{hour}}, {{direction}}), the show's own deck ({{deck_size}}, {{deck_names}}) or the
 box's range ({{box_lo}} to {{box_hi}}), the line the episode's title goes up in ({{uploads_as}}), and the
 registries' keys for the reply's `frame` and `page` ({{frame_styles}}, {{windows}}, {{corners}},
@@ -124,7 +124,7 @@ ran in, and the table it was told at.
 
 {{! HOW THE CARDS ARE HANDLED IS NO HABIT (2026-10-18): shown each episode's moves, a producer named
 "Handling: ... never an aside, never dealt" among the habits and staged the moves it had not seen
-yet. The history no longer lists them (TablePrompts._past), and the rule says why. HOW MANY CARDS ARE
+yet. The history no longer lists them (`past` in data/pipelines/table.json), and the rule says why. HOW MANY CARDS ARE
 DRAWN IS ONE: the seed had varied it, and a producer left to choose drifts to the likeliest count. }}
 THE SHOW'S HABITS. Read those episodes for what they share - not their subjects, which differ, but the
 formulas under them: the shape of the titles, the kind of angle, the kind of running bit, the spreads and how
@@ -277,7 +277,7 @@ the first that comes; `habits` first of all when there are earlier episodes }}
 
 {{! A PROBLEM A COMPUTER CHECKS (Proof's framer, at the table since 2026-11-11 - next/desk.md): where the brief's episodes work a
 problem, the producer fixes it in the plan before anyone works on it, so the statement the solver proves and the one the reader
-talks through are one statement, set down first (SolverTools.land_problem refuses a proof with no `theorem main` and a
+talks through are one statement, set down first (Evidence.problem_of refuses a proof with no `theorem main` and a
 computation that does not say what is computed). FORBIDDEN FACTS: Mathlib often holds the very theorem (Nat.exists_infinite_primes,
 irrational_sqrt_two), and a proof that cites it proves nothing a viewer can learn from - the checker refuses one
 (hosts/math/lean_check.py). NOT EVERY CLAIM IS A THEOREM: where code can run (`run`), a claim about a model, a simulation or data
@@ -308,12 +308,12 @@ more samples giving the same result.{{/run}} In "history", never invent a name, 
 less rather than guess. The title names what the viewer will wonder about, never the theorem's textbook name
 alone, and never promises more than the episode gives.
 
-{{! THE STAGING: where the cards come from and where their text is (data/moves/table.json's sources, TableLook.TEXTS
+{{! THE STAGING: where the cards come from and where their text is (data/moves/table.json's sources, data/forms/staging.json
 - the registries' own words, as `sources` and `texts`), and how each position's card comes and lies.
 WHERE A CARD GOES was a soft rule ("mix those outcomes only for a stated purpose") and the-shoebox
 65803 gave its fourth card a story and put it back while two others lay on a pile (the user,
 2026-10-13: "Don't spend a full minute talking about the card, just to put it back"). It is said flat
-now, and the code holds a plan to it as it lands (TableProducer.back_only_passed). }}
+now, and the code holds a plan to it as it lands (Dealt.positions_staged). }}
 # staging
 
 THE STAGING: how this episode's cards come to the table and are shown, in `staging`. Choose what this show's
@@ -337,8 +337,8 @@ calls unhurried.
 {{! WHICH WAY UP A CARD COMES, AND WHETHER ONE JUMPS (the user, 2026-10-25: "options that should be set
 by the agents during preparation for an episode"): they were two switches on the Episode card, on for
 every show, so shows that never read a reversed card were dealt them. The brief says and the producer
-chooses (TableLook.REVERSALS, the registry's own words as `reversals`); the seed still says which
-cards come up upside down and whether one jumps (CardDeck.shuffled, TableProducer.jumps) }}
+chooses (Dealt.turns, the registry's own words as `reversals`); the seed still says which
+cards come up upside down and whether one jumps (Listed.shuffled, Dealt.drawn) }}
 WHICH WAY UP THE CARDS COME, in `reversals`. THE DEFAULT IS "none". Choose "read" only when the brief says
 this show reads reversed cards, and "righted" for a collection kept loose or jumbled enough that a card comes
 out of it upside down - never for one kept squared and sorted.
@@ -383,7 +383,7 @@ with every earlier episode's moves in its history, a producer reached for the on
 the-shoebox 32533 swept out "The Rubber-Banded Pair" as a waterfall of two, and its reader said the
 band had gone hard while two loose cards fell on each other; penalty-box 21439 laid "The Squall - the
 accident nobody planned" sideways, and nobody said why. A waterfall of fewer than three is drawn
-one card at a time (TableProducer.runs_of_three). }}
+one card at a time (Dealt.positions_staged). }}
 EACH POSITION can say how its card comes and lies. Leave these out: a card pulled, held up while it is read
 and laid down is how cards are handled, and an episode where every card comes that way is the usual one. A
 move below is for a position whose own question is about it, in a kind of card really handled that way, and
@@ -412,7 +412,7 @@ the card that comes up, never about how the cards are bundled.
 
 {{! THE PRINTED CARD: what a deck's printer chooses beyond its painting - the frame's rules, the window's
 shape, the ornament round the edge, the booklet's page, a written card's hand and stock, and the corners,
-each with its registry's options (TableLook.FRAMES, WINDOWS, ORNAMENTS, PAGES, RULINGS, CORNERS; SheetWriting.HANDS):
+each with its registry's options (PrintedCard.offered, WINDOWS, ORNAMENTS, PAGES, RULINGS, CORNERS; SheetWriting.HANDS):
 {{frame_options}}, {{window_options}}, {{ornament_options}}, {{page_options}}, {{hand_options}}, {{ruling_options}},
 {{corner_options}} }}
 # printed_card
@@ -428,7 +428,7 @@ deck's printer would, in `frame` and `page`:
 - `frame.ruling`, a written card's stock: {{ruling_options}}.
 - `frame.corners`, how the card is cut: {{corner_options}}.
 
-{{! THE PRODUCER MAKES THE DECK (CardDeck.chooses): what is in the box is its choice, never what comes out }}
+{{! THE PRODUCER MAKES THE DECK (Listed.chooses): what is in the box is its choice, never what comes out }}
 # chosen_deck
 
 THE DECK is yours to choose for this episode: the brief says what kind of cards this show shows. Choose one
@@ -484,7 +484,7 @@ plan the night: its title and angle are a situation someone might walk into and 
 end any way at all; `scenes`, how many stretches it may run to, a ceiling and nothing more; and `look.art`.
 Its `minutes` are the brief's length, which the night is shared out of: a short show plans few stretches.
 
-{{! ONE EARLIER EPISODE as the producer reads it (TablePrompts._past), every field cut short so ten read at a glance; one past the first
+{{! ONE EARLIER EPISODE as the producer reads it (`past` in data/pipelines/table.json), every field cut short so ten read at a glance; one past the first
 ten in a line (`past_line`). The code gives the plan's words ({{episode_title}}, {{audience}}, {{topic}}, {{premise}},
 {{reader_mood}}, {{running_bit}}), {{contents}} (what was drawn and used), `cardless` and its {{beats}}; else its {{spread}} of
 {{cards}} cards (`one`), how it was staged where the plan says (`staged`: {{source}}, {{box_style}}, {{box_contents}}, {{pace}},
@@ -539,21 +539,31 @@ Cloth: {{surface}} | Room: {{setting}} | Light: {{light}}, {{candles}} lit on th
 - "{{episode_title}}" - {{topic}}; deck "{{deck_name}}": {{deck_style}}; drawn: {{contents}}
 {{/cardless}}
 
+{{! What one earlier thing drawn was ({{name}}, {{meaning}} and, where it was written on, its {{lines}}), and what one was painted as. }}
+# past_used
+
+{{name}} - {{meaning}}{{#written}}; written: {{lines}}{{/written}}
+
+# past_pictured
+
+{{name}} - {{art}}
+
+{{! One thing that may be chosen, by its {{key}}, with its words. }}
+# option
+
+"{{key}}" ({{about}})
+
+{{! The place the dice name. }}
+# place
+
+{{lat}}°{{#north}}N{{/north}}{{^north}}S{{/north}} {{lon}}°{{#east}}E{{/east}}{{^east}}W{{/east}}
+
 {{! What the episode's job is, said to the person on its Pipeline card: what a group's own ⟳ does ({{group}} the group), and what
-that changes ({{n}} steps made again); what each step's own ⟳ does (`steps`, by its row's key in EpisodeCard.STEPS, "K" a card's
+that changes ({{n}} steps made again); what each step's own ⟳ does (`steps`, by its row's key in the pipeline, "K" a card's
 or a beat's number), said with {{again}} while it waits to be queued (`queue_after`) or for what it is made from (`once_made`);
 what a step made again throws away (`remakes`: the steps made again after it, {{named}}, and {{more}} past those named), and
 what a step stopped part way does: its ▶ continues it (`resume`), and its ⟳ loses what it saved (`restarts`), before the rest
 it {{asks}}. }}
-# job.group
-
-Make everything in {{group}} again
-
-# job.group_asks
-
-{{n}} steps go a version back and are made again, and then everything made from them, in order - but those
-locked (🔒).
-
 # job.direction
 
 Take up the Direction card's words again: what was made from the old ones goes stale
@@ -694,26 +704,43 @@ Rewrite this beat
 
 Rewrite the close
 
-# job.queue_after
+# job.dealt_from
 
-{{again}} - queue after its inputs are ready
+{{#n}}Deck: {{n}} cards, from the brief's Cards.{{/n}}{{^n}}Deck: the producer's choice, each episode (the brief lists no cards).{{/n}}
 
-# job.once_made
+# job.dealt_tip
 
-{{again}} - once what it is made from is made
+THE DECK IS THE SHOW'S: a `## Cards` section in the brief, one card per list item - `- XVI. The Tower: what it means` - with `###` headings for its suits. A brief that lists none leaves each episode's deck to its producer. Each episode's cards are a shuffle of the deck, from a seed drawn from the system's own randomness; no agent ever picks a card.
 
-# job.remakes
+# job.lies
 
-Nothing is thrown away - what stands goes a version back - and everything made from it is made again after it,
-in order, unless it is locked (🔒 stops it there): {{named}}{{#more}} and {{more}} more{{/more}}.
+{{name}}{{#reversed}} (reversed){{/reversed}}{{#jumper}} - jumper{{/jumper}}
 
-# job.resume
+{{! What its plan lands as: a game's parts and what a beat of it is called, and why a plan does not stand }}
+# part_named
 
-Continue the saved draft with its remaining looks and completed observations. It spends the writer's quota.
+Part {{k}}
 
-# job.restarts
+# part_word
 
-This starts over and replaces the interrupted step's saved progress.
-{{#asks}}
-{{asks}}
-{{/asks}}
+Part
+
+# lacks_json
+
+the plan was not JSON
+
+# lacks_beats
+
+the plan has no beats
+
+# lacks_spread
+
+the plan has no spread and no beats
+
+# lacks_look
+
+the plan has no look
+
+# lacks_cards
+
+the plan's deck has fewer than the {{least}} cards the box needs

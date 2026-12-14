@@ -16,7 +16,7 @@ const App := preload("res://tests/app_reach.gd")
 
 var _ed: ReadingPanel
 var _pipe: PipelineCard
-var _ep: TableEpisode
+var _ep: Episode
 var _out := "dist/pipeline_look"
 
 
@@ -25,9 +25,9 @@ func _ready() -> void:
 		if String(a).begins_with("--out="):
 			_out = String(a).trim_prefix("--out=")
 	DirAccess.make_dir_recursive_absolute(_out)
-	var was := TableEpisode.root
+	var was := Episode.root
 	var was_notes := NoteStore.root
-	TableEpisode.root = ROOT
+	Episode.root = ROOT
 	NoteStore.root = ROOT + "_notes"
 	get_tree().root.size = Vector2i(1280, 1000)
 	var note := NoteStore.create("The Quiet Crucible", "Someone brews a thing, slowly.\n", {"table": {"show": "look", "seed": 7},
@@ -40,7 +40,7 @@ func _ready() -> void:
 	for i in 30:
 		await get_tree().process_frame
 	_ed = App.reading(main_node)
-	var show: EpisodeCard = _ed._block_cards["table"]
+	var show: EpisodesCard = _ed._block_cards["table"]
 	_pipe = _ed.pipeline()
 	show._knobs["show"] = "look"
 	show._knobs["seed"] = 7
@@ -75,7 +75,7 @@ func _ready() -> void:
 		int(_pipe._list.get_combined_minimum_size().y), int(_ed._panel._deck.peek()),
 			_pipe.card.head.is_ancestor_of(_pipe._generate)])
 	show._producer._jobs.clear()
-	TableEpisode.root = was
+	Episode.root = was
 	NoteStore.root = was_notes
 	Files.remove_tree(ROOT)
 	Files.remove_tree(ROOT + "_notes")

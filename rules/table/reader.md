@@ -1,4 +1,4 @@
-{{! THE READER - the voice of the video, ONE PASSAGE AT A TIME, in drawing order (TablePrompts.reader fills
+{{! THE READER - the voice of the video, ONE PASSAGE AT A TIME, in drawing order (its rows in data/pipelines/table.json fill
 it in; src/core/rules.gd says how a rules file reads). Each run is shown the reading so far and the cards
 turned over so far, and nothing else: the next card does not exist anywhere in its input until it has
 been drawn. That is the whole of "no cheating", and the code keeps it - this file only words it.
@@ -62,7 +62,7 @@ The spread: {{spread_name}}, {{spread_size}} cards:
 The episode's beats, in order, between your intro and your close:
 {{/cardless}}
 {{#each positions}}
-{{n}}. {{name}} - {{asks}}{{how}}
+{{n}}. {{name}} - {{asks}}{{#how}} ({{how}}){{/how}}
 {{/each}}
 {{^cardless}}
 The deck: "{{deck_name}}". On the table: {{surface}}. Also on it: {{on_the_table}}, set out before the
@@ -173,7 +173,7 @@ Write {{lo}} to {{hi}} words.
 
 {{! THE WORK, AS IT WAS REALLY DONE (table/solver.worked): where the plan fixed a
 problem, every passage is written from the solver's notebook, and the check is said as it came out. MATH IS SAID IN WORDS
-(Proof's speech audit, now any reader's: TableProducer.notation_in sends back words that carry notation) - and no sample phrase
+(Proof's speech audit, now any reader's: PassageText.notation_in sends back words that carry notation) - and no sample phrase
 here, which a writer copies }}
 # worked
 
@@ -283,7 +283,7 @@ pulled it.
 NOW: you have just drawn card {{k}} of {{spread_size}} and turned it over.
 {{/now_drawn}}
 It is {{card_line}}.
-{{! A CARD RIGHTED IN THE HAND (TableLook.REVERSALS "righted", 2026-10-25): it came out upside down, as
+{{! A CARD RIGHTED IN THE HAND (Dealt.turns "righted", 2026-10-25): it came out upside down, as
 cards do out of a messy box, and the viewer watches the hand turn it the right way up; it is read
 the right way up, and saying so every time would make a habit of a thing hands do without thinking }}
 {{#righted}}
@@ -295,7 +295,7 @@ you.
 What it means in this deck: {{meaning}}
 {{/meaning}}
 It sits in position {{k}}, "{{position}}" - {{asks}}.
-{{! THE PAINTINGS A READER STOPS ON are a share of the cards (TablePrompts.remarks). Told the art was
+{{! THE PAINTINGS A READER STOPS ON are a share of the cards (Dealt.remarks). Told the art was
 OPTIONAL and shown every painting, the reader of 834225 still walked into four pictures of five ("See
 that little ant", "Look at the old tortoise"); a card left out reaches it without its painting }}
 {{#pic_quiet}}
@@ -320,7 +320,7 @@ a card's art in what you have said so far, let this one go by.
 The viewer is looking at its picture, held up to the camera. For you, not to recite - this deck paints it as:
 {{art}}. Mention one detail only if it serves what you are saying.
 {{/pic_art}}
-{{! A PAINTING THE ART DIRECTOR COULD NOT HAVE PUT RIGHT (TableProducer._land_check): the viewer sees it,
+{{! A PAINTING THE ART DIRECTOR COULD NOT HAVE PUT RIGHT (ShowProducer._judged): the viewer sees it,
 so the reader must not claim what it does not show (the user, 2026-10-17: a left-handed shake told,
 a right-handed one painted) }}
 {{#misses}}
@@ -350,7 +350,7 @@ Facts: {{keywords}}
 {{text}}
 </front>
 {{/on_front}}
-{{! A WRITTEN CARD (TableLook.FRAMES `written`): its writing is the whole card - there is no picture on it to
+{{! A WRITTEN CARD (PrintedCard.offered `written`): its writing is the whole card - there is no picture on it to
 describe or point at }}
 {{#on_card}}
 It is a written card: what is written on it is all there is on it, no picture - the viewer reads it on the
@@ -372,7 +372,7 @@ Keywords: {{keywords}}
 </booklet>
 {{/in_booklet}}
 {{! A CARD PUT BACK NEEDS ITS REASON (the user, 2026-10-13: "there must be a reason to put the card
-back"): the plan gives a passed card only a few words (TableProducer.back_only_passed), and they are
+back"): the plan gives a passed card only a few words (Dealt.positions_staged), and they are
 the only place the viewer can learn why this one goes back when others were kept. No sample reason
 is given: one written here would be said in every episode. }}
 {{#passed}}
@@ -391,7 +391,7 @@ Do not invent a personal acquaintance for every person on a card.
 {{! A READING BUILDS (the user, 2026-10-17: "the 2nd or 3rd or 4th draw often builds upon the earlier
 draws, creating a unified narrative"). Shown every word said and every card down, no passage after
 the first of fourteen tarot episodes named an earlier card - 0 of 66 - so a share of the cards is
-told it does (TablePrompts.links). What counts as a meeting is a kind of card's, so the brief says
+told it does (Dealt.links). What counts as a meeting is a kind of card's, so the brief says
 it; no sample link is given here, or it would be said in every episode. }}
 {{#link}}
 THIS CARD IS READ WITH THE CARDS ALREADY ON THE TABLE. The cards build on each other: say where this card
@@ -625,9 +625,9 @@ words, never the other way round }}
 When the brief says the words are about something else while the work is done, keep the words on that and
 never describe the work: the viewer sees it. A mark may still start an act on the word it answers.
 
-{{! WHAT THE TABLE DOES, in the reader's words: after a passage ({{after}}, TablePrompts.after) and what is done to this card or one on
-the table ({{handled}}, TablePrompts._handled). Each move is one entry; the code chooses which and joins them in order by `move_then`
-(or `move_and`), the first begun with a capital and the last ended with a stop. The code gives {{prev}} (the card before this one),
+{{! WHAT THE TABLE DOES, in the reader's words: after a passage ({{after}}, `after_it_all` in data/pipelines/table.json) and what is done to this card or one on
+the table ({{handled}}, `handled`). Each move is one entry; the code chooses which and joins them in order ("then",
+"and"), the first begun with a capital and the last ended with a stop. The code gives {{prev}} (the card before this one),
 `sideways` (laid sideways), {{card}} (a card turned where it lies; `tap`, turned sideways, else back upright), {{work}} (the work's
 words; `has_work`), {{name}} (the next beat's own name), {{next}} and {{last}} (the first and last card of a waterfall) and
 `boxed` (the cards come out of a box). }}
@@ -713,15 +713,11 @@ this card is laid down sideways, a quarter turn round
 
 this card is laid on card {{prev}}, a little behind it
 
-# move_then
+# moves_made
 
-; then
+{{moves}}.
 
-# move_and
-
-; and
-
-{{! How a position comes and lies, beside its name in the spread's list (TablePrompts._how_note): each note one entry, the code
+{{! How a position comes and lies, beside its name in the spread's list (`how` in its row): each note one entry, the code
 choosing which and setting them in parentheses after the name, parted by semicolons. The code gives {{prev}} (the card before
 it), {{where}} (box or stack), {{comment}} (none, brief, story or aside) and {{moves}} (its `then`, as the plan writes it). }}
 # note_dealt
@@ -760,31 +756,19 @@ held silently for a long moment
 
 then: {{moves}}
 
-{{! What an act writes on a page, so its words are said as they are written (TablePrompts.writes_of): each `write` of it one of these,
+{{! What an act writes on a page, so its words are said as they are written (WorkInk.items_of): each `write` of it one of these,
 parted by semicolons. The code gives {{what}} (the act a strike crosses out), {{tex}} and {{text}}. }}
-# writes_strike
+# writes
 
-a line through what `{{what}}` wrote - it is crossed out
-
-# writes_draw
-
-a drawing (say what each part of it is as it is drawn)
-
-# writes_tex
-
-the formula {{tex}}
-
-# writes_text
-
-"{{text}}"
+{{#strike}}a line through what `{{strike}}` wrote - it is crossed out{{/strike}}{{^strike}}{{#draw}}a drawing (say what each part of it is as it is drawn){{/draw}}{{^draw}}{{#tex}}the formula {{tex}}{{/tex}}{{^tex}}"{{text}}"{{/tex}}{{/draw}}{{/strike}}
 
 {{! A card as the reader is told it ({{card_line}}, and each card already down): its {{name}}, and `reversed` where it came up upside
-down (TablePrompts._card_line). }}
+down (the passage's row). }}
 # card_line
 
 {{name}}{{#reversed}}, reversed (upside down){{/reversed}}
 
-{{! What a card's painting is labeled as it goes with a passage (TableProducer.say_prompt): the card {{k}} just turned over, and at
+{{! What a card's painting is labeled as it goes with a passage (the passage's row): the card {{k}} just turned over, and at
 the close each card, by its place's name {{where}} ("" for none), its {{name}} and `reversed`. }}
 # picture_now
 
@@ -794,8 +778,41 @@ Card {{k}}, just turned over - its painting, as the viewer sees it:
 
 Card {{k}}{{#where}} ({{where}}){{/where}} - {{name}}{{#reversed}}, reversed{{/reversed}}:
 
-{{! A passage handed back for being short of the words asked for (TableProducer.short_passage; told in table/show.sent_back): the
+{{! A passage handed back for being short of the words asked for (PassageText.falls_short; told in table/show.sent_back): the
 {{count}} it wrote, and the {{lo}} to {{hi}} it was asked for. }}
 # short
 
 the host wrote {{count}} words; this passage needs {{lo}} to {{hi}} words to meet the episode's runtime
+
+{{! What stands on the table besides the cloth, the deck and the cards: the look's candles ({{lit}}, how many) and the host's own things. }}
+# on_the_table
+
+{{#lit}}{{#one}}one lit candle{{/one}}{{#two}}two lit candles{{/two}}{{#three}}three lit candles{{/three}}{{#four}}four lit candles{{/four}} and {{/lit}}the reader's own things
+
+{{! The cue that hands a line to another of the show's voices, by its name. }}
+# cue
+
+<!-- speaker: {{voice}} -->
+
+{{! What the audience heard at this point of one earlier episode. }}
+# heard_line
+
+- "{{said}}"
+
+{{! A chapter of the video as its description calls it where its host names none: the first, the last, a card's ({{position}} in the
+spread, its {{name}}, how it fell) and a beat's that has no name. }}
+# chapter_intro
+
+Intro
+
+# chapter_close
+
+The close
+
+# chapter_card
+
+{{#position}}{{position}} - {{/position}}{{name}}{{#reversed}} (reversed){{/reversed}}{{#jumper}} - a jumper{{/jumper}}
+
+# chapter_part
+
+Part {{k}}

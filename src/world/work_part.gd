@@ -19,8 +19,8 @@ class_name WorkPart
 ## ([method WorkMember.work_reach], [method WorkMember.work_ready_to]); then the work is heard ([method heard]: what a member
 ## brings to play its sounds, [method WorkMember.work_heard], on the host the format hands it).
 ##
-## Test: tests/legacy/bespoke/dispatch_check.gd (what a hand carries on the desk), tests/studio/studio_track_check.gd (the
-## studio's things), tests/legacy/bespoke/table_work_check.gd (a table's written acts).
+## Test: tests/world/dispatch_check.gd (what a hand carries on the desk), tests/studio/studio_track_check.gd (the
+## studio's things), tests/world/table_work_check.gd (a table's written acts).
 
 const FIELDS := {
 	"things": {"label": "Carried", "type": "list", "of": {"type": "ref", "to": "roles"}, "default": [],
@@ -242,6 +242,20 @@ func heard(t: float, host: Node) -> void:
 				break
 	if _heard != null:
 		_heard.call("tick", t, host)
+
+
+## Whether a hand has thing [param key] now - an act running that moves it ([member Work.runs]): what the show audit never faults a thing
+## for ([method SetPart.audit_things]).
+func holds(key: String) -> bool:
+	if _work == null:
+		return false
+	var now := format.now()
+	for r: Dictionary in _work.runs:
+		if float(r["t0"]) <= now and now < float(r["t1"]):
+			for tr in _work.acts[int(r["i"])].tracks:
+				if tr.thing == key:
+					return true
+	return false
 
 
 ## Its sounds stopped (each taken off its host), to begin again the next time it is heard.

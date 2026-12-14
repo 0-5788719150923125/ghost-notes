@@ -8,7 +8,7 @@ class_name DescribedDesk
 ##
 ## Built out of any tree, in the set's space ([method build]); alone for its picture and its 3D view ([method made]).
 ##
-## Test: tests/world/described_desk_unit.gd, tests/legacy/bespoke/desk_top_unit.gd.
+## Test: tests/world/described_desk_unit.gd, tests/world/desk_top_unit.gd.
 
 const SCHEMA := {"type": "record", "fields": {
 	"blurb": {"type": "text"},

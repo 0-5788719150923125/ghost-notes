@@ -11,7 +11,7 @@ extends Node
 ## until every act's sound is made, so the WAV and the meters hear them. `--sound` writes the studio's sound from 0 to the end.
 ## `--eye/--aim` photographs from there instead of the chair (the set's space, m). `--prop ROLE=FILE` plays ROLE by the prop in
 ## FILE (`{thing, materials}`, as the library keeps one) in place of its fixture. `--scene ROLE` writes the studio as an agent
-## placing that thing sees it ([SetScene]: its report printed, its pictures beside the probe's) and stops. The studio's things are
+## placing that thing sees it ([SceneLook]: its report printed, its pictures beside the probe's) and stops. The studio's things are
 ## the fixture props (tests/fixtures/studio/), held in a library beside the pictures, and the head performs the fixture bank. It
 ## prints where each act falls and asserts only that a frame is not uniform.
 
@@ -69,8 +69,8 @@ func _run() -> void:
 				for s in String(args[i + 1]).split(","):
 					_times.append(float(s))
 	if not _scene_role.is_empty():
-		# the studio as an agent placing a thing sees it ([SetScene]): its report printed, its pictures beside the probe's
-		var seen: Dictionary = await SetScene.look("studio", _fixture_makes(), {}, _scene_role,
+		# the studio as an agent placing a thing sees it ([SceneLook]): its report printed, its pictures beside the probe's
+		var seen: Dictionary = await SceneLook.look("studio", _fixture_makes(), {}, {}, _scene_role,
 			ProjectSettings.globalize_path(_out.get_base_dir()))
 		print("studio_probe: scene report\n" + String(seen["report"]))
 		print("studio_probe: scene views %s" % str(seen["views"]))

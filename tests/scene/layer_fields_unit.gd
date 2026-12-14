@@ -20,7 +20,7 @@ var _fails: Array = []
 func _initialize() -> void:
 	for key: Variant in Layer.REGISTRY:
 		var rows: Dictionary = Layer.fields_of(key)
-		var own: Dictionary = (Layer.REGISTRY[key] as GDScript).get("FIELDS")
+		var own: Dictionary = Layer.script_of(key).get("FIELDS")
 		if rows.keys().front() != "z" or rows.size() != own.size() + Layer.Base.COMMON.size():
 			_fails.append("%s: fields_of gave %s - not the shared rows and then its own" % [key, rows.keys()])
 			continue

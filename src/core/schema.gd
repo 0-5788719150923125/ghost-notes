@@ -111,6 +111,16 @@ static func _fields_of(value: Dictionary, shape: Dictionary) -> Dictionary:
 	return out
 
 
+## Whether [param v] is a number, whole or not, and finite: what a person or an agent wrote may be anything.
+static func is_number(v: Variant) -> bool:
+	return (v is float or v is int) and is_finite(float(v))
+
+
+## Whether [param v] is an opaque color as data writes it, `#rrggbb`.
+static func is_color(v: Variant) -> bool:
+	return v is String and (v as String).strip_edges().length() == 7 and _color.search((v as String).strip_edges()) != null
+
+
 static func _number(v: Variant) -> bool:
 	return v is int or v is float
 

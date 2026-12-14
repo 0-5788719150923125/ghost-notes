@@ -11,7 +11,7 @@ class_name CarryWays
 ## measured from a place - where it sets out from, where it goes, or one its mover names for this move. [method keyed] is where it is so
 ## far along one, its places asked as it goes, so one that moves takes the thing with it.
 ##
-## Test: tests/world/carry_ways_unit.gd, tests/world/dealt_unit.gd (the cards' ways), tests/world/stick_poses_unit.gd (a pen's), tests/legacy/bespoke/dispatch_check.gd (the tablet's and the mug's ways).
+## Test: tests/world/carry_ways_unit.gd, tests/world/dealt_unit.gd (the cards' ways), tests/world/stick_poses_unit.gd (a pen's), tests/world/dispatch_check.gd (the tablet's and the mug's ways).
 
 const KEY := {"type": "record", "fields": {
 	"at": {"type": "seconds", "required": true, "blurb": "When it is there (seconds into the move, at the way's own length)."},

@@ -12,7 +12,7 @@ extends "res://tests/check_case.gd"
 ##
 ## Dispatch only (its kit); another format is added by what first needs it.
 
-const Desk := preload("res://tests/legacy/bespoke/dispatch_kit.gd")
+const Desk := preload("res://tests/world/dispatch_kit.gd")
 
 
 ## A feed whose clock the probe drives.

@@ -6,7 +6,7 @@ class_name PenState
 ## made, the first and last actions the pen does, its nib's way ([PenWay]) - and what only whoever keeps the pen with the voice
 ## can say: how much of an action is written, how far its ink has come, when a first stroke not placed yet is guessed to begin.
 ##
-## Test: tests/world/page_state_unit.gd, tests/legacy/bespoke/letter_check.gd, tests/legacy/bespoke/episode_desk_check.gd.
+## Test: tests/world/page_state_unit.gd, tests/world/letter_check.gd, tests/world/episode_desk_check.gd.
 
 ## Each action's start, end and page turn (seconds), INF while not placed.
 var start := PackedFloat64Array()

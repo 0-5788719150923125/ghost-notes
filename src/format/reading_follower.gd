@@ -223,6 +223,63 @@ const GAP_LEAD := 0.25
 const GAP_TAIL := 0.2
 
 
+## Each of [param n] spoken words' time along a reading as a voice would say it, [param parse] its script ([method MarkedScript.parse]) and
+## [param hold] its intro (s): the settle the voice rests after that, then a word each [constant A_WORD], each action's own rest and each
+## silence where it falls. What a mid-way start's past is spaced by, and what is planned before a word is heard.
+static func guessed(parse: Dictionary, n: int, hold: float) -> PackedFloat32Array:
+	var rests := {}
+	for a: Variant in parse.get("actions", []):
+		var k := int((a as Dictionary)["after"])
+		rests[k] = float(rests.get(k, 0.0)) + float((a as Dictionary)["dur"]) + GAP_LEAD + GAP_TAIL
+	for q: Variant in parse.get("quiets", []):
+		var k := int((q as Dictionary)["si"])
+		rests[k] = float(rests.get(k, 0.0)) + float((q as Dictionary)["s"])
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var t := maxf(hold, 0.0) + float(parse.get("settle", 0.0))
+	for j in n:
+		t += float(rests.get(j, 0.0))
+		out[j] = t
+		t += A_WORD
+	return out
+
+
+## Each of [param spoken]'s times as the recording [param take] says them (a sound file, its timed words in the JSON beside it), [param est]
+## where there is none.
+static func timed(spoken: PackedStringArray, est: PackedFloat32Array, take: String) -> PackedFloat32Array:
+	var beside := take.get_basename() + ".json"
+	if take.is_empty() or not FileAccess.file_exists(beside):
+		return est
+	var side: Variant = JSON.parse_string(FileAccess.get_file_as_string(beside))
+	var words: Variant = (side as Dictionary).get("words") if side is Dictionary else null
+	return timed_by(spoken, est, words if words is Array else [])
+
+
+## ...as the timed words [param words] say them, matched as a reading's are: one they do not place moves with the nearest they do, at
+## [param est]'s spacing. So a plan, a live show and an export of one recording read the same times.
+static func timed_by(spoken: PackedStringArray, est: PackedFloat32Array, words: Array) -> PackedFloat32Array:
+	var out := est.duplicate()
+	if words.is_empty():
+		return out
+	var f := ReadingFollower.new()
+	f.reset(spoken, -1, est)
+	f.extend(words)
+	# (before the first placed, by the first's offset; after one, by that one's)
+	var n := mini(out.size(), f.st0.size())
+	var by := 0.0
+	for j in n:
+		if f.st0[j] != NO_TIME:
+			by = f.st0[j] - est[j]
+			break
+	for j in n:
+		if f.st0[j] != NO_TIME:
+			out[j] = f.st0[j]
+			by = f.st0[j] - est[j]
+		else:
+			out[j] = est[j] + by
+	return out
+
+
 func place(actions: Array, opening: float, lead: float, tail: float) -> Array:
 	var out: Array = []
 	var n_s := st0.size()

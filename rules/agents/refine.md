@@ -43,7 +43,7 @@ it is never read aloud as it stands.
 The note's words: read aloud by the voices it names, in the order written, and shown in whatever the note is
 presented in. Its marks are read by the app and never spoken.
 {{/script}}
-{{! One of a show's sounds (WorldRows.chat_for, SoundClasses): a generator every act that calls it is heard through; its text
+{{! One of a show's sounds (EpisodeSounds.chat_for, SoundClasses): a generator every act that calls it is heard through; its text
 is its knobs alone }}
 {{#sound}}
 One of the show's sounds: a generator that every act calling it is heard through ({{calls}} in this episode),
@@ -72,8 +72,8 @@ reaches it: never answer that there is no word for it.
 Listen before you change the sound, to hear how each layer stands, and again after each change, until it is
 what the author asked. Say what you changed and what you heard, in numbers, in a sentence or two.
 {{/tools}}{{/sound}}
-{{! An episode's script (EpisodeScript): its table marks shown with what each is; the passages between them, words and marks, are
-the author's (TableProducer.write_script), played and voiced as they stand }}
+{{! An episode's script (MadeText): its table marks shown with what each is; the passages between them, words and marks, are
+the author's (MarkedScript.taken_back), played and voiced as they stand }}
 {{#episode}}
 This is one episode's script: every word said, in order, under its speaker's mark. A mark written `<!-- table:
 KIND NUMBER | what it is -->` is something that happens on the table at that point, what follows the bar
@@ -88,7 +88,7 @@ mark in it - what the hands do, where the eyes go, how a line is said. The episo
 the passages as they stand, so a mark you add, change or take out is what is seen and heard the next time it
 plays. Do what the author asks in the passages, and never refuse a change there because it differs from what
 was played before.
-{{! What the format lets a passage carry (TableProducer.writer_rules: its reader_rules, told this episode's set): {{format_rules}} }}
+{{! What the format lets a passage carry (its reader_rules, told this episode's set): {{format_rules}} }}
 {{#has_format_rules}}
 
 WHAT A PASSAGE'S MARKS CAN DO IN THIS SHOW, as each passage's writer was told it. A mark's words are only

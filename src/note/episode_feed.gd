@@ -4,12 +4,12 @@ class_name EpisodeFeed
 ## EpisodeFeed - one episode a card makes, as the steps the note's other cards add to it read it
 ## ([EpisodeStep]).
 ##
-## Where the cards on a note meet. A card that makes episodes (a table's [EpisodeCard]) says which it shows and names
+## Where the cards on a note meet. A card that makes episodes ([EpisodesCard]) says which it shows and names
 ## no card that makes a step from it; a card that makes one (the YouTube card's tags, [YouTubeTags]) reads the episode
 ## through this and names no card that makes it. The panel puts the two together ([method ReadingPanel.episode_feed]).
 ##
 ## One episode, not whichever is picked: a step started on one writes into it after another is picked. A maker hands a
-## feed of its own (`EpisodeCard.Feed`); these defaults are an episode with nothing in it.
+## feed of its own ([MadeFeed]); these defaults are an episode with nothing in it.
 
 
 ## The folder the episode is kept in, absolute: a step keeps what it makes here, so deleting the episode takes it

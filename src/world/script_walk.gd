@@ -7,8 +7,8 @@ class_name ScriptWalk
 ## `{kind or verb: its static handler}`), its state kept here for it ([method of], its `walk_state(walk)`); the words themselves
 ## (a speaker cue, `heard:`, a voice mark, a paragraph) are the walk's. A paragraph asks the parts what it is heard through
 ## (`heard_through`) and lets them act around it (`before_said`, `after_said`, in the definition's order); what still plays as a
-## silence ends holds the voice (`hold`). Pure: a function of the note's words. Gate: tests/legacy/bespoke/script_walk_unit.gd,
-## tests/legacy/bespoke/dispatch_script_unit.gd.
+## silence ends holds the voice (`hold`). Pure: a function of the note's words. Gate: tests/world/script_walk_unit.gd,
+## tests/world/dispatch_script_unit.gd.
 
 ## A margin the voice's rest has past the action's own time: a breath before the next word.
 const REST_PAD := 0.3

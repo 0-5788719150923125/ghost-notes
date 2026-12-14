@@ -1152,8 +1152,8 @@ static func sound_seconds(key: String, told: Dictionary) -> int:
 			return int(sd.get("intro", 25))
 		"close":
 			return int(sd.get("close", 45))
-	var words: Vector2i = told.get("words", Vector2i(60, 90)) if told.get("words") is Vector2i else Vector2i(60, 90)
-	var talk := float(words.x + words.y) * 0.5 * float(told.get("said_word", sd.get("said_word", 0.52)))
+	var words: Array = told["words"] if told.get("words") is Array else [60, 90]
+	var talk := float(words[0] + words[1]) * 0.5 * float(told.get("said_word", sd.get("said_word", 0.52)))
 	var quiet := float(told.get("quiet", 0.0))
 	var share: Array = sd.get("share", [0.5, 0.8])
 	var alone := talk * quiet / maxf(1.0 - quiet, 0.2) if quiet > float(share[0]) else 0.0

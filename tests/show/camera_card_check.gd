@@ -7,7 +7,7 @@ extends Node
 ##
 ## Holds: the Dispatch desk lists its chair and the camera behind it, neither taken off, offers nothing to add, and shows the
 ## follow's rows. On a table show's note (a panel of its own, its episodes under a root of the test's), the cameras listed are
-## what the note's episode registers as the card opens it ([method EpisodeCard._open_episode] - the test never registers any
+## what the note's episode registers as the card opens it ([method EpisodesCard._open_episode] - the test never registers any
 ## itself): an episode with nothing made, or a reading, lists the table's own alone, with no follow rows and nothing to add, and
 ## its Sway set there keeps the game's cameras as they stood; an episode whose plan plays a game lists the game's four cuts too,
 ## drawn as any setting is while the note has none of its own, with "+ Add", its own never taken off; a plan made for a game
@@ -43,8 +43,8 @@ func _run() -> void:
 	card.queue_free()
 
 	# a table show's note: its panel, its Camera card and its episode card, its episodes the test's own
-	var was_root := TableEpisode.root
-	TableEpisode.root = ROOT.path_join("table")
+	var was_root := Episode.root
+	Episode.root = ROOT.path_join("table")
 	Files.remove_tree(ROOT)
 	Director.reset_show()
 	var ed := ReadingPanel.new()
@@ -52,7 +52,7 @@ func _run() -> void:
 	ed._build_panel()
 	ed._doc._sync = false
 	ed._doc._fields = {"title": "Cameras"}
-	var show: EpisodeCard = ed._block_cards["table"]
+	var show: EpisodesCard = ed._block_cards["table"]
 	show.set_process(false)
 	var cams := ed._block_cards.get("camera") as FacetCard
 	_ok(cams != null, "a table show brings the Camera card")
@@ -107,7 +107,8 @@ func _run() -> void:
 	_open(show, cams, 4)
 	_ok(_shown(cams) == ["At the table"], "an episode with no plan yet lists %s" % [_shown(cams)])
 	_plan(show, 4, true)
-	ed.pipeline().refresh()
+	FileWatch.look()
+	await get_tree().process_frame
 	cams.refresh()
 	shown = _shown(cams)
 	_ok(shown == GAME, "a game's plan made after its episode opened lists %s, not its own and the four of its cuts" % [shown])
@@ -137,15 +138,15 @@ func _run() -> void:
 
 ## Episode [param seed] of the note's show opened, as the card opens it when the note's seed is set, and the Camera card [param
 ## cams] drawn again (it is drawn again by itself only when what is registered changes).
-func _open(show: EpisodeCard, cams: FacetCard, seed: int) -> void:
+func _open(show: EpisodesCard, cams: FacetCard, seed: int) -> void:
 	show._knobs["seed"] = seed
 	show._open_episode()
 	cams.refresh()
 
 
 ## Episode [param seed]'s plan written: one that plays a game where [param game], else a reading.
-func _plan(show: EpisodeCard, seed: int, game: bool) -> void:
-	var ep := TableEpisode.open(show._show_key(), seed)
+func _plan(show: EpisodesCard, seed: int, game: bool) -> void:
+	var ep := Episode.open(show._show_key(), seed)
 	var plan := {"episode_title": "Cameras %d" % seed, "staging": {"source": "none"}, "spread": {"positions": [{"name": "One"}]}}
 	if game:
 		plan["game"] = true
@@ -156,7 +157,7 @@ func _finish(ed: ReadingPanel, was_root: String) -> void:
 	Director.unpin_format(self)
 	Director.reset_show()
 	ed.free()
-	TableEpisode.root = was_root
+	Episode.root = was_root
 	Files.remove_tree(ROOT)
 	await get_tree().process_frame
 	print("")

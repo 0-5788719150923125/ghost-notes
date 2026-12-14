@@ -1,18 +1,19 @@
 extends Node
 
-## prop_move_probe - how long a prop placed on the Props card takes to show in the world, in the real app: a copy of a table
-## show's note and its episode opened on main in roots of their own (nothing of the author's written), its show put up and paused,
-## then one thing of its set moved as the card moves it - twice, then Play pressed. Any format whose card places things will do.
-## Says for each: when the thing is drawn moved, when the set stood again with it lands, every app-thread frame of `--long` ms or
-## more, and after Play when the clock first moves. The sets are stood on a worker as the app stands them ([member
-## SetPart.away_in_tests]). For looking; nothing is held.
+## prop_move_probe - how long a prop placed on the Props card takes to show in the world, in the real app: a copy of a table show's
+## note and its episode opened on main in roots of their own (nothing of the author's written), its show put up and paused, then
+## one thing of its set moved as the card moves it - twice, then Play pressed. Any format whose card places things will do. Says
+## for each: when the thing is drawn moved, when the set stood again with it lands, every app-thread frame of `--long` ms or more,
+## and after Play when the clock first moves. The sets, the table and the acts' places are made on workers as the app makes them
+## ([member SetPart.away_in_tests], [member EpisodeSetPart.away_in_tests], [member SpinePart.away_in_tests]): built on this thread, as a
+## test builds them, they leave work to the frames that the app has done ahead. For looking; nothing is held.
 ##
 ##   GHOST_PROBE_GPU=1 tests/run_boot_probe.sh tests/show/prop_move_probe.gd 400 --note=<file.md> --episode=<folder>
-##       [--thing=desk_thing_14] [--field=x] [--by=12] [--at=4] [--long=60] [--watch=60] [--shots]
+##       [--thing=desk_thing_14] [--field=x] [--by=12] [--at=4] [--long=60] [--watch=60] [--again=40] [--shots]
 ##
-## `--thing` is an entry of the Props card by its key (none: the first its card moves by `--field`, `--by` as
-## much in the field's own unit), `--at` how far into the show it
-## is paused (s). `--shots` saves the window before the first move, as it is first drawn and once the set lands.
+## `--thing` is an entry of the Props card by its key (none: the first its card moves by `--field`, `--by` as much in the field's
+## own unit), `--at` how far into the show it is paused (s). `--again` then stops the show and plays it from the top that many
+## seconds. `--shots` saves the window before the first move, as it is first drawn and once the set lands.
 
 const ROOT := "user://prop_move_probe"
 const App := preload("res://tests/app_reach.gd")
@@ -26,6 +27,7 @@ var _by := 12.0
 var _long := 60
 var _watch := 60.0
 var _shots := false
+var _again := 0.0
 var _main: App.Main = null
 
 
@@ -51,6 +53,8 @@ func _go() -> void:
 			_long = int(a.trim_prefix("--long="))
 		elif a.begins_with("--watch="):
 			_watch = float(a.trim_prefix("--watch="))
+		elif a.begins_with("--again="):
+			_again = float(a.trim_prefix("--again="))
 		elif a == "--shots":
 			_shots = true
 	if not FileAccess.file_exists(_note):
@@ -60,10 +64,12 @@ func _go() -> void:
 	Files.remove_tree(ROOT)
 	NoteStore.root = ROOT + "/notes"
 	NoteUpload.root = ROOT + "/folders"
-	TableEpisode.root = ROOT + "/table"
+	Episode.root = ROOT + "/table"
 	SetPart.away_in_tests = true
+	EpisodeSetPart.away_in_tests = true
+	SpinePart.away_in_tests = true
 	if not _episode.is_empty():
-		_copy_dir(_episode, ProjectSettings.globalize_path(TableEpisode.root).path_join(
+		_copy_dir(_episode, ProjectSettings.globalize_path(Episode.root).path_join(
 			_episode.get_base_dir().get_file()).path_join(_episode.get_file()))
 	get_tree().root.size = Vector2i(1280, 720)
 	var raw := FileAccess.get_file_as_string(_note)
@@ -76,7 +82,8 @@ func _go() -> void:
 		await get_tree().process_frame
 	App.open(_main, note)
 	var t0 := Time.get_ticks_msec()
-	while _stage_set() == null or _stage_set().stood.is_empty():
+	# (a table built on its worker is out of the tree until it stands)
+	while _stage_set() == null or _stage_set().stood.is_empty() or not (_stage_set().stood["root"] as Node).is_inside_tree():
 		await get_tree().process_frame
 		if Time.get_ticks_msec() - t0 > 150000:
 			print("prop_move_probe: no set stood in 150 s (format %s, attached %s)"
@@ -87,7 +94,9 @@ func _go() -> void:
 		% [Director.resolved_format(), (Time.get_ticks_msec() - t0) / 1000.0])
 	await _frames_for(5.0)
 	Spectrum.transport_play()
-	await _frames_for(_at)
+	var asked := Time.get_ticks_msec()
+	while Spectrum.current.time < _at and Time.get_ticks_msec() - asked < 120000:
+		await get_tree().process_frame
 	Spectrum.set_paused(true)
 	await _frames_for(2.0)
 	print("prop_move_probe: paused at %.2f s" % Spectrum.current.time)
@@ -104,11 +113,28 @@ func _go() -> void:
 		await get_tree().process_frame
 		last = _said_long(since, last)
 	print("prop_move_probe: the clock moved %.0f ms after Play" % ((Time.get_ticks_usec() - since) / 1000.0))
-	var until := Time.get_ticks_msec() + 5000
-	while Time.get_ticks_msec() < until:
+	await _watched(5.0)
+	if _again > 0.0:
+		print("prop_move_probe: stopped, and Play from the top")
+		Spectrum.transport_stop()
+		await _frames_for(3.0)
+		since = Time.get_ticks_usec()
+		Spectrum.transport_play()
+		while not (Spectrum.transport_playing() and Spectrum.current.time > 0.0 and Spectrum.current.time < at) \
+				and Time.get_ticks_usec() - since < 90 * 1000000:
+			await get_tree().process_frame
+		print("prop_move_probe: playing from the top %.0f ms after Play" % ((Time.get_ticks_usec() - since) / 1000.0))
+		await _watched(_again)
+	get_tree().quit(0)
+
+
+## [param secs] seconds of frames, every long one said.
+func _watched(secs: float) -> void:
+	var since := Time.get_ticks_usec()
+	var last := since
+	while Time.get_ticks_usec() - since < int(secs * 1e6):
 		await get_tree().process_frame
 		last = _said_long(since, last)
-	get_tree().quit(0)
 
 
 ## The thing moved [param by] cm across by its card, then watched until a set stood again with it has landed.
@@ -120,8 +146,8 @@ func _move(what: String, by: float) -> void:
 	var row := _row_of(sec)
 	var key := String(row["key"])
 	var name := key if not key.contains(":") else key.get_slice(":", 1)
-	if sec is WorldProps:
-		name = (sec as WorldProps).thing_of(key)
+	if sec is SetRoles:
+		name = (sec as SetRoles).thing_of(key)
 	var node := _node_of(name)
 	var was := node.global_transform if node != null else Transform3D.IDENTITY
 	var before: Variant = _stage_set().stood["root"]

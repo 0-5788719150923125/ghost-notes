@@ -15,7 +15,7 @@ class_name LaidFlat
 ## for a squared pile, "box" for one nothing is laid on; `x`, `z`, `yaw` (degrees) and `face`.
 ##
 ## A view is `{camera: Transform3D, fov}` ([method Cameras.project]). Pure, any thread. Test: tests/world/laid_flat_unit.gd,
-## tests/legacy/bespoke/table_positions_check.gd.
+## tests/world/table_positions_check.gd.
 
 const METERS := {"type": "number", "min": -5.0, "max": 5.0}
 const HAND := {"type": "record", "default": {"off": 0.0, "turn": 0.0}, "blurb": "How far off true a hand leaves one.", "fields": {
@@ -367,6 +367,12 @@ static func piles_of(places: Array) -> Array[Heap]:
 		pile.of.append(i)
 		out.append(pile)
 	return out
+
+
+## Where [param c], a thing as a plan writes it, is laid: its `position`, {} where it says none.
+static func place_of(c: Variant) -> Dictionary:
+	var p: Variant = (c as Dictionary).get("position") if c is Dictionary else null
+	return p if p is Dictionary else {}
 
 
 static func lies_sideways(place: Dictionary) -> bool:

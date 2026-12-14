@@ -75,7 +75,7 @@ what a film set would need.
   so the cast stands in it. An export draws the figures and the place at twice the size; an orthographic camera's ink is as wide
   as its `px` says.
 - [x] The plain face's mouth opens dark (a tint along its line that the jaw stretches); the head's close framed brow to chin.
-- [x] Figures on the Pipeline ([AnimationRows], a cast of figures): each character's row is its 3D figure, and Generate has the
+- [x] Figures on the Pipeline ([CastRows], a cast of figures): each character's row is its 3D figure, and Generate has the
   designer make each one not kept yet from its words and whatever sheets of it are painted.
 - [x] The plain face's pass: its brows and the line of its lips are clean marks that ride its moves (a mark an oval, `ragged` 0),
   and its moves are strong enough to read in a close - a grin, a scowl, a lift of surprise, a sad brow, a one-sided smirk.

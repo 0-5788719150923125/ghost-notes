@@ -386,3 +386,8 @@ static func mark_environment(c: ScriptWalk, blk: Dictionary, _bi: int) -> void:
 	c.act(at, {"kind": "environment", "set": env["set"], "secs": env["secs"]},
 		ENVIRONMENT,
 		maxf(ENVIRONMENT, float(env["secs"])))
+
+
+## Its format stood to one side ([StoodAside]): what is round it dressed from the set's own elements.
+func stood_aside(_before: Format) -> void:
+	dress(null)

@@ -17,7 +17,7 @@ class_name LaidTopProps
 ## A row's make is pictured from what it is written as ([PropPictures], [ThingLibrary.hash_of]), on a worker, as every prop is:
 ## its faces show their own materials and words, never the program run on them.
 ##
-## Test: tests/world/laid_top_rows_check.gd (a watchmaker's bench), tests/legacy/bespoke/dispatch_props_check.gd.
+## Test: tests/world/laid_top_rows_check.gd (a watchmaker's bench), tests/world/dispatch_props_check.gd.
 
 ## What is grown, as the recipe keeps it: it has no form, its properties the `roots` row's.
 const GROWN := "roots"

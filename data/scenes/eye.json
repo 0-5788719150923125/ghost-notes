@@ -1,0 +1,45 @@
+{"label": "Eye",
+	"blurb": "A single human eye in the black void, with no lids and no blink, looking about in sudden hops and resting on near and far points, its pupil widening with the music.",
+	"framing": "plane",
+	"view": {"move": 0.006, "zoom": 0.012},
+	"fields": {
+		"size": {"label": "Size", "type": "choice", "options": "sizes", "default": null,
+			"blurb": "How big the eye is in the frame: a distant speck in the void, a portrait, or looming right up against the lens."}},
+	"tables": {
+		"sizes": {"blurb": "How large the eye is, by how near it reads.",
+			"rows": {"distant": {"radius": [0.16, 0.24]},
+				"portrait": {"radius": [0.28, 0.4]},
+				"looming": {"radius": [0.46, 0.62]}}},
+		"boards": {"blurb": "The eye at the middle, looking from near to far and resting longest at the ends.",
+			"rows": [
+				{
+					"cast": [
+						{"id": "eye", "kind": "eye",
+							"seed": {"use": "eye_seed"},
+							"radius": {"use": "radius"},
+							"hue": {"use": "hue"}}],
+					"track": {"nominal": 8,
+						"spans": [
+							{"from": 0, "to": 1, "action": "look", "target": "eye",
+								"args": {
+									"tiers": [{"p": 0.32, "dist": {"roll": [1.6, 3.2]}, "dwell": {"roll": [1.6, 3.0]}},
+										{"p": 0.36, "dist": {"roll": [4.0, 10.0]}, "dwell": {"roll": [0.5, 1.4]}},
+										{"p": 0.32, "dist": {"roll": [20.0, 80.0]}, "dwell": {"roll": [2.0, 4.2]}}],
+									"lateral": {"roll": [0.3, 1.0]}}, "ease": "linear", "sustain": true}]},
+					"hands": [{"key": "hue", "from": "eye", "as": "hue"},
+						{"key": "gaze", "from": "eye", "as": "gaze"},
+						{"key": "size", "from": "eye", "as": "scale"}]}]}},
+	"steps": [{"let": "board", "pick": "boards"},
+		{"let": "scheme",
+			"blurb": "The irises people have, and something no eye ever was. Magenta and rose are left out: at an iris's saturation they read as blood.",
+			"scheme": ["dawn", "ember", "sodium", "brass", "bone", "verdant", "toxic", "teal", "glacier", "abyss", "ash",
+				"violet"]},
+		{"let": "eye_seed", "roll": [-2147483648, 2147483647], "type": "whole", "plus": 2147483648},
+		{"let": "hue", "vary": 1.0},
+		{"let": "size", "field": "size"},
+		{"let": "radius", "roll": {"of": "size.radius"}},
+		{"layer": "cast",
+			"set": {"board": {"of": "board"},
+				"given": [["eye_seed", {"of": "eye_seed"}], ["radius", {"of": "radius"}], ["hue", {"of": "hue"}]],
+				"morph_out": "eye"}}],
+	"params": {"radius": {"of": "radius"}, "mood": {"of": "scheme.name"}, "size": {"of": "size.name"}, "hue": {"of": "hue"}}}

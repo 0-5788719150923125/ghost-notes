@@ -7,13 +7,20 @@ class_name Layer
 ## itself, advances on the audio, and draws itself onto the scene's canvas (a drift of snow, a bank of fog, a swarm of
 ## fireflies, a field of stars); the same snow that is a scene on its own also falls over a city, because it is a component.
 ##
-## A scene composes layers through [GhostScene] helpers (add_layer / update_layers / draw_layers); see snowfall.gd,
-## fog_bank.gd. Layers draw in ghost's centered unit-fraction space (multiply by the scene's unit() at draw time) and
-## are handed the visible half-extents each frame, so they fill any aspect ratio without showing an edge.
-## Two methods to override:
+## A scene composes layers through [GhostScene] helpers (add_layer / update_layers / draw_layers), a scene written as data
+## through its declaration ([ScenePlay]). Layers draw in ghost's centered unit-fraction space (multiply by the scene's
+## unit() at draw time) and are handed the visible half-extents each frame, so they fill any aspect ratio without showing an
+## edge. Two methods to override:
 ##   update(f, dt, half) - advance state; `half` is the visible half-size in unit
 ##                         fractions (Vector2), so a layer knows where the frame ends.
 ##   draw(ci, u)         - draw onto CanvasItem `ci` at unit `u` (pixels per unit).
+##
+## A layer may be what a declared scene is about, so it may say what the scene says to the Director - the shapes it morphs
+## between and what it hands on, that it plays one sequence and has finished it - and ask the scene that plays it for its
+## hold, the music's harmony, its elements' own motion and its camera: the members of [Layer.Base], each neutral here.
+##
+## A KIND IS A CLASS HERE OR A SCRIPT OF ITS OWN (`extends Layer.Base`, with its `FIELDS`), one row of [constant REGISTRY]
+## either way; a folder above this one gives a kind by its path.
 
 const FlowField := preload("res://src/motion/flow.gd")
 
@@ -23,13 +30,27 @@ class Base:
 	## What every layer can be told, beside its own [code]FIELDS[/code] ([method Layer.fields_of]).
 	const COMMON := {
 		"z": {"label": "Depth band", "type": "text", "default": "front",
-			"blurb": "Which depth band: back draws behind the scene's own shapes, front over them. A scene drawing every layer in one pass ignores it."},
+			"blurb": "Which depth band: back draws behind a coded scene's own shapes, front over them. A scene written as data draws its layers in the order it makes them, those told under before the rest."},
 	}
 
 	var cfg: Dictionary = {}
 	var rng := RandomNumberGenerator.new()
 	var half := Vector2(0.9, 0.55)     ## visible half-extent (unit fractions); set each update
 	var t := 0.0
+
+	## The scene that plays it ([method GhostScene.add_layer]): the canvas item it draws on, which [method FrameForge.kick]
+	## takes, and its camera, `scene.view` (a layer that leans it sets `scene.view.skew` every update, never adds to it).
+	## Null while the layer is made, and for a layer no scene holds.
+	var scene: GhostScene
+	## The shape it can grow out of and the shape it leaves ([member GhostScene.morph_in], [member GhostScene.morph_out]),
+	## set by the end of its making: a declared scene morphs as its layers say. "" for none.
+	var morph_in := ""
+	var morph_out := ""
+	## "oneshot" where it plays one sequence and ends ([member GhostScene.lifecycle], [method finished]), set by the end of its
+	## making: a declared scene with such a layer is one.
+	var lifecycle := "loop"
+	## Whether a texture it draws repeats past its edges, set by the end of its making: the scene's canvas item then repeats.
+	var repeats := false
 
 	func _init(seed_rng: RandomNumberGenerator, c: Dictionary = {}) -> void:
 		cfg = c
@@ -60,9 +81,39 @@ class Base:
 	func draw(_ci: CanvasItem, _u: float) -> void:
 		pass
 
+	## Whether its one sequence is over: asked only of a "oneshot".
+	func finished() -> bool:
+		return false
+
+	## What it hands a scene that grows out of its [member morph_out] ([method GhostScene.morph_payload]).
+	func morph_payload() -> Dictionary:
+		return {}
+
+	## The scene has grown out of another through [member morph_in]: begin again from [param _handed], what that one handed on
+	## (empty for nothing). It comes after the pre-warm, so a clock its keyframes run on starts again here.
+	func begin_morph(_handed: Dictionary) -> void:
+		pass
+
+	## The seconds its keyframes are spread over, [param nominal] where nothing holds the scene ([method GhostScene.phase_span]).
+	## Asked as it updates: while it is made the hold is not known.
+	func phase_span(nominal: float) -> float:
+		return scene.phase_span(nominal) if scene != null else maxf(0.05, nominal)
+
+	## The music's twelve chroma bins now ([method GhostScene.signature]); empty with no show.
+	func signature() -> PackedFloat32Array:
+		return scene.signature() if scene != null else PackedFloat32Array()
+
+	## Element [param i]'s own drift in -1..1, 0 where the behavior keeps elements rigid ([method GhostScene.wobble]).
+	func wobble(key: String, i: int) -> float:
+		return scene.wobble(key, i) if scene != null else 0.0
+
+	## How much of what it builds has arrived, 0..1 ([member SceneView.reveal]).
+	func reveal() -> float:
+		return scene.view.reveal if scene != null else 1.0
+
 
 # ---------------------------------------------------------------------------------
-# Shared drawing helpers (used by several layers and by scenes drawing flakes).
+# Shared drawing helpers (used by several layers and by scenes).
 # ---------------------------------------------------------------------------------
 
 ## A soft glowing disc: concentric circles, bright tight center to a wide faint halo.
@@ -155,57 +206,23 @@ static func ellipse(c: Vector2, rx: float, ry: float, segs := 22) -> PackedVecto
 	return pts
 
 
-## Draw a procedural six-fold snow-crystal dendrite, centered at `c`, of `radius` pixels, rotated by `ang`: a main arm
-## per fold with a few side branches at the natural 60° angle, their length and placement varied by `shape` (0..1) so
-## every flake differs.
-static func draw_flake(ci: CanvasItem, c: Vector2, radius: float, ang: float,
-		color: Color, width := 1.5, folds := 6, shape := 0.5) -> void:
-	var branch_at := 0.42 + 0.30 * shape          # how far out the side branches sit
-	var branch_len := 0.26 + 0.34 * shape          # side-branch length (fraction of arm)
-	var tip := 0.30 + 0.30 * (1.0 - shape)         # little terminal V at the arm's end
-	for s in folds:
-		var a := ang + TAU * float(s) / float(folds)
-		var dir := Vector2(cos(a), sin(a))
-		var tipv := c + dir * radius
-		ci.draw_line(c, tipv, color, width, true)
-		# Two symmetric side branches partway along the arm.
-		var bp := c + dir * (radius * branch_at)
-		var ll := radius * branch_len
-		for sgn: Variant in [-1.0, 1.0]:
-			var ba: float = a + sgn * deg_to_rad(60.0)
-			ci.draw_line(bp, bp + Vector2(cos(ba), sin(ba)) * ll, color, width * 0.8, true)
-		# A small terminal fork at the very tip.
-		for sgn2: Variant in [-1.0, 1.0]:
-			var ta: float = a + sgn2 * deg_to_rad(45.0)
-			ci.draw_line(tipv, tipv + Vector2(cos(ta), sin(ta)) * (radius * 0.16 * tip),
-				color, width * 0.7, true)
-
-
-## The same six-fold dendrite drawn on an arbitrary 2D basis (ex, ey) instead of a flat radius+angle: the screen-space
-## images of the flake's local x / y axes (already scaled to the flake radius). Fed the orthographic projection of a
-## tumbling 3D plane, the flake foreshortens as it turns (edge-on it thins to a line).
-static func draw_flake_basis(ci: CanvasItem, c: Vector2, ex: Vector2, ey: Vector2,
-		color: Color, width := 1.5, folds := 6, shape := 0.5) -> void:
-	var branch_at := 0.42 + 0.30 * shape
-	var branch_len := 0.26 + 0.34 * shape
-	var tip := 0.30 + 0.30 * (1.0 - shape)
-	for s in folds:
-		var a := TAU * float(s) / float(folds)
-		var arm := ex * cos(a) + ey * sin(a)          # local unit arm, projected (foreshortens)
-		var tipv := c + arm
-		ci.draw_line(c, tipv, color, width, true)
-		var bp := c + arm * branch_at
-		for sgn: Variant in [-1.0, 1.0]:
-			var ba: float = a + sgn * deg_to_rad(60.0)
-			ci.draw_line(bp, bp + (ex * cos(ba) + ey * sin(ba)) * branch_len, color, width * 0.8, true)
-		for sgn2: Variant in [-1.0, 1.0]:
-			var ta: float = a + sgn2 * deg_to_rad(45.0)
-			ci.draw_line(tipv, tipv + (ex * cos(ta) + ey * sin(ta)) * (0.16 * tip), color, width * 0.7, true)
+## Flood [param half] (pixels) with one bright, flat ground, its hue taken toward [param tint_hue] by [param tint]: paper,
+## daylight, water seen from above, where the ground is the subject.
+##
+## Flat, not vignetted: a gradient toward the corners reads as a spotlight on paper. A plain fill, never fill_aa, whose
+## stroke lands on the frame's edge as a bright hairline. A bright scene answers the music by shifting temperature, not by
+## dimming: the tint is blended on the wheel ([method GhostScene.blend_hue]), this being the largest surface in the frame.
+static func ground(ci: CanvasItem, half: Vector2, hue: float, sat := 0.06, val := 0.94, tint := 0.0, tint_hue := 0.0) -> void:
+	var h := GhostScene.blend_hue(hue, tint_hue, clampf(tint, 0.0, 1.0) * 0.5)
+	ci.draw_colored_polygon(PackedVector2Array([Vector2(-half.x, -half.y), Vector2(half.x, -half.y), half, Vector2(-half.x, half.y)]),
+		Color.from_hsv(fposmod(h, 1.0), clampf(sat, 0.0, 1.0), clampf(val, 0.0, 1.0)))
 
 
 # ---------------------------------------------------------------------------------
 # Bed - a full-frame color wash: a soft vertical gradient plus a few slow color pools that breathe with the spectrum;
-# the ground that fog, snow or stars sit on.
+# the ground that fog, snow or stars sit on. `flat`, it is one even color instead, bright where it is told to be, tinted by the
+# music's key (`live`: `tonal`, and `lift` for a brightness that moves). With a `horizon` it is open air over a line: its own color
+# there, going over to the `zenith`'s above it and the `land`'s below, tinted alike and a little brighter when it is loud.
 # ---------------------------------------------------------------------------------
 class Bed:
 	extends Base
@@ -218,8 +235,28 @@ class Bed:
 		"sat": {"label": "Saturation", "type": "fraction", "default": 0.5,
 			"blurb": "Color saturation of the wash, 0 to 1; the pools take 0.1 more."},
 		"val": {"label": "Brightness", "type": "fraction", "default": 0.32,
-			"blurb": "Brightness of the wash's middle band; the top is half that, the bottom about a third, and loudness scales it 0.7x to 1.2x."},
+			"blurb": "Brightness of the wash's middle band; the top is half that, the bottom about a third, and loudness scales it 0.7x to 1.2x. Flat, the whole frame's."},
+		"flat": {"label": "Flat", "type": "toggle", "default": false,
+			"blurb": "One even color over the whole frame, as paper or daylight is: no gradient, no pools, its hue still and its brightness as told."},
+		"tint": {"label": "Tint", "type": "fraction", "default": 0.0,
+			"blurb": "How far a flat ground's hue, or the air's, is taken toward the music's key, as far again as the moment is tonal."},
+		"horizon": {"label": "Horizon", "type": "fraction", "default": 0.0,
+			"blurb": "How far down the frame a horizon is, the wash's color as told there; 0 for none. With one there are no pools."},
+		"strips": {"label": "Strips", "type": "whole", "min": 1, "max": 64, "default": 18,
+			"blurb": "How many strips the air over a horizon is painted in, each going over to the next."},
+		"zenith": {"label": "Zenith", "type": "list", "default": [0.6, 0.3, 0.6],
+			"blurb": "The color over a horizon at the top of the frame, [hue, saturation, brightness] from 0 to 1."},
+		"land": {"label": "Land", "type": "list", "default": [0.2, 0.5],
+			"blurb": "How strong and how bright the color under a horizon is at the bottom of the frame, [saturation, brightness] from 0 to 1."},
 	}
+
+	## How many strips the land under a horizon is painted in.
+	const LAND_STRIPS := 4
+
+	## The music's key as Vector2(hue, how tonal), which tints a flat ground: a declaration's `live`, the `key` signal.
+	var tonal := Vector2.ZERO
+	## Added to a flat ground's brightness: a declaration's `live`.
+	var lift := 0.0
 
 	var _pools: Array = []
 	var _hue := 0.0
@@ -227,13 +264,39 @@ class Bed:
 
 	var _told_sat: float = 0.0   # told at its making ([method _init]): what a frame reads
 	var _told_val: float = 0.0
+	var _told_flat: bool = false
+	var _told_tint: float = 0.0
+	var _told_horizon: float = 0.0
+	var _told_strips: int = 18
+	var _zenith := Vector3.ZERO
+	var _land := Vector2.ZERO
+	var _loud := 0.0
+	var _tb: TriBatch
 
 	func _init(seed_rng: RandomNumberGenerator, c: Dictionary = {}) -> void:
+		var state := seed_rng.state
 		super(seed_rng, c)
+		_told_horizon = num("horizon", 0.0)
+		if _told_horizon > 0.0:
+			# The air is told whole: it draws nothing, and the scene's dice are left as they were.
+			_hue = num("hue", rng.randf())
+			_told_sat = num("sat", 0.5)
+			_told_val = num("val", 0.32)
+			_told_tint = num("tint", 0.0)
+			_told_strips = int(num("strips", 18))
+			var top: Array = cfg.get("zenith", [0.6, 0.3, 0.6])
+			_zenith = Vector3(float(top[0]), float(top[1]), float(top[2]))
+			var low: Array = cfg.get("land", [0.2, 0.5])
+			_land = Vector2(float(low[0]), float(low[1]))
+			_tb = TriBatch.new()
+			seed_rng.state = state
+			return
 		_told_sat = num("sat", 0.5)
 		_told_val = num("val", 0.32)
+		_told_flat = flag("flat", false)
+		_told_tint = num("tint", 0.0)
 		_hue = num("hue", seed_rng.randf())
-		var n := int(num("pools", 3))
+		var n := int(num("pools", 3)) if not _told_flat else 0
 		for i in n:
 			_pools.append({
 				# Spread wider (partly off-frame) and larger, so the pools read as a soft wash rather than discrete lights at the
@@ -248,10 +311,22 @@ class Bed:
 
 	func update(f: AudioFeatures, dt: float, h: Vector2) -> void:
 		super(f, dt, h)
+		if _told_horizon > 0.0:
+			_loud = Nonlinear.flare(_loud, clampf(f.energy * 1.8 + 0.4 * f.beat, 0.0, 1.0), dt, 5.0, 0.9)
+			return
+		if _told_flat:
+			return
 		_hue += dt * 0.012
 		_energy = lerpf(_energy, f.energy, 1.0 - exp(-3.0 * dt))
 
 	func draw(ci: CanvasItem, u: float) -> void:
+		if _told_flat:
+			Layer.ground(ci, half * u, _hue, _told_sat, _told_val + lift, _told_tint * tonal.y, tonal.x)
+			return
+		if _told_horizon > 0.0:
+			_paint_air(half * u)
+			_tb.flush(ci)
+			return
 		# Vertical gradient quad (per-vertex colors), darker at the edges.
 		var sat: float = _told_sat
 		var val: float = _told_val * (0.7 + 0.5 * _energy)
@@ -276,6 +351,37 @@ class Bed:
 			var col := Color.from_hsv(fposmod(_hue + p.hue_off, 1.0), sat + 0.1, val * 1.4 * bright,
 				0.10 + 0.12 * bright)
 			Layer.soft_blob(ci, c, float(p.size) * u, col, 6)
+
+	## Strips one under another, the frame's half extent [param h] in pixels.
+	func _paint_air(h: Vector2) -> void:
+		var line := h.y * (2.0 * _told_horizon - 1.0)
+		for i in _told_strips:
+			var a := float(i) / _told_strips
+			var b := float(i + 1) / _told_strips
+			_strip(h.x, lerpf(-h.y, line, a), lerpf(-h.y, line, b), _air_at(1.0 - a), _air_at(1.0 - b))
+		for i in LAND_STRIPS:
+			var a := float(i) / LAND_STRIPS
+			var b := float(i + 1) / LAND_STRIPS
+			_strip(h.x, lerpf(line, h.y, a), lerpf(line, h.y, b), _land_at(a), _land_at(b))
+
+	func _strip(x: float, top: float, bottom: float, over: Color, under: Color) -> void:
+		_tb.tri_colored(Vector2(-x, top), Vector2(x, top), Vector2(x, bottom), over, over, under)
+		_tb.tri_colored(Vector2(-x, top), Vector2(x, bottom), Vector2(-x, bottom), over, under, under)
+
+	## The air [param up] of the way from the horizon to the top of the frame.
+	func _air_at(up: float) -> Color:
+		var e: float = smoothstep(0.0, 1.0, up)
+		var off := _zenith.x - _hue
+		var h := _hue + (off - roundf(off)) * e
+		var key := tonal.x - h
+		return Color.from_hsv(fposmod(h + (key - roundf(key)) * _told_tint * tonal.y * 0.5, 1.0),
+			clampf(lerpf(_told_sat, _zenith.y, e), 0.0, 1.0),
+			clampf(lerpf(_told_val, _zenith.z, e) + 0.05 * _loud * (1.0 - e), 0.0, 1.0))
+
+	## The land [param down] of the way from the horizon to the bottom, darker than the air it meets, so the line is an edge.
+	func _land_at(down: float) -> Color:
+		return Color.from_hsv(fposmod(_hue + 0.02, 1.0), clampf(lerpf(_told_sat, _land.x, down), 0.0, 1.0),
+			clampf(lerpf(_told_val * 0.94, _land.y, down) + 0.04 * _loud, 0.0, 1.0))
 
 
 # ---------------------------------------------------------------------------------
@@ -363,6 +469,8 @@ class Snow:
 			"blurb": "How many flakes there are at most; the music decides how many of them show (see Density floor)."},
 		"size": {"label": "Flake size", "type": "fraction", "default": 0.006,
 			"blurb": "How large the biggest flakes grow, as a fraction of the frame's shorter side; sizes skew small and near flakes are larger."},
+		"least": {"label": "Smallest flake", "type": "fraction", "default": 0.0014,
+			"blurb": "How large the smallest flakes are, as a fraction of the frame's shorter side: raised, no flake is a speck."},
 		"habits": {"label": "Crystal shapes", "type": "map", "default": {"stellar": 0.6, "sectored": 0.2, "plate": 0.2},
 			"blurb": "Relative weights of the crystal shapes made: plate, sectored, stellar, fern, needle, column, capped, bullet. A shape left out never appears."},
 		"bank": {"label": "Crystal variety", "type": "count", "default": 20,
@@ -373,8 +481,10 @@ class Snow:
 			"blurb": "The most frost a crystal can carry, 0 to 1: each gets a random amount up to it, drawn as lumpy stubs on its arms."},
 		"crystal_frac": {"label": "Crystal share", "type": "fraction", "default": 0.06,
 			"blurb": "The share of flakes drawn as tumbling crystals instead of soft dots, where they are large enough on screen to read."},
+		"line": {"label": "Line width", "type": "fraction", "default": 0.22,
+			"blurb": "How thick a crystal's arms are drawn, as a fraction of its flake's size (never under a hairline)."},
 		"density_floor": {"label": "Density floor", "type": "fraction", "default": 0.35,
-			"blurb": "The share of flakes that show in silence, 0 to 1; the music adds more on top."},
+			"blurb": "The share of flakes that show in silence, 0 to 1 (every one, whole); the music adds more on top."},
 		"density_gain": {"label": "Density gain", "type": "number", "min": 0.0, "max": 4.0, "default": 0.85,
 			"blurb": "How much loudness, bass and onsets raise the share of flakes that show above the floor."},
 		"fall": {"label": "Fall speed", "type": "number", "min": 0.0, "max": 5.0, "default": 0.1,
@@ -383,7 +493,22 @@ class Snow:
 			"blurb": "Tint of the flakes and of the whiteout that builds on big moments, 0 to 1 around the wheel."},
 		"sat": {"label": "Saturation", "type": "fraction", "default": 0.06,
 			"blurb": "Color saturation of the flakes; near 0 they are white."},
+		"hue_spread": {"label": "Hue spread", "type": "fraction", "default": 0.0,
+			"blurb": "How far each flake's own hue may stray from the hue, either way; at 0 they share it."},
+		"glow": {"label": "Glow", "type": "fraction", "default": 0.0,
+			"blurb": "How bright the soft halo around each crystal is; loudness brightens it, and at 0 there is none."},
+		"tumble": {"label": "Tumble", "type": "toggle", "default": false,
+			"blurb": "Whether a crystal turns on all three axes, each at a pace of its own that its own part of the spectrum quickens; off, it turns on one."},
+		"breeze": {"label": "Breeze", "type": "number", "min": 0.0, "max": 1.0, "default": 0.0,
+			"blurb": "How fast a curling wind carries the flakes about, the near ones faster; at 0 they only fall and sway."},
+		"whiteout": {"label": "Whiteout", "type": "toggle", "default": true,
+			"blurb": "Whether soft white masses gather over the frame on big moments."},
 	}
+
+	## How far past the frame a flake on the breeze drifts before it comes back on the other side, a share of the frame.
+	const PAST := 0.075
+	## How far above its rank the density takes to bring a flake in whole.
+	const FADE := 0.14
 
 	var _flakes: Array = []
 	var _gust := 0.0
@@ -397,9 +522,27 @@ class Snow:
 	var _told_fall: float = 0.0
 	var _told_hue: float = 0.0
 	var _told_sat: float = 0.0
+	var _told_line: float = 0.0
+	var _told_glow: float = 0.0
+	var _told_tumble: bool = false
+	var _told_breeze: float = 0.0
+	var _told_whiteout: bool = true
+	var _energy := 0.0
+	var _hues := PackedFloat32Array()        # a flake's own, by its place in _flakes
+	var _turns := PackedVector3Array()       # a tumbling crystal's angles, how fast each turns, the part of the spectrum
+	var _paces := PackedVector3Array()       # that quickens it (high, treble, mid, energy) and by how much; empty for none
+	var _hears := PackedInt32Array()
+	var _quickens := PackedFloat32Array()
+	var _flow: FlowField     # the breeze's, null for none
+	var _past := 0.0         # PAST on a breeze, else flakes come round at the frame's edge
 
 	func _init(seed_rng: RandomNumberGenerator, c: Dictionary = {}) -> void:
 		super(seed_rng, c)
+		_told_line = num("line", 0.22)
+		_told_glow = num("glow", 0.0)
+		_told_tumble = flag("tumble", false)
+		_told_breeze = num("breeze", 0.0)
+		_told_whiteout = flag("whiteout", true)
 		_told_density_floor = num("density_floor", 0.35)
 		_told_density_gain = num("density_gain", 0.85)
 		_told_fall = num("fall", 0.10)
@@ -408,6 +551,7 @@ class Snow:
 		var n := int(num("count", 140))
 		# Most flakes are tiny flecks: squaring the size roll skews the distribution small so a few near ones read bigger.
 		var smax: float = num("size", 0.006)
+		var smin: float = num("least", 0.0014)
 		# The crystal bank: a few dozen genuinely different crystals shared across the whole field. Habit weights come from
 		# the weather (see snowfall.gd's SNOWS), because habit is a function of the conditions, not of the individual flake.
 		var habits: Dictionary = cfg.get("habits", {"stellar": 0.6, "sectored": 0.2, "plate": 0.2})
@@ -419,7 +563,7 @@ class Snow:
 			_flakes.append({
 				"x": seed_rng.randf(), "y": seed_rng.randf(),  # normalized 0..1 within the frame
 				"depth": depth,
-				"size": (0.0014 + smax * sz) * (0.5 + depth),
+				"size": (smin + smax * sz) * (0.5 + depth),
 				"sway_amp": seed_rng.randf_range(0.01, 0.05),
 				"sway_rate": seed_rng.randf_range(0.3, 0.9),
 				"phase": seed_rng.randf() * TAU,
@@ -437,6 +581,25 @@ class Snow:
 				# point drawing a dendrite smaller than its own line width).
 				"is_crystal": seed_rng.randf() < num("crystal_frac", 0.06),
 			})
+			_hues.append(_told_hue)
+		# What only some snow is told is drawn after all the rest, so a snow not told it draws as it would without.
+		var stray := num("hue_spread", 0.0)
+		for i in _flakes.size():
+			if _told_density_floor >= 1.0:
+				_flakes[i]["rank"] *= 1.0 - FADE     # the last flakes' fade would never end
+			if stray > 0.0:
+				_hues[i] = fposmod(_told_hue + seed_rng.randf_range(-stray, stray), 1.0)
+			if _told_tumble:
+				_turns.append(Vector3(seed_rng.randf(), seed_rng.randf(), seed_rng.randf()) * TAU)
+				var pace := Vector3.ZERO
+				for axis in 3:
+					pace[axis] = seed_rng.randf_range(0.35, 1.1) * (1.0 if seed_rng.randf() < 0.5 else -1.0)
+				_paces.append(pace)
+				_hears.append(seed_rng.randi() % 4)
+				_quickens.append(seed_rng.randf_range(0.9, 2.6))
+		if _told_breeze > 0.0:
+			_flow = FlowField.new(seed_rng.randi(), 1.6, 0.05)
+			_past = PAST
 
 	func update(f: AudioFeatures, dt: float, h: Vector2) -> void:
 		super(f, dt, h)
@@ -450,10 +613,17 @@ class Snow:
 		var want: float = clampf(_told_density_floor
 			+ _told_density_gain * Layer.density_drive(f), 0.0, 1.0)
 		_density = lerpf(_density, want, 1.0 - exp(-(2.2 if want > _density else 0.5) * dt))
+		_energy = lerpf(_energy, f.energy, 1.0 - exp(-6.0 * dt))
+		if _told_tumble:
+			var heard := PackedFloat32Array([f.high, f.treble, f.mid, f.energy])
+			for i in _turns.size():
+				_turns[i] += _paces[i] * (dt * (0.5 + heard[_hears[i]] * _quickens[i]))
+		if _flow != null:
+			_blow(dt)
 		var speed: float = _told_fall * (1.0 + 0.5 * f.energy)
 		for fl: Variant in _flakes:
 			var y0: float = fl.y
-			fl.y = fposmod(y0 + speed * float(fl.depth) * dt, 1.0)
+			fl.y = fposmod(y0 + speed * float(fl.depth) * dt + _past, 1.0 + 2.0 * _past) - _past
 			fl.tilt = float(fl.tilt) + float(fl.tilt_rate) * dt * (0.4 + 1.6 * f.treble)
 			# Re-roll at the wrap, so a flake does not fall down its own fixed column forever (the field would be exactly
 			# periodic). The wrap happens off-frame, so re-siting there is invisible. It uses a hash of the flake's own identity
@@ -465,23 +635,32 @@ class Snow:
 				fl.phase = float(hash([k, "p"]) & 0xFFFF) / 65535.0 * TAU
 				fl.crystal = int(hash([k, "c"]) & 0x7FFFFFFF) % maxi(1, _bank.size())
 
+	## The flakes carried on the breeze, coming round past the frame's edge.
+	func _blow(dt: float) -> void:
+		_flow.advance(dt)
+		for fl: Variant in _flakes:
+			var at := Vector2(fl.x, fl.y) * 2.0 - Vector2.ONE
+			at = (at + _flow.at(at) * (_told_breeze * dt * float(fl.depth)) + Vector2.ONE) * 0.5
+			fl.x = wrapf(at.x, -_past, 1.0 + _past)
+			fl.y = wrapf(at.y, -_past, 1.0 + _past)
+
 	func draw(ci: CanvasItem, u: float) -> void:
-		var base_h: float = _told_hue
 		var sat: float = _told_sat
 		var centers := Layer.squall_centers(t)
 		# Whiteout veil: soft gaussian masses of heavy snow centered on the squalls, swelling with the harmonic coverage.
 		var va := clampf((_coverage - 0.12) * 0.85, 0.0, 0.62)
-		if va > 0.004:
+		if va > 0.004 and _told_whiteout:
 			for sc: Variant in centers:
 				Layer.puff(ci, Vector2(sc.x * half.x, sc.y * half.y) * u,
 					(0.55 + 0.45 * _coverage) * maxf(half.x, half.y) * u,
-					Color.from_hsv(base_h, sat * 0.5, 1.0, va))
+					Color.from_hsv(_told_hue, sat * 0.5, 1.0, va))
 		# Crystals go through one batched submission rather than 30 line calls each, which makes drawn crystals affordable
 		# at blizzard counts (flush() empties the buffers itself, so no reset is needed here).
-		for fl: Variant in _flakes:
+		for i in _flakes.size():
+			var fl: Variant = _flakes[i]
 			# Rank fade, the density knob: skipping the draw below the threshold keeps the draw cost proportional to what is
 			# visible.
-			var vis: float = smoothstep(0.0, 0.14, _density - float(fl.rank))
+			var vis: float = smoothstep(0.0, FADE, _density - float(fl.rank))
 			if vis < 0.02:
 				continue
 			var sway: float = (fl.sway_amp + 0.04 * _gust) * sin(t * fl.sway_rate + fl.phase)
@@ -497,21 +676,31 @@ class Snow:
 				sw = maxf(sw, exp(-nrm.distance_squared_to(sc) / 0.35))
 			var cov := clampf(0.55 + _coverage * (0.35 + 0.85 * sw), 0.0, 1.4)
 			var a0: float = clampf(0.5 + 0.4 * float(fl.depth), 0.3, 0.95) * cov * vis
-			var col := Color.from_hsv(base_h, sat, 1.0, clampf(a0, 0.0, 1.0))
+			var col := Color.from_hsv(_hues[i], sat, 1.0, clampf(a0, 0.0, 1.0))
 			if fl.is_crystal and r > 2.2 and not _bank.is_empty():
-				_draw_crystal(_bank[int(fl.crystal) % _bank.size()], pos, r * 2.1,
-					float(fl.tilt), Color(col.r, col.g, col.b, col.a * 0.9), maxf(0.9, r * 0.22))
+				if _told_glow > 0.0:
+					Layer.glow(ci, pos, r * 3.15, Color(col.r, col.g, col.b, _told_glow * (0.7 + 0.3 * _energy) * vis), 4)
+				_draw_crystal(_bank[int(fl.crystal) % _bank.size()], pos, _plane(i, float(fl.tilt), r * 2.1),
+					Color(col.r, col.g, col.b, col.a * 0.9), maxf(0.9, r * _told_line))
 			else:
 				ci.draw_circle(pos, r * 1.8, Color(col.r, col.g, col.b, col.a * 0.18))
 				ci.draw_circle(pos, r, Color(col.r, col.g, col.b, col.a * bright))
 		_tb.flush(ci)
 
-	## One banked crystal, placed. It tumbles rather than spinning in plane: a six-fold figure turning about its center
-	## maps onto itself every sixty degrees, whereas foreshortening one axis reads as a plate turning in space.
-	func _draw_crystal(shape: Crystal.Shape, c: Vector2, r: float, tilt: float,
-			col: Color, width: float) -> void:
+	## The plane flake [param i], at [param tilt], lies in, its two axes [param r] pixels long as the eye has them. It tumbles rather than
+	## spinning in plane: a six-fold figure turning about its center maps onto itself every sixty degrees, whereas
+	## foreshortening an axis reads as a plate turning in space.
+	func _plane(i: int, tilt: float, r: float) -> Transform2D:
+		if _told_tumble:
+			var b := Basis.from_euler(_turns[i])
+			return Transform2D(Vector2(b.x.x, b.x.y) * r, Vector2(b.y.x, b.y.y) * r, Vector2.ZERO)
 		var ex := Vector2(cos(tilt * 0.7), sin(tilt * 0.7)) * r
-		var ey := Vector2(-ex.y, ex.x) * cos(tilt)          # the foreshortened axis
+		return Transform2D(ex, Vector2(-ex.y, ex.x) * cos(tilt), Vector2.ZERO)
+
+	## One banked crystal, placed in [param plane].
+	func _draw_crystal(shape: Crystal.Shape, c: Vector2, plane: Transform2D, col: Color, width: float) -> void:
+		var ex := plane.x
+		var ey := plane.y
 		if not shape.fill.is_empty():
 			var poly := PackedVector2Array()
 			for p in shape.fill:
@@ -1252,7 +1441,8 @@ class Bubbles:
 
 
 # ---------------------------------------------------------------------------------
-# Embers - warm sparks rising on the wind, twinkling and flaring async. A beat lights only the subset above its own threshold.
+# Embers - sparks on the wind, twinkling and flaring async: a beat lights only the subset above its own threshold. They rise on a
+# current strewn over the frame, or are set in a form and moved about their places by forces ([Primitives]).
 # ---------------------------------------------------------------------------------
 class Embers:
 	extends Base
@@ -1260,65 +1450,207 @@ class Embers:
 	const FIELDS := {
 		"count": {"label": "Sparks", "type": "particles", "default": 110,
 			"blurb": "How many sparks drift in the frame."},
+		"size": {"label": "Spark size", "type": "list", "default": [0.004, 0.011],
+			"blurb": "The smallest and the largest spark, as shares of the frame's shorter side."},
 		"hue": {"label": "Hue", "type": "fraction", "default": 0.06,
 			"blurb": "Base color of the sparks, 0 to 1 around the wheel (0.06 is orange); each shifts between -0.03 and +0.06."},
+		"mood": {"label": "Mood", "type": "data", "default": null,
+			"blurb": "The scene's mood (a Scheme), which gives each spark its hue in place of the one told."},
+		"sat": {"label": "Saturation", "type": "fraction", "default": 0.6,
+			"blurb": "Color saturation of the sparks."},
 		"speed": {"label": "Flow speed", "type": "number", "min": 0.0, "max": 1.0, "default": 0.05,
 			"blurb": "How fast the curl-noise current carries the sparks."},
 		"jitter": {"label": "Wander", "type": "number", "min": 0.0, "max": 1.0, "default": 0.12,
 			"blurb": "Strength of the random wander added to each spark."},
 		"lift": {"label": "Lift", "type": "signed", "default": -0.05,
 			"blurb": "Steady vertical drift in the frame's shorter side per second; negative rises, and a spark leaving the top returns at the bottom."},
+		"form": {"label": "Form", "type": "text", "default": "",
+			"blurb": "The shape the sparks are set in: cloud, plume (dense at its foot, fanning as it rises) or ring; empty, they are strewn over the frame."},
+		"spread": {"label": "Spread", "type": "fraction", "default": 0.3,
+			"blurb": "How far from the middle the form reaches."},
+		"ring_width": {"label": "Ring width", "type": "fraction", "default": 0.08,
+			"blurb": "How thick a ring is, as a share of its radius."},
+		"plume_width": {"label": "Plume width", "type": "fraction", "default": 0.1,
+			"blurb": "How wide a plume is at its foot."},
+		"forces": {"label": "Forces", "type": "map", "default": {},
+			"blurb": "What moves each spark about the place it was set, by name, each with its settings: wind, spring, drag and the other forces of Primitives. Empty, the current carries them off."},
+		"fling": {"label": "Fling", "type": "number", "min": 0.0, "max": 4.0, "default": 0.0,
+			"blurb": "How hard a beat throws the sparks whose part of the spectrum is loud enough, where forces move them."},
+		"heard": {"label": "Heard apart", "type": "toggle", "default": false,
+			"blurb": "Whether each spark hears a part of the spectrum of its own and is as solid as that is loud."},
+		"swell": {"label": "Swell", "type": "fraction", "default": 0.0,
+			"blurb": "How much of its size a spark gains and loses as it twinkles."},
 	}
 
-	var _sparks: Array = []
-	var _flow: FlowField
+	## The music's key as Vector2(hue, how tonal), which the sparks lean toward: a declaration's `live`.
+	var tonal := Vector2.ZERO
 
-	var _told_speed: float = 0.0   # told at its making ([method _init]): what a frame reads
+	var _at := PackedVector2Array()
+	var _size := PackedFloat64Array()
+	var _hue := PackedFloat64Array()
+	var _phase := PackedFloat64Array()
+	var _rate := PackedFloat64Array()
+	var _thresh := PackedFloat64Array()       # how hard a beat has to land for it to flare
+	var _flare := PackedFloat64Array()
+	var _glow := PackedFloat64Array()
+	var _flow: FlowField                      # the current; null where forces move them
+	var _held: ParticleSystem                 # the sparks as the forces move them; null on the current
+	var _mobile := PackedFloat64Array()       # how easily one is moved, the part of the spectrum it hears, how loud that is, and
+	var _band := PackedFloat64Array()         # how hard a beat has to land to throw it
+	var _loud := PackedFloat64Array()
+	var _launch := PackedFloat64Array()
+	var _beat_was := 0.0
+
+	var _told_speed: float = 0.0   # told at its making ([method _settle]): what a frame reads
 	var _told_jitter: float = 0.0
 	var _told_lift: float = 0.0
+	var _told_sat: float = 0.6
+	var _told_fling: float = 0.0
+	var _told_heard: bool = false
+	var _told_swell: float = 0.0
 
 	func _init(seed_rng: RandomNumberGenerator, c: Dictionary = {}) -> void:
+		var state := seed_rng.state
 		super(seed_rng, c)
+		_settle()
+		var forces: Dictionary = cfg.get("forces", {})
+		if forces.is_empty():
+			_flow = FlowField.new(seed_rng.randi(), 2.0, 0.07)
+		else:
+			# Sparks that forces move draw nothing but themselves, and twinkle from the start.
+			seed_rng.state = state
+			t = 0.0
+			_held = ParticleSystem.new()
+		var own := _held != null or _told_heard
+		var n := int(num("count", 110))
+		var base_h := num("hue", 0.06)
+		var mood := cfg.get("mood", null) as Scheme
+		var form := txt("form", "")
+		if not form in ["", "cloud", "plume", "ring"]:
+			push_error("ghost: embers - no form named '%s' (cloud, plume, ring)" % form)
+		var sizes: Array = cfg.get("size", [0.004, 0.011])
+		for i in n:
+			var home := _place(seed_rng, form)
+			_at.append(home)
+			_size.append(seed_rng.randf_range(float(sizes[0]), float(sizes[1])))
+			_hue.append(mood.vary(seed_rng) if mood != null else fposmod(base_h + seed_rng.randf_range(-0.03, 0.06), 1.0))
+			var noise := Vector2.ZERO
+			if own:
+				noise = Vector2(seed_rng.randf_range(-1.0, 1.0), seed_rng.randf_range(-1.0, 1.0))
+			_phase.append(seed_rng.randf() * TAU)
+			_rate.append(seed_rng.randf_range(0.8, 2.4))
+			if own:
+				_mobile.append(seed_rng.randf_range(0.45, 1.7))
+				_band.append(seed_rng.randf())
+				_launch.append(seed_rng.randf_range(0.7, 1.5))
+			_thresh.append(0.18 + 0.5 * (absf(noise.y) if own else seed_rng.randf()))
+			if _held != null:
+				var p := Particle.new()
+				p.home = home
+				p.noise = noise
+				p.data = {"mobility": _mobile[i]}
+				_held.add(p)
+		_loud.resize(_band.size())
+		_flare.resize(n)
+		_glow.resize(n)
+		for key: String in forces:
+			if Primitives.REGISTRY.has(key):
+				_held.add_force(key, forces[key])
+			else:
+				push_error("ghost: embers - no force named '%s' (%s)" % [key, ", ".join(Primitives.REGISTRY.keys())])
+
+	## More settings, after its making: what the sparks were drawn from stays.
+	func tell(more: Dictionary) -> void:
+		cfg.merge(more, true)
+		_settle()
+
+	func _settle() -> void:
 		_told_speed = num("speed", 0.05)
 		_told_jitter = num("jitter", 0.12)
 		_told_lift = num("lift", -0.05)
-		_flow = FlowField.new(seed_rng.randi(), 2.0, 0.07)
-		var n := int(num("count", 110))
-		var base_h := num("hue", 0.06)
-		for i in n:
-			_sparks.append({
-				"pos": Vector2(seed_rng.randf_range(-0.7, 0.7), seed_rng.randf_range(-0.4, 0.6)),
-				"size": seed_rng.randf_range(0.004, 0.011),
-				"hue": fposmod(base_h + seed_rng.randf_range(-0.03, 0.06), 1.0),
-				"phase": seed_rng.randf() * TAU,
-				"rate": seed_rng.randf_range(0.8, 2.4),
-				"thresh": 0.18 + 0.5 * seed_rng.randf(),
-				"glow": 0.0,
-			})
+		_told_sat = num("sat", 0.6)
+		_told_fling = num("fling", 0.0)
+		_told_heard = flag("heard", false)
+		_told_swell = num("swell", 0.0)
+
+	## Where one is set, in [param form].
+	func _place(dice: RandomNumberGenerator, form: String) -> Vector2:
+		if form.is_empty():
+			return Vector2(dice.randf_range(-0.7, 0.7), dice.randf_range(-0.4, 0.6))
+		var spread := num("spread", 0.3)
+		var a := dice.randf() * TAU
+		var way := Vector2(cos(a), sin(a))
+		match form:
+			"plume":
+				var y: float = 0.45 - 0.95 * pow(dice.randf(), 2.0)
+				return Vector2(dice.randf_range(-1.0, 1.0) * (num("plume_width", 0.1) + 0.55 * spread * (0.45 - y)), y)
+			"ring":
+				return way * (spread * (1.0 + dice.randf_range(-1.0, 1.0) * num("ring_width", 0.08)))
+		return way * sqrt(dice.randf()) * dice.randf_range(spread * 0.6, spread)
 
 	func update(f: AudioFeatures, dt: float, h: Vector2) -> void:
 		super(f, dt, h)
-		_flow.advance(dt)
+		var listen := 1.0 - exp(-6.0 * dt)
+		for i in _loud.size():
+			_loud[i] = lerpf(_loud[i], f.sample(_band[i]), listen)
+		if _held != null:
+			if _told_fling > 0.0 and f.beat > 0.55 and _beat_was <= 0.55:
+				_throw(f)
+			_held.step(f, dt)
+			for i in _at.size():
+				_at[i] = _held.particles[i].pos()
+		else:
+			_carry(dt)
+		_beat_was = f.beat
 		var beat_drive := f.beat + 0.4 * f.energy
-		var spd: float = _told_speed
-		for s: Variant in _sparks:
+		for i in _at.size():
+			var flare := Nonlinear.apply("spike", clampf(beat_drive - _thresh[i], 0.0, 1.0), 3.0)
+			_flare[i] = flare
+			_glow[i] = clampf(0.28 + 0.34 * _twinkle(i) + 0.75 * flare, 0.05, 1.0)
+
+	func _twinkle(i: int) -> float:
+		return 0.5 + 0.5 * sin(t * _rate[i] + _phase[i])
+
+	## The sparks on the current, coming round past the frame's edge.
+	func _carry(dt: float) -> void:
+		_flow.advance(dt)
+		for i in _at.size():
+			var at := _at[i]
 			var jit := Vector2(rng.randf_range(-1.0, 1.0), rng.randf_range(-1.0, 1.0)) * _told_jitter * dt
-			s.pos += _flow.at(s.pos) * spd * dt + jit + Vector2(0.0, _told_lift * dt)
-			s.pos.x = wrapf(s.pos.x, -half.x - 0.05, half.x + 0.05)
-			if s.pos.y < -half.y - 0.05:
-				s.pos.y = half.y + 0.05
-			var twinkle := 0.5 + 0.5 * sin(t * float(s.rate) + s.phase)
-			var flare := Nonlinear.apply("spike", clampf(beat_drive - float(s.thresh), 0.0, 1.0), 3.0)
-			s.glow = clampf(0.28 + 0.34 * twinkle + 0.75 * flare, 0.05, 1.0)
+			at += _flow.at(at) * _told_speed * dt + jit + Vector2(0.0, _told_lift * dt)
+			at.x = wrapf(at.x, -half.x - 0.05, half.x + 0.05)
+			if at.y < -half.y - 0.05:
+				at.y = half.y + 0.05
+			_at[i] = at
+
+	## A beat throws outward, in a swirl, those whose part of the spectrum is loud enough; a spring reels them in again.
+	func _throw(f: AudioFeatures) -> void:
+		for i in _at.size():
+			var excess := (f.beat + 0.6 * f.energy) * (0.35 + _loud[i]) - _launch[i]
+			if excess <= 0.0:
+				continue
+			var p := _held.particles[i]
+			var mag := (1.2 + 6.0 * Nonlinear.apply("spike", clampf(excess, 0.0, 1.0), 2.0)) * _mobile[i] * _told_fling
+			var dir := p.pos()
+			if dir.length() < 0.05:
+				dir = p.noise
+			dir = dir.normalized()
+			p.vel += (dir + Vector2(-dir.y, dir.x) * 0.45) * mag
 
 	func draw(ci: CanvasItem, u: float) -> void:
-		for s: Variant in _sparks:
-			var c: Vector2 = s.pos * u
-			var v: float = s.glow
-			var col := Color.from_hsv(float(s.hue), 0.6, v)
-			var r: float = float(s.size) * u
-			ci.draw_circle(c, r * (2.0 + 2.0 * v), Color(col.r, col.g, col.b, 0.10 + 0.18 * v))
-			ci.draw_circle(c, r, col)
+		for i in _at.size():
+			var c := _at[i] * u
+			var v := _glow[i]
+			var lean := tonal.x - _hue[i]
+			var col := Color.from_hsv(fposmod(_hue[i] + (lean - roundf(lean)) * 0.4 * tonal.y, 1.0), _told_sat, v)
+			var r := _size[i] * u * (1.0 + _told_swell * (_twinkle(i) - 0.5))
+			if _told_heard:
+				var flare := _flare[i]
+				ci.draw_circle(c, r * (2.0 + 2.0 * flare), Color(col.r, col.g, col.b, (0.08 + 0.18 * flare) * (0.4 + 0.6 * _loud[i])))
+				ci.draw_circle(c, r, Color(col.r, col.g, col.b, clampf(0.10 + 0.85 * _loud[i] + 0.45 * flare, 0.04, 1.0)))
+			else:
+				ci.draw_circle(c, r * (2.0 + 2.0 * v), Color(col.r, col.g, col.b, 0.10 + 0.18 * v))
+				ci.draw_circle(c, r, col)
 
 
 # ---------------------------------------------------------------------------------
@@ -2581,345 +2913,7 @@ class Kelp:
 			ci.draw_polyline_colors(pts, cols, maxf(1.0, wpx), true)
 
 
-# ---------------------------------------------------------------------------------
-## Elements - seeded things the spectrum is mapped onto: elements laid out by a layout and each drawn as a shape, every
-## moving part read from a value ([ShowValue]), so a scene written as data (`data/scenes/`) says what moves them.
-##
-## A declared scene tells it everything; it takes no stream of its own from the scene's rng, and draws from it only what
-## its making asks (an activation's gates, `gate`), where its step stands. Told more after its making ([method tell],
-## a `tell` step), it takes its settings when it first plays.
-##
-## Layouts (`layout`) and the shapes they carry (`shape`):
-##   center   each of `items` about the middle; a `harmonograph` item is a pen on two pendulums: `f`, `ph`, `w` (four
-##            each: x's two terms, then y's), `span`, `damp`, `amp`, `width`, `hue`, `alpha`, and `lead` (y's first
-##            phase as x's plus it, worked out after the phases are held, as `ph` is, in single precision)
-##   iso      a `grid` x `grid` isometric field painted back to front, a `cube` each, as tall as its level and lit by it
-##
-## A setting whose row `moves` is a value that moves ([ShowValue]: a signal, a mix, or a constant). `level` is each
-## element's own: its source may be `{"signal": "band", "at": "place"}`, the band at the element's place along the
-## spectrum, and beside the value's mapping `gate` [lo, span] scales it by lo + span x the element's activation (before
-## `plus`), and `follow` takes that fraction of the way to it each frame, the level held in single precision.
-##
-## Test: tests/legacy/scenes/scene_smoke.gd plays the scenes declared on it.
-class Elements:
-	extends Base
-
-	## The mood brightness a cube's shading is tuned against: a mood's own value shifts its exposure.
-	const NOMINAL_VAL := 0.85
-
-	## What it can be told, as rows ([method Layer.fields_of]); every layer also takes [constant Layer.Base.COMMON].
-	const FIELDS := {
-		"layout": {"label": "Layout", "type": "text", "default": "center",
-			"blurb": "How the elements are laid out: center (each item about the middle) or iso (a square isometric field)."},
-		"shape": {"label": "Shape", "type": "text", "default": "harmonograph",
-			"blurb": "What each element is drawn as: a harmonograph curve, or an iso cube."},
-		"items": {"label": "Items", "type": "list", "default": [],
-			"blurb": "The elements' own seeded rows, one each, as the shape reads them (a harmonograph's frequencies and phases)."},
-		"grid": {"label": "Grid", "type": "count", "min": 2, "default": 8,
-			"blurb": "How many elements along each side of an iso field."},
-		"gate": {"label": "Stillness", "type": "number", "min": -1.0, "max": 1.0, "default": -1.0,
-			"blurb": "How many elements stay rooted while the rest rise and fall: each element's activation gate is drawn at its making. Below 0, none: no gates are drawn and every element moves as told."},
-		"gate_drive": {"label": "Gate drive", "type": "data", "moves": true, "default": 0.0,
-			"blurb": "What opens the gates each frame: a value that moves (the energy, a mix with the beat)."},
-		"level": {"label": "Level", "type": "data", "moves": true, "default": 0.0,
-			"blurb": "Each element's level each frame: a value that moves, its source the band at the element's place, gated and followed as the header says."},
-		"spread": {"label": "Spread", "type": "text", "default": "linear",
-			"blurb": "How an iso field lays the spectrum over its elements: linear (low to high in order) or radial (out from the middle)."},
-		"over": {"label": "Overflow", "type": "number", "min": 0.0, "max": 4.0, "default": 0.0,
-			"blurb": "How far an iso field spills past the frame's width; 0 keeps it a plot of tiles `tile` wide."},
-		"tile": {"label": "Tile", "type": "fraction", "default": 0.07,
-			"blurb": "Half a tile's width in an iso field that does not overflow, in units of the frame's shorter side."},
-		"pitch": {"label": "Pitch", "type": "fraction", "default": 0.5,
-			"blurb": "How steeply an iso field is looked down on: a tile's height over its width."},
-		"height": {"label": "Height", "type": "fraction", "default": 0.2,
-			"blurb": "How tall a cube at full level stands, in units of the frame's shorter side."},
-		"hue": {"label": "Hue", "type": "fraction", "default": 0.0,
-			"blurb": "The field's base hue, 0 to 1 around the wheel."},
-		"hue_across": {"label": "Hue across", "type": "signed", "default": 0.0,
-			"blurb": "How far the hue walks across an iso field, back corner to front."},
-		"hue_rise": {"label": "Hue rise", "type": "signed", "default": 0.0,
-			"blurb": "How far a cube's hue walks as its level rises."},
-		"sat": {"label": "Saturation", "type": "fraction", "default": 0.7,
-			"blurb": "The mood's saturation, which every color scales."},
-		"val": {"label": "Brightness", "type": "fraction", "default": 0.9,
-			"blurb": "The mood's brightness, which every color scales."},
-		"tonal": {"label": "Tonal pull", "type": "fraction", "default": 0.0,
-			"blurb": "How far each element's hue is pulled toward the music's tonal hue, as far again as the moment is tonal."},
-		"phase": {"label": "Phase", "type": "data", "moves": true, "default": 0.0,
-			"blurb": "A harmonograph's turning phase, added to each axis's first term: a value that moves (a sum is a phase)."},
-		"swell": {"label": "Swell", "type": "data", "moves": true, "default": 1.0,
-			"blurb": "How much larger than its own size each harmonograph is drawn: a value that moves."},
-		"reach_x": {"label": "Reach across", "type": "data", "moves": true, "default": 1.0,
-			"blurb": "How far a harmonograph reaches across, a share of its size: a value that moves."},
-		"reach_y": {"label": "Reach up", "type": "data", "moves": true, "default": 1.0,
-			"blurb": "How far a harmonograph reaches up and down, a share of its size: a value that moves."},
-		"bright": {"label": "Line brightness", "type": "data", "moves": true, "default": 1.0,
-			"blurb": "How bright a harmonograph's line is, a share of the mood's brightness: a value that moves."},
-		"samples": {"label": "Samples", "type": "count", "min": 2, "max": 4000, "default": 480,
-			"blurb": "How many points trace each harmonograph."},
-	}
-
-	## One harmonograph's pen.
-	class PenTrace:
-		extends RefCounted
-		var f := PackedFloat32Array()
-		var ph := PackedFloat32Array()
-		var w := PackedFloat32Array()
-		var span := 0.0
-		var damp := 0.0
-		var amp := 0.0
-		var width := 1.0
-		var hue := 0.0
-		var alpha := 1.0
-
-
-	## What a frame reads its values at: the player's, handed when it makes the layer, else the layer's own.
-	var now := ShowValue.Now.new():
-		set(v):
-			now = v
-			_own_now = false
-
-	var _own_now := true
-	var _settled := false
-	var _layout := "center"
-	var _shape := "harmonograph"
-	var _scheme := Scheme.new()
-	var _gate: Activation                   # null: every element moves as told
-	var _gate_drive := ShowValue.constant(0.0)
-	var _level := ShowValue.constant(0.0)   # the mapping of each element's level
-	var _level_place := false               # whether the level's source is the band at the element's place
-	var _gate_lo := 0.0                     # the level's gate: lo + span x the element's activation; zero span: none
-	var _gate_span := 0.0
-	var _level_follow := 0.0
-	var _levels := PackedFloat32Array()
-	var _places := PackedFloat64Array()     # each element's place along the spectrum, 0..1 before it is held there
-	var _curves: Array[PenTrace] = []
-	var _grid := 0
-	var _over := 0.0
-	var _tile := 0.07
-	var _pitch := 0.5
-	var _height := 0.2
-	var _hue := 0.0
-	var _hue_across := 0.0
-	var _hue_rise := 0.0
-	var _tonal := 0.0
-	var _samples := 480
-	var _phase_value := ShowValue.constant(0.0)
-	var _swell_value := ShowValue.constant(1.0)
-	var _reach_x_value := ShowValue.constant(1.0)
-	var _reach_y_value := ShowValue.constant(1.0)
-	var _bright_value := ShowValue.constant(1.0)
-	var _phase := 0.0                       # the moving values this frame
-	var _swell := 1.0
-	var _reach_x := 1.0
-	var _reach_y := 1.0
-	var _bright := 1.0
-
-
-	func _init(seed_rng: RandomNumberGenerator, c: Dictionary = {}) -> void:
-		var none := RandomNumberGenerator.new()
-		none.seed = 0
-		super(none, c)
-		var still := num("gate", -1.0)
-		if still >= 0.0:
-			var count := int(num("grid", 8)) ** 2 if txt("layout", "center") == "iso" else (cfg.get("items", []) as Array).size()
-			_gate = Activation.new(count, seed_rng, still)
-
-
-	## More settings, after its making: what a declared scene draws after its gates.
-	func tell(more: Dictionary) -> void:
-		cfg.merge(more, true)
-		_settled = false
-
-
-	func update(f: AudioFeatures, dt: float, h: Vector2) -> void:
-		super(f, dt, h)
-		if not _settled:
-			_settle()
-		if _own_now:
-			now.frame += 1
-			now.dt = dt
-			now.features = f
-		if _gate != null:
-			_gate.update(float(_gate_drive.at(now)), dt)
-		_phase = float(_phase_value.at(now))
-		_swell = float(_swell_value.at(now))
-		_reach_x = float(_reach_x_value.at(now))
-		_reach_y = float(_reach_y_value.at(now))
-		_bright = float(_bright_value.at(now))
-		if _levels.is_empty():
-			return
-		var gated := _gate != null and _gate_span != 0.0
-		var heard := 0.0 if _level_place else float(_level.at(now))
-		for i in _levels.size():
-			var x := f.sample(clampf(_places[i], 0.0, 1.0)) if _level_place else heard
-			var target := float(_level.map(x, _gate_lo + _gate_span * _gate.level(i) if gated else 1.0))
-			_levels[i] = lerpf(_levels[i], target, _level_follow) if _level_follow > 0.0 else target
-
-
-	func draw(ci: CanvasItem, u: float) -> void:
-		if not _settled:
-			return
-		if _layout == "iso":
-			_draw_iso(ci, u)
-		else:
-			_draw_center(ci, u)
-
-
-	# ---------------------------------------------------------------------------
-	# Settings
-	# ---------------------------------------------------------------------------
-
-	func _settle() -> void:
-		_settled = true
-		_layout = txt("layout", "center")
-		_shape = txt("shape", "harmonograph")
-		_scheme.sat = num("sat", 0.7)
-		_scheme.val = num("val", 0.9)
-		_hue = num("hue", 0.0)
-		_hue_across = num("hue_across", 0.0)
-		_hue_rise = num("hue_rise", 0.0)
-		_tonal = num("tonal", 0.0)
-		_grid = int(num("grid", 8))
-		_over = num("over", 0.0)
-		_tile = num("tile", 0.07)
-		_pitch = num("pitch", 0.5)
-		_height = num("height", 0.2)
-		_samples = int(num("samples", 480))
-		_gate_drive = _moving(cfg.get("gate_drive", 0.0))
-		_phase_value = _moving(cfg.get("phase", 0.0))
-		_swell_value = _moving(cfg.get("swell", 1.0))
-		_reach_x_value = _moving(cfg.get("reach_x", 1.0))
-		_reach_y_value = _moving(cfg.get("reach_y", 1.0))
-		_bright_value = _moving(cfg.get("bright", 1.0))
-		_settle_level(cfg.get("level", 0.0))
-		_curves.clear()
-		for item: Variant in (cfg.get("items", []) as Array):
-			if item is Dictionary:
-				_curves.append(_curve(item))
-		if _layout == "iso":
-			_settle_iso(txt("spread", "linear") == "radial")
-
-
-	func _settle_level(row: Variant) -> void:
-		_level = _moving(row)
-		_level_place = false
-		_gate_lo = 0.0
-		_gate_span = 0.0
-		_level_follow = 0.0
-		if row is Dictionary:
-			var d: Dictionary = row
-			_level_place = String(d.get("signal", "")) == "band" and String(d.get("at", "")) == "place"
-			var g: Variant = d.get("gate")
-			if g is Array and (g as Array).size() == 2:
-				_gate_lo = float(g[0])
-				_gate_span = float(g[1])
-			_level_follow = float(d.get("follow", 0.0))
-
-
-	## An iso field's elements, back corner first: each one's place along the spectrum, linear in its index or radial from the
-	## middle, and its level from nothing.
-	func _settle_iso(radial: bool) -> void:
-		var g := _grid
-		_levels = PackedFloat32Array()
-		_levels.resize(g * g)
-		_places = PackedFloat64Array()
-		_places.resize(g * g)
-		for gy in g:
-			for gx in g:
-				var idx := gx * g + gy
-				if radial:
-					var dx := float(gx) - (g - 1) * 0.5
-					var dy := float(gy) - (g - 1) * 0.5
-					_places[idx] = sqrt(dx * dx + dy * dy) / (g * 0.7)
-				else:
-					_places[idx] = float(idx) / float(g * g - 1)
-
-
-	func _curve(item: Dictionary) -> PenTrace:
-		var c := PenTrace.new()
-		c.f = PackedFloat32Array(item.get("f", [1.0, 1.0, 1.0, 1.0]))
-		c.ph = PackedFloat32Array(item.get("ph", [0.0, 0.0, 0.0, 0.0]))
-		c.w = PackedFloat32Array(item.get("w", [1.0, 1.0, 1.0, 1.0]))
-		if item.get("lead") != null and c.ph.size() > 2:
-			c.ph[2] = c.ph[0] + float(item["lead"])
-		c.span = float(item.get("span", 1.0))
-		c.damp = float(item.get("damp", 0.0))
-		c.amp = float(item.get("amp", 0.3))
-		c.width = float(item.get("width", 1.0))
-		c.hue = float(item.get("hue", 0.0))
-		c.alpha = float(item.get("alpha", 1.0))
-		return c
-
-
-	static func _moving(row: Variant) -> ShowValue:
-		var s := ShowValue.of(row)
-		if not s.error.is_empty():
-			push_error("ghost: Elements - %s" % s.error)
-		return s
-
-
-	# ---------------------------------------------------------------------------
-	# Drawing
-	# ---------------------------------------------------------------------------
-
-	## Each item about the middle: a harmonograph's curve, its hue pulled toward the music's tonal hue.
-	func _draw_center(ci: CanvasItem, u: float) -> void:
-		var tonal := now.tonal
-		for c in _curves:
-			var scale := u * c.amp * _swell
-			var ax := scale * _reach_x
-			var ay := scale * _reach_y
-			var pts := PackedVector2Array()
-			pts.resize(_samples)
-			for k in _samples:
-				var s := float(k) / float(_samples - 1) * c.span
-				var d := exp(-s * c.damp)
-				var x := (c.w[0] * sin(c.f[0] * s + c.ph[0] + _phase) + c.w[1] * sin(c.f[1] * s + c.ph[1])) * d
-				var y := (c.w[2] * sin(c.f[2] * s + c.ph[2] + _phase) + c.w[3] * sin(c.f[3] * s + c.ph[3])) * d
-				pts[k] = Vector2(x * ax, y * ay)
-			var dh: float = tonal.x - c.hue
-			dh = dh - round(dh)                              # the shortest way round the wheel
-			var hue := fposmod(c.hue + dh * _tonal * tonal.y, 1.0)
-			ci.draw_polyline(pts, _scheme.color(hue, 1.0, _bright, c.alpha), c.width, true)
-
-
-	## An iso field back to front (outer rows, inner columns), a cube each: tiles overflowing the frame's width by `over`, or
-	## `tile` wide.
-	func _draw_iso(ci: CanvasItem, u: float) -> void:
-		var g := _grid
-		var wide := (ci as GhostScene).size.x if ci is GhostScene else u
-		var tw: float = (wide * _over) / float(g) * 0.5 if _over > 0.0 else _tile * u
-		var th: float = tw * _pitch
-		var bh: float = _height * u
-		for gy in g:
-			for gx in g:
-				var idx := gx * g + gy
-				var top := maxf(1.0, _levels[idx] * bh)    # at least a pixel, so its faces stand
-				var cx := float(gx - gy) * tw
-				var cy := (float(gx + gy) - float(g - 1)) * th
-				var across := _hue_across * (float(gx + gy) / float(2 * g))
-				_cube(ci, Vector2(cx, cy), tw, th, top, _levels[idx], fposmod(_hue + across, 1.0))
-
-
-	## One iso cube: its two front faces, then its top, each lit by its level as much as the face catches.
-	func _cube(ci: CanvasItem, base: Vector2, tw: float, th: float, top: float, e: float, hue: float) -> void:
-		var h := fposmod(hue + _hue_rise * e, 1.0)
-		var lift := Vector2(0, -top)
-		var n_b := base + Vector2(0, -th)
-		var e_b := base + Vector2(tw, 0)
-		var s_b := base + Vector2(0, th)
-		var w_b := base + Vector2(-tw, 0)
-		var n_t := n_b + lift
-		var e_t := e_b + lift
-		var s_t := s_b + lift
-		var w_t := w_b + lift
-		var lit := (0.26 + 0.6 * e) / NOMINAL_VAL
-		ci.draw_colored_polygon(PackedVector2Array([w_t, s_t, s_b, w_b]), _scheme.color(h, 0.85, lit * 0.55))
-		ci.draw_colored_polygon(PackedVector2Array([s_t, e_t, e_b, s_b]), _scheme.color(h, 0.85, lit * 0.86))
-		ci.draw_colored_polygon(PackedVector2Array([n_t, e_t, s_t, w_t]), _scheme.color(h, 0.62, lit + 0.18 / NOMINAL_VAL))
-
-
+## The kinds by key: a class of this file, or the path of a script of its own, loaded when a scene asks ([method script_of]).
 const REGISTRY := {
 	"bed": Bed,
 	"surface": Surface,
@@ -2943,13 +2937,48 @@ const REGISTRY := {
 	"volumetric": Volumetric,
 	"veil": Veil,
 	"flare": Flare,
-	"elements": Elements,
+	"elements": "res://src/scene/elements.gd",
+	"strands": "res://src/scene/strands.gd",
+	"cast": "res://src/stage/cast_layer.gd",
+	"land": "res://src/scene/land.gd",
+	"isolines": "res://src/scene/isolines.gd",
+	"lettering": "res://src/scene/lettering.gd",
+	"tiling": "res://src/scene/tiling.gd",
+	"ridges": "res://src/scene/ridges.gd",
+	"solids": "res://src/scene/solids.gd",
+	"shaken": "res://src/scene/shaken.gd",
+	"matter": "res://src/scene/matter.gd",
+	"caustics": "res://src/scene/caustics.gd",
+	"flock": "res://src/scene/flock.gd",
+	"binned": "res://src/scene/binned.gd",
+	"escape_field": "res://src/scene/escape_field.gd",
+	"meshed": "res://src/scene/meshed.gd",
+	"bore": "res://src/scene/bore.gd",
+	"relay": "res://src/scene/relay.gd",
+	"woven": "res://src/scene/woven.gd",
 }
+
+## Kinds beside them, by key, each row as [constant REGISTRY] writes one: what a test stands up, empty in the app.
+static var extra := {}
 
 
 ## Build a layer by registry key, seeding it from `rng` with its constants baked in.
 static func make(key: String, rng: RandomNumberGenerator, cfg := {}) -> Base:
-	return (REGISTRY[key] as GDScript).new(rng, cfg)
+	return script_of(key).new(rng, cfg)
+
+
+## Whether [param key] names a kind.
+static func known(key: String) -> bool:
+	return REGISTRY.has(key) or extra.has(key)
+
+
+## The script of the kind [param key], loaded where its row is a path; null for none. Nothing here keeps a loaded one: a
+## caller that asks twice holds it between, or it is compiled twice.
+static func script_of(key: String) -> GDScript:
+	var row: Variant = REGISTRY.get(key, extra.get(key))
+	if row is String:
+		return load(row as String) as GDScript
+	return row as GDScript
 
 
 ## What the layer [param key] can be told: every setting it reads off its config, as rows - `label`, `type` (a [Types]
@@ -2957,6 +2986,6 @@ static func make(key: String, rng: RandomNumberGenerator, cfg := {}) -> Base:
 ## What a timeline's inspector builds its rows from ([SchemaForm]), and what an agent choosing a layer is shown.
 static func fields_of(key: String) -> Dictionary:
 	var out: Dictionary = Base.COMMON.duplicate(true)
-	if REGISTRY.has(key):
-		out.merge((REGISTRY[key] as GDScript).get("FIELDS") as Dictionary, true)
+	if known(key):
+		out.merge(script_of(key).get("FIELDS") as Dictionary, true)
 	return out

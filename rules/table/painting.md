@@ -1,5 +1,5 @@
 {{! THE PAINTER AT THE TABLE - the picture painted first painted again with the table's own tools and paints, an operation at a time,
-looking at each as it lands (PainterTools). Code lays each operation the way the show will
+looking at each as it lands (data/toolsets/painting.json). Code lays each operation the way the show will
 (PaintLayers: toward the picture itself, each mark by what it really lays); the writer decides what to do next, as a painter would.
 No sample operation: one would be laid every time.
 
@@ -19,7 +19,7 @@ What is painted, as the producer planned it: {{painted}}
 
 THE BEATS, in the order the voices speak over them, and what each was planned to paint:
 {{#each beats}}
-- "{{key}}" ({{name}}): {{work}}
+- "{{key}}" ({{name}}): {{#work}}{{work}}{{/work}}{{^work}}-{{/work}}
 {{/each}}
 
 WORK AS A PAINTER WORKS: with a plan, in layers, broad first and finer after. Lay the ground over the whole
@@ -56,7 +56,7 @@ and shows the result; `undo` takes the last one back; `submit` hands the paintin
 reads as the picture from across a room and up close.
 {{/tools}}
 
-{{! THE PAINTER'S TOOLS (PainterTools), each by its row: its name and what the painter reads of it. }}
+{{! THE PAINTER'S TOOLS (data/toolsets/painting.json), each by its row: its name and what the painter reads of it. }}
 # tools.look.label
 
 Look
@@ -108,14 +108,10 @@ handed in, if anything; otherwise the painting is done, and so is your work.
 Tools for painting the face again at the table, an operation at a time: look at the painting and the canvas,
 lay an operation, undo it, and hand the painting in.
 
-{{! What its tools answer, each by the name PainterTools asks for it. }}
+{{! What its tools answer, each by the name data/toolsets/painting.json asks for it. }}
 # replies.closed
 
 The painting has been handed in and its tools are closed.
-
-# replies.not_ready
-
-There is no painting to copy, or no tool on the table to paint with.
 
 # replies.no_ops
 
@@ -209,7 +205,7 @@ Looks left: {{looks}}. Operations left: {{ops}}.
 
 # replies.look_beat
 
-- "{{key}}" ({{name}}): {{work}}
+- "{{key}}" ({{name}}): {{#work}}{{work}}{{/work}}{{^work}}-{{/work}}
 
 # replies.look_op
 
@@ -226,7 +222,7 @@ surface{{/whole}}{{^whole}}a region{{/whole}}, strength {{strength}} - {{marks}}
 "{{name}}" {{color}}{{#powder}} (a powder){{/powder}}
 
 {{! A beat the plan names no name for. }}
-# replies.stage
+# stage_named
 
 stage {{n}}
 
@@ -246,7 +242,7 @@ The painting could not be handed in: {{error}}
 
 Handed in. The painting is done - your work is done; end with one short line.
 
-{{! What the picture the painter paints again is labeled (TableProducer), {{px}} its pixels a millimeter. }}
+{{! What the picture the painter paints again is labeled (the row `skin`'s `shows`), {{px}} its pixels a millimeter. }}
 # picture
 
 THE PICTURE TO PAINT AGAIN, the surface straight from its front ({{px}} pixels a millimeter, its top-left

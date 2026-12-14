@@ -413,3 +413,18 @@ func pushed(f: Rect2, s: Vector2, still: bool, since: float) -> Rect2:
 		return f
 	var u := _push * (1.0 - exp(-maxf(since, 0.0) / _push_takes * 2.0))
 	return Rect2(f.position + (s.clamp(f.position, f.end) - f.position) * u, f.size * (1.0 - u))
+
+
+## What a painter is told of stage [param key] seen from [param angle]: what that angle is asked for as, and how far down its picture (per cent)
+## the eye's level, the line figures stand on and how tall one is.
+static func told(key: String, angle: String) -> Dictionary:
+	var stage := of(key).stage_of(angle)
+	var out := {"angle": String(Registry.field(CutoutWords.ANGLES, angle, "ask", ""))}
+	for slot: Array in [["eye_level", "horizon"], ["stand_line", "feet"], ["person_tall", "person"]]:
+		out[slot[0]] = "%d%%" % roundi(float(stage[slot[1]]) * 100.0)
+	return out
+
+
+## The guide a picture on it is painted over ([method stage_guide]).
+static func guide(key: String, angle: String) -> Image:
+	return of(key).stage_guide(angle)

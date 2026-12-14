@@ -94,13 +94,14 @@ func work_tick(t: float, solver: bool) -> void:
 
 
 ## Each rig a stroke or a tap sways ([param things]' `shakes`) on set [param stood], swayed by [param by] (`{role: radians}`)
-## about where it stood when the set landed, rolled as its row says (`roll`, of its tip). The rigs it sways are taken as they
-## stand the first time a set is told ([method bases]).
+## about where it stood when the set landed - moved since as the Props card shows it ([method SetPart.nudged]) - rolled as its row
+## says (`roll`, of its tip). The rigs it sways are taken as they stand the first time a set is told ([method bases]).
 func sway(stood: Dictionary, things: Dictionary, by: Dictionary) -> void:
 	for role: Variant in bases(stood, things):
 		var a := float(by.get(role, 0.0))
-		(_rigs[role] as PropRig).node.transform = (_bases[role] as Transform3D) \
-			* Transform3D(Basis.from_euler(Vector3(a, 0.0, a * float(_rolls[role]))), Vector3.ZERO)
+		var node := (_rigs[role] as PropRig).node
+		node.transform = SetPart.nudged(node, (_bases[role] as Transform3D)
+			* Transform3D(Basis.from_euler(Vector3(a, 0.0, a * float(_rolls[role]))), Vector3.ZERO))
 
 
 ## The rigs a stroke or a tap sways on set [param stood] ([param things]' `shakes`), as they stood when it landed: `{role:

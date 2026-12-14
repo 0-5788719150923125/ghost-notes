@@ -16,7 +16,8 @@ const BENCH := {"label": "A potter's bench", "blurb": "Where pots stand and dust
 	"zones": {"shelf": {"aim": [0.0, -0.3], "about": "the back of the bench"},
 		"at the wheel": {"aim": [0.2, 0.05], "beside": true, "about": "outside the wheel"}},
 	"air": {"dust": {"box": [-0.5, 0.0, -0.4, 1.0, 0.3, 0.8], "sight": 0.4, "about": "over the bench"}},
-	"moments": {"slap": "clay thrown down"}}
+	"moments": {"slap": "clay thrown down"},
+	"seats": {"seat": {"draws": "table_seat", "salt": "potter"}, "over": {"draws": "table_seat", "salt": "kiln shelf"}}}
 
 
 func _init() -> void:
@@ -71,6 +72,14 @@ func _places() -> void:
 	_ok(p.aim("nowhere", Vector3.ZERO) == Vector2(0.0, -0.3), "a place nobody named is the fallback")
 	_ok((p.air["dust"] as Dictionary)["box"] == AABB(Vector3(-0.5, 0.0, -0.4), Vector3(1.0, 0.3, 0.8)) and p.moments.has("slap"),
 		"its air and its moments are the rows'")
+	var sat := p.seated(3)
+	var above := p.seated(3, {"middle": 0.0})
+	_ok(sat == p.seated(3) and sat["camera"] != p.seated(4)["camera"] and sat["camera"] != NamedPlaces.of("table").seated(3)["camera"],
+		"a number sits at the bench one way, another number and another set's salt otherwise")
+	_ok(float(above["pitch"]) > float(sat["pitch"]) + 15.0 and above["lamp"] == sat["lamp"],
+		"seen from over it, the eye is higher and the rest of the seat as it was")
+	_ok(p.headroom(3).keys() == ["shelf", "at the wheel"] and int(p.headroom(3)["at the wheel"]) > int(p.headroom(3)["shelf"]),
+		"a thing may stand taller near than far (%s)" % str(p.headroom(3)))
 
 
 func _lay() -> void:

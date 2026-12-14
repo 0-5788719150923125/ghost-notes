@@ -1,6 +1,5 @@
 {{! THE ART DIRECTOR - looks at one card's painting before the reader does, beside the description it was
-painted from and what is printed with it, and keeps it or sends it back (TablePrompts.art_director fills
-it in, TableProducer._land_check acts on the verdict; src/core/rules.gd says how a rules file reads).
+painted from and what is printed with it, and keeps it or sends it back (the rows that `judges` fill it in, ShowProducer._judged acts on the verdict; src/core/rules.gd says how a rules file reads).
 
 WHY (the user, 2026-10-17, of penalty-box): a reading said a player shook hands with his left hand while
 the picture showed a right-handed shake (290660, card 1); rinks were bent out of their shape so that a
@@ -64,7 +63,7 @@ Reply with ONLY a JSON object, no other text:
 }
 ```
 
-{{! THE FACE PAINTED FIRST (feedback 0023; TablePrompts.face_check fills it in, TableProducer._land_check acts on the verdict): the plan's
+{{! THE FACE PAINTED FIRST (its row in data/pipelines/table.json fills it in, ShowProducer._judged acts on the verdict): the plan's
 `painted`, painted onto a picture of the surface bare from its front, which the decorator copies element by element and the paint
 laid by hand carries. It names no kind of surface and no kind of painting.
 
@@ -101,7 +100,7 @@ Reply with ONLY a JSON object, no other text:
 }
 ```
 
-{{! A STICKER BOOK'S PICTURE (TableProducer._make_sticker_check): a set, another angle on one, a character's model or a pose, looked at
+{{! A STICKER BOOK'S PICTURE (the rows `check:set`, `check:angle`, `check:model` and `check:pose`): a set, another angle on one, a character's model or a pose, looked at
 as it came in beside its painter's brief word for word ({{brief}}) and the images the painter was given ({{given}}, `many`), attached
 after the painting in the brief's order. A send-back goes to the painter of the next ({{sent_back}} in its brief). }}
 # sticker
@@ -150,7 +149,7 @@ Reply with ONLY a JSON object, no other text:
 }
 ```
 
-{{! THE ORDER THE PICTURE PAINTED FIRST IS PAINTED IN (TableProducer._make_layers; the lab, lab/paint/layers_gen.py): the picture passed and
+{{! THE ORDER THE PICTURE PAINTED FIRST IS PAINTED IN (the row `layers`; the lab, lab/paint/layers_gen.py): the picture passed and
 the bare surface attached; the layers a hand lays it in, broad to fine, each said so the painter lays only it (the user, 2026-11-09:
 "Split it into layers/stages ... along with instructions about what to do at each step"). No sample layer: one would be written every
 time.
@@ -189,7 +188,15 @@ Reply with ONLY a JSON object, no other text:
 }
 ```
 
-{{! Where a card's printed words are ({{where}}), by the side its text is on (TablePrompts.art_director): its back, its front under
+# layer_named
+
+layer {{n}}
+
+# layers_off
+
+the art director wrote {{n}} layers (between {{least}} and {{most}} are wanted)
+
+{{! Where a card's printed words are ({{where}}), by the side its text is on (the row `check`): its back, its front under
 the picture, or else the deck's booklet. }}
 # printed_back
 
@@ -203,7 +210,7 @@ on its front, under the picture
 
 in the deck's booklet
 
-{{! What each picture shown to the art director is labeled (TableProducer): a card's painting to check and each earlier card of the
+{{! What each picture shown to the art director is labeled (its row's `shows`): a card's painting to check and each earlier card of the
 draw (card {{k}}, its {{name}}); the face painted first, to check or finished (for the layers), and the bare surface it was
 painted on. }}
 # picture_given

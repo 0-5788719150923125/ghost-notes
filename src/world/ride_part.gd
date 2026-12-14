@@ -7,7 +7,7 @@ class_name RidePart
 ## what the eye's mount gives aboard it (`ride_give`). Planned before anything stands on the set, its wind the set's light's; a
 ## function of show time ([method tick]).
 ##
-## Test: tests/legacy/bespoke/ride_unit.gd.
+## Test: tests/world/ride_unit.gd.
 
 ## What the set is aboard ([method Rides.plan]), or {} for a set standing still.
 var ride := {}
@@ -17,6 +17,12 @@ var wind := {}
 var movers: Array = []
 ## [member ride] as a frame reads it ([method Rides.Plan.of]), made again when the ride is another.
 var _plan: Rides.Plan = null
+
+
+## The set aboard what [param told] says ([method Rides.plan], drawn from [param seed]; {}: standing still), nothing on it yet.
+func board(told: Dictionary, seed: int) -> void:
+	ride = Rides.plan(told, seed)
+	movers = []
 
 
 ## A thing's moving parts ([param b], [method Props.build]'s, standing as [param node]), made ready to answer the ride and the

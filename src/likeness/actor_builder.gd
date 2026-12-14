@@ -34,8 +34,6 @@ signal voice_published(voice: String)
 
 ## The lane each kind of step runs in.
 const LANES := {"download": "net", "probe": "quick", "local": "quick", "python": "cpu", "agent": "agent", "train": "gpu"}
-## An agent step's reply that is not what was asked is asked again this many times.
-const RETRIES := 1
 ## A set is audited when it has at least this many usable minutes; a smaller one is kept as it is.
 const AUDIT_LEAST := 2.0
 ## A download silent for this many seconds is stuck: stopped, and tried once more.

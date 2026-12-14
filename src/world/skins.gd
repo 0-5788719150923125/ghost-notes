@@ -2568,6 +2568,28 @@ static func act_natural(act: Act, doc: Dictionary, table: Variant, pictured := f
 	return most
 
 
+## What each act of [param raw] (`acts.json`, its beats [param beats]) takes, as its reader is told: its length made safe ([method
+## Motions.sanitize_acts]), and a painting act what its strokes take on design [param doc] ([method act_natural]). Slug -> seconds.
+static func act_lengths(raw: Variant, beats: int, doc: Variant, table: Variant, face: String) -> Dictionary:
+	var out := {}
+	if not (raw is Dictionary):
+		return out
+	var folded := folded_coats((raw as Dictionary).get("acts", []), doc) if doc is Dictionary else {}
+	for a in Motions.sanitize_acts((raw as Dictionary).duplicate(true), beats):
+		var natural := act_natural(a, doc, table, FileAccess.file_exists(face), folded) if doc is Dictionary else 0.0
+		out[a.name] = natural if natural > 0.0 else a.length
+	return out
+
+
+## Whether the elements of [param written], a painted design, carry the plans a painter laid them by.
+static func laid_by_plan(written: Variant) -> bool:
+	for g: Variant in written["designs"] if written is Dictionary and (written as Dictionary).get("designs") is Array else []:
+		for e: Variant in g["elements"] if g is Dictionary and (g as Dictionary).get("elements") is Array else []:
+			if e is Dictionary and (e as Dictionary).get("plan") is Dictionary:
+				return true
+	return false
+
+
 ## The coats a table folds into one before (WorkPaint._one_coat), as [param acts] (`acts.json`'s, in their order) and [param doc]
 ## say: each fill over the whole surface taken up from a pot an earlier one was taken from - `{id: true}` (lowered). Their acts
 ## lay nothing, so a reader must not be told time for them.
@@ -2669,3 +2691,637 @@ static func _leaves_of(parts: Array, xf: Transform3D, out: Array) -> void:
 			_leaves_of(pd["parts"], own, out)
 		else:
 			out.append([pd, own])
+
+
+# --- laid with what a set has -----------------------------------------------------------------------------
+
+## A brush whose tip is a cotton swab's bud ([constant Bristles.KINDS]) lays no paint of its own: it lifts, or blends.
+const SWAB_TIP := "bud"
+## A paint this polished, or that plays (a glitter), is a finish: never the painting's ground.
+const FINISH_POLISH := 0.9
+## What a run of one tool in one paint takes in the show beyond its strokes (seconds): fetched, loaded, rinsed, dried, moved and
+## put back.
+const RUN_TRIPS := 18.0
+
+
+## What set [param table] (its file) has to paint with: `{tools: [{name, thing, part, kind, mm, tip}], paints: [{name, color, pot,
+## powder, finish}]}`. A tool is a movable part, a brush (its hairs) or a sponge (its foam) - or a puff, for a powder - named as a
+## track names it (`thing/part`), with how wide it lays (millimeters, [method width_for]).
+static func kit_of(table: Dictionary) -> Dictionary:
+	var tools: Array = []
+	var paints: Array = []
+	var safe := Props.sanitize(table, [])
+	var mats: Dictionary = safe.get("materials", {})
+	for td: Dictionary in safe.get("things", []):
+		_tools_in(td["parts"], String(td["name"]), mats, tools)
+		# its pots: a thing holding a cream or a powder - the paint named as its material is
+		for pd: Variant in leaf_parts(td["parts"]):
+			var mn := String((pd as Dictionary).get("material", ""))
+			var m: Dictionary = mats.get(mn, {})
+			if String(m.get("kind", "")) in ["cream", "powder"] and Props._is_color(m.get("color")):
+				paints.append({"name": mn, "color": Color.html(Props._color(m["color"], "#808080")), "pot": String(td["name"]),
+					"powder": String(m.get("kind", "")) == "powder", "finish": float(m.get("polish", 0.0)) >= FINISH_POLISH
+						or m.has("play")})
+	return {"tools": tools, "paints": paints}
+
+
+static func _tools_in(parts: Array, thing: String, mats: Dictionary, tools: Array) -> void:
+	for pd: Dictionary in parts:
+		var named := String((pd.get("work", {}) as Dictionary).get("name", ""))
+		if not named.is_empty():
+			var got := _tool_of_parts([pd], mats)
+			var kind := String(got[0]) if not got.is_empty() else ""
+			if kind in ["brush", "sponge"] or (kind == "tool" and _soft(pd, mats)):
+				# a brush's tip, its tuft's kind: a cotton swab's bud lays no paint ([constant Bristles.KINDS])
+				tools.append({"name": "%s/%s" % [thing, named], "thing": thing, "part": named, "kind": kind if kind != "tool"
+					else "puff",
+					"mm": float(got[1]), "tip": String(got[2]) if got.size() > 2 else ""})
+				continue
+		if pd.get("parts") is Array:
+			_tools_in(pd["parts"], thing, mats, tools)
+
+
+## Whether part [param pd] is soft all through (a puff's velvet, a pad's cotton).
+static func _soft(pd: Dictionary, mats: Dictionary) -> bool:
+	var leaves := leaf_parts([pd])
+	for l: Variant in leaves:
+		var m: Dictionary = mats.get(String((l as Dictionary).get("material", "")), {})
+		if not String(m.get("kind", "")) in ["fabric"]:
+			return false
+	return not leaves.is_empty()
+
+
+static func leaf_parts(parts: Array) -> Array:
+	var out: Array = []
+	for pd: Dictionary in parts:
+		if pd.get("parts") is Array:
+			out.append_array(leaf_parts(pd["parts"]))
+		else:
+			out.append(pd)
+	return out
+
+
+## The design's elements with one layer laid again: [param old] (`skin.json` as it stands, a hand's edits and all) for every layer
+## but [param layer] (from 0, of [param layers] - an element's `stage` its layer's name), and [param fresh]'s elements of that
+## layer in their place, the layers in their order. Pure: a test holds it.
+static func merged_layer(old: Variant, fresh: Array, layers: Array, layer: int) -> Array:
+	var names: Array = layers.map(func(l: Variant) -> String: return String((l as Dictionary).get("name", "")) if l is Dictionary else "")
+	var redone := String(names[layer]) if layer >= 0 and layer < names.size() else ""
+	var stood: Array = []
+	for g: Variant in ((old as Dictionary).get("designs", []) if old is Dictionary else []):
+		if g is Dictionary:
+			stood = (g as Dictionary).get("elements", [])
+			break
+	var order := func(e: Variant) -> int: return names.find(String((e as Dictionary).get("stage", ""))) if e is Dictionary else -1
+	var out: Array = []
+	for e: Variant in stood:
+		if order.call(e) >= 0 and order.call(e) < layer:
+			out.append(e)
+	for e: Variant in fresh:
+		if e is Dictionary and String((e as Dictionary).get("stage", "")) == redone:
+			out.append(e)
+	for e: Variant in stood:
+		if order.call(e) > layer:
+			out.append(e)
+	return out
+
+
+## The table's tool nearest the painter's: a sponge for a sponge, else the brush nearest its width - a cotton swab for the
+## painter's swab and for nothing else: its lifts go to a brush whose tip is a bud ([constant SWAB_TIP]) where the
+## table has one, else to the brush nearest its width, a clean brush lifting as well; a swab, 5 mm across, is never the brush
+## nearest a 6 mm round's.
+static func tool_like(name: String, tools: Array) -> Dictionary:
+	var want := {"sponge": 30.0, "round": 6.0, "flat": 10.0, "liner": 2.0, "blender": 16.0, "fan": 12.0, "handle": 1.6,
+		"pencil": 0.8,
+		"lipstick": 4.0, "bud": 5.0, "finger": 12.0}
+	var kind := "sponge" if name == "sponge" else "brush"
+	var swab := name == "bud"
+	var best := {}
+	var bd := INF
+	for pass_: Variant in ([true, false] if swab else [false]):
+		for td: Dictionary in tools:
+			if String(td["kind"]) != kind or (String(td.get("tip", "")) == SWAB_TIP) != bool(pass_):
+				continue
+			var d := absf(log(maxf(float(td["mm"]), 0.1) / float(want.get(name, 6.0))))
+			if d < bd:
+				bd = d
+				best = td
+		if not best.is_empty():
+			break
+	if best.is_empty():
+		for t: Variant in tools:
+			if String((t as Dictionary)["kind"]) in ["brush", "sponge"] \
+				and (swab or String((t as Dictionary).get("tip", "")) != SWAB_TIP):
+				return t
+	return best
+
+
+## The pot a paint is taken from: its own; a mix's, the paint there is most of; none for a clean brush. A mix of a mix too
+## ("amber cream+olive cream+white paint 0.75 0.75": each paint after the first mixed in at its share) is read paint by paint.
+static func pot_of(paint: String, paints: Array) -> String:
+	if paint.is_empty():
+		return ""
+	var names := PackedStringArray()
+	var shares: Array = []
+	var num := RegEx.create_from_string("\\s+([0-9]*\\.?[0-9]+)$")
+	for piece in paint.split("+"):
+		var p := String(piece).strip_edges()
+		var found: Array = []
+		var m := num.search(p)
+		while m != null:
+			found.push_front(float(m.get_string(1)))
+			p = p.substr(0, m.get_start()).strip_edges()
+			m = num.search(p)
+		shares.append_array(found)
+		names.append(p)
+	# (...the shares as they were written, in order: the second paint's first; a share over each paint after the first)
+	var most := [1.0]
+	for k in range(1, names.size()):
+		var s: float = clampf(float(shares[k - 1]) if k - 1 < shares.size() else 0.5, 0.0, 1.0)
+		for w in most.size():
+			most[w] = float(most[w]) * (1.0 - s)
+		most.append(s)
+	var name := names[0]
+	var best := -1.0
+	for k in names.size():
+		if float(most[k]) > best:
+			best = float(most[k])
+			name = names[k]
+	for p: Variant in paints:
+		if String((p as Dictionary)["name"]) == name:
+			return String((p as Dictionary)["pot"])
+	return ""
+
+
+## Each element's beat, by id: where its middle falls in the painting's time, each counted with the trips its run takes ([constant
+## RUN_TRIPS]), spread over the intro and the beats - the ground in the intro, the close left to its words. Each beat gets its
+## share by how long its words take, where they are written ([param said], seconds a beat), else evenly - the reader then writes them to
+## the work.
+static func beats_for(els: Array, beats: int, said: Dictionary) -> Dictionary:
+	var keys: Array = ["intro"]
+	for k in range(1, beats + 1):
+		keys.append(str(k))
+	var ends: Array = []
+	var sum := 0.0
+	for key: Variant in keys:
+		# (...every beat's words, or none: a beat not written yet would be given nothing)
+		if float(said.get(key, 0.0)) <= 0.0:
+			sum = 0.0
+			break
+		sum += float(said.get(key, 0.0))
+	var at_end := 0.0
+	for key: Variant in keys:
+		at_end += float(said.get(key, 0.0)) / sum if sum > 0.0 else 1.0 / float(keys.size())
+		ends.append(at_end)
+	var total := 0.0
+	for e: Variant in els:
+		total += float((e as Dictionary)["seconds"]) + RUN_TRIPS
+	var out := {}
+	var at := 0.0
+	for ed: Dictionary in els:
+		var took := float(ed["seconds"]) + RUN_TRIPS
+		var mid := (at + took * 0.5) / maxf(total, 1e-3)
+		var k := keys.size() - 1
+		for b in keys.size():
+			if mid < float(ends[b]):
+				k = b
+				break
+		out[String(ed["id"])] = "intro" if int(ed["layer"]) == 0 else String(keys[k])
+		at += took
+	return out
+
+
+## The acts a painter's painting makes, from the design [param doc] (`skin.json`) and table [param tbl] of an episode of [param
+## beats] beats: `{acts: [...]}`, or empty for a design no painter laid.
+static func acts_of(doc: Variant, tbl: Variant, beats: int) -> Dictionary:
+	if not (doc is Dictionary) or not (tbl is Dictionary):
+		return {}
+	var design: Dictionary = {}
+	for g: Variant in (doc as Dictionary).get("designs", []):
+		if g is Dictionary:
+			design = g
+			break
+	var els: Array = design.get("elements", [])
+	if els.is_empty() or not els.all(func(e: Variant) -> bool: return e is Dictionary and (e as Dictionary).get("plan") is Dictionary):
+		return {}
+	var on := String(design.get("thing", ""))
+	var safe := Props.sanitize(tbl as Dictionary, [])
+	var water := _clearest_liquid(safe)
+	var towel := _towel(safe)
+	var keys: Array = ["intro"]
+	for k in range(1, beats + 1):
+		keys.append(str(k))
+	keys.append("close")
+	var acts: Array = []
+	for key: Variant in keys:
+		var run: Array = []
+		var run_of := ""
+		var k := [0]           # (a lambda keeps a number as it was: counted in a list)
+		var flush := func() -> void:
+			if run.is_empty():
+				return
+			k[0] += 1
+			var pl: Dictionary = (run[0] as Dictionary)["plan"]
+			var how := String(pl["how"])
+			var paints: PackedStringArray = []
+			var layers: Array = []        # ...and the layers it lays, by the names they keep through a repaint (layers.json)
+			for e: Variant in run:
+				var pot := String(((e as Dictionary)["plan"] as Dictionary).get("pot", ""))
+				if not pot.is_empty() and not paints.has(pot):
+					paints.append(pot)
+				var layer := Manuscript.slug(String((e as Dictionary).get("stage", "")))
+				if not layer.is_empty() and not layers.has(layer):
+					layers.append(layer)
+			var track := {"thing": String(pl["thing"]), "part": String(pl["part"]), "law": "paint", "on": on,
+				"paint": run.map(func(e: Dictionary) -> String: return String(e["id"])), "manner": String(PAINTER_HOWS.get(how, "pat"))}
+			if not water.is_empty():
+				track["rinse"] = water
+			if not towel.is_empty():
+				track["dry"] = towel
+			acts.append({"name": "%s %d %s"
+				% ["intro" if key == "intro" else ("close" if key == "close" else "stage " + String(key)), k[0],
+				String(pl["part"])],
+				"beat": key if key in ["intro", "close"] else int(key), "about": "%s with the %s: %s"
+					% [how, String(pl["part"]), ", ".join(paints)],
+				"length": "under", "cues": [], "tracks": [track], "layers": layers})
+			run.clear()
+		for e: Variant in els:
+			var pl: Dictionary = (e as Dictionary)["plan"]
+			if String(pl.get("beat", "")) != String(key):
+				continue
+			var of := "%s/%s/%s" % [pl["thing"], pl["part"], pl["how"]]
+			if of != run_of:
+				flush.call()
+				run_of = of
+			run.append(e)
+		flush.call()
+	return {"acts": acts.slice(0, Motions.MAX_ACTS)}
+
+
+## The clearest liquid on table [param safe] (made safe): where a brush is rinsed; "" none.
+static func _clearest_liquid(safe: Dictionary) -> String:
+	var mats: Dictionary = safe.get("materials", {})
+	var best := ""
+	var clear := -1.0
+	for t: Variant in safe.get("things", []):
+		for pd: Variant in leaf_parts((t as Dictionary)["parts"]):
+			var m: Dictionary = mats.get(String((pd as Dictionary).get("material", "")), {})
+			if String(m.get("kind", "")) == "liquid" and float(m.get("clarity", 0.0)) > clear:
+				clear = float(m.get("clarity", 0.0))
+				best = String((t as Dictionary)["name"])
+	return best
+
+
+## A thing on table [param safe] all of cloth that nothing is taken from: where a tool is dried; "" none.
+static func _towel(safe: Dictionary) -> String:
+	var mats: Dictionary = safe.get("materials", {})
+	for t: Variant in safe.get("things", []):
+		var leaves := leaf_parts((t as Dictionary)["parts"])
+		var cloth := not leaves.is_empty()
+		for pd: Variant in leaves:
+			if String((mats.get(String((pd as Dictionary).get("material", "")), {}) as Dictionary).get("kind", "")) != "fabric" \
+				or (pd as Dictionary).has("work"):
+				cloth = false
+		if cloth:
+			return String((t as Dictionary)["name"])
+	return ""
+
+
+# --- painted again in layers ------------------------------------------------------------------------------
+
+# --- as it is told, and as it lands ---------------------------------------------------------------------------------
+
+## What [param skin] (a `skin` file, null for none) paints, element by element, for whoever lays it on; "" for nothing.
+static func painted_design(skin: Variant) -> String:
+	var lines := PackedStringArray()
+	for g: Variant in DataPath.record(skin).get("designs", []):
+		if not (g is Dictionary):
+			continue
+		var gd: Dictionary = g
+		var fr: Array = gd.get("frame", [150.0, 210.0])
+		var made := sanitize(gd, Vector2(float(fr[0]), float(fr[1])))
+		lines.append(Rules.say("table/puppeteer.painted_design", {"name": made["name"], "thing": gd.get("thing", ""),
+			"part": String(gd.get("part", ""))}))
+		lines.append_array(summary(made, Vector2(float(fr[0]), float(fr[1]))))
+	return "\n".join(lines)
+
+
+## The design in a decorator's [param reply] (`{"designs": [...]}`, or one design for the first surface) made safe on the surfaces [param table]
+## has, each with where it goes, its frame and its outline - or `{"error": why}`.
+static func designs_kept(reply: String, table: Variant) -> Dictionary:
+	var d: Variant = TextGen.extract_json(reply)
+	if not (d is Dictionary):
+		return {"error": "the design was not JSON"}
+	var surfaces := skins_of(table)
+	if surfaces.is_empty():
+		return {"error": "the table has no surface to paint (no part with `skin`)"}
+	var list: Array = (d as Dictionary)["designs"] if (d as Dictionary).get("designs") is Array else [d]
+	var out: Array = []
+	for g: Variant in list:
+		if not (g is Dictionary):
+			continue
+		var gd: Dictionary = g
+		var on := "%s/%s" % [gd.get("thing", ""), gd.get("part", "")]
+		var skin: Dictionary = surfaces[0]
+		for sf: Variant in surfaces:
+			if on.to_lower() == ("%s/%s" % [(sf as Dictionary)["thing"], (sf as Dictionary)["part"]]).to_lower() \
+				or String(gd.get("thing", "")).to_lower() == String((sf as Dictionary)["thing"]).to_lower():
+				skin = sf
+		var made := sanitize(gd, skin["frame"], String(skin.get("outline", "")))
+		if (made["elements"] as Array).is_empty():
+			continue
+		out.append({"thing": skin["thing"], "part": skin["part"],
+			"frame": [(skin["frame"] as Vector2).x, (skin["frame"] as Vector2).y],
+			"outline": skin["outline"], "name": made["name"], "elements": gd.get("elements", [])})
+	if out.is_empty():
+		return {"error": "the design has no element that can be painted"}
+	return {"designs": out}
+
+
+## The acts a painter's painting makes ([method acts_of]) - null for a design no painter laid, which is blocked as any work is.
+static func painted_acts(skin: Variant, table: Variant, beats: int) -> Variant:
+	var got := acts_of(skin, table, beats)
+	if got.is_empty():
+		return null
+	return got if not (got["acts"] as Array).is_empty() else {"error": "the painting has no operation in any beat"}
+
+
+## The acts of [param beat] of [param written] as they are done in an episode of [param beats] beats, each a map ([method Act.to_dict]):
+## what is painted takes what its strokes take ([method act_natural]) by its design [param skin] on [param table], its pictures in
+## [param dir]. [] for no beat.
+static func acts_done(written: Variant, beat: String, beats: int, skin: Variant, table: Variant, dir: String) -> Array:
+	if beat.is_empty() or written == null:
+		return []
+	var raw: Dictionary = (written as Dictionary).duplicate(true) if written is Dictionary else {}
+	var acts := Motions.of_beat(Motions.sanitize_acts(raw, beats), beat)
+	if skin is Dictionary:
+		var folded := folded_coats(raw.get("acts", []), skin)
+		for a in acts:
+			var natural := act_natural(a, skin, table, FileAccess.file_exists(dir.path_join("face_ref.png")), folded)
+			if natural > 0.0:
+				a.natural = natural
+				a.has_natural = true
+				a.length = natural
+	return acts.map(func(a: Act) -> Dictionary: return a.to_dict())
+
+
+## The first surface of [param table] shown bare from its front ([method face_canvas]), to be painted onto: `{"face_bare.png": its picture,
+## "face.json": which surface it is and where it lies in it}`, or `{"error": why}`.
+static func face_bare(table: Variant) -> Dictionary:
+	var surfaces := skins_of(table)
+	if surfaces.is_empty():
+		return {"error": "the table has no surface to paint (no part with `skin`)"}
+	var canvas := face_canvas(surfaces[0])
+	var at: Vector2i = canvas["at"]
+	var size: Vector2i = canvas["size"]
+	return {"face_bare.png": canvas["image"], "face.json": {"on": "%s/%s" % [surfaces[0]["thing"], surfaces[0]["part"]],
+		"at": [at.x, at.y], "size": [size.x, size.y], "px": float(canvas["px"])}}
+
+
+## What a painter is told of that surface: whose it is (`thing`), its width and height, and the table's own paints.
+static func face_told(table: Variant) -> Dictionary:
+	var surfaces := skins_of(table)
+	var skin: Dictionary = surfaces[0] if not surfaces.is_empty() else {}
+	var frame: Vector2 = skin.get("frame", Vector2.ZERO)
+	return {"thing": String(skin.get("thing", "the surface")), "width_mm": roundi(frame.x), "height_mm": roundi(frame.y),
+		"paints": table_paints(table if table is Dictionary else {})}
+
+
+## The picture painted at [param painted_path], kept only if it lies on the surface shown bare in [param dir] ([method face_fit]) - and then cut
+## back to the surface's millimeters as it wears it (`face_ref.png`, [method face_reference]); else `{"error", "again"}`: why, as it is told
+## the painter of the next.
+static func face_landed(dir: String, painted_path: String, table: Variant) -> Dictionary:
+	var painted := Image.load_from_file(painted_path)
+	var bare := Image.load_from_file(dir.path_join("face_bare.png"))
+	var meta: Variant = JSON.parse_string(FileAccess.get_file_as_string(dir.path_join("face.json")))
+	var surfaces := skins_of(table)
+	if painted == null or bare == null or painted.is_empty() or bare.is_empty() or not (meta is Dictionary) or surfaces.is_empty():
+		return {"error": "the face, its canvas or the surface could not be read"}
+	var wrong := face_fit(bare, painted)
+	if not wrong.is_empty():
+		return {"error": "the face did not lie on the surface: " + wrong, "again": wrong}
+	var m: Dictionary = meta
+	var canvas := {"at": Vector2i(int((m["at"] as Array)[0]), int((m["at"] as Array)[1])),
+		"size": Vector2i(int((m["size"] as Array)[0]), int((m["size"] as Array)[1]))}
+	return {"beside": {"face_ref.png": face_reference(painted, bare, canvas, surfaces[0])}}
+
+
+## One layer of it painted at [param painted_path], held to the same: `{}`, or `{"error": why}`.
+static func layer_landed(dir: String, painted_path: String) -> Dictionary:
+	var painted := Image.load_from_file(painted_path)
+	var bare := Image.load_from_file(dir.path_join("face_bare.png"))
+	if painted == null or bare == null or painted.is_empty() or bare.is_empty():
+		return {"error": "the layer or the bare surface could not be read"}
+	var wrong := face_fit(bare, painted)
+	return {"error": "the layer did not lie on the surface: " + wrong} if not wrong.is_empty() else {}
+
+
+# --- a picture laid with real marks -----------------------------------------------------------------
+
+## What the painter host is told, the episode's folder [param dir] (its `face_bare.png` and `face.json`), [param table] and the [param layers] painted ([param
+## pictures]: which one -> its path): the surface, its paints, and each layer with its picture - or `{"error": why}`. [param part]: that layer alone, from
+## 1, over the canvas those before it leave, the rest kept as they stand.
+static func paint_spec(dir: String, table: Variant, layers: Array, pictures: Dictionary, part: int) -> Dictionary:
+	var surfaces := skins_of(table)
+	var meta: Variant = JSON.parse_string(FileAccess.get_file_as_string(dir.path_join("face.json")))
+	if surfaces.is_empty() or not (meta is Dictionary):
+		return {"error": "the table has no surface, or the picture's place on it is lost"}
+	var paints := {}
+	for pd: Dictionary in kit_of(table as Dictionary)["paints"]:
+		if not bool(pd["powder"]) and not bool(pd["finish"]):
+			paints[String(pd["name"])] = "#" + (pd["color"] as Color).to_html(false)
+	var m: Dictionary = meta
+	# (pixels as whole numbers: JSON keeps none, and Python cannot slice by `22.0`)
+	var whole := func(v: Variant) -> Array: return (v as Array).map(func(n: Variant) -> int: return int(n))
+	var out := {"bare_image": ProjectSettings.globalize_path(dir.path_join("face_bare.png")), "at": whole.call(m["at"]), "size": whole.call(m["size"]),
+		"px": float(m.get("px", 3.0)), "bare": String((surfaces[0] as Dictionary).get("color", "#c89e80")), "paints": paints,
+		"layers": layers.map(func(l: Dictionary) -> Dictionary: return {"name": String(l.get("name", "")), "soft": bool(l.get("soft", false))}),
+		"images": range(1, layers.size() + 1).map(func(k: int) -> String: return ProjectSettings.globalize_path(String(pictures[k])))}
+	if part > 0:
+		out["only"] = part - 1
+		out["keep"] = ProjectSettings.globalize_path(dir.path_join("paint"))
+	return out
+
+
+## What the host laid in folder [param ran], kept as the design (`skin.json`): an element each run of one layer's marks with one tool in one paint, in order -
+## its tool the table's nearest ([method tool_like]), its pot its paint's, its beat where it begins in the painting's time ([method beats_for], [param said]
+## how long each of the [param beats] is spoken) - and `plan.host` naming its program and maps, which its folder is put in place for. [param stood], the
+## design as it stood, keeps every layer but [param part] where one was laid alone. `{"error": why}` where it laid nothing.
+static func paint_landed(ran: String, table: Dictionary, layers: Array, beats: int, said: Dictionary, stood: Variant, part: int, painted: String) -> Dictionary:
+	var at := ran.path_join("elements.json")
+	var doc := DataPath.record(JSON.parse_string(FileAccess.get_file_as_string(at)) if FileAccess.file_exists(at) else null)
+	var els: Array = doc.get("elements", [])
+	if els.is_empty():
+		return {"error": "the painter laid nothing"}
+	var kit := kit_of(table)
+	var skin: Dictionary = skins_of(table)[0]
+	var when := beats_for(els, beats, said)
+	var elements: Array = []
+	for ed: Dictionary in els:
+		var tool := tool_like(String(ed["tool"]), kit["tools"])
+		var r := Rect2(float(ed["rect"][0]), float(ed["rect"][1]), float(ed["rect"][2]), float(ed["rect"][3]))
+		elements.append({"id": String(ed["id"]), "stage": String(ed.get("layer_name", "")), "paint": String(ed["color"]), "opacity": 1.0, "finish": "matte",
+			"fill": "M %.1f %.1f L %.1f %.1f L %.1f %.1f L %.1f %.1f Z" % [r.position.x, r.position.y, r.position.x + r.size.x, r.position.y,
+				r.position.x + r.size.x, r.position.y + r.size.y, r.position.x, r.position.y + r.size.y],
+			"plan": {"thing": String(tool.get("thing", "")), "part": String(tool.get("part", "")), "how": String(ed["how"]), "beat": String(when[String(ed["id"])]),
+				"seconds": float(ed["seconds"]), "pot": pot_of(String(ed["paint"]), kit["paints"]), "host": String(ed["id"])}})
+	if part > 0 and stood != null:
+		elements = merged_layer(stood, elements, layers, part - 1)
+	var frame: Vector2 = skin["frame"]
+	return {"folders": {"paint": ran}, "keeps": {"designs": [{"thing": String(skin["thing"]), "part": String(skin["part"]), "frame": [frame.x, frame.y],
+		"outline": String(skin.get("outline", "")), "name": painted.left(60), "elements": elements}]}}
+
+
+# --- designs written a surface at a time, as a toolset asks (data/toolsets/) ------------------------------------------
+
+## How much of an element may lie off its surface before that is said.
+const OFF_MOST := 0.35
+## How little an element may differ from what it is laid over, in any of red, green and blue (0-1), in the same finish, before it
+## is said to be hardly seen (a base nearly the color of the bare mask shows nothing).
+const UNSEEN := 0.08
+
+
+## What surface [param skin] is called: its thing, or "thing/part".
+static func called(skin: Dictionary) -> String:
+	return String(skin["thing"]) + ("/" + String(skin["part"]) if not String(skin["part"]).is_empty() else "")
+
+
+static func skin_names(skins: Array) -> Array:
+	return skins.map(called)
+
+
+## The one of [param skins] that [param on] names (a thing, or "thing/part"), as it is called; the first where nothing is named, "" for none.
+static func skin_named(skins: Array, on: Variant) -> String:
+	var name := String(on).strip_edges().to_lower() if on is String else ""
+	for s: Dictionary in skins:
+		if name.is_empty() or name == String(s["thing"]).to_lower() or name == ("%s/%s" % [s["thing"], s["part"]]).to_lower():
+			return called(s)
+	return ""
+
+
+static func _skin_called(skins: Array, name: String) -> Dictionary:
+	for s: Dictionary in skins:
+		if called(s) == name:
+			return s
+	return {}
+
+
+## Each of [param designs] (a surface's name -> its design as written) on its surface: how many elements it `count`s, its `name`, what lies
+## `off` the surface, and all that is `said` of it.
+static func tried(skins: Array, designs: Dictionary) -> Dictionary:
+	var out := {}
+	for on: String in designs:
+		var skin := _skin_called(skins, on)
+		if skin.is_empty():
+			continue
+		var made := sanitize(designs[on], skin["frame"], String(skin.get("outline", "")))
+		var off := ", ".join(off_surface(skin, made))
+		var count := (made["elements"] as Array).size()
+		out[on] = {"count": count, "name": str(made["name"]), "off": off,
+			"said": Rules.say("table/decorator.replies.said", {"name": str(made["name"]), "on": on, "count": count,
+				"summary": summary(made, skin["frame"]), "notes": Array(made["notes"]).map(func(n: Variant) -> String: return str(n)),
+				"off": off, "unseen": ", ".join(hardly_seen(skin, made))})}
+	return out
+
+
+## The design on [param on] drawn on its surface as far as stage [param upto] ("" all of it); on the first surface, with the picture it
+## copies (the file [param copied], "" for none) beside it.
+static func looked(skins: Array, designs: Dictionary, on: String, upto: String, copied: String) -> Dictionary:
+	var skin := _skin_called(skins, on)
+	var img := look(skin, sanitize(designs.get(on, {}), skin["frame"], String(skin.get("outline", ""))), upto)
+	return {"image": _side_by_side(img, Image.load_from_file(copied)) if not copied.is_empty() and on == called(skins[0]) else img}
+
+
+## The designs as a file holds them ([WorkPaint] reads `skin.json`): each surface's, with where it is and what it is in.
+static func handed(skins: Array, designs: Dictionary) -> Dictionary:
+	var out: Array = []
+	for on: String in designs:
+		var skin := _skin_called(skins, on)
+		var raw: Dictionary = designs[on]
+		out.append({"thing": skin["thing"], "part": skin["part"], "frame": [(skin["frame"] as Vector2).x, (skin["frame"] as Vector2).y],
+			"outline": skin["outline"], "name": raw.get("name", ""), "elements": raw.get("elements", [])})
+	return {"designs": out}
+
+
+## What the face painted first is painted in, most of it first ([method face_palette]), in episode folder [param folder]; [] for none.
+static func colors_in(folder: String) -> Array:
+	var face := folder.path_join("face_ref.png")
+	var ref := Image.load_from_file(face) if FileAccess.file_exists(face) else null
+	return face_palette(ref) if ref != null and not ref.is_empty() else []
+
+
+## The same, each color with its share in a hundred.
+static func palette_told(folder: String) -> Array:
+	return colors_in(folder).map(func(c: Dictionary) -> Dictionary:
+		return {"hex": String(c["hex"]), "percent": maxi(roundi(float(c["share"]) * 100.0), 1)})
+
+
+## The elements of [param made] that hardly show against what they are laid over on surface [param skin] ([constant UNSEEN]):
+## the bare surface (matte), or the last fill laid before them under their middle, in nearly its color and finish.
+## A change of finish (powder over satin) shows.
+static func hardly_seen(skin: Dictionary, made: Dictionary) -> PackedStringArray:
+	var out := PackedStringArray()
+	var bare_s := String(skin.get("color", ""))
+	var bare := Color.html(bare_s) if Color.html_is_valid(bare_s) else Color.WHITE
+	var laid: Array = []          # [its extent, its color, its finish]: the fills laid so far
+	for ed: Dictionary in made["elements"]:
+		var kind := String(ed["kind"])
+		if kind in ["mist", "stones"] or not Color.html_is_valid(String(ed["paint"])):
+			continue
+		var r := bounds(ed, skin["frame"])
+		var under := bare
+		var under_finish := "matte"
+		for k in range(laid.size() - 1, -1, -1):
+			if ((laid[k] as Array)[0] as Rect2).has_point(r.get_center()):
+				under = (laid[k] as Array)[1]
+				under_finish = (laid[k] as Array)[2]
+				break
+		var c := Color.html(String(ed["paint"]))
+		if maxf(absf(c.r - under.r), maxf(absf(c.g - under.g), absf(c.b - under.b))) < UNSEEN and String(ed["finish"]) \
+			== under_finish:
+			out.append(Rules.say("table/decorator.replies.unseen_one", {"id": str(ed["id"]), "paint": str(ed["paint"]), "under": "#" + under.to_html(false)}))
+		if kind == "fill":
+			laid.append([r, c, String(ed["finish"])])
+	return out
+
+
+## The elements of [param made] that lie mostly off surface [param skin] (outside its outline).
+static func off_surface(skin: Dictionary, made: Dictionary) -> PackedStringArray:
+	var out := PackedStringArray()
+	var outline := String(skin.get("outline", ""))
+	if outline.is_empty():
+		return out
+	for ed: Dictionary in made["elements"]:
+		if String(ed["kind"]) == "stones" or String(ed.get("d", "")) == "all":
+			continue
+		# (its whole extent, never cut to the surface's frame: one drawn wholly past it is the most off)
+		var b0 := bounds(ed, skin["frame"]).grow(1.0)
+		var rect := Rect2(b0.position.floor(), (b0.end.ceil() - b0.position.floor()).max(Vector2(1.0, 1.0)))
+		var inside := cover(ed, rect, 1.0, outline, skin["frame"])
+		var all := cover(ed, rect, 1.0, "", skin["frame"])
+		if inside == null or all == null:
+			continue
+		var a := 0.0
+		var b := 0.0
+		for y in all.get_height():
+			for x in all.get_width():
+				b += all.get_pixel(x, y).a
+				a += inside.get_pixel(x, y).a
+		if b > 1.0 and a < b * (1.0 - OFF_MOST):
+			out.append(Rules.say("table/decorator.replies.off_one", {"id": str(ed["id"]), "percent": roundi((1.0 - a / b) * 100.0)}))
+	return out
+
+
+## [param look] with [param painting] to its right, as tall as it ([param look] alone where the painting cannot be read).
+static func _side_by_side(look: Image, painting: Image) -> Image:
+	if painting == null or painting.is_empty():
+		return look
+	var p := painting.duplicate() as Image
+	p.convert(look.get_format())
+	p.resize(maxi(roundi(float(p.get_width()) * float(look.get_height()) / float(p.get_height())), 1), look.get_height(),
+		Image.INTERPOLATE_BILINEAR)
+	var out := Image.create(look.get_width() + p.get_width() + 8, look.get_height(), false, look.get_format())
+	out.fill(Color.BLACK)
+	out.blit_rect(look, Rect2i(Vector2i.ZERO, look.get_size()), Vector2i.ZERO)
+	out.blit_rect(p, Rect2i(Vector2i.ZERO, p.get_size()), Vector2i(look.get_width() + 8, 0))
+	return out

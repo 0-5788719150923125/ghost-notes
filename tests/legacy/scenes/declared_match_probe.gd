@@ -20,6 +20,7 @@ extends "res://tests/probe_case.gd"
 ##     the declaration with every moving value it tells the elements nudged, each `live` value eased 1% slower.
 ## Without GHOST_PROBE_GPU, pixels are skipped (the dummy renderer reads back nothing).
 
+const Elements := preload("res://src/scene/elements.gd")
 const DT := 1.0 / 30.0
 const FRAMES := 45
 const RUN := 78
@@ -57,6 +58,9 @@ func _ready() -> void:
 
 
 func _run() -> void:
+	# a field built on a worker is built where it is drawn, as an export builds it: else the frame looked at is an older one
+	FrameForge._sync_known = true
+	FrameForge._sync = true
 	var args := OS.get_cmdline_user_args()
 	for i in args.size() - 1:
 		match args[i]:
@@ -257,7 +261,7 @@ func _differs(a: GhostScene, d: GhostScene) -> String:
 	var mine: Array = []
 	var elements: Layer.Base = null
 	for l: Layer.Base in d.layers:
-		if l is Layer.Elements:
+		if l is Elements:
 			elements = l
 		else:
 			mine.append(l)

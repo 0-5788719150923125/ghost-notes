@@ -184,7 +184,7 @@ static func archive(dir: String) -> String:
 
 static func continuation(toolset: Object, entries: Array, calls: int) -> String:
 	var draft: Variant = toolset.call("draft") if toolset.has_method("draft") else state_of(toolset)
-	var most := int((toolset.get_script() as Script).get_script_constant_map().get("LOOKS", 0))
+	var most := int(toolset.call("looks_most")) if toolset.has_method("looks_most") else 0
 	var used := int(toolset.call("looks_used")) if toolset.has_method("looks_used") else 0
 	var made := PackedStringArray()
 	for entry: Dictionary in entries.slice(maxi(0, entries.size() - 32)):

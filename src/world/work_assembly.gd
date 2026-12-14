@@ -169,6 +169,34 @@ func _init(w: Work, assembly_spec: Dictionary, middle: Vector2) -> void:
 	at_base = middle
 
 
+## Where the plate [param assembly_spec] is built on has its middle, for an eye at [param cam] (x by z, meters): as written, else where
+## work is best seen ([method TopView.worked_at]).
+static func middle_of(assembly_spec: Dictionary, cam: Transform3D) -> Vector2:
+	var b: Dictionary = assembly_spec.get("base", {})
+	if b.has("at"):
+		return Vector2(float((b["at"] as Array)[0]), float((b["at"] as Array)[1])) * 0.01 + Tables.ORIGIN
+	return TopView.worked_at(cam)
+
+
+## How far the top of the model rises past what an eye at [param cam] sees whole, where its plate stands (meters; 0 or less: all of it is
+## seen), part by part: a tower at the far end of a plate is cut where the same tower at its near end is not.
+static func cut_by(assembly_spec: Dictionary, cam: Transform3D, fov: float) -> float:
+	var m: Dictionary = assembly_spec.get("model", {}) if assembly_spec.get("model") is Dictionary else {}
+	if m.is_empty():
+		return 0.0
+	var at := middle_of(assembly_spec, cam)
+	var yaw := deg_to_rad(float((assembly_spec["base"] as Dictionary).get("turn", 0.0)))
+	var size: Array = m["size"]
+	var most := -INF
+	for q: Dictionary in m["parts"]:
+		var l := Vector3((float(q["x"]) - float(size[0]) * 0.5) * Assembly.STUD, 0.0, (float(q["z"]) - float(size[1]) * 0.5)
+			* Assembly.STUD)
+		var w := Basis(Vector3.UP, yaw) * l
+		var top := float(int(q["l"]) + int((Assembly.KINDS[String(q["kind"])] as Dictionary)["h"])) * Assembly.PLATE
+		most = maxf(most, top - TopView.headroom_at(cam, fov, at + Vector2(w.x, w.z)))
+	return most
+
+
 ## What stands where on the set by its own writing, before anything is built: where nothing else may stand - the plate and each
 ## pile, x and z in meters, the spec's centimeters measured from [param origin].
 static func keep_out(assembly_spec: Dictionary, middle: Vector2, origin: Vector2) -> Array:
@@ -1000,3 +1028,21 @@ func sounds_in(t0: float, t1: float) -> Array:
 		out.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return float(x["strength"]) > float(y["strength"]))
 		out.resize(HITS_AT_ONCE)
 	return out
+
+
+## How far what is built on set [param raw] rises past the top of the picture where its plate stands ([method cut_by]), in whole centimeters and
+## more where it does (above 0), and how much is to spare where it does not; 0 where nothing is.
+static func cut_of(raw: Dictionary, cam: Transform3D, fov: float) -> int:
+	var made: Dictionary = DataPath.record(raw.get("assembly"))
+	if DataPath.record(made.get("model")).is_empty():
+		return 0
+	var cut := cut_by(Assembly.sanitize(made), cam, fov) * 100.0
+	return ceili(cut) if cut > 0.0 else -floori(-cut)
+
+
+## ...in words, "" where nothing is built.
+static func cut_told(raw: Dictionary, cam: Transform3D, fov: float) -> Variant:
+	if DataPath.record(DataPath.record(raw.get("assembly")).get("model")).is_empty():
+		return null
+	var cut := cut_of(raw, cam, fov)
+	return Rules.say(Assembly.WRITTEN + ("model_cut" if cut > 0 else "model_whole"), {"cm": absi(cut)})

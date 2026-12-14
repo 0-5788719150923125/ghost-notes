@@ -159,7 +159,7 @@ static func raw_write(t: Dictionary) -> Dictionary:
 
 
 ## TeX's layout of [param items] now (typeset.py), for an agent waiting on it - the puppeteer's `act`, so it sees its
-## formulas as they will be written and hears what TeX refuses while it can still fix them ([PuppeteerTools]); never
+## formulas as they will be written and hears what TeX refuses while it can still fix them ([method laid_beside]); never
 ## called in a build. [param data] names the series a drawing plots, [param work] is a folder of its own. Awaits the
 ## host: the answer `{items, fonts}`, or `{error}` ("" when TeX is not installed yet and the ink step will lay it out
 ## later).
@@ -194,6 +194,36 @@ static func typeset(items: Array, data: Dictionary, work: String) -> Dictionary:
 	return answer
 
 
+## What the acts [param raw] write by TeX and file [constant FILE] of [param dir] has not heard of yet, laid out into it now ([method typeset], its
+## data [param data], in the work folder [param work]): what could not be, in TeX's own words. Nothing where TeX is not installed yet.
+static func laid_beside(raw: Variant, data: Dictionary, dir: String, work: String) -> Array:
+	var path := dir.path_join(FILE)
+	var was: Variant = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else null
+	var doc: Dictionary = was if was is Dictionary else {}
+	var records: Array = doc.get("items", [])
+	var known := records.map(func(r: Dictionary) -> String: return String(r.get("id", "")))
+	var fresh := {}
+	for it: Dictionary in items_of(raw):
+		if not known.has(String(it["id"])):
+			fresh[String(it["id"])] = it
+	if fresh.is_empty():
+		return []
+	var got := await typeset(fresh.values(), data, work)
+	if got.has("error"):
+		return [] if String(got["error"]).is_empty() else [Rules.say("table/table_preview.untypeset", {"error": String(got["error"])})]
+	var refused: Array = []
+	for r: Variant in got.get("items", []):
+		if r is Dictionary:
+			records.append(r)
+			if not bool((r as Dictionary).get("ok", false)):
+				var of: Dictionary = fresh.get(String((r as Dictionary).get("id", "")), {})
+				refused.append(Rules.say("table/table_preview.unset", {"tex": String(of.get("tex", "")).left(160), "error": String((r as Dictionary).get("error", ""))}))
+	var fonts: Dictionary = got["fonts"] if got.get("fonts") is Dictionary else {}
+	DirAccess.make_dir_recursive_absolute(dir)
+	Files.write_text(path, JSON.stringify({"items": records, "fonts": (doc.get("fonts", {}) as Dictionary).merged(fonts, true)}))
+	return refused
+
+
 ## TeX's record of [param it] in [param doc] (the ink step's answer), `{}` when it has none or TeX refused it.
 static func record_in(doc: Dictionary, it: Dictionary) -> Dictionary:
 	if it.is_empty():
@@ -218,3 +248,19 @@ static func strokes_of(rec: Dictionary, seed: int, outlines: Dictionary = {}) ->
 	var sched := Ink.schedule(made["strokes"], seed)
 	return {"strokes": sched["strokes"], "length": float(sched["length"]), "missing": made["missing"],
 		"seconds": maxf(float(sched["length"]), 1e-3)}
+
+
+## What the typesetter is told: what [param acts] write that TeX lays out, with the series [param ep]'s solve kept.
+static func spec_of(acts: Variant, ep: Episode) -> Dictionary:
+	return {"items": items_of(acts), "width": PAD_WIDTH, "outlines": true, "data": DataPath.record(ep.read_json("data"))}
+
+
+## Its [param answer], kept as it is: what TeX refused is named in the log and left blank on its page, the rest written all the same.
+static func landed(answer: Dictionary) -> Dictionary:
+	var broken := PackedStringArray()
+	for r: Variant in answer.get("items", []):
+		if r is Dictionary and not bool((r as Dictionary).get("ok", false)):
+			broken.append("%s: %s" % [String((r as Dictionary).get("id", "")), String((r as Dictionary).get("error", ""))])
+	if not broken.is_empty():
+		push_warning("ghost: TeX refused %d of what the work writes, left blank: %s" % [broken.size(), "; ".join(broken)])
+	return answer

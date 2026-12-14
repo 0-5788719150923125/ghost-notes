@@ -4,7 +4,7 @@ extends Node
 ## roster scene once at 1920x1080 on the dummy renderer, so only GDScript and the canvas taking its
 ## arrays are in it. A probe, for looking.
 ##
-##   tests/run_boot_probe.sh tests/legacy/scenes/scene_cost_probe.gd 600 [how many scenes]
+##   tests/run_boot_probe.sh tests/legacy/scenes/scene_cost_probe.gd 600 [how many scenes | their names, spires,canopy]
 ##
 ## Processor time, never the wall's: `main` is this thread's cost per frame, split into `update` and the
 ## rest (`_draw`); `all threads` is every thread's, for a scene that uses the worker pool itself. An
@@ -68,6 +68,7 @@ func _run() -> void:
 	FrameForge._sync = true
 	var args := OS.get_cmdline_user_args()
 	var most := int(args[0]) if args.size() > 0 and String(args[0]).is_valid_int() else 9999
+	var named := String(args[0]).split(",") if args.size() > 0 and not String(args[0]).is_valid_int() else PackedStringArray()
 	# an empty canvas item, for what a frame costs with no scene in it
 	var empty := Node2D.new()
 	add_child(empty)
@@ -83,9 +84,13 @@ func _run() -> void:
 	print("cost: an empty frame %.3f ms of this thread" % base_ms)
 	var seen := {}
 	var done := 0
-	for e: Dictionary in SceneRoster.SCENES:
+	# a scene named that the roster does not list is costed after those it does, on `drift`
+	var rows: Array = SceneRoster.SCENES.duplicate()
+	for name in named:
+		rows.append({"path": SceneRoster.path_of(name)})
+	for e: Dictionary in rows:
 		var path := String(e["path"])
-		if seen.has(path):
+		if path.is_empty() or seen.has(path) or not (named.is_empty() or named.has(path.get_file().get_basename())):
 			continue
 		seen[path] = true
 		if done >= most:

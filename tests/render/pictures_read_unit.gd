@@ -49,8 +49,29 @@ func _init() -> void:
 	_ok(ink.get_width() == 24 and ink.get_height() == 32 and ink.get_pixel(12, 16).is_equal_approx(Color.RED)
 		and ink.get_pixel(1, 1).a == 0.0,
 		"a drawing is its ink alone, cropped to it (%d by %d)" % [ink.get_width(), ink.get_height()])
+	_painted_over(dir.path_join("mark_4.png"))
 	shelf.release()
 	_ok(shelf._loading.is_empty(), "nothing is left being read")
 	Files.remove_tree(dir)
 	print("pictures_read_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(0 if _fails == 0 else 1)
+
+
+## A file asked for by its path, painted again under its own name: what was there stays up until the new one lands, and what its owner
+## measures is the new one's (control: asked again with its file unchanged, nothing is read).
+func _painted_over(path: String) -> void:
+	var shelf := PicturesRead.new(Callable())
+	shelf.measure = func(img: Image) -> int: return img.get_width()
+	var first := shelf.latest(path)
+	_ok(first.get_width() == 20 and shelf.measured(path) == 20 and shelf.latest(path, false) == first and not shelf.reading(),
+		"a file is read once while it is as it was, and measured as it is read")
+	var again := Image.create(50, 8, false, Image.FORMAT_RGBA8)
+	again.fill(Color.WHITE)
+	again.save_png(path)
+	shelf._times[path] = 0
+	_ok(shelf.latest(path, false) == first and shelf.reading(), "painted over, the one before stays up while it is read")
+	while not shelf.take():
+		OS.delay_msec(1)
+	_ok(shelf.latest(path, false).get_width() == 50 and shelf.measured(path) == 50 and not shelf.reading(), "then the new one, and its measure")
+	shelf.keep_only("/nowhere")
+	_ok(shelf.textures.is_empty() and shelf.measured(path, -1) == -1, "let go with its folder")

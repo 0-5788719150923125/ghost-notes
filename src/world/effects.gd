@@ -213,6 +213,19 @@ const WRAP := 1.15
 const WRAP_MORE := 0.15
 
 
+## The kinds of burst there are, as they are named.
+static func burst_names() -> String:
+	return ", ".join(PackedStringArray(BURSTS.keys()))
+
+
+## ...in the air [param air] of some places ([member NamedPlaces.air]), each stretch by what it is `about`.
+static func language(air: Dictionary, moments: Dictionary) -> String:
+	var about := {}
+	for r: String in air:
+		about[r] = String((air[r] as Dictionary)["about"])
+	return describe(about, moments)
+
+
 ## The vocabulary, as an agent reads it. [param regions] and [param moments] are the host's names:
 ## where an effect may be, and when a burst may happen - each with a few words about it.
 static func describe(regions: Dictionary, moments: Dictionary) -> String:
@@ -1544,3 +1557,116 @@ static func tick_rays(root: Node3D, t: float, levels: Dictionary) -> void:
 			var mi := n as MeshInstance3D
 			if mi != null and mi.material_override != null:
 				mi.visible = float((mi.material_override as ShaderMaterial).get_shader_parameter("strength")) > 1e-5
+
+
+## The rules file what is said of a set as it is written is in.
+const WRITTEN := "table/as_written."
+
+
+## One block per effect of [param raw] named, [param safe] they as made safe, in the air of [param places]: what it is, where or when - and anything the builder could not use.
+static func told(raw: Array, safe: Array, names: Array, places: String, jumps: bool) -> PackedStringArray:
+	var out := PackedStringArray()
+	for nm: Variant in names:
+		var written := _named(raw, String(nm))
+		if written.is_empty():
+			continue
+		var built := _named(safe, String(nm))
+		var troubles := wrong(written, places, jumps)
+		if built.is_empty():
+			out.append(Rules.say(WRITTEN + "unbuilt_air", {"name": String(nm), "troubles": "; ".join(troubles)}))
+			continue
+		var what := ""
+		match String(built["kind"]):
+			"fog":
+				what = Rules.say(WRITTEN + "fog", {"where": String(built["where"]), "density": "%.2f" % float(built["density"]),
+					"height": roundi(float(built["height"]))})
+			"motes":
+				what = Rules.say(WRITTEN + "motes", {"count": count_of(String(built["look"]), int(built["count"])),
+					"where": String(built["where"]), "size": _mm(float(built["size"])), "lit": bool(built["light"])})
+			"burst":
+				var which: Variant = built.get("which", "every")
+				what = Rules.say(WRITTEN + "burst", {"look": String(built["look"]), "on": String(built["on"]), "listed": which is Array,
+					"times": ", ".join(PackedStringArray((which as Array).map(func(x: Variant) -> String: return str(x))))
+						if which is Array else "",
+					"which": "" if which is Array else String(which), "count": int(built["count"]),
+					"size": _mm(float(built["size"]))})
+			"drift":
+				what = Rules.say(WRITTEN + "drift", {"look": String(built["look"]), "above": String(built["from"]) == "above",
+					"every": roundi(float(built["every"])), "shake": roundi(float(built["shake"])),
+					"size": _mm(float(built["size"])), "settle": roundi(float(built["settle"]) * 100.0),
+					"grip": "%.1f" % float(built["grip"]), "lies": int(built["lying"]) > 0, "lying": int(built["lying"])})
+		out.append("- %s: %s" % [String(nm), what])
+		for tr in troubles:
+			out.append("   - " + tr)
+	return out
+
+
+static func _named(effects: Array, name: String) -> Dictionary:
+	for e: Dictionary in effects:
+		if String(e.get("name", "")) == name:
+			return e
+	return {}
+
+
+## What cannot be used of effect [param e] as written, in the air of [param places] ([param jumps]: a card leaps out there): one line each.
+static func wrong(e: Dictionary, places: String, jumps: bool) -> PackedStringArray:
+	var out := PackedStringArray()
+	var kind := String(e.get("kind", "")).strip_edges().to_lower()
+	if not KINDS.has(kind):
+		out.append(Rules.say(WRITTEN + "air_kind", {"kind": kind, "kinds": ", ".join(PackedStringArray(KINDS.keys()))}))
+		return out
+	if kind == "fog" or kind == "motes":
+		var where := String(e.get("where", "")).strip_edges().to_lower()
+		if not NamedPlaces.of(places).air.has(where):
+			out.append(Rules.say(WRITTEN + "air_where", {"where": where, "places": ", ".join(PackedStringArray(NamedPlaces.of(places).air.keys()))}))
+	if kind == "motes" or kind == "burst":
+		var look := String(e.get("look", "")).strip_edges().to_lower()
+		var looks: Dictionary = MOTES if kind == "motes" else BURSTS
+		if not looks.has(look):
+			out.append(Rules.say(WRITTEN + "air_look", {"look": look, "kind": kind, "looks": ", ".join(PackedStringArray(looks.keys()))}))
+		elif e.has("size") and (e["size"] is float or e["size"] is int):
+			var r: Vector2 = (looks[look] as Dictionary)["sizes"]
+			if float(e["size"]) < r.x or float(e["size"]) > r.y:
+				out.append(Rules.say(WRITTEN + "air_size", {"look": look, "least": _mm(r.x), "most": _mm(r.y)}))
+		if kind == "motes" and looks.has(look) and String((looks[look] as Dictionary)["shape"]) == "speck" \
+			and Props._flag(e.get("light"), false):
+			out.append(Rules.say(WRITTEN + "air_speck", {"look": look}))
+	if kind == "drift":
+		var look := String(e.get("look", "")).strip_edges().to_lower()
+		if not Drifts.LOOKS.has(look):
+			out.append(Rules.say(WRITTEN + "drift_look", {"look": look, "looks": ", ".join(PackedStringArray(Drifts.LOOKS.keys()))}))
+		elif e.has("size") and (e["size"] is float or e["size"] is int):
+			var r: Vector2 = (Drifts.LOOKS[look] as Dictionary)["sizes"]
+			if float(e["size"]) < r.x or float(e["size"]) > r.y:
+				out.append(Rules.say(WRITTEN + "drift_size", {"look": look, "least": _mm(r.x), "most": _mm(r.y)}))
+		var from := String(e.get("from", "above")).strip_edges().to_lower()
+		if not Drifts.FROMS.has(from):
+			out.append(Rules.say(WRITTEN + "drift_from", {"from": from, "froms": ", ".join(PackedStringArray(Drifts.FROMS.keys()))}))
+	if kind == "burst":
+		var on := String(e.get("on", "")).strip_edges().to_lower()
+		if not NamedPlaces.of(places).moments.has(on):
+			out.append(Rules.say(WRITTEN + "air_moment", {"on": on, "moments": ", ".join(PackedStringArray(NamedPlaces.of(places).moments.keys()))}))
+		elif on == "jumper" and not jumps:
+			out.append(Rules.say(WRITTEN + "air_jumper"))
+	return out
+
+
+## The air [param effects] (made safe) in a line, beside a still picture of its set: what is in it, and that a burst is watched; null for none.
+static func line_told(effects: Array) -> Variant:
+	var parts := PackedStringArray()
+	var bursts := 0
+	for d: Dictionary in effects:
+		match String(d["kind"]):
+			"fog":
+				parts.append(Rules.say(WRITTEN + "air_fog", {"name": String(d["name"]), "where": String(d["where"])}))
+			"motes":
+				parts.append("%s (%s, %s)"
+					% [String(d["name"]), count_of(String(d["look"]), int(d["count"])), String(d["where"])])
+			"burst":
+				bursts += 1
+			"drift":
+				parts.append(Rules.say(WRITTEN + "air_drift", {"name": String(d["name"]), "look": String(d["look"]),
+					"every": roundi(float(d["every"])), "lies": int(d["lying"]) > 0, "lying": int(d["lying"])}))
+	if parts.is_empty() and bursts == 0:
+		return null
+	return Rules.say(WRITTEN + "air_line", {"still": ", ".join(parts), "bursts": bursts, "one": bursts == 1})

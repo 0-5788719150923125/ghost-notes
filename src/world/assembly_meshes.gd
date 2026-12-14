@@ -348,3 +348,56 @@ class Build:
 		var m := ArrayMesh.new()
 		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 		return m
+
+
+## The model [param m] ([AssemblyModel]) as far as [param upto] parts (below 0: all of it), standing on its base in the colors it names.
+static func stood(m: Dictionary, upto := -1) -> Node3D:
+	var root := Node3D.new()
+	var colors: Dictionary = m["colors"]
+	var size: Array = m["size"]
+	var base := MeshInstance3D.new()
+	base.mesh = AssemblyMeshes.base_of(int(size[0]), int(size[1]))
+	var bm := StandardMaterial3D.new()
+	bm.albedo_color = Color.html(String(colors.get(String(m["base_color"]), "#888888")))
+	bm.roughness = 0.34
+	base.material_override = bm
+	root.add_child(base)
+	var by := {}
+	var parts: Array = m["parts"]
+	var n: int = parts.size() if upto < 0 else mini(upto, parts.size())
+	for i in n:
+		var q: Dictionary = parts[i]
+		var key := "%s %dx%d" % [String(q["kind"]), int(q["w"]), int(q["d"])]
+		if not by.has(key):
+			by[key] = []
+		(by[key] as Array).append(q)
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://shaders/plastic.gdshader")
+	for key: Variant in by:
+		var list: Array = by[key]
+		var first: Dictionary = list[0]
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.use_custom_data = true
+		mm.mesh = AssemblyMeshes.mesh_of(String(first["kind"]), int(first["w"]), int(first["d"]))
+		mm.instance_count = list.size()
+		for i in list.size():
+			var q: Dictionary = list[i]
+			mm.set_instance_transform(i,
+				Assembly.xf_on(size, int(q["x"]), int(q["z"]), int(q["l"]), int(q["w"]), int(q["d"]), int(q["turn"])))
+			mm.set_instance_color(i, Color.html(String(colors.get(String(q["color"]), "#888888"))).srgb_to_linear())
+			mm.set_instance_custom_data(i, Color(0.3, 0.0, 0.0, 0.0))
+		var node := MultiMeshInstance3D.new()
+		node.multimesh = mm
+		node.material_override = mat
+		root.add_child(node)
+	return root
+
+
+## Pictures of model [param m] as far as [param upto] parts, from round it ([method PropStudio.round_it]): `{image}` or `{error}`.
+static func views(m: Dictionary, upto := -1) -> Dictionary:
+	var size: Array = m["size"]
+	var top := float(m["top"]) * Assembly.PLATE
+	var reach := Vector2(float(size[0]), float(size[1])).length() * Assembly.STUD * 0.5
+	return await PropStudio.round_it(stood(m, upto), Vector3(0.0, top * 0.38, 0.0), maxf(reach, top * 0.7) + 0.01)

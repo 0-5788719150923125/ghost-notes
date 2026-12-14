@@ -23,8 +23,9 @@ const NOTE_PANEL := "res://src/app/note_panel.gd"
 const READING_PANEL := "res://src/reading/reading_panel.gd"
 const NOTE_UPLOAD := "res://src/reading/note_upload.gd"
 const MASK_EDITOR := "res://src/masking/mask_editor.gd"
-const TABLE_EPISODE := "res://src/legacy/bespoke/table_episode.gd"
+const EPISODE := "res://src/note/episode.gd"
 const NOTE_AGENTS := "res://src/agent/note_agents.gd"
+const THING_LIBRARY := "res://src/world/thing_library.gd"
 const CARTOON_TOOL := "res://src/cartoon/cartoon_tool.gd"
 const POSE_TOOL := "res://src/world/pose_tool.gd"
 const NOTE_SKETCHES := "res://src/format/sketches.gd"
@@ -49,6 +50,7 @@ var _status_t := 0.0     # throttle for writing render progress (export mode)
 # bypasses the governor. Its pixel size is the Graphics menu's Resolution row (_sync_stage_size): the
 # frame in canvas units unless chosen, 1920 x 1080 at any window.
 var _stage: SubViewport = null
+var _shaders_ahead: ShadersAhead = null   # what a show is drawn with, made ready as it is built (null in a render)
 var _stage_view: TextureRect = null
 ## The stage is shown once the show put up on it has been advanced a frame ([method Director.has_advanced]).
 var _stage_due := false
@@ -204,7 +206,7 @@ func _ready() -> void:
 	#`--episode-check <dir>`: print what is wrong with an episode as it stands, then exit; non-zero when
 	#anything is.
 	if args.has("--episode-check"):
-		var said: PackedStringArray = (_script(TABLE_EPISODE).call("at_dir", _arg_value(args, "--episode-check")) as Object) \
+		var said: PackedStringArray = (_script(EPISODE).call("at_dir", _arg_value(args, "--episode-check")) as Object) \
 			.call(&"problems")
 		for p in said:
 			print("ghost: episode - " + p)
@@ -227,6 +229,10 @@ func _ready() -> void:
 	if Boot.handheld():
 		add_child(preload("res://src/app/phone_shell.gd").new())
 		return
+	#Before anything loads a show's shaders; a render waits for its frames anyway.
+	if Engine.get_write_movie_path().is_empty():
+		_shaders_ahead = ShadersAhead.new()
+		add_child(_shaders_ahead)
 	#Mask mode is a standalone authoring tool (see mask_editor.gd) tied to one clip, not the audio-reactive
 	#show: it does not touch the Director (a live editor conducts only the transport) and is checked
 	#before everything else.
@@ -347,24 +353,51 @@ func _hand_exporter(hooks: Dictionary) -> void:
 
 
 func _show_list() -> void:
-	var list := _made(NOTES_LIST, {"open_note": open_note})
+	var list := _made(NOTES_LIST, {"open_note": open_note, "scripts_of": _scripts_of})
 	_list = list
 	_note = ""
 	add_child(list)
-	NoteCards.warm([NOTE_PANEL, READING_PANEL])
+	#What a note opened later is made of, compiled behind the list: its panel and cards, then every format's parts.
+	var ahead := _panel_scripts()
+	ahead.append_array(FormatPart.scripts())
+	ScriptsAhead.ask(ahead)
+	# ...and the props kept, which every card that offers them asks for: read and held
+	Workers.release(WorkerThreadPool.add_task(func() -> void:
+		((load(THING_LIBRARY) as GDScript).get(&"shelf") as Library).entries(), false, "the props kept"))
+	if _shaders_ahead != null:
+		_shaders_ahead.resting = true
 	if _chrome != null and is_instance_valid(_chrome):
 		_chrome.set_home(Callable())
 		_chrome.set_note("")
 
 
-## Moves the episodes' folder from `user://cards/` to [constant TableEpisode.ROOT] once (a rename in
+## What any note's panel is made of, by path: the workspaces, every card and what a card holds by name.
+func _panel_scripts() -> Array[String]:
+	var out: Array[String] = [NOTE_PANEL, READING_PANEL]
+	out.append_array(NoteCards.scripts())
+	out.append_array(Facets.PANELS.values())
+	return out
+
+
+## The scripts opening the note at [param path] needs: its panel's, and the parts of the format it is shown in.
+func _scripts_of(path: String) -> Array[String]:
+	var out := _panel_scripts()
+	var shown: Variant = NoteStore.blocks_of(path).get("format")
+	var definition: Variant = Format.REGISTRY.get(String((shown as Dictionary).get("use", ""))) if shown is Dictionary else null
+	if definition is Dictionary:
+		for entry: Dictionary in (definition as Dictionary).get("parts", []):
+			out.append_array(FormatPart.scripts_of(String(entry.get("part", ""))))
+	return out
+
+
+## Moves the episodes' folder from `user://cards/` to [constant Episode.ROOT] once (a rename in
 ## place, nothing copied). Never in a process that may not write the author's things, and never over a
 ## folder already there. Remove once it has run.
 func _adopt_old_episodes() -> void:
 	var old := ProjectSettings.globalize_path("user://cards")
 	if Settings.is_read_only() or not DirAccess.dir_exists_absolute(old):
 		return
-	var episodes := _script(TABLE_EPISODE)
+	var episodes := _script(EPISODE)
 	var now := ProjectSettings.globalize_path(String(episodes.get(&"ROOT")))
 	if String(episodes.get(&"root")) != String(episodes.get(&"ROOT")) or DirAccess.dir_exists_absolute(now):
 		return
@@ -458,6 +491,8 @@ func open_note(path: String) -> void:
 	var blocks := NoteStore.blocks_of(path)
 	var ws := Components.workspace_of(Components.attached_of(blocks))
 	_note = path
+	if _shaders_ahead != null:
+		_shaders_ahead.resting = false
 	Director.reset_show()
 	#who does each role is the note's own, never the last note's (named by path: the notes list compiles none of it)
 	var agents: GDScript = load(NOTE_AGENTS)
@@ -780,6 +815,8 @@ func _stage_host() -> Node:
 		var look := StageLook.new()
 		look.name = "StageLook"
 		add_child(look)
+	if _shaders_ahead != null:
+		_shaders_ahead.stage = _stage
 	#How finely it is drawn (see graphics.gd), the live viewer's choice or an export's - set before a
 	#format is mounted, since a light takes its shadow's width from the filter's quality
 	Graphics.bind_stage(_stage, _sync_stage_size)

@@ -210,3 +210,79 @@ static func characters() -> Array:
 		out.append({"name": String((got as Dictionary).get("name", d)) if got is Dictionary else String(d), "folder": f,
 			"about": got if got is Dictionary else {}, "poses": poses})
 	return out
+
+
+# --- what an episode draws, kept and drawn again ---------------------------------------------------
+
+## The digest of the picture at [param path] ([method sha]), held until it changes; "" for none.
+static func digest_of(path: Variant) -> String:
+	return String(Files.held(path as String, sha)) if path is String and not (path as String).is_empty() else ""
+
+
+## Where [param entry] (a `set`, a `model` or a `thing`, as [param kind] says) was drawn before: the library's, else the latest of [param
+## earlier] episodes' whose list [param list] has one of that name and those looks ([method same_looks]) - a model only where it was painted from
+## the very sheet there is of it now ([param sheet], its digest; [constant SHEET_SIDE]). `{file, painted, by}`, null for none.
+static func drawn_before(kind: String, list: String, entry: Dictionary, earlier: Array, sheet := "") -> Variant:
+	var name := String(entry.get("name", ""))
+	var looks := String(entry.get("looks", ""))
+	var found := find(kind, name, looks)
+	for ep: Episode in earlier if found.is_empty() else []:
+		var those: Array = DataPath.record(ep.fact("played")).get(list, [])
+		for i in those.size():
+			var e: Dictionary = those[i]
+			var step := "image:%s:%d" % [kind, i + 1]
+			if found.is_empty() and String(e.get("name", "")).to_lower() == name.to_lower() and same_looks(String(e.get("looks", "")), looks) and ep.has(step):
+				found = {"file": ep.file_of(step), "painted": ep.painted_of(step), "by": "earlier night"}
+	if found.is_empty() or kind == "model" and _side_of(String(found["painted"])) != sheet:
+		return null
+	return found
+
+
+## Where the pose [param entry] names ({who, pose}) was drawn before, from the very model whose digest is [param model]: the library's, else the
+## latest of [param earlier] episodes'. `{file, painted, by}`, null for none.
+static func pose_before(entry: Dictionary, model: String, earlier: Array) -> Variant:
+	var name := String(entry.get("who", ""))
+	var pose := String(entry.get("pose", ""))
+	if model.is_empty():
+		return null
+	var found := find_pose(name, pose, model)
+	if not found.is_empty():
+		return found
+	for ep: Episode in earlier:
+		var poses: Array = DataPath.record(ep.fact("played")).get("poses", [])
+		for i in poses.size():
+			var q: Dictionary = poses[i]
+			var step := "image:pose:%d" % (i + 1)
+			if String(q.get("who", "")).to_lower() == name.to_lower() and String(q.get("pose", "")) == pose and ep.has(step) \
+					and ep.digest("image:model:%d" % int(ep.says("pose_model", i + 1))) == model:
+				return {"file": ep.file_of(step), "painted": ep.painted_of(step), "by": "earlier night"}
+	return null
+
+
+## Beside a character's model as painted: the digest of the sheet its author painted of it, where it was painted from one.
+const SHEET_SIDE := ".sheet"
+
+
+static func _side_of(painted: String) -> String:
+	var side := painted + SHEET_SIDE
+	return FileAccess.get_file_as_string(side).strip_edges() if not painted.is_empty() and FileAccess.file_exists(side) else ""
+
+
+## Set [param entry] drawn at [param file], kept so a later episode draws it the same. "" kept, or nothing is kept here; else why not.
+static func keep_night_set(entry: Dictionary, file: String) -> String:
+	return keep_set(String(entry.get("name", "")), String(entry.get("looks", "")), file) if Library.writable() else ""
+
+
+## Character (or [param thing]) [param entry], drawn at [param file] from [param painted], kept with every one of [param poses] ({who, pose}) drawn
+## of it so far ([param pose_files]: which one -> its path). "" kept, or nothing to keep; else why not.
+static func keep_drawn(entry: Variant, file: String, painted: String, poses: Variant, pose_files: Dictionary, thing: bool) -> String:
+	if not Library.writable() or not (entry is Dictionary) or not FileAccess.file_exists(file):
+		return ""
+	var of: Dictionary = entry
+	var name := String(of.get("name", ""))
+	var drawn := {}
+	for i in (poses as Array).size() if poses is Array else 0:
+		var q: Dictionary = poses[i]
+		if String(q.get("who", "")).to_lower() == name.to_lower() and FileAccess.file_exists(String(pose_files.get(i + 1, ""))):
+			drawn[String(q.get("pose", ""))] = pose_files[i + 1]
+	return keep_character(name, String(of.get("looks", "")), float(of.get("height", 170.0)), file, painted, drawn, thing)

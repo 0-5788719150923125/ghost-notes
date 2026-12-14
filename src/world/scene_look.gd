@@ -14,9 +14,12 @@ class_name SceneLook
 ## generator was handed ([method SetPart.build_of]), never the playing set's own nodes; what the show lays in a clear stretch
 ## (a book another part builds) is drawn as a plain slab.
 ##
-## Every word of the report and the pictures' captions is rules/table/scene.md's. The studio's own look, with its cameras and
-## microphone, is [SetScene]. Test: tests/world/scene_look_unit.gd (the measures); tests/format/book_look_probe.gd `--scene` saves
-## the pictures.
+## A SET WITH CAMERAS OF ITS OWN (its definition's `scene`, [method recorded]) is looked at through those, and told where its things
+## fall through each, what stands on a point of what, and the faces of what it stands in ([method _told_of]).
+##
+## Every word of the report and the pictures' captions is rules/table/scene.md's, or the file a set's `scene` names. Test:
+## tests/world/scene_look_unit.gd (the measures), tests/studio/studio_script_check.gd (a set with cameras);
+## tests/format/book_look_probe.gd `--scene` saves the pictures.
 
 const RULES := "table/scene"
 ## How big a view is (px), the lens and pitch of the view from the viewer's side (degrees), how far back it stands (the share of
@@ -48,15 +51,37 @@ static func look(key: String, makes: Dictionary, places: Dictionary, inputs: Dic
 		"a set built", {})
 	if built.is_empty():
 		return {"report": "", "views": []}
+	var m := of_built(key, built, makes, places, role, eyes)
+	var pics: Array = await _views(built, m, role, dir) if PropStudio.can_see() else []
+	var root: Node = built.get("root")
+	if root != null and is_instance_valid(root):
+		if root.is_inside_tree():
+			root.queue_free()
+		else:
+			root.free()
+	return {"report": report(m), "views": pics}
+
+
+## Whether format [param key]'s set has cameras of its own to be looked at through.
+static func recorded(key: String) -> bool:
+	return not String(Format.part_settings(key, "set").get("scene", "")).is_empty()
+
+
+## What [method of_built] measured, in words.
+static func report(m: Dictionary) -> String:
+	return Rules.say(String(m["words"]) + ".report", m)
+
+
+## The stood set [param built] ([method SetPart.build_of]) measured ([method measured]), and with cameras of its own what they see of it.
+static func of_built(key: String, built: Dictionary, makes: Dictionary, places: Dictionary, role: String, eyes: Array = []) -> Dictionary:
 	var boxes := {}
 	for k: Variant in (built.get("rigs", {}) as Dictionary):
 		boxes[String(k)] = SetPlaces.box_of(((built["rigs"] as Dictionary)[k] as PropRig).node)
 	var m := measured(key, boxes, built.get("ground", []), makes, places, role, eyes)
-	var pics: Array = await _views(built, m, role, dir) if PropStudio.can_see() else []
-	var root: Node = built.get("root")
-	if root != null and is_instance_valid(root):
-		root.queue_free() if root.is_inside_tree() else root.free()
-	return {"report": Rules.say(RULES + ".report", m), "views": pics}
+	m["words"] = String(Format.part_settings(key, "set").get("scene", "")) if recorded(key) else RULES
+	if recorded(key):
+		_told_of(key, built, m)
+	return m
 
 
 ## The things of format [param key]'s set, each by its name the box it stands in ([param boxes]: `{name: AABB}`), on the surfaces
@@ -88,21 +113,27 @@ static func measured(key: String, boxes: Dictionary, ground: Array, makes: Dicti
 				clear.append({"x0": _n(c.position.x), "x1": _n(c.end.x), "z0": _n(c.position.y), "z1": _n(c.end.y)})
 		var o: Rect2 = rule["over"]
 		over.append({"x0": _n(o.position.x), "x1": _n(o.end.x), "z0": _n(o.position.y), "z1": _n(o.end.y), "rect": o})
+	var rows := {}
+	for th: Dictionary in SetPlaces.each_thing(spec.get("things", [])):
+		rows[String(th.get("key", ""))] = th
 	var things: Array = []
 	var n := 0
 	for k: Variant in boxes:
 		n += 1
 		var name := String(k)
 		var b: AABB = boxes[k]
-		var r := PropMakes.role_of_key(name)
+		var row: Dictionary = rows.get(name, {})
+		var r := String(row.get("role", PropMakes.role_of_key(name)))
+		var placed_as := String(row.get("placed_as", name))
 		var make: Dictionary = makes.get(name, makes.get(r, {})) if makes.get(name, makes.get(r, {})) is Dictionary else {}
-		var moved: Dictionary = places.get(name, {}) if places.get(name) is Dictionary else {}
+		var moved: Dictionary = places.get(placed_as, {}) if places.get(placed_as) is Dictionary else {}
 		things.append({"n": n, "name": name,
 			"what": String(make.get("kept", (PropMakes.ROLES.get(r, {}) as Dictionary).get("label", name.replace("_", " ")))),
 			"asked": String(make.get("asked", "")), "has_asked": not String(make.get("asked", "")).is_empty(),
 			"middle": _v(b.get_center()), "size": _v(b.size), "x0": _n(b.position.x), "x1": _n(b.end.x), "z0": _n(b.position.z),
 			"z1": _n(b.end.z), "foot": _n(b.position.y), "top": _n(b.end.y), "moved": JSON.stringify(moved),
-			"has_moved": not moved.is_empty(), "placed": named.has(name), "focus": name == role, "at": b})
+			"has_moved": not moved.is_empty(), "placed": named.has(placed_as), "focus": placed_as == role, "at": b,
+			"called": name.replace("_", " "), "copy": r != name, "under": _v(Vector3(b.get_center().x, b.position.y, b.get_center().z))})
 	var into: Array = []
 	var near: Array = []
 	for i in things.size():
@@ -113,7 +144,9 @@ static func measured(key: String, boxes: Dictionary, ground: Array, makes: Dicti
 			if g < -TOUCH:
 				into.append({"a": String(a["name"]), "b": String(b["name"]), "by": _c(-g)})
 			if (bool(a["focus"]) or bool(b["focus"])) and g < NEAR:
-				near.append({"other": String(b["name"] if bool(a["focus"]) else a["name"]), "into": g < -TOUCH,
+				var one: Dictionary = a if bool(a["focus"]) else b
+				var other: Dictionary = b if bool(a["focus"]) else a
+				near.append({"other": String(other["name"]), "named": String(other["called"]), "one": String(one["called"]), "into": g < -TOUCH,
 					"touching": absf(g) <= TOUCH,
 					"apart": g > TOUCH, "by": _c(absf(g))})
 	var off: Array = []
@@ -145,6 +178,78 @@ static func measured(key: String, boxes: Dictionary, ground: Array, makes: Dicti
 			"has_near": not near.is_empty(),
 		"focus": role, "has_focus": things.any(func(t: Dictionary) -> bool: return bool(t["focus"])),
 		"asked_focus": not role.is_empty(), "clear_rects": clear_rects, "surfaces": surfaces}
+
+
+## What the cameras of the stood set [param built] see of what [param m] measured, as its words' names: where each stands, each thing's
+## `through`, the `faces` of what the set stands in, and the `relations` of the one asked about; `cameras` the cameras themselves.
+static func _told_of(key: String, built: Dictionary, m: Dictionary) -> void:
+	var words := String(m["words"])
+	var rigs: Dictionary = built.get("rigs", {})
+	var geo: Dictionary = built.get("geo", {})
+	var eye := Transform3D(Basis.looking_at(WorldPart.look_of(key) - WorldPart.eye_of(key), Vector3.UP), WorldPart.eye_of(key))
+	var cameras: Array = [{"name": "eye", "xf": eye, "fov": WorldPart.fov_of(key), "aspect": 16.0 / 9.0}]
+	var lens := ScreenPart.sees(key, rigs)
+	if not lens.is_empty():
+		cameras.append(lens.merged({"name": "lens"}))
+		m.merge({"lens": _v((lens["xf"] as Transform3D).origin), "lens_fov": roundi(float(lens["fov"])),
+			"toward": _v((lens["xf"] as Transform3D).origin - (lens["xf"] as Transform3D).basis.z)})
+	for t: Dictionary in m["things"]:
+		var through := ""
+		for c: Dictionary in cameras:
+			var f := framed(t["at"], c["xf"], float(c["fov"]), float(c["aspect"]))
+			var seen := bool(f["seen"])
+			var said := {String(c["name"]): true, "out": not seen, "off": String(f["off"]), "dist": _n(float(f["dist"]))}
+			if seen:
+				said.merge({"x0": "%.2f" % f["lo"].x, "x1": "%.2f" % f["hi"].x, "y0": "%.2f" % f["lo"].y, "y1": "%.2f" % f["hi"].y,
+					"has_cut": not (f["cut"] as PackedStringArray).is_empty(), "cut": " and ".join(f["cut"]), "tall": roundi(float(f["tall"]) * 100.0)})
+			through += Rules.say(words + ".seen", said).strip_edges()
+		t["through"] = through
+	var faces := PackedStringArray()
+	for g: Variant in built.get("grounds", {}):
+		var rig: PropRig = rigs.get(g)
+		if rig == null or rig.face_names().is_empty():
+			continue
+		var list: Array = []
+		for n: Variant in rig.face_names():
+			var xf := rig.node.transform * rig.face_xf(String(n))
+			var size := rig.face_size(String(n))
+			var out := xf.basis.z.normalized()
+			list.append({"name": String(n).replace("_", " "), "middle": _v(xf.origin), "w": _n(size.x), "h": _n(size.y),
+				"facing": "[%.1f, %.1f, %.1f]" % [out.x, out.y, out.z]})
+		faces.append(Rules.say(words + ".faces", {"of": String(g).replace("_", " ").to_upper(), "faces": list}).strip_edges())
+	var relations: Array = []
+	for t: Dictionary in SetPlaces.each_thing(Format.part_settings(key, "set").get("things", [])):
+		var said := _rests(words, t, rigs) if t.get("at") is Dictionary else ""
+		if not said.is_empty() and String(m["focus"]) in [String(t["key"]), String((t["at"] as Dictionary)["of"])]:
+			relations.append(said)
+	var look := WorldPart.look_of(key)
+	m.merge({"cameras": cameras, "has_lens": not lens.is_empty(), "eye": _v(eye.origin), "look": _v(look), "fov": roundi(WorldPart.fov_of(key)),
+		"wide": roundi(rad_to_deg(2.0 * atan(tan(deg_to_rad(WorldPart.fov_of(key)) * 0.5) * 16.0 / 9.0))),
+		"ear": _v((geo["listener"] as Transform3D).origin) if geo.get("listener") is Transform3D else "", "shelf": _n(SetPart.shelf_of(key)),
+		"aside": _n(HeadPlan.SIDEWAYS), "nearest": _n(HeadPlan.NEAREST), "highest": _n(HeadPlan.HIGHEST), "faces": "\n\n".join(faces),
+		"has_faces": not faces.is_empty(), "relations": relations, "focus": String(m["focus"]).replace("_", " "),
+		"focus_loud": String(m["focus"]).replace("_", " ").to_upper()}, true)
+
+
+## How thing [param t] of a set, standing on another's point, stands to it in [param rigs], said; "" where either is not there.
+static func _rests(words: String, t: Dictionary, rigs: Dictionary) -> String:
+	var on := String((t["at"] as Dictionary)["of"])
+	var mine: PropRig = rigs.get(String(t["key"]))
+	var its: PropRig = rigs.get(on)
+	var by: Variant = mine.point_in_thing(String(t.get("by", ""))) if mine != null and its != null else null
+	if not (by is Vector3):
+		return ""
+	var point := String((t["at"] as Dictionary).get("point", ""))
+	var head: Vector3 = mine.node.transform * (by as Vector3)
+	var box := SetPlaces.box_of(its.node)
+	var under := Vector3(box.get_center().x, box.position.y, box.get_center().z)
+	var at: Variant = its.point_in_thing(point) if point != "foot" else null
+	if at is Vector3:
+		under = its.node.transform * (at as Vector3)
+	var up := under.y - head.y
+	return Rules.say(words + ".rests", {"one": on.replace("_", " "), "other": String(t["key"]).replace("_", " "), "point": point,
+		"by": String(t["by"]).replace("_", " "), "top": String(t["by"]) == "top", "above": up > TOUCH * 0.01, "below": up < -TOUCH * 0.01,
+		"on": absf(up) <= TOUCH * 0.01, "cm": _n(absf(up)), "across": _n(Vector2(under.x - head.x, under.z - head.z).length())}).strip_edges()
 
 
 ## How far apart boxes [param a] and [param b] are (cm): above 0 the gap between them, below 0 how far they pass into each other.
@@ -294,7 +399,9 @@ static func _views(built: Dictionary, m: Dictionary, role: String, dir: String) 
 	vp.add_child(world)
 	world.add_child(built["root"])
 	SetFlames.still(built)
-	StudioLook.light(world)
+	var cameras: Array = m.get("cameras", [])
+	if cameras.is_empty():
+		StudioLook.light(world)
 	var cam := Camera3D.new()
 	cam.environment = StudioLook.environment()
 	cam.near = 0.01
@@ -344,11 +451,12 @@ static func _views(built: Dictionary, m: Dictionary, role: String, dir: String) 
 	var aspect := float(VIEW.x) / float(VIEW.y)
 	var reach := all.size.length() * 0.5
 	var front := Basis.from_euler(Vector3(-deg_to_rad(FRONT_PITCH), 0.0, 0.0))
-	var shots: Array = [
-		["above", Transform3D(Basis.looking_at(Vector3.DOWN, Vector3.FORWARD), Vector3(mid.x, all.end.y + 2.0, mid.z)), 0.0,
-			maxf(all.size.z, all.size.x / aspect), true],
-		["front", Transform3D(front, mid + front.z * (reach * FRONT_FIT / tan(deg_to_rad(FRONT_FOV) * 0.5))), FRONT_FOV, 0.0,
-			true]]
+	var shots: Array = cameras.map(func(c: Dictionary) -> Array: return [String(c["name"]), c["xf"], float(c["fov"]), 0.0, false, c])
+	if cameras.is_empty():
+		shots = [["above", Transform3D(Basis.looking_at(Vector3.DOWN, Vector3.FORWARD), Vector3(mid.x, all.end.y + 2.0, mid.z)), 0.0,
+				maxf(all.size.z, all.size.x / aspect), true],
+			["front", Transform3D(front, mid + front.z * (reach * FRONT_FIT / tan(deg_to_rad(FRONT_FOV) * 0.5))), FRONT_FOV, 0.0,
+				true]]
 	for t: Dictionary in things:
 		if not bool(t["focus"]):
 			continue
@@ -377,7 +485,7 @@ static func _views(built: Dictionary, m: Dictionary, role: String, dir: String) 
 		else:
 			cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 			cam.size = float(s[3])
-		caption.text = Rules.say("%s.shot.%s" % [RULES, String(s[0])], {"focus": role.replace("_", " "),
+		caption.text = Rules.say("%s.shot.%s" % [m["words"], String(s[0])], {"focus": role.replace("_", " "),
 			"moment": String(eye.get("moment", "")), "now": String(eye.get("name", "")) == "now",
 				"has_eyes": not eyes.is_empty()})
 		for i in marks.size():
@@ -387,7 +495,7 @@ static func _views(built: Dictionary, m: Dictionary, role: String, dir: String) 
 			l.position = cam.unproject_position(top) - Vector2(6.0, 10.0)
 		var img: Image = await PropStudio.render(vp, PropStudio.FRAMES)
 		if img != null:
-			var path := dir.path_join("scene_%s.png" % (String(s[0]) if eye.is_empty() else "camera_%d" % (int(s[6]) + 1)))
+			var path := dir.path_join("scene_%s.png" % (String(s[0]) if (s as Array).size() < 7 else "camera_%d" % (int(s[6]) + 1)))
 			Files.save_image(img, path)
 			out.append(path)
 	vp.queue_free()

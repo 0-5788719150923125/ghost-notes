@@ -179,3 +179,157 @@ static func _take(into: Dictionary, from: Dictionary, key: String, of: Array) ->
 	var v := _said(from, key).to_lower()
 	if of.has(v):
 		into[key] = v
+
+
+# --- pages staged again -----------------------------------------------------------------------------------------
+
+## The pages of [param kept] (`{pages: {number: {was, page, why}}}`, as [method staged] leaves them) that [param book] still has as they were.
+static func taken_up(book: Dictionary, kept: Variant) -> Dictionary:
+	var list: Array = book.get("pages", [])
+	var out := {}
+	var was := DataPath.record(DataPath.record(kept).get("pages"))
+	for k: Variant in was:
+		var n := String(k).to_int()
+		if n >= 1 and n <= list.size() and was[k] is Dictionary and (was[k] as Dictionary).get("was") == list[n - 1]:
+			out[str(n)] = was[k]
+	return {"pages": out}
+
+
+## Page [param n] (1 up) of [param book] staged again by [param args] (its `set`, `angle`, `where`, `cast`, `fx`, `close` and `shot`, those given, and `why`)
+## over what [param draft] has of it: `{draft}`, or `{refused, ...}` with what it names that nothing has drawn. As it was again, it is no restaging.
+static func staged(draft: Dictionary, book: Dictionary, n: int, args: Dictionary) -> Dictionary:
+	var held: Dictionary = DataPath.record(draft.get("pages"))
+	var was: Dictionary = (book["pages"] as Array)[n - 1]
+	var p := (DataPath.record(held.get(str(n))).get("page", was) as Dictionary).duplicate(true)
+	if args.has("set"):
+		var s: Variant = Pipeline.row_for(book.get("sets", []), ["name"], args["set"])
+		if s == null or str(args["set"]).strip_edges().is_empty():
+			return {"refused": "no_set", "name": String(args["set"]), "sets": _all_of(book.get("sets", []))}
+		p["set"] = String(s["name"])
+	if args.has("angle"):
+		var angle := String(args["angle"]).strip_edges().to_lower()
+		if not CutoutWords.ANGLES.has(angle):
+			return {"refused": "no_angle", "name": angle, "angles": ", ".join(CutoutWords.ANGLES.keys())}
+		p["angle"] = angle
+		if angle == WIDE:
+			p.erase("angle")
+	if args.has("where"):
+		var part := String(args["where"]).strip_edges().to_lower()
+		if not part.is_empty() and not part in WHERE:
+			return {"refused": "no_where", "where": ", ".join(WHERE)}
+		p["where"] = part
+		if part.is_empty():
+			p.erase("where")
+	if args.has("cast"):
+		var cast := _cast_again(book, args["cast"])
+		if cast.has("refused"):
+			return cast
+		p["cast"] = cast["cast"]
+	if args.has("fx"):
+		p["fx"] = Registry.keys_in(CutoutWords.EFFECTS, args["fx"])
+	var close := String(args.get("close", p.get("close", ""))).strip_edges()
+	var on := ""
+	for m: Dictionary in p.get("cast", []):
+		if not close.is_empty() and name_of(m).to_lower() == close.to_lower():
+			on = name_of(m)
+	if on.is_empty() and args.has("close") and not close.is_empty():
+		return {"refused": "close_out", "name": close}
+	if on.is_empty() or args.has("close"):
+		p.erase("close")
+		p.erase("shot")
+	if args.has("close") and not on.is_empty():
+		p["close"] = on
+	if args.has("shot") and p.has("close"):
+		p["shot"] = String(args["shot"]).strip_edges().to_lower()
+		if not CutoutWords.SHOTS.has(p["shot"]):
+			p.erase("shot")
+	var now := held.duplicate()
+	now[str(n)] = {"was": was, "page": p, "why": String(args["why"]).strip_edges()}
+	if p == was:
+		now.erase(str(n))
+	return {"draft": draft.merged({"pages": now}, true)}
+
+
+# The cast [param raw] of a page of [param book] made safe: `{cast}`, or `{refused, ...}` where someone in it was never drawn, is in it twice, or the page is a
+# crowd. Each is in a pose it is drawn in: one its kit holds ([method PoseMaker.kit_poses]), or one a page stands it in.
+static func _cast_again(book: Dictionary, raw: Variant) -> Dictionary:
+	var list: Array = raw if raw is Array else []
+	var most := int(CutoutWords.PAGES["cast"])
+	if list.size() > most:
+		return {"refused": "crowd", "most": most}
+	var out: Array = []
+	for c: Variant in list:
+		var d: Dictionary = DataPath.record(c)
+		var thing := not String(d.get("thing", "")).strip_edges().is_empty()
+		var of := "thing" if thing else "who"
+		var known: Variant = book.get("things" if thing else "cast", [])
+		var asked := String(d.get(of, "")).strip_edges()
+		var row: Variant = Pipeline.row_for(known, ["name"], asked) if not asked.is_empty() else null
+		if row == null:
+			return {"refused": "never_drawn", "name": asked, "thing": thing, "drawn": _all_of(known)}
+		var named := String(row["name"])
+		if out.any(func(o: Dictionary) -> bool: return name_of(o).to_lower() == named.to_lower()):
+			return {"refused": "twice", "name": named}
+		var m := {of: named}
+		if not thing:
+			m["pose"] = CutoutWords.key_of(String(d.get("pose", "")))
+			var kit := PoseMaker.kit_poses(named)
+			for page: Dictionary in book.get("pages", []):
+				for o: Dictionary in page.get("cast", []):
+					var pose := String(o.get("pose", ""))
+					if String(o.get("who", "")).to_lower() == named.to_lower() and not pose.is_empty() and not kit.has(pose):
+						kit.append(pose)
+			if not kit.has(String(m["pose"])):
+				return {"refused": "no_pose", "name": named, "pose": String(d.get("pose", "")), "poses": ", ".join(kit)}
+		_take(m, d, "facing", FACINGS)
+		_take(m, d, "depth", DEPTHS)
+		var view := String(d.get("view", "")).strip_edges().to_lower()
+		if not thing and FigureBody.VIEWS.has(view) and view != FigureBody.FIRST_VIEW:
+			m["view"] = view
+		if not thing and d.get("shadow") is bool and bool(d["shadow"]):
+			m["shadow"] = true
+		out.append(m)
+	return {"cast": out}
+
+
+static func _all_of(list: Variant) -> String:
+	return ", ".join(PackedStringArray((list as Array).map(func(e: Dictionary) -> String: return String(e.get("name", ""))))) if list is Array else ""
+
+
+## What each page of [param book] is, as it is told of: its staging in words, [param restaged] (by number) why it was staged again, and what is `heard` over it
+## ([method PlayedKind.heard_over]).
+static func facts(book: Dictionary, restaged: Dictionary, heard: Array) -> Array:
+	var out: Array = []
+	for p: Dictionary in book.get("pages", []):
+		var n := out.size() + 1
+		out.append({"name": String(p.get("name", "")), "set": String(p.get("set", "")), "angle": Registry.label(CutoutWords.ANGLES, String(p.get("angle", WIDE))),
+			"where": String(p.get("where", "")), "close": String(p.get("close", "")), "shot": String(p.get("shot", "")),
+			"fx": DataPath.strings(p.get("fx", [])), "restaged": restaged.has(str(n)), "why": String(DataPath.record(restaged.get(str(n))).get("why", "")),
+			"heard": heard[n - 1] if n <= heard.size() else [],
+			"cast": (p.get("cast", []) as Array).map(func(m: Dictionary) -> Dictionary: return {"name": name_of(m), "thing": m.has("thing"),
+				"pose": CutoutWords.label(String(m.get("pose", "stand"))), "facing": String(m.get("facing", "")), "depth": String(m.get("depth", "")),
+				"view": String(m.get("view", "")), "shadow": bool(m.get("shadow", false))})})
+	return out
+
+
+## What page [param n] of [param book] shows that nothing has painted yet, each `{set, angle}` (an angle none of [param played]'s pages asked for) or `{name, poses}` (what
+## their bank lacks, [method PoseMaker.lacks]).
+static func unpainted(book: Dictionary, played: Dictionary, n: int) -> Array:
+	var out: Array = []
+	var p: Dictionary = (book["pages"] as Array)[n - 1]
+	var angle := String(p.get("angle", WIDE))
+	var of := String(p.get("set", ""))
+	if angle != WIDE and not (played.get("angles", []) as Array).any(func(a: Dictionary) -> bool:
+			return String(a.get("set", "")).to_lower() == of.to_lower() and String(a.get("angle", "")) == angle):
+		out.append({"set": of, "angle": angle})
+	var lone := book.duplicate()
+	lone["pages"] = [p]
+	for m: Dictionary in p.get("cast", []):
+		var k := Pipeline.index_of(played.get("cast", []), "name", [m], "who", 1)
+		if k < 1:
+			continue
+		var named := String(played["cast"][k - 1]["name"])
+		var lacks := PoseMaker.lacks(PoseBank.folder_of(named), PoseMaker.wanted_of(lone, k))
+		if not lacks.is_empty():
+			out.append({"name": named, "poses": ", ".join(lacks)})
+	return out

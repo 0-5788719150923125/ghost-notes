@@ -160,16 +160,17 @@ static func _copy_held(path: String) -> Dictionary:
 
 ## Every thing [param table] stands that is written as parts kept ([method keep], made by [param by]): under its own name, a
 ## version of the prop of that name; nothing where the library holds it already, nor for a library prop placed with the scene's
-## own colors or size ([method placed]). Each that could not be kept is warned of.
-static func keep_table(table: Variant, by: String) -> void:
-	if not (table is Dictionary) or not ((table as Dictionary).get("things") is Array):
-		return
+## own colors or size ([method placed]), nor where nothing is kept. Each that could not be kept is warned of; "".
+static func keep_table(table: Variant, by: String) -> String:
+	if not Library.writable() or not (table is Dictionary) or not ((table as Dictionary).get("things") is Array):
+		return ""
 	var mats: Dictionary = (table as Dictionary)["materials"] if (table as Dictionary).get("materials") is Dictionary else {}
 	for t: Variant in (table as Dictionary)["things"]:
 		if t is Dictionary and (t as Dictionary).get("parts") is Array and not placed(t):
 			var why := keep(t, mats, String((t as Dictionary).get("line", "")), by)
 			if not why.is_empty():
 				push_warning("ghost: %s - not kept in the library: %s" % [String((t as Dictionary).get("name", "")), why])
+	return ""
 
 
 ## Whether [param thing] is a prop of the library as a scene placed it: the prop of its name (or its name less a number after it,
@@ -531,7 +532,7 @@ static func put_on(table: Dictionary, entry: Dictionary, at: Variant = Vector2.Z
 	return out
 
 
-## The props kept as [param names] as a table's fixed things are written ([FixedTable]): `{things, materials}`, each named its own
+## The props kept as [param names] as a table's fixed things are written ([CarriedProps]): `{things, materials}`, each named its own
 ## and placed by whoever sets the table (no `at`). A name not kept is left out.
 static func given(names: Array) -> Dictionary:
 	var out := {"things": [], "materials": {}}
@@ -765,3 +766,91 @@ static func import_from(path: String, why: Array = []) -> String:
 		why.append(err)
 		return ""
 	return String(e["name"])
+
+
+## Draft [param draft] with each of [param put] (rows of its list [param list], just put there by name) a thing of its own: one that names a
+## thing kept here (`library`) has it copied in whole, its materials beside the draft's; one whose thing has no name is called what it is (its
+## `line`, else its own name). A row with no name is dropped. `{"refused": a reply, "name"}` where one has no thing, or none that can be built.
+static func settled(draft: Dictionary, list: String, put: Variant) -> Dictionary:
+	var out := draft.duplicate(true)
+	var fresh := {}
+	for r: Variant in put if put is Array else []:
+		if r is Dictionary:
+			fresh[str((r as Dictionary).get("name", "")).strip_edges().to_lower()] = true
+	var rows: Array = []
+	for r: Dictionary in out[list]:
+		r["name"] = str(r.get("name", "")).strip_edges()
+		if String(r["name"]).is_empty():
+			continue
+		rows.append(r)
+		if not fresh.has(String(r["name"]).to_lower()):
+			continue
+		var from := Props.word(r.get("library"), "")
+		if not from.is_empty():
+			var e := read(from)
+			if e.is_empty():
+				return {"refused": "not_kept", "name": from}
+			var placed := put_on({"things": [], "materials": out["materials"]}, e, null)
+			out["materials"] = placed["materials"]
+			r["thing"] = (placed["things"] as Array)[0]
+		if not (r.get("thing") is Dictionary):
+			return {"refused": "no_thing", "name": r["name"]}
+		# (a thing kept here stands in other shows: its own name is what it is, the row's what this one calls it)
+		if String((r["thing"] as Dictionary).get("name", "")).strip_edges().is_empty():
+			var line := Props.word(r.get("line"), "").strip_edges()
+			(r["thing"] as Dictionary)["name"] = line if not line.is_empty() else r["name"]
+		if (Props.sanitize({"things": [r["thing"]], "materials": out["materials"]}, [])["things"] as Array).is_empty():
+			return {"refused": "unbuildable", "name": r["name"]}
+	out[list] = rows
+	return out
+
+
+## How many parts [param thing] is built of, a group's own counted and each part copied once.
+static func parts_in(thing: Dictionary) -> int:
+	var n := 0
+	for p: Variant in thing.get("parts", []) if thing.get("parts") is Array else []:
+		if p is Dictionary:
+			n += maxi(1, parts_in(p)) if (p as Dictionary).get("parts") is Array else 1
+	return n
+
+
+## The rules file what is said of a prop put from it is in.
+const WRITTEN := "table/as_written."
+
+
+## Set [param draft] with each prop of [param asked] put on it as it was kept ([method put_on]): `{kept, name, at, turn, on, colors}`, `name` what it is
+## called there (the kept name when left out), `colors` a color for any of its materials by the name it was kept with. One already of that name
+## is made again, keeping its place unless one is given. `{draft, lent: the names they stand as, said}`, `said` why one was not put: none is
+## kept so, or its name is one of [param held].
+static func lent(draft: Dictionary, asked: Variant, held: Array) -> Dictionary:
+	var out := draft
+	var names: Array = []
+	var said: Array = []
+	for t: Variant in asked if asked is Array else [asked]:
+		if not (t is Dictionary) or not (t as Dictionary).has("kept"):
+			continue
+		var want := String(t["kept"]).strip_edges()
+		var e := read(want)
+		var nm := String((t as Dictionary).get("name", e.get("name", ""))).strip_edges()
+		if e.is_empty() or held.has(nm.to_lower()):
+			said.append(Rules.say(WRITTEN + ("kept_none" if e.is_empty() else "kept_fixed"), {"name": want if e.is_empty() else nm}))
+			continue
+		if not nm.is_empty():
+			e["name"] = nm
+		for m: Variant in DataPath.record((t as Dictionary).get("colors")):
+			var md: Variant = (e["materials"] as Dictionary).get(m)
+			if md is Dictionary and t["colors"][m] is String:
+				(md as Dictionary)["color"] = String(t["colors"][m])
+		var was := {}
+		for o: Dictionary in out.get("things", []):
+			if String(o.get("name", "")) == String(e["name"]):
+				was = o
+		out = out.merged({"things": (out.get("things", []) as Array).filter(func(o: Dictionary) -> bool: return not is_same(o, was))}, true)
+		out = put_on(out, e, null)
+		var thing: Dictionary = (out["things"] as Array).back()
+		for k: String in ["at", "turn", "on"]:
+			if (t as Dictionary).has(k) or was.has(k):
+				thing[k] = t[k] if (t as Dictionary).has(k) else was[k]
+		if not names.has(String(thing["name"])):
+			names.append(String(thing["name"]))
+	return {"draft": out, "lent": names, "said": said}

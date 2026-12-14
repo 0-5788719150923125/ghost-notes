@@ -20,10 +20,11 @@ from __future__ import annotations
 
 import json
 import re
+from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
 
 from autodoc.base import ROOT, warn
-from autodoc.gd import Class, Script, const, find, md, paragraphs
+from autodoc.gd import Class, Script, const, find, md, paragraphs, row_class
 from autodoc.kit import Block, field_table, link, page, table
 from autodoc.words import worded
 
@@ -143,7 +144,7 @@ class Pages:
             if not isinstance(rows, dict) or not rows:
                 warn(f"pages.json reads {ref}, which holds no rows there")
                 return None, {}
-            return _DataFile(rel), rows
+            return _DataFile(rel), worded(json.loads(path.read_text()).get("rules"), "TOOLS", rows) if key == "tools" else rows
         name, _, key = ref.partition(".")
         sc = self.script(name)
         if sc is None:
@@ -216,10 +217,10 @@ class Pages:
         for k, r in rows.items():
             if isinstance(r, str):
                 # a registry of inner classes: each class's own doc and settings
-                c = sc.classes.get(r, Class("", 0, ""))
+                c = row_class(sc, r)
                 if not c.doc:
                     warn(f"{sc.rel}: class {r} (registry key '{k}') has no doc comment")
-                out += ["#" * level + f" `{k}` - {r}", md(c.doc) if c.doc else "", field_table(const(c.body, "FIELDS", {})) or ""]
+                out += ["#" * level + f" `{k}` - {Path(r).stem}", md(c.doc) if c.doc else "", field_table(const(c.body, "FIELDS", {})) or ""]
                 continue
             out += ["#" * level + f" `{k}` - {r.get('label', k)}", md(str(r.get("blurb", "")))]
             f = r.get(s.get("fields", "fields"))

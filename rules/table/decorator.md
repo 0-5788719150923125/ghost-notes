@@ -106,7 +106,7 @@ proud to see painted.
 Reply with the design alone, as one JSON object: {"name": ..., "elements": [...]}. You cannot look at it, so
 measure every place against the landmarks and the outline before you write it.
 
-{{! THE DECORATOR'S TOOLS (DecoratorTools), each by its row: its name, what the decorator reads of it, and its arguments' words. }}
+{{! THE DECORATOR'S TOOLS (data/toolsets/decorator.json), each by its row: its name, what the decorator reads of it, and its arguments' words. }}
 # tools.design.label
 
 Design
@@ -151,7 +151,7 @@ the design is done, and so is your work.
 Tools for designing what is painted at the table this episode: write its elements, see them on the surface
 they go on, and hand the design in.
 
-{{! What the tools answer, each by the name DecoratorTools asks for it. }}
+{{! What the tools answer, each by the name its file asks for it. }}
 # replies.closed
 
 The design has been handed in and its tools are closed.
@@ -230,7 +230,7 @@ The design could not be handed in: {{error}}
 
 Handed in. The design is done - your work is done; end with one short line.
 
-{{! What the painting the decorator copies is labeled (TableProducer), {{px}} its pixels a millimeter. }}
+{{! What the painting the decorator copies is labeled (the row `skin`'s `shows`), {{px}} its pixels a millimeter. }}
 # picture
 
 THE PAINTING TO COPY, the surface straight from its front ({{px}} pixels a millimeter, its top-left corner at

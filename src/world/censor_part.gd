@@ -7,7 +7,7 @@ class_name CensorPart
 ## each part has on its screens (its `censored(t)`: each `{rect, key, size, line}` in a screen's px, with the glass it is on and
 ## how that glass bulges) and hides them where the format's eye sees them.
 ##
-## Test: tests/legacy/bespoke/dispatch_redact_check.gd (the overlay), tests/legacy/bespoke/dispatch_check.gd (the Dispatch
+## Test: tests/world/dispatch_redact_check.gd (the overlay), tests/world/dispatch_check.gd (the Dispatch
 ## desk's).
 
 var _over: Redaction

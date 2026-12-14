@@ -25,6 +25,8 @@ class_name GroupLaws
 ## members after each step, whose names (a pile's `lies`, `tip`, `lean`) the next step's terms read. Members times steps times
 ## terms has a most ([constant STEPPED_MOST]): [method too_long] says how much shorter a move past it must be.
 ##
+## Several laws one after another, in runs with rests between, are a [GroupLaws.Chain], a row of its own ([constant CHAIN]).
+##
 ## Test: tests/world/group_laws_unit.gd.
 
 ## A law as data: what it is called and does, the numbers it takes, its terms in order, and the primitives it names.
@@ -105,6 +107,49 @@ const TERM_MOST := Terms.LONGEST
 ## The group sizes and seeds a law's `to` is checked on.
 const CHECK_MANY := [2, 7, 52]
 const CHECK_SEEDS := [1, 2, 3]
+
+const LINK := {"type": "record", "fields": {
+	"weight": {"type": "number", "min": 0.0, "max": 100.0, "required": true, "blurb": "How likely it is chosen."},
+	"n": {"type": "pair", "min": 1.0, "max": 64.0, "default": [1, 1], "blurb": "How many one after another."},
+	"secs": {"type": "pair", "min": 0.1, "max": 120.0, "required": true, "blurb": "How long each takes."},
+	"gap": {"type": "pair", "min": 0.0, "max": 60.0, "default": [0.0, 0.0], "blurb": "Between two of a run (seconds)."},
+	"once": {"type": "toggle", "default": false, "blurb": "At most once, and never first."},
+	"spreads": {"type": "toggle", "default": false, "blurb": "They are laid out over the top and gathered ([constant CHAIN]'s `spread`)."}}}
+## A chain of laws as a row: which, how likely and how long each, the rest after a run, how many lie the other way round, and how one that
+## lays the whole group out keeps clear of what stands there ([GroupLaws.Chain]).
+const CHAIN := {
+	"salt": {"type": "text", "default": "mixes", "blurb": "What its numbers are drawn by, with the group's own."},
+	"kinds": {"type": "map", "of": LINK, "default": {}, "blurb": "The laws it is mixed by (data/laws/): none, and the group lies still."},
+	"first": {"type": "seconds", "default": 0.15, "blurb": "When the first begins."},
+	"rest": {"type": "record", "default": {}, "blurb": "After a run: mostly a few seconds, now and then long.", "fields": {
+		"log": {"type": "pair", "min": -10.0, "max": 10.0, "default": [1.1, 0.55], "blurb": "Its logarithm's middle and spread."},
+		"within": {"type": "pair", "min": 0.0, "max": 600.0, "default": [1.6, 18.0], "blurb": "Never outside these (seconds)."},
+		"lingers": {"type": "fraction", "default": 0.15, "blurb": "How often it is long instead..."},
+		"linger": {"type": "seconds", "default": 9.0, "blurb": "...this, at least."}}},
+	"turned": {"type": "record", "default": {}, "blurb": "Some lie the other way round.", "fields": {
+		"salt": {"type": "text", "default": "turned", "blurb": "What that is drawn by."},
+		"share": {"type": "fraction", "default": 0.0, "blurb": "How many."}}},
+	"spread": {"type": "record", "default": {}, "blurb": "One that lays them all out.", "fields": {
+		"half": {"type": "pair", "min": 0.0, "max": 10.0, "default": [0.29, 0.15], "blurb": "Half its width and depth (meters)..."},
+		"roomy": {"type": "number", "min": 1.0, "max": 10000.0, "default": 48.0,
+			"blurb": "...for this many; more lie wider, about as thick."},
+		"wide": {"type": "pair", "min": 0.0, "max": 10.0, "default": [0.08, 0.5], "blurb": "The least and most its half width comes to..."},
+		"deep": {"type": "pair", "min": 0.0, "max": 10.0, "default": [0.05, 0.3], "blurb": "...and its half depth."},
+		"clear": {"type": "meters", "default": 0.01, "blurb": "Kept between a member and what stands there."},
+		"least": {"type": "seconds", "default": 9.0, "blurb": "With less room than this, it is not done at all."},
+		"over": {"type": "seconds", "default": 0.25, "blurb": "It is done this long before the room ends..."},
+		"spare": {"type": "seconds", "default": 2.0, "blurb": "...and this long before it is reckoned to."}}}}
+## How far past the last moment asked a chain goes on, and the most links it holds.
+const AHEAD := 30.0
+const LEAST_AHEAD := 120.0
+const LINKS_MOST := 400
+## How many times a second what lies near is told where a group laid out is, how far a member is from its slot once it is out of it
+## (meters), and how far it has gone back to one when it is in it again ([method Chain.laid_out]).
+const LAID_HZ := 20.0
+const LAID_OUT := 0.015
+const LAID_IN := 0.95
+## When a chain's tables are worked ([method Chain.plan]): as they are asked, on a worker of their own, or here.
+enum Worked { LAZILY, AHEAD, NOW }
 
 
 ## A law's move worked into tables: for each member, its slot `to`, and for each read-back name a table about [constant RATE] a
@@ -663,3 +708,462 @@ static func _interleave(many: int, seed: int, take: Callable) -> Dictionary:
 		nth[i] = float(lands[j])
 		at[i] = share_at[j]
 	return {"to": to, "half": half, "nth": nth, "at": at, "cut": float(cut), "longest": float(longest)}
+
+
+# --- one law after another ------------------------------------------------------------------------
+
+## One law of a chain at work on the group ([Handled.Move]: `t0` from the chain's start), and the rest after it.
+class Link extends Handled.Move:
+	var kind := ""
+	var pause := 0.0
+	var seed := 0
+	var tracks: Tracks = null
+	var after: Between = null             # the group once it is done...
+	var after_room := -1.0                # ...in this room
+
+	func _init(of_kind: String, from: float, secs: float, rest := 0.0, number := 0) -> void:
+		kind = of_kind
+		t0 = from
+		dur = secs
+		pause = rest
+		seed = number
+
+
+## The group between two links: which member of its start lies in each slot, and whether it has been turned about an odd number of times.
+class Between extends RefCounted:
+	var src := PackedInt32Array()
+	var turn := PackedByteArray()
+
+
+## A group mixed by one law after another, in runs of a kind at one tempo with a rest after each, as a row says ([constant CHAIN]): where
+## each slot's member is ([method pose]) and which way round it lies ([method turns]), in the group's own space, moved by [member base].
+##
+## Pure, from its number and the group: a pose is the same whenever it is asked. The chain ([member links]) is made as far as it is asked
+## ([method link_at]), in one order from one seeded stream, and again when what it is reckoned by changes ([method plan]).
+##
+## The members are alike: a link ends with slot i's in some other slot, and the next begins with it in slot i again. A kind that `spreads`
+## lays them all out and gathers them: it keeps clear of what stands there ([member stands]), and one with less room than its length
+## hurries through its end ([member room], [method _hurried]).
+##
+## Each link is worked into tables by all it is worked from ([method _from]): a chain made again keeps those of every link that is as it
+## was. The worker that makes them ahead writes only into what it captured, and nobody waits for it.
+class Chain extends RefCounted:
+	var row := {}
+	var seed := 0
+	## Where each slot lies in the group's own space, the first the lowest; and where the group is.
+	var rests: Array[Transform3D] = []
+	var base := Vector3.ZERO
+	## The numbers every law is handed (its `takes`), and how large a member is as it lies.
+	var takes := {}
+	var foot := Vector2.ZERO
+	## What stands round it, and the point of that the group is laid out about (`() -> [middles: PackedVector2Array, radii:
+	## PackedFloat32Array]`).
+	var stands := Callable()
+	var about := Vector2.ZERO
+	var links: Array[Link] = []
+	## How long it has from its start (INF: no end yet), and as that is reckoned while the chain is made.
+	var room := INF
+	var reckoned := INF
+	## The law a kind goes by, where it is not its file in data/laws/.
+	var laws := {}
+
+	var _rng := RandomNumberGenerator.new()
+	var _kept := {}
+	var _guard := Mutex.new()
+	var _alone := {}                          # "kind|seed|secs|n" -> one asked outside the chain
+	var _out_key := ""
+	var _out: Array = []
+	var _began := PackedByteArray()
+	var _began_key := ""
+	var _began_of: Array[Link] = []
+
+	func _init(of_row: Dictionary) -> void:
+		row = of_row
+
+	func many() -> int:
+		return rests.size()
+
+	# --- where each member is ---
+
+	## Slot [param i]'s [param u] seconds into the chain.
+	func pose(i: int, u: float) -> Transform3D:
+		var m := link_at(u)
+		return _based(rests[i]) if m == null else posed(i, u - m.t0, m)
+
+	## Slot [param i]'s [param v] seconds into link [param m].
+	func posed(i: int, v: float, m: Link) -> Transform3D:
+		return _based(GroupLaws.pose(tracks(m), i, _hurried(v, m), rests))
+
+	func _based(xf: Transform3D) -> Transform3D:
+		xf.origin += base
+		return xf
+
+	## How long link [param m] goes on in the room there is: all of it, or - one that spreads, the room ending first - until just before
+	## that; 0 where that is too little to be one.
+	func lasts(m: Link) -> float:
+		if not spreads(m.kind):
+			return m.dur
+		var of: Dictionary = row["spread"]
+		var most := minf(m.dur, room - m.t0 - float(of["over"]))
+		return most if most >= float(of["least"]) - float(of["over"]) else 0.0
+
+	func spreads(kind: String) -> bool:
+		var of: Dictionary = row["kinds"]
+		return of.has(kind) and bool(of[kind]["spreads"])
+
+	## Link [param m]'s own time [param v] seconds into it: one with less room than its length plays as it is until the last of it, then
+	## goes through what is left in that, eased - one set of tables however much room there is.
+	func _hurried(v: float, m: Link) -> float:
+		var most := lasts(m)
+		if most >= m.dur or most <= 0.0:
+			return v
+		return minf(v, most) + (m.dur - most) * smoothstep(maxf(most - float(row["spread"]["least"]), 0.0), most, v)
+
+	## The link under way as the chain is stopped [param u] seconds in, null in a rest (one that spreads is over by then).
+	func cut_off(u: float) -> Link:
+		return null if u == INF or u <= 0.0 else link_at(u - 0.001)
+
+	## One cut off is finished, not undone: slot [param i]'s once share [param f] of the stop after [param u] is gone, on through the rest
+	## of link [param m], so much faster, to the slot it was taking its member to. (Eased back to where it began, one carried down into a
+	## pile would rise through those above it.)
+	func finished(i: int, f: float, u: float, m: Link) -> Transform3D:
+		return posed(i, minf(lerpf(u - m.t0, m.dur, smoothstep(0.0, 1.0, clampf(f, 0.0, 1.0))), m.dur), m)
+
+	# --- which way round ---
+
+	# Every member lies its own way round; a link carries it from slot to slot and may turn it about; and the one that comes to the last
+	# slot by the end lies as it is asked to - made so at the start, the one chosen back to it.
+
+	## Where each slot goes in [param m], and which the link turns about: `{to, turned}`.
+	func goes(m: Link) -> Dictionary:
+		var of := tracks(m)
+		var turned := PackedByteArray()
+		turned.resize(many())
+		var yaws: Array = of.chans[READ.find("yaw")]
+		for i in yaws.size():
+			turned[i] = posmod(roundi((yaws[i] as PackedFloat32Array)[-1] / 180.0), 2)
+		return {"to": of.to, "turned": turned}
+
+	## The group at the start of link [param idx], and so in the rest before it: kept on each link.
+	func before(idx: int) -> Between:
+		var n := mini(idx, links.size())
+		var count := many()
+		var state := Between.new()
+		state.src.resize(count)
+		state.turn.resize(count)
+		for i in count:
+			state.src[i] = i
+		var from := 0
+		for j in range(n, 0, -1):
+			if links[j - 1].after_room == room:
+				state = links[j - 1].after
+				from = j
+				break
+		for j in range(from, n):
+			var m := links[j]
+			if lasts(m) > 0.0:
+				var went := goes(m)
+				var to: PackedInt32Array = went["to"]
+				var turned: PackedByteArray = went["turned"]
+				var next := Between.new()
+				next.src.resize(count)
+				next.turn.resize(count)
+				for i in count:
+					next.src[to[i]] = state.src[i]
+					next.turn[to[i]] = state.turn[i] ^ turned[i]
+				state = next
+			m.after = state
+			m.after_room = room
+		return state
+
+	## The first link not over [param u] seconds in: the one under way, or the next.
+	func index_at(u: float) -> int:
+		link_at(u)
+		for i in links.size():
+			if links[i].t0 + lasts(links[i]) > u:
+				return i
+		return links.size()
+
+	## How each lies as the chain begins: the row's share of them turned about, and the one in the last slot by link [param until] lying
+	## there turned or not as [param ends] says (1, 0; -1: as it falls).
+	func _first_turned(until: int, ends: int) -> PackedByteArray:
+		var key := "%d|%d|%s" % [until, ends, room]
+		if key == _began_key and is_same(_began_of, links) and _began.size() == many():
+			return _began
+		var of: Dictionary = row["turned"]
+		var rng := RandomNumberGenerator.new()
+		rng.seed = hash([seed, String(of["salt"])])
+		var out := PackedByteArray()
+		out.resize(many())
+		for c in out.size():
+			out[c] = 1 if rng.randf() < float(of["share"]) else 0
+		if ends >= 0 and not out.is_empty():
+			var st := before(until)
+			var slot := out.size() - 1
+			out[st.src[slot]] = ends ^ st.turn[slot]
+		_began = out
+		_began_key = key
+		_began_of = links
+		return out
+
+	## The turn each slot's carries at link [param idx], on top of its pose (radians about its own vertical), where the one in the last
+	## slot by link [param until] lies as [param ends] says.
+	func turns(idx: int, until: int, ends: int) -> PackedFloat32Array:
+		var out := PackedFloat32Array()
+		out.resize(many())
+		var f0 := _first_turned(until, ends)
+		var st := before(idx)
+		for i in out.size():
+			out[i] = PI * float(f0[st.src[i]] ^ st.turn[i])
+		return out
+
+	# --- the chain ---
+
+	## Made again from its start, past [param reckons], when it is reckoned to end (INF: never), its tables worked as [param when] says,
+	## those of [param also] with them.
+	func plan(reckons: float, when := Worked.LAZILY, also: Link = null) -> void:
+		_rng.seed = hash([seed, String(row["salt"])])
+		links = []
+		reckoned = reckons
+		if (row["kinds"] as Dictionary).is_empty():
+			return
+		link_at(maxf(LEAST_AHEAD, reckoned + AHEAD) if reckoned < INF else LEAST_AHEAD)
+		var all: Array[Link] = links.duplicate()
+		if also != null:
+			all.append(also)
+		match when:
+			Worked.NOW:
+				# (made anew: what an earlier one worked is let go)
+				_guard.lock()
+				_kept = {}
+				_guard.unlock()
+				for m in all:
+					tracks(m)
+			Worked.AHEAD:
+				_work_ahead(all)
+
+	## Every one of [param of] with no tables yet worked on a worker, in order, each kept as it is done; a frame that needs one sooner
+	## works it itself ([method tracks]).
+	func _work_ahead(of: Array[Link]) -> void:
+		var jobs: Array = []
+		var asked := {}
+		_guard.lock()
+		for m in of:
+			var from := _from(m)
+			asked[hash(from)] = true
+			if not _kept.has(hash(from)):
+				jobs.append(from)
+		for key: int in _kept.keys():
+			if not asked.has(key):
+				_kept.erase(key)
+		_guard.unlock()
+		if jobs.is_empty():
+			return
+		# (it writes only into what it captured, never into this: the show may go meanwhile)
+		var into := _kept
+		var guard := _guard
+		Workers.release(WorkerThreadPool.add_task(func() -> void:
+			for from: Array in jobs:
+				guard.lock()
+				var had := into.has(hash(from))
+				guard.unlock()
+				if had:
+					continue
+				var got := GroupLaws.baked(from[0], from[1], from[2], from[3], from[4])
+				guard.lock()
+				into[hash(from)] = got
+				guard.unlock(), false, "a group's laws"))
+
+	## The link under way at [param u], null in a rest. A run is one kind at one tempo, never the kind of the run before where there is
+	## another.
+	func link_at(u: float) -> Link:
+		var kinds: Dictionary = row["kinds"]
+		if kinds.is_empty():
+			return null
+		while (links.is_empty() or links[-1].t0 + links[-1].dur + links[-1].pause < u) and links.size() <= LINKS_MOST:
+			_run_on(kinds)
+		for m in links:
+			if u >= m.t0 and u < m.t0 + lasts(m):
+				return m
+		return null
+
+	## One more run laid down after the last. (The draws keep their order: another order is another show.)
+	func _run_on(kinds: Dictionary) -> void:
+		var t0 := float(row["first"])
+		var last := ""
+		if not links.is_empty():
+			t0 = links[-1].t0 + links[-1].dur + links[-1].pause
+			last = links[-1].kind
+		var pool: Array[String] = []
+		var total := 0.0
+		for k: String in kinds:
+			var gone: bool = bool(kinds[k]["once"]) and (links.is_empty() or links.any(func(m: Link) -> bool: return m.kind == k))
+			if (k == last and kinds.size() > 1) or gone:
+				continue
+			pool.append(k)
+			total += float(kinds[k]["weight"])
+		if pool.is_empty():
+			pool.append(last if not last.is_empty() else String(kinds.keys()[0]))
+			total = float(kinds[pool[0]]["weight"])
+		var pick := _rng.randf() * total
+		var kind := pool[0]
+		for k in pool:
+			pick -= float(kinds[k]["weight"])
+			if pick <= 0.0:
+				kind = k
+				break
+		var run: Dictionary = kinds[kind]
+		var rest: Dictionary = row["rest"]
+		var n := _rng.randi_range(int(run["n"][0]), int(run["n"][1]))
+		var tempo := _rng.randf_range(float(run["secs"][0]), float(run["secs"][1]))
+		for i in n:
+			var gap := _rng.randf_range(float(run["gap"][0]), float(run["gap"][1]))
+			if i == n - 1:
+				gap = clampf(exp(_rng.randfn(float(rest["log"][0]), float(rest["log"][1]))), float(rest["within"][0]),
+					float(rest["within"][1]))
+				if _rng.randf() < float(rest["lingers"]):
+					gap = _rng.randf_range(float(rest["linger"]), float(rest["within"][1]))
+			var m := Link.new(kind, t0, tempo * _rng.randf_range(0.95, 1.05), gap, _rng.randi())
+			if bool(run["spreads"]):
+				m.dur = _spread_secs(kind, t0, m.dur)
+			links.append(m)
+			t0 += m.dur + gap
+
+	## How long one that spreads, drawn [param secs] long from [param t0], is planned to be: over before the chain is reckoned to end, and
+	## no longer than its law can be worked for so many.
+	func _spread_secs(kind: String, t0: float, secs: float) -> float:
+		var of: Dictionary = row["spread"]
+		return minf(clampf(reckoned - t0 - float(of["spare"]), float(of["least"]), secs), GroupLaws.most_secs(law(kind), many()))
+
+	# --- the tables ---
+
+	## Law [param kind] done once for [param secs] with number [param number], outside the chain (its `t0` 0): the last asked is kept.
+	func one(kind: String, secs: float, number: int) -> Link:
+		var key := "%s|%d|%.3f|%d" % [kind, number, secs, many()]
+		if not _alone.has(key):
+			_alone.clear()
+			_alone[key] = Link.new(kind, 0.0, secs, 0.0, number)
+		return _alone[key]
+
+	## Link [param m]'s law worked for the group into tables: one worked before from the same is handed back.
+	func tracks(m: Link) -> Tracks:
+		if m.tracks == null:
+			var from := _from(m)
+			var key := hash(from)
+			_guard.lock()
+			var got: Tracks = _kept.get(key)
+			_guard.unlock()
+			if got == null:
+				got = GroupLaws.baked(from[0], from[1], from[2], from[3], from[4])
+				_guard.lock()
+				_kept[key] = got
+				_guard.unlock()
+			m.tracks = got
+		return m.tracks
+
+	## All that link [param m]'s tables are worked from, as [method GroupLaws.baked] takes it.
+	func _from(m: Link) -> Array:
+		var given := takes.duplicate()
+		if spreads(m.kind):
+			var within := spread_room()
+			given.merge({"wide": foot.x, "long": foot.y, "room_x": within.x, "room_z": within.y})
+		return [law(m.kind), many(), m.dur, m.seed, given]
+
+	func law(kind: String) -> Dictionary:
+		return laws[kind] if laws.has(kind) else Data.read("laws", kind)
+
+	## Half the width and depth one that spreads keeps their middles in, about [member about]: shrunk until nothing standing there comes
+	## within reach of one.
+	func spread_room() -> Vector2:
+		var of: Dictionary = row["spread"]
+		var r := Vector2(float(of["half"][0]), float(of["half"][1])) * sqrt(maxf(float(many()) / float(of["roomy"]), 1.0))
+		var reach := foot.length() * 0.5 + float(of["clear"])
+		var s := 1.0
+		var round: Array = stands.call() if stands.is_valid() else [PackedVector2Array(), PackedFloat32Array()]
+		var mids: PackedVector2Array = round[0]
+		var radii: PackedFloat32Array = round[1]
+		for i in mids.size():
+			var c := mids[i] - about
+			var th := c.angle()
+			var edge := r.x * r.y / sqrt(pow(r.y * cos(th), 2.0) + pow(r.x * sin(th), 2.0))
+			s = minf(s, maxf(c.length() - radii[i] - reach, 0.0) / edge)
+		return Vector2(clampf(r.x * s, float(of["wide"][0]), float(of["wide"][1])), clampf(r.y * s, float(of["deep"][0]),
+			float(of["deep"][1])))
+
+	# --- laid out, as what lies there reads them ---
+
+	## Where members are while they lie spread, for what lies there to be moved by: for each such link of a chain begun at [param ts] and
+	## stopped at [param te], every 1/[constant LAID_HZ] seconds - `[{t, hz, many, frames, data, rest}]` ([method Drifts.laid]): `data`
+	## five floats a member a frame, its middle (x, z, world - [param base_at] says where the group is at a show time), its turn, 1 where
+	## it is out of its slot, and how high it lies; `rest` answers, for a frame, how high each one's upper side is and how it slopes.
+	## [param base_key] names what [param base_at] depends on: made again only when that or the chain changes.
+	func laid_out(ts: float, te: float, base_at: Callable, base_key: String) -> Array:
+		if ts >= INF:
+			return []
+		var those: Array[Link] = []
+		var key: Array = [ts, te, base_key]
+		for m in links:
+			if not spreads(m.kind) or ts + m.t0 >= te or lasts(m) <= 0.0:
+				continue
+			those.append(m)
+			key.append([m.t0, m.seed, lasts(m)])
+		if str(key) != _out_key:
+			_out_key = str(key)
+			_out = those.map(func(m: Link) -> Dictionary: return _laid(m, ts + m.t0, base_at))
+		return _out
+
+	func _laid(m: Link, at: float, base_at: Callable) -> Dictionary:
+		var of := tracks(m)
+		var own_rests := rests
+		var thick := float(takes.get("thick", 0.0))
+		var under := float(takes.get("lift", 0.0))
+		var n := of.many
+		var frames := int(ceil(lasts(m) * LAID_HZ)) + 1
+		var chan := func(name: String) -> Array: return of.chans[READ.find(name)]
+		var mixes: Array = chan.call("mix")
+		var xs: Array = chan.call("x")
+		var ys: Array = chan.call("y")
+		var zs: Array = chan.call("z")
+		var yaws: Array = chan.call("yaw")
+		# read off the tables member by member, each at its nearest moment
+		var rows := PackedInt32Array()
+		var bases := PackedVector3Array()
+		for f in frames:
+			var v := minf(float(f) / LAID_HZ, lasts(m))
+			rows.append(clampi(roundi(_hurried(v, m) / of.secs * float(of.frames - 1)), 0, of.frames - 1))
+			bases.append(base_at.call(at + v))
+		var data := PackedFloat32Array()
+		data.resize(frames * n * 5)
+		for i in n:
+			var mix: PackedFloat32Array = mixes[i]
+			var x: PackedFloat32Array = xs[i]
+			var y: PackedFloat32Array = ys[i]
+			var z: PackedFloat32Array = zs[i]
+			var yaw: PackedFloat32Array = yaws[i]
+			var own := own_rests[i]
+			var to := own_rests[of.to[i]]
+			var turned := Vector2(own.basis.get_euler().y, to.basis.get_euler().y)
+			var out := false
+			for f in frames:
+				var k := rows[f]
+				var place := own.origin.lerp(to.origin, mix[k])
+				var w := (f * n + i) * 5
+				out = out or Vector2(x[k], z[k]).length() > LAID_OUT
+				data[w] = bases[f].x + place.x + x[k]
+				data[w + 1] = bases[f].z + place.z + z[k]
+				data[w + 2] = lerp_angle(turned.x, turned.y, mix[k]) + deg_to_rad(yaw[k])
+				data[w + 3] = 1.0 if out and mix[k] < LAID_IN else 0.0
+				data[w + 4] = place.y + y[k]
+		# how high each upper side is, asked as it is needed: most frames are never asked
+		var rest := func(f: int) -> PackedFloat32Array:
+			var v := float(rows[f]) / float(of.frames - 1) * of.secs
+			var heights := PackedFloat32Array()
+			heights.resize(n * 3)
+			for i in n:
+				var xf := GroupLaws.pose(of, i, v, own_rests)
+				var up := xf.basis.y
+				heights[i * 3] = xf.origin.y + thick * 0.5 - under
+				heights[i * 3 + 1] = -up.x / up.y
+				heights[i * 3 + 2] = -up.z / up.y
+			return heights
+		return {"t": at, "hz": LAID_HZ, "many": n, "frames": frames, "data": data, "rest": rest}

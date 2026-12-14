@@ -182,14 +182,15 @@ func _queue() -> bool:
 
 func _rows() -> bool:
 	print("-- the Cards rows")
-	var makers: Dictionary = EpisodeCard.MAKERS
+	var makers: Dictionary = Pipeline.of("table").makers()
 	var missing := PackedStringArray()
 	# (a beat's row is only a reading called what the producer calls one: `say:K`, a key of its own for its name and its ⟳)
-	for key: Variant in EpisodeCard.STEPS:
+	var steps := EpisodeRows.new(Pipeline.of("table")).step_rows
+	for key: Variant in steps:
 		var kind := String(key).get_slice(":", 0)
-		if not (kind in ["draw", "script", "beat"]) and not makers.has(kind):
+		if not (kind in ["draw", "script", "beat", "take"]) and not makers.has(kind):
 			missing.append(String(key))
-	_ok(not (EpisodeCard.STEPS as Dictionary).is_empty() and missing.is_empty(),
+	_ok(not steps.is_empty() and missing.is_empty(),
 		"every agent step a row covers has a maker to name (%s)"
 		% ", ".join(missing))
 	return true

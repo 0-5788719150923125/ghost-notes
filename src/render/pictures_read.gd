@@ -10,6 +10,10 @@ class_name PicturesRead
 ## A picture asked for with [param wait] false is null until it has landed: what is drawn every frame asks so. With it true it is
 ## there, read here where it must be: a render, a test, a page drawn once.
 ##
+## A file that may be painted again under its own name is asked for by its path ([method latest]): read again once its time is another,
+## the picture there before shown until it lands. What its owner measures of one ([member measure]) is worked as it is read, on the
+## worker, and kept beside it ([method measured]).
+##
 ## Its owner calls [method release] as it goes; let go without it, what it was reading is let go too. Test:
 ## tests/render/pictures_read_unit.gd.
 
@@ -21,6 +25,12 @@ var path_of: Callable
 ## The textures landed: a file -> its texture, null where it could not be read.
 var textures := {}
 
+## What else is worked of a picture as it is read, on the worker that reads it: `func(img: Image) -> Variant` (holding nothing of an
+## owner that may go); none, nothing.
+var measure := Callable()
+
+var _times := {}                 # a file -> its time as it was read ([method latest])
+var _measured := {}              # a file -> what its owner measured of it ([member measure])
 var _loading := {}               # a file -> `{box, task}`, the task writing its decoded image into its box
 var _sizes := {}                 # a file -> its size, as its header says it
 var _inked := {}                 # a file and an ink -> the drawing as ink ([method inked])
@@ -75,9 +85,67 @@ func texture_for(key: String, wait := true) -> Texture2D:
 	elif not wait:
 		_read_away(path)
 		return null
-	var img := _decoded(path)
-	textures[path] = ImageTexture.create_from_image(img) if img != null else null
+	_put(path, _read(path, measure))
 	return textures[path]
+
+
+## The picture at [param path] as it is now, null for none: read again where its file changed - here with [param wait] true, else on a
+## worker, what was there before (null for nothing) given until it has landed ([method take]).
+func latest(path: String, wait := true) -> Texture2D:
+	if not FileAccess.file_exists(path):
+		return null
+	var at := FileAccess.get_modified_time(path)
+	if textures.has(path) and int(_times.get(path, -1)) == at:
+		return textures[path]
+	if wait:
+		_times[path] = at
+		_put(path, _read(path, measure))
+	elif not _loading.has(path) or int((_loading[path] as Dictionary).get("at", -1)) != at:
+		if _loading.has(path):
+			Workers.release(int((_loading[path] as Dictionary)["task"]))
+			_loading.erase(path)
+		_read_away(path)
+		_loading[path]["at"] = at
+	return textures.get(path)
+
+
+## Those asked for by path and read since, put up: whether any was.
+func take() -> bool:
+	var any := false
+	for path: String in _loading.keys():
+		if (_loading[path] as Dictionary).has("at") and _done(path):
+			_times[path] = int(_loading[path]["at"])
+			textures.erase(path)
+			_take(path)
+			any = true
+	return any
+
+
+## Whether any asked for is still being read.
+func reading() -> bool:
+	return not _loading.is_empty()
+
+
+## What was measured of the picture at [param path] as it was read ([member measure]), [param none] where it was not.
+func measured(path: String, none: Variant = null) -> Variant:
+	var got: Variant = _measured.get(path)
+	return got if got != null else none
+
+
+## Every picture whose file is not in folder [param dir] let go.
+func keep_only(dir: String) -> void:
+	for path: String in textures.keys():
+		if not path.begins_with(dir + "/"):
+			textures.erase(path)
+			_times.erase(path)
+			_measured.erase(path)
+
+
+## Every picture [param other] has read, had here too: nothing is decoded twice.
+func share(other: PicturesRead) -> void:
+	textures.merge(other.textures, true)
+	_times.merge(other._times, true)
+	_measured.merge(other._measured, true)
 
 
 ## Pictures [param keys] started on a worker where they are not read yet, so they are there before they are shown.
@@ -148,6 +216,8 @@ static func as_ink(img: Image, ink: Color) -> Image:
 ## The pictures read and the drawings made let go: each is another file now.
 func forget() -> void:
 	textures = {}
+	_times = {}
+	_measured = {}
 	_inked = {}
 
 
@@ -158,19 +228,31 @@ func release() -> void:
 	_loading = {}
 
 
-static func _decoded(path: String) -> Image:
+## The picture at [param path] decoded, with its mipmaps, and what [param by] measures of it: `{img, measured}`, {} for none.
+static func _read(path: String, by: Callable) -> Dictionary:
 	var img := Image.load_from_file(path)
 	if img == null or img.is_empty():
-		return null
+		return {}
+	var out := {"measured": by.call(img) if by.is_valid() else null}
 	PictureMips.make(img)
-	return img
+	out["img"] = img
+	return out
+
+
+func _put(path: String, got: Dictionary) -> void:
+	textures[path] = ImageTexture.create_from_image(got["img"]) if got.has("img") else null
+	if got.get("measured") != null:
+		_measured[path] = got["measured"]
+	else:
+		_measured.erase(path)
 
 
 func _read_away(path: String) -> void:
 	if _loading.has(path):
 		return
 	var box := {}
-	var task := WorkerThreadPool.add_task(func() -> void: box["img"] = _decoded(path), false, "a picture")
+	var by := measure
+	var task := WorkerThreadPool.add_task(func() -> void: box["got"] = _read(path, by), false, "a picture")
 	_loading[path] = {"box": box, "task": task}
 
 
@@ -184,8 +266,7 @@ func _take(path: String) -> void:
 	WorkerThreadPool.wait_for_task_completion(int(l["task"]))
 	_loading.erase(path)
 	if not textures.has(path):
-		var got: Variant = (l["box"] as Dictionary).get("img")
-		textures[path] = ImageTexture.create_from_image(got) if got is Image else null
+		_put(path, (l["box"] as Dictionary).get("got", {}))
 
 
 ## Whether another decoded picture may become a texture this frame ([constant LAND_PER_FRAME]).

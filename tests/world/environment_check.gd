@@ -228,7 +228,7 @@ func _wind() -> void:
 		var made := Surroundings.heard(Surroundings.sanitize({"elements": [el.merged({"strength": 0.35, "gusts": 0.6,
 			"lulls": l})]}))
 		var bed := Soundscape.new(made["sound"], made["wind"], int(made["seed"]), 8000, 0.0, made["ride"])
-		bed.set_level(Surroundings.BED_LEVEL)
+		bed.set_level(SoundBed.LEVEL)
 		var secs: Array = []
 		for i in 50:
 			var sum := 0.0

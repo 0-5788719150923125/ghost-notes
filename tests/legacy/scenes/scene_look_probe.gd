@@ -1,8 +1,7 @@
 extends Node
 
 ## Not a test (asserts nothing): renders any scene in the catalog by name and writes PNGs, so a look can
-## be judged by looking. clown_look_probe.gd, vapor_look_probe.gd and city_look_probe.gd are the same
-## aimed at one scene each.
+## be judged by looking. clown_look_probe.gd and vapor_look_probe.gd are the same aimed at one scene each.
 ##
 ##   GHOST_PROBE_GPU=1 tests/run_boot_probe.sh tests/legacy/scenes/scene_look_probe.gd 300 \
 ##       --out /tmp/look --scene fractal_zoom --seeds 1,2,3 --times 4,20

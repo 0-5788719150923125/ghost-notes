@@ -37,7 +37,7 @@ under "Left". Git history holds the full audit and the plan as it was written.
 6. **Sound and voice.** One mixer (`Mixer`) under the Voice, Sound and Environment cards. The Sound card is a list of songs.
 7. **Typed questions and warnings.** Godot's typing warnings are errors on every folder of `src/` and `tests/`. The
    single-asker format questions became typed calls on the parts' shared state. `HOT_PATH` is down from 554 functions to 33.
-8. **`legacy/` and `world/`.** The table and its cards are separate parts (`TablePart`, `CardsPart`). All 14 Group A scenes,
+8. **`legacy/` and `world/`.** The table and its cards are separate parts (`EpisodeSetPart`, `DealtPart`). All 14 Group A scenes,
    and orbits and voxel_blocks from Group B, are declarations in `data/scenes/`, byte-identical to their code. Groups C, D, F
    and G stay code, because a port of each adds lines.
 

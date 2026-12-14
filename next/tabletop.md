@@ -25,7 +25,7 @@ and how it is built, are read from its looks before its model is painted (`kit:K
 painter is told each thing and its side, its hands empty, and every guide its poses are painted over carries the same plain shapes
 on a stand-in of its proportions, a construction figure that gives the pose and never the body: its painter is told the figure's
 proportions are a guess and the drawing's body is right. Once every painting is in, the art director looks at the laid pages beside the words said over
-them (`page_look`, `PageLookTools`): it reads every page's staging and words, looks at stills of pages in a run or anywhere in the
+them (`page_look`, `data/toolsets/pages.json`): it reads every page's staging and words, looks at stills of pages in a run or anywhere in the
 night as the book lays them, and restages what misleads (its set, angle, cast and their poses, facing, depth and view, close,
 effects) from what the night has drawn; what it restaged is laid over the gathered book only where the page is still as played,
 and a pose or an angle it asked for that nothing has painted is painted after. An episode's references (its
@@ -60,7 +60,7 @@ waits on Karma's turnaround and a Generate.
 - **A voice for each person the game master plays**, a row of the cast: until then their mouth moves with the game master's
   words only on a page close on them, since narration and a person's words share one voice.
 - **A punch-up pass**: one writer over a whole scene's talk, changing no roll, choice or outcome.
-- **Episodes that continue**: the sheets and what became of each character carried over (`TableEpisode.archive` plus the last
+- **Episodes that continue**: the sheets and what became of each character carried over (`Episode.archive` plus the last
   ledger).
 - **The table's paper**: sheets whose numbers visibly change; the game master's map drawn on a wet-erase mat as rooms are entered
   (`SheetWriting`).

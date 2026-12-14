@@ -144,6 +144,11 @@ static func label(key: String) -> String:
 	return Registry.label(POSES, key) if POSES.has(key) else key.trim_prefix("own:")
 
 
+## What angle [param key] is called.
+static func angle_label(key: String) -> String:
+	return Registry.label(ANGLES, key)
+
+
 ## Whether pose [param key] is its model with one thing changed ([constant SPEAK]): painted as the model again, and only what
 ## changed kept.
 static func same(key: String) -> bool:
@@ -180,3 +185,11 @@ static func views_told() -> String:
 ## where it brings one, else the one said where it is one, else the first.
 static func view_on(angle: String, said: Variant) -> String:
 	return PoseMaker.view_on(ANGLES.get(angle, {}), said)
+
+
+## Each of its lists as an agent is told it - the angles, poses, views, shots, effects and airs there are - and, as `..._names`, the words themselves
+## where a tool takes one of them.
+static func listed() -> Dictionary:
+	return {"angles": Registry.told(ANGLES), "poses": told(), "views": views_told(), "shots": Registry.told(SHOTS), "effects": Registry.told(EFFECTS),
+		"airs": Registry.told(AIRS), "angle_names": ANGLES.keys(), "view_names": FigureBody.VIEWS.keys(), "shot_names": SHOTS.keys(), "air_names": AIRS.keys(),
+		"where_names": CutoutPages.WHERE, "depth_names": CutoutPages.DEPTHS}

@@ -10,7 +10,7 @@
 		{"part": "world",
 			"settings": {"eye": [0.0, 1.3, 0.0], "look": [0.0, 1.27, -0.95], "fov": 28.0, "ambient": "#0d0d0f", "room": "room"}},
 		{"part": "set",
-			"settings": {
+			"settings": {"scene": "table/studio_scene",
 				"things": [
 					{"key": "camera", "salt": "studio camera", "at": [0.0, 1.3, -0.95], "by": "lens",
 						"by_else": [0.006, 0.039, 0.114], "layer": 2},
@@ -106,5 +106,6 @@
 		{"part": "work"},
 		{"part": "screen", "settings": {"role": "camera", "face": "screen", "point": "lens", "hide_layer": 2}},
 		{"part": "opening", "settings": {"face": "roman", "italic": "book_italic", "ink": "#ede6db", "fade_up": 1.2}},
-		{"part": "brought"}],
+		{"part": "brought"},
+		{"part": "episode"}],
 	"about": "Each episode is raw footage at the studio: its reader writes what the hands do, and every sound is made from that motion, heard from where it happens round the microphone. Its things and its sounds are on the Pipeline card; its things on the Props card too."}

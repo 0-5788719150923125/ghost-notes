@@ -110,7 +110,7 @@ enter. Inside, code reads fields.
   people; `StickerMember` - one of them made ready and laid: its sticker or its character's painted pose, its size, depth and
   rank, which way it faces, whose voice moves its mouth, whether it walks or moves as it talks, its head and its shadow.
   `CutoutBook.layout` hands a page, null for none. The book is built on a worker, so a member's copy is field by field.
-- Held by `tests/legacy/bespoke/sticker_book_check.gd` and the game's checks. Reads by key in `CutoutBook`: 276 to 103.
+- Held by `tests/world/sticker_book_check.gd` and the game's checks. Reads by key in `CutoutBook`: 276 to 103.
 
 ## A light's rig (built)
 
@@ -151,7 +151,7 @@ plan acts, Studio's hand acts, an episode's step files, the table's producer and
 
 ## Where a frame's time goes
 
-Measured with `scripts/profile.py` (a Studio episode playing live, `tests/legacy/bespoke/episode_bake_probe.gd --live`; an open note
+Measured with `scripts/profile.py` (a Studio episode playing live, `tests/world/episode_bake_probe.gd --live`; an open note
 idle in the real app, `tests/app/app_frame_probe.gd`): an open note at rest costs the app's thread about 1 ms of script a
 frame; a Studio episode playing about 3 ms (5.4 under the profiler), of which the work's tick is about 1.5 ms (each part asked
 whether it is settled, about 47 a frame at 7 us each; the shades; the liquids) and the sound about 0.3 ms. A record changes none
@@ -232,4 +232,4 @@ agent choice stays a dictionary: it is forwarded whole into each job's words (th
 - An agent tool's argument schema generated from the record, so validation and the tool's words cannot drift apart.
 - `Props.sanitize`'s output stays a dictionary beside the record (agents, tools and a set's placing edit it); whether a made-safe
   thing becomes a record of its own, its materials with it, waits on how often it is read.
-- `TablePrompts.reader` is handed acts as `to_dict()`: words for an agent, the edge.
+- A passage's writer is handed acts as `to_dict()`: words for an agent, the edge.

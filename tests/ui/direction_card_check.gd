@@ -83,13 +83,13 @@ func _keeps() -> bool:
 	_ok(Direction.text_of({"text": long}).length() == long.length(), "a long direction is read whole")
 	_ok(card._problem.visible and "shorten them by 7" in card._problem.text, "the card says how much to cut: %s"
 		% card._problem.text)
-	var was := TableEpisode.root
-	TableEpisode.root = ROOT.path_join("episodes")
-	var producer := TableProducer.new(TableEpisode.open("direction-check", 1), {"direction": long})
-	producer.start()
+	var was := Episode.root
+	Episode.root = ROOT.path_join("episodes")
+	var producer := ShowProducer.new(Episode.open("direction-check", 1), {"direction": long})
+	producer.begin()
 	_ok(not producer.running and "shorten them by 7" in producer.error_of("direction"),
 		"the Table producer stops on its Direction step: %s" % producer.error_of("direction"))
-	TableEpisode.root = was
+	Episode.root = was
 	card.apply({"text": "x".repeat(Direction.MOST)})
 	_ok(not card._problem.visible and Direction.problem("x".repeat(Direction.MOST)).is_empty(),
 		"CONTROL: one of MOST goes, and the card says nothing")

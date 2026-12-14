@@ -12,7 +12,7 @@ class_name Motions
 ##     its points);
 ##   - the laws ([constant LAWS]): each a row, its words what an agent reads ([method describe_laws]);
 ##   - the puppeteer's acts (`acts.json` in the episode): each a beat's work - its tracks (a law on a thing's part), its cues (a
-##     burst at a moment of it), how long it takes - played by [WorkActs].
+##     burst at a moment of it), how long it takes - played by [WrittenWork].
 ##
 ## Every law is a closed form of time: the same moment gives the same pose, so a render, a scrub and a tool's picture agree. Any
 ## number a law takes may be a formula instead ([Formula]): arithmetic of `t` (seconds into the act, or the show for a law that
@@ -163,8 +163,8 @@ const STATES := {
 ## The channels only a scene plays ([PropRig]), beside [constant STATES]: what a part's `follow` may drive, never told a set
 ## dresser.
 const SCENE_STATES := {"light": "how bright the part's `light` is, 0-2 of as written (0 dark)"}
-## The places on the table a law may name by a word, beside a thing's points ([method _place]; [WorkActs] finds
-## them): where the work is done ([method TablePlan.work_spot]).
+## The places on the table a law may name by a word, beside a thing's points ([method _place]; [WrittenWork] finds
+## them): where the work is done ([method TopView.clear_spot]).
 const SPOTS := {
 	"work": "the work's spot: the middle of the picture, a little toward the reader, clear of what stands - where a thing is brought to be worked, seen large and whole. It is on the table's top: a thing carried there is set `down`",
 }
@@ -205,18 +205,16 @@ const CUP_COOLS := 2040.0
 const CUP_ACROSS := 0.084
 const STEAM_FULL := 80.0
 const STEAM_GONE := 58.0
-## The most puffs one emitter keeps in the air at once: a thread of smoke's trail ([method WorkActs._plume]) for
+## The most puffs one emitter keeps in the air at once: a thread of smoke's trail ([method WrittenWork._plume]) for
 ## as long as its longest puff lives.
 const MAX_PUFFS := 64
-## The faintest a puff of a plume asked for less than a trail is drawn ([method WorkActs._plume]).
+## The faintest a puff of a plume asked for less than a trail is drawn ([method WrittenWork._plume]).
 const TRAIL_THIN := 0.3
-
-
 
 
 # --- describing ---------------------------------------------------------------------------------
 
-## What a part can do, as a set dresser reads it ([TablePrompts.set_dresser], beside [method Props.describe]).
+## What a part can do, as a set dresser reads it (`rules/table/set_dresser.md`, beside [method Props.describe]).
 ## The script law [param law] names for its own fields (its row's `by`, by path: a law only one format plays, as the table's
 ## assembly is, read by that format's script while the vocabulary stays every format's).
 static func _by(law: String) -> GDScript:
@@ -319,9 +317,9 @@ static func describe_follow() -> String:
 
 
 ## The table's working parts in words, from [param things] as the table makes them safe
-## ([method TableLook.sanitize_table]): each thing, where it was written to stand, whether it holds a flame,
+## ([method SetPart.described]): each thing, where it was written to stand, whether it holds a flame,
 ## and each named part with its joint, points and states - for a puppeteer told the table before it is stood
-## ([TablePrompts.puppeteer]; its `parts` tool says where each point is once it is).
+## (its `parts` tool says where each point is once it is).
 static func table_text(things: Array) -> String:
 	var lines := PackedStringArray()
 	for th: Dictionary in things:
@@ -481,7 +479,7 @@ static func _between(v: Variant) -> Vector2:
 	return Vector2(0.0, 1.0)
 
 
-## A place a law names: a thing's point by name ("mortar.floor"), kept as text for [WorkActs] to find, or
+## A place a law names: a thing's point by name ("mortar.floor"), kept as text for [WrittenWork] to find, or
 ## [x, y, z] centimeters on the table; null for neither.
 static func _place(v: Variant) -> Variant:
 	if v is String and SPOTS.has(String(v).strip_edges().to_lower()):
@@ -884,7 +882,7 @@ static func _point_law(d: Dictionary, out: Dictionary, notes: PackedStringArray)
 
 ## The acts an episode's puppeteer wrote (`acts.json`), made safe as records ([Act], each track an [ActTrack], each cue an
 ## [ActCue]): each act's `beat` "intro", "close" or a beat's place (1..[param beats]: a card's, or in a show that draws none its
-## own - [method TableLook.beats]). What cannot be kept, and every field written that is none of a record's, is said in [param
+## own - [method EpisodePlan.beats]). What cannot be kept, and every field written that is none of a record's, is said in [param
 ## notes].
 static func sanitize_acts(raw: Variant, beats: int, notes := PackedStringArray()) -> Array[Act]:
 	var acts: Array[Act] = []
@@ -914,7 +912,7 @@ static func sanitize_acts(raw: Variant, beats: int, notes := PackedStringArray()
 		act.name = nm
 		act.about = Props._text(d.get("about", ""), 300)
 		act.beat = b
-		# The layers it paints, where it was made from a painting (TableProducer.acts_from_painting): a reader's cue names one,
+		# The layers it paints, where it was made from a painting (Skins.acts_of): a reader's cue names one,
 		# and it survives the painting made again where the act's own name, its place in line, does not
 		for l: Variant in (d.get("layers", []) if d.get("layers") is Array else []):
 			var ls := Manuscript.slug(str(l))
@@ -972,6 +970,39 @@ static func sanitize_acts(raw: Variant, beats: int, notes := PackedStringArray()
 		names[nm] = true
 		acts.append(act)
 	return acts
+
+
+## Acts document [param raw] as it would be kept, its beats [param beats]: the names `kept`, those of them `owed` a look (what is built is known
+## from its numbers), and `notes`, what could not be and why.
+static func safe_told(raw: Variant, beats: int) -> Dictionary:
+	var notes := PackedStringArray()
+	var made := sanitize_acts(raw, beats, notes)
+	return {"kept": made.map(func(a: Act) -> String: return a.name), "notes": Array(notes),
+		"owed": made.filter(func(a: Act) -> bool: return not a.has_natural).map(func(a: Act) -> String: return a.name)}
+
+
+## The acts as [param reply] gives them, as written - made safe each time they are played ([method sanitize_acts]) - where any of them can be
+## kept; or `{"error": why}`. [param models]: [param model] is built by them, and stands by the end whatever was written ([method Assembly.with_finish]).
+static func kept(reply: String, beats: int, models: float, model: Dictionary) -> Dictionary:
+	var d: Variant = TextGen.extract_json(reply)
+	if d is Array:
+		d = {"acts": d}
+	if not (d is Dictionary):
+		return {"error": Rules.say("table/puppeteer.refused.not_json")}
+	var told := safe_told(d, beats)
+	if (told["kept"] as Array).is_empty():
+		return {"error": Rules.say("table/puppeteer.refused.no_act_kept", {"notes": "; ".join(told["notes"])})}
+	for n: String in told["notes"]:
+		print("ghost: table acts - %s" % n)
+	return Assembly.with_finish(d as Dictionary, model) if models > 0.0 else d
+
+
+## What is wrong with acts document [param raw], its beats [param beats], in words ([method sanitize_acts]).
+static func notes_on(raw: Variant, beats: int) -> Array:
+	var notes := PackedStringArray()
+	if raw is Dictionary:
+		sanitize_acts((raw as Dictionary).duplicate(true), beats, notes)
+	return Array(notes).map(func(n: String) -> String: return "acts: " + n)
 
 
 ## The fields an act may be written with.

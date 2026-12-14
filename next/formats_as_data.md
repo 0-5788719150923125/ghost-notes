@@ -39,7 +39,6 @@ things.
   hollow's own lights as rows of `Lights`.
 - Studio: keep-out volumes folded into `value`; each act's recorded tracks posed through `Work`'s own channels.
 - Table and desk: one drawing of ink for both.
-- The rules: no act engine (`extends Work`) in a format's folder once `WorkActs` is members.
 - The pop-up book: its paper engineer run on a real note, and a whole reading played and exported; a piece off the gutter
   through a turn, pull tabs, pieces that turn with the page. Built but not yet judged by eye on a real note: richer
   spreads, citations, the cover, the case at the spine, the gutter, paper moved by hand, the lamp's shadows, the book

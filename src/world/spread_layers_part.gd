@@ -469,3 +469,45 @@ func took_document(doc: Dictionary, changed: PackedStringArray) -> void:
 	var cover := LayeredDesign.cover_of(design)
 	bound.call(&"fit_cover", float(cover.get("scale", 1.0)), Vector2(float(cover.get("x", 0.0)), float(cover.get("y", 0.0))),
 		LayeredDesign.cover_key(cover))
+
+
+# --- looked at aside --------------------------------------------------------------------------------------
+
+## The views a spread is seen from, the first the show's own.
+const VIEWS := ["front", "above", "side"]
+
+
+# Begun, and come to rest where [param set] leaves it.
+func _rested(set: Callable) -> void:
+	format.begin_session()
+	format.advance(null, 0.1, 1.0)
+	set.call()
+	format.parts_do(&"snap")
+	for i in 4:
+		format.advance(null, 0.1, 1.0)
+
+
+## The spread of scene `scene` from each of `views` ([constant VIEWS]): `{images}`.
+func seen_spread(aside: StoodAside, args: Dictionary) -> Dictionary:
+	_rested(func() -> void:
+		var lay := pages.layout as SpreadLayout
+		if lay != null:
+			book.spread = maxi(lay.scene_of.find(int(args["scene"])), 0))
+	var w := page_m(format.key)
+	var mid := book.node.position + Vector3(0.0, 0.05, -0.1) * w
+	var images: Array = []
+	for view: String in args["views"]:
+		# (from the right and a little in front, above what lies beside the book)
+		var from: Vector3 = {"above": Vector3(0.0, 5.6 * w, 0.001), "side": Vector3(5.2, 1.9, 1.6) * w}.get(view, Vector3.ZERO)
+		var to := mid + (Vector3(0.0, 0.14, -0.05) * w if view == "side" else Vector3.ZERO)
+		var img := await aside.shot() if from == Vector3.ZERO \
+			else await aside.shot_from(Transform3D(Basis.looking_at(to - mid - from, Vector3.FORWARD if view == "above" else Vector3.UP), mid + from))
+		if img != null:
+			images.append(img)
+	return {"images": images}
+
+
+## The book shut on its cover, as the show opens on it.
+func seen_cover(aside: StoodAside, _args: Dictionary) -> Dictionary:
+	_rested(func() -> void: pass)
+	return StoodAside.shown(await aside.shot())

@@ -11,7 +11,7 @@ class_name PageFramingPart
 ## as far as its page camera does) and `top_seen`. Of a pen's gestures it asks `lens_near` (a pen held up to the lens, now or
 ## soon).
 ##
-## Test: tests/world/page_watch_unit.gd, tests/legacy/bespoke/letter_check.gd, tests/legacy/bespoke/episode_desk_check.gd.
+## Test: tests/world/page_watch_unit.gd, tests/world/letter_check.gd, tests/world/episode_desk_check.gd.
 
 const LOOK := {"dist": {"label": "Distance", "type": "meters"}, "pitch": {"label": "Pitch", "type": "degrees"}}
 const FIELDS := {

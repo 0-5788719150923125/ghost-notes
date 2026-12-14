@@ -17,6 +17,12 @@ class_name SetPart
 ##           Props card's "+ Add"), `many` any number of it, each under its own key (`dressing`, `dressing_2`, [method keys_of])
 ##           and its own salt, and each set down on what is under where it stands unless its place hangs it ([constant
 ##           SetPlaces.FACET] `hung`).
+##           A thing may be a prop of `data/props/` rather than a role's make (`prop`, `told` its takes); stand under a `lid`, a
+##           prop as large as it covers ([constant LID]); show a face of `data/faces/` on one of its own (`shows`); and, with its
+##           copies, be mixed by one law after another (`mixed`, [GroupLaws.Chain]).
+##   moves   what is moved over show time and by which way ([constant MOVE]): a thing brought in, a lid taken off and set down
+##           beside it, begun at a second of the show or at a moment a part of the format names ([constant Format.QUESTIONS]
+##           `moment_at`); its shade on the top goes with it.
 ##   floor   how high the floor is (m): the ground of a set written by hand ([Resting]), what nothing stands below.
 ##   lights  the set's own lights, each `{kind: spot | directional, name, color, energy, at, aim, range, angle, attenuation,
 ##           shadow_blur, rotation}` ([constant LIGHT]).
@@ -61,9 +67,12 @@ class_name SetPart
 const FIELDS := {
 	"things": {"label": "Things", "type": "list", "default": [], "of": THING,
 		"blurb": "Its things, in the order they stand ([constant THING])."},
+	"moves": {"label": "Moves", "type": "list", "default": [], "of": MOVE, "blurb": "What is moved over show time ([constant MOVE])."},
 	"lights": {"label": "Lights", "type": "list", "default": [], "of": LIGHT, "blurb": "Its own lights ([constant LIGHT])."},
 	"seed": {"label": "Seed", "type": "seed", "default": 1,
 		"blurb": "The number every make of the set is drawn with, wherever it is stood."},
+	"scene": {"label": "Scene", "type": "key", "default": "",
+		"blurb": "The rules file an agent's look at it is told in where it has cameras of its own ([SceneLook]); none: as any set's is, through the show's eye."},
 	"floor": {"label": "Floor", "type": "meters", "default": 0.0,
 		"blurb": "How high the floor is: what a set written by hand stands its things on, nothing below it."},
 	"generator": {"label": "Generator", "type": "ref", "to": "generators", "default": "",
@@ -93,8 +102,39 @@ const THING := {"type": "record", "fields": {
 		"blurb": "How far to each side the row of `many` runs before it turns toward the viewer (0: never)."},
 	"spread": {"type": "data",
 		"blurb": "The things of `many` each stood by its own size over a stretch of the top, clear of the others ([Spread]): `over` and `clear` as `[x0, z0, x1, z1]` (m), `gap` between two, `low` how tall a thing may be in front of what is kept clear, `room` how far apart is far enough, `pull` how much each prefers the middle, `turns` the most degrees each is turned."},
+	"prop": {"type": "key", "blurb": "The prop that plays it (data/props/), where no role's make does..."},
+	"told": {"type": "data", "blurb": "...and what it is told of what it takes."},
+	"lid": LID,
+	"shows": {"type": "map", "of": {"type": "ref", "to": "faces"}, "blurb": "A face of its make's -> what is shown on it (data/faces/)."},
+	"mixed": {"type": "data", "blurb": "It and its copies, in the order they are written, mixed by one law after another ([constant GroupLaws.CHAIN])."},
 	"expected": {"type": "toggle",
 		"blurb": "The set has none of its own: a plan is told to list every one its brief describes."}}}
+
+## What covers a thing: a prop as wide and as deep as it is, and how it sits on it.
+const LID := {"type": "record", "blurb": "What covers it.", "fields": {
+	"prop": {"type": "key", "required": true, "blurb": "The prop (data/props/), told how `wide` and `deep` it is."},
+	"over": {"type": "number", "min": 0.0, "max": 100.0, "default": 1.6, "blurb": "How much larger each way than what it covers (cm)."},
+	"sunk": {"type": "meters", "default": 0.0015, "blurb": "How far its top is over its own middle (meters)..."},
+	"on": {"type": "meters", "default": 0.009, "blurb": "...and that over what it covers."}}}
+
+## A thing moved: where from, where to, by which way and when.
+const PLACE := {"type": "record", "default": {}, "fields": {
+	"by": {"type": "vec3", "default": [0.0, 0.0, 0.0],
+		"blurb": "This far to its side, up and toward the viewer of where the set stands it (meters)."},
+	"past": {"type": "number", "min": -1.0, "max": 10.0, "default": -1.0,
+		"blurb": "To its side clear of what a lid covers, this far past it (meters; under nought, not)."},
+	"high": {"type": "number", "min": -1.0, "max": 10.0, "default": -1.0,
+		"blurb": "A lid: this high over the foot of what it covers (meters; under nought, as high as it was)."},
+	"turn": {"type": "degrees", "default": 0.0, "blurb": "Turned this far about its upright, away from its side."}}}
+const MOVE := {"type": "record", "fields": {
+	"thing": {"type": "key", "required": true, "blurb": "The thing moved, by its name in the set..."},
+	"lid": {"type": "toggle", "default": false, "blurb": "...or its lid."},
+	"lidded": {"type": "toggle", "default": false, "blurb": "Only where it has a lid."},
+	"way": {"type": "ref", "to": "ways", "required": true, "blurb": "The way it goes (data/ways/)..."},
+	"turns": {"type": "ref", "to": "ways", "default": "", "blurb": "...and turns as it does, where that is another."},
+	"from": PLACE, "to": PLACE,
+	"at": {"type": "data", "blurb": "When it begins: a second of the show, or a moment by its name ([constant Format.QUESTIONS] `moment_at`)."},
+	"shade": {"type": "fraction", "default": 0.0, "blurb": "How dark its shade on the top is; a lid's comes as it leaves what it covers."}}}
 
 ## A light of the set's own, as the header says (a directional light reads only its name, energy, color and rotation).
 const LIGHT := LitRow.SCHEMA
@@ -104,8 +144,8 @@ const LIGHT := LitRow.SCHEMA
 const GENERATORS := {
 	"laid_top": {"label": "A crowded top", "script": "res://src/world/laid_top.gd",
 		"blurb": "A top and all that stands on it and runs round it, by a layout recipe alone ([LaidTop]): told its `recipe`; handed its copies' labels, its number, the pictures printed on its things and what was chosen for it."},
-	"table": {"label": "A card table's things", "script": "res://src/legacy/bespoke/table_set.gd", "lights_flames": true,
-		"blurb": "The set dresser's things stood round a card table's cards, the deck box first ([TableSet]): each written where it stands, else in its zone with its group, resting on another where it says; handed the table's plan, top, lens and the cloth's heat."},
+	"written": {"label": "Things somebody wrote", "script": "res://src/world/layout_placer.gd", "lights_flames": true,
+		"blurb": "The things written for a set, stood round what is done there ([LayoutPlacer]): each where it is written, else in its zone with its group, resting on another where it says; handed the top, the eye's lens, what is kept clear and how hot the ground is lit."},
 	"dressed_top": {"label": "A dressed top", "script": "res://src/world/dressed_top.gd",
 		"blurb": "A top and what lies on it round what is worked there, drawn from its number and what was chosen for it ([DressedTop], handed its look); told `clear` `[x, z]`, the half-size of a stretch round the middle where nothing lies (a book open on it)."},
 }
@@ -125,6 +165,13 @@ var stood := {}:
 			else []:
 			if step is Callable:
 				_over_time.append(step)
+		for step: Callable in x.get("mixes", []):
+			_over_time.append(step)
+		_take_moves()
+var _hand := Handled.new("stands")     # what moves of the set that stood ([method _take_moves]), and each as it goes
+var _goings: Array[Going] = []
+var _stops: Dictionary[String, Transform3D] = {}   # ...and where each is moved from and to, in its parent's space
+var _light: SetLight = null            # what lays their shades, null for none
 var _over_time: Array[Callable] = []   # what its generator made that changes over show time ([method pose])
 ## A test's: every set stood on a worker even where pictures wait for what is built ([method ShowFeed.render_waits]).
 static var away_in_tests := false
@@ -169,6 +216,23 @@ func audit_surfaces() -> Array:
 	return out
 
 
+## What is at [param at] (pixels of the view it is seen in), of what its generator's layout stood ([method LayoutPlacer.met_by]): `{thing,
+## part}`, {} for none.
+func pick(at: Vector2) -> Dictionary:
+	var cam := format.world_camera
+	if placer == null or cam == null or not cam.is_inside_tree():
+		return {}
+	return placer.met_by(cam.project_ray_origin(at), cam.project_ray_normal(at))
+
+
+## What stood its generator's things ([LayoutPlacer]): one with nothing on it where none of them was placed so.
+var placer: LayoutPlacer:
+	get:
+		var by := (stood.get("generated", {}) as Dictionary).get("placer") as LayoutPlacer if stood.get("generated") is Dictionary else null
+		return by if by != null else _none_placed
+var _none_placed := LayoutPlacer.new()
+
+
 ## Where the thing playing [param role] stands, as its generator says (its `stands_at`), ZERO where it says nothing ([method
 ## Format.where] asks the rig's place then).
 func stands_at(role: String) -> Variant:
@@ -176,12 +240,177 @@ func stands_at(role: String) -> Variant:
 	return (at as Callable).call(role) if at is Callable else null
 
 
+func took_parts() -> void:
+	var by := format.part_by("light")
+	_light = by.get(&"rig") if by != null else null
+
+
 ## What the set's generator made that changes over show time, at [param t] (its `over_time`: each `(t) -> void`, the roots that
-## grow).
+## grow), and what its rows move.
 func pose(t: float) -> void:
+	if not _goings.is_empty():
+		_move_things(t)
 	for step in _over_time:
 		if step.is_valid():
 			step.call(t)
+
+
+# --- what nobody sees ---------------------------------------------------------------------------
+
+## Whether what stands for nobody is hidden ([method hide_unseen]): as a set is played, never one still being made.
+var hides := true
+var _unseen: Array[Dictionary] = []       # what is hidden, as it stood
+
+
+## Those of its generator's things that stand out of the shot for nobody hidden ([method ShotReach.for_nobody]), and any hidden before
+## shown: hidden, a thing costs no draw and no shadow, and is still there for what meets it. [param written] are the things as
+## written, [param acts] what is done with them, [param kept] those a person moved, the eye at [param cam]. While the eye is let go
+## of they are shown ([method eye_freed]).
+func hide_unseen(written: Array, acts: Variant, kept: Dictionary, cam: Transform3D, fov: float) -> void:
+	show_unseen()
+	if hides and placer != null:
+		_unseen = ShotReach.for_nobody(placer.on_table, written, acts, kept, format.world_root, cam, fov)
+		eye_freed(bool(format.asked("looking_freely", [], false)))
+
+
+## Everything shown again, nothing taken for unseen.
+func show_unseen() -> void:
+	eye_freed(true)
+	_unseen = []
+
+
+## The eye let go of, or given back ([method TripodPart.free_look]): what is hidden shown while it is [param free].
+func eye_freed(free: bool) -> void:
+	for d in _unseen:
+		if is_instance_valid(d["node"]):
+			(d["node"] as Node3D).visible = free
+
+
+## What is hidden, by name.
+func unseen() -> Array:
+	return _unseen.map(func(d: Dictionary) -> String: return String(d.get("name", "")))
+
+
+# --- what its rows move -------------------------------------------------------------------------
+
+## A thing or its lid as a row moves it.
+class Going extends Handled.Move:
+	var node: Node3D = null
+	var rest := Transform3D.IDENTITY
+	var when := ""                         # the moment it begins at, "" for a second of its own...
+	var asked := INF                       # ...and when that is
+	var under: Node3D = null               # what a lid covers, and where that rests
+	var under_rest := Transform3D.IDENTITY
+	var bounds := AABB()                   # what its shade is as large as: its own, or what it covers, in that one's space
+	var dark := 0.0
+	var shade: Decal = null
+
+
+## What is moved of the set standing, as its rows say ([constant MOVE]), each from where the set rested it.
+func _take_moves() -> void:
+	_goings = []
+	_stops = {}
+	_hand = Handled.new("stands")
+	if stood.is_empty():
+		return
+	var sides: Dictionary = (stood.get("generated", {}) as Dictionary).get("sides", {}) if stood.get("generated") is Dictionary else {}
+	var rigs: Dictionary = (stood.get("rigs", {}) as Dictionary).merged(stood.get("fixtures", {}))
+	var lids: Dictionary = stood.get("lids", {})
+	for of: Dictionary in setting("moves"):
+		var row: Dictionary = Schema.whole(of, MOVE)
+		var name := String(row["thing"])
+		var lid: Node3D = lids.get(name)
+		if not rigs.has(name) or (lid == null and (bool(row["lid"]) or bool(row["lidded"]))):
+			continue
+		var g := Going.new()
+		var rig: PropRig = rigs[name]
+		g.node = lid if bool(row["lid"]) else rig.node
+		g.under = rig.node if bool(row["lid"]) else null
+		g.under_rest = rig.node.transform
+		g.rest = nudged(g.node, Transform3D.IDENTITY).affine_inverse() * g.node.transform
+		g.bounds = rig.built["size"]
+		g.thing = name + (" lid" if bool(row["lid"]) else "")
+		g.by_way = String(row["way"])
+		g.turn_way = String(row["turns"])
+		g.dur = maxf(CarryWays.way(g.by_way).secs, CarryWays.way(g.turn_way).secs if not g.turn_way.is_empty() else 0.0)
+		g.when = row["at"] if row.get("at") is String else ""
+		g.asked = float(row.get("at", 0.0)) if g.when.is_empty() else INF
+		g.t0 = g.asked
+		g.dark = float(row["shade"])
+		var wide := (rig.node.transform * g.bounds).size.x
+		var side := float(sides.get(name, 1.0))
+		g.from = "%d from" % _goings.size()
+		g.to = "%d to" % _goings.size()
+		_stops[g.from] = _placed_by(row["from"], g, wide, side)
+		_stops[g.to] = _placed_by(row["to"], g, wide, side)
+		_goings.append(g)
+		_hand.moves.append(g)
+	_hand.lay()
+
+
+## Where place [param of] ([constant PLACE]) has [param g], in its parent's space: [param wide] what a lid covers, [param side] which
+## side is its own.
+static func _placed_by(of: Dictionary, g: Going, wide: float, side: float) -> Transform3D:
+	var by := _vec3(of["by"])
+	by.x = side * (by.x + (wide + float(of["past"]) if float(of["past"]) >= 0.0 else 0.0))
+	var at := g.rest.origin + (g.under.transform.basis.inverse() * by if g.under != null else by)
+	if float(of["high"]) >= 0.0:
+		at.y = float(of["high"])
+	return Transform3D(g.rest.basis * Basis(Vector3.UP, -side * deg_to_rad(float(of["turn"]))), at)
+
+
+func _stop(of: String) -> Transform3D:
+	return _stops[of]
+
+
+## How far thing [param name] is moved at [param t] from where the set stands it, in the set's space: what lies in it goes as far.
+func moved_at(name: String, t: float) -> Transform3D:
+	_begin_moves()
+	var g := _hand.on(name, t) as Going
+	if g == null or (t >= g.ends() and _stops[g.to] == g.rest):
+		return Transform3D.IDENTITY
+	return _hand.pose(name, t, _stop) * g.rest.affine_inverse()
+
+
+## Each that begins at a moment begun as the moment is known now.
+func _begin_moves() -> void:
+	var moved := false
+	for g in _goings:
+		if not g.when.is_empty():
+			var at: float = format.asked("moment_at", [g.when], INF)
+			moved = moved or at != g.asked
+			g.asked = at
+	if moved:
+		for g in _goings:
+			g.t0 = g.asked
+		_hand.lay()
+
+
+func _move_things(t: float) -> void:
+	_begin_moves()
+	for g in _goings:
+		if _hand.on(g.thing, t) != g or not is_instance_valid(g.node):
+			continue
+		var xf := _hand.pose(g.thing, t, _stop)
+		g.node.transform = nudged(g.node, xf)
+		if g.dark > 0.0 and _light != null:
+			_shade(g, xf)
+
+
+## [param g]'s shade on the top, under it where it is now: a lid's as dark as it has gone.
+func _shade(g: Going, xf: Transform3D) -> void:
+	var lies := g.under.transform if g.under != null else g.node.transform
+	if not is_instance_valid(g.shade):
+		g.shade = _light.contact_shadow(PackedVector2Array([Vector2.ZERO, Vector2(0.01, 0.01)]))
+	var at := lies * xf.origin if g.under != null else (lies * g.bounds).get_center()
+	var size := (g.under_rest * g.bounds if g.under != null else lies * g.bounds).size
+	g.shade.position = Vector3(at.x, 0.0, at.z)
+	g.shade.size = Vector3(size.x * 1.7, 0.03, size.z * 1.7)
+	if g.under != null:
+		var gone := Vector2(xf.origin.x - g.rest.origin.x, xf.origin.z - g.rest.origin.z).length()
+		var stays := _stops[g.to].origin
+		var far := Vector2(stays.x - g.rest.origin.x, stays.z - g.rest.origin.z).length()
+		g.shade.modulate.a = g.dark * gone / maxf(far, 1e-4)
 
 
 func _held_by_part(key: String) -> bool:
@@ -264,8 +493,8 @@ func _let_go() -> void:
 	_hold(false)
 
 
-## A generated set its format stands itself, inside its own build (a card table's, on its worker with the whole format out of the
-## tree, [TableSet]): its generator run now with [param inputs], under the root the inputs hand it (the format's own, never moved
+## A generated set its format stands itself, inside its own build (on its worker, with the whole format out of the
+## tree): its generator run now with [param inputs], under the root the inputs hand it (the format's own, never moved
 ## or named), its things made rigs and anchored as any set's, and it the format's set from now on ([member Format.world_rigs],
 ## [member Format.world_set], each part told as it is), each thing moved by its place in [param places] (`{name: place}`,
 ## [constant SetPlaces.FACET]) and rested ([method Resting.rest_set]). The stood set.
@@ -279,6 +508,7 @@ func stand_now(inputs: Dictionary, places := {}) -> Dictionary:
 	_rested.clear()
 	format.world_rigs = stood["rigs"]
 	format.world_set = stood
+	_show_faces()
 	for p in format.parts:
 		if p != self and p.has_method("stood"):
 			p.call("stood", stood)
@@ -389,6 +619,7 @@ func _land() -> void:
 	format.world_root.add_child(stood["root"])
 	format.world_rigs = stood["rigs"]
 	format.world_set = stood
+	_show_faces()
 	# every part that binds itself to what stood (a screen its glass, a thing's ways), then the format
 	for p in format.parts:
 		if p != self and p.has_method("stood"):
@@ -399,6 +630,23 @@ func _land() -> void:
 		_preview_drawn(_want[2])
 		_preview(_want[0], _want[1], _want[2])
 		restand(_want[0], _want[1], _want[2])
+
+
+## The faces its things show (`shows`, [Faces]) drawn and put on them.
+func _show_faces() -> void:
+	for f in _shown:
+		f.canvas.queue_free()
+	_shown = []
+	for th: Dictionary in setting("things"):
+		var shows: Dictionary = th["shows"] if th.get("shows") is Dictionary else {}
+		for on: String in shows:
+			var face := Faces.shown(self, Data.read("faces", String(shows[on])))
+			if Glass.bind(stood, String(th.get("key", th.get("role", ""))), on, face.texture(), true) == null:
+				push_error("SetPart: %s has no face %s" % [th.get("key", ""), on])
+			_shown.append(face)
+
+
+var _shown: Array[Faces.Shown] = []
 
 
 ## What burns on the set just stood lit here, unless its format lights it: fitted to the work the set's generator says it lights,
@@ -460,6 +708,12 @@ func move_to(places: Dictionary) -> void:
 	_preview({}, places, {})
 
 
+## Pose [param x] of a set's thing at [param node], moved as far as the thing is shown moved before its set stands again: WHATEVER
+## POSES A SET'S THING EACH FRAME from where the set stood it asks this, or it puts back what a hand just moved.
+static func nudged(node: Node3D, x: Transform3D) -> Transform3D:
+	return (node.get_meta(NUDGED) as Transform3D) * x if node.has_meta(NUDGED) else x
+
+
 ## The set standing shown at once with [param places] where only places changed (the same [param makes] and [param inputs]): each
 ## thing whose place changed moved from where its set rested it (slid aside or not) to it, turned and sized as much; its rest
 ## left to the set stood again, which lands in its place.
@@ -489,7 +743,7 @@ func _preview(makes: Dictionary, places: Dictionary, inputs := {}) -> void:
 			_rested[node] = node.transform
 		var rested: Transform3D = _rested[node]
 		node.transform = moved_by(rested, was, now)
-		# (what the work poses each frame is moved as far, [method Work.tick])
+		# (what is posed each frame is moved as far, [method nudged])
 		node.set_meta(NUDGED, node.transform * rested.affine_inverse())
 
 
@@ -512,6 +766,7 @@ func _preview_drawn(inputs: Dictionary) -> void:
 			continue
 		_rested[node] = rested
 		node.transform = to
+		node.set_meta(NUDGED, to * rested.affine_inverse())
 
 
 ## Transform [param rested] (a thing as its set rested it with place [param was]) moved to place [param now] ([SetPlaces]): as
@@ -569,6 +824,7 @@ static func stand(spec: Dictionary, seed: int, makes := {}, places := {}, inputs
 	_stand_things(spec, seed, makes, places, out, rest)
 	Resting.rest_set(rest, root, out["ground"], true)
 	out["rest"] = rest
+	out["mixes"] = _mixed(spec, seed, out["rigs"])
 	out["burning"] = burning_of(out)
 	for l: Variant in spec.get("lights", []):
 		LitRow.stand(root, l as Dictionary)
@@ -592,12 +848,14 @@ static func _stand_things(spec: Dictionary, seed: int, makes: Dictionary, places
 	for th: Dictionary in _each_of(spec.get("things", []), makes):
 		var key := String(th.get("key", th.get("role", "")))
 		var role := String(th.get("role", key))
-		var b := PropMakes.made(role, makes.get(key, {}) if makes.get(key) is Dictionary else {},
-			hash([seed, String(th.get("salt", key))])) if bool(th.get("many", false)) \
-			else PropMakes.made(role, makes.get(role, {}) if makes.get(role) is Dictionary else {},
-				hash([seed, String(th.get("salt", key))]))
+		var number := hash([seed, String(th.get("salt", key))])
+		var b := _prop_built(th, number) if th.has("prop") \
+			else PropMakes.made(role, makes.get(key, {}) if makes.get(key) is Dictionary else {}, number) if bool(th.get("many", false)) \
+			else PropMakes.made(role, makes.get(role, {}) if makes.get(role) is Dictionary else {}, number)
 		if b.is_empty():
 			continue
+		if th.get("lid") is Dictionary:
+			lid_on(b, th["lid"])
 		var rig := PropRig.new(b)
 		# ...and its copies, each a thing of its own that may stand or lie elsewhere (`{key, lies}`, or a name alone)
 		var each: Array = [th]
@@ -612,6 +870,8 @@ static func _stand_things(spec: Dictionary, seed: int, makes: Dictionary, places
 			var name := String(one.get("key", key))
 			rigs[name] = r
 			roles[name] = role
+			if th.get("lid") is Dictionary:
+				out["lids"] = (out.get("lids", {}) as Dictionary).merged({name: r.node.find_child("Lid", false, false)})
 			root.add_child(r.node)
 			_place(r, one, anchors)
 			if one.get("spread") is Dictionary:
@@ -625,6 +885,57 @@ static func _stand_things(spec: Dictionary, seed: int, makes: Dictionary, places
 				_layer(r.node, int(one["layer"]))
 				if bool(one.get("light_round", false)):
 					_light_round(r.node, int(one["layer"]))
+
+
+## The prop of `data/props/` thing [param th] says it is, built with [param number].
+static func _prop_built(th: Dictionary, number: int) -> Dictionary:
+	var made := PropMakes.to_build("res://data/props/%s.prop.json" % th["prop"], th["told"] if th.get("told") is Dictionary else {})
+	return Props.build(made["thing"], made["materials"], number) if not made.is_empty() else {}
+
+
+## Built thing [param b] covered as [param of] says ([constant LID]), its prop told [param told] besides: the lid, a child of its node,
+## resting on it.
+static func lid_on(b: Dictionary, of: Dictionary, told := {}) -> Node3D:
+	var row: Dictionary = Schema.whole(of, LID)
+	var size: AABB = b["size"]
+	var over := float(row["over"])
+	var top := _prop_built({"prop": row["prop"], "told": told.merged({"wide": size.size.x * 100.0 + over, "deep": size.size.z * 100.0 + over})}, 0)
+	var lid := Node3D.new()
+	lid.name = "Lid"
+	(top["node"] as Node3D).position.y = float(row["sunk"]) - (top["size"] as AABB).end.y
+	lid.add_child(top["node"])
+	(b["node"] as Node3D).add_child(lid)
+	lid.position = Vector3(size.get_center().x, size.end.y + float(row["on"]), size.get_center().z)
+	return lid
+
+
+## The things [param spec] mixes ([constant THING] `mixed`), each with its copies, begun with the show: what poses them ([method pose]).
+static func _mixed(spec: Dictionary, seed: int, rigs: Dictionary) -> Array[Callable]:
+	var out: Array[Callable] = []
+	for th: Dictionary in spec.get("things", []):
+		if not (th.get("mixed") is Dictionary):
+			continue
+		var key := String(th.get("key", th.get("role", "")))
+		var chain := GroupLaws.Chain.new(Schema.whole(th["mixed"], {"type": "record", "fields": GroupLaws.CHAIN}))
+		var nodes: Array[Node3D] = []
+		for one: Dictionary in SetPlaces.each_thing([th]):
+			var rig: PropRig = rigs.get(String(one["key"]))
+			if rig != null:
+				nodes.append(rig.node)
+				chain.rests.append(rig.node.transform)
+		if nodes.is_empty():
+			continue
+		var size: AABB = (rigs[key] as PropRig).built["size"]
+		chain.takes = {"thick": size.size.y}
+		chain.foot = Vector2(size.size.x, size.size.z)
+		chain.about = Vector2(nodes[0].position.x, nodes[0].position.z)
+		chain.seed = hash([seed, String(th.get("salt", key))])
+		chain.plan(INF)
+		out.append(func(t: float) -> void:
+			for i in nodes.size():
+				if is_instance_valid(nodes[i]):
+					nodes[i].transform = nudged(nodes[i], chain.pose(i, t)))
+	return out
 
 
 ## Rig [param rig] of thing [param th] stood where its `spread` puts it ([Spread]) by [param number], turned by it first, clear
@@ -738,11 +1049,13 @@ static func _generated(gen: String, spec: Dictionary, inputs: Dictionary, places
 	generated.erase("fixtures")
 	var ground: Array = (got["ground"] as Array).duplicate() if got.get("ground") is Array else []
 	ground.append(Resting.floor_at(float(got.get("floor", spec.get("floor", 0.0)))))
+	generated.erase("lids")
 	var out := {"root": root, "rigs": rigs, "anchors": anchors, "roles": roles, "grounds": {}, "ground": ground,
-		"generated": generated, "fixtures": got.get("fixtures", {})}
+		"generated": generated, "fixtures": got.get("fixtures", {}), "lids": got.get("lids", {})}
 	_stand_things(spec, seed, makes, places, out, rest)
 	Resting.rest_set(rest, root, ground)
 	out["rest"] = rest
+	out["mixes"] = _mixed(spec, seed, rigs)
 	out["burning"] = burning_of(out)
 	return out
 
@@ -925,4 +1238,120 @@ static func lies_of(key: String) -> Dictionary:
 		var l: Variant = (t as Dictionary).get("lies")
 		if l is Array:
 			out[String((t as Dictionary).get("key", ""))] = [_vec3(l[0]), _vec3(l[1])]
+	return out
+
+
+## Set [param spec] as somebody wrote it, made one that can be stood on the surface of layout recipe [param key], in the places of its name
+## ([NamedPlaces]), its colors of [param palette]: its things ([Props], [method LayoutPlacer.described]), its `top` and `layers` ([Tables],
+## the plain table's where it says neither), its air at those places and moments ([Effects]), its `light` ([Lights]), `sound`
+## ([Soundscape]), `ride` ([Rides]) and what is built on it ([Assembly]) - each {} where it says none - and its `title`, where that is a
+## color.
+static func described(spec: Dictionary, palette: Array, key: String) -> Dictionary:
+	var places := NamedPlaces.of(key)
+	var out := Props.sanitize(spec, palette)
+	out["things"] = LayoutPlacer.described(out["things"], key, places)
+	var furniture := Tables.sanitize(spec.get("top"), spec.get("layers"), out["materials"], palette)
+	out["top"] = furniture["top"]
+	out["layers"] = furniture["layers"]
+	out["effects"] = Effects.sanitize(spec.get("effects", []), palette, places.air.keys(), places.moments.keys())
+	out["light"] = Lights.sanitize(spec.get("light"))
+	out["sound"] = Soundscape.sanitize(spec.get("sound"))
+	out["ride"] = Rides.sanitize(spec.get("ride"))
+	out["assembly"] = Assembly.sanitize(spec.get("assembly"))
+	var title: Dictionary = spec.get("title", {}) if spec.get("title") is Dictionary else {}
+	out["title"] = {}
+	if Colors.is_color(String(title.get("color", "")) if title.get("color") is String else ""):
+		out["title"] = {"color": String(title["color"]).strip_edges(), "why": Props._text(title.get("why", ""), 200)}
+	return out
+
+
+## A set nobody has described: [param n] things alone, each drawn in turn from [param seed] by file [param draws]'s `thing` (data/draws/: a
+## `thing` and what it is made `of`), [param palette] and whose `turn` it is (0 and 1 by turns) handed.
+static func undescribed(draws: String, n: int, palette: Array, seed: int) -> Dictionary:
+	var row := Data.read("draws", draws, Draws.SCHEMA)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([seed, String(row["salt"])])
+	var things: Array = []
+	var mats := {}
+	for i in n:
+		var got: Dictionary = Draws.drawn(row["gives"]["thing"], rng, {"palette": palette, "turn": str(i % 2)})
+		var made_of := "%s %d" % [(got["of"] as Dictionary)["kind"], i]
+		mats[made_of] = got["of"]
+		for part: Dictionary in got["thing"]["parts"]:
+			part["material"] = made_of
+		things.append(got["thing"])
+	return {"things": things, "materials": mats}
+
+
+## Its format stood to one side ([StoodAside]): what is done in it may still be being written, so nothing out of the shot is hidden.
+func went_aside(_before: Format) -> void:
+	hides = false
+
+
+# (a set its format stands itself, from a generator, is that format's to answer for)
+func _own() -> bool:
+	return String(setting("generator")).is_empty()
+
+
+## What its definition says, stood with the note's choices where no generator does.
+func build_aside() -> void:
+	if _own():
+		var block := {"makes": setting("makes"), "places": setting("places")}
+		var makes := makes_of(block)
+		restand(makes, SetPlaces.places_of(block, SetPlaces.place_names(settings, makes)))
+
+
+func pose_aside(t: float, _light_at: float) -> void:
+	if _own():
+		pose(t)
+
+
+## Its things and the box each fills in the world; null where its format answers.
+func boxes_aside() -> Variant:
+	if not _own():
+		return null
+	var out: Array = []
+	for k: Variant in stood.get("rigs", {}):
+		var rig: PropRig = stood["rigs"][k]
+		out.append({"name": String(k), "box": rig.node.transform * (rig.built["size"] as AABB)})
+	return out
+
+
+## All its things stand within, its height their lowest's; null where its format answers or nothing stands.
+func ground_aside() -> Variant:
+	var boxes: Variant = boxes_aside()
+	if boxes == null or (boxes as Array).is_empty():
+		return null
+	var all: AABB = (boxes as Array)[0]["box"]
+	for b: Dictionary in boxes:
+		all = all.merge(b["box"])
+	return {"bounds": all, "y": all.position.y}
+
+
+## What on set [param raw] can be worked, as a puppeteer is told it before it is stood ([method Motions.table_text]), its colors of
+## [param palette], at places [param at]; "" for none.
+static func parts_told(raw: Dictionary, palette: Array, at: String) -> String:
+	return Motions.table_text(described(raw.duplicate(true), palette, at)["things"]) if not raw.is_empty() else ""
+
+
+# --- as somebody writes it ---------------------------------------------------------------------------------------
+
+## The set [param written] describes, a reply or the set itself, kept as it was written - it is made safe each time it is built ([method described]), so an edit by hand
+## is read the same way - where anything in it can be built; or `{error}`. The things [param fixed] stand in it as they are ([CarriedProps]), its top is never smaller than
+## [param least] (centimeters across and deep, [] for any), and [param model] is built on it. [param look]: what its colors are of.
+static func kept(written: Variant, fixed: Dictionary, least: Array, look: Dictionary, model: Dictionary) -> Dictionary:
+	var d: Variant = TextGen.extract_json(written) if written is String else written
+	if not (d is Dictionary):
+		return {"error": Rules.say(LayoutPlacer.WRITTEN + ("no_set" if written == null else "not_json"))}
+	var out := CarriedProps.given(d as Dictionary, fixed)
+	if not least.is_empty() and out.get("top") is Dictionary:
+		var top: Dictionary = out["top"]
+		var asked: Array = top["size"] if top.get("size") is Array and (top["size"] as Array).size() >= 2 else [0.0, 0.0]
+		top["size"] = [maxf(float(asked[0]), float(least[0])), maxf(float(asked[1]), float(least[1]))]
+		if String(top.get("shape", "rect")) == "round":
+			top["shape"] = "rect"
+	if (described(out, PrintedCard.palette_of(look), "table")["things"] as Array).is_empty():
+		return {"error": Rules.say(LayoutPlacer.WRITTEN + "not_built")}
+	if not model.is_empty():
+		out["assembly"] = DataPath.record(out.get("assembly")).merged({"model": model}, true)
 	return out

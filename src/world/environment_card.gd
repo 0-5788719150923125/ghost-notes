@@ -16,7 +16,7 @@ class_name EnvironmentCard
 ## scene that hosts no environment reads none of it.
 ##
 ## Where a component's show makes what is round the scene ([member ReadingPanel.environment]: a table show's episode at its table,
-## [EpisodeEnvironment]), the list is that show's, in place of the note's own.
+## [SetEnvironment]), the list is that show's, in place of the note's own.
 ##
 ## EACH EPISODE KEEPS ITS OWN ENVIRONMENT in a show whose episodes keep their own things ([method Format.episode_own]: the studio,
 ## the desk): the elements are the episode up now's ([EpisodeOwn]'s row [constant OWN_ROW]), each with a padlock ([method
@@ -372,7 +372,7 @@ func _keep_testing() -> void:
 		_test_i = -1
 		tester.stop()
 		return
-	tester.play(String(made["key"]), func(rate: int, t0: float) -> SoundBed: return made_bed(made, rate, t0), Surroundings.BED_LEVEL)
+	tester.play(String(made["key"]), func(rate: int, t0: float) -> SoundBed: return made_bed(made, rate, t0), SoundBed.LEVEL)
 
 
 ## What the elements of [param spec] in use are heard as round a note's scene: `{sound, wind, ride, seed, key}` - the sound, a
@@ -472,7 +472,7 @@ class Bed extends ReadingBed:
 			func(rate: int, t0: float) -> SoundBed: return EnvironmentCard.made_bed(made, rate, t0))
 
 	func level() -> float:
-		return Surroundings.BED_LEVEL
+		return SoundBed.LEVEL
 
 	func gain_db() -> float:
 		return Surroundings.level_of(card._spec)

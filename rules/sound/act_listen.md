@@ -1,4 +1,4 @@
-{{! A SOUND HEARD - the tool one of a show's sounds' Refine hears it by (ActSoundTools, beside the text's own tools): the acts that
+{{! A SOUND HEARD - the tool one of a show's sounds' Refine hears it by (data/toolsets/act_sound.json, beside the text's own tools): the acts that
 call it made again with its knobs as they stand, the first windows of its calls made by the music host
 (hosts/music/contact.py) and told back as numbers, the whole sound's and each layer's (every contact of one kind, or every
 hit).
@@ -33,7 +33,7 @@ The sound could not be made: {{why}}
 
 The sound is still being made. Listen again in a moment.
 
-{{! WHAT A SOUND SOUNDS LIKE, as `listen` tells it (ActSoundTools.heard_text): {{seconds}} (how much of it was heard),
+{{! WHAT A SOUND SOUNDS LIKE, as `listen` tells it (ContactSounds.told): {{seconds}} (how much of it was heard),
 {{windows}} (of how many seconds in all), {{average}} and {{loudest}} (dBFS), and the list `layers` ({layer, db, loudest,
 bright, lo, hi, under}: dBFS, Hz, and dB under the loudest layer). }}
 # heard

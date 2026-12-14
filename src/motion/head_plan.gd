@@ -811,3 +811,16 @@ static func measure(phrase: Dictionary, tries := 3) -> Dictionary:
 				diff += (first[i] as Vector3).distance_to(samples[i])
 			out["differ"] = maxf(float(out["differ"]), diff / maxf(float(mini(first.size(), samples.size())), 1.0))
 	return out
+
+
+## What [param phrases] really do, measured, a line each as the designer is told it (rules/table/head_designer.md's `report`).
+static func report(phrases: Array) -> String:
+	var told: Array = []
+	for p: Variant in phrases:
+		var m := measure(p)
+		told.append({"name": String((p as Dictionary)["name"]), "line": String((p as Dictionary)["line"]).left(80),
+			"crossings": "%.1f" % float(m["crossings"]), "pan_lo": "%.2f" % float(m["pan_lo"]),
+			"pan_hi": "%.2f" % float(m["pan_hi"]), "nearest": "%.2f" % float(m["nearest"]),
+			"farthest": "%.2f" % float(m["farthest"]), "muffled": "%.2f" % float(m["muffled"]),
+			"seconds": "%.1f" % float(m["seconds"]), "differ": "%.3f" % float(m["differ"])})
+	return Rules.say("table/head_designer.report", {"phrases": told})

@@ -13,7 +13,7 @@ class_name FacePlay
 ## A play keeps no plan of its own and asks nothing of the show: it is a pure function of what it was handed and the moment.
 ## What it answers of a script being walked is static ([ScriptWalk]): its `MARKS`, `walked`, ...
 ##
-## Test: tests/world/counted_unit.gd, tests/world/line_printer_unit.gd (the plays), tests/legacy/bespoke/dispatch_check.gd.
+## Test: tests/world/counted_unit.gd, tests/world/line_printer_unit.gd (the plays), tests/world/dispatch_check.gd.
 
 ## Its acts as they are placed: `acts` (each a Dictionary with its `kind`), `i` each one's place in the script, `at` when each
 ## begins and `sp` its speed, `said` and `said_sp` the same as the reading has them (a mid-way start's earlier acts just before

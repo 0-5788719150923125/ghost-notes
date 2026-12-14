@@ -96,6 +96,7 @@ var stops := 0
 ## Play is pressed, or the bar has settled on a sentence, and it waits on a plan a worker is making ([method
 ## ReadingPanel.plan_ahead]): [method planned] carries on. Stop, or a reading begun any other way, lets go of it.
 var _planning := false
+var _reading_take := false   # a cue waits for its take to be read ([method Spectrum.read_ahead])
 var _plan_from := -1                     # ...the sentence a seek waits to read from, -1 for Play from the top
 ## The outro mark, live: how long the fade is (0 = no mark; where it starts is the join's, [member ReadingJoin.fade_at]).
 var _fade_len := 0.0
@@ -255,10 +256,19 @@ func play(held := false) -> void:
 
 ## The reading put up paused at its top before anyone presses Play ([member cued]): planned, its voice made ahead and its show
 ## stood on the stage while it waits, so Play starts it at once. Nothing while a reading is on the stream or planned, or the
-## voice is not ready.
+## voice is not ready. A take kept is read on a worker first, so what puts it up does not read it on the app's thread.
 func cue() -> void:
-	if has_reading() or playback != null or _planning:
+	if has_reading() or playback != null or _planning or _reading_take:
 		return
+	var take := panel.kept_take(panel._reading_body().strip_edges())
+	if not take.is_empty() and not Spectrum.is_ahead(take):
+		_reading_take = true
+		var stood := panel.is_inside_tree()
+		await Spectrum.read_ahead(take)
+		_reading_take = false
+		# (the note closed meanwhile, or Play pressed)
+		if not is_instance_valid(panel) or panel.is_inside_tree() != stood or has_reading() or playback != null or _planning:
+			return
 	play(true)
 
 

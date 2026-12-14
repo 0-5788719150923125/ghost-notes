@@ -19,7 +19,7 @@ class_name PageWatch
 ##   held up to the lens.
 ## - `still`: over a still ([member PageState.stills_from]), close on the last drawing on the page, its wander stopped.
 ##
-## Held by [PageFramingPart]. Test: tests/world/page_watch_unit.gd, tests/legacy/bespoke/letter_check.gd.
+## Held by [PageFramingPart]. Test: tests/world/page_watch_unit.gd, tests/world/letter_check.gd.
 
 const ARC := {
 	"arrive": {"type": "seconds", "default": 1.0, "blurb": "It starts in this long after the page has come up..."},

@@ -1,4 +1,4 @@
-{{! THE GAME MASTER - runs a game really being played at the table, one stretch at a time (next/tabletop.md; TablePrompts.game_master fills it in; GameTools is what it has). Everything it does
+{{! THE GAME MASTER - runs a game really being played at the table, one stretch at a time (next/tabletop.md; its row in data/pipelines/table.json fills it in; data/toolsets/session.json is what it has). Everything it does
 goes through its tools in order, and the tools write the script: nothing can be taken back, nothing rolled again, and nothing it says can contradict the dice, which came first.
 
 THESE RULES NAME NO GAME, AND NO THING IN ONE (the user, 2026-11-04: "Try to build a generic system, such that other games could be supported"): the rules of the game are the brief's; rules_check holds it. NO
@@ -297,9 +297,9 @@ as the list says: {{deliveries}} `delivery` tells you what terms would do before
 <!-- hesitation -->, very rarely. A chapter of the video may begin at a line where the night turns (its
 `chapter`): name it as a viewer would look for it. American English, always.
 
-{{! THE TABLE'S TOOLS (GameTools), each by its row: its name, what the game master reads of it, and its arguments' words. GameTools
+{{! THE TABLE'S TOOLS (data/toolsets/session.json), each by its row: its name, what the game master reads of it, and its arguments' words. It
 gives {{people}} (everyone at the table), {{angles}}, {{poses}} and {{effects}} (CutoutWords' lists), and {{notations}}: how dice
-are written, filled in by the code, as no rules file names a die a game is known by. A blank line in a folded blurb is a line break. }}
+are written, filled in by that file, as no rules file names a die a game is known by. A blank line in a folded blurb is a line break. }}
 # tools.say.label
 
 Say
@@ -391,7 +391,7 @@ Set a figure on the map. `looks`: what it shows, for the painter. `height`: how 
 in centimeters, which every picture of them is drawn at. `owner`: the person who plays it, if anyone. `at`:
 [x, y], (0, 0) the map's far left.
 
-{{! On a model's board (GameTools.diorama): offered as `place`. }}
+{{! On a model's board: offered as `place`. }}
 # tools.place_on_board.label
 
 Place
@@ -645,7 +645,7 @@ not yet played will not be. `how`: what became of them, in a line. `chapter`: th
 The table, live: what you call happens, in the order you call it, and what is said cannot be taken back. Say
 lines, throw dice, ask the players, and end the scene.
 
-{{! What the table answers, each by the name GameTools asks for it. A refusal says nothing was done, so the game master knows the
+{{! What the table answers, each by the name its tools ask for it. A refusal says nothing was done, so the game master knows the
 scene is as it was. }}
 # replies.closed
 
@@ -766,12 +766,12 @@ could not write the scene
 
 Handed in. Your work is done.
 
-{{! A throw as the players heard it (GameTools.transcript): a hidden one no number. }}
+{{! A throw as the players heard it (PlayedOut.transcript): a hidden one no number. }}
 # heard_roll
 
 ({{who}} rolls{{#hidden}} behind the screen{{/hidden}}{{^hidden}}: {{words}}{{/hidden}})
 
-{{! THE PREPARATION, before anyone sits down: secret, and thrown away by play (TableProducer._make_prep; GamePrepTools, whose words are game_prep.md's). Not the story, which nobody knows yet: a world that goes on doing what it wants
+{{! THE PREPARATION, before anyone sits down: secret, and thrown away by play (the row `prep`; its toolset, whose words are game_prep.md's). Not the story, which nobody knows yet: a world that goes on doing what it wants
 without the players, and a table's people who will do what they want.
 
 The code gives: {{show_title}}, {{episode_title}}, {{premise}}; {{gm}}, {{players}}; `habits`, {{past}}, earlier nights; {{dice_line}}, the seed's spur. }}
@@ -839,3 +839,7 @@ When it is ready, call `submit_prep` with:
   }
 }
 ```
+
+# refused.empty
+
+the scene handed in has nothing in it

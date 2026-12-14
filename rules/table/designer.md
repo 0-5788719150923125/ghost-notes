@@ -1,7 +1,7 @@
 {{! THE DESIGNER - the deck's creator, once per drawn card: that card's illustration and its entry in the
 deck's little booklet (or what is printed on its back). One card per run, in drawing order: it is shown
 the pictures of the cards designed before it (`siblings`), never their entries, and never a card
-drawn after it (TablePrompts.designer fills it in; src/core/rules.gd says how a rules file reads).
+drawn after it (its row in data/pipelines/table.json fills it in; src/core/rules.gd says how a rules file reads).
 
 What a card's group stands for (a suit's element, a team's city) is the brief's to say, beside the
 group's heading in its Cards section; the designer reads it there.
@@ -117,3 +117,20 @@ Reply with ONLY a JSON object, no other text:
 }
 ```
 {{/written}}
+
+{{! One of the pictures earlier decks gave it (`before`): the {{deck}} and its {{art}} }}
+# pictured_line
+
+- in "{{deck}}": {{art}}
+
+# lacks_writing
+
+the design has no writing: a written card needs its `writing`, a title and its lines
+
+# lacks_picture
+
+the design was not JSON with an illustration
+
+# lacks_entry
+
+the design has no booklet entry

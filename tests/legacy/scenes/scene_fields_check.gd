@@ -124,10 +124,10 @@ func _run() -> void:
 		and String(snow["snow"]["type"]) == "choice", "unset first, then each option (%s)"
 			% str((snow.get("snow", {}) as Dictionary).get("options", [])))
 	var fractal := SceneRoster.fields_of("fractal_zoom")
-	_ok(fractal.has("family") and (fractal["family"]["options"] as Array).has("julia"),
-		"an option that is an index shows its name (%s)" % str((fractal.get("family", {}) as Dictionary).get("options", [])))
+	_ok(fractal.has("family") and (fractal["family"]["options"] as Array).count("julia") == 1,
+		"an option written more than once, to be drawn more often, is shown once (%s)" % str((fractal.get("family", {}) as Dictionary).get("options", [])))
 	var told_julia := _build("fractal_zoom", "drift", {"family": "julia"})
-	_ok(int(told_julia.chosen.get("family", -1)) == 1, "...and is told by it (julia: %s)" % str(told_julia.chosen.get("family")))
+	_ok(String(told_julia.chosen.get("family", "")) == "julia", "...and is told by its name (%s)" % str(told_julia.chosen.get("family")))
 	told_julia.free()
 	if not first_num.is_empty():
 		var num_rows := SceneRoster.fields_of(String(first_num[0]))
@@ -251,7 +251,8 @@ func _table(s: String, t: String) -> Array:
 
 
 ## A scene's state as text: what it rolled and every plain member, and [constant DEPTH] deep into the
-## objects it made (their script's members; an object without one by its class - their ids change).
+## objects it made (their script's members; an object without one by its class - their ids change), the scene a layer holds
+## by its class.
 func _dump(sc: GhostScene) -> String:
 	var out: PackedStringArray = [_text(sc.params, 0)]
 	for prop in sc.get_property_list():
@@ -269,7 +270,7 @@ func _text(v: Variant, depth: int) -> String:
 		TYPE_OBJECT:
 			if v == null or not is_instance_valid(v):
 				return "<null>"
-			if depth >= DEPTH or (v as Object).get_script() == null or v is ShowFeed:
+			if depth >= DEPTH or (v as Object).get_script() == null or v is ShowFeed or v is GhostScene:
 				return "<%s>" % (v as Object).get_class()
 			var parts: PackedStringArray = []
 			for prop in (v as Object).get_property_list():

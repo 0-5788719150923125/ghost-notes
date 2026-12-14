@@ -6,7 +6,7 @@ class_name LiveViewPart
 ## next frame) looking at `aim`, drawn only on a frame a part asks for it ([method live_view], through [method Format.asked]) and
 ## still otherwise. Named last in a definition: it is drawn or stilled once every other part has posed.
 ##
-## Test: tests/legacy/bespoke/dispatch_check.gd (a screen and the tablet showing the desk live).
+## Test: tests/world/dispatch_check.gd (a screen and the tablet showing the desk live).
 
 const FIELDS := {
 	"camera": {"label": "Camera", "type": "ref", "to": "cameras", "default": "behind",

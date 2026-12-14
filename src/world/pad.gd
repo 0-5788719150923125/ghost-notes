@@ -24,7 +24,7 @@ class_name Pad
 ## on the pad as it was. A sheet is bent in the pad's own (z, y) - z toward the foot, y up - from its root at the page's top
 ## edge, under the binding, to its foot; the pad's body - the make and every sheet with it - is turned on its foot by the tilt.
 ##
-## Test: tests/world/pad_unit.gd, tests/legacy/bespoke/legal_pad_unit.gd (a make stood by its page), tests/world/sheet_check.gd
+## Test: tests/world/pad_unit.gd, tests/world/legal_pad_unit.gd (a make stood by its page), tests/world/sheet_check.gd
 ## (the turn).
 
 const METERS := {"type": "number", "min": 0.0, "max": 5.0}

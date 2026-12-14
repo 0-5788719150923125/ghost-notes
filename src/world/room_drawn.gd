@@ -7,7 +7,7 @@ class_name RoomDrawn
 ## rows read). What it draws can be set out as entries of the note's Environment, so a hand finds every light there to change
 ## ([method entries]).
 ##
-## Pure. Test: tests/world/dressed_top_unit.gd, tests/legacy/bespoke/desk_light_check.gd.
+## Pure. Test: tests/world/dressed_top_unit.gd, tests/world/desk_light_check.gd.
 
 ## What of a draws file is the room's light, and the mood that asks it for the window alone: its sun, whatever the light.
 const LIGHT := "light"

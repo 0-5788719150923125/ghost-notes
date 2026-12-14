@@ -61,6 +61,14 @@ static func of(key: String) -> SatRound:
 	return SatRound.new(Data.read("rounds", key))
 
 
+## Round [param key] as whoever builds its top is told, whole centimeters: its `top` and its `board` (across, down), how `deep` the board's middle
+## lies from the top's own; and that `middle` in meters, for who looks over it.
+static func told(key: String) -> Dictionary:
+	var sat := of(key)
+	return {"top": [roundf(sat.top.x * 100.0), roundf(sat.top.y * 100.0)], "board": [roundf(sat.board.x * 100.0), roundf(sat.board.y * 100.0)],
+		"deep": roundi((sat.middle.y - Tables.ORIGIN.y) * 100.0), "middle": sat.middle.y}
+
+
 func _pair(key: String) -> Vector2:
 	return Vector2(float(_row[key][0]), float(_row[key][1]))
 

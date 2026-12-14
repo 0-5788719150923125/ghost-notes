@@ -22,7 +22,7 @@ class_name TopRows
 ## WHAT IS ON IT IS WHAT THE SCENE BUILDS ([method standing]): the look drawn as the scene draws it - its number, what its
 ## definition tells it ([member told]) - and, once the set has stood, what it stood ([method DressedTop.stood_of]).
 ##
-## Test: tests/world/top_rows_check.gd (a kitchen counter), tests/legacy/bespoke/desk_props_check.gd, desk_placed_check.gd.
+## Test: tests/world/top_rows_check.gd (a kitchen counter), tests/world/desk_props_check.gd, desk_placed_check.gd.
 
 ## What its code holds beside its number ([method code]): everything the Props card sets, each a row of the part
 ## `desk_look`.

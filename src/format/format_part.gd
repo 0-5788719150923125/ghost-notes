@@ -82,10 +82,12 @@ const PARTS := {
 	"written_acts": {"label": "Work written on a page", "script": "res://src/world/written_acts_part.gd",
 		"card": "res://src/world/episode_top_rows.gd", "card_holds": "top",
 		"blurb": "A show's work written on one page by a pen: formulas, drawings and words in a hand, each on its way to its words."},
-	"table": {"label": "Table", "script": "res://src/legacy/bespoke/table_part.gd",
-		"blurb": "A show at a table, seen from its head: the episode's plan, the table built from what the episode says and its things, the pictures as they land, the eye, the air and when each act falls."},
-	"cards": {"label": "Cards", "script": "res://src/legacy/bespoke/cards_part.gd",
-		"blurb": "The cards dealt on the table: the deck shuffled, the cards drawn, shown and laid, their faces and foil, the box they are kept in and the booklet's page - none where the episode draws none."},
+	"episode": {"label": "Episode", "script": "res://src/world/episode_part.gd",
+		"blurb": "A show that is an episode: which one the document hands it, and what is said of it as it plays."},
+	"episode_set": {"label": "Set of an episode's files", "script": "res://src/world/episode_set_part.gd",
+		"blurb": "A show whose set is an episode's files, stood as they land: its plan, the top and the things on it, the pictures, the eye, the light, the air and the work, each handed to the part it is of."},
+	"dealt": {"label": "Things dealt", "script": "res://src/world/dealt_part.gd",
+		"blurb": "Flat things drawn, shown, laid, turned and mixed, as a row of data/dealt/ says: the pile they come off or the hollow thing they are kept in, what is printed on them and a page beside one held up."},
 	"light": {"label": "Set's light", "script": "res://src/world/light_part.gd",
 		"blurb": "A lamp hung over the set and its fill, and the set's own light: its flames with their glow, heat and shadows, the rig its light builds, the room's ambient."},
 	"room": {"label": "Room", "script": "res://src/world/room_part.gd",
@@ -130,6 +132,7 @@ const PARTS := {
 	"laid_book": {"label": "The book on its top", "script": "res://src/world/laid_book_part.gd",
 		"blurb": "A bound book lying open on a dressed top, at its real size."},
 	"spread_layers": {"label": "Standing layers", "script": "res://src/world/spread_layers_part.gd",
+		"card": "res://src/world/layered_rows.gd", "card_holds": "top",
 		"blurb": "What stands up off each spread of a bound book: a scene's layers, each a picture on a folded card, its floor printed under them."},
 	"book_opens": {"label": "Opens and shuts", "script": "res://src/world/book_opens_part.gd",
 		"blurb": "A bound book shown shut, opened before its first word and shut after its last, its voice resting while it opens and turns to a scene."},
@@ -154,10 +157,10 @@ const PARTS := {
 	"environment": {"label": "Environment", "script": "res://src/world/environment_part.gd",
 		"blurb": "What is round the world: the Environment card's light, shafts, fog, what drifts and what is heard, dressed by one rig."},
 	"animation": {"label": "Animation", "script": "res://src/world/animation_part.gd",
-		"card": "res://src/legacy/bespoke/animation_rows.gd",
+		"card": "res://src/world/cast_rows.gd",
 		"roles": ["painter", "rigger"],
 		"blurb": "A voiced cartoon: the Reference card's characters as puppets on its place, posed from keys made from what the voices say, covered by a camera that cuts as television does."},
-	"set": {"label": "Set", "script": "res://src/world/set_part.gd", "card": "res://src/legacy/bespoke/world_rows.gd",
+	"set": {"label": "Set", "script": "res://src/world/set_part.gd", "card": "res://src/world/set_rows.gd",
 		"roles": ["designer"],
 		"blurb": "The things standing in the world, by role: each placed at a point or another's anchor, the note's makes and places kept."},
 }
@@ -186,6 +189,26 @@ static func script_of(key: String) -> String:
 	if _for_test.has(key):
 		return String(_for_test[key])
 	return String(Registry.field(PARTS, key, "script", "")) if PARTS.has(key) else ""
+
+
+## Every script a format's parts and their cards are, by path: what a note opened loads by name.
+static func scripts() -> Array[String]:
+	var out: Array[String] = []
+	for key: String in PARTS:
+		for path in scripts_of(key):
+			if not out.has(path):
+				out.append(path)
+	return out
+
+
+## The scripts of the part keyed [param key]: its own and its card's, whichever it has.
+static func scripts_of(key: String) -> Array[String]:
+	var out: Array[String] = []
+	for field: String in ["script", "card"]:
+		var path := String(Registry.field(PARTS, key, field, "")) if PARTS.has(key) else ""
+		if not path.is_empty():
+			out.append(path)
+	return out
 
 
 ## The rows of the part keyed [param key], its settings by key: its file's in data/parts/, or its script's `FIELDS`; {} for none.

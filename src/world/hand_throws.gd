@@ -10,7 +10,7 @@ class_name HandThrows
 ## it: a pure function of show time once the record is there. THE RECORD IS MADE BY ANOTHER PROCESS ([method begin]), named by all it
 ## depends on and kept, so a note opened again costs nothing; a show waits only until it lands ([method behind]).
 ##
-## Test: tests/world/hand_throws_unit.gd, tests/legacy/bespoke/table_game_check.gd.
+## Test: tests/world/hand_throws_unit.gd, tests/world/table_game_check.gd.
 
 const SCHEMA := {"type": "record", "fields": {
 	"solid": {"type": "text", "required": true, "blurb": "The prop a kind is (data/props/), `%d` its number: a solid with flat faces ([CutSolid])."},

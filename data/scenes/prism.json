@@ -1,0 +1,28 @@
+{"label": "Prism",
+	"blurb": "A single living wireframe tetrahedron: thin glowing edges round a core of fine tendrils that surge with the music as it hovers and slowly looks about.",
+	"framing": "plane",
+	"view": {"move": 0.01, "zoom": 0.02},
+	"fields": {
+		"presence": {"label": "Presence", "type": "choice", "options": "presences", "default": null,
+			"blurb": "How much of the frame the prism claims: a distant mote, a portrait, or a looming shape that overruns the view."}},
+	"tables": {
+		"presences": {"blurb": "How large the prism is: alone in the void, its size is its silhouette.",
+			"rows": {"distant": {"size": [0.23, 0.33]}, "portrait": {"size": [0.43, 0.59]}, "looming": {"size": [0.74, 0.96]}}},
+		"boards": {"blurb": "The prism at the middle, living its own life.",
+			"rows": [
+				{
+					"cast": [
+						{"id": "prism", "kind": "prism",
+							"seed": {"use": "prism_seed"},
+							"scale": {"use": "size"},
+							"hue": {"use": "hue"}}]}]}},
+	"steps": [{"let": "scheme", "blurb": "Any mood, for its hue alone: the body keeps its own saturation.", "scheme": "any"},
+		{"let": "hue", "vary": 1.0},
+		{"let": "prism_seed", "roll": [-2147483648, 2147483647], "type": "whole", "plus": 2147483648},
+		{"let": "presence", "field": "presence"},
+		{"let": "size", "roll": {"of": "presence.size"}},
+		{"let": "board", "pick": "boards"},
+		{"layer": "cast",
+			"set": {"board": {"of": "board"},
+				"given": [["prism_seed", {"of": "prism_seed"}], ["size", {"of": "size"}], ["hue", {"of": "hue"}]]}}],
+	"params": {"radius": {"of": "size"}, "mood": {"of": "scheme.name"}, "hue": {"of": "hue"}, "presence": {"of": "presence.name"}}}

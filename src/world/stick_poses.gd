@@ -8,7 +8,7 @@ class_name StickPoses
 ##
 ## Each is a pure function of where the stick is at either end of it and how far through it is, so a seek lands where it was.
 ##
-## Test: tests/world/stick_poses_unit.gd, tests/legacy/bespoke/letter_check.gd (a letter's pen).
+## Test: tests/world/stick_poses_unit.gd, tests/world/letter_check.gd (a letter's pen).
 
 const TAKE := {"type": "record", "fields": {
 	"secs": {"type": "number", "min": 0.05, "max": 60.0, "default": 2.2,

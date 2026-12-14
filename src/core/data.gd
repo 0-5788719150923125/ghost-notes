@@ -49,6 +49,8 @@ const KINDS := {
 	"trims": {"dir": "res://data/trims", "schema": "res://src/geometry/trim.gd", "why": "catalog"},
 	"columns": {"dir": "res://data/columns", "schema": "res://src/render/type_column.gd", "why": "catalog"},
 	"ways": {"dir": "res://data/ways", "schema": "res://src/world/carry_ways.gd", "why": "authored"},
+	"pipelines": {"dir": "res://data/pipelines", "schema": "res://src/note/pipeline.gd", "why": "authored"},
+	"toolsets": {"dir": "res://data/toolsets", "schema": "res://src/note/draft_tools.gd", "why": "authored"},
 	"plays": {"dir": "res://data/plays", "schema": "res://src/world/face_plays_part.gd", "why": "authored"},
 	"prints": {"dir": "res://data/prints", "schema": "res://src/world/printed_card.gd", "why": "authored"},
 	"typists": {"dir": "res://data/typists", "schema": "res://src/world/typist.gd", "why": "authored"},
@@ -73,6 +75,7 @@ const KINDS := {
 	"played": {"dir": "res://data/played", "schema": "res://src/world/played_kind.gd", "why": "authored"},
 	"rounds": {"dir": "res://data/rounds", "schema": "res://src/world/sat_round.gd", "why": "authored"},
 	"scopes": {"dir": "res://data/scopes", "schema": "res://src/audio/signal_scope.gd", "why": "authored"},
+	"bodies": {"dir": "res://data/bodies", "schema": "res://src/stage/cast.gd", "why": "authored"},
 	"waterfalls": {"dir": "res://data/waterfalls", "schema": "res://src/render/waterfall.gd", "why": "authored"},
 }
 ## Where the words agents read are kept: their files are the catalog `rules` (`group/role`).

@@ -1,0 +1,6 @@
+{
+	"quiet": {"label": "Quiet", "blurb": "How much of the work passes with nobody talking.", "type": "number", "min": 0.0,
+		"max": 0.85, "default": 0.0, "at": ["quiet"]},
+	"picture_seconds": {"label": "A picture's time",
+		"blurb": "How long one picture is up at the most, in seconds; none where it says nothing.", "type": "number", "min": 0.0,
+		"max": 120.0, "default": 0.0, "at": ["picture_seconds"]}}

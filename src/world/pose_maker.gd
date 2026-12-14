@@ -306,6 +306,29 @@ static func kit_poses(who: String) -> PackedStringArray:
 	return out
 
 
+## Why none of [param cast] (a page's, `{who, pose}` each) may be shown as it is asked: a pose nobody can be drawn in, or a drawing one has not got,
+## past the [method asked_most] its pages in [param events] have asked for already - `{refused, ...}`, the reply it is; {} where each may.
+static func unshown(cast: Variant, events: Array) -> Dictionary:
+	for c: Variant in cast if cast is Array else []:
+		if not c is Dictionary or (c as Dictionary).has("thing") or not (c as Dictionary).has("pose"):
+			continue
+		var who := DataPath.text((c as Dictionary).get("who"))
+		var said := DataPath.text((c as Dictionary)["pose"])
+		var key := CutoutWords.key_of(said)
+		if key.is_empty() or not vocabulary().has(key):
+			return {"refused": "no_pose", "pose": said, "poses": ", ".join(vocabulary())}
+		var kit := kit_poses(who)
+		var new := PackedStringArray()
+		for e: Dictionary in events:
+			for m: Variant in e.get("cast", []) if String(e.get("kind", "")) == "picture" and e.get("cast") is Array else []:
+				var pose := String((m as Dictionary).get("pose", ""))
+				if String((m as Dictionary).get("who", "")).to_lower() == who.to_lower() and not pose.is_empty() and not kit.has(pose) and not new.has(pose):
+					new.append(pose)
+		if not kit.has(key) and not new.has(key) and new.size() >= asked_most():
+			return {"refused": "no_new_pose", "name": who, "pose": key, "poses": ", ".join(kit), "asked": ", ".join(new), "most": asked_most()}
+	return {}
+
+
 ## The digest of the drawing the bank at [param bank] was painted from ([method StickerLibrary.sha]); "" for a bank with none.
 static func drawn_from(bank: String) -> String:
 	var at := bank.path_join(SHEETS).path_join(LAYOUT)
@@ -1221,3 +1244,123 @@ func stop() -> void:
 func _stop(why: String) -> String:
 	error = why
 	return why
+
+
+## Each character of [param game]'s cast and the poses it can be shown in: `{name: [pose]}` - what its bank holds and its pages already asked
+## ([method kit_poses]); with [param beats], also the new poses they name, in order, while it has asked for fewer new drawings this episode
+## than [method asked_most].
+static func kits_for(game: Dictionary, beats := []) -> Dictionary:
+	var out := {}
+	var pages: Array = game.get("pages", []) if game.get("pages") is Array else []
+	for c: Variant in game.get("cast", []):
+		var name := String((c as Dictionary).get("name", "")) if c is Dictionary else ""
+		if name.is_empty():
+			continue
+		var kit := kit_poses(name)
+		var asked := 0
+		for pg: Variant in pages:
+			for m: Variant in (pg as Dictionary).get("cast", []) if (pg as Dictionary).get("cast") is Array else []:
+				var pose := String((m as Dictionary).get("pose", ""))
+				if String((m as Dictionary).get("who", "")).to_lower() == name.to_lower() and not pose.is_empty() \
+						and not kit.has(pose):
+					kit.append(pose)
+					asked += 1
+		for b: Variant in beats:
+			var pose := String((b as Dictionary).get("pose", "")).strip_edges().to_lower() if b is Dictionary else ""
+			if String((b as Dictionary).get("who", "") if b is Dictionary else "").to_lower() == name.to_lower() \
+					and vocabulary().has(pose) and not kit.has(pose) and asked < asked_most():
+				kit.append(pose)
+				asked += 1
+		out[name] = kit
+	return out
+
+
+# --- a session acted: as its writer is told it, and as it lands ----------------------------------------------
+
+## What the writer who acts [param game]'s cast on the words of [param script] is told (rules/table/acting.md), its slots; [param sent_back],
+## what was wrong with the beats written before.
+static func acting_told(script: String, game: Dictionary, sent_back: String) -> Dictionary:
+	var kits := kits_for(game)
+	var cast := PackedStringArray()
+	for n: Variant in kits:
+		cast.append("%s: %s" % [String(n), ", ".join(PackedStringArray(kits[n]))])
+	return {"script": script.strip_edges(),
+		"cast": "\n".join(cast), "poses": _rows_told(Array(vocabulary()), FigureBody.POSES),
+		"most": asked_most(),
+		"faces": _rows_told(PoseBank.FACES.keys(), PoseBank.FACES), "looks": _rows_told(PoseBank.LOOKS.keys(), PoseBank.LOOKS),
+		"ahead": Acting.AHEAD, "sent_back": sent_back.strip_edges()}
+
+
+static func _rows_told(keys: Array, rows: Dictionary) -> String:
+	var out := PackedStringArray()
+	for k: Variant in keys:
+		var row: Dictionary = rows.get(k, {})
+		out.append("%s: %s - %s" % [String(k), String(row.get("label", k)), String(row.get("blurb", ""))])
+	return "\n".join(out)
+
+
+## The beats [param reply] gives, held to the words of [param script] and the drawings there are: `{beats}` - those that cannot be acted left
+## out on the [param last] try, and before it sent back (`{error, again}`).
+static func acted(reply: String, script: String, game: Dictionary, last: bool) -> Dictionary:
+	var got: Variant = TextGen.extract_json(reply)
+	if not (got is Dictionary) or not ((got as Dictionary).get("beats") is Array):
+		return {"error": "the reply held no object with its beats"}
+	var beats: Array = (got as Dictionary)["beats"]
+	var found := Acting.resolved(beats, Acting.script_words(script), kits_for(game, beats))
+	var wrong: PackedStringArray = found["errors"]
+	if not wrong.is_empty() and not last:
+		return {"error": "%d of its beats cannot be acted: %s" % [wrong.size(), "; ".join(wrong)], "again": "\n".join(wrong)}
+	for why: String in wrong:
+		push_warning("ghost: table acting - left out: %s" % why)
+	var kept: Array = []
+	for i in beats.size():
+		if not Array(wrong).any(func(w: String) -> bool: return w.begins_with("beat %d:" % (i + 1))):
+			kept.append(beats[i])
+	return {"beats": kept}
+
+
+# --- a character's poses, as an episode has them made ------------------------------------------------
+
+## What character [param k] (1 up) of session [param game] needs drawn ([method wanted_in]).
+static func wanted_of(game: Dictionary, k: int) -> Array:
+	return Array(wanted_in(game, k, CutoutWords.ANGLES))
+
+
+## The step's file where the bank of [param name] has all [param wanted] already, painted from model [param front] with its faces on every view's head: which
+## bank and which poses. null where it lacks any of it, `{"error": why}` where one is no pose.
+static func standing(name: String, wanted: Array, front: String) -> Variant:
+	var bad := unknown(wanted)
+	if not bad.is_empty():
+		return {"error": "%s's poses: %s" % [name, bad]}
+	var bank := PoseBank.folder_of(name)
+	return {"bank": bank, "poses": wanted} if drawn_from(bank) == StickerLibrary.sha(front) and lacks(bank, wanted).is_empty() and faces_lack(bank).is_empty() else null
+
+
+## The making of what the bank lacks, begun: [param wanted] of [param name], painted by [param painter_is] ({agent, model, effort}) over its stand-in from
+## model [param front] as painted ([param cut_file], cut), each sheet looked at by [param looker_is] before it is cut; carrying and built as was [param read]
+## of it, each pose an [param acting] beat asks for told that beat's moment. `{"error": why}` where it cannot begin. Never painted anew: the bank is every
+## episode's, and a pose another one stands in is kept.
+static func begun(name: String, wanted: Array, front: String, cut_file: String, read: Variant, acting: Variant, painter_is: Dictionary, looker_is: Dictionary) -> Variant:
+	var m := PoseMaker.new(name, painter_is, false)
+	m.wanted = PackedStringArray(wanted)
+	m.where = PoseBank.folder_of(name)
+	m.looker = looker_is
+	m.front = front
+	m.cut = cut_file
+	m.carries = CarriedKit.sanitized(DataPath.record(read).get("carries", []))
+	m.body = FigureFit.written(DataPath.record(read).get("build")) if read is Dictionary else {}
+	for b: Variant in acting if acting is Array else []:
+		var beat := DataPath.record(b)
+		var moment := String(beat.get("moment", "")).strip_edges()
+		if String(beat.get("who", "")).to_lower() == name.to_lower() and beat.has("pose") and not moment.is_empty():
+			m.moments[String(beat["pose"]).strip_edges().to_lower()] = moment
+	var err := m.start()
+	return {"error": "%s's poses: %s" % [name, err]} if not err.is_empty() else m
+
+
+## The steps (row [param row]) of each of the cast of [param game] whose bank lacks what the session now needs of it, to be made `again`.
+static func lacking(row: String, game: Dictionary) -> Dictionary:
+	var cast: Array = game.get("cast", [])
+	return {"again": range(1, cast.size() + 1).filter(func(k: int) -> bool:
+		return not lacks(PoseBank.folder_of(String((cast[k - 1] as Dictionary).get("name", ""))), wanted_of(game, k)).is_empty()).map(
+			func(k: int) -> String: return StepPlan.filled(row, k))}

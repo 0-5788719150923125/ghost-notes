@@ -228,7 +228,7 @@ func _one_card() -> void:
 	# what the episode's agents painted: shown whatever the format, and the card stood for it
 	var painted := "user://pictures_card_made_check.png"
 	Image.create(8, 12, false, Image.FORMAT_RGB8).save_png(painted)
-	var feed := MadeFeed.new()
+	var feed := PaintedFeed.new()
 	feed.list = [{"path": ProjectSettings.globalize_path(painted), "label": "Picture to copy", "row": "image:face", "group": ""}]
 	section.episode = func() -> EpisodeFeed: return feed
 	_ok(not card.visible, "the control: told nothing, the card shows what it showed")
@@ -514,7 +514,7 @@ class Workspace extends RefCounted:
 	var note_path := ""
 
 
-class MadeFeed extends EpisodeFeed:
+class PaintedFeed extends EpisodeFeed:
 	var list: Array = []
 	var painting := false
 

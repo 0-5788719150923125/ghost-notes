@@ -320,11 +320,11 @@ func _init() -> void:
 	_ok(voiced.contains("<!-- rub: fur, left, 10, alone --> <!-- quiet: %s -->" % String.num(10.0 + ActMarks.AFTER, 2))
 		and voiced.count("quiet:") == 1,
 		"an episode's voice talks over the hands, and rests only for an act said alone")
-	var kept := TableProducer.voice_marks_only("Soft. <!-- rub: fur, left, 10 --> Now. <!-- wiggle: 3 -->", [],
+	var kept := PassageText.voice_marks_only("Soft. <!-- rub: fur, left, 10 --> Now. <!-- wiggle: 3 -->", [],
 		String(Format.answer("studio", "reader_marks")))
 	_ok(kept.contains("<!-- rub: fur, left, 10 -->") and not kept.contains("wiggle"),
 		"a reader's act marks are kept in its passage, nothing else")
-	_ok(not TableProducer.voice_marks_only("Soft. <!-- rub: fur, left, 10 -->").contains("rub:"),
+	_ok(not PassageText.voice_marks_only("Soft. <!-- rub: fur, left, 10 -->").contains("rub:"),
 		"control: a format with no marks of its own keeps none")
 	var told := String(Format.answer("studio", "reader_rules", []))
 	var tells_all := not told.is_empty()
@@ -344,7 +344,7 @@ func _init() -> void:
 		and int(taken[0]["own"]) == int(a0["seed"]), "a take is another performance of that act alone, its own number kept")
 
 	var planned := String(Format.answer("studio", "reader_rules",
-		[{"work": "PLANNED the fur is rubbed slowly.", "beat": "3", "words": Vector2i(31, 46),
+		[{"work": "PLANNED the fur is rubbed slowly.", "beat": "3", "words": [31, 46],
 		"said_word": 0.52, "quiet": 0.65}]))
 	_ok(planned.contains("PLANNED the fur is rubbed slowly.") and planned.contains("about 55 seconds")
 		and not planned.contains("{{"),
@@ -663,7 +663,7 @@ func _check_head() -> void:
 	var bank := HeadBank.phrases_of(JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/studio/head_bank.json")))
 	Library.root = "user://studio_script_check"
 	HeadBank.write("a test show", bank)
-	var told := {"work": "the fur is rubbed", "beat": "2", "words": Vector2i(30, 40), "said_word": 0.52, "quiet": 0.65,
+	var told := {"work": "the fur is rubbed", "beat": "2", "words": [30, 40], "said_word": 0.52, "quiet": 0.65,
 		"show": "a test show"}
 	var good := "Hello.\n<!-- head: weave -->\n<!-- look: dressing, top-left to top-right, 5 -->\n" \
 		+ "<!-- rub: fur, left, 30 -->\nThere."
@@ -691,17 +691,18 @@ func _check_head() -> void:
 	Files.remove(HeadBank.path_of("a test show"))
 	Library.root = Library.ROOT
 	Rules.missing.clear()
-	var first := HeadDesign.prompt("A test show: raw ASMR footage.")
-	var again := HeadDesign.prompt("A test show.", HeadDesign.report(bank), JSON.stringify({"phrases": bank}))
+	var first := RoleDesign.head_prompt("A test show: raw ASMR footage.")
+	var again := RoleDesign.head_prompt("A test show.", HeadPlan.report(bank), JSON.stringify({"phrases": bank}))
 	_ok(Rules.missing.is_empty() and String(first["prompt"]).contains("- side: ")
 		and not String(first["prompt"]).contains("MEASURED")
 		and String(again["prompt"]).contains("MEASURED") and String(again["prompt"]).contains("- weave (")
 			and String(again["prompt"]).contains("crosses"),
 		"the head's designer is told what a phrase is written as, and asked again shown each phrase measured: %s"
 			% ", ".join(Rules.missing))
-	_ok(HeadDesign.answer("Here: " + JSON.stringify({"phrases": bank})).size() == 5 and HeadDesign.answer("no").is_empty(),
+	_ok(HeadBank.phrases_of(TextGen.extract_json("Here: " + JSON.stringify({"phrases": bank}))).size() == 5
+		and HeadBank.phrases_of(TextGen.extract_json("no")).is_empty(),
 		"its answer is read as a bank")
-	_ok(TableProducer.voice_marks_only("Soft. <!-- head: weave --> Now.", [],
+	_ok(PassageText.voice_marks_only("Soft. <!-- head: weave --> Now.", [],
 		String(Format.answer("studio", "reader_marks"))).contains("<!-- head: weave -->"),
 		"the reader's head marks are kept in its passage")
 	var geo := _geo()
@@ -768,7 +769,7 @@ func _check_places() -> void:
 	_ok(absf(gap_up - gap_home - 3.0) < 0.1, "control: 3 cm up, it stands 3 cm off the head (%.1f cm)" % gap_up)
 	((lowered["root"]) as Node).free()
 	((raised["root"]) as Node).free()
-	var said := SetScene.describe("studio", home, makes, {}, "camera")
+	var said := SceneLook.report(SceneLook.of_built("studio", home, makes, {}, "camera"))
 	_ok(said.contains("the camera's foot is on the tripod's head") and said.contains("- tripod (")
 		and said.contains("THE VIEWER'S EYE records the show")
 		and said.contains("THE CAMERA'S LENS") and said.contains("the viewer's eye: seen across"),
@@ -781,7 +782,7 @@ func _check_places() -> void:
 		and String(behind["off"]) == "behind it" and String(left["off"]) == "left of the frame",
 		"a thing's framing: straight ahead, in the middle and filling its share (%s); behind, and off to the left, said so"
 			% str(mid))
-	var off := SetScene.describe("studio", moved, makes, {"camera": {"y": 10.0}}, "camera")
+	var off := SceneLook.report(SceneLook.of_built("studio", moved, makes, {"camera": {"y": 10.0}}, "camera"))
 	_ok(off.contains("moved from where the studio stands it by"), "...and says where a thing was moved from")
 	for r: Variant in [home, moved]:
 		((r as Dictionary)["root"] as Node).free()

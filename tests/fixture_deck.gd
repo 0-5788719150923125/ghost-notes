@@ -1,7 +1,7 @@
 extends RefCounted
 
 ## A deck a test can count on: a show's `## Cards` section, written here and read the way a brief's is
-## ([method CardDeck.parse]). No deck is built into the app (a tarot show lists its 78 in its own brief),
+## ([method Listed.of]). No deck is built into the app (a tarot show lists its 78 in its own brief),
 ## so the tests that shuffle, draw and print cards make one.
 ##
 ## It is the tarot's 78 in their Rider-Waite-Smith order - long names ("The High Priestess", "Queen of
@@ -36,6 +36,6 @@ static func section() -> String:
 	return "\n".join(out) + "\n"
 
 
-## The 78, in deck order, as [method CardDeck.parse] reads them.
+## The 78, in deck order, as [method Listed.of] reads them.
 static func cards() -> Array:
-	return CardDeck.parse(section())
+	return Dealt.listed(EpisodePlan.DEALT).of(section())

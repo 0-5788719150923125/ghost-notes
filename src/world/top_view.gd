@@ -15,6 +15,11 @@ const UNDER := 0.01
 ## A 36 x 24 mm frame's half height: a lens is said in millimeters on one.
 const HALF_FRAME := 12.0
 
+## How far nearer than the middle of the picture work is done, and how clear of everything its spot is kept, each tried in turn until one
+## is found (m).
+const WORKED_NEARER := 0.06
+const CLEAR_BY: Array[float] = [0.1, 0.075, 0.05, 0.0]
+
 
 ## A drawn view ([Draws]: `pitch` and `yaw` degrees, `dist` from `target`, and whatever else was drawn) with the `camera` it
 ## stands, each list of three numbers in it a Vector3.
@@ -108,3 +113,61 @@ static func past(cam: Transform3D, fov: float, far_z: float, high: float, lens: 
 static func down_picture(view: Dictionary, below: float) -> float:
 	var half := atan(HALF_FRAME / maxf(float(view["lens_mm"]), 1.0))
 	return 0.5 + tan(deg_to_rad(below - float(view.get("tilt", 0.0)))) / (2.0 * tan(half))
+
+
+## Where on the top work is best seen by the camera [param cam], large and whole: the middle of its picture, [constant WORKED_NEARER]
+## toward whoever sits there (x by z).
+static func worked_at(cam: Transform3D) -> Vector2:
+	var fwd := -cam.basis.z
+	var aim := cam.origin + fwd * (-cam.origin.y / minf(fwd.y, -0.05))
+	return Vector2(aim.x, aim.z + WORKED_NEARER)
+
+
+## The spot nearest [param goal] (x by z) on the top whose outline is [param top_o] ([method Tables.top_outline]) that is clear of
+## every rectangle of [param keep], by the first of [constant CLEAR_BY] that finds one: [param goal] itself where none does.
+static func clear_spot(goal: Vector2, top_o: Dictionary, keep: Array) -> Vector3:
+	for clear in CLEAR_BY:
+		var best := Vector2.INF
+		var best_d := INF
+		for gz in range(-10, 13):
+			for gx in range(-20, 21):
+				var p := goal + Vector2(float(gx), float(gz)) * 0.01
+				if Tables.sdf(top_o, p) > -clear * 0.5:
+					continue
+				var free := true
+				for b: Rect2 in keep:
+					if Vector2(maxf(0.0, maxf(b.position.x - p.x, p.x - b.end.x)),
+						maxf(0.0, maxf(b.position.y - p.y, p.y - b.end.y))).length() < clear:
+						free = false
+						break
+				if free and p.distance_to(goal) < best_d:
+					best_d = p.distance_to(goal)
+					best = p
+		if best != Vector2.INF:
+			return Vector3(best.x, 0.0, best.y)
+	return Vector3(goal.x, 0.0, goal.y)
+
+
+## A camera's frame on the top: its edge walked round, each ray to where it meets the top - or [param reach] out, where it never comes
+## down to it. A polygon on the top (x, z).
+static func frame_on(cam: Transform3D, fov: float, reach := 3.0) -> PackedVector2Array:
+	var k := tan(deg_to_rad(fov * 0.5))
+	var edge: Array = []
+	for i in 40:
+		edge.append(Vector2(float(i) / 20.0 - 1.0, 1.0))
+	for i in 40:
+		edge.append(Vector2(1.0, 1.0 - float(i) / 20.0))
+	for i in 40:
+		edge.append(Vector2(1.0 - float(i) / 20.0, -1.0))
+	for i in 40:
+		edge.append(Vector2(-1.0, -1.0 + float(i) / 20.0))
+	var out := PackedVector2Array()
+	for e: Variant in edge:
+		var d := (cam.basis * Vector3((e as Vector2).x * k * 16.0 / 9.0, (e as Vector2).y * k, -1.0)).normalized()
+		var q: Vector3
+		if d.y < -0.02:
+			q = cam.origin + d * minf(-cam.origin.y / d.y, reach)
+		else:
+			q = cam.origin + Vector3(d.x, 0.0, d.z).normalized() * reach
+		out.append(Vector2(q.x, q.z))
+	return out

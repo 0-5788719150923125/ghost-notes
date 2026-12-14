@@ -1,0 +1,21 @@
+{"label": "A desk with a tin", "parts": [
+	{"part": "world", "settings": {"eye": [0.0, 1.2, 0.5], "look": [0.0, 0.75, -0.3], "fov": 40.0}},
+	{"part": "set", "settings": {"seed": 5,
+		"things": [
+			{"key": "tin", "prop": "card_box", "told": {"wide": 14, "deep": 10, "tall": 6, "stock": "#5d6b62"},
+				"at": [0.25, 0.75, -0.3], "lid": {"prop": "box_lid", "over": 0.8, "on": 0.004}},
+			{"key": "bare", "prop": "card_box", "told": {"wide": 8, "deep": 8, "tall": 5}, "at": [-0.3, 0.75, -0.5]},
+			{"key": "stub", "prop": "ticket", "at": [-0.1, 0.75, -0.2],
+				"copies": ["stub 2", "stub 3", "stub 4", "stub 5"],
+				"mixed": {"salt": "stubs fanned", "kinds": {"res://tests/fixtures/laws/fan.json": {"weight": 1.0, "secs": [2.0, 3.0]}},
+					"rest": {"log": [0.0, 0.1], "within": [0.5, 1.0], "lingers": 0.0}}},
+			{"key": "screen", "prop": "flat_monitor", "at": [0.0, 0.75, -0.7],
+				"shows": {"screen": "res://tests/fixtures/faces/seed_packet.json"}}
+		],
+		"moves": [
+			{"thing": "tin", "way": "brought_in", "turns": "brought_round", "from": {"by": [0.4, 0.0, 0.1], "turn": 90}, "at": 1.0},
+			{"thing": "tin", "lid": true, "way": "lid_off", "turns": "lid_over", "to": {"past": 0.03, "high": 0.002}, "at": 5.0},
+			{"thing": "bare", "lidded": true, "way": "brought_in", "from": {"by": [0.4, 0.0, 0.0]}, "at": 0.0},
+			{"thing": "screen", "way": "brought_in", "from": {"by": [0.0, 0.0, 0.2]}, "at": "cued"}
+		]}}
+]}

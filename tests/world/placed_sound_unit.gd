@@ -160,8 +160,8 @@ func _data() -> bool:
 	var one := SynthPlace.new(Surroundings.sound_of({"elements": [spec["elements"][0]]}), {}, 3, SR)
 	_ok(one.state(SynthPlace.layer("water", 1)).is_empty(), "the control: one sea is one layer")
 	# written to a table and read back as two
-	var table := SetSurroundings.with_elements({"sound": {}}, spec["elements"], 9, [], [], [])
-	var back := SetSurroundings.elements_of(table, 9, [], [], [])
+	var table := SetSurroundings.with_elements({"sound": {}}, spec["elements"], 9, [])
+	var back := SetSurroundings.elements_of(table, 9, [])
 	var seas := back.filter(func(e: Dictionary) -> bool: return String(e["kind"]) == "sea")
 	_ok(seas.size() == 2 and is_equal_approx(float(seas[0]["from"]), 270.0) and is_equal_approx(float(seas[1]["distance"]), 0.9),
 		"two seas written to a table read back as two (%s)" % str(seas))

@@ -15,7 +15,7 @@ class_name PartRows
 ## episode (nothing of it made) begins as the episode shown before it stands, carried with its locks ([method EpisodeOwn.carry]) -
 ## a `seed` row left at 0 (the episode's own number) carried as the number it stood for; one made before keeps none yet takes
 ## them as the note held them (the first looked at) or as the episode before shows them. Every format that makes episodes
-## carries, whether or not it names a setting (a table's things are its set dresser's, [method FixedTable.carried]).
+## carries, whether or not it names a setting (a table's things are its set dresser's, [method CarriedProps.carried]).
 ##
 ## A FACET OF THE THINGS IT NAMES SO (`things.placed`, the desk's turns, places and sizes; `things.moved`, the studio's places) is
 ## kept the same way in [member own_things], a plain store ([Things]) whose entries are the episode up now's ([method
@@ -24,8 +24,8 @@ class_name PartRows
 ## one is put back). A card that sets the facet is handed this store ([method things_for]); the show is handed its maps laid into
 ## `parts` ([method shown]).
 ##
-## Test: tests/format/format_parts_check.gd (a note's settings of its parts); tests/legacy/bespoke/desk_placed_check.gd and
-## tests/legacy/bespoke/set_moved_check.gd (a facet each episode keeps).
+## Test: tests/format/format_parts_check.gd (a note's settings of its parts); tests/world/desk_placed_check.gd and
+## tests/world/set_moved_check.gd (a facet each episode keeps).
 
 signal noted(text: String)
 ## A setting changed by a hand, here or through [method put]: what it [param was] before.

@@ -9,8 +9,8 @@ class_name ReceiverPart
 ## draws its scope - its own output, a voice's real waveform off the heard audio ([SignalScope]) - and the software radio's screen
 ## ([Waterfall]) each frame ([method tick]), both from what comes in on its band ([RadioBand]).
 ##
-## Test: tests/world/radio_band_unit.gd (a walkie-talkie), tests/legacy/bespoke/dispatch_check.gd (a desk's receiver),
-## tests/legacy/bespoke/dispatch_scope_unit.gd, tests/legacy/bespoke/dispatch_spectrum_unit.gd.
+## Test: tests/world/radio_band_unit.gd (a walkie-talkie), tests/world/dispatch_check.gd (a desk's receiver),
+## tests/world/dispatch_scope_unit.gd, tests/world/dispatch_spectrum_unit.gd.
 
 const FIELDS := {
 	"role": {"label": "Role", "type": "ref", "to": "roles", "default": "receiver",

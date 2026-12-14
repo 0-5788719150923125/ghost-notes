@@ -186,7 +186,7 @@ func _run() -> void:
 		and not ActorSteps.serves("library", "gaussian")
 		and not ActorSteps.serves("avatar", "2d"), "a step serves the wrong renderer")
 	# A row from the states a worker works out (`states_of`, on a folder of its own) is the row worked out here
-	var worked := ActorBuilder.states_of(ActorFolder.open(_actor.id))
+	var worked := ActorBuilder.states_of(ActorFolder.of(_actor.id))
 	var apart: Array = []
 	for st: Variant in ActorSteps.ORDER:
 		if JSON.stringify(b.row_of(st)) != JSON.stringify(b.row_of(st, worked)):
@@ -377,7 +377,7 @@ static func _write(path: String, text: String) -> void:
 ## Every step whose state is not the same in the actor read again from its file (a restart).
 func _restarted() -> Array:
 	_actor.forget()
-	var again := ActorFolder.open(_actor.id)
+	var again := ActorFolder.of(_actor.id)
 	var out: Array = []
 	for step: Variant in ActorSteps.ORDER:
 		for sc: Variant in _actor.scopes_of(step):

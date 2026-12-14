@@ -1,0 +1,3 @@
+{"label": "A seed packet", "blurb": "A packet's printed front: its frame, its name and its number.", "size": [300, 500],
+	"layers": [{"kind": "print", "of": "card", "says": {"key": "peas", "name": "Garden Peas", "numeral": "IV"},
+		"look": {"palette": ["#20301c", "#b5542c", "#efe8d0", "#4c7a3f", "#86a35f"]}}]}

@@ -3,7 +3,7 @@ class_name LayeredDesign
 
 ## LayeredDesign - scenes made in layers of folded card, one a spread: a pop-up book's, a paper theater's, a card's inside. It is
 ## the note's own, kept in its folder as JSON (the row's `file`, [method folder_of]) and carried to what shows it in the reading's
-## document (`block`). An agent writes it ([PopupEngineer]), each layer a picture of its own words (painted as [method
+## document (`block`). An agent writes it (its tools a file of data/toolsets/, told of it in the words of the row's `rules`), each layer a picture of its own words (painted as [method
 ## pictures_of] says) standing as a card does ([UprightCards]).
 ##
 ##     {"cover": {"picture": "...",                 the cover's own painting, in place of the script's (`<!-- image (cover): -->`)
@@ -35,13 +35,14 @@ class_name LayeredDesign
 ## were given heights is read as one of sizes ([method migrated]).
 ##
 ## What it may be is a row ([constant SCHEMA], `data/layered/`), one made for each ([method of]). Test:
-## tests/world/layered_design_unit.gd, tests/legacy/bespoke/popup_hand_unit.gd, tests/format/popup_check.gd.
+## tests/world/layered_design_unit.gd, tests/world/popup_hand_unit.gd, tests/format/popup_check.gd.
 
 const SCHEMA := {"type": "record", "fields": {
 	"label": {"type": "text", "required": true, "blurb": "What it is."},
 	"blurb": {"type": "text", "required": true, "blurb": "What its scenes are, in a sentence."},
 	"file": {"type": "text", "required": true, "blurb": "The file it is kept in, in the note's folder."},
 	"block": {"type": "key", "required": true, "blurb": "The reading document's block it is carried in."},
+	"rules": {"type": "key", "default": "", "blurb": "The file of rules/ whose words tell an agent of it; none for one no agent works."},
 	"spread": {"type": "ref", "to": "spreads", "default": "",
 		"blurb": "The spread its pieces stand on: none stands on the words printed there. None: as far as `stands` says."},
 	"words_gap": {"type": "number", "default": 0.02, "blurb": "How far off those words a foot stays."},
@@ -64,6 +65,7 @@ const SHAPED := -1.0
 
 var file := ""
 var block := ""
+var rules := ""
 var most := 0
 var scale := 0.0
 var depth_fall := 0.0
@@ -81,6 +83,7 @@ func _init(row: Dictionary) -> void:
 	var r: Dictionary = Schema.filled(row, SCHEMA)
 	file = String(r["file"])
 	block = String(r["block"])
+	rules = String(r["rules"])
 	most = int(r["most"])
 	scale = float(r["scale"])
 	depth_fall = float(r["depth_fall"])
@@ -229,11 +232,15 @@ func migrated(design: Dictionary) -> Dictionary:
 
 ## Width over height of painting [param key], read from its file's header; the row's `shape` where none is painted.
 func shape_of(key: String) -> float:
+	var is_so := painted_shape(key)
+	return is_so if is_so > 0.0 else shape
+
+
+## ...and 0 where none is.
+static func painted_shape(key: String) -> float:
 	var path := Illustrations.path_for(key)
-	if path.is_empty():
-		return shape
-	var size := ImageHeader.size_of(path)
-	return float(size.x) / float(size.y) if size.x > 0 and size.y > 0 else shape
+	var size := ImageHeader.size_of(path) if not path.is_empty() else Vector2i.ZERO
+	return float(size.x) / float(size.y) if size.x > 0 and size.y > 0 else 0.0
 
 
 ## The role of layer [param layer] ("back", "floor", "piece N"): its key in its row's `hand`.
@@ -531,3 +538,287 @@ func pictures_of(design: Dictionary) -> Array:
 			seen[key] = true
 			out.append({"key": key, "prompt": words, "placement": placement_of(String(l[0])), "scene": n, "layer": l[1]})
 	return out
+
+
+# --- as an agent works it ----------------------------------------------------------------------------------
+#
+# [param painter] answers `status(key)`, `generate(image)`, `refine(image, ask)` and `error_of(key)` as [Illustrations] does. A layer is told by
+# its place alone ("back", "floor", "0" the first cut-out). A scene's number is checked by whoever asks.
+
+func _say(reply: String, vars := {}) -> String:
+	return Rules.say("%s.replies.%s" % [rules, reply], vars)
+
+
+## The scenes of [param words]: `[{index, words, brief, marks}]` - `marks` the script's own pictures, `{role, prompt}`.
+static func scenes_in(words: String) -> Array:
+	var blocks := Manuscript.blocks(Manuscript.read_part(words)).filter(func(b: Dictionary) -> bool:
+		return String(b.get("placement", "")) != "cover")
+	var out: Array = []
+	var i := 0
+	for sc: Variant in SpreadLayout.scenes_of(blocks):
+		var said := PackedStringArray()
+		for b: Variant in sc["text"]:
+			said.append(String((b as Dictionary).get("text", "")))
+		var brief: Array = (sc as Dictionary).get("brief", [])
+		var marks: Array = []
+		for b: Variant in sc["art"]:
+			marks.append({"role": "floor" if String((b as Dictionary).get("placement", "")) == "floor" else "scenery",
+				"prompt": String(b["prompt"])})
+		for b: Variant in sc["pops"]:
+			marks.append({"role": "cut-out", "prompt": String(b["prompt"])})
+		out.append({"index": i, "words": " ".join(said), "brief": String((brief[0] as Dictionary)["prompt"])
+			if not brief.is_empty() else "",
+			"marks": marks})
+		i += 1
+	return out
+
+
+## Scene [param n]'s layers in [param design]: `[{layer, role, key, prompt, placement, piece}]`, scenery and floor first.
+func told_layers(design: Dictionary, n: int) -> Array:
+	return layers_of(design).filter(func(l: Dictionary) -> bool: return int(l["scene"]) == n).map(func(l: Dictionary) -> Dictionary:
+		return {"layer": String(l["layer"]).trim_prefix("piece "), "role": l["role"], "key": l["key"], "prompt": l["words"],
+			"placement": placement_of(l["role"]), "piece": layer_of(design, n, l["layer"])})
+
+
+func _painted(painter: Object, key: String) -> String:
+	var st := String(painter.call("status", key))
+	var wide := painted_shape(key)
+	return _say("painted", {"shape": "%.2f" % wide}) if st == "ready" and wide > 0.0 else _say("unpainted", {st: true})
+
+
+## Every scene of [param words] as [param design] has it: its words, its brief and its layers as they stand.
+static func told(of_key: String, design: Dictionary, words: String, painter: Object) -> String:
+	var of_it := of(of_key)
+	var sizes: Variant = design.get("sizes")
+	var out := PackedStringArray([of_it._say("sizes", {"sizes": JSON.stringify(sizes) if sizes is Dictionary and not (sizes as Dictionary).is_empty() else ""}), ""])
+	for d: Dictionary in scenes_in(words):
+		var entry := scene_of(design, int(d["index"]))
+		out.append(of_it._say("scene", d.merged({"scale": "%.3f" % of_it.scale_of(entry), "layered": layered(entry),
+			"layers": of_it.told_layers(design, int(d["index"])).map(func(l: Dictionary) -> Dictionary:
+				var g: Dictionary = (l["piece"] as Dictionary).duplicate()
+				g.erase("picture")
+				return {"layer": l["layer"], "prompt": l["prompt"], "painted": of_it._painted(painter, l["key"]), "shape": JSON.stringify(g)})})))
+	return "\n".join(out)
+
+
+## [param design] with scene [param args]`.scene` of [param words] stood as [param args] say - its `back`, `floor`, `pieces` and `scale`, and the `sizes` of its
+## kinds laid over the book's - or `{refused, ...}`, the reply that turns it away and its slots.
+static func put(of_key: String, design: Dictionary, words: String, args: Dictionary) -> Dictionary:
+	var count := scenes_in(words).size()
+	var n := int(args.get("scene", -1))
+	if n < 0 or n >= count:
+		return {"refused": "no_scene_of", "scene": n, "last": count - 1}
+	var out := design.duplicate(true)
+	var spreads: Array = out.get("spreads", []) if out.get("spreads") is Array else []
+	while spreads.size() <= n:
+		spreads.append({})
+	var entry: Dictionary = spreads[n] if spreads[n] is Dictionary else {}
+	for role: String in ["back", "floor"]:
+		if args.get(role) is Dictionary:
+			entry[role] = args[role]
+	if _positive(args.get("scale")):
+		entry["scale"] = float(args["scale"])
+	if args.get("sizes") is Dictionary:
+		var sizes: Dictionary = out.get("sizes", {}) if out.get("sizes") is Dictionary else {}
+		for k: Variant in args["sizes"]:
+			if _positive(args["sizes"][k]):
+				sizes[String(k).strip_edges().to_lower()] = float(args["sizes"][k])
+		out["sizes"] = sizes
+	if args.get("pieces") is Array:
+		var pieces: Array = (args["pieces"] as Array).filter(func(p: Variant) -> bool: return p is Dictionary)
+		if pieces.size() > of(of_key).most:
+			return {"refused": "too_many", "most": of(of_key).most, "given": pieces.size()}
+		entry["pieces"] = pieces
+	spreads[n] = entry
+	out["spreads"] = spreads
+	return out
+
+
+static func _positive(v: Variant) -> bool:
+	return (v is float or v is int) and float(v) > 0.0
+
+
+## [param design] kept as note [param note]'s and handed to what plays it, the document [param live] gives.
+static func kept(of_key: String, note: String, design: Dictionary, live: Callable) -> bool:
+	var err := of(of_key).save(note, design) if not note.is_empty() else ""
+	if not err.is_empty():
+		push_warning("ghost: %s design - %s" % [of_key, err])
+	var doc: Variant = live.call() if live.is_valid() else null
+	if doc is Dictionary:
+		(doc as Dictionary)[of(of_key).block] = design
+	return err.is_empty()
+
+
+# [param image] asked of [param painter] where it has not been painted or asked for: "" asked, "-" not needed, else why it was not.
+static func _wanted(painter: Object, image: Dictionary) -> String:
+	return String(painter.call("generate", {"key": image["key"], "prompt": image["prompt"], "placement": image["placement"]})) \
+		if String(painter.call("status", String(image["key"]))) in ["missing", "error"] else "-"
+
+
+## Scene [param n] as it stands, each layer not painted yet asked of [param painter].
+static func stood_told(of_key: String, design: Dictionary, n: int, painter: Object) -> String:
+	var of_it := of(of_key)
+	var entry := scene_of(design, n)
+	var asked := 0
+	var said := PackedStringArray()
+	var all := of_it.told_layers(design, n)
+	var heights := of_it._heights(design, entry, all)
+	for l: Dictionary in all:
+		var why := _wanted(painter, l)
+		if why.is_empty():
+			asked += 1
+		elif why != "-":
+			said.append(of_it._say("layer_unasked", {"layer": l["layer"], "why": why}))
+		if l["role"] == "floor":
+			said.append(of_it._say("floor_stands"))
+			continue
+		var p: Dictionary = l["piece"]
+		var wide := painted_shape(l["key"])
+		var back: bool = l["role"] == "back"
+		said.append(of_it._say("layer_stands", {"layer": l["layer"], "stood": of_it._stands(design, p,
+			maxf(float(p.get("aspect", of_it.cards.scenery["aspect"])), 0.3) if back else of_it.shape_of(l["key"]),
+			wide <= 0.0 and not back, float(heights.get(l["layer"], -1.0)), entry)}))
+	return of_it._say("stood", {"scene": n, "asked": asked, "one": asked == 1, "layers": "\n".join(said)})
+
+
+# How tall each cut-out of [param all] stands, by its layer ([method UprightCards.together]): its size at the spread's scale and its depth, the
+# spread shrunk together where one would not stand in the page.
+func _heights(design: Dictionary, entry: Dictionary, all: Array) -> Dictionary:
+	var up := all.filter(func(l: Dictionary) -> bool: return l["role"] == "piece" and not bool((l["piece"] as Dictionary).get("hidden", false)))
+	var stood_at := cards.together(up.map(func(l: Dictionary) -> Dictionary: return l["piece"]),
+		PackedFloat32Array(up.map(func(l: Dictionary) -> float: return asked_height(design, entry, l["piece"]) if (l["piece"] as Dictionary).has("z") else -1.0)),
+		PackedFloat32Array(up.map(func(l: Dictionary) -> float: return shape_of(l["key"]))))
+	var out := {}
+	for i in up.size():
+		out[up[i]["layer"]] = stood_at[i]
+	return out
+
+
+## How piece [param p] of spread [param entry] stands for a picture [param wide] wide for each of its tall, in words: a cut-out
+## at [param stood] tall (its size at the spread's scale and depth, -1 for none), the scenery at its own height.
+func _stands(design: Dictionary, p: Dictionary, wide: float, guessed: bool, stood: float, entry: Dictionary) -> String:
+	if bool(p.get("hidden", false)):
+		return _say("flat")
+	var size := size_of(design, p)
+	if stood > 0.0:
+		var q := p.merged({"height": stood}, true)
+		var fp := cards.stood(q, wide)
+		var feet := PackedStringArray()
+		for f in fp.feet:
+			feet.append("(%.2f, %.2f)" % [f.x, f.y])
+		var full := asked_height(design, entry, p)
+		return _say("stands_sized", {"named": p.has("kind"), "kind": String(p["kind"]) if p.has("kind") else "",
+			"size": "%.2f" % size, "z": "%.2f" % float(p.get("z", 0.0)), "stood": "%.2f" % stood, "feet": ", ".join(feet),
+			"guessed": guessed, "shrunk": "%.0f" % (100.0 * (1.0 - stood / full)) if stood < full - 0.005 else ""})
+	if not p.has("z") or not p.has("height"):
+		return _say("unplaced")
+	var fp := cards.stood(p, wide)
+	var h := fp.height
+	var asked := float(p.get("height", 0.4))
+	var feet := PackedStringArray()
+	for f in fp.feet:
+		feet.append("(%.2f, %.2f)" % [f.x, f.y])
+	return _say("stands", {"height": "%.2f" % h, "feet": ", ".join(feet), "guessed": guessed,
+		"asked": "%.2f" % asked if h < asked - 0.005 else ""})
+
+
+## Scene [param n]'s layers and how each is painted, once none of them is waiting for [param painter] or being painted, or [param seconds] are up.
+static func waited(of_key: String, design: Dictionary, n: int, painter: Object, seconds: float) -> String:
+	var all := of(of_key).told_layers(design, n)
+	var until := Time.get_ticks_msec() + int(seconds * 1000.0)
+	while Time.get_ticks_msec() < until and all.any(func(l: Dictionary) -> bool:
+		return String(painter.call("status", l["key"])) in ["queued", "running"]):
+		await (Engine.get_main_loop() as SceneTree).process_frame
+	return "\n".join(PackedStringArray(all.map(func(l: Dictionary) -> String:
+		var failed := String(painter.call("status", l["key"])) == "error"
+		return of(of_key)._say("layer_painted", {"layer": l["layer"], "painted": of(of_key)._painted(painter, l["key"]), "failed": failed,
+			"error": painter.call("error_of", l["key"]) if failed else ""}))))
+
+
+## Layer [param layer] of scene [param n] painted again with only [param ask] changed: what is said, or `{error}`.
+static func repainted(of_key: String, design: Dictionary, n: int, layer: String, ask: String, painter: Object) -> Variant:
+	var of_it := of(of_key)
+	var found := of_it.told_layers(design, n).filter(func(l: Dictionary) -> bool: return l["layer"] == layer)
+	if found.is_empty():
+		return {"error": of_it._say("no_layer", {"scene": n, "layer": layer})}
+	if String(painter.call("status", found[0]["key"])) != "ready":
+		return {"error": of_it._say("layer_unpainted", {"layer": layer})}
+	if ask.is_empty():
+		return {"error": of_it._say("no_ask")}
+	var why := _again(painter, found[0], ask)
+	return of_it._say("layer_repainting", {"layer": layer}) if why.is_empty() else {"error": why}
+
+
+static func _again(painter: Object, image: Dictionary, ask: String) -> String:
+	return String(painter.call("refine", {"key": image["key"], "prompt": image["prompt"], "placement": image["placement"]}, ask))
+
+
+## The cover's picture: [param design]'s own, else the script's (`<!-- image (cover): -->`) - `{key, prompt, placement, own}`, {} for none.
+static func cover_picture(design: Dictionary, words: String) -> Dictionary:
+	var c := cover_of(design)
+	var key := cover_key(c)
+	if not key.is_empty():
+		return {"key": key, "prompt": String(c["picture"]).strip_edges(), "placement": Illustrations.COVER, "own": true}
+	for b: Dictionary in Manuscript.blocks(Manuscript.read_part(words)):
+		if String(b.get("placement", "")) == Illustrations.COVER:
+			return {"key": String(b["key"]), "prompt": String(b["prompt"]), "placement": Illustrations.COVER, "own": false}
+	return {}
+
+
+## The cover of [param words] as it stands: its title and author, its picture's words and whether it is painted, and where the picture sits in its
+## room.
+static func cover_told(of_key: String, design: Dictionary, words: String, painter: Object) -> String:
+	var pic := cover_picture(design, words)
+	var c := cover_of(design)
+	return of(of_key)._say("cover", {"title": FrontMatter.field_of(words, "book"), "author": FrontMatter.field_of(words, "author"),
+		"has_picture": not pic.is_empty(), "picture": String(pic.get("prompt", "")),
+		"painted": of(of_key)._painted(painter, pic["key"]) if not pic.is_empty() else "", "own": bool(pic.get("own", false)),
+		"scale": "%.2f" % float(c.get("scale", 1.0)), "x": "%.2f" % float(c.get("x", 0.0)), "y": "%.2f" % float(c.get("y", 0.0))})
+
+
+## [param design] with its cover as [param args] say: the picture's `scale`, `x` and `y` kept to their room, and a `picture` of its own.
+static func cover_put(design: Dictionary, args: Dictionary) -> Dictionary:
+	var out := design.duplicate(true)
+	var c := cover_of(out)
+	for k: String in COVER_ROOM:
+		if args.has(k):
+			c[k] = clampf(float(args[k]), COVER_ROOM[k], 1.0)
+	var asked := String(args.get("picture", "")).strip_edges()
+	if not asked.is_empty():
+		c["picture"] = asked
+	out["cover"] = c
+	return out
+
+
+## The least each number of a cover's place may be; the most is 1.
+const COVER_ROOM := {"scale": BoundBookPart.COVER_LEAST, "x": -1.0, "y": -1.0}
+
+
+static func cover_least() -> float:
+	return BoundBookPart.COVER_LEAST
+
+
+## The cover as [param args] left it, what of them was kept to its room, and its picture asked of [param painter] - a new one, or the one it has with
+## only its `ask` changed: what is said, or `{error}`.
+static func cover_set(of_key: String, design: Dictionary, words: String, args: Dictionary, painter: Object) -> Variant:
+	var of_it := of(of_key)
+	var said := PackedStringArray()
+	for k: String in COVER_ROOM:
+		if args.has(k) and (float(args[k]) < COVER_ROOM[k] - 1e-6 or float(args[k]) > 1.0 + 1e-6):
+			said.append(of_it._say("outside", {"name": k, "value": "%.2f" % float(args[k]), "least": "%.2f" % COVER_ROOM[k]}))
+	var pic := cover_picture(design, words)
+	if not String(args.get("picture", "")).strip_edges().is_empty():
+		var why := _wanted(painter, pic)
+		if why != "-":
+			said.append(of_it._say("cover_painting") if why.is_empty() else of_it._say("cover_unasked", {"why": why}))
+	var ask := String(args.get("ask", "")).strip_edges()
+	if not ask.is_empty():
+		if pic.is_empty():
+			return {"error": of_it._say("cover_bare")}
+		if String(painter.call("status", pic["key"])) != "ready":
+			return {"error": of_it._say("cover_unpainted")}
+		var why := _again(painter, pic, ask)
+		if not why.is_empty():
+			return {"error": why}
+		said.append(of_it._say("cover_repainting"))
+	return "\n".join(PackedStringArray([of_it._say("cover_set", {"cover": cover_told(of_key, design, words, painter)})]) + said)

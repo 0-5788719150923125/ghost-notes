@@ -16,7 +16,7 @@ class_name PrintedCard
 ## Each is a stopped subviewport ([method viewport]): drawn once, then held as a texture in VRAM, and drawn again only when
 ## something it shows changes ([method redraw]). Never read back to the CPU.
 ##
-## Test: tests/world/printed_card_unit.gd, tests/legacy/bespoke/cards_check.gd, tests/legacy/bespoke/card_veil_check.gd (pixels).
+## Test: tests/world/printed_card_unit.gd, tests/world/cards_check.gd, tests/world/card_veil_check.gd (pixels).
 
 const PAIR := {"type": "list", "of": {"type": "number", "min": 0.0, "max": 8192.0}, "required": true}
 const SCHEMA := {"type": "record", "fields": {
@@ -32,6 +32,15 @@ const SCHEMA := {"type": "record", "fields": {
 	"round_least": {"type": "number", "min": 0.0, "max": 1.0, "required": true, "blurb": "The least an ornament's corners are rounded."},
 	"bare": {"type": "list", "of": {"type": "key"}, "default": [], "blurb": "The frame styles with no border: the picture is the whole card."},
 	"written": {"type": "list", "of": {"type": "key"}, "default": [], "blurb": "The frame styles whose writing is the face."},
+	"styles": {"type": "map", "of": {"type": "told"}, "default": {}, "blurb": "The frame styles beside the trims round a window ([Trim]), as whoever picks one is told them."},
+	"rulings": {"type": "map", "of": {"type": "told"}, "default": {}, "blurb": "What a written one's stock is ruled with."},
+	"corners": {"type": "map", "required": true, "blurb": "How its corners may be cut.", "of": {"type": "record", "fields": {
+		"r": {"type": "number", "min": 0.0, "max": 1.0, "required": true, "blurb": "The radius (meters)."},
+		"about": {"type": "told", "required": true, "blurb": "As whoever picks it is told it."}}}},
+	"sizes": {"type": "map", "required": true, "blurb": "The sizes it comes in.", "of": {"type": "record", "fields": {
+		"size": {"type": "list", "of": {"type": "number", "min": 0.0, "max": 10.0}, "required": true, "blurb": "Across and tall as it is read (meters): one wider than tall is printed and held sideways."},
+		"about": {"type": "told", "required": true, "blurb": "As whoever picks it is told it."}}}},
+	"cut": {"type": "list", "of": {"type": "key"}, "required": true, "blurb": "The size and the corners of a look that names none."},
 	"stock": {"type": "color", "required": true, "blurb": "The stock of a look that names none."},
 	"ink": {"type": "color", "required": true, "blurb": "...its ink."},
 	"accent": {"type": "color", "required": true, "blurb": "...its second color."},
@@ -155,6 +164,36 @@ static func viewport(host: Node, canvas: Node2D, px: Vector2i) -> SubViewport:
 	vp.add_child(canvas)
 	host.add_child(vp)
 	return vp
+
+
+static var _slabs := {}                   # "size|radius|thickness" -> its mesh
+
+
+## Its slab, [param thick] thick, its corners a share of [param wide]: shared by all of a size.
+func slab(thick: float, wide: float) -> ArrayMesh:
+	var r := minf(corner * wide, size.x * 0.12)
+	var key := "%.5f|%.5f|%.5f|%.5f" % [size.x, size.y, r, thick]
+	_lock.lock()
+	if not _slabs.has(key):
+		_slabs[key] = RoundedSlab.mesh(size, thick, r)
+	var out: ArrayMesh = _slabs[key]
+	_lock.unlock()
+	return out
+
+
+## A mesh of [param of_slab] wearing [param front] and [param back], its edge [param edge].
+static func worn(of_slab: ArrayMesh, front: Material, back: Material, edge: Material) -> MeshInstance3D:
+	var out := MeshInstance3D.new()
+	out.mesh = of_slab
+	wear(out, front, back)
+	out.set_surface_override_material(2, edge)
+	return out
+
+
+static func wear(m: MeshInstance3D, front: Material, back: Material) -> void:
+	if m.get_surface_override_material(0) != front or m.get_surface_override_material(1) != back:
+		m.set_surface_override_material(0, front)
+		m.set_surface_override_material(1, back)
 
 
 ## Draw [param vp] again, once (its content changed).
@@ -761,3 +800,168 @@ class Page:
 		TypeColumn.draw(self, column if not column.is_empty() else TypeColumn.of(String(of["column"])), Rect2(Vector2.ZERO, sz), say,
 			printing.faces(),
 				{"ink": ink, "accent": accent, "pale": ink.lerp(paper, float(of["pale"])), "on_accent": Legible.ink_on(paper, accent)})
+
+
+## How many printings a look may mix ([method look_of]).
+const MOST_SERIES := 6
+
+
+## What a look may name of row [param key], each by its list's name, as whoever picks one is told it: a frame's `styles` (the trims round a
+## window, then the row's own), `windows`, `corners`, `ornaments`, a written one's `hands` and `rulings`, `sizes`, `faces`, a booklet's `pages`.
+static func offered(key := "card") -> Dictionary:
+	var r := row_of(key)
+	var styles := Trim.offered("window")
+	styles.merge(r["styles"] as Dictionary)
+	var ornaments := {"none": "nothing round the edge"}
+	ornaments.merge(Trim.offered("edge"))
+	return {"styles": styles, "windows": Outlines.SHAPES, "corners": r["corners"], "ornaments": ornaments, "hands": SheetWriting.HANDS,
+		"rulings": r["rulings"], "sizes": r["sizes"], "faces": Fonts.FACES, "pages": TypeColumn.offered("page")}
+
+
+## [param look] made safe to draw, whatever an agent wrote: the rows of `data/forms/look.json` ([method Described.safe]) over what row
+## [param key] offers, the ink one that reads on its stock, and the printings it mixes.
+static func look_safe(look: Dictionary, key := "card") -> Dictionary:
+	var out := Described.safe(Data.read("forms", "look"), look, offered(key))
+	var f: Dictionary = out["frame"]
+	var ink := Colors.color(String(f["ink"]))
+	var readable := Legible.ink_on(ink, Colors.color(String(f["stock"])))
+	if readable != ink:
+		f["ink"] = "#" + readable.to_html(false)
+	var mixed := _series(look)
+	if mixed.is_empty():
+		out.erase("series")
+	else:
+		out["series"] = mixed
+	return out
+
+
+## The printings [param look] mixes, each a name once and what it prints otherwise.
+static func _series(look: Dictionary) -> Array:
+	var series: Array = []
+	for sv: Variant in look.get("series", []) if look.get("series") is Array else []:
+		if sv is Dictionary and not str((sv as Dictionary).get("name", "")).strip_edges().is_empty() and series.size() \
+			< MOST_SERIES \
+				and not series.any(func(o: Variant) -> bool: return str((o as Dictionary)["name"]).to_lower() == str((sv as Dictionary)["name"]).strip_edges().to_lower()):
+			var e := {"name": str((sv as Dictionary)["name"]).strip_edges()}
+			for k: Variant in ["deck_style", "card_back", "title_face"]:
+				if (sv as Dictionary).get(k) is String:
+					e[k] = String((sv as Dictionary)[k])
+			if (sv as Dictionary).get("palette") is Array:
+				e["palette"] = (sv as Dictionary)["palette"]
+			if (sv as Dictionary).get("frame") is Dictionary:
+				e["frame"] = (sv as Dictionary)["frame"]
+			if (sv as Dictionary).get("foil") is float or (sv as Dictionary).get("foil") is int:
+				e["foil"] = (sv as Dictionary)["foil"]
+			series.append(e)
+	return series
+
+
+## A card of [param look] as row [param key] prints it.
+static func of(look: Dictionary, key := "card") -> PrintedCard:
+	var r := row_of(key)
+	var f: Dictionary = look.get("frame", {}) if look.get("frame") is Dictionary else {}
+	var cuts: Dictionary = r["corners"]
+	var cut_as: Dictionary = cuts.get(String(f.get("corners", "")), cuts[r["cut"][1]])
+	return PrintedCard.new(r, look, size_of(look, key), float(cut_as["r"]) / _pair(r["sizes"][r["cut"][0]]["size"]).x)
+
+
+## How big one printed in [param look] is, as whoever sets out round it is told: across and down, centimeters to the millimeter.
+static func size_told(look: Dictionary) -> Array:
+	var size := size_of(look_safe(look)) * 100.0
+	return [snappedf(size.x, 0.1), snappedf(size.y, 0.1)]
+
+
+## How wide and tall [param look]'s cards are as they are read (meters), of the sizes of row [param key].
+static func size_of(look: Dictionary, key := "card") -> Vector2:
+	var r := row_of(key)
+	var come: Dictionary = r["sizes"]
+	var named := str(look.get("card_size", "")).strip_edges().to_lower()
+	return _pair((come.get(named, come[r["cut"][0]]) as Dictionary)["size"])
+
+
+## Whether [param look]'s cards are written ones: a recipe, a note, a list, their writing the face, in a hand.
+static func writes(look: Dictionary, key := "card") -> bool:
+	var f: Dictionary = look.get("frame", {}) if look.get("frame") is Dictionary else {}
+	return (row_of(key)["written"] as Array).has(str(f.get("style", "")).strip_edges().to_lower())
+
+
+## The printing [param card] belongs to, by name, in [param look]'s `series` - its own `series`, or its
+## group's name when a printing is called that - or "" for the deck's own.
+static func series_of(look: Dictionary, card: Dictionary) -> String:
+	var names: Array = []
+	for s: Variant in look.get("series", []) if look.get("series") is Array else []:
+		if s is Dictionary and not str((s as Dictionary).get("name", "")).strip_edges().is_empty():
+			names.append(str((s as Dictionary)["name"]).strip_edges())
+	for want: String in [str(card.get("series", "")), str(card.get("group", ""))]:
+		for n: Variant in names:
+			if String(n).to_lower() == want.strip_edges().to_lower() and not want.strip_edges().is_empty():
+				return String(n)
+	return ""
+
+
+## ...as a file is named by it, "" for the deck's own.
+static func printing_of(look: Dictionary, card: Dictionary) -> String:
+	var name := series_of(look, card)
+	return Manuscript.slug(name) if not name.is_empty() else ""
+
+
+## The look [param card] is printed in: [param look], with its printing's own written over it (its
+## style, its back, its palette, its frame - a frame's colors one by one - its title face, its foil), made
+## safe. A deck of one printing is every card's look.
+static func look_of(look: Dictionary, card: Dictionary) -> Dictionary:
+	var name := series_of(look, card)
+	if name.is_empty():
+		return look
+	var out := look.duplicate(true)
+	for s: Variant in look["series"]:
+		if not (s is Dictionary) or str((s as Dictionary).get("name", "")).strip_edges() != name:
+			continue
+		for k: Variant in (s as Dictionary):
+			var v: Variant = (s as Dictionary)[k]
+			if k == "name":
+				continue
+			if k == "frame" and v is Dictionary:
+				var f: Dictionary = (out.get("frame", {}) as Dictionary).duplicate() if out.get("frame") is Dictionary else {}
+				f.merge(v as Dictionary, true)
+				out["frame"] = f
+			elif k in ["deck_style", "card_back", "palette", "title_face", "foil"]:
+				out[k] = v
+		break
+	out.erase("series")
+	return look_safe(out)
+
+
+## The colors of [param look], those of one that names none where it has none.
+static func palette_of(look: Dictionary) -> Array:
+	return look["palette"] if look.get("palette") is Array else Data.read("forms", "look")["palette"]["default"]
+
+
+## What they are, for a picture or a role: the kind the producer named from the brief ("tarot deck",
+## "baseball card set"), or a plain "deck" for a look that names none.
+static func noun_of(look: Dictionary) -> String:
+	var kind := DataPath.text(look.get("kind", ""))
+	return kind if not kind.is_empty() else "deck"
+
+
+## [param look] as its printing whose file key is [param key] has it.
+static func look_by(look: Dictionary, key: String) -> Dictionary:
+	for s: Variant in look.get("series", []) if look.get("series") is Array else []:
+		if s is Dictionary and Manuscript.slug(String((s as Dictionary).get("name", ""))) == key:
+			return look_of(look, {"series": String((s as Dictionary)["name"])})
+	return look_of(look, {"series": ""})
+
+
+## What a painter is told of the canvas a card in [param look] is painted on: the `window` its picture shows through, whether it is `shaped`
+## or the card is `borderless`, and what a plain window cuts away (`cut`, of its `sides` or its ends, as `cut_px` and `cut_percent`) and leaves (`seen`).
+static func canvas_told(look: Dictionary) -> Dictionary:
+	var printing := PrintedCard.of(look)
+	var shape := printing.window_key()
+	var shaped := shape != "rect" and Outlines.SHAPES.has(shape) and not printing.bare
+	var cut := printing.back_cut()
+	var canvas := printing.painted()
+	var sides := cut.x > 0
+	var off := cut.x if sides else cut.y
+	return {"window": String(Outlines.SHAPES.get(shape, "a plain rectangle")), "borderless": printing.bare, "shaped": shaped,
+		"sides": sides, "cut": off > 0 and not shaped, "cut_px": off,
+		"cut_percent": ceili(100.0 * off / (canvas.x if sides else canvas.y)),
+		"seen": "%d x %d" % [canvas.x - 2 * cut.x, canvas.y - 2 * cut.y]}

@@ -226,7 +226,7 @@ class Responder:
 		return out
 
 
-## The vocabulary, as an agent reads it ([TablePrompts.set_dresser], `{{rides}}`).
+## The vocabulary, as an agent reads it (`rules/table/set_dresser.md`, `{{rides}}`).
 static func describe() -> String:
 	var lines := PackedStringArray()
 	lines.append("THE RIDE (`ride`): {\"on\", \"rough\" 0-1, \"speed\" 0-1, \"why\"} - what the table is aboard, when the reading is somewhere that moves. Leave it out for a table standing still. on:")
@@ -752,3 +752,77 @@ static func flame(p: Dictionary, t: float) -> Vector2:
 	for s: Variant in p["sways"]:
 		out += (s["dir"] as Vector2) * _tone(w, z, k, float(s["a"]), float(s["w"]), float(s["ph"]), t)
 	return out - tilt(p, t)
+
+
+## The rules file what is said of a set as it is written is in.
+const WRITTEN := "table/as_written."
+
+
+## What set [param raw], numbered [param seed], is aboard, in words, as it will be felt: what it is and how it shakes - the knocks, how often a
+## hard jolt comes - what had to change, and what of [param things] (made safe) moves with it.
+static func told(raw: Dictionary, things: Array, seed: int) -> Array:
+	var notes := PackedStringArray()
+	var ride := sanitize(raw.get("ride"), notes)
+	var out: Array = []
+	if ride.is_empty():
+		out.append(Rules.say(WRITTEN + "no_ride"))
+	else:
+		var p := plan(ride, hash([seed, "ride"]))
+		var jolts := (p["starts"] as PackedFloat32Array).size()
+		var how := PackedStringArray()
+		if float(p["period"]) > 0.0:
+			how.append(Rules.say(WRITTEN + "knock", {"s": str(snappedf(float(p["period"]), 0.1))}))
+		if (p["patter"] as Vector2).x > 0.0:
+			how.append(Rules.say(WRITTEN + "patter", {"n": str(snappedf((p["patter"] as Vector2).x, 0.1))}))
+		how.append(Rules.say(WRITTEN + "jolt", {"s": roundi(Lights.HORIZON / float(maxi(jolts, 1)))}) if jolts > 0 else Rules.say(WRITTEN + "no_jolt"))
+		out.append(Rules.say(WRITTEN + "ride", {"ride": summary(ride), "how": ", ".join(how)}))
+	var moving := PackedStringArray()
+	for t: Dictionary in things:
+		var kinds := _moves_in(t.get("parts", []))
+		if not kinds.is_empty():
+			moving.append("%s (%s)" % [String(t.get("name", "")), ", ".join(kinds)])
+	if not moving.is_empty():
+		out.append(Rules.say(WRITTEN + "moving", {"moving": "; ".join(moving)}))
+	elif not ride.is_empty():
+		out.append(Rules.say(WRITTEN + "none_moving"))
+	if not ride.is_empty() and not DataPath.record(raw.get("sound")).has("ride"):
+		out.append(Rules.say(WRITTEN + "ride_unheard"))
+	for n in notes:
+		out.append("  - " + n)
+	return out
+
+
+## The moves among [param parts] (made safe), groups and all: "sways", "a needle", ...
+static func _moves_in(parts: Array) -> PackedStringArray:
+	var out := PackedStringArray()
+	for d: Dictionary in parts:
+		if d.get("move") is Dictionary and not (d["move"] as Dictionary).is_empty():
+			out.append(Rules.say(WRITTEN + "move_kind", {String((d["move"] as Dictionary)["kind"]): true}))
+		if d.get("parts") is Array:
+			out.append_array(_moves_in(d["parts"]))
+	return out
+
+
+## What moves in a built thing ([method Props.build]'s [param b]), in words: each kind, how many, where it is
+## held and how fast it rings on set [param raw]'s ride, numbered [param seed] - and whether anything moves it at all.
+static func moves_told(b: Dictionary, raw: Dictionary, seed: int) -> String:
+	var movers: Array = b.get("movers", [])
+	if movers.is_empty():
+		return ""
+	var ride := plan(sanitize(raw.get("ride")), hash([seed, "ride"]))
+	var kinds := {}
+	for md: Dictionary in movers:
+		var k := String((md["move"] as Dictionary)["kind"])
+		if not kinds.has(k):
+			var r := responder(ride, md["move"], float(md["reach"]) * float(b.get("sized", 1.0)), 1)
+			kinds[k] = {"n": 0, "hz": float(r["w"]) / TAU, "at": md["pivot"]}
+		(kinds[k] as Dictionary)["n"] = int((kinds[k] as Dictionary)["n"]) + 1
+	var out := PackedStringArray()
+	for k: Variant in kinds:
+		var d: Dictionary = kinds[k]
+		var at: Vector3 = d["at"]
+		out.append(Rules.say(WRITTEN + "mover", {"kind": k, "many": int(d["n"]) > 1, "n": int(d["n"]), "x": str(snappedf(at.x * 100.0, 0.1)),
+			"y": str(snappedf(at.y * 100.0, 0.1)), "z": str(snappedf(at.z * 100.0, 0.1)),
+			"hz": "" if k in ["needle", "rock"] else str(snappedf(float(d["hz"]), 0.1))}))
+	var still := ride.is_empty() and DataPath.record(Lights.sanitize(DataPath.record(raw.get("light"))).get("wind")).is_empty()
+	return Rules.say(WRITTEN + "movers", {"movers": "; ".join(out), "still": still})

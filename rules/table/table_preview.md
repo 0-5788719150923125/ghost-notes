@@ -1,9 +1,9 @@
-{{! THE TABLE SEEN, IN WORDS - what the table described but not yet set says as it is photographed (TablePreview) to whoever looks
+{{! THE TABLE SEEN, IN WORDS - what the table described but not yet set says as it is photographed (StoodAside, TriedAside) to whoever looks
 through it: the captions of a thing's four sides, what a moving part of the light is shown doing, and why a picture or a table
 could not be had, each filled in by the code with what it found. The set dresser and the puppeteer read them in their tools'
 answers (their own replies wrap the faults), and the person in the log.
 
-The captions of a thing's four sides in the studio's sheet (TablePreview.thing). }}
+The captions of a thing's four sides in the studio's sheet (PropStudio.thing). }}
 # side_front
 
 front
@@ -20,7 +20,7 @@ from above (its front at the bottom)
 
 as the camera sees it
 
-{{! Where the deck sits on the table stood (TablePreview._placed). }}
+{{! Where the deck sits on the table stood (EpisodeSetPart.told_aside). }}
 # deck_right
 
 front right
@@ -29,7 +29,7 @@ front right
 
 front left
 
-{{! A moving part of the light, photographed four times (TablePreview._light_moment): what the pictures show of the light named
+{{! A moving part of the light, photographed four times (Lights.moment_of): what the pictures show of the light named
 {{name}}, {{at}} seconds in, for the {{secs}} it lasts; or why it cannot be shown. }}
 # gust
 
@@ -128,7 +128,7 @@ no bird's shadow crosses the table in the episode
 
 nothing called "{{name}}" moves in the light
 
-{{! Why the table, an effect, an act or a picture could not be had: an effect by its {{name}} (TablePreview.watch); an act by its
+{{! Why the table, an effect, an act or a picture could not be had: an effect by its {{name}} (StoodAside.look); an act by its
 {{name}}, and the work's {{notes}} on what it could not keep (work_watch, model_views); this process with or without a renderer
 that can `see` (_stand). }}
 # fault_no_effect
@@ -170,3 +170,94 @@ the table's stage was given back while it was built
 # fault_no_format
 
 the table format could not be loaded
+
+{{! WHAT IS WRITTEN ON A TOP'S PLAN FROM ABOVE (TopPlan): its heading and the note under it, which side is near, what lies on it
+(EpisodeSetPart.plan_of), and the key along its foot. }}
+# plan_heading
+
+THE TABLE FROM ABOVE - centimeters from the middle of the reading (+): x to the reader's right, z toward the reader.
+
+# plan_note
+
+A thing's number is the one put gives it; its tick points to its front; one resting on another is dashed, its number in a double ring. The room is at the top.
+
+# plan_near
+
+THE READER
+
+# plan_pile
+
+deck
+
+# plan_kept
+
+the cards' room
+
+# plan_spot
+
+the work's spot
+
+# plan_hands
+
+the reader's hands
+
+# plan_flames
+
+flames stand behind this line
+
+# plan_box
+
+box
+
+# plan_key_hatch
+
+the cards' room: nothing stands there
+
+# plan_key_gray
+
+unseen by the camera
+
+# plan_key_height
+
+the tallest a thing there is seen whole (taller: its top is cut)
+
+# plan_key_dots
+
+the reader's hands
+
+# plan_key_warm
+
+a lit thing
+
+# plan_key_edge
+
+a thing's foot stays inside this line
+
+# plan_key_moved
+
+where a thing was written, when it had to move
+
+# plan_key_red
+
+a thing taller than its spot shows
+
+# fault_no_look
+
+There is no look called "{{name}}" here.
+
+# unkept
+
+"{{name}}" could not be kept.
+
+# unplayed
+
+"{{name}}" could not be played: {{error}}
+
+{{! What TeX could not lay out of what the acts write, in its own words. }}
+# untypeset
+
+TeX could not lay out what is written: {{error}}
+
+# unset
+
+TeX could not set "{{tex}}": {{error}} - write it so that it sets

@@ -4,7 +4,7 @@ class_name Redacted
 ## Redacted - words hidden in a text (`<!-- redact: ... -->`): held as characters of their own, so a screen types, wraps and
 ## scrolls them as they are written, and whatever draws it knows which they are.
 ##
-## Test: tests/world/menu_program_unit.gd, tests/legacy/bespoke/dispatch_redact_check.gd.
+## Test: tests/world/menu_program_unit.gd, tests/world/dispatch_redact_check.gd.
 
 ## A redact mark, and where its words' characters are moved to: a private plane of Unicode, so they are typed, wrapped and
 ## scrolled as written and drawn back as themselves ([method read]).

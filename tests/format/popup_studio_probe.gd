@@ -1,6 +1,6 @@
 extends Node
 
-## Not a test: what the paper engineer is shown ([PopupStudio]) - a note's spreads photographed from the views it may ask for.
+## Not a test: what the paper engineer is shown ([method SpreadLayersPart.seen_spread]) - a note's spreads photographed from the views it may ask for.
 ##
 ##   GHOST_PROBE_GPU=1 tests/run_boot_probe.sh tests/format/popup_studio_probe.gd 200 --doc <note.md> --out <dir>/s \
 ##       --scenes 0,1 [--design <popup.json>] [--cover <png>]
@@ -42,18 +42,18 @@ func _run() -> void:
 	var doc := {"source": body, "title": FrontMatter.field_of(body, "title"), "popup": design if design is Dictionary else {}}
 	var fails := 0
 	for sc: Variant in _scenes:
-		var shots: Array = await PopupStudio.look(doc, int(sc), PopupStudio.VIEWS)
+		var seen: Dictionary = await StoodAside.seen_once("popup", doc, "spread", {"scene": int(sc), "views": SpreadLayersPart.VIEWS}, 1000.0)
+		var shots: Array = seen.get("images", [])
 		for i in shots.size():
-			var path := "%s_%d_%s.png" % [_out, int(sc), String(PopupStudio.VIEWS[i])]
+			var path := "%s_%d_%s.png" % [_out, int(sc), String(SpreadLayersPart.VIEWS[i])]
 			(shots[i] as Image).save_png(path)
 			print("popup_studio_probe: %s" % path)
-		if shots.size() != PopupStudio.VIEWS.size():
+		if shots.size() != SpreadLayersPart.VIEWS.size():
 			fails += 1
 			print("popup_studio_probe: scene %d gave %d pictures" % [int(sc), shots.size()])
 	# ...and as the engineer asks for it, through its tools
-	var tools := PopupTools.new()
-	tools.body = func() -> String: return body
-	tools.document = func() -> Dictionary: return {}
+	var tools := DraftTools.of("popup", "", {"body": func() -> String: return body, "live": func() -> Dictionary: return {}, "painter": Illustrations,
+		"begun": doc["popup"]})
 	var res: Dictionary = await tools.call_tool("look", {"scene": int(_scenes[0]), "views": ["front"]})
 	if (res.get("images", []) as Array).size() != 1:
 		fails += 1

@@ -1,4 +1,4 @@
-{{! THE HEAD'S DESIGNER - a show's head phrases (HeadDesign; HeadPlan, HeadBank). The viewer sees through the creator's
+{{! THE HEAD'S DESIGNER - a show's head phrases (RoleDesign.head; HeadPlan, HeadBank). The viewer sees through the creator's
 eyes and hears the voice from where the mouth is, so the head's habits are what the picture and the voice do between and under the
 words. A phrase is a short choreography written in ranges, drawn afresh every time it is performed, so it is never the same twice;
 the designer writes the habits, never one performance. It is shown what its phrases really do - measured - and asked once to put
@@ -51,7 +51,7 @@ that does. Answer with the whole bank again, in the same form. Your last answer 
 {{answer}}
 {{/measured}}
 
-{{! What each phrase really does, measured (HeadDesign.report: the prompt's {{measured}}), a line each: the list `phrases` ({name, line
+{{! What each phrase really does, measured (HeadPlan.report: the prompt's {{measured}}), a line each: the list `phrases` ({name, line
 (its first 80 characters), crossings, pan_lo, pan_hi, nearest, farthest, muffled, seconds, differ}), each number as it is said. }}
 # report
 

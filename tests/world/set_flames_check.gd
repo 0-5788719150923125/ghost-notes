@@ -2,7 +2,7 @@ extends "res://tests/probe_case.gd"
 
 ## set_flames_check - whatever burns on a set is lit and listed, whoever brought it ([SetFlames], [method SetPart.burning_of],
 ## [method Props.lights_of]). Every format whose definition mounts a `set` of its own is swept (data/formats/; the card table
-## lights its own: tests/legacy/bespoke/table_light_check.gd, and lists it: tests/app/episode_props_check.gd), a kept candle of
+## lights its own: tests/world/table_light_check.gd, and lists it: tests/app/episode_props_check.gd), a kept candle of
 ## two wicks played into it every way that format takes a thing:
 ##
 ## - each role its definition writes (an episode's things, the studio's) and each thing of its generator's that a make can play:
@@ -75,10 +75,10 @@ func _judged(bare: Dictionary) -> void:
 func _listed() -> void:
 	for key: String in ["studio", "study"]:
 		var role := "dressing" if key == "studio" else "desk_thing"
-		var rows := WorldRows.for_note({"format": key})
-		rows.choose(role, {"kept": "unlit candle"})
-		rows.choose(role + "_2", {"kept": "two wick candle"})
-		var props := WorldProps.new(rows)
+		var rows := SetRows.for_note({"format": key})
+		rows.makes.choose(role, {"kept": "unlit candle"})
+		rows.makes.choose(role + "_2", {"kept": "two wick candle"})
+		var props := rows.props
 		var lit := props.lit()
 		_ok(lit.size() == 1 and String(lit[0]["key"]) == role + "_2" and bool(lit[0]["burns"])
 			and String(lit[0]["name"]) == "two wick candle", "%s: its card lists the candle, burning, alone (%s)"

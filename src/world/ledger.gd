@@ -135,10 +135,11 @@ func _did(e: Dictionary, words: String) -> Dictionary:
 ## number reaches anyone at the table but the one who threw it. [param needs]: what it must come to, fixed before it lands ([method
 ## RollNotation.needs_of]); then the ledger, never the one who asked, says whether it did (`made`). The event's `words` are the dice alone,
 ## as the table saw them land; the answer's add what came of it, for the one running it.
-func roll(who: String, notation: String, why: String, seed: int, hidden := false, needs := "") -> Dictionary:
-	var need := RollNotation.needs_of(needs)
+func roll(who: String, notation: String, why: String, seed: int, hidden := false, needs: Variant = "") -> Dictionary:
+	var asked := str(int(needs)) if needs is float or needs is int else str(needs)
+	var need := RollNotation.needs_of(asked)
 	if not bool(need["ok"]):
-		return _no("needs", {"said": needs})
+		return _no("needs", {"said": asked})
 	# ...the salt of every roll ever thrown: another re-rolls every episode played
 	var got := RollNotation.roll(notation, hash([seed, "game", next_id()]))
 	if not bool(got["ok"]):
@@ -205,7 +206,7 @@ func map_down(name: String, looks: String, size: Array, grid := true, unit := ""
 
 ## A new figure on the map. `owner`: the person who plays it, if anyone does; [param height]: how tall it stands (centimeters, 0 unsaid),
 ## which its pages draw it at until one says otherwise.
-func place(figure: String, at: Array, looks: String, owner := "", height := 0.0) -> Dictionary:
+func place(figure: String, at: Array, looks: String, owner := "", height: Variant = 0.0) -> Dictionary:
 	if figure.is_empty():
 		return _no("no_figure_name")
 	if maps.is_empty():
@@ -216,8 +217,8 @@ func place(figure: String, at: Array, looks: String, owner := "", height := 0.0)
 	if not off.is_empty():
 		return off
 	var e := {"kind": "place", "figure": figure, "at": _clean_at(at), "looks": looks, "owner": owner}
-	if height > 0.0:
-		e["height"] = clampf(height, float(row["tall"][0]), float(row["tall"][1]))
+	if (height is float or height is int) and float(height) > 0.0:
+		e["height"] = clampf(float(height), float(row["tall"][0]), float(row["tall"][1]))
 	return _did(e, _say("placed", {"figure": figure, "at": _at(at), "shared": _standing_at(at)}))
 
 

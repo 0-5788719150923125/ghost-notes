@@ -195,7 +195,7 @@ static func from_data(data: Variant, where: String, fallback_name := "", path :=
 	if verr != "":
 		return _fail(verr)
 
-	# A top-level `elastic` (the music-breathing timeline clock, see scenes/stage.gd) stamps into every
+	# A top-level `elastic` (the music-breathing timeline clock, see stage/stage.gd) stamps into every
 	# entry that does not set its own, so one number tunes the show.
 	if expanded.has("elastic"):
 		for e: Variant in expanded["sequence"]:
@@ -552,7 +552,7 @@ static func _validate_entry(entry: Variant, where: String) -> String:
 
 
 # Shape checks for a data-driven `stage` entry: a cast of uniquely-id'd actors and a
-# track of timed spans (see scenes/stage.gd for the semantics).
+# track of timed spans (see stage/stage.gd for the semantics).
 static func _validate_stage(e: Dictionary, where: String) -> String:
 	if e.has("cast"):
 		if typeof(e["cast"]) != TYPE_ARRAY:

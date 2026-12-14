@@ -123,10 +123,16 @@ func run(name: String, args: Dictionary) -> Variant:
 	for key: Variant in rows:
 		var row: Dictionary = rows[key]
 		if String(row.get("tool", key)) == name and _offered(row):
-			var by := String(row["by"])
-			return call(by) if get_method_argument_count(by) == 0 else call(by, args)
+			# (through `call`: an answer that waits may only be handed on so)
+			return call(&"_by_row", String(key), row, args)
 	var beside := _beside_tools()
 	return beside.call("call_tool", name, args) if beside != null else _no_tool(name)
+
+
+## The answer of row [param row] (keyed [param _key]) to [param args]: its method's, [param args] handed where it takes any.
+func _by_row(_key: String, row: Dictionary, args: Dictionary) -> Variant:
+	var by := String(row["by"])
+	return call(by) if get_method_argument_count(by) == 0 else call(by, args)
 
 
 ## This toolset's rows: the `TOOLS` of its script, or of the nearest script it extends that has them.
@@ -206,7 +212,8 @@ static func _argument(schema: Dictionary, path: String) -> Variant:
 	return node
 
 
-## [param v] with every `{key}` of [param words] filled in, however deep; a string that is only `{key}` becomes the word itself.
+## [param v] with every `{key}` of [param words] filled in, however deep; a string that is only `{key}` becomes the word itself, as an `enum` that
+## is `{"name": key}` does.
 static func filled(v: Variant, words: Dictionary) -> Variant:
 	if v is String:
 		var s := String(v)
@@ -221,7 +228,7 @@ static func filled(v: Variant, words: Dictionary) -> Variant:
 	if v is Dictionary:
 		var out := {}
 		for k: Variant in v:
-			out[k] = AgentToolset.filled(v[k], words)
+			out[k] = AgentToolset.filled("{%s}" % v[k]["name"] if k is String and k == "enum" and v[k] is Dictionary else v[k], words)
 		return out
 	if v is Array:
 		var out: Array = []
@@ -255,7 +262,7 @@ func begin_run(job_dir: String, keep := false, looks := false) -> void:
 
 ## Why it may look no more, as an answer, once it has looked at [param most] pictures (its `no_looks` reply); {} before.
 func looks_spent(most: int) -> Dictionary:
-	return {"text": reply("no_looks"), "error": true} if _looks >= most else {}
+	return {"text": reply("no_looks", {"most": most}), "error": true} if _looks >= most else {}
 
 
 ## A picture looked at, of [param most]: counted, and its reply [param said] with [param vars] and how many are `left`.
@@ -280,14 +287,39 @@ func release() -> void:
 	_released = true
 
 
+## Its draft taken up again, squared with what its run left behind.
+func resumed() -> void:
+	pass
+
+
+## More words for whoever goes on with its draft; "" for none.
+func resume_note() -> String:
+	return ""
+
+
+## What it has come to so far, after what its agent is doing now as a row says it; "" for nothing to say.
+func so_far() -> String:
+	return ""
+
+
 ## How many pictures it has looked at.
 func looks_used() -> int:
 	return _looks
 
 
+## The most pictures it may look at (its script's `LOOKS`); 0 for one that says nothing of it.
+func looks_most() -> int:
+	return int((get_script() as Script).get_script_constant_map().get("LOOKS", 0))
+
+
+## The most pictures [param toolset] may look at, 0 for none at all: what its agent is told it has.
+static func looks_of(toolset: Variant) -> int:
+	return (toolset as AgentToolset).looks_most() if toolset is AgentToolset else 0
+
+
 ## What the agent is told of its tools: its rules file's `instructions`, "" where it writes none.
 func instructions() -> String:
-	return say("instructions") if writes_words("instructions") else ""
+	return say("instructions", _words()) if writes_words("instructions") else ""
 
 
 # --- what a toolset may answer differently ----------------------------------------------------------------------------------

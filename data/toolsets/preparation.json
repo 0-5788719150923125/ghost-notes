@@ -1,0 +1,14 @@
+{"label": "A preparation", "blurb": "What is made before anyone plays, with real dice for what the rules roll.",
+	"rules": "table/game_prep", "closes": true,
+	"tools": {
+		"roll": {"args": {"dice": {"type": "string"}, "why": {"type": "string"}}, "required": ["dice"], "writes": "nothing",
+			"answers": {"asks": "rolled",
+				"with": [{"name": "args", "field": "dice", "else": ""}, {"name": "seed"}, "prep", {"name": "times"}]}},
+		"submit_prep": {"args": {"prep": {"type": "object"}}, "required": ["prep"], "writes": "job",
+			"checks": [
+				{"says": "lacking",
+					"told": {
+						"lacks": {"asks": "prep_lacks",
+							"with": [{"name": "args", "field": "prep"}, {"name": "players"}], "join": "\n"}}, "where": "lacks"}],
+			"hands": {"name": "args", "field": "prep"}}},
+	"words": {"notations": "4d6dl1, 1d20+5, 2d6"}}

@@ -1,7 +1,7 @@
 extends RefCounted
 class_name Actions
 
-## Actions - the verb registry for data-driven scenes (see scenes/stage.gd).
+## Actions - the verb registry for data-driven scenes (see stage/stage.gd).
 ##
 ## The registry sibling of [Primitives] / [Layer] / [Shots], for choreography: each verb is a small class
 ## applied to named actors over a time window by a [Track] span, called with data.
@@ -49,6 +49,8 @@ const ARGS := {
 			"blurb": "How far a fixation strays to the side."},
 		"stray": {"label": "Stray", "type": "sampled", "default": 0.0,
 			"blurb": "The chance that one eye wanders off the shared focus for a fixation."},
+		"hold": {"label": "Rests first", "type": "sampled", "default": 0.0,
+			"blurb": "Seconds they go on looking where they already look before the first fixation of their own."},
 	},
 	"blink": {
 		"duration": {"label": "Seconds", "type": "sampled", "default": 0.32,
@@ -223,7 +225,7 @@ const ARGS := {
 }
 
 
-## A prism's orientation, as its body's frame ([member PrismBody.rot] is its euler), with its apex pointing along
+## A prism's orientation, as its body's frame ([member EdgedSolid.rot] is its euler), with its apex pointing along
 ## [param dir] in the world, turned [param roll] about that way.
 static func pointing(dir: Vector3, roll := 0.0) -> Quaternion:
 	var d := dir.normalized() if dir.length() > 1e-5 else Vector3.UP
@@ -238,7 +240,7 @@ static func travelling(dir: Vector3, roll := 0.0) -> Quaternion:
 
 
 ## The world direction [param pb]'s apex points along.
-static func apex_of(pb: PrismBody) -> Vector3:
+static func apex_of(pb: EdgedSolid) -> Vector3:
 	return FLIP * (Basis.from_euler(pb.rot) * (FLIP * Vector3.UP))
 
 
@@ -254,10 +256,10 @@ static func hold(a: Cast.Actor, dt: float) -> void:
 ## stage lets it go. It lives in `state.upright`, so it carries across a cut and a clone takes a copy; a verb that
 ## sets the prism's pose itself takes over ([method let_go]).
 static func right(a: Cast.Actor, secs: float) -> void:
-	if not (a.body is PrismBody) or secs <= 0.0:
+	if not (a.body is EdgedSolid) or secs <= 0.0:
 		return
-	var from := Quaternion(Basis.from_euler((a.body as PrismBody).rot))
-	var apex := apex_of(a.body as PrismBody)
+	var from := Quaternion(Basis.from_euler((a.body as EdgedSolid).rot))
+	var apex := apex_of(a.body as EdgedSolid)
 	var arc := Quaternion(Vector3.RIGHT, PI) if apex.dot(Vector3.UP) < -0.9999 else Quaternion(apex, Vector3.UP)
 	a.state["upright"] = {"from": from, "to": Quaternion(FLIP * Basis(arc) * FLIP) * from, "secs": secs, "t": 0.0,
 		"own": Quaternion()}
@@ -274,40 +276,21 @@ const OWN_TURN_S := 1.0
 
 static func _hold_upright(a: Cast.Actor, dt: float) -> void:
 	var up: Variant = a.state.get("upright")
-	if not (up is Dictionary) or not (a.body is PrismBody):
+	if not (up is Dictionary) or not (a.body is EdgedSolid):
 		return
 	var d: Dictionary = up
-	var pb := a.body as PrismBody
+	var pb := a.body as EdgedSolid
 	var secs := maxf(0.01, float(d["secs"]))
 	d["t"] = float(d["t"]) + dt
 	var t := float(d["t"])
 	# its own turning, at the body's own rate, eased in once it is upright
 	var own := smoothstep(secs, secs + OWN_TURN_S, t)
-	d["own"] = (d["own"] as Quaternion) * Quaternion.from_euler(pb._vel * dt * (0.4 + 0.7 * pb._energy) * own)
+	d["own"] = (d["own"] as Quaternion) * Quaternion.from_euler(pb.turning(dt) * own)
 	var q: Quaternion = (d["from"] as Quaternion).slerp(d["to"], smoothstep(0.0, 1.0, minf(t / secs, 1.0))) \
 		* (d["own"] as Quaternion)
 	pb.rot = Basis(q).get_euler()
 	if t >= secs + OWN_TURN_S:
 		a.state.erase("upright")
-
-
-## [param to] made a clone of [param from]: the same shell, core, pose and clock, so the two move as one until
-## something sets them apart.
-static func clone_body(from: PrismBody, to: PrismBody) -> void:
-	to.rot = from.rot
-	to._vel = from._vel
-	to._disp = from._disp
-	to._dvel = from._dvel
-	to._max_len = from._max_len
-	to._dens_lo = from._dens_lo
-	to._dens_hi = from._dens_hi
-	to.hue_shift = from.hue_shift
-	to._energy = from._energy
-	to._breath = from._breath
-	to._t = from._t
-	to._tendrils = from._tendrils.duplicate(true)
-	to._rng.seed = from._rng.seed
-	to._rng.state = from._rng.state
 
 
 static func make(key: String, args: Dictionary, rng: RandomNumberGenerator) -> Action:
@@ -355,8 +338,13 @@ class Action extends RefCounted:
 class Look extends Action:
 	var _sampler: Cast.FocusSampler
 
-	func begin(_stage: StageActs, _actors: Array) -> void:
+	func begin(_stage: StageActs, actors: Array) -> void:
 		_sampler = Cast.FocusSampler.new(args, rng)
+		if not actors.is_empty() and (actors[0] as Cast.Actor).body is DiscBall:
+			_sampler.like((actors[0] as Cast.Actor).body as DiscBall)
+		var rest := num("hold", 0.0)
+		if rest > 0.0 and not actors.is_empty() and (actors[0] as Cast.Actor).focus != null:
+			_sampler.rest_on((actors[0] as Cast.Actor).focus, rest)
 
 	func apply(_stage: StageActs, actors: Array, _k: float, _f: AudioFeatures, dt: float) -> void:
 		_sampler.advance(dt, actors.size())
@@ -375,8 +363,8 @@ class Blink extends Action:
 	func apply(_stage: StageActs, actors: Array, _k: float, _f: AudioFeatures, _dt: float) -> void:
 		var dur := num("duration", 0.32)
 		for a: Cast.Actor in actors:
-			if a.body is EyeBody:
-				(a.body as EyeBody).blink(dur)
+			if a.body is DiscBall:
+				(a.body as DiscBall).close_once(dur)
 			elif a.body is PuppetBody:
 				(a.body as PuppetBody).blink(dur)
 
@@ -434,9 +422,9 @@ class Arrive extends Action:
 			a.pos = _slot + _flight * (_swing * exp(-4.5 * tau) * sin(_freq * tau))
 			landed = smoothstep(0.0, 0.6, tau)
 		a.home = _slot
-		if a.body is PrismBody and not _righted:
+		if a.body is EdgedSolid and not _righted:
 			_roll += _roll_rate * dt * (1.0 - landed)
-			(a.body as PrismBody).rot = Basis(Actions.travelling(_flight, _roll)).get_euler()
+			(a.body as EdgedSolid).rot = Basis(Actions.travelling(_flight, _roll)).get_euler()
 		if k >= 0.98:
 			_right(a)
 
@@ -450,8 +438,8 @@ class Arrive extends Action:
 		if _righted:
 			return
 		_righted = true
-		if a.body is PrismBody:
-			(a.body as PrismBody).rot = Basis(Actions.travelling(_flight, _roll)).get_euler()
+		if a.body is EdgedSolid:
+			(a.body as EdgedSolid).rot = Basis(Actions.travelling(_flight, _roll)).get_euler()
 		Actions.right(a, num("upright", 3.0))
 
 
@@ -460,7 +448,7 @@ class Arrive extends Action:
 ## its head so the tip hangs downward; the eye swells at the tip like fruit, facing the ground. The bloom
 ## sheds a petal or two; then the eye detaches, which whips the freed stem back as it retreats down along
 ## itself while the dropped eye settles onto its anchor and rights itself to face forward. The vine and
-## petals are drawn by [Cast.EyeActor] from `state.vine`. Give the span `ease: linear`. args: side (-1/1
+## petals are drawn by [Cast.BallActor] from `state.vine`. Give the span `ease: linear`. args: side (-1/1
 ## stem side, default sampled).
 class Sprout extends Action:
 	var _slot := Vector3.ZERO
@@ -501,8 +489,8 @@ class Sprout extends Action:
 			_petals.append({"spawn": rng.randf_range(_fruit_k + 0.02, _drop_k + 0.03),
 				"ph": rng.randf() * TAU, "size": rng.randf_range(0.030, 0.045), "at": Vector3.ZERO})
 		a.fade = 0.0
-		if a.body is EyeBody:
-			(a.body as EyeBody).droop = 1.1
+		if a.body is DiscBall:
+			(a.body as DiscBall).droop = 1.1
 
 	func apply(stage: StageActs, actors: Array, k: float, _f: AudioFeatures, dt: float) -> void:
 		var a: Cast.Actor = actors[0]
@@ -552,14 +540,14 @@ class Sprout extends Action:
 			a.fade = smoothstep(0.0, 1.0, minf(kf * 1.6, 1.0))
 			a.scale = _R * pow(maxf(kf, 0.0001), 0.45)      # fruit swell
 			a.pos = tip - Vector3(0, a.scale * 1.02, 0.0)   # hanging from the tip
-			if a.body is EyeBody:
-				(a.body as EyeBody).droop = 1.1
+			if a.body is DiscBall:
+				(a.body as DiscBall).droop = 1.1
 		else:
 			a.scale = _R
 			var fall := 1.0 - exp(-5.0 * kd) * cos(13.0 * kd)   # small drop, damped bounce
 			a.pos = Vector3(_slot.x, lerpf(_hang.y - sag, _slot.y, fall), _slot.z)
-			if a.body is EyeBody:
-				(a.body as EyeBody).droop = 1.1 * (1.0 - smoothstep(0.0, 1.0, kd))
+			if a.body is DiscBall:
+				(a.body as DiscBall).droop = 1.1 * (1.0 - smoothstep(0.0, 1.0, kd))
 		a.home = _slot
 		# The verb owns the gaze: neutral under the droop while it hangs and wakes.
 		a.focus = a.pos + Vector3(0, 0, 9.0)
@@ -572,12 +560,12 @@ class Sprout extends Action:
 		a.home = _slot
 		a.scale = _R
 		a.fade = 1.0
-		if a.body is EyeBody:
-			(a.body as EyeBody).droop = 0.0
+		if a.body is DiscBall:
+			(a.body as DiscBall).droop = 0.0
 
 
 ## split - mitosis: one eye divides into two. The twin buds off the source as a blank wet ball (no iris
-## yet), connected by a stretching tissue membrane (drawn by [Cast.EyeActor] from its `mit`); volume is
+## yet), connected by a stretching tissue membrane (drawn by [Cast.BallActor] from its `mit`); volume is
 ## conserved, so the parent deflates as the bud swells (one R eye -> two ~0.79R twins). The pull is
 ## stick-slip up to the SNAP, where the membrane tears: both eyes recoil on a damped spring to their slots,
 ## droplets spatter, and then the newborn's iris surfaces, followed by its first blink.
@@ -620,7 +608,7 @@ class Split extends Action:
 	func begin(stage: StageActs, actors: Array) -> void:
 		var src: Cast.Actor = actors[0]
 		var into := stage.actor(into_id)
-		_clone = src.body is PrismBody and into != null and into.body is PrismBody
+		_clone = src.body is EdgedSolid and into != null and into.body is EdgedSolid
 		if _clone:
 			_begin_clone(src, into)
 			return
@@ -641,11 +629,11 @@ class Split extends Action:
 		_seed = rng.randi()
 		if into != null:
 			into.hue = src.hue
-			if into.body is EyeBody and src.body is EyeBody:
-				(into.body as EyeBody).hue = (src.body as EyeBody).hue
-				(into.body as EyeBody).gaze = (src.body as EyeBody).gaze
-				(into.body as EyeBody).target = (src.body as EyeBody).target
-				(into.body as EyeBody).iris_fade = 0.0    # born featureless
+			if into.body is DiscBall and src.body is DiscBall:
+				(into.body as DiscBall).hue = (src.body as DiscBall).hue
+				(into.body as DiscBall).aim = (src.body as DiscBall).aim
+				(into.body as DiscBall).target = (src.body as DiscBall).target
+				(into.body as DiscBall).disc_fade = 0.0    # born featureless
 			into.pos = src.pos
 			into.scale = 0.0
 			into.fade = 0.0
@@ -712,7 +700,7 @@ class Split extends Action:
 			_snapped = true
 			src.mit.snap = 0.0
 			var at := _from_pos.lerp(s0.lerp(s1, 0.5), sep)
-			if into.body is PrismBody:
+			if into.body is EdgedSolid:
 				# a crystal tears clean: shards in both colors and a flash on the newborn
 				stage.spatter(at, _drops, rng, Color.from_hsv(_hue0, 0.35, 1.0))
 				stage.spatter(at, _drops, rng, Color.from_hsv(_hue1, 0.35, 1.0))
@@ -720,8 +708,8 @@ class Split extends Action:
 			else:
 				stage.spatter(at, _drops, rng)
 		# The aftermath: the newborn's iris surfaces once it has torn free.
-		if _snapped and into.body is EyeBody:
-			(into.body as EyeBody).iris_fade = smoothstep(0.0, 1.0, clampf((ks - 0.25) / 0.6, 0.0, 1.0))
+		if _snapped and into.body is DiscBall:
+			(into.body as DiscBall).disc_fade = smoothstep(0.0, 1.0, clampf((ks - 0.25) / 0.6, 0.0, 1.0))
 
 	func finish(stage: StageActs, actors: Array) -> void:
 		var src: Cast.Actor = actors[0]
@@ -752,8 +740,8 @@ class Split extends Action:
 			into.scale = half
 			into.fade = 1.0
 			into.hue = _hue1
-			if into.body is EyeBody:
-				(into.body as EyeBody).iris_fade = 1.0
+			if into.body is DiscBall:
+				(into.body as DiscBall).disc_fade = 1.0
 
 
 	func _begin_clone(src: Cast.Actor, into: Cast.Actor) -> void:
@@ -775,7 +763,7 @@ class Split extends Action:
 		into.time_scale = src.time_scale
 		into.drive_gain = src.drive_gain
 		into._t = src._t
-		Actions.clone_body(src.body as PrismBody, into.body as PrismBody)
+		(into.body as EdgedSolid).become(src.body as EdgedSolid)
 		Actions.let_go(into)
 		if src.state.get("upright") is Dictionary:
 			into.state["upright"] = (src.state["upright"] as Dictionary).duplicate(true)   # the pair right as one
@@ -805,10 +793,7 @@ class Split extends Action:
 			stage.flash(into, Color.from_hsv(_hue1, 0.45, 1.0))
 			# free of the bond, the twin turns away on its own
 			Actions.let_go(into)
-			var pb := into.body as PrismBody
-			pb._vel = Vector3(rng.randf_range(0.18, 0.42), rng.randf_range(0.28, 0.55), rng.randf_range(0.08, 0.22)) \
-				* (-1.0 if rng.randf() < 0.5 else 1.0)
-			pb._rng.seed = rng.randi()
+			(into.body as EdgedSolid).part(rng)
 		var sep: float
 		var waist := 1.0
 		var tug := 0.0
@@ -835,7 +820,7 @@ class Split extends Action:
 				waist = clampf(0.3 - 0.12 * q - 0.8 * pull, 0.05, 1.0)
 				tr = maxf(_tr0, 0.3 + 0.35 * q)
 			_last_sep = sep
-			(into.body as PrismBody).lock_pose_to(src.body as PrismBody)
+			(into.body as EdgedSolid).lock_pose_to(src.body as EdgedSolid)
 		else:
 			# the tear: the bond's pull let go flings each toward its place, past it and back
 			var ts := t - _snap_at
@@ -859,7 +844,7 @@ class Split extends Action:
 
 
 ## crystallize - the eye freezes over into the prism (a staged physical transition, not a crossfade). Phase
-## 1, stilling: the gaze locks to one point and crystal edges creep across the ball ([Cast.EyeActor] draws
+## 1, stilling: the gaze locks to one point and crystal edges creep across the ball ([Cast.BallActor] draws
 ## the cage from `state.crys`) while the pupil constricts and the iris hue chills toward the crystal's.
 ## Phase 2, faceting: the cage tightens and glints, the iris features die away, and the prism's wireframe
 ## materializes aligned over it. Phase 3, collapse: the ball is sucked into the crystal's core (cold shards,
@@ -882,8 +867,8 @@ class Crystallize extends Action:
 	# The stare it dies with: one fixed world point, sampled once (the first sign of the freeze is that
 	# the eye stops moving).
 		_stare = src.pos + Vector3(rng.randf_range(-0.4, 0.4), rng.randf_range(-0.25, 0.25), 7.0)
-		if src.body is EyeBody:
-			_base_hue = (src.body as EyeBody).hue
+		if src.body is DiscBall:
+			_base_hue = (src.body as DiscBall).hue
 		var into := stage.actor(into_id)
 		if into != null:
 			into.fade = 0.0
@@ -899,11 +884,11 @@ class Crystallize extends Action:
 		# Stilling: the locked stare, the dying pupil, the chilling iris.
 		src.focus = _stare
 		src.focus_age = 0.0
-		if src.body is EyeBody:
-			var eye := src.body as EyeBody
-			eye.dilate_bias = -0.30 * smoothstep(0.0, 1.0, minf(k / _facet_k, 1.0))
-			eye.hue = lerpf(_base_hue, chill, smoothstep(0.0, 1.0, k))
-			eye.iris_fade = 1.0 - smoothstep(0.0, 1.0, kf)         # features die in phase 2
+		if src.body is DiscBall:
+			var ball := src.body as DiscBall
+			ball.open_bias = -0.30 * smoothstep(0.0, 1.0, minf(k / _facet_k, 1.0))
+			ball.hue = lerpf(_base_hue, chill, smoothstep(0.0, 1.0, k))
+			ball.disc_fade = 1.0 - smoothstep(0.0, 1.0, kf)         # features die in phase 2
 		# The cage, drawn by the actor: growth through phases 1-2, gone with the ball.
 		src.crys = {"k": k, "facet": kf, "seed": _seed, "hue": chill}
 		# Collapse: the ball is sucked into the crystal's core; the prism solidifies.
@@ -922,9 +907,9 @@ class Crystallize extends Action:
 		src.fade = 0.0
 		src.scale = _base_scale
 		src.crys = null
-		if src.body is EyeBody:
-			(src.body as EyeBody).iris_fade = 1.0
-			(src.body as EyeBody).dilate_bias = 0.0
+		if src.body is DiscBall:
+			(src.body as DiscBall).disc_fade = 1.0
+			(src.body as DiscBall).open_bias = 0.0
 		var into := stage.actor(into_id)
 		if into != null:
 			into.fade = 1.0
@@ -932,7 +917,7 @@ class Crystallize extends Action:
 
 
 ## tremble - the riser: the eye vibrates harder as k rises, light building around it (drawn in
-## [Cast.EyeActor]). Latches at its final level; the burst that replaces the eye ends it.
+## [Cast.BallActor]). Latches at its final level; the burst that replaces the eye ends it.
 class Tremble extends Action:
 	func apply(_stage: StageActs, actors: Array, k: float, f: AudioFeatures, _dt: float) -> void:
 		var drive := clampf(f.energy * 0.85 + f.beat * 0.6, 0.0, 1.0)
@@ -952,7 +937,7 @@ class Burst extends Action:
 	func apply(stage: StageActs, actors: Array, _k: float, _f: AudioFeatures, _dt: float) -> void:
 		for a: Cast.Actor in actors:
 			a.fade = 1.0
-			stage.flash(a, Color(1.0, 0.5, 0.4))
+			stage.flash(a, Color.from_hsv(fposmod(a.hue, 1.0), 0.55, 1.0))
 		var rep := stage.actor(_replaces)
 		if rep != null:
 			rep.fade = 0.0
@@ -1081,12 +1066,12 @@ class Counterflow extends Action:
 			a.home = a.pos
 	# Roll about the travel axis, opposite for the two directions. Builds with the current, eases
 	# off in the loop.
-			if a.body is PrismBody:
+			if a.body is EdgedSolid:
 				var want := Vector3(d * _roll * current * (0.4 + 0.6 * a.time_scale), 0.12 * d, 0.0)
 				if k >= _loop_k:
 					want *= 0.4
-				var pb := a.body as PrismBody
-				pb._vel = pb._vel.lerp(want, 1.0 - exp(-3.0 * dt))
+				var pb := a.body as EdgedSolid
+				pb.spin = pb.spin.lerp(want, 1.0 - exp(-3.0 * dt))
 
 
 ## specialize - diverge in character: scale eases to size x, the body's whole tempo to `tempo` x, and a
@@ -1131,9 +1116,12 @@ class Specialize extends Action:
 ## stands, so the same shape and size continue without a jump while the turning eases to the new rate. args: shape,
 ## size, fit, center, tilt (degrees), turn (turns a minute), stagger.
 class Form extends Action:
-	## A prism is drawn with its height squashed to 0.8 ([method PrismBody._project]); the shape's places are too, so
+	## A prism is drawn with its height squashed ([constant EdgedSolid.SQUASH]); the shape's places are too, so
 	## members meet where they are drawn.
-	const SQUASH := Vector3(1.0, 0.8, 1.0)
+	const SQUASH := Vector3(1.0, EdgedSolid.SQUASH, 1.0)
+	## The corners of the tetrahedron a shape is, y down about its middle, its base edge 1: a prism's own.
+	const TETRA: Array[Vector3] = [Vector3(0.0, -0.5, 0.0), Vector3(0.0, 0.5, -0.577), Vector3(-0.5, 0.5, 0.289),
+		Vector3(0.5, 0.5, 0.289)]
 	## A prism's base edge, in its own size: what `fit` sizes a member by.
 	const EDGE := 1.15
 	## The share of the window spent gathering; the rest is the formed shape turning up to speed.
@@ -1153,8 +1141,8 @@ class Form extends Action:
 		while level * (level + 1) * (level + 2) / 6 < n:
 			level += 1
 		var corners: Array = []
-		for v: Variant in PrismBody.VERTS:
-			corners.append(Actions.FLIP * (v as Vector3) - Vector3(0.0, -0.25, 0.0))
+		for v in TETRA:
+			corners.append(Actions.FLIP * v - Vector3(0.0, -0.25, 0.0))
 		var steps := level - 1
 		var found: Array = []
 		for i in range(steps, -1, -1):
@@ -1231,10 +1219,10 @@ class Form extends Action:
 		elif not d.sized:
 			a.scale = d.scale_to     # once: a later verb may change its size
 			d.sized = true
-		if a.body is PrismBody:
+		if a.body is EdgedSolid:
 			var heading := Quaternion(Actions.FLIP * frame(d.tilt, d.angle) * Actions.FLIP)
 			var q: Quaternion = heading if e >= 1.0 else d.from_q.slerp(heading, e)
-			(a.body as PrismBody).rot = Basis(q).get_euler()
+			(a.body as EdgedSolid).rot = Basis(q).get_euler()
 
 	func begin(_stage: StageActs, actors: Array) -> void:
 		var n := actors.size()
@@ -1271,7 +1259,7 @@ class Form extends Action:
 			fm.angle = angle
 			fm.rate = _rate0
 			fm.from = from
-			fm.from_q = Quaternion(Basis.from_euler((a.body as PrismBody).rot)) if a.body is PrismBody else Quaternion()
+			fm.from_q = Quaternion(Basis.from_euler((a.body as EdgedSolid).rot)) if a.body is EdgedSolid else Quaternion()
 			fm.scale_from = a.scale
 			fm.scale_to = fitted if fit else a.scale
 			var d := place(fm, angle) - from
@@ -1429,7 +1417,7 @@ class Leave extends Action:
 			_tail.append(tail)
 			_fade0.append(a.fade)
 			_out.append(false)
-			_from_q.append(Quaternion(Basis.from_euler((a.body as PrismBody).rot)) if a.body is PrismBody else Quaternion())
+			_from_q.append(Quaternion(Basis.from_euler((a.body as EdgedSolid).rot)) if a.body is EdgedSolid else Quaternion())
 
 	func apply(stage: StageActs, actors: Array, k: float, _f: AudioFeatures, dt: float) -> void:
 		var turned := smoothstep(0.0, 1.0, k / (_wind * 1.3))
@@ -1446,10 +1434,10 @@ class Leave extends Action:
 				s = -b + (1.0 + b) * pow(q, _power)                                 # and goes, gathering speed
 			a.pos = (_from[i] as Vector3).lerp(_to[i], s)
 			a.home = a.pos
-			if a.body is PrismBody:
+			if a.body is EdgedSolid:
 				var way := Actions.travelling(_in_view(_dir[i]), _roll)
 				var q: Quaternion = (_from_q[i] as Quaternion).slerp(way, turned)
-				(a.body as PrismBody).rot = Basis(q).get_euler()
+				(a.body as EdgedSolid).rot = Basis(q).get_euler()
 			if launch and not _launched and _force >= 0.5:
 				stage.spatter(a.pos, rng.randi_range(3, 5), rng, Color.from_hsv(fposmod(a.hue, 1.0), 0.35, 1.0))
 			# hidden once out; a way into the distance fades over the window's end

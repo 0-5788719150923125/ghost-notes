@@ -3,7 +3,7 @@ class_name TitleCard
 
 ## TitleCard - the channel's name over the picture while the intro holds, and its byline under it
 ## ("with Pen & Ink"), on a soft shade with a halo round every letter, so it reads over whatever is
-## behind it. Used by the table ([TablePart]) and the opening ([OpeningPart]); the format says when
+## behind it. Used by the table ([EpisodeSetPart]) and the opening ([OpeningPart]); the format says when
 ## it shows (`alpha`) and in what faces.
 
 ## A shade behind the type, at its middle (it fades to nothing above and below), and the halo round
@@ -31,7 +31,7 @@ const PITCH := 1.05
 const INK := "#fff7e6"
 const SHADE := 0.85
 ## The table behind the name, thrown far out of focus so nothing is visible but the colors: a Gaussian whose sigma is this share
-## of the frame's height ([TablePart], `shaders/table_intro.gdshader`). The lens's softest bokeh (a sigma of 6.2 px, 0.0086 of a
+## of the frame's height ([EpisodeSetPart], `shaders/table_intro.gdshader`). The lens's softest bokeh (a sigma of 6.2 px, 0.0086 of a
 ## 720 frame) shows too much table detail. tests/world/intro_blur_check.gd holds it.
 const BLUR := 0.04125
 
@@ -41,7 +41,7 @@ var byline := ""
 var face: Font = null
 var italic: Font = null
 var alpha := 0.0
-## The name's color: the set dresser's, chosen to stand out from this table ([method TableLook.title_ink]).
+## The name's color: the set dresser's, chosen to stand out from this table ([method ink_of]).
 var ink := Colors.color(INK)
 ## How far the Look's fisheye bows the picture ([method ShowFeed.fisheye], handed by the format): the card is laid where
 ## the lens puts it back straight, as type over the picture is, never bent with it.
@@ -172,3 +172,41 @@ static func fit_rows(font: Font, rows: PackedStringArray, cap: int, room: float)
 			break
 		s -= 1
 	return maxi(s, 8)
+
+
+## The color a set's name is printed in over it, as set [param spec] says (its `title`'s `color`), [constant INK] where it says none.
+static func ink_of(spec: Dictionary) -> Color:
+	var title: Dictionary = spec.get("title", {}) if spec.get("title") is Dictionary else {}
+	return Colors.color(String(title.get("color", "")) if title.get("color") is String else "", Colors.color(INK))
+
+
+## How far [param ink] stands out from [param frame] behind the name's lines in [param lay] (set in
+## [param face]): the WCAG contrast against the mean color of the left, middle and right third of
+## each line's capitals - the lowest of them.
+static func contrast_on(frame: Image, ink: Color, lay: Dictionary, face: Font) -> float:
+	var worst := INF
+	for d: Dictionary in lay.get("lines", []):
+		if bool(d["italic"]):
+			continue
+		var size := int(d["size"])
+		var w := face.get_string_size(String(d["text"]), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+		var top := float(d["y"]) - size * CAP
+		for third in 3:
+			var x0 := (frame.get_width() - w) * 0.5 + w * third / 3.0
+			var r := Rect2i(Vector2i(roundi(x0), roundi(top)), Vector2i(roundi(w / 3.0), roundi(size * CAP)))
+			r = r.intersection(Rect2i(Vector2i.ZERO, frame.get_size()))
+			if r.size.x <= 0 or r.size.y <= 0:
+				continue
+			worst = minf(worst, Colors.contrast(ink, _mean(frame, r)))
+	return worst if worst < INF else 0.0
+
+
+## The mean color of [param img] over [param r], read every few pixels.
+static func _mean(img: Image, r: Rect2i) -> Color:
+	var sum := Color(0, 0, 0, 0)
+	var n := 0
+	for y in range(r.position.y, r.end.y, 3):
+		for x in range(r.position.x, r.end.x, 3):
+			sum += img.get_pixel(x, y)
+			n += 1
+	return Color(sum.r / n, sum.g / n, sum.b / n) if n > 0 else Color.BLACK

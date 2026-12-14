@@ -11,10 +11,10 @@ from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, List, NamedTuple, Optional, Tuple
 
 from autodoc import types
-from autodoc.base import (CHECK, LEGACY, ROOT, SCENES_DIR, SCRIPTS, _write_if_changed, control, folder_lines, folder_of,
-                           script_paths, stack_folders, warn)
-from autodoc.maps import BOOT, FOLDERS, FRAME_HOOKS, HANDED, HANDED_CARDS, HOT_PATH, LEGACY_MOST, UPWARD
-from autodoc.gd import autoloads, code_of, const, find, format_definitions, format_parts, pairs, part_rows, script_at, text
+from autodoc.base import (CHECK, LEGACY, ROOT, SCENES_DIR, SCRIPTS, _write_if_changed, control, folder_of,
+                           scene_scripts, script_paths, stack_folders, warn)
+from autodoc.maps import BOOT, FOLDERS, FRAME_HOOKS, HANDED, HANDED_CARDS, HOT_PATH, UPWARD
+from autodoc.gd import autoloads, code_of, const, find, format_definitions, format_parts, pairs, part_rows, row_class, script_at, text
 from autodoc import words
 
 class Rule(NamedTuple):
@@ -68,7 +68,7 @@ RULES: List[Rule] = [
           ("a.gd", "\tvar t := SceneTree.new()\n\tvar f := TextField.new()", 0)),
          skip=("side_panel.gd", "text_field.gd", "script_writer.gd", "reading_cast.gd", "reader_browser.gd", "voice_fishing.gd",
              "mask_editor.gd",
-               "storyboard_editor.gd", "timeline_dock.gd", "source_window.gd", "episode_script.gd",
+               "storyboard_editor.gd", "timeline_dock.gd", "source_window.gd", "made_text.gd",
                    "mark_palette.gd", "design_window.gd",
                    "history_window.gd", "backup_window.gd", "note_grid.gd", "assistant.gd", "dex_window.gd", "prop_refine.gd",
                        "text_refine.gd",
@@ -232,21 +232,6 @@ def _handed_problems(edges: Dict[str, set], handed: Dict[str, List[str]], cards:
             for a in sorted(edges) if a not in cards for b in sorted(edges[a]) if a.rsplit("/", 1)[0] in handed.get(b, [])]
 
 
-def _legacy_problems(counts: Dict[str, Tuple[int, int]], most: Dict[str, Tuple[int, int]]) -> List[str]:
-    """What breaks LEGACY_MOST, for [param counts] (a folder's scripts and lines now): more of either than the cap, or fewer
-    scripts (the script count only shrinks; the line cap has room). Pure, for the control."""
-    out = []
-    for folder, limits in sorted(most.items()):
-        have = counts.get(folder, (0, 0))
-        for what, n, h in (("scripts", limits[0], have[0]), ("lines", limits[1], have[1])):
-            if h > n:
-                out.append(f"src/{folder}/ holds {h} {what}, past its {n} (docs.py LEGACY_MOST): new work never goes in "
-                           "legacy - build it on the engine, from data")
-            elif h < n and what == "scripts":
-                out.append(f"src/{folder}/ holds {h} {what}: lower docs.py LEGACY_MOST to {h} (it only shrinks)")
-    return out
-
-
 def check_structure() -> Dict[str, set]:
     """src/ is a stack (FOLDERS, bottom first), and the code is held to it.
 
@@ -261,12 +246,6 @@ def check_structure() -> Dict[str, set]:
             == 1 == len(_structure_problems({"platform/a": set()}, order, [("platform/a", "app/b")])))
     control("check_structure's HANDED",
             len(_handed_problems({"formats/a": {"audio/b"}, "audio/c": {"audio/b"}}, {"audio/b": ["formats"]})) == 1)
-    most = {"legacy/a": (2, 20)}
-    control("check_structure's LEGACY_MOST", len(_legacy_problems({"legacy/a": (3, 20)}, most)) == 1
-            == len(_legacy_problems({"legacy/a": (1, 20)}, most)) == len(_legacy_problems({"legacy/a": (2, 21)}, most))
-            and not _legacy_problems({"legacy/a": (2, 19)}, most) and not _legacy_problems({"legacy/a": (2, 20)}, most))
-    for problem in _legacy_problems({f: folder_lines(f) for f in LEGACY_MOST}, LEGACY_MOST):
-        warn(problem)
     on_disk = stack_folders()
     for folder in on_disk:
         if folder not in order:
@@ -501,10 +480,12 @@ def check_fields() -> None:
             and len(_scene_field_problems("", "d", scene_d)) == 4)
     for stem, base in (("layer", "Base"), ("primitives", "Force")):
         s = find(stem)
-        for problem in _field_problems({k: c.body for k, c in s.classes.items()}, s.const("REGISTRY", {}), base):
+        rows = {k: v for k, v in s.const("REGISTRY", {}).items() if isinstance(v, str)}
+        bodies = {k: c.body for k, c in s.classes.items()} | {v: row_class(s, v).body for v in rows.values()}
+        for problem in _field_problems(bodies, rows, base):
             warn(f"{s.rel}: {problem}")
     declared = ROOT / "data" / "scenes"
-    for path in sorted(SCENES_DIR.glob("*.gd")):
+    for path in scene_scripts():
         decl = declared / f"{path.stem}.json"
         held = json.loads(decl.read_text()) if decl.exists() else None
         for problem in _scene_field_problems(script_at(path).text, path.stem, held):
@@ -770,6 +751,49 @@ def _language_problems(v: Any, path: str = "") -> List[str]:
         elif " " not in v and v not in FROZEN_KEYS and (any(c in v for c in KEY_GRAMMAR) or ".." in v or v.startswith("-")):
             out.append(f"`{path}` is a key with a grammar in it ({v!r}): two facts are two fields (data rule 2)")
     return out
+
+
+def _twice(text: str) -> List[str]:
+    """The keys of JSON [text] a map in it gives twice: a reader keeps the last and says nothing."""
+    out: List[str] = []
+
+    def pairs(of: List[Tuple[str, Any]]) -> Dict[str, Any]:
+        keys = [k for k, _v in of]
+        out.extend(sorted({k for k in keys if keys.count(k) > 1}))
+        return dict(of)
+
+    json.loads(text, object_pairs_hook=pairs)
+    return out
+
+
+def _lines_unfound(text: str, has: Callable[[str, str], bool]) -> List[str]:
+    """Each line of rules/ data [text] names by its whole path (`table/show.context`) that is not written there, by [has]."""
+    named = sorted(set(re.findall(r'"([a-z_]+(?:/[a-z_]+)+)\.(\w+(?:\.\w+)*)"', text)))
+    return [f"{file}.{part}" for file, part in named if (ROOT / "rules" / file.split("/")[0]).is_dir() and not has(file, part)]
+
+
+def check_data_lines() -> None:
+    """A LINE A DATA FILE NAMES IS WRITTEN, AND A KEY IT GIVES IS GIVEN ONCE: a `says` with no line answers an agent nothing, and
+    of a key given twice the first is lost, neither with an error.
+
+    The control, run first: a line that is not in its file and a key given twice are caught, and their clean twins are not.
+    """
+    def has(file: str, part: str) -> bool:
+        node: Any = words.load(file) or {}
+        for name in part.split("."):
+            node = node.get(name) if isinstance(node, dict) else None
+        return node is not None
+
+    control("check_data_lines", _twice('{"a": {"b": 1, "b": 2}, "c": {"b": 1}}') == ["b"] and not _twice('{"a": {"b": 1}, "c": {"b": 1}}')
+            and _lines_unfound('{"says": "table/show.nothing_here"}', has) == ["table/show.nothing_here"]
+            and not _lines_unfound('{"says": "table/show.context"}', has))
+    for path in sorted((ROOT / "data").rglob("*.json")):
+        rel = path.relative_to(ROOT).as_posix()
+        text = path.read_text(encoding="utf-8")
+        for key in _twice(text):
+            warn(f"{rel}: gives `{key}` twice in one map - only the last is read")
+        for line in _lines_unfound(text, has):
+            warn(f"{rel}: names rules/{line}, which is not written there")
 
 
 def check_data_language() -> None:
@@ -1258,7 +1282,7 @@ def _hand_writes(rel: str, text: str) -> List[str]:
 
 
 # A format audited its own way, and how.
-OWN_AUDIT = {"src/legacy/bespoke/table_part.gd": "tests/legacy/bespoke/episode_bake_probe.gd --audit"}
+OWN_AUDIT = {"src/world/episode_set_part.gd": "tests/world/episode_bake_probe.gd --audit"}
 
 
 def _extending(scripts: Dict[str, str], base: str) -> Dict[str, str]:
@@ -1355,6 +1379,8 @@ def check_tools() -> None:
             continue
         if sc.extends == "AgentToolset":
             rows = sc.const("TOOLS", None)
+            if sc.class_name == "DraftTools":
+                continue  # its tools are the files of data/toolsets/, below
             if not isinstance(rows, dict) or not rows:
                 warn(f"{sc.rel}: a AgentToolset with no TOOLS - its tools are rows")
                 continue
@@ -1369,6 +1395,57 @@ def check_tools() -> None:
                 warn(f"{sc.rel}: {problem}")
         elif re.search(r"^func list_tools\(", sc.text, re.M):
             warn(f"{sc.rel}: lists tools in code - a toolset extends AgentToolset and declares its TOOLS as rows")
+    for path in sorted((ROOT / "data" / "toolsets").glob("*.json")):
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        told = words.load(str(doc.get("rules", "")))
+        if told is None:
+            continue  # words.load said why
+        # (a file served with another's rules has no words of its own to miss)
+        for problem in _tool_problems(*_drafted(doc, base_asks), writes, told, str(doc["rules"]), base_asks):
+            warn(f"{path.relative_to(ROOT).as_posix()}: {problem}")
+
+
+def _drafted(doc: Dict[str, Any], base_asks: str) -> Tuple[Dict[str, Any], str]:
+    """A file of data/toolsets/ [param doc] as `_tool_problems` reads a toolset: its tools as rows one method answers, and the
+    replies it asks for as that method's text - those its rows name (`says`), and what looking and handing in say."""
+    tools = {k: {**{n: v for n, v in row.items() if n != "when"}, "by": "_answered"} for k, row in doc.get("tools", {}).items()}
+    asked: List[str] = []
+
+    def walk(v: Any) -> None:
+        if isinstance(v, dict):
+            if isinstance(v.get("says"), str):
+                asked.append(v["says"].split(".replies.")[-1] if ".replies." in v["says"] else v["says"] if "." not in v["says"] else "")
+            for x in v.values():
+                walk(x)
+        elif isinstance(v, list):
+            for x in v:
+                walk(x)
+
+    walk(doc)
+    for row in doc.get("tools", {}).values():
+        own = row.get("replies", {})
+        if "looks" in row and not row.get("free"):
+            asked += ["no_looks"] if "sight" in row else ["no_looks", own.get("unshown", "unshown")]
+            asked += [] if "answers" in row else [own.get("looked", "looked")]
+        if "fails" in row:
+            asked.append(row["fails"])
+        if "hands" in row:
+            asked += ["handed_in", "unwritten"]
+    # ...and what an engine says in its place: a reply its `settles` refuses with, one said by its path
+    asked += doc.get("refuses", [])
+    said = "\n".join(script_at(p).text for p in script_paths())
+    asked += re.findall(rf'"{re.escape(str(doc["rules"]))}\.replies\.(\w+)"', said)
+    # ...one a gatherer's script says of the rules file its own row names (where its `_say` says replies), and one
+    # another reply is made of
+    gathers = dict(re.findall(r'"(\w+)": \["res://([^"]+)", "\w+"\]', (ROOT / "src" / "note" / "pipeline.gd").read_text(encoding="utf-8")))
+    for name in sorted(set(re.findall(r'"asks": "(\w+)"', json.dumps(doc))) & set(gathers)):
+        path = gathers[name]
+        text = (ROOT / path).read_text(encoding="utf-8")
+        if re.search(r"^(?:static )?func _say\(.*\n.*\.replies\.", text, re.M):
+            asked += re.findall(r'\b_say\("(\w+)"', text)
+    words_of = ROOT / "rules" / (str(doc["rules"]) + ".md")
+    asked += re.findall(r"\{\{> replies\.(\w+)\}\}", words_of.read_text(encoding="utf-8")) if words_of.exists() else []
+    return tools, "func _answered(args):\n" + "\n".join(f'\treply("{a}")' for a in asked if a) + "\n" + base_asks
 
 
 def _tool_problems(rows: Dict[str, Any], code: str, writes: Dict[str, Any], told: Optional[Dict[str, Any]] = None,
@@ -1517,7 +1594,7 @@ def _words_in_code(rel: str, text_: str) -> Dict[str, List[str]]:
     code = code_of(text_)
     out: Dict[str, List[str]] = {}
     if rel.endswith("_tools.gd"):
-        out["tools"] = _sentences(code)
+        out["tools"] = _sentences(re.sub(r"^const SCHEMA := .*?(?=^\S)", "", code, flags=re.M | re.S))  # a file's shape is for who writes one
     elif rel.endswith("/agent_toolset.gd"):
         out["tools"] = _sentences(code[code.find("\nfunc "):])  # its WRITES are a registry's rows, for the docs
     out["again"] = re.findall(r"\.again\s*=\s*\"[^\"\n]*", code)

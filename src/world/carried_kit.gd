@@ -200,6 +200,11 @@ static func label(kit: Array) -> String:
 
 ## What a writer is told to read the kit of character [param name] from [param words]: `{system, prompt}`.
 static func prompt(name: String, words: String) -> Dictionary:
+	return {"system": Rules.say("cartoon/carried.read_who"), "prompt": Rules.say("cartoon/carried.read", slots(name, words))}
+
+
+## ...its slots.
+static func slots(name: String, words: String) -> Dictionary:
 	var lines := PackedStringArray()
 	var heads := PackedStringArray()
 	for k: String in rows():
@@ -208,9 +213,24 @@ static func prompt(name: String, words: String) -> Dictionary:
 		for h: Variant in (row.get("heads", {}) as Dictionary):
 			if not heads.has(String(h)):
 				heads.append(String(h))
-	return {"system": Rules.say("cartoon/carried.read_who"),
-		"prompt": Rules.say("cartoon/carried.read", {"name": name.strip_edges(), "words": words.strip_edges(),
-			"things": "\n".join(lines), "heads": ", ".join(heads), "most": MOST})}
+	return {"name": name.strip_edges(), "words": words.strip_edges(),
+			"things": "\n".join(lines), "heads": ", ".join(heads), "most": MOST}
+
+
+## What [param words] were read as before, kept in the library: `{carries, build}`, null where they were not.
+static func known(words: String) -> Variant:
+	var kit: Variant = kept_for(words)
+	var build: Variant = build_for(words)
+	return {"carries": kit, "build": build} if kit is Array and build is Dictionary else null
+
+
+## A writer's [param reply] as it is kept: `{carries, build}`, or `{"error": why}`.
+static func landed(reply: String) -> Dictionary:
+	var kit: Variant = from_reply(reply)
+	if kit == null:
+		return {"error": "the reply was not the JSON asked for" if TextGen.extract_json(reply) == null
+			else "the reply's JSON has no list of what the character carries"}
+	return {"carries": kit, "build": build_from_reply(reply)}
 
 
 ## The kit in a writer's reply [param text] ([method prompt]), [method sanitized]; null where it gave none.
@@ -269,3 +289,16 @@ static func keep(words: String, kit: Array, build: Dictionary) -> String:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(KEPT))
 	return Files.write_json(KEPT.path_join(sha_of(words) + ".json"), {"carries": sanitized(kit),
 		"build": FigureFit.written(build)})
+
+
+## What is carried as a painter is told it ([method told]), [param read] what was read of it as it lies on disk.
+static func said_of(read: Variant) -> String:
+	return told(sanitized((read as Dictionary).get("carries", []))) if read is Dictionary else ""
+
+
+## What was [param read] of a character by its [param looks], kept by those words so the same are never read again ([method keep]); "" kept, or nothing is
+## kept here.
+static func keep_read(looks: String, read: Variant) -> String:
+	if not Files.authors_writable() or looks.strip_edges().is_empty() or not (read is Dictionary):
+		return ""
+	return keep(looks, (read as Dictionary).get("carries", []), DataPath.record((read as Dictionary).get("build")))

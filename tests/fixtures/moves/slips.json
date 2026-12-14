@@ -1,0 +1,10 @@
+{"label": "A drawing of slips", "blurb": "Slips of paper mixed in a heap and turned up together.",
+	"mark": "slip", "thing": "slip", "lay": "down", "source": "heap",
+	"opening": {"words": 4, "breath": 1.0, "held": 5.0},
+	"sources": {"heap": {"about": "a heap of slips", "opens": "mix", "shuffles": true}},
+	"moves": {
+		"mix": {"about": "the heap is cut and cut again", "rest": 0.5, "source": "heap"},
+		"turn": {"way": "swept", "about": "a run of slips is turned up at once", "rest": 1.4, "names": "thing", "run": true, "lays": true,
+			"takes": true, "moments": ["turned_up"]},
+		"done": {"about": "every slip is down", "rest": 0.5, "lays": true, "ends": true},
+		"down": {"about": "the slip goes down", "rest": 1.0, "written": false}}}

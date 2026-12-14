@@ -10,7 +10,7 @@ class_name FacePlaysPart
 ## A script is walked by the plays themselves ([method walks_with]): each thing's key is its play's there ([method
 ## ScriptWalk.of]), and a mark that only makes one of its acts is a row (`marks`).
 ##
-## Test: tests/legacy/bespoke/dispatch_check.gd (the Dispatch desk's), tests/world/counted_unit.gd, tests/world/line_printer_unit.gd.
+## Test: tests/world/dispatch_check.gd (the Dispatch desk's), tests/world/counted_unit.gd, tests/world/line_printer_unit.gd.
 
 ## The plays, by the `play` a row of data/plays/ names.
 const PLAYS := {

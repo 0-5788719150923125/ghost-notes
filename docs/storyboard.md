@@ -80,7 +80,7 @@ Source: [src/timeline/note_storyboard.gd](../src/timeline/note_storyboard.gd)
 
 ## The document under every show
 
-One document for what a show does when, whoever wrote it. A storyboard is the Timeline a person wrote (`Storyboard.timeline`); an episode's beats, acts and cues the one agents wrote (`TableEpisode.timeline`). What reads it (the editor's dock, a problems list, a puppeteer) names neither.
+One document for what a show does when, whoever wrote it. A storyboard is the Timeline a person wrote (`Storyboard.timeline`); an episode's beats, acts and cues the one agents wrote (`EpisodePlan.timeline`). What reads it (the editor's dock, a problems list, a puppeteer) names neither.
 
 Plain data, so it round-trips through JSON and a test holds it whole:
 

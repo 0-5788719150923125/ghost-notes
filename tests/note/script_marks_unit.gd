@@ -12,7 +12,7 @@ extends "res://tests/unit_case.gd"
 ## multi-line picture description and leaving prose plain.
 ##
 ## A table brief has a palette too, and each mark offered there is held to what it says of a brief: a speaker cue is a voice of
-## the show, a note to self never reaches an agent and a macro reaches them as its default ([method TablePrompts.brief]; the
+## the show, a note to self never reaches an agent and a macro reaches them as its default ([method EpisodePlan.brief]; the
 ## control is the brief before it, which carries both), a hesitation, a delivery and a stressed word survive from a line the brief
 ## dictates into the reader's passage and the reader is told to keep them (italic and bold as two levels of stress), such a line
 ## is still known as the brief's own, and a card is colored as one only inside the deck, and a `say:` mark is shown to no agent
@@ -271,7 +271,7 @@ func _parsers_agree() -> void:
 				var desk_acts := _acts_of(ReadingPlan.make(desk, "",
 					{"reader": "Control", "bare": 1.0, "outro": 0.0})["chunks"] as Array)
 				_ok(String(desk_acts.get("and", "")).contains("drawn"), "a dispatch desk drops %s (%s)" % [ex, str(desk_acts)])
-				var passage := TableProducer.clean_spoken("A frog, %s five arrows." % ex)
+				var passage := PassageText.clean_spoken("A frog, %s five arrows." % ex)
 				_ok(passage.contains("delivery") and passage.contains("and") and not passage.contains("{"),
 					"a table reader's passage loses %s or keeps its braces (%s)" % [ex, passage])
 			"hesitation", "hesitation_timed":
@@ -435,13 +435,13 @@ func _parsers_agree() -> void:
 			"deck", "suit", "card":
 				var body := "A show.\n\n%s\n\n%s\n%s\n\n## The host\n\n- quick with a joke\n" % [
 					ScriptMarks.example("deck"), ScriptMarks.example("suit"), ScriptMarks.example("card")]
-				var deck := CardDeck.parse(body)
+				var deck := Dealt.listed(EpisodePlan.DEALT).of(body)
 				_ok(deck.size() == 1 and String(deck[0]["name"]) == "The Tower"
 						and String(deck[0]["meaning"]).begins_with("sudden upheaval")
 						and String(deck[0]["group"]) == "Major Arcana",
 					"the deck's marks do not make a deck of one card in its suit: %s" % str(deck))
 				# the control: the same item under any other heading is no card
-				_ok(CardDeck.parse("## The host\n\n%s\n" % ScriptMarks.example("card")).is_empty(),
+				_ok(Dealt.listed(EpisodePlan.DEALT).of("## The host\n\n%s\n" % ScriptMarks.example("card")).is_empty(),
 					"a list item outside the Cards section is a card")
 			"section":
 				var secs := Lyrics.parse("%s\nError me found\n\n<!-- verse -->\nWelcome random user\n\n%s\n" % [ex, ex])
@@ -577,9 +577,9 @@ func _cards_brief() -> void:
 		"<!-- speaker: Rink Announcer -->", "",
 		"Sign off with: Keep your *stick* <!-- hesitation --> on the ice.", "",
 		"<!-- delivery: hushed -->", "Open with: Welcome back to the box. <!-- hesitation: 2 -->", ""]))
-	var brief := TablePrompts.brief(body)
+	var brief := EpisodePlan.brief(body)
 	# the control: the brief before it is prepared still carries the note and the macro
-	_ok(CardDeck.strip(body).contains("check the count") and CardDeck.strip(body).contains("${TEAMS"),
+	_ok(Dealt.listed(EpisodePlan.DEALT).strip(body).contains("check the count") and Dealt.listed(EpisodePlan.DEALT).strip(body).contains("${TEAMS"),
 		"the control is wrong - the unprepared brief carries no note or macro")
 	_ok(not brief.contains("check the count"), "a note to self reaches the agents")
 	_ok(brief.contains("twelve teams") and not brief.contains("${"), "a macro does not reach the agents as its default: %s"
@@ -593,7 +593,7 @@ func _cards_brief() -> void:
 	_ok(Rules.say("table/reader.spoken").contains("WORD FOR WORD")
 		and Rules.say("table/reader.spoken").contains("its marks included"),
 		"the reader is not told to keep a dictated line's marks")
-	var said := TableProducer.clean_spoken("<!-- delivery: hushed -->\nWelcome back to the box. <!-- hesitation: 2 -->\n\n"
+	var said := PassageText.clean_spoken("<!-- delivery: hushed -->\nWelcome back to the box. <!-- hesitation: 2 -->\n\n"
 		+ "Keep your *stick* <!-- hesitation --> on the ice. <!-- table: draw 2 -->")
 	_ok(said.contains("<!-- delivery: hushed -->") and said.contains("<!-- hesitation: 2 -->")
 			and said.contains("*stick* <!-- hesitation --> on") and not said.contains("table:"),
@@ -602,7 +602,7 @@ func _cards_brief() -> void:
 		"a stressed word of a dictated line is not stressed in the reading")
 	# Italic hits, bold hits harder: a reader's passage keeps the two apart, each leaving it as its own level (1, 2) -
 	# the level the voice leans by and the subtitle picks its face from
-	var two := TableProducer.clean_spoken("It was *never* about the card. You **must** rest.")
+	var two := PassageText.clean_spoken("It was *never* about the card. You **must** rest.")
 	_ok(two.contains("*never*") and two.contains("**must**"), "a passage does not keep italic and bold apart: %s" % two)
 	# (what the voice makes of a level is the reading panel's and the host's: multi_voice_check's
 	# "a word leaned on is sent leaned on", hosts/voice/test_expression.py's "bold leans harder")
@@ -614,7 +614,7 @@ func _cards_brief() -> void:
 	_ok(levels.size() == 2 and int(levels.get("never", 0)) == TextNorm.EMPH_I and int(levels.get("must", 0)) == TextNorm.EMPH_B,
 		"italic and bold do not leave a passage as two levels: %s" % str(levels))
 	# a dictated line is still known as the brief's own with a mark in it; a line of the reader's is not
-	var left := TablePrompts.unfixed("Keep your stick on the ice. Something new happened today.", brief)
+	var left := PassageText.unfixed("Keep your stick on the ice. Something new happened today.", brief)
 	_ok(left == "Something new happened today.", "a dictated line with a mark in it is not known as the brief's: '%s'" % left)
 	# A brief's `say:` mark is the show's pronunciations: no agent is shown it, and an episode's words read with the brief's are
 	# said as it spells them, their plural too, and shown as written (the control: read with a brief that has none, as the voice
@@ -632,7 +632,7 @@ func _cards_brief() -> void:
 	for sentence: Variant in Phonemes.parse(episode, ReadingPlan.said_in(body)):
 		for w: Dictionary in sentence:
 			unpinned += 1 if bool(w.get("literal", false)) else 0
-	_ok(not TablePrompts.brief(told_body).contains("say:") and not TablePrompts.brief(told_body).contains("Z AE0"),
+	_ok(not EpisodePlan.brief(told_body).contains("say:") and not EpisodePlan.brief(told_body).contains("Z AE0"),
 		"a brief's say mark reaches the agents")
 	_ok(pinned.get("zamboni", []) == ["Z", "AE", "M", "B", "OW", "N", "IY"] and (pinned.get("zambonis", []) as Array).size() == 8
 			and " ".join(shown).contains("Zamboni") and unpinned == 0,
@@ -641,22 +641,22 @@ func _cards_brief() -> void:
 	# ...and a `say:` mark written in an episode's script is a mark the show plays: a passage keeps it, nothing calls it odd, and
 	# the script's words read with it are said as it spells them (the control: a comment nothing plays is odd, and goes)
 	var in_script := "<!-- say: Zamboni = Z AE0 M B OW1 N IY0 -->\n\nThe Zamboni is out. <!-- zoom in -->"
-	var passage := TableProducer.clean_spoken(in_script)
+	var passage := PassageText.clean_spoken(in_script)
 	var script_pinned := false
 	for sentence: Variant in Phonemes.parse("The Zamboni is out.", ReadingPlan.said_in(passage)):
 		for w: Dictionary in sentence:
 			script_pinned = script_pinned or bool(w.get("literal", false))
 	_ok(passage.contains("<!-- say: Zamboni = Z AE0 M B OW1 N IY0 -->") and not passage.contains("zoom in") and script_pinned
-			and TableProducer.odd_marks(in_script) == PackedStringArray(["<!-- zoom in -->"]),
+			and PassageText.odd_marks(in_script) == PackedStringArray(["<!-- zoom in -->"]),
 		"a say mark in an episode's script is not kept and read (passage: %s; odd: %s)"
-			% [passage, str(TableProducer.odd_marks(in_script))])
+			% [passage, str(PassageText.odd_marks(in_script))])
 	# The words a brief always says one way are no agent's to copy, and one in an episode's script is kept for its reading
 	var ways := "<!-- always: He, Him = hit -->"
-	_ok(not TablePrompts.brief(body + "\n" + ways + "\n").contains("always:")
-			and TableProducer.clean_spoken(ways + "\n\nIt's all Him.").contains(ways),
+	_ok(not EpisodePlan.brief(body + "\n" + ways + "\n").contains("always:")
+			and PassageText.clean_spoken(ways + "\n\nIt's all Him.").contains(ways),
 		"a brief's always mark reaches the agents, or a script's own is taken out")
 	# A pronunciation written inline stays in a reader's passage, a letter's name too (the control: a direction in brackets goes)
-	var inline := TableProducer.clean_spoken("The [K AE1 T] sat down [sighs] on point [a]. [LAUGHS]")
+	var inline := PassageText.clean_spoken("The [K AE1 T] sat down [sighs] on point [a]. [LAUGHS]")
 	_ok(inline.contains("[K AE1 T]") and inline.contains("[a]") and not inline.contains("sighs")
 		and not inline.contains("LAUGHS"),
 		"a reader's passage does not keep an inline pronunciation and a letter's name, and only those brackets: %s" % inline)

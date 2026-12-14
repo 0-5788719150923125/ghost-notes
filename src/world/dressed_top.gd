@@ -17,7 +17,7 @@ class_name DressedTop
 ## shot; each thing its role's prop, set down by the layout, what a hand placed resting on what is under it. The pad's frame: the
 ## work's middle at x = z = 0, whoever works there at +z.
 ##
-## Any thread. Test: tests/world/dressed_top_unit.gd; the writing desk's in tests/legacy/bespoke/ (desk_look_unit, desk_top_unit,
+## Any thread. Test: tests/world/dressed_top_unit.gd; the writing desk's in tests/world/ (desk_look_unit, desk_top_unit,
 ## desk_light_check, letter_check).
 
 ## How far inside the top's edge the middle of a thing set by hand is held (m).

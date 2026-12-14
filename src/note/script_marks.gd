@@ -16,12 +16,12 @@ class_name ScriptMarks
 ## never read aloud, so a mark in it does something only where the code reads it out of the brief or an agent is told
 ## to honor it. Those are offered ("table" in `modes`), each saying what it does there (`blurbs`): a speaker cue gives
 ## the show another voice, a `## Cards` section is its deck, a macro reads as its default and a note to self is taken
-## out before any agent sees the brief ([method TablePrompts.brief]), and a hesitation, a delivery or a stressed word
+## out before any agent sees the brief ([method EpisodePlan.brief]), and a hesitation, a delivery or a stressed word
 ## stands in a line the brief gives the host word for word (rules/table/reader.md, `spoken`), and a `say:` mark is the
 ## show's own pronunciations, read off the brief by every episode's reading ([method ReadingPanel._plan_ask]) and shown to no
 ## agent. The marks of a page or a tablet (pictures, scene lines, web pages) are not offered: the table is the only format
 ## there. A reader's passage keeps no bracket but a word said a way's, a letter's name and a word's phonemes ([method
-## TableProducer.clean_spoken]).
+## PassageText.clean_spoken]).
 
 ## Fields of an entry:
 ##   label    the palette button
@@ -38,7 +38,7 @@ class_name ScriptMarks
 ##   pattern  how [ScriptHighlighter] finds it. Registry ORDER is highlight priority: a span
 ##            claimed by an earlier entry is not recolored by a later one.
 
-## The heading that opens a show's deck in a table brief: `## Cards` or `## The Cards` ([CardDeck] reads the deck under
+## The heading that opens a show's deck in a table brief: `## Cards` or `## The Cards` ([Listed] reads the deck under
 ## it).
 const DECK_HEADING := "(?i)^(#{1,6})\\s*(?:the\\s+)?cards\\s*:?\\s*$"
 

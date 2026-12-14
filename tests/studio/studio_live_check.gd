@@ -94,21 +94,21 @@ func _run() -> void:
 	_ok(vi >= 0 and box_now.length() > box_was.length() * 1.2,
 		"another version of a make used stands at once, no restart (%s, was %s)" % [str(box_now), str(box_was)])
 	# a choice carries the version used: another version used is another choice
-	var card := WorldRows.for_note({})
-	card.choose("camera", {"kept": cam_name})
-	card.choose("ring_light", makes["ring_light"])
-	var v0 := String(card.make_of("camera").get("v", ""))
+	var card := SetRows.for_note({})
+	card.makes.choose("camera", {"kept": cam_name})
+	card.makes.choose("ring_light", makes["ring_light"])
+	var v0 := String(card.makes.make_of("camera").get("v", ""))
 	var ce := ThingLibrary.read(cam_name)
 	var wider: Dictionary = (ce["thing"] as Dictionary).duplicate(true)
 	wider["scale"] = 1.2
 	var cwhy: Array = []
 	ThingLibrary.use_version(cam_name, ThingLibrary.add_version(cam_name, wider, ce["materials"], "wider", "the gate", cwhy))
-	var told := WorldProps.new(card).refined("role:camera", cam_name)
-	_ok(not v0.is_empty() and told.is_empty() and String(card.make_of("camera").get("v", "")) != v0
-		and String(card.make_of("camera")["kept"]) == cam_name,
+	var told := card.props.refined("role:camera", cam_name)
+	_ok(not v0.is_empty() and told.is_empty() and String(card.makes.make_of("camera").get("v", "")) != v0
+		and String(card.makes.make_of("camera")["kept"]) == cam_name,
 		"a make chosen carries its version used; another version used (a refine's, one picked in 3D) is another choice")
 	# the studio's things that throw light, for the Environment card: the ring light, not the camera (control)
-	var lit_keys := WorldProps.new(card).lit().map(func(t: Dictionary) -> String: return String(t["key"]))
+	var lit_keys := card.props.lit().map(func(t: Dictionary) -> String: return String(t["key"]))
 	_ok(lit_keys.has("ring_light") and not lit_keys.has("camera"),
 		"the ring light is on the Environment card, the camera not (%s)" % str(lit_keys))
 	card.free()

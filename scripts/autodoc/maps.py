@@ -38,10 +38,10 @@ FOLDERS: List[Tuple[str, str, str]] = [
      "granular automaton, a flock with a spatial hash, a plate's standing waves, a water surface."),
     ("geometry", "Generative form",
      "Geometry a live part builds from: a seeded noise field (`Field`), the helpers shapes share (`Geo`), a rope hung "
-     "between two points (`Rope`) and paper folded back and forth (`Fanfold`)."),
-    ("legacy/geometry", "Generative form (legacy)",
-     "The early scenes' own generators, kept until replaced by geometric parts styled as data: crystals, contours, "
-     "branches, glyphs, wallpaper groups, terrain and its shadows, and the storyboard's eye and prism bodies."),
+     "between two points (`Rope`), paper folded back and forth (`Fanfold`), a snow crystal grown branch by branch (`Crystal`), a path that grows and forks "
+     "(`Filament`), a branch in space (`Branch3D`), land raised from noise and its shadows (`Terrain`, `ShadowField`), lines of equal height (`Contour`), an invented alphabet "
+     "(`GlyphSet`), the plane symmetries (`WallpaperGroup`), and the "
+     "two forms a body described in `data/bodies/` is made as (`DiscBall`, `EdgedSolid`)."),
     ("scene", "Scene substrate",
      "What every scene is built on: the `GhostScene` base and its 3D sibling, the camera, framing pools, lighting, the "
      "visual layers scenes compose by key (`Layer`), and `ShowFeed` - what the show hands the parts it mounts."),
@@ -107,13 +107,6 @@ FOLDERS: List[Tuple[str, str, str]] = [
      "work done in it (Work, its laws and their vocabulary: WorkLaws, Motions; its members: physics, paint, pours, writing, "
      "the assembly), the screens in it, the figures that act in it, the pen's engine (PenWay) and the spine every scripted "
      "format repeats (SpinePart) - the parts a format's definition names (`FormatPart.PARTS`)."),
-    ("legacy/bespoke", "Bespoke (legacy)",
-     "Particular things and shows written as code, collected to be made from data on the engine below and deleted "
-     "(next/bespoke.md): the desk and what is written at it (the pen part and its paces, pages, books, letters, the pop-up "
-     "book), Studio's hands and their sounds, the table and its show (its producer and agents, plan, set, cards, deck, "
-     "dice, a game, the sticker book), Dispatch's desk and its devices (terminal, phones, radar, receiver, printer, roots), "
-     "the other devices (a tablet, a flip clock, a switch, a lamp, the power) and each format's own rows on its cards. New "
-     "work never goes here: its scripts only get fewer, and its lines stay under a cap with room (`LEGACY_MOST`)."),
     ("likeness", "Likeness",
      "An actor played from their own footage: the library of actors, each built from their videos (a folder, or links "
      "fetched) - surveyed, grouped into sets by camera and look, the agent that audits them, a still of each set and a "
@@ -136,23 +129,18 @@ FOLDERS: List[Tuple[str, str, str]] = [
 # `ShowFeed`, `SoundBed`, a registry row naming its script by path).
 UPWARD: List[Tuple[str, str, List[Tuple[str, str]]]] = []
 
-# The most scripts and lines each folder of code waiting to be made from data may hold (next/bespoke.md): new work never goes
-# there, so `check_structure` warns of a folder past either number. The script count is lowered as scripts go (it asks); the
-# line cap keeps room, so a fix that touches legacy code is not held up by a line or two.
-LEGACY_MOST: Dict[str, Tuple[int, int]] = {"legacy/bespoke": (48, 80000)}
-
 # What a mounted part is handed, and never names: {script: the folders whose
 # scripts read it only through what they are handed}. A scene, a format and the table are mounted by a show
 # and read its seed, dials and clock through their `feed` ([ShowFeed]), never the audio engine, so a preview
 # a timeline scrubs or a live show can conduct them.
 HANDED: Dict[str, List[str]] = {
-    "audio/spectrum": ["scene", "legacy/scenes", "format", "world", "legacy/bespoke"],
-    "show/director": ["world", "legacy/bespoke"],
+    "audio/spectrum": ["scene", "legacy/scenes", "format", "world"],
+    "show/director": ["world"],
 }
 
 # The scripts in a HANDED folder that are cards a person works, not parts a show mounts: they read the show as the panel does.
-HANDED_CARDS: List[str] = ["legacy/bespoke/animation_rows", "legacy/bespoke/episode_card",
-                           "legacy/bespoke/episode_environment", "legacy/bespoke/world_rows", "world/written_rows"]
+HANDED_CARDS: List[str] = ["world/cast_rows", "reading/episodes_card",
+                           "world/set_environment", "world/set_inspector", "world/set_seen", "world/hands_heard", "world/written_rows"]
 
 # The functions a frame runs, by the class they are on (and every class extending it): (class, its frame functions, who calls
 # them every frame). `check_hot_path` follows each into the functions of its own class it calls. `Node`'s row is every class's
@@ -163,18 +151,18 @@ FRAME_HOOKS: List[Tuple[str, Tuple[str, ...], str]] = [
     ("FormatPart", ("before_advance", "advance", "after_advance", "pose"), "Format.advance and Format.part_pose"),
     ("GhostScene", ("update", "tick", "_draw"), "Director._tick_animation; a scene draws again every frame"),
     ("Layer.Base", ("update", "draw"), "GhostScene.update_layers and draw_layers"),
-    ("Work", ("tick",), "WorkPart.tick, from TablePart.advance and WorkPart.pose"),
+    ("Work", ("tick",), "WorkPart.tick, from EpisodeSetPart.advance and WorkPart.pose"),
     ("WorkMember", ("work_tick", "work_tick_after", "work_pose_part"), "Work.tick"),
-    ("WorkPart", ("tick", "waits", "heard"), "TablePart.advance"),
-    ("CardsPart", ("pose_cards",), "TablePart.advance"),
+    ("WorkPart", ("tick", "waits", "heard"), "EpisodeSetPart.advance"),
+    ("DealtPart", ("pose_dealt",), "EpisodeSetPart.advance"),
     ("CameraFollow", ("step",), "AttentionPart and PageCameraPart as they advance"),
     ("ModBank", ("advance",), "GhostScene.tick, Lighting.update"),
     ("Lighting", ("update",), "a scene's update"),
     ("Flow2D", ("advance",), "the layers' update"),
     ("EnvironmentRig", ("tick",), "EnvironmentPart.advance"),
-    ("Effects.Air", ("tick",), "EnvironmentRig.tick, WorkAir.work_tick_after, TablePart._tick_air"),
+    ("Effects.Air", ("tick",), "EnvironmentRig.tick, WorkAir.work_tick_after, EpisodeSetPart._tick_air"),
     ("Drifts", ("tick",), "Effects.Air.tick"),
-    ("SetLight", ("tick", "tick_props"), "TablePart.advance"),
+    ("SetLight", ("tick", "tick_props"), "EpisodeSetPart.advance"),
     ("DeskLight", ("tick",), "TopPart"),
     ("Synth", ("tick",), "WorkSounds.tick, SynthPart.after_advance"),
     ("SynthPlayer", ("tick",), "Synth.tick"),

@@ -5,7 +5,7 @@ class_name MarkPalette
 ## colored as the highlighter colors them ([ScriptHighlighter]), each one click from being inserted at [member text_edit]'s caret
 ## (a selection becomes the mark's text), what each does shown below when it is pointed at, and under Voices a cue for each
 ## speaker the text already names ([method take_text]). Every editor of words beside marks has this one: the Body and the Brief
-## ([ScriptWriter]) and an episode's script ([EpisodeScript]).
+## ([ScriptWriter]) and an episode's script ([MadeText]).
 
 var text_edit: TextEdit
 var mode := "generative"

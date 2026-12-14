@@ -13,6 +13,12 @@ SCRIPTS = ROOT / "src"
 ## Code kept until it is replaced: each folder under it holds its own place in the stack, named `legacy/<folder>`.
 LEGACY = SCRIPTS / "legacy"
 SCENES_DIR = LEGACY / "scenes"
+
+
+def scene_scripts() -> List[Path]:
+    """Every script that may be a coded scene: the catalog's, and the stage's, which stands among what it renders with."""
+    return sorted([*SCENES_DIR.glob("*.gd"), ROOT / "src" / "stage" / "stage.gd"], key=lambda p: p.stem)
+
 DOCS = ROOT / "docs"
 
 WARNINGS: List[str] = []

@@ -10,8 +10,8 @@ extends SceneTree
 ## and with no episode up there is nothing to read. Two-sided: the brief is handed in every time and must never come
 ## back out of the table's walk, and the plain note must come back out of the note's walk unchanged.
 ##
-## Read-only: the episode lives under `TableEpisode.root` set to a folder of this test's own and is thrown away
-## through `TableEpisode.discard`. The walks are loaded by path after the tree is up: named here, they would compile
+## Read-only: the episode lives under `Episode.root` set to a folder of this test's own and is thrown away
+## through `Episode.discard`. The walks are loaded by path after the tree is up: named here, they would compile
 ## with this test before the autoloads their scripts name exist.
 
 var _fails: Array = []
@@ -40,17 +40,17 @@ func _run() -> void:
 	_ok(own.reads_source(), "an edit to the note leaves the note's reading out of date")
 
 	print("-- Cards' walk")
-	var root_was := TableEpisode.root
-	var discard_was := TableEpisode.discard
-	TableEpisode.root = "user://text_walk_check"
-	TableEpisode.discard = Files.remove_tree
-	var ep := TableEpisode.open("walk", 1)
+	var root_was := Episode.root
+	var discard_was := Episode.discard
+	Episode.root = "user://text_walk_check"
+	Episode.discard = Files.remove_tree
+	var ep := Episode.open("walk", 1)
 	DirAccess.make_dir_recursive_absolute(ep.dir)
 	var script := "<!-- table: draw 1 -->\nThe first card is the Fool."
 	var f := FileAccess.open(ep.file_of("script"), FileAccess.WRITE)
 	f.store_string(script)
 	f.close()
-	var cards := EpisodeWalk.new(func() -> RefCounted: return ep)
+	var cards := EpisodeWalk.new(func() -> RefCounted: return ep, Callable(), "table")
 	var brief := "THE BRIEF: tarot, 78 cards."
 	_ok(cards.body(brief) == script, "Cards' walk read %s, not the episode's script" % cards.body(brief).left(40))
 	_ok(cards.cast_text(brief) == script, "the cast comes from the episode, not the brief")
@@ -64,8 +64,8 @@ func _run() -> void:
 	_ok(none.body(brief) == "" and none.cast_text(brief) == "",
 		"CONTROL: with no episode up there is nothing to read - and never the brief")
 	Files.remove_tree("user://text_walk_check")
-	TableEpisode.root = root_was
-	TableEpisode.discard = discard_was
+	Episode.root = root_was
+	Episode.discard = discard_was
 
 	if _fails.is_empty():
 		print("text_walk_check: ALL OK")

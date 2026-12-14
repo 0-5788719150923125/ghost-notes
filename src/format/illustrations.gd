@@ -177,7 +177,7 @@ static func as_set(image: Dictionary) -> Dictionary:
 
 ## The rows a card shows of what the note sets on [param image]'s picture ([method Facets.fields], `picture.<property>`), each
 ## standing at the picture as made where unset, the style's and the painter's options filled in: the one form of it on every card
-## that shows a picture ([method IllustrationPanel.form], [PopupRows]). The version shown is stepped, never typed: no row.
+## that shows a picture ([method IllustrationPanel.form], [LayerPieces]). The version shown is stepped, never typed: no row.
 static func fields_of(image: Dictionary) -> Dictionary:
 	var out := Facets.fields(FACET)
 	out.erase(FACET + ".file")
@@ -328,6 +328,15 @@ static func references(kind := "image") -> Array:
 				out.append(String(p))
 		_held[held] = out
 	return (_held[held] as Array).duplicate()
+
+
+## Those of [param kind] as an agent is shown them: each with line [param label] of rules/ over it, its number `n` filled in.
+static func shown(kind: String, label: String) -> Array:
+	var out: Array = []
+	for p: Variant in references(kind):
+		out.append({"path": ProjectSettings.globalize_path(String(p)), "flip": false, "edge": TextGen.LOOK_EDGE,
+			"label": Rules.say(label, {"n": out.size() + 1})})
+	return out
 
 
 static func _all_refs() -> Dictionary:
@@ -1934,3 +1943,12 @@ static func _drop_decode(key: String) -> void:
 		Subprocess.stop(int(pid))
 	Files.remove_tree(String(d["dir"]))
 	_decoding.erase(key)
+
+
+## The picture its author painted of [param name] (a `character`, a `place`...) on the references of the episode in folder [param dir], where
+## it stands; null for none.
+static func reference_of(dir: String, kind: String, name: String) -> Variant:
+	var block: Dictionary = References.of_episode(dir)["block"] if References.stands_on(dir) else {}
+	var e := References.character_named(block, name) if kind == "character" else References.kind_named(block, kind, name)
+	var p := path_for(References.first_key(e)) if not e.is_empty() else ""
+	return p if not p.is_empty() and FileAccess.file_exists(p) else null

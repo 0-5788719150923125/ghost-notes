@@ -100,9 +100,9 @@ func _run() -> void:
 	if settings != null:
 		settings.set("_read_only", true)
 	var keep_root: String = YouTube.root
-	var keep_tarot := TableEpisode.root
+	var keep_tarot := Episode.root
 	YouTube.root = ROOT
-	TableEpisode.root = TAROT
+	Episode.root = TAROT
 	Files.remove_tree(ROOT)
 	Files.remove_tree(TAROT)
 	Files.remove_tree(ROOT + "_files")
@@ -116,7 +116,7 @@ func _run() -> void:
 	Files.remove_tree(TAROT)
 	Files.remove_tree(ROOT + "_files")
 	YouTube.root = keep_root
-	TableEpisode.root = keep_tarot
+	Episode.root = keep_tarot
 	print("youtube_check: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(0 if _fails == 0 else 1)
 
@@ -526,7 +526,7 @@ func _records() -> bool:
 ## The reader's chapters, on an episode of its own (a script is read again only once its file's time moves on, in whole
 ## seconds): one card out of a box, its work, the close - the passages naming theirs.
 func _named_chapters() -> bool:
-	var ep := TableEpisode.open("youtube-check", 8)
+	var ep := Episode.open("youtube-check", 8)
 	DirAccess.make_dir_recursive_absolute(ep.dir)
 	ep.write_json("plan",
 		{"episode_title": "A Brew", "description": "",
@@ -549,7 +549,7 @@ func _named_chapters() -> bool:
 	var side := FileAccess.open(take.get_basename() + ".json", FileAccess.WRITE)
 	side.store_string(JSON.stringify({"words": words, "bookend": {"in": 0.0, "out": 9.0}}))
 	side.close()
-	var ch: PackedStringArray = ep.upload_notes(take)["chapters"]
+	var ch: PackedStringArray = YouTube.notes_of(ep, take)["chapters"]
 	var labels := Array(ch).map(func(c: String) -> String: return c.substr(c.find(" ") + 1))
 	_ok(labels == ["Intro", "The recipe", "First the resin", "Then the stir", "Bottling it"],
 		"each passage's opening mark names its chapter, a card's work one, a mark inside one at its word; one too short gives way (%s)" % str(ch))
@@ -561,7 +561,7 @@ func _named_chapters() -> bool:
 ## An episode on disk: a plan, a draw of two cards, a script with their marks, and a take whose
 ## words put the spread past the hour.
 func _episode_notes() -> bool:
-	var ep := TableEpisode.open("youtube-check", 7)
+	var ep := Episode.open("youtube-check", 7)
 	DirAccess.make_dir_recursive_absolute(ep.dir)
 	ep.write_json("plan", {"episode_title": "Why You Keep Waking Up At 4AM",
 		"description": "Hello, my loves.\n\nThis one is for you.", "premise": "unused",
@@ -589,11 +589,11 @@ func _episode_notes() -> bool:
 	side.store_string(JSON.stringify({"words": words}))
 	side.close()
 
-	var bare: Dictionary = ep.upload_notes()
+	var bare: Dictionary = YouTube.notes_of(ep)
 	_ok(bare["title"] == "Why You Keep Waking Up At 4AM" and bare["description"] == "Hello, my loves.\n\nThis one is for you."
 		and Array(bare["tags"]) == ["tarot", "4am", "timeless reading"] and (bare["chapters"] as PackedStringArray).is_empty(),
 		"the upload notes are the plan's title, description and tags; no take, no chapters")
-	var n: Dictionary = ep.upload_notes(take)
+	var n: Dictionary = YouTube.notes_of(ep, take)
 	var ch: PackedStringArray = n["chapters"]
 	_ok(ch.size() == 4 and ch[0] == "0:00 Intro", "a chapter per card and the spread, from 0:00 (%s)" % str(ch))
 	if ch.size() == 4:
@@ -602,26 +602,26 @@ func _episode_notes() -> bool:
 		_ok(ch[2].ends_with(" Future - The Star") and ch[2].begins_with("2:0"), "in the order drawn (%s)" % ch[2])
 		_ok(RegEx.create_from_string("^1:0\\d:\\d\\d The close$").search(ch[3]) != null,
 			"an hour on it reads h:mm:ss, the close by no card word (%s)" % ch[3])
-	_ok((ep.upload_notes(cut)["chapters"] as PackedStringArray).size() == 3,
+	_ok((YouTube.notes_of(ep, cut)["chapters"] as PackedStringArray).size() == 3,
 		"a close under ten seconds from the take's end goes (%s)"
-		% str(ep.upload_notes(cut)["chapters"]))
+		% str(YouTube.notes_of(ep, cut)["chapters"]))
 	_ok(_named_chapters(), "the reader's chapters")
-	_ok(TableEpisode.chapter_clock(0) == "0:00" and TableEpisode.chapter_clock(65) == "1:05"
-		and TableEpisode.chapter_clock(3725) == "1:02:05", "chapter clocks read as YouTube reads them")
+	_ok(Clock.text(float(0)) == "0:00" and Clock.text(float(65)) == "1:05"
+		and Clock.text(float(3725)) == "1:02:05", "chapter clocks read as YouTube reads them")
 	ep.write_json("plan", {"episode_title": "T", "description": "", "premise": "The premise."})
-	_ok(ep.upload_notes()["description"] == "The premise.", "no description: the premise stands in")
+	_ok(YouTube.notes_of(ep)["description"] == "The premise.", "no description: the premise stands in")
 	ep.write_json("plan", {"episode_title": "Why You Keep Waking Up At 4AM", "description": "Hello.",
 		"tags": ["tarot", "Truthful Tarot", "4am"],
 		"spread": {"name": "Two", "positions": [{"name": "Past", "asks": ""}, {"name": "Future", "asks": ""}]}})
-	_ok(ep.write_upload_notes(take, PackedStringArray(["Truthful Tarot", "satire"])) == "", "upload.md is written")
+	_ok(YouTube.write_notes(ep, take, PackedStringArray(["Truthful Tarot", "satire"])) == "", "upload.md is written")
 	var md := ep.read_text("upload")
 	_ok(md.begins_with("# Why You Keep Waking Up At 4AM\n\nHello.\n\nChapters\n0:00 Intro\n"),
 		"upload.md: title, description, chapters")
 	_ok(md.contains("\nTags: Truthful Tarot, satire\n"), "its tags are the show's, as they go up")
-	_ok(ep.write_upload_notes(ProjectSettings.globalize_path(ROOT + "_files/no_take.wav")) != "", "no take's sidecar, no notes")
-	_ok(ep.uploads().is_empty(), "an episode never uploaded has no uploads")
+	_ok(YouTube.write_notes(ep, ProjectSettings.globalize_path(ROOT + "_files/no_take.wav")) != "", "no take's sidecar, no notes")
+	_ok(YouTube.uploads_in(ep.file_of("youtube")).is_empty(), "an episode never uploaded has no uploads")
 	YouTube.record_upload(ep.file_of("youtube"), {"id": "v1", "url": "https://youtu.be/v1"})
-	_ok(ep.uploads().size() == 1 and ep.file_of("youtube").ends_with("/youtube.json"), "its uploads are recorded in its folder")
+	_ok(YouTube.uploads_in(ep.file_of("youtube")).size() == 1 and ep.file_of("youtube").ends_with("/youtube.json"), "its uploads are recorded in its folder")
 	return true
 
 
@@ -1104,15 +1104,15 @@ func _note_steps() -> bool:
 		"its words follow the note's as they are asked for, with no look of its own (%s)"
 			% (up.get("_feed") as EpisodeFeed).words())
 	(ed.get("_doc") as VBoxContainer).get("_fields")["tags"] = "fresh, line"
-	_ok(Array((up.get("_tags_field") as HFlowContainer).call("get_tags")) == ["readings", "voice"],
+	_ok(Array(((up.get("_tags") as Object).get("field") as HFlowContainer).call("get_tags")) == ["readings", "voice"],
 		"the control: the line changed and nothing said, the chips stay")
 	(ed.get("_text") as TextEdit).text_changed.emit()
-	_ok(Array((up.get("_tags_field") as HFlowContainer).call("get_tags")) == ["fresh", "line"],
+	_ok(Array(((up.get("_tags") as Object).get("field") as HFlowContainer).call("get_tags")) == ["fresh", "line"],
 		"...and follow it as the note's words change")
 	(ed.get("_doc") as VBoxContainer).get("_fields")["tags"] = "from, the, file"
 	Files.write_text(ed.get("note_path"), "---\ntags: from, the, file\n---\nWords.\n")
 	FileWatch.look()
-	_ok(Array((up.get("_tags_field") as HFlowContainer).call("get_tags")) == ["from", "the", "file"],
+	_ok(Array(((up.get("_tags") as Object).get("field") as HFlowContainer).call("get_tags")) == ["from", "the", "file"],
 		"...and as the note's file changes")
 	Files.remove(ed.get("note_path"))
 	(ed.get("_doc") as VBoxContainer).get("_fields")["tags"] = "readings, voice"
@@ -1146,7 +1146,7 @@ func _note_steps() -> bool:
 		== "3 tags: quick brown fox, lazy dog, fable" and not (r["redo"] as Button).disabled,
 		"landed: its ✓, its tags, its ⟳ (%s)" % (r["text"] as Label).text)
 	_ok((ed.get("_doc") as VBoxContainer).call("field", "tags") == "quick brown fox, lazy dog, fable"
-		and Array((up.get("_tags_field") as HFlowContainer).call("get_tags"))
+		and Array(((up.get("_tags") as Object).get("field") as HFlowContainer).call("get_tags"))
 		== ["quick brown fox", "lazy dog", "fable"]
 		and (ed.call("upload_meta", "") as Dictionary).get("tags") == ["quick brown fox", "lazy dog", "fable", "theirs"],
 		"they replace the note's tags: on the card, and going up (%s)" % (ed.get("_doc") as VBoxContainer).call("field", "tags"))
@@ -1261,8 +1261,8 @@ func _panel_fields() -> bool:
 	var ed: CanvasLayer = (load("res://src/reading/reading_panel.gd") as GDScript).new()
 	ed.set("workspace", "table")
 	ed.call("_build_panel")
-	var show: VBoxContainer = ed.get("_block_cards")["table"]      # the episode's card ([EpisodeCard])
-	_ok(ed.get("_youtube") == null and show.get("_yt_desc") == null and (ed.call("upload_meta", "") as Dictionary).is_empty(),
+	var show: VBoxContainer = ed.get("_block_cards")["table"]      # the episode's card ([EpisodesCard])
+	_ok(ed.get("_youtube") == null and (show.get("publish") as Object).get("_desc") == null and (ed.call("upload_meta", "") as Dictionary).is_empty(),
 		"a show with no YouTube card has no description or tags to edit, and uploads nothing")
 	((ed.get("_panel") as PanelContainer).get("plus") as MenuButton).about_to_popup.emit()
 	var pop: PopupMenu = ((ed.get("_panel") as PanelContainer).get("plus") as MenuButton).get_popup()
@@ -1286,7 +1286,7 @@ func _panel_fields() -> bool:
 	_ok((ed.get("_block_cards") as Dictionary).has("environment"), "the Environment is on the show already, brought by Table")
 	if at >= 0:
 		pop.id_pressed.emit(pop.get_item_id(at))
-	_ok(ed.get("_youtube") != null and show.get("_yt_desc") != null and (show.get("_yt_desc") as VBoxContainer).get_parent()
+	_ok(ed.get("_youtube") != null and (show.get("publish") as Object).get("_desc") != null and ((show.get("publish") as Object).get("_desc") as VBoxContainer).get_parent()
 		== (ed.get("_youtube") as VBoxContainer).get("extra"),
 		"attached, the YouTube card holds the show's description and tags")
 	((ed.get("_panel") as PanelContainer).get("plus") as MenuButton).about_to_popup.emit()
@@ -1306,7 +1306,7 @@ func _panel_fields() -> bool:
 	# DocSource.set_field writes a synced document at once
 	(ed.get("_doc") as VBoxContainer).set("_sync", false)
 	(ed.get("_doc") as VBoxContainer).set("_fields", {})
-	var ep := TableEpisode.open("panel-check", 21)
+	var ep := Episode.open("panel-check", 21)
 	ep.write_json("plan", {"episode_title": "The Producer's Title", "description": "The producer's words.",
 		"tags": ["tarot", "4am"], "premise": "p", "spread": {"positions": [{"name": "Past"}]}})
 	show.get("_knobs")["show"] = "panel-check"
@@ -1317,26 +1317,26 @@ func _panel_fields() -> bool:
 	_ok((ed.get("_writer") as VBoxContainer).call("shows_field", "episode") and episode.text == "The Producer's Title"
 		and episode.editable,
 		"the Script card's Episode is the picked episode's title")
-	_ok(((show.get("_yt_desc") as VBoxContainer).get("text") as String).is_empty()
-		and ((show.get("_yt_tags") as HFlowContainer).call("get_tags") as PackedStringArray).is_empty(),
+	_ok((((show.get("publish") as Object).get("_desc") as VBoxContainer).get("text") as String).is_empty()
+		and ((((show.get("publish") as Object).get("_tags") as Object).get("field") as HFlowContainer).call("get_tags") as PackedStringArray).is_empty(),
 		"a show with no description or tags shows none yet")
-	show.call("_seed_from_plan")
-	_ok((show.get("_yt_desc") as VBoxContainer).get("text") == "The producer's words."
-		and Array((show.get("_yt_tags") as HFlowContainer).call("get_tags")) == ["tarot", "4am"]
+	(show.get("publish") as Object).call("seed_from_plan")
+	_ok(((show.get("publish") as Object).get("_desc") as VBoxContainer).get("text") == "The producer's words."
+		and Array((((show.get("publish") as Object).get("_tags") as Object).get("field") as HFlowContainer).call("get_tags")) == ["tarot", "4am"]
 		and (ed.get("_doc") as VBoxContainer).call("field", "tags") == "tarot, 4am",
 			"...and takes the picked episode's once, as the show's own")
 	var before := ep.read_text("plan")
-	show.call("_flush_upload_fields")
+	(show.get("publish") as Object).call("keep_description")
 	_ok(ep.read_text("plan") == before, "nothing is written without an edit")
 	episode.text = "  My Own Title  "
 	(ed.get("_writer") as VBoxContainer).call("_commit_field", "episode")
 	var plan: Dictionary = ep.read_json("plan")
 	_ok(plan["episode_title"] == "My Own Title" and plan["premise"] == "p" and (plan["spread"] as Dictionary).has("positions")
 		and episode.text == "My Own Title", "an edited Episode is written into the episode's plan, the rest of it kept")
-	(show.get("_yt_desc") as VBoxContainer).set("text", "Mine.")
-	show.call("_upload_edited")
-	_ok(show.get("_yt_dirty") > 0.0, "an edit of the description waits a moment before it is kept")
-	show.call("_flush_upload_fields", true)
+	((show.get("publish") as Object).get("_desc") as VBoxContainer).set("text", "Mine.")
+	((show.get("publish") as Object).get("_desc") as VBoxContainer).emit_signal("text_changed")
+	_ok((show.get("publish") as Object).get("waits") > 0.0, "an edit of the description waits a moment before it is kept")
+	(show.get("publish") as Object).call("keep_description", true)
 	var doc: Dictionary = ed.call("_doc_capture")["table"]
 	_ok(not doc.has("episode_title") and doc.get("description") == "Mine." and not doc.has("youtube"),
 		"the block holds the show's description - no episode's title, no record per episode")
@@ -1346,10 +1346,10 @@ func _panel_fields() -> bool:
 	_ok(String((ep.read_json("plan") as Dictionary)["episode_title"]) == "My Own Title" and episode.text == "My Own Title"
 		and ((ed.get("_writer") as VBoxContainer).get("_note") as Label).text.contains("needs a title"),
 			"an emptied Episode is not written, and the card says why")
-	((show.get("_yt_tags") as HFlowContainer).get("_input") as LineEdit).text = "satire, "
-	(show.get("_yt_tags") as HFlowContainer).call("_on_typed",
-		((show.get("_yt_tags") as HFlowContainer).get("_input") as LineEdit).text)
-	(show.get("_yt_tags") as HFlowContainer).call("remove", "4am")
+	((((show.get("publish") as Object).get("_tags") as Object).get("field") as HFlowContainer).get("_input") as LineEdit).text = "satire, "
+	(((show.get("publish") as Object).get("_tags") as Object).get("field") as HFlowContainer).call("_on_typed",
+		((((show.get("publish") as Object).get("_tags") as Object).get("field") as HFlowContainer).get("_input") as LineEdit).text)
+	(((show.get("publish") as Object).get("_tags") as Object).get("field") as HFlowContainer).call("remove", "4am")
 	_ok((ed.get("_doc") as VBoxContainer).call("field", "tags") == "tarot, satire", "the chips write the show's tags line (%s)"
 		% (ed.get("_doc") as VBoxContainer).call("field", "tags"))
 	var meta: Dictionary = ed.call("upload_meta", "")
@@ -1362,17 +1362,17 @@ func _panel_fields() -> bool:
 	_ok((ed.call("upload_meta", "") as Dictionary).get("title") == "Truthful Tarot: My Own Title" and ed.call("export_name")
 		== "My Own Title",
 		"the upload's title is the show's name, then the episode's - the file keeps the episode's alone")
-	(show.get("_yt_desc") as VBoxContainer).set("text", "- Episode %seed% of %title%: %episode%")
-	show.call("_flush_upload_fields", true)
+	((show.get("publish") as Object).get("_desc") as VBoxContainer).set("text", "- Episode %seed% of %title%: %episode%")
+	(show.get("publish") as Object).call("keep_description", true)
 	_ok((ed.call("upload_meta", "") as Dictionary).get("description") == "- Episode 21 of Truthful Tarot: My Own Title"
-		and ((show.get("_yt_desc") as VBoxContainer).get("text") as String).contains("%episode%"),
+		and (((show.get("publish") as Object).get("_desc") as VBoxContainer).get("text") as String).contains("%episode%"),
 		"the show's description takes the title's macros, filled for the episode as it goes up and kept as written (%s)"
 		% (ed.call("upload_meta", "") as Dictionary).get("description"))
-	(show.get("_yt_desc") as VBoxContainer).set("text", "Mine.")
-	show.call("_flush_upload_fields", true)
+	((show.get("publish") as Object).get("_desc") as VBoxContainer).set("text", "Mine.")
+	(show.get("publish") as Object).call("keep_description", true)
 	_ok((ed.call("upload_meta", "") as Dictionary).get("description") == "Mine.",
 		"control: a description naming none goes up as written")
-	show.call("_refresh_upload_note")
+	(show.get("publish") as Object).call("refresh")
 	_ok(((ed.get("_youtube") as VBoxContainer).get("_preview") as Label).text.begins_with("Goes up as \"Truthful Tarot: My Own Title\""),
 		"the card shows the title as it goes up")
 	# the producer is shown that line before it names the next episode
@@ -1386,10 +1386,10 @@ func _panel_fields() -> bool:
 	_ok((show.call("_spec") as Dictionary).get("uploads_as") == "",
 		"control: a template without the episode's title still made a line")
 	((ed.get("_youtube") as VBoxContainer).get("_title") as LineEdit).text = YouTube.TITLE_TEMPLATE
-	_ok(show.call("upload_title", "Truthful Tarot", "truthful tarot: Already Named") == "truthful tarot: Already Named"
-		and show.call("upload_title", "", "Bare") == "Bare" and show.call("upload_title", "Show", "") == "Show",
+	_ok((show.get("publish") as Object).call("title_of", "Truthful Tarot", "truthful tarot: Already Named") == "truthful tarot: Already Named"
+		and (show.get("publish") as Object).call("title_of", "", "Bare") == "Bare" and (show.get("publish") as Object).call("title_of", "Show", "") == "Show",
 		"no name twice, none when the show has no title, the name alone when the episode has none")
-	var long_title: String = show.call("upload_title", "Truthful Tarot", "word ".repeat(30))
+	var long_title: String = (show.get("publish") as Object).call("title_of", "Truthful Tarot", "word ".repeat(30))
 	_ok(long_title.begins_with("Truthful Tarot: ") and not YouTube.title_problem(long_title).is_empty(),
 		"one over 100 characters keeps every word, and is refused")
 	((ed.get("_doc") as VBoxContainer).get("_fields") as Dictionary).erase("title")
@@ -1441,25 +1441,25 @@ func _panel_fields() -> bool:
 	show.get("_knobs")["seed"] = 22
 	show.call("_open_episode")
 	(ed.get("_writer") as VBoxContainer).call("_refresh_handed")
-	_ok((show.get("_yt_desc") as VBoxContainer).get("text") == "Mine."
-		and Array((show.get("_yt_tags") as HFlowContainer).call("get_tags")) == ["tarot", "satire"],
+	_ok(((show.get("publish") as Object).get("_desc") as VBoxContainer).get("text") == "Mine."
+		and Array((((show.get("publish") as Object).get("_tags") as Object).get("field") as HFlowContainer).call("get_tags")) == ["tarot", "satire"],
 		"a new episode shows the show's description and tags at once")
 	_ok(episode.text.is_empty() and not episode.editable and episode.placeholder_text == "named with the episode",
 		"its Episode waits for its plan, saying so - never the last episode's")
-	var other := TableEpisode.open("panel-check", 23)
+	var other := Episode.open("panel-check", 23)
 	other.write_json("plan", {"episode_title": "Another Episode"})
 	var take := ProjectSettings.globalize_path(ROOT + "_files/take_9.wav")
-	show.set("_taken", {"take": take, "episode": ep})
+	(show.get("publish") as Object).set("_taken", {"take": take, "episode": ep})
 	show.get("_knobs")["seed"] = 23
 	show.call("_open_episode")
 	(ed.get("_writer") as VBoxContainer).call("_refresh_handed")
 	_ok(episode.text == "Another Episode" and not (ed.call("_doc_capture")["table"] as Dictionary).has("episode_title")
-		and (show.get("_yt_desc") as VBoxContainer).get("text") == "Mine.",
+		and ((show.get("publish") as Object).get("_desc") as VBoxContainer).get("text") == "Mine.",
 			"an episode with a plan shows its own title; the description stays the show's")
 	_ok((ed.call("upload_meta", take) as Dictionary).get("title") == "My Own Title"
 		and (ed.call("upload_meta", "") as Dictionary).get("title") == "Another Episode",
 		"an export's upload describes the episode it rendered, not the one picked since")
-	_ok(not DirAccess.dir_exists_absolute(TableEpisode.open("panel-check", 22).dir), "nothing was written for the new episode")
+	_ok(not DirAccess.dir_exists_absolute(Episode.open("panel-check", 22).dir), "nothing was written for the new episode")
 	# the steps the note's other cards add: the YouTube card's tags, on the Episode card, neither naming the other
 	var tags_step: EpisodeStep = (ed.get("_youtube") as VBoxContainer).call("episode_steps")[0]
 	var pipe: VBoxContainer = ed.call("pipeline")
@@ -1505,7 +1505,7 @@ func _panel_fields() -> bool:
 		and not (row["redo"] as Button).disabled and (row["redo"] as Button).tooltip_text == tags_step.get("again")
 		and not youtube_rows.call("missing"), "made: its ✓, its tags and its ⟳ to write them again")
 	_ok((ed.get("_doc") as VBoxContainer).call("field", "tags") == "lunar omens, nocturne, divination"
-		and Array((show.get("_yt_tags") as HFlowContainer).call("get_tags"))
+		and Array((((show.get("publish") as Object).get("_tags") as Object).get("field") as HFlowContainer).call("get_tags"))
 		== ["lunar omens", "nocturne", "divination"]
 		and _tag_fields(ed.get("_youtube")) == 1 and (ed.call("upload_meta", "") as Dictionary).get("tags")
 			== ["lunar omens", "nocturne", "divination"],
@@ -2222,9 +2222,9 @@ func _doc_file() -> bool:
 	var ed: CanvasLayer = (load("res://src/reading/reading_panel.gd") as GDScript).new()
 	ed.set("workspace", "table")
 	ed.call("_build_panel")
-	var epi: VBoxContainer = ed.get("_block_cards")["table"]      # the episode's card ([EpisodeCard])
+	var epi: VBoxContainer = ed.get("_block_cards")["table"]      # the episode's card ([EpisodesCard])
 	ed.call("_attach", "youtube")
-	var ep := TableEpisode.open("doc-check", 31)
+	var ep := Episode.open("doc-check", 31)
 	ep.write_json("plan", {"episode_title": "Episode Thirty-One", "description": "First paragraph.\n\nSecond: with a colon.",
 		"tags": ["tarot", "pick a card"], "spread": {"positions": [{"name": "Past"}]}})
 	var body := "# The brief\n\nWhat the show is.\n"
@@ -2233,7 +2233,7 @@ func _doc_file() -> bool:
 	_ok((ed.get("_doc") as VBoxContainer).call("is_sync") and int(epi.get("_knobs")["seed"]) == 31
 		and (ed.get("_writer") as VBoxContainer).call("field_value", "episode") == "Episode Thirty-One",
 		"the show file opens on its episode")
-	epi.call("_seed_from_plan")
+	(epi.get("publish") as Object).call("seed_from_plan")
 	((ed.get("_writer") as VBoxContainer).get("_field_edits")["byline"] as LineEdit).text = "with Pen & Ink"
 	(ed.get("_writer") as VBoxContainer).call("_commit_field", "byline")
 	_ok((ed.get("_doc") as VBoxContainer).call("save"), "the panel's block is written into the show file")
@@ -2262,9 +2262,9 @@ func _doc_file() -> bool:
 	again_show.get("_knobs")["seed"] = 99
 	again_show.call("_open_episode")
 	_ok(((again.get("_writer") as VBoxContainer).call("field_value", "episode") as String).is_empty()
-		and (again_show.get("_yt_desc") as VBoxContainer).get("text")
+		and ((again_show.get("publish") as Object).get("_desc") as VBoxContainer).get("text")
 		== "First paragraph.\n\nSecond: with a colon."
-		and Array((again_show.get("_yt_tags") as HFlowContainer).call("get_tags")) == ["tarot", "pick a card"]
+		and Array((((again_show.get("publish") as Object).get("_tags") as Object).get("field") as HFlowContainer).call("get_tags")) == ["tarot", "pick a card"]
 			and (again.get("_writer") as VBoxContainer).get("_field_edits")["byline"].text
 			== "with Pen & Ink",
 		"a new episode is filled from the file at once: description, tags, byline - its Episode its own plan's")

@@ -10,7 +10,7 @@ class_name PropRefine
 ##
 ## It refines a picture ([IllustrationPanel]'s Refine…), built with `PropRefine.new("picture")`: its agent the Painter, its
 ## words a picture's ([constant WORDS]), and what is made a new version of the picture; a table show's table
-## (`PropRefine.new("table")`, [TableRefine]), whose Designer rewrites its top and cloths; and the Dex's "New prop…" asks for a
+## (`PropRefine.new("table")`, [method ShowProducer.reworked]), whose Designer rewrites its top and cloths; and the Dex's "New prop…" asks for a
 ## prop that is not yet (`PropRefine.new("new")`, [DexWindow]): what to make, for the Designer to design.
 
 ## What to change, and who changes it (`{agent, model, effort}`).

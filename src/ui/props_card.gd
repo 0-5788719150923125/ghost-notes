@@ -11,7 +11,7 @@ class_name PropsCard
 ##
 ## A PROP AN AGENT IS REFINING SAYS SO ON ITS ROW ([PropRefining]): what the agent is doing, said again in place each look, then
 ## that a new version is ready, or why not, until its 3D view has shown it - so the progress of every prop refined at once is read
-## here. A row refined by something other than its versions (a table show's table, [TableRefine]) names what it is refined as
+## here. A row refined by something other than its versions (a table show's table, [method ShowProducer.reworked]) names what it is refined as
 ## (`refining_as`).
 ##
 ## A SECTION WHOSE WHOLE SCENE IS REFINED HAS A Refine… AT ITS TOP ([method PropSection.refines_all]): a conversation with an

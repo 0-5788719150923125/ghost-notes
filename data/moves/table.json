@@ -8,7 +8,7 @@
 			"opens": "shuffle", "pushes": true, "shuffles": true, "jumpers": true},
 		"box": {
 			"about": "a box the cards are kept in (a shoebox, a tin, a cigar box), standing open to one side; each card is pulled out of it",
-			"opens": "open"},
+			"opens": "open", "kept": true},
 		"none": {"about": "no cards at all: nothing is drawn, and the episode is the words and the work at the table",
 			"opens": "begin", "beats": true}},
 	"moves": {

@@ -8,7 +8,7 @@ class_name ModeledLand
 ##
 ## A pure function of the land as written and the seed, with no tree and no globals: safe on a worker.
 ##
-## Test: tests/world/modeled_land_unit.gd, and as a game's board tests/legacy/bespoke/game_land_check.gd.
+## Test: tests/world/modeled_land_unit.gd, and as a game's board tests/world/game_land_check.gd.
 
 var kind: LandKind
 ## The land, made safe ([method LandKind.sanitize]).

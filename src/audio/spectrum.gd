@@ -207,6 +207,7 @@ var _has_audio := false
 var _idle_time := 0.0
 var _override_path := ""        # the note's song (main._begin_song); wins over CLI/default
 var _loaded_path := ""          # the resolved path actually loaded (for re-launch/export)
+var _ahead := {}   # the recording read before it is played: {path, stamp, stream} ([method read_ahead])
 
 # Baked backend: a pre-computed per-frame spectrum timeline (one PackedFloat32Array of BAND_COUNT per
 # frame), used by the export render (--use-bake). Live sessions leave it off.
@@ -824,7 +825,7 @@ func _adopt_baked_bookend() -> void:
 	var side := _loaded_path.get_basename() + ".json"
 	if not FileAccess.file_exists(side):
 		return
-	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(side))
+	var parsed: Variant = Files.json(side)
 	if typeof(parsed) != TYPE_DICTIONARY:
 		return
 	var bk: Variant = (parsed as Dictionary).get("bookend")
@@ -845,7 +846,7 @@ func _adopt_song() -> void:
 	known = {}
 	if _loaded_path.is_empty() or not FileAccess.file_exists(_loaded_path.get_basename() + ".json"):
 		return
-	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(_loaded_path.get_basename() + ".json"))
+	var parsed: Variant = Files.json(_loaded_path.get_basename() + ".json")
 	if not (parsed is Dictionary):
 		return
 	var side: Dictionary = parsed
@@ -1312,15 +1313,45 @@ func _audio_path_from_args() -> String:
 	return ""
 
 
+## The file at [param path] read on a worker and held for the [method begin] that plays it (`await` it): a take of minutes is most
+## of a second to read. Nothing for a file the engine does not read itself, which [method begin] then reads.
+func read_ahead(path: String) -> void:
+	if is_ahead(path) or not _reads(path.to_lower()):
+		return
+	var stamp := FileAccess.get_modified_time(path)
+	var stream: AudioStream = await Workers.away(_read.bind(path), "a recording read")
+	if stream != null:
+		_ahead = {"path": path, "stamp": stamp, "stream": stream}
+
+
+## Whether the file at [param path], as it is now, is read and held ([method read_ahead]).
+func is_ahead(path: String) -> bool:
+	return String(_ahead.get("path", "")) == path and int(_ahead["stamp"]) == FileAccess.get_modified_time(path)
+
+
+## Whether the engine reads a file named [param lower] itself.
+static func _reads(lower: String) -> bool:
+	return lower.get_extension() in ["wav", "mp3", "ogg", "oga"]
+
+
+static func _read(path: String) -> AudioStream:
+	match path.get_extension().to_lower():
+		"wav":
+			return AudioStreamWAV.load_from_file(path)
+		"mp3":
+			return AudioStreamMP3.load_from_file(path)
+	return AudioStreamOggVorbis.load_from_file(path)
+
+
 # External (non-res://) files via the runtime loaders, by extension.
 func _load_external(path: String) -> AudioStream:
+	if is_ahead(path):
+		var kept: AudioStream = _ahead["stream"]
+		_ahead = {}
+		return kept
 	var lower := path.to_lower()
-	if lower.ends_with(".wav"):
-		return AudioStreamWAV.load_from_file(path)
-	if lower.ends_with(".mp3"):
-		return AudioStreamMP3.load_from_file(path)
-	if lower.ends_with(".ogg") or lower.ends_with(".oga"):
-		return AudioStreamOggVorbis.load_from_file(path)
+	if _reads(lower):
+		return _read(path)
 	if lower.ends_with(".flac"):
 		return _load_flac(path)
 	if ResourceLoader.exists(path):

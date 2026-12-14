@@ -240,3 +240,28 @@ var _midway := false
 ## document says it was, whatever part follows the words or none.
 func opens_as() -> String:
 	return ShowOpening.style_of(format.feed.opening, _midway or format.held_words().midway)
+
+
+## The moment the opening is shown at: the name up, nothing begun.
+const SEEN_AT := 2.0
+
+
+## The opening as it stands in [param aside] ([StoodAside]), thrown out of focus with the name in its ink over it: `{image, contrast}` - how far
+## the ink stands out from what is behind it ([method TitleCard.contrast_on]) - or `{error}`. Each part is told it (`open_aside`).
+func seen_opening(aside: StoodAside, _args: Dictionary) -> Dictionary:
+	format.parts_do(&"open_aside", [SEEN_AT])
+	var bare := await _shot_named(aside, 0.0)
+	var out := StoodAside.shown(await _shot_named(aside, 1.0) if bare != null else null)
+	if not out.has("error"):
+		out["contrast"] = TitleCard.contrast_on(bare, _title.ink,
+			TitleCard.layout(_title.face, _title.italic, String(_title.channel), String(_title.byline), Vector2(bare.get_size())), _title.face)
+	_title.alpha = 0.0
+	_title.queue_redraw()
+	aside.hold()
+	return out
+
+
+func _shot_named(aside: StoodAside, alpha: float) -> Image:
+	_title.alpha = alpha
+	_title.queue_redraw()
+	return await aside.shot()

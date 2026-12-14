@@ -33,6 +33,18 @@ Source: [src/agent/agent_toolset.gd](../src/agent/agent_toolset.gd)
 | `things` | The note's things | A value of one of the note's things, set as a card's control sets it: a step Ctrl+Z takes back. |
 | `library` | The library | A thing kept on one of the library's shelves, where every show finds it. |
 
+## Over a draft, from a file
+
+The tools an agent works on a draft with, from a file of `data/toolsets/`: the draft is a map of fields and of lists whose rows have names, and each tool a row that says what it puts in it, takes out of it, shows of it or hands in. One is written with no code beside it.
+
+`draft` is what it begins as (with what it is opened with as `begun` laid over it); `named` the lists in it, each with the field its rows are told apart by, or a map: `by` that field, one with none named `else` (or what its `else_of` says) and a number, told apart by a slug of it or, `as` "text", as written; `keeps` the fields one put again hands on where it is given none; `but` a field whose rows are left to `settles`; `empties`, put as an empty list it is emptied. A list in a map of the draft is named by its path (`light/lamps`). `held`, a read, the names nothing puts or takes. `stage`, what it was opened with that is let go of as it closes (`release()`, or `halt()` while a call goes on). `guards` (as a tool's `checks`) come before any tool, `keeps` is a read done after every change to the draft, and `doing` the line its run is shown by as a tool (`tool`, a name) begins, `comes_to` after it what the run has come to once one is answered; `resumes`, more words for whoever goes on with a draft. `made` is the read that works the draft out (`away`: on a worker, said so; `opens`: before the first tool of all too), done again after every change and before it is handed in. A tool does what its row has, in this order: guards    as `checks`, before anything is changed takes     rows out of `lists`, by the names its argument `from` gives puts      its `fields` as they are given, its `merges` laid over the maps there (null takes a key away, a named list in one is put by name), and the rows of each of its `lists`: one of a name already there replaces it where it stands settles   the read the whole draft is made by then, or `{"refused": reply, ...}` or `{"error": words}`: nothing is changed; or `{draft, ...}`, the rest of it names for what comes after checks    what turns it away: the first whose `where` is above 0, by its `says` (one of the rules file's `replies`), its `told` the slots. `once`: sent back one time only. `fine`: no error, only all there is to say finds     a read waited for, a name (`found`) for what comes after; `fails`, the reply where it is `{error}`; `holds`, as `checks`, what turns it away by what was found; `lands`, what of it is laid over the draft looks     a picture, the read that takes it (`{image}`, `{images}` - which `counts` for as many as it says - or `{error}`), counted against `looks_most` but where it is `free`; a name (`found`) for its `told`. `marks`, a read, remembers it under that name, with what `leaves` reads, until a row of it is put again ("whole", the draft itself: until anything that `shows` is changed); `replies` are its own in place of `looked` and `unshown`, or with `answers` those say it. With a `sight`, it is taken only where that is above 0, and the `answers` stand without (`found` is null then) hands     what is handed in, and the tool's last word answers   what it says: a text (or `{error}`), or `says` with its `told` `at` (a path, its parts plain or reads) is where in the draft `puts` and `takes` work, one begun there as `begins` says.
+
+Opened with a toolset as `beside`, it adds its tools to that one's. Every read is one of `Pipeline`'s, over these names and whatever it was opened with: `draft`, `made`, `args` (the call's), `fits` (those of them that are what their types say), `dir` (the job's folder), `left` (the looks left), `looks` (how many taken), `times` (which call of this tool it is, 1 up), `gone` (the names it took out), `missing` (those it was given and did not find), `put` (those it put in), `puts` (them by their list), `stays` (those it was given that are `held`), `junk` (how many rows were no map), `open` (what says whether its run goes on, for a gatherer that waits), `seen` (what is marked as looked at), `here` (what `made` holds under the last of the tool's `at`) and the file's own `reads`.
+
+Test: tests/note/draft_tools_unit.gd.
+
+Source: [src/note/draft_tools.gd](../src/note/draft_tools.gd)
+
 ## The text's own
 
 What a writer can do to one text while it talks it over with its author (`WriterChat`): read it, change a part of it, write it whole, and, for a text that stands beside the note's words (the Direction), read the note. Served as tools (`AgentTools`) like every toolset. Each call reads the text as it stands then (the author may be typing in it), and a change lands through `apply` at once, where the author sees it and can take it back.
@@ -103,19 +115,7 @@ Source: [src/world/ornament_tools.gd](../src/world/ornament_tools.gd)
 
 ## The set dresser's
 
-What the set dresser can do while it sets the reader's table: make a thing, look at it, fix it, and see the whole table as the camera will before handing it in.
-
-Served as tools (`AgentTools`), the set dresser keeps a draft here and works on it:
-
-put     things (and their materials) onto the draft - a thing of the same name is replaced - answered with what was built: each thing's size, anything the builder had to leave out or guess, whether it is taller than its place can show, and a picture of what was put; and the table itself (`Tables`): its `top`, and its `layers` (each replacing one of the same name), answered with the table in words and whatever had to change (a top made larger to hold the cards, a pattern it does not know); and the light (`Lights`), part by part - its sky, sun, clouds and birds each replacing the last, what the sun falls through and the lamps by name - answered with where the sun falls (how much of the table, and of where the cards lie) and how the weather runs; and the ride (`Rides`): what the table is aboard, if it moves - answered with how it shakes and what on the table moves with it A thing written `{kept: name}` is a prop from the library put as it was kept (`ThingLibrary.put_on`), costing no look of its own: proven already - its `colors` ({material: color}) and its size (blueprint's `scale`) this table's own, never the library's (`ThingLibrary.placed`). remove  things off it, by name blueprint  where each thing stands, written up front: each thing's `at` ([x, z] centimeters from the middle of the reading), `turn` and `scale` set by name - and `on`, the thing it rests on or in (`LayoutPlacer.rest_on`) - and the table drawn as a plan to lay them out on (`TableBlueprint`) - answered with where each thing stands, its foot and height against what its spot shows, and what moved it or kept it off (`LayoutPlacer.stand_at`). A thing put with no `at` or `on` waits off the table in every picture until it is placed (`_on_table`); handed in so, the table finds it a spot itself. library  the props kept in the library that fit what is needed, in words (`ThingLibrary.search`): never the whole list, so a favorite is not put on every table look    one thing close up from four sides (`TablePreview.thing`) overhead  the table from straight above - top, edge, layers, things, the cards' spread - with the stretch the camera sees outlined (`TablePreview.overhead`): a plan set     the whole draft standing on the episode's own table, photographed from the camera's place, with where each thing stood, what was made smaller or left off, which light leads (`TablePreview.table`) - and its air as it is some way into the reading watch   one effect of the air (`Effects`) in motion: a burst at the moment it marks, fog or motes a few seconds apart (`TablePreview.watch`); or a moving part of the light (`Lights`): a cloud passing over the sun, a bird's shadow crossing, leaves stirring, a lamp's flicker, a flash (`TablePreview.watch_light`) title   the color the show's name is printed in over this table at the opening, and a picture of that opening - the table thrown out of focus, the name over it - with how far the color stands out from what is behind it (`TablePreview.opening`) submit  hand the draft in: written beside the job (`SUBMITTED`) for the producer to land exactly as an answer in words would have landed (`TableProducer._land_table`)
-
-Every picture counts against `LOOKS`; words cost nothing. A picture comes with the question to ask of it. Before it is handed in the table is set at least once since its last change, wherever a table can be stood, and asked once about a thing out of the shot that gives the picture nothing (`ShotReach.gives`) and is not built to be worked (`built_to_work`). What the set dresser reads of its tools and their answers is rules/table/set_dresser.md's.
-
-It knows no card: the table it sets is photographed with the cards face down, and nothing here reads the draw.
-
-Source: [src/legacy/bespoke/set_dresser_tools.gd](../src/legacy/bespoke/set_dresser_tools.gd)
-
-`SetDresserTools.TOOLS` in [src/legacy/bespoke/set_dresser_tools.gd](../src/legacy/bespoke/set_dresser_tools.gd), 10 rows.
+The `tools` of [data/toolsets/set.json](../data/toolsets/set.json), 10 rows.
 
 | Tool | Name | Offered as | Only when | What it changes |
 | --- | --- | --- | --- | --- |
@@ -132,15 +132,7 @@ Source: [src/legacy/bespoke/set_dresser_tools.gd](../src/legacy/bespoke/set_dres
 
 ## The puppeteer's
 
-What the puppeteer can do while it blocks an episode's work at the table: read what on the set table can be worked, write an act and be told in numbers what it does, watch it from the camera, and hand the acts in. Served as tools (`AgentTools`) like the set dresser's (`SetDresserTools`); it keeps a draft of acts here and works on it:
-
-parts    the table as it is set, and what on it can be worked: each thing, whether it may be moved whole, its named parts - joints, points (where each is on the table now), states, what each runs and emits (`Work.parts_report`) act      acts put into the draft - one of the same name is replaced - each answered with what it does: how long, how far and how fast each moving thing goes, anything passing through anything (`Work.check`), and what of it could not be kept, and why. Every act of a call is checked on one table (`TablePreview.work_checks`): the table stands for the first call, its acts are bound again for each after (`TablePart.rework`), and what is in things is baked again only from where the draft changes (`WorkPhysics.replan`) (tests/world/act_calls_probe.gd) remove   acts taken out, by name watch    one act photographed from the camera's place, six times start to end (`TablePreview.work_watch`) model    what is built (`Assembly`) as an act leaves it, from four sides close to (`TablePreview.model_views`): only on a table with an assembly submit   hand the acts in: written beside the job (`SUBMITTED`) for the producer to land as an answer in words would land (`TableProducer._land_acts`) - refused while an act passes through something, until it is fixed or handed in so twice
-
-What it writes is data - the laws are `Motions`'s, a formula is `Formula`'s - and nothing it writes runs as code. Every picture counts against `LOOKS`; words cost nothing. What the puppeteer reads of its tools and their answers is rules/table/puppeteer.md's.
-
-Source: [src/legacy/bespoke/puppeteer_tools.gd](../src/legacy/bespoke/puppeteer_tools.gd)
-
-`PuppeteerTools.TOOLS` in [src/legacy/bespoke/puppeteer_tools.gd](../src/legacy/bespoke/puppeteer_tools.gd), 6 rows.
+The `tools` of [data/toolsets/acts.json](../data/toolsets/acts.json), 6 rows.
 
 | Tool | Name | Offered as | Only when | What it changes |
 | --- | --- | --- | --- | --- |
@@ -153,15 +145,7 @@ Source: [src/legacy/bespoke/puppeteer_tools.gd](../src/legacy/bespoke/puppeteer_
 
 ## The modeler's
 
-What the modeler works with (`TablePrompts.modeler`, `AssemblyModel`): a loop, like the set dresser's and the puppeteer's.
-
-shape   write sections of it (one of a name already there replaces it), told what the whole now comes to in real parts, and what holds on to nothing remove  take sections out look    see it from four sides, as far as a section if asked (`ModelStudio`) submit  hand it in: refused while it comes to too many parts, or anything floats until handed in so twice
-
-What it writes is data, worked out on a worker: a model takes seconds, and the app goes on drawing. Every picture counts against `LOOKS`; words cost nothing. What the modeler reads of its tools and their answers is rules/table/modeler.md's.
-
-Source: [src/legacy/bespoke/model_tools.gd](../src/legacy/bespoke/model_tools.gd)
-
-`ModelTools.TOOLS` in [src/legacy/bespoke/model_tools.gd](../src/legacy/bespoke/model_tools.gd), 4 rows.
+The `tools` of [data/toolsets/model.json](../data/toolsets/model.json), 4 rows.
 
 | Tool | Name | Offered as | Only when | What it changes |
 | --- | --- | --- | --- | --- |
@@ -172,13 +156,7 @@ Source: [src/legacy/bespoke/model_tools.gd](../src/legacy/bespoke/model_tools.gd
 
 ## The decorator's
 
-The decorator's tools: what is painted at the table this episode, designed as elements on the surface it goes on - written, seen there, and handed in. Served over ghost's MCP server (`AgentTools`) to a writer that takes tools; one that cannot hands the design in in one reply (`TableProducer`).
-
-A design is seen before it is handed in: `look` draws it on the processor (`Skins.look`: the bare surface shaded, every element in its paint, a millimeter grid, the outline and the landmarks). What the decorator reads of its tools and their answers is rules/table/decorator.md's.
-
-Source: [src/legacy/bespoke/decorator_tools.gd](../src/legacy/bespoke/decorator_tools.gd)
-
-`DecoratorTools.TOOLS` in [src/legacy/bespoke/decorator_tools.gd](../src/legacy/bespoke/decorator_tools.gd), 3 rows.
+The `tools` of [data/toolsets/decorator.json](../data/toolsets/decorator.json), 3 rows.
 
 | Tool | Name | Offered as | Only when | What it changes |
 | --- | --- | --- | --- | --- |
@@ -186,15 +164,21 @@ Source: [src/legacy/bespoke/decorator_tools.gd](../src/legacy/bespoke/decorator_
 | `look` | Look |  |  | nothing |
 | `submit` | Submit |  |  | job |
 
+## The art director's, over a book's laid pages
+
+The `tools` of [data/toolsets/pages.json](../data/toolsets/pages.json), 5 rows.
+
+| Tool | Name | Offered as | Only when | What it changes |
+| --- | --- | --- | --- | --- |
+| `pages` | Pages |  |  | nothing |
+| `look` | Look |  |  | nothing |
+| `restage` | Restage |  |  | draft |
+| `undo` | Undo |  |  | draft |
+| `submit` | Hand in |  |  | job |
+
 ## The painter's
 
-The painter's tools: where a face was painted first (`face_ref.png`), it is painted again at the table, an operation at a time, by a writer that sees each land. Served over ghost's MCP server (`AgentTools`) in the `skin` step (`TableProducer`).
-
-An operation is a tool of the table's, a paint of its pots, how it is laid (a sponge's dabs, a brush's dots, sweeps or fine lines) and where (a closed path, or the whole surface), as strong as asked and no longer than asked, in one of the episode's beats - its intro, a stage, its close. `PaintLayers` lays it as the show will (`PaintLayers.lay`: toward the painting itself, each mark by what it really lays) on a canvas that is the show's own, and the writer looks: the painting, the canvas and where it is still wrong side by side. What it hands in is the design (`designs`: `skin.json`, an element per operation, its `plan` saying with what and when) from which the acts are made, a beat's operations in order, a tool's run an act (`TableProducer._acts_from_painting`). What the painter reads of its tools and their answers is rules/table/painting.md's.
-
-Source: [src/legacy/bespoke/painter_tools.gd](../src/legacy/bespoke/painter_tools.gd)
-
-`PainterTools.TOOLS` in [src/legacy/bespoke/painter_tools.gd](../src/legacy/bespoke/painter_tools.gd), 4 rows.
+The `tools` of [data/toolsets/painting.json](../data/toolsets/painting.json), 4 rows.
 
 | Tool | Name | Offered as | Only when | What it changes |
 | --- | --- | --- | --- | --- |
@@ -205,35 +189,33 @@ Source: [src/legacy/bespoke/painter_tools.gd](../src/legacy/bespoke/painter_tool
 
 ## The solver's
 
-Work a computer checks, for any show whose plan has a problem in it (`TableEpisode.wants_solve`): the solver keeps a lab notebook, checks a Lean file with Lean, runs code, and submits what it finished. Served as tools (`AgentTools`) like the set dresser's, so any writer that takes tools works with them; every call is kept in the job's `tools.jsonl`. Nothing here names a kind of show: a lesson's theorem, a puzzle's answer, an alchemist's yield are each a problem the plan fixes, and the brief says whether its episodes have one.
+What a computer checked of an episode's problem, and the code that ran for it: checked, run, kept in the episode and told to whoever comes after.
 
-The work shown is the work done: what the solver writes, checks and runs here is the trace the puppeteer writes on a page and the reader teaches from, so nothing on screen claims a check that did not happen.
+A problem is a plan's `problem` (`problem_kept`): a "proof", a Lean statement to prove, or a "computation", a claim settled by code that ran. Its words are rules/table/solver.md's, its tools data/toolsets/solution.json.
 
-A check is Lean's own answer: `hosts/math/lean_unit.py` runs the Lean REPL in ghost's Mathlib workbench (`Provision.workbench_path`) and answers with Lean's errors, the goals before every tactic, the facts each used, the axioms and a verdict. VERIFIED means no error, no `sorry`, only Lean's three standard axioms, no forbidden fact (Mathlib's own copy of the theorem, caught through the facts used) and the theorem `main` stated. A check costs 12-40 s with a warm disk (nearly all of it `import Mathlib`), more when the cache is cold.
+A CHECK IS LEAN'S OWN ANSWER (`checked`): `hosts/math/lean_unit.py` runs the Lean REPL in ghost's Mathlib workbench and answers with Lean's errors, the goals before every tactic, the facts each used, the axioms and a verdict. VERIFIED means no error, no `sorry`, only Lean's three standard axioms, no forbidden fact (Mathlib's own copy of the theorem, caught through the facts used) and the theorem `main` stated. It costs 12 to 40 s with a warm disk, nearly all of it `import Mathlib`.
 
-Not every claim is a theorem: a claim about a model, a simulation or data is settled by code that ran. `run` hands Python to `hosts/compute/run.py`, which runs it in a sandbox (bubblewrap: the system read-only, one folder to write in, no network, nothing of the author's; its memory, time and files capped) in the compute environment (numpy, SciPy, SymPy). Each run is kept in the episode's `runs.json` - its code and what it printed - and the series it kept with `keep()` in `data.json`, which a page's drawings plot by name (figure.py). Where there is no sandbox the tool is not offered (`can_run`), and a problem framed as a computation is not solved.
+A RUN (`ran`) is Python in a sandbox (`hosts/compute/run.py`, bubblewrap: the system read-only, one folder to write in, no network), kept in the episode's `runs` with what it printed, and the series it kept by `keep()` in `data`, which a page's drawings plot by name. Where there is no sandbox nothing runs (`can_run`) and no problem is a computation.
 
-What is submitted depends on the problem's `check` (`kind_of`): a "proof" is a Lean file, accepted only VERIFIED; a "computation" is the result in words with the runs that show it, each one that ran to its end. What the solver reads of its tools and their answers, and what a viewer is told of the check, is rules/table/solver.md's.
+THE WORK SHOWN IS THE WORK DONE: what is told of a check is what came of it, so nothing on screen claims one that did not happen.
 
-Source: [src/legacy/bespoke/solver_tools.gd](../src/legacy/bespoke/solver_tools.gd)
+Test: tests/world/solve_step_check.gd.
 
-`SolverTools.TOOLS` in [src/legacy/bespoke/solver_tools.gd](../src/legacy/bespoke/solver_tools.gd), 5 rows.
+Source: [src/note/evidence.gd](../src/note/evidence.gd)
+
+The `tools` of [data/toolsets/solution.json](../data/toolsets/solution.json), 5 rows.
 
 | Tool | Name | Offered as | Only when | What it changes |
 | --- | --- | --- | --- | --- |
 | `notebook` | Notebook |  |  | episode |
-| `lean` | Lean |  | _proving | episode |
-| `run` | Run |  | _runnable | episode |
-| `submit_result` | Hand in the result | submit | _computing | job |
-| `submit_proof` | Hand in the proof | submit | _proving | job |
+| `lean` | Lean |  | 1 - computing | episode |
+| `run` | Run |  | sandboxed | episode |
+| `submit_result` | Hand in the result | submit | computing | job |
+| `submit_proof` | Hand in the proof | submit | 1 - computing | job |
 
 ## The game master's, before the game
 
-What the game master has alone, before anyone sits down (next/tabletop.md): real dice for what the game's rules roll when a character is made, and handing the preparation in. Nothing thrown here is on any table. What the game master reads of its tools and their answers is rules/table/game_prep.md's.
-
-Source: [src/legacy/bespoke/game_prep_tools.gd](../src/legacy/bespoke/game_prep_tools.gd)
-
-`GamePrepTools.TOOLS` in [src/legacy/bespoke/game_prep_tools.gd](../src/legacy/bespoke/game_prep_tools.gd), 2 rows.
+The `tools` of [data/toolsets/preparation.json](../data/toolsets/preparation.json), 2 rows.
 
 | Tool | Name | Offered as | Only when | What it changes |
 | --- | --- | --- | --- | --- |
@@ -242,65 +224,51 @@ Source: [src/legacy/bespoke/game_prep_tools.gd](../src/legacy/bespoke/game_prep_
 
 ## The game master's, at the table
 
-The table, live (next/tabletop.md): what the game master has while it runs one scene of a game really being played. Served as tools (`AgentTools`) like the set dresser's.
+A session as it is played: what is said and what is done, in the order it happens, and the script that makes. It is plain data, `{items, events}`: `events` everything that has happened, in the stretches before too (`Ledger`), and `items` this stretch of its script, `{who, says, over, together}`, `{mark, id}` or `{chapter}` each. Nothing written can contradict an act, which came first, and nothing here takes one back.
 
-The scene is written by the calls, in order, and the tools write the script (`compose`):
+What it is played as (`of`): `people`, whoever runs it first, as its voices are named; `kind`, its row of `data/played/` (`PlayedKind`); `sheets`, what is so of each as it begins; `land`, the model's land it is played on ({} for maps laid as it goes); `marks`, the word its script's marks begin with (`Moves`); `rolled`, the line of rules/ a throw is heard as. One with nothing but people is only talk.
 
-say       lines, in batches: who, their words, whether they come in over the last line or together with it. Said is said. roll dice thrown from where a person sits, what they must come to fixed first: the number comes back then, from the seed (`Ledger`, `RollNotation`), with whether it made it, and its mark is in the script at this point. change    a field of a sheet                  move, place, fall, rise, remove   a figure on the map map       another map goes down               reveal                            a picture held up state     everything as it stands picture a page of the night's book (next/tabletop.md): a set with its cast stuck on it in poses, close on one of them, with its effects - each set, character, pose and thing painted once, later, and shown over the table until the next page board     the view back from the pages to the table, to watch it (as `watch` on a roll or a move) ask       a player, asked: see below           ask_table                         all of them at once end_scene this scene is done, and named game_over the game is done, and the scenes left will not be played
+What is asked is answered with the session as it is then, `{draft, ...}`, or turned away with nothing changed: `{refused, ...}`, the reply it is, or `{error}`, the ledger's own words.
 
-So nothing written can contradict the dice, which came first; no mark can be malformed; a roll cannot be hidden or re-thrown, for everything rolled is on the table by the time the agent knows it; what a roll needed is set before it lands and judged by the ledger; and everyone speaking is someone at the table. No tool takes anything back. A scene is not handed in on a roll nobody has answered, and a stretch of the session with fewer throws than its words call for (`ROLL_WORDS`) is handed in only when asked twice. The answer to a roll never carries the event's id: a number in it is read as a die.
+Pure, any thread. Test: tests/world/played_out_unit.gd.
 
-The players are other agents: `_ask` starts a job for that person, knowing only their sheet, their own want and what has been said aloud, and hands its answer back to this one's call. The game master may not decide what they do, only what comes of it. A gate replaces the job (`asker`).
+Source: [src/world/played_out.gd](../src/world/played_out.gd)
 
-Where the table has a model's board (`diorama`, `ModeledLand`) it is the map: a figure is set at a place by its name or at centimeters, several go together in one move, and no other map is laid. A turn passes (`Ledger.turn_to`) to a player asked and to whoever throws, its mark where it happens, so the view goes round to them (`Cameras` `seat`).
-
-No game is named here: dice, fields, a board, a table of people. The rules are the brief's and the game master's. What the game master reads of its tools and their answers is rules/table/game_master.md's.
-
-Source: [src/legacy/bespoke/game_tools.gd](../src/legacy/bespoke/game_tools.gd)
-
-`GameTools.TOOLS` in [src/legacy/bespoke/game_tools.gd](../src/legacy/bespoke/game_tools.gd), 20 rows.
+The `tools` of [data/toolsets/session.json](../data/toolsets/session.json), 20 rows.
 
 | Tool | Name | Offered as | Only when | What it changes |
 | --- | --- | --- | --- | --- |
-| `say` | Say |  |  | scene |
+| `say` | Say |  |  | draft |
 | `delivery` | Delivery |  |  | nothing |
-| `roll` | Roll |  |  | scene |
-| `change` | Change |  |  | scene |
-| `map` | Map |  | _on_map | scene |
-| `place` | Place |  | _on_map | scene |
-| `place_on_board` | Place | place | _on_board | scene |
-| `move` | Move |  | _on_map | scene |
-| `move_on_board` | Move | move | _on_board | scene |
-| `fall` | Fall |  |  | scene |
-| `rise` | Rise |  |  | scene |
-| `remove` | Remove |  |  | scene |
-| `reveal` | Reveal |  |  | scene |
+| `roll` | Roll |  |  | draft |
+| `change` | Change |  |  | draft |
+| `map` | Map |  | 1 - min(board, 1) | draft |
+| `place` | Place |  | 1 - min(board, 1) | draft |
+| `place_on_board` | Place | place | board | draft |
+| `move` | Move |  | 1 - min(board, 1) | draft |
+| `move_on_board` | Move | move | board | draft |
+| `fall` | Fall |  |  | draft |
+| `rise` | Rise |  |  | draft |
+| `remove` | Remove |  |  | draft |
+| `reveal` | Reveal |  |  | draft |
 | `state` | State |  |  | nothing |
-| `picture` | Picture |  |  | scene |
-| `board` | Board |  |  | scene |
-| `ask` | Ask |  |  | scene |
-| `ask_table` | Ask the table |  |  | scene |
+| `picture` | Picture |  |  | draft |
+| `board` | Board |  |  | draft |
+| `ask` | Ask |  |  | draft |
+| `ask_table` | Ask the table |  |  | draft |
 | `end_scene` | End the scene |  |  | job |
 | `game_over` | Game over |  |  | job |
 
 ## The model maker's
 
-The model maker's bench (next/tabletop.md): what it has while it models a game's land (`ModeledLand`, the `diorama` step) or the night's figures (the `minis` step). Served as tools (`AgentTools`) like the set dresser's.
-
-land     the ground: hills, rivers, lakes, roads, woods, its colors (land only) place    places on the board, each a thing built of parts, or one kept in the Library (land only) figure   figures, each a thing built of parts, or one kept in the Library (figures only) remove   places or figures, by name library  the Library searched: things kept from any table, proven and pictured already look     one place or figure close up, from three sides, on a centimeter grid plan     the board from straight above, as it stands (land only) submit   hand it in
-
-A thing taken from the Library is copied in whole, its materials beside the others, so the episode stands as it was made whatever the Library becomes. Figures modeled for this show's earlier nights are handed in already (`figures`) and may be changed. What the model maker reads of its tools and their answers is rules/table/diorama.md's.
-
-Source: [src/legacy/bespoke/diorama_tools.gd](../src/legacy/bespoke/diorama_tools.gd)
-
-`DioramaTools.TOOLS` in [src/legacy/bespoke/diorama_tools.gd](../src/legacy/bespoke/diorama_tools.gd), 8 rows.
+The `tools` of [data/toolsets/diorama.json](../data/toolsets/diorama.json), 8 rows.
 
 | Tool | Name | Offered as | Only when | What it changes |
 | --- | --- | --- | --- | --- |
-| `land` | Land |  | _of_land | draft |
-| `place` | Place |  | _of_land | draft |
-| `plan` | Plan |  | _of_land | nothing |
-| `figure` | Figure |  | _of_figures | draft |
+| `land` | Land |  | land | draft |
+| `place` | Place |  | land | draft |
+| `plan` | Plan |  | land | nothing |
+| `figure` | Figure |  | 1 - land | draft |
 | `remove` | Remove |  |  | draft |
 | `library` | Library |  |  | nothing |
 | `look` | Look |  |  | nothing |
@@ -308,11 +276,7 @@ Source: [src/legacy/bespoke/diorama_tools.gd](../src/legacy/bespoke/diorama_tool
 
 ## The paper engineer's
 
-What the paper engineer (`PopupEngineer`) can do while it makes a pop-up book's spreads in layers: read each scene (its words and the script's brief for its spread), stand a scene's layers - each a picture of its own words, painted as a cut-out, as scenery or as a floor (`LayeredDesign`) - wait while new paintings land, look at the spread as the show sees it and from above and the side (`PopupStudio`), and refine one layer's painting with only what it asks changed. The cover likewise: looked at closed as the show opens on it, its picture sized and placed in its room between the title and the author (`Mounted.plan`), refined or given a painting of its own in place of the script's. The design is kept at each change and handed to a playing book at once. The script's words are never touched. Served as tools (`AgentTools`); what the engineer reads of them and their answers, and the line its Pipeline row shows (`doing`), is rules/popup/engineer.md's.
-
-Source: [src/legacy/bespoke/popup_tools.gd](../src/legacy/bespoke/popup_tools.gd)
-
-`PopupTools.TOOLS` in [src/legacy/bespoke/popup_tools.gd](../src/legacy/bespoke/popup_tools.gd), 7 rows.
+The `tools` of [data/toolsets/popup.json](../data/toolsets/popup.json), 7 rows.
 
 | Tool | Name | Offered as | Only when | What it changes |
 | --- | --- | --- | --- | --- |

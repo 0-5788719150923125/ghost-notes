@@ -28,6 +28,8 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | [`trims`](#trims) | `data/trims` | catalog | [src/geometry/trim.gd](../src/geometry/trim.gd) |
 | [`columns`](#columns) | `data/columns` | catalog | [src/render/type_column.gd](../src/render/type_column.gd) |
 | [`ways`](#ways) | `data/ways` | authored | [src/world/carry_ways.gd](../src/world/carry_ways.gd) |
+| [`pipelines`](#pipelines) | `data/pipelines` | authored | [src/note/pipeline.gd](../src/note/pipeline.gd) |
+| [`toolsets`](#toolsets) | `data/toolsets` | authored | [src/note/draft_tools.gd](../src/note/draft_tools.gd) |
 | [`plays`](#plays) | `data/plays` | authored | [src/world/face_plays_part.gd](../src/world/face_plays_part.gd) |
 | [`prints`](#prints) | `data/prints` | authored | [src/world/printed_card.gd](../src/world/printed_card.gd) |
 | [`typists`](#typists) | `data/typists` | authored | [src/world/typist.gd](../src/world/typist.gd) |
@@ -52,6 +54,7 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | [`played`](#played) | `data/played` | authored | [src/world/played_kind.gd](../src/world/played_kind.gd) |
 | [`rounds`](#rounds) | `data/rounds` | authored | [src/world/sat_round.gd](../src/world/sat_round.gd) |
 | [`scopes`](#scopes) | `data/scopes` | authored | [src/audio/signal_scope.gd](../src/audio/signal_scope.gd) |
+| [`bodies`](#bodies) | `data/bodies` | authored | [src/stage/cast.gd](../src/stage/cast.gd) |
 | [`waterfalls`](#waterfalls) | `data/waterfalls` | authored | [src/render/waterfall.gd](../src/render/waterfall.gd) |
 
 ## formats
@@ -76,8 +79,8 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | `outro_tip` | text |  | What the Intro & outro card's outro hold says under it. |
 | `follow` | map |  | How its camera follows what it turns to, as its own ([CameraFollow] settings; the Camera card's are laid over them, [method camera_follow]). A format without one flies no follow. |
 | `mode` | key |  | The component it belongs to, which shows its readings in it (the table, the desk and the studio are Table's). Never remembered as the setting ([method pickable]); its component pins it for the session ([member Director.format_override]). Its parts may answer, for the agents who make an episode for it ([method answer]): `voiced`, `own_table`, `reader_marks` and `reader_rules`. |
-| `own_set` | toggle |  | An episode shown in it is set by the format itself: no surface or room painted, nothing for a set dresser to build; its table is its `own_table` ([method TableEpisode.own_set]). |
-| `own_work` | toggle |  | With `own_set`: its reader writes the work among its words, as the format's marks - no puppeteer blocks it ([method TableEpisode.own_work]). |
+| `own_set` | toggle |  | An episode shown in it is set by the format itself: no surface or room painted, nothing for a set dresser to build; its table is its `own_table` (its `sets_itself`). |
+| `own_work` | toggle |  | With `own_set`: its reader writes the work among its words, as the format's marks - no puppeteer blocks it (its `writes_work`). |
 | `episode_own` | list of record |  | What each episode keeps of its own rather than its note ([EpisodeOwn], [PartRows]): a setting of a part (`{part, field}`, a row its part marks `note`) or a facet of its things (`{facet}`, [Things]). |
 | `episode_own[].part` | key |  |  |
 | `episode_own[].field` | key |  |  |
@@ -338,6 +341,7 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | `label` | text | yes | What is drawn. |
 | `blurb` | text | yes | What a new number changes, in a sentence a person reads. |
 | `salt` | text | yes | What its generators are salted with: changed, every number draws another. |
+| `plain` | toggle |  | One generator of the number and the salt alone, whatever is drawn: for a file that draws one thing. |
 | `hands` | list of key |  | The names whoever draws it hands, beside the seed. |
 | `gives` | map of data | yes | Each thing drawn, by its name: a value. |
 
@@ -394,9 +398,14 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | `blurb` | text |  | What it shows, in a sentence. |
 | `size` | vec2 | yes | Its picture's width and height, pixels. |
 | `layers` | list of record |  | Its layers, the first undermost: each drawn once into a picture of its own. |
-| `layers[].kind` | choice | yes | Words set in a type face, a picture from a file, a grid of letters, one a cell, or shapes drawn from rows. |
+| `layers[].kind` | choice | yes | Words set in a type face, a picture from a file, a grid of letters, one a cell, shapes drawn from rows, or a card's printed face. |
+| `layers[].of` | key |  | A print: how it is printed (data/prints/)... |
+| `layers[].look` | data |  | ...in which look: its `frame`, `palette`, `lettering`... |
+| `layers[].says` | data |  | ...and what is printed on it: a name, a numeral, a `booklet`. |
+| `layers[].back` | toggle |  | It is the card's back. |
+| `layers[].details` | toggle |  | Its facts are printed on its front. |
 | `layers[].text` | text |  | The words (lines apart by a new line), or the grid's rows of letters. |
-| `layers[].image` | text |  | A picture's file (res:// or user://). |
+| `layers[].image` | text |  | A picture's file (res:// or user://): a picture's own, or a print's. |
 | `layers[].at` | vec2 |  | Its top left corner, a share of the face across and down. |
 | `layers[].span` | vec2 |  | How much of the face it covers, a share across and down. |
 | `layers[].font` | ref of fonts |  | The type face its words or letters are set in. |
@@ -486,7 +495,18 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | `.*.where` | map of list |  | What other rows must be for it to apply ([Described]). |
 | `.*.unless` | map of list |  | What other rows must not be ([Described]). |
 | `.*.to` | key |  | For a `ref`: the names it is one of, as the form's context lists them. |
+| `.*.line` | toggle |  | A text that is one line, whatever was written. |
 | `.*.options_of` | key |  | For a `choice`: its options, as the form's context lists them. |
+| `.*.told` | map of told |  | Its options as an agent that picks one is told them. |
+| `.*.of` | data |  | For a `list`: what each is, a row's type and options ([method Described.safe]). |
+| `.*.least` | whole |  | ...the fewest it may be: fewer, and it is its default. |
+| `.*.most` | whole |  | ...and the most: the first so many. |
+| `.*.from` | list of data |  | Where in what is made so far its default lies ([method Described.safe]). |
+| `.*.when` | list of record |  | What it is where other rows are something ([method Described.safe]). |
+| `.*.when[].where` | map of list |  | What they must be. |
+| `.*.when[].unless` | map of list |  | What they must not be. |
+| `.*.when[].default` | any |  | Its default then. |
+| `.*.when[].be` | any |  | What it is then, whatever was written. |
 
 ## grids
 
@@ -556,6 +576,14 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | `piles.full` | fraction |  | How much of what the piles could hold is there. |
 | `piles.over` | number |  | Left clear under the rim (meters). |
 | `piles.spare` | list of count |  | How many piles are kept for taking from where there are more than that, and where there are not. |
+| `put_back` | record |  | One put back. |
+| `put_back.pitch` | number |  | On a pile: from one to the next, its thicknesses... |
+| `put_back.turned` | number |  | ...and turned between these (radians). |
+| `put_back.over` | number |  | Among piles none is put back on: this much over where it waited, its thicknesses. |
+| `beside` | record |  | Where the small things kept with them lie, shares of the room inside. |
+| `beside.across` | fraction |  | This far either side of its middle. |
+| `beside.back` | pair |  | Between these, from its back. |
+| `beside.turned` | number |  | Turned at most this (radians). |
 
 ## substances
 
@@ -665,6 +693,229 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | `keys[].high` | pair |  | ...and between which shares of it it is that high; only halfway where this is not said. |
 | `keys[].lifts` | toggle |  | Its mover lifts it over what is under the way into this key. |
 | `keys[].slips` | toggle |  | Left out where it is already there. |
+
+## pipelines
+
+`data/pipelines`, authored; its schema is [src/note/pipeline.gd](../src/note/pipeline.gd)'s `SCHEMA`.
+
+| field | type | required | what it is |
+| --- | --- | --- | --- |
+| `label` | text | yes | What is made. |
+| `blurb` | text | yes | What its steps come to, in a sentence a person reads. |
+| `reads` | map of record |  | What its law is worked from. |
+| `reads.*.of` | key |  | The step whose file it is. |
+| `reads.*.every` | key |  | The step whose files they are, all that are made: which one -> its file. |
+| `reads.*.files` | key |  | The step whose files' paths they are, made or not: which one -> its path. |
+| `reads.*.all` | map of data |  | Several, each by its name. |
+| `reads.*.says` | text |  | The line of rules/ it is. |
+| `reads.*.rows` | data |  | The list something is read of each row of. |
+| `reads.*.parts` | list of data |  | Several, those that are something. |
+| `reads.*.row` | text |  | Where in its row, a path; none for the whole. |
+| `reads.*.by` | whole |  | Of the row this many further on. |
+| `reads.*.run` | whole |  | How many rows on end say the same there: from this one on (1), or up to it (-1). |
+| `reads.*.whole` | toggle |  | As a whole number, a text's too. |
+| `reads.*.it` | data |  | What is read of each row. |
+| `reads.*.told` | map of data |  | The line's slots, a read each, every one a name for those after it. |
+| `reads.*.terms` | list of data |  | More of them, each a formula (`name`, `formula`). |
+| `reads.*.where` | text |  | The formula it is there by. |
+| `reads.*.from` | data |  | The first row read, 1 up, a number or a read. |
+| `reads.*.most` | data |  | The last, a number or a read. |
+| `reads.*.text` | toggle |  | As a line of text, a whole number with no point. |
+| `reads.*.clip` | whole |  | Its first words, this many. |
+| `reads.*.word` | whole |  | Its word of this place, 1 up. |
+| `reads.*.lines` | text |  | This in place of each line break. |
+| `reads.*.trim` | text |  | Left off its end. |
+| `reads.*.capital` | toggle |  | Its first letter a capital. |
+| `reads.*.small` | toggle |  | All in small letters. |
+| `reads.*.sum` | toggle |  | A list, added up. |
+| `reads.*.decimals` | whole |  | A number, to this many places. |
+| `reads.*.join` | text |  | A list, or a map's keys, as one text, this between them. |
+| `reads.*.made` | key |  | The step it is 1 for, once made. |
+| `reads.*.file` | key |  | The step whose file's path it is. |
+| `reads.*.painting` | key |  | The step whose picture's path it is, before it is cut. |
+| `reads.*.digest` | key |  | The step whose file's digest it is. |
+| `reads.*.at` | data |  | Which one of a `:K` step, a read; its own `each`'s without. |
+| `reads.*.handed` | key |  | What whoever holds the episode hands, by name. |
+| `reads.*.name` | key |  | A name before it. |
+| `reads.*.in` | data |  | The episode the name is asked of, a read; this one's without. |
+| `reads.*.asks` | key |  | A gatherer. |
+| `reads.*.with` | list of data |  | What it is handed. |
+| `reads.*.field` | text |  | Where in it, a path. |
+| `reads.*.is` | data |  | 1 where it is this, or what this reads. |
+| `reads.*.else` | data |  | What stands where there is nothing. |
+| `terms` | list of record |  | More names, each a formula over those before it. |
+| `terms[].name` | key | yes | Its name. |
+| `terms[].formula` | text | yes | What it is. |
+| `context` | record |  | What every agent is told before its own, and after. |
+| `context.says` | text | yes | The line of rules/ it is. |
+| `context.told` | map of data |  | What fills its slots, a read each. |
+| `context.after` | list of record |  | What every agent is told after its own. |
+| `context.after[].says` | text | yes | The line of rules/ it is. |
+| `context.after[].told` | map of data |  | What fills its slots, a read each. |
+| `context.after[].where` | text |  | The formula it is told by. |
+| `context.after[].not` | text |  | The step that is not told it. |
+| `context.asked` | text |  | The line of rules/ a step asked again with a note is told it by. |
+| `context.of` | list of key |  | The steps it is worked from, which a draft taken up again is held to. |
+| `listed` | key |  | The step an episode is listed by once it is made; the first without. |
+| `files` | map of record |  | What is kept beside its steps, by name. |
+| `files.*.file` | text | yes | Its file. |
+| `files.*.of` | key |  | The step it is written with. |
+| `stands` | map of text |  | Rules a step was made under, by fingerprint, and the later ones it stands as if made under. |
+| `checks` | list of key |  | Names whose words say what is wrong with an episode. |
+| `steps` | map of record | yes | Its steps, in the order they are made. |
+| `steps.*.label` | text | yes | What it is called. |
+| `steps.*.file` | text |  | The file it is kept in, K which one. |
+| `steps.*.with_files` | map of text |  | What is kept with it, by name: its file. |
+| `steps.*.made_of` | list of key |  | The rows its record says it was made from, where that is more than it waits for. |
+| `steps.*.under` | data |  | A fingerprint of the rules it is made under: made again where they have changed. |
+| `steps.*.first` | record |  | What of it is kept as its agent made it while a hand's stands. |
+| `steps.*.first.file` | text | yes | Where. |
+| `steps.*.first.fields` | list of key | yes | Which of it. |
+| `steps.*.blurb` | text | yes | What it makes. |
+| `steps.*.shown` | text |  | What its row on the card is called, where that is not its label. |
+| `steps.*.by` | text |  | Who makes it, as its record names them; none where code makes it. |
+| `steps.*.local` | toggle |  | Made here with no agent. |
+| `steps.*.rules` | text |  | The rules/ file its maker is told by. |
+| `steps.*.ways` | list of data |  | How else it is made: a map of its fields laid over it, the first whose `where` (a formula) is above 0. |
+| `steps.*.resumes` | toggle |  | A draft of it goes on from where it stopped, with its `tools`. |
+| `steps.*.again` | toggle |  | Has a redo of its own. |
+| `steps.*.optional` | toggle |  | May stay missing once made. |
+| `steps.*.has` | text |  | A formula: there where it is above 0. |
+| `steps.*.each` | text |  | How many (a formula), or the name whose list says which. |
+| `steps.*.beside` | key |  | The row each of it is made right after. |
+| `steps.*.needs` | list of data |  | What it is made from. |
+| `steps.*.makes` | key |  | How it is made. |
+| `steps.*.tier` | key |  | How good a writer it asks for. |
+| `steps.*.who` | text |  | The line of rules/ its agent is told it is, where that is not the pipeline's `context`. |
+| `steps.*.line` | data |  | The line of its `rules` it is asked by, or the read that says which of any. |
+| `steps.*.told` | map of data |  | What fills its rules' slots, a read each. |
+| `steps.*.adds` | list of data |  | What it is told after its line, a read each. |
+| `steps.*.shows` | list of data |  | The pictures it looks at. |
+| `steps.*.tools` | data |  | The read that makes the tools it works with ([AgentToolset]). |
+| `steps.*.must` | toggle |  | Never made without them. |
+| `steps.*.lands` | data |  | The read that is kept of its reply (handed `reply`), or `{error}`: why it is refused. |
+| `steps.*.sees` | list of key |  | Steps it reads as they stand, and is no older for. |
+| `steps.*.knows` | toggle |  | Told the pipeline's `context` too, after `who` it is. |
+| `steps.*.retries` | whole |  | How many more times it is tried once it fails. |
+| `steps.*.remakes` | list of key |  | Steps made again from it at once by what stands in their place. |
+| `steps.*.edits` | map of data |  | What is asked of it as a person edits it, a read each. |
+| `steps.*.judges` | key |  | The painting it looks at, to be kept or sent back. |
+| `steps.*.rounds` | whole |  | How many times it may send it back. |
+| `steps.*.sends` | text |  | The file what was sent back of it is kept in, `K` which one; by its name where it says none. |
+| `steps.*.key` | data |  | The read of what it is painted from alone. |
+| `steps.*.then` | list of data |  | What is asked once it is made, a read each. |
+| `steps.*.came_to` | data |  | The read of what it came to, in a few words on its row. |
+| `steps.*.holds` | data |  | The read of what it holds, its row's tip. |
+| `steps.*.comes` | text |  | What its row says while an optional one is not made. |
+| `steps.*.changed` | choice: script, words, data, picture |  | How a person changes it: in the script's window, as words, as data, or with a picture of their own. |
+| `steps.*.rowed` | data |  | The read that is true where what it made is changed as rows. |
+| `steps.*.noted` | data |  | The read of what is wrong with it, said as it is changed. |
+| `steps.*.brings` | list of key |  | Steps made again with it: made from it and nothing else. |
+| `steps.*.follows` | list of key |  | Steps made again at once from a hand's change of it. |
+| `steps.*.worked_out` | list of key |  | Steps made again at once once its rows are changed. |
+| `steps.*.gathers` | toggle |  | Only put together from others, so nothing of it is lost made again. |
+| `steps.*.replays` | record |  | Its row's play: another step made again of it alone. |
+| `steps.*.replays.step` | key | yes | Which step. |
+| `steps.*.replays.file` | text | yes | The file it is there by. |
+| `steps.*.replays.says` | text | yes | The line of rules/ that says what it does. |
+| `steps.*.replays.told` | text | yes | What is said as it begins. |
+| `steps.*.pictured` | record |  | Where its picture stands among the episode's. |
+| `steps.*.pictured.group` | text | yes | Its group. |
+| `steps.*.pictured.named` | data |  | The read of its name; its row's without. |
+| `steps.*.with` | map of data |  | What its maker alone reads. |
+| `card` | record |  | How a card shows its episodes. |
+| `card.rules` | text | yes | The rules/ file whose jobs say what each row's redo does. |
+| `card.says` | data |  | The read of what is said of the brief (handed `brief_written`). |
+| `card.tip` | text |  | The line of rules/ that explains it. |
+| `card.read_from` | list of key |  | The steps whose files say which steps there are. |
+| `card.rows` | map of data |  | Rows beside its steps' own. |
+| `card.lists` | list of data |  | What is listed, in order: a step, or its `step`, `row`, `group`, `named` and `where`; or its `steps` once for `each`, with the group's `said`. |
+| `card.calls` | list of data |  | What one of many is called among others: the first `it` whose `where` holds, handed `called`. |
+| `card.pictures` | list of key |  | The rows whose pictures are the episode's own. |
+| `card.passages` | list of key |  | The rows that are its beats, in order. |
+| `card.live` | map of data |  | A step -> the names the playing show follows as it changes. |
+| `card.cameras` | key |  | The name of the cameras its set is seen through. |
+| `card.bed` | record |  | Where it is heard. |
+| `card.bed.step` | key | yes | The step that says. |
+| `card.bed.asks` | key | yes | The gatherer that makes the place of it. |
+| `card.paced` | record |  | The numbers it is paced by. |
+| `card.paced.step` | key | yes | The step that uses them. |
+| `card.paced.asks` | key | yes | The gatherer of their rows. |
+| `card.paced.keeps` | key | yes | The gatherer that makes one safe. |
+| `card.paced.head` | data | yes | What they are called. |
+| `card.set` | record |  | The set it is played on, as a person holds it. |
+| `card.set.step` | key | yes | The step that describes it. |
+| `card.set.called` | text | yes | What it is called, after "this episode's". |
+| `card.set.places` | key | yes | The named places things stand in on it. |
+| `card.set.palette` | data |  | The read of the colors what is in it may be tinted by. |
+| `card.set.keeps` | text |  | The formula by which an episode keeps its own things on it; always without. |
+| `card.set.listed` | text |  | The formula by which its file says what stands; always without. |
+| `card.set.paint` | key |  | The step that paints its top. |
+| `card.set.groups` | list of data |  | What `made` and `painted` stand under: each a `key`, `label` and `tip`. |
+| `card.set.made` | list of data |  | Things other steps model for it: a `key`, its `group`, the `steps`, the read of its `rows` (each `name`, `thing` and `materials`) and how it is made `again`. |
+| `card.set.painted` | list of data |  | Pictures painted for it: a `key`, its `group`, the `step`, the reads `named`, `tip` and `line` of one, and how it is made `again`. |
+| `card.given` | map of data |  | What is read of the brief for its agents (handed `brief_written`). |
+| `card.drawn_with` | map of data |  | What its set is drawn with beside its `document`. |
+
+## toolsets
+
+`data/toolsets`, authored; its schema is [src/note/draft_tools.gd](../src/note/draft_tools.gd)'s `SCHEMA`.
+
+| field | type | required | what it is |
+| --- | --- | --- | --- |
+| `label` | text | yes | What it is called. |
+| `blurb` | text | yes | What is worked on with it. |
+| `rules` | key | yes | The file of rules/ its words are in. |
+| `looks` | count |  | The most pictures a run may take. |
+| `closes` | toggle |  | Handing in closes it. |
+| `draft` | data |  | What the draft begins as. |
+| `named` | map of data |  | The draft's lists, each with the field its rows are told apart by. |
+| `held` | data |  | The names nothing puts or takes, in small letters. |
+| `stage` | key |  | What it was opened with that is let go of as it closes. |
+| `made` | data |  | The read that works the draft out. |
+| `away` | text |  | Worked out on a worker, said so. |
+| `opens` | toggle |  | The draft is worked out before its first tool, not only once it is changed. |
+| `guards` | list of data |  | What turns any tool away. |
+| `keeps` | data |  | The read done after every change to the draft. |
+| `doing` | data |  | The line its run is shown by as a tool begins. |
+| `comes_to` | data |  | What it has come to so far, after that line. |
+| `resumes` | data |  | More words for whoever goes on with its draft. |
+| `reads` | map of data |  | Names for what several of its rows read. |
+| `words` | map of data |  | What its words are filled with, a read each. |
+| `refuses` | list of key |  | The replies a `settles` may turn a change away with. |
+| `tools` | map of record | yes | Each tool by its name. |
+| `tools.*.args` | data |  | Its arguments' types. |
+| `tools.*.required` | list of key |  | Those it must be given. |
+| `tools.*.writes` | choice: nothing, draft, job, note, episode | yes | What it changes. |
+| `tools.*.when` | text |  | Offered where this is above 0. |
+| `tools.*.tool` | key |  | The name the agent sees, where two rows offer one. |
+| `tools.*.at` | list of data |  | Where in the draft it works. |
+| `tools.*.begins` | data |  | What is there before anything is. |
+| `tools.*.guards` | list of data |  | What turns it away before anything is changed. |
+| `tools.*.takes` | record |  | Rows taken out. |
+| `tools.*.takes.from` | key | yes | The argument that names them. |
+| `tools.*.takes.lists` | list of text | yes | The lists they may be in. |
+| `tools.*.takes.keys` | list of text |  | What else of the draft they may name, by its path. |
+| `tools.*.puts` | record |  | What is put in. |
+| `tools.*.puts.fields` | list of key |  | Arguments kept as given. |
+| `tools.*.puts.merges` | list of key |  | Arguments laid over the map there. |
+| `tools.*.puts.lists` | list of key |  | Arguments whose rows are put by name. |
+| `tools.*.settles` | data |  | The read the draft is made by then. |
+| `tools.*.checks` | list of data |  | What turns it away. |
+| `tools.*.finds` | data |  | A read waited for, `found` for what comes after. |
+| `tools.*.fails` | key |  | The reply where that is an error. |
+| `tools.*.holds` | list of data |  | What turns it away by what was found. |
+| `tools.*.lands` | data |  | What of it is laid over the draft. |
+| `tools.*.looks` | data |  | The read that takes its picture. |
+| `tools.*.marks` | data |  | What is looked at, remembered until it is put again. |
+| `tools.*.replies` | map of key |  | Its own for `looked` and `unshown`. |
+| `tools.*.leaves` | data |  | What its mark remembers. |
+| `tools.*.shows` | toggle |  | What it changes has to be looked at again. |
+| `tools.*.sight` | text |  | Its picture is taken where this is above 0, its answer standing without. |
+| `tools.*.free` | toggle |  | Its picture is not counted, and comes with its answer. |
+| `tools.*.hands` | data |  | The read of what is handed in. |
+| `tools.*.told` | data |  | The slots of what it says once it has looked or handed in. |
+| `tools.*.answers` | data |  | What it says. |
 
 ## plays
 
@@ -819,6 +1070,15 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | `round_least` | number | yes | The least an ornament's corners are rounded. |
 | `bare` | list of key |  | The frame styles with no border: the picture is the whole card. |
 | `written` | list of key |  | The frame styles whose writing is the face. |
+| `styles` | map of told |  | The frame styles beside the trims round a window ([Trim]), as whoever picks one is told them. |
+| `rulings` | map of told |  | What a written one's stock is ruled with. |
+| `corners` | map of record | yes | How its corners may be cut. |
+| `corners.*.r` | number | yes | The radius (meters). |
+| `corners.*.about` | told | yes | As whoever picks it is told it. |
+| `sizes` | map of record | yes | The sizes it comes in. |
+| `sizes.*.size` | list of number | yes | Across and tall as it is read (meters): one wider than tall is printed and held sideways. |
+| `sizes.*.about` | told | yes | As whoever picks it is told it. |
+| `cut` | list of key | yes | The size and the corners of a look that names none. |
 | `stock` | color | yes | The stock of a look that names none. |
 | `ink` | color | yes | ...its ink. |
 | `accent` | color | yes | ...its second color. |
@@ -1067,9 +1327,96 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | `secs` | map of seconds |  | What is done with one -> how long it takes, where that is not its way's own length. |
 | `beside` | map of pair |  | One `drawn`, `flown` or `shown` -> between which of its seconds what goes beside it comes in. |
 | `put_away` | seconds |  | ...and it is gone this long into laying it down. |
+| `size` | pair |  | How wide and long one is, for the places they are laid in (meters). |
+| `thick` | number |  | How thick one is (meters). |
+| `prints` | key |  | How one is printed (data/prints/). |
+| `lays` | key |  | How they are laid out (data/lays/). |
+| `listed` | record |  | Those a show's brief lists ([Listed]). |
+| `listed.region` | key |  | The part of the brief they are listed in ([constant ScriptMarks.REGIONS]). |
+| `listed.told` | text |  | What is told of the list in its place, `%d` how many. |
+| `draw` | record |  | The order a show's number puts those listed in. |
+| `draw.turns` | map of record |  | Which way up one may come, by the name a staging picks it by. |
+| `draw.turns.*.comes` | toggle | yes | Some come up upside down. |
+| `draw.turns.*.read` | toggle | yes | ...and are read and lie so: otherwise the hand rights them. |
+| `draw.turns.*.about` | told | yes | As whoever picks it is told it. |
+| `draw.salt` | text |  | What it is drawn by, with the show's number. |
+| `draw.upside` | fraction |  | How many come out upside down, where any may. |
+| `draw.most` | count |  | The most a plan takes: one that says more is cut to it. |
+| `draw.chosen` | pair |  | Between how many a plan that chooses the collection puts in it. |
+| `draw.jumps` | fraction |  | How often the first flies out on its own, where the plan lets one. |
+| `draw.jump_salt` | text |  | What says whether it does, with the show's number. |
+| `draw.run` | count |  | The fewest swept out together: fewer come one at a time. |
+| `draw.remarks` | record |  | Those whose picture is spoken of. |
+| `draw.remarks.salt` | text | yes | What picks them, with the show's number. |
+| `draw.remarks.share` | pair |  | How many of them, between these parts of all there are. |
+| `draw.remarks.from` | whole |  | The first that may be picked, 0 up. |
+| `draw.remarks.least` | whole |  | How many at the least, where there are so many. |
+| `draw.remarks.most` | number |  | The part of them never passed. |
+| `draw.links` | record |  | Those spoken of with the ones before. |
+| `draw.links.salt` | text | yes | What picks them, with the show's number. |
+| `draw.links.share` | pair |  | How many of them, between these parts of all there are. |
+| `draw.links.from` | whole |  | The first that may be picked, 0 up. |
+| `draw.links.least` | whole |  | How many at the least, where there are so many. |
+| `draw.links.most` | number |  | The part of them never passed. |
+| `mixes` | record |  | How the pile is mixed before the first is taken ([GroupLaws.Chain]). |
+| `mixes.salt` | text |  | What its numbers are drawn by, with the group's own. |
+| `mixes.kinds` | map |  | The laws it is mixed by (data/laws/): none, and the group lies still. |
+| `mixes.first` | seconds |  | When the first begins. |
+| `mixes.rest` | record |  | After a run: mostly a few seconds, now and then long. |
+| `mixes.rest.log` | pair |  | Its logarithm's middle and spread. |
+| `mixes.rest.within` | pair |  | Never outside these (seconds). |
+| `mixes.rest.lingers` | fraction |  | How often it is long instead... |
+| `mixes.rest.linger` | seconds |  | ...this, at least. |
+| `mixes.turned` | record |  | Some lie the other way round. |
+| `mixes.turned.salt` | text |  | What that is drawn by. |
+| `mixes.turned.share` | fraction |  | How many. |
+| `mixes.spread` | record |  | One that lays them all out. |
+| `mixes.spread.half` | pair |  | Half its width and depth (meters)... |
+| `mixes.spread.roomy` | number |  | ...for this many; more lie wider, about as thick. |
+| `mixes.spread.wide` | pair |  | The least and most its half width comes to... |
+| `mixes.spread.deep` | pair |  | ...and its half depth. |
+| `mixes.spread.clear` | meters |  | Kept between a member and what stands there. |
+| `mixes.spread.least` | seconds |  | With less room than this, it is not done at all. |
+| `mixes.spread.over` | seconds |  | It is done this long before the room ends... |
+| `mixes.spread.spare` | seconds |  | ...and this long before it is reckoned to. |
+| `kept_in` | record |  | The hollow thing they are kept in, where they come out of one. |
+| `kept_in.stock` | key |  | How they lie in it (data/stocks/); none, and they are kept in nothing. |
+| `kept_in.thing` | key |  | The thing of the set they are in, by its name - what one is laid in that goes back there. |
+| `kept_in.lidded_as` | text |  | The style of one ([method staged]) that has a lid. |
+| `kept_in.open` | vec3 |  | How wide, tall and deep an open one stands at most (meters): one made bigger is stood smaller. |
+| `kept_in.lidded` | vec3 |  | ...and one under a lid. |
+| `kept_in.spare` | meters |  | How much wider than what it holds an open one's room is at least: its walls and a finger. |
+| `kept_in.beside` | pair |  | How far out and toward the viewer of where the pile would be an open one stands (meters). |
+| `kept_in.lidded_at` | vec3 |  | Where a lidded one stays once it is brought in. |
+| `kept_in.salts` | record |  | What each of its numbers is drawn by, with the show's. |
+| `kept_in.salts.filed` | text |  |  |
+| `kept_in.salts.objects` | text |  |  |
+| `kept_in.salts.back` | text |  |  |
+| `shines` | record |  | How what is printed on them catches the light ([FoilPrint]). |
+| `shines.unseen` | count |  | How many are printed for those nobody drew, where the show says none of them. |
+| `shines.written` | count |  | ...and the most, where it says them. |
+| `shines.salt` | text |  | What picks which, with the show's number and the printing. |
+| `shines.back` | fraction |  | A back's foil, of a front's. |
+| `shines.read` | fraction |  | ...and one's that is read. |
+| `shines.lift` | fraction |  | How much light of its own a back has. |
+| `shines.read_lift` | fraction |  | ...and one's that is read, so it can be in what shades it. |
+| `shines.breath` | seconds |  | How long a breath of the foil is, held up. |
+| `shines.back_breath` | seconds |  | ...and lying. |
+| `shines.glint` | pair |  | A glint crosses one held up this often, and takes this long (seconds). |
+| `page` | record |  | What goes beside one held up. |
+| `page.hold` | key |  | How it is held (data/holds/); none, and nothing goes there. |
+| `page.tall` | meters |  | How tall it is (meters). |
+| `page.from` | meters |  | It comes in from this far aside (meters). |
+| `moments` | map of record |  | What happens to them -> the name a burst marks it by ([NamedPlaces]): `mixed` the mixing begins, `flown` one flies, `up` one faces the eye, `twirled`, `down` one lands, `ends` the last is down. |
+| `moments.*.named` | key | yes | The moment's name. |
+| `moments.*.secs` | seconds |  | How long it lasts, where what happens does not say. |
 | `flown` | record |  | Out of the pile on its own: when each part of it is done (seconds). |
+| `flown.law` | key |  | The law the pile is mixed by as it springs (data/laws/); none, and it springs off the top. |
+| `flown.salt` | text |  | What that is drawn by, with the show's number. |
 | `flown.mixed` | seconds |  | The pile is done being mixed. |
 | `flown.eased` | seconds |  | It rides there, from the top of the pile. |
+| `flown.lands` | pair |  | How far from where the pile is mixed it lands: away from the pile's side, and toward the viewer (meters). |
+| `flown.clear` | pair |  | How wide and deep a stretch is kept clear there (meters). |
 | `flown.fly` | pair |  | It springs, and lands. |
 | `flown.high` | number |  | How high it flies (meters). |
 | `flown.round` | number |  | How many half turns it goes round in the air... |
@@ -1080,8 +1427,25 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | `pile` | record |  | The pile they are taken off. |
 | `pile.secs` | seconds |  | How long it is pushed to its side for, once squared. |
 | `pile.high` | number |  | How far off what it stands on it is meanwhile (meters). |
+| `pile.thick` | number |  | How thick each lies in it (meters). |
+| `pile.many` | count |  | How many it holds where a show does not say. |
+| `pile.crowd` | meters |  | One laid nearer it than this crowds it (meters, edge to edge)... |
+| `pile.asides` | fraction |  | ...and it is then put aside this often. |
+| `pile.salt` | text |  | ...as this draws it, with the show's number. |
+| `pile.off` | meters |  | How far off true each lies in it at most (meters)... |
+| `pile.turned` | number |  | ...and how far turned (degrees). |
+| `pile.clear` | pair |  | How wide and deep a stretch is kept clear round where it stands (meters)... |
+| `pile.mixed_over` | pair |  | ...and round where it is mixed. |
 | `pile.aside` | seconds |  | How long it is slid on out of the way for, done as the one it would crowd is taken. |
 | `pile.aside_high` | number |  | ...and how far off it is then (meters). |
+| `laid` | record |  | How the hand lays each in its place. |
+| `laid.salt` | text |  | What that is drawn by, with the show's number. |
+| `laid.off` | meters |  | How far off it at most (meters)... |
+| `laid.turned` | number |  | ...and how far turned (degrees). |
+| `files` | record |  | What their pictures are called, beside the show. |
+| `files.front` | text |  | Each drawn one's, by its number. |
+| `files.back` | text |  | Their back. |
+| `files.printing` | text |  | ...and a printing's of its own, by its name. |
 | `twirl_room` | seconds |  | One twirled on purpose is one held at least this long, or else the longest held. |
 
 ## holds
@@ -1237,6 +1601,7 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | `sources.*.opens` | key | yes | The move that opens it. |
 | `sources.*.pushes` | toggle |  | Moved aside before the first thing is taken from it. |
 | `sources.*.shuffles` | toggle |  | Its things are mixed first. |
+| `sources.*.kept` | toggle |  | They are kept in something hollow and come out of it. |
 | `sources.*.jumpers` | toggle |  | A thing may leave it by itself. |
 | `sources.*.beats` | toggle |  | Nothing is taken from it: each beat's move begins a chapter of its own. |
 | `moves` | map of record | yes | The moves, by what a mark calls them. |
@@ -1278,6 +1643,9 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | `air.*.motes` | box |  | Where motes fly in it, where that is not the whole of it. |
 | `air.*.about` | told | yes | What it is. |
 | `moments` | map of told |  | The moments a burst can mark, by name: what each is. |
+| `seats` | map of record |  | How it is sat at, by name: `seat`, and `over` laid on it where it is seen from above. |
+| `seats.*.draws` | key | yes | The file of `data/draws/` that draws it, under the seat's name. |
+| `seats.*.salt` | text | yes | What its generator is salted with. |
 
 ## pads
 
@@ -1370,6 +1738,7 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | `blurb` | text | yes | What its scenes are, in a sentence. |
 | `file` | text | yes | The file it is kept in, in the note's folder. |
 | `block` | key | yes | The reading document's block it is carried in. |
+| `rules` | key |  | The file of rules/ whose words tell an agent of it; none for one no agent works. |
 | `spread` | ref of spreads |  | The spread its pieces stand on: none stands on the words printed there. None: as far as `stands` says. |
 | `words_gap` | number |  | How far off those words a foot stays. |
 | `most` | whole |  | The most cut-outs one scene stands. |
@@ -1726,6 +2095,35 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | `figure.beam` | vec2 |  | A step this long glows fully; a longer one dimmer, down to the second. |
 | `figure.depth` | number |  | How much brighter its near side is than its far. |
 | `figure.trails` | count |  | How many figures before it still glow. |
+
+## bodies
+
+`data/bodies`, authored; its schema is [src/stage/cast.gd](../src/stage/cast.gd)'s `SCHEMA`.
+
+| field | type | required | what it is |
+| --- | --- | --- | --- |
+| `ball` (form `ball`) | record | yes | The ball's own color and shine. |
+| `turn` (form `ball`) | record | yes | How it turns: no further than `across` and `up` (radians), no faster than `fastest` (radians a second), at the spring's `pace`, its damping `tight` most times and now and then as `loose`; left to itself it faces the front `home` of the time, else a way up to `reach` off it, and `rests` there (seconds; `first`, its first rest). |
+| `light` (form `ball`) | record | yes | The light on it, 0 to 1: about `mid`, swaying by `sways` at `rate`, up with the music by `hears`, never under `least`, followed at `pace`. |
+| `disc` (form `ball`) | record | yes | The disc: its `size` and how far forward it sits (`at`), shares of the ball's radius; `rings` of color from the rim in to `inner`, each end's `bright` and share of `sat` (`rich`), the hue `shift`ing inward; `rim`, the dark round it. |
+| `disc.rings` | count | yes |  |
+| `strands` (form `ball`) | record | yes | Lines from near its middle (`from`) out (`to`), evenly round but for what each `strays`, each `shade` lighter or darker than `bright`, bowed by `bends`. |
+| `pits` (form `ball`) | record | yes | Small dark spots `at` that far out, each as opaque as `dark`. |
+| `ridge` (form `ball`) | record | yes | One bright ring `at` that far out; `shows`, its opacity. |
+| `veins` (form `ball`) | record | yes | Faint lines over the ball, `from` outside the disc. |
+| `hole` (form `ball`) | record | yes | The hole at its middle, as a share of the disc: how open it is facing a `near` point and a `far` one, how much wider in the dark (`dim`), between `least` and `most`, at `pace`; drawn no smaller or larger than `drawn`. |
+| `shutters` (form `ball`) | record | yes | What closes over it: in `secs` seconds down and up again, shut from the share `closing` to the share `shut`; `upper` and `lower`, how much of the ball each covers (0 for none). |
+| `glint` (form `ball`) | record | yes | The light's reflection: its `size` by the disc's, and how `bright` it is and how it `swells`, each at rest and how much more in full light. |
+| `tie` (form `ball`) | record | yes | The colors of what joins it to another as one divides into two, and of what is left when that tears. |
+| `points` (form `solid`) | list of vec3 | yes | Its corners about its middle: right, down, toward the viewer. |
+| `strays` (form `solid`) | value | yes | How far each one's hue is from the hue it is given, in turns. |
+| `spin` (form `solid`) | record | yes | How fast it turns about each axis (radians a second): `least` of that at rest, and `roused` more at full energy. |
+| `edges` (form `solid`) | record | yes | How bright an edge is at `rest`, more by the `breath` of the pulse, and more again where a branch's end is as `near` as that (`lit`); `rich`, its saturation, and `glow`, the light round it. |
+| `branches` (form `solid`) | record | yes | The branches: how far they `reach`, how many at rest (`fewest`) and how many `more` at full energy; the share aimed at a corner (`to_points`, off it by up to `about`); the `shortest`, a share of the reach; each one's `life` in seconds, `wave` and `width`; its opacity (`shows`), and how fast it `grows`, `comes` and `goes`. |
+| `pulse` (form `solid`) | list of record | yes | The waves its light breathes by, each its `rate`, its `phase` and its `share`. |
+| `roused` (form `solid`) | record | yes | How strong the pulse is at `rest`, and how much `more` at full energy. |
+| `core` (form `solid`) | record | yes | The light at its middle: its `size`, how much that `sways`, and how much the `breath` of the pulse adds. |
+| `pull` (form `solid`) | record | yes | The branches' pull on the middle: above the energy `from`, growing by its `power` up to `push`, held by `drag`, brought `home`, never further than `most`. |
 
 ## waterfalls
 

@@ -258,6 +258,17 @@ def script_at(path: Path) -> Script:
     return _SCRIPTS[path]
 
 
+def row_class(s: Script, said: str) -> Class:
+    """What a registry row of [s] names: one of its inner classes, or a whole script by its `res://` path."""
+    if not said.startswith("res://"):
+        return s.classes.get(said, Class("", 0, ""))
+    path = ROOT / said[len("res://"):]
+    if not path.exists():
+        return Class("", 0, "")
+    whole = script_at(path)
+    return Class("\n".join(whole.doc), 1, whole.text)
+
+
 def folder_scripts(folder: str) -> List[Script]:
     return [script_at(p) for p in sorted((SCRIPTS / folder).glob("*.gd"))]
 
@@ -361,10 +372,8 @@ def part_rows(key: str) -> Dict[str, dict]:
 
 
 def format_definitions() -> Dict[str, dict]:
-    """The formats as data (`data/formats/KEY.json`, read by `Format.REGISTRY`), by key in their `order` - each with the code a
-    format not yet made of parts still has laid in (`Format.SCRIPTED`: its `script` and `card`) and its set's parts before its own
-    (`set`, data/sets/), as `Format.REGISTRY` lays them."""
-    scripted = const((SCRIPTS / "format" / "format.gd").read_text(), "SCRIPTED", {})
+    """The formats as data (`data/formats/KEY.json`, read by `Format.REGISTRY`), by key in their `order` - each with its
+    set's parts before its own (`set`, data/sets/), as `Format.REGISTRY` lays them."""
     found = []
     for path in sorted((ROOT / "data" / "formats").glob("*.json")):
         try:
@@ -376,19 +385,15 @@ def format_definitions() -> Dict[str, dict]:
             warn(f"{path.relative_to(ROOT)} is no format's definition (a label and a blurb at least)")
             continue
         if "res://" in path.read_text():
-            warn(f"{path.relative_to(ROOT)} names a path: a definition names its parts and code by key (FormatPart.PARTS, "
-                 "Format.SCRIPTED), never by where a file is")
+            warn(f"{path.relative_to(ROOT)} names a path: a definition names its parts by key "
+                 "(FormatPart.PARTS), never by where a file is")
         if isinstance(d.get("set"), str):
             place = ROOT / "data" / "sets" / f"{d['set']}.json"
             if place.exists():
                 d["parts"] = list(json.loads(place.read_text()).get("parts", [])) + list(d.get("parts", []))
             else:
                 warn(f"{path.relative_to(ROOT)} is shown in the set '{d['set']}', which data/sets/ has no file for")
-        d.update(scripted.get(path.stem, {}))
         found.append((float(d.get("order", 1000)), path.stem, d))
-    for k in scripted:
-        if not (ROOT / "data" / "formats" / f"{k}.json").exists():
-            warn(f"src/format/format.gd: Format.SCRIPTED names '{k}', which no definition in data/formats/ is")
     return {k: d for _, k, d in sorted(found, key=lambda e: (e[0], e[1]))}
 
 

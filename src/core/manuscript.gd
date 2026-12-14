@@ -34,7 +34,7 @@ const HESITATION := "<!--\\s*hesitation\\s*(?::\\s*([0-9]*\\.?[0-9]+)\\s*(?:s|se
 ## A pop-up is the same marker with `popup`: a picture painted on a flat ground and cut out of it, which a pop-up
 ## book stands up off its spread ([SpreadLayersPart]) and any other page prints as a picture.
 ## A spread is the same marker with `spread`: a brief for a pop-up book's spread - what it shows, never painted itself - which
-## its paper engineer makes in layers of its own ([PopupEngineer]); any other page prints it as a picture.
+## its paper engineer makes in layers of its own; any other page prints it as a picture.
 ## Group 1 is which kind, 2 the pin, 3 the description.
 const IMAGE := "<!--\\s*(image|sketch|popup|spread)\\s*(?:\\(\\s*(full|inline|left|right|screen|cover|floor|[0-9]*\\.?[0-9]+\\s*(?:s|secs?|seconds)?)\\s*\\))?\\s*:\\s*([\\s\\S]*?)\\s*-->"
 ## Where the read part of a note ends: a line of its own, and what follows it (a paper's references, a book's

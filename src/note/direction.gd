@@ -7,10 +7,10 @@ class_name Direction
 ##
 ## A component of its own, on any note: the Direction card ([DirectionCard]) keeps it in the note's `ghost: direction:`
 ## block, and whatever runs agents for the note reads it from there through this, never naming the card (a table's
-## Episode card hands it to its producer, [method TableProducer.with_direction]).
+## Episode card hands it to its producer, [method ShowProducer.with_direction]).
 ##
 ## An episode keeps the direction it was made from: its producer writes it into the episode as the first step when the
-## plan is first made ([method TableProducer._take_direction]), and every agent behind that episode reads the episode's
+## plan is first made ([method ShowProducer._opening]), and every agent behind that episode reads the episode's
 ## copy. The card can be written for the next episode without a made one changing under it; taking the card's words up
 ## again into a made one (its row's ⟳) is a choice, after which what was made from it goes stale.
 
@@ -50,3 +50,13 @@ static func problem(text: String) -> String:
 		return ""
 	return "The Direction card's words are %d characters, and an agent takes at most %d: shorten them by %d, and Generate runs." \
 		% [n, MOST, n - MOST]
+
+
+## What an episode takes up of the note's direction [param text] as a person presses: its words, as its file's line, where it is neither [param planned] nor
+## has a direction yet - a made one keeps its own - null for nothing, and `{"error": why}` while it is too long for an agent ([method problem]).
+static func taken(text: Variant, planned: bool, has_one: bool) -> Variant:
+	var said := String(text).strip_edges() if text is String else ""
+	var over := problem(said)
+	if not over.is_empty():
+		return {"error": over}
+	return null if said.is_empty() or planned or has_one else said + "\n"

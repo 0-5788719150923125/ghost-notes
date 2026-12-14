@@ -17,7 +17,6 @@ class_name NoteUpload
 ## ([method ReadingPublish.note_is_episode]); a show's card does all of this for its episodes itself.
 
 const YouTube := preload("res://src/export/youtube.gd")
-const TagField := preload("res://src/ui/tag_field.gd")
 
 ## How long an export waits for the steps an upload takes, in seconds (a painted thumbnail is a brief, then a
 ## painting).
@@ -29,8 +28,7 @@ static var root := ROOT
 var reading: ReadingPanel
 var youtube: YouTubeCard
 var _feed: Feed
-var _tags_field: TagField
-var _tags_count: Label            # how many tags go up, and how much of YouTube's room they take ([method YouTube.count_of])
+var _tags: TagsRow
 var _steps: EpisodeSteps          # what the YouTube card makes from the note, as the Pipeline card lists it
 var _words := ""
 var _words_of := []               # what they were taken from: the words' hash and the walk
@@ -82,18 +80,12 @@ func _init(panel: ReadingPanel, card: YouTubeCard) -> void:
 	_feed = Feed.new(self)
 	add_theme_constant_override("separation", 8)
 	youtube.describe()
-	_tags_field = TagField.new()
-	_tags_field.tooltip_text = ("The note's tags - its `tags:` line - the one list its videos go up with. With "
+	_tags = TagsRow.new("The note's tags - its `tags:` line - the one list its videos go up with. With "
 		+ "\"Write the note's tags\" ticked above, the writer replaces it with tags written from the note's "
 		+ "words. × removes one; type in the box and a comma (or Enter) makes it a tag. YouTube takes 500 "
-		+ "characters of tags in all; a dimmed tag is past that.")
-	_tags_field.changed.connect(_save_tags)
-	add_child(_tags_field)
-	_tags_count = Label.new()
-	_tags_count.add_theme_font_size_override("font_size", 11)
-	_tags_count.modulate = Color(1, 1, 1, 0.6)
-	_tags_count.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	add_child(_tags_count)
+		+ "characters of tags in all; a dimmed tag is past that.", "No tags yet.", write_tags)
+	_tags.refused.connect(func(_err: String) -> void: reading.status("The tags could not be saved into the note."))
+	add_child(_tags)
 	_steps = youtube.pipeline()
 	# the chips follow the note's `tags:` line as it changes: in its file ([FileWatch]), or in its words where it has none
 	FileWatch.watch(reading.note_path, self, func(_p: String) -> void: refresh())
@@ -215,25 +207,4 @@ func settled() -> void:
 
 ## The chips follow the note's line, unless they are being typed in.
 func refresh() -> void:
-	if _tags_field.typing():
-		return
-	var tags := note_tags()
-	if _tags_field.get_tags() != tags:
-		_tags_field.set_tags(tags)
-	_mark(tags)
-
-
-## The chips past YouTube's room dimmed, and the count under them.
-func _mark(tags: PackedStringArray) -> void:
-	_tags_field.mark(YouTube.left_out(tags))
-	var said := YouTube.count_of(tags) if not tags.is_empty() else "No tags yet."
-	if _tags_count.text != said:
-		_tags_count.text = said
-
-
-## A chip added or removed: the note's `tags:` line, written at once.
-func _save_tags() -> void:
-	var doc := reading.doc_source()
-	if doc == null or not doc.set_field("tags", ", ".join(_tags_field.get_tags())):
-		reading.status("The tags could not be saved into the note.")
-	_mark(_tags_field.get_tags())
+	_tags.show_tags(note_tags())

@@ -9,8 +9,8 @@ class_name HandsetPart
 ## handset is ([method phone_at]), what its screens show ([method _screens]: who is on it and for how long, a thread as it is
 ## typed) and when a reply is sent ([method sent_at]).
 ##
-## Test: tests/world/handset_unit.gd (a radio's handset), tests/legacy/bespoke/dispatch_check.gd and
-## tests/legacy/bespoke/dispatch_audit_check.gd (a desk's phones).
+## Test: tests/world/handset_unit.gd (a radio's handset), tests/world/dispatch_check.gd and
+## tests/world/dispatch_audit_check.gd (a desk's phones).
 
 const FIELDS := {
 	"rattle": {"label": "Rattle", "type": "meters", "default": 0.0025,

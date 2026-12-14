@@ -1,4 +1,4 @@
-{{! WHAT EVERY AGENT BEHIND AN EPISODE SHARES: which show, and its brief (TablePrompts.show_context fills
+{{! WHAT EVERY AGENT BEHIND AN EPISODE SHARES: which show, and its brief (the pipeline's `context` fills
 it in; src/core/rules.gd says how a rules file reads). Its working words fit every show: a HOST, an
 EPISODE and its BEATS. Cards are one thing a show may use, as a mortar or a mask is, so their words
 (spread, positions, booklet) are given only for a show that has them.
@@ -29,7 +29,7 @@ THE SHOW'S BRIEF, from its creator. It governs everything you write:
 
 {{! THE AUTHOR'S DIRECTION (the Direction card; the user, 2026-11-11: "a high-priority instruction add-on ...
 beyond the initial markdown prompt, and with higher priority"): where the next episode goes, kept in the episode as its first step
-and given to every agent behind it after the brief (TableProducer.with_direction). It decides what this episode is about and does;
+and given to every agent behind it after the brief (ShowProducer.with_direction). It decides what this episode is about and does;
 the brief's voice and standing rules hold unless it changes them in so many words, and the dice only flavor what it leaves open.
 
 The code gives: {{direction}}. }}
@@ -46,7 +46,7 @@ happens in it - disagree, follow the direction. Keep the brief's voice and its s
 direction changes them in so many words. Any numbers or chances you are given to vary the episode only flavor
 what the direction leaves open.
 
-{{! The episode's references (TableProducer.with_direction, References.text_of): who and what it is made with, as the author keeps
+{{! The episode's references (ShowProducer.with_direction, References.text_of): who and what it is made with, as the author keeps
 them; told to every agent behind the episode after the direction. }}
 # references
 
@@ -63,12 +63,12 @@ what this role made for one step and asks for it again, saying what to change - 
 so NO CHEATING holds: a passage's writer asked again is still shown only what came before its beat.
 
 The code gives: {{note}}.
-A passage handed back is told why: what the format found wrong with its marks (TableProducer, a format's `reader_check`) }}
+A passage handed back is told why: what the format found wrong with its marks (PassageText.landed, a format's `reader_check`) }}
 # sent_back
 
 YOUR LAST TRY AT THIS WAS HANDED BACK: {{why}} Write it again, keeping what was right and putting that right.
 
-{{! What the episode's script writer is told is wrong with a passage's marks after a change (TableProducer.script_faults): {{marks}}
+{{! What the episode's script writer is told is wrong with a passage's marks after a change (MarkedScript.faults_in): {{marks}}
 the comments nothing plays; {{mark}} the table mark the passage follows, {{faults}} what is wrong in it. }}
 # no_mark
 
@@ -88,7 +88,7 @@ THE AUTHOR HAS SEEN WHAT WAS MADE FOR THIS BEFORE AND ASKS FOR IT AGAIN, with th
 
 Make it again with the note in mind. What the note does not touch, make as your instructions ask.
 
-{{! When each piece of the plan's work is done, as a role is told the plan's work beat by beat (TablePrompts.work_lines): a card's
+{{! When each piece of the plan's work is done, as a role is told the plan's work beat by beat (`work_listed` of data/pipelines/table.json): a card's
 after it is shown, a beat's while it is said. The code gives {{beat}} (its number) and {{name}} (a beat's own name, "" for none). }}
 # work_when_intro
 
@@ -106,9 +106,35 @@ during beat {{beat}}{{#name}}, "{{name}}"{{/name}}
 
 during the close
 
-{{! What a table mark in a game's script says after its bar (TableProducer.readable_script), read in the script window and by its
+{{! A thing the show always has, as a role is told the plan: {{name}}, where its brief stands it ({{at}}), or by its name alone
+where the set dresser places it }}
+# fixed_at
+
+"{{name}}" at {{at}}
+
+# fixed_loose
+
+"{{name}}"
+
+{{! What a table mark in a game's script says after its bar (PlayedKind.readable), read in the script window and by its
 Refine: a throw ({{who}} threw {{notation}} for {{why}}, what came of it the {{words}}), a figure moved ({{figure}} to {{to}}) or
 set down ({{at}}), whose turn it is ({{who}}), and the view back to the table. }}
+# mark_said_picture
+
+{{name}}: {{looks}}
+
+# mark_said_fall
+
+{{figure}} fall
+
+# mark_said_rise
+
+{{figure}} rise
+
+# mark_said_remove
+
+{{figure}} remove
+
 # mark_said_roll
 
 {{who}} throws {{notation}} for {{why}}: {{words}}

@@ -13,7 +13,7 @@ class_name Swept
 ##
 ## On the scope the middle is nought, its edge 1, north up.
 ##
-## Test: tests/world/swept_unit.gd (a boat's sonar), tests/legacy/bespoke/dispatch_check.gd (a desk's radar).
+## Test: tests/world/swept_unit.gd (a boat's sonar), tests/world/dispatch_check.gd (a desk's radar).
 
 ## Seconds a contact newly found is the brighter for it.
 const FRESH := 1.2

@@ -11,7 +11,7 @@ class_name WrittenActsPart
 ## A format that sets its own table lands it from here too (`table`, [method own_table]): each thing in a role, the make chosen
 ## for it or the role's own.
 ##
-## Test: tests/legacy/bespoke/episode_desk_check.gd.
+## Test: tests/world/episode_desk_check.gd.
 
 const FIELDS := {
 	"table": {"label": "Table", "type": "map",
@@ -39,7 +39,7 @@ var _hand := 1
 var _laid := ""                        # the document last laid out ("" for none yet)
 ## Who says each spoken word ([method WrittenActs.word_ends]), empty where they could not be counted as the reading's.
 var _voices := PackedStringArray()
-var _files_dir := ""
+var _files := FolderRead.new()
 var _files_changed := 0                # how many times the show's acts or ink changed on the disk while it plays
 
 
@@ -102,7 +102,7 @@ func _lay(d: Dictionary) -> void:
 	var dir := String(pay.get("dir", ""))
 	# ...and the files the acts and their ink are read from, as they stand: blocked or laid out again, the page is too
 	var key := "%s|%d|%d|%d|%s" % [dir, int(pay.get("seed", 0)), src.hash(), _files_changed, " ".join(start)]
-	_watch_files(dir)
+	_files.watch(dir, ["acts.json", WorkInk.FILE], self, _file_moved)
 	if key == _laid:
 		return
 	_laid = key
@@ -143,18 +143,6 @@ static func _steady(n: int) -> PackedFloat32Array:
 	for i in n:
 		out.append(Openings.SETTLE + float(i) * Manuscript.SAID_WORD)
 	return out
-
-
-## The show's acts and ink watched ([FileWatch]).
-func _watch_files(dir: String) -> void:
-	if dir == _files_dir:
-		return
-	FileWatch.unwatch("", self)
-	_files_dir = dir
-	if dir.is_empty():
-		return
-	for f: Variant in ["acts.json", "ink.json"]:
-		FileWatch.watch(dir.path_join(f), self, _file_moved)
 
 
 func _file_moved(_path: String) -> void:

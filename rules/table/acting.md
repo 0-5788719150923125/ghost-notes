@@ -1,6 +1,6 @@
 {{! HOW THE CAST ACTS THE NIGHT - a sticker book's characters are a few drawings each (their bank, grown by need), held and changed
 on the words as a TV cartoon's limited animation is: the acting is which face and look, now and then which drawing, and when (the
-`acting` step; TablePrompts.acting fills it in, Acting finds each beat on the words and in its one's drawings, TableProducer lays
+`acting` step; its row in data/pipelines/table.json fills it in, Acting finds each beat on the words and in its one's drawings, PoseMaker.acted lays
 it in the book and has a new drawing a beat asks for painted, told its `moment`). The voices already move the mouths, blink the
 eyes and turn heads to whoever talks: the beats are what only someone who knows what each line is for can decide.
 

@@ -30,3 +30,85 @@ has no words yet to make it from. }}
 # job.wordless
 
 {{again}} - once there are words to make it from
+
+{{! What an episode's rows say of any show made in steps (EpisodeRows): its ⟳s, and what a step came to. }}
+# job.group
+
+Make everything in {{group}} again
+
+# job.group_asks
+
+{{n}} steps go a version back and are made again, and then everything made from them, in order - but those
+locked (🔒).
+
+# job.queue_after
+
+{{again}} - queue after its inputs are ready
+
+# job.once_made
+
+{{again}} - once what it is made from is made
+
+# job.remakes
+
+Nothing is thrown away - what stands goes a version back - and everything made from it is made again after it,
+in order, unless it is locked (🔒 stops it there): {{named}}{{#more}} and {{more}} more{{/more}}.
+
+# job.resume
+
+Continue the saved draft with its remaining looks and completed observations. It spends the writer's quota.
+
+# job.restarts
+
+This starts over and replaces the interrupted step's saved progress.
+{{#asks}}
+{{asks}}
+{{/asks}}
+
+# came_to.words
+
+{{#n}}{{n}} words{{/n}}
+
+# came_to.cards
+
+{{n}} card{{#many}}s{{/many}}
+
+# draw_unplanned
+
+the plan has no spread
+
+# draw_short
+
+the deck has {{has}} cards and this spread needs {{needs}} (the plan was made for a bigger deck: New episode)
+
+# came_to.parts
+
+{{name}}, {{n}} parts
+
+# came_to.elements
+
+{{name}}, {{n}} elements
+
+# came_to.things
+
+{{n}} thing{{#many}}s{{/many}}
+
+# came_to.acts
+
+{{n}} act{{#many}}s{{/many}}
+
+# changed.script
+
+Edit the whole script: the words between its marks go back to their passages, each kept as yours.
+
+# changed.words
+
+Edit these words by hand: kept as yours, the script put together again from them.
+
+# changed.data
+
+Edit what was made, as JSON: taken back if it is still a map, kept as yours, what stood a version back.
+
+# changed.picture
+
+Use a picture of your own instead: imported over this one, kept as yours, what stood a version back.

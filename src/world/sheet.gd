@@ -420,8 +420,7 @@ static func shader_of(bend: Dictionary, page := false) -> Shader:
 	if sh == null:
 		if _shaders.size() >= KEPT:
 			_shaders.clear()
-		sh = Shader.new()
-		sh.code = src
+		sh = LooksSeen.shader_of(src)
 		_shaders[key] = sh
 	_lock.unlock()
 	return sh
@@ -579,8 +578,7 @@ static func plain(paper := Color(0.93, 0.92, 0.88), through := THROUGH) -> Shade
 	_lock.lock()
 	var sh: Shader = _shaders.get(key)
 	if sh == null:
-		sh = Shader.new()
-		sh.code = src
+		sh = LooksSeen.shader_of(src)
 		_shaders[key] = sh
 	_lock.unlock()
 	var m := ShaderMaterial.new()

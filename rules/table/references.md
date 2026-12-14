@@ -1,5 +1,5 @@
 {{! THE REFERENCES - the characters, places and things an episode is made with, written from the brief (and the author's direction,
-given beside it) before the episode is planned (TableProducer._make_references, References): kept in the episode, shown on the
+given beside it) before the episode is planned (the row `references`, References): kept in the episode, shown on the
 note's Reference card, and told to every agent after it (show.md `references`).
 
 The code gives {{kinds}} (each kind's key, then what it is), {{kept}} (the entries the author locked, kept as they are; empty

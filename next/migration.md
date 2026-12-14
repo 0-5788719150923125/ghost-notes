@@ -271,7 +271,7 @@ RE-SORTED (dist/migration_reports/FABLE-judgments.md, R2), whatever list below s
 - [x] **C2 - the deck's closed moves** (mechanical). Needs C1. In `deck_shuffle.gd`: `_cut` and `_overhand` become
   `data/laws/cut.json` and `overhand.json`, played through `GroupLaws` where `shuffle_xf` asks; `_cut`, `_cut_split`,
   `_overhand` and `_overhand_to` are deleted. `_overhand_to`'s packets are arithmetic of `i` and `many` (`floor`, `ceil`,
-  `min`). The second thing is C1's fan, played on the table by `tests/legacy/bespoke/episode_bake_probe.gd`.
+  `min`). The second thing is C1's fan, played on the table by `tests/world/episode_bake_probe.gd`.
 - [x] **C3 - an order** (design). Needs C2. `GroupLaws.ORDERS`, a registry: each row a key, its label and blurb, the
   names it hands, and a pure function `(many, seed) -> its tables`. First row `interleave`, from `_riffle_plan`: `to`,
   `clump`, `nth`, `at`. Then `data/laws/riffle.json`, and `riffle`, `_riffle_of` and `_riffle_plan` are deleted. Second
@@ -468,6 +468,7 @@ Each conversion adds a line here: what looks, sounds or times differently, and w
 - S8, first of all: the deck's wash is the law's. Cards move only under a hand or as they slide on from one; none is knocked away, none is
   thrown out of the spread, and the spread is smaller where things stand close rather than going round them. A show whose first card is a
   jumper no longer washes the deck into it: it springs out of a riffle. A wash the first card comes early on hurries at its end.
+- S12: the deck between readings, a card drawn, shown and laid, all as they did; and a lidded box, which now comes in from the side with its cards before it opens.
 
 ## Decided
 
@@ -491,6 +492,9 @@ order to unblock A, B, D and E) and FABLE-procedures.md (the old-gate scripts as
   from the heard sound (P3), a prop that takes properties (P4), a set's lights as Environment elements (P5), a bend's print
   with a cut-away and a glowing second picture (P6), a sheet's list of points (P7), a hinge that carries its group (P8),
   worker-built printing (P9); the old-gate procedures (`CordLay`, `Reach` with `SightFit`, `Rolls`, the films' records).
+- The cards of a show made in episodes (consolidation, step 17): a table note opened on main, a row's redo, the Props and
+  Environment cards; the studio's things and sounds; the pop-up's layers under each scene; the cartoon's cast; a script's
+  window, and a thing dragged on the set seen from above.
 
 ## What the author still has to judge
 

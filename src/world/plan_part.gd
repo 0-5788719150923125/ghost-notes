@@ -6,7 +6,7 @@ class_name PlanPart
 ## again only where they are another list ([method _index]), and the questions every such part asks of them. A part that works
 ## from acts extends this and keeps no plan of its own.
 ##
-## Test: tests/legacy/bespoke/dispatch_check.gd (the Dispatch desk's parts).
+## Test: tests/world/dispatch_check.gd (the Dispatch desk's parts).
 
 ## The acts in the order they are written, each one's start (INF until placed) and speed, and each typed act's keys.
 var acts: Array = []

@@ -24,6 +24,7 @@ class_name ScenePlay
 ##
 ##   {"of": "air.count"}            a let, a row of it, an item of a list (`air.range.0`) or a part of the scene's Scheme
 ##                                  (`scheme.hue`, `.accent`, `.sat`, ...); `is` beside a source asks whether it equals a value
+##                                  else a row of a table of its own, by name, drawing nothing (`styles.plain`)
 ##   {"roll": [0.1, 0.2]}           drawn from the seed in a range, or a range a let holds; a whole `type` draws whole numbers
 ##   {"field": "haze"}              a setting an entry may tell, else drawn ([method GhostScene.number], `choice`)
 ##   {"pick": "airs"}               a row of a table, drawn
@@ -34,6 +35,10 @@ class_name ScenePlay
 ##                                  each worked out in order first; a list's items are worked out in order
 ##   {"signal": ...} {"mix": ...}   a value that moves as the show plays ([ShowValue]): only where one is read each frame
 ##   {"keys": ...}                  (`view`, `live`, a layer setting whose row `moves`), its mapping's numbers worked out once
+##
+## What a declared scene is to the Director is what its layers say of themselves ([Layer.Base]), never a word of the
+## declaration: the shapes it grows out of and leaves and what it hands on, whether it is a oneshot and has finished, whether
+## its canvas item repeats textures. Layers that name a shape to grow out of, or to leave, name the same one.
 ##
 ## EVERY DRAW HAPPENS WHERE IT IS WRITTEN, in the order written (a layer's settings in their order, then the layer's own
 ## draws; a value's source before its mapping's; `view` and `params` after the steps), so a coded scene ported to a
@@ -105,6 +110,8 @@ func build(scene: GhostScene, rng: RandomNumberGenerator) -> Dictionary:
 			_tell(step)
 		else:
 			_fail("a step is a `let`, a `layer` or a `tell`: %s" % JSON.stringify(step))
+	_lay_under(scene)
+	_told_by_layers(scene)
 	_drifts = not (_decl.has("view") and _decl["view"] is bool and not bool(_decl["view"]))
 	var view: Dictionary = _decl.get("view") if _decl.get("view") is Dictionary else {}
 	_move = _over_time(view.get("move", 0.05))
@@ -143,6 +150,58 @@ func draw(scene: GhostScene) -> void:
 	scene.draw_layers()
 
 
+## Whether every layer that plays one sequence has played it: never, for a scene with none.
+func finished(scene: GhostScene) -> bool:
+	var any := false
+	for l: Layer.Base in scene.layers:
+		if l.lifecycle == "oneshot":
+			if not l.finished():
+				return false
+			any = true
+	return any
+
+
+## What the layers that leave a shape hand on: a key two of them name is the first's.
+func morph_payload(scene: GhostScene) -> Dictionary:
+	var out := {}
+	for l: Layer.Base in scene.layers:
+		if not l.morph_out.is_empty():
+			out.merge(l.morph_payload())
+	return out
+
+
+## The scene has grown out of another: each layer that names the shape begins from [param handed].
+func begin_morph(scene: GhostScene, handed: Dictionary) -> void:
+	for l: Layer.Base in scene.layers:
+		if not l.morph_in.is_empty():
+			l.begin_morph(handed)
+
+
+## Layers are painted in the order they are made, those of the depth band `under` before the rest: a ground that has to be made
+## after what stands on it, for the draws it makes.
+func _lay_under(scene: GhostScene) -> void:
+	var under := scene.layers.filter(func(l: Layer.Base) -> bool: return l.z() == "under")
+	if not under.is_empty():
+		scene.layers = under + scene.layers.filter(func(l: Layer.Base) -> bool: return l.z() != "under")
+
+
+## What [param scene]'s layers say it is, once all are made and told.
+func _told_by_layers(scene: GhostScene) -> void:
+	for l: Layer.Base in scene.layers:
+		scene.morph_in = _one_shape(scene.morph_in, l.morph_in)
+		scene.morph_out = _one_shape(scene.morph_out, l.morph_out)
+		if l.lifecycle == "oneshot":
+			scene.lifecycle = "oneshot"
+		if l.repeats:
+			scene.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+
+
+func _one_shape(held: String, said: String) -> String:
+	if not held.is_empty() and not said.is_empty() and held != said:
+		_fail("two layers morph by different shapes: '%s' and '%s'" % [held, said])
+	return said if held.is_empty() else held
+
+
 # ---------------------------------------------------------------------------
 # The steps
 # ---------------------------------------------------------------------------
@@ -156,8 +215,12 @@ func _let(step: Dictionary) -> void:
 
 func _layer(step: Dictionary) -> void:
 	var key := String(step["layer"])
-	if not Layer.REGISTRY.has(key):
+	if not Layer.known(key):
 		_fail("no layer named '%s'" % key)
+		return
+	var kind := Layer.script_of(key)      # held to the step's end, so a kind in a file of its own is loaded once
+	if kind == null:
+		_fail("the layer '%s' has no script" % key)
 		return
 	var set: Dictionary = step.get("set", {})
 	var rows := Layer.fields_of(key)
@@ -346,10 +409,11 @@ func _make(d: Dictionary) -> Variant:
 
 func _of(path: String) -> Variant:
 	var parts := path.split(".")
-	if not _lets.has(parts[0]):
+	var tables: Dictionary = _decl.get("tables", {})
+	if not _lets.has(parts[0]) and not tables.has(parts[0]):
 		_fail("no value named '%s' (a let not yet made, or none)" % parts[0])
 		return null
-	var v: Variant = _lets[parts[0]]
+	var v: Variant = _lets[parts[0]] if _lets.has(parts[0]) else _table(parts[0])
 	for i in range(1, parts.size()):
 		var k := parts[i]
 		if v is Dictionary and (v as Dictionary).has(k):

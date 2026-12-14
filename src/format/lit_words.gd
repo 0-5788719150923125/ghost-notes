@@ -6,7 +6,7 @@ class_name LitWords
 ## a reading ([method WordsRead.trail]); a page, a screen, whatever shows the words, asks [method letter] how lit each is and
 ## [method color] in what. Null where nothing is read.
 ##
-## Test: tests/format/lit_words_unit.gd, tests/legacy/bespoke/book_trail_unit.gd.
+## Test: tests/format/lit_words_unit.gd, tests/world/book_trail_unit.gd.
 
 ## The words said and still cooling: a word -> when it was said (from, to), the last time it was.
 var said := {}

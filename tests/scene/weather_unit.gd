@@ -7,6 +7,8 @@ extends "res://tests/unit_case.gd"
 ##   Variety - the crystal bank contains genuinely different geometries, and the weathers produce different habits.
 ##   Reach   - the crystal test admits the configured fraction of crystals, not a fraction of it.
 ##   Motion  - flakes do not fall down fixed columns forever, which would make the field exactly periodic.
+##   Air     - snow told to hangs where it is and is carried by its breeze, turns on three axes and has a hue a flake; what it
+##             is told moves no draw of the rest. Control: snow not told stays where it is and has one hue.
 ##
 ## Run: a unit of tests/scene/scene_units_check.gd (`-- --only=weather_unit`)
 
@@ -19,6 +21,7 @@ func _init() -> void:
 	_check_habits_differ()
 	_check_crystal_reach()
 	_check_column_break()
+	_check_air()
 	if _fails.is_empty():
 		print("weather_unit: ALL OK")
 		quit()
@@ -149,6 +152,42 @@ func _check_column_break() -> void:
 	print("weather_unit: %d/%d flakes re-sited after 12s" % [moved, l._flakes.size()])
 	_ok(moved > l._flakes.size() / 2,
 		"columns: most flakes should have been re-sited at a wrap by now, only %d were" % moved)
+
+
+## Snow that does not fall, told its air and not.
+func _check_air() -> void:
+	var still := {"count": 60, "fall": 0.0, "hue": 0.5}
+	var plain: Layer.Snow = Layer.make("snow", _rng(8), still)
+	var told: Layer.Snow = Layer.make("snow", _rng(8),
+		still.merged({"breeze": 0.3, "tumble": true, "hue_spread": 0.05, "glow": 0.1}))
+	var same := 0
+	for i in 60:
+		same += 1 if plain._flakes[i]["size"] == told._flakes[i]["size"] and plain._flakes[i]["x"] == told._flakes[i]["x"] else 0
+	_ok(same == 60, "air: being told it must move no other draw (%d of 60 flakes as they were)" % same)
+	var from: Array[Dictionary] = []
+	for fl: Dictionary in told._flakes:
+		from.append(fl.duplicate())
+	var turns := told._turns.duplicate()
+	var stood: Array[Dictionary] = []
+	for fl: Dictionary in plain._flakes:
+		stood.append(fl.duplicate())
+	for i in 90:
+		plain.update(_loud(), 1.0 / 30.0, Vector2(0.9, 0.55))
+		told.update(_loud(), 1.0 / 30.0, Vector2(0.9, 0.55))
+	var carried := 0
+	var turned := 0
+	var held := 0
+	var hues := {}
+	for i in 60:
+		var fl: Dictionary = told._flakes[i]
+		carried += 1 if fl["x"] != from[i]["x"] and fl["y"] != from[i]["y"] else 0
+		turned += 1 if told._turns[i] != turns[i] else 0
+		held += 1 if plain._flakes[i]["x"] == stood[i]["x"] and absf(float(plain._flakes[i]["y"]) - float(stood[i]["y"])) < 1e-6 else 0
+		hues[told._hues[i]] = true
+		_ok(absf(told._hues[i] - 0.5) <= 0.0501, "air: a flake's hue strayed to %.3f" % told._hues[i])
+	print("weather_unit: %d carried, %d turned, %d hues; untold %d stood still" % [carried, turned, hues.size(), held])
+	_ok(carried == 60 and turned == 60 and hues.size() > 50, "air: every flake should drift and turn, each its own hue")
+	_ok(held == 60 and plain._hues[0] == 0.5, "air control: snow not told should stand still in one hue")
 
 
 func _quiet() -> AudioFeatures:

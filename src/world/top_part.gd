@@ -12,7 +12,7 @@ class_name TopPart
 ## (`dress_top`) once it has, so the pens are known.
 ##
 ## Test: tests/format/popup_check.gd, tests/format/tablet_camera_check.gd, tests/format/browsing_unit.gd,
-## tests/legacy/bespoke/letter_check.gd.
+## tests/world/letter_check.gd.
 
 const FIELDS := {
 	"top": {"label": "Top", "type": "ref", "to": "sets", "default": "",

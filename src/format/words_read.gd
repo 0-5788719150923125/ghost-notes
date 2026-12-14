@@ -5,7 +5,7 @@ class_name WordsRead
 ## each word heard -> the word shown, -1 for none), read at the voice's eased cursor ([method at]) and walked back over the words
 ## not yet ink again ([method trail]). A page, a screen, a scroll: whatever shows its words and follows a voice across them.
 ##
-## Pure. Test: tests/format/words_read_unit.gd, tests/legacy/bespoke/book_trail_unit.gd (a book's page),
+## Pure. Test: tests/format/words_read_unit.gd, tests/world/book_trail_unit.gd (a book's page),
 ## tests/format/browsing_unit.gd.
 
 ## Where the reading is: the word heard, the word shown it is and how far into it the cursor has come (0 to 1).

@@ -58,7 +58,17 @@ const ROWS := {"type": "map", "of": {"type": "record", "fields": {
 	"unless": {"type": "map", "of": {"type": "list", "of": {"type": "data"}},
 		"blurb": "What other rows must not be ([Described])."},
 	"to": {"type": "key", "blurb": "For a `ref`: the names it is one of, as the form's context lists them."},
-	"options_of": {"type": "key", "blurb": "For a `choice`: its options, as the form's context lists them."}}}}
+	"line": {"type": "toggle", "blurb": "A text that is one line, whatever was written."},
+	"options_of": {"type": "key", "blurb": "For a `choice`: its options, as the form's context lists them."},
+	"told": {"type": "map", "of": {"type": "told"}, "blurb": "Its options as an agent that picks one is told them."},
+	"of": {"type": "data", "blurb": "For a `list`: what each is, a row's type and options ([method Described.safe])."},
+	"least": {"type": "whole", "blurb": "...the fewest it may be: fewer, and it is its default."},
+	"most": {"type": "whole", "blurb": "...and the most: the first so many."},
+	"from": {"type": "list", "of": {"type": "data"}, "blurb": "Where in what is made so far its default lies ([method Described.safe])."},
+	"when": {"type": "list", "blurb": "What it is where other rows are something ([method Described.safe]).", "of": {"type": "record", "fields": {
+		"where": {"type": "map", "of": {"type": "list", "of": {"type": "data"}}, "blurb": "What they must be."},
+		"unless": {"type": "map", "of": {"type": "list", "of": {"type": "data"}}, "blurb": "What they must not be."},
+		"default": {"blurb": "Its default then."}, "be": {"blurb": "What it is then, whatever was written."}}}}}}}
 
 ## A row was moved: the field's key and its new value; null unsets the key.
 signal edited(key: String, value: Variant)

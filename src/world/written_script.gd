@@ -56,7 +56,7 @@ class_name WrittenScript
 ## One walk, two readers: [method parse] gives the spoken words the page follows the voice by, the pen's actions anchored to them,
 ## the spans the camera and the pictures follow, and the text the voice reads ([member speakable]) with its rests
 ## (`<!-- action-hold: S -->`), from the same numbers. How long the writer stops for each mark, and the sheet, are a definition's
-## ([How], [constant SCHEMA]). Pure. Test: tests/world/written_script_unit.gd, tests/legacy/bespoke/letter_check.gd.
+## ([How], [constant SCHEMA]). Pure. Test: tests/world/written_script_unit.gd, tests/world/letter_check.gd.
 
 const SCHEMA := {"type": "record", "fields": {
 	"sheet": {"type": "key", "default": "legal", "label": "Sheet", "blurb": "The sheet it is written on ([Pad], `data/pads/`)."},

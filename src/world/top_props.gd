@@ -19,7 +19,7 @@ class_name TopProps
 ## TopRows.set_make]) - its own puts the role's own prop back. A pile is pictured as it lies here ([method SetStock.stacked]);
 ## opened in 3D, kept or refined, it is the make its things are. What it is called is its set's `said` ([constant Sets.SAID]).
 ##
-## Test: tests/world/top_rows_check.gd (a kitchen counter), tests/legacy/bespoke/desk_props_check.gd.
+## Test: tests/world/top_rows_check.gd (a kitchen counter), tests/world/desk_props_check.gd.
 
 ## The top itself's row.
 const ITSELF := "part:top"

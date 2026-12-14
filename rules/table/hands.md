@@ -1,13 +1,13 @@
 {{! THE HANDS - the Studio's acts performed (HandsWork, Gesture): each act one motion the hands nobody sees make, heard from that
 motion (ContactSounds), a take of its own. No agent makes a take; the reader writes the acts as marks among its words.
 
-What another performance of one of the show's sounds does (WorldRows.another_sound), said to the person on its Pipeline row. }}
+What another performance of one of the show's sounds does (EpisodeSounds.another), said to the person on its Pipeline row. }}
 # job.again
 
 Another performance: this sound played with another seed, heard in every act that calls it. The one before is
 kept in the library.
 
-{{! What one of the show's sounds' padlock says on the Sound card (WorldRows.Heard.lock_tip): the code gives `locked`. }}
+{{! What one of the show's sounds' padlock says on the Sound card (EpisodeSounds.lock_tip): the code gives `locked`. }}
 # sound_lock
 
 {{#locked}}
@@ -18,7 +18,7 @@ Unlocked: the next episode's writer may use it or leave it - Generate makes anot
 calls it, and takes it off where none does.
 {{/locked}}
 
-{{! What one of the show's sounds' × says (WorldRows.Heard.remove_tip). }}
+{{! What one of the show's sounds' × says (EpisodeSounds.remove_tip). }}
 # sound_remove
 
 Take it off this episode: every act that calls it is silent here. It stays in your library and in every other

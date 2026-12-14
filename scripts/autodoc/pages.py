@@ -8,7 +8,7 @@ from typing import Any, Callable, Dict, List, Tuple, Optional
 
 from autodoc import types
 from autodoc.render import summary
-from autodoc.base import ROOT, SCENES_DIR, SCRIPTS, _write_if_changed, control, folder_lines, folder_of, script_paths, warn
+from autodoc.base import ROOT, SCENES_DIR, SCRIPTS, _write_if_changed, control, folder_lines, folder_of, scene_scripts, script_paths, warn
 from autodoc.maps import BOOT, CAPABILITY_WHERE, CLI_FLAGS, FOLDERS, GODOT_FLAGS, MACHINES, PLATFORMS, TOP_LEVEL, UPWARD
 from autodoc.gd import (
     Class, Expr, Script, _first, code_of, const, const_source, folder_scripts, format_definitions, format_parts, full_doc, items,
@@ -71,7 +71,7 @@ def collect_scenes() -> Tuple[Dict[str, Scene], List[str]]:
     """All scenes on disk, annotated with their Director registration: (name -> Scene, the roster's
     group headings in order). A scene is a script that extends a scene base; the roster beside them
     is a registry, not one. Its groups are the comments over its entries."""
-    scenes = {p.stem: Scene(s, p.stem) for p in sorted(SCENES_DIR.glob("*.gd"))
+    scenes = {p.stem: Scene(s, p.stem) for p in scene_scripts()
               for s in [script_at(p)] if s.extends in SCENE_BASES}
     for p in sorted(DECLARED_DIR.glob("*.json")):
         if p.stem in scenes:
@@ -188,7 +188,7 @@ def scenes_source(scenes: Dict[str, Scene], groups: List[str]) -> List[Block]:
     unregistered = [n for n in sorted(scenes) if not scenes[n].behaviors]
     if unregistered:
         blocks += ["## On disk but not in the auto rotation",
-                   "Present under `src/legacy/scenes/` but not registered in "
+                   "Written as a scene but not registered in "
                    "`SceneRoster.SCENES` - reachable only by storyboard (`stage`), "
                    "`--scene` pin, or not reachable at all. If one of these "
                    "should be in the rotation, register it; if it is retired, "
@@ -359,7 +359,7 @@ def stage_source(cast: Script, actions: Script, track: Script, board: Script) ->
     if not params or not args:
         warn("could not parse Cast.PARAMS or Actions.ARGS")
     for s, title, what, verbs, classes in (
-        (cast, "Cast (actor registry)", "kinds", params, {k: f"{k.capitalize()}Actor" for k in cast.const("REGISTRY", {})}),
+        (cast, "Cast (actor registry)", "kinds", params, {k: f"{_cast_as(k, v).capitalize()}Actor" for k, v in cast.const("REGISTRY", {}).items()}),
         (actions, "Actions (verb registry)", "verbs", args, actions.const("REGISTRY", {})),
     ):
         blocks += [f"## {title}", full_doc(s.doc),
@@ -370,6 +370,11 @@ def stage_source(cast: Script, actions: Script, track: Script, board: Script) ->
                             f"Source: {link(s.rel, c.line)}", level=3)
     blocks += ["## Track (the timeline runner)", full_doc(track.doc), f"Source: {link(track.rel)}"]
     return blocks
+
+
+def _cast_as(kind: str, made: str) -> str:
+    """What plays actor [kind], which Cast.REGISTRY says is [made]: for a body, the form its file of data/bodies/ names."""
+    return json.loads((ROOT / "data" / "bodies" / f"{kind}.json").read_text())["form"] if made == "body" else made
 
 
 def surroundings_source(card: Script, sur: Script) -> List[Block]:
@@ -904,9 +909,8 @@ def structure_source(edges: Dict[str, set], boot: Dict[str, Tuple[int, int]]) ->
         "and so does a listed one that is gone.",
         f"Between scripts today: {inside} references inside a folder, {down} down the "
         f"stack, {up} up it.",
-        "Where the code is: " + ", ".join(f"`{f}/` {folder_lines(f)[1]:,} lines" for f in ("legacy/bespoke", "world"))
-        + f", `data/` {sum(p.read_text().count(chr(10)) for p in (ROOT / 'data').rglob('*.json')):,} lines of JSON. A "
-        "conversion from `legacy/bespoke/` lowers the first by more than it raises the other two (next/bespoke.md).",
+        "Where the code is: " + ", ".join(f"`{f}/` {folder_lines(f)[1]:,} lines" for f in ("legacy/scenes", "world"))
+        + f", `data/` {sum(p.read_text().count(chr(10)) for p in (ROOT / 'data').rglob('*.json')):,} lines of JSON.",
         "## The stack, top first",
         table(["folder", "what it is", "scripts", "names"],
               ([f"`{folder}/`", title, len(folder_scripts(folder)),

@@ -36,11 +36,11 @@ class_name Soundscape
 ## ear a reading of its own), their bubbles, slaps and crackles scattered across it. A breaker runs along the shore as it breaks
 ## ([constant TRAVEL]), heard crossing. Each of the three may be a list ([constant LAYERED]): layers, each where it is.
 ##
-## The wind is the table's own ([Winds], the light's `wind`, planned on the same seed as [TablePart]): its speed is read at
+## The wind is the table's own ([Winds], the light's `wind`, planned on the same seed as [EpisodeSetPart]): its speed is read at
 ## every block of samples from the same closed-form plan the leaves, the swinging shadows and the drifting petals read, so a gust
 ## is heard as it is seen. The fire roars and the rain thickens in a gust too; the sea slaps harder.
 ##
-## Its level ([method set_level], the Environment's [constant Surroundings.BED_LEVEL] for every note and table): how present the
+## Its level ([method set_level], the Environment's [constant SoundBed.LEVEL] for every note and table): how present the
 ## place is. Low is far and steady - a bed behind the voice, its gusts and breakers flattened and dulled; high is close and vivid
 ## - louder, brighter, every gust and crash and crackle hitting harder. Each sound in it is tuned on its own (its level, strength
 ## or size on the Environment card). It ducks a little under speech ([constant DUCK]).
@@ -201,7 +201,7 @@ const LONGEST_CALL := 24.0
 const SEEN_CALLS := ["huff"]
 
 
-## The vocabulary, as an agent reads it ([TablePrompts.set_dresser], `{{sounds}}`).
+## The vocabulary, as an agent reads it (`rules/table/set_dresser.md`, `{{sounds}}`).
 static func describe() -> String:
 	var lines := PackedStringArray()
 	lines.append("THE SOUND (`sound`): {\"why\", \"wind\", \"water\", \"rain\", \"fire\", \"stream\", \"insects\", \"creatures\"} - what the place sounds like behind the reader's voice, every part optional. Leave `sound` out, or a part of it, for a quiet room: the reader alone, as every earlier table was.")
@@ -420,7 +420,7 @@ static func summary(sound: Dictionary) -> String:
 	return ", ".join(parts)
 
 
-## What a table sounds like: its `sound` made safe, and the wind it hears planned exactly as [TablePart] plans the light's (the
+## What a table sounds like: its `sound` made safe, and the wind it hears planned exactly as [EpisodeSetPart] plans the light's (the
 ## episode's [param seed]), and its ride as the table plans it ([Rides]: `{}` unless the sound hears it). `{sound, wind, ride}`;
 ## `sound` is `{}` for a quiet table. The agent decides: a light with a wind and a sound with none is silent - the wind is heard
 ## only where the set dresser wrote it into the sound.
@@ -443,6 +443,22 @@ static func of_table(table: Dictionary, seed: int) -> Dictionary:
 		# a wind with no light's and none of its own: a breath, heard
 		plan = Winds.plan({}, hash([seed, "wind outside"]))
 	return {"sound": sound, "wind": plan, "ride": ride}
+
+
+## Where a set described as [param table] is heard from [param seed] ([method of_table]), as a reading lays it under its voice. Keyed by what is
+## heard, never by the file: a prop set aside or a cloth changed is the same place.
+static func place_of(table: Variant, seed: int) -> ReadingBed.Place:
+	var made := of_table(table as Dictionary, seed) if table is Dictionary else {}
+	# (the wind's eddies are a noise made from the seed: as an object they would be told by an id, another at every launch)
+	var told := made.duplicate()
+	if told.get("wind") is Dictionary:
+		told["wind"] = (told["wind"] as Dictionary).duplicate()
+		(told["wind"] as Dictionary).erase("eddies")
+	var place := ReadingBed.Place.new("table|%s" % JSON.stringify([told, seed]).sha256_text().left(16))
+	if not made.is_empty() and not (made["sound"] as Dictionary).is_empty():
+		place.make = func(rate: int, t0: float) -> SoundBed:
+			return Soundscape.new(made["sound"], made["wind"], seed, rate, t0, made["ride"])
+	return place
 
 
 # --- the creatures' plan ------------------------------------------------------------------------------
@@ -783,3 +799,26 @@ func _fill(n: int) -> void:
 		var got := _synth.render_ahead(short)
 		_ol.append_array(got[0])
 		_or.append_array(got[1])
+
+
+## The rules file what is said of a set as it is written is in.
+const WRITTEN := "table/as_written."
+
+
+## What set [param raw], numbered [param seed], sounds like, in words, as it will be heard: what it is, everything that had to change, and the wind
+## it follows - the light's, heard in open air where the sound says nothing of it - and the ride.
+static func told(raw: Dictionary, seed: int) -> Array:
+	var notes := PackedStringArray()
+	var sound: Dictionary = DataPath.record(raw.get("sound"))
+	sanitize(sound, notes)
+	var light: Dictionary = DataPath.record(raw.get("light"))
+	var made: Dictionary = of_table({"sound": sound, "light": light}, seed)["sound"]
+	var out: Array = [Rules.say(WRITTEN + "no_sound") if made.is_empty() else Rules.say(WRITTEN + "sound", {"sound": summary(made)})]
+	if not sound.has("wind") and not light.is_empty() and not DataPath.record(Lights.sanitize(light).get("wind")).is_empty():
+		out.append(Rules.say(WRITTEN + "wind_silent"))
+	var rides := not Rides.sanitize(raw.get("ride")).is_empty()
+	if rides != sound.has("ride"):
+		out.append(Rules.say(WRITTEN + ("ride_unheard" if rides else "ride_silent")))
+	for n in notes:
+		out.append("  - " + n)
+	return out

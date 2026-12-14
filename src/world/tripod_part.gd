@@ -12,7 +12,7 @@ class_name TripodPart
 ## The frame it sees is the show's ([method aspect]), or the frame the set is dressed for where it is photographed for its
 ## agents ([member previewed]). The show's frame asks it to [method tick], handed the base, the middle and the shots.
 ##
-## Test: tests/legacy/bespoke/table_pick_check.gd (the free look), tests/legacy/bespoke/table_game_check.gd (the frame and the
+## Test: tests/world/table_pick_check.gd (the free look), tests/world/table_game_check.gd (the frame and the
 ## cuts).
 
 const FIELDS := {
@@ -93,6 +93,7 @@ func free_look(on: bool) -> void:
 	_free_yaw = 0.0
 	_free_pitch = 0.0
 	_free_reach = 1.0
+	format.asked("eye_freed", [_free])
 
 
 ## Whether the eye is let go of ([method free_look]).
@@ -117,3 +118,8 @@ static func free_eye(base: Transform3D, pivot: Vector3, yaw: float, pitch: float
 	off *= reach
 	off.y = maxf(off.y, 0.02)
 	return Transform3D(Basis(), pivot + off).looking_at(pivot, Vector3.UP)
+
+
+## Its format stood to one side ([StoodAside]): photographed in the frame it is dressed for, whatever frame the show is in.
+func went_aside(_before: Format) -> void:
+	previewed = true

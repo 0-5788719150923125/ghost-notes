@@ -43,7 +43,7 @@ static func list(kind := "actor") -> Array:
 	for id in d.get_directories():
 		if not FileAccess.file_exists(base.path_join(id).path_join(ActorFolder.FILE)):
 			continue
-		var a := ActorFolder.open(id)
+		var a := ActorFolder.of(id)
 		if a != null and a.kind() == kind:
 			out.append({"id": id, "name": a.name()})
 	out.sort_custom(func(x: Dictionary, y: Dictionary) -> bool:
@@ -79,7 +79,7 @@ static func create(name: String, kind := "actor") -> ActorFolder:
 
 ## The actor [param id], or null when the library has none of that id.
 static func open(id: String) -> ActorFolder:
-	return ActorFolder.open(id)
+	return ActorFolder.of(id)
 
 
 static func exists(id: String) -> bool:

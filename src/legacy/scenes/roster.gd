@@ -19,34 +19,34 @@ class_name SceneRoster
 ## Each entry pairs a scene script (`path`) with a motion behavior (see GhostScene). A scene may appear
 ## with several behaviors; that keeps the un-modulated "static" looks as options.
 const SCENES := [
-	{"path": "res://src/legacy/scenes/spectrum_ring.gd", "behavior": "static"},
-	{"path": "res://src/legacy/scenes/spectrum_ring.gd", "behavior": "fluid"},
-	{"path": "res://src/legacy/scenes/harmonic_lattice.gd", "behavior": "static"},
-	{"path": "res://src/legacy/scenes/harmonic_lattice.gd", "behavior": "drift"},
-	{"path": "res://src/legacy/scenes/rooted_growth.gd", "behavior": "drift"},
-	{"path": "res://src/legacy/scenes/filaments.gd", "behavior": "drift"},
-	{"path": "res://src/legacy/scenes/filaments.gd", "behavior": "static"},
-	{"path": "res://src/legacy/scenes/furry.gd", "behavior": "drift"},
-	{"path": "res://src/legacy/scenes/furry.gd", "behavior": "fluid"},
-	{"path": "res://src/legacy/scenes/fog_lights.gd", "behavior": "drift"},
-	{"path": "res://src/legacy/scenes/strata.gd", "behavior": "drift"},
-	{"path": "res://src/legacy/scenes/bloom.gd", "behavior": "drift"},
-	{"path": "res://src/legacy/scenes/bloom.gd", "behavior": "static"},
-	{"path": "res://src/legacy/scenes/wire_solid.gd", "behavior": "drift"},
-	{"path": "res://src/legacy/scenes/planes.gd", "behavior": "drift"},
-	{"path": "res://src/legacy/scenes/planes.gd", "behavior": "static"},
+	{"path": "res://data/scenes/spectrum_ring.json", "behavior": "static"},
+	{"path": "res://data/scenes/spectrum_ring.json", "behavior": "fluid"},
+	{"path": "res://data/scenes/harmonic_lattice.json", "behavior": "static"},
+	{"path": "res://data/scenes/harmonic_lattice.json", "behavior": "drift"},
+	{"path": "res://data/scenes/rooted_growth.json", "behavior": "drift"},
+	{"path": "res://data/scenes/filaments.json", "behavior": "drift"},
+	{"path": "res://data/scenes/filaments.json", "behavior": "static"},
+	{"path": "res://data/scenes/furry.json", "behavior": "drift"},
+	{"path": "res://data/scenes/furry.json", "behavior": "fluid"},
+	{"path": "res://data/scenes/fog_lights.json", "behavior": "drift"},
+	{"path": "res://data/scenes/strata.json", "behavior": "drift"},
+	{"path": "res://data/scenes/bloom.json", "behavior": "drift"},
+	{"path": "res://data/scenes/bloom.json", "behavior": "static"},
+	{"path": "res://data/scenes/wire_solid.json", "behavior": "drift"},
+	{"path": "res://data/scenes/planes.json", "behavior": "drift"},
+	{"path": "res://data/scenes/planes.json", "behavior": "static"},
 	{"path": "res://data/scenes/voxel_blocks.json", "behavior": "static"},
-	{"path": "res://src/legacy/scenes/cityscape.gd", "behavior": "static"},
-	{"path": "res://src/legacy/scenes/shatter_glass.gd", "behavior": "drift"},
-	{"path": "res://src/legacy/scenes/gaussian_landscape.gd", "behavior": "drift"},
-	{"path": "res://src/legacy/scenes/rocks.gd", "behavior": "drift"},
-	{"path": "res://src/legacy/scenes/embers.gd", "behavior": "drift"},
-	{"path": "res://src/legacy/scenes/metropolis.gd", "behavior": "drift"},
-	{"path": "res://src/legacy/scenes/clockwork.gd", "behavior": "static"},
-	{"path": "res://src/legacy/scenes/clockwork.gd", "behavior": "drift"},
+	{"path": "res://data/scenes/cityscape.json", "behavior": "static"},
+	{"path": "res://data/scenes/shatter_glass.json", "behavior": "drift"},
+	{"path": "res://data/scenes/gaussian_landscape.json", "behavior": "drift"},
+	{"path": "res://data/scenes/rocks.json", "behavior": "drift"},
+	{"path": "res://data/scenes/embers.json", "behavior": "drift"},
+	{"path": "res://data/scenes/metropolis.json", "behavior": "drift"},
+	{"path": "res://data/scenes/clockwork.json", "behavior": "static"},
+	{"path": "res://data/scenes/clockwork.json", "behavior": "drift"},
 	# Weather & atmosphere - composed from the shared Layer registry (see src/scene/layer.gd).
 	{"path": "res://data/scenes/snowfall.json", "behavior": "drift"},
-	{"path": "res://src/legacy/scenes/snowflakes.gd", "behavior": "drift"},
+	{"path": "res://data/scenes/snowflakes.json", "behavior": "drift"},
 	{"path": "res://data/scenes/rainfall.json", "behavior": "drift"},
 	{"path": "res://data/scenes/clouds.json", "behavior": "drift"},
 	{"path": "res://data/scenes/clouds.json", "behavior": "static"},
@@ -66,40 +66,39 @@ const SCENES := [
 	{"path": "res://data/scenes/vapors.json", "behavior": "drift"},
 	{"path": "res://data/scenes/vapors.json", "behavior": "static"},
 	# Worlds & projections - real 3D terrain, cities on it, latent geometry.
-	{"path": "res://src/legacy/scenes/projection.gd", "behavior": "drift"},
-	{"path": "res://src/legacy/scenes/projection.gd", "behavior": "static"},
-	{"path": "res://src/legacy/scenes/terrain.gd", "behavior": "drift"},
-	{"path": "res://src/legacy/scenes/terrain.gd", "behavior": "static"},
-	{"path": "res://src/legacy/scenes/terrain_city.gd", "behavior": "drift"},
-	{"path": "res://src/legacy/scenes/spires.gd", "behavior": "drift"},
-	# wallpaper.gd is not registered: an unchanging motif reads as a texture and a beat glide as the camera slipping.
-	# [WallpaperGroup] stays for a redesign. Simulation, structure and graphic work - each a language nothing else speaks: a
+	{"path": "res://data/scenes/projection.json", "behavior": "drift"},
+	{"path": "res://data/scenes/projection.json", "behavior": "static"},
+	{"path": "res://data/scenes/terrain.json", "behavior": "drift"},
+	{"path": "res://data/scenes/terrain.json", "behavior": "static"},
+	{"path": "res://data/scenes/terrain_city.json", "behavior": "drift"},
+	{"path": "res://data/scenes/spires.json", "behavior": "drift"},
+	# `wallpaper` is not registered: an unchanging motif reads as a texture and a beat glide as the camera slipping. Simulation, structure and graphic work - each a language nothing else speaks: a
 	# running physical state, a symmetry group, a written script, a routed graph, a plant in depth, standing waves.
-	{"path": "res://src/legacy/scenes/chladni.gd", "behavior": "static"},
-	{"path": "res://src/legacy/scenes/chladni.gd", "behavior": "drift"},
-	{"path": "res://src/legacy/scenes/glyphs.gd", "behavior": "drift"},
-	{"path": "res://src/legacy/scenes/falling_sand.gd", "behavior": "static"},
-	{"path": "res://src/legacy/scenes/falling_sand.gd", "behavior": "drift"},
-	{"path": "res://src/legacy/scenes/neural_field.gd", "behavior": "drift"},
-	{"path": "res://src/legacy/scenes/canopy.gd", "behavior": "drift"},
-	{"path": "res://src/legacy/scenes/cloth.gd", "behavior": "drift"},
-	{"path": "res://src/legacy/scenes/murmuration.gd", "behavior": "drift"},
-	{"path": "res://src/legacy/scenes/tidepool.gd", "behavior": "drift"},
-	{"path": "res://src/legacy/scenes/tidepool.gd", "behavior": "static"},
-	{"path": "res://src/legacy/scenes/contour_map.gd", "behavior": "drift"},
+	{"path": "res://data/scenes/chladni.json", "behavior": "static"},
+	{"path": "res://data/scenes/chladni.json", "behavior": "drift"},
+	{"path": "res://data/scenes/glyphs.json", "behavior": "drift"},
+	{"path": "res://data/scenes/falling_sand.json", "behavior": "static"},
+	{"path": "res://data/scenes/falling_sand.json", "behavior": "drift"},
+	{"path": "res://data/scenes/neural_field.json", "behavior": "drift"},
+	{"path": "res://data/scenes/canopy.json", "behavior": "drift"},
+	{"path": "res://data/scenes/cloth.json", "behavior": "drift"},
+	{"path": "res://data/scenes/murmuration.json", "behavior": "drift"},
+	{"path": "res://data/scenes/tidepool.json", "behavior": "drift"},
+	{"path": "res://data/scenes/tidepool.json", "behavior": "static"},
+	{"path": "res://data/scenes/contour_map.json", "behavior": "drift"},
 	# Long-form motion - `fractal_zoom` (detail at every scale, so the camera can move forward forever) and `tunnel_run` (a
 	# first-person ride); both on `drift`, the fractal also on `static`.
-	{"path": "res://src/legacy/scenes/fractal_zoom.gd", "behavior": "drift"},
-	{"path": "res://src/legacy/scenes/fractal_zoom.gd", "behavior": "static"},
-	{"path": "res://src/legacy/scenes/tunnel_run.gd", "behavior": "drift"},
+	{"path": "res://data/scenes/fractal_zoom.json", "behavior": "drift"},
+	{"path": "res://data/scenes/fractal_zoom.json", "behavior": "static"},
+	{"path": "res://data/scenes/tunnel_run.json", "behavior": "drift"},
 	# "the-point" scenes (camera holds, per the brief).
-	{"path": "res://src/legacy/scenes/eye.gd", "behavior": "static"},
-	{"path": "res://src/legacy/scenes/two_eyes.gd", "behavior": "static"},
-	{"path": "res://src/legacy/scenes/prism.gd", "behavior": "static"},
-	{"path": "res://src/legacy/scenes/prism_split.gd", "behavior": "static"},
-	{"path": "res://src/legacy/scenes/eye_prism.gd", "behavior": "static"},
-	{"path": "res://src/legacy/scenes/two_prisms.gd", "behavior": "static"},
-	{"path": "res://src/legacy/scenes/prism_swarm.gd", "behavior": "drift"},
+	{"path": "res://data/scenes/eye.json", "behavior": "static"},
+	{"path": "res://data/scenes/two_eyes.json", "behavior": "static"},
+	{"path": "res://data/scenes/prism.json", "behavior": "static"},
+	{"path": "res://data/scenes/prism_split.json", "behavior": "static"},
+	{"path": "res://data/scenes/eye_prism.json", "behavior": "static"},
+	{"path": "res://data/scenes/two_prisms.json", "behavior": "static"},
+	{"path": "res://data/scenes/prism_swarm.json", "behavior": "drift"},
 ]
 
 ## The LAYER transition phases two scenes asynchronously: the incoming fades in over the
@@ -113,10 +112,18 @@ const ATMOSPHERIC := [
 ]
 
 
+## A coded scene that is no entry of the rotation and stands in a folder of its own, by name.
+const APART := {"stage": "res://src/stage/stage.gd"}
+
+
+static func _script_path(name: String) -> String:
+	return String(APART.get(name, "res://src/legacy/scenes/%s.gd" % name))
+
+
 ## The file of the scene named [param name]: its script, else its declaration ([constant GhostScene.DECLARED]); "" for
 ## neither.
 static func path_of(name: String) -> String:
-	var script := "res://src/legacy/scenes/%s.gd" % name
+	var script := _script_path(name)
 	if ResourceLoader.exists(script):
 		return script
 	var declared := "%s/%s.json" % [GhostScene.DECLARED, name]
@@ -143,7 +150,7 @@ static func name_at(i: int) -> String:
 
 ## The script of the coded scene named [param name] (its file's name), or null (a declared scene has none).
 static func script_of(name: String) -> Script:
-	var path := "res://src/legacy/scenes/%s.gd" % name
+	var path := _script_path(name)
 	return load(path) as Script if ResourceLoader.exists(path) else null
 
 

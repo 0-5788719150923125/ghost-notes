@@ -8,8 +8,8 @@ class_name SynthPart
 ## rest with nothing heard. What passes over (a sound whose recipe says when it is `closest`) is told to whoever shows it ([method
 ## overhead]). A sound that names a share is as loud as the note's Environment has that thing ([method dressed]).
 ##
-## Test: tests/world/script_part_unit.gd (a station's few sounds), tests/legacy/bespoke/dispatch_sounds_unit.gd (the desk's, as
-## heard), tests/legacy/bespoke/dispatch_check.gd (when each is).
+## Test: tests/world/script_part_unit.gd (a station's few sounds), tests/world/dispatch_sounds_unit.gd (the desk's, as
+## heard), tests/world/dispatch_check.gd (when each is).
 
 const FIELDS := {
 	"sounds": {"label": "Sounds", "type": "ref", "to": "sounds", "default": "dispatch",

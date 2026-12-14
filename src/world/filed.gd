@@ -13,6 +13,19 @@ const PILE_GAP := 0.006
 const NEAT := 0.4
 
 
+## How thick a hollow thing's walls are taken to be where its own room cannot be found (meters).
+const WALL := 0.006
+
+
+## The room in built thing [param b] as it stands at [param xf] ([method room_in]): less a [param wall] all round where that finds none.
+static func room_of(b: Dictionary, xf: Transform3D, wall := WALL) -> AABB:
+	var own := room_in(b)
+	if own.has_volume():
+		return xf * own
+	var out := xf * (b["size"] as AABB)
+	return AABB(out.position + Vector3(wall, wall, wall), out.size - Vector3(wall * 2.0, wall, wall * 2.0))
+
+
 ## The room inside a hollow thing [param b] as built ([method Props.build]: its space, meters): from over the middle of its floor,
 ## the nearest of its own walls each way - at two heights - and the floor under it, whatever it was built of; the front and back
 ## clear across its width and its sides along its length, so a post standing into a corner keeps what is filed behind it. (Its

@@ -1,0 +1,11 @@
+{"label": "Pop-ups", "blurb": "A book's scenes made in layers of folded card from the script's briefs, and each layer's picture.",
+	"reads": {"layers": {"handed": "layers"}},
+	"card": {"rules": "popup/engineer", "lists": ["design", {"step": "layer:K", "group": "Layers"}]},
+	"steps": {
+		"design": {"label": "The spreads made in layers",
+			"blurb": "Every spread of the book made in layers from the script's briefs, painted, looked at and refined.",
+			"rules": "popup/engineer", "again": true, "by": "paper engineer",
+			"with": {"asks": "asks"}},
+		"layer:K": {"label": "Layer", "blurb": "A layer's own picture, painted from the words its engineer wrote.",
+			"each": "layers", "needs": ["design"], "rules": "popup/engineer", "again": true, "by": "painter",
+			"with": {"again": "layer", "keeps_stale": true}}}}

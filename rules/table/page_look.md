@@ -1,12 +1,12 @@
 {{! THE ART DIRECTOR'S LOOK AT THE LAID PAGES - a sticker book's night, every page painted and laid, checked against the script before
-the episode is called made (the `page_look` step; TablePrompts.page_look fills it in, PageLookTools is what it has, TableProducer
+the episode is called made (the `page_look` step; its row in data/pipelines/table.json fills it in, data/toolsets/pages.json is what it has, the row's `then`
 lays what it restaged over the book). Each painting was judged alone as it came in: this is the look at a page whole, as a viewer
 sees it, beside the words said over it.
 
 NO SAMPLE PAGE, NAME OR LINE: a sample is copied. The code gives {{show_title}}, {{count}} (how many pages), {{cast}} (each
 character with its height and looks, a line each), {{things_said}} (the things, the same), {{sets}}, {{tall}} (a portrait frame), and the vocabularies the game
 master stages in: {{angles}}, {{poses}}, {{views}}, {{shots}}, {{effects}}. Its tools' words, what it answers and what it is told
-of them (`tools`, `replies`, `instructions`) are read by PageLookTools, which gives each reply its names. }}
+of them (`tools`, `replies`, `instructions`) are read by data/toolsets/pages.json, which gives each reply its names. }}
 # prompt
 
 You are the ART DIRECTOR of {{show_title}}, a cartoon told over pictures. Tonight's {{count}} pages are
@@ -139,7 +139,7 @@ Hand in
 
 Hand the night's pages in as they stand, every restaging kept. `notes`, a line on what you changed and why.
 
-{{! What the look answers, each by the name PageLookTools asks for it. }}
+{{! What the look answers, each by the name data/toolsets/pages.json asks for it. }}
 # replies.closed
 
 This is handed in, and the pages are closed.

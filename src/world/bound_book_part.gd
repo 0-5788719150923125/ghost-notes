@@ -221,7 +221,8 @@ func _build_world_own() -> void:
 	book.root3.add_child(book.node)
 	book.lamp = LitRow.stand(book.root3, setting("lamp")) as SpotLight3D
 	book.fill = LitRow.stand(book.root3, setting("fill")) as DirectionalLight3D
-	book.desk_plane = _plain_desk(setting("desk"))
+	book.desk_plane = _plain_desk(setting("desk")) if not book.laid else MeshInstance3D.new()
+	book.desk_plane.position = Vector3(0.0, DESK_Y, 0.0)
 	book.node.add_child(book.desk_plane)
 	_case = HingedCase.new(FLOOR_Y, 0.03, _case_gap_least())
 	_section = PageBlock.new(setting("section"), BLOCK.z, FLOOR_Y, LeafLeap.PAST_SPINE)
@@ -278,7 +279,6 @@ static func _plain_desk(row: Dictionary) -> MeshInstance3D:
 	mat.roughness = float(row["rough"])
 	mat.roughness_texture = mat.albedo_texture
 	desk.material_override = mat
-	desk.position = Vector3(0.0, DESK_Y, 0.0)
 	return desk
 
 

@@ -9,6 +9,8 @@ extends "res://tests/unit_ok_case.gd"
 ## - one property set is written with all its path begins at, and nothing else (control: null writes nothing); what it keeps stays
 ##   and what it does not goes; a whole option stands alone; a color writes its darker one;
 ## - a row that does not apply is neither shown nor written (control: it is, where it applies);
+## - whatever was written is made what the rows can say, the rest of it kept (control: what they can say is left as it is);
+## - a text that is a line is one whatever was written, and a list of them may be one text (control: a plain text row keeps its blanks);
 ## - no description handed in is changed.
 ##
 ##   a unit of tests/core/core_units_check.gd (`-- --only=described_unit`)
@@ -24,9 +26,23 @@ const ROWS := {
 	"first": {"type": "color", "label": "First", "default": "", "at": ["stripe", "colors", 0.0]},
 	"owner": {"type": "text", "label": "Owner's", "default": "x"}}
 
+## A pot as a potter's agent may write it: its clay of a shelf's, a glaze that takes the clay's color where none is said, a lid only on a jar.
+const POT := {
+	"clay": {"type": "choice", "label": "Clay", "options_of": "shelf", "default": "red", "at": ["body", "clay"]},
+	"tint": {"type": "color", "label": "Tint", "default": "#aa5533", "at": ["body", "tint"]},
+	"glaze": {"type": "color", "label": "Glaze", "default": "#ffffff", "from": ["body", "tint"], "at": ["glaze"]},
+	"kind": {"type": "choice", "label": "Kind", "options": ["bowl", "jar"], "default": "bowl", "at": ["kind"],
+		"when": [{"where": {"clay": ["porcelain"]}, "default": "jar"}, {"where": {"fired": [false]}, "be": "bowl"}]},
+	"lid": {"type": "toggle", "label": "Lid", "default": true, "at": ["lid"], "where": {"kind": ["jar"]}},
+	"feet": {"type": "count", "label": "Feet", "default": 3, "min": 0, "max": 4, "at": ["feet"]},
+	"marks": {"type": "list", "label": "Marks", "of": {"type": "choice", "options": ["star", "fish", "leaf"]}, "least": 1, "most": 2,
+		"default": ["leaf"], "at": ["marks"]}}
+
 
 func _init() -> void:
 	print("described_unit")
+	_written_by_anyone()
+	_lines()
 	var made := {"shape": "oval", "size": [20, 8.0],
 		"stuff": {"kind": "clay", "tint": "#ffffff", "shade": "#101010", "glaze": 0.7}}
 	var was := str(made)
@@ -68,3 +84,32 @@ func _init() -> void:
 		"nothing handed in is changed")
 	print("described_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(1 if _fails > 0 else 0)
+
+
+func _written_by_anyone() -> void:
+	var shelf := {"shelf": {"red": "from the bank", "porcelain": "bought"}}
+	var bare := Described.safe(POT, {}, shelf)
+	_ok(bare == {"body": {"clay": "red", "tint": "#aa5533"}, "glaze": "#aa5533", "kind": "bowl", "feet": 3, "marks": ["leaf"]},
+		"nothing written is every default, one taken from what is made so far, and no lid on a bowl (%s)" % str(bare))
+	var wild := {"body": {"clay": "Porcelain, the fine one", "tint": "blue", "extra": 1}, "kind": 7, "lid": "yes", "feet": 12.6,
+		"marks": ["fish", "comet", "Star", "leaf"], "note": "mine"}
+	var was := str(wild)
+	var made := Described.safe(POT, wild, shelf)
+	_ok(made["body"] == {"clay": "red", "tint": "#aa5533"} and made["feet"] == 4 and made["feet"] is int and made["marks"] == ["fish", "star"]
+		and made["note"] == "mine" and str(wild) == was, "what none of the rows can say is their default, the rest kept (%s)" % str(made))
+	wild["body"] = {"clay": "PORCELAIN slip"}
+	made = Described.safe(POT, wild, shelf)
+	_ok(made["body"]["clay"] == "porcelain" and made["kind"] == "jar" and made["lid"] == true,
+		"an option is told by beginning with it, and another row's changes a default and what applies (%s)" % str(made))
+	_ok(Described.safe(POT, {"kind": "jar"}, shelf, {"fired": false})["kind"] == "bowl"
+		and Described.safe(POT, {"kind": "jar"}, shelf, {"fired": true})["kind"] == "jar",
+		"what stands beside it may leave one value alone (control: otherwise the one written)")
+	_ok(Described.safe(POT, made, shelf) == made, "control: what the rows can say is left as it is")
+
+
+func _lines() -> void:
+	var rows := {"name": {"type": "text", "line": true, "default": "", "at": ["name"]}, "note": {"type": "text", "default": "", "at": ["note"]},
+		"tags": {"type": "list", "of": {"type": "text", "line": true}, "default": [], "at": ["tags"]}}
+	_ok(Described.safe(rows, {"name": 12.0, "note": " as it is ", "tags": "one, two,, three"})
+		== {"name": "12", "note": " as it is ", "tags": ["one", "two", "three"]}, "a line is a line whatever was written")
+	_ok(Described.safe(rows, {}) == {"name": "", "note": "", "tags": []}, "...and nothing where nothing was")

@@ -446,7 +446,7 @@ meant, and nothing outside the JSON.
 {{/made}}
 
 {{! WHAT A REFINE IS ASKED BY THE SCENE, said as the author's words where no author wrote them: a make an agent designed, once it is
-looked at where it stands ({{place}} the scene: WorldRows) - one asked for in words (`has_asked`, {{asked}}: a plan's add)
+looked at where it stands ({{place}} the scene: SetRoles) - one asked for in words (`has_asked`, {{asked}}: a plan's add)
 placed where they put it; one `placed` already by whoever asked for it keeps its place. }}
 # check
 

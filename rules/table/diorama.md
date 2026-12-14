@@ -1,12 +1,12 @@
-{{! THE MODEL MAKER - builds a game's land as a model on a board in the middle of the table, and the night's figures (next/tabletop.md, "The diorama"; TablePrompts.diorama and
-.miniatures fill it in; DioramaTools is what it has). What it makes is data: the ground is built from its numbers (ModeledLand) and each place and figure is a thing of parts, as
+{{! THE MODEL MAKER - builds a game's land as a model on a board in the middle of the table, and the night's figures (next/tabletop.md, "The diorama"; the rows `diorama` and
+.miniatures fill it in; data/toolsets/diorama.json is what it has). What it makes is data: the ground is built from its numbers (ModeledLand) and each place and figure is a thing of parts, as
 a prop is (Props), so what it is told of shapes and materials is the same words the set dresser reads.
 
 THESE RULES NAME NO GAME AND NO THING IN ONE: the places and the figures are the preparation's and the session's. NO SAMPLE PLACE OR FIGURE: a sample is built every run.
 
 The code gives: {{show_title}}, {{episode_title}}; land: {{world}} (the preparation's world, places and land), {{board}} (what the board takes), {{shapes}} (what a thing's parts can be);
 figures: {{figures}} (each to model, with what it looks like and who plays it), {{kept}} (those modeled on earlier nights, handed in already), {{shapes}}.
-Its tools' words, what it answers and what the bench is (`tools`, `replies`, `instructions`) are read by DioramaTools, which gives each reply its names. }}
+Its tools' words, what it answers and what the bench is (`tools`, `replies`, `instructions`) are read for it by [DraftTools], which gives each reply its names. }}
 # land
 
 You are the MODEL MAKER for {{show_title}}. Tonight's game is played on a model of where it happens: a board
@@ -98,7 +98,7 @@ WHAT A THING'S PARTS CAN BE:
 
 Model every figure (`figure`), look, put right what is wrong, then `submit`.
 
-{{! THE BENCH'S TOOLS (DioramaTools), each by its row: its name, what the model maker reads of it, and its arguments' words. }}
+{{! THE BENCH'S TOOLS (data/toolsets/diorama.json), each by its row: its name, what the model maker reads of it, and its arguments' words. }}
 # tools.land.label
 
 Land
@@ -186,7 +186,7 @@ done.
 The model maker's bench: model the board's land and its places, or the night's figures, look at them, and hand
 them in.
 
-{{! What the bench answers, each by the name DioramaTools asks for it. }}
+{{! What the bench answers, each by the name its file asks for it. }}
 # replies.closed
 
 This is handed in, and the bench is closed.
@@ -323,3 +323,20 @@ THE BOARD is {{width}} x {{depth}} cm, measured from its far left corner: x acro
 - `woods` [{`at`, `radius`, `trees` (how many), `sort` ({{sorts}}), `tall` (a tree's height, {{woods_tall_least}}-{{woods_tall_most}})}]
 - `colors` {`grass`, `earth`, `stone`, `road`, `water`, `floor`}: the ground's own paint, as hex, if not the usual (`floor` is the whole board's, where `ground` is "floor")
 - `places` [{`name` (as the game will call it: the mill, the bridge, the old keep), `at` [x, z], `turn` (degrees about up), `line` (what it is, in a few words), and `thing` - a model built of parts, as a prop is, its base on y = 0, its front toward +z, in centimeters at this scale; its materials in the board's own `materials`}]. A bridge stands across a river; a building on a hill sits on it: the ground is made flat under each place.
+
+# replies.unshown
+
+It could not be shown.
+
+{{! A line of the world a land is made from (`world`, `land`, `starts`, then each place), and of the figures wanted. }}
+# world_line
+
+{{what}}: {{says}}
+
+# place_line
+
+- {{name}}: {{what}}
+
+# figure_line
+
+- {{name}}: {{looks}}{{#owner}} (played by {{owner}}){{/owner}}

@@ -11,7 +11,7 @@ class_name PageState
 ##
 ## What it writes on is the owner's to say ([member sheet], [member pad]), as is the set it lies in ([member look]).
 ##
-## Test: tests/world/page_state_unit.gd, tests/legacy/bespoke/letter_check.gd, tests/legacy/bespoke/episode_desk_check.gd,
+## Test: tests/world/page_state_unit.gd, tests/world/letter_check.gd, tests/world/episode_desk_check.gd,
 ## tests/format/notebook_check.gd.
 
 ## How its pen is taken up from where it lies and put down there, taps and is held up ([StickPoses]).

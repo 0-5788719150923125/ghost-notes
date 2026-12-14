@@ -13,7 +13,7 @@ class_name BrowsedPart
 ## mid-way start, when a reply is `sent_at`); it says what its screen shows ([method tablet_at]) and how far it is lifted ([method
 ## lift]).
 ##
-## Test: tests/world/browsed_unit.gd (a library's catalog), tests/legacy/bespoke/dispatch_check.gd (a desk's tablet),
+## Test: tests/world/browsed_unit.gd (a library's catalog), tests/world/dispatch_check.gd (a desk's tablet),
 ## tests/world/screen_browsing_unit.gd (the screen).
 
 const FIELDS := {

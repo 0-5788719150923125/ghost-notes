@@ -48,4 +48,5 @@
 		{"part": "bound_book", "settings": {"opens": false, "turns_back": true}},
 		{"part": "book_page", "settings": {"scale": 2.0}},
 		{"part": "book_framing", "settings": {"wide_dist": 9.0, "wide_pitch": 40.0, "local_dist": 2.4}},
-		{"part": "page_camera", "settings": {"camera": "study", "lead": 5.0}}]}
+		{"part": "page_camera", "settings": {"camera": "study", "lead": 5.0}},
+		{"part": "episode"}]}

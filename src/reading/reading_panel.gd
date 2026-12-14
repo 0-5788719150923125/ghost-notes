@@ -21,7 +21,7 @@ class_name ReadingPanel
 ## what it is seen in is the cards of the note's components. Nothing extends it: the
 ## workspace it runs is a row ([member workspace]: its section, title and the cards a panel without a note has),
 ## and a component that changes the reading hands it the part - what is read ([member walk]), where it is heard
-## ([member bed]) and how it goes out ([member publish]). A table show's [EpisodeCard] hands all three, so the
+## ([member bed]) and how it goes out ([member publish]). A show's [EpisodesCard] hands all three, so the
 ## voice pipeline, the cast, the export and the scrubbing exist once.
 
 ## Set by main: open one generator session for the whole chapter.
@@ -902,7 +902,7 @@ func _note(msg: String) -> void:
 
 
 # --- what a component's card asks of the reading --------------------------------------------------
-# A card that changes the reading ([EpisodeCard]) hands it a walk, a bed and a publish, and asks it
+# A card that changes the reading ([EpisodesCard]) hands it a walk, a bed and a publish, and asks it
 # these few things by name - never its own members.
 
 
@@ -1777,8 +1777,7 @@ func _take_gain() -> float:
 	if path != _gain_of:
 		_gain_of = path
 		_gain = 0.0
-		var side: Variant = JSON.parse_string(FileAccess.get_file_as_string(path.get_basename() + ".json")) \
-			if not path.is_empty() and FileAccess.file_exists(path.get_basename() + ".json") else null
+		var side: Variant = Files.json(path.get_basename() + ".json") if not path.is_empty() else null
 		if side is Dictionary and ((side as Dictionary).get("gain_db") is float or (side as Dictionary).get("gain_db") is int):
 			_gain = float((side as Dictionary)["gain_db"])
 	return _gain
@@ -1833,7 +1832,7 @@ func kept_take(body: String) -> String:
 	var path := feed.take() if feed != null else ""
 	if path.is_empty() or not FileAccess.file_exists(path):
 		return ""
-	var side: Variant = JSON.parse_string(FileAccess.get_file_as_string(path.get_basename() + ".json"))
+	var side: Variant = Files.json(path.get_basename() + ".json")
 	return path if side is Dictionary and String((side as Dictionary).get("sig", "")) == take_sig(body) else ""
 
 

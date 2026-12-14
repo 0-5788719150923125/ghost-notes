@@ -10,8 +10,8 @@ then what crosses parts. What is built is the auto-docs' (docs/). `python docs.p
   `world/`'s devices as kinds; a cartoon as channels.
 - **Bespoke code into artifacts** (bespoke.md, by migration.md's steps) - upstream keeps engines and primitives; a table, a
   deck, a desk, a radar is an artifact an agent or a person writes, kept in the Dex or shipped in `data/`.
-  `src/legacy/bespoke/` (it only shrinks) is sorted by exit and queued in five tracks; next: the panel's rows (A1), the
-  layout primitives out (B1), `Terms` (C0), the `face` hook (D0), the `bend` hook (E0).
+  `src/legacy/` (bespoke, scenes, geometry) ends empty and deleted: consolidation.md has every step (11 to 24, the last setting agents apart from the framework), each
+  legacy script's step, and what is decided; next: step 11.
 - **Laws, hooks and primitives** (procedures.md) - decided: an artifact is rows, a law (ordered named terms of `Formula`),
   a hook (a checked shader body, `Ornaments`) and a primitive's key, and nothing else is run for one; to build: laws for
   a group and stepped, hooks for a face and a sheet's bend; open: how the table show's makers are made.
@@ -47,7 +47,7 @@ then what crosses parts. What is built is the auto-docs' (docs/). `python docs.p
   past some length said in pieces, so a reading whose first sentence is long starts as soon as any other (`ReadingPlan.cut`);
   the whole-scene Refine (the Props card's top, `SceneTools`) run by a real designer and judged: a desk of dozens of things
   placed, added and taken off by asking, and the things lit where they stand (the lamp's pool is the book's);
-  the designer's look through the show's camera at a moment it jumps the paused video to (`WorldRows._eyes`) run in the app:
+  the designer's look through the show's camera at a moment it jumps the paused video to (`SetSeen._eyes`) run in the app:
   with a finished take, and with a reading still streamed (it speaks again from that sentence);
   a spread thing's place kept as where it stands, never as a move from its drawn spot (an earlier thing refined to another
   size redraws the spots after it, and each place moves with its spot);

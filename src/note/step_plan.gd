@@ -4,7 +4,7 @@ class_name StepPlan
 ## StepPlan - how a show made in steps names them ([Episode], [ShowProducer], [MadeSteps]). Each show lists its own steps in
 ## code, in the order they are made, and says what each is made from: an `if` for a step only some episodes have, a `for` for
 ## one made once each of something (a card, a beat, a video, a set), a list built in code for what it needs ([method
-## TableEpisode.steps] and [method TableEpisode.needs], [method ActorFolder.steps], a card's `made_steps` and `made_needs`).
+## Episode.steps] and [method Episode.needs], [method ActorFolder.steps], a card's `made_steps` and `made_needs`).
 ##
 ## A step made once each of something is named by its row's key with its last word `K` filled ([method filled]): `design:3`,
 ## `image:back:p1`. Its row is found back by [method row_of], its K by [method k_of].

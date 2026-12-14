@@ -1,5 +1,5 @@
 {{! THE PAINTER - the deck's pictures and the table's, an image agent told in words to make ONE image and
-put it at an exact path (ImageGen); never shown the reading (TablePrompts.card_image, back_image,
+put it at an exact path (ImageGen); never shown the reading (the rows `image:card`, `image:back`,
 surface_image, height_image and backdrop_image fill these in; src/core/rules.gd says how a rules file
 reads). Every picture's prompt opens with `head`.
 
@@ -27,7 +27,7 @@ is named by its place in it. }}
 THE PICTURE: the illustration for {{name}} in the {{deck_noun}} "{{deck_name}}": {{art}}
 
 {{> style}}
-{{! (A WRITTEN CARD, TableLook.FRAMES `written`, is never painted: its writing is all its face is.) }}
+{{! (A WRITTEN CARD, PrintedCard.offered `written`, is never painted: its writing is all its face is.) }}
 FORMAT: PORTRAIT 2:3 (1024x1536). The card's picture only, composed for a tall card and running to every edge:
 no border, no frame, no panel, no title, no numbers, no letters or writing of any kind - {{^borderless}}the
 frame and the card's name are printed around it{{/borderless}}{{#borderless}}the card's name is printed over
@@ -37,7 +37,7 @@ The engine cuts the picture to the card's window ({{window}}): paint the WHOLE r
 into every corner - never an arch, oval or panel of your own on a white or blank ground, no white or empty
 corners.
 {{/borderless}}
-{{! A BORDERLESS CARD (TableLook.FRAMES) is its painting to the edge, its type set over it on a veil of
+{{! A BORDERLESS CARD (PrintedCard.offered) is its painting to the edge, its type set over it on a veil of
 the stock: the veil is planned to read over any painting, so the painter is asked only to keep the
 subject out from under the type, never to paint a calm patch for it. }}
 {{#borderless}}
@@ -64,7 +64,7 @@ that repeats one of them is sent back.
 The earlier cards set the HAND, not the CAST: this card's people and creatures are its own, as the description
 gives them - a figure from an earlier card appears again only if the description asks for it.
 {{/chain}}
-{{! SENT BACK (TableProducer._land_check): what the art director found wrong with this card's last painting }}
+{{! SENT BACK (ShowProducer._judged): what the art director found wrong with this card's last painting }}
 {{#sent_back}}
 THIS CARD WAS PAINTED BEFORE, and the art director sent it back for:
 {{/sent_back}}
@@ -83,7 +83,7 @@ ALWAYS: no text, no captions, no lettering, no numbers, no borders, no watermark
 
 {{! THE BACK: the side every card of a printing shows face down - EXACTLY SYMMETRIC under a half turn when
 cards come up `reversed` (one upside down must not be told from one the right way up), and, when each
-card's text is `printed` over it (TableLook.TEXTS `back`), a design round a plain middle for that text.
+card's text is `printed` over it (data/forms/staging.json `back`), a design round a plain middle for that text.
 A picture is never made symmetric by blending it with its own half turn: asked for an exact symmetry the
 generator cannot draw, the painter averaged the picture with its rotated copy and every mark came out
 twice, a little apart - "blurry, as if two copies shifted" (feedback 0012, #710606's back.png). }}
@@ -113,7 +113,7 @@ FORMAT: PORTRAIT 2:3 (1024x1536). The ground runs to every edge of the canvas, w
 design above does not name ({{^borderless}}the card's frame is printed
 separately{{/borderless}}{{#borderless}}the card is printed to its edge{{/borderless}}), no text, no numbers,
 no watermark, no signature.
-{{! A BACK IS CUT TO THE CARD'S SHAPE, and the painter is told how much (TablePrompts.back_image,
+{{! A BACK IS CUT TO THE CARD'S SHAPE, and the painter is told how much (the row `image:back`,
 PrintedCard.back_cut): the canvas is 2:3 and no card is. Told nothing, a border and corner marks ran past the cut
 (true-tarot 279427, 64 pixels off each side of a 70 x 120 card: no border left or right, its corner discs
 sliced, the top and bottom whole). A shaped window has its own rule below, which keeps further in than this. }}
@@ -135,7 +135,7 @@ picture away. A mark that reaches the edge is sliced off by the window and reads
 {{! THE CLOTH: a texture, not a photograph of a moment - the table under it is lit by the scene's own
 lights, so anything the picture carries of light, wet or things lying on it is painted flat onto the
 cloth (feedback 0006: seawater beads that "have no depth"). Asked for at its true scale ({{width}} x
-{{height}} cm, TableLook.CLOTH_PICTURE), landscape like the cloth. }}
+{{height}} cm, Tables.CLOTH_PICTURE), landscape like the cloth. }}
 # surface
 
 {{> head}}
@@ -205,7 +205,7 @@ Paint it again with every one of these put right.
 {{/sent_back}}
 FORMAT: the same size and shape as the attached image (PORTRAIT 2:3). No border, no text, no watermark.
 
-{{! ONE LAYER OF THE PICTURE PAINTED FIRST (TableProducer._make_layer; the lab, lab/paint/layers_gen.py): the picture as painted so far and
+{{! ONE LAYER OF THE PICTURE PAINTED FIRST (the row `image:layer`; the lab, lab/paint/layers_gen.py): the picture as painted so far and
 the finished picture attached, and one more layer laid - only it, exactly as in the finished picture - so what each layer lays is
 exactly what changed (the user, 2026-11-09: "generate MULTIPLE images, each one including changes from the last").
 The code gives: {{add}} (what the layer lays, as the art director wrote it), {{k}} of {{n}}, and the head's. }}
@@ -249,7 +249,7 @@ FORMAT: the same size and shape as the attached image (LANDSCAPE 3:2, 1536x1024)
 watermark.
 
 {{! THE ROOM past the table: from the reader's eye, {{eye_cm}} cm over the floor, through a {{lens}} mm lens tilted down {{tilt}}
-degrees (TableLook.backdrop_view) - the camera looks down at the table, and sees only a band of the room past its far edge, out of
+degrees (RoomPart.asked_for) - the camera looks down at the table, and sees only a band of the room past its far edge, out of
 focus: from {{band_from}}% to {{band_to}}% of the way down the picture, where the floor is about {{floor_m}} m off. {{horizon}} is
 where the level horizon falls, % down from the top. The table projects the picture from the camera's own eye. }}
 # backdrop
@@ -316,13 +316,13 @@ colors: {{palette}}. No text, no border, no people at a table.
 
 FORMAT: LANDSCAPE 3:2 (1536x1024). No text, no watermark.
 
-{{! A page of the night's book (GameTools `picture`): the story shown as an illustrated book shows it, full frame over the table. {{shows}} names who and what is in it.
+{{! A page of the night's book (its `picture` tool, data/toolsets/session.json): the story shown as an illustrated book shows it, full frame over the table. {{shows}} names who and what is in it.
 
 WHAT WENT WRONG BEFORE (the author, 2026-11-23: a soldier with a bloody spear where no fight was taking place; "we kept getting the same character painted into new
 pictures, the same themes ... We confused the painters"): five unlabeled references, mostly whatever earlier pages happened to be painted already, under one line that
 said whoever is in them looks exactly so - so whatever was in them walked into the next page. Now each attachment is NAMED and told what it is for
-(`attached`, TableProducer._page_refs): a figure for how one character looks; an earlier page of the window (TableEpisode.window_of) for only what this page shares with
-it, told by name what in it is NOT here. And the painter is told the story round the page (`story_before`, `story_over`, TableProducer.page_story) as context it does
+(`attached`, data/pipelines/table.json, image:page:K): a figure for how one character looks; an earlier page of the window (its `page_window`) for only what this page shares with
+it, told by name what in it is NOT here. And the painter is told the story round the page (`story_before`, `story_over`, PlayedKind.page_story) as context it does
 not paint, so it knows what the moment is without inventing one. }}
 # game_page
 
@@ -393,7 +393,7 @@ watermark.
 as a model, then each of its POSES from that model, and each THING once - all but a set on a flat magenta ground, which the code cuts
 away (hosts/puppet/rig.py `sticker`), so each drawing is laid over any set as a cel is over its background. The
 code shows the set behind every page there and moves its camera across it, so a set is a wide view with room to stand in. The
-hand is the show's ({{art}}); the magenta is no part of it. TablePrompts.sticker_image fills these in: {{name}}, {{looks}},
+hand is the show's ({{art}}); the magenta is no part of it. the row that asks it fills these in: {{name}}, {{looks}},
 {{height}} for a character or thing, {{pose}} for a pose (what the painter is told of it, CutoutWords), {{close}} for a close
 pose, {{same}} for a pose that is the model with one thing changed (only what changed is kept, laid on the model), {{has_model}}
 where a model is attached. }}
@@ -414,7 +414,7 @@ colors: {{palette}}.{{/own_hand}}
 {{> sent_back}}
 FORMAT: LANDSCAPE 3:2 (1536x1024). No text, no lettering, no border, no watermark, no signature.
 
-{{! SENT BACK (TableProducer._land_check): what the art director found wrong with this picture's earlier paintings, each fault once. }}
+{{! SENT BACK (ShowProducer._judged): what the art director found wrong with this picture's earlier paintings, each fault once. }}
 # sent_back
 
 {{#sent_back}}
@@ -542,7 +542,7 @@ picture, edge to edge.{{^own_hand}} Its colors: {{palette}}.{{/own_hand}}
 FORMAT: LANDSCAPE 3:2 (1536x1024). No text, no lettering, no border, no watermark, no signature.
 
 {{! The canvas's edges, as a back is told where its cut runs ({{cut_where}}) and which it leaves whole ({{whole_where}};
-TablePrompts.back_image): its sides or its ends. }}
+the row `image:back`): its sides or its ends. }}
 # edges_sides
 
 left and right

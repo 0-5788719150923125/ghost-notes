@@ -1,0 +1,13 @@
+{
+	"art": {"label": "Picture", "blurb": "What is painted on it, as its painter is told.", "type": "text", "line": true,
+		"default": "", "at": ["art"]},
+	"keywords": {"label": "Keywords", "blurb": "Its short facts.", "type": "list",
+		"of": {"type": "text", "line": true}, "default": [], "at": ["booklet", "keywords"]},
+	"upright": {"label": "Text", "blurb": "What is printed of it.", "type": "text", "line": true, "default": "",
+		"at": ["booklet", "upright"]},
+	"reversed": {"label": "Upside down", "blurb": "What is printed of it read upside down.", "type": "text", "line": true,
+		"default": "", "at": ["booklet", "reversed"]},
+	"title": {"label": "Title", "blurb": "What is written across its top.", "type": "text", "line": true, "default": "",
+		"at": ["writing", "title"]},
+	"lines": {"label": "Lines", "blurb": "What is written on it, a line each.", "type": "list",
+		"of": {"type": "text", "line": true}, "most": 16, "default": [], "at": ["writing", "lines"]}}

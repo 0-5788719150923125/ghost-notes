@@ -1,4 +1,4 @@
-{{! THE TABLE REFINER - an episode's table refined as the author asks on its row of the Props card (TableRefine, EpisodeProps): the top, what holds it up and the cloths laid on it, as written, changed where the author says. The things standing on
+{{! THE TABLE REFINER - an episode's table refined as the author asks on its row of the Props card (the way of the table's row in data/pipelines/table.json; ShowProducer.reworked): the top, what holds it up and the cloths laid on it, as written, changed where the author says. The things standing on
 the table are not this agent's; they stay where they are.
 
 THE AUTHOR'S ASK IS KEPT AND NOTHING ELSE CHANGES: every key, size, color and cloth the direction does not touch stays exactly as
@@ -45,7 +45,7 @@ show's: {{palette}}.
 
 Answer with the whole table as one JSON object, {"top": {...}, "layers": [...]}, and nothing else.
 
-{{! What the episode's painted surface is labeled, shown to the refiner where the episode has one (TableRefine). }}
+{{! What the episode's painted surface is labeled, shown to the refiner where the episode has one (the row's `shows`). }}
 # picture
 
 The episode's painting, which a top or cloth of "painting" shows:

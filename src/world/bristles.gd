@@ -18,7 +18,7 @@ class_name Bristles
 ## how thin it is across its width when no `thick` is written, and its hairs - and `bends`, the share of a brush's bend and splay
 ## its hairs take ([method target]): a brush's all of it; a cotton tip's, wound tight on its stick, a little. A cotton swab's tip
 ## is a tuft too: short, dense and rounded, barely bending - a tool that lays no paint of its own and lifts what is fresh ([method
-## TableProducer._table_tool] gives it only the painter's swab).
+## Skins.tool_like] gives it only the painter's swab).
 const KINDS := {
 	"round": {"label": "Round", "blurb": "gathered to a soft point - a round brush, for dots, details and filling small shapes",
 		"point": 0.8, "spread": 1.0, "dome": 0.12, "bulge": 0.12, "flat": 1.0, "hairs": 46, "bends": 1.0},

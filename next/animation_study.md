@@ -8,7 +8,7 @@ turnaround and a Generate, then the author's judgment.
 
 Built: the **Reference** card (beats, characters, places, each with painted pictures); the **Animation** format, a voiced
 cartoon in the reading workspace (`AnimationPart`): the Reference card's characters as puppets (`KeyPuppet`, made on the
-Format card by `AnimationRows`: a turnaround painted, a sheet of drawings, rigged) on its place's picture, posed from keys
+Format card by `CastRows`: a turnaround painted, a sheet of drawings, rigged) on its place's picture, posed from keys
 (`CartoonKeys`) that generators write from the voices (`CartoonMotion`: blocking, every body facing the middle the whole
 scene; listeners inclining their heads and leaning toward whoever talks; lips a drawing ahead; accents and nods; hands that
 talk; a listener's business now and then; thinking before a slow answer; blinks) and covered by a camera that cuts as the
@@ -151,10 +151,10 @@ give the face, never a gesture. The camera's slow push while a shot is up, and t
 **The bank grows by need** (`PoseMaker.wanted_in`, data/figures/kit.json). A starter before a character's first episode:
 standing and its close at rest. Then an episode paints only what it needs that the bank lacks: what its pages stand it in, the
 close of each pose at a waist page (`bust_<pose>` where poses.json has one, else `bust`), and at most `asked_most` new drawings
-asked for by the host's pictures (`GameTools._picture`) and the acting (a beat's `pose` and `moment`), faces never counted. An
+asked for by the host's pictures (the `picture` tool) and the acting (a beat's `pose` and `moment`), faces never counted. An
 asked drawing is painted from the model and the bank's nearest drawing, told the beat's moment (rules/cartoon/poses.md
 `nearest`, `moment`), and every sheet is looked at before it is cut. A set named as a Reference place takes its painted wide
-(`TableEpisode.place_of`). The demo asks about a dozen paintings: Juno's close and two face sheets, a new character's body,
+(`Episode`). The demo asks about a dozen paintings: Juno's close and two face sheets, a new character's body,
 heads, close and three face sheets, the place's angle.
 
 **The author sees every bank whole.** All of a character's drawings on one sheet (`kit.png` in its bank): the art director

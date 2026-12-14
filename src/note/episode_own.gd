@@ -9,13 +9,13 @@ class_name EpisodeOwn
 ## thing in neither stands as its kind's default says ([method locked]: a prop unlocked in every format; an environment's
 ## elements, references and sound classes locked); `off`, the things carried from the episode before that a hand took off this one
 ## before it was set; `added`, the props a hand put on before its table is set, each a library entry `{name, thing, materials}`
-## ([FixedTable.carried]); `from`, the episode it was begun from; and `anew`, its things made anew since.
+## ([CarriedProps.carried]); `from`, the episode it was begun from; and `anew`, its things made anew since.
 ##
 ## An episode begun from another starts as that one stands ([method carry]): every setting, every entry, every lock. A carried
 ## thing that is unlocked is still there to be seen, and locked again before Generate it stays; unlocked, Generate makes another
 ## for this episode ([method to_replace]), and once one is made ([method made_anew]) it is this episode's own, its entries let go
 ## with the make it replaces. What makes another is the format's: the studio's and the desk's designer designs another make of
-## its role, a table's set dresser sets the table without it (a locked one stands there fixed, [method FixedTable.carried]).
+## its role, a table's set dresser sets the table without it (a locked one stands there fixed, [method CarriedProps.carried]).
 ##
 ## An older episode kept a facet a show reads by name as its rows (the desk's `desk_look.turns`, `places`, `sizes`, the studio's
 ## `set.places`, [constant Things.MAPS]): read, they are taken into its entries ([method _taken]), each thing the part's `things`
@@ -30,8 +30,8 @@ class_name EpisodeOwn
 ## the desk), kept once the hand stops ([method settle]) or the next change begins, with what stood before it where the history
 ## does not hold it; a state put back is kept as it is written. Only where the author's things are written.
 ##
-## Test: tests/note/episode_own_unit.gd; an episode's entries at the desk, tests/legacy/bespoke/desk_placed_check.gd, and in the
-## studio, tests/legacy/bespoke/set_moved_check.gd.
+## Test: tests/note/episode_own_unit.gd; an episode's entries at the desk, tests/world/desk_placed_check.gd, and in the
+## studio, tests/world/set_moved_check.gd.
 
 ## The file in an episode's folder.
 const FILE := "own.json"
@@ -156,7 +156,7 @@ static func _writes(folder: String) -> bool:
 
 
 ## A test's process may not write the author's things: this one writes under [param root] all the same, a folder the test made
-## its own (`TableEpisode.root`), history and all ("" stops). Nothing but a test may call this.
+## its own (`Episode.root`), history and all ("" stops). Nothing but a test may call this.
 static func allow_writes_for_test(root: String) -> void:
 	_test_root = ProjectSettings.globalize_path(root).simplify_path() if not root.is_empty() else ""
 

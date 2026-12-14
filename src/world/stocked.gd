@@ -49,7 +49,15 @@ const SCHEMA := {"type": "record", "fields": {
 		"full": {"type": "fraction", "default": 0.6, "blurb": "How much of what the piles could hold is there."},
 		"over": {"type": "number", "min": 0.0, "max": 0.1, "default": 0.004, "blurb": "Left clear under the rim (meters)."},
 		"spare": {"type": "list", "of": {"type": "count"}, "default": [2, 1],
-			"blurb": "How many piles are kept for taking from where there are more than that, and where there are not."}}}}}
+			"blurb": "How many piles are kept for taking from where there are more than that, and where there are not."}}},
+	"put_back": {"type": "record", "default": {}, "blurb": "One put back.", "fields": {
+		"pitch": {"type": "number", "min": 1.0, "max": 10.0, "default": 1.1, "blurb": "On a pile: from one to the next, its thicknesses..."},
+		"turned": {"type": "number", "min": 0.0, "max": 3.2, "default": 0.14, "blurb": "...and turned between these (radians)."},
+		"over": {"type": "number", "min": 0.0, "max": 100.0, "default": 2.0, "blurb": "Among piles none is put back on: this much over where it waited, its thicknesses."}}},
+	"beside": {"type": "record", "default": {}, "blurb": "Where the small things kept with them lie, shares of the room inside.", "fields": {
+		"across": {"type": "fraction", "default": 0.28, "blurb": "This far either side of its middle."},
+		"back": {"type": "pair", "min": 0.0, "max": 1.0, "default": [0.07, 0.13], "blurb": "Between these, from its back."},
+		"turned": {"type": "number", "min": 0.0, "max": 3.2, "default": 0.25, "blurb": "Turned at most this (radians)."}}}}}
 
 ## The ways things are kept: on edge, upright or on their long side; in piles; and flat on the floor of a hollow too shallow for
 ## either.
@@ -147,6 +155,43 @@ func kept(way: String, count: int, backs: PackedByteArray, stand: Basis, rng: Ra
 	elif way != "flat":
 		_filed(out, count, backs.size(), stand if way == "upright" else stand * Basis(Vector3.UP, PI * 0.5), rng)
 	return out
+
+
+## Things as [param mesh] (wearing its own materials) at [param places], drawn as one.
+static func drawn(mesh: Mesh, places: Array) -> MultiMeshInstance3D:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = mesh
+	mm.instance_count = places.size()
+	for i in places.size():
+		mm.set_instance_transform(i, places[i])
+	var out := MultiMeshInstance3D.new()
+	out.multimesh = mm
+	return out
+
+
+# --- put back, and with them
+
+
+## Where the [param k]-th taken of those [param kept] goes when it is put back: where it waited - or, off a pile, on the one the returns
+## go to, the [param before]-th of them, a little off true by [param off] (-0.5 to 0.5).
+func back_for(kept: Kept, k: int, before: int, off: float) -> Transform3D:
+	var of: Dictionary = row["put_back"]
+	if kept.piled:
+		return Transform3D(Basis(Vector3.UP, kept.back_turn + off * float(of["turned"])),
+			kept.back_at + Vector3(0.0, float(before) * thick * float(of["pitch"]), 0.0))
+	var at := kept.taken[k]
+	if kept.way == "piles":
+		at.origin.y = minf(inner.end.y - thick, at.origin.y + thick * float(of["over"]))
+	return at
+
+
+## Where a small thing kept with them lies, in the open room at the back.
+func beside(rng: RandomNumberGenerator) -> Transform3D:
+	var of: Dictionary = row["beside"]
+	var x := inner.get_center().x + rng.randf_range(-float(of["across"]), float(of["across"])) * inner.size.x
+	var z := inner.position.z + inner.size.z * rng.randf_range(float(of["back"][0]), float(of["back"][1]))
+	return Transform3D(Basis(Vector3.UP, rng.randf_range(-float(of["turned"]), float(of["turned"]))), Vector3(x, inner.position.y + 0.001, z))
 
 
 # --- on edge

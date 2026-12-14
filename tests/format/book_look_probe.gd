@@ -22,7 +22,7 @@ extends Node
 ## book closed and opens it whatever its definition says (`--opens 0` lies it open): the notebook's cover is seen so. `--citations
 ## inline|footnotes|off`, `--marks numbers|letters` and `--references hidden|printed` set the pages' rows as a note does (the
 ## document's `parts`), as do `--make <prop.json>` (that prop kept in a library of the probe's own,
-## tests/legacy/bespoke/probe_make.gd, plays the book and the desk's books) and `--things a,b` (what is on a pop-up book's desk)
+## tests/world/probe_make.gd, plays the book and the desk's books) and `--things a,b` (what is on a pop-up book's desk)
 ## and `--top made=stone,wood=#7f8a92` (the desk itself, data/forms/desk.json); `--stand a.prop.json,b.prop.json` keeps those
 ## props there too, each one of the things the format's set stands only once an episode describes it (the first such thing its set
 ## writes: a study's desk things); `--own <own.json>` stands an episode's own makes instead, from the author's library as it is.
@@ -34,7 +34,7 @@ extends Node
 ## `--audit 1` (a book a pen writes: the notebook) renders nothing: every line's pen against its voice ([method PenPace.audit])
 ## - how far behind and ahead of the words, its quickest pace, how often its pace jumps, how long it crawls - for voices of
 ## 0.35, 0.45 and 0.55 s a word, each with every word's time known and handed live a sentence at a time (a second ahead, and as
-## it begins), as the desk's audit reads its own (tests/legacy/bespoke/episode_desk_look_probe.gd).
+## it begins), as the desk's audit reads its own (tests/world/episode_desk_look_probe.gd).
 ##
 ## `--eye x,y,z` and `--look x,y,z` photograph from a fixed point at another (meters from the book's middle) in place of the
 ## show's camera: the book's spine, its head and tail seen up close.
@@ -96,7 +96,7 @@ var _top := {}          # the desk itself as the Props card sets it (data/forms/
 var _eye := Vector3.INF      # `--eye x,y,z`: photograph from here instead (meters from the book's middle)
 var _look := Vector3.ZERO    # `--look x,y,z`: ...looking at this
 
-const ProbeMake := preload("res://tests/legacy/bespoke/probe_make.gd")
+const ProbeMake := preload("res://tests/world/probe_make.gd")
 
 
 func _ready() -> void:
@@ -387,29 +387,29 @@ func _run() -> void:
 				[shown.show_eye().merged({"name": "now", "moment": Clock.text(Director.show_time()), "length": "?"})])
 			print("book_look_probe: the scene as an agent sees it\n%s\nbook_look_probe: scene views %s"
 				% [String(seen["report"]), str(seen["views"])])
-			# ...and as the Props card's whole-scene Refine works on it ([WorldProps], [SceneTools]): the first thing placed by
+			# ...and as the Props card's whole-scene Refine works on it ([SetRoles], [SceneTools]): the first thing placed by
 			# where its middle is to stand, and the set looked at again
-			var rows := WorldRows.for_note({"format": _format}) as WorldRows
+			var rows := SetRows.for_note({"format": _format}) as SetRows
 			add_child(rows)
 			rows.apply({"parts": {"set": {"makes": makes}}})
 			if not _draft.is_empty():
 				var tools := PropTools.new()
 				tools.text = TextTools.new()
 				tools.text.read_text = func() -> Variant: return FileAccess.get_file_as_string(_draft)
-				tools.name = String(rows.make_of(_scene_of).get("kept", ""))
+				tools.name = String(rows.makes.make_of(_scene_of).get("kept", ""))
 				tools.dir = _out + "_draft"
-				tools.scene = func() -> Dictionary: return rows._props.scene_of("role:" + _scene_of)
+				tools.scene = func() -> Dictionary: return rows.props.scene_of("role:" + _scene_of)
 				var told: Dictionary = await tools.call_tool("scene", {})
 				print("book_look_probe: %s as its draft has it, %d pictures\n%s" % [_scene_of,
 					(told.get("images", []) as Array).size(), String(told.get("text", "")).left(400)])
-			var sc: Dictionary = rows._props._scene()
+			var sc: Dictionary = rows.props._scene()
 			var things: Array = (sc["things"] as Callable).call()
 			if not things.is_empty():
 				var first := String((things[0] as Dictionary)["name"])
 				var did: Dictionary = await (sc["place_all"] as Callable).call({first: {"to": [-30.0, 22.0], "turn": 25.0}})
 				var after: Dictionary = await (sc["look"] as Callable).call(first, _out + "_scene_after", _scene_at)
 				print("book_look_probe: %d things; %s placed to [-30, 22]: %s, now %s\n%s\nbook_look_probe: after views %s" % [
-					things.size(), first, str(did), JSON.stringify(rows.place_of(first)), String(after.get("report", "")),
+					things.size(), first, str(did), JSON.stringify(rows.moves.place_of(first)), String(after.get("report", "")),
 					str(after.get("views", []))])
 			rows.queue_free()
 	print("book_look_probe: done, %d flat" % _flat)
@@ -499,7 +499,7 @@ class ProbeFeed:
 
 # --- the audit ----------------------------------------------------------------------------------------------------------
 
-## Past these a line's pen is listed under the matrix (the desk's: tests/legacy/bespoke/episode_desk_look_probe.gd).
+## Past these a line's pen is listed under the matrix (the desk's: tests/world/episode_desk_look_probe.gd).
 const AUDIT_BEHIND := 1.0
 const AUDIT_AHEAD := 6.0
 const AUDIT_JUMPS := 3

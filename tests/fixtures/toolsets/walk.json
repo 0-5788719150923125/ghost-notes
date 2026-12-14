@@ -1,0 +1,24 @@
+{
+	"label": "A walk", "blurb": "A day's walk, stop by stop.", "rules": "fixture/walk", "looks": 1, "closes": true,
+	"draft": {"stops": [], "days": {}},
+	"named": {"stops": "name", "meals": "what"},
+	"made": {"all": {"km": {"rows": {"name": "draft", "field": "stops"}, "it": {"row": "km", "else": 0}, "sum": true}, "named": {"name": "draft", "field": "title", "else": ""}}},
+	"words": {"far": {"name": "far"}},
+	"tools": {
+		"plan": {
+			"args": {"title": {"type": "string"}, "stops": {"type": "array", "items": {"type": "object", "properties": {"name": {"type": "string"}, "km": {"type": "number"}}}},
+				"drop": {"type": "array", "items": {"type": "string"}}},
+			"writes": "draft", "takes": {"from": "drop", "lists": ["stops"]}, "puts": {"fields": ["title"], "lists": ["stops"]},
+			"answers": {"says": "stands", "told": {"km": {"name": "made", "field": "km"}, "stops": {"rows": {"name": "draft", "field": "stops"}, "it": {"row": "name"}, "join": ", "}}}},
+		"eat": {
+			"args": {"day": {"type": "string"}, "meals": {"type": "array", "items": {"type": "object"}}}, "required": ["day"],
+			"writes": "draft", "when": "feeds", "at": ["days", {"name": "args", "field": "day"}], "begins": {"meals": []}, "puts": {"lists": ["meals"]},
+			"answers": {"says": "fed"}},
+		"hand_in": {
+			"writes": "job",
+			"checks": [
+				{"says": "nameless", "told": {"named": {"name": "made", "field": "named"}}, "where": "1 - min(named, 1)"},
+				{"says": "far", "once": true, "told": {"km": {"name": "made", "field": "km"}, "far": {"name": "far"}}, "where": "km - far"}],
+			"hands": {"name": "draft"}, "told": {"title": {"name": "made", "field": "named"}}}
+	}
+}

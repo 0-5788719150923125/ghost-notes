@@ -413,3 +413,53 @@ static func gust_span(p: Dictionary, i: int) -> Vector3:
 	var t0 := float((p["starts"] as PackedFloat32Array)[i])
 	var rise := float((p["rises"] as PackedFloat32Array)[i])
 	return Vector3(t0, rise + float((p["falls"] as PackedFloat32Array)[i]), t0 + rise)
+
+
+## The strongest gust of the wind [param p] ([method plan]) between [param t0] and [param t1]: its start, how
+## long it blows and its peak's time - x below 0 when none blows.
+static func strongest(p: Dictionary, t0: float, t1: float) -> Vector3:
+	if p.is_empty():
+		return Vector3(-1.0, 0.0, 0.0)
+	var starts: PackedFloat32Array = p["starts"]
+	var peaks: PackedFloat32Array = p["peaks"]
+	var best := -1
+	for i in range(starts.bsearch(t0), starts.bsearch(t1)):
+		if best < 0 or peaks[i] > peaks[best]:
+			best = i
+	return gust_span(p, best) if best >= 0 else Vector3(-1.0, 0.0, 0.0)
+
+
+## The rules file what is said of a set as it is written is in.
+const WRITTEN := "table/as_written."
+
+
+## Wind [param wind] in words: how often it gusts in the first ten minutes and how hard, and - for what drifts among [param effects] - how many of
+## those gusts lift what lies on the ground. [param seed]: the set's number.
+static func told(wind: Dictionary, effects: Array, seed: int) -> PackedStringArray:
+	var out := PackedStringArray()
+	var drifts: Array = []
+	for e: Variant in effects:
+		if String((e as Dictionary)["kind"]) == "drift":
+			drifts.append(e)
+	if wind.is_empty() and drifts.is_empty():
+		return out
+	var p := plan(wind, hash([seed, "wind"]))
+	var n := 0
+	var most := 0.0
+	for i in (p["starts"] as PackedFloat32Array).size():
+		if float((p["starts"] as PackedFloat32Array)[i]) < 600.0:
+			n += 1
+			most = maxf(most, float((p["peaks"] as PackedFloat32Array)[i]))
+	out.append(Rules.say(WRITTEN + "wind", {"written": not wind.is_empty(), "gusts": n, "one": n == 1, "most": "%.1f" % most,
+		"breeze": "%.1f" % float(p["breeze"])}))
+	for e: Dictionary in drifts:
+		if float(e["grip"]) >= 0.999:
+			out.append(Rules.say(WRITTEN + "held_fast", {"name": String(e["name"])}))
+			continue
+		var lift := Drifts.LIFT.x + (Drifts.LIFT.y - Drifts.LIFT.x) * float(e["grip"])
+		var lifts := 0
+		for i in (p["starts"] as PackedFloat32Array).size():
+			if float((p["starts"] as PackedFloat32Array)[i]) < 600.0 and float((p["peaks"] as PackedFloat32Array)[i]) >= lift:
+				lifts += 1
+		out.append(Rules.say(WRITTEN + "lifts", {"name": String(e["name"]), "lifts": lifts, "lift": "%.1f" % lift}))
+	return out

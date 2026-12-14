@@ -3,14 +3,11 @@ class_name WorkTune
 
 ## WorkTune - the numbers a person has judged of the work's hands, as rows: a constant named and
 ## bounded, its default the value that proved right, told per show in its `table:` block
-## (`tune: {slow_most: 3}`) and read by the work as it is built ([WorkActs], [WorkPaint]). Each row
+## (`tune: {slow_most: 3}`) and read by the work as it is built ([WrittenWork], [WorkPaint]). Each row
 ## names the laws whose motion it paces, so a show is offered only the numbers its acts use. A value
 ## outside a row's bounds is brought inside them and said ([method sanitize]); a key with no row is
 ## said and left out.
 
-## What the rows are called where a person sets them ([OfferedForm], the Episode card's).
-const HEAD := {"label": "Pacing",
-	"blurb": "How this show's hands work at the table. Unset is the default; the table is set with a change the next time it stands."}
 const ROWS := {
 	"slow_most": {"label": "Slowest stroke",
 		"blurb": "How far an act's strokes may be slowed (a share of a hand's pace) before what is left is rests between them.",
@@ -63,6 +60,22 @@ static func fields(laws: Variant = null) -> Dictionary:
 		out[k] = {"type": "number", "label": "%s (%s)" % [String(r["label"]), String(r["unit"])], "blurb": String(r["blurb"]),
 			"default": float(r["default"]), "min": float(r["least"]), "max": float(r["most"])}
 	return out
+
+
+## The rows that pace the laws the acts in [param written] use ([method fields]); {} where they use none.
+static func rows_for(written: Variant) -> Dictionary:
+	var laws: Array = []
+	for a: Variant in written["acts"] if written is Dictionary and (written as Dictionary).get("acts") is Array else []:
+		for t: Variant in a["tracks"] if a is Dictionary and (a as Dictionary).get("tracks") is Array else []:
+			var law := String((t as Dictionary).get("law", "")) if t is Dictionary else ""
+			if not law.is_empty() and not laws.has(law):
+				laws.append(law)
+	return fields(laws)
+
+
+## Number [param key] at [param value] made safe ([method sanitize]); null where no row is called that.
+static func kept(key: String, value: Variant) -> Variant:
+	return (sanitize({key: value})["values"] as Dictionary).get(key)
 
 
 ## [param key]'s number in [param tune] (made safe), its row's default where the show tells none.

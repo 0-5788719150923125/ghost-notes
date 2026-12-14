@@ -117,6 +117,8 @@ Where no formula of `i` can say the members' order, a law names an `order` (`ORD
 
 A law whose terms read `was_NAME` (a term's value a step before, `Terms`; at the first step its `starts` value, else 0) is stepped: worked once, a step a frame, every member each step. It may name a `settle` (`SETTLES`), worked on all the members after each step, whose names (a pile's `lies`, `tip`, `lean`) the next step's terms read. Members times steps times terms has a most (`STEPPED_MOST`): `too_long` says how much shorter a move past it must be.
 
+Several laws one after another, in runs with rests between, are a `GroupLaws.Chain`, a row of its own (`CHAIN`).
+
 Test: tests/world/group_laws_unit.gd.
 
 Source: [src/world/group_laws.gd](../src/world/group_laws.gd)

@@ -548,7 +548,7 @@ func step() -> void:
 			# Symmetry-aware: both sides are measured and the cell moves only toward a strictly better one, else
 			# a fluid with passable space on both sides would take the first option every tick and oscillate. A hole wins
 			# outright (a fluid pouring into a gap should be quick); with no hole either way it steps one cell, and only
-			# when the two runs differ by more than one - the same commit-band idea as contour_map's _pick_index.
+			# when the two runs differ by more than one - the same commit-band idea as `isolines`' _climb.
 			if not moved_it and _spr[m] > 0:
 				var sp := int(_spr[m])
 				var run_l := 0

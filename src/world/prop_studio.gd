@@ -2,7 +2,7 @@ extends RefCounted
 class_name PropStudio
 
 ## PropStudio - a thing photographed alone, as it is built: every part at its real size on a ground ruled in centimeters (a
-## brighter line every five), lit as [StudioLook] lights it, its flames lit. The set dresser's close looks ([TablePreview]) and a
+## brighter line every five), lit as [StudioLook] lights it, its flames lit. The set dresser's close looks ([method things], [method thing]) and a
 ## prop's picture on the Props card and its shelves ([method picture], [method cached]; one a scene builds by code, [method
 ## picture_made]) and the pictures an agent refining one is shown ([method views]) are taken here; a prop built whole to be turned
 ## in the hand is [method model].
@@ -26,7 +26,20 @@ const VIEW := Vector2i(768, 576)
 ## The air a prop's moving parts are posed in at a second of the video ([method views], [RidePart]): a light breeze from its left
 ## with a gust every few seconds, the same every time.
 const WIND := {"from": "left", "strength": 0.35, "gusts": 0.6, "every": 8.0}
+## The studio's four sides of one thing: a direction from its middle toward the camera, and its caption's words.
+const SIDES := [["side_front", Vector3(0.0, 0.14, 1.0)], ["side_right", Vector3(1.0, 0.14, 0.0)],
+	["side_above", Vector3(0.0, 1.0, 0.0)], ["side_camera", Vector3.ZERO]]
+## A sheet of several pictures, and the ground between them.
+const SHEET := Vector2i(1280, 720)
+const SHEET_GROUND := Color(0.06, 0.06, 0.07)
 const VIEWS := [["front", Vector3(0.0, 0.55, 1.0)], ["side", Vector3(1.0, 0.35, 0.0)], ["above", Vector3(0.0, 1.0, 0.0)]]
+
+## A thing seen from round it ([method round_it]): the sheet's size, the lens, how far off as a share of what just fills the picture, and the
+## ground it stands on.
+const ROUND_SHEET := Vector2i(1280, 720)
+const ROUND_FOV := 32.0
+const ROUND_OFF := 0.8
+const ROUND_GROUND := Color(0.62, 0.6, 0.57)
 
 var _vp: SubViewport = null
 var _cam: Camera3D
@@ -409,6 +422,65 @@ static func cm(m: float) -> String:
 
 # --- drawing off screen --------------------------------------------------------------------------
 
+## [param thing], standing on the ground and taken over here, from four sides round [param aim] by a plain, even light, [param reach] of it
+## filling a picture's height: `{image}` (a sheet of the four) or `{error}`. A shape is judged on it, before anything stands round it.
+static func round_it(thing: Node3D, aim: Vector3, reach: float) -> Dictionary:
+	if tree() == null or not can_see():
+		thing.free()
+		return {"error": Rules.say("table/table_preview.fault_no_picture")}
+	var vp := SubViewport.new()
+	vp.size = ROUND_SHEET / 2
+	vp.own_world_3d = true
+	vp.msaa_3d = Viewport.MSAA_4X
+	tree().root.add_child(vp)
+	var root := Node3D.new()
+	vp.add_child(root)
+	root.add_child(thing)
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = ROUND_GROUND
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.95, 0.96, 1.0)
+	env.ambient_light_energy = 0.42
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	var we := WorldEnvironment.new()
+	we.environment = env
+	root.add_child(we)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-52.0, -35.0, 0.0)
+	sun.light_energy = 0.95
+	sun.shadow_enabled = true
+	sun.directional_shadow_max_distance = 3.0
+	sun.shadow_blur = ShadowFilter.blur(StudioLook.SHADOW_TEXELS)
+	root.add_child(sun)
+	var ground := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(6.0, 6.0)
+	ground.mesh = pm
+	var gm := StandardMaterial3D.new()
+	gm.albedo_color = ROUND_GROUND
+	gm.roughness = 0.95
+	ground.material_override = gm
+	root.add_child(ground)
+	var cam := Camera3D.new()
+	cam.fov = ROUND_FOV
+	cam.near = 0.02
+	cam.far = 20.0
+	root.add_child(cam)
+	var far := reach / tan(deg_to_rad(ROUND_FOV * 0.5)) * ROUND_OFF
+	var sheet := Image.create(ROUND_SHEET.x, ROUND_SHEET.y, false, Image.FORMAT_RGB8)
+	for i in 4:
+		var dir := (Basis(Vector3.UP, TAU * float(i) / 4.0 + deg_to_rad(25.0)) * Vector3(0.0, 0.55, 0.83)).normalized()
+		cam.transform = Transform3D(Basis.looking_at(-dir, Vector3.UP), aim + dir * far)
+		var img: Image = await render(vp, FRAMES + 1)
+		if img == null or img.is_empty():
+			vp.queue_free()
+			return {"error": Rules.say("table/table_preview.fault_no_picture")}
+		sheet.blit_rect(img, Rect2i(Vector2i.ZERO, img.get_size()), Vector2i((i % 2) * (ROUND_SHEET.x / 2), (i / 2) * (ROUND_SHEET.y / 2)))
+	vp.queue_free()
+	return {"image": sheet}
+
+
 ## [param vp] drawn [param frames] times and read back: its picture, null when it went. Drawn only while the picture is taken. A
 ## picture that waited for frames to be drawn waited until the window came back (measured in a virtual KWin, on X11 and on
 ## Wayland: 435 frames run in 3 s, none drawn). So once [constant UNDRAWN] frames pass with nothing drawn, the picture draws its
@@ -449,3 +521,87 @@ static func draw_unseen(n: int) -> void:
 	for i in n:
 		RenderingServer.force_draw(false, 1.0 / 60.0)
 	RenderingServer.viewport_set_update_mode(root, was)
+
+
+## Thing [param thing], as written with [param materials], from three sides ([method views]), its pictures kept at [param at]: `{images}`.
+static func viewed(thing: Dictionary, materials: Dictionary, at: String) -> Dictionary:
+	var safe := Props.sanitize({"things": [thing], "materials": materials}, [])
+	var t: Dictionary = (safe["things"] as Array)[0]
+	var paths: Array = await views(t, safe["materials"], ThingLibrary.hash_of(t, safe["materials"]), at)
+	return {"images": paths.map(func(p: Variant) -> Image: return Image.load_from_file(String(p))).filter(func(i: Variant) -> bool: return i != null)}
+
+
+# --- several of them, and one all round --------------------------------------------------------------------
+
+# --- one thing of it alone --------------------------------------------------------------------------------
+
+## The things in [param spec] (a sanitized table: `things`, `materials`) named in [param names] - or
+## all of them - side by side, a tile each, built by [param seed] and seen from [param eye] (a direction toward it), each captioned with its number
+## ([param numbers]: name -> number, the caller's; else its place here), name and size. null when no
+## picture can be taken.
+func things(spec: Dictionary, seed: int, eye: Vector3, names: Array = [], numbers: Dictionary = {}) -> Image:
+	if not can_see():
+		return null
+	var list: Array = []
+	for t: Variant in spec.get("things", []):
+		if names.is_empty() or names.has(String((t as Dictionary).get("name", ""))):
+			list.append(t)
+	if list.is_empty():
+		return null
+	ensure()
+	var cols := clampi(ceili(sqrt(float(list.size()) * 1.6)), 1, list.size())
+	var rows := ceili(float(list.size()) / float(cols))
+	var tile := Vector2i(SHEET.x / cols, SHEET.y / rows)
+	var sheet := Image.create(SHEET.x, SHEET.y, false, Image.FORMAT_RGB8)
+	sheet.fill(SHEET_GROUND)
+	for i in list.size():
+		var t: Dictionary = list[i]
+		var box := hold(t, spec.get("materials", {}), hash([seed, i, "preview"]))
+		var cap := "%d. %s\n%s" \
+			% [int(numbers.get(String(t.get("name", "")), i + 1)), String(t.get("name", "")), size_text(box)]
+		var img := await shot(box, eye, tile - Vector2i(2, 2), cap)
+		if img != null:
+			sheet.blit_rect(img, Rect2i(Vector2i.ZERO, img.get_size()),
+				Vector2i((i % cols) * tile.x + 1, (i / cols) * tile.y + 1))
+	clear()
+	return sheet
+
+
+## One thing from four sides ([constant SIDES]), in a sheet of four. null when no picture can be taken.
+func thing(spec: Dictionary, seed: int, eye: Vector3, name: String) -> Image:
+	if not can_see():
+		return null
+	var t := {}
+	for x: Variant in spec.get("things", []):
+		if String((x as Dictionary).get("name", "")) == name:
+			t = x
+			break
+	if t.is_empty():
+		return null
+	ensure()
+	var box := hold(t, spec.get("materials", {}), hash([seed, 0, "preview"]))
+	var tile := Vector2i(SHEET.x / 2, SHEET.y / 2)
+	var sheet := Image.create(SHEET.x, SHEET.y, false, Image.FORMAT_RGB8)
+	sheet.fill(SHEET_GROUND)
+	for i in SIDES.size():
+		var side: Vector3 = SIDES[i][1]
+		if side == Vector3.ZERO:
+			side = eye
+		var side_words := Rules.say("table/table_preview." + String(SIDES[i][0]))
+		var cap := "%s\n%s - %s" % [String(t.get("name", "")), size_text(box), side_words] if i == 0 else side_words
+		var img := await shot(box, side, tile - Vector2i(2, 2), cap)
+		if img != null:
+			sheet.blit_rect(img, Rect2i(Vector2i.ZERO, img.get_size()), Vector2i((i % 2) * tile.x + 1, (i / 2) * tile.y + 1))
+	clear()
+	return sheet
+
+
+## The things of [param spec] (made safe) called [param names], each shot by itself as built from set number [param seed], seen from [param eye] and numbered by [param numbers] - or,
+## [param alone], the one of them from four sides: `{image}`; null where no picture can be taken or none of them is built. Its studio is given back.
+static func sheet(spec: Dictionary, seed: int, eye: Vector3, names: Array, numbers := {}, alone := false) -> Variant:
+	if not can_see() or names.is_empty():
+		return null
+	var studio := PropStudio.new()
+	var img: Image = await studio.thing(spec, seed, eye, String(names[0])) if alone else await studio.things(spec, seed, eye, names, numbers)
+	studio.release()
+	return {"image": img} if img != null else null

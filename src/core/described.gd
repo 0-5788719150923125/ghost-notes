@@ -13,6 +13,11 @@ class_name Described
 ## - `where` and `unless`: `{name: [values]}` of another row or of the description's own keys: the row is neither shown nor
 ##   written where one of `where` is something else, or one of `unless` is one of its values.
 ##
+## A description somebody wrote who may have written anything is made one the rows can say ([method safe]): what is none of a row's
+## options, no color or no number is its default, a number is held to its `min` and `max`. A row there may also say `from` (its default, a
+## path in what is made so far), `when` (`[{where, unless, default}]` another default or `[{where, unless, be}]` the one value it has,
+## where other rows are something), and for a `list` what it is `of`, its `least` and its `most`.
+##
 ## A row with no `at` is its owner's: never read or written here. Pure: descriptions go in and come out, never changed.
 ##
 ## Test: tests/core/described_unit.gd.
@@ -100,6 +105,87 @@ static func put(rows: Dictionary, raw: Dictionary, made: Dictionary, key: String
 			for k: Variant in row["keeps"]:
 				out = _written(out, {"at": rows[k]["at"]}, now[k])
 	return _written(out, row, value)
+
+
+## [param raw] with every one of [param rows] made one of its values, in their order, and the rest as it was written - but in a map that
+## rows lie in nothing is kept beside them. A row that does not apply is not there. [param lists]: the options a row names by `options_of`,
+## each a list or a map by key; [param beside]: what a `where` may read that is no row.
+static func safe(rows: Dictionary, raw: Dictionary, lists := {}, beside := {}) -> Dictionary:
+	var now: Dictionary = beside.duplicate()
+	var out: Dictionary = raw.duplicate(true)
+	var begun := {}
+	for k: Variant in rows:
+		var row: Dictionary = rows[k]
+		if not row.has("at"):
+			continue
+		var path := _path(row["at"])
+		if path.size() > 1 and not begun.has(path[0]):
+			begun[path[0]] = true
+			out[path[0]] = {}
+		if not applies(row, now, {}):
+			if path.size() == 1:
+				out.erase(path[0])
+			continue
+		var plain: Variant = DataPath.at(out, _path(row["from"]), row.get("default")) if row.has("from") else row.get("default")
+		var only: Variant = null
+		for w: Dictionary in row.get("when", []):
+			if applies(w, now, {}):
+				only = w.get("be", only)
+				plain = w.get("default", plain)
+		now[k] = only if only != null else _safe(row, DataPath.at(raw, path), plain, lists)
+		out = _put(out, path, now[k])
+	return out
+
+
+## [param raw], whatever it was, made safe ([method safe]) by the form [param form] of `data/forms/`.
+static func landed(form: String, raw: Variant, lists := {}, beside := {}) -> Dictionary:
+	return safe(Data.read("forms", form), DataPath.record(raw), lists, beside)
+
+
+## What [param made] says under the names of [param rows] alone, in their order.
+static func only(rows: Dictionary, made: Dictionary) -> Dictionary:
+	var out := {}
+	for k: Variant in rows:
+		if made.has(k):
+			out[k] = made[k]
+	return out
+
+
+## [param v] as [param row] may be, [param plain] where it may not. A text that is a `line` is one whatever was written ([method
+## DataPath.text]), and a list of them may be written as one text, commas between. An option is told by its key, whatever its case, or by beginning with
+## it.
+static func _safe(row: Dictionary, v: Variant, plain: Variant, lists: Dictionary) -> Variant:
+	match Schema.root_of(row):
+		"text" when bool(row.get("line", false)):
+			return DataPath.text(v if v != null else plain)
+		"choice":
+			var offers: Variant = lists.get(String(row["options_of"]), []) if row.has("options_of") else row.get("options", [])
+			var keys: Array = (offers as Dictionary).keys() if offers is Dictionary else offers
+			var said_so := (v as String).strip_edges().to_lower() if v is String else ""
+			for word: String in [said_so, said_so.get_slice(" ", 0)]:
+				if not word.is_empty() and word in keys:
+					return word
+			return plain
+		"color":
+			return v if Schema.is_color(v) else plain
+		"toggle":
+			return v if v is bool else plain
+		"list":
+			var out: Array = []
+			var of_lines := bool((row["of"] as Dictionary).get("line", false))
+			for one: Variant in Array(DataPath.strings(v)) if of_lines else v if v is Array else []:
+				var kept: Variant = _safe(row["of"], one, null, lists)
+				if kept != null and out.size() < int(row.get("most", 9999)):
+					out.append(kept)
+			return out if out.size() >= int(row.get("least", 0)) else DataPath.copy(plain)
+		"number":
+			var given: Variant = v if Schema.is_number(v) else plain
+			if not Schema.is_number(given):
+				return plain
+			var kind := Types.resolve(row)
+			var held := clampf(float(given), float(kind.get("min", -INF)), float(kind.get("max", INF)))
+			return int(held) if kind.get("whole") == true else held
+	return v if v is String else plain
 
 
 ## What [param vals] are, in a few words: each of [param keys]' value as its row of [param rows] labels it.

@@ -58,9 +58,11 @@ extend `Scene3D` instead: a `lens`, `add_body(...)` / `add_plane(...)` and a dep
 
 ### `bloom` (canvas, drift, static)
 
-Bloom - elegant procedural rosette curves.
+Bloom.
 
-The shape comes from the superformula, whose symmetry and pinch are a handful of numbers: it traces one smooth closed contour that can be a star, a flower, a gear or a soft polygon, and morphs continuously between them. A few are layered concentrically with a hue gradient and a gentle sway; the audio sharpens and brightens them through a nonlinear curve without stepping.
+A rosette of closed curves inside one another, each a star, a flower, a ripple, a cog or a soft polygon, swaying as it turns and breathing through itself, pinched sharper and brighter by the music.
+
+layers: `elements`
 
 An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
 
@@ -72,17 +74,15 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `line_width` Line width | `1.0` to `4.0` | How thick the rosette's lines are drawn. |
 | `spin` Spin | `-0.1` to `0.1` | How fast the rosette turns, and which way. |
 
-Source: [src/legacy/scenes/bloom.gd](../src/legacy/scenes/bloom.gd) (extends `GhostScene`)
+Declared in [data/scenes/bloom.json](../data/scenes/bloom.json), played by `ScenePlay` on a plain `GhostScene`
 
 ### `cityscape` (canvas, static)
 
-Cityscape - a skyline of rectangles that grows with the music.
+Cityscape.
 
-Layered rows of buildings; each building's height tracks a slice of the spectrum. Windows light up in a grid, flickering with the beat. Back layers are dimmer and shorter for depth. All axis-aligned rectangles, drawn static and upright.
+A skyline standing upright in rows, each building as tall as its own slice of the spectrum, its windows lighting in clusters and going dark again, under stars, snow, rain or a bare sky.
 
-A `Scheme` mood colors the blocks and its accent lights the windows (so the lit grid contrasts the mass), and a sampled profile decides the silhouette: a crowded low downtown, a handful of wide towers, or a flat sprawl.
-
-layers: `rain`, `snow`, `stars`
+layers: `elements`, `rain`, `snow`, `stars`
 
 An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
 
@@ -94,17 +94,15 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `rain` Raindrops | `100` to `170` | How many raindrops fall over the skyline, on a rainy night. |
 | `stars` Stars | `90` to `160` | How many stars show over the skyline, on a clear night. |
 
-Source: [src/legacy/scenes/cityscape.gd](../src/legacy/scenes/cityscape.gd) (extends `GhostScene`)
+Declared in [data/scenes/cityscape.json](../data/scenes/cityscape.json), played by `ScenePlay` on a plain `GhostScene`
 
 ### `clockwork` (canvas, drift, static)
 
-Clockwork - meshing gears under forced restraint: a real mechanism in the dark.
+Clockwork.
 
-Every gear is a luminous cog edge over a near-black body; the only color is one cold metal tint and the white specular that sweeps the lit teeth as the wheel turns. The motion is true:
+A machine of meshing wheels lit in the dark: an orrery, trains of gears, a clock with its escapement, a wall of wheels turning as one, or a few great wheels against a crowd of small ones. All of one worked metal, spoked or plate, clean or corroded, some running on and some ticking a tooth at a time.
 
-meshing   - two gears mesh only if they share a module (tooth size); a child's tooth count is m = 2R. Meshed wheels counter-rotate with angular speed inversely proportional to teeth (omega_b = -omega_a * N_a/N_b), and their phases interlock tip-into-gap for all time (a rolling constraint, derived once). in unison - a chorus: equal wheels, unmeshed, all turning at the same speed and direction. ticking   - an escapement: one tooth per tick, snapping on a slightly underdamped spring (the clock recoil), locked to the beat and a fallback cadence. async     - several groups at once, each with its own speed / direction / mode, and a vast slow wheel bigger than the frame arcing behind everything for depth.
-
-The seed picks a mode (one big mechanism, scattered trains, a clock, a chorus) and samples every constant. Audio drives the turn rate, the tick, the glow and the traveling specular highlight.
+layers: `meshed`
 
 An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
 
@@ -117,13 +115,15 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `columns` Columns | `2` to `6` | How many columns of wheels the chorus wall has. |
 | `rows` Rows | `2` to `4` | How many rows of wheels the chorus wall has. |
 
-Source: [src/legacy/scenes/clockwork.gd](../src/legacy/scenes/clockwork.gd) (extends `GhostScene`)
+Declared in [data/scenes/clockwork.json](../data/scenes/clockwork.json), played by `ScenePlay` on a plain `GhostScene`
 
-### `embers` (particles, drift)
+### `embers` (canvas, drift)
 
-Embers - a drift of sparks that twinkle and flare, each on its own.
+Embers.
 
-A cloud of point particles riding the wind per particle (so it drifts and rises asynchronously) with a weak spring and drag so they wander about home. Each spark twinkles on its own phase, and a beat lights only the sparks whose own threshold it crosses (through a nonlinear `spike`), so a hit ripples a subset alight. Size barely moves; color and brightness carry the audio.
+A drift of sparks that twinkle and flare, each on its own: they wander on the wind about the places they were set, a cloud, a plume or a ring, each as solid as its own part of the spectrum is loud, and a beat throws the few that hear it.
+
+layers: `embers`
 
 An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
 
@@ -136,13 +136,15 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `ring_width` Ring width | `0.04` to `0.14` | How thick the ring of sparks is, when the form is a ring. |
 | `plume_width` Plume width | `0.05` to `0.16` | How wide the plume of sparks is at its base, when the form is a plume. |
 
-Source: [src/legacy/scenes/embers.gd](../src/legacy/scenes/embers.gd) (extends `GhostScene`)
+Declared in [data/scenes/embers.json](../data/scenes/embers.json), played by `ScenePlay` on a plain `GhostScene`
 
 ### `filaments` (canvas, drift, static)
 
-Filaments - the procedural-growth primitive, showcased.
+Filaments.
 
-One scene, three lives chosen by seed, all the same `Filament` mechanism on a curl-noise `Flow2D` field: lightning - arcs that strike on the beat: a jagged forked path floods in fast, blazes, then fades, and re-strikes on the next hit. neural    - tendrils that creep from scattered seeds and slowly regrow, a network coiling through the frame. thread    - long smooth threads flowing across on the flow, barely branching. Audio drives the strikes / growth surge and the brightness; nonlinearity (the flow's meander, the spike-shaped drive, the asymmetric flare) animates it. Each life draws its color from a `Scheme` mood in its own plausible set, and its count/weight from a density.
+Branching lines grown along a swirling current: lightning that strikes toward one point on the beat and dies from its tips, nerve-like tendrils that creep, hold and draw back, or long threads that flow across the frame.
+
+layers: `strands`
 
 An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
 
@@ -151,13 +153,15 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `kind` Kind | `lightning`, `neural`, `thread` | What the filaments are: lightning bolts that strike, neural tendrils, or fiber threads. |
 | `strike_gap` Strike gap | `1.1` to `2.0` | The longest the lightning waits between strikes while the music plays, even with no beat to strike on. |
 
-Source: [src/legacy/scenes/filaments.gd](../src/legacy/scenes/filaments.gd) (extends `GhostScene`)
+Declared in [data/scenes/filaments.json](../data/scenes/filaments.json), played by `ScenePlay` on a plain `GhostScene`
 
 ### `fog_lights` (canvas, drift)
 
-Fog lights - soft lights breathing under a drifting cloud cover.
+Fog lights.
 
-A few glowing orbs sit in the dark, each tied to a slice of the spectrum so it pulses with its own frequencies. Over them drift several big, low-alpha blobs (fog) that diffuse and occlude the lights as they pass; the whole field swells on louder passages.
+A few lamps glowing in the dark under a drifting cover of fog, each pulsing with its own slice of the spectrum, the whole field turning a little further on every beat.
+
+layers: `elements`
 
 An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
 
@@ -170,29 +174,31 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `row_height` Row height | `-0.2` to `0.2` | How high or low in the frame the row of lamps sits. |
 | `fog` Fog | `0.025` to `0.07` | How thick the fog over the lamps is. |
 
-Source: [src/legacy/scenes/fog_lights.gd](../src/legacy/scenes/fog_lights.gd) (extends `GhostScene`)
+Declared in [data/scenes/fog_lights.json](../data/scenes/fog_lights.json), played by `ScenePlay` on a plain `GhostScene`
 
 ### `furry` (canvas, drift, fluid)
 
-Furry - dense, long tufts of fur, magnetized rather than random.
+Furry.
 
-Built on `Filament`'s "fur" variant: long, mostly unbranched strands whose lean is dominated by a per-tuft bias direction. The bias is computed per tuft from two procedural point sets: a few bright spots (attractors) and a few dense patches of the opposing hue (repulsors, at fposmod(hue+0.5, 1.0)), so red fur recoils from the densest dark blue and leans toward the nearest light. No pixel readback: the points are their own small audio-driven, EMA-tracked sets.
+Tufts of long fur over a dim bed, every strand leaning toward the nearest soft light and recoiling from dark pools of its own opposite hue, rocking wider as the music gets louder.
 
-Each tuft is grown once in local space (root at the origin), then swayed and leaned at draw time via draw_set_transform (a rotation around its own root), so 150+ strands recompute their lean every frame by changing only the transform, never the segment list.
+layers: `bed`, `strands`
 
-layers: `bed`
+An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
 
-Source: [src/legacy/scenes/furry.gd](../src/legacy/scenes/furry.gd) (extends `GhostScene`)
+| Setting | Options | What it sets |
+| --- | --- | --- |
+| `coat` Coat | `shag`, `down`, `mane`, `quill` | What the fur is: shag, short soft down, a long heavy mane, or stiff quills. |
+
+Declared in [data/scenes/furry.json](../data/scenes/furry.json), played by `ScenePlay` on a plain `GhostScene`
 
 ### `gaussian_landscape` (canvas, drift)
 
-Gaussian landscape - rolling terrain with fog in the valleys.
+Gaussian landscape.
 
-A heightfield built from a handful of Gaussian bumps, drawn as rows of filled ridgelines receding toward a horizon (near rows occlude far ones). Each bump's height is driven by a slice of the spectrum. Over the low ground sits a translucent fog whose top edge undulates and scrolls sideways.
+Hills in rows going back to a horizon, each swelling with its own slice of the spectrum, fog flowing over the low ground, under stars, falling snow or a bare sky.
 
-A `Scheme` mood colors the ridgelines (fog and sky layers take its accent), and a sampled relief picks the landform (broad dunes, rolling hills, a crowded range of narrow ridges, or a couple of massifs) and how finely it is drawn.
-
-layers: `snow`, `stars`
+layers: `ridges`, `snow`, `stars`
 
 An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
 
@@ -205,13 +211,15 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `fog_level` Fog level | `0.3` to `0.52` | How far down the frame the fog lies. |
 | `wind` Fog wind | `0.05` to `0.18` | How fast the fog flows sideways over the low ground. |
 
-Source: [src/legacy/scenes/gaussian_landscape.gd](../src/legacy/scenes/gaussian_landscape.gd) (extends `GhostScene`)
+Declared in [data/scenes/gaussian_landscape.json](../data/scenes/gaussian_landscape.json), played by `ScenePlay` on a plain `GhostScene`
 
 ### `harmonic_lattice` (canvas, drift, static)
 
-Harmonic lattice - a grid of cells that breathe with the spectrum.
+Harmonic lattice.
 
-A rows x cols lattice. Each cell samples the spectrum by its column (low bands left, high right) and a traveling wave whose phase is pushed by the bass, so energy sweeps across the grid. Cells scale, spin and shift hue. The field is overscanned so the view's tilt and drift never expose the edges.
+A grid of cells that breathe with the spectrum, low on the left and high on the right, waves of brightness crossing it with the bass and each column lit by a note of the scale.
+
+layers: `elements`
 
 An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
 
@@ -225,15 +233,15 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `spin` Spin | `0.0` to `1.0` | How far each cell turns as it lights up. |
 | `stretch` Cell stretch | `0.7` to `1.45` | How stretched each cell is, from tall bars through squares to wide bars. |
 
-Source: [src/legacy/scenes/harmonic_lattice.gd](../src/legacy/scenes/harmonic_lattice.gd) (extends `GhostScene`)
+Declared in [data/scenes/harmonic_lattice.json](../data/scenes/harmonic_lattice.json), played by `ScenePlay` on a plain `GhostScene`
 
-### `metropolis` (swarm, drift)
+### `metropolis` (canvas, drift)
 
-Metropolis - a city of thousands of blocks growing over a countryside.
+Metropolis.
 
-A large isometric landscape: Gaussian hills carry a grid of blocks whose heights and colors are driven by a `Swarm` field. By seed: growth - development creeps outward from a few seeds, the city spreading across the hills. pulse  - the city is already built; color pulses are injected on the beat and ripple outward as fronts. A second WAVE swarm always carries the color pulses. Fog pools in the low ground. The grid is drawn far larger than the frame, so it runs off every edge.
+An isometric land of low hills under a city of blocks, seen from above and running off every edge: the city creeps outward from a few seeds or stands built, and every beat sends a ring of light across it.
 
-What kind of place it is is one roll: a `CHARACTER` decides palette, block size, how flat the land is, how tall the buildings stand and how broad the hue districts are together. Ground takes the `Scheme`'s base and the buildings its counter hue.
+layers: `elements`
 
 An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
 
@@ -241,17 +249,15 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | --- | --- | --- |
 | `place` Place | `countryside`, `megacity`, `dustbowl`, `neon` | What kind of place the city is: countryside, a megacity, a dustbowl or a neon city, which sets its block size, its land, its districts and its air. |
 
-Source: [src/legacy/scenes/metropolis.gd](../src/legacy/scenes/metropolis.gd) (extends `GhostScene`)
+Declared in [data/scenes/metropolis.json](../data/scenes/metropolis.json), played by `ScenePlay` on a plain `GhostScene`
 
-### `planes` (scene3d, drift, static)
+### `planes` (canvas, drift, static)
 
-Planes - the spectrum as a ring of real planes under a forced-perspective camera.
+Planes.
 
-A deliberate echo of `spectrum_ring`: the bars are `Plane3D` quads standing on a ground plane in a circle, with an optional `Mesh3D` body tumbling at the center, projected and depth-sorted through one `Lens3D`. Sampled per scene: the lens and orbit (distance, pitch, yaw direction and speed), the ring radius and bar geometry, and the central body (a rock, a hybrid, a platonic solid, or nothing), kept small. It can bleed a faint sky (stars / fog) behind the ring from the shared `Layer` registry.
+The spectrum as a ring of lit panels standing in space, each sliding with its band, the whole ring tumbling as a twist travels round it and the camera circles near, about a small tumbling body or nothing.
 
-The ring's layout is sampled too (`RINGS`): even, woven, stepped or scalloped, and panels run from tall blades to stubby tiles. Color comes from one `Scheme`: the band grades from its base hue to its accent round the ring, the core wears the accent, and the sky agrees.
-
-layers: `fog`, `stars`
+layers: `fog`, `solids`, `stars`
 
 An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
 
@@ -264,15 +270,15 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `slide` Slide | `0.55` to `1.2` | How far each panel slides up and down with the music. |
 | `panels` Panels | `14` to `72` | How many panels stand in the ring. |
 
-Source: [src/legacy/scenes/planes.gd](../src/legacy/scenes/planes.gd) (extends `Scene3D`)
+Declared in [data/scenes/planes.json](../data/scenes/planes.json), played by `ScenePlay` on a plain `GhostScene`
 
-### `rocks` (mesh3d, drift, oneshot seeds)
+### `rocks` (canvas, drift)
 
-Rocks - faceted stones in real 3D, sampled from a small material/geometry spec.
+Rocks.
 
-Each rock is a `Mesh3D` rotated by a 3D basis, depth-sorted and shaded. The look is a sampled configuration of composable layers: a geometry family, a surface texture, a material (gloss, roughness) and sometimes a partial wireframe reveal. The seeded style sets the character: plain   - smooth rounded mass, satin sheen. rough   - craggy boulder, matte, dark facet relief. crystal - faceted gem, bright edges, glossy. hybrid  - a geometric base (cube / octa / tetra) with rock crusting over part of it (gaussian-masked growth). Independently, a rock may be partially revealed: a gaussian alpha mask punches holes in its coat (a sampled threshold, from sparse bare patches to half-and-half) so the wireframe lattice shows through. The seeded mode sets the motion: `pulse` (breathe), `explode` (faces burst out on the beat), `crumble` (faces push apart once, then the scene ends).
+Stones turning in space, a few boulders that fill the frame, a cluster resting against itself or a scatter of scree: smooth, craggy, cut or crusted, some eaten through to their wires. They breathe with light, fly open on the beat, or come apart once and end.
 
-Material, responsiveness and reveal are sampled per rock around the style's center. Color is a `Scheme` mood suited to the style (matte stone gets earthy moods, the gem jewel ones); the stones share a tight hue family or spread base-to-accent. The composition is sampled too: a couple of colossal boulders, a resting cluster, or a wide scatter of scree.
+layers: `solids`
 
 An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
 
@@ -280,19 +286,15 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | --- | --- | --- |
 | `arrangement` Arrangement | `boulders`, `cluster`, `scree` | How many stones and how big: a couple of boulders filling the frame, a resting cluster, or a wide scatter of small scree. |
 
-Source: [src/legacy/scenes/rocks.gd](../src/legacy/scenes/rocks.gd) (extends `GhostScene`)
+Declared in [data/scenes/rocks.json](../data/scenes/rocks.json), played by `ScenePlay` on a plain `GhostScene`
 
 ### `rooted_growth` (canvas, drift)
 
-Rooted growth - crawling roots and tendrils that spread from a seed.
+Rooted growth.
 
-Built on the `Filament` primitive: each root follows a curl-noise `Flow2D` field so it meanders, branches into trunk-and-limb structure, tapers, and is revealed along a growth front so it crawls outward.
+Roots, tendrils or bare shoots crawling out from one seed and off one another, each at its own pace, lunging on the beat, dying back and growing again, under what its season puts in the air.
 
-Roots emerge mostly as laterals from a point partway along an existing root, occasionally as a taproot from the central seed, so the system spreads from many points.
-
-Each root runs an independent lifecycle, staggered and rate-varied (no uniform bands): it grows slowly to full, holds, then retires - fading out (alpha to zero) or rewinding (the front retracts toward its attachment point) - before regrowing from a fresh site. Audio surges the growth front (a nonlinear `spike`: beats lunge, quiet barely moves) and carries color and glow.
-
-The seed first chooses a season, which bundles what a season changes: the `Scheme` moods on offer, density, thickness, length, branching, how hard color turns base to tip, and what is in the air. Spring is pale, dense and fine; summer lush and deep; autumn sparse, bare and hard-turning; winter a few thick limbs with the saturation drained. Within the season a growth habit sets the form, from a few long taproots through a dense fine mat to sparse creepers.
+layers: `dust`, `fireflies`, `petals`, `snow`, `strands`
 
 An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
 
@@ -301,13 +303,15 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `season` Season | `spring`, `summer`, `autumn`, `winter` | The time of year the growth is in: pale and dense spring, lush summer, sparse and bare autumn, or winter's few thick limbs drained of color. |
 | `shoots` Starting shoots | `2` to `4` | How many shoots are sprouting from the center when the scene opens. |
 
-Source: [src/legacy/scenes/rooted_growth.gd](../src/legacy/scenes/rooted_growth.gd) (extends `GhostScene`)
+Declared in [data/scenes/rooted_growth.json](../data/scenes/rooted_growth.json), played by `ScenePlay` on a plain `GhostScene`
 
-### `shatter_glass` (scene3d, drift, oneshot seeds)
+### `shatter_glass` (canvas, drift)
 
-Shatter glass - a real pane of glass, shattering in true 3D.
+Shatter glass.
 
-A flat pane stands in space and is seen at a three-quarter angle through the `Lens3D` camera. On a beat it fractures into irregular angular shards (`Geo.fracture` cracks radiating from an impact) that burst off the plane and tumble through space, each on its own 3D axis, before easing back together (loop) or drifting to rest (oneshot). A shard in front occludes one behind, and the glass catches the light by how each shard faces the camera.
+A pane of glass at an angle in space, already cracked through: a beat throws it apart and it gathers again, or it breaks once and drifts to rest. Each piece clears and solidifies with its own band, and as the music strains it new cracks run and flash.
+
+layers: `solids`
 
 An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
 
@@ -319,13 +323,15 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `view_angle` View angle | `0.35` to `0.7` | How far round to the side the camera looks at the pane. |
 | `sides` Sides | `5` to `8` | How many sides the pane has, when it is a polygon. |
 
-Source: [src/legacy/scenes/shatter_glass.gd](../src/legacy/scenes/shatter_glass.gd) (extends `Scene3D`)
+Declared in [data/scenes/shatter_glass.json](../data/scenes/shatter_glass.json), played by `ScenePlay` on a plain `GhostScene`
 
 ### `spectrum_ring` (canvas, fluid, static)
 
-Spectrum ring - the spectrum bent into a circle.
+Spectrum ring.
 
-The whole band array is laid around a ring; each band pushes a bar outward by its energy. The ring breathes with energy, spins at a seeded rate, flashes on the beat, and the frame drifts/tilts through the view. The hue runs base -> accent along a `Scheme` mood, which also sets saturation and brightness. Two rolls decide what the ring is: how a bar is drawn and which way it grows off the rim - the same audio mapping, several silhouettes.
+The spectrum bent into a circle, a bar to each band, as spokes, a sunburst or a dashed dial, around a shaded ball or a human eye that looks about.
+
+layers: `cast`, `elements`
 
 An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
 
@@ -339,15 +345,15 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `mirror` Mirror | `1` to `2` | How many times the spectrum runs round the ring: once, or twice as a mirrored pair. |
 | `thickness` Bar thickness | `1.5` to `9.0` | How thick each bar is drawn. |
 
-Source: [src/legacy/scenes/spectrum_ring.gd](../src/legacy/scenes/spectrum_ring.gd) (extends `GhostScene`)
+Declared in [data/scenes/spectrum_ring.json](../data/scenes/spectrum_ring.json), played by `ScenePlay` on a plain `GhostScene`
 
 ### `strata` (canvas, drift)
 
-Strata - stacked waveform planes receding into depth.
+Strata.
 
-Horizontal planes are stacked back-to-front; each is a waveform whose height comes from a slice of the spectrum plus a traveling sine, filled down to the foot of the frame as a translucent sheet. Nearer planes sit over farther ones and the view's tilt skews the stack, so it reads as planes of light in space. Far planes scroll slower than near ones (parallax).
+Translucent sheets of light stacked one before another and going back, the edge of each a wave that travels, the near ones faster, as high as its slice of the spectrum is loud.
 
-By seed the stack is a few big slabs or a deep receding pile (`STACKS`), each plane's edge follows one of three laws (`PROFILES`) - swells, ridgelines or stepped terraces - and one `Scheme` colors it, depth carrying the palette from base hue to accent.
+layers: `ridges`
 
 An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
 
@@ -359,7 +365,7 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `waves` Waves | `1.0` to `5.5` | How many swells run across each plane's edge. |
 | `scroll` Scroll speed | `0.15` to `0.45` | How fast the planes' edges slide sideways. |
 
-Source: [src/legacy/scenes/strata.gd](../src/legacy/scenes/strata.gd) (extends `GhostScene`)
+Declared in [data/scenes/strata.json](../data/scenes/strata.json), played by `ScenePlay` on a plain `GhostScene`
 
 ### `voxel_blocks` (canvas, static)
 
@@ -381,13 +387,13 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 
 Declared in [data/scenes/voxel_blocks.json](../data/scenes/voxel_blocks.json), played by `ScenePlay` on a plain `GhostScene`
 
-### `wire_solid` (scene3d, drift)
+### `wire_solid` (canvas, drift)
 
-Wire solid - a translucent polyhedron on the unified 3D path.
+Wire solid.
 
-A true cube / octahedron / tetrahedron / icosahedron (`Mesh3D`) projected through a `Lens3D`: perspective, depth sorted, faces faint and edges bright so you see through it. It rotates slowly and continuously, which is how the volume reveals itself; energy only nudges the pace and audio drives the glow. The body lives in a `Scene3D` camera world, and the lens eases in.
+One translucent solid of bright edges and faint faces, turning slowly enough to be seen through and round: a regular body, a tall obelisk, a slab, a blade, or a cage of eighty faces.
 
-A `SOLID` rolls the form and the proportions together, and a `Scheme` supplies the saturation as well as the hue (an ash body reads as smoked glass, a toxic one as acid).
+layers: `solids`
 
 An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
 
@@ -396,7 +402,7 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `body` Body | `platonic`, `obelisk`, `slab`, `blade`, `geode` | The body's proportions: platonic, a tall obelisk, a flat slab, a thin blade, or a geodesic geode. |
 | `fov` Field of view | `42.0` to `56.0` | How wide the camera's view of the solid is. |
 
-Source: [src/legacy/scenes/wire_solid.gd](../src/legacy/scenes/wire_solid.gd) (extends `Scene3D`)
+Declared in [data/scenes/wire_solid.json](../data/scenes/wire_solid.json), played by `ScenePlay` on a plain `GhostScene`
 
 ## Weather & atmosphere
 
@@ -602,11 +608,11 @@ Declared in [data/scenes/snowfall.json](../data/scenes/snowfall.json), played by
 
 ### `snowflakes` (canvas, drift)
 
-Snowflakes - a field of several dozen crystal dendrites, restored and multiplied.
+Snowflakes.
 
-The hero crystal scene (distinct from `snowfall`, the soft atmospheric one): dozens of six-fold dendrites, each generated with sampled branch geometry (`Layer.draw_flake`) so no two are alike, in varied sizes across a cool bed. Every flake tumbles on its own signed angular velocity, so the field is organic rather than in lockstep. The seed's mode sets only the translation: a stationary field (`drift`) or one carried on a curl-noise breeze (`wind`). Color, not size, carries the audio: the crystals brighten with energy.
+A few dozen large snow crystals tumbling in the dark over a cool bed, no two alike, each turning at a pace of its own: hanging where they are, or carried about on a curling breeze.
 
-layers: `bed`
+layers: `bed`, `snow`
 
 An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
 
@@ -614,7 +620,7 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | --- | --- | --- |
 | `flakes` Flakes | `26` to `50` | How many snowflakes tumble in the frame. |
 
-Source: [src/legacy/scenes/snowflakes.gd](../src/legacy/scenes/snowflakes.gd) (extends `GhostScene`)
+Declared in [data/scenes/snowflakes.json](../data/scenes/snowflakes.json), played by `ScenePlay` on a plain `GhostScene`
 
 ### `starfield` (canvas, drift, static)
 
@@ -679,33 +685,33 @@ Worlds & projections - real 3D terrain, cities on it, latent geometry.
 
 ### `projection` (canvas, drift, static)
 
-Projection - a PCA-style density map of a latent geometry, eye-shaped.
+Projection.
 
-A 3D point cloud shaped like a CALM model's latent centers - an elongated blob with a dense pupil nucleus and an iris ring - projected through a slowly tumbling pose down to 2D and rendered as a binned density grid with log color. Audio drives dramatic poses: the pupil dilates, the eye stretches, and beats snap the projection to a new angle. One eye, varied by seed: its structure (`FORMS`: a plain iris, two concentric bands, or an iris with a sparse corona), elongation, pupil offset (it can look aside), latent count and bin coarseness (`BINS`) are sampled, and the colormap is one `Scheme`'s ramp.
+A cloud of points in space counted into cells, as a density map is: a dense middle with a ring about it, one ring, two, or one with a sparse corona, so that it reads as an eye. It tumbles as it plays, loud music spreads it, the bass stretches it, and a beat throws it round to another angle.
+
+layers: `binned`
 
 An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
 
 | Setting | Options | What it sets |
 | --- | --- | --- |
 | `bins` Bins | `coarse`, `paper`, `fine` | How finely the map is binned: coarse blocky cells, the paper's 64, or fine bins that read as a smooth density cloud. |
-| `form` Form | `plain`, `banded`, `haloed` | The latent's own structure: one plain iris ring, a banded iris of two rings, or one ring haloed by a sparse corona. |
+| `form` Form | `plain`, `banded`, `haloed` | The cloud's own structure: one plain iris ring, a banded iris of two rings, or one ring haloed by a sparse corona. |
 | `points` Points | `1500` to `4200` | How many points the density map is built from. |
 | `eye_width` Eye width | `1.0` to `2.3` | How far the eye shape is stretched sideways. |
 | `iris` Iris size | `0.45` to `0.95` | How large the iris ring is. |
 | `iris_width` Iris thickness | `0.06` to `0.26` | How thick the iris ring is. |
 | `pupil` Pupil share | `0.14` to `0.4` | How much of the map gathers in the dense pupil at the center. |
 
-Source: [src/legacy/scenes/projection.gd](../src/legacy/scenes/projection.gd) (extends `GhostScene`)
+Declared in [data/scenes/projection.json](../data/scenes/projection.json), played by `ScenePlay` on a plain `GhostScene`
 
-### `spires` (scene3d, drift)
+### `spires` (canvas, drift)
 
-Spires - a fractal metropolis of harmonic spires over a landscape.
+Spires.
 
-Each spire is a lofted profile: its radius as a function of height is a short series of cosine modes. A global set of mode amplitudes and frequencies is the city's shared architectural style; each spire carries a deviation (amplitude scale and phase), so towers are a family, not clones. The live spectrum drives the modes (each pinned to a band), so tapers, bulges and tiers re-sculpt with the music.
+A town of harmonic spires on a low landscape: every tower is lofted from one shared profile that the spectrum plays, so tapers, bulges and tiers are re-sculpted as the sound shifts. They rise from the middle outward, cast on the ground and on each other, and the far skyline dissolves in the dark.
 
-Spires are lofted ring by ring from the ground up and grow in over the intro, from the center outward. The key light gives each face directional and vertical-ambient shading, drops a contact shadow on the ground, and distance fog dissolves the far skyline.
-
-Rendering follows the `FrameForge` contract: update() snapshots the frame's inputs into a `SpireJob` (a plain RefCounted that never touches the scene node), the job builds the frame (shadow pass, terrain merge, loft, sort, batch) off the main thread, and _draw() only submits the finished packet.
+layers: `land`
 
 An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
 
@@ -717,13 +723,15 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `pitch` Camera pitch | `0.48` to `0.68` | How steeply the camera looks down on the city. |
 | `sun_height` Sun height | `0.34` to `0.5` | How high the sun stands over the city. |
 
-Source: [src/legacy/scenes/spires.gd](../src/legacy/scenes/spires.gd) (extends `Scene3D`)
+Declared in [data/scenes/spires.json](../data/scenes/spires.json), played by `ScenePlay` on a plain `GhostScene`
 
-### `terrain` (scene3d, drift, static)
+### `terrain` (canvas, drift, static)
 
-Terrain - real 3D landscapes built from the composable `Field` / `Terrain` foundation.
+Terrain.
 
-By seed a different world: rolling hills, ridged mountains, river valleys, a fissured canyon, ocean islands, or a banded mesa - each a recipe of `Field`s sampled into a heightfield, colored by a `Palette` plus a fine surface-texture field and slope shading, with water pooling below its level. The camera orbits under a wide lens for forced perspective; audio drives the light, not the land (the terrain holds its form).
+A real landscape under an orbiting lens: rolling hills, ridged mountains, river valleys, a fissured canyon, ocean islands or a banded mesa, with mist in its low ground and clouds over its peaks. The music moves the light, and a low sun sweeps long shadows; the land holds its form.
+
+layers: `land`
 
 An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
 
@@ -736,15 +744,15 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `orbit_speed` Orbit speed | `0.05` to `0.14` | How fast the camera circles the land. |
 | `sun_height` Sun height | `0.32` to `0.52` | How high the sun stands; a low sun casts long shadows. |
 
-Source: [src/legacy/scenes/terrain.gd](../src/legacy/scenes/terrain.gd) (extends `Scene3D`)
+Declared in [data/scenes/terrain.json](../data/scenes/terrain.json), played by `ScenePlay` on a plain `GhostScene`
 
-### `terrain_city` (scene3d, drift)
+### `terrain_city` (canvas, drift)
 
-Terrain city - blocks rising as a city over real 3D terrain, growing nonlinearly.
+Terrain city.
 
-The metropolis idea on the `Terrain` foundation: a `Swarm` development field creeps across a landscape (rolling hills / mesa), and where it has grown, blocks stand on the surface, plumb (the street grid, not any lean, keeps the field from being a rigid lattice; see _heading). Heights are driven by development x a per-block spectral band (nonlinear), so the skyline rises with the music. Some plots detach, their blocks floating a little off the ground. The camera orbits under a wide lens; the city grows over time from a few seeds.
+A city of blocks rising over real terrain: it spreads from a few low cells along hidden ridges, so its plan branches and leaves gaps, bursts up as the scene opens and then creeps, and the spectrum plays its skyline while some blocks float a little off the ground.
 
-Sampled per session: the terrain (one of four landforms under a climate that suits it), the layout (sparse dendritic arms, a broad sprawl, thin ribbons along ridges, or several towns), the skyline law (even heights, or a rare few spires), and a `Scheme` mood coloring the blocks, developed districts walking toward its accent.
+layers: `land`
 
 An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
 
@@ -758,29 +766,19 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `pitch` Camera pitch | `0.34` to `0.55` | How steeply the camera looks down on the city. |
 | `sun_height` Sun height | `0.34` to `0.52` | How high the sun stands; a low sun casts long shadows. |
 
-Source: [src/legacy/scenes/terrain_city.gd](../src/legacy/scenes/terrain_city.gd) (extends `Scene3D`)
+Declared in [data/scenes/terrain_city.json](../data/scenes/terrain_city.json), played by `ScenePlay` on a plain `GhostScene`
 
 ## Running physical state, a symmetry group, a written script, a routed graph, a plant in depth, standing waves
 
 running physical state, a symmetry group, a written script, a routed graph, a plant in depth, standing waves.
 
-### `canopy` (scene3d, drift)
+### `canopy` (canvas, drift)
 
-Canopy - trees growing on real terrain, from taproot to leaf, through one season.
+Canopy.
 
-A wooded slope under a low raking sun. Two to six hundred trees stand on a `Terrain` heightfield, each a 3D branching structure grown by `Branch3D`. Trunks and crowns rasterize into a `ShadowField`, and the wood merges into `Terrain.collect_surface`'s quad list before the depth sort, so a hill occludes the trees behind it. A handful of models (three to five per stand) are grown once in `build_params`; every tree is one of them, yawed, scaled and bent at draw time.
+A wood on a hillside through one season, seen from among its trees under a low raking sun: hundreds of grown trees in stands, gusts that cross it as a front, leaves that fall where the beat has built far enough, and what the season puts in the air.
 
-The wood it grows: Size: a tree is a small fraction of the landscape's relief (mean 0.11). Density: two to six hundred trees. Distribution: stands. Clump centers are rejection-sampled against a density field, trees scatter around them with a gaussian falloff, plus a minority of stragglers. A minimum-distance test cannot make stands (nearest-neighbor spread 0.20 against 0.52 for random scatter); this reads 0.9 to 1.3. Where: `_density_at` - tree line, wetness, groves and slope. Foliage: `FOLIAGE`. A wood has two stands, a canopy and an understory, each with its own architecture, hue and leaf form, and a share of clusters in a second hue.
-
-Wind is a traveling front: a gust has a position, crossing speed and gaussian width, so far trees answer late. `f.bass` drives trunk sway as an angular cantilever displacement (never a scale); `f.high` plus `f.treble` drive the leaf clusters' flutter alone.
-
-The season is the first draw of the seed and sets the mood, climate, leaf density, hue turn, saturation and the air. Shedding is not an rng draw: each leaf carries a fixed release threshold set at build and detaches when the running peak of an EMA of `f.beat` crosses it (live and offline feature streams differ), so it is a pure function of (threshold, shed level).
-
-LOD is structural: the nearest dozen trees get full tubes on heavy wood and ribbons on twigs, the middle band drops the finest order and thins foliage, the rest collapse to three to six crown puffs over a trunk ribbon. The frame is built off the main thread through `FrameForge`; under `--export` the builder runs synchronously, so the LOD budget is the render wall time.
-
-The seed decides: season and mood; the wooded landform and climate; the sun (8-35 degrees) and its drift; the species rule table; model and tree counts; the density field and stands; the refused slope; the gust; the LOD distances.
-
-layers: `bed`, `rays`, `veil`
+layers: `bed`, `dust`, `fog`, `land`, `petals`, `rays`, `snow`, `veil`
 
 An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
 
@@ -793,25 +791,15 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `stands` Stands | `5` to `14` | How many separate stands of trees the wood is gathered into. |
 | `gust` Gust strength | `0.1` to `0.26` | How hard each gust of wind bends the trees as it crosses the wood. |
 
-Source: [src/legacy/scenes/canopy.gd](../src/legacy/scenes/canopy.gd) (extends `Scene3D`)
+Declared in [data/scenes/canopy.json](../data/scenes/canopy.json), played by `ScenePlay` on a plain `GhostScene`
 
-### `chladni` (particles, drift, static)
+### `chladni` (canvas, drift, static)
 
-Chladni - grains walking to the places a plate is not moving.
+Chladni.
 
-A metal plate seen square-on, dusted with fine sand and lit from a low raking angle so every grain throws a speck of shadow. Grains are thrown about where the surface heaves and lie still where it does not, so dust organizes into a figure of curved nodal lines. When the key changes the figure boils apart into haze and another assembles.
+A plate dusted with fine sand under a low lamp. It is shaken by the music, and the sand walks to the lines where it is still: the strongest notes choose the figure, a beat scatters it, and when the chord changes it boils apart and another gathers.
 
-The audio is the physical input: the plate's mode is chosen by the music, so the same seed draws a different picture for a different chord. The figure's size never changes, only its shape.
-
-Mode choice: the first twelve channels of `Spectrum.harmonic_signature` are the chroma. They are smoothed, then the strongest and second strongest bins are read by argmax and pushed through a seeded permutation into a seeded mode table, giving (m, n); the second and third give the superposed second harmonic. Argmax, not a weighted sum (twelve summed eigenfunctions give a gray mush). `mode_tau` (0.4 .. 2.0 s) sets both the chroma smoothing and the crossfade between two baked figures: short snaps over on a chord change, long dissolves through a formless boil.
-
-The rest of the audio is about dwell, not size: `f.energy` is the plate's driving amplitude (how tightly grains pack onto the nodes); `f.beat` is a tap, a drive spike that scatters the figure; `f.flux` trims the crossfade rate. Gains are written for measured ranges (energy rarely passes 0.5, flux is 0.01-0.05): the drive is `0.30 + 1.30 * energy`.
-
-Cost: `PlateField` bakes the field and gradient onto a grid (a grain step is a bilinear read), in slabs so a mode change never hitches. The walk runs on a `SimClock` and steps a rotating third of the grains per tick with a longer dt, so per-frame cost is flat in the grain count. The draw (about 30k triangles) is built off the main thread through `FrameForge`.
-
-The seed decides: the plate (square, circular, hexagonal) and its rim condition (free or clamped); the mode table and permutation; grain count, size and settling sensitivity; creep and twitch; the mobility exponent (loose sand or heavy filings); the second harmonic's weight; the plate finish and room; the rake light.
-
-layers: `bed`, `dust`
+layers: `bed`, `dust`, `shaken`
 
 An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
 
@@ -825,25 +813,15 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `grains` Grains | `4000` to `14000` | How many grains of sand lie on the plate. |
 | `hold` Figure hold | `4.0` to `20.0` | The fewest seconds one sand figure holds before the plate changes to another. |
 
-Source: [src/legacy/scenes/chladni.gd](../src/legacy/scenes/chladni.gd) (extends `GhostScene`)
+Declared in [data/scenes/chladni.json](../data/scenes/chladni.json), played by `ScenePlay` on a plain `GhostScene`
 
 ### `cloth` (canvas, drift)
 
-Cloth - a sheet on a line, and the wind deciding how long it stays whole.
+Cloth.
 
-A rectangle of fabric hangs from pins along the top of frame. It breathes and luffs; as the wind builds the fabric stretches, a seam gives way with a visible run down the weave, and a strip peels off and streams away, leaving ragged ribbons on the same line.
+A sheet on a line, and the wind deciding how long it stays whole. It breathes and luffs, a beat crosses it as a gust, and where it is strained too far a thread gives, the rip runs down the weave, and what comes away streams off and leaves ribbons on the line.
 
-A real solver: positions and previous positions in packed arrays, distance constraints relaxed Gauss-Seidel for N iterations, pins as zero-inverse-mass nodes. A seam gives depending only on its accumulated stress; there is no authored tear time. Simulated in 3D, drawn in 2D: two extra floats per node give a fold a real normal (Lambert shading, translucent glow through the back, specular sheen) and let a gust bulge the cloth toward the viewer. The projection is weak (`1 + z * persp` about frame center). Framing is `plane` (`PLANE_BAG`).
-
-The tear is constraint removal and propagates along the weave. Each structural constraint carries a yield strain sampled at build and accumulates damage in proportion to how far past yield it is. At damage 1 it is removed, with the shear diagonals of the two cells it bordered and the bend constraint that spanned it (else a diagonal would bridge the rip). A break raises a weakening field on neighboring edges (strongly on the two continuing the run, weakly on the sides, weaker on the crossing edges at the tip); an edge's effective yield is its strength times `1 - weak`, so the next to give is nearly always the next in line. The weakening decays every tick, so a run that finds no stress arrests. `weave_bias` is the weft to warp yield ratio: above 1 the warp gives first (vertical runs, ribbons on the line); below 1 the weft gives first (a horizontal seam parts and the lower strip peels off).
-
-The seed decides: mood and palette; grid and mesh resolution; solver iterations (`SOLVE_BUDGET`); stiffness; slack; GATHER (how far pins are pulled in, making standing folds); the initial fold ripple; the pin pattern; mass; damping; gravity; wind and gusts; `max_stretch`; tearing and its parameters; `weave_bias`; opacity, translucency, sheen; the light; perspective; high-key (`GhostScene.paint_ground`) or a dark `Layer` bed; whether shed strips settle on a floor or leave.
-
-Audio: nothing multiplies a size by loudness. The wind is a `Flow2D` curl field whose speed follows a slow `Nonlinear.flare` envelope of `f.movement` and whose turbulence scale follows `f.flux`. A `f.beat` rising edge releases a gust (a pressure blob crossing the sheet, so the beat arrives late at the far edge) from a vocabulary pre-rolled at build and cycled by a counter, never a live draw. `f.treble` lifts the sheen, `Lighting` sweeps hotspots across the sheet, `chroma_hue()` pulls the color toward the tonal center.
-
-Cost: a relaxation is `constraints x iterations` steps per tick, the whole frame cost; `SOLVE_BUDGET` caps it and iterations are clamped down to fit the grid, so a fine mesh is a softer one. Wind is sampled on a coarse lattice and interpolated per node. The simulation runs on a `SimClock` at 60 Hz with a two-tick ceiling per call; the pre-warm is 24 ticks (0.4 s), so `tear_delay` is sampled no lower than 1.2 s and the opening frame is a whole sheet.
-
-layers: `bed`, `dust`
+layers: `bed`, `dust`, `woven`
 
 An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
 
@@ -856,21 +834,15 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `wind` Wind | `0.05` to `0.16` | How hard the steady wind blows on the sheet when the music is quiet. |
 | `opacity` Opacity | `0.25` to `0.8` | How solid the fabric looks, from sheer to nearly opaque. |
 
-Source: [src/legacy/scenes/cloth.gd](../src/legacy/scenes/cloth.gd) (extends `GhostScene`)
+Declared in [data/scenes/cloth.json](../data/scenes/cloth.json), played by `ScenePlay` on a plain `GhostScene`
 
 ### `contour_map` (canvas, drift)
 
-Contour map - the terrain from directly above, as a printed survey sheet.
+Contour map.
 
-Warm paper with thin dark isolines at a fixed interval; every fifth is a heavier index contour, the band above the inked index line is hatched, a graticule and scale bar frame the margins, and survey crosses sit on local summits with a leader to a two-glyph label in an invented script. A sweep plants marks and clears them when it comes round again. The land evolves everywhere at different rates (`_step_tectonics`), unlike a window move, which shifts every line by the same vector.
+A survey sheet of land that does not exist: lines of equal height over a warped field, a frame with ticks and a scale bar, hatching on one band, water in the low ground, and summits marked and named as a line sweeps across. The music's key inks one of the heavier lines, the window moves over the land at a change, and the land itself slowly rises and shears.
 
-A re-print must not be visible: the sheet is rebuilt a couple of times a second, so the sampling window is snapped to its own lattice (the sheet is only translated, see _kick), the hatching pitch is fixed by the seed and anchored to the ground (`Contour.hatch`), and the tonal center is eased (see _ease_audio). The contour interval never changes: datum and interval are solved once from the land's elevation range, then frozen. Nothing here changes size.
-
-The music moves: the inked index contour (`chroma_hue().x`); the hatching's ink density (`f.flux` x 12); the sweep (one sheet width per `f.beat_period` x a sampled [8,32] beats; a `f.beat` rising edge stamps a survey cross at the summit nearest it); the window (`f.movement` over a sampled threshold eases the offset to the next entry of a pre-rolled ring over 14 to 30 s, with a floor `_warp_gap` of 35 to 75 s); the annotation alpha (`f.high`); the paper tint (`f.energy`).
-
-The sheet is re-extracted on a sampled [0.3, 1.0] s cadence inside a `FrameForge` job (synchronous in an export) and the packet re-submitted every frame. The grid is about 128 samples across; two rounds of Chaikin cutting in `Contour` plus a simplify pass make it draw like a pen, which is why the window must be snapped. The paper is painted by `GhostScene.paint_ground` (`fill_aa` would stroke a hairline on the frame edge); the margin is painted back over the contours as the neatline.
-
-The land, ladder, palette, alphabet and warp ring are seed-derived and reproduce exactly; which summits get marked and when does not (live and offline beat streams differ). No rng is drawn on an audio event.
+layers: `isolines`
 
 An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
 
@@ -883,25 +855,15 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `hatch` Hatch spacing | `4.0` to `12.0` | How far apart the hatching lines are drawn. |
 | `sea_level` Sea level | `0.0` to `0.35` | How much of the low ground lies under the sea, when the map has water. |
 
-Source: [src/legacy/scenes/contour_map.gd](../src/legacy/scenes/contour_map.gd) (extends `GhostScene`)
+Declared in [data/scenes/contour_map.json](../data/scenes/contour_map.json), played by `ScenePlay` on a plain `GhostScene`
 
-### `falling_sand` (swarm, drift, static)
+### `falling_sand` (canvas, drift, static)
 
-Falling sand - a world of matter you never draw, only rule.
+Falling sand.
 
-A chamber seen straight on, its walls running off every edge. Two to five spouts pour into it and never stop: dry sand builds a cone that holds its flank angle until an avalanche runs down the side; water finds its level and soaks into what it lands on; oil floats on water; an ember dropped into the oil eats through it and leaves ash. On a beat a hatch opens in the floor and the column drains.
+A chamber seen straight on, into which spouts pour and never stop: dry sand heaps until it slides, water finds its level, oil floats on it, and an ember in the oil eats through it to ash. Each spout pours to its own part of the sound, and a beat opens the floor.
 
-Every frame is a state, not a picture: a `Grains` grid where each cell holds one thing, and the silhouette comes from local rules (the angle of repose is a slide probability, the avalanche a cone steeper than it, the oil film a density comparison, the drainage the absence of a floor).
-
-The seed decides: the chamber (silo, hourglass, stepped ledges, or open sides), grid and wall thickness; a two-to-four material subset of `Grains.MATTER` with every property sampled from its own range; the ember and ash chain (only when a flammable material was drawn); the spouts (column, width, material, band, gain, duty cycle); hatches; gravity tilt; a steady draft; the wall strata ramp; a bright or dark air; and how long the world has already been running.
-
-The world arrives mid-pour: its clock starts partway through its life (`_job.t_sim`), so each spout's duty cycle is wherever it happens to be, and the matter that clock implies is deposited by `Grains.prefill`, not simulated (a pre-roll long enough to raise a cone is over a second of CPU).
-
-Audio: each spout owns a fixed band and pours at its gain times that band's level, so pours move against each other. A beat on an armed latch opens one floor hatch. `f.movement` past a sampled gate eases gravity off vertical by a sampled angle (0.12-0.35 rad, applied as its tangent, the per-step sideways probability). `f.flux` scales ember ignition. The tonal center drags every material's hue by a quarter of its strength; `f.energy` feeds `Nonlinear.flare` into emissive materials' value only. Nothing touches grain size. Gains are written for measured ranges (`f.energy` rarely passes 0.5, `f.flux` is 0.01-0.05); spout rates carry a 0.12 floor so a quiet passage still trickles.
-
-The sim and batching run inside a `FrameForge` job that owns the grid (23000 cells); the scene never touches a cell. The sim advances on a `SimClock`, not per update() call.
-
-layers: `dust`
+layers: `dust`, `matter`
 
 An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
 
@@ -915,23 +877,15 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `hatch_open` Hatch open | `0.35` to `1.3` | How many seconds the floor hatches stay open each time they open. |
 | `fill` Opening fill | `0.1` to `0.4` | How full of material the chamber already is when the scene opens. |
 
-Source: [src/legacy/scenes/falling_sand.gd](../src/legacy/scenes/falling_sand.gd) (extends `GhostScene`)
+Declared in [data/scenes/falling_sand.json](../data/scenes/falling_sand.json), played by `ScenePlay` on a plain `GhostScene`
 
 ### `glyphs` (canvas, drift)
 
-Glyphs - an invented script, written live, one stroke at a time.
+Glyphs.
 
-A page of writing in a language that does not exist. `GlyphSet` rolls the alphabet; this scene is the pen and the page: a nib crosses the paper, ink arrives behind it stroke by stroke, words group, lines fill, the page scrolls, and when the music goes quiet the pen stops mid-stroke.
+A page in a script that does not exist, written live: a pen crosses the sheet and the ink of each sign arrives stroke by stroke, chosen by the harmony and paced by the beat, while the camera follows it. Set as a page, a column, a centered banner or a coil wound outward, on paper or in light on the dark.
 
-The music decides the text. The next character is the argmax of the twelve chroma channels of `Spectrum.harmonic_signature`, crossed with the low/mid/high tilt, through a seeded permutation, so a recurring chord in the same register writes the same character. Characters commit subdivided by a sampled [1,4] beats each, and the reveal is paced across `AudioFeatures.beat_period`. Word breaks land where `AudioFeatures.movement` crosses a sampled threshold. `AudioFeatures.flux` presses the nib (up to a sampled 35% extra weight, the only thing that tracks amplitude); tonality (`chroma_hue().y`) raises ink saturation and warms the paper. Below `Director.silence_floor` (0.03) the reveal does not advance: the pen stops with the nib down.
-
-The seed decides, beyond the hand: the layout (page, column, a centered banner that recenters as each line grows, or a spiral written outward and drawn back toward its center), margins, line height, beats per character, word-break strength, ruled paper, how much is already written, and the ground.
-
-Cost: one draw call. Each character's geometry is baked once in em space, so a frame is one native `Transform2D * PackedVector2Array` per character plus three `append_array`s; stroke quads carry their antialiasing in a 1-D alpha ramp texture. `MAX_GLYPHS` = 300 is the page budget (about 4.5k quads); a finer hand on a wider frame is scaled up until it fits.
-
-The alphabet, hand, layout and opening reproduce exactly; the written text does not (live and offline feature streams differ). No rng is drawn on an audio-conditioned event.
-
-layers: `bed`, `dust`
+layers: `bed`, `dust`, `lettering`
 
 An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
 
@@ -944,21 +898,15 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `word_pause` Word pause | `0.35` to `0.95` | How long the pen rests between words. |
 | `prefill` Already written | `0.15` to `0.7` | How much of the page is already written when the scene opens. |
 
-Source: [src/legacy/scenes/glyphs.gd](../src/legacy/scenes/glyphs.gd) (extends `GhostScene`)
+Declared in [data/scenes/glyphs.json](../data/scenes/glyphs.json), played by `ScenePlay` on a plain `GhostScene`
 
-### `murmuration` (particles, drift)
+### `murmuration` (canvas, drift)
 
-Murmuration - thousands of birds deciding together, against a bright sky.
+Murmuration.
 
-A wide, nearly empty dusk sky with one flock in it. The birds wheel as a single body: the flock draws out into a ribbon, folds through itself, darkens where wings come broadside to the lens and thins where they roll edge-on. A hawk cuts through on a beat; the flock opens around it and a pale alarm wave spreads outward by neighbor contact alone, outliving the beat. The birds decide their shape by consensus with their neighbors (`Primitives`' forces are field-like).
+Starlings over a wide dusk sky, wheeling as one: they draw out into a ribbon, fold through themselves, darken where they turn broadside and thin where they roll away. Bass draws them in, high sound lines them up, and on a beat a hawk may cut through.
 
-The seed decides the bird count and sight radius, neighbor and scan caps, weights and the two cohesion/alignment endpoints, speed and turn-rate range, the roost, whether there is a hawk (about 7 seeds in 10) and its approaches (through, stoop, cross, climb), the sky, the silhouette and wingbeat rates, the lens depth and the roll wave.
-
-Audio: separation never moves. Cohesion follows f.bass (a dense ball), alignment follows f.high + f.treble (ribbons). f.movement and f.flux walk the weight point along a seeded segment between the endpoints, with the weights rate-limited (sharp folds when agitated, lazy arcs when calm). f.beat on an armed latch launches the hawk, after which the strike runs on its own clock. f.bass drives a slow thermal. Only the sky reads chroma_hue() and f.energy; bird brightness comes from banking angle, never the music. f.energy rarely passes 0.5 and f.flux sits near 0.01-0.05, so alignment reads (f.high + f.treble) * 1.7 clamped and the walk speed is movement + 14 * flux.
-
-Cost: the solver and batching run in a `FrameForge` job; the scene never touches a bird. A bird costs about 300 interpreted operations against a worker ceiling of about half a million per tick, so the count is sampled in [900, 2400]. The sim runs on a `SimClock` at 22-30 Hz and the renderer interpolates between the last two states (required: the Director sub-steps update() up to 15 times a frame and pre-warms scenes 12 times).
-
-layers: `clouds`, `rays`
+layers: `bed`, `clouds`, `flock`, `rays`, `ridges`
 
 An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
 
@@ -970,23 +918,15 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `hawk_gap` Hawk gap | `6.0` to `16.0` | The fewest seconds between one hawk attack on the flock and the next. |
 | `bird_size` Bird size | `0.007` to `0.014` | How large each bird is. |
 
-Source: [src/legacy/scenes/murmuration.gd](../src/legacy/scenes/murmuration.gd) (extends `GhostScene`)
+Declared in [data/scenes/murmuration.json](../data/scenes/murmuration.json), played by `ScenePlay` on a plain `GhostScene`
 
-### `neural_field` (scene3d, drift)
+### `neural_field` (canvas, drift)
 
-Neural field - a layered network in real depth, lit only where the harmony routes.
+Neural field.
 
-Three to six flat sheets of neurons hang one behind the other in perspective, seen from a slow three-quarter yaw. A sparse fan of straight edges runs between consecutive sheets and every edge is always there; what changes is which are lit, and an edge lights only when both endpoints fire at the same time. Nothing is destroyed or re-randomized, and loudness alone lights nothing.
+A layered network hung in real depth, three to six sheets of cells and the fan of links between them, seen from close by and to one side. It is dark but where the harmony routes: a link lights only while both its ends fire, and beats send bright packets down the sheets.
 
-The seed decides the mood (`Scheme`; each sheet takes `hue_at(l, layers)`), the sheet count, the topology (`slab`, `funnel`, `fan_out`, `bottleneck`), grid size and jitter, fan-out and weights (an inhibitory fraction is drawn in the opposed hue), each sheet's `Activation`, and the lens and look constants.
-
-Audio: the input sheet is read across its width (the neuron at column fraction cx takes `f.sample(cx)`). Each neuron has a pitch class and mixes in `signature()` for it, so harmony decides which neurons are eligible to fire and a chord change re-routes the slab without the level moving (the signature array is empty until the analyzer is up, hence the `.size() > pc` guard). One `Activation` per sheet supplies the slow seeded gate; a faster per-neuron envelope supplies the firing. Sheet L+1's drive is what sheet L fired times a sampled gain, so activity propagates. On a beat onset a bright packet walks one pre-rolled route, one layer per `beat_period * hops`. A `movement` spike eases the lens toward a new seeded angle. `chroma_hue()` pulls every hue toward the tonal center by `0.35 * strength`. No radius is multiplied by energy.
-
-Cost: edges are split into sub-segments before the painter's sort, so an edge interleaves with the neurons it passes (see terrain.gd's collect_surface). Neurons per sheet are capped at `MAX_PER_SHEET` and the fan-out is clamped so `edges * segments` stays under `MAX_SEGMENTS`. `Scene3D`'s `add_body` / `render_world` are not used (a lambda sort and a batch flush per body); everything goes into one `TriBatch` in a `FrameForge` job, sorted by `TriBatch.painter_sort`. Dark edges use the cheap hard-edged line (2 triangles), lit ones the feathered form (6).
-
-The propagation and the packets run on a `SimClock`, not on `update()`: the Director sub-steps a scene up to 15 times a frame and pre-warms it 12 times.
-
-layers: `bed`
+layers: `bed`, `relay`
 
 An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
 
@@ -999,27 +939,15 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `connections` Connections | `2` to `5` | How many connections each neuron reaches out to the next sheet, at most. |
 | `neuron_size` Neuron size | `0.07` to `0.14` | How large each neuron's disc is drawn. |
 
-Source: [src/legacy/scenes/neural_field.gd](../src/legacy/scenes/neural_field.gd) (extends `Scene3D`)
+Declared in [data/scenes/neural_field.json](../data/scenes/neural_field.json), played by `ScenePlay` on a plain `GhostScene`
 
 ### `tidepool` (canvas, drift, static)
 
-Tidepool - sunlight through a hand's depth of moving water.
+Tidepool.
 
-Looking straight down into a clear pool over stones, sand and weed in full daylight. The surface is a wave field (a swell from one edge, finer chop crossing it, ring waves where drips land); what you watch is the caustic net on the bed, with the stones swimming slightly under the crests because the bed's image is refracted too.
+Straight down into a hand's depth of clear moving water in full daylight, over sand, stones and weed. The sun is bent through the surface and gathers in a bright net on the floor; each part of the sound raises its own waves, and a beat drops a ring in.
 
-The caustics are computed, not drawn. At every grid node the surface normal comes from `WaveField`'s closed-form gradient, the sun vector is refracted through it by Snell's law, the ray is walked to the bed plane and its energy splatted bilinearly into an accumulation buffer; bright ribs are where many rays land together. A short separable blur stands in for the sun's angular width. The bed's image is refracted along the straight-down viewing ray.
-
-The seed decides the pool (span, depth 0.05-0.35, an optional dry shelf, turbidity, index of refraction 1.30-1.36), the sun, the surface (6-14 Gerstner components around one swell heading, one tempo scaling the dispersion), the bed (20-90 stones from an ocean or earth `Palette`) and the light.
-
-Audio: each component owns a fixed band by wavelength rank (longest reads the lowest) through a slow-attack envelope, so bass grows long swell and brightness grows fine chop. A drip ring reads the water it crosses (see `WaveField.sweep_rings`). Nothing scales with loudness: a louder song is a rougher surface, not a bigger one. `f.movement` raises the global Gerstner steepness (pinching ribs into knots). Rising edges of `f.beat` drop drips at pre-rolled Halton positions (an index into a table, never an rng draw). `chroma_hue()` sets the water's tint and the sky reflection's hue; `f.energy` moves only the glare threshold.
-
-Ranges: `f.energy` rarely passes 0.5 and one band through `f.sample()` sits under 0.3, so a component's drive is `0.22 + 1.7 * level`. The amplitude-to-wavelength ratio is sampled in 0.03-0.075, where caustics appear (below about a fortieth of a wavelength the bed gets a mottle, not a net). `jz` is clamped off zero at 0.15: a negative Jacobian is a folded surface.
-
-Cost: the sweep, light cast, blur, shading and batching run in a `FrameForge` job (about 30 ms at 1920x1080), so the water is rebuilt at 20-30 Hz; that is affordable because the surface is slow (the fastest period is 1.5-2.7 s). The grid is sized against `SWEEP_BUDGET`. The mesh is one vertex per node plus one per cell center with shared indices, so a frame rewrites only colors. Arrays handed to the main thread are never written again.
-
-The drips and amplitude envelopes are state, so they advance on a `SimClock` (the Director sub-steps update() up to fifteen times a frame and pre-warms a new scene twelve times).
-
-layers: `dust`
+layers: `bed`, `caustics`, `dust`
 
 An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
 
@@ -1031,7 +959,7 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `stones` Stones | `20` to `90` | How many stones lie on the pool floor. |
 | `weed` Weed | `0.0` to `0.9` | How much of the pool floor is covered in weed. |
 
-Source: [src/legacy/scenes/tidepool.gd](../src/legacy/scenes/tidepool.gd) (extends `GhostScene`)
+Declared in [data/scenes/tidepool.json](../data/scenes/tidepool.json), played by `ScenePlay` on a plain `GhostScene`
 
 ## First-person ride); both on `drift`, the fractal also on `static`
 
@@ -1039,17 +967,11 @@ first-person ride); both on `drift`, the fractal also on `static`.
 
 ### `fractal_zoom` (canvas, drift, static)
 
-Fractal zoom - falling into (or back out of) an escape-time set, forever.
+Fractal zoom.
 
-The frame is one fragment program over the complex plane (shaders/fractal_field.gdshader); this half chooses which set, where in it, how it is colored and how the camera moves, all sampled per session.
+A fall into an escape-time set, or a climb back out of one, that never turns round: the Mandelbrot set, a Julia set, the burning ship, the tricorn, the celtic or the buffalo, closing on a point of its edge in the colors of one mood. Loud music only quickens the fall.
 
-The zoom goes one way and never turns round: `direction` is PUSH (inward, two rolls in three) or PULL (outward, structure assembling out of the middle and receding). No mode reverses on a clock.
-
-Speed is a journey time, not a rate: what a family can resolve varies twenty-fold (see the floors), so the whole descent's duration is sampled and divided by the depth available. The music scales the rate (loud passages fall faster), the only thing audio touches: the set never deforms to the music.
-
-The zoom floor is the one hard constraint: float32 runs out at about 3e-4 of the starting view. The quadratic Mandelbrot escapes that through perturbation (see the shader's header): the reference orbit is iterated here in 64-bit floats and the shader handles only the difference. Other families iterate directly and are clamped to the depth float32 holds. `_zl_min` is set from the family's floor and the zoom eases to rest against it. The anchor is held as two loose `float`s, never a Vector2 (32-bit would round away the last six digits, which at depth are the whole location).
-
-The seed decides: the family (mandelbrot / julia / burning ship / tricorn / celtic / buffalo) and power; a Julia parameter's place on the cardioid; the anchor (a local search toward the boundary); the coloring and its parameters; a seamless cyclic palette from a `Scheme`; the interior treatment; the iteration budget; the zoom's direction, speed and turning points; the frame's rotation; the vignette.
+layers: `escape_field`
 
 An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
 
@@ -1063,19 +985,15 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `interior` Interior brightness | `0.02` to `0.16` | How bright the inside of the set is drawn. |
 | `spin` Spin | `-0.055` to `0.055` | How fast the view turns as it zooms, and which way. |
 
-Source: [src/legacy/scenes/fractal_zoom.gd](../src/legacy/scenes/fractal_zoom.gd) (extends `GhostScene`)
+Declared in [data/scenes/fractal_zoom.json](../data/scenes/fractal_zoom.json), played by `ScenePlay` on a plain `GhostScene`
 
-### `tunnel_run` (scene3d, drift)
+### `tunnel_run` (canvas, drift)
 
-Tunnel run - the camera on a track, falling forward through a tube that twists, banks and sometimes turns right over. A first-person ride: the camera is on a track inside the tube, with almost no shot or drift, since a tunnel is only a tunnel while the vanishing point holds still.
+Tunnel run.
 
-The track is integrated, not splined, so it can loop and roll: a frame (right / up / forward) is carried along and turned each step by three seeded curvature functions of arclength (yaw about its own up, pitch about its right, roll about its forward). A sustained pitch is a loop, a sustained yaw a spiral staircase, roll the barrel the tube turns through. The functions are sums of incommensurate sinusoids, so the track never repeats; stations are generated ahead of the camera and dropped behind it, so it is endless at constant memory.
+A ride forward through a tube that bends, banks and sometimes turns right over: round, fluted, starred, a duct or ribbed, its grooves spiraling past, opening into chambers, with specks hanging in the air and haze closing the far end. Loud music goes faster.
 
-The wall's cross-section is a small Fourier series in the angle that twists along the track and swells and closes on a long wavelength. Ribs mark distance at a fixed arclength interval, seams run the length at fixed angles (they make the roll legible), motes stream past, and everything fades into fog at the view distance.
-
-Music: speed (loud is fast), and the wall's radius per angle from the spectrum, wound along the track; beats brighten the ribs. The track's shape is never touched.
-
-Cost: about a thousand quads a frame (five to fifteen ms of GDScript), built in a `FrameForge` job; its one frame of latency is uniform.
+layers: `bore`
 
 An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
 
@@ -1089,21 +1007,19 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `seams` Seams | `0` to `4` | How many pale seams run along the tunnel wall. |
 | `speed` Speed | `4.0` to `10.0` | How fast the ride travels down the tunnel. |
 
-Source: [src/legacy/scenes/tunnel_run.gd](../src/legacy/scenes/tunnel_run.gd) (extends `Scene3D`)
+Declared in [data/scenes/tunnel_run.json](../data/scenes/tunnel_run.json), played by `ScenePlay` on a plain `GhostScene`
 
 ## The-point scenes
 
 "the-point" scenes (camera holds, per the brief).
 
-### `eye` (scene3d, static)
+### `eye` (canvas, static)
 
-Eye - a single human eye in the black void (the-point, scene 1).
+Eye.
 
-A 3D floating eyeball (`EyeBody`: sclera sphere, recessed iris, glossy cornea) drawn through the `Scene3D` camera with a real light, no eyelids, no blink. It looks around in center-preferring saccades by rotating in 3D; the pupil dilates with the audio. Declares `morph_out = "eye"` so the Director can morph it into two_eyes (the split) rather than cutting.
+A single human eye in the black void, with no lids and no blink, looking about in sudden hops and resting on near and far points, its pupil widening with the music.
 
-The iris color comes from a `Scheme` mood and the eye's size on screen from a named tier.
-
-morph out: `eye`
+layers: `cast`
 
 An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
 
@@ -1111,17 +1027,15 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | --- | --- | --- |
 | `size` Size | `distant`, `portrait`, `looming` | How big the eye is in the frame: a distant speck in the void, a portrait, or looming right up against the lens. |
 
-Source: [src/legacy/scenes/eye.gd](../src/legacy/scenes/eye.gd) (extends `Scene3D`)
+Declared in [data/scenes/eye.json](../data/scenes/eye.json), played by `ScenePlay` on a plain `GhostScene`
 
-### `eye_prism` (scene3d, static)
+### `eye_prism` (canvas, static)
 
-Eye + prism - the right eye becomes its digital self (the-point, scenes 3-5).
+Eye and prism.
 
-The two eyes' composition continues, but the right eye dissolves and crystallizes into the glowing wireframe `PrismBody` while the left human eye remains, watching. The prism then looks around the void on its own, and toward the end the remaining eye begins to tremble and vibrate, faster and faster, with light building around it: the riser into the drop. Arrives by morph from `two_eyes` (`morph_in = "eyes"`), reusing the same two EyeBody instances so nothing jumps. Hands off to `two_prisms` (`morph_out = "eye2prism"`): the live prism plus the trembling eye's slot, so the drop can burst a red prism there.
+Of two eyes the right one turns to a glowing wireframe prism while the left goes on watching, then begins to tremble, harder and harder, light gathering round it.
 
-The crystal takes a cool `Scheme` (glacier, abyss, teal, violet, ash), carried on the `PrismBody` as a hue offset from `HUE_BLUE`, so `two_prisms` (which draws that body at HUE_BLUE) inherits the color across the morph. The eyes take an iris mood and the pair's composition a named spacing.
-
-morph in: `eyes` · morph out: `eye2prism`
+layers: `cast`
 
 An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
 
@@ -1129,17 +1043,15 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | --- | --- | --- |
 | `composition` Composition | `crowded`, `human`, `wide` | How the pair of eyes is placed: crowded close together, at human spacing, or set wide apart. |
 
-Source: [src/legacy/scenes/eye_prism.gd](../src/legacy/scenes/eye_prism.gd) (extends `Scene3D`)
+Declared in [data/scenes/eye_prism.json](../data/scenes/eye_prism.json), played by `ScenePlay` on a plain `GhostScene`
 
-### `prism` (scene3d, static)
+### `prism` (canvas, static)
 
-Prism - a single living wireframe tetrahedron (from "the-point").
+Prism.
 
-A see-through 4-point prism with a living neural core, ported from the browser Prism via `PrismBody`: glowing edges only, tendrils flowing from the center, hovering and slowly looking around. The camera holds (static, forward-facing); the core follows the audio.
+A single living wireframe tetrahedron: thin glowing edges round a core of fine tendrils that surge with the music as it hovers and slowly looks about.
 
-Color is a `Scheme` mood; only the hue reaches the body (it draws its own saturation from the browser's palette).
-
-The shell does not vary: it is the browser tetrahedron every time (see `PrismBody`'s `form`). Variety belongs in color, framing and presence.
+layers: `cast`
 
 An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
 
@@ -1147,15 +1059,15 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | --- | --- | --- |
 | `presence` Presence | `distant`, `portrait`, `looming` | How much of the frame the prism claims: a distant mote, a portrait, or a looming shape that overruns the view. |
 
-Source: [src/legacy/scenes/prism.gd](../src/legacy/scenes/prism.gd) (extends `GhostScene`)
+Declared in [data/scenes/prism.json](../data/scenes/prism.json), played by `ScenePlay` on a plain `GhostScene`
 
-### `prism_split` (scene3d, static)
+### `prism_split` (canvas, static)
 
-Prism split - one prism strains, then breaks into two (from "the-point").
+Prism split.
 
-It begins as a single `PrismBody` at center. Energy builds a tension: a clone is pulled out as a faint shade, stretching toward its anchor but held back by an attractor bond (a taut filament). When the tension crosses its breaking point the bond snaps with a flash and the clone springs to its anchor with an overshoot, both prisms settling at the left/right anchors. After that each prism strains against its own anchor (the rubber-band core in `PrismBody`). A quiet passage barely stretches it; a surge breaks it.
+One prism strains and breaks into two: a twin in the opposite color is pulled out of it, the bond between them holds, taut and quivering, then tears, and each springs to its own place.
 
-The pair takes a `Scheme` mood: the original on its base hue, the clone on the counter hue (see `Scheme.opposed`). The seeded structure is the split itself: which way it comes apart.
+layers: `cast`
 
 An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
 
@@ -1163,19 +1075,15 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | --- | --- | --- |
 | `split` Split | `lateral`, `diagonal`, `cleave` | How the prism comes apart: a wide sideways break, a diagonal one, or a tight vertical cleave. |
 
-Source: [src/legacy/scenes/prism_split.gd](../src/legacy/scenes/prism_split.gd) (extends `GhostScene`)
+Declared in [data/scenes/prism_split.json](../data/scenes/prism_split.json), played by `ScenePlay` on a plain `GhostScene`
 
-### `prism_swarm` (scene3d, drift)
+### `prism_swarm` (canvas, drift)
 
-Prism swarm - the swarm forms, flies the track, splits into a helix, and jumps (the-point scenes 12-15).
+Prism swarm.
 
-12 gather - blue prisms fly in one at a time beside the first and form up into a tight unison formation along one track. 13 fly    - the formation flies forward in unison along an invisible track into the void. 14 split  - the track splits into two entangled tracks twisting like a double helix, one strand blue, the other red, weaving in opposing directions. 15 jump   - the swarm banks left or right (by seed), jumps across to the other track and holds, leaving room for a card.
+Prisms fly in one at a time and form up along a track into the void; the track opens into a double helix, a second strand in the opposite color winding against the first, and the swarm banks and leaps across to it.
 
-The only scene where the camera travels: it flies a touch slower than the swarm, so the formation pulls ahead and recedes. Arrives by morph from `two_prisms` (`morph_in = "prisms"`): the live blue prism leads the swarm.
-
-The seeded choices are the swarm: a `FORMATION` decides how many prisms there are and how the track carries them, and a `Scheme` mood decides the two strands' colors. Strand hues ride on the bodies as offsets from `HUE_BLUE` / `HUE_RED`, so the lead handed over by `two_prisms` keeps its color and the strand it joins is re-based onto it.
-
-morph in: `prisms`
+layers: `cast`
 
 An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
 
@@ -1183,17 +1091,15 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | --- | --- | --- |
 | `formation` Formation | `file`, `pair`, `shoal` | The shape of the swarm flying the track: a file of six to eight prisms, a pair of a few large ones, or a shoal of a dozen small ones. |
 
-Source: [src/legacy/scenes/prism_swarm.gd](../src/legacy/scenes/prism_swarm.gd) (extends `Scene3D`)
+Declared in [data/scenes/prism_swarm.json](../data/scenes/prism_swarm.json), played by `ScenePlay` on a plain `GhostScene`
 
-### `two_eyes` (scene3d, static)
+### `two_eyes` (canvas, static)
 
-Two eyes - the single eye split into two (the-point, scene 2).
+Two eyes.
 
-Two real-3D eyeballs (`EyeBody`) that verge: both aim at one shared 3D focus point, so they toe in on a near point and run parallel on a far one (real binocular gaze). The focus drifts in depth (near, far, extreme) and lingers at the extremes, with the pupils accommodating. Declares `morph_in = "eye"`: arriving from the single eye it plays the split (the same eye dividing). Occasionally one eye diverges.
+The eye divided into two that share one gaze: they toe in on a near point, run parallel on a far one and rest there, and once in a while one of them strays.
 
-Color comes from a `Scheme` mood (the iris moods the single eye draws from), and the pair's placement from a named spacing - crowded, human, or wide-set.
-
-morph in: `eye` · morph out: `eyes`
+layers: `cast`
 
 An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
 
@@ -1201,19 +1107,15 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | --- | --- | --- |
 | `spacing` Spacing | `crowded`, `human`, `wide` | How far apart the eyes sit: crowded and front-set, at human spacing, or set wide like prey or something alien. |
 
-Source: [src/legacy/scenes/two_eyes.gd](../src/legacy/scenes/two_eyes.gd) (extends `Scene3D`)
+Declared in [data/scenes/two_eyes.json](../data/scenes/two_eyes.json), played by `ScenePlay` on a plain `GhostScene`
 
-### `two_prisms` (scene3d, static)
+### `two_prisms` (canvas, static)
 
-Two prisms - the pair, from the drop through specialization (the-point, scenes 6-11).
+Two prisms.
 
-The trembling eye bursts into the glowing red `PrismBody` on the beat drop; two prisms then face forward, the blue (continued from `eye_prism`) and the red, on a timeline: 6  burst      - the red forms in a flash where the eye was; blue keeps living. 7  phase-lock - the two snap into sync, red locked to blue's pose, rotating as one. 8  scan       - locked, they scan the void in unison. 9  desync     - the blue breaks sync and looks around on its own; the red holds steady. 10 unlock     - both slip their anchors and sway, weightless, straining and drifting. 11 specialize - the blue swells and pulses slowly; the red shrinks and quickens (bias vs. variance made physical).
+Two prisms of opposite colors: they snap into step and turn as one, fall out of it, slip their anchors and sway, and at last one swells and slows while the other shrinks and quickens.
 
-Arrives by morph from `eye_prism` (`morph_in = "eye2prism"`): reuses the live blue prism and bursts the red at the eye's slot. Hands off to `prism_swarm` (`morph_out = "prisms"`).
-
-The pair takes a `Scheme` mood: the lead on its base hue, the counter on the opposed hue. Both ride on the bodies as offsets from `HUE_BLUE` / `HUE_RED` (the convention `eye_prism` established), so a body handed across a morph keeps its color. When one arrives, the red is re-derived from the arriving hue, so the pair is one mood's opposition.
-
-morph in: `eye2prism` · morph out: `prisms`
+layers: `cast`
 
 An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
 
@@ -1222,11 +1124,11 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `staging` Staging | `close`, `paired`, `apart` | How the pair is staged: small prisms close together, a matched pair, or larger ones set apart. |
 | `tilt` Tilt | `-0.55` to `0.55` | How far the line between the two prisms leans from level. |
 
-Source: [src/legacy/scenes/two_prisms.gd](../src/legacy/scenes/two_prisms.gd) (extends `GhostScene`)
+Declared in [data/scenes/two_prisms.json](../data/scenes/two_prisms.json), played by `ScenePlay` on a plain `GhostScene`
 
 ## On disk but not in the auto rotation
 
-Present under `src/legacy/scenes/` but not registered in `SceneRoster.SCENES` - reachable only by storyboard (`stage`), `--scene` pin, or not reachable at all. If one of these should be in the rotation, register it; if it is retired, delete it.
+Written as a scene but not registered in `SceneRoster.SCENES` - reachable only by storyboard (`stage`), `--scene` pin, or not reachable at all. If one of these should be in the rotation, register it; if it is retired, delete it.
 
 ### `orbits` (canvas)
 
@@ -1260,21 +1162,15 @@ Continuity: a stage declares `morph_out = morph_in = "stage"`, so when two stage
 
 morph in: `stage` · morph out: `stage`
 
-Source: [src/legacy/scenes/stage.gd](../src/legacy/scenes/stage.gd) (extends `Scene3D`)
+Source: [src/stage/stage.gd](../src/stage/stage.gd) (extends `Scene3D`)
 
 ### `wallpaper` (canvas)
 
-wallpaper - one motif, one symmetry group, and the whole plane follows.
+Wallpaper.
 
-A flat printed pattern, edge to edge: three to five solid inks, thin keylines, no glow, gradient or soft edge. One small motif (bars, a wedge, a disc, an arc) is repeated by an actual plane symmetry group, so the mirrors, glides and rotation centers are real. The group table, its closure and the lattice walk live in `WallpaperGroup`.
+A printed pattern edge to edge: a few flat shapes turned, mirrored and slid over the whole plane by one of the seventeen symmetries, in three to five inks with a thin outline. A chord re-inks every copy at once, a beat slides the plane one cell along, and a change in the music bends the shapes.
 
-Nothing moves as a particle. The music re-inks the pattern: every motif element is bound at build to a pitch class; a few times a second the twelve chroma bins of `Spectrum.harmonic_signature` are ranked, and each element takes the ink its pitch class's rank points at, so one chord change repaints hundreds of copies on the same tick. `f.beat` starts a lattice glide: the tiling translates by exactly one lattice vector over a fraction of the beat period and lands back in register (a step, not a scroll). `f.movement` cross-fades the motif between two seeded vertex sets (a radial lerp with matched counts). `f.energy` moves the keyline alpha inside a narrow sampled band.
-
-The seed decides the group (of seventeen, weighted toward the richer ones), the lattice aspect and angle, the motif's elements, the morph jitter, the `Scheme` mood and ink count, a high-key or near-black ground, the keyline, the re-rank rate and the glide.
-
-The cell size is derived, not sampled: cells x group order x elements is the polygon count (18x18 cells of five elements under p6m, order 12, is 19,440 polygons). A total motif budget is sampled, the element count is capped against the group's order, and the cell length is solved from the budget, clamped so cells across the frame stay in [5, 18].
-
-The motif is identical in every cell, so the frame is built once per cell and that triangle array is submitted per cell under a shifted transform: two RenderingServer calls per cell instead of tens of thousands of vertex appends.
+layers: `bed`, `tiling`
 
 An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
 
@@ -1287,4 +1183,4 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `glide_beats` Glide beats | `1` to `4` | How many beats pass between one glide of the pattern and the next. |
 | `cluster` Motif cluster | `0.05` to `0.2` | How tightly the shapes of each motif gather together. |
 
-Source: [src/legacy/scenes/wallpaper.gd](../src/legacy/scenes/wallpaper.gd) (extends `GhostScene`)
+Declared in [data/scenes/wallpaper.json](../data/scenes/wallpaper.json), played by `ScenePlay` on a plain `GhostScene`

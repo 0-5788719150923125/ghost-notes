@@ -1,0 +1,507 @@
+{
+	"//": "A joiner's workbench as a show's set: a long narrow top with no cloth, seen from a chair at its left end, tools and a lamp in place of candles and cards. Put in place of data/ files by the test that stands it (tests/world/table_place_check.gd).",
+	"places": {
+		"label": "A workbench",
+		"blurb": "Where things stand and air hangs at a long bench, seen from a chair at its left end.",
+		"seen": [
+			-1.2,
+			-0.4,
+			2.4,
+			0.8
+		],
+		"seen_by": [
+			48,
+			17
+		],
+		"fallback": "middle",
+		"seats": {
+			"seat": {
+				"draws": "bench_seat",
+				"salt": "bench"
+			},
+			"over": {
+				"draws": "bench_seat",
+				"salt": "bench-over"
+			}
+		},
+		"zones": {
+			"left end": {
+				"aim": [
+					-0.36,
+					-0.18
+				],
+				"about": "the near end of the bench"
+			},
+			"middle": {
+				"aim": [
+					0.05,
+					-0.22
+				],
+				"about": "the middle of the bench, against the wall"
+			},
+			"right end": {
+				"aim": [
+					0.45,
+					-0.2
+				],
+				"about": "the far end of the bench"
+			},
+			"near the vise": {
+				"aim": [
+					0.2,
+					0.02
+				],
+				"about": "by the vise, at the front edge"
+			}
+		},
+		"air": {
+			"beyond the table": {
+				"box": [
+					-1.8,
+					-0.75,
+					-2.0,
+					3.6,
+					1.5,
+					1.8
+				],
+				"about": "past the bench's far edge"
+			},
+			"over the cloth": {
+				"box": [
+					-1.1,
+					0.0,
+					-0.3,
+					2.2,
+					0.3,
+					0.6
+				],
+				"about": "just over the bench"
+			},
+			"low on the cloth": {
+				"box": [
+					-1.1,
+					0.0,
+					-0.3,
+					2.2,
+					0.1,
+					0.6
+				],
+				"about": "lying on the bench"
+			},
+			"the whole room": {
+				"box": [
+					-2.4,
+					-0.8,
+					-2.4,
+					4.8,
+					2.2,
+					3.6
+				],
+				"about": "everywhere"
+			}
+		},
+		"moments": {
+			"close": "as the work is put away"
+		}
+	},
+	"draws": {
+		"label": "A seat at a bench",
+		"blurb": "Where the eye at a bench's end is.",
+		"salt": "bench-seat",
+		"hands": [
+			"middle"
+		],
+		"gives": {
+			"seat": {
+				"pitch": {
+					"roll": [
+						28.0,
+						34.0
+					]
+				},
+				"dist": {
+					"roll": [
+						0.8,
+						0.9
+					]
+				},
+				"yaw": {
+					"roll": [
+						-26.0,
+						-18.0
+					]
+				},
+				"target": [
+					0.05,
+					0.0,
+					-0.08
+				],
+				"fov": {
+					"roll": [
+						46.0,
+						50.0
+					]
+				},
+				"lamp": [
+					-0.5,
+					0.8,
+					0.1
+				],
+				"lamp_energy": {
+					"roll": [
+						1.6,
+						2.0
+					]
+				},
+				"deck": [
+					0.3,
+					0.0,
+					0.12
+				],
+				"mid": [
+					0.0,
+					0.0,
+					0.0
+				]
+			},
+			"over": {
+				"pitch": 60.0,
+				"dist": 2.0,
+				"yaw": 0.0,
+				"target": [
+					0.0,
+					0.0,
+					0.0
+				],
+				"fov": 40.0
+			}
+		}
+	},
+	"layout": {
+		"label": "A workbench",
+		"blurb": "Things stood along a bench (LayoutPlacer), clear of where the work is done.",
+		"place": {
+			"said": "ghost: bench",
+			"surface": "top",
+			"origin": "origin",
+			"camera": "camera",
+			"fov": "fov",
+			"keep_out": "keep_out",
+			"aims": "aims",
+			"layers": "layers",
+			"seed": "seed",
+			"gap": 0.014,
+			"group_gap": 0.004,
+			"written": {
+				"gap": 0.003,
+				"most": 0.15,
+				"step": 0.005,
+				"flame_line": {
+					"formula": "flame_line"
+				}
+			},
+			"holds": {
+				"things": 60,
+				"lit": 4,
+				"away": 200.0,
+				"scale": [
+					0.25,
+					2.0
+				]
+			},
+			"zones": {
+				"zone_else": "middle",
+				"grid": 0.02,
+				"jitter": 0.004,
+				"turn_jitter": 8.0,
+				"sizes": [
+					1.0,
+					0.88,
+					0.76
+				],
+				"front": {
+					"near the vise": {
+						"formula": "mid_z + 0.1"
+					}
+				},
+				"front_else": {
+					"formula": "mid_z + 0.03"
+				},
+				"low": {
+					"under": 0.04,
+					"front": 0.2
+				},
+				"lit_front": {
+					"formula": "flame_line"
+				},
+				"habit": {
+					"salt": "bench-habit",
+					"power": 0.7,
+					"wander": [
+						0.12,
+						0.03
+					],
+					"push": 0.1,
+					"still": [
+						"near the vise"
+					],
+					"middle": 0.8,
+					"middle_within": 0.01
+				},
+				"seen": {
+					"least": 0.55,
+					"top": 0.02,
+					"lit_bottom": 0.97,
+					"lit_x": [
+						0.02,
+						0.98
+					],
+					"apart": 0.008,
+					"hidden_most": 0.3
+				},
+				"score": {
+					"hidden": 2.0,
+					"aim": 4.0,
+					"anchor": 6.0,
+					"behind": 4.0,
+					"behind_most": 0.2,
+					"heat": {
+						"at": "heat",
+						"key": {
+							"formula": "heat_key"
+						},
+						"most": {
+							"formula": "heat_most"
+						},
+						"cost": 0.8
+					},
+					"straddle": {
+						"cost": 0.5,
+						"big": 0.18
+					},
+					"workspace": {
+						"rect": [
+							-0.15,
+							-0.05,
+							0.3,
+							0.4
+						],
+						"cost": 2.0
+					},
+					"jitter": 0.05
+				}
+			},
+			"rest": {
+				"stack_most": 6
+			},
+			"why": {
+				"flame": "a flame in front of the middle of the bench blows out the card held up to the lens",
+				"edge": "it ran off the bench's edge",
+				"kept_out": "it stood where the work goes",
+				"over_kept_out": "it stood over where the work goes",
+				"in": "it stood in %s",
+				"off": "its foot runs off %s",
+				"under": "nothing of %s is under it there",
+				"drape_kept_out": "runs where the work goes"
+			}
+		}
+	},
+	"set": {
+		"idea": "A joiner's bench at the end of the day.",
+		"top": {
+			"shape": "rect",
+			"size": [
+				240,
+				80
+			],
+			"thickness": 7,
+			"edge": "eased",
+			"material": "beech",
+			"boards": {
+				"width": 12,
+				"turn": 0
+			}
+		},
+		"layers": [],
+		"materials": {
+			"beech": {
+				"kind": "wood",
+				"color": "#6b4a2c",
+				"color2": "#4a3018"
+			},
+			"steel": {
+				"kind": "metal",
+				"color": "#8d9399"
+			},
+			"ash": {
+				"kind": "wood",
+				"color": "#b58d5c",
+				"color2": "#8d6a40"
+			},
+			"wax": {
+				"kind": "wax",
+				"color": "#e8dcc0"
+			}
+		},
+		"things": [
+			{
+				"name": "a jack plane",
+				"place": "middle",
+				"turn": 8,
+				"parts": [
+					{
+						"shape": "box",
+						"size": [
+							34,
+							4,
+							6
+						],
+						"round": 0.5,
+						"material": "ash"
+					},
+					{
+						"shape": "box",
+						"size": [
+							2,
+							6,
+							5
+						],
+						"at": [
+							4,
+							4,
+							0
+						],
+						"material": "steel"
+					}
+				]
+			},
+			{
+				"name": "a mallet",
+				"place": "right end",
+				"turn": -20,
+				"parts": [
+					{
+						"shape": "box",
+						"size": [
+							12,
+							7,
+							7
+						],
+						"round": 0.6,
+						"material": "ash"
+					},
+					{
+						"shape": "box",
+						"size": [
+							26,
+							3,
+							3
+						],
+						"at": [
+							18,
+							2,
+							0
+						],
+						"material": "beech"
+					}
+				]
+			},
+			{
+				"name": "a nail tin",
+				"place": "left end",
+				"parts": [
+					{
+						"shape": "lathe",
+						"profile": [
+							[
+								0,
+								0
+							],
+							[
+								4,
+								0
+							],
+							[
+								4,
+								6
+							],
+							[
+								3.7,
+								6
+							],
+							[
+								3.7,
+								0.4
+							],
+							[
+								0,
+								0.4
+							]
+						],
+						"material": "steel"
+					}
+				]
+			},
+			{
+				"name": "a work candle",
+				"place": "middle",
+				"group": "light",
+				"parts": [
+					{
+						"shape": "lathe",
+						"profile": [
+							[
+								0,
+								0
+							],
+							[
+								2.2,
+								0
+							],
+							[
+								2.2,
+								7
+							],
+							[
+								0,
+								7
+							]
+						],
+						"material": "wax",
+						"wick": true
+					}
+				]
+			},
+			{
+				"name": "a try square",
+				"place": "near the vise",
+				"turn": 30,
+				"parts": [
+					{
+						"shape": "box",
+						"size": [
+							20,
+							0.4,
+							3
+						],
+						"material": "steel"
+					},
+					{
+						"shape": "box",
+						"size": [
+							3,
+							1.6,
+							12
+						],
+						"at": [
+							-9,
+							0,
+							-4
+						],
+						"material": "ash"
+					}
+				]
+			}
+		]
+	}
+}

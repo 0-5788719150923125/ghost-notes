@@ -1,0 +1,26 @@
+{"label": "Snowflakes",
+	"blurb": "A few dozen large snow crystals tumbling in the dark over a cool bed, no two alike, each turning at a pace of its own: hanging where they are, or carried about on a curling breeze.",
+	"framing": "field",
+	"view": {"move": 0.02, "zoom": 0.03},
+	"fields": {
+		"flakes": {"label": "Flakes", "type": "whole", "range": [26, 50], "blurb": "How many snowflakes tumble in the frame."}},
+	"tables": {
+		"colds": {
+			"blurb": "The cold the crystals hang in: its hue, blue to teal, and the crystals it grows (`habits`, weights over Crystal.HABITS), all of them six-armed.",
+			"rows": {"frost": {"hue": 0.58, "habits": {"stellar": 0.7, "fern": 0.15, "sectored": 0.15}},
+				"dusk": {"hue": 0.62, "habits": {"stellar": 0.6, "fern": 0.3, "sectored": 0.1}},
+				"ice": {"hue": 0.55, "habits": {"stellar": 0.65, "fern": 0.1, "sectored": 0.25}},
+				"glacier": {"hue": 0.5, "habits": {"stellar": 0.6, "fern": 0.25, "sectored": 0.15}}}}},
+	"steps": [{"let": "cold", "pick": "colds"},
+		{"let": "wind", "chance": 0.4, "blurb": "Whether a breeze carries them; otherwise they turn where they hang."},
+		{"layer": "bed", "set": {"hue": {"of": "cold.hue"}, "sat": 0.4, "val": 0.18, "pools": 2}},
+		{"let": "flakes", "field": "flakes"},
+		{"layer": "snow",
+			"blurb": "Every flake a crystal and every crystal its own: none falls, none is dismissed by a quiet passage, and loudness brightens them and quickens their turning.",
+			"set": {"count": {"of": "flakes"},
+				"bank": {"of": "flakes"},
+				"habits": {"of": "cold.habits"}, "complexity": 0.35, "least": 0.006, "size": 0.018, "line": 0.09,
+				"crystal_frac": 1.0, "density_floor": 1.0, "fall": 0.0,
+				"hue": {"of": "cold.hue"}, "hue_spread": 0.045, "sat": 0.12, "glow": 0.1, "tumble": true,
+				"breeze": {"if": {"of": "wind"}, "then": 0.05, "else": 0.0}, "whiteout": false}}],
+	"params": {"hue": {"of": "cold.hue"}, "mode": {"if": {"of": "wind"}, "then": "wind", "else": "drift"}}}

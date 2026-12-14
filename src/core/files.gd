@@ -78,6 +78,15 @@ static func held(path: String, read: Callable) -> Variant:
 	return v
 
 
+## What the JSON file at [param path] says, read once and held until it changes ([method held]): SHARED, never changed by who asks.
+static func json(path: String) -> Variant:
+	return held(path, _parsed)
+
+
+static func _parsed(path: String) -> Variant:
+	return JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else null
+
+
 ## The Settings autoload, found by its node so a script naming it compiles where no autoload is up (a bare `--script` run's
 ## first lines); null there.
 static func settings() -> Node:

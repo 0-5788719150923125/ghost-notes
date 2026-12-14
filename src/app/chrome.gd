@@ -55,7 +55,7 @@ const FIGURE_SHELF := "res://src/world/figure_shelf.gd"
 const FIGURES := "res://src/world/figure_library.gd"
 ## Where the shows stand whose sets' things a shelf offers as seen ([member LibraryProps.seen_root]): the table show's
 ## episodes, by path.
-const SHOWS := "res://src/legacy/bespoke/table_episode.gd"
+const SHOWS := "res://src/note/episode.gd"
 
 var _env_layer: CanvasLayer
 var _env_button: Button

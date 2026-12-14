@@ -1,4 +1,4 @@
-{{! A PLAYER - a person at a game's table, asked what they do (next/tabletop.md "The players are other agents"; GameTools._ask). Run on a quick model, once a question. It knows only what is said aloud, its own sheet and its own
+{{! A PLAYER - a person at a game's table, asked what they do (next/tabletop.md "The players are other agents"; data/toolsets/session.json). Run on a quick model, once a question. It knows only what is said aloud, its own sheet and its own
 want: the game master's preparation never reaches it, which is what makes the answer an answer. The game master has to honor what comes back, so this is where a story can really be left behind.
 
 NO GAME IS NAMED, AND NO SAMPLE LINE (feedback_prompt_examples_get_copied). The answer goes into a script spoken aloud, so it holds words a person says and nothing else.

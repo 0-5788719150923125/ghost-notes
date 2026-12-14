@@ -7,7 +7,7 @@ class_name Lights
 ## shot (a beam, a swinging rope, a chandelier). An agent describes it as data (the registries' words, [method describe]); [method
 ## sanitize] makes it buildable and [method build] makes the nodes. Generic: a host gives its stage ([method build]: camera, the
 ## middle of its set, what stands there, what is in the shot, its room's picture); the table is the first host
-## ([TablePart]); the set dresser writes it as `light`.
+## ([EpisodeSetPart]); the set dresser writes it as `light`.
 ##
 ## Everything is a function of show time ([method Rig.tick]): a cloud's passing, a bird's crossing, a leaf's stir and a flame's
 ## flicker are computed from the time and the seed, never stepped, so a render and a scrub see the same light.
@@ -786,6 +786,12 @@ static func summary(light: Dictionary) -> String:
 			(", round " + String(d["around"])) if not String(d["around"]).is_empty()
 				else ((", by " + String(d["by"])) if String(d["by"]) != "sun" else "")])
 	return "; ".join(parts)
+
+
+## ...of table document [param doc], "" for one whose light nobody wrote.
+static func said_of(doc: Variant) -> String:
+	var light: Variant = (doc as Dictionary).get("light") if doc is Dictionary else null
+	return summary(sanitize((light as Dictionary).duplicate(true))) if light is Dictionary else ""
 
 
 # --- where it is ---------------------------------------------------------------------------------------
@@ -2595,3 +2601,296 @@ class Rig:
 		if root != null and is_instance_valid(root):
 			root.queue_free()
 		root = null
+
+
+## When the part [param name] of [param rig]'s light is seen to move, from [param from] on: `{times: [four seconds], what}`, in words, or `{error}`.
+static func moment_of(rig: Rig, name: String, from := 40.0) -> Dictionary:
+	var low := name.to_lower()
+	if low == "wind":
+		var g := Winds.strongest(rig.wind, from, from + 300.0)
+		if g.x < 0.0:
+			return {"error": Rules.say("table/table_preview." + "fault_no_wind")}
+		return {"times": [maxf(g.x - 0.5, 0.0), g.x + (g.z - g.x) * 0.5, g.z, g.z + (g.x + g.y - g.z) * 0.6],
+			"what": Rules.say("table/table_preview." + "gust", {"at": "%.0f" % g.x})}
+	if low == "clouds":
+		var field: Dictionary = rig.field
+		if field.is_empty():
+			return {"error": Rules.say("table/table_preview." + "fault_no_clouds")}
+		if float(field["thr"]) < -0.5:
+			return {"times": [from, from + 4.0, from + 8.0, from + 12.0], "what": Rules.say("table/table_preview." + "covered")}
+		# the first cloud over the sun from a clear sky: the last clear moment, half way in, deepest, back out
+		var t := 0.0
+		var clear_at := -1.0
+		while t < 1200.0:
+			var c := cloud_at(field, t)
+			if c < 0.02:
+				clear_at = t
+			elif c > 0.98 and clear_at >= 0.0:
+				var into := t
+				var out := into
+				while out < into + 300.0 and cloud_at(field, out) > 0.02:
+					out += 0.25
+				var mid := (clear_at + into) * 0.5
+				return {"times": [maxf(clear_at - 1.0, 0.0), mid, minf(into + 3.0, (into + out) * 0.5), out + 1.0],
+					"what": Rules.say("table/table_preview." + "cloud", {"at": "%.0f" % into, "secs": "%.0f" % (out - mid)})}
+			t += 0.25
+		return {"error": Rules.say("table/table_preview." + "fault_no_cloud")}
+	if low == "birds":
+		var flights: Array = rig.flights
+		for c: Variant in flights:
+			var tc := float((c as Dictionary)["t"])
+			var over: Array = []
+			var tt := tc - 2.0
+			var until := tc + (float((c as Dictionary)["dur"]) + 2.0 if String((c as Dictionary)["path"]) == "circle" else 2.0)
+			var middle: Vector3 = rig.stage.get("middle", Vector3.ZERO)
+			while tt < until:
+				for b: Variant in birds_at(flights, rig.bird_look, tt):
+					var at: Vector2 = (b as Dictionary)["at"]
+					# over the table where the sun reaches it: a shadow inside a shade is not seen
+					if absf(at.x) < 0.55 and at.y > -0.55 and at.y < 0.35 \
+							and sunlit(rig.geom, rig.sun_vec, middle + Vector3(at.x, 0.0, at.y), tt):
+						over.append(tt)
+						break
+				tt += 0.01
+			if over.size() >= 4:
+				var a := float(over[0])
+				var z := float(over[over.size() - 1])
+				return {"times": [a, lerpf(a, z, 0.33), lerpf(a, z, 0.66), z],
+					"what": Rules.say("table/table_preview." + "bird", {"at": "%.1f" % a, "secs": "%.2f" % (z - a)})}
+		return {"error": Rules.say("table/table_preview." + "fault_no_bird")}
+	for g in rig.screens:
+		var sc: Dictionary = (g.g as Dictionary)["screen"]
+		if String(sc["name"]) == name:
+			if not bool(g.moves):
+				return {"error": Rules.say("table/table_preview." + "fault_still", {"name": name})}
+			return {"times": [from, from + 1.5, from + 3.0, from + 4.5],
+				"what": Rules.say("table/table_preview." + "stirring", {"name": name})}
+	for c in rig.casters:
+		var cs: Dictionary = c.spec
+		if String(cs["name"]) != name:
+			continue
+		match String(c.kind):
+			"swing":
+				return {"times": [from, from + 0.6, from + 1.2, from + 1.8],
+					"what": Rules.say("table/table_preview." + "swinging", {"name": name})}
+			"spin":
+				return {"times": [from, from + 0.12, from + 0.24, from + 0.36],
+					"what": Rules.say("table/table_preview." + "turning", {"name": name})}
+			"flutter":
+				return {"times": [from, from + 0.25, from + 0.5, from + 0.75],
+					"what": Rules.say("table/table_preview." + "rippling", {"name": name})}
+		return {"error": Rules.say("table/table_preview." + "fault_still_shadow", {"name": name})}
+	for l in rig.lamps:
+		var spec: Dictionary = l.spec
+		if String(spec["name"]) != name:
+			continue
+		var fk: Dictionary = l.fk
+		var style := String((LAMPS[String(spec["look"])] as Dictionary)["flicker"])
+		if fk.has("spells"):
+			# A failing light through its first bad spell: before it, at its deepest sag, later in it, and after
+			for k in (fk["spells"] as PackedFloat32Array).size():
+				var s0 := float((fk["spells"] as PackedFloat32Array)[k])
+				if s0 < from:
+					continue
+				var length := float((fk["spell_lens"] as PackedFloat32Array)[k])
+				var deep := s0
+				var least := INF
+				var t := s0
+				while t < s0 + length:
+					var b := float(flicker(String(spec["look"]), fk, t)["bright"])
+					if b < least:
+						least = b
+						deep = t
+					t += 1.0 / 60.0
+				return {"times": [s0 - 0.5, deep, s0 + length * 0.75, s0 + length + 1.5],
+					"what": Rules.say("table/table_preview." + "failing", {"name": name, "at": "%.1f" % s0})}
+		match style:
+			"pass":
+				for e in (fk["events"] as PackedFloat32Array):
+					if e >= 1.0:
+						return {"times": [e - 0.5, e + 0.64, e + 1.6, e + 2.56],
+							"what": Rules.say("table/table_preview." + "passing", {"name": name, "at": "%.1f" % e})}
+				return {"error": Rules.say("table/table_preview." + "fault_never", {"name": name})}
+			"lightning":
+				var m := flash_moments(fk, 1.0)
+				if m.is_empty():
+					return {"error": Rules.say("table/table_preview." + "fault_never", {"name": name})}
+				return {"times": [float(m[0]) - 0.5, m[1], m[2], float(m[2]) + 0.5],
+					"what": Rules.say("table/table_preview." + "flashing", {"name": name, "at": "%.1f" % float(m[0])})}
+			"beam":
+				var every := float(fk["every"])
+				var t0 := (floorf(from / every + float(fk["seed"])) + 0.5 - float(fk["seed"])) * every
+				if t0 < from:
+					t0 += every
+				return {"times": [t0 - 0.3, t0 - 0.1, t0 + 0.1, t0 + 0.3], "what": Rules.say("table/table_preview." + "sweeping", {"name": name})}
+			"steady":
+				return {"error": Rules.say("table/table_preview." + "fault_steady", {"name": name})}
+			"screen":
+				return {"times": [from, from + 2.5, from + 5.0, from + 7.5],
+					"what": Rules.say("table/table_preview." + "cutting", {"name": name})}
+			_:
+				return {"times": [from, from + 0.3, from + 0.6, from + 0.9],
+					"what": Rules.say("table/table_preview." + "flickering", {"name": name})}
+	return {"error": Rules.say("table/table_preview." + "fault_not_light", {"name": name})}
+
+
+## The rules file what is said of a set as it is written is in.
+const WRITTEN := "table/as_written."
+
+
+## The light of set [param raw] in words, as it will be built, [param safe] the set made safe: what it is and everything that had to change; where the
+## sun falls - how much of the top the camera sees, and of where the cards lie, it reaches through what it falls through; how the weather runs in
+## the first ten minutes; every lamp moved up out of the shot and every shadow thrown in from outside it. [param of]: the set's `seed`, `places`
+## ([NamedPlaces]), `camera`, `fov`, and whether it is `carded`.
+static func told(raw: Dictionary, safe: Dictionary, of: Dictionary) -> Array:
+	var notes := PackedStringArray()
+	var light := sanitize(raw.get("light"), notes)
+	var out: Array = [Rules.say(WRITTEN + "no_light") if light.is_empty() else Rules.say(WRITTEN + "light", {"light": summary(light)})]
+	for n in notes:
+		out.append("  - " + n)
+	if light.is_empty():
+		return out
+	var seed := hash([int(of["seed"]), "light"])
+	var places := NamedPlaces.of(String(of["places"]))
+	var cam: Transform3D = of["camera"]
+	var fov := float(of["fov"])
+	var middle := Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y)
+	var seen := TopView.seen_points(cam, fov, safe["top"], places.seen, places.seen_by)
+	var sun: Dictionary = light["sun"]
+	if not sun.is_empty() and not (light["through"] as Array).is_empty():
+		var geom := screens_of(light, middle, AABB(Vector3(-1.2, -0.1, -0.9), Vector3(2.4, 0.8, 1.8)), seen, seed)
+		var s := sun_dir(sun)
+		out.append(Rules.say(WRITTEN + "sun_reach", {"seen": roundi(coverage(geom, s, seen, 0.0) * 100.0), "carded": of["carded"],
+			"cards": roundi(coverage(geom, s, TopView.points(Tables.HOLDS, Vector2i(18, 12)), 0.0) * 100.0)}))
+	var w := weather(light, seed)
+	if not (light["clouds"] as Dictionary).is_empty():
+		if float(w["cloud"]) >= 0.99:
+			out.append(Rules.say(WRITTEN + "clouds_over"))
+		elif int(w["passings"]) == 0:
+			out.append(Rules.say(WRITTEN + "clouds_none", {"cloud": roundi(float(w["cloud"]) * 100.0)}))
+		else:
+			var last: Array = w["lasting"]
+			out.append(Rules.say(WRITTEN + "clouds", {"cloud": roundi(float(w["cloud"]) * 100.0), "passings": int(w["passings"]),
+				"one": int(w["passings"]) == 1, "range": roundi(float(last[0])) != roundi(float(last[1])),
+				"least": roundi(float(last[0])), "most": roundi(float(last[1]))}))
+	if not (light["birds"] as Dictionary).is_empty():
+		out.append(Rules.say(WRITTEN + "birds", {"birds": int(w["birds"]), "one": int(w["birds"]) == 1, "over": "%.1f" % float(w["over"])}))
+	out.append_array(Winds.told(light.get("wind", {}), safe.get("effects", []), int(of["seed"])))
+	var in_shot := func(at: Vector3) -> bool: return Cameras.in_shot(cam, fov, at)
+	var lamps_at := {}
+	for l: Variant in light["lamps"]:
+		var place := lamp_place(l, middle, in_shot)
+		lamps_at[String((l as Dictionary)["name"])] = place["at"]
+		if bool(place["moved"]):
+			out.append(Rules.say(WRITTEN + "lamp_moved", {"name": String((l as Dictionary)["name"]),
+				"cm": roundi((place["at"] as Vector3).y * 100.0)}))
+	out.append_array(_shadows_told(light, lamps_at, in_shot, seen, bool(of["carded"])))
+	return out
+
+
+## Where each shadow out of the shot falls, in words: how much of the table the camera sees, and of where
+## the cards lie, its outline covers, on which part of the table, whether it moves - and whether it was
+## raised along its light's ray to stay out of the shot and clear of the table.
+static func _shadows_told(light: Dictionary, lamps_at: Dictionary, in_shot: Callable, seen: PackedVector3Array, carded: bool) -> PackedStringArray:
+	var out := PackedStringArray()
+	var casters: Array = light.get("shadows", [])
+	if casters.is_empty():
+		return out
+	var cards := TopView.points(Tables.HOLDS, Vector2i(18, 12))
+	var middle := Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y)
+	var stage := {"middle": middle, "bounds": AABB(Vector3(-1.0, -0.1, -0.7), Vector3(2.0, 0.65, 1.3)), "in_shot": in_shot}
+	var s := sun_dir(light["sun"]) if not (light["sun"] as Dictionary).is_empty() else Vector3.UP
+	out.append(Rules.say(WRITTEN + "shadows"))
+	for d: Dictionary in casters:
+		var meshes := caster_meshes(d["parts"])
+		var place := caster_place(d, meshes, light, stage, lamps_at)
+		var by := String(d["around"]) if not String(d["around"]).is_empty() else String(d["by"])
+		var outlines := caster_outlines(meshes, place["xform"], s, lamps_at.get(by) if by != "sun" else null)
+		var on := 0
+		var sum := Vector2.ZERO
+		for p in seen:
+			if in_outlines(outlines, Vector2(p.x, p.z)):
+				on += 1
+				sum += Vector2(p.x, p.z)
+		var on_cards := 0
+		for p in cards:
+			if in_outlines(outlines, Vector2(p.x, p.z)):
+				on_cards += 1
+		var kind := String((d["move"] as Dictionary)["kind"])
+		var said := {"name": String(d["name"]), "kind": kind, "around": not String(d["around"]).is_empty(), "by": by,
+			"carded": carded,
+			"sun": by == "sun", "misses": on == 0, "raised": bool(place["moved"]),
+			"cm": roundi((place["middle"] as Vector3).y * 100.0) if bool(place["moved"]) else 0}
+		if on > 0:
+			var at := sum / float(on)
+			said.merge({"seen": roundi(100.0 * on / maxf(float(seen.size()), 1.0)),
+				"where": _where_on_table(at - Vector2(middle.x, middle.z)),
+				"cards": roundi(100.0 * on_cards / maxf(float(cards.size()), 1.0))})
+		out.append(Rules.say(WRITTEN + "shadow", said))
+	return out
+
+
+## Where on the table a point (x, z from the middle of the reading, meters) is, in words.
+static func _where_on_table(p: Vector2) -> String:
+	return Rules.say(WRITTEN + "over", {"far": p.y < -0.2, "near": p.y > 0.12, "left": p.x < -0.18, "right": p.x > 0.18,
+		"middle": p.x >= -0.18 and p.x <= 0.18})
+
+
+## Light [param light] (made safe) in a line, beside a still picture of its set: what it is, and what moves in it that the picture does not show;
+## null for none.
+static func line_told(light: Dictionary) -> Variant:
+	if light.is_empty():
+		return null
+	var clouds := not (light["clouds"] as Dictionary).is_empty()
+	var birds := not (light["birds"] as Dictionary).is_empty()
+	var moving := ", ".join(moving(light))
+	return Rules.say(WRITTEN + "light_line", {"light": summary(light), "still": clouds or birds, "sun_out": clouds,
+		"both": clouds and birds, "no_bird": birds, "moving": moving, "many": moving.contains(",")})
+
+
+## What moves in light [param light] (made safe), by name: clouds, birds, what the sun falls through when it stirs, every lamp
+## that is not steady.
+static func moving(light: Dictionary) -> PackedStringArray:
+	var out := PackedStringArray()
+	if not light.is_empty():
+		if not (light["clouds"] as Dictionary).is_empty():
+			out.append("clouds")
+		if not (light["birds"] as Dictionary).is_empty():
+			out.append("birds")
+		if not (light["wind"] as Dictionary).is_empty():
+			out.append("wind")
+		for g: Variant in light["through"]:
+			if float((g as Dictionary).get("sway", 0.0)) > 0.0 \
+				and String((g as Dictionary)["kind"]) in ["blinds", "leaves", "fronds", "branches", "awning", "parasol"]:
+				out.append(String((g as Dictionary)["name"]))
+		for l: Variant in light["lamps"]:
+			if String((LAMPS[String((l as Dictionary)["look"])] as Dictionary)["flicker"]) != "steady" \
+				or bool((l as Dictionary).get("failing", false)):
+				out.append(String((l as Dictionary)["name"]))
+		for c: Variant in light.get("shadows", []):
+			if String(((c as Dictionary)["move"] as Dictionary)["kind"]) != "still":
+				out.append(String((c as Dictionary)["name"]))
+	return out
+
+
+## [method moving] as it is said: the names, or that nothing does.
+static func moving_told(light: Dictionary) -> String:
+	var out := moving(light)
+	return ", ".join(out) if not out.is_empty() else Rules.say(WRITTEN + "still_light")
+
+
+## Whether [param name] is a part of light [param light] (made safe): "clouds", "birds", "wind", or what the sun falls through, a lamp or a shadow, by name.
+static func has_part(light: Dictionary, name: String) -> bool:
+	if light.is_empty():
+		return false
+	if name.to_lower() == "clouds":
+		return not (light["clouds"] as Dictionary).is_empty()
+	if name.to_lower() == "birds":
+		return not (light["birds"] as Dictionary).is_empty()
+	if name.to_lower() == "wind":
+		return not (light["wind"] as Dictionary).is_empty()
+	for key: Variant in ["through", "lamps", "shadows"]:
+		for e: Variant in light[key]:
+			if String((e as Dictionary)["name"]) == name:
+				return true
+	return false

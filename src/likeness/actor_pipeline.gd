@@ -196,7 +196,7 @@ func _work_rows() -> void:
 		return
 	var id := _actor.id
 	_rows_task = WorkerThreadPool.add_task(func() -> void:
-		var f := ActorFolder.open(id)
+		var f := ActorFolder.of(id)
 		_rows_found = {"id": id, "states": ActorBuilder.states_of(f) if f != null else {}})
 
 

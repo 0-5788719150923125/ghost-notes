@@ -1,7 +1,7 @@
 extends Node
 
 ## role_choice_check - a prop refined and chosen again for the part it plays ([method PropMakes.choose_kept]), from the Studio's
-## and the Dispatch desk's Props cards ([WorldProps], [LaidTopProps]), and the pictures every props section takes the one way
+## and the Dispatch desk's Props cards ([SetRoles], [LaidTopProps]), and the pictures every props section takes the one way
 ## ([method ShelfSection.pictures_from], [method PropSection.pictured]), on a library of the test's own:
 ##
 ##   tests/run_boot_probe.sh tests/studio/role_choice_check.gd 120
@@ -45,11 +45,11 @@ func _ok(cond: bool, what: String) -> void:
 
 func _run() -> void:
 	var was_library := Library.root
-	var was_root := TableEpisode.root
+	var was_root := Episode.root
 	Files.remove_tree(ROOT)
 	Library.root = ROOT.path_join("library")
 	Library.discard = Files.remove_tree
-	TableEpisode.root = ROOT.path_join("table")
+	Episode.root = ROOT.path_join("table")
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(ROOT.path_join("table")))
 	_studio()
 	await _scene()
@@ -58,7 +58,7 @@ func _run() -> void:
 	_pictures()
 	Library.root = was_library
 	Library.discard = Callable()
-	TableEpisode.root = was_root
+	Episode.root = was_root
 	Files.remove_tree(ROOT)
 	print("role_choice_check: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	get_tree().quit(0 if _fails == 0 else 1)
@@ -66,18 +66,18 @@ func _run() -> void:
 
 ## The studio's camera refined: a version with its lens point, then one without.
 func _studio() -> void:
-	var card := WorldRows.for_note({})
-	var sp := WorldProps.new(card)
+	var card := SetRows.for_note({})
+	var sp := card.props
 	_ok(ThingLibrary.keep(CAM, CAM_MATS, "a camera").is_empty(), "the camera is kept")
 	var name := String(ThingLibrary.read("boxy camera").get("name", ""))
 	var told := sp.refined("role:camera", name)
-	var chosen := card.make_of("camera")
+	var chosen := card.makes.make_of("camera")
 	var first_v := String(chosen.get("v", ""))
 	_ok(told.is_empty() and String(chosen.get("kept", "")) == name and not first_v.is_empty()
 		and (_kept(card.capture(), "set").get("makes", {}) as Dictionary).get("camera") == chosen,
 		"control: a camera that fits is chosen and kept in the block, with its version (%s, %s)" % [told, str(chosen)])
 	var same := PropMakes.choose_kept("camera", name, chosen)
-	_ok(not bool(same["changed"]) and sp.refined("role:camera", name).is_empty() and card.make_of("camera") == chosen,
+	_ok(not bool(same["changed"]) and sp.refined("role:camera", name).is_empty() and card.makes.make_of("camera") == chosen,
 		"the same version again changes nothing")
 	# refined into a version with no lens point, and that version used
 	var blind: Dictionary = CAM.duplicate(true)
@@ -85,26 +85,26 @@ func _studio() -> void:
 	var vi := ThingLibrary.add_version(name, blind, CAM_MATS, "no lens", "the gate")
 	ThingLibrary.use_version(name, vi)
 	told = sp.refined("role:camera", name)
-	_ok(told.contains("point lens") and card.make_of("camera") == chosen and String(card.make_of("camera").get("v", ""))
+	_ok(told.contains("point lens") and card.makes.make_of("camera") == chosen and String(card.makes.make_of("camera").get("v", ""))
 		== first_v,
 		"a camera version with no lens point keeps the old choice and says what it lacks (%s, %s)"
-			% [told, str(card.make_of("camera"))])
+			% [told, str(card.makes.make_of("camera"))])
 	# the fitting version used again
 	ThingLibrary.use_version(name, 0)
 	told = sp.refined("role:camera", name)
-	_ok(told.is_empty() and String(card.make_of("camera").get("v", "")) == first_v,
-		"control: the fitting version used again is chosen (%s, %s)" % [told, str(card.make_of("camera"))])
+	_ok(told.is_empty() and String(card.makes.make_of("camera").get("v", "")) == first_v,
+		"control: the fitting version used again is chosen (%s, %s)" % [told, str(card.makes.make_of("camera"))])
 	sp.settle()
 	card.free()
 
 
 ## The studio looked at by the camera's designer, its text changed and not kept yet.
 func _scene() -> void:
-	var card := WorldRows.for_note({})
-	var sp := WorldProps.new(card)
+	var card := SetRows.for_note({})
+	var sp := card.props
 	var name := "boxy camera"
 	_ok(sp.refined("role:camera", name).is_empty(), "the studio plays the camera")
-	var chosen := card.make_of("camera")
+	var chosen := card.makes.make_of("camera")
 	var handed := sp.scene_of("role:camera")
 	var draft := {"text": ""}
 	var tools := PropTools.new()
@@ -122,7 +122,7 @@ func _scene() -> void:
 	((wide["parts"] as Array)[0] as Dictionary)["size"] = [24, 8, 6]
 	draft["text"] = text_of.call(wide)
 	var wide_seen: Dictionary = await tools.call_tool("scene", {})
-	_ok(String(wide_seen.get("text", "")).contains("as your text has it now") and card.make_of("camera") == chosen,
+	_ok(String(wide_seen.get("text", "")).contains("as your text has it now") and card.makes.make_of("camera") == chosen,
 		"the scene says it stands the prop as the text has it, and chooses nothing (%s)" % str(wide_seen).left(200))
 	var lensless: Dictionary = wide.duplicate(true)
 	((lensless["parts"] as Array)[0] as Dictionary)["points"] = {"body": [0, 8, 0]}
@@ -201,7 +201,7 @@ func _desk_thing() -> void:
 
 ## Every section asks for its props' pictures the one way.
 func _pictures() -> void:
-	var lib := LibraryProps.seeing(TableEpisode.root)
+	var lib := LibraryProps.seeing(Episode.root)
 	var shelf := MakeShelf.new("mug", 3, lib, func(_c: Dictionary) -> String: return "", func() -> Dictionary: return {})
 	var desk_things := SetThings.new()
 	var desk := LaidTopProps.new()

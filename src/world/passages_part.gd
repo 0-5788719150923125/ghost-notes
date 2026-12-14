@@ -774,6 +774,13 @@ static func voiced(key: String, text: String, doc: Dictionary = {}) -> String:
 	return leaned(text, UrlCache.path_of(url, member), told["books"] if told["books"] is Dictionary else {})
 
 
+## What the reading of [param text] leans on that its words do not say, for a take to be told apart by: the page's italics, where they
+## change it.
+static func leans(key: String, text: String, doc: Dictionary = {}) -> Array:
+	var said := voiced(key, text, doc)
+	return ["page italics", said.sha256_text().left(16)] if said != text else []
+
+
 ## [param text] with the words it reads that are in italics in the work at [param path] written so ([method PassageMarks.leaned]),
 ## the last one asked held: a reading is asked for many times as it stands.
 static func leaned(text: String, path: String, names: Dictionary) -> String:

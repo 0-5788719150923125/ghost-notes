@@ -151,6 +151,17 @@ func looks() -> int:
 	return int(handled["looks"][0 if absf(seat(0).basis.y.normalized().y) < 0.7 else 1])
 
 
+## Which is looked at at [param t] and how far its look is through (0 to 1), of searches begun at [param starts] that last [param lasts]:
+## (-1, 0) in none.
+func looking(t: float, starts: PackedFloat32Array, lasts: PackedFloat32Array) -> Vector2:
+	for n in starts.size():
+		if t >= starts[n] and t < starts[n] + lasts[n]:
+			var many := looks()
+			var through := (t - starts[n]) / lasts[n] * float(many)
+			return Vector2(float(n * many + int(floor(through))), fmod(through, 1.0))
+	return Vector2(-1.0, 0.0)
+
+
 ## The [param which]-th looked at, [param beat] (0 to 1) of the way through its look, for a camera at [param eye] with the field of view
 ## [param fov]: quick to come up and go back, still while it is seen.
 func looked_at(which: int, beat: float, eye: Transform3D, fov: float) -> Transform3D:

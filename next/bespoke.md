@@ -1,18 +1,13 @@
 # Bespoke code into artifacts
 
-**Status.** Under way, and slow so far: `src/legacy/bespoke/` holds 147 scripts and about 82,500 lines, as many lines as
-when it was collected. Its steps are next/migration.md's, in order; what an artifact may be written in is
-next/procedures.md's.
+**Status.** The collection is taken apart: `src/legacy/bespoke/` is gone, and what is left of `src/legacy/` is the
+visualizer's scenes, each becoming a declaration. The steps are next/consolidation.md's; what an artifact may be written in
+is next/procedures.md's.
 
 **The goal.** Ghost Notes is a framework that makes things, as Blender is: Blender has no desk or hands in its code, only
 the tools to make them. UPSTREAM KEEPS ENGINES AND PRIMITIVES, AND NOTHING ELSE. A table, a deck, a desk, a radar, a
 terminal, a book are ARTIFACTS: written by an agent or a person with the framework's tools, as data, kept in the Dex
 (`user://library/`) or shipped in `data/` as examples. When one is wrong it is made again; nobody edits code.
-
-**Where it is held.** Every script that writes a particular thing or show as code is collected in `src/legacy/bespoke/`
-(a stack folder above `world/`, its tests in `tests/legacy/bespoke/`). docs.py holds the folder to shrinking
-(`LEGACY_MOST`, its scripts and its lines: past either fails, under it asks for the number lowered; docs/structure.md
-reports the lines in `legacy/bespoke/`, `world/` and `data/`).
 
 **Made from data so far.** The lamp, the switch and the grid (`StatesPart`, Dispatch's rows); the desk's table (the
 `written_acts` part's `table`); the pen's travel (a `travel` setting, not a pace); the pen's paces (one pen part, its

@@ -1,6 +1,6 @@
 extends Node
 
-## animation_app_probe - a voiced cartoon's note as the app opens it ([AnimationPart], [AnimationRows]; next/animation_study.md):
+## animation_app_probe - a voiced cartoon's note as the app opens it ([AnimationPart], [CastRows]; next/animation_study.md):
 ## a copy of the note opened on main the way a click opens it, in roots of its own, nothing of the author's written. It prints
 ## the cards its panel built, the Pipeline's rows, the format in use and what the Animation part says over its frame; with
 ## `--play`, it plays that many seconds (the voices made as Play makes them) and photographs the window. For looking; nothing

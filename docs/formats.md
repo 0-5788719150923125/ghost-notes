@@ -95,7 +95,7 @@ Definition: [data/formats/dispatch.json](../data/formats/dispatch.json)
 
 _A show at a table the agents built, seen from the chair: its things, its light and its room, the cards drawn and read, the work done with the table's things - every move from the episode the agents produced._
 
-Made of: [`world`](parts.md), [`spine`](parts.md), [`gaps`](parts.md), [`beats`](parts.md), [`work`](parts.md), [`environment`](parts.md), [`light`](parts.md), [`room`](parts.md), [`tripod`](parts.md), [`ride`](parts.md), [`air`](parts.md), [`table`](parts.md), [`cards`](parts.md), [`set`](parts.md), [`opening`](parts.md).
+Made of: [`world`](parts.md), [`spine`](parts.md), [`gaps`](parts.md), [`beats`](parts.md), [`work`](parts.md), [`environment`](parts.md), [`light`](parts.md), [`room`](parts.md), [`tripod`](parts.md), [`ride`](parts.md), [`air`](parts.md), [`episode`](parts.md), [`episode_set`](parts.md), [`dealt`](parts.md), [`set`](parts.md), [`opening`](parts.md).
 
 Definition: [data/formats/table.json](../data/formats/table.json)
 
@@ -103,7 +103,7 @@ Definition: [data/formats/table.json](../data/formats/table.json)
 
 _A lesson at a desk, seen close from the chair: a legal pad under a lamp or candles, and a pen writing what the episode's work writes - formulas, drawings, words in a hand - stroke by stroke as the words are said, pointing at what is talked about, turning a page over the binding when it is full. The desk is the Letter's._
 
-Made of: [`desk_look`](parts.md), [`world`](parts.md), [`set`](parts.md), [`environment`](parts.md), [`spine`](parts.md), [`pen`](parts.md), [`opening`](parts.md), [`page`](parts.md), [`top`](parts.md), [`written_acts`](parts.md), [`page_framing`](parts.md), [`page_camera`](parts.md).
+Made of: [`desk_look`](parts.md), [`world`](parts.md), [`set`](parts.md), [`environment`](parts.md), [`spine`](parts.md), [`pen`](parts.md), [`opening`](parts.md), [`page`](parts.md), [`top`](parts.md), [`written_acts`](parts.md), [`page_framing`](parts.md), [`page_camera`](parts.md), [`episode`](parts.md).
 
 Definition: [data/formats/desk.json](../data/formats/desk.json)
 
@@ -111,7 +111,7 @@ Definition: [data/formats/desk.json](../data/formats/desk.json)
 
 _A table show's episode as raw ASMR footage from a creator's chair: a camera in the middle of the frame looks back at you, its flip screen showing what it sees - nobody, only the things the hands work - with a giant fluffy microphone between; every sound a thing makes (fur rubbed, a brush swept, blocks scraped and knocked, taps) made by the motion that makes it, heard from where it happens round the microphone._
 
-Made of: [`world`](parts.md), [`set`](parts.md), [`environment`](parts.md), [`spine`](parts.md), [`words`](parts.md), [`head`](parts.md), [`hands`](parts.md), [`work`](parts.md), [`screen`](parts.md), [`opening`](parts.md), [`brought`](parts.md).
+Made of: [`world`](parts.md), [`set`](parts.md), [`environment`](parts.md), [`spine`](parts.md), [`words`](parts.md), [`head`](parts.md), [`hands`](parts.md), [`work`](parts.md), [`screen`](parts.md), [`opening`](parts.md), [`brought`](parts.md), [`episode`](parts.md).
 
 Definition: [data/formats/studio.json](../data/formats/studio.json)
 
@@ -127,7 +127,7 @@ Definition: [data/formats/likeness.json](../data/formats/likeness.json)
 
 _A table show's episode as a reading from a thick reference work lying open on the Letter's desk among the things its episode brings - a scripture, a statute book - fetched once and kept: its real pages in two columns of numbered verses, the words read aloud lit as they are said, a leaf turned on and back by hand, a word underlined where the reader stops on it. Round the book, the things the episode brings to the desk._
 
-Made of: [`desk_look`](parts.md), [`world`](parts.md), [`set`](parts.md), [`environment`](parts.md), [`top`](parts.md), [`laid_book`](parts.md), [`passages`](parts.md), [`book_pages`](parts.md), [`bound_book`](parts.md), [`book_page`](parts.md), [`book_framing`](parts.md), [`page_camera`](parts.md).
+Made of: [`desk_look`](parts.md), [`world`](parts.md), [`set`](parts.md), [`environment`](parts.md), [`top`](parts.md), [`laid_book`](parts.md), [`passages`](parts.md), [`book_pages`](parts.md), [`bound_book`](parts.md), [`book_page`](parts.md), [`book_framing`](parts.md), [`page_camera`](parts.md), [`episode`](parts.md).
 
 Definition: [data/formats/study.json](../data/formats/study.json)
 

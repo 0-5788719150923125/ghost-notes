@@ -58,7 +58,7 @@ func _clone(secs: float, f: AudioFeatures) -> void:
 	split.begin(stage, [blue])
 	var tag := "%.1f s:" % secs
 	_ok(is_equal_approx(red.scale, blue.scale) and is_equal_approx(red.hue, 0.0) and red.pos == blue.pos
-		and (red.body as PrismBody).rot == (blue.body as PrismBody).rot,
+		and (red.body as EdgedSolid).rot == (blue.body as EdgedSolid).rot,
 		"%s the twin is born the parent's size, pose and place, in its own hue" % tag)
 	var frames := int(round(secs / DT))
 	var seps: Array = []
@@ -72,7 +72,7 @@ func _clone(secs: float, f: AudioFeatures) -> void:
 		if torn and snap_at < 0.0:
 			snap_at = float(i + 1) * DT
 		if not torn:
-			twin_off = maxf(twin_off, (red.body as PrismBody).rot.distance_to((blue.body as PrismBody).rot))
+			twin_off = maxf(twin_off, (red.body as EdgedSolid).rot.distance_to((blue.body as EdgedSolid).rot))
 		seps.append(red.pos.distance_to(blue.pos))
 	_ok(twin_off < 1e-5, "%s until the tear the twin turns exactly as the parent does" % tag)
 	var settle := minf(Actions.Split.SETTLE_S, secs * 0.35)
@@ -93,7 +93,7 @@ func _clone(secs: float, f: AudioFeatures) -> void:
 	for i in 10:
 		for a: Cast.Actor in stage.actors():
 			a.update(f, DT, stage)
-	_ok((red.body as PrismBody).rot.distance_to((blue.body as PrismBody).rot) > 0.01,
+	_ok((red.body as EdgedSolid).rot.distance_to((blue.body as EdgedSolid).rot) > 0.01,
 		"%s the control: after the tear the twin turns on its own" % tag)
 
 
@@ -194,7 +194,7 @@ func _righting_clone(f: AudioFeatures) -> void:
 		split.apply(stage, [blue], float(i + 1) / float(frames), f, DT)
 		_frame(stage, f)
 		if blue.mit == null or blue.mit.snap < 0.0:
-			twin_off = maxf(twin_off, (red.body as PrismBody).rot.distance_to((blue.body as PrismBody).rot))
+			twin_off = maxf(twin_off, (red.body as EdgedSolid).rot.distance_to((blue.body as EdgedSolid).rot))
 	split.finish(stage, [blue])
 	var turned := rad_to_deg(acos(clampf(start.dot(Actions.apex_of(blue.body)), -1.0, 1.0)))
 	_ok(twin_off < 1e-5 and turned > 10.0,
@@ -271,11 +271,11 @@ func _on(stage: StageActs, a: Cast.Actor) -> bool:
 
 
 ## [param least] lowered by this frame's screen cosines of center-to-apex with [param moved]: the apex where the prism
-## draws it ([method PrismBody.draw]: its frame's corner, then x and y at 0.8 height, in perspective), and flipped.
+## draws it ([method EdgedSolid.draw]: its frame's corner, then x and y at 0.8 height, in perspective), and flipped.
 func _least(least: Vector2, stage: StageActs, a: Cast.Actor, moved: Vector2) -> Vector2:
 	if moved.length() < 1e-5:
 		return least
-	var c: Vector3 = Basis.from_euler((a.body as PrismBody).rot) * PrismBody.APEX
+	var c: Vector3 = Basis.from_euler((a.body as EdgedSolid).rot) * Actions.Form.TETRA[0]
 	var persp := 2.0 / (2.0 - c.z * 0.3)
 	var tip := Vector2(c.x * persp, c.y * persp * 0.8).normalized()
 	var way := moved.normalized()

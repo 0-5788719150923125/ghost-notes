@@ -1,30 +1,50 @@
 extends RefCounted
 class_name Cast
 
-## Cast - the actor registry for data-driven scenes (see scenes/stage.gd).
+## Cast - the actor registry for data-driven scenes (see stage/stage.gd).
 ##
 ## The registry sibling of [Primitives] (forces), [Layer] (visuals) and [Shots] (framing), for performers:
-## an actor wraps a live body ([EyeBody], [PrismBody], ...) with the state a storyboard's verbs steer (slot
+## an actor wraps a live body ([DiscBall], [EdgedSolid], ...) with the state a storyboard's verbs steer (slot
 ## position, scale, hue, visibility, tempo), so choreography lives in the data (the track's action spans).
 ## Every numeric config value accepts a range `{"roll": [lo, hi]}`, sampled once per instance ("cattle, not pets").
+##
+## A kind that is one body is a file of data/bodies/ by its own name ([constant SCHEMA]): which form it is, its proportions,
+## colors, counts and limits, how it moves and strains. `eye` and `prism` are two; a file added there is a kind a cast can name,
+## with no row here ([method make]).
 ##
 ## An actor is a RefCounted, so a stage hands its live actors to the next stage through the morph payload
 ## and a body continues across a cut.
 ##
 ## Verbs steer actors through the [Actor]'s fields - `tremble` (0..1 riser vibration), `shake`, `focus` (a world point the eye
 ## looks at), `div`, `still` (spin damping), `lock_to` (the actor whose pose it turns with), `mit` (a split under way, drawn as
-## the eye's membrane or the prism's bond), `form` (its place in a formation, held by the stage - [method Actions.Form.hold]),
+## a ball's membrane or a solid's bond), `form` (its place in a formation, held by the stage - [method Actions.Form.hold]),
 ## a pulse (scale breathing), a sprout's `vine`, a crystallize's `crys` and a swarm's `split_k`, `travel`, `gather` and
 ## `lane` - and through `state` (a plain Dictionary): `state.upright` (a slow righting under way, held by the stage - [method
 ## Actions.right]). Kind classes read what they understand; unknown keys are inert, so a misspelled verb cannot crash a show.
 
 const REGISTRY := {
-	"eye": "eye",
-	"prism": "prism",
+	"eye": "body",
+	"prism": "body",
 	"swarm": "swarm",
 	"puppet": "puppet",
 	"backdrop": "backdrop",
 }
+
+## A file of data/bodies/ ([Data], the kind `bodies`): a body an actor is cast from, by its file's name.
+const SCHEMA := {"type": "one_of", "by": "form", "fields": {
+	"label": {"type": "text", "required": true, "blurb": "Its name."},
+	"blurb": {"type": "text", "required": true, "blurb": "What it is and how it behaves, in a sentence a person reads."},
+	"form": {"type": "key", "required": true,
+		"blurb": "What it is made as: `ball`, a lit ball with a patterned disc that turns to look, or `solid`, the edges of a solid with light branching inside."},
+	"size": {"type": "value", "required": true, "blurb": "How large it is in the stage's units, where its cast does not say."},
+	"hue": {"type": "value", "required": true, "blurb": "Its color around the wheel, 0 to 1, where its cast does not say."},
+	"hears": {"type": "record", "required": true, "blurb": "How much the music's energy and its beat each rouse it.",
+		"fields": {"energy": {"type": "number", "required": true}, "beat": {"type": "number", "required": true}}},
+	"strain": {"type": "record", "required": true, "blurb": "What straining does to it: how far it can `shake`, in the stage's units, how much it `rouses` it, and the color of the light that gathers round a ball.",
+		"fields": {"shake": {"type": "number", "required": true}, "rouses": {"type": "number", "required": true},
+			"light": {"type": "color", "default": "#ffffff"}}},
+}, "shapes": {"ball": DiscBall.SCHEMA, "solid": EdgedSolid.SCHEMA}}
+
 
 ## What each kind can be told, as data: its own settings in a storyboard's cast, beside the ones every
 ## actor has ([constant Storyboard.ACTOR]); the rows an editor builds for it ([SchemaForm]). A `sampled` takes a
@@ -35,6 +55,8 @@ const PARAMS := {
 			"blurb": "How large the eye is. Unset, drawn between 0.24 and 0.34."},
 		"hue": {"label": "Hue", "type": "sampled", "default": null,
 			"blurb": "The iris's color, around the wheel from 0 to 1. Unset, drawn from the seed."},
+		"light": {"label": "Light", "type": "sampled", "default": null,
+			"blurb": "The hue of the light that gathers round it as it trembles. Unset, a pale blue."},
 	},
 	"prism": {
 		"scale": {"label": "Size", "type": "sampled", "default": null,
@@ -89,16 +111,14 @@ const PARAMS := {
 ## Build an actor from a storyboard cast entry. `raw_cfg` is the un-sampled entry
 ## (ranges intact); each instance draws its own values from [param rng].
 static func make(kind: String, rng: RandomNumberGenerator, raw_cfg: Dictionary) -> Actor:
-	if not REGISTRY.has(kind):
+	if not REGISTRY.has(kind) and not FileAccess.file_exists(Data.path_of("bodies", kind)):
 		push_warning("ghost: unknown actor kind '%s' (have: %s)" % [kind, ", ".join(REGISTRY.keys())])
 		return null
 	var cfg: Dictionary = Storyboard.sample(raw_cfg, rng)
 	var a: Actor
-	match kind:
-		"eye":
-			a = EyeActor.new()
-		"prism":
-			a = PrismActor.new()
+	match String(REGISTRY.get(kind, "body")):
+		"body":
+			a = body_actor(Data.read("bodies", kind, SCHEMA))
 		"swarm":
 			a = SwarmActor.new()
 		"puppet":
@@ -115,6 +135,13 @@ static func make(kind: String, rng: RandomNumberGenerator, raw_cfg: Dictionary) 
 	return a
 
 
+## The actor for a body [param row] of data/bodies/ describes, by its form.
+static func body_actor(row: Dictionary) -> BodyActor:
+	var a: BodyActor = BallActor.new() if String(row["form"]) == "ball" else SolidActor.new()
+	a.row = row
+	return a
+
+
 static func _vec3(v: Variant, fallback: Vector3) -> Vector3:
 	if typeof(v) == TYPE_ARRAY and (v as Array).size() == 3:
 		var arr: Array = v
@@ -124,7 +151,7 @@ static func _vec3(v: Variant, fallback: Vector3) -> Vector3:
 
 ## A split under way ([Actions.Split]): the twin it buds into (`to`), its seed, how thick the tie
 ## still is (`waist`, 1 .. 0), how hard the two pull (`tug`, 0 .. 1) and the seconds since it tore (`snap`, -1 before) - drawn
-## as an eye's membrane or a prism's bond.
+## as a ball's membrane or a solid's bond.
 class Mit extends RefCounted:
 	var to := ""
 	var seed := 0
@@ -161,7 +188,7 @@ class Actor extends RefCounted:
 			spec = v
 			on_ground = bool(v.get("on_ground", false))
 	var on_ground := false            # ...whether it stands on the backdrop's ground (`on_ground`)
-	var body: RefCounted = null       # the live EyeBody / PrismBody / ...
+	var body: RefCounted = null       # the live DiscBall / EdgedSolid / ...
 	var pos := Vector3.ZERO           # current world slot
 	var home := Vector3.ZERO          # anchor (sway strains pos away from home)
 	var scale := 0.3                  # world size (an eye's radius, a prism's footprint)
@@ -190,6 +217,45 @@ class Actor extends RefCounted:
 	var lane := 0.0                   # ...how far through a leap to the other strand
 	var shade := 0.0                  # how far a silhouette darkens it (0 its own colors .. 1)
 	var _t := 0.0                     # local clock (jitter phases, pulse breathing)
+
+	## What it hands a stage that grows out of this one, by name: `body`, itself, for another to take the live body and its
+	## color from; `spot`, where it is on the screen (unit fractions) through [param lens], prepared; `x`, how far right it
+	## stands; `focus`, the point it looks at (null: none); else a parameter ([method get_param]).
+	func hand(what: String, lens: Lens3D) -> Variant:
+		match what:
+			"body":
+				return self
+			"spot":
+				var pj := lens.project(pos)
+				return Vector2(pj.x, pj.y)
+			"x":
+				return pos.x
+			"focus":
+				return focus
+		return get_param(what)
+
+	## Takes [param v], handed by another stage under one of the names [method hand] answers: a `spot` keeps it as far from
+	## [param lens] as it stands.
+	func take(what: String, v: Variant, lens: Lens3D) -> void:
+		match what:
+			"body":
+				if v is Actor and (v as Actor).kind == kind:
+					body = (v as Actor).body
+					hue = (v as Actor).hue
+					_t = (v as Actor)._t
+			"spot":
+				if v is Vector2:
+					var d := lens.depth(pos) / lens._focal
+					pos = lens.eye + lens._f * d * lens._focal + lens._r * ((v as Vector2).x * d) - lens._u * ((v as Vector2).y * d)
+					home = pos
+			"x":
+				pos.x = float(v)
+				home = pos
+			"focus":
+				focus = v
+				focus_age = 0.0
+			_:
+				set_param(what, float(v))
 
 	func setup(_seed: int, _cfg: Dictionary, _rng: RandomNumberGenerator) -> void:
 		pass
@@ -253,51 +319,101 @@ class Actor extends RefCounted:
 			_: return float(state.get(name, 0.0))
 
 
-## A human eye ([EyeBody]) on a slot. Gaze is driven by a look verb feeding `focus` (shared focus =
-## real vergence); when no verb has fed it for a moment it falls back to the body's own center-biased
-## self-saccades.
-class EyeActor extends Actor:
+## An actor that is one body of data/bodies/: what the two forms share of its row ([constant SCHEMA]).
+class BodyActor extends Actor:
+	var row := {}                     # its row, read-only
+	var _energy := 0.0                # how much the music's energy rouses it ...
+	var _beat := 0.0                  # ...and its beat
+	var _shake := 0.0                 # how far it shakes as it strains ...
+	var _rouses := 0.0                # ...and how much that rouses it
+
+	## Its size and hue, what its cast says or its row draws (always drawn, so a size given moves no other draw).
+	func setup(_seed_value: int, cfg: Dictionary, rng: RandomNumberGenerator) -> void:
+		scale = float(cfg.get("scale", Draws.drawn(row["size"], rng)))
+		hue = float(cfg.get("hue", Draws.drawn(row["hue"], rng)))
+		_energy = row["hears"]["energy"]
+		_beat = row["hears"]["beat"]
+		_shake = row["strain"]["shake"]
+		_rouses = row["strain"]["rouses"]
+
+	## How roused it is now (0..1): by what it hears, and by a strain on it.
+	func _roused(f: AudioFeatures) -> float:
+		var drive := clampf((f.energy * _energy + f.beat * _beat) * drive_gain, 0.0, 1.0)
+		return clampf(drive + tremble * _rouses, 0.0, 1.0)
+
+	## Where a strain's fast vibration has it now.
+	func _shaken() -> Vector3:
+		var p := draw_pos()
+		if tremble <= 0.001:
+			return p
+		return p + Vector3((sin(_t * 61.0) + 0.6 * sin(_t * 97.0 + 1.3)) * 0.5,
+			(sin(_t * 71.0 + 0.7) + 0.6 * sin(_t * 113.0)) * 0.5, 0.0) * (_shake * tremble)
+
+
+## A lit ball that looks ([DiscBall]) on a slot. Where it faces is driven by a look verb feeding `focus` (two that share one
+## converge); when no verb has fed it for a moment it looks about by itself.
+class BallActor extends BodyActor:
+	var _light := Color.WHITE         # what gathers round it as it trembles
+	var _tie := {}                    # the colors of what joins it to another: name -> Color
+
 	func setup(seed_value: int, cfg: Dictionary, rng: RandomNumberGenerator) -> void:
-		scale = float(cfg.get("radius", cfg.get("scale", rng.randf_range(0.24, 0.34))))
-		hue = float(cfg.get("hue", rng.randf_range(0.05, 0.6)))
-		body = EyeBody.new(seed_value, hue)
+		super(seed_value, cfg, rng)
+		scale = float(cfg.get("radius", scale))
+		body = DiscBall.new(row, seed_value, hue)
+		_light = Color(String(row["strain"]["light"]))
+		for k: String in row["tie"]:
+			_tie[k] = Color(String(row["tie"][k]))
+		if cfg.get("light") != null:
+			_light = Color.from_hsv(fposmod(float(cfg["light"]), 1.0), 0.30, 1.0)
+
+	## Its `gaze` too: which way the ball is turned, and taken, looked along.
+	func hand(what: String, lens: Lens3D) -> Variant:
+		return (body as DiscBall).aim if what == "gaze" else super.hand(what, lens)
+
+	func take(what: String, v: Variant, lens: Lens3D) -> void:
+		if what != "gaze":
+			super.take(what, v, lens)
+		elif v is Vector2:
+			var g := v as Vector2
+			(body as DiscBall).aim = g
+			super.take("focus", pos + Basis.from_euler(Vector3(g.y, g.x, 0.0)) * Vector3(0, 0, 6.0), lens)
 
 	func set_param(name: String, v: float) -> void:
 		match name:
-			"dilate": (body as EyeBody).dilate_bias = v
-			"lid": (body as EyeBody).lid = v
-			"iris": (body as EyeBody).iris_fade = v
+			"hue":
+				hue = v
+				(body as DiscBall).hue = v
+			"dilate": (body as DiscBall).open_bias = v
+			"lid": (body as DiscBall).shut = v
+			"iris": (body as DiscBall).disc_fade = v
 			_: super.set_param(name, v)
 
 	func get_param(name: String) -> float:
 		match name:
-			"dilate": return (body as EyeBody).dilate_bias
-			"lid": return (body as EyeBody).lid
-			"iris": return (body as EyeBody).iris_fade
+			"hue": return (body as DiscBall).hue
+			"dilate": return (body as DiscBall).open_bias
+			"lid": return (body as DiscBall).shut
+			"iris": return (body as DiscBall).disc_fade
 			_: return super.get_param(name)
 
 	func update(f: AudioFeatures, dt: float, _acts: StageActs) -> void:
 		_t += dt
-		var eye := body as EyeBody
-		var drive := clampf((f.energy * 0.7 + f.beat * 0.4) * drive_gain, 0.0, 1.0)
-		var tr := tremble
-		if tr > 0.0:
-			drive = clampf(drive + tr * 0.5, 0.0, 1.0)   # it widens as it strains
+		var ball := body as DiscBall
 		if focus != null:
-			eye.autonomous = false
-			eye.look_at_point(pos, focus)
+			ball.autonomous = false
+			ball.look_at_point(pos, focus)
 			if div != null:
-				eye.target += div               # the rare one-eye divergence
+				ball.target += div              # the rare stray of one of a pair
 			focus_age += dt
 			if focus_age > 0.8:                         # the look verb went quiet
 				focus = null
 		else:
-			eye.autonomous = true
-		eye.update(dt * time_scale, drive)
+			ball.autonomous = true
+		ball.update(dt * time_scale, _roused(f))
 
 	func draw_items(acts: StageActs, lens: Lens3D, u: float) -> Array:
 		var stage := acts.scene
-	# The sprout vine draws even while the eye is still unfruited (fade 0): the plant precedes the fruit.
+	# The sprout vine draws even while the ball is still unfruited (fade 0): the plant precedes the fruit.
 		var pre := []
 		if vine is Dictionary:
 			var vd: Dictionary = vine
@@ -305,28 +421,25 @@ class EyeActor extends Actor:
 				_draw_vine(stage, lens, u, vd)})
 		if fade <= 0.003:
 			return pre
-		var p := draw_pos()
+		var p := _shaken()
 		var tr := tremble
 		var items := []
 		if tr > 0.001:
-	# High-frequency vibration (the riser): jitter the world slot and gather a soft light around the eye.
-			var jx := (sin(_t * 61.0) + 0.6 * sin(_t * 97.0 + 1.3)) * 0.5
-			var jy := (sin(_t * 71.0 + 0.7) + 0.6 * sin(_t * 113.0)) * 0.5
-			p += Vector3(jx, jy, 0.0) * (0.05 * tr)
+			# the riser: a soft light gathers round it as it vibrates
 			var pj := lens.project(p)
 			if pj.z > lens.near:
 				var light_p := p
 				items.append({"d": lens.depth(p) + 0.01, "call": func() -> void:
 					_draw_riser_light(stage, lens, u, light_p, tr)})
 		items.append_array(pre)
-		var eye := body as EyeBody
+		var ball := body as DiscBall
 		var at := p
 		var r := draw_scale()
 		var a := fade
 		items.append({"d": lens.depth(p), "call": func() -> void:
-			eye.draw(stage, lens, u, at, r, a)})
+			ball.draw(stage, lens, u, at, r, a)})
 	# The mitosis membrane: while the split verb holds `mit`, a stretchy tissue bridge connects
-	# this eye to its budding twin, drawn just behind both eyeballs so the spheres cap its ends and only
+	# this ball to its budding twin, drawn just behind both so the spheres cap its ends and only
 	# the strained middle shows.
 		if mit != null:
 			var other := acts.actor(mit.to)
@@ -342,10 +455,10 @@ class EyeActor extends Actor:
 				_draw_crystal_cage(stage, lens, u, cr)})
 		return items
 
-	# Frost taking the eyeball: seeded chord edges that each grow outward from their midpoint in a staggered
+	# Frost taking the ball: seeded chord edges that each grow outward from their midpoint in a staggered
 	# wave, brightening and pulling tight as the faceting sets in, with vertex glints where edges complete
 	# and a cold rim.
-	func _draw_crystal_cage(stage: Scene3D, lens: Lens3D, u: float, cr: Dictionary) -> void:
+	func _draw_crystal_cage(stage: GhostScene, lens: Lens3D, u: float, cr: Dictionary) -> void:
 		var pj := lens.project(draw_pos())
 		if pj.z <= lens.near:
 			return
@@ -394,11 +507,11 @@ class EyeActor extends Actor:
 				pts.append(c + Vector2(cos(th), sin(th)) * (r * 1.015))
 			stage.draw_polyline(pts, Color(ice.r, ice.g, ice.b, 0.28 * facet * fade), lw * 0.8, true)
 
-	# The stretchy connective tissue of the split: a metaball-style neck between the two projected eyeballs,
+	# The stretchy connective tissue of the split: a metaball-style neck between the two projected balls,
 	# drooping under its own weight, veined and wet-lit, thinning to slimy strands and, after the snap,
 	# leaving retracting nubs and a pair of dangling remnants. Shapes derive from `m.seed`, so the same show
 	# tears the same way.
-	func _draw_membrane(stage: Scene3D, lens: Lens3D, u: float, m: Mit, other: Actor) -> void:
+	func _draw_membrane(stage: GhostScene, lens: Lens3D, u: float, m: Mit, other: Actor) -> void:
 		var p1 := lens.project(draw_pos())
 		var p2 := lens.project(other.draw_pos())
 		if p1.z <= lens.near or p2.z <= lens.near:
@@ -437,12 +550,12 @@ class EyeActor extends Actor:
 			mid.append(c)
 			wid.append((1.0 - t) * (1.0 - t) * w1 + 2.0 * (1.0 - t) * t * wm + t * t * w2)
 		# Layered flesh: shadowed outer sheet, brighter core, a wet specular streak.
-		stage.draw_colored_polygon(_membrane_poly(mid, wid, n, 1.0), Color(0.50, 0.42, 0.43, 0.92 * alpha))
-		stage.draw_colored_polygon(_membrane_poly(mid, wid, n, 0.58), Color(0.72, 0.64, 0.64, 0.9 * alpha))
+		stage.draw_colored_polygon(_membrane_poly(mid, wid, n, 1.0), Color(_tie["sheet"] as Color, 0.92 * alpha))
+		stage.draw_colored_polygon(_membrane_poly(mid, wid, n, 0.58), Color(_tie["core"] as Color, 0.9 * alpha))
 		var streak := PackedVector2Array()
 		for i in segs + 1:
 			streak.append(mid[i] + n * (wid[i] * 0.28))
-		stage.draw_polyline(streak, Color(1.0, 0.98, 0.97, 0.20 * alpha), maxf(1.2, wm * 0.26), true)
+		stage.draw_polyline(streak, Color(_tie["wet"] as Color, 0.20 * alpha), maxf(1.2, wm * 0.26), true)
 		# Irritated veins, angrier as the waist starves.
 		var vein_a := (0.20 + 0.5 * (1.0 - waist)) * alpha
 		for v in 2:
@@ -453,7 +566,7 @@ class EyeActor extends Actor:
 				var t := float(i) / float(segs)
 				var wob := sin(t * 9.0 + ph) * 0.14
 				vp.append(mid[i] + n * (wid[i] * (off + wob)))
-			stage.draw_polyline(vp, Color(0.62, 0.12, 0.12, vein_a), maxf(1.4, minf(r1, r2) * 0.030), true)
+			stage.draw_polyline(vp, Color(_tie["vein"] as Color, vein_a), maxf(1.4, minf(r1, r2) * 0.030), true)
 		# Near the tear: the sheet has already given way to a few slimy strands.
 		if waist < 0.42:
 			var sag_amp := L * 0.10
@@ -469,11 +582,11 @@ class EyeActor extends Actor:
 					c -= n * (sin(PI * t) * sag_amp * (0.6 + hh))
 					strand.append(c)
 				var sa := clampf((0.42 - waist) / 0.42, 0.0, 1.0) * 0.8 * alpha
-				stage.draw_polyline(strand, Color(0.80, 0.69, 0.69, sa), maxf(1.4, minf(r1, r2) * 0.045), true)
+				stage.draw_polyline(strand, Color(_tie["strand"] as Color, sa), maxf(1.4, minf(r1, r2) * 0.045), true)
 
-	# After the snap: the neck is gone; each eye keeps a small retracting nub where it tore, and a slack
+	# After the snap: the neck is gone; each ball keeps a small retracting nub where it tore, and a slack
 	# remnant strand swings from each side before wicking away.
-	func _draw_membrane_torn(stage: Scene3D, c1: Vector2, c2: Vector2, dir: Vector2, n: Vector2,
+	func _draw_membrane_torn(stage: GhostScene, c1: Vector2, c2: Vector2, dir: Vector2, n: Vector2,
 			r1: float, r2: float, snap_t: float, seed: int, alpha: float) -> void:
 		var g := clampf(1.0 - snap_t / 0.75, 0.0, 1.0)
 		if g <= 0.0:
@@ -491,8 +604,8 @@ class EyeActor extends Actor:
 				if rr < 0.6:
 					continue
 				var pcen := base + toward * (r * 0.16 * g * t) - n * (rr * 0.35 * t)
-				stage.draw_circle(pcen, rr, Color(0.66, 0.56, 0.57, 0.8 * g * alpha))
-			stage.draw_circle(base + toward * (r * 0.05), r * 0.10 * g, Color(0.95, 0.9, 0.9, 0.25 * g * alpha))
+				stage.draw_circle(pcen, rr, Color(_tie["stub"] as Color, 0.8 * g * alpha))
+			stage.draw_circle(base + toward * (r * 0.05), r * 0.10 * g, Color(_tie["shine"] as Color, 0.25 * g * alpha))
 			# The dangling remnant: a slack filament swinging from the tear point.
 			var hh := float(hash([seed, "rem", side]) % 1000) / 1000.0
 			var sway := sin(snap_t * (7.0 + 4.0 * hh) + hh * 6.0) * 0.35
@@ -501,12 +614,12 @@ class EyeActor extends Actor:
 			for i in 9:
 				var t := float(i) / 8.0
 				rem.append(base + toward * (len * t * (0.4 + sway * t)) - n * (len * t * t * (1.1 - absf(sway))))
-			stage.draw_polyline(rem, Color(0.75, 0.63, 0.63, 0.55 * g * alpha), maxf(1.0, r * 0.045 * g), true)
+			stage.draw_polyline(rem, Color(_tie["rest"] as Color, 0.55 * g * alpha), maxf(1.0, r * 0.045 * g), true)
 
 	# The sprout's plant-arm: a tapered ribbon along a cubic crook (base -> c1 -> c2 -> hanging tip), revealed
 	# to fraction `g` of its length (growth extends it, the post-detach retreat slides it back). A dark
 	# fleshy-green stem with a brighter spine, a wet edge highlight and a couple of seeded leaf nubs.
-	func _draw_vine(stage: Scene3D, lens: Lens3D, u: float, v: Dictionary) -> void:
+	func _draw_vine(stage: GhostScene, lens: Lens3D, u: float, v: Dictionary) -> void:
 		# Shed petals first - they keep falling even as the stem retreats away.
 		for pt: Variant in v.get("petals", []):
 			var pp := lens.project(pt.p as Vector3)
@@ -594,8 +707,8 @@ class EyeActor extends Actor:
 			pts.append(mid[i] - n * (wid[i] * frac))
 		return pts
 
-	# A soft radial glow gathering on the eye as it trembles - "light building around it".
-	func _draw_riser_light(stage: Scene3D, lens: Lens3D, u: float, p: Vector3, k: float) -> void:
+	# A soft radial glow gathering on the ball as it trembles - "light building around it".
+	func _draw_riser_light(stage: GhostScene, lens: Lens3D, u: float, p: Vector3, k: float) -> void:
 		var pj := lens.project(p)
 		if pj.z <= lens.near:
 			return
@@ -605,51 +718,42 @@ class EyeActor extends Actor:
 		for i in rings:
 			var fr := 1.0 - float(i) / float(rings - 1)
 			var rr := base * (1.2 + 3.0 * fr) * (0.7 + 0.5 * k)
-			stage.draw_circle(c, rr, Color(0.7, 0.82, 1.0, clampf(0.05 * k * (1.0 - 0.85 * fr), 0.0, 0.3)))
+			stage.draw_circle(c, rr, Color(_light.r, _light.g, _light.b, clampf(0.05 * k * (1.0 - 0.85 * fr), 0.0, 0.3)))
 
 
-## A living wireframe prism ([PrismBody]) on a slot, drawn through the projected-slot bridge (world slot ->
+## A solid of lit edges ([EdgedSolid]) on a slot, drawn through the projected-slot bridge (world slot ->
 ## screen center + perspective scale) so it lines up with 3D bodies sharing the lens.
-class PrismActor extends Actor:
+class SolidActor extends BodyActor:
 	var _spin := 1.0                  # eases toward 0 while state.still holds the body
 
 	func setup(seed_value: int, cfg: Dictionary, rng: RandomNumberGenerator) -> void:
-		scale = float(cfg.get("scale", rng.randf_range(0.24, 0.30)))
-		hue = float(cfg.get("hue", 0.6))
-		body = PrismBody.new(seed_value)
+		super(seed_value, cfg, rng)
+		body = EdgedSolid.new(row, seed_value)
 
 	func update(f: AudioFeatures, dt: float, _acts: StageActs) -> void:
 		_t += dt
-		var prism := body as PrismBody
-		var drive := clampf((f.energy * 0.85 + f.beat * 0.6) * drive_gain, 0.0, 1.0)
-		drive = clampf(drive + tremble * 0.5, 0.0, 1.0)   # its core surges as it strains
-		prism.update(dt * time_scale, drive)
+		var solid := body as EdgedSolid
+		solid.update(dt * time_scale, _roused(f))
 		# hold_still: damp the body's own spin toward rest (it keeps breathing).
 		var want := 1.0 - clampf(still, 0.0, 1.0)
 		_spin = lerpf(_spin, want, 1.0 - exp(-4.0 * dt))
 		if _spin < 0.999:
-			prism._vel *= (0.02 + 0.98 * _spin)
+			solid.spin *= (0.02 + 0.98 * _spin)
 
 	func draw_items(acts: StageActs, lens: Lens3D, u: float) -> Array:
 		var stage := acts.scene
 		if fade <= 0.003:
 			return []
-		var p := draw_pos()
-		var tr := tremble
-		if tr > 0.001:
-			# the riser's vibration, as an eye's: the slot jitters at a high frequency
-			p += Vector3((sin(_t * 61.0) + 0.6 * sin(_t * 97.0 + 1.3)) * 0.5,
-				(sin(_t * 71.0 + 0.7) + 0.6 * sin(_t * 113.0)) * 0.5, 0.0) * (0.08 * tr)
-		var pj := lens.project(p)
+		var pj := lens.project(_shaken())
 		if pj.z <= lens.near:
 			return []
-		var prism := body as PrismBody
+		var solid := body as EdgedSolid
 		var center := Vector2(pj.x, pj.y) * u
 		var px := draw_scale() * lens._focal / maxf(0.1, pj.z) * u * 1.15
 		var h := fposmod(hue, 1.0)
 		var a := fade
-		var items := [{"d": pj.z, "call": func() -> void: prism.draw(stage, center, px, h, a)}]
-		# a split's bond: while the split verb holds `mit`, strands tie this prism to its budding twin
+		var items := [{"d": pj.z, "call": func() -> void: solid.draw(stage, center, px, h, a)}]
+		# a split's bond: while the split verb holds `mit`, strands tie this one to its budding twin
 		if mit != null:
 			var other := acts.actor(mit.to)
 			if other != null and other.fade > 0.003:
@@ -658,11 +762,11 @@ class PrismActor extends Actor:
 					_draw_bond(stage, lens, u, m, other)})
 		return items
 
-	# The bond a dividing prism pulls against: three strands to its twin that spread while thick and pull straight,
+	# The bond a dividing solid pulls against: three strands to its twin that spread while thick and pull straight,
 	# thin and bright as the pull stretches them (`waist` starves to 0), quivering with the strain, faster and
 	# brighter as the tug-of-war goes on (`tug`); at the snap they tear, and a stub at each end whips back into its
-	# prism.
-	func _draw_bond(stage: Scene3D, lens: Lens3D, u: float, m: Mit, other: Actor) -> void:
+	# solid.
+	func _draw_bond(stage: GhostScene, lens: Lens3D, u: float, m: Mit, other: Actor) -> void:
 		var pa := lens.project(pos)
 		var pb := lens.project(other.pos)
 		if pa.z <= lens.near or pb.z <= lens.near:
@@ -703,16 +807,16 @@ class PrismActor extends Actor:
 			stage.draw_line(b2, b2 - along * stub, Color(cb.r, cb.g, cb.b, 0.6 * (1.0 - k) * shown), width, true)
 
 
-## A formation of prisms streaming along an invisible track into the void: a group actor (many bodies, one
-## performer), as the swarm's coordinated strand math is one thing, not N choreographies. Ported from
-## prism_swarm.gd. Verbs steer it through state: `gather` (members ease in one at a time), `travel` (flown
-## distance, the fly verb), `split_k` (the track opens into a double helix; the red strand fades in on the
+## A formation of solids, each the body [constant MEMBER], streaming along an invisible track into the void: a group actor (many bodies, one
+## performer), as the swarm's coordinated strand math is one thing, not N choreographies. Verbs steer it
+## through state: `gather` (members ease in one at a time), `travel` (flown distance, the fly verb), `split_k` (the track opens into a double helix; the red strand fades in on the
 ## other winding), `lane` (the bank-and-jump to the far strand). config: count / count_red / spacing / head /
 ## size / helix / r_min / r_max / hue (blue strand) / hue_red / bank ("left" / "right"; by seed otherwise) /
-## lead (an actor id whose live prism becomes member 0 across a carry).
+## lead (an actor id whose live body becomes member 0 across a carry).
 class SwarmActor extends Actor:
-	var _blue: Array = []             # PrismBody per blue member (0 = the lead)
-	var _red: Array = []
+	const MEMBER := "prism"           # the body of data/bodies/ each member is
+	var _blue: Array[EdgedSolid] = [] # one a blue member (0 = the lead)
+	var _red: Array[EdgedSolid] = []
 	var _entry: Array = []            # per blue member: fly-in origin (unit fractions)
 	var _bank := 1.0
 	var _spacing := 0.45
@@ -742,11 +846,12 @@ class SwarmActor extends Actor:
 				_bank = 1.0
 			_:
 				_bank = 1.0 if seeded.randf() < 0.5 else -1.0
+		var member := Data.read("bodies", MEMBER, SCHEMA)
 		var count := maxi(1, int(cfg.get("count", 7)))
 		var count_red := maxi(1, int(cfg.get("count_red", count)))
 		_stag = 0.7 / float(count)
 		for i in count:
-			_blue.append(PrismBody.new(seeded.randi()))
+			_blue.append(EdgedSolid.new(member, seeded.randi()))
 			if i == 0:
 				_entry.append(Vector2(0.15, 0.0))     # replaced by the carried lead's slot
 			else:
@@ -754,30 +859,51 @@ class SwarmActor extends Actor:
 				_entry.append(Vector2(side * seeded.randf_range(0.7, 1.1),
 					seeded.randf_range(-0.5, 0.5)))
 		for i in count_red:
-			_red.append(PrismBody.new(seeded.randi()))
+			_red.append(EdgedSolid.new(member, seeded.randi()))
 		gather = 1.0                      # formed unless a gather span plays it in
 
-	## Continue a carried prism as the formation's lead: its live body becomes member
+	## Continue a carried solid as the formation's lead: its live body becomes member
 	## 0 and its last screen slot the fly-in origin (called from stage.begin_morph).
 	func adopt_lead(old: Actor, entry_frac: Vector2) -> void:
-		if old.body is PrismBody and not _blue.is_empty():
+		if old.body is EdgedSolid and not _blue.is_empty():
 			_blue[0] = old.body
 			_entry[0] = entry_frac
 
-## Continue a carried prism as the red strand's lead: its live body becomes red member 0, dormant until
+## Continue a carried solid as the red strand's lead: its live body becomes red member 0, dormant until
 ## the helix opens (the red that drove off down the opposite highway comes back as the counter-strand).
 	func adopt_lead_red(old: Actor) -> void:
-		if old.body is PrismBody and not _red.is_empty():
+		if old.body is EdgedSolid and not _red.is_empty():
 			_red[0] = old.body
+
+	## Handed a solid's `body`, that one leads the blue strand, in its color; its `spot` is where the lead flies in from.
+	func take(what: String, v: Variant, lens: Lens3D) -> void:
+		match what:
+			"body":
+				if v is Actor:
+					adopt_lead(v as Actor, _entry[0])
+					hue = (v as Actor).hue
+			"spot":
+				_entry[0] = v
+			_:
+				super.take(what, v, lens)
+
+	func set_param(name: String, v: float) -> void:
+		if name == "hue_red":
+			_hue_red = v
+		else:
+			super.set_param(name, v)
+
+	func get_param(name: String) -> float:
+		return _hue_red if name == "hue_red" else super.get_param(name)
 
 	func update(f: AudioFeatures, dt: float, _acts: StageActs) -> void:
 		_t += dt
 		var drive := clampf((f.energy * 0.8 + f.beat * 0.6) * drive_gain, 0.0, 1.0)
-		for b: Variant in _blue:
-			(b as PrismBody).update(dt * time_scale, drive)
+		for b in _blue:
+			b.update(dt * time_scale, drive)
 		if split_k > 0.01:                                # reds live once the helix opens
-			for r: Variant in _red:
-				(r as PrismBody).update(dt * time_scale, drive)
+			for r in _red:
+				r.update(dt * time_scale, drive)
 
 	# A point on one strand of the double helix at track distance d. strand_dir sets
 	# the angular offset AND the twist direction, so the strands counter-wind and weave.
@@ -808,7 +934,7 @@ class SwarmActor extends Actor:
 			if on < 1.0:                                  # easing in from its entry point
 				center = (_entry[i] as Vector2 * u).lerp(center, smoothstep(0.0, 1.0, on))
 				alpha *= on
-			var b: PrismBody = _blue[i]
+			var b := _blue[i]
 			var c := center
 			var px := _size * lens._focal / pj.z * u
 			var h := fposmod(hue, 1.0)
@@ -824,7 +950,7 @@ class SwarmActor extends Actor:
 				var pj := lens.project(world)
 				if pj.z <= lens.near:
 					continue
-				var b: PrismBody = _red[i]
+				var b := _red[i]
 				var c := Vector2(pj.x, pj.y) * u
 				var px := _size * lens._focal / pj.z * u
 				var h := fposmod(_hue_red, 1.0)
@@ -852,6 +978,8 @@ class FocusSampler extends RefCounted:
 	var stray_of := -1                # which target strays this fixation (-1 = none)
 	var stray_off := Vector2.ZERO
 	var _dwell := 0.0
+	var home := 0.4                   # how often it is dead ahead ...
+	var reach := 0.5                  # ...and how far off else ([method DiscBall.glance]; a body's own, [method like])
 	var _rng: RandomNumberGenerator
 
 	func _init(cfg: Dictionary, rng: RandomNumberGenerator) -> void:
@@ -860,6 +988,16 @@ class FocusSampler extends RefCounted:
 			tiers = cfg["tiers"]
 		lateral = cfg.get("lateral", lateral)
 		stray = float(cfg.get("stray", 0.0))
+
+	## Look about as [param ball] does by itself.
+	func like(ball: DiscBall) -> void:
+		home = ball.row["turn"]["home"]
+		reach = ball.row["turn"]["reach"]
+
+	## Keep to the point [param at] for [param secs] before the first fixation drawn.
+	func rest_on(at: Vector3, secs: float) -> void:
+		focus = at
+		_dwell = secs
 
 	## Advance the dwell; on expiry pick a new tier / focus / (maybe) stray. Returns
 	## true when a refixation happened.
@@ -877,7 +1015,7 @@ class FocusSampler extends RefCounted:
 				break
 		var d := _range(tier.get("dist", {"roll": [5.0, 11.0]}))
 		_dwell = _range(tier.get("dwell", {"roll": [2.0, 3.6]}))
-		var sacc := EyeBody.saccade_target(_rng)
+		var sacc := DiscBall.glance(_rng, home, reach)
 		var lat := _range(lateral)
 		focus = Vector3(sacc.x * lat, sacc.y * lat * 0.7, d)
 		stray_of = -1
@@ -946,7 +1084,7 @@ class PuppetActor extends Actor:
 		pb.tremble = maxf(tremble, shake)
 		pb.step(dt * time_scale, pos)
 		pb.adopt(stage)
-		var lens: Lens3D = stage.lens
+		var lens := acts.lens
 		lens.prepare()
 		var pj := lens.project(pos)
 		depth = pj.z
@@ -1054,14 +1192,13 @@ class BackdropActor extends Actor:
 		if tex == null or fade <= 0.003:
 			return []
 		return [{"d": lens.depth(pos) + 100.0, "call": func() -> void:
-			var r := rect(stage, tex)
+			var r := rect(stage, lens, tex)
 			if r.size.x > 0.0:
 				stage.draw_texture_rect(tex, r, false, Color(1, 1, 1, fade))}]
 
-	## Where its picture [param tex] is drawn on [param stage] now (the stage's units times its unit, as an actor's place
-	## projects); an empty rect behind the lens.
-	func rect(stage: Scene3D, tex: Texture2D) -> Rect2:
-		var lens: Lens3D = stage.lens
+	## Where its picture [param tex] is drawn on [param stage] now, seen through [param lens] (the stage's units times its
+	## unit, as an actor's place projects); an empty rect behind the lens.
+	func rect(stage: GhostScene, lens: Lens3D, tex: Texture2D) -> Rect2:
 		var u: float = stage.unit()
 		var pj := lens.project(pos)
 		if pj.z <= lens.near or u <= 0.0:
@@ -1085,7 +1222,7 @@ class BackdropActor extends Actor:
 			var tex := PuppetRig.backdrop(b.picture)
 			if line.is_empty() or tex == null:
 				continue
-			var r := b.rect(acts.scene, tex)
+			var r := b.rect(acts.scene, acts.lens, tex)
 			if r.size.x <= 0.0:
 				continue
 			return r.position.y + PuppetRig.ground_at(line, (sx - r.position.x) / r.size.x) * r.size.y

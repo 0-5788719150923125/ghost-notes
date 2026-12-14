@@ -18,7 +18,7 @@ the hands keep working, as long as it lasts - write <!-- /VERB --> where the han
 --> where both hands are doing it), or start another act on that hand, which takes the hand over. An act left
 open goes on to the end. This is how the footage is made: the hands work for long stretches, minutes at a
 time, and the voice goes on over them; it is never a sound in a pause.
-{{! No blank line here: with nothing planned these words are every studio episode's fingerprint (TableEpisode.marks_rules), and a
+{{! No blank line here: with nothing planned these words are every studio episode's fingerprint (Format.rules_print), and a
 line more or less marks each one's words stale. Wrapping a paragraph another way changes nothing. }}
 TWO HANDS. Each act is one hand's (or both, for the acts that need both): a hand on the left of the microphone
 is heard in the left ear, one on the right in the right. The two hands may work at once - one rubbing the left

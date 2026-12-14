@@ -160,7 +160,7 @@ static func measure(made: Dictionary, seconds: float) -> Dictionary:
 	var box := {"m": {}}
 	var task := WorkerThreadPool.add_task(func() -> void:
 		var sc := Soundscape.new(made["sound"], made.get("wind", {}), int(made.get("seed", 0)), RATE, 0.0, made.get("ride", {}))
-		sc.set_level(Surroundings.BED_LEVEL)
+		sc.set_level(SoundBed.LEVEL)
 		var x := sc.render(int((seconds + FADED) * RATE))
 		box["m"] = SoundMeasure.measure(x, RATE, FADED), false, "environment sound heard")
 	var tree := Engine.get_main_loop() as SceneTree

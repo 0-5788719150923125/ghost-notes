@@ -13,7 +13,7 @@ class_name PenGesturesPart
 ## stays in hand, which pen is in hand and every pen placed), each the page's own where no gesture is under way; it asks the
 ## format where the camera aims (`camera_aim`), and sees its eye as the world's camera.
 ##
-## Test: tests/legacy/bespoke/letter_check.gd.
+## Test: tests/world/letter_check.gd.
 
 const FIELDS := {
 	"spots": {"label": "Tapped", "type": "map", "of": {"type": "map", "fields": {

@@ -1,0 +1,10 @@
+{"label": "Slips off a heap", "blurb": "Square slips of paper cut from a low heap, three turned up at once in a row; nothing holds them and nothing goes beside them.",
+	"holds": "page", "moves": "res://tests/fixtures/moves/slips.json",
+	"secs": {"drawn": 1.6, "dealt": 1.4, "swept": 1.2, "flown": 2.0, "shown": 1.2, "laid": 1.0},
+	"beside": {"drawn": [1.6, 1.8], "flown": [2.0, 2.2], "shown": [1.2, 1.4]},
+	"size": [0.05, 0.05], "thick": 0.0003,
+	"draw": {"salt": "slips", "upside": 0.0},
+	"pile": {"secs": 0.5, "high": 0.0, "thick": 0.0003, "many": 24},
+	"mixes": {"salt": "slips mixed", "kinds": {"cut": {"weight": 1.0, "n": [2, 3], "secs": [0.8, 1.1], "gap": [0.1, 0.2]}},
+		"rest": {"log": [0.0, 0.2], "within": [0.5, 3.0], "lingers": 0.0}},
+	"moments": {"mixed": {"named": "mixed", "secs": 0.4}, "down": {"named": "turned_up", "secs": 0.2}}}

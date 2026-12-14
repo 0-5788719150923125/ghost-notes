@@ -188,6 +188,22 @@ static func make(raw: Variant) -> Dictionary:
 	return out
 
 
+## Model [param m] in words, for whoever works on it after it is designed: what it is, how big, and its sections in the order they go on. "" for none.
+static func said(m: Dictionary) -> String:
+	if m.is_empty():
+		return ""
+	var lines := PackedStringArray()
+	lines.append("THE MODEL: %s. %d parts on a plate of %d x %d studs (%.0f by %.0f cm), standing %.0f cm tall. Its sections, in the order they go on:" % [String(m.get("name", "")), (m["parts"] as Array).size(),
+		int((m["size"] as Array)[0]), int((m["size"] as Array)[1]), float((m["size"] as Array)[0]) * Assembly.STUD * 100.0,
+			float((m["size"] as Array)[1]) * Assembly.STUD * 100.0, float(m["top"]) * Assembly.PLATE * 100.0])
+	for sd: Dictionary in m["sections"]:
+		if int(sd["parts"]) > 0:
+			lines.append("- \"%s\", %d parts%s"
+				% [String(sd["name"]), int(sd["parts"]), (": " + String(sd["about"])) if not String(sd["about"]).is_empty()
+				else ""])
+	return "\n".join(lines)
+
+
 ## What was made, as anyone would say it: its size, its parts by section, and what floats.
 static func report(m: Dictionary) -> String:
 	var parts: Array = m["parts"]
@@ -1077,3 +1093,56 @@ static func _pillars(g: Grid, floating: Array, extra: Dictionary, reach: int) ->
 				any = true
 			l -= 1
 	return any
+
+
+# --- as a toolset and a pipeline ask for it ---------------------------------------------------------------------------------
+
+## The model [param raw] comes to ([method make]), as a file can hold it.
+static func designed(raw: Variant) -> Dictionary:
+	var out := make(raw)
+	out["notes"] = Array(out["notes"] as PackedStringArray)
+	return out
+
+
+## What model [param m] comes to, then its plan from above.
+static func planned(m: Dictionary) -> String:
+	return report(m) + "\n\n" + plan_text(m)
+
+
+## How many parts of [param m] stand once its section [param section] does: -1, all of them, where none is named; -2 where there is none
+## of that name.
+static func upto(m: Dictionary, section: String) -> int:
+	var want := section.strip_edges().to_lower()
+	if want.is_empty():
+		return -1
+	var found := -1
+	for i in (m["sections"] as Array).size():
+		if String(((m["sections"] as Array)[i] as Dictionary)["name"]) == want:
+			found = i
+	return (m["parts"] as Array).filter(func(q: Dictionary) -> bool: return int(q["section"]) <= found).size() if found >= 0 else -2
+
+
+static func most() -> int:
+	return PARTS_MOST
+
+
+## The model as it was handed in (already made: `{raw, made}`) or written in one [param reply] and made here, kept with its parts so
+## nothing need work them out again - or `{"error": why}`.
+static func kept(reply: String) -> Dictionary:
+	var d: Variant = TextGen.extract_json(reply)
+	if not (d is Dictionary):
+		return {"error": Rules.say("table/modeler.refused.not_json")}
+	var raw: Variant = (d as Dictionary).get("raw", d)
+	var m: Dictionary = (d as Dictionary)["made"] if (d as Dictionary).get("made") is Dictionary else designed(raw)
+	if (m.get("parts", []) as Array).is_empty():
+		return {"error": Rules.say("table/modeler.refused.no_parts", {"notes": "; ".join(PackedStringArray(m.get("notes", [])))})}
+	return {"raw": raw, "made": m}
+
+
+## How many parts one aims for (`lo`, `hi`), and how tall the lens of the episode drawn from [param seed] sees one in the middle of its
+## picture, in centimeters and in levels: what is cut off by the frame is no model.
+static func bounds(seed: int) -> Dictionary:
+	var lay := NamedPlaces.of("table").seated(seed)
+	var seen := TopView.headroom_at(lay["camera"], float(lay["fov"]), WorkAssembly.middle_of({}, lay["camera"]))
+	var tall := minf(seen, float(TALL_MOST) * Assembly.PLATE)
+	return {"lo": PARTS_AIM.x, "hi": PARTS_AIM.y, "tall_cm": roundi(tall * 100.0), "tall_levels": int(tall / Assembly.PLATE)}

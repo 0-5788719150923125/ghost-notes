@@ -16,7 +16,7 @@ class_name SetFlames
 ## Pure of the show: a host hands it what burns and the node it builds under, and ticks it with the show's time.
 ##
 ## Test: tests/world/set_flames_check.gd (every format's set), tests/world/flames_fit_unit.gd (the fit),
-## tests/legacy/bespoke/desk_light_check.gd (a desk's).
+## tests/world/desk_light_check.gd (a desk's).
 
 ## The most lights a thing's flames throw: each flame its own up to this many, more flames sharing them in turn.
 const LIGHTS_MOST := 3

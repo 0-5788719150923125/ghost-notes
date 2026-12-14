@@ -23,7 +23,7 @@ class_name FormatCard
 ##
 ## A table show's note (its Table brings this card) is offered Table's formats - its table, a desk - and only those
 ## ([method Format.offered]): the one picked is the block's, never the remembered format, and is what the next episode is
-## made for; each episode is shown in the one it was made for ([method TableEpisode.format]).
+## made for; each episode is shown in the one it was made for (its `format`).
 ##
 ## A row a format cannot use is hidden, by each format's `uses` rather than by branching here; the rows
 ## move the moment the format does ([signal Director.format_changed]). The block is kept in the note so
@@ -430,7 +430,7 @@ func _pick(i: int) -> void:
 ## format. Only what the format can be shown in is offered (its row's `frames`, [method Format.frames]);
 ## a frame it cannot is grayed, saying so, and the show plays in landscape. A table show's frame is the
 ## note's, not an episode's: an episode is shown in whichever, and its pictures painted for it go stale
-## in another ([method TableEpisode.page_key]).
+## in another ([method Pipeline.key_of]).
 func _frame_option() -> OptionButton:
 	var row := Controls.row(8)
 	add_child(row)

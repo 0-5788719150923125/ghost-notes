@@ -12,7 +12,7 @@ var take: Callable = Callable()
 ## () -> PackedStringArray: what the taker's checks say of what stands now (shown under the text; empty for nothing).
 var notes: Callable = Callable()
 ## () -> PackedStringArray: the versions kept of it, oldest first, each in a few words ("made by the reader, 11-10 04:15");
-## invalid or empty, none is offered. What a refresh or an edit replaced is one of them (TableEpisode.versions).
+## invalid or empty, none is offered. What a refresh or an edit replaced is one of them (Episode.versions).
 var versions: Callable = Callable()
 ## (i: int) -> String: version [param i] put back, what stands a version back - "" done; then [method reread] shows it.
 var restore: Callable = Callable()

@@ -58,7 +58,7 @@ Hand it in when it is something you would be pleased to see finished on a table.
 Reply with the model alone, as one JSON object in the form above. You cannot look at it, so keep to shapes you
 can see clearly in your mind: nothing floats unless it stands on something you wrote.
 
-{{! THE MODELER'S TOOLS (ModelTools), each by its row: its name, what the modeler reads of it, and its arguments' words. }}
+{{! THE MODELER'S TOOLS (data/toolsets/model.json), each by its row: its name, what the modeler reads of it, and its arguments' words. }}
 # tools.shape.label
 
 Shape
@@ -110,7 +110,7 @@ the design is done, and so is your work.
 Tools for designing what this episode builds: write its shapes, be told what parts they come to, look at it
 from every side, and hand it in.
 
-{{! What the tools answer, each by the name ModelTools asks for it. }}
+{{! What the tools answer, each by the name its file asks for it. }}
 # replies.closed
 
 The model has been handed in and its tools are closed.
@@ -169,3 +169,11 @@ The model could not be handed in: {{error}}
 # replies.handed_in
 
 Handed in: {{name}}, {{parts}} parts. The design is done - your work is done; end with one short line.
+
+# refused.not_json
+
+the model was not JSON
+
+# refused.no_parts
+
+the model came to no parts: {{notes}}

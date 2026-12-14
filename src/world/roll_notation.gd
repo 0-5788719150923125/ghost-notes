@@ -308,3 +308,9 @@ static func words_of(r: Dictionary) -> String:
 	if not (r["labels"] as PackedStringArray).is_empty() and int(r["total"]) == 0:
 		return line
 	return "%s = %d" % [line, int(r["total"])]
+
+
+## The roll [param text] writes, thrown from [param seed], [param salt] and which throw it is ([param nth]), in words; or `{"error": why}`.
+static func rolled(text: String, seed: int, salt: String, nth: int) -> Variant:
+	var got := roll(text, hash([seed, salt, nth]))
+	return String(got["words"]) if bool(got["ok"]) else {"error": String(got["error"])}

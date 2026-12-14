@@ -7,28 +7,38 @@ The registry of reusable visual components: appearance composed by key.
 
 The visual sibling of `Primitives` (the force registry). A layer is a small self-contained class that seeds itself, advances on the audio, and draws itself onto the scene's canvas (a drift of snow, a bank of fog, a swarm of fireflies, a field of stars); the same snow that is a scene on its own also falls over a city, because it is a component.
 
-A scene composes layers through `GhostScene` helpers (add_layer / update_layers / draw_layers); see snowfall.gd, fog_bank.gd. Layers draw in ghost's centered unit-fraction space (multiply by the scene's unit() at draw time) and are handed the visible half-extents each frame, so they fill any aspect ratio without showing an edge. Two methods to override: update(f, dt, half) - advance state; `half` is the visible half-size in unit fractions (Vector2), so a layer knows where the frame ends. draw(ci, u)         - draw onto CanvasItem `ci` at unit `u` (pixels per unit).
+A scene composes layers through `GhostScene` helpers (add_layer / update_layers / draw_layers), a scene written as data through its declaration (`ScenePlay`). Layers draw in ghost's centered unit-fraction space (multiply by the scene's unit() at draw time) and are handed the visible half-extents each frame, so they fill any aspect ratio without showing an edge. Two methods to override: update(f, dt, half) - advance state; `half` is the visible half-size in unit fractions (Vector2), so a layer knows where the frame ends. draw(ci, u)         - draw onto CanvasItem `ci` at unit `u` (pixels per unit).
+
+A layer may be what a declared scene is about, so it may say what the scene says to the Director - the shapes it morphs between and what it hands on, that it plays one sequence and has finished it - and ask the scene that plays it for its hold, the music's harmony, its elements' own motion and its camera: the members of `Layer.Base`, each neutral here.
+
+A KIND IS A CLASS HERE OR A SCRIPT OF ITS OWN (`extends Layer.Base`, with its `FIELDS`), one row of `REGISTRY` either way; a folder above this one gives a kind by its path.
 
 Source: [src/scene/layer.gd](../src/scene/layer.gd)
 
-`Layer.REGISTRY` in [src/scene/layer.gd](../src/scene/layer.gd), 23 rows.
+`Layer.REGISTRY` in [src/scene/layer.gd](../src/scene/layer.gd), 41 rows.
 
 Every one also takes:
 
 | Setting | Default | What it does |
 | --- | --- | --- |
-| `z` Depth band | `front` | Which depth band: back draws behind the scene's own shapes, front over them. A scene drawing every layer in one pass ignores it. |
+| `z` Depth band | `front` | Which depth band: back draws behind a coded scene's own shapes, front over them. A scene written as data draws its layers in the order it makes them, those told under before the rest. |
 
 ## `bed` - Bed
 
-Bed - a full-frame color wash: a soft vertical gradient plus a few slow color pools that breathe with the spectrum; the ground that fog, snow or stars sit on.
+Bed - a full-frame color wash: a soft vertical gradient plus a few slow color pools that breathe with the spectrum; the ground that fog, snow or stars sit on. `flat`, it is one even color instead, bright where it is told to be, tinted by the music's key (`live`: `tonal`, and `lift` for a brightness that moves). With a `horizon` it is open air over a line: its own color there, going over to the `zenith`'s above it and the `land`'s below, tinted alike and a little brighter when it is loud.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
 | `hue` Hue | unset | The wash's base color, 0 to 1 around the wheel; it creeps slowly round the wheel as the show plays. Unset, drawn between 0 and 1. |
 | `pools` Pools | `3` | How many soft color pools drift over the wash, near its hue, brightening as the music gets louder. |
 | `sat` Saturation | `0.5` | Color saturation of the wash, 0 to 1; the pools take 0.1 more. |
-| `val` Brightness | `0.32` | Brightness of the wash's middle band; the top is half that, the bottom about a third, and loudness scales it 0.7x to 1.2x. |
+| `val` Brightness | `0.32` | Brightness of the wash's middle band; the top is half that, the bottom about a third, and loudness scales it 0.7x to 1.2x. Flat, the whole frame's. |
+| `flat` Flat | off | One even color over the whole frame, as paper or daylight is: no gradient, no pools, its hue still and its brightness as told. |
+| `tint` Tint | `0.0` | How far a flat ground's hue, or the air's, is taken toward the music's key, as far again as the moment is tonal. |
+| `horizon` Horizon | `0.0` | How far down the frame a horizon is, the wash's color as told there; 0 for none. With one there are no pools. |
+| `strips` Strips | `18` | How many strips the air over a horizon is painted in, each going over to the next. |
+| `zenith` Zenith | `[0.6, 0.3, 0.6]` | The color over a horizon at the top of the frame, [hue, saturation, brightness] from 0 to 1. |
+| `land` Land | `[0.2, 0.5]` | How strong and how bright the color under a horizon is at the bottom of the frame, [saturation, brightness] from 0 to 1. |
 
 ## `surface` - Surface
 
@@ -71,16 +81,23 @@ Snow - a drift of falling flakes: soft out-of-focus dots for the many small ones
 | --- | --- | --- |
 | `count` Flakes | `140` | How many flakes there are at most; the music decides how many of them show (see Density floor). |
 | `size` Flake size | `0.006` | How large the biggest flakes grow, as a fraction of the frame's shorter side; sizes skew small and near flakes are larger. |
+| `least` Smallest flake | `0.0014` | How large the smallest flakes are, as a fraction of the frame's shorter side: raised, no flake is a speck. |
 | `habits` Crystal shapes | `{'stellar': 0.6, 'sectored': 0.2, 'plate': 0.2}` | Relative weights of the crystal shapes made: plate, sectored, stellar, fern, needle, column, capped, bullet. A shape left out never appears. |
 | `bank` Crystal variety | `20` | How many different crystal shapes are made and shared among the flakes. |
 | `complexity` Branching | `0.5` | The chance, 0 to 1, that a six-armed crystal's side branches carry branches of their own (ferns always do). |
 | `rime` Rime | `0.0` | The most frost a crystal can carry, 0 to 1: each gets a random amount up to it, drawn as lumpy stubs on its arms. |
 | `crystal_frac` Crystal share | `0.06` | The share of flakes drawn as tumbling crystals instead of soft dots, where they are large enough on screen to read. |
-| `density_floor` Density floor | `0.35` | The share of flakes that show in silence, 0 to 1; the music adds more on top. |
+| `line` Line width | `0.22` | How thick a crystal's arms are drawn, as a fraction of its flake's size (never under a hairline). |
+| `density_floor` Density floor | `0.35` | The share of flakes that show in silence, 0 to 1 (every one, whole); the music adds more on top. |
 | `density_gain` Density gain | `0.85` | How much loudness, bass and onsets raise the share of flakes that show above the floor. |
 | `fall` Fall speed | `0.1` | How fast the nearest flakes fall, in frame heights per second; far ones are slower and loud passages up to 1.5x faster. |
 | `hue` Hue | `0.58` | Tint of the flakes and of the whiteout that builds on big moments, 0 to 1 around the wheel. |
 | `sat` Saturation | `0.06` | Color saturation of the flakes; near 0 they are white. |
+| `hue_spread` Hue spread | `0.0` | How far each flake's own hue may stray from the hue, either way; at 0 they share it. |
+| `glow` Glow | `0.0` | How bright the soft halo around each crystal is; loudness brightens it, and at 0 there is none. |
+| `tumble` Tumble | off | Whether a crystal turns on all three axes, each at a pace of its own that its own part of the spectrum quickens; off, it turns on one. |
+| `breeze` Breeze | `0.0` | How fast a curling wind carries the flakes about, the near ones faster; at 0 they only fall and sway. |
+| `whiteout` Whiteout | on | Whether soft white masses gather over the frame on big moments. |
 
 ## `rain` - Rain
 
@@ -165,15 +182,26 @@ Bubbles - underwater bubbles released in bursts (gurgles) from bed emitters, ris
 
 ## `embers` - Embers
 
-Embers - warm sparks rising on the wind, twinkling and flaring async. A beat lights only the subset above its own threshold.
+Embers - sparks on the wind, twinkling and flaring async: a beat lights only the subset above its own threshold. They rise on a current strewn over the frame, or are set in a form and moved about their places by forces (`Primitives`).
 
 | Setting | Default | What it does |
 | --- | --- | --- |
 | `count` Sparks | `110` | How many sparks drift in the frame. |
+| `size` Spark size | `[0.004, 0.011]` | The smallest and the largest spark, as shares of the frame's shorter side. |
 | `hue` Hue | `0.06` | Base color of the sparks, 0 to 1 around the wheel (0.06 is orange); each shifts between -0.03 and +0.06. |
+| `mood` Mood | unset | The scene's mood (a Scheme), which gives each spark its hue in place of the one told. |
+| `sat` Saturation | `0.6` | Color saturation of the sparks. |
 | `speed` Flow speed | `0.05` | How fast the curl-noise current carries the sparks. |
 | `jitter` Wander | `0.12` | Strength of the random wander added to each spark. |
 | `lift` Lift | `-0.05` | Steady vertical drift in the frame's shorter side per second; negative rises, and a spark leaving the top returns at the bottom. |
+| `form` Form | `` | The shape the sparks are set in: cloud, plume (dense at its foot, fanning as it rises) or ring; empty, they are strewn over the frame. |
+| `spread` Spread | `0.3` | How far from the middle the form reaches. |
+| `ring_width` Ring width | `0.08` | How thick a ring is, as a share of its radius. |
+| `plume_width` Plume width | `0.1` | How wide a plume is at its foot. |
+| `forces` Forces | `{}` | What moves each spark about the place it was set, by name, each with its settings: wind, spring, drag and the other forces of Primitives. Empty, the current carries them off. |
+| `fling` Fling | `0.0` | How hard a beat throws the sparks whose part of the spectrum is loud enough, where forces move them. |
+| `heard` Heard apart | off | Whether each spark hears a part of the spectrum of its own and is as solid as that is loud. |
+| `swell` Swell | `0.0` | How much of its size a spark gains and loses as it twinkles. |
 
 ## `cosmos` - Cosmos
 
@@ -286,41 +314,1151 @@ Flare - a lens flare drawn in front: a bright off-frame source with a starburst 
 | `hue` Hue | `0.58` | Color of the flare's source, 0 to 1 around the wheel; its ghost discs stray from -0.18 to +0.22 of it. |
 | `fisheye` Fisheye | `0.22` | How strongly a barrel distortion bows the source and its chain of discs outward; 0 leaves them straight. |
 
-## `elements` - Elements
+## `elements` - elements
 
-Elements - seeded things the spectrum is mapped onto: elements laid out by a layout and each drawn as a shape, every moving part read from a value (`ShowValue`), so a scene written as data (`data/scenes/`) says what moves them.
+elements - many like things laid out and drawn, each hearing the music at its own place: the layer kind `elements`
+(`Layer.REGISTRY` names it by path). A `layout` says where they stand, a `shape` what each is drawn as, and any
+layout takes any shape but where a row says otherwise:
 
-A declared scene tells it everything; it takes no stream of its own from the scene's rng, and draws from it only what its making asks (an activation's gates, `gate`), where its step stands. Told more after its making (`tell`, a `tell` step), it takes its settings when it first plays.
+center    one inside another about the middle, each `shrink` smaller and `twist` further round
+grid      columns and rows over the frame (`over`) or a box (`across`, `down`)
+row       side by side along a line: over the frame at its `foot`, or from one end of `across` and `down` to the other
+ring      round the middle, `radii` from it, each facing outward
+scatter   anywhere in the box
+iso       a square field seen isometrically, of cubes or of blocks on ground of its own
 
-Layouts (`layout`) and the shapes they carry (`shape`): center   each of `items` about the middle; a `harmonograph` item is a pen on two pendulums: `f`, `ph`, `w` (four each: x's two terms, then y's), `span`, `damp`, `amp`, `width`, `hue`, `alpha`, and `lead` (y's first phase as x's plus it, worked out after the phases are held, as `ph` is, in single precision) iso      a `grid` x `grid` isometric field painted back to front, a `cube` each, as tall as its level and lit by it
+harmonograph (center: one pen to each of `items`: `f`, `ph` and `w`, four each, x's two terms then y's, `span`, `damp`,
+`amp`, `width`, `hue`, `alpha`, and `lead`, y's first phase as x's plus it), contour (one closed curve by the superformula),
+polygon, bar, glow, puff, ball, cube and block (iso: iso_field.gd)
 
-A setting whose row `moves` is a value that moves (`ShowValue`: a signal, a mix, or a constant). `level` is each element's own: its source may be `{"signal": "band", "at": "place"}`, the band at the element's place along the spectrum, and beside the value's mapping `gate` [lo, span] scales it by lo + span x the element's activation (before `plus`), and `follow` takes that fraction of the way to it each frame, the level held in single precision.
+THE LEVEL is what moves an element, 0 where it hears nothing: `level`, a value that moves (`ShowValue`), each element's own
+where its source is `{"signal": "band", "at": "place"}`, the band at the element's place along the spectrum (`spread`).
+Beside the value's mapping it may say `gate` [lo, span], which scales it by lo + span x how far the element is open (its
+gate, or what has grown there) before `plus`, and `follow`, that fraction of the way to it each frame. `adds`, waves and the
+harmony add to it, and it is then held to the value's `max`, 1 where it names none.
 
-Test: tests/legacy/scenes/scene_smoke.gd plays the scenes declared on it.
+COLOR IS ADDED UP: an element's hue and brightness are each a base and what `hue_by` and `light_by` weigh, a list of [what,
+how much] (`WEIGHED`). `hotspots` are soft lights that sweep the field (`Lighting`).
+
+A setting whose row `moves` is a value that moves. What is drawn per element (gates, hotspots, sizes, places, windows, the
+ground and what grows on it) is drawn from the scene's own dice as the layer is made, in that order, and only what is told by
+then: a declaration tells it the rest after (`tell`), once the draws it makes between are made.
+
+A declaration may set `lift` and `shift` as the show plays (`live`): brightness and hue added to every element.
+
+An iso field is built into one batch off the app's thread (`FrameForge`).
+
+Test: tests/scene/elements_unit.gd; the scenes declared on it, tests/legacy/scenes/scene_smoke.gd.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
-| `layout` Layout | `center` | How the elements are laid out: center (each item about the middle) or iso (a square isometric field). |
-| `shape` Shape | `harmonograph` | What each element is drawn as: a harmonograph curve, or an iso cube. |
+| `layout` Layout | `center` | How the elements are laid out: center (one inside another about the middle), iso (a square isometric field), grid (columns and rows), ring (round the middle, facing out), row (side by side) or scatter (anywhere in a box). |
+| `shape` Shape | `harmonograph` | What each element is drawn as: a harmonograph curve, a cube or a block (in an iso field), a contour (a star, a flower, a cog), a polygon, a bar, a glow, a puff or a ball. |
 | `items` Items | `[]` | The elements' own seeded rows, one each, as the shape reads them (a harmonograph's frequencies and phases). |
+| `count` Count | `0` | How many elements stand in a ring, a row, a scatter or about the middle; 0 is one to each band of the spectrum, and one alone about the middle. |
+| `mirror` Runs | `1` | How many times a ring or a row goes through its elements, every other time backward. |
 | `grid` Grid | `8` | How many elements along each side of an iso field. |
+| `cols` Columns | `8` | How many columns a grid has. |
+| `rows` Rows | `5` | How many rows a grid has. |
+| `across` Across | `[-0.5, 0.5]` | The box a grid or a scatter fills and the line a row stands on, left to right, in units of the frame's shorter side from its middle. |
+| `down` Down | `[-0.5, 0.5]` | The same, top to bottom; a row runs from the first to the second. |
+| `radii` Radii | `[0.3, 0.3]` | How far a ring stands from the middle, across and down, in units of the frame's shorter side. |
+| `start` Start | `0.0` | Where a ring's first element stands, as a share of a whole turn. |
+| `stray` Stray | `[0.0, 0.0]` | How far each element of a ring or a row is set from its place, across and down. |
+| `foot` Foot | `1.0` | Where a row laid over the frame stands, in halves of its height: 0 the middle, 1 the bottom edge, past it out of sight. |
+| `shrink` Shrink | `0.0` | How much smaller each element about the middle is than the one round it. |
+| `twist` Twist | `0.0` | How much further round each is turned than the one round it, in radians. |
+| `turn` Turn | `0.0` | How far the whole layout is turned about the middle, in radians: a value that moves (a sum is a spin). |
+| `sway` Sway | `0.0` | How far each element drifts about its own place, in units of the frame's shorter side. |
+| `loose` Looseness | `0.0` | How far each element strays by itself where the scene's behavior frees its elements, a share of its radius in a ring and of its place elsewhere. |
+| `size` Size | `[1.0, 1.0]` | How large each element is, lowest and highest, one drawn for each: in units of the frame's shorter side, or for a bar and anything in a grid or a row over the frame a share of the room its place has. |
+| `grow` Growth by level | `[1.0, 0.0]` | How much of its size (a bar's length) an element has at level 0, and how much a full level adds. |
 | `gate` Stillness | `-1.0` | How many elements stay rooted while the rest rise and fall: each element's activation gate is drawn at its making. Below 0, none: no gates are drawn and every element moves as told. |
-| `gate_drive` Gate drive | `0.0` | What opens the gates each frame: a value that moves (the energy, a mix with the beat). |
+| `gate_drive` Gate drive | `0.0` | What opens the gates each frame, and what speeds what grows: a value that moves (the energy, a mix with the beat). |
 | `level` Level | `0.0` | Each element's level each frame: a value that moves, its source the band at the element's place, gated and followed as the header says. |
-| `spread` Spread | `linear` | How an iso field lays the spectrum over its elements: linear (low to high in order) or radial (out from the middle). |
-| `over` Overflow | `0.0` | How far an iso field spills past the frame's width; 0 keeps it a plot of tiles `tile` wide. |
+| `flare` Flare | `[0.0, 0.0]` | How fast every element's level comes up and how fast it goes down again, in shares of the way a second; 0 and 0, at once or as `level` says. |
+| `spread` Spread | `linear` | How the spectrum is laid over the elements: linear (low to high in order), radial (out from an iso field's middle), across (low on the left, high on the right), ground (by the height it stands at) or own (each a place drawn for it). |
+| `adds` Added level | `0.0` | What every element's level gains whatever its place hears: a value that moves. |
+| `waves` Waves | `2.0` | How many waves of level cross a grid at once, when `wave` lifts them. |
+| `wave` Wave | `0.0` | How much a wave's crest adds to the level: a value that moves. The waves travel with `phase`. |
+| `chroma` Harmony | `0.0` | How much the note an element's place stands for adds to its level, the twelve laid from low to high. |
+| `over` Overflow | `0.0` | How far an iso field, a grid or a row spills past the frame, 1 filling it; 0 keeps an iso field a plot of tiles `tile` wide, and a grid or a row in its box. |
 | `tile` Tile | `0.07` | Half a tile's width in an iso field that does not overflow, in units of the frame's shorter side. |
 | `pitch` Pitch | `0.5` | How steeply an iso field is looked down on: a tile's height over its width. |
-| `height` Height | `0.2` | How tall a cube at full level stands, in units of the frame's shorter side. |
+| `height` Height | `0.2` | How tall a cube or a block at full level stands and how long a bar reaches, in units of the frame's shorter side; in a row over the frame, of its height. |
 | `hue` Hue | `0.0` | The field's base hue, 0 to 1 around the wheel. |
-| `hue_across` Hue across | `0.0` | How far the hue walks across an iso field, back corner to front. |
-| `hue_rise` Hue rise | `0.0` | How far a cube's hue walks as its level rises. |
+| `hue_stray` Hue stray | `0.0` | How far each element's own hue strays from that, either way. |
+| `hue_across` Hue across | `0.0` | How far the hue walks across the layout: an iso field's back corner to its front, a grid's left to right, a ring's and a row's first to last. |
+| `hue_rise` Hue rise | `0.0` | How far an element's hue walks as its level rises. |
+| `hue_by` Hue by | `[]` | What else moves an element's hue and how far, each [what, how much]: across, down, ground, zone, grain, level, spot, glow, flow, band, growth, front. |
+| `hue_wave` Hue wave | `0.0` | How far the hue swings in one wave across the layout, corner to corner, traveling with `flow`. |
+| `hue_up` Hue of what stands | `[]` | The hue a block takes once it stands above its ground, and the least part of the wheel it keeps from the ground's: [hue, how far]. Empty, the ground's own. |
+| `flow` Color flow | `0.0` | How far the waves of hue and saturation have traveled: a value that moves (a sum). |
 | `sat` Saturation | `0.7` | The mood's saturation, which every color scales. |
+| `sat_wave` Saturation wave | `0.0` | How far the saturation swings across the layout, the other way from the hue's wave. |
+| `pale` Pale in light | `0.0` | How much saturation an element loses under a hotspot. |
 | `val` Brightness | `0.9` | The mood's brightness, which every color scales. |
+| `dark` Brightness at rest | `0.3058823529411765` | How bright an element is in silence, a share of the mood's. |
+| `light_by` Light by | `[['level', 0.7058823529411765]]` | What brightens an element and how much, each [what, how much], as `hue_by` names them. |
+| `top` Brightest | `4.0` | The brightest an element gets, a share of the mood's. |
+| `hotspots` Hotspots | `0` | How many soft lights drift over the field, lighting what they pass, with a glow that flares on the beat and a slow walk of the hue. |
+| `solid` Opacity | `[1.0, 0.0]` | How opaque an element is at level 0, and how much a full level adds. |
 | `tonal` Tonal pull | `0.0` | How far each element's hue is pulled toward the music's tonal hue, as far again as the moment is tonal. |
-| `phase` Phase | `0.0` | A harmonograph's turning phase, added to each axis's first term: a value that moves (a sum is a phase). |
+| `phase` Phase | `0.0` | What turns a harmonograph through itself, makes a contour breathe and carries the waves across a grid: a value that moves (a sum is a phase). |
 | `swell` Swell | `1.0` | How much larger than its own size each harmonograph is drawn: a value that moves. |
 | `reach_x` Reach across | `1.0` | How far a harmonograph reaches across, a share of its size: a value that moves. |
 | `reach_y` Reach up | `1.0` | How far a harmonograph reaches up and down, a share of its size: a value that moves. |
 | `bright` Line brightness | `1.0` | How bright a harmonograph's line is, a share of the mood's brightness: a value that moves. |
-| `samples` Samples | `480` | How many points trace each harmonograph. |
+| `samples` Samples | `480` | How many points trace each harmonograph or contour. |
+| `width` Line width | `2.0` | How thick a contour's line and a bar drawn as a line are, in pixels. |
+| `lobes` Lobes | `5` | How many points, petals or sides a contour has. |
+| `lobe_step` Lobes inward | `0` | How many more each contour has than the one round it. |
+| `pinch` Pinch | `[0.3, 0.6, 0.6]` | The superformula's three exponents: small ones pinch a contour into a star, three alike well above 1 flatten its sides into a cog or a polygon. |
+| `sharpen` Sharpen | `0.0` | How much a full level pinches a contour further. |
+| `breathe` Breathe | `0.0` | How far a contour's other two exponents swing against each other as `phase` goes round. |
+| `sides` Sides | `4` | How many sides a polygon has; 14 and more read as a disc. |
+| `rest` Standing turn | `0.0` | How a polygon stands, as a share of a whole turn: 0 a square on its point, an eighth on its edge. |
+| `stretch` Stretch | `1.0` | How much wider than tall a polygon is. |
+| `spin` Spin by level | `0.0` | How far a polygon turns as its level rises, in half turns. |
+| `form` Bar | `spoke` | How a bar is drawn: spoke (a line), wedge (narrowing to its tip), tick (a dashed line) or block (as wide as its size, with windows where told). |
+| `growth` Way | `out` | Which way a bar grows from its foot: out (up, or away from a ring's middle), in, or both. |
+| `panes` Windows | `[]` | The windows on a block's face, [[fewest columns, most], [fewest rows, most]], drawn for each; clusters of them listen to bands of their own and light together. Empty for none. |
+| `pane_hue` Window hue | `0.12` | What color lit windows are, 0 to 1 around the wheel. |
+| `pane_sat` Window saturation | `0.4` | How colored lit windows are. |
+| `pane_val` Window brightness | `1.0` | How bright lit windows are. |
+| `hills` Hills | `[]` | How many hills raise an iso field of blocks, fewest and most; empty for flat ground. |
+| `hill_width` Hill width | `[0.18, 0.3]` | How broad each hill is, narrowest and broadest, a share of the field. |
+| `relief` Relief | `0.15` | How tall a hill stands, in units of the frame's shorter side. |
+| `zones` Zones | `[]` | How finely an iso field is divided into broad zones, coarsest and finest, which `hue_by` may color apart; empty for none. |
+| `seeds` Seeds | `[]` | How many places growth spreads from over an iso field, fewest and most: a block opens as it reaches it. Empty, nothing grows and every block is open. |
+| `grown` Grown | off | Whether what grows has grown over the whole field as the scene opens. |
+| `fronts` Fronts | `[]` | How many places a front spreads from over an iso field, fewest and most: each beat sends one out from the next of them, for `hue_by` and `light_by` to show. Empty for none. |
+
+## `strands` - strands
+
+strands - paths that grow along a current: the layer of `Filament`s (`Layer.REGISTRY` names it by path).
+
+Each strand starts at a place of its own in a box of the frame, heads the way `aim` says (round about, toward a point, along
+one direction, or where lights draw it), and is revealed along a growth front the music surges. Then, by `life`:
+
+cycle    it holds full, and pulls back part way or fades out, and grows again: every strand at its own pace, so there are
+no bands. It may start a few and sprout more (`start`, `every`), and one that grows again may sprout off another.
+strike   dark until the music is heard. A beat or an onset strikes some, the nearest the point first and the rest after it;
+each floods in, blazes and dies from its tips inward. A `kept` one stays as a faint channel struck again in place.
+While the music plays, none waits longer than `gap`; in silence nothing strikes but a stray spark, after music.
+stand    it grows once and stays, swaying and leaning.
+
+`pulls` are soft lights that draw strands aimed by them, `pushes` dark pools of the opposite hue they recoil from, the nearest
+weighing most; both wander with the spectrum, and a strand turns about its root after them.
+
+A declaration may set `lift` as the show plays (`live`): brightness added to every strand.
+
+Test: tests/scene/strands_unit.gd
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `form` Form | `root` | How a strand grows, a form of Filament.FORMS: root (forks and droops), tendril (coils), lightning (kinks, forks and frays), thread (one long line down the current) or fur (one line that holds its lean). |
+| `life` Life | `cycle` | What a grown strand does: cycle (hold, pull back or fade, grow again), strike (flood in on the music, blaze and die) or stand (stay, swaying). |
+| `count` Strands | `12` | How many strands there are. |
+| `start` At the start | unset | How many are there as the scene opens, the rest sprouting one by one. Unset, all of them. |
+| `every` Sprouting | `0.8` | About how long between one strand sprouting and the next, until all are there. |
+| `steps` Segments | `[12, 20]` | How many segments a strand bends through, lowest and highest: few read as stiff, many as soft, and a form that forks forks more often. |
+| `length` Length | `[0.4, 0.6]` | How long a strand is, lowest and highest, in units of the frame's shorter side. |
+| `width` Width | `[3.0, 6.0]` | How thick a strand is at its root, lowest and highest, in pixels. |
+| `across` Across | `[-0.6, 0.6]` | Where strands start, left to right, in units of the frame's shorter side from its middle. |
+| `down` Down | `[-0.6, 0.6]` | Where strands start, top to bottom, in units of the frame's shorter side from its middle. |
+| `aim` Aim | `round` | Which way a strand heads: round (evenly round about), point (toward `at`), along (the one way `heading` says) or pull (where the lights draw it and the dark pools push it). |
+| `at` Point | `[0.0, 0.0]` | The point strands aimed at a point head for, and one from far off too. |
+| `heading` Heading | `0.0` | The way strands aimed along run: 0 to the right, 90 down. |
+| `stray` Stray | `20.0` | How far either side of its aim a strand may set off. |
+| `far` From far off | `0.0` | How many strands start well outside the frame and reach in. |
+| `far_out` How far off | `[1.4, 2.4]` | How far from the point a strand from far off starts, nearest and farthest. |
+| `far_reach` Far reach | `[1.8, 3.0]` | How many times longer a strand from far off is, lowest and highest. |
+| `lateral` Laterals | `0.0` | How often a strand that grows again sprouts off one already grown, shorter and finer, instead of from its own place. |
+| `cluster` Cluster | `0.0` | How much later a fork shows than the strand it leaves, so a strand fills in by regions. |
+| `curl` Curl | `2.6` | How tightly the current swirls. |
+| `pace` Pace | `0.2` | How much of itself a strand grows in a second, before the music surges it; each has its own rate beside it. |
+| `twitch` Twitch | `0.0` | How unevenly a strand grows: none is one eased run, all creeps and pauses with brief lunges. |
+| `opened` Opened | `[0.0, 1.0]` | How far grown the strands that cycle are as the scene opens, least and most. |
+| `wait` Wait | `0.0` | The longest a strand waits as the scene opens before it starts. |
+| `hold` Hold | `[1.6, 4.5]` | How long a strand that cycles stays full, in seconds, shortest and longest. |
+| `fades` Fades | `0.12` | How often a strand that cycles fades out and grows elsewhere, instead of pulling back part way. |
+| `gap` Strike gap | `1.6` | The longest strands that strike wait between strikes while the music plays. |
+| `kept` Kept channels | `0.45` | How many strands that strike stay as faint channels, struck again in place. |
+| `spark` Sparks | `0.0` | How often, in a second, a strand starts of itself with a flash, whatever the music does. |
+| `sway` Sway | `0.0` | How far a strand rocks about its root, in radians, up to half as far again and more when it is loud. |
+| `jitter` Tremble | `0.0` | How far a strand's young tips tremble, in units of the frame's shorter side, more when it is loud. |
+| `pulls` Lights | `0` | How many soft lights strands aimed by them lean toward. |
+| `pushes` Dark pools | `0` | How many pools of the opposite hue strands aimed by them recoil from. |
+| `hue` Hue | `0.3` | The strands' color, 0 to 1 around the wheel. |
+| `accent` Accent | `0.5` | The color of the growing tips, the buds and the lights, 0 to 1 around the wheel. |
+| `spread` Hue spread | `0.0` | How far each strand's own hue strays either way. |
+| `hue_depth` Hue by branch | `0.0` | How far the hue walks at each fork. |
+| `hue_along` Hue along | `0.0` | How far the hue walks from root to tip. |
+| `sat` Saturation | `0.6` | The strands' color saturation at the root. |
+| `pale` Pale tips | `0.0` | How much of its saturation a strand has lost at the tip. |
+| `val` Brightness | `1.0` | The mood's brightness, which every color of a strand scales. |
+| `base` Root brightness | `0.45` | How bright a strand is at the root, a share of the mood's. |
+| `rise` Tip brightness | `0.0` | How much brighter the tip is than the root. |
+| `grain` Grain | `0.08` | How strong the faint bands along a strand are. |
+| `glow` Beat glow | `0.4` | How much a beat brightens the strands, flaring fast and easing back. |
+| `bud` Buds | off | Whether a soft bud glows where each strand starts. |
+
+## `cast` - cast_layer
+
+CastLayer - a stage as one layer among others: actors and the track that moves them (`StageActs`, `Cast`, `Track`), written
+as a storyboard's stage entry writes them, through a camera of the layer's own. The layer kind `cast`.
+
+Its `board` is a row of the scene's own tables:
+
+camera, cast, track   as a storyboard's stage entry says them (`Storyboard`): {eye, look, fov}; the actors; the spans
+arrival               a track played beside it, and only when the scene grew out of another
+takes                 what becomes of each thing that one handed on, in order: `key` the thing, `to` the actor that takes it,
+`as` what it takes it as (`Cast.Actor.take`), a number by `times` and `plus`. An actor handed
+and taken as a parameter gives its own (the color of the body that came)
+hands                 what this one hands on: `key` its name there, `from` the actor, `as` what of it (`Cast.Actor.hand`)
+
+`{"use": name}` anywhere in the board is the value `given` under that name, so what the scene draws or is told
+reaches an actor, a place or a verb. The board's own ranges are drawn as a storyboard's are, once, by the actor or the verb.
+
+Its track runs only once the scene is on screen (a scene is warmed before it is, and a span spent then is never seen), or
+where no scene holds the layer; the actors' own life runs always. Grown out of another scene it begins from what that one
+handed, its track not yet begun.
+
+Test: tests/scene/cast_layer_unit.gd; through the Director, tests/scene/cast_morph_check.gd.
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `board` Board | `{}` | The stage: its camera, its cast, the track that moves them, and what it takes from the scene before and hands to the next. |
+| `given` Given | `[]` | Values the board uses by name, each [name, value]; a third item turns a place that many radians about the middle of the frame, clockwise as it is seen. |
+| `morph_in` Grows out of | `` | The shape it can grow out of: a scene that leaves the same shape becomes this one with no cut. Empty for none. |
+| `morph_out` Leaves | `` | The shape it leaves for the next scene to grow out of. Empty for none. |
+| `once` Once | off | Plays its track once and is over, the scene with it. Off, it stays on as long as the scene does. |
+
+## `land` - land
+
+land - a landscape under an orbiting lens, with what stands on it: the layer of `Terrain` (`Layer.REGISTRY` names it
+by path).
+
+The land is a heightfield built once from the seed, colored by a climate or a palette and lit by a low sun that drifts, so its
+shadows sweep. `things` is what stands on it, in order, each a list of [name, value] with a `kind` (`THINGS`) and the
+settings of that kind (its `ROWS`):
+
+mist     haze pooled in the low ground and a broken cloud layer above the peaks
+blocks   a city of plumb blocks that spreads from a few seeds along a ridged plan, its skyline played by the spectrum
+lofts    towers lofted from one shared profile the spectrum plays, rising from the middle outward
+trees    a wood of grown trees in stands, under wind, through a season
+
+Any of them stand together: one builder merges the land and every thing on it into one list of faces, sorted as one, so a hill
+hides what is behind it and one thing hides and shades another; what they cast is one shadow map, and the sun, the haze and the
+lens are the land's. A kind is a `Thing`, built once, and the `Shot` of it a frame hands the builder.
+
+The land is drawn from the scene's own dice as it is made, so nothing else this layer holds comes before it; a declaration
+whose other draws come between the land and what stands on it tells it the rest after (`tell`): each `tell` adds its things.
+
+The builder runs off the app's thread (`FrameForge`) and owns what changes of the land: where its sun stands and the shadows
+that follow it. Everything else it reads is built once or copied for the frame.
+
+A declaration may set `tonal` as the show plays (`live`): the music's key, its hue and how tonal, which leaves lean toward.
+
+Test: tests/scene/land_unit.gd
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `landform` Landform | `hills` | The land built: hills, mountains, valleys, canyon, islands or mesa. |
+| `extent` Extent | `3.0` | How far the land runs from its middle to an edge, in world units. |
+| `relief` Relief | `1.4` | How tall the land stands, in world units; mountains and a canyon keep a least of their own. |
+| `ground` Ground | `temperate` | What it is colored as: a climate (temperate, arid, tundra, verdant) or a palette by name (volcanic, alien, ocean). |
+| `fov` Lens | `55.0` | How wide the lens is, in degrees; wide and near is forced perspective. |
+| `distance` Camera distance | `7.0` | How far the camera orbits from what it looks at, in world units. |
+| `gaps` Gaps across | `0.0` | Above 0, the camera stands this many of the gaps between what stands on the land away, in place of its distance: so a thin wood and a thick one fill the frame alike. |
+| `pitch` Camera pitch | `0.45` | How steeply the camera looks down, in radians. |
+| `yaw` Camera side | `0.0` | Which side it starts from, as a share of a whole turn. |
+| `way` Orbit way | `1.0` | Which way it circles: 1 one way, -1 the other. |
+| `orbit_speed` Orbit speed | `0.08` | How fast the camera circles the land, in radians a second. |
+| `rush` Rush | `0.15` | How much faster it circles at the music's loudest. |
+| `nod` Nod | `0.04` | How far its pitch rocks up and down, in radians. |
+| `nod_rate` Nod rate | `0.13` | How fast that rocks. |
+| `look_height` Look height | `0.0` | How far up the camera looks, in world units: over the ground of what it looks at, where something standing there draws its eye, else over the land's floor. |
+| `look_relief` Look up the hills | `0.0` | How much further up it looks, as a share of the land's own height. |
+| `clearance` Clearance | `0.0` | Above 0, how far over the ground the eye is kept, in world units, rising where a hill would stand between it and what it looks at. |
+| `sun` Sun side | `0.0` | Which side the sun stands on, as a share of a whole turn. |
+| `sun_way` Sun way | `1.0` | Which way it drifts round: 1 one way, -1 the other. |
+| `sun_height` Sun height | `0.42` | How high the sun stands, in radians; a low sun casts long shadows. |
+| `sun_drift` Sun drift | `0.035` | How fast it moves round, in radians a second, its shadows sweeping after it. |
+| `light` Light | `0.7` | How bright the land is in silence; loudness and the beat raise it. |
+| `flare` Beat flare | `0.5` | How much of that a beat raises. |
+| `flare_rise` Flare rise | `5.0` | How fast the light comes up. |
+| `flare_fall` Flare fall | `5.0` | How fast it goes down again. |
+| `haze` Haze | `[]` | The color distance fades what stands on the land toward, [hue, saturation, brightness] from 0 to 1; empty for clear air. |
+| `haze_near` Haze begins | `0.0` | Where the haze begins, in world units past what the camera looks at; below 0, nearer the eye. |
+| `haze_far` Haze is full | `8.0` | Where it is as thick as it gets, in world units past what the camera looks at. |
+| `things` Things | `[]` | What stands on it, in order, each a list of [name, value] with a `kind`: mist, blocks, lofts or trees. |
+
+## `isolines` - isolines
+
+isolines - a field read from above and drawn as its lines of equal height (`Layer.REGISTRY` names it by path).
+
+A `Field` is sampled over a window a little wider than the frame, and `Contour` draws a line wherever it passes a level, every
+few levels a heavier one. The levels are solved once from the field's own range and never move. The music's key inks one of
+the heavier lines, which climbs or descends a line at a time after it. What else there is, each nothing unless told:
+
+hatching   a ruling over the band above the inked line, its ink darker as the music moves
+`sunk`     the ground below a level filled
+`uplift`, `drift`   the field itself moving, unevenly everywhere: waves that raise it and waves that displace it
+`places`   the window traveling to another place in a ring of them, when the music changes or it has stood long enough
+`paper`    a ground of its own, and with a `margin` a frame on it: ticks along its edges, a scale bar, a clean border
+`sweep`    a line crossing the window and returning; `marks` planted at the summit nearest it on a beat, each with a leader to
+a label in an invented script (`signs`, `GlyphSet`), and cleared when the line comes round again
+
+A REDRAWING MUST NOT BE SEEN. The lines are built a few times a second off the app's thread (`FrameForge`), so: the window is
+snapped to its own sampling lattice and what is drawn is only moved between builds; the hatching's pitch never changes and
+its rules belong to the ground (`Contour.hatch`); how far the field may move between two builds is a budget in levels
+(`uplift_step`) and in widths (`drift_step`); and the key and the flux are eased over seconds, for what they color is in the
+build. Nothing is drawn from the dice on an audio event.
+
+It is made of the scene's own dice, and a declaration whose other draws come between its parts tells them in turn (`tell`):
+the field is drawn as `land` is told, its erosion as `eroded` is, and so the labels' script (`signs`), the window's `places`,
+the `uplift` and the `drift`. A field never told is drawn from the layer's own stream.
+
+A declaration sets `tonal` as the show plays (`live`): the music's key, its hue and how tonal.
+
+Test: tests/scene/isolines_unit.gd
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `land` Land | unset | The field read, a kind of Field: fbm (rolling), ridged (a chain of crests), billow (dunes) or cells (a plateau of scarps). Unset, fbm. |
+| `octaves` Octaves | `4` | How many sizes of detail the field has, each finer than the last. |
+| `grain` Grain | `2.0` | How fine its features are: higher has more of them in the same stretch. |
+| `eroded` Eroded | `0.0` | How far the field is warped by another, which makes it look worn. Above 0 it costs three times as much to read. |
+| `span` Span | `2.0` | How wide a stretch of the field the frame's shorter side shows. |
+| `samples` Samples across | `128` | How many places across its longer side the field is read at; more draws finer turns, and costs more. |
+| `levels` Levels | `14` | How many heights a line is drawn at, spread evenly over the field's range. |
+| `index_every` Heavier lines | `5` | How many levels apart the heavier lines are. |
+| `index_phase` First heavier line | `0` | How many levels the count of heavier lines is already along at the lowest. |
+| `width` Line width | `1.1` | How thick a line is, in pixels. |
+| `index_width` Heavier width | `2.4` | How thick a heavier line is, in pixels. |
+| `pick_width` Inked width | `3.2` | How thick the heavier line the music's key inks is, in pixels; 0 inks none. |
+| `rounds` Smoothing | `2` | How many times the corners of the lines are cut. |
+| `every` Redrawn every | `0.5` | How long between one drawing of the lines and the next. |
+| `ink` Ink | `[0.08, 0.3, 0.16]` | The lines' color, [hue, saturation, brightness] from 0 to 1. |
+| `light_ink` Light ink | off | Whether the ink is lighter than its ground, as on a blueprint: the inked line and the sunk ground are then bright too. |
+| `mood` Mood | unset | The scene's mood (a Scheme), whose second hue the inked line, the sunk ground and the second printing take. Unset, hues that stand off from the ink's. |
+| `paper` Paper | `[]` | A flat ground of its own, [hue, saturation, brightness]; empty, the lines lie over what is behind them, and no border covers them. |
+| `tint` Paper tint | `0.0` | How far the paper's hue is taken toward the music's key. |
+| `plate` Second printing | `0.0` | How far out of register the heavier lines are printed a second time in another color, in pixels; 0 not at all. |
+| `hatch` Hatch spacing | `0.0` | How far apart the rules of the band above the inked line are, in pixels; 0 for none. |
+| `hatch_angle` Hatch angle | `45.0` | Which way the rules run. |
+| `sunk` Sunk | `0.0` | How far up the field's range the ground lies under water; 0 for dry. |
+| `uplift` Uplift | `0` | How many waves raise and sink the field as it plays, so rings open and close; 0 holds it still. |
+| `uplift_secs` Uplift time | `90.0` | How long one of those waves as long as the frame takes to pass, in seconds; a shorter one is quicker. |
+| `uplift_step` Uplift step | `0.03` | The most the field may rise between two drawings, in levels: above about 0.05 the lines are seen to jump. |
+| `drift` Drift | `0` | How many waves push the field about sideways, so its ridges wander and its lines crowd; 0 for none. |
+| `drift_secs` Drift time | `70.0` | How long one of those waves as long as the frame takes to pass, in seconds. |
+| `drift_step` Drift step | `0.0004` | The most the field may be pushed between two drawings, in widths of the window. |
+| `places` Places | `0` | How many places the window goes round, one after another; 0 keeps it where it opens. |
+| `roam` Roam | `0.16` | How far from the middle those places may be, in widths of the window. |
+| `move_at` Move at | `0.35` | How great a change in the music sends the window to the next place. |
+| `move_secs` Move time | `22.0` | How long it takes to get there. |
+| `move_gap` Longest stay | `55.0` | The longest it stays at one place, whatever the music does, in seconds. |
+| `margin` Margin | `0.0` | How wide the clean border of paper round the window is, in units of the frame's shorter side, its edge ruled; 0 for no frame. |
+| `ticks` Ticks | `0` | How many divisions are ticked along the frame's top and bottom, and as far apart down its sides; 0 for none. |
+| `tick_every` Longer ticks | `5` | How many ticks apart the longer ones are. |
+| `bar` Scale bar | `0.0` | How long the scale bar in the frame's corner is, as a share of its width; 0 for none. |
+| `bar_cells` Bar cells | `4` | How many cells the scale bar is divided into. |
+| `fine_ink` Fine print | `[0.35, 0.75]` | How solid the ticks, the bar, the marks and their labels are, in a dull passage and in a bright one. |
+| `sweep` Sweep | `0.0` | How many beats a line takes to cross the window, again and again; 0 for no line. |
+| `sweep_trail` Sweep trail | `0.1` | How far the wash behind that line reaches, as a share of the window's width. |
+| `marks` Marks | `0` | How many summits may be marked at once, one planted a beat; 0 for none. |
+| `mark_size` Mark size | `0.01` | How far a mark's cross reaches, in units of the frame's shorter side. |
+| `leader` Leader | `0.03` | How long the slanted line from a mark to its label is, in units of the frame's shorter side. |
+| `shelf` Shelf | `0.028` | How long the level line under the label is, in units of the frame's shorter side. |
+| `signs` Signs | `0` | How many characters the invented script of its labels has; 0 for no labels. |
+| `sign_advance` Sign width | `0.015` | How far apart a label's characters are, in units of the frame's shorter side. |
+| `sign_aspect` Sign height | `1.4` | How tall they are for how far apart they are. |
+| `sign_weight` Sign weight | `1.5` | How thick their strokes are, in pixels of a frame 1080 high. |
+
+## `lettering` - lettering
+
+lettering - signs of an invented script, written live one stroke at a time (`Layer.REGISTRY` names it by path).
+
+`GlyphSet` draws an alphabet in one hand from the scene's dice, and this is the pen: the ink of a sign arrives stroke by
+stroke, signs group into words, words fill lines down a sheet that scrolls (or one coil wound outward from the middle), and the
+camera follows the pen. The sheet opens part written.
+
+THE MUSIC DECIDES THE TEXT. The next sign is the one the twelve chroma bins point at (`GlyphSet.pick`), so a chord that
+comes back writes the same sign and a held one walks the alphabet on. A sign takes a share of a beat for its own length of ink.
+A change in the music ends a word, the flux presses the nib, the key wets the ink, and in silence the pen stops mid-stroke.
+Nothing is drawn from the dice as it plays, but the text is the music's: live and offline hear a little differently.
+
+A frame is one draw call (`GlyphSet.Inked`): each sign's shape is baked once and moved. It paints no ground; what it is written
+on is a layer behind it.
+
+A declaration sets `tonal` as the show plays (`live`): the music's key, its hue and how tonal.
+
+Test: tests/scene/lettering_unit.gd
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `signs` Signs | unset | How many signs the alphabet has. Unset, 18 to 40. |
+| `advance` Sign width | unset | How far apart signs are, in units of the frame's shorter side before the camera's zoom. Unset, 0.035 to 0.09; a hand too small to fill the sheet with is written larger. |
+| `weight` Weight | unset | How thick the strokes are, in pixels of a frame 1080 high before the camera's zoom. Unset, 1.2 to 4. |
+| `coil` Coil | off | Whether the signs are wound outward from the middle in one coil, seen whole, instead of set in lines down a sheet. |
+| `margin` Margin | `0.08` | How wide the empty edge round the lines is, as a share of the frame. |
+| `measure` Measure | `1.0` | How long a line is, as a share of the width inside the margin. |
+| `centered` Centered | off | Whether each line is centered as it grows, instead of starting at the left. |
+| `line_spacing` Line spacing | `1.6` | How far apart the lines, or the coil's turns, are, in heights of a sign. |
+| `opening` Already written | `0.4` | How much of the sheet is already written as the scene opens. |
+| `pace` Pace | `0.5` | How many beats a sign takes; one with more ink takes longer. |
+| `rest` Rest | `0.12` | How long the pen rests after a sign, for how long a sign takes. |
+| `word_rest` Word rest | `0.55` | How long it rests between words, for how long a sign takes. |
+| `line_rest` Line rest | `1.1` | How long it rests at the turn of a line, for how long a sign takes. |
+| `word_at` Word at | `0.35` | How great a change in the music ends a word: lower makes short ones. |
+| `eased` Eased | `0.6` | How much the pen slows into and out of a sign. |
+| `zoom` Zoom | `2.6` | How far into the writing the camera stands: 1 shows the whole sheet, and past about 2 the lines run off both sides and it follows the pen. |
+| `breath` Breath | `0.006` | How quickly the camera rises and sinks a little of itself, in twelfths of a round a second. |
+| `ink` Ink | `[0.6, 0.5, 0.9]` | The dry ink's color, [hue, saturation, brightness] from 0 to 1. |
+| `mood` Mood | unset | The scene's mood (a Scheme), which gives the ink its hue where `ink_apart` asks for one. |
+| `ink_apart` Ink apart | `0.0` | With a mood, the dry ink takes the mood's second hue, held at least this far round the wheel from the hue told; 0 leaves the hue as told. |
+| `ink_alpha` Ink solidity | `0.95` | How solid the ink is. |
+| `wet_hue` Wet hue | `0.1` | The hue fresh ink leans to before it dries. |
+| `wet_val` Wet brightness | `0.3` | How much brighter fresh ink is than dry; below 0, darker, as on paper. |
+| `dry` Drying | `2.0` | How long the ink takes to dry. |
+| `ruled` Ruling | `[]` | The color of faint rules under the lines, [hue, saturation, brightness, solidity]; empty for none. |
+| `margin_rule` Margin rule | off | Whether a ruled sheet has one down the left of its lines too. |
+
+## `tiling` - tiling
+
+tiling - a few shapes copied over the whole plane by a symmetry (`Layer.REGISTRY` names it by path).
+
+The shapes are drawn once, close together in one corner of a cell, and a `WallpaperGroup` turns, mirrors and slides them into
+every place it has, so its mirrors, glides and centers are real. They are flat inks with an outline, no glow and no soft edge.
+
+Nothing in it is a particle. Each shape is bound to one of the twelve notes: a few times a second the music's chroma is ranked
+and a shape takes the ink its note's rank points at, so a chord repaints every copy at once. Every few beats the whole plane
+slides by exactly one cell and lands on itself: a step, never a scroll. A change in the music bends the shapes between two
+outlines of as many corners, and loudness moves the outline's solidity a little. Nothing is drawn from the dice as it plays.
+
+How large a cell is, is worked out: `copies` shapes over the frame, by how many the symmetry and the shapes put in a cell,
+held to `ACROSS` cells. Every cell is the same, so it is built once a frame and submitted once a cell.
+
+It is made of the scene's own dice, and a declaration whose other draws come between its parts tells them in turn (`tell`):
+how many shapes as `shapes` is told, the inks as `inks` is, the shapes as `at` is, the ways it slides as `ways` is. What is
+never told is drawn from the layer's own stream. It paints no ground.
+
+Test: tests/scene/tiling_unit.gd
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `group` Symmetry | `p4m` | Which of the seventeen plane symmetries copies the shapes, by its name (WallpaperGroup.GROUPS): p1 is a plain repeat, p6m has six turns and mirrors. |
+| `ratio` Cell ratio | `1.0` | How tall a cell is for its width, where the symmetry leaves that free. |
+| `angle` Cell angle | `90.0` | The angle between a cell's sides, where the symmetry leaves that free. |
+| `copies` Copies | `1000` | About how many shapes there are over the frame, which decides how large a cell is. |
+| `shapes` Shapes | unset | How many shapes are copied, fewest and most. Unset, 2 to 5. |
+| `crowd` Most in a cell | `30` | The most copies one cell may hold: a symmetry of many copies then has fewer shapes, never under two. |
+| `kinds` Kinds | `['bar', 'wedge', 'disc', 'arc']` | What the shapes are drawn among: bar, wedge, disc or arc, one written twice drawn twice as often. |
+| `corners` Corners | `[3, 8]` | How many corners a shape has, fewest and most; an arc has as many along each side. |
+| `size` Size | `[0.07, 0.2]` | How far a shape reaches from its middle, least and most, in widths of a cell; a bar is half as long again. |
+| `at` Place | unset | Where the shapes gather in the part of a cell the symmetry does not fill with their copies, along and down it, from 0 to 1. Unset, anywhere in it. |
+| `cluster` Cluster | `0.12` | How far from there each shape may stray, in widths of a cell. |
+| `bend` Bend | `0.3` | How far a change in the music may move a shape's corners, for how far they reach. |
+| `follow` Bend follows | `1.2` | How strongly a change in the music bends the shapes. |
+| `mood` Mood | unset | The scene's mood (a Scheme), whose hues the inks run between. Unset, one drawn. |
+| `inks` Inks | unset | How many inks there are, beside one nearly black on a light ground or nearly white on a dark one. Unset, 3. |
+| `light` Light ground | off | Whether what is behind it is light: the inks are then kept dark enough to stand on it, else bright enough. |
+| `ink_alpha` Ink solidity | `1.0` | How solid the shapes are filled; 0 leaves their outlines alone. |
+| `outline` Outline | `[0.0, 0.08, 0.92]` | The outline's color, [hue, saturation, brightness] from 0 to 1. |
+| `outline_width` Outline width | `1.5` | How thick the outline round each shape is, in pixels; 0 for none. |
+| `outline_ink` Outline solidity | `[0.5, 0.7]` | How solid the outline is, in silence and when it is loud. |
+| `reink` Re-inked every | `0.2` | How long between one look at the music's notes and the next. |
+| `ways` Ways | unset | How many ways it slides, one after another, fewest and most of five; [0, 0] holds it still. Unset, 2 to 4. |
+| `slide_every` Slides every | `2` | How many beats pass between one slide and the next. |
+| `slide_beats` Slide time | `0.6` | How many beats a slide takes. |
+| `beat_at` Beat at | `0.45` | How strong a beat must be to count. |
+
+## `ridges` - ridges
+
+ridges - filled profiles one before another, the farthest first: the layer kind `ridges` (`Layer.REGISTRY` names
+it by path). Each row stands on a line across the frame, its edge rising and falling, filled down to the `foot`, so a near
+row hides or tints the far ones. What an edge is made of adds up, and each part is nothing unless told:
+
+`waves`   swells along the edge, each traveling with `flow`, through one `law`: smooth, ridge (straight flanks) or terrace
+(flat treads)
+`heard`   the spectrum laid along the edge, low on the left
+`hills`   round hills standing on one ground seen from the side, each row a cut through them at its own depth, each hill
+as tall as its own band is loud
+
+A row hears the music at its own place (`bands`): `level` is a value that moves (`ShowValue`), each row's own where its source
+is `{"signal": "band", "at": "place"}`. `grow` and `adds` make it the size of the row's waves, and `light_by` its brightness,
+a list of [what, how much] (`WEIGHED`).
+
+The hills are drawn from the scene's own dice as the layer is made, and nothing else is: what they do not need may be told
+after (`tell`), once a declaration has made the draws it makes between.
+
+A row is a strip of quads, one a column, never one polygon: an edge with straight runs cannot always be cut into triangles,
+and a row that failed would vanish for a frame.
+
+Test: tests/scene/ridges_unit.gd
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `rows` Rows | `8` | How many profiles stand one before another. |
+| `cols` Points across | `64` | How many points trace each edge; more are crisper. |
+| `over` Overflow | `1.3` | How wide a row is, in widths of the frame: past 1 its ends are out of sight. |
+| `down` Lines | `[-0.2, 0.4]` | Where the farthest row's line stands and where the nearest's, in heights of the frame from its middle, down positive. |
+| `foot` Foot | `0.5` | How far down the rows are filled, in heights of the frame from its middle: 0.5 is the bottom edge. Over a row's line, the row hangs from it. |
+| `relief` Relief | `0.1` | How high an edge stands over its line where what it is made of comes to 1, in units of the frame's shorter side. |
+| `law` Law | `smooth` | What a wave looks like: smooth (a swell), ridge (a hard peak between straight flanks) or terrace (flat treads). |
+| `steps` Treads | `6` | How many treads a terraced wave climbs from its middle to its top. |
+| `waves` Waves | `[]` | The waves along each edge, added up, each [how many across the row, how high, how much of the flow the farthest row takes, how much the nearest, how far each row is set on from the last, in waves]. |
+| `flow` Flow | `0.0` | How far the waves have traveled, in waves: a value that moves (a sum is a steady wind). |
+| `heard` Spectrum along it | `0.0` | How much the spectrum itself shapes an edge, low on the left and high on the right, about its middle. |
+| `hills` Hills | `0` | How many round hills stand on the ground the rows cut through. |
+| `hill_width` Hill width | `[0.12, 0.28]` | How broad a hill is, narrowest and broadest, a share of the ground. |
+| `hill_grow` Hill by band | `[0.35, 1.0]` | How much of its height a hill has in silence, and how much its band adds at its loudest. |
+| `bands` Bands | `[1.0, 0.0]` | Where along the spectrum the farthest row listens and where the nearest, 0 the lowest band and 1 the highest. |
+| `level` Level | `0.0` | Each row's level each frame: a value that moves, its source the band at the row's place. |
+| `adds` Added height | `0.0` | What the waves of every row gain in height, whatever it hears: a value that moves. |
+| `grow` Height by level | `[1.0, 0.0]` | How high a row's waves are at level 0, and how much a full level adds. |
+| `lean` Lean | unset | How far the whole scene's view is skewed, so the rows read as planes going back: a value that moves. Unset, the view is left alone. |
+| `hue` Hue | `0.6` | The farthest row's hue, 0 to 1 around the wheel. |
+| `hue_near` Hue to the near | `0.0` | How far the hue walks from the farthest row to the nearest. |
+| `sat` Saturation | `0.5` | How colored the rows are. |
+| `val` Brightness | `0.9` | The mood's brightness, which every row scales. |
+| `dark` Brightness at rest | `1.0` | How bright the farthest row is in silence, a share of the mood's. |
+| `light_by` Light by | `[]` | What brightens a row and how much, each [what, how much]: near, level, near_level, crest. |
+| `alpha` Opacity | `1.0` | How opaque a row is: a value that moves. Under 1 the rows behind show through. |
+| `line` Edge line | `[0.0, 0.0]` | How thick a bright line along the edge is, the farthest row's and the nearest's, in pixels; 0 and 0, none. |
+| `line_sat` Line saturation | `0.3` | How colored that line is. |
+| `line_light` Line brightness | `[0.7, 0.3]` | How bright the line is at level 0, a share of the mood's, and how much a full level adds. |
+| `line_alpha` Line opacity | `0.7` | How opaque the line is. |
+
+## `solids` - solids
+
+solids - things in space under one lens: the layer kind `solids` (`Layer.REGISTRY` names it by path). `things` is
+what is there, in order, each a list of [name, value] with a `kind` (`THINGS`) and the settings of that kind (its
+`ROWS`):
+
+bodies   faceted solids (`Carved`), each turning, lit, seen through or bare to its wires in patches; they may rest against
+each other, come apart or fly open on a beat
+panels   flat panels standing in a ring the spectrum slides, the whole ring tumbling, a twist traveling round it
+shards   a flat sheet in pieces, which bursts on a beat, gathers again and goes on cracking as the music strains it
+
+Any of them are there together: one sort puts every piece of every thing far to near, so a panel passes behind a body and in
+front of it. A kind is a `Thing`; a piece is one body, one panel, one shard.
+
+The lens (`Lens3D`) stands `distance` from the middle and looks at it, round it by `yaw` and `orbit`, over it by `pitch` and
+`rise`. Each of yaw, pitch and rise is [where it rests, how far it sways either way, how fast, in radians a second].
+
+Things are drawn from the scene's own dice as they are told, and the layer draws nothing else. A declaration whose other
+draws come between tells the rest after (`tell`): `things` adds things, `more` is more settings for the last of them, drawn
+then.
+
+Test: tests/scene/solids_unit.gd
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `fov` Field of view | `55.0` | How wide the lens sees, in degrees: wide and near, what is close looms. |
+| `distance` Distance | `4.0` | How far from the middle the lens stands. |
+| `narrow` Narrow | `1.0` | How far it stands at the sides for each step in front: under 1 its way round is a narrow oval. |
+| `yaw` Yaw | `[0.0, 0.0, 0.0]` | How far round the middle it stands, in radians: [at rest, how far it sways, how fast]. |
+| `pitch` Pitch | `[0.0, 0.0, 0.0]` | How far over the middle it stands, in radians: [at rest, how far it sways, how fast]. |
+| `rise` Rise | `[0.0, 0.0, 0.0]` | How far it is lifted besides, no nearer and no farther: [at rest, how far it sways, how fast]. |
+| `orbit` Orbit | `0.0` | How far it has gone round besides, in radians: a value that moves (a sum is a flight round). |
+| `middle` Middle | `0.0` | How high the middle it looks at stands. |
+| `things` Things | `[]` | What is there, in order, each a list of [name, value] with a `kind`: bodies, panels or shards. |
+| `more` More | `[]` | More settings for the last thing there, a list of [name, value]: what a declaration can only tell once the thing is drawn. |
+
+## `shaken` - shaken
+
+shaken - grains thrown about where a standing wave heaves and lying where it is still (`Layer.REGISTRY` names it by
+path).
+
+A `PlateField` holds the wave: where it heaves, and which way it is quieter. Every grain creeps that way and is knocked about
+as hard as the place it is in moves, so what was strewn evenly gathers into the wave's still lines and never quite rests there:
+a grain that only crept would end in stillness, one that was only knocked about would never arrive.
+
+The music is heard as what shakes it. The strongest of its twelve notes choose the wave (`modes`: a table drawn once, so a chord
+means one figure as long as the scene lasts), smoothed over `chroma_secs`, and a figure holds for at least `hold`. Loudness and
+a beat drive it harder: the figure tightens and then scatters. Nothing is ever larger for being louder.
+
+The grains are lit by a low lamp to the side, each shaded by the side of the heap it lies on, and may throw a speck of shadow.
+What they lie on is nothing unless told: a `face` with its sheen, scratches, rim and own shadow.
+
+The wave, the walk and the triangles are one job off the app's thread (`FrameForge`): a tick moves a third of the grains by
+three ticks' worth, and a new wave is worked out a few rows a frame while the last one still stands.
+
+It is made of the scene's own dice, and a declaration whose other draws come between its parts tells them in turn (`tell`): the
+`scratches`, the `grains` strewn over the shape told before them, and the `modes`. What is never told is drawn from the layer's
+own stream. A declaration sets `tonal` as the show plays (`live`): the music's key, its hue and how tonal.
+
+Test: tests/scene/shaken_unit.gd
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `shape` Shape | `square` | The shape that is shaken, each with its own family of figures: square, circle or hex. |
+| `held` Rim held | off | Whether the rim is held still, so a still line runs round it, or free, so it heaves the most. |
+| `grid` Grid | `72` | How many places across the wave is worked out at; more draws finer figures, and a new one takes longer. |
+| `turned` Turned | `0.0` | Which way the figures of a circle or a hexagon are turned. |
+| `size` Size | `0.8` | How wide the shape is, in units of the frame's shorter side. |
+| `grains` Grains | unset | How many grains are strewn over it. Unset, 7000. |
+| `grain` Grain size | `0.0025` | How large a grain is where there are 7000, in units of the frame's shorter side; more are smaller, so they cover as much. |
+| `drive` Drive | `1.0` | How hard it is shaken for how loud the music is. |
+| `settle` Settles under | `0.06` | How little a place must move for a grain to lie still there: how broad the lines are. |
+| `ramp` Loosens over | `0.45` | How much more it must move before a grain goes as fast as it can. |
+| `creep` Creep | `0.24` | How fast a loose grain goes toward the quiet, in half widths of the shape a second. |
+| `twitch` Twitch | `0.14` | How fast a loose grain is thrown aside. |
+| `tremor` Tremor | `0.18` | How fast every grain is knocked about, loose or not. |
+| `still_creep` Creep at rest | `0.16` | How much of its creep a grain keeps where it lies. |
+| `still_tremor` Tremor at rest | `0.28` | How much of the tremor there is where nothing heaves. |
+| `weight` Weight | `1.0` | Under 1 the grains are loose and all of them twitch; over 1 they are heavy and only the wildest places move them. |
+| `second` Second wave | `0.2` | How much of a second wave is laid over the first. |
+| `modes` Waves | unset | How many times it bends each way, fewest and most, along it and across; round a circle, the spokes (from 0) and the rings (1 to 4). Unset, 1 to 6 each way. |
+| `chroma_secs` Follows over | `1.0` | How long the music's notes take to be heard, and one figure to turn into the next. |
+| `hold` Figure hold | `8.0` | The fewest seconds one figure holds. |
+| `ink` Grain color | `[0.1, 0.12]` | The grains' color, [hue, saturation] from 0 to 1. |
+| `shades` Shades | `[0.3, 0.95]` | How bright a grain is on the dark side of a heap and on the lit side. |
+| `blur` Blur | `0.5` | How far a grain thins out while it is thrown about. |
+| `tint` Tint | `0.35` | How far the grains' hue is taken toward the music's key, as far again as the moment is tonal. |
+| `lamp` Lamp | `[0.0, 0.3]` | Where the light is: [which way, in degrees, how high, from 0]. A low one rakes the heaps and throws long shadows. |
+| `shadows` Shadows | off | Whether every grain throws a speck of shadow. |
+| `face` Face | `[]` | The color of what they lie on, [hue, saturation, brightness] from 0 to 1; empty, they lie on nothing. |
+| `sheen` Sheen | `0.0` | How much brighter the face is toward the lamp, and darker away from it. |
+| `drop` Drop | `0.0` | How far off the face's own shadow falls, in units of the frame's shorter side; 0 for none. |
+| `rim` Rim | `0.0` | How clearly a thin line round the shape shows. |
+| `scratches` Scratches | `0` | How many fine straight lines cross the face, all one way. |
+| `scratch_angle` Scratch angle | `0.0` | Which way they run. |
+| `dark_marks` Dark marks | off | Whether the rim and the scratches are dark, as on a pale face, or catch the light. |
+
+## `matter` - matter
+
+matter - a space of small cells, each holding one thing that moves by local rules (`Layer.REGISTRY` names it by
+path).
+
+What is poured in falls, heaps, runs along what it lands on and leaves by its edge; a liquid finds its level, a light one floats,
+and what burns is eaten by the embers that drop into it. None of it is drawn: `Grains` holds the cells and the rules, and
+`Grains.MATTER` what each matter is. Here are the space it falls through, the spouts that pour, and what the music does.
+
+`matter` says what may be poured, and the rest follows: what can burn brings the embers it burns to and their ash, a thin spout
+of sparks, and steam where water may meet them. The space is the walls (`wall`, `open` at the sides), a `waist`, `posts` and
+`ledges`, every one optional.
+
+Each spout hears its own part of the spectrum, so they pour against one another, and runs dry and back on the matter's own clock.
+A beat opens one hatch in the floor, at most every `hatch_gap`. A change in the music leans the way down aside for a while. The
+key drags every hue a little, and loudness only brightens what glows: nothing changes its size.
+
+It opens as it would be found after `age` seconds: the spouts wherever they would be, and what they would have left heaped up to
+`fill`, laid down and not played through.
+
+The cells are one job's, off the app's thread (`FrameForge`): the app's thread says how many ticks have gone by and never reads
+a cell.
+
+It is made of the scene's own dice, and told in turn (`tell`) by a declaration whose other draws come between: `matter`, then
+what stands in the space, the `strata`, the `spouts`, the `hatches`, the `lean`, the air, and last the `fill`. Told at once, it
+takes them in that order.
+
+Test: tests/scene/matter_unit.gd
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `cells` Cells | `[240, 138]` | How many cells the space is, [across, down]. Every one is worked through each tick: over 45000 it falls behind. |
+| `rate` Ticks | `25.0` | How many times a second the matter moves one cell. |
+| `patch` Patch | `8` | How many like cells in a row are painted as one: the grain of a settled heap. |
+| `depth` Darkens | `0.28` | How much darker it is at the bottom than at the top. |
+| `mood` Mood | unset | The mood whose hue the matter's are set round, as a declaration's `scheme` gives it. Unset, one is drawn. |
+| `tint` Tint | `0.25` | How far the music's key drags the matter's hues, as far again as the moment is tonal; the air goes twice as far. |
+| `wall` Wall | `1` | How many cells thick the floor, the sides and the ceiling are. |
+| `open` Open sides | off | No sides: what walks off them is gone. |
+| `matter` Matter | unset | What may be poured, names of Grains.MATTER. Unset, sand. |
+| `usual` The usual | `[]` | One that is nearly always among them, and how often it comes first: [name, 0 to 1]. |
+| `sorts` Sorts | `[1, 1]` | How many of them are poured, fewest and most. |
+| `waist` Waist | `[]` | Where the space narrows: [how far down, how wide the gap is, how far above and below it begins], each a share of the space. |
+| `posts` Posts | `0` | How many short uprights stand in the middle of it. |
+| `ledges` Ledges | `0` | How many sloping ledges run in from the sides, one side and then the other. |
+| `ledge` Ledge length | `[0.2, 0.46]` | How far they run in, shortest and longest, as a share of the width. |
+| `strata` Strata | `` | The ramp that colors the walls by height (a Palette's name); unset, they are plain stone. |
+| `strata_light` Strata brightness | `0.46` | How bright the colored walls are. |
+| `spouts` Spouts | `0` | How many spouts pour in from above. |
+| `mouth` Mouth | `[0, 2]` | How many cells a spout is wide to either side of its middle, fewest and most. |
+| `pour` Pour | `[70.0, 240.0]` | How many cells a second a spout pours at its loudest, least and most. |
+| `spell` Spell | `[5.0, 16.0]` | How many seconds it takes a spout to run, dry up and begin again, shortest and longest. |
+| `running` Running | `[0.4, 0.92]` | How much of that it runs, least and most. |
+| `hatches` Hatches | `0` | How many places in the floor a beat may open. |
+| `hatch_width` Hatch width | `[0.08, 0.2]` | How wide they are, narrowest and widest, as a share of the width. |
+| `hatch_gap` Hatch gap | `6.0` | The fewest seconds between one opening and the next. |
+| `hatch_open` Hatch open | `0.8` | How long one stays open. |
+| `lean` Lean | unset | How far a change in the music leans the way down, one side or the other. Unset, none. |
+| `lean_at` Leans at | `0.5` | How much the music must change for that. |
+| `lean_hold` Lean hold | `3.0` | How long it stays leaning. |
+| `lean_ease` Lean ease | `1.2` | How long it takes to lean over, and to come back. |
+| `draft` Draft | `0.0` | How hard the air blows over what lies open to it, to the right or, under 0, to the left. |
+| `catches` Catches | `0.5` | How readily what can burn catches from an ember, the more on an onset. |
+| `air` Air | off | Whether it paints its own air: one even color, as far in brightness from the matter as tells them apart. |
+| `air_lit` Air lit | unset | How often the air is brighter than the matter where it could be either. Unset, 0.18. |
+| `air_sat` Air saturation | unset | How strong the air's color is, the mood's opposite. Unset, 0.1. |
+| `age` Age | `60.0` | How long it has been pouring when it is first seen. |
+| `fill` Opening fill | `0.0` | How high the deepest heap stands by then, as a share of the space. |
+
+## `caustics` - caustics
+
+caustics - light bent by a moving surface and gathered on what lies behind it (`Layer.REGISTRY` names it by path).
+
+The surface is a `WaveField`: one long swell from one side, finer waves crossing it, and rings where a beat drops one in. At
+every node its slope bends the light by Snell's law, and the light is added up where it lands, so the net of bright ribs is
+worked out and never drawn. Looked at straight on, the floor behind is bent by the same slope: what lies there sways under the
+crests.
+
+The floor is sand, patches and round `lumps`, each optional, baked once; it may rise out of the water at one side (`shelf`). What
+lies between is as deep as `depth` and as clouded as `murk`, and the sky flashes off the steep faces.
+
+Each wave hears its own part of the spectrum, the longest the lowest, and takes seconds to rise: a louder song is a rougher
+surface, never a larger one. A change in the music pinches the crests, a beat drops a ring at the next of a few places, the key
+tints the water and the sky, and loudness only lowers what it takes for a face to flash.
+
+`height` is where the net comes from: under about a fortieth of its length a wave makes a mottle and no ribs.
+
+The whole frame is one job off the app's thread (`FrameForge`), on a grid sized so it costs the same however many waves there
+are, and is worked out `rate` times a second at most: the surface is slow.
+
+It is made of the scene's own dice, and told in turn (`tell`) by a declaration whose other draws come between: the `waves`, the
+`drips`, the `shelf`, then the floor (`ramp`, `relief`, `mottle`, `floor`, and `lumps`, more of them each time they are told).
+Told at once, it takes them in that order. A declaration sets `tonal` as the show plays (`live`), eased: it is a wide color.
+
+Test: tests/scene/caustics_unit.gd; what a frame costs by its stages, tests/scene/caustics_cost_probe.gd.
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `across` Across | `1.0` | How wide the frame is in the water's own measure: the wider, the smaller and the quicker its waves look. |
+| `waves` Waves | unset | How many waves the surface is the sum of, from a long swell to a fine chop. Unset, 10. |
+| `speed` Speed | `0.12` | How fast they run; 1 is as fast as real water this size, which is too fast to follow. |
+| `detune` Detune | `0.05` | How far each one's speed strays, so the surface never comes round to what it was. |
+| `heading` Heading | `0.0` | Which way the swell runs. |
+| `fan` Fan | `45.0` | How wide the waves' headings are spread about it. |
+| `height` Height | `0.05` | How high a wave stands for its length. |
+| `crests` Crests | `[0.35, 0.75]` | How sharp the waves' crests are, least and most, from 0 to 1. |
+| `chop` Chop | `1.4` | How much sharper a change in the music makes them. |
+| `rise` Rise | `0.6` | How quickly a wave rises to what it hears; under 1 it takes seconds. |
+| `fall` Fall | `0.35` | How quickly it lies down again. |
+| `drips` Drips | `0` | How many places a beat drops a ring into, one after another; 0 for none. |
+| `drip_speed` Ring speed | `[0.08, 0.2]` | How fast the rings run out, slowest and fastest, in meters a second. |
+| `drip_gap` Drip gap | `0.5` | The fewest seconds between one drip and the next. |
+| `carried` Carried | `1.6` | How far the waves a ring crosses carry it. |
+| `worn` Worn | `0.6` | How quickly rough water wears a ring away. |
+| `depth` Depth | `0.2` | How far behind the surface the floor lies, as a share of the width: the light gathers hardest at one depth. |
+| `murk` Murk | `0.4` | How clouded what lies between them is. |
+| `bends` Bends | `1.33` | How hard the surface bends light: 1.33 for water, 1.5 for glass. |
+| `shelf` Shelf | unset | Where the floor rises out of it: [which way it deepens, in degrees, how far that takes, how ragged its edge is], shares of the width. Unset, it lies level. |
+| `shore` Shore | `0.2` | How far down the floor is darker for being wet, as a share of the depth. |
+| `dry` Dry | `1.06` | How much paler the floor is out of the water. |
+| `sun` Sun | `[0.0, 60.0]` | Where the light comes from: [which way, how high], in degrees. |
+| `light` Light | `[1.0, 0.97, 0.92]` | The light's color, red, green and blue from 0 to 1. |
+| `dim` Dim | `0.4` | How bright the floor is where no light gathers. |
+| `contrast` Contrast | `1.6` | How far the bright ribs stand out from the rest. |
+| `sharpen` Sharpen | `0.1` | How much narrower the ribs are made; over a little of it they shimmer. |
+| `soften` Soften | `2` | How wide the ribs' edges are, as a wide sun's are. |
+| `exposure` Exposure | `1.0` | How bright it all is. |
+| `water` Water | `[0.5, 0.42, 0.86]` | The color of the murk, [hue, saturation, brightness] from 0 to 1. |
+| `sky` Sky | `[0.58, 0.1]` | The color that flashes off the steep faces, [hue, saturation] from 0 to 1. |
+| `tint` Tint | `0.3` | How far the music's key tints the water, as far again as the moment is tonal; the sky half as far again. |
+| `shine` Shine | `5` | How small the flashes are: each step halves them. |
+| `glare` Glare | `0.9` | How strong the flashes are. |
+| `glare_at` Glare at | `[0.72, 0.42]` | How squarely a face must throw the light to flash, when it is quiet and when it is loud, from 0 to 1. |
+| `rate` Rate | `26.0` | How many times a second it is worked out. |
+| `floor_cells` Floor cells | `224` | How many places across the floor's picture has; what stands out of the water is seen as it is. |
+| `relief` Relief | unset | How fine the light and dark of the floor is, coarsest and finest. Unset, 2 to 4.5. |
+| `mottle` Mottle | unset | How fine its patches of color are, coarsest and finest. Unset, 5 to 11. |
+| `floor` Floor | unset | The floor's color, [hue, saturation, brightness] from 0 to 1. Unset, a pale sand. |
+| `grain` Grain | `0.06` | How much one speck of the floor differs from the next. |
+| `patches` Patches | `0.0` | How much of the floor is overgrown. |
+| `patch_color` Patch color | `[0.3, 0.5, 0.25]` | What overgrows it, [hue, saturation, brightness] from 0 to 1. |
+| `ramp` Ramp | unset | The ramp the lumps take their colors from (a Palette's name). Unset, earth. |
+| `lumps` Lumps | `0` | How many round lumps lie on the floor. Told again, more are strewn over them. |
+| `lump_size` Lump size | `[0.022, 0.075]` | How wide they are from the middle, smallest and largest, as a share of the width. |
+| `lump_hue` Lump hue | `[]` | How far their hue strays from the floor's, least and most; empty, they take the ramp's colors. |
+| `lump_sat` Lump saturation | `[0.5, 1.0]` | How strong their color is, least and most; of the ramp's, how much of it they keep. |
+| `lump_val` Lump brightness | `[0.6, 1.05]` | How bright they are, least and most; of the ramp's, how much of it they keep. |
+
+## `flock` - flock
+
+flock - many like bodies that decide together, each steering by the few nearest it, seen through a lens ([constant
+Layer.REGISTRY] names it by path).
+
+`Boids` is who steers and why; here are the lens, how a body is drawn, what the music does, and what chases them. Nothing gives
+them a shape: they draw out, fold through one another, darken where they turn broadside to the eye and thin where they turn edge
+on.
+
+Between two ways of keeping together, a `ball` and a `ribbon`, they wander as fast as the music changes; low sound draws them
+in and high sound lines them up, and either takes its time (`settles`), or they would snap from one to the other at every hit.
+They hang about a `home` that drifts on a wind of its own and rises with the bass. How bright one is comes of how it is turned,
+never of the music.
+
+Where they are `chased`, a beat sends one through them by the next of a few `passes`, `chase_gap` apart at least. They open round
+it, and the alarm goes from each to its neighbors, so it runs on as a wave after the beat is gone.
+
+They are stepped `rate` times a second off the app's thread (`FrameForge`) and drawn between their last two places, so they move
+as smoothly as the screen does. Their space is widened as far as the camera sees, and never narrowed: one turns back out of
+sight.
+
+It is made of the scene's own dice, and told in turn (`tell`) by a declaration whose other draws come between: the `rolls`,
+the `ball` and `ribbon`, the `home`, the `passes`, and last how `many`, who are made then of all that was told before. Told at
+once, it takes them in that order.
+
+Test: tests/scene/flock_unit.gd
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `many` How many | unset | How many there are. Over about 2400 they fall behind. Unset, 1200. |
+| `box` Space | `[0.78, 0.44, 0.6]` | How far they go from the middle, [across, up and down, in depth], in units of the frame's shorter side. |
+| `size` Size | `0.01` | How long one is. |
+| `wings` Wings | `0.02` | How far a wing or a fin reaches from its side. |
+| `flap` Flap | `0.8` | How far a wing beats up and down, in radians; 0 holds it out. |
+| `beats` Beats | `[7.0, 12.0]` | How fast the wings beat, the slowest one's and the fastest's, in radians a second. |
+| `speed` Speed | `[0.13, 0.3]` | How fast they go, slowest and fastest, in units of the frame's shorter side a second. |
+| `agility` Agility | `1.5` | How hard one can turn. |
+| `sees` Sees | `0.035` | How near another must be to be steered by. |
+| `elbow` Elbow room | `0.4` | How near is too near, as a share of how far it sees. |
+| `heeds` Heeds | `9` | How many of the nearest one steers by. |
+| `looks` Looks | `22` | How many it looks over to find them; well over the number it heeds, or a thick knot is blind. |
+| `resteers` Looks every | `1` | How many ticks go by before one looks round again. |
+| `apart` Apart | `1.5` | How hard they keep out of each other's way. |
+| `ball` Ball | unset | How hard they draw together and how hard they line up at one end of their wandering, as a ball. Unset, [1.3, 0.5]. |
+| `ribbon` Ribbon | `[0.35, 1.5]` | The same two at the other, as a ribbon. |
+| `wander` Wanders | `0.5` | How fast a change in the music moves them between the two. |
+| `wander_most` Wanders at most | `0.9` | The fastest that may be, in crossings a second. |
+| `settles` Changes | `1.1` | How quickly they take to drawing in or lining up; low, they change in long arcs. |
+| `home` Home | unset | What they hang about, from the middle of their space; up is under 0. Unset, the middle. |
+| `strays` Home strays | `[0.33, 0.26, 0.28]` | How far the wind carries it, as a share of their space each way. |
+| `pull` Pull | `0.45` | How hard they are drawn to it. |
+| `lift` Lift | `0.16` | How hard the bass lifts them. |
+| `rolls` Rolls | unset | The wave of rolling that runs through them: [how long it is, how many seconds it takes to cross them, how far it tips one, in degrees]. Unset, [0.38, 0.6, 28]. |
+| `banks` Banks | `2.6` | How far one tips into a turn. |
+| `bank_rate` Bank rate | `7.0` | How quickly it tips. |
+| `chased` Chased | off | Whether a beat sends one through them that they open round. |
+| `chase_gap` Chase gap | `9.0` | The fewest seconds between one chase and the next. |
+| `chase_speed` Chase speed | `0.6` | How fast it goes, in units of the frame's shorter side a second. |
+| `chase_reach` Chase reach | `0.11` | How near it comes before one flees. |
+| `chase_push` Chase push | `7.0` | How hard it flees. |
+| `passes` Passes | `[]` | The ways it may come, five drawn among them: rows of `from` and `way`, each [across, down, in depth] a number or a range (`from` in shares of their space), `fast` the range its speed is multiplied by, and `either` the axis it may take from either side, x or z. |
+| `alarm_secs` Alarm | `1.1` | How long one stays alarmed. |
+| `alarm_passes` Alarm passes | `0.87` | How much of its neighbor's alarm one takes on; the nearer to 1 the further the wave runs. |
+| `alarm_speed` Alarm speed | `0.4` | How much faster an alarmed one goes. |
+| `lens` Lens | `46.0` | How wide the lens is; a narrow one flattens them. |
+| `away` Away | `1.9` | How far off the eye is. |
+| `above` Eye height | `0.1` | How far under the middle of them the eye is, looking up; under 0, over it. |
+| `ink` Color | `[0.58, 0.2]` | What color they are, [hue, saturation] from 0 to 1. |
+| `shades` Shades | `[0.09, 0.34]` | How bright one is broadside to the eye, and how bright edge on. |
+| `alarm_ink` Alarm color | `[0.1, 0.2, 0.95]` | What an alarmed one turns, [hue, saturation, brightness] from 0 to 1. |
+| `solid` Solid | `[0.3, 0.9]` | How solid one is edge on, and how solid broadside. |
+| `haze` Haze | `0.65` | How far the farthest of them pale into the air. |
+| `rate` Rate | `26.0` | How many times a second they steer. |
+
+## `binned` - binned
+
+binned - points in space, counted: a cloud of them turns under the eye and what is drawn is how many fall in each cell of a
+grid over the frame, the sparse cells in one hue and the dense ones in another (`Layer.REGISTRY` names it by path).
+
+The cloud is `Clumps`: balls and rings told as rows. It turns at a pace of its own, quicker in loud music, and a beat throws it
+round to another angle; the bass stretches it sideways and a loud beat spreads it. The count of a cell is colored by its log
+against the fullest cell's, so one dense clump leaves the rest to be seen.
+
+A cell keeps its size whatever the frame's shape: a wide frame has more of them, never larger ones, and the grid runs a little
+past every edge, since the camera moves over it. Nothing is drawn where nothing falls.
+
+The cloud is drawn from the scene's own dice when the layer is told its clumps, at its making or after (`tell`).
+
+Test: tests/scene/binned_unit.gd
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `points` Points | `2600` | How many points are counted. |
+| `clumps` Clumps | `[]` | Where the points gather, in order, each a list of [name, value] with a `kind`: a ball (`size`) or a ring (`radius`, `width`, `depth`, `other`), with its `share` of the points left to it and where it stands (`at`). |
+| `stretch` Stretch | `[1.0, 1.0, 1.0]` | How many times as far the cloud reaches along each of its own axes. |
+| `cells` Cells | `64` | How finely it is counted: how many cells stand across the frame's shorter side and an eighth past it either way. |
+| `reach` Reach | `2.4` | How far from the middle those cells reach, in the cloud's own units: more shows it smaller. |
+| `pose` Pose | `[0.0, 0.0, 0.0]` | The angle it opens at, about each axis, in radians. |
+| `spin` Spin | `[0.0, 0.2, 0.0]` | How fast it turns about each axis, in radians a second. |
+| `snap` Snap | `[0.0, 0.0, 0.0]` | How far a beat may throw it round about each axis, in radians; a loud one throws it the whole way. |
+| `widen` Widen | `0.5` | How much wider the bass stretches it. |
+| `dilate` Dilate | `0.25` | How much larger loud music and a beat spread it. |
+| `hue` Dense hue | `0.6` | The hue of the fullest cells, 0 to 1 around the wheel. |
+| `sparse_hue` Sparse hue | `0.75` | The hue of the emptiest cells; those between walk the short way round from one to the other. |
+| `sat` Saturation | `0.6` | Color saturation of the sparse cells; the fullest are nearly white. |
+| `bright` Brightness | `1.0` | How bright it is all over. |
+
+## `escape_field` - escape_field
+
+escape_field - an escape-time set over the whole frame (`EscapeTime`: the Mandelbrot set and its kin), colored by how each point
+leaves, and a view of it that closes on a point of its edge, or draws away from one, for as long as it is shown
+(`Layer.REGISTRY` names it by path).
+
+The frame is one fragment program (shaders/fractal_field.gdshader). This half finds the point, lays the colors out as a ramp
+that closes on itself, and moves the view.
+
+THE VIEW GOES ONE WAY and never turns round. It is measured in e-folds of its scale, so it opens at one rate at any depth, and it
+eases to rest at the end of its range. What it can resolve differs twentyfold between families, so its pace is a `journey` in
+seconds over the depth there is, never a rate. Loud music only quickens it: the set itself never moves to the music.
+
+HOW DEEP IT GOES is what the arithmetic can tell apart: about 3e-4 of the plane in 32 bits. The plain squared set goes to 1e-7,
+since its point's orbit is followed here in 64 bits and the program holds only the difference from it (see the shader's
+header); past that the steps allowed run out before the edge is resolved, and it grows a flat skirt.
+
+Its canvas item is a child's, in front of every other layer of the scene.
+
+The point is sought with the scene's own dice as the layer is made; the rest may be told after (`tell`), and draws nothing.
+
+Test: tests/scene/escape_field_unit.gd
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `family` Family | `mandelbrot` | Which set: mandelbrot, julia, burning_ship, tricorn, celtic or buffalo. Told as it is made. |
+| `power` Power | `2` | The power each step raises a point to: 2 is the familiar set, more are rounder and have more lobes. Told as it is made. |
+| `cardioid` Place on the cardioid | `[]` | Which julia set: the angle its constant stands at round the main cardioid, in radians, and how far off it. Told as it is made; empty for a set that is none. |
+| `direction` Direction | `push` | push closes on the point, pull draws away from it. |
+| `start` Start | `0.0` | How far from the end of its range the view sets out, in e-folds: a push from the widest view, a pull from the deepest. |
+| `journey` Journey | `180.0` | How long it takes to the other end in middling music; 0 holds it where it is. |
+| `widest` Widest view | `1.45` | Half the height of the widest view, in the plane's own units; the whole set is about 1.45. |
+| `turn` Turn | `0.0` | The angle it opens at, in radians. |
+| `spin` Spin | `0.0` | How fast the view turns, in radians a second, and which way. |
+| `color` Coloring | `smooth` | What a point is colored by: smooth (how soon it leaves), stripe (the way it winds as it goes), trap_point, trap_cross or trap_circle (how near it comes to a shape), or distance (how far it is from the edge; not for the plain squared set). |
+| `stripes` Stripes | `5` | How many times round a stripe coloring repeats. |
+| `trap` Trap | `[0.0, 0.0, 0.6]` | The shape a trap coloring measures to: the angle it stands at, how far from the middle of the plane, and a circle's radius. |
+| `bail` Escape radius | `256.0` | How far out, squared, a point counts as gone: more smooths the bands. |
+| `steps` Steps | `[320, 90.0]` | How many steps a point is given to leave in the widest view, and how many more for each e-fold deeper. |
+| `cycle` Bands | `0.06` | How many times the colors come round for each step. |
+| `flow` Color flow | `0.05` | How many times a second the colors come round, and which way. |
+| `gain` Brightness | `1.0` | How bright it is all over. |
+| `vignette` Vignette | `0.25` | How much the corners of the frame darken. |
+| `inner` Inside | `flat` | How the inside of the set is drawn: flat, near (lit by how near its points come to the trap) or palette (the same, in the colors of the outside). |
+| `inner_val` Inside brightness | `0.05` | How bright the inside is. |
+| `inner_hue` Inside hue | `0.66` | The hue of the inside, 0 to 1 around the wheel. |
+| `inner_sat` Inside saturation | `0.6` | Color saturation of the inside. |
+| `hue` Hue | `0.6` | The hue the colors set out from, 0 to 1 around the wheel. |
+| `stops` Stops | `4` | How many colors stand round the ramp, which closes on itself. |
+| `walk` Hue walk | `0.2` | How far round the wheel the colors go, and back again. |
+| `vals` Values | `[0.08, 0.9]` | The brightness of the darkest color and of the lightest. |
+| `sats` Saturations | `[0.4, 0.9]` | The saturation of the lightest color and of the darkest. |
+| `lead` Light's lead | `0.0` | How far round the ramp the light runs ahead of the hue, in radians. |
+
+## `meshed` - meshed
+
+meshed - toothed wheels in the dark: trains of them interlocked and turning together, loose ones, walls of them, stacked by
+depth, each a spoked frame or a solid plate, worn or not (`Layer.REGISTRY` names it by path).
+
+The motion is true (`Cogs`): wheels that mesh have teeth of one size, turn opposite ways at paces inverse to their teeth, and
+keep a tooth in a gap. What turns a set is a `Drive`: it runs on, quicker in loud music, or it
+ticks, a tooth at a time, landing on a spring with the recoil of a clock.
+
+The wheels are told as `sets`, in order, now or later (`tell`: each time more are added). A set is a list of [name, value] and of
+rows that hold several, and WHAT IT GIVES AS A RANGE IS DRAWN IN THE ORDER THE SET WRITES IT, from the scene's own dice:
+
+times    how many such sets
+depth    how near it stands, 0 to 1: a far one is dim, hazy and behind
+ticks    whether it ticks, or how often one does
+drive    what turns it, drawn here as the layer's `drive` says, and then what this one is told instead: `speed`, `forward`,
+`period` (drawn only for one that ticks), `own_time` (never on the beat)
+tooth    the size of its teeth, `least` how few a wheel may have
+size     the first wheel's radius; a set without one adds only what it meshes, on the set before
+at       where that stands, [x, y]; `down` how many of its sizes the next of `times` stands below it
+grid     [columns, rows] of wheels alike in place of one, `gap` apart and no wider than `within`, each strayed by `stray` and
+`wander` before or behind the rest; one drive turns them all, but where they tick each has its own, a little after the
+one before
+mesh     what is meshed on it: `chain` (so many, each on the one before) or `round` (so many round the first, each strayed by
+`stray`), with a `size`, a `least`, and a `depth` beside the set's
+
+Each wheel's own build (its teeth, arms, hub and wear) is drawn from the layer's private dice.
+
+Test: tests/scene/meshed_unit.gd
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `sets` Sets | `[]` | The wheels to add, set by set, each a list of [name, value] and of rows holding several: times, depth, ticks, drive, tooth, least, size, at, down, grid, gap, within, stray, wander, mesh. |
+| `drive` Drive | `{'speed': [0.12, 0.55], 'forward': 0.5, 'period': [0.55, 1.3], 'stiff': [150.0, 320.0], 'damp': [14.0, 24.0], 'sway': [0.0, 0.03]}` | What a drive is drawn in: its speed in radians a second, how often it turns forward, the seconds between ticks, how stiff and how damped the spring they land on is, and how far it sways. |
+| `tooth_scale` Tooth size | `1.0` | How much larger every tooth is, the whole machine over. |
+| `hue` Hue | `0.58` | The color of the metal, 0 to 1 around the wheel. |
+| `sat` Saturation | `0.18` | Color saturation of the metal. |
+| `spark_hue` Hub hue | `0.08` | The color of the light at each hub, which flares on a beat. |
+| `spark_sat` Hub saturation | `0.1` | Color saturation of that light. |
+| `plate` Plates | `0.4` | How many of the wheels are solid plates, the rest spoked frames. |
+| `drilled` Drilled | `0.0` | How many of the plates are drilled with holes. |
+| `arms` Arms | `[4]` | How many arms a wheel may have: each takes one of these. |
+| `arm_weight` Arm weight | `0.3` | How much of the rim the arms take up together, whatever their number. |
+| `arm_range` Arm weights | `[0.12, 0.78]` | The least and the most a wheel's arms may take up, each straying from the weight told. |
+| `worn` Worn | `0.0` | How many of the wheels are worn, and how many marks each has. |
+| `patina` Patina | `{}` | What they are worn with: the `mark` each leaves (blotch, streak, pits or arc) and the ranges its color is drawn in, `h`, `s` and `v`. |
+
+## `bore` - bore
+
+bore - a hollow way seen from inside, the eye carried down it without an end: a tube, a duct, a shaft, its walls a shape in
+section that twists, swells and is ribbed along a path that bends, loops and rolls (`Course`); specks hang in it and haze closes
+its far end (`Layer.REGISTRY` names it by path).
+
+LITTLE ELSE MAY MOVE THE VIEW: it is only a way through while its vanishing point holds still, so a scene of it drifts hardly at
+all. The eye looks a few stations up the path, not along it, so that a bend is seen as one being taken.
+
+What the music moves is how fast it goes (never to a stop), the walls, each angle of them standing in by as much as its own part
+of the spectrum is loud, wound along the path so that it is no bar chart, and the ribs, which light on a beat. The path itself
+never hears it.
+
+RIBS, HUES AND SPECKS BELONG TO THE WAY, NOT TO THE WINDOW OF IT HELD: each is placed by its length along the path.
+
+A frame is some three thousand triangles, built away from the main thread (`FrameForge`) from a copy of what moves.
+
+Test: tests/scene/bore_unit.gd
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `yaw` Yaw | `[[0.06, 80.0, 0.0]]` | How the path bends to its sides: waves added together, each [radians to a unit of length, the length of one round, the phase it begins at]. |
+| `pitch` Pitch | `[]` | How it bends up and down, as `yaw`: about 0.2 held over a quarter of a wave is most of a loop. |
+| `roll` Roll | `[]` | How it rolls over, as `yaw`. |
+| `radius` Radius | `1.25` | How wide it is, from its middle to its wall. |
+| `sides` Sides | `28` | How many sides its section has: four is a shaft, and with a lens this wide a round one needs near thirty. |
+| `lobes` Lobes | `[]` | What its section adds to a circle, each [how deep, how many round]: two make an oval, many shallow ones flutes. |
+| `lobe_turns` Lobe turns | `[]` | How far round each of the lobes stands, in radians. |
+| `twist` Twist | `0.0` | How far the section turns along a unit of length, in radians: none, and a shaped one reads as a still pipe. |
+| `swell` Swell | `[0.0, 40.0]` | How much it opens into chambers and closes between them, and how long one is. |
+| `ribs` Ribs | `[0, 0.15]` | How many stations stand from one rib to the next, 0 for none, and how far a rib stands in. |
+| `seams` Seams | `[0, 0]` | How many pale seams run its length, evenly round it, and the side the first is on. They make its roll seen. |
+| `heard` Heard | `[0.0, 0.05]` | How far the walls move by the spectrum, and how many times it winds round for a unit of length. |
+| `speed` Speed | `6.0` | How fast the eye goes, in units a second, in middling music. |
+| `fov` Field of view | `80.0` | How wide the lens is, in degrees: the wider, the more the walls rush past. |
+| `mood` Mood | unset | The scene's mood (a Scheme): the walls walk between `hue` and its accent, and the haze stands opposed to them. |
+| `hue` Hue | `0.6` | The hue of the walls, 0 to 1 around the wheel. |
+| `hue_rounds` Hue rounds | `0.01` | How many times the walls walk to the accent and back for a unit of length. |
+| `light` Light | `[1.0, 1.2]` | How bright it is, and where round the section the light falls, in radians. |
+| `haze` Haze | `[0.22, 0.55, 0.1]` | What its far end goes to: how far round the wheel from the walls at the least, and how much of the mood's saturation and value. |
+| `motes` Specks | `0` | How many specks hang in the way ahead, drawn when this is told. |
+| `mote_size` Speck size | `[0.012, 0.045]` | The smallest and the largest speck. |
+| `mote_out` Speck places | `[0.1, 0.86]` | How near the middle and how near the wall a speck may hang, as shares of the way across. |
+
+## `relay` - relay
+
+relay - a network hung in depth, sheet behind sheet, lit only where it fires: every link is always there, and one is bright while
+the cells at both its ends are (`Relay`, whose word says who fires; `Layer.REGISTRY` names it by path).
+
+The eye stands close and to one side, near enough that the first sheet runs out of the frame and the last recedes. IT NEVER
+CROSSES THE MIDDLE, where the sheets would stand one on another and the depth be lost: its angles are told, all on one side, and
+a change in the music turns it slowly from one to the next.
+
+Firing is light, never size. What is still keeps a little of its hue on the dark; what fires burns toward white, and on a beat
+packets set out along the links.
+
+A frame is built away from the main thread (`FrameForge`), far first: a link is cut into parts, so that it goes behind the cells
+it passes behind.
+
+The network is drawn from the scene's own dice as the layer is made; the rest may be told after (`tell`), and draws nothing.
+
+Test: tests/scene/relay_unit.gd
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `sheets` Sheets | `4` | How many sheets hang one behind another. |
+| `rows` Rows | `6` | How many rows of cells a whole sheet has. |
+| `columns` Columns | `6` | How many columns. |
+| `taper` Taper | `[1.0]` | How much of a whole sheet's rows and columns each has, from the first sheet to the last: one share for all, or several, the sheets between going from each to the next. |
+| `strays` Strays | `0.1` | How far a cell stands off its place, in shares of the room between two. |
+| `apart` Apart | `0.8` | How far apart the sheets hang, in half widths of one. |
+| `links` Links | `3` | How many cells of the next sheet each is linked to, at most: fewer in a large network, down to two. |
+| `among` Drawn among | `6` | How many cells each link is drawn among, the nearest taken: the more, the straighter back it runs. |
+| `even` Weights | `1.4` | How the links' weights fall: 1 is even, more leaves most of them weak. |
+| `against` Holding back | `0.25` | How many of the links hold back, drawn in a hue of their own. |
+| `routes` Routes | `[10, 24]` | How many routes are laid for packets to walk: the least and the most. |
+| `sparsity` Sparsity | `0.5` | How many cells stay still under an ordinary passage. |
+| `attack` Attack | `6.0` | How quickly cells come up, a second. |
+| `decay` Decay | `1.2` | How quickly they go down. |
+| `passes` Passes on | `[0.72, 0.92]` | How much of what a sheet fires the next takes on: the least and the most. |
+| `by_band` By the spectrum | `0.8` | How much the spectrum drives the first sheet, each cell by the part of it over its own place. |
+| `by_pitch` By the harmony | `0.8` | How much the harmony decides who fires. |
+| `leak` Leak | `0.1` | How much a still cell fires all the same. |
+| `remembers` Remembers | `25.0` | How long a stretch of the music the level is judged against. |
+| `packets` Packets | `2` | How many packets a beat sends out. |
+| `beats` Beats a sheet | `1.0` | How many beats a packet takes from one sheet to the next. |
+| `parts` Parts | `4` | How many parts a link is cut into, each sorted by its own depth. |
+| `mood` Mood | unset | The scene's mood (a Scheme): the sheets go from its hue to its accent, and the links that hold back stand opposed. |
+| `cell_size` Cell size | `0.1` | How large a cell's disc is, in shares of the room between two. |
+| `cell_sides` Cell sides | `8` | How many sides the disc has. |
+| `link_width` Link width | `1.4` | How wide a link is drawn, in pixels. |
+| `dark` Still light | `0.12` | How bright what is still is. |
+| `faint` Still links | `0.2` | How solid a still link is. |
+| `still_sat` Still color | `0.45` | How much of the mood's color what is still keeps. |
+| `bleach` Bleach | `0.85` | How near white what fires outright burns. |
+| `link_gamma` Link onset | `1.7` | How hard its ends must fire before a link lights: more holds most of them down. |
+| `cell_gamma` Cell onset | `1.9` | How hard a cell must fire before it lights. |
+| `yaws` Angles | `[0.65]` | The angles the eye stands at to one side, in radians, in turn. |
+| `turn` Turns | `[0.45, 24.0]` | How great a change in the music turns it to the next, and how many seconds it stays at the least. |
+| `eases` Eases | `0.1` | How quickly it goes there: 0.1 takes half a minute. |
+| `sways` Sways | `[0.07, 0.02, 0.0]` | How far it sways about its angle, in radians, how many times a second, and where in a sway it begins. |
+| `distance` Distance | `[1.7, 0.15]` | How far off the eye stands, where the network reaches 1 from its middle, and how much nearer it comes over its first forty seconds. |
+| `pitch` Pitch | `0.1` | How far over the middle it stands, in radians. |
+| `fov` Field of view | `55.0` | How wide the lens is, in degrees. |
+
+## `woven` - woven
+
+woven - a sheet of threads that hangs, or is held by an edge, in moving air, and may tear (`Woven` is the sheet, `Breeze` the
+air; `Layer.REGISTRY` names it by path).
+
+The music is the air, and nothing is ever made larger by it: a change in the music raises the wind, its restlessness tightens the
+eddies, and a beat sends a gust across, which gets to the far side late. When the sheet tears is nobody's choice.
+
+It is thin: each point is lit from in front and through the back, a fold's edge is more solid than its face, and a side turned
+away has a hue of its own. `Lighting`'s bright places pass over it, and high notes lift its sheen.
+
+A frame is built away from the main thread (`FrameForge`), far first; the sheet itself is moved on it, a fixed number of steps a
+second (`SimClock`).
+
+The sheet is drawn from the scene's own dice as the layer is made, and the lights and the gusts as they are told, then or later (`tell`);
+the rest of what is told draws nothing.
+
+Test: tests/scene/woven_unit.gd
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `columns` Columns | `24` | How many points the sheet has across. More make it finer, and softer. |
+| `rows` Rows | `16` | How many it has down. |
+| `width` Width | `1.2` | How wide it is, in shares of the frame's shorter side. |
+| `length` Length | `0.8` | How long it is. |
+| `top` Top | `-0.4` | Where its top edge is: 0 is the middle of the frame, -0.5 its top. |
+| `ripple` Ripple | `[0.03, 3, 0.0]` | The folds it starts with: how deep, how many, and where in one the left edge is, in radians. |
+| `pin_from` Pinned from | `[0.0, 0.0]` | Where the first pin is, in shares of the sheet across and down. |
+| `pin_by` Pinned by | `[4, 0]` | How many points across and down each next pin is, to the sheet's edge; 0 both ways for one pin alone. |
+| `pin_end` Pinned at the end | on | Whether the far end of the first pin's row is pinned as well. |
+| `gather` Gather | `0.1` | How far the pins are drawn in toward the middle: the more, the deeper it folds between them. |
+| `slack` Shrink | `0.04` | How much shorter its threads are than they were laid: the more, the tighter it is. |
+| `stiff` Stiffness | `[0.85, 0.4, 0.1]` | How stiff its threads are, how well its cells keep square, and how hard it is to fold sharp, each 0 to 1. |
+| `mass` Mass | `1.2` | How heavy it is: how little the air moves it. |
+| `gravity` Gravity | `0.8` | How hard it is pulled down. |
+| `keeps` Keeps moving | `0.985` | How much of its speed it keeps from one step to the next, sixty a second. |
+| `passes` Passes | `5` | How many times a step every thread is set right: more make it stiffer, up to what a frame can pay for a fine sheet. |
+| `tears` Tears | on | Whether it can tear. |
+| `tears_after` Tears after | `2.0` | How long it hangs whole before it may. |
+| `holds` Holds | `[0.12, 0.12]` | How far the threads across and those down can be stretched before they give, in shares of their length. Where those across hold less it tears into ribbons, where those down do a strip comes away. |
+| `uneven` Uneven | `0.2` | How far apart the threads are in what they hold. |
+| `longest` Longest | `1.35` | How long a thread can be stretched at all, in its own lengths. |
+| `damage` Damage | `6.0` | How quickly a strained thread gives. |
+| `runs_on` Runs on | `0.55` | How much a torn thread weakens the next along the rip. |
+| `spreads` Spreads | `0.14` | What share of that weakens the threads to either side. |
+| `weak_stays` Stays weak | `0.994` | How much of the weakening is left from one step to the next: a rip that meets no strain stops. |
+| `part_most` At once | `2` | How many threads may tear in one step. |
+| `floor` Floor | unset | The floor what comes away falls on: how far down the frame, and how it grips, 0 to 1. Unset, it falls out of the frame. |
+| `air` Air | `[1, 2.3, 0.08]` | The air's eddies: the seed they are drawn from, how many there are to a width, and how quickly they change. |
+| `probes` Probes | `[8, 6]` | At how many points across and down the air is worked out, and read between. |
+| `blows` Blows | `[0.1, 0.55]` | How hard the wind blows over quiet music, and how much harder where the music changes most. |
+| `from` Blows toward | `0.0` | Which way it goes, in radians: 0 is to the right, half a turn to the left. |
+| `steady` Steady | `1.0` | How strong its steady way is beside its eddies, which at 1 turn it about: a flag needs more to stand out. |
+| `stirs` Stirs | `14.0` | How much tighter restless music makes the eddies. |
+| `sways` Sways | `0.01` | How far what it is pinned to moves with the wind. |
+| `gusts` Gusts | `[0, 0]` | How many gusts are drawn for the beats to send in turn: the least and the most. |
+| `gust` A gust | `{'at': [0.15, 1.05], 'wide': [0.1, 0.3], 'push': [0.6, 2.4], 'pace': [0.7, 2.2], 'left': 0.72}` | What one is drawn between: how far down the sheet it crosses, how wide it is, how hard it pushes, how quickly it goes, and how many of them come from the left. |
+| `hue` Hue | `0.1` | Its color, 0 to 1 around the wheel. |
+| `mood` Mood | unset | The scene's mood (a Scheme): the side turned away takes the hue that answers the sheet's own. |
+| `sat` Saturation | `0.5` | How strong its color is. |
+| `val` Brightness | `0.9` | How bright it is in full light. |
+| `fold_hue` Fold hue | `0.04` | How far its hue turns where it is seen edge on. |
+| `opacity` Opacity | `0.5` | How solid it is, from sheer to whole. |
+| `light` Light | `[0.3, 0.45]` | Where the light stands, in radians: how far to the right of the viewer, and how far up. |
+| `lit` Lit | `[0.28, 0.75, 0.4]` | How bright it is in shade, how much the light adds, and how much of it comes through from behind. |
+| `sheen` Sheen | `[0.28, 0.9, 24.0]` | How bright its sheen is, how much high notes add, and how small it is. |
+| `lights` Bright places | `0` | How many bright places pass over it. |
+| `spot` Their light | `0.3` | How bright they are. |
+| `near` Nearness | `0.3` | How much larger what billows toward the viewer is seen. |
+| `cord` Cord | on | Whether a cord runs across the frame along its top edge. |
+| `pin_val` Pins | `0.2` | How bright the cord is, and the pins a little more. |

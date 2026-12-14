@@ -144,8 +144,7 @@ static func shader_for(base: Shader, code: String, texture := "") -> Shader:
 	if sh == null:
 		if _shaders.size() >= KEPT:
 			_shaders.clear()
-		sh = Shader.new()
-		sh.code = source_for(base, code, texture)
+		sh = LooksSeen.shader_of(source_for(base, code, texture))
 		_shaders[key] = sh
 	_lock.unlock()
 	return sh

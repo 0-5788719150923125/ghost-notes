@@ -85,41 +85,44 @@ What a storyboard can say, read from the tables its editor builds its rows from 
 
 ## Cast (actor registry)
 
-Cast - the actor registry for data-driven scenes (see scenes/stage.gd).
+Cast - the actor registry for data-driven scenes (see stage/stage.gd).
 
-The registry sibling of `Primitives` (forces), `Layer` (visuals) and `Shots` (framing), for performers: an actor wraps a live body (`EyeBody`, `PrismBody`, ...) with the state a storyboard's verbs steer (slot position, scale, hue, visibility, tempo), so choreography lives in the data (the track's action spans). Every numeric config value accepts a range `{"roll": [lo, hi]}`, sampled once per instance ("cattle, not pets").
+The registry sibling of `Primitives` (forces), `Layer` (visuals) and `Shots` (framing), for performers: an actor wraps a live body (`DiscBall`, `EdgedSolid`, ...) with the state a storyboard's verbs steer (slot position, scale, hue, visibility, tempo), so choreography lives in the data (the track's action spans). Every numeric config value accepts a range `{"roll": [lo, hi]}`, sampled once per instance ("cattle, not pets").
+
+A kind that is one body is a file of data/bodies/ by its own name (`SCHEMA`): which form it is, its proportions, colors, counts and limits, how it moves and strains. `eye` and `prism` are two; a file added there is a kind a cast can name, with no row here (`make`).
 
 An actor is a RefCounted, so a stage hands its live actors to the next stage through the morph payload and a body continues across a cut.
 
-Verbs steer actors through the `Actor`'s fields - `tremble` (0..1 riser vibration), `shake`, `focus` (a world point the eye looks at), `div`, `still` (spin damping), `lock_to` (the actor whose pose it turns with), `mit` (a split under way, drawn as the eye's membrane or the prism's bond), `form` (its place in a formation, held by the stage - `Actions.Form.hold`), a pulse (scale breathing), a sprout's `vine`, a crystallize's `crys` and a swarm's `split_k`, `travel`, `gather` and `lane` - and through `state` (a plain Dictionary): `state.upright` (a slow righting under way, held by the stage - `Actions.right`). Kind classes read what they understand; unknown keys are inert, so a misspelled verb cannot crash a show.
+Verbs steer actors through the `Actor`'s fields - `tremble` (0..1 riser vibration), `shake`, `focus` (a world point the eye looks at), `div`, `still` (spin damping), `lock_to` (the actor whose pose it turns with), `mit` (a split under way, drawn as a ball's membrane or a solid's bond), `form` (its place in a formation, held by the stage - `Actions.Form.hold`), a pulse (scale breathing), a sprout's `vine`, a crystallize's `crys` and a swarm's `split_k`, `travel`, `gather` and `lane` - and through `state` (a plain Dictionary): `state.upright` (a slow righting under way, held by the stage - `Actions.right`). Kind classes read what they understand; unknown keys are inert, so a misspelled verb cannot crash a show.
 
 Registry: `Cast.REGISTRY` in [src/stage/cast.gd](../src/stage/cast.gd) (5 kinds)
 
-### `eye` - EyeActor
+### `eye` - BallActor
 
-A human eye (`EyeBody`) on a slot. Gaze is driven by a look verb feeding `focus` (shared focus = real vergence); when no verb has fed it for a moment it falls back to the body's own center-biased self-saccades.
+A lit ball that looks (`DiscBall`) on a slot. Where it faces is driven by a look verb feeding `focus` (two that share one converge); when no verb has fed it for a moment it looks about by itself.
 
 | Key | In the editor | Type | What it is |
 | --- | --- | --- | --- |
 | `radius` | Size | sampled | How large the eye is. Unset, drawn between 0.24 and 0.34. |
 | `hue` | Hue | sampled | The iris's color, around the wheel from 0 to 1. Unset, drawn from the seed. |
+| `light` | Light | sampled | The hue of the light that gathers round it as it trembles. Unset, a pale blue. |
 
-Source: [src/stage/cast.gd:259](../src/stage/cast.gd#L259)
+Source: [src/stage/cast.gd:355](../src/stage/cast.gd#L355)
 
-### `prism` - PrismActor
+### `prism` - SolidActor
 
-A living wireframe prism (`PrismBody`) on a slot, drawn through the projected-slot bridge (world slot -> screen center + perspective scale) so it lines up with 3D bodies sharing the lens.
+A solid of lit edges (`EdgedSolid`) on a slot, drawn through the projected-slot bridge (world slot -> screen center + perspective scale) so it lines up with 3D bodies sharing the lens.
 
 | Key | In the editor | Type | What it is |
 | --- | --- | --- | --- |
 | `scale` | Size | sampled | How large the prism is. Unset, drawn between 0.24 and 0.30. |
 | `hue` | Hue | sampled | Its color, around the wheel from 0 to 1: blue near 0.6, red at 0. |
 
-Source: [src/stage/cast.gd:613](../src/stage/cast.gd#L613)
+Source: [src/stage/cast.gd:726](../src/stage/cast.gd#L726)
 
 ### `swarm` - SwarmActor
 
-A formation of prisms streaming along an invisible track into the void: a group actor (many bodies, one performer), as the swarm's coordinated strand math is one thing, not N choreographies. Ported from prism_swarm.gd. Verbs steer it through state: `gather` (members ease in one at a time), `travel` (flown distance, the fly verb), `split_k` (the track opens into a double helix; the red strand fades in on the other winding), `lane` (the bank-and-jump to the far strand). config: count / count_red / spacing / head / size / helix / r_min / r_max / hue (blue strand) / hue_red / bank ("left" / "right"; by seed otherwise) / lead (an actor id whose live prism becomes member 0 across a carry).
+A formation of solids, each the body `MEMBER`, streaming along an invisible track into the void: a group actor (many bodies, one performer), as the swarm's coordinated strand math is one thing, not N choreographies. Verbs steer it through state: `gather` (members ease in one at a time), `travel` (flown distance, the fly verb), `split_k` (the track opens into a double helix; the red strand fades in on the other winding), `lane` (the bank-and-jump to the far strand). config: count / count_red / spacing / head / size / helix / r_min / r_max / hue (blue strand) / hue_red / bank ("left" / "right"; by seed otherwise) / lead (an actor id whose live body becomes member 0 across a carry).
 
 | Key | In the editor | Type | What it is |
 | --- | --- | --- | --- |
@@ -137,7 +140,7 @@ A formation of prisms streaming along an invisible track into the void: a group 
 | `lead` | Lead | actor | An actor carried in from the entry before whose prism becomes the first blue member. |
 | `lead_red` | Red lead | actor | An actor carried in whose prism becomes the red strand's lead, waiting until the helix opens. |
 
-Source: [src/stage/cast.gd:713](../src/stage/cast.gd#L713)
+Source: [src/stage/cast.gd:816](../src/stage/cast.gd#L816)
 
 ### `puppet` - PuppetActor
 
@@ -151,7 +154,7 @@ A drawing made a puppet (`PuppetBody` on a `PuppetRig`): its own pictures bent o
 | `shade` | Shade | sampled | How dark it is drawn: 0 its own colors, 1 a black silhouette against the sky (a far shot at night). `set` and `ramp` move it. |
 | `on_ground` | On the ground | toggle | Keeps its feet on the line its set's ground was traced along (a hill's ridge), wherever it goes across; the height its place gives is not used. |
 
-Source: [src/stage/cast.gd:901](../src/stage/cast.gd#L901)
+Source: [src/stage/cast.gd:1039](../src/stage/cast.gd#L1039)
 
 ### `backdrop` - BackdropActor
 
@@ -162,11 +165,11 @@ A painted set hung behind a cartoon's puppets (`PuppetRig.backdrop`): a flat pic
 | `picture` | Picture | text | The painted set: its name on the library's sets shelf, or a picture's path. |
 | `width` | Width | sampled | How wide it hangs, in the stage's units. 0 covers the frame at its distance, with room for the camera to move. |
 
-Source: [src/stage/cast.gd:1015](../src/stage/cast.gd#L1015)
+Source: [src/stage/cast.gd:1153](../src/stage/cast.gd#L1153)
 
 ## Actions (verb registry)
 
-Actions - the verb registry for data-driven scenes (see scenes/stage.gd).
+Actions - the verb registry for data-driven scenes (see stage/stage.gd).
 
 The registry sibling of `Primitives` / `Layer` / `Shots`, for choreography: each verb is a small class applied to named actors over a time window by a `Track` span, called with data.
 
@@ -185,8 +188,9 @@ look - aim eyes at a wandering 3D focus point. All targets share one focus, so t
 | `tiers` | Depths | data | Where the gaze rests, as a list of tiers: each a chance `p`, a distance `dist` and how long it dwells there, `dwell`. |
 | `lateral` | Sideways | sampled | How far a fixation strays to the side. |
 | `stray` | Stray | sampled | The chance that one eye wanders off the shared focus for a fixation. |
+| `hold` | Rests first | sampled | Seconds they go on looking where they already look before the first fixation of their own. |
 
-Source: [src/stage/actions.gd:355](../src/stage/actions.gd#L355)
+Source: [src/stage/actions.gd:338](../src/stage/actions.gd#L338)
 
 ### `blink` - Blink
 
@@ -196,7 +200,7 @@ blink - close and reopen the eyelids once. args: duration (s).
 | --- | --- | --- | --- |
 | `duration` | Seconds | sampled | How long the lids take to close and open again. |
 
-Source: [src/stage/actions.gd:374](../src/stage/actions.gd#L374)
+Source: [src/stage/actions.gd:362](../src/stage/actions.gd#L362)
 
 ### `arrive` - Arrive
 
@@ -208,21 +212,21 @@ arrive - the actor flies in from off the frame, fast, and lands on its place lik
 | `wobble` | Swing | sampled | How far past its place it swings as it lands. Unset, as far as the speed it came in with carries it. |
 | `upright` | Rights in | sampled | Seconds it takes, once landed, to turn gently from the way it flew in to upright, while whatever comes next goes on. 0 keeps it pointing the way it came. |
 
-Source: [src/stage/actions.gd:391](../src/stage/actions.gd#L391)
+Source: [src/stage/actions.gd:379](../src/stage/actions.gd#L379)
 
 ### `sprout` - Sprout
 
-sprout - a standing rose beside the anchor: the stem grows up from below the frame (rooted in the void's floor, never from the camera), rises almost vertical beside the eye's anchor, crests above it and droops its head so the tip hangs downward; the eye swells at the tip like fruit, facing the ground. The bloom sheds a petal or two; then the eye detaches, which whips the freed stem back as it retreats down along itself while the dropped eye settles onto its anchor and rights itself to face forward. The vine and petals are drawn by `Cast.EyeActor` from `state.vine`. Give the span `ease: linear`. args: side (-1/1 stem side, default sampled).
+sprout - a standing rose beside the anchor: the stem grows up from below the frame (rooted in the void's floor, never from the camera), rises almost vertical beside the eye's anchor, crests above it and droops its head so the tip hangs downward; the eye swells at the tip like fruit, facing the ground. The bloom sheds a petal or two; then the eye detaches, which whips the freed stem back as it retreats down along itself while the dropped eye settles onto its anchor and rights itself to face forward. The vine and petals are drawn by `Cast.BallActor` from `state.vine`. Give the span `ease: linear`. args: side (-1/1 stem side, default sampled).
 
 | Key | In the editor | Type | What it is |
 | --- | --- | --- | --- |
 | `side` | Side | sampled | Which side of its place the stem grows on: -1 left, 1 right. Unset, by the seed. |
 
-Source: [src/stage/actions.gd:465](../src/stage/actions.gd#L465)
+Source: [src/stage/actions.gd:453](../src/stage/actions.gd#L453)
 
 ### `split` - Split
 
-split - mitosis: one eye divides into two. The twin buds off the source as a blank wet ball (no iris yet), connected by a stretching tissue membrane (drawn by `Cast.EyeActor` from its `mit`); volume is conserved, so the parent deflates as the bud swells (one R eye -> two ~0.79R twins). The pull is stick-slip up to the SNAP, where the membrane tears: both eyes recoil on a damped spring to their slots, droplets spatter, and then the newborn's iris surfaces, followed by its first blink.
+split - mitosis: one eye divides into two. The twin buds off the source as a blank wet ball (no iris yet), connected by a stretching tissue membrane (drawn by `Cast.BallActor` from its `mit`); volume is conserved, so the parent deflates as the bud swells (one R eye -> two ~0.79R twins). The pull is stick-slip up to the SNAP, where the membrane tears: both eyes recoil on a damped spring to their slots, droplets spatter, and then the newborn's iris surfaces, followed by its first blink.
 
 A prism divides by CLONING: the twin is the same size, shape and pose, in its own hue from the first frame, sharing the parent's every move until the bond between them tears; then it turns away on its own. Timed in seconds, so any window reads alike: a moment in place as the twin condenses over its parent, a quick pull to the bond's limit, a tug-of-war there that takes up the rest of the window (back and forth, the strands taut and quivering), the tear (shards, a flash), and a spring settle into each place. args: into (actor id), slots ([[x,y,z],[x,y,z]]), hue (the newborn's; default the parent's).
 
@@ -232,23 +236,23 @@ A prism divides by CLONING: the twin is the same size, shape and pose, in its ow
 | `hue` | Its hue | sampled | The color the newborn warms to as it pulls away. Unset, its parent's. |
 | `slots` | Places | data | Where the two come to rest, as two places: `[[x, y, z], [x, y, z]]`. |
 
-Source: [src/stage/actions.gd:591](../src/stage/actions.gd#L591)
+Source: [src/stage/actions.gd:579](../src/stage/actions.gd#L579)
 
 ### `crystallize` - Crystallize
 
-crystallize - the eye freezes over into the prism (a staged physical transition, not a crossfade). Phase 1, stilling: the gaze locks to one point and crystal edges creep across the ball (`Cast.EyeActor` draws the cage from `state.crys`) while the pupil constricts and the iris hue chills toward the crystal's. Phase 2, faceting: the cage tightens and glints, the iris features die away, and the prism's wireframe materializes aligned over it. Phase 3, collapse: the ball is sucked into the crystal's core (cold shards, an icy flash) and the prism solidifies alive. Give the span `ease: linear`. args: into (actor id).
+crystallize - the eye freezes over into the prism (a staged physical transition, not a crossfade). Phase 1, stilling: the gaze locks to one point and crystal edges creep across the ball (`Cast.BallActor` draws the cage from `state.crys`) while the pupil constricts and the iris hue chills toward the crystal's. Phase 2, faceting: the cage tightens and glints, the iris features die away, and the prism's wireframe materializes aligned over it. Phase 3, collapse: the ball is sucked into the crystal's core (cold shards, an icy flash) and the prism solidifies alive. Give the span `ease: linear`. args: into (actor id).
 
 | Key | In the editor | Type | What it is |
 | --- | --- | --- | --- |
 | `into` | Into | actor | The hidden prism the eye freezes over into. |
 
-Source: [src/stage/actions.gd:867](../src/stage/actions.gd#L867)
+Source: [src/stage/actions.gd:852](../src/stage/actions.gd#L852)
 
 ### `tremble` - Tremble
 
-tremble - the riser: the eye vibrates harder as k rises, light building around it (drawn in `Cast.EyeActor`). Latches at its final level; the burst that replaces the eye ends it.
+tremble - the riser: the eye vibrates harder as k rises, light building around it (drawn in `Cast.BallActor`). Latches at its final level; the burst that replaces the eye ends it.
 
-Source: [src/stage/actions.gd:936](../src/stage/actions.gd#L936)
+Source: [src/stage/actions.gd:921](../src/stage/actions.gd#L921)
 
 ### `burst` - Burst
 
@@ -258,7 +262,7 @@ burst - the target bursts into being in a flash (the drop): revealed at full fad
 | --- | --- | --- | --- |
 | `replaces` | Replaces | actor | An actor that goes as this one bursts into being. |
 
-Source: [src/stage/actions.gd:946](../src/stage/actions.gd#L946)
+Source: [src/stage/actions.gd:931](../src/stage/actions.gd#L931)
 
 ### `lock` - Lock
 
@@ -269,19 +273,19 @@ lock - phase-lock the target's pose to another prism (they turn as one), with a 
 | `to` | To | actor | The prism whose turning it locks onto. |
 | `snap` | Snap | sampled | How quickly it snaps into step, as a share of the window. |
 
-Source: [src/stage/actions.gd:965](../src/stage/actions.gd#L965)
+Source: [src/stage/actions.gd:950](../src/stage/actions.gd#L950)
 
 ### `desync` - Desync
 
 desync - break a phase-lock: the target resumes its own rotation.
 
-Source: [src/stage/actions.gd:986](../src/stage/actions.gd#L986)
+Source: [src/stage/actions.gd:971](../src/stage/actions.gd#L971)
 
 ### `hold_still` - HoldStill
 
 hold_still - damp the target's own spin toward rest (it keeps breathing). Latches.
 
-Source: [src/stage/actions.gd:993](../src/stage/actions.gd#L993)
+Source: [src/stage/actions.gd:978](../src/stage/actions.gd#L978)
 
 ### `sway` - Sway
 
@@ -291,7 +295,7 @@ sway - slip the anchor and drift weightlessly around it, pushing and pulling. Ea
 | --- | --- | --- | --- |
 | `amp` | Reach | sampled | How far it drifts from its place. Unset, a little, by the seed. |
 
-Source: [src/stage/actions.gd:1002](../src/stage/actions.gd#L1002)
+Source: [src/stage/actions.gd:987](../src/stage/actions.gd#L987)
 
 ### `counterflow` - Counterflow
 
@@ -303,7 +307,7 @@ counterflow - the pair take opposite highways: each merges onto its own lane and
 | `speed` | Speed | sampled | How fast they cruise. |
 | `loop_k` | Loop at | sampled | How far through the window each pulls its closing loop, from 0 to 1. |
 
-Source: [src/stage/actions.gd:1030](../src/stage/actions.gd#L1030)
+Source: [src/stage/actions.gd:1015](../src/stage/actions.gd#L1015)
 
 ### `specialize` - Specialize
 
@@ -315,7 +319,7 @@ specialize - diverge in character: scale eases to size x, the body's whole tempo
 | `tempo` | Tempo | sampled | How many times its own speed it runs at. |
 | `pulse` | Pulse | data | A breathing of its size it keeps afterward: `{"amp": 0.06, "rate": 6.5}`. |
 
-Source: [src/stage/actions.gd:1094](../src/stage/actions.gd#L1094)
+Source: [src/stage/actions.gd:1079](../src/stage/actions.gd#L1079)
 
 ### `form` - Form
 
@@ -331,7 +335,7 @@ form - the targets fly to the places of a shape and turn to one heading as they 
 | `turn` | Turns | sampled | How fast the whole turns about its upright once formed, in turns a minute. |
 | `stagger` | Stagger | sampled | How much later each member sets off than the one before, as a share of the window. |
 
-Source: [src/stage/actions.gd:1133](../src/stage/actions.gd#L1133)
+Source: [src/stage/actions.gd:1118](../src/stage/actions.gd#L1118)
 
 ### `leave` - Leave
 
@@ -342,13 +346,13 @@ leave - the reverse of arrive: a brief wind-up (it draws back a little, turning 
 | `to` | Toward | vec3 | Which way it goes, right, up and toward the camera. Toward the camera it grows and leaves the frame's edge, never coming near the lens; away it shrinks and fades out. Unset, away from the others on the stage, by the seed. |
 | `force` | Force | sampled | How hard it goes, from 0 to 1: low winds up slowly and eases away, high snaps back and throws, rolling fast and shedding shards. |
 
-Source: [src/stage/actions.gd:1323](../src/stage/actions.gd#L1323)
+Source: [src/stage/actions.gd:1311](../src/stage/actions.gd#L1311)
 
 ### `gather` - Gather
 
 gather - the swarm's members ease in one at a time and form up (k plays the staggered joins through; see `Cast.SwarmActor`).
 
-Source: [src/stage/actions.gd:1475](../src/stage/actions.gd#L1475)
+Source: [src/stage/actions.gd:1463](../src/stage/actions.gd#L1463)
 
 ### `fly` - Fly
 
@@ -359,19 +363,19 @@ fly - the formation flies forward along its track, the stage camera following a 
 | `speed` | Speed | sampled | How fast the swarm flies its track. |
 | `follow` | Camera | sampled | How closely the camera keeps up: 1 holds the swarm still in frame, less lets it pull away. |
 
-Source: [src/stage/actions.gd:1483](../src/stage/actions.gd#L1483)
+Source: [src/stage/actions.gd:1471](../src/stage/actions.gd#L1471)
 
 ### `helix_split` - HelixSplit
 
 helix_split - the single track opens into a double helix: the spread widens and the counter-winding red strand fades in (see `Cast.SwarmActor`).
 
-Source: [src/stage/actions.gd:1504](../src/stage/actions.gd#L1504)
+Source: [src/stage/actions.gd:1492](../src/stage/actions.gd#L1492)
 
 ### `lane_jump` - LaneJump
 
 lane_jump - the swarm banks to its side and leaps across to the other strand, then holds there (k rides the bank's arc through the crossing).
 
-Source: [src/stage/actions.gd:1512](../src/stage/actions.gd#L1512)
+Source: [src/stage/actions.gd:1500](../src/stage/actions.gd#L1500)
 
 ### `set` - SetParam
 
@@ -382,7 +386,7 @@ set - set one actor parameter instantly. args: param, value.
 | `param` | What | choice | What is set. |
 | `value` | To | sampled | Its new value, at once. |
 
-Source: [src/stage/actions.gd:1519](../src/stage/actions.gd#L1519)
+Source: [src/stage/actions.gd:1507](../src/stage/actions.gd#L1507)
 
 ### `ramp` - Ramp
 
@@ -394,7 +398,7 @@ ramp - ease one actor parameter from its current value (or `from`) to `to`.
 | `from` | From | sampled | Where it starts. Unset, from where it is. |
 | `to` | To | sampled | Where it ends up, across the window. |
 
-Source: [src/stage/actions.gd:1527](../src/stage/actions.gd#L1527)
+Source: [src/stage/actions.gd:1515](../src/stage/actions.gd#L1515)
 
 ### `pulse` - Pulse
 
@@ -406,7 +410,7 @@ pulse - a scale breathing on the target while the span runs ({amp, rate}); latch
 | `rate` | Rate | sampled | How many breaths a second. |
 | `latch` | Keeps on | toggle | The breathing carries on after the window closes. |
 
-Source: [src/stage/actions.gd:1543](../src/stage/actions.gd#L1543)
+Source: [src/stage/actions.gd:1531](../src/stage/actions.gd#L1531)
 
 ### `flash` - Flash
 
@@ -416,7 +420,7 @@ flash - a bright burst overlay on the target (a stinger accent).
 | --- | --- | --- | --- |
 | `hue` | Hue | sampled | The flash's color. Unset, the actor's own. |
 
-Source: [src/stage/actions.gd:1564](../src/stage/actions.gd#L1564)
+Source: [src/stage/actions.gd:1552](../src/stage/actions.gd#L1552)
 
 ### `move` - Move
 
@@ -431,7 +435,7 @@ move - a puppet goes to a place across the window: its gait (walk, run, tiptoe, 
 | `arc` | Arc | sampled | How high its path bows up on the way (stage units; below 0 dips): a leap, a swoop. |
 | `weave` | Weave | sampled | How many times it bobs up and down along the way, each a fifth of its height: a ghost's flight, a flutter. |
 
-Source: [src/stage/actions.gd:1612](../src/stage/actions.gd#L1612)
+Source: [src/stage/actions.gd:1600](../src/stage/actions.gd#L1600)
 
 ### `pose` - Pose
 
@@ -443,7 +447,7 @@ pose - a puppet takes a pose over the window and holds it: one every rig has (ar
 | `angles` | Angles | data | Bones turned by name, in degrees about each one's joint (clockwise on the screen), over the pose: `{"arm_l": -40}`. |
 | `toward` | Toward | actor | The actor `point` points at. |
 
-Source: [src/stage/actions.gd:1653](../src/stage/actions.gd#L1653)
+Source: [src/stage/actions.gd:1641](../src/stage/actions.gd#L1641)
 
 ### `talk` - Talk
 
@@ -453,7 +457,7 @@ talk - a puppet talks for the window: its jaw chatters in syllables and words an
 | --- | --- | --- | --- |
 | `loud` | How hard | sampled | How wide and fast its mouth goes, from a mumble at 0.3 to a shout at 1. Silent: only the mouth and the nods are seen. |
 
-Source: [src/stage/actions.gd:1710](../src/stage/actions.gd#L1710)
+Source: [src/stage/actions.gd:1698](../src/stage/actions.gd#L1698)
 
 ### `face` - Face
 
@@ -463,7 +467,7 @@ face - a puppet turns: left or right (to its profile where its model sheet has o
 | --- | --- | --- | --- |
 | `to` | To | text | Which way it turns: left or right (in profile, where it has a profile drawn), toward an actor by name, or front (to us) or back (away). |
 
-Source: [src/stage/actions.gd:1727](../src/stage/actions.gd#L1727)
+Source: [src/stage/actions.gd:1715](../src/stage/actions.gd#L1715)
 
 ### `strike` - Strike
 
@@ -475,7 +479,7 @@ strike - a puppet hits another: it winds up (the arm nearer them up and back, cr
 | `force` | Force | sampled | How hard, from a tap at 0.2 to a blow that spins them at 1. |
 | `mark` | Mark | choice: `pow`, `stars` | What is drawn where it lands: a star burst, dizzy stars round their head, or nothing. |
 
-Source: [src/stage/actions.gd:1809](../src/stage/actions.gd#L1809)
+Source: [src/stage/actions.gd:1797](../src/stage/actions.gd#L1797)
 
 ### `hit` - Hit
 
@@ -487,7 +491,7 @@ hit - a puppet is hit, from another actor's side or from the left or right: it r
 | `force` | Force | sampled | How hard, 0 to 1. |
 | `mark` | Mark | choice: `pow`, `stars` | What is drawn on them: a star burst, dizzy stars round their head, or nothing. |
 
-Source: [src/stage/actions.gd:1888](../src/stage/actions.gd#L1888)
+Source: [src/stage/actions.gd:1876](../src/stage/actions.gd#L1876)
 
 ### `hop` - Hop
 
@@ -499,7 +503,7 @@ hop - a puppet crouches, springs up (stretching), flies and lands (squashing, du
 | `to` | To | vec3 | Where it lands. Unset, where it stood (or where `by` takes it). |
 | `by` | By | vec3 | How far it hops from where it is. |
 
-Source: [src/stage/actions.gd:1908](../src/stage/actions.gd#L1908)
+Source: [src/stage/actions.gd:1896](../src/stage/actions.gd#L1896)
 
 ### `shake` - Shake
 
@@ -509,7 +513,7 @@ shake - a puppet shakes for the window: fear, rage, a chill. args: amount.
 | --- | --- | --- | --- |
 | `amount` | How hard | sampled | How hard it shakes, 0 to 1: fear, rage, a chill. |
 
-Source: [src/stage/actions.gd:1953](../src/stage/actions.gd#L1953)
+Source: [src/stage/actions.gd:1941](../src/stage/actions.gd#L1941)
 
 ### `fx` - Fx
 
@@ -520,7 +524,7 @@ fx - a mark drawn on a puppet: a star burst, dizzy stars round its head, dust at
 | `kind` | Mark | choice | A star burst, dizzy stars, dust, sweat flying, an alarm over the head, or speed lines. |
 | `bone` | At | text | The bone it is drawn at (its tip). Unset, the top of the head. |
 
-Source: [src/stage/actions.gd:1966](../src/stage/actions.gd#L1966)
+Source: [src/stage/actions.gd:1954](../src/stage/actions.gd#L1954)
 
 ### `feel` - Feel
 
@@ -530,7 +534,7 @@ feel - a puppet's mood from now on: its model sheet's drawing of it (scared, ang
 | --- | --- | --- | --- |
 | `mood` | Mood | choice | The mood it shows from now on, where its model sheet has that drawing: scared, angry, laughing, or none. |
 
-Source: [src/stage/actions.gd:1753](../src/stage/actions.gd#L1753)
+Source: [src/stage/actions.gd:1741](../src/stage/actions.gd#L1741)
 
 ### `emerge` - Emerge
 
@@ -541,7 +545,7 @@ emerge - a puppet comes out of another (a soul leaving a body): it starts small 
 | `from` | From | actor | Who it comes out of: it starts small and faint at their middle and grows, rises and comes clear. |
 | `rise` | Rises | sampled | How far it rises out of them, in its own heights. |
 
-Source: [src/stage/actions.gd:1764](../src/stage/actions.gd#L1764)
+Source: [src/stage/actions.gd:1752](../src/stage/actions.gd#L1752)
 
 ### `change` - Change
 
@@ -551,11 +555,11 @@ change - a backdrop shows another painted set from now on: the same place change
 | --- | --- | --- | --- |
 | `picture` | Picture | text | The painted set a backdrop shows from now on (the same place changed: a door open, a light on). |
 
-Source: [src/stage/actions.gd:1798](../src/stage/actions.gd#L1798)
+Source: [src/stage/actions.gd:1786](../src/stage/actions.gd#L1786)
 
 ## Track (the timeline runner)
 
-Track - the timeline runner for data-driven scenes (see scenes/stage.gd).
+Track - the timeline runner for data-driven scenes (see stage/stage.gd).
 
 A track is a list of spans, each applying one `Actions` verb to named actors over a time window. Times are authored in seconds of the track's nominal design length; at runtime they scale by `phase_span(nominal) / nominal`, so a storyboard's `hold` and `sensitivity` compress the whole timeline proportionally and every event still lands. Only the keyframe clock scales; the actors' ambient life runs on the raw delta.
 

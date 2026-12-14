@@ -10,7 +10,7 @@ class_name SetStock
 ## A thing is `{kind, thing, materials}`, made safe ([method Props.sanitize]), and `writing` (`{text, hand}`) where it is written
 ## on; it is placed and built by another ([DressedTop]).
 ##
-## Pure. Test: tests/world/dressed_top_unit.gd, tests/legacy/bespoke/desk_books_unit.gd.
+## Pure. Test: tests/world/dressed_top_unit.gd, tests/world/desk_books_unit.gd.
 
 ## A prop kept in the library standing there as itself: its key among the things, `kept:` and the library's own key for it
 ## ([LibraryProps]).

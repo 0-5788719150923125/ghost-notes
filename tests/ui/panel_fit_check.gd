@@ -29,7 +29,7 @@ const HEIGHTS := [1920, 1080, 720]
 var _fails: Array = []
 var _ed: ReadingPanel
 var _cards: ReadingPanel
-var _show: EpisodeCard        # the Cards panel's episode
+var _show: EpisodesCard        # the Cards panel's episode
 var _letter: ReadingPanel     # a Letter note's panel: its sketches' long words, its pictures
 
 
@@ -336,9 +336,9 @@ func _rows_of(card: Node) -> int:
 ## Two episodes on disk, under a root of the test's own, with titles as long as a writer makes them, and
 ## the Cards panel pointed at them - its episode list and its rows then hold them.
 func _cards_episodes() -> void:
-	TableEpisode.root = "user://panel_fit_check_cards"
+	Episode.root = "user://panel_fit_check_cards"
 	for seed: Variant in [11, 12]:
-		var ep := TableEpisode.open("fit-check", seed)
+		var ep := Episode.open("fit-check", seed)
 		ep.write_json("plan", {"episode_title": "Why You Keep Waking Up At 4AM (And What The Universe Is "
 			+ "Trying To Tell You - It Is Usually Your Bladder) #%d" % seed,
 			"spread": {"positions": [{"name": "Past"}, {"name": "Present"}, {"name": "Future"}]}})
@@ -371,18 +371,18 @@ func _check_width(name: String, panel: SidePanel_) -> void:
 ## The episode's entry follows its plan: an episode made while it was open shows as made, not "(Not made
 ## yet)". The control is the entry before the panel looks again - the stale one.
 func _check_episode_entry_follows() -> void:
-	var pick: OptionButton = _show._episode_pick
-	var fresh := TableEpisode.open("fit-check", 13)
+	var pick: OptionButton = _show._pick
+	var fresh := Episode.open("fit-check", 13)
 	Files.remove(fresh.file_of("plan"))       # a run before this one made it
 	_show._knobs["seed"] = 13
 	_show._open_episode()
-	var at := _show._episode_seeds.find(13)
+	var at := _show._seeds.find(13)
 	_ok(at >= 0 and pick.get_item_text(at).ends_with("(not made yet)"),
 		"a fresh episode is listed as not made yet (%s)" % (pick.get_item_text(at) if at >= 0 else "missing"))
-	TableEpisode.open("fit-check", 13).write_json("plan", {"episode_title": "Made While You Watched",
+	Episode.open("fit-check", 13).write_json("plan", {"episode_title": "Made While You Watched",
 		"spread": {"positions": [{"name": "Past"}]}})
 	_ok(pick.get_item_text(at).ends_with("(not made yet)"), "control: the entry is stale until the panel looks again")
-	_show._refresh_card()
+	_show._refresh()
 	_ok(pick.get_item_text(at).ends_with("Made While You Watched") and pick.selected == at
 		and pick.text.ends_with("Made While You Watched"),
 		"its entry takes the title once the plan lands, shown on the button (%s)" % pick.text)
@@ -406,7 +406,7 @@ func _check_rows_named() -> void:
 			if title in (s as PipelineSection).rows().map(func(r: PipelineRow) -> String: return r.group):
 				return (s as PipelineSection).group_said(title)
 		return ""
-	var ep := TableEpisode.open("fit-check", 14)
+	var ep := Episode.open("fit-check", 14)
 	ep.write_json("plan", {"episode_title": "Brewed", "beat_word": "Ingredient",
 		"spread": {"positions": [{"name": "The Last-Light Base"}, {"name": "The Heart of the Brew"}]}})
 	_show._knobs["seed"] = 14
@@ -434,7 +434,7 @@ func _check_rows_named() -> void:
 ## The control for the Cards panel: its episode list sized to its items again must push the panel out,
 ## or the long titles never reached it.
 func _check_long_items_would_widen() -> void:
-	var pick: OptionButton = _show._episode_pick
+	var pick: OptionButton = _show._pick
 	_ok(pick.item_count >= 2 and pick.get_item_text(0).length() > 80,
 		"the control is wrong - the Cards episode list holds %d item(s), not the long titles" % pick.item_count)
 	pick.fit_to_longest_item = true

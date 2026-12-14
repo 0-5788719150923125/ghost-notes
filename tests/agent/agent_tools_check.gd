@@ -57,7 +57,7 @@ class Toolset:
 				for i in 3:
 					await tree.process_frame
 				return {"text": "done after three frames"}
-			#An error in words, and none in words: what a toolset may say (SolverTools)
+			#An error in words, and none in words: what a toolset may say
 			"fails":
 				return {"text": "", "error": "the disk is full"}
 			"fine":

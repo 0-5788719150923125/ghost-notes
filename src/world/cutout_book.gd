@@ -28,7 +28,7 @@ class_name CutoutBook
 ## `angle_N.png`, `model_N.png`, `pose_N.png`, `thing_N.png`, a character's bank named by `poses_N.json`). Drawn in a viewport of its own
 ## ([member viewport]) the size of the show's frame. Built on a worker ([method build]): its pictures read there, its nodes made off the
 ## tree, every page laid out once.
-## Test: tests/legacy/bespoke/sticker_book_check.gd.
+## Test: tests/world/sticker_book_check.gd.
 
 ## How a page is shown: the `shown` of a staging's row ([constant PageStaging.SCHEMA]).
 const SHOWN := {
@@ -1006,3 +1006,74 @@ static func burst(canvas: CanvasItem, at: Vector2, r: float, spin: float, fill: 
 	var loop := pts.duplicate()
 	loop.append(pts[0])
 	canvas.draw_polyline(loop, Color(ink, fill.a), maxf(least, r * 0.03), true)
+
+
+# --- its pages seen -----------------------------------------------------------------------------------------------
+
+## Stills of a book's pages as it lays them, each a moment after it comes up: the book is built again only once a page of it has changed, on a worker.
+class Stills extends RefCounted:
+	## How long after a page comes up its still is taken (seconds): pushed in a little, as it is first seen.
+	const AT := 0.8
+	var _folder := ""
+	var _aspect := 1.0
+	var _book: CutoutBook = null
+	var _sign := ""
+
+	func _init(folder: String, tall: bool) -> void:
+		_folder = folder
+		_aspect = 9.0 / 16.0 if tall else 16.0 / 9.0
+
+	## Let go of what it stands.
+	func release() -> void:
+		if _book != null and _book.viewport != null:
+			_book.viewport.queue_free()
+		_book = null
+		_sign = ""
+
+	## Let go of while a still is taken: let go of once it is ([method DraftTools.release]).
+	func halt() -> void:
+		pass
+
+	## Page [param n] (1 up) of [param game]; null where it cannot be drawn.
+	func still(game: Dictionary, n: int) -> Image:
+		var sign := JSON.stringify(game.get("pages", [])) + JSON.stringify(game.get("angles", []))
+		if _book == null or sign != _sign:
+			release()
+			var made := CutoutBook.new(game, _folder, PageStaging.of("front_row", _aspect))
+			var built: Variant = await Workers.away(func() -> bool:
+				made.build()
+				return true, "a book's pages", false)
+			if not bool(built) or made.viewport == null:
+				return null
+			_book = made
+			_sign = sign
+		var book := _book
+		if not book.viewport.is_inside_tree():
+			PropStudio.tree().root.add_child(book.viewport)
+		book.show(true)
+		book.pose_at(AT, n - 1, 0.0, -1, 0.0)
+		var img: Image = await StandInGuide.shot(book.viewport)
+		book.show(false)
+		if img == null or img.is_empty():
+			return null
+		var long := maxi(img.get_width(), img.get_height())
+		if long > TextGen.LOOK_EDGE:
+			var k := float(TextGen.LOOK_EDGE) / float(long)
+			img.resize(roundi(img.get_width() * k), roundi(img.get_height() * k), Image.INTERPOLATE_LANCZOS)
+		return img
+
+
+## What takes the stills of a book whose pictures are in [param folder], in a frame [param tall] or wide.
+static func stills_of(folder: String, tall: Variant) -> Stills:
+	return Stills.new(folder, bool(tall))
+
+
+## Pages [param numbers] (1 up) of [param game] as [param stills] takes them: `{images, counts}`, or `{error, n}` with the one that could not be.
+static func seen(stills: Stills, game: Dictionary, numbers: Array) -> Dictionary:
+	var images: Array = []
+	for n: int in numbers:
+		var img := await stills.still(game, n)
+		if img == null:
+			return {"error": "unlaid", "n": n}
+		images.append(img)
+	return {"images": images, "counts": images.size()}

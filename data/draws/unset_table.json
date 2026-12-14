@@ -1,0 +1,17 @@
+{"label": "A table nobody has set",
+	"blurb": "What stands on a table before anyone has dressed it: plain pillars of wax in shades of its palette, either side of the back.",
+	"salt": "tarot-default-candles", "hands": ["palette", "turn"],
+	"gives": {
+		"thing": {"let": {"r": {"roll": [1.7, 2.6]}, "h": {"roll": [7.0, 12.0]}},
+			"give": {
+				"of": {"kind": "wax",
+					"color": {"hex": {"mix": [{"rgb": [0.8, 0.76, 0.68]}, {"pick": "palette"}, {"roll": [0.1, 0.5]}]}}},
+				"thing": {"name": "a candle",
+					"place": {"by": "turn", "of": {"0": "back left", "1": "back right"}},
+					"parts": [
+						{"shape": "lathe", "wick": true,
+							"drips": {"roll": [0.0, 0.4]},
+							"profile": [[0.0, 0.0],
+								[{"formula": "r"}, 0.0],
+								[{"formula": "r * 0.98"}, {"formula": "h"}],
+								[0.0, {"formula": "h"}]]}]}}}}}

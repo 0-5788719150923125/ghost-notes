@@ -1,0 +1,16 @@
+{"label": "A set's makes",
+	"blurb": "What a note makes for the set its show stands in: its things, how the head moves there, and the sounds its hands make.",
+	"reads": {"things": {"handed": "things"}, "sounds": {"handed": "sounds"}, "hands": {"handed": "hands"}},
+	"card": {"rules": "table/hands",
+		"lists": [{"step": "thing:K", "group": "Things"},
+			{"step": "head", "group": "Things"},
+			{"step": "sound:K", "group": "Sounds"}]},
+	"steps": {
+		"thing:K": {"label": "Thing", "blurb": "A thing of the set, designed by an agent for the show.", "each": "things",
+			"rules": "table/prop_designer", "again": true, "by": "prop designer"},
+		"head": {"label": "The head's phrases", "blurb": "How the creator's head moves: designed by an agent for the show.",
+			"has": "hands", "rules": "table/head_designer", "again": true, "by": "head designer",
+			"with": {"asks": "asks"}},
+		"sound:K": {"label": "Sound",
+			"blurb": "One of the show's sounds: a generator every act that calls it is heard through, each call made from its act's motion.",
+			"each": "sounds", "needs": ["thing:K"], "again": true, "local": true}}}

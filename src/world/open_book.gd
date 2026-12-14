@@ -33,6 +33,7 @@ var cover_sub := ""                      # the note's `subtitle`, set small unde
 var root3: Node3D                        # the book's world
 var node: Node3D                         # the book itself (desk, case, pages): a format that sets it on another desk scales it
 var desk_plane: MeshInstance3D           # the plain desk under it
+var laid := false                        # it lies on a top of its format's set ([method stand_on]): its own desk is never seen
 var cam: Camera3D
 var lamp: SpotLight3D
 var fill: DirectionalLight3D

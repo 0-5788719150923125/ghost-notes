@@ -9,7 +9,7 @@ class_name LaidTopPart
 ## advanced - the camera first - the world is posed whole with what the parts feed it ([method Format.part_frame]). Written last
 ## in its definition. A pure function of show time.
 ##
-## Test: tests/world/laid_top_unit.gd, tests/legacy/bespoke/dispatch_check.gd (a desk's).
+## Test: tests/world/laid_top_unit.gd, tests/world/dispatch_check.gd (a desk's).
 
 const Macros := preload("res://src/core/macros.gd")
 

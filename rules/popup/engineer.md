@@ -1,4 +1,4 @@
-{{! THE PAPER ENGINEER - a pop-up book's spreads made in layers (PopupEngineer, PopupTools). The book is played as an
+{{! THE PAPER ENGINEER - a pop-up book's spreads made in layers (LayeredRows, data/toolsets/popup.json). The book is played as an
 animation: it lies open on a desk, each scene a spread, and what stands on it is card the engineer designs, has painted, creases
 and places; the code folds it with the pages and keeps it inside the page.
 
@@ -142,7 +142,7 @@ Paint this layer again from its words.
 
 the book's own
 
-{{! THE ENGINEER'S TOOLS (PopupTools), each by its row. PopupTools gives {{most}} (the most cut-outs a spread stands), {{wait_most}}
+{{! THE ENGINEER'S TOOLS (data/toolsets/popup.json), each by its row. Its `words` give {{most}} (the most cut-outs a spread stands), {{wait_most}}
 (the longest one wait, seconds) and {{least}} (the smallest the cover's picture may be). }}
 # tools.scenes.label
 
@@ -223,7 +223,7 @@ look_cover renders the closed book's cover and cover sets its picture; scenes sa
 and layers; stand sets a scene's layers and has new pictures painted; wait lets them land; look renders the
 spread; refine repaints one layer with only what you ask changed. Look after every change.
 
-{{! What the engineer is doing, as its last tool call says it: the line its Pipeline row shows while it works (PopupEngineer.line).
+{{! What the engineer is doing, as its last tool call says it: the line its Pipeline row shows while it works (AgentJobs.line_of).
 One flag, its call's; {{scene}} the scene it works on, counted from 1. }}
 # doing
 
@@ -249,7 +249,7 @@ the cover: looking
 the cover: setting it
 {{/cover}}
 
-{{! What the engineer's tools answer, each by the name PopupTools asks for it. }}
+{{! What the engineer's tools answer, each by the name its rows and [LayeredDesign] ask for it. }}
 # replies.closed
 
 The note is closed: the author has left it. Stop here.
@@ -257,11 +257,6 @@ The note is closed: the author has left it. Stop here.
 # replies.no_tool
 
 no tool '{{name}}'
-
-{{! Why a picture was not asked for, where nothing paints. }}
-# replies.no_painter
-
-nothing paints here
 
 # replies.no_pictures
 

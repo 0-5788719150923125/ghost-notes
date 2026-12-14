@@ -1,6 +1,6 @@
 extends Node
 
-## NOT a test. A model looked at ([AssemblyModel], [ModelStudio]): what a hand-written design comes to, in words and from four
+## NOT a test. A model looked at ([AssemblyModel], [method AssemblyMeshes.views]): what a hand-written design comes to, in words and from four
 ## sides.
 ##
 ##   GHOST_PROBE_GPU=1 tests/run_boot_probe.sh tests/world/assembly_model_probe.gd 200 --model <file.json> --out <file.png> [--upto N]
@@ -32,7 +32,7 @@ func _run() -> void:
 	if args.has("--floats"):
 		print("\n".join(PackedStringArray(m["floating"])))
 	if not out.is_empty():
-		var got: Dictionary = await ModelStudio.views(m, upto)
+		var got: Dictionary = await AssemblyMeshes.views(m, upto)
 		if got.has("image"):
 			(got["image"] as Image).save_png(out)
 			print("assembly_model_probe: -> %s" % out)

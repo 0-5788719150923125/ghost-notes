@@ -10,6 +10,8 @@ extends "res://tests/unit_ok_case.gd"
 ## - Two tools are kept apart: each act holds its own role, each read by its own verb, both clear of the same ball.
 ## - A tool sweeps a ball or a body and nothing else: on a pair the verb is laid by the pair's own layer.
 ## - Nothing sways where the set says nothing does, and a ball with no fur is heard under a tool.
+## - What a tap sways stays where a hand has just moved it, swaying there, until its set stands again (CONTROL: not moved, it
+##   sways where it stood).
 ## - The pair is struck and heard as its own material, coming and going in both hands.
 ## - A reader is told the set's own words for a verb and a side (CONTROL: with none, the engine's, which name no set's thing).
 ##
@@ -43,6 +45,23 @@ func _init() -> void:
 	var hc: Dictionary = ((by_hand["sound"] as Dictionary)["contacts"] as Array)[0]
 	_ok((by_hand["tracks"] as Dictionary).is_empty() and hc["by"] == "nail", "CONTROL: with no tool the same act is a bare nail's")
 	_ok((m["shake"] as Dictionary).is_empty() and (by_hand["shake"] as Dictionary).is_empty(), "the slab sways nothing")
+
+	print("-- what sways, moved by a hand")
+	var body := BodySurface.new()
+	var rig := PropRig.new({})
+	rig.node = Node3D.new()
+	rig.node.position = Vector3(0.2, 1.0, -0.6)
+	var stood := {"rigs": {"post": rig}}
+	var sways := {"post": {"shakes": "post", "roll": 0.4}}
+	body.sway(stood, sways, {"post": 0.1})
+	var there := rig.node.transform
+	var by := Transform3D(Basis(), Vector3(0.12, 0.0, 0.0))
+	rig.node.set_meta(SetPart.NUDGED, by)
+	body.sway(stood, sways, {"post": 0.1})
+	_ok(rig.node.transform.is_equal_approx(by * there) and there.origin.is_equal_approx(Vector3(0.2, 1.0, -0.6))
+		and not there.basis.is_equal_approx(Basis()),
+		"it sways where a hand put it, %s (CONTROL: where it stood, %s)" % [rig.node.position, there.origin])
+	rig.node.free()
 
 	print("-- two tools, each its own")
 	var broom := {"verb": "brush", "thing": "ball", "seed": 6, "secs": 9.0, "hand": "right", "side": "right"}

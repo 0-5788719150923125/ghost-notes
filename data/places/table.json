@@ -1,5 +1,6 @@
 {"label": "A table", "blurb": "Where things stand, air hangs and bursts come at a table a host sits behind, seen from its head.",
 	"seen": [-0.7, -0.8, 1.4, 1.24], "seen_by": [35, 31], "fallback": "back",
+	"seats": {"seat": {"draws": "table_seat", "salt": "tarot-table"}, "over": {"draws": "table_seat", "salt": "game-camera"}},
 	"zones": {"back left": {"aim": [-0.3, -0.27], "about": "the far left of the cloth, behind where the cards are laid"},
 		"back": {"aim": [0.0, -0.3], "about": "the far middle of the cloth, behind where the cards are laid"},
 		"back right": {"aim": [0.3, -0.27], "about": "the far right of the cloth, behind where the cards are laid"},

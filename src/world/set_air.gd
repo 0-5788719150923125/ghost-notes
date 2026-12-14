@@ -6,7 +6,7 @@ class_name SetAir
 ## and its `reach`) and the episode's seed ([method Winds.plan]), and at each moment how hard it blows along the picture, signed
 ## by the side it blows toward. A pure function of show time: a scrub, an export and the live show blow the same.
 ##
-## Test: tests/legacy/bespoke/sticker_book_check.gd.
+## Test: tests/world/sticker_book_check.gd.
 
 ## The wind as planned ([method Winds.plan]).
 var plan := {}

@@ -2,8 +2,8 @@ extends RefCounted
 class_name Faces
 
 ## Faces - the picture on a screen's or a printed thing's face, written as rows and one hook: its `size` in pixels, its `layers`
-## (each `words`, a `picture`, a `grid` of letters, or `shapes` drawn from rows of their own ([FaceShapes]): what, where, in which
-## type face; each drawn into a picture of its own), the `states` it reads by name and `drawn`, the body of the `face` hook
+## (each `words`, a `picture`, a `grid` of letters, `shapes` drawn from rows of their own ([FaceShapes]), or a `print`, a card's face
+## ([PrintedCard]): what, where, in which type face; each drawn into a picture of its own), the `states` it reads by name and `drawn`, the body of the `face` hook
 ## ([constant Ornaments.HOOKS]): the color at each point `uv` of the face at show time `t`, composing the layers through `layer(k,
 ## uv)` (`shaders/face.gdshader`). A face with no `drawn` shows its layers one over another; one layer alone is the picture
 ## itself.
@@ -28,7 +28,7 @@ const STATES_MOST := 8
 const STATES_MARK := "// STATES"
 const TAKEN := ["uv", "s", "t", "st", "seed", "layers", "layer", "over", "layered", "own_face"]
 ## A layer's kinds.
-const KINDS := ["words", "picture", "grid", "shapes"]
+const KINDS := ["words", "picture", "grid", "shapes", "print"]
 ## How many face shaders are kept at once, by their source.
 const KEPT := 32
 
@@ -40,9 +40,14 @@ const SCHEMA := {"type": "record", "fields": {
 	"layers": {"type": "list", "blurb": "Its layers, the first undermost: each drawn once into a picture of its own.",
 		"of": {"type": "record", "fields": {
 			"kind": {"type": "choice", "options": KINDS, "required": true,
-				"blurb": "Words set in a type face, a picture from a file, a grid of letters, one a cell, or shapes drawn from rows."},
+				"blurb": "Words set in a type face, a picture from a file, a grid of letters, one a cell, shapes drawn from rows, or a card's printed face."},
+			"of": {"type": "key", "default": "card", "blurb": "A print: how it is printed (data/prints/)..."},
+			"look": {"type": "data", "blurb": "...in which look: its `frame`, `palette`, `lettering`..."},
+			"says": {"type": "data", "blurb": "...and what is printed on it: a name, a numeral, a `booklet`."},
+			"back": {"type": "toggle", "default": false, "blurb": "It is the card's back."},
+			"details": {"type": "toggle", "default": false, "blurb": "Its facts are printed on its front."},
 			"text": {"type": "text", "blurb": "The words (lines apart by a new line), or the grid's rows of letters."},
-			"image": {"type": "text", "blurb": "A picture's file (res:// or user://)."},
+			"image": {"type": "text", "blurb": "A picture's file (res:// or user://): a picture's own, or a print's."},
 			"at": {"type": "vec2", "default": [0.0, 0.0], "blurb": "Its top left corner, a share of the face across and down."},
 			"span": {"type": "vec2", "default": [1.0, 1.0], "blurb": "How much of the face it covers, a share across and down."},
 			"font": {"type": "ref", "to": "fonts", "default": "typed", "blurb": "The type face its words or letters are set in."},
@@ -79,6 +84,18 @@ class Shown:
 	## The states it reads, by name, and their values now.
 	var states := PackedStringArray()
 	var values := PackedFloat32Array()
+
+	## The card's face a `print` draws (its first), null where none does.
+	var printed: PrintedCard.Face = null
+
+	## Its print shows [param art], drawn again where that is another picture: whether it is.
+	func shows(art: Texture2D) -> bool:
+		if art == null or printed == null or printed.art == art:
+			return false
+		printed.art = art
+		printed.queue_redraw()
+		again()
+		return true
 
 	## The face's picture.
 	func texture() -> Texture2D:
@@ -208,6 +225,8 @@ static func shown(owner: Node, face: Dictionary, seed := 0.0) -> Shown:
 		var vp := Glass.canvas(owner, size, layer)
 		vp.transparent_bg = true
 		out._layers.append(layer)
+		if out.printed == null:
+			out.printed = layer.printed
 		out._canvases.append(vp)
 	if n == 1 and String(face.get("drawn", "")).strip_edges().is_empty():
 		out.canvas = out._canvases[0]
@@ -230,6 +249,23 @@ static func shown(owner: Node, face: Dictionary, seed := 0.0) -> Shown:
 	return out
 
 
+## A card's face drawn under [param owner], [param printing]'s, its picture its own size: what is on it is set on its [member Shown.printed]
+## before its first frame.
+static func printed_by(owner: Node, printing: PrintedCard, back := false, seed := 0) -> Shown:
+	var out := Shown.new()
+	out.printed = _print(printing, back, seed)
+	out.canvas = PrintedCard.viewport(owner, out.printed, printing.px)
+	return out
+
+
+static func _print(printing: PrintedCard, back: bool, seed: int) -> PrintedCard.Face:
+	var f := PrintedCard.Face.new()
+	f.printing = printing
+	f.back = back
+	f.seed = seed
+	return f
+
+
 ## Face [param face]'s picture size, pixels (at least one each way).
 static func _size_of(face: Dictionary) -> Vector2i:
 	var s: Variant = face.get("size", [256, 256])
@@ -242,6 +278,7 @@ static func _size_of(face: Dictionary) -> Vector2i:
 ## One layer, drawn into its own picture: words, a picture or a grid of letters over its span of the face, or its shapes.
 class _Layer extends Control:
 	var shapes: FaceShapes = null
+	var printed: PrintedCard.Face = null
 	var _row: Dictionary
 	var _face: Vector2
 
@@ -254,6 +291,17 @@ class _Layer extends Control:
 			texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 			if bool(row.get("crisp", false)):
 				texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		if String(row.get("kind", "")) == "print":
+			var span := _vec(row.get("span"), Vector2.ONE) * face
+			var look: Variant = row.get("look")
+			printed = Faces._print(PrintedCard.new(PrintedCard.row_of(String(row.get("of", "card"))), look if look is Dictionary else {}, span),
+				bool(row.get("back", false)), roundi(seed * 65536.0))
+			printed.card = row["says"] if row.get("says") is Dictionary else {}
+			printed.details = bool(row.get("details", false))
+			printed.art = _picture(String(row.get("image", "")))
+			printed.position = _vec(row.get("at"), Vector2.ZERO) * face
+			printed.scale = span / Vector2(printed.printing.px)
+			add_child(printed)
 
 	func _draw() -> void:
 		var at := _vec(_row.get("at"), Vector2.ZERO) * _face

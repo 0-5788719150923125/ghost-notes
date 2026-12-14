@@ -1,5 +1,5 @@
-{{! THE SOLVER - what it is told (TablePrompts.solver fills it in; src/core/rules.gd says how a rules file reads). Where the
-producer's plan fixes a problem (`problem`, SolverTools.land_problem), the solver works it with ghost's tools (SolverTools:
+{{! THE SOLVER - what it is told (its row in data/pipelines/table.json fills it in; src/core/rules.gd says how a rules file reads). Where the
+producer's plan fixes a problem (`problem`, Evidence.problem_of), the solver works it with ghost's tools (data/toolsets/solution.json:
 notebook, lean, run, submit) before the table is set, and leaves a lab notebook the puppeteer writes the work from and the
 reader talks it through from. Proof's solver until 2026-11-11, when Proof became a table show: nothing here
 names a kind of show - the brief, in the system prompt, says what the episode is.
@@ -109,7 +109,7 @@ Never change what is computed, never write a computed number into the worked sol
 never claim more than the runs show.
 {{/proof}}
 
-{{! WHAT THE WORK CAME TO, for the roles after the solver (TablePrompts.worked_vars): the puppeteer writes it at the table and the
+{{! WHAT THE WORK CAME TO, for the roles after the solver (`work_done`): the puppeteer writes it at the table and the
 reader talks it through. THE WORK SHOWN IS THE WORK DONE: what is written is what the notebook found, a struck line a dead end
 it really records, and nothing claims a check that did not happen.
 
@@ -177,7 +177,7 @@ THE WORK SHOWN IS THE WORK DONE: what is written at the table is what this worke
 line is only an approach the worked solution says does not work, every number on a page was computed, and
 nothing - written or said - claims a check that did not happen.
 
-{{! THE SOLVER'S TOOLS (SolverTools), each by its row: its name, what the solver reads of it. SolverTools gives {{seconds}} and {{most}},
+{{! THE SOLVER'S TOOLS (data/toolsets/solution.json), each by its row: its name, what the solver reads of it. It gives {{seconds}} and {{most}},
 a run's time limit by default and at most. A proof's tools and a computation's each offer one `submit`. }}
 # tools.notebook.label
 
@@ -240,7 +240,7 @@ Write up the worked solution with `notebook`, check Lean files with `lean` (it i
 `main`, stated exactly as given.
 {{/proof}}
 
-{{! What its tools answer, each by the name SolverTools asks for it. A file is accepted only VERIFIED, a result only with runs that ran
+{{! What its tools answer, each by the name data/toolsets/solution.json asks for it. A file is accepted only VERIFIED, a result only with runs that ran
 to their end; {{report}} is Lean's own. }}
 # replies.closed
 
@@ -273,11 +273,24 @@ no checks left ({{made}} made): write up what you have in the notebook
 
 Not accepted: only a VERIFIED file can be submitted.
 
-# replies.accepted_proof
+# replies.handed_in
 
+{{#report}}
 {{report}}
 
 Accepted. The proof is handed in.
+{{/report}}
+{{^report}}
+Accepted. The result is handed in.
+{{/report}}
+
+# replies.unwritten
+
+{{error}}
+
+# replies.unmade
+
+{{error}}
 
 # replies.empty_program
 
@@ -303,14 +316,10 @@ run {{n}} did not run to its end: name runs that did
 
 name the runs that show the result
 
-# replies.accepted_result
-
-Accepted. The result is handed in.
-
-{{! A run as the solver is shown it (SolverTools.run_report): how it ended, what it printed, its errors, what it kept. }}
+{{! A run as the solver is shown it (Evidence.run_told): how it ended, what it printed, its errors, what it kept. }}
 # run_report
 
-Run {{n}}: exit {{exit}} in {{seconds}} s{{#error}} - {{error}}{{/error}}.
+Run {{n}}: exit {{exit}} in {{seconds}} s{{#fault}} - {{fault}}{{/fault}}.
 
 Printed:
 {{#printed}}
@@ -327,7 +336,7 @@ Errors and warnings:
 Kept for drawings: {{kept}}
 {{/kept}}
 
-{{! A kept series in a few words (SolverTools.series_summary): how many points, and the range of each coordinate. }}
+{{! A kept series in a few words (Evidence): how many points, and the range of each coordinate. }}
 # series
 
 {{^count}}
@@ -337,7 +346,7 @@ no points
 {{count}} point{{#many}}s{{/many}}, x from {{x_lo}} to {{x_hi}}, y from {{y_lo}} to {{y_hi}}
 {{/count}}
 
-{{! The runs as the roles after the solver read them (TablePrompts.runs_text): those the result names first, then the others that ran
+{{! The runs as the roles after the solver read them (Evidence.runs_told): those the result names first, then the others that ran
 to their end, each shown whole - {{n}}, `named` (the result names it), {{code}}, {{printed}} - while there is room; every other
 run a line under `other_runs` - `ran` (it ran to its end), {{why}} (why it did not), {{last}} (the last line it printed, "" for
 none). }}
@@ -361,13 +370,13 @@ Other runs:
 - run {{n}}: {{#ran}}ran{{/ran}}{{^ran}}did not finish ({{why}}){{/ran}}{{#last}}, last printed:
 {{last}}{{/last}}
 
-{{! A series the runs kept, in a line (TablePrompts.data_text): {{name}}, {{summary}} (`series`), {{about}} (what it is, "" for
+{{! A series the runs kept, in a line (Evidence.series_told): {{name}}, {{summary}} (`series`), {{about}} (what it is, "" for
 nothing said) and the {{run}} that kept it. }}
 # series_line
 
 - {{name}}: {{summary}}{{#about}} - {{about}}{{/about}} (run {{run}})
 
-{{! Why a run of code or a Lean check could not be made (SolverTools.run_code, SolverTools.check), told to the solver as its error. One
+{{! Why a run of code or a Lean check could not be made (Evidence.ran, Evidence.checked), told to the solver as its error. One
 flag is set; {{log}} is the end of what the host wrote. }}
 # unrun
 
@@ -399,7 +408,7 @@ the Lean check could not start
 the Lean check failed: {{log}}
 {{/check_failed}}
 
-{{! Why the plan's problem cannot stand (SolverTools.land_problem), the plan's landing refused with it. One flag is set. }}
+{{! Why the plan's problem cannot stand (Evidence.problem_of), the plan's landing refused with it. One flag is set. }}
 # problem_wrong
 
 {{#no_statement}}
@@ -415,7 +424,7 @@ the plan's problem is a computation and does not say what is computed
 the plan's problem is a proof, and its Lean statement does not state theorem main
 {{/no_main}}
 
-{{! What the check came to, in a sentence a viewer reads under the video (SolverTools.check_line, the episode's upload notes): Lean's
+{{! What the check came to, in a sentence a viewer reads under the video (`check_said`, the episode's upload notes): Lean's
 verdict with the versions it was checked in, a computation that ran, or a check that did not finish. One flag is set. }}
 # checked
 
@@ -433,3 +442,19 @@ The computation for this episode did not settle the question, and the video says
 {{#unfinished}}
 The formal check in Lean did not finish for this episode, and the video says so.
 {{/unfinished}}
+
+{{! What whoever goes on with a solver's draft is shown after their tools' history. }}
+# saved_notebook
+
+SAVED NOTEBOOK:
+{{notebook}}
+
+{{! Said to the person in place of making it, where a problem settled by running code has nowhere to run it. }}
+# no_sandbox
+
+this problem is settled by running code, and this machine has no sandbox to run it in: install bubblewrap (see the Setup panel)
+
+{{! What is kept of a solver out of tries with nothing handed in, {{why}} it stopped; `bare` where it left no notebook. }}
+# stopped
+
+the solver stopped: {{why}}{{#bare}}, and left no notebook{{/bare}}

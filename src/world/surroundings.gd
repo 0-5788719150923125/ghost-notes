@@ -495,8 +495,6 @@ const HEARD_SHARE := Vector2(0.0, 2.0)
 ## How much a burning thing's light and shadows flicker and stray with its flame, over how it burns (the block's `flicker`, by
 ## the thing's name; kept only where one is set).
 const FLICKER_SHARE := Vector2(0.0, 3.0)
-## How loud what is heard is under the voice ([Soundscape]'s bed level).
-const BED_LEVEL := 0.5
 ## The Environment's own Level over everything heard round the scene, least and most (dB).
 const LEVEL_LEAST := -30.0
 const LEVEL_MOST := 12.0

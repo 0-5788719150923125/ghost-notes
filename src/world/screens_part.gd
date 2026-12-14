@@ -8,7 +8,7 @@ class_name ScreensPart
 ## and lights its glass with it; the eye turns to a picture landing and a screen going dark by the definition's rows
 ## ([AttentionPart]).
 ##
-## Test: tests/legacy/bespoke/dispatch_check.gd (the Dispatch desk's screens).
+## Test: tests/world/dispatch_check.gd (the Dispatch desk's screens).
 
 const FIELDS := {
 	"snow": {"label": "Snow", "type": "map", "fields": MakeDress.TOLD, "default": {},

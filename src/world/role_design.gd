@@ -126,24 +126,9 @@ static func design(key: String, role: String, show: String, pick: Dictionary, ot
 		var p := prompt(role, show, others, was, lacks, thing)
 		var dir := ProjectSettings.globalize_path(Library.root.path_join("jobs").path_join("design_%d_%d"
 			% [int(Time.get_unix_time_from_system()), randi() % 100000]))
-		var job := AgentJobs.submit({"kind": "text", "backend": String(pick.get("agent", "claude")), "tier": "best", "dir": dir,
-			"system": String(p["system"]), "prompt": String(p["prompt"]), "label": "prop design",
-				"model": String(pick.get("model", "")),
-			"effort": String(pick.get("effort", ""))})
-		if job.is_empty():
-			out = {"error": "this session cannot start agents"}
-			break
-		while true:
-			var st := AgentJobs.state(job)
-			if st != "queued" and st != "running":
-				break
-			running[key] = {"line": AgentJobs.activity(job), "job": job}
-			await PropStudio.tree().process_frame
-		var res := AgentJobs.result(job)
-		AgentJobs.forget(job)
+		var res := await _asked(key, p, pick, "prop design", dir)
 		if not bool(res.get("ok", false)):
-			out = {"error": String(res.get("error", "")) if not String(res.get("error", "")).is_empty()
-				else "the agent gave no answer"}
+			out = {"error": String(res["error"])}
 			break
 		var got := answer(role, String(res.get("text", "")), thing)
 		if got.has("lacks") and attempt + 1 < TRIES:
@@ -166,21 +151,11 @@ static func design(key: String, role: String, show: String, pick: Dictionary, ot
 		if not running.has(key):
 			return {"error": "stopped"}
 		if not look.is_empty():
-			var again := AgentJobs.submit({"kind": "text", "backend": String(pick.get("agent", "claude")), "tier": "best",
-				"label": "prop design", "model": String(pick.get("model", "")),
-					"effort": String(pick.get("effort", ""))}.merged(look))
-			while not again.is_empty():
-				var st2 := AgentJobs.state(again)
-				if st2 != "queued" and st2 != "running":
-					break
-				running[key] = {"line": AgentJobs.activity(again), "job": again}
-				await PropStudio.tree().process_frame
-			if not again.is_empty():
-				var res2 := AgentJobs.result(again)
-				AgentJobs.forget(again)
-				if String(res2.get("error", "")) == "cancelled":
-					out = {"error": "cancelled"}
-					break
+			var res2 := await _asked(key, look, pick, "prop design", dir)
+			if String(res2.get("error", "")) == "cancelled":
+				out = {"error": "cancelled"}
+				break
+			if String(res2.get("error", "")) != AgentJobs.NOT_HERE:
 				var first := String(res.get("text", "")) if chosen.is_empty() else JSON.stringify({"name": got["name"],
 					"line": got["line"], "thing": got["thing"], "materials": got["materials"]})
 				var fixed := answer(role, LibraryVersions.put_right(first,
@@ -195,6 +170,56 @@ static func design(key: String, role: String, show: String, pick: Dictionary, ot
 			% String((thing if not thing.is_empty() else PropMakes.ROLES.get(role, {}) as Dictionary).get("label",
 				role)).to_lower())
 		break
+	running.erase(key)
+	return out
+
+
+# One job of the designer under [param key], [param p] (`{system, prompt}` and what else it is sent with) asked of [param pick], its line kept in
+# [member running]: its outcome ([method AgentJobs.run]).
+static func _asked(key: String, p: Dictionary, pick: Dictionary, label: String, dir: String) -> Dictionary:
+	return await AgentJobs.run("design|" + key, {"kind": "text", "backend": String(pick.get("agent", "claude")), "tier": "best", "dir": dir, "label": label,
+		"model": String(pick.get("model", "")), "effort": String(pick.get("effort", ""))}.merged(p, true), null,
+		func(line: String, id: String) -> void: running[key] = {"line": line, "job": id})
+
+
+# --- a head's phrases -----------------------------------------------------------------------------
+
+## How many phrases a head's bank has.
+const PHRASES := Vector2i(8, 12)
+
+
+## What the designer of [param show]'s head is told ([HeadPlan], [HeadBank]): `{system, prompt}` - and, asked again, its phrases [param measured]
+## ([method HeadPlan.report]) and its last [param said].
+static func head_prompt(show: String, measured := "", said := "") -> Dictionary:
+	var vars := {"show": show, "fields": HeadPlan.fields_told(), "least": PHRASES.x, "most": PHRASES.y, "measured": measured, "answer": said}
+	return {"system": Rules.say("table/head_designer.system", vars), "prompt": Rules.say("table/head_designer.prompt", vars)}
+
+
+## Show [param key]'s head phrases designed for [param show] by the agent [param pick] (`{agent, model, effort}`) and kept, the bank before a version
+## back: each is performed and measured, the numbers told back once, and what it answers then is kept where it holds a bank, else its first. `{count}`
+## (how many it keeps) or `{error}`.
+static func head(key: String, show: String, pick: Dictionary) -> Dictionary:
+	if running.has(key):
+		return {"error": "it is being designed already"}
+	if not Library.writable():
+		return {"error": "this session is read-only"}
+	var phrases: Array = []
+	var out := {}
+	for attempt in 2:
+		running[key] = {"line": "measuring its phrases, then asking it to put right what does not do what it says" if attempt > 0
+			else "designing the head's phrases", "job": ""}
+		var p := head_prompt(show) if attempt == 0 else head_prompt(show, HeadPlan.report(phrases), JSON.stringify({"phrases": phrases}))
+		var res := await _asked(key, p, pick, "head phrases", ProjectSettings.globalize_path(Library.root.path_join("jobs").path_join("head_%d_%d"
+			% [int(Time.get_unix_time_from_system()), randi() % 100000])))
+		var got := HeadBank.phrases_of(TextGen.extract_json(String(res.get("text", "")))) if bool(res.get("ok", false)) else []
+		if attempt == 0 and got.is_empty():
+			out = {"error": String(res["error"]) if not bool(res.get("ok", false)) else "the agent's answer holds no phrase that can be performed"}
+			break
+		if attempt == 0 or got.size() >= 3:
+			phrases = got
+	if out.is_empty():
+		var err := HeadBank.write(key, phrases, "designed for %s" % show.get_slice(":", 0))
+		out = {"count": phrases.size()} if err.is_empty() else {"error": err}
 	running.erase(key)
 	return out
 
