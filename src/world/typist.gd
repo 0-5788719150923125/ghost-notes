@@ -5,9 +5,10 @@ class_name Typist
 ## far ahead of a voice it types what the voice reads. Typed ahead as a letter is written ahead of its reading: its first `ahead`
 ## words in the rest before the voice, at its own pace; then the keys at least `least` and at most `most` words ahead of the word
 ## being said, at the evenest pace that band allows ([method PenPace.taut]), so the voice reads what is already there and the keys
-## neither rush a short word nor crawl through a pause.
+## neither rush a short word nor crawl through a pause. A pad whose keys hold several letters (`pad`) is typed on the same way, a letter
+## as many presses as its place on its key.
 ##
-## Test: tests/world/menu_program_unit.gd.
+## Test: tests/world/typist_unit.gd (a pad), tests/world/menu_program_unit.gd (ahead of a voice).
 
 const SCHEMA := {"type": "record", "fields": {
 	"label": {"type": "text", "required": true, "blurb": "Who types."},
@@ -15,6 +16,10 @@ const SCHEMA := {"type": "record", "fields": {
 	"key": {"type": "number", "min": 0.005, "max": 5.0, "required": true, "blurb": "How long a key takes (s)..."},
 	"give": {"type": "fraction", "default": 0.0, "blurb": "...give or take this share of it..."},
 	"space": {"type": "number", "min": 0.1, "max": 10.0, "default": 1.0, "blurb": "...a space this many times as long."},
+	"pad": {"type": "list", "of": {"type": "text"}, "default": [],
+		"blurb": "The letters of each key that holds several, in the order it is pressed through them; none where each has its own."},
+	"reach": {"type": "fraction", "default": 0.55, "blurb": "What a character on such a pad takes beside its presses, a share of a one-press character's time."},
+	"longest": {"type": "seconds", "default": 600.0, "blurb": "The longest any text takes to key on its own ([method secs]): past it, keyed faster."},
 	"lead": {"type": "number", "min": 0.0, "max": 60.0, "default": 1.0,
 		"blurb": "How long the cursor waits before a line that is said (s), the eye there."},
 	"ahead": {"type": "count", "min": 1, "max": 50, "default": 2, "blurb": "How many words are typed before the voice begins."},
@@ -31,6 +36,9 @@ var ahead := 2
 var least := 1
 var most := 3
 var quickest := 0.04
+var longest := 600.0
+var _reach := 0.0
+var _presses := {}               # a letter of its pad -> how many presses it takes
 
 static var _made := {}
 static var _guard := Mutex.new()
@@ -46,6 +54,11 @@ func _init(of_row: Dictionary) -> void:
 	least = int(row["least"])
 	most = int(row["most"])
 	quickest = float(row["quickest"])
+	longest = float(row["longest"])
+	_reach = float(row["reach"])
+	for letters: String in row["pad"]:
+		for i in letters.length():
+			_presses[letters[i]] = i + 1
 
 
 ## Typist [param named] (data/typists/), read once.
@@ -59,10 +72,21 @@ static func of(named: String) -> Typist:
 	return out
 
 
+## How many presses [param letter] takes.
+func presses(letter: String) -> int:
+	return int(_presses.get(letter.to_lower(), 1))
+
+
+## How long [param text] takes keyed on its own (s): its characters at `key` each, at most [member longest].
+func secs(text: String) -> float:
+	return minf(float(text.length()) * key, longest)
+
+
 ## How long key [param n] of a line numbered [param salt] takes, struck on [param ch]: [param each] (its `key`, for seconds),
-## given its hand's give and a space's length.
+## given its hand's give, a space's length and its presses on a pad.
 func stroke(salt: int, n: int, ch: String, each := 1.0) -> float:
-	return each * (1.0 + give * (TextGrid.unit(salt, n) * 2.0 - 1.0)) * (space if ch == " " or ch == "\n" else 1.0)
+	var out := each * (1.0 + give * (TextGrid.unit(salt, n) * 2.0 - 1.0)) * (space if ch == " " or ch == "\n" else 1.0)
+	return out if _presses.is_empty() else out * (_reach + (1.0 - _reach) * float(presses(ch)))
 
 
 ## Where each key of [param text]'s characters [param c0] to [param c1] (a said word) is struck in

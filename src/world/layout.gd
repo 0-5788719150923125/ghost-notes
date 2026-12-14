@@ -276,11 +276,8 @@ static func pack(rule: Dictionary, items: Array, ctx: Dictionary, placed: Array,
 		var avoid: Array = it.get("avoid", [])
 		# a place tried: {} where it is not clear, else what it scores and how much of the thing is out of the frame
 		var tried := func(at: Vector2, th: float) -> Dictionary:
-			var foot := PackedVector2Array()
-			var bare := PackedVector2Array()
-			for corner: Variant in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
-				foot.append(at + turned((half + Vector2.ONE * gap * 0.5) * (corner as Vector2), th))
-				bare.append(at + turned(half * (corner as Vector2), th))
+			var foot := footprint(at, half + Vector2.ONE * gap * 0.5, th)
+			var bare := footprint(at, half, th)
 			for f: Variant in zones:
 				if overlap(bare, f):
 					return {}
@@ -299,9 +296,7 @@ static func pack(rule: Dictionary, items: Array, ctx: Dictionary, placed: Array,
 				outside = 1.0 - area(Geometry2D.intersect_polygons(bare, seen)) / maxf(area([bare]), 1e-8)
 				if shown.size.x > 0.0:
 					# a face kept in the frame first, the rest of it after
-					var seen_face := PackedVector2Array()
-					for corner: Variant in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
-						seen_face.append(at + turned(shown.get_center() - mid + shown.size * 0.5 * (corner as Vector2), th))
+					var seen_face := footprint(at + turned(shown.get_center() - mid, th), shown.size * 0.5, th)
 					var rest := outside
 					outside = 1.0 - area(Geometry2D.intersect_polygons(seen_face, seen)) / maxf(area([seen_face]), 1e-8)
 					score += out_cost * rest_share * rest
@@ -625,6 +620,14 @@ static func _grid_split(n: int, r: RandomNumberGenerator, floor_share: float) ->
 static func turned(v: Vector2, th: float) -> Vector2:
 	var w := Basis(Vector3.UP, th) * Vector3(v.x, 0.0, v.y)
 	return Vector2(w.x, w.z)
+
+
+## The corners of a rectangle [param half] each way about its middle [param at] (x, z), turned [param th] as [method turned].
+static func footprint(at: Vector2, half: Vector2, th: float) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+		out.append(at + turned(half * corner, th))
+	return out
 
 
 ## An axis-aligned box from [param lo] to [param hi] as a polygon (x, z).

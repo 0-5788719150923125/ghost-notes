@@ -50,8 +50,6 @@ const TOOLS := {
 	"submit": {"args": {"name": {"type": "string"}}, "writes": "job", "by": "_submit"},
 }
 
-var dir := ""
-var submitted := false
 var skins: Array = []
 var table: Dictionary = {}
 var plan: Dictionary = {}
@@ -82,8 +80,7 @@ func _init(job_dir: String, table_doc: Dictionary, plan_doc: Dictionary, referen
 	if only_scan:
 		_find_tools()
 		return
-	DirAccess.make_dir_recursive_absolute(dir)
-	clear_run(dir, true)
+	begin_run(job_dir, false, true)
 	skins = Skins.skins_of(table)
 	_ref = Image.load_from_file(reference) if FileAccess.file_exists(reference) else null
 	_find_tools()
@@ -501,8 +498,4 @@ func _submit(args: Dictionary) -> Dictionary:
 		return {"text": reply("nothing_painted"), "error": true}
 	if _name.is_empty():
 		return {"text": reply("unnamed"), "error": true}
-	var err := Files.write_text(dir.path_join(SUBMISSION), JSON.stringify(designs(), "\t"))
-	if not err.is_empty():
-		return {"text": reply("unwritten", {"error": err}), "error": true}
-	submitted = true
-	return {"text": reply("handed_in")}
+	return hand_in(designs(), {}, "\t")

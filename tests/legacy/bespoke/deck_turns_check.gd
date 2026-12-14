@@ -8,7 +8,7 @@ extends "res://tests/probe_case.gd"
 ##   - Shuffles change the top card's way: over many shuffles, the card on top between moves faces both ways, and a cut now and
 ##     then brings up a card that faces the other way;
 ##   - A wash turns cards: planned washes have cards that lie half a turn round when gathered, and the pile is squared to that, a
-##     quarter turn at most;
+##     quarter turn at most - and one the first card comes in on hurries, and is in the deck before it;
 ##   - The shuffle ends on the way the next card is drawn: the top, as the deck settles before the first card, faces as that card
 ##     does - reversed or upright - whatever the shuffle did;
 ##   - A move the first card cuts off is finished, not undone: the deck settles along the rest of the move's own path, and no more
@@ -57,6 +57,7 @@ func _run() -> void:
 	format.format.bind_captions(subs)
 	_control()
 	_turned_washes()
+	_hurried()
 	_chains()
 	_ends_on_the_next_card()
 	_finished()
@@ -85,7 +86,7 @@ func _ready_reading(seed: int, reversed: bool) -> Dictionary:
 	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TablePart.LEAD,
 		TablePart.TAIL)
 	var d := cards_part.dealing()
-	return {"ts": d.mixes, "te": d.first.t0}
+	return {"ts": d.mixes, "te": d.first.begun}
 
 
 ## The deck's meshes posed at show time [param t]: whether each lies upright.
@@ -108,24 +109,70 @@ func _control() -> void:
 ## Washes turn cards - and gather them turned.
 func _turned_washes() -> void:
 	_ready_reading(1, false)
+	var deck := cards_part._shuffles
 	var turned_n := 0
 	var worst := 0.0
 	for s in 6:
-		var dur := 26.0 + float(s)
-		var plan: Dictionary = cards_part._shuffles._wash_plan(900 + s, dur)
-		var turned: PackedByteArray = plan["turned"]
-		var order: Array = plan["order"]
-		for slot in order.size():
-			var i := int(order[slot])
+		var m := {"kind": "wash", "t0": 0.0, "dur": 26.0 + float(s), "pause": 0.0, "seed": 900 + s}
+		deck.shuffle_room = INF
+		var goes := deck._move_goes(m)
+		var turned: PackedByteArray = goes["turned"]
+		var to: PackedInt32Array = goes["to"]
+		for i in to.size():
 			turned_n += int(turned[i])
-			# squared: the card's last yaw is the deck slot's own, or half a turn from it
-			var last: PackedVector4Array = (plan["tracks"] as Array)[i]
-			var jit: Vector3 = format._plan.slot_jit[slot]
-			var off := fposmod(last[last.size() - 1].w - jit.z, TAU)
+			# squared: the card's last turn is its slot's own, or half a turn from it
+			var off := deck._move_xf(i, float(m["dur"]), m).basis.get_euler().y - cards_part.dealt.pile.rest(to[i]).basis.get_euler().y
 			var want := PI if int(turned[i]) == 1 else 0.0
 			worst = maxf(worst, absf(wrapf(off - want, -PI, PI)))
 	_ok(turned_n > 0, "washes turn cards half way round, and gather them turned (%d of %d)" % [turned_n, 6 * format._plan.deck_n])
 	_ok(worst < 0.01, "and the pile is squared to the way each lies (%.3f rad at most)" % worst)
+
+
+## A wash the first card leaves less than its length: the same wash until it hurries, every card in its slot before the card is
+## taken, none further in a step than three times the wash's own; too little room and the deck is not washed.
+func _hurried() -> void:
+	_ready_reading(1, false)
+	var deck := cards_part._shuffles
+	var m := {"kind": "wash", "t0": 0.0, "dur": 28.0, "pause": 0.0, "seed": 77}
+	var n: int = format._plan.deck_n
+	deck.shuffle_room = INF
+	var whole := _walked(deck, m, 28.0)
+	for room: float in [12.0, 18.0, 25.0]:
+		deck.shuffle_room = room
+		var most := deck._lasts(m)
+		var cut := _walked(deck, m, most)
+		var same := true
+		var step := 0.0
+		for f in cut.size():
+			for i in n:
+				if float(f) / 30.0 < most - DeckShuffle.WASH_ROOM:
+					same = same and (cut[f][i] as Vector3).distance_to(whole[f][i]) < 1e-5
+				if f > 0:
+					step = maxf(step, (cut[f][i] as Vector3).distance_to(cut[f - 1][i]))
+		var own := 0.0
+		for f in range(1, whole.size()):
+			for i in n:
+				own = maxf(own, (whole[f][i] as Vector3).distance_to(whole[f - 1][i]))
+		var home := true
+		for i in n:
+			home = home and deck._move_xf(i, most, m).origin.distance_to(cards_part.dealt.pile.rest(deck._tracks(m).to[i]).origin) < 1e-4
+		_ok(most < room and same and home and step < own * 4.5,
+			"a wash with %.0f s is itself until it hurries, and in the deck by %.2f s (a step of %.0f mm, its own %.0f)" % [room, most,
+			step * 1000.0, own * 1000.0])
+	deck.shuffle_room = 8.0
+	_ok(deck._lasts(m) == 0.0, "with 8 s there is no wash")
+	deck.shuffle_room = INF
+
+
+## Where every card is at each thirtieth of a second of wash [param m], [param secs] long.
+func _walked(deck: DeckShuffle, m: Dictionary, secs: float) -> Array:
+	var out: Array = []
+	for f in int(secs * 30.0) + 1:
+		var row: Array[Vector3] = []
+		for i in format._plan.deck_n:
+			row.append(deck._move_xf(i, float(f) / 30.0, m).origin)
+		out.append(row)
+	return out
 
 
 ## Every move hands its cards over the way they lie, and the top card's way changes over a shuffle.
@@ -144,8 +191,7 @@ func _chains() -> void:
 		if s == 1:
 			# a wash in the chain: spread, mixed and gathered, then a cut, an overhand pass, a riffle
 			cards_part._shuffles.moves = [
-				{"kind": "wash", "t0": 0.3, "dur": 26.0, "pause": 3.0, "seed": 4321,
-					"plan": cards_part._shuffles._wash_plan(4321, 26.0)},
+				{"kind": "wash", "t0": 0.3, "dur": 26.0, "pause": 3.0, "seed": 4321},
 				{"kind": "cut", "t0": 29.3, "dur": 1.7, "pause": 3.0, "seed": 5},
 				{"kind": "overhand", "t0": 34.0, "dur": 2.6, "pause": 3.0, "seed": 9},
 				{"kind": "riffle", "t0": 39.6, "dur": 2.4, "pause": 3.0, "seed": 3},

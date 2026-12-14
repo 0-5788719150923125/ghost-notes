@@ -102,7 +102,7 @@ func rows() -> Array:
 			"tip": String(row["blurb"]), "fields": _thing_fields(String(k), now, reach), "values": _thing_values(String(k)),
 			"group": "things", "picture": library.pictures.of(h, shown[1], shown[2]) if not h.is_empty() else null,
 				"verbs": verbs,
-			"remove_tip": "Take it off %s. \"+ Add a prop\" sets it out again." % said["it"]})
+			"remove_tip": TAKE_OFF % said["it"]})
 		if own != null:
 			out[-1]["locked"] = own.locked(String(k))
 			out[-1]["lock_tip"] = PropSection.lock_tip(own.locked(String(k)), own.to_replace(String(k)), "designs another")
@@ -361,7 +361,7 @@ func _mat_row(key: String) -> Dictionary:
 	return {"key": key, "name": SetThings.thing_name(String(row["label"])), "line": size, "tip": String(row["blurb"]),
 		"group": "things", "picture": null if layer.is_empty() else library.pictures.of_made(Tables.alone_hash(mat, 1),
 			func() -> Dictionary: return await Tables.alone_away(mat, 1)),
-		"verbs": [], "remove_tip": "Take it off %s. \"+ Add a prop\" sets it out again." % said["it"]}
+		"verbs": [], "remove_tip": TAKE_OFF % said["it"]}
 
 
 ## A property of the top itself set ([method DressedTop.top_rows]; null: back to its own for it), kept in the rows' `top`.
@@ -381,12 +381,7 @@ func set_field(key: String, field: String, value: Variant) -> String:
 			else held.set_code(String(value))
 	if key != ITSELF or not DressedTop.top_rows(held.top, held.top_seed()).has(field):
 		return "nothing here is tuned"
-	var spec := held.own_spec()
-	if value == null:
-		spec.erase(field)
-	else:
-		spec[field] = value
-	held.set_spec(spec)
+	held.set_spec(told(held.own_spec(), field, value))
 	return ""
 
 
@@ -443,8 +438,7 @@ func _top_row() -> Dictionary:
 		verbs.append({"key": "choose", "label": "Choose…", "opens": true, "tip": said["choose_top"]})
 	if not spec.is_empty() or not kept.is_empty():
 		verbs.append({"key": "own", "label": own_button[0], "tip": "Back to what its number draws, every property and all."})
-	var set := spec.duplicate()
-	set.erase("seed")
+	var set := set_of(spec)
 	set["code"] = held.code()
 	if not kept.is_empty():
 		# (a kept one is its make: its top is what it was made, and only its code is set here)

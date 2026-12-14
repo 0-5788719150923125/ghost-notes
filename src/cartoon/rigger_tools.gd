@@ -38,7 +38,6 @@ var source := ""
 ## The folder of the drawing this one is set onto ([method PuppetSheet.REGISTRY] `from`), "" for none: a cut is aligned to it
 ## again.
 var base := ""
-var submitted := false
 ## How many pictures it may look at.
 var looks := 16
 
@@ -54,27 +53,8 @@ func _init(puppet_folder: String, drawing: String, most_looks := 16) -> void:
 	DirAccess.make_dir_recursive_absolute(folder)
 
 
-## Its tools let go (the job ended): a call still waiting answers that they are closed.
-func release() -> void:
-	_released = true
-
-
-func instructions() -> String:
-	return say("instructions")
-
-
 func _one_at_a_time() -> bool:
 	return true
-
-
-func _refuse(_name: String) -> Dictionary:
-	if _released:
-		return {"text": reply("closed"), "error": true}
-	return {}
-
-
-func _no_tool(name: String) -> Dictionary:
-	return {"text": reply("no_tool", {"name": name}), "error": true}
 
 
 func _cut_off(args: Dictionary) -> Dictionary:

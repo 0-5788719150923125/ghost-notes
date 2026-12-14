@@ -88,7 +88,7 @@ static func _turn_rest(act: Dictionary) -> float:
 
 func _speak_rest() -> void:
 	if _owed > LEAST:
-		_out.append(WrittenWords.rest_mark(_owed))
+		_out.append(Manuscript.action_hold(_owed))
 	_owed = 0.0
 
 

@@ -1,4 +1,4 @@
-{"label": "Radar",
+{"play": "sweep", "label": "Radar",
 	"blurb": "A radar's scope: a contact tracked between places, aircraft crossing now and then, a building's clutter round it as the gain comes up.",
 	"gain_least": 1, "gain_reach": 0.25, "gain_step": 0.14, "gain_beat": 0.6, "found_rest": 1.2, "found_ring": 2.6,
 	"leaves_rest": 0.7, "leaves_ring": 1.6, "leaves_after": 0.35,

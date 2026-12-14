@@ -725,6 +725,16 @@ static func path_for(key: String) -> String:
 	return ProjectSettings.globalize_path(_shown(versions(key)[i]))
 
 
+## The file of each of [param images] (rows of [method Manuscript.images]' shape) that is painted, `{its key: path}`.
+static func files_of(images: Array) -> Dictionary:
+	var out := {}
+	for im: Dictionary in images:
+		var path := path_for(String(im["key"]))
+		if not path.is_empty():
+			out[String(im["key"])] = path
+	return out
+
+
 ## Version [param i] of [param key] shown: the note open's choice where there is a note, else the library's.
 static func select_version(key: String, i: int) -> void:
 	var n := versions(key).size()

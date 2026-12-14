@@ -79,7 +79,7 @@ func parse(body: String, changed := {}) -> Dictionary:
 	var spoken := PackedStringArray()
 	var speak := PackedStringArray()
 	var seen := {}
-	speak.append("<!-- action-hold: %s -->" % String.num(OPENING, 2))
+	speak.append(Manuscript.action_hold(OPENING))
 	for raw_line in src.split("\n"):
 		var line := String(raw_line)
 		var stripped := line.strip_edges()
@@ -111,7 +111,7 @@ func parse(body: String, changed := {}) -> Dictionary:
 			act["seed"] = own_seed
 			acts.append(act)
 			if not bool(act["under"]):
-				out += " <!-- action-hold: %s --> " % String.num(float(act["secs"]) + AFTER, 2)
+				out += " %s " % Manuscript.action_hold(float(act["secs"]) + AFTER)
 		var rest := line.substr(at)
 		out += rest
 		spoken.append_array(HeadMarks.words_of(rest))

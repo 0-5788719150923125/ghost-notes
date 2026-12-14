@@ -1,6 +1,6 @@
 extends "res://tests/unit_ok_case.gd"
 
-## scrolled_unit - a long page moved under a window by whoever reads it ([Scrolled]), on a score followed as it is played:
+## scrolled_unit - a long page moved under a window by whoever reads it ([Scrolled.OnePage]), on a score followed as it is played:
 ##
 ## - the stave being played is always inside the band, the page still while it is and dragged when it is not (the control: a page
 ##   never moved loses it);
@@ -61,7 +61,7 @@ func _init() -> void:
 	quit(1 if _fails > 0 else 0)
 
 
-static func _page() -> Scrolled:
-	var s := Scrolled.new(Vector2(0.25, 0.7), 0.15, 0.06)
+static func _page() -> Scrolled.OnePage:
+	var s := Scrolled.OnePage.new(Vector2(0.25, 0.7), 0.15, 0.06)
 	s.open(VIEW, TALL, 0)
 	return s

@@ -185,16 +185,16 @@ func _init() -> void:
 	var p2: Dictionary = actions[1]
 	var moving: Dictionary = actions[2]
 	_ok(String(moving["kind"]) == "moving"
-		and is_equal_approx(float(moving["rest"]), float(Swept.new(Data.read("sweeps", "radar")).row["leaves_rest"]))
+		and is_equal_approx(float(moving["rest"]), float(Swept.new(Data.read("plays", "radar")).row["leaves_rest"]))
 		and String(actions[3]["place"]) == "the stairwell"
-			and is_equal_approx(float(actions[3]["rest"]), float(Swept.new(Data.read("sweeps", "radar")).row["found_rest"])),
+			and is_equal_approx(float(actions[3]["rest"]), float(Swept.new(Data.read("plays", "radar")).row["found_rest"])),
 		"he sets off at a moving mark and arrives at a ping, the voice waiting only a beat for each - the walk is under its words")
 	var passing: Dictionary = actions[4]
 	_ok(String(passing["kind"]) == "moving" and bool(passing.get("passing", false))
 		and is_equal_approx(float(passing["rest"]), 0.0)
 		and not bool(moving.get("passing", false)) and float(moving["rest"]) > 0.0,
 		"a moving straight after a ping passes through it, the voice waiting nothing (the control: one after words gives its beat)")
-	var aisle := SweepPart.ping_of("the grocery store, aisle seven")
+	var aisle := Swept.ping_of("the grocery store, aisle seven")
 	_ok(String(aisle["place"]) == "the grocery store, aisle seven" and float(aisle["travel"]) == 0.0,
 		"the control: a comma inside a place's name is kept")
 	# a sound made from its words: the voice waits its secs, it runs on its tail, its action says which (the control: not made,
@@ -618,7 +618,7 @@ func _init() -> void:
 	for a: Variant in actions:
 		if String((a as Dictionary)["kind"]) == "ping":
 			stops.append({"place": a["place"], "bearing": a["bearing"], "range": a["range"]})
-	var spots := Swept.new(Data.read("sweeps", "radar")).track_of(stops, float(d["rings"]))
+	var spots := Swept.new(Data.read("plays", "radar")).track_of(stops, float(d["rings"]))
 	var hall: Vector2 = spots[1]
 	var stair: Vector2 = spots[2]
 	_ok(hall.distance_to(Vector2(0.5, 0.0)) < 0.001 and stair.distance_to(Vector2(0.0, 0.75)) < 0.001 and (spots[3] as Vector2)
@@ -635,7 +635,7 @@ func _init() -> void:
 	_ok(fades.size() == 2 and bool(fades[0]["to"]) and is_equal_approx(float(fades[0]["rest"]), SpinePart.FADE)
 		and not bool(fades[1]["to"])
 		and int(fades[1]["clock"]) == 23 * 60 + 40
-			and is_equal_approx(float(fades[1]["rest"]), SpinePart.FADE + Counted.new(Data.read("counts", "flip_clock")).whole()
+			and is_equal_approx(float(fades[1]["rest"]), SpinePart.FADE + Counted.new(Data.read("plays", "flip_clock")).whole()
 			+ SpinePart.CLOCK_BEAT)
 		and bool(dark_lamp.get("dark", false)) and float(dark_lamp["rest"]) == 0.0,
 		"the voice waits for a fade, a fade up turns the clock, and what is marked in the black happens at once")
@@ -681,7 +681,7 @@ func _init() -> void:
 	var pinned: Array = (placed_p["actions"] as Array).filter(func(x: Dictionary) -> bool: return String(x["kind"]) == "page")
 	var free: Array = (unplaced["actions"] as Array).filter(func(x: Dictionary) -> bool: return String(x["kind"]) == "page")
 	var places: Array = pinned[0]["said"] if pinned.size() == 1 else []
-	_ok(places.size() == 1 and int(places[0]["before"]) == 5 and places[0]["words"] == ScriptWalk.words_of("Look at this")
+	_ok(places.size() == 1 and int(places[0]["before"]) == 5 and places[0]["words"] == WordMatch.words("Look at this")
 			and (placed_p["tablet"]["words"] as Array).size() == (unplaced["tablet"]["words"] as Array).size()
 			and free.size() == 1 and (free[0]["said"] as Array).is_empty(),
 		"a page's said mark is a place on it for those words, after the words written above it, and never a word of the page (the control: a page with none has no place) (%s)" % str(places))
@@ -693,9 +693,9 @@ func _init() -> void:
 			"a clip on a screen is a picture with its file, handed to the Pictures card as a clip")
 	# gain, bell, lamp
 	var gains: Array = actions.filter(func(a: Dictionary) -> bool: return String(a["kind"]) == "gain")
-	var turn := float(Swept.new(Data.read("sweeps", "radar")).row["gain_reach"]) \
-		+ float(Swept.new(Data.read("sweeps", "radar")).row["gain_step"]) * 6.0 \
-		+ float(Swept.new(Data.read("sweeps", "radar")).row["gain_beat"])
+	var turn := float(Swept.new(Data.read("plays", "radar")).row["gain_reach"]) \
+		+ float(Swept.new(Data.read("plays", "radar")).row["gain_step"]) * 6.0 \
+		+ float(Swept.new(Data.read("plays", "radar")).row["gain_beat"])
 	_ok(gains.size() == 2 and int(gains[0]["from"]) == 3 and int(gains[0]["to"]) == 9 and int(gains[1]["from"]) == 9
 		and int(gains[1]["to"]) == 3
 		and is_equal_approx(float(gains[0]["rest"]), turn) and is_equal_approx(float(gains[1]["rest"]), turn),
@@ -706,7 +706,7 @@ func _init() -> void:
 			bell_i = i
 	_ok(bell_i >= 0 and bell_i + 1 < actions.size() and String(actions[bell_i + 1]["kind"]) == "session"
 		and int(actions[bell_i + 1]["after"]) == int(actions[bell_i]["after"])
-			and is_equal_approx(float(actions[bell_i]["rest"]), ProgramPart.program().bell),
+			and is_equal_approx(float(actions[bell_i]["rest"]), MenuProgram.of("panels").bell),
 		"the bell is rung in the silence before the block after it, the voice waiting half a beat")
 	var lamps: Array = actions.filter(func(a: Dictionary) -> bool: return String(a["kind"]) == "lamp")
 	_ok(lamps.size() == 2 and String(lamps[0]["said"]) == "off" and String(lamps[1]["said"]) == "on",

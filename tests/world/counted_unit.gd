@@ -18,7 +18,7 @@ const ODOMETER := {"label": "Miles", "blurb": "Miles on a dash, four wheels.", "
 
 
 func _init() -> void:
-	var clock := Counted.new(Data.read("counts", "flip_clock"))
+	var clock := Counted.new(Data.read("plays", "flip_clock"))
 	_ok(Schema.problems(ODOMETER, Counted.SCHEMA, "row").is_empty(), "the odometer's row reads")
 	var miles := Counted.new(ODOMETER)
 	_ok(clock.text(23 * 60 + 41) == "23:41" and clock.text(1441) == "00:01" and clock.text(-1) == "23:59" and miles.text(427)
@@ -34,33 +34,41 @@ func _init() -> void:
 		and two[0] < 0.0 and two[1] < 0.0 and two[3] == 0.0 and two[2] > 0.0,
 		"the rightmost wheel that changes turns first, each to its left after it, all within the turn (%s); one that stays never turns (%s)" % [four, two])
 	_ok(0.16 * float(clock.row["lands"]) <= 0.2, "a clock's card slaps down within a fifth of a second")
-	var sets: Array[Counted.Set] = [Counted.Set.new(10.0, 22 * 60 + 40, 8.0), Counted.Set.new(400.0, 6, 398.0)]
-	_ok(clock.at(sets, 7.9) == null and clock.text(clock.at(sets, 9.0).to) == "22:39" and _said(clock, sets, 10.1)
+	clock.reads = {"to": "clock", "after": "secs"}
+	clock.take(FacePlay.Given.new().add({"clock": 22 * 60 + 40, "secs": 2.0}, 8.0).add({"clock": 6, "secs": 4.0}, 398.0, 2.0))
+	_ok(clock.at(7.9) == null and clock.text(clock.at(9.0).to) == "22:39" and _said(clock, 10.1)
 		== "22:39 22:40"
-		and _said(clock, sets, 11.0) == "22:40 22:40" and _said(clock, sets, 70.1) == "22:40 22:41" and _said(clock, sets, 399.0)
+		and _said(clock, 11.0) == "22:40 22:40" and _said(clock, 70.1) == "22:40 22:41" and _said(clock, 399.0)
 			== "00:05 00:05"
-		and _said(clock, sets, 400.1) == "00:05 00:06",
+		and _said(clock, 400.1) == "00:05 00:06",
 		"set, it comes up a minute short and turns to it, runs on, and is set again without turning from where it had run to (%s)"
-			% _said(clock, sets, 399.0))
-	var once: Array[Counted.Set] = [Counted.Set.new(1.0, 30, 0.0)]
-	_ok(_said(miles, once, 0.5) == "0028 0028" and _said(miles, once, 1.2) == "0028 0030" and _said(miles, once, 5000.0)
+			% _said(clock, 399.0))
+	miles.take(FacePlay.Given.new().add({"to": 30, "after": 1.0}, 0.0))
+	_ok(miles.takes({"to": 0}) and not miles.takes({"to": -1}) and not clock.takes({"to": 5}) and clock.takes({"clock": 5}),
+		"an act that carries a number sets it, by the field its thing reads (the controls: none, and another field)")
+	_ok(_said(miles, 0.5) == "0028 0028" and _said(miles, 1.2) == "0028 0030" and _said(miles, 5000.0)
 		== "0030 0030", "the odometer stands where it is set")
-	var heard := clock.landings(sets, 530.0)
-	_ok(clock.turns(sets, 530.0).size() == 10 and miles.turns(once, 530.0).size() == 1 and heard.size() == 11
-		and miles.landings(once, 9.0).size() == 2
-		and heard[-1] < 530.0 and clock.turns(sets, 400.5).size() == 8,
-			"each turn is heard once a wheel that changes (%d of %d turns)" % [heard.size(), clock.turns(sets, 530.0).size()])
+	var heard := clock.landings(530.0)
+	_ok(clock.turns(530.0).size() == 10 and miles.turns(530.0).size() == 1 and heard.size() == 11
+		and miles.landings(9.0).size() == 2
+		and heard[-1] < 530.0 and clock.turns(400.5).size() == 8,
+			"each turn is heard once a wheel that changes (%d of %d turns)" % [heard.size(), clock.turns(530.0).size()])
 	var blank := clock.states(null)
-	var turning := clock.states(clock.at(sets, 10.1))
+	var turning := clock.states(clock.at(10.1))
 	_ok(blank["d0"] == -1.0 and blank["f3"] == 1.0 and turning["d3"] == 90.0 and turning["f3"] > 0.0 and turning["f3"] < 1.0
 		and turning["d2"] == 34.0
 		and turning["f2"] < turning["f3"] and turning["d0"] == 22.0 and turning["f0"] == 1.0
-			and clock.states(clock.at(sets, 12.0))["f3"] == 1.0,
+			and clock.states(clock.at(12.0))["f3"] == 1.0,
 		"its face is blank till it is set, then told each wheel's turn (%s)" % turning)
+	var told := clock.shown(10.1)
+	_ok(told.states == turning and told.fill.is_empty() and told.feeds.is_empty() and clock.heard(530.0).size() == heard.size()
+		and String(clock.heard(530.0)[0]["what"]) == "leaf" and miles.heard(530.0).is_empty() and clock.count_at(7.0) == -1
+		and clock.count_at(12.0) == 22 * 60 + 40,
+		"as a play its face is told that, each landing heard by its row's sound (the control: the odometer has none)")
 	print("counted_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(1 if _fails > 0 else 0)
 
 
-static func _said(c: Counted, sets: Array[Counted.Set], t: float) -> String:
-	var now := c.at(sets, t)
+static func _said(c: Counted, t: float) -> String:
+	var now := c.at(t)
 	return "%s %s" % [c.text(now.from), c.text(now.to)]

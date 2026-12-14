@@ -86,11 +86,8 @@ static func lay(rule: Dictionary, names: Dictionary, things: Array[Thing], look:
 		t.turn = turned(look, t, 0.0)
 		t.lies = true
 		var half := Vector2(t.size.size.x, t.size.size.z) * 0.5
-		var wide := PackedVector2Array()
-		for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
-			t.foot.append(t.at + Layout.turned(half * corner, t.turn))
-			wide.append(t.at + Layout.turned((half + Vector2.ONE * gap * 0.5) * corner, t.turn))
-		placed.append(wide)
+		t.foot = Layout.footprint(t.at, half, t.turn)
+		placed.append(Layout.footprint(t.at, half + Vector2.ONE * gap * 0.5, t.turn))
 		out.append(t)
 	for got: Dictionary in Layout.pack(rule, free.map(func(t: Thing) -> Dictionary: return t.packed), names, placed, first_right):
 		var t := free[int(got["i"])]

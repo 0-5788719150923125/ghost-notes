@@ -48,8 +48,6 @@ const TOOLS := {
 
 var episode: TableEpisode
 var plan: Dictionary
-var dir := ""
-var submitted := false
 
 var _table := {}
 var _acts: Array = []           # the draft, in the order put
@@ -65,13 +63,10 @@ var _fonts := {}
 func _init(ep: TableEpisode, episode_plan: Dictionary, job_dir: String, table: Dictionary, keep := false) -> void:
 	episode = ep
 	plan = episode_plan
-	dir = job_dir
+	# a run starts clean: a rerun works in the folder the last run left
+	begin_run(job_dir, keep, true)
 	_table = table
 	_preview = TablePreview.new(ep, plan, dir.path_join("preview"))
-	# a run starts clean: a rerun works in the folder the last run left
-	DirAccess.make_dir_recursive_absolute(dir)
-	if not keep:
-		AgentToolset.clear_run(dir, true)
 
 
 ## The tools closed: the preview given back now, or - while a call bakes - its bake given up, and given back after.
@@ -249,20 +244,20 @@ func _watch(args: Dictionary) -> Dictionary:
 	var nm := Manuscript.slug(String(args.get("name", "")))
 	if _index_of(nm) < 0:
 		return {"text": reply("no_act", {"name": nm, "names": _names()}), "error": true}
-	if _looks >= LOOKS:
-		return {"text": reply("no_looks"), "error": true}
+	var spent := looks_spent(LOOKS)
+	if not spent.is_empty():
+		return spent
 	if not TablePreview.can_set() or not TablePreview.can_see():
 		return {"text": reply("no_watching")}
 	var got: Dictionary = await _preview.work_watch(_table, draft(), nm)
 	if got.has("error"):
 		return {"text": reply("unwatched", {"name": nm, "error": String(got["error"])}), "error": true}
-	_looks += 1
 	_watched[nm] = true
 	var frames := PackedStringArray()
 	for f: Variant in got["frames"]:
 		frames.append("%.1f s" % float(f))
 	# a watch is one look of six frames: it spends one of the looks, not six
-	return {"text": reply("watched", {"name": nm, "frames": ", ".join(frames), "left": LOOKS - _looks}),
+	return {"text": look_taken(LOOKS, "watched", {"name": nm, "frames": ", ".join(frames)}),
 		"images": [got["image"]]}
 
 
@@ -270,15 +265,15 @@ func _model(args: Dictionary) -> Dictionary:
 	var nm := Manuscript.slug(String(args.get("name", "")))
 	if _index_of(nm) < 0:
 		return {"text": reply("no_act", {"name": nm, "names": _names()}), "error": true}
-	if _looks >= LOOKS:
-		return {"text": reply("no_looks"), "error": true}
+	var spent := looks_spent(LOOKS)
+	if not spent.is_empty():
+		return spent
 	if not TablePreview.can_set() or not TablePreview.can_see():
 		return {"text": reply("no_modeling")}
 	var got: Dictionary = await _preview.model_views(_table, draft(), nm)
 	if got.has("error"):
 		return {"text": reply("unmodeled", {"name": nm, "error": String(got["error"])}), "error": true}
-	_looks += 1
-	return {"text": reply("modeled", {"name": nm, "left": LOOKS - _looks}), "images": [got["image"]]}
+	return {"text": look_taken(LOOKS, "modeled", {"name": nm}), "images": [got["image"]]}
 
 
 func _submit() -> Dictionary:
@@ -294,13 +289,8 @@ func _submit() -> Dictionary:
 	if not unseen.is_empty() and not _warned_unseen and TablePreview.can_see() and _looks < LOOKS:
 		_warned_unseen = true
 		return {"text": reply("unseen", {"names": ", ".join(unseen)}), "error": true}
-	var raw := draft()
-	var err := Files.write_text(dir.path_join(SUBMITTED), JSON.stringify(raw, "\t"))
-	if not err.is_empty():
-		return {"text": reply("unwritten", {"error": err}), "error": true}
-	submitted = true
 	var n := made.size()
-	return {"text": reply("handed_in", {"acts": n, "one": n == 1})}
+	return hand_in(draft(), {"acts": n, "one": n == 1}, "\t")
 
 
 func _index_of(name: String) -> int:

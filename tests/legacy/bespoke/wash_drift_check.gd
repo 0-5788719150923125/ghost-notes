@@ -1,13 +1,13 @@
 extends "res://tests/probe_case.gd"
 
 ## What lies on the cloth under a real wash ([method Drifts.laid]'s `sweeps`, the table's [method DeckShuffle.sweeps]): petals
-## lying where the deck is washed, judged off their planned tracks against the cards' own, over washes of the real plan. Every
+## lying where the deck is washed, judged off their planned tracks against the cards' own, over the table's own washes. Every
 ## step of every piece the cards met:
 ##
 ##   - none is carried by nothing: on the cloth and out of every card's reach it only slows, at the cloth's grip at least, and
 ##     never turns;
 ##   - none is held up beside a card: a face's height, steady, out of every card's reach;
-##   - none leaps: no step on the cloth or a face over 25 mm in 1/40 s;
+##   - none leaps: no step on the cloth or a face over 25 mm in 1/40 s that no card at it went as far in;
 ##   - none lies under a card on the cloth, or in the deck;
 ##   - rides are rare and short: a piece is carried on a moving card's face a small share of the time (lying on a card that lies
 ##     still is no ride), and most rides carry it a few centimeters - and yet the wash moves them: they are shoved, ride, are
@@ -18,12 +18,11 @@ extends "res://tests/probe_case.gd"
 ##
 ##   tests/run_boot_probe.sh tests/legacy/bespoke/wash_drift_check.gd 300
 ##
-## A boot probe (the format reaches the Director); no GPU - the tracks are numbers. It takes about 180 s alone (six washes of the
-## real plan), so its backstop is 300.
+## A boot probe (the format reaches the Director); no GPU - the tracks are numbers. It takes about 180 s alone (six washes), so its backstop is 300.
 
 const SEEDS := [11, 12, 13, 14, 15, 16]
 const WASH_S := 22.0
-## A step longer than this (meters, in 1/40 s) on the cloth or a face is a leap.
+## A step longer than this (meters, in 1/40 s) on the cloth or a face is a leap, unless a card at it went as far.
 const LEAP := 0.025
 ## The most of the time a piece the cards met may spend carried on the face of a card that moves, and
 ## how far the longest tenth of the rides may carry it (meters).
@@ -69,7 +68,6 @@ func _run() -> void:
 	var control: Dictionary = {}
 	for sd: int in SEEDS:
 		var mv := {"kind": "wash", "t0": 0.0, "dur": WASH_S, "pause": 1000.0, "seed": 500 + sd}
-		mv["plan"] = cards_part._shuffles._wash_plan(500 + sd, WASH_S)
 		cards_part._shuffles.moves = [mv]
 		var sw: Dictionary = (cards_part._shuffles.sweeps(10.0, INF, func(_t: float) -> Vector3: return Vector3.ZERO, "wash-drift %d" % sd) as Array)[0]
 		var root := Node3D.new()
@@ -130,6 +128,7 @@ func _run() -> void:
 		_ok(int((control["up"] as Dictionary)["held"]) > 0,
 			"the control: a piece held a face high beside a card is caught (%d steps)"
 			% (control["up"] as Dictionary)["held"])
+		_ok(int((control["flung"] as Dictionary)["leaps"]) == 1, "the control: a piece 40 mm on in a step with no card at it is caught")
 		var gl: Dictionary = control["glued"]
 		var gl_carried := float(gl["moving"]) / maxf(float(gl["samples"]), 1.0)
 		_ok(gl_carried > CARRIED * 10.0,
@@ -194,7 +193,12 @@ func _judge(sw: Dictionary, pos: PackedVector3Array, s0: int, base: float, m: fl
 		tot["samples"] = int(tot["samples"]) + 1
 		var step := p.distance_to(Vector2(pos[i - 1].x, pos[i - 1].z))
 		if step > LEAP and h < 0.003 and pos[i - 1].y - base < 0.003:
-			tot["leaps"] = int(tot["leaps"]) + 1
+			# ...further than any card at it went, in that step or the two before it
+			var pushed := 0.0
+			for d in mini(3, i):
+				pushed = maxf(pushed, _pushed(sw, Vector2(pos[i - 1 - d].x, pos[i - 1 - d].z), mini(s0 + i - d, last), m))
+			if step > pushed + 0.001:
+				tot["leaps"] = int(tot["leaps"]) + 1
 		tot["leap"] = maxf(float(tot["leap"]), step if h < 0.003 else 0.0)
 		# under: on the cloth, its middle well inside a card that lies there
 		if h < 0.0002 and inside < -0.002:
@@ -226,6 +230,23 @@ func _judge(sw: Dictionary, pos: PackedVector3Array, s0: int, base: float, m: fl
 			var v0 := (Vector2(pos[i - 1].x, pos[i - 1].z) - Vector2(pos[i - 2].x, pos[i - 2].z)) * hz
 			if v0.length() > 0.05 and v.length() > 0.01 and (v.length() > v0.length() - grip * 0.5 or absf(v.angle_to(v0)) > 0.4):
 				tot["carried"] = int(tot["carried"]) + 1
+
+
+## How far the cards of wash [param sw] within a step's reach of [param p] take the place it is in, in the step to substep [param
+## s]: the most of them.
+func _pushed(sw: Dictionary, p: Vector2, s: int, m: float) -> float:
+	var half := Vector2(CardsPart.CARD.x, CardsPart.CARD.y) * 0.5
+	var st := Drifts.CARD_STRIDE
+	var was := Drifts._cards_at(sw, maxi(s - 1, 0))
+	var now := Drifts._cards_at(sw, s)
+	var most := 0.0
+	for j in int(sw["cards"]):
+		if now[j * st + 3] < 0.0:
+			continue
+		var l := Drifts._local(p, Vector2(was[j * st], was[j * st + 1]), was[j * st + 2])
+		if maxf(absf(l.x) - half.x, absf(l.y) - half.y) < m + LEAP:
+			most = maxf(most, p.distance_to(Drifts._world(l, Vector2(now[j * st], now[j * st + 1]), now[j * st + 2])))
+	return most
 
 
 ## Tracks made to do what is forbidden, on the card of wash [param sw] that goes furthest on the cloth in a second and a half:
@@ -282,6 +303,12 @@ func _control(sw: Dictionary, rest_y: float, m: float) -> Dictionary:
 		var tot := _judged()
 		_judge(sw, pos, pick.y, rest_y, m, tot)
 		out[k] = tot
+	# ...and one lying clear of every card, 40 mm on in a step
+	var flung := PackedVector3Array()
+	for i in 12:
+		flung.append(Vector3(0.6 + (0.04 if i > 6 else 0.0), rest_y, 0.6))
+	out["flung"] = _judged()
+	_judge(sw, flung, pick.y, rest_y, m, out["flung"])
 	return out
 
 

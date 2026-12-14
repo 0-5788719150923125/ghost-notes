@@ -28,8 +28,6 @@ const TOOLS := {
 	"submit": {"writes": "job", "by": "_submit"},
 }
 
-var dir := ""
-var submitted := false
 ## The face painted first that the first surface's design copies (`face_ref.png`, [method Skins.face_reference]; "" none): each
 ## look of it shows the painting beside it.
 var reference := ""
@@ -41,11 +39,8 @@ var _warned := false
 
 
 func _init(job_dir: String, table_skins: Array, keep := false) -> void:
-	dir = job_dir
 	skins = table_skins
-	DirAccess.make_dir_recursive_absolute(dir)
-	if not keep:
-		AgentToolset.clear_run(dir, true)
+	begin_run(job_dir, keep, true)
 
 
 func _one_at_a_time() -> bool:
@@ -170,8 +165,9 @@ func _off(si: int, made: Dictionary) -> PackedStringArray:
 
 
 func _look(args: Dictionary) -> Dictionary:
-	if _looks >= LOOKS:
-		return {"text": reply("no_looks"), "error": true}
+	var spent := looks_spent(LOOKS)
+	if not spent.is_empty():
+		return spent
 	var si := _skin_of(args.get("on"))
 	if si < 0:
 		return {"text": reply("no_surface", {"on": str(args.get("on", "")), "names": ", ".join(_names())}), "error": true}
@@ -180,12 +176,12 @@ func _look(args: Dictionary) -> Dictionary:
 	var img := Skins.look(skins[si], made, String(args.get("stage", "")) if args.get("stage") is String else "")
 	if si == 0 and not reference.is_empty():
 		img = _beside(img, Image.load_from_file(reference))
-	_looks += 1
+	var said := look_taken(LOOKS)
 	var path := dir.path_join("look_%02d.jpg" % _looks)
 	if not Files.save_image(img, path).is_empty():
 		return {"text": reply("unshown"), "error": true}
 	# the picture itself is handed back: AgentTools sends only an Image, not a path
-	return {"text": reply("looked", {"left": LOOKS - _looks}), "images": [img]}
+	return {"text": said, "images": [img]}
 
 
 ## [param look] with [param painting] to its right, as tall as it ([param look] alone where the painting cannot be read).
@@ -229,8 +225,4 @@ func _submit() -> Dictionary:
 		if not off.is_empty() and not _warned:
 			_warned = true
 			return {"text": reply("off", {"off": ", ".join(off)}), "error": true}
-	var err := Files.write_text(dir.path_join(SUBMITTED), JSON.stringify(designs(), "\t"))
-	if not err.is_empty():
-		return {"text": reply("unwritten", {"error": err}), "error": true}
-	submitted = true
-	return {"text": reply("handed_in")}
+	return hand_in(designs(), {}, "\t")

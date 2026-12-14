@@ -464,7 +464,7 @@ static func hold(c: ScriptWalk) -> void:
 		var left := float(a["secs"]) - after
 		if left > 0.05:
 			c.gap.append([left, -1])
-			c.pending.append("<!-- action-hold: %s -->" % String.num(left, 2))
+			c.pending.append(Manuscript.action_hold(left))
 
 
 ## The `play` block ([ScriptWalk]).

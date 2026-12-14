@@ -1,4 +1,4 @@
-extends FormatPart
+extends PlanPart
 class_name PicturesPart
 
 ## PicturesPart - the pictures over the whole frame a script's passages are read over (next/formats_as_data.md): a dispatch
@@ -109,48 +109,32 @@ func frame_covered() -> bool:
 	return plate != null and FramePictures.cover_of(plate.layers) >= 0.5
 
 
-func _t0(si: int) -> float:
-	return spine_st.word_t0(si) if spine_st != null else INF
-
-
-func _t1(si: int) -> float:
-	return spine_st.word_t1(si) if spine_st != null else INF
-
-
 ## When a picture over the whole screen comes in: where it is written in its silence - after the word before its passage by what
 ## is written before it there (`fwd`: a hesitation, the rests of the actions; INF for one that comes in only back from its first
 ## word), back from its passage's first word by what is written after it once that word is heard (`back`), never before the word
 ## before it ended - and never before what the world does ahead of it in that silence is done (the actions written before it).
 ## INF while one of those is not placed yet.
 func comes_in(p: Passage) -> float:
-	var plan := format.held_plan()
-	if _acts_changed(plan.acts):
-		_index(plan.acts)
-	var t := _t0(p.from) - FramePictures.FADE
+	read_plan()
+	var t := word_t0(p.from) - FramePictures.FADE
 	if p.from > 0:
-		var prev1 := _t1(p.from - 1)
+		var prev1 := word_t1(p.from - 1)
 		t = prev1 + 0.1 + p.fwd
-		if _t0(p.from) < INF:
-			t = maxf(prev1 + 0.1, minf(t, _t0(p.from) - p.back))
+		if word_t0(p.from) < INF:
+			t = maxf(prev1 + 0.1, minf(t, word_t0(p.from) - p.back))
 	for i in range(mini(p.acts, _ix_after.size()) - 1, -1, -1):
 		if _ix_after[i] != p.from:
 			break
-		t = maxf(t, plan.t0[i] + _ix_rest[i] / plan.sp[i] + 0.1)
+		t = maxf(t, into(i, _ix_rest[i]) + 0.1)
 	return t
 
 
-var _ix_of: Variant = null               # the acts as [method comes_in] reads them ([method _index])
 var _ix_after := PackedInt32Array()
 var _ix_rest := PackedFloat32Array()
 
 
-func _acts_changed(acts: Array) -> bool:
-	return not is_same(acts, _ix_of) or acts.size() != _ix_after.size()
-
-
 ## Which word each act is written after and how long it rests.
-func _index(acts: Array) -> void:
-	_ix_of = acts
+func _index() -> void:
 	_ix_after.resize(acts.size())
 	_ix_rest.resize(acts.size())
 	for i in acts.size():
@@ -189,7 +173,7 @@ func pictures_at(now: float) -> Array[FramePictures.Up]:
 		var nxt: Passage = shown[i + 1] if i + 1 < shown.size() else null
 		var under := nxt != null and nxt.blend and nxt.from == p.to
 		var t0 := comes_in(p)
-		var t1 := comes_in(nxt) if under else _t1(p.to - 1) + 0.1
+		var t1 := comes_in(nxt) if under else word_t1(p.to - 1) + 0.1
 		if t0 == INF or now < t0 or (t1 < INF and now > t1 + FramePictures.FADE):
 			continue
 		var a := clampf((now - t0) / FramePictures.FADE, 0.0, 1.0)

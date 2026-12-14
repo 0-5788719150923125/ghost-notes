@@ -1971,5 +1971,5 @@ func _said_cards() -> void:
 		print("  cards: %-12s at %8.2f" % [String(a["kind"]), float((e as Dictionary)["t0"])])
 	var things := (format._cards_beside as CardsPart).dealing().things
 	for k in things.size():
-		print("  cards: card %d: %s" % [k + 1, ", ".join(things[k].events.map(func(e: Dealt.Event) -> String: return "%s %.2f" % [e.way, e.t0]))])
+		print("  cards: card %d: %s" % [k + 1, ", ".join(things[k].events.map(func(e: Dealt.Event) -> String: return "%s %.2f" % [e.way, e.begun]))])
 

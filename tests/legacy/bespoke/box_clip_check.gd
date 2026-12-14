@@ -373,7 +373,7 @@ func _chest() -> void:
 func _at(k: int, way: String) -> float:
 	for e in cards_part.dealing().things[k].events:
 		if e.way == way:
-			return e.t0
+			return e.begun
 	return INF
 
 

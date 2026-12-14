@@ -43,7 +43,6 @@ const TOOLS := {
 	"submit": {"args": {"notes": {"type": "string"}}, "writes": "job", "by": "_submit"},
 }
 
-var dir := ""
 ## The book as it was gathered from what was played ([method PlayedKind.gather]): its pages and its lists.
 var played := {}
 ## The episode's folder, where the book's pictures are.
@@ -54,7 +53,6 @@ var words := ""
 var aspect := 16.0 / 9.0
 ## Each page restaged so far, by its number (1 up): `{was, page, why}`.
 var restaged := {}
-var submitted := false
 
 var _stills := 0
 var _book: CutoutBook = null
@@ -66,13 +64,12 @@ var _book_sign := ""
 ## ([param kept]: its file, as [method _submit] writes it) begins where it left off.
 func _init(job_dir: String, book_played: Dictionary, folder: String, script_text: String, frame_aspect: float,
 	kept: Dictionary = {}) -> void:
-	dir = job_dir
+	closes_on_hand_in = true
 	played = book_played
 	pictures = folder
 	words = script_text
 	aspect = frame_aspect
-	DirAccess.make_dir_recursive_absolute(dir)
-	AgentToolset.clear_run(dir)
+	begin_run(job_dir)
 	var list: Array = played.get("pages", [])
 	var was: Dictionary = kept.get("pages", {}) if kept.get("pages") is Dictionary else {}
 	for k: Variant in was:
@@ -85,12 +82,6 @@ func _init(job_dir: String, book_played: Dictionary, folder: String, script_text
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE and _book != null and _book.viewport != null:
 		_book.viewport.queue_free()
-
-
-func _refuse(_name: String) -> Dictionary:
-	if _released or submitted:
-		return {"text": reply("closed"), "error": true}
-	return {}
 
 
 # --- the book as it stands ------------------------------------------------------------------------------------------------------
@@ -352,12 +343,8 @@ func _undo(args: Dictionary) -> Dictionary:
 
 
 func _submit(args: Dictionary) -> Dictionary:
-	var path := dir.path_join(SUBMITTED)
 	var notes := String(args.get("notes", "")).strip_edges()
-	if not Files.write_text(path, JSON.stringify({"pages": _staging(), "notes": notes})).is_empty():
-		return {"text": reply("unwritten"), "error": true}
-	submitted = true
-	return {"text": reply("handed_in", {"restaged": restaged.size()})}
+	return hand_in({"pages": _staging(), "notes": notes}, {"restaged": restaged.size()})
 
 
 # --- a page made safe ---------------------------------------------------------------------------------------------------------

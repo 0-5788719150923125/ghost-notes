@@ -10,6 +10,8 @@ extends "res://tests/unit_ok_case.gd"
 ## - One lying under another slides out from under it before it rises, and put back lies on top of it (control: told it overlaps nothing, it
 ##   rises through it).
 ## - One that flies out on its own comes down as it lies; one kept in a hollow waits there in sight and is let down into its place again.
+## - Nothing leaps: between two moments a hundredth of a second apart no thing goes further than a hand takes it, the moment it is let down
+##   the last of its way among them (control: one put down at once from where it is held does).
 ## - A pose is the same whatever was asked before it.
 ##
 ##     a unit of tests/world/world_units_check.gd (`-- --only=dealt_unit`)
@@ -27,6 +29,7 @@ func _init() -> void:
 		_under(of)
 		_alone(of)
 		_again(of)
+		_smooth(of)
 	print("dealt_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(1 if _fails > 0 else 0)
 
@@ -67,7 +70,7 @@ func _at(k: int, t: float) -> Dealt.Posed:
 
 func _pile(of: String) -> void:
 	var e := _d.things[0].events[0]
-	_ok(_d.pile_at(e.t0).is_equal_approx(Vector3.ZERO) and _d.pile_at(e.at(0.0) + _d.pile.secs + 0.5).is_equal_approx(_d.pile.side),
+	_ok(_d.pile_at(e.begun).is_equal_approx(Vector3.ZERO) and _d.pile_at(e.at(0.0) + _d.pile.secs + 0.5).is_equal_approx(_d.pile.side),
 		"%s: the pile stands in the middle until the first is taken, then at its side" % of)
 	_ok(_d.taken_by(0.0) == 0 and _d.taken_by(1000.0) == 5 and _d.taken_before(3) == 3, "each that leaves its top makes it one shorter")
 	_ok(not _d.next_upside(0.0) and _d.next_upside(_d.leaves(2) - 0.01) and not _d.next_upside(_d.leaves(2) + 0.01),
@@ -78,7 +81,7 @@ func _taken(of: String) -> void:
 	var drawn := _d.things[0].events[0]
 	var place := _d.things[0].lies(_d.thick)
 	var up := _at(0, _d.up_at(drawn))
-	_ok(not _at(0, drawn.t0 - 0.1).visible and up.up and up.xf.is_equal_approx(_d.held(0, _d.up_at(drawn), _d.up_at(drawn), INF)), "%s: one drawn comes up and is held" % of)
+	_ok(not _at(0, drawn.begun - 0.1).visible and up.up and up.xf.is_equal_approx(_d.held(0, _d.up_at(drawn), _d.up_at(drawn), INF)), "%s: one drawn comes up and is held" % of)
 	_ok(_at(0, _d.down_at(_d.things[0].events[1]) + 0.01).xf.is_equal_approx(place), "and is laid in its place")
 	var dealt := _d.things[1].events[0]
 	var never := true
@@ -87,11 +90,11 @@ func _taken(of: String) -> void:
 	_ok(never and _at(1, _d.down_at(dealt) + 0.01).xf.is_equal_approx(_d.things[1].lies(_d.thick)), "one dealt goes straight down")
 	_ok(absf(_at(1, _d.down_at(dealt) + 0.01).xf.basis.y.y + 1.0) < 1e-4, "face up")
 	var run := _d.things[3].events[0]
-	_ok(run.wait > 0.0 and _d.things[2].events[0].wait == 0.0 and _at(2, run.at(run.wait)).visible and not _at(3, run.at(run.wait) - 0.01).visible,
+	_ok(run.behind > 0.0 and _d.things[2].events[0].behind == 0.0 and _at(2, run.t0).visible and not _at(3, run.t0 - 0.01).visible,
 		"a run goes one behind another")
 	var low := INF
 	for i in 40:
-		var p := _at(2, _d.things[2].events[0].at(float(i) / 40.0 * _d.down_at(run) * 0.0 + float(i) * 0.05))
+		var p := _at(2, _d.things[2].events[0].at(float(i) * 0.05))
 		if p.visible:
 			low = minf(low, _lowest(p.xf))
 	_ok(low > -0.0001, "with no edge under what it slides on (%.1f mm)" % (low * 1000.0))
@@ -108,9 +111,9 @@ func _lowest(xf: Transform3D) -> float:
 
 func _under(of: String) -> void:
 	var show := _d.things[2].events[1]
-	var slid := float(_d.row["shown"]["slid"])
-	var was := _at(2, show.t0 - 0.01).xf
-	var over := _at(3, show.t0 - 0.01).xf
+	var slid := _d.reached("shown", "clear")
+	var was := _at(2, show.begun - 0.01).xf
+	var over := _at(3, show.begun - 0.01).xf
 	_ok(over.origin.y - was.origin.y > _d.thick * 0.99, "%s: the second swept out lies on the first" % of)
 	_ok(_flat_off(2, show.at(slid * 0.98)) < 0.0002 and not _passes(2, 3, show), "which slides out before it rises")
 	var laps := _d.things[2].laps
@@ -122,14 +125,14 @@ func _under(of: String) -> void:
 
 
 func _flat_off(k: int, t: float) -> float:
-	return absf(_at(k, t).xf.origin.y - _at(k, _d.things[k].events[1].t0 - 0.01).xf.origin.y)
+	return absf(_at(k, t).xf.origin.y - _at(k, _d.things[k].events[1].begun - 0.01).xf.origin.y)
 
 
 ## Thing [param a], taken up by [param e], is through thing [param b] on its way: level with it and over some of the same top.
 func _passes(a: int, b: int, e: Dealt.Event) -> bool:
 	for i in 100:
-		var p := _at(a, e.at(float(i) / 100.0 * float(_d.row["shown"]["up"]))).xf.origin
-		var q := _at(b, e.t0).xf.origin
+		var p := _at(a, e.at(float(i) / 100.0 * _d.secs_of("shown"))).xf.origin
+		var q := _at(b, e.begun).xf.origin
 		if absf(p.y - q.y) < _d.thick * 0.9 and FlatLay.overlaps({"pos": p, "yaw": 0.0}, {"pos": q, "yaw": 0.0}, _d.size):
 			return true
 	return false
@@ -156,3 +159,21 @@ func _again(of: String) -> void:
 	for i in range(49, -1, -1):
 		same = same and on[i] == _at(i % 5, float(i) * 2.0).xf
 	_ok(same, "%s: a pose is the same whatever was asked before it" % of)
+
+
+func _smooth(of: String) -> void:
+	var most := 0.0
+	for k: int in [0, 2]:
+		var laid := _d.things[k].events[-1]
+		for i in int((laid.ends() - _d.things[k].events[0].t0) / 0.01):
+			var t := _d.things[k].events[0].t0 + float(i) * 0.01
+			var was := _at(k, t)
+			var now := _at(k, t + 0.01)
+			if was.visible and now.visible:
+				most = maxf(most, was.xf.origin.distance_to(now.xf.origin))
+	var held := _at(0, _d.up_at(_d.things[0].events[0])).xf.origin
+	_ok(most < 0.03 and held.distance_to(_d.things[0].lies(_d.thick).origin) > 0.03, "%s: none leaps (%.1f mm in a hundredth of a second)" % [of, most * 1000.0])
+	var laid := _d.things[0].events[1]
+	var near := laid.at(_d.reached("laid", "to") * 1.45 / 1.7)
+	var drop := absf(_at(0, near - 0.005).xf.origin.y - _at(0, near + 0.005).xf.origin.y)
+	_ok(drop < 0.001, "%s: let down the last of its way without a jump (%.2f mm)" % [of, drop * 1000.0])

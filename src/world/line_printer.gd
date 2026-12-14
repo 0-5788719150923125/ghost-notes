@@ -1,12 +1,13 @@
-extends RefCounted
+extends FacePlay
 class_name LinePrinter
 
 ## LinePrinter - words printed a line at a time by a head going across paper: a dot-matrix printer, a receipt printer, a teletype,
-## a typewriter somebody types on. What kind is a row ([constant SCHEMA], `data/printers/`): how wide its paper is, how long a
+## a typewriter somebody types on. The play `lines` ([FacePlay]): its row (data/plays/) says how wide its paper is, how long a
 ## line takes and how much of that the head goes across for, whether it prints on its way back, what it feeds when it is done.
 ##
-## Everything is worked from what it was given to print ([Print]) and the moment asked: [method at] is the paper then, the line
-## coming out and where the head is.
+## Each of its acts carries the `lines` it prints, its own pace its speed: [method at] is the paper at a moment, the line coming
+## out and where the head is. Its face is told its `lines`, the one `printing` and how far into the next it is fed (`feed`), its
+## prop where its `head` is.
 ##
 ## Pure. Test: tests/world/line_printer_unit.gd.
 
@@ -29,18 +30,6 @@ const SCHEMA := {"type": "record", "fields": {
 	"sound": {"type": "key", "default": "", "blurb": "What is heard while it prints; nothing where empty."}}}
 
 
-## What it is given to print: its `lines`, from `t` on, at `speed` times its pace.
-class Print extends RefCounted:
-	var t := 0.0
-	var speed := 1.0
-	var lines := PackedStringArray()
-
-	func _init(at_t: float, what: PackedStringArray, pace := 1.0) -> void:
-		t = at_t
-		lines = what
-		speed = pace
-
-
 ## The paper at a moment: the `lines` on it, the line coming out as far as the head has gone (`partial`), how far into feeding the
 ## next line it is (`feed`, 0 to 1) and where the head is across it (`head`, -0.5 to 0.5).
 class Page extends RefCounted:
@@ -50,7 +39,8 @@ class Page extends RefCounted:
 	var head := 0.0
 
 
-var row: Dictionary
+var _given := Given.new()
+var _lines: Array[PackedStringArray] = []
 ## Lines between two folds (one at least), and the most lines its paper's picture can show.
 var fold := 1
 var shows := 0
@@ -72,10 +62,41 @@ func _init(of_row: Dictionary) -> void:
 	shows = ceili(float(row["holds"])) + 1
 
 
-## How much of the show printing [param lines] lines is given (s).
-func secs(lines: int) -> float:
+func take(given: Given) -> void:
+	_given = given
+	_lines.clear()
+	for act in given.acts:
+		_lines.append(act["lines"])
+
+
+func shown(t: float) -> Told:
+	var page := at(t)
+	var out := Told.new()
+	out.fill = {"lines": Array(page.lines.slice(-shows)), "printing": page.partial, "feed": page.feed}
+	out.feeds = {"head": page.head}
+	out.out = float(page.lines.size()) + page.feed
+	out.a_sheet = float(fold)
+	return out
+
+
+## Each print, with its own timing for its recipe to read (`lead`, `line`, `feed`).
+func heard(_until: float) -> Array:
+	var out: Array = []
+	if not String(row["sound"]).is_empty():
+		for k in _lines.size():
+			out.append({"t": _given.at[k], "t1": _given.at[k] + float(_given.acts[k]["len"]) / _given.sp[k],
+				"kind": String(row["sound"]), "lines": _lines[k].size(), "lead": _lead, "line": float(row["line"]), "feed": _feed})
+	return out
+
+
+func act_of(said: String) -> Dictionary:
+	return {"lines": set_out(said)}
+
+
+## How much of the show printing [param act]'s lines is given (s).
+func secs(act: Dictionary) -> float:
 	var most := float(row["most"])
-	return clampf(_lead + _line * float(lines) + _feed, float(row["least"]), most if most > 0.0 else INF)
+	return clampf(_lead + _line * float((act["lines"] as PackedStringArray).size()) + _feed, float(row["least"]), most if most > 0.0 else INF)
 
 
 ## How many sheets, fold to fold, its paper's picture is tall (one for a roll).
@@ -97,16 +118,17 @@ func set_out(text: String) -> PackedStringArray:
 	return out
 
 
-## The paper at [param t], given [param prints] in order.
-func at(prints: Array[Print], t: float) -> Page:
+## The paper at [param t].
+func at(t: float) -> Page:
 	var page := Page.new()
-	for p in prints:
-		if p.t > t or p.t == INF:
+	for p in _lines.size():
+		if _given.at[p] > t:
 			continue
-		var u := (t - p.t) * p.speed - _lead
-		var past := u - float(p.lines.size()) * _line
+		var lines := _lines[p]
+		var u := (t - _given.at[p]) * _given.sp[p] - _lead
+		var past := u - float(lines.size()) * _line
 		if past >= 0.0:
-			page.lines.append_array(p.lines)
+			page.lines.append_array(lines)
 			if _feed <= 0.0:
 				continue
 			if past >= _feed:
@@ -116,12 +138,12 @@ func at(prints: Array[Print], t: float) -> Page:
 			continue
 		var k := int(floor(maxf(u, 0.0) / _line))
 		var w := fposmod(maxf(u, 0.0), _line) / _line
-		for j in mini(k, p.lines.size()):
-			page.lines.append(p.lines[j])
-		if u < 0.0 or k >= p.lines.size():
+		for j in mini(k, lines.size()):
+			page.lines.append(lines[j])
+		if u < 0.0 or k >= lines.size():
 			continue
 		var gone := clampf(w / _across, 0.0, 1.0)
-		var line := p.lines[k]
+		var line := lines[k]
 		var n := int(gone * float(line.length()))
 		var homeward := _back and k % 2 == 1
 		page.partial = " ".repeat(line.length() - n) + line.substr(line.length() - n) if homeward else line.substr(0, n)

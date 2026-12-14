@@ -16,28 +16,17 @@ const TOOLS := {
 	"submit_prep": {"args": {"prep": {"type": "object"}}, "required": ["prep"], "writes": "job", "by": "_submit_prep"},
 }
 
-var dir := ""
 var seed_value := 0
 ## Every player who must have a sheet.
 var players: PackedStringArray = PackedStringArray()
-var submitted := false
 var _rolled := 0
 
 
 func _init(job_dir: String, seed_of: int, the_players: PackedStringArray) -> void:
-	dir = job_dir
+	closes_on_hand_in = true
 	seed_value = seed_of
 	players = the_players
-	DirAccess.make_dir_recursive_absolute(dir)
-	clear_run(dir)
-
-
-func release() -> void:
-	_released = true
-
-
-func instructions() -> String:
-	return say("instructions")
+	begin_run(job_dir)
 
 
 ## Every operation answers at once: a caller need not await it.
@@ -47,16 +36,6 @@ func call_tool(name: String, args: Dictionary) -> Dictionary:
 
 func _words() -> Dictionary:
 	return {"notations": NOTATIONS}
-
-
-func _refuse(_name: String) -> Dictionary:
-	if _released or submitted:
-		return {"text": reply("closed"), "error": true}
-	return {}
-
-
-func _no_tool(name: String) -> Dictionary:
-	return {"text": reply("no_tool", {"name": name}), "error": true}
 
 
 func _roll(args: Dictionary) -> Dictionary:
@@ -72,10 +51,7 @@ func _submit_prep(args: Dictionary) -> Dictionary:
 	var wrong := problems(prep, players)
 	if not wrong.is_empty():
 		return {"text": "\n".join(wrong), "error": true}
-	if not Files.write_text(dir.path_join(SUBMISSION), JSON.stringify(prep)).is_empty():
-		return {"text": reply("unwritten"), "error": true}
-	submitted = true
-	return {"text": reply("handed_in")}
+	return hand_in(prep)
 
 
 ## What a preparation lacks, each said in words: only what the table reads is required - every player a sheet and a want.

@@ -1,8 +1,8 @@
-extends RefCounted
+extends FacePlay
 class_name MenuProgram
 
 ## MenuProgram - a program of panels and keys on a fixed screen, worked by a script's blocks of lines: an office's old database, a
-## library's catalog, a cash machine. Its screen, its prompt and its pace are a row ([constant SCHEMA], data/programs/). Every
+## library's catalog, a cash machine. Its screen, its prompt and its pace are a row ([constant SCHEMA], data/plays/). Every
 ## line of a block is one thing that happens on the glass, in order.
 ##
 ## The glass is its row's `grid` (data/grids/, [TextGrid]), never a scrolling shell: row 1 the program's title (inverse)
@@ -59,6 +59,10 @@ class_name MenuProgram
 ## The glass is simulated through the whole note as it is parsed ([method compile], [method typed], [method struck]), so each
 ## action at the terminal carries the glass it starts from, and the format draws a moment by playing that action's own steps
 ## ([method at]) and setting the rows ([method rows_of]).
+##
+## A thing's play ([FacePlay]), from the acts `session` (a block's steps), `type` (typed as far as its keys), `strike` (backspacing it),
+## `sleep` and `bell`: dark until a block wakes it, then the glass the last act at it began from played to the moment ([method
+## glass_at]), its redacted words hidden, its cursor blinking while it is awake; what it says of a script is at the end.
 
 const SCHEMA := {"type": "record", "fields": {
 	"label": {"type": "text", "required": true, "blurb": "What it is called."},
@@ -123,6 +127,10 @@ const SCHEMA := {"type": "record", "fields": {
 		"blurb": "A line struck is backspaced in this at most (s)."},
 	"blink": {"type": "number", "min": 0.01, "max": 60.0, "required": true,
 		"blurb": "The cursor is on this long, and off as long (s)."},
+	"look_word": {"type": "seconds", "default": 0.3, "blurb": "Seconds the eye stays on the glass for each word on the panel left up..."},
+	"look_least": {"type": "seconds", "default": 6.0, "blurb": "...the least it stays to read it after a block or a line..."},
+	"look_most": {"type": "seconds", "default": 16.0, "blurb": "...and the most, before the sentence the voice is in..."},
+	"look_sentence": {"type": "seconds", "default": 6.0, "blurb": "...on to whose end it stays if that comes within this long."},
 	"glass": {"type": "record", "required": true, "blurb": "How its rows are set on its glass.", "fields": {
 		"face": {"type": "ref", "to": "faces", "required": true,
 			"blurb": "The face that draws it: it takes these numbers, `ink` and `dark`, and what is up."},
@@ -187,7 +195,7 @@ var decide_most := 0.0
 var strike_most := 0.0
 var blink := 0.5
 var glass: Setting
-var heard := {}
+var _sounds := {}
 var _grid := {}
 
 static var _made := {}
@@ -219,7 +227,7 @@ class Setting extends RefCounted:
 
 ## The program of row [param of_row], on [param on_grid] where one is given, its row's grid where none is.
 func _init(of_row: Dictionary, on_grid := {}) -> void:
-	var row: Dictionary = Schema.filled(of_row, SCHEMA)
+	row = Schema.filled(of_row, SCHEMA)
 	_grid = on_grid if not on_grid.is_empty() else Data.read("grids", String(row["grid"]))
 	typist = Typist.of(String(row["typist"]))
 	width = int(row["width"])
@@ -259,15 +267,15 @@ func _init(of_row: Dictionary, on_grid := {}) -> void:
 	strike_most = float(row["strike_most"])
 	blink = float(row["blink"])
 	glass = Setting.new(row["glass"])
-	heard = row["heard"]
+	_sounds = row["heard"]
 
 
-## Program [param named] (data/programs/), read once.
+## Program [param named] (data/plays/), read once.
 static func of(named: String) -> MenuProgram:
 	_guard.lock()
 	var out: MenuProgram = _made.get(named)
 	if out == null:
-		out = MenuProgram.new(Data.read("programs", named))
+		out = MenuProgram.new(Data.read("plays", named))
 		_made[named] = out
 	_guard.unlock()
 	return out
@@ -278,11 +286,10 @@ static func _rx(pattern: String) -> RegEx:
 	return Manuscript._rx(pattern)
 
 
-## The sound of [param doing] (a key of its `heard`) at show time [param t] from [param at], as a format's plan has one; {} where
-## it is silent.
-func sound(doing: String, t: float, at: Vector3) -> Dictionary:
-	var row: Dictionary = heard.get(doing, {})
-	return {} if row.is_empty() else {"t": t, "at": at}.merged(row)
+## The sound of [param doing] (a key of its `heard`) at show time [param t]; {} where it is silent.
+func sound(doing: String, t: float) -> Dictionary:
+	var made: Dictionary = _sounds.get(doing, {})
+	return {} if made.is_empty() else {"t": t}.merged(made)
 
 
 ## How long a `strike` marked [param arg] is thought over: its number (seconds), else its row's.
@@ -902,7 +909,7 @@ func rows_of(g: Dictionary, cfg: Dictionary) -> Dictionary:
 
 ## The awake glass [param g] as a terminal shows it : `{lines, asleep (false), cursor (shown:
 ## [param blink]), cursor_at, bar, chosen, alert, crash}`, each as [method rows_of] has it.
-func shown(g: Dictionary, cfg: Dictionary, blink: bool) -> Dictionary:
+func lit_rows(g: Dictionary, cfg: Dictionary, blink: bool) -> Dictionary:
 	var r := _rows(g, cfg)
 	return {"lines": r[0], "asleep": false, "cursor": blink, "cursor_at": r[3], "bar": r[1], "chosen": r[2], "alert": r[4],
 		"crash": r[5]}
@@ -1036,3 +1043,618 @@ static func find_row(body: PackedStringArray, label: String) -> int:
 		if row.begins_with(label) and (row.length() == label.length() or row[label.length()] in [" ", "."]):
 			return k
 	return -1
+
+# --- a thing's play ([FacePlay]) ----------------------------------------------------------------------------------------------
+
+## Its keys are typed ahead of words not heard yet too.
+func awaits() -> bool:
+	return true
+
+
+func face() -> String:
+	return glass.face
+
+
+## Its settings as the script's block for it says ([method config_of]), the words each session and each typed line leaves on the glass (each
+## act's `words`), and the spoken ones typed there.
+func begin(parsed: Dictionary, by: int) -> void:
+	super(parsed, by)
+	_cfg = parsed.get(block, config_of(""))
+	_shown_words = {}
+	for act: Dictionary in parsed.get("actions", []):
+		match String(act["kind"]):
+			"session":
+				if not act.has("words"):
+					act["words"] = words_on(up(at(act["glass"], act["ops"], INF)), _cfg)
+			"type":
+				if not act.has("words"):
+					act["words"] = words_on(up(typed(act["glass"], String(act["text"]), String(act["text"]).length())), _cfg)
+				for k in (act["spans"] as Array).size():
+					_shown_words[_span_word(act, k)] = true
+
+
+enum Act { SESSION, TYPE, STRIKE, SLEEP, BELL }
+const ACTS := {"session": Act.SESSION, "type": Act.TYPE, "strike": Act.STRIKE, "sleep": Act.SLEEP, "bell": Act.BELL}
+var _cfg := {}
+var _shown_words := {}
+var _given := FacePlay.Given.new()
+# each act as a frame reads it: what it is, the glass it begins from, a session's steps, a typed line and when its keys are struck, how long a
+# strike is thought over and how long it takes
+var _kinds := PackedByteArray()
+var _glasses: Array[Dictionary] = []
+var _ops: Array[Array] = []
+var _texts := PackedStringArray()
+var _struck: Array[PackedFloat32Array] = []
+var _decides := PackedFloat32Array()
+var _lens := PackedFloat32Array()
+var _font: Font = null
+
+
+func take(given: FacePlay.Given) -> void:
+	_given = given
+	_kinds.clear()
+	_glasses.clear()
+	_ops.clear()
+	_texts.clear()
+	_struck.clear()
+	_decides.clear()
+	_lens.clear()
+	for n in given.acts.size():
+		var a := given.acts[n]
+		var kind := int(ACTS[String(a["kind"])])
+		_kinds.append(kind)
+		_glasses.append(a["glass"] if kind != Act.BELL else {})
+		_ops.append(a["ops"] if kind == Act.SESSION else [])
+		_texts.append(String(a["text"]) if kind == Act.TYPE else "")
+		_struck.append(given.chars.get(given.i[n], PackedFloat32Array()))
+		_decides.append(float(a["decide"]) if kind == Act.STRIKE else 0.0)
+		_lens.append(float(a["len"]) if kind == Act.STRIKE else 0.0)
+
+
+## The glass at [param t]: `{lines, asleep, cursor, cursor_at, bar, chosen, alert, crash}`. [param whole]: a redacted run being typed is
+## there whole from its first key.
+func glass_at(t: float, whole := false) -> Dictionary:
+	var g := {}
+	for n in range(_kinds.size() - 1, -1, -1):
+		var t0 := _given.at[n]
+		if t0 > t or t0 == INF or _kinds[n] == Act.BELL:
+			continue
+		match _kinds[n]:
+			Act.SESSION:
+				g = at(_glasses[n], _ops[n], (t - t0) * _given.sp[n], whole)
+			Act.TYPE:
+				var times := _struck[n]
+				var text := _texts[n]
+				var c := 0
+				while c < times.size() and times[c] <= t:
+					c += 1
+				while whole and c > 0 and c < text.length() and Redacted.is_one(text.unicode_at(c - 1)) \
+						and Redacted.is_one(text.unicode_at(c)):
+					c += 1
+				g = typed(_glasses[n], text, c)
+				g["awake"] = true
+			Act.STRIKE:
+				var from := t0 + _decides[n] / _given.sp[n]
+				var end := t0 + _lens[n] / _given.sp[n]
+				g = struck(_glasses[n], clampf((t - from) / maxf(end - from, 0.01), 0.0, 1.0))
+			Act.SLEEP:
+				g = _glasses[n]
+				if t >= t0 + sleep_after:
+					g = g.duplicate()
+					g["awake"] = false
+		break
+	if not awake(g):
+		return {"lines": PackedStringArray(), "asleep": true, "cursor": false}
+	return lit_rows(g, _cfg, fposmod(t, blink * 2.0) < blink)
+
+
+## Its redacted words are hidden as they are typed: a run is covered to its end from its first key, as an editor's box goes up when a name
+## begins to appear (unless finishing it would wrap or scroll the screen: then as it stands).
+func shown(t: float) -> FacePlay.Told:
+	var out := FacePlay.Told.new()
+	var st := glass_at(t)
+	out.fill = face_of(st)
+	out.lit = lit_share(st)
+	if not bool(st["asleep"]):
+		var lines: PackedStringArray = st["lines"]
+		out.hides = hidden(lines)
+		if not out.hides.is_empty():
+			var whole: PackedStringArray = glass_at(t, true)["lines"]
+			if whole.size() == lines.size() and whole[0] == lines[0]:
+				out.hides = hidden(whole)
+	return out
+
+
+## Where the redacted words lie on its [param lines] (from the top), as [member FacePlay.Told.hides] has them: each run from its first
+## letter to past its last, a line high about the letters' middle; its key its words and column, the same however it scrolls.
+func hidden(lines: PackedStringArray) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for k in lines.size():
+		var drawn := Redacted.read(lines[k])
+		var text := String(drawn["text"])
+		var mid := glass.top + glass.line * float(k) - float(glass.type) * 0.32
+		for run: Vector2i in drawn["spans"]:
+			var x0 := glass.left + _advance(text.substr(0, run.x))
+			var x1 := glass.left + _advance(text.substr(0, run.y))
+			out.append({"rect": Rect2(x0, mid - glass.line * 0.5, x1 - x0, glass.line),
+				"key": hash([text.substr(run.x, run.y - run.x), run.x]), "line": glass.line, "size": glass.size})
+	return out
+
+
+func _advance(text: String) -> float:
+	if _font == null:
+		_font = Fonts.face(glass.font)
+	return _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, glass.type).x if not text.is_empty() else 0.0
+
+
+## What its face draws of [param st] (the terminal's rows from the top, [method MenuProgram.rows_of], redacted words as
+## themselves: [CensorPart] hides them over the picture): the title row in inverse across the panel (`bar`, its columns), a chosen
+## option's row in inverse across its words (`chosen`: row, first and last column), a block cursor at `cursor_at` (column, row)
+## when `cursor` is on, and an `alert` boxed over the middle of the panel; nothing when asleep. A crash is the glass in the
+## screen's color edge to edge, its words in black at the middle, a line each part of them.
+func face_of(st: Dictionary) -> Dictionary:
+	var out := {"rows": [], "bars": [], "cursor": 0.0, "alerts": [], "alert_rows": [], "crashed": 0.0, "crash": [],
+		"cell": _advance("M"), "left": glass.left, "top": glass.top, "line": glass.line, "type": float(glass.type),
+		"crash_type": float(glass.type * glass.crash)}
+	var crash := String(st.get("crash", ""))
+	if bool(st.get("asleep", true)):
+		return out
+	var gr := grid()
+	if not crash.is_empty():
+		out["crashed"] = 1.0
+		out["crash"] = Array(TextGrid.wrapped(String(Redacted.read(crash)["text"]), int(gr["columns"]) / glass.crash
+			- 6))
+		return out
+	var lines: PackedStringArray = st.get("lines", PackedStringArray())
+	var bar: Vector2i = st.get("bar", Vector2i(-1, -1))
+	var pick: Vector3i = st.get("chosen", Vector3i(-1, 0, 0))
+	for k in lines.size():
+		var text := String(Redacted.read(lines[k])["text"])
+		var span := bar if k == 0 and bar.x >= 0 else (Vector2i(pick.y, pick.z) if k == pick.x else Vector2i(-1, -1))
+		if span.x < 0:
+			(out["rows"] as Array).append({"said": text, "row": k, "col": 0, "inverse": 0})
+			continue
+		# only the cells inside the bar are dark; the rest of the row keeps its ink
+		(out["bars"] as Array).append({"row": k, "col": span.x, "cols": span.y - span.x})
+		for part: Vector3i in [Vector3i(0, span.x, 0), Vector3i(span.x, span.y, 1), Vector3i(span.y, text.length(), 0)]:
+			if part.y > part.x:
+				(out["rows"] as Array).append({"said": text.substr(part.x, part.y - part.x), "row": k, "col": part.x,
+					"inverse": part.z})
+	if bool(st.get("cursor", false)):
+		var at: Vector2i = st.get("cursor_at", Vector2i(0, maxi(lines.size() - 1, 0)))
+		out.merge({"cursor": 1.0, "cursor_x": at.x, "cursor_y": at.y}, true)
+	var alert: PackedStringArray = st.get("alert", PackedStringArray())
+	if not alert.is_empty():
+		var wide := 0
+		for l in alert:
+			wide = maxi(wide, l.length())
+		var mid := float(int(gr["columns"])) * 0.5
+		var top := float(TextGrid.top(gr, "body") + TextGrid.rows_of(gr, "body") / 2) - float(alert.size() + 2) * 0.5
+		out["alerts"] = [{"row": top, "col": mid - float(wide + 6) * 0.5, "cols": wide + 6, "tall": alert.size() + 2}]
+		for k in alert.size():
+			(out["alert_rows"] as Array).append({"said": alert[k], "row": top + 1.0 + float(k),
+				"col": mid - float(alert[k].length()) * 0.5})
+	return out
+
+
+## The tube waking, each key, space and enter of a session's commands, lines, changed rows and picks, of a typed line as its keys are
+## struck and of a strike backspacing it, the tube going down to sleep, and its bell (a `bell` act's, an alert's).
+func heard(_until: float) -> Array:
+	var out: Array = []
+	for n in _given.acts.size():
+		var a := _given.acts[n]
+		var t := _given.at[n]
+		if t == INF:
+			continue
+		var sp := _given.sp[n]
+		match String(a["kind"]):
+			"session":
+				for op: Dictionary in a["ops"]:
+					match String(op["op"]):
+						"wake":
+							out.append(sound("wake", t + float(op["t"]) / sp))
+						"alert":
+							out.append(sound("alert", t + float(op["t"]) / sp))
+						"command":
+							var typed := String(op["text"])
+							var keys: PackedFloat32Array = op["keys"]
+							for c in keys.size():
+								out.append(sound("space" if typed[c] == " " else "key", t + keys[c] / sp))
+							out.append(sound("enter", t + float(op["enter"]) / sp))
+						"type":
+							var text := String(op["text"])
+							var times: PackedFloat32Array = op["times"]
+							for c in times.size():
+								out.append(sound("key" if text[c] != " " else "space", t + times[c] / sp))
+						"retype":
+							for k: Variant in op["back"]:
+								out.append(sound("key", t + float(k) / sp))
+							for k: Variant in op["keys"]:
+								out.append(sound("key", t + float(k) / sp))
+						"select":
+							for k: Variant in op["presses"]:
+								out.append(sound("key", t + float(k) / sp))
+							if float(op["enter"]) >= 0.0:
+								out.append(sound("enter", t + float(op["enter"]) / sp))
+			"type":
+				var times: PackedFloat32Array = _given.chars.get(_given.i[n], PackedFloat32Array())
+				var text := String(a["text"])
+				for c in times.size():
+					if times[c] == INF:
+						break
+					var ch := text[c]
+					out.append(sound("space" if ch == " " else ("enter" if ch == "\n" else "key"), times[c]))
+			"strike":
+				var decide := float(a["decide"]) / sp
+				var long := String(_given.acts[_given.i.find(int(a["block"]))]["text"]).length()
+				var back := t + float(a["len"]) / sp - (t + decide)
+				for c in mini(long, 160):
+					out.append(sound("key", t + decide + back * float(c) / float(maxi(long, 1))))
+			"sleep":
+				out.append(sound("sleep", t + 0.1))
+			"bell":
+				out.append(sound("bell", _bell_at(n)))
+	return out.filter(func(x: Dictionary) -> bool: return not x.is_empty())
+
+
+## A block's steps and a said line typed are held to be read ([method read_until]) and lingered on, a bell watched until it has rung.
+func look(i: int, look: Dictionary) -> void:
+	var n := _given.i.find(i)
+	if n < 0:
+		return
+	var a := _given.acts[n]
+	var t := _given.at[n]
+	match String(a["kind"]):
+		"session":
+			look.merge({"hold": read_until(i, t + float(a["rest"]) / _given.sp[n]), "linger": INF})
+		"type":
+			var last := int(a["to"]) - 1
+			var done := _given.word_to(last) if last >= int(a["from"]) else t + 2.0
+			done = done if done < INF else t + 30.0
+			look.merge({"t1": done + 2.5, "hold": read_until(i, done), "linger": INF}, true)
+		"bell":
+			look["t1"] = _bell_at(n) + 1.5
+
+
+## Until when the eye stays on the glass for act [param i] (its place in the script), its steps or its typing done at [param done]: the
+## glass read (`look_word` a word on the panel it leaves up, `look_least` to `look_most`), then on to the end of the sentence being said if
+## that ends within `look_sentence`.
+func read_until(i: int, done: float) -> float:
+	if done == INF:
+		return INF
+	var a := _given.acts[_given.i.find(i)]
+	var read := done + clampf(float(row["look_word"]) * float(a.get("words", 0)), float(row["look_least"]), float(row["look_most"]))
+	return float(_given.sentence_end.call(int(a["after"]), read, read + float(row["look_sentence"]))) if _given.sentence_end.is_valid() \
+		else read
+
+
+## When its [param n]-th act, a bell, sounds: as the block after it goes up, when one follows in the same silence - a block at its first
+## step, a said line at its first key; else half way through its own rest.
+func _bell_at(n: int) -> float:
+	var own := _given.at[n] + float(_given.acts[n]["rest"]) * 0.5 / _given.sp[n]
+	var k := n + 1
+	if k >= _given.acts.size() or _given.i[k] != _given.i[n] + 1 or _given.at[k] == INF \
+			or int(_given.acts[k]["after"]) != int(_given.acts[n]["after"]):
+		return own
+	match _kinds[k]:
+		Act.SESSION:
+			for o: Dictionary in _ops[k]:
+				if String(o["op"]) != "wake":
+					return _given.at[k] + float(o["t"]) / _given.sp[k]
+			return _given.at[k]
+		Act.TYPE:
+			return _struck[k][0] if not _struck[k].is_empty() and _struck[k][0] < INF else _given.at[k]
+	return own
+
+
+## Each said line's keys, each key's moment ([method _typed_ahead]): typed ahead of its voice, as [param given] places the acts; [param
+## was] the keys as they last stood. INF past the words heard yet.
+func keys(given: FacePlay.Given, was: Dictionary) -> Dictionary:
+	var out := {}
+	for n in given.acts.size():
+		if String(given.acts[n]["kind"]) != "type":
+			continue
+		if given.at[n] < INF:
+			out[given.i[n]] = _typed_ahead(given, n, was.get(given.i[n], PackedFloat32Array()))
+			continue
+		var times := PackedFloat32Array()
+		times.resize(String(given.acts[n]["text"]).length())
+		times.fill(INF)
+		out[given.i[n]] = times
+	return out
+
+
+## A said line's keys ([method Typist.keys_ahead]), typed from just after its act begins, ahead of the words its spans are of.
+func _typed_ahead(given: FacePlay.Given, n: int, was: PackedFloat32Array) -> PackedFloat32Array:
+	var a := given.acts[n]
+	var spans: Array = a["spans"]
+	var said := PackedFloat32Array()
+	for k in spans.size():
+		said.append(given.word_from(_span_word(a, k)))
+	return typist.keys_ahead(String(a["text"]), spans, said, given.at[n],
+		was if given.begun.has(given.i[n]) else PackedFloat32Array(), given.now)
+
+
+## The spoken word span [param k] of typed action [param a] is typed ahead of: its `word` where the words said are not the
+## typed ones ([method said_keys]), else the k-th from the action's first.
+static func _span_word(a: Dictionary, k: int) -> int:
+	return int(((a["spans"] as Array)[k] as Dictionary).get("word", int(a["from"]) + k))
+
+
+## The spoken words typed on the glass as they are said, `{spoken word: true}`: never captioned.
+func shown_words() -> Dictionary:
+	return _shown_words
+
+
+# --- in a script ([ScriptWalk]) -----------------------------------------------------------------------------------------------
+
+## The `play` a row of data/plays/ names it by ([constant FacePlaysPart.PLAYS]).
+const PLAY := "program"
+## The blocks and the marks of a script it answers.
+const BLOCKS := {"run": "on_run", "crash": "on_crash", "type": "on_type"}
+const MARKS := {"sleep": "mark_sleep", "strike": "mark_strike", "bell": "mark_bell"}
+
+
+static func _left(c: ScriptWalk) -> Marks:
+	return c.of(key_in(c, PLAY)) as Marks
+
+
+## [param glass] with the other side's typing [param shown] added under the panel up: never the room's line a strike takes off.
+static func _typed_theirs(glass: Dictionary, shown: String) -> Dictionary:
+	var kept: Variant = glass.get("last_typed", {})
+	var g := MenuProgram.typed(glass, shown, shown.length())
+	g["last_typed"] = kept
+	return g
+
+
+## A block's last `key:` lines (from [param lines], run [param bi] of [param all]) that the paragraph straight after it - past a
+## voice's cue - opens by saying ([method WordMatch.said_as_opens]), read on into the paragraphs after it that only a voice's cue
+## parts from it (a delivery, a hesitation: their words follow on in what is said): `{at, text, spans, said}`, the line they begin
+## on, the text as the glass types it (each line wrapped at [param width], parted by line breaks), each word said with its
+## characters (`{c0, c1, word}`, `word` its place in those words, the first from the text's start, a word's spaces after it with
+## it), and how many of those words that runs through. {} where it says none of them or anything else comes between (a picture:
+## the typing stays where it is written, before it).
+static func said_keys(lines: PackedStringArray, all: Array, bi: int, width: int) -> Dictionary:
+	var at := lines.size()
+	while at > 0:
+		var m := ScriptWalk.rx(MenuProgram.LINE_KIND).search(String(lines[at - 1]))
+		if m == null or m.get_string(1) != "key" or not m.get_string(2).is_empty():
+			break
+		at -= 1
+	if at == lines.size():
+		return {}
+	var j := bi + 1
+	while j < all.size() and String((all[j] as Dictionary)["kind"]) in ["speaker", "heard"]:
+		j += 1
+	if j >= all.size() or String((all[j] as Dictionary)["kind"]) != "para":
+		return {}
+	var typed := PackedStringArray()
+	for k in range(at, lines.size()):
+		var said := Redacted.hidden(String(ScriptWalk.rx(MenuProgram.LINE_KIND).search(String(lines[k])).get_string(3)).strip_edges())
+		typed.append("\n".join(TextGrid.wrapped(said, width)))
+	var shown := "\n".join(typed)
+	var spans := ScriptWalk.typed_spans(shown)
+	var tokens := PackedStringArray()
+	for sp: Variant in spans:
+		tokens.append(WordMatch.norm(shown.substr(int(sp["c0"]), int(sp["c1"]) - int(sp["c0"])).strip_edges()))
+	var words := WordMatch.words(String((all[j] as Dictionary)["text"]))
+	var q := j + 1
+	while q < all.size() and words.size() < tokens.size() * 2 + WordMatch.SAID_GAP * 2 \
+		and String((all[q] as Dictionary)["kind"]) in ["voice", "para"]:
+		if String((all[q] as Dictionary)["kind"]) == "para":
+			words.append_array(WordMatch.words(String((all[q] as Dictionary)["text"])))
+		q += 1
+	var pairs := WordMatch.said_as_opens(tokens, words)
+	if pairs.is_empty():
+		return {}
+	var out: Array = []
+	var c0 := 0
+	for pr: Variant in pairs:
+		var c1 := int((spans[(pr as Vector2i).x] as Dictionary)["c1"])
+		out.append({"c0": c0, "c1": c1, "word": (pr as Vector2i).y})
+		c0 = c1
+	return {"at": at, "text": shown, "spans": out, "said": (pairs.back() as Vector2i).y + 1}
+
+
+## What a script has left it as it is walked ([method ScriptWalk.of]).
+class Marks extends RefCounted:
+	var on: MenuProgram  # the program its definition names
+	var term := {}  # its settings ([method config_of])
+	var glass := MenuProgram.blank()  # the terminal's glass as the script has left it
+	var typed: Array = []  # typed block action indices since the last print
+	var last_typed: int = -1
+
+
+static func walk_state(c: ScriptWalk) -> Marks:
+	var m := Marks.new()
+	m.on = MenuProgram.of(String(thing_in(c, PLAY)["plays"]))
+	m.term = m.on.config_of(c.body)
+	return m
+
+
+## What a printer is told to print ([method FacePlaysPart.mark_act]): all typed since it last was, what is not struck; with
+## nothing typed, what stands on the glass, every redacted character an X.
+static func to_print(c: ScriptWalk) -> String:
+	var mine := _left(c)
+	var text := PackedStringArray()
+	for k: int in mine.typed:
+		if not bool((c.actions[k] as Dictionary).get("struck", false)):
+			text.append(String(c.actions[k]["text"]))
+	mine.typed = []
+	if not text.is_empty():
+		return "\n\n".join(text)
+	var out := ""
+	for ch in "\n".join(MenuProgram.up(mine.glass).get("body", PackedStringArray())):
+		out += "X" if Redacted.is_one(ch.unicode_at(0)) else ch
+	return out
+
+
+## The `run` block ([ScriptWalk]).
+static func on_run(c: ScriptWalk, blk: Dictionary, bi: int) -> void:
+	var m := _left(c)
+	# its last key: lines, where the paragraph straight after says them, are typed ahead of those words instead
+	var keys := said_keys(blk["lines"], c.all, bi, int(m.term["width"]))
+	var lines: PackedStringArray = blk["lines"]
+	if not keys.is_empty():
+		lines = lines.slice(0, int(keys["at"]))
+	var run := m.on.compile(lines, m.glass, m.term, c.warnings)
+	if not (run["ops"] as Array).is_empty():
+		# a line typed straight after it is typed once the panel is read: the voice waits for the read too, and for a
+		# while longer where that line chooses one of the panel's options - it is thought over
+		var then_typed := not keys.is_empty() \
+			or (bi + 1 < c.all.size() and String((c.all[bi + 1] as Dictionary).get("kind", "")) == "type")
+		var waits := float(run["len"]) if then_typed else float(run["rest"])
+		if keys.is_empty() and then_typed \
+			and MenuProgram.choice_row(run["glass"], ScriptWalk.shown_of(String((c.all[bi + 1] as Dictionary)["text"]))) >= 0:
+			waits += m.on.choice_think
+		c.act(c.spoken.size(), {"kind": "session", "ops": run["ops"], "glass": m.glass}, waits,
+			maxf(float(run["len"]), waits))
+		m.glass = run["glass"]
+		c.ringing = ""
+	if not keys.is_empty():
+		var shown := String(keys["text"])
+		var from := c.spoken.size()
+		var kspans: Array = keys["spans"]
+		for sp: Variant in kspans:
+			(sp as Dictionary)["word"] = from + int((sp as Dictionary)["word"])
+		var lead_c := int((kspans[mini(m.on.typist.ahead, kspans.size()) - 1] as Dictionary)["c1"])
+		var lead := m.on.typist.lead + m.on.typist.key * float(lead_c)
+		c.act(from,
+			{"kind": "type", "text": shown, "from": from, "to": from + int(keys["said"]),
+			"spans": kspans, "glass": m.glass, "theirs": true}, lead, lead)
+		m.glass = _typed_theirs(m.glass, shown)
+		c.ringing = ""
+
+## The `crash` block ([ScriptWalk]).
+static func on_crash(c: ScriptWalk, blk: Dictionary, _bi: int) -> void:
+	var m := _left(c)
+	# the program dies on its words (silently as a step of a block; here in a voice that says them over it)
+	var text := String(blk["text"])
+	var run := m.on.compile(PackedStringArray(["crash: " + text]), m.glass, m.term, c.warnings)
+	var voice := String(blk["voice"])
+	var who := voice if voice != c.room and not c.room.is_empty() else (c.room if not c.room.is_empty() else c.speaker)
+	var heard := ""
+	if who != c.room:
+		heard = c.heard_of(voice, false)
+	var said := ScriptWalk.said_of(ScriptWalk.shown_of(text))
+	var words := WordMatch.words(said)
+	var crashed := {"kind": "session", "ops": run["ops"], "glass": m.glass}
+	if heard == ScriptWalk.RECEIVER:
+		# the receiver opens under the words, the camera kept on the glass
+		crashed.merge({"heard": ScriptWalk.RECEIVER, "storm": c.of("receiver").get(&"storm"), "from": c.spoken.size(),
+			"to": c.spoken.size() + words.size()})
+	c.act(c.spoken.size(), crashed, float(run["rest"]), float(run["len"]))
+	m.glass = run["glass"]
+	c.hold()
+	c.flush(who, heard)
+	c.said_as = who
+	c.heard_as = heard
+	c.speak.append(said)
+	c.spoken.append_array(words)
+	c.said_any = c.said_any or not words.is_empty()
+	c.gap = []
+	c.ringing = ""
+
+## The `type` block ([ScriptWalk]).
+static func on_type(c: ScriptWalk, blk: Dictionary, _bi: int) -> void:
+	var m := _left(c)
+	var raw := String(blk["text"])
+	var voice := String(blk.get("voice", ""))
+	if ScriptWalk.rx(Redacted.MARK).search(raw) != null:
+		c.warnings.append("redact: a type: line is said, so its redacted words are left out (redact on a line that is not said)")
+	var shown := "\n".join(TextGrid.wrapped(ScriptWalk.shown_of(raw), int(m.term["width"])))
+	var who := c.room if not c.room.is_empty() else c.speaker
+	var heard := ""
+	if not voice.is_empty() and voice != c.room:
+		who = voice
+		heard = c.heard_of(voice, false)
+	c.hold()
+	c.flush(who, heard)
+	c.said_as = who
+	c.heard_as = heard
+	var voice_text := ScriptWalk.said_of(shown)
+	var words := WordMatch.words(voice_text)
+	var keyed := ScriptWalk.typed_spans(shown)
+	var from := c.spoken.size()
+	var ahead := m.on.typist.lead + m.on.typist.key \
+		* float(int((keyed[mini(m.on.typist.ahead, keyed.size()) - 1] as Dictionary)["c1"])) \
+		if not keyed.is_empty() else m.on.typist.lead
+	var theirs := bool(blk.get("theirs", false))
+	var typed_as := {"kind": "type", "text": shown, "from": from, "to": from + words.size(), "spans": keyed,
+		"glass": m.glass,
+		"theirs": theirs}
+	if heard == ScriptWalk.RECEIVER:
+		typed_as["heard"] = ScriptWalk.RECEIVER
+		typed_as["storm"] = c.of("receiver").get(&"storm")
+	var chose := MenuProgram.choice_row(m.glass, shown) >= 0
+	m.glass = _typed_theirs(m.glass, shown) if theirs else MenuProgram.typed(m.glass, shown, shown.length())
+	var i := c.act(from, typed_as, ahead, ahead)
+	c.hold()
+	c.flush(who, heard)
+	c.speak.append(voice_text)
+	c.spoken.append_array(words)
+	c.said_any = c.said_any or not words.is_empty()
+	c.gap = []
+	# a read line is the other side's typing: the printer and a strike are the room's own
+	if not theirs:
+		m.typed.append(i)
+		m.last_typed = i
+	c.ringing = ""
+	# a choice stays in sight a while once it is made: the camera holds on the terminal before what follows
+	if chose:
+		c.act(c.spoken.size(), {"kind": "look", "at": String(thing_in(c, PLAY)["role"])}, m.on.choice_hold,
+			m.on.choice_hold)
+
+## The `sleep` mark ([ScriptWalk]).
+static func mark_sleep(c: ScriptWalk, _blk: Dictionary, _bi: int) -> void:
+	var at := c.spoken.size()
+	var m := _left(c)
+	c.act(at, {"kind": "sleep", "glass": m.glass}, m.on.sleep, m.on.sleep)
+	m.glass = m.glass.duplicate()
+	m.glass["awake"] = false
+
+## The `strike` mark ([ScriptWalk]).
+static func mark_strike(c: ScriptWalk, blk: Dictionary, _bi: int) -> void:
+	var arg := String(blk["arg"])
+	var at := c.spoken.size()
+	var m := _left(c)
+	if m.last_typed < 0:
+		c.warnings.append("strike with nothing typed")
+		return
+	var a: Dictionary = c.actions[m.last_typed]
+	a["struck"] = true
+	var wait := m.on.decided(arg)
+	var back := minf(float(String(a["text"]).length()) / m.on.backspace, m.on.strike_most)
+	c.act(at, {"kind": "strike", "block": m.last_typed, "decide": wait, "glass": m.glass},
+		wait + back, wait + back)
+	m.glass = MenuProgram.struck(m.glass, 1.0)
+	m.last_typed = -1
+
+## The `bell` mark ([ScriptWalk]).
+static func mark_bell(c: ScriptWalk, _blk: Dictionary, _bi: int) -> void:
+	var at := c.spoken.size()
+	var on := _left(c).on
+	c.act(at, {"kind": "bell"}, on.bell, on.bell)
+
+
+## The fences a script's terminal session is written in ([method ScriptGrammar.blocks]).
+const FENCES := {"terminal": "fence_terminal"}
+
+
+## A terminal fence's [param lines] as blocks: its runs, said lines and marks ([method MenuProgram.split]), each line it
+## leaves as a line read as the script reads one ([param classify]).
+static func fence_terminal(lines: PackedStringArray, classify: Callable) -> Array:
+	var out: Array = []
+	for it: Dictionary in MenuProgram.split("\n".join(lines)):
+		if String(it["kind"]) == "line":
+			var b: Dictionary = classify.call(String(it["text"]))
+			if not b.is_empty() and not String(b["kind"]) in ["blank", "note"]:
+				out.append(b)
+		else:
+			out.append(it)
+	return out
+
+
+## What the read says of it: its settings ([method config_of]), by its block's name.
+static func read_out(c: ScriptWalk) -> Dictionary:
+	return {_left(c).on.block: _left(c).term}

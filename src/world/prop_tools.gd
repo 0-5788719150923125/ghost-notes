@@ -27,9 +27,8 @@ const AT_MOST := 6
 
 ## The text's own tools: read, edit, write.
 var text: TextTools
-## The prop's name, and the folder its renders are kept in.
+## The prop's name; its renders are kept in [member dir].
 var name := ""
-var dir := ""
 ## The scene it stands in now ([method PropSection.scene_of]): `func() -> Dictionary`, {} for none.
 var scene: Callable
 ## The thing its text began from (its scale kept where the text leaves it out): `func() -> Dictionary`.

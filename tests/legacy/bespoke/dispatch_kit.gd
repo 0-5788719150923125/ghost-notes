@@ -33,7 +33,7 @@ static func cables_rule() -> Dictionary:
 
 ## The gain knob's turn for [param level] (radians), as the scale printed round it has it.
 static func gain_angle(level: float) -> float:
-	return deg_to_rad(GAIN_SWING * (0.5 - Swept.new(Data.read("sweeps", "radar")).gain_share(level)))
+	return deg_to_rad(GAIN_SWING * (0.5 - Swept.new(Data.read("plays", "radar")).gain_share(level)))
 
 
 ## The growth of a desk kept off [param stood] and out of [param air], not grown yet.
@@ -167,16 +167,16 @@ func receiver() -> FormatPart:
 	return part("receiver")
 
 
-func terminal() -> FormatPart:
-	return part("terminal")
+func terminal() -> MenuProgram:
+	return (part("face_plays") as FacePlaysPart).play("terminal") as MenuProgram
 
 
 func clock() -> FormatPart:
-	return part("count")
+	return part("face_plays")
 
 
-func radar() -> FormatPart:
-	return part("radar")
+func radar() -> Swept:
+	return (part("face_plays") as FacePlaysPart).play("radar") as Swept
 
 
 func attention() -> FormatPart:

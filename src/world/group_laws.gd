@@ -315,6 +315,11 @@ static func baked(law: Dictionary, many: int, d: float, seed: int, takes: Dictio
 	return out
 
 
+## The longest law [param law] can be worked step by step for [param many] members (seconds).
+static func most_secs(law: Dictionary, many: int) -> float:
+	return maxf(float(STEPPED_MOST / maxi(many * (law.get("terms", []) as Array).size(), 1) - 1), 0.0) / RATE
+
+
 ## Why law [param law] worked step by step for [param many] members over [param d] seconds is past [constant STEPPED_MOST], and
 ## how much shorter it must be; "" where it is not (or the law is not stepped).
 static func too_long(law: Dictionary, many: int, d: float) -> String:
@@ -322,7 +327,7 @@ static func too_long(law: Dictionary, many: int, d: float) -> String:
 	var steps := maxi(int(ceil(maxf(d, 0.0) * RATE)) + 1, 2)
 	if many * steps * terms <= STEPPED_MOST:
 		return ""
-	var room := float(STEPPED_MOST) / float(maxi(many * terms, 1)) / RATE
+	var room := most_secs(law, many)
 	return "worked step by step it is %d members by %d steps by %d terms, past %d: it must be %.1f s shorter (%.1f s at most \
 for %d members), or have fewer members or terms" % [many, steps, terms, STEPPED_MOST, maxf(d - room, 0.0), room, many]
 

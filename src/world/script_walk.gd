@@ -59,8 +59,6 @@ var hush_from: int = -1  # ...the first action made in the black not yet hushed
 var jump: bool = false  # come back up from the black: the next thing tracked starts afresh
 ## Each part's state as the script has left it, by the part's key ([method of]).
 var own := {}
-var _blocks := {}  # a block's kind -> [its script, its handler]
-var _marks := {}  # a mark's verb -> [its script, its handler]
 var _scripts: Array = []  # each part's script, in the definition's order
 
 
@@ -70,29 +68,13 @@ func _init(body_text: String, films_found: Dictionary, sounds_made: Dictionary, 
 	body = body_text
 	films = films_found
 	sounds = sounds_made
-	_take(get_script(), "")
-	for p: Variant in (Format.REGISTRY.get(format_key, {}) as Dictionary).get("parts", []):
-		var entry: Dictionary = p if p is Dictionary else {}
-		var key := String(entry.get("part", ""))
-		var path := FormatPart.script_of(key)
-		if not path.is_empty():
-			part_settings[key] = entry.get("settings", {}) if entry.get("settings") is Dictionary else {}
-			_take(load(path), key)
+	for r: Array in ScriptGrammar.readers(format_key):
+		part_settings[String(r[1])] = r[2]
+		_take(r[0], String(r[1]))
 
 
 func _take(script: Script, key: String) -> void:
-	var consts := script.get_script_constant_map()
-	for kind: Variant in consts.get("BLOCKS", {}):
-		if _blocks.has(kind):
-			push_error("ScriptWalk: two parts answer the block %s" % kind)
-		_blocks[kind] = [script, String((consts["BLOCKS"] as Dictionary)[kind])]
-	var marks := ScriptGrammar.marks_of(script, part_settings.get(key, {}))
-	for verb: Variant in marks:
-		var said := String(verb).replace(" ", "")
-		if _marks.has(said):
-			push_error("ScriptWalk: two parts answer the mark %s" % verb)
-		_marks[said] = [script, String(marks[verb])]
-	if not key.is_empty() and ScriptGrammar.answers(script, "walk_state"):
+	if ScriptGrammar.answers(script, "walk_state"):
 		own[key] = script.call("walk_state", self)
 	_scripts.append(script)
 
@@ -115,13 +97,14 @@ static func pinned(said: String) -> Dictionary:
 static func read(body_text: String, films_found: Dictionary, sounds_made: Dictionary, format_key: String) -> Dictionary:
 	var c := ScriptWalk.new(body_text, films_found, sounds_made, format_key)
 	c.block = block_of(body_text, format_key)
-	c.all = ScriptGrammar.blocks(body_text, ScriptGrammar.grammar(format_key))
+	var g := ScriptGrammar.grammar(format_key, ScriptWalk)
+	c.all = ScriptGrammar.blocks(body_text, g)
 	c.dark = bool(c.asked("opens_dark", [c.all], false))
 	c.each("walk_begin", [c])
 	if not c.dark:
 		c.gap.append([OPENING, -1])
-		c.pending.append("<!-- action-hold: %s -->" % String.num(OPENING, 2))
-	c.walk()
+		c.pending.append(Manuscript.action_hold(OPENING))
+	ScriptGrammar.each_block(c.all, g, c)
 	if c.hush_from >= 0:
 		c.hush(c.hush_from)
 	c.each("walked", [c])
@@ -203,13 +186,9 @@ static func works_of(format_key: String, parsed: Dictionary) -> Dictionary:
 ## definition tells it then [param args], merged.
 static func _gather(format_key: String, what: String, args: Array) -> Dictionary:
 	var out := {}
-	for p: Variant in (Format.REGISTRY.get(format_key, {}) as Dictionary).get("parts", []):
-		var entry: Dictionary = p if p is Dictionary else {}
-		var path := FormatPart.script_of(String(entry.get("part", "")))
-		if path.is_empty() or not ScriptGrammar.answers(load(path), what):
-			continue
-		var told: Dictionary = entry.get("settings", {}) if entry.get("settings") is Dictionary else {}
-		out.merge((load(path) as Script).callv(what, [told] + args), true)
+	for r: Array in ScriptGrammar.readers(format_key):
+		if ScriptGrammar.answers(r[0], what):
+			out.merge((r[0] as Script).callv(what, [r[2]] + args), true)
 	return out
 
 
@@ -218,24 +197,12 @@ func of(key: String) -> RefCounted:
 	return own.get(key)
 
 
-## Every block walked in order, each handed to what answers its kind (a mark, its verb), what is made in the black hushed.
-func walk() -> void:
-	var bi := -1
-	for blk: Dictionary in all:
-		bi += 1
-		if hush_from >= 0:
-			hush(hush_from)
-			hush_from = actions.size()
-		var kind := String(blk["kind"])
-		if kind == "mark":
-			var verb := String(blk["verb"])
-			var h: Array = _marks.get(verb, [])
-			if not h.is_empty():
-				(h[0] as Script).callv(String(h[1]), [self, blk, verb, String(blk["arg"]), spoken.size()])
-		else:
-			var h: Array = _blocks.get(kind, [])
-			if not h.is_empty():
-				(h[0] as Script).callv(String(h[1]), [self, blk, bi])
+## Each block before its handler ([method ScriptGrammar.each_block]): what was made in the black before it is hushed.
+static func before_block(c: ScriptWalk, _blk: Dictionary, _bi: int) -> bool:
+	if c.hush_from >= 0:
+		c.hush(c.hush_from)
+		c.hush_from = c.actions.size()
+	return true
 
 
 ## Every part answering [param what] asked it with [param args], in the definition's order.
@@ -270,7 +237,7 @@ func act(at: int, a: Dictionary, rest: float, length: float) -> int:
 	a["gap"] = gap
 	gap.append([rest, i])
 	if rest > 0.0:
-		pending.append("<!-- action-hold: %s -->" % String.num(rest + REST_PAD, 2))
+		pending.append(Manuscript.action_hold(rest + REST_PAD))
 	return i
 
 
@@ -299,7 +266,7 @@ func hush(from: int) -> void:
 		var a: Dictionary = actions[i]
 		if String(a["kind"]) in ["sound", "fade"] or float(a["rest"]) <= 0.0:
 			continue
-		var hold_at := "<!-- action-hold: %s -->" % String.num(float(a["rest"]) + REST_PAD, 2)
+		var hold_at := Manuscript.action_hold(float(a["rest"]) + REST_PAD)
 		var k := pending.rfind(hold_at)
 		if k >= 0:
 			pending.remove_at(k)
@@ -322,18 +289,6 @@ static func written(g: Array, a: int, b: int) -> float:
 	for k in range(a, mini(b, g.size())):
 		secs += float((g[k] as Array)[0]) + (REST_PAD if int((g[k] as Array)[1]) >= 0 else 0.0)
 	return secs
-
-
-## A paragraph's spoken words, normalized - what the voice says of it.
-static func words_of(text: String) -> PackedStringArray:
-	var out := PackedStringArray()
-	var plain := Manuscript._rx(Manuscript.COMMENT).sub(text, "", true)
-	for w in plain.split(" ", false):
-		for piece in String(w).split("\n", false):
-			var n := WordMatch.norm(piece)
-			if not n.is_empty():
-				out.append(n)
-	return out
 
 
 ## A typed block as shown: its marks out and the spaces they leave closed up, line by line.
@@ -448,7 +403,7 @@ static func on_para(c: ScriptWalk, blk: Dictionary, _bi: int) -> void:
 	c.said_as = who
 	c.heard_as = heard
 	c.speak.append(text)
-	var words := words_of(text)
+	var words := WordMatch.words(text)
 	c.spoken.append_array(words)
 	c.said_any = c.said_any or not words.is_empty()
 	if not heard.is_empty() and not words.is_empty():

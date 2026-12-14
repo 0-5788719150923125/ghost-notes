@@ -75,6 +75,17 @@ static func norm(s: String) -> String:
 	return Manuscript._rx("[^\\p{L}\\p{N}]").sub(s.to_lower(), "", true)
 
 
+## The words of [param text] a voice says, each as [method norm] has it: its comments out, what is left of none dropped.
+static func words(text: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	for w in Manuscript._rx(Manuscript.COMMENT).sub(text, "", true).split(" ", false):
+		for piece in String(w).split("\n", false):
+			var n := norm(piece)
+			if not n.is_empty():
+				out.append(n)
+	return out
+
+
 ## Where a reading that starts mid-way joins [param norms] (a reader's own words, normalized): the index at which [param start]
 ## (the first few words read, normalized) lines up best, one mismatch allowed (the voice and the page spell a number or a dash
 ## differently). -1 for none. The best, not the first: an earlier run that differs in one word would otherwise win.

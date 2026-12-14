@@ -17,8 +17,8 @@ extends "res://tests/probe_case.gd"
 ##   - every thing throws a shadow from every light but its own, and a lit thing is one light however many wicks it has;
 ##   - candles standing together light the cloth no hotter than it takes, all at once - against each at its own limit as the
 ##     control, which overheats it;
-##   - in a wash no card passes through anything standing, and every card still ends in the deck - against the same washes with
-##     the cards let through, which must cross;
+##   - in a wash no card passes through anything standing, and every card still ends in the deck - against the same washes given
+##     the whole room of a bare table, which must cross;
 ##   - no candle is brighter than the cloth allows ([constant SetLight.HEAT]), the key is a candle only where its cloth can
 ##     take [constant SetLight.KEY_MIN], and every candle and the lamp throw shadows. Two-sided: on a pale cloth the lamp must
 ##     be the key, on a dark one a candle at [constant SetLight.KEY_ENERGY];
@@ -147,7 +147,7 @@ func _run() -> void:
 	var w := _cards_go_round(SET_TABLE)
 	_ok(w["near"] > 0, "the washes bring cards up to the things (%d samples within 3 cm)" % w["near"])
 	_ok(w["through"] == 0, "no card passes through a thing (%d of %d samples)" % [w["through"], w["samples"]])
-	_ok(w["through_off"] > 0, "control: let through, cards cross the things (%d samples)" % w["through_off"])
+	_ok(w["through_off"] > 0, "control: given the whole room, cards cross the things (%d samples)" % w["through_off"])
 	_ok(w["home"] == w["cards"], "every card still ends in the deck (%d of %d)" % [w["home"], w["cards"]])
 
 	print("the instrument")
@@ -361,7 +361,7 @@ func _sweep(cloth: String, candles: int, table := {}) -> Dictionary:
 
 ## Nothing passes through what stands on the table: washes planned over [constant SEEDS] tables of [param table]'s things - every
 ## card at every sample, its real turned rectangle against every thing's foot - none may cross one (a hair of tolerance), and
-## every card still ends in the deck. The control is the same washes with the cards let through: they must cross, or the fixture
+## every card still ends in the deck. The control is the same washes given the whole room of a bare table: they must cross, or the fixture
 ## holds nothing.
 func _cards_go_round(table: Dictionary) -> Dictionary:
 	var dir := DIR.path_join("dark")
@@ -374,15 +374,16 @@ func _cards_go_round(table: Dictionary) -> Dictionary:
 		format._key = ""
 		format._ensure_doc()
 		for collide: Variant in [true, false]:
-			cards_part._shuffles._collide = collide
-			var plan := cards_part._shuffles._wash_plan(s * 7919, 14.0)
-			cards_part._shuffles._collide = true
-			var tracks: Array = plan["tracks"]
-			for i in tracks.size():
-				var tr: PackedVector4Array = PackedVector4Array(tracks[i] as Array) if tracks[i] is Array else tracks[i]
-				for q in tr:
-					var at := Vector2(q.x + format._plan.mid.x, q.z + format._plan.mid.z)
-					var card := DeckShuffle._card_corners(at, q.w)
+			var deck := cards_part._shuffles
+			var move := {"kind": "wash", "t0": 0.0, "dur": 14.0, "pause": 0.0, "seed": s * 7919}
+			deck.shuffle_room = INF
+			if not collide:
+				move["tracks"] = GroupLaws.baked(Data.read("laws", "wash"), format._plan.deck_n, 14.0, s * 7919,
+					{"thick": CardsPart.DECK_T, "wide": CardsPart.CARD.x, "long": CardsPart.CARD.y, "room_x": 0.5, "room_z": 0.3})
+			for i in format._plan.deck_n:
+				for f in 14 * 20 + 1:
+					var q := deck._move_xf(i, float(f) / 20.0, move)
+					var card := Layout.footprint(Vector2(q.origin.x, q.origin.z), CardsPart.CARD * 0.5, q.basis.get_euler().y)
 					var hit := false
 					for st: Variant in format._things_part.standing:
 						# the foot as it stands, without the margin a card keeps from it, less a hair
@@ -400,10 +401,8 @@ func _cards_go_round(table: Dictionary) -> Dictionary:
 						out["through_off"] += 1 if hit else 0
 				if collide:
 					out["cards"] += 1
-					var last: Vector4 = tr[tr.size() - 1]
-					var slot: Vector3 = format._plan.slot_jit[(plan["order"] as Array).find(i)] \
-						if (plan["order"] as Array).find(i) >= 0 else format._plan.slot_jit[i]
-					out["home"] += 1 if Vector2(last.x, last.z).distance_to(Vector2(slot.x, slot.y)) < 0.002 else 0
+					var slot := cards_part.dealt.pile.rest(deck._tracks(move).to[i])
+					out["home"] += 1 if deck._move_xf(i, 14.0, move).origin.distance_to(slot.origin) < 0.002 else 0
 	Files.remove(tf)
 	return out
 
@@ -661,7 +660,7 @@ func _outro() -> void:
 	# the shuffle and the first word - the control: timed off the shuffle, the name is still up 2.5 s before the first word
 	var first_w: float = format._follow.st0[0]
 	var sharp_at := ie + TablePart.FOCUS_PULL.y
-	_ok(String(MarkedScript.of("table").parse(_script)["speakable"]).begins_with("<!-- action-hold: %s -->" % String.num(Openings.SETTLE, 2)),
+	_ok(String(MarkedScript.of("table").parse(_script)["speakable"]).begins_with(Manuscript.action_hold(Openings.SETTLE)),
 		"the voice rests a settle after the intro, before anything is said or done")
 	_ok(_name_up(first_w - 2.5) < 0.001 and first_w - sharp_at > 1.2 and ts - ie > 2.0,
 		"the name is gone %.1f s and the table sharp %.1f s before the first word, %.1f s before the shuffle"

@@ -122,7 +122,7 @@ func _lit(img: Image, x0: int, x1: int) -> float:
 ## The flip clock's first card (448 by 200 drawn at twice that) flapping from 8 to 1.
 func _clock() -> void:
 	var face := Data.read("faces", "flip_clock")
-	var lands := float(Data.read("counts", "flip_clock")["lands"])
+	var lands := float(Data.read("plays", "flip_clock")["lands"])
 	_ok(Faces.compile_errors(face).is_empty(), "the flip clock's face compiles (%s)" % Faces.compile_errors(face))
 	var blank := {"d1": -1.0, "d2": -1.0, "d3": -1.0}
 	var still_new := await _shot(face, 0.0, blank.merged({"d0": 11.0, "f0": 1.0}))

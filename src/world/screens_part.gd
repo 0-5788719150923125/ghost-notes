@@ -1,4 +1,4 @@
-extends FormatPart
+extends PlanPart
 class_name ScreensPart
 
 ## ScreensPart - what a world's little screens show over show time (next/formats_as_data.md): each the last picture a `picture`
@@ -34,13 +34,10 @@ func shown_at(key: String, t: float) -> Dictionary:
 
 ## [method shown_at] into [member _on_shown] and [member _on_since], the acts as a frame reads them ([method _index]).
 func _shown(key: String, t: float) -> void:
-	var plan := format.held_plan() if format != null else Format.ActPlan.new()
-	if _acts_changed(plan.acts):
-		_index(plan.acts)
-	var t0s := plan.t0
+	read_plan()
 	var shown := ""
 	var since := INF
-	for i in _ix_n:
+	for i in acts.size():
 		if t0s[i] > t or t0s[i] == INF or _ix_screen[i] != key:
 			continue
 		match _ix_kind[i]:
@@ -60,8 +57,6 @@ func _shown(key: String, t: float) -> void:
 ## The acts as a frame reads them ([method _index]): each one's kind, its screen, and what a picture shows (`clip:KEY` for a
 ## moving one).
 enum Act { OTHER, PICTURE, LIVE, OFF }
-var _ix_of: Variant = null
-var _ix_n := 0
 var _ix_kind := PackedByteArray()
 var _ix_screen := PackedStringArray()
 var _ix_shown := PackedStringArray()
@@ -69,17 +64,11 @@ var _on_shown := ""
 var _on_since := INF
 
 
-func _acts_changed(acts: Array) -> bool:
-	return not is_same(acts, _ix_of) or acts.size() != _ix_n
-
-
-func _index(acts: Array) -> void:
-	_ix_of = acts
-	_ix_n = acts.size()
-	_ix_kind.resize(_ix_n)
-	_ix_screen.resize(_ix_n)
-	_ix_shown.resize(_ix_n)
-	for i in _ix_n:
+func _index() -> void:
+	_ix_kind.resize(acts.size())
+	_ix_screen.resize(acts.size())
+	_ix_shown.resize(acts.size())
+	for i in acts.size():
 		var a: Dictionary = acts[i]
 		var kind := Act.OTHER
 		match String(a["kind"]):
@@ -150,7 +139,9 @@ static func on_video(c: ScriptWalk, blk: Dictionary, _bi: int) -> void:
 		"prompt": prompt, "clip": String(blk["file"])}, blk["told"], "video (%s" % where, c.warnings), PICTURE, PICTURE)
 
 ## The `off` mark ([ScriptWalk]).
-static func mark_off(c: ScriptWalk, _blk: Dictionary, _verb: String, arg: String, at: int) -> void:
+static func mark_off(c: ScriptWalk, blk: Dictionary, _bi: int) -> void:
+	var arg := String(blk["arg"])
+	var at := c.spoken.size()
 	var screen := arg.strip_edges().to_lower()
 	if not screen in SCREENS:
 		c.warnings.append("off: %s is no screen" % screen)
@@ -158,7 +149,9 @@ static func mark_off(c: ScriptWalk, _blk: Dictionary, _verb: String, arg: String
 	c.act(at, {"kind": "off", "screen": screen}, OFF, OFF)
 
 ## The `live` mark ([ScriptWalk]).
-static func mark_live(c: ScriptWalk, _blk: Dictionary, _verb: String, arg: String, at: int) -> void:
+static func mark_live(c: ScriptWalk, blk: Dictionary, _bi: int) -> void:
+	var arg := String(blk["arg"])
+	var at := c.spoken.size()
 	var screen := arg.get_slice(",", 0).strip_edges().to_lower()
 	if not screen in SCREENS and screen != "tablet":
 		c.warnings.append("live: %s is no screen" % screen)
@@ -168,7 +161,8 @@ static func mark_live(c: ScriptWalk, _blk: Dictionary, _verb: String, arg: Strin
 	c.act(at, {"kind": "live", "screen": screen}, PICTURE, PICTURE)
 
 ## The `/image` mark ([ScriptWalk]).
-static func mark_end_image(c: ScriptWalk, _blk: Dictionary, _verb: String, _arg: String, at: int) -> void:
+static func mark_end_image(c: ScriptWalk, _blk: Dictionary, _bi: int) -> void:
+	var at := c.spoken.size()
 	if c.open_image >= 0:
 		(c.spans[c.open_image] as Dictionary)["to"] = at
 		c.open_image = -1

@@ -47,25 +47,36 @@ static func verbs(format_key: String, own_script: Script = null) -> PackedString
 	return out
 
 
-## The scripts a script for format [param format_key] is read by: its definition's parts', then [param own_script].
-static func _scripts_of(format_key: String, own_script: Script) -> Array:
-	var scripts: Array = []
+## Who reads a script for format [param format_key], in its definition's order: `[script, key, settings]` for each of its parts,
+## then for each other script a part says walks it too (its static `walks_with(settings)`: a thing's play, [FacePlaysPart]).
+static func readers(format_key: String) -> Array:
+	var out: Array = []
 	for p: Variant in (Format.REGISTRY.get(format_key, {}) as Dictionary).get("parts", []):
-		var path := FormatPart.script_of(String((p as Dictionary).get("part", "")) if p is Dictionary else "")
-		if not path.is_empty():
-			scripts.append(load(path))
+		var entry: Dictionary = p if p is Dictionary else {}
+		var path := FormatPart.script_of(String(entry.get("part", "")))
+		if path.is_empty():
+			continue
+		var script: Script = load(path)
+		var told: Dictionary = entry.get("settings", {}) if entry.get("settings") is Dictionary else {}
+		out.append([script, String(entry["part"]), told])
+		if answers(script, "walks_with"):
+			out.append_array(script.call("walks_with", told) as Array)
+	return out
+
+
+## The scripts a script for format [param format_key] is read by: its [method readers], then [param own_script].
+static func _scripts_of(format_key: String, own_script: Script) -> Array:
+	var scripts: Array = readers(format_key).map(func(r: Array) -> Script: return r[0])
 	if own_script != null:
 		scripts.append(own_script)
 	return scripts
 
 
-## What each of [method _scripts_of]'s scripts is told by the definition (its entry's `settings`; {} for the format's own).
+## What each of [method _scripts_of]'s scripts is told by the definition ({} for the format's own).
 static func _told_of(format_key: String, own_script: Script) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	for p: Variant in (Format.REGISTRY.get(format_key, {}) as Dictionary).get("parts", []):
-		var entry: Dictionary = p if p is Dictionary else {}
-		if not FormatPart.script_of(String(entry.get("part", ""))).is_empty():
-			out.append(entry.get("settings", {}) if entry.get("settings") is Dictionary else {})
+	for r: Array in readers(format_key):
+		out.append(r[2])
 	if own_script != null:
 		out.append({})
 	return out
@@ -136,7 +147,10 @@ static func grammar(format_key: String, own_script: Script = null) -> Dictionary
 			regions[String(name)] = [sc, String(r[name])]
 		var m := marks_of(sc, told[n])
 		for verb: Variant in m:
-			marks[String(verb).replace(" ", "")] = [sc, String(m[verb])]
+			var said_so := String(verb).replace(" ", "")
+			if marks.has(said_so) and marks[said_so][0] != sc and sc != own_script:
+				push_error("ScriptGrammar: two parts of %s answer the mark %s" % [format_key, verb])
+			marks[said_so] = [sc, String(m[verb])]
 		var bl: Dictionary = consts.get("BLOCKS", {})
 		for kind: Variant in bl:
 			kinds[String(kind)] = [sc, String(bl[kind])]

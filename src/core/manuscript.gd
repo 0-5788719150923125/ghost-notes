@@ -133,7 +133,7 @@ static func voice_marks(text: String) -> String:
 		var said := m.get_string()
 		var q := quiet.search(said)
 		if q != null:
-			out += "<!-- action-hold: %s -->" % String.num(minf(float(q.get_string(1)), QUIET_MOST), 2)
+			out += action_hold(minf(float(q.get_string(1)), QUIET_MOST))
 		elif kept.any(func(r: RegEx) -> bool: return r.search(said) != null):
 			out += said
 		elif cue.search(said) != null:
@@ -582,6 +582,11 @@ static func preview_of(text: String, most := 600) -> String:
 		var cut := out.rfind(" ", most)
 		out = out.substr(0, cut if cut > most / 2 else most).strip_edges() + "…"
 	return out
+
+
+## A rest of [param seconds] as the voice is told it ([constant ACTION_HOLD]).
+static func action_hold(seconds: float) -> String:
+	return "<!-- action-hold: %s -->" % String.num(seconds, 2)
 
 
 ## The length of an `action-hold` comment ([constant ACTION_HOLD]), or -1 for any other comment.

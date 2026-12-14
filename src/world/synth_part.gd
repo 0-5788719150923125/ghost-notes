@@ -110,7 +110,7 @@ func sound_rev() -> int:
 	return _rev
 
 
-## What crosses over the world as it is heard ([method SweepPart.build]): each sound mark whose recipe says when it is nearest,
+## What crosses over the world as it is heard ([method Swept.take]): each sound mark whose recipe says when it is nearest,
 ## `{t0, t1, closest}`.
 func overhead() -> Array:
 	var out: Array = []
@@ -153,7 +153,9 @@ static func sound_of(known: Dictionary, arg: String) -> String:
 
 
 ## The `sound` mark ([ScriptWalk]): one made from its words plays as made, else one the set knows by a word of it.
-static func mark_sound(c: ScriptWalk, _blk: Dictionary, _verb: String, arg: String, at: int) -> void:
+static func mark_sound(c: ScriptWalk, blk: Dictionary, _bi: int) -> void:
+	var arg := String(blk["arg"])
+	var at := c.spoken.size()
 	var known := (c.of("synth") as Marks).known
 	var key := sound_of(known, arg)
 	var row: Dictionary = known[key] if not key.is_empty() else {"secs": SOUND_BARE, "tail": 0.0}

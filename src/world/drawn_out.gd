@@ -4,8 +4,7 @@ class_name DrawnOut
 ## DrawnOut - how a flat thing kept in a hollow one ([Stocked]) comes out of it, is put back and is looked at where it is, as its
 ## row's `handled` says, and how one is carried past it: nothing goes through a wall, or through another kept there.
 ##
-##   out        up along its own plane until it clears the rim and all that is kept, then on ([method out_of])
-##   back       carried over, turned as it will lie, then let straight down into its place ([method into])
+##   out, back  by way of a place over its own, clear of the rim and all that is kept ([method over]; data/ways/pulled, let_in)
 ##   a look     one on edge is drawn part of the way up and leaned to the eye; one lying is lifted clear, turned over to it and laid
 ##              down again ([method looked_at])
 ##   past       a way that crosses the rim is lifted over it, and eased down after ([method lift], [method arc])
@@ -16,7 +15,6 @@ class_name DrawnOut
 
 const FIELDS := {
 	"clear": {"type": "number", "min": 0.0, "max": 1.0, "default": 0.02, "blurb": "How far over the rim a thing is carried (meters)."},
-	"over": {"type": "fraction", "default": 0.7, "blurb": "One put back is brought over its place in this much of its way, then let down."},
 	"arc": {"type": "number", "min": 0.0, "max": 1.0, "default": 0.05, "blurb": "How high one laid down arcs on its way (meters)."},
 	"most": {"type": "number", "min": 0.0, "max": 2.0, "default": 0.3, "blurb": "The most it is lifted (meters)."},
 	"ease": {"type": "fraction", "default": 0.08, "blurb": "Past the rim, the lift eases away over this much of the way."},
@@ -87,35 +85,8 @@ func stands() -> float:
 # --- in and out
 
 
-## One kept at [param at], [param f] (0 to 1) of its way straight up out of there.
-func raised(at: Transform3D, f: float) -> Transform3D:
-	return at.interpolate_with(_over(at), smoothstep(0.0, 1.0, f))
-
-
-## One kept at [param at], raised clear ([method raised]), [param f] (0 to 1) of its way on to [param to]. [param laid]: it is put
-## down there, so turning over its lower edge keeps to the line it travels, and it stays over whatever comes up behind it.
-func out_of(at: Transform3D, to: Transform3D, f: float, laid := false) -> Transform3D:
-	var from := _over(at)
-	var g := smoothstep(0.0, 1.0, f)
-	var xf := from.interpolate_with(to, g)
-	if laid:
-		xf.origin.y += maxf((_size.x * absf(xf.basis.x.y) + _size.y * absf(xf.basis.z.y)) * 0.5, lift(from, to, g))
-	return xf
-
-
-## One put back, [param way] (0 to 1) of its way from [param from] to its place at [param to].
-func into(from: Transform3D, to: Transform3D, way: float) -> Transform3D:
-	var over := _over(to)
-	var share := float(handled["over"])
-	if way < share:
-		var g := smoothstep(0.0, 1.0, way / share)
-		var xf := from.interpolate_with(over, g)
-		xf.origin.y += arc(from, over, g)
-		return xf
-	return over.interpolate_with(to, smoothstep(0.0, 1.0, (way - share) / (1.0 - share)))
-
-
-func _over(at: Transform3D) -> Transform3D:
+## Over where one kept at [param at] is kept, turned as it is there, clear of the rim: where it is raised to, and let down from.
+func over(at: Transform3D) -> Transform3D:
 	return Transform3D(at.basis, Vector3(at.origin.x, _top + stands() * 0.5 + _clear, at.origin.z))
 
 
@@ -126,6 +97,17 @@ func _over(at: Transform3D) -> Transform3D:
 ## over the rim; nothing as it lands.
 func arc(from: Transform3D, to: Transform3D, f: float) -> float:
 	return minf(maxf(sin(PI * f) * _arc, lift(from, to, f)), _most) * smoothstep(1.0, 1.0 - _land, f)
+
+
+## How much higher than [param xf] one put down at [param to] is carried there, as a way's stretch asks ([method CarryWays.keyed]): its lower
+## edge keeps to the line it travels as it turns over, and it stays over the rim and whatever comes up behind it.
+func cleared(from: Transform3D, to: Transform3D, f: float, xf: Transform3D) -> float:
+	return maxf((_size.x * absf(xf.basis.x.y) + _size.y * absf(xf.basis.z.y)) * 0.5, lift(from, to, f))
+
+
+## [method arc] as a way's stretch asks.
+func arced(from: Transform3D, to: Transform3D, f: float, _xf: Transform3D) -> float:
+	return arc(from, to, f)
 
 
 ## How high one on its way from [param from] to [param to] is lifted at [param f] of it for its lowest edge to clear the rim and what

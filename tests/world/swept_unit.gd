@@ -12,6 +12,7 @@ extends "res://tests/unit_ok_case.gd"
 ##   its rest, none) and fades when it is turned down; what stands at its middle is painted only where the row says it is;
 ## - its glass is lettered in its own degrees and sizes, its knob goes to its own steps, and it is silent in what its row does not
 ##   name (the control: the radar is heard there);
+## - as a thing's play it makes all that of its acts, says when the eye is held and what is hidden on it;
 ## - the same from the same number, and another from another.
 ##
 ##     a unit of tests/world/world_units_check.gd (`-- --only=swept_unit`)
@@ -74,7 +75,7 @@ func _init() -> void:
 		and s.clutter_at(90.0).is_empty(),
 			"past its rest the clutter comes up round the contact, and fades when it is turned down (%d, %d, %d)"
 			% [s.clutter_at(59.0).size(), full.size(), s.clutter_at(90.0).size()])
-	var radar := Swept.new(Data.read("sweeps", "radar"))
+	var radar := Swept.new(Data.read("plays", "radar"))
 	radar.turns = [_turn(0.0, 3, 10)]
 	_ok(radar.clutter_at(20.0).filter(func(c: Swept.Paint) -> bool: return c.own).size() == 1, "the control: the radar paints what stands at its own middle")
 	_ok(s.gain_said(" 3 ") == 3 and s.gain_said("12") == 5 and s.gain_said("loud") == -1
@@ -90,13 +91,44 @@ func _init() -> void:
 		"its coordinates are written in its own degrees beside it, its place's name at its own foot (%s)" % [east[0].said])
 	_ok(not clear[0].rect.merge(clear[1].rect).intersects(held.rect) and bare[0].rect.merge(bare[1].rect).intersects(held.rect),
 		"they keep clear of the name (control: with no name they lie where it would be)")
-	_ok((s.heard["found"] as Array).size() == 1 and (s.heard["turned"] as Array).is_empty()
-		and not (radar.heard["turned"] as Array).is_empty(),
+	_ok((s._sounds["found"] as Array).size() == 1 and (s._sounds["turned"] as Array).is_empty()
+		and not (radar._sounds["turned"] as Array).is_empty(),
 			"silent in what its row does not name (control: the radar's knob clicks)")
 	_ok(s.clutter_of(7) == s.clutter_of(7) and s.clutter_of(7) != s.clutter_of(8),
 		"the same from the same number, another from another")
+	_played(Swept.new(SONAR))
 	print("swept_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(1 if _fails > 0 else 0)
+
+
+## As a thing's play ([FacePlay]): its acts taken, one it is still to be found at among them.
+func _played(s: Swept) -> void:
+	s.begin({"rings": 4.0}, 7)
+	var given := FacePlay.Given.new()
+	given.now = 0.0
+	given.told = {"overhead": [{"t0": 100.0, "t1": 108.0, "closest": 4.0}]}
+	given.sentence_end = func(_after: int, least: float, latest: float) -> float: return minf(least + 1.0, latest)
+	given.add({"kind": "ping", "place": "the wreck", "bearing": 90.0, "range": 2.0, "after": 0, "len": 2.0}, 10.0, 1.0, 3)
+	given.add({"kind": "moving", "after": 4, "leave": 0.5}, 30.0, 1.0, 5)
+	given.add({"kind": "ping", "place": "the shelf", "bearing": 180.0, "range": 3.0, "after": 9, "len": 2.0}, 36.0, 1.0, 6)
+	given.add({"kind": "gain", "from": 1, "to": 3, "reach": 0.25, "turn": 1.0}, 50.0, 1.0, 8)
+	given.add({"kind": "ping", "place": "the reef", "bearing": 0.0, "range": 1.0, "after": 20, "len": 2.0}, INF, 1.0, 9)
+	s.take(given)
+	_ok(s.awaits() and s.legs.size() == 3 and s.legs[1].t0 == 30.5 and s.legs[1].t1 == 36.0 and s.legs[2].t1 == INF
+		and s.overhead.size() == 1 and s.turns[0].begins == 50.25, "its acts are its legs, its turns and what is overhead")
+	var held := {}
+	s.look(3, held)
+	var watched := {}
+	s.look(5, watched)
+	var none := {}
+	s.look(4, none)
+	_ok(is_equal_approx(float(held["hold"]), 23.0) and is_equal_approx(float(watched["t1"]), 36.0) and none.is_empty(),
+		"found, it holds the eye to a sentence's end; setting off, until it arrives (control: an act that is none of its own, nothing)")
+	var told := s.shown(45.0)
+	_ok(told.hides.size() == 2 and told.hides[0]["key"] != told.hides[1]["key"] and s.shown(5.0).hides.is_empty() and told.feeds["gain"] == 1.0
+		and s.shown(52.0).feeds["gain"] == 3.0,
+		"its coordinates are told to be hidden, each line by its own number (control: before it is found, none), its knob fed its gain")
+	_ok(s.heard(INF).size() == 2, "heard found twice, and silent in what its row does not name (%d)" % s.heard(INF).size())
 
 
 static func _leg(i: int, from: Vector2, to: Vector2, t0: float, t1: float) -> Swept.Leg:

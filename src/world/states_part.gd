@@ -375,7 +375,10 @@ static func marks_named(settings: Dictionary) -> Dictionary:
 
 
 ## A state's mark ([ScriptWalk]): its act, said in one of its words, the voice resting for it.
-static func mark_state(c: ScriptWalk, _blk: Dictionary, verb: String, arg: String, at: int) -> void:
+static func mark_state(c: ScriptWalk, blk: Dictionary, _bi: int) -> void:
+	var verb := String(blk["verb"])
+	var arg := String(blk["arg"])
+	var at := c.spoken.size()
 	var rows: Dictionary = (c.part_settings.get("states", {}) as Dictionary).get("states", {})
 	var row: Dictionary = {}
 	for k: Variant in rows:

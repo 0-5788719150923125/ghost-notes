@@ -273,13 +273,15 @@ static func walk_state(_c: ScriptWalk) -> Marks:
 static func before_said(c: ScriptWalk, _who: String, heard: String, text: String) -> void:
 	if heard != ScriptWalk.RECEIVER:
 		return
-	var wn := ScriptWalk.words_of(text).size()
+	var wn := WordMatch.words(text).size()
 	c.act(c.spoken.size(), {"kind": "receiver", "heard": ScriptWalk.RECEIVER, "storm": (c.of("receiver") as Marks).storm,
 		"from": c.spoken.size(), "to": c.spoken.size() + wn}, 0.0, 0.0)
 
 
 ## The `static` mark ([ScriptWalk]).
-static func mark_static(c: ScriptWalk, _blk: Dictionary, _verb: String, arg: String, at: int) -> void:
+static func mark_static(c: ScriptWalk, blk: Dictionary, _bi: int) -> void:
+	var arg := String(blk["arg"])
+	var at := c.spoken.size()
 	var m := c.of("receiver") as Marks
 	var st := static_of(arg)
 	m.storm = String(st["kind"])

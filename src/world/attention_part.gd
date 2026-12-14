@@ -401,7 +401,9 @@ const LOOK := 1.0
 
 
 ## The `look` mark ([ScriptWalk]): the eye turned to the spot it names.
-static func mark_look(c: ScriptWalk, _blk: Dictionary, _verb: String, arg: String, at: int) -> void:
+static func mark_look(c: ScriptWalk, blk: Dictionary, _bi: int) -> void:
+	var arg := String(blk["arg"])
+	var at := c.spoken.size()
 	c.act(at, {"kind": "look", "at": arg.strip_edges().to_lower()}, LOOK, LOOK)
 
 

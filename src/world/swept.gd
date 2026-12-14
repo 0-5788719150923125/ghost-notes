@@ -1,15 +1,22 @@
-extends RefCounted
+extends FacePlay
 class_name Swept
 
 ## Swept - what a sweep paints on a round scope over show time: a contact tracked between places, its earlier paints fading behind
 ## it, what drifts across now and then or as it is called, and the clutter that comes up as the gain is turned up: a radar, a
-## sonar, a weather scope. What kind is a row ([constant SCHEMA], `data/sweeps/`). Whoever has the scope hands it the contact's
-## [Leg]s, the [Turn]s of its gain, the [Crossing]s called and what is [Overhead]; [method at] is the scope at any moment, worked
-## from those alone, [member glass] how it is written on and `heard` what it sounds like.
+## sonar, a weather scope. What kind is a row ([constant SCHEMA], data/plays/). A thing's play ([FacePlay]), from the acts `ping` (found:
+## `place`, `bearing`, `range`, `jump`), `moving` (setting off: `passing`, `leave` seconds into it), `plane` (a crossing called) and `gain`
+## (`from`, `to`, `reach` and `turn`: seconds to the knob and to turn it), and what is `overhead` as its thing asks (`{t0, t1, closest}`).
+##
+## [method take] makes of them the contact's [Leg]s, the [Turn]s of its gain, the [Crossing]s called and what is [Overhead]; [method at] is
+## the scope at any moment, worked from those alone, and [member glass] how it is written on - the coordinates beside the contact as
+## written, for whoever shows it to hide ([member FacePlay.Told.hides]).
 ##
 ## On the scope the middle is nought, its edge 1, north up.
 ##
-## Pure. Test: tests/world/swept_unit.gd.
+## Test: tests/world/swept_unit.gd (a boat's sonar), tests/legacy/bespoke/dispatch_check.gd (a desk's radar).
+
+## Seconds a contact newly found is the brighter for it.
+const FRESH := 1.2
 
 const SOUND := {"type": "record", "fields": {
 	"what": {"type": "key", "required": true, "blurb": "The sound, as a format's plan names one."},
@@ -80,6 +87,14 @@ const SCHEMA := {"type": "record", "fields": {
 	"leaves_rest": {"type": "seconds", "default": 0.7, "blurb": "Seconds the voice rests as the contact sets off."},
 	"leaves_ring": {"type": "seconds", "default": 1.6, "blurb": "Seconds the alarm that says so lasts."},
 	"leaves_after": {"type": "seconds", "default": 0.35, "blurb": "Seconds into it the contact is on its way."},
+	"rings": {"type": "count", "default": 4.0, "blurb": "Its range rings, the edge the last, where a script names none."},
+	"leg_most": {"type": "seconds", "default": 14.0, "blurb": "The most seconds it takes to a place it was not said to set off for."},
+	"found_look": {"type": "seconds", "default": 12.0,
+		"blurb": "How long the eye is held at least as the contact is found, on to the end of the sentence said then..."},
+	"found_look_most": {"type": "seconds", "default": 16.0, "blurb": "...and the longest, for that sentence to end."},
+	"leaves_look": {"type": "seconds", "default": 3.0, "blurb": "How long the eye stays at least as it sets off..."},
+	"leaves_look_most": {"type": "seconds", "default": 12.0,
+		"blurb": "...and the most it watches it go to where it arrives: a long way is a glance, never a stare."},
 	"glass": GLASS,
 	"heard": {"type": "record", "default": {}, "blurb": "What it is heard doing; silent in what it does not name.", "fields": {
 		"found": {"type": "list", "of": SOUND, "default": [], "blurb": "The contact found at a place."},
@@ -205,9 +220,13 @@ class Setting extends RefCounted:
 			Rect2() if place.is_empty() else held(place).rect, Vector2(Redaction.PAD_X, Redaction.HALF_H) * words.line)
 
 
-var row: Dictionary
 var glass: Setting
-var heard := {}                  # what it does -> its sounds (its row's `heard`)
+var _sounds := {}                # what it does -> its sounds (its row's `heard`)
+var _given := FacePlay.Given.new()
+var _turn_of := {}               # a gain act -> its turn
+var _leg_known := {}             # a ping nothing set off for -> the show time a plan first placed it
+var _named := ""                 # what its coordinates are known by
+var _sized := {}                 # its letters' sizes, as its face takes them
 var gain_least := 0
 ## Draws the clutter and what crosses of its own accord ([method reseed]).
 var seed := 1
@@ -257,7 +276,10 @@ func _init(of_row: Dictionary) -> void:
 	gain_most = int(row["gain_most"])
 	gain_least = int(row["gain_least"])
 	glass = Setting.new(row["glass"])
-	heard = Schema.filled(row["heard"], (SCHEMA["fields"] as Dictionary)["heard"])
+	_sounds = Schema.filled(row["heard"], (SCHEMA["fields"] as Dictionary)["heard"])
+	_sized = {"type": glass.words.size, "held_type": glass.words.held_size}
+	rings = float(row["rings"])
+	_named = String(row["label"]).to_lower() + " coordinates"
 	reseed(1)
 
 
@@ -610,3 +632,328 @@ static func place_on_scope(place: String) -> Vector2:
 ## A number from 0 to 1 for [param by] and [param k], the same every time.
 static func _unit(by: int, k: int) -> float:
 	return float(absi(hash([by, k])) % 100003) / 100003.0
+
+# --- a thing's play ([FacePlay]) ----------------------------------------------------------------------------------------------
+
+## Its track is laid out from every place it is found at, those still to come among them.
+func awaits() -> bool:
+	return true
+
+
+func face() -> String:
+	return glass.face
+
+
+func begin(parsed: Dictionary, by: int) -> void:
+	super(parsed, by)
+	var said := float(parsed.get("rings", NAN))
+	rings = said if not is_nan(said) else float(row["rings"])
+	_leg_known = {}
+
+
+func take(given: FacePlay.Given) -> void:
+	_given = given
+	turns.clear()
+	crossings.clear()
+	overhead.clear()
+	_turn_of.clear()
+	for n in given.acts.size():
+		var a := given.acts[n]
+		if given.at[n] == INF:
+			continue
+		match String(a["kind"]):
+			"plane":
+				var c := Crossing.new()
+				c.i = given.i[n]
+				c.t = given.at[n]
+				crossings.append(c)
+			"gain":
+				var turn := Turn.new()
+				turn.i = given.i[n]
+				turn.t = given.at[n]
+				turn.begins = given.at[n] + float(a.get("reach", 0.0)) / given.sp[n]
+				turn.secs = float(a.get("turn", 0.0)) / given.sp[n]
+				turn.from = int(a["from"])
+				turn.to = int(a["to"])
+				turns.append(turn)
+				_turn_of[turn.i] = turn
+	for o: Dictionary in given.told.get("overhead", []):
+		var over := Overhead.new()
+		over.t0 = float(o["t0"])
+		over.t1 = float(o["t1"])
+		over.closest = float(o["closest"])
+		overhead.append(over)
+	_track(given.now)
+
+
+## The contact's track: each ping's place a spot laid out from the acts alone ([method Swept.track_of]), and a leg to it under the
+## voice
+## - from the `moving` since the last ping, else over the moments before it (`leg_most` at most), arriving as it pings; the first
+## found where he is. A live plan's leg without a `moving` never begins before the plan knew of its ping.
+func _track(now: float) -> void:
+	var stops: Array = []
+	var idx: Array = []
+	var set_off := -1
+	var offs: Array = []
+	for i in _given.acts.size():
+		var a := _given.acts[i]
+		match String(a["kind"]):
+			"moving":
+				if set_off < 0:
+					set_off = i
+			"ping":
+				var words := int(a["after"]) - int(_given.acts[set_off]["after"]) if set_off >= 0 else 0
+				stops.append({"place": String(a["place"]), "words": words, "bearing": float(a.get("bearing", INF)),
+					"range": float(a.get("range", INF))})
+				idx.append(i)
+				offs.append(set_off)
+				set_off = -1
+	var spots := track_of(stops, rings)
+	legs.clear()
+	var arrived := -INF
+	for k in idx.size():
+		var i: int = idx[k]
+		var t0 := _given.at[i]
+		var leave := t0
+		if t0 < INF and k > 0 and not bool(_given.acts[i].get("jump", false)):
+			var off: int = offs[k]
+			if off >= 0 and _given.at[off] < t0:
+				leave = maxf(_given.at[off] + float(_given.acts[off].get("leave", 0.0)) / _given.sp[off], arrived)
+			else:
+				var known := float(_leg_known.get_or_add(_given.i[i], now))
+				leave = maxf(maxf(arrived, t0 - float(row["leg_most"])), minf(known, t0))
+		var leg := Swept.Leg.new()
+		leg.i = _given.i[i]
+		leg.place = String((stops[k] as Dictionary)["place"])
+		leg.from = spots[maxi(k - 1, 0)]
+		leg.to = spots[k]
+		leg.t0 = leave
+		leg.t1 = t0
+		leg.rings = float(_given.acts[i].get("len", 0.0))
+		legs.append(leg)
+		if t0 < INF:
+			arrived = t0
+
+
+func shown(t: float) -> FacePlay.Told:
+	var out := told_of(at(t))
+	out.feeds = {"gain": gain_at(t)}
+	return out
+
+
+## What its face is told of scope [param st]: the coordinates beside the contact and the name of its place laid out here, as what hides them
+## reads where they are.
+func told_of(st: Shown) -> FacePlay.Told:
+	var out := FacePlay.Told.new()
+	var beside: Array[Callout.Line] = []
+	if st.found:
+		beside = glass.beside(st.at, st.place)
+	var now := {"sweep": st.sweep, "rings": st.rings, "planes": _headings(st.planes), "clutter": _fades(st.clutter),
+		"trail": _fades(st.trail), "found": 0.0, "ping": -1.0, "beside": _lines(beside), "place": [], "held": []}
+	if st.found:
+		now["found"] = 1.0
+		now["blip_x"] = st.at.x
+		now["blip_y"] = st.at.y
+		now["fresh"] = clampf(1.0 - st.since / FRESH, 0.0, 1.0)
+		if st.since < st.ring:
+			now["ping"] = st.since / st.ring
+		if not st.place.is_empty():
+			var held := glass.held(st.place)
+			now["held"] = [{"x": held.rect.position.x, "y": held.rect.position.y, "wide": held.rect.size.x,
+				"tall": held.rect.size.y}]
+			now["place"] = _lines(held.lines)
+	now.merge(_sized)
+	out.fill = now
+	for k in beside.size():
+		out.hides.append({"rect": beside[k].rect, "key": hash([_named, k]), "line": glass.words.line, "size": glass.size})
+	return out
+
+
+static func _headings(of: Array[Swept.Paint]) -> Array:
+	var out: Array = []
+	for m in of:
+		out.append({"x": m.at.x, "y": m.at.y, "heading": m.heading})
+	return out
+
+
+static func _fades(of: Array[Swept.Paint]) -> Array:
+	var out: Array = []
+	for m in of:
+		out.append({"x": m.at.x, "y": m.at.y, "fade": m.fade})
+	return out
+
+
+static func _lines(of: Array[Callout.Line]) -> Array:
+	var out: Array = []
+	for l in of:
+		out.append({"x": l.base.x, "y": l.base.y, "said": l.said})
+	return out
+
+
+## The contact found, the sweep passing it on the way there, the contact setting off (silent passing through a place on the way), each
+## step the knob turns.
+func heard(_until: float) -> Array:
+	var out: Array = []
+	for n in _given.acts.size():
+		var a := _given.acts[n]
+		var t := _given.at[n]
+		if t == INF:
+			continue
+		match String(a["kind"]):
+			"ping":
+				_heard(out, "found", t)
+				# ...the sweeps of this reading alone: a leg set off on before a mid-way start begins far in the past
+				# ([constant ReadingFollower.START_PAST]), forty thousand sweeps ago, and none of those is heard
+				for leg in legs:
+					if leg.i == _given.i[n] and leg.t0 < t:
+						for passed in passes(maxf(leg.t0, 0.0), t):
+							_heard(out, "passed", passed)
+			"moving":
+				if not bool(a.get("passing", false)):
+					_heard(out, "leaves", t)
+			"gain":
+				var from := int(a["from"])
+				var to := int(a["to"])
+				var d := from
+				while d != to:
+					d += signi(to - from)
+					_heard(out, "turned", step_at(_turn_of[_given.i[n]], d))
+	return out
+
+
+## What [param doing] at [param t] is heard as, laid on [param out].
+func _heard(out: Array, doing: String, t: float) -> void:
+	for s: Dictionary in _sounds[doing]:
+		out.append({"t": t + float(s["after"]), "what": String(s["what"])})
+
+
+## Found, it holds the eye a while, to the end of a sentence ([method _found_until]); setting off, it is watched on its way to where it
+## arrives, `leaves_look_most` at most.
+func look(i: int, look: Dictionary) -> void:
+	var n := _given.i.find(i)
+	if n < 0:
+		return
+	var a := _given.acts[n]
+	var t := _given.at[n]
+	match String(a["kind"]):
+		"ping":
+			look["hold"] = _found_until(int(a["after"]), t, t + float(a["len"]) / _given.sp[n])
+		"moving":
+			var arrive := t + float(row["leaves_look"])
+			for k in range(n + 1, _given.acts.size()):
+				if String(_given.acts[k]["kind"]) == "ping":
+					if _given.at[k] < INF:
+						arrive = maxf(arrive, _given.at[k])
+					break
+			look["t1"] = minf(arrive, t + float(row["leaves_look_most"]))
+
+
+## Until when the contact found at [param t], after word [param after], holds the eye, its ring over at [param e]: `found_look`, on to the
+## end of the sentence being said then if it ends by `found_look_most`, never before its ring is over.
+func _found_until(after: int, t: float, e: float) -> float:
+	var least := maxf(t + float(row["found_look"]), e + 0.5)
+	return float(_given.sentence_end.call(after, least, maxf(t + float(row["found_look_most"]), least))) \
+		if _given.sentence_end.is_valid() else least
+
+
+# --- in a script ([ScriptWalk]) -----------------------------------------------------------------------------------------------
+
+## The `play` a row of data/plays/ names it by ([constant FacePlaysPart.PLAYS]).
+const PLAY := "sweep"
+## The marks of a script it answers.
+const MARKS := {"ping": "mark_ping", "moving": "mark_moving", "gain": "mark_gain"}
+## A ping's words: `{place, bearing, range, travel, bad?}` - a comma inside the place kept (`the store, aisle seven`); after
+## a bar, its bearing (degrees clockwise from the scope's top) and range (range rings from the middle), INF without (`bad` for
+## a bar with no such numbers); a number after its place's last comma is taken off it (`travel`) and not read - where it
+## sets off is a `moving` mark - so the parse can say so.
+static func ping_of(arg: String) -> Dictionary:
+	var place := arg.strip_edges()
+	var out := {"bearing": INF, "range": INF, "travel": 0.0}
+	if place.contains("|"):
+		var m := ScriptWalk.rx("^\\s*(?:bearing\\s+)?(-?[0-9]+(?:\\.[0-9]+)?)\\s*,\\s*(?:range\\s+)?([0-9]+(?:\\.[0-9]+)?)\\s*$") \
+			.search(place.get_slice("|", 1).to_lower())
+		if m != null:
+			out["bearing"] = fposmod(float(m.get_string(1)), 360.0)
+			out["range"] = float(m.get_string(2))
+		else:
+			out["bad"] = true
+		place = place.get_slice("|", 0).strip_edges()
+	var cut := place.rfind(",")
+	if cut >= 0:
+		var m := ScriptWalk.rx("^\\s*([0-9]+(?:\\.[0-9]+)?)\\s*(?:s|secs?|seconds)?\\s*$").search(place.substr(cut + 1))
+		if m != null:
+			out["travel"] = float(m.get_string(1))
+			place = place.substr(0, cut).strip_edges()
+	out["place"] = place
+	return out
+
+
+## What a script has left it as it is walked ([method ScriptWalk.of]).
+class Marks extends RefCounted:
+	var swept: Swept             # the sweep its definition names, for how long its acts take
+	var gain := 0                # where the gain knob stands
+	var placed: Dictionary = {}  # the places a ping has given a bearing and range
+
+
+static func walk_state(c: ScriptWalk) -> Marks:
+	var out := Marks.new()
+	out.swept = Swept.new(Data.read("plays", String(thing_in(c, PLAY)["plays"])))
+	out.gain = out.swept.gain_rest
+	return out
+
+
+## The `ping` mark ([ScriptWalk]).
+static func mark_ping(c: ScriptWalk, blk: Dictionary, _bi: int) -> void:
+	var arg := String(blk["arg"])
+	var at := c.spoken.size()
+	var m := c.of(key_in(c, PLAY)) as Marks
+	var stop := ping_of(arg)
+	if float(stop["travel"]) > 0.0:
+		c.warnings.append("ping: %s - seconds are not read; mark where it sets off with <!-- moving -->" % arg)
+	if bool(stop.get("bad", false)):
+		c.warnings.append("ping: %s - after the bar, a bearing in degrees and a range in rings: | 110, 2.9"
+			% arg)
+	var key := String(stop["place"]).to_lower()
+	if float(stop["range"]) < INF:
+		m.placed[key] = true
+	elif not m.placed.has(key) and not m.placed.has(key.get_slice(",", 0).strip_edges()):
+		c.warnings.append("ping: %s has no bearing and range (| 110, 2.9): laid out from its words"
+			% String(stop["place"]))
+		m.placed[key] = true
+	c.act(at,
+		{"kind": "ping", "place": String(stop["place"]), "bearing": float(stop["bearing"]),
+		"range": float(stop["range"]), "jump": c.jump}, float(m.swept.row["found_rest"]), float(m.swept.row["found_ring"]))
+	c.jump = false
+
+## The `moving` mark ([ScriptWalk]).
+static func mark_moving(c: ScriptWalk, _blk: Dictionary, _bi: int) -> void:
+	var at := c.spoken.size()
+	var row := (c.of(key_in(c, PLAY)) as Marks).swept.row
+	# straight after a ping, in the same silence: it passes through and goes on - no alarm, no wait
+	var passing := not c.gap.is_empty() and int((c.gap.back() as Array)[1]) >= 0 \
+		and String((c.actions[int((c.gap.back() as Array)[1])] as Dictionary)["kind"]) == "ping"
+	c.act(at, {"kind": "moving", "passing": passing, "leave": float(row["leaves_after"])},
+		0.0 if passing else float(row["leaves_rest"]), float(row["leaves_ring"]))
+
+## The `gain` mark ([ScriptWalk]).
+static func mark_gain(c: ScriptWalk, blk: Dictionary, _bi: int) -> void:
+	var arg := String(blk["arg"])
+	var at := c.spoken.size()
+	var m := c.of(key_in(c, PLAY)) as Marks
+	var to := m.swept.gain_said(arg)
+	if to < 0:
+		c.warnings.append("gain: %s is no number from %d to %d" % [arg, m.swept.gain_least, m.swept.gain_most])
+		return
+	var reach := float(m.swept.row["gain_reach"])
+	var turn := m.swept.gain_turn(m.gain, to)
+	var all := reach + turn + float(m.swept.row["gain_beat"])
+	c.act(at, {"kind": "gain", "from": m.gain, "to": to, "reach": reach, "turn": turn}, all, all)
+	m.gain = to
+
+
+## What the read says of the scope: how many range rings it has, as the note's own block says (`rings`), else its row's. A
+## contact's range is in rings, the scope's edge the last.
+static func read_out(c: ScriptWalk) -> Dictionary:
+	var bare := (c.of(key_in(c, PLAY)) as Marks).swept.rings
+	var said: Variant = c.block.get("rings", bare)
+	return {"rings": maxf(float(said), 1.0) if str(said).is_valid_float() else bare}

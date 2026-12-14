@@ -11,9 +11,11 @@ extends "res://tests/unit_ok_case.gd"
 ##
 ##   a unit of tests/world/world_units_check.gd (`-- --only=stick_poses_unit`)
 
-const BATON := {"take": {"secs": 1.0, "grip": 0.1, "arc": 0.3}, "tap": {"flip": 0.5, "times": 4, "rise": 0.05},
+const BATON := {"take": {"secs": 1.0}, "tap": {"flip": 0.5, "times": 4, "rise": 0.05},
 	"show": {"rise": 0.0, "off": 0.5}}
 const LONG := 0.5
+const TAKEN := {"label": "A baton", "blurb": "Taken up by its grip.", "grip": [0.0, 0.1, 0.0],
+	"keys": [{"at": 1.0, "ease": "linear", "goes": [0.25, 1.0], "turns": [0.05, 0.5], "arc": 0.3, "high": [0.4, 0.55]}]}
 
 
 func _init() -> void:
@@ -23,19 +25,22 @@ func _init() -> void:
 		"what a row leaves out is the schema's")
 	var lying := Pen.frame(Vector3(0.4, 0.01, 0.2), Vector3(1.0, 0.0, 0.2))
 	var held := Pen.frame(Vector3(0.0, 0.3, 0.0), Vector3(0.1, 1.0, 0.3))
-	var flat := StickPoses.new({"take": {"grip": 0.1, "arc": 0.0}})
+	var low := TAKEN.duplicate(true)
+	low["keys"][0]["arc"] = 0.0
+	var arced := CarryWays.Way.new(TAKEN)
+	var flat := CarryWays.Way.new(low)
 	var top := 0.0
 	var line := 0.0
 	var lowest := INF
 	for i in 101:
 		var u := float(i) / 100.0
-		var grip := baton.lifted(lying, held, u) * Vector3(0.0, 0.1, 0.0)
+		var grip := CarryWays.between(arced, u, lying, held) * Vector3(0.0, 0.1, 0.0)
 		top = maxf(top, grip.y)
 		lowest = minf(lowest, grip.y)
-		line = maxf(line, (flat.lifted(lying, held, u) * Vector3(0.0, 0.1, 0.0)).y)
-	_ok(baton.lifted(lying, held, 0.0).is_equal_approx(lying) and baton.lifted(lying, held, 1.0).origin.distance_to(held.origin)
+		line = maxf(line, (CarryWays.between(flat, u, lying, held) * Vector3(0.0, 0.1, 0.0)).y)
+	_ok(CarryWays.between(arced, 0.0, lying, held).is_equal_approx(lying) and CarryWays.between(arced, 1.0, lying, held).origin.distance_to(held.origin)
 		< 1e-4
-		and baton.lifted(lying, held, 1.0).basis.y.distance_to(held.basis.y) < 1e-3, "from where it lies to its work")
+		and CarryWays.between(arced, 1.0, lying, held).basis.y.distance_to(held.basis.y) < 1e-3, "from where it lies to its work")
 	_ok(top > line + 0.02 and lowest >= 0.0099, "carried in an arc, never under where it lay (%.2f m; control: no arc, %.2f)"
 		% [top, line])
 	var spot := Vector3(0.2, 0.1, -0.1)

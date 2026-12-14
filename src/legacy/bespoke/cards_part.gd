@@ -36,8 +36,7 @@ class_name CardsPart
 ## are printed as foil: they catch the light as a card tilts, breathe slowly, and now and then a glint sweeps across them, and the
 ## scene's bloom lets them bleed. The deck's look says how much foil it has.
 ##
-## Test: tests/legacy/bespoke/table_staging_check.gd, tests/legacy/bespoke/deck_turns_check.gd,
-## tests/legacy/bespoke/table_wash_check.gd.
+## Test: tests/legacy/bespoke/table_staging_check.gd, tests/legacy/bespoke/deck_turns_check.gd.
 
 ## A card table as its definition makes it, for a test or a tool that drives one by hand: the format it stands in is its `format`
 ## (mount, advance and release that), the table beside it its `format.part_by("table")`.
@@ -60,7 +59,7 @@ var _now: float:
 var _top_o: Dictionary:
 	get:
 		return _table.top_o
-## What stands on the table ([TableThings]), the table's: a wash goes round it.
+## What stands on the table ([TableThings]), the table's: a wash keeps clear of it.
 var _things_part: TableThings = null
 ## The words as the spine follows them ([SpineState]): how many the plan was last made with, for the card twirled.
 var spine_st: SpineState = null
@@ -90,8 +89,7 @@ const CARD_R := 0.0045
 const CARD_T := 0.0007
 ## The deck: a mesh for each of its cards, this thick - as many as the episode's deck holds ([method
 ## TablePlan.deck_count]: the agents decide it; 78 stand about 3 cm). A wash spreads every one of them, so the pile it
-## gathers builds to the deck's height card by card. A deck card is a spread card and the gap above it ([constant
-## DeckShuffle.WASH_LAYER]).
+## gathers builds to the deck's height card by card. A deck card is a spread card and the gap above it.
 const DECK_T := 0.0004
 ## The deck of an episode that says nothing of its size (one made up, as a test's is): a tarot's.
 const DECK_FALLBACK := 78
@@ -109,11 +107,6 @@ const WRITTEN := 6
 ## millimeter a card stands on tips the card lying across it. The cloth's top, how far over it a spread card lies, a
 ## spread card's thickness, and the hair between a card and the one under it (so two faces never fight for one depth).
 const CLOTH_TOP := Tables.LAYERS_UNDER
-## An episode whose first card is a jumper washes the deck into it this often: its wash is held back to begin this long
-## before the jumper is reckoned to come (from the script's words at a steady pace) and to run this long past it.
-const JUMPER_WASH := 0.5
-const JUMPER_WASH_LEAD := 24.0
-const JUMPER_WASH_SLACK := 16.0
 ## The deck put aside: when a card of the spread would lie within DECK_CROWD of the deck (meters, edge to edge), the
 ## reader slides the deck further out before drawing it ([DealtPile]) - in an episode that draws DECK_ASIDE or under.
 const DECK_CROWD := 0.07
@@ -148,7 +141,7 @@ var _posed := Dealt.Posed.new()       # a card's pose, filled again for each car
 
 ## The shuffle is a part of its own ([DeckShuffle]): every move the deck makes between readings, where each card is
 ## during one, and the chain of moves and the room it has to make them in. This file asks it by public name
-## (`plan_moves`, `fit_room`, `shuffle_xf`, `deck_turns`, `cut_off`, `finish_xf`, `wash`, `wash_jump`, `sweeps`) and
+## (`plan_moves`, `fit_room`, `shuffle_xf`, `deck_turns`, `cut_off`, `finish_xf`, `riffle`, `riffle_top`, `sweeps`) and
 ## hands it itself to read from.
 var _shuffles := DeckShuffle.new()
 
@@ -776,16 +769,15 @@ func _jump_riffle(i: int, v: float, was: Transform3D) -> Transform3D:
 	return was.interpolate_with(xf, smoothstep(0.0, 1.0, v / eased)) if v < eased else xf
 
 
-## The shuffle's start, for what reads the wash a jumper comes out of: one that began in the replayed past of a mid-way start is under way
+## The shuffle's start: one that began in the replayed past of a mid-way start is under way
 ## now, not a hundred thousand seconds in (the chain of moves is only made so far).
 func _shuffled_from(d: Dealt) -> float:
 	return maxf(d.mixes, minf(0.0, _now))
 
 
-## The deck as it is at [param t]: where it stands, and one short once a wash has thrown a jumper out of it ([param wj]).
-func _deck_stands(t: float, d: Dealt, wj: DeckShuffle.WashJump) -> void:
+## The deck as it is at [param t]: where it stands.
+func _deck_stands(t: float, d: Dealt) -> void:
 	d.pile.base = _deck_at(t, d)
-	d.pile.gone = 1 if wj != null and t >= wj.end else 0
 
 
 func _deck_at(t: float, d: Dealt) -> Vector3:
@@ -799,25 +791,6 @@ func _deck_at(t: float, d: Dealt) -> Vector3:
 	return Vector3(inner.get_center().x, inner.position.y, inner.get_center().z)
 
 
-## The wash the first card is thrown out of, told to the cards ([member Dealt.thrown]), or null.
-func _thrown_from(d: Dealt) -> DeckShuffle.WashJump:
-	var wj := _shuffles.wash_jump_of(_shuffled_from(d))
-	if wj == null:
-		d.thrown = null
-		return null
-	if d.thrown == null or not is_equal_approx(d.thrown.leaves, wj.eject) or d.thrown.slot != wj.card:
-		d.thrown = Dealt.Thrown.new()
-	d.thrown.slot = wj.card
-	d.thrown.leaves = wj.eject
-	d.thrown.lands = wj.land
-	d.thrown.gathered = wj.end
-	d.thrown.pose = _washed.bind(wj)
-	return wj
-
-
-func _washed(t: float, wj: DeckShuffle.WashJump) -> Transform3D:
-	return _shuffles.wash(wj.card, t - wj.base, wj.m)
-
 # --- the air ---------------------------------------------------------------------------------------------
 
 ## What lies on the cloth at [param p] (xz, [param r] round it) at show time [param t], as the air asks ([method
@@ -826,17 +799,13 @@ func _washed(t: float, wj: DeckShuffle.WashJump) -> Transform3D:
 ## deck, covers nothing; a deck being shuffled or washed spreads wider than it lies.
 func cover_at(p: Vector2, t: float, r: float) -> float:
 	var d := dealing()
-	var wj := _thrown_from(d)
 	var keep := d.pile.base
-	var keep_gone := d.pile.gone
-	_deck_stands(t, d, wj)
+	_deck_stands(t, d)
 	var top := -INF
 	if _plan.cards_from == "deck":
 		var loose := 0.0
 		if t >= d.mixes and t < _first_at(d) + finds():
 			loose = 0.1
-		if wj != null and t >= wj.base and t < wj.end:
-			loose = 0.12
 		if _under_card(d.pile.rest(_plan.deck_n - 1), p, r + loose):
 			top = d.pile.base.y + float(d.pile.slot_after(d.taken_by(t)) + 1) * DECK_T
 	var at := Dealt.Posed.new()
@@ -845,7 +814,6 @@ func cover_at(p: Vector2, t: float, r: float) -> float:
 		if at.visible and not at.up and at.xf.origin.y < d.pile.base.y + DECK_UP_AIR and _under_card(at.xf, p, r):
 			top = maxf(top, at.xf.origin.y + CARD_T)
 	d.pile.base = keep
-	d.pile.gone = keep_gone
 	return top
 
 
@@ -869,7 +837,6 @@ func air_moments() -> Dictionary:
 	for m: Variant in TableLook.places().moments:
 		out[m] = []
 	var d := dealing()
-	var wj := _thrown_from(d)
 	if d.mixes < INF:
 		(out["shuffle"] as Array).append({"t": d.mixes, "dur": 0.5, "from": "point", "card": -1,
 			"path": [[d.mixes, Transform3D(Basis.IDENTITY, _plan.mid + Vector3(0.0, DECK_T * _plan.deck_n, 0.0))]]})
@@ -879,55 +846,52 @@ func air_moments() -> Dictionary:
 		var ev := d.things[k].events
 		for i in ev.size():
 			var e := ev[i]
-			if e.t0 == INF:
+			if e.begun == INF:
 				continue
 			if e.way == "flown":
-				# Along its flight, from springing off the riffle - or being thrown out of the wash - to landing
+				# Along its flight, from springing off the riffle to landing
 				var fly: Array = d.row["flown"]["fly"]
 				var t0 := e.at(float(fly[0]))
 				var t1 := e.at(float(fly[1]))
-				if k == 0 and wj != null:
-					t0 = wj.eject
-					t1 = wj.land
-				_moment(out, "jumper", k, t0, t1 - t0, d, wj)
+				_moment(out, "jumper", k, t0, t1 - t0, d)
 			var up := d.up_at(e)
 			if up < INF:
-				_moment(out, "reveal", k, up, 0.3, d, wj)
+				_moment(out, "reveal", k, up, 0.3, d)
 				for look in d.looks(k, up, d.until(k, i)):
 					if look.twirl > 0.0:
 						# Through the twirl, the card's edges spinning with it
-						_moment(out, "pirouette", k, look.at + look.turn + look.hold, look.twirl, d, wj)
+						_moment(out, "pirouette", k, look.at + look.turn + look.hold, look.twirl, d)
 			# Where it lands: laid from the hand, dealt, or swept out
 			var still := d.down_at(e)
 			if still < INF:
-				_moment(out, "lay", k, still, 0.2, d, wj)
+				_moment(out, "lay", k, still, 0.2, d)
 			elif e.turns():
 				still = d.turned_at(e)
-			if e.t0 <= d.ends and still < INF:
+			if e.begun <= d.ends and still < INF:
 				down = maxf(down, still)
 	if d.ends < INF:
 		for k in _cards.size():
-			_moment(out, "close", k, down, 0.8, d, wj)
+			_moment(out, "close", k, down, 0.8, d)
 	# The wash's cards on the cloth, for what lies there to be shoved by ([method Drifts.laid]); not a moment a burst
 	# can be on, so not one of [member NamedPlaces.moments]
 	out["sweep"] = _shuffles.sweeps(_shuffled_from(d), _first_at(d), _deck_at.bind(d),
-		"%s|%s|%s" % [_first_at(d), d.flown_pace(), wj.end if wj != null else 0.0])
+		"%s|%s" % [_first_at(d), d.flown_pace()])
 	return out
 
 
 ## When the first card is taken: INF where none is yet.
 static func _first_at(d: Dealt) -> float:
-	return d.first.t0 if d.first != null else INF
+	return d.first.begun if d.first != null else INF
 
 
 ## How long the deck squares before a card leaves it (seconds).
 func finds() -> float:
-	return float(dealt.row["drawn"]["finds"])
+	return dealt.finds()
 
 
 ## Moment [param of] on card [param k], from [param t0] through [param dur] seconds, its path the card as it is drawn ([method _card_path]).
-func _moment(out: Dictionary, of: String, k: int, t0: float, dur: float, d: Dealt, wj: DeckShuffle.WashJump) -> void:
-	(out[of] as Array).append({"t": t0, "dur": dur, "from": "card", "card": k, "path": _card_path(k, t0, dur, d, wj)})
+func _moment(out: Dictionary, of: String, k: int, t0: float, dur: float, d: Dealt) -> void:
+	(out[of] as Array).append({"t": t0, "dur": dur, "from": "card", "card": k, "path": _card_path(k, t0, dur, d)})
 
 
 ## How often a burst's emitter is sampled along its card's path (seconds): a frame's time at 30 - a twirl turns well
@@ -937,29 +901,25 @@ const AIR_STEP := 1.0 / 30.0
 ## Card [param k] as the table draws it from [param t0] through [param dur] seconds - or through the window a moment's
 ## particles are born in ([constant Effects.BIRTH]) when that is longer ([method Dealt.pose], with the deck where [method _pose] has it),
 ## every [constant AIR_STEP]. What a burst on it rides: `[[t, Transform3D], ...]`.
-func _card_path(k: int, t0: float, dur: float, d: Dealt, wj: DeckShuffle.WashJump) -> Array:
+func _card_path(k: int, t0: float, dur: float, d: Dealt) -> Array:
 	var keep := d.pile.base
-	var keep_gone := d.pile.gone
 	var span := maxf(dur, Effects.BIRTH)
 	var n := maxi(ceili(span / AIR_STEP), 1)
 	var at := Dealt.Posed.new()
 	var path: Array = []
 	for j in n + 1:
 		var t := t0 + span * float(j) / float(n)
-		_deck_stands(t, d, wj)
+		_deck_stands(t, d)
 		d.pose(at, k, t)
 		path.append([t, at.xf])
 	d.pile.base = keep
-	d.pile.gone = keep_gone
 	return path
 
 
 # --- the schedule ----------------------------------------------------------------------------------------
 
 ## The shuffle's chain, made now rather than a frame at a time while it plays - and after the things on the table
-## stand, so a wash's cards go round them, never through them. Again whenever the table changes. A wash's plan is made
-## when it is first asked for ([method DeckShuffle._whole]): the first frame of a reading that shuffles, and never for
-## a table only looked at.
+## stand, so a wash's cards keep clear of them. Again whenever the table changes.
 func _plan_moves() -> void:
 	_shuffles.plan_moves(_plan.seed_value)
 
@@ -1065,28 +1025,20 @@ func _pose(t: float) -> void:
 	_pose_rummage(t, d, bv)
 	var ts := _shuffled_from(d)
 	var te := _first_at(d)
-	# a jumper's own riffle, on the jumper's clock (its action's scale) - or the wash it comes out of
+	# a jumper's own riffle, on the jumper's clock (its action's scale)
 	var jump_s := d.flown_pace()
-	_shuffles.fit_room(ts, te, jump_s)
-	var wj := _thrown_from(d)
-	var wjd: Dictionary = wj.d if wj != null else {}
-	_deck_stands(t, d, wj)
+	_shuffles.fit_room(ts, te)
+	_deck_stands(t, d)
 	var pile := d.pile
 	var squares := finds()
-	# The jumper's card is not in the deck once a wash throws it: its mesh is hidden while the wash runs on, and the
-	# deck is one mesh short after (identical meshes: the top one goes)
-	var gone := -1
-	if wj != null and t >= wj.eject:
-		gone = wj.card if t < wj.end else _plan.deck_n - 1
 	# The deck: shuffling from the shuffle mark until the first card leaves it, squared after - or, when the first card
-	# is a jumper, riffled once more first: the card flies out of that riffle; or the wash under way runs on and throws
-	# it. The deck's cards lie the way they lie ([method DeckShuffle.deck_turns]): each carries its own way through the
+	# is a jumper, riffled once more first: the card flies out of that riffle. The deck's cards lie the way they lie ([method DeckShuffle.deck_turns]): each carries its own way through the
 	# shuffle, and the one that ends on top is the way the next card drawn comes up
 	var chained := _plan.cards_from == "deck" and ts < INF
-	var turns := _shuffles.deck_turns(t, ts, te, wjd, jump_s) if chained else PackedFloat32Array()
-	var settled := wj.end if wj != null else te
+	var turns := _shuffles.deck_turns(t, ts, te, jump_s) if chained else PackedFloat32Array()
+	var settled := te
 	# a move the first card cuts off is finished, not undone ([method DeckShuffle.finish_xf])
-	var cut := _shuffles.cut_off(ts, te) if chained and wj == null and jump_s == 0.0 else {}
+	var cut := _shuffles.cut_off(ts, te) if chained and jump_s == 0.0 else {}
 	if not cut.is_empty():
 		settled += squares
 	var top_slot := pile.slot_after(d.taken_by(t))
@@ -1095,9 +1047,7 @@ func _pose(t: float) -> void:
 		if t >= ts:
 			if t < te:
 				xf = _shuffles.shuffle_xf(i, t - ts)
-			elif wj != null and t < wj.end:
-				xf = _shuffles.wash(i, t - wj.base, wj.m)
-			elif jump_s > 0.0 and wj == null and te < INF and t < te + mixed_secs() * jump_s:
+			elif jump_s > 0.0 and te < INF and t < te + mixed_secs() * jump_s:
 				xf = _jump_riffle(i, (t - te) / jump_s, _shuffles.shuffle_xf(i, te - ts))
 			elif t < te + squares and te < INF and jump_s == 0.0:
 				xf = _shuffles.finish_xf(i, t, ts, te, cut) if not cut.is_empty() \
@@ -1112,7 +1062,7 @@ func _pose(t: float) -> void:
 		var dm: MeshInstance3D = _deck[i]
 		dm.transform = xf
 		# a box's cards are filed in it: the deck is seen only lying flat in a tin
-		dm.visible = i != gone and i <= top_slot and (_plan.cards_from != "box" or bv.flat)
+		dm.visible = i <= top_slot and (_plan.cards_from != "box" or bv.flat)
 	# The cards, each from its own timeline
 	var showing := -1
 	var page_in := 0.0

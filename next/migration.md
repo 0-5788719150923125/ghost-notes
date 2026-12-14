@@ -459,6 +459,15 @@ Each conversion adds a line here: what looks, sounds or times differently, and w
 - ASMR for Influencers looks and sounds as it did. Proof writes as it did.
 - A2: the design window's buttons (an Episode card's painted design, ✎) no longer take keyboard focus, as no button made by
   `Controls` does. A set file in `data/sets/` with `things` now adds a shelf of its things to the Dex (`SetThings`).
+- S2: the Dispatch desk's flip clock and its printer are two rows of one part (`FacePlaysPart`, `data/plays/`): nothing should
+  look, sound or time differently. Seen at any fade up on a time and any print.
+- S4: cards drawn, swept, shown, laid and turned over on the table, and the pen taken up and put down: the same, but a card laid settles
+  its last 2 mm softly.
+- S5: the boxes over hidden words on the Dispatch terminal as the lights flicker and go, and the sound of a reply keyed on a phone (each key
+  lands up to 0.2 s elsewhere). Nothing else there should look, time or sound different.
+- S8, first of all: the deck's wash is the law's. Cards move only under a hand or as they slide on from one; none is knocked away, none is
+  thrown out of the spread, and the spread is smaller where things stand close rather than going round them. A show whose first card is a
+  jumper no longer washes the deck into it: it springs out of a riffle. A wash the first card comes early on hurries at its end.
 
 ## Decided
 

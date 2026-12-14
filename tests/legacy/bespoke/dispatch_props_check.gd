@@ -648,8 +648,8 @@ func _remade_live() -> void:
 	# colors picked while the note plays: each screen drawn in its own, the title in the terminal's hue, the reading kept where it
 	# is (the control: the screens' own until then)
 	var inks := func() -> PackedStringArray:
-		return PackedStringArray([Color(String((md.terminal() as ProgramPart)._face.holds("ink"))).to_html(false),
-			Color(String((md.radar() as SweepPart)._scope.holds("ink"))).to_html(false),
+		return PackedStringArray([Color(String((md.clock() as FacePlaysPart).thing("terminal").face.holds("ink"))).to_html(false),
+			Color(String((md.clock() as FacePlaysPart).thing("radar").face.holds("ink"))).to_html(false),
 			Color(String((md.receiver() as ReceiverPart)._scope_face.holds("ink"))).to_html(false)])
 	var own_inks: PackedStringArray = inks.call()
 	(subs.document["dispatch"] as Dictionary)["terminal_screen"] = {"text": "#ffb000"}

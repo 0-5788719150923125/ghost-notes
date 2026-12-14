@@ -5,7 +5,7 @@ What a format's definition is made of, by key, and each part's settings.
 
 What a format is made of: a definition in `data/formats/` names its parts by these keys (`{"part": KEY, "settings": {...}}`), each told the settings below over their defaults (next/formats_as_data.md).
 
-Registry: `FormatPart.PARTS` in [src/format/format_part.gd](../src/format/format_part.gd) (65 parts)
+Registry: `FormatPart.PARTS` in [src/format/format_part.gd](../src/format/format_part.gd) (62 parts)
 
 ## `brought` - What the show brings
 
@@ -90,30 +90,23 @@ Named by: `dispatch`.
 
 Source: [src/world/censor_part.gd](../src/world/censor_part.gd)
 
-## `count` - Running count
+## `face_plays` - What its things show
 
-_A thing showing a number that runs over show time, a clock or a counter: set by an act, going on by itself, its wheels turning over and heard as they land._
+_The things of a world that show something over show time - a clock running, a printer printing - each a row: what it plays in the set, its play, the face that draws it and the acts that concern it._
 
-CountPart - a thing in a world that shows a number running over show time (`Counted`): a clock on a desk, a counter on a wall. What kind it is is a row of `data/counts/` (its `count`), what shows it a face of `data/faces/` (`shows`) on its thing. It is set by an act that carries a number (`act`, `reads`), runs to the end of what is heard, is heard as its wheels land where its thing stands, and is looked at as the picture comes up from the black on it.
+FacePlaysPart - the things of a world that show something over show time: a clock, a printer, a scope. Each is a row of its `things` (`THING`): what it plays in the set, its play (data/plays/, `FacePlay`), the face drawing it and the acts that concern it. The part does for every one what is the same: makes the play and its face, hands it its acts as they are placed, binds the face to its thing (`Glass`) or its paper to what the set feeds it, tells the face each frame, places what it is heard doing, turns the eye to it.
 
-Test: tests/world/counted_unit.gd (the count); tests/legacy/bespoke/dispatch_check.gd (the Dispatch desk's clock).
+A script is walked by the plays themselves (`walks_with`): each thing's key is its play's there (`ScriptWalk.of`), and a mark that only makes one of its acts is a row (`marks`).
+
+Test: tests/legacy/bespoke/dispatch_check.gd (the Dispatch desk's), tests/world/counted_unit.gd, tests/world/line_printer_unit.gd.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
-| `count` Count | `` | What it counts and how its wheels turn. |
-| `shows` Shown on | `` | The face it is drawn on (`Counted.states` its states). |
-| `role` Role | `` | What its thing plays in the set: where it is heard from and looked at (`Format.where`). |
-| `face` Face | `` | Which face of its thing it is shown on (its make's `face`). |
-| `act` Set by | `` | The kind of act that sets it. |
-| `reads` Reads | `` | The field of that act its number is read from (below nought: the act sets nothing). |
-| `after` Turns after | `` | The field of that act saying how far into it the wheels turn (s, at speed 1); as it begins where empty. |
-| `ahead` Ahead | `180.0` | How far past the last word heard its turns are planned, while the reading's end is not heard yet. |
-| `said_by` Said by | `` | The kind of act whose text may open on a number of it (a line typed at 22:54): one far off it is warned of. |
-| `off` Off by | `5` | How far off such a number may be before it is said so. |
+| `things` Things | `{}` | Each thing by its key -> its row. |
 
 Named by: `dispatch`.
 
-Source: [src/world/count_part.gd](../src/world/count_part.gd)
+Source: [src/world/face_plays_part.gd](../src/world/face_plays_part.gd)
 
 ## `films` - Films
 
@@ -134,26 +127,6 @@ Test: tests/legacy/bespoke/dispatch_check.gd (the Dispatch desk's screens), test
 Named by: `dispatch`.
 
 Source: [src/world/films_part.gd](../src/world/films_part.gd)
-
-## `printer` - Printer
-
-_A thing that prints: each print's lines a character at a time as its head goes across, its paper fed a line at a time._
-
-PrinterPart - a thing in a world that prints (`LinePrinter`): each `print` act's `lines` come out of it a line at a time, its head fed across to its rig and its paper as far as it is printed, the paper's printed side a face (`Faces`). What kind of printer is a row of `data/printers/` (`prints`); what it is told to print is the rest of the world's to say (`mark_print`).
-
-Its set hands it the paper (`stood`): `feed_paper` (fed so many meters, answers how far it came out), `sheet` (a sheet's size, m) and `wear_print` (dresses the printed side in a material).
-
-Test: tests/world/line_printer_unit.gd (the printing); tests/legacy/bespoke/dispatch_check.gd (the Dispatch desk's).
-
-| Setting | Default | What it does |
-| --- | --- | --- |
-| `prints` Printer | `` | How it prints. |
-| `shows` Paper | `` | Its paper's printed side, told its `lines`, the one `printing`, how far into the next it is fed (`feed`) and how many lines are out (`fed`). |
-| `role` Role | `` | What its thing plays in the set: where it is heard from (`Format.where`), and what is fed its `head`. |
-
-Named by: `dispatch`.
-
-Source: [src/world/printer_part.gd](../src/world/printer_part.gd)
 
 ## `phones` - Phones
 
@@ -202,28 +175,6 @@ Test: tests/world/browsed_unit.gd (a library's catalog), tests/legacy/bespoke/di
 Named by: `dispatch`.
 
 Source: [src/world/browsed_part.gd](../src/world/browsed_part.gd)
-
-## `terminal` - Terminal
-
-_A terminal's glass: one program on a fixed screen, woken, typed into and put to sleep by the acts, its keys heard._
-
-ProgramPart - a program on a screen over show time (`MenuProgram`, data/programs/): dark until a block wakes it, then the glass the last act at it began from played to the moment - a `session`'s steps, a `type` typed as far as its keys (each act's keys' moments, the plan's `chars`), a `strike` backspacing it, `sleep` darkening it - the cursor blinking while it is awake. How its rows are set, what it is heard doing and its paces are the program's row; a said line's keys are its typist's (`Typist.keys_ahead`). The format hands it the program's settings (`configure`: title, width, keys) and its colors (`set_ink`); it draws its own glass (`texture`), says where its redacted words lie (`redactions`) and plays its keys' sounds (`sounds`).
-
-Test: tests/world/menu_program_unit.gd (a catalog's row and its slow hand), tests/legacy/bespoke/dispatch_check.gd (a desk's terminal), tests/legacy/bespoke/dispatch_redact_check.gd (its glass).
-
-| Setting | Default | What it does |
-| --- | --- | --- |
-| `ink` Ink | `{}` | The color of what a note keeps that its text is drawn in, its glass going with it (none: its face's own). |
-| `screen` Screen | `terminal` | The thing whose face `screen` is the terminal's glass. |
-| `glass_word` Read a word | `0.3` | Seconds the eye stays on the glass for each word on the panel left up. |
-| `glass_least` Read least | `6.0` | The least the eye stays to read the glass after a block or a line. |
-| `glass_most` Read most | `16.0` | The most it stays to read the glass, before the sentence the voice is in. |
-| `glass_sentence` Sentence's end | `6.0` | It stays on to the end of the sentence the voice is in if that ends within this long. |
-| `role` Role | `keyboard` | What its keyboard plays in the set: where its keys are heard from (`Format.where`). |
-
-Named by: `dispatch`.
-
-Source: [src/world/program_part.gd](../src/world/program_part.gd)
 
 ## `receiver` - Receiver
 
@@ -599,7 +550,7 @@ The look is the episode's: the card back and every face are its pictures; the fr
 
 Foil: the brightest, most colorful parts of each painting - found per picture from its own luminance, never a fixed threshold - are printed as foil: they catch the light as a card tilts, breathe slowly, and now and then a glint sweeps across them, and the scene's bloom lets them bleed. The deck's look says how much foil it has.
 
-Test: tests/legacy/bespoke/table_staging_check.gd, tests/legacy/bespoke/deck_turns_check.gd, tests/legacy/bespoke/table_wash_check.gd.
+Test: tests/legacy/bespoke/table_staging_check.gd, tests/legacy/bespoke/deck_turns_check.gd.
 
 Named by: `table`.
 
@@ -724,7 +675,7 @@ _A reading as somebody browsing on a device lying on a desk: its screen a prop's
 
 BrowsingPart - a reading as somebody browsing the web on a device's screen: the screen the face of the set's thing that plays `FIELDS` `role`, the web pages its definition's grammar reads (`WebScript`, the part `web`) browsed by the browsing engine (`ScreenBrowsing`), what lies round it its definition's own (`TopPart`, or any set). The voice reads what is on the page; the hand acts in the rests the voice leaves for it (`<!-- action-hold -->`, sized by the same `WebScript.phases` the acts are placed by: the spine follows the words, its gaps part places the acts).
 
-Everything on the screen is a function of show time: the acts as they fell (`BrowseActs`), each page's scroll worked out from them and the words heard (`PagesScrolled`), the chapter's own clock its status bar reads (`ReadingClock`) - so an export draws what the live reading drew and a reading that restarts lands on the right page. The device never moves; the camera does (`PageSight`, answering `page_shot`): turned to landscape it swings a quarter turn round it and the screen's content counter-turns against the same curve, laid out for the new shape at the half-way point.
+Everything on the screen is a function of show time: the acts as they fell (`BrowseActs`), each page's scroll worked out from them and the words heard (`Scrolled`), the chapter's own clock its status bar reads (`clock_of`) - so an export draws what the live reading drew and a reading that restarts lands on the right page. The device never moves; the camera does (`PageSight`, answering `page_shot`): turned to landscape it swings a quarter turn round it and the screen's content counter-turns against the same curve, laid out for the new shape at the half-way point.
 
 How the note's citations are shown is its to set (`citations`, `citation_marks`, `references`: `Citations`): the pages are parsed from the words so printed, and footnoted, each page sets its notes after its writing (`WebPage`).
 
@@ -1184,31 +1135,6 @@ Test: tests/legacy/bespoke/dispatch_check.gd (the Dispatch desk's plan).
 Named by: `dispatch`.
 
 Source: [src/world/rests_part.gd](../src/world/rests_part.gd)
-
-## `radar` - Radar
-
-_A radar's scope: a target found at the places the acts ping and tracked between them, aircraft crossing, clutter with the gain up._
-
-SweepPart - a round scope over show time (`Swept`, data/sweeps/): a contact found at places and tracked between them, what crosses the scope, and its gain turned. Worked from the show time and the format's acts alone (`Format.act_plan`): `ping` (found: `place`, `bearing`, `range`, `jump`), `moving` (setting off: `passing`, `leave` seconds into it), `plane` (a crossing called) and `gain` (`from`, `to`, `reach` and `turn`: seconds to the knob and to turn it). What it looks like, how it is lettered, what it is heard doing and how long its acts take are the sweep's row. It draws its own glass (`show`, `texture`) - the coordinates beside the contact as written, for the format to hide (`redactions`).
-
-Test: tests/world/swept_unit.gd (a boat's sonar), tests/legacy/bespoke/dispatch_check.gd (a desk's radar).
-
-| Setting | Default | What it does |
-| --- | --- | --- |
-| `ink` Glow | `{}` | The color of what a note keeps that it glows in, its glass going with it (none: its face's own). |
-| `sweeps` Scope | `radar` | What its sweep paints and how (`Swept`). |
-| `face` Face | `scope` | Which face of its thing its glass is (its make's `face`). |
-| `ping_hold` Ping held | `12.0` | How long a ping holds the eye at least (seconds from its ring), on to the end of the sentence said then. |
-| `ping_hold_most` Ping held most | `16.0` | The furthest a ping holds the eye for its sentence to end (seconds from its ring). |
-| `moving_look` Setting off | `3.0` | How long the eye stays on the radar at least as the target sets off. |
-| `moving_most` Way watched | `12.0` | The most the eye watches it go to the ping where it arrives: a long way is a glance, never a stare. |
-| `role` Role | `radar` | What its thing plays in the set: where it is heard from (`Format.where`), its knob fed `gain`. |
-| `leg_most` Longest leg | `14.0` | The most seconds it takes to a ping no `moving` set off for. |
-| `rings` Range rings | `4.0` | The scope's range rings, its edge the last, where the script names none. |
-
-Named by: `dispatch`.
-
-Source: [src/world/sweep_part.gd](../src/world/sweep_part.gd)
 
 ## `screen` - Flip screen
 

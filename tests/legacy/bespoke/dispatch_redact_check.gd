@@ -25,7 +25,8 @@ const CURVE := 0.12
 
 var _fails := 0
 var _checks := 0
-var _term: ProgramPart
+var _term := MenuProgram.of("panels")
+var _face: Faces.Shown
 var _vp: SubViewport
 var _cam: Camera3D
 var _glass: MeshInstance3D
@@ -48,9 +49,7 @@ static func _r(words: String) -> String:
 
 
 func _run() -> void:
-	_term = ProgramPart.new()
-	root.add_child(_term)
-	_term.mount(null)
+	_face = Faces.shown(root, Data.read("faces", _term.face()))
 	_vp = SubViewport.new()
 	_vp.size = SIZE
 	_vp.own_world_3d = true
@@ -75,7 +74,7 @@ func _run() -> void:
 	var m := ShaderMaterial.new()
 	m.shader = load("res://shaders/dispatch_screen.gdshader")
 	m.set_shader_parameter("has_face", true)
-	m.set_shader_parameter("face", _term.texture())
+	m.set_shader_parameter("face", _face.texture())
 	m.set_shader_parameter("tint", Color.WHITE)
 	for k: Variant in glass:
 		m.set_shader_parameter(String(k), glass[k])
@@ -99,12 +98,12 @@ func _run() -> void:
 			var run: Vector2i = sp
 			text = text.substr(0, run.x) + " ".repeat(run.y - run.x) + text.substr(run.y)
 		blank.append(text)
-	var runs := _term.redactions(lines)
+	var runs := _term.hidden(lines)
 	# the boxes are the frame's
 	var groups := Redaction.groups(runs)
 	_ok(runs.size() == 5 and groups.size() == 3,
 		"runs on lines next to each other are one box, a line apart two (%d runs, %d boxes)" % [runs.size(), groups.size()])
-	_ok(_term.redactions(plain).is_empty(), "the control: plain lines have no runs")
+	_ok(_term.hidden(plain).is_empty(), "the control: plain lines have no runs")
 	var censored := await _frame(lines, true, 3.0)
 	var bare := await _frame(lines, false, 3.0)
 	var blanked := await _frame(blank, false, 3.0)
@@ -200,9 +199,9 @@ func _run() -> void:
 	_ok(rest_x[rest_x.size() - 1] != rest_x[0] or rest_x[30] != rest_x[0], "the box wavers at rest")
 	_ok(within, "a box at rest stays within its waver of the words")
 	var w_rest := (tr.boxes[0]["rect"] as Rect2).size.x
-	var before := Redaction.seen(groups[0]["rect"], _glass, CURVE, _cam, ProgramPart.program().glass.size)
+	var before := Redaction.seen(groups[0]["rect"], _glass, CURVE, _cam, _term.glass.size)
 	_cam.look_at_from_position(EYE + Vector3(0.025, 0.0, 0.0), Vector3(0.025, 0.0, 0.0) * 0.4, Vector3.UP)
-	var after := Redaction.seen(groups[0]["rect"], _glass, CURVE, _cam, ProgramPart.program().glass.size)
+	var after := Redaction.seen(groups[0]["rect"], _glass, CURVE, _cam, _term.glass.size)
 	var jump := absf(after.position.x - before.position.x)
 	tr.cover(runs, _glass, CURVE, _cam, 11.0)
 	held_all = held_all and _holds(tr, groups)
@@ -221,10 +220,10 @@ func _run() -> void:
 	_glass.rotate_object_local(Vector3.BACK, turn)
 	var tilted := Redaction.new()
 	tilted.cover(runs, _glass, CURVE, _cam, 12.0)
-	var along := Redaction.seen_along(groups[0]["rect"], _glass, CURVE, _cam, ProgramPart.program().glass.size)
+	var along := Redaction.seen_along(groups[0]["rect"], _glass, CURVE, _cam, _term.glass.size)
 	var b_t: Dictionary = tilted.boxes[0]
 	var oriented := (b_t["half"] as Vector2).x * (b_t["half"] as Vector2).y * 4.0
-	var upright := Redaction.seen(groups[0]["rect"], _glass, CURVE, _cam, ProgramPart.program().glass.size)
+	var upright := Redaction.seen(groups[0]["rect"], _glass, CURVE, _cam, _term.glass.size)
 	_ok(absf(angle_difference(float(b_t["angle"]), float(along["angle"]))) < deg_to_rad(0.5) and absf(float(b_t["angle"]))
 		> deg_to_rad(8.0)
 		and _holds_words(b_t, groups[0]["rect"], 0.01) and _within(b_t, groups[0]["rect"]),
@@ -253,7 +252,7 @@ func _holds(c: Redaction, groups: Array) -> bool:
 
 ## Does box [param b], grown by [param grow] px, hold the words at [param r] (terminal px) as the camera sees them now?
 func _holds_words(b: Dictionary, r: Rect2, grow: float) -> bool:
-	var along := Redaction.seen_along(r, _glass, CURVE, _cam, ProgramPart.program().glass.size)
+	var along := Redaction.seen_along(r, _glass, CURVE, _cam, _term.glass.size)
 	if along.is_empty():
 		return false
 	for p: Variant in along["points"]:
@@ -264,7 +263,7 @@ func _holds_words(b: Dictionary, r: Rect2, grow: float) -> bool:
 
 ## Is box [param b] within its waver of the words at [param r] (terminal px) as the camera sees them now?
 func _within(b: Dictionary, r: Rect2) -> bool:
-	var along := Redaction.seen_along(r, _glass, CURVE, _cam, ProgramPart.program().glass.size)
+	var along := Redaction.seen_along(r, _glass, CURVE, _cam, _term.glass.size)
 	if along.is_empty():
 		return false
 	var out := (along["half"] as Vector2).y * 2.0 * Redaction.WAVER + 1.0
@@ -283,9 +282,9 @@ static func _inside(boxes: Array, p: Vector2, grow: float) -> bool:
 
 ## The frame with the terminal showing [param lines], the censor over it or not, read back.
 func _frame(lines: PackedStringArray, censored: bool, now: float) -> Image:
-	_term.show({"lines": lines, "asleep": false, "cursor": false})
+	_face.fill(_term.face_of({"lines": lines, "asleep": false, "cursor": false}))
 	if censored:
-		_censor.cover(_term.redactions(lines), _glass, CURVE, _cam, now)
+		_censor.cover(_term.hidden(lines), _glass, CURVE, _cam, now)
 	_censor.visible = censored and not _censor.boxes.is_empty()
 	for i in 4:
 		await process_frame

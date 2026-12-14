@@ -922,6 +922,12 @@ func doc_source() -> DocSource:
 	return _doc
 
 
+## The note's own number, what it draws where nothing sets one: its file's, the same each time (a draft with no file: the first).
+func note_number() -> int:
+	var path := _doc.doc_path() if _doc != null else ""
+	return 1 if path.is_empty() else 1 + absi(hash(path)) % 99999
+
+
 ## The script's box: the text as it is being written.
 func source_box() -> TextEdit:
 	return _text

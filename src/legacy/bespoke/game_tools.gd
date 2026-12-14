@@ -128,7 +128,6 @@ var prep := {}
 ## Everyone at the table, the game master first. The names are the show's voices.
 var people: PackedStringArray = PackedStringArray()
 var ledger: Ledger
-var dir := ""
 ## What was said in the scenes before this one, with names ([method heard]).
 var said_before := ""
 ## Who plays the players, and at what: `{backend, model, effort}` - the writer's own.
@@ -136,7 +135,6 @@ var players := {}
 var seed_value := 0
 ## The items of the script, in order: `{who, says, over, together}`, `{mark, id}`, `{chapter}`.
 var items: Array = []
-var submitted := false
 var game_over := false
 ## A test's seam: answers a question in place of an agent, `(who, question) -> String`.
 var asker: Callable = Callable()
@@ -162,19 +160,10 @@ func _init(ep: TableEpisode, scene: String, plan_data: Dictionary, prep_data: Di
 	prep = prep_data
 	people = cast
 	ledger = start
-	dir = job_dir
+	closes_on_hand_in = true
 	said_before = before
 	seed_value = ep.seed if ep != null else 0
-	DirAccess.make_dir_recursive_absolute(dir)
-	clear_run(dir)
-
-
-func release() -> void:
-	_released = true
-
-
-func instructions() -> String:
-	return say("instructions")
+	begin_run(job_dir)
 
 
 func _words() -> Dictionary:
@@ -208,16 +197,6 @@ func _on_board() -> bool:
 ## The deliveries the note sets aside, as its plan tells them ([method TablePrompts.told_deliveries]).
 func _set_aside() -> Array:
 	return DeliveryBank.set_aside_in(String(plan.get("deliveries_told", "")))
-
-
-func _refuse(_name: String) -> Dictionary:
-	if _released or submitted:
-		return {"text": reply("closed"), "error": true}
-	return {}
-
-
-func _no_tool(name: String) -> Dictionary:
-	return {"text": reply("no_tool", {"name": name}), "error": true}
 
 
 func _delivery(args: Dictionary) -> Dictionary:
@@ -658,12 +637,7 @@ func _submit(chapter := "", ending := false, how := "") -> Dictionary:
 			items[0] = {"chapter": named}
 		else:
 			items.push_front({"chapter": named})
-	submitted = true
-	var path := dir.path_join(SUBMISSION)
-	if not Files.write_text(path,
-		JSON.stringify({"text": compose(items, people), "items": items, "events": ledger.events, "over": game_over})).is_empty():
-		return {"text": reply("unwritten"), "error": true}
-	return {"text": reply("handed_in")}
+	return hand_in({"text": compose(items, people), "items": items, "events": ledger.events, "over": game_over})
 
 
 ## How many throws this stretch has made.

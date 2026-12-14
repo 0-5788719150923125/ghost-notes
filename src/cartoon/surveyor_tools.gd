@@ -30,7 +30,6 @@ const TOOLS := {
 ## The set's picture, and where its ground line goes.
 var picture := ""
 var target := ""
-var submitted := false
 ## How many pictures it may look at.
 var looks := 10
 
@@ -45,27 +44,8 @@ func _init(set_picture: String, ground_target: String, most_looks := 10) -> void
 	looks = most_looks
 
 
-## Its tools let go (the job ended): a call still waiting answers that they are closed.
-func release() -> void:
-	_released = true
-
-
-func instructions() -> String:
-	return say("instructions")
-
-
 func _one_at_a_time() -> bool:
 	return true
-
-
-func _refuse(_name: String) -> Dictionary:
-	if _released:
-		return {"text": reply("closed"), "error": true}
-	return {}
-
-
-func _no_tool(name: String) -> Dictionary:
-	return {"text": reply("no_tool", {"name": name}), "error": true}
 
 
 func _trace_line(args: Dictionary) -> Dictionary:

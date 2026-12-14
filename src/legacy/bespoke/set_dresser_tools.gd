@@ -101,8 +101,6 @@ const TOOLS := {
 
 var episode: TableEpisode
 var plan: Dictionary
-var dir := ""                    # the job's folder: its prompt, its reply, its tool log
-var submitted := false
 
 var _look := {}
 var _things: Array = []          # the draft, in the order put
@@ -161,9 +159,7 @@ func _init(ep: TableEpisode, episode_plan: Dictionary, job_dir: String, name := 
 	_preview = TablePreview.new(ep, plan, dir.path_join("preview"), name, byline)
 	# a run starts clean: a rerun works in the folder the last run left, and its handed-in table or pictures must not pass for
 	# this run's
-	DirAccess.make_dir_recursive_absolute(dir)
-	if not keep:
-		AgentToolset.clear_run(dir, true)
+	begin_run(dir, keep, true)
 
 
 ## Whether this episode's table has cards on it: a show that draws none has no cards' room to speak of.
@@ -1054,14 +1050,8 @@ func _submit() -> Dictionary:
 	if _title.is_empty() and not _warned_title:
 		_warned_title = true
 		return {"text": reply("untitled"), "error": true}
-	var raw := draft()
-	var path := dir.path_join(SUBMITTED)
-	var err := Files.write_text(path, JSON.stringify(raw, "\t"))
-	if not err.is_empty():
-		return {"text": reply("unwritten", {"error": err}), "error": true}
-	submitted = true
 	var n := (safe["things"] as Array).size()
-	return {"text": reply("handed_in", {"things": n, "one": n == 1})}
+	return hand_in(draft(), {"things": n, "one": n == 1}, "\t")
 
 
 # --- the light ----------------------------------------------------------------------------------------

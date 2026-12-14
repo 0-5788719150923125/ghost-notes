@@ -89,7 +89,7 @@ func speakable(body: String) -> String:
 func parse(body: String) -> Dictionary:
 	var st := _Reading.new(moves)
 	# what is there is seen first: the voice rests a settle before anything is said or done
-	st.speak.append("<!-- action-hold: %s -->" % String.num(Openings.SETTLE, 2))
+	st.speak.append(Manuscript.action_hold(Openings.SETTLE))
 	ScriptGrammar.each_block(ScriptGrammar.blocks(opens_talking(Manuscript.strip_frontmatter(body)), _g, true), _g, st)
 	return {"passages": st.out_passages, "actions": st.actions, "spoken": PackedStringArray(st.spoken),
 		"speakable": "\n\n".join(PackedStringArray(st.speak)), "count": st.count, "source": st.source, "cues": st.cues,
@@ -176,7 +176,7 @@ static func on_passage(st: _Reading, blk: Dictionary, _bi: int) -> void:
 			last - st.n + 1)
 		st.actions.append({"kind": kind, st.moves.thing: st.n, "last": last, "after": st.spoken.size(), "dur": dur,
 			"tail": tail_quiet, "lead": lead_quiet})
-		st.speak.append("<!-- action-hold: %s -->" % String.num(dur, 2))
+		st.speak.append(Manuscript.action_hold(dur))
 		st.taken = st.taken or move.takes
 		if move.shows:
 			st.showing = true
@@ -187,11 +187,7 @@ static func on_passage(st: _Reading, blk: Dictionary, _bi: int) -> void:
 	if kind.is_empty() and text.is_empty():
 		return
 	st.out_passages.append({"kind": kind, st.moves.thing: st.n, "last": st.last, "text": text})
-	for w in text.split(" ", false):
-		for piece in String(w).split("\n", false):
-			var n := WordMatch.norm(piece)
-			if not n.is_empty():
-				st.spoken.append(n)
+	st.spoken.append_array(WordMatch.words(text))
 	if not text.is_empty():
 		# after the rest, so the rest stays on a word of the voice that spoke last
 		if st.who != Manuscript.NARRATOR and Manuscript.speaker_of_line(voiced.get_slice("\n", 0)).is_empty() \
@@ -320,12 +316,7 @@ static func _quiet_s(m: RegExMatch) -> float:
 
 ## How many spoken words of [param text] come before [param at], counted as the moves count them.
 static func _words_before(text: String, at: int) -> int:
-	var n := 0
-	for w in _comment.sub(text.substr(0, at), "", true).split(" ", false):
-		for piece in String(w).split("\n", false):
-			if not WordMatch.norm(piece).is_empty():
-				n += 1
-	return n
+	return WordMatch.words(text.substr(0, at)).size()
 
 
 ## The video's chapters, from a rendered take: when the intro, each chapter's move and each chapter named in the words begin, found

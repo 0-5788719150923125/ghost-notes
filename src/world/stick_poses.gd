@@ -2,7 +2,7 @@ extends RefCounted
 class_name StickPoses
 
 ## StickPoses - what a hand does with a stick it works with, besides its work: takes it up from where it lies and puts it down
-## there ([method lifted]), turns it over and taps something with its other end ([method tapping]), and holds its point up to an
+## there ([member take], a way of `data/ways/`), turns it over and taps something with its other end ([method tapping]), and holds its point up to an
 ## eye ([method shown]). How high, how long and how far over are a row ([constant SCHEMA]). A pen, a brush, a pointer, a baton:
 ## the stick stands with its point at its origin and its body up along +Y ([method Pen.frame]), [member long] from end to end.
 ##
@@ -15,14 +15,7 @@ const TAKE := {"type": "record", "fields": {
 		"blurb": "How long it takes to be picked up, from lying down to its work, or put down (seconds)."},
 	"after": {"type": "number", "min": 0.0, "max": 60.0, "default": 1.0,
 		"blurb": "It is put down this long after its last work is done: its point settles where it stopped first (seconds)."},
-	"grip": {"type": "number", "min": 0.0, "max": 5.0, "default": 0.05,
-		"blurb": "Where the fingers hold it, up from its point (meters)."},
-	"turn": {"type": "number", "min": 0.01, "max": 1.0, "default": 0.45,
-		"blurb": "The share of the way over which it is turned up into the hand."},
-	"carry": {"type": "number", "min": 0.0, "max": 0.99, "default": 0.25,
-		"blurb": "The share of it over which it is raised alone, before it is carried."},
-	"arc": {"type": "number", "min": 0.0, "max": 5.0, "default": 0.05,
-		"blurb": "How high its grip arcs over what is between (meters)."}}}
+	"way": {"type": "ref", "to": "ways", "default": "taken_up", "blurb": "How it goes from where it lies to its work; put down, the same way back."}}}
 const TAP := {"type": "record", "fields": {
 	"flip": {"type": "number", "min": 0.0, "max": 60.0, "default": 0.55,
 		"blurb": "How long it takes to be turned over, and back (seconds)."},
@@ -46,7 +39,8 @@ const SCHEMA := {"type": "record", "fields": {
 
 ## How long the stick is, point to end (meters).
 var long := Pen.TOP
-## Taking it up: how long, and how long after its work it is put down (seconds).
+## Taking it up: the way it goes, how long, and how long after its work it is put down (seconds).
+var take: CarryWays.Way
 var take_secs := 2.2
 var put_after := 1.0
 ## Tapping: how long turned over (seconds), and how many taps.
@@ -56,36 +50,21 @@ var times := 3
 var show_ease := 0.7
 var show_hold := 1.0
 
-var _take := {}
 var _tap := {}
 var _show := {}
 
 
 func _init(row: Dictionary = {}) -> void:
-	_take = Schema.filled(row.get("take", {}), TAKE)
+	var taken: Dictionary = Schema.filled(row.get("take", {}), TAKE)
 	_tap = Schema.filled(row.get("tap", {}), TAP)
 	_show = Schema.filled(row.get("show", {}), SHOW)
-	take_secs = float(_take["secs"])
-	put_after = float(_take["after"])
+	take = CarryWays.way(String(taken["way"]))
+	take_secs = float(taken["secs"])
+	put_after = float(taken["after"])
 	flip = float(_tap["flip"])
 	times = int(_tap["times"])
 	show_ease = float(_show["ease"])
 	show_hold = float(_show["hold"])
-
-
-## The stick [param u] of the way from where it lies ([param lying], at 0) to its work ([param held], at 1): held by its grip,
-## raised and turned up into the hand, carried over in an arc and brought down. Put down, it goes the same way back.
-func lifted(lying: Transform3D, held: Transform3D, u: float) -> Transform3D:
-	if u <= 0.0:
-		return lying
-	var grip := float(_take["grip"])
-	var carry := float(_take["carry"])
-	var turned := Basis(lying.basis.get_rotation_quaternion().slerp(held.basis.get_rotation_quaternion(),
-		Ease.smooth((u - 0.05) / float(_take["turn"]))))
-	var at := (lying.origin + lying.basis.y * grip).lerp(held.origin + held.basis.y * grip,
-		Ease.smooth((u - carry) / (1.0 - carry)))
-	at.y += float(_take["arc"]) * Ease.smooth(u / 0.4) * (1.0 - Ease.smooth((u - 0.55) / 0.45))
-	return Transform3D(turned, at - turned.y * grip)
 
 
 ## The stick upside down over [param spot], its far end brought down on it as many times as the row says: [param since] seconds

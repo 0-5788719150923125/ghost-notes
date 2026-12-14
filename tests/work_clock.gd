@@ -4,13 +4,11 @@ extends RefCounted
 ## busy machine does not decide the answer.
 ##
 ##   const WorkClock := preload("res://tests/work_clock.gd")
-##   var ms := WorkClock.cost_ms(func() -> void: format._shuffles._wash_plan(7777, 30.0))
+##   var ms := WorkClock.cost_ms(func() -> void: GroupLaws.baked(law, 78, 28.0, 7))
 ##   _ok(ms < 700.0, "a plan is cheap enough (%.0f ms)" % ms)
 ##
-## The wall clock times the machine, not the code. table_wash_check held a step of rest to 25 ms by
-## the wall clock and failed with no code changed the day three tests ran beside it and an encode:
-## 59.6 ms, most of it spent waiting for a core. CI runs four tests at once on four
-## cores, which is the same thing.
+## The wall clock times the machine, not the code: with three tests and an encode beside it, most of a step's time is spent waiting
+## for a core. CI runs four tests at once on four cores, which is the same thing.
 ##
 ## So the clock is the thread's own: the time this thread has had a processor
 ## (`/proc/thread-self/schedstat` on Linux), which does not run while it waits for one. Where there

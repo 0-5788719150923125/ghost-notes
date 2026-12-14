@@ -36,8 +36,6 @@ const TO := ["x", "z"]
 
 ## The scene as it stands now: `func() -> Dictionary` (above), {} for none.
 var scene: Callable
-## The folder its looks are kept in.
-var dir := ""
 
 
 ## The conversation about the scene [param scene] hands (a Callable, above), kept in [param folder]: answered by the note's

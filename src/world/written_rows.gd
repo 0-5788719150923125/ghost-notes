@@ -103,9 +103,7 @@ class Publish extends ReadingPublish:
 ## The hand's seed, how each word wavers and where the lines break: the note's own file's (a draft with no file, the first),
 ## whatever the top's number.
 func hand_seed() -> int:
-	var doc := _panel.doc_source() if _panel != null else null
-	var path := doc.doc_path() if doc != null else ""
-	return 1 if path.is_empty() else 1 + absi(hash(path)) % 99999
+	return _panel.note_number() if _panel != null else 1
 
 
 ## The hand it is written in: the Format card's Handwriting ([member Director.hand]); Random is drawn from
@@ -126,12 +124,8 @@ func document() -> Dictionary:
 	var body := _body()
 	var ink := _step.sketches.ink() if _step != null else {}
 	var svgs := _step.laid_out(body, WorkInk.records_of(ink)) if _step != null else {}
-	var pictures := {}
-	for im: Variant in WrittenPart.pictures_in(body):
-		var path := Illustrations.path_for(String((im as Dictionary)["key"]))
-		if not path.is_empty():
-			pictures[String(im["key"])] = ProjectSettings.globalize_path(path)
-	var out := {"seed": hand_seed(), "hand": hand(), "svgs": svgs, "ink": ink, "pictures": pictures}
+	var out := {"seed": hand_seed(), "hand": hand(), "svgs": svgs, "ink": ink,
+		"pictures": Illustrations.files_of(WrittenPart.pictures_in(body))}
 	if _top != null:
 		out.merge(_top.picks(), true)
 	return out

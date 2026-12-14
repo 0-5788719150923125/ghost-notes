@@ -8,7 +8,7 @@ class_name BrowsingPart
 ## the acts are placed by: the spine follows the words, its gaps part places the acts).
 ##
 ## Everything on the screen is a function of show time: the acts as they fell ([BrowseActs]), each page's scroll worked out from
-## them and the words heard ([PagesScrolled]), the chapter's own clock its status bar reads ([ReadingClock]) - so an export draws
+## them and the words heard ([Scrolled]), the chapter's own clock its status bar reads ([method clock_of]) - so an export draws
 ## what the live reading drew and a reading that restarts lands on the right page. The device never moves; the camera does
 ## ([PageSight], answering `page_shot`): turned to landscape it swings a quarter turn round it and the screen's content
 ## counter-turns against the same curve, laid out for the new shape at the half-way point.
@@ -34,7 +34,7 @@ const FIELDS := {
 		"blurb": "What the lit screen throws on what it lies on, for a screen as tall as `sight` is written for."},
 	"sight": {"label": "Sight", "type": "map", "default": {}, "fields": PageSight.SCHEMA["fields"],
 		"blurb": "How the screen is looked at: how far and steeply, wide and near, and each page's arc between them."},
-	"hand": {"label": "Hand", "type": "map", "default": {}, "fields": PagesScrolled.SCHEMA["fields"],
+	"hand": {"label": "Hand", "type": "map", "default": {}, "fields": Scrolled.SCHEMA["fields"],
 		"blurb": "How its pages are scrolled: where the line being read is kept, and what is worth a swipe."},
 	"status": {"label": "Status bar", "type": "map", "default": {}, "fields": {
 		"from": {"label": "Earliest", "type": "whole", "default": 1260},
@@ -58,7 +58,7 @@ const FIELDS := {
 var screen := ScreenBrowsing.new()
 ## ...the acts where they fell, each page's scroll, how it is looked at, and its face where it lies.
 var acts := BrowseActs.new()
-var scrolls: PagesScrolled
+var scrolls: Scrolled
 var sight: PageSight
 var glass := FaceLaid.new()
 ## This frame's screen, how far the device is turned, what the hand is at ([method BrowseActs.hand_at]) and the moment it is.
@@ -77,7 +77,7 @@ var _pictures := PicturesRead.new(Illustrations.path_for)
 var _fade := BrowseActs.WHOLE
 var _glow: OmniLight3D
 var _light := Vector3.ZERO       # what it throws: how bright, how far, how high it hangs
-var _clock := ReadingClock.new()
+var _clock := PackedFloat32Array()
 var _minutes := 0                # the status bar as the chapter begins, how far its charge may fall and how long a percent lasts
 var _charge := 0.0
 var _least := 0.0
@@ -107,7 +107,7 @@ func took_parts() -> void:
 
 
 func _take_settings() -> void:
-	scrolls = PagesScrolled.new(setting("hand"))
+	scrolls = Scrolled.new(setting("hand"))
 	sight = PageSight.new(setting("sight"))
 	var light: Dictionary = Schema.filled(setting("light"), FIELDS["light"])
 	_light = Vector3(float(light["energy"]), float(light["reach"]), float(light["up"]))
@@ -168,11 +168,35 @@ func _reset_reading() -> void:
 	# (each run of acts given the gap the gaps part leaves round it: its lead after the word before, its tail before the next)
 	var gaps := format.part_by("gaps")
 	# the intro this reading was started with: the voice's lead-in is fixed at Play
-	_clock = ReadingClock.of(spoken.size(), asked, maxf(0.0, format.feed.intro_hold),
+	_clock = clock_of(spoken.size(), asked, maxf(0.0, format.feed.intro_hold),
 		float(gaps.setting("lead")) + float(gaps.setting("tail")))
-	SpineState.of(format).follow_words(_norms(), PackedByteArray(), _start_si, _clock.at)
+	SpineState.of(format).follow_words(_norms(), PackedByteArray(), _start_si, _clock)
 	gaps.call("take_acts", asked)
 	acts.take(gaps.call("schedule"))
+
+
+## How long a word is reckoned to take (s).
+const WORD := 0.4
+
+
+## The chapter's own clock: when each of its [param words] spoken words falls (s), estimated as a voice reads it - [param intro] before
+## the first, [constant WORD] a word, [param acts] ([WebScript]'s, each `after` a word and `dur` long) rested for together where they
+## come, [param gap] round each run of them. The same from the top or from a mid-way start, so what is read off it (a status bar's time,
+## how far a battery has run down) says where the reading is, never how it got there.
+static func clock_of(words: int, acts_asked: Array, intro: float, gap: float) -> PackedFloat32Array:
+	var rests := {}
+	for a: Dictionary in acts_asked:
+		var k := int(a["after"])
+		rests[k] = float(rests.get(k, 0.0)) + float(a["dur"])
+	var out := PackedFloat32Array()
+	out.resize(words)
+	var t := intro
+	for j in words:
+		if rests.has(j):
+			t += float(rests[j]) + gap
+		out[j] = t
+		t += WORD
+	return out
 
 
 ## The spoken words as they are matched to the voice's.
@@ -366,7 +390,7 @@ func _state_at(t: float) -> ScreenBrowsing.State:
 	_note_at(st, t)
 	# its clock and its charge are the chapter's own, at the word being read; before any word, the time since the start
 	var r := reading()
-	var read_to := _clock.reads(r.word, r.frac) if r != null and not _clock.at.is_empty() else now
+	var read_to := _clock[r.word] + WORD * r.frac if r != null and not _clock.is_empty() else now
 	st.minutes = _minutes + int(read_to / 60.0)
 	st.battery = clampf(_charge - read_to / _percent, _least, 100.0)
 	st.lit = _lit(st.page, r)

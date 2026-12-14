@@ -29,8 +29,9 @@ class_name AgentToolset
 ##
 ## WHAT EVERY ROLE'S RUN DOES ALIKE IS HERE, its rules file's words where it writes them: what the agent is told of its tools (its
 ## `instructions`), the tools closed ([method release], a call after answered with its `closed` reply), a tool it does not offer
-## (its `no_tool` reply, else the shared words) and the pictures it has looked at ([method looks_used], against a designer's
-## `LOOKS`). A toolset keeps only what its role does.
+## (its `no_tool` reply, else the shared words), the job's folder begun clean ([method begin_run]), the pictures it has looked at
+## against the most it may ([method looks_spent], [method look_taken]) and its work handed in ([method hand_in], after which a
+## toolset that says [member closes_on_hand_in] is closed). A toolset keeps only what its role does.
 
 ## The rules file of the words every toolset shares ([method shared]): the text's own tools' ([TextTools]), what a toolset answers
 ## a tool it does not offer ([method _no_tool]), and what the tool server answers in a toolset's place ([AgentTools]).
@@ -69,6 +70,12 @@ var _released := false
 ## How many pictures it has looked at ([method looks_used]).
 var _looks := 0
 var _rows_held: Variant = null
+## The folder its job is kept in: its prompt, its reply, its log of calls, what it hands in.
+var dir := ""
+## Its work is handed in ([method hand_in]).
+var submitted := false
+## Whether handing in closes the tools.
+var closes_on_hand_in := false
 
 
 ## Every tool offered now, as MCP descriptors: name, description, inputSchema.
@@ -229,12 +236,42 @@ func _offered(row: Dictionary) -> bool:
 	return when.is_empty() or bool(call(when))
 
 
-## What a run leaves in its folder [param dir] taken away before another begins: its submission ([constant SUBMISSION]), its call
+## What a run leaves in its folder [param folder] taken away before another begins: its submission ([constant SUBMISSION]), its call
 ## log ([constant CALLS]) and, where [param looks], the pictures it looked at (`look_*.jpg`).
-static func clear_run(dir: String, looks := false) -> void:
-	for f: String in DirAccess.get_files_at(dir):
+static func clear_run(folder: String, looks := false) -> void:
+	for f: String in DirAccess.get_files_at(folder):
 		if f == SUBMISSION or f == CALLS or (looks and f.begins_with("look_") and f.ends_with(".jpg")):
-			Files.remove(dir.path_join(f))
+			Files.remove(folder.path_join(f))
+
+
+## A run begins in [param job_dir], clean of the run before it unless it is taken up again ([param keep]); [param looks] as
+## [method clear_run] has it.
+func begin_run(job_dir: String, keep := false, looks := false) -> void:
+	dir = job_dir
+	DirAccess.make_dir_recursive_absolute(dir)
+	if not keep:
+		AgentToolset.clear_run(dir, looks)
+
+
+## Why it may look no more, as an answer, once it has looked at [param most] pictures (its `no_looks` reply); {} before.
+func looks_spent(most: int) -> Dictionary:
+	return {"text": reply("no_looks"), "error": true} if _looks >= most else {}
+
+
+## A picture looked at, of [param most]: counted, and its reply [param said] with [param vars] and how many are `left`.
+func look_taken(most: int, said := "looked", vars := {}) -> String:
+	_looks += 1
+	return reply(said, (vars as Dictionary).merged({"left": most - _looks}))
+
+
+## [param work] handed in as the run's submission ([constant SUBMISSION], [param indent] as JSON takes it): its `handed_in` reply
+## with [param vars], or its `unwritten` one with the `error`.
+func hand_in(work: Dictionary, vars := {}, indent := "") -> Dictionary:
+	var err := Files.write_text(dir.path_join(SUBMISSION), JSON.stringify(work, indent))
+	if not err.is_empty():
+		return {"text": reply("unwritten", {"error": err}), "error": true}
+	submitted = true
+	return {"text": reply("handed_in", vars)}
 
 
 ## The tools closed: a call after is turned away, with its `closed` reply ([method _refuse]). A toolset holding a studio lets go
@@ -270,10 +307,10 @@ func _one_at_a_time() -> bool:
 	return false
 
 
-## Why every call is turned away now, as an answer (`{text, error}`): its `closed` reply once it is released, {} while the tools
-## are open.
+## Why every call is turned away now, as an answer (`{text, error}`): its `closed` reply once it is released or, where that
+## closes it ([member closes_on_hand_in]), handed in; {} while the tools are open.
 func _refuse(_name: String) -> Dictionary:
-	return {"text": reply("closed"), "error": true} if _released else {}
+	return {"text": reply("closed"), "error": true} if _released or (closes_on_hand_in and submitted) else {}
 
 
 ## The call's answer, by the row's method ([method run]); a toolset may run it elsewhere (on a worker).

@@ -9,7 +9,7 @@ extends "res://tests/probe_case.gd"
 ##   - Pure: [method TablePlan.make] on the same (document, table, intro hold) twice gives the same plan, field for field - and on
 ##     another seed another one, or the comparison sees nothing (the control);
 ##   - its inputs are all it reads: the intro hold moves the reckoned time of every word (the past a mid-way start is replayed in)
-##     and nothing the plan decides - a jumper's held wash is reckoned from the first word, so the hold cancels out of it; and the
+##     and nothing the plan decides, nor how long the deck is reckoned to be shuffled (from word to word, so the hold cancels); and the
 ##     same episode in another folder with the same table is the same plan, the folder aside;
 ##   - the format decides nothing of its own: the plan [method TablePart._ensure_doc] makes is [method TablePlan.make]'s for the
 ##     document it was handed, and its camera and the deck's place are the plan's;
@@ -81,11 +81,12 @@ func _run() -> void:
 		var doc := _doc(jumper, s)
 		var p := TablePlan.make(doc, null, 0.6)
 		var q := TablePlan.make(doc, null, 3.6)
-		held += 1 if p.wash_held else 0
 		# the hold is when the past of a mid-way start is replayed: every word's time moves by it
 		var n: int = (p.parse["spoken"] as PackedStringArray).size()
 		var a := p.estimated_times(n)
 		var b := q.estimated_times(n)
+		var room := p.mixing_room(a)
+		held += 1 if room < INF and is_equal_approx(room, q.mixing_room(b)) else 0
 		var by := true
 		for j in n:
 			by = by and is_equal_approx(b[j] - a[j], 3.0)
@@ -96,8 +97,8 @@ func _run() -> void:
 		qa.erase("hold")
 		others += 0 if pa == qa else 1
 	_ok(shifted == 40, "the intro hold moves every word's reckoned time by itself (%d of 40)" % shifted)
-	_ok(held > 0 and others == 0, "...and nothing the plan decides, a jumper's held wash included (%d of 40 changed; %d held)"
-		% [others, held])
+	_ok(others == 0, "...and nothing the plan decides (%d of 40 changed)" % others)
+	_ok(held == 40, "nor how long the deck is reckoned to be shuffled (%d of 40)" % held)
 	var elsewhere := 0
 	for c: Variant in configs:
 		var doc := _doc(c, 3)

@@ -12,7 +12,7 @@ extends Node
 ## the hand starts when it ends, and the first word comes after the whole opening run.
 ##
 ## Two halves. Geometry: at its closest, at every Camera setting and both ways round, the camera sees the whole
-## reading band ([member PagesScrolled.band]) with room to spare, so it can look at the band's middle and never
+## reading band ([member Scrolled.band]) with room to spare, so it can look at the band's middle and never
 ## follow the line. Motion: a long page is read by a synthetic voice and [TabletAudit] follows every reading drag;
 ## the camera's aim must stay within REDIRECT_MAX of where it was, and every spoken word on the viewport and in
 ## frame. The run must also have drags, made while the camera was close in.
@@ -112,9 +112,9 @@ func _check_site_name_once() -> void:
 		"a later page's opening site name is the band, not a second title (%d words set, tab '%s')" % [set, lp.title])
 
 
-## Where the tablet keeps the line being read ([member PagesScrolled.band]).
+## Where the tablet keeps the line being read ([member Scrolled.band]).
 func _tablet_band() -> Vector2:
-	return PagesScrolled.new(Format.part_settings("tablet", "browsing").get("hand", {})).band
+	return Scrolled.new(Format.part_settings("tablet", "browsing").get("hand", {})).band
 
 
 func _check_geometry() -> void:

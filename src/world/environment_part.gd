@@ -374,7 +374,9 @@ static func environment_of(arg: String) -> Dictionary:
 
 
 ## The `environment` mark ([ScriptWalk]): elements switched on or off over seconds ([method levels_at]).
-static func mark_environment(c: ScriptWalk, _blk: Dictionary, _verb: String, arg: String, at: int) -> void:
+static func mark_environment(c: ScriptWalk, blk: Dictionary, _bi: int) -> void:
+	var arg := String(blk["arg"])
+	var at := c.spoken.size()
 	var env := environment_of(arg)
 	if (env["set"] as Dictionary).is_empty():
 		c.warnings.append("environment: %s - elements to switch, each on or off (beams on, shafts off), and seconds" % arg)

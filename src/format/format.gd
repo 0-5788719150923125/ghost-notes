@@ -1031,8 +1031,8 @@ static func _say_question(said_by: String, why: String) -> void:
 		push_error("Format: " + why)
 
 
-## Who answers question [param what]: the format where it has the method itself, else the first of its parts that does; null
-## for none ([method asked]).
+## Who answers question [param what]: the format where it has the method itself, else the first of its parts that does or holds
+## what does (its `answers_for(what)`: a thing's play, [FacePlaysPart]); null for none ([method asked]).
 func answerer(what: String) -> Object:
 	if not QUESTIONS.has(what):
 		_say_question(what, "no question called '%s' (Format.QUESTIONS)" % what)
@@ -1041,6 +1041,9 @@ func answerer(what: String) -> Object:
 	for p in parts:
 		if p.has_method(what):
 			return p
+		var held: Object = p.call("answers_for", what) if p.has_method("answers_for") else null
+		if held != null:
+			return held
 	return null
 
 

@@ -216,9 +216,7 @@ static func disclosure(name: String, renderer: String) -> String:
 ## The performance: the seed their motion's pieces, blinks, glances and posture are drawn from - the note's own file's,
 ## so the same note plays the same way (a draft with no file, always the first).
 func performance() -> int:
-	var doc := _panel.doc_source() if _panel != null else null
-	var path := doc.doc_path() if doc != null else ""
-	return 1 if path.is_empty() else 1 + absi(hash(path)) % 99999
+	return _panel.note_number() if _panel != null else 1
 
 
 ## The document's `likeness`: the actor's folder, the set and its still, the seed of their performance.

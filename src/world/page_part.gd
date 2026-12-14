@@ -420,9 +420,9 @@ func _set_down_pose(base: Transform3D) -> Variant:
 
 
 ## Pen [param k] on its way between its place (at [param u] 0) and the hand at [param base] (1), as a stick is taken up ([method
-## StickPoses.lifted]).
+## StickPoses.take]).
 func _lift(base: Transform3D, k: int, u: float) -> Transform3D:
-	return state.stick.lifted(_lying(k), base, u)
+	return CarryWays.between(state.stick.take, u, _lying(k), base)
 
 
 ## Pen [param k] lying at its place ([method DressedTop.lying] by a pad, beside a book's leaves), on its widest: worked out

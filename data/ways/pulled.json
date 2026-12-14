@@ -1,0 +1,3 @@
+{"label": "Pulled out of a hollow",
+	"blurb": "Found, raised straight up over the rim, then on to where it goes, over whatever is under its way.",
+	"keys": [{"at": 0.45, "on": "from"}, {"at": 1.9, "on": "over"}, {"at": 2.8, "lifts": true}]}

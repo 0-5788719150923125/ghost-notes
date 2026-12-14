@@ -31,19 +31,13 @@ const TOOLS := {
 	"submit": {"writes": "job", "by": "_submit"},
 }
 
-var dir := ""
-var submitted := false
-
 var _raw := {"sections": []}
 var _made := {}
 var _warned_floating := false
 
 
 func _init(job_dir: String, keep := false) -> void:
-	dir = job_dir
-	DirAccess.make_dir_recursive_absolute(dir)
-	if not keep:
-		AgentToolset.clear_run(dir, true)
+	begin_run(job_dir, keep, true)
 
 
 func _one_at_a_time() -> bool:
@@ -98,8 +92,9 @@ func _make_now() -> void:
 
 
 func _look(args: Dictionary) -> Dictionary:
-	if _looks >= LOOKS:
-		return {"text": reply("no_looks"), "error": true}
+	var spent := looks_spent(LOOKS)
+	if not spent.is_empty():
+		return spent
 	if _made.is_empty() or (_made["parts"] as Array).is_empty():
 		return {"text": reply("nothing_to_see"), "error": true}
 	if not TablePreview.can_see():
@@ -120,8 +115,7 @@ func _look(args: Dictionary) -> Dictionary:
 	var got: Dictionary = await ModelStudio.views(_made, upto)
 	if got.has("error"):
 		return {"text": reply("unshown", {"error": String(got["error"])}), "error": true}
-	_looks += 1
-	return {"text": reply("looked", {"left": LOOKS - _looks}), "images": [got["image"]]}
+	return {"text": look_taken(LOOKS), "images": [got["image"]]}
 
 
 func _submit() -> Dictionary:
@@ -136,11 +130,7 @@ func _submit() -> Dictionary:
 	if not (_made["floating"] as Array).is_empty() and not _warned_floating:
 		_warned_floating = true
 		return {"text": reply("floating", {"report": AssemblyModel.report(_made)}), "error": true}
-	var err := Files.write_text(dir.path_join(SUBMITTED), JSON.stringify({"raw": _raw, "made": safe(_made)}))
-	if not err.is_empty():
-		return {"text": reply("unwritten", {"error": err}), "error": true}
-	submitted = true
-	return {"text": reply("handed_in", {"name": String(_made["name"]), "parts": parts.size()})}
+	return hand_in({"raw": _raw, "made": safe(_made)}, {"name": String(_made["name"]), "parts": parts.size()})
 
 
 ## What was made, as a file can hold it.

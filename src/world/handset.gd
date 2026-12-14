@@ -3,7 +3,7 @@ class_name Handset
 
 ## Handset - how a handset is worked, as a row ([constant SCHEMA], data/handsets/): how long a hand takes to bring it to the ear,
 ## dial it, lay it down and hang it up; how it rings, and how the far end does; how long a message on it is read and answered;
-## what each of those is heard as; and the screens it shows ([SmallScreen]) and the pad it is keyed on ([Keypad]). A flip phone, a
+## what each of those is heard as; and the screens it shows ([SmallScreen]) and the pad it is keyed on ([Typist]). A flip phone, a
 ## radio's handset, a telephone on a wall. Whoever has the calls lays them by it ([HandsetPart]).
 ##
 ## Pure. Test: tests/world/handset_unit.gd.
@@ -15,7 +15,7 @@ const SCHEMA := {"type": "record", "fields": {
 	"label": {"type": "text", "required": true, "blurb": "What it is called."},
 	"blurb": {"type": "text", "required": true, "blurb": "What handset it is, in a sentence."},
 	"screen": {"type": "ref", "to": "screens", "required": true, "blurb": "What its screens say."},
-	"pad": {"type": "ref", "to": "keypads", "required": true, "blurb": "The pad an answer is keyed on."},
+	"pad": {"type": "ref", "to": "typists", "required": true, "blurb": "The pad an answer is keyed on."},
 	"lift": {"type": "seconds", "default": 1.9, "blurb": "Out of its place, opened and to the ear or before the eye."},
 	"dial": {"type": "seconds", "default": 1.3, "blurb": "Dialed, from being up to ringing."},
 	"press": {"type": "seconds", "default": 0.15, "blurb": "Its contact's one key pressed, this long into the dialing..."},
@@ -65,7 +65,7 @@ const SCHEMA := {"type": "record", "fields": {
 		"blurb": "What it is heard doing, a sound of the format's plan each, `{what: ...}` or `{kind: ...}`: `dialed`, `sends`, `far`, `rings`, `chimes`, `shakes`, `key`, `sent`. One it does not name is silent."}}}
 
 var screen := ""
-var pad: Keypad
+var pad: Typist
 var digit := 1
 var far_rings := 0
 var far_most := 0
@@ -121,7 +121,7 @@ func _init(of_row: Dictionary) -> void:
 			"whole":
 				set(k, int(row[k]))
 	screen = String(row["screen"])
-	pad = Keypad.new(Data.read("keypads", String(row["pad"])))
+	pad = Typist.of(String(row["pad"]))
 	moved = Schema.filled(row["moved"], fields["moved"])
 	heard = row["heard"]
 
@@ -160,7 +160,7 @@ func read_secs(words: String) -> float:
 
 ## How long after an answer is sent [param words] come back to it: read, thought over and keyed at the same pace.
 func answer_wait(words: String) -> float:
-	return minf(think + float(words.length()) / pad.rate, think_most)
+	return minf(think + float(words.length()) * pad.key, think_most)
 
 
 ## How high a hand lifts it on its way from [param from] to [param to] (m), [param home] its own place.

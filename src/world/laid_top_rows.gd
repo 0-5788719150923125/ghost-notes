@@ -131,9 +131,7 @@ func top_seed() -> int:
 	var n := int(_parts_rows.value(_part, "seed"))
 	if n > 0:
 		return n
-	var doc := _panel.doc_source() if _panel != null else null
-	var path := doc.doc_path() if doc != null else ""
-	return 1 if path.is_empty() else 1 + absi(hash(path)) % 99999
+	return _panel.note_number() if _panel != null else 1
 
 
 ## The document's entry for it: the top's seed, each picture's file, each clip's frames ([method Illustrations.clip_of]), each
@@ -141,19 +139,14 @@ func top_seed() -> int:
 ## frontmatter (`head`: the blocks its parts read; the words a synced note is read with have none) - what [ScriptPart] and
 ## [LaidTopPart] read.
 func document() -> Dictionary:
-	var pictures := {}
+	var images := ScreensPart.pictures_in(_body())
 	var clips := {}
-	for im: Variant in ScreensPart.pictures_in(_body()):
-		var named := String((im as Dictionary)["key"])
-		if (im as Dictionary).has("clip"):
-			var clip := Illustrations.clip_of(named)
-			if not clip.is_empty():
-				clips[named] = clip
-			continue
-		var path := Illustrations.path_for(named)
-		if not path.is_empty():
-			pictures[named] = ProjectSettings.globalize_path(path)
-	var out := {"seed": top_seed(), "things": things().duplicate(true), "pictures": pictures, "clips": clips, "head": _head(),
+	for im: Dictionary in images:
+		var clip := Illustrations.clip_of(String(im["key"])) if im.has("clip") else {}
+		if not clip.is_empty():
+			clips[String(im["key"])] = clip
+	var out := {"seed": top_seed(), "things": things().duplicate(true),
+		"pictures": Illustrations.files_of(images.filter(func(im: Dictionary) -> bool: return not im.has("clip"))), "clips": clips, "head": _head(),
 		"films": films().duplicate(true), "sounds": SoundEffects.made_in(_body())}
 	for p: Variant in parts():
 		out[p] = part(p)
@@ -201,12 +194,7 @@ func choose(role: String, choice: Dictionary) -> String:
 		return "there is no such thing here to choose"
 	if not PropMakes.valid_for(role, choice):
 		return "that is not something the part can be played by"
-	var made := things()
-	if choice.is_empty():
-		made.erase(role)
-	else:
-		made[role] = PropMakes.chosen(choice)
-	_parts_rows.put(_part, "things", made)
+	_parts_rows.put(_part, "things", PropMakes.played(things(), role, choice))
 	_redress_live()
 	return ""
 

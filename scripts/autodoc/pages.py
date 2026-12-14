@@ -950,6 +950,9 @@ def _shape_rows(shape: Any, path: str, out: List[List[str]], named: Callable[[st
     if t in ("record", "one_of"):
         variants = shape.get("shapes", {}) if t == "one_of" else {"": shape}
         for name, variant in variants.items():
+            variant = named(variant) if isinstance(variant, str) else variant
+            if not isinstance(variant, dict):
+                continue
             fields = variant.get("fields")
             fields = named(fields) if isinstance(fields, str) else fields
             for k, row in (fields or {}).items():

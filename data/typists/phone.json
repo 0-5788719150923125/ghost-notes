@@ -1,2 +1,2 @@
 {"label": "Phone keypad", "blurb": "A flip phone's: three or four letters to a key, each as many presses as its place on it.",
-	"keys": ["abc", "def", "ghi", "jkl", "mno", "pqrs", "tuv", "wxyz"], "rate": 3.5, "most": 18.0}
+	"pad": ["abc", "def", "ghi", "jkl", "mno", "pqrs", "tuv", "wxyz"], "key": 0.285714, "give": 0.38, "longest": 18.0}

@@ -1,0 +1,4 @@
+{"label": "Taken up in the hand",
+	"blurb": "Held by its grip: raised and turned up into the hand, carried over in an arc and brought down to its work.",
+	"grip": [0.0, 0.05, 0.0],
+	"keys": [{"at": 2.2, "ease": "linear", "goes": [0.25, 1.0], "turns": [0.05, 0.5], "arc": 0.05, "high": [0.4, 0.55]}]}

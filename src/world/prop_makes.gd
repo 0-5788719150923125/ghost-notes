@@ -531,6 +531,16 @@ static func chosen(choice: Dictionary) -> Dictionary:
 	return c
 
 
+## [param makes] (`{role: choice}`) with role [param role] played by [param choice], as a scene keeps it ([method chosen]); {} its own.
+static func played(makes: Dictionary, role: String, choice: Dictionary) -> Dictionary:
+	var out := makes.duplicate(true)
+	if choice.is_empty():
+		out.erase(role)
+	else:
+		out[role] = chosen(choice)
+	return out
+
+
 ## Role [param role] played by the prop kept as [param name] - refined, or another of its versions used - where the choice now is
 ## [param current]: `{choice, changed, why}`. `choice` the kept prop with its version used (as [method chosen] keeps it), or
 ## [param current] where the version used lacks what the role works (`why` then names it, from [method missing]: "the version used

@@ -72,9 +72,7 @@ func rows() -> Array:
 	if not c.is_empty() and not h.is_empty():
 		row["line"] = said_of(String((PropMakes.ROLES[_role] as Dictionary)["label"]), h + _cover_id)
 		row["picture"] = _pictured(h + _cover_id, sp, c)
-	var as_kept := String(library.kept_by_hash().get(h, ""))
-	if not as_kept.is_empty():
-		row["line"] += " - in your library as %s" % as_kept
+	row["line"] += kept_as(h)
 	row["remove_off"] = "The note is read from the book: Choose… another to play it."
 	return [row]
 
@@ -101,7 +99,7 @@ func choose(role: String, choice: Dictionary) -> String:
 		return "nothing here takes that"
 	if _rows == null:
 		return "the Format card keeps no choice for this book"
-	_rows.put(PART, "makes", {} if choice.is_empty() else {role: PropMakes.chosen(choice)})
+	_rows.put(PART, "makes", PropMakes.played({}, role, choice))
 	PropMakes.follow(_rows, String(choice.get("kept", "")))
 	return ""
 

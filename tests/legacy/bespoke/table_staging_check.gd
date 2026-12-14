@@ -380,7 +380,7 @@ func _load(seed: int, positions: Array, plan: Dictionary, series: Array = [],
 func _at(k: int, way: String) -> float:
 	for e in cards_part.dealing().things[k].events:
 		if e.way == way:
-			return e.t0
+			return e.begun
 	return INF
 
 
@@ -396,9 +396,9 @@ func _lies(k: int) -> Transform3D:
 	return cards_part.dealing().things[k].lies(CardsPart.CARD_T)
 
 
-## A time of the cards' row (data/dealt/cards.json).
-func _time(part: String, at: String) -> float:
-	return float(cards_part.dealt.row[part][at])
+## When a card [param done] with is at its way's key on [param place] (data/ways/; its own seconds).
+func _time(done: String, place: String) -> float:
+	return cards_part.dealt.reached(done, place)
 
 
 func _posed(t: float) -> void:
@@ -684,17 +684,17 @@ func _box_show() -> void:
 	var draw := _at(0, "drawn")
 	var s := cards_part.dealing().things[0].events[0].s
 	var off := cards_part.dealing().things[0].events[0].off
-	_posed(draw + (off + _time("drawn", "over") - 0.05) * s)
+	_posed(draw + (off + cards_part.dealt.reached("pulled", "over") - 0.05) * s)
 	var rising: Transform3D = (cards_part._cards[0] as MeshInstance3D).transform
 	_ok(rising.origin.y - CardsPart.CARD.y * 0.5 > (cards_part._box_part.stood["world"] as AABB).end.y,
 		"pulled straight up, it clears the rim")
 	_ok(_faces_camera(rising) > 0.5, "it comes up showing its face, as it stood (%.2f)" % _faces_camera(rising))
 	_posed(draw + 3.6)
 	var held: Transform3D = (cards_part._cards[0] as MeshInstance3D).transform
-	_posed(draw + (off + _time("drawn", "up") + 0.2) * s)
+	_posed(draw + (off + _time("drawn", "to") + 0.2) * s)
 	var shown := _faces_camera((cards_part._cards[0] as MeshInstance3D).transform)
 	_ok(shown > 0.9, "and is held up face on (%.2f)" % shown)
-	var up_at := draw + (off + _time("drawn", "up")) * s
+	var up_at := draw + (off + _time("drawn", "to")) * s
 	var looks := cards_part.dealt.looks(0, up_at, INF)
 	_ok(not looks.is_empty(), "it is turned over to show its back")
 	if not looks.is_empty():
@@ -945,7 +945,7 @@ func _placement_drift() -> void:
 	# The deck does not slide: its origin is the one place through every move and between them
 	cards_part._shuffles.move_at(45.0)
 	var d0 := cards_part.dealing()
-	var until := d0.first.t0 if d0.first != null else INF
+	var until := d0.first.begun if d0.first != null else INF
 	var worst := 0.0
 	var seen := 0
 	for m: Variant in cards_part._shuffles.moves:
@@ -1276,7 +1276,7 @@ func _bursts() -> void:
 			for k in cards_part._cards.size():
 				old.append({"t": ts, "dur": 0.8, "from": "card", "card": k,
 					"path": [[ts,
-						_pose_of(k, ts + _time("laid", "secs") * 2.0).xf]]})
+						_pose_of(k, ts + _time("laid", "to") * 2.0).xf]]})
 			var w := _worst_off(old, fx)
 			_ok(float(w[0]) > 0.02,
 				"control: the close planned at the spread's mark from where the cards would lie is %.0f mm off (%s)"
@@ -1419,7 +1419,7 @@ func _waterfall_shown() -> void:
 	var over: Transform3D = (cards_part._cards[1] as MeshInstance3D).transform
 	_ok(over.origin.y - under.origin.y > CardsPart.CARD_T * 0.99,
 		"the second card swept out lies on the first, a card's thickness up")
-	_posed(show + _time("shown", "slid") * 0.98)
+	_posed(show + _time("shown", "clear") * 0.98)
 	var slid: Transform3D = (cards_part._cards[0] as MeshInstance3D).transform
 	_ok(absf(slid.origin.y - under.origin.y) < 0.0002
 		and Vector2(slid.origin.x - under.origin.x, slid.origin.z - under.origin.z).length() > 0.03

@@ -1,0 +1,5 @@
+{"label": "Let down into a hollow", "blurb": "Brought over its place, turned as it will lie, then let straight down.",
+	"keys": [{"at": 0.15, "on": "from"},
+		{"at": 1.06, "on": "over", "lifts": true},
+		{"at": 1.45, "by": [0.0, 0.002, 0.0]},
+		{"at": 1.7, "ease": "linear"}]}

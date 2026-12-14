@@ -1,6 +1,6 @@
 extends "res://tests/unit_ok_case.gd"
 
-## browsing_unit - a screen read over show time, its engines alone ([BrowseActs], [PagesScrolled], [PageSight], [ReadingClock],
+## browsing_unit - a screen read over show time, its engines alone ([BrowseActs], [Scrolled], [PageSight], [method BrowsingPart.clock_of],
 ## [FaceLaid]), each told numbers the tablet's are not. No renderer.
 ##
 ## - The acts as they fell: the device turns and its two layouts dissolve over the turn, the new one held from the middle; the
@@ -93,7 +93,7 @@ func _scrolled(doc: Dictionary, placed: Array) -> void:
 	var highest := PackedFloat32Array()
 	var swiped := PackedInt32Array()
 	for row: Dictionary in [{"from": 0.05, "to": 0.3}, {"from": 0.5, "to": 0.85}]:
-		var pages := PagesScrolled.new(row)
+		var pages := Scrolled.new(row)
 		pages.begin(doc, screen, acts)
 		pages.plan(placed[1], placed[2])
 		var low := 0.0
@@ -163,12 +163,12 @@ func _sight() -> void:
 
 func _clock(doc: Dictionary) -> void:
 	var n := (doc["spoken"] as PackedInt32Array).size()
-	var a := ReadingClock.of(n, doc["actions"], 2.0, 0.5)
-	var bare := ReadingClock.of(n, [], 2.0, 0.5)
+	var a := BrowsingPart.clock_of(n, doc["actions"], 2.0, 0.5)
+	var bare := BrowsingPart.clock_of(n, [], 2.0, 0.5)
 	var first := int((doc["actions"][0] as Dictionary)["after"])
-	_ok(a.at.size() == n and bare.at[0] == 2.0 and a.at[first] > bare.at[first] and is_equal_approx(bare.reads(3, 0.5), 2.0
-		+ 3.5 * ReadingClock.WORD) and a.at[n - 1] - bare.at[n - 1] > 5.0,
-		"a chapter's clock rests where its acts are (%.1f s of them)" % (a.at[n - 1] - bare.at[n - 1]))
+	_ok(a.size() == n and bare[0] == 2.0 and a[first] > bare[first] and is_equal_approx(bare[3], 2.0
+		+ 3.0 * BrowsingPart.WORD) and a[n - 1] - bare[n - 1] > 5.0,
+		"a chapter's clock rests where its acts are (%.1f s of them)" % (a[n - 1] - bare[n - 1]))
 
 
 func _face() -> void:

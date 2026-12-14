@@ -1,0 +1,5 @@
+{"label": "Drawn off a pile", "blurb": "Found, slid off the top, turned over as it rises, then brought to where it goes.",
+	"keys": [{"at": 0.45, "on": "from"},
+		{"at": 1.0, "on": "from", "by": [0.0, 0.004, 0.05]},
+		{"at": 1.9, "on": "from", "by": [0.0, 0.089, 0.085], "turn": [0.0, 0.0, 180.0]},
+		{"at": 2.8}]}

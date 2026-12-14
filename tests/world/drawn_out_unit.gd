@@ -30,8 +30,8 @@ func _init() -> void:
 	for out: DrawnOut in [tall, low]:
 		var at := out.kept.taken[0]
 		var way := func(f: float) -> Transform3D:
-			return out.raised(at, f * 2.0) if f < 0.5 else out.out_of(at, hand, f * 2.0 - 1.0)
-		var back := func(f: float) -> Transform3D: return out.into(hand, at, f)
+			return _gone(out, "pulled", f, at, hand, at)
+		var back := func(f: float) -> Transform3D: return _gone(out, "let_in", f, hand, at, at)
 		_ok(way.call(0.0).is_equal_approx(at) and way.call(1.0).is_equal_approx(hand) and _through(out, way) == 0,
 			"%s: one taken out goes over the rim (%d steps through a wall)" % [out.kept.way, _through(out, way)])
 		_ok(back.call(0.0).is_equal_approx(hand) and back.call(1.0).is_equal_approx(at) and _through(out, back) == 0,
@@ -98,3 +98,10 @@ func _through(out: DrawnOut, way: Callable) -> int:
 				if walls:
 					n += 1
 	return n
+
+
+## One [param f] of the way [param way] (data/ways/) between [param from] and [param to], kept at [param at].
+static func _gone(out: DrawnOut, way: String, f: float, from: Transform3D, to: Transform3D, at: Transform3D) -> Transform3D:
+	var w := CarryWays.way(way)
+	var places := func(on: String) -> Transform3D: return out.over(at) if on == "over" else (to if on == "to" else from)
+	return CarryWays.keyed(w, f * w.secs, places, out.arced if way == "let_in" else Callable())

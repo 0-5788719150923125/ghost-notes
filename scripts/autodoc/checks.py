@@ -1172,11 +1172,13 @@ def check_framework() -> None:
         if rel not in answered:
             warn(f"{rel}: a format whose things are props (PropRig in its folder) answers the show audit: add audit_things() (RigSamples)")
     row_of = {str(r["script"]).replace("res://", "", 1): k for k, r in format_parts().items() if "script" in r}
-    for rel, text in scripts.items():
-        if re.search(r"^extends FormatPart", text, re.M) and rel not in row_of:
+    parts = _extending(scripts, "FormatPart")
+    bases = {m.group(1) for t in scripts.values() if (m := re.search(r"^extends (\w+)", t, re.M))}
+    for rel, name in parts.items():
+        if rel not in row_of and name not in bases:
             warn(f"{rel}: a part is a row of FormatPart.PARTS (src/format/format_part.gd), keyed as a definition names it")
     for rel, k in row_of.items():
-        if not re.search(r"^extends FormatPart", scripts.get(rel, ""), re.M):
+        if rel not in parts:
             warn(f"src/format/format_part.gd: FormatPart.PARTS '{k}' names {rel}, which is no FormatPart")
     # A QUESTION ASKED THROUGH THE FORMAT HAS ONE ANSWER IN A DEFINITION: `Format.asked` takes the first part that answers, so two
     # parts of one definition answering what is asked is a wrong answer waiting (name the question for what it asks)
@@ -1259,22 +1261,32 @@ def _hand_writes(rel: str, text: str) -> List[str]:
 OWN_AUDIT = {"src/legacy/bespoke/table_part.gd": "tests/legacy/bespoke/episode_bake_probe.gd --audit"}
 
 
-def _unaudited(scripts: Dict[str, str]) -> List[str]:
-    """The format scripts (extending Format or a format's class) in a folder whose scripts place props (`PropRig`) that do not
-    answer the show audit (`func audit_things`)."""
-    formats = {"Format"}
+def _extending(scripts: Dict[str, str], base: str) -> Dict[str, str]:
+    """Each script extending class [base], or one that does, however far up: its path -> its class's name ("" for none)."""
+    out: Dict[str, str] = {}
+    known = {base}
     grew = True
     while grew:
         grew = False
-        for text in scripts.values():
+        for rel, text in scripts.items():
             m = re.search(r"^extends (\w+)", text, re.M)
+            if rel in out or not m or m.group(1) not in known:
+                continue
             c = re.search(r"^class_name (\w+)", text, re.M)
-            if m and c and m.group(1) in formats and c.group(1) not in formats:
-                formats.add(c.group(1))
-                grew = True
+            out[rel] = c.group(1) if c else ""
+            known.add(out[rel])
+            grew = True
+    return out
+
+
+def _unaudited(scripts: Dict[str, str]) -> List[str]:
+    """The format scripts (extending Format or a format's class) in a folder whose scripts place props (`PropRig`) that do not
+    answer the show audit (`func audit_things`)."""
+    formats = {"Format"} | set(_extending(scripts, "Format").values())
+    parts = _extending(scripts, "FormatPart")
     # (a part is counted by the definitions that name it, never by the folder it sits in)
     props = {rel.rsplit("/", 1)[0] for rel, text in scripts.items()
-             if not re.search(r"^extends FormatPart", text, re.M)
+             if rel not in parts
              and any("PropRig" in line.split("#")[0] for line in text.splitlines())}
     out = []
     for rel, text in scripts.items():

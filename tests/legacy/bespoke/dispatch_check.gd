@@ -200,7 +200,7 @@ func _run() -> void:
 	_ok(md.phone_at("AISLE", end_t) == "row" and md.phone_at("VAN", end_t) == "row" and md.phone_at("COUGH", end_t) == "row",
 		"every phone is back in its row at the end")
 	# terminal
-	_ok(bool((md.terminal() as ProgramPart).terminal_at(0.5)["asleep"]), "the terminal opens asleep, dark")
+	_ok(bool(md.terminal().glass_at(0.5)["asleep"]), "the terminal opens asleep, dark")
 	_ok(t0[0] >= ScriptWalk.OPENING and md.looking_at(t0[0] - 1.0) == "home",
 		"THE DESK IS SEEN FIRST: nothing before the opening rest is over, the camera home (%.1f s)" % t0[0])
 	var session_i := _first(actions, "session")
@@ -209,15 +209,15 @@ func _run() -> void:
 	var pad := " ".repeat((_grid_columns - 60) / 2)
 	var cmds: Array = ops.filter(func(o: Dictionary) -> bool: return String(o["op"]) == "command")
 	var opens: Array = ops.filter(func(o: Dictionary) -> bool: return String(o["op"]) == "open")
-	var woke: PackedStringArray = (md.terminal() as ProgramPart).terminal_at(s0 + 0.05)["lines"]
+	var woke: PackedStringArray = md.terminal().glass_at(s0 + 0.05)["lines"]
 	var keys: PackedFloat32Array = cmds[0]["keys"]
-	var typing: PackedStringArray = (md.terminal() as ProgramPart).terminal_at(s0 + keys[3] + 0.01)["lines"]
-	var menu_up: PackedStringArray = (md.terminal() as ProgramPart).terminal_at(s0 + float(opens[0]["t"]) + 0.01)["lines"]
+	var typing: PackedStringArray = md.terminal().glass_at(s0 + keys[3] + 0.01)["lines"]
+	var menu_up: PackedStringArray = md.terminal().glass_at(s0 + float(opens[0]["t"]) + 0.01)["lines"]
 	var rec_t := s0 + float(opens[2]["t"])
-	var rec_head: PackedStringArray = (md.terminal() as ProgramPart).terminal_at(rec_t + 0.01)["lines"]
-	var rec_some: PackedStringArray = (md.terminal() as ProgramPart).terminal_at(rec_t + _prog.line_each
+	var rec_head: PackedStringArray = md.terminal().glass_at(rec_t + 0.01)["lines"]
+	var rec_some: PackedStringArray = md.terminal().glass_at(rec_t + _prog.line_each
 		* 1.5)["lines"]
-	_ok(bool((md.terminal() as ProgramPart).terminal_at(s0 - 0.1)["asleep"]) and String(woke[_command_row]) == pad
+	_ok(bool(md.terminal().glass_at(s0 - 0.1)["asleep"]) and String(woke[_command_row]) == pad
 		+ _prog.prompt
 		and String(woke[0]).is_empty(),
 		"a block wakes the terminal to its bare command line (%s)" % str(woke))
@@ -233,16 +233,16 @@ func _run() -> void:
 	_ok(md.looking_at(s0 + keys[3]) == "terminal", "the camera is on the terminal through a block (%s)"
 		% md.looking_at(s0 + keys[3]))
 	var shown_t := s0 + float(actions[session_i]["rest"]) + 0.2
-	var shown: Variant = (md.terminal() as ProgramPart).terminal_at(shown_t)
+	var shown: Variant = md.terminal().glass_at(shown_t)
 	var shown_lines: PackedStringArray = shown["lines"]
-	var covers: Array = (md.terminal() as ProgramPart).redactions(shown_lines)
+	var covers: Array = md.terminal().hidden(shown_lines)
 	var plate_row := _body_top + 2
 	_ok(covers.size() == 1 and not "\n".join(shown_lines).contains("XKC")
 		and String(Redacted.read(shown_lines[plate_row])["text"]).ends_with("XKC 4417")
 		and absf((covers[0]["rect"] as Rect2).get_center().y
 			- (_prog.glass.top + _prog.glass.line * float(plate_row) - float(_prog.glass.type) * 0.32)) < 1.0,
 		"a panel's redacted words are one run on their row, and nowhere as written (%d runs)" % covers.size())
-	_ok((md.terminal() as ProgramPart).redactions(PackedStringArray(["NAME ........ SUBJECT",
+	_ok(md.terminal().hidden(PackedStringArray(["NAME ........ SUBJECT",
 		"STATUS ...... CONTAINED"])).is_empty(),
 		"the control: plain lines have no runs")
 	# hidden over the frame: the camera on the terminal, one box round the plate as it sees it, a small part of the glass
@@ -252,11 +252,13 @@ func _run() -> void:
 	(md.part(CensorPart) as CensorPart).pose(shown_t)
 	var curve := float(Glass.of_face((md.top.rigs["terminal"] as PropRig).face_part("screen"))["curve"])
 	var plate_seen := Redaction.seen(covers[0]["rect"], (md.top.rigs["terminal"] as PropRig).face("screen"), curve, md.cam,
-		ProgramPart.program().glass.size)
-	var glass_seen := Redaction.seen(Rect2(Vector2.ZERO, ProgramPart.program().glass.size),
+		MenuProgram.of("panels").glass.size)
+	var glass_seen := Redaction.seen(Rect2(Vector2.ZERO, MenuProgram.of("panels").glass.size),
 		(md.top.rigs["terminal"] as PropRig).face("screen"), curve,
-		md.cam, ProgramPart.program().glass.size)
+		md.cam, MenuProgram.of("panels").glass.size)
 	var boxes: Array = (md.part(CensorPart) as CensorPart).covered()
+	# (whatever else is hidden then is on another thing's glass: the radar's coordinates)
+	boxes = boxes.filter(func(b: Dictionary) -> bool: return glass_seen.intersects(b["rect"]))
 	var box: Rect2 = boxes[0]["rect"] if boxes.size() == 1 else Rect2()
 	_ok(md.looking_at(shown_t) == "terminal" and boxes.size() == 1 and (md.part(CensorPart) as CensorPart).showing()
 		and plate_seen.size.x > 0.0
@@ -283,8 +285,8 @@ func _run() -> void:
 	var type_i := _first(actions, "type")
 	var ty: Dictionary = actions[type_i]
 	var mid := int(ty["from"]) + 2
-	var halfway := "\n".join((md.terminal() as ProgramPart).terminal_at(at.call(int(ty["from"])) + 0.05)["lines"])
-	var done := "\n".join((md.terminal() as ProgramPart).terminal_at(at.call(int(ty["to"]) - 1) + 1.0)["lines"])
+	var halfway := "\n".join(md.terminal().glass_at(at.call(int(ty["from"])) + 0.05)["lines"])
+	var done := "\n".join(md.terminal().glass_at(at.call(int(ty["to"]) - 1) + 1.0)["lines"])
 	_ok(halfway.contains("23:21. Grocery") and not halfway.contains("Watcher") and halfway.contains("22:40. Shift opened."),
 		"the first words are typed under the panel up before the voice begins (the control: the rest is not typed all at once - %s)" % halfway.replace("\n", " / "))
 	_ok(done.contains("Watcher in place."), "a typed line is typed out by its last word (%s)" % done.replace("\n", " / "))
@@ -296,8 +298,8 @@ func _run() -> void:
 		behind = behind and last_key < at.call(int(ty["from"]) + k)
 	_ok(behind, "the voice says a typed word only once its keys are done: it reads behind the typing, never waits on it")
 	var strike_i := _first(actions, "strike")
-	var gone := "\n".join((md.terminal() as ProgramPart).terminal_at((md.script() as ScriptPart).end_of(strike_i) + 0.2)["lines"])
-	var before_strike := "\n".join((md.terminal() as ProgramPart).terminal_at(t0[strike_i] + 0.5)["lines"])
+	var gone := "\n".join(md.terminal().glass_at((md.script() as ScriptPart).end_of(strike_i) + 0.2)["lines"])
+	var before_strike := "\n".join(md.terminal().glass_at(t0[strike_i] + 0.5)["lines"])
 	_ok(before_strike.contains("WHAT DO WE DO") and not gone.contains("WHAT DO WE DO") and gone.contains("Watcher in place."),
 		"a strike backspaces the line off the glass, what was there before it kept")
 	# camera, radar, receiver
@@ -314,11 +316,11 @@ func _run() -> void:
 		"a look turns the camera and holds it while nothing else is active (%s)" % md.looking_at(at.call(keep + 3)))
 	var moving_i := _first(actions, "moving")
 	var stair_i := moving_i + 1
-	var hall: Vector2 = (md.radar() as SweepPart).swept.legs[1].to
-	var stair: Vector2 = (md.radar() as SweepPart).swept.legs[2].to
+	var hall: Vector2 = md.radar().legs[1].to
+	var stair: Vector2 = md.radar().legs[2].to
 	var half := (t0[moving_i] + t0[stair_i]) * 0.5
-	var going: Swept.Shown = (md.radar() as SweepPart).swept.at(half)
-	var arrived: Swept.Shown = (md.radar() as SweepPart).swept.at(t0[stair_i] + 1.0)
+	var going: Swept.Shown = md.radar().at(half)
+	var arrived: Swept.Shown = md.radar().at(t0[stair_i] + 1.0)
 	var mid_at := going.at
 	var steps_ok := true
 	var trail := going.trail
@@ -336,14 +338,12 @@ func _run() -> void:
 	_ok(arrived.place == "THE STAIRWELL" and arrived.at.distance_to(stair) < 0.03,
 		"arrived, the stairwell is his place on the scope (%s)" % arrived.place)
 	# his coordinates written beside him and hidden over the frame, one box following them; the place in a readout that stays put
-	var r_glass := (md.radar() as SweepPart).swept.glass
+	var r_glass := md.radar().glass
 	var r_mid := r_glass.middle
 	var r_rad := r_glass.radius
 	var arrived_t := t0[stair_i] + 1.0
-	(md.radar() as SweepPart).show(arrived)
-	var coords_there: Array = (md.radar() as SweepPart).redactions()
-	(md.radar() as SweepPart).show(going)
-	var coords_going: Array = (md.radar() as SweepPart).redactions()
+	var coords_there := md.radar().told_of(arrived).hides
+	var coords_going := md.radar().told_of(going).hides
 	var ro_there := r_glass.held(arrived.place)
 	var ro_box := ro_there.rect
 	var ro_words := PackedStringArray()
@@ -353,7 +353,8 @@ func _run() -> void:
 	for corner: Variant in [ro_box.position, ro_box.end, Vector2(ro_box.position.x, ro_box.end.y),
 		Vector2(ro_box.end.x, ro_box.position.y)]:
 		inside = inside and (corner as Vector2).distance_to(r_mid) < r_rad * 0.95
-	_ok(coords_there.size() == 2 and coords_going.size() == 2 and int(coords_there[0]["key"]) == int(coords_going[0]["key"])
+	_ok(coords_there.size() == 2 and coords_going.size() == 2 and coords_there[0]["key"] == coords_going[0]["key"]
+		and coords_there[0]["key"] != coords_there[1]["key"]
 		and (coords_there[0]["rect"] as Rect2).position.distance_to((coords_going[0]["rect"] as Rect2).position) > 1.0
 		and r_glass.coordinates(arrived.at) != r_glass.coordinates(going.at),
 		"his coordinates are beside him and change as he moves, one run a line under the same keys (%s, %s)"
@@ -369,7 +370,7 @@ func _run() -> void:
 	var halo := 11.0
 	var cleared := true
 	var near := INF
-	for rr_st: Swept.Shown in [going, arrived, (md.radar() as SweepPart).swept.at(t0[moving_i] + 0.5)]:
+	for rr_st: Swept.Shown in [going, arrived, md.radar().at(t0[moving_i] + 0.5)]:
 		var rr_b_at := rr_st.at
 		var rr_tag := r_glass.beside(rr_b_at, rr_st.place)
 		var rr_box := rr_tag[0].rect.merge(rr_tag[1].rect)
@@ -386,7 +387,6 @@ func _run() -> void:
 	(md.script() as ScriptPart).now = arrived_t
 	(md.attention() as AttentionPart).snap()
 	(md.attention() as AttentionPart).tick(0.016, (md.script() as ScriptPart).now)
-	(md.radar() as SweepPart).show(arrived)
 	(md.part(CensorPart) as CensorPart).pose(arrived_t)
 	var r_curve := float(Glass.of_face((md.top.rigs["radar"] as PropRig).face_part("scope")).get("curve", 0.0))
 	var coords_seen := Redaction.seen((coords_there[0]["rect"] as Rect2).merge(coords_there[1]["rect"]),
@@ -405,8 +405,7 @@ func _run() -> void:
 	_ok(md.looking_at(arrived_t) == "radar" and coords_seen.size.x > 0.0 and r_covered,
 		"his coordinates are hidden over the frame as the camera sees them on the radar, the box along the scope's own axis (%s, %.1f degrees, %d boxes)"
 		% [coords_seen, rad_to_deg(float(r_along.get("angle", 0.0))), (md.part(CensorPart) as CensorPart).covered().size()])
-	(md.radar() as SweepPart).show((md.radar() as SweepPart).swept.at(0.5))
-	_ok((md.radar() as SweepPart).redactions().is_empty(), "the control: before the first ping, no coordinates to hide")
+	_ok(md.radar().shown(0.5).hides.is_empty(), "the control: before the first ping, no coordinates to hide")
 	_ok(md.looking_at(t0[moving_i] + 1.0) == "radar", "the radar's alarm as he sets off turns the camera to it (%s)"
 		% md.looking_at(t0[moving_i] + 1.0))
 	# a plane mark's aircraft comes in over the glass's edge as the mark is reached (any action's moment stands in for one)
@@ -415,7 +414,7 @@ func _run() -> void:
 	_ok(off_glass > 1.0 and off_glass < 1.03 and on_glass < 1.0,
 		"a plane mark's aircraft is just off the glass at the mark and on it a few seconds on (%.3f, %.3f)"
 			% [off_glass, on_glass])
-	_ok(_crossing(md, moving_i, t0[moving_i], t0[moving_i] + float((md.radar() as SweepPart).swept.row["cross_secs"])
+	_ok(_crossing(md, moving_i, t0[moving_i], t0[moving_i] + float(md.radar().row["cross_secs"])
 		+ 1.0) == null,
 		"the control: once across, it is gone")
 	# the camera goes to the radar only at its sounds: every look at it begins as it pings or sounds its alarm (or a look mark
@@ -437,7 +436,7 @@ func _run() -> void:
 				into_next = true
 		# (a sound is watched as long as it is heard: the jet crosses the scope; a walk until he arrives)
 		if from.is_empty() or (from == "ping" and not into_next and (float(wd["t1"]) - float(wd["t0"])
-				> maxf(float((md.radar() as SweepPart).setting("ping_hold_most")), LOOK_LEAST) + 0.5
+				> maxf(float(md.radar().row["found_look_most"]), LOOK_LEAST) + 0.5
 					or float(wd.get("linger", HOME_AFTER))
 					> float((md.attention() as AttentionPart).setting("acts")["ping"]["linger"]) + 0.01)):
 			at_sounds = false
@@ -453,12 +452,14 @@ func _run() -> void:
 	var pings_held := true
 	for i in actions.size():
 		if String(actions[i]["kind"]) == "ping" and t0[i] < INF:
-			var hold: Variant = (md.radar() as SweepPart)._ping_hold(i, t0[i], (md.script() as ScriptPart).end_of(i)) - t0[i]
-			if hold < float((md.radar() as SweepPart).setting("ping_hold")) - 0.01 or hold \
-				> float((md.radar() as SweepPart).setting("ping_hold_most")) + 0.31:
+			var held := {}
+			md.radar().look(i, held)
+			var hold := float(held["hold"]) - t0[i]
+			if hold < float(md.radar().row["found_look"]) - 0.01 or hold \
+				> float(md.radar().row["found_look_most"]) + 0.31:
 				pings_held = false
 	_ok(pings_held, "every ping holds the radar at least %.0f s, to the end of a sentence within %.0f s"
-		% [float((md.radar() as SweepPart).setting("ping_hold")), float((md.radar() as SweepPart).setting("ping_hold_most"))])
+		% [float(md.radar().row["found_look"]), float(md.radar().row["found_look_most"])])
 	_settling(md, radar_spot)
 	# the mug is drunk from: upright all the way, brought to the mouth and out of the picture, then home in its ring
 	var lift_i := _first(actions, "lift")
@@ -606,12 +607,12 @@ func _run() -> void:
 	for g in gaps:
 		spread += (g - mean) * (g - mean) / float(gaps.size())
 	spread = sqrt(spread) / maxf(mean, 1e-6)
-	_ok(keyed >= float(keys_r.size() - 1) / Handset.of("flip_phone").pad.rate / (md.script() as ScriptPart).sp[reply_i] * 0.85
+	_ok(keyed >= float(keys_r.size() - 1) * Handset.of("flip_phone").pad.key / (md.script() as ScriptPart).sp[reply_i] * 0.85
 		and keys_r[keys_r.size() - 1]
 		<= first_said
-		and float(reply_text.length()) / said_for > Handset.of("flip_phone").pad.rate and spread > 0.2,
+		and float(reply_text.length()) / said_for > 1.0 / Handset.of("flip_phone").pad.key and spread > 0.2,
 		"a reply is typed on the phone's keys at %.1f a second on the whole, unevenly (each key %.0f%% off the mean - the control, even keys, 0), %.1f s for its %d characters, before it is said (said, it goes by at %.1f a second)"
-		% [Handset.of("flip_phone").pad.rate, spread * 100.0, keyed, reply_text.length(), float(reply_text.length()) / said_for])
+		% [1.0 / Handset.of("flip_phone").pad.key, spread * 100.0, keyed, reply_text.length(), float(reply_text.length()) / said_for])
 	var home_t: Variant = sent_t + Handset.of("flip_phone").read_down + 0.3
 	for m in (md.phones() as HandsetPart).moves():
 		if m.thing == "AISLE" and m.to == "row" and m.t0 >= sent_t - 0.01:
@@ -790,8 +791,8 @@ func _reseed_live(md: Desk, body: String, words: Array, at: float) -> void:
 	for i: Variant in held:
 		kept = kept and absf((md.script() as ScriptPart).t0[i] - starts[i]) < 0.001
 	_ok((md.script() as ScriptPart).seed == 11 and md.top != set_was and str(md.top.feet()) != feet_was
-		and (md.radar() as SweepPart).swept._stands
-		== (md.radar() as SweepPart).swept.clutter_of(11)
+		and md.radar()._stands
+		== md.radar().clutter_of(11)
 		and kept, "a new seed while the note plays draws a new desk and keeps the reading's place (%d begun actions)"
 			% held.size())
 	subs.document["source"] = body + "\n\nOne more line."
@@ -807,35 +808,35 @@ func _gain_bell_lamp(md: Desk, actions: Array, t0: PackedFloat32Array, heard: Ar
 	for i in range(up + 1, actions.size()):
 		if String(actions[i]["kind"]) == "gain":
 			down = i
-	var turned: Variant = Swept.step_at((md.radar() as SweepPart)._turn_of[up], 9)
-	var mid_turn: Variant = (Swept.step_at((md.radar() as SweepPart)._turn_of[up], 4) + turned) * 0.5
+	var turned: Variant = Swept.step_at(md.radar()._turn_of[up], 9)
+	var mid_turn: Variant = (Swept.step_at(md.radar()._turn_of[up], 4) + turned) * 0.5
 	md.pose(turned + 0.2)
 	var knob_at := deg_to_rad((md.top.rigs["radar"] as PropRig).value("gain", "angle"))
 	md.pose(t0[up] - 0.2)
 	var knob_was := deg_to_rad((md.top.rigs["radar"] as PropRig).value("gain", "angle"))
-	_ok(is_equal_approx((md.radar() as SweepPart).swept.gain_at(t0[up] - 0.1), 3.0)
-		and is_equal_approx((md.radar() as SweepPart).swept.gain_at(turned + 0.05), 9.0)
-		and (md.radar() as SweepPart).swept.gain_at(mid_turn) > 4.0 and (md.radar() as SweepPart).swept.gain_at(mid_turn) < 9.0
+	_ok(is_equal_approx(md.radar().gain_at(t0[up] - 0.1), 3.0)
+		and is_equal_approx(md.radar().gain_at(turned + 0.05), 9.0)
+		and md.radar().gain_at(mid_turn) > 4.0 and md.radar().gain_at(mid_turn) < 9.0
 		and is_equal_approx(knob_at, Desk.gain_angle(9.0)) and is_equal_approx(knob_was, Desk.gain_angle(3.0))
 			and knob_at < knob_was,
 		"the gain knob stands at three, and is turned steadily to nine, clockwise (%.1f, %.1f)"
-			% [(md.radar() as SweepPart).swept.gain_at(mid_turn), rad_to_deg(knob_at)])
+			% [md.radar().gain_at(mid_turn), rad_to_deg(knob_at)])
 	var clicks := heard.filter(func(x: Dictionary) -> bool: return String(x.get("what", "")) == "detent" and float(x["t"]) >= t0[up] and float(x["t"]) <= turned + 0.01).size()
 	_ok(clicks == 6 and md.looking_at(turned + 0.5) == "radar",
 		"a click a step as it turns, the camera on the radar (%d clicks, %s)" % [clicks, md.looking_at(turned + 0.5)])
-	var before: Swept.Shown = (md.radar() as SweepPart).swept.at(t0[up] - 0.1)
-	var full:= (md.radar() as SweepPart).swept.clutter_at(turned + float((md.radar() as SweepPart).swept.row["sweep"]) * 1.05)
-	var early:= (md.radar() as SweepPart).swept.clutter_at(turned + 0.01)
-	var him: Variant = (md.radar() as SweepPart).swept.target_at(turned)
+	var before: Swept.Shown = md.radar().at(t0[up] - 0.1)
+	var full:= md.radar().clutter_at(turned + float(md.radar().row["sweep"]) * 1.05)
+	var early:= md.radar().clutter_at(turned + 0.01)
+	var him: Variant = md.radar().target_at(turned)
 	var round_him:= full.filter(func(c: Swept.Paint) -> bool: return not c.own)
 	var chair:= full.filter(func(c: Swept.Paint) -> bool: return c.own)
 	var near := true
 	for c: Swept.Paint in round_him:
 		if c.at.distance_to(him) \
-			> ((md.radar() as SweepPart).swept._pair("clutter_room")).length() \
-			+ float((md.radar() as SweepPart).swept.row["clutter_drift"]) + 0.01:
+			> (md.radar()._pair("clutter_room")).length() \
+			+ float(md.radar().row["clutter_drift"]) + 0.01:
 			near = false
-	_ok(before.clutter.is_empty() and round_him.size() == (md.radar() as SweepPart).swept.clutter_n(9) and round_him.size() >= 20
+	_ok(before.clutter.is_empty() and round_him.size() == md.radar().clutter_n(9) and round_him.size() >= 20
 		and near,
 		"at three nothing on the scope but him (the control); at nine the clutter round him (%d blips)"
 			% round_him.size())
@@ -844,29 +845,29 @@ func _gain_bell_lamp(md: Desk, actions: Array, t0: PackedFloat32Array, heard: Ar
 		% [early.size(), full.size()])
 	# the chair's own blip at nine; the control: the same night with the knob stopped at eight
 	var seated: Variant = chair.size() == 1 \
-		and (chair[0] as Swept.Paint).at.distance_to(((md.radar() as SweepPart).swept._pair("own_at"))) \
-		<= float((md.radar() as SweepPart).swept.row["clutter_jitter"]) * 1.5 \
-		and ((md.radar() as SweepPart).swept._pair("own_at")).length() < 0.1
-	# (each act edited here placed again, as the radar reads the acts once they are placed: [method SweepPart.planned])
+		and (chair[0] as Swept.Paint).at.distance_to((md.radar()._pair("own_at"))) \
+		<= float(md.radar().row["clutter_jitter"]) * 1.5 \
+		and (md.radar()._pair("own_at")).length() < 0.1
+	# (each act edited here placed again, as the radar reads the acts once they are placed: [method FacePlaysPart.planned])
 	var gain_up: Dictionary = (md.script() as ScriptPart).acts[up]
 	gain_up["to"] = 8
-	(md.radar() as SweepPart).planned()
-	var at_eight:= (md.radar() as SweepPart).swept.clutter_at(Swept.step_at((md.radar() as SweepPart)._turn_of[up], 8)
-		+ float((md.radar() as SweepPart).swept.row["sweep"]) * 1.05)
+	(md.clock() as FacePlaysPart).planned()
+	var at_eight:= md.radar().clutter_at(Swept.step_at(md.radar()._turn_of[up], 8)
+		+ float(md.radar().row["sweep"]) * 1.05)
 	gain_up["to"] = 9
-	(md.radar() as SweepPart).planned()
-	var unseated: Variant = at_eight.filter(func(c: Swept.Paint) -> bool: return c.own).is_empty() and at_eight.size() == (md.radar() as SweepPart).swept.clutter_n(8)
+	(md.clock() as FacePlaysPart).planned()
+	var unseated: Variant = at_eight.filter(func(c: Swept.Paint) -> bool: return c.own).is_empty() and at_eight.size() == md.radar().clutter_n(8)
 	_ok(seated and unseated,
 		"at nine the scope paints one more, on the desk at its middle; at eight it does not (the control: %d blips at eight)"
 		% at_eight.size())
-	var lowered: Variant = Swept.step_at((md.radar() as SweepPart)._turn_of[down], 3)
-	var fading:= (md.radar() as SweepPart).swept.clutter_at(lowered + 0.5)
+	var lowered: Variant = Swept.step_at(md.radar()._turn_of[down], 3)
+	var fading:= md.radar().clutter_at(lowered + 0.5)
 	var faded := true
 	for c: Swept.Paint in fading:
 		if c.fade >= 1.0:
 			faded = false
 	_ok(not fading.is_empty() and faded
-		and (md.radar() as SweepPart).swept.clutter_at(lowered + float((md.radar() as SweepPart).swept.row["clutter_fade"])
+		and md.radar().clutter_at(lowered + float(md.radar().row["clutter_fade"])
 			+ 0.1).is_empty(),
 		"turned back to three, the clutter fades, and is gone in a sweep or two (%d fading)" % fading.size())
 	# the bell, as the block after it goes up
@@ -1221,12 +1222,12 @@ func _glass_hold(st: SubViewport, feed: ShowFeed) -> void:
 	var fs := _first((far.script() as ScriptPart).acts, "session")
 	(far.attention() as AttentionPart).looks = (far.attention() as AttentionPart).settle([{"t0": (far.script() as ScriptPart).t0[fs],
 		"t1": (far.script() as ScriptPart).end_of(fs) + 1.5,
-		"hold": (far.terminal() as ProgramPart)._glass_hold(fs, f_done), "linger": 8.0,
+		"hold": far.terminal().read_until(fs, f_done), "linger": 8.0,
 		"spot": (far.attention() as AttentionPart).spot_of("terminal", 0.0)},
 			{"t0": f_look, "t1": INF, "spot": (far.attention() as AttentionPart).spot_of("radar", 0.0), "sticky": true}])
 	var lingered_home := far.looking_at(f_look - 3.0) == "home"
 	(far.attention() as AttentionPart).looks = kept
-	_ok(stays and look - done > float((far.terminal() as ProgramPart).setting("glass_least")) and old_home and held_on and f_look
+	_ok(stays and look - done > float(far.terminal().row["look_least"]) and old_home and held_on and f_look
 		- f_done > 40.0
 		and lingered_home,
 		"after a block the camera stays on the glass while the voice talks of it, %.0f s of talk too, through to what comes next (the controls: as it was, home by %.0f s; with a linger of 8 s, home before the look) - %s %.1f %s %s %s" % [f_look - f_done,
@@ -1265,7 +1266,7 @@ func _clock_mid_way(md: Desk, body: String, parsed: Dictionary, words: Array, st
 	var part := [_clock_at(mid, turn + 59.0 - since).get("to", ""),
 		_clock_at(mid, turn + 61.0 - since).get("to", "")]
 	var far := (mid.script() as ScriptPart).t0[up] + SpinePart.FADE / (mid.script() as ScriptPart).sp[up]
-	var counted := Counted.new(Data.read("counts", "flip_clock")).text(int((md.script() as ScriptPart).acts[up]["clock"])
+	var counted := Counted.new(Data.read("plays", "flip_clock")).text(int((md.script() as ScriptPart).acts[up]["clock"])
 		+ int(floor((turn + 61.0 - since - far) / 60.0)))
 	_ok((mid.spine() as SpinePart).state.follower.start_si == k and far < -1000.0 and whole == ["23:40", "23:41"] and part
 		== whole and counted
@@ -1337,7 +1338,7 @@ func _black_tablet_clip(md: Desk, actions: Array, t0: PackedFloat32Array, heard:
 	for i in actions.size():
 		if String(actions[i]["kind"]) == "ping" and bool((actions[i] as Dictionary).get("jump", false)):
 			ping_back = i
-	var leg: Swept.Leg = (md.radar() as SweepPart).swept.legs.filter(func(l: Swept.Leg) -> bool: return l.i == ping_back)[0]
+	var leg: Swept.Leg = md.radar().legs.filter(func(l: Swept.Leg) -> bool: return l.i == ping_back)[0]
 	_ok(is_equal_approx(float(leg.t0), float(leg.t1)), "the first ping after the black has no track across it")
 	# the tablet
 	var tab_up := _first(actions, "tablet")
@@ -2263,13 +2264,12 @@ func _clock_skip(st: SubViewport, feed: ShowFeed) -> void:
 	var all_words := SteadyVoice.words(ScriptWalk.read(body, {}, {}, "dispatch"), 0.32)
 	md.feed.outro_hold = 1200.0
 	(md.spine() as SpinePart).plan_after()
-	var whole: Variant = (md.clock() as CountPart).counted.turns((md.clock() as CountPart).sets,
-		(md.clock() as CountPart).until).size()
+	var plays := md.clock() as FacePlaysPart
+	var whole := (plays.play("clock") as Counted).turns(plays.until).size()
 	md.format.take_words(all_words.slice(0, all_words.size() - 2))
-	var live: Variant = (md.clock() as CountPart).counted.turns((md.clock() as CountPart).sets,
-		(md.clock() as CountPart).until).size()
+	var live := (plays.play("clock") as Counted).turns(plays.until).size()
 	md.feed.outro_hold = ShowFeed.OUTRO_DEFAULT
-	_ok(live <= 2 + int(float(FormatPart.default_of("count", "ahead")) / 60.0) + 2 and whole > live + 5,
+	_ok(live <= 2 + int(FacePlaysPart.AHEAD / 60.0) + 2 and whole > live + 5,
 		"live, the clock's turns are planned only a little past the last word heard (%d; the control, the whole reading and a long outro, %d)" % [live, whole])
 	md.format.queue_free()
 
@@ -2774,16 +2774,16 @@ class TimedFeed extends ShowFeed:
 		return t
 
 
-## How long four of the clock's cards take to turn (data/counts/flip_clock.json).
+## How long four of the clock's cards take to turn (data/plays/flip_clock.json).
 static func _clock_turn() -> float:
-	return Counted.new(Data.read("counts", "flip_clock")).whole()
+	return Counted.new(Data.read("plays", "flip_clock")).whole()
 
 
 ## The desk's clock at [param t] as its cards say it: `{from, to, u}`, {} before a time is set.
 static func _clock_at(md: Desk, t: float) -> Dictionary:
-	var part := md.clock() as CountPart
-	var now := part.shown_at(t)
-	return {"from": part.counted.text(now.from), "to": part.counted.text(now.to), "u": now.u} if now != null else {}
+	var count := (md.clock() as FacePlaysPart).play("clock") as Counted
+	var now := count.at(t)
+	return {"from": count.text(now.from), "to": count.text(now.to), "u": now.u} if now != null else {}
 
 
 ## Where something called to cross the radar by act [param i] at [param called] is at [param t].
@@ -2791,7 +2791,7 @@ static func _crossing(md: Desk, i: int, called: float, t: float) -> Swept.Paint:
 	var c := Swept.Crossing.new()
 	c.i = i
 	c.t = called
-	return (md.radar() as SweepPart).swept.crossing_at(c, t)
+	return md.radar().crossing_at(c, t)
 
 
 ## The live document of [param md]'s reading taken as a frame takes it.

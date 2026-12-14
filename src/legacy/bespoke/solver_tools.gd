@@ -62,7 +62,6 @@ var problem: Dictionary
 var job_dir := ""
 var checks := 0
 var runs := 0
-var submitted := false
 var _running := false
 
 

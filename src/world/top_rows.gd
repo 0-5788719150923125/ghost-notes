@@ -576,16 +576,13 @@ func choose(kind: String, choice: Dictionary) -> String:
 func set_make(kind: String, choice: Dictionary) -> void:
 	if not stock().things.has(kind) and kind != role:
 		return
-	var makes := kept_makes()
+	var c := {}
 	if choice.get("kept") is String and not String(choice["kept"]).strip_edges().is_empty():
 		# (the version a choice already carries is kept, so the library is not read again)
-		var c := {"kept": String(choice["kept"])}
+		c["kept"] = String(choice["kept"])
 		if choice.get("v") is String:
 			c["v"] = String(choice["v"])
-		makes[kind] = PropMakes.chosen(c)
-	else:
-		makes.erase(kind)
-	_put_knob("makes", makes)
+	_put_knob("makes", PropMakes.played(kept_makes(), kind, c))
 	# (the same prop playing another role on the note - its open book - follows the version used)
 	PropMakes.follow(_parts, String(choice.get("kept", "")))
 	_parts.made_anew(kind)

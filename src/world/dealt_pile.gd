@@ -6,7 +6,7 @@ class_name DealtPile
 ## the one on its top as the hand takes it ([method top]).
 ##
 ## A thing's face is under, its width along x. [member base] is where it is at the moment being posed: whoever poses it sets that ([method
-## at]) and [member gone], how many left it otherwise than off its top.
+## at]).
 ##
 ## Pure. Test: tests/world/dealt_unit.gd.
 
@@ -27,7 +27,6 @@ var side := Vector3.ZERO
 var far := Vector3.ZERO
 var aside_for := -1
 var base := Vector3.ZERO
-var gone := 0
 var secs := 0.85
 var _high := 0.0
 var _aside := 0.45
@@ -65,7 +64,7 @@ func rest(i: int) -> Transform3D:
 
 ## The slot on top once [param taken] have been taken off it.
 func slot_after(taken: int) -> int:
-	return count - 1 - gone - taken
+	return count - 1 - taken
 
 
 ## A thing [param thickness] thick lying on it as its top one, once [param taken] have been taken: in its slot, turned [param yaw] in its

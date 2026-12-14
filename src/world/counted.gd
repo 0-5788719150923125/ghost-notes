@@ -1,14 +1,14 @@
-extends RefCounted
+extends FacePlay
 class_name Counted
 
 ## Counted - a number running over show time, shown on wheels whose marks turn over one at a time: a flip clock, an odometer, a
-## departures board, a game's score. What it is is a row ([constant SCHEMA], `data/counts/`): its wheels from the left, how often
+## departures board, a game's score. The play `count` ([FacePlay]): its row (data/plays/) says its wheels from the left, how often
 ## it goes on by one, how a wheel turns and what is heard as it lands.
 ##
-## It is set at moments ([Set], in order): a number set comes up `short` of it and turns that much to it, whatever it had run to
-## before; between them it goes on by itself. Everything is worked from the sets and the moment asked, so any moment can be asked
-## in any order: [method at] what it shows, [method turns] every turn it makes, [method states] what a face of it is told
-## ([Faces]).
+## An act that carries a number (`to`, at or over nought) sets it, its wheels turning `after` seconds into the act: the number
+## comes up `short` of it and turns that much to it, whatever it had run to before; between acts it goes on by itself. Any moment
+## can be asked in any order: [method at] what it shows, [method turns] every turn it makes, [method states] what a face of it is
+## told ([Faces]).
 ##
 ## Pure. Test: tests/world/counted_unit.gd.
 
@@ -34,20 +34,8 @@ const SCHEMA := {"type": "record", "fields": {
 const TURNS_MOST := 600
 
 
-## A number set: `t` when its wheels turn to it, `number`, and `from` when it is set (before then they stand as they were).
-class Set extends RefCounted:
-	var t := 0.0
-	var number := 0
-	var from := 0.0
-
-	func _init(turns_at: float, to: int, set_from: float) -> void:
-		t = turns_at
-		number = to
-		from = set_from
-
-
 ## What it shows at a moment: the numbers it turns `from` and `to`, and how far through the turn (1 done).
-class Shown extends RefCounted:
+class Standing extends RefCounted:
 	var from := 0
 	var to := 0
 	var u := 1.0
@@ -70,7 +58,9 @@ class Turn extends RefCounted:
 		to = now
 
 
-var row: Dictionary
+var _from := PackedFloat64Array()     # each number set: when it is set, when its wheels turn to it, and the number
+var _turns := PackedFloat64Array()
+var _numbers := PackedInt32Array()
 var _each := PackedInt32Array()
 var _marks := PackedInt32Array()
 var _wraps := 0
@@ -92,6 +82,47 @@ func _init(of_row: Dictionary) -> void:
 	_flap = maxf(float(row["flap"]), 0.001)
 	_lands = float(row["lands"])
 	_stagger = float(row["stagger"])
+
+
+func takes(act: Dictionary) -> bool:
+	return int(field(act, "to", -1)) >= 0
+
+
+func take(given: Given) -> void:
+	_from.clear()
+	_turns.clear()
+	_numbers.clear()
+	for k in given.acts.size():
+		_from.append(given.said[k])
+		_turns.append(given.said[k] + float(field(given.acts[k], "after", 0.0)) / given.said_sp[k])
+		_numbers.append(int(field(given.acts[k], "to", -1)))
+
+
+func shown(t: float) -> Told:
+	var out := Told.new()
+	out.states = states(at(t))
+	return out
+
+
+## Each wheel heard as it lands.
+func heard(until: float) -> Array:
+	var what := String(row["sound"])
+	var out: Array = []
+	if not what.is_empty():
+		for t in landings(until):
+			out.append({"t": t, "what": what})
+	return out
+
+
+func secs(_act: Dictionary) -> float:
+	return whole()
+
+
+## The number it shows at [param t], -1 before it is set: what another thing of the world showing the same reads ([method
+## Format.asked]).
+func count_at(t: float) -> int:
+	var now := at(t)
+	return now.to if now != null else -1
 
 
 ## How long a turn of every wheel takes (s).
@@ -167,43 +198,42 @@ func starts(was: int, now: int) -> PackedFloat32Array:
 	return out
 
 
-## What it shows at [param t], set as [param sets] says: null before any is.
-func at(sets: Array[Set], t: float) -> Shown:
-	var last: Set = null
-	for s in sets:
-		if s.from > t:
+## What it shows at [param t]: null before any number is set.
+func at(t: float) -> Standing:
+	var last := -1
+	for k in _from.size():
+		if _from[k] > t:
 			break
-		last = s
-	if last == null:
+		last = k
+	if last < 0:
 		return null
-	var was := last.number - _short
-	if t < last.t:
-		return Shown.new(was, was, 1.0)
-	var gone := int(floor((t - last.t) / _every)) if _every > 0.0 else 0
-	var into := t - last.t - float(gone) * _every
-	var now := last.number + gone
-	return Shown.new(was if gone == 0 else now - 1, now, into / whole()) if into < whole() else Shown.new(now, now, 1.0)
+	var was := _numbers[last] - _short
+	if t < _turns[last]:
+		return Standing.new(was, was, 1.0)
+	var gone := int(floor((t - _turns[last]) / _every)) if _every > 0.0 else 0
+	var into := t - _turns[last] - float(gone) * _every
+	var now := _numbers[last] + gone
+	return Standing.new(was if gone == 0 else now - 1, now, into / whole()) if into < whole() else Standing.new(now, now, 1.0)
 
 
-## Every turn it makes, set as [param sets] says and running to [param until]: each [Set]'s, from `short` of it, and each it goes
-## on by after, to the next. Counted, never asked of [method at] a moment at a time.
-func turns(sets: Array[Set], until: float) -> Array[Turn]:
+## Every turn it makes, running to [param until]: to each number set, from `short` of it, and each it goes on by after, to the
+## next. Counted, never asked of [method at] a moment at a time.
+func turns(until: float) -> Array[Turn]:
 	var out: Array[Turn] = []
-	for k in sets.size():
-		var s := sets[k]
-		out.append(Turn.new(s.t, s.number - _short, s.number))
-		var stop := sets[k + 1].t if k + 1 < sets.size() else until
+	for k in _turns.size():
+		out.append(Turn.new(_turns[k], _numbers[k] - _short, _numbers[k]))
+		var stop := _turns[k + 1] if k + 1 < _turns.size() else until
 		var g := 1
-		while _every > 0.0 and s.t + _every * float(g) < stop and g < TURNS_MOST:
-			out.append(Turn.new(s.t + _every * float(g), s.number + g - 1, s.number + g))
+		while _every > 0.0 and _turns[k] + _every * float(g) < stop and g < TURNS_MOST:
+			out.append(Turn.new(_turns[k] + _every * float(g), _numbers[k] + g - 1, _numbers[k] + g))
 			g += 1
 	return out
 
 
 ## When a wheel lands, through [method turns]: every moment something is heard.
-func landings(sets: Array[Set], until: float) -> PackedFloat64Array:
+func landings(until: float) -> PackedFloat64Array:
 	var out := PackedFloat64Array()
-	for turn in turns(sets, until):
+	for turn in turns(until):
 		for start in starts(turn.from, turn.to):
 			if start >= 0.0:
 				out.append(turn.t + start + _lands * _flap)
@@ -211,14 +241,68 @@ func landings(sets: Array[Set], until: float) -> PackedFloat64Array:
 
 
 ## What a face of it is told ([Faces]' states): for each wheel k, `dk` the mark it turns from times ten plus the one it turns to
-## (-1 blank, with nothing set yet: [param shown] null) and `fk` how far it has turned over, 0 to 1.
-func states(shown: Shown) -> Dictionary:
+## (-1 blank, with nothing set yet: [param standing] null) and `fk` how far it has turned over, 0 to 1.
+func states(standing: Standing) -> Dictionary:
 	var out := {}
-	var a := marks_of(shown.from) if shown != null else PackedInt32Array()
-	var b := marks_of(shown.to) if shown != null else PackedInt32Array()
-	var begin := starts(shown.from, shown.to) if shown != null else PackedFloat32Array()
+	var a := marks_of(standing.from) if standing != null else PackedInt32Array()
+	var b := marks_of(standing.to) if standing != null else PackedInt32Array()
+	var begin := starts(standing.from, standing.to) if standing != null else PackedFloat32Array()
 	for k in _each.size():
-		out["d%d" % k] = float(a[k] * 10 + b[k]) if shown != null else -1.0
-		out["f%d" % k] = clampf((shown.u * whole() - begin[k]) / _flap, 0.0, 1.0) \
-			if shown != null and begin[k] >= 0.0 and shown.u < 1.0 else 1.0
+		out["d%d" % k] = float(a[k] * 10 + b[k]) if standing != null else -1.0
+		out["f%d" % k] = clampf((standing.u * whole() - begin[k]) / _flap, 0.0, 1.0) \
+			if standing != null and begin[k] >= 0.0 and standing.u < 1.0 else 1.0
 	return out
+
+
+# --- in a script ([ScriptWalk]) -----------------------------------------------------------------------------------------------
+
+## A steady voice, seconds a word: how a script never heard yet is placed, to judge what it says of the count.
+const WORD := 0.42
+
+
+## How long its wheels take to turn to a number set (s), as the act that sets it asks ([method ScriptWalk.asked]).
+static func count_turn(c: ScriptWalk) -> float:
+	return Counted.new(Data.read("plays", String(thing_in(c, "count")["plays"]))).whole()
+
+
+## The walk done ([method ScriptWalk.read]): words (`said_by`) that open on a number more than `off` from the count as they are
+## said are warned of, both placed by a steady voice ([constant WORD], the rests at their lengths).
+static func walked(c: ScriptWalk) -> void:
+	var told := thing_in(c, "count")
+	var kind := String(told["said_by"])
+	if kind.is_empty():
+		return
+	var count := Counted.new(Data.read("plays", String(told["plays"])))
+	count.reads = told["reads"]
+	var at_word := PackedFloat32Array()        # each word's moment, and one past the last
+	at_word.resize(c.spoken.size() + 1)
+	var t := 0.0
+	var k := 0
+	for w in at_word.size():
+		while k < c.actions.size() and int((c.actions[k] as Dictionary)["after"]) <= w:
+			t += float((c.actions[k] as Dictionary)["rest"])
+			k += 1
+		at_word[w] = t
+		t += WORD
+	for act: Dictionary in c.actions:
+		if String(act["kind"]) in (told["acts"] as Array) and count.takes(act):
+			count._set_at_once(int(count.field(act, "to")), at_word[int(act["after"])])
+		elif String(act["kind"]) == kind and not count._numbers.is_empty():
+			var number := count.read(String(act["text"]))
+			if number < 0:
+				continue
+			var now := count.count_at(at_word[int(act["from"])])
+			var off := number - now
+			var wraps := int(count.row["wraps"])
+			if wraps > 0:
+				off = posmod(off + wraps / 2, wraps) - wraps / 2
+			if absi(off) > int(told["off"]):
+				c.warnings.append("%s: %s is said about %s on it (%+d, by a steady voice)"
+					% [told["role"], count.text(number), count.text(now), off])
+
+
+## Set to [param number] at [param t], and to nothing before it.
+func _set_at_once(number: int, t: float) -> void:
+	_from = PackedFloat64Array([t])
+	_turns = PackedFloat64Array([t])
+	_numbers = PackedInt32Array([number])

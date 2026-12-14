@@ -27,10 +27,9 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | [`substances`](#substances) | `data/substances` | catalog | [src/world/substances.gd](../src/world/substances.gd) |
 | [`trims`](#trims) | `data/trims` | catalog | [src/geometry/trim.gd](../src/geometry/trim.gd) |
 | [`columns`](#columns) | `data/columns` | catalog | [src/render/type_column.gd](../src/render/type_column.gd) |
-| [`counts`](#counts) | `data/counts` | authored | [src/world/counted.gd](../src/world/counted.gd) |
-| [`printers`](#printers) | `data/printers` | authored | [src/world/line_printer.gd](../src/world/line_printer.gd) |
+| [`ways`](#ways) | `data/ways` | authored | [src/world/carry_ways.gd](../src/world/carry_ways.gd) |
+| [`plays`](#plays) | `data/plays` | authored | [src/world/face_plays_part.gd](../src/world/face_plays_part.gd) |
 | [`prints`](#prints) | `data/prints` | authored | [src/world/printed_card.gd](../src/world/printed_card.gd) |
-| [`programs`](#programs) | `data/programs` | authored | [src/world/menu_program.gd](../src/world/menu_program.gd) |
 | [`typists`](#typists) | `data/typists` | authored | [src/world/typist.gd](../src/world/typist.gd) |
 | [`bands`](#bands) | `data/bands` | authored | [src/world/radio_band.gd](../src/world/radio_band.gd) |
 | [`handsets`](#handsets) | `data/handsets` | authored | [src/world/handset.gd](../src/world/handset.gd) |
@@ -44,10 +43,8 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | [`pads`](#pads) | `data/pads` | authored | [src/world/pad.gd](../src/world/pad.gd) |
 | [`spreads`](#spreads) | `data/spreads` | authored | [src/format/spread_layout.gd](../src/format/spread_layout.gd) |
 | [`leaves`](#leaves) | `data/leaves` | authored | [src/world/open_leaves.gd](../src/world/open_leaves.gd) |
-| [`keypads`](#keypads) | `data/keypads` | authored | [src/world/keypad.gd](../src/world/keypad.gd) |
 | [`mounts`](#mounts) | `data/mounts` | authored | [src/world/mounted.gd](../src/world/mounted.gd) |
 | [`layered`](#layered) | `data/layered` | authored | [src/world/layered_design.gd](../src/world/layered_design.gd) |
-| [`sweeps`](#sweeps) | `data/sweeps` | authored | [src/world/swept.gd](../src/world/swept.gd) |
 | [`lands`](#lands) | `data/lands` | authored | [src/world/land_kind.gd](../src/world/land_kind.gd) |
 | [`ledgers`](#ledgers) | `data/ledgers` | authored | [src/world/ledger.gd](../src/world/ledger.gd) |
 | [`stagings`](#stagings) | `data/stagings` | authored | [src/world/page_staging.gd](../src/world/page_staging.gd) |
@@ -529,7 +526,6 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | `most` | count |  | The most it is ever filled with. |
 | `handled` | record |  | How one is taken out, put back and looked at ([DrawnOut]). |
 | `handled.clear` | number |  | How far over the rim a thing is carried (meters). |
-| `handled.over` | fraction |  | One put back is brought over its place in this much of its way, then let down. |
 | `handled.arc` | number |  | How high one laid down arcs on its way (meters). |
 | `handled.most` | number |  | The most it is lifted (meters). |
 | `handled.ease` | fraction |  | Past the rim, the lift eases away over this much of the way. |
@@ -648,45 +644,162 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | `rows[].round` | number |  | How round a box's corners are. |
 | `rows[].foot` | toggle |  | Whether it is set at the column's foot, the last of them lowest. |
 
-## counts
+## ways
 
-`data/counts`, authored; its schema is [src/world/counted.gd](../src/world/counted.gd)'s `SCHEMA`.
+`data/ways`, authored; its schema is [src/world/carry_ways.gd](../src/world/carry_ways.gd)'s `SCHEMA`.
 
 | field | type | required | what it is |
 | --- | --- | --- | --- |
-| `label` | text | yes | What it counts. |
-| `blurb` | text | yes | How it is seen to count, in a sentence. |
-| `wheels` | list of record | yes | Its wheels, from the left. |
+| `label` | text | yes | What the way is. |
+| `blurb` | text | yes | How a thing goes along it, in a sentence. |
+| `grip` | vec3 |  | The point of the thing that goes the way, the rest turning about it (m, its own space). |
+| `keys` | list of record | yes | Where it is by when, in order; it sets out from `from`. The last is the way's own length. |
+| `keys[].at` | seconds | yes | When it is there (seconds into the move, at the way's own length). |
+| `keys[].on` | key |  | The place it is measured from: `from`, `to`, or one its mover names (`over`: above a rim; `clear`: out from under what lies on it). |
+| `keys[].by` | vec3 |  | How far from that place (m, the set's own across, up and toward the viewer). |
+| `keys[].turn` | vec3 |  | Turned about the place's own x, y, z (degrees): as written between two keys on one place, the short way round between two places. |
+| `keys[].ease` | key |  | How it gets there ([Ease]). |
+| `keys[].goes` | pair |  | It is on its way only between these shares of the stretch into this key... |
+| `keys[].turns` | pair |  | ...and turning only between these. |
+| `keys[].arc` | meters |  | How high it rises on the way into this key... |
+| `keys[].high` | pair |  | ...and between which shares of it it is that high; only halfway where this is not said. |
+| `keys[].lifts` | toggle |  | Its mover lifts it over what is under the way into this key. |
+| `keys[].slips` | toggle |  | Left out where it is already there. |
+
+## plays
+
+`data/plays`, authored; its schema is [src/world/face_plays_part.gd](../src/world/face_plays_part.gd)'s `SCHEMA`.
+
+| field | type | required | what it is |
+| --- | --- | --- | --- |
+| `label` (play `count`) | text | yes | What it counts. |
+| `blurb` (play `count`) | text | yes | How it is seen to count, in a sentence. |
+| `wheels` (play `count`) | list of record | yes | Its wheels, from the left. |
 | `wheels[].each` | count |  | How much it counts between one of its marks and the next (a tens wheel: 10). |
 | `wheels[].marks` | count |  | How many marks it has before it comes round, ten at most. |
-| `wraps` | count |  | What it comes round to nought at (a day's minutes: 1440); 0 never. |
-| `written` | text |  | How it is written, a `_` for each wheel (`__:__`); its marks side by side where empty. |
-| `every` | seconds |  | How often it goes on by one; 0 only where it is set. |
-| `short` | count |  | How far short of a number set it comes up, turning the rest. |
-| `flap` | seconds |  | How long one wheel takes to turn over. |
-| `lands` | fraction |  | The share of that at which it lands, and is heard. |
-| `stagger` | seconds |  | How long after the changed wheel on its right each turns, the rightmost first. |
-| `sound` | key |  | What is heard as a wheel lands; nothing where empty. |
-
-## printers
-
-`data/printers`, authored; its schema is [src/world/line_printer.gd](../src/world/line_printer.gd)'s `SCHEMA`.
-
-| field | type | required | what it is |
-| --- | --- | --- | --- |
-| `label` | text | yes | What it is. |
-| `blurb` | text | yes | How it prints, in a sentence. |
-| `columns` | count | yes | How many characters across its paper is; a longer line goes on under itself. |
-| `lead` | seconds |  | The beat before the head moves. |
-| `line` | seconds | yes | How long a line takes, fed and all. |
-| `across` | fraction |  | The share of that the head goes across for; the rest feeds the paper a line. |
-| `back` | toggle |  | Every other line is printed on the head's way back. |
-| `feed` | seconds |  | How long it feeds an empty line for when a print is done; 0 feeds none. |
-| `least` | seconds |  | The least a print is given of the show, whatever it prints. |
-| `most` | seconds |  | The most, 0 for as long as it takes. |
-| `fold` | count |  | How many lines lie between two folds of its paper; 0, a roll. |
-| `holds` | number |  | How many lines its paper's picture is tall. |
-| `sound` | key |  | What is heard while it prints; nothing where empty. |
+| `wraps` (play `count`) | count |  | What it comes round to nought at (a day's minutes: 1440); 0 never. |
+| `written` (play `count`) | text |  | How it is written, a `_` for each wheel (`__:__`); its marks side by side where empty. |
+| `every` (play `count`) | seconds |  | How often it goes on by one; 0 only where it is set. |
+| `short` (play `count`) | count |  | How far short of a number set it comes up, turning the rest. |
+| `flap` (play `count`) | seconds |  | How long one wheel takes to turn over. |
+| `lands` (play `count`) | fraction |  | The share of that at which it lands, and is heard. |
+| `stagger` (play `count`) | seconds |  | How long after the changed wheel on its right each turns, the rightmost first. |
+| `sound` (play `count`) | key |  | What is heard as a wheel lands; nothing where empty. |
+| `label` (play `lines`) | text | yes | What it is. |
+| `blurb` (play `lines`) | text | yes | How it prints, in a sentence. |
+| `columns` (play `lines`) | count | yes | How many characters across its paper is; a longer line goes on under itself. |
+| `lead` (play `lines`) | seconds |  | The beat before the head moves. |
+| `line` (play `lines`) | seconds | yes | How long a line takes, fed and all. |
+| `across` (play `lines`) | fraction |  | The share of that the head goes across for; the rest feeds the paper a line. |
+| `back` (play `lines`) | toggle |  | Every other line is printed on the head's way back. |
+| `feed` (play `lines`) | seconds |  | How long it feeds an empty line for when a print is done; 0 feeds none. |
+| `least` (play `lines`) | seconds |  | The least a print is given of the show, whatever it prints. |
+| `most` (play `lines`) | seconds |  | The most, 0 for as long as it takes. |
+| `fold` (play `lines`) | count |  | How many lines lie between two folds of its paper; 0, a roll. |
+| `holds` (play `lines`) | number |  | How many lines its paper's picture is tall. |
+| `sound` (play `lines`) | key |  | What is heard while it prints; nothing where empty. |
+| `label` (play `program`) | text | yes | What it is called. |
+| `blurb` (play `program`) | text | yes | What program it is, in a sentence. |
+| `grid` (play `program`) | ref of grids | yes | Its glass: the grid whose regions are `title`, `sub`, `body`, `keys` and `command`. |
+| `typist` (play `program`) | ref of typists | yes | Whose hand is at its keys. |
+| `block` (play `program`) | key | yes | The note's block its title, width and keys are read from; a warning begins with it. |
+| `width` (play `program`) | count | yes | A panel's width where the note gives none (columns). |
+| `prompt` (play `program`) | text |  | What its command line begins with. |
+| `invalid` (play `program`) | text | yes | What an alert says when a command opens nothing. |
+| `lit_glyph` (play `program`) | fraction | yes | How much of a character's cell its glyph lights. |
+| `lit_full` (play `program`) | number | yes | The share of the screen's cells lit that is as bright as the screen gets: a panel full of text. |
+| `wake` (play `program`) | number | yes | A sleeping screen waking (s). |
+| `prompt_wait` (play `program`) | number | yes | The cursor waiting on the command line before the first key (s). |
+| `enter_after` (play `program`) | number | yes | Enter after the last key (s). |
+| `answer_after` (play `program`) | number | yes | The program answering (s). |
+| `line_each` (play `program`) | number | yes | A body line drawn (s). |
+| `key_line` (play `program`) | number | yes | A `key:` line's key, and a row's changed by `set:` (s)... |
+| `key_line_most` (play `program`) | number | yes | ...the whole line typed in this at most (s). |
+| `choice_think` (play `program`) | number | yes | How long the operator thinks over a panel's options before choosing one, past reading it (s). |
+| `choice_hold` (play `program`) | number | yes | How long the choice stays in sight before what follows (s). |
+| `read_least` (play `program`) | number | yes | A new panel is read before the next step for this long (s)... |
+| `read_word` (play `program`) | number | yes | ...and this for each word on it (s)... |
+| `read_most` (play `program`) | number | yes | ...at most this (s). |
+| `known_look` (play `program`) | number | yes | A panel come back to is glanced at for this long (s). |
+| `read_drawn` (play `program`) | number | yes | A word drawn onto a panel already up is read for this long (s): an answer is taken in before it is answered... |
+| `read_drawn_most` (play `program`) | number | yes | ...at most this (s). |
+| `alert_least` (play `program`) | number | yes | An alert is read for this long (s)... |
+| `alert_word` (play `program`) | number | yes | ...and this for each word of it (s). |
+| `backspace` (play `program`) | number | yes | How many characters a second are backspaced. |
+| `select_first` (play `program`) | number | yes | A `select:`'s bar is up this long before the first arrow key (s). |
+| `select_each` (play `program`) | number | yes | An arrow key a press (s), each item glanced at as it passes. |
+| `select_hold` (play `program`) | number | yes | The item chosen is looked at this long before Enter (s). |
+| `voice_after` (play `program`) | number | yes | The voice comes back this long after a block's last step (s). |
+| `sleep` (play `program`) | number | yes | The voice waits this long as the screen goes to sleep (s)... |
+| `sleep_after` (play `program`) | number | yes | ...which is dark this far into it (s). |
+| `bell` (play `program`) | number | yes | The voice waits this long for its bell (s). |
+| `decide` (play `program`) | number | yes | A `strike` with no number is thought over this long (s)... |
+| `decide_most` (play `program`) | number | yes | ...and one with a number, at most this (s). |
+| `strike_most` (play `program`) | number | yes | A line struck is backspaced in this at most (s). |
+| `blink` (play `program`) | number | yes | The cursor is on this long, and off as long (s). |
+| `look_word` (play `program`) | seconds |  | Seconds the eye stays on the glass for each word on the panel left up... |
+| `look_least` (play `program`) | seconds |  | ...the least it stays to read it after a block or a line... |
+| `look_most` (play `program`) | seconds |  | ...and the most, before the sentence the voice is in... |
+| `look_sentence` (play `program`) | seconds |  | ...on to whose end it stays if that comes within this long. |
+| `glass` (play `program`) | record | yes | How its rows are set on its glass. |
+| `glass.face` | ref of faces | yes | The face that draws it: it takes these numbers, `ink` and `dark`, and what is up. |
+| `glass.font` | key |  | Its type ([Fonts]): every letter as wide as the next. |
+| `glass.type` | number | yes | Its type's size (px)... |
+| `glass.line` | number | yes | ...a row's height (px). |
+| `glass.left` | number | yes | Where its first column is (px)... |
+| `glass.top` | number | yes | ...and its first row's foot (px). |
+| `glass.crash` | count |  | A crash's words are this many times the type's size. |
+| `heard` (play `program`) | map of map |  | What it is heard doing, a sound of the format's plan each, `{what: ...}` or `{kind: ...}`: `wake`, `sleep`, `key`, `space`, `enter`, `alert`, `bell`. One it does not name is silent. |
+| `crash_hold` (play `program`) | number | yes | A crash is seen this long before what comes after it (s). |
+| `label` (play `sweep`) | text | yes | What it is. |
+| `blurb` (play `sweep`) | text | yes | What it shows, in a sentence. |
+| `sweep` (play `sweep`) | seconds |  | Seconds the sweep takes to go round once. |
+| `trail` (play `sweep`) | whole |  | How many of a contact's earlier paints fade behind it. |
+| `paint_jitter` (play `sweep`) | number |  | How far off where it is each paint lands, give or take (the scope's radius 1). |
+| `cross_secs` (play `sweep`) | seconds |  | Seconds one crossing takes to drift from edge to edge. |
+| `cross_every` (play `sweep`) | seconds |  | Seconds between those that cross of their own accord (one somewhere in each stretch this long). |
+| `cross_in` (play `sweep`) | seconds |  | Seconds after one is called it comes over the scope's edge. |
+| `cross_off` (play `sweep`) | number |  | How far off the middle the line of one called may pass (the scope's radius 1), so it comes well in. |
+| `track_pace` (play `sweep`) | number |  | How far a contact goes on the scope a second of a way given no numbers (its radius 1). |
+| `walk_word` (play `sweep`) | seconds |  | Seconds of travel each word said on the way gives a place with no numbers. |
+| `step_least` (play `sweep`) | number |  | The shortest step between two places with no numbers (the scope's radius 1). |
+| `step_most` (play `sweep`) | number |  | The longest step between two places with no numbers (the scope's radius 1). |
+| `step_bare` (play `sweep`) | number |  | The step to a place with no numbers reached with no words on the way. |
+| `step_off` (play `sweep`) | number |  | How far a place's words after a comma put it off the place its head names. |
+| `turn_most` (play `sweep`) | number |  | How sharply a track laid out from words turns at each place, at most (radians). |
+| `track_edge` (play `sweep`) | number |  | How far out a track laid out from words may reach (the scope's radius 1): made smaller to fit. |
+| `clutter_most` (play `sweep`) | whole |  | The most clutter blips the scope paints, with the gain at its most. |
+| `clutter_curve` (play `sweep`) | number |  | How sharply the clutter grows as the knob is turned up past its rest. |
+| `clutter_room` (play `sweep`) | vec2 |  | The room the clutter stands in round the contact, its width and depth (the scope's radius 1). |
+| `clutter_near` (play `sweep`) | number |  | How near the contact the nearest blip of clutter may stand. |
+| `clutter_moving` (play `sweep`) | whole |  | One blip in this many drifts as the rounds go by. |
+| `clutter_drift` (play `sweep`) | number |  | How far a drifting blip wanders. |
+| `clutter_fade` (play `sweep`) | seconds |  | Seconds a blip the knob no longer reaches takes to fade. |
+| `clutter_jitter` (play `sweep`) | number |  | How far off where it stands each round paints a blip, give or take. |
+| `own_gain` (play `sweep`) | whole |  | From this gain the scope paints what stands at its own middle too, faint and unnamed. |
+| `own_at` (play `sweep`) | vec2 |  | Where that blip is, just off the middle. |
+| `gain_rest` (play `sweep`) | whole |  | Where the gain knob stands at the start: at or under it, no clutter. |
+| `gain_most` (play `sweep`) | whole |  | The knob's highest step: every blip of clutter painted. |
+| `gain_least` (play `sweep`) | whole |  | The knob's lowest step. |
+| `gain_reach` (play `sweep`) | seconds |  | Seconds the hand takes to reach the knob... |
+| `gain_step` (play `sweep`) | seconds |  | ...to turn it each step... |
+| `gain_beat` (play `sweep`) | seconds |  | ...and the voice waits after, as the sweep comes round. |
+| `found_rest` (play `sweep`) | seconds |  | Seconds the voice rests as the contact is found at a place. |
+| `found_ring` (play `sweep`) | seconds |  | Seconds its ring goes out for. |
+| `leaves_rest` (play `sweep`) | seconds |  | Seconds the voice rests as the contact sets off. |
+| `leaves_ring` (play `sweep`) | seconds |  | Seconds the alarm that says so lasts. |
+| `leaves_after` (play `sweep`) | seconds |  | Seconds into it the contact is on its way. |
+| `rings` (play `sweep`) | count |  | Its range rings, the edge the last, where a script names none. |
+| `leg_most` (play `sweep`) | seconds |  | The most seconds it takes to a place it was not said to set off for. |
+| `found_look` (play `sweep`) | seconds |  | How long the eye is held at least as the contact is found, on to the end of the sentence said then... |
+| `found_look_most` (play `sweep`) | seconds |  | ...and the longest, for that sentence to end. |
+| `leaves_look` (play `sweep`) | seconds |  | How long the eye stays at least as it sets off... |
+| `leaves_look_most` (play `sweep`) | seconds |  | ...and the most it watches it go to where it arrives: a long way is a glance, never a stare. |
+| `heard` (play `sweep`) | record |  | What it is heard doing; silent in what it does not name. |
+| `heard.found` | list |  | The contact found at a place. |
+| `heard.passed` | list |  | The sweep passing it on its way there. |
+| `heard.leaves` | list |  | The contact setting off. |
+| `heard.turned` | list |  | Each step the gain is turned. |
 
 ## prints
 
@@ -761,62 +874,6 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | `columns.back` | key | yes |  |
 | `reversed` | text |  | What is printed of a card that lies upside down. |
 
-## programs
-
-`data/programs`, authored; its schema is [src/world/menu_program.gd](../src/world/menu_program.gd)'s `SCHEMA`.
-
-| field | type | required | what it is |
-| --- | --- | --- | --- |
-| `label` | text | yes | What it is called. |
-| `blurb` | text | yes | What program it is, in a sentence. |
-| `grid` | ref of grids | yes | Its glass: the grid whose regions are `title`, `sub`, `body`, `keys` and `command`. |
-| `typist` | ref of typists | yes | Whose hand is at its keys. |
-| `block` | key | yes | The note's block its title, width and keys are read from; a warning begins with it. |
-| `width` | count | yes | A panel's width where the note gives none (columns). |
-| `prompt` | text |  | What its command line begins with. |
-| `invalid` | text | yes | What an alert says when a command opens nothing. |
-| `lit_glyph` | fraction | yes | How much of a character's cell its glyph lights. |
-| `lit_full` | number | yes | The share of the screen's cells lit that is as bright as the screen gets: a panel full of text. |
-| `wake` | number | yes | A sleeping screen waking (s). |
-| `prompt_wait` | number | yes | The cursor waiting on the command line before the first key (s). |
-| `enter_after` | number | yes | Enter after the last key (s). |
-| `answer_after` | number | yes | The program answering (s). |
-| `line_each` | number | yes | A body line drawn (s). |
-| `key_line` | number | yes | A `key:` line's key, and a row's changed by `set:` (s)... |
-| `key_line_most` | number | yes | ...the whole line typed in this at most (s). |
-| `choice_think` | number | yes | How long the operator thinks over a panel's options before choosing one, past reading it (s). |
-| `choice_hold` | number | yes | How long the choice stays in sight before what follows (s). |
-| `read_least` | number | yes | A new panel is read before the next step for this long (s)... |
-| `read_word` | number | yes | ...and this for each word on it (s)... |
-| `read_most` | number | yes | ...at most this (s). |
-| `known_look` | number | yes | A panel come back to is glanced at for this long (s). |
-| `read_drawn` | number | yes | A word drawn onto a panel already up is read for this long (s): an answer is taken in before it is answered... |
-| `read_drawn_most` | number | yes | ...at most this (s). |
-| `alert_least` | number | yes | An alert is read for this long (s)... |
-| `alert_word` | number | yes | ...and this for each word of it (s). |
-| `backspace` | number | yes | How many characters a second are backspaced. |
-| `select_first` | number | yes | A `select:`'s bar is up this long before the first arrow key (s). |
-| `select_each` | number | yes | An arrow key a press (s), each item glanced at as it passes. |
-| `select_hold` | number | yes | The item chosen is looked at this long before Enter (s). |
-| `voice_after` | number | yes | The voice comes back this long after a block's last step (s). |
-| `sleep` | number | yes | The voice waits this long as the screen goes to sleep (s)... |
-| `sleep_after` | number | yes | ...which is dark this far into it (s). |
-| `bell` | number | yes | The voice waits this long for its bell (s). |
-| `decide` | number | yes | A `strike` with no number is thought over this long (s)... |
-| `decide_most` | number | yes | ...and one with a number, at most this (s). |
-| `strike_most` | number | yes | A line struck is backspaced in this at most (s). |
-| `blink` | number | yes | The cursor is on this long, and off as long (s). |
-| `glass` | record | yes | How its rows are set on its glass. |
-| `glass.face` | ref of faces | yes | The face that draws it: it takes these numbers, `ink` and `dark`, and what is up. |
-| `glass.font` | key |  | Its type ([Fonts]): every letter as wide as the next. |
-| `glass.type` | number | yes | Its type's size (px)... |
-| `glass.line` | number | yes | ...a row's height (px). |
-| `glass.left` | number | yes | Where its first column is (px)... |
-| `glass.top` | number | yes | ...and its first row's foot (px). |
-| `glass.crash` | count |  | A crash's words are this many times the type's size. |
-| `heard` | map of map |  | What it is heard doing, a sound of the format's plan each, `{what: ...}` or `{kind: ...}`: `wake`, `sleep`, `key`, `space`, `enter`, `alert`, `bell`. One it does not name is silent. |
-| `crash_hold` | number | yes | A crash is seen this long before what comes after it (s). |
-
 ## typists
 
 `data/typists`, authored; its schema is [src/world/typist.gd](../src/world/typist.gd)'s `SCHEMA`.
@@ -828,6 +885,9 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | `key` | number | yes | How long a key takes (s)... |
 | `give` | fraction |  | ...give or take this share of it... |
 | `space` | number |  | ...a space this many times as long. |
+| `pad` | list of text |  | The letters of each key that holds several, in the order it is pressed through them; none where each has its own. |
+| `reach` | fraction |  | What a character on such a pad takes beside its presses, a share of a one-press character's time. |
+| `longest` | seconds |  | The longest any text takes to key on its own ([method secs]): past it, keyed faster. |
 | `lead` | number |  | How long the cursor waits before a line that is said (s), the eye there. |
 | `ahead` | count |  | How many words are typed before the voice begins. |
 | `least` | count |  | The fewest words the keys are ahead of the word being said... |
@@ -876,7 +936,7 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | `label` | text | yes | What it is called. |
 | `blurb` | text | yes | What handset it is, in a sentence. |
 | `screen` | ref of screens | yes | What its screens say. |
-| `pad` | ref of keypads | yes | The pad an answer is keyed on. |
+| `pad` | ref of typists | yes | The pad an answer is keyed on. |
 | `lift` | seconds |  | Out of its place, opened and to the ear or before the eye. |
 | `dial` | seconds |  | Dialed, from being up to ringing. |
 | `press` | seconds |  | Its contact's one key pressed, this long into the dialing... |
@@ -1003,19 +1063,10 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | `blurb` | text | yes | How, in a sentence. |
 | `holds` | key | yes | How one is held up (data/holds/). |
 | `moves` | key | yes | What is done with them between the words (data/moves/): each move's `way`. |
-| `drawn` | record |  | Taken to be held up: when each part of it is done (seconds). |
-| `drawn.finds` | seconds |  | The pile is squared, or the hand finds it. |
-| `drawn.off` | seconds |  | It is slid off the top... |
-| `drawn.slide` | pair |  | ...this far up and toward the viewer (meters). |
-| `drawn.over` | seconds |  | It is turned over... |
-| `drawn.lift` | pair |  | ...this far up and toward the viewer (meters). |
-| `drawn.up` | seconds |  | It is up. |
-| `drawn.beside` | pair |  | What goes beside it comes in between these. |
-| `dealt` | seconds |  | Taken and put straight down: how long. |
-| `swept` | record |  | Along the top to its place. |
-| `swept.secs` | seconds |  | How long each is. |
-| `swept.flat` | fraction |  | It turns over only past this much of its way, or it would cross the one behind it. |
-| `swept.high` | number |  | How high it arcs (meters). |
+| `ways` | map of ref |  | What is done with one -> the way it goes, where it is another than [constant GOES] says. |
+| `secs` | map of seconds |  | What is done with one -> how long it takes, where that is not its way's own length. |
+| `beside` | map of pair |  | One `drawn`, `flown` or `shown` -> between which of its seconds what goes beside it comes in. |
+| `put_away` | seconds |  | ...and it is gone this long into laying it down. |
 | `flown` | record |  | Out of the pile on its own: when each part of it is done (seconds). |
 | `flown.mixed` | seconds |  | The pile is done being mixed. |
 | `flown.eased` | seconds |  | It rides there, from the top of the pile. |
@@ -1026,25 +1077,6 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | `flown.lies` | number |  | How it lies there (radians). |
 | `flown.slips` | pair |  | How far it slips as it lands (meters)... |
 | `flown.slipping` | seconds |  | ...and how long. |
-| `flown.rests` | seconds |  | It is picked up after this. |
-| `flown.up` | seconds |  | It is up. |
-| `flown.arc` | number |  | How high it arcs on its way up (meters). |
-| `flown.beside` | pair |  | What goes beside it comes in between these. |
-| `shown` | record |  | Picked up from where it lies: when each part of it is done (seconds). |
-| `shown.slid` | seconds |  | It is out from under what lies on it. |
-| `shown.up` | seconds |  | It is up. |
-| `shown.arc` | number |  | How high it arcs on its way (meters). |
-| `shown.beside` | pair |  | What goes beside it comes in between these. |
-| `laid` | record |  | Down into its place. |
-| `laid.secs` | seconds |  | How long it takes. |
-| `laid.moves` | pair |  | It is on its way between these... |
-| `laid.settles` | number |  | ...and let down the last of it (meters). |
-| `laid.beside` | seconds |  | What was beside it is gone. |
-| `turned` | record |  | Where it lies. |
-| `turned.secs` | seconds |  | How long a quarter turn takes. |
-| `turned.high` | number |  | ...and how high it is lifted (meters). |
-| `turned.over_secs` | seconds |  | How long one is turned over for. |
-| `turned.over_high` | number |  | ...and how high it is lifted (meters). |
 | `pile` | record |  | The pile they are taken off. |
 | `pile.secs` | seconds |  | How long it is pushed to its side for, once squared. |
 | `pile.high` | number |  | How far off what it stands on it is meanwhile (meters). |
@@ -1316,20 +1348,6 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | `lie` | list of number | yes | Where the pen lies beside the book: from the spine and from the leaves' middle toward the reader (meters). |
 | `lie_toward` | list of number |  | ...and which way its top points (across, toward the reader). |
 
-## keypads
-
-`data/keypads`, authored; its schema is [src/world/keypad.gd](../src/world/keypad.gd)'s `SCHEMA`.
-
-| field | type | required | what it is |
-| --- | --- | --- | --- |
-| `label` | text | yes | What it is. |
-| `blurb` | text | yes | How it is keyed, in a sentence. |
-| `keys` | list of text |  | The letters of each key that holds several, in the order it is pressed through them. |
-| `rate` | number |  | How many characters a second, on the whole. |
-| `most` | seconds |  | The longest any text takes: past it, keyed faster. |
-| `reach` | fraction |  | What a character takes beside its presses, a share of a one-press character's time. |
-| `uneven` | vec2 |  | How much quicker or slower than its time a character may be. |
-
 ## mounts
 
 `data/mounts`, authored; its schema is [src/world/mounted.gd](../src/world/mounted.gd)'s `SCHEMA`.
@@ -1364,79 +1382,6 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | `behind_x` | number |  | How far across a hand may move the scenery, either way. |
 | `stands` | map |  | Where a piece may stand, and how tall. |
 | `hand` | map of map |  | What a person sets of a layer by hand, by its role (`piece`, `back`, `floor`): each a form's field. |
-
-## sweeps
-
-`data/sweeps`, authored; its schema is [src/world/swept.gd](../src/world/swept.gd)'s `SCHEMA`.
-
-| field | type | required | what it is |
-| --- | --- | --- | --- |
-| `label` | text | yes | What it is. |
-| `blurb` | text | yes | What it shows, in a sentence. |
-| `sweep` | seconds |  | Seconds the sweep takes to go round once. |
-| `trail` | whole |  | How many of a contact's earlier paints fade behind it. |
-| `paint_jitter` | number |  | How far off where it is each paint lands, give or take (the scope's radius 1). |
-| `cross_secs` | seconds |  | Seconds one crossing takes to drift from edge to edge. |
-| `cross_every` | seconds |  | Seconds between those that cross of their own accord (one somewhere in each stretch this long). |
-| `cross_in` | seconds |  | Seconds after one is called it comes over the scope's edge. |
-| `cross_off` | number |  | How far off the middle the line of one called may pass (the scope's radius 1), so it comes well in. |
-| `track_pace` | number |  | How far a contact goes on the scope a second of a way given no numbers (its radius 1). |
-| `walk_word` | seconds |  | Seconds of travel each word said on the way gives a place with no numbers. |
-| `step_least` | number |  | The shortest step between two places with no numbers (the scope's radius 1). |
-| `step_most` | number |  | The longest step between two places with no numbers (the scope's radius 1). |
-| `step_bare` | number |  | The step to a place with no numbers reached with no words on the way. |
-| `step_off` | number |  | How far a place's words after a comma put it off the place its head names. |
-| `turn_most` | number |  | How sharply a track laid out from words turns at each place, at most (radians). |
-| `track_edge` | number |  | How far out a track laid out from words may reach (the scope's radius 1): made smaller to fit. |
-| `clutter_most` | whole |  | The most clutter blips the scope paints, with the gain at its most. |
-| `clutter_curve` | number |  | How sharply the clutter grows as the knob is turned up past its rest. |
-| `clutter_room` | vec2 |  | The room the clutter stands in round the contact, its width and depth (the scope's radius 1). |
-| `clutter_near` | number |  | How near the contact the nearest blip of clutter may stand. |
-| `clutter_moving` | whole |  | One blip in this many drifts as the rounds go by. |
-| `clutter_drift` | number |  | How far a drifting blip wanders. |
-| `clutter_fade` | seconds |  | Seconds a blip the knob no longer reaches takes to fade. |
-| `clutter_jitter` | number |  | How far off where it stands each round paints a blip, give or take. |
-| `own_gain` | whole |  | From this gain the scope paints what stands at its own middle too, faint and unnamed. |
-| `own_at` | vec2 |  | Where that blip is, just off the middle. |
-| `gain_rest` | whole |  | Where the gain knob stands at the start: at or under it, no clutter. |
-| `gain_most` | whole |  | The knob's highest step: every blip of clutter painted. |
-| `gain_least` | whole |  | The knob's lowest step. |
-| `gain_reach` | seconds |  | Seconds the hand takes to reach the knob... |
-| `gain_step` | seconds |  | ...to turn it each step... |
-| `gain_beat` | seconds |  | ...and the voice waits after, as the sweep comes round. |
-| `found_rest` | seconds |  | Seconds the voice rests as the contact is found at a place. |
-| `found_ring` | seconds |  | Seconds its ring goes out for. |
-| `leaves_rest` | seconds |  | Seconds the voice rests as the contact sets off. |
-| `leaves_ring` | seconds |  | Seconds the alarm that says so lasts. |
-| `leaves_after` | seconds |  | Seconds into it the contact is on its way. |
-| `glass` | record | yes | How its picture is laid out and lettered. |
-| `glass.face` | ref of faces | yes | The face that draws it, its middle the scope's: it takes these letters' sizes, `ink` and `glass`, and what is up. |
-| `glass.radius` | number | yes | The scope's radius on it (px). |
-| `glass.degrees` | number |  | How many degrees of the coordinates beside the contact the radius spans, from 0, 0 at the middle: never a real place. |
-| `glass.turns_at` | number |  | How far right of the middle the contact is when its coordinates go to its left (the scope's radius 1). |
-| `glass.foot` | fraction |  | How far under the middle the foot of its place's name is held (the scope's radius 1). |
-| `glass.words` | record |  |  |
-| `glass.words.font` | key |  | Its type ([Fonts]). |
-| `glass.words.size` | count | yes | The letters beside a mark (px)... |
-| `glass.words.line` | number | yes | ...a line of them... |
-| `glass.words.gap` | number | yes | ...and how far from the mark they stand. |
-| `glass.words.held_size` | count | yes | The letters of the name in its box (px)... |
-| `glass.words.held_line` | number | yes | ...a line of them... |
-| `glass.words.held_wide` | number | yes | ...its widest line... |
-| `glass.words.held_pad` | number |  | ...and the box's margin. |
-| `heard` | record |  | What it is heard doing; silent in what it does not name. |
-| `heard.found` | list of record |  | The contact found at a place. |
-| `heard.found[].what` | key | yes | The sound, as a format's plan names one. |
-| `heard.found[].after` | seconds |  | Seconds after it happens it is heard. |
-| `heard.passed` | list of record |  | The sweep passing it on its way there. |
-| `heard.passed[].what` | key | yes | The sound, as a format's plan names one. |
-| `heard.passed[].after` | seconds |  | Seconds after it happens it is heard. |
-| `heard.leaves` | list of record |  | The contact setting off. |
-| `heard.leaves[].what` | key | yes | The sound, as a format's plan names one. |
-| `heard.leaves[].after` | seconds |  | Seconds after it happens it is heard. |
-| `heard.turned` | list of record |  | Each step the gain is turned. |
-| `heard.turned[].what` | key | yes | The sound, as a format's plan names one. |
-| `heard.turned[].after` | seconds |  | Seconds after it happens it is heard. |
 
 ## lands
 

@@ -42,7 +42,7 @@ static func is_thought(text: String) -> bool:
 
 ## A paragraph's spoken words, normalized - what the voice says of it ([method ScriptWalk.words_of]), its voiced words.
 static func said(text: String) -> PackedStringArray:
-	return ScriptWalk.words_of(voiced(text))
+	return WordMatch.words(voiced(text))
 
 
 ## [param text] as the voice is given it: words written and never said ([constant UNSAID]) out, and the splits of words
@@ -234,10 +234,5 @@ static func with_rests(text: String, rests: Dictionary) -> String:
 		var cut := out.find(HOLD_AT)
 		if cut < 0:
 			break
-		out = out.substr(0, cut) + rest_mark(float(rests[k])) + out.substr(cut + HOLD_AT.length())
+		out = out.substr(0, cut) + Manuscript.action_hold(float(rests[k])) + out.substr(cut + HOLD_AT.length())
 	return out
-
-
-## A rest of [param seconds] as the voice is told it.
-static func rest_mark(seconds: float) -> String:
-	return "<!-- action-hold: %s -->" % String.num(seconds, 2)

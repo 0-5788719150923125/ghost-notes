@@ -215,11 +215,9 @@ func _run() -> void:
 		format.advance(Spectrum.current, DT, 1.0)
 		var tmed := cp
 		var dur := float(DeckShuffle.RUNS["wash"]["dur"][1])
-		tmed._shuffles.moves = [{"kind": "wash", "t0": 0.15, "dur": dur, "pause": 1000.0, "seed": _wash,
-			"plan": tmed._shuffles._wash_plan(_wash, dur)}]
+		tmed._shuffles.moves = [{"kind": "wash", "t0": 0.15, "dur": dur, "pause": 1000.0, "seed": _wash}]
 		var at := tmed.dealing().mixes + 0.15
-		print("table_look_probe: the wash runs %.1f-%.1f s, mixing %s s into it" % [at, at + dur,
-			str((tmed._shuffles.moves[0]["plan"] as Dictionary)["mix"])])
+		print("table_look_probe: the wash runs %.1f-%.1f s" % [at, at + dur])
 		if _clip.y > _clip.x:
 			_clip += Vector2(at, at)
 	if _clip.y > _clip.x:
@@ -298,7 +296,7 @@ func _run() -> void:
 		if want == _times[0] and _events:
 			print("table_look_probe: schedule ", tp._sched)
 			for th in cp.dealing().things:
-				print("table_look_probe: events ", th.events.map(func(e: Dealt.Event) -> String: return "%s %.2f" % [e.way, e.t0]))
+				print("table_look_probe: events ", th.events.map(func(e: Dealt.Event) -> String: return "%s %.2f" % [e.way, e.begun]))
 			if "_slots" in cp:
 				print("table_look_probe: slots ", cp.get("_slots"))
 			for r: Variant in tp._work.runs:

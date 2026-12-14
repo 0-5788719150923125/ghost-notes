@@ -7,7 +7,31 @@ class_name CarryWays
 ## so any set can answer ([method route], [method drawn], [method arc_lift]); and how fast a way goes at its quickest ([method
 ## rate]). Pure.
 ##
-## Test: tests/world/carry_ways_unit.gd, tests/legacy/bespoke/dispatch_check.gd (the tablet's and the mug's ways).
+## A WAY WRITTEN DOWN is a row of `data/ways/` ([constant SCHEMA], [method way]): keys in order, each where the thing is by then,
+## measured from a place - where it sets out from, where it goes, or one its mover names for this move. [method keyed] is where it is so
+## far along one, its places asked as it goes, so one that moves takes the thing with it.
+##
+## Test: tests/world/carry_ways_unit.gd, tests/world/dealt_unit.gd (the cards' ways), tests/world/stick_poses_unit.gd (a pen's), tests/legacy/bespoke/dispatch_check.gd (the tablet's and the mug's ways).
+
+const KEY := {"type": "record", "fields": {
+	"at": {"type": "seconds", "required": true, "blurb": "When it is there (seconds into the move, at the way's own length)."},
+	"on": {"type": "key", "default": "to",
+		"blurb": "The place it is measured from: `from`, `to`, or one its mover names (`over`: above a rim; `clear`: out from under what lies on it)."},
+	"by": {"type": "vec3", "default": [0.0, 0.0, 0.0], "blurb": "How far from that place (m, the set's own across, up and toward the viewer)."},
+	"turn": {"type": "vec3", "default": [0.0, 0.0, 0.0],
+		"blurb": "Turned about the place's own x, y, z (degrees): as written between two keys on one place, the short way round between two places."},
+	"ease": {"type": "key", "default": "smooth", "blurb": "How it gets there ([Ease])."},
+	"goes": {"type": "pair", "min": 0.0, "max": 1.0, "default": [0.0, 1.0], "blurb": "It is on its way only between these shares of the stretch into this key..."},
+	"turns": {"type": "pair", "min": 0.0, "max": 1.0, "default": [0.0, 1.0], "blurb": "...and turning only between these."},
+	"arc": {"type": "meters", "default": 0.0, "blurb": "How high it rises on the way into this key..."},
+	"high": {"type": "pair", "min": 0.0, "max": 1.0, "blurb": "...and between which shares of it it is that high; only halfway where this is not said."},
+	"lifts": {"type": "toggle", "default": false, "blurb": "Its mover lifts it over what is under the way into this key."},
+	"slips": {"type": "toggle", "default": false, "blurb": "Left out where it is already there."}}}
+const SCHEMA := {"type": "record", "fields": {
+	"label": {"type": "text", "required": true, "blurb": "What the way is."},
+	"blurb": {"type": "text", "required": true, "blurb": "How a thing goes along it, in a sentence."},
+	"grip": {"type": "vec3", "default": [0.0, 0.0, 0.0], "blurb": "The point of the thing that goes the way, the rest turning about it (m, its own space)."},
+	"keys": {"type": "list", "required": true, "of": KEY, "blurb": "Where it is by when, in order; it sets out from `from`. The last is the way's own length."}}}
 
 ## A thing carried ([method carry]): the share of its way it spends going straight up out of where it stood (and straight down
 ## into where it goes).
@@ -180,3 +204,129 @@ static func held_before(cam_xf: Transform3D, local: Transform3D, clears: Callabl
 		else:
 			hi = mid
 	return cam_xf * Transform3D(local.basis, local.origin * lo)
+
+
+# --- ways written down --------------------------------------------------------------------------------------------------------
+
+## A row of `data/ways/` read once, its keys as arrays.
+class Way extends RefCounted:
+	var secs := 0.0
+	var grip := Vector3.ZERO
+	var at := PackedFloat32Array()
+	var on := PackedStringArray()
+	var by := PackedVector3Array()
+	var turn := PackedVector3Array()       # (radians)
+	var ease := PackedInt32Array()
+	var goes := PackedVector2Array()
+	var turns := PackedVector2Array()
+	var arc := PackedFloat32Array()
+	var high := PackedVector2Array()       # (x under nought: highest halfway)
+	var lifts := PackedByteArray()
+	var slips := PackedByteArray()
+
+	func _init(of_row: Dictionary) -> void:
+		var row: Dictionary = Schema.whole(of_row, SCHEMA)
+		grip = _vec(row["grip"])
+		for key: Dictionary in row["keys"]:
+			at.append(float(key["at"]))
+			on.append(String(key["on"]))
+			by.append(_vec(key["by"]))
+			turn.append(_vec(key["turn"]) * (PI / 180.0))
+			ease.append(Ease.code(StringName(String(key["ease"]))))
+			goes.append(Vector2(float(key["goes"][0]), float(key["goes"][1])))
+			turns.append(Vector2(float(key["turns"][0]), float(key["turns"][1])))
+			arc.append(float(key["arc"]))
+			high.append(Vector2(float(key["high"][0]), float(key["high"][1])) if key.has("high") else Vector2(-1.0, -1.0))
+			lifts.append(1 if bool(key["lifts"]) else 0)
+			slips.append(1 if bool(key["slips"]) else 0)
+		secs = at[at.size() - 1]
+
+	static func _vec(v: Array) -> Vector3:
+		return Vector3(float(v[0]), float(v[1]), float(v[2]))
+
+	## When it is at its key on place [param place] (its own seconds; the last such key), 0 for none.
+	func when(place: String) -> float:
+		var k := on.rfind(place)
+		return at[k] if k >= 0 else 0.0
+
+
+static var _written := {}
+static var _lock := Mutex.new()
+
+
+## The way keyed [param key] of `data/ways/`.
+static func way(key: String) -> Way:
+	_lock.lock()
+	if not _written.has(key):
+		_written[key] = Way.new(Data.read("ways", key))
+	var out: Way = _written[key]
+	_lock.unlock()
+	return out
+
+
+## Where a thing is [param secs] into way [param w] (its own seconds). [param places] answers each place its keys are measured from
+## (`func(on: String) -> Transform3D`); [param lifts] how much higher one goes on a stretch that lifts (`func(a, b, f, xf) -> float`:
+## the stretch's ends, how far along it is and where it would be).
+static func keyed(w: Way, secs: float, places: Callable, lifts := Callable()) -> Transform3D:
+	var k := 0
+	var last := w.at.size() - 1
+	while k <= last and secs >= w.at[k]:
+		k += 1
+	if k > last:
+		return _at_key(w, last, places)
+	if w.slips[k] == 1 and k < last and _idle(w, k, places):
+		k += 1
+	var j := k - 1
+	if j >= 0 and w.slips[j] == 1 and _idle(w, j, places):
+		j -= 1
+	var began := w.at[j] if j >= 0 else 0.0
+	var f := Ease.by(w.ease[k], clampf((secs - began) / maxf(w.at[k] - began, 1e-4), 0.0, 1.0))
+	var go := _within(w.goes[k], f)
+	var round := _within(w.turns[k], f)
+	var xf: Transform3D
+	var a: Transform3D
+	var b: Transform3D
+	if w.on[k] == (w.on[j] if j >= 0 else "from"):
+		var place: Transform3D = places.call(w.on[k])
+		var by := w.by[j] if j >= 0 else Vector3.ZERO
+		var turn := w.turn[j] if j >= 0 else Vector3.ZERO
+		a = _laid_on(place, by, turn)
+		b = _laid_on(place, w.by[k], w.turn[k])
+		xf = _laid_on(place, by.lerp(w.by[k], go), turn.lerp(w.turn[k], round))
+	else:
+		a = _at_key(w, j, places)
+		b = _at_key(w, k, places)
+		if go == f and round == f and w.grip == Vector3.ZERO:
+			xf = a.interpolate_with(b, f)
+		else:
+			var turned := Basis(a.basis.get_rotation_quaternion().slerp(b.basis.get_rotation_quaternion(), round))
+			xf = Transform3D(turned, (a * w.grip).lerp(b * w.grip, go) - turned * w.grip)
+	if w.arc[k] != 0.0:
+		var high := w.high[k]
+		xf.origin.y += w.arc[k] * (sin(PI * f) if high.x < 0.0
+			else smoothstep(0.0, high.x, f) * (1.0 - smoothstep(high.y, 1.0, f)))
+	if w.lifts[k] == 1 and lifts.is_valid():
+		xf.origin.y += float(lifts.call(a, b, f, xf))
+	return xf
+
+
+## Where a thing is [param u] (0 to 1) of way [param w] from [param from] to [param to].
+static func between(w: Way, u: float, from: Transform3D, to: Transform3D) -> Transform3D:
+	return keyed(w, u * w.secs, func(on: String) -> Transform3D: return to if on == "to" else from)
+
+
+static func _laid_on(place: Transform3D, by: Vector3, turn: Vector3) -> Transform3D:
+	return Transform3D(place.basis if turn == Vector3.ZERO else place.basis * Basis.from_euler(turn), place.origin + by)
+
+
+## Key [param k] of [param w] (-1: where it sets out from).
+static func _at_key(w: Way, k: int, places: Callable) -> Transform3D:
+	return _laid_on(places.call(w.on[k]), w.by[k], w.turn[k]) if k >= 0 else (places.call("from") as Transform3D)
+
+
+static func _idle(w: Way, k: int, places: Callable) -> bool:
+	return _at_key(w, k, places).is_equal_approx(_at_key(w, k - 1, places))
+
+
+static func _within(share: Vector2, f: float) -> float:
+	return f if share.x <= 0.0 and share.y >= 1.0 else smoothstep(share.x, share.y, f)

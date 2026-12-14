@@ -1,0 +1,2 @@
+{"label": "Laid down", "blurb": "Over whatever is under its way, then let down the last of it.",
+	"keys": [{"at": 0.15, "on": "from"}, {"at": 1.45, "by": [0.0, 0.002, 0.0], "lifts": true}, {"at": 1.7, "ease": "linear"}]}

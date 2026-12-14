@@ -118,19 +118,16 @@ func rows() -> Array:
 	if _rows == null:
 		return []
 	var out: Array = _part_rows()
-	var kept := library.kept_by_hash()
 	for role: String in things():
 		var row := role_row(role, "top")
 		out.append(row)
 		# kept from its 3D view (the picture opens it): the row says where it is
-		var as_kept := String(kept.get(String(spec_of(role, make_of(role))[0]), ""))
-		if not as_kept.is_empty():
-			row["line"] += " - in your library as %s" % as_kept
+		row["line"] += kept_as(String(spec_of(role, make_of(role))[0]))
 		var part := _told_with(role)
 		if not part.is_empty():
 			var spec := _rows.part(part)
 			row["fields"] = Roll.shown_for(_rows.parts()[part], spec)
-			row["values"] = _set_of(spec)
+			row["values"] = set_of(spec)
 			var verbs: Array = row["verbs"]
 			verbs.insert(1, {"key": "roll", "label": "Roll", "tip": "Every property you have not set drawn again."})
 			if make_of(role).is_empty() and not spec.is_empty():
@@ -141,7 +138,7 @@ func rows() -> Array:
 		elif _rows.works().has(role):
 			row["remove_off"] = "The script works it: it stays while the script does."
 		else:
-			row["remove_tip"] = "Take it off %s. \"+ Add a prop\" sets it out again." % _it()
+			row["remove_tip"] = TAKE_OFF % _it()
 	return out
 
 
@@ -205,12 +202,7 @@ func set_field(key: String, field: String, value: Variant) -> String:
 		part = _told_with(thing_of(key))
 	if part.is_empty() or _rows == null:
 		return "nothing here is tuned"
-	var spec := _rows.part(part)
-	if value == null:
-		spec.erase(field)
-	else:
-		spec[field] = value
-	return _rows.set_part(part, spec)
+	return _rows.set_part(part, told(_rows.part(part), field, value))
 
 
 func choices(key: String) -> PropSection:
@@ -277,7 +269,7 @@ func _part_rows() -> Array:
 			line = Growth.line_of(grows, Growth.told(grows, spec))
 			picture = library.pictures.of_made(roots_hash(_recipe, grow), func() -> Dictionary: return await _roots_grown(grow))
 		out.append({"key": "part:" + name, "name": String(row["name"]), "line": line, "group": "top", "tip": String(row["tip"]),
-			"picture": picture, "verbs": verbs, "fields": Roll.shown_for(_rows.parts()[name], spec), "values": _set_of(spec),
+			"picture": picture, "verbs": verbs, "fields": Roll.shown_for(_rows.parts()[name], spec), "values": set_of(spec),
 			"remove_off": String(row["stays"])})
 	return out
 
@@ -290,13 +282,6 @@ func _part_of(key: String) -> String:
 ## The number what is kept as [param spec] is drawn from: its own where it was rolled, else the top's.
 func _part_seed(spec: Dictionary) -> int:
 	return int(spec["seed"]) if typeof(spec.get("seed")) in [TYPE_INT, TYPE_FLOAT] else _top_seed()
-
-
-## What part [param spec] sets of its fields: the spec without its number.
-static func _set_of(spec: Dictionary) -> Dictionary:
-	var out := spec.duplicate()
-	out.erase("seed")
-	return out
 
 
 ## What recipe [param of]'s desk of [param v] drawn from [param seed] is, as a short hash: its picture's name.

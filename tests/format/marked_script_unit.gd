@@ -47,7 +47,7 @@ func _walk(ms: MarkedScript) -> void:
 	var durs: Array = acts.map(func(a: Dictionary) -> String: return "%.2f" % float(a["dur"]))
 	_ok(durs == ["0.30", "2.50", "2.55", "1.50"], "every rest is its move's (%s)" % str(durs))
 	for a: Dictionary in acts:
-		_ok(String(p["speakable"]).contains("<!-- action-hold: %s -->" % String.num(float(a["dur"]), 2)), "the voice rests for %s" % a["kind"])
+		_ok(String(p["speakable"]).contains(Manuscript.action_hold(float(a["dur"]))), "the voice rests for %s" % a["kind"])
 	_ok(not String(p["speakable"]).contains("slide:") and not String(p["speakable"]).contains("act:"), "and hears no mark")
 	var cue: Dictionary = (p["cues"] as Array)[0]
 	_ok(String(cue["name"]) == "point" and String((p["spoken"] as PackedStringArray)[int(cue["si"])]) == "harbor", "the act starts at its word")

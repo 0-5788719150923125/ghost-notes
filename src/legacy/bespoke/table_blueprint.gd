@@ -403,12 +403,7 @@ static func height_line(cam: Transform3D, fov: float, h: float, area: Rect2) -> 
 
 ## A card of [param size] lying at [param pos] (x, z), turned by [param yaw] as the table turns one.
 static func card_outline(pos: Vector2, yaw: float, size: Vector2) -> PackedVector2Array:
-	var out := PackedVector2Array()
-	for c: Variant in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
-		var l := Vector3((c as Vector2).x * size.x * 0.5, 0.0, (c as Vector2).y * size.y * 0.5)
-		var w := Basis(Vector3.UP, yaw) * l
-		out.append(pos + Vector2(w.x, w.z))
-	return out
+	return Layout.footprint(pos, size * 0.5, yaw)
 
 
 # --- the pen ----------------------------------------------------------------------------------------------

@@ -19,7 +19,6 @@ class_name DioramaTools
 ## be changed. What the model maker reads of its tools and their answers is rules/table/diorama.md's.
 
 const RULES := "table/diorama"
-const SUBMITTED := SUBMISSION
 ## How many looks it has before it must hand in.
 const LOOKS_MOST := 24
 ## How tall a figure of a person is, on its base (centimeters), and the most any figure may be.
@@ -54,7 +53,6 @@ const TOOLS := {
 
 ## "land" or "figures".
 var mode := "land"
-var dir := ""
 var seed_value := 0
 ## The land as it stands: [ModeledLand]'s spec, raw (sanitized as it is handed in).
 var land := {}
@@ -63,22 +61,14 @@ var figures := {}
 var materials := {}
 ## What must be modeled (figures mode): `[{name, looks, owner}]`.
 var wanted: Array = []
-var submitted := false
 var _plain_told := false
 
 
 func _init(job_dir: String, seed_of: int, which: String) -> void:
-	dir = job_dir
+	closes_on_hand_in = true
 	seed_value = seed_of
 	mode = which
-	DirAccess.make_dir_recursive_absolute(dir)
-	AgentToolset.clear_run(dir)
-
-
-func _refuse(_name: String) -> Dictionary:
-	if _released or submitted:
-		return {"text": reply("closed"), "error": true}
-	return {}
+	begin_run(job_dir)
 
 
 func _of_land() -> bool:
@@ -218,9 +208,10 @@ func _look(nm: String) -> Dictionary:
 		return {"text": reply("not_here", {"name": nm}), "error": true}
 	if not PropStudio.can_see():
 		return {"text": reply("no_renderer")}
-	if _looks >= LOOKS_MOST:
-		return {"text": reply("no_looks"), "error": true}
-	_looks += 1
+	var spent := looks_spent(LOOKS_MOST)
+	if not spent.is_empty():
+		return spent
+	var said := look_taken(LOOKS_MOST, "looked", {"name": nm})
 	var safe := Props.sanitize({"things": [th], "materials": materials}, [])
 	var t: Dictionary = (safe["things"] as Array)[0]
 	var paths: Array = await PropStudio.views(t, safe["materials"], ThingLibrary.hash_of(t, safe["materials"]),
@@ -230,7 +221,7 @@ func _look(nm: String) -> Dictionary:
 		var img := Image.load_from_file(String(p))
 		if img != null:
 			images.append(img)
-	return {"text": reply("looked", {"name": nm, "left": LOOKS_MOST - _looks}), "images": images}
+	return {"text": said, "images": images}
 
 
 func _plan() -> Dictionary:
@@ -282,8 +273,4 @@ func _submit() -> Dictionary:
 		if built < 2:
 			return {"text": reply("few_places", {"built": built}), "error": true}
 		out = spec
-	var path := dir.path_join(SUBMITTED)
-	if not Files.write_text(path, JSON.stringify(out)).is_empty():
-		return {"text": reply("unwritten"), "error": true}
-	submitted = true
-	return {"text": reply("handed_in")}
+	return hand_in(out)

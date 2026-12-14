@@ -13,7 +13,7 @@ Values a constant cannot hold are filled from `_words`: `{key}` in a row's strin
 
 A call waits for the one in hand where `_one_at_a_time` says so, may be turned away whole by `_refuse`, and is answered by `_call` (the row's method, unless a toolset runs it elsewhere). A toolset whose every operation answers at once serves `call_tool` with `answer`, so a caller need not await it.
 
-WHAT EVERY ROLE'S RUN DOES ALIKE IS HERE, its rules file's words where it writes them: what the agent is told of its tools (its `instructions`), the tools closed (`release`, a call after answered with its `closed` reply), a tool it does not offer (its `no_tool` reply, else the shared words) and the pictures it has looked at (`looks_used`, against a designer's `LOOKS`). A toolset keeps only what its role does.
+WHAT EVERY ROLE'S RUN DOES ALIKE IS HERE, its rules file's words where it writes them: what the agent is told of its tools (its `instructions`), the tools closed (`release`, a call after answered with its `closed` reply), a tool it does not offer (its `no_tool` reply, else the shared words), the job's folder begun clean (`begin_run`), the pictures it has looked at against the most it may (`looks_spent`, `look_taken`) and its work handed in (`hand_in`, after which a toolset that says `closes_on_hand_in` is closed). A toolset keeps only what its role does.
 
 Source: [src/agent/agent_toolset.gd](../src/agent/agent_toolset.gd)
 

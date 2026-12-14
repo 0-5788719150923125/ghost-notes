@@ -18,7 +18,8 @@ const SMALL := {"label": "Small", "blurb": "A catalog's glass.", "columns": 30, 
 
 
 func _init() -> void:
-	var row: Dictionary = Data.read("programs", "panels").duplicate(true)
+	var row: Dictionary = Data.read("plays", "panels").duplicate(true)
+	row.erase("play")
 	row.merge({"label": "Catalog", "block": "catalog", "width": 24, "prompt": "FIND: ", "invalid": "NOT HELD", "read_least": 2.0},
 		true)
 	_ok(Schema.problems(row, MenuProgram.SCHEMA, "row").is_empty(), "the catalog's row reads")
@@ -63,8 +64,8 @@ func _init() -> void:
 	quiet["glass"] = (quiet["glass"] as Dictionary).merged({"type": 40, "left": 12}, true)
 	_ok(Schema.problems(quiet, MenuProgram.SCHEMA, "row").is_empty(), "a quiet catalog's row reads")
 	var hushed := MenuProgram.new(quiet, SMALL)
-	_ok(hushed.sound("key", 2.0, Vector3.ONE) == {"t": 2.0, "at": Vector3.ONE, "what": "tap"}
-		and hushed.sound("enter", 2.0, Vector3.ONE).is_empty() and not program.sound("enter", 2.0, Vector3.ONE).is_empty(),
+	_ok(hushed.sound("key", 2.0) == {"t": 2.0, "what": "tap"}
+		and hushed.sound("enter", 2.0).is_empty() and not program.sound("enter", 2.0).is_empty(),
 		"it is heard as its row says, and silent where it says nothing (control: the panels' enter)")
 	_ok(is_equal_approx(hushed.decided(""), 1.0) and is_equal_approx(hushed.decided("9"), 5.0)
 		and is_equal_approx(hushed.decided("2"), 2.0), "a strike is thought over as long as it says, at most its row's")

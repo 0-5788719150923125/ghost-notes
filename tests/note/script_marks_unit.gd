@@ -852,7 +852,7 @@ func _dispatch_mark(k: String, ex: String) -> void:
 		"ping":
 			var a: Dictionary = ScriptWalk.read(head + ex + tail, {}, {}, "dispatch")["actions"][0]
 			_ok(String(a["kind"]) == "ping" and String(a["place"]) == "the stairwell"
-				and is_equal_approx(float(a["rest"]), float(Swept.new(Data.read("sweeps", "radar")).row["found_rest"]))
+				and is_equal_approx(float(a["rest"]), float(Swept.new(Data.read("plays", "radar")).row["found_rest"]))
 				and is_equal_approx(float(a["bearing"]), 210.0) and is_equal_approx(float(a["range"]), 0.7),
 				"a ping does not carry its place, bearing and range, or holds the voice past its beat")
 		"moving":
@@ -861,7 +861,7 @@ func _dispatch_mark(k: String, ex: String) -> void:
 			var kinds: Array = (d["actions"] as Array).map(func(x: Dictionary) -> String: return String(x["kind"]))
 			_ok(kinds == ["moving", "ping"]
 				and is_equal_approx(float(d["actions"][0]["rest"]),
-				float(Swept.new(Data.read("sweeps", "radar")).row["leaves_rest"]))
+				float(Swept.new(Data.read("plays", "radar")).row["leaves_rest"]))
 				and (d["spoken"] as PackedStringArray).has("walking"),
 					"a moving mark does not set him off under the words before the ping (%s)" % str(kinds))
 		"plane":
@@ -965,15 +965,15 @@ func _dispatch_mark(k: String, ex: String) -> void:
 		"gain":
 			var d := ScriptWalk.read(head + ex + tail, {}, {}, "dispatch")
 			var a: Dictionary = d["actions"][0]
-			_ok(String(a["kind"]) == "gain" and int(a["from"]) == float(Swept.new(Data.read("sweeps", "radar")).row["gain_rest"])
+			_ok(String(a["kind"]) == "gain" and int(a["from"]) == float(Swept.new(Data.read("plays", "radar")).row["gain_rest"])
 				and int(a["to"]) == 9
-				and float(a["rest"]) > float(Swept.new(Data.read("sweeps", "radar")).row["gain_beat"])
+				and float(a["rest"]) > float(Swept.new(Data.read("plays", "radar")).row["gain_beat"])
 				and not (d["spoken"] as PackedStringArray).has("gain"),
 					"a gain does not turn the knob from three to its number (%s)" % str(a))
 		"bell":
 			var d := ScriptWalk.read(head + ex + "\n\n```terminal\nalert: INVALID OPTION\n```" + tail, {}, {}, "dispatch")
 			var kinds: Array = (d["actions"] as Array).map(func(x: Dictionary) -> String: return String(x["kind"]))
-			_ok(kinds == ["bell", "session"] and is_equal_approx(float(d["actions"][0]["rest"]), ProgramPart.program().bell)
+			_ok(kinds == ["bell", "session"] and is_equal_approx(float(d["actions"][0]["rest"]), MenuProgram.of("panels").bell)
 				and not String(d["speakable"]).contains("bell"), "a bell is not rung before the block after it, or is said (%s)"
 					% str(kinds))
 		"lamp":

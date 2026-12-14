@@ -50,9 +50,6 @@ var deck_n := 0                    # how many cards the deck holds: a mesh each 
 var slot_jit: Array = []           # per deck slot: Vector3(x, z, yaw)
 var lay_jit: Array = []            # per shown card: a small, repeatable placement difference
 var ambient := {}                  # the room's own ambient, for a table with no light of its own
-var wash_held := false             # the shuffle holds its wash back for a jumper ([method hold_wash])
-var wash_from := 0.0               # ...when (into the shuffle) it begins - before the first run ends, at once
-var wash_until := 0.0              # ...and when it would end, past the jumper reckoned
 
 
 ## The plan of an episode: [param document] as the panel hands it to the format (`table`, `source`,
@@ -138,7 +135,6 @@ static func make(document: Dictionary, table_json: Variant, intro_hold: float) -
 	# a jumper flies out of the deck in the middle and lands on the far side from where the deck
 	# is about to go
 	p.jump_land = p.mid + Vector3(-signf(p.deck_base.x) * 0.16, 0.0, 0.035)
-	p.hold_wash()
 	return p
 
 
@@ -352,25 +348,15 @@ func first_shown() -> Dictionary:
 	return {}
 
 
-## A jumper's wash, held back for it: an episode whose first card is a jumper washes the deck into it
-## now and then ([constant CardsPart.JUMPER_WASH], its own die) - its one wash begins
-## [constant CardsPart.JUMPER_WASH_LEAD] before the jumper is reckoned to come (the script's words at
-## the follower's steady pace, [method estimated_times]) and runs [constant CardsPart.JUMPER_WASH_SLACK]
-## past it, so the jumper comes while it mixes whatever the voice's real pace.
-func hold_wash() -> void:
-	wash_held = false
-	var first := first_shown()
-	if first.is_empty() or String(first["kind"]) != "jumper":
-		return
-	var rng := RandomNumberGenerator.new()
-	rng.seed = hash([seed_value, "jumper-wash"])
-	var spoken: PackedStringArray = parse.get("spoken", PackedStringArray())
-	var k := mini(int(first["after"]), spoken.size())
-	if rng.randf() >= CardsPart.JUMPER_WASH or k <= 0:
-		return
-	# the shuffle starts its lead before the first word; the jumper a beat after the intro's last
-	var est := estimated_times(spoken.size())
-	var at := est[k - 1] + 0.4 + TablePart.LEAD - (est[0] - Moves.of("table").move("shuffle").rest - TablePart.TAIL)
-	wash_held = true
-	wash_from = at - CardsPart.JUMPER_WASH_LEAD
-	wash_until = at + CardsPart.JUMPER_WASH_SLACK
+## How long the deck is shuffled (seconds), from its shuffle to the first card taken, as each spoken word's time in [param times]
+## has it: INF where the script shuffles none or takes none.
+func mixing_room(times: PackedFloat32Array) -> float:
+	var from := INF
+	for a: Variant in parse.get("actions", []):
+		var act: Dictionary = a
+		var after := mini(int(act["after"]), times.size())
+		if String(act["kind"]) == "shuffle":
+			from = times[after] - float(act["dur"]) - TablePart.TAIL if after < times.size() else INF
+		elif Moves.of("table").move(String(act["kind"])).takes:
+			return times[after - 1] + 0.4 + TablePart.LEAD - from if after > 0 and from < INF else INF
+	return INF

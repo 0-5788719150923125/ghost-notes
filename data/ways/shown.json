@@ -1,0 +1,2 @@
+{"label": "Picked up", "blurb": "Slid out from under what lies on it, where anything does, then up in an arc.",
+	"keys": [{"at": 0.45, "on": "clear", "slips": true}, {"at": 1.1, "arc": 0.025}]}

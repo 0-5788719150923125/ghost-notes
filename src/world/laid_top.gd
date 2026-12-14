@@ -56,7 +56,7 @@ const THING := {"type": "record", "fields": {
 	"prints": {"type": "map", "of": MakeDress.PRINT, "default": {}},
 	"unshadowed": {"type": "list", "of": {"type": "key"}, "default": [], "blurb": "Its make's faces that cast no shadow."},
 	"paper": {"type": "key", "blurb": "The recipe's row of the paper it feeds ([FedPaper])."},
-	"pages": {"type": "ref", "to": "printers", "blurb": "How much paper its picture shows ([LinePrinter])."},
+	"pages": {"type": "ref", "to": "plays", "blurb": "How much paper its picture shows ([LinePrinter])."},
 	"fixed": {"type": "toggle", "default": false, "blurb": "Only ever the set's own: never offered to be another make."},
 	"spare": {"type": "toggle", "default": false, "blurb": "The set can do without it: a person may take it off."},
 	"asked": {"type": "toggle", "default": false, "blurb": "Only where what is shown uses it."},
@@ -216,7 +216,7 @@ static func _vec3(a: Array) -> Vector3:
 ## seed, tex, wants, makes}` - the copies' labels, the number, the pictures its faces are printed with by name, the things only
 ## some sets have, what was chosen. Hands back `{root, things, floor, over_time}` and, for the parts that work it: `desk` this and
 ## `desk_root` the space its ways are in; `spots`, `phone_spot` ([AttentionPart]); `stands_at`; `phones` its copies, `phone_box`,
-## `held_xf`, `held_clear` ([HandsetPart]); `feed_paper`, `sheet`, `wear_print` ([PrinterPart]); `lit_cards`, `card_glow`
+## `held_xf`, `held_clear` ([HandsetPart]); `feed_paper`, `sheet`, `wear_print` ([FacePlaysPart]); `lit_cards`, `card_glow`
 ## ([StatesPart]); `tablet_home`, `tablet_held`, `tablet_drawn`, `tablet_route`, `tablet_secs` ([BrowsedPart]); `lift_home`,
 ## `lift_tall`, `lift_radius`, `way_clear` ([LiftPart]); `work_nodes`; `roots` what grew.
 static func generate(inputs: Dictionary, told: Dictionary) -> Dictionary:
@@ -400,7 +400,7 @@ func _stand(row: Dictionary) -> void:
 	on.stand(key, stands)
 	_seen(row, rig, stands)
 	if row.has("paper"):
-		var pages := LinePrinter.new(Data.read("printers", String(row["pages"]))).sheets()
+		var pages := LinePrinter.new(Data.read("plays", String(row["pages"]))).sheets()
 		paper = FedPaper.new(recipe[String(row["paper"])], on, key, rig, root, hash([seed, "heap"]), pages)
 		clear.append_array(paper.fills)
 

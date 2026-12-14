@@ -21,6 +21,9 @@ var own_button := PackedStringArray()
 ## What follows from a refine that lacks what the scene works, said after what it lacks.
 var lacking := "it stays as it is"
 
+## What the × of a thing that may be taken off says, of what it stands on.
+const TAKE_OFF := "Take it off %s. \"+ Add a prop\" sets it out again."
+
 var _lit: Array = []             # [method lit] as worked out for [member _lit_for]: each thing, its make and number
 var _lit_for: Array = [null]
 
@@ -80,6 +83,29 @@ func role_row(thing: String, group: String) -> Dictionary:
 func said_of(label: String, h: String) -> String:
 	var size := library.pictures.size_of(h)
 	return label if size.is_empty() else "%s - %s" % [label, size]
+
+
+## Where the make pictured as [param h] is kept, to end its row's line with; "" where it is not.
+func kept_as(h: String) -> String:
+	var name := String(library.kept_by_hash().get(h, ""))
+	return "" if name.is_empty() else " - in your library as %s" % name
+
+
+## What [param spec] (a thing told by its fields, `{seed, <its fields set>}`) sets of them: without its number.
+static func set_of(spec: Dictionary) -> Dictionary:
+	var out := spec.duplicate()
+	out.erase("seed")
+	return out
+
+
+## [param spec] with [param field] set to [param value]; null lets it go.
+static func told(spec: Dictionary, field: String, value: Variant) -> Dictionary:
+	var out := spec.duplicate(true)
+	if value == null:
+		out.erase(field)
+	else:
+		out[field] = value
+	return out
 
 
 func act(key: String, verb: String) -> String:

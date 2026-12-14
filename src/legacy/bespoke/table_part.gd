@@ -504,7 +504,7 @@ func _make_episode(d: Dictionary, pay: Dictionary, src: String, hold: float) -> 
 	_plan = TablePlan.make(d, _builder._table_json(pay), hold)
 	var spoken: PackedStringArray = _plan.parse.get("spoken", PackedStringArray()) if not _plan.parse.is_empty() \
 		else PackedStringArray()
-	_est = _word_times(spoken)
+	_est = word_times(spoken)
 	# ...a mid-way start's past just before 0 ([member ReadingFollower.near_past]): what its acts did is baked before the first
 	# frame
 	_follow_from(spoken, _plan.start_si)
@@ -679,7 +679,7 @@ var _held_plan := Format.ActPlan.new()
 
 ## Each spoken word's time as the table plans on it: a kept take's, where the episode has one made from its script (`take`, the
 ## document's - [method TablePlan.take_times]), else the estimate ([method TablePlan.estimated_times]).
-func _word_times(spoken: PackedStringArray) -> PackedFloat32Array:
+func word_times(spoken: PackedStringArray) -> PackedFloat32Array:
 	var est := _plan.estimated_times(spoken.size())
 	var take := String(_plan.pay.get("take", ""))
 	if take.is_empty() or not FileAccess.file_exists(take.get_basename() + ".json"):
@@ -697,7 +697,7 @@ func _word_times(spoken: PackedStringArray) -> PackedFloat32Array:
 func _restart() -> void:
 	var spoken: PackedStringArray = _plan.parse.get("spoken", PackedStringArray())
 	_plan.hold = feed.intro_hold
-	_est = _word_times(spoken)
+	_est = word_times(spoken)
 	_follow_from(spoken, -1)
 	_work.last_now = -INF
 	_work.begun = {}
@@ -777,7 +777,7 @@ func _poll_pictures(force := false) -> void:
 		_relight()
 		_builder._reflect()
 	# The table, set while a reading can already be playing (live, the set dresser works beside the painter): built again when it
-	# lands, and the shuffle's chain with it - a wash goes round whatever stands A change of its air alone (the Environment card:
+	# lands, and the shuffle's chain with it - a wash keeps clear of whatever stands. A change of its air alone (the Environment card:
 	# what drifts and what is heard) is drawn at once, the things left standing; the reading hears its sound again itself
 	var tpath := dir.path_join("table.json")
 	if (FileAccess.get_modified_time(tpath) if FileAccess.file_exists(tpath) else -1) != _table_mt:
