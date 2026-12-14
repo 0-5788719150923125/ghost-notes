@@ -169,8 +169,8 @@ func _init(w: Work, assembly_spec: Dictionary, middle: Vector2) -> void:
 	at_base = middle
 
 
-## Where the plate [param assembly_spec] is built on has its middle, for an eye at [param cam] (x by z, meters): as written, else where
-## work is best seen ([method TopView.worked_at]).
+## Where the plate [param assembly_spec] is built on has its middle, for an eye at [param cam] (x by z, meters): as written, else
+## where work is best seen ([method TopView.worked_at]).
 static func middle_of(assembly_spec: Dictionary, cam: Transform3D) -> Vector2:
 	var b: Dictionary = assembly_spec.get("base", {})
 	if b.has("at"):
@@ -178,8 +178,8 @@ static func middle_of(assembly_spec: Dictionary, cam: Transform3D) -> Vector2:
 	return TopView.worked_at(cam)
 
 
-## How far the top of the model rises past what an eye at [param cam] sees whole, where its plate stands (meters; 0 or less: all of it is
-## seen), part by part: a tower at the far end of a plate is cut where the same tower at its near end is not.
+## How far the top of the model rises past what an eye at [param cam] sees whole, where its plate stands (meters; 0 or less: all
+## of it is seen), part by part: a tower at the far end of a plate is cut where the same tower at its near end is not.
 static func cut_by(assembly_spec: Dictionary, cam: Transform3D, fov: float) -> float:
 	var m: Dictionary = assembly_spec.get("model", {}) if assembly_spec.get("model") is Dictionary else {}
 	if m.is_empty():
@@ -1030,8 +1030,8 @@ func sounds_in(t0: float, t1: float) -> Array:
 	return out
 
 
-## How far what is built on set [param raw] rises past the top of the picture where its plate stands ([method cut_by]), in whole centimeters and
-## more where it does (above 0), and how much is to spare where it does not; 0 where nothing is.
+## How far what is built on set [param raw] rises past the top of the picture where its plate stands ([method cut_by]), in whole
+## centimeters and more where it does (above 0), and how much is to spare where it does not; 0 where nothing is.
 static func cut_of(raw: Dictionary, cam: Transform3D, fov: float) -> int:
 	var made: Dictionary = DataPath.record(raw.get("assembly"))
 	if DataPath.record(made.get("model")).is_empty():

@@ -1,6 +1,7 @@
 extends "res://tests/unit_ok_case.gd"
 
-## A sheet of threads that hangs and parts (src/motion/woven.gd): a unit of tests/motion/motion_units_check.gd (`-- --only=woven_unit`)
+## A sheet of threads that hangs and parts (src/motion/woven.gd): a unit of tests/motion/motion_units_check.gd (`--
+## --only=woven_unit`)
 ##
 ## - hung, it comes to rest below its pins, no tie longer than it may be, and its pins where they were put.
 ## - threads strained past what they hold part, and not before they may. Control: the same sheet of threads that hold does not.
@@ -60,7 +61,8 @@ func _hangs() -> void:
 	var lowest := -9.0
 	for p in w.places:
 		lowest = maxf(lowest, p.y)
-	_ok(lowest > 0.25 and lowest < 0.5 and w.places[3].is_equal_approx(hung), "hung, it comes to rest under its pins, which stay (its foot at %.2f)" % lowest)
+	_ok(lowest > 0.25 and lowest < 0.5 and w.places[3].is_equal_approx(hung),
+		"hung, it comes to rest under its pins, which stay (its foot at %.2f)" % lowest)
 	var longest := 0.0
 	for k in w.ties():
 		longest = maxf(longest, w.places[w._from[k]].distance_to(w.places[w._to[k]]) / w._length[k])
@@ -129,7 +131,8 @@ func _parts() -> void:
 	_ok(w.ties() == had - 4, "a thread takes with it the two diagonals and the long tie that would bridge the rip")
 	w.part(w.across(5, 6))
 	_ok(w.ties() == had - 4, "...once")
-	_ok(not w.whole(w.across(5, 6)) and w.whole(w.across(5, 7)) and w.across(5, 15) == -1 and not w.whole(-1), "it is gone, its neighbor whole, and there is none off the sheet")
+	_ok(not w.whole(w.across(5, 6)) and w.whole(w.across(5, 7)) and w.across(5, 15) == -1 and not w.whole(-1),
+		"it is gone, its neighbor whole, and there is none off the sheet")
 	w._find_cells()
 	_ok(w.cells.size() == 15 * 11 - 2, "the cells on both sides of it are open")
 	for thread in w._first_square:
@@ -166,7 +169,8 @@ func _same() -> void:
 		w.tears_after = 0.2
 		_run(w, 2.0, _still())
 		sheets.append(w)
-	_ok(sheets[0].places == sheets[1].places and sheets[0].cells == sheets[1].cells and sheets[0].places != sheets[2].places, "the same dice weave and tear the same sheet, others another")
+	_ok(sheets[0].places == sheets[1].places and sheets[0].cells == sheets[1].cells and sheets[0].places != sheets[2].places,
+		"the same dice weave and tear the same sheet, others another")
 
 
 func _others() -> void:
@@ -182,7 +186,9 @@ func _others() -> void:
 	for i in 240:
 		net._was[40] -= Vector3(0.0, 0.0, 0.004)      # a weight on its middle point
 		net.step(float(i) * DT, DT, air)
-	_ok(net.places[40].z > 0.1 and net.places[40].z > net.places[4].z + 0.1 and net.cells.size() == 64, "a net held by its corners bellies under a weight (%.2f in the middle, %.2f at an edge)" % [net.places[40].z, net.places[4].z])
+	_ok(net.places[40].z > 0.1 and net.places[40].z > net.places[4].z + 0.1 and net.cells.size() == 64,
+		"a net held by its corners bellies under a weight (%.2f in the middle, %.2f at an edge)"
+		% [net.places[40].z, net.places[4].z])
 	# a paper streamer tied by one end, three points wide, in a wind from the left
 	var streamer := Woven.new()
 	streamer.lay(3, 24, Vector2(0.04, 0.9), -0.3)
@@ -197,4 +203,5 @@ func _others() -> void:
 	wind.to_blow = 0.5
 	wind.way = Vector2(2.0, 0.0)
 	_run(streamer, 4.0, wind)
-	_ok(streamer.places[70].x > 0.5, "a paper streamer tied by one end stands out downwind (its free end at %s)" % streamer.places[70])
+	_ok(streamer.places[70].x > 0.5, "a paper streamer tied by one end stands out downwind (its free end at %s)"
+		% streamer.places[70])

@@ -69,8 +69,8 @@ static func of_episode(folder: String) -> Dictionary:
 	return places_in(EpisodeOwn.things_of(EpisodeOwn.read(folder)))
 
 
-## Where episode [param pay] (as a document hands it: `moved`, its `dir`) moves its things: as its document says, else as its folder keeps
-## them ([method of_episode]).
+## Where episode [param pay] (as a document hands it: `moved`, its `dir`) moves its things: as its document says, else as its
+## folder keeps them ([method of_episode]).
 static func of_pay(pay: Dictionary) -> Dictionary:
 	return each_safe(pay["moved"]) if pay.get("moved") is Dictionary else of_episode(String(pay.get("dir", "")))
 

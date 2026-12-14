@@ -3,8 +3,9 @@ class_name ShotReach
 
 ## ShotReach - what a thing out of the shot still gives the picture: a flame's light, a shadow a light throws of it onto the table
 ## in the frame, or steam or smoke it puffs up into view. A thing out of the shot that gives none of these and that the work never
-## takes up is there for nobody: the set dresser is asked about it (`data/toolsets/set.json`), and a set played hides it ([method for_nobody],
-## [method SetPart.hide_unseen]). Pure geometry over the camera, the lights and the thing's bounds; it touches no tree.
+## takes up is there for nobody: the set dresser is asked about it (`data/toolsets/set.json`), and a set played hides it ([method
+## for_nobody], [method SetPart.hide_unseen]). Pure geometry over the camera, the lights and the thing's bounds; it touches no
+## tree.
 
 ## Less of a thing in the shot than this share of it, and it is out of it.
 const OUT := 0.05
@@ -57,10 +58,11 @@ static func gives(t: Dictionary, at: Transform3D, box: AABB, lit: bool, root: No
 	return out
 
 
-## Those of [param things] (as they stood, [member LayoutPlacer.on_table]) that are there for nobody: out of the shot, giving it nothing
-## ([method gives], each as [param written]), taken up by none of [param acts], with nothing resting on it - hidden, that would be left
-## standing on nothing - and not in [param kept] (by name: what a person put where it is).
-static func for_nobody(things: Array, written: Array, acts: Variant, kept: Dictionary, root: Node, cam: Transform3D, fov: float) -> Array[Dictionary]:
+## Those of [param things] (as they stood, [member LayoutPlacer.on_table]) that are there for nobody: out of the shot, giving it
+## nothing ([method gives], each as [param written]), taken up by none of [param acts], with nothing resting on it - hidden, that
+## would be left standing on nothing - and not in [param kept] (by name: what a person put where it is).
+static func for_nobody(things: Array, written: Array, acts: Variant, kept: Dictionary, root: Node, cam: Transform3D,
+	fov: float) -> Array[Dictionary]:
 	var by_name := {}
 	for t: Variant in written:
 		if t is Dictionary:
@@ -75,7 +77,8 @@ static func for_nobody(things: Array, written: Array, acts: Variant, kept: Dicti
 		var name := String(d.get("name", ""))
 		if holds.has(name) or kept.has(name) or named_in(acts, name):
 			continue
-		if gives(by_name.get(name, {}), Transform3D.IDENTITY, d["box"], not (d.get("lights", []) as Array).is_empty(), root, cam, fov).is_empty():
+		if gives(by_name.get(name, {}), Transform3D.IDENTITY, d["box"], not (d.get("lights", []) as Array).is_empty(), root, cam,
+			fov).is_empty():
 			out.append(d)
 	return out
 
@@ -193,13 +196,16 @@ static func _in(n: Node3D, root: Node) -> Transform3D:
 	return out
 
 
-## Whether thing [param d] as it stood ([method LayoutPlacer.told]) is out of the shot for nobody: giving the picture nothing, and not `worked`.
+## Whether thing [param d] as it stood ([method LayoutPlacer.told]) is out of the shot for nobody: giving the picture nothing, and
+## not `worked`.
 static func idles(d: Dictionary) -> bool:
-	return d.has("shown") and float(d["shown"]) < OUT and (d.get("gives", []) as Array).is_empty() and not bool(d.get("worked", false))
+	return d.has("shown") and float(d["shown"]) < OUT and (d.get("gives", []) as Array).is_empty() \
+		and not bool(d.get("worked", false))
 
 
-## Whether a thing of [param parts] (as written) is built to be worked: a part of it held or reached by named `points`, jointed, given a `start` or
-## `runs`, `loose`, or `grains` - what the work moves, fills, opens or takes from ([method Motions.sanitize_work]).
+## Whether a thing of [param parts] (as written) is built to be worked: a part of it held or reached by named `points`, jointed,
+## given a `start` or `runs`, `loose`, or `grains` - what the work moves, fills, opens or takes from ([method
+## Motions.sanitize_work]).
 static func worked(parts: Variant) -> bool:
 	if not (parts is Array):
 		return false

@@ -16,8 +16,10 @@ const DT := 1.0 / 30.0
 const Net := preload("res://src/scene/relay.gd")
 
 const OTHERS := {
-	"a switchboard": {"sheets": 2, "rows": 5, "columns": 12, "strays": 0.0, "apart": 1.2, "links": 1, "cell_sides": 4, "yaws": [0.4], "pitch": 0.3, "distance": [1.5, 0.0]},
-	"lanterns down a street": {"sheets": 9, "rows": 2, "columns": 2, "apart": 0.6, "links": 1, "among": 12, "link_width": 0.5, "faint": 0.05,
+	"a switchboard": {"sheets": 2, "rows": 5, "columns": 12, "strays": 0.0, "apart": 1.2, "links": 1, "cell_sides": 4,
+		"yaws": [0.4], "pitch": 0.3, "distance": [1.5, 0.0]},
+	"lanterns down a street": {"sheets": 9, "rows": 2, "columns": 2, "apart": 0.6, "links": 1, "among": 12, "link_width": 0.5,
+		"faint": 0.05,
 		"cell_size": 0.09, "packets": 1, "yaws": [0.25], "fov": 70.0},
 }
 
@@ -86,7 +88,8 @@ func _light() -> void:
 		"what fires is light and never size (%.2f, %.2f)" % [_bright(still), _bright(fires)])
 	l._net.launch(1, 1.0)
 	l._net.packets[0].at = 0.5
-	_ok((_drawn(l)["pts"] as PackedVector2Array).size() > (fires["pts"] as PackedVector2Array).size(), "control: a packet is one disc more")
+	_ok((_drawn(l)["pts"] as PackedVector2Array).size() > (fires["pts"] as PackedVector2Array).size(),
+		"control: a packet is one disc more")
 	var job := l._job(540.0)
 	for i in job.level.size():
 		job.level[i] = 1.0 if l._net.sheet_of[i] == 0 else 0.0
@@ -100,7 +103,8 @@ func _light() -> void:
 	both.lens = job.lens
 	both.level = job.level
 	both.run({})
-	_ok(most < 1e-3 and both._link_lit[0] > 0.99, "a link lights only while both its ends fire (%.3f, %.3f)" % [most, both._link_lit[0]])
+	_ok(most < 1e-3 and both._link_lit[0] > 0.99, "a link lights only while both its ends fire (%.3f, %.3f)"
+		% [most, both._link_lit[0]])
 
 
 func _turns() -> void:
@@ -114,7 +118,8 @@ func _turns() -> void:
 		l.update(_music(0.4, 0.0, 0.9), DT, Vector2(0.9, 0.5))
 		least = minf(least, l._yaw)
 		quickest = maxf(quickest, absf(l._yaw - was) / DT)
-	_ok(least > 0.5 and l._next_yaw > 4 and quickest < 0.2, "it turns slowly from angle to angle, on one side (%.2f radians a second at the most)" % quickest)
+	_ok(least > 0.5 and l._next_yaw > 4 and quickest < 0.2,
+		"it turns slowly from angle to angle, on one side (%.2f radians a second at the most)" % quickest)
 
 
 func _bounded() -> void:
@@ -122,7 +127,8 @@ func _bounded() -> void:
 	_ok(_links(small) == 5, "control: a small network has all the links it asked for")
 	var large := _made({"sheets": 4, "rows": 8, "columns": 8, "links": 5, "parts": 4})
 	var parts := large._net.link_from.size() * large._build.parts
-	_ok(_links(large) == 3 and parts <= Net.PARTS_MOST, "a large one has fewer, so that a frame holds what it is kept to (%d parts)" % parts)
+	_ok(_links(large) == 3 and parts <= Net.PARTS_MOST,
+		"a large one has fewer, so that a frame holds what it is kept to (%d parts)" % parts)
 	_ok(_links(_made({"sheets": 6, "rows": 9, "columns": 9, "links": 5, "parts": 5})) == 2, "...and never fewer than two")
 
 
@@ -137,7 +143,8 @@ func _links(l: Net) -> int:
 func _tapers() -> void:
 	var l := _made({"sheets": 5, "rows": 8, "columns": 8, "taper": [1.0, 0.5, 1.0]})
 	_ok(l._net.count == PackedInt32Array([64, 36, 16, 36, 64]), "a taper pinches it in the middle (%s)" % l._net.count)
-	_ok(_made({"sheets": 3, "rows": 5, "columns": 5})._net.count == PackedInt32Array([25, 25, 25]), "...and one share is every sheet's")
+	_ok(_made({"sheets": 3, "rows": 5, "columns": 5})._net.count == PackedInt32Array([25, 25, 25]),
+		"...and one share is every sheet's")
 
 
 func _told_after() -> void:
@@ -147,7 +154,8 @@ func _told_after() -> void:
 	var state := dice.state
 	var places := l._net.places.duplicate()
 	l.tell({"yaws": [-0.7], "fov": 40.0, "bleach": 0.2})
-	_ok(dice.state == state and l._net.places == places and l._yaw == -0.7 and l._lens.fov == 40.0, "what is told after its making is heard, and draws nothing")
+	_ok(dice.state == state and l._net.places == places and l._yaw == -0.7 and l._lens.fov == 40.0,
+		"what is told after its making is heard, and draws nothing")
 
 
 func _others() -> void:
@@ -159,6 +167,7 @@ func _others() -> void:
 		var l := scene.layers[0] as Net
 		for i in 60:
 			scene.update(_music(0.4, 1.0 if i % 15 == 0 else 0.0), DT)
-		_ok((_drawn(l)["idx"] as PackedInt32Array).size() > 300 and _bright(_drawn(l)) > 0.1 and (scene.get("_play") as ScenePlay).error.is_empty(),
+		_ok((_drawn(l)["idx"] as PackedInt32Array).size() > 300 and _bright(_drawn(l)) > 0.1
+			and (scene.get("_play") as ScenePlay).error.is_empty(),
 			"%s, told as rows alone, stands and fires (%d cells)" % [name, l._net.places.size()])
 		scene.free()

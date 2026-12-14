@@ -4,8 +4,8 @@ class_name EpisodeWalk
 ## EpisodeWalk - a note whose episodes are made is read by its episode, never itself: the note is the brief agents work from, and
 ## what the voice says is the script made for the episode up now, the marks of what is done between its words taken out ([member
 ## marks]). An episode shown in a Format whose parts rest the voice for their own work (a static `voiced(key, text, episode's
-## document)`: a pen's) is read with those rests ([method _voiced]), and told what they lean on beyond its words (`leans`). A person
-## renamed on the Voice card is renamed in the brief and in every episode ([method rename_read]).
+## document)`: a pen's) is read with those rests ([method _voiced]), and told what they lean on beyond its words (`leans`). A
+## person renamed on the Voice card is renamed in the brief and in every episode ([method rename_read]).
 ##
 ## Use: EpisodeWalk.new(func() -> Episode: return episode, parts_now, "table"), handed to [member ReadingPanel.walk].
 ## Test: tests/reading/text_walk_check.gd, tests/reading/episode_rename_check.gd.
@@ -50,12 +50,14 @@ func _voiced(text: String) -> String:
 	return String(said) if said is String else text
 
 
-## What the episode's Format has the voice lean on that the script does not say: its first part's `leans(key, text, doc) -> Array`.
+## What the episode's Format has the voice lean on that the script does not say: its first part's `leans(key, text, doc) ->
+## Array`.
 func told_beyond(text: String) -> Array:
 	var ep: Episode = episode.call() if episode.is_valid() else null
 	if ep == null:
 		return []
-	var leans: Variant = Format.answer(String(ep.fact("format")), "leans", [text, {"parts": parts.call() if parts.is_valid() else {}}])
+	var leans: Variant = Format.answer(String(ep.fact("format")), "leans",
+		[text, {"parts": parts.call() if parts.is_valid() else {}}])
 	return leans if leans is Array else []
 
 
@@ -68,8 +70,8 @@ func reads_source() -> bool:
 	return false
 
 
-## ...refused too while an episode is being made, and where the new name is someone already (the brief or an episode names it): a rename back would then
-## make two people one.
+## ...refused too while an episode is being made, and where the new name is someone already (the brief or an episode names it): a
+## rename back would then make two people one.
 func rename_refused(old: String, new: String, words: String) -> String:
 	var ep: Episode = episode.call() if episode.is_valid() else null
 	var name := new.strip_edges()

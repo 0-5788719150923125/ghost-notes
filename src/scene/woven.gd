@@ -3,17 +3,17 @@ extends Layer.Base
 ## woven - a sheet of threads that hangs, or is held by an edge, in moving air, and may tear ([Woven] is the sheet, [Breeze] the
 ## air; [constant Layer.REGISTRY] names it by path).
 ##
-## The music is the air, and nothing is ever made larger by it: a change in the music raises the wind, its restlessness tightens the
-## eddies, and a beat sends a gust across, which gets to the far side late. When the sheet tears is nobody's choice.
+## The music is the air, and nothing is ever made larger by it: a change in the music raises the wind, its restlessness tightens
+## the eddies, and a beat sends a gust across, which gets to the far side late. When the sheet tears is nobody's choice.
 ##
 ## It is thin: each point is lit from in front and through the back, a fold's edge is more solid than its face, and a side turned
 ## away has a hue of its own. [Lighting]'s bright places pass over it, and high notes lift its sheen.
 ##
-## A frame is built away from the main thread ([FrameForge]), far first; the sheet itself is moved on it, a fixed number of steps a
-## second ([SimClock]).
+## A frame is built away from the main thread ([FrameForge]), far first; the sheet itself is moved on it, a fixed number of steps
+## a second ([SimClock]).
 ##
-## The sheet is drawn from the scene's own dice as the layer is made, and the lights and the gusts as they are told, then or later (`tell`);
-## the rest of what is told draws nothing.
+## The sheet is drawn from the scene's own dice as the layer is made, and the lights and the gusts as they are told, then or later
+## (`tell`); the rest of what is told draws nothing.
 ##
 ## Test: tests/scene/woven_unit.gd
 
@@ -89,7 +89,8 @@ const FIELDS := {
 		"blurb": "How far what it is pinned to moves with the wind."},
 	"gusts": {"label": "Gusts", "type": "list", "default": [0, 0],
 		"blurb": "How many gusts are drawn for the beats to send in turn: the least and the most."},
-	"gust": {"label": "A gust", "type": "data", "default": {"at": [0.15, 1.05], "wide": [0.10, 0.30], "push": [0.6, 2.4], "pace": [0.7, 2.2], "left": 0.72},
+	"gust": {"label": "A gust", "type": "data",
+		"default": {"at": [0.15, 1.05], "wide": [0.10, 0.30], "push": [0.6, 2.4], "pace": [0.7, 2.2], "left": 0.72},
 		"blurb": "What one is drawn between: how far down the sheet it crosses, how wide it is, how hard it pushes, how quickly it goes, and how many of them come from the left."},
 	"hue": {"label": "Hue", "type": "fraction", "default": 0.1,
 		"blurb": "Its color, 0 to 1 around the wheel."},
@@ -176,7 +177,8 @@ func _hang() -> void:
 	_pin()
 	var stiff: Array = cfg.get("stiff", [0.85, 0.4, 0.1])
 	var holds: Array = cfg.get("holds", [0.12, 0.12])
-	_sheet.tie(_dice, Vector3(float(stiff[0]), float(stiff[1]), float(stiff[2])), num("slack", 0.04), Vector2(float(holds[0]), float(holds[1])), num("uneven", 0.2))
+	_sheet.tie(_dice, Vector3(float(stiff[0]), float(stiff[1]), float(stiff[2])), num("slack", 0.04),
+		Vector2(float(holds[0]), float(holds[1])), num("uneven", 0.2))
 	_patch = Rect2(-size.x * 0.5 * AIR_WIDE, top - AIR_OVER, size.x * AIR_WIDE, size.y + AIR_OVER + AIR_UNDER)
 	_build.columns = _sheet.columns
 	_build.rows = _sheet.rows
@@ -248,7 +250,8 @@ func _draw_gusts() -> void:
 	var many: Array = cfg.get("gusts", [0, 0])
 	if int(many[1]) <= 0:
 		return
-	var like: Dictionary = cfg.get("gust", {"at": [0.15, 1.05], "wide": [0.1, 0.3], "push": [0.6, 2.4], "pace": [0.7, 2.2], "left": 0.72})
+	var like: Dictionary = cfg.get("gust",
+		{"at": [0.15, 1.05], "wide": [0.1, 0.3], "push": [0.6, 2.4], "pace": [0.7, 2.2], "left": 0.72})
 	var top := num("top", -0.4)
 	var length := num("length", 0.8)
 	for i in _dice.randi_range(int(many[0]), int(many[1])):
@@ -320,7 +323,8 @@ func _job(u: float) -> Build:
 		job.glow = _lights.glow()
 		job.turned = _lights.hue_shift() * 0.5
 		for i in job.spots.size():
-			job.spots[i] = _lights.at(_patch.position + _patch.size * Vector2(float(i % SPOTS.x) / float(SPOTS.x - 1), float(i / SPOTS.x) / float(SPOTS.y - 1)))
+			job.spots[i] = _lights.at(_patch.position + _patch.size
+				* Vector2(float(i % SPOTS.x) / float(SPOTS.x - 1), float(i / SPOTS.x) / float(SPOTS.y - 1)))
 	return job
 
 
@@ -423,11 +427,13 @@ class Build:
 		var tb := TriBatch.new()
 		if cord:
 			var far := half.x * u * 1.5
-			tb.line(Vector2(-far, top * u), Vector2(far, top * u), Color.from_hsv(fposmod(hue + 0.5, 1.0), 0.25, pin_val, 0.85), maxf(1.0, u * 0.004))
+			tb.line(Vector2(-far, top * u), Vector2(far, top * u), Color.from_hsv(fposmod(hue + 0.5, 1.0), 0.25, pin_val, 0.85),
+				maxf(1.0, u * 0.004))
 		var r := maxf(1.5, u * 0.006)
 		for node in pins:
 			var p := _seen[node]
-			tb.quad(p + Vector2(-r, -r), p + Vector2(r, -r), p + Vector2(r, r), p + Vector2(-r, r), Color.from_hsv(fposmod(hue + 0.5, 1.0), 0.3, pin_val * 1.6, 0.9))
+			tb.quad(p + Vector2(-r, -r), p + Vector2(r, -r), p + Vector2(r, r), p + Vector2(-r, r),
+				Color.from_hsv(fposmod(hue + 0.5, 1.0), 0.3, pin_val * 1.6, 0.9))
 		return tb.take_chunks()
 
 	func _light(i: int) -> void:
@@ -461,7 +467,8 @@ class Build:
 		var i := mini(int(x), SPOTS.x - 2)
 		var j := mini(int(y), SPOTS.y - 2)
 		var k := j * SPOTS.x + i
-		return lerpf(lerpf(spots[k], spots[k + 1], x - float(i)), lerpf(spots[k + SPOTS.x], spots[k + SPOTS.x + 1], x - float(i)), y - float(j))
+		return lerpf(lerpf(spots[k], spots[k + 1], x - float(i)), lerpf(spots[k + SPOTS.x], spots[k + SPOTS.x + 1], x - float(i)),
+			y - float(j))
 
 	## The finer sheet: its points on a curve through the sheet's own, first along each row and then down, and its colors straight
 	## between theirs, which a curve would carry past white at a fold.
@@ -474,7 +481,8 @@ class Build:
 			for x in wide:
 				var c := mini(x / FINER, columns - 2)
 				var t := float(x - c * FINER) / float(FINER)
-				along.append(_seen[at + c].cubic_interpolate(_seen[at + c + 1], _seen[at + maxi(c - 1, 0)], _seen[at + mini(c + 2, columns - 1)], t))
+				along.append(_seen[at + c].cubic_interpolate(_seen[at + c + 1], _seen[at + maxi(c - 1, 0)],
+					_seen[at + mini(c + 2, columns - 1)], t))
 				along_col.append(_lit[at + c].lerp(_lit[at + c + 1], t))
 		for y in (rows - 1) * FINER + 1:
 			var r := mini(y / FINER, rows - 2)
@@ -491,7 +499,8 @@ class Build:
 		var wide := columns - 1
 		for cell in cells:
 			var i := cell / wide * columns + cell % wide
-			keys.append(Terrain.FaceList.key(-0.25 * (places[i].z + places[i + 1].z + places[i + columns].z + places[i + columns + 1].z), cell))
+			keys.append(Terrain.FaceList.key(-0.25
+				* (places[i].z + places[i + 1].z + places[i + columns].z + places[i + columns + 1].z), cell))
 		keys.sort()
 		var fine := wide * FINER + 1
 		_idx.resize(cells.size() * FINER * FINER * 6)

@@ -1,14 +1,15 @@
 extends RefCounted
 class_name HeldUp
 
-## HeldUp - a flat thing held up to a camera by an unseen hand, as a row of `data/holds/` ([constant SCHEMA]) says: where it floats in
-## the camera's frame and how it sways there ([method held]); when it is turned over to look at its back and how far it is turned
-## then ([method looks], [method turned]: over and held, then back the way it came, or once in a while on round in a twirl that winds
-## down on its face); and, for one that came up upside down, when the hand turns it the right way up ([method righted]).
+## HeldUp - a flat thing held up to a camera by an unseen hand, as a row of `data/holds/` ([constant SCHEMA]) says: where it
+## floats in the camera's frame and how it sways there ([method held]); when it is turned over to look at its back and how far it
+## is turned then ([method looks], [method turned]: over and held, then back the way it came, or once in a while on round in a
+## twirl that winds down on its face); and, for one that came up upside down, when the hand turns it the right way up ([method
+## righted]).
 ##
-## What is drawn of a thing - its looks, its righting, its own lean - follows from the show's number and which thing it is, so a pose
-## is the same whenever it is asked. A thing's face is on its under side (-y), its width along x and its top at -z; held, its face is to
-## the camera.
+## What is drawn of a thing - its looks, its righting, its own lean - follows from the show's number and which thing it is, so a
+## pose is the same whenever it is asked. A thing's face is on its under side (-y), its width along x and its top at -z; held, its
+## face is to the camera.
 ##
 ## Pure, any thread. Test: tests/world/held_up_unit.gd.
 
@@ -18,39 +19,50 @@ const WAVES := {"type": "record", "default": {}, "fields": {
 	"waves": {"type": "list", "default": [], "blurb": "How it drifts about that.", "of": {"type": "record", "fields": {
 		"by": {"type": "number", "min": -90.0, "max": 90.0, "required": true, "blurb": "How far."},
 		"rate": {"type": "number", "min": 0.0, "max": 60.0, "required": true, "blurb": "How fast (radians a second)."},
-		"own": {"type": "number", "min": 0.0, "max": 100.0, "default": 0.0, "blurb": "Where in it each begins, by its own number (radians)."},
+		"own": {"type": "number", "min": 0.0, "max": 100.0, "default": 0.0,
+			"blurb": "Where in it each begins, by its own number (radians)."},
 		"from": {"type": "number", "min": -100.0, "max": 100.0, "default": 0.0, "blurb": "Where all begin (radians)."}}}}}}
 const SECS := {"type": "pair", "min": 0.0, "max": 600.0, "default": [1.0, 1.0]}
 const SCHEMA := {"type": "record", "fields": {
 	"label": {"type": "text", "required": true, "blurb": "What is held."},
 	"blurb": {"type": "text", "required": true, "blurb": "How, in a sentence."},
-	"at": {"type": "pair", "default": [0.0, 0.0], "blurb": "Where it floats, right and up of the middle of the picture (meters)."},
+	"at": {"type": "pair", "default": [0.0, 0.0],
+		"blurb": "Where it floats, right and up of the middle of the picture (meters)."},
 	"off": {"type": "number", "min": 0.01, "max": 10.0, "required": true, "blurb": "How far from the camera (meters)."},
 	"alone": {"type": "record", "default": {}, "blurb": "Held with nothing beside it.", "fields": {
 		"at": {"type": "pair", "default": [0.0, 0.0], "blurb": "Where it floats then (meters)."},
 		"off": {"type": "number", "min": 0.01, "max": 10.0, "default": 0.2, "blurb": "How far from the camera (meters)."},
 		"yaw": {"type": "fraction", "default": 1.0, "blurb": "How much of its turning is left: squarer to the lens."}}},
-	"sway": {"type": "record", "default": {}, "blurb": "How it moves in the hand: yaw, roll and tilt in degrees, aside and up in meters.", "fields": {
+	"sway": {"type": "record", "default": {},
+		"blurb": "How it moves in the hand: yaw, roll and tilt in degrees, aside and up in meters.", "fields": {
 		"yaw": WAVES, "roll": WAVES, "tilt": WAVES, "aside": WAVES, "up": WAVES}},
-	"looks": {"type": "record", "default": {}, "blurb": "Turned over to its back, now and then: how long it takes to go over, and how long it is held, mostly briefly.", "fields": {
+	"looks": {"type": "record", "default": {},
+		"blurb": "Turned over to its back, now and then: how long it takes to go over, and how long it is held, mostly briefly.",
+		"fields": {
 		"chance": {"type": "fraction", "default": 0.0, "blurb": "How often one is at all."},
 		"again": {"type": "fraction", "default": 0.0, "blurb": "How often another look follows one."},
-		"first": {"type": "pair", "min": 0.0, "max": 600.0, "default": [5.0, 9.0], "blurb": "The first, after it is up (seconds)."},
+		"first": {"type": "pair", "min": 0.0, "max": 600.0, "default": [5.0, 9.0],
+			"blurb": "The first, after it is up (seconds)."},
 		"gap": {"type": "pair", "min": 0.0, "max": 600.0, "default": [25.0, 45.0], "blurb": "Between two (seconds)."},
 		"turn": SECS, "hold": SECS,
-		"clear": {"type": "number", "min": 0.0, "max": 60.0, "default": 1.0, "blurb": "Done this long before it goes down (seconds)."}}},
+		"clear": {"type": "number", "min": 0.0, "max": 60.0, "default": 1.0,
+			"blurb": "Done this long before it goes down (seconds)."}}},
 	"twirl": {"type": "record", "default": {}, "blurb": "A look that ends on round, once a thing at most.", "fields": {
 		"chance": {"type": "fraction", "default": 0.0, "blurb": "How many looks do."},
 		"hold": SECS, "secs": SECS,
 		"round": {"type": "count", "default": 5, "blurb": "How many half turns on from its back: odd, so it ends on its face."},
-		"winds_down": {"type": "number", "min": 0.1, "max": 4.0, "default": 1.0, "blurb": "Under 1 it starts quick and winds down."}}},
-	"read": {"type": "record", "default": {}, "blurb": "One with words on its back, turned over to be read every time.", "fields": {
+		"winds_down": {"type": "number", "min": 0.1, "max": 4.0, "default": 1.0,
+			"blurb": "Under 1 it starts quick and winds down."}}},
+	"read": {"type": "record", "default": {}, "blurb": "One with words on its back, turned over to be read every time.",
+		"fields": {
 		"after": SECS, "hold": SECS,
-		"soon": {"type": "number", "min": 0.0, "max": 60.0, "default": 0.4, "blurb": "After this when it is held only briefly (seconds)."},
+		"soon": {"type": "number", "min": 0.0, "max": 60.0, "default": 0.4,
+			"blurb": "After this when it is held only briefly (seconds)."},
 		"least": {"type": "number", "min": 0.0, "max": 60.0, "default": 0.5, "blurb": "Never for less than this (seconds)."}}},
 	"righted": {"type": "record", "default": {}, "blurb": "Turned the right way up in its own plane.", "fields": {
 		"after": SECS, "turn": SECS,
-		"clear": {"type": "number", "min": 0.0, "max": 60.0, "default": 0.3, "blurb": "Done this long before it goes down (seconds)."}}}}}
+		"clear": {"type": "number", "min": 0.0, "max": 60.0, "default": 0.3,
+			"blurb": "Done this long before it goes down (seconds)."}}}}}
 
 
 ## One look at its back, beginning `at` (show time): over in `turn`, held `hold`, then back in `back` or on round in `twirl`.
@@ -147,8 +159,8 @@ static func of(key: String) -> HeldUp:
 	return _made[key]
 
 
-## Held up to the camera at [param eye] at [param t]: thing [param k] of the show numbered [param seed], [param turned] over ([method
-## turned]) and [param spun] in its own plane ([method Righting.spin]); [param alone]: with nothing beside it.
+## Held up to the camera at [param eye] at [param t]: thing [param k] of the show numbered [param seed], [param turned] over
+## ([method turned]) and [param spun] in its own plane ([method Righting.spin]); [param alone]: with nothing beside it.
 func held(eye: Transform3D, seed: int, k: int, t: float, alone := false, turned := 0.0, spun := 0.0) -> Transform3D:
 	var c := eye.basis
 	var mine := float(hash([seed, k]) & 0xFF) / 255.0
@@ -170,9 +182,9 @@ static func turned(looks: Array[Look], t: float) -> float:
 	return 0.0
 
 
-## Every look at thing [param k]'s back while it is held, from [param up_at] to [param until] (INF: never put down), in order: none for
-## most. [param reads]: there are words on its back. [param twirled]: it twirls this time, somewhere while it is held, or not at all
-## where no twirl fits.
+## Every look at thing [param k]'s back while it is held, from [param up_at] to [param until] (INF: never put down), in order:
+## none for most. [param reads]: there are words on its back. [param twirled]: it twirls this time, somewhere while it is held, or
+## not at all where no twirl fits.
 func looks(seed: int, k: int, up_at: float, until: float, reads := false, twirled := false) -> Array[Look]:
 	var out: Array[Look] = []
 	if up_at == INF:
@@ -210,8 +222,8 @@ func looks(seed: int, k: int, up_at: float, until: float, reads := false, twirle
 	return out
 
 
-## The look at a back with words on it, done by [param by]: a while after it is up, or at once where it is not held long enough for that;
-## null where there is no time to read any.
+## The look at a back with words on it, done by [param by]: a while after it is up, or at once where it is not held long enough
+## for that; null where there is no time to read any.
 func _read_look(seed: int, k: int, up_at: float, by: float) -> Look:
 	var read: Dictionary = row["read"]
 	var turns: Array = row["looks"]["turn"]
@@ -255,8 +267,8 @@ func twirl_room() -> float:
 		+ float(row["twirl"]["secs"][1])
 
 
-## When thing [param k], coming up upside down from [param start], up at [param up_at] and put down at [param until], is turned the right
-## way up: a moment after it is up - sooner where it is held briefly - or as it comes up ([param at_once]).
+## When thing [param k], coming up upside down from [param start], up at [param up_at] and put down at [param until], is turned
+## the right way up: a moment after it is up - sooner where it is held briefly - or as it comes up ([param at_once]).
 func righted(seed: int, k: int, start: float, up_at: float, until: float, at_once := false) -> Righting:
 	var of: Dictionary = row["righted"]
 	var rng := RandomNumberGenerator.new()

@@ -213,11 +213,10 @@ static func sweep(act: Dictionary, verb: String, thing: String, secs: float, geo
 
 
 ## The track [param xfs] ([constant Gesture.RATE] a second) of verb [param verb]'s tool kept round the ball ([KeepOut]): its hard
-## parts ([method HandLayer.tool_at]'s `hard`) outside its fur's reach all the while - nearer as the fur under it is pressed
-## flat, [param squash] a sample each (0 standing, 1 pressed to the core: down to a quarter of its length) - and, where [param
-## hard_only] is false, the tool carried to something else, all of it, its tip too, so it goes round the ball and never through it,
-## pushed across the way it is going. Pushed out from the ball's middle, eased; [param xfs] as it is
-## where nothing comes near.
+## parts ([method HandLayer.tool_at]'s `hard`) outside its fur's reach all the while - nearer as the fur under it is pressed flat,
+## [param squash] a sample each (0 standing, 1 pressed to the core: down to a quarter of its length) - and, where [param
+## hard_only] is false, the tool carried to something else, all of it, its tip too, so it goes round the ball and never through
+## it, pushed across the way it is going. Pushed out from the ball's middle, eased; [param xfs] as it is where nothing comes near.
 static func round_the_ball(xfs: Array, geo: Dictionary, verb: String, hard_only: bool,
 	squash := PackedFloat32Array()) -> Array:
 	var ball := ball_of(geo)
@@ -299,9 +298,9 @@ class Drawn:
 
 	## The tool [param rig]'s hairs at show time [param t] ([Bristles], as a brush laying paint bends them): trailing as it is
 	## dragged across what it sweeps and bent over as it is pressed leaning, a moment behind as a soft spring follows - not all at
-	## once: each hair between the first to follow ([constant LEAD_HZ]) and the last ([constant LATE_HZ]), so as a stroke turns back
-	## they swing over a few at a time (prop_common's `bristle_stagger`); straight in the air. [param m] the motion of the act holding
-	## it now (null none), placed at [param t0] - [param end], on set [param geo], where it plays role [param role].
+	## once: each hair between the first to follow ([constant LEAD_HZ]) and the last ([constant LATE_HZ]), so as a stroke turns
+	## back they swing over a few at a time (prop_common's `bristle_stagger`); straight in the air. [param m] the motion of the
+	## act holding it now (null none), placed at [param t0] - [param end], on set [param geo], where it plays role [param role].
 	func bend(rig: PropRig, t: float, m: Variant, t0: float, end: float, geo: Dictionary,
 		role: String) -> void:
 		var tufts := _tufts_of(rig)
@@ -336,8 +335,8 @@ class Drawn:
 	func _bend_changed(m: Dictionary, geo: Dictionary) -> bool:
 		return _target == null or not is_same(m, _target.m) or not is_same(geo, _target.geo) or not is_same(_tufts, _target.tufts)
 
-	## What the hairs bend by as motion [param m] on set [param geo] has the tool playing [param role] ([BendTarget]), with the first
-	## tuft's hairs.
+	## What the hairs bend by as motion [param m] on set [param geo] has the tool playing [param role] ([BendTarget]), with the
+	## first tuft's hairs.
 	func _bend_for(m: Dictionary, geo: Dictionary, role: String) -> void:
 		_target = BendTarget.new()
 		_target.m = m
@@ -360,8 +359,8 @@ class Drawn:
 		_target.bends = first.bends
 		_target_at = _target.at
 
-	## [param rig]'s tufts of hairs (a brush's: [Bristles]) - its hairs' way out from their root in the rig's own space, and how long
-	## they are (m); gathered once a make.
+	## [param rig]'s tufts of hairs (a brush's: [Bristles]) - its hairs' way out from their root in the rig's own space, and how
+	## long they are (m); gathered once a make.
 	func _tufts_of(rig: PropRig) -> Array[TuftView]:
 		if not _rig_changed(rig):
 			return _tufts
@@ -381,7 +380,8 @@ class Drawn:
 			tv.mesh = mi
 			tv.mat = mat
 			tv.axis = (rel.basis * (tuft["axis"] as Vector3)).normalized()
-			# (as long as it is drawn, meters; its root in the rig's own space as big as it is drawn, as the act's track places it)
+			# (as long as it is drawn, meters; its root in the rig's own space as big as it is drawn, as the act's track places
+			# it)
 			tv.len = float(tuft["len"]) * (mi as MeshInstance3D).global_basis.get_scale().y
 			tv.root = rel * (tuft["root"] as Vector3) * rig.node.global_basis.get_scale().y
 			tv.bends = Bristles.bends_of(String(tuft.get("kind", "round")))

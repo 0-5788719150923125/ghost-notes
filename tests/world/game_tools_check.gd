@@ -55,15 +55,19 @@ func _run() -> void:
 	quit(1 if fails > 0 else 0)
 
 
-func _tools(scene := "1", sheets := {"Bea": {"hit points": 12}, "Milo": {"hit points": 9, "pack": ["rope"]}}, plan := {}) -> DraftTools:
+func _tools(scene := "1", sheets := {"Bea": {"hit points": 12}, "Milo": {"hit points": 9, "pack": ["rope"]}},
+	plan := {}) -> DraftTools:
 	var ep := Episode.open("game-check", 77)
 	DirAccess.make_dir_recursive_absolute(ep.dir)
 	AgentJobs.stand_in = func(spec: Dictionary) -> String:
 		asked_of.append(spec)
 		return "says yes"
-	return DraftTools.of("session", ep.job_dir("say:" + scene), {"played": {"kind": "board", "marks": "table", "rolled": ROLLED, "people": Array(people),
-		"prepared": {"Bea": {"wants": "to pet the goat", "character": "BEA-CHARACTER"}, "Milo": {"wants": "to buy the bridge"}}, "sheets": sheets, "land": {}, "seed": 77,
-		"plan": {"episode_title": "The Toll Bridge"}, "stretch": _stretch(scene, 5, plan), "pace": Manuscript.SAID_WORD, "before": "Dell: Welcome.", "off": [],
+	return DraftTools.of("session", ep.job_dir("say:" + scene),
+		{"played": {"kind": "board", "marks": "table", "rolled": ROLLED, "people": Array(people),
+		"prepared": {"Bea": {"wants": "to pet the goat", "character": "BEA-CHARACTER"}, "Milo": {"wants": "to buy the bridge"}},
+			"sheets": sheets, "land": {}, "seed": 77,
+		"plan": {"episode_title": "The Toll Bridge"}, "stretch": _stretch(scene, 5, plan), "pace": Manuscript.SAID_WORD,
+			"before": "Dell: Welcome.", "off": [],
 		"context": "", "writer": {"backend": "claude", "model": "", "effort": ""}}})
 
 
@@ -291,12 +295,15 @@ func _prep() -> void:
 	_check(PlayedKind.prep_lacks({"starts": "a bridge",
 		"people": {"bea": {"sheet": {"hp": 1}, "wants": "x"}, "Milo": {"sheet": {"hp": 1}, "wants": "y"}}}, players).is_empty(),
 		"a whole one is whole")
-	var tools := DraftTools.of("preparation", ProjectSettings.globalize_path(ROOT).path_join("prep_job"), {"seed": 3, "players": Array(players)})
+	var tools := DraftTools.of("preparation", ProjectSettings.globalize_path(ROOT).path_join("prep_job"),
+		{"seed": 3, "players": Array(players)})
 	var r: Dictionary = await tools.call_tool("roll", {"dice": "4d6dl1"})
 	_check(not r.has("error") and String(r["text"]).contains("="), "prep's dice are real")
 	r = await tools.call_tool("submit_prep", {"prep": {"starts": "a bridge"}})
-	_check(r.has("error") and String(r["text"]).contains("`people`") and not tools.submitted, "one that lacks something is told what")
-	var sheets: Dictionary = (PaperEpisode.of("table", {"prep": {"people": {"bea": {"sheet": {"hp": 7}}}}}, {"voices": ["Dell", "Bea"]})
+	_check(r.has("error") and String(r["text"]).contains("`people`") and not tools.submitted,
+		"one that lacks something is told what")
+	var sheets: Dictionary = (PaperEpisode.of("table", {"prep": {"people": {"bea": {"sheet": {"hp": 7}}}}},
+		{"voices": ["Dell", "Bea"]})
 		.fact("session_played") as Dictionary)["sheets"]
 	_check(int((sheets["Bea"] as Dictionary)["hp"]) == 7, "a sheet is found by the person as the table spells them")
 
@@ -329,7 +336,8 @@ func _gather() -> void:
 	# a map lies in its room, and its squares are where the figures stand
 	for m: Variant in board["maps"]:
 		var rect := PlayedKind.of("board").sat.lies(m)
-		_check(rect.size.x <= PlayedKind.of("board").sat.board.x + 0.001 and rect.size.y <= PlayedKind.of("board").sat.board.y + 0.001,
+		_check(rect.size.x <= PlayedKind.of("board").sat.board.x + 0.001 and rect.size.y <= PlayedKind.of("board").sat.board.y
+			+ 0.001,
 			"a map lies in the room it has")
 		_check(is_equal_approx(rect.get_center().x, PlayedKind.of("board").sat.middle.x), "in the middle")
 		_check(rect.has_point(PlayedKind.of("board").sat.square(m, [0, 0]))
@@ -341,12 +349,14 @@ func _gather() -> void:
 	var holder := Node3D.new()
 	for d: Dictionary in board["events"]:
 		if String(d["kind"]) == "roll":
-			throws.add(int(d["id"]), String(d["who"]), (d["thrown"] as Array).map(PlayedTop._thrown), false, at.get(int(d["id"]), []), holder)
+			throws.add(int(d["id"]), String(d["who"]), (d["thrown"] as Array).map(PlayedTop._thrown), false,
+				at.get(int(d["id"]), []), holder)
 	holder.free()
 	var req := throws.request([])
 	_check((req["throws"] as Array).size() == 2, "a bake is handed every throw")
 	var hand: Vector3 = ((req["throws"] as Array)[1] as Dictionary)["hand"]
-	_check(Vector2(hand.x, hand.z).distance_to(PlayedKind.of("board").sat.at(-100.0, PlayedKind.of("board").sat.reach)) < 0.001, "from where they sit")
+	_check(Vector2(hand.x, hand.z).distance_to(PlayedKind.of("board").sat.at(-100.0, PlayedKind.of("board").sat.reach)) < 0.001,
+		"from where they sit")
 
 
 ## What the agents are told: whole, and with nothing kept from one reaching another.
@@ -363,7 +373,8 @@ func _prompts() -> void:
 		_check(text.contains("ask"), "...and is told to ask")
 		_check(not text.contains("{{"), "nothing is left unfilled (%s)" % step)
 	var asked := _tools("1", {"Bea": {"hp": 3}, "Milo": {"hp": 4}})
-	asked.given["played"]["prepared"] = {"bea": {"wants": "BEA-WANT", "character": "BEA-CHARACTER"}, "Milo": {"wants": "MILO-WANT"}}
+	asked.given["played"]["prepared"] = {"bea": {"wants": "BEA-WANT", "character": "BEA-CHARACTER"},
+		"Milo": {"wants": "MILO-WANT"}}
 	asked_of.clear()
 	for q: String in ["Q1", "What do you do?"]:
 		await _call(asked, "ask", {"who": "Bea", "what": q})
@@ -377,12 +388,15 @@ func _prompts() -> void:
 	# nothing of
 	var other := String(asked_of[2]["prompt"])
 	_check(t.contains("BEA-CHARACTER") and not t.contains("{{"), "a player knows who they are playing")
-	_check(other.contains("MILO-WANT") and not other.contains("BEA-CHARACTER") and not other.contains("BEA-WANT") and not other.contains("Q1"),
+	_check(other.contains("MILO-WANT") and not other.contains("BEA-CHARACTER") and not other.contains("BEA-WANT")
+		and not other.contains("Q1"),
 		"and only what was prepared for them, and what they were asked")
-	var pr := {"prompt": PaperEpisode.drawn_in({}, "prep", {"nights": []}, {"title": "T", "voices": Array(people)}, {"plan": plan})}
+	var pr := {"prompt": PaperEpisode.drawn_in({}, "prep", {"nights": []}, {"title": "T", "voices": Array(people)},
+		{"plan": plan})}
 	_check(String(pr["prompt"]).contains("Bea") and not String(pr["prompt"]).contains("{{"), "the preparation is whole")
 	for kind: Variant in ["map", "figure", "reveal"]:
-		var img := PaperEpisode.drawn_in({"palette": ["#112233"], "art": "gouache"}, "image:%s:1" % kind, {}, {}, {"game": {"%ss" % kind: [{"name": "N", "looks": "L"}]}})
+		var img := PaperEpisode.drawn_in({"palette": ["#112233"], "art": "gouache"}, "image:%s:1" % kind, {}, {},
+			{"game": {"%ss" % kind: [{"name": "N", "looks": "L"}]}})
 		_check(img.contains("L") and not img.contains("{{"), "a %s is told what it shows" % kind)
 	_check(Rules.missing.is_empty(), "every name was given: %s" % str(Rules.missing))
 
@@ -523,11 +537,14 @@ func _stickers() -> void:
 	# ...what a character carries read from its looks before its model is painted
 	_check(steps.has("kit:1") and steps.find("kit:1") < steps.find("image:model:1") and ep.needs("image:model:1").has("kit:1")
 		and ep.file_of("kit:1").ends_with("kit_1.json"), "what a character carries is read before its model is painted")
-	_check(CarriedKit.sanitized(DataPath.record(ep.read_json("kit:%d" % 1)).get("carries", [])).is_empty(), "control: nothing carried where it was not read")
+	_check(CarriedKit.sanitized(DataPath.record(ep.read_json("kit:%d" % 1)).get("carries", [])).is_empty(),
+		"control: nothing carried where it was not read")
 	_check(ep.file_of("check:set:1").ends_with("check_set_1.json") and ep.file_of("check:2").ends_with("check_2.json"),
 		"a check's file names what it looked at; control: a card's keeps its name")
-	_check(ep._sent_file("image:set:1").ends_with("/sent_back_set_1.json") and ep._sent_file("image:face").ends_with("/sent_back_face.json")
-		and ep._sent_file("image:card:3").ends_with("/sent_back_3.json"), "a painting's send-backs are kept by its own name, a card's by number")
+	_check(ep._sent_file("image:set:1").ends_with("/sent_back_set_1.json")
+		and ep._sent_file("image:face").ends_with("/sent_back_face.json")
+		and ep._sent_file("image:card:3").ends_with("/sent_back_3.json"),
+			"a painting's send-backs are kept by its own name, a card's by number")
 	_check(ep.painted_of("image:pose:1").ends_with("painted/pose_1.png"),
 		"a sticker's painting lands beside the episode, to be cut")
 	for st: Variant in ["image:model:1", "image:set:1"]:
@@ -551,7 +568,8 @@ func _stickers() -> void:
 		var entry: Dictionary = {"set": {"name": "The Barn", "looks": "a dark barn"},
 			"model": {"name": "Bea", "looks": "a tall woman", "height": 180.0},
 			"thing": {"name": "A Cake", "looks": "a cake", "height": 30.0}}[kind]
-		var p := PaperEpisode.drawn_in(look, "image:%s:1" % kind, {}, {}, {"game": {{"set": "sets", "model": "cast", "thing": "things"}[kind]: [entry]}})
+		var p := PaperEpisode.drawn_in(look, "image:%s:1" % kind, {}, {},
+			{"game": {{"set": "sets", "model": "cast", "thing": "things"}[kind]: [entry]}})
 		_check(p.contains(String(entry["looks"])) and p.contains("ink on brown paper") and not p.contains("{{"),
 			"a %s's prompt is whole" % kind)
 		_check(p.contains("MAGENTA") == (kind != "set"), "a %s is painted %s"
@@ -619,7 +637,8 @@ func _reuse() -> void:
 	var pf := FileAccess.open(painted, FileAccess.WRITE)
 	pf.store_string("a painting")
 	pf.close()
-	_check(not p3._painted_fits("image:model:1"), "control: a painting with nothing beside it to say what it was made from is painted again")
+	_check(not p3._painted_fits("image:model:1"),
+		"control: a painting with nothing beside it to say what it was made from is painted again")
 	Files.write_text(painted + ShowProducer.KEY_SIDE, other.pipeline.key_of(other, "image:model:1"))
 	_check(p3._painted_fits("image:model:1"), "and one whose key beside it is its entry's")
 	Files.write_text(painted + ShowProducer.KEY_SIDE, "another entry")
@@ -637,16 +656,22 @@ func _reuse() -> void:
 		{"game": {"cast": [{"name": "Bea", "looks": "Bea"}]}, "faults": faults}, made)
 	var told: String = modeled.call(["the left hand has six fingers"])
 	_check(told.contains("the left hand has six fingers") and told.contains("sent it back")
-		and not String(modeled.call([])).contains("sent it back"), "its painter is told every fault; control: a first painting is told none")
+		and not String(modeled.call([])).contains("sent it back"),
+			"its painter is told every fault; control: a first painting is told none")
 	# ...what it carries kept as the kit step read it (never in the author's library: a test is read-only), and told to its
 	# painter
 	_check(p3._lands("kit:1", "{\"carries\": [{\"thing\": \"sword_hip\", \"side\": \"left\"}, {\"thing\": \"lute\"}]}")
-		.is_empty() and CarriedKit.sanitized(DataPath.record(other.read_json("kit:%d" % 1)).get("carries", [])) == [{"thing": "sword_hip", "side": "left"}] and FigureFit.written(DataPath.record(other.read_json("kit:%d" % 1)).get("build")).is_empty(),
+		.is_empty() and CarriedKit.sanitized(DataPath.record(other.read_json("kit:%d" % 1)).get("carries", []))
+			== [{"thing": "sword_hip", "side": "left"}]
+			and FigureFit.written(DataPath.record(other.read_json("kit:%d" % 1)).get("build")).is_empty(),
 			"a kit read is kept, what is not on the list left out; read with no build, it has none")
 	_check(p3._lands("kit:1", "{\"carries\": [{\"thing\": \"sword_hip\", \"side\": \"left\"}], "
 		+ "\"build\": {\"heads\": 4.5, \"legs\": 0.4, \"wide\": 1}}").is_empty()
-		and FigureFit.written(DataPath.record(other.read_json("kit:%d" % 1)).get("build")) == {"heads": 4.5, "legs": 0.4, "wide": 1.0} and CarriedKit.sanitized(DataPath.record(other.read_json("kit:%d" % 1)).get("carries", [])).size() == 1,
-		"how it is built is kept beside it, for its stand-in: %s" % [FigureFit.written(DataPath.record(other.read_json("kit:%d" % 1)).get("build"))])
+		and FigureFit.written(DataPath.record(other.read_json("kit:%d" % 1)).get("build"))
+			== {"heads": 4.5, "legs": 0.4, "wide": 1.0}
+			and CarriedKit.sanitized(DataPath.record(other.read_json("kit:%d" % 1)).get("carries", [])).size() == 1,
+		"how it is built is kept beside it, for its stand-in: %s"
+			% [FigureFit.written(DataPath.record(other.read_json("kit:%d" % 1)).get("build"))])
 	_check(not p3._lands("kit:1", "nothing to say").is_empty(), "control: a reply with no kit is an error")
 	var carried: String = modeled.call([], {"kit:1": other.read_json("kit:1")})
 	_check(carried.contains("WHAT IT CARRIES") and carried.contains("left hip") and carried.contains("its hands empty")
@@ -676,7 +701,8 @@ func _references() -> void:
 	var next := Episode.open("refs", 3)
 	EpisodeOwn.write(next.dir, EpisodeOwn.with_lock({"from": "2"}, "place_b2", false))
 	_check(References.stands_on(next.dir) and String(References.of_episode(next.dir)["from"]) == "2"
-		and References.entries((References.of_episode(next.dir)["block"] as Dictionary)).size() == 2, "a new episode stands on those of the one it was begun from")
+		and References.entries((References.of_episode(next.dir)["block"] as Dictionary)).size() == 2,
+			"a new episode stands on those of the one it was begun from")
 	var asked := String(ShowProducer.new(next, {"title": "S", "brief": "B"}).question(References.STEP)["prompt"])
 	_check(asked.contains("pale as ash") and not asked.contains("muddy lane"),
 		"its writer is told the locked one as it is, and not the unlocked")
@@ -696,7 +722,8 @@ func _references() -> void:
 	EpisodeOwn.write(all_locked.dir, {"from": "2"})
 	var p4 := ShowProducer.new(all_locked, {"title": "S", "brief": "B"})
 	p4._make_step(References.STEP)
-	_check(all_locked.has("references") and References.entries((References.of_episode(all_locked.dir)["block"] as Dictionary)).size() == 2
+	_check(all_locked.has("references")
+		and References.entries((References.of_episode(all_locked.dir)["block"] as Dictionary)).size() == 2
 		and p4.error_of("references").is_empty(), "carried with every one locked, they are the episode's as they stand, unasked")
 	var look := ProjectSettings.globalize_path(ROOT.path_join("look.png"))
 	Image.create(8, 8, false, Image.FORMAT_RGBA8).save_png(look)
@@ -797,7 +824,8 @@ func _pages() -> void:
 	var attached := [{"file": "f.png", "figure": true, "page": false, "name": "Tanner", "looks": "a big man", "n": 1},
 		{"file": "p.png", "figure": false, "page": true, "name": "The yard", "looks": "a yard", "shared": "the tannery",
 			"others": "Mike", "has_shared": true, "has_others": true, "just_before": true, "n": 2}]
-	var img := PaperEpisode.drawn_in({"palette": ["#112233"], "art": "ink"}, "image:page:1", {"page_beside": attached, "page_said": {"before": "Dell: BEFORE-WORDS", "over": "Bea: OVER-WORDS"}},
+	var img := PaperEpisode.drawn_in({"palette": ["#112233"], "art": "ink"}, "image:page:1",
+		{"page_beside": attached, "page_said": {"before": "Dell: BEFORE-WORDS", "over": "Bea: OVER-WORDS"}},
 		{}, {"game": {"pages": [{"name": "The vat", "looks": "Tanner stirs a vat", "shows": ["Tanner", "the tannery"]}]}})
 	_check(img.contains("Image 1 is the figure of Tanner") and img.contains("Image 2 is the page just before this one")
 		and img.contains("which this page keeps exactly: the tannery."),
@@ -807,13 +835,15 @@ func _pages() -> void:
 		"the painter is told the story, as context")
 	_check(img.contains("ONLY WHAT IS DESCRIBED"), "...and to paint only what is described")
 	_check(not img.contains("{{") and Rules.missing.is_empty(), "nothing is left unfilled (a page): %s" % str(Rules.missing))
-	var bare := PaperEpisode.drawn_in({"palette": ["#112233"], "art": "ink"}, "image:page:1", {"page_said": {}}, {}, {"game": {"pages": [{"name": "N", "looks": "L"}]}})
+	var bare := PaperEpisode.drawn_in({"palette": ["#112233"], "art": "ink"}, "image:page:1", {"page_said": {}}, {},
+		{"game": {"pages": [{"name": "N", "looks": "L"}]}})
 	_check(not bare.contains("ATTACHED") and not bare.contains("THE STORY ROUND"),
 		"a page with nothing beside it and no story is told of neither (the control)")
 	# A portrait show's pages (TikTok): painted tall and composed for a phone held upright; a landscape page
 	# painted before goes stale in portrait, and Generate paints it again. The control: in landscape a page's key is the one it
 	# always had.
-	var tall := PaperEpisode.drawn_in({"palette": ["#112233"], "art": "ink"}, "image:page:1", {"page_said": {}}, {"tall": true}, {"game": {"pages": [{"name": "N", "looks": "L"}]}})
+	var tall := PaperEpisode.drawn_in({"palette": ["#112233"], "art": "ink"}, "image:page:1", {"page_said": {}}, {"tall": true},
+		{"game": {"pages": [{"name": "N", "looks": "L"}]}})
 	_check(tall.contains("FORMAT: PORTRAIT 2:3") and tall.contains("TALL page") and not tall.contains("LANDSCAPE"),
 		"a portrait show's page is painted tall")
 	_check(bare.contains("FORMAT: LANDSCAPE 3:2") and bare.contains("its bottom trimmed") and not bare.contains("PORTRAIT"),

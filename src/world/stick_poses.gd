@@ -2,9 +2,10 @@ extends RefCounted
 class_name StickPoses
 
 ## StickPoses - what a hand does with a stick it works with, besides its work: takes it up from where it lies and puts it down
-## there ([member take], a way of `data/ways/`), turns it over and taps something with its other end ([method tapping]), and holds its point up to an
-## eye ([method shown]). How high, how long and how far over are a row ([constant SCHEMA]). A pen, a brush, a pointer, a baton:
-## the stick stands with its point at its origin and its body up along +Y ([method Pen.frame]), [member long] from end to end.
+## there ([member take], a way of `data/ways/`), turns it over and taps something with its other end ([method tapping]), and holds
+## its point up to an eye ([method shown]). How high, how long and how far over are a row ([constant SCHEMA]). A pen, a brush, a
+## pointer, a baton: the stick stands with its point at its origin and its body up along +Y ([method Pen.frame]), [member long]
+## from end to end.
 ##
 ## Each is a pure function of where the stick is at either end of it and how far through it is, so a seek lands where it was.
 ##
@@ -15,7 +16,8 @@ const TAKE := {"type": "record", "fields": {
 		"blurb": "How long it takes to be picked up, from lying down to its work, or put down (seconds)."},
 	"after": {"type": "number", "min": 0.0, "max": 60.0, "default": 1.0,
 		"blurb": "It is put down this long after its last work is done: its point settles where it stopped first (seconds)."},
-	"way": {"type": "ref", "to": "ways", "default": "taken_up", "blurb": "How it goes from where it lies to its work; put down, the same way back."}}}
+	"way": {"type": "ref", "to": "ways", "default": "taken_up",
+		"blurb": "How it goes from where it lies to its work; put down, the same way back."}}}
 const TAP := {"type": "record", "fields": {
 	"flip": {"type": "number", "min": 0.0, "max": 60.0, "default": 0.55,
 		"blurb": "How long it takes to be turned over, and back (seconds)."},

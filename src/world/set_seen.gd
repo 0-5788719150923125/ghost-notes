@@ -1,12 +1,13 @@
 extends RefCounted
 class_name SetSeen
 
-## SetSeen - a format's set as it stands on a note, for an agent arranging it or refining a thing on it: how it looks, measured and pictured
-## from the makes and places the note has ([method look]) - through the show's own eye where the video stands, and a moment it is put to
-## ([method _eyes]) - where each thing's middle is ([method middles]), and several placed at once ([method place_all]).
+## SetSeen - a format's set as it stands on a note, for an agent arranging it or refining a thing on it: how it looks, measured
+## and pictured from the makes and places the note has ([method look]) - through the show's own eye where the video stands, and a
+## moment it is put to ([method _eyes]) - where each thing's middle is ([method middles]), and several placed at once ([method
+## place_all]).
 ##
-## Over what plays each thing ([SetMakes]) and where each is moved ([SetMoves]); [SetRoles] hands it to a Refine ([SceneTools]). A generated set
-## is stood from what its show handed it ([method handed]), and cannot be where that show is not up.
+## Over what plays each thing ([SetMakes]) and where each is moved ([SetMoves]); [SetRoles] hands it to a Refine ([SceneTools]). A
+## generated set is stood from what its show handed it ([method handed]), and cannot be where that show is not up.
 ##
 ## Test: tests/studio/role_choice_check.gd; in the app, tests/format/book_look_probe.gd.
 

@@ -1,14 +1,14 @@
 extends "res://tests/unit_ok_case.gd"
 
-## drawn_out_unit - how a flat thing comes out of a hollow one, is put back, is looked at there and is carried past it ([DrawnOut]),
-## with no tree, on letters in a tin:
+## drawn_out_unit - how a flat thing comes out of a hollow one, is put back, is looked at there and is carried past it
+## ([DrawnOut]), with no tree, on letters in a tin:
 ##
 ## - one taken out, and one put back, goes over the rim and never through a wall, its way begun and ended where it should be (the
 ##   control: straight from its place to the hand, it goes through);
-## - one laid down past the tin is lifted over it, and down as it lands (the control: the arc alone is not enough), and laid clear of it
-##   keeps the arc;
-## - one on edge is looked at leaned to the eye, part of the way up, less where the picture's top would cut it; one lying is turned over
-##   clear of every other, and both go back where they were;
+## - one laid down past the tin is lifted over it, and down as it lands (the control: the arc alone is not enough), and laid clear
+##   of it keeps the arc;
+## - one on edge is looked at leaned to the eye, part of the way up, less where the picture's top would cut it; one lying is
+##   turned over clear of every other, and both go back where they were;
 ## - with nothing kept, only the arc is left.
 ##
 ##     a unit of tests/world/world_units_check.gd (`-- --only=drawn_out_unit`)
@@ -48,9 +48,11 @@ func _init() -> void:
 		var xf := hand.interpolate_with(lies, f)
 		xf.origin.y += sin(PI * f) * 0.04
 		return xf
-	_ok(_through(tall, past) == 0 and is_zero_approx(tall.arc(hand, lies, 1.0)), "laid down past the tin it is lifted over it, and lands")
+	_ok(_through(tall, past) == 0 and is_zero_approx(tall.arc(hand, lies, 1.0)),
+		"laid down past the tin it is lifted over it, and lands")
 	_ok(_through(tall, alone) > 0, "control: the arc alone takes it through the tin")
-	_ok(is_equal_approx(tall.arc(hand, Transform3D(Basis.IDENTITY, Vector3(0.6, 0.0, 0.4)), 0.5), 0.04), "laid clear of it, it keeps the arc")
+	_ok(is_equal_approx(tall.arc(hand, Transform3D(Basis.IDENTITY, Vector3(0.6, 0.0, 0.4)), 0.5), 0.04),
+		"laid clear of it, it keeps the arc")
 	var bare := DrawnOut.new(tall.handled)
 	_ok(is_equal_approx(bare.arc(hand, lies, 0.5), 0.04), "with nothing kept, only the arc is left")
 
@@ -59,7 +61,8 @@ func _init() -> void:
 		for which in out.looks():
 			var seat := out.seat(which)
 			var up := out.looked_at(which, 0.5, eye, FOV)
-			_ok(out.looked_at(which, 0.0, eye, FOV).is_equal_approx(seat) and out.looked_at(which, 1.0, eye, FOV).is_equal_approx(seat)
+			_ok(out.looked_at(which, 0.0, eye, FOV).is_equal_approx(seat)
+				and out.looked_at(which, 1.0, eye, FOV).is_equal_approx(seat)
 				and up.origin.y > seat.origin.y + 0.03, "%s: one looked at comes up and goes back (%.0f mm)" % [out.kept.way,
 				(up.origin.y - seat.origin.y) * 1000.0])
 			var to_eye := (eye.origin - up.origin).normalized()

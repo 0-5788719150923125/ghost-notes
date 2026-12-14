@@ -41,7 +41,8 @@ func _endless() -> void:
 		kept = kept and c.size() == held and c.from <= s and c.from + STEP * float(held - 3) > s
 	var b := c.frames[0]
 	_ok(kept, "over %d units of it, %d stations are held about the place followed" % [int(s), held])
-	_ok(absf(b.x.dot(b.y)) < 1e-4 and absf(b.x.length() - 1.0) < 1e-4 and absf(b.x.cross(b.y).dot(b.z) - 1.0) < 1e-4, "...and its frame is still square")
+	_ok(absf(b.x.dot(b.y)) < 1e-4 and absf(b.x.length() - 1.0) < 1e-4 and absf(b.x.cross(b.y).dot(b.z) - 1.0) < 1e-4,
+		"...and its frame is still square")
 
 
 ## Where it stands after [param s] units.
@@ -93,4 +94,5 @@ func _spring() -> void:
 	var turn := TAU / sqrt(1.0 + 0.15 * 0.15)
 	var one := c.at(1.0 + turn).origin - c.at(1.0).origin
 	var two := c.at(1.0 + turn * 3.0).origin - c.at(1.0 + turn * 2.0).origin
-	_ok(one.length() > 0.5 and one.distance_to(two) < 0.05, "a spring's wire, from the same path: each turn lies as far on (%.2f, %.2f)" % [one.length(), two.length()])
+	_ok(one.length() > 0.5 and one.distance_to(two) < 0.05,
+		"a spring's wire, from the same path: each turn lies as far on (%.2f, %.2f)" % [one.length(), two.length()])

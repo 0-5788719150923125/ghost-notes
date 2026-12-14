@@ -1,38 +1,45 @@
 extends RefCounted
 class_name StoodPieces
 
-## StoodPieces - pieces stood on a board by hand, as a row ([constant SCHEMA]) says: each let down where it is placed, moved from there -
-## hopping by hand over a flat map, or walking over a model's ground at a walker's pace - tipped over as it falls, stood up again, and
-## lifted away. A piece is a painted card in a low base, leaned back so a viewer above reads it ([method card]), or a model on a round one,
-## standing straight and facing where it goes ([method model]).
+## StoodPieces - pieces stood on a board by hand, as a row ([constant SCHEMA]) says: each let down where it is placed, moved from
+## there - hopping by hand over a flat map, or walking over a model's ground at a walker's pace - tipped over as it falls, stood
+## up again, and lifted away. A piece is a painted card in a low base, leaned back so a viewer above reads it ([method card]), or
+## a model on a round one, standing straight and facing where it goes ([method model]).
 ##
-## A piece's life ([Life]) is what happens to it by id; when each is reached and how high the ground is are its owner's to say ([member
-## when], [member ground]). A pure function of show time. Test: tests/world/stood_pieces_unit.gd.
+## A piece's life ([Life]) is what happens to it by id; when each is reached and how high the ground is are its owner's to say
+## ([member when], [member ground]). A pure function of show time. Test: tests/world/stood_pieces_unit.gd.
 
 const SCHEMA := {"type": "record", "fields": {
-	"place_takes": {"type": "number", "min": 0.01, "max": 60.0, "default": 0.5, "blurb": "How long one takes down from the hand, and away (seconds)..."},
+	"place_takes": {"type": "number", "min": 0.01, "max": 60.0, "default": 0.5,
+		"blurb": "How long one takes down from the hand, and away (seconds)..."},
 	"from_high": {"type": "number", "min": 0.0, "max": 5.0, "default": 0.16, "blurb": "...from this high (meters)..."},
 	"gone_high": {"type": "number", "min": 0.0, "max": 5.0, "default": 0.3, "blurb": "...and away to this."},
 	"fall_takes": {"type": "number", "min": 0.01, "max": 60.0, "default": 0.34, "blurb": "How long a fall takes (seconds)."},
 	"rise_takes": {"type": "number", "min": 0.01, "max": 60.0, "default": 0.544, "blurb": "And standing up again."},
 	"hop": {"type": "record", "default": {}, "blurb": "A move by hand.", "fields": {
 		"least": {"type": "number", "min": 0.01, "max": 60.0, "default": 0.42, "blurb": "The least it takes (seconds)..."},
-		"rate": {"type": "number", "min": 0.0, "max": 60.0, "default": 0.1, "blurb": "...and how much more a longer one does: by the root of how many squares."},
-		"high": {"type": "pair", "min": 0.0, "max": 5.0, "default": [0.018, 0.05], "blurb": "How high it is carried, at least and most (meters)..."},
+		"rate": {"type": "number", "min": 0.0, "max": 60.0, "default": 0.1,
+			"blurb": "...and how much more a longer one does: by the root of how many squares."},
+		"high": {"type": "pair", "min": 0.0, "max": 5.0, "default": [0.018, 0.05],
+			"blurb": "How high it is carried, at least and most (meters)..."},
 		"arc": {"type": "number", "min": 0.0, "max": 5.0, "default": 0.3, "blurb": "...a share of how far."}}},
 	"walk": {"type": "record", "default": {}, "blurb": "A move over a model's ground.", "fields": {
 		"speed": {"type": "number", "min": 0.001, "max": 10.0, "default": 0.045, "blurb": "How fast (meters a second)."},
-		"takes": {"type": "pair", "min": 0.0, "max": 600.0, "default": [1.4, 10.0], "blurb": "The shortest and longest one takes (seconds)."},
+		"takes": {"type": "pair", "min": 0.0, "max": 600.0, "default": [1.4, 10.0],
+			"blurb": "The shortest and longest one takes (seconds)."},
 		"bob": {"type": "number", "min": 0.0, "max": 1.0, "default": 0.0018, "blurb": "How far a step lifts it (meters)."},
 		"steps": {"type": "number", "min": 0.0, "max": 60.0, "default": 2.6, "blurb": "How many steps a second."}}},
 	"card": {"type": "record", "default": {}, "blurb": "A painted card in a base.", "fields": {
 		"lean": {"type": "number", "min": 0.0, "max": 89.0, "default": 24.0, "blurb": "How far back it leans (degrees)."},
-		"over": {"type": "number", "min": 0.0, "max": 1.0, "default": 0.0018, "blurb": "How high over the ground it stands (meters)."},
+		"over": {"type": "number", "min": 0.0, "max": 1.0, "default": 0.0018,
+			"blurb": "How high over the ground it stands (meters)."},
 		"base": {"type": "number", "min": 0.0, "max": 5.0, "default": 0.46, "blurb": "Its base's radius, of its width..."},
 		"base_high": {"type": "number", "min": 0.0, "max": 1.0, "default": 0.0035, "blurb": "...and its height (meters)."}}},
 	"model": {"type": "record", "default": {}, "blurb": "A model on a round base.", "fields": {
-		"tip": {"type": "number", "min": 0.0, "max": 90.0, "default": 84.0, "blurb": "How far over a fall tips it, onto its side (degrees)."},
-		"base": {"type": "pair", "min": 0.0, "max": 5.0, "default": [0.0125, 0.0035], "blurb": "Its base: how wide from the middle and how high (meters)."}}}}}
+		"tip": {"type": "number", "min": 0.0, "max": 90.0, "default": 84.0,
+			"blurb": "How far over a fall tips it, onto its side (degrees)."},
+		"base": {"type": "pair", "min": 0.0, "max": 5.0, "default": [0.0125, 0.0035],
+			"blurb": "Its base: how wide from the middle and how high (meters)."}}}}}
 
 const MOVE := 0
 const FALL := 1
@@ -52,7 +59,8 @@ class Step:
 	var to := Vector2.ZERO
 
 
-## A piece on the board from when it is placed until the first of what ends it. `walks` is over a model's ground; `cell` a square's size.
+## A piece on the board from when it is placed until the first of what ends it. `walks` is over a model's ground; `cell` a
+## square's size.
 class Life:
 	var name := ""
 	var node: Node3D

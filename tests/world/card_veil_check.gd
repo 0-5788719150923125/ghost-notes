@@ -1,7 +1,8 @@
 extends SceneTree
 
 ## card_veil_check - that a borderless card's type reads over whatever painting lies under it, measured in the pixels its face
-## draws ([PrintedCard.Face], [method Legible.veil_under]). cards_check holds the plan; this holds the plan to what the canvas draws.
+## draws ([PrintedCard.Face], [method Legible.veil_under]). cards_check holds the plan; this holds the plan to what the canvas
+## draws.
 ##
 ##   tests/run_quiet.sh card_veil_check
 ##

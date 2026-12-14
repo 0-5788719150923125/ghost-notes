@@ -1,7 +1,7 @@
 extends "res://tests/unit_ok_case.gd"
 
-## top_plan_unit - what stands on a top as a plan from above ([TopPlan]), from a fixture alone: tests/fixtures/plans/stool.json, a round stool
-## with a jar and a lamp on it, seen from nearly overhead, with nothing dealt on it and words of its own.
+## top_plan_unit - what stands on a top as a plan from above ([TopPlan]), from a fixture alone: tests/fixtures/plans/stool.json, a
+## round stool with a jar and a lamp on it, seen from nearly overhead, with nothing dealt on it and words of its own.
 ##
 ##   a unit of tests/world/world_units_check.gd (`-- --only=top_plan_unit`)
 ##
@@ -16,9 +16,11 @@ const FILE := "res://tests/fixtures/plans/stool.json"
 func _init() -> void:
 	var f: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FILE))
 	var spec := EpisodePlan.set_of(f["set"], PrintedCard.look_safe({}), 11, {"places": "table"})
-	var eye := Transform3D(Basis.looking_at(Vector3(0.0, -1.0, -0.2).normalized(), Vector3.UP), Vector3(Tables.ORIGIN.x, 2.2, Tables.ORIGIN.y + 0.44))
+	var eye := Transform3D(Basis.looking_at(Vector3(0.0, -1.0, -0.2).normalized(), Vector3.UP),
+		Vector3(Tables.ORIGIN.x, 2.2, Tables.ORIGIN.y + 0.44))
 	var root := Node3D.new()
-	var stood := LayoutPlacer.generate({"spec": spec, "seed": 11, "root": root, "top": spec["top"], "side": Vector3.ZERO, "middle": Vector3.ZERO,
+	var stood := LayoutPlacer.generate({"spec": spec, "seed": 11, "root": root, "top": spec["top"], "side": Vector3.ZERO,
+		"middle": Vector3.ZERO,
 		"names": {"camera": eye, "fov": 40.0, "heat": 1.0}, "kept_clear": func(_apart: AABB) -> Array: return []}, f["stands"])
 	var placer: LayoutPlacer = stood["placer"]
 	var plan := TopPlan.new()
@@ -29,8 +31,10 @@ func _init() -> void:
 	_ok(things.map(func(t: Dictionary) -> String: return t["name"]) == ["a jar", "a lamp"], "what stands on it: %s" % [things.size()])
 	_ok(things.all(func(t: Dictionary) -> bool: return Geometry2D.is_point_in_polygon(t["at"], t["foot"]) and is_equal_approx((t["front"] as Vector2).length(), 1.0)),
 		"each in its foot, with a front")
-	_ok(not plan.data.has("laid") and not plan.data.has("areas") and (plan.data["spots"] as Array).size() == 1, "with what it is told of, and no more")
-	_ok(plan._say("heading") == "THE STOOL, FROM ABOVE" and plan._say("near").is_empty() and plan._say("key_dots").is_empty(), "it says what it has words for")
+	_ok(not plan.data.has("laid") and not plan.data.has("areas") and (plan.data["spots"] as Array).size() == 1,
+		"with what it is told of, and no more")
+	_ok(plan._say("heading") == "THE STOOL, FROM ABOVE" and plan._say("near").is_empty() and plan._say("key_dots").is_empty(),
+		"it says what it has words for")
 
 	var v := TopPlan.view(plan.data)
 	var room: Rect2 = v["room"]

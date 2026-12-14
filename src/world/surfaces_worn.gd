@@ -1,10 +1,12 @@
 extends RefCounted
 class_name SurfacesWorn
 
-## SurfacesWorn - the kept ornaments and textures the things of a described document wear ([OrnamentLibrary]), as rows of a Props section: each
-## once, by name, with Refine… ([OrnamentDesign]) and its versions - every prop wearing one follows the version used.
+## SurfacesWorn - the kept ornaments and textures the things of a described document wear ([OrnamentLibrary]), as rows of a Props
+## section: each once, by name, with Refine… ([OrnamentDesign]) and its versions - every prop wearing one follows the version
+## used.
 ##
-## Pure over the document (`{things, materials}`, as a set is written) but for the library it looks in. Test: tests/world/set_written_unit.gd.
+## Pure over the document (`{things, materials}`, as a set is written) but for the library it looks in. Test:
+## tests/world/set_written_unit.gd.
 
 ## What a row's key begins with.
 const KEY := "ornament"
@@ -73,7 +75,8 @@ static func picture(name: String, pictures: Object) -> Variant:
 	return pictures.call(&"image", ThingLibrary.hash_of(sw["thing"], sw["materials"]))
 
 
-## Verb [param verb] of the one named [param name]: Refine… opens its designer's window beside [param host], ‹ and › step through its versions.
+## Verb [param verb] of the one named [param name]: Refine… opens its designer's window beside [param host], ‹ and › step through
+## its versions.
 static func act(name: String, verb: String, host: Node) -> String:
 	var e := OrnamentLibrary.find(name)
 	if e.is_empty():

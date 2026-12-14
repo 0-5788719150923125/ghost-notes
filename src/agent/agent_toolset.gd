@@ -212,8 +212,8 @@ static func _argument(schema: Dictionary, path: String) -> Variant:
 	return node
 
 
-## [param v] with every `{key}` of [param words] filled in, however deep; a string that is only `{key}` becomes the word itself, as an `enum` that
-## is `{"name": key}` does.
+## [param v] with every `{key}` of [param words] filled in, however deep; a string that is only `{key}` becomes the word itself,
+## as an `enum` that is `{"name": key}` does.
 static func filled(v: Variant, words: Dictionary) -> Variant:
 	if v is String:
 		var s := String(v)
@@ -228,7 +228,8 @@ static func filled(v: Variant, words: Dictionary) -> Variant:
 	if v is Dictionary:
 		var out := {}
 		for k: Variant in v:
-			out[k] = AgentToolset.filled("{%s}" % v[k]["name"] if k is String and k == "enum" and v[k] is Dictionary else v[k], words)
+			out[k] = AgentToolset.filled("{%s}" % v[k]["name"] if k is String and k == "enum" and v[k] is Dictionary else v[k],
+				words)
 		return out
 	if v is Array:
 		var out: Array = []
@@ -243,8 +244,8 @@ func _offered(row: Dictionary) -> bool:
 	return when.is_empty() or bool(call(when))
 
 
-## What a run leaves in its folder [param folder] taken away before another begins: its submission ([constant SUBMISSION]), its call
-## log ([constant CALLS]) and, where [param looks], the pictures it looked at (`look_*.jpg`).
+## What a run leaves in its folder [param folder] taken away before another begins: its submission ([constant SUBMISSION]), its
+## call log ([constant CALLS]) and, where [param looks], the pictures it looked at (`look_*.jpg`).
 static func clear_run(folder: String, looks := false) -> void:
 	for f: String in DirAccess.get_files_at(folder):
 		if f == SUBMISSION or f == CALLS or (looks and f.begins_with("look_") and f.ends_with(".jpg")):

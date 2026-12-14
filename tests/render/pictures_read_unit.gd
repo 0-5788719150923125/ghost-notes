@@ -57,8 +57,8 @@ func _init() -> void:
 	quit(0 if _fails == 0 else 1)
 
 
-## A file asked for by its path, painted again under its own name: what was there stays up until the new one lands, and what its owner
-## measures is the new one's (control: asked again with its file unchanged, nothing is read).
+## A file asked for by its path, painted again under its own name: what was there stays up until the new one lands, and what its
+## owner measures is the new one's (control: asked again with its file unchanged, nothing is read).
 func _painted_over(path: String) -> void:
 	var shelf := PicturesRead.new(Callable())
 	shelf.measure = func(img: Image) -> int: return img.get_width()
@@ -72,6 +72,7 @@ func _painted_over(path: String) -> void:
 	_ok(shelf.latest(path, false) == first and shelf.reading(), "painted over, the one before stays up while it is read")
 	while not shelf.take():
 		OS.delay_msec(1)
-	_ok(shelf.latest(path, false).get_width() == 50 and shelf.measured(path) == 50 and not shelf.reading(), "then the new one, and its measure")
+	_ok(shelf.latest(path, false).get_width() == 50 and shelf.measured(path) == 50 and not shelf.reading(),
+		"then the new one, and its measure")
 	shelf.keep_only("/nowhere")
 	_ok(shelf.textures.is_empty() and shelf.measured(path, -1) == -1, "let go with its folder")

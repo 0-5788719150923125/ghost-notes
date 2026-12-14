@@ -189,7 +189,8 @@ func _clips(t0: float, t1: float) -> Dictionary:
 		statics.append(xf)
 	var out := {"hits": 0, "first": INF, "what": ""}
 	# below the tops of a file's cards, nothing shows
-	var hidden := cards_part.dealt.out.kept.top(PrintedCard.size_of(format._plan.look), cards_part.dealt.thick) if _contents() == "file" else -INF
+	var hidden := cards_part.dealt.out.kept.top(PrintedCard.size_of(format._plan.look), cards_part.dealt.thick) if _contents() \
+		== "file" else -INF
 	var t := t0
 	_posed(t)
 	var prev := _cards_now()

@@ -130,7 +130,8 @@ func _aim() -> void:
 	_ok(far > 5 and far < 25 and out, "half start from far off (%d of 30)" % far)
 	var one_way := true
 	for s in _layer(told.merged({"aim": "along", "heading": 90.0}, true))._strands:
-		one_way = one_way and absf(angle_difference(s.base, PI / 2.0)) <= deg_to_rad(10.01) and (s.reach == 1.0 or s.root.y < -1.2)
+		one_way = one_way and absf(angle_difference(s.base, PI / 2.0)) <= deg_to_rad(10.01) \
+			and (s.reach == 1.0 or s.root.y < -1.2)
 	_ok(one_way, "along, each runs the one way, one from far off from behind it")
 
 

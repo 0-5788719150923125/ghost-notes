@@ -4403,8 +4403,9 @@ static func held_by(s: Dictionary, t: float, by: Dictionary) -> Dictionary:
 
 # --- telling the agents ---------------------------------------------------------------------------------------------
 
-## The work's parts in words, for the agents that write its acts (data/toolsets/acts.json): the work's spot, each thing, whether it may
-## be moved whole, and its named parts - their joints, points, states and what they run and emit - and what each member says.
+## The work's parts in words, for the agents that write its acts (data/toolsets/acts.json): the work's spot, each thing, whether
+## it may be moved whole, and its named parts - their joints, points, states and what they run and emit - and what each member
+## says.
 func parts_report() -> String:
 	var lines := PackedStringArray()
 	var spot_at: Variant = spot("work")

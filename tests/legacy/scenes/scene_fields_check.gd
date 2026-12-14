@@ -125,9 +125,11 @@ func _run() -> void:
 			% str((snow.get("snow", {}) as Dictionary).get("options", [])))
 	var fractal := SceneRoster.fields_of("fractal_zoom")
 	_ok(fractal.has("family") and (fractal["family"]["options"] as Array).count("julia") == 1,
-		"an option written more than once, to be drawn more often, is shown once (%s)" % str((fractal.get("family", {}) as Dictionary).get("options", [])))
+		"an option written more than once, to be drawn more often, is shown once (%s)"
+			% str((fractal.get("family", {}) as Dictionary).get("options", [])))
 	var told_julia := _build("fractal_zoom", "drift", {"family": "julia"})
-	_ok(String(told_julia.chosen.get("family", "")) == "julia", "...and is told by its name (%s)" % str(told_julia.chosen.get("family")))
+	_ok(String(told_julia.chosen.get("family", "")) == "julia", "...and is told by its name (%s)"
+		% str(told_julia.chosen.get("family")))
 	told_julia.free()
 	if not first_num.is_empty():
 		var num_rows := SceneRoster.fields_of(String(first_num[0]))

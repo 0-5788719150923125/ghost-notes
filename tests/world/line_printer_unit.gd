@@ -44,8 +44,10 @@ func _init() -> void:
 		"done, its lines are on the paper and one more is fed; a roll's next print goes under the last")
 	var told := dots.shown(1.5 + 0.42 + 0.42 * 0.82 * 0.35)
 	var rang := dots.heard(INF)
-	_ok(told.fill["lines"] == ["ABCDEFGHIJ"] and told.fill["printing"] == "       RST" and absf(float(told.feeds["head"]) - 0.15) < 1e-4
-		and told.out == 1.0 and told.a_sheet == 38.0 and rang.size() == 1 and float(rang[0]["t1"]) == 5.0 and till.heard(INF).is_empty(),
+	_ok(told.fill["lines"] == ["ABCDEFGHIJ"] and told.fill["printing"] == "       RST" and absf(float(told.feeds["head"]) - 0.15)
+		< 1e-4
+		and told.out == 1.0 and told.a_sheet == 38.0 and rang.size() == 1 and float(rang[0]["t1"]) == 5.0
+			and till.heard(INF).is_empty(),
 		"as a play its face is told that page and its prop its head, and each print is heard (the control: the receipt has no sound)")
 	var quick := LinePrinter.new(dots.row)
 	quick.take(FacePlay.Given.new().add({"lines": lines}, 1.0, 2.0))

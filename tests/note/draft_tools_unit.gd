@@ -1,21 +1,26 @@
 extends "res://tests/unit_ok_case.gd"
 
-## draft_tools_unit - an agent's tools over a draft from their file alone ([DraftTools]): tests/fixtures/toolsets/walk.json, a day's walk, with no
-## code beside it; and every file of data/toolsets/.
+## draft_tools_unit - an agent's tools over a draft from their file alone ([DraftTools]): tests/fixtures/toolsets/walk.json, a
+## day's walk, with no code beside it; and every file of data/toolsets/.
 ##
 ##   a unit of tests/note/note_units_check.gd (`-- --only=draft_tools_unit`)
 ##
-## - Each tool is listed with its words, the numbers it was opened with in them; one whose `when` is nothing is not offered (control: it is where it is).
-## - A row of a name already there replaces it where it stands, whatever its case (control: another name goes after it); one is taken out by name.
+## - Each tool is listed with its words, the numbers it was opened with in them; one whose `when` is nothing is not offered
+##   (control: it is where it is).
+## - A row of a name already there replaces it where it stands, whatever its case (control: another name goes after it); one is
+##   taken out by name.
 ## - A part of the draft deeper in is begun and worked on at its `at`, the rest as it was.
-## - What is worked out of the draft follows each change. A check turns it away (control: not once it is met), one marked `once` one time only.
+## - What is worked out of the draft follows each change. A check turns it away (control: not once it is met), one marked `once`
+##   one time only.
 ## - Handed in, it is what was written, and the tools are closed.
 ## - A draft saved and taken up again goes on as it was, with what it was sent back for.
-## - The model maker's bench (data/toolsets/diorama.json): a thing is put by name with its materials, one with none is refused and changes nothing, a block
-##   is sent back once, and what is wanted and not made is said (control: made, it is handed in by name); a land's tools are not a figure's.
+## - The model maker's bench (data/toolsets/diorama.json): a thing is put by name with its materials, one with none is refused and
+##   changes nothing, a block is sent back once, and what is wanted and not made is said (control: made, it is handed in by name);
+##   a land's tools are not a figure's.
 ## - One opened beside another offers the other's tools with its own, and hands it its calls.
-## - The puppeteer's (data/toolsets/acts.json), with no set to stand: an act goes by its slug and one with no name is numbered; one is owed a look until
-##   it is marked looked at, and again once it is put again; what a toolset holds is let go of as it closes, given up where a call is in hand.
+## - The puppeteer's (data/toolsets/acts.json), with no set to stand: an act goes by its slug and one with no name is numbered;
+##   one is owed a look until it is marked looked at, and again once it is put again; what a toolset holds is let go of as it
+##   closes, given up where a call is in hand.
 ## - Every file of data/toolsets/ asks only for gatherers that are there.
 
 const ROOT := "user://draft_tools_unit"
@@ -46,7 +51,8 @@ func _open(dir: String, feeds := true, keep := false) -> DraftTools:
 func _check() -> void:
 	_ok(Rules.hold("fixture/walk", FileAccess.get_file_as_string(FILE + ".md")).is_empty(), "its words are sound")
 	var doc: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FILE + ".json"))
-	_ok(Schema.problems(doc, DraftTools.SCHEMA, "walk").is_empty(), "its file is sound: %s" % [Schema.problems(doc, DraftTools.SCHEMA, "walk")])
+	_ok(Schema.problems(doc, DraftTools.SCHEMA, "walk").is_empty(), "its file is sound: %s"
+		% [Schema.problems(doc, DraftTools.SCHEMA, "walk")])
 	var t := _open("a")
 	var listed := t.list_tools()
 	_ok(listed.map(func(d: Dictionary) -> String: return d["name"]) == ["plan", "eat", "hand_in"] and String(listed[0]["description"]).contains("20 km"),
@@ -63,17 +69,20 @@ func _check() -> void:
 	_ok(String(got["text"]) == "24 km: MILL, Ford, Hill.", "one of its name in its place, another after: %s" % [got])
 	await t.call_tool("eat", {"day": "one", "meals": [{"what": "bread"}]})
 	await t.call_tool("eat", {"day": "two", "meals": [{"what": "pears"}]})
-	_ok(t.draft()["days"] == {"one": {"meals": [{"what": "bread"}]}, "two": {"meals": [{"what": "pears"}]}} and (t.draft()["stops"] as Array).size() == 3,
+	_ok(t.draft()["days"] == {"one": {"meals": [{"what": "bread"}]}, "two": {"meals": [{"what": "pears"}]}}
+		and (t.draft()["stops"] as Array).size() == 3,
 		"a part deeper in: %s" % [t.draft()])
 	got = await t.call_tool("hand_in", {})
-	_ok(got.has("error") and String(got["text"]).contains("24 km is more than 20") and not t.submitted, "sent back once: %s" % [got])
+	_ok(got.has("error") and String(got["text"]).contains("24 km is more than 20") and not t.submitted, "sent back once: %s"
+		% [got])
 
 	AgentResume.save(t.dir, t, 5, 0)
 	var again := _open("a", true, true)
 	_ok(AgentResume.restore(again, AgentResume.read_checkpoint(t.dir)) and again.draft() == t.draft(), "taken up again as it was")
 	got = await again.call_tool("hand_in", {})
 	_ok(not got.has("error") and String(got["text"]) == "Handed in: Out and back.", "and not sent back a second time: %s" % [got])
-	_ok(JSON.parse_string(FileAccess.get_file_as_string(again.dir.path_join(AgentToolset.SUBMISSION))) == JSON.parse_string(JSON.stringify(again.draft())),
+	_ok(JSON.parse_string(FileAccess.get_file_as_string(again.dir.path_join(AgentToolset.SUBMISSION)))
+		== JSON.parse_string(JSON.stringify(again.draft())),
 		"what is handed in is what was written")
 	got = await again.call_tool("plan", {"drop": ["hill"]})
 	_ok(got.has("error") and (again.draft()["stops"] as Array).size() == 3, "and it is closed")
@@ -93,7 +102,8 @@ class Held extends RefCounted:
 
 func _acts() -> void:
 	var held := Held.new()
-	var t := DraftTools.of("acts", ProjectSettings.globalize_path(ROOT.path_join("acts")), {"stage": held, "table": {}, "beats": 2, "data": {}})
+	var t := DraftTools.of("acts", ProjectSettings.globalize_path(ROOT.path_join("acts")),
+		{"stage": held, "table": {}, "beats": 2, "data": {}})
 	var act := {"name": "Lift It", "beat": 1, "length": 2, "tracks": [{"thing": "cup", "law": "carry", "to": [0, 0, 0]}]}
 	await t.call_tool("act", {"acts": [act, {"beat": 1}]})
 	await t.call_tool("act", {"acts": act.merged({"name": "lift-it", "length": 3}, true)})
@@ -107,7 +117,8 @@ func _acts() -> void:
 	await t.call_tool("act", {"acts": [act]})
 	_ok(owed.call() == "lift-it", "and again once it is put again")
 	var gone: Dictionary = await t.call_tool("remove", {"names": ["LIFT it"]})
-	_ok(String(gone["text"]).contains("lift-it") and (t.draft()["acts"] as Array).size() == 1, "taken out by its name however it is said: %s" % [gone])
+	_ok(String(gone["text"]).contains("lift-it") and (t.draft()["acts"] as Array).size() == 1,
+		"taken out by its name however it is said: %s" % [gone])
 	t._busy = true
 	t.release()
 	t._busy = false
@@ -133,7 +144,8 @@ func _models() -> void:
 	_ok(got.has("error") and String(got["text"]).contains("a block or two"), "a block is sent back once: %s" % [got])
 	got = await t.call_tool("submit", {})
 	var made: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(dir.path_join(AgentToolset.SUBMISSION)))
-	_ok(t.submitted and (made["figures"] as Dictionary).keys() == ["Goat"] and String(made["figures"]["Goat"]["name"]) == "Goat" and made["materials"] == clay,
+	_ok(t.submitted and (made["figures"] as Dictionary).keys() == ["Goat"] and String(made["figures"]["Goat"]["name"]) == "Goat"
+		and made["materials"] == clay,
 		"and handed in by name, with what it is made of: %s" % [made])
 	var land := DraftTools.of("diorama", ProjectSettings.globalize_path(ROOT.path_join("land")), {"land": 1, "seed": 1})
 	_ok(land.list_tools().map(func(d: Dictionary) -> String: return d["name"]) == ["land", "place", "plan", "remove", "library", "look", "submit"], "a land's")
@@ -142,7 +154,8 @@ func _models() -> void:
 	got = await land.call_tool("submit", {})
 	_ok(got.has("error") and String(got["text"]).contains("0 places"), "a board with no places is not handed in: %s" % [got])
 	for n: String in ["Mill", "Keep"]:
-		await land.call_tool("place", {"places": [{"name": n, "at": [30, 30], "thing": {"parts": [part, part, part, part, part]}}], "materials": clay})
+		await land.call_tool("place",
+			{"places": [{"name": n, "at": [30, 30], "thing": {"parts": [part, part, part, part, part]}}], "materials": clay})
 	got = await land.call_tool("remove", {"names": ["nowhere"]})
 	_ok(not got.has("error") and String(got["text"]).contains("Nothing of those names"), "what is not there is not taken")
 	got = await land.call_tool("submit", {})
@@ -160,7 +173,8 @@ func _beside() -> void:
 	var got: Dictionary = await t.call_tool("listen", {})
 	_ok(asked.size() == 1 and not String(got["text"]).is_empty(), "what it is handed to ask is asked: %s" % [got])
 	got = await t.call_tool("plan", {"title": "By the river"})
-	_ok(not got.has("error") and String(walk.draft()["title"]) == "By the river", "and a tool of the other's is the other's to answer")
+	_ok(not got.has("error") and String(walk.draft()["title"]) == "By the river",
+		"and a tool of the other's is the other's to answer")
 
 
 func _every() -> void:

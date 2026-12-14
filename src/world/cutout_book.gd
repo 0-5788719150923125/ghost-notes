@@ -1,49 +1,59 @@
 extends RefCounted
 class_name CutoutBook
 
-## CutoutBook - a story told in pages of cut-out drawings, shown: each page a still ACTION SHOT - a painted SET, seen from one of its
-## ANGLES, with the cast's POSES and the story's THINGS laid on it ([CutoutWords]) where [PageStaging] stands them - as a comic or a manga
-## cuts from panel to panel. A page CUTS to the next: nobody slides, bounces or breathes, and a pose is simply the next drawing; only a
-## page that asks for it (`glide`) has the camera move to it across the same backdrop. A page is pushed in slowly while it is up, and its
-## effects mark its moment. A pure function of show time and when each page came up ([method pose_at]): a render, a scrub and a live reading
-## see the same page.
+## CutoutBook - a story told in pages of cut-out drawings, shown: each page a still ACTION SHOT - a painted SET, seen from one of
+## its ANGLES, with the cast's POSES and the story's THINGS laid on it ([CutoutWords]) where [PageStaging] stands them - as a
+## comic or a manga cuts from panel to panel. A page CUTS to the next: nobody slides, bounces or breathes, and a pose is simply
+## the next drawing; only a page that asks for it (`glide`) has the camera move to it across the same backdrop. A page is pushed
+## in slowly while it is up, and its effects mark its moment. A pure function of show time and when each page came up ([method
+## pose_at]): a render, a scrub and a live reading see the same page.
 ##
-## A PAGE WITH NOBODY CLOSE IS A SCENE, AND ITS TALK IS COVERED ([Coverage]): the camera goes close on whoever of its cast says a line, and
-## back to the whole page, as the words heard say ([member speech]); in a portrait frame, too narrow to show a group, on every turn by one
-## of its cast (singles). Each character's mouth opens and shuts with the words of the voice that is theirs ([method drawing_of]): a
-## player's own, and the first of `people`'s for everyone else, whose mouth moves only while the camera is close on them.
+## A PAGE WITH NOBODY CLOSE IS A SCENE, AND ITS TALK IS COVERED ([Coverage]): the camera goes close on whoever of its cast says a
+## line, and back to the whole page, as the words heard say ([member speech]); in a portrait frame, too narrow to show a group, on
+## every turn by one of its cast (singles). Each character's mouth opens and shuts with the words of the voice that is theirs
+## ([method drawing_of]): a player's own, and the first of `people`'s for everyone else, whose mouth moves only while the camera
+## is close on them.
 ##
-## BODIES HOLD, FACES ACT: a body shows the drawing its page gives it until an acting beat names another ([Acting]: for one standing in a
-## page as itself, [method CutoutWords.moving]), each a painting of its bank. What the voices make of it ([CartoonMotion]) is its face's:
-## its mouth on the voice by shape, a little ahead of the sound, its blinks, where a listener's eyes go and the look up before a slow
-## answer; a beat's expression and look land on its word. Everyone on the page turns to whoever spoke last, who turns to the rest, but at an
-## angle that stands its cast apart. A page seen from a `travel` angle walks everyone in it, in one rank, through a walk's drawings while
-## its backdrop, repeated mirrored, passes behind them: the ground under their feet at their pace, what stands behind it slower ([method
-## wrap_at]). The talk's closes go from the waist to the head and shoulders to the eyes alone ([method Coverage.sizes]), an extreme close
-## turned off level toward where they look, a page that says `tilt` turned too. A book that says `ink` is shown held to black, white and
-## flat color (shaders/sticker_ink.gdshader). Someone in `shadow` is drawn overtaken by something dark ([member CelPuppet.shadowed]); one
+## BODIES HOLD, FACES ACT: a body shows the drawing its page gives it until an acting beat names another ([Acting]: for one
+## standing in a page as itself, [method CutoutWords.moving]), each a painting of its bank. What the voices make of it
+## ([CartoonMotion]) is its face's: its mouth on the voice by shape, a little ahead of the sound, its blinks, where a listener's
+## eyes go and the look up before a slow answer; a beat's expression and look land on its word. Everyone on the page turns to
+## whoever spoke last, who turns to the rest, but at an angle that stands its cast apart. A page seen from a `travel` angle walks
+## everyone in it, in one rank, through a walk's drawings while its backdrop, repeated mirrored, passes behind them: the ground
+## under their feet at their pace, what stands behind it slower ([method wrap_at]). The talk's closes go from the waist to the
+## head and shoulders to the eyes alone ([method Coverage.sizes]), an extreme close turned off level toward where they look, a
+## page that says `tilt` turned too. A book that says `ink` is shown held to black, white and flat color
+## (shaders/sticker_ink.gdshader). Someone in `shadow` is drawn overtaken by something dark ([member CelPuppet.shadowed]); one
 ## with no bank, darkened.
 ##
 ## A book is data: `{people, sets, angles, cast, poses, things, pages, acting, ink}`, its pictures files of a folder (`set_N.png`,
-## `angle_N.png`, `model_N.png`, `pose_N.png`, `thing_N.png`, a character's bank named by `poses_N.json`). Drawn in a viewport of its own
-## ([member viewport]) the size of the show's frame. Built on a worker ([method build]): its pictures read there, its nodes made off the
-## tree, every page laid out once.
-## Test: tests/world/sticker_book_check.gd.
+## `angle_N.png`, `model_N.png`, `pose_N.png`, `thing_N.png`, a character's bank named by `poses_N.json`). Drawn in a viewport of
+## its own ([member viewport]) the size of the show's frame. Built on a worker ([method build]): its pictures read there, its
+## nodes made off the tree, every page laid out once. Test: tests/world/sticker_book_check.gd.
 
 ## How a page is shown: the `shown` of a staging's row ([constant PageStaging.SCHEMA]).
 const SHOWN := {
 	"long_side": {"type": "count", "default": 1920, "blurb": "The frame's longer side (pixels)."},
-	"glide": {"type": "number", "min": 0.01, "max": 20.0, "default": 0.6, "blurb": "How long a page that glides takes to its framing (seconds)."},
-	"face_tall": {"type": "number", "min": 0.01, "max": 3.0, "default": 0.9, "blurb": "How much of the frame's height a face fills, bottom-aligned..."},
-	"face_lean": {"type": "fraction", "default": 0.14, "blurb": "...and how far off the middle it leans toward where they stand."},
-	"dutch": {"type": "number", "min": 0.0, "max": 45.0, "default": 6.0, "blurb": "How far off level an extreme close is turned (degrees)."},
+	"glide": {"type": "number", "min": 0.01, "max": 20.0, "default": 0.6,
+		"blurb": "How long a page that glides takes to its framing (seconds)."},
+	"face_tall": {"type": "number", "min": 0.01, "max": 3.0, "default": 0.9,
+		"blurb": "How much of the frame's height a face fills, bottom-aligned..."},
+	"face_lean": {"type": "fraction", "default": 0.14,
+		"blurb": "...and how far off the middle it leans toward where they stand."},
+	"dutch": {"type": "number", "min": 0.0, "max": 45.0, "default": 6.0,
+		"blurb": "How far off level an extreme close is turned (degrees)."},
 	"blink": {"type": "number", "min": 0.0, "max": 5.0, "default": 0.12, "blurb": "How long a blink is shut (seconds)..."},
-	"blink_every": {"type": "pair", "min": 0.1, "max": 600.0, "default": [2.8, 5.2], "blurb": "...every so often, each their own, between these (seconds)."},
+	"blink_every": {"type": "pair", "min": 0.1, "max": 600.0, "default": [2.8, 5.2],
+		"blurb": "...every so often, each their own, between these (seconds)."},
 	"walk": {"type": "record", "default": {}, "blurb": "A page seen from a `travel` angle.", "fields": {
-		"hold": {"type": "number", "min": 0.01, "max": 10.0, "default": 0.32, "blurb": "How long each drawing of a walk is held, two drawings a step (seconds)."},
-		"stride": {"type": "number", "min": 0.0, "max": 5.0, "default": 0.36, "blurb": "How far a step carries a walker, a share of their standing height."},
-		"far": {"type": "fraction", "default": 0.35, "blurb": "How fast what stands behind the ground passes, against the ground under their feet."},
-		"apart": {"type": "number", "min": 0.0, "max": 10.0, "default": 0.37, "blurb": "How far apart in a walk two of its people step (seconds)."}}},
+		"hold": {"type": "number", "min": 0.01, "max": 10.0, "default": 0.32,
+			"blurb": "How long each drawing of a walk is held, two drawings a step (seconds)."},
+		"stride": {"type": "number", "min": 0.0, "max": 5.0, "default": 0.36,
+			"blurb": "How far a step carries a walker, a share of their standing height."},
+		"far": {"type": "fraction", "default": 0.35,
+			"blurb": "How fast what stands behind the ground passes, against the ground under their feet."},
+		"apart": {"type": "number", "min": 0.0, "max": 10.0, "default": 0.37,
+			"blurb": "How far apart in a walk two of its people step (seconds)."}}},
 	"behind": {"type": "text", "default": "#0d0b0a", "blurb": "The color behind everything."},
 	"dark": {"type": "text", "default": "#383845", "blurb": "What a set is shaded by where its page says `dark`."},
 	"shadowed": {"type": "text", "default": "#17171a", "blurb": "What one in shadow with no bank is shaded by."},
@@ -52,8 +62,10 @@ const SHOWN := {
 	"lines": {"type": "record", "default": {}, "blurb": "The lines rushing in.", "fields": {
 		"count": {"type": "count", "default": 84, "blurb": "How many."},
 		"from": {"type": "fraction", "default": 0.28, "blurb": "From how far in, a share of the frame's diagonal."},
-		"rate": {"type": "number", "min": 0.1, "max": 120.0, "default": 12.0, "blurb": "How often they are drawn again (times a second)."}}},
-	"burst": {"type": "number", "min": 0.0, "max": 5.0, "default": 0.34, "blurb": "The burst's size, a share of the frame's height."},
+		"rate": {"type": "number", "min": 0.1, "max": 120.0, "default": 12.0,
+			"blurb": "How often they are drawn again (times a second)."}}},
+	"burst": {"type": "number", "min": 0.0, "max": 5.0, "default": 0.34,
+		"blurb": "The burst's size, a share of the frame's height."},
 	"shake": {"type": "fraction", "default": 0.022, "blurb": "How far the shake goes, a share of the frame's height."},
 	"puffs": {"type": "count", "default": 11, "blurb": "How many puffs an explosion has."}}
 const INK_SHADER := "res://shaders/sticker_ink.gdshader"
@@ -298,9 +310,9 @@ func _height_in(list: Array, name: String) -> float:
 	return float((list[i] as Dictionary).get("height", usual)) if i >= 0 else usual
 
 
-# One of a page's cast made ready to lay ([method PageStaging.lay]'s `made`): its drawing's size at the middle depth (set units), its
-# standing height and depth, [param unsaid_depth] where the page says none; null where it has no drawing. One on a [param level] stands at
-# the middle depth whatever the page says.
+# One of a page's cast made ready to lay ([method PageStaging.lay]'s `made`): its drawing's size at the middle depth (set units),
+# its standing height and depth, [param unsaid_depth] where the page says none; null where it has no drawing. One on a [param
+# level] stands at the middle depth whatever the page says.
 func _member(c: Dictionary, unsaid_depth: float, person: float, angle: String, level: bool) -> StickerMember:
 	var thing := c.has("thing")
 	var name := String(c.get("thing" if thing else "who", ""))
@@ -724,7 +736,8 @@ func _pose_fx(l: StickerPage, frame: Rect2, px: Vector2, since: float, t: float)
 	var lasts := float(Registry.field(CutoutWords.EFFECTS, "shake", "lasts", 0.5))
 	if (fx.has("shake") or fx.has("boom")) and since < lasts * (1.8 if fx.has("boom") else 1.0):
 		var decay := 1.0 - since / (lasts * (1.8 if fx.has("boom") else 1.0))
-		shake = Vector2(sin(since * 61.0) + sin(since * 37.0) * 0.5, cos(since * 53.0) + sin(since * 29.0) * 0.5) * float(shown["shake"]) * px.y \
+		shake = Vector2(sin(since * 61.0) + sin(since * 37.0) * 0.5, cos(since * 53.0) + sin(since * 29.0) * 0.5) \
+			* float(shown["shake"]) * px.y \
 			* decay * decay
 	# ...turned about the frame's middle, grown just enough to keep its corners on the page
 	var z := 1.0
@@ -847,7 +860,8 @@ class _Layer extends Node2D:
 				continue
 			s.z_index = z
 			s.modulate = _book._shadowed if d.shadow else Color.WHITE
-			_place(s, _book.sticker(_book.drawing_of(d, t)), Rect2(d.rect.position + Vector2(dx, 0.0), d.rect.size), _book.flip_of(l, d, t))
+			_place(s, _book.sticker(_book.drawing_of(d, t)), Rect2(d.rect.position + Vector2(dx, 0.0), d.rect.size),
+				_book.flip_of(l, d, t))
 		for key: Variant in _members:
 			if not seen.has(key):
 				(_members[key] as Sprite2D).visible = false
@@ -1010,7 +1024,8 @@ static func burst(canvas: CanvasItem, at: Vector2, r: float, spin: float, fill: 
 
 # --- its pages seen -----------------------------------------------------------------------------------------------
 
-## Stills of a book's pages as it lays them, each a moment after it comes up: the book is built again only once a page of it has changed, on a worker.
+## Stills of a book's pages as it lays them, each a moment after it comes up: the book is built again only once a page of it has
+## changed, on a worker.
 class Stills extends RefCounted:
 	## How long after a page comes up its still is taken (seconds): pushed in a little, as it is first seen.
 	const AT := 0.8
@@ -1068,7 +1083,8 @@ static func stills_of(folder: String, tall: Variant) -> Stills:
 	return Stills.new(folder, bool(tall))
 
 
-## Pages [param numbers] (1 up) of [param game] as [param stills] takes them: `{images, counts}`, or `{error, n}` with the one that could not be.
+## Pages [param numbers] (1 up) of [param game] as [param stills] takes them: `{images, counts}`, or `{error, n}` with the one
+## that could not be.
 static func seen(stills: Stills, game: Dictionary, numbers: Array) -> Dictionary:
 	var images: Array = []
 	for n: int in numbers:

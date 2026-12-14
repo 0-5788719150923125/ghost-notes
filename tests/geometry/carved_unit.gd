@@ -46,7 +46,8 @@ func _plain() -> void:
 	var dice := _dice()
 	var m := Carved.mesh({}, dice)
 	_ok(m.faces.size() == 20 and dice.state == _dice().state, "a row told nothing is the plain solid and draws nothing")
-	var row := {"base": "cube", "cuts": 2, "swell": [{"roll": [0.1, 0.4]}, 3, 0.5, 2.0], "facets": {"roll": [2, 5], "whole": true}}
+	var row := {"base": "cube", "cuts": 2, "swell": [{"roll": [0.1, 0.4]}, 3, 0.5, 2.0],
+		"facets": {"roll": [2, 5], "whole": true}}
 	var a := Carved.mesh(row, _dice())
 	_ok(a.verts == Carved.mesh(row, _dice()).verts, "a seed is one solid")
 	_ok(a.verts != Carved.mesh(row, _dice(5)).verts, "control: another seed is another")
@@ -63,7 +64,8 @@ func _steps() -> void:
 	var low := INF
 	for v in flat.verts:
 		low = minf(low, v.length())
-	_ok(is_equal_approx(least, _farthest(ball)) and low < least - 0.1, "round, its corners are on the sphere; else in the faces they cut")
+	_ok(is_equal_approx(least, _farthest(ball)) and low < least - 0.1,
+		"round, its corners are on the sphere; else in the faces they cut")
 	var shaved := Carved.mesh({"base": "octahedron", "cuts": 2, "round": true, "facets": 6, "facet_depth": 0.5}, _dice())
 	_ok(_moved(ball, shaved) > 0 and _farthest(shaved) <= _farthest(ball) + 1e-5, "planes shave it inward only")
 	var tall := Carved.mesh({"base": "octahedron", "stretch": [0.5, 2.0, 1.0]}, _dice())

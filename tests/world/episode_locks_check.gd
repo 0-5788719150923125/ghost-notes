@@ -160,7 +160,8 @@ class Lit extends PropSection:
 
 func _planless() -> void:
 	var ep := Episode.at_dir(_episode(9, false))
-	_ok(String(ep.fact("format")) == "table" and not (ep.says("sets_itself") > 0.0), "control: an episode with no plan and no format meant is a table's")
+	_ok(String(ep.fact("format")) == "table" and not (ep.says("sets_itself") > 0.0),
+		"control: an episode with no plan and no format meant is a table's")
 	ep.meant = "studio"
 	_ok(String(ep.fact("format")) == "studio" and (ep.says("sets_itself") > 0.0) and (ep.says("bare") > 0.0),
 		"one with no plan yet, meant for the studio, is read in it: its own set, no cards")
@@ -196,7 +197,8 @@ func _piece() -> void:
 		return {}
 	var adds := props.adds()
 	var shelf: MakeShelf = adds.get("shelf")
-	_ok(not world.makes.set_roles().has("piece") and world.makes.set_roles().has("camera") and (row.call() as Dictionary).is_empty()
+	_ok(not world.makes.set_roles().has("piece") and world.makes.set_roles().has("camera")
+		and (row.call() as Dictionary).is_empty()
 		and String(adds.get("label", "")) == "+ Add a piece" and shelf != null and shelf.role == "piece"
 		and not shelf.designs().is_empty(),
 		"with no make, Generate designs no piece and no row lists it: \"+ Add a piece\" opens its makes, New… describing one (%s)"
@@ -213,7 +215,8 @@ func _piece() -> void:
 	at.panel.emit_signal("episode_changed")
 	await get_tree().process_frame
 	world.makes.drop_unasked()
-	_ok(world.makes.designed("piece") and not world.makes.to_drop("piece"), "the control: a new episode keeps it while it is locked")
+	_ok(world.makes.designed("piece") and not world.makes.to_drop("piece"),
+		"the control: a new episode keeps it while it is locked")
 	_ok(world.makes.set_locked("piece", false).is_empty() and world.makes.to_drop("piece") and not world.makes.to_replace("piece")
 		and String((row.call() as Dictionary).get("line", "")).contains("Generate takes it off"),
 		"unlocked there, carried from the one before: Generate takes it off, designing none in its place")
@@ -253,7 +256,8 @@ func _adds() -> void:
 	world.makes.read_adds(world.hands.folder())
 	var r := PipelineRow.new()
 	world.step_row("thing:dressing_2", r)
-	_ok(world.makes.set_roles().has("piece") and world.makes.set_roles().has("dressing") and world.makes.set_roles().has("dressing_2")
+	_ok(world.makes.set_roles().has("piece") and world.makes.set_roles().has("dressing")
+		and world.makes.set_roles().has("dressing_2")
 		and world.makes.asked_words("dressing_2") == "a fern in a pot" and world.made_missing() and r.state == "missing"
 		and r.said.contains("the plan adds it: a fern in a pot"),
 		"each add is a thing Generate designs, under a key of its own, from the plan's words (%s)" % str(world.makes.set_roles()))

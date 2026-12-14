@@ -78,7 +78,8 @@ static func held(path: String, read: Callable) -> Variant:
 	return v
 
 
-## What the JSON file at [param path] says, read once and held until it changes ([method held]): SHARED, never changed by who asks.
+## What the JSON file at [param path] says, read once and held until it changes ([method held]): SHARED, never changed by who
+## asks.
 static func json(path: String) -> Variant:
 	return held(path, _parsed)
 

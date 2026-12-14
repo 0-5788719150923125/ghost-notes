@@ -1,9 +1,9 @@
 extends RefCounted
 class_name RoundedSlab
 
-## RoundedSlab - a thin flat thing with rounded corners (a card, a ticket, a coaster): surface 0 its face (on -Y), 1 its back (on +Y), 2 its
-## edge. Its width is along X, its height along Z with its TOP at -Z, so one lying face down with its top away from the viewer is the
-## right way round once it is turned face up about its long side.
+## RoundedSlab - a thin flat thing with rounded corners (a card, a ticket, a coaster): surface 0 its face (on -Y), 1 its back (on
+## +Y), 2 its edge. Its width is along X, its height along Z with its TOP at -Z, so one lying face down with its top away from the
+## viewer is the right way round once it is turned face up about its long side.
 ##
 ## Pure. Test: tests/geometry/rounded_slab_unit.gd.
 

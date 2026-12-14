@@ -1,8 +1,8 @@
 extends RefCounted
 class_name EyeShot
 
-## EyeShot - a camera's shot of a top: where the eye is, what it looks at (meters), its lens (degrees, the frame's short side: [method
-## Cameras.lens]) and how much of a miniature it is (0 sharp throughout, 1 the most: [MiniatureSheet]).
+## EyeShot - a camera's shot of a top: where the eye is, what it looks at (meters), its lens (degrees, the frame's short side:
+## [method Cameras.lens]) and how much of a miniature it is (0 sharp throughout, 1 the most: [MiniatureSheet]).
 ##
 ## Pure. Test: tests/world/filmed_top_unit.gd.
 
@@ -21,8 +21,8 @@ static func of(e: Vector3, a: Vector3, f: float, m := 0.0) -> EyeShot:
 	return s
 
 
-## A camera at [param cam] with [param lens]: what it looks at is where its middle falls on the ground, or a meter off where it looks
-## level or up.
+## A camera at [param cam] with [param lens]: what it looks at is where its middle falls on the ground, or a meter off where it
+## looks level or up.
 static func through(cam: Transform3D, lens: float, m := 0.0) -> EyeShot:
 	var fwd := -cam.basis.z
 	var far := -cam.origin.y / fwd.y if fwd.y < -0.01 else 1.0

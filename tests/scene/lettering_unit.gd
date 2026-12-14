@@ -18,8 +18,10 @@ const INSCRIPTION := {"label": "Inscription", "blurb": "A unit's scene.", "frami
 	"steps": [
 		{"layer": "bed", "set": {"hue": 0.68, "val": 0.12, "pools": 1}},
 		{"layer": "stars", "set": {"count": 60}},
-		{"layer": "lettering", "live": {"tonal": {"signal": "key"}}, "set": {"signs": 12, "advance": 0.07, "centered": true, "measure": 0.6,
-			"margin": 0.3, "zoom": 1.0, "opening": 0.0, "line_spacing": 2.0, "ink": [0.12, 0.35, 1.0], "wet_hue": 0.05, "dry": 5.0}}]}
+		{"layer": "lettering", "live": {"tonal": {"signal": "key"}},
+			"set": {"signs": 12, "advance": 0.07, "centered": true, "measure": 0.6,
+			"margin": 0.3, "zoom": 1.0, "opening": 0.0, "line_spacing": 2.0, "ink": [0.12, 0.35, 1.0], "wet_hue": 0.05,
+				"dry": 5.0}}]}
 
 
 ## A show that plays one chord.
@@ -102,7 +104,8 @@ func _hears() -> void:
 			_feed.note = note
 			_play(l, 6.0)
 		texts.append(_text(l))
-	_ok((texts[0] as Array).size() > 8 and texts[0] == texts[1], "the same chords write the same signs (%d)" % (texts[0] as Array).size())
+	_ok((texts[0] as Array).size() > 8 and texts[0] == texts[1], "the same chords write the same signs (%d)"
+		% (texts[0] as Array).size())
 	_ok(texts[0] != texts[2], "control: other chords others")
 
 
@@ -111,7 +114,8 @@ func _sheet() -> void:
 	var inside := [true, 0, true]
 	_play(l, 40.0, 0.5, func() -> void:
 		var h := l._frame / l._zoom
-		inside[0] = bool(inside[0]) and absf(l._cam.x) <= maxf(0.0, l._right - h.x) + 0.0001 and absf(l._cam.y) <= l._bottom - h.y + 0.0001
+		inside[0] = bool(inside[0]) and absf(l._cam.x) <= maxf(0.0, l._right - h.x) + 0.0001 and absf(l._cam.y) <= l._bottom \
+			- h.y + 0.0001
 		inside[1] = maxi(int(inside[1]), l._placed.size()))
 	for s in l._placed:
 		inside[2] = bool(inside[2]) and s.at.x >= l._left and s.at.x + l._adv <= l._right + 0.0001
@@ -179,5 +183,6 @@ func _second() -> void:
 		f.beat_period = 0.5
 		scene.update(f, DT)
 	var l: Lettering = scene.layers[2]
-	_ok((scene._play as ScenePlay).error.is_empty(), "an inscription is a declaration alone (%s)" % (scene._play as ScenePlay).error)
+	_ok((scene._play as ScenePlay).error.is_empty(), "an inscription is a declaration alone (%s)"
+		% (scene._play as ScenePlay).error)
 	_ok(l._placed.size() > 5 and l._placed.size() < 40 and not l._ruled, "...written as it plays (%d signs)" % l._placed.size())

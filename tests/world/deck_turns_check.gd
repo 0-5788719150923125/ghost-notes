@@ -77,7 +77,8 @@ func _ready_reading(seed: int, reversed: bool) -> Dictionary:
 	var words := ""
 	for i in 150:
 		words += "slow "
-	var script := MarkedScript.of("table").compose([{"kind": "shuffle", "card": 0, "text": "Shuffle the deck, " + words + "slowly."},
+	var script := MarkedScript.of("table").compose([{"kind": "shuffle", "card": 0, "text": "Shuffle the deck, " + words
+		+ "slowly."},
 		{"kind": "draw", "card": 1, "text": "One."}, {"kind": "spread", "card": 0, "text": "Done."}])
 	var cards: Array = [{"key": "c0", "name": "Card", "numeral": "0", "reversed": reversed, "jumper": false,
 		"position": {}, "booklet": {}, "art": ""}]
@@ -127,7 +128,8 @@ func _turned_washes() -> void:
 			var off := deck.posed(i, m.dur, m).basis.get_euler().y - cards_part.dealt.pile.rest(to[i]).basis.get_euler().y
 			var want := PI if int(turned[i]) == 1 else 0.0
 			worst = maxf(worst, absf(wrapf(off - want, -PI, PI)))
-	_ok(turned_n > 0, "washes turn cards half way round, and gather them turned (%d of %d)" % [turned_n, 6 * format._plan.dealt.pile.count])
+	_ok(turned_n > 0, "washes turn cards half way round, and gather them turned (%d of %d)"
+		% [turned_n, 6 * format._plan.dealt.pile.count])
 	_ok(worst < 0.01, "and the pile is squared to the way each lies (%.3f rad at most)" % worst)
 
 
@@ -158,9 +160,11 @@ func _hurried() -> void:
 				own = maxf(own, (whole[f][i] as Vector3).distance_to(whole[f - 1][i]))
 		var home := true
 		for i in n:
-			home = home and deck.posed(i, most, m).origin.distance_to(cards_part.dealt.pile.rest(deck.tracks(m).to[i]).origin) < 1e-4
+			home = home and deck.posed(i, most, m).origin.distance_to(cards_part.dealt.pile.rest(deck.tracks(m).to[i]).origin) \
+				< 1e-4
 		_ok(most < room and same and home and step < own * 4.5,
-			"a wash with %.0f s is itself until it hurries, and in the deck by %.2f s (a step of %.0f mm, its own %.0f)" % [room, most,
+			"a wash with %.0f s is itself until it hurries, and in the deck by %.2f s (a step of %.0f mm, its own %.0f)"
+				% [room, most,
 			step * 1000.0, own * 1000.0])
 	deck.room = 8.0
 	_ok(deck.lasts(m) == 0.0, "with 8 s there is no wash")
@@ -384,7 +388,8 @@ func _planned_again() -> void:
 	var kept := 0
 	for i in of.size():
 		kept += int(is_same(sh.tracks(sh.links[i]), tables[i]))
-	_ok(not is_same(sh.links, first) and kept == of.size() and is_same(sh.tracks(GroupLaws.Link.new("wash", 0.0, 9.0, 0.0, 77)), washed),
+	_ok(not is_same(sh.links, first) and kept == of.size()
+		and is_same(sh.tracks(GroupLaws.Link.new("wash", 0.0, 9.0, 0.0, 77)), washed),
 		"the chain planned again works no move again that is as it was (%d of %d kept)" % [kept, of.size()])
 	# a wash is fitted to what stands: something set down by the deck leaves it less room
 	var things := format.placer

@@ -25,8 +25,10 @@ func _init() -> void:
 
 
 func _rests(moves: Moves) -> void:
-	_ok(is_equal_approx(moves.rest_of("put", false), 2.0 + 0.5), "the first slide waits for the tray too (%.2f)" % moves.rest_of("put", false))
-	_ok(is_equal_approx(moves.rest_of("put", true), 0.75 + 2.0), "a later one for the last to come out (%.2f)" % moves.rest_of("put", true))
+	_ok(is_equal_approx(moves.rest_of("put", false), 2.0 + 0.5), "the first slide waits for the tray too (%.2f)"
+		% moves.rest_of("put", false))
+	_ok(is_equal_approx(moves.rest_of("put", true), 0.75 + 2.0), "a later one for the last to come out (%.2f)"
+		% moves.rest_of("put", true))
 	_ok(is_equal_approx(moves.rest_of("run", false, false, true, 4), 1.0 + 3.0 * 0.4), "a run, for each of its slides")
 	_ok(is_equal_approx(moves.rest_of("put", false, true, false), 2.0), "control: a source that is not moved aside adds nothing")
 	_ok(is_equal_approx(moves.lead_of("put", false), 0.75) and is_equal_approx(moves.lead_of("put", true), 0.5),
@@ -50,11 +52,13 @@ func _walk(ms: MarkedScript) -> void:
 		_ok(String(p["speakable"]).contains(Manuscript.action_hold(float(a["dur"]))), "the voice rests for %s" % a["kind"])
 	_ok(not String(p["speakable"]).contains("slide:") and not String(p["speakable"]).contains("act:"), "and hears no mark")
 	var cue: Dictionary = (p["cues"] as Array)[0]
-	_ok(String(cue["name"]) == "point" and String((p["spoken"] as PackedStringArray)[int(cue["si"])]) == "harbor", "the act starts at its word")
+	_ok(String(cue["name"]) == "point" and String((p["spoken"] as PackedStringArray)[int(cue["si"])]) == "harbor",
+		"the act starts at its word")
 	_ok(float((acts[1] as Dictionary)["tail"]) == 5.0, "the silence its words end on is the move's")
 	var parts := ms.split(src)
 	_ok(ms.compose(parts) == src, "taken apart and put together it is the same script")
-	_ok(not ms.is_marked("<!-- table: draw 3 -->\n\nWords.") and (ms.parse("<!-- table: draw 3 -->\n\nWords.")["actions"] as Array).is_empty(),
+	_ok(not ms.is_marked("<!-- table: draw 3 -->\n\nWords.")
+		and (ms.parse("<!-- table: draw 3 -->\n\nWords.")["actions"] as Array).is_empty(),
 		"control: another show's marks are none of these")
 	_ok(not ms.is_marked("<!-- slide: out -->") and ms.speakable("Plain words.") == "Plain words.",
 		"control: a move done between the marks is none a script names, and a text with none is left alone")
@@ -74,7 +78,8 @@ func _chapters(ms: MarkedScript) -> void:
 	var src := "Good evening.\n\n<!-- slide: put 1 -->\n<!-- chapter: -->\n\nThe harbor.\n\n<!-- slide: knock 2 -->\n\nA knock.\n"
 	var words: Array = []
 	var said := ms.parse(src)["spoken"] as PackedStringArray
-	_ok(" ".join(said) == "good evening the harbor a knock", "a chapter with no name takes none of its passage's words (%s)" % " ".join(said))
+	_ok(" ".join(said) == "good evening the harbor a knock", "a chapter with no name takes none of its passage's words (%s)"
+		% " ".join(said))
 	for i in said.size():
 		words.append({"text": said[i], "t0": float(i), "t1": float(i) + 0.5})
 	var kinds: Array = ms.chapters(src, words).map(func(c: Dictionary) -> String: return "%s %d" % [c["kind"], c["slide"]])

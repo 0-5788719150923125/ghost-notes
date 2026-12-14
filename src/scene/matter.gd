@@ -3,20 +3,21 @@ extends Layer.Base
 ## matter - a space of small cells, each holding one thing that moves by local rules ([constant Layer.REGISTRY] names it by
 ## path).
 ##
-## What is poured in falls, heaps, runs along what it lands on and leaves by its edge; a liquid finds its level, a light one floats,
-## and what burns is eaten by the embers that drop into it. None of it is drawn: [Grains] holds the cells and the rules, and
-## [constant Grains.MATTER] what each matter is. Here are the space it falls through, the spouts that pour, and what the music does.
+## What is poured in falls, heaps, runs along what it lands on and leaves by its edge; a liquid finds its level, a light one
+## floats, and what burns is eaten by the embers that drop into it. None of it is drawn: [Grains] holds the cells and the rules,
+## and [constant Grains.MATTER] what each matter is. Here are the space it falls through, the spouts that pour, and what the music
+## does.
 ##
 ## `matter` says what may be poured, and the rest follows: what can burn brings the embers it burns to and their ash, a thin spout
 ## of sparks, and steam where water may meet them. The space is the walls (`wall`, `open` at the sides), a `waist`, `posts` and
 ## `ledges`, every one optional.
 ##
-## Each spout hears its own part of the spectrum, so they pour against one another, and runs dry and back on the matter's own clock.
-## A beat opens one hatch in the floor, at most every `hatch_gap`. A change in the music leans the way down aside for a while. The
-## key drags every hue a little, and loudness only brightens what glows: nothing changes its size.
+## Each spout hears its own part of the spectrum, so they pour against one another, and runs dry and back on the matter's own
+## clock. A beat opens one hatch in the floor, at most every `hatch_gap`. A change in the music leans the way down aside for a
+## while. The key drags every hue a little, and loudness only brightens what glows: nothing changes its size.
 ##
-## It opens as it would be found after `age` seconds: the spouts wherever they would be, and what they would have left heaped up to
-## `fill`, laid down and not played through.
+## It opens as it would be found after `age` seconds: the spouts wherever they would be, and what they would have left heaped up
+## to `fill`, laid down and not played through.
 ##
 ## The cells are one job's, off the app's thread ([FrameForge]): the app's thread says how many ticks have gone by and never reads
 ## a cell.
@@ -648,5 +649,6 @@ func _now(f: AudioFeatures) -> Now:
 
 func draw(ci: CanvasItem, u: float) -> void:
 	if _aired:
-		Layer.ground(ci, scene.view_half_px() if scene != null else half * u, _air.x, _air.y, _air.z, 2.0 * _tint * tonal.y, tonal.x)
+		Layer.ground(ci, scene.view_half_px() if scene != null else half * u, _air.x, _air.y, _air.z, 2.0 * _tint * tonal.y,
+			tonal.x)
 	_forge.submit(ci)

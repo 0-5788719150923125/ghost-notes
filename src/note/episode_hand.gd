@@ -50,8 +50,8 @@ func _maker() -> ShowProducer:
 	return producer.call() if producer.is_valid() else null
 
 
-## [param step] written by [param by] (`() -> String`, "" written), what stood remembered for [method undo], recorded as a hand's and
-## kept. "" done, else why not.
+## [param step] written by [param by] (`() -> String`, "" written), what stood remembered for [method undo], recorded as a hand's
+## and kept. "" done, else why not.
 func write(step: String, by: Callable) -> String:
 	var ep := open()
 	if ep == null:
@@ -80,8 +80,8 @@ func land(step: String, err := "") -> void:
 	landed.emit(step, err)
 
 
-## What [param step]'s row says is made again at once when a hand changes it (its `follows`): each of those made and not locked, while
-## nothing is being made.
+## What [param step]'s row says is made again at once when a hand changes it (its `follows`): each of those made and not locked,
+## while nothing is being made.
 func follows(step: String) -> void:
 	var ep := open()
 	var maker := _maker()
@@ -92,7 +92,8 @@ func follows(step: String) -> void:
 		run.call(again, true, "")
 
 
-## The map in [param step]'s file changed by [param how] (`(map: Dictionary) -> String`, "" for a change to keep) and written back whole.
+## The map in [param step]'s file changed by [param how] (`(map: Dictionary) -> String`, "" for a change to keep) and written back
+## whole.
 func change_map(step: String, how: Callable) -> String:
 	return change(step, func() -> String:
 		var raw: Variant = open().read_json(step)
@@ -127,7 +128,8 @@ func _remember(ep: Episode, step: String, digest: String) -> void:
 		_undo.pop_front()
 
 
-## The last change taken back: the version it replaced put back, what it was kept a version back. `{step, error}`, `error` "" where done.
+## The last change taken back: the version it replaced put back, what it was kept a version back. `{step, error}`, `error` ""
+## where done.
 func undo() -> Dictionary:
 	if _undo.is_empty():
 		return {"step": "", "error": "nothing has been changed here yet"}
@@ -145,8 +147,8 @@ func undo() -> Dictionary:
 	return {"step": step, "error": "what %s was is no longer kept" % named(step)}
 
 
-## [param step]'s maker asked again for a change of [param about] alone, in the words of [param note]: what stands plays until the new
-## one lands, and [method undo] puts it back. "" asked, else why not.
+## [param step]'s maker asked again for a change of [param about] alone, in the words of [param note]: what stands plays until the
+## new one lands, and [method undo] puts it back. "" asked, else why not.
 func ask(step: String, about: String, note: String) -> String:
 	var ep := open()
 	if note.strip_edges().is_empty():

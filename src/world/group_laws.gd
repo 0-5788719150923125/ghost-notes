@@ -114,12 +114,14 @@ const LINK := {"type": "record", "fields": {
 	"secs": {"type": "pair", "min": 0.1, "max": 120.0, "required": true, "blurb": "How long each takes."},
 	"gap": {"type": "pair", "min": 0.0, "max": 60.0, "default": [0.0, 0.0], "blurb": "Between two of a run (seconds)."},
 	"once": {"type": "toggle", "default": false, "blurb": "At most once, and never first."},
-	"spreads": {"type": "toggle", "default": false, "blurb": "They are laid out over the top and gathered ([constant CHAIN]'s `spread`)."}}}
-## A chain of laws as a row: which, how likely and how long each, the rest after a run, how many lie the other way round, and how one that
-## lays the whole group out keeps clear of what stands there ([GroupLaws.Chain]).
+	"spreads": {"type": "toggle", "default": false,
+		"blurb": "They are laid out over the top and gathered ([constant CHAIN]'s `spread`)."}}}
+## A chain of laws as a row: which, how likely and how long each, the rest after a run, how many lie the other way round, and how
+## one that lays the whole group out keeps clear of what stands there ([GroupLaws.Chain]).
 const CHAIN := {
 	"salt": {"type": "text", "default": "mixes", "blurb": "What its numbers are drawn by, with the group's own."},
-	"kinds": {"type": "map", "of": LINK, "default": {}, "blurb": "The laws it is mixed by (data/laws/): none, and the group lies still."},
+	"kinds": {"type": "map", "of": LINK, "default": {},
+		"blurb": "The laws it is mixed by (data/laws/): none, and the group lies still."},
 	"first": {"type": "seconds", "default": 0.15, "blurb": "When the first begins."},
 	"rest": {"type": "record", "default": {}, "blurb": "After a run: mostly a few seconds, now and then long.", "fields": {
 		"log": {"type": "pair", "min": -10.0, "max": 10.0, "default": [1.1, 0.55], "blurb": "Its logarithm's middle and spread."},
@@ -130,10 +132,12 @@ const CHAIN := {
 		"salt": {"type": "text", "default": "turned", "blurb": "What that is drawn by."},
 		"share": {"type": "fraction", "default": 0.0, "blurb": "How many."}}},
 	"spread": {"type": "record", "default": {}, "blurb": "One that lays them all out.", "fields": {
-		"half": {"type": "pair", "min": 0.0, "max": 10.0, "default": [0.29, 0.15], "blurb": "Half its width and depth (meters)..."},
+		"half": {"type": "pair", "min": 0.0, "max": 10.0, "default": [0.29, 0.15],
+			"blurb": "Half its width and depth (meters)..."},
 		"roomy": {"type": "number", "min": 1.0, "max": 10000.0, "default": 48.0,
 			"blurb": "...for this many; more lie wider, about as thick."},
-		"wide": {"type": "pair", "min": 0.0, "max": 10.0, "default": [0.08, 0.5], "blurb": "The least and most its half width comes to..."},
+		"wide": {"type": "pair", "min": 0.0, "max": 10.0, "default": [0.08, 0.5],
+			"blurb": "The least and most its half width comes to..."},
 		"deep": {"type": "pair", "min": 0.0, "max": 10.0, "default": [0.05, 0.3], "blurb": "...and its half depth."},
 		"clear": {"type": "meters", "default": 0.01, "blurb": "Kept between a member and what stands there."},
 		"least": {"type": "seconds", "default": 9.0, "blurb": "With less room than this, it is not done at all."},
@@ -143,8 +147,8 @@ const CHAIN := {
 const AHEAD := 30.0
 const LEAST_AHEAD := 120.0
 const LINKS_MOST := 400
-## How many times a second what lies near is told where a group laid out is, how far a member is from its slot once it is out of it
-## (meters), and how far it has gone back to one when it is in it again ([method Chain.laid_out]).
+## How many times a second what lies near is told where a group laid out is, how far a member is from its slot once it is out of
+## it (meters), and how far it has gone back to one when it is in it again ([method Chain.laid_out]).
 const LAID_HZ := 20.0
 const LAID_OUT := 0.015
 const LAID_IN := 0.95
@@ -729,24 +733,27 @@ class Link extends Handled.Move:
 		seed = number
 
 
-## The group between two links: which member of its start lies in each slot, and whether it has been turned about an odd number of times.
+## The group between two links: which member of its start lies in each slot, and whether it has been turned about an odd number of
+## times.
 class Between extends RefCounted:
 	var src := PackedInt32Array()
 	var turn := PackedByteArray()
 
 
-## A group mixed by one law after another, in runs of a kind at one tempo with a rest after each, as a row says ([constant CHAIN]): where
-## each slot's member is ([method pose]) and which way round it lies ([method turns]), in the group's own space, moved by [member base].
+## A group mixed by one law after another, in runs of a kind at one tempo with a rest after each, as a row says ([constant
+## CHAIN]): where each slot's member is ([method pose]) and which way round it lies ([method turns]), in the group's own space,
+## moved by [member base].
 ##
-## Pure, from its number and the group: a pose is the same whenever it is asked. The chain ([member links]) is made as far as it is asked
-## ([method link_at]), in one order from one seeded stream, and again when what it is reckoned by changes ([method plan]).
+## Pure, from its number and the group: a pose is the same whenever it is asked. The chain ([member links]) is made as far as it
+## is asked ([method link_at]), in one order from one seeded stream, and again when what it is reckoned by changes ([method
+## plan]).
 ##
-## The members are alike: a link ends with slot i's in some other slot, and the next begins with it in slot i again. A kind that `spreads`
-## lays them all out and gathers them: it keeps clear of what stands there ([member stands]), and one with less room than its length
-## hurries through its end ([member room], [method _hurried]).
+## The members are alike: a link ends with slot i's in some other slot, and the next begins with it in slot i again. A kind that
+## `spreads` lays them all out and gathers them: it keeps clear of what stands there ([member stands]), and one with less room
+## than its length hurries through its end ([member room], [method _hurried]).
 ##
-## Each link is worked into tables by all it is worked from ([method _from]): a chain made again keeps those of every link that is as it
-## was. The worker that makes them ahead writes only into what it captured, and nobody waits for it.
+## Each link is worked into tables by all it is worked from ([method _from]): a chain made again keeps those of every link that is
+## as it was. The worker that makes them ahead writes only into what it captured, and nobody waits for it.
 class Chain extends RefCounted:
 	var row := {}
 	var seed := 0
@@ -798,8 +805,8 @@ class Chain extends RefCounted:
 		xf.origin += base
 		return xf
 
-	## How long link [param m] goes on in the room there is: all of it, or - one that spreads, the room ending first - until just before
-	## that; 0 where that is too little to be one.
+	## How long link [param m] goes on in the room there is: all of it, or - one that spreads, the room ending first - until just
+	## before that; 0 where that is too little to be one.
 	func lasts(m: Link) -> float:
 		if not spreads(m.kind):
 			return m.dur
@@ -811,8 +818,8 @@ class Chain extends RefCounted:
 		var of: Dictionary = row["kinds"]
 		return of.has(kind) and bool(of[kind]["spreads"])
 
-	## Link [param m]'s own time [param v] seconds into it: one with less room than its length plays as it is until the last of it, then
-	## goes through what is left in that, eased - one set of tables however much room there is.
+	## Link [param m]'s own time [param v] seconds into it: one with less room than its length plays as it is until the last of
+	## it, then goes through what is left in that, eased - one set of tables however much room there is.
 	func _hurried(v: float, m: Link) -> float:
 		var most := lasts(m)
 		if most >= m.dur or most <= 0.0:
@@ -823,16 +830,16 @@ class Chain extends RefCounted:
 	func cut_off(u: float) -> Link:
 		return null if u == INF or u <= 0.0 else link_at(u - 0.001)
 
-	## One cut off is finished, not undone: slot [param i]'s once share [param f] of the stop after [param u] is gone, on through the rest
-	## of link [param m], so much faster, to the slot it was taking its member to. (Eased back to where it began, one carried down into a
-	## pile would rise through those above it.)
+	## One cut off is finished, not undone: slot [param i]'s once share [param f] of the stop after [param u] is gone, on through
+	## the rest of link [param m], so much faster, to the slot it was taking its member to. (Eased back to where it began, one
+	## carried down into a pile would rise through those above it.)
 	func finished(i: int, f: float, u: float, m: Link) -> Transform3D:
 		return posed(i, minf(lerpf(u - m.t0, m.dur, smoothstep(0.0, 1.0, clampf(f, 0.0, 1.0))), m.dur), m)
 
 	# --- which way round ---
 
-	# Every member lies its own way round; a link carries it from slot to slot and may turn it about; and the one that comes to the last
-	# slot by the end lies as it is asked to - made so at the start, the one chosen back to it.
+	# Every member lies its own way round; a link carries it from slot to slot and may turn it about; and the one that comes to
+	# the last slot by the end lies as it is asked to - made so at the start, the one chosen back to it.
 
 	## Where each slot goes in [param m], and which the link turns about: `{to, turned}`.
 	func goes(m: Link) -> Dictionary:
@@ -884,8 +891,8 @@ class Chain extends RefCounted:
 				return i
 		return links.size()
 
-	## How each lies as the chain begins: the row's share of them turned about, and the one in the last slot by link [param until] lying
-	## there turned or not as [param ends] says (1, 0; -1: as it falls).
+	## How each lies as the chain begins: the row's share of them turned about, and the one in the last slot by link [param until]
+	## lying there turned or not as [param ends] says (1, 0; -1: as it falls).
 	func _first_turned(until: int, ends: int) -> PackedByteArray:
 		var key := "%d|%d|%s" % [until, ends, room]
 		if key == _began_key and is_same(_began_of, links) and _began.size() == many():
@@ -906,8 +913,8 @@ class Chain extends RefCounted:
 		_began_of = links
 		return out
 
-	## The turn each slot's carries at link [param idx], on top of its pose (radians about its own vertical), where the one in the last
-	## slot by link [param until] lies as [param ends] says.
+	## The turn each slot's carries at link [param idx], on top of its pose (radians about its own vertical), where the one in the
+	## last slot by link [param until] lies as [param ends] says.
 	func turns(idx: int, until: int, ends: int) -> PackedFloat32Array:
 		var out := PackedFloat32Array()
 		out.resize(many())
@@ -919,8 +926,8 @@ class Chain extends RefCounted:
 
 	# --- the chain ---
 
-	## Made again from its start, past [param reckons], when it is reckoned to end (INF: never), its tables worked as [param when] says,
-	## those of [param also] with them.
+	## Made again from its start, past [param reckons], when it is reckoned to end (INF: never), its tables worked as [param when]
+	## says, those of [param also] with them.
 	func plan(reckons: float, when := Worked.LAZILY, also: Link = null) -> void:
 		_rng.seed = hash([seed, String(row["salt"])])
 		links = []
@@ -942,8 +949,8 @@ class Chain extends RefCounted:
 			Worked.AHEAD:
 				_work_ahead(all)
 
-	## Every one of [param of] with no tables yet worked on a worker, in order, each kept as it is done; a frame that needs one sooner
-	## works it itself ([method tracks]).
+	## Every one of [param of] with no tables yet worked on a worker, in order, each kept as it is done; a frame that needs one
+	## sooner works it itself ([method tracks]).
 	func _work_ahead(of: Array[Link]) -> void:
 		var jobs: Array = []
 		var asked := {}
@@ -974,8 +981,8 @@ class Chain extends RefCounted:
 				into[hash(from)] = got
 				guard.unlock(), false, "a group's laws"))
 
-	## The link under way at [param u], null in a rest. A run is one kind at one tempo, never the kind of the run before where there is
-	## another.
+	## The link under way at [param u], null in a rest. A run is one kind at one tempo, never the kind of the run before where
+	## there is another.
 	func link_at(u: float) -> Link:
 		var kinds: Dictionary = row["kinds"]
 		if kinds.is_empty():
@@ -1029,15 +1036,16 @@ class Chain extends RefCounted:
 			links.append(m)
 			t0 += m.dur + gap
 
-	## How long one that spreads, drawn [param secs] long from [param t0], is planned to be: over before the chain is reckoned to end, and
-	## no longer than its law can be worked for so many.
+	## How long one that spreads, drawn [param secs] long from [param t0], is planned to be: over before the chain is reckoned to
+	## end, and no longer than its law can be worked for so many.
 	func _spread_secs(kind: String, t0: float, secs: float) -> float:
 		var of: Dictionary = row["spread"]
 		return minf(clampf(reckoned - t0 - float(of["spare"]), float(of["least"]), secs), GroupLaws.most_secs(law(kind), many()))
 
 	# --- the tables ---
 
-	## Law [param kind] done once for [param secs] with number [param number], outside the chain (its `t0` 0): the last asked is kept.
+	## Law [param kind] done once for [param secs] with number [param number], outside the chain (its `t0` 0): the last asked is
+	## kept.
 	func one(kind: String, secs: float, number: int) -> Link:
 		var key := "%s|%d|%.3f|%d" % [kind, number, secs, many()]
 		if not _alone.has(key):
@@ -1072,8 +1080,8 @@ class Chain extends RefCounted:
 	func law(kind: String) -> Dictionary:
 		return laws[kind] if laws.has(kind) else Data.read("laws", kind)
 
-	## Half the width and depth one that spreads keeps their middles in, about [member about]: shrunk until nothing standing there comes
-	## within reach of one.
+	## Half the width and depth one that spreads keeps their middles in, about [member about]: shrunk until nothing standing there
+	## comes within reach of one.
 	func spread_room() -> Vector2:
 		var of: Dictionary = row["spread"]
 		var r := Vector2(float(of["half"][0]), float(of["half"][1])) * sqrt(maxf(float(many()) / float(of["roomy"]), 1.0))
@@ -1092,11 +1100,12 @@ class Chain extends RefCounted:
 
 	# --- laid out, as what lies there reads them ---
 
-	## Where members are while they lie spread, for what lies there to be moved by: for each such link of a chain begun at [param ts] and
-	## stopped at [param te], every 1/[constant LAID_HZ] seconds - `[{t, hz, many, frames, data, rest}]` ([method Drifts.laid]): `data`
-	## five floats a member a frame, its middle (x, z, world - [param base_at] says where the group is at a show time), its turn, 1 where
-	## it is out of its slot, and how high it lies; `rest` answers, for a frame, how high each one's upper side is and how it slopes.
-	## [param base_key] names what [param base_at] depends on: made again only when that or the chain changes.
+	## Where members are while they lie spread, for what lies there to be moved by: for each such link of a chain begun at [param
+	## ts] and stopped at [param te], every 1/[constant LAID_HZ] seconds - `[{t, hz, many, frames, data, rest}]` ([method
+	## Drifts.laid]): `data` five floats a member a frame, its middle (x, z, world - [param base_at] says where the group is at a
+	## show time), its turn, 1 where it is out of its slot, and how high it lies; `rest` answers, for a frame, how high each one's
+	## upper side is and how it slopes. [param base_key] names what [param base_at] depends on: made again only when that or the
+	## chain changes.
 	func laid_out(ts: float, te: float, base_at: Callable, base_key: String) -> Array:
 		if ts >= INF:
 			return []

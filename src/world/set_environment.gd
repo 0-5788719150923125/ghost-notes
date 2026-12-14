@@ -1,17 +1,18 @@
 extends EnvironmentSection
 class_name SetEnvironment
 
-## SetEnvironment - what an episode's set is heard with and what lasts in its air, on the Environment card ([EnvironmentCard]): each part of the set as it is
-## written ([SetWritten]) an entry as any note's element is ([SetSurroundings]) - Test, its properties as the set has them, Used and its × -
-## each in use kept in the library by its name ([method EnvironmentLibrary.keep_all]). A change is a hand's version of the set (kept, passed by
-## Generate), heard and seen as soon as it is made; "+ Add to the environment" puts what is heard or drifts in the air from the Dex on it. Its light
-## stays its maker's, and a burst or what the wind carries its maker's staging.
+## SetEnvironment - what an episode's set is heard with and what lasts in its air, on the Environment card ([EnvironmentCard]):
+## each part of the set as it is written ([SetWritten]) an entry as any note's element is ([SetSurroundings]) - Test, its
+## properties as the set has them, Used and its × - each in use kept in the library by its name ([method
+## EnvironmentLibrary.keep_all]). A change is a hand's version of the set (kept, passed by Generate), heard and seen as soon as it
+## is made; "+ Add to the environment" puts what is heard or drifts in the air from the Dex on it. Its light stays its maker's,
+## and a burst or what the wind carries its maker's staging.
 ##
-## The card of a show hands it to the panel ([member ReadingPanel.environment]) while its episode is shown at its set ([method owns]); elsewhere the
-## Environment card lists the note's own.
+## The card of a show hands it to the panel ([member ReadingPanel.environment]) while its episode is shown at its set ([method
+## owns]); elsewhere the Environment card lists the note's own.
 ##
-## A sound's Refine… and its versions are kept in the episode's folder ([method home]); it is heard as the set hears it, and a version made or picked
-## is a hand's version of the set, as any change here is.
+## A sound's Refine… and its versions are kept in the episode's folder ([method home]); it is heard as the set hears it, and a
+## version made or picked is a hand's version of the set, as any change here is.
 ##
 ## Test: tests/world/episode_environment_check.gd; tests/world/set_written_unit.gd (a show unlike it).
 
@@ -35,8 +36,8 @@ static func of(by: EpisodesCard) -> SetEnvironment:
 	return SetEnvironment.new(SetWritten.new(by.hand, by.made_by))
 
 
-## Whether the open episode's environment is the card's: it is shown at its set (one not set yet lists nothing - the note's own would never be
-## heard there).
+## Whether the open episode's environment is the card's: it is shown at its set (one not set yet lists nothing - the note's own
+## would never be heard there).
 func owns() -> bool:
 	return of_set.holds("keeps")
 
@@ -49,7 +50,8 @@ func _is_set() -> bool:
 func groups() -> Array:
 	var it := of_set.called
 	return [{"key": "here", "label": "This episode's", "tip": "What this episode's %s is heard with and what lasts in its air. Change one and the %s is yours: kept as your version, passed by Generate." % [it, it]},
-		{"key": "aside", "label": "Set aside", "tip": "Taken off this episode's environment and kept here: tick one to use it again."}]
+		{"key": "aside", "label": "Set aside",
+			"tip": "Taken off this episode's environment and kept here: tick one to use it again."}]
 
 
 static func _group_of(el: Dictionary) -> String:
@@ -81,11 +83,13 @@ func rows() -> Array:
 		var verbs: Array = []
 		if _group_of(el) == "sound":
 			verbs.append({"key": "test", "label": "Test ■" if testing(i) else "Test",
-				"tip": "Hear it alone, as the %s hears it under the voice; it follows what you change. Press again to stop." % it})
+				"tip": "Hear it alone, as the %s hears it under the voice; it follows what you change. Press again to stop."
+					% it})
 			verbs.append_array(refine_verbs(_els, i))
 		out.append({"key": "el:%d" % i, "name": name_of(el), "line": refining_line(_els, i, Surroundings.line_of(el)),
 			"group": "aside" if el.get("off") == true else "here",
-			"tip": Registry.blurb(Surroundings.KINDS, String(el["kind"])), "picture": picture_under(el, plain), "on": el.get("off") != true,
+			"tip": Registry.blurb(Surroundings.KINDS, String(el["kind"])), "picture": picture_under(el, plain),
+				"on": el.get("off") != true,
 			"on_tip": "Ticked, this episode's %s has it; unticked, it is set aside and kept here." % it,
 			"remove_tip": "Take it off this episode's %s for good: the %s is then yours." % [it, it],
 			"verbs": verbs, "fields": Surroundings.shown_of(el), "values": Surroundings.set_of(el)})
@@ -157,7 +161,8 @@ func act(key: String, verb: String) -> String:
 func adds() -> Dictionary:
 	var it := of_set.called
 	return {"label": "+ Add to the environment", "verb": "Use",
-		"tip": "Put it on this episode's %s - the %s is then yours. A sound it already has gives way to it." % [it, it]} if _is_set() else {}
+		"tip": "Put it on this episode's %s - the %s is then yours. A sound it already has gives way to it." % [it, it]} \
+			if _is_set() else {}
 
 
 func add(key: String) -> String:
@@ -227,8 +232,8 @@ func testing(i: int) -> bool:
 	return tester.playing() and i >= 0 and i < _els.size() and int((_els[i] as Dictionary)["seed"]) == _test_seed
 
 
-## Element [param i] heard alone, as the set hears it (its wind and ride planned as the set's are), at the level it has under the voice,
-## following what is changed on it; pressed again, stopped. "" done, else why not.
+## Element [param i] heard alone, as the set hears it (its wind and ride planned as the set's are), at the level it has under the
+## voice, following what is changed on it; pressed again, stopped. "" done, else why not.
 func test(i: int) -> String:
 	if testing(i):
 		_stop_test()
@@ -267,7 +272,8 @@ func _read() -> void:
 	if of_set.key == _key:
 		return
 	_key = of_set.key
-	_els = SetSurroundings.elements_of(of_set.raw, of_set.episode().seed, of_set.palette, NamedPlaces.of(of_set.places)) if not _key.is_empty() else []
+	_els = SetSurroundings.elements_of(of_set.raw, of_set.episode().seed, of_set.palette, NamedPlaces.of(of_set.places)) \
+		if not _key.is_empty() else []
 	_keep_testing()
 
 

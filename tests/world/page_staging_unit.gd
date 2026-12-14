@@ -1,10 +1,10 @@
 extends "res://tests/unit_ok_case.gd"
 
-## page_staging_unit - where a page's cast stands and what its frame holds ([PageStaging]), from the front row (data/stagings/front_row.json)
-## and on a shadow theatre's sheet (tests/fixtures/stagings/shadow_theatre.json):
+## page_staging_unit - where a page's cast stands and what its frame holds ([PageStaging]), from the front row
+## (data/stagings/front_row.json) and on a shadow theatre's sheet (tests/fixtures/stagings/shadow_theatre.json):
 ##
-## - everyone in the order listed, on the floor, none through another but by what its row lets overlap, the whole row in the frame and the
-##   frame on the set - in a wide frame and a tall one;
+## - everyone in the order listed, on the floor, none through another but by what its row lets overlap, the whole row in the frame
+##   and the frame on the set - in a wide frame and a tall one;
 ## - a crowd stands in two ranks from the front row, the taller behind (the control: the theatre has one);
 ## - a page goes where it says on the set, else where the one before it was; its cast faces in;
 ## - a close is on the one named, nearer by its shot, an extreme only on eyes that were found;
@@ -71,9 +71,11 @@ func _stage(r: PageStaging) -> void:
 			close = close and a.end.x - b.position.x <= float(r.row["overlap"]) * maxf(a.size.x, b.size.x) + 1e-5
 		var floor_at := l.members[0].rect.end.y
 		var held := l.members.all(func(m: StickerMember) -> bool:
-			return is_equal_approx(m.rect.end.y, floor_at) and m.rect.position.x >= l.frame.position.x - 1e-4 and m.rect.end.x <= l.frame.end.x + 1e-4)
+			return is_equal_approx(m.rect.end.y, floor_at) and m.rect.position.x >= l.frame.position.x - 1e-4 and m.rect.end.x \
+				<= l.frame.end.x + 1e-4)
 		_ok(order and close and held, "%d in a row, in order, in the frame (%s)" % [n, l.frame])
-		_ok(Rect2(0, 0, 1.5, 1).grow(1e-4).encloses(l.frame) and absf(l.frame.size.x / l.frame.size.y - r.aspect) < 1e-3, "the frame is on the set")
+		_ok(Rect2(0, 0, 1.5, 1).grow(1e-4).encloses(l.frame) and absf(l.frame.size.x / l.frame.size.y - r.aspect) < 1e-3,
+			"the frame is on the set")
 	_ok(_page(r, []).frame.size.y > 0.0, "a page with nobody shows the place")
 
 
@@ -105,10 +107,12 @@ func _closes() -> void:
 	for shot: String in ["medium", "close", "extreme"]:
 		var l := _page(r, cast, {"close": "ann", "shot": shot})
 		sizes.append(l.frame.size.y)
-		_ok(l.frame.has_point(l.members[0].rect.position + l.members[0].rect.size * Vector2(0.5, 0.1)), "%s holds her head" % shot)
+		_ok(l.frame.has_point(l.members[0].rect.position + l.members[0].rect.size * Vector2(0.5, 0.1)), "%s holds her head"
+			% shot)
 	_ok(sizes[0] > sizes[1] and sizes[1] > sizes[2], "nearer by its shot (%s)" % [sizes])
 	var bo := _page(r, cast, {"close": "Bo", "shot": "extreme"})
-	_ok(bo.frame.size.y > 0.7 * _page(r, cast, {"close": "Bo", "shot": "close"}).frame.size.y, "no extreme close where no eyes were found")
+	_ok(bo.frame.size.y > 0.7 * _page(r, cast, {"close": "Bo", "shot": "close"}).frame.size.y,
+		"no extreme close where no eyes were found")
 	_ok(_page(r, cast, {"close": "nobody"}).frame.size.y > sizes[0], "control: close on nobody there is the whole page")
 
 
@@ -121,4 +125,5 @@ func _pushes() -> void:
 		var now := r.pushed(f, s, false, t)
 		_ok(last.grow(1e-5).encloses(now) and now.has_point(s) and now.size.x < last.size.x, "in, toward what it holds")
 		last = now
-	_ok(last.size.x > f.size.x * 0.95 and r.pushed(f, s, true, 60.0) == f and _theatre(1.0).pushed(f, s, false, 60.0).is_equal_approx(f), "held still, it stays")
+	_ok(last.size.x > f.size.x * 0.95 and r.pushed(f, s, true, 60.0) == f
+		and _theatre(1.0).pushed(f, s, false, 60.0).is_equal_approx(f), "held still, it stays")

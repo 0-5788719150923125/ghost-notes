@@ -182,7 +182,8 @@ func _check_air() -> void:
 		var fl: Dictionary = told._flakes[i]
 		carried += 1 if fl["x"] != from[i]["x"] and fl["y"] != from[i]["y"] else 0
 		turned += 1 if told._turns[i] != turns[i] else 0
-		held += 1 if plain._flakes[i]["x"] == stood[i]["x"] and absf(float(plain._flakes[i]["y"]) - float(stood[i]["y"])) < 1e-6 else 0
+		held += 1 if plain._flakes[i]["x"] == stood[i]["x"] and absf(float(plain._flakes[i]["y"]) - float(stood[i]["y"])) < 1e-6 \
+			else 0
 		hues[told._hues[i]] = true
 		_ok(absf(told._hues[i] - 0.5) <= 0.0501, "air: a flake's hue strayed to %.3f" % told._hues[i])
 	print("weather_unit: %d carried, %d turned, %d hues; untold %d stood still" % [carried, turned, hues.size(), held])

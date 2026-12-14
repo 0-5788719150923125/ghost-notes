@@ -31,8 +31,8 @@ const PITCH := 1.05
 const INK := "#fff7e6"
 const SHADE := 0.85
 ## The table behind the name, thrown far out of focus so nothing is visible but the colors: a Gaussian whose sigma is this share
-## of the frame's height ([EpisodeSetPart], `shaders/table_intro.gdshader`). The lens's softest bokeh (a sigma of 6.2 px, 0.0086 of a
-## 720 frame) shows too much table detail. tests/world/intro_blur_check.gd holds it.
+## of the frame's height ([EpisodeSetPart], `shaders/table_intro.gdshader`). The lens's softest bokeh (a sigma of 6.2 px, 0.0086
+## of a 720 frame) shows too much table detail. tests/world/intro_blur_check.gd holds it.
 const BLUR := 0.04125
 
 var channel := ""
@@ -174,7 +174,8 @@ static func fit_rows(font: Font, rows: PackedStringArray, cap: int, room: float)
 	return maxi(s, 8)
 
 
-## The color a set's name is printed in over it, as set [param spec] says (its `title`'s `color`), [constant INK] where it says none.
+## The color a set's name is printed in over it, as set [param spec] says (its `title`'s `color`), [constant INK] where it says
+## none.
 static func ink_of(spec: Dictionary) -> Color:
 	var title: Dictionary = spec.get("title", {}) if spec.get("title") is Dictionary else {}
 	return Colors.color(String(title.get("color", "")) if title.get("color") is String else "", Colors.color(INK))

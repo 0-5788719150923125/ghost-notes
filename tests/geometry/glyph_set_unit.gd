@@ -24,7 +24,8 @@ func _init() -> void:
 		var n := a.trace(0, float(i) / 10.0).verts.size()
 		grows = grows and n >= was and n % 4 == 0
 		was = n
-	_ok(grows and a.trace(0, 0.0).verts.is_empty() and was == a.glyphs[0].verts.size(), "a sign is laid down stroke by stroke, to the whole")
+	_ok(grows and a.trace(0, 0.0).verts.is_empty() and was == a.glyphs[0].verts.size(),
+		"a sign is laid down stroke by stroke, to the whole")
 	_ok(a.trace(99, 1.0).verts.is_empty(), "control: no such sign, nothing laid down")
 	var chord := _chord(2)
 	_ok(a.key(chord) >= 0 and a.pick(chord, 0) == a.pick(chord.duplicate(), 0), "a chord that comes back asks for the same sign")

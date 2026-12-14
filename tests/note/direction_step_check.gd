@@ -81,7 +81,8 @@ func _kept() -> bool:
 	ep.note_made("plan", "producer", ep.made_from("plan"))
 	var next := ShowProducer.new(ep, {"direction": "Explain the halting problem."})
 	next._opening()
-	_ok(String(ep.fact("directions")) == SAID and not ep.stale("plan"), "a made episode keeps its own when the card changes for the next")
+	_ok(String(ep.fact("directions")) == SAID and not ep.stale("plan"),
+		"a made episode keeps its own when the card changes for the next")
 	next.again = ["direction"]
 	next._make("direction")
 	_ok(String(ep.fact("directions")) == "Explain the halting problem." and ep.stale("plan"),

@@ -406,8 +406,8 @@ static func _mark_of(s: String, g: Dictionary) -> Dictionary:
 	return {"kind": "mark", "verb": verb, "arg": m.get_string(2).strip_edges()}
 
 
-## Line [param s] as the first of grammar [param g]'s parts that reads it reads it (its `classify(line)`), {} where none does; before them,
-## what a reader whose marks are rows lays over its grammar (`reads`, a Callable of the line).
+## Line [param s] as the first of grammar [param g]'s parts that reads it reads it (its `classify(line)`), {} where none does;
+## before them, what a reader whose marks are rows lays over its grammar (`reads`, a Callable of the line).
 static func _classified(s: String, g: Dictionary) -> Dictionary:
 	if g.has("reads"):
 		var read: Dictionary = (g["reads"] as Callable).call(s)

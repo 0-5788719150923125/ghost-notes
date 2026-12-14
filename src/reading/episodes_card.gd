@@ -1,22 +1,22 @@
 extends VBoxContainer
 class_name EpisodesCard
 
-## EpisodesCard - the card of a show nobody writes by hand: its note is the brief, and agents make its episodes, step by step, as its
-## [Pipeline] says (data/pipelines/, by the component's key). What the show is, and what is done in it, are the brief's and the
-## pipeline's to say; this names no kind of show.
+## EpisodesCard - the card of a show nobody writes by hand: its note is the brief, and agents make its episodes, step by step, as
+## its [Pipeline] says (data/pipelines/, by the component's key). What the show is, and what is done in it, are the brief's and
+## the pipeline's to say; this names no kind of show.
 ##
 ## The note's title is the show's, its body the brief, and its block (`ghost:`, by the same key) holds the knobs: which folder the
-## episodes are kept in and which is open. An episode is one seed ([Episode]), made by [ShowProducer] and kept on disk. Here one is
-## picked, begun or deleted, and its script's first lines open it ([MadeText]).
+## episodes are kept in and which is open. An episode is one seed ([Episode]), made by [ShowProducer] and kept on disk. Here one
+## is picked, begun or deleted, and its script's first lines open it ([MadeText]).
 ##
-## A CARD ON THE READING, NOT A MODE OF IT: it hands the [ReadingPanel] what is read ([EpisodeWalk]: the episode's script, never the
-## brief), where it is heard ([Bed]), how it goes out ([ShowPublish]), and pins the format it is shown in. What else its pipeline's
-## `card` names - what a brief gives its agents, where the set is heard, the numbers it is paced by - is read through the gatherers it names
-## ([constant Pipeline.ASKS]); the sections its things and its air are listed in, and what is picked on its timeline shown to be changed,
-## are made by the scripts its component's row names (`shown_by`).
+## A CARD ON THE READING, NOT A MODE OF IT: it hands the [ReadingPanel] what is read ([EpisodeWalk]: the episode's script, never
+## the brief), where it is heard ([Bed]), how it goes out ([ShowPublish]), and pins the format it is shown in. What else its
+## pipeline's `card` names - what a brief gives its agents, where the set is heard, the numbers it is paced by - is read through
+## the gatherers it names ([constant Pipeline.ASKS]); the sections its things and its air are listed in, and what is picked on its
+## timeline shown to be changed, are made by the scripts its component's row names (`shown_by`).
 ##
-## NOTHING IS MADE UNTIL IT IS ASKED FOR, on the note's Pipeline card ([EpisodeRows]): it spends the author's quota. Only the take is
-## said on its own ([KeptTake]).
+## NOTHING IS MADE UNTIL IT IS ASKED FOR, on the note's Pipeline card ([EpisodeRows]): it spends the author's quota. Only the take
+## is said on its own ([KeptTake]).
 ##
 ## Test: tests/reading/episode_rows_check.gd, producer_reopen_check.gd, producer_handover_check.gd.
 
@@ -141,7 +141,8 @@ func serve(panel: ReadingPanel) -> void:
 	_take_knobs(Settings.read(reading.section(), "knobs", {}))
 
 
-# What its component's row says makes part [param named] of what it shows (`shown_by`: a script whose static `of(card)` does), null for none.
+# What its component's row says makes part [param named] of what it shows (`shown_by`: a script whose static `of(card)` does),
+# null for none.
 func _made(named: String) -> Object:
 	var by: Dictionary = Registry.field(Components.REGISTRY, block_key, "shown_by", {})
 	return (load(String(by[named])) as GDScript).call(&"of", self) if by.has(named) else null
@@ -174,8 +175,8 @@ func _follow_panel() -> void:
 		_open_episode(), CONNECT_ONE_SHOT)
 
 
-# Pinned as it enters the tree, before anything attaches: the stage is built on the first reading, with whatever format resolves then.
-# A panel built by hand and freed leaves no pin behind.
+# Pinned as it enters the tree, before anything attaches: the stage is built on the first reading, with whatever format resolves
+# then. A panel built by hand and freed leaves no pin behind.
 func _enter_tree() -> void:
 	if reading != null:
 		Director.pin_format(shown_in(), self)
@@ -291,20 +292,22 @@ func book(d: Dictionary, body: String) -> Dictionary:
 	return d
 
 
-## Episode [param ep] as its set draws it: its `document`, and over it what its pipeline's `card` adds (`drawn_with`) of the take kept,
-## where it was said from the script as it stands, how the show is paced, and the brief.
+## Episode [param ep] as its set draws it: its `document`, and over it what its pipeline's `card` adds (`drawn_with`) of the take
+## kept, where it was said from the script as it stands, how the show is paced, and the brief.
 func drawn_from(ep: Episode) -> Dictionary:
 	var out := ep.copied("document")
-	var more := ep.read_with(made_by.card.get("drawn_with", {}), {"document_now": out, "brief_written": _text.text if _text != null else "",
-		"take": ep.take_file() if ep.take_matches(take.sig()) else null, "tune": tune.duplicate(true) if not tune.is_empty() else null})
+	var more := ep.read_with(made_by.card.get("drawn_with", {}),
+		{"document_now": out, "brief_written": _text.text if _text != null else "",
+		"take": ep.take_file() if ep.take_matches(take.sig()) else null, "tune": tune.duplicate(true) if not tune.is_empty()
+			else null})
 	for named: String in more:
 		if more[named] != null:
 			out[named] = more[named]
 	return out
 
 
-## Where the reading is: the episode's set, heard ([method ReadingBed.of]), as the gatherer its pipeline's `card` names (`bed`) makes it
-## of the step that describes the set. One with no set gives way to the bed under it.
+## Where the reading is: the episode's set, heard ([method ReadingBed.of]), as the gatherer its pipeline's `card` names (`bed`)
+## makes it of the step that describes the set. One with no set gives way to the bed under it.
 class Bed extends ReadingBed:
 	var card: EpisodesCard
 	var _gave_way := false
@@ -348,8 +351,9 @@ func capture() -> Dictionary:
 	return out
 
 
-## The block arrives at every read of the document, so the episode is opened again only where it names another: opening one reads the
-## document again, and stops what is being made. Laid over the defaults, never over the knobs held: those may be the last show's.
+## The block arrives at every read of the document, so the episode is opened again only where it names another: opening one reads
+## the document again, and stops what is being made. Laid over the defaults, never over the knobs held: those may be the last
+## show's.
 func apply(block: Dictionary) -> void:
 	var was := _knobs.duplicate(true)
 	_knobs = KNOBS.duplicate(true)
@@ -370,8 +374,8 @@ func _take_knobs(from: Variant) -> void:
 		_knobs["seed"] = maxi(1, int(from["seed"]))
 
 
-# A document with no block of this show's is a new show, and starts from the defaults; nothing is written into it until something is
-# changed.
+# A document with no block of this show's is a new show, and starts from the defaults; nothing is written into it until something
+# is changed.
 func _on_opened(_path: String) -> void:
 	if not _has_block():
 		_fresh_show()
@@ -416,13 +420,15 @@ func pacing_rows() -> Dictionary:
 	return _paced
 
 
-# What the producer works from, read fresh: the show's lines, what its pipeline takes from the brief (`given`), the voices and their
-# deliveries, who writes and who paints, where to take the next episode, and what it is shown in.
+# What the producer works from, read fresh: the show's lines, what its pipeline takes from the brief (`given`), the voices and
+# their deliveries, who writes and who paints, where to take the next episode, and what it is shown in.
 func _spec() -> Dictionary:
 	var body := Manuscript.strip_frontmatter(_doc.pull())
-	var out := {"title": show_title(), "byline": line("byline"), "names": publish.names_of(null), "uploads_as": publish.uploads_as(),
+	var out := {"title": show_title(), "byline": line("byline"), "names": publish.names_of(null),
+		"uploads_as": publish.uploads_as(),
 		"voices": reading.cast_names(), "seats": reading.cast_seats(), "said_word": reading.reader_said_word(),
-		"deliveries": reading.delivery_told(), "direction": Direction.text_of(reading.block_now(Direction.KEY)), "format": _note_format()}
+		"deliveries": reading.delivery_told(), "direction": Direction.text_of(reading.block_now(Direction.KEY)),
+			"format": _note_format()}
 	for who: String in ["writer", "painter"]:
 		var pick := NoteAgents.pick(who)
 		out.merge({who: pick["agent"], who + "_model": pick["model"], who + "_effort": pick["effort"]})
@@ -447,9 +453,11 @@ func _build() -> void:
 	add_child(_pick)
 	var about := Controls.row(6)
 	add_child(about)
-	about.add_child(Controls.button("New episode", "A fresh seed and a new plan - made when you press Generate, or a part at a time "
+	about.add_child(Controls.button("New episode",
+		"A fresh seed and a new plan - made when you press Generate, or a part at a time "
 		+ "with ⟳, on the Pipeline card.", _new_episode))
-	_delete = Controls.button("Delete…", "Delete the episode picked above: everything made of it goes to the system trash (restore it "
+	_delete = Controls.button("Delete…",
+		"Delete the episode picked above: everything made of it goes to the system trash (restore it "
 		+ "from there). Exported videos and the show's other episodes are not touched.", _ask_delete)
 	about.add_child(_delete)
 	_script = TextField.preview_label(open_script)
@@ -469,11 +477,12 @@ func _build() -> void:
 	tree_entered.connect(func() -> void: Transport.offer_timeline(self, 3, _toggle_dock, _docked,
 		"The episode's timeline: its beats, each act in the lane of the thing it works, each cue where it is said - and one inspector for what is picked."))
 	tree_exiting.connect(func() -> void: Transport.withdraw_timeline(self))
-	_section = MadeSteps.of(String(Registry.field(Components.REGISTRY, block_key, "heading", "Episode")), rows.step_rows, rows, self)
+	_section = MadeSteps.of(String(Registry.field(Components.REGISTRY, block_key, "heading", "Episode")), rows.step_rows, rows,
+		self)
 
 
-# The folder its episodes are kept in: the title's, until the first is made, then fixed in the document - renaming the show must not
-# lose them, and a new one is not keyed by the title it had as it was opened.
+# The folder its episodes are kept in: the title's, until the first is made, then fixed in the document - renaming the show must
+# not lose them, and a new one is not keyed by the title it had as it was opened.
 func _show_key() -> String:
 	var fixed := String(_knobs["show"])
 	return fixed if not fixed.is_empty() else Manuscript.slug(show_title())
@@ -485,8 +494,8 @@ func _go_to(seed: int) -> void:
 	_open_episode()
 
 
-# The episode its knobs name, made or not, opened, and what is making it taken up ([method ShowProducer.of]). What was being made of the
-# one left stops.
+# The episode its knobs name, made or not, opened, and what is making it taken up ([method ShowProducer.of]). What was being made
+# of the one left stops.
 func _open_episode() -> void:
 	if _pick == null:
 		return
@@ -519,7 +528,8 @@ func _feed_of(ep: Episode) -> MadeFeed:
 	return MadeFeed.new(ep, hand, doc, func() -> String: return publish.description, func() -> void: publish.refresh())
 
 
-# The frame the episode's pages are painted for, told to the one shown and to the one its producer makes, which may be another of it.
+# The frame the episode's pages are painted for, told to the one shown and to the one its producer makes, which may be another of
+# it.
 func _frame_episode() -> void:
 	if _episode == null:
 		return
@@ -529,8 +539,8 @@ func _frame_episode() -> void:
 		_producer.made.frame = frame
 
 
-# The episode shown moved - opened, or files of it changed on the disk, those of one look together: the cameras its set is seen through
-# registered, before anything plays, and the cards that show what it holds told.
+# The episode shown moved - opened, or files of it changed on the disk, those of one look together: the cameras its set is seen
+# through registered, before anything plays, and the cards that show what it holds told.
 func _episode_moved() -> void:
 	_moving = false
 	for step: String in _episode.steps() + (made_by.card.get("read_from", []) as Array):
@@ -611,7 +621,8 @@ func _ask_delete() -> void:
 	ask.popup_centered(Vector2i(520, 0))
 
 
-# What is making it stops, and a reading of it; its folder goes to the trash, and the newest left opens, or a fresh seed where none is.
+# What is making it stops, and a reading of it; its folder goes to the trash, and the newest left opens, or a fresh seed where
+# none is.
 func _delete_episode(ep: Episode) -> void:
 	if ep == null or publish.exporting(ep):
 		return
@@ -637,7 +648,8 @@ func _delete_episode(ep: Episode) -> void:
 
 # The folder of the episode the reading on the stage is of, "" for none.
 func _playing_dir() -> String:
-	var shown: Variant = reading.subtitles.get("document") if reading.reading_live() and is_instance_valid(reading.subtitles) else null
+	var shown: Variant = reading.subtitles.get("document") if reading.reading_live() and is_instance_valid(reading.subtitles) \
+		else null
 	return str(DataPath.at(shown, [block_key, "dir"], ""))
 
 

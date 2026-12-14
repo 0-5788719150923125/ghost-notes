@@ -11,9 +11,9 @@ extends Node
 ##       [--seek=T[:after],wK[:after],... [--after=20]]
 ##   GHOST_PROBE_GPU=1 tests/run_boot_probe.sh tests/world/episode_bake_probe.gd 3600 --take=... --shots=29,228.5 [--out=<dir>]
 ##
-## `--take=<the episode's folder>/take.json` (the "Voice" row's take) works too: its words are the times the live
-## table and the export plan on (`ReadingFollower.timed`). A take whose book names `start_words`, `start_index` and `start_time` is
-## a reading started mid-way (a scrub): its words from there, timed from 0, and what was done before them baked first ([member
+## `--take=<the episode's folder>/take.json` (the "Voice" row's take) works too: its words are the times the live table and the
+## export plan on (`ReadingFollower.timed`). A take whose book names `start_words`, `start_index` and `start_time` is a reading
+## started mid-way (a scrub): its words from there, timed from 0, and what was done before them baked first ([member
 ## WorkPhysics._t0]).
 ##
 ## - `--placed`: where each thing stood (its middle, its front and its height), each the table moved from where it was written,
@@ -1236,8 +1236,8 @@ func _said_played(r: Dictionary) -> void:
 		int((r["over"] as Array)[1]), float(r["waited"])])
 
 
-## The script's own spoken words as a voice would say them, each where the plan's estimate has it ([member EpisodeSetPart._est]), at
-## [param pace] times its speed; a "sentence" is a dozen words.
+## The script's own spoken words as a voice would say them, each where the plan's estimate has it ([member EpisodeSetPart._est]),
+## at [param pace] times its speed; a "sentence" is a dozen words.
 func _words_of_plan(pace: float) -> Array:
 	var spoken: PackedStringArray = format._plan.parse.get("spoken", PackedStringArray())
 	var out: Array = []

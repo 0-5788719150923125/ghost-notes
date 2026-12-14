@@ -1,8 +1,8 @@
 extends "res://tests/probe_case.gd"
 
-## A show that draws no cards on a mounted table ([method EpisodePlan.draws_none]): an episode staged from nowhere, built and played
-## by the table as the show builds it - its things stood by [LayoutPlacer], its work scheduled from a reading that begins and opens
-## each beat with `work K`.
+## A show that draws no cards on a mounted table ([method EpisodePlan.draws_none]): an episode staged from nowhere, built and
+## played by the table as the show builds it - its things stood by [LayoutPlacer], its work scheduled from a reading that begins
+## and opens each beat with `work K`.
 ##
 ##   tests/run_boot_probe.sh tests/world/table_cardless_check.gd 300
 ##
@@ -133,7 +133,8 @@ func _stood(name: String) -> Variant:
 
 func _bare() -> void:
 	_build(true)
-	_ok(format._plan.dealt.source == "none" and format._plan.dealt.pile.count == 0, "it comes from nowhere and holds no deck (%s, %d)"
+	_ok(format._plan.dealt.source == "none" and format._plan.dealt.pile.count == 0,
+		"it comes from nowhere and holds no deck (%s, %d)"
 		% [format._plan.dealt.source, format._plan.dealt.pile.count])
 	_ok((cards_part.pile as Array).is_empty() and (cards_part.things as Array).is_empty()
 		and cards_part.kept_in == null,

@@ -25,20 +25,25 @@ const SCHEMA := {"type": "one_of", "by": "play",
 const THING := {"type": "record", "fields": {
 	"role": {"type": "ref", "to": "roles", "required": true,
 		"blurb": "What it plays in the set: where it is heard from and looked at ([method Format.where]), and what is fed."},
-	"heard_at": {"type": "ref", "to": "roles", "default": "", "blurb": "Where it is heard from, where that is another thing (a screen's keyboard)."},
+	"heard_at": {"type": "ref", "to": "roles", "default": "",
+		"blurb": "Where it is heard from, where that is another thing (a screen's keyboard)."},
 	"plays": {"type": "ref", "to": "plays", "required": true, "blurb": "What it shows and does (data/plays/)."},
-	"face": {"type": "ref", "to": "faces", "default": "", "blurb": "The face it is drawn on (data/faces/); its play's own where empty."},
+	"face": {"type": "ref", "to": "faces", "default": "",
+		"blurb": "The face it is drawn on (data/faces/); its play's own where empty."},
 	"ink": {"type": "map", "fields": MakeDress.TOLD, "default": {},
 		"blurb": "The color of what a note keeps that it is drawn in, its glass going with it (none: its face's own)."},
-	"lit": {"type": "toggle", "default": false, "blurb": "Its glass is lit by the grid: dark with it, and nothing read on it then."},
+	"lit": {"type": "toggle", "default": false,
+		"blurb": "Its glass is lit by the grid: dark with it, and nothing read on it then."},
 	"on": {"type": "key", "default": "", "blurb": "Which face of its thing that is shown on (its make's `face`)."},
 	"fed_by": {"type": "key", "default": "",
 		"blurb": "What its set made that feeds its paper: handed meters, it answers how far the paper came out."},
 	"worn_by": {"type": "key", "default": "",
 		"blurb": "What its set made that wears the face in place of a thing's own (a printer's paper), handed a material."},
 	"acts": {"type": "list", "of": {"type": "key"}, "default": [], "blurb": "The kinds of act that concern it."},
-	"films": {"type": "toggle", "default": false, "blurb": "A film may play on its glass in place of its own picture ([FilmsPart])."},
-	"asks": {"type": "list", "of": {"type": "key"}, "default": [], "blurb": "What its play is told of the format's other parts ([constant Format.QUESTIONS])."},
+	"films": {"type": "toggle", "default": false,
+		"blurb": "A film may play on its glass in place of its own picture ([FilmsPart])."},
+	"asks": {"type": "list", "of": {"type": "key"}, "default": [],
+		"blurb": "What its play is told of the format's other parts ([constant Format.QUESTIONS])."},
 	"reads": {"type": "map", "of": {"type": "key"}, "default": {},
 		"blurb": "Which field of its acts each thing its play reads is in, where the act calls it something else."},
 	"marks": {"type": "map", "of": {"type": "record", "fields": {
@@ -305,8 +310,8 @@ func feeds(t: float) -> Dictionary:
 	return out
 
 
-## Each face told what it shows at [param t], its paper fed as far as it is out, and a film on its glass where one plays there. Hands back
-## how much each glass that lights the world throws on it: a film's picture, a screenful.
+## Each face told what it shows at [param t], its paper fed as far as it is out, and a film on its glass where one plays there.
+## Hands back how much each glass that lights the world throws on it: a film's picture, a screenful.
 func pose(t: float) -> Dictionary:
 	var out := {}
 	for th in things:

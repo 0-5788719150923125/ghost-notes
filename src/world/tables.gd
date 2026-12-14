@@ -522,10 +522,11 @@ static func _grad_local(o: Dictionary, l: Vector2) -> Vector2:
 	return g.normalized() if g.length() > 1e-9 else (l.normalized() if l.length() > 1e-9 else Vector2(0.0, 1.0))
 
 
-## The ground a set's things stand on ([Resting]): [param top] (its outline [param top_o]) at the height they stand at, as thick as it is
-## built. The floor is [constant HIGH] under it.
+## The ground a set's things stand on ([Resting]): [param top] (its outline [param top_o]) at the height they stand at, as thick
+## as it is built. The floor is [constant HIGH] under it.
 static func ground_of(top: Dictionary, top_o: Dictionary) -> Array:
-	return [{"name": "the table", "y": 0.0, "outline": edge_points(top_o, GROUND_RAYS), "thick": float(top.get("thickness", 4.0)) * 0.01}]
+	return [{"name": "the table", "y": 0.0, "outline": edge_points(top_o, GROUND_RAYS), "thick": float(top.get("thickness", 4.0))
+		* 0.01}]
 
 ## How many points round its edge that is drawn with.
 const GROUND_RAYS := 48
@@ -756,12 +757,13 @@ static func apply_painting(built: Dictionary, tex: Texture2D, height: Texture2D 
 			mat.set_shader_parameter("crop", Vector4(crop.position.x, crop.position.y, crop.size.x, crop.size.y))
 
 
-## A top standing ([method build]), and the picture painted for it as it is laid: its painting, and the painting's depth where a height
-## map lies under it.
+## A top standing ([method build]), and the picture painted for it as it is laid: its painting, and the painting's depth where a
+## height map lies under it.
 class Stood extends RefCounted:
 	## What [method build] gave, with what it was built from (`spec`); {} before one stands.
 	var built := {}
-	## Its top, made safe: where things may lie; and its outline, read once ([method sdf]) for the thousands of spots one is tried at.
+	## Its top, made safe: where things may lie; and its outline, read once ([method sdf]) for the thousands of spots one is tried
+	## at.
 	var top := {}
 	var outline: Dictionary = Tables.top_outline({})
 	var painting: Texture2D = null
@@ -785,7 +787,8 @@ class Stood extends RefCounted:
 	## where either changed, and whether one did.
 	func take(dir: String, picture: Callable) -> bool:
 		var now: Texture2D = picture.call(dir.path_join("surface.png"))
-		var deep: Texture2D = picture.call(dir.path_join("height.png")) if FileAccess.file_exists(dir.path_join("height.json")) else null
+		var deep: Texture2D = picture.call(dir.path_join("height.png")) if FileAccess.file_exists(dir.path_join("height.json")) \
+			else null
 		if now == painting and deep == height:
 			return false
 		painting = now
@@ -793,19 +796,20 @@ class Stood extends RefCounted:
 		lay(dir)
 		return true
 
-	## They laid on whatever of it takes them ([method apply_painting]), the height map shifted onto the painting as its fit in folder
-	## [param dir] found (`height.json`).
+	## They laid on whatever of it takes them ([method apply_painting]), the height map shifted onto the painting as its fit in
+	## folder [param dir] found (`height.json`).
 	func lay(dir: String) -> void:
 		var shift := Vector2.ZERO
 		var fit_path := dir.path_join("height.json")
 		if height != null and FileAccess.file_exists(fit_path):
 			var fit: Variant = JSON.parse_string(FileAccess.get_file_as_string(fit_path))
-			if fit is Dictionary and (fit as Dictionary).get("shift") is Array and ((fit as Dictionary)["shift"] as Array).size() == 2:
+			if fit is Dictionary and (fit as Dictionary).get("shift") is Array \
+				and ((fit as Dictionary)["shift"] as Array).size() == 2:
 				shift = Vector2(float(fit["shift"][0]), float(fit["shift"][1]))
 		Tables.apply_painting(built, painting, height, shift)
 
-	## How light it is over [param rect], [param grid] points row by row ([method surface_lum]), from [param small], the painting's small
-	## copy; [param bare] where it is painted and its painting is not there. Empty before one stands.
+	## How light it is over [param rect], [param grid] points row by row ([method surface_lum]), from [param small], the
+	## painting's small copy; [param bare] where it is painted and its painting is not there. Empty before one stands.
 	func lightness(small: Image, rect: Rect2, grid: Vector2i, bare: Color) -> PackedFloat32Array:
 		return Tables.surface_lum(built["spec"], small if painting != null else null, rect, grid, bare) if not built.is_empty() \
 			else PackedFloat32Array()
@@ -1530,8 +1534,8 @@ static func spec_told(doc: Variant) -> String:
 	return JSON.stringify({"top": d.get("top", DEFAULT_TOP), "layers": d.get("layers", default_layers())}, "  ")
 
 
-## Table document [param doc] as an agent's [param reply] changes it: its `top` and `layers` where it gives them, and the materials it names added -
-## every thing on the table as it stands; or `{error}`.
+## Table document [param doc] as an agent's [param reply] changes it: its `top` and `layers` where it gives them, and the
+## materials it names added - every thing on the table as it stands; or `{error}`.
 static func reworked(doc: Variant, reply: String) -> Dictionary:
 	var got: Dictionary = DataPath.record(TextGen.extract_json(reply))
 	if not (got.get("top") is Dictionary) and not (got.get("layers") is Array):
@@ -1548,8 +1552,8 @@ static func reworked(doc: Variant, reply: String) -> Dictionary:
 	return {"error": "the agent changed nothing"} if out == doc else out
 
 
-## A cloth's picture is asked for as this much of the surface, centimeters - as wide as the cloth and a little deeper, landscape as the
-## painters make it - so its grain comes out at its true size ([method cloth_crop]).
+## A cloth's picture is asked for as this much of the surface, centimeters - as wide as the cloth and a little deeper, landscape
+## as the painters make it - so its grain comes out at its true size ([method cloth_crop]).
 const CLOTH_PICTURE := Vector2(120.0, 80.0)
 
 
@@ -1568,9 +1572,9 @@ static func picture_told() -> Dictionary:
 	return {"width": int(CLOTH_PICTURE.x), "height": int(CLOTH_PICTURE.y)}
 
 
-## The height map painted at [param height_path], kept only if it lies under the painting at [param paint_path] ([method height_fit]) - or is
-## flat ([constant FLAT_SPAN]) or alike everywhere ([constant EVEN_SPREAD]), which lie under anything: its score and shift, written beside it
-## (`height.json`, which the table reads), or `{"error": why}`.
+## The height map painted at [param height_path], kept only if it lies under the painting at [param paint_path] ([method
+## height_fit]) - or is flat ([constant FLAT_SPAN]) or alike everywhere ([constant EVEN_SPREAD]), which lie under anything: its
+## score and shift, written beside it (`height.json`, which the table reads), or `{"error": why}`.
 static func height_landed(paint_path: String, height_path: String) -> Dictionary:
 	var paint := Image.load_from_file(paint_path) if FileAccess.file_exists(paint_path) else null
 	var h := Image.load_from_file(height_path)
@@ -1593,7 +1597,8 @@ static func height_landed(paint_path: String, height_path: String) -> Dictionary
 const WRITTEN := "table/as_written."
 
 
-## The top and layers of set [param raw] as they will be built, in words, its things' colors of [param palette] - and whatever had to change on the way.
+## The top and layers of set [param raw] as they will be built, in words, its things' colors of [param palette] - and whatever had
+## to change on the way.
 static func told(raw: Dictionary, palette: Array) -> Array:
 	var notes := PackedStringArray()
 	var safe := sanitize(raw.get("top"), raw.get("layers"), Props.sanitize(raw, palette)["materials"], palette, notes)

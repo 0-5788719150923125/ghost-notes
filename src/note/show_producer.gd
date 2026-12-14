@@ -9,13 +9,13 @@ class_name ShowProducer
 ## made is recorded ([method _made]), and the steps after it can start. The order is not a script anywhere - it falls out of what
 ## each step is made from ([method KeptSteps.needs]).
 ##
-## What a show hands it is its episode and its pipeline's rows ([Pipeline]): how each step is made ([constant MAKERS]), who makes it, whether it is
-## made here with no agent, what a draft of it resumes with, how what comes back lands, and what follows. [ActorBuilder] makes its own steps
-## ([method _make_step], [method _land_host]). A local step is made on its own wherever what it follows was asked for; nothing else
-## runs until a person asks ([method begin]), because every agent step spends the author's quota. A show whose host is more than
-## one process says when it has ended ([method _host_ended], [method _end_host]), one that makes a kind of step one at a time
-## holds the next back ([method _may_start]), and one that knows when nothing it reads has changed spares the look ([method
-## _looks]).
+## What a show hands it is its episode and its pipeline's rows ([Pipeline]): how each step is made ([constant MAKERS]), who makes
+## it, whether it is made here with no agent, what a draft of it resumes with, how what comes back lands, and what follows.
+## [ActorBuilder] makes its own steps ([method _make_step], [method _land_host]). A local step is made on its own wherever what it
+## follows was asked for; nothing else runs until a person asks ([method begin]), because every agent step spends the author's
+## quota. A show whose host is more than one process says when it has ended ([method _host_ended], [method _end_host]), one that
+## makes a kind of step one at a time holds the next back ([method _may_start]), and one that knows when nothing it reads has
+## changed spares the look ([method _looks]).
 ##
 ## One producer per episode while it has work: [member _live] holds it by the episode's folder, for the card that takes it up.
 ## A step whose agent works with tools ([AgentTools]) and stops part way resumes from its checkpoint ([method resume],
@@ -24,7 +24,8 @@ class_name ShowProducer
 signal changed
 
 ## How a step may be made, a key each ([Pipeline] `makes`).
-const MAKERS := {"worked": &"_make_worked", "agent": &"_make_asked", "painter": &"_make_painted", "host": &"_make_hosted", "run": &"_make_run"}
+const MAKERS := {"worked": &"_make_worked", "agent": &"_make_asked", "painter": &"_make_painted", "host": &"_make_hosted",
+	"run": &"_make_run"}
 ## How long a producer handed over waits for a holder to take it up before it stops ([method hand_over]).
 const HANDOVER_S := 10.0
 ## A step whose job fails is tried this many more times before the episode stops on it.
@@ -105,9 +106,9 @@ func _make_worked(step: String) -> void:
 	_finish(step, _keep(step, got))
 
 
-## What a step came to, kept as its file: a text as it is, anything else as JSON. "" kept, else why not - its own `error` where it is one.
-## One that comes with files `beside` it (a name in the folder -> its text) or whole `folders` (a name -> the folder put in its place, [method
-## Episode.swap_folder]) is written after them, what it `keeps`.
+## What a step came to, kept as its file: a text as it is, anything else as JSON. "" kept, else why not - its own `error` where it
+## is one. One that comes with files `beside` it (a name in the folder -> its text) or whole `folders` (a name -> the folder put
+## in its place, [method Episode.swap_folder]) is written after them, what it `keeps`.
 func _keep(step: String, got: Variant) -> String:
 	if got is Dictionary and (got as Dictionary).has("error"):
 		return String(got["error"])
@@ -122,8 +123,8 @@ func _keep(step: String, got: Variant) -> String:
 	return made.write_text(step, String(got)) if got is String else made.write_json(step, got)
 
 
-## [param text], what [param step]'s agent said or handed in, kept as its row says (`lands`, handed `reply` and whether it is
-## the `last` try, and the `tools` it worked with): "" kept, else why not - and what it is told of that when asked again, its `again`.
+## [param text], what [param step]'s agent said or handed in, kept as its row says (`lands`, handed `reply` and whether it is the
+## `last` try, and the `tools` it worked with): "" kept, else why not - and what it is told of that when asked again, its `again`.
 func _lands(step: String, text: String, toolset: Variant = null) -> String:
 	if not _looked_at(step).is_empty():
 		return _judged(step, text)
@@ -137,8 +138,8 @@ func _lands(step: String, text: String, toolset: Variant = null) -> String:
 	return _keep(step, got)
 
 
-## [param step] asked of an agent ([method question]). Where its row says what `stands` in its place, that is kept, made by `from`, and nothing
-## is asked. It works with its row's `tools`, where its writer takes them.
+## [param step] asked of an agent ([method question]). Where its row says what `stands` in its place, that is kept, made by
+## `from`, and nothing is asked. It works with its row's `tools`, where its writer takes them.
 func _make_asked(step: String) -> void:
 	_hand(step)
 	_waiting.erase(step)
@@ -158,10 +159,12 @@ func _make_asked(step: String) -> void:
 		if served.is_empty():
 			toolset = null
 			if bool(_row(step, "must", false)):
-				_errors[step] = "no tools can be served here" if _takes_tools() else "its writer cannot use tools, and it is made with them: pick another"
+				_errors[step] = "no tools can be served here" if _takes_tools() \
+					else "its writer cannot use tools, and it is made with them: pick another"
 				return
 	var long: Variant = _with(step, "timeout")
-	_ask(step, question(step, toolset), String(_row(step, "tier", "best")), served if long == null else served.merged({"timeout": long}))
+	_ask(step, question(step, toolset), String(_row(step, "tier", "best")), served if long == null
+		else served.merged({"timeout": long}))
 
 
 # What the row of [param step] gives its maker under [param named] (`with`); null for nothing.
@@ -184,12 +187,13 @@ func _lacking(needs: PackedStringArray) -> String:
 	var lacks := PackedStringArray()
 	for key in needs:
 		if not Provision.ensure(key):
-			lacks.append("%s (%s)" % [Deps.entry(key).get("name", key), Deps.entry(key).get("size", "")] if Deps.entry(key).has("size") else String(Deps.entry(key).get("name", key)))
+			lacks.append("%s (%s)" % [Deps.entry(key).get("name", key), Deps.entry(key).get("size", "")]
+				if Deps.entry(key).has("size") else String(Deps.entry(key).get("name", key)))
 	return "" if lacks.is_empty() else "waiting for %s to be installed" % " and ".join(lacks)
 
 
-## [param step] made by a program of ghost's own (its `with`: the `program`, [constant BundledHosts.PROGRAMS], and the `spec` it is told), its answer
-## kept by its row's `lands` ([method _land_program]).
+## [param step] made by a program of ghost's own (its `with`: the `program`, [constant BundledHosts.PROGRAMS], and the `spec` it
+## is told), its answer kept by its row's `lands` ([method _land_program]).
 func _make_hosted(step: String) -> void:
 	_hand(step)
 	var told_it: Variant = _with(step, "spec")
@@ -199,8 +203,8 @@ func _make_hosted(step: String) -> void:
 	_start_program(step, String(_with(step, "program")), told_it)
 
 
-# Program [param key] started on [param told_it] for [param step], in a folder of its job's, clean: waited for while what it needs installs. [param cut]:
-# it cuts a painting off its ground.
+# Program [param key] started on [param told_it] for [param step], in a folder of its job's, clean: waited for while what it needs
+# installs. [param cut]: it cuts a painting off its ground.
 func _start_program(step: String, key: String, told_it: Dictionary, cut := false) -> void:
 	_waiting.erase(step)
 	var of: Dictionary = BundledHosts.PROGRAMS[key]
@@ -247,8 +251,9 @@ static func _answered(h: Dictionary) -> Dictionary:
 	return got if bool((got as Dictionary).get("ok", true)) else {"error": String((got as Dictionary).get("error", "it failed"))}
 
 
-# The program making [param step] ended: its answer kept by the row's `lands` (handed `answer`, and the folder it `ran` in), and then what
-# the row `remakes` of it, where that stands and is not kept, made again by what stands in its place - at once, as it is made from this alone.
+# The program making [param step] ended: its answer kept by the row's `lands` (handed `answer`, and the folder it `ran` in), and
+# then what the row `remakes` of it, where that stands and is not kept, made again by what stands in its place - at once, as it is
+# made from this alone.
 func _land_program(step: String, h: Dictionary) -> void:
 	var answer := _answered(h)
 	var err := String(answer.get("error", ""))
@@ -261,7 +266,8 @@ func _land_program(step: String, h: Dictionary) -> void:
 		# (with the program's own last lines, its traceback: the card shows only the first)
 		var tail := FileAccess.get_file_as_string(String(h["log"])).strip_edges().split("\n")
 		push_warning("ghost: %s - %s" % [_job_label(step), err])
-		print("ghost: %s - its log (%s) ends:\n%s" % [_job_label(step), h["log"], "\n".join(tail.slice(maxi(tail.size() - 12, 0)))])
+		print("ghost: %s - its log (%s) ends:\n%s"
+			% [_job_label(step), h["log"], "\n".join(tail.slice(maxi(tail.size() - 12, 0)))])
 		return
 	var by: Variant = _with(step, "from")
 	for after: String in _row(step, "remakes", []):
@@ -277,8 +283,8 @@ func _land_program(step: String, h: Dictionary) -> void:
 	_made(step, String(by) if by != null else _by(step))
 
 
-## [param step] made by something that runs here, a tick at a time (`with`'s `run`: an object of `pump`, `busy`, `stop`, `activity` and `error`, begun, or
-## `{error}`), and kept by its row's `lands` once it is done.
+## [param step] made by something that runs here, a tick at a time (`with`'s `run`: an object of `pump`, `busy`, `stop`,
+## `activity` and `error`, begun, or `{error}`), and kept by its row's `lands` once it is done.
 func _make_run(step: String) -> void:
 	_hand(step)
 	if _stood(step):
@@ -297,18 +303,19 @@ func _out_of_tries(step: String) -> bool:
 
 # --- a step edited by a hand --------------------------------------------------------------------
 
-## What [param step]'s row says of it as a person edits it ([param what] of its `edits`), [param text] as it is now written (as it stands, for null)
-## and [param base] as it was read; null where its row says nothing.
+## What [param step]'s row says of it as a person edits it ([param what] of its `edits`), [param text] as it is now written (as it
+## stands, for null) and [param base] as it was read; null where its row says nothing.
 func edited(step: String, what: String, text: Variant = null, base := "") -> Variant:
 	_hand(step)
 	made.given.merge({"text": text if text != null else made.read_text(step), "base": base}, true)
 	return made.pipeline.told(made, step, {"it": (_row(step, "edits", {}) as Dictionary).get(what)})["it"]
 
 
-## [param text], a hand's edit of [param step]'s file, written back to what it was made from (its row's `edits` `back`: `{writes: {a step: its
-## text}, beside}`, or `{error}`: why it cannot be; a row with none is written as it stands), and made again from that, so neither is ever made over the other. AN EDIT LOCKS NOTHING:
-## it is taken as it stands ([method KeptSteps.carry_over]), so nothing after it goes stale but what says what it is painted from alone and has
-## that changed. "" written, or nothing to write; else why not, and nothing written.
+## [param text], a hand's edit of [param step]'s file, written back to what it was made from (its row's `edits` `back`: `{writes:
+## {a step: its text}, beside}`, or `{error}`: why it cannot be; a row with none is written as it stands), and made again from
+## that, so neither is ever made over the other. AN EDIT LOCKS NOTHING: it is taken as it stands ([method KeptSteps.carry_over]),
+## so nothing after it goes stale but what says what it is painted from alone and has that changed. "" written, or nothing to
+## write; else why not, and nothing written.
 func take_back(step: String, text: String, base := "") -> String:
 	if not (_row(step, "edits", {}) as Dictionary).has("back"):
 		made.adopt_keys()
@@ -332,8 +339,9 @@ func take_back(step: String, text: String, base := "") -> String:
 		return _keep(step, _with(step, "what")), false)
 
 
-## What [param step]'s agent is asked, as `{system, prompt, images}`, asking nobody: what every agent is told, then its rules' `line` filled
-## from its row and what its row `adds`, and the pictures it `shows` - told of [param toolset] as it is served with it (handed `tools`).
+## What [param step]'s agent is asked, as `{system, prompt, images}`, asking nobody: what every agent is told, then its rules'
+## `line` filled from its row and what its row `adds`, and the pictures it `shows` - told of [param toolset] as it is served with
+## it (handed `tools`).
 func question(step: String, toolset: AgentToolset = null) -> Dictionary:
 	_hand(step)
 	made.given["tools"] = toolset
@@ -357,8 +365,9 @@ func change_asked(step: String, words: String) -> Dictionary:
 	return out
 
 
-## What it answered, [param text], to the change [param words] kept as a hand's version of [param step]: made as it stands, never locked (the lock is
-## the author's), the one before it a version back, and what its agent made first kept ([method Episode.keep_first]). "" kept, else why not.
+## What it answered, [param text], to the change [param words] kept as a hand's version of [param step]: made as it stands, never
+## locked (the lock is the author's), the one before it a version back, and what its agent made first kept ([method
+## Episode.keep_first]). "" kept, else why not.
 func change_landed(step: String, words: String, text: String) -> String:
 	_changing = words
 	_hand(step)
@@ -374,14 +383,18 @@ func change_landed(step: String, words: String, text: String) -> String:
 	return err if not err.is_empty() else made.note_made(step, "hand")
 
 
-## [param step], made already, changed by an agent as [param words] say and nowhere else, as the way of its row asked for while something is `changing`
-## tells it: by who [param pick] chooses (`{agent, model, effort}`, [AgentPick]), whether or not whoever asked stays; [param said] (`(line, id)`)
-## hears what it is doing, and [method AgentJobs.give_up] of [method changing_key] ends it. "" kept, else why not.
+## [param step], made already, changed by an agent as [param words] say and nowhere else, as the way of its row asked for while
+## something is `changing` tells it: by who [param pick] chooses (`{agent, model, effort}`, [AgentPick]), whether or not whoever
+## asked stays; [param said] (`(line, id)`) hears what it is doing, and [method AgentJobs.give_up] of [method changing_key] ends
+## it. "" kept, else why not.
 func reworked(step: String, words: String, pick: Dictionary, said := Callable()) -> String:
 	var asked := change_asked(step, words)
-	var res := await AgentJobs.run(changing_key(made, step), {"kind": "text", "backend": String(pick.get("agent", "claude")), "tier": "best",
-		"dir": made.dir.path_join("jobs").path_join("%s_refine_%d" % [step.replace(":", "_"), int(Time.get_unix_time_from_system())]),
-		"label": "%s refine" % step, "model": String(pick.get("model", "")), "effort": String(pick.get("effort", ""))}.merged(asked, true), null, said)
+	var res := await AgentJobs.run(changing_key(made, step),
+		{"kind": "text", "backend": String(pick.get("agent", "claude")), "tier": "best",
+		"dir": made.dir.path_join("jobs").path_join("%s_refine_%d"
+			% [step.replace(":", "_"), int(Time.get_unix_time_from_system())]),
+		"label": "%s refine" % step, "model": String(pick.get("model", "")),
+			"effort": String(pick.get("effort", ""))}.merged(asked, true), null, said)
 	return change_landed(step, words, String(res.get("text", ""))) if bool(res.get("ok", false)) else String(res["error"])
 
 
@@ -390,10 +403,11 @@ static func changing_key(ep: Episode, step: String) -> String:
 	return "%s|%s" % [step, ep.dir]
 
 
-## [param step] painted, as its row says: the picture that `stands` in its place copied in, and nothing asked; else what is written in the folder
-## before it (`writes`) and drawn for it (`guides`, in its job's folder), and then its painter asked, beside its `refs` and after them the guides.
-## One that is `cut` off its ground is painted beside the episode ([method Episode.painted_of]) and cut as it lands; a painting whose cut is owed,
-## or that was made from just this and never cut, is cut and not painted again - unless it was asked for again.
+## [param step] painted, as its row says: the picture that `stands` in its place copied in, and nothing asked; else what is
+## written in the folder before it (`writes`) and drawn for it (`guides`, in its job's folder), and then its painter asked, beside
+## its `refs` and after them the guides. One that is `cut` off its ground is painted beside the episode ([method
+## Episode.painted_of]) and cut as it lands; a painting whose cut is owed, or that was made from just this and never cut, is cut
+## and not painted again - unless it was asked for again.
 func _make_painted(step: String) -> void:
 	_hand(step)
 	var cut := _is_cut(step)
@@ -422,7 +436,8 @@ func _make_painted(step: String) -> void:
 	_paint(step, p.prompt(made, step), refs_of(step), target)
 
 
-## The picture that stands in place of painting [param step], the first its row's `stands` gives: `{file, painted, by}`, {} for none.
+## The picture that stands in place of painting [param step], the first its row's `stands` gives: `{file, painted, by}`, {} for
+## none.
 func _there(step: String) -> Dictionary:
 	for one: Variant in (_row(step, "with", {}) as Dictionary).get("stands", []):
 		var there: Variant = made.pipeline.told(made, step, {"it": one})["it"]
@@ -441,7 +456,8 @@ func refs_of(step: String) -> Array:
 	return out
 
 
-# [param beside] (a name -> a picture, a text or a value) written into folder [param dir]; "" or why not - its own `error` where it is one.
+# [param beside] (a name -> a picture, a text or a value) written into folder [param dir]; "" or why not - its own `error` where
+# it is one.
 func _write_beside(beside: Dictionary, dir: String) -> String:
 	if beside.has("error"):
 		return String(beside["error"])
@@ -474,7 +490,8 @@ func _copied(step: String, there: Dictionary) -> void:
 	if not painted.is_empty() and FileAccess.file_exists(painted):
 		DirAccess.make_dir_recursive_absolute(made.painted_of(step).get_base_dir())
 		Files.copy(painted, made.painted_of(step))
-		_side(made.painted_of(step), made.pipeline.told(made, step, {"sides": (_row(step, "with", {}) as Dictionary).get("sides")})["sides"])
+		_side(made.painted_of(step),
+			made.pipeline.told(made, step, {"sides": (_row(step, "with", {}) as Dictionary).get("sides")})["sides"])
 	print("ghost: %s - kept from %s" % [_job_label(step), there["by"]])
 	_made(step, String(there["by"]))
 
@@ -494,8 +511,8 @@ func _painted_fits(step: String) -> bool:
 		and FileAccess.get_file_as_string(painted + KEY_SIDE).strip_edges() == made.pipeline.key_of(made, step)
 
 
-# [param step]'s picture has come, [param res] its job's end: cut where its row says so, else held to its row's `lands` (handed nothing:
-# it reads the file) - one refused is taken away, and what it says to tell the next painter (`again`) told it.
+# [param step]'s picture has come, [param res] its job's end: cut where its row says so, else held to its row's `lands` (handed
+# nothing: it reads the file) - one refused is taken away, and what it says to tell the next painter (`again`) told it.
 func _land_painted(step: String, res: Dictionary) -> bool:
 	var err := ""
 	if not bool(res.get("ok", false)):
@@ -524,9 +541,9 @@ func _land_painted(step: String, res: Dictionary) -> bool:
 	return false
 
 
-## The word on the painting [param step] looks at (its row's `judges`), [param text]: kept; or sent back with its faults, told the painter of the
-## next ([method Episode.send_back]), and the painting thrown away with what was made from it, so it is painted and looked at again - at most
-## its row's `rounds` times. Past that it stands, its faults written down with it.
+## The word on the painting [param step] looks at (its row's `judges`), [param text]: kept; or sent back with its faults, told the
+## painter of the next ([method Episode.send_back]), and the painting thrown away with what was made from it, so it is painted and
+## looked at again - at most its row's `rounds` times. Past that it stands, its faults written down with it.
 func _judged(step: String, text: String) -> String:
 	var d: Variant = TextGen.extract_json(text)
 	if not (d is Dictionary) or not (String((d as Dictionary).get("verdict", "")) in ["keep", "repaint"]):
@@ -560,22 +577,24 @@ func _looked_at(step: String) -> String:
 
 
 # What [param step]'s row is told of it as it is made now: itself, its job's folder, and why its last was handed back; of a
-# painting, where it goes and the faults found in those before it; of a look at one, the painting, what its painter was asked for and what it
-# was painted beside.
+# painting, where it goes and the faults found in those before it; of a look at one, the painting, what its painter was asked for
+# and what it was painted beside.
 func _hand(step: String) -> void:
-	made.given = _given().merged({"step": step, "job": made.job_dir(step), "sent_back": String(_sent_back.get(step, "")), "keep": false,
+	made.given = _given().merged({"step": step, "job": made.job_dir(step), "sent_back": String(_sent_back.get(step, "")),
+		"keep": false,
 		"again": again, "part": _part, "changing": _changing, "tries": int(_tries.get(step, 0))}, true)
 	if String(_row(step, "makes", "")) == "painter":
 		made.given.merge({"target": AgentJobs.paint_target(made.job_dir(step)), "faults": made.faults_of(step)}, true)
 	var painting := _looked_at(step)
 	if not painting.is_empty():
 		var painted := made.painted_of(painting)
-		made.given.merge({"painted": painted if FileAccess.file_exists(painted) else made.file_of(painting), "beside": refs_of(painting),
+		made.given.merge({"painted": painted if FileAccess.file_exists(painted) else made.file_of(painting),
+			"beside": refs_of(painting),
 			"asked_for": FileAccess.get_file_as_string(made.job_dir(painting).path_join("prompt.txt")).strip_edges()}, true)
 
 
-## How many pictures the agent making [param step] with its tools has taken, and may in all: `[used, most]` - or `[]` while it has no tools
-## open, or they take none.
+## How many pictures the agent making [param step] with its tools has taken, and may in all: `[used, most]` - or `[]` while it has
+## no tools open, or they take none.
 func looks_of(step: String) -> Array:
 	var set: AgentToolset = (_tools.get(step, {}) as Dictionary).get("set")
 	var most := AgentToolset.looks_of(set)
@@ -606,8 +625,8 @@ func _optional(step: String) -> bool:
 	return bool(_row(step, "optional", false))
 
 
-## A job of [param step] ended with [param res]: what its agent handed in, else what it said, kept by its row's `lands` ([method _lands]).
-## Whether it landed.
+## A job of [param step] ended with [param res]: what its agent handed in, else what it said, kept by its row's `lands` ([method
+## _lands]). Whether it landed.
 func _land(step: String, res: Dictionary) -> bool:
 	if String(_row(step, "makes", "")) == "painter":
 		return _land_painted(step, res)
@@ -637,8 +656,8 @@ func _land(step: String, res: Dictionary) -> bool:
 	return false
 
 
-## [param step]'s painting cut off its flat ground into the step's own file: the drawing with what is round it clear, its soft edge kept, cropped to
-## it - laid, where its row's `cut` has a `base`, on that picture, only what is changed from it kept.
+## [param step]'s painting cut off its flat ground into the step's own file: the drawing with what is round it clear, its soft
+## edge kept, cropped to it - laid, where its row's `cut` has a `base`, on that picture, only what is changed from it kept.
 func _start_cut(step: String) -> void:
 	_owed_more.erase(step)
 	_hand(step)
@@ -686,8 +705,8 @@ func _land_host(step: String, h: Dictionary) -> void:
 		_errors[step] = why
 
 
-## Whether [param step]'s host [param h] has ended: its process is gone, or what runs here is done. A show whose host is more than one process (phases, an
-## agent's job between them) asks its own.
+## Whether [param step]'s host [param h] has ended: its process is gone, or what runs here is done. A show whose host is more than
+## one process (phases, an agent's job between them) asks its own.
 func _host_ended(_step: String, h: Dictionary) -> bool:
 	if h.has("run"):
 		(h["run"] as Object).call("pump")
@@ -724,8 +743,8 @@ func _go_on(step: String) -> void:
 		_start_cut(step)
 
 
-## What is taken up as a person presses, before any step is made: each row's `opens` ([method Pipeline.told]), kept as that step. Whether the run
-## may go on: one that cannot be taken (its `{error}`) stops it, said on its step.
+## What is taken up as a person presses, before any step is made: each row's `opens` ([method Pipeline.told]), kept as that step.
+## Whether the run may go on: one that cannot be taken (its `{error}`) stops it, said on its step.
 func _opening() -> bool:
 	for step: String in made.pipeline.rows if made.pipeline != null else {}:
 		if not ((made.pipeline.rows[step] as Dictionary).get("with", {}) as Dictionary).has("opens"):
@@ -756,7 +775,8 @@ func activity_of(step: String) -> String:
 	if h.has("run"):
 		return String((h["run"] as Object).call("activity"))
 	if h.has("program"):
-		var last := FileAccess.get_file_as_string(String(h["log"])).strip_edges().get_slice("\n", FileAccess.get_file_as_string(String(h["log"])).strip_edges().count("\n")).strip_edges()
+		var last := FileAccess.get_file_as_string(String(h["log"])).strip_edges().get_slice("\n",
+			FileAccess.get_file_as_string(String(h["log"])).strip_edges().count("\n")).strip_edges()
 		var doing := String(BundledHosts.PROGRAMS[h["program"]]["doing"])
 		return doing if last.is_empty() else "%s: %s" % [doing, last]
 	if not _jobs.has(step):
@@ -765,7 +785,8 @@ func activity_of(step: String) -> String:
 	return AgentJobs.activity(String(_jobs[step])) + (set.so_far() if set != null else "")
 
 
-## What a resumed draft of [param step] is checked against: each step it is made from, and what every agent is told of, by its digest.
+## What a resumed draft of [param step] is checked against: each step it is made from, and what every agent is told of, by its
+## digest.
 func _resume_inputs(step: String) -> Dictionary:
 	var out := {}
 	for key: Variant in made.needs(step) + (made.pipeline.context.get("of", []) if made.pipeline != null else []):
@@ -808,8 +829,8 @@ func _forget_live() -> void:
 ## those steps again though they are made. Generate ([param steps] empty) makes what is missing and what is stale, unless it is
 ## kept ([method owed]). A person pressing is what starts it, so here an episode made before records gains them ([method
 ## KeptSteps.adopt]). [param follow]: [param steps] made again, and then everything made from them, as Generate makes what goes
-## stale, in place of [param steps] alone. [param part]: of the one step made again, that part alone (from 1), where its maker can. A run under
-## way takes the request in.
+## stale, in place of [param steps] alone. [param part]: of the one step made again, that part alone (from 1), where its maker
+## can. A run under way takes the request in.
 func begin(steps: Array = [], remake := false, note := "", follow := false, part := 0) -> void:
 	if made.pipeline != null:
 		# (which steps there are may follow from what the note hands)
@@ -1047,8 +1068,9 @@ func _made(step: String, by: String) -> void:
 	_then(step, by)
 
 
-## What follows [param step] once it is made ([param by] whom), its row's `then`, one read after another: files written `beside` it, steps made `again` (each
-## made one a version back), or an `{error}` it is stopped on; a text is why nothing was done, and is said in the log.
+## What follows [param step] once it is made ([param by] whom), its row's `then`, one read after another: files written `beside`
+## it, steps made `again` (each made one a version back), or an `{error}` it is stopped on; a text is why nothing was done, and is
+## said in the log.
 func _then(step: String, by: String) -> void:
 	for one: Variant in _row(step, "then", []):
 		_hand(step)
@@ -1059,7 +1081,8 @@ func _then(step: String, by: String) -> void:
 					push_warning("ghost: %s - %s" % [_job_label(step), got])
 				continue
 			var does: Dictionary = got
-			var err := String(does["error"]) if does.has("error") else _write_beside(DataPath.record(does.get("beside")), made.dir)
+			var err := String(does["error"]) if does.has("error") \
+				else _write_beside(DataPath.record(does.get("beside")), made.dir)
 			if not err.is_empty():
 				_errors[step] = err
 				return
@@ -1114,7 +1137,8 @@ func with_direction(system: String, step := "") -> String:
 
 ## [param prompt] for [param step], with the author's note where it was asked again with one ([member asked]).
 func _with_asked(step: String, prompt: String) -> String:
-	return prompt if not asked.has(step) else prompt + "\n\n" + Rules.say(String(made.pipeline.context["asked"]), {"note": String(asked[step])})
+	return prompt if not asked.has(step) else prompt + "\n\n" \
+		+ Rules.say(String(made.pipeline.context["asked"]), {"note": String(asked[step])})
 
 
 ## Whether the writer picked, on the model picked for it, takes tools ([method AgentBackend.takes_tools]).
@@ -1128,8 +1152,8 @@ func _clear_tools(step: String) -> void:
 	Files.remove(made.job_dir(step).path_join(AgentToolset.SUBMISSION))
 
 
-## [param toolset] served to [param step]'s agent until it lands: what its job says of it (`{tools_url}`) - or {} where none can be
-## served, and it is released.
+## [param toolset] served to [param step]'s agent until it lands: what its job says of it (`{tools_url}`) - or {} where none can
+## be served, and it is released.
 func _serve(step: String, toolset: AgentToolset) -> Dictionary:
 	var url := AgentTools.open(made.job_dir(step), toolset)
 	if url.is_empty():
@@ -1179,8 +1203,8 @@ func _ask(step: String, p: Dictionary, tier: String, extra: Dictionary = {}) -> 
 	_jobs[step] = id
 
 
-## Picture [param prompt] asked of the painter for [param step], beside [param refs]. [param target]: where it goes, the step's own file
-## unless given.
+## Picture [param prompt] asked of the painter for [param step], beside [param refs]. [param target]: where it goes, the step's
+## own file unless given.
 func _paint(step: String, prompt: String, refs: Array, target := "") -> void:
 	_tries[step] = int(_tries.get(step, 0)) + 1
 	# (the painter writes its picture straight over the one there: that one a version back first)
@@ -1195,8 +1219,8 @@ func _paint(step: String, prompt: String, refs: Array, target := "") -> void:
 	_jobs[step] = id
 
 
-## [param step]'s answer refused ([param err]), said in the log with what came back ([param res]), so a reply refused can be read once the
-## step is asked again (which writes over it): failed once it is out of tries, or where its draft can be resumed.
+## [param step]'s answer refused ([param err]), said in the log with what came back ([param res]), so a reply refused can be read
+## once the step is asked again (which writes over it): failed once it is out of tries, or where its draft can be resumed.
 func _refused(step: String, err: String, res: Dictionary) -> void:
 	push_warning("ghost: %s - %s%s" % [_job_label(step), err, _replied(res)])
 	if _out_of_tries(step) or not _resume_info(step).is_empty():

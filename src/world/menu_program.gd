@@ -60,9 +60,10 @@ class_name MenuProgram
 ## action at the terminal carries the glass it starts from, and the format draws a moment by playing that action's own steps
 ## ([method at]) and setting the rows ([method rows_of]).
 ##
-## A thing's play ([FacePlay]), from the acts `session` (a block's steps), `type` (typed as far as its keys), `strike` (backspacing it),
-## `sleep` and `bell`: dark until a block wakes it, then the glass the last act at it began from played to the moment ([method
-## glass_at]), its redacted words hidden, its cursor blinking while it is awake; what it says of a script is at the end.
+## A thing's play ([FacePlay]), from the acts `session` (a block's steps), `type` (typed as far as its keys), `strike`
+## (backspacing it), `sleep` and `bell`: dark until a block wakes it, then the glass the last act at it began from played to the
+## moment ([method glass_at]), its redacted words hidden, its cursor blinking while it is awake; what it says of a script is at
+## the end.
 
 const SCHEMA := {"type": "record", "fields": {
 	"label": {"type": "text", "required": true, "blurb": "What it is called."},
@@ -127,7 +128,8 @@ const SCHEMA := {"type": "record", "fields": {
 		"blurb": "A line struck is backspaced in this at most (s)."},
 	"blink": {"type": "number", "min": 0.01, "max": 60.0, "required": true,
 		"blurb": "The cursor is on this long, and off as long (s)."},
-	"look_word": {"type": "seconds", "default": 0.3, "blurb": "Seconds the eye stays on the glass for each word on the panel left up..."},
+	"look_word": {"type": "seconds", "default": 0.3,
+		"blurb": "Seconds the eye stays on the glass for each word on the panel left up..."},
 	"look_least": {"type": "seconds", "default": 6.0, "blurb": "...the least it stays to read it after a block or a line..."},
 	"look_most": {"type": "seconds", "default": 16.0, "blurb": "...and the most, before the sentence the voice is in..."},
 	"look_sentence": {"type": "seconds", "default": 6.0, "blurb": "...on to whose end it stays if that comes within this long."},
@@ -1055,8 +1057,8 @@ func face() -> String:
 	return glass.face
 
 
-## Its settings as the script's block for it says ([method config_of]), the words each session and each typed line leaves on the glass (each
-## act's `words`), and the spoken ones typed there.
+## Its settings as the script's block for it says ([method config_of]), the words each session and each typed line leaves on the
+## glass (each act's `words`), and the spoken ones typed there.
 func begin(parsed: Dictionary, by: int) -> void:
 	super(parsed, by)
 	_cfg = parsed.get(block, config_of(""))
@@ -1078,8 +1080,8 @@ const ACTS := {"session": Act.SESSION, "type": Act.TYPE, "strike": Act.STRIKE, "
 var _cfg := {}
 var _shown_words := {}
 var _given := FacePlay.Given.new()
-# each act as a frame reads it: what it is, the glass it begins from, a session's steps, a typed line and when its keys are struck, how long a
-# strike is thought over and how long it takes
+# each act as a frame reads it: what it is, the glass it begins from, a session's steps, a typed line and when its keys are
+# struck, how long a strike is thought over and how long it takes
 var _kinds := PackedByteArray()
 var _glasses: Array[Dictionary] = []
 var _ops: Array[Array] = []
@@ -1111,8 +1113,8 @@ func take(given: FacePlay.Given) -> void:
 		_lens.append(float(a["len"]) if kind == Act.STRIKE else 0.0)
 
 
-## The glass at [param t]: `{lines, asleep, cursor, cursor_at, bar, chosen, alert, crash}`. [param whole]: a redacted run being typed is
-## there whole from its first key.
+## The glass at [param t]: `{lines, asleep, cursor, cursor_at, bar, chosen, alert, crash}`. [param whole]: a redacted run being
+## typed is there whole from its first key.
 func glass_at(t: float, whole := false) -> Dictionary:
 	var g := {}
 	for n in range(_kinds.size() - 1, -1, -1):
@@ -1148,8 +1150,8 @@ func glass_at(t: float, whole := false) -> Dictionary:
 	return lit_rows(g, _cfg, fposmod(t, blink * 2.0) < blink)
 
 
-## Its redacted words are hidden as they are typed: a run is covered to its end from its first key, as an editor's box goes up when a name
-## begins to appear (unless finishing it would wrap or scroll the screen: then as it stands).
+## Its redacted words are hidden as they are typed: a run is covered to its end from its first key, as an editor's box goes up
+## when a name begins to appear (unless finishing it would wrap or scroll the screen: then as it stands).
 func shown(t: float) -> FacePlay.Told:
 	var out := FacePlay.Told.new()
 	var st := glass_at(t)
@@ -1165,8 +1167,9 @@ func shown(t: float) -> FacePlay.Told:
 	return out
 
 
-## Where the redacted words lie on its [param lines] (from the top), as [member FacePlay.Told.hides] has them: each run from its first
-## letter to past its last, a line high about the letters' middle; its key its words and column, the same however it scrolls.
+## Where the redacted words lie on its [param lines] (from the top), as [member FacePlay.Told.hides] has them: each run from its
+## first letter to past its last, a line high about the letters' middle; its key its words and column, the same however it
+## scrolls.
 func hidden(lines: PackedStringArray) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for k in lines.size():
@@ -1237,8 +1240,8 @@ func face_of(st: Dictionary) -> Dictionary:
 	return out
 
 
-## The tube waking, each key, space and enter of a session's commands, lines, changed rows and picks, of a typed line as its keys are
-## struck and of a strike backspacing it, the tube going down to sleep, and its bell (a `bell` act's, an alert's).
+## The tube waking, each key, space and enter of a session's commands, lines, changed rows and picks, of a typed line as its keys
+## are struck and of a strike backspacing it, the tube going down to sleep, and its bell (a `bell` act's, an alert's).
 func heard(_until: float) -> Array:
 	var out: Array = []
 	for n in _given.acts.size():
@@ -1297,7 +1300,8 @@ func heard(_until: float) -> Array:
 	return out.filter(func(x: Dictionary) -> bool: return not x.is_empty())
 
 
-## A block's steps and a said line typed are held to be read ([method read_until]) and lingered on, a bell watched until it has rung.
+## A block's steps and a said line typed are held to be read ([method read_until]) and lingered on, a bell watched until it has
+## rung.
 func look(i: int, look: Dictionary) -> void:
 	var n := _given.i.find(i)
 	if n < 0:
@@ -1316,20 +1320,22 @@ func look(i: int, look: Dictionary) -> void:
 			look["t1"] = _bell_at(n) + 1.5
 
 
-## Until when the eye stays on the glass for act [param i] (its place in the script), its steps or its typing done at [param done]: the
-## glass read (`look_word` a word on the panel it leaves up, `look_least` to `look_most`), then on to the end of the sentence being said if
-## that ends within `look_sentence`.
+## Until when the eye stays on the glass for act [param i] (its place in the script), its steps or its typing done at [param
+## done]: the glass read (`look_word` a word on the panel it leaves up, `look_least` to `look_most`), then on to the end of the
+## sentence being said if that ends within `look_sentence`.
 func read_until(i: int, done: float) -> float:
 	if done == INF:
 		return INF
 	var a := _given.acts[_given.i.find(i)]
-	var read := done + clampf(float(row["look_word"]) * float(a.get("words", 0)), float(row["look_least"]), float(row["look_most"]))
-	return float(_given.sentence_end.call(int(a["after"]), read, read + float(row["look_sentence"]))) if _given.sentence_end.is_valid() \
+	var read := done \
+		+ clampf(float(row["look_word"]) * float(a.get("words", 0)), float(row["look_least"]), float(row["look_most"]))
+	return float(_given.sentence_end.call(int(a["after"]), read, read + float(row["look_sentence"]))) \
+		if _given.sentence_end.is_valid() \
 		else read
 
 
-## When its [param n]-th act, a bell, sounds: as the block after it goes up, when one follows in the same silence - a block at its first
-## step, a said line at its first key; else half way through its own rest.
+## When its [param n]-th act, a bell, sounds: as the block after it goes up, when one follows in the same silence - a block at its
+## first step, a said line at its first key; else half way through its own rest.
 func _bell_at(n: int) -> float:
 	var own := _given.at[n] + float(_given.acts[n]["rest"]) * 0.5 / _given.sp[n]
 	var k := n + 1
@@ -1347,8 +1353,8 @@ func _bell_at(n: int) -> float:
 	return own
 
 
-## Each said line's keys, each key's moment ([method _typed_ahead]): typed ahead of its voice, as [param given] places the acts; [param
-## was] the keys as they last stood. INF past the words heard yet.
+## Each said line's keys, each key's moment ([method _typed_ahead]): typed ahead of its voice, as [param given] places the acts;
+## [param was] the keys as they last stood. INF past the words heard yet.
 func keys(given: FacePlay.Given, was: Dictionary) -> Dictionary:
 	var out := {}
 	for n in given.acts.size():

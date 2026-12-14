@@ -38,7 +38,8 @@ func _init() -> void:
 		top = maxf(top, grip.y)
 		lowest = minf(lowest, grip.y)
 		line = maxf(line, (CarryWays.between(flat, u, lying, held) * Vector3(0.0, 0.1, 0.0)).y)
-	_ok(CarryWays.between(arced, 0.0, lying, held).is_equal_approx(lying) and CarryWays.between(arced, 1.0, lying, held).origin.distance_to(held.origin)
+	_ok(CarryWays.between(arced, 0.0, lying, held).is_equal_approx(lying)
+		and CarryWays.between(arced, 1.0, lying, held).origin.distance_to(held.origin)
 		< 1e-4
 		and CarryWays.between(arced, 1.0, lying, held).basis.y.distance_to(held.basis.y) < 1e-3, "from where it lies to its work")
 	_ok(top > line + 0.02 and lowest >= 0.0099, "carried in an arc, never under where it lay (%.2f m; control: no arc, %.2f)"

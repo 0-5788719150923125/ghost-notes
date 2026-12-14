@@ -1,15 +1,17 @@
 extends ShowSounds
 class_name EpisodeSounds
 
-## EpisodeSounds - the sounds an episode's acts call, as classes ([SoundClasses]): one for each verb on a thing (`tap piece`), or what a thing
-## makes of its own (`slosh piece`), each a generator every act that calls it is heard through, its calls made from their acts' motion
-## ([HandsHeard]). The Sound card lists them ([MadeSounds]) and a row of the Pipeline card makes each again.
+## EpisodeSounds - the sounds an episode's acts call, as classes ([SoundClasses]): one for each verb on a thing (`tap piece`), or
+## what a thing makes of its own (`slosh piece`), each a generator every act that calls it is heard through, its calls made from
+## their acts' motion ([HandsHeard]). The Sound card lists them ([MadeSounds]) and a row of the Pipeline card makes each again.
 ##
-## EACH EPISODE KEEPS ITS OWN LIST (the hands' `sounds`), each a version in the library: one an act calls is put on it as it is first planned; a
-## new episode begins with the last's, and Generate makes another of one whose padlock is open, or takes it off where no act calls it ([method
-## anew]). Its × takes it off this episode alone, its acts silent here, and the Dex brings it back ([method attach]).
+## EACH EPISODE KEEPS ITS OWN LIST (the hands' `sounds`), each a version in the library: one an act calls is put on it as it is
+## first planned; a new episode begins with the last's, and Generate makes another of one whose padlock is open, or takes it off
+## where no act calls it ([method anew]). Its × takes it off this episode alone, its acts silent here, and the Dex brings it back
+## ([method attach]).
 ##
-## ANOTHER PERFORMANCE of one is another seed, heard in every act that calls it; its Refine changes its knobs for all of them ([method chat_for]).
+## ANOTHER PERFORMANCE of one is another seed, heard in every act that calls it; its Refine changes its knobs for all of them
+## ([method chat_for]).
 ##
 ## Test: tests/world/kept_plan_check.gd, tests/studio/studio_live_check.gd.
 
@@ -299,10 +301,10 @@ func chat_for(cls: String) -> WriterChat:
 	return chat
 
 
-## Sound [param cls] as it stands, for its Refine's listen ([method ContactSounds.listened]): `{state}` - "planning" while the acts are planned
-## again from it as it stands, "making" while the first [param windows] windows of its calls are made (asked for, where nothing
-## makes them yet), "made" once they are (`heard`: each one's heard numbers, [method ContactSounds.heard_of]; `windows`: how long
-## its calls are in all, s), "failed" (`why`), or "gone" where no act calls it.
+## Sound [param cls] as it stands, for its Refine's listen ([method ContactSounds.listened]): `{state}` - "planning" while the
+## acts are planned again from it as it stands, "making" while the first [param windows] windows of its calls are made (asked for,
+## where nothing makes them yet), "made" once they are (`heard`: each one's heard numbers, [method ContactSounds.heard_of];
+## `windows`: how long its calls are in all, s), "failed" (`why`), or "gone" where no act calls it.
 func heard_of(cls: String, windows: int) -> Dictionary:
 	if hands.behind():
 		return {"state": "planning"}

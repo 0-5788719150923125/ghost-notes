@@ -10,7 +10,8 @@ extends "res://src/scene/solids.gd".Thing
 ## Test: tests/scene/solids_unit.gd
 
 const ROWS := {
-	"count": {"label": "Panels", "type": "count", "min": 2, "max": 400, "default": 36, "blurb": "How many panels stand in the ring."},
+	"count": {"label": "Panels", "type": "count", "min": 2, "max": 400, "default": 36,
+		"blurb": "How many panels stand in the ring."},
 	"radius": {"label": "Radius", "type": "number", "min": 0.05, "max": 20.0, "default": 2.0,
 		"blurb": "How far from the middle they stand."},
 	"wide": {"label": "Width", "type": "number", "min": 0.005, "max": 5.0, "default": 0.13, "blurb": "Half a panel's width."},
@@ -35,18 +36,22 @@ const ROWS := {
 		"blurb": "How far a panel's axis is rolled over where the twist is, in radians (a quarter turn points it straight out of the ring), and how far round the ring on either side it dies away."},
 	"twist_way": {"label": "Twist's way", "type": "vec2", "default": [0.0, 0.0],
 		"blurb": "Where round the ring the twist begins, in radians, and how fast it travels."},
-	"hue": {"label": "Hue", "type": "fraction", "default": 0.6, "blurb": "The hue where the bass stands, 0 to 1 around the wheel."},
+	"hue": {"label": "Hue", "type": "fraction", "default": 0.6,
+		"blurb": "The hue where the bass stands, 0 to 1 around the wheel."},
 	"hue_by": {"label": "Hue by", "type": "vec2", "default": [0.0, 0.0],
 		"blurb": "How far the hue walks from the bass round to the treble, and how far with `glow`."},
 	"sat": {"label": "Saturation", "type": "fraction", "default": 0.6, "blurb": "How colored the panels are."},
 	"val": {"label": "Brightness", "type": "number", "min": 0.0, "max": 2.0, "default": 1.0,
 		"blurb": "The mood's brightness, which every panel scales."},
-	"dark": {"label": "Brightness at rest", "type": "fraction", "default": 0.3, "blurb": "How bright a panel is in silence, a share of that."},
+	"dark": {"label": "Brightness at rest", "type": "fraction", "default": 0.3,
+		"blurb": "How bright a panel is in silence, a share of that."},
 	"light_by": {"label": "Light by", "type": "vec2", "default": [0.7, 0.45],
 		"blurb": "How much its band adds to that, and how much `glow` adds."},
-	"glow": {"label": "Glow", "type": "data", "moves": true, "default": 0.0, "blurb": "What lights every panel at once: a value that moves."},
+	"glow": {"label": "Glow", "type": "data", "moves": true, "default": 0.0,
+		"blurb": "What lights every panel at once: a value that moves."},
 	"alpha": {"label": "Opacity", "type": "fraction", "default": 0.9, "blurb": "How opaque a panel is."},
-	"rim": {"label": "Rim", "type": "fraction", "default": 0.22, "blurb": "How bright a white line round each panel is; 0 for none."},
+	"rim": {"label": "Rim", "type": "fraction", "default": 0.22,
+		"blurb": "How bright a white line round each panel is; 0 for none."},
 }
 
 var _panels: Array[Plane3D] = []

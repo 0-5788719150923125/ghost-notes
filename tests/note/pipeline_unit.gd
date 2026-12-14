@@ -4,18 +4,20 @@ extends "res://tests/unit_ok_case.gd"
 ##
 ##   a unit of tests/note/note_units_check.gd (`-- --only=pipeline_unit`)
 ##
-## - Every file of data/pipelines/ is sound: its names, formulas, steps, gatherers, rules and tools are there, nothing is made from
-##   what comes after it, and no maker is told of a step it does not need (control: a planted row of each fault is said).
-## - Which steps there are follows what is made: a count read from a step's file, a yes where a word is that, a list's members; one
-##   `beside` another comes right after it (control: with nothing made, only the first).
-## - What a step is made from: its own one of the same `each`, all of another, those a name says, the first there is of several; one
-##   the episode has not is passed over, and one only waited for is told apart from one it is made from.
-## - Every name a script asks of an episode outright is one some pipeline works out, or one [method Episode.handed] gives (control: one nobody gives).
+## - Every file of data/pipelines/ is sound: its names, formulas, steps, gatherers, rules and tools are there, nothing is made
+##   from what comes after it, and no maker is told of a step it does not need (control: a planted row of each fault is said).
+## - Which steps there are follows what is made: a count read from a step's file, a yes where a word is that, a list's members;
+##   one `beside` another comes right after it (control: with nothing made, only the first).
+## - What a step is made from: its own one of the same `each`, all of another, those a name says, the first there is of several;
+##   one the episode has not is passed over, and one only waited for is told apart from one it is made from.
+## - Every name a script asks of an episode outright is one some pipeline works out, or one [method Episode.handed] gives
+##   (control: one nobody gives).
 
 const ROWS := {"label": "Two", "blurb": "Two voices.",
 	"reads": {"turns": {"of": "plan", "field": "turns"}, "sung": {"of": "plan", "field": "how", "is": "sung"},
 		"quiet": {"of": "plan", "field": "quiet", "else": []}, "asks": {"of": "ask:K", "field": "silent", "else": false},
-		"who": {"handed": "who"}, "cast": {"handed": "cast"}, "before": {"asks": "index_of", "with": [{"name": "cast"}, "name", {"name": "quiet"}, "after", "k"]}},
+		"who": {"handed": "who"}, "cast": {"handed": "cast"},
+			"before": {"asks": "index_of", "with": [{"name": "cast"}, "name", {"name": "quiet"}, "after", "k"]}},
 	"terms": [{"name": "said", "formula": "turns * (1 - sung)"}],
 	"steps": {
 		"plan": {"label": "Plan", "blurb": "b", "by": "planner"},
@@ -54,7 +56,8 @@ func _init() -> void:
 		"its turns, each reply right after its ask: %s" % [ep.steps()])
 	ep.files["ask:1"] = {"silent": true}
 	_ok(not ep.steps().has("reply:1") and ep.steps().has("reply:2"), "one of many has none by what its own file says")
-	_ok(ep.needs("ask:2") == ["plan", "note:ada", "note:bo"], "all of another each, and the first there is: %s" % [ep.needs("ask:2")])
+	_ok(ep.needs("ask:2") == ["plan", "note:ada", "note:bo"], "all of another each, and the first there is: %s"
+		% [ep.needs("ask:2")])
 	ep.files.erase("ask:1")
 	_ok(ep.needs("ask:2") == ["plan", "note:ada", "note:bo", "reply:1"] and ep.needs("reply:2") == ["ask:2"]
 		and ep.needs("all") == ["reply:1", "reply:2"] and ep.needs("nothing:1") == [],
@@ -86,7 +89,8 @@ func _table() -> void:
 	var plan: Dictionary = cards.call(2)
 	plan["staging"] = {"source": "none"}
 	ep.files = {"plan": plan}
-	_ok(not ep.steps().has("design:1") and ep.steps().has("image:backdrop") and ep.needs("say:2") == ["say:1"], "none drawn: %s" % [ep.steps()])
+	_ok(not ep.steps().has("design:1") and ep.steps().has("image:backdrop") and ep.needs("say:2") == ["say:1"], "none drawn: %s"
+		% [ep.steps()])
 	ep.files = {"plan": plan.merged({"game": true})}
 	_ok(ep.steps().slice(0, 4) == ["plan", "draw", "prep", "diorama"] and not ep.steps().has("image:backdrop")
 		and ep.needs("say:intro") == ["prep", "diorama", "table"], "a game: %s" % [ep.steps()])
@@ -129,7 +133,8 @@ func _asked() -> void:
 	for path in _scripts("res://src"):
 		lost.append_array(_lost(FileAccess.get_file_as_string(path), path, facts, given))
 	_ok(given.has("earlier") and lost.is_empty(), "every name asked of an episode is given: %s" % ", ".join(lost))
-	_ok(_lost("ep.fact(\"nobody\")\nep.handed(\"nothing\")\nep.handed(\"seed\")", "x", facts, given).size() == 2, "control: one nobody gives is said")
+	_ok(_lost("ep.fact(\"nobody\")\nep.handed(\"nothing\")\nep.handed(\"seed\")", "x", facts, given).size() == 2,
+		"control: one nobody gives is said")
 
 
 # Every script under [param dir] but the episode's own, which names what it is handed as a step is made.

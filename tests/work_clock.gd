@@ -7,8 +7,8 @@ extends RefCounted
 ##   var ms := WorkClock.cost_ms(func() -> void: GroupLaws.baked(law, 78, 28.0, 7))
 ##   _ok(ms < 700.0, "a plan is cheap enough (%.0f ms)" % ms)
 ##
-## The wall clock times the machine, not the code: with three tests and an encode beside it, most of a step's time is spent waiting
-## for a core. CI runs four tests at once on four cores, which is the same thing.
+## The wall clock times the machine, not the code: with three tests and an encode beside it, most of a step's time is spent
+## waiting for a core. CI runs four tests at once on four cores, which is the same thing.
 ##
 ## So the clock is the thread's own: the time this thread has had a processor
 ## (`/proc/thread-self/schedstat` on Linux), which does not run while it waits for one. Where there

@@ -33,8 +33,8 @@ var noise := FastNoiseLite.new()
 var lights: Array = []
 ## The ground's painting the set was last lit for ([method relight]).
 var lit_for: Texture2D = null
-## What the set's things reflect: the ground and the room, caught once when the set stands ([method reflect]). Metal with nothing to
-## reflect reads as flat paint. The things alone take it: what is dealt and the ground keep the light they were tuned under.
+## What the set's things reflect: the ground and the room, caught once when the set stands ([method reflect]). Metal with nothing
+## to reflect reads as flat paint. The things alone take it: what is dealt and the ground keep the light they were tuned under.
 var probe: ReflectionProbe
 var _probe_nudge := 1.0
 var _probe_at := Vector3.ZERO
@@ -81,8 +81,9 @@ func _make_probe() -> void:
 	format.world_root.add_child(probe)
 
 
-## Out of the world to be built on a worker ([method Format.build_away]), the probe freed, and made again as the format comes back: one
-## that updates once catches its six faces a frame each, and one taken out partway stays on the renderer's list with no world to draw.
+## Out of the world to be built on a worker ([method Format.build_away]), the probe freed, and made again as the format comes
+## back: one that updates once catches its six faces a frame each, and one taken out partway stays on the renderer's list with no
+## world to draw.
 func built_away() -> void:
 	if probe != null:
 		probe.free()
@@ -94,7 +95,8 @@ func built_back() -> void:
 		_make_probe()
 
 
-## The set caught again for its things to reflect: a probe that updates once does so again when it moves, so it is moved by a hair.
+## The set caught again for its things to reflect: a probe that updates once does so again when it moves, so it is moved by a
+## hair.
 func reflect() -> void:
 	if probe == null:
 		return

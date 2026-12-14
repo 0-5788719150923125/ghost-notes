@@ -1,20 +1,20 @@
 extends WorkMember
 class_name PlayedTop
 
-## PlayedTop - a session played on a top, as its kind says ([PlayedKind], `data/played/`): the map laid down or the model's board in the
-## middle, the pieces moved on it, what each person throws, the pictures held up and the book's pages shown over it, drawn from a
-## session's events; a member of a format's work ([Work], [WorkMember]), handed the session ([method PlayedKind.gather]), its folder, its
-## seed and the [Format] it is shown in. A pure function of show time and when each event was reached ([method schedule]): a render, a
-## scrub and a live reading all see the same top.
+## PlayedTop - a session played on a top, as its kind says ([PlayedKind], `data/played/`): the map laid down or the model's board
+## in the middle, the pieces moved on it, what each person throws, the pictures held up and the book's pages shown over it, drawn
+## from a session's events; a member of a format's work ([Work], [WorkMember]), handed the session ([method PlayedKind.gather]),
+## its folder, its seed and the [Format] it is shown in. A pure function of show time and when each event was reached ([method
+## schedule]): a render, a scrub and a live reading all see the same top.
 ##
-## It hands each to what does it: [HandThrows], [StoodPieces], [ShownFlat], [LensPages], [CutoutBook], [ModeledLand], [FilmedTop]. What it
-## reads is the work's own (its root, its things and their meshes, the eye), what its members answer (which event a reading's action
-## names, [method Work.event_of]; the beat it begins, [method Work.beat_of]: the `intro` beat opens the show; whether the set is on a
-## stage; a breath), and of the format its feed's cameras, the frame it is shown in (the `aspect` question) and how its Environment
-## tunes a flame ([method SetFlames.heed]).
+## It hands each to what does it: [HandThrows], [StoodPieces], [ShownFlat], [LensPages], [CutoutBook], [ModeledLand], [FilmedTop].
+## What it reads is the work's own (its root, its things and their meshes, the eye), what its members answer (which event a
+## reading's action names, [method Work.event_of]; the beat it begins, [method Work.beat_of]: the `intro` beat opens the show;
+## whether the set is on a stage; a breath), and of the format its feed's cameras, the frame it is shown in (the `aspect`
+## question) and how its Environment tunes a flame ([method SetFlames.heed]).
 ##
-## In its folder ([constant FILES]): a picture of each map, figure, picture held up and page that was painted, and the model's board and
-## modeled figures where it has them. A figure is its model where there is one, else its painted card.
+## In its folder ([constant FILES]): a picture of each map, figure, picture held up and page that was painted, and the model's
+## board and modeled figures where it has them. A figure is its model where there is one, else its painted card.
 ##
 ## Test: tests/world/played_top_unit.gd, tests/world/table_game_check.gd, tests/world/sticker_book_check.gd.
 
@@ -147,8 +147,8 @@ func stand() -> void:
 	_mini = MiniatureSheet.new(Vector2(float(band[0]), float(band[1])), float(film.row["sheet"]))
 	root.add_child(_mini)
 	_light_models()
-	# ...planned before any mark is placed: a live reading places a stretch's marks only as its words come, and until the first, the long
-	# talk before it is already a camera's
+	# ...planned before any mark is placed: a live reading places a stretch's marks only as its words come, and until the first,
+	# the long talk before it is already a camera's
 	_reached()
 
 
@@ -215,7 +215,8 @@ func _stand_events() -> void:
 			"picture":
 				pages.add(id, pic, _picture("page", pic) if not composed else null, root)
 			"roll":
-				throws.add(id, String(d.get("who", "")), (d.get("thrown", []) as Array).map(_thrown), bool(d.get("hidden", false)),
+				throws.add(id, String(d.get("who", "")), (d.get("thrown", []) as Array).map(_thrown),
+					bool(d.get("hidden", false)),
 					ways.get(id, []), root)
 
 
@@ -327,10 +328,10 @@ func _blocks(eye: Vector3, at: Vector3) -> bool:
 # --- when
 
 
-## When each event was reached: the placed marks of the reading ([method ReadingFollower.place]), each naming an event as the work's
-## members say; the opening is the first that begins the `intro` beat. One whose opening the voice has not reached yet holds the top
-## until it does; one with no opening at all holds nothing; marks that are the session's events alone keep the opening there was. Asked
-## again every sentence of a live reading.
+## When each event was reached: the placed marks of the reading ([method ReadingFollower.place]), each naming an event as the
+## work's members say; the opening is the first that begins the `intro` beat. One whose opening the voice has not reached yet
+## holds the top until it does; one with no opening at all holds nothing; marks that are the session's events alone keep the
+## opening there was. Asked again every sentence of a live reading.
 func schedule(sched: Array) -> void:
 	times = {}
 	var opened := INF
@@ -368,8 +369,8 @@ func _reached() -> void:
 	pages.time(film.opening_end())
 
 
-## Whether the view comes back from the pages for event [param e]: as the one running it said, or - unsaid - every throw but one behind
-## the screen.
+## Whether the view comes back from the pages for event [param e]: as the one running it said, or - unsaid - every throw but one
+## behind the screen.
 static func watched(e: Dictionary) -> bool:
 	if e.has("watch"):
 		return bool(e["watch"])
@@ -402,8 +403,8 @@ func _plan() -> void:
 # --- at a moment
 
 
-## The words heard so far, `[{text, t0, t1, speaker}]`, and their phones, `[{p, t0, t1}]`, on a clock [param offset] behind the show's:
-## who says what when, for the book's pages. Only what is new is read ([method Speech.take]).
+## The words heard so far, `[{text, t0, t1, speaker}]`, and their phones, `[{p, t0, t1}]`, on a clock [param offset] behind the
+## show's: who says what when, for the book's pages. Only what is new is read ([method Speech.take]).
 func hear(words: Array, phones: Array, offset := 0.0) -> void:
 	_speech.take(words, phones)
 	if pages.book != null:
@@ -448,6 +449,7 @@ func _aspect() -> float:
 
 func report() -> String:
 	return "played: %d maps, %d figures, %d pictures, %d %spages, %d throws, %d camera moments%s; record %s" \
-		% [shown.laid.size(), pieces.lives.size(), shown.held.size(), pages.pages.size(), "cut-out " if pages.book != null else "",
+		% [shown.laid.size(), pieces.lives.size(), shown.held.size(), pages.pages.size(), "cut-out " if pages.book != null
+			else "",
 		throws.throws.size(), film.wants.size(), ", a model's board" if _land != null else "",
 		"ready" if throws.ready() else ("failed" if throws.failed else "not yet")]

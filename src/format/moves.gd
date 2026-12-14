@@ -21,7 +21,8 @@ const SCHEMA := {"type": "record", "fields": {
 		"blurb": "The move that puts a shown thing down before another begins; none where nothing is shown."},
 	"source": {"type": "key", "default": "", "blurb": "Where things come from until a move opens another source."},
 	"opening": {"type": "record", "blurb": "How the words open.", "fields": {
-		"words": {"type": "count", "default": 0, "blurb": "How many words come before any silence; 0 lets a silence come at once."},
+		"words": {"type": "count", "default": 0,
+			"blurb": "How many words come before any silence; 0 lets a silence come at once."},
 		"breath": {"type": "seconds", "default": 3.0, "blurb": "What is only a breath, and stays where it is written."},
 		"held": {"type": "seconds", "default": 30.0, "blurb": "The most that is kept of the silences written before them."}}},
 	"sources": {"type": "map", "default": {}, "blurb": "Where things come from, by name.", "of": {"type": "record", "fields": {
@@ -33,15 +34,19 @@ const SCHEMA := {"type": "record", "fields": {
 		"jumpers": {"type": "toggle", "default": false, "blurb": "A thing may leave it by itself."},
 		"beats": {"type": "toggle", "default": false,
 			"blurb": "Nothing is taken from it: each beat's move begins a chapter of its own."}}}},
-	"moves": {"type": "map", "required": true, "blurb": "The moves, by what a mark calls them.", "of": {"type": "record", "fields": {
+	"moves": {"type": "map", "required": true, "blurb": "The moves, by what a mark calls them.",
+		"of": {"type": "record", "fields": {
 		"about": {"type": "told", "required": true, "blurb": "What is seen."},
 		"rest": {"type": "seconds", "default": 0.0, "blurb": "How long the voice rests for it."},
-		"first": {"type": "seconds", "default": 0.0, "blurb": "...and more where it takes the first thing from a source that pushes."},
+		"first": {"type": "seconds", "default": 0.0,
+			"blurb": "...and more where it takes the first thing from a source that pushes."},
 		"each": {"type": "seconds", "default": 0.0, "blurb": "...and more for each thing of its run after the first."},
-		"written": {"type": "toggle", "default": true, "blurb": "A script's mark may name it; off, it is done between those that are."},
+		"written": {"type": "toggle", "default": true,
+			"blurb": "A script's mark may name it; off, it is done between those that are."},
 		"names": {"type": "choice", "options": ["", "thing", "beat", "event"], "default": "",
 			"blurb": "What its mark's number is: a thing, a beat, or something that happened; nothing where empty."},
-		"way": {"type": "choice", "options": ["", "drawn", "flown", "dealt", "swept", "shown", "sideways", "upright", "over", "searched"],
+		"way": {"type": "choice",
+			"options": ["", "drawn", "flown", "dealt", "swept", "shown", "sideways", "upright", "over", "searched"],
 			"default": "", "blurb": "What it does with the thing it names ([Dealt]); `searched` looks through those still kept, nothing where empty."},
 		"run": {"type": "toggle", "default": false, "blurb": "Its mark may name a run of things (`3-5`)."},
 		"shows": {"type": "toggle", "default": false, "blurb": "It brings a thing up to be shown."},

@@ -52,7 +52,8 @@ func _run() -> void:
 	ScriptsAhead.first([wanted[MANY - 1]] as Array[String])
 	order = await _order(wanted)
 	# (the first asked for was begun already)
-	_ok(order.size() == MANY and order.find(wanted[MANY - 1]) <= 1, "one wanted now goes before all that waits (done number %d of %d)"
+	_ok(order.size() == MANY and order.find(wanted[MANY - 1]) <= 1,
+		"one wanted now goes before all that waits (done number %d of %d)"
 		% [order.find(wanted[MANY - 1]) + 1, MANY])
 
 	var broken: Array[String] = [DIR + "/broken.gd"]

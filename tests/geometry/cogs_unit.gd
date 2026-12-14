@@ -56,7 +56,8 @@ func _outward(rim: PackedVector2Array) -> int:
 func _others() -> void:
 	var cap := Cogs.outline(21, 0.94, 1.0, 0.2, 0.45)
 	var mark := Cogs.outline(40, 0.97, 1.0, 0.05, 0.1)
-	_ok(_outward_by(cap, 0.03) == 21 and _outward_by(mark, 0.015) == 40, "a bottle's cap and a postmark's edge, from the same rim")
+	_ok(_outward_by(cap, 0.03) == 21 and _outward_by(mark, 0.015) == 40,
+		"a bottle's cap and a postmark's edge, from the same rim")
 
 
 func _outward_by(rim: PackedVector2Array, by: float) -> int:

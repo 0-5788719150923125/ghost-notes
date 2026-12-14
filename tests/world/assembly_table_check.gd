@@ -347,7 +347,8 @@ func _prompts() -> void:
 			"assembly": true, "quiet": 0.5,
 		"episode_title": "T", "premise": "p", "audience": "a", "topic": "t", "reader_mood": "m"}
 	var acts := Motions.sanitize_acts(Look._acts(), 3)
-	var pup := {"prompt": PaperEpisode.drawn_in({}, "acts", {"parts_now": w.parts_report() if w != null else ""}, {"seed": 3}, {"plan": plan})}
+	var pup := {"prompt": PaperEpisode.drawn_in({}, "acts", {"parts_now": w.parts_report() if w != null else ""}, {"seed": 3},
+		{"plan": plan})}
 	_ok(String(pup["prompt"]).contains("assemble") and String(pup["prompt"]).contains("brick 2x4 red"),
 		"the puppeteer is told what can be built, in the registry's words")
 	var plain := plan.duplicate(true)
@@ -356,12 +357,14 @@ func _prompts() -> void:
 		"control: a show that builds nothing never hears of bricks")
 	# an episode opens talking: its reader is told, and given the words to do it with, however quiet the show and however little
 	# work is under it
-	var opening := {"prompt": PaperEpisode.passage("Show", "a brief", plan, "intro", [], [], 1, false, [], [], [], true, false, [], _told(acts, "intro")).prompt_of()}
+	var opening := {"prompt": PaperEpisode.passage("Show", "a brief", plan, "intro", [], [], 1, false, [], [], [], true, false,
+		[], _told(acts, "intro")).prompt_of()}
 	_ok(String(opening["prompt"]).contains("OPENS THE VIDEO"), "the opening passage's reader is told it opens talking")
 	var minute := "120 to 180"
 	_ok(String(opening["prompt"]).contains(minute), "and is asked for a minute's words, %s: %s"
 		% [minute, String(opening["prompt"]).right(400)])
-	var said := {"prompt": PaperEpisode.passage("Show", "a brief", plan, "1", [], [], 1, false, [], [], [], true, false, [], _told(acts, "1")).prompt_of()}
+	var said := {"prompt": PaperEpisode.passage("Show", "a brief", plan, "1", [], [], 1, false, [], [], [], true, false, [],
+		_told(acts, "1")).prompt_of()}
 	var prompt := String(said["prompt"])
 	_ok(not prompt.contains("OPENS THE VIDEO"), "control: no other passage's is")
 	_ok(prompt.contains("<!-- quiet:") and prompt.contains("NOBODY TALKS THROUGH ALL OF IT"),
@@ -373,7 +376,8 @@ func _prompts() -> void:
 		% [budget.get_string(0) if budget != null else "none", natural])
 	var talky := plan.duplicate(true)
 	talky["quiet"] = 0.0
-	var loud := {"prompt": PaperEpisode.passage("Show", "a brief", talky, "1", [], [], 1, false, [], [], [], true, false, [], _told(acts, "1")).prompt_of()}
+	var loud := {"prompt": PaperEpisode.passage("Show", "a brief", talky, "1", [], [], 1, false, [], [], [], true, false, [],
+		_told(acts, "1")).prompt_of()}
 	_ok(not String(loud["prompt"]).contains("NOBODY TALKS"), "control: a show with no quiet is told nothing of it")
 	var set_p := {"prompt": PaperEpisode.dressed(plan, 3)}
 	_ok(String(set_p["prompt"]).contains("`assembly`"), "the set dresser is told how to say where the pieces wait")

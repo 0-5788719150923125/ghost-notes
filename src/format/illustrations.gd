@@ -1945,8 +1945,8 @@ static func _drop_decode(key: String) -> void:
 	_decoding.erase(key)
 
 
-## The picture its author painted of [param name] (a `character`, a `place`...) on the references of the episode in folder [param dir], where
-## it stands; null for none.
+## The picture its author painted of [param name] (a `character`, a `place`...) on the references of the episode in folder [param
+## dir], where it stands; null for none.
 static func reference_of(dir: String, kind: String, name: String) -> Variant:
 	var block: Dictionary = References.of_episode(dir)["block"] if References.stands_on(dir) else {}
 	var e := References.character_named(block, name) if kind == "character" else References.kind_named(block, kind, name)

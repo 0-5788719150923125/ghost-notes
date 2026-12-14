@@ -757,7 +757,8 @@ func surface_into(faces: FaceList, lens: Lens3D, u: float, lit: float, shimmer: 
 			var d3 := dep[i2 + 1]
 			if d0 <= near or d1 <= near or d2 <= near or d3 <= near:
 				continue
-			if quad_area(sv[i0], sv[i0 + 1], sv[i2 + 1], sv[i2]) < 0.25:       # only truly collapsed cells: a higher bar leaves holes
+			# only truly collapsed cells: a higher bar leaves holes
+			if quad_area(sv[i0], sv[i0 + 1], sv[i2 + 1], sv[i2]) < 0.25:
 				continue
 			faces.cell(i0, (d0 + d1 + d2 + d3) * 0.25)
 

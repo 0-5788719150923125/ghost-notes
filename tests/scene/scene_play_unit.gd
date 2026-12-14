@@ -353,7 +353,8 @@ func _tables() -> void:
 		var params := play.build(scene, dice)
 		after[step.keys()[1]] = [params, dice.state == was, play.error]
 		scene.free()
-	_ok(after["of"][0]["x"] == 2.5 and after["of"][1] and after["of"][2] == "", "a row of a table is read by its name, drawing nothing")
+	_ok(after["of"][0]["x"] == 2.5 and after["of"][1] and after["of"][2] == "",
+		"a row of a table is read by its name, drawing nothing")
 	_ok(after["of"][0]["after"] == 9.0, "a let of the same name comes before it")
 	_ok(not after["pick"][1], "control: a pick draws")
 

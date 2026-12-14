@@ -69,7 +69,8 @@ func _episode(seed: int, from := "none") -> Episode:
 func _steps() -> bool:
 	var ep := _episode(11)
 	_ok((ep.says("bare") > 0.0) and int(ep.says("cards_n")) == 0 and int(ep.says("beats")) == 3,
-		"a plan staged from nowhere draws no card and has 3 beats (%d cards, %d beats)" % [int(ep.says("cards_n")), int(ep.says("beats"))])
+		"a plan staged from nowhere draws no card and has 3 beats (%d cards, %d beats)"
+			% [int(ep.says("cards_n")), int(ep.says("beats"))])
 	var want := ["plan", "draw", "image:surface", "image:backdrop", "table", "acts", "say:intro", "say:1", "say:2", "say:3",
 		"say:close", "script"]
 	_ok(ep.steps() == want, "its steps are the table's and the words': %s" % str(ep.steps()))
@@ -105,10 +106,12 @@ func _lands() -> bool:
 	var err := prod._lands("plan", reply)
 	_ok(err.is_empty(), "a plan of beats lands: %s" % err)
 	var plan: Variant = ep.read_json("plan")
-	_ok(plan is Dictionary and EpisodePlan.draws_none(plan) and EpisodePlan.beats_of(plan) == 2, "it is staged from nowhere, in 2 beats")
+	_ok(plan is Dictionary and EpisodePlan.draws_none(plan) and EpisodePlan.beats_of(plan) == 2,
+		"it is staged from nowhere, in 2 beats")
 	_ok(plan is Dictionary and not (plan as Dictionary).has("deck") and not (plan as Dictionary).has("beats"),
 		"it keeps no deck, and its beats only as the spread's positions")
-	_ok((ep.fact("planned_work") as Dictionary) == {"1": "the base goes on", "close": "the mask is turned"}, "its work lands beat by beat: %s"
+	_ok((ep.fact("planned_work") as Dictionary) == {"1": "the base goes on", "close": "the mask is turned"},
+		"its work lands beat by beat: %s"
 		% str((ep.fact("planned_work") as Dictionary)))
 	_ok(prod._lands("plan", JSON.stringify({"episode_title": "x", "look": {}})) == "the plan has no spread and no beats",
 		"a plan of neither beats nor a spread is refused")
@@ -207,7 +210,8 @@ func _prompts() -> bool:
 	_ok(not dresser.contains("the deck is shuffled there") and not dresser.contains("The deck:")
 		and dresser.contains("the work's")
 		and not dresser.contains("no card leaps"), "the set dresser keeps no room for cards and no deck")
-	var puppet := PaperEpisode.drawn_in({}, "acts", {"parts_now": "- \"a mask\": stands at [0, 0] cm"}, {"seed": 7}, {"plan": ep.read_json("plan")})
+	var puppet := PaperEpisode.drawn_in({}, "acts", {"parts_now": "- \"a mask\": stands at [0, 0] cm"}, {"seed": 7},
+		{"plan": ep.read_json("plan")})
 	_ok(puppet.contains("a beat's place (1 to 3)") and not puppet.contains("cards are drawn")
 		and puppet.contains("during beat 1, \"The Hook\""),
 		"the puppeteer's beats are the plan's")
@@ -228,7 +232,8 @@ func _own_work() -> bool:
 	plan["format"] = "studio"
 	var studio := _episode(17)
 	studio.write_json("plan", plan)
-	_ok((studio.says("sets_itself") > 0.0) and (studio.says("writes_work") > 0.0) and not studio.steps().has("acts") and not studio.steps().has("table")
+	_ok((studio.says("sets_itself") > 0.0) and (studio.says("writes_work") > 0.0) and not studio.steps().has("acts")
+		and not studio.steps().has("table")
 		and studio.needs("say:1") == ["say:intro"]
 		and studio.needs("say:3") == ["say:2"] and studio.needs("say:intro") == ["draw"],
 		"a format whose reader writes the work has no puppeteer and no table, and no passage waits for one: %s"
@@ -236,7 +241,8 @@ func _own_work() -> bool:
 	plan["format"] = "desk"
 	var desk := _episode(18)
 	desk.write_json("plan", plan)
-	_ok((desk.says("sets_itself") > 0.0) and not (desk.says("writes_work") > 0.0) and desk.steps().has("acts") and desk.needs("say:1") == ["say:intro", "acts"],
+	_ok((desk.says("sets_itself") > 0.0) and not (desk.says("writes_work") > 0.0) and desk.steps().has("acts")
+		and desk.needs("say:1") == ["say:intro", "acts"],
 		"the control: the desk, which sets itself too, keeps its puppeteer: %s" % str(desk.steps()))
 	studio.write_json("draw", {"seed": studio.seed, "cards": [], "left": [], "deck_n": 0})
 	studio.write_json("acts", {"acts": [{"name": "base", "beat": 1, "about": "ABOUT-ONE the base is stippled on", "length": 9,
@@ -282,4 +288,5 @@ func _own_work() -> bool:
 ## How many the pile of episode [param ep] holds ([method Dealt.many_of]).
 static func _pile_of(ep: Episode) -> int:
 	var pay := ep.copied("document")
-	return Dealt.of(EpisodePlan.DEALT).many_of(Dealt.Said.of(pay), EpisodePlan.staging_of(pay["plan"] if pay.get("plan") is Dictionary else {}))
+	return Dealt.of(EpisodePlan.DEALT).many_of(Dealt.Said.of(pay),
+		EpisodePlan.staging_of(pay["plan"] if pay.get("plan") is Dictionary else {}))

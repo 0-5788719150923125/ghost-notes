@@ -154,7 +154,8 @@ func _init() -> void:
 	w._leave()
 	_ok(w._said.visible and w._said.text.begins_with("That version is not taken")
 		and ep.read_text("say:1").contains("Something drums")
-		and w._text.text == String(p.edited("script", "reads_as")), "control: one whose marks are not the show's is refused and said (%s)"
+		and w._text.text == String(p.edited("script", "reads_as")),
+			"control: one whose marks are not the show's is refused and said (%s)"
 			% w._said.text)
 	w.free()
 	# ...the control: what happened stands

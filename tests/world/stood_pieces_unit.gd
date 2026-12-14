@@ -1,10 +1,11 @@
 extends "res://tests/unit_ok_case.gd"
 
-## stood_pieces_unit - pieces stood on a board by hand ([StoodPieces]): a game's figures (the `pieces` of data/played/board.json) and
-## chessmen as tall as a person, moved slowly and never leaned:
+## stood_pieces_unit - pieces stood on a board by hand ([StoodPieces]): a game's figures (the `pieces` of data/played/board.json)
+## and chessmen as tall as a person, moved slowly and never leaned:
 ##
 ## - one is on the board from when it is placed until the first of what ends it (the control: before and after, it is not);
-## - over a map it hops, and lands on its square; over a model's ground it walks at a walker's pace, on the ground, facing where it goes;
+## - over a map it hops, and lands on its square; over a model's ground it walks at a walker's pace, on the ground, facing where
+##   it goes;
 ## - a fall lays a card on its back, its painting up, and tips a model over; a rise stands it up again;
 ## - a move begun before the last is done goes on from there, and the pieces are where they are however the moment is come to.
 ##
@@ -67,7 +68,8 @@ func _play(row: Dictionary, cell: float) -> void:
 	_ok(s.pose(card, 99.0).at.is_equal_approx(to) and s.pose(model, 99.0).at.is_equal_approx(to), "and lands on its square")
 	var walk := s.walk_takes(cell * 3.0)
 	var mid := s.pose(model, 20.0 + walk * 0.5)
-	_ok(absf(mid.at.x - (1.0 + to.x) * 0.5) < 1e-3 and is_equal_approx(mid.heading, PI * 0.5), "a walk is half way at its half, facing where it goes")
+	_ok(absf(mid.at.x - (1.0 + to.x) * 0.5) < 1e-3 and is_equal_approx(mid.heading, PI * 0.5),
+		"a walk is half way at its half, facing where it goes")
 	s.ground = _slope
 	_ok(s.pose(model, 20.0 + walk * 0.5).at.y >= mid.at.x * 0.1 - 1e-4, "on the ground")
 	s.ground = func(_p: Vector2) -> float: return 0.0

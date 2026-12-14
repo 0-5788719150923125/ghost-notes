@@ -16,8 +16,8 @@ class_name Draws
 ## - `{"by": "name", "of": {text: value, ...}}`: the value for the text under that name; nothing where it has none.
 ## - `{"hsv": [hue, saturation, value, alpha]}` (the hue wraps, the alpha may be left out), `{"rgb": [...]}` or `{"kelvin":
 ##   number}` (what glows at that heat): a Color; `{"hex": color}` the same as `#rrggbb`.
-## - `{"pick": "name"}`: one of the list under that name, evenly; `{"mix": [color, color, value]}` the first color, that share of the way to
-##   the second.
+## - `{"pick": "name"}`: one of the list under that name, evenly; `{"mix": [color, color, value]}` the first color, that share of
+##   the way to the second.
 ## - `{"many": [least, most], "of": value}`: a list of that many, each drawn anew.
 ## - `{"word": [least, most]}`: a made-up word of that many syllables ([method word]); `{"words": [value, ...]}` texts drawn in
 ##   order and set a space apart, one drawn as nothing left out.
@@ -39,7 +39,8 @@ const SCHEMA := {"type": "record", "fields": {
 const FORMS := {"roll": [["roll"], ["whole"]], "formula": [["formula"], []], "one_of": [["one_of"], []],
 	"let": [["let", "give"], []],
 	"drawn": [["drawn"], []], "by": [["by", "of"], []], "hsv": [["hsv"], []], "rgb": [["rgb"], []], "kelvin": [["kelvin"], []],
-	"hex": [["hex"], []], "pick": [["pick"], []], "mix": [["mix"], []], "many": [["many", "of"], []], "word": [["word"], []], "words": [["words"], []]}
+	"hex": [["hex"], []], "pick": [["pick"], []], "mix": [["mix"], []], "many": [["many", "of"], []], "word": [["word"], []],
+		"words": [["words"], []]}
 
 static var _formulas := {}          # a formula's text -> its steps, compiled once
 static var _formulas_lock := Mutex.new()
@@ -272,20 +273,23 @@ static func _worked(text: String, names: Dictionary) -> float:
 
 ## What says which of so many a number picks ([method some_of]).
 const SOME := {"salt": {"type": "text", "required": true, "blurb": "What picks them, with the show's number."},
-	"share": {"type": "pair", "min": 0.0, "max": 1.0, "default": [0.0, 1.0], "blurb": "How many of them, between these parts of all there are."},
+	"share": {"type": "pair", "min": 0.0, "max": 1.0, "default": [0.0, 1.0],
+		"blurb": "How many of them, between these parts of all there are."},
 	"from": {"type": "whole", "default": 0, "min": 0, "blurb": "The first that may be picked, 0 up."},
 	"least": {"type": "whole", "default": 0, "min": 0, "blurb": "How many at the least, where there are so many."},
 	"most": {"type": "number", "default": 1.0, "min": 0.0, "max": 1.0, "blurb": "The part of them never passed."}}
 
 
-## Which of [param n] things number [param seed] picks, a yes or a no each, in their order: by [param said], a `share` of them ([least, most])
-## from number `from` (0 up) on, never fewer than `least` nor more than the part `most` of those, drawn by its `salt`.
+## Which of [param n] things number [param seed] picks, a yes or a no each, in their order: by [param said], a `share` of them
+## ([least, most]) from number `from` (0 up) on, never fewer than `least` nor more than the part `most` of those, drawn by its
+## `salt`.
 static func some_of(said: Dictionary, seed: int, n: int) -> Array:
 	var r := RandomNumberGenerator.new()
 	r.seed = hash([seed, String(said["salt"])])
 	var order := range(int(said.get("from", 0)), maxi(n, int(said.get("from", 0))))
 	var share := r.randf_range(float(said["share"][0]), float(said["share"][1]))
-	var count := clampi(roundi(order.size() * share), mini(int(said.get("least", 0)), order.size()), ceili(order.size() * float(said.get("most", 1.0))))
+	var count := clampi(roundi(order.size() * share), mini(int(said.get("least", 0)), order.size()),
+		ceili(order.size() * float(said.get("most", 1.0))))
 	for i in range(order.size() - 1, 0, -1):
 		var j := r.randi_range(0, i)
 		var held: Variant = order[i]

@@ -36,11 +36,14 @@ const SCHEMA := {"fields": {
 	"branches": {"type": "record", "required": true, "blurb": "The branches: how far they `reach`, how many at rest (`fewest`) and how many `more` at full energy; the share aimed at a corner (`to_points`, off it by up to `about`); the `shortest`, a share of the reach; each one's `life` in seconds, `wave` and `width`; its opacity (`shows`), and how fast it `grows`, `comes` and `goes`.",
 		"fields": {"reach": _V, "fewest": _COUNT, "more": _COUNT, "to_points": _N, "about": _N, "shortest": _N, "life": _V,
 			"wave": _V, "width": _V, "shows": _N, "grows": _N, "comes": _N, "goes": _N}},
-	"pulse": {"type": "list", "required": true, "blurb": "The waves its light breathes by, each its `rate`, its `phase` and its `share`.",
+	"pulse": {"type": "list", "required": true,
+		"blurb": "The waves its light breathes by, each its `rate`, its `phase` and its `share`.",
 		"of": {"type": "record", "fields": {"rate": _N, "phase": _N, "share": _N}}},
-	"roused": {"type": "record", "required": true, "blurb": "How strong the pulse is at `rest`, and how much `more` at full energy.",
+	"roused": {"type": "record", "required": true,
+		"blurb": "How strong the pulse is at `rest`, and how much `more` at full energy.",
 		"fields": {"rest": _N, "more": _N}},
-	"core": {"type": "record", "required": true, "blurb": "The light at its middle: its `size`, how much that `sways`, and how much the `breath` of the pulse adds.",
+	"core": {"type": "record", "required": true,
+		"blurb": "The light at its middle: its `size`, how much that `sways`, and how much the `breath` of the pulse adds.",
 		"fields": {"size": _N, "sways": _N, "breath": _N}},
 	"pull": {"type": "record", "required": true, "blurb": "The branches' pull on the middle: above the energy `from`, growing by its `power` up to `push`, held by `drag`, brought `home`, never further than `most`.",
 		"fields": {"from": _N, "power": _N, "push": _N, "drag": _N, "home": _N, "most": _N}},
@@ -372,7 +375,8 @@ func draw(ci: CanvasItem, center: Vector2, scale: float, hue: float, fade := 1.0
 	var rings := 7
 	for k in rings:
 		var fr := 1.0 - float(k) / float(rings - 1)       # 1 the rim .. 0 the center
-		ci.draw_circle(c, cr * (0.1 + 1.5 * fr), Color.from_hsv(hue, lerpf(0.0, 0.6, fr), 1.0, clampf(cg * (1.0 - 0.92 * fr), 0.0, 1.0)))
+		ci.draw_circle(c, cr * (0.1 + 1.5 * fr),
+			Color.from_hsv(hue, lerpf(0.0, 0.6, fr), 1.0, clampf(cg * (1.0 - 0.92 * fr), 0.0, 1.0)))
 
 
 # A line and the light round it: drawn wide and faint, then thin and bright.

@@ -1,8 +1,9 @@
 extends RefCounted
 class_name HeadPhrases
 
-## HeadPhrases - how the head a note's world is seen through moves: its show's phrases ([HeadBank]), designed by an agent for the show ([method
-## RoleDesign.head]), measured and put right, the ones before kept a version back - and the row of the Pipeline card that makes them.
+## HeadPhrases - how the head a note's world is seen through moves: its show's phrases ([HeadBank]), designed by an agent for the
+## show ([method RoleDesign.head]), measured and put right, the ones before kept a version back - and the row of the Pipeline card
+## that makes them.
 ##
 ## Test: tests/world/episode_locks_check.gd (a show with none has work for Generate).
 

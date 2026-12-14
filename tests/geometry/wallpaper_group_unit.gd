@@ -4,8 +4,8 @@ extends "res://tests/unit_ok_case.gd"
 ##   a unit of tests/geometry/geometry_units_check.gd (`-- --only=wallpaper_group_unit`)
 ##
 ## - Each has as many copies to a cell as that symmetry has.
-## - Each maps its own pattern onto itself: any copy moved by any other is a copy again, a whole number of cells away. Control: the
-##   same copies with one turned a little are not closed.
+## - Each maps its own pattern onto itself: any copy moved by any other is a copy again, a whole number of cells away. Control:
+##   the same copies with one turned a little are not closed.
 ## - The cells found cover the frame: every point of it is in one. Control: over half the frame they do not.
 
 const ORDERS := {"p1": 1, "p2": 2, "pm": 2, "pg": 2, "cm": 4, "pmm": 4, "pmg": 4, "pgg": 4, "cmm": 8, "p4": 4, "p4m": 8,

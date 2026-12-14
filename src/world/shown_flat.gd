@@ -1,9 +1,9 @@
 extends RefCounted
 class_name ShownFlat
 
-## ShownFlat - flat pictures shown round a top, as a row ([constant SCHEMA]) says: maps laid on it, each sliding in from the far side
-## over the last, which slides out ([method lay]); and pictures held up to the lens at arm's length, each from off the top until the next
-## or until it has been seen ([method hold]). The one held fits the frame: farther off in a narrow one.
+## ShownFlat - flat pictures shown round a top, as a row ([constant SCHEMA]) says: maps laid on it, each sliding in from the far
+## side over the last, which slides out ([method lay]); and pictures held up to the lens at arm's length, each from off the top
+## until the next or until it has been seen ([method hold]). The one held fits the frame: farther off in a narrow one.
 ##
 ## When each is reached is its owner's to say ([member when]). A pure function of show time. Test: tests/world/shown_flat_unit.gd.
 
@@ -11,15 +11,21 @@ const SCHEMA := {"type": "record", "fields": {
 	"laid": {"type": "record", "default": {}, "blurb": "One laid down.", "fields": {
 		"takes": {"type": "number", "min": 0.01, "max": 60.0, "default": 1.1, "blurb": "How long it slides (seconds)..."},
 		"from": {"type": "number", "min": 0.0, "max": 10.0, "default": 0.7, "blurb": "...from how far off (meters)."},
-		"over": {"type": "number", "min": 0.0, "max": 1.0, "default": 0.0012, "blurb": "How high over the top it lies (meters)."}}},
+		"over": {"type": "number", "min": 0.0, "max": 1.0, "default": 0.0012,
+			"blurb": "How high over the top it lies (meters)."}}},
 	"held": {"type": "record", "default": {}, "blurb": "One held up.", "fields": {
 		"size": {"type": "pair", "min": 0.01, "max": 5.0, "default": [0.27, 0.18], "blurb": "How big it is (meters)."},
 		"far": {"type": "number", "min": 0.01, "max": 10.0, "default": 0.42, "blurb": "How far from the lens (meters)..."},
-		"across": {"type": "fraction", "default": 0.86, "blurb": "...and farther where it would take more of the frame's width than this."},
-		"takes": {"type": "number", "min": 0.01, "max": 60.0, "default": 0.8, "blurb": "How long it takes to come up and to go (seconds)."},
-		"lasts": {"type": "number", "min": 0.0, "max": 600.0, "default": 9.0, "blurb": "How long it is held, if no other comes (seconds)."},
-		"lies": {"type": "list", "of": {"type": "number"}, "default": [0.0, 0.03, -0.42], "blurb": "Where it comes up from (meters)."},
-		"glow": {"type": "number", "min": 0.0, "max": 10.0, "default": 0.55, "blurb": "How much it stands out of the dim: lit from over the top, facing the lens."}}}}}
+		"across": {"type": "fraction", "default": 0.86,
+			"blurb": "...and farther where it would take more of the frame's width than this."},
+		"takes": {"type": "number", "min": 0.01, "max": 60.0, "default": 0.8,
+			"blurb": "How long it takes to come up and to go (seconds)."},
+		"lasts": {"type": "number", "min": 0.0, "max": 600.0, "default": 9.0,
+			"blurb": "How long it is held, if no other comes (seconds)."},
+		"lies": {"type": "list", "of": {"type": "number"}, "default": [0.0, 0.03, -0.42],
+			"blurb": "Where it comes up from (meters)."},
+		"glow": {"type": "number", "min": 0.0, "max": 10.0, "default": 0.55,
+			"blurb": "How much it stands out of the dim: lit from over the top, facing the lens."}}}}}
 
 var row := {}
 var when := func(_id: int) -> float: return INF

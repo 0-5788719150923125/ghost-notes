@@ -109,8 +109,10 @@ func _whole() -> void:
 	var lamp := {"type": "record", "default": {}, "fields": {"watts": {"type": "number", "default": 40},
 		"shade": {"type": "record", "default": {}, "fields": {"color": {"type": "color", "default": "#ffffff"}}}}}
 	var room := {"type": "record", "fields": {"lamp": lamp, "lamps": {"type": "list", "of": lamp, "default": []}}}
-	_ok(Schema.whole({}, room) == {"lamp": {"watts": 40, "shade": {"color": "#ffffff"}}, "lamps": []}, "a record nobody wrote is whole")
+	_ok(Schema.whole({}, room) == {"lamp": {"watts": 40, "shade": {"color": "#ffffff"}}, "lamps": []},
+		"a record nobody wrote is whole")
 	_ok((Schema.filled({}, room) as Dictionary)["lamp"] == {}, "control: filled leaves it empty")
 	var given := {"lamp": {"watts": 60}, "lamps": [{"shade": {"color": "#000000"}}]}
 	_ok(Schema.whole(given, room) == {"lamp": {"watts": 60, "shade": {"color": "#ffffff"}},
-		"lamps": [{"watts": 40, "shade": {"color": "#000000"}}]} and given["lamp"] == {"watts": 60}, "what was written stays, and the value handed is not changed")
+		"lamps": [{"watts": 40, "shade": {"color": "#000000"}}]} and given["lamp"] == {"watts": 60},
+			"what was written stays, and the value handed is not changed")

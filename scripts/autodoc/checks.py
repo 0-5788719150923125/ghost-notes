@@ -784,7 +784,8 @@ def check_data_lines() -> None:
             node = node.get(name) if isinstance(node, dict) else None
         return node is not None
 
-    control("check_data_lines", _twice('{"a": {"b": 1, "b": 2}, "c": {"b": 1}}') == ["b"] and not _twice('{"a": {"b": 1}, "c": {"b": 1}}')
+    control("check_data_lines",
+        _twice('{"a": {"b": 1, "b": 2}, "c": {"b": 1}}') == ["b"] and not _twice('{"a": {"b": 1}, "c": {"b": 1}}')
             and _lines_unfound('{"says": "table/show.nothing_here"}', has) == ["table/show.nothing_here"]
             and not _lines_unfound('{"says": "table/show.context"}', has))
     for path in sorted((ROOT / "data").rglob("*.json")):
@@ -1437,7 +1438,8 @@ def _drafted(doc: Dict[str, Any], base_asks: str) -> Tuple[Dict[str, Any], str]:
     asked += re.findall(rf'"{re.escape(str(doc["rules"]))}\.replies\.(\w+)"', said)
     # ...one a gatherer's script says of the rules file its own row names (where its `_say` says replies), and one
     # another reply is made of
-    gathers = dict(re.findall(r'"(\w+)": \["res://([^"]+)", "\w+"\]', (ROOT / "src" / "note" / "pipeline.gd").read_text(encoding="utf-8")))
+    gathers = dict(re.findall(r'"(\w+)": \["res://([^"]+)", "\w+"\]',
+        (ROOT / "src" / "note" / "pipeline.gd").read_text(encoding="utf-8")))
     for name in sorted(set(re.findall(r'"asks": "(\w+)"', json.dumps(doc))) & set(gathers)):
         path = gathers[name]
         text = (ROOT / path).read_text(encoding="utf-8")
@@ -1594,7 +1596,8 @@ def _words_in_code(rel: str, text_: str) -> Dict[str, List[str]]:
     code = code_of(text_)
     out: Dict[str, List[str]] = {}
     if rel.endswith("_tools.gd"):
-        out["tools"] = _sentences(re.sub(r"^const SCHEMA := .*?(?=^\S)", "", code, flags=re.M | re.S))  # a file's shape is for who writes one
+        out["tools"] = _sentences(re.sub(r"^const SCHEMA := .*?(?=^\S)", "", code,
+            flags=re.M | re.S))  # a file's shape is for who writes one
     elif rel.endswith("/agent_toolset.gd"):
         out["tools"] = _sentences(code[code.find("\nfunc "):])  # its WRITES are a registry's rows, for the docs
     out["again"] = re.findall(r"\.again\s*=\s*\"[^\"\n]*", code)

@@ -1,23 +1,29 @@
 extends RefCounted
 class_name LensPages
 
-## LensPages - a book's pages shown over the frame while its words go on, as a row ([constant SCHEMA]) says: each comes up when it is
-## reached and stays until the next, or until the eye is called back to what is behind it ([member calls]) once it has had its least.
-## A painted page is a sheet before the lens covering the frame whatever its shape, pushed in slowly, what it loses off its height taken
-## from its foot: heads are in a picture's upper part. A book that draws its own pages ([CutoutBook]) has one sheet, and goes on from one
-## page to the next without the top between ([method hold]).
+## LensPages - a book's pages shown over the frame while its words go on, as a row ([constant SCHEMA]) says: each comes up when it
+## is reached and stays until the next, or until the eye is called back to what is behind it ([member calls]) once it has had its
+## least. A painted page is a sheet before the lens covering the frame whatever its shape, pushed in slowly, what it loses off its
+## height taken from its foot: heads are in a picture's upper part. A book that draws its own pages ([CutoutBook]) has one sheet,
+## and goes on from one page to the next without the top between ([method hold]).
 ##
-## Its owner adds each page in order, hands over the calls and what nothing may show before ([method time]), and ticks it with the shot it
-## is seen through. A pure function of show time. Test: tests/world/lens_pages_unit.gd.
+## Its owner adds each page in order, hands over the calls and what nothing may show before ([method time]), and ticks it with the
+## shot it is seen through. A pure function of show time. Test: tests/world/lens_pages_unit.gd.
 
 const SCHEMA := {"type": "record", "fields": {
-	"far": {"type": "number", "min": 0.01, "max": 10.0, "default": 0.25, "blurb": "How far in front of the lens one hangs (meters)."},
-	"fade": {"type": "number", "min": 0.01, "max": 30.0, "default": 0.9, "blurb": "How long one takes to come and to go (seconds)."},
-	"least": {"type": "number", "min": 0.0, "max": 600.0, "default": 4.5, "blurb": "How long one stays before the eye may be called back (seconds)."},
-	"hold": {"type": "number", "min": 0.1, "max": 3600.0, "default": 45.0, "blurb": "The longest one is pushed in over (seconds): one with no end yet is pushed as one held this long."},
+	"far": {"type": "number", "min": 0.01, "max": 10.0, "default": 0.25,
+		"blurb": "How far in front of the lens one hangs (meters)."},
+	"fade": {"type": "number", "min": 0.01, "max": 30.0, "default": 0.9,
+		"blurb": "How long one takes to come and to go (seconds)."},
+	"least": {"type": "number", "min": 0.0, "max": 600.0, "default": 4.5,
+		"blurb": "How long one stays before the eye may be called back (seconds)."},
+	"hold": {"type": "number", "min": 0.1, "max": 3600.0, "default": 45.0,
+		"blurb": "The longest one is pushed in over (seconds): one with no end yet is pushed as one held this long."},
 	"push": {"type": "number", "min": 0.0, "max": 5.0, "default": 0.1, "blurb": "How far in it is pushed, a share of it..."},
-	"drift": {"type": "number", "min": 0.0, "max": 1.0, "default": 0.012, "blurb": "...drifting this far aside (of how far it hangs)."},
-	"from_foot": {"type": "fraction", "default": 0.85, "blurb": "How much of what it loses off the frame's height comes off its foot: 0 evenly, 1 all of it."}}}
+	"drift": {"type": "number", "min": 0.0, "max": 1.0, "default": 0.012,
+		"blurb": "...drifting this far aside (of how far it hangs)."},
+	"from_foot": {"type": "fraction", "default": 0.85,
+		"blurb": "How much of what it loses off the frame's height comes off its foot: 0 evenly, 1 all of it."}}}
 
 var row := {}
 var pages: Array[Page] = []
@@ -29,8 +35,8 @@ var shown: Array[Page] = []
 var _sheet: MeshInstance3D = null
 
 
-## A page: the event it is and which of the book's it is (1 up); its sheet (a painted one's) and its picture's width over its height;
-## when it was reached, and when it comes up and goes.
+## A page: the event it is and which of the book's it is (1 up); its sheet (a painted one's) and its picture's width over its
+## height; when it was reached, and when it comes up and goes.
 class Page:
 	var event := 0
 	var pic := 0
@@ -70,8 +76,8 @@ static func _sheet_of(tex: Texture2D, over: float, root: Node3D) -> MeshInstance
 	return node
 
 
-## Page [param pic] (1 up), which event [param event] shows: [param painted] on a sheet of its own, or none (one not painted yet, or a
-## book's own).
+## Page [param pic] (1 up), which event [param event] shows: [param painted] on a sheet of its own, or none (one not painted yet,
+## or a book's own).
 func add(event: int, pic: int, painted: Texture2D, root: Node3D) -> void:
 	var p := Page.new()
 	p.event = event
@@ -89,8 +95,8 @@ func hold(b: CutoutBook, root: Node3D) -> void:
 	_sheet = _sheet_of(book.viewport.get_texture(), 0.0, root)
 
 
-## Each page's moments worked out from when each was reached and the calls: none comes up before [param opens] (INF or -INF: nothing is
-## held), and of two that were reached by then only the latest does.
+## Each page's moments worked out from when each was reached and the calls: none comes up before [param opens] (INF or -INF:
+## nothing is held), and of two that were reached by then only the latest does.
 func time(opens: float) -> void:
 	shown = []
 	for p in pages:
@@ -113,8 +119,8 @@ func _end(p: Page) -> float:
 	return going
 
 
-## How big one [param aspect] wide for its height stands to cover a frame [param frame] wide for its height at [param lens]: a wide page in
-## a tall frame shows its middle.
+## How big one [param aspect] wide for its height stands to cover a frame [param frame] wide for its height at [param lens]: a
+## wide page in a tall frame shows its middle.
 func size_of(aspect: float, lens: float, frame: float) -> Vector2:
 	var f := Cameras.lens(lens, frame) * 2.0 * _n("far")
 	return Vector2(maxf(f.x, f.y * aspect), maxf(f.y, f.x / maxf(aspect, 0.01)))
@@ -166,5 +172,6 @@ func _tick_book(t: float, s: EyeShot, size: Vector2) -> void:
 	var on := before != null and absf(before.going - now.at) < 0.05
 	book.pose_at(t, now.pic - 1, now.at, before.pic - 1 if on else -1, before.at if before != null else 0.0,
 		now.going if is_finite(now.going) else INF)
-	(_sheet.material_override as StandardMaterial3D).albedo_color = Color(1, 1, 1, (1.0 if on else _come(now, t)) * _faded(now, t))
+	(_sheet.material_override as StandardMaterial3D).albedo_color = Color(1, 1, 1, (1.0 if on else _come(now, t))
+		* _faded(now, t))
 	_sheet.transform = s.transform() * Transform3D(Basis.from_scale(Vector3(size.x, size.y, 1.0)), Vector3(0.0, 0.0, -_n("far")))

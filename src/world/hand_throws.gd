@@ -1,29 +1,34 @@
 extends RefCounted
 class_name HandThrows
 
-## HandThrows - solids thrown by hand by people sat round a top ([SatRound]), as a row ([constant SCHEMA]) says: each person's lie at their
-## place; a throw's rise from there, are shaken, go where its record has them ([ThrownBake]: real bodies, the same record for a render and
-## a live show), lie until the next throw or a while passes, and go home. Each is turned once so what came up is on the face it lands on
-## ([method CutSolid.turn_for]).
+## HandThrows - solids thrown by hand by people sat round a top ([SatRound]), as a row ([constant SCHEMA]) says: each person's lie
+## at their place; a throw's rise from there, are shaken, go where its record has them ([ThrownBake]: real bodies, the same record
+## for a render and a live show), lie until the next throw or a while passes, and go home. Each is turned once so what came up is
+## on the face it lands on ([method CutSolid.turn_for]).
 ##
-## Its owner hands it who keeps what ([method keep]) and every throw ([method add]), says when each was reached ([member when]), and ticks
-## it: a pure function of show time once the record is there. THE RECORD IS MADE BY ANOTHER PROCESS ([method begin]), named by all it
-## depends on and kept, so a note opened again costs nothing; a show waits only until it lands ([method behind]).
+## Its owner hands it who keeps what ([method keep]) and every throw ([method add]), says when each was reached ([member when]),
+## and ticks it: a pure function of show time once the record is there. THE RECORD IS MADE BY ANOTHER PROCESS ([method begin]),
+## named by all it depends on and kept, so a note opened again costs nothing; a show waits only until it lands ([method behind]).
 ##
 ## Test: tests/world/hand_throws_unit.gd, tests/world/table_game_check.gd.
 
 const SCHEMA := {"type": "record", "fields": {
-	"solid": {"type": "text", "required": true, "blurb": "The prop a kind is (data/props/), `%d` its number: a solid with flat faces ([CutSolid])."},
+	"solid": {"type": "text", "required": true,
+		"blurb": "The prop a kind is (data/props/), `%d` its number: a solid with flat faces ([CutSolid])."},
 	"kept": {"type": "list", "of": {"type": "count"}, "default": [], "blurb": "What each person keeps at their place, by kind."},
-	"rise": {"type": "number", "min": 0.01, "max": 10.0, "default": 0.28, "blurb": "How long they take up out of where they lay (seconds)."},
+	"rise": {"type": "number", "min": 0.01, "max": 10.0, "default": 0.28,
+		"blurb": "How long they take up out of where they lay (seconds)."},
 	"shake": {"type": "number", "min": 0.01, "max": 10.0, "default": 0.42, "blurb": "How long they are shaken (seconds)..."},
 	"shaken": {"type": "number", "min": 0.0, "max": 1.0, "default": 0.012, "blurb": "...how far round (meters)..."},
 	"shake_rate": {"type": "number", "min": 0.0, "max": 60.0, "default": 6.5, "blurb": "...and how many times a second."},
-	"lies": {"type": "number", "min": 0.0, "max": 600.0, "default": 9.0, "blurb": "How long they lie before going home, if nothing else is thrown (seconds)."},
+	"lies": {"type": "number", "min": 0.0, "max": 600.0, "default": 9.0,
+		"blurb": "How long they lie before going home, if nothing else is thrown (seconds)."},
 	"home_takes": {"type": "number", "min": 0.01, "max": 60.0, "default": 0.6, "blurb": "How long going home takes (seconds)."},
 	"home_high": {"type": "number", "min": 0.0, "max": 5.0, "default": 0.04, "blurb": "How high it carries them (meters)."},
-	"home_up": {"type": "number", "min": 0.0, "max": 1.0, "default": 0.03, "blurb": "How high over the top a throw is picked up (meters)."},
-	"heap": {"type": "number", "min": 0.0, "max": 1.0, "default": 0.018, "blurb": "How far apart a throw's are in the hand (meters)."},
+	"home_up": {"type": "number", "min": 0.0, "max": 1.0, "default": 0.03,
+		"blurb": "How high over the top a throw is picked up (meters)."},
+	"heap": {"type": "number", "min": 0.0, "max": 1.0, "default": 0.018,
+		"blurb": "How far apart a throw's are in the hand (meters)."},
 	"heap_size": {"type": "list", "of": {"type": "number"}, "default": [0.05, 0.012, 0.03],
 		"blurb": "Half the size of what lies at each place, as a throw may hit it (meters)."},
 	"apart": {"type": "number", "min": 0.0, "max": 1.0, "default": 0.024, "blurb": "How far apart those kept lie (meters)."},
@@ -54,8 +59,8 @@ var seats := {}
 var sets := {}
 ## What the top rings as.
 var top := "wood"
-## When throw `id` is reached (seconds); what stands on the top as triangles ([constant ThrownBake.REQUEST] `solids`); and whether a show
-## waits whole for the record.
+## When throw `id` is reached (seconds); what stands on the top as triangles ([constant ThrownBake.REQUEST] `solids`); and whether
+## a show waits whole for the record.
 var when := func(_id: int) -> float: return INF
 var solids := func() -> Array: return []
 var waits := func() -> bool: return true
@@ -69,8 +74,8 @@ var _pid := -1
 var _begun := false
 
 
-## One of a throw: its node, which face came up, its printing's turn and its keys once the record has them, and which of those kept at
-## its person's place it is.
+## One of a throw: its node, which face came up, its printing's turn and its keys once the record has them, and which of those
+## kept at its person's place it is.
 class Thrown:
 	var node: MeshInstance3D
 	var kind := 0
@@ -153,8 +158,8 @@ func _node(kind: int, printed: Array, who: String, root: Node3D) -> MeshInstance
 	return n
 
 
-## Throw [param id] by [param who] of [param things] (`{kind, face, printed}` each), hidden until wanted; [param ways] stands in its way
-## ([method SatRound.throw_from]).
+## Throw [param id] by [param who] of [param things] (`{kind, face, printed}` each), hidden until wanted; [param ways] stands in
+## its way ([method SatRound.throw_from]).
 func add(id: int, who: String, things: Array, hidden: bool, ways: Array, root: Node3D) -> void:
 	var r := Throw.new()
 	r.id = id
@@ -213,7 +218,8 @@ func request(stands: Array, out := "") -> Dictionary:
 	var half: Array = row["heap_size"]
 	for who: String in seats:
 		var home := _home(who)
-		boxes.append({"at": Vector3(home.x, float(half[1]), home.y), "half": Vector3(float(half[0]), float(half[1]), float(half[2])),
+		boxes.append({"at": Vector3(home.x, float(half[1]), home.y),
+			"half": Vector3(float(half[0]), float(half[1]), float(half[2])),
 			"friction": 0.4, "bounce": 0.3})
 	return {"out": out, "seed": seed_value, "within": sat.landing(), "throws": list, "solids": stands, "boxes": boxes}
 
@@ -264,7 +270,8 @@ func begin() -> void:
 		failed = true
 		return
 	_pid = Subprocess.start(OS.get_executable_path(), Subprocess.own_log("thrown_bake") + WorkAssembly._project_args()
-		+ PackedStringArray(["--headless", "--fixed-fps", str(ThrownBake.TICKS), "--script", "res://src/world/thrown_bake.gd", "--", asked]),
+		+ PackedStringArray(["--headless", "--fixed-fps", str(ThrownBake.TICKS), "--script", "res://src/world/thrown_bake.gd",
+			"--", asked]),
 		"throws")
 	if _pid <= 0:
 		push_warning("throws: nothing could be thrown")
@@ -362,7 +369,8 @@ func tick(t: float) -> void:
 			d.node.visible = t >= at and t < r.gone
 			if d.node.visible:
 				var xf := _at(r, k, t, at, going)
-				d.node.transform = Transform3D(xf.basis.orthonormalized() * d.turn * Basis.from_scale(Vector3.ONE * r.size), xf.origin)
+				d.node.transform = Transform3D(xf.basis.orthonormalized() * d.turn * Basis.from_scale(Vector3.ONE * r.size),
+					xf.origin)
 			if at <= t and t <= r.gone:
 				out[d.key] = true
 	# ...one in the air is not lying at home too
@@ -426,8 +434,8 @@ static func _key_at(keys: PackedFloat32Array, i: int) -> Transform3D:
 # --- heard
 
 
-## Every hit between two moments, as a work's sounds ring them ([method WorkMember.work_heard]): real ones where the record has them, and
-## a few quick soft knocks while they are shaken.
+## Every hit between two moments, as a work's sounds ring them ([method WorkMember.work_heard]): real ones where the record has
+## them, and a few quick soft knocks while they are shaken.
 func sounds_in(t0: float, t1: float) -> Array:
 	var out: Array = []
 	var rattle: Dictionary = row["rattle"]
@@ -446,7 +454,8 @@ func sounds_in(t0: float, t1: float) -> Array:
 				var t := shaken + float(k) / rate
 				if t >= t0 and t < t1:
 					out.append({"t": t, "kind": "hit", "against": rings, "at": r.home, "strength": float(rattle["hard"])
-						* (0.7 + 0.3 * sin(float(k) * 1.9)), "size": float(rattle["size"]), "weight": weight * float(rattle["weight"])})
+						* (0.7 + 0.3 * sin(float(k) * 1.9)), "size": float(rattle["size"]), "weight": weight
+							* float(rattle["weight"])})
 		var rec: Dictionary = record.get(r.id, {})
 		if rec.is_empty():
 			continue
@@ -457,5 +466,6 @@ func sounds_in(t0: float, t1: float) -> Array:
 			var t := thrown + hits[j]
 			if t >= t0 and t < t1:
 				out.append({"t": t, "kind": "hit", "against": rings if against[k] == "thing" else top,
-					"at": Vector3(hits[j + 1], hits[j + 2], hits[j + 3]), "strength": hits[j + 4], "size": hits[j + 5], "weight": weight})
+					"at": Vector3(hits[j + 1], hits[j + 2], hits[j + 3]), "strength": hits[j + 4], "size": hits[j + 5],
+						"weight": weight})
 	return out

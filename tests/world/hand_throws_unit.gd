@@ -1,7 +1,7 @@
 extends "res://tests/unit_ok_case.gd"
 
-## hand_throws_unit - solids thrown by hand ([HandThrows]), handed a record as [ThrownBake] writes one: a game's dice (the `throws` of
-## data/played/board.json) and stones out of a pouch, one kind, each person's two at their place, thrown slowly:
+## hand_throws_unit - solids thrown by hand ([HandThrows]), handed a record as [ThrownBake] writes one: a game's dice (the
+## `throws` of data/played/board.json) and stones out of a pouch, one kind, each person's two at their place, thrown slowly:
 ##
 ## - each person's lie at their own place, and one in the air is not lying there too (the control: another person's are);
 ## - a throw is picked up there, shaken, goes where its record has it, lies, and goes home as the next begins or once it has lain;
@@ -31,8 +31,10 @@ func _init() -> void:
 
 ## One thing's record: from the hand down to [param to], on [param face], over a second.
 static func _rec(to: Vector3, face: int) -> Dictionary:
-	return {"dur": 1.0, "things": [{"keys": PackedFloat32Array([0, 0.5, 0.2, 0.5, 0, 0, 0, 1, 1, to.x, to.y, to.z, 0, 0, 0, 1]), "face": face}],
-		"hits": PackedFloat32Array([0.5, 0.1, 0.0, 0.1, 1.2, 0.01, 0.8, 0.1, 0.0, 0.1, 0.4, 0.01]), "against": PackedStringArray(["rest", "thing"])}
+	return {"dur": 1.0,
+		"things": [{"keys": PackedFloat32Array([0, 0.5, 0.2, 0.5, 0, 0, 0, 1, 1, to.x, to.y, to.z, 0, 0, 0, 1]), "face": face}],
+		"hits": PackedFloat32Array([0.5, 0.1, 0.0, 0.1, 1.2, 0.01, 0.8, 0.1, 0.0, 0.1, 0.4, 0.01]),
+			"against": PackedStringArray(["rest", "thing"])}
 
 
 func _play(row: Dictionary) -> void:
@@ -56,7 +58,8 @@ func _play(row: Dictionary) -> void:
 		h.tick(t)
 		return h.homes.filter(func(k: HandThrows.Kept) -> bool: return k.who == who and k.kind == 6).all(func(k: HandThrows.Kept) -> bool: return k.node.visible)
 	_ok(h.homes.size() == (row["kept"] as Array).size() * 2 and h.homes.all(func(k: HandThrows.Kept) -> bool:
-		return signf(k.node.position.x) == (1.0 if k.who == "Al" else -1.0) and k.node.position.y > 0.0), "each person's lie at their own place")
+		return signf(k.node.position.x) == (1.0 if k.who == "Al" else -1.0) and k.node.position.y \
+			> 0.0), "each person's lie at their own place")
 	_ok(lying.call("Al", 9.9) and not d.node.visible, "theirs lies at home before it is thrown")
 	_ok(not lying.call("Al", 10.5) and lying.call("Bo", 10.5) and d.node.visible, "not while it is out; another's does")
 	h.tick(10.0)
@@ -76,16 +79,19 @@ func _play(row: Dictionary) -> void:
 	_ok(d.node.position.distance_to(h.throws[0].home) < 0.05, "...or as the next is thrown")
 	_when[2] = 40.0
 	var rests := h.rested(1)
-	_ok(rests.size() == 2 and rests[0].who == "Al" and is_equal_approx(rests[0].stops, thrown + 1.0) and rests[0].at.is_equal_approx(Vector3(0.1, 0.02, 0.2)),
+	_ok(rests.size() == 2 and rests[0].who == "Al" and is_equal_approx(rests[0].stops, thrown + 1.0)
+		and rests[0].at.is_equal_approx(Vector3(0.1, 0.02, 0.2)),
 		"a camera is given what is seen at rest, never one behind a screen")
 	_ok(h.rested(0).is_empty(), "...nor too many at once")
 	_ok(h.sounds_in(0.0, 10.0).is_empty() and h.sounds_in(thrown + 1.01, 39.0).is_empty(), "silent before, and lying still")
 	_ok(h.sounds_in(10.0, thrown).size() >= 3, "it knocks in the hand")
 	var hits := h.sounds_in(thrown + 0.01, thrown + 1.0)
-	_ok(hits.size() == 2 and String(hits[0]["against"]) == "cloth" and String(hits[1]["against"]) == String(Substances.of("wood")["sound"]),
+	_ok(hits.size() == 2 and String(hits[0]["against"]) == "cloth" and String(hits[1]["against"])
+		== String(Substances.of("wood")["sound"]),
 		"and is heard on the top, and on another of its own")
 	var req := h.request([{"faces": PackedVector3Array()}])
-	_ok((req["throws"] as Array).size() == 3 and (req["throws"][0]["hand"] as Vector3).x > 1.0 and (req["throws"][1]["hand"] as Vector3).x < -1.0,
+	_ok((req["throws"] as Array).size() == 3 and (req["throws"][0]["hand"] as Vector3).x > 1.0
+		and (req["throws"][1]["hand"] as Vector3).x < -1.0,
 		"each is thrown from its thrower's side")
 	_ok((req["boxes"] as Array).size() == 3, "with what lies at each place in the way")
 	root.free()

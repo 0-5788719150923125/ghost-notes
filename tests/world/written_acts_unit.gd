@@ -5,9 +5,9 @@ extends "res://tests/unit_ok_case.gd"
 ##
 ##   a unit of tests/world/world_units_check.gd (`-- --only=written_acts_unit`)
 ##
-## Each act's writing begins at its word, or after the one before where it has none; they are in the legs' order whatever order they were
-## written in; the card's own rules lay them; a strike crosses the line it names. Controls: a leg the walk has not is left out,
-## a strike at nothing writes nothing and is said, a talk too short for its writing is rested and a long one is not.
+## Each act's writing begins at its word, or after the one before where it has none; they are in the legs' order whatever order
+## they were written in; the card's own rules lay them; a strike crosses the line it names. Controls: a leg the walk has not is
+## left out, a strike at nothing writes nothing and is said, a talk too short for its writing is rested and a long one is not.
 
 const CARD := {"label": "Field card", "blurb": "A small card, wide ruled.", "size": [0.1, 0.15], "px": [600.0, 900.0],
 	"rule": 70.0, "first_rule": 120.0, "left": 40.0, "indent": 60.0, "right": 30.0, "foot": 60.0, "thick": 0.0005}
@@ -53,7 +53,8 @@ func _init() -> void:
 
 
 static func _write(name: String, beat: String, words: String) -> Dictionary:
-	return {"name": name, "beat": beat, "tracks": [{"law": "write", "thing": "card", "part": "page", "text": words, "hand": "neat"}]}
+	return {"name": name, "beat": beat,
+		"tracks": [{"law": "write", "thing": "card", "part": "page", "text": words, "hand": "neat"}]}
 
 
 func _rests(work: WrittenActs) -> void:

@@ -1,13 +1,13 @@
 extends RefCounted
 class_name CutoutPages
 
-## CutoutPages - pages laid out of what is painted once and stuck on again, in the words of [CutoutWords]: what has been drawn so far, and a
-## page checked against it. A page is a SET, the place painted empty (its `looks` and `air` the first time it is named), the ANGLE it is
-## seen from, where in it (`where`), its CAST left to right, and its EFFECTS. Named again, a set, character or thing is drawn as it was.
+## CutoutPages - pages laid out of what is painted once and stuck on again, in the words of [CutoutWords]: what has been drawn so
+## far, and a page checked against it. A page is a SET, the place painted empty (its `looks` and `air` the first time it is
+## named), the ANGLE it is seen from, where in it (`where`), its CAST left to right, and its EFFECTS. Named again, a set,
+## character or thing is drawn as it was.
 ##
-## Its state is its pages ([method apply]), so a list of them read again has drawn the same. What it answers is said from the `page` parts of
-## a rules file (rules/table/ledger.md).
-## Test: tests/world/cutout_pages_unit.gd.
+## Its state is its pages ([method apply]), so a list of them read again has drawn the same. What it answers is said from the
+## `page` parts of a rules file (rules/table/ledger.md). Test: tests/world/cutout_pages_unit.gd.
 
 ## The parts of a set a page may stand in, and how close or far a member of its cast may stand.
 const WHERE := ["left", "middle", "right"]
@@ -67,13 +67,13 @@ static func _said(p: Dictionary, key: String) -> String:
 	return String(p.get(key, "")).strip_edges()
 
 
-## The page [param p] asks for: `{ok, event, words}`, the event not yet applied; or a refusal, and nothing happened. [param p]: `set`, its
-## `looks` and `air` the first time it is named; `angle` ([member CutoutWords.ANGLES]), its wide where unsaid; `where`; `cast`, each
-## `{who, pose}` for a character in a pose or `{thing}` for an object that matters, either with `looks` and `height` (centimeters) the
-## first time it is drawn, `facing`, `depth` and `view` ([member FigureBody.VIEWS]) where it matters, and `shadow` true for someone overtaken
-## by something dark ([member CelPuppet.shadowed]); who or what the camera is `close` on and how close (`shot`, [member
-## CutoutWords.SHOTS]); `fx`; `name`.
-## [param standing]: figures already described elsewhere, by name -> {looks, height}, which a character needs no `looks` to be drawn from.
+## The page [param p] asks for: `{ok, event, words}`, the event not yet applied; or a refusal, and nothing happened. [param p]:
+## `set`, its `looks` and `air` the first time it is named; `angle` ([member CutoutWords.ANGLES]), its wide where unsaid; `where`;
+## `cast`, each `{who, pose}` for a character in a pose or `{thing}` for an object that matters, either with `looks` and `height`
+## (centimeters) the first time it is drawn, `facing`, `depth` and `view` ([member FigureBody.VIEWS]) where it matters, and
+## `shadow` true for someone overtaken by something dark ([member CelPuppet.shadowed]); who or what the camera is `close` on and
+## how close (`shot`, [member CutoutWords.SHOTS]); `fx`; `name`. [param standing]: figures already described elsewhere, by name ->
+## {looks, height}, which a character needs no `looks` to be drawn from.
 func page(p: Dictionary, standing := {}) -> Dictionary:
 	var where := _said(p, "set")
 	if where.is_empty():
@@ -120,12 +120,13 @@ func page(p: Dictionary, standing := {}) -> Dictionary:
 		e["close"] = on
 		_take(e, p, "shot", CutoutWords.SHOTS.keys())
 	return {"ok": true, "event": e, "words": _say("shown", {"set": where,
-		"angle": Registry.label(CutoutWords.ANGLES, angle).to_lower() if angle != WIDE else "", "cast": ", ".join(told), "new_set": new_set,
+		"angle": Registry.label(CutoutWords.ANGLES, angle).to_lower() if angle != WIDE else "", "cast": ", ".join(told),
+			"new_set": new_set,
 		"fresh": ", ".join(fresh), "count": count + 1})}
 
 
-# One of a page's cast as [param d] asks for it, beside those already in [param cast], written into [param m]; a refusal, or {} where it can
-# be drawn.
+# One of a page's cast as [param d] asks for it, beside those already in [param cast], written into [param m]; a refusal, or {}
+# where it can be drawn.
 func _member(d: Dictionary, m: Dictionary, cast: Array, standing: Dictionary) -> Dictionary:
 	var thing := not _said(d, "thing").is_empty()
 	var named := _said(d, "thing" if thing else "who")
@@ -183,7 +184,8 @@ static func _take(into: Dictionary, from: Dictionary, key: String, of: Array) ->
 
 # --- pages staged again -----------------------------------------------------------------------------------------
 
-## The pages of [param kept] (`{pages: {number: {was, page, why}}}`, as [method staged] leaves them) that [param book] still has as they were.
+## The pages of [param kept] (`{pages: {number: {was, page, why}}}`, as [method staged] leaves them) that [param book] still has
+## as they were.
 static func taken_up(book: Dictionary, kept: Variant) -> Dictionary:
 	var list: Array = book.get("pages", [])
 	var out := {}
@@ -195,8 +197,9 @@ static func taken_up(book: Dictionary, kept: Variant) -> Dictionary:
 	return {"pages": out}
 
 
-## Page [param n] (1 up) of [param book] staged again by [param args] (its `set`, `angle`, `where`, `cast`, `fx`, `close` and `shot`, those given, and `why`)
-## over what [param draft] has of it: `{draft}`, or `{refused, ...}` with what it names that nothing has drawn. As it was again, it is no restaging.
+## Page [param n] (1 up) of [param book] staged again by [param args] (its `set`, `angle`, `where`, `cast`, `fx`, `close` and
+## `shot`, those given, and `why`) over what [param draft] has of it: `{draft}`, or `{refused, ...}` with what it names that
+## nothing has drawn. As it was again, it is no restaging.
 static func staged(draft: Dictionary, book: Dictionary, n: int, args: Dictionary) -> Dictionary:
 	var held: Dictionary = DataPath.record(draft.get("pages"))
 	var was: Dictionary = (book["pages"] as Array)[n - 1]
@@ -250,8 +253,9 @@ static func staged(draft: Dictionary, book: Dictionary, n: int, args: Dictionary
 	return {"draft": draft.merged({"pages": now}, true)}
 
 
-# The cast [param raw] of a page of [param book] made safe: `{cast}`, or `{refused, ...}` where someone in it was never drawn, is in it twice, or the page is a
-# crowd. Each is in a pose it is drawn in: one its kit holds ([method PoseMaker.kit_poses]), or one a page stands it in.
+# The cast [param raw] of a page of [param book] made safe: `{cast}`, or `{refused, ...}` where someone in it was never drawn, is
+# in it twice, or the page is a crowd. Each is in a pose it is drawn in: one its kit holds ([method PoseMaker.kit_poses]), or one
+# a page stands it in.
 static func _cast_again(book: Dictionary, raw: Variant) -> Dictionary:
 	var list: Array = raw if raw is Array else []
 	var most := int(CutoutWords.PAGES["cast"])
@@ -296,24 +300,27 @@ static func _all_of(list: Variant) -> String:
 	return ", ".join(PackedStringArray((list as Array).map(func(e: Dictionary) -> String: return String(e.get("name", ""))))) if list is Array else ""
 
 
-## What each page of [param book] is, as it is told of: its staging in words, [param restaged] (by number) why it was staged again, and what is `heard` over it
-## ([method PlayedKind.heard_over]).
+## What each page of [param book] is, as it is told of: its staging in words, [param restaged] (by number) why it was staged
+## again, and what is `heard` over it ([method PlayedKind.heard_over]).
 static func facts(book: Dictionary, restaged: Dictionary, heard: Array) -> Array:
 	var out: Array = []
 	for p: Dictionary in book.get("pages", []):
 		var n := out.size() + 1
-		out.append({"name": String(p.get("name", "")), "set": String(p.get("set", "")), "angle": Registry.label(CutoutWords.ANGLES, String(p.get("angle", WIDE))),
+		out.append({"name": String(p.get("name", "")), "set": String(p.get("set", "")),
+			"angle": Registry.label(CutoutWords.ANGLES, String(p.get("angle", WIDE))),
 			"where": String(p.get("where", "")), "close": String(p.get("close", "")), "shot": String(p.get("shot", "")),
-			"fx": DataPath.strings(p.get("fx", [])), "restaged": restaged.has(str(n)), "why": String(DataPath.record(restaged.get(str(n))).get("why", "")),
+			"fx": DataPath.strings(p.get("fx", [])), "restaged": restaged.has(str(n)),
+				"why": String(DataPath.record(restaged.get(str(n))).get("why", "")),
 			"heard": heard[n - 1] if n <= heard.size() else [],
 			"cast": (p.get("cast", []) as Array).map(func(m: Dictionary) -> Dictionary: return {"name": name_of(m), "thing": m.has("thing"),
-				"pose": CutoutWords.label(String(m.get("pose", "stand"))), "facing": String(m.get("facing", "")), "depth": String(m.get("depth", "")),
+				"pose": CutoutWords.label(String(m.get("pose", "stand"))), "facing": String(m.get("facing", "")),
+					"depth": String(m.get("depth", "")),
 				"view": String(m.get("view", "")), "shadow": bool(m.get("shadow", false))})})
 	return out
 
 
-## What page [param n] of [param book] shows that nothing has painted yet, each `{set, angle}` (an angle none of [param played]'s pages asked for) or `{name, poses}` (what
-## their bank lacks, [method PoseMaker.lacks]).
+## What page [param n] of [param book] shows that nothing has painted yet, each `{set, angle}` (an angle none of [param played]'s
+## pages asked for) or `{name, poses}` (what their bank lacks, [method PoseMaker.lacks]).
 static func unpainted(book: Dictionary, played: Dictionary, n: int) -> Array:
 	var out: Array = []
 	var p: Dictionary = (book["pages"] as Array)[n - 1]

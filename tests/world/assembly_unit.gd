@@ -486,7 +486,8 @@ func _reading() -> bool:
 	var est := ReadingFollower.guessed(plan.parse, n + 4, plan.hold)
 	_ok(est[n + 2] - est[n + 1] >= 60.0, "an estimate of a reading has its silences in it: %s" % str(est.slice(n)))
 	_ok(est[n + 1] - est[n] < 1.0, "control: and only where they are")
-	var capped := MarkedScript.of("table").parse("<!-- table: begin -->\n\n" + talk + " Word. <!-- quiet: 9000 --> <!-- act: x --> Word.\n")
+	var capped := MarkedScript.of("table").parse("<!-- table: begin -->\n\n" + talk
+		+ " Word. <!-- quiet: 9000 --> <!-- act: x --> Word.\n")
 	_ok(float(((capped["cues"] as Array)[0] as Dictionary)["quiet"]) == Manuscript.QUIET_MOST,
 		"a cue in a silence is as far in as the silence is long, and no further: %s" % str(capped["cues"]))
 	var long := MarkedScript.of("table").parse("<!-- table: begin -->\n\n" + talk + " Word. <!-- quiet: 9000 --> Word.\n")

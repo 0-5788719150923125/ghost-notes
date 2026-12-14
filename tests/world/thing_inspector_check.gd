@@ -68,7 +68,8 @@ func _run() -> void:
 	var acts: Dictionary = ep.read_json("acts")
 	_ok(is_equal_approx(float(acts["acts"][0]["length"]), 9.0) and ep.kept("acts"),
 		"a field set is written into acts.json, kept (%s)" % dock._said.text)
-	_ok(String(_show.hand.undo()["error"]).is_empty() and is_equal_approx(float((ep.read_json("acts") as Dictionary)["acts"][0]["length"]), 5.0),
+	_ok(String(_show.hand.undo()["error"]).is_empty()
+		and is_equal_approx(float((ep.read_json("acts") as Dictionary)["acts"][0]["length"]), 5.0),
 		"Undo puts back what it was")
 	var refused: String = (_show._inspector as SetInspector).set_act(0, "tracks", [{"law": "levitate", "thing": "mask"}])
 	_ok(refused.contains("levitate") and String((ep.read_json("acts") as Dictionary)["acts"][0]["tracks"][0]["law"]) == "to",

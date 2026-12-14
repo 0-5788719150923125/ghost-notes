@@ -55,20 +55,24 @@ func _budgets() -> bool:
 	var plan := _plan(1, true)
 	var draw := [{"name": "Today's Card", "meaning": "a story", "writing": {"title": "A Card", "lines": ["some work"]}}]
 	var act := [{"name": "prepare", "about": "the work is prepared", "length": 67.0}]
-	var passage := _asked(PaperEpisode.passage("Show", "A brief", plan, "work:1", [], draw, 1, false, [], [], [], true, false, [], act))
+	var passage := _asked(PaperEpisode.passage("Show", "A brief", plan, "work:1", [], draw, 1, false, [], [], [], true, false, [],
+		act))
 	var words: Vector2i = passage["words"]
 	_ok(words.x > 700 and String(passage["prompt"]).contains("whole episode is planned for 10 to 15 minutes"),
 		"a short animation gets a full story budget (%s words): %s"
 			% [str(words), String(passage["prompt"]).substr(String(passage["prompt"]).find("The whole episode"), 100)])
-	var slower := _asked(PaperEpisode.passage("Show", "A brief", plan, "work:1", [], draw, 1, false, [], [], [], true, false, [], act, 0.75))
+	var slower := _asked(PaperEpisode.passage("Show", "A brief", plan, "work:1", [], draw, 1, false, [], [], [], true, false, [],
+		act, 0.75))
 	_ok((slower["words"] as Vector2i).x < words.x, "a slower voice needs fewer words")
 	var long_act := act.duplicate(true)
 	long_act[0]["length"] = 1200.0
-	var long_work := _asked(PaperEpisode.passage("Show", "A brief", plan, "work:1", [], draw, 1, false, [], [], [], true, false, [], long_act))
+	var long_work := _asked(PaperEpisode.passage("Show", "A brief", plan, "work:1", [], draw, 1, false, [], [], [], true, false,
+		[], long_act))
 	_ok((long_work["words"] as Vector2i).x >= floori(1200.0 / Manuscript.SAID_WORD),
 		"a runtime budget never shortens work that needs longer")
 	plan.erase("minutes")
-	var legacy := _asked(PaperEpisode.passage("Show", "A brief", plan, "work:1", [], draw, 1, false, [], [], [], true, false, [], act))
+	var legacy := _asked(PaperEpisode.passage("Show", "A brief", plan, "work:1", [], draw, 1, false, [], [], [], true, false, [],
+		act))
 	_ok((legacy["words"] as Vector2i).y < 300 and (_lengths(plan)["work:1"] as Vector2i) == Vector2i(110, 170),
 		"control: an existing plan keeps its original passage sizes")
 	plan["minutes"] = [2, 3]
@@ -84,7 +88,8 @@ func _budgets() -> bool:
 	for key: String in quiet:
 		quiet_total += Vector2(quiet[key]) * Manuscript.SAID_WORD / (0.5 if key == "work:1" else 1.0)
 	_ok(absf(quiet_total.x - 600.0) < 5.0 and absf(quiet_total.y - 900.0) < 5.0, "quiet time counts toward the episode budget")
-	var quiet_passage := _asked(PaperEpisode.passage("Show", "A brief", plan, "work:1", [], draw, 1, false, [], [], [], true, false, [], act))
+	var quiet_passage := _asked(PaperEpisode.passage("Show", "A brief", plan, "work:1", [], draw, 1, false, [], [], [], true,
+		false, [], act))
 	var silence := Manuscript._rx("About (\\d+) of those seconds").search(String(quiet_passage["prompt"]))
 	_ok((quiet_passage["words"] as Vector2i).x < words.x and silence != null and int(silence.get_string(1)) > 100,
 		"a quiet passage's prompt budgets actual silence beside its reduced word count")
@@ -145,7 +150,8 @@ func _history() -> bool:
 	_ok(prompt.contains("OLD-CONTENTS") and prompt.contains("OLD-WRITING") and prompt.contains("THE CONTENT MATTERS TOO"),
 		"a written card with no art reaches the producer with its contents")
 	var long_ago: Array = range(10).map(func(_i: int) -> Dictionary: return {}) + history
-	_ok(PaperEpisode.of("table", {}, {"seed": 2, "nights": long_ago, "chooses": true}).asked("plan").contains("OLD-CONTENTS"), "compact history also retains drawn contents")
+	_ok(PaperEpisode.of("table", {}, {"seed": 2, "nights": long_ago, "chooses": true}).asked("plan").contains("OLD-CONTENTS"),
+		"compact history also retains drawn contents")
 	_ok((Episode.open("history", 1).fact("nights") as Array).is_empty(), "control: the episode never sees itself as history")
 	var intro := String(PaperEpisode.passage("Show", "A brief", _plan(1), "intro", [], [], 1, false, history).prompt_of())
 	_ok(not intro.contains("OLD-CONTENTS") and not intro.contains("OLD-WRITING"),

@@ -1,14 +1,16 @@
 extends StoodAside
 class_name TriedAside
 
-## TriedAside - files tried before they are kept: written in a folder of their own, beside copies of what they are read with, a format stood
-## over that folder to one side ([StoodAside]) and looked at ([method seen]). What a file comes to is the format's own answer, as it will
-## play. The format is a key or a definition; what its document says is worked out of the folder by whoever opens this (`says`).
+## TriedAside - files tried before they are kept: written in a folder of their own, beside copies of what they are read with, a
+## format stood over that folder to one side ([StoodAside]) and looked at ([method seen]). What a file comes to is the format's
+## own answer, as it will play. The format is a key or a definition; what its document says is worked out of the folder by whoever
+## opens this (`says`).
 ##
-## Files that only change what a part can take up as it stands are not stood again: the part says how (`rework_aside(changed, was, now)`: the
-## names that differ, what the files were and are; a callable for a worker, an invalid one where it must be stood).
+## Files that only change what a part can take up as it stands are not stood again: the part says how (`rework_aside(changed, was,
+## now)`: the names that differ, what the files were and are; a callable for a worker, an invalid one where it must be stood).
 ##
-## Test: tests/world/tried_aside_unit.gd (its files), tests/world/table_thread_check.gd (an episode's set, and a shelf that is no episode).
+## Test: tests/world/tried_aside_unit.gd (its files), tests/world/table_thread_check.gd (an episode's set, and a shelf that is no
+## episode).
 
 var folder := ""
 var _of: Variant
@@ -18,8 +20,8 @@ var _was := {}                   # what stands was stood from: a file's name -> 
 var _told := Told.new()
 
 
-## [param of] the format, [param says] `(folder: String) -> Dictionary` its document, [param dir] the folder, and [param shared] what is read
-## beside what is tried: `{from: a folder, files: [names]}`.
+## [param of] the format, [param says] `(folder: String) -> Dictionary` its document, [param dir] the folder, and [param shared]
+## what is read beside what is tried: `{from: a folder, files: [names]}`.
 func _init(of: Variant, says: Callable, dir: String, shared := {}) -> void:
 	_of = of
 	_says = says
@@ -27,7 +29,8 @@ func _init(of: Variant, says: Callable, dir: String, shared := {}) -> void:
 	_shared = shared
 
 
-## Look [param name] ([method StoodAside.look]) with [param args] at the format stood over [param files]: `{image, ...}` or `{error}`.
+## Look [param name] ([method StoodAside.look]) with [param args] at the format stood over [param files]: `{image, ...}` or
+## `{error}`.
 func seen(name: String, files: Dictionary, args := {}) -> Dictionary:
 	var err := await try(files)
 	return await look(name, args) if err.is_empty() else {"error": err}

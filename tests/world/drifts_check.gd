@@ -433,8 +433,8 @@ func _laid() -> bool:
 
 
 ## Rows of cards sliding across the whole cloth from [param w0] for eight seconds, as the table's wash [method
-## GroupLaws.Chain.laid_out] hands them: seven rows, from off the cloth on one side to off it on the other, each card five floats a
-## frame - its middle, its turn, how spread out it is (gone off the cloth for the last half second) and its place in the order.
+## GroupLaws.Chain.laid_out] hands them: seven rows, from off the cloth on one side to off it on the other, each card five floats
+## a frame - its middle, its turn, how spread out it is (gone off the cloth for the last half second) and its place in the order.
 func _rows(w0: float) -> Dictionary:
 	var frames := 161
 	var n := 7

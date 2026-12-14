@@ -1248,9 +1248,9 @@ static func uploads_in(path: String) -> Array:
 	return d["uploads"] if d.get("uploads") is Array else []
 
 
-## What an upload of episode [param ep] says: the title, the description and the tags its pipeline's `upload` gives - and, given the take at [param
-## take], its chapters timed from its sidecar's words, as YouTube takes them ([method fit_chapters]), each a line. `{title, description, chapters,
-## tags}`; no chapters without a readable take.
+## What an upload of episode [param ep] says: the title, the description and the tags its pipeline's `upload` gives - and, given
+## the take at [param take], its chapters timed from its sidecar's words, as YouTube takes them ([method fit_chapters]), each a
+## line. `{title, description, chapters, tags}`; no chapters without a readable take.
 static func notes_of(ep: Episode, take := "") -> Dictionary:
 	var side: Dictionary = DataPath.record(Episode.json_at(take.get_basename() + ".json")) if not take.is_empty() else {}
 	var words: Array = side["words"] if side.get("words") is Array else []
@@ -1261,12 +1261,13 @@ static func notes_of(ep: Episode, take := "") -> Dictionary:
 		end = float((words.back() as Dictionary).get("t1", -1.0)) + float(DataPath.record(side.get("bookend")).get("out", 0.0))
 	for c: Dictionary in fit_chapters(up["chapters"], end):
 		chapters.append("%s %s" % [Clock.text(float(int(c["t"]))), String(c["label"])])
-	return {"title": up["title"], "description": up["description"], "chapters": chapters, "tags": PackedStringArray(up["tags"] if up["tags"] is Array else [])}
+	return {"title": up["title"], "description": up["description"], "chapters": chapters,
+		"tags": PackedStringArray(up["tags"] if up["tags"] is Array else [])}
 
 
-## `upload.md` of episode [param ep] - what an upload of it says ([method notes_of]), its chapters timed from the take at [param take], the [param title]
-## and the show's [param description] it goes up with in place of the episode's when given, and the show's [param tags], fitted to the limit. "" on
-## success, else why not.
+## `upload.md` of episode [param ep] - what an upload of it says ([method notes_of]), its chapters timed from the take at [param
+## take], the [param title] and the show's [param description] it goes up with in place of the episode's when given, and the
+## show's [param tags], fitted to the limit. "" on success, else why not.
 static func write_notes(ep: Episode, take: String, tags := PackedStringArray(), description := "", title := "") -> String:
 	if not (Episode.json_at(take.get_basename() + ".json") is Dictionary):
 		return "the take's sidecar is unreadable"

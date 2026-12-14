@@ -296,8 +296,8 @@ static func said_of(read: Variant) -> String:
 	return told(sanitized((read as Dictionary).get("carries", []))) if read is Dictionary else ""
 
 
-## What was [param read] of a character by its [param looks], kept by those words so the same are never read again ([method keep]); "" kept, or nothing is
-## kept here.
+## What was [param read] of a character by its [param looks], kept by those words so the same are never read again ([method
+## keep]); "" kept, or nothing is kept here.
 static func keep_read(looks: String, read: Variant) -> String:
 	if not Files.authors_writable() or looks.strip_edges().is_empty() or not (read is Dictionary):
 		return ""

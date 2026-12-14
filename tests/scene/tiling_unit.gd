@@ -7,7 +7,8 @@ extends "res://tests/unit_ok_case.gd"
 ## - A chord re-inks the shapes, each by its own note's rank. Control: nothing heard, each rests in its own ink.
 ## - A beat slides it one whole cell and it lands where it was, every so many beats. Control: told no ways it never moves.
 ## - Bent, a shape keeps its corners' ways from its middle, and a band its two sides together. Control: told no bend, none moves.
-## - What is told in turn is drawn as it is when told at once; what is never told, from its own stream: the scene's dice do not move.
+## - What is told in turn is drawn as it is when told at once; what is never told, from its own stream: the scene's dice do not
+##   move.
 ## - A SECOND THING AS DATA: a net of hoops before the stars, outlines alone, is a declaration alone.
 
 const DT := 1.0 / 30.0
@@ -17,8 +18,10 @@ const NET := {"label": "Net", "blurb": "A unit's scene.", "framing": "field",
 	"steps": [
 		{"layer": "bed", "set": {"hue": 0.6, "val": 0.1, "pools": 1}},
 		{"layer": "stars", "set": {"count": 60}},
-		{"layer": "tiling", "set": {"group": "p6m", "shapes": [2, 2], "inks": 1, "at": [0.2, 0.2], "cluster": 0.02, "kinds": ["arc"],
-			"corners": [12, 12], "size": [0.3, 0.45], "bend": 0.0, "ink_alpha": 0.0, "outline": [0.5, 0.3, 1.0], "outline_width": 2.0,
+		{"layer": "tiling",
+			"set": {"group": "p6m", "shapes": [2, 2], "inks": 1, "at": [0.2, 0.2], "cluster": 0.02, "kinds": ["arc"],
+			"corners": [12, 12], "size": [0.3, 0.45], "bend": 0.0, "ink_alpha": 0.0, "outline": [0.5, 0.3, 1.0],
+				"outline_width": 2.0,
 			"ways": [0, 0], "copies": 400}}]}
 
 
@@ -138,7 +141,8 @@ func _bends() -> void:
 			straight = straight and absf(a.cross(b)) < 0.0001 and a.dot(b) > 0.0
 			moved = maxf(moved, a.distance_to(b))
 			var c := n - 1 - k
-			together = together and absf(b.length() / a.length() - (s.bent[c] - s.middle).length() / (s.corners[c] - s.middle).length()) < 0.001
+			together = together \
+				and absf(b.length() / a.length() - (s.bent[c] - s.middle).length() / (s.corners[c] - s.middle).length()) < 0.001
 	_ok(straight and together and moved > 0.01, "bent, a band's corners move out or in, its two sides together")
 	_ok(_layer({"bend": 0.0, "at": [0.5, 0.5]})._shapes.all(func(s: Variant) -> bool: return s.corners == s.bent), "control: told no bend, none moves")
 	_play(l, 8.0, 0.8)
@@ -181,6 +185,8 @@ func _second() -> void:
 	for i in 30:
 		scene.update(AudioFeatures.new(), DT)
 	var l: Tiling = scene.layers[2]
-	_ok((scene._play as ScenePlay).error.is_empty(), "a net of hoops is a declaration alone (%s)" % (scene._play as ScenePlay).error)
+	_ok((scene._play as ScenePlay).error.is_empty(), "a net of hoops is a declaration alone (%s)"
+		% (scene._play as ScenePlay).error)
 	l._build_cell()
-	_ok(l._cells.size() > 20 and l._tb.pts.size() > 200 and l._tb.cols.count(Color(l._outline, 0.5)) > 0, "...of outlines and no fill")
+	_ok(l._cells.size() > 20 and l._tb.pts.size() > 200 and l._tb.cols.count(Color(l._outline, 0.5)) > 0,
+		"...of outlines and no fill")

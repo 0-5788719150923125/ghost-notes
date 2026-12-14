@@ -45,7 +45,8 @@ func _init(by: Moves) -> void:
 	moves = by
 	var verbs := "|".join(PackedStringArray(moves.written()))
 	# (group 1 the verb, 2 the number it names, counted from 1, 3 the last of a run)
-	_line = RegEx.create_from_string("^\\s*<!--\\s*%s\\s*:\\s*(%s)\\s*(\\d+)?(?:\\s*-\\s*(\\d+))?\\s*-->\\s*$" % [moves.mark, verbs])
+	_line = RegEx.create_from_string("^\\s*<!--\\s*%s\\s*:\\s*(%s)\\s*(\\d+)?(?:\\s*-\\s*(\\d+))?\\s*-->\\s*$"
+		% [moves.mark, verbs])
 	_any = RegEx.create_from_string("<!--\\s*%s\\s*:\\s*(?:%s)" % [moves.mark, verbs])
 	_g = ScriptGrammar.grammar("", MarkedScript).merged({"reads": _move_on})
 
@@ -319,11 +320,12 @@ static func _words_before(text: String, at: int) -> int:
 	return WordMatch.words(text.substr(0, at)).size()
 
 
-## The video's chapters, from a rendered take: when the intro, each chapter's move and each chapter named in the words begin, found
-## by following the take's own word timings ([param words], a sidecar's) through the script exactly as the moves do. `[{t, kind,
-## THING, name}]` in time order, the first the intro at 0; `name` is the script's own (a passage's opening mark names its own
-## move's chapter, the opening move's the intro's, and makes a chapter of a move that is none of itself), "" where it named none.
-## Where nothing is taken ([member Moves.Source.beats]) each beat's move begins one. A mark inside a passage is `kind` "named".
+## The video's chapters, from a rendered take: when the intro, each chapter's move and each chapter named in the words begin,
+## found by following the take's own word timings ([param words], a sidecar's) through the script exactly as the moves do. `[{t,
+## kind, THING, name}]` in time order, the first the intro at 0; `name` is the script's own (a passage's opening mark names its
+## own move's chapter, the opening move's the intro's, and makes a chapter of a move that is none of itself), "" where it named
+## none. Where nothing is taken ([member Moves.Source.beats]) each beat's move begins one. A mark inside a passage is `kind`
+## "named".
 func chapters(body: String, words: Array) -> Array:
 	var p := parse(body)
 	var f := ReadingFollower.new()
@@ -404,8 +406,8 @@ func compose(passages: Array) -> String:
 
 # --- a script joined from its passages, and taken back to them ------------------------------------
 
-## The script of [param ep], by the moves of [param key]: each of [param moves] (`{kind, THING, last, say}`, `say` the step whose words are said
-## after it) marked, and its words. One [param played] leaves out a stretch that was never played.
+## The script of [param ep], by the moves of [param key]: each of [param moves] (`{kind, THING, last, say}`, `say` the step whose
+## words are said after it) marked, and its words. One [param played] leaves out a stretch that was never played.
 static func joined(key: String, moves: Array, ep: Episode, played: bool) -> String:
 	var by := MarkedScript.of(key)
 	var thing := by.moves.thing
@@ -418,10 +420,11 @@ static func joined(key: String, moves: Array, ep: Episode, played: bool) -> Stri
 	return by.compose(passages)
 
 
-## What a hand's edit [param text] of that script comes to: `{"writes": {a step: its words}}`, the passages changed here alone - one the same as in [param
-## base], the text as it was read, is left as [param ep] has it, so a passage made again meanwhile is never written back as it was. Its marks are
-## the show's moves, the same in the same order: the words between them, and every mark among the words, are the hand's. `{"error": why}` where a
-## mark of the show's was changed, or words hold one that nothing plays ([param marks], the pattern of those a passage may carry).
+## What a hand's edit [param text] of that script comes to: `{"writes": {a step: its words}}`, the passages changed here alone -
+## one the same as in [param base], the text as it was read, is left as [param ep] has it, so a passage made again meanwhile is
+## never written back as it was. Its marks are the show's moves, the same in the same order: the words between them, and every
+## mark among the words, are the hand's. `{"error": why}` where a mark of the show's was changed, or words hold one that nothing
+## plays ([param marks], the pattern of those a passage may carry).
 static func taken_back(key: String, text: String, base: String, moves: Array, ep: Episode, marks: Variant) -> Dictionary:
 	var by := MarkedScript.of(key)
 	var thing := by.moves.thing
@@ -442,7 +445,8 @@ static func taken_back(key: String, text: String, base: String, moves: Array, ep
 		var say := String(mv.get("say", ""))
 		if say.is_empty():
 			if not String(p["text"]).is_empty():
-				return {"error": "the words after mark %d (%s) have no passage to go in: that move has none" % [i + 1, String(mv["kind"])]}
+				return {"error": "the words after mark %d (%s) have no passage to go in: that move has none"
+					% [i + 1, String(mv["kind"])]}
 			continue
 		if before.size() == marked.size() and String((before[i] as Dictionary)["text"]) == String(p["text"]):
 			continue
@@ -455,8 +459,8 @@ static func taken_back(key: String, text: String, base: String, moves: Array, ep
 	return {"writes": writes}
 
 
-## What is wrong with the marks of script [param text], a line a passage as its writer is told it, "" for nothing: one that nothing plays ([param marks]),
-## and what format [param format] finds (its `reader_check`, told [param about]).
+## What is wrong with the marks of script [param text], a line a passage as its writer is told it, "" for nothing: one that
+## nothing plays ([param marks]), and what format [param format] finds (its `reader_check`, told [param about]).
 static func faults_in(key: String, text: String, format: String, marks: Variant, about: Dictionary) -> String:
 	var by := MarkedScript.of(key)
 	var out := PackedStringArray()

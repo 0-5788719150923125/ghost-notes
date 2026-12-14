@@ -6,11 +6,12 @@ class_name CarriedProps
 ## its × (`off`); and each prop a hand put on (`added`), placed by whoever sets the table. A Props section lists them ([method
 ## rows]); the table Generate sets is given them ([method onto]).
 ##
-## A SHOW'S OWN FIXED THINGS ARE GIVEN THE SAME WAY: what a brief says stands in every episode exactly as written (a mask on its stand,
-## an artist's station), a fenced JSON block under a heading of its own ([constant HEADING]), `{things, materials, light, sound}` as a set
-## dresser writes a table's ([method fixed_of]). Whoever sets the table starts with them standing, builds round them and can neither move
-## nor take them away; what they hand in is given them whatever they wrote ([method given]). One written with no `at` they place
-## ([method unplaced]). No agent reads the JSON: the brief it is told says in a line what stands there ([method said]).
+## A SHOW'S OWN FIXED THINGS ARE GIVEN THE SAME WAY: what a brief says stands in every episode exactly as written (a mask on its
+## stand, an artist's station), a fenced JSON block under a heading of its own ([constant HEADING]), `{things, materials, light,
+## sound}` as a set dresser writes a table's ([method fixed_of]). Whoever sets the table starts with them standing, builds round
+## them and can neither move nor take them away; what they hand in is given them whatever they wrote ([method given]). One written
+## with no `at` they place ([method unplaced]). No agent reads the JSON: the brief it is told says in a line what stands there
+## ([method said]).
 ##
 ## Test: tests/app/episode_props_check.gd; what stands, tests/world/fixed_carry_unit.gd.
 
@@ -249,14 +250,15 @@ static func carried_in(body: String, dir: String) -> Dictionary:
 	return carried(fixed_of(body), dir)
 
 
-## [param fixed] (a brief's, [method fixed_of]) with what the episode in folder [param dir] carries ([method onto]), from the table of the
-## one beside it that it was begun from. [param fixed] as it is where it carries nothing.
+## [param fixed] (a brief's, [method fixed_of]) with what the episode in folder [param dir] carries ([method onto]), from the
+## table of the one beside it that it was begun from. [param fixed] as it is where it carries nothing.
 static func carried(fixed: Dictionary, dir: String) -> Dictionary:
 	if dir.is_empty():
 		return fixed
 	var own := EpisodeOwn.read(dir)
 	var from := String(own.get("from", ""))
-	var before: Variant = Files.held(dir.get_base_dir().path_join(from).path_join("table.json"), Episode.json_at) if not from.is_empty() else null
+	var before: Variant = Files.held(dir.get_base_dir().path_join(from).path_join("table.json"), Episode.json_at) \
+		if not from.is_empty() else null
 	return onto(fixed, own, before if before is Dictionary else {}, names(fixed))
 
 

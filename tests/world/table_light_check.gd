@@ -1,7 +1,7 @@
 extends "res://tests/probe_case.gd"
 
-## The card table's own light ([Lights], `light` in a set dresser's `table.json`), in the format that draws it ([EpisodeSetPart]). On
-## a fixture of its own:
+## The card table's own light ([Lights], `light` in a set dresser's `table.json`), in the format that draws it ([EpisodeSetPart]).
+## On a fixture of its own:
 ##
 ##   - A table with no light is lit as every table was: the lamp, the fill, the room's out-of-shot candles, the room's picture as
 ##     painted - and a table rebuilt without its light goes back to that.

@@ -1,23 +1,23 @@
 extends SceneTree
 class_name ThrownBake
 
-## ThrownBake - solids thrown, as real bodies: a second Godot, no window, stepping Jolt as fast as the machine goes, as [AssemblyBake]
-## does. Handed every throw and what stands in its way ([constant REQUEST]), it throws, watches each thing come to rest, and writes
-## down what each did and every time it hit something, to be played back by lookup.
+## ThrownBake - solids thrown, as real bodies: a second Godot, no window, stepping Jolt as fast as the machine goes, as
+## [AssemblyBake] does. Handed every throw and what stands in its way ([constant REQUEST]), it throws, watches each thing come to
+## rest, and writes down what each did and every time it hit something, to be played back by lookup.
 ##
 ##     godot --headless --fixed-fps 240 --script res://src/world/thrown_bake.gd -- <request file>
 ##
 ## A throw never depends on the last: each stands alone, in a world holding only what stands there for it.
 ##
-## What does not count is thrown again, at the next place the request aims: a thing that leans on something where it should lie flat on
-## a face, lands outside where it may, or takes too long to stop. Which face is up is nobody's here: it comes to rest on one, and its
-## printing is turned onto that ([method CutSolid.turn_for]).
+## What does not count is thrown again, at the next place the request aims: a thing that leans on something where it should lie
+## flat on a face, lands outside where it may, or takes too long to stop. Which face is up is nobody's here: it comes to rest on
+## one, and its printing is turned onto that ([method CutSolid.turn_for]).
 ##
 ## At ten times its size, as [AssemblyWorld] and for its reason: Jolt's margins are made for things a meter across, so everything
 ## is scaled going in and coming out, gravity with it.
 ##
-## Written: `{throws: {id: {dur, hand, things: [{keys, face}], hits, against}}}` - keys eight numbers each (time, place, turn), hits six
-## (time, place, how hard, the thing's reach), `against` beside them: `thing` another thrown, `rest` what stands there.
+## Written: `{throws: {id: {dur, hand, things: [{keys, face}], hits, against}}}` - keys eight numbers each (time, place, turn),
+## hits six (time, place, how hard, the thing's reach), `against` beside them: `thing` another thrown, `rest` what stands there.
 ##
 ## Test: tests/world/thrown_bake_check.gd.
 
@@ -36,7 +36,8 @@ const REQUEST := {"type": "record", "fields": {
 	"throws": {"type": "list", "default": [], "blurb": "Every throw.", "of": {"type": "record", "fields": {
 		"id": {"type": "number", "required": true, "blurb": "What it is written under."},
 		"hand": {"type": "data", "required": true, "blurb": "Where it leaves the hand (Vector3)."},
-		"aims": {"type": "data", "required": true, "blurb": "Where each try is aimed (PackedVector3Array): as many tries as aims."},
+		"aims": {"type": "data", "required": true,
+			"blurb": "Where each try is aimed (PackedVector3Array): as many tries as aims."},
 		"boxes": {"type": "list", "of": BOX, "default": [], "blurb": "What stands in its way."},
 		"things": {"type": "list", "default": [], "blurb": "What is thrown.", "of": {"type": "record", "fields": {
 			"solid": {"type": "text", "required": true, "blurb": "The prop's file, a solid with flat faces ([CutSolid])."},
@@ -245,7 +246,8 @@ func _try(r: Dictionary, aim: Vector3, salt: int) -> Dictionary:
 		var xf := bd.at()
 		var p := xf.origin / SIM
 		var read := CutSolid.lies(bd.solid, xf.basis.orthonormalized())
-		good = good and (not bd.flat or read.y >= flat_enough(bd.solid)) and (_req["within"] as Rect2).has_point(Vector2(p.x, p.z)) \
+		good = good and (not bd.flat or read.y >= flat_enough(bd.solid)) \
+			and (_req["within"] as Rect2).has_point(Vector2(p.x, p.z)) \
 			and p.y > 0.0
 		dur = maxf(dur, bd.rest if bd.rest >= 0.0 else WATCH_MOST)
 		things.append({"keys": bd.keys, "face": int(read.x)})
@@ -253,7 +255,8 @@ func _try(r: Dictionary, aim: Vector3, salt: int) -> Dictionary:
 	return {"good": good, "dur": dur, "things": things, "hits": hits, "against": against, "hand": hand}
 
 
-## Everything in the hand let go at once: in rows across its way, a little apart, each aimed at the same place and spinning its own way.
+## Everything in the hand let go at once: in rows across its way, a little apart, each aimed at the same place and spinning its
+## own way.
 func _let_go(things: Array, hand: Vector3, aim: Vector3, rng: RandomNumberGenerator) -> Array[Body]:
 	var out: Array[Body] = []
 	var flight := rng.randf_range(FLIGHT.x, FLIGHT.y)
@@ -296,8 +299,8 @@ func _let_go(things: Array, hand: Vector3, aim: Vector3, rng: RandomNumberGenera
 	return out
 
 
-## How squarely [param solid] lies when it is truly flat, a face down (1 quite): a cocked one fails this and is thrown again. One of
-## many faces has its next only a few degrees off, and lies flat or not at all.
+## How squarely [param solid] lies when it is truly flat, a face down (1 quite): a cocked one fails this and is thrown again. One
+## of many faces has its next only a few degrees off, and lies flat or not at all.
 static func flat_enough(solid: PropPart) -> float:
 	return 0.997 if CutSolid.convex(solid).faces.size() >= 12 else 0.995
 

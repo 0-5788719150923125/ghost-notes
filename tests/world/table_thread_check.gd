@@ -248,14 +248,16 @@ func _run() -> void:
 	_done()
 
 
-## A format with no episode, stood from its file and looked at by rows alone ([TriedAside], tests/fixtures/formats/shelf_tried.json).
+## A format with no episode, stood from its file and looked at by rows alone ([TriedAside],
+## tests/fixtures/formats/shelf_tried.json).
 func _shelf() -> void:
 	var of: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/formats/shelf_tried.json"))
 	var tried := TriedAside.new(of["format"], func(_dir: String) -> Dictionary: return {}, ProjectSettings.globalize_path(ROOT.path_join("shelf")))
 	var pictures: Array = []
 	for row: Dictionary in of["looks"]:
 		var got: Dictionary = await tried.seen(String(row["look"]), of["files"], row.get("args", {}))
-		_ok(got.get("image") is Image and not (got["image"] as Image).is_empty(), "a shelf looked at: %s %s" % [row, got.get("error", "")])
+		_ok(got.get("image") is Image and not (got["image"] as Image).is_empty(), "a shelf looked at: %s %s"
+			% [row, got.get("error", "")])
 		pictures.append(got.get("image"))
 	_ok(_differ(pictures[0], pictures[1]) > 100, "its two looks are one picture")
 	var none: Dictionary = await tried.seen("opening", of["files"])
@@ -303,7 +305,9 @@ func _fixture() -> Episode:
 	ep.write_json("plan", {"episode_title": "A Table Built Aside", "spread": {"name": "Three", "positions": [{"name": "One"},
 		{"name": "Two"}, {"name": "Three"}]}, "look": PrintedCard.look_safe({"deck_name": "The Test Deck", "candles": 1})})
 	ep.write_json("draw",
-		{"seed": ep.seed, "cards": Dealt.listed(EpisodePlan.DEALT).shuffled(preload("res://tests/fixture_deck.gd").cards(), ep.seed, true).slice(0, 3)})
+		{"seed": ep.seed,
+			"cards": Dealt.listed(EpisodePlan.DEALT).shuffled(preload("res://tests/fixture_deck.gd").cards(), ep.seed,
+			true).slice(0, 3)})
 	var surf := Image.create(192, 128, false, Image.FORMAT_RGB8)
 	surf.fill(Color(0.2, 0.12, 0.1))
 	surf.save_png(ep.file_of("image:surface"))

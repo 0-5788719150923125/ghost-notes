@@ -60,7 +60,8 @@ func _initialize() -> void:
 	_ok(prod.take_back("script", again).is_empty() and ep.read_text("say:close") == "Goodbye.",
 		"CONTROL: with nothing read to tell it apart, the window's words go back over it")
 	# ...a mark nothing plays
-	var odd := prod.take_back("script", edited.replace("The first beat, said again by hand.", "<!-- click: blocks --> The first beat."))
+	var odd := prod.take_back("script",
+		edited.replace("The first beat, said again by hand.", "<!-- click: blocks --> The first beat."))
 	_ok(not odd.is_empty() and ep.read_text("say:1") == "The first beat, said a third time.",
 		"a mark nothing plays is refused, and nothing is written: %s" % odd)
 	_ok(prod.take_back("script", edited.replace("The first beat, said again by hand.", "<!-- delivery: soft --> The first beat."))
@@ -75,7 +76,8 @@ func _initialize() -> void:
 	var cut := marks.sub(edited, "")
 	_ok(cut != edited and not prod.take_back("script", cut).is_empty() and ep.read_text("say:2") == "The second beat's words.",
 		"the control: a script with a mark taken out is refused, and nothing is written")
-	_ok(not prod.take_back("script", "Words first.\n\n" + edited).is_empty(), "the control: words before the first mark are refused")
+	_ok(not prod.take_back("script", "Words first.\n\n" + edited).is_empty(),
+		"the control: words before the first mark are refused")
 	# Asked again with a note: the author's note goes on that step's prompt alone
 	prod.asked = {"say:1": "Say it in half the words."}
 	var p1 := prod._with_asked("say:1", "THE PROMPT")

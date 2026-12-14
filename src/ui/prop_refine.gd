@@ -8,10 +8,10 @@ class_name PropRefine
 ## kept, for the next change. Who changes it is the note's role for the kind of thing ([constant ROLES], [NoteAgents]), chosen on
 ## its Agents card and said on hover. A prop is refined in a conversation with its designer instead ([PropVersions]).
 ##
-## It refines a picture ([IllustrationPanel]'s Refine…), built with `PropRefine.new("picture")`: its agent the Painter, its
-## words a picture's ([constant WORDS]), and what is made a new version of the picture; a table show's table
-## (`PropRefine.new("table")`, [method ShowProducer.reworked]), whose Designer rewrites its top and cloths; and the Dex's "New prop…" asks for a
-## prop that is not yet (`PropRefine.new("new")`, [DexWindow]): what to make, for the Designer to design.
+## It refines a picture ([IllustrationPanel]'s Refine…), built with `PropRefine.new("picture")`: its agent the Painter, its words
+## a picture's ([constant WORDS]), and what is made a new version of the picture; a table show's table (`PropRefine.new("table")`,
+## [method ShowProducer.reworked]), whose Designer rewrites its top and cloths; and the Dex's "New prop…" asks for a prop that is
+## not yet (`PropRefine.new("new")`, [DexWindow]): what to make, for the Designer to design.
 
 ## What to change, and who changes it (`{agent, model, effort}`).
 signal asked(direction: String, pick: Dictionary)

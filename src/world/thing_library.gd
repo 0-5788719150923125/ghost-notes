@@ -532,8 +532,8 @@ static func put_on(table: Dictionary, entry: Dictionary, at: Variant = Vector2.Z
 	return out
 
 
-## The props kept as [param names] as a table's fixed things are written ([CarriedProps]): `{things, materials}`, each named its own
-## and placed by whoever sets the table (no `at`). A name not kept is left out.
+## The props kept as [param names] as a table's fixed things are written ([CarriedProps]): `{things, materials}`, each named its
+## own and placed by whoever sets the table (no `at`). A name not kept is left out.
 static func given(names: Array) -> Dictionary:
 	var out := {"things": [], "materials": {}}
 	for n: Variant in names:
@@ -768,9 +768,10 @@ static func import_from(path: String, why: Array = []) -> String:
 	return String(e["name"])
 
 
-## Draft [param draft] with each of [param put] (rows of its list [param list], just put there by name) a thing of its own: one that names a
-## thing kept here (`library`) has it copied in whole, its materials beside the draft's; one whose thing has no name is called what it is (its
-## `line`, else its own name). A row with no name is dropped. `{"refused": a reply, "name"}` where one has no thing, or none that can be built.
+## Draft [param draft] with each of [param put] (rows of its list [param list], just put there by name) a thing of its own: one
+## that names a thing kept here (`library`) has it copied in whole, its materials beside the draft's; one whose thing has no name
+## is called what it is (its `line`, else its own name). A row with no name is dropped. `{"refused": a reply, "name"}` where one
+## has no thing, or none that can be built.
 static func settled(draft: Dictionary, list: String, put: Variant) -> Dictionary:
 	var out := draft.duplicate(true)
 	var fresh := {}
@@ -818,10 +819,10 @@ static func parts_in(thing: Dictionary) -> int:
 const WRITTEN := "table/as_written."
 
 
-## Set [param draft] with each prop of [param asked] put on it as it was kept ([method put_on]): `{kept, name, at, turn, on, colors}`, `name` what it is
-## called there (the kept name when left out), `colors` a color for any of its materials by the name it was kept with. One already of that name
-## is made again, keeping its place unless one is given. `{draft, lent: the names they stand as, said}`, `said` why one was not put: none is
-## kept so, or its name is one of [param held].
+## Set [param draft] with each prop of [param asked] put on it as it was kept ([method put_on]): `{kept, name, at, turn, on,
+## colors}`, `name` what it is called there (the kept name when left out), `colors` a color for any of its materials by the name
+## it was kept with. One already of that name is made again, keeping its place unless one is given. `{draft, lent: the names they
+## stand as, said}`, `said` why one was not put: none is kept so, or its name is one of [param held].
 static func lent(draft: Dictionary, asked: Variant, held: Array) -> Dictionary:
 	var out := draft
 	var names: Array = []
@@ -833,7 +834,8 @@ static func lent(draft: Dictionary, asked: Variant, held: Array) -> Dictionary:
 		var e := read(want)
 		var nm := String((t as Dictionary).get("name", e.get("name", ""))).strip_edges()
 		if e.is_empty() or held.has(nm.to_lower()):
-			said.append(Rules.say(WRITTEN + ("kept_none" if e.is_empty() else "kept_fixed"), {"name": want if e.is_empty() else nm}))
+			said.append(Rules.say(WRITTEN + ("kept_none" if e.is_empty() else "kept_fixed"),
+				{"name": want if e.is_empty() else nm}))
 			continue
 		if not nm.is_empty():
 			e["name"] = nm

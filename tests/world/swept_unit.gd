@@ -125,7 +125,8 @@ func _played(s: Swept) -> void:
 	_ok(is_equal_approx(float(held["hold"]), 23.0) and is_equal_approx(float(watched["t1"]), 36.0) and none.is_empty(),
 		"found, it holds the eye to a sentence's end; setting off, until it arrives (control: an act that is none of its own, nothing)")
 	var told := s.shown(45.0)
-	_ok(told.hides.size() == 2 and told.hides[0]["key"] != told.hides[1]["key"] and s.shown(5.0).hides.is_empty() and told.feeds["gain"] == 1.0
+	_ok(told.hides.size() == 2 and told.hides[0]["key"] != told.hides[1]["key"] and s.shown(5.0).hides.is_empty()
+		and told.feeds["gain"] == 1.0
 		and s.shown(52.0).feeds["gain"] == 3.0,
 		"its coordinates are told to be hidden, each line by its own number (control: before it is found, none), its knob fed its gain")
 	_ok(s.heard(INF).size() == 2, "heard found twice, and silent in what its row does not name (%d)" % s.heard(INF).size())

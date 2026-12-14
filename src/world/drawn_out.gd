@@ -5,7 +5,7 @@ class_name DrawnOut
 ## row's `handled` says, and how one is carried past it: nothing goes through a wall, or through another kept there.
 ##
 ##   out, back  by way of a place over its own, clear of the rim and all that is kept ([method over]; data/ways/pulled, let_in)
-##   a look     one on edge is drawn part of the way up and leaned to the eye; one lying is lifted clear, turned over to it and laid
+##   a look one on edge is drawn part of the way up and leaned to the eye; one lying is lifted clear, turned over to it and laid
 ##              down again ([method looked_at])
 ##   past       a way that crosses the rim is lifted over it, and eased down after ([method lift], [method arc])
 ##
@@ -14,17 +14,22 @@ class_name DrawnOut
 ## No state but what it was made round: a pose is the same whenever it is asked. Test: tests/world/drawn_out_unit.gd.
 
 const FIELDS := {
-	"clear": {"type": "number", "min": 0.0, "max": 1.0, "default": 0.02, "blurb": "How far over the rim a thing is carried (meters)."},
-	"arc": {"type": "number", "min": 0.0, "max": 1.0, "default": 0.05, "blurb": "How high one laid down arcs on its way (meters)."},
+	"clear": {"type": "number", "min": 0.0, "max": 1.0, "default": 0.02,
+		"blurb": "How far over the rim a thing is carried (meters)."},
+	"arc": {"type": "number", "min": 0.0, "max": 1.0, "default": 0.05,
+		"blurb": "How high one laid down arcs on its way (meters)."},
 	"most": {"type": "number", "min": 0.0, "max": 2.0, "default": 0.3, "blurb": "The most it is lifted (meters)."},
 	"ease": {"type": "fraction", "default": 0.08, "blurb": "Past the rim, the lift eases away over this much of the way."},
 	"land": {"type": "fraction", "default": 0.04, "blurb": "...and is gone in the last of it."},
-	"graze": {"type": "number", "min": 0.0, "max": 0.1, "default": 0.008, "blurb": "An edge this far over the rim is not over it yet (meters)."},
+	"graze": {"type": "number", "min": 0.0, "max": 0.1, "default": 0.008,
+		"blurb": "An edge this far over the rim is not over it yet (meters)."},
 	"rise": {"type": "pair", "min": 0.0, "max": 1.0, "default": [0.4, 0.62],
 		"blurb": "One on edge looked at is drawn up the larger of these, of its height: less, down to the first, where the picture's top would cut it."},
 	"tip": {"type": "number", "min": 0.0, "max": 1.5, "default": 0.2, "blurb": "...its face leaned back to the eye (radians)."},
-	"turn": {"type": "number", "min": 0.0, "max": 1.5, "default": 0.75, "blurb": "One lying is held with its far edge this far up (radians)."},
-	"looks": {"type": "pair", "min": 1.0, "max": 64.0, "default": [3, 2], "blurb": "How many one search looks at: on edge, and lying."}}
+	"turn": {"type": "number", "min": 0.0, "max": 1.5, "default": 0.75,
+		"blurb": "One lying is held with its far edge this far up (radians)."},
+	"looks": {"type": "pair", "min": 1.0, "max": 64.0, "default": [3, 2],
+		"blurb": "How many one search looks at: on edge, and lying."}}
 
 ## How finely a way past the rim is walked.
 const STEPS := 32
@@ -93,14 +98,15 @@ func over(at: Transform3D) -> Transform3D:
 # --- past it
 
 
-## How high one laid down is lifted at [param f] of its way (0 to 1, eased) from [param from] to [param to]: an arc, or what carries it
-## over the rim; nothing as it lands.
+## How high one laid down is lifted at [param f] of its way (0 to 1, eased) from [param from] to [param to]: an arc, or what
+## carries it over the rim; nothing as it lands.
 func arc(from: Transform3D, to: Transform3D, f: float) -> float:
 	return minf(maxf(sin(PI * f) * _arc, lift(from, to, f)), _most) * smoothstep(1.0, 1.0 - _land, f)
 
 
-## How much higher than [param xf] one put down at [param to] is carried there, as a way's stretch asks ([method CarryWays.keyed]): its lower
-## edge keeps to the line it travels as it turns over, and it stays over the rim and whatever comes up behind it.
+## How much higher than [param xf] one put down at [param to] is carried there, as a way's stretch asks ([method
+## CarryWays.keyed]): its lower edge keeps to the line it travels as it turns over, and it stays over the rim and whatever comes
+## up behind it.
 func cleared(from: Transform3D, to: Transform3D, f: float, xf: Transform3D) -> float:
 	return maxf((_size.x * absf(xf.basis.x.y) + _size.y * absf(xf.basis.z.y)) * 0.5, lift(from, to, f))
 
@@ -110,8 +116,8 @@ func arced(from: Transform3D, to: Transform3D, f: float, _xf: Transform3D) -> fl
 	return arc(from, to, f)
 
 
-## How high one on its way from [param from] to [param to] is lifted at [param f] of it for its lowest edge to clear the rim and what
-## is kept, and one coming up behind it, wherever its way is over them.
+## How high one on its way from [param from] to [param to] is lifted at [param f] of it for its lowest edge to clear the rim and
+## what is kept, and one coming up behind it, wherever its way is over them.
 func lift(from: Transform3D, to: Transform3D, f: float) -> float:
 	var out := 0.0
 	if kept == null:
@@ -151,8 +157,8 @@ func looks() -> int:
 	return int(handled["looks"][0 if absf(seat(0).basis.y.normalized().y) < 0.7 else 1])
 
 
-## Which is looked at at [param t] and how far its look is through (0 to 1), of searches begun at [param starts] that last [param lasts]:
-## (-1, 0) in none.
+## Which is looked at at [param t] and how far its look is through (0 to 1), of searches begun at [param starts] that last [param
+## lasts]: (-1, 0) in none.
 func looking(t: float, starts: PackedFloat32Array, lasts: PackedFloat32Array) -> Vector2:
 	for n in starts.size():
 		if t >= starts[n] and t < starts[n] + lasts[n]:
@@ -162,8 +168,8 @@ func looking(t: float, starts: PackedFloat32Array, lasts: PackedFloat32Array) ->
 	return Vector2(-1.0, 0.0)
 
 
-## The [param which]-th looked at, [param beat] (0 to 1) of the way through its look, for a camera at [param eye] with the field of view
-## [param fov]: quick to come up and go back, still while it is seen.
+## The [param which]-th looked at, [param beat] (0 to 1) of the way through its look, for a camera at [param eye] with the field
+## of view [param fov]: quick to come up and go back, still while it is seen.
 func looked_at(which: int, beat: float, eye: Transform3D, fov: float) -> Transform3D:
 	var at := seat(which)
 	if absf(at.basis.y.normalized().y) < 0.7:
@@ -171,8 +177,8 @@ func looked_at(which: int, beat: float, eye: Transform3D, fov: float) -> Transfo
 	return _turned_over(at, beat, eye, fov)
 
 
-## On edge: up along its own plane, then leaned about the line where it leaves the others, its top away from an eye that looks down on
-## it, so the side it shows turns up to the eye.
+## On edge: up along its own plane, then leaned about the line where it leaves the others, its top away from an eye that looks
+## down on it, so the side it shows turns up to the eye.
 func _drawn_up(at: Transform3D, beat: float, eye: Transform3D, fov: float) -> Transform3D:
 	var rise := smoothstep(0.03, 0.22, beat) * (1.0 - smoothstep(0.78, 0.97, beat))
 	var lean := smoothstep(0.1, 0.25, beat) * (1.0 - smoothstep(0.75, 0.9, beat))
@@ -186,8 +192,8 @@ func _drawn_up(at: Transform3D, beat: float, eye: Transform3D, fov: float) -> Tr
 	return Transform3D(tip * at.basis, hinge + tip * (at.origin + up * v * rise_of(at, up, v, axis, eye, fov) * rise - hinge))
 
 
-## How far of its height [param v] one on edge at [param at] is drawn up: less where the picture's top edge would cut into it. [param up]
-## is the way it rises, [param axis] what it leans back about.
+## How far of its height [param v] one on edge at [param at] is drawn up: less where the picture's top edge would cut into it.
+## [param up] is the way it rises, [param axis] what it leans back about.
 func rise_of(at: Transform3D, up: Vector3, v: float, axis: Vector3, eye: Transform3D, fov: float) -> float:
 	var hinge := at.origin + up * v * 0.5
 	var tip := Basis(axis, float(handled["tip"]))
@@ -203,8 +209,8 @@ static func _in_picture(p: Vector3, eye: Transform3D, fov: float) -> bool:
 	return at != null and (at as Vector2).y > 0.0
 
 
-## Lying, face down: up off its pile first, flat; then turned over toward the eye, the right way round; the way back the same. High
-## enough to turn with its low edge over the rim, no higher than the picture, and never lower than clears what it turns over.
+## Lying, face down: up off its pile first, flat; then turned over toward the eye, the right way round; the way back the same.
+## High enough to turn with its low edge over the rim, no higher than the picture, and never lower than clears what it turns over.
 func _turned_over(at: Transform3D, beat: float, eye: Transform3D, fov: float) -> Transform3D:
 	var inner := stock.inner
 	var turn := float(handled["turn"])

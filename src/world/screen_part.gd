@@ -153,8 +153,8 @@ func _read_document() -> void:
 		_voice = Marshalls.base64_to_raw(mv) if not mv.is_empty() else PackedByteArray()
 
 
-## What the camera among format [param key]'s things sees through, its things stood as [param rigs]: `{xf, fov, aspect}`; {} where the
-## format names no such part or its camera is not among them.
+## What the camera among format [param key]'s things sees through, its things stood as [param rigs]: `{xf, fov, aspect}`; {} where
+## the format names no such part or its camera is not among them.
 static func sees(key: String, rigs: Dictionary) -> Dictionary:
 	var mine := Format.part_settings(key, "screen")
 	var rig: PropRig = rigs.get(String(mine.get("role", FIELDS["role"]["default"]))) if not mine.is_empty() else null
@@ -163,4 +163,5 @@ static func sees(key: String, rigs: Dictionary) -> Dictionary:
 		return {}
 	var out := rig.node.transform.basis.z.normalized()
 	return {"xf": Transform3D(Basis.looking_at(out, rig.node.transform.basis.y.normalized()),
-		rig.node.transform * (at as Vector3) + out * FlipScreen.AHEAD), "fov": FlipScreen.FOV, "aspect": float(FlipScreen.SIZE.x) / float(FlipScreen.SIZE.y)}
+		rig.node.transform * (at as Vector3) + out * FlipScreen.AHEAD), "fov": FlipScreen.FOV, "aspect": float(FlipScreen.SIZE.x)
+			/ float(FlipScreen.SIZE.y)}

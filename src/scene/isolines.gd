@@ -11,7 +11,7 @@ extends Layer.Base
 ##   `uplift`, `drift`   the field itself moving, unevenly everywhere: waves that raise it and waves that displace it
 ##   `places`   the window traveling to another place in a ring of them, when the music changes or it has stood long enough
 ##   `paper`    a ground of its own, and with a `margin` a frame on it: ticks along its edges, a scale bar, a clean border
-##   `sweep`    a line crossing the window and returning; `marks` planted at the summit nearest it on a beat, each with a leader to
+##   `sweep` a line crossing the window and returning; `marks` planted at the summit nearest it on a beat, each with a leader to
 ##              a label in an invented script (`signs`, [GlyphSet]), and cleared when the line comes round again
 ##
 ## A REDRAWING MUST NOT BE SEEN. The lines are built a few times a second off the app's thread ([FrameForge]), so: the window is
@@ -739,7 +739,8 @@ func _draw_sweep(frame: Vector2) -> void:
 	if x > -frame.x:
 		var none := Color(col.r, col.g, col.b, 0.0)
 		var wash := Color(col.r, col.g, col.b, 0.10)
-		_tb.quad_colored(PackedVector2Array([Vector2(from, -frame.y), Vector2(x, -frame.y), Vector2(x, frame.y), Vector2(from, frame.y)]),
+		_tb.quad_colored(PackedVector2Array([Vector2(from, -frame.y), Vector2(x, -frame.y), Vector2(x, frame.y),
+			Vector2(from, frame.y)]),
 			PackedColorArray([none, wash, wash, none]))
 	_tb.line(Vector2(x, -frame.y), Vector2(x, frame.y), Color(col.r, col.g, col.b, 0.55), maxf(1.0, _index_width * 0.7), true)
 
@@ -785,7 +786,8 @@ func _draw_mark(m: Mark, u: float, col: Color) -> void:
 	var r := _mark_size * u
 	Contour.cross(_tb, p, r, r * 0.42, col, maxf(1.0, _index_width * 0.7))
 	var out := 1.0 if p.x < 0.0 else -1.0
-	var end := Contour.leader(_tb, p + Vector2(out * r, m.side * r * 0.3), Vector2(out, m.side * 0.85), _leader * u, _shelf * u, col,
+	var end := Contour.leader(_tb, p + Vector2(out * r, m.side * r * 0.3), Vector2(out, m.side * 0.85), _leader * u, _shelf * u,
+		col,
 		maxf(0.8, _width))
 	if _script == null:
 		return
@@ -1014,9 +1016,11 @@ class Drawing:
 		if sunk:
 			Contour.fill_below(tb, h, nx, ny, sea, water_col, org, cell)
 		if hatch > 0.0 and band_hi > band_lo:
-			# Where the grid's corner is on the ground, in cells, which the ruling is laid out from: whole, for the window is snapped.
+			# Where the grid's corner is on the ground, in cells, which the ruling is laid out from: whole, for the window is
+			# snapped.
 			var land := off / (across / Vector2(float(nx - 1), float(ny - 1)))
-			Contour.hatch(tb, h, nx, ny, band_lo, band_hi, hatch_angle, maxf(1.0, hatch) / cell_px, HATCH_MARCH, hatch_col, hatch_width,
+			Contour.hatch(tb, h, nx, ny, band_lo, band_hi, hatch_angle, maxf(1.0, hatch) / cell_px, HATCH_MARCH, hatch_col,
+				hatch_width,
 				org, cell, land)
 		var found := Contour.new().extract(h, nx, ny, low, step, count)
 		for level in found:

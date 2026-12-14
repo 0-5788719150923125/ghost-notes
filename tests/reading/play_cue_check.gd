@@ -130,7 +130,8 @@ func _ready() -> void:
 	_ed._stream.play()
 	await _take_read()
 	_ok(_begun == 1 and not Spectrum.paused and not _ed._stream.cued,
-		"Play while a cue's take is read plays, and the cue begins nothing after it (begun %d, paused %s)" % [_begun, Spectrum.paused])
+		"Play while a cue's take is read plays, and the cue begins nothing after it (begun %d, paused %s)"
+			% [_begun, Spectrum.paused])
 	_ed._stream.stop()
 	_ended = 0
 

@@ -15,8 +15,8 @@ const UNDER := 0.01
 ## A 36 x 24 mm frame's half height: a lens is said in millimeters on one.
 const HALF_FRAME := 12.0
 
-## How far nearer than the middle of the picture work is done, and how clear of everything its spot is kept, each tried in turn until one
-## is found (m).
+## How far nearer than the middle of the picture work is done, and how clear of everything its spot is kept, each tried in turn
+## until one is found (m).
 const WORKED_NEARER := 0.06
 const CLEAR_BY: Array[float] = [0.1, 0.075, 0.05, 0.0]
 
@@ -115,8 +115,8 @@ static func down_picture(view: Dictionary, below: float) -> float:
 	return 0.5 + tan(deg_to_rad(below - float(view.get("tilt", 0.0)))) / (2.0 * tan(half))
 
 
-## Where on the top work is best seen by the camera [param cam], large and whole: the middle of its picture, [constant WORKED_NEARER]
-## toward whoever sits there (x by z).
+## Where on the top work is best seen by the camera [param cam], large and whole: the middle of its picture, [constant
+## WORKED_NEARER] toward whoever sits there (x by z).
 static func worked_at(cam: Transform3D) -> Vector2:
 	var fwd := -cam.basis.z
 	var aim := cam.origin + fwd * (-cam.origin.y / minf(fwd.y, -0.05))
@@ -148,8 +148,8 @@ static func clear_spot(goal: Vector2, top_o: Dictionary, keep: Array) -> Vector3
 	return Vector3(goal.x, 0.0, goal.y)
 
 
-## A camera's frame on the top: its edge walked round, each ray to where it meets the top - or [param reach] out, where it never comes
-## down to it. A polygon on the top (x, z).
+## A camera's frame on the top: its edge walked round, each ray to where it meets the top - or [param reach] out, where it never
+## comes down to it. A polygon on the top (x, z).
 static func frame_on(cam: Transform3D, fov: float, reach := 3.0) -> PackedVector2Array:
 	var k := tan(deg_to_rad(fov * 0.5))
 	var edge: Array = []

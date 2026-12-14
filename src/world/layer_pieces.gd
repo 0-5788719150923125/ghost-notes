@@ -1,10 +1,11 @@
 extends PropSection
 class_name LayerPieces
 
-## LayerPieces - the layers of each scene of a note's design, on the Props card ([LayeredRows]'s): an entry for each layer under its scene, named
-## by what it is, pictured by its painting and said by its words; its fields where it stands, how large and how its folds are turned ([method
-## LayeredDesign.hand_fields]), each change kept in the note's design, and what the note sets on its picture ([method Illustrations.fields_of]: its
-## words, style and painter; ‹ and › the version shown), the same values the Pictures card and the Pipeline card show.
+## LayerPieces - the layers of each scene of a note's design, on the Props card ([LayeredRows]'s): an entry for each layer under
+## its scene, named by what it is, pictured by its painting and said by its words; its fields where it stands, how large and how
+## its folds are turned ([method LayeredDesign.hand_fields]), each change kept in the note's design, and what the note sets on its
+## picture ([method Illustrations.fields_of]: its words, style and painter; ‹ and › the version shown), the same values the
+## Pictures card and the Pipeline card show.
 
 var card: LayeredRows
 var _from: Variant = null   # the design the rows were last made from, as held

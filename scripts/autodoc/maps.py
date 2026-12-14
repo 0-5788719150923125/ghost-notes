@@ -140,7 +140,8 @@ HANDED: Dict[str, List[str]] = {
 
 # The scripts in a HANDED folder that are cards a person works, not parts a show mounts: they read the show as the panel does.
 HANDED_CARDS: List[str] = ["world/cast_rows", "reading/episodes_card",
-                           "world/set_environment", "world/set_inspector", "world/set_seen", "world/hands_heard", "world/written_rows"]
+                           "world/set_environment", "world/set_inspector", "world/set_seen", "world/hands_heard",
+                               "world/written_rows"]
 
 # The functions a frame runs, by the class they are on (and every class extending it): (class, its frame functions, who calls
 # them every frame). `check_hot_path` follows each into the functions of its own class it calls. `Node`'s row is every class's

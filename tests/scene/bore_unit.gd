@@ -11,11 +11,13 @@ extends "res://tests/unit_ok_case.gd"
 
 const DT := 1.0 / 30.0
 const Bore := preload("res://src/scene/bore.gd")
-const WINDING := {"yaw": [[0.15, 40.0, 0.4], [0.06, 23.0, 1.0]], "pitch": [[0.12, 31.0, 2.0]], "roll": [[0.2, 50.0, 0.0]], "ribs": [7, 0.2]}
+const WINDING := {"yaw": [[0.15, 40.0, 0.4], [0.06, 23.0, 1.0]], "pitch": [[0.12, 31.0, 2.0]], "roll": [[0.2, 50.0, 0.0]],
+	"ribs": [7, 0.2]}
 
 const OTHERS := {
 	"a mine's shaft": {"sides": 4, "yaw": [[0.03, 60.0, 0.0]], "ribs": [4, 0.12], "radius": 1.4, "speed": 2.0, "motes": 40},
-	"a vein": {"lobes": [[0.12, 3], [0.06, 5]], "twist": 0.1, "swell": [0.35, 12.0], "heard": [0.3, 0.0], "yaw": [[0.2, 25.0, 0.0]], "speed": 3.0},
+	"a vein": {"lobes": [[0.12, 3], [0.06, 5]], "twist": 0.1, "swell": [0.35, 12.0], "heard": [0.3, 0.0],
+		"yaw": [[0.2, 25.0, 0.0]], "speed": 3.0},
 	"a still pipe": {"yaw": [], "speed": 0.0, "seams": [2, 0]},
 }
 
@@ -109,7 +111,8 @@ func _ribs() -> void:
 	var both := 0
 	for s in now:
 		both += 1 if was.has(s) else 0
-	_ok(l._course.from > 0.0 and was.size() > 5 and both > 4, "the ribs are the way's own (%d of the same as the window moved)" % both)
+	_ok(l._course.from > 0.0 and was.size() > 5 and both > 4, "the ribs are the way's own (%d of the same as the window moved)"
+		% both)
 	var off := 0
 	for s in now:
 		off += 0 if s % 7 == 0 else 1
@@ -122,12 +125,14 @@ func _goes_on() -> void:
 	var behind := 0
 	for at in l._mote_at:
 		behind += 1 if at < l._way - Bore.STEP * 1.01 else 0
-	_ok(l._mote_at.size() == 60 and behind == 0 and l._way > 400.0, "a minute on there are as many specks, all ahead (%d units)" % int(l._way))
+	_ok(l._mote_at.size() == 60 and behind == 0 and l._way > 400.0, "a minute on there are as many specks, all ahead (%d units)"
+		% int(l._way))
 	var quiet := _made(WINDING)
 	var loud := _made(WINDING)
 	_run(quiet, 5.0, 0.0)
 	_run(loud, 5.0, 1.0)
-	_ok(quiet._way - quiet._course.lead() > 10.0 and loud._way > quiet._way * 1.4, "silence never stops it and loud music takes it faster (%.0f, %.0f)" % [quiet._way, loud._way])
+	_ok(quiet._way - quiet._course.lead() > 10.0 and loud._way > quiet._way * 1.4,
+		"silence never stops it and loud music takes it faster (%.0f, %.0f)" % [quiet._way, loud._way])
 
 
 func _told_after() -> void:
@@ -136,7 +141,8 @@ func _told_after() -> void:
 	var state := dice.state
 	var l := _made({}, dice)
 	l.tell({"twist": 0.1, "lobes": [[0.2, 5]], "lobe_turns": [1.0]})
-	_ok(dice.state == state and l._build.twist == 0.1 and l._build.lobe_deep.size() == 1, "what is told after its making is heard, and draws nothing")
+	_ok(dice.state == state and l._build.twist == 0.1 and l._build.lobe_deep.size() == 1,
+		"what is told after its making is heard, and draws nothing")
 	l.tell({"motes": 12})
 	_ok(dice.state != state and l._mote_at.size() == 12, "...but the specks, hung when they are told")
 
@@ -151,6 +157,7 @@ func _others() -> void:
 		for i in 40:
 			scene.update(_music(0.5), DT)
 		var chunk: Dictionary = l._job(_music(0.5), 540.0).run({})[0]
-		_ok((chunk["idx"] as PackedInt32Array).size() > 300 and _covers(chunk, Vector2(200, 120)) and (scene.get("_play") as ScenePlay).error.is_empty(),
+		_ok((chunk["idx"] as PackedInt32Array).size() > 300 and _covers(chunk, Vector2(200, 120))
+			and (scene.get("_play") as ScenePlay).error.is_empty(),
 			"%s, told as rows alone, stands round the eye (%d triangles)" % [name, (chunk["idx"] as PackedInt32Array).size() / 3])
 		scene.free()

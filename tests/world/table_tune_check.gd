@@ -68,7 +68,8 @@ func _initialize() -> void:
 	# offered, no rows
 	var offer := Offer.new()
 	offer.offered = WorkTune.fields(["paint"])
-	var pacing := OfferedForm.new(((Pipeline.of("table").card["paced"] as Dictionary)["head"] as Dictionary), offer.rows, offer.values, offer.set_value)
+	var pacing := OfferedForm.new(((Pipeline.of("table").card["paced"] as Dictionary)["head"] as Dictionary), offer.rows,
+		offer.values, offer.set_value)
 	root.add_child(pacing)
 	pacing.refresh()
 	_ok(pacing.visible and pacing.row_count() == 3, "the Pacing rows show what is offered (%d rows)" % pacing.row_count())

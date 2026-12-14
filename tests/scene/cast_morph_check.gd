@@ -5,8 +5,9 @@ extends "res://tests/probe_case.gd"
 ##
 ##   tests/run_boot_probe.sh tests/scene/cast_morph_check.gd 120 --seed 11
 ##
-## - eye, two_eyes, eye_prism, two_prisms, prism_swarm: each is swapped for the next at its hold with no blend, and the next begins
-##   from what the last handed: the eye's color and gaze, then the same living bodies, one after the other, to the swarm's lead.
+## - eye, two_eyes, eye_prism, two_prisms, prism_swarm: each is swapped for the next at its hold with no blend, and the next
+##   begins from what the last handed: the eye's color and gaze, then the same living bodies, one after the other, to the swarm's
+##   lead.
 ## - A scene is warmed before it is up, and none of its track is spent there.
 ## - Two eyes begin as the one at the middle and end apart. Control: cut to from a prism, they are apart from the first.
 ## - A declared oneshot leaves when its track has played, and not before. Control: the same scene told to loop may leave before.
@@ -118,7 +119,8 @@ func _chain() -> void:
 					"...the prism living on in its color, the red one bursting in")
 			"prism_swarm":
 				_ok((now.acts.actor("swarm") as Cast.SwarmActor)._blue[0] == bodies[2], "...that prism leading the swarm")
-	_ok(up == PackedStringArray(CHAIN) and morphs == CHAIN.size() - 1, "each is swapped for the next with no blend (%s)" % ", ".join(up))
+	_ok(up == PackedStringArray(CHAIN) and morphs == CHAIN.size() - 1, "each is swapped for the next with no blend (%s)"
+		% ", ".join(up))
 
 
 func _cut() -> void:
@@ -141,7 +143,8 @@ func _once(once: bool) -> void:
 		"tables": {"boards": {"blurb": "A prism that grows for three seconds.", "rows": [{"cast": [{"id": "p", "kind": "prism"}],
 			"track": {"nominal": 3, "spans": [{"from": 0, "to": 3, "action": "ramp", "args": {"param": "scale", "to": 0.6}}]}}]}},
 		"steps": [{"let": "board", "pick": "boards"}, {"layer": "cast", "set": {"board": {"of": "board"}, "once": once}}]}
-	_show([{"scene": STAND_IN, "min_hold": 0.5, "max_hold": 9.0, "exit": "beat", "seed": 5}, {"scene": "eye", "hold": 3.0, "seed": 40}])
+	_show([{"scene": STAND_IN, "min_hold": 0.5, "max_hold": 9.0, "exit": "beat", "seed": 5},
+		{"scene": "eye", "hold": 3.0, "seed": 40}])
 	while _t < 1.0:
 		_step(true)
 	var early := Director._ready_to_exit(Director._current.exit_spec)

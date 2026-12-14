@@ -1,6 +1,7 @@
 extends "res://tests/unit_ok_case.gd"
 
-## episode_part_unit - a show that is an episode ([EpisodePart]): which one a document hands a format, and what a report says of it.
+## episode_part_unit - a show that is an episode ([EpisodePart]): which one a document hands a format, and what a report says of
+## it.
 ##
 ##   a unit of tests/world/world_units_check.gd (`-- --only=episode_part_unit`)
 ##

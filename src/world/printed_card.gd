@@ -1,17 +1,18 @@
 extends RefCounted
 class_name PrintedCard
 
-## PrintedCard - a small card as it is printed: its face, its back and the page of a booklet that goes with it, composed in 2D round
-## pictures, from a row of `data/prints/` ([constant SCHEMA]: its measures) and a deck's `look`.
+## PrintedCard - a small card as it is printed: its face, its back and the page of a booklet that goes with it, composed in 2D
+## round pictures, from a row of `data/prints/` ([constant SCHEMA]: its measures) and a deck's `look`.
 ##
-## A picture is the card's illustration and nothing else; the stock, the frame, the numeral and the name are printed round it here,
-## so every card of a deck shares one frame and every name is spelled right. The back is the same: its design inside the deck's
-## frame. Two frames print no border: one of the row's `bare` styles, whose picture is the whole card, its type set over it on a
-## veil of the stock ([method type_boxes]); and one of its `written`, whose writing is its face ([method written_layout]).
+## A picture is the card's illustration and nothing else; the stock, the frame, the numeral and the name are printed round it
+## here, so every card of a deck shares one frame and every name is spelled right. The back is the same: its design inside the
+## deck's frame. Two frames print no border: one of the row's `bare` styles, whose picture is the whole card, its type set over it
+## on a veil of the stock ([method type_boxes]); and one of its `written`, whose writing is its face ([method written_layout]).
 ##
-## A `look` (all optional): `frame` {`style`, `window` ([Outlines]), `ornament`, `stock`, `ink`, `accent` ([Trim], [Colors]), `hand`,
-## `ruling`}, `title_face` ([Fonts]), `palette` and `page` (the booklet page's column, [TypeColumn]). A `card`: `key`, `name`,
-## `numeral`, `booklet` {`keywords`, `upright`, `reversed`}, `reversed` and, where it is written, `writing` {`title`, `lines`}.
+## A `look` (all optional): `frame` {`style`, `window` ([Outlines]), `ornament`, `stock`, `ink`, `accent` ([Trim], [Colors]),
+## `hand`, `ruling`}, `title_face` ([Fonts]), `palette` and `page` (the booklet page's column, [TypeColumn]). A `card`: `key`,
+## `name`, `numeral`, `booklet` {`keywords`, `upright`, `reversed`}, `reversed` and, where it is written, `writing` {`title`,
+## `lines`}.
 ##
 ## Each is a stopped subviewport ([method viewport]): drawn once, then held as a texture in VRAM, and drawn again only when
 ## something it shows changes ([method redraw]). Never read back to the CPU.
@@ -23,24 +24,35 @@ const SCHEMA := {"type": "record", "fields": {
 	"label": {"type": "text", "required": true, "blurb": "What is printed."},
 	"blurb": {"type": "text", "required": true, "blurb": "How it looks, in a sentence."},
 	"px": {"type": "number", "min": 0.0, "max": 8192.0, "required": true, "blurb": "A face's short side (px)."},
-	"written_px": {"type": "number", "min": 0.0, "max": 8192.0, "required": true, "blurb": "...and a written one's, whose lines are finer."},
-	"painted": {"type": "list", "of": {"type": "number", "min": 0.0, "max": 8192.0}, "required": true, "blurb": "The canvas its pictures and its back are painted on (px)."},
-	"border": {"type": "number", "min": 0.0, "max": 1.0, "required": true, "blurb": "The stock left round the picture, a share of the card's width."},
-	"bands": {"type": "list", "of": {"type": "number", "min": 0.0, "max": 8192.0}, "required": true, "blurb": "The room over the picture for its numeral and under it for its name, shares of the height."},
-	"details": {"type": "number", "min": 0.0, "max": 1.0, "required": true, "blurb": "How much of its window the picture keeps where the card's facts are on its front."},
-	"ornament": {"type": "list", "of": {"type": "number", "min": 0.0, "max": 8192.0}, "required": true, "blurb": "How far in from the edge an ornament runs, and the room it takes (shares of the width)."},
-	"round_least": {"type": "number", "min": 0.0, "max": 1.0, "required": true, "blurb": "The least an ornament's corners are rounded."},
-	"bare": {"type": "list", "of": {"type": "key"}, "default": [], "blurb": "The frame styles with no border: the picture is the whole card."},
+	"written_px": {"type": "number", "min": 0.0, "max": 8192.0, "required": true,
+		"blurb": "...and a written one's, whose lines are finer."},
+	"painted": {"type": "list", "of": {"type": "number", "min": 0.0, "max": 8192.0}, "required": true,
+		"blurb": "The canvas its pictures and its back are painted on (px)."},
+	"border": {"type": "number", "min": 0.0, "max": 1.0, "required": true,
+		"blurb": "The stock left round the picture, a share of the card's width."},
+	"bands": {"type": "list", "of": {"type": "number", "min": 0.0, "max": 8192.0}, "required": true,
+		"blurb": "The room over the picture for its numeral and under it for its name, shares of the height."},
+	"details": {"type": "number", "min": 0.0, "max": 1.0, "required": true,
+		"blurb": "How much of its window the picture keeps where the card's facts are on its front."},
+	"ornament": {"type": "list", "of": {"type": "number", "min": 0.0, "max": 8192.0}, "required": true,
+		"blurb": "How far in from the edge an ornament runs, and the room it takes (shares of the width)."},
+	"round_least": {"type": "number", "min": 0.0, "max": 1.0, "required": true,
+		"blurb": "The least an ornament's corners are rounded."},
+	"bare": {"type": "list", "of": {"type": "key"}, "default": [],
+		"blurb": "The frame styles with no border: the picture is the whole card."},
 	"written": {"type": "list", "of": {"type": "key"}, "default": [], "blurb": "The frame styles whose writing is the face."},
-	"styles": {"type": "map", "of": {"type": "told"}, "default": {}, "blurb": "The frame styles beside the trims round a window ([Trim]), as whoever picks one is told them."},
+	"styles": {"type": "map", "of": {"type": "told"}, "default": {},
+		"blurb": "The frame styles beside the trims round a window ([Trim]), as whoever picks one is told them."},
 	"rulings": {"type": "map", "of": {"type": "told"}, "default": {}, "blurb": "What a written one's stock is ruled with."},
 	"corners": {"type": "map", "required": true, "blurb": "How its corners may be cut.", "of": {"type": "record", "fields": {
 		"r": {"type": "number", "min": 0.0, "max": 1.0, "required": true, "blurb": "The radius (meters)."},
 		"about": {"type": "told", "required": true, "blurb": "As whoever picks it is told it."}}}},
 	"sizes": {"type": "map", "required": true, "blurb": "The sizes it comes in.", "of": {"type": "record", "fields": {
-		"size": {"type": "list", "of": {"type": "number", "min": 0.0, "max": 10.0}, "required": true, "blurb": "Across and tall as it is read (meters): one wider than tall is printed and held sideways."},
+		"size": {"type": "list", "of": {"type": "number", "min": 0.0, "max": 10.0}, "required": true,
+			"blurb": "Across and tall as it is read (meters): one wider than tall is printed and held sideways."},
 		"about": {"type": "told", "required": true, "blurb": "As whoever picks it is told it."}}}},
-	"cut": {"type": "list", "of": {"type": "key"}, "required": true, "blurb": "The size and the corners of a look that names none."},
+	"cut": {"type": "list", "of": {"type": "key"}, "required": true,
+		"blurb": "The size and the corners of a look that names none."},
 	"stock": {"type": "color", "required": true, "blurb": "The stock of a look that names none."},
 	"ink": {"type": "color", "required": true, "blurb": "...its ink."},
 	"accent": {"type": "color", "required": true, "blurb": "...its second color."},
@@ -48,46 +60,68 @@ const SCHEMA := {"type": "record", "fields": {
 	"type": {"type": "record", "required": true, "blurb": "Its name and its numeral.", "fields": {
 		"face": {"type": "key", "required": true, "blurb": "The type face of a look that names none."},
 		"caps": {"type": "list", "of": {"type": "key"}, "default": [], "blurb": "The faces a name is set in capitals in."},
-		"name": {"type": "number", "min": 0.0, "max": 1.0, "required": true, "blurb": "The name's largest size, a share of the height."},
+		"name": {"type": "number", "min": 0.0, "max": 1.0, "required": true,
+			"blurb": "The name's largest size, a share of the height."},
 		"numeral": {"type": "number", "min": 0.0, "max": 1.0, "required": true, "blurb": "...and the numeral's."},
-		"pad": {"type": "number", "min": 0.0, "max": 1.0, "required": true, "blurb": "The room kept each side of a name, a share of the width."},
-		"facts_numeral": {"type": "number", "min": 0.0, "max": 8192.0, "required": true, "blurb": "The numeral's size over a front with the card's facts on it (px)."}}},
+		"pad": {"type": "number", "min": 0.0, "max": 1.0, "required": true,
+			"blurb": "The room kept each side of a name, a share of the width."},
+		"facts_numeral": {"type": "number", "min": 0.0, "max": 8192.0, "required": true,
+			"blurb": "The numeral's size over a front with the card's facts on it (px)."}}},
 	"back": {"type": "record", "required": true, "blurb": "Its back.", "fields": {
-		"design": {"type": "number", "min": 0.0, "max": 1.0, "required": true, "blurb": "The share of the height at each end its design keeps its marks out of: an arch is fitted to the rest."},
-		"pad": {"type": "number", "min": 0.0, "max": 1.0, "required": true, "blurb": "How far an arch stands clear of the design, a share of the width."},
+		"design": {"type": "number", "min": 0.0, "max": 1.0, "required": true,
+			"blurb": "The share of the height at each end its design keeps its marks out of: an arch is fitted to the rest."},
+		"pad": {"type": "number", "min": 0.0, "max": 1.0, "required": true,
+			"blurb": "How far an arch stands clear of the design, a share of the width."},
 		"flattest": {"type": "number", "min": 0.0, "max": 1.0, "required": true, "blurb": "The flattest an arch's dome may be."},
 		"in": {"type": "number", "min": 0.0, "max": 1.0, "required": true, "blurb": "How far inside the window a panel of facts lies, and an arch's dome is measured, a share of the window's width."},
-		"paper": {"type": "number", "min": 0.0, "max": 1.0, "required": true, "blurb": "How much paler than the stock the panel's paper is."},
+		"paper": {"type": "number", "min": 0.0, "max": 1.0, "required": true,
+			"blurb": "How much paler than the stock the panel's paper is."},
 		"round": {"type": "number", "min": 0.0, "max": 1.0, "required": true, "blurb": "How round its corners are."},
 		"line": {"type": "number", "min": 0.0, "max": 8192.0, "required": true, "blurb": "The line round it (px)."},
 		"line_in": {"type": "number", "min": 0.0, "max": 8192.0, "required": true, "blurb": "...so far inside it (px)."},
 		"line_round": {"type": "number", "min": 0.0, "max": 1.0, "required": true, "blurb": "...its corners so round."}}},
-	"over": {"type": "record", "required": true, "blurb": "Type set over a picture: each band's top and foot as shares of the height.", "fields": {
-		"in": {"type": "number", "min": 0.0, "max": 1.0, "required": true, "blurb": "How far in from each side it is set, a share of the width."},
+	"over": {"type": "record", "required": true,
+		"blurb": "Type set over a picture: each band's top and foot as shares of the height.", "fields": {
+		"in": {"type": "number", "min": 0.0, "max": 1.0, "required": true,
+			"blurb": "How far in from each side it is set, a share of the width."},
 		"numeral": PAIR, "name": PAIR, "facts": PAIR,
-		"veil_past": {"type": "number", "min": 0.0, "max": 1.0, "required": true, "blurb": "How far past the type the veil is at full strength."},
-		"veil_fade": {"type": "number", "min": 0.0, "max": 1.0, "required": true, "blurb": "...and how far it then takes to fade."},
-		"veil_most": {"type": "number", "min": 0.0, "max": 1.0, "required": true, "blurb": "The heaviest veil under a name ([method Legible.veil_under])."},
+		"veil_past": {"type": "number", "min": 0.0, "max": 1.0, "required": true,
+			"blurb": "How far past the type the veil is at full strength."},
+		"veil_fade": {"type": "number", "min": 0.0, "max": 1.0, "required": true,
+			"blurb": "...and how far it then takes to fade."},
+		"veil_most": {"type": "number", "min": 0.0, "max": 1.0, "required": true,
+			"blurb": "The heaviest veil under a name ([method Legible.veil_under])."},
 		"facts_veil_most": {"type": "number", "min": 0.0, "max": 1.0, "required": true, "blurb": "...and under running text."},
-		"keyline": {"type": "number", "min": 0.0, "max": 1.0, "required": true, "blurb": "The line of the veil's color round each letter, a share of its size."}}},
+		"keyline": {"type": "number", "min": 0.0, "max": 1.0, "required": true,
+			"blurb": "The line of the veil's color round each letter, a share of its size."}}},
 	"writing": {"type": "record", "required": true, "blurb": "A written card, in shares of its short side.", "fields": {
-		"margin": {"type": "number", "min": 0.0, "max": 1.0, "required": true, "blurb": "Kept clear all round."}, "head": {"type": "number", "min": 0.0, "max": 1.0, "required": true, "blurb": "How far under the margin the line under its title is."},
+		"margin": {"type": "number", "min": 0.0, "max": 1.0, "required": true, "blurb": "Kept clear all round."},
+			"head": {"type": "number", "min": 0.0, "max": 1.0, "required": true,
+			"blurb": "How far under the margin the line under its title is."},
 		"title": {"type": "number", "min": 0.0, "max": 1.0, "required": true, "blurb": "The title's largest size."},
-		"pitch": {"type": "list", "of": {"type": "number", "min": 0.0, "max": 8192.0}, "required": true, "blurb": "From line to line, at the largest and the smallest."},
+		"pitch": {"type": "list", "of": {"type": "number", "min": 0.0, "max": 8192.0}, "required": true,
+			"blurb": "From line to line, at the largest and the smallest."},
 		"rule": {"type": "color", "required": true, "blurb": "Its ruled lines' color."},
 		"rule_shows": {"type": "number", "min": 0.0, "max": 1.0, "required": true, "blurb": "How strongly a rule shows."},
 		"grid_shows": {"type": "number", "min": 0.0, "max": 1.0, "required": true, "blurb": "...and a graph paper's."}}},
-	"stand_in": {"type": "record", "required": true, "blurb": "A part of another card's picture where nobody painted one's own ([method stand_in]).",
-		"fields": {"share": {"type": "list", "of": {"type": "number", "min": 0.0, "max": 8192.0}, "required": true, "blurb": "How much of the picture's width and height it is, between these."},
-			"tint": {"type": "number", "min": 0.0, "max": 1.0, "required": true, "blurb": "How far one of the deck's colors tints it."}}},
+	"stand_in": {"type": "record", "required": true,
+		"blurb": "A part of another card's picture where nobody painted one's own ([method stand_in]).",
+		"fields": {"share": {"type": "list", "of": {"type": "number", "min": 0.0, "max": 8192.0}, "required": true,
+			"blurb": "How much of the picture's width and height it is, between these."},
+			"tint": {"type": "number", "min": 0.0, "max": 1.0, "required": true,
+				"blurb": "How far one of the deck's colors tints it."}}},
 	"page": {"type": "record", "required": true, "blurb": "Its booklet's page.", "fields": {
-		"px": PAIR, "column": {"type": "key", "required": true, "blurb": "The column a look that names none is set by (data/columns/)."},
+		"px": PAIR,
+			"column": {"type": "key", "required": true, "blurb": "The column a look that names none is set by (data/columns/)."},
 		"round": {"type": "number", "min": 0.0, "max": 1.0, "required": true, "blurb": "How round its corners are."},
-		"darker": {"type": "number", "min": 0.0, "max": 1.0, "required": true, "blurb": "The most one page is darker than the stock, so two are not one sheet."},
+		"darker": {"type": "number", "min": 0.0, "max": 1.0, "required": true,
+			"blurb": "The most one page is darker than the stock, so two are not one sheet."},
 		"blots": {"type": "count", "default": 0, "blurb": "The soft blotches of its grain."},
-		"pale": {"type": "number", "min": 0.0, "max": 1.0, "required": true, "blurb": "How far its pale type goes toward the paper."},
+		"pale": {"type": "number", "min": 0.0, "max": 1.0, "required": true,
+			"blurb": "How far its pale type goes toward the paper."},
 		"silent": {"type": "text", "required": true, "blurb": "What it prints where the card has no entry."}}},
-	"columns": {"type": "record", "required": true, "blurb": "The columns its facts are set by, printed on its front or its back.", "fields": {
+	"columns": {"type": "record", "required": true,
+		"blurb": "The columns its facts are set by, printed on its front or its back.", "fields": {
 		"front": {"type": "key", "required": true}, "back": {"type": "key", "required": true}}},
 	"reversed": {"type": "text", "default": "", "blurb": "What is printed of a card that lies upside down."}}}
 
@@ -97,8 +131,8 @@ const STRIPS := 12
 var row := {}
 var look := {}
 var frame := {}
-## The card's own size (meters), its corners' radius (a share of its width), and its face's pixels: its short side the row's, so one held sideways is as
-## sharp across its height as a tall one across its width.
+## The card's own size (meters), its corners' radius (a share of its width), and its face's pixels: its short side the row's, so
+## one held sideways is as sharp across its height as a tall one across its width.
 var size := Vector2.ONE
 var corner := 0.0
 var px := Vector2i.ONE
@@ -106,8 +140,8 @@ var bare := false
 var written := false
 
 
-## A card [param of_size] across and tall (meters), its corners rounded [param round] of its width, printed as row [param of_row] says in
-## [param of_look].
+## A card [param of_size] across and tall (meters), its corners rounded [param round] of its width, printed as row [param of_row]
+## says in [param of_look].
 func _init(of_row: Dictionary, of_look := {}, of_size := Vector2(0.07, 0.12), round := 0.0) -> void:
 	row = of_row
 	look = of_look
@@ -230,10 +264,10 @@ static func _cover_shape(ci: CanvasItem, tex: Texture2D, dst: Rect2, hole: Packe
 	ci.draw_polygon(hole, PackedColorArray([part.get("tint", Color.WHITE)]), uvs, tex)
 
 
-## A painting nobody painted, for a card nobody drew ([member Face.part]): a part of one of the deck's own paintings - `{crop, mirror,
-## tint}`, somewhere in it, mirrored or not, tinted toward one of the palette's colors - seeded by [param seed], so the card always
-## shows the same one. Painting a card costs a painter's run: enlarged, mirrored and tinted, a corner of another card's picture is
-## the deck's hand and colors and no picture the viewer has seen.
+## A painting nobody painted, for a card nobody drew ([member Face.part]): a part of one of the deck's own paintings - `{crop,
+## mirror, tint}`, somewhere in it, mirrored or not, tinted toward one of the palette's colors - seeded by [param seed], so the
+## card always shows the same one. Painting a card costs a painter's run: enlarged, mirrored and tinted, a corner of another
+## card's picture is the deck's hand and colors and no picture the viewer has seen.
 func stand_in(seed: int) -> Dictionary:
 	var of := _part("stand_in")
 	var palette: Array = look.get("palette", []) if look.get("palette") is Array else []
@@ -244,7 +278,8 @@ func stand_in(seed: int) -> Dictionary:
 	var mirror := rng.randf() < 0.5
 	var tint := Color.WHITE
 	if not palette.is_empty():
-		tint = Color.WHITE.lerp(Colors.color(String(palette[rng.randi_range(0, palette.size() - 1)])).lightened(0.5), float(of["tint"]))
+		tint = Color.WHITE.lerp(Colors.color(String(palette[rng.randi_range(0, palette.size() - 1)])).lightened(0.5),
+			float(of["tint"]))
 	return {"crop": Rect2(at, Vector2(share, share)), "mirror": mirror, "tint": tint}
 
 
@@ -291,9 +326,9 @@ func ornament(ci: CanvasItem, ink: Color, accent: Color) -> void:
 
 
 ## Where the picture goes (pixels): inside a border of stock, with a band above it for the numeral and below it for the name - a
-## [param back] has no bands. One printed with an ornament round its edge keeps a wider border for it: the ornament's line, its own
-## width, then the frame's outermost rule ([method frame_reach]), so the rules never crowd it. A bare card's and a written one's is
-## the whole card.
+## [param back] has no bands. One printed with an ornament round its edge keeps a wider border for it: the ornament's line, its
+## own width, then the frame's outermost rule ([method frame_reach]), so the rules never crowd it. A bare card's and a written
+## one's is the whole card.
 func window(back := false) -> Rect2:
 	var sz := Vector2(px)
 	if bare or written:
@@ -307,10 +342,10 @@ func window(back := false) -> Rect2:
 
 
 ## The arch round a back's design. A design runs to the edges and keeps its own marks out of the row's `design` share at each end,
-## its ornate rectangle among them, so the arch is fitted to that: its foot stands the row's `pad` under the design's foot, and its
-## springing line as far above its top, the dome a shallower arch between there and [param win]'s top rather than a half circle that
-## would cut the rectangle's corners. The painting keeps the scale it has in [param win] - only the frame and the cut move. `{win,
-## dome}`: the arch's box, and its dome's height for [method Outlines.of].
+## its ornate rectangle among them, so the arch is fitted to that: its foot stands the row's `pad` under the design's foot, and
+## its springing line as far above its top, the dome a shallower arch between there and [param win]'s top rather than a half
+## circle that would cut the rectangle's corners. The painting keeps the scale it has in [param win] - only the frame and the cut
+## move. `{win, dome}`: the arch's box, and its dome's height for [method Outlines.of].
 func back_arch(win: Rect2) -> Dictionary:
 	var of := _part("back")
 	var sz := Vector2(px)
@@ -322,8 +357,8 @@ func back_arch(win: Rect2) -> Dictionary:
 	return {"win": Rect2(win.position, Vector2(win.size.x, foot - win.position.y)), "dome": dome}
 
 
-## The picture's window on a front: one with the card's [param details] printed on it keeps the lower part of the face for them - a
-## bare one sets them over its painting, which still fills the card.
+## The picture's window on a front: one with the card's [param details] printed on it keeps the lower part of the face for them -
+## a bare one sets them over its painting, which still fills the card.
 func front_window(details := false) -> Rect2:
 	var full := window()
 	if details and not bare and not written:
@@ -332,9 +367,10 @@ func front_window(details := false) -> Rect2:
 
 
 ## A written card's writing laid out ([member Face.writing]): its title [param title] on the head line, and [param lines] each on
-## a rule of its own, wrapped onto the next one, indented, where it runs long, across the whole card (it has no picture). As large as fits every line, from the row's largest `pitch` down; past its smallest, what does
-## not fit is left off with an ellipsis. `{pitch, size, head, rules: [y], title: {at, size}, rows: [{text, at}]}` - pixels, in
-## [param font] at its hand's [param scale] ([constant SheetWriting.HANDS]).
+## a rule of its own, wrapped onto the next one, indented, where it runs long, across the whole card (it has no picture). As large
+## as fits every line, from the row's largest `pitch` down; past its smallest, what does not fit is left off with an ellipsis.
+## `{pitch, size, head, rules: [y], title: {at, size}, rows: [{text, at}]}` - pixels, in [param font] at its hand's [param scale]
+## ([constant SheetWriting.HANDS]).
 func written_layout(title: String, lines: PackedStringArray, font: Font, scale := 1.0) -> Dictionary:
 	var of := _part("writing")
 	var least := float(of["pitch"][1])
@@ -398,9 +434,9 @@ func written_layout(title: String, lines: PackedStringArray, font: Font, scale :
 
 
 ## Where a bare card's type goes, set on its painting (pixels): `numeral`, a band at the top; `name`, a band at the foot; `facts`,
-## over the lower half when the front prints them. Under each, a veil of the stock ([method Legible.alpha_for]) runs from the card's
-## nearer edge to past the type at full strength, then fades into the painting - the painting's own foot gone pale or dark, never a
-## plate - and the type is fit to the width the veil runs.
+## over the lower half when the front prints them. Under each, a veil of the stock ([method Legible.alpha_for]) runs from the
+## card's nearer edge to past the type at full strength, then fades into the painting - the painting's own foot gone pale or dark,
+## never a plate - and the type is fit to the width the veil runs.
 func type_boxes() -> Dictionary:
 	var of := _part("over")
 	var sz := Vector2(px)
@@ -425,8 +461,8 @@ func fit_box(font: Font, text: String, most: int, box: Rect2) -> int:
 	return s
 
 
-## The line round each letter set on a painting at size [param type_size] (px): the veil's color at full strength, so every stroke's
-## edge stands on the stock however the painting shows through the veil.
+## The line round each letter set on a painting at size [param type_size] (px): the veil's color at full strength, so every
+## stroke's edge stands on the stock however the painting shows through the veil.
 func keyline(type_size: int) -> int:
 	return maxi(2, roundi(float(type_size) * float(_part("over")["keyline"])))
 
@@ -494,7 +530,8 @@ func page_colors(shade: float) -> Dictionary:
 		"accent": Legible.ink_on(color_of("accent"), paper)}
 
 
-## What [param card] says in print, by the fields a column sets ([TypeColumn]): its name and numeral, its entry's keywords and text
+## What [param card] says in print, by the fields a column sets ([TypeColumn]): its name and numeral, its entry's keywords and
+## text
 ## - the one for a card that lies reversed, where it does and has one - and that it lies so.
 func said(card: Dictionary) -> Dictionary:
 	var b: Dictionary = card.get("booklet", {}) if card.get("booklet") is Dictionary else {}
@@ -731,7 +768,8 @@ class Face:
 	## veil of the stock planned for it ([method Legible.veil_under]).
 	func _painted_lettering(ink: Color, stock: Color, sz: Vector2) -> void:
 		var face := printing.title_face()
-		_painted_line(face, printing.titled(String(card.get("name", ""))), printing.type_boxes()["name"], int(sz.y * float(printing._part("type")["name"])), ink, stock)
+		_painted_line(face, printing.titled(String(card.get("name", ""))), printing.type_boxes()["name"],
+			int(sz.y * float(printing._part("type")["name"])), ink, stock)
 		_painted_numeral(ink, stock)
 
 	func _painted_numeral(ink: Color, stock: Color) -> void:
@@ -797,29 +835,33 @@ class Page:
 		var say := printing.said(card)
 		say["text"] = say["over"] if not String(say["over"]).strip_edges().is_empty() else String(of["silent"])
 		var column := TypeColumn.of(String(printing.look.get("page", of["column"])))
-		TypeColumn.draw(self, column if not column.is_empty() else TypeColumn.of(String(of["column"])), Rect2(Vector2.ZERO, sz), say,
+		TypeColumn.draw(self, column if not column.is_empty() else TypeColumn.of(String(of["column"])), Rect2(Vector2.ZERO, sz),
+			say,
 			printing.faces(),
-				{"ink": ink, "accent": accent, "pale": ink.lerp(paper, float(of["pale"])), "on_accent": Legible.ink_on(paper, accent)})
+				{"ink": ink, "accent": accent, "pale": ink.lerp(paper, float(of["pale"])),
+					"on_accent": Legible.ink_on(paper, accent)})
 
 
 ## How many printings a look may mix ([method look_of]).
 const MOST_SERIES := 6
 
 
-## What a look may name of row [param key], each by its list's name, as whoever picks one is told it: a frame's `styles` (the trims round a
-## window, then the row's own), `windows`, `corners`, `ornaments`, a written one's `hands` and `rulings`, `sizes`, `faces`, a booklet's `pages`.
+## What a look may name of row [param key], each by its list's name, as whoever picks one is told it: a frame's `styles` (the
+## trims round a window, then the row's own), `windows`, `corners`, `ornaments`, a written one's `hands` and `rulings`, `sizes`,
+## `faces`, a booklet's `pages`.
 static func offered(key := "card") -> Dictionary:
 	var r := row_of(key)
 	var styles := Trim.offered("window")
 	styles.merge(r["styles"] as Dictionary)
 	var ornaments := {"none": "nothing round the edge"}
 	ornaments.merge(Trim.offered("edge"))
-	return {"styles": styles, "windows": Outlines.SHAPES, "corners": r["corners"], "ornaments": ornaments, "hands": SheetWriting.HANDS,
+	return {"styles": styles, "windows": Outlines.SHAPES, "corners": r["corners"], "ornaments": ornaments,
+		"hands": SheetWriting.HANDS,
 		"rulings": r["rulings"], "sizes": r["sizes"], "faces": Fonts.FACES, "pages": TypeColumn.offered("page")}
 
 
-## [param look] made safe to draw, whatever an agent wrote: the rows of `data/forms/look.json` ([method Described.safe]) over what row
-## [param key] offers, the ink one that reads on its stock, and the printings it mixes.
+## [param look] made safe to draw, whatever an agent wrote: the rows of `data/forms/look.json` ([method Described.safe]) over what
+## row [param key] offers, the ink one that reads on its stock, and the printings it mixes.
 static func look_safe(look: Dictionary, key := "card") -> Dictionary:
 	var out := Described.safe(Data.read("forms", "look"), look, offered(key))
 	var f: Dictionary = out["frame"]
@@ -951,8 +993,9 @@ static func look_by(look: Dictionary, key: String) -> Dictionary:
 	return look_of(look, {"series": ""})
 
 
-## What a painter is told of the canvas a card in [param look] is painted on: the `window` its picture shows through, whether it is `shaped`
-## or the card is `borderless`, and what a plain window cuts away (`cut`, of its `sides` or its ends, as `cut_px` and `cut_percent`) and leaves (`seen`).
+## What a painter is told of the canvas a card in [param look] is painted on: the `window` its picture shows through, whether it
+## is `shaped` or the card is `borderless`, and what a plain window cuts away (`cut`, of its `sides` or its ends, as `cut_px` and
+## `cut_percent`) and leaves (`seen`).
 static func canvas_told(look: Dictionary) -> Dictionary:
 	var printing := PrintedCard.of(look)
 	var shape := printing.window_key()

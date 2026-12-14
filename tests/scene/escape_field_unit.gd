@@ -1,6 +1,7 @@
 extends "res://tests/unit_ok_case.gd"
 
-## The `escape_field` layer (src/scene/escape_field.gd): a unit of tests/scene/scene_units_check.gd (`-- --only=escape_field_unit`)
+## The `escape_field` layer (src/scene/escape_field.gd): a unit of tests/scene/scene_units_check.gd (`--
+## --only=escape_field_unit`)
 ##
 ## - a push only ever closes and a pull only ever draws away, each comes to rest at the end of its range, and takes about its
 ##   journey. Control: told no journey, the view holds.
@@ -14,7 +15,8 @@ const DT := 1.0 / 30.0
 const EscapeField := preload("res://src/scene/escape_field.gd")
 
 const WOODCUT := {"family": "tricorn", "power": 4, "journey": 0.0, "widest": 1.6, "color": "stripe", "stripes": 3, "cycle": 0.01,
-	"flow": 0.0, "hue": 0.08, "walk": 0.0, "stops": 2, "vals": [0.12, 0.93], "sats": [0.12, 0.3], "inner_val": 0.1, "vignette": 0.0}
+	"flow": 0.0, "hue": 0.08, "walk": 0.0, "stops": 2, "vals": [0.12, 0.93], "sats": [0.12, 0.3], "inner_val": 0.1,
+		"vignette": 0.0}
 
 
 func _init() -> void:
@@ -56,7 +58,8 @@ func _one_way() -> void:
 	var went := _run(push, 10.0)
 	_ok(float(went[0]) < -2.0 and not bool(went[1]), "a push closes, and never turns round (%.2f)" % went[0])
 	went = _run(push, 60.0)
-	_ok(absf(push._depth - push._deep) < 0.1 and not bool(went[1]), "...and comes to rest at the end of its range (%.3f from it)" % (push._depth - push._deep))
+	_ok(absf(push._depth - push._deep) < 0.1 and not bool(went[1]), "...and comes to rest at the end of its range (%.3f from it)"
+		% (push._depth - push._deep))
 	var pull := _made({"family": "tricorn", "journey": 20.0, "direction": "pull", "start": 1.0})
 	_ok(absf(pull._depth - pull._deep - 1.0) < 1e-6, "a pull sets out from deep in")
 	went = _run(pull, 10.0)
@@ -94,7 +97,8 @@ func _told_after() -> void:
 func _woodcut() -> void:
 	var scene := GhostScene.new()
 	scene.scene_name = "other"
-	scene.declaration = {"label": "A woodcut", "framing": "field", "view": false, "steps": [{"layer": "escape_field", "set": WOODCUT}]}
+	scene.declaration = {"label": "A woodcut", "framing": "field", "view": false,
+		"steps": [{"layer": "escape_field", "set": WOODCUT}]}
 	scene.init_with_seed(3)
 	var l := scene.layers[0] as EscapeField
 	var from := [l._depth, l._turn, l._phase]

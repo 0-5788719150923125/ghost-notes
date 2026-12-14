@@ -70,4 +70,5 @@ func _shapes() -> void:
 
 func _same() -> void:
 	var rows := [{"kind": "ball", "share": 0.4}, {"kind": "ring"}]
-	_ok(_cloud(rows, 5) == _cloud(rows, 5) and _cloud(rows, 5) != _cloud(rows, 6), "the same dice gather the same cloud, others another")
+	_ok(_cloud(rows, 5) == _cloud(rows, 5) and _cloud(rows, 5) != _cloud(rows, 6),
+		"the same dice gather the same cloud, others another")

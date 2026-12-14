@@ -1,9 +1,9 @@
 extends RefCounted
 class_name SetWritten
 
-## SetWritten - the set of the episode a hand holds, as its maker wrote it and as a person changes it: the step's file read again only
-## when it changed, as written ([member raw]) and made safe as it is built ([member made], [method SetPart.described]), and changed as a
-## hand's version of it ([method change]: kept, passed by Generate, what is made from it told).
+## SetWritten - the set of the episode a hand holds, as its maker wrote it and as a person changes it: the step's file read again
+## only when it changed, as written ([member raw]) and made safe as it is built ([member made], [method SetPart.described]), and
+## changed as a hand's version of it ([method change]: kept, passed by Generate, what is made from it told).
 ##
 ## Which step it is, what it is called and what else is read beside it are its [Pipeline]'s to say (its `card`'s `set`):
 ##   step, called   the step, and what it is called in a line a person reads ("this episode's table")
@@ -95,8 +95,9 @@ func thing(named: String, name: String) -> Dictionary:
 	return {}
 
 
-## Changed by [param how] (`(doc: Dictionary) -> String`, which changes what it is handed, "" for a change to keep), as a hand's version of it;
-## with [param first], what its maker made of it is kept beside ([method Episode.keep_first]). "" written, else why not.
+## Changed by [param how] (`(doc: Dictionary) -> String`, which changes what it is handed, "" for a change to keep), as a hand's
+## version of it; with [param first], what its maker made of it is kept beside ([method Episode.keep_first]). "" written, else why
+## not.
 func change(how: Callable, first := false) -> String:
 	if not stands():
 		return "this episode has no %s yet" % called

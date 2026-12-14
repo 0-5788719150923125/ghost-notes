@@ -7,9 +7,9 @@ extends Layer.Base
 ## as hard as the place it is in moves, so what was strewn evenly gathers into the wave's still lines and never quite rests there:
 ## a grain that only crept would end in stillness, one that was only knocked about would never arrive.
 ##
-## The music is heard as what shakes it. The strongest of its twelve notes choose the wave (`modes`: a table drawn once, so a chord
-## means one figure as long as the scene lasts), smoothed over `chroma_secs`, and a figure holds for at least `hold`. Loudness and
-## a beat drive it harder: the figure tightens and then scatters. Nothing is ever larger for being louder.
+## The music is heard as what shakes it. The strongest of its twelve notes choose the wave (`modes`: a table drawn once, so a
+## chord means one figure as long as the scene lasts), smoothed over `chroma_secs`, and a figure holds for at least `hold`.
+## Loudness and a beat drive it harder: the figure tightens and then scatters. Nothing is ever larger for being louder.
 ##
 ## The grains are lit by a low lamp to the side, each shaded by the side of the heap it lies on, and may throw a speck of shadow.
 ## What they lie on is nothing unless told: a `face` with its sheen, scratches, rim and own shadow.
@@ -257,7 +257,8 @@ class Walk:
 			var steep := sqrt(s.y * s.y + s.z * s.z) + 1e-5
 			var ux := -s.y / steep
 			var uy := -s.z / steep
-			# The heap stands where it is still, so its uphill is the way the grain creeps, and it is as deep as the place is quiet.
+			# The heap stands where it is still, so its uphill is the way the grain creeps, and it is as deep as the place is
+			# quiet.
 			lit[i] = clampf(0.5 + rake * (ux * lamp.x + uy * lamp.y) * (1.0 - a), 0.0, 1.0)
 			moves[i] = a
 			var loose := clampf((a * drive - settle * sense[i]) / ramp, 0.0, 1.0)
@@ -289,7 +290,8 @@ class Walk:
 			for i in count:
 				var at := Vector2(px[i] * now.half, py[i] * now.half) + now.cast
 				var r := size[i] * now.grain * 1.2
-				tb.tri(Vector2(at.x, at.y - r), Vector2(at.x + 0.866 * r, at.y + 0.5 * r), Vector2(at.x - 0.866 * r, at.y + 0.5 * r),
+				tb.tri(Vector2(at.x, at.y - r), Vector2(at.x + 0.866 * r, at.y + 0.5 * r),
+					Vector2(at.x - 0.866 * r, at.y + 0.5 * r),
 					now.shade)
 		var span := now.light - dark
 		var col := now.tint

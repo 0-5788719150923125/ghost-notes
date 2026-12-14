@@ -1,12 +1,12 @@
 extends EpisodeFeed
 class_name MadeFeed
 
-## MadeFeed - an episode made in steps by its [Pipeline], as the note's other cards read it ([EpisodeFeed]): its files, what its show's
-## document says of every episode (its title, description and tags), its words with the marks taken out, its pictures by the rows that
-## make them, and its versions, put back through the hand that edits it ([EpisodeHand]).
+## MadeFeed - an episode made in steps by its [Pipeline], as the note's other cards read it ([EpisodeFeed]): its files, what its
+## show's document says of every episode (its title, description and tags), its words with the marks taken out, its pictures by
+## the rows that make them, and its versions, put back through the hand that edits it ([EpisodeHand]).
 ##
-## The pictures a step paints stand in the group and under the name its row's `pictured` says; those the pipeline's `card` calls the
-## episode's own (`pictures`) are what a step made from it is shown.
+## The pictures a step paints stand in the group and under the name its row's `pictured` says; those the pipeline's `card` calls
+## the episode's own (`pictures`) are what a step made from it is shown.
 ##
 ## Test: tests/reading/producer_reopen_check.gd, tests/export/youtube_check.gd.
 
@@ -60,7 +60,8 @@ func put_back(key: Variant) -> String:
 func put_text(file: String, text: String) -> String:
 	var step := episode.step_in(file)
 	var by: ShowProducer = hand.producer.call()
-	var err := by.take_back(step, text) if _is_open() and by != null and not (episode.pipeline.said(step, "edits", {}) as Dictionary).is_empty() \
+	var err := by.take_back(step, text) if _is_open() and by != null \
+		and not (episode.pipeline.said(step, "edits", {}) as Dictionary).is_empty() \
 		else episode.put_text(file, text)
 	hand.land(step, err)
 	return err
@@ -143,7 +144,8 @@ func made_pictures() -> Array:
 			var made := Illustrations.path_for(String(p["key"]))
 			if not made.is_empty():
 				out.append({"path": ProjectSettings.globalize_path(made), "row": "", "group": "References",
-					"label": "%s: %s" % [References.title_of(e), String(p["label"])], "about": String(e.get("text", "")).strip_edges(),
+					"label": "%s: %s" % [References.title_of(e), String(p["label"])],
+						"about": String(e.get("text", "")).strip_edges(),
 					"again": "Painted for the episode's references. Paint it again, refine it or delete it on the Reference card."})
 	for step: String in episode.steps():
 		if not step.begins_with("image:") or not episode.has(step) or episode.file_of(step).get_extension() != "png":

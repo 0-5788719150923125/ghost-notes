@@ -118,16 +118,19 @@ func _tools() -> void:
 	var prod := ShowProducer.new(ep, {"title": "Show", "brief": "A brief."})
 	var err := prod._lands("model", FileAccess.get_file_as_string(dir.path_join(AgentToolset.SUBMISSION)))
 	_ok(err.is_empty() and ep.has("model"), "what it hands in lands: %s" % err)
-	_ok(String((ep.fact("model_built") as Dictionary).get("name", "")) == "a block" and not ((ep.fact("model_built") as Dictionary).get("parts", []) as Array).is_empty(),
+	_ok(String((ep.fact("model_built") as Dictionary).get("name", "")) == "a block"
+		and not ((ep.fact("model_built") as Dictionary).get("parts", []) as Array).is_empty(),
 		"with its parts, so nothing need work them out again")
-	_ok(String(ep.fact("model_words")).contains("THE MODEL: a block") and String(ep.fact("model_words")).contains("\"the block\""),
+	_ok(String(ep.fact("model_words")).contains("THE MODEL: a block")
+		and String(ep.fact("model_words")).contains("\"the block\""),
 		"and whoever comes after can be told what it is: %s" % String(ep.fact("model_words")).get_slice("\n", 0))
 	_ok(String((prod.made.fact("plan_now") as Dictionary).get("model_words", "")).contains("a block"), "and is")
 	var empty := prod._lands("model", "{\"name\": \"nothing\", \"colors\": {\"red\": \"#ff0000\"}, \"sections\": []}")
 	_ok(not empty.is_empty(), "control: what comes to no parts does not land: %s" % empty.left(60))
 	var one_reply := _episode(4, true)
 	var p2 := ShowProducer.new(one_reply, {"title": "Show", "brief": "A brief."})
-	_ok(p2._lands("model", JSON.stringify(SMALL)).is_empty() and not ((one_reply.fact("model_built") as Dictionary).get("parts", []) as Array).is_empty(),
+	_ok(p2._lands("model", JSON.stringify(SMALL)).is_empty()
+		and not ((one_reply.fact("model_built") as Dictionary).get("parts", []) as Array).is_empty(),
 		"a writer with no tools hands it in as one reply, and it is made there")
 
 
@@ -169,13 +172,16 @@ func _lands() -> void:
 		"control: a low one in the middle of the picture is seen whole")
 	_ok(WorkAssembly.cut_by(Assembly.sanitize({"stock": []}), lay["camera"], float(lay["fov"])) == 0.0,
 		"control: and nothing built is never cut")
-	var words: String = PaperEpisode.drawn_in({}, "model", {"nights": []}, {"seed": ep.seed, "tools": DraftTools.of("model", ep.job_dir("model"))}, {"plan": ep.read_json("plan")})
+	var words: String = PaperEpisode.drawn_in({}, "model", {"nights": []},
+		{"seed": ep.seed, "tools": DraftTools.of("model", ep.job_dir("model"))}, {"plan": ep.read_json("plan")})
 	_ok(words.contains("levels up") and not words.contains("{{"), "the modeler is told how tall the lens sees")
 	var of := ep.fact("set_now") as Dictionary
 	var whole := Assembly.with_model({"assembly": {"base": {"at": [0, -40]}, "stock": []}}, of["model"])
-	var rises := WorkAssembly.cut_by(Assembly.sanitize({"base": {"at": [0, -40]}, "stock": [], "model": (ep.fact("model_built") as Dictionary)}),
+	var rises := WorkAssembly.cut_by(Assembly.sanitize({"base": {"at": [0, -40]}, "stock": [],
+		"model": (ep.fact("model_built") as Dictionary)}),
 		lay["camera"], float(lay["fov"])) * 100.0
-	_ok(absf(WorkAssembly.cut_of(whole, of["camera"], float(of["fov"])) - rises) < 1.0 and not is_zero_approx(rises), "and the set dresser's tools ask the same")
+	_ok(absf(WorkAssembly.cut_of(whole, of["camera"], float(of["fov"])) - rises) < 1.0 and not is_zero_approx(rises),
+		"and the set dresser's tools ask the same")
 	# Control
 	var other := _episode(2, false)
 	var p3 := ShowProducer.new(other, {"title": "Show", "brief": "A brief."})

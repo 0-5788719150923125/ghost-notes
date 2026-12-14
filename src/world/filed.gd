@@ -17,7 +17,8 @@ const NEAT := 0.4
 const WALL := 0.006
 
 
-## The room in built thing [param b] as it stands at [param xf] ([method room_in]): less a [param wall] all round where that finds none.
+## The room in built thing [param b] as it stands at [param xf] ([method room_in]): less a [param wall] all round where that finds
+## none.
 static func room_of(b: Dictionary, xf: Transform3D, wall := WALL) -> AABB:
 	var own := room_in(b)
 	if own.has_volume():

@@ -153,7 +153,8 @@ static func _board_session() -> Dictionary:
 	mark.call(g.place("Bea's knight", [62, 125], "a stern knight", "Bea"), "place")
 	mark.call(g.place("Milo's rogue", [68, 129], "a small grinning thief", "Milo"), "place")
 	mark.call(g.place("The Goat", [113, 82], "an enormous goat", ""), "place")
-	mark.call(g.page({"set": "The inn", "looks": "a low inn under the hill, one window lit, two travelers at its door", "cast": [{"who": "Bea's knight"}, {"who": "Milo's rogue"}]}), "picture")
+	mark.call(g.page({"set": "The inn", "looks": "a low inn under the hill, one window lit, two travelers at its door",
+		"cast": [{"who": "Bea's knight"}, {"who": "Milo's rogue"}]}), "picture")
 	say.call("Dell", "The road goes down to the river, over the bridge, and up to the keep. It is a long walk and nobody has walked it in a while.")
 	say.call("Dell", "There is a goat on the bridge. There is always a goat on the bridge.")
 	mark.call(g.turn_to("Bea"), "turn")
@@ -271,7 +272,8 @@ func _run() -> void:
 	var on_board := args.has("--diorama")
 	var table := _table()
 	if on_board:
-		(table["top"] as Dictionary)["size"] = [PlayedKind.of("board").sat.top.x * 100.0, PlayedKind.of("board").sat.top.y * 100.0]
+		(table["top"] as Dictionary)["size"] = [PlayedKind.of("board").sat.top.x * 100.0, PlayedKind.of("board").sat.top.y
+			* 100.0]
 		table["things"] = []
 	var h := FileAccess.open(DIR.path_join("table.json"), FileAccess.WRITE)
 	h.store_string(JSON.stringify(table))
@@ -394,7 +396,8 @@ func _run() -> void:
 			# ...what each camera wants of the session, in the order they are laid
 			var game := WrittenWork.of(w).game
 			for want_of in game.film.wants:
-				print("game_look_probe: claim %s %.1f-%.1f ease %.1f %s" % [want_of.name, want_of.t0, want_of.t1, want_of.ease, want_of.who])
+				print("game_look_probe: claim %s %.1f-%.1f ease %.1f %s"
+					% [want_of.name, want_of.t0, want_of.t1, want_of.ease, want_of.who])
 			print("game_look_probe: %d marks placed, the first at %.1f"
 				% [game.times.size(), game.times.values().min() if not game.times.is_empty() else -1.0])
 			get_tree().quit(0)

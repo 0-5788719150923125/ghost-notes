@@ -115,19 +115,22 @@ static func _worked(work: Dictionary) -> Dictionary:
 
 # The tools a computation is worked with in [param ep].
 static func _computed(ep: Episode, dir: String) -> DraftTools:
-	return DraftTools.of("solution", dir, {"episode": ep, "problem": {"statement": "s", "check": "computation", "computation": "c"}, "had": 0})
+	return DraftTools.of("solution", dir,
+		{"episode": ep, "problem": {"statement": "s", "check": "computation", "computation": "c"}, "had": 0})
 
 
-## What Lean answers is what is said, counted whatever it says, and only a VERIFIED file is handed in (the answer is given here: no host is begun); a run is
-## kept with what it printed and the series it left.
+## What Lean answers is what is said, counted whatever it says, and only a VERIFIED file is handed in (the answer is given here:
+## no host is begun); a run is kept with what it printed and the series it left.
 func _checks(proof: DraftTools, ep: Episode) -> void:
 	proof.file = proof.file.duplicate(true)
 	for tool: String in ["lean", "submit_proof"]:
 		proof.file["tools"][tool]["finds"] = {"name": "answer"}
 	proof.given["answer"] = {"ok": true, "verified": false, "report": "line 3: unsolved goals"}
-	_ok(String((await proof.call_tool("lean", {"code": "theorem main"})).get("text", "")) == "line 3: unsolved goals", "what Lean answers is what is said")
+	_ok(String((await proof.call_tool("lean", {"code": "theorem main"})).get("text", "")) == "line 3: unsolved goals",
+		"what Lean answers is what is said")
 	var refused := await proof.call_tool("submit", {"code": "theorem main"})
-	_ok(not proof.submitted and String(refused["text"]).contains("Not accepted") and String(refused["text"]).contains("line 3"), "CONTROL: a file not VERIFIED is not handed in")
+	_ok(not proof.submitted and String(refused["text"]).contains("Not accepted") and String(refused["text"]).contains("line 3"),
+		"CONTROL: a file not VERIFIED is not handed in")
 	proof.given["answer"] = {"error": "Lean is not here"}
 	var none := await proof.call_tool("lean", {"code": "theorem main"})
 	_ok(bool(none.get("error", false)) and String(none["text"]) == "Lean is not here", "a check that could not be made says why")
@@ -135,10 +138,13 @@ func _checks(proof: DraftTools, ep: Episode) -> void:
 	proof.given["answer"] = {"ok": true, "verified": true, "report": "VERIFIED", "axioms": {"main": ["propext"]}, "seconds": 2.0}
 	var took := await proof.call_tool("submit", {"code": "theorem main := by simp"})
 	var handed: Variant = JSON.parse_string(FileAccess.get_file_as_string(proof.dir.path_join(AgentToolset.SUBMISSION)))
-	_ok(proof.submitted and String(took["text"]).contains("The proof is handed in") and handed is Dictionary and int(handed["checks"]) == 4 and (handed["axioms"] as Dictionary).has("main"),
+	_ok(proof.submitted and String(took["text"]).contains("The proof is handed in") and handed is Dictionary
+		and int(handed["checks"]) == 4 and (handed["axioms"] as Dictionary).has("main"),
 		"a VERIFIED file is handed in with its axioms and the checks made (%s)" % str(handed))
-	var run := Evidence.run_kept(ep, "keep('d', [1, 3])", {"ok": true, "exit": 0, "seconds": 0.2, "stdout": "two\n", "kept": {"d": {"points": [[0, 1], [1, 3]], "about": "odd"}}})
-	_ok(int(run["n"]) == 1 and String(run["kept"]).contains("2 points") and Evidence.runs_of(ep).size() == 1 and int(ep.read_json("data")["d"]["run"]) == 1,
+	var run := Evidence.run_kept(ep, "keep('d', [1, 3])",
+		{"ok": true, "exit": 0, "seconds": 0.2, "stdout": "two\n", "kept": {"d": {"points": [[0, 1], [1, 3]], "about": "odd"}}})
+	_ok(int(run["n"]) == 1 and String(run["kept"]).contains("2 points") and Evidence.runs_of(ep).size() == 1
+		and int(ep.read_json("data")["d"]["run"]) == 1,
 		"a run is kept with the series it left (%s)" % str(run))
 
 
@@ -166,7 +172,8 @@ func _tools() -> bool:
 		", runs" if Evidence.can_run() else "", str(_names(comp.list_tools()))])
 	ep.write_json("runs", [{"n": 1, "code": "print(2)", "exit": 0, "timed_out": false, "stdout": "2"},
 		{"n": 2, "code": "1/0", "exit": 1, "timed_out": false, "stdout": ""}])
-	_ok(String((await comp.call_tool("submit", {"result": "it is two", "runs": []})).get("text", "")).contains("name the runs"), "CONTROL: a result naming no runs is refused")
+	_ok(String((await comp.call_tool("submit", {"result": "it is two", "runs": []})).get("text", "")).contains("name the runs"),
+		"CONTROL: a result naming no runs is refused")
 	_ok(bool((await comp.call_tool("submit", {"result": "it is two", "runs": [2]})).get("error", false)),
 		"CONTROL: a result naming a run that failed is refused")
 	_ok(bool((await comp.call_tool("submit", {"result": "it is two", "runs": [9]})).get("error", false)),
@@ -181,7 +188,8 @@ func _tools() -> bool:
 	return true
 
 
-# The solver's run ended on [param prod], having handed in [param work] ("" for nothing) after [param checks] checks: "" where it landed.
+# The solver's run ended on [param prod], having handed in [param work] ("" for nothing) after [param checks] checks: "" where it
+# landed.
 static func _ended(prod: ShowProducer, work: String, checks: int) -> String:
 	var ep: Episode = prod.made
 	var tools := PaperEpisode.tools_of(ep, "solve")
@@ -200,13 +208,15 @@ func _lands() -> bool:
 	prod._tries["solve"] = 1
 	var err := _ended(prod, JSON.stringify({"code": "theorem main ... := by exact foo", "checks": 3,
 		"axioms": {"main": ["propext"]}}), 3)
-	_ok(err.is_empty() and bool((ep.fact("solve_made") as Dictionary).get("verified", false)) and ep.read_text("proof").contains("exact foo"),
+	_ok(err.is_empty() and bool((ep.fact("solve_made") as Dictionary).get("verified", false))
+		and ep.read_text("proof").contains("exact foo"),
 		"a proof handed in lands verified, its file kept (%s)" % err)
 	var ep2 := _episode(5, Evidence.problem_of({"statement": "s", "check": "computation", "computation": "c"}, true))
 	var prod2 := ShowProducer.new(ep2, {})
 	prod2._tries["solve"] = 1
 	err = _ended(prod2, JSON.stringify({"computed": true, "result": "it is two", "runs": [1]}), 0)
-	_ok(err.is_empty() and bool((ep2.fact("solve_made") as Dictionary).get("computed", false)) and not bool((ep2.fact("solve_made") as Dictionary).get("verified", true)),
+	_ok(err.is_empty() and bool((ep2.fact("solve_made") as Dictionary).get("computed", false))
+		and not bool((ep2.fact("solve_made") as Dictionary).get("verified", true)),
 		"a result handed in lands computed (%s)" % err)
 	var ep3 := _episode(6, Evidence.problem_of(PROOF, true))
 	var prod3 := ShowProducer.new(ep3, {})

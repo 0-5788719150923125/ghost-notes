@@ -420,10 +420,10 @@ static func summary(sound: Dictionary) -> String:
 	return ", ".join(parts)
 
 
-## What a table sounds like: its `sound` made safe, and the wind it hears planned exactly as [EpisodeSetPart] plans the light's (the
-## episode's [param seed]), and its ride as the table plans it ([Rides]: `{}` unless the sound hears it). `{sound, wind, ride}`;
-## `sound` is `{}` for a quiet table. The agent decides: a light with a wind and a sound with none is silent - the wind is heard
-## only where the set dresser wrote it into the sound.
+## What a table sounds like: its `sound` made safe, and the wind it hears planned exactly as [EpisodeSetPart] plans the light's
+## (the episode's [param seed]), and its ride as the table plans it ([Rides]: `{}` unless the sound hears it). `{sound, wind,
+## ride}`; `sound` is `{}` for a quiet table. The agent decides: a light with a wind and a sound with none is silent - the wind is
+## heard only where the set dresser wrote it into the sound.
 static func of_table(table: Dictionary, seed: int) -> Dictionary:
 	var sound := sanitize(table.get("sound"))
 	var light: Dictionary = Lights.sanitize(table["light"]) if table.get("light") is Dictionary else {}
@@ -445,8 +445,8 @@ static func of_table(table: Dictionary, seed: int) -> Dictionary:
 	return {"sound": sound, "wind": plan, "ride": ride}
 
 
-## Where a set described as [param table] is heard from [param seed] ([method of_table]), as a reading lays it under its voice. Keyed by what is
-## heard, never by the file: a prop set aside or a cloth changed is the same place.
+## Where a set described as [param table] is heard from [param seed] ([method of_table]), as a reading lays it under its voice.
+## Keyed by what is heard, never by the file: a prop set aside or a cloth changed is the same place.
 static func place_of(table: Variant, seed: int) -> ReadingBed.Place:
 	var made := of_table(table as Dictionary, seed) if table is Dictionary else {}
 	# (the wind's eddies are a noise made from the seed: as an object they would be told by an id, another at every launch)
@@ -805,15 +805,16 @@ func _fill(n: int) -> void:
 const WRITTEN := "table/as_written."
 
 
-## What set [param raw], numbered [param seed], sounds like, in words, as it will be heard: what it is, everything that had to change, and the wind
-## it follows - the light's, heard in open air where the sound says nothing of it - and the ride.
+## What set [param raw], numbered [param seed], sounds like, in words, as it will be heard: what it is, everything that had to
+## change, and the wind it follows - the light's, heard in open air where the sound says nothing of it - and the ride.
 static func told(raw: Dictionary, seed: int) -> Array:
 	var notes := PackedStringArray()
 	var sound: Dictionary = DataPath.record(raw.get("sound"))
 	sanitize(sound, notes)
 	var light: Dictionary = DataPath.record(raw.get("light"))
 	var made: Dictionary = of_table({"sound": sound, "light": light}, seed)["sound"]
-	var out: Array = [Rules.say(WRITTEN + "no_sound") if made.is_empty() else Rules.say(WRITTEN + "sound", {"sound": summary(made)})]
+	var out: Array = [Rules.say(WRITTEN + "no_sound") if made.is_empty()
+		else Rules.say(WRITTEN + "sound", {"sound": summary(made)})]
 	if not sound.has("wind") and not light.is_empty() and not DataPath.record(Lights.sanitize(light).get("wind")).is_empty():
 		out.append(Rules.say(WRITTEN + "wind_silent"))
 	var rides := not Rides.sanitize(raw.get("ride")).is_empty()

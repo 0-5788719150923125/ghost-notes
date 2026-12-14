@@ -8,7 +8,8 @@ extends "res://tests/unit_ok_case.gd"
 ## - a cell keeps its size on a wider frame, which has more of them.
 ## - a beat throws it round, and only where it is told to.
 ## - the cloud is drawn when the clumps are told, at the making or after.
-## - things of other kinds, told as rows alone and played as a scene: a globular cluster, a planet with its rings, a scatter of shots.
+## - things of other kinds, told as rows alone and played as a scene: a globular cluster, a planet with its rings, a scatter of
+##   shots.
 
 const DT := 1.0 / 30.0
 const FRAME := Vector2(960, 540)
@@ -55,7 +56,8 @@ func _sum(l: Binned) -> int:
 func _counted() -> void:
 	var l := _made({"points": 500, "clumps": [[["kind", "ball"], ["size", 0.1]]], "spin": [0.0, 0.0, 0.0]})
 	var fullest := l.count(FRAME)
-	_ok(_sum(l) == 500 and fullest > 1 and fullest < 500, "every point on the frame is counted once (%d, %d in the fullest cell)" % [_sum(l), fullest])
+	_ok(_sum(l) == 500 and fullest > 1 and fullest < 500, "every point on the frame is counted once (%d, %d in the fullest cell)"
+		% [_sum(l), fullest])
 	l._pose = Vector3(0.0, 0.0, 1.3)
 	l.count(FRAME)
 	_ok(_sum(l) == 500, "the next frame's count holds nothing of the last one's (%d)" % _sum(l))
@@ -64,10 +66,12 @@ func _counted() -> void:
 func _edges() -> void:
 	# the frame reaches 2.4 down and up of the middle, and as many cells more to a side as it is wider
 	var reach := 2.4 * FRAME.x / FRAME.y
-	var l := _made({"points": 400, "clumps": [[["kind", "ball"], ["size", 0.2], ["at", [-reach, 0.0, 0.0]]]], "spin": [0.0, 0.0, 0.0]})
+	var l := _made({"points": 400, "clumps": [[["kind", "ball"], ["size", 0.2], ["at", [-reach, 0.0, 0.0]]]],
+		"spin": [0.0, 0.0, 0.0]})
 	l.count(FRAME)
 	_ok(absi(_sum(l) - 200) < 60, "control: a cloud half off the frame loses half (%d of 400)" % _sum(l))
-	var off := _made({"points": 400, "clumps": [[["kind", "ball"], ["size", 0.0], ["at", [-reach - 0.1, 0.0, 0.0]]]], "spin": [0.0, 0.0, 0.0]})
+	var off := _made({"points": 400, "clumps": [[["kind", "ball"], ["size", 0.0], ["at", [-reach - 0.1, 0.0, 0.0]]]],
+		"spin": [0.0, 0.0, 0.0]})
 	_ok(off.count(FRAME) == 0 and _sum(off) == 0, "points just off it are counted in no cell")
 
 
@@ -76,7 +80,8 @@ func _cells_keep_their_size() -> void:
 	l.count(FRAME)
 	var wide := Vector2i(l._across, l._down)
 	l.count(Vector2(540, 540))
-	_ok(l._down == wide.y and l._down == 64 and l._across == 64 and wide.x > 64, "a wider frame has more cells, no larger ones (%s)" % wide)
+	_ok(l._down == wide.y and l._down == 64 and l._across == 64 and wide.x > 64,
+		"a wider frame has more cells, no larger ones (%s)" % wide)
 
 
 func _snap() -> void:
@@ -102,7 +107,8 @@ func _told_after() -> void:
 	var cloud := l._cloud.duplicate()
 	var state := dice.state
 	l.tell({"hue": 0.2})
-	_ok(cloud.size() == 30 and l._cloud == cloud and dice.state == state, "told them after, it is drawn then, and another setting draws nothing")
+	_ok(cloud.size() == 30 and l._cloud == cloud and dice.state == state,
+		"told them after, it is drawn then, and another setting draws nothing")
 
 
 func _others() -> void:

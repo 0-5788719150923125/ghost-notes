@@ -63,21 +63,26 @@ static func elements_of(table: Dictionary, seed: int, palette: Array, places: Na
 
 ## ...of table document [param doc], in look [param look]'s palette and at the places a table names: [] for none.
 static func elements_in(doc: Variant, seed: int, look: Variant) -> Array:
-	return elements_of((doc as Dictionary).duplicate(true), seed, PrintedCard.look_safe((look as Dictionary).duplicate(true) if look is Dictionary else {}).get("palette", []),
+	return elements_of((doc as Dictionary).duplicate(true), seed,
+		PrintedCard.look_safe((look as Dictionary).duplicate(true) if look is Dictionary else {}).get("palette", []),
 		NamedPlaces.of("table")) if doc is Dictionary else []
 
 
-## The air of table document [param doc] as an earlier episode's record says it, each effect by its name and its look (or its kind).
+## The air of table document [param doc] as an earlier episode's record says it, each effect by its name and its look (or its
+## kind).
 static func air_said(doc: Variant) -> Array:
 	var effects: Variant = (doc as Dictionary).get("effects") if doc is Dictionary else null
 	return (effects as Array).filter(func(fx: Variant) -> bool: return fx is Dictionary).map(func(fx: Dictionary) -> String:
-		return "%s (%s)" % [str(fx.get("name", "")).strip_edges(), str(fx.get("look", fx.get("kind", ""))).strip_edges()]) if effects is Array else []
+		return "%s (%s)" \
+			% [str(fx.get("name", "")).strip_edges(),
+			str(fx.get("look", fx.get("kind", ""))).strip_edges()]) if effects is Array else []
 
 
 ## Table [param table] with its sound, its lasting air and what is set aside written from [param elements] (as [method
 ## elements_of] gives them, changed): each air element where its effect stood, one new at the end, bursts and what the wind
 ## carries kept as they were; the sound's `why` kept. Its effects made safe as [method elements_of] makes them.
-static func with_elements(table: Dictionary, elements: Array, seed: int, palette: Array, places: NamedPlaces = null) -> Dictionary:
+static func with_elements(table: Dictionary, elements: Array, seed: int, palette: Array,
+	places: NamedPlaces = null) -> Dictionary:
 	var t := table.duplicate(true)
 	var heard: Array = []
 	var air := {}

@@ -1,27 +1,28 @@
 extends FormatPart
 class_name EpisodeSetPart
 
-## EpisodeSetPart - a show whose set is an episode's files, stood as they land: what stands, what is done there and what is painted
-## are files of the episode's folder ([constant STANDS_OF], its pictures), read when it loads and looked at again as one changes.
-## What it is a set of is the definition's: the places it is seated in, the marks its script is written with and what is dealt are
-## settings, and the rest of the show is parts beside it, reached by key and handed what they read: the episode (`episode`), the
-## world and its eye (`world`, `tripod`), the light (`light`), the room past it (`room`), what it rides (`ride`), the air (`air`),
-## the words followed and the acts placed (`spine`, `gaps`, `beats`), the work (`work`), what stands (`set`), what is dealt on it
-## (`dealt`) and the opening (`opening`).
+## EpisodeSetPart - a show whose set is an episode's files, stood as they land: what stands, what is done there and what is
+## painted are files of the episode's folder ([constant STANDS_OF], its pictures), read when it loads and looked at again as one
+## changes. What it is a set of is the definition's: the places it is seated in, the marks its script is written with and what is
+## dealt are settings, and the rest of the show is parts beside it, reached by key and handed what they read: the episode
+## (`episode`), the world and its eye (`world`, `tripod`), the light (`light`), the room past it (`room`), what it rides (`ride`),
+## the air (`air`), the words followed and the acts placed (`spine`, `gaps`, `beats`), the work (`work`), what stands (`set`),
+## what is dealt on it (`dealt`) and the opening (`opening`).
 ##
 ## It holds the show's plan ([EpisodePlan]: one seeded stream deciding the eye, the lamp, the pile and the places together) and
 ## stands the episode from it: the eye, the lamp and the room's dark, the top ([Tables.Stood]) and the things on it, the light,
-## the air, the work, the pictures as they land - what is dealt made for the plan before the set stands round it, its mixes planned
-## once it stands. Everything is a function of show time: the acts are the reading's own marks, placed in the rests the voice left
-## for them by the `gaps` part, so a render draws exactly what the live reading drew, and a scrub lands the set where the reading
-## is. Its frame ticks the parts beside it in their order: what is dealt, the eye, the ride, the work, the light, the air.
+## the air, the work, the pictures as they land - what is dealt made for the plan before the set stands round it, its mixes
+## planned once it stands. Everything is a function of show time: the acts are the reading's own marks, placed in the rests the
+## voice left for them by the `gaps` part, so a render draws exactly what the live reading drew, and a scrub lands the set where
+## the reading is. Its frame ticks the parts beside it in their order: what is dealt, the eye, the ride, the work, the light, the
+## air.
 ##
-## Nothing is built on the app's thread: an episode is stood on a worker, its format out of the tree, the show waiting for it as it
-## waits for its bake, and put back ([method Format.build_away]). A render and a test build where they stand, their frames waiting
-## for nothing; a preview's set is built aside too ([member Format.aside]).
+## Nothing is built on the app's thread: an episode is stood on a worker, its format out of the tree, the show waiting for it as
+## it waits for its bake, and put back ([method Format.build_away]). A render and a test build where they stand, their frames
+## waiting for nothing; a preview's set is built aside too ([member Format.aside]).
 ##
-## A thing moved on the Props card ([method SetPlaces.of_pay]) is shown there at once, the set left standing ([method _move_things]),
-## and rests there as the set is next built.
+## A thing moved on the Props card ([method SetPlaces.of_pay]) is shown there at once, the set left standing ([method
+## _move_things]), and rests there as the set is next built.
 ##
 ## Test: tests/world/table_plan_check.gd, tests/world/table_work_live_check.gd,
 ## tests/world/table_thread_check.gd, tests/world/table_moved_check.gd.
@@ -29,8 +30,10 @@ class_name EpisodeSetPart
 const FIELDS := {
 	"places": {"label": "Places", "type": "key", "default": "table",
 		"blurb": "Where it is seated, what the eye sees and where its air and its things may be (data/places/, and the recipe of that name in data/layouts/)."},
-	"moves": {"label": "Moves", "type": "ref", "to": "moves", "default": "table", "blurb": "The marks its script is written with."},
-	"dealt": {"label": "Dealt", "type": "ref", "to": "dealt", "default": "cards", "blurb": "What is dealt on it, where anything is."},
+	"moves": {"label": "Moves", "type": "ref", "to": "moves", "default": "table",
+		"blurb": "The marks its script is written with."},
+	"dealt": {"label": "Dealt", "type": "ref", "to": "dealt", "default": "cards",
+		"blurb": "What is dealt on it, where anything is."},
 	"unset": {"label": "Unset", "type": "ref", "to": "draws", "default": "unset_table",
 		"blurb": "What draws the things that stand there before the episode's set is described."},
 }
@@ -145,14 +148,17 @@ var _subs: Object = null
 var _source := ""                    # the reading's script
 var _key := ""                       # the episode as last taken (its folder, number and script), "" for none yet
 var _built_key := ""                 # ...the one the set standing was built for ([method _seek_to])
-var _released := false               # let go by the session that had it ([method release]) - what makes the next reading of it a seek
+# let go by the session that had it ([method release]) - what makes the next reading of it a seek
+var _released := false
 var _props: Node3D                   # the things' node
-var _ground := PackedFloat32Array()  # the top's linear luminance where flames may stand ([member NamedPlaces.seen]); empty: not yet built
+# the top's linear luminance where flames may stand ([member NamedPlaces.seen]); empty: not yet built
+var _ground := PackedFloat32Array()
 var _pics_dirty := true              # a file of the episode changed ([FileWatch], [method _landed]): look again at the next frame
 var _acts_raw: Variant = null        # the acts the work was last bound to, as written
 var _idle_spec := {}                 # the set what nobody needs was last hidden on
 var _built_spec := {}                # the set as it was last built from, to tell a change of its air alone
-var _rebuild_wanted := false         # what it stands on changed live: built again on a worker, never on this thread ([method advance])
+# what it stands on changed live: built again on a worker, never on this thread ([method advance])
+var _rebuild_wanted := false
 ## Where the episode's Props card moves its things (`{name: place}`, [constant SetPlaces.FACET]): as the set standing was stood
 ## with them, and as it is shown now ([method _move_things]).
 var _moved_stood := {}
@@ -502,7 +508,8 @@ func _stand_episode() -> void:
 ## document's - [method ReadingFollower.timed]), else the estimate ([method ReadingFollower.guessed]).
 func word_times() -> PackedFloat32Array:
 	var spoken := _plan.spoken()
-	return ReadingFollower.timed(spoken, ReadingFollower.guessed(_plan.parse, spoken.size(), _plan.hold), String(_plan.pay.get("take", "")))
+	return ReadingFollower.timed(spoken, ReadingFollower.guessed(_plan.parse, spoken.size(), _plan.hold),
+		String(_plan.pay.get("take", "")))
 
 
 ## Whether episode [param pay]'s set and acts are as the set standing was built from, and no thing an act names is moved since
@@ -647,20 +654,22 @@ func _stand_things(spec: Dictionary) -> void:
 		"names": {"camera": _plan.cam_base, "fov": _cam.fov, "heat": _light_part.heat_cell},
 		"side": dealt.pile.side, "middle": dealt.pile.middle, "kept_clear": kept_clear, "breathe": format.breathe,
 		"apart": {"style": "lidded" if dealt.lidded else "open", "room": dealt.room(), "lid_told": {"stock": stock},
-			"told": {"keeps": dealt.size.x * 100.0, "stock": "#" + Colors.color(stock).to_html(false)}} if dealt.hollow else {}}, moved)
+			"told": {"keeps": dealt.size.x * 100.0, "stock": "#" + Colors.color(stock).to_html(false)}} if dealt.hollow else {}},
+				moved)
 	# (what stood followed where the rest moved it, so it is lit, shaded and judged where it stands)
 	placer.follow_moved()
 	# ...and what is dealt gone round what was moved onto its place
 	step_clear()
 
 
-## Where nothing may stand (x by z): what the work keeps clear, and what is dealt - [param box] what that is kept in, once it stands.
+## Where nothing may stand (x by z): what the work keeps clear, and what is dealt - [param box] what that is kept in, once it
+## stands.
 func kept_clear(box: AABB) -> Array:
 	return _tw.kept_clear(_plan.cam_base, EpisodePlan.plays(_plan.written())) + _plan.dealt.kept_clear(box)
 
 
-## The work, built over the things as they stand by the format's `work` part, from the episode's files ([method WrittenWork.hand]; read
-## from the disk, as the set is, so a render stands what the live show stood) - and placed again where its acts fell.
+## The work, built over the things as they stand by the format's `work` part, from the episode's files ([method WrittenWork.hand];
+## read from the disk, as the set is, so a render stands what the live show stood) - and placed again where its acts fell.
 func _build_work(spec: Dictionary) -> void:
 	_work.since = _plan.since
 	var raw: Variant = _tw.hand(files, _plan.pay.get("tune", {}), _plan.seed_value)
@@ -706,7 +715,8 @@ func hide_idle(spec: Dictionary) -> void:
 	if _work == null or _tw.game != null:
 		_beside("set").call(&"show_unseen")
 	else:
-		_beside("set").call(&"hide_unseen", spec["things"] if spec.get("things") is Array else [], _acts_raw, _moved_shown, _plan.cam_base, _cam.fov)
+		_beside("set").call(&"hide_unseen", spec["things"] if spec.get("things") is Array else [], _acts_raw, _moved_shown,
+			_plan.cam_base, _cam.fov)
 
 
 # --- a thing moved ---------------------------------------------------------------------------------------
@@ -792,16 +802,18 @@ func _look_again() -> void:
 
 ## Every file of folder [param dir] the set reads as it lands, watched ([FileWatch], once a second for every watcher together).
 func _watch_files(dir: String) -> void:
-	files.watch(dir, SEEN + STANDS_OF + (format.asked("dealt_files", [], PackedStringArray()) as PackedStringArray), self, _landed)
+	files.watch(dir, SEEN + STANDS_OF + (format.asked("dealt_files", [], PackedStringArray()) as PackedStringArray), self,
+		_landed)
 
 
 func _landed(_path: String) -> void:
 	_pics_dirty = true
 
 
-## The episode's set read again as it stands now - told at once by what changed it (the Environment card), or seen at the next look
-## ([method _look_again]; a file's time is whole seconds, so a change a moment after another may wait for a later one): a change
-## of its air and sound alone drawn at once, the things standing; any other built again on a worker ([member _rebuild_wanted]).
+## The episode's set read again as it stands now - told at once by what changed it (the Environment card), or seen at the next
+## look ([method _look_again]; a file's time is whole seconds, so a change a moment after another may wait for a later one): a
+## change of its air and sound alone drawn at once, the things standing; any other built again on a worker ([member
+## _rebuild_wanted]).
 func set_changed() -> void:
 	if format.building() or files.dir.is_empty():
 		return
@@ -819,8 +831,8 @@ func _picture(path: String) -> Texture2D:
 	return pictures.latest(path, not is_inside_tree() or (ShowFeed.render_waits() and not away_in_tests))
 
 
-## What is measured of each of the episode's pictures as it is read: the foil key what is dealt is printed by, and its small copy in
-## linear light, which the light reads the top's lightness from.
+## What is measured of each of the episode's pictures as it is read: the foil key what is dealt is printed by, and its small copy
+## in linear light, which the light reads the top's lightness from.
 static func _measure(img: Image) -> Dictionary:
 	return {"key": FoilPrint.key_of(img), "small": Tables.small_light(img)}
 
@@ -897,8 +909,8 @@ func standing() -> Dictionary:
 var _carried: Variant = null     # what the set standing before baked, taken up once this one stands
 
 
-## Its format stood to one side ([StoodAside]) in place of [param before], whose decoded pictures go on to this one, and what it baked
-## ([method WorkPhysics.carry]): over the same set it bakes only from where the two plans part.
+## Its format stood to one side ([StoodAside]) in place of [param before], whose decoded pictures go on to this one, and what it
+## baked ([method WorkPhysics.carry]): over the same set it bakes only from where the two plans part.
 func went_aside(before: Format) -> void:
 	var was := before.part_by("episode_set") as EpisodeSetPart if before != null else null
 	if was == null:
@@ -924,8 +936,8 @@ func halt_aside() -> void:
 		_tw.physics.halt()
 
 
-## Held still at [param t]: what is dealt all laid, its work, its ride and its air as they are then, its light at [param light_at] - below
-## 0, as it mostly is ([method quiet]) - and the frame sharp.
+## Held still at [param t]: what is dealt all laid, its work, its ride and its air as they are then, its light at [param light_at]
+## - below 0, as it mostly is ([method quiet]) - and the frame sharp.
 func pose_aside(t: float, light_at: float) -> void:
 	_beside("dealt").call(&"lay_all")
 	_tick_camera(0.0)
@@ -966,15 +978,16 @@ func quiet(t: float) -> float:
 	return _light_part._rig.quiet_near(t) if _light_part._rig != null else t
 
 
-## Its plan from above ([TopPlan]): what is dealt and the pile beside it, the stretch that is worked, the line flames stand behind - and,
-## with [param work], the spot things are brought to; {} before it stands.
+## Its plan from above ([TopPlan]): what is dealt and the pile beside it, the stretch that is worked, the line flames stand behind
+## - and, with [param work], the spot things are brought to; {} before it stands.
 func plan_of(work := false) -> Dictionary:
 	if standing().is_empty():
 		return {}
 	var d := _plan.dealt
 	var laid: Array = []
 	for at: Dictionary in d.places:
-		laid.append({"outline": Layout.footprint(Vector2((at["pos"] as Vector3).x, (at["pos"] as Vector3).z), d.size * 0.5, float(at["yaw"]))})
+		laid.append({"outline": Layout.footprint(Vector2((at["pos"] as Vector3).x, (at["pos"] as Vector3).z), d.size * 0.5,
+			float(at["yaw"]))})
 	if d.source != "none":
 		laid.append({"outline": Layout.footprint(Vector2(d.pile.side.x, d.pile.side.z), d.size * 0.5, 0.0), "full": true,
 			"label": Rules.say("table/table_preview.plan_pile").strip_edges()})
@@ -986,7 +999,8 @@ func plan_of(work := false) -> Dictionary:
 	var words := {}
 	for w: String in TopPlan.WORDS:
 		words[w] = Rules.say("table/table_preview.plan_" + w).strip_edges()
-	var out := TopPlan.of(placer, top.top, standing().get("layers", []), kept_clear(placer.apart()), {"words": words, "laid": laid, "areas": areas,
+	var out := TopPlan.of(placer, top.top, standing().get("layers", []), kept_clear(placer.apart()),
+		{"words": words, "laid": laid, "areas": areas,
 		"lines": [{"z": float(placer.names["flame_line"]), "label": Rules.say("table/table_preview.plan_flames").strip_edges()}]})
 	if work:
 		var feet: Array = (out["things"] as Array).map(func(t: Dictionary) -> Rect2: return t["bb"]).filter(func(r: Rect2) -> bool: return r.has_area())
@@ -1002,8 +1016,9 @@ func rework_aside(changed: Array, was: Dictionary, now: Dictionary) -> Callable:
 	return rework.bind(JSON.parse_string(now["acts.json"])) if _work != null and _tw.physics != null else Callable()
 
 
-## Where each thing stood and what did not ([method LayoutPlacer.told]), what leads its light ([method SetLight.told]), what is built into what
-## ([method WrittenWork.laid_told]), how many are dealt (`cards`) and where what is left of them lies (`deck`, "" for none).
+## Where each thing stood and what did not ([method LayoutPlacer.told]), what leads its light ([method SetLight.told]), what is
+## built into what ([method WrittenWork.laid_told]), how many are dealt (`cards`) and where what is left of them lies (`deck`, ""
+## for none).
 func told_aside() -> Dictionary:
 	var out := placer.told(standing().get("things", []), _plan.cam_base, _cam.fov, _root3)
 	out.merge(_light_part.told(out["by_light"]))
@@ -1021,8 +1036,8 @@ func ground_aside() -> Variant:
 	return {"bounds": top.bounds(), "y": 0.0}
 
 
-## Its plan ([method plan_of]), each thing numbered by `numbers`; `placed` where everything stood, `work` the spot things are brought to, where
-## `worked` says any are.
+## Its plan ([method plan_of]), each thing numbered by `numbers`; `placed` where everything stood, `work` the spot things are
+## brought to, where `worked` says any are.
 func seen_plan(_aside: StoodAside, args: Dictionary) -> Dictionary:
 	var drawn := plan_of(bool(args.get("worked", false)))
 	var out := StoodAside.shown(await TopPlan.picture(drawn, args.get("numbers", {})))

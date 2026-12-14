@@ -179,7 +179,9 @@ func _chapters() -> bool:
 			"tracks": [{"thing": "a", "part": "b", "law": "to", "state": "grow", "value": 0}]}]})
 	var prod := ShowProducer.new(ep, {"title": "Brews", "brief": "A brief.", "deck": FixtureDeck.cards()})
 	var card2 := String(prod.question("say:2")["prompt"])
-	var named := Rules.say("table/reader.chapter_card", {"position": "Stage 2", "name": (prod.made.fact("drawn_k", 2) as Dictionary)["name"], "reversed": (prod.made.fact("drawn_k", 2) as Dictionary).get("reversed", false), "jumper": false})
+	var named := Rules.say("table/reader.chapter_card",
+		{"position": "Stage 2", "name": (prod.made.fact("drawn_k", 2) as Dictionary)["name"],
+		"reversed": (prod.made.fact("drawn_k", 2) as Dictionary).get("reversed", false), "jumper": false})
 	_ok(card2.contains("begins the chapter \"%s\"" % named), "card 2's reader is not told its chapter, %s" % named)
 	var work := String(prod.question("say:work:2")["prompt"])
 	_ok(work.contains("name its chapter") and not work.contains("begins the chapter"),
@@ -187,7 +189,8 @@ func _chapters() -> bool:
 	_ok(String(prod.question("say:intro")["prompt"]).contains("first chapter, \"%s\"" % Rules.say("table/reader.chapter_intro")),
 		"the intro is not told it is the first chapter")
 	var close := String(prod.question("say:close")["prompt"])
-	_ok(close.contains("begins the chapter \"%s\"" % Rules.say("table/reader.chapter_close")) and not close.contains("\"The spread\""),
+	_ok(close.contains("begins the chapter \"%s\"" % Rules.say("table/reader.chapter_close"))
+		and not close.contains("\"The spread\""),
 		"the close is not told its chapter by no card word")
 	var kept := PassageText.clean_spoken("<!-- chapter: The  first\nstep -->\nWe grind. <!-- table: draw 2 --> <!-- chapter:  --> On.")
 	_ok(kept.contains("<!-- chapter: The first step -->") and not kept.contains("table:") and kept.count("chapter:") == 1,

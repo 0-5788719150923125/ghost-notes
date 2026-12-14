@@ -172,10 +172,10 @@ const NOT_HERE := "this session cannot start agents"
 static var _named := {}          # key -> {id, line, error}
 
 
-## Job [param spec] run under [param key] to its end, whoever lets go of it: its outcome ([method result]), its `error` said where it has none of its
-## own words. One at a time a key. [param tools] (an [AgentToolset]) is served with it, and what its `doing` says is told in place of the job's own
-## activity; [param said] (`(line, id) -> void`) hears that each frame. What it is doing, and why it failed, is asked by the key meanwhile and after
-## ([method line_of], [method error_of]).
+## Job [param spec] run under [param key] to its end, whoever lets go of it: its outcome ([method result]), its `error` said where
+## it has none of its own words. One at a time a key. [param tools] (an [AgentToolset]) is served with it, and what its `doing`
+## says is told in place of the job's own activity; [param said] (`(line, id) -> void`) hears that each frame. What it is doing,
+## and why it failed, is asked by the key meanwhile and after ([method line_of], [method error_of]).
 static func run(key: String, spec: Dictionary, tools: Object = null, said := Callable()) -> Dictionary:
 	if at_work(key):
 		return {"ok": false, "error": "an agent is at it already", "text": ""}
@@ -232,8 +232,9 @@ static func give_up(key: String) -> void:
 static var stand_in := Callable()
 
 
-## What each of [param specs] answers, run beside one another for whoever waits on them all: its words, "" for one that had none within
-## [param most] ms of the one before it, null for one that could not be started. Once [param goes_on] says false, nobody waits any more: the rest are given up.
+## What each of [param specs] answers, run beside one another for whoever waits on them all: its words, "" for one that had none
+## within [param most] ms of the one before it, null for one that could not be started. Once [param goes_on] says false, nobody
+## waits any more: the rest are given up.
 static func answers(specs: Array, most: int, goes_on := Callable()) -> Array:
 	if stand_in.is_valid():
 		return specs.map(func(spec: Dictionary) -> String: return String(stand_in.call(spec)).strip_edges())

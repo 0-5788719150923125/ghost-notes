@@ -359,7 +359,8 @@ def stage_source(cast: Script, actions: Script, track: Script, board: Script) ->
     if not params or not args:
         warn("could not parse Cast.PARAMS or Actions.ARGS")
     for s, title, what, verbs, classes in (
-        (cast, "Cast (actor registry)", "kinds", params, {k: f"{_cast_as(k, v).capitalize()}Actor" for k, v in cast.const("REGISTRY", {}).items()}),
+        (cast, "Cast (actor registry)", "kinds", params, {k: f"{_cast_as(k, v).capitalize()}Actor" for k,
+            v in cast.const("REGISTRY", {}).items()}),
         (actions, "Actions (verb registry)", "verbs", args, actions.const("REGISTRY", {})),
     ):
         blocks += [f"## {title}", full_doc(s.doc),
@@ -980,7 +981,8 @@ def _shape_rows(shape: Any, path: str, out: List[List[str]], named: Callable[[st
 
 
 def _constant(name: str, script: Any) -> Any:
-    """The constant [param name] is, as [param script] writes it: its own (`NAME`) or another class's (`Class.NAME`); else None."""
+    """The constant [param name] is, as [param script] writes it: its own (`NAME`) or another class's (`Class.NAME`); else
+    None."""
     from autodoc.gd import class_index
     m = re.fullmatch(r"(?:(\w+)\.)?([A-Z_][A-Z0-9_]*)", name)
     owner = None if m is None else class_index().get(m.group(1)) if m.group(1) else script

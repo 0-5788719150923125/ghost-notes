@@ -158,7 +158,8 @@ func _gather() -> void:
 		and not ((pages[0] as Dictionary)["cast"][1] as Dictionary).has("looks"), "a page says its set and cast by name")
 	_check(String((pages[5] as Dictionary).get("looks", "")) == "a painted page" and not (pages[5] as Dictionary).has("set"),
 		"control: a painted page gathers as it did")
-	var plain := PlayedKind.of("board").gather([{"id": 1, "kind": "picture", "name": "P", "looks": "L"}], PackedStringArray(["Dell"]), {}, {})
+	var plain := PlayedKind.of("board").gather([{"id": 1, "kind": "picture", "name": "P", "looks": "L"}],
+		PackedStringArray(["Dell"]), {}, {})
 	_check(not plain.has("sets") and not CutoutBook.composed(plain), "control: a session of painted pages is no sticker book")
 
 
@@ -612,7 +613,8 @@ func _moving() -> void:
 			{"set": "Lane", "cast": [{"who": "Milo", "pose": "sit"}, {"who": "Bea", "pose": "stand"}], "fx": []},
 			{"set": "Lane", "cast": [{"who": "Milo", "pose": "stand", "shadow": true}, {"who": "Bea", "pose": "stand"}],
 				"fx": []},
-			{"set": "Lane", "angle": "waist", "cast": [{"who": "Milo", "pose": "stand"}, {"who": "Bea", "pose": "stand"}], "fx": []}]}
+			{"set": "Lane", "angle": "waist", "cast": [{"who": "Milo", "pose": "stand"}, {"who": "Bea", "pose": "stand"}],
+				"fx": []}]}
 	var book := CutoutBook.new(game, dir, PageStaging.of("front_row", 16.0 / 9.0))
 	book.build()
 	var by := func(l: StickerPage, key: String) -> StickerMember:
@@ -674,7 +676,8 @@ func _moving() -> void:
 	book._keys = null
 	_check(book.cel_at(milo, 0.0) == "stand" and not bool(milo.walks), "control: a page that stays put walks nobody")
 	var talker: StickerMember = by.call(book.layout(7), "who:milo")
-	_check(book.layout(7).apart and not talker.walks and book.cel_at(talker, 1.0) == "stand", "nor does one seen from the waist up")
+	_check(book.layout(7).apart and not talker.walks and book.cel_at(talker, 1.0) == "stand",
+		"nor does one seen from the waist up")
 	# ...a page from far off
 	var near := (by.call(l0, "who:milo") as StickerMember).rect.size.y
 	var far := (by.call(book.layout(2), "who:milo") as StickerMember).rect.size.y
@@ -764,7 +767,8 @@ func _opening() -> void:
 	_check(is_equal_approx(page[1].going, 20.0), "the latest shows until the next")
 	_check(is_equal_approx(page[2].at, 20.0), "control: a page after the opening comes up at its own moment")
 	var top: FilmedTop.Want = g.film.wants.back()
-	_check(top.way == FilmedTop.OPENING and is_equal_approx(top.t1, held), "the opening's camera holds over every other until then")
+	_check(top.way == FilmedTop.OPENING and is_equal_approx(top.t1, held),
+		"the opening's camera holds over every other until then")
 	var still := float(g.film.row["opening"]["still"])
 	var at1 := g.film.opening(held - still).eye
 	_check(g.film.opening(0.0).eye.distance_to(at1) > 0.0 and at1.is_equal_approx(g.film.opening(held).eye),

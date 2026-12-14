@@ -47,7 +47,8 @@ func _init() -> void:
 	var want: Array = Array(only.split(",", false)) if not only.is_empty() else []
 	var body := Manuscript.strip_frontmatter(raw)
 	var prod := ShowProducer.new(ep,
-		{"title": title, "brief": Dealt.listed(EpisodePlan.DEALT).strip(body), "deck": Dealt.listed(EpisodePlan.DEALT).of(body), "chooses": Dealt.listed(EpisodePlan.DEALT).chooses(body),
+		{"title": title, "brief": Dealt.listed(EpisodePlan.DEALT).strip(body), "deck": Dealt.listed(EpisodePlan.DEALT).of(body),
+			"chooses": Dealt.listed(EpisodePlan.DEALT).chooses(body),
 		"draw": knobs.get("draw", [3, 6]), "writer": String(writer["agent"]), "writer_model": String(writer["model"]),
 		"writer_effort": String(writer["effort"]), "painter": String(painter["agent"]), "painter_model": String(painter["model"]),
 		"painter_effort": String(painter["effort"])})

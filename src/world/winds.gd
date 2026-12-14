@@ -433,8 +433,8 @@ static func strongest(p: Dictionary, t0: float, t1: float) -> Vector3:
 const WRITTEN := "table/as_written."
 
 
-## Wind [param wind] in words: how often it gusts in the first ten minutes and how hard, and - for what drifts among [param effects] - how many of
-## those gusts lift what lies on the ground. [param seed]: the set's number.
+## Wind [param wind] in words: how often it gusts in the first ten minutes and how hard, and - for what drifts among [param
+## effects] - how many of those gusts lift what lies on the ground. [param seed]: the set's number.
 static func told(wind: Dictionary, effects: Array, seed: int) -> PackedStringArray:
 	var out := PackedStringArray()
 	var drifts: Array = []

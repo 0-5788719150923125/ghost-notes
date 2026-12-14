@@ -1,26 +1,29 @@
 extends RefCounted
 class_name StoodAside
 
-## StoodAside - a format's show stood to one side of the app, held still and photographed: the format made from its definition in a
-## stage of its own ([method stand]), told what it shows by the document it is bound to, so what is seen is what plays. Whoever asked for
-## it poses it through its parts and takes a picture through the show's own eye ([method shot]), several of them as one sheet ([method
-## sheet]), from another place ([method shot_from]), or from straight above ([method shot_above]).
+## StoodAside - a format's show stood to one side of the app, held still and photographed: the format made from its definition in
+## a stage of its own ([method stand]), told what it shows by the document it is bound to, so what is seen is what plays. Whoever
+## asked for it poses it through its parts and takes a picture through the show's own eye ([method shot]), several of them as one
+## sheet ([method sheet]), from another place ([method shot_from]), or from straight above ([method shot_above]).
 ##
-## A LOOK IS ASKED FOR BY NAME ([method look]): `whole`, `above` and `moving` are any format's, taken here of what its parts say; any other is
-## the part's that has it (`seen_<name>`, handed this and the look's arguments, waited for). What a part may answer, none of it needed:
+## A LOOK IS ASKED FOR BY NAME ([method look]): `whole`, `above` and `moving` are any format's, taken here of what its parts say;
+## any other is the part's that has it (`seen_<name>`, handed this and the look's arguments, waited for). What a part may answer,
+## none of it needed:
 ##   pose_aside(t, light_at)   itself as it is held still at t, its light at light_at (below 0: as it mostly is)
 ##   told_aside()              what is so of it, for the report beside a picture
 ##   boxes_aside()             what stands in it: [{name, box}]
 ##   ground_aside()            what it stands on: {bounds, y}
-##   moment_aside(name, from)  when what is called name is seen to move, from `from` on: {times, light, pose, said}, {error}, {} for not its
+##   moment_aside(name, from) when what is called name is seen to move, from `from` on: {times, light, pose, said}, {error}, {}
+##   for not its
 ## A look is not cut short: whoever opened this gives it back ([method release]) once the one in hand is over.
 ##
-## Built on a worker, out of the tree, and swapped in for the one before once built: nothing the app's thread touches is shared with the
-## build while it runs. Work done again on the one standing goes out of the tree with it the same way ([method again]). Its parts are told
-## as it goes aside (`went_aside`, handed the format that stood before it, whose pictures and bakes a part may take up), as it is built
-## (`build_aside`) and once it stands (`stood_aside`, handed the same).
+## Built on a worker, out of the tree, and swapped in for the one before once built: nothing the app's thread touches is shared
+## with the build while it runs. Work done again on the one standing goes out of the tree with it the same way ([method again]).
+## Its parts are told as it goes aside (`went_aside`, handed the format that stood before it, whose pictures and bakes a part may
+## take up), as it is built (`build_aside`) and once it stands (`stood_aside`, handed the same).
 ##
-## Drawn only while a picture is taken. A process with no renderer, or without the app's own nodes, stands nothing ([method can_stand]).
+## Drawn only while a picture is taken. A process with no renderer, or without the app's own nodes, stands nothing ([method
+## can_stand]).
 ##
 ## Test: tests/world/table_thread_check.gd (a build aside is the build in place, pixel for pixel).
 
@@ -93,8 +96,8 @@ func stands() -> bool:
 	return format != null and is_instance_valid(format)
 
 
-## Format [param of] (its key, or a definition) stood over [param doc] (what its parts are bound to: an object with a `document`) at [param size], in place of the
-## one before, its show [param feed] (the one up, for none); "" once it stands, else why not.
+## Format [param of] (its key, or a definition) stood over [param doc] (what its parts are bound to: an object with a `document`)
+## at [param size], in place of the one before, its show [param feed] (the one up, for none); "" once it stands, else why not.
 func stand(of: Variant, doc: Object, size := SIZE, feed: ShowFeed = null) -> String:
 	if not can_stand():
 		return Rules.say(WORDS + "fault_unstood", {"see": PropStudio.can_see()})
@@ -154,8 +157,8 @@ func shot(frames := FRAMES) -> Image:
 	return await PropStudio.render(_stage, frames)
 
 
-## [param n] pictures as one sheet, [param across] to a row: [param pose] called with each one's number before it is taken. null where one
-## could not be.
+## [param n] pictures as one sheet, [param across] to a row: [param pose] called with each one's number before it is taken. null
+## where one could not be.
 func sheet(n: int, across: int, pose: Callable) -> Image:
 	var size := _stage.size
 	var down := ceili(float(n) / float(across))
@@ -167,7 +170,8 @@ func sheet(n: int, across: int, pose: Callable) -> Image:
 		if img == null:
 			return null
 		img.resize(size.x / across - 2, size.y / down - 2, Image.INTERPOLATE_LANCZOS)
-		out.blit_rect(img, Rect2i(Vector2i.ZERO, img.get_size()), Vector2i((i % across) * (size.x / across) + 1, (i / across) * (size.y / down) + 1))
+		out.blit_rect(img, Rect2i(Vector2i.ZERO, img.get_size()),
+			Vector2i((i % across) * (size.x / across) + 1, (i / across) * (size.y / down) + 1))
 	return out
 
 
@@ -182,7 +186,8 @@ func shot_from(xf: Transform3D) -> Image:
 	return img
 
 
-## A plan: all of [param bounds] from straight above, the near side at the bottom, with [param outline] (points x, z) drawn on it [param y] up.
+## A plan: all of [param bounds] from straight above, the near side at the bottom, with [param outline] (points x, z) drawn on it
+## [param y] up.
 func shot_above(bounds: AABB, outline := PackedVector2Array(), y := 0.0) -> Image:
 	var mid := bounds.get_center()
 	var cam := Camera3D.new()
@@ -255,8 +260,8 @@ func told() -> Dictionary:
 	return out
 
 
-## Look [param name] with [param args] at format [param of] stood over [param document] at moment [param at], its voice [param held] seconds off,
-## and given back.
+## Look [param name] with [param args] at format [param of] stood over [param document] at moment [param at], its voice [param
+## held] seconds off, and given back.
 static func seen_once(of: Variant, document: Dictionary, name: String, args := {}, at := STILL_AT, held := 0.0) -> Dictionary:
 	var aside := StoodAside.new()
 	var told_of := Told.new()
@@ -306,9 +311,11 @@ func _whole(args: Dictionary) -> Dictionary:
 		for th: Dictionary in boxes if boxes is Array else []:
 			var box: AABB = th["box"]
 			var mid := box.get_center()
-			var at: Variant = Cameras.project(format.world_camera.transform, format.world_camera.fov, Vector3(mid.x, box.end.y, mid.z))
+			var at: Variant = Cameras.project(format.world_camera.transform, format.world_camera.fov,
+				Vector3(mid.x, box.end.y, mid.z))
 			if at != null and numbers.has(String(th["name"])):
-				tags.marks.append({"at": (at as Vector2) * Vector2(_stage.size) - Vector2(0.0, 14.0), "text": str(numbers[String(th["name"])])})
+				tags.marks.append({"at": (at as Vector2) * Vector2(_stage.size) - Vector2(0.0, 14.0),
+					"text": str(numbers[String(th["name"])])})
 		_stage.add_child(tags)
 	out.merge(shown(await shot()))
 	if tags != null and is_instance_valid(tags):

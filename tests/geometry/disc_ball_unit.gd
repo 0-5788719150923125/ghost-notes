@@ -18,7 +18,8 @@ const BEACON := "res://tests/fixtures/bodies/beacon.json"
 func _initialize() -> void:
 	print("disc_ball_unit")
 	for key: String in ["eye", BEACON]:
-		_ok(Schema.problems(Data.read("bodies", key), Data.schema_of("bodies"), key).is_empty(), "%s holds to its schema" % key.get_file())
+		_ok(Schema.problems(Data.read("bodies", key), Data.schema_of("bodies"), key).is_empty(), "%s holds to its schema"
+			% key.get_file())
 	var wrong: Dictionary = Data.read("bodies", "eye").duplicate(true)
 	wrong["glnt"] = wrong["glint"]
 	wrong.erase("glint")
@@ -85,7 +86,8 @@ func _pairs() -> void:
 			b.look_at_point(Vector3(-0.3 if b == l else 0.3, 0, 0), Vector3(0, 0, away))
 			_play(b, 2.0)
 		gaps.append(l.aim.x - r.aim.x)
-	_ok(float(gaps[0]) > 0.4 and float(gaps[1]) < 0.02, "two converge on a near point; control: not on a far one (%s)" % str(gaps))
+	_ok(float(gaps[0]) > 0.4 and float(gaps[1]) < 0.02, "two converge on a near point; control: not on a far one (%s)"
+		% str(gaps))
 
 
 func _opens() -> void:

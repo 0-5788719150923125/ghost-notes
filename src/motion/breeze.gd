@@ -7,8 +7,8 @@ class_name Breeze
 ## A gust pushes mostly toward the viewer and a little along its way, and it travels: what it was sent on reaches the far side
 ## late. It rides on the wind, so it crosses a still patch slowly.
 ##
-## The eddies are a curl field ([Flow2D]) probed on a coarse grid once a step and read between the probes: air turns on a far larger
-## scale than what it moves, and a probe costs a hundred times what reading one does.
+## The eddies are a curl field ([Flow2D]) probed on a coarse grid once a step and read between the probes: air turns on a far
+## larger scale than what it moves, and a probe costs a hundred times what reading one does.
 ##
 ## It rises faster than it dies ([method Nonlinear.flare]). Nothing is drawn by chance after its making.
 ##
@@ -89,7 +89,8 @@ func at(p: Vector3) -> Vector3:
 	var j := mini(int(y), _probes.y - 2)
 	var k := j * _probes.x + i
 	var along := x - float(i)
-	var push := _air[k].lerp(_air[k + 1], along).lerp(_air[k + _probes.x].lerp(_air[k + _probes.x + 1], along), y - float(j)) * blows
+	var push := _air[k].lerp(_air[k + 1], along).lerp(_air[k + _probes.x].lerp(_air[k + _probes.x + 1], along), y - float(j)) \
+		* blows
 	for g in gusts:
 		var off := Vector2(p.x - g.at.x, p.y - g.at.y).length_squared() / (2.0 * g.wide * g.wide)
 		if off < 6.0:
@@ -107,4 +108,5 @@ func _probe() -> void:
 			var v := _flow.at(p * eddies)
 			# out of the plane it is the same field, elsewhere and larger
 			var out := _flow.at(Vector2(p.x * 0.7 + 3.7, p.y * 0.7 - 2.9) * eddies)
-			_air[j * _probes.x + i] = Vector3(clampf(v.x, -3.0, 3.0) + way.x, clampf(v.y, -3.0, 3.0) + way.y, clampf(out.x, -3.0, 3.0))
+			_air[j * _probes.x + i] = Vector3(clampf(v.x, -3.0, 3.0) + way.x, clampf(v.y, -3.0, 3.0) + way.y,
+				clampf(out.x, -3.0, 3.0))

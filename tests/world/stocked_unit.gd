@@ -1,12 +1,12 @@
 extends "res://tests/unit_ok_case.gd"
 
-## stocked_unit - flat things kept in a hollow one while some are taken out and put back ([Stocked]), with no tree, on letters in a
-## tin and in a drawer, kept by a row of their own (made here):
+## stocked_unit - flat things kept in a hollow one while some are taken out and put back ([Stocked]), with no tree, on letters in
+## a tin and in a drawer, kept by a row of their own (made here):
 ##
-## - they stand upright where the tin is tall enough, on their long sides where it is only wide enough, and lie flat where neither;
-##   under a lid they need their whole height (the control: open, the same walls do);
-## - in a file, all of them are somewhere once, those taken stand apart from one another's places and clear of the leaning end, and
-##   those looked at have places of their own;
+## - they stand upright where the tin is tall enough, on their long sides where it is only wide enough, and lie flat where
+##   neither; under a lid they need their whole height (the control: open, the same walls do);
+## - in a file, all of them are somewhere once, those taken stand apart from one another's places and clear of the leaning end,
+##   and those looked at have places of their own;
 ## - in piles, each taken is on top of what is left when it is taken, and nothing put back lies on one still to be taken;
 ## - one pile, with one put back before another is taken, is filed on edge instead (the control: the last one put back is not);
 ## - the same from the same seed.
@@ -25,7 +25,8 @@ func _init() -> void:
 	var none := PackedByteArray([0, 0, 0])
 	var tall := _tin(Vector3(0.14, 0.2, 0.3))
 	_ok(_stock(tall).way_for(false, none) == "upright", "a tall tin's letters stand")
-	_ok(_stock(tall, true).way_for(false, none) == "flat", "under a lid they need their whole height (control: open, the same tin's stand)")
+	_ok(_stock(tall, true).way_for(false, none) == "flat",
+		"under a lid they need their whole height (control: open, the same tin's stand)")
 	_ok(_stock(_tin(Vector3(0.24, 0.12, 0.3))).way_for(false, none) == "sideways", "a low wide one's stand on their long sides")
 	_ok(_stock(_tin(Vector3(0.12, 0.03, 0.24))).way_for(false, none) == "flat", "a shallow one's lie flat")
 
@@ -34,10 +35,12 @@ func _init() -> void:
 		_heaped(_stock(_tin(Vector3(0.4, 0.06, 0.5))), PackedByteArray([0, 1, 0, 1, 0]), stand, seed)
 
 	var under := Transform3D(Basis.IDENTITY, Vector3(0.0, 0.01, 0.0))
-	_ok(_over(under, [under.translated(Vector3(0.0, THICK, 0.0))] as Array[Transform3D]) == 1, "control: a letter put on another lies over it")
+	_ok(_over(under, [under.translated(Vector3(0.0, THICK, 0.0))] as Array[Transform3D]) == 1,
+		"control: a letter put on another lies over it")
 
 	var single := _stock(_tin(Vector3(0.13, 0.16, 0.24)))
-	_ok(single.way_for(true, PackedByteArray([1, 0])) == "upright", "one pile with a letter put back before another is taken is filed")
+	_ok(single.way_for(true, PackedByteArray([1, 0])) == "upright",
+		"one pile with a letter put back before another is taken is filed")
 	_ok(single.way_for(true, PackedByteArray([0, 1])) == "piles", "control: one whose last letter goes back is a pile")
 	print("stocked_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(1 if _fails > 0 else 0)
@@ -65,14 +68,16 @@ func _filed(stock: Stocked, stand: Basis, seed: int) -> void:
 	for list: Array[Transform3D] in [kept.taken, kept.looked, kept.rest]:
 		for xf in list:
 			seen[roundi(xf.origin.z * 100000.0)] = true
-	_held(seen.size() == count and kept.taken.size() == 3 and kept.looked_kept, "seed %d: %d letters filed, each once (%d)" % [seed, count, seen.size()])
+	_held(seen.size() == count and kept.taken.size() == 3 and kept.looked_kept, "seed %d: %d letters filed, each once (%d)"
+		% [seed, count, seen.size()])
 	var upright := kept.taken.all(func(xf: Transform3D) -> bool: return absf(xf.basis.y.y) < 0.02)
 	_held(upright, "seed %d: one taken leans with the end of the file" % seed)
 	var again := stock.kept("upright", count, backs, stand, _rng(seed))
 	_held(again.taken == kept.taken and again.rest == kept.rest, "seed %d: filed another way the second time" % seed)
 
 
-## Takes the letters in order, each put back where [member Stocked.Kept.back_at] says, and asks that nothing lies over one as it goes.
+## Takes the letters in order, each put back where [member Stocked.Kept.back_at] says, and asks that nothing lies over one as it
+## goes.
 func _heaped(stock: Stocked, backs: PackedByteArray, stand: Basis, seed: int) -> void:
 	var count := stock.wanted("piles", backs.size())
 	var kept := stock.kept("piles", count, backs, stand, _rng(seed))

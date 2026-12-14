@@ -501,7 +501,8 @@ func seen_spread(aside: StoodAside, args: Dictionary) -> Dictionary:
 		var from: Vector3 = {"above": Vector3(0.0, 5.6 * w, 0.001), "side": Vector3(5.2, 1.9, 1.6) * w}.get(view, Vector3.ZERO)
 		var to := mid + (Vector3(0.0, 0.14, -0.05) * w if view == "side" else Vector3.ZERO)
 		var img := await aside.shot() if from == Vector3.ZERO \
-			else await aside.shot_from(Transform3D(Basis.looking_at(to - mid - from, Vector3.FORWARD if view == "above" else Vector3.UP), mid + from))
+			else await aside.shot_from(Transform3D(Basis.looking_at(to - mid - from, Vector3.FORWARD if view == "above"
+				else Vector3.UP), mid + from))
 		if img != null:
 			images.append(img)
 	return {"images": images}

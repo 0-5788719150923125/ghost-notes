@@ -112,9 +112,11 @@ func _registry() -> void:
 		var declared := own == null and block == String(k) and Data.keys("cards").has(block) \
 			and Facets.all().has(String(Data.read("cards", block).get("facet", "")))
 		# ...and so is the episodes' card: the pipeline it works is the row's (`data/pipelines/<key>.json`)
-		var worked := own == null and block == String(k) and path.ends_with("/episodes_card.gd") and Data.keys("pipelines").has(block)
+		var worked := own == null and block == String(k) and path.ends_with("/episodes_card.gd") \
+			and Data.keys("pipelines").has(block)
 		_ok(card != null and (own == block or declared or worked),
-			"%s: its card's script loads, and its KEY (or its declaration in data/cards/, or its pipeline) is the row's block" % k)
+			"%s: its card's script loads, and its KEY (or its declaration in data/cards/, or its pipeline) is the row's block"
+				% k)
 		var has := {}
 		if card != null:
 			for m in card.get_script_method_list():

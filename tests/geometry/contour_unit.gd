@@ -31,7 +31,8 @@ func _init() -> void:
 	_ok(low.size() == 4 and not _closed(low[0]), "a line that leaves the grid is open, one to a corner (%d)" % low.size())
 	var soft := Contour.smooth(rings[0].lines, 2)
 	var few := Contour.simplify(soft, 0.1)
-	_ok(_closed(soft[0]) and _closed(few[0]) and few[0].size() < soft[0].size(), "smoothed and simplified, a ring is closed still")
+	_ok(_closed(soft[0]) and _closed(few[0]) and few[0].size() < soft[0].size(),
+		"smoothed and simplified, a ring is closed still")
 	var far := 0.0
 	for p in few[0]:
 		far = maxf(far, absf(p.distance_to(Vector2(20, 20)) - 15.0))
@@ -48,7 +49,8 @@ func _closed(p: PackedVector2Array) -> bool:
 func _hatch() -> void:
 	var here := _rules(Vector2.ZERO, Vector2.ZERO)
 	_ok(here.size() > 16, "a band is ruled (%d corners)" % here.size())
-	_ok(_unlike(here, _rules(Vector2(3, 2), Vector2(3, 2))) < 0.01, "read from a corner three cells along, the rules stand where they did")
+	_ok(_unlike(here, _rules(Vector2(3, 2), Vector2(3, 2))) < 0.01,
+		"read from a corner three cells along, the rules stand where they did")
 	_ok(_unlike(here, _rules(Vector2(3, 2), Vector2.ZERO)) > 0.1, "control: not told its corner moved, they do not")
 
 

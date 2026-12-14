@@ -122,7 +122,8 @@ func _others() -> void:
 		told["forces"] = {"of": "air.forces"}
 		var scene := GhostScene.new()
 		scene.scene_name = "other"
-		scene.declaration = {"label": name, "framing": "field", "tables": {"air": {"blurb": "What moves them.", "rows": {"forces": forces}}},
+		scene.declaration = {"label": name, "framing": "field",
+			"tables": {"air": {"blurb": "What moves them.", "rows": {"forces": forces}}},
 			"steps": [{"layer": "embers", "set": told}]}
 		scene.init_with_seed(3)
 		var l := scene.layers[0] as Layer.Embers

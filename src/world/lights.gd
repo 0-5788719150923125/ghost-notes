@@ -2603,7 +2603,8 @@ class Rig:
 		root = null
 
 
-## When the part [param name] of [param rig]'s light is seen to move, from [param from] on: `{times: [four seconds], what}`, in words, or `{error}`.
+## When the part [param name] of [param rig]'s light is seen to move, from [param from] on: `{times: [four seconds], what}`, in
+## words, or `{error}`.
 static func moment_of(rig: Rig, name: String, from := 40.0) -> Dictionary:
 	var low := name.to_lower()
 	if low == "wind":
@@ -2722,7 +2723,8 @@ static func moment_of(rig: Rig, name: String, from := 40.0) -> Dictionary:
 				var t0 := (floorf(from / every + float(fk["seed"])) + 0.5 - float(fk["seed"])) * every
 				if t0 < from:
 					t0 += every
-				return {"times": [t0 - 0.3, t0 - 0.1, t0 + 0.1, t0 + 0.3], "what": Rules.say("table/table_preview." + "sweeping", {"name": name})}
+				return {"times": [t0 - 0.3, t0 - 0.1, t0 + 0.1, t0 + 0.3],
+					"what": Rules.say("table/table_preview." + "sweeping", {"name": name})}
 			"steady":
 				return {"error": Rules.say("table/table_preview." + "fault_steady", {"name": name})}
 			"screen":
@@ -2738,14 +2740,15 @@ static func moment_of(rig: Rig, name: String, from := 40.0) -> Dictionary:
 const WRITTEN := "table/as_written."
 
 
-## The light of set [param raw] in words, as it will be built, [param safe] the set made safe: what it is and everything that had to change; where the
-## sun falls - how much of the top the camera sees, and of where the cards lie, it reaches through what it falls through; how the weather runs in
-## the first ten minutes; every lamp moved up out of the shot and every shadow thrown in from outside it. [param of]: the set's `seed`, `places`
-## ([NamedPlaces]), `camera`, `fov`, and whether it is `carded`.
+## The light of set [param raw] in words, as it will be built, [param safe] the set made safe: what it is and everything that had
+## to change; where the sun falls - how much of the top the camera sees, and of where the cards lie, it reaches through what it
+## falls through; how the weather runs in the first ten minutes; every lamp moved up out of the shot and every shadow thrown in
+## from outside it. [param of]: the set's `seed`, `places` ([NamedPlaces]), `camera`, `fov`, and whether it is `carded`.
 static func told(raw: Dictionary, safe: Dictionary, of: Dictionary) -> Array:
 	var notes := PackedStringArray()
 	var light := sanitize(raw.get("light"), notes)
-	var out: Array = [Rules.say(WRITTEN + "no_light") if light.is_empty() else Rules.say(WRITTEN + "light", {"light": summary(light)})]
+	var out: Array = [Rules.say(WRITTEN + "no_light") if light.is_empty()
+		else Rules.say(WRITTEN + "light", {"light": summary(light)})]
 	for n in notes:
 		out.append("  - " + n)
 	if light.is_empty():
@@ -2774,7 +2777,8 @@ static func told(raw: Dictionary, safe: Dictionary, of: Dictionary) -> Array:
 				"one": int(w["passings"]) == 1, "range": roundi(float(last[0])) != roundi(float(last[1])),
 				"least": roundi(float(last[0])), "most": roundi(float(last[1]))}))
 	if not (light["birds"] as Dictionary).is_empty():
-		out.append(Rules.say(WRITTEN + "birds", {"birds": int(w["birds"]), "one": int(w["birds"]) == 1, "over": "%.1f" % float(w["over"])}))
+		out.append(Rules.say(WRITTEN + "birds",
+			{"birds": int(w["birds"]), "one": int(w["birds"]) == 1, "over": "%.1f" % float(w["over"])}))
 	out.append_array(Winds.told(light.get("wind", {}), safe.get("effects", []), int(of["seed"])))
 	var in_shot := func(at: Vector3) -> bool: return Cameras.in_shot(cam, fov, at)
 	var lamps_at := {}
@@ -2791,7 +2795,8 @@ static func told(raw: Dictionary, safe: Dictionary, of: Dictionary) -> Array:
 ## Where each shadow out of the shot falls, in words: how much of the table the camera sees, and of where
 ## the cards lie, its outline covers, on which part of the table, whether it moves - and whether it was
 ## raised along its light's ray to stay out of the shot and clear of the table.
-static func _shadows_told(light: Dictionary, lamps_at: Dictionary, in_shot: Callable, seen: PackedVector3Array, carded: bool) -> PackedStringArray:
+static func _shadows_told(light: Dictionary, lamps_at: Dictionary, in_shot: Callable, seen: PackedVector3Array,
+	carded: bool) -> PackedStringArray:
 	var out := PackedStringArray()
 	var casters: Array = light.get("shadows", [])
 	if casters.is_empty():
@@ -2836,8 +2841,8 @@ static func _where_on_table(p: Vector2) -> String:
 		"middle": p.x >= -0.18 and p.x <= 0.18})
 
 
-## Light [param light] (made safe) in a line, beside a still picture of its set: what it is, and what moves in it that the picture does not show;
-## null for none.
+## Light [param light] (made safe) in a line, beside a still picture of its set: what it is, and what moves in it that the picture
+## does not show; null for none.
 static func line_told(light: Dictionary) -> Variant:
 	if light.is_empty():
 		return null
@@ -2879,7 +2884,8 @@ static func moving_told(light: Dictionary) -> String:
 	return ", ".join(out) if not out.is_empty() else Rules.say(WRITTEN + "still_light")
 
 
-## Whether [param name] is a part of light [param light] (made safe): "clouds", "birds", "wind", or what the sun falls through, a lamp or a shadow, by name.
+## Whether [param name] is a part of light [param light] (made safe): "clouds", "birds", "wind", or what the sun falls through, a
+## lamp or a shadow, by name.
 static func has_part(light: Dictionary, name: String) -> bool:
 	if light.is_empty():
 		return false

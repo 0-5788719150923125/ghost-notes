@@ -623,7 +623,8 @@ func _engineer() -> void:
 			and listed.contains("(floor): \"cobblestones\""),
 		"the engineer is not told every scene's words, brief and pictures: %s" % listed.left(500))
 	var v := made.cards.one
-	var said: Dictionary = await tools.call_tool("stand", {"scene": 2, "back": {"picture": "a river and hills", "aspect": 2.4}, "scale": 0.25,
+	var said: Dictionary = await tools.call_tool("stand",
+		{"scene": 2, "back": {"picture": "a river and hills", "aspect": 2.4}, "scale": 0.25,
 		"sizes": {"Bridge": 40.0, "bird": 1.0},
 		"pieces": [v.merged({"picture": "a stone bridge", "z": -0.1, "kind": "bridge"}),
 			v.merged({"picture": "a heron", "z": 0.12, "kind": "bird"})]})
@@ -656,7 +657,8 @@ func _engineer() -> void:
 		< float(made.cards.place(0, 5, 1.0)["height"]),
 		"five cut-outs do not stand back to front, the nearest smallest")
 	Rules.clear()
-	var vars := {"title": "The Paper Town", "scenes": LayeredDesign.told("popup", tools.kept, DOC, painter), "cover": LayeredDesign.cover_told("popup", tools.kept, DOC, painter),
+	var vars := {"title": "The Paper Town", "scenes": LayeredDesign.told("popup", tools.kept, DOC, painter),
+		"cover": LayeredDesign.cover_told("popup", tools.kept, DOC, painter),
 		"most": made.most, "fold": 72, "words_z": "0.16", "style": "carved prints"}
 	var sys := Rules.say("popup/engineer.system", vars)
 	var ask := Rules.say("popup/engineer.prompt", vars)
@@ -865,7 +867,8 @@ func _cover_tools() -> void:
 	_ok(String(cover_row["description"]).contains("%s to 1" % str(BoundBookPart.COVER_LEAST)),
 		"the cover tool does not say how small its picture may be: %s" % String(cover_row["description"]))
 	Rules.clear()
-	var vars := {"title": "The Paper Town", "scenes": LayeredDesign.told("popup", tools.kept, DOC, painter), "cover": LayeredDesign.cover_told("popup", tools.kept, DOC, painter),
+	var vars := {"title": "The Paper Town", "scenes": LayeredDesign.told("popup", tools.kept, DOC, painter),
+		"cover": LayeredDesign.cover_told("popup", tools.kept, DOC, painter),
 		"most": made.most, "fold": 72, "words_z": "0.16", "style": "carved prints"}
 	var sys := Rules.say("popup/engineer.system", vars)
 	var ask := Rules.say("popup/engineer.prompt", vars)

@@ -113,14 +113,16 @@ func _run() -> void:
 	var on: PackedVector2Array = _entry("a box")["outline"]
 	_ok(Vector2(box_node.position.x, box_node.position.z).is_equal_approx(Vector2(slot.x, slot.z))
 		and _cards_meet(planned, on) and not _cards_meet(format._plan.dealt.places, on)
-		and LaidFlat.of("table").troubles(format._plan.dealt.places, NamedPlaces.of("table").seated(format._plan.seed_value), format._plan.dealt.keep).is_empty(),
+		and LaidFlat.of("table").troubles(format._plan.dealt.places, NamedPlaces.of("table").seated(format._plan.seed_value),
+			format._plan.dealt.keep).is_empty(),
 		"moved onto a card's place, it stands there and the spread steps aside (the control: as planned, a card meets it)")
 	_build(onto)
 	_ok(not _cards_meet(format._plan.dealt.places, _entry("a box")["outline"]), "and built there, the cards lie round it too")
 	planned = format._plan.dealt.places
 	LiveDocument.publish(subs, "table", {"moved": MOVED}, true)
 	format._ensure_doc()
-	_ok(not is_same(format._plan.dealt.places, planned) and not _cards_meet(format._plan.dealt.places, _entry("a box")["outline"]),
+	_ok(not is_same(format._plan.dealt.places, planned)
+		and not _cards_meet(format._plan.dealt.places, _entry("a box")["outline"]),
 		"moved off again, the cards go back to where they were planned")
 
 	# the moment its acts are placed against is the episode's clock, which a scrub keeps going - never the reading's, which

@@ -219,8 +219,8 @@ static func _roll_group(t: Dictionary, rng: RandomNumberGenerator, thrown: Array
 const NEEDS := {"<=": "or_less", ">": "more_than", "<": "less_than", "=": "exactly", ">=": "or_more"}
 
 
-## What a roll must come to, as it is written before it lands: a number, meaning that or more (`15`, `15+`), or a comparison and a number
-## (`<=40`, `>3`); `none` for a roll with nothing to reach. `{ok, cmp, target}`, `cmp` empty for none.
+## What a roll must come to, as it is written before it lands: a number, meaning that or more (`15`, `15+`), or a comparison and a
+## number (`<=40`, `>3`); `none` for a roll with nothing to reach. `{ok, cmp, target}`, `cmp` empty for none.
 static func needs_of(text: String) -> Dictionary:
 	var s := text.strip_edges().to_lower().replace(" ", "")
 	if s.is_empty() or s == "none":
@@ -231,7 +231,8 @@ static func needs_of(text: String) -> Dictionary:
 	return {"ok": true, "cmp": m.get_string(1) if not m.get_string(1).is_empty() else ">=", "target": int(m.get_string(2))}
 
 
-## The one numbered die that counted in [param got] ([method roll]), `(its value, its sides)`; `(0, 0)` when more than one counted, or none.
+## The one numbered die that counted in [param got] ([method roll]), `(its value, its sides)`; `(0, 0)` when more than one
+## counted, or none.
 static func one_kept(got: Dictionary) -> Vector2i:
 	var found := Vector2i.ZERO
 	for d: Dictionary in got["groups"]:
@@ -310,7 +311,8 @@ static func words_of(r: Dictionary) -> String:
 	return "%s = %d" % [line, int(r["total"])]
 
 
-## The roll [param text] writes, thrown from [param seed], [param salt] and which throw it is ([param nth]), in words; or `{"error": why}`.
+## The roll [param text] writes, thrown from [param seed], [param salt] and which throw it is ([param nth]), in words; or
+## `{"error": why}`.
 static func rolled(text: String, seed: int, salt: String, nth: int) -> Variant:
 	var got := roll(text, hash([seed, salt, nth]))
 	return String(got["words"]) if bool(got["ok"]) else {"error": String(got["error"])}

@@ -43,7 +43,8 @@ func _init() -> void:
 	(bare["hands"] as Dictionary)["tools"] = {}
 	var by_hand := HandsWork.made(act, bare)
 	var hc: Dictionary = ((by_hand["sound"] as Dictionary)["contacts"] as Array)[0]
-	_ok((by_hand["tracks"] as Dictionary).is_empty() and hc["by"] == "nail", "CONTROL: with no tool the same act is a bare nail's")
+	_ok((by_hand["tracks"] as Dictionary).is_empty() and hc["by"] == "nail",
+		"CONTROL: with no tool the same act is a bare nail's")
 	_ok((m["shake"] as Dictionary).is_empty() and (by_hand["shake"] as Dictionary).is_empty(), "the slab sways nothing")
 
 	print("-- what sways, moved by a hand")
@@ -123,8 +124,10 @@ func _verbs_of(told: String) -> String:
 func _spec() -> Dictionary:
 	return {"eye": EYE, "look": LOOK, "sights": {},
 		"things": [{"key": "anvil", "at": [0.0, 0.9, -0.1]}, {"key": "bench", "at": [0.0, 0.8, -0.3]},
-			{"key": "rasp", "lies": [[-0.5, 0.7, 0.0], [0.0, 0.0, 90.0]]}, {"key": "broom", "lies": [[0.6, 0.7, 0.0], [0.0, 0.0, 90.0]]},
-			{"key": "tile_b", "lies": [[0.3, 0.7, 0.2], [0.0, 0.0, 0.0]]}, {"key": "tile_a", "lies": [[0.3, 0.72, 0.2], [0.0, 0.0, 0.0]]}],
+			{"key": "rasp", "lies": [[-0.5, 0.7, 0.0], [0.0, 0.0, 90.0]]},
+				{"key": "broom", "lies": [[0.6, 0.7, 0.0], [0.0, 0.0, 90.0]]},
+			{"key": "tile_b", "lies": [[0.3, 0.7, 0.2], [0.0, 0.0, 0.0]]},
+				{"key": "tile_a", "lies": [[0.3, 0.72, 0.2], [0.0, 0.0, 0.0]]}],
 		"hands": {
 			"listener": {"of": "anvil", "point": "horn", "else": [0.0, 0.2, 0.0], "called": "the anvil"},
 			"things": {
@@ -137,5 +140,6 @@ func _spec() -> Dictionary:
 					"box": [-0.05, 0.0, -0.05, 0.1, 0.01, 0.1], "both": true, "also": []}},
 			"takes": {"scratch": ["slab", "tiles"], "brush": ["ball", "slab"], "knock": ["tiles"]},
 			"tools": {"scratch": "rasp", "brush": "broom"},
-			"tool_tips": {"scratch": {"point": "tip", "length": 0.25, "material": "metal"}, "brush": {"point": "tip", "length": 0.4}},
+			"tool_tips": {"scratch": {"point": "tip", "length": 0.25, "material": "metal"},
+				"brush": {"point": "tip", "length": 0.4}},
 			"says": {"scratch": "The rasp drawn over stone."}}}

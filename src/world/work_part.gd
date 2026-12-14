@@ -244,8 +244,8 @@ func heard(t: float, host: Node) -> void:
 		_heard.call("tick", t, host)
 
 
-## Whether a hand has thing [param key] now - an act running that moves it ([member Work.runs]): what the show audit never faults a thing
-## for ([method SetPart.audit_things]).
+## Whether a hand has thing [param key] now - an act running that moves it ([member Work.runs]): what the show audit never faults
+## a thing for ([method SetPart.audit_things]).
 func holds(key: String) -> bool:
 	if _work == null:
 		return false

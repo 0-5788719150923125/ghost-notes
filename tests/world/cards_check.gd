@@ -101,7 +101,8 @@ func _deck() -> bool:
 			missing += 1
 	_ok(missing == 0, "%d listed cards lost their meaning" % missing)
 	# No deck is built in: a brief that lists none leaves the deck to the producer
-	_ok(Dealt.listed(EpisodePlan.DEALT).of("No cards here.").is_empty() and Dealt.listed(EpisodePlan.DEALT).chooses("No cards here."),
+	_ok(Dealt.listed(EpisodePlan.DEALT).of("No cards here.").is_empty()
+		and Dealt.listed(EpisodePlan.DEALT).chooses("No cards here."),
 		"a brief that lists no card was given a deck the app keeps")
 	_ok(not Dealt.listed(EpisodePlan.DEALT).chooses(FixtureDeck.section()), "control: a listed deck was left to the producer")
 	# An alternative deck, defined in a show's brief
@@ -129,7 +130,8 @@ func _deck() -> bool:
 	var nd := Dealt.listed(EpisodePlan.DEALT).of(nested)
 	_ok(nd.size() == 2 and String(nd[0]["meaning"]).contains("Reversed: clarity at last"),
 		"a nested bullet became a card: %s" % str(nd))
-	_ok(Dealt.listed(EpisodePlan.DEALT).strip(nested).contains("This deck has 2 cards") and not Dealt.listed(EpisodePlan.DEALT).strip(nested).contains("clarity"),
+	_ok(Dealt.listed(EpisodePlan.DEALT).strip(nested).contains("This deck has 2 cards")
+		and not Dealt.listed(EpisodePlan.DEALT).strip(nested).contains("clarity"),
 		"stripping a deck with nested bullets miscounted it or left them in")
 	# A section about the deck's look is not a deck
 	var looks := "## The Deck\n\n- Style: woodcut\n- Colors: ink and rust\n"
@@ -193,12 +195,14 @@ func _shuffle() -> bool:
 	var listed := ShowProducer.new(counted, {"deck": deck})
 	_ok(spread_of.call(listed, 7) == 7 and spread_of.call(listed, 1) == 1,
 		"a spread of the producer's own count did not land as planned")
-	_ok(spread_of.call(listed, int(Dealt.row_of(EpisodePlan.DEALT)["draw"]["most"]) + 4) == int(Dealt.row_of(EpisodePlan.DEALT)["draw"]["most"]),
+	_ok(spread_of.call(listed, int(Dealt.row_of(EpisodePlan.DEALT)["draw"]["most"]) + 4)
+		== int(Dealt.row_of(EpisodePlan.DEALT)["draw"]["most"]),
 		"a spread past the most an episode draws was not cut to it")
 	_ok(spread_of.call(ShowProducer.new(counted, {"deck": small}), 5) == 3, "a spread of 5 landed for a deck of 3")
 	_ok(spread_of.call(listed, 0) == -1, "the control: a plan of no spread and no beats landed")
 	counted.invalidate("plan")
-	_ok(Draws.of("episode_dice", "dice", 5) == Draws.of("episode_dice", "dice", 5) and Draws.of("episode_dice", "dice", 5) != Draws.of("episode_dice", "dice", 6),
+	_ok(Draws.of("episode_dice", "dice", 5) == Draws.of("episode_dice", "dice", 5) and Draws.of("episode_dice", "dice", 5)
+		!= Draws.of("episode_dice", "dice", 6),
 		"the dice are not a function of the seed")
 	return true
 
@@ -229,7 +233,8 @@ func _script() -> bool:
 		holds.append(float(m.get_string(1)))
 	# (the first the settle the table is seen in before anything begins - [constant Openings.SETTLE])
 	_ok(holds.size() == 5, "the voice is given %d rests for a settle and 4 actions" % holds.size())
-	var want := [Openings.SETTLE, Moves.of("table").move("shuffle").rest, Moves.of("table").move("jumper").rest, Moves.of("table").lay + Moves.of("table").move("draw").rest,
+	var want := [Openings.SETTLE, Moves.of("table").move("shuffle").rest, Moves.of("table").move("jumper").rest,
+		Moves.of("table").lay + Moves.of("table").move("draw").rest,
 		Moves.of("table").lay + Moves.of("table").move("spread").rest]
 	for i in mini(holds.size(), want.size()):
 		_ok(absf(float(holds[i]) - float(want[i])) < 0.011, "rest %d is %.2fs, the table takes %.2fs" % [i, holds[i], want[i]])
@@ -260,7 +265,8 @@ func _script() -> bool:
 	var dur: Array = []
 	for a: Variant in plain["actions"]:
 		dur.append(float((a as Dictionary)["dur"]))
-	_ok(dur.size() == 3 and absf(float(dur[1]) - (Moves.of("table").move("push").rest + Moves.of("table").move("draw").rest)) < 0.01
+	_ok(dur.size() == 3 and absf(float(dur[1]) - (Moves.of("table").move("push").rest + Moves.of("table").move("draw").rest))
+		< 0.01
 		and absf(float(dur[2]) - (Moves.of("table").lay + Moves.of("table").move("draw").rest)) < 0.01,
 		"the first draw does not wait for the deck to be pushed aside, or a later one does: %s" % str(dur))
 	_ok(MarkedScript.of("table").speakable("Plain text.") == "Plain text.", "a text that is no card reading is rewritten")
@@ -370,7 +376,8 @@ func _no_cheating() -> bool:
 				_ok(text.contains(String(names[j - 1])), "the close does not know card %d" % j)
 	_ok(leaks == 0, "%d later card(s) reached a reader prompt" % leaks)
 	# Two-sided: the same check, run on a prompt handed every card, must see them
-	var cheat := {"prompt": PaperEpisode.passage("Test Tarot", "A brief.", plan, "1", _said(prod, 0), _drawn(prod, n), n).prompt_of()}
+	var cheat := {"prompt": PaperEpisode.passage("Test Tarot", "A brief.", plan, "1", _said(prod, 0), _drawn(prod, n),
+		n).prompt_of()}
 	var seen := 0
 	for j in range(2, n + 1):
 		seen += 1 if String(cheat["prompt"]).contains(String(names[j - 1])) else 0
@@ -399,14 +406,16 @@ func _no_cheating() -> bool:
 		if step == "close":
 			for j in range(1, n + 1):
 				want.append("card_%d.png" % j)
-		elif step.is_valid_int() and bool(Draws.some_of(Dealt.row_of(EpisodePlan.DEALT)["draw"]["remarks"], ep.seed, n)[upto - 1]):
+		elif step.is_valid_int() \
+			and bool(Draws.some_of(Dealt.row_of(EpisodePlan.DEALT)["draw"]["remarks"], ep.seed, n)[upto - 1]):
 			want = ["card_%d.png" % upto]
 		_ok(sent == want, "the reader's prompt for %s is sent the paintings %s, not %s" % [step, str(sent), str(want)])
 		_ok(want.is_empty() == not (text.contains("painting above") or text.contains("paintings above")),
 			"the reader's prompt for %s %s the paintings it is sent"
 				% [step, "is not told about" if not want.is_empty() else "speaks of"])
 		# A card read with the cards already down: exactly the ones the seed picks (its row's `links`)
-		var linked := step.is_valid_int() and bool(Draws.some_of(Dealt.row_of(EpisodePlan.DEALT)["draw"]["links"], ep.seed, n)[upto - 1])
+		var linked := step.is_valid_int() \
+			and bool(Draws.some_of(Dealt.row_of(EpisodePlan.DEALT)["draw"]["links"], ep.seed, n)[upto - 1])
 		_ok(linked == text.contains("READ WITH THE CARDS ALREADY ON THE TABLE"),
 			"the reader's prompt for %s is%s told to read it with the cards already down" % [step, " not" if linked else ""])
 	_ok(prod_leaks == 0, "%d later card(s) reached a prompt the producer builds" % prod_leaks)
@@ -488,7 +497,8 @@ func _helpers() -> bool:
 	_ok(String(look["title_face"]) == "roman", "an unknown face was kept")
 	_ok(look["candles"] is int and look["candles"] == 1, "a look that says no candles has not one: %s" % str(look["candles"]))
 	_ok(int(objs["candles"]) == LayoutPlacer.limits("table").lit, "the candles were not clamped: %d" % int(objs["candles"]))
-	_ok(PaperEpisode.passage("T", "B", {"look": objs}, "intro", [], [], 1).prompt_of().contains("four lit candles and the reader's own things"),
+	_ok(PaperEpisode.passage("T", "B", {"look": objs}, "intro", [], [],
+		1).prompt_of().contains("four lit candles and the reader's own things"),
 		"the reader is not told what is on the table")
 	_ok(String((look["frame"] as Dictionary)["style"]) == "line", "an unknown frame was kept")
 	_ok(float(look["foil"]) == 1.0, "foil was not clamped")
@@ -799,7 +809,8 @@ func _few_remarks() -> bool:
 		var c := r.count(true)
 		total += c
 		most = maxi(most, c)
-		_ok(r == Draws.some_of(Dealt.row_of(EpisodePlan.DEALT)["draw"]["remarks"], seed, 5), "the remarks are not a function of the seed")
+		_ok(r == Draws.some_of(Dealt.row_of(EpisodePlan.DEALT)["draw"]["remarks"], seed, 5),
+			"the remarks are not a function of the seed")
 	_ok(most <= 3, "an episode of five may remark on %d paintings" % most)
 	var mean := float(total) / 400.0
 	_ok(mean > 0.6 and mean < 2.2, "the paintings remarked on average %.2f of five" % mean)
@@ -816,7 +827,8 @@ func _few_remarks() -> bool:
 	_ok(free.contains("MAY stop on its picture") and not free.contains("you do not describe it"),
 		"control: a card inside the share is not told it may stop on its picture")
 	for step: Variant in ["intro", "1", "2", "close"]:
-		var text := String(PaperEpisode.passage("T", "B", plan, step, _said(prod, 0 if step == "intro" else 1), _drawn(prod, 1 if step == "intro" else 2), n).prompt_of())
+		var text := String(PaperEpisode.passage("T", "B", plan, step, _said(prod, 0 if step == "intro" else 1),
+			_drawn(prod, 1 if step == "intro" else 2), n).prompt_of())
 		_ok(not text.contains("lead into"), "the %s prompt asks the reader to lead into a move" % step)
 	return true
 
@@ -829,7 +841,8 @@ func _cards_meet() -> bool:
 	var all := 0
 	for seed in range(1, 401):
 		var l := Draws.some_of(Dealt.row_of(EpisodePlan.DEALT)["draw"]["links"], seed, 6)
-		_ok(l == Draws.some_of(Dealt.row_of(EpisodePlan.DEALT)["draw"]["links"], seed, 6), "the links are not a function of the seed")
+		_ok(l == Draws.some_of(Dealt.row_of(EpisodePlan.DEALT)["draw"]["links"], seed, 6),
+			"the links are not a function of the seed")
 		_ok(not bool(l[0]), "the first card of %d is read with cards already down, of which there are none" % seed)
 		var c := l.count(true)
 		_ok(c >= 1, "episode %d of six reads no card with the ones before it" % seed)
@@ -838,15 +851,18 @@ func _cards_meet() -> bool:
 	var mean := float(total) / 400.0
 	_ok(mean > 1.5 and mean < 3.5, "of five cards after the first, %.2f on average are read with the ones down" % mean)
 	_ok(all == 0, "%d readings of six read every card after the first with the ones down" % all)
-	_ok(Draws.some_of(Dealt.row_of(EpisodePlan.DEALT)["draw"]["links"], 9, 1) == [false] and Draws.some_of(Dealt.row_of(EpisodePlan.DEALT)["draw"]["links"], 9, 2) == [false, true],
+	_ok(Draws.some_of(Dealt.row_of(EpisodePlan.DEALT)["draw"]["links"], 9, 1) == [false]
+		and Draws.some_of(Dealt.row_of(EpisodePlan.DEALT)["draw"]["links"], 9, 2) == [false, true],
 		"a reading of one or two cards links wrongly")
 	var n := 3
 	var ep := _episode(n)
 	var prod := ShowProducer.new(ep, {"title": "Test Tarot", "brief": "A brief.", "deck": FixtureDeck.cards()})
 	var plan: Dictionary = ep.read_json("plan")
 	var drawn := _drawn(prod, 2)
-	var told := String(PaperEpisode.passage("T", "B", plan, "2", _said(prod, 1), drawn, n, false, [], [], [], false, true).prompt_of())
-	var not_told := String(PaperEpisode.passage("T", "B", plan, "2", _said(prod, 1), drawn, n, false, [], [], [], false, false).prompt_of())
+	var told := String(PaperEpisode.passage("T", "B", plan, "2", _said(prod, 1), drawn, n, false, [], [], [], false,
+		true).prompt_of())
+	var not_told := String(PaperEpisode.passage("T", "B", plan, "2", _said(prod, 1), drawn, n, false, [], [], [], false,
+		false).prompt_of())
 	_ok(told.contains("READ WITH THE CARDS ALREADY ON THE TABLE"),
 		"a card in the share is not told to read it with the cards down")
 	_ok(not not_told.contains("READ WITH THE CARDS ALREADY ON THE TABLE"), "control: a card outside the share is told to as well")
@@ -859,7 +875,8 @@ func _cards_meet() -> bool:
 		"the card already down does not reach the reader with its keywords:\n" + listed)
 	_ok(not listed.contains("kw2"), "the card just turned is listed as down, keywords and all")
 	_ok(not told.contains("kw3"), "a card not yet drawn reached the reader by its keywords")
-	var first := String(PaperEpisode.passage("T", "B", plan, "1", _said(prod, 0), _drawn(prod, 1), n, false, [], [], [], false, true).prompt_of())
+	var first := String(PaperEpisode.passage("T", "B", plan, "1", _said(prod, 0), _drawn(prod, 1), n, false, [], [], [], false,
+		true).prompt_of())
 	_ok(not first.contains("READ WITH THE CARDS ALREADY ON THE TABLE"),
 		"the first card, with nothing down, is told to read it with the cards down")
 	return true
@@ -902,7 +919,8 @@ func _art_director() -> bool:
 	_ok(not ep.has("check:3") and not ep.has("image:card:3") and ep.has("design:3") and ep.has("image:card:2"),
 		"a painting sent back was not taken away alone (and its design kept)")
 	_ok(ep.sent_back("image:card:3") == [[fault]], "the faults sent back were not kept: %s" % str(ep.sent_back("image:card:3")))
-	var look: Dictionary = PrintedCard.look_of((prod.made.fact("look") as Dictionary), (prod.made.fact("drawn_k", 3) as Dictionary))
+	var look: Dictionary = PrintedCard.look_of((prod.made.fact("look") as Dictionary),
+		(prod.made.fact("drawn_k", 3) as Dictionary))
 	var told := PaperEpisode.card_drawn(look, (prod.made.fact("drawn_k", 3) as Dictionary), "art", true, 1, [fault])
 	_ok(told.contains("sent it back for") and told.contains(fault), "the painter of the next painting is not told its faults")
 	_ok(not PaperEpisode.card_drawn(look, (prod.made.fact("drawn_k", 3) as Dictionary), "art", true, 1).contains("sent it back"),
@@ -935,7 +953,8 @@ func _art_director() -> bool:
 		"the art director is not shown what the card was painted from and what is printed with it")
 	_ok(text.contains("The 2 after it are the cards") and text.contains("A COPY OF AN EARLIER CARD"),
 		"the art director is not told of the earlier cards it is shown")
-	var first := PaperEpisode.drawn_in(look, "check:1", {"drawn_k": (prod.made.fact("drawn_k", 1) as Dictionary), "cards_before": []})
+	var first := PaperEpisode.drawn_in(look, "check:1",
+		{"drawn_k": (prod.made.fact("drawn_k", 1) as Dictionary), "cards_before": []})
 	_ok(not first.contains("A COPY OF AN EARLIER CARD") and first.contains("The attached image is the painting"),
 		"control: the first card's art director is told of earlier cards")
 	_ok(not text.contains("{{") and not first.contains("{{"), "a name in the art director's prompt was left unfilled")
@@ -950,7 +969,8 @@ func _designed_in_order() -> bool:
 		"designs are not made in drawing order")
 	var prod := ShowProducer.new(ep, {"title": "Test Tarot", "brief": "A brief.", "deck": FixtureDeck.cards()})
 	var look: Dictionary = prod.made.fact("look")
-	var sib := [{"k": 1, "name": String((prod.made.fact("drawn_k", 1) as Dictionary)["name"]), "art": String((prod.made.fact("drawn_k", 1) as Dictionary)["art"])}]
+	var sib := [{"k": 1, "name": String((prod.made.fact("drawn_k", 1) as Dictionary)["name"]),
+		"art": String((prod.made.fact("drawn_k", 1) as Dictionary)["art"])}]
 	var told := String(PaperEpisode.designing(look, (prod.made.fact("drawn_k", 2) as Dictionary), true, [], "booklet", sib))
 	_ok(told.contains("ALREADY DESIGNED FOR TONIGHT'S DRAW") and told.contains("art for card 1"),
 		"a designer is not shown the cards designed before it")
@@ -1004,7 +1024,8 @@ func _ways_up() -> bool:
 	var bare := EpisodePlan.staging_of({})
 	_ok(String(bare["reversals"]) == "none" and not bool(bare["jumpers"]),
 		"a plan that says nothing reads reversals or lets a card jump")
-	_ok(String(EpisodePlan.staging_of({"staging": {"reversals": "sideways"}})["reversals"]) == "none", "a junk reversals was kept")
+	_ok(String(EpisodePlan.staging_of({"staging": {"reversals": "sideways"}})["reversals"]) == "none",
+		"a junk reversals was kept")
 	_ok(String(EpisodePlan.staging_of({"staging": {"reversals": "Righted"}})["reversals"]) == "righted",
 		"control: a righted plan was not kept")
 	_ok(bool(EpisodePlan.staging_of({"staging": {"jumpers": true}})["jumpers"]),
@@ -1128,12 +1149,14 @@ func _table_step() -> bool:
 	for k in range(1, n + 1):
 		names.append(String((prod.made.fact("drawn_k", k) as Dictionary)["name"]))
 	var head := NamedPlaces.of("table").headroom(ep.seed)
-	var text := PaperEpisode.dressed(ep.read_json("plan"), ep.seed, false, {"nights": [{"things": ["a brass bell"]}]}, {"title": "Test Tarot"})
+	var text := PaperEpisode.dressed(ep.read_json("plan"), ep.seed, false, {"nights": [{"things": ["a brass bell"]}]},
+		{"title": "Test Tarot"})
 	var leaks := 0
 	for nm: Variant in names:
 		leaks += 1 if text.contains(String(nm)) else 0
 	_ok(leaks == 0, "%d drawn card(s) reached the set dresser" % leaks)
-	var cheat := {"prompt": PaperEpisode.dressed(ep.read_json("plan"), ep.seed, false, {}, {"title": "Test Tarot " + " ".join(PackedStringArray(names))})}
+	var cheat := {"prompt": PaperEpisode.dressed(ep.read_json("plan"), ep.seed, false, {},
+		{"title": "Test Tarot " + " ".join(PackedStringArray(names))})}
 	var seen := 0
 	for nm: Variant in names:
 		seen += 1 if String(cheat["prompt"]).contains(String(nm)) else 0
@@ -1154,7 +1177,8 @@ func _table_step() -> bool:
 	for k: Variant in Props.PLAYS:
 		_ok(text.contains("- %s:" % k), "the set dresser is not told the play of light %s" % k)
 	for z: Variant in NamedPlaces.of("table").zones:
-		_ok(text.contains("\"%s\": %s; up to %d cm" % [z, String((NamedPlaces.of("table").zones[z] as Dictionary)["about"]), int(head[z])]),
+		_ok(text.contains("\"%s\": %s; up to %d cm"
+			% [z, String((NamedPlaces.of("table").zones[z] as Dictionary)["about"]), int(head[z])]),
 			"the set dresser is not told the zone %s and its headroom" % z)
 	_ok(text.contains("Exactly 1 lit thing -"), "the set dresser is not told how many lit things the look has")
 	_ok(text.contains("a brass bell"), "the set dresser is not told what earlier tables held")
@@ -1165,7 +1189,8 @@ func _table_step() -> bool:
 		% str(head))
 	# The example is buildable, and the format it shows is the format read
 	var ex: Variant = TextGen.extract_json(PaperEpisode.set_example())
-	_ok(ex is Dictionary and (SetPart.described(ex as Dictionary, PrintedCard.palette_of({}), "table")["things"] as Array).size() == 1,
+	_ok(ex is Dictionary and (SetPart.described(ex as Dictionary, PrintedCard.palette_of({}), "table")["things"] as Array).size()
+		== 1,
 		"the format the set dresser is shown does not read back as one thing")
 	# Landing: junk is refused; a buildable reply is kept as it was written
 	_ok(prod._lands("table", "no table here") != "", "a reply with no JSON landed as a table")
@@ -1257,7 +1282,8 @@ func _things_built() -> bool:
 	# A candle's flame at the top of its wax: a 9 cm candle on a 2 cm holder is lit at 11 cm, less its pool
 	var cand := SetPart.described({"things": [{"name": "a candle", "parts": [
 		{"shape": "lathe", "profile": [[0, 0], [3, 0], [3, 2], [0, 2]]},
-		{"shape": "lathe", "profile": [[0, 0], [1.2, 0], [1.2, 9], [0, 9]], "at": [0, 2, 0], "wick": true}]}]}, PrintedCard.palette_of({}), "table")
+		{"shape": "lathe", "profile": [[0, 0], [1.2, 0], [1.2, 9], [0, 9]], "at": [0, 2, 0], "wick": true}]}]},
+			PrintedCard.palette_of({}), "table")
 	var cb := Props.build(cand["things"][0], cand["materials"], 1)
 	var w: Array = cb["wicks"]
 	_ok(w.size() == 1 and absf((w[0] as Vector3).y - 0.11) < 0.005 and (w[0] as Vector3).y < 0.11
@@ -1265,7 +1291,8 @@ func _things_built() -> bool:
 		"the flame is not lit at the top of the wax: %s" % str(w))
 	(cb["node"] as Node).free()
 	# The table before the set dresser: the look's candles, lit
-	var dt := EpisodePlan.set_of(null, {"candles": 3, "palette": ["#112233", "#445566", "#778899"]}, 5, EpisodePlan.told_of("table"))
+	var dt := EpisodePlan.set_of(null, {"candles": 3, "palette": ["#112233", "#445566", "#778899"]}, 5,
+		EpisodePlan.told_of("table"))
 	var lit := 0
 	for t: Variant in dt["things"]:
 		var b := Props.build(t, dt["materials"], 2)
@@ -1625,7 +1652,8 @@ func _retired_heap(n: int, jit: float, radius: float, bounds: Dictionary, rng: R
 ## The episode's title: the producer is shown the line its title goes up in and asked for title case, and no code recases what it
 ## writes - but a title in capitals alone is set in sentence case.
 func _episode_title() -> bool:
-	var line := "Test Tarot: " + String((load("res://src/export/youtube.gd") as GDScript).get_script_constant_map()["EPISODE_MARK"])
+	var line := "Test Tarot: " \
+		+ String((load("res://src/export/youtube.gd") as GDScript).get_script_constant_map()["EPISODE_MARK"])
 	var told := PaperEpisode.of("table", {}, {"seed": 7, "deck": FixtureDeck.cards(), "uploads_as": line}).asked("plan")
 	_ok(told.contains("The video goes up as \"%s\"" % line), "the producer is not shown the line its title goes up in")
 	_ok(told.contains("its own part of the line the video goes up as"),
@@ -1729,7 +1757,8 @@ func _card_frame() -> bool:
 		_ok(ow.position.x >= need - 0.01 and sz.x - ow.end.x >= need - 0.01,
 			"%s: the window keeps %.1f px from the card's edge, the ornament and its rules need %.1f"
 				% [style, ow.position.x, need])
-		_ok(ow.position.x > PrintedCard.of({}).window().position.x, "%s: an ornament leaves the window no narrower than a plain border"
+		_ok(ow.position.x > PrintedCard.of({}).window().position.x,
+			"%s: an ornament leaves the window no narrower than a plain border"
 			% style)
 	_ok(PrintedCard.of({"frame": {"style": "deco", "ornament": "beads"}}).window().position.x
 		> PrintedCard.of({"frame": {"style": "line", "ornament": "beads"}}).window().position.x,
@@ -1800,7 +1829,8 @@ func _borderless() -> bool:
 	for back: Variant in [false, true]:
 		_ok(PrintedCard.of(look).window(back) == Rect2(Vector2.ZERO, sz), "a borderless %s's painting is not the whole card"
 			% ("back" if back else "face"))
-	_ok(PrintedCard.of(look).front_window(true) == Rect2(Vector2.ZERO, sz), "a borderless card with details cuts its painting short")
+	_ok(PrintedCard.of(look).front_window(true) == Rect2(Vector2.ZERO, sz),
+		"a borderless card with details cuts its painting short")
 	_ok(PrintedCard.of({}).front_window(true).size.y < PrintedCard.of({}).window().size.y,
 		"control: a bordered card with details keeps its painting whole")
 	# The type fits its bands, every name in every face: set as the card sets it, keyline and all
@@ -1879,7 +1909,8 @@ func _borderless() -> bool:
 		"the foil may key a borderless card's details")
 	_ok(PrintedCard.of(look).clear_window(false, false, false) == Rect2(Vector2.ZERO, sz),
 		"a borderless card with no type keeps no foil off its painting")
-	_ok(PrintedCard.of({}).clear_window(false, true, true) == PrintedCard.of({}).front_window(), "control: a bordered card's foil is not its window")
+	_ok(PrintedCard.of({}).clear_window(false, true, true) == PrintedCard.of({}).front_window(),
+		"control: a bordered card's foil is not its window")
 	print("cards_check: borderless - smallest name %s in %s at %d px; %d of 600 stock-only veils too heavy"
 		% [worst["name"], worst["face"], worst["size"], stock_only])
 	return true
@@ -1929,7 +1960,8 @@ func _title_screen() -> bool:
 			_ok(face.get_string_size(String(l["text"]), HORIZONTAL_ALIGNMENT_LEFT, -1, int(l["size"])).x <= room,
 				"a line of the long name runs wider than the frame allows")
 	# The color is the set dresser's, kept as written; anything else reads as the default
-	var spec := SetPart.described({"things": [], "title": {"color": "#1d2f5c", "why": "deep ink on pale straw"}}, PrintedCard.palette_of({}), "table")
+	var spec := SetPart.described({"things": [], "title": {"color": "#1d2f5c", "why": "deep ink on pale straw"}},
+		PrintedCard.palette_of({}), "table")
 	_ok(TitleCard.ink_of(spec).to_html(false) == "1d2f5c" and String((spec["title"] as Dictionary)["why"])
 		== "deep ink on pale straw",
 		"the set dresser's color was not kept: %s" % str(spec["title"]))
@@ -2052,7 +2084,8 @@ func _candles() -> bool:
 	var crowd := SetPart.described({"materials": mats, "things": [{"name": "a wall of candles", "parts": [
 		{"shape": "lathe", "profile": [[0, 0], [2, 0], [2, 6], [0, 6]], "material": "wax", "wicks": 3,
 			"copies": {"ring": {"count": 6, "radius": 6}}},
-		{"shape": "lathe", "profile": [[0, 0], [2, 0], [2, 6], [0, 6]], "material": "wax", "wick": true}]}]}, PrintedCard.palette_of({}), "table")
+		{"shape": "lathe", "profile": [[0, 0], [2, 0], [2, 6], [0, 6]], "material": "wax", "wick": true}]}]},
+			PrintedCard.palette_of({}), "table")
 	var wall_parts: Array = (crowd["things"][0] as Dictionary)["parts"]
 	_ok(Props.flames_of(wall_parts[0]) == 0 and Props.flames_of(wall_parts[1]) == 1,
 		"a part past the flames one thing may have (%d) was not put out alone" % Props.MAX_FLAMES)
@@ -2261,9 +2294,11 @@ func _archive() -> bool:
 	ep.write_text("say:intro", "Opening of this episode.")
 	var prod := ShowProducer.new(ep, {"title": "Test Tarot", "brief": brief, "deck": deck})
 	var producer := func() -> String:
-		return PaperEpisode.of("table", {}, {"seed": 4242, "nights": (Episode.open(show, 4242).fact("nights") as Array), "deck": deck}).asked("plan")
+		return PaperEpisode.of("table", {},
+			{"seed": 4242, "nights": (Episode.open(show, 4242).fact("nights") as Array), "deck": deck}).asked("plan")
 	var designer := func(k: int) -> String:
-		return String(PaperEpisode.designing((prod.made.fact("look") as Dictionary), (prod.made.fact("drawn_k", k) as Dictionary), true, (Episode.open(show, 4242).fact("nights") as Array)))
+		return String(PaperEpisode.designing((prod.made.fact("look") as Dictionary), (prod.made.fact("drawn_k", k) as Dictionary),
+			true, (Episode.open(show, 4242).fact("nights") as Array)))
 	# Alone in its show: told nothing of other episodes
 	_ok((Episode.open(show, 4242).fact("nights") as Array).is_empty(), "an episode alone in its show has a history")
 	var alone := producer.call() as String
@@ -2301,7 +2336,8 @@ func _archive() -> bool:
 	ep.write_json("table", {"things": [{"name": "THIS-THING"}]})
 	_ok(String(((Episode.open(show, 1111).fact("nights") as Array)[0] as Dictionary)["light"]).is_empty(),
 		"a table with no light of its own is archived with one")
-	_ok((Episode.open(show, 1111).fact("nights") as Array).size() == 1 and int(((Episode.open(show, 1111).fact("nights") as Array)[0] as Dictionary)["seed"]) == 4242,
+	_ok((Episode.open(show, 1111).fact("nights") as Array).size() == 1
+		and int(((Episode.open(show, 1111).fact("nights") as Array)[0] as Dictionary)["seed"]) == 4242,
 		"an episode is its own history")
 	# The producer: every choice the earlier one made, and the habits asked for
 	var pp := producer.call() as String
@@ -2337,11 +2373,13 @@ func _archive() -> bool:
 		"the close's record keeps the sign-off the brief gives every episode, or a mark")
 	var jumper: Dictionary = (drawn[0] as Dictionary).duplicate()
 	jumper["jumper"] = true
-	var jp := String(PaperEpisode.passage("Test Tarot", brief, plan, "1", _said(prod, 0), [jumper], 3, false, past, names).prompt_of())
+	var jp := String(PaperEpisode.passage("Test Tarot", brief, plan, "1", _said(prod, 0), [jumper], 3, false, past,
+		names).prompt_of())
 	_ok(jp.contains("HOW EARLIER EPISODES MET A JUMPER") and jp.contains("OLD-JUMPER") and not jp.contains("OLD-REACTION"),
 		"a jumper's passage is not shown how earlier jumpers were met, and only that")
 	# Controls: unmasked, the later card is there; with no brief, the greeting stays
-	var bare := String(PaperEpisode.passage("Test Tarot", brief, plan, "1", _said(prod, 0), _drawn(prod, 1), 3, false, past, []).prompt_of())
+	var bare := String(PaperEpisode.passage("Test Tarot", brief, plan, "1", _said(prod, 0), _drawn(prod, 1), 3, false, past,
+		[]).prompt_of())
 	_ok(bare.contains("the Moon"), "control: the mask check is blind - unmasked, the earlier reader's Moon is not there")
 	_ok(PassageText.unfixed("Hello, my loves. Okay.", "").contains("Hello, my loves"),
 		"control: a greeting the brief does not give is dropped")

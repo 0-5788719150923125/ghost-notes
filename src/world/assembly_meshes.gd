@@ -350,7 +350,8 @@ class Build:
 		return m
 
 
-## The model [param m] ([AssemblyModel]) as far as [param upto] parts (below 0: all of it), standing on its base in the colors it names.
+## The model [param m] ([AssemblyModel]) as far as [param upto] parts (below 0: all of it), standing on its base in the colors it
+## names.
 static func stood(m: Dictionary, upto := -1) -> Node3D:
 	var root := Node3D.new()
 	var colors: Dictionary = m["colors"]

@@ -2,10 +2,10 @@ extends RefCounted
 class_name FolderRead
 
 ## FolderRead - the files of one folder as they were read: whoever makes something of them asks here for each ([method json], or
-## [method took] for one it reads itself), is told when one changes ([method watch]), and can ask whether what it made is still of them
-## as they are ([method stale]). A file is told by its time and its size - and by what is in it, where it was read within [constant
-## FileWatch.FRESH_S] of being written, when neither need move - and one that is not there is as good as any other: it is
-## changed when it comes. Any thread reads; [method watch] is the main thread's.
+## [method took] for one it reads itself), is told when one changes ([method watch]), and can ask whether what it made is still of
+## them as they are ([method stale]). A file is told by its time and its size - and by what is in it, where it was read within
+## [constant FileWatch.FRESH_S] of being written, when neither need move - and one that is not there is as good as any other: it
+## is changed when it comes. Any thread reads; [method watch] is the main thread's.
 ##
 ## Test: tests/platform/folder_read_unit.gd.
 
@@ -36,7 +36,8 @@ func took(name: String) -> String:
 	var path := path_of(name)
 	_read[name] = _stamp(name)
 	_fresh.erase(name)
-	if not _read[name].is_empty() and Time.get_unix_time_from_system() - float(FileAccess.get_modified_time(path)) < FileWatch.FRESH_S:
+	if not _read[name].is_empty() and Time.get_unix_time_from_system() - float(FileAccess.get_modified_time(path)) \
+		< FileWatch.FRESH_S:
 		_fresh[name] = FileAccess.get_md5(path)
 	return path
 
@@ -48,7 +49,8 @@ func path_of(name: String) -> String:
 ## Whether any of [param names] is other than it was when it was last read: never read, changed since, come or gone.
 func stale(names: PackedStringArray) -> bool:
 	for name in names:
-		if not _read.has(name) or _read[name] != _stamp(name) or _fresh.has(name) and _fresh[name] != FileAccess.get_md5(path_of(name)):
+		if not _read.has(name) or _read[name] != _stamp(name) or _fresh.has(name) and _fresh[name] \
+			!= FileAccess.get_md5(path_of(name)):
 			return true
 	return false
 
@@ -59,8 +61,8 @@ func forget() -> void:
 	_fresh = {}
 
 
-## [param on_change] (`(path: String) -> void`) called for [param owner] whenever one of [param names] in folder [param of] changes from
-## now ([FileWatch]), and for none of another folder's.
+## [param on_change] (`(path: String) -> void`) called for [param owner] whenever one of [param names] in folder [param of]
+## changes from now ([FileWatch]), and for none of another folder's.
 func watch(of: String, names: PackedStringArray, owner: Object, on_change: Callable) -> void:
 	dir = of
 	var want: Dictionary[String, bool] = {}
@@ -78,4 +80,5 @@ func watch(of: String, names: PackedStringArray, owner: Object, on_change: Calla
 
 func _stamp(name: String) -> String:
 	var path := path_of(name)
-	return "%d|%d" % [FileAccess.get_modified_time(path), FileAccess.get_size(path)] if not dir.is_empty() and FileAccess.file_exists(path) else ""
+	return "%d|%d" % [FileAccess.get_modified_time(path), FileAccess.get_size(path)] if not dir.is_empty() \
+		and FileAccess.file_exists(path) else ""

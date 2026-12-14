@@ -85,7 +85,8 @@ func heard(_until: float) -> Array:
 	if not String(row["sound"]).is_empty():
 		for k in _lines.size():
 			out.append({"t": _given.at[k], "t1": _given.at[k] + float(_given.acts[k]["len"]) / _given.sp[k],
-				"kind": String(row["sound"]), "lines": _lines[k].size(), "lead": _lead, "line": float(row["line"]), "feed": _feed})
+				"kind": String(row["sound"]), "lines": _lines[k].size(), "lead": _lead, "line": float(row["line"]),
+					"feed": _feed})
 	return out
 
 
@@ -96,7 +97,8 @@ func act_of(said: String) -> Dictionary:
 ## How much of the show printing [param act]'s lines is given (s).
 func secs(act: Dictionary) -> float:
 	var most := float(row["most"])
-	return clampf(_lead + _line * float((act["lines"] as PackedStringArray).size()) + _feed, float(row["least"]), most if most > 0.0 else INF)
+	return clampf(_lead + _line * float((act["lines"] as PackedStringArray).size()) + _feed, float(row["least"]), most if most
+		> 0.0 else INF)
 
 
 ## How many sheets, fold to fold, its paper's picture is tall (one for a roll).

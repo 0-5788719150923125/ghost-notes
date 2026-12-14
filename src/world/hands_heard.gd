@@ -1,22 +1,23 @@
 extends Node
 class_name HandsHeard
 
-## HandsHeard - the sounds of what hands do on a note's set: the acts of the episode up now read from its script ([ActMarks], [HandsWork]),
-## planned on a worker as the playing show plans them - placed on the words of its take, made on the set as it stands - and each window of
-## their sound made on the music host ([ContactSounds]) as soon as it is missing, so what an export plays is what was made here.
+## HandsHeard - the sounds of what hands do on a note's set: the acts of the episode up now read from its script ([ActMarks],
+## [HandsWork]), planned on a worker as the playing show plans them - placed on the words of its take, made on the set as it
+## stands - and each window of their sound made on the music host ([ContactSounds]) as soon as it is missing, so what an export
+## plays is what was made here.
 ##
-## ITS ACTS ARE LISTED AS SOON AS THE SCRIPT IS READ ([method _read_acts]), their windows once the plan on the set is made ([signal planned]). Its
-## script and take are watched ([FileWatch]), never looked at on a clock.
+## ITS ACTS ARE LISTED AS SOON AS THE SCRIPT IS READ ([method _read_acts]), their windows once the plan on the set is made
+## ([signal planned]). Its script and take are watched ([FileWatch]), never looked at on a clock.
 ##
-## EACH EPISODE'S LAST PLAN IS KEPT by what it was planned from ([method plan_parts]), and taken at once as it is opened again ([method
-## take_kept_plan]); one not taken says in the log what changed since.
+## EACH EPISODE'S LAST PLAN IS KEPT by what it was planned from ([method plan_parts]), and taken at once as it is opened again
+## ([method take_kept_plan]); one not taken says in the log what changed since.
 ##
-## What the acts are made on is the format's own set as its makes ([SetMakes]) and places ([SetMoves]) are, stood on a worker again whenever one
-## changes - never for a format with no hands. MOVED WHILE THE SHOW STANDS STILL, nothing is made again until it plays or Generate is pressed
-## ([method place_waits]).
+## What the acts are made on is the format's own set as its makes ([SetMakes]) and places ([SetMoves]) are, stood on a worker
+## again whenever one changes - never for a format with no hands. MOVED WHILE THE SHOW STANDS STILL, nothing is made again until
+## it plays or Generate is pressed ([method place_waits]).
 ##
-## What the note keeps of it is the part `hands`' rows ([PartRows]): takes, words, levels, and the episode's list of sounds ([EpisodeSounds]).
-## Test: tests/world/kept_plan_check.gd.
+## What the note keeps of it is the part `hands`' rows ([PartRows]): takes, words, levels, and the episode's list of sounds
+## ([EpisodeSounds]). Test: tests/world/kept_plan_check.gd.
 
 ## The acts or their windows changed.
 signal changed
@@ -208,7 +209,8 @@ func _stand() -> void:
 ## the show plays or Generate is pressed: a thing moved shows at once ([SetPart]), and nothing made on where it stands is made
 ## while it is still being placed. A card with no panel (a test's) waits for nothing.
 func place_waits() -> bool:
-	return _place_due and makes.panel != null and is_instance_valid(makes.panel) and not (makes.panel.reading_live() and not Spectrum.paused)
+	return _place_due and makes.panel != null and is_instance_valid(makes.panel) \
+		and not (makes.panel.reading_live() and not Spectrum.paused)
 
 
 ## Whether the acts are about to be made again or are being made: the script or the set changed since they were last planned.
@@ -258,8 +260,8 @@ func _read_take() -> void:
 		_plan_v += 1
 
 
-## What the rows keep taken as they read, made safe: the acts planned again where their takes, words or sounds changed (their levels are heard
-## as they are).
+## What the rows keep taken as they read, made safe: the acts planned again where their takes, words or sounds changed (their
+## levels are heard as they are).
 func hold() -> void:
 	var cfg := {}
 	for k: String in KEPT_ON:

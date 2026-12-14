@@ -6926,7 +6926,8 @@ static func wrong(t: Dictionary, materials: Dictionary) -> PackedStringArray:
 	return out
 
 
-static func _parts_wrong(list: Array, materials: Dictionary, depth: float, budget: Array, path: String, out: PackedStringArray) -> void:
+static func _parts_wrong(list: Array, materials: Dictionary, depth: float, budget: Array, path: String,
+	out: PackedStringArray) -> void:
 	for i in list.size():
 		var where := "%s%d" % [path, i + 1]
 		if int(budget[0]) <= 0:

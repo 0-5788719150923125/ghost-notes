@@ -7,8 +7,8 @@ class_name AirPart
 ## the air), with the stage's volumetric fog on only while there is fog to draw. Its bursts are planned on the moments the show
 ## hands it, again whenever the schedule moves, and the air is a function of show time ([method tick]).
 ##
-## What holds the show's plan has it dressed ([method fill_air]: the set, the stage it is laid out in, its places) and the light told
-## whether the air is foggy.
+## What holds the show's plan has it dressed ([method fill_air]: the set, the stage it is laid out in, its places) and the light
+## told whether the air is foggy.
 ##
 ## Test: tests/world/effects_check.gd, tests/world/table_work_live_check.gd (the motes handed to the
 ## Environment).
@@ -25,8 +25,8 @@ var _camera := Transform3D.IDENTITY   # the eye's base it is seen through
 var _seed := 0                        # the number its air is varied by
 var _fx: Array = []                   # the set's effects as they were last written
 var _key := ""                        # the schedule its bursts were last planned on
-# what is asked of what lies on the set, thousands of times as the air is made - who answers is found once: how high what lies at a point
-# is, and the moments a burst can mark
+# what is asked of what lies on the set, thousands of times as the air is made - who answers is found once: how high what lies at
+# a point is, and the moments a burst can mark
 var _cover := Callable()
 var _moments := Callable()
 
@@ -38,12 +38,13 @@ func took_parts() -> void:
 	_moments = Callable(marks, &"dealt_moments") if marks != null else func() -> Dictionary: return {}
 
 
-## Where the air may be ([param places]: [member NamedPlaces.air]), the eye [param camera] it is seen through, and what stands in it - the
-## ground [param ground] (its top made safe, [param top]) and the boxes [param standing] on it, which motes are homed in front of and fly
-## over; the wind, where what drifts can lie, and what covers it at a time. And the lens: sharp over the ground (its nearest corner to its
-## farthest, along the eye's axis), blurring past it as the room beside it is ([method RoomPart.defocus]) - and the air ending just short
-## of the room's picture.
-func staged(places: NamedPlaces, camera: Transform3D, ground: AABB, standing: Array, top: Dictionary, wind: Dictionary) -> Dictionary:
+## Where the air may be ([param places]: [member NamedPlaces.air]), the eye [param camera] it is seen through, and what stands in
+## it - the ground [param ground] (its top made safe, [param top]) and the boxes [param standing] on it, which motes are homed in
+## front of and fly over; the wind, where what drifts can lie, and what covers it at a time. And the lens: sharp over the ground
+## (its nearest corner to its farthest, along the eye's axis), blurring past it as the room beside it is ([method
+## RoomPart.defocus]) - and the air ending just short of the room's picture.
+func staged(places: NamedPlaces, camera: Transform3D, ground: AABB, standing: Array, top: Dictionary,
+	wind: Dictionary) -> Dictionary:
 	var fwd := -camera.basis.z
 	var near := INF
 	var far := 0.0
@@ -69,9 +70,9 @@ func marks(spec: Dictionary, on: String) -> bool:
 		return String(e.get("kind", "")) == "burst" and String(e.get("on", "")) == on)
 
 
-## The air of set [param spec], on [param stage_now] ([method staged]) and numbered by [param seed]: its bursts and what its wind carries
-## built here; its fog and motes the Environment's, as the set's own elements ([SetSurroundings], colored of [param palette]) in
-## [param places]. Whether it is foggy, for the light.
+## The air of set [param spec], on [param stage_now] ([method staged]) and numbered by [param seed]: its bursts and what its wind
+## carries built here; its fog and motes the Environment's, as the set's own elements ([SetSurroundings], colored of [param
+## palette]) in [param places]. Whether it is foggy, for the light.
 func fill_air(spec: Dictionary, stage_now: Dictionary, places: NamedPlaces, palette: Array, seed: int) -> bool:
 	var all := _effects_of(spec)
 	_fx = all
@@ -114,9 +115,9 @@ func environment_inputs(_doc: Dictionary = {}) -> Dictionary:
 		"air_seed": hash([_seed, "air"])}
 
 
-## The air at show time [param t] - its bursts planned again on the moments what is dealt marks (`dealt_moments`: `{name: [{t, dur, path, from,
-## card}]}`, [method Effects.Air.plan]) whenever [param schedule] (each placed act's `t0` and `s`) moved, and only then: tracing
-## what a burst rides is not free.
+## The air at show time [param t] - its bursts planned again on the moments what is dealt marks (`dealt_moments`: `{name: [{t,
+## dur, path, from, card}]}`, [method Effects.Air.plan]) whenever [param schedule] (each placed act's `t0` and `s`) moved, and
+## only then: tracing what a burst rides is not free.
 func tick(t: float, schedule: Array) -> void:
 	if effects == null:
 		return
@@ -127,8 +128,8 @@ func tick(t: float, schedule: Array) -> void:
 	effects.tick(t)
 
 
-## When effect [param name] of the set is seen in motion, from [param from] on ([StoodAside]): a burst through the moment it marks, anything else
-## a few seconds apart - what drifts, through the strongest gust to come; {} where it is none of these.
+## When effect [param name] of the set is seen in motion, from [param from] on ([StoodAside]): a burst through the moment it
+## marks, anything else a few seconds apart - what drifts, through the strongest gust to come; {} where it is none of these.
 func moment_aside(name: String, from: float) -> Dictionary:
 	var found := _fx.filter(func(e: Dictionary) -> bool: return String(e.get("name", "")) == name)
 	if found.is_empty():

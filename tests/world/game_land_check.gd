@@ -38,7 +38,8 @@ const SPEC := {
 
 func _init() -> void:
 	var d := PlayedKind.of("board").land.sanitize(SPEC)
-	_ok(is_equal_approx(float(d["hills"][0]["height"]), PlayedKind.of("board").land.hill_most()), "a hill past its height is brought down")
+	_ok(is_equal_approx(float(d["hills"][0]["height"]), PlayedKind.of("board").land.hill_most()),
+		"a hill past its height is brought down")
 	_ok((d["rivers"] as Array).size() == 1, "a river with one point is dropped")
 	_ok((d["places"] as Array).size() == 2, "two places of one name are kept once")
 	_ok((d["places"][0] as Dictionary).get("thing") is Dictionary
@@ -96,10 +97,12 @@ func _init() -> void:
 	for v in faces:
 		box = box.expand(v)
 	_ok(faces.size() == 30
-		and box.size.is_equal_approx(Vector3(PlayedKind.of("board").land.size.x * 0.01, PlayedKind.of("board").land.thick * 0.01, PlayedKind.of("board").land.size.y * 0.01)),
+		and box.size.is_equal_approx(Vector3(PlayedKind.of("board").land.size.x * 0.01, PlayedKind.of("board").land.thick * 0.01,
+			PlayedKind.of("board").land.size.y * 0.01)),
 		"its solid is a box of the board's size")
 	var img := ModeledLand.new(PlayedKind.of("board").land, SPEC, 7).plan_image(260)
-	_ok(img.get_width() == 260 and img.get_height() == int(260.0 * PlayedKind.of("board").land.size.y / PlayedKind.of("board").land.size.x),
+	_ok(img.get_width() == 260 and img.get_height()
+		== int(260.0 * PlayedKind.of("board").land.size.y / PlayedKind.of("board").land.size.x),
 		"its plan is the board's shape")
 	var px := Vector2(41, 31) * (260.0 / PlayedKind.of("board").land.size.x)
 	var c := img.get_pixel(int(px.x), int(px.y))
@@ -118,10 +121,12 @@ func _init() -> void:
 		"a floor has none of the country's hills, rivers or woods")
 	_ok((fl["places"] as Array).size() == 2 and String(fl["colors"]["floor"]) == "#554433",
 		"...and keeps its places and its own paint")
-	_ok(String(PlayedKind.of("board").land.sanitize(SPEC)["ground"]) == "land" and String(PlayedKind.of("board").land.sanitize({"ground": "sky"})["ground"])
+	_ok(String(PlayedKind.of("board").land.sanitize(SPEC)["ground"]) == "land"
+		and String(PlayedKind.of("board").land.sanitize({"ground": "sky"})["ground"])
 		== "land",
 		"control: a spec that says none, or no ground there is, is a land")
-	_ok(PlayedKind.of("board").land.told(fl).contains("inside of somewhere") and not PlayedKind.of("board").land.told(d).contains("inside of somewhere"),
+	_ok(PlayedKind.of("board").land.told(fl).contains("inside of somewhere")
+		and not PlayedKind.of("board").land.told(d).contains("inside of somewhere"),
 		"the one running the game is told which (with a control)")
 	var gf := ModeledLand.new(PlayedKind.of("board").land, inside_spec, 7)
 	var froot := gf.build()

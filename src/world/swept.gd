@@ -3,13 +3,14 @@ class_name Swept
 
 ## Swept - what a sweep paints on a round scope over show time: a contact tracked between places, its earlier paints fading behind
 ## it, what drifts across now and then or as it is called, and the clutter that comes up as the gain is turned up: a radar, a
-## sonar, a weather scope. What kind is a row ([constant SCHEMA], data/plays/). A thing's play ([FacePlay]), from the acts `ping` (found:
-## `place`, `bearing`, `range`, `jump`), `moving` (setting off: `passing`, `leave` seconds into it), `plane` (a crossing called) and `gain`
-## (`from`, `to`, `reach` and `turn`: seconds to the knob and to turn it), and what is `overhead` as its thing asks (`{t0, t1, closest}`).
+## sonar, a weather scope. What kind is a row ([constant SCHEMA], data/plays/). A thing's play ([FacePlay]), from the acts `ping`
+## (found: `place`, `bearing`, `range`, `jump`), `moving` (setting off: `passing`, `leave` seconds into it), `plane` (a crossing
+## called) and `gain` (`from`, `to`, `reach` and `turn`: seconds to the knob and to turn it), and what is `overhead` as its thing
+## asks (`{t0, t1, closest}`).
 ##
-## [method take] makes of them the contact's [Leg]s, the [Turn]s of its gain, the [Crossing]s called and what is [Overhead]; [method at] is
-## the scope at any moment, worked from those alone, and [member glass] how it is written on - the coordinates beside the contact as
-## written, for whoever shows it to hide ([member FacePlay.Told.hides]).
+## [method take] makes of them the contact's [Leg]s, the [Turn]s of its gain, the [Crossing]s called and what is [Overhead];
+## [method at] is the scope at any moment, worked from those alone, and [member glass] how it is written on - the coordinates
+## beside the contact as written, for whoever shows it to hide ([member FacePlay.Told.hides]).
 ##
 ## On the scope the middle is nought, its edge 1, north up.
 ##
@@ -88,7 +89,8 @@ const SCHEMA := {"type": "record", "fields": {
 	"leaves_ring": {"type": "seconds", "default": 1.6, "blurb": "Seconds the alarm that says so lasts."},
 	"leaves_after": {"type": "seconds", "default": 0.35, "blurb": "Seconds into it the contact is on its way."},
 	"rings": {"type": "count", "default": 4.0, "blurb": "Its range rings, the edge the last, where a script names none."},
-	"leg_most": {"type": "seconds", "default": 14.0, "blurb": "The most seconds it takes to a place it was not said to set off for."},
+	"leg_most": {"type": "seconds", "default": 14.0,
+		"blurb": "The most seconds it takes to a place it was not said to set off for."},
 	"found_look": {"type": "seconds", "default": 12.0,
 		"blurb": "How long the eye is held at least as the contact is found, on to the end of the sentence said then..."},
 	"found_look_most": {"type": "seconds", "default": 16.0, "blurb": "...and the longest, for that sentence to end."},
@@ -741,8 +743,8 @@ func shown(t: float) -> FacePlay.Told:
 	return out
 
 
-## What its face is told of scope [param st]: the coordinates beside the contact and the name of its place laid out here, as what hides them
-## reads where they are.
+## What its face is told of scope [param st]: the coordinates beside the contact and the name of its place laid out here, as what
+## hides them reads where they are.
 func told_of(st: Shown) -> FacePlay.Told:
 	var out := FacePlay.Told.new()
 	var beside: Array[Callout.Line] = []
@@ -790,8 +792,8 @@ static func _lines(of: Array[Callout.Line]) -> Array:
 	return out
 
 
-## The contact found, the sweep passing it on the way there, the contact setting off (silent passing through a place on the way), each
-## step the knob turns.
+## The contact found, the sweep passing it on the way there, the contact setting off (silent passing through a place on the way),
+## each step the knob turns.
 func heard(_until: float) -> Array:
 	var out: Array = []
 	for n in _given.acts.size():
@@ -827,8 +829,8 @@ func _heard(out: Array, doing: String, t: float) -> void:
 		out.append({"t": t + float(s["after"]), "what": String(s["what"])})
 
 
-## Found, it holds the eye a while, to the end of a sentence ([method _found_until]); setting off, it is watched on its way to where it
-## arrives, `leaves_look_most` at most.
+## Found, it holds the eye a while, to the end of a sentence ([method _found_until]); setting off, it is watched on its way to
+## where it arrives, `leaves_look_most` at most.
 func look(i: int, look: Dictionary) -> void:
 	var n := _given.i.find(i)
 	if n < 0:
@@ -848,8 +850,8 @@ func look(i: int, look: Dictionary) -> void:
 			look["t1"] = minf(arrive, t + float(row["leaves_look_most"]))
 
 
-## Until when the contact found at [param t], after word [param after], holds the eye, its ring over at [param e]: `found_look`, on to the
-## end of the sentence being said then if it ends by `found_look_most`, never before its ring is over.
+## Until when the contact found at [param t], after word [param after], holds the eye, its ring over at [param e]: `found_look`,
+## on to the end of the sentence being said then if it ends by `found_look_most`, never before its ring is over.
 func _found_until(after: int, t: float, e: float) -> float:
 	var least := maxf(t + float(row["found_look"]), e + 0.5)
 	return float(_given.sentence_end.call(after, least, maxf(t + float(row["found_look_most"]), least))) \

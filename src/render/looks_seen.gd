@@ -131,7 +131,8 @@ static func _switches() -> Dictionary:
 		var out := {}
 		for p in plain.get_property_list():
 			var type := int(p["type"])
-			if int(p["usage"]) & PROPERTY_USAGE_STORAGE and (type == TYPE_BOOL or type == TYPE_INT) and p["name"] != "render_priority" \
+			if int(p["usage"]) & PROPERTY_USAGE_STORAGE and (type == TYPE_BOOL or type == TYPE_INT) and p["name"] \
+				!= "render_priority" \
 					and p["name"] != "resource_local_to_scene":
 				out[String(p["name"])] = plain.get(p["name"])
 		_plain = out

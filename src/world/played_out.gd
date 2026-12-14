@@ -1,21 +1,23 @@
 extends RefCounted
 class_name PlayedOut
 
-## PlayedOut - a session as it is played: what is said and what is done, in the order it happens, and the script that makes. It is plain data,
-## `{items, events}`: `events` everything that has happened, in the stretches before too ([Ledger]), and `items` this stretch of its script,
-## `{who, says, over, together}`, `{mark, id}` or `{chapter}` each. Nothing written can contradict an act, which came first, and nothing here
-## takes one back.
+## PlayedOut - a session as it is played: what is said and what is done, in the order it happens, and the script that makes. It is
+## plain data, `{items, events}`: `events` everything that has happened, in the stretches before too ([Ledger]), and `items` this
+## stretch of its script, `{who, says, over, together}`, `{mark, id}` or `{chapter}` each. Nothing written can contradict an act,
+## which came first, and nothing here takes one back.
 ##
-## What it is played as (`of`): `people`, whoever runs it first, as its voices are named; `kind`, its row of `data/played/` ([PlayedKind]);
-## `sheets`, what is so of each as it begins; `land`, the model's land it is played on ({} for maps laid as it goes); `marks`, the word its
-## script's marks begin with ([Moves]); `rolled`, the line of rules/ a throw is heard as. One with nothing but people is only talk.
+## What it is played as (`of`): `people`, whoever runs it first, as its voices are named; `kind`, its row of `data/played/`
+## ([PlayedKind]); `sheets`, what is so of each as it begins; `land`, the model's land it is played on ({} for maps laid as it
+## goes); `marks`, the word its script's marks begin with ([Moves]); `rolled`, the line of rules/ a throw is heard as. One with
+## nothing but people is only talk.
 ##
-## What is asked is answered with the session as it is then, `{draft, ...}`, or turned away with nothing changed: `{refused, ...}`, the reply
-## it is, or `{error}`, the ledger's own words.
+## What is asked is answered with the session as it is then, `{draft, ...}`, or turned away with nothing changed: `{refused,
+## ...}`, the reply it is, or `{error}`, the ledger's own words.
 ##
 ## Pure, any thread. Test: tests/world/played_out_unit.gd.
 
-## How far a line may come in over the one before (seconds), where it says: less is heard as one voice handing straight on to the next.
+## How far a line may come in over the one before (seconds), where it says: less is heard as one voice handing straight on to the
+## next.
 const OVER := Vector2(0.5, 3.0)
 
 
@@ -23,11 +25,12 @@ const OVER := Vector2(0.5, 3.0)
 static func ledger(draft: Dictionary, of: Dictionary) -> Ledger:
 	var kind := PlayedKind.of(String(of["kind"]))
 	var land: Dictionary = of.get("land", {})
-	return Ledger.of(String(kind.row["ledger"]), of.get("sheets", {}), draft.get("events", []), kind.land.map_of(land) if not land.is_empty() else {})
+	return Ledger.of(String(kind.row["ledger"]), of.get("sheets", {}), draft.get("events", []), kind.land.map_of(land)
+		if not land.is_empty() else {})
 
 
-## [param lines] said (`{who, says, over, together, chapter}` each), at most [param most] at once: `over`, over the end of the line before, by so many
-## seconds or only just.
+## [param lines] said (`{who, says, over, together, chapter}` each), at most [param most] at once: `over`, over the end of the
+## line before, by so many seconds or only just.
 static func said(draft: Dictionary, lines: Variant, most: int, of: Dictionary) -> Dictionary:
 	var list: Array = lines if lines is Array else []
 	if list.is_empty():
@@ -61,8 +64,8 @@ static func said(draft: Dictionary, lines: Variant, most: int, of: Dictionary) -
 	return {"draft": draft.merged({"items": items}, true)}
 
 
-## What a person can say of [param text]: its words and the voice's own marks, never a direction, a change of speaker or a mark that begins with
-## [param marks].
+## What a person can say of [param text]: its words and the voice's own marks, never a direction, a change of speaker or a mark
+## that begins with [param marks].
 static func spoken(text: String, marks := "") -> String:
 	var t := Manuscript._rx(Manuscript.SPEAKER).sub(PassageText.clean_spoken(text), "", true)
 	for bad: String in ["speaker", marks]:
@@ -71,10 +74,11 @@ static func spoken(text: String, marks := "") -> String:
 	return t.strip_edges()
 
 
-## [param acts] done one after another, each a method of the [Ledger] (`do`) handed `with`: its `mark` put in the script where a viewer sees it, and
-## `watch` kept of it where it is given. `spot`: which of `with` is a place - as it is, or by its name on the land, beside what stands there. One
-## that only goes `first` is nothing by itself: passed over where it is turned away, and not done where what it is for is not. Past the first,
-## one turned away (`wrong`, its words) ends them, those before it done. Answered with the `words` of each and the last `event`.
+## [param acts] done one after another, each a method of the [Ledger] (`do`) handed `with`: its `mark` put in the script where a
+## viewer sees it, and `watch` kept of it where it is given. `spot`: which of `with` is a place - as it is, or by its name on the
+## land, beside what stands there. One that only goes `first` is nothing by itself: passed over where it is turned away, and not
+## done where what it is for is not. Past the first, one turned away (`wrong`, its words) ends them, those before it done.
+## Answered with the `words` of each and the last `event`.
 static func acted(draft: Dictionary, of: Dictionary, acts: Array) -> Dictionary:
 	var so := ledger(draft, of)
 	var items: Array = (draft.get("items", []) as Array).duplicate()
@@ -154,8 +158,8 @@ static func drawn(draft: Dictionary, of: Dictionary) -> Array:
 		return not bool((so.pages.drawn[n] as Dictionary).get("thing", false))))
 
 
-## How far this stretch of it has come: its `words`, how many of each mark (`marks`), the mark it stands on now (`last`, "" for words), and the words
-## said (`bare`) since the last of [param shown].
+## How far this stretch of it has come: its `words`, how many of each mark (`marks`), the mark it stands on now (`last`, "" for
+## words), and the words said (`bare`) since the last of [param shown].
 static func tally(items: Array, shown: Array) -> Dictionary:
 	var out := {"words": 0, "marks": {}, "last": "", "bare": 0}
 	for it: Dictionary in items:
@@ -170,7 +174,8 @@ static func tally(items: Array, shown: Array) -> Dictionary:
 	return out
 
 
-## [param items] as they were heard: each line with its speaker, each throw of [param events] as what was seen to land, by line [param rolled] of rules/.
+## [param items] as they were heard: each line with its speaker, each throw of [param events] as what was seen to land, by line
+## [param rolled] of rules/.
 static func transcript(items: Array, events: Array, rolled: String) -> String:
 	var by_id := {}
 	for e: Dictionary in events:
@@ -181,19 +186,22 @@ static func transcript(items: Array, events: Array, rolled: String) -> String:
 			out.append("%s: %s" % [it["who"], it["says"]])
 		elif String(it.get("mark", "")) == "roll":
 			var e: Dictionary = by_id.get(int(it["id"]), {})
-			out.append(Rules.say(rolled, {"who": String(e.get("who", "")), "words": String(e.get("words", "")), "hidden": bool(e.get("hidden", false))}))
+			out.append(Rules.say(rolled,
+				{"who": String(e.get("who", "")), "words": String(e.get("words", "")), "hidden": bool(e.get("hidden", false))}))
 	return "\n".join(out)
 
 
 ## All that has been heard, [param before] and in this stretch: its last [param most] words.
 static func heard(draft: Dictionary, before: String, most: int, of: Dictionary) -> String:
-	var text := "\n".join(PackedStringArray([before, transcript(draft.get("items", []), draft.get("events", []), String(of.get("rolled", "")))])).strip_edges()
+	var text := "\n".join(PackedStringArray([before,
+		transcript(draft.get("items", []), draft.get("events", []), String(of.get("rolled", "")))])).strip_edges()
 	var words := text.split(" ", false)
 	return text if words.size() <= most else "... " + " ".join(words.slice(words.size() - most))
 
 
-## This stretch as a script ([MarkedScript]), chapter [param chapter] opening it where one is named: each line under its speaker's cue, an overlap's
-## mark after the cue, each act's on a line of its own. Whoever runs it speaks as the reader ([constant Manuscript.NARRATOR]).
+## This stretch as a script ([MarkedScript]), chapter [param chapter] opening it where one is named: each line under its speaker's
+## cue, an overlap's mark after the cue, each act's on a line of its own. Whoever runs it speaks as the reader ([constant
+## Manuscript.NARRATOR]).
 static func script(draft: Dictionary, chapter: String, of: Dictionary) -> Dictionary:
 	var items: Array = (draft.get("items", []) as Array).duplicate()
 	var named := _named(chapter)
@@ -221,7 +229,8 @@ static func composed(items: Array, of: Dictionary) -> String:
 			if it.has("together"):
 				lines.append("<!-- together -->")
 			elif it.has("over"):
-				lines.append("<!-- over -->" if float(it["over"]) <= 0.0 else "<!-- over: %s -->" % String.num(float(it["over"]), 2))
+				lines.append("<!-- over -->" if float(it["over"]) <= 0.0 else "<!-- over: %s -->"
+					% String.num(float(it["over"]), 2))
 			lines.append(String(it["says"]))
 			out.append("\n".join(lines))
 	return "\n\n".join(out)
@@ -229,9 +238,9 @@ static func composed(items: Array, of: Dictionary) -> String:
 
 # --- as it is kept ----------------------------------------------------------------------------------------
 
-## Stretch [param step] handed in as [param reply] (`{text, items, events}`), as it is kept: its words, in the voices of [param people]; beside them its
-## events (written first, so words that are there have theirs) and what was heard, for whoever plays the next. `{error}`, line [param empty] of
-## rules/, for one with no words.
+## Stretch [param step] handed in as [param reply] (`{text, items, events}`), as it is kept: its words, in the voices of [param
+## people]; beside them its events (written first, so words that are there have theirs) and what was heard, for whoever plays the
+## next. `{error}`, line [param empty] of rules/, for one with no words.
 static func kept(step: String, people: Array, reply: String, rolled: String, empty: String) -> Dictionary:
 	var got := DataPath.record(JSON.parse_string(reply))
 	if DataPath.text(got.get("text")).is_empty():
@@ -239,7 +248,8 @@ static func kept(step: String, people: Array, reply: String, rolled: String, emp
 	var events: Array = got["events"] if got.get("events") is Array else []
 	var items: Array = got["items"] if got.get("items") is Array else []
 	return {"beside": {PlayedKind.events_file(step): JSON.stringify(events), heard_file(step): transcript(items, events, rolled)},
-		"keeps": PassageText.own_voices(String(got["text"]), PassageText.other_voices(people), String(people[0]) if not people.is_empty() else "")}
+		"keeps": PassageText.own_voices(String(got["text"]), PassageText.other_voices(people), String(people[0])
+			if not people.is_empty() else "")}
 
 
 ## The file of an episode's folder what was heard in stretch [param step] is kept in.

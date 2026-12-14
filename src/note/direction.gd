@@ -52,8 +52,9 @@ static func problem(text: String) -> String:
 		% [n, MOST, n - MOST]
 
 
-## What an episode takes up of the note's direction [param text] as a person presses: its words, as its file's line, where it is neither [param planned] nor
-## has a direction yet - a made one keeps its own - null for nothing, and `{"error": why}` while it is too long for an agent ([method problem]).
+## What an episode takes up of the note's direction [param text] as a person presses: its words, as its file's line, where it is
+## neither [param planned] nor has a direction yet - a made one keeps its own - null for nothing, and `{"error": why}` while it is
+## too long for an agent ([method problem]).
 static func taken(text: Variant, planned: bool, has_one: bool) -> Variant:
 	var said := String(text).strip_edges() if text is String else ""
 	var over := problem(said)

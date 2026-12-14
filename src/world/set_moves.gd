@@ -1,12 +1,13 @@
 extends RefCounted
 class_name SetMoves
 
-## SetMoves - where each thing of a format's set is moved from where the set stands it: the thing's own place ([constant SetPlaces.FACET]), kept
-## in the store the Format card's rows keep it in (the episode's or the note's, [method PartRows.things_for]) and laid as the set's `places` by
-## name ([constant Things.MAPS]). An older note's, on the set's row, are handed to it once as it opens ([method hand_places]).
+## SetMoves - where each thing of a format's set is moved from where the set stands it: the thing's own place ([constant
+## SetPlaces.FACET]), kept in the store the Format card's rows keep it in (the episode's or the note's, [method
+## PartRows.things_for]) and laid as the set's `places` by name ([constant Things.MAPS]). An older note's, on the set's row, are
+## handed to it once as it opens ([method hand_places]).
 ##
-## Each change is kept to be undone, a thing at a time, and said in the log with what made it. A thing the set slides aside from what it would
-## stand through has its place follow it ([method take_slid]; one whose place `stays` is never slid).
+## Each change is kept to be undone, a thing at a time, and said in the log with what made it. A thing the set slides aside from
+## what it would stand through has its place follow it ([method take_slid]; one whose place `stays` is never slid).
 ##
 ## What plays each is [SetMakes]. Test: tests/world/own_undo_check.gd, tests/world/set_moved_check.gd.
 
@@ -30,8 +31,8 @@ func _init(of: SetMakes) -> void:
 	makes = of
 
 
-## The rows taken again (the block read, another episode up): an older note's places handed to each thing, and one the file says otherwise
-## than it was held said in the log.
+## The rows taken again (the block read, another episode up): an older note's places handed to each thing, and one the file says
+## otherwise than it was held said in the log.
 func read_again() -> void:
 	var was := _read
 	hand_places()

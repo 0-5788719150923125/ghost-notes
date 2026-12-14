@@ -58,7 +58,8 @@ func _run() -> void:
 	rows.hands._script = SCRIPT + "A word more.\n"
 	rows.hands.take_kept_plan()
 	_ok(rows.hands.keys.is_empty(), "control: a word added to its script, nothing is taken")
-	var said := HandsHeard.kept_changes(JSON.parse_string(FileAccess.get_file_as_string(rows.hands.plan_path())), rows.hands.plan_parts())
+	var said := HandsHeard.kept_changes(JSON.parse_string(FileAccess.get_file_as_string(rows.hands.plan_path())),
+		rows.hands.plan_parts())
 	_ok(said == PackedStringArray(["script"]), "and it names what changed: %s" % ", ".join(said))
 	rows.hands._script = SCRIPT
 	rows.hands._watched = ep + "_other"
@@ -88,7 +89,8 @@ func _run() -> void:
 	var names := rows.sounds.names()
 	if not names.is_empty():
 		rows.step_row("sound:" + String(names[0]), row)
-	_ok(rows.hands.acts.size() == 2 and names == ["tap fur", "scratch fur"] and rows.hands.keys.is_empty() and rows.hands._plan_task < 0
+	_ok(rows.hands.acts.size() == 2 and names == ["tap fur", "scratch fur"] and rows.hands.keys.is_empty()
+		and rows.hands._plan_task < 0
 		and row.said.begins_with("being planned"),
 		"the show's sounds are listed from the acts at once, before any plan, each saying it is being planned (%s: %s)"
 			% [str(names), row.said])

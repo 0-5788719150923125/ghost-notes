@@ -87,7 +87,8 @@ func _layouts() -> void:
 	_ok(not other[0].is_equal_approx(ends[0]), "control: told another line, it stands elsewhere")
 	var grid := _play(_made({"layout": "grid", "shape": "polygon", "cols": 4, "rows": 3}), 0.0, still)
 	_ok(grid._at.size() == 12 and grid._across[3] == 1.0 and grid._down[11] == 1.0, "a grid has its columns by its rows")
-	var strewn := _play(_made({"layout": "scatter", "shape": "ball", "count": 40, "across": [0.1, 0.2], "down": [-0.3, 0.0]}), 0.0,
+	var strewn := _play(_made({"layout": "scatter", "shape": "ball", "count": 40, "across": [0.1, 0.2], "down": [-0.3, 0.0]}),
+		0.0,
 		still)
 	var out := 0
 	for i in 40:

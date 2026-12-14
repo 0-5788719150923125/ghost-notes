@@ -1,7 +1,7 @@
 extends "res://tests/unit_ok_case.gd"
 
-## browsing_unit - a screen read over show time, its engines alone ([BrowseActs], [Scrolled], [PageSight], [method BrowsingPart.clock_of],
-## [FaceLaid]), each told numbers the tablet's are not. No renderer.
+## browsing_unit - a screen read over show time, its engines alone ([BrowseActs], [Scrolled], [PageSight], [method
+## BrowsingPart.clock_of], [FaceLaid]), each told numbers the tablet's are not. No renderer.
 ##
 ## - The acts as they fell: the device turns and its two layouts dissolve over the turn, the new one held from the middle; the
 ##   hand is busy while it works and only looking while it thinks; each act is a step the screen is drawn from (control: the same

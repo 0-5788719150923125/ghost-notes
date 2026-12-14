@@ -1,12 +1,12 @@
 extends SceneTree
 
-## thrown_bake_check - solids thrown as real bodies ([ThrownBake]), run for real in a process of its own: a game's dice from where each
-## sits ([method SatRound.throw_from]), and glazed tiles (tests/fixtures/props/tile.prop.json) thrown at a shelf on a wall:
+## thrown_bake_check - solids thrown as real bodies ([ThrownBake]), run for real in a process of its own: a game's dice from where
+## each sits ([method SatRound.throw_from]), and glazed tiles (tests/fixtures/props/tile.prop.json) thrown at a shelf on a wall:
 ##
 ## - everything comes to rest where the request lets it, flat on the face the record names, in a throw's time;
 ## - it comes from the hand, goes away from it, is heard only while it is thrown, and is the same twice;
-## - a tile tossed at the shelf comes to rest on it or on the floor, never in it or through the wall (the control: with no wall there, some
-##   land past where it was);
+## - a tile tossed at the shelf comes to rest on it or on the floor, never in it or through the wall (the control: with no wall
+##   there, some land past where it was);
 ## - gravity, measured from a thing in the air, is gravity (the control is its value: a moon's would read as a moon's).
 ##
 ##     timeout 300 godot --headless --path . --script tests/world/thrown_bake_check.gd
@@ -56,7 +56,8 @@ static func _dice(out: String) -> Dictionary:
 	req["throws"] = [
 		PlayedKind.of("board").sat.throw_from(1, 105.0, dice.call([20], "plastic"), [], 9),
 		PlayedKind.of("board").sat.throw_from(2, -105.0, dice.call([20, 20], "metal"), [], 9),
-		PlayedKind.of("board").sat.throw_from(3, 50.0, dice.call([6, 6, 6, 6, 6, 6, 6, 6], "plastic"), [{"at": Vector2(0.0, -0.03), "w": 0.03, "down": false}], 9),
+		PlayedKind.of("board").sat.throw_from(3, 50.0, dice.call([6, 6, 6, 6, 6, 6, 6, 6], "plastic"),
+			[{"at": Vector2(0.0, -0.03), "w": 0.03, "down": false}], 9),
 		PlayedKind.of("board").sat.throw_from(4, -50.0, dice.call([4, 8, 10, 12], "stone"), [], 9),
 		PlayedKind.of("board").sat.throw_from(5, 0.0, dice.call([20], "wood", 1.6), [], 9),
 		PlayedKind.of("board").sat.throw_from(6, 180.0, dice.call([10, 10], "glass"), [], 9)]
@@ -102,7 +103,8 @@ func _read(request: Dictionary, throws: Dictionary) -> void:
 		var got: Dictionary = throws.get(id, {})
 		var things: Array = got.get("things", [])
 		_check(things.size() == (rd["things"] as Array).size(), "throw %d has its things" % id)
-		_check(float(got.get("dur", 0.0)) > 0.2 and float(got.get("dur", 9.0)) < ThrownBake.WATCH_MOST, "throw %d took a throw's time" % id)
+		_check(float(got.get("dur", 0.0)) > 0.2 and float(got.get("dur", 9.0)) < ThrownBake.WATCH_MOST,
+			"throw %d took a throw's time" % id)
 		for k in things.size():
 			var asked: Dictionary = rd["things"][k]
 			var keys: PackedFloat32Array = things[k]["keys"]
@@ -115,17 +117,20 @@ func _read(request: Dictionary, throws: Dictionary) -> void:
 			if bool(asked.get("flat", true)):
 				_check(read.y >= ThrownBake.flat_enough(solid), "throw %d thing %d lies flat: %.3f" % [id, k, read.y])
 			_check(int(read.x) == int(things[k]["face"]), "throw %d thing %d says what it lies on" % [id, k])
-			_check((request["within"] as Rect2).has_point(Vector2(last.x, last.z)), "throw %d thing %d is where it may be: %s" % [id, k, last])
+			_check((request["within"] as Rect2).has_point(Vector2(last.x, last.z)), "throw %d thing %d is where it may be: %s"
+				% [id, k, last])
 			var reach := CutSolid.reach(solid) * float(asked.get("size", 1.0))
 			_check(last.y > 0.0 and last.y < 0.1 + reach, "throw %d thing %d lies on something: %.3f" % [id, k, last.y])
 			var first := Vector3(keys[1], keys[2], keys[3])
 			var hand: Vector3 = rd["hand"]
 			_check(first.distance_to(hand) < 0.25, "throw %d thing %d comes from the hand: %s, %s" % [id, k, first, hand])
-			_check(Vector2(last.x - hand.x, last.z - hand.z).length() > Vector2(first.x - hand.x, first.z - hand.z).length(), "...and goes from it")
+			_check(Vector2(last.x - hand.x, last.z - hand.z).length() > Vector2(first.x - hand.x, first.z - hand.z).length(),
+				"...and goes from it")
 		var hits: PackedFloat32Array = got.get("hits", PackedFloat32Array())
 		_check(hits.size() >= 6 and hits.size() / 6 == (got["against"] as PackedStringArray).size(), "throw %d is heard" % id)
 		for j in range(0, hits.size(), 6):
-			_check(hits[j] >= 0.0 and hits[j] <= float(got["dur"]) + 0.01 and hits[j + 2] >= -0.02, "a hit is during the throw, over the ground")
+			_check(hits[j] >= 0.0 and hits[j] <= float(got["dur"]) + 0.01 and hits[j + 2] >= -0.02,
+				"a hit is during the throw, over the ground")
 
 
 ## Gravity, measured from nothing but where a thing was before it first landed.

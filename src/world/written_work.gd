@@ -1,17 +1,18 @@
 extends WorkMember
 class_name WrittenWork
 
-## WrittenWork - the part of the work ([Work]) that is a set's own, where its acts are written beside it: a member that joins first, so
-## it is told before every other. The set's working parts ([Motions]: joints, points, states, what runs all the time, what smokes)
-## and the acts are the engine's; this holds the members made as they are needed - the physics at the first thing, the painter and
-## the pourer for their laws, the air, what is built there and a game played there as the work is built, the writer from the start -
-## with what an episode hands them: its tuning, its painting's designs, what TeX laid out of what is written.
+## WrittenWork - the part of the work ([Work]) that is a set's own, where its acts are written beside it: a member that joins
+## first, so it is told before every other. The set's working parts ([Motions]: joints, points, states, what runs all the time,
+## what smokes) and the acts are the engine's; this holds the members made as they are needed - the physics at the first thing,
+## the painter and the pourer for their laws, the air, what is built there and a game played there as the work is built, the
+## writer from the start - with what an episode hands them: its tuning, its painting's designs, what TeX laid out of what is
+## written.
 ##
 ## It answers the engine's questions from where the things stand ([class Stand], [member stand]): the work's node and the set's
-## space, where its centimeters are measured from, the eye, the number, the top and what is through it, the furniture's box, the air's
-## stage, the wind, the spot the work is done at and whether the bake runs on the caller's thread. The beat each of the reading's
-## actions begins and the event it names are the moves' ([member moves], data/moves/), and a game's kind is [member plays]
-## (data/played/). What the bake's twin ([method Work.twin]) takes of it is in [constant PLAN_FIELDS].
+## space, where its centimeters are measured from, the eye, the number, the top and what is through it, the furniture's box, the
+## air's stage, the wind, the spot the work is done at and whether the bake runs on the caller's thread. The beat each of the
+## reading's actions begins and the event it names are the moves' ([member moves], data/moves/), and a game's kind is [member
+## plays] (data/played/). What the bake's twin ([method Work.twin]) takes of it is in [constant PLAN_FIELDS].
 ##
 ## Nothing an agent wrote runs as code: the laws are [Motions]'s closed forms and a formula is [Formula]'s. A lit thing is never
 ## moved whole: its flames are the light's, lit where it stood.
@@ -142,8 +143,8 @@ func _init(w: Work) -> void:
 	w.join(writer)
 
 
-## Where nothing else may stand (x by z), seen by [param eye]: what is built here - its plate and each of its piles - and, where one is
-## [param played] here, a game's board.
+## Where nothing else may stand (x by z), seen by [param eye]: what is built here - its plate and each of its piles - and, where
+## one is [param played] here, a game's board.
 func kept_clear(eye: Transform3D, played: bool) -> Array:
 	var out: Array = []
 	if not assembly_spec.is_empty():
@@ -153,9 +154,9 @@ func kept_clear(eye: Transform3D, played: bool) -> Array:
 	return out
 
 
-## What episode folder [param files] holds for the work taken up as it is now, its tuning [param told] made safe, the hand that writes
-## drawn from [param seed]: its acts as written, null where it has none. What is not made yet is none of it, and what it would say is
-## left blank until it lands.
+## What episode folder [param files] holds for the work taken up as it is now, its tuning [param told] made safe, the hand that
+## writes drawn from [param seed]: its acts as written, null where it has none. What is not made yet is none of it, and what it
+## would say is left blank until it lands.
 func hand(files: FolderRead, told: Variant, seed: int) -> Variant:
 	skin_doc = files.map("skin.json")
 	ink_doc = files.map(WorkInk.FILE)
@@ -478,8 +479,8 @@ func laid_told() -> Array:
 	return out
 
 
-## Its acts named in [param names] played where it stands in [param aside], in numbers ([method Work.check]), what is in things baked once through
-## the last of them: `{texts: {name: text}, notes}` (what of the acts could not be kept) or `{error}`.
+## Its acts named in [param names] played where it stands in [param aside], in numbers ([method Work.check]), what is in things
+## baked once through the last of them: `{texts: {name: text}, notes}` (what of the acts could not be kept) or `{error}`.
 func checked_aside(aside: StoodAside, names: Array) -> Dictionary:
 	if not names.is_empty() and not await _baked_aside(aside, WorkPhysics.checks_reach(work.rehearsed(), names)):
 		return {"error": Rules.say(ASIDE + "fault_closed_baked")}
@@ -504,7 +505,8 @@ func act_aside(aside: StoodAside, name: String, n := 6) -> Dictionary:
 	return StoodAside.shown(seen).merged({"frames": frames.map(func(f: float) -> String: return "%.1f s" % f)})
 
 
-## What is built, as act [param name] leaves it ([WorkAssembly]), from four sides close to by the set's own light: `{image}` or `{error}`.
+## What is built, as act [param name] leaves it ([WorkAssembly]), from four sides close to by the set's own light: `{image}` or
+## `{error}`.
 func built_aside(aside: StoodAside, name: String) -> Dictionary:
 	var at := await _through_aside(aside, name, AFTER)
 	if at.has("error"):
@@ -543,10 +545,13 @@ func _baked_aside(aside: StoodAside, t: float) -> bool:
 	return await aside.worked_out(Callable(physics, "bake_until").bind(t, true), "what is in things, baked")
 
 
-## The acts named in [param put], of [param files]' `acts.json` as it is kept ([param made], [method Motions.safe_told]), each played on the set [param stage]
-## tries and answered in words ([method checked_aside]): `{acts: [text], notes}`. What they write by TeX is laid out first, of [param data], in [param dir].
-static func tried(stage: TriedAside, files: Dictionary, made: Dictionary, put: Array, data: Dictionary, dir: String) -> Dictionary:
-	var notes: Array = (made["notes"] as Array) + await WorkInk.laid_beside(files["acts.json"], data, stage.folder, dir.path_join("ink"))
+## The acts named in [param put], of [param files]' `acts.json` as it is kept ([param made], [method Motions.safe_told]), each
+## played on the set [param stage] tries and answered in words ([method checked_aside]): `{acts: [text], notes}`. What they write
+## by TeX is laid out first, of [param data], in [param dir].
+static func tried(stage: TriedAside, files: Dictionary, made: Dictionary, put: Array, data: Dictionary,
+	dir: String) -> Dictionary:
+	var notes: Array = (made["notes"] as Array) \
+		+ await WorkInk.laid_beside(files["acts.json"], data, stage.folder, dir.path_join("ink"))
 	var kept: Array = made["kept"]
 	var got := await stage.seen("checks", files, {"names": put.filter(func(n: String) -> bool: return kept.has(n))})
 	for n: Variant in got.get("notes", []):

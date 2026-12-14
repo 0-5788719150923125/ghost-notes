@@ -50,7 +50,8 @@ const SCHEMA := {"fields": {
 		"fields": {"secs": _N, "closing": _N, "shut": _N, "upper": _N, "lower": _N, "color": _C, "edge": _C}},
 	"glint": {"type": "record", "required": true, "blurb": "The light's reflection: its `size` by the disc's, and how `bright` it is and how it `swells`, each at rest and how much more in full light.",
 		"fields": {"size": _N, "bright": _ENDS, "swells": _ENDS}},
-	"tie": {"type": "record", "required": true, "blurb": "The colors of what joins it to another as one divides into two, and of what is left when that tears.",
+	"tie": {"type": "record", "required": true,
+		"blurb": "The colors of what joins it to another as one divides into two, and of what is left when that tears.",
 		"fields": {"sheet": _C, "core": _C, "wet": _C, "vein": _C, "strand": _C, "stub": _C, "shine": _C, "rest": _C}},
 }}
 
@@ -477,7 +478,8 @@ func _draw_disc(ci: CanvasItem, center: Vector2, ua: Vector2, va: Vector2, px: f
 		var at := center + ua * (cos(p.angle) * p.at) + va * (sin(p.angle) * p.at)
 		ci.draw_colored_polygon(_round(at, ua * p.size, va * p.size, 1.0, 12), Color(_pit_color, p.dark * a))
 	if _ridge_shows > 0.0:
-		_ring(ci, center, ua, va, _ridge_at, Color.from_hsv(hue, clampf(_sat * _ridge_rich, 0, 1), _ridge_bright, _ridge_shows * a), 40)
+		_ring(ci, center, ua, va, _ridge_at,
+			Color.from_hsv(hue, clampf(_sat * _ridge_rich, 0, 1), _ridge_bright, _ridge_shows * a), 40)
 
 
 func _draw_veins(ci: CanvasItem, center: Vector2, ua: Vector2, va: Vector2, a: float) -> void:

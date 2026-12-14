@@ -1,17 +1,18 @@
 extends VBoxContainer
 class_name CastRows
 
-## CastRows - what a voiced cartoon brings the Format card (the `animation` part's `card`; [AnimationPart]): a line of who is in it and what is
-## made, and the steps that make them on the Pipeline card, the rows of data/pipelines/animation.json ([Pipeline], [MadeSteps]). The cast and
-## places are the Reference card's ([References]), so it holds nothing of its own.
+## CastRows - what a voiced cartoon brings the Format card (the `animation` part's `card`; [AnimationPart]): a line of who is in
+## it and what is made, and the steps that make them on the Pipeline card, the rows of data/pipelines/animation.json ([Pipeline],
+## [MadeSteps]). The cast and places are the Reference card's ([References]), so it holds nothing of its own.
 ##
-## A character's steps are its model sheet, its puppet made from that ([CartoonProducer]: its drawings in [constant DRAWINGS] painted from the
-## sheet, cut, and the front and profile rigged, on the library's `puppets` shelf under the character's name), and its key poses from the
-## puppet's front ([PoseMaker]), which the cartoon holds it in wherever they are cut; a place's is its wide picture. One press of Generate
-## walks them all, each once what it is made from is made, and each tried once: one that fails is said.
+## A character's steps are its model sheet, its puppet made from that ([CartoonProducer]: its drawings in [constant DRAWINGS]
+## painted from the sheet, cut, and the front and profile rigged, on the library's `puppets` shelf under the character's name),
+## and its key poses from the puppet's front ([PoseMaker]), which the cartoon holds it in wherever they are cut; a place's is its
+## wide picture. One press of Generate walks them all, each once what it is made from is made, and each tried once: one that fails
+## is said.
 ##
-## WITH THE FORMAT CARD'S CAST AT `figures`, a character is its 3D figure instead ([FigurePuppet]), made by its designer from its words and
-## whatever sheets of it are painted ([FigureDesign]); its sheet is listed and never asked for.
+## WITH THE FORMAT CARD'S CAST AT `figures`, a character is its 3D figure instead ([FigurePuppet]), made by its designer from its
+## words and whatever sheets of it are painted ([FigureDesign]); its sheet is listed and never asked for.
 ##
 ## WHO DOES IT is the note's Agents card's ([NoteAgents]): its Painter paints every picture, and its Rigger rigs each puppet.
 ##
@@ -311,7 +312,8 @@ func _outcome() -> String:
 			return "%s was not made: %s" % [_section.row_of(step).label, _error(step)]
 	if steps.is_empty():
 		return "Add characters and a place on the Reference card first."
-	return "Some of it is not made yet: Generate again." if made_missing() else "Everything is made; ⟳ on a row makes that one again."
+	return "Some of it is not made yet: Generate again." if made_missing() \
+		else "Everything is made; ⟳ on a row makes that one again."
 
 
 ## [param step] made ([param anew]: though it is made): "" once started, else why not.

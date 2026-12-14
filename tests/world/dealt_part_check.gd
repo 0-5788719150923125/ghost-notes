@@ -1,13 +1,13 @@
 extends SceneTree
 
-## Test for things dealt in a format of any kind ([DealtPart]): a definition of two parts - a world, and what is dealt in it - with no table,
-## no light and nobody of its own to plan it, handed what is dealt ([Dealt]) as any show's plan hands it. Square slips of paper
-## (tests/fixtures/dealt/slips.json) are the fixture; a table's cards stand in the same two parts beside them.
+## Test for things dealt in a format of any kind ([DealtPart]): a definition of two parts - a world, and what is dealt in it -
+## with no table, no light and nobody of its own to plan it, handed what is dealt ([Dealt]) as any show's plan hands it. Square
+## slips of paper (tests/fixtures/dealt/slips.json) are the fixture; a table's cards stand in the same two parts beside them.
 ##
-## - THE SLIPS: a heap mixed by cuts, three turned up at once in a row, face up, each where it was given; the heap is three shorter. No page
-##   and no hollow thing is made (CONTROL: the cards, kept in a box of the set, lie in it and make a page).
-## - THEY ARE ASKED THROUGH THE FORMAT: what lies at a point (a slip, the heap, nothing beside them) and the moments a burst can mark, by the
-##   names their row gives them (CONTROL: the cards' names are others).
+## - THE SLIPS: a heap mixed by cuts, three turned up at once in a row, face up, each where it was given; the heap is three
+##   shorter. No page and no hollow thing is made (CONTROL: the cards, kept in a box of the set, lie in it and make a page).
+## - THEY ARE ASKED THROUGH THE FORMAT: what lies at a point (a slip, the heap, nothing beside them) and the moments a burst can
+##   mark, by the names their row gives them (CONTROL: the cards' names are others).
 ## - NO STATE: a moment posed after a later one is posed as it was.
 ##
 ##     godot --headless --path . --script tests/world/dealt_part_check.gd
@@ -42,7 +42,8 @@ func _stood(of: String, more: Array = []) -> Format:
 	vp.size = Vector2i(160, 90)
 	vp.own_world_3d = true
 	root.add_child(vp)
-	var f := Format.assemble({"label": "Dealt alone", "parts": [{"part": "world"}] + more + [{"part": "dealt", "settings": {"of": of}}]})
+	var f := Format.assemble({"label": "Dealt alone", "parts": [{"part": "world"}] + more
+		+ [{"part": "dealt", "settings": {"of": of}}]})
 	f.mount(vp)
 	_formats.append(f)
 	return f
@@ -99,13 +100,16 @@ func _slips() -> void:
 	var lies := true
 	for k in 3:
 		var xf := part.things[k].transform
-		lies = lies and Vector2(xf.origin.x, xf.origin.z).distance_to(Vector2(g.places[k]["pos"].x, g.places[k]["pos"].z)) < 0.002 \
+		lies = lies and Vector2(xf.origin.x, xf.origin.z).distance_to(Vector2(g.places[k]["pos"].x, g.places[k]["pos"].z)) \
+			< 0.002 \
 			and xf.basis.is_equal_approx(Dealt.FACE_UP)
 	_ok(lies, "each lies where it was given, its face up, in a row")
 	_ok(part.pile.filter(func(m: MeshInstance3D) -> bool: return m.visible).size() == 9, "the heap is three shorter")
 	_ok(part.page == null and part.kept_in == null, "no page goes beside them and nothing holds them")
-	_ok(float(f.asked("covered", [Vector2(0.0, 0.05), 8.5, 0.0])) > 0.0 and float(f.asked("covered", [Vector2(0.3, 0.0), 8.5, 0.0])) > 0.0
-		and float(f.asked("covered", [Vector2(0.0, -0.3), 8.5, 0.0])) == -INF, "a slip and the heap cover what is under them, and nothing else is covered")
+	_ok(float(f.asked("covered", [Vector2(0.0, 0.05), 8.5, 0.0])) > 0.0
+		and float(f.asked("covered", [Vector2(0.3, 0.0), 8.5, 0.0])) > 0.0
+		and float(f.asked("covered", [Vector2(0.0, -0.3), 8.5, 0.0])) == -INF,
+			"a slip and the heap cover what is under them, and nothing else is covered")
 	var marks: Dictionary = f.asked("dealt_moments")
 	_ok((marks["mixed"] as Array).size() == 1 and (marks["turned_up"] as Array).size() == 3 and not marks.has("shuffle"),
 		"their moments go by their own names (%s)" % ", ".join(marks.keys()))

@@ -74,7 +74,8 @@ func _els_of(t: Dictionary) -> Array:
 
 
 func _fx(t: Dictionary) -> Array:
-	return Effects.sanitize(t.get("effects", []), PALETTE, NamedPlaces.of("table").air.keys(), NamedPlaces.of("table").moments.keys())
+	return Effects.sanitize(t.get("effects", []), PALETTE, NamedPlaces.of("table").air.keys(),
+		NamedPlaces.of("table").moments.keys())
 
 
 func _index_of(els: Array, kind: String) -> int:
@@ -109,7 +110,8 @@ func _sound() -> void:
 		"and where it is heard from stays")
 	var without := els.duplicate(true)
 	without.remove_at(_index_of(without, "rain"))
-	_ok(not Soundscape.sanitize(SetSurroundings.with_elements(t, without, 7, PALETTE, NamedPlaces.of("table"))["sound"]).has("rain"),
+	_ok(not Soundscape.sanitize(SetSurroundings.with_elements(t, without, 7, PALETTE,
+		NamedPlaces.of("table"))["sound"]).has("rain"),
 		"taken away, the rain goes")
 	# insects told no amount stay as they always sang
 	var ins: Dictionary = els[_index_of(els, "insects")]

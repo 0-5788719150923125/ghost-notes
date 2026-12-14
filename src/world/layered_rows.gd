@@ -1,12 +1,13 @@
 extends VBoxContainer
 class_name LayeredRows
 
-## LayeredRows - what a book of scenes made in layers brings the Format card (the part `spread_layers`, [SpreadLayersPart]): its top's rows
-## ([method TopRows.on_card]) carried to the book in the reading's document beside the note's design ([LayeredDesign], of the part's
-## `design`). It hands the reading the walk that rests the voice for the book ([FormatWalk], [method BookOpensPart.voiced]), the Props card each
-## layer as an entry under its scene ([LayerPieces]), and the note's Pipeline card the steps of data/pipelines/ by the design's name
-## ([MadeSteps]): the scenes made in layers from the script's briefs by the design's engineer ([method _engineer]), ⟳ making them again, and
-## each layer's picture, painted on Generate where it is missing once they are made.
+## LayeredRows - what a book of scenes made in layers brings the Format card (the part `spread_layers`, [SpreadLayersPart]): its
+## top's rows ([method TopRows.on_card]) carried to the book in the reading's document beside the note's design ([LayeredDesign],
+## of the part's `design`). It hands the reading the walk that rests the voice for the book ([FormatWalk], [method
+## BookOpensPart.voiced]), the Props card each layer as an entry under its scene ([LayerPieces]), and the note's Pipeline card the
+## steps of data/pipelines/ by the design's name ([MadeSteps]): the scenes made in layers from the script's briefs by the design's
+## engineer ([method _engineer]), ⟳ making them again, and each layer's picture, painted on Generate where it is missing once they
+## are made.
 ##
 ## A number of 0 is the note's own top ([method TopDress.number]).
 ##
@@ -112,9 +113,10 @@ static func _stood_of(design: Dictionary, words: String) -> bool:
 	return true
 
 
-## The design's engineer set to work (its tools, and the words of the design's `rules`): it sets the cover right first, then makes each scene in layers
-## of its own from the script's brief, has each layer's picture painted, looks at the cover and every scene as the show sees them, and refines them in
-## rounds. One at a time a note ([method AgentJobs.run]); what it made is kept at each change ([LayeredDesign]).
+## The design's engineer set to work (its tools, and the words of the design's `rules`): it sets the cover right first, then makes
+## each scene in layers of its own from the script's brief, has each layer's picture painted, looks at the cover and every scene
+## as the show sees them, and refines them in rounds. One at a time a note ([method AgentJobs.run]); what it made is kept at each
+## change ([LayeredDesign]).
 func _engineer() -> void:
 	var note := _note()
 	var tools := _tools()
@@ -127,12 +129,14 @@ func _engineer() -> void:
 	var look: Variant = (FrontMatter.read_block(words).data as Dictionary).get("illustrations", {})
 	var style := Illustrations.style_in(look as Dictionary) if look is Dictionary else ""
 	var vars := {"title": FrontMatter.field_of(words, "title"), "most": made.most,
-		"scenes": LayeredDesign.told(design_key, tools.kept, words, Illustrations), "cover": LayeredDesign.cover_told(design_key, tools.kept, words, Illustrations),
+		"scenes": LayeredDesign.told(design_key, tools.kept, words, Illustrations),
+			"cover": LayeredDesign.cover_told(design_key, tools.kept, words, Illustrations),
 		"style": style.replace("\"", "'") if not style.is_empty() else Rules.say(made.rules + ".style_own"),
 		"fold": int(made.cards.fold), "words_z": "%.2f" % made.cards.front}
 	var who := NoteAgents.pick("designer")
 	var res := await AgentJobs.run(engineer_key(note), {"kind": "text", "backend": String(who["agent"]), "tier": "best",
-		"dir": dir.path_join("jobs").path_join("%s_engineer_%d" % [design_key, int(Time.get_unix_time_from_system())]), "label": _engineer_name(),
+		"dir": dir.path_join("jobs").path_join("%s_engineer_%d" % [design_key, int(Time.get_unix_time_from_system())]),
+			"label": _engineer_name(),
 		"model": String(who["model"]), "effort": String(who["effort"]),
 		"system": Rules.say(made.rules + ".system", vars), "prompt": Rules.say(made.rules + ".prompt", vars)}, tools)
 	# the whole answer to the log, where it can be copied: the row shows the start of it
@@ -187,7 +191,8 @@ func step_row(step: String, r: PipelineRow) -> void:
 	if step == _design_step():
 		var key := engineer_key(note)
 		var error := AgentJobs.error_of(key)
-		r.state = "running" if AgentJobs.at_work(key) else ("failed" if not error.is_empty() else ("made" if _stood() else "missing"))
+		r.state = "running" if AgentJobs.at_work(key) \
+			else ("failed" if not error.is_empty() else ("made" if _stood() else "missing"))
 		r.said = error if not error.is_empty() else AgentJobs.line_of(key) if not AgentJobs.line_of(key).is_empty() \
 			else ("every spread made" if r.state == "made" else "")
 		r.wraps = true

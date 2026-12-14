@@ -2067,13 +2067,15 @@ const WRITTEN := "table/as_written."
 
 ## Set [param raw] with design [param model] built on it, its own where it is written; as it is for none.
 static func with_model(raw: Dictionary, model: Dictionary) -> Dictionary:
-	return raw if model.is_empty() else raw.merged({"assembly": DataPath.record(raw.get("assembly")).merged({"model": model}, true)}, true)
+	return raw if model.is_empty() \
+		else raw.merged({"assembly": DataPath.record(raw.get("assembly")).merged({"model": model}, true)}, true)
 
 
 ## What is written as built on a set, [param raw], in words: its plate and its stock, and whatever of it was no good.
 static func told(raw: Variant) -> String:
 	var said := PackedStringArray()
 	var made := sanitize(raw, said)
-	return Rules.say(WRITTEN + "assembly", {"none": made.is_empty(), "size": "" if made.is_empty() else str((made["base"] as Dictionary)["size"]),
+	return Rules.say(WRITTEN + "assembly",
+		{"none": made.is_empty(), "size": "" if made.is_empty() else str((made["base"] as Dictionary)["size"]),
 		"stock": "" if made.is_empty() else ", ".join(PackedStringArray((made["stock"] as Array).map(func(q: Dictionary) -> String: return String(q["name"])))),
 		"said": Array(said)})

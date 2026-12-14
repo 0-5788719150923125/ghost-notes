@@ -1,17 +1,17 @@
 extends Layer.Base
 
-## relay - a network hung in depth, sheet behind sheet, lit only where it fires: every link is always there, and one is bright while
-## the cells at both its ends are ([Relay], whose word says who fires; [constant Layer.REGISTRY] names it by path).
+## relay - a network hung in depth, sheet behind sheet, lit only where it fires: every link is always there, and one is bright
+## while the cells at both its ends are ([Relay], whose word says who fires; [constant Layer.REGISTRY] names it by path).
 ##
 ## The eye stands close and to one side, near enough that the first sheet runs out of the frame and the last recedes. IT NEVER
-## CROSSES THE MIDDLE, where the sheets would stand one on another and the depth be lost: its angles are told, all on one side, and
-## a change in the music turns it slowly from one to the next.
+## CROSSES THE MIDDLE, where the sheets would stand one on another and the depth be lost: its angles are told, all on one side,
+## and a change in the music turns it slowly from one to the next.
 ##
 ## Firing is light, never size. What is still keeps a little of its hue on the dark; what fires burns toward white, and on a beat
 ## packets set out along the links.
 ##
-## A frame is built away from the main thread ([FrameForge]), far first: a link is cut into parts, so that it goes behind the cells
-## it passes behind.
+## A frame is built away from the main thread ([FrameForge]), far first: a link is cut into parts, so that it goes behind the
+## cells it passes behind.
 ##
 ## The network is drawn from the scene's own dice as the layer is made; the rest may be told after (`tell`), and draws nothing.
 ##
@@ -162,12 +162,14 @@ func _hang(dice: RandomNumberGenerator) -> void:
 	for s in sheets:
 		var share := _share(taper, float(s) / float(sheets - 1))
 		_net.sheet(dice, maxi(2, roundi(float(rows) * share)), maxi(2, roundi(float(columns) * share)),
-			Vector2(1.0, float(rows) / float(columns)), (float(sheets - 1) * 0.5 - float(s)) * num("apart", 0.8), num("strays", 0.1), patch)
+			Vector2(1.0, float(rows) / float(columns)), (float(sheets - 1) * 0.5 - float(s)) * num("apart", 0.8),
+				num("strays", 0.1), patch)
 	_cell = patch * _net.fit()
 	var parts := maxi(1, int(num("parts", 4)))
 	var leave := _net.places.size() - _net.count[sheets - 1]
 	var most := int(num("links", 3))
-	_net.link(dice, clampi(PARTS_MOST / maxi(1, leave * parts), mini(2, most), most), maxi(1, int(num("among", 6))), num("even", 1.4), num("against", 0.25))
+	_net.link(dice, clampi(PARTS_MOST / maxi(1, leave * parts), mini(2, most), most), maxi(1, int(num("among", 6))),
+		num("even", 1.4), num("against", 0.25))
 	var attack := num("attack", 6.0)
 	var decay := num("decay", 1.2)
 	var passes: Array = cfg.get("passes", [0.72, 0.92])
@@ -425,7 +427,8 @@ class Build:
 			# A heavy link lights on a modest pair, a light one wants both ends hot, and either may light whole.
 			var lit := pow(minf(level[a], level[b]), link_gamma * (1.6 - 0.8 * heavy[k]))
 			_link_lit[k] = lit
-			_link_col[k] = Color.from_hsv(_leant(link_hue[k]), _sat_at(lit), clampf(dark + maxf(0.0, full - dark) * lit, 0.0, 1.0),
+			_link_col[k] = Color.from_hsv(_leant(link_hue[k]), _sat_at(lit),
+				clampf(dark + maxf(0.0, full - dark) * lit, 0.0, 1.0),
 				shown * clampf(faint + (1.0 - faint) * lit, 0.0, 1.0))
 			for s in parts:
 				_keys.append(Terrain.FaceList.key(lerpf(_deep[a], _deep[b], (float(s) + 0.5) / float(parts)), k * parts + s))
@@ -433,12 +436,14 @@ class Build:
 	func _put_part(k: int, s: int) -> void:
 		var from := _seen[link_from[k]]
 		var to := _seen[link_to[k]]
-		_tb.line(from.lerp(to, float(s) / float(parts)), from.lerp(to, float(s + 1) / float(parts)), _link_col[k], link_width, _link_lit[k] > SOFT)
+		_tb.line(from.lerp(to, float(s) / float(parts)), from.lerp(to, float(s + 1) / float(parts)), _link_col[k], link_width,
+			_link_lit[k] > SOFT)
 
 	func _put_cell(i: int) -> void:
 		var lit := pow(level[i], cell_gamma)
 		var still := clampf(dark + 0.06, 0.08, 0.34)
-		_put_disc(i, 1.0, Color.from_hsv(_leant(cell_hue[i]), _sat_at(lit), clampf(still + maxf(0.0, 1.0 - still) * lit, 0.0, 1.0), shown))
+		_put_disc(i, 1.0,
+			Color.from_hsv(_leant(cell_hue[i]), _sat_at(lit), clampf(still + maxf(0.0, 1.0 - still) * lit, 0.0, 1.0), shown))
 
 	func _put_disc(i: int, times: float, col: Color) -> void:
 		var r := size * times / tan(deg_to_rad(lens.fov) * 0.5) / _deep[i] * u

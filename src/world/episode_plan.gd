@@ -5,13 +5,13 @@ class_name EpisodePlan
 ## plays. It holds the episode as it was handed over and its script parsed, the look, the number, what is dealt in it
 ## ([Dealt], as planned), the set as its file said, and where the eye and the lamp are.
 ##
-## A function of the episode ([method make]): the document, the set's file and the show's intro hold, planned by what the
-## format says of it ([method told_of]: the places it is seated in, the marks its script is written with, what is dealt, what stands
+## A function of the episode ([method make]): the document, the set's file and the show's intro hold, planned by what the format
+## says of it ([method told_of]: the places it is seated in, the marks its script is written with, what is dealt, what stands
 ## before a set is described). Every draw comes from the episode's number in one fixed order, so the order of the statements in
 ## [method make] is part of the show (a salt keeps its `tarot-` name: renaming one re-rolls every episode already made).
 ##
-## The plan its producer wrote is made safe as it lands by its step's row (data/pipelines/table.json), and read here: how what is dealt comes ([method staging_of])
-## and how many words each passage has ([method passage_words]).
+## The plan its producer wrote is made safe as it lands by its step's row (data/pipelines/table.json), and read here: how what is
+## dealt comes ([method staging_of]) and how many words each passage has ([method passage_words]).
 ##
 ## Tests: tests/world/table_plan_check.gd, tests/world/cardless_check.gd, tests/world/episode_budget_check.gd.
 
@@ -55,15 +55,17 @@ static func handed(document: Dictionary, block: String) -> Dictionary:
 
 ## What format [param format_key] says its episodes are planned by: its [EpisodeSetPart]'s settings and its episode's `block`.
 static func told_of(format_key: String) -> Dictionary:
-	var out: Dictionary = Schema.filled(Format.part_settings(format_key, "episode_set"), {"type": "record", "fields": EpisodeSetPart.FIELDS})
-	out.merge(Schema.filled(Format.part_settings(format_key, "episode"), {"type": "record", "fields": EpisodePart.FIELDS}) as Dictionary)
+	var out: Dictionary = Schema.filled(Format.part_settings(format_key, "episode_set"),
+		{"type": "record", "fields": EpisodeSetPart.FIELDS})
+	out.merge(Schema.filled(Format.part_settings(format_key, "episode"),
+		{"type": "record", "fields": EpisodePart.FIELDS}) as Dictionary)
 	return out
 
 
-## The plan of an episode: [param document] as it is handed to the format (the episode in its block [param told] `block`, `source`,
-## `start_words`, `start_index`), [param set_json] the set's file as read (null when there is none yet: what stands unset) and
-## [param intro_hold] the show's, planned by [param told] ([method told_of]). Decided in one fixed order: changing it changes every
-## episode already made.
+## The plan of an episode: [param document] as it is handed to the format (the episode in its block [param told] `block`,
+## `source`, `start_words`, `start_index`), [param set_json] the set's file as read (null when there is none yet: what stands
+## unset) and [param intro_hold] the show's, planned by [param told] ([method told_of]). Decided in one fixed order: changing it
+## changes every episode already made.
 static func make(document: Dictionary, set_json: Variant, intro_hold: float, told: Dictionary) -> EpisodePlan:
 	var p := EpisodePlan.new()
 	var places := NamedPlaces.of(String(told["places"]))
@@ -184,8 +186,8 @@ func stock(otherwise: String) -> String:
 	return String((look["frame"] as Dictionary).get("stock", otherwise)) if look.get("frame") is Dictionary else otherwise
 
 
-## Where the box what is dealt is kept in is written to stand, in the same centimeters as the other things; Vector3.ZERO where it is
-## not.
+## Where the box what is dealt is kept in is written to stand, in the same centimeters as the other things; Vector3.ZERO where it
+## is not.
 func _box_written() -> Vector3:
 	for t: Dictionary in table.get("things", []):
 		if bool(t.get("holds_cards", false)) and t.has("at"):
@@ -194,8 +196,8 @@ func _box_written() -> Vector3:
 	return Vector3.ZERO
 
 
-## Where the work is done ([method TopView.clear_spot]): clear of what is dealt and of [param feet] (rectangles x by z: what stands
-## there), on the top whose outline is [param outline] ([method Tables.top_outline]).
+## Where the work is done ([method TopView.clear_spot]): clear of what is dealt and of [param feet] (rectangles x by z: what
+## stands there), on the top whose outline is [param outline] ([method Tables.top_outline]).
 func work_spot(outline: Dictionary, feet: Array = []) -> Vector3:
 	return TopView.clear_spot(TopView.worked_at(cam_base), outline, feet + dealt.worked_round())
 
@@ -255,17 +257,18 @@ static func minutes_in(plan: Dictionary) -> Array:
 ## words of each.
 
 
-## The show's [param line] under its name as this episode shows it: its macros filled from the show's [param names] (title, author, book) and
-## this episode's title and seed.
+## The show's [param line] under its name as this episode shows it: its macros filled from the show's [param names] (title,
+## author, book) and this episode's title and seed.
 static func byline(names: Dictionary, line: String, plan: Dictionary, seed: int) -> String:
-	return Macros.line(line, names.merged({"episode": String(plan.get("episode_title", "")).strip_edges(), "seed": str(seed)}, true))
+	return Macros.line(line,
+		names.merged({"episode": String(plan.get("episode_title", "")).strip_edges(), "seed": str(seed)}, true))
 
 
 # --- a passage of it: as its reader is told it, and as it lands --------------------------------------------------
 
 
-## The beat whose work passage [param who] is said over ("intro", "close", a card's place for its work passage), or "" - and, in a show that
-## draws nothing ([param bare]), a beat's own passage: it is said while its work is done.
+## The beat whose work passage [param who] is said over ("intro", "close", a card's place for its work passage), or "" - and, in a
+## show that draws nothing ([param bare]), a beat's own passage: it is said while its work is done.
 static func work_beat(who: String, bare: bool) -> String:
 	if who.begins_with("work:"):
 		return who.trim_prefix("work:")
@@ -309,8 +312,9 @@ static func hand_of(body: String) -> String:
 	return " ".join(PackedStringArray(sec["lines"])).strip_edges()
 
 
-## How long each beat's words take, by beat ("intro", "1"...), as [param ep] has them written: at [param pace] seconds a word, and their silences - empty
-## where no passage is written yet, and nothing of the close. [param bare]: it draws nothing, and a beat's own passage is said while its work is done.
+## How long each beat's words take, by beat ("intro", "1"...), as [param ep] has them written: at [param pace] seconds a word, and
+## their silences - empty where no passage is written yet, and nothing of the close. [param bare]: it draws nothing, and a beat's
+## own passage is said while its work is done.
 static func beat_seconds(ep: Episode, bare: bool, pace: float) -> Dictionary:
 	var out := {}
 	for step: String in ep.steps():
@@ -323,17 +327,20 @@ static func beat_seconds(ep: Episode, bare: bool, pace: float) -> Dictionary:
 		var quiet := 0.0
 		for m in Manuscript._rx(Manuscript.QUIET).search_all(text):
 			quiet += float(m.get_string(1))
-		out[beat] = float(out.get(beat, 0.0)) + float(Manuscript._rx(Manuscript.COMMENT).sub(text, "", true).replace("\n", " ").split(" ", false).size()) * pace + quiet
+		out[beat] = float(out.get(beat, 0.0)) \
+			+ float(Manuscript._rx(Manuscript.COMMENT).sub(text, "", true).replace("\n", " ").split(" ", false).size()) * pace \
+			+ quiet
 	return out
 
 
 # --- as a timeline -----------------------------------------------------------------------
 
-## Episode [param ep] as a [Timeline] on the voice's clock: each beat a group (those of [param positions] by their names, else [param word] and its
-## number), as long as its words take at the plan's pace ([constant Manuscript.SAID_WORD] a word) or its acts one after another, whichever is
-## longer; each act of [param acts_doc] a span as long as [param lengths] says ([method Skins.act_lengths]) in the lane of the first thing it works,
-## its `source` its place there; each `<!-- act: -->` cue a flag in lane "words" at the word it stands before, its `source` the passage and the cue's
-## number in it. A first reading: the schedule the show plays ([method BeatsPart.place]) and a kept take's word times refine it.
+## Episode [param ep] as a [Timeline] on the voice's clock: each beat a group (those of [param positions] by their names, else
+## [param word] and its number), as long as its words take at the plan's pace ([constant Manuscript.SAID_WORD] a word) or its acts
+## one after another, whichever is longer; each act of [param acts_doc] a span as long as [param lengths] says ([method
+## Skins.act_lengths]) in the lane of the first thing it works, its `source` its place there; each `<!-- act: -->` cue a flag in
+## lane "words" at the word it stands before, its `source` the passage and the cue's number in it. A first reading: the schedule
+## the show plays ([method BeatsPart.place]) and a kept take's word times refine it.
 static func timeline(ep: Episode, positions: Variant, word: String, acts_doc: Variant, lengths: Dictionary) -> Dictionary:
 	var listed: Variant = (acts_doc as Dictionary).get("acts") if acts_doc is Dictionary else null
 	var acts: Array = listed if listed is Array else []
@@ -347,7 +354,8 @@ static func timeline(ep: Episode, positions: Variant, word: String, acts_doc: Va
 			continue
 		var place: Variant = DataPath.at(positions, [int(beat) - 1], null) if beat.is_valid_int() else null
 		var nm := String((place as Dictionary).get("name", "")) if place is Dictionary else ""
-		beats.append([beat, beat.capitalize() if not beat.is_valid_int() else "%s. %s" % [beat, nm] if not nm.is_empty() else "%s %s" % [word, beat], [step]])
+		beats.append([beat, beat.capitalize() if not beat.is_valid_int() else "%s. %s" % [beat, nm] if not nm.is_empty()
+			else "%s %s" % [word, beat], [step]])
 	var cue := RegEx.create_from_string(MarkedScript.ACT_MARK)
 	var mark := RegEx.create_from_string("<!--.*?-->")
 	var groups: Array = []
@@ -415,8 +423,8 @@ static func line_faults(tl: Dictionary) -> Array:
 	return Array(Timeline.check(tl)) + Array(PackedStringArray(tl.get("problems", [])))
 
 
-## Act [param i] of episode [param ep] made [param seconds] long by hand (the Timeline's block stretched), what stood a version back, and the step kept:
-## Generate never makes a hand's edit over. "" done.
+## Act [param i] of episode [param ep] made [param seconds] long by hand (the Timeline's block stretched), what stood a version
+## back, and the step kept: Generate never makes a hand's edit over. "" done.
 static func set_act_length(ep: Episode, i: int, seconds: float) -> String:
 	var raw: Variant = ep.read_json("acts")
 	var acts: Variant = (raw as Dictionary).get("acts") if raw is Dictionary else null
@@ -427,9 +435,9 @@ static func set_act_length(ep: Episode, i: int, seconds: float) -> String:
 	return err if not err.is_empty() else ep.set_kept("acts", true)
 
 
-## A cue moved by hand (the Timeline's flag dragged): cue [param n] of episode [param ep]'s passage [param step] put before the word said [param at]
-## seconds into the passage (at [constant Manuscript.SAID_WORD] a word), what stood a version back, and the passage kept. ""
-## done.
+## A cue moved by hand (the Timeline's flag dragged): cue [param n] of episode [param ep]'s passage [param step] put before the
+## word said [param at] seconds into the passage (at [constant Manuscript.SAID_WORD] a word), what stood a version back, and the
+## passage kept. "" done.
 static func move_cue(ep: Episode, step: String, n: int, at: float) -> String:
 	var text := ep.read_text(step)
 	var cues := RegEx.create_from_string(MarkedScript.ACT_MARK).search_all(text)
@@ -467,8 +475,9 @@ const PICTURES := ["surface.png", "height.png", "height.json", "backdrop.png", "
 	"face_ref.png", "face.json"]
 
 
-## What is written of episode [param ep], planned as [param plan], tried in folder [param dir] ([TriedAside]): `table.json` and `acts.json` as they are
-## handed, beside its pictures, as many dealt as it deals and none of them named, under [param title] and [param byline].
+## What is written of episode [param ep], planned as [param plan], tried in folder [param dir] ([TriedAside]): `table.json` and
+## `acts.json` as they are handed, beside its pictures, as many dealt as it deals and none of them named, under [param title] and
+## [param byline].
 static func tried(ep: Episode, plan: Dictionary, dir: String, title := "", byline := "") -> TriedAside:
 	var cards := range(int(ep.says("cards_n"))).map(func(i: int) -> Dictionary: return {"key": "card %d" % (i + 1), "name": "", "numeral": "",
 		"reversed": false, "jumper": false, "position": {}, "booklet": {}, "art": ""})
@@ -477,7 +486,8 @@ static func tried(ep: Episode, plan: Dictionary, dir: String, title := "", bylin
 		for k: String in ["back", "surface", "backdrop"]:
 			if FileAccess.file_exists(folder.path_join(k + ".png")):
 				images[k] = folder.path_join(k + ".png")
-		return {"source": "", "title": title, "byline": byline, "table": {"show": ep.show, "seed": ep.seed, "dir": folder, "plan": plan,
+		return {"source": "", "title": title, "byline": byline,
+			"table": {"show": ep.show, "seed": ep.seed, "dir": folder, "plan": plan,
 			"images": images, "cards": cards}}, dir, {"from": ep.dir, "files": PICTURES})
 
 

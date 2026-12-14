@@ -758,8 +758,8 @@ static func flame(p: Dictionary, t: float) -> Vector2:
 const WRITTEN := "table/as_written."
 
 
-## What set [param raw], numbered [param seed], is aboard, in words, as it will be felt: what it is and how it shakes - the knocks, how often a
-## hard jolt comes - what had to change, and what of [param things] (made safe) moves with it.
+## What set [param raw], numbered [param seed], is aboard, in words, as it will be felt: what it is and how it shakes - the
+## knocks, how often a hard jolt comes - what had to change, and what of [param things] (made safe) moves with it.
 static func told(raw: Dictionary, things: Array, seed: int) -> Array:
 	var notes := PackedStringArray()
 	var ride := sanitize(raw.get("ride"), notes)
@@ -774,7 +774,8 @@ static func told(raw: Dictionary, things: Array, seed: int) -> Array:
 			how.append(Rules.say(WRITTEN + "knock", {"s": str(snappedf(float(p["period"]), 0.1))}))
 		if (p["patter"] as Vector2).x > 0.0:
 			how.append(Rules.say(WRITTEN + "patter", {"n": str(snappedf((p["patter"] as Vector2).x, 0.1))}))
-		how.append(Rules.say(WRITTEN + "jolt", {"s": roundi(Lights.HORIZON / float(maxi(jolts, 1)))}) if jolts > 0 else Rules.say(WRITTEN + "no_jolt"))
+		how.append(Rules.say(WRITTEN + "jolt", {"s": roundi(Lights.HORIZON / float(maxi(jolts, 1)))}) if jolts > 0
+			else Rules.say(WRITTEN + "no_jolt"))
 		out.append(Rules.say(WRITTEN + "ride", {"ride": summary(ride), "how": ", ".join(how)}))
 	var moving := PackedStringArray()
 	for t: Dictionary in things:
@@ -821,7 +822,8 @@ static func moves_told(b: Dictionary, raw: Dictionary, seed: int) -> String:
 	for k: Variant in kinds:
 		var d: Dictionary = kinds[k]
 		var at: Vector3 = d["at"]
-		out.append(Rules.say(WRITTEN + "mover", {"kind": k, "many": int(d["n"]) > 1, "n": int(d["n"]), "x": str(snappedf(at.x * 100.0, 0.1)),
+		out.append(Rules.say(WRITTEN + "mover",
+			{"kind": k, "many": int(d["n"]) > 1, "n": int(d["n"]), "x": str(snappedf(at.x * 100.0, 0.1)),
 			"y": str(snappedf(at.y * 100.0, 0.1)), "z": str(snappedf(at.z * 100.0, 0.1)),
 			"hz": "" if k in ["needle", "rock"] else str(snappedf(float(d["hz"]), 0.1))}))
 	var still := ride.is_empty() and DataPath.record(Lights.sanitize(DataPath.record(raw.get("light"))).get("wind")).is_empty()

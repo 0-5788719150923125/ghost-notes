@@ -380,14 +380,15 @@ func _sweep(cloth: String, candles: int, table := {}, staging := {}) -> Dictiona
 const BENCH := "res://tests/fixtures/shows/bench.json"
 
 
-## The bench ([constant BENCH]) stood by the table's own sweep: its files put where data/'s are read, the table's definition with its
-## places, its recipe and nothing to deal. The control: it holds what a table's cloth would not.
+## The bench ([constant BENCH]) stood by the table's own sweep: its files put where data/'s are read, the table's definition with
+## its places, its recipe and nothing to deal. The control: it holds what a table's cloth would not.
 func _bench(stage: SubViewport) -> void:
 	var told: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(BENCH))
 	var seat: Dictionary = told["draws"]
 	_ok(Schema.problems(told["places"], NamedPlaces.SCHEMA, "places", Data.catalogs()).is_empty()
 		and Schema.problems(seat, Draws.SCHEMA, "draws", Data.catalogs()).is_empty(), "its files are sound (%s %s)" % [
-		Schema.problems(told["places"], NamedPlaces.SCHEMA, "places", Data.catalogs()), Schema.problems(seat, Draws.SCHEMA, "draws", Data.catalogs())])
+		Schema.problems(told["places"], NamedPlaces.SCHEMA, "places", Data.catalogs()),
+			Schema.problems(seat, Draws.SCHEMA, "draws", Data.catalogs())])
 	Data._read[Data.path_of("draws", "bench_seat")] = Schema.filled(seat, Draws.SCHEMA)
 	NamedPlaces._read["bench"] = NamedPlaces.new(told["places"])
 	Layout._recipes["bench"] = told["layout"]
@@ -397,7 +398,8 @@ func _bench(stage: SubViewport) -> void:
 			"episode_set":
 				p["settings"] = {"places": "bench"}
 			"set":
-				p["settings"] = {"generator": "written", "generated": {"recipe": "bench", "places": "bench", "salt": "bench-things"}}
+				p["settings"] = {"generator": "written",
+					"generated": {"recipe": "bench", "places": "bench", "salt": "bench-things"}}
 	var made := Format.assemble(def, Format.new())
 	made.key = "table"
 	var was := format
@@ -410,13 +412,17 @@ func _bench(stage: SubViewport) -> void:
 	_ground = Rect2(Tables.ORIGIN + Tables.TOP_AT - size * 0.5, size)
 	var got := _sweep("dark", 0, set, {"source": "none"})
 	var many := (set["things"] as Array).size() * SEEDS
-	_ok(got["things"] >= many * 0.9 and got["candles"] == SEEDS, "nearly every tool finds room, its candle every time (%d of %d, %d)"
+	_ok(got["things"] >= many * 0.9 and got["candles"] == SEEDS,
+		"nearly every tool finds room, its candle every time (%d of %d, %d)"
 		% [got["things"], many, got["candles"]])
 	_ok(got["off_cloth"] == 0 and got["touching"] == 0 and got["on_cards"] == 0,
-		"all on the bench, none in another nor where the work goes (%d off, %d touching, %d on)" % [got["off_cloth"], got["touching"], got["on_cards"]])
-	_ok(got["out"] == 0 and got["overlap"] == 0 and got["front"] == 0, "seen from its own chair: none out, none in front (%d, %d, %d)"
+		"all on the bench, none in another nor where the work goes (%d off, %d touching, %d on)"
+			% [got["off_cloth"], got["touching"], got["on_cards"]])
+	_ok(got["out"] == 0 and got["overlap"] == 0 and got["front"] == 0,
+		"seen from its own chair: none out, none in front (%d, %d, %d)"
 		% [got["out"], got["overlap"], got["front"]])
-	_ok(got["over_cap"] == 0 and got["no_shadow"] == 0, "lit as a table is (%d over, %d unshadowed)" % [got["over_cap"], got["no_shadow"]])
+	_ok(got["over_cap"] == 0 and got["no_shadow"] == 0, "lit as a table is (%d over, %d unshadowed)"
+		% [got["over_cap"], got["no_shadow"]])
 	var wide := 0.0
 	for th: Dictionary in format.placer.on_table:
 		wide = maxf(wide, absf((th["node"] as Node3D).position.x))
@@ -435,8 +441,8 @@ func _bench(stage: SubViewport) -> void:
 
 ## Nothing passes through what stands on the table: washes planned over [constant SEEDS] tables of [param table]'s things - every
 ## card at every sample, its real turned rectangle against every thing's foot - none may cross one (a hair of tolerance), and
-## every card still ends in the deck. The control is the same washes given the whole room of a bare table: they must cross, or the fixture
-## holds nothing.
+## every card still ends in the deck. The control is the same washes given the whole room of a bare table: they must cross, or the
+## fixture holds nothing.
 func _cards_go_round(table: Dictionary) -> Dictionary:
 	var dir := DIR.path_join("dark")
 	var tf := dir.path_join("table.json")
@@ -453,11 +459,13 @@ func _cards_go_round(table: Dictionary) -> Dictionary:
 			deck.room = INF
 			if not collide:
 				move.tracks = GroupLaws.baked(Data.read("laws", "wash"), format._plan.dealt.pile.count, 14.0, s * 7919,
-					{"thick": float(Dealt.row_of(EpisodePlan.DEALT)["pile"]["thick"]), "wide": Dealt.foot_of("cards").x, "long": Dealt.foot_of("cards").y, "room_x": 0.5, "room_z": 0.3})
+					{"thick": float(Dealt.row_of(EpisodePlan.DEALT)["pile"]["thick"]), "wide": Dealt.foot_of("cards").x,
+						"long": Dealt.foot_of("cards").y, "room_x": 0.5, "room_z": 0.3})
 			for i in format._plan.dealt.pile.count:
 				for f in 14 * 20 + 1:
 					var q := deck.posed(i, float(f) / 20.0, move)
-					var card := Layout.footprint(Vector2(q.origin.x, q.origin.z), Dealt.foot_of("cards") * 0.5, q.basis.get_euler().y)
+					var card := Layout.footprint(Vector2(q.origin.x, q.origin.z), Dealt.foot_of("cards") * 0.5,
+						q.basis.get_euler().y)
 					var hit := false
 					for st: Variant in format.placer.standing:
 						# the foot as it stands, without the margin a card keeps from it, less a hair

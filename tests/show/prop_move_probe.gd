@@ -1,12 +1,12 @@
 extends Node
 
-## prop_move_probe - how long a prop placed on the Props card takes to show in the world, in the real app: a copy of a table show's
-## note and its episode opened on main in roots of their own (nothing of the author's written), its show put up and paused, then
-## one thing of its set moved as the card moves it - twice, then Play pressed. Any format whose card places things will do. Says
-## for each: when the thing is drawn moved, when the set stood again with it lands, every app-thread frame of `--long` ms or more,
-## and after Play when the clock first moves. The sets, the table and the acts' places are made on workers as the app makes them
-## ([member SetPart.away_in_tests], [member EpisodeSetPart.away_in_tests], [member SpinePart.away_in_tests]): built on this thread, as a
-## test builds them, they leave work to the frames that the app has done ahead. For looking; nothing is held.
+## prop_move_probe - how long a prop placed on the Props card takes to show in the world, in the real app: a copy of a table
+## show's note and its episode opened on main in roots of their own (nothing of the author's written), its show put up and paused,
+## then one thing of its set moved as the card moves it - twice, then Play pressed. Any format whose card places things will do.
+## Says for each: when the thing is drawn moved, when the set stood again with it lands, every app-thread frame of `--long` ms or
+## more, and after Play when the clock first moves. The sets, the table and the acts' places are made on workers as the app makes
+## them ([member SetPart.away_in_tests], [member EpisodeSetPart.away_in_tests], [member SpinePart.away_in_tests]): built on this
+## thread, as a test builds them, they leave work to the frames that the app has done ahead. For looking; nothing is held.
 ##
 ##   GHOST_PROBE_GPU=1 tests/run_boot_probe.sh tests/show/prop_move_probe.gd 400 --note=<file.md> --episode=<folder>
 ##       [--thing=desk_thing_14] [--field=x] [--by=12] [--at=4] [--long=60] [--watch=60] [--again=40] [--shots]

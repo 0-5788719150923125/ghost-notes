@@ -12,7 +12,8 @@ func _init() -> void:
 	var rain := [{"kind": "ambience", "preset": "rain"}]
 	var table := BroughtPart.new()
 	_ok(table.environment_inputs({"table": {"elements": rain}}) == {"elements": rain}, "a table show's own air and sound")
-	_ok(table.environment_inputs({"table": {"dir": "/nowhere"}}).is_empty() and table.environment_inputs({"table": "x"}).is_empty()
+	_ok(table.environment_inputs({"table": {"dir": "/nowhere"}}).is_empty()
+		and table.environment_inputs({"table": "x"}).is_empty()
 		and table.environment_inputs().is_empty(), "control: a show that carries none brings nothing")
 	var lantern := BroughtPart.new()
 	lantern.settings = {"from": "lantern"}

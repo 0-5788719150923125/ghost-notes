@@ -1,22 +1,22 @@
 extends RefCounted
 class_name FilmedTop
 
-## FilmedTop - what happens on a top people sit round ([SatRound]), filmed: a list of cameras in order, each wanting moments of what
-## happens, laid over the view from the top's head as a row of `data/films/` ([constant SCHEMA]) says.
+## FilmedTop - what happens on a top people sit round ([SatRound]), filmed: a list of cameras in order, each wanting moments of
+## what happens, laid over the view from the top's head as a row of `data/films/` ([constant SCHEMA]) says.
 ##
 ## What a camera wants is its way (the row's `wants`, by the camera's name; what it is set to is its own, [constant SET]):
 ## - `rests`: what is thrown, as it comes to rest - from over the shoulder of who threw it, rising while it holds;
 ## - `turns`: whoever's turn it is, from where they sit, straight on round to the next;
 ## - `walks`: whoever walks, beside them, all who set off together in one shot;
 ## - `lulls`: a long time nothing else wants, slowly round the middle.
-## Of two that want a moment the one listed first has it. Every change is eased, round the middle rather than across it, and a long way
-## takes longer ([constant Cameras.SPEED]).
+## Of two that want a moment the one listed first has it. Every change is eased, round the middle rather than across it, and a
+## long way takes longer ([constant Cameras.SPEED]).
 ##
-## OVER THEM ALL IS THE OPENING ([method opening_end]): from the head down onto who stands together in the middle, the lowest eye that sees
-## them all, still at its end; with nobody there, pushed in on from the head until the frame's foot is on the board.
+## OVER THEM ALL IS THE OPENING ([method opening_end]): from the head down onto who stands together in the middle, the lowest eye
+## that sees them all, still at its end; with nobody there, pushed in on from the head until the frame's foot is on the board.
 ##
-## Its owner says what stands where: [member ground], [member where], [member standing], [member blocked]. Pure over those: the shot at a
-## moment ([method shot]) is the same however it is come to. Test: tests/world/filmed_top_unit.gd.
+## Its owner says what stands where: [member ground], [member where], [member standing], [member blocked]. Pure over those: the
+## shot at a moment ([method shot]) is the same however it is come to. Test: tests/world/filmed_top_unit.gd.
 
 const RESTS := 0
 const TURNS := 1
@@ -39,46 +39,72 @@ const SCHEMA := {"type": "record", "fields": {
 	"head": {"type": "fraction", "default": 0.0, "blurb": "How much of a miniature the view from the head is."},
 	"band": {"type": "pair", "min": 0.0, "max": 1.0, "default": [0.24, 0.05],
 		"blurb": "A miniature's band in focus, either side of where the camera looks, a share of the frame's height: at none and at the most."},
-	"sheet": {"type": "number", "min": 0.01, "max": 1.0, "default": 0.1, "blurb": "How far in front of the lens its sheet hangs (meters)."},
+	"sheet": {"type": "number", "min": 0.01, "max": 1.0, "default": 0.1,
+		"blurb": "How far in front of the lens its sheet hangs (meters)."},
 	"horizon": {"type": "number", "min": 0.0, "max": 45.0, "default": 4.0,
 		"blurb": "The least a shot from a seat or round the middle looks down past the top of its frame (degrees): the room's horizon is never seen."},
 	"rests": {"type": "record", "default": {}, "blurb": "The camera at what comes to rest.", "fields": {
-		"leads": {"type": "number", "min": 0.0, "max": 10.0, "default": 0.5, "blurb": "How long before it stops the camera is under way (seconds)."},
-		"in": {"type": "number", "min": 0.01, "max": 10.0, "default": 1.5, "blurb": "The least one that goes all the way takes (seconds)."},
+		"leads": {"type": "number", "min": 0.0, "max": 10.0, "default": 0.5,
+			"blurb": "How long before it stops the camera is under way (seconds)."},
+		"in": {"type": "number", "min": 0.01, "max": 10.0, "default": 1.5,
+			"blurb": "The least one that goes all the way takes (seconds)."},
 		"out": {"type": "number", "min": 0.01, "max": 10.0, "default": 3.0, "blurb": "How long it eases (seconds)."},
-		"arrives": {"type": "number", "min": 0.0, "max": 10.0, "default": 0.3, "blurb": "One that goes all the way is there this long before it stops (seconds)."},
-		"travel": {"type": "number", "min": 0.01, "max": 10.0, "default": 1.4, "blurb": "The farthest one that goes part of the way goes (meters)."},
+		"arrives": {"type": "number", "min": 0.0, "max": 10.0, "default": 0.3,
+			"blurb": "One that goes all the way is there this long before it stops (seconds)."},
+		"travel": {"type": "number", "min": 0.01, "max": 10.0, "default": 1.4,
+			"blurb": "The farthest one that goes part of the way goes (meters)."},
 		"most": {"type": "count", "default": 4, "blurb": "A throw of more than this many is seen from the head."}}},
 	"turns": {"type": "record", "default": {}, "blurb": "The camera at a seat.", "fields": {
-		"off": {"type": "number", "min": -90.0, "max": 90.0, "default": 0.0, "blurb": "How far round from them it stands: over their shoulder (degrees)."},
-		"clear": {"type": "number", "min": 0.0, "max": 2.0, "default": 0.1, "blurb": "How far out from the board its `back` is measured (meters)."},
-		"toward": {"type": "fraction", "default": 0.1, "blurb": "How far off the middle toward them it looks, a share of the board."},
-		"look": {"type": "number", "min": 0.0, "max": 1.0, "default": 0.04, "blurb": "How high over the top it looks (meters)."}}},
+		"off": {"type": "number", "min": -90.0, "max": 90.0, "default": 0.0,
+			"blurb": "How far round from them it stands: over their shoulder (degrees)."},
+		"clear": {"type": "number", "min": 0.0, "max": 2.0, "default": 0.1,
+			"blurb": "How far out from the board its `back` is measured (meters)."},
+		"toward": {"type": "fraction", "default": 0.1,
+			"blurb": "How far off the middle toward them it looks, a share of the board."},
+		"look": {"type": "number", "min": 0.0, "max": 1.0, "default": 0.04,
+			"blurb": "How high over the top it looks (meters)."}}},
 	"walks": {"type": "record", "default": {}, "blurb": "The camera beside who walks.", "fields": {
-		"together": {"type": "number", "min": 0.0, "max": 30.0, "default": 1.0, "blurb": "Who sets off this soon after the first is in the same shot (seconds)."},
-		"lead": {"type": "number", "min": 0.0, "max": 2.0, "default": 0.08, "blurb": "How far ahead of them it looks in a landscape frame (meters)."},
+		"together": {"type": "number", "min": 0.0, "max": 30.0, "default": 1.0,
+			"blurb": "Who sets off this soon after the first is in the same shot (seconds)."},
+		"lead": {"type": "number", "min": 0.0, "max": 2.0, "default": 0.08,
+			"blurb": "How far ahead of them it looks in a landscape frame (meters)."},
 		"look": {"type": "number", "min": 0.0, "max": 1.0, "default": 0.015, "blurb": "How high over their ground (meters)."}}},
 	"lulls": {"type": "record", "default": {}, "blurb": "The camera round the middle.", "fields": {
-		"from": {"type": "number", "min": -360.0, "max": 360.0, "default": 180.0, "blurb": "Where it begins (degrees: 0 toward the head)."},
+		"from": {"type": "number", "min": -360.0, "max": 360.0, "default": 180.0,
+			"blurb": "Where it begins (degrees: 0 toward the head)."},
 		"deep": {"type": "number", "min": 0.1, "max": 5.0, "default": 1.0, "blurb": "How deep its round is, of how wide."},
-		"look": {"type": "number", "min": 0.0, "max": 1.0, "default": 0.03, "blurb": "How high over the middle it looks (meters)."}}},
+		"look": {"type": "number", "min": 0.0, "max": 1.0, "default": 0.03,
+			"blurb": "How high over the middle it looks (meters)."}}},
 	"opening": {"type": "record", "default": {}, "blurb": "The fall it opens with.", "fields": {
-		"sees": {"type": "number", "min": 0.0, "max": 60.0, "default": 1.5, "blurb": "How long past the show's opening it lasts (seconds)..."},
-		"least": {"type": "number", "min": 0.0, "max": 60.0, "default": 5.0, "blurb": "...and the least of the show it takes, so it is never hurried."},
-		"still": {"type": "number", "min": 0.0, "max": 10.0, "default": 0.6, "blurb": "How much of its end it is still (seconds)."},
-		"low": {"type": "number", "min": 0.0, "max": 5.0, "default": 0.05, "blurb": "How high over the ground it comes to rest (meters)."},
+		"sees": {"type": "number", "min": 0.0, "max": 60.0, "default": 1.5,
+			"blurb": "How long past the show's opening it lasts (seconds)..."},
+		"least": {"type": "number", "min": 0.0, "max": 60.0, "default": 5.0,
+			"blurb": "...and the least of the show it takes, so it is never hurried."},
+		"still": {"type": "number", "min": 0.0, "max": 10.0, "default": 0.6,
+			"blurb": "How much of its end it is still (seconds)."},
+		"low": {"type": "number", "min": 0.0, "max": 5.0, "default": 0.05,
+			"blurb": "How high over the ground it comes to rest (meters)."},
 		"back": {"type": "number", "min": 0.01, "max": 5.0, "default": 0.28, "blurb": "How far back from their middle (meters)."},
-		"swing": {"type": "number", "min": 0.0, "max": 180.0, "default": 30.0, "blurb": "A step round them from the head's bearing (degrees)."},
+		"swing": {"type": "number", "min": 0.0, "max": 180.0, "default": 30.0,
+			"blurb": "A step round them from the head's bearing (degrees)."},
 		"lens": {"type": "number", "min": 1.0, "max": 120.0, "default": 32.0, "blurb": "Its lens there (degrees)."},
 		"mini": {"type": "fraction", "default": 0.0, "blurb": "How much of a miniature it is there."},
-		"group": {"type": "number", "min": 0.0, "max": 5.0, "default": 0.12, "blurb": "Who stands this near one another is the group it lands on (meters)."},
-		"look": {"type": "number", "min": 0.0, "max": 2.0, "default": 0.015, "blurb": "How high over their ground it looks (meters)."},
-		"clear": {"type": "number", "min": 0.0, "max": 1.0, "default": 0.004, "blurb": "How far over the ground between its line of sight passes (meters)."},
-		"seen": {"type": "number", "min": 0.0, "max": 2.0, "default": 0.02, "blurb": "How high over their ground each of them is seen (meters)."},
-		"bearings": {"type": "list", "of": {"type": "number"}, "default": [0], "blurb": "The steps round them it tries, in order..."},
-		"lifts": {"type": "list", "of": {"type": "number"}, "default": [0.0], "blurb": "...and how much higher, each in turn, until one sees them all (meters)."},
-		"push": {"type": "pair", "min": 0.0, "max": 1.0, "default": [0.12, 0.6], "blurb": "With nobody there, how far in it is pushed at least and most, a share of the way."},
-		"margin": {"type": "number", "min": 0.0, "max": 5.0, "default": 0.08, "blurb": "How much of the top is seen in front of the board then (meters)."}}}}}
+		"group": {"type": "number", "min": 0.0, "max": 5.0, "default": 0.12,
+			"blurb": "Who stands this near one another is the group it lands on (meters)."},
+		"look": {"type": "number", "min": 0.0, "max": 2.0, "default": 0.015,
+			"blurb": "How high over their ground it looks (meters)."},
+		"clear": {"type": "number", "min": 0.0, "max": 1.0, "default": 0.004,
+			"blurb": "How far over the ground between its line of sight passes (meters)."},
+		"seen": {"type": "number", "min": 0.0, "max": 2.0, "default": 0.02,
+			"blurb": "How high over their ground each of them is seen (meters)."},
+		"bearings": {"type": "list", "of": {"type": "number"}, "default": [0],
+			"blurb": "The steps round them it tries, in order..."},
+		"lifts": {"type": "list", "of": {"type": "number"}, "default": [0.0],
+			"blurb": "...and how much higher, each in turn, until one sees them all (meters)."},
+		"push": {"type": "pair", "min": 0.0, "max": 1.0, "default": [0.12, 0.6],
+			"blurb": "With nobody there, how far in it is pushed at least and most, a share of the way."},
+		"margin": {"type": "number", "min": 0.0, "max": 5.0, "default": 0.08,
+			"blurb": "How much of the top is seen in front of the board then (meters)."}}}}}
 
 var row := {}
 var sat: SatRound
@@ -91,8 +117,8 @@ var aspect := 16.0 / 9.0
 var seats := {}
 ## What lies in the middle, where that is less than the whole board.
 var board := Rect2()
-## The ground's height at a point of the top; where one who is named stands at a moment (null for nowhere); where everyone stands at a
-## moment (an `Array[Vector3]`); and whether something stands between an eye and a point.
+## The ground's height at a point of the top; where one who is named stands at a moment (null for nowhere); where everyone stands
+## at a moment (an `Array[Vector3]`); and whether something stands between an eye and a point.
 var ground := func(_p: Vector2) -> float: return 0.0
 var where := func(_name: String, _t: float) -> Variant: return null
 var standing := func(_t: float) -> Array[Vector3]: return []
@@ -275,7 +301,8 @@ func _want_turns(c: Camera, rank: int, turns: Array[Turn]) -> void:
 		var w := _want(c, rank, order[i].t, t1)
 		w.who = order[i].who
 		var a := float(seats.get(w.who, 0.0))
-		var p := sat.at(a + _n("turns", "off"), sat.board * 0.5 + Vector2.ONE * (_n("turns", "clear") + float(c.set["back"]) * 0.01))
+		var p := sat.at(a + _n("turns", "off"), sat.board * 0.5 + Vector2.ONE
+			* (_n("turns", "clear") + float(c.set["back"]) * 0.01))
 		var look := sat.at(a, sat.board * _n("turns", "toward"))
 		w.still = EyeShot.of(Vector3(p.x, float(c.set["height"]) * 0.01, p.y), Vector3(look.x, _n("turns", "look"), look.y),
 			float(c.set["lens"])).under_horizon(float(row["horizon"]))
@@ -309,9 +336,9 @@ func _want_lulls(c: Camera, rank: int) -> void:
 		last = maxf(last, s.y)
 
 
-## A long way to go takes longer: none is quicker at its quickest than [constant Cameras.SPEED] (a smoothstep's peak is 1.5 of its mean),
-## measured from the shot in force before it or the head. What comes to rest far off is gone only part of the way to, as a head turns to
-## look rather than a body walking over - unless its camera goes all the way: a cut in, there in its own time.
+## A long way to go takes longer: none is quicker at its quickest than [constant Cameras.SPEED] (a smoothstep's peak is 1.5 of its
+## mean), measured from the shot in force before it or the head. What comes to rest far off is gone only part of the way to, as a
+## head turns to look rather than a body walking over - unless its camera goes all the way: a cut in, there in its own time.
 func _pace() -> void:
 	for w in wants:
 		if w.way == WALKS or (w.way == RESTS and w.weight >= 1.0):
@@ -421,8 +448,8 @@ func opening_end() -> float:
 	return maxf(opened + _n("opening", "sees"), _n("opening", "least")) if is_finite(opened) else opened
 
 
-## The opening at [param t]. The eye swings round who it falls onto as it closes in, and falls later than it closes, so it comes down onto
-## them rather than sliding along the top; it looks at them before it arrives.
+## The opening at [param t]. The eye swings round who it falls onto as it closes in, and falls later than it closes, so it comes
+## down onto them rather than sliding along the top; it looks at them before it arrives.
 func opening(t: float) -> EyeShot:
 	var from := from_head()
 	var end := opening_end() - _n("opening", "still")
@@ -443,8 +470,8 @@ func opening(t: float) -> EyeShot:
 		from.at.lerp(to.at, Hands.smooth(minf(u * 1.6, 1.0))), lerpf(from.fov, to.fov, s), lerpf(from.mini, to.mini, s))
 
 
-## Where the opening lands: beside the most of those standing that are near one another, from the lowest eye nearest the head's bearing
-## that sees every one of them; null where nobody stands.
+## Where the opening lands: beside the most of those standing that are near one another, from the lowest eye nearest the head's
+## bearing that sees every one of them; null where nobody stands.
 func _landed() -> EyeShot:
 	var at: Array[Vector3] = []
 	at.assign(standing.call(opening_end()))
@@ -491,7 +518,8 @@ func _over_ground(p: Vector2, group: Array[Vector3], lift: float) -> Vector3:
 	return eye
 
 
-## How far in the opening pushes with nobody there: until the frame's foot falls on the near edge of the board, its margin before it.
+## How far in the opening pushes with nobody there: until the frame's foot falls on the near edge of the board, its margin before
+## it.
 func _pushed_in() -> float:
 	var lo := float(row["opening"]["push"][0])
 	var hi := float(row["opening"]["push"][1])

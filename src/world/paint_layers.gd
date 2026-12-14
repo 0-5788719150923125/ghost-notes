@@ -3046,12 +3046,13 @@ func picture() -> Image:
 
 # --- a picture painted again an operation at a time ---------------------------------------------------------------
 
-## A picture painted again: each operation laid toward it on the canvas as the last left it, which is the show's own, and the canvas as it was before each
-## of the last few kept.
+## A picture painted again: each operation laid toward it on the canvas as the last left it, which is the show's own, and the
+## canvas as it was before each of the last few kept.
 class Canvas extends RefCounted:
 	## How many operations can be taken back one after another.
 	const KEEPS := 6
-	## A sponge is laid as a dab this share of its width across (it presses its real sides, its broad face most), a ground's half again as wide.
+	## A sponge is laid as a dab this share of its width across (it presses its real sides, its broad face most), a ground's half
+	## again as wide.
 	const SPONGE_DAB := 0.35
 	const SPONGE_GROUND := 0.5
 	## How it is seen: this many pixels a millimeter, a grid line every this many millimeters (brighter every five).
@@ -3075,7 +3076,8 @@ class Canvas extends RefCounted:
 		_ref = ref
 		frame = skin["frame"]
 		outline = String(skin.get("outline", ""))
-		_bare = Color.html(String(skin.get("color", "#c89e80"))) if Color.html_is_valid(String(skin.get("color", ""))) else Color("#c89e80")
+		_bare = Color.html(String(skin.get("color", "#c89e80"))) if Color.html_is_valid(String(skin.get("color", ""))) \
+			else Color("#c89e80")
 		for p: Dictionary in paints:
 			if not bool(p["powder"]):
 				_creams.append(p["color"])
@@ -3089,8 +3091,8 @@ class Canvas extends RefCounted:
 	func halt() -> void:
 		pass
 
-	## The canvas bare: the picture balanced to its ground, the plain paint most of it stands nearest (a gloss or a glitter is a finish, never a ground) until an
-	## operation over the whole of it says what the ground is.
+	## The canvas bare: the picture balanced to its ground, the plain paint most of it stands nearest (a gloss or a glitter is a
+	## finish, never a ground) until an operation over the whole of it says what the ground is.
 	func _begin() -> void:
 		var probe := PaintLayers.new()
 		probe._setup(_ref, frame, _bare)
@@ -3104,9 +3106,9 @@ class Canvas extends RefCounted:
 		_done = []
 		_was = []
 
-	## The canvas with [param ops] laid on it, in order: those not there yet are laid, and those no longer asked for taken back (all of it laid again where more went
-	## than are kept). `{ops, each with its marks and the seconds it took; off, how far it stands from the picture; was, before the last; backs, how many can be
-	## taken back; ground}`.
+	## The canvas with [param ops] laid on it, in order: those not there yet are laid, and those no longer asked for taken back
+	## (all of it laid again where more went than are kept). `{ops, each with its marks and the seconds it took; off, how far it
+	## stands from the picture; was, before the last; backs, how many can be taken back; ground}`.
 	func brought(ops: Array) -> Dictionary:
 		if on == null:
 			_begin()
@@ -3119,7 +3121,8 @@ class Canvas extends RefCounted:
 		for i in range(_asked.size(), ops.size()):
 			was = on.off()
 			_lay(ops[i])
-		return {"ops": _done.duplicate(), "off": on.off(), "was": was, "backs": mini(_was.size(), _done.size()), "ground": "#" + ground.to_html(false)}
+		return {"ops": _done.duplicate(), "off": on.off(), "was": was, "backs": mini(_was.size(), _done.size()), "ground": "#"
+			+ ground.to_html(false)}
 
 	func _kept() -> Dictionary:
 		return {"pre": on.pre.duplicate(), "alp": on.alp.duplicate(), "lin": on.lin.duplicate(), "labs": on.labs.duplicate()}
@@ -3133,8 +3136,9 @@ class Canvas extends RefCounted:
 		_asked.pop_back()
 		_done.pop_back()
 
-	# Operation [param op] laid: `{id, manner, kind, color, mm, where, strength, seconds, mix_colors}`. One of no manner is a finish: it lays no color the canvas follows,
-	# and takes the time it asks for. The first over the whole surface is its ground, and the canvas is begun again on it where nothing is laid yet.
+	# Operation [param op] laid: `{id, manner, kind, color, mm, where, strength, seconds, mix_colors}`. One of no manner is a
+	# finish: it lays no color the canvas follows, and takes the time it asks for. The first over the whole surface is its ground,
+	# and the canvas is begun again on it where nothing is laid yet.
 	func _lay(op: Dictionary) -> void:
 		_was.append(_kept())
 		if _was.size() > KEEPS:
@@ -3153,7 +3157,8 @@ class Canvas extends RefCounted:
 				_was[_was.size() - 1] = _kept()
 			var res := on.lay({"id": op["id"], "manner": manner, "paint": paint, "opacity": float(op["strength"]),
 				"r": float(op["mm"]) * ((SPONGE_GROUND if base else SPONGE_DAB) if manner == "stipple" else 0.5),
-				"region": PackedByteArray() if whole else covered(String(op["where"])), "base": base, "rect": Rect2(Vector2.ZERO, frame), "frame": frame,
+				"region": PackedByteArray() if whole else covered(String(op["where"])), "base": base,
+					"rect": Rect2(Vector2.ZERO, frame), "frame": frame,
 				"seed": hash([op["id"], manner]), "budget": float(op["seconds"]), "grow": WorkPaint.PAINTER_GROW,
 				"mix": (op["mix_colors"] as Array).map(func(c: String) -> Color: return Color.html(c)), "no_maps": true})
 			done["marks"] = int(res["marks"])
@@ -3166,7 +3171,8 @@ class Canvas extends RefCounted:
 	## Where closed path [param where] (millimeters) lies on the surface, a byte a point; none for one that is no path.
 	func covered(where: String) -> PackedByteArray:
 		var path := Skins._path_text(where)
-		var img := Skins.cover({"kind": "fill", "d": path}, Rect2(Vector2.ZERO, frame), PX, outline, frame) if not path.is_empty() else null
+		var img := Skins.cover({"kind": "fill", "d": path}, Rect2(Vector2.ZERO, frame), PX, outline, frame) \
+			if not path.is_empty() else null
 		return WorkPaint.covered_in(img) if img != null else PackedByteArray()
 
 	## The picture, the canvas and where the canvas is off it, side by side, a grid over each.
@@ -3208,8 +3214,9 @@ class Canvas extends RefCounted:
 		img.set_pixel(x, y, img.get_pixel(x, y).lerp(Color(0.3, 0.8, 1.0), 0.55 if mm % int(GRID * 5.0) == 0 else 0.3))
 
 
-## What picture [param face] (a file) is painted again with on [param table]'s first painted surface: `{canvas, tools: [{name, thing, part, kind, mm, swab}], paints:
-## [{name, color, pot, powder}], thing, part, frame, outline}`; nothing where there is no picture, no surface, no cream or no tool.
+## What picture [param face] (a file) is painted again with on [param table]'s first painted surface: `{canvas, tools: [{name,
+## thing, part, kind, mm, swab}], paints: [{name, color, pot, powder}], thing, part, frame, outline}`; nothing where there is no
+## picture, no surface, no cream or no tool.
 static func bench(table: Variant, face: String) -> Dictionary:
 	var ref := Image.load_from_file(face) if FileAccess.file_exists(face) else null
 	var skins := Skins.skins_of(table)
@@ -3219,7 +3226,8 @@ static func bench(table: Variant, face: String) -> Dictionary:
 		return {}
 	var skin: Dictionary = skins[0]
 	var canvas := Canvas.new(skin, kit["paints"], ref)
-	return {"canvas": canvas, "thing": skin["thing"], "part": skin["part"], "frame": [canvas.frame.x, canvas.frame.y], "outline": canvas.outline,
+	return {"canvas": canvas, "thing": skin["thing"], "part": skin["part"], "frame": [canvas.frame.x, canvas.frame.y],
+		"outline": canvas.outline,
 		"tools": (kit["tools"] as Array).map(func(t: Dictionary) -> Dictionary: return t.merged({"swab": String(t.get("tip", "")) == Skins.SWAB_TIP})),
 		"paints": (kit["paints"] as Array).map(func(p: Dictionary) -> Dictionary: return p.merged({"color": "#" + (p["color"] as Color).to_html(false)}, true))}
 
@@ -3229,7 +3237,8 @@ static func brought(canvas: Canvas, ops: Array) -> Dictionary:
 	return canvas.brought(ops)
 
 
-## Where on [param canvas] a writer's [param said] is: `{where: "all" or the path, holds}` - above 0 where it lies on the surface, 0 where it does not, -1 for no path.
+## Where on [param canvas] a writer's [param said] is: `{where: "all" or the path, holds}` - above 0 where it lies on the surface,
+## 0 where it does not, -1 for no path.
 static func region_told(canvas: Canvas, said: Variant) -> Dictionary:
 	var where := str(said).strip_edges()
 	if where.to_lower() == "all":

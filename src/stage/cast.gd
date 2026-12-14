@@ -246,7 +246,8 @@ class Actor extends RefCounted:
 			"spot":
 				if v is Vector2:
 					var d := lens.depth(pos) / lens._focal
-					pos = lens.eye + lens._f * d * lens._focal + lens._r * ((v as Vector2).x * d) - lens._u * ((v as Vector2).y * d)
+					pos = lens.eye + lens._f * d * lens._focal + lens._r * ((v as Vector2).x * d) - lens._u \
+						* ((v as Vector2).y * d)
 					home = pos
 			"x":
 				pos.x = float(v)
@@ -807,12 +808,12 @@ class SolidActor extends BodyActor:
 			stage.draw_line(b2, b2 - along * stub, Color(cb.r, cb.g, cb.b, 0.6 * (1.0 - k) * shown), width, true)
 
 
-## A formation of solids, each the body [constant MEMBER], streaming along an invisible track into the void: a group actor (many bodies, one
-## performer), as the swarm's coordinated strand math is one thing, not N choreographies. Verbs steer it
-## through state: `gather` (members ease in one at a time), `travel` (flown distance, the fly verb), `split_k` (the track opens into a double helix; the red strand fades in on the
-## other winding), `lane` (the bank-and-jump to the far strand). config: count / count_red / spacing / head /
-## size / helix / r_min / r_max / hue (blue strand) / hue_red / bank ("left" / "right"; by seed otherwise) /
-## lead (an actor id whose live body becomes member 0 across a carry).
+## A formation of solids, each the body [constant MEMBER], streaming along an invisible track into the void: a group actor (many
+## bodies, one performer), as the swarm's coordinated strand math is one thing, not N choreographies. Verbs steer it through
+## state: `gather` (members ease in one at a time), `travel` (flown distance, the fly verb), `split_k` (the track opens into a
+## double helix; the red strand fades in on the other winding), `lane` (the bank-and-jump to the far strand). config: count /
+## count_red / spacing / head / size / helix / r_min / r_max / hue (blue strand) / hue_red / bank ("left" / "right"; by seed
+## otherwise) / lead (an actor id whose live body becomes member 0 across a carry).
 class SwarmActor extends Actor:
 	const MEMBER := "prism"           # the body of data/bodies/ each member is
 	var _blue: Array[EdgedSolid] = [] # one a blue member (0 = the lead)

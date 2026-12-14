@@ -1,11 +1,13 @@
 extends SceneTree
 
-## Test for what a set does of itself over show time ([SetPart]: `prop`, `lid`, `moves`, `mixed`, `shows`), in a format with nothing dealt
-## in it and nothing of a table (tests/fixtures/formats/desk_tin.json): ticket stubs fanned by a law, a lidded tin, a printed face on a screen.
+## Test for what a set does of itself over show time ([SetPart]: `prop`, `lid`, `moves`, `mixed`, `shows`), in a format with
+## nothing dealt in it and nothing of a table (tests/fixtures/formats/desk_tin.json): ticket stubs fanned by a law, a lidded tin,
+## a printed face on a screen.
 ##
-## - THE TIN comes in from its side, settles, and only then is its lid lifted over the rim and laid beside it, on what it stands on (CONTROL:
-##   a tin with no lid, whose move is for one that has, never stirs).
-## - A MOVE AT A MOMENT a part names waits where it comes from until that moment is known (CONTROL: one no part knows is not begun).
+## - THE TIN comes in from its side, settles, and only then is its lid lifted over the rim and laid beside it, on what it stands
+##   on (CONTROL: a tin with no lid, whose move is for one that has, never stirs).
+## - A MOVE AT A MOMENT a part names waits where it comes from until that moment is known (CONTROL: one no part knows is not
+##   begun).
 ## - THE STUBS are mixed by their law alone, each from where it was stood, and come back to their places.
 ## - THE FACE is a card's, drawn once and shown on the screen of a thing no card lies in.
 ## - NO STATE: a moment posed after a later one is posed as it was.
@@ -68,7 +70,8 @@ func _tin() -> void:
 	_ok(lid.position.x > (rig.built["size"] as AABB).size.x and lid.position.y < 0.01 and lid.transform.basis.y.y < -0.99,
 		"and lies beside the tin, on its back")
 	_ok(_at("tin", 0.0).is_equal_approx(off) and lid.transform.is_equal_approx(shut), "a moment posed again is as it was")
-	_ok(_at("bare", 0.0).is_equal_approx(_at("bare", 30.0)), "control: one with no lid, whose move is for a lidded one, never stirs")
+	_ok(_at("bare", 0.0).is_equal_approx(_at("bare", 30.0)),
+		"control: one with no lid, whose move is for a lidded one, never stirs")
 	_ok(_at("screen", 0.0).is_equal_approx(_at("screen", 500.0)), "control: a moment no part knows is never begun")
 
 
@@ -89,4 +92,5 @@ func _stubs() -> void:
 func _face() -> void:
 	var face: Faces.Shown = _set._shown[0]
 	var mat := ((_rigs["screen"] as PropRig).face("screen") as MeshInstance3D).material_override as ShaderMaterial
-	_ok(face.printed != null and String(face.printed.card["name"]) == "Garden Peas" and mat != null, "a card's printed face is on a screen")
+	_ok(face.printed != null and String(face.printed.card["name"]) == "Garden Peas" and mat != null,
+		"a card's printed face is on a screen")

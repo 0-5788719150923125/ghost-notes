@@ -1,17 +1,19 @@
 extends "res://tests/unit_ok_case.gd"
 
-## dealt_unit - flat things taken one after another from where they wait, shown, laid and turned ([Dealt], [DealtPile]): the cards of a
-## table (data/dealt/cards.json) and a stack of thick square coasters (tests/fixtures/dealt/coasters.json), each by its own times.
+## dealt_unit - flat things taken one after another from where they wait, shown, laid and turned ([Dealt], [DealtPile]): the cards
+## of a table (data/dealt/cards.json) and a stack of thick square coasters (tests/fixtures/dealt/coasters.json), each by its own
+## times.
 ##
-## - The pile is squared, pushed aside as the first is taken, and a thing shorter for each that leaves its top; the one on top lies as the
-##   thing it is comes up.
-## - One drawn waits on the pile, comes up and is held; one dealt goes down face up and is never held up; a run is swept out one behind
-##   another, no edge under the line it travels.
-## - One lying under another slides out from under it before it rises, and put back lies on top of it (control: told it overlaps nothing, it
-##   rises through it).
-## - One that flies out on its own comes down as it lies; one kept in a hollow waits there in sight and is let down into its place again.
-## - Nothing leaps: between two moments a hundredth of a second apart no thing goes further than a hand takes it, the moment it is let down
-##   the last of its way among them (control: one put down at once from where it is held does).
+## - The pile is squared, pushed aside as the first is taken, and a thing shorter for each that leaves its top; the one on top
+##   lies as the thing it is comes up.
+## - One drawn waits on the pile, comes up and is held; one dealt goes down face up and is never held up; a run is swept out one
+##   behind another, no edge under the line it travels.
+## - One lying under another slides out from under it before it rises, and put back lies on top of it (control: told it overlaps
+##   nothing, it rises through it).
+## - One that flies out on its own comes down as it lies; one kept in a hollow waits there in sight and is let down into its place
+##   again.
+## - Nothing leaps: between two moments a hundredth of a second apart no thing goes further than a hand takes it, the moment it is
+##   let down the last of its way among them (control: one put down at once from where it is held does).
 ## - A pose is the same whatever was asked before it.
 ##
 ##     a unit of tests/world/world_units_check.gd (`-- --only=dealt_unit`)
@@ -37,7 +39,9 @@ func _init() -> void:
 ## Five things off a pile of twelve: one drawn, one dealt sideways, two swept, one lying over half of the first swept.
 func _deal(of: String) -> void:
 	var cards := of == "cards"
-	_d = Dealt.of("cards") if cards else Dealt.new(Schema.whole(JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/dealt/%s.json" % of)), Dealt.SCHEMA))
+	_d = Dealt.of("cards") if cards \
+		else Dealt.new(Schema.whole(JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/dealt/%s.json" % of)),
+		Dealt.SCHEMA))
 	_d.eye = EYE
 	_d.seed = 5
 	_d.size = Vector2(0.07, 0.12) if cards else Vector2(0.1, 0.1)
@@ -57,7 +61,8 @@ func _deal(of: String) -> void:
 	_d.things[3].pos = _d.things[2].pos + Vector3(_d.size.x * 0.5, _d.thick, 0.0)
 	_d.placed(_d.size)
 	var acts: Array = []
-	for a: Array in [["shuffle", 0, 0], ["draw", 1, 1], ["deal", 2, 2], ["fan", 3, 4], ["show", 3, 3], ["deal", 5, 5], ["flip", 2, 2], ["spread", 0, 0]]:
+	for a: Array in [["shuffle", 0, 0], ["draw", 1, 1], ["deal", 2, 2], ["fan", 3, 4], ["show", 3, 3], ["deal", 5, 5],
+		["flip", 2, 2], ["spread", 0, 0]]:
 		acts.append({"a": {"kind": a[0], "card": a[1], "last": a[2]}, "t0": 10.0 + 12.0 * float(acts.size()), "s": 1.0})
 	_d.read(acts, "deck")
 
@@ -70,9 +75,11 @@ func _at(k: int, t: float) -> Dealt.Posed:
 
 func _pile(of: String) -> void:
 	var e := _d.things[0].events[0]
-	_ok(_d.pile_at(e.begun).is_equal_approx(Vector3.ZERO) and _d.pile_at(e.at(0.0) + _d.pile.secs + 0.5).is_equal_approx(_d.pile.side),
+	_ok(_d.pile_at(e.begun).is_equal_approx(Vector3.ZERO)
+		and _d.pile_at(e.at(0.0) + _d.pile.secs + 0.5).is_equal_approx(_d.pile.side),
 		"%s: the pile stands in the middle until the first is taken, then at its side" % of)
-	_ok(_d.taken_by(0.0) == 0 and _d.taken_by(1000.0) == 5 and _d.taken_before(3) == 3, "each that leaves its top makes it one shorter")
+	_ok(_d.taken_by(0.0) == 0 and _d.taken_by(1000.0) == 5 and _d.taken_before(3) == 3,
+		"each that leaves its top makes it one shorter")
 	_ok(not _d.next_upside(0.0) and _d.next_upside(_d.leaves(2) - 0.01) and not _d.next_upside(_d.leaves(2) + 0.01),
 		"and its top lies as the next taken comes up")
 
@@ -81,16 +88,19 @@ func _taken(of: String) -> void:
 	var drawn := _d.things[0].events[0]
 	var place := _d.things[0].lies(_d.thick)
 	var up := _at(0, _d.up_at(drawn))
-	_ok(not _at(0, drawn.begun - 0.1).visible and up.up and up.xf.is_equal_approx(_d.held(0, _d.up_at(drawn), _d.up_at(drawn), INF)), "%s: one drawn comes up and is held" % of)
+	_ok(not _at(0, drawn.begun - 0.1).visible and up.up
+		and up.xf.is_equal_approx(_d.held(0, _d.up_at(drawn), _d.up_at(drawn), INF)), "%s: one drawn comes up and is held" % of)
 	_ok(_at(0, _d.down_at(_d.things[0].events[1]) + 0.01).xf.is_equal_approx(place), "and is laid in its place")
 	var dealt := _d.things[1].events[0]
 	var never := true
 	for i in 60:
 		never = never and not _at(1, dealt.t0 + _d.down_at(dealt) * float(i) / 60.0).up
-	_ok(never and _at(1, _d.down_at(dealt) + 0.01).xf.is_equal_approx(_d.things[1].lies(_d.thick)), "one dealt goes straight down")
+	_ok(never and _at(1, _d.down_at(dealt) + 0.01).xf.is_equal_approx(_d.things[1].lies(_d.thick)),
+		"one dealt goes straight down")
 	_ok(absf(_at(1, _d.down_at(dealt) + 0.01).xf.basis.y.y + 1.0) < 1e-4, "face up")
 	var run := _d.things[3].events[0]
-	_ok(run.behind > 0.0 and _d.things[2].events[0].behind == 0.0 and _at(2, run.t0).visible and not _at(3, run.t0 - 0.01).visible,
+	_ok(run.behind > 0.0 and _d.things[2].events[0].behind == 0.0 and _at(2, run.t0).visible
+		and not _at(3, run.t0 - 0.01).visible,
 		"a run goes one behind another")
 	var low := INF
 	for i in 40:
@@ -146,7 +156,8 @@ func _alone(of: String) -> void:
 	th.back = true
 	th.kept_at = Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0.0, 0.06, -0.3))
 	th.back_at = th.kept_at.translated(Vector3(0.0, 0.0, 0.01))
-	_ok(_at(4, 0.0).visible and _at(4, 0.0).xf == th.kept_at and _at(4, 1000.0).xf.origin.is_equal_approx(th.back_at.origin), "one kept in a hollow waits in sight and goes back")
+	_ok(_at(4, 0.0).visible and _at(4, 0.0).xf == th.kept_at and _at(4, 1000.0).xf.origin.is_equal_approx(th.back_at.origin),
+		"one kept in a hollow waits in sight and goes back")
 	var turn := _d.things[1].events[1]
 	_ok(absf(_at(1, _d.turned_at(turn) + 0.01).xf.basis.y.y - 1.0) < 1e-4, "and one turned where it lies is over")
 
@@ -172,7 +183,8 @@ func _smooth(of: String) -> void:
 			if was.visible and now.visible:
 				most = maxf(most, was.xf.origin.distance_to(now.xf.origin))
 	var held := _at(0, _d.up_at(_d.things[0].events[0])).xf.origin
-	_ok(most < 0.03 and held.distance_to(_d.things[0].lies(_d.thick).origin) > 0.03, "%s: none leaps (%.1f mm in a hundredth of a second)" % [of, most * 1000.0])
+	_ok(most < 0.03 and held.distance_to(_d.things[0].lies(_d.thick).origin) > 0.03,
+		"%s: none leaps (%.1f mm in a hundredth of a second)" % [of, most * 1000.0])
 	var laid := _d.things[0].events[1]
 	var near := laid.at(_d.reached("laid", "to") * 1.45 / 1.7)
 	var drop := absf(_at(0, near - 0.005).xf.origin.y - _at(0, near + 0.005).xf.origin.y)

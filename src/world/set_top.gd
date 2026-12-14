@@ -1,11 +1,11 @@
 extends RefCounted
 class_name SetTop
 
-## SetTop - the top of an episode's set and each cloth laid on it as rows of a Props section ([SetProps]): the top's picture opens it whole in
-## 3D ([method model]); its properties - size, shape, edge, base, what it is made of and its finish; a cloth's fabric, pattern, colors, size and
-## lie - are its forms' ([Described]: data/forms/table_top.json, cloth.json), each change a hand's version of the set ([method
-## SetWritten.change]), and one unset is its maker's again. Refine… has an agent rewrite the top and cloths as a person says ([method
-## ShowProducer.reworked]), in the background, its progress on the row. A cloth's × takes it off.
+## SetTop - the top of an episode's set and each cloth laid on it as rows of a Props section ([SetProps]): the top's picture opens
+## it whole in 3D ([method model]); its properties - size, shape, edge, base, what it is made of and its finish; a cloth's fabric,
+## pattern, colors, size and lie - are its forms' ([Described]: data/forms/table_top.json, cloth.json), each change a hand's
+## version of the set ([method SetWritten.change]), and one unset is its maker's again. Refine… has an agent rewrite the top and
+## cloths as a person says ([method ShowProducer.reworked]), in the background, its progress on the row. A cloth's × takes it off.
 ##
 ## Test: tests/world/table_prop_unit.gd (its values), tests/app/episode_props_check.gd.
 
@@ -48,7 +48,8 @@ static func _top_values(top: Dictionary) -> Dictionary:
 # What a made-safe cloth is, in a line: what its maker said it is, or its fabric and pattern.
 static func _cloth_line(layer: Dictionary) -> String:
 	var what := String(layer.get("what", "")).strip_edges()
-	return what if not what.is_empty() else Described.said(_cloth_form(), Described.values(_cloth_form(), layer), ["fabric", "pattern"])
+	return what if not what.is_empty() \
+		else Described.said(_cloth_form(), Described.values(_cloth_form(), layer), ["fabric", "pattern"])
 
 
 func _cloths() -> Array:
@@ -101,7 +102,8 @@ func rows() -> Array:
 		var l := _cloth_at(i)
 		out.append({"key": CLOTH + str(i), "name": String(l.get("name", "a cloth")), "line": _cloth_line(l), "group": "top",
 			"tip": String(l.get("what", "")), "verbs": [], "fields": Described.shown(_cloth_form(), l),
-			"values": _yours(Described.values(_cloth_form(), l), Described.values(_cloth_form(), _their_cloth(String(l.get("name", "")), l))),
+			"values": _yours(Described.values(_cloth_form(), l),
+				Described.values(_cloth_form(), _their_cloth(String(l.get("name", "")), l))),
 			"remove_tip": "Take this cloth off the %s: the %s is then yours, kept as a version." % [it, it]})
 	return out
 
@@ -112,7 +114,8 @@ static func _yours(now: Dictionary, was: Dictionary) -> Dictionary:
 	for k: Variant in now:
 		var a: Variant = now[k]
 		var b: Variant = was.get(k)
-		var same := is_equal_approx(float(a), float(b)) if typeof(a) == TYPE_FLOAT and typeof(b) in [TYPE_FLOAT, TYPE_INT] else str(a) == str(b)
+		var same := is_equal_approx(float(a), float(b)) if typeof(a) == TYPE_FLOAT and typeof(b) in [TYPE_FLOAT, TYPE_INT] \
+			else str(a) == str(b)
 		if not same:
 			out[k] = a
 	return out
@@ -132,7 +135,8 @@ static func _as_first(doc: Dictionary, of: Dictionary) -> void:
 			doc[k] = of[k]
 
 
-## The set with the top and cloths its maker laid, made safe, while a hand's version of it stands; {} where it stands as it was made.
+## The set with the top and cloths its maker laid, made safe, while a hand's version of it stands; {} where it stands as it was
+## made.
 func theirs() -> Dictionary:
 	var ep := of_set.episode()
 	var first := ep.first_of(of_set.step) if ep != null else {}
@@ -157,14 +161,15 @@ func _their_cloth(name: String, fallback: Dictionary) -> Dictionary:
 	return fallback
 
 
-## Row [param key]'s property [param field] set to [param value], as a hand's version - unset (null), back to its maker's. "" written, else why
-## not.
+## Row [param key]'s property [param field] set to [param value], as a hand's version - unset (null), back to its maker's. ""
+## written, else why not.
 func set_field(key: String, field: String, value: Variant) -> String:
 	of_set.read()
 	var i := int(key.get_slice(":", 2)) if key.begins_with(CLOTH) else -1
 	if value == null and not theirs().is_empty():
 		var l := _cloth_at(i)
-		value = (_top_values(theirs().get("top", {})) if i < 0 else Described.values(_cloth_form(), _their_cloth(String(l.get("name", "")), l))).get(field)
+		value = (_top_values(theirs().get("top", {})) if i < 0
+			else Described.values(_cloth_form(), _their_cloth(String(l.get("name", "")), l))).get(field)
 	if value == null:
 		return ""
 	return of_set.change(func(doc: Dictionary) -> String:
@@ -175,15 +180,15 @@ func set_field(key: String, field: String, value: Variant) -> String:
 		return "", true)
 
 
-## The top as written ([param raw], a set's `top`; anything else: the default) with property [param field] at [param value], read against what it
-## is made safe now ([param made]).
+## The top as written ([param raw], a set's `top`; anything else: the default) with property [param field] at [param value], read
+## against what it is made safe now ([param made]).
 static func told_top(raw: Variant, made: Dictionary, field: String, value: Variant) -> Dictionary:
 	var t: Dictionary = raw if raw is Dictionary and not (raw as Dictionary).is_empty() else Tables.DEFAULT_TOP
 	return Described.put(_top_form(), t, Tables.written(made), field, value)
 
 
-## The cloths as written ([param raw], a set's `layers`; null for the default cloth) with cloth [param i]'s property [param field] at [param
-## value], read against the cloths made safe now ([param made]).
+## The cloths as written ([param raw], a set's `layers`; null for the default cloth) with cloth [param i]'s property [param field]
+## at [param value], read against the cloths made safe now ([param made]).
 static func told_cloth(raw: Variant, made: Array, i: int, field: String, value: Variant) -> Array:
 	var ls: Array = (raw as Array).duplicate(true) if raw is Array else made.duplicate(true)
 	if i >= 0 and i < mini(ls.size(), made.size()) and ls[i] is Dictionary:
@@ -237,8 +242,8 @@ func _is_open() -> bool:
 	return _refine != null and is_instance_valid(_refine) and RefineDock.is_open(_refine)
 
 
-# Its Refine docked beside the Props card in its panel ([RefineDock]), or folded away where it stands open (its verb is a toggle): what is asked
-# of it handed to an agent, which works on whether or not it stays open.
+# Its Refine docked beside the Props card in its panel ([RefineDock]), or folded away where it stands open (its verb is a toggle):
+# what is asked of it handed to an agent, which works on whether or not it stays open.
 func _open_refine() -> String:
 	if _is_open():
 		_refine.fold()
@@ -265,7 +270,8 @@ func _refine_asked(direction: String, pick: Dictionary) -> void:
 	if of_set.episode() == null:
 		_refine.say("No episode is open.")
 		return
-	var err := "say what to change first" if direction.strip_edges().is_empty() else "this episode has no %s yet" % of_set.called if not of_set.stands() \
+	var err := "say what to change first" if direction.strip_edges().is_empty() else "this episode has no %s yet" \
+		% of_set.called if not of_set.stands() \
 		else PropRefining.start(_changing())
 	if not err.is_empty():
 		_refine.say("Not refined: %s." % err)
@@ -275,8 +281,8 @@ func _refine_asked(direction: String, pick: Dictionary) -> void:
 	_rework(of_set.episode(), of_set.step, of_set.called, direction.strip_edges(), pick, _refine)
 
 
-# The [param step] of [param ep] changed by an agent, to its end whether or not [param win] or this section stays: the row says what it is doing
-# ([PropRefining]), and the window while it is open.
+# The [param step] of [param ep] changed by an agent, to its end whether or not [param win] or this section stays: the row says
+# what it is doing ([PropRefining]), and the window while it is open.
 static func _rework(ep: Episode, step: String, called: String, words: String, pick: Dictionary, win: PropRefine) -> void:
 	var key := ShowProducer.changing_key(ep, step)
 	var err := await ShowProducer.of(ep).reworked(step, words, pick, func(line: String, _id: String) -> void:
@@ -289,4 +295,5 @@ static func _rework(ep: Episode, step: String, called: String, words: String, pi
 		PropRefining.finish(key, {"error": err})
 	if is_instance_valid(win):
 		win.working(false)
-		win.say("Refined: the %s stands as the agent wrote it. The one before is kept a version back." % called if err.is_empty() else "Not refined: %s." % err)
+		win.say("Refined: the %s stands as the agent wrote it. The one before is kept a version back." % called if err.is_empty()
+			else "Not refined: %s." % err)

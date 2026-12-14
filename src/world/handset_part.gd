@@ -378,12 +378,14 @@ func sounds() -> Array:
 		for s: Dictionary in h.moved.get(_moved_as(m), []):
 			out.append({"t": m.t0 + m.dur * float(s["share"]), "what": String(s["what"]), "at": at})
 		if m.from == "row" and m.to == "read" and m.how == "dial":
-			heard_as(out, handset.heard, "dialed", {"t": m.dialed + h.press / m.sp, "digit": h.digit, "secs": h.press_hold / m.sp, "at": at})
+			heard_as(out, handset.heard, "dialed",
+				{"t": m.dialed + h.press / m.sp, "digit": h.digit, "secs": h.press_hold / m.sp, "at": at})
 			heard_as(out, handset.heard, "sends", {"t": m.dialed + h.send / m.sp, "at": at})
 			# the far end rings until it answers: its rings, cut off the moment its first word is said
 			var ring_from := m.dialed + h.dial / m.sp
 			var rung := ring_from + h.far_cycle * float(h.far_most - 1) + h.far_on
-			heard_as(out, handset.heard, "far", {"t": ring_from, "t1": minf(rung, m.answered), "cycle": h.far_cycle, "on": h.far_on})
+			heard_as(out, handset.heard, "far",
+				{"t": ring_from, "t1": minf(rung, m.answered), "cycle": h.far_cycle, "on": h.far_on})
 	for i in acts.size():
 		var a: Dictionary = acts[i]
 		var t := t0s[i]
@@ -393,7 +395,8 @@ func sounds() -> Array:
 			"ring":
 				var label := String(a["label"])
 				var stop := _hand.taken(label, t, t + float(a["len"]) / sps[i])
-				heard_as(out, handset.heard, "rings", {"t": t, "t1": stop, "at": home_of.call(label), "cycle": h.ring_on + h.ring_off,
+				heard_as(out, handset.heard, "rings",
+					{"t": t, "t1": stop, "at": home_of.call(label), "cycle": h.ring_on + h.ring_off,
 					"on": h.ring_on})
 			"text":
 				var home: Vector3 = home_of.call(String(a["label"]))

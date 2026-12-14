@@ -14,9 +14,10 @@ extends "res://tests/probe_case.gd"
 ##   tipped over the brew pours by itself - its stream shows while it flows and none after, the jar holds
 ##   less and the brew more, the brew is its new color when the pour is done; a cue's burst and the hatchlings' huffs have
 ##   particles.
-## - A scrub in the same episode is a seek ([method EpisodeSetPart._seek_to]): the reading started again from a word before the grind
-##   (its words timed from 0, the document naming where it starts) keeps the table, its work and what was baked - nothing built or
-##   baked again, the new reading's clock where its first word was heard before, the pestle drawn where it was at that moment.
+## - A scrub in the same episode is a seek ([method EpisodeSetPart._seek_to]): the reading started again from a word before the
+##   grind (its words timed from 0, the document naming where it starts) keeps the table, its work and what was baked - nothing
+##   built or baked again, the new reading's clock where its first word was heard before, the pestle drawn where it was at that
+##   moment.
 ## - A skip ahead lands in the world the reading would have reached: a reading's first words heard, then started again past the
 ##   grind's word - the acts of the words skipped are placed before the landing, each at its written length, never all at once.
 ## - Its air changed live (the Environment card) is drawn at once and nothing else is built again: the things stand as they stood,
@@ -227,7 +228,8 @@ func _worked() -> void:
 	var steamy := 0
 	for t: Variant in [5.0, 31.0, 77.0, 140.0]:
 		_posed(t)
-		var p: WorkAir.Plume = WrittenWork.of(w).air._plumes[0] if not (WrittenWork.of(w).air._plumes as Array).is_empty() else null
+		var p: WorkAir.Plume = WrittenWork.of(w).air._plumes[0] if not (WrittenWork.of(w).air._plumes as Array).is_empty() \
+			else null
 		if p == null:
 			break
 		# (a headless run's MultiMesh hands back nothing: the plume's own record of each puff)
@@ -443,10 +445,11 @@ func _skip() -> void:
 		% [at, "not placed" if g.is_empty() else "at %.2f s" % float(g["t0"])])
 
 
-## A reading started again from the top is no scrub ([method EpisodeSetPart._restart]): the table and its work stand, but its clock
-## starts over and its plan takes the intro the show holds now - its first word estimated where the new intro ends, the grind its
-## words' 3 s later. The control: the same reading named as a scrub to its first word puts its clock on where that word was heard
-## before. The table file written again with [param t], its change seen at the next look ([method EpisodeSetPart._poll_pictures]).
+## A reading started again from the top is no scrub ([method EpisodeSetPart._restart]): the table and its work stand, but its
+## clock starts over and its plan takes the intro the show holds now - its first word estimated where the new intro ends, the
+## grind its words' 3 s later. The control: the same reading named as a scrub to its first word puts its clock on where that word
+## was heard before. The table file written again with [param t], its change seen at the next look ([method
+## EpisodeSetPart._poll_pictures]).
 func _rewritten(t: Dictionary) -> void:
 	var f := FileAccess.open(DIR.path_join("table.json"), FileAccess.WRITE)
 	f.store_string(JSON.stringify(t))

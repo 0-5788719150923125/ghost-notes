@@ -121,7 +121,8 @@ func _own_level() -> void:
 	var quiet := _net()
 	_run(loud, 4.0, 0.6)
 	_run(quiet, 4.0, 0.06)
-	_ok(absf(_fires(loud, 0) - _fires(quiet, 0)) < 0.02 and _fires(loud, 0) > 0.1, "the same music ten times as quiet fires as hard (%.2f, %.2f)" % [_fires(loud, 0), _fires(quiet, 0)])
+	_ok(absf(_fires(loud, 0) - _fires(quiet, 0)) < 0.02 and _fires(loud, 0) > 0.1,
+		"the same music ten times as quiet fires as hard (%.2f, %.2f)" % [_fires(loud, 0), _fires(quiet, 0)])
 	_ok(_fires(loud, 3) > 0.05, "...and it reaches the last sheet (%.2f)" % _fires(loud, 3))
 	var was := _fires(quiet, 1)
 	_run(quiet, 1.0, 0.12)
@@ -148,7 +149,8 @@ func _packets() -> void:
 func _same() -> void:
 	var a := _net(5)
 	var b := _net(5)
-	_ok(a.places == b.places and a.link_to == b.link_to and a.routes == b.routes and a.link_to != _net(6).link_to, "the same dice make the same network, others another")
+	_ok(a.places == b.places and a.link_to == b.link_to and a.routes == b.routes and a.link_to != _net(6).link_to,
+		"the same dice make the same network, others another")
 	_run(a, 2.0, 0.5)
 	_run(b, 2.0, 0.5)
 	_ok(a.level == b.level, "...which plays alike")
@@ -169,6 +171,7 @@ func _beacons() -> void:
 	var lit := PackedInt32Array()
 	for s in 7:
 		lit.append(roundi(_fires(hills, s) * 5.0))
-	_ok(lit == PackedInt32Array([1, 1, 1, 1, 0, 0, 0]), "beacons on seven ridges: half a minute on, the fourth has seen it and the fifth has not (%s)" % lit)
+	_ok(lit == PackedInt32Array([1, 1, 1, 1, 0, 0, 0]),
+		"beacons on seven ridges: half a minute on, the fourth has seen it and the fifth has not (%s)" % lit)
 	_run(hills, 31.0, 0.0)
 	_ok(roundi(_fires(hills, 6) * 5.0) == 1, "...and then the last")

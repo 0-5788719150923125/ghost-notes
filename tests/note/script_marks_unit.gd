@@ -579,7 +579,8 @@ func _cards_brief() -> void:
 		"<!-- delivery: hushed -->", "Open with: Welcome back to the box. <!-- hesitation: 2 -->", ""]))
 	var brief := EpisodePlan.brief(body)
 	# the control: the brief before it is prepared still carries the note and the macro
-	_ok(Dealt.listed(EpisodePlan.DEALT).strip(body).contains("check the count") and Dealt.listed(EpisodePlan.DEALT).strip(body).contains("${TEAMS"),
+	_ok(Dealt.listed(EpisodePlan.DEALT).strip(body).contains("check the count")
+		and Dealt.listed(EpisodePlan.DEALT).strip(body).contains("${TEAMS"),
 		"the control is wrong - the unprepared brief carries no note or macro")
 	_ok(not brief.contains("check the count"), "a note to self reaches the agents")
 	_ok(brief.contains("twelve teams") and not brief.contains("${"), "a macro does not reach the agents as its default: %s"

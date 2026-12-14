@@ -621,7 +621,8 @@ func _episode_notes() -> bool:
 	_ok(YouTube.write_notes(ep, ProjectSettings.globalize_path(ROOT + "_files/no_take.wav")) != "", "no take's sidecar, no notes")
 	_ok(YouTube.uploads_in(ep.file_of("youtube")).is_empty(), "an episode never uploaded has no uploads")
 	YouTube.record_upload(ep.file_of("youtube"), {"id": "v1", "url": "https://youtu.be/v1"})
-	_ok(YouTube.uploads_in(ep.file_of("youtube")).size() == 1 and ep.file_of("youtube").ends_with("/youtube.json"), "its uploads are recorded in its folder")
+	_ok(YouTube.uploads_in(ep.file_of("youtube")).size() == 1 and ep.file_of("youtube").ends_with("/youtube.json"),
+		"its uploads are recorded in its folder")
 	return true
 
 
@@ -1262,7 +1263,8 @@ func _panel_fields() -> bool:
 	ed.set("workspace", "table")
 	ed.call("_build_panel")
 	var show: VBoxContainer = ed.get("_block_cards")["table"]      # the episode's card ([EpisodesCard])
-	_ok(ed.get("_youtube") == null and (show.get("publish") as Object).get("_desc") == null and (ed.call("upload_meta", "") as Dictionary).is_empty(),
+	_ok(ed.get("_youtube") == null and (show.get("publish") as Object).get("_desc") == null
+		and (ed.call("upload_meta", "") as Dictionary).is_empty(),
 		"a show with no YouTube card has no description or tags to edit, and uploads nothing")
 	((ed.get("_panel") as PanelContainer).get("plus") as MenuButton).about_to_popup.emit()
 	var pop: PopupMenu = ((ed.get("_panel") as PanelContainer).get("plus") as MenuButton).get_popup()
@@ -1286,7 +1288,8 @@ func _panel_fields() -> bool:
 	_ok((ed.get("_block_cards") as Dictionary).has("environment"), "the Environment is on the show already, brought by Table")
 	if at >= 0:
 		pop.id_pressed.emit(pop.get_item_id(at))
-	_ok(ed.get("_youtube") != null and (show.get("publish") as Object).get("_desc") != null and ((show.get("publish") as Object).get("_desc") as VBoxContainer).get_parent()
+	_ok(ed.get("_youtube") != null and (show.get("publish") as Object).get("_desc") != null
+		and ((show.get("publish") as Object).get("_desc") as VBoxContainer).get_parent()
 		== (ed.get("_youtube") as VBoxContainer).get("extra"),
 		"attached, the YouTube card holds the show's description and tags")
 	((ed.get("_panel") as PanelContainer).get("plus") as MenuButton).about_to_popup.emit()
@@ -1322,7 +1325,8 @@ func _panel_fields() -> bool:
 		"a show with no description or tags shows none yet")
 	(show.get("publish") as Object).call("seed_from_plan")
 	_ok(((show.get("publish") as Object).get("_desc") as VBoxContainer).get("text") == "The producer's words."
-		and Array((((show.get("publish") as Object).get("_tags") as Object).get("field") as HFlowContainer).call("get_tags")) == ["tarot", "4am"]
+		and Array((((show.get("publish") as Object).get("_tags") as Object).get("field") as HFlowContainer).call("get_tags"))
+			== ["tarot", "4am"]
 		and (ed.get("_doc") as VBoxContainer).call("field", "tags") == "tarot, 4am",
 			"...and takes the picked episode's once, as the show's own")
 	var before := ep.read_text("plan")
@@ -1386,8 +1390,10 @@ func _panel_fields() -> bool:
 	_ok((show.call("_spec") as Dictionary).get("uploads_as") == "",
 		"control: a template without the episode's title still made a line")
 	((ed.get("_youtube") as VBoxContainer).get("_title") as LineEdit).text = YouTube.TITLE_TEMPLATE
-	_ok((show.get("publish") as Object).call("title_of", "Truthful Tarot", "truthful tarot: Already Named") == "truthful tarot: Already Named"
-		and (show.get("publish") as Object).call("title_of", "", "Bare") == "Bare" and (show.get("publish") as Object).call("title_of", "Show", "") == "Show",
+	_ok((show.get("publish") as Object).call("title_of", "Truthful Tarot", "truthful tarot: Already Named")
+		== "truthful tarot: Already Named"
+		and (show.get("publish") as Object).call("title_of", "", "Bare") == "Bare"
+			and (show.get("publish") as Object).call("title_of", "Show", "") == "Show",
 		"no name twice, none when the show has no title, the name alone when the episode has none")
 	var long_title: String = (show.get("publish") as Object).call("title_of", "Truthful Tarot", "word ".repeat(30))
 	_ok(long_title.begins_with("Truthful Tarot: ") and not YouTube.title_problem(long_title).is_empty(),
@@ -1442,7 +1448,8 @@ func _panel_fields() -> bool:
 	show.call("_open_episode")
 	(ed.get("_writer") as VBoxContainer).call("_refresh_handed")
 	_ok(((show.get("publish") as Object).get("_desc") as VBoxContainer).get("text") == "Mine."
-		and Array((((show.get("publish") as Object).get("_tags") as Object).get("field") as HFlowContainer).call("get_tags")) == ["tarot", "satire"],
+		and Array((((show.get("publish") as Object).get("_tags") as Object).get("field") as HFlowContainer).call("get_tags"))
+			== ["tarot", "satire"],
 		"a new episode shows the show's description and tags at once")
 	_ok(episode.text.is_empty() and not episode.editable and episode.placeholder_text == "named with the episode",
 		"its Episode waits for its plan, saying so - never the last episode's")

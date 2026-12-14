@@ -1,16 +1,16 @@
 extends RoleProps
 class_name SetRoles
 
-## SetRoles - the things of a format's set on a note's Props card: an entry for each role the set works, played by a make an agent designs
-## ([RoleDesign], from the Pipeline card's rows) or one picked - Choose… opens the Dex on the makes that can play it ([MakeShelf]). Its picture
-## opens it in 3D, where it is refined into versions the set follows ([method refined]) or placed: a refine is handed the set it stands in
-## ([method scene_of], [SetSeen]) and may move, turn and size it there, which is no version. Its fields move it by hand ([constant
-## SetPlaces.FACET]).
+## SetRoles - the things of a format's set on a note's Props card: an entry for each role the set works, played by a make an agent
+## designs ([RoleDesign], from the Pipeline card's rows) or one picked - Choose… opens the Dex on the makes that can play it
+## ([MakeShelf]). Its picture opens it in 3D, where it is refined into versions the set follows ([method refined]) or placed: a
+## refine is handed the set it stands in ([method scene_of], [SetSeen]) and may move, turn and size it there, which is no version.
+## Its fields move it by hand ([constant SetPlaces.FACET]).
 ##
-## The choice and the place are the episode's own ([EpisodeOwn]), and each thing's lock says whether the next keeps it or Generate designs
-## another. A thing on the set only once someone describes it (the plan's adds, or "+ Add" here) has an entry once a make plays it, and a × that
-## takes it off this episode. One an agent designed is placed where it was asked for, then looked at where it stands and put right ([method
-## _check]).
+## The choice and the place are the episode's own ([EpisodeOwn]), and each thing's lock says whether the next keeps it or Generate
+## designs another. A thing on the set only once someone describes it (the plan's adds, or "+ Add" here) has an entry once a make
+## plays it, and a × that takes it off this episode. One an agent designed is placed where it was asked for, then looked at where
+## it stands and put right ([method _check]).
 ##
 ## Over what plays each thing ([SetMakes]) and where each is moved ([SetMoves]). Test: tests/studio/role_choice_check.gd.
 
@@ -267,8 +267,9 @@ func _designed(role: String, name: String, pick: Dictionary) -> void:
 	await _check(role, name, pick, placed)
 
 
-# It looked at where the set stands it, by [param pick]: shown the prop and the set round it ([SceneLook]), it puts right what is wrong - a
-# point, a size, how it rests - as a refine does: a corrected version used, a place kept - but for one [param placed] where it was asked for.
+# It looked at where the set stands it, by [param pick]: shown the prop and the set round it ([SceneLook]), it puts right what is
+# wrong - a point, a size, how it rests - as a refine does: a corrected version used, a place kept - but for one [param placed]
+# where it was asked for.
 func _check(role: String, name: String, pick: Dictionary, placed := false) -> void:
 	var versions := library.versions_of()
 	var e := ThingLibrary.read(name)

@@ -8,8 +8,8 @@ extends Node
 ## - The section's rows are the table's things, ticked; unticked, a thing moves to the table's `aside` (a hand's version, kept)
 ##   and the table stood from it stands it no more - the control, before, it does; ticked again it stands again. The card draws a
 ##   row for each. What throws light on the table is told to the Environment card ([method PropSection.lit]), by its name.
-## - The place a take is heard in is what the table sounds ([method EpisodesCard.Bed.place_of]): setting a thing aside leaves it as it
-##   was (the control: a wind written into the table changes it).
+## - The place a take is heard in is what the table sounds ([method EpisodesCard.Bed.place_of]): setting a thing aside leaves it
+##   as it was (the control: a wind written into the table changes it).
 ## - An entry's × takes a thing off the table for good, from Used or Set aside (the control: one not there cannot be).
 ## - Each thing on the table has a padlock, open until a hand locks it, kept in the episode's own ([EpisodeOwn]); the table itself
 ##   has none (control). A new episode not yet set lists the things of the one it was begun from, each locked or not, and the
@@ -122,7 +122,8 @@ func _run() -> void:
 	loud["sound"] = {"wind": {"level": 0.4}}
 	ep.write_json("table", loud)
 	var windy_key := show.bed.place_of(show._episode).key
-	_ok(Soundscape.place_of(loud, 2).key == Soundscape.place_of(loud, 2).key and Soundscape.place_of(loud, 2).key != Soundscape.place_of(loud, 3).key,
+	_ok(Soundscape.place_of(loud, 2).key == Soundscape.place_of(loud, 2).key and Soundscape.place_of(loud, 2).key
+		!= Soundscape.place_of(loud, 3).key,
 		"worked out again from the same set, a windy place is the same place (control: from another seed, another)")
 	loud.erase("sound")
 	ep.write_json("table", loud)
@@ -291,7 +292,8 @@ func _run() -> void:
 	_ok(String(r["text"]).begins_with("Nothing kept"), "the control: words it shares none of find nothing")
 	r = await tools.call_tool("put", {"things": [{"kept": "brass bell", "at": [20.0, -30.0]}]})
 	var bi := _place_of(tools, "brass bell")
-	_ok(bi >= 0 and (tools.draft()["things"][bi] as Dictionary).get("at") == [20.0, -30.0] and (tools.draft()["materials"] as Dictionary).has("brass"),
+	_ok(bi >= 0 and (tools.draft()["things"][bi] as Dictionary).get("at") == [20.0, -30.0]
+		and (tools.draft()["materials"] as Dictionary).has("brass"),
 		"put's kept stands one on the draft with its materials")
 	r = await tools.call_tool("put", {"things": [{"kept": "no such prop"}]})
 	_ok(String(r["text"]).contains("nothing called \"no such prop\""), "a kept name not in the library says so")
@@ -509,7 +511,8 @@ func _place_of(tools: DraftTools, name: String) -> int:
 
 func _shape_of(tools: DraftTools, name: String) -> String:
 	var i := _place_of(tools, name)
-	return String((((tools.draft()["things"][i] as Dictionary)["parts"] as Array)[0] as Dictionary).get("shape", "")) if i >= 0 else ""
+	return String((((tools.draft()["things"][i] as Dictionary)["parts"] as Array)[0] as Dictionary).get("shape", "")) if i >= 0 \
+		else ""
 
 
 ## The padlocks of [param sec]'s rows whose keys begin [param prefix]: name -> locked (each with words on hover).

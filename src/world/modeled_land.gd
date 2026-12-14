@@ -1,10 +1,10 @@
 extends RefCounted
 class_name ModeledLand
 
-## ModeledLand - a land modeled from data, of the kind people build for wargames and model railways: its ground - hills, hollows, rivers
-## cut into it and poured with resin water, roads, woods of flocked trees - and on it its places, each a thing ([Props]). What may be
-## on it, its sizes and its colors are its [LandKind]'s; this is one land of that kind, built ([method build]) and then stood on
-## ([method height_at]), seen past ([method blocks]) and drawn from above ([method plan_image]).
+## ModeledLand - a land modeled from data, of the kind people build for wargames and model railways: its ground - hills, hollows,
+## rivers cut into it and poured with resin water, roads, woods of flocked trees - and on it its places, each a thing ([Props]).
+## What may be on it, its sizes and its colors are its [LandKind]'s; this is one land of that kind, built ([method build]) and
+## then stood on ([method height_at]), seen past ([method blocks]) and drawn from above ([method plan_image]).
 ##
 ## A pure function of the land as written and the seed, with no tree and no globals: safe on a worker.
 ##
@@ -451,7 +451,8 @@ func _tree_mesh(sort: String) -> ArrayMesh:
 	var made: Dictionary = kind.row["sorts"][sort]
 	for c: Dictionary in made["cones"]:
 		var base := _point(c["at"])
-		_cone(st, base, base + Vector3(float(c["lean"][0]), float(c["tall"]), float(c["lean"][1])), float(c["wide"][0]), float(c["wide"][1]),
+		_cone(st, base, base + Vector3(float(c["lean"][0]), float(c["tall"]), float(c["lean"][1])), float(c["wide"][0]),
+			float(c["wide"][1]),
 			int(c["sides"]), _lit(c))
 	for l: Dictionary in made["lumps"]:
 		_lump(st, _point(l["at"]), float(l["radius"]), _lit(l), float(l["turn"]))

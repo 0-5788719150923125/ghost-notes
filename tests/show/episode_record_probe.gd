@@ -92,7 +92,8 @@ func _run() -> void:
 		if float(s["t"]) < INF:
 			out.append("S\t%.3f\t%s\t%d" % [float(s["t"]), String(s.get("what", s.get("kind", ""))), Record._said(s).hash()])
 	var err := Files.write_text(ProjectSettings.globalize_path("res://").path_join(String(told["out"])), "\n".join(out) + "\n")
-	_ok(err.is_empty() and not seen.is_empty(), "%s: %s, %d things and %d of %d other meshes moving over %.1f s, %d lines to %s %s"
+	_ok(err.is_empty() and not seen.is_empty(),
+		"%s: %s, %d things and %d of %d other meshes moving over %.1f s, %d lines to %s %s"
 		% [told["episode"], use, seen.size(), moving, meshes.size(), end, out.size(), told["out"], err])
 	print("episode_record_probe: %s" % ("ALL OK" if _fails == 0 else "FAILED"))
 	get_tree().quit(0 if _fails == 0 else 1)
@@ -148,6 +149,7 @@ func _take(ep: Episode) -> Dictionary:
 			"speaker": "Narrator", "emph": 0})
 	var draw: Variant = ep.read_json("draw")
 	var d: Dictionary = draw if draw is Dictionary else {}
-	return {"words": words, "book": {"title": ep.show.capitalize(), "source": source, "format": {"use": String(ep.fact("format"))},
+	return {"words": words,
+		"book": {"title": ep.show.capitalize(), "source": source, "format": {"use": String(ep.fact("format"))},
 		"table": {"show": ep.show, "seed": ep.seed, "dir": ep.dir, "plan": ep.read_json("plan"), "cards": d.get("cards", []),
 			"deck_n": d.get("deck_n", 0), "left": d.get("left", []), "images": {}}}}

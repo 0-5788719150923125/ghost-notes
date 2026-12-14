@@ -2,16 +2,17 @@ extends FormatPart
 class_name DealtPart
 
 ## DealtPart - flat things drawn, shown, laid, turned and mixed ([Dealt]) as they are seen: a mesh for each, what is printed on it
-## ([PrintedCard], drawn once by [Faces] on foil, [FoilPrint]) and drawn again as its picture lands, those nobody drew lying in the thing
-## of the set they are kept in ([Stocked], [DrawnOut]), and a page of one beside it as it is held up.
+## ([PrintedCard], drawn once by [Faces] on foil, [FoilPrint]) and drawn again as its picture lands, those nobody drew lying in
+## the thing of the set they are kept in ([Stocked], [DrawnOut]), and a page of one beside it as it is held up.
 ##
-## Whoever plans the show fills a [Dealt] of this part's row (`of`) and hands it over through the format, at its moments ([constant
-## Format.QUESTIONS]): an empty one ([method to_deal]), made anew ([method dealt_made]), its mixes planned round what stands ([method
-## dealt_round]), its pictures as they land ([method dealt_pictures]) and every frame, before the eye and what follows it ([method
-## pose_dealt]). What they are kept in is a thing of the set like another: what moves it ([SetPart]'s `moves`) takes what lies in it
-## along, and may begin at the moment they are first reached for ([method moment_at] `opening`).
+## Whoever plans the show fills a [Dealt] of this part's row (`of`) and hands it over through the format, at its moments
+## ([constant Format.QUESTIONS]): an empty one ([method to_deal]), made anew ([method dealt_made]), its mixes planned round what
+## stands ([method dealt_round]), its pictures as they land ([method dealt_pictures]) and every frame, before the eye and what
+## follows it ([method pose_dealt]). What they are kept in is a thing of the set like another: what moves it ([SetPart]'s `moves`)
+## takes what lies in it along, and may begin at the moment they are first reached for ([method moment_at] `opening`).
 ##
-## Every one is posed from the acts each frame, so a render draws what the live show drew and a scrub lands them where the words are.
+## Every one is posed from the acts each frame, so a render draws what the live show drew and a scrub lands them where the words
+## are.
 ##
 ## Test: tests/world/dealt_part_unit.gd, tests/world/dealt_part_check.gd, tests/world/table_staging_check.gd,
 ## tests/world/deck_turns_check.gd.
@@ -20,7 +21,8 @@ const FIELDS := {
 	"of": {"type": "key", "default": "cards", "blurb": "What is dealt (data/dealt/)."}}
 
 
-## One face printed: how it is drawn, the foil it wears, and the files its picture is, the first that is there - keyed to it or not.
+## One face printed: how it is drawn, the foil it wears, and the files its picture is, the first that is there - keyed to it or
+## not.
 class Print extends RefCounted:
 	var shown: Faces.Shown
 	var mat: ShaderMaterial
@@ -47,9 +49,9 @@ var pile: Array[MeshInstance3D] = []
 var printings: Dictionary[String, Printing] = {}
 var fronts: Array[Print] = []
 var backs: Array[Print] = []
-## The thing they are kept in as the set stood it, null for none: what lies in it ([method _fill]), one MultiMesh a printing and face; the
-## small things with them; those a search looks at, one in each place, or the one lent for a look where none is kept for it; and the one
-## looked at at the moment posed.
+## The thing they are kept in as the set stood it, null for none: what lies in it ([method _fill]), one MultiMesh a printing and
+## face; the small things with them; those a search looks at, one in each place, or the one lent for a look where none is kept for
+## it; and the one looked at at the moment posed.
 var kept_in: Node3D = null
 var files: Array[MultiMeshInstance3D] = []
 var objects: Array[Node3D] = []
@@ -158,8 +160,8 @@ func _paged(root: Node3D) -> void:
 	_page_of = -1
 
 
-## What stands round the pile stands: the mixes are planned past the first taken as it is [param reckoned] to come (seconds, INF: none
-## is), their tables worked as [param when] says ([enum GroupLaws.Worked]).
+## What stands round the pile stands: the mixes are planned past the first taken as it is [param reckoned] to come (seconds, INF:
+## none is), their tables worked as [param when] says ([enum GroupLaws.Worked]).
 func dealt_round(reckoned: float, when: int) -> void:
 	if dealt != null:
 		dealt.mixes.plan(reckoned, when as GroupLaws.Worked, dealt.flown_out_of() if dealt.flies else null)
@@ -167,8 +169,8 @@ func dealt_round(reckoned: float, when: int) -> void:
 
 # --- what is printed ------------------------------------------------------------------------------
 
-## Every face there is, drawn anew: each printing's back; each drawn one's front, and its own back where what it says is there; and the
-## faces of those nobody drew that are kept - a few, since one among many is glanced at, never read.
+## Every face there is, drawn anew: each printing's back; each drawn one's front, and its own back where what it says is there;
+## and the faces of those nobody drew that are kept - a few, since one among many is glanced at, never read.
 func _print_all() -> void:
 	release()
 	var shines: Dictionary = dealt.row["shines"]
@@ -230,7 +232,8 @@ func _on_stock(f: Print) -> void:
 	FoilPrint.stocked(f.mat, f.shown.printed.printing.color_of("stock"))
 
 
-## The front of one that says [param says] in printing [param name], foil in its picture's window; [param anonymous]: of type nobody wrote.
+## The front of one that says [param says] in printing [param name], foil in its picture's window; [param anonymous]: of type
+## nobody wrote.
 func _front(name: String, says: Dictionary, anonymous := false) -> Print:
 	var out := _printed(name, says, false)
 	out.shown.printed.details = dealt.fronted
@@ -251,8 +254,8 @@ func _read_back(name: String, says: Dictionary, anonymous: bool) -> Print:
 	return out
 
 
-## The front of one nobody drew, printed as a drawn one's is round a part of a drawn one's picture ([method PrintedCard.stand_in]) - one
-## of this printing's where there is any.
+## The front of one nobody drew, printed as a drawn one's is round a part of a drawn one's picture ([method PrintedCard.stand_in])
+## - one of this printing's where there is any.
 func _stand_in(name: String, says: Dictionary, anonymous: bool) -> Print:
 	var own: Array[int] = []
 	for i in dealt.things.size():
@@ -282,8 +285,8 @@ func _left(name: String) -> Array:
 	return out.slice(0, int(dealt.row["shines"]["written"]))
 
 
-## Those nobody drew in printing [param name], as `[front, back]` each: its own where they are printed, the shared back otherwise - on
-## both sides where there is no front to show.
+## Those nobody drew in printing [param name], as `[front, back]` each: its own where they are printed, the shared back otherwise
+## - on both sides where there is no front to show.
 func unseen_in(name: String) -> Array:
 	var p := printings[name]
 	var out: Array = []
@@ -310,8 +313,8 @@ func dealt_files() -> PackedStringArray:
 	return out
 
 
-## The pictures in [param dir] that have landed since last looked, and the foil as it is now: what shows one is drawn again then, and only
-## then.
+## The pictures in [param dir] that have landed since last looked, and the foil as it is now: what shows one is drawn again then,
+## and only then.
 func dealt_pictures(dir: String) -> void:
 	if dealt == null or not dealt.picture.is_valid() or not dealt.prints.has(""):
 		return
@@ -369,8 +372,8 @@ func _empty() -> void:
 		dealt.kept_anew()
 
 
-## Those kept in [param rig], as their stock keeps them ([Stocked]): the drawn ones where they come out, the rest shared out among those
-## printed for nobody drew; the small things with them; and those a search looks at, there before it and after.
+## Those kept in [param rig], as their stock keeps them ([Stocked]): the drawn ones where they come out, the rest shared out among
+## those printed for nobody drew; the small things with them; and those a search looks at, there before it and after.
 func _fill(rig: PropRig) -> void:
 	kept_in = rig.node
 	_inside = Node3D.new()
@@ -383,7 +386,8 @@ func _fill(rig: PropRig) -> void:
 		puts.append(1 if th.back else 0)
 	var world := kept_in.transform * (rig.built["size"] as AABB)
 	var size := dealt.size
-	var stock := Stocked.of(String(dealt.row["kept_in"]["stock"]), Filed.room_of(rig.built, kept_in.transform), size, dealt.thick, dealt.lidded)
+	var stock := Stocked.of(String(dealt.row["kept_in"]["stock"]), Filed.room_of(rig.built, kept_in.transform), size, dealt.thick,
+		dealt.lidded)
 	var way := stock.way_for(dealt.heaped != "file", puts)
 	if way == "flat":
 		dealt.out = DrawnOut.around(stock, Stocked.Kept.new(), world)
@@ -411,7 +415,8 @@ func _fill(rig: PropRig) -> void:
 		obj.transform = stock.beside(rng)
 		_inside.add_child(obj)
 	if dealt.lidded:
-		# (one passing close to these walls throws a large, stair-stepped shadow across them in the atlas: its soft shade is enough)
+		# (one passing close to these walls throws a large, stair-stepped shadow across them in the atlas: its soft shade is
+		# enough)
 		for m: GeometryInstance3D in files + searched + things:
 			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	dealt.kept_anew()
@@ -459,8 +464,8 @@ func _file(kept: Stocked.Kept, of: Array[String], rng: RandomNumberGenerator) ->
 			_inside.add_child(files[-1])
 
 
-## The printing of each one nobody drew: as the show says which are kept, else as those drawn - and where it is to be filled ([param
-## fill]), the same ones over again up to [param want] with the drawn.
+## The printing of each one nobody drew: as the show says which are kept, else as those drawn - and where it is to be filled
+## ([param fill]), the same ones over again up to [param want] with the drawn.
 func _undrawn(want: int, fill: bool) -> Array[String]:
 	var names: Array[String] = []
 	names.assign(dealt.stocked)
@@ -491,8 +496,8 @@ func shows() -> bool:
 	return kept_in != null and dealt.out.kept.way != "flat" and not dealt.out.kept.taken.is_empty()
 
 
-## Those a search looks at at [param t], one after another, each from its place and at its front: another at every look where one is lent
-## for it.
+## Those a search looks at at [param t], one after another, each from its place and at its front: another at every look where one
+## is lent for it.
 func _search(t: float) -> void:
 	looking = null
 	lent.visible = false
@@ -542,7 +547,8 @@ func pose_dealt(t: float) -> void:
 	for i in pile.size():
 		pile[i].transform = d.heap[i]
 		pile[i].visible = i < d.heap_left
-	var moved: Transform3D = format.asked("moved_at", [_kept_as, t], Transform3D.IDENTITY) if kept_in != null else Transform3D.IDENTITY
+	var moved: Transform3D = format.asked("moved_at", [_kept_as, t], Transform3D.IDENTITY) if kept_in != null \
+		else Transform3D.IDENTITY
 	var comes := moved != Transform3D.IDENTITY
 	if _inside != null:
 		_inside.transform = moved
@@ -613,13 +619,14 @@ func lay_all() -> void:
 	for k in things.size():
 		var at: Dictionary = dealt.places[k]
 		things[k].visible = true
-		things[k].transform = Transform3D(Basis(Vector3.UP, float(at["yaw"])), (at["pos"] as Vector3) + Vector3(0.0, dealt.thick * 0.5, 0.0))
+		things[k].transform = Transform3D(Basis(Vector3.UP, float(at["yaw"])), (at["pos"] as Vector3)
+			+ Vector3(0.0, dealt.thick * 0.5, 0.0))
 	if page != null:
 		page.visible = false
 
 
-## The moment a burst `on` [param on] marks, staged at [param t0]: where what it marks is through it (`moments`, as [method dealt_moments]
-## gives them) and how the one in it moves (`card`: `[[t, Transform3D], ...]`, empty for none).
+## The moment a burst `on` [param on] marks, staged at [param t0]: where what it marks is through it (`moments`, as [method
+## dealt_moments] gives them) and how the one in it moves (`card`: `[[t, Transform3D], ...]`, empty for none).
 func staged(on: String, t0: float) -> Dictionary:
 	dealing()
 	var card: Array = []
@@ -664,8 +671,8 @@ func staged(on: String, t0: float) -> Dictionary:
 	return {"moments": moments, "card": card}
 
 
-## As it is at [param t] of the moment [param moment] staged `on` [param on] ([method staged]): all laid, or the pile in the middle where
-## that is where it happens, and the one in it where it has got to.
+## As it is at [param t] of the moment [param moment] staged `on` [param on] ([method staged]): all laid, or the pile in the
+## middle where that is where it happens, and the one in it where it has got to.
 func pose_staged(on: String, moment: Dictionary, t: float) -> void:
 	lay_all()
 	if on in ["shuffle", "jumper"]:

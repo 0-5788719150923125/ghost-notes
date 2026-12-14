@@ -17,10 +17,11 @@ class_name FacePlay
 
 ## Its acts as they are placed: `acts` (each a Dictionary with its `kind`), `i` each one's place in the script, `at` when each
 ## begins and `sp` its speed, `said` and `said_sp` the same as the reading has them (a mid-way start's earlier acts just before
-## it, not far in the past). Only acts that are placed, and those that are not yet at INF for a play that [method awaits] them. `now`: the show
-## time they were placed at; `told`: what its thing's row `asks` the others, by name; `sentence_end`: when the sentence going on after
-## a spoken word ends (`func(after, least, latest) -> float`). `chars`: each typed act's keys' moments, by its place in the script; `begun`
-## the acts a reading is past the start of; [method word_from] and [method word_to] when a spoken word is said.
+## it, not far in the past). Only acts that are placed, and those that are not yet at INF for a play that [method awaits] them.
+## `now`: the show time they were placed at; `told`: what its thing's row `asks` the others, by name; `sentence_end`: when the
+## sentence going on after a spoken word ends (`func(after, least, latest) -> float`). `chars`: each typed act's keys' moments, by
+## its place in the script; `begun` the acts a reading is past the start of; [method word_from] and [method word_to] when a spoken
+## word is said.
 class Given extends RefCounted:
 	var acts: Array[Dictionary] = []
 	var i := PackedInt32Array()
@@ -56,8 +57,9 @@ class Given extends RefCounted:
 
 ## What its thing is told at a moment: its face's `states` (numbers, by name) and `fill` (a layer's lines, grid or picture, by
 ## name), and `feeds` (numbers its prop's own parts follow). `out`: how many lines of paper are out of it, `a_sheet` to a sheet.
-## `hides`: what is never to be read on it, `{rect, key, line, size}` (px of its face, as [method Redaction.seen] reads them; its key the
-## same however it changes, so one box follows it). `lit`: how much its glass throws on the world (0-1), under 0 for one that throws none.
+## `hides`: what is never to be read on it, `{rect, key, line, size}` (px of its face, as [method Redaction.seen] reads them; its
+## key the same however it changes, so one box follows it). `lit`: how much its glass throws on the world (0-1), under 0 for one
+## that throws none.
 class Told extends RefCounted:
 	var states := {}
 	var fill := {}
@@ -104,7 +106,8 @@ func reseed(_seed: int) -> void:
 	pass
 
 
-## The eye's [param look] at act [param i] (its place in the script) as it works it out: `t1` when it ends, `hold` until when it is held.
+## The eye's [param look] at act [param i] (its place in the script) as it works it out: `t1` when it ends, `hold` until when it
+## is held.
 func look(_i: int, _look: Dictionary) -> void:
 	pass
 

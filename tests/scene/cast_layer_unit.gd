@@ -77,7 +77,8 @@ func _among() -> void:
 		var s := GhostScene.new()
 		s.scene_name = "cast_layer"
 		s.declaration = {"label": "Among", "blurb": "A unit's scene.", "framing": "plane", "view": false,
-			"tables": {"boards": {"blurb": "A ring of four.", "rows": [_ring()]}}, "steps": steps if with else [steps[0], steps[2]]}
+			"tables": {"boards": {"blurb": "A ring of four.", "rows": [_ring()]}}, "steps": steps if with
+				else [steps[0], steps[2]]}
 		s.init_with_seed(5, "drift")
 		for i in 8:
 			s.update(AudioFeatures.new(), DT)
@@ -155,8 +156,10 @@ func _bodies() -> void:
 		{"id": "box", "kind": "res://tests/fixtures/bodies/crate.json", "at": [0.5, 0, 0]},
 		{"id": "twin", "kind": "res://tests/fixtures/bodies/crate.json", "at": [0.5, 0, 0], "hidden": true}],
 		"track": {"nominal": 4, "spans": [
-			{"from": 0, "to": 4, "action": "look", "target": "lamp", "args": {"tiers": [{"p": 1, "dist": 6, "dwell": 9}], "lateral": 0}},
-			{"from": 0, "to": 3, "action": "split", "target": "box", "args": {"into": "twin", "slots": [[0.2, 0, 0], [0.9, 0, 0]]}}]}})
+			{"from": 0, "to": 4, "action": "look", "target": "lamp",
+				"args": {"tiers": [{"p": 1, "dist": 6, "dwell": 9}], "lateral": 0}},
+			{"from": 0, "to": 3, "action": "split", "target": "box",
+				"args": {"into": "twin", "slots": [[0.2, 0, 0], [0.9, 0, 0]]}}]}})
 	var lamp := l.acts.actor("lamp")
 	var box := l.acts.actor("box")
 	var twin := l.acts.actor("twin")
@@ -175,7 +178,8 @@ func _bodies() -> void:
 		look.rng = RandomNumberGenerator.new()
 		look.begin(null, [Cast.make(kind, look.rng, {})])
 		reaches.append(look._sampler.reach)
-	_ok(reaches == [4.0, 0.5], "...told to look about, it does as its own row says; control: an eye as its own (%s)" % str(reaches))
+	_ok(reaches == [4.0, 0.5], "...told to look about, it does as its own row says; control: an eye as its own (%s)"
+		% str(reaches))
 	_ok(not FileAccess.file_exists(Data.path_of("bodies", "nothing_there")) and Cast.REGISTRY.keys().filter(func(k: String) -> bool:
 		return String(Cast.REGISTRY[k]) == "body" and not k in Data.keys("bodies")).is_empty(),
 		"control: a kind with no file is none, and each kind that is a body has its file")

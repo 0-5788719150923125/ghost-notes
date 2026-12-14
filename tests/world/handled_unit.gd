@@ -58,7 +58,8 @@ func _init() -> void:
 	_ok(down.size() == 1 and down[0]["place"] == "counter 2" and down[0]["from_place"] == "hand" and down[0]["rests"]
 		and down[0]["between"] == Vector2(0.0, 1.0), "from the hand wherever it is, let go in its slot (%s)" % [down])
 	_ok(back.size() == 2 and back[0]["place"] == "beside" and back[0]["between"] == Vector2(0.0, 0.75) and back[0]["rests"]
-		and back[1]["law"] == "path" and back[1]["keys"][0] == {"at": 0.75}, "carried beside its place, then slid home (%s)" % [back])
+		and back[1]["law"] == "path" and back[1]["keys"][0] == {"at": 0.75}, "carried beside its place, then slid home (%s)"
+			% [back])
 	print("handled_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(1 if _fails > 0 else 0)
 

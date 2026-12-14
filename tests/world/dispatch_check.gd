@@ -612,7 +612,8 @@ func _run() -> void:
 		<= first_said
 		and float(reply_text.length()) / said_for > 1.0 / Handset.of("flip_phone").pad.key and spread > 0.2,
 		"a reply is typed on the phone's keys at %.1f a second on the whole, unevenly (each key %.0f%% off the mean - the control, even keys, 0), %.1f s for its %d characters, before it is said (said, it goes by at %.1f a second)"
-		% [1.0 / Handset.of("flip_phone").pad.key, spread * 100.0, keyed, reply_text.length(), float(reply_text.length()) / said_for])
+		% [1.0 / Handset.of("flip_phone").pad.key, spread * 100.0, keyed, reply_text.length(), float(reply_text.length())
+			/ said_for])
 	var home_t: Variant = sent_t + Handset.of("flip_phone").read_down + 0.3
 	for m in (md.phones() as HandsetPart).moves():
 		if m.thing == "AISLE" and m.to == "row" and m.t0 >= sent_t - 0.01:

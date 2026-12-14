@@ -45,7 +45,9 @@ func _run() -> void:
 	ep.write_json("plan", {"episode_title": "A Brew", "spread": {"name": "Two", "positions": positions},
 		"look": PrintedCard.look_safe({"deck_name": "The Test Deck", "candles": 1})})
 	ep.write_json("draw",
-		{"seed": ep.seed, "cards": Dealt.listed(EpisodePlan.DEALT).shuffled(preload("res://tests/fixture_deck.gd").cards(), ep.seed, false).slice(0, 2)})
+		{"seed": ep.seed,
+			"cards": Dealt.listed(EpisodePlan.DEALT).shuffled(preload("res://tests/fixture_deck.gd").cards(), ep.seed,
+			false).slice(0, 2)})
 	var table := Live._table()
 	ep.write_json("table", table)
 	var tools := PaperEpisode.tools_of(ep, "acts")

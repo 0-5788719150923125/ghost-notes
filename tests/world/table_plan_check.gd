@@ -6,13 +6,13 @@ extends "res://tests/probe_case.gd"
 ##
 ##   tests/run_boot_probe.sh tests/world/table_plan_check.gd 600
 ##
-##   - Pure: [method EpisodePlan.make] on the same (document, table, intro hold) twice gives the same plan, field for field - and on
-##     another seed another one, or the comparison sees nothing (the control);
+##   - Pure: [method EpisodePlan.make] on the same (document, table, intro hold) twice gives the same plan, field for field - and
+##     on another seed another one, or the comparison sees nothing (the control);
 ##   - its inputs are all it reads: the intro hold moves the reckoned time of every word (the past a mid-way start is replayed in)
-##     and nothing the plan decides, nor how long the deck is reckoned to be shuffled (from word to word, so the hold cancels); and the
-##     same episode in another folder with the same table is the same plan, the folder aside;
-##   - the format decides nothing of its own: the plan [method EpisodeSetPart._ensure_doc] makes is [method EpisodePlan.make]'s for the
-##     document it was handed, and its camera and the deck's place are the plan's;
+##     and nothing the plan decides, nor how long the deck is reckoned to be shuffled (from word to word, so the hold cancels);
+##     and the same episode in another folder with the same table is the same plan, the folder aside;
+##   - the format decides nothing of its own: the plan [method EpisodeSetPart._ensure_doc] makes is [method EpisodePlan.make]'s
+##     for the document it was handed, and its camera and the deck's place are the plan's;
 ##   - playing never writes it: the table posed across the whole show (the shuffle, every draw and lay, the spread) leaves the
 ##     plan as it was - against the control, one field written, which the comparison must see.
 ##
@@ -105,7 +105,8 @@ func _run() -> void:
 		var there := doc.duplicate(true)
 		(there["table"] as Dictionary)["dir"] = DIR.path_join("elsewhere")
 		var a := _snap(EpisodePlan.make(doc, c["table"] if c["table"] is Dictionary else null, 0.6, EpisodePlan.told_of("table")))
-		var b := _snap(EpisodePlan.make(there, c["table"] if c["table"] is Dictionary else null, 0.6, EpisodePlan.told_of("table")))
+		var b := _snap(EpisodePlan.make(there, c["table"] if c["table"] is Dictionary else null, 0.6,
+			EpisodePlan.told_of("table")))
 		a.erase("pay")
 		b.erase("pay")
 		elsewhere += 0 if a == b else 1
@@ -140,7 +141,8 @@ func _run() -> void:
 				and is_equal_approx(format._cam.fov, format._plan.fov) \
 				and cards_part.dealt.pile.base.is_equal_approx(format._plan.dealt.pile.middle) else 1
 			# the whole show: the shuffle, each draw and lay, the spread, as the voice's words land
-			format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), ReadingFollower.GAP_LEAD,
+			format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6),
+				ReadingFollower.GAP_LEAD,
 				ReadingFollower.GAP_TAIL)
 			var t := 0.0
 			while t < 90.0:
@@ -227,6 +229,7 @@ func _snap(p: EpisodePlan) -> Dictionary:
 			out[String(prop["name"])] = var_to_str(p.get(String(prop["name"])))
 	# ...and what is planned of what is dealt: where the pile and each place are, and the hand's small differences
 	var g := p.dealt
-	out["dealt"] = var_to_str([g.source, g.alone, g.foil, g.places, g.lands, g.keep, g.pile.count, g.pile.off_true, g.pile.middle, g.pile.side,
+	out["dealt"] = var_to_str([g.source, g.alone, g.foil, g.places, g.lands, g.keep, g.pile.count, g.pile.off_true, g.pile.middle,
+		g.pile.side,
 		g.pile.far, g.pile.aside_for, g.things.map(func(th: Dealt.Thing) -> Array: return [th.hand, th.print, th.sideways, th.back])])
 	return out

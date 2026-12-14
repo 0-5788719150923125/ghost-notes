@@ -50,7 +50,8 @@ func _run() -> void:
 	AgentJobs.allow_for_tool()
 	var body := Manuscript.strip_frontmatter(raw)
 	var prod := ShowProducer.new(ep,
-		{"title": title, "brief": Dealt.listed(EpisodePlan.DEALT).strip(body), "deck": Dealt.listed(EpisodePlan.DEALT).of(body), "chooses": Dealt.listed(EpisodePlan.DEALT).chooses(body),
+		{"title": title, "brief": Dealt.listed(EpisodePlan.DEALT).strip(body), "deck": Dealt.listed(EpisodePlan.DEALT).of(body),
+			"chooses": Dealt.listed(EpisodePlan.DEALT).chooses(body),
 		"writer": "claude", "writer_model": model})
 	print("set_dresser_run_probe: %s #%d (a copy, %s) with %s" % [show, seed, ep.dir, model])
 	var t0 := Time.get_ticks_msec()

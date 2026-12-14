@@ -22,8 +22,8 @@ class_name LayoutPlacer
 ## term of the row asks. Nothing here reads a surface's owner: a table, a desk and Dispatch hand theirs alike. Built off the
 ## tree (a worker builds it): no node it touches is in a tree.
 ##
-## AS A SET GENERATOR ([constant SetPart.GENERATORS] `written`, [method generate]) it stands the things somebody wrote for a set, each built
-## ([method Props.build]) - the one something else of the show is kept in first, the rest round it ([constant FIELDS]).
+## AS A SET GENERATOR ([constant SetPart.GENERATORS] `written`, [method generate]) it stands the things somebody wrote for a set,
+## each built ([method Props.build]) - the one something else of the show is kept in first, the rest round it ([constant FIELDS]).
 ##
 ## What stood is kept ([member on_table], [member standing]) for the light, a wash and a blueprint to read, and handed to its
 ## owner to dress in the order it stood ([method take_placed]).
@@ -39,8 +39,10 @@ const FIELDS := {
 	"apart": {"type": "record", "default": {}, "blurb": "The one stood first, the rest going round it: what something else of the show is kept in, where it has such a thing.",
 		"fields": {
 			"key": {"type": "key", "default": "", "blurb": "Its name among the set's fixtures."},
-			"marked": {"type": "key", "default": "", "blurb": "The mark a written thing has that is it: none written, one is made."},
-			"salts": {"type": "list", "of": {"type": "text"}, "default": ["", ""], "blurb": "What one made, and where it stands, are drawn by."},
+			"marked": {"type": "key", "default": "",
+				"blurb": "The mark a written thing has that is it: none written, one is made."},
+			"salts": {"type": "list", "of": {"type": "text"}, "default": ["", ""],
+				"blurb": "What one made, and where it stands, are drawn by."},
 			"place": {"type": "key", "default": "", "blurb": "The zone one made is said to stand in."},
 			"styles": {"type": "map", "default": {}, "blurb": "What one made is, by its style: `prop` (data/props/), what it is `told`, and its `lid` ([constant SetPart.LID]).",
 				"of": {"type": "data"}}}}}
@@ -77,12 +79,13 @@ var _placed: Array = []              # what stood since its owner last took it (
 ##   seed, root   the set's number (each thing is built by it and its place), and the node they stand under
 ##   top          what they stand on ([method Tables.top_outline] reads it)
 ##   names        what the recipe asks of the surface beyond that: `camera`, `fov`, `heat`
-##   middle, side the middle of what is done there, and what is kept to one side of it: where the zones and the flame line are from
-##   apart        `{style, room, told}` where something is kept in one of them ([method stand_apart]'s room), {} where nothing is
-##   kept_clear   `(apart: AABB) -> Array`, the rects (x by z) where nothing may stand, once that one stands
-##   breathe      a breath for a long loop
+##   middle, side the middle of what is done there, and what is kept to one side of it: where the zones and the flame line are
+##   from apart `{style, room, told}` where something is kept in one of them ([method stand_apart]'s room), {} where nothing is
+##   kept_clear `(apart: AABB) -> Array`, the rects (x by z) where nothing may stand, once that one stands breathe a breath for a
+##   long loop
 ##
-## `{root, things: [{key, role, made}], placer, ground, floor, fixtures, lids, sides}` ([method SetPart.stand]); handed no `spec`, nothing.
+## `{root, things: [{key, role, made}], placer, ground, floor, fixtures, lids, sides}` ([method SetPart.stand]); handed no `spec`,
+## nothing.
 static func generate(inputs: Dictionary, as_told: Dictionary) -> Dictionary:
 	if not (inputs.get("spec") is Dictionary):
 		return {"root": Node3D.new(), "things": [], "placer": null, "ground": []}
@@ -104,8 +107,11 @@ static func generate(inputs: Dictionary, as_told: Dictionary) -> Dictionary:
 	out.root = inputs["root"]
 	out.breathe = inputs.get("breathe", func() -> void: pass)
 	var outline := Tables.top_outline(top)
-	out.begin(String(told["recipe"]), (inputs["names"] as Dictionary).merged({"top": outline, "origin": Tables.ORIGIN, "keep_out": [], "aims": aims, "layers": hems,
-		"seed": seed, "heat_key": SetLight.KEY_ENERGY, "heat_most": SetLight.HEAT, "deck_z": side.z, "mid_x": middle.x, "mid_z": middle.z,
+	out.begin(String(told["recipe"]),
+		(inputs["names"] as Dictionary).merged({"top": outline, "origin": Tables.ORIGIN, "keep_out": [], "aims": aims,
+		"layers": hems,
+		"seed": seed, "heat_key": SetLight.KEY_ENERGY, "heat_most": SetLight.HEAT, "deck_z": side.z, "mid_x": middle.x,
+			"mid_z": middle.z,
 		"flame_line": middle.z}))
 	var things: Array = (spec["things"] as Array).duplicate()
 	var built: Array = []
@@ -116,7 +122,8 @@ static func generate(inputs: Dictionary, as_told: Dictionary) -> Dictionary:
 			things[i] = out.grounded(things[i])
 		built.append(Props.build(things[i], spec["materials"], hash([seed, i, "thing"]), draped, true))
 	var first: Dictionary = told["apart"]
-	var apart := out._stood_first(things, built, first, inputs["apart"], seed) if not (inputs.get("apart", {}) as Dictionary).is_empty() else {}
+	var apart := out._stood_first(things, built, first, inputs["apart"], seed) \
+		if not (inputs.get("apart", {}) as Dictionary).is_empty() else {}
 	out.names["keep_out"] = (inputs["kept_clear"] as Callable).call(out.apart())
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([seed, String(told["salt"])])
@@ -133,8 +140,8 @@ static func generate(inputs: Dictionary, as_told: Dictionary) -> Dictionary:
 		"lids": {key: apart["lid"]} if apart.has("lid") else {}, "sides": {key: signf(side.x)} if not key.is_empty() else {}}
 
 
-## The one of [param things] stood before the rest - taken out of them and of [param built], the one so marked, or one made as [param of]
-## ([constant FIELDS] `apart`) says - in the room [param handed] keeps for it: `{made, lid}`; {} where it cannot stand.
+## The one of [param things] stood before the rest - taken out of them and of [param built], the one so marked, or one made as
+## [param of] ([constant FIELDS] `apart`) says - in the room [param handed] keeps for it: `{made, lid}`; {} where it cannot stand.
 func _stood_first(things: Array, built: Array, of: Dictionary, handed: Dictionary, seed: int) -> Dictionary:
 	var style: Dictionary = (of["styles"] as Dictionary).get(String(handed["style"]), {})
 	var takes: Dictionary = handed.get("told", {})
@@ -148,7 +155,8 @@ func _stood_first(things: Array, built: Array, of: Dictionary, handed: Dictionar
 			built.remove_at(i)
 			break
 	if t.is_empty():
-		var made := PropMakes.to_build("res://data/props/%s.prop.json" % style.get("prop", ""), (style.get("told", {}) as Dictionary).merged(takes))
+		var made := PropMakes.to_build("res://data/props/%s.prop.json" % style.get("prop", ""),
+			(style.get("told", {}) as Dictionary).merged(takes))
 		if made.is_empty():
 			return {}
 		t = (made["thing"] as Dictionary).merged({"place": String(of["place"]), String(of["marked"]): true})
@@ -311,10 +319,10 @@ static func holds_told(key: String) -> Dictionary:
 	return {"things": most.things, "lit": most.lit, "high": most.high}
 
 
-## Things [param written_by] somebody, each already one [Props] can build, made ones recipe [param key]'s surface can stand: in a place of
-## [param at_places] (its fallback where it names none), those that share a `group` kept together, where it is written and how large held to
-## [method limits], one at most of them holding what is kept (`holds_cards`), resting on what is there ([method rests]), and no more lit than
-## it holds: the first written keep their flames, the rest stand unlit.
+## Things [param written_by] somebody, each already one [Props] can build, made ones recipe [param key]'s surface can stand: in a
+## place of [param at_places] (its fallback where it names none), those that share a `group` kept together, where it is written
+## and how large held to [method limits], one at most of them holding what is kept (`holds_cards`), resting on what is there
+## ([method rests]), and no more lit than it holds: the first written keep their flames, the rest stand unlit.
 static func described(written_by: Array, key: String, at_places: NamedPlaces) -> Array:
 	var most := limits(key)
 	var things: Array = []
@@ -1001,10 +1009,10 @@ func put(t: Dictionary, b: Dictionary, spot: Dictionary, basis: Basis, group: St
 		"stood": on_table.size() - 1})
 
 
-## Thing [param t] stood by itself before the rest, which go round it, in the room kept for it ([param room]: `center` its middle, `most`
-## the room (m), `written` whether it stands at that middle or about it, off by [param number] and `inward` of the middle of the top;
-## `long` how its longer side goes, `across` or `deep`; `keeps` how wide what stands in it is (m, 0: nothing), which it is never made too
-## small for). False where it is nothing to stand.
+## Thing [param t] stood by itself before the rest, which go round it, in the room kept for it ([param room]: `center` its middle,
+## `most` the room (m), `written` whether it stands at that middle or about it, off by [param number] and `inward` of the middle
+## of the top; `long` how its longer side goes, `across` or `deep`; `keeps` how wide what stands in it is (m, 0: nothing), which
+## it is never made too small for). False where it is nothing to stand.
 func stand_apart(t: Dictionary, b: Dictionary, room: Dictionary, number: int, group: String) -> bool:
 	var size: AABB = b["size"]
 	if size.size.x <= 0.0 or size.size.z <= 0.0:
@@ -1025,11 +1033,13 @@ func stand_apart(t: Dictionary, b: Dictionary, room: Dictionary, number: int, gr
 	if not bool(room["written"]):
 		var rng := RandomNumberGenerator.new()
 		rng.seed = number
-		want = FlatLay.stood_in(want, Vector2(w, d) * k, Vector2(most.x, most.z), -signf(want.x) if bool(room["inward"]) else 0.0, rng)
+		want = FlatLay.stood_in(want, Vector2(w, d) * k, Vector2(most.x, most.z), -signf(want.x) if bool(room["inward"]) else 0.0,
+			rng)
 	var mid := basis * size.get_center()
 	var at := Vector2(want.x - mid.x, want.z - mid.z)
 	var shape := Geo.moved(Geo.turned(b["outline"], basis), at)
-	put(t, b, {"at": at, "outline": shape, "bb": Geo.bounds(shape), "rect": _rect_at(size, basis, Vector3(at.x, 0.0, at.y))}, basis, group)
+	put(t, b, {"at": at, "outline": shape, "bb": Geo.bounds(shape), "rect": _rect_at(size, basis, Vector3(at.x, 0.0, at.y))},
+		basis, group)
 	return true
 
 
@@ -1114,8 +1124,8 @@ func met_by(from: Vector3, dir: Vector3) -> Dictionary:
 
 
 ## The thing a ray from [param from] along [param dir] meets first among [param things] (as [member on_table] holds them: `{name,
-## meshes}`): `{thing, part}`, each mesh taken as its box where it is shown now, the part the name its mesh was given ("" for one Godot
-## named itself). {} for none.
+## meshes}`): `{thing, part}`, each mesh taken as its box where it is shown now, the part the name its mesh was given ("" for one
+## Godot named itself). {} for none.
 static func nearest(from: Vector3, dir: Vector3, things: Array) -> Dictionary:
 	var best := {}
 	var best_d := INF
@@ -1133,9 +1143,10 @@ static func nearest(from: Vector3, dir: Vector3, things: Array) -> Dictionary:
 	return best
 
 
-## Where each of [param things] (as described) stood, for whoever set them out, seen through an eye at [param cam] of [param fov] in the world under
-## [param room]: `{stood: [{name, place, at, k, tall, ...}], left_off, left_why, by_light}` - where and how big, what it rests on, how far one
-## written where it stands had to move and why, what of it is seen; what found no room and why; and the thing each light is of.
+## Where each of [param things] (as described) stood, for whoever set them out, seen through an eye at [param cam] of [param fov]
+## in the world under [param room]: `{stood: [{name, place, at, k, tall, ...}], left_off, left_why, by_light}` - where and how
+## big, what it rests on, how far one written where it stands had to move and why, what of it is seen; what found no room and why;
+## and the thing each light is of.
 func told(things: Array, cam: Transform3D, fov: float, room: Node3D) -> Dictionary:
 	var stood: Array = []
 	var used := {}
@@ -1190,9 +1201,9 @@ func told(things: Array, cam: Transform3D, fov: float, room: Node3D) -> Dictiona
 
 # --- as they are written, before any stands ------------------------------------------------------------------
 #
-# What is written is a set's `{things, ...}` as somebody wrote it, and where it would stand is told by `of`: `{key, places, seed, camera, fov, palette,
-# carded, apart}` - the recipe and its named places, the set's number, the eye, whether it has cards, and whether what is kept in one of them stands
-# by itself.
+# What is written is a set's `{things, ...}` as somebody wrote it, and where it would stand is told by `of`: `{key, places, seed,
+# camera, fov, palette, carded, apart}` - the recipe and its named places, the set's number, the eye, whether it has cards, and
+# whether what is kept in one of them stands by itself.
 
 ## The rules file what is said of a set as it is written is in.
 const WRITTEN := "table/as_written."
@@ -1236,16 +1247,19 @@ class Written extends RefCounted:
 				any = i
 		return any
 
-	## Whether thing [param t] can be placed: a strand's path says where it lies, and what is kept in one that stands by itself needs no place.
+	## Whether thing [param t] can be placed: a strand's path says where it lies, and what is kept in one that stands by itself
+	## needs no place.
 	func places(t: Dictionary) -> bool:
 		return not (t.get("holds_cards") == true and bool(of["apart"])) and not Props.draped(t)
 
 	## What thing [param t] rests on, by name; "" where it stands on the ground.
 	func rest(t: Dictionary) -> String:
 		var i := index(String(t["on"]) if t.get("on") is String else "")
-		return "" if i < 0 or String((things[i] as Dictionary).get("name", "")) == String(t.get("name", "")) else String((things[i] as Dictionary)["name"])
+		return "" if i < 0 or String((things[i] as Dictionary).get("name", "")) == String(t.get("name", "")) \
+			else String((things[i] as Dictionary)["name"])
 
-	## Whether thing [param t] is placed: written where it stands, or resting on a thing that is (a circle of things resting on each other is none).
+	## Whether thing [param t] is placed: written where it stands, or resting on a thing that is (a circle of things resting on
+	## each other is none).
 	func placed(t: Dictionary) -> bool:
 		var seen := {}
 		var cur := t
@@ -1261,7 +1275,9 @@ class Written extends RefCounted:
 
 	## How tall thing [param t] can stand where it is written and be seen whole, meters; INF where it is not written.
 	func room(t: Dictionary) -> float:
-		return INF if not t.has("at") else TopView.headroom_at(of["camera"], float(of["fov"]), Tables.ORIGIN + Vector2(float(t["at"][0]), float(t["at"][1])) * 0.01)
+		return INF if not t.has("at") \
+			else TopView.headroom_at(of["camera"], float(of["fov"]), Tables.ORIGIN + Vector2(float(t["at"][0]), float(t["at"][1]))
+			* 0.01)
 
 	## Where thing [param t] (made safe) is written to stand, in words.
 	func where(t: Dictionary) -> String:
@@ -1294,7 +1310,8 @@ static func unplaced(raw: Dictionary, of: Dictionary, all := false) -> Array:
 	return w.things.filter(func(t: Dictionary) -> bool: return w.places(t) and (all or not w.placed(t))).map(func(t: Dictionary) -> String: return String(t.get("name", "")))
 
 
-## Set [param raw] as a picture shows it: every thing but those not yet placed, for which a place found would pass for one that was written.
+## Set [param raw] as a picture shows it: every thing but those not yet placed, for which a place found would pass for one that
+## was written.
 static func as_placed(raw: Dictionary, of: Dictionary) -> Dictionary:
 	var off := unplaced(raw, of)
 	return raw.merged({"things": (raw.get("things", []) as Array).filter(func(t: Dictionary) -> bool: return not off.has(String(t.get("name", ""))))}, true)
@@ -1308,8 +1325,9 @@ static func numbered(raw: Dictionary) -> Dictionary:
 	return out
 
 
-## Set [param raw] with each of [param given] placed on it by name - its `at`, `turn` and `scale`, only those given, and the thing it rests `on`
-## ("" for none): `{draft, placed: names, notes: what was not done and why}`. [param held] stand as they are, but those of [param free] take a place.
+## Set [param raw] with each of [param given] placed on it by name - its `at`, `turn` and `scale`, only those given, and the thing
+## it rests `on` ("" for none): `{draft, placed: names, notes: what was not done and why}`. [param held] stand as they are, but
+## those of [param free] take a place.
 static func placing(raw: Dictionary, of: Dictionary, given: Variant, held: Array, free: Array) -> Dictionary:
 	var out := raw.duplicate(true)
 	var w := Written.new(out, of)
@@ -1389,10 +1407,10 @@ static func notes_of(d: Dictionary) -> Dictionary:
 	return {"lines": out, "faults": faults}
 
 
-## Where each thing [param got] ([method told], with what was `laid` out of what it was built into) has stands, and what was left off: `{lines, faults,
-## idle}` - how many were left off, moved from where they were written or stand taller than their spot shows, and the names of those out of the
-## shot for nobody. One made smaller to fit is said at the size it is shown, no fault. Set [param raw] is what was written; [param numbers]: each
-## one's number, by name.
+## Where each thing [param got] ([method told], with what was `laid` out of what it was built into) has stands, and what was left
+## off: `{lines, faults, idle}` - how many were left off, moved from where they were written or stand taller than their spot
+## shows, and the names of those out of the shot for nobody. One made smaller to fit is said at the size it is shown, no fault.
+## Set [param raw] is what was written; [param numbers]: each one's number, by name.
 static func stood_told(raw: Dictionary, of: Dictionary, got: Dictionary, numbers: Dictionary) -> Dictionary:
 	var w := Written.new(raw, of)
 	var idle: Array = []
@@ -1413,7 +1431,8 @@ static func stood_told(raw: Dictionary, of: Dictionary, got: Dictionary, numbers
 			continue
 		var notes := notes_of(d)
 		faults += int(notes["faults"])
-		lines.append(Rules.say(WRITTEN + "stood_written", {"number": _number(numbers, String(d["name"])), "name": String(d["name"]),
+		lines.append(Rules.say(WRITTEN + "stood_written",
+			{"number": _number(numbers, String(d["name"])), "name": String(d["name"]),
 			"rests": d.has("on"), "on": String(d.get("on", "")),
 			"up": PropStudio.cm(float(d.get("base", 0.0)) * 0.01) if d.has("on") else "", "at": _cm(at),
 			"tall": roundi(float(d["tall"]) * 100.0), "notes": "; ".join(notes["lines"])}))
@@ -1434,9 +1453,9 @@ static func _number(numbers: Dictionary, name: String) -> String:
 	return ("%d. " % int(numbers[name])) if numbers.has(name) else ""
 
 
-## Every thing of set [param raw] on its plan, in words, numbered in the order written: where it stands, how it is turned, its foot and height
-## against what its spot shows - and what moved it, kept it off, or has yet to place it. [param got]: where each stood ([method told]); empty, where each
-## was written.
+## Every thing of set [param raw] on its plan, in words, numbered in the order written: where it stands, how it is turned, its
+## foot and height against what its spot shows - and what moved it, kept it off, or has yet to place it. [param got]: where each
+## stood ([method told]); empty, where each was written.
 static func plan_told(raw: Dictionary, of: Dictionary, got: Dictionary) -> PackedStringArray:
 	var w := Written.new(raw, of)
 	var out := PackedStringArray()
@@ -1453,7 +1472,8 @@ static func plan_told(raw: Dictionary, of: Dictionary, got: Dictionary) -> Packe
 			out.append("%s: %s" % [head, _stands_by(t)])
 			continue
 		if not w.placed(t):
-			out.append(Rules.say(WRITTEN + "plan_unplaced", {"head": head, "on": String(t.get("on", "")) if t.get("on") is String else ""}))
+			out.append(Rules.say(WRITTEN + "plan_unplaced",
+				{"head": head, "on": String(t.get("on", "")) if t.get("on") is String else ""}))
 			continue
 		var built := w.made(nm)
 		if built.is_empty():
@@ -1485,7 +1505,8 @@ static func plan_told(raw: Dictionary, of: Dictionary, got: Dictionary) -> Packe
 	return out
 
 
-## One block per thing of set [param raw] named: its place, its size, its flames - and everything the builder could not make as written.
+## One block per thing of set [param raw] named: its place, its size, its flames - and everything the builder could not make as
+## written.
 static func things_told(raw: Dictionary, of: Dictionary, names: Array) -> PackedStringArray:
 	var w := Written.new(raw, of)
 	var seed := int(of["seed"])
@@ -1498,7 +1519,8 @@ static func things_told(raw: Dictionary, of: Dictionary, names: Array) -> Packed
 		var troubles := wrong(w, t)
 		var built := w.made(String(nm))
 		if built.is_empty():
-			out.append(Rules.say(WRITTEN + "unbuilt_thing", {"number": at + 1, "name": String(nm), "troubles": "; ".join(troubles)}))
+			out.append(Rules.say(WRITTEN + "unbuilt_thing",
+				{"number": at + 1, "name": String(nm), "troubles": "; ".join(troubles)}))
 			continue
 		var b := Props.build(built, w.built()["materials"], hash([seed, at, "describe"]))
 		var box: AABB = b["size"]
@@ -1533,7 +1555,8 @@ static func things_told(raw: Dictionary, of: Dictionary, names: Array) -> Packed
 		var k := float(built.get("scale", 1.0))
 		var room := w.room(built)
 		if box.size.y * k > room + 0.005:
-			troubles.append(Rules.say(WRITTEN + "too_tall", {"height": PropStudio.cm(box.size.y * k), "room": PropStudio.cm(room)}))
+			troubles.append(Rules.say(WRITTEN + "too_tall",
+				{"height": PropStudio.cm(box.size.y * k), "room": PropStudio.cm(room)}))
 		for tr in troubles:
 			out.append("   - " + tr)
 	return out
@@ -1546,7 +1569,8 @@ static func _exactly(things: Array, name: String) -> int:
 	return -1
 
 
-## What cannot be made of thing [param t] of [param w] as written ([method Props.wrong]), and what is no place to stand it: a line each.
+## What cannot be made of thing [param t] of [param w] as written ([method Props.wrong]), and what is no place to stand it: a line
+## each.
 static func wrong(w: Written, t: Dictionary) -> PackedStringArray:
 	var out := Props.wrong(t, DataPath.record(w.raw.get("materials")))
 	if not (t.get("parts") is Array) or (t["parts"] as Array).is_empty():
@@ -1577,10 +1601,12 @@ static func tally_told(raw: Dictionary, of: Dictionary, asked: int) -> String:
 	var lit := things.filter(func(t: Dictionary) -> bool:
 		return (t.get("parts", []) as Array).any(func(p: Dictionary) -> bool: return Props.flames_of(p) > 0)).size()
 	var want := clampi(asked, 0, most.lit)
-	return Rules.say(WRITTEN + "tally", {"lit": lit, "one_lit": lit == 1, "asked": want, "others": things.size() - lit, "one_other": things.size() - lit == 1,
+	return Rules.say(WRITTEN + "tally",
+		{"lit": lit, "one_lit": lit == 1, "asked": want, "others": things.size() - lit, "one_other": things.size() - lit == 1,
 		"most": most.things - want})
 
 
 ## Spot [param at] (x by z, meters) as a thing's `at` is written, whole centimeters; null for none.
 static func spot_told(at: Variant) -> Variant:
-	return null if not (at is Vector2) else [roundi(((at as Vector2).x - Tables.ORIGIN.x) * 100.0), roundi(((at as Vector2).y - Tables.ORIGIN.y) * 100.0)]
+	return null if not (at is Vector2) \
+		else [roundi(((at as Vector2).x - Tables.ORIGIN.x) * 100.0), roundi(((at as Vector2).y - Tables.ORIGIN.y) * 100.0)]

@@ -4,20 +4,20 @@ extends Layer.Base
 ## Layer.REGISTRY] names it by path).
 ##
 ## [Boids] is who steers and why; here are the lens, how a body is drawn, what the music does, and what chases them. Nothing gives
-## them a shape: they draw out, fold through one another, darken where they turn broadside to the eye and thin where they turn edge
-## on.
+## them a shape: they draw out, fold through one another, darken where they turn broadside to the eye and thin where they turn
+## edge on.
 ##
 ## Between two ways of keeping together, a `ball` and a `ribbon`, they wander as fast as the music changes; low sound draws them
 ## in and high sound lines them up, and either takes its time (`settles`), or they would snap from one to the other at every hit.
 ## They hang about a `home` that drifts on a wind of its own and rises with the bass. How bright one is comes of how it is turned,
 ## never of the music.
 ##
-## Where they are `chased`, a beat sends one through them by the next of a few `passes`, `chase_gap` apart at least. They open round
-## it, and the alarm goes from each to its neighbors, so it runs on as a wave after the beat is gone.
+## Where they are `chased`, a beat sends one through them by the next of a few `passes`, `chase_gap` apart at least. They open
+## round it, and the alarm goes from each to its neighbors, so it runs on as a wave after the beat is gone.
 ##
-## They are stepped `rate` times a second off the app's thread ([FrameForge]) and drawn between their last two places, so they move
-## as smoothly as the screen does. Their space is widened as far as the camera sees, and never narrowed: one turns back out of
-## sight.
+## They are stepped `rate` times a second off the app's thread ([FrameForge]) and drawn between their last two places, so they
+## move as smoothly as the screen does. Their space is widened as far as the camera sees, and never narrowed: one turns back out
+## of sight.
 ##
 ## It is made of the scene's own dice, and told in turn (`tell`) by a declaration whose other draws come between: the `rolls`,
 ## the `ball` and `ribbon`, the `home`, the `passes`, and last how `many`, who are made then of all that was told before. Told at
@@ -615,8 +615,10 @@ func _walk(f: AudioFeatures, dt: float) -> void:
 	elif _walked <= 0.0:
 		_walks = 1.0
 	_walked = clampf(_walked, 0.0, 1.0)
-	_together = move_toward(_together, lerpf(_ball.x, _ribbon.x, _walked) * (0.45 + 1.25 * clampf(f.bass * 1.5, 0.0, 1.0)), _settles * dt)
-	_aligned = move_toward(_aligned, lerpf(_ball.y, _ribbon.y, _walked) * (0.40 + 1.30 * clampf((f.high + f.treble) * 1.7, 0.0, 1.0)), _settles * dt)
+	_together = move_toward(_together, lerpf(_ball.x, _ribbon.x, _walked) * (0.45 + 1.25 * clampf(f.bass * 1.5, 0.0, 1.0)),
+		_settles * dt)
+	_aligned = move_toward(_aligned, lerpf(_ball.y, _ribbon.y, _walked)
+		* (0.40 + 1.30 * clampf((f.high + f.treble) * 1.7, 0.0, 1.0)), _settles * dt)
 
 
 func _chase(f: AudioFeatures, dt: float) -> void:

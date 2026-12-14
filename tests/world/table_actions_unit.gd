@@ -21,7 +21,8 @@ var _script := MarkedScript.of("table")
 
 func _initialize() -> void:
 	print("-- the rests")
-	var cases := [["shuffle", false, _moves.move("shuffle").rest], ["draw", false, _moves.move("push").rest + _moves.move("draw").rest],
+	var cases := [["shuffle", false, _moves.move("shuffle").rest],
+		["draw", false, _moves.move("push").rest + _moves.move("draw").rest],
 		["draw", true, _moves.lay + _moves.move("draw").rest], ["jumper", false, _moves.move("jumper").rest],
 			["jumper", true, _moves.lay + _moves.move("jumper").rest],
 		["spread", true, _moves.lay + _moves.move("spread").rest], ["spread", false, _moves.move("spread").rest]]

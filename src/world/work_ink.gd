@@ -194,8 +194,9 @@ static func typeset(items: Array, data: Dictionary, work: String) -> Dictionary:
 	return answer
 
 
-## What the acts [param raw] write by TeX and file [constant FILE] of [param dir] has not heard of yet, laid out into it now ([method typeset], its
-## data [param data], in the work folder [param work]): what could not be, in TeX's own words. Nothing where TeX is not installed yet.
+## What the acts [param raw] write by TeX and file [constant FILE] of [param dir] has not heard of yet, laid out into it now
+## ([method typeset], its data [param data], in the work folder [param work]): what could not be, in TeX's own words. Nothing
+## where TeX is not installed yet.
 static func laid_beside(raw: Variant, data: Dictionary, dir: String, work: String) -> Array:
 	var path := dir.path_join(FILE)
 	var was: Variant = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else null
@@ -210,14 +211,16 @@ static func laid_beside(raw: Variant, data: Dictionary, dir: String, work: Strin
 		return []
 	var got := await typeset(fresh.values(), data, work)
 	if got.has("error"):
-		return [] if String(got["error"]).is_empty() else [Rules.say("table/table_preview.untypeset", {"error": String(got["error"])})]
+		return [] if String(got["error"]).is_empty() \
+			else [Rules.say("table/table_preview.untypeset", {"error": String(got["error"])})]
 	var refused: Array = []
 	for r: Variant in got.get("items", []):
 		if r is Dictionary:
 			records.append(r)
 			if not bool((r as Dictionary).get("ok", false)):
 				var of: Dictionary = fresh.get(String((r as Dictionary).get("id", "")), {})
-				refused.append(Rules.say("table/table_preview.unset", {"tex": String(of.get("tex", "")).left(160), "error": String((r as Dictionary).get("error", ""))}))
+				refused.append(Rules.say("table/table_preview.unset",
+					{"tex": String(of.get("tex", "")).left(160), "error": String((r as Dictionary).get("error", ""))}))
 	var fonts: Dictionary = got["fonts"] if got.get("fonts") is Dictionary else {}
 	DirAccess.make_dir_recursive_absolute(dir)
 	Files.write_text(path, JSON.stringify({"items": records, "fonts": (doc.get("fonts", {}) as Dictionary).merged(fonts, true)}))
@@ -255,7 +258,8 @@ static func spec_of(acts: Variant, ep: Episode) -> Dictionary:
 	return {"items": items_of(acts), "width": PAD_WIDTH, "outlines": true, "data": DataPath.record(ep.read_json("data"))}
 
 
-## Its [param answer], kept as it is: what TeX refused is named in the log and left blank on its page, the rest written all the same.
+## Its [param answer], kept as it is: what TeX refused is named in the log and left blank on its page, the rest written all the
+## same.
 static func landed(answer: Dictionary) -> Dictionary:
 	var broken := PackedStringArray()
 	for r: Variant in answer.get("items", []):

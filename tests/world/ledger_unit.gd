@@ -1,9 +1,9 @@
 extends "res://tests/unit_case.gd"
 
-## ledger_unit - what is so at the table is its events: a sheet's fields named by the agents, a board of squares or of
-## inches, a state rebuilt by replay (next/tabletop.md), and what a roll needed judged by the ledger from the dice, never by
-## whoever asked. Controls: a move off the map, a change to what is not there and a need that cannot be read are refused in words
-## and leave nothing behind; a verdict comes out both ways. A second thing is kept with it, unlike a game: a garden's beds through a year,
+## ledger_unit - what is so at the table is its events: a sheet's fields named by the agents, a board of squares or of inches, a
+## state rebuilt by replay (next/tabletop.md), and what a roll needed judged by the ledger from the dice, never by whoever asked.
+## Controls: a move off the map, a change to what is not there and a need that cannot be read are refused in words and leave
+## nothing behind; a verdict comes out both ways. A second thing is kept with it, unlike a game: a garden's beds through a year,
 ## measured in feet, answered in its own words (tests/fixtures/ledgers/garden.json).
 ##
 ##     a unit of tests/world/world_units_check.gd (`-- --only=ledger_unit`)
@@ -191,12 +191,16 @@ The plot is dug, {{width}} by {{depth}} {{unit}}
 	_check(held.is_empty(), "its words are read (%s)" % held)
 	var row: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/ledgers/garden.json"))
 	var g := Ledger.new(row).began({"North bed": {"compost": 2}})
-	_check(String(g.map_down("The plot", "", [], false)["words"]) == "The plot is dug, 30 by 10 foot", "as big and in the unit its row says")
-	_check(String(g.place("The pear", [2.5, 3.0], "a whip", "", 900.0)["words"]) == "The pear planted at (2.5, 3)", "in its own words")
+	_check(String(g.map_down("The plot", "", [], false)["words"]) == "The plot is dug, 30 by 10 foot",
+		"as big and in the unit its row says")
+	_check(String(g.place("The pear", [2.5, 3.0], "a whip", "", 900.0)["words"]) == "The pear planted at (2.5, 3)",
+		"in its own words")
 	_check(float((g.figures["The pear"] as Dictionary)["height"]) == 500.0, "no taller than its row lets it stand")
 	_check(String(g.move("The pear", [2.5, 13.0])["words"]).contains("over the fence"), "over the fence is refused")
 	_check(String(g.move("The pear", [5.5, 7.0])["words"]) == "The pear dug up and moved 5.0 foot", "moved by its measure")
-	_check(String(g.change("North bed", "compost", {"by": 1})["words"]) == "North bed: compost now 3", "a bed has had what it was given")
+	_check(String(g.change("North bed", "compost", {"by": 1})["words"]) == "North bed: compost now 3",
+		"a bed has had what it was given")
 	var game := Ledger.of("game")
 	_check(int((game.map_down("The plot", "", [300, 300])["event"] as Dictionary)["size"][0]) == 40
-		and int((g.map_down("The field", "", [150, 150])["event"] as Dictionary)["size"][0]) == 150, "control: a game's map may not be as big")
+		and int((g.map_down("The field", "", [150, 150])["event"] as Dictionary)["size"][0]) == 150,
+			"control: a game's map may not be as big")

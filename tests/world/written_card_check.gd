@@ -1,7 +1,7 @@
 extends SceneTree
 
-## A written card ([method PrintedCard.offered] `written`; for a box of recipe cards), with no renderer: what is laid out, measured
-## in the fonts it is set in.
+## A written card ([method PrintedCard.offered] `written`; for a box of recipe cards), with no renderer: what is laid out,
+## measured in the fonts it is set in.
 ##
 ##   godot --headless --path . --script res://tests/world/written_card_check.gd
 ##
@@ -136,7 +136,8 @@ func _no_picture() -> void:
 		var painted := steps.any(func(s: Variant) -> bool: return String(s).begins_with("image:card:") or String(s).begins_with("check:"))
 		var waits: Array = ep.needs("say:2")
 		if style == "written":
-			_ok(not painted and ep.says("bare_face", 1) and ep.says("bare_face", 2), "an episode of written cards paints or checks one: %s"
+			_ok(not painted and ep.says("bare_face", 1) and ep.says("bare_face", 2),
+				"an episode of written cards paints or checks one: %s"
 				% str(steps))
 			_ok(waits.has("design:2") and not waits.has("image:card:2") and not waits.has("check:2"),
 				"a written card's passage waits for a painting: %s" % str(waits))
@@ -157,7 +158,8 @@ func _designer() -> void:
 	_ok(said.contains("\"writing\"") and not said.contains("\"booklet\"") and not said.contains("\"art\"")
 		and not said.contains("ILLUSTRATION"),
 		"a written card's designer is not asked for its writing alone:\n%s" % said.right(600))
-	var p: Dictionary = {"prompt": PaperEpisode.designing(PrintedCard.look_safe({"frame": {"style": "line"}}), card, false, [], "front")}
+	var p: Dictionary = {"prompt": PaperEpisode.designing(PrintedCard.look_safe({"frame": {"style": "line"}}), card, false, [],
+		"front")}
 	_ok(String(p["prompt"]).contains("\"booklet\"") and String(p["prompt"]).contains("\"art\"")
 		and not String(p["prompt"]).contains("\"writing\""),
 		"the control: a printed card's designer is not asked for its booklet and its illustration")

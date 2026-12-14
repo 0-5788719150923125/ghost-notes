@@ -339,14 +339,17 @@ func _optional_voice() -> void:
 		"the control: the episode the take is of, opened again, keeps it going")
 	(_show.get("take") as Object).set("_saying", _ep.dir + "_another")
 	_show.call("_open_episode")
-	_ok(bool(((_show.get("take") as Object).get("_stop") as Dictionary).get("stop", false)), "an episode left while its take is said stops it")
+	_ok(bool(((_show.get("take") as Object).get("_stop") as Dictionary).get("stop", false)),
+		"an episode left while its take is said stops it")
 	# ...and Stop stops it, and holds it back from being said again on its own (the control: another episode's take is not busy)
-	_ok(not bool((_show.get("rows") as Object).call("made_busy")), "the control: a take still stopping for another episode leaves this one not busy")
+	_ok(not bool((_show.get("rows") as Object).call("made_busy")),
+		"the control: a take still stopping for another episode leaves this one not busy")
 	(_show.get("take") as Object).set("_stop", {})
 	(_show.get("take") as Object).set("_saying", _ep.dir)
 	_ok(bool((_show.get("rows") as Object).call("made_busy")), "this episode's take being said is work Stop can stop")
 	(_show.get("rows") as Object).call("made_stop")
-	_ok(bool(((_show.get("take") as Object).get("_stop") as Dictionary).get("stop", false)) and not String((_show.get("take") as Object).get("_stopped")).is_empty(),
+	_ok(bool(((_show.get("take") as Object).get("_stop") as Dictionary).get("stop", false))
+		and not String((_show.get("take") as Object).get("_stopped")).is_empty(),
 		"Stop stops the take being said, and it is not said again on its own until what it is said from changes")
 	(_show.get("take") as Object).set("_stopped", "")
 	(_show.get("take") as Object).set("_saying", "")

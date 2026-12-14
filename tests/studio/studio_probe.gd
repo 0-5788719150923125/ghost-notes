@@ -11,9 +11,9 @@ extends Node
 ## until every act's sound is made, so the WAV and the meters hear them. `--sound` writes the studio's sound from 0 to the end.
 ## `--eye/--aim` photographs from there instead of the chair (the set's space, m). `--prop ROLE=FILE` plays ROLE by the prop in
 ## FILE (`{thing, materials}`, as the library keeps one) in place of its fixture. `--scene ROLE` writes the studio as an agent
-## placing that thing sees it ([SceneLook]: its report printed, its pictures beside the probe's) and stops. The studio's things are
-## the fixture props (tests/fixtures/studio/), held in a library beside the pictures, and the head performs the fixture bank. It
-## prints where each act falls and asserts only that a frame is not uniform.
+## placing that thing sees it ([SceneLook]: its report printed, its pictures beside the probe's) and stops. The studio's things
+## are the fixture props (tests/fixtures/studio/), held in a library beside the pictures, and the head performs the fixture bank.
+## It prints where each act falls and asserts only that a frame is not uniform.
 
 const W := 1280
 const H := 720

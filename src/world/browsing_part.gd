@@ -179,10 +179,10 @@ func _reset_reading() -> void:
 const WORD := 0.4
 
 
-## The chapter's own clock: when each of its [param words] spoken words falls (s), estimated as a voice reads it - [param intro] before
-## the first, [constant WORD] a word, [param acts] ([WebScript]'s, each `after` a word and `dur` long) rested for together where they
-## come, [param gap] round each run of them. The same from the top or from a mid-way start, so what is read off it (a status bar's time,
-## how far a battery has run down) says where the reading is, never how it got there.
+## The chapter's own clock: when each of its [param words] spoken words falls (s), estimated as a voice reads it - [param intro]
+## before the first, [constant WORD] a word, [param acts] ([WebScript]'s, each `after` a word and `dur` long) rested for together
+## where they come, [param gap] round each run of them. The same from the top or from a mid-way start, so what is read off it (a
+## status bar's time, how far a battery has run down) says where the reading is, never how it got there.
 static func clock_of(words: int, acts_asked: Array, intro: float, gap: float) -> PackedFloat32Array:
 	var rests := {}
 	for a: Dictionary in acts_asked:

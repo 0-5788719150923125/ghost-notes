@@ -188,7 +188,8 @@ static func make(raw: Variant) -> Dictionary:
 	return out
 
 
-## Model [param m] in words, for whoever works on it after it is designed: what it is, how big, and its sections in the order they go on. "" for none.
+## Model [param m] in words, for whoever works on it after it is designed: what it is, how big, and its sections in the order they
+## go on. "" for none.
 static func said(m: Dictionary) -> String:
 	if m.is_empty():
 		return ""
@@ -1109,8 +1110,8 @@ static func planned(m: Dictionary) -> String:
 	return report(m) + "\n\n" + plan_text(m)
 
 
-## How many parts of [param m] stand once its section [param section] does: -1, all of them, where none is named; -2 where there is none
-## of that name.
+## How many parts of [param m] stand once its section [param section] does: -1, all of them, where none is named; -2 where there
+## is none of that name.
 static func upto(m: Dictionary, section: String) -> int:
 	var want := section.strip_edges().to_lower()
 	if want.is_empty():
@@ -1126,8 +1127,8 @@ static func most() -> int:
 	return PARTS_MOST
 
 
-## The model as it was handed in (already made: `{raw, made}`) or written in one [param reply] and made here, kept with its parts so
-## nothing need work them out again - or `{"error": why}`.
+## The model as it was handed in (already made: `{raw, made}`) or written in one [param reply] and made here, kept with its parts
+## so nothing need work them out again - or `{"error": why}`.
 static func kept(reply: String) -> Dictionary:
 	var d: Variant = TextGen.extract_json(reply)
 	if not (d is Dictionary):
@@ -1139,8 +1140,8 @@ static func kept(reply: String) -> Dictionary:
 	return {"raw": raw, "made": m}
 
 
-## How many parts one aims for (`lo`, `hi`), and how tall the lens of the episode drawn from [param seed] sees one in the middle of its
-## picture, in centimeters and in levels: what is cut off by the frame is no model.
+## How many parts one aims for (`lo`, `hi`), and how tall the lens of the episode drawn from [param seed] sees one in the middle
+## of its picture, in centimeters and in levels: what is cut off by the frame is no model.
 static func bounds(seed: int) -> Dictionary:
 	var lay := NamedPlaces.of("table").seated(seed)
 	var seen := TopView.headroom_at(lay["camera"], float(lay["fov"]), WorkAssembly.middle_of({}, lay["camera"]))

@@ -91,10 +91,10 @@ static func stood_in(mid: Vector3, size: Vector2, most: Vector2, inward: float, 
 	return mid + Vector3(room.x * across, 0.0, room.y * rng.randf_range(-0.8, 0.8))
 
 
-## How far a thing lying at [param at] (x, z), turned [param yaw], must slide to come out from under those lying on it ([param over]:
-## `{pos, yaw}` each) and off none lying beside it ([param beside]), the place kept for something else ([param keep]) or what it lies on
-## ([param within]): the shortest way out, up to [param most] (meters), straight away from them where that is as short as any. Nothing
-## where there is no way.
+## How far a thing lying at [param at] (x, z), turned [param yaw], must slide to come out from under those lying on it ([param
+## over]: `{pos, yaw}` each) and off none lying beside it ([param beside]), the place kept for something else ([param keep]) or
+## what it lies on ([param within]): the shortest way out, up to [param most] (meters), straight away from them where that is as
+## short as any. Nothing where there is no way.
 static func slid_out(at: Vector2, yaw: float, size: Vector2, over: Array[Dictionary], beside: Array[Dictionary], keep: Rect2,
 		within: Rect2, most := 0.2, step := 0.004) -> Vector2:
 	var from := Vector2.ZERO
@@ -125,9 +125,9 @@ static func slid_out(at: Vector2, yaw: float, size: Vector2, over: Array[Diction
 	return way * (best + step) if best < INF else Vector2.ZERO
 
 
-## How much higher thing [param k] lies than its own place says ([param heights]), on those set down before it that it overlaps: their
-## thickness ([param thick]) above the highest. [param downs] is when each was set down (INF: it is not lying), [param laps] the things
-## each overlaps. One put back lies on top, whatever order the places were made in.
+## How much higher thing [param k] lies than its own place says ([param heights]), on those set down before it that it overlaps:
+## their thickness ([param thick]) above the highest. [param downs] is when each was set down (INF: it is not lying), [param laps]
+## the things each overlaps. One put back lies on top, whatever order the places were made in.
 static func risen(k: int, downs: PackedFloat32Array, heights: PackedFloat32Array, laps: Array, thick: float) -> float:
 	if k >= downs.size() or downs[k] == INF or (laps[k] as Array).is_empty():
 		return 0.0

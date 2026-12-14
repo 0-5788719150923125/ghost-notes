@@ -1,14 +1,14 @@
 extends "res://tests/unit_ok_case.gd"
 
-## filmed_top_unit - what happens on a top, filmed ([FilmedTop], [EyeShot], [MiniatureSheet]): the board of a table (data/films/board.json)
-## and a fire pit (tests/fixtures/films/ring.json):
+## filmed_top_unit - what happens on a top, filmed ([FilmedTop], [EyeShot], [MiniatureSheet]): the board of a table
+## (data/films/board.json) and a fire pit (tests/fixtures/films/ring.json):
 ##
-## - the camera goes to what is thrown as it stops and comes back, over the shoulder of who threw it; one that arrives is there as it
-##   stops (the control: one that goes part of the way is not);
+## - the camera goes to what is thrown as it stops and comes back, over the shoulder of who threw it; one that arrives is there as
+##   it stops (the control: one that goes part of the way is not);
 ## - of two cameras that want a moment the first in the list has it; a seat's holds straight on to the next;
 ## - it walks beside who walks, all who set off together in one shot, and wanders only where nothing else wants it;
-## - the opening falls onto the group standing together, from an eye that sees them past what is in the way, still at its end and over
-##   every other camera; with nobody there it is pushed in on until the board's edge is at the frame's foot;
+## - the opening falls onto the group standing together, from an eye that sees them past what is in the way, still at its end and
+##   over every other camera; with nobody there it is pushed in on until the board's edge is at the frame's foot;
 ## - no shot jumps from one frame to the next; a tall frame keeps a landscape one's top edge;
 ## - a show with no opening has none.
 ##
@@ -94,7 +94,8 @@ func _order() -> void:
 	var seat := _cam(f, "seat", {"height": 46.0, "back": 22.0, "lens": 30.0, "holds": 20.0})
 	var dice := _cam(f, "dice", {"far": 30.0, "reach": 1.0, "rise": 80.0, "top": 80.0, "holds": 3.0})
 	var rests: Array[FilmedTop.Rested] = [_rest(Vector3(0.5, 0.0, 0.3), "Al", 24.0, 25.0)]
-	var turns: Array[FilmedTop.Turn] = [FilmedTop.Turn.of(30.0, "Al"), FilmedTop.Turn.of(10.0, "Bea"), FilmedTop.Turn.of(12.0, "Bea")]
+	var turns: Array[FilmedTop.Turn] = [FilmedTop.Turn.of(30.0, "Al"), FilmedTop.Turn.of(10.0, "Bea"),
+		FilmedTop.Turn.of(12.0, "Bea")]
 	f.plan([dice, seat], rests, turns, [])
 	_ok(f.shot(26.5).eye.distance_to(Vector3(0.5, 0.0, 0.3)) < 0.31, "the first in the list has the moment")
 	f.plan([seat, dice], rests, turns, [])
@@ -122,7 +123,8 @@ func _walks() -> void:
 		return Vector3((1.0 if name == "Al" else 2.0) + t * 0.1, 0.0, 0.0) if name != "Cy" else null
 	var goer := _cam(f, "goer", {"low": 100.0, "back": 200.0, "side": 1.0, "lens": 40.0, "lingers": 1.0})
 	var wander := _cam(f, "wander", {"after": 3.0, "speed": 2.0, "reach": 300.0, "height": 200.0, "lens": 40.0})
-	f.plan([goer, wander], [], [], [_walk(30.0, "Al", Vector2.ZERO, Vector2(5, 0)), _walk(30.5, "Bo", Vector2.ZERO, Vector2(5, 0)),
+	f.plan([goer, wander], [], [],
+		[_walk(30.0, "Al", Vector2.ZERO, Vector2(5, 0)), _walk(30.5, "Bo", Vector2.ZERO, Vector2(5, 0)),
 		_walk(30.6, "Cy", Vector2.ZERO, Vector2(5, 0))])
 	var them := f.wants.filter(func(w: FilmedTop.Want) -> bool: return w.way == FilmedTop.WALKS)
 	_ok(them.size() == 1 and (them[0] as FilmedTop.Want).names.size() == 3, "who sets off together is in one shot")
@@ -166,7 +168,8 @@ func _opening() -> void:
 			_wall = Vector2(s.eye.x, s.eye.z)
 			f.plan([], [], [], [])
 			var round := f.shot(end - 0.01).eye
-			_ok(not _walled(round, Vector3.ZERO) and Vector2(round.x, round.z).distance_to(_wall) > 1.5, "round past what is in the way")
+			_ok(not _walled(round, Vector3.ZERO) and Vector2(round.x, round.z).distance_to(_wall) > 1.5,
+				"round past what is in the way")
 		_steady(f, 0.0, end + 4.0, 0.2 if by < 0.5 else 1.0)
 		f.opened = -INF
 		f.plan([], [], [], [])

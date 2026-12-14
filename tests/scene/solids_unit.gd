@@ -23,10 +23,13 @@ const CUBE := ["make", {"base": "cube"}]
 const BAND := {"signal": "band", "at": "place"}
 
 ## Things no scene ships, each a `solids` layer's settings.
-const MAKES := {"makes": {"blurb": "What the bodies are.", "rows": {"cube": {"base": "cube"}, "lamp": {"cuts": 1, "round": true}}}}
+const MAKES := {"makes": {"blurb": "What the bodies are.",
+	"rows": {"cube": {"base": "cube"}, "lamp": {"cuts": 1, "round": true}}}}
 const OTHERS := {
-	"a heap of dice": {"distance": 5.0, "pitch": [0.5, 0.0, 0.0], "things": [[["kind", "bodies"], ["count", 7], ["make", {"of": "makes.cube"}],
-		["spread", [0.0, 0.8]], ["turned", [[0.0, 1.0], [0.0, 1.0], [0.0, 1.0]]], ["size", 0.3], ["apart", 1.0], ["hue_walk", 0.4],
+	"a heap of dice": {"distance": 5.0, "pitch": [0.5, 0.0, 0.0],
+		"things": [[["kind", "bodies"], ["count", 7], ["make", {"of": "makes.cube"}],
+		["spread", [0.0, 0.8]], ["turned", [[0.0, 1.0], [0.0, 1.0], [0.0, 1.0]]], ["size", 0.3], ["apart", 1.0],
+			["hue_walk", 0.4],
 		["level", {"signal": "beat"}], ["spin", [0.0, 0.4, 0.0]], ["spin_by", [0.0, 1.0]], ["edge", "dark"], ["gloss", 0.6]]]},
 	"a level meter of posts": {"distance": 6.0, "pitch": [0.7, 0.0, 0.0], "things": [[["kind", "panels"], ["count", 24],
 		["radius", 1.4], ["wide", 0.06], ["tall", 0.15], ["slide", 1.2], ["level", BAND], ["hue", 0.33], ["hue_by", [-0.33, 0.0]],
@@ -95,7 +98,8 @@ func _dice() -> void:
 	var dice := _rng(9)
 	var l := Solids.new(dice, {"things": [[["kind", "bodies"], CUBE]]})
 	l.tell({"more": [["size", 0.3], ["hue", 0.2], ["glow", {"signal": "energy"}]]})
-	_ok(dice.state == _rng(9).state and (l._things[0] as Bodies)._bodies[0].size == 0.3, "what is told after is heard, and draws nothing")
+	_ok(dice.state == _rng(9).state and (l._things[0] as Bodies)._bodies[0].size == 0.3,
+		"what is told after is heard, and draws nothing")
 	l.tell({"more": [["size", [0.3, 0.6]]]})
 	_ok(dice.state != _rng(9).state, "control: a range does")
 
@@ -152,7 +156,8 @@ func _panels() -> void:
 	var level := true
 	for i in range(1, 16):
 		level = level and is_equal_approx(p._panels[i].center.y, p._panels[16 - i].center.y)
-	_ok(level and p._panels[0].center.y > p._panels[8].center.y + 0.8, "the ring closes: up one half with the spectrum, down the other")
+	_ok(level and p._panels[0].center.y > p._panels[8].center.y + 0.8,
+		"the ring closes: up one half with the spectrum, down the other")
 	var twisted := _made([row + [["twist", [PI * 0.5, 0.3]]]])
 	twisted.update(_music(1.0, 0.0), DT, HALF)
 	var t := twisted._things[0] as Panels
@@ -175,7 +180,8 @@ func _away(of: Shards) -> float:
 
 
 func _shards() -> void:
-	var row := [["kind", "shards"], ["size", 1.0], ["half", [0.5, 1.0]], ["cuts", [8, 12]], ["grows", 2.0], ["strain", [0.4, 0.8]]]
+	var row := [["kind", "shards"], ["size", 1.0], ["half", [0.5, 1.0]], ["cuts", [8, 12]], ["grows", 2.0],
+		["strain", [0.4, 0.8]]]
 	var l := _made([row])
 	var s := l._things[0] as Shards
 	var began := s._shards.size()
@@ -206,13 +212,15 @@ func _others() -> void:
 	for name: String in OTHERS:
 		var scene := GhostScene.new()
 		scene.scene_name = "other"
-		scene.declaration = {"label": name, "framing": "field", "tables": MAKES, "steps": [{"layer": "solids", "set": OTHERS[name]}]}
+		scene.declaration = {"label": name, "framing": "field", "tables": MAKES,
+			"steps": [{"layer": "solids", "set": OTHERS[name]}]}
 		scene.init_with_seed(3)
 		scene.size = Vector2(960, 540)
 		for i in 360:
 			scene.update(_music(0.8, 0.2, 1.0 if i % 15 == 0 else 0.0), DT)
 		var l := scene.layers[0] as Solids
 		var pieces := l._far_to_near().size()
-		_ok(l._things.size() == (OTHERS[name]["things"] as Array).size() and pieces >= 7, "%s, told as rows alone, stands and plays (%d pieces)"
+		_ok(l._things.size() == (OTHERS[name]["things"] as Array).size() and pieces >= 7,
+			"%s, told as rows alone, stands and plays (%d pieces)"
 			% [name, pieces])
 		scene.free()

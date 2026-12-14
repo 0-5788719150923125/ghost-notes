@@ -1,8 +1,8 @@
 extends RefCounted
 class_name Stocked
 
-## Stocked - flat things of one size kept in a hollow one ([Filed]) while some are taken out and some of those put back, as a row of
-## `data/stocks/` ([constant SCHEMA]) says they are kept: how they lie there ([method way_for]), how many fill it ([method
+## Stocked - flat things of one size kept in a hollow one ([Filed]) while some are taken out and some of those put back, as a row
+## of `data/stocks/` ([constant SCHEMA]) says they are kept: how they lie there ([method way_for]), how many fill it ([method
 ## wanted]), and where each waits ([method kept], a [Stocked.Kept]).
 ##
 ## Those to be taken wait where they come out without going through another: on edge, apart from one another and off the leaning
@@ -12,8 +12,8 @@ class_name Stocked
 ## smallest pile takes the returns when the one drawn by lot would leave the rest too few. A hollow with room for one pile, with
 ## one put back before another is taken, is filed on edge instead.
 ##
-## Some are looked at where they are (`looked`, [DrawnOut]): in a file, drawn up out of their own places; in piles, the tops of those nothing is
-## taken from.
+## Some are looked at where they are (`looked`, [DrawnOut]): in a file, drawn up out of their own places; in piles, the tops of
+## those nothing is taken from.
 ##
 ## Pure, any thread: places only. Test: tests/world/stocked_unit.gd.
 
@@ -22,11 +22,14 @@ const SCHEMA := {"type": "record", "fields": {
 	"blurb": {"type": "text", "required": true, "blurb": "How, in a sentence."},
 	"needs": {"type": "number", "min": 1.0, "max": 2.0, "default": 1.03,
 		"blurb": "The room one needs to stand, its own size times this; under a lid, its height too."},
-	"shows": {"type": "fraction", "default": 0.6, "blurb": "How much of one's height the walls must reach for it to stand in an open one."},
+	"shows": {"type": "fraction", "default": 0.6,
+		"blurb": "How much of one's height the walls must reach for it to stand in an open one."},
 	"neat": {"type": "fraction", "default": 0.4, "blurb": "How untidy its piles are, where 1 is things left as they fell."},
-	"looked_at": {"type": "count", "max": 64, "default": 9, "blurb": "The most that may be looked at, each in a place of its own."},
+	"looked_at": {"type": "count", "max": 64, "default": 9,
+		"blurb": "The most that may be looked at, each in a place of its own."},
 	"most": {"type": "count", "default": 1000, "blurb": "The most it is ever filled with."},
-	"handled": {"type": "record", "default": {}, "fields": DrawnOut.FIELDS, "blurb": "How one is taken out, put back and looked at ([DrawnOut])."},
+	"handled": {"type": "record", "default": {}, "fields": DrawnOut.FIELDS,
+		"blurb": "How one is taken out, put back and looked at ([DrawnOut])."},
 	"open": {"type": "record", "required": true, "blurb": "Kept with no lid.", "fields": {
 		"file": {"type": "record", "required": true, "blurb": "On edge.", "fields": {
 			"pitch": {"type": "number", "min": 0.0001, "max": 1.0, "required": true, "blurb": "From one to the next (meters)."},
@@ -39,22 +42,29 @@ const SCHEMA := {"type": "record", "fields": {
 	"lidded": {"type": "record", "required": true, "blurb": "Kept under a lid.", "fields": {
 		"file": {"type": "record", "required": true, "blurb": "On edge, in rows side by side.", "fields": {
 			"rows_gap": {"type": "number", "min": 0.0, "max": 1.0, "default": 0.006, "blurb": "Between two rows (meters)."},
-			"thick": {"type": "number", "min": 1.0, "max": 10.0, "default": 1.02, "blurb": "From one to the next at most, its thicknesses."},
-			"front": {"type": "number", "min": 0.0, "max": 1.0, "default": 0.0, "blurb": "The first stands clear of the front wall by this (meters)."},
-			"tip": {"type": "fraction", "default": 0.1, "blurb": "The room left at the end to tip one forward, a share of its width."},
+			"thick": {"type": "number", "min": 1.0, "max": 10.0, "default": 1.02,
+				"blurb": "From one to the next at most, its thicknesses."},
+			"front": {"type": "number", "min": 0.0, "max": 1.0, "default": 0.0,
+				"blurb": "The first stands clear of the front wall by this (meters)."},
+			"tip": {"type": "fraction", "default": 0.1,
+				"blurb": "The room left at the end to tip one forward, a share of its width."},
 			"near": {"type": "list", "of": {"type": "count"}, "default": [4, 24],
 				"blurb": "Those taken come from this many places a piece at the far end, and at least the second."}}},
-		"thick": {"type": "number", "min": 1.0, "max": 10.0, "default": 1.02, "blurb": "From one to the next in a pile, its thicknesses."}}},
+		"thick": {"type": "number", "min": 1.0, "max": 10.0, "default": 1.02,
+			"blurb": "From one to the next in a pile, its thicknesses."}}},
 	"piles": {"type": "record", "required": true, "blurb": "In piles.", "fields": {
 		"full": {"type": "fraction", "default": 0.6, "blurb": "How much of what the piles could hold is there."},
 		"over": {"type": "number", "min": 0.0, "max": 0.1, "default": 0.004, "blurb": "Left clear under the rim (meters)."},
 		"spare": {"type": "list", "of": {"type": "count"}, "default": [2, 1],
 			"blurb": "How many piles are kept for taking from where there are more than that, and where there are not."}}},
 	"put_back": {"type": "record", "default": {}, "blurb": "One put back.", "fields": {
-		"pitch": {"type": "number", "min": 1.0, "max": 10.0, "default": 1.1, "blurb": "On a pile: from one to the next, its thicknesses..."},
+		"pitch": {"type": "number", "min": 1.0, "max": 10.0, "default": 1.1,
+			"blurb": "On a pile: from one to the next, its thicknesses..."},
 		"turned": {"type": "number", "min": 0.0, "max": 3.2, "default": 0.14, "blurb": "...and turned between these (radians)."},
-		"over": {"type": "number", "min": 0.0, "max": 100.0, "default": 2.0, "blurb": "Among piles none is put back on: this much over where it waited, its thicknesses."}}},
-	"beside": {"type": "record", "default": {}, "blurb": "Where the small things kept with them lie, shares of the room inside.", "fields": {
+		"over": {"type": "number", "min": 0.0, "max": 100.0, "default": 2.0,
+			"blurb": "Among piles none is put back on: this much over where it waited, its thicknesses."}}},
+	"beside": {"type": "record", "default": {}, "blurb": "Where the small things kept with them lie, shares of the room inside.",
+		"fields": {
 		"across": {"type": "fraction", "default": 0.28, "blurb": "This far either side of its middle."},
 		"back": {"type": "pair", "min": 0.0, "max": 1.0, "default": [0.07, 0.13], "blurb": "Between these, from its back."},
 		"turned": {"type": "number", "min": 0.0, "max": 3.2, "default": 0.25, "blurb": "Turned at most this (radians)."}}}}}
@@ -79,7 +89,8 @@ class Kept extends RefCounted:
 	var back_at := Vector3.ZERO
 	var back_turn := 0.0
 
-	## The highest point of any of them, each [param size] and [param thick]: what one taken out, put back or turned over passes over.
+	## The highest point of any of them, each [param size] and [param thick]: what one taken out, put back or turned over passes
+	## over.
 	func top(size: Vector2, thick: float) -> float:
 		var out := -INF
 		for list: Array[Transform3D] in [rest, taken, looked]:
@@ -134,7 +145,8 @@ func wanted(way: String, takes: int) -> int:
 	if way == "piles":
 		var plots := Filed.plots(inner, size)
 		var of: Dictionary = row["piles"]
-		return clampi(int(float(plots.x * plots.y) * (inner.size.y - float(of["over"])) / _rise() * float(of["full"])), takes, most)
+		return clampi(int(float(plots.x * plots.y) * (inner.size.y - float(of["over"])) / _rise() * float(of["full"])), takes,
+			most)
 	if lidded:
 		return most
 	var file: Dictionary = row["open"]["file"]
@@ -173,8 +185,8 @@ static func drawn(mesh: Mesh, places: Array) -> MultiMeshInstance3D:
 # --- put back, and with them
 
 
-## Where the [param k]-th taken of those [param kept] goes when it is put back: where it waited - or, off a pile, on the one the returns
-## go to, the [param before]-th of them, a little off true by [param off] (-0.5 to 0.5).
+## Where the [param k]-th taken of those [param kept] goes when it is put back: where it waited - or, off a pile, on the one the
+## returns go to, the [param before]-th of them, a little off true by [param off] (-0.5 to 0.5).
 func back_for(kept: Kept, k: int, before: int, off: float) -> Transform3D:
 	var of: Dictionary = row["put_back"]
 	if kept.piled:
@@ -191,7 +203,8 @@ func beside(rng: RandomNumberGenerator) -> Transform3D:
 	var of: Dictionary = row["beside"]
 	var x := inner.get_center().x + rng.randf_range(-float(of["across"]), float(of["across"])) * inner.size.x
 	var z := inner.position.z + inner.size.z * rng.randf_range(float(of["back"][0]), float(of["back"][1]))
-	return Transform3D(Basis(Vector3.UP, rng.randf_range(-float(of["turned"]), float(of["turned"]))), Vector3(x, inner.position.y + 0.001, z))
+	return Transform3D(Basis(Vector3.UP, rng.randf_range(-float(of["turned"]), float(of["turned"]))),
+		Vector3(x, inner.position.y + 0.001, z))
 
 
 # --- on edge

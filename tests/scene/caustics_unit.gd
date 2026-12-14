@@ -8,7 +8,8 @@ extends "res://tests/unit_ok_case.gd"
 ## - A beat drops a ring at most every `drip_gap`, and never more than there may be at once. Control: told no drips, none.
 ## - A shelf rises out of the water at one side. Control: told none, it is wet throughout.
 ## - The grid costs as much with many waves as with few, to within a third.
-## - What is told in turn is drawn as it is when told at once; what is never told, from its own stream: the scene's dice do not move.
+## - What is told in turn is drawn as it is when told at once; what is never told, from its own stream: the scene's dice do not
+##   move.
 ## - A SECOND THING AS DATA: light through an old pane on a bare wall, slow and clear and unflashing, is a declaration alone.
 
 const DT := 1.0 / 30.0
@@ -17,7 +18,8 @@ const Caustics := preload("res://src/scene/caustics.gd")
 const PANE := {"label": "Pane", "blurb": "A unit's scene.", "framing": "field",
 	"steps": [
 		{"layer": "caustics",
-			"set": {"waves": 4, "speed": 0.02, "height": 0.02, "bends": 1.5, "depth": 0.6, "murk": 0.0, "glare": 0.0, "sun": [200, 70],
+			"set": {"waves": 4, "speed": 0.02, "height": 0.02, "bends": 1.5, "depth": 0.6, "murk": 0.0, "glare": 0.0,
+				"sun": [200, 70],
 				"light": [1.0, 0.86, 0.62], "dim": 0.25, "floor": [0.08, 0.12, 0.6], "grain": 0.02, "floor_cells": 64}},
 		{"layer": "dust", "set": {"count": 40}}]}
 
@@ -95,7 +97,8 @@ func _gathers() -> void:
 	var l := _layer(told)
 	_play(l, 6.0, 0.6, 0.6)
 	var rough := _light(l)
-	_ok(rough.x > 0.2 and absf(rough.y - 1.0) < 0.001, "it gathers in ribs (%.2f of its mean) and none of it is lost (%.4f)" % [rough.x, rough.y])
+	_ok(rough.x > 0.2 and absf(rough.y - 1.0) < 0.001, "it gathers in ribs (%.2f of its mean) and none of it is lost (%.4f)"
+		% [rough.x, rough.y])
 	told["height"] = 0.0
 	var still := _layer(told)
 	_play(still, 6.0, 0.6, 0.6)
@@ -112,8 +115,10 @@ func _hears() -> void:
 	_play(low, 10.0, 0.7, 0.0)
 	var high := _layer({"waves": 10})
 	_play(high, 10.0, 0.0, 0.7)
-	_ok(stands.call(low, 0, 4) > 2.0 * stands.call(low, 6, 10), "low sound raises the long waves (%.2f, the short %.2f)" % [stands.call(low, 0, 4), stands.call(low, 6, 10)])
-	_ok(stands.call(high, 6, 10) > 2.0 * stands.call(high, 0, 4), "high sound raises the short (%.2f, the long %.2f)" % [stands.call(high, 6, 10), stands.call(high, 0, 4)])
+	_ok(stands.call(low, 0, 4) > 2.0 * stands.call(low, 6, 10), "low sound raises the long waves (%.2f, the short %.2f)"
+		% [stands.call(low, 0, 4), stands.call(low, 6, 10)])
+	_ok(stands.call(high, 6, 10) > 2.0 * stands.call(high, 0, 4), "high sound raises the short (%.2f, the long %.2f)"
+		% [stands.call(high, 6, 10), stands.call(high, 0, 4)])
 	_ok(low._bent.waves.wavelength_of(0) > low._bent.waves.wavelength_of(9) * 3.0, "...the first the longest")
 
 
@@ -129,20 +134,23 @@ func _drips() -> void:
 				most[3] = mini(most[3], most[2] - last[0])
 			last[0] = most[2]
 			most[1] = l._next)
-	_ok(most[1] >= 10 and most[3] >= 14, "a beat drops one in, and a gap goes by (%d, %d frames apart at least)" % [most[1], most[3]])
+	_ok(most[1] >= 10 and most[3] >= 14, "a beat drops one in, and a gap goes by (%d, %d frames apart at least)"
+		% [most[1], most[3]])
 	_ok(most[0] >= 2 and most[0] <= Caustics.MOST_RINGS, "...never more than four at once (%d)" % most[0])
 	var ring := l._now().rings[0]
 	var flat := _layer({"height": 0.0})
 	_play(flat, 0.1)
 	flat._bent.ripple(flat._now())
-	WaveField.sweep_ring(ring, flat._bent.corner, flat._bent.step, flat._bent.across, flat._bent.down, flat._bent._h, flat._bent._gx, flat._bent._gy, flat._bent._jz)
+	WaveField.sweep_ring(ring, flat._bent.corner, flat._bent.step, flat._bent.across, flat._bent.down, flat._bent._h,
+		flat._bent._gx, flat._bent._gy, flat._bent._jz)
 	var inside := true
 	var stood := 0.0
 	for i in flat._bent._h.size():
 		var p := flat._bent.corner + Vector2(i % flat._bent.across, i / flat._bent.across) * flat._bent.step
 		stood = maxf(stood, absf(flat._bent._h[i]))
 		inside = inside and (is_zero_approx(flat._bent._h[i]) or absf(p.distance_to(ring.at) - ring.radius) <= ring.width + 0.001)
-	_ok(stood > 0.0 and stood <= ring.height * 1.0001 and inside, "a ring stands no higher than it is told, and only about its front (%.5f of %.5f)" % [stood, ring.height])
+	_ok(stood > 0.0 and stood <= ring.height * 1.0001 and inside,
+		"a ring stands no higher than it is told, and only about its front (%.5f of %.5f)" % [stood, ring.height])
 	var none := _layer({})
 	_play(none, 3.0, 0.5, 0.5, true)
 	_ok(none._running.is_empty(), "control: told no drips, a beat drops none")
@@ -151,7 +159,8 @@ func _drips() -> void:
 func _shelves() -> void:
 	var dry := func(l: Caustics) -> float: return 1.0 - float(l._bent.wet) / l._bent.depths.size()
 	var l := _layer({"shelf": [0.0, 0.5, 0.05]})
-	_ok(dry.call(l) > 0.1 and dry.call(l) < 0.5 and l._bent.depths[0] < Caustics.DRY and l._bent.depths[l._bent.across - 1] > 0.15,
+	_ok(dry.call(l) > 0.1 and dry.call(l) < 0.5 and l._bent.depths[0] < Caustics.DRY and l._bent.depths[l._bent.across - 1]
+		> 0.15,
 		"a shelf rises out of it at one side (%.2f dry)" % dry.call(l))
 	_ok(is_zero_approx(dry.call(_layer({"shelf": []}))), "control: told none, it is wet throughout")
 
@@ -197,7 +206,8 @@ func _second() -> void:
 	for i in 120:
 		scene.update(AudioFeatures.new(), DT)
 	var l: Caustics = scene.layers[0]
-	_ok((scene._play as ScenePlay).error.is_empty(), "light through a pane is a declaration alone (%s)" % (scene._play as ScenePlay).error)
+	_ok((scene._play as ScenePlay).error.is_empty(), "light through a pane is a declaration alone (%s)"
+		% (scene._play as ScenePlay).error)
 	var cols: PackedColorArray = l._bent.run({"now": l._now()})[0]["cols"]
 	var least := INF
 	var most := 0.0

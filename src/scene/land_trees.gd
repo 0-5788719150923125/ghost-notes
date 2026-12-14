@@ -366,7 +366,8 @@ func _ground(dice: RandomNumberGenerator, terrain: Terrain) -> Ground:
 	g.moisture = Field.make("fbm", dice.randi(), dice.randf_range(0.30, 0.70), 2)
 	g.grove = dice.randf_range(0.40, 0.56)
 	g.grove_soft = dice.randf_range(0.06, 0.16)
-	# How steep is too steep is a share of this land's own slopes: one angle for every landform bars all of one and none of another.
+	# How steep is too steep is a share of this land's own slopes: one angle for every landform bars all of one and none of
+	# another.
 	var slopes := PackedFloat32Array()
 	for _i in 256:
 		slopes.append(terrain.normal_world(dice.randf_range(-g.margin, g.margin), dice.randf_range(-g.margin, g.margin)).y)

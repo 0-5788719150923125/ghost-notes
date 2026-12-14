@@ -21,7 +21,8 @@ func _initialize() -> void:
 		var row := Data.read("bodies", key)
 		var ends := ((row["strong"] as Array) + (row["faint"] as Array)).all(func(e: Array) -> bool:
 			return e[0] != e[1] and int(e[0]) < (row["points"] as Array).size() and int(e[1]) < (row["points"] as Array).size())
-		_ok(Schema.problems(row, Data.schema_of("bodies"), key).is_empty() and ends, "%s holds to its schema, its edges to its points" % key.get_file())
+		_ok(Schema.problems(row, Data.schema_of("bodies"), key).is_empty() and ends,
+			"%s holds to its schema, its edges to its points" % key.get_file())
 	var wrong: Dictionary = Data.read("bodies", "prism").duplicate(true)
 	wrong.erase("points")
 	_ok(Schema.problems(wrong, Data.schema_of("bodies"), "wrong").size() == 1, "control: a row with no points does not")

@@ -1,13 +1,14 @@
 extends RefCounted
 class_name SatRound
 
-## SatRound - people sat round something in the middle of a top, as a row of `data/rounds/` ([constant SCHEMA]) says: who sits where
-## ([method seats]), where each keeps what is theirs and their hand reaches from ([method at]), what each throws toward the middle
-## ([method throw_from], as [ThrownBake] is handed it), and the squares of what is laid there ([method cell], [method square]).
+## SatRound - people sat round something in the middle of a top, as a row of `data/rounds/` ([constant SCHEMA]) says: who sits
+## where ([method seats]), where each keeps what is theirs and their hand reaches from ([method at]), what each throws toward the
+## middle ([method throw_from], as [ThrownBake] is handed it), and the squares of what is laid there ([method cell], [method
+## square]).
 ##
-## A seat is degrees round the top: 0 the far side, 90 the right, -90 the left, 180 at the viewer's elbow. The way round is a rounded
-## rectangle about the middle, of the half-sizes it is asked at. What is laid in the middle is a map, `{size: [across, deep], grid}`: in
-## squares, or a free measure (`grid` false). Units are meters, x to the right, z toward the viewer.
+## A seat is degrees round the top: 0 the far side, 90 the right, -90 the left, 180 at the viewer's elbow. The way round is a
+## rounded rectangle about the middle, of the half-sizes it is asked at. What is laid in the middle is a map, `{size: [across,
+## deep], grid}`: in squares, or a free measure (`grid` false). Units are meters, x to the right, z toward the viewer.
 ##
 ## Pure. Test: tests/world/sat_round_unit.gd.
 
@@ -16,18 +17,27 @@ const SCHEMA := {"type": "record", "fields": {
 	"blurb": {"type": "text", "required": true, "blurb": "How, in a sentence."},
 	"middle": {"type": "pair", "default": [0.0, 0.0], "blurb": "Its middle (meters)."},
 	"top": {"type": "pair", "min": 0.1, "max": 10.0, "required": true, "blurb": "The least of a top it wants (meters)."},
-	"board": {"type": "pair", "min": 0.01, "max": 10.0, "required": true, "blurb": "The most of it that may be covered in the middle (meters)."},
-	"round": {"type": "number", "min": 1.0, "max": 20.0, "default": 2.0, "blurb": "How square the way round it is: 2 an ellipse, more a rounded rectangle."},
+	"board": {"type": "pair", "min": 0.01, "max": 10.0, "required": true,
+		"blurb": "The most of it that may be covered in the middle (meters)."},
+	"round": {"type": "number", "min": 1.0, "max": 20.0, "default": 2.0,
+		"blurb": "How square the way round it is: 2 an ellipse, more a rounded rectangle."},
 	"clear": {"type": "number", "min": 0.0, "max": 1.0, "default": 0.0, "blurb": "Kept free round the board (meters)."},
-	"edge": {"type": "number", "min": 0.0, "max": 1.0, "default": 0.0, "blurb": "What comes to rest this near the top's edge is off it (meters)."},
+	"edge": {"type": "number", "min": 0.0, "max": 1.0, "default": 0.0,
+		"blurb": "What comes to rest this near the top's edge is off it (meters)."},
 	"sides": {"type": "pair", "min": 0.0, "max": 180.0, "default": [50.0, 125.0],
 		"blurb": "Where those nobody placed sit on either hand, from the far side's first (degrees)."},
-	"home": {"type": "pair", "min": 0.0, "max": 10.0, "required": true, "blurb": "Where each keeps their things: half across, half down (meters)."},
-	"reach": {"type": "pair", "min": 0.0, "max": 10.0, "required": true, "blurb": "Where a hand comes from, out over the edge (meters)."},
-	"aim": {"type": "pair", "min": 0.0, "max": 10.0, "required": true, "blurb": "What a throw is aimed at, in front of them (meters)."},
-	"spread": {"type": "number", "min": 0.0, "max": 90.0, "default": 0.0, "blurb": "How far to either side of their seat it may be (degrees)."},
-	"up": {"type": "pair", "min": 0.0, "max": 2.0, "default": [0.1, 0.1], "blurb": "How high over the top a hand lets go (meters)."},
-	"tries": {"type": "count", "default": 10, "blurb": "How many times a throw that cannot be read is tried, each nearer what is theirs."},
+	"home": {"type": "pair", "min": 0.0, "max": 10.0, "required": true,
+		"blurb": "Where each keeps their things: half across, half down (meters)."},
+	"reach": {"type": "pair", "min": 0.0, "max": 10.0, "required": true,
+		"blurb": "Where a hand comes from, out over the edge (meters)."},
+	"aim": {"type": "pair", "min": 0.0, "max": 10.0, "required": true,
+		"blurb": "What a throw is aimed at, in front of them (meters)."},
+	"spread": {"type": "number", "min": 0.0, "max": 90.0, "default": 0.0,
+		"blurb": "How far to either side of their seat it may be (degrees)."},
+	"up": {"type": "pair", "min": 0.0, "max": 2.0, "default": [0.1, 0.1],
+		"blurb": "How high over the top a hand lets go (meters)."},
+	"tries": {"type": "count", "default": 10,
+		"blurb": "How many times a throw that cannot be read is tried, each nearer what is theirs."},
 	"figure": {"type": "record", "required": true, "blurb": "What stands on a square.", "fields": {
 		"share": {"type": "fraction", "default": 1.0, "blurb": "How wide it is, of a square..."},
 		"wide": {"type": "pair", "min": 0.0, "max": 1.0, "required": true, "blurb": "...never less or more than this (meters)."},
@@ -61,11 +71,12 @@ static func of(key: String) -> SatRound:
 	return SatRound.new(Data.read("rounds", key))
 
 
-## Round [param key] as whoever builds its top is told, whole centimeters: its `top` and its `board` (across, down), how `deep` the board's middle
-## lies from the top's own; and that `middle` in meters, for who looks over it.
+## Round [param key] as whoever builds its top is told, whole centimeters: its `top` and its `board` (across, down), how `deep`
+## the board's middle lies from the top's own; and that `middle` in meters, for who looks over it.
 static func told(key: String) -> Dictionary:
 	var sat := of(key)
-	return {"top": [roundf(sat.top.x * 100.0), roundf(sat.top.y * 100.0)], "board": [roundf(sat.board.x * 100.0), roundf(sat.board.y * 100.0)],
+	return {"top": [roundf(sat.top.x * 100.0), roundf(sat.top.y * 100.0)],
+		"board": [roundf(sat.board.x * 100.0), roundf(sat.board.y * 100.0)],
 		"deep": roundi((sat.middle.y - Tables.ORIGIN.y) * 100.0), "middle": sat.middle.y}
 
 
@@ -76,8 +87,8 @@ func _pair(key: String) -> Vector2:
 # --- who sits where
 
 
-## Where each of [param people] sits, by name: as [param given] says (degrees), and otherwise spread round from the far side - the first
-## at its middle, the others on either hand, the emptier first.
+## Where each of [param people] sits, by name: as [param given] says (degrees), and otherwise spread round from the far side - the
+## first at its middle, the others on either hand, the emptier first.
 func seats(people: PackedStringArray, given: Dictionary) -> Dictionary:
 	var out := {}
 	var right := PackedStringArray()
@@ -129,11 +140,12 @@ func landing() -> Rect2:
 
 ## The top itself as a box things land on ([constant ThrownBake.BOX]).
 func ground() -> Dictionary:
-	return {"at": Vector3(middle.x, -0.2, middle.y), "half": Vector3(top.x * 0.5, 0.2, top.y * 0.5), "friction": 0.5, "bounce": 0.3}
+	return {"at": Vector3(middle.x, -0.2, middle.y), "half": Vector3(top.x * 0.5, 0.2, top.y * 0.5), "friction": 0.5,
+		"bounce": 0.3}
 
 
-## Throw [param id] of [param things] from the seat at [param degrees], [param figures] standing in its way (`{at, w, down}` each: one
-## that is down lies flat): aimed at the open top in front of them, nearer what is theirs as it goes on being unreadable.
+## Throw [param id] of [param things] from the seat at [param degrees], [param figures] standing in its way (`{at, w, down}` each:
+## one that is down lies flat): aimed at the open top in front of them, nearer what is theirs as it goes on being unreadable.
 func throw_from(id: int, degrees: float, things: Array, figures: Array, seed: int) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([seed, id, "aims"])
@@ -148,7 +160,8 @@ func throw_from(id: int, degrees: float, things: Array, figures: Array, seed: in
 		var w := float(f["w"])
 		var tall := w * figure_tall * 0.5
 		var half := Vector3(w * 0.5, 0.002, tall) if bool(f["down"]) else Vector3(w * 0.5, tall, w * 0.4)
-		boxes.append({"at": Vector3((f["at"] as Vector2).x, half.y, (f["at"] as Vector2).y), "half": half, "friction": 0.4, "bounce": 0.2})
+		boxes.append({"at": Vector3((f["at"] as Vector2).x, half.y, (f["at"] as Vector2).y), "half": half, "friction": 0.4,
+			"bounce": 0.2})
 	var hand := at(degrees, reach)
 	return {"id": id, "hand": Vector3(hand.x, rng.randf_range(float(_row["up"][0]), float(_row["up"][1])), hand.y), "aims": aims,
 		"things": things, "boxes": boxes}

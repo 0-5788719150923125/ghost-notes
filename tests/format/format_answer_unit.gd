@@ -3,9 +3,9 @@ extends "res://tests/unit_ok_case.gd"
 ## format_answer_unit - every static a format's part answers through [method Format.answer] takes the format's key first, as
 ## the call hands it (`[key] + args`), so no answer fails as the app asks it while a test that calls it directly passes:
 ##
-## - EVERY NAME ASKED IS SWEPT: each `Format.answer(.., "name", ..)` and `_format_answer("name", ..)` in src/, each a
-##   pipeline's read asks (`format_says`, data/pipelines/), and every part script ([constant FormatPart.PARTS]) defining that name, its first argument `key` (CONTROL: a script whose answer takes no
-##   key is found).
+## - EVERY NAME ASKED IS SWEPT: each `Format.answer(.., "name", ..)` and `_format_answer("name", ..)` in src/, each a pipeline's
+##   read asks (`format_says`, data/pipelines/), and every part script ([constant FormatPart.PARTS]) defining that name, its first
+##   argument `key` (CONTROL: a script whose answer takes no key is found).
 ##
 ##   a unit of tests/format/format_units_check.gd (`-- --only=format_answer_unit`)
 

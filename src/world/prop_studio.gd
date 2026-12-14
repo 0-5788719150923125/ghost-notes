@@ -2,10 +2,10 @@ extends RefCounted
 class_name PropStudio
 
 ## PropStudio - a thing photographed alone, as it is built: every part at its real size on a ground ruled in centimeters (a
-## brighter line every five), lit as [StudioLook] lights it, its flames lit. The set dresser's close looks ([method things], [method thing]) and a
-## prop's picture on the Props card and its shelves ([method picture], [method cached]; one a scene builds by code, [method
-## picture_made]) and the pictures an agent refining one is shown ([method views]) are taken here; a prop built whole to be turned
-## in the hand is [method model].
+## brighter line every five), lit as [StudioLook] lights it, its flames lit. The set dresser's close looks ([method things],
+## [method thing]) and a prop's picture on the Props card and its shelves ([method picture], [method cached]; one a scene builds
+## by code, [method picture_made]) and the pictures an agent refining one is shown ([method views]) are taken here; a prop built
+## whole to be turned in the hand is [method model].
 ##
 ## Rendered in this process, off screen: a SubViewport drawn only while a picture is being taken, then stopped ([method render]).
 ## A process with no renderer (headless) takes none ([method can_see]). A prop's picture is kept on the library's `pictures` shelf
@@ -34,8 +34,8 @@ const SHEET := Vector2i(1280, 720)
 const SHEET_GROUND := Color(0.06, 0.06, 0.07)
 const VIEWS := [["front", Vector3(0.0, 0.55, 1.0)], ["side", Vector3(1.0, 0.35, 0.0)], ["above", Vector3(0.0, 1.0, 0.0)]]
 
-## A thing seen from round it ([method round_it]): the sheet's size, the lens, how far off as a share of what just fills the picture, and the
-## ground it stands on.
+## A thing seen from round it ([method round_it]): the sheet's size, the lens, how far off as a share of what just fills the
+## picture, and the ground it stands on.
 const ROUND_SHEET := Vector2i(1280, 720)
 const ROUND_FOV := 32.0
 const ROUND_OFF := 0.8
@@ -422,8 +422,9 @@ static func cm(m: float) -> String:
 
 # --- drawing off screen --------------------------------------------------------------------------
 
-## [param thing], standing on the ground and taken over here, from four sides round [param aim] by a plain, even light, [param reach] of it
-## filling a picture's height: `{image}` (a sheet of the four) or `{error}`. A shape is judged on it, before anything stands round it.
+## [param thing], standing on the ground and taken over here, from four sides round [param aim] by a plain, even light, [param
+## reach] of it filling a picture's height: `{image}` (a sheet of the four) or `{error}`. A shape is judged on it, before anything
+## stands round it.
 static func round_it(thing: Node3D, aim: Vector3, reach: float) -> Dictionary:
 	if tree() == null or not can_see():
 		thing.free()
@@ -476,7 +477,8 @@ static func round_it(thing: Node3D, aim: Vector3, reach: float) -> Dictionary:
 		if img == null or img.is_empty():
 			vp.queue_free()
 			return {"error": Rules.say("table/table_preview.fault_no_picture")}
-		sheet.blit_rect(img, Rect2i(Vector2i.ZERO, img.get_size()), Vector2i((i % 2) * (ROUND_SHEET.x / 2), (i / 2) * (ROUND_SHEET.y / 2)))
+		sheet.blit_rect(img, Rect2i(Vector2i.ZERO, img.get_size()),
+			Vector2i((i % 2) * (ROUND_SHEET.x / 2), (i / 2) * (ROUND_SHEET.y / 2)))
 	vp.queue_free()
 	return {"image": sheet}
 
@@ -523,7 +525,8 @@ static func draw_unseen(n: int) -> void:
 	RenderingServer.viewport_set_update_mode(root, was)
 
 
-## Thing [param thing], as written with [param materials], from three sides ([method views]), its pictures kept at [param at]: `{images}`.
+## Thing [param thing], as written with [param materials], from three sides ([method views]), its pictures kept at [param at]:
+## `{images}`.
 static func viewed(thing: Dictionary, materials: Dictionary, at: String) -> Dictionary:
 	var safe := Props.sanitize({"things": [thing], "materials": materials}, [])
 	var t: Dictionary = (safe["things"] as Array)[0]
@@ -535,10 +538,9 @@ static func viewed(thing: Dictionary, materials: Dictionary, at: String) -> Dict
 
 # --- one thing of it alone --------------------------------------------------------------------------------
 
-## The things in [param spec] (a sanitized table: `things`, `materials`) named in [param names] - or
-## all of them - side by side, a tile each, built by [param seed] and seen from [param eye] (a direction toward it), each captioned with its number
-## ([param numbers]: name -> number, the caller's; else its place here), name and size. null when no
-## picture can be taken.
+## The things in [param spec] (a sanitized table: `things`, `materials`) named in [param names] - or all of them - side by side, a
+## tile each, built by [param seed] and seen from [param eye] (a direction toward it), each captioned with its number ([param
+## numbers]: name -> number, the caller's; else its place here), name and size. null when no picture can be taken.
 func things(spec: Dictionary, seed: int, eye: Vector3, names: Array = [], numbers: Dictionary = {}) -> Image:
 	if not can_see():
 		return null
@@ -596,12 +598,14 @@ func thing(spec: Dictionary, seed: int, eye: Vector3, name: String) -> Image:
 	return sheet
 
 
-## The things of [param spec] (made safe) called [param names], each shot by itself as built from set number [param seed], seen from [param eye] and numbered by [param numbers] - or,
-## [param alone], the one of them from four sides: `{image}`; null where no picture can be taken or none of them is built. Its studio is given back.
+## The things of [param spec] (made safe) called [param names], each shot by itself as built from set number [param seed], seen
+## from [param eye] and numbered by [param numbers] - or, [param alone], the one of them from four sides: `{image}`; null where no
+## picture can be taken or none of them is built. Its studio is given back.
 static func sheet(spec: Dictionary, seed: int, eye: Vector3, names: Array, numbers := {}, alone := false) -> Variant:
 	if not can_see() or names.is_empty():
 		return null
 	var studio := PropStudio.new()
-	var img: Image = await studio.thing(spec, seed, eye, String(names[0])) if alone else await studio.things(spec, seed, eye, names, numbers)
+	var img: Image = await studio.thing(spec, seed, eye, String(names[0])) if alone \
+		else await studio.things(spec, seed, eye, names, numbers)
 	studio.release()
 	return {"image": img} if img != null else null

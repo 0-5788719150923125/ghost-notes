@@ -102,7 +102,8 @@ const PALETTES := ["earth", "desert", "alpine", "volcanic", "alien", "ocean"]
 const SHOWN := 0.02
 ## The most shadow steps one build takes, where updates came faster than builds.
 const MOST_STEPS := 4
-## How far back `gaps` may stand the camera, in the land's extents, and the least it stands off, in the heights of what stands there.
+## How far back `gaps` may stand the camera, in the land's extents, and the least it stands off, in the heights of what stands
+## there.
 const GAPS_OUT := 1.45
 const GAPS_IN := 7.0
 
@@ -1018,13 +1019,15 @@ class Lofts:
 class Tower:
 	extends RefCounted
 	var base := Vector3.ZERO
-	var band := 0.0                         # the band that plays its height: the bass at the middle of the town, the treble at its rim
+	# the band that plays its height: the bass at the middle of the town, the treble at its rim
+	var band := 0.0
 	var r := 0.3
 	var height := 1.5
 	var strength := PackedFloat32Array()    # its own of each shared cosine, and how far that is turned
 	var turn := PackedFloat32Array()
 	var taper := 1.0
-	var body := 0.4                         # the share of it that stays a shaft: small for a needle, large for a fat tower with a cap
+	# the share of it that stays a shaft: small for a needle, large for a fat tower with a cap
+	var body := 0.4
 	var tiers := 4
 	var twist := 0.0
 	var hue := 0.0

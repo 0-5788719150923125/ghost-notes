@@ -2,8 +2,8 @@ extends RefCounted
 class_name PassageText
 
 ## PassageText - what an agent wrote to be said, made fit to say and read back: the marks it may carry kept and every other taken
-## out, its speakers the show's own, its notation and its length judged, a silence left where what is done under it needs one - and
-## earlier passages as a writer is shown them: as they are heard, without what every episode says, cut to a length.
+## out, its speakers the show's own, its notation and its length judged, a silence left where what is done under it needs one -
+## and earlier passages as a writer is shown them: as they are heard, without what every episode says, cut to a length.
 ##
 ## Pure, any thread. Tests: tests/note/script_marks_unit.gd, tests/world/cards_check.gd.
 
@@ -15,8 +15,8 @@ const SILENCE_LEAST := 6.0
 
 
 ## A writer's words as the voice gets them. It is asked for spoken words only; this is what is left to do when it adds a little
-## anyway - wrapping quotes, a heading, a bracketed stage direction, a line that is nothing but an action in asterisks - and the em
-## dash, which the voice reads as a pause either way and the subtitles show as a plain one.
+## anyway - wrapping quotes, a heading, a bracketed stage direction, a line that is nothing but an action in asterisks - and the
+## em dash, which the voice reads as a pause either way and the subtitles show as a plain one.
 static func clean_spoken(text: String, acts: Array = [], marks := "") -> String:
 	# words said a way (`[words]{terms}`) are a delivery round them before any bracket is taken as a direction
 	var t := voice_marks_only(Manuscript.delivered_as_marks(text.strip_edges()), acts, marks)
@@ -47,11 +47,11 @@ static func clean_spoken(text: String, acts: Array = [], marks := "") -> String:
 	return t.strip_edges()
 
 
-## [param text] with none of its marks but those a passage may carry. A reader writes words and the voice's marks - a
-## delivery, a hesitation, a change of speaker, how a word is said (`say:`, `always:`, read by the episode's reading wherever it stands in the script) - and nothing else
-## (next/notes.md step 9): every other comment in a reply goes, a table mark above all (`<!-- table: draw 2 -->` would be parsed
-## as an action when the script is composed - [method MarkedScript.parse] reads every own-line mark - and deal a card nobody drew;
-## the table's actions are the producer's to write, [method MarkedScript.compose]).
+## [param text] with none of its marks but those a passage may carry. A reader writes words and the voice's marks - a delivery, a
+## hesitation, a change of speaker, how a word is said (`say:`, `always:`, read by the episode's reading wherever it stands in the
+## script) - and nothing else (next/notes.md step 9): every other comment in a reply goes, a table mark above all (`<!-- table:
+## draw 2 -->` would be parsed as an action when the script is composed - [method MarkedScript.parse] reads every own-line mark -
+## and deal a card nobody drew; the table's actions are the producer's to write, [method MarkedScript.compose]).
 ##
 ## [param acts]: the names of the acts this passage may start at a word (`<!-- act: name -->`, [MarkedScript]); a cue naming any
 ## other is dropped as any mark is. A chapter the reader names (`<!-- chapter: name -->`) stays, its name one line: the export
@@ -123,9 +123,9 @@ static func own_voices(text: String, voices: Array, reader := "") -> String:
 	return out + text.substr(at)
 
 
-## What is done over [param text] takes [param takes] seconds at the least, and the voice leaves room for it: a passage whose words
-## and silences come to less has the difference added as a silence before its last sentence, so what is done never runs on past the
-## talk and the talk is never quickened. It adds nothing to one that gives it room.
+## What is done over [param text] takes [param takes] seconds at the least, and the voice leaves room for it: a passage whose
+## words and silences come to less has the difference added as a silence before its last sentence, so what is done never runs on
+## past the talk and the talk is never quickened. It adds nothing to one that gives it room.
 static func fit_silence(text: String, takes: float, said_word := Manuscript.SAID_WORD) -> String:
 	var least := takes * SILENCE_FITS
 	if least <= 0.0:
@@ -241,8 +241,8 @@ static func _rx_escape(s: String) -> String:
 # --- a passage asked for ---------------------------------------------------------------------------------
 
 ## How many words each of [param passages] has: `{step: [least, most]}`. Each is `{step, lo, hi}`, and where the episode runs to
-## [param minutes] (`[least, most]`; null leaves them as they are) one that is `open` shares the time the others leave, at [param said_word]
-## seconds a word; a `quiet` one gives [param quiet] of its share to silence. With none open, the last is.
+## [param minutes] (`[least, most]`; null leaves them as they are) one that is `open` shares the time the others leave, at [param
+## said_word] seconds a word; a `quiet` one gives [param quiet] of its share to silence. With none open, the last is.
 static func shared_out(passages: Array, minutes: Variant, said_word: float, quiet := 0.0) -> Dictionary:
 	var out := {}
 	if not (minutes is Array):
@@ -270,8 +270,9 @@ static func shared_out(passages: Array, minutes: Variant, said_word: float, quie
 	return out
 
 
-## What the audience has heard before at a point of an episode: the first [param most] of [param texts] that say anything, each its first
-## [param words] words (its last, [param from_end]), without what [param brief] gives word for word and with each of [param names] masked.
+## What the audience has heard before at a point of an episode: the first [param most] of [param texts] that say anything, each
+## its first [param words] words (its last, [param from_end]), without what [param brief] gives word for word and with each of
+## [param names] masked.
 static func told_before(texts: Array, brief: String, names: Array, words: int, most: int, from_end := false) -> Array:
 	var out: Array = []
 	for t: Variant in texts:
@@ -292,13 +293,15 @@ static func other_voices(voices: Variant) -> Array:
 	return out
 
 
-## A passage as its writer's [param reply] gives it, or `{"error": why}` - with `again`, what the writer is told of that. What may be mended
-## by asking once more stands on the [param last] try. [param how]: `acts` (the names its marks may cue) and the seconds they `take`, the
-## `voices` beside the host's and the `host`, the `said_word`, how many words it is asked for (`lo`, `hi`; 0 for any) and the `least` that
-## are a passage, the line that says it is `short`, and the `format` it is shown in with what that is `told` of it.
+## A passage as its writer's [param reply] gives it, or `{"error": why}` - with `again`, what the writer is told of that. What may
+## be mended by asking once more stands on the [param last] try. [param how]: `acts` (the names its marks may cue) and the seconds
+## they `take`, the `voices` beside the host's and the `host`, the `said_word`, how many words it is asked for (`lo`, `hi`; 0 for
+## any) and the `least` that are a passage, the line that says it is `short`, and the `format` it is shown in with what that is
+## `told` of it.
 static func landed(reply: String, last: bool, how: Dictionary) -> Variant:
 	var marks: Variant = Format.answer(String(how["format"]), "reader_marks", [])
-	var t := own_voices(clean_spoken(reply, how["acts"], String(marks) if marks is String else ""), how["voices"], String(how["host"]))
+	var t := own_voices(clean_spoken(reply, how["acts"], String(marks) if marks is String else ""), how["voices"],
+		String(how["host"]))
 	t = fit_silence(t, float(how["takes"]), float(how["said_word"]))
 	if t.split(" ", false).size() < int(how["least"]):
 		return {"error": "the reader wrote nothing speakable"}
@@ -314,7 +317,8 @@ static func landed(reply: String, last: bool, how: Dictionary) -> Variant:
 	# no notation in what is said: a voice handed TeX reads its marks
 	var notation := notation_in(t)
 	if not notation.is_empty() and not last:
-		return {"error": "its words carry notation the voice cannot say (%d line%s): %s" % [notation.size(), "" if notation.size() == 1 else "s",
+		return {"error": "its words carry notation the voice cannot say (%d line%s): %s"
+			% [notation.size(), "" if notation.size() == 1 else "s",
 			notation[0]]}
 	if not notation.is_empty():
 		push_warning("ghost: a passage kept with notation in its words: %s" % notation[0])

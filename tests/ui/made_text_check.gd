@@ -1,12 +1,13 @@
 extends SceneTree
 
-## made_text_check - the words one step of an episode made, read and edited in a window of their own ([MadeText]), in a show unlike any
-## of data/pipelines/ (tests/fixtures/pipelines/two_voices.json): a caller's turn, whose row says nothing of how it is edited. It holds:
+## made_text_check - the words one step of an episode made, read and edited in a window of their own ([MadeText]), in a show
+## unlike any of data/pipelines/ (tests/fixtures/pipelines/two_voices.json): a caller's turn, whose row says nothing of how it is
+## edited. It holds:
 ##
 ## - the window shows the step's words as they stand, says nothing of its own where the row says nothing, and offers no marks of a
 ##   show's (control: one opened with a show's marks offers them);
-## - words changed are the step's, written as they are, never locked, and nothing made from them goes stale (control: the answer, which
-##   no one changed, stays as it was).
+## - words changed are the step's, written as they are, never locked, and nothing made from them goes stale (control: the answer,
+##   which no one changed, stays as it was).
 ##
 ##   godot --headless --path . --script tests/ui/made_text_check.gd
 
@@ -45,9 +46,11 @@ func _run() -> void:
 		"the turn as it stands, and nothing said its row does not say: %s" % w._hint.text)
 	var shown := MadeText.new("table")
 	var marks := func(of_window: MadeText) -> int: return of_window._palette.find_children("*", "Button", true, false).size()
-	_ok(int(marks.call(shown)) > int(marks.call(w)), "no show's marks are offered (control: a show's are: %d, %d)" % [marks.call(w), marks.call(shown)])
+	_ok(int(marks.call(shown)) > int(marks.call(w)), "no show's marks are offered (control: a show's are: %d, %d)"
+		% [marks.call(w), marks.call(shown)])
 	w._text.text = "I am out past the last lamp, and it is raining."
-	_ok(w._quiet.flush() and ep.read_text("caller:1") == "I am out past the last lamp, and it is raining.", "words changed are the step's")
+	_ok(w._quiet.flush() and ep.read_text("caller:1") == "I am out past the last lamp, and it is raining.",
+		"words changed are the step's")
 	_ok(not ep.kept("caller:1") and not ep.stale("answerer:1") and ep.read_text("answerer:1") == "You are closer than you think.",
 		"...never locked, and nothing made from them stale (control: the answer as it was)")
 	w.free()

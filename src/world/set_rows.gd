@@ -1,14 +1,16 @@
 extends VBoxContainer
 class_name SetRows
 
-## SetRows - the Format card's own rows of a format whose set's things are played by makes (the part `set`, [constant FormatPart.PARTS]): what
-## the format is, and behind it what a note makes for that set, each kept on the card's generic rows ([PartRows]) and handed to the panel where it
-## belongs - its things on the Props card ([SetRoles]), the sounds its hands make on the Sound card ([EpisodeSounds]), and every step on the
-## Pipeline card, the rows of data/pipelines/studio.json ([Pipeline], [MadeSteps]).
+## SetRows - the Format card's own rows of a format whose set's things are played by makes (the part `set`, [constant
+## FormatPart.PARTS]): what the format is, and behind it what a note makes for that set, each kept on the card's generic rows
+## ([PartRows]) and handed to the panel where it belongs - its things on the Props card ([SetRoles]), the sounds its hands make on
+## the Sound card ([EpisodeSounds]), and every step on the Pipeline card, the rows of data/pipelines/studio.json ([Pipeline],
+## [MadeSteps]).
 ##
-## THE STEPS ARE THE FILE'S: a thing for each the set has, the head's phrases where hands work in it, and each sound their acts call, made once
-## the things it is done on are designed. A thing is designed by an agent ([SetMakes]), the phrases too ([HeadPhrases]), a sound made here from
-## its acts' motion ([HandsHeard]). Generate designs what is not designed, and once nothing is wanting makes the sounds.
+## THE STEPS ARE THE FILE'S: a thing for each the set has, the head's phrases where hands work in it, and each sound their acts
+## call, made once the things it is done on are designed. A thing is designed by an agent ([SetMakes]), the phrases too
+## ([HeadPhrases]), a sound made here from its acts' motion ([HandsHeard]). Generate designs what is not designed, and once
+## nothing is wanting makes the sounds.
 ##
 ## AN EXPORT PLAYS ONLY WHAT IS MADE, and is held while a sound is still being made ([method made_blocked]).
 ##
@@ -187,9 +189,11 @@ func _thing_row(role: String, r: PipelineRow) -> void:
 		r.state = "failed"
 		r.said = String(makes.errors[role])
 	elif makes.to_replace(role):
-		r.said = "from episode #%s, unlocked: Generate designs another for this episode (lock it on the Props card to keep it)" % makes.carried_from()
+		r.said = "from episode #%s, unlocked: Generate designs another for this episode (lock it on the Props card to keep it)" \
+			% makes.carried_from()
 	elif makes.to_drop(role):
-		r.said = "from episode #%s, unlocked: Generate takes it off this episode (lock it on the Props card to keep it)" % makes.carried_from()
+		r.said = "from episode #%s, unlocked: Generate takes it off this episode (lock it on the Props card to keep it)" \
+			% makes.carried_from()
 	elif makes.adds.has(role):
 		r.said = "the plan adds it: %s - Generate designs it" % makes.asked_words(role)
 	elif made:
@@ -216,9 +220,9 @@ func made_line() -> String:
 	return out if hands.keys.is_empty() else "%s, %d of %d sounds made" % [out, called - _unmade(), called]
 
 
-## Generate: the script as it is now, its acts planned at once (a script written since is made into sounds in this same press); the head's phrases
-## and the things first, each by an agent, and once no thing is wanting the sounds not made - each sound carried unlocked made anew or taken
-## off ([method EpisodeSounds.anew]).
+## Generate: the script as it is now, its acts planned at once (a script written since is made into sounds in this same press);
+## the head's phrases and the things first, each by an agent, and once no thing is wanting the sounds not made - each sound
+## carried unlocked made anew or taken off ([method EpisodeSounds.anew]).
 func made_generate() -> void:
 	hands.read_now()
 	makes.drop_unasked()

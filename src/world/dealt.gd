@@ -1,12 +1,14 @@
 extends RefCounted
 class_name Dealt
 
-## Dealt - flat things taken one after another from where they wait and shown, laid and turned, as a row of `data/dealt/` ([constant
-## SCHEMA]) says: cards off a deck, prints out of a box. Each thing ([class Thing]) has its place and its own line of events ([class
-## Event]), read off the acts as they fell ([method read]), and where it is at any moment follows from that alone ([method pose]). What
-## is done with one goes by a way written down (`data/ways/`, [constant GOES]), between where it waits, where it is held and where it lies:
+## Dealt - flat things taken one after another from where they wait and shown, laid and turned, as a row of `data/dealt/`
+## ([constant SCHEMA]) says: cards off a deck, prints out of a box. Each thing ([class Thing]) has its place and its own line of
+## events ([class Event]), read off the acts as they fell ([method read]), and where it is at any moment follows from that alone
+## ([method pose]). What is done with one goes by a way written down (`data/ways/`, [constant GOES]), between where it waits,
+## where it is held and where it lies:
 ##
-##   taken     drawn off the top of the pile ([DealtPile]) and turned over, or pulled up out of the hollow it is kept in ([DrawnOut]) -
+##   taken drawn off the top of the pile ([DealtPile]) and turned over, or pulled up out of the hollow it is kept in ([DrawnOut])
+##   -
 ##             then held up (`drawn`) or put straight down (`dealt`)
 ##   swept     off the pile and along the top to its place, low, turning face up on the way, each a beat behind the last
 ##   flown     out of the pile on its own, from where it rides there ([member rides]): it lands, lies a moment, and is picked up
@@ -15,8 +17,8 @@ class_name Dealt
 ##   laid      down into its place, or let down into its hollow
 ##   turned    where it lies: a quarter turn (`sideways`), that back (`upright`), or over (`over`)
 ##
-## One put back on the others lies on top of them, whatever order the places were made in ([method FlatLay.risen]). A thing's face is on
-## its under side, its width along x and its top at -z. A pose is the same whenever it is asked.
+## One put back on the others lies on top of them, whatever order the places were made in ([method FlatLay.risen]). A thing's face
+## is on its under side, its width along x and its top at -z. A pose is the same whenever it is asked.
 ##
 ## Test: tests/world/dealt_unit.gd.
 
@@ -25,50 +27,66 @@ const SCHEMA := {"type": "record", "fields": {
 	"label": {"type": "text", "required": true, "blurb": "What is dealt."},
 	"blurb": {"type": "text", "required": true, "blurb": "How, in a sentence."},
 	"holds": {"type": "key", "required": true, "blurb": "How one is held up (data/holds/)."},
-	"moves": {"type": "key", "required": true, "blurb": "What is done with them between the words (data/moves/): each move's `way`."},
+	"moves": {"type": "key", "required": true,
+		"blurb": "What is done with them between the words (data/moves/): each move's `way`."},
 	"ways": {"type": "map", "of": {"type": "ref", "to": "ways"}, "default": {},
 		"blurb": "What is done with one -> the way it goes, where it is another than [constant GOES] says."},
 	"secs": {"type": "map", "of": {"type": "seconds"}, "default": {},
 		"blurb": "What is done with one -> how long it takes, where that is not its way's own length."},
-	"beside": {"type": "map", "of": {"type": "pair", "min": 0.0, "max": 60.0}, "default": {"drawn": [2.6, 3.4], "flown": [4.2, 5.0], "shown": [0.9, 1.6]},
+	"beside": {"type": "map", "of": {"type": "pair", "min": 0.0, "max": 60.0},
+		"default": {"drawn": [2.6, 3.4], "flown": [4.2, 5.0], "shown": [0.9, 1.6]},
 		"blurb": "One `drawn`, `flown` or `shown` -> between which of its seconds what goes beside it comes in."},
 	"put_away": {"type": "seconds", "default": 0.5, "blurb": "...and it is gone this long into laying it down."},
-	"size": {"type": "pair", "min": 0.001, "max": 10.0, "default": [0.07, 0.12], "blurb": "How wide and long one is, for the places they are laid in (meters)."},
+	"size": {"type": "pair", "min": 0.001, "max": 10.0, "default": [0.07, 0.12],
+		"blurb": "How wide and long one is, for the places they are laid in (meters)."},
 	"thick": {"type": "number", "min": 0.00001, "max": 1.0, "default": 0.0007, "blurb": "How thick one is (meters)."},
 	"prints": {"type": "key", "default": "card", "blurb": "How one is printed (data/prints/)."},
 	"lays": {"type": "key", "default": "table", "blurb": "How they are laid out (data/lays/)."},
 	"listed": {"type": "record", "default": {}, "blurb": "Those a show's brief lists ([Listed]).", "fields": {
-		"region": {"type": "key", "default": "", "blurb": "The part of the brief they are listed in ([constant ScriptMarks.REGIONS])."},
+		"region": {"type": "key", "default": "",
+			"blurb": "The part of the brief they are listed in ([constant ScriptMarks.REGIONS])."},
 		"told": {"type": "text", "default": "", "blurb": "What is told of the list in its place, `%d` how many."}}},
 	"draw": {"type": "record", "default": {}, "blurb": "The order a show's number puts those listed in.", "fields": {
-		"turns": {"type": "map", "default": {}, "blurb": "Which way up one may come, by the name a staging picks it by.", "of": {"type": "record", "fields": {
+		"turns": {"type": "map", "default": {}, "blurb": "Which way up one may come, by the name a staging picks it by.",
+			"of": {"type": "record", "fields": {
 			"comes": {"type": "toggle", "required": true, "blurb": "Some come up upside down."},
 			"read": {"type": "toggle", "required": true, "blurb": "...and are read and lie so: otherwise the hand rights them."},
 			"about": {"type": "told", "required": true, "blurb": "As whoever picks it is told it."}}}},
 		"salt": {"type": "text", "default": "dealt", "blurb": "What it is drawn by, with the show's number."},
 		"upside": {"type": "fraction", "default": 0.0, "blurb": "How many come out upside down, where any may."},
 		"most": {"type": "count", "default": 10, "blurb": "The most a plan takes: one that says more is cut to it."},
-		"chosen": {"type": "pair", "min": 1.0, "max": 1000.0, "default": [12, 30], "blurb": "Between how many a plan that chooses the collection puts in it."},
-		"jumps": {"type": "fraction", "default": 0.3, "blurb": "How often the first flies out on its own, where the plan lets one."},
+		"chosen": {"type": "pair", "min": 1.0, "max": 1000.0, "default": [12, 30],
+			"blurb": "Between how many a plan that chooses the collection puts in it."},
+		"jumps": {"type": "fraction", "default": 0.3,
+			"blurb": "How often the first flies out on its own, where the plan lets one."},
 		"jump_salt": {"type": "text", "default": "jumps", "blurb": "What says whether it does, with the show's number."},
 		"run": {"type": "count", "default": 3, "blurb": "The fewest swept out together: fewer come one at a time."},
 		"remarks": {"type": "record", "default": {}, "blurb": "Those whose picture is spoken of.", "fields": Draws.SOME},
 		"links": {"type": "record", "default": {}, "blurb": "Those spoken of with the ones before.", "fields": Draws.SOME}}},
-	"mixes": {"type": "record", "default": {}, "blurb": "How the pile is mixed before the first is taken ([GroupLaws.Chain]).", "fields": GroupLaws.CHAIN},
-	"kept_in": {"type": "record", "default": {}, "blurb": "The hollow thing they are kept in, where they come out of one.", "fields": {
-		"stock": {"type": "key", "default": "", "blurb": "How they lie in it (data/stocks/); none, and they are kept in nothing."},
-		"thing": {"type": "key", "default": "box", "blurb": "The thing of the set they are in, by its name - what one is laid in that goes back there."},
+	"mixes": {"type": "record", "default": {}, "blurb": "How the pile is mixed before the first is taken ([GroupLaws.Chain]).",
+		"fields": GroupLaws.CHAIN},
+	"kept_in": {"type": "record", "default": {}, "blurb": "The hollow thing they are kept in, where they come out of one.",
+		"fields": {
+		"stock": {"type": "key", "default": "",
+			"blurb": "How they lie in it (data/stocks/); none, and they are kept in nothing."},
+		"thing": {"type": "key", "default": "box",
+			"blurb": "The thing of the set they are in, by its name - what one is laid in that goes back there."},
 		"lidded_as": {"type": "text", "default": "", "blurb": "The style of one ([method staged]) that has a lid."},
-		"open": {"type": "vec3", "default": [0.15, 0.12, 0.22], "blurb": "How wide, tall and deep an open one stands at most (meters): one made bigger is stood smaller."},
+		"open": {"type": "vec3", "default": [0.15, 0.12, 0.22],
+			"blurb": "How wide, tall and deep an open one stands at most (meters): one made bigger is stood smaller."},
 		"lidded": {"type": "vec3", "default": [0.34, 0.14, 0.23], "blurb": "...and one under a lid."},
-		"spare": {"type": "meters", "default": 0.035, "blurb": "How much wider than what it holds an open one's room is at least: its walls and a finger."},
-		"beside": {"type": "pair", "min": -10.0, "max": 10.0, "default": [0.03, -0.04], "blurb": "How far out and toward the viewer of where the pile would be an open one stands (meters)."},
+		"spare": {"type": "meters", "default": 0.035,
+			"blurb": "How much wider than what it holds an open one's room is at least: its walls and a finger."},
+		"beside": {"type": "pair", "min": -10.0, "max": 10.0, "default": [0.03, -0.04],
+			"blurb": "How far out and toward the viewer of where the pile would be an open one stands (meters)."},
 		"lidded_at": {"type": "vec3", "default": [0.0, 0.0, 0.0], "blurb": "Where a lidded one stays once it is brought in."},
 		"salts": {"type": "record", "default": {}, "blurb": "What each of its numbers is drawn by, with the show's.", "fields": {
 			"filed": {"type": "text", "default": "kept filed"}, "objects": {"type": "text", "default": "kept objects"},
 			"back": {"type": "text", "default": "kept back"}}}}},
-	"shines": {"type": "record", "default": {}, "blurb": "How what is printed on them catches the light ([FoilPrint]).", "fields": {
-		"unseen": {"type": "count", "default": 3, "blurb": "How many are printed for those nobody drew, where the show says none of them."},
+	"shines": {"type": "record", "default": {}, "blurb": "How what is printed on them catches the light ([FoilPrint]).",
+		"fields": {
+		"unseen": {"type": "count", "default": 3,
+			"blurb": "How many are printed for those nobody drew, where the show says none of them."},
 		"written": {"type": "count", "default": 6, "blurb": "...and the most, where it says them."},
 		"salt": {"type": "text", "default": "left", "blurb": "What picks which, with the show's number and the printing."},
 		"back": {"type": "fraction", "default": 0.8, "blurb": "A back's foil, of a front's."},
@@ -77,7 +95,8 @@ const SCHEMA := {"type": "record", "fields": {
 		"read_lift": {"type": "fraction", "default": 0.5, "blurb": "...and one's that is read, so it can be in what shades it."},
 		"breath": {"type": "seconds", "default": 5.5, "blurb": "How long a breath of the foil is, held up."},
 		"back_breath": {"type": "seconds", "default": 7.0, "blurb": "...and lying."},
-		"glint": {"type": "pair", "min": 0.0, "max": 600.0, "default": [7.0, 1.4], "blurb": "A glint crosses one held up this often, and takes this long (seconds)."}}},
+		"glint": {"type": "pair", "min": 0.0, "max": 600.0, "default": [7.0, 1.4],
+			"blurb": "A glint crosses one held up this often, and takes this long (seconds)."}}},
 	"page": {"type": "record", "default": {}, "blurb": "What goes beside one held up.", "fields": {
 		"hold": {"type": "key", "default": "", "blurb": "How it is held (data/holds/); none, and nothing goes there."},
 		"tall": {"type": "meters", "default": 0.126, "blurb": "How tall it is (meters)."},
@@ -86,19 +105,25 @@ const SCHEMA := {"type": "record", "fields": {
 		"of": {"type": "record", "fields": {
 			"named": {"type": "key", "required": true, "blurb": "The moment's name."},
 			"secs": {"type": "seconds", "default": 0.3, "blurb": "How long it lasts, where what happens does not say."}}}},
-	"flown": {"type": "record", "default": {}, "blurb": "Out of the pile on its own: when each part of it is done (seconds).", "fields": {
-		"law": {"type": "key", "default": "", "blurb": "The law the pile is mixed by as it springs (data/laws/); none, and it springs off the top."},
+	"flown": {"type": "record", "default": {}, "blurb": "Out of the pile on its own: when each part of it is done (seconds).",
+		"fields": {
+		"law": {"type": "key", "default": "",
+			"blurb": "The law the pile is mixed by as it springs (data/laws/); none, and it springs off the top."},
 		"salt": {"type": "text", "default": "flown", "blurb": "What that is drawn by, with the show's number."},
 		"mixed": {"type": "seconds", "default": 2.4, "blurb": "The pile is done being mixed."},
 		"eased": {"type": "seconds", "default": 0.35, "blurb": "It rides there, from the top of the pile."},
-		"lands": {"type": "pair", "min": -10.0, "max": 10.0, "default": [0.16, 0.035], "blurb": "How far from where the pile is mixed it lands: away from the pile's side, and toward the viewer (meters)."},
-		"clear": {"type": "pair", "min": 0.0, "max": 10.0, "default": [0.14, 0.18], "blurb": "How wide and deep a stretch is kept clear there (meters)."},
+		"lands": {"type": "pair", "min": -10.0, "max": 10.0, "default": [0.16, 0.035],
+			"blurb": "How far from where the pile is mixed it lands: away from the pile's side, and toward the viewer (meters)."},
+		"clear": {"type": "pair", "min": 0.0, "max": 10.0, "default": [0.14, 0.18],
+			"blurb": "How wide and deep a stretch is kept clear there (meters)."},
 		"fly": {"type": "pair", "min": 0.0, "max": 60.0, "default": [1.15, 2.25], "blurb": "It springs, and lands."},
 		"high": {"type": "number", "min": 0.0, "max": 2.0, "default": 0.13, "blurb": "How high it flies (meters)."},
-		"round": {"type": "number", "min": 0.0, "max": 20.0, "default": 1.3, "blurb": "How many half turns it goes round in the air..."},
+		"round": {"type": "number", "min": 0.0, "max": 20.0, "default": 1.3,
+			"blurb": "How many half turns it goes round in the air..."},
 		"tumbles": {"type": "number", "min": 0.0, "max": 20.0, "default": 3.0, "blurb": "...and end over end."},
 		"lies": {"type": "number", "min": -3.2, "max": 3.2, "default": 0.6, "blurb": "How it lies there (radians)."},
-		"slips": {"type": "pair", "min": -1.0, "max": 1.0, "default": [0.006, 0.004], "blurb": "How far it slips as it lands (meters)..."},
+		"slips": {"type": "pair", "min": -1.0, "max": 1.0, "default": [0.006, 0.004],
+			"blurb": "How far it slips as it lands (meters)..."},
 		"slipping": {"type": "seconds", "default": 0.4, "blurb": "...and how long."}}},
 	"pile": {"type": "record", "default": {}, "blurb": "The pile they are taken off.", "fields": DealtPile.FIELDS},
 	"laid": {"type": "record", "default": {}, "blurb": "How the hand lays each in its place.", "fields": {
@@ -109,7 +134,8 @@ const SCHEMA := {"type": "record", "fields": {
 		"front": {"type": "text", "default": "front_%d.png", "blurb": "Each drawn one's, by its number."},
 		"back": {"type": "text", "default": "back.png", "blurb": "Their back."},
 		"printing": {"type": "text", "default": "back_%s.png", "blurb": "...and a printing's of its own, by its name."}}},
-	"twirl_room": {"type": "seconds", "default": 12.0, "blurb": "One twirled on purpose is one held at least this long, or else the longest held."}}}
+	"twirl_room": {"type": "seconds", "default": 12.0,
+		"blurb": "One twirled on purpose is one held at least this long, or else the longest held."}}}
 
 ## What an event does with its thing: a move's `way` ([Moves]), and `laid`, which the next act does to the one held up.
 const WAYS: PackedStringArray = ["", "drawn", "flown", "dealt", "swept", "shown", "laid", "sideways", "upright", "over"]
@@ -120,8 +146,9 @@ const GOES := {"drawn": "drawn", "dealt": "drawn", "swept": "swept", "flown": "g
 	"sideways": "turned", "upright": "turned", "over": "turned_over", "pulled": "pulled", "let_in": "let_in"}
 
 
-## One thing done with a thing, a move of it ([Handled.Move]): its act begun at `begun` at the pace `s`, the move itself after `off` of its
-## seconds (what goes first: the one held up before it laid, the pile pushed aside) and, where it is one of a run, `behind` more.
+## One thing done with a thing, a move of it ([Handled.Move]): its act begun at `begun` at the pace `s`, the move itself after
+## `off` of its seconds (what goes first: the one held up before it laid, the pile pushed aside) and, where it is one of a run,
+## `behind` more.
 class Event extends Handled.Move:
 	var way := ""
 	var begun := 0.0
@@ -196,8 +223,8 @@ class Thing extends RefCounted:
 		return null
 
 
-## Where a thing is ([method pose]), typed: kept by whoever poses and filled again for each. `beside`: how far in what goes beside it is;
-## `since`: when it was last taken up.
+## Where a thing is ([method pose]), typed: kept by whoever poses and filled again for each. `beside`: how far in what goes beside
+## it is; `since`: when it was last taken up.
 class Posed extends RefCounted:
 	var xf := Transform3D.IDENTITY
 	var visible := false
@@ -206,7 +233,8 @@ class Posed extends RefCounted:
 	var since := 0.0
 
 
-## Turned face up about its long side, a hair short of the half turn: which way round a thing eased between the two goes is settled by it.
+## Turned face up about its long side, a hair short of the half turn: which way round a thing eased between the two goes is
+## settled by it.
 static var FACE_UP := Basis(Vector3.BACK, PI)
 
 var row := {}
@@ -216,9 +244,9 @@ var pile: DealtPile
 var things: Array[Thing] = []
 ## How one kept in a hollow comes out of it and is put back.
 var out := DrawnOut.new(Schema.whole({}, {"type": "record", "fields": DrawnOut.FIELDS}))
-## The show's number, and what they are dealt for: the eye they are held up to and its lens, whether one is held with nothing beside it,
-## whether there are words on their backs or their facts on their fronts, whether one is twirled on purpose ([method twirled]), and
-## whether the first flies out of the mixing by itself.
+## The show's number, and what they are dealt for: the eye they are held up to and its lens, whether one is held with nothing
+## beside it, whether there are words on their backs or their facts on their fronts, whether one is twirled on purpose ([method
+## twirled]), and whether the first flies out of the mixing by itself.
 var seed := 0
 var eye := Transform3D.IDENTITY
 var fov := 40.0
@@ -227,17 +255,17 @@ var reads := false
 var fronted := false
 var twirls := false
 var flies := false
-## Where they come from: the source its script says ([Moves]), off a squared pile or out of a hollow thing, or neither; a hollow one under a
-## lid or open, how they lie in it (`file`, `piles`, `loose`) and what is kept there with them (data/props/).
+## Where they come from: the source its script says ([Moves]), off a squared pile or out of a hollow thing, or neither; a hollow
+## one under a lid or open, how they lie in it (`file`, `piles`, `loose`) and what is kept there with them (data/props/).
 var source := ""
 var piled := false
 var hollow := false
 var lidded := false
 var heaped := "file"
 var keepsakes: Array = []
-## What is printed on them: every printing they are in, the pile's own first (""), each one's back's picture file, how much foil is in them;
-## those nobody drew, by printing, as a face says them ([member Thing.says]); and the printing of each one kept, where the show says which
-## (else they are as those drawn).
+## What is printed on them: every printing they are in, the pile's own first (""), each one's back's picture file, how much foil
+## is in them; those nobody drew, by printing, as a face says them ([member Thing.says]); and the printing of each one kept, where
+## the show says which (else they are as those drawn).
 var prints: Dictionary[String, PrintedCard] = {}
 var backs: Dictionary[String, String] = {}
 var foil := 0.6
@@ -246,8 +274,8 @@ var stocked := PackedStringArray()
 ## The picture at a path as it lands (`(path) -> Texture2D`), and its foil key (`(path) -> Vector2`).
 var picture := Callable()
 var picture_key := Callable()
-## Set again as the show plays, and read as they stand ([method as_given]): where each is laid (`{pos, yaw, face}`), the acts as they fell
-## (`[{a, t0, s}]`), and the show's clock.
+## Set again as the show plays, and read as they stand ([method as_given]): where each is laid (`{pos, yaw, face}`), the acts as
+## they fell (`[{a, t0, s}]`), and the show's clock.
 var places: Array = []
 var acts: Array = []
 var now := 0.0
@@ -258,11 +286,12 @@ var thick := 0.0007
 var size := Vector2(0.07, 0.12)
 var keep := Rect2()
 var within := Rect2(-10.0, -10.0, 20.0, 20.0)
-## Where one that flies out on its own rides in the pile before it springs (`(v: float) -> Transform3D`, its own seconds), and where it
-## lands.
+## Where one that flies out on its own rides in the pile before it springs (`(v: float) -> Transform3D`, its own seconds), and
+## where it lands.
 var rides: Callable
 var lands := Vector3.ZERO
-# The acts as they fell ([method read]): when the source is opened, the pile begins to be mixed, the first is taken, and all lie there.
+# The acts as they fell ([method read]): when the source is opened, the pile begins to be mixed, the first is taken, and all lie
+# there.
 var opening := INF
 var mixes_at := INF
 var ends := INF
@@ -325,7 +354,8 @@ static func row_of(key: String) -> Dictionary:
 ## Those a brief lists, as row [param key] has them.
 static func listed(key: String) -> Listed:
 	var of := row_of(key)
-	return Listed.new(String(of["listed"]["region"]), String(of["listed"]["told"]), String(of["draw"]["salt"]), float(of["draw"]["upside"]))
+	return Listed.new(String(of["listed"]["region"]), String(of["listed"]["told"]), String(of["draw"]["salt"]),
+		float(of["draw"]["upside"]))
 
 
 ## How wide and long one is, for the places they are laid in, and how thick: row [param key]'s.
@@ -364,9 +394,9 @@ func finds() -> float:
 
 # --- planned ----------------------------------------------------------------------------------------
 
-## What a show says is dealt in it, as its agents wrote it: those drawn, in order (`{key, name, numeral, booklet, position, reversed,
-## righted}`); how many the pile held then (0: not said); those the draw left; those its writer chose for it, else only how many of each
-## printing.
+## What a show says is dealt in it, as its agents wrote it: those drawn, in order (`{key, name, numeral, booklet, position,
+## reversed, righted}`); how many the pile held then (0: not said); those the draw left; those its writer chose for it, else only
+## how many of each printing.
 class Said extends RefCounted:
 	var drawn: Array = []
 	var count := 0
@@ -374,8 +404,8 @@ class Said extends RefCounted:
 	var chosen: Array = []
 	var counted := {}
 
-	## What episode [param pay] (as a document hands it) says: its `cards` as they were drawn, how many they were drawn from (`deck_n`),
-	## what the draw `left`, and its producer's own (`plan`: a `deck` chosen, an `inventory` counted).
+	## What episode [param pay] (as a document hands it) says: its `cards` as they were drawn, how many they were drawn from
+	## (`deck_n`), what the draw `left`, and its producer's own (`plan`: a `deck` chosen, an `inventory` counted).
 	static func of(pay: Dictionary) -> Said:
 		var out := Said.new()
 		var plan: Dictionary = pay["plan"] if pay.get("plan") is Dictionary else {}
@@ -393,8 +423,9 @@ var stands := Vector3.ZERO
 var _planned: Array = []               # the places as they were planned, before they stepped clear of anything
 
 
-## How many the pile holds where a show staged [param staged] says [param said]: what they were drawn from, else those chosen for it, else
-## those drawn and left - never fewer than are drawn; as many as the row says where it says none of these. None in a show that draws none.
+## How many the pile holds where a show staged [param staged] says [param said]: what they were drawn from, else those chosen for
+## it, else those drawn and left - never fewer than are drawn; as many as the row says where it says none of these. None in a show
+## that draws none.
 func many_of(said: Said, staged: Dictionary) -> int:
 	if String(staged["source"]) == "none":
 		return 0
@@ -406,19 +437,22 @@ func many_of(said: Said, staged: Dictionary) -> int:
 	return maxi(n if n > 0 else int(row["pile"]["many"]), maxi(said.drawn.size(), 1))
 
 
-## Everything planned of them at once, from [member seed], [member source], [member eye], [member stands] and where the pile is mixed and
-## kept ([member DealtPile.middle], [member DealtPile.side]): what [param said] says is drawn, printed as [param look] and shown as
-## [param staged]; the pile's own small differences and then the places, drawn from [param rng] in that order; and the pile put aside where
-## they crowd it. They lie on [param on] (a top, [method Tables.inside]), seen by [param view] ([method NamedPlaces.seated]). The places
-## its writer gave are taken where they are sound, and the ones drawn are drawn either way, so what is drawn after them is the same.
-func planned(said: Said, staged: Dictionary, look: Dictionary, view: Dictionary, rng: RandomNumberGenerator, on: Dictionary) -> void:
+## Everything planned of them at once, from [member seed], [member source], [member eye], [member stands] and where the pile is
+## mixed and kept ([member DealtPile.middle], [member DealtPile.side]): what [param said] says is drawn, printed as [param look]
+## and shown as [param staged]; the pile's own small differences and then the places, drawn from [param rng] in that order; and
+## the pile put aside where they crowd it. They lie on [param on] (a top, [method Tables.inside]), seen by [param view] ([method
+## NamedPlaces.seated]). The places its writer gave are taken where they are sound, and the ones drawn are drawn either way, so
+## what is drawn after them is the same.
+func planned(said: Said, staged: Dictionary, look: Dictionary, view: Dictionary, rng: RandomNumberGenerator,
+	on: Dictionary) -> void:
 	var from := _moves.source_of(source)
 	piled = from.shuffles
 	hollow = from.kept
 	alone = String(staged["text"]) != "booklet"
 	reads = String(staged["text"]) == "back"
 	fronted = String(staged["text"]) == "front"
-	lidded = not String(row["kept_in"]["lidded_as"]).is_empty() and String(staged.get("box_style", "")) == String(row["kept_in"]["lidded_as"])
+	lidded = not String(row["kept_in"]["lidded_as"]).is_empty() and String(staged.get("box_style", "")) \
+		== String(row["kept_in"]["lidded_as"])
 	heaped = String(staged.get("contents", "file"))
 	keepsakes = staged["keepsakes"] if staged.get("keepsakes") is Array else []
 	foil = float(look.get("foil", 0.6))
@@ -468,8 +502,8 @@ func _take_drawn(said: Said, look: Dictionary, asked: Array) -> void:
 		things.append(one)
 
 
-## Every printing they are in, the pile's own ("") first, each with its back's file and those of it nobody drew; and the printing of each
-## one kept, where it was said which.
+## Every printing they are in, the pile's own ("") first, each with its back's file and those of it nobody drew; and the printing
+## of each one kept, where it was said which.
 func _print_as(said: Said, look: Dictionary) -> void:
 	var names: Array[String] = [""]
 	stocked = PackedStringArray()
@@ -491,12 +525,13 @@ func _print_as(said: Said, look: Dictionary) -> void:
 	left = {}
 	for name in names:
 		prints[name] = PrintedCard.of(PrintedCard.look_of(look, {"series": name}) if not name.is_empty() else look)
-		backs[name] = String(row["files"]["back"]) if name.is_empty() else String(row["files"]["printing"]) % Manuscript.slug(name)
+		backs[name] = String(row["files"]["back"]) if name.is_empty() else String(row["files"]["printing"]) \
+			% Manuscript.slug(name)
 		left[name] = _left_in(said, look, name)
 
 
-## Those of printing [param name] the draw left, as a face says one ([PrintedCard]): its name and numeral, its group as its one fact, its
-## meaning as its text. Those chosen less the drawn, else what the draw says it left.
+## Those of printing [param name] the draw left, as a face says one ([PrintedCard]): its name and numeral, its group as its one
+## fact, its meaning as its text. Those chosen less the drawn, else what the draw says it left.
 func _left_in(said: Said, look: Dictionary, name: String) -> Array:
 	var drawn := {}
 	for c: Dictionary in said.drawn:
@@ -509,14 +544,15 @@ func _left_in(said: Said, look: Dictionary, name: String) -> Array:
 		if PrintedCard.series_of(look, one) != name or String(one.get("name", "")).strip_edges().is_empty():
 			continue
 		var group := String(one.get("group", "")).strip_edges()
-		out.append({"key": String(one.get("key", "")), "name": String(one.get("name", "")), "numeral": String(one.get("numeral", "")),
+		out.append({"key": String(one.get("key", "")), "name": String(one.get("name", "")),
+			"numeral": String(one.get("numeral", "")),
 			"booklet": {"keywords": [group] if not group.is_empty() else [], "upright": String(one.get("meaning", ""))}})
 	return out
 
 
-## The pile put aside where the first of the places it would crowd (its row's `crowd`) says so, more often than not: to the spot farther out,
-## seen whole on [param on], that is farthest from the places by the least slide - and from the start where that is the first one. It
-## stays where nothing crowds it, they are kept in something, or there is nowhere better.
+## The pile put aside where the first of the places it would crowd (its row's `crowd`) says so, more often than not: to the spot
+## farther out, seen whole on [param on], that is farthest from the places by the least slide - and from the start where that is
+## the first one. It stays where nothing crowds it, they are kept in something, or there is nowhere better.
 func put_aside(on: Dictionary, view: Dictionary) -> void:
 	pile.aside_for = -1
 	pile.far = pile.side
@@ -543,7 +579,8 @@ func put_aside(on: Dictionary, view: Dictionary) -> void:
 			if not LaidFlat.seen_whole(r, view):
 				continue
 			if not (Tables.inside(on, r.position, Tables.EDGE) and Tables.inside(on, r.end, Tables.EDGE)
-					and Tables.inside(on, Vector2(r.position.x, r.end.y), Tables.EDGE) and Tables.inside(on, Vector2(r.end.x, r.position.y), Tables.EDGE)):
+					and Tables.inside(on, Vector2(r.position.x, r.end.y), Tables.EDGE)
+						and Tables.inside(on, Vector2(r.end.x, r.position.y), Tables.EDGE)):
 				continue
 			var near := INF
 			for f in feet:
@@ -574,8 +611,8 @@ func _feet() -> Array[Rect2]:
 	return out
 
 
-## The places stepped aside from [param outlines], what was moved onto them ([method LaidFlat.stepped_clear]): back where they were planned
-## once nothing is on them.
+## The places stepped aside from [param outlines], what was moved onto them ([method LaidFlat.stepped_clear]): back where they
+## were planned once nothing is on them.
 func step_clear(outlines: Array, view: Dictionary, on: Dictionary) -> void:
 	places = LaidFlat.of(String(row["lays"])).stepped_clear(_planned, outlines, view, keep, on)
 
@@ -586,15 +623,16 @@ func keeps_clear(at: Vector3) -> Rect2:
 	return clear_of(key, at, Vector2(most.x, most.z), center())
 
 
-## Where the hollow thing they are kept in has a place of its own: where it is written, or where one with a lid stays; ZERO where it stands
-## beside where the pile would be.
+## Where the hollow thing they are kept in has a place of its own: where it is written, or where one with a lid stays; ZERO where
+## it stands beside where the pile would be.
 func center() -> Vector3:
 	if not hollow:
 		return Vector3.ZERO
 	return _vec(row["kept_in"]["lidded_at"]) if lidded else stands
 
 
-## How big it stands at most: an open one files them on edge, face to the viewer, so it is at least as wide as they are and a little more.
+## How big it stands at most: an open one files them on edge, face to the viewer, so it is at least as wide as they are and a
+## little more.
 func kept_most() -> Vector3:
 	var most := _vec(row["kept_in"]["lidded" if lidded else "open"])
 	if not lidded:
@@ -602,11 +640,12 @@ func kept_most() -> Vector3:
 	return most
 
 
-## The room it has ([method LayoutPlacer.stand_apart]): its own place, else beside where the pile would be, an open one inward of it and no
-## smaller than what it holds.
+## The room it has ([method LayoutPlacer.stand_apart]): its own place, else beside where the pile would be, an open one inward of
+## it and no smaller than what it holds.
 func room() -> Dictionary:
 	var at := center()
-	return {"center": at if at != Vector3.ZERO else kept_beside(key, pile.side), "written": at != Vector3.ZERO and not lidded, "most": kept_most(),
+	return {"center": at if at != Vector3.ZERO else kept_beside(key, pile.side), "written": at != Vector3.ZERO and not lidded,
+		"most": kept_most(),
 		"long": "across" if lidded else "deep", "inward": not lidded, "keeps": 0.0 if lidded else size.x * 1.03}
 
 
@@ -624,8 +663,8 @@ func mixed_over() -> Rect2:
 const PLACE_MARGIN := 0.03
 
 
-## Where nothing else may stand (x by z): their places, where the pile is kept, put aside and mixed and where one lands that flies out of it -
-## or the hollow thing they are kept in and, where that is [param box] as it stands, where its lid is put down.
+## Where nothing else may stand (x by z): their places, where the pile is kept, put aside and mixed and where one lands that flies
+## out of it - or the hollow thing they are kept in and, where that is [param box] as it stands, where its lid is put down.
 func kept_clear(box := AABB()) -> Array[Rect2]:
 	var out: Array[Rect2] = []
 	if not piled and not hollow:
@@ -659,8 +698,8 @@ func worked_round() -> Array:
 	return out
 
 
-## How long the pile is mixed (seconds), from when the script [param parsed] mixes it to the first taken, each of its words said at
-## [param times]: INF where it mixes none or takes none.
+## How long the pile is mixed (seconds), from when the script [param parsed] mixes it to the first taken, each of its words said
+## at [param times]: INF where it mixes none or takes none.
 func mixing_room(parsed: Dictionary, times: PackedFloat32Array) -> float:
 	var from := INF
 	for a: Dictionary in parsed.get("actions", []):
@@ -724,8 +763,9 @@ func kept_anew() -> void:
 
 # --- the acts --------------------------------------------------------------------------------------
 
-## Each thing's events, and when the source opens, the pile is mixed and all lie there, from the acts as they fell ([param sched]: `{a:
-## {kind, card, last}, t0, s}` each, t0 INF where the voice has not reached it). [param source]: where they come from ([Moves]).
+## Each thing's events, and when the source opens, the pile is mixed and all lie there, from the acts as they fell ([param sched]:
+## `{a: {kind, card, last}, t0, s}` each, t0 INF where the voice has not reached it). [param source]: where they come from
+## ([Moves]).
 func read(sched: Array, source: String) -> void:
 	for th in things:
 		th.events = []
@@ -901,8 +941,8 @@ var heap: Array[Transform3D] = []
 var heap_left := 0
 
 
-## The pile at [param t]: mixed until the first is taken, then squared - or mixed once more as that one flies out of it. Each carries its
-## own way round through the mixes, and the one that ends on top lies as the next one drawn comes up.
+## The pile at [param t]: mixed until the first is taken, then squared - or mixed once more as that one flies out of it. Each
+## carries its own way round through the mixes, and the one that ends on top lies as the next one drawn comes up.
 func pose_pile(t: float) -> void:
 	var ts := mixed_from()
 	var te := first_at()
@@ -938,8 +978,8 @@ func pose_pile(t: float) -> void:
 		heap[i] = xf
 
 
-## The turn each slot's carries at [param t] ([method GroupLaws.Chain.turns]): the one that ends on top lies as the next drawn comes up, a
-## mix the first taken cuts off finished.
+## The turn each slot's carries at [param t] ([method GroupLaws.Chain.turns]): the one that ends on top lies as the next drawn
+## comes up, a mix the first taken cuts off finished.
 func _turned_by_mixes(t: float, ts: float, te: float, flown: float) -> PackedFloat32Array:
 	var ended := te - ts - 0.001
 	var until := 0
@@ -955,7 +995,8 @@ func _turned_by_mixes(t: float, ts: float, te: float, flown: float) -> PackedFlo
 ## The mix one flies out of by itself (its row's `flown`), outside the chain: null where none does, or it names no law.
 func flown_out_of() -> GroupLaws.Link:
 	var of: Dictionary = row["flown"]
-	return mixes.one(String(of["law"]), float(of["mixed"]), hash([seed, String(of["salt"])])) if not String(of["law"]).is_empty() else null
+	return mixes.one(String(of["law"]), float(of["mixed"]), hash([seed, String(of["salt"])])) \
+		if not String(of["law"]).is_empty() else null
 
 
 ## Where one that flies rides before it springs ([member rides]): the top of what lets go last, so it is never fallen on.
@@ -992,9 +1033,9 @@ func _as_laid(k: int) -> Dictionary:
 	return {"pos": th.pos + Vector3(th.hand.x, 0.0, th.hand.y), "yaw": th.yaw + th.hand.z}
 
 
-## When thing [param k] was last set down, as of [param t]: the moment it lands, counted from the start of its way down, so what it comes
-## to rest on is settled before it arrives; INF while it waits or is in a hand. One picked up still lies until it has slid out: what lies
-## on it stays up until then.
+## When thing [param k] was last set down, as of [param t]: the moment it lands, counted from the start of its way down, so what
+## it comes to rest on is settled before it arrives; INF while it waits or is in a hand. One picked up still lies until it has
+## slid out: what lies on it stays up until then.
 func _set_down(k: int, t: float) -> float:
 	var down := INF
 	for e in things[k].events:
@@ -1047,9 +1088,9 @@ func _slid_out(k: int, lying: Transform3D, t: float) -> Transform3D:
 
 # --- where one is ----------------------------------------------------------------------------------
 
-## Thing [param k] at [param t] into [param to]: how the events before the one under way left it - lying, so many quarter turns round,
-## turned over or not, or held up - and the one under way posed from it. One no event has reached waits: unseen on the pile, in its place
-## in a hollow.
+## Thing [param k] at [param t] into [param to]: how the events before the one under way left it - lying, so many quarter turns
+## round, turned over or not, or held up - and the one under way posed from it. One no event has reached waits: unseen on the
+## pile, in its place in a hollow.
 func pose(to: Posed, k: int, t: float) -> void:
 	to.xf = Transform3D.IDENTITY
 	to.visible = false
@@ -1129,8 +1170,9 @@ static func _in(u: float, between: Array) -> float:
 	return smoothstep(0.0, 1.0, clampf((u - a) / (float(between[1]) - a), 0.0, 1.0)) if u >= a else 0.0
 
 
-## Thing [param k] at [param t] as event [param e] takes it from [param from] to [param to] ([method CarryWays.keyed]): by its hollow's
-## ways where it is kept in one, out from under what lies on it (`clear`) and over the rim (`over`) where its way goes there.
+## Thing [param k] at [param t] as event [param e] takes it from [param from] to [param to] ([method CarryWays.keyed]): by its
+## hollow's ways where it is kept in one, out from under what lies on it (`clear`) and over the rim (`over`) where its way goes
+## there.
 func _gone(k: int, e: Event, t: float, from: Transform3D, to: Transform3D) -> Transform3D:
 	if t >= e.ends():
 		return to
@@ -1159,14 +1201,14 @@ func _gone(k: int, e: Event, t: float, from: Transform3D, to: Transform3D) -> Tr
 	return CarryWays.keyed(w, (t - e.t0) / e.dur * w.secs, places, lifts)
 
 
-## Turning over, its lower edge keeps to the line it travels: at its middle's height, the tilted thing would cut into what it left and
-## what it comes to lie on.
+## Turning over, its lower edge keeps to the line it travels: at its middle's height, the tilted thing would cut into what it left
+## and what it comes to lie on.
 func _on_edge(_from: Transform3D, _to: Transform3D, _f: float, xf: Transform3D) -> float:
 	return (size.x * absf(xf.basis.x.y) + size.y * absf(xf.basis.z.y)) * 0.5
 
 
-## Out of the pile on its own, [param u] seconds in: riding there, springing off it, flying to land face up, lying there a moment, then
-## picked up and [param to].
+## Out of the pile on its own, [param u] seconds in: riding there, springing off it, flying to land face up, lying there a moment,
+## then picked up and [param to].
 func _flown(k: int, u: float, t: float, e: Event, to: Transform3D) -> Transform3D:
 	if u < _fly.x:
 		return _riding(k, u)
@@ -1174,13 +1216,15 @@ func _flown(k: int, u: float, t: float, e: Event, to: Transform3D) -> Transform3
 		return flying(k, (u - _fly.x) / (_fly.y - _fly.x))
 	var lying := landed(things[k].upside() if k < things.size() else false)
 	var slips: Array = row["flown"]["slips"]
-	lying.origin += Vector3(float(slips[0]), 0.0, float(slips[1])) * clampf((u - _fly.y) / float(row["flown"]["slipping"]), 0.0, 1.0)
+	lying.origin += Vector3(float(slips[0]), 0.0, float(slips[1])) \
+		* clampf((u - _fly.y) / float(row["flown"]["slipping"]), 0.0, 1.0)
 	return _gone(k, e, t, lying, to)
 
 
 ## How it lies where it lands, before it slips.
 func landed(upside: bool) -> Transform3D:
-	return Transform3D(Basis(Vector3.UP, float(row["flown"]["lies"]) + (PI if upside else 0.0)) * FACE_UP, lands + Vector3(0.0, thick * 0.5, 0.0))
+	return Transform3D(Basis(Vector3.UP, float(row["flown"]["lies"]) + (PI if upside else 0.0)) * FACE_UP, lands
+		+ Vector3(0.0, thick * 0.5, 0.0))
 
 
 ## Thing [param k] in the air, [param f] of its way from where it springs off to where it lands.
@@ -1194,7 +1238,8 @@ func flying(k: int, f: float) -> Transform3D:
 	# coming down as it lies: the tumble alone ends off the way it lands, and what is left over is taken up along the flight
 	var end := Basis(Vector3.UP, round) * from.basis.orthonormalized() * Basis(Vector3.BACK, over)
 	var left := Quaternion(down.basis * end.orthonormalized().inverse())
-	return Transform3D(Basis(Quaternion.IDENTITY.slerp(left, f)) * (Basis(Vector3.UP, round * f) * from.basis * Basis(Vector3.BACK, over * f)),
+	return Transform3D(Basis(Quaternion.IDENTITY.slerp(left, f))
+		* (Basis(Vector3.UP, round * f) * from.basis * Basis(Vector3.BACK, over * f)),
 		from.origin.lerp(down.origin, f) + Vector3(0.0, sin(PI * f) * float(flown["high"]), 0.0))
 
 
@@ -1219,8 +1264,8 @@ func _turned(th: Thing, e: Event, quarter: int, over: bool, least: int, risen: f
 
 # --- held up ---------------------------------------------------------------------------------------
 
-## Thing [param k] held to the eye at [param t]: turned over now and then between [param up], when it is fully up, and [param down], when it
-## goes down; upside down when it is read reversed, or until the hand rights it ([method righting]).
+## Thing [param k] held to the eye at [param t]: turned over now and then between [param up], when it is fully up, and [param
+## down], when it goes down; upside down when it is read reversed, or until the hand rights it ([method righting]).
 func held(k: int, t: float, up := INF, down := INF) -> Transform3D:
 	var spun := PI if k < things.size() and things[k].reversed else 0.0
 	var right := righting(k)
@@ -1230,9 +1275,9 @@ func held(k: int, t: float, up := INF, down := INF) -> Transform3D:
 	return hold.held(eye, seed, k, t, alone, turned, spun)
 
 
-## When thing [param k] is turned the right way up in the hand ([method HeldUp.righted]), or null: one that came out upside down and is held
-## up as it is taken (one put straight down is turned on its way). One with words on its back is turned as it comes up: its hold is for
-## reading those.
+## When thing [param k] is turned the right way up in the hand ([method HeldUp.righted]), or null: one that came out upside down
+## and is held up as it is taken (one put straight down is turned on its way). One with words on its back is turned as it comes
+## up: its hold is for reading those.
 func righting(k: int) -> HeldUp.Righting:
 	if k >= things.size() or not things[k].righted or things[k].events.is_empty():
 		return null
@@ -1242,8 +1287,8 @@ func righting(k: int) -> HeldUp.Righting:
 	return hold.righted(seed, k, e.t0, up_at(e), until(k, 0), reads)
 
 
-## Every look at thing [param k]'s back while it is held, up at [param up] and going down at [param down] ([method HeldUp.looks]): one
-## righted in the hand is turned over only once it is the right way up.
+## Every look at thing [param k]'s back while it is held, up at [param up] and going down at [param down] ([method HeldUp.looks]):
+## one righted in the hand is turned over only once it is the right way up.
 func looks(k: int, up: float, down: float) -> Array[HeldUp.Look]:
 	var right := righting(k)
 	if right != null:
@@ -1281,16 +1326,16 @@ func twirled() -> int:
 
 # --- what the air asks ------------------------------------------------------------------------------
 
-## How high over the pile's place one can be and still lie on the top, to the air, and how much wider than it lies a pile being mixed is
-## (meters).
+## How high over the pile's place one can be and still lie on the top, to the air, and how much wider than it lies a pile being
+## mixed is (meters).
 const LIES_UNDER := 0.05
 const LOOSE := 0.1
 ## How often a burst's emitter is sampled along its thing's path (seconds): one twirled turns well under half a turn between two.
 const AIR_STEP := 1.0 / 30.0
 
 
-## How high what lies at [param p] (xz, [param r] round it) is at show time [param t] - the pile's top, or one lying there - or -INF: one
-## held up, or still on the pile, covers nothing; a pile being mixed is wider than it lies.
+## How high what lies at [param p] (xz, [param r] round it) is at show time [param t] - the pile's top, or one lying there - or
+## -INF: one held up, or still on the pile, covers nothing; a pile being mixed is wider than it lies.
 func covered(p: Vector2, t: float, r: float) -> float:
 	var was := pile.base
 	pile.base = stands_at(t)
@@ -1313,17 +1358,18 @@ func _under(xf: Transform3D, p: Vector2, r: float) -> bool:
 	return absf(l.x) <= _foot.x * 0.5 + r and absf(l.z) <= _foot.y * 0.5 + r
 
 
-## The moments the air can mark, by the names its row gives them: `{name: [{t, dur, path, from, card}]}` ([method Effects.Air.plan]) - when
-## each begins, how long it lasts, the thing it is on (-1 for none), and where that is through it. One is timed by when the thing really
-## gets there, over the whole of the time a burst's particles are born in; one the voice has not reached is not here. What a spread mix
-## shoves goes as `sweep` ([method GroupLaws.Chain.laid_out]).
+## The moments the air can mark, by the names its row gives them: `{name: [{t, dur, path, from, card}]}` ([method
+## Effects.Air.plan]) - when each begins, how long it lasts, the thing it is on (-1 for none), and where that is through it. One
+## is timed by when the thing really gets there, over the whole of the time a burst's particles are born in; one the voice has not
+## reached is not here. What a spread mix shoves goes as `sweep` ([method GroupLaws.Chain.laid_out]).
 func moments() -> Dictionary:
 	var found := {}
 	var names: Dictionary = row["moments"]
 	for of: String in names:
 		found[names[of]["named"]] = []
 	if mixes_at < INF and names.has("mixed"):
-		(found[names["mixed"]["named"]] as Array).append({"t": mixes_at, "dur": float(names["mixed"]["secs"]), "from": "point", "card": -1,
+		(found[names["mixed"]["named"]] as Array).append({"t": mixes_at, "dur": float(names["mixed"]["secs"]), "from": "point",
+			"card": -1,
 			"path": [[mixes_at, Transform3D(Basis.IDENTITY, pile.middle + Vector3(0.0, pile.thick * pile.count, 0.0))]]})
 	# the end waits for the last one down: one still held up is laid, and a turn under way finishes
 	var down := ends
@@ -1364,8 +1410,8 @@ func _moment(found: Dictionary, happens: String, k: int, t0: float, secs := -1.0
 	(found[of["named"]] as Array).append({"t": t0, "dur": dur, "from": "card", "card": k, "path": _path(k, t0, dur)})
 
 
-## Thing [param k] from [param t0] through [param dur] seconds, or through the time a moment's particles are born in where that is longer:
-## `[[t, Transform3D], ...]`, every [constant AIR_STEP].
+## Thing [param k] from [param t0] through [param dur] seconds, or through the time a moment's particles are born in where that is
+## longer: `[[t, Transform3D], ...]`, every [constant AIR_STEP].
 func _path(k: int, t0: float, dur: float) -> Array:
 	var was := pile.base
 	var span := maxf(dur, Effects.BIRTH)
@@ -1381,9 +1427,9 @@ func _path(k: int, t0: float, dur: float) -> Array:
 	return path
 
 
-## How those of row [param key] come and are shown, as [param raw] stages them, made safe (`data/forms/staging.json`): `source`, `text`,
-## `box_style`, `contents`, `pace`, `keepsakes`, `reversals` (a name of [method turns]) and `jumpers`, where the source lets one fly.
-## [param look]: what they are printed in, one written being read off its front.
+## How those of row [param key] come and are shown, as [param raw] stages them, made safe (`data/forms/staging.json`): `source`,
+## `text`, `box_style`, `contents`, `pace`, `keepsakes`, `reversals` (a name of [method turns]) and `jumpers`, where the source
+## lets one fly. [param look]: what they are printed in, one written being read off its front.
 static func staged(key: String, raw: Dictionary, look := {}) -> Dictionary:
 	var moves := Moves.of(String(row_of(key)["moves"]))
 	var rows := Data.read("forms", "staging")
@@ -1404,8 +1450,8 @@ static func turns(key: String) -> Dictionary:
 	return (row_of(key)["draw"] as Dictionary)["turns"]
 
 
-## [param look] as those of [param staging]'s source are: a pile that is mixed is of tall ones, a size read sideways made the plain one, as
-## the mixing and the places they are laid in take them.
+## [param look] as those of [param staging]'s source are: a pile that is mixed is of tall ones, a size read sideways made the
+## plain one, as the mixing and the places they are laid in take them.
 static func printed_for(key: String, look: Dictionary, staging: Dictionary) -> Dictionary:
 	var size := PrintedCard.size_of(look)
 	if size.x <= size.y or not Moves.of(String(row_of(key)["moves"])).source_of(String(staging.get("source", ""))).shuffles:
@@ -1415,8 +1461,8 @@ static func printed_for(key: String, look: Dictionary, staging: Dictionary) -> D
 	return out
 
 
-## How big the hollow thing those of row [param key] are kept in stands at most, printed as [param look] ([method kept_most]): across, up and
-## deep, whole centimeters.
+## How big the hollow thing those of row [param key] are kept in stands at most, printed as [param look] ([method kept_most]):
+## across, up and deep, whole centimeters.
 static func kept_most_of(key: String, look: Dictionary, lidded: bool) -> Array:
 	var of := Dealt.of(key)
 	of.lidded = lidded
@@ -1425,14 +1471,15 @@ static func kept_most_of(key: String, look: Dictionary, lidded: bool) -> Array:
 	return [roundi(most.x), roundi(most.y), roundi(most.z)]
 
 
-## Where an open one stands for a pile kept at [param pile]: a little behind it and farther out, beside the places they are laid in.
+## Where an open one stands for a pile kept at [param pile]: a little behind it and farther out, beside the places they are laid
+## in.
 static func kept_beside(key: String, pile: Vector3) -> Vector3:
 	var by: Array = row_of(key)["kept_in"]["beside"]
 	return Vector3(pile.x + signf(pile.x) * float(by[0]), 0.0, pile.z + float(by[1]))
 
 
-## The rectangle none of row [param key] may be laid in: round the pile kept at [param pile], or round the hollow thing they are kept in,
-## [param box] across and deep, at [param center] where it has a place of its own ([method kept_beside]).
+## The rectangle none of row [param key] may be laid in: round the pile kept at [param pile], or round the hollow thing they are
+## kept in, [param box] across and deep, at [param center] where it has a place of its own ([method kept_beside]).
 static func clear_of(key: String, pile: Vector3, box := Vector2.ZERO, center := Vector3.ZERO) -> Rect2:
 	var lays := LaidFlat.of(String(row_of(key)["lays"]))
 	if box == Vector2.ZERO:
@@ -1447,7 +1494,7 @@ static func _vec(v: Array) -> Vector3:
 # --- those a plan takes ---------------------------------------------------------------------------------------
 
 
-## [param list] in the order number [param seed] puts those of row [param key] in, each the way up it came out, where it [param may] be
-## either ([method Listed.shuffled]).
+## [param list] in the order number [param seed] puts those of row [param key] in, each the way up it came out, where it [param
+## may] be either ([method Listed.shuffled]).
 static func mixed_up(key: String, list: Array, seed: int, may: bool) -> Array:
 	return listed(key).shuffled(list, seed, may)

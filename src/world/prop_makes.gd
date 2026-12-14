@@ -531,7 +531,8 @@ static func chosen(choice: Dictionary) -> Dictionary:
 	return c
 
 
-## [param makes] (`{role: choice}`) with role [param role] played by [param choice], as a scene keeps it ([method chosen]); {} its own.
+## [param makes] (`{role: choice}`) with role [param role] played by [param choice], as a scene keeps it ([method chosen]); {} its
+## own.
 static func played(makes: Dictionary, role: String, choice: Dictionary) -> Dictionary:
 	var out := makes.duplicate(true)
 	if choice.is_empty():

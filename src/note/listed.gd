@@ -11,11 +11,12 @@ class_name Listed
 ##     - XVI. The Tower: sudden upheaval, a structure that was never sound.
 ##     - 0. The Fool: ...
 ##
-## A `###` heading inside names the group those under it belong to, and what is indented under one says more of it. Prose there is kept
-## as instructions; only the list is what is listed. A brief that lists none leaves them to whoever plans the show ([method chooses]).
+## A `###` heading inside names the group those under it belong to, and what is indented under one says more of it. Prose there is
+## kept as instructions; only the list is what is listed. A brief that lists none leaves them to whoever plans the show ([method
+## chooses]).
 ##
-## THE ORDER IS NEVER AN AGENT'S: it is a seeded shuffle ([method shuffled]), its number taken from the OS's cryptographic randomness as the show
-## is made ([method true_seed]) and kept, so it can be made again.
+## THE ORDER IS NEVER AN AGENT'S: it is a seeded shuffle ([method shuffled]), its number taken from the OS's cryptographic
+## randomness as the show is made ([method true_seed]) and kept, so it can be made again.
 ##
 ## Use: Dealt.listed("cards").of(brief). Pure. Test: tests/world/cards_check.gd, tests/note/script_marks_unit.gd,
 ## tests/world/dealt_part_unit.gd.
@@ -32,8 +33,8 @@ var salt := ""
 var upside := 0.0
 
 
-## Those in region [param region] of a brief ([constant ScriptMarks.REGIONS]), [param of_told] said in the list's place (`%d`: how many),
-## put in order by [param of_salt], [param of_upside] of them upside down where any may be.
+## Those in region [param region] of a brief ([constant ScriptMarks.REGIONS]), [param of_told] said in the list's place (`%d`: how
+## many), put in order by [param of_salt], [param of_upside] of them upside down where any may be.
 func _init(region: String, of_told: String, of_salt: String, of_upside: float) -> void:
 	heading = String(ScriptMarks.REGIONS.get(region, ""))
 	told = of_told
@@ -108,8 +109,8 @@ func chooses(body: String) -> bool:
 	return of(body).is_empty()
 
 
-## [param body] as the agents are handed it: the list taken out (what one means reaches a writer only once it comes out), its prose kept,
-## and [member told] in its place.
+## [param body] as the agents are handed it: the list taken out (what one means reaches a writer only once it comes out), its
+## prose kept, and [member told] in its place.
 func strip(body: String) -> String:
 	var span := _section(body)
 	if span.is_empty() or chooses(body):
@@ -139,8 +140,8 @@ func _section(body: String) -> Dictionary:
 
 # --- the order ------------------------------------------------------------------------------------
 
-## [param list] in the order number [param seed] puts it in: copies, each with whether it comes out upside down (`reversed`), which only
-## where they [param may].
+## [param list] in the order number [param seed] puts it in: copies, each with whether it comes out upside down (`reversed`),
+## which only where they [param may].
 func shuffled(list: Array, seed: int, may: bool) -> Array:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([seed, salt])

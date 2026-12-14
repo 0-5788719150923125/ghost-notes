@@ -201,7 +201,8 @@ func _explicit_remake() -> bool:
 	p.begin(["acts"], true)
 	_ok(_queued.size() == before + 1 and p._tools.has("acts"), "an explicit regenerate starts a new writer")
 	var tools: DraftTools = p._tools["acts"]["set"]
-	_ok((tools.kept["acts"] as Array).is_empty() and tools._looks == 0 and AgentResume.read_checkpoint(ep.job_dir("acts")).is_empty(),
+	_ok((tools.kept["acts"] as Array).is_empty() and tools._looks == 0
+		and AgentResume.read_checkpoint(ep.job_dir("acts")).is_empty(),
 		"regenerate starts a fresh draft without borrowing the old checkpoint")
 	p.stop()
 	_ok(not p.can_resume("acts"), "a new attempt with no completed calls has no resumable progress")

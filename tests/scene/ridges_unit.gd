@@ -20,7 +20,8 @@ const OTHERS := {
 	"the spectrum as one line": [{"rows": 1, "cols": 64, "over": 0.9, "down": [0.25, 0.25], "foot": 0.27, "relief": 0.5,
 		"heard": 1.0, "line": [3.0, 3.0], "line_alpha": 1.0, "alpha": 0.25, "hue": 0.45}],
 	"a sea under fog": [{"rows": 14, "cols": 90, "down": [0.0, 0.55], "relief": 0.03, "law": "ridge",
-		"waves": [[9.0, 0.6, 0.3, 1.0, 0.37], [4.0, 0.8, -0.2, -0.5, 0.21]], "flow": {"signal": "energy", "times": 0.4, "sum": true},
+		"waves": [[9.0, 0.6, 0.3, 1.0, 0.37], [4.0, 0.8, -0.2, -0.5, 0.21]],
+			"flow": {"signal": "energy", "times": 0.4, "sum": true},
 		"grow": [0.4, 1.0], "level": {"signal": "band", "at": "place"}, "hue": 0.58, "hue_near": -0.08, "val": 0.8, "dark": 0.7,
 		"light_by": [["near", -0.5], ["crest", 0.4]], "line": [0.5, 2.0]},
 		{"rows": 5, "down": [-0.05, 0.1], "relief": 0.04, "waves": [[2.0, 1.0, 1.0, 2.0, 0.31]], "flow": {"signal": "time",
@@ -73,7 +74,8 @@ func _edges() -> void:
 	var terrace := _made(wave.merged({"law": "terrace", "steps": 4})).edge(0)
 	_ok(absf(_span(smooth) - 2.0) < 0.01 and absf(_span(ridge) - 2.0) < 0.01 and absf(_span(terrace) - 2.0) < 0.01,
 		"each law swings from -1 to 1")
-	_ok(_bend(ridge) < _bend(smooth), "a ridge's flanks are straight and a swell's are not (%.4f, %.4f)" % [_bend(ridge), _bend(smooth)])
+	_ok(_bend(ridge) < _bend(smooth), "a ridge's flanks are straight and a swell's are not (%.4f, %.4f)"
+		% [_bend(ridge), _bend(smooth)])
 	_ok(_heights(terrace) == 9 and _heights(smooth) > 40, "a terrace of 4 treads either way has 9 heights (%d), a swell many (%d)"
 		% [_heights(terrace), _heights(smooth)])
 	var flowing := _made({"rows": 2, "cols": 201, "waves": [[2.0, 1.0, 0.5, 1.0, 0.0]], "flow": 0.25})

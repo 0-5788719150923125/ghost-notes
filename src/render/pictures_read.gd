@@ -10,9 +10,9 @@ class_name PicturesRead
 ## A picture asked for with [param wait] false is null until it has landed: what is drawn every frame asks so. With it true it is
 ## there, read here where it must be: a render, a test, a page drawn once.
 ##
-## A file that may be painted again under its own name is asked for by its path ([method latest]): read again once its time is another,
-## the picture there before shown until it lands. What its owner measures of one ([member measure]) is worked as it is read, on the
-## worker, and kept beside it ([method measured]).
+## A file that may be painted again under its own name is asked for by its path ([method latest]): read again once its time is
+## another, the picture there before shown until it lands. What its owner measures of one ([member measure]) is worked as it is
+## read, on the worker, and kept beside it ([method measured]).
 ##
 ## Its owner calls [method release] as it goes; let go without it, what it was reading is let go too. Test:
 ## tests/render/pictures_read_unit.gd.
@@ -25,8 +25,8 @@ var path_of: Callable
 ## The textures landed: a file -> its texture, null where it could not be read.
 var textures := {}
 
-## What else is worked of a picture as it is read, on the worker that reads it: `func(img: Image) -> Variant` (holding nothing of an
-## owner that may go); none, nothing.
+## What else is worked of a picture as it is read, on the worker that reads it: `func(img: Image) -> Variant` (holding nothing of
+## an owner that may go); none, nothing.
 var measure := Callable()
 
 var _times := {}                 # a file -> its time as it was read ([method latest])
@@ -89,8 +89,8 @@ func texture_for(key: String, wait := true) -> Texture2D:
 	return textures[path]
 
 
-## The picture at [param path] as it is now, null for none: read again where its file changed - here with [param wait] true, else on a
-## worker, what was there before (null for nothing) given until it has landed ([method take]).
+## The picture at [param path] as it is now, null for none: read again where its file changed - here with [param wait] true, else
+## on a worker, what was there before (null for nothing) given until it has landed ([method take]).
 func latest(path: String, wait := true) -> Texture2D:
 	if not FileAccess.file_exists(path):
 		return null

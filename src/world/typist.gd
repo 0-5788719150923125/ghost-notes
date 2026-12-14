@@ -5,8 +5,8 @@ class_name Typist
 ## far ahead of a voice it types what the voice reads. Typed ahead as a letter is written ahead of its reading: its first `ahead`
 ## words in the rest before the voice, at its own pace; then the keys at least `least` and at most `most` words ahead of the word
 ## being said, at the evenest pace that band allows ([method PenPace.taut]), so the voice reads what is already there and the keys
-## neither rush a short word nor crawl through a pause. A pad whose keys hold several letters (`pad`) is typed on the same way, a letter
-## as many presses as its place on its key.
+## neither rush a short word nor crawl through a pause. A pad whose keys hold several letters (`pad`) is typed on the same way, a
+## letter as many presses as its place on its key.
 ##
 ## Test: tests/world/typist_unit.gd (a pad), tests/world/menu_program_unit.gd (ahead of a voice).
 
@@ -18,8 +18,10 @@ const SCHEMA := {"type": "record", "fields": {
 	"space": {"type": "number", "min": 0.1, "max": 10.0, "default": 1.0, "blurb": "...a space this many times as long."},
 	"pad": {"type": "list", "of": {"type": "text"}, "default": [],
 		"blurb": "The letters of each key that holds several, in the order it is pressed through them; none where each has its own."},
-	"reach": {"type": "fraction", "default": 0.55, "blurb": "What a character on such a pad takes beside its presses, a share of a one-press character's time."},
-	"longest": {"type": "seconds", "default": 600.0, "blurb": "The longest any text takes to key on its own ([method secs]): past it, keyed faster."},
+	"reach": {"type": "fraction", "default": 0.55,
+		"blurb": "What a character on such a pad takes beside its presses, a share of a one-press character's time."},
+	"longest": {"type": "seconds", "default": 600.0,
+		"blurb": "The longest any text takes to key on its own ([method secs]): past it, keyed faster."},
 	"lead": {"type": "number", "min": 0.0, "max": 60.0, "default": 1.0,
 		"blurb": "How long the cursor waits before a line that is said (s), the eye there."},
 	"ahead": {"type": "count", "min": 1, "max": 50, "default": 2, "blurb": "How many words are typed before the voice begins."},

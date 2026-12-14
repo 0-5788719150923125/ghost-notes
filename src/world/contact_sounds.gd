@@ -707,8 +707,8 @@ const HEARD_WAIT := 240.0
 const HEARD_STEP := 0.25
 
 
-## A sound as it stands, waited for while it is made: what it sounds like ([method told]), or `{error}`. [param now]: `func(windows: int)
-## -> {state: "planning" | "making" | "made" | "failed" | "gone", heard, windows, why}`.
+## A sound as it stands, waited for while it is made: what it sounds like ([method told]), or `{error}`. [param now]:
+## `func(windows: int) -> {state: "planning" | "making" | "made" | "failed" | "gone", heard, windows, why}`.
 static func listened(now: Callable) -> Variant:
 	var tree := Engine.get_main_loop() as SceneTree
 	var waited := 0.0

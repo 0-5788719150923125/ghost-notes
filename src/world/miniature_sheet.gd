@@ -1,8 +1,9 @@
 extends MeshInstance3D
 class_name MiniatureSheet
 
-## MiniatureSheet - what makes a picture a tilt-shift photograph of a model (`shaders/table_tilt.gdshader`): a sheet in front of the
-## lens, sharp in a band across where the camera looks and soft over and under it, as narrow as the shot's `mini` says; hidden at none.
+## MiniatureSheet - what makes a picture a tilt-shift photograph of a model (`shaders/table_tilt.gdshader`): a sheet in front of
+## the lens, sharp in a band across where the camera looks and soft over and under it, as narrow as the shot's `mini` says; hidden
+## at none.
 ##
 ## `focus` keeps the shot's own point ([method focus_of]). Test: tests/world/filmed_top_unit.gd.
 
@@ -15,8 +16,8 @@ var _far := 0.1
 var _mat := ShaderMaterial.new()
 
 
-## A sheet [param far] meters in front of the lens whose band in focus, either side of where the camera looks, is [param band] of the
-## frame's height: at none of it and at the most.
+## A sheet [param far] meters in front of the lens whose band in focus, either side of where the camera looks, is [param band] of
+## the frame's height: at none of it and at the most.
 func _init(band: Vector2, far: float) -> void:
 	_band = band
 	_far = far

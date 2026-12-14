@@ -1,14 +1,15 @@
 extends RefCounted
 class_name PageStaging
 
-## PageStaging - where a page's cast stands on its set and what its frame holds, as a row of `data/stagings/` ([constant SCHEMA]) says.
+## PageStaging - where a page's cast stands on its set and what its frame holds, as a row of `data/stagings/` ([constant SCHEMA])
+## says.
 ##
-## A SET IS A STAGE, its height one unit, its eye level `horizon` down it: a figure stands with its feet on the floor at a depth - at the
-## middle depth its feet `feet` down and a person of `person_cm` `person` tall, nearer lower and bigger, farther higher and smaller. An
-## angle the set is seen from may say its own ([member CutoutWords.ANGLES]). The cast stands left to right as the page lists it, round
-## where on the set the page is (`where`, else where the last page on the set was); a row too wide for the frame stands closer, overlapping,
-## and only then steps back as a whole. A wide page frames everyone in it; a close one frames who or what it is close on, as close as its
-## shot ([member CutoutWords.SHOTS]).
+## A SET IS A STAGE, its height one unit, its eye level `horizon` down it: a figure stands with its feet on the floor at a depth -
+## at the middle depth its feet `feet` down and a person of `person_cm` `person` tall, nearer lower and bigger, farther higher and
+## smaller. An angle the set is seen from may say its own ([member CutoutWords.ANGLES]). The cast stands left to right as the page
+## lists it, round where on the set the page is (`where`, else where the last page on the set was); a row too wide for the frame
+## stands closer, overlapping, and only then steps back as a whole. A wide page frames everyone in it; a close one frames who or
+## what it is close on, as close as its shot ([member CutoutWords.SHOTS]).
 ##
 ## Pure: a page, how big each of its cast is drawn and the pages before it in, a [StickerPage] out ([method lay]).
 ## Test: tests/world/page_staging_unit.gd.
@@ -17,29 +18,41 @@ const SCHEMA := {"type": "record", "fields": {
 	"label": {"type": "text", "required": true, "blurb": "What it is."},
 	"blurb": {"type": "text", "required": true, "blurb": "How it stands and frames them, in a sentence."},
 	"horizon": {"type": "fraction", "required": true, "blurb": "Eye level, a share of the set's height from its top."},
-	"feet": {"type": "number", "min": 0.0, "max": 3.0, "required": true, "blurb": "The middle depth's floor, a share of the set's height."},
-	"person": {"type": "number", "min": 0.01, "max": 3.0, "required": true, "blurb": "How tall a person stands there, a share of the set's height..."},
+	"feet": {"type": "number", "min": 0.0, "max": 3.0, "required": true,
+		"blurb": "The middle depth's floor, a share of the set's height."},
+	"person": {"type": "number", "min": 0.01, "max": 3.0, "required": true,
+		"blurb": "How tall a person stands there, a share of the set's height..."},
 	"person_cm": {"type": "number", "min": 1.0, "max": 1000.0, "default": 175.0, "blurb": "...one this tall (centimeters)."},
 	"near": {"type": "number", "min": 0.1, "max": 5.0, "required": true, "blurb": "How much bigger one who is near stands."},
 	"far": {"type": "number", "min": 0.1, "max": 5.0, "required": true, "blurb": "How much smaller one who is far stands."},
 	"gap": {"type": "number", "min": 0.0, "max": 2.0, "default": 0.05, "blurb": "The room between two of a row (set heights)."},
 	"row_most": {"type": "fraction", "default": 0.86, "blurb": "The most of the widest frame a row takes."},
-	"overlap": {"type": "fraction", "default": 0.3, "blurb": "The most of the narrower of two neighbors the other covers, over the row."},
+	"overlap": {"type": "fraction", "default": 0.3,
+		"blurb": "The most of the narrower of two neighbors the other covers, over the row."},
 	"back_rank": {"type": "number", "min": 0.1, "max": 5.0, "default": 0.86, "blurb": "The depth of a second rank..."},
-	"ranks_from": {"type": "count", "default": 3, "blurb": "...which this many people or more stand in, the taller half of them behind, each between two in front."},
-	"where": {"type": "map", "of": {"type": "fraction"}, "required": true, "blurb": "Where on a set each `where` of a page is, a share of its width."},
-	"frame_least": {"type": "number", "min": 0.01, "max": 2.0, "default": 0.46, "blurb": "The tightest a page framing everyone is (set heights)."},
+	"ranks_from": {"type": "count", "default": 3,
+		"blurb": "...which this many people or more stand in, the taller half of them behind, each between two in front."},
+	"where": {"type": "map", "of": {"type": "fraction"}, "required": true,
+		"blurb": "Where on a set each `where` of a page is, a share of its width."},
+	"frame_least": {"type": "number", "min": 0.01, "max": 2.0, "default": 0.46,
+		"blurb": "The tightest a page framing everyone is (set heights)."},
 	"room": {"type": "record", "required": true, "blurb": "What it leaves round them, shares of what it frames.", "fields": {
 		"head": {"type": "number", "min": 0.0, "max": 3.0, "required": true, "blurb": "Above the heads."},
 		"side": {"type": "number", "min": 0.0, "max": 3.0, "required": true, "blurb": "At the sides."},
 		"foot": {"type": "number", "min": 0.0, "max": 3.0, "required": true, "blurb": "Below the feet."}}},
 	"close": {"type": "record", "required": true, "blurb": "A close page.", "fields": {
-		"usual": {"type": "key", "required": true, "blurb": "The shot of one that says none: on a body, its frame's height is `body`."},
-		"body": {"type": "number", "min": 0.01, "max": 3.0, "required": true, "blurb": "The frame's height on a body, a share of their standing height."},
-		"thing": {"type": "number", "min": 0.1, "max": 20.0, "required": true, "blurb": "The frame's height on a thing, of the thing's."},
-		"behind": {"type": "number", "min": 0.01, "max": 3.0, "required": true, "blurb": "The height of the set framed behind a face, a share of their standing height."},
-		"wide": {"type": "number", "min": 0.01, "max": 10.0, "required": true, "blurb": "A drawing wider than this share of its height is framed whole: its head may be at either end."},
-		"eyes_off": {"type": "fraction", "required": true, "blurb": "How far off the eyes an extreme close sits toward where they look, a share of its width."}}},
+		"usual": {"type": "key", "required": true,
+			"blurb": "The shot of one that says none: on a body, its frame's height is `body`."},
+		"body": {"type": "number", "min": 0.01, "max": 3.0, "required": true,
+			"blurb": "The frame's height on a body, a share of their standing height."},
+		"thing": {"type": "number", "min": 0.1, "max": 20.0, "required": true,
+			"blurb": "The frame's height on a thing, of the thing's."},
+		"behind": {"type": "number", "min": 0.01, "max": 3.0, "required": true,
+			"blurb": "The height of the set framed behind a face, a share of their standing height."},
+		"wide": {"type": "number", "min": 0.01, "max": 10.0, "required": true,
+			"blurb": "A drawing wider than this share of its height is framed whole: its head may be at either end."},
+		"eyes_off": {"type": "fraction", "required": true,
+			"blurb": "How far off the eyes an extreme close sits toward where they look, a share of its width."}}},
 	"push": {"type": "fraction", "default": 0.04, "blurb": "How far in the slow push of a page ends, a share of its frame."},
 	"push_takes": {"type": "number", "min": 0.1, "max": 600.0, "default": 7.0, "blurb": "How long most of it takes (seconds)."},
 	"shown": {"type": "record", "default": {}, "fields": CutoutBook.SHOWN, "blurb": "How a page is shown ([CutoutBook])."}}}
@@ -77,15 +90,17 @@ static func of(key: String, frame_aspect := 16.0 / 9.0) -> PageStaging:
 # --- the stage
 
 
-## The stage a set is seen as from angle [param angle] ([member CutoutWords.ANGLES]): `{horizon, feet, person}`, shares of the set's height.
+## The stage a set is seen as from angle [param angle] ([member CutoutWords.ANGLES]): `{horizon, feet, person}`, shares of the
+## set's height.
 func stage_of(angle: String) -> Dictionary:
 	var said: Dictionary = CutoutWords.ANGLES.get(angle, {})
-	return {"horizon": float(said.get("horizon", _horizon)), "feet": float(said.get("feet", _feet)), "person": float(said.get("person", _person))}
+	return {"horizon": float(said.get("horizon", _horizon)), "feet": float(said.get("feet", _feet)),
+		"person": float(said.get("person", _person))}
 
 
-## A diagram of the stage of angle [param angle] ([method stage_of]) for the painter, [param px] wide at 3:2: eye level a gray line across
-## it, the floor below shaded with lines where it recedes (on a side view, its far edge and the line walked along), and the middle depth's
-## floor a darker line. Lines and flat fills only, so it is drawn at once.
+## A diagram of the stage of angle [param angle] ([method stage_of]) for the painter, [param px] wide at 3:2: eye level a gray
+## line across it, the floor below shaded with lines where it recedes (on a side view, its far edge and the line walked along),
+## and the middle depth's floor a darker line. Lines and flat fills only, so it is drawn at once.
 func stage_guide(angle: String, px := 768) -> Image:
 	var w := px
 	var h := px * 2 / 3
@@ -119,11 +134,11 @@ func depth_of(said: String, unsaid: float) -> float:
 # --- laying a page out
 
 
-## Page [param p] laid out on a set [param wide] as wide as high, its members left to right with their closes for the talk over it.
-## [param before]: the last page laid there, null for none. [param tall]: how tall one of its cast is (centimeters), by its entry.
-## [param made]: one of its cast ready to lay, its drawing's size at the middle depth, `(entry, the depth it stands at where it says none,
-## how tall a person is, the angle, whether it stands at the middle depth whatever it says) -> StickerMember`, null for no drawing.
-## [param apart_step]: a walker's step from the next one's (seconds).
+## Page [param p] laid out on a set [param wide] as wide as high, its members left to right with their closes for the talk over
+## it. [param before]: the last page laid there, null for none. [param tall]: how tall one of its cast is (centimeters), by its
+## entry. [param made]: one of its cast ready to lay, its drawing's size at the middle depth, `(entry, the depth it stands at
+## where it says none, how tall a person is, the angle, whether it stands at the middle depth whatever it says) -> StickerMember`,
+## null for no drawing. [param apart_step]: a walker's step from the next one's (seconds).
 func lay(p: Dictionary, wide: float, before: StickerPage, tall: Callable, made: Callable, apart_step := 0.0) -> StickerPage:
 	var angle := Registry.key_in(CutoutWords.ANGLES, p.get("angle"), CutoutPages.WIDE)
 	var seen: Dictionary = CutoutWords.ANGLES[angle]
@@ -179,9 +194,9 @@ class Placed:
 		behind = back
 
 
-# A page's cast [param raw] in the order it stands: of those whose depth the page leaves unsaid, where they are enough for two ranks and not
-# all on one [param level], the taller half behind, each after the one in front it stands beside, in the places the unsaid stood in the list;
-# the rest as listed.
+# A page's cast [param raw] in the order it stands: of those whose depth the page leaves unsaid, where they are enough for two
+# ranks and not all on one [param level], the taller half behind, each after the one in front it stands beside, in the places the
+# unsaid stood in the list; the rest as listed.
 func _ranked(raw: Array, tall: Callable, level: bool) -> Array[Placed]:
 	var out: Array[Placed] = []
 	var unsaid: Array[int] = []
@@ -210,8 +225,9 @@ func _ranked(raw: Array, tall: Callable, level: bool) -> Array[Placed]:
 	return out
 
 
-# Where each of [param members] stands in a row on [param out], whose middle it sets: the front row at the middle depth, closer where it is
-# too wide for any frame and only then stepped back as a whole, and the back rank between them. Each is a rect and how far it stepped back.
+# Where each of [param members] stands in a row on [param out], whose middle it sets: the front row at the middle depth, closer
+# where it is too wide for any frame and only then stepped back as a whole, and the back rank between them. Each is a rect and how
+# far it stepped back.
 func _row(members: Array[StickerMember], out: StickerPage, where: String, before: StickerPage) -> Array[Rect2]:
 	var front := members.filter(func(m: StickerMember) -> bool: return not m.behind)
 	var row_w := 0.0
@@ -275,8 +291,9 @@ static func _standing(m: StickerMember, x: float, out: StickerPage) -> Rect2:
 	return Rect2(x - size.x * 0.5, out.horizon + (out.feet - out.horizon) * out.back * m.depth - size.y, size.x, size.y)
 
 
-# [param members] laid on [param out] at [param rects], each facing as it says, else in toward the rest, and alone toward the middle of the
-# set. A travelling page's people all go one way, its first one's, else to the right; a cast standing apart always faces in.
+# [param members] laid on [param out] at [param rects], each facing as it says, else in toward the rest, and alone toward the
+# middle of the set. A travelling page's people all go one way, its first one's, else to the right; a cast standing apart always
+# faces in.
 func _face(members: Array[StickerMember], rects: Array[Rect2], out: StickerPage, apart_step: float) -> void:
 	var middle := (float(members.size()) - 1.0) * 0.5
 	for j in members.size():
@@ -320,7 +337,8 @@ func _roomed(box: Rect2, foot: float) -> Rect2:
 		box.size.y * (1.0 + head + foot))
 
 
-# The frame a laid-out page [param l] is seen in (set units): everyone in it, or who or what it is close on, which its subject is set to.
+# The frame a laid-out page [param l] is seen in (set units): everyone in it, or who or what it is close on, which its subject is
+# set to.
 func _frame_of(l: StickerPage) -> Rect2:
 	var tallest := _tallest(l.wide)
 	var on: StickerMember = null
@@ -346,7 +364,8 @@ func _frame_of(l: StickerPage) -> Rect2:
 		return inside(_round(Vector2(box.get_center().x, 0.5), tallest), l.wide)
 	l.subject = Vector2(first.get_center().x, first.position.y + first.size.y * 0.15)
 	var grown := _roomed(box, float(row["room"]["foot"]))
-	return inside(_round(grown.get_center(), clampf(maxf(grown.size.y, grown.size.x / aspect), minf(float(row["frame_least"]), tallest), tallest)),
+	return inside(_round(grown.get_center(),
+		clampf(maxf(grown.size.y, grown.size.x / aspect), minf(float(row["frame_least"]), tallest), tallest)),
 		l.wide)
 
 
@@ -355,10 +374,10 @@ static func _seen(r: Rect2) -> Rect2:
 	return Rect2(r.position, Vector2(r.size.x, minf(r.end.y, 1.0) - r.position.y))
 
 
-# The frame close on member [param on] of a laid-out page (set units) on a set [param wide] wide, as close as shot [param size] ([member
-# CutoutWords.SHOTS]), and what in it the camera is pushed toward: `[frame, subject]`. A face's frame is the set behind it, the face laid
-# over it; a close on someone's head is held on where their painting has it, an extreme close on their eyes, off them toward where they
-# look - only where the painting's face was found, else a close.
+# The frame close on member [param on] of a laid-out page (set units) on a set [param wide] wide, as close as shot [param size]
+# ([member CutoutWords.SHOTS]), and what in it the camera is pushed toward: `[frame, subject]`. A face's frame is the set behind
+# it, the face laid over it; a close on someone's head is held on where their painting has it, an extreme close on their eyes, off
+# them toward where they look - only where the painting's face was found, else a close.
 func _frame_on(on: StickerMember, wide: float, size: String) -> Array:
 	var tallest := _tallest(wide)
 	var r := on.rect
@@ -399,8 +418,8 @@ func frame_both(l: StickerPage, keys: PackedStringArray) -> Array:
 	return [inside(_round(mid, minf(maxf(grown.size.y, grown.size.x / aspect), _tallest(l.wide))), l.wide), mid]
 
 
-# Where member [param on]'s eyes are on the set (set units): where its painting has its head, else a fifteenth of its height down its
-# drawing's middle.
+# Where member [param on]'s eyes are on the set (set units): where its painting has its head, else a fifteenth of its height down
+# its drawing's middle.
 static func _head_of(on: StickerMember) -> Vector2:
 	if on.head.x < 0.0:
 		return Vector2(on.rect.get_center().x, on.rect.position.y + on.stand * 0.07)
@@ -415,8 +434,8 @@ func pushed(f: Rect2, s: Vector2, still: bool, since: float) -> Rect2:
 	return Rect2(f.position + (s.clamp(f.position, f.end) - f.position) * u, f.size * (1.0 - u))
 
 
-## What a painter is told of stage [param key] seen from [param angle]: what that angle is asked for as, and how far down its picture (per cent)
-## the eye's level, the line figures stand on and how tall one is.
+## What a painter is told of stage [param key] seen from [param angle]: what that angle is asked for as, and how far down its
+## picture (per cent) the eye's level, the line figures stand on and how tall one is.
 static func told(key: String, angle: String) -> Dictionary:
 	var stage := of(key).stage_of(angle)
 	var out := {"angle": String(Registry.field(CutoutWords.ANGLES, angle, "ask", ""))}

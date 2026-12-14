@@ -1,28 +1,28 @@
 extends PropSection
 class_name SetProps
 
-## SetProps - the things of an episode's set on the Props card ([PropsCard]), over the set as it is written ([SetWritten]): for any show whose
-## pipeline says it has one (its `card`'s `set`).
+## SetProps - the things of an episode's set on the Props card ([PropsCard]), over the set as it is written ([SetWritten]): for
+## any show whose pipeline says it has one (its `card`'s `set`).
 ##
 ##   Its top     the top and what is laid on it ([SetTop])
-##   Used        the things on its list, each ticked: unticked, one goes to its `aside` list, which nothing stands and no agent reads -
-##               the set is a hand's version then (kept, passed by Generate) and the work done on it goes stale. Its properties are where
-##               it is moved ([constant SetPlaces.FACET]): the episode's own ([EpisodeOwn]), never a version of the set, shown where it plays at
-##               once and rested where it is next built ([method SetPlaces.of_pay])
+##   Used the things on its list, each ticked: unticked, one goes to its `aside` list, which nothing stands and no agent reads -
+##               the set is a hand's version then (kept, passed by Generate) and the work done on it goes stale. Its properties
+##               are where it is moved ([constant SetPlaces.FACET]): the episode's own ([EpisodeOwn]), never a version of the set,
+##               shown where it plays at once and rested where it is next built ([method SetPlaces.of_pay])
 ##   Set aside   the `aside` list, each unticked: ticked, it is used again
-##   Made        what other steps modeled or painted for it, each kept in the library as it is made: the lists of the pipeline's `set`
+##   Made what other steps modeled or painted for it, each kept in the library as it is made: the lists of the pipeline's `set`
 ##               (`made`, things; `painted`, pictures), each under a group of its own
 ##   Worn        the kept ornaments and textures its things wear ([SurfacesWorn])
 ##
 ## An entry's × takes the thing off for good, from either list, as a hand's version too.
 ##
-## EACH THING ON IT HAS A PADLOCK ([EpisodeOwn]), open until a hand locks it: locked, the next episode's set has it standing where it stood
-## ([method CarriedProps.carried]); unlocked, its maker sets the next without it. A new episode not yet set lists the things of the one it was
-## begun from, each locked or not, until Generate sets it: a carried thing's × takes it off this episode (unlocked, listed no more), and
-## "+ Add a prop" puts a library prop on it, listed under Used and placed when Generate sets it.
+## EACH THING ON IT HAS A PADLOCK ([EpisodeOwn]), open until a hand locks it: locked, the next episode's set has it standing where
+## it stood ([method CarriedProps.carried]); unlocked, its maker sets the next without it. A new episode not yet set lists the
+## things of the one it was begun from, each locked or not, until Generate sets it: a carried thing's × takes it off this episode
+## (unlocked, listed no more), and "+ Add a prop" puts a library prop on it, listed under Used and placed when Generate sets it.
 ##
-## Its shelves on the Dex are the library's ([LibraryProps]: kept and seen props), each offered to Use here. A prop's picture is taken once and
-## kept by its hash ([PropStudio]); a row's when it first shows.
+## Its shelves on the Dex are the library's ([LibraryProps]: kept and seen props), each offered to Use here. A prop's picture is
+## taken once and kept by its hash ([PropStudio]); a row's when it first shows.
 ##
 ## Test: tests/app/episode_props_check.gd; tests/world/set_written_unit.gd (a show unlike it).
 
@@ -64,7 +64,8 @@ func groups() -> Array:
 	var it := of_set.called
 	var out: Array = [top.group(),
 		{"key": "used", "label": "Used", "tip": "What this episode's %s uses. Untick one to set it aside: the %s is then yours, and the work done on it is blocked again on Generate." % [it, it]},
-		{"key": "aside", "label": "Set aside", "tip": "Taken off this episode's %s and kept here: tick one to use it again." % it}]
+		{"key": "aside", "label": "Set aside", "tip": "Taken off this episode's %s and kept here: tick one to use it again."
+			% it}]
 	return out + (of_set.of.get("groups", []) as Array) + [SurfacesWorn.GROUP]
 
 
@@ -87,8 +88,10 @@ func rows() -> Array:
 				"tip": String(thing.get("why", name)), "group": LISTS[list], "picture": pics.of(h, thing, mats), "on": used,
 				"on_tip": "Ticked, this episode's %s uses it; unticked, it is set aside and kept here." % of_set.called,
 				"verbs": [{"key": "select", "label": "On the plan",
-					"tip": "Open it in the timeline's inspector: the %s seen from above, where a drag moves it." % of_set.called}] if used else [],
-				"remove_tip": "Take it off this episode's %s for good: the %s is then yours, as unticking it makes it." % [of_set.called, of_set.called]}
+					"tip": "Open it in the timeline's inspector: the %s seen from above, where a drag moves it." % of_set.called}]
+						if used else [],
+				"remove_tip": "Take it off this episode's %s for good: the %s is then yours, as unticking it makes it."
+					% [of_set.called, of_set.called]}
 			out.append(row)
 			# (a format that sets out its own things stands them where its work puts them)
 			if used and keeps:
@@ -126,7 +129,8 @@ func _carried() -> Dictionary:
 	var now := "%s|%s" % [of_set.episode().dir, from]
 	if now != _before_key:
 		_before_key = now
-		var got: Variant = Episode.at_dir(of_set.episode().dir.get_base_dir().path_join(from)).read_json(of_set.step) if not from.is_empty() else null
+		var got: Variant = Episode.at_dir(of_set.episode().dir.get_base_dir().path_join(from)).read_json(of_set.step) \
+			if not from.is_empty() else null
 		_before = got if got is Dictionary else {}
 	return _before
 
@@ -139,8 +143,8 @@ func set_locked(key: String, on: bool) -> String:
 
 # --- what other steps made for it ------------------------------------------------------------------------------------------
 
-# The things of each `made` list of the pipeline's `set` (`{key, group, steps, rows}`: the steps that model them, and a read of them, each
-# `{name, thing, materials}`), read again only when a file of those changes.
+# The things of each `made` list of the pipeline's `set` (`{key, group, steps, rows}`: the steps that model them, and a read of
+# them, each `{name, thing, materials}`), read again only when a file of those changes.
 func _read_made() -> Dictionary:
 	var ep := of_set.episode()
 	if ep == null:
@@ -172,11 +176,13 @@ func _made_rows() -> Array:
 		for name: String in by.get(one["key"], {}):
 			var m: Dictionary = by[one["key"]][name]
 			out.append({"key": "%s:%s" % [one["key"], name], "name": name, "line": "", "tip": name, "group": one["group"],
-				"picture": library.pictures.of(String(m["hash"]), m["thing"], m["materials"]), "verbs": [], "remove_off": one["again"]})
+				"picture": library.pictures.of(String(m["hash"]), m["thing"], m["materials"]), "verbs": [],
+					"remove_off": one["again"]})
 	return out
 
 
-# The pictures of each `painted` list (`{key, group, step, named, tip, line}`: the `:K` step that paints one, and reads of it), each once made.
+# The pictures of each `painted` list (`{key, group, step, named, tip, line}`: the `:K` step that paints one, and reads of it),
+# each once made.
 func _painted_rows() -> Array:
 	var out: Array = []
 	var ep := of_set.episode()
@@ -185,8 +191,10 @@ func _painted_rows() -> Array:
 		for step: String in steps:
 			if StepPlan.row_of(step, ep.pipeline.rows) != String(one["step"]) or not ep.has(step):
 				continue
-			var said := ep.read_with({"name": one["named"], "tip": one["tip"], "line": one.get("line", "")}, {}, StepPlan.k_of(step))
-			out.append({"key": "%s:%s" % [one["key"], said["name"]], "name": str(said["name"]), "line": str(said["line"]), "tip": str(said["tip"]),
+			var said := ep.read_with({"name": one["named"], "tip": one["tip"], "line": one.get("line", "")}, {},
+				StepPlan.k_of(step))
+			out.append({"key": "%s:%s" % [one["key"], said["name"]], "name": str(said["name"]), "line": str(said["line"]),
+				"tip": str(said["tip"]),
 				"group": one["group"], "picture": _thumbs.of(ep.file_of(step)), "remove_off": one["again"]})
 	return out
 
@@ -210,8 +218,8 @@ func _moved() -> Dictionary:
 	return SetPlaces.of_episode(of_set.episode().dir) if of_set.episode() != null else {}
 
 
-# Thing [param name]'s place with [param field] set to [param value] (null: back to where the set stands it), shown where it plays at once
-# ([method SetInspector.move]). "" done, else why not.
+# Thing [param name]'s place with [param field] set to [param value] (null: back to where the set stands it), shown where it plays
+# at once ([method SetInspector.move]). "" done, else why not.
 func _set_moved(name: String, field: String, value: Variant) -> String:
 	return SetInspector.move(of_set.hand, name, RoleProps.told(_moved().get(name, {}), field, value))
 
@@ -228,8 +236,8 @@ func remove(key: String) -> String:
 	return move_thing(key.substr(key.find(":") + 1), "aside" if key.begins_with("aside:") else "things", "")
 
 
-## Thing [param name] moved from the set's [param from] list to its [param to] list (none: off it for good; "things" stands, "aside" does
-## not), as a hand writes it. "" written, else why not.
+## Thing [param name] moved from the set's [param from] list to its [param to] list (none: off it for good; "things" stands,
+## "aside" does not), as a hand writes it. "" written, else why not.
 func move_thing(name: String, from: String, to: String) -> String:
 	return of_set.change(func(doc: Dictionary) -> String:
 		var src: Array = doc[from] if doc.get(from) is Array else []
@@ -282,8 +290,8 @@ func model_of(key: String) -> Dictionary:
 	return await PropStudio.model(p["thing"], p["materials"], String(p["hash"])) if not p.is_empty() else {}
 
 
-## What this episode's set throws light by ([method Props.lights_of]): each thing on it as it is built - one past the most a set lights
-## stands unlit ([method SetPart.described]) and is not listed - and each thing modeled for it, by its name.
+## What this episode's set throws light by ([method Props.lights_of]): each thing on it as it is built - one past the most a set
+## lights stands unlit ([method SetPart.described]) and is not listed - and each thing modeled for it, by its name.
 func lit() -> Array:
 	if of_set.episode() == null:
 		return []
@@ -322,8 +330,8 @@ func versions_of() -> PropVersions:
 	return library.versions_of()
 
 
-## A thing refined takes the version of the prop kept from it that is used: its parts, scale and materials, written as a hand's version of
-## the set; where it stands, its name, group and why stay. A thing already that version is left alone.
+## A thing refined takes the version of the prop kept from it that is used: its parts, scale and materials, written as a hand's
+## version of the set; where it stands, its name, group and why stay. A thing already that version is left alone.
 func refined(key: String, name: String) -> String:
 	var kind := key.get_slice(":", 0)
 	if not LIST_OF.has(kind):
@@ -339,16 +347,17 @@ func refined(key: String, name: String) -> String:
 	return replace_thing(mine, LIST_OF[kind], e)
 
 
-## Thing [param name] on the set's [param list] ("things", "aside") made the kept prop [param e] ([method ThingLibrary.read]): its parts and
-## scale, and the materials they use added as [method ThingLibrary.put_on] adds them, renamed where the set has another of the name. "" written,
-## else why not.
+## Thing [param name] on the set's [param list] ("things", "aside") made the kept prop [param e] ([method ThingLibrary.read]): its
+## parts and scale, and the materials they use added as [method ThingLibrary.put_on] adds them, renamed where the set has another
+## of the name. "" written, else why not.
 func replace_thing(name: String, list: String, e: Dictionary) -> String:
 	return of_set.change(func(doc: Dictionary) -> String:
 		for it: Variant in doc[list] if doc.get(list) is Array else []:
 			if not (it is Dictionary) or String((it as Dictionary).get("name", "")) != name:
 				continue
 			var th: Dictionary = it
-			var put := ThingLibrary.put_on({"things": [], "materials": doc["materials"] if doc.get("materials") is Dictionary else {}}, e, null)
+			var put := ThingLibrary.put_on({"things": [], "materials": doc["materials"] if doc.get("materials") is Dictionary
+				else {}}, e, null)
 			var new: Dictionary = (put["things"] as Array)[0]
 			th["parts"] = new["parts"]
 			th.erase("scale")

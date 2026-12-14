@@ -7,7 +7,8 @@ class_name Cogs
 ## they touch, a tooth of one stands in a gap of the other, and they turn opposite ways, each at a pace inverse to its teeth, so
 ## that once they interlock they always do ([method meshed]).
 ##
-## Angles are in radians and an outline's circle has a radius of 1, its teeth standing out of it and cut into it by as much as told.
+## Angles are in radians and an outline's circle has a radius of 1, its teeth standing out of it and cut into it by as much as
+## told.
 ##
 ## Test: tests/geometry/cogs_unit.gd
 

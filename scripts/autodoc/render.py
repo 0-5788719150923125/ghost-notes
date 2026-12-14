@@ -220,7 +220,8 @@ class Pages:
                 c = row_class(sc, r)
                 if not c.doc:
                     warn(f"{sc.rel}: class {r} (registry key '{k}') has no doc comment")
-                out += ["#" * level + f" `{k}` - {Path(r).stem}", md(c.doc) if c.doc else "", field_table(const(c.body, "FIELDS", {})) or ""]
+                out += ["#" * level + f" `{k}` - {Path(r).stem}", md(c.doc) if c.doc else "", field_table(const(c.body, "FIELDS",
+                    {})) or ""]
                 continue
             out += ["#" * level + f" `{k}` - {r.get('label', k)}", md(str(r.get("blurb", "")))]
             f = r.get(s.get("fields", "fields"))

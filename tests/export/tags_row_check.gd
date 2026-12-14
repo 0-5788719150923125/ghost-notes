@@ -29,7 +29,8 @@ func _run() -> void:
 	var line: Label = row.get("_count")
 	_ok(line.text == "Nothing yet.", "control: none, and it says so: %s" % line.text)
 	row.call(&"show_tags", _held)
-	_ok(row.call(&"tags") == _held and line.text != "Nothing yet." and _writes == 0, "shown, they stand, and nothing is written: %s" % line.text)
+	_ok(row.call(&"tags") == _held and line.text != "Nothing yet." and _writes == 0,
+		"shown, they stand, and nothing is written: %s" % line.text)
 	(row.get("field") as Object).call(&"remove", "rain")
 	_ok(_writes == 1 and _held == PackedStringArray(["porch"]), "one taken off is written at once: %s" % _held)
 	var said: Array = []

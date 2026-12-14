@@ -132,7 +132,8 @@ func _said() -> void:
 		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_DRAW),
 		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_SPECIALIZATION))
 	if (now - _last) / 1000 >= _long:
-		print("open_frames_probe: %7.1f s    a frame of %d ms, pipelines %s" % [(now - _t0) / 1e6, (now - _last) / 1000, made - _was])
+		print("open_frames_probe: %7.1f s    a frame of %d ms, pipelines %s"
+			% [(now - _t0) / 1e6, (now - _last) / 1000, made - _was])
 	_was = made
 	_last = now
 

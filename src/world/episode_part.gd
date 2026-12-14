@@ -2,13 +2,14 @@ extends FormatPart
 class_name EpisodePart
 
 ## EpisodePart - a show that is an episode: the block of the document that says which (`block`: its folder, its show's name, its
-## number), and what is said of it as it plays ([method episode_report]: a report from the feedback console may be of the episode's
-## data, not of the code). How it is shown is the parts' beside it, which read the same block.
+## number), and what is said of it as it plays ([method episode_report]: a report from the feedback console may be of the
+## episode's data, not of the code). How it is shown is the parts' beside it, which read the same block.
 ##
 ## Test: tests/world/episode_part_unit.gd.
 
 const FIELDS := {
-	"block": {"label": "Block", "type": "key", "default": "table", "blurb": "The block of the document the episode is handed in."},
+	"block": {"label": "Block", "type": "key", "default": "table",
+		"blurb": "The block of the document the episode is handed in."},
 }
 
 

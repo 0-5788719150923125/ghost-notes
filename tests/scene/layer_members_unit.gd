@@ -195,7 +195,8 @@ func _flat() -> void:
 	_ok(_error(s).is_empty() and ground._hue == 0.1 and ground._pools.is_empty(), "a flat ground holds its hue, with no pools")
 	_ok(ground.tonal.y > 0.9 and absf(ground.tonal.x - 0.25) < 0.001 and is_equal_approx(ground.lift, 0.05),
 		"its tint and its brightness are set live")
-	_ok(wash._hue > 0.1 and wash._pools.size() == 3 and wash.tonal == Vector2.ZERO, "control: a bed not told it drifts and has its pools")
+	_ok(wash._hue > 0.1 and wash._pools.size() == 3 and wash.tonal == Vector2.ZERO,
+		"control: a bed not told it drifts and has its pools")
 	s.free()
 	feed.free()
 

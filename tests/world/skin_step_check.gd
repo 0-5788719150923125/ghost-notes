@@ -189,7 +189,8 @@ func _face() -> void:
 	_ok(prod._land("image:face", {"ok": true}) and FileAccess.file_exists(ep.dir.path_join("face_ref.png")),
 		"a painting that lies on it lands, with what the surface wears of it")
 	moved.save_png(ep.file_of("image:face"))
-	_ok(not prod._land("image:face", {"ok": true}) and not ep.has("image:face") and (ep.sent_back("image:face") as Array).size() == 1,
+	_ok(not prod._land("image:face", {"ok": true}) and not ep.has("image:face") and (ep.sent_back("image:face") as Array).size()
+		== 1,
 		"control: one that does not lie on it is removed, and the next painter told why")
 	Files.remove(ep.dir.path_join("sent_back_face.json"))
 	painted.save_png(ep.file_of("image:face"))
@@ -282,7 +283,8 @@ func _tools() -> void:
 	var d0: Dictionary = ((doc as Dictionary)["designs"] as Array)[0] if doc is Dictionary else {}
 	_ok(String(d0.get("thing", "")) == "mask" and (d0.get("frame", []) as Array).size() == 2
 		and not String(d0.get("outline", "")).is_empty(), "with where it goes, its frame and its outline")
-	_ok(String(prod.made.copied("plan_held").get("painted_design", "")).contains("\"mouth\""), "and the puppeteer is told it element by element")
+	_ok(String(prod.made.copied("plan_held").get("painted_design", "")).contains("\"mouth\""),
+		"and the puppeteer is told it element by element")
 	var one := _episode(5, "a face")
 	one.write_json("table", Check.station())
 	var p2 := ShowProducer.new(one, {"title": "Show", "brief": "A brief."})
@@ -342,11 +344,11 @@ static func _line_of(text: String, head: String) -> String:
 const BRIEF := "# A Show\n\nWords.\n\n## The fixed table\n\nIt stands there.\n\n```json\n{\"things\": [{\"name\": \"stand\", \"at\": [0, 4], \"parts\": [{\"shape\": \"box\", \"size\": [4, 4, 4], \"material\": \"oak\"}]}], \"materials\": {\"oak\": {\"kind\": \"wood\", \"color\": \"#6a4a2a\"}}}\n```\n\nMore words.\n\n## Never\n\n- Never.\n"
 
 
-## The painter at the table (data/toolsets/painting.json): on the station's table and a picture of a white face with a black bar, it is told
-## the episode's beats and the table's tools and paints; a look hands the picture back; an operation lays only where the picture
-## asks and says what it took; one with no such tool, way or region is not laid; undo puts the canvas back as it was; what is
-## handed in is an element per operation, its plan beside it; and its acts are a tool's run each, beat by beat, told the seconds
-## its operations took. The controls: a design no painter laid makes no acts; a gloss is never the painting's ground.
+## The painter at the table (data/toolsets/painting.json): on the station's table and a picture of a white face with a black bar,
+## it is told the episode's beats and the table's tools and paints; a look hands the picture back; an operation lays only where
+## the picture asks and says what it took; one with no such tool, way or region is not laid; undo puts the canvas back as it was;
+## what is handed in is an element per operation, its plan beside it; and its acts are a tool's run each, beat by beat, told the
+## seconds its operations took. The controls: a design no painter laid makes no acts; a gloss is never the painting's ground.
 func _painter() -> void:
 	var dir := ProjectSettings.globalize_path(ROOT).path_join("painter")
 	DirAccess.make_dir_recursive_absolute(dir)
@@ -372,7 +374,8 @@ func _painter() -> void:
 	_ok(keys == ["intro", "1", "2", "close"], "it is told the episode's beats: %s" % [keys])
 	var bare := PaperEpisode.of("table", {"table": {"things": []}, "plan": plan}, {"dir": dir})
 	bare.known["plan_now"] = plan
-	_ok(PaperEpisode.tools_of(bare, "skin").rules == "table/decorator", "control: with nothing on the table to paint with, it is designed")
+	_ok(PaperEpisode.tools_of(bare, "skin").rules == "table/decorator",
+		"control: with nothing on the table to paint with, it is designed")
 	var got: Dictionary = await pt.call_tool("look", {})
 	_ok(got.has("images") and (got["images"] as Array)[0] is Image,
 		"`look` hands the picture back: the painting, the canvas, what is off")
@@ -506,7 +509,8 @@ func _fixed() -> void:
 func _prompts() -> void:
 	# The layers' prompts: the order asked of the art director with the table's paints and how many; a layer asked of the painter,
 	# only it
-	var fl := {"prompt": Rules.say("table/art_director.layers", {"painted": "a white ground, a red mouth", "thing": "mask", "paints": ["red paint #b3122a"],
+	var fl := {"prompt": Rules.say("table/art_director.layers",
+		{"painted": "a white ground, a red mouth", "thing": "mask", "paints": ["red paint #b3122a"],
 		"least": 3, "most": 16})}
 	_ok(String(fl.get("prompt", "")).contains("a white ground, a red mouth")
 		and String(fl["prompt"]).contains("red paint #b3122a")
@@ -515,8 +519,10 @@ func _prompts() -> void:
 	var li := PaperEpisode.drawn_in({}, "image:layer:3", {"layers": [{}, {}, {"add": "THE MOUTH ONLY"}, {}, {}, {}, {}]})
 	_ok(li.contains("THE MOUTH ONLY") and li.contains("3 OF 7") and li.contains("/x.png"),
 		"a layer is asked for alone, which of how many, and where it is saved")
-	var painting := {"prompt": PaperEpisode.drawn_in({}, "skin", {"plan_now": {"episode_title": "it", "premise": "a premise", "painted": "a face"}},
-		{"tools": DraftTools.of("painting", "", {"kit": {"part": "face"}, "beats": [{"key": "intro", "name": "intro", "work": "a ground"},
+	var painting := {"prompt": PaperEpisode.drawn_in({}, "skin",
+		{"plan_now": {"episode_title": "it", "premise": "a premise", "painted": "a face"}},
+		{"tools": DraftTools.of("painting", "",
+			{"kit": {"part": "face"}, "beats": [{"key": "intro", "name": "intro", "work": "a ground"},
 			{"key": "1", "name": "the first", "work": ""}]})})}
 	_ok(not String(painting["prompt"]).contains("{{") and String(painting["prompt"]).contains("a ground")
 		and String(painting["prompt"]).contains("`look`"),
@@ -530,7 +536,8 @@ func _prompts() -> void:
 	var bench := DraftTools.of("decorator", ProjectSettings.globalize_path(ROOT).path_join("told"), {"skins": surfaces})
 	var before := PaperEpisode.of("table", {"skin": {"designs": [{"name": "an old face"}]}})
 	var asked := func(tools: Variant, dir := "") -> String:
-		return PaperEpisode.drawn_in({}, "skin", {"plan_now": plan}, {"seed": 7, "dir": dir, "tools": tools, "earlier": [before]}, {"table": Check.station()})
+		return PaperEpisode.drawn_in({}, "skin", {"plan_now": plan}, {"seed": 7, "dir": dir, "tools": tools, "earlier": [before]},
+			{"table": Check.station()})
 	for looks: Variant in [0, bench.looks_most()]:
 		var p := {"prompt": asked.call(bench if looks > 0 else null)}
 		_ok(Rules.missing.is_empty() and String(p["prompt"]).contains("left eye") and String(p["prompt"]).contains("an old face"),
@@ -541,7 +548,8 @@ func _prompts() -> void:
 	face.save_png(bench.dir.path_join("face_ref.png"))
 	var copying := {"prompt": asked.call(bench, bench.dir)}
 	_ok(Rules.missing.is_empty() and String(copying["prompt"]).contains("A COPY OF IT")
-		and String(copying["prompt"]).contains("- #f4f1ea (7") and String(copying["prompt"]).contains("- #b3122a (2") and String(copying["prompt"]).contains("beside it"),
+		and String(copying["prompt"]).contains("- #f4f1ea (7") and String(copying["prompt"]).contains("- #b3122a (2")
+			and String(copying["prompt"]).contains("beside it"),
 		"the decorator copying a painting is told so, and its colors: %s %s" % [Rules.missing, Array(String(copying["prompt"]).split("\n")).filter(func(l: String) -> bool: return l.contains("%)") or l.contains("beside it"))])
 	_ok(not String(asked.call(bench)).contains("A COPY OF IT"), "control: with none, it is not")
 	var fp := PaperEpisode.drawn_in({}, "image:face", {}, {}, {"plan": plan, "table": Check.station()})
@@ -550,7 +558,8 @@ func _prompts() -> void:
 	var fc := PaperEpisode.drawn_in({}, "check:face", {}, {}, {"plan": plan, "table": Check.station()})
 	_ok(Rules.missing.is_empty() and fc.contains("a white face with a red mouth")
 		and fc.contains("\"verdict\""), "the art director's look at it renders whole")
-	var pp := {"prompt": PaperEpisode.drawn_in({}, "acts", {"plan_held": plan, "parts_now": "the parts"}, {"seed": 7}, {"plan": plan})}
+	var pp := {"prompt": PaperEpisode.drawn_in({}, "acts", {"plan_held": plan, "parts_now": "the parts"}, {"seed": 7},
+		{"plan": plan})}
 	_ok(Rules.missing.is_empty() and String(pp["prompt"]).contains("WHAT IS PAINTED THIS EPISODE"),
 		"the puppeteer is told the design")
 	var sp := {"prompt": PaperEpisode.dressed(plan, 7)}
@@ -559,8 +568,8 @@ func _prompts() -> void:
 		"the set dresser is told what is painted and what stands fixed")
 
 
-## The files the set standing and its work are built from ([EpisodeSetPart]) and what is dealt is printed with, missing from [param
-## copied] and not written by the preview itself.
+## The files the set standing and its work are built from ([EpisodeSetPart]) and what is dealt is printed with, missing from
+## [param copied] and not written by the preview itself.
 static func _unreached(copied: Array) -> PackedStringArray:
 	var out := PackedStringArray()
 	for f: String in Array(EpisodeSetPart.STANDS_OF + EpisodeSetPart.SEEN) + [String(Dealt.row_of("cards")["files"]["back"])]:

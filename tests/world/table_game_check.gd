@@ -117,11 +117,14 @@ func _camera(tm: EpisodeSetPart, tg: PlayedTop, ev: Array, when: Dictionary) -> 
 	_check(fwd.y < -0.8, "a game is seen from high up: %.2f" % fwd.y)
 	_check(base.origin.y > 0.9, "and from far off: %.2f" % base.origin.y)
 	var far_edge: Variant = Cameras.project(base, tm._plan.fov,
-		Vector3(PlayedKind.of("board").sat.middle.x, 0.0, PlayedKind.of("board").sat.middle.y - PlayedKind.of("board").sat.board.y * 0.5))
+		Vector3(PlayedKind.of("board").sat.middle.x, 0.0, PlayedKind.of("board").sat.middle.y - PlayedKind.of("board").sat.board.y
+			* 0.5))
 	var near_edge: Variant = Cameras.project(base, tm._plan.fov,
-		Vector3(PlayedKind.of("board").sat.middle.x, 0.0, PlayedKind.of("board").sat.middle.y + PlayedKind.of("board").sat.board.y * 0.5))
+		Vector3(PlayedKind.of("board").sat.middle.x, 0.0, PlayedKind.of("board").sat.middle.y + PlayedKind.of("board").sat.board.y
+			* 0.5))
 	var side: Variant = Cameras.project(base, tm._plan.fov,
-		Vector3(PlayedKind.of("board").sat.middle.x + PlayedKind.of("board").sat.board.x * 0.5, 0.0, PlayedKind.of("board").sat.middle.y))
+		Vector3(PlayedKind.of("board").sat.middle.x + PlayedKind.of("board").sat.board.x * 0.5, 0.0,
+			PlayedKind.of("board").sat.middle.y))
 	_check(far_edge != null and (far_edge as Vector2).y > 0.02, "the far edge of the biggest map is in the picture")
 	_check(near_edge != null and (near_edge as Vector2).y < 0.98, "and the near edge")
 	_check(side != null and (side as Vector2).x < 0.98, "and its side")

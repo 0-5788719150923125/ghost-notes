@@ -1,18 +1,19 @@
 extends RefCounted
 class_name LandKind
 
-## LandKind - a kind of modeled land ([ModeledLand]), a row of `data/lands/` ([constant SCHEMA]): how big its board is, what may be
-## written on it and how big each may be, its colors and its trees. It makes a land as written safe to build ([method sanitize]), is
-## the map a figure is stood on ([method map_of], [method place_at]), and is told in words ([method told], [method takes]).
+## LandKind - a kind of modeled land ([ModeledLand]), a row of `data/lands/` ([constant SCHEMA]): how big its board is, what may
+## be written on it and how big each may be, its colors and its trees. It makes a land as written safe to build ([method
+## sanitize]), is the map a figure is stood on ([method map_of], [method place_at]), and is told in words ([method told], [method
+## takes]).
 ##
-## A land is data: `ground` (one of [constant GROUNDS]), `hills`, `rivers`, `lakes`, `roads`, `woods`, `places`, `colors`, `materials`.
-## It is in centimeters from the board's far left corner, x across to the right and z toward the viewer; on the table it is in meters,
-## the board's middle at [member middle] and its bottom on the top.
+## A land is data: `ground` (one of [constant GROUNDS]), `hills`, `rivers`, `lakes`, `roads`, `woods`, `places`, `colors`,
+## `materials`. It is in centimeters from the board's far left corner, x across to the right and z toward the viewer; on the table
+## it is in meters, the board's middle at [member middle] and its bottom on the top.
 ##
 ## Pure. Test: tests/world/modeled_land_unit.gd.
 
-## What the ground is: `land`, modeled country (flock, hills, resin water, woods), or `floor`, the inside of somewhere seen with its roof
-## off - flat, plain and dry, its rooms and halls the places standing on it.
+## What the ground is: `land`, modeled country (flock, hills, resin water, woods), or `floor`, the inside of somewhere seen with
+## its roof off - flat, plain and dry, its rooms and halls the places standing on it.
 const GROUNDS := ["land", "floor"]
 ## What of a land is a way, its points under `path`; the rest are round a point, `at`.
 const WAYS := ["rivers", "roads"]
@@ -22,15 +23,16 @@ const OUTDOORS := ["hills", "rivers", "lakes", "woods"]
 const PATH_MOST := 32
 const PATH_PAST := 10.0
 
-## What stands at a place already is within this of it (centimeters); one more stands so far off it, and so much farther and round (radians)
-## for each.
+## What stands at a place already is within this of it (centimeters); one more stands so far off it, and so much farther and round
+## (radians) for each.
 const ROUND_NEAR := 6.0
 const ROUND_FIRST := 3.2
 const ROUND_MORE := 0.35
 const ROUND_TURN := 2.4
 
 const _MOST := {"type": "count", "required": true, "blurb": "The most of them."}
-const _RANGE := {"type": "list", "of": {"type": "number"}, "required": true, "blurb": "Its usual, its least and its most (centimeters, unless it is a count or a share)."}
+const _RANGE := {"type": "list", "of": {"type": "number"}, "required": true,
+	"blurb": "Its usual, its least and its most (centimeters, unless it is a count or a share)."}
 const _COLOR := {"type": "text", "required": true, "blurb": "As hex."}
 const _POINT := {"type": "list", "of": {"type": "number"}, "required": true, "blurb": "Where, x, y, z, of a tree one tall."}
 const _LIGHT := {"type": "fraction", "default": 0.0, "blurb": "How much lighter than its color."}
@@ -39,22 +41,29 @@ const SCHEMA := {"type": "record", "fields": {
 	"label": {"type": "text", "required": true, "blurb": "What it is."},
 	"blurb": {"type": "text", "required": true, "blurb": "How it is built, in a sentence."},
 	"size": {"type": "pair", "min": 1.0, "max": 1000.0, "required": true, "blurb": "Across and deep (centimeters)."},
-	"thick": {"type": "number", "min": 0.1, "max": 100.0, "required": true, "blurb": "How thick it is under its flat ground (centimeters): a river is cut into it, never through."},
+	"thick": {"type": "number", "min": 0.1, "max": 100.0, "required": true,
+		"blurb": "How thick it is under its flat ground (centimeters): a river is cut into it, never through."},
 	"cell": {"type": "number", "min": 0.1, "max": 20.0, "default": 1.0, "blurb": "One cell of the ground's grid (centimeters)."},
-	"water_down": {"type": "number", "min": 0.0, "max": 20.0, "default": 0.35, "blurb": "The water's surface under the flat ground (centimeters): what is cut deeper is water."},
-	"pad": {"type": "number", "min": 0.0, "max": 20.0, "default": 1.5, "blurb": "How far past a place's own outline the ground is flat for it (centimeters)."},
+	"water_down": {"type": "number", "min": 0.0, "max": 20.0, "default": 0.35,
+		"blurb": "The water's surface under the flat ground (centimeters): what is cut deeper is water."},
+	"pad": {"type": "number", "min": 0.0, "max": 20.0, "default": 1.5,
+		"blurb": "How far past a place's own outline the ground is flat for it (centimeters)."},
 	"trees": {"type": "count", "default": 1000, "blurb": "The most trees in all its woods."},
-	"grain": {"type": "number", "min": 0.1, "max": 100.0, "default": 9.0, "blurb": "How many times the flock's grain repeats a meter."},
+	"grain": {"type": "number", "min": 0.1, "max": 100.0, "default": 9.0,
+		"blurb": "How many times the flock's grain repeats a meter."},
 	"told": {"type": "text", "default": "", "blurb": "The rules' words a land is told by, to whoever tells what happens on it."},
 	"takes": {"type": "text", "default": "", "blurb": "The rules' words for what may be written, to whoever models it."},
 	"lists": {"type": "record", "required": true, "blurb": "What may be on it, how many and how big.", "fields": {
 		"hills": {"type": "record", "required": true, "blurb": "Hills; one of less than no height is a hollow.", "fields": {
 			"most": _MOST, "radius": _RANGE, "height": _RANGE, "rough": _RANGE}},
-		"rivers": {"type": "record", "required": true, "blurb": "Rivers, cut into the ground.", "fields": {"most": _MOST, "width": _RANGE, "depth": _RANGE}},
+		"rivers": {"type": "record", "required": true, "blurb": "Rivers, cut into the ground.",
+			"fields": {"most": _MOST, "width": _RANGE, "depth": _RANGE}},
 		"lakes": {"type": "record", "required": true, "blurb": "Lakes.", "fields": {"most": _MOST, "radius": _RANGE}},
 		"roads": {"type": "record", "required": true, "blurb": "Roads.", "fields": {"most": _MOST, "width": _RANGE}},
-		"woods": {"type": "record", "required": true, "blurb": "Woods.", "fields": {"most": _MOST, "radius": _RANGE, "trees": _RANGE, "tall": _RANGE}},
-		"places": {"type": "record", "required": true, "blurb": "Places, each a thing standing on it.", "fields": {"most": _MOST}}}},
+		"woods": {"type": "record", "required": true, "blurb": "Woods.",
+			"fields": {"most": _MOST, "radius": _RANGE, "trees": _RANGE, "tall": _RANGE}},
+		"places": {"type": "record", "required": true, "blurb": "Places, each a thing standing on it.",
+			"fields": {"most": _MOST}}}},
 	"colors": {"type": "record", "required": true, "blurb": "The ground's colors where a land says none.", "fields": {
 		"grass": _COLOR, "earth": _COLOR, "stone": _COLOR, "road": _COLOR, "water": _COLOR, "floor": _COLOR}},
 	"paint": {"type": "record", "required": true, "blurb": "The colors a land never says.", "fields": {
@@ -64,18 +73,22 @@ const SCHEMA := {"type": "record", "fields": {
 		"high": {"type": "text", "required": true, "blurb": "High ground on its plan."},
 		"woods": {"type": "text", "required": true, "blurb": "Woods on its plan."},
 		"mark": {"type": "text", "required": true, "blurb": "A place on its plan."}}},
-	"sorts": {"type": "map", "required": true, "blurb": "Its sorts of tree, the first the usual one.", "of": {"type": "record", "fields": {
+	"sorts": {"type": "map", "required": true, "blurb": "Its sorts of tree, the first the usual one.",
+		"of": {"type": "record", "fields": {
 		"cones": {"type": "list", "default": [], "blurb": "Trunks, sticks and skirts.", "of": {"type": "record", "fields": {
 			"at": _POINT,
-			"wide": {"type": "pair", "min": 0.0, "max": 10.0, "required": true, "blurb": "Its radius at its foot and at its top."},
+			"wide": {"type": "pair", "min": 0.0, "max": 10.0, "required": true,
+				"blurb": "Its radius at its foot and at its top."},
 			"tall": {"type": "number", "min": 0.0, "max": 10.0, "required": true, "blurb": "How tall."},
-			"lean": {"type": "pair", "min": -10.0, "max": 10.0, "default": [0.0, 0.0], "blurb": "How far its top stands off its foot, x and z."},
+			"lean": {"type": "pair", "min": -10.0, "max": 10.0, "default": [0.0, 0.0],
+				"blurb": "How far its top stands off its foot, x and z."},
 			"sides": {"type": "count", "default": 6, "blurb": "How many sides."},
 			"color": _COLOR, "light": _LIGHT}}},
 		"lumps": {"type": "list", "default": [], "blurb": "Clumps of flock.", "of": {"type": "record", "fields": {
 			"at": _POINT,
 			"radius": {"type": "number", "min": 0.0, "max": 10.0, "required": true, "blurb": "Its radius."},
-			"turn": {"type": "number", "min": -100.0, "max": 100.0, "default": 0.0, "blurb": "How its bumps are turned (radians)."},
+			"turn": {"type": "number", "min": -100.0, "max": 100.0, "default": 0.0,
+				"blurb": "How its bumps are turned (radians)."},
 			"color": _COLOR, "light": _LIGHT}}}}}}}}
 
 ## The board across and deep (centimeters), and its middle on the table (meters).
@@ -222,7 +235,8 @@ func _path(v: Variant) -> Array:
 	if v is Array:
 		for p: Variant in v:
 			if out.size() < PATH_MOST and p is Array and (p as Array).size() >= 2 and _is_num(p[0]) and _is_num(p[1]):
-				out.append([clampf(float(p[0]), -PATH_PAST, size.x + PATH_PAST), clampf(float(p[1]), -PATH_PAST, size.y + PATH_PAST)])
+				out.append([clampf(float(p[0]), -PATH_PAST, size.x + PATH_PAST),
+					clampf(float(p[1]), -PATH_PAST, size.y + PATH_PAST)])
 	return out
 
 
@@ -234,12 +248,13 @@ func map_of(land: Dictionary) -> Dictionary:
 	var names: Array = []
 	for p: Dictionary in land.get("places", []):
 		names.append(String(p.get("name", "")))
-	return {"name": Props.word(land.get("name"), "the board"), "size": [size.x, size.y], "grid": false, "unit": "cm", "model": true,
+	return {"name": Props.word(land.get("name"), "the board"), "size": [size.x, size.y], "grid": false, "unit": "cm",
+		"model": true,
 		"places": names}
 
 
-## Where the place of [param land] named [param name] stands ([x, z] centimeters), or [] where no place has that name; any case, and a
-## leading "the" or not.
+## Where the place of [param land] named [param name] stands ([x, z] centimeters), or [] where no place has that name; any case,
+## and a leading "the" or not.
 static func place_at(land: Dictionary, name: String) -> Array:
 	var want := _plain(name)
 	for p: Dictionary in land.get("places", []):
@@ -248,8 +263,8 @@ static func place_at(land: Dictionary, name: String) -> Array:
 	return []
 
 
-## Where one more is set down at the place of [param land] named [param name], on it, or round whatever of [param taken] (`[x, z]` each) stands
-## there already; [] where no place has that name.
+## Where one more is set down at the place of [param land] named [param name], on it, or round whatever of [param taken] (`[x, z]`
+## each) stands there already; [] where no place has that name.
 func room_at(land: Dictionary, name: String, taken: Array) -> Array:
 	var at := place_at(land, name)
 	if at.is_empty():
@@ -287,8 +302,10 @@ func solid() -> Dictionary:
 
 
 const _SIDES := [[Vector3(0, 1, 0), Vector3(1, 1, 0), Vector3(1, 1, 1), Vector3(0, 1, 1)],
-	[Vector3(0, 0, 0), Vector3(1, 0, 0), Vector3(1, 1, 0), Vector3(0, 1, 0)], [Vector3(1, 0, 0), Vector3(1, 0, 1), Vector3(1, 1, 1), Vector3(1, 1, 0)],
-	[Vector3(1, 0, 1), Vector3(0, 0, 1), Vector3(0, 1, 1), Vector3(1, 1, 1)], [Vector3(0, 0, 1), Vector3(0, 0, 0), Vector3(0, 1, 0), Vector3(0, 1, 1)]]
+	[Vector3(0, 0, 0), Vector3(1, 0, 0), Vector3(1, 1, 0), Vector3(0, 1, 0)],
+		[Vector3(1, 0, 0), Vector3(1, 0, 1), Vector3(1, 1, 1), Vector3(1, 1, 0)],
+	[Vector3(1, 0, 1), Vector3(0, 0, 1), Vector3(0, 1, 1), Vector3(1, 1, 1)],
+		[Vector3(0, 0, 1), Vector3(0, 0, 0), Vector3(0, 1, 0), Vector3(0, 1, 1)]]
 
 
 # --- in words
@@ -318,7 +335,8 @@ func takes() -> String:
 	var sorts := PackedStringArray((row["sorts"] as Dictionary).keys())
 	var last := sorts[-1]
 	sorts.remove_at(sorts.size() - 1)
-	var vars := {"width": int(size.x), "depth": int(size.y), "sorts": last if sorts.is_empty() else ", ".join(sorts) + " or " + last}
+	var vars := {"width": int(size.x), "depth": int(size.y), "sorts": last if sorts.is_empty() else ", ".join(sorts) + " or "
+		+ last}
 	var bounds: Dictionary = row["lists"]
 	for key: String in bounds:
 		for f: String in bounds[key]:

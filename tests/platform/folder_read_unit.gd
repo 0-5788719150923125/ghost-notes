@@ -1,7 +1,7 @@
 extends "res://tests/unit_ok_case.gd"
 
-## folder_read_unit - the files of a folder as they were read ([FolderRead]), in a folder of the test's own: what one says, whether it is
-## still as it was read, and who is told when it changes.
+## folder_read_unit - the files of a folder as they were read ([FolderRead]), in a folder of the test's own: what one says,
+## whether it is still as it was read, and who is told when it changes.
 ##
 ##   a unit of tests/platform/platform_units_check.gd (`-- --only=folder_read_unit`)
 ##
@@ -32,7 +32,8 @@ func _init() -> void:
 	_ok(r.stale(["recipe.json"]), "...or, as long as it was, by what is in it")
 	_put(one, "recipe.json", "[1, 2")
 	_ok(r.json("recipe.json") == null and r.map("recipe.json").is_empty(), "one that does not parse says nothing")
-	_ok(r.took("photo.png") == one.path_join("photo.png") and not r.stale(["photo.png"]), "a file read by its owner is taken as it is")
+	_ok(r.took("photo.png") == one.path_join("photo.png") and not r.stale(["photo.png"]),
+		"a file read by its owner is taken as it is")
 	r.forget()
 	_ok(r.stale(["photo.png"]), "forgotten, every file is stale")
 	var watched := FileWatch.count()

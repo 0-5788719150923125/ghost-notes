@@ -7,8 +7,8 @@ extends Layer.Base
 ## worked out and never drawn. Looked at straight on, the floor behind is bent by the same slope: what lies there sways under the
 ## crests.
 ##
-## The floor is sand, patches and round `lumps`, each optional, baked once; it may rise out of the water at one side (`shelf`). What
-## lies between is as deep as `depth` and as clouded as `murk`, and the sky flashes off the steep faces.
+## The floor is sand, patches and round `lumps`, each optional, baked once; it may rise out of the water at one side (`shelf`).
+## What lies between is as deep as `depth` and as clouded as `murk`, and the sky flashes off the steep faces.
 ##
 ## Each wave hears its own part of the spectrum, the longest the lowest, and takes seconds to rise: a louder song is a rougher
 ## surface, never a larger one. A change in the music pinches the crests, a beat drops a ring at the next of a few places, the key
@@ -371,7 +371,8 @@ class Bent:
 						+ 0.25 * (_tmp[r1 + ix] + _tmp[r3 + ix]) + 0.375 * _tmp[row + ix]
 
 
-	## A color a node: the floor as it is seen through the surface, in the light that lands there, through the murk, under the sky.
+	## A color a node: the floor as it is seen through the surface, in the light that lands there, through the murk, under the
+	## sky.
 	func shade(now: Now, by: float, cols: PackedColorArray) -> void:
 		var water := now.water
 		var sky := now.sky
@@ -897,7 +898,8 @@ func _now() -> Now:
 		ring.most = most
 		ring.worn = _worn
 		now.rings.append(ring)
-	now.cell = maxf(maxf(scene.size.x, 1.0) * OVER / float(_bent.across - 1), maxf(scene.size.y, 1.0) * OVER / float(_bent.down - 1))
+	now.cell = maxf(maxf(scene.size.x, 1.0) * OVER / float(_bent.across - 1), maxf(scene.size.y, 1.0) * OVER
+		/ float(_bent.down - 1))
 	# Round the wheel and never the shorter way: that one turns about where the two hues are opposite.
 	now.water = Color.from_hsv(GhostScene.blend_hue(_water.x, tonal.x, _tint * tonal.y), _water.y, _water.z)
 	now.sky = Color.from_hsv(GhostScene.blend_hue(_sky.x, tonal.x, 1.5 * _tint * tonal.y), _sky.y, 1.0)

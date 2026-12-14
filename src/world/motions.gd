@@ -972,8 +972,8 @@ static func sanitize_acts(raw: Variant, beats: int, notes := PackedStringArray()
 	return acts
 
 
-## Acts document [param raw] as it would be kept, its beats [param beats]: the names `kept`, those of them `owed` a look (what is built is known
-## from its numbers), and `notes`, what could not be and why.
+## Acts document [param raw] as it would be kept, its beats [param beats]: the names `kept`, those of them `owed` a look (what is
+## built is known from its numbers), and `notes`, what could not be and why.
 static func safe_told(raw: Variant, beats: int) -> Dictionary:
 	var notes := PackedStringArray()
 	var made := sanitize_acts(raw, beats, notes)
@@ -981,8 +981,9 @@ static func safe_told(raw: Variant, beats: int) -> Dictionary:
 		"owed": made.filter(func(a: Act) -> bool: return not a.has_natural).map(func(a: Act) -> String: return a.name)}
 
 
-## The acts as [param reply] gives them, as written - made safe each time they are played ([method sanitize_acts]) - where any of them can be
-## kept; or `{"error": why}`. [param models]: [param model] is built by them, and stands by the end whatever was written ([method Assembly.with_finish]).
+## The acts as [param reply] gives them, as written - made safe each time they are played ([method sanitize_acts]) - where any of
+## them can be kept; or `{"error": why}`. [param models]: [param model] is built by them, and stands by the end whatever was
+## written ([method Assembly.with_finish]).
 static func kept(reply: String, beats: int, models: float, model: Dictionary) -> Dictionary:
 	var d: Variant = TextGen.extract_json(reply)
 	if d is Array:

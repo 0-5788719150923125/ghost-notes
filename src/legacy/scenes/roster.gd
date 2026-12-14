@@ -72,8 +72,9 @@ const SCENES := [
 	{"path": "res://data/scenes/terrain.json", "behavior": "static"},
 	{"path": "res://data/scenes/terrain_city.json", "behavior": "drift"},
 	{"path": "res://data/scenes/spires.json", "behavior": "drift"},
-	# `wallpaper` is not registered: an unchanging motif reads as a texture and a beat glide as the camera slipping. Simulation, structure and graphic work - each a language nothing else speaks: a
-	# running physical state, a symmetry group, a written script, a routed graph, a plant in depth, standing waves.
+	# `wallpaper` is not registered: an unchanging motif reads as a texture and a beat glide as the camera slipping. Simulation,
+	# structure and graphic work - each a language nothing else speaks: a running physical state, a symmetry group, a written
+	# script, a routed graph, a plant in depth, standing waves.
 	{"path": "res://data/scenes/chladni.json", "behavior": "static"},
 	{"path": "res://data/scenes/chladni.json", "behavior": "drift"},
 	{"path": "res://data/scenes/glyphs.json", "behavior": "drift"},

@@ -1,8 +1,8 @@
 extends "res://tests/probe_case.gd"
 
-## What lies on the cloth under a real wash ([method Drifts.laid]'s `sweeps`, the table's [method GroupLaws.Chain.laid_out]): petals
-## lying where the deck is washed, judged off their planned tracks against the cards' own, over the table's own washes. Every
-## step of every piece the cards met:
+## What lies on the cloth under a real wash ([method Drifts.laid]'s `sweeps`, the table's [method GroupLaws.Chain.laid_out]):
+## petals lying where the deck is washed, judged off their planned tracks against the cards' own, over the table's own washes.
+## Every step of every piece the cards met:
 ##
 ##   - none is carried by nothing: on the cloth and out of every card's reach it only slows, at the cloth's grip at least, and
 ##     never turns;
@@ -18,7 +18,8 @@ extends "res://tests/probe_case.gd"
 ##
 ##   tests/run_boot_probe.sh tests/world/wash_drift_check.gd 300
 ##
-## A boot probe (the format reaches the Director); no GPU - the tracks are numbers. It takes about 180 s alone (six washes), so its backstop is 300.
+## A boot probe (the format reaches the Director); no GPU - the tracks are numbers. It takes about 180 s alone (six washes), so
+## its backstop is 300.
 
 const SEEDS := [11, 12, 13, 14, 15, 16]
 const WASH_S := 22.0
@@ -128,7 +129,8 @@ func _run() -> void:
 		_ok(int((control["up"] as Dictionary)["held"]) > 0,
 			"the control: a piece held a face high beside a card is caught (%d steps)"
 			% (control["up"] as Dictionary)["held"])
-		_ok(int((control["flung"] as Dictionary)["leaps"]) == 1, "the control: a piece 40 mm on in a step with no card at it is caught")
+		_ok(int((control["flung"] as Dictionary)["leaps"]) == 1,
+			"the control: a piece 40 mm on in a step with no card at it is caught")
 		var gl: Dictionary = control["glued"]
 		var gl_carried := float(gl["moving"]) / maxf(float(gl["samples"]), 1.0)
 		_ok(gl_carried > CARRIED * 10.0,

@@ -1,14 +1,15 @@
 extends "res://tests/unit_ok_case.gd"
 
-## dealt_part_unit - what a row of `data/dealt/` says of the things dealt ([Dealt], [GroupLaws.Chain], [Listed]), played by two: a table's
-## cards (data/dealt/cards.json) and square slips of paper mixed by cuts alone (tests/fixtures/dealt/slips.json).
+## dealt_part_unit - what a row of `data/dealt/` says of the things dealt ([Dealt], [GroupLaws.Chain], [Listed]), played by two: a
+## table's cards (data/dealt/cards.json) and square slips of paper mixed by cuts alone (tests/fixtures/dealt/slips.json).
 ##
 ## - A row is whole: each says how big one is, how many its pile holds, and how it is mixed.
-## - The mixes are the row's kinds, one of a kind after another with a rest between, never two of the cards' runs alike together - the slips
-##   have one kind, and it follows itself. The same number gives the same chain, another number another (control).
+## - The mixes are the row's kinds, one of a kind after another with a rest between, never two of the cards' runs alike together -
+##   the slips have one kind, and it follows itself. The same number gives the same chain, another number another (control).
 ## - A mix ends with every one in some slot, none twice, where the pile lies squared; and between two moments none leaps.
 ## - Over in time: one that spreads is done before the first is taken, or is not done (control: with room enough it is).
-## - A brief's list is read and put in order by a number, the same each time; only a row with upsides turns any over (the slips turn none).
+## - A brief's list is read and put in order by a number, the same each time; only a row with upsides turns any over (the slips
+##   turn none).
 ##
 ##     a unit of tests/world/world_units_check.gd (`-- --only=dealt_part_unit`)
 
@@ -42,10 +43,13 @@ func _row(of: String) -> void:
 	var d := Dealt.of(of)
 	var square := is_equal_approx(d.foot().x, d.foot().y)
 	_ok(d.foot().x > 0.0 and d.thick > 0.0 and int(d.row["pile"]["many"]) > 1 and square == (of != "cards"),
-		"%s: %.0f by %.0f mm, %d of them" % [d.row["label"], d.foot().x * 1000.0, d.foot().y * 1000.0, int(d.row["pile"]["many"])])
+		"%s: %.0f by %.0f mm, %d of them"
+			% [d.row["label"], d.foot().x * 1000.0, d.foot().y * 1000.0, int(d.row["pile"]["many"])])
 	var bare := String(d.row["kept_in"]["stock"]).is_empty() and String(d.row["page"]["hold"]).is_empty() \
 		and String(d.row["flown"]["law"]).is_empty()
-	_ok(bare == (of != "cards"), "%s: %s" % [d.row["label"], "kept in nothing, nothing beside one, none flies" if bare else "kept, shown beside a page, and one may fly"])
+	_ok(bare == (of != "cards"), "%s: %s"
+		% [d.row["label"], "kept in nothing, nothing beside one, none flies" if bare
+		else "kept, shown beside a page, and one may fly"])
 
 
 func _chain(of: String) -> void:
@@ -94,7 +98,8 @@ func _hands_over(of: String) -> void:
 				was = at
 		whole = whole and got.size() == n
 	_ok(whole and not seen.is_empty(), "%s: every one of %d is in some slot after a %s" % [of, n, " and a ".join(seen.keys())])
-	_ok(home < 1e-4 and leap < 0.05, "squared as the pile lies, none further than %.0f mm in a sixtieth of a second" % (leap * 1000.0))
+	_ok(home < 1e-4 and leap < 0.05, "squared as the pile lies, none further than %.0f mm in a sixtieth of a second"
+		% (leap * 1000.0))
 
 
 func _spreads() -> void:
@@ -113,12 +118,16 @@ func _listed() -> void:
 	var cards := Dealt.listed("cards")
 	var slips := Dealt.listed(ROWS[1])
 	var got := cards.of(body)
-	_ok(got.size() == 3 and got[1]["numeral"] == "II" and String(got[1]["meaning"]).ends_with("Deeper than it looks."), "a brief's list is read")
-	_ok(slips.of(body).is_empty() and slips.chooses(body) and slips.strip(body) == body, "control: a row with no list of its own reads none there")
-	_ok(cards.strip(body).contains("This deck has 3 cards") and not cards.strip(body).contains("goes up"), "its place says how many, and none of them")
+	_ok(got.size() == 3 and got[1]["numeral"] == "II" and String(got[1]["meaning"]).ends_with("Deeper than it looks."),
+		"a brief's list is read")
+	_ok(slips.of(body).is_empty() and slips.chooses(body) and slips.strip(body) == body,
+		"control: a row with no list of its own reads none there")
+	_ok(cards.strip(body).contains("This deck has 3 cards") and not cards.strip(body).contains("goes up"),
+		"its place says how many, and none of them")
 	var many: Array = range(40).map(func(i: int) -> Dictionary: return {"key": str(i)})
 	var turned := func(l: Array) -> int: return l.filter(func(c: Dictionary) -> bool: return c["reversed"]).size()
-	_ok(str(cards.shuffled(many, 7, true)) == str(cards.shuffled(many, 7, true)) and str(cards.shuffled(many, 7, true)) != str(cards.shuffled(many, 8, true)),
+	_ok(str(cards.shuffled(many, 7, true)) == str(cards.shuffled(many, 7, true)) and str(cards.shuffled(many, 7, true))
+		!= str(cards.shuffled(many, 8, true)),
 		"put in order by its number, the same each time")
 	_ok(turned.call(cards.shuffled(many, 7, true)) > 0 and turned.call(cards.shuffled(many, 7, false)) == 0
 		and turned.call(slips.shuffled(many, 7, true)) == 0, "only where any may come upside down do some, and no slip does")

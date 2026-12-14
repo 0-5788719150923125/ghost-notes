@@ -1,31 +1,34 @@
 extends RefCounted
 class_name Ledger
 
-## Ledger - what is so in something played by agents, kept by no one who could fudge it: every sheet (whatever is written down of someone),
-## which map is down, where each figure stands on it, every die rolled, every page shown ([CutoutPages]), whose turn it is. An agent forgets
-## what it took, and a viewer does not.
+## Ledger - what is so in something played by agents, kept by no one who could fudge it: every sheet (whatever is written down of
+## someone), which map is down, where each figure stands on it, every die rolled, every page shown ([CutoutPages]), whose turn it
+## is. An agent forgets what it took, and a viewer does not.
 ##
-## A sheet's fields are whatever the agents call them, numbers or lists, and what any of them means is the brief's. A map is squares or a
-## free measure in any unit, and a move says how far it went and leaves whether that was allowed to the one running it. How big a map may
-## be, its usual unit and the words an answer is said in are a row of `data/ledgers/` ([constant SCHEMA]).
+## A sheet's fields are whatever the agents call them, numbers or lists, and what any of them means is the brief's. A map is
+## squares or a free measure in any unit, and a move says how far it went and leaves whether that was allowed to the one running
+## it. How big a map may be, its usual unit and the words an answer is said in are a row of `data/ledgers/` ([constant SCHEMA]).
 ##
-## It is its events: the state at any moment is the sheets it began with and [method apply] over what happened, one by one, so a scene made
-## again drops its own events and whatever came after it stands from what came before it. An event is plain data (`{id, kind, ...}`). What a
-## viewer sees of one is a script's mark of the same name, its number the event's id ([Moves], `names` "event"); a `change` and the end
-## (`over`) are only so.
+## It is its events: the state at any moment is the sheets it began with and [method apply] over what happened, one by one, so a
+## scene made again drops its own events and whatever came after it stands from what came before it. An event is plain data (`{id,
+## kind, ...}`). What a viewer sees of one is a script's mark of the same name, its number the event's id ([Moves], `names`
+## "event"); a `change` and the end (`over`) are only so.
 ##
-## What an agent asks for is answered `{ok, event, words}`, and only an answer that is `ok` has happened: a refusal is words, what is so told
-## in the call that got it wrong.
-## Test: tests/world/ledger_unit.gd.
+## What an agent asks for is answered `{ok, event, words}`, and only an answer that is `ok` has happened: a refusal is words, what
+## is so told in the call that got it wrong. Test: tests/world/ledger_unit.gd.
 
 const SCHEMA := {"type": "record", "fields": {
 	"label": {"type": "text", "required": true, "blurb": "What is kept."},
 	"blurb": {"type": "text", "required": true, "blurb": "Of what, in a sentence."},
-	"words": {"type": "text", "required": true, "blurb": "The rules file its answers are said from (rules/table/ledger.md has them all)."},
-	"size": {"type": "pair", "min": 1.0, "max": 10000.0, "required": true, "blurb": "A map's size where none is said (its units)."},
-	"side": {"type": "pair", "min": 1.0, "max": 10000.0, "required": true, "blurb": "The least and the most of a map's side (its units)."},
+	"words": {"type": "text", "required": true,
+		"blurb": "The rules file its answers are said from (rules/table/ledger.md has them all)."},
+	"size": {"type": "pair", "min": 1.0, "max": 10000.0, "required": true,
+		"blurb": "A map's size where none is said (its units)."},
+	"side": {"type": "pair", "min": 1.0, "max": 10000.0, "required": true,
+		"blurb": "The least and the most of a map's side (its units)."},
 	"unit": {"type": "text", "required": true, "blurb": "What a map is measured in where nobody says."},
-	"tall": {"type": "pair", "min": 0.0, "max": 100000.0, "required": true, "blurb": "The least and the most a figure may stand (centimeters)."}}}
+	"tall": {"type": "pair", "min": 0.0, "max": 100000.0, "required": true,
+		"blurb": "The least and the most a figure may stand (centimeters)."}}}
 
 var row := {}
 ## who -> {field: a number, a word or a list}
@@ -49,8 +52,8 @@ func _init(of_row: Dictionary) -> void:
 	pages = CutoutPages.new(String(row["words"]))
 
 
-## The ledger of `data/ledgers/` [param key] beginning from [param start] sheets, then all [param past] applied. [param board]: the map that
-## is down before any is laid.
+## The ledger of `data/ledgers/` [param key] beginning from [param start] sheets, then all [param past] applied. [param board]:
+## the map that is down before any is laid.
 static func of(key: String, start := {}, past: Array = [], board := {}) -> Ledger:
 	return Ledger.new(Data.read("ledgers", key)).began(start, past, board)
 
@@ -90,7 +93,8 @@ func apply(e: Dictionary) -> void:
 		"remove":
 			figures.erase(String(e.get("figure", "")))
 		"map":
-			maps.append({"name": String(e.get("name", "")), "looks": String(e.get("looks", "")), "size": e.get("size", row["size"]),
+			maps.append({"name": String(e.get("name", "")), "looks": String(e.get("looks", "")),
+				"size": e.get("size", row["size"]),
 				"grid": bool(e.get("grid", true)), "unit": String(e.get("unit", row["unit"]))})
 			figures.clear()
 		"picture":
@@ -131,10 +135,10 @@ func _did(e: Dictionary, words: String) -> Dictionary:
 	return {"ok": true, "event": event, "words": words}
 
 
-## Roll [param notation] for [param who], the next thing to happen in an episode of [param seed]. `hidden`: thrown behind a screen, so no
-## number reaches anyone at the table but the one who threw it. [param needs]: what it must come to, fixed before it lands ([method
-## RollNotation.needs_of]); then the ledger, never the one who asked, says whether it did (`made`). The event's `words` are the dice alone,
-## as the table saw them land; the answer's add what came of it, for the one running it.
+## Roll [param notation] for [param who], the next thing to happen in an episode of [param seed]. `hidden`: thrown behind a
+## screen, so no number reaches anyone at the table but the one who threw it. [param needs]: what it must come to, fixed before it
+## lands ([method RollNotation.needs_of]); then the ledger, never the one who asked, says whether it did (`made`). The event's
+## `words` are the dice alone, as the table saw them land; the answer's add what came of it, for the one running it.
 func roll(who: String, notation: String, why: String, seed: int, hidden := false, needs: Variant = "") -> Dictionary:
 	var asked := str(int(needs)) if needs is float or needs is int else str(needs)
 	var need := RollNotation.needs_of(asked)
@@ -163,8 +167,8 @@ func roll(who: String, notation: String, why: String, seed: int, hidden := false
 	return _did(e, ". ".join(said))
 
 
-## A field of a sheet, by a number (`by`, added), to a value (`to`), or a list's `add` or `remove`. Nothing about a field is checked but that
-## the change makes sense for what is there.
+## A field of a sheet, by a number (`by`, added), to a value (`to`), or a list's `add` or `remove`. Nothing about a field is
+## checked but that the change makes sense for what is there.
 func change(who: String, field: String, ask: Dictionary, why := "") -> Dictionary:
 	if who.is_empty() or field.is_empty():
 		return _no("no_field")
@@ -191,8 +195,8 @@ func change(who: String, field: String, ask: Dictionary, why := "") -> Dictionar
 		_say("changed", {"who": who, "field": field, "was": plain(have), "to": plain(to)}))
 
 
-## A new map goes down, whatever stood on the last off it. [param size] in squares (or the free measure's units), [param grid] false for one
-## measured with a tape.
+## A new map goes down, whatever stood on the last off it. [param size] in squares (or the free measure's units), [param grid]
+## false for one measured with a tape.
 func map_down(name: String, looks: String, size: Array, grid := true, unit := "") -> Dictionary:
 	if name.is_empty():
 		return _no("no_map_name")
@@ -201,11 +205,13 @@ func map_down(name: String, looks: String, size: Array, grid := true, unit := ""
 		sides.append(clampi(int(size[i]) if size.size() > i else int(row["size"][i]), int(row["side"][0]), int(row["side"][1])))
 	var measure := unit if not unit.is_empty() else String(row["unit"])
 	return _did({"kind": "map", "name": name, "looks": looks, "size": sides, "grid": grid, "unit": measure},
-		_say("map", {"name": name, "width": sides[0], "depth": sides[1], "unit": measure, "off": ", ".join(PackedStringArray(figures.keys()))}))
+		_say("map",
+			{"name": name, "width": sides[0], "depth": sides[1], "unit": measure,
+			"off": ", ".join(PackedStringArray(figures.keys()))}))
 
 
-## A new figure on the map. `owner`: the person who plays it, if anyone does; [param height]: how tall it stands (centimeters, 0 unsaid),
-## which its pages draw it at until one says otherwise.
+## A new figure on the map. `owner`: the person who plays it, if anyone does; [param height]: how tall it stands (centimeters, 0
+## unsaid), which its pages draw it at until one says otherwise.
 func place(figure: String, at: Array, looks: String, owner := "", height: Variant = 0.0) -> Dictionary:
 	if figure.is_empty():
 		return _no("no_figure_name")
@@ -232,7 +238,8 @@ func move(figure: String, to: Array) -> Dictionary:
 	var from: Array = (figures[figure] as Dictionary)["at"]
 	var far := distance(from, to)
 	return _did({"kind": "move", "figure": figure, "from": from.duplicate(), "to": _clean_at(to), "far": far},
-		_say("moved", {"figure": figure, "far": String.num(far, 1), "unit": String((maps.back() as Dictionary)["unit"]), "from": _at(from),
+		_say("moved",
+			{"figure": figure, "far": String.num(far, 1), "unit": String((maps.back() as Dictionary)["unit"]), "from": _at(from),
 			"to": _at(to), "shared": _standing_at(to, figure)}))
 
 
@@ -284,7 +291,8 @@ func _grid() -> bool:
 	return maps.is_empty() or bool((maps.back() as Dictionary).get("grid", true))
 
 
-## How far from [param a] to [param b]: on squares, as most games count them, a diagonal one square; with a free measure, a straight line.
+## How far from [param a] to [param b]: on squares, as most games count them, a diagonal one square; with a free measure, a
+## straight line.
 func distance(a: Array, b: Array) -> float:
 	var dx := absf(float(a[0]) - float(b[0]))
 	var dy := absf(float(a[1]) - float(b[1]))
@@ -304,8 +312,11 @@ func describe() -> String:
 		var f: Dictionary = figures[name]
 		on.append({"figure": name, "at": _at(f["at"]), "down": bool(f["down"]), "owner": String(f["owner"])})
 	var m: Dictionary = maps.back() if not maps.is_empty() else {"name": "", "size": [0, 0], "unit": row["unit"]}
-	return _say("state", {"people": people, "mapped": not maps.is_empty(), "map": m["name"], "width": str(m["size"][0]), "depth": str(m["size"][1]),
-		"unit": m.get("unit", row["unit"]), "figures": on, "sets": CutoutPages.names(pages.sets), "drawn": CutoutPages.names(pages.drawn), "over": over, "how": over_how})
+	return _say("state",
+		{"people": people, "mapped": not maps.is_empty(), "map": m["name"], "width": str(m["size"][0]),
+		"depth": str(m["size"][1]),
+		"unit": m.get("unit", row["unit"]), "figures": on, "sets": CutoutPages.names(pages.sets),
+			"drawn": CutoutPages.names(pages.drawn), "over": over, "how": over_how})
 
 
 # {} where [param at] is on the map down, else what is wrong with it.

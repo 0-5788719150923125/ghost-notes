@@ -76,7 +76,8 @@ func _vocabulary() -> void:
 			return side / sqrt(2.0) >= (float(under.get_string(1)) + float(under.get_string(2))) * 0.5 - 0.5
 		_ok(reach.call(float(under.get_string(3))), "a diamond of the side told does not cover the cards' stretch")
 		_ok(not reach.call(float(under.get_string(3)) * 0.95), "control: a diamond 5% smaller covers the stretch too")
-	var prompt := PaperEpisode.dressed({"look": {"candles": 1}}, 7, true, {"nights": [{"things": [], "furniture": "a round top of oak, 120 cm across"}]})
+	var prompt := PaperEpisode.dressed({"look": {"candles": 1}}, 7, true,
+		{"nights": [{"things": [], "furniture": "a round top of oak, 120 cm across"}]})
 	_ok(prompt.contains(Tables.describe()), "the set dresser is told the table's vocabulary")
 	_ok(prompt.contains("a round top of oak"), "the set dresser is told the earlier tables")
 	_ok(prompt.contains("`overhead`"), "the set dresser is told it can look from above")
@@ -124,7 +125,8 @@ func _made_safe() -> void:
 	_ok(((o["center"] as Vector2) - LaidFlat.of("table").top.get_center()).length() < 1e-6
 		and (o["half"] as Vector2).is_equal_approx(LaidFlat.of("table").top.size * 0.5),
 		"...lying exactly where the old cloth lay")
-	_ok((SetPart.described({"layers": []}, PrintedCard.palette_of({}), "table")["layers"] as Array).is_empty(), "`layers: []` is a bare top")
+	_ok((SetPart.described({"layers": []}, PrintedCard.palette_of({}), "table")["layers"] as Array).is_empty(),
+		"`layers: []` is a bare top")
 	var painted := SetPart.described({"top": {"material": "painting"}, "layers": []}, PrintedCard.palette_of({}), "table")
 	_ok(String((painted["top"] as Dictionary)["material"]) == "painting"
 		and String(((painted["top"] as Dictionary)["relief"] as Dictionary)["kind"]) == "painting",

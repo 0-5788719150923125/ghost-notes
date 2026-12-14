@@ -214,15 +214,16 @@ static func ellipse(c: Vector2, rx: float, ry: float, segs := 22) -> PackedVecto
 ## dimming: the tint is blended on the wheel ([method GhostScene.blend_hue]), this being the largest surface in the frame.
 static func ground(ci: CanvasItem, half: Vector2, hue: float, sat := 0.06, val := 0.94, tint := 0.0, tint_hue := 0.0) -> void:
 	var h := GhostScene.blend_hue(hue, tint_hue, clampf(tint, 0.0, 1.0) * 0.5)
-	ci.draw_colored_polygon(PackedVector2Array([Vector2(-half.x, -half.y), Vector2(half.x, -half.y), half, Vector2(-half.x, half.y)]),
+	ci.draw_colored_polygon(PackedVector2Array([Vector2(-half.x, -half.y), Vector2(half.x, -half.y), half,
+		Vector2(-half.x, half.y)]),
 		Color.from_hsv(fposmod(h, 1.0), clampf(sat, 0.0, 1.0), clampf(val, 0.0, 1.0)))
 
 
 # ---------------------------------------------------------------------------------
-# Bed - a full-frame color wash: a soft vertical gradient plus a few slow color pools that breathe with the spectrum;
-# the ground that fog, snow or stars sit on. `flat`, it is one even color instead, bright where it is told to be, tinted by the
-# music's key (`live`: `tonal`, and `lift` for a brightness that moves). With a `horizon` it is open air over a line: its own color
-# there, going over to the `zenith`'s above it and the `land`'s below, tinted alike and a little brighter when it is loud.
+# Bed - a full-frame color wash: a soft vertical gradient plus a few slow color pools that breathe with the spectrum; the ground
+# that fog, snow or stars sit on. `flat`, it is one even color instead, bright where it is told to be, tinted by the music's key
+# (`live`: `tonal`, and `lift` for a brightness that moves). With a `horizon` it is open air over a line: its own color there,
+# going over to the `zenith`'s above it and the `land`'s below, tinted alike and a little brighter when it is loud.
 # ---------------------------------------------------------------------------------
 class Bed:
 	extends Base
@@ -687,8 +688,8 @@ class Snow:
 				ci.draw_circle(pos, r, Color(col.r, col.g, col.b, col.a * bright))
 		_tb.flush(ci)
 
-	## The plane flake [param i], at [param tilt], lies in, its two axes [param r] pixels long as the eye has them. It tumbles rather than
-	## spinning in plane: a six-fold figure turning about its center maps onto itself every sixty degrees, whereas
+	## The plane flake [param i], at [param tilt], lies in, its two axes [param r] pixels long as the eye has them. It tumbles
+	## rather than spinning in plane: a six-fold figure turning about its center maps onto itself every sixty degrees, whereas
 	## foreshortening an axis reads as a plate turning in space.
 	func _plane(i: int, tilt: float, r: float) -> Transform2D:
 		if _told_tumble:
@@ -1646,7 +1647,8 @@ class Embers:
 			var r := _size[i] * u * (1.0 + _told_swell * (_twinkle(i) - 0.5))
 			if _told_heard:
 				var flare := _flare[i]
-				ci.draw_circle(c, r * (2.0 + 2.0 * flare), Color(col.r, col.g, col.b, (0.08 + 0.18 * flare) * (0.4 + 0.6 * _loud[i])))
+				ci.draw_circle(c, r * (2.0 + 2.0 * flare),
+					Color(col.r, col.g, col.b, (0.08 + 0.18 * flare) * (0.4 + 0.6 * _loud[i])))
 				ci.draw_circle(c, r, Color(col.r, col.g, col.b, clampf(0.10 + 0.85 * _loud[i] + 0.45 * flare, 0.04, 1.0)))
 			else:
 				ci.draw_circle(c, r * (2.0 + 2.0 * v), Color(col.r, col.g, col.b, 0.10 + 0.18 * v))

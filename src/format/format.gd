@@ -147,8 +147,8 @@ static func mode_of(key: String) -> String:
 	return String(Registry.field(REGISTRY, key, "mode", ""))
 
 
-## What an episode planned as [param plan] is shown in, a format of mode [param mode]: the one its plan names; with no plan, the one its note is shown
-## in ([param meant]); [param mode] itself for one that names none, or one of another mode.
+## What an episode planned as [param plan] is shown in, a format of mode [param mode]: the one its plan names; with no plan, the
+## one its note is shown in ([param meant]); [param mode] itself for one that names none, or one of another mode.
 static func shown_in(plan: Variant, meant: String, mode: String) -> String:
 	var named := String((plan as Dictionary).get("format", mode)) if plan is Dictionary else meant
 	return named if mode_of(named) == mode else mode
@@ -158,8 +158,8 @@ static var _prints := {}
 static var _prints_lock := Mutex.new()
 
 
-## The rules format [param key]'s reader writes its marks under (its `reader_rules`, with nothing planned), as a fingerprint: "" where it has none.
-## Worked out once a session: they are the app's own files.
+## The rules format [param key]'s reader writes its marks under (its `reader_rules`, with nothing planned), as a fingerprint: ""
+## where it has none. Worked out once a session: they are the app's own files.
 static func rules_print(key: String) -> String:
 	_prints_lock.lock()
 	var held := String(_prints.get(key, "-"))
@@ -1411,8 +1411,8 @@ func release() -> void:
 
 # --- built aside ------------------------------------------------------------------------------------------
 
-## Built off the stage by a thread that is not the app's: on a worker of its own ([method build_away]), or by whoever stands one for a
-## look. Its long loops then give the app a breath ([method breathe]).
+## Built off the stage by a thread that is not the app's: on a worker of its own ([method build_away]), or by whoever stands one
+## for a look. Its long loops then give the app a breath ([method breathe]).
 var aside := false
 ## Out of the tree and coming back: its leaving is no teardown (a part's `_exit_tree` asks).
 var away := false
@@ -1424,9 +1424,10 @@ var _away_at := -1
 var _breaths := 0
 
 
-## [param build] run on a worker with this format out of the tree, its world with it (a worker may touch no node in it): whoever asks holds
-## the show meanwhile, sees it done ([method built]) and puts it back ([method settle_away]). Each part that keeps something in the world a
-## build may not carry lets go of it first (its `built_away()`), and takes it up again as the format comes back (`built_back()`).
+## [param build] run on a worker with this format out of the tree, its world with it (a worker may touch no node in it): whoever
+## asks holds the show meanwhile, sees it done ([method built]) and puts it back ([method settle_away]). Each part that keeps
+## something in the world a build may not carry lets go of it first (its `built_away()`), and takes it up again as the format
+## comes back (`built_back()`).
 func build_away(build: Callable, what: String) -> void:
 	parts_do(&"built_away")
 	_away_from = get_parent()
@@ -1447,7 +1448,8 @@ func built() -> bool:
 	return _build_task >= 0 and WorkerThreadPool.is_task_completed(_build_task)
 
 
-## The build in hand done ([method Workers.wait]ed for, if it is not yet: a session let go mid-build) and the format put back where it was.
+## The build in hand done ([method Workers.wait]ed for, if it is not yet: a session let go mid-build) and the format put back
+## where it was.
 func settle_away() -> void:
 	if _build_task < 0:
 		return
@@ -1475,9 +1477,9 @@ func solves_here() -> bool:
 	return not live_build and (aside or not is_inside_tree())
 
 
-## A breath for the app, in a format built [member aside]: a worker in a long loop of GDScript holds the engine's object locks so tightly
-## that the main thread draws at a few frames a second; a moment given up now and then gives it back its frames and the build gets no
-## slower. It changes nothing built.
+## A breath for the app, in a format built [member aside]: a worker in a long loop of GDScript holds the engine's object locks so
+## tightly that the main thread draws at a few frames a second; a moment given up now and then gives it back its frames and the
+## build gets no slower. It changes nothing built.
 func breathe() -> void:
 	if not aside:
 		return

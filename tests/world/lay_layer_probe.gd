@@ -35,7 +35,8 @@ func _ready() -> void:
 	_producer = ShowProducer.new(_ep, {})
 	_producer.begin(["skin"], true, "", false, _layer)
 	_t0 = Time.get_ticks_msec()
-	print("lay_layer_probe: laying layer %d of %d (%s) again on %s" % [_layer, int(_ep.says("layers")), _name_of(_layer - 1), dir])
+	print("lay_layer_probe: laying layer %d of %d (%s) again on %s"
+		% [_layer, int(_ep.says("layers")), _name_of(_layer - 1), dir])
 
 
 func _process(delta: float) -> void:

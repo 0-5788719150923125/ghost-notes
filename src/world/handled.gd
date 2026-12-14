@@ -29,7 +29,8 @@ class Move extends RefCounted:
 	var slide_share := 0.0         # ...before it is carried, or after, from the place `via` it is carried to first
 	var via := ""
 	var act := -1                  # the number its act goes by, which its hand's sway is drawn from (-1 its place in the moves)
-	var by_way := ""               # the way it goes (data/ways/): its places `from`, `to` and `over`, over where it goes at the height it left...
+	# the way it goes (data/ways/): its places `from`, `to` and `over`, over where it goes at the height it left...
+	var by_way := ""
 	var turn_way := ""             # ...and the way it turns as it does, where that is another
 
 	func ends() -> float:
@@ -43,7 +44,8 @@ class Move extends RefCounted:
 	func now(t: float) -> float:
 		return (t - t0) * sp
 
-	## Where it has its thing at [param t] by its way, between [param a] and [param b]: there until it leaves, and once it is done.
+	## Where it has its thing at [param t] by its way, between [param a] and [param b]: there until it leaves, and once it is
+	## done.
 	func between(t: float, a: Transform3D, b: Transform3D) -> Transform3D:
 		var u := maxf(now(t), 0.0)
 		var above := Transform3D(b.basis, Vector3(b.origin.x, a.origin.y, b.origin.z))
@@ -140,7 +142,8 @@ func on(thing: String, t: float) -> Move:
 	return mv
 
 
-## Where [param thing] is at [param t], each of its moves by its way ([member Move.by_way]): [param place] answers a place by its name.
+## Where [param thing] is at [param t], each of its moves by its way ([member Move.by_way]): [param place] answers a place by its
+## name.
 func pose(thing: String, t: float, place: Callable) -> Transform3D:
 	var mv := on(thing, t)
 	return place.call(home) if mv == null else mv.between(t, place.call(mv.from), place.call(mv.to))

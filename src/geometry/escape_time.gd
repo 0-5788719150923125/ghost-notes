@@ -1,8 +1,8 @@
 extends RefCounted
 class_name EscapeTime
 
-## EscapeTime - an escape-time set (the Mandelbrot set and its kin): how many steps of `z = z^power + c` a point of the plane takes
-## to leave, a point on its edge worth looking at, and that point's own orbit, all in 64-bit floats.
+## EscapeTime - an escape-time set (the Mandelbrot set and its kin): how many steps of `z = z^power + c` a point of the plane
+## takes to leave, a point on its edge worth looking at, and that point's own orbit, all in 64-bit floats.
 ##
 ## A family is the same iteration under another fold of the plane ([constant FAMILIES]), and shaders/fractal_field.gdshader
 ## draws the same ones by their place in that list: the two must agree, or a point is sought on another landscape than the one
@@ -89,8 +89,8 @@ func escape(x: float, y: float, cap: int) -> int:
 	return cap
 
 
-## A point on the set's edge, as [x, y], true down to a view [param finest] across: the slowest to leave of a wide scatter, then of
-## a few about it in half the reach each time, until the reach is under that. A point that never leaves is inside, and is never
+## A point on the set's edge, as [x, y], true down to a view [param finest] across: the slowest to leave of a wide scatter, then
+## of a few about it in half the reach each time, until the reach is under that. A point that never leaves is inside, and is never
 ## taken while one that leaves is found. The steps allowed grow as it narrows, up to [param most]: near the edge every point takes
 ## longer, and under one cap they would all score alike.
 func edge_point(dice: RandomNumberGenerator, finest: float, most := 3000) -> PackedFloat64Array:
@@ -131,8 +131,8 @@ func edge_point(dice: RandomNumberGenerator, finest: float, most := 3000) -> Pac
 	return PackedFloat64Array([x, y])
 
 
-## The point's own orbit, x and y in turn from 0, up to [param most] steps or until it leaves. Only the steps need 64 bits: what is
-## kept is the orbit the points about it are measured from, where a small error is a small error in them.
+## The point's own orbit, x and y in turn from 0, up to [param most] steps or until it leaves. Only the steps need 64 bits: what
+## is kept is the orbit the points about it are measured from, where a small error is a small error in them.
 func orbit(x: float, y: float, most: int) -> PackedFloat32Array:
 	var out := PackedFloat32Array([0.0, 0.0])
 	var zx := 0.0

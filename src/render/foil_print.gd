@@ -1,13 +1,13 @@
 extends RefCounted
 class_name FoilPrint
 
-## FoilPrint - a printed face with foil in it (`shaders/foil_print.gdshader`): the brightest, most colorful parts of its picture, by the
-## picture's own luminance and never a fixed threshold ([method keyed]), and its frame's accent ([method accented]) catch the light as it
-## tilts, breathe (`pulse`) and are swept now and then by a glint (`glint`, -1 for none); `foil` is how much it was printed with, `lift` how
-## much light of its own it has.
+## FoilPrint - a printed face with foil in it (`shaders/foil_print.gdshader`): the brightest, most colorful parts of its picture,
+## by the picture's own luminance and never a fixed threshold ([method keyed]), and its frame's accent ([method accented]) catch
+## the light as it tilts, breathe (`pulse`) and are swept now and then by a glint (`glint`, -1 for none); `foil` is how much it
+## was printed with, `lift` how much light of its own it has.
 ##
-## Colors are written linear, as the face's texture is sampled: in sRGB a line's own color misses it and the half-blended texels of its
-## edge hit it, leaving a stair-stepped fringe, and a pale stock blazes in a shaped window's corners.
+## Colors are written linear, as the face's texture is sampled: in sRGB a line's own color misses it and the half-blended texels
+## of its edge hit it, leaving a stair-stepped fringe, and a pale stock blazes in a shaped window's corners.
 ##
 ## Test: tests/render/foil_print_unit.gd.
 
@@ -24,11 +24,12 @@ static func material(tex: Texture2D) -> ShaderMaterial:
 
 ## Foil is keyed inside [param picture] of a face [param px] big (pixels); outside it only the frame's accent is.
 static func windowed(m: ShaderMaterial, picture: Rect2, px: Vector2) -> void:
-	m.set_shader_parameter("window", Vector4(picture.position.x / px.x, picture.position.y / px.y, picture.end.x / px.x, picture.end.y / px.y))
+	m.set_shader_parameter("window",
+		Vector4(picture.position.x / px.x, picture.position.y / px.y, picture.end.x / px.x, picture.end.y / px.y))
 
 
-## Where picture [param img]'s foil begins and is full, for [method keyed]: high in its own luminance, so a dark painting's stars glow and a
-## pale one's highlights do - in linear light, as the face's shader samples it. It reads many pixels: a worker's.
+## Where picture [param img]'s foil begins and is full, for [method keyed]: high in its own luminance, so a dark painting's stars
+## glow and a pale one's highlights do - in linear light, as the face's shader samples it. It reads many pixels: a worker's.
 static func key_of(img: Image) -> Vector2:
 	var small := img.duplicate() as Image
 	small.resize(48, 72, Image.INTERPOLATE_BILINEAR)

@@ -1,7 +1,7 @@
 extends "res://tests/check_case.gd"
 
-## Test for the art director's look at a sticker book's laid pages (data/toolsets/pages.json), on a book of three pages made here: two
-## sets, two characters and a thing, and a script with a roll between its pages. Headless: no still is drawn.
+## Test for the art director's look at a sticker book's laid pages (data/toolsets/pages.json), on a book of three pages made here:
+## two sets, two characters and a thing, and a script with a roll between its pages. Headless: no still is drawn.
 ##
 ## - THE PAGES ARE SAID WITH THEIR WORDS: each page's set, angle, cast and close, and the lines said while it is up, a roll
 ##   between them said as the view going to the table; a stretch of them alone (CONTROL: a page's words are never said under the
@@ -196,7 +196,8 @@ func _words(t: DraftTools) -> void:
 	for d: Variant in t.list_tools():
 		if String((d as Dictionary).get("description", "")).is_empty():
 			blurbs.append(String((d as Dictionary)["name"]))
-	_ok(blurbs.is_empty() and t.list_tools().size() == (t.file["tools"] as Dictionary).size(), "every tool has its blurb (none: %s)" % blurbs)
+	_ok(blurbs.is_empty() and t.list_tools().size() == (t.file["tools"] as Dictionary).size(),
+		"every tool has its blurb (none: %s)" % blurbs)
 	var ep := PaperEpisode.of("table", {}, {"title": "A Show", "tall": false})
 	ep.known["gathered_now"] = BOOK
 	var p := {"prompt": ep.asked("page_look")}

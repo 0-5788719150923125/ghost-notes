@@ -11,7 +11,7 @@ class_name CastLayer
 ##   takes                 what becomes of each thing that one handed on, in order: `key` the thing, `to` the actor that takes it,
 ##                         `as` what it takes it as ([method Cast.Actor.take]), a number by `times` and `plus`. An actor handed
 ##                         and taken as a parameter gives its own (the color of the body that came)
-##   hands                 what this one hands on: `key` its name there, `from` the actor, `as` what of it ([method Cast.Actor.hand])
+##   hands what this one hands on: `key` its name there, `from` the actor, `as` what of it ([method Cast.Actor.hand])
 ##
 ## `{"use": name}` anywhere in the board is the value [code]given[/code] under that name, so what the scene draws or is told
 ## reaches an actor, a place or a verb. The board's own ranges are drawn as a storyboard's are, once, by the actor or the verb.
@@ -29,7 +29,8 @@ const FIELDS := {
 		"blurb": "Values the board uses by name, each [name, value]; a third item turns a place that many radians about the middle of the frame, clockwise as it is seen."},
 	"morph_in": {"label": "Grows out of", "type": "text", "default": "",
 		"blurb": "The shape it can grow out of: a scene that leaves the same shape becomes this one with no cut. Empty for none."},
-	"morph_out": {"label": "Leaves", "type": "text", "default": "", "blurb": "The shape it leaves for the next scene to grow out of. Empty for none."},
+	"morph_out": {"label": "Leaves", "type": "text", "default": "",
+		"blurb": "The shape it leaves for the next scene to grow out of. Empty for none."},
 	"once": {"label": "Once", "type": "toggle", "default": false,
 		"blurb": "Plays its track once and is over, the scene with it. Off, it stays on as long as the scene does."},
 }

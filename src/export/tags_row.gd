@@ -1,12 +1,12 @@
 extends VBoxContainer
 class_name TagsRow
 
-## TagsRow - a document's tags as chips, with how much of the upload's room they take under them: the one list its videos go up with
-## (its `tags:` line). A chip added or removed is written at once; a tag past the room is dimmed.
+## TagsRow - a document's tags as chips, with how much of the upload's room they take under them: the one list its videos go up
+## with (its `tags:` line). A chip added or removed is written at once; a tag past the room is dimmed.
 ##
-## Use: TagsRow.new(tip, empty, write) - [param write] `(tags: PackedStringArray) -> String`, "" once written - and [method show_tags]
-## as the document changes, which waits while they are being typed in. [method say] puts more on its line.
-## Test: tests/export/tags_row_check.gd.
+## Use: TagsRow.new(tip, empty, write) - [param write] `(tags: PackedStringArray) -> String`, "" once written - and [method
+## show_tags] as the document changes, which waits while they are being typed in. [method say] puts more on its line. Test:
+## tests/export/tags_row_check.gd.
 
 const YouTube := preload("res://src/export/youtube.gd")
 const TagField := preload("res://src/ui/tag_field.gd")

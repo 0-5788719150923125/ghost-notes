@@ -6,12 +6,14 @@ extends "res://tests/unit_ok_case.gd"
 ##   a unit of tests/world/world_units_check.gd (`-- --only=printed_card_unit`)
 ##
 ## Its picture's window keeps the packet's bands and gives up its share to the facts; an ornament narrows it; a bare packet's
-## picture is the whole of it, its type in the row's bands and its clear window off them; a written one's lines are the words it was
-## given. Controls: the same packet as a deck's card is measured otherwise, and what makes one bare or written there does not here.
+## picture is the whole of it, its type in the row's bands and its clear window off them; a written one's lines are the words it
+## was given. Controls: the same packet as a deck's card is measured otherwise, and what makes one bare or written there does not
+## here.
 
 func _init() -> void:
 	var row: Dictionary = PrintedCard.row_of("card").duplicate(true)
-	row.merge({"label": "Seed packet", "blurb": "A picture over a deep name band.", "px": 400, "border": 0.1, "bands": [0.0, 0.25],
+	row.merge({"label": "Seed packet", "blurb": "A picture over a deep name band.", "px": 400, "border": 0.1,
+		"bands": [0.0, 0.25],
 		"details": 0.6, "bare": ["plain"], "written": ["notes"], "stock": "#d9c7a0", "reversed": "Sow this way up"}, true)
 	(row["over"] as Dictionary)["name"] = [0.7, 0.9]
 	(row["type"] as Dictionary)["caps"] = ["deco"]
@@ -24,7 +26,8 @@ func _init() -> void:
 	_ok(PrintedCard.new(row, {}, Vector2(0.1, 0.08)).px == Vector2i(500, 400), "held sideways, its short side is as sharp")
 	var win := packet.window()
 	_ok(win.is_equal_approx(Rect2(40.0, 40.0, 320.0, 295.0)), "its picture keeps the border and the deep band (%s)" % win)
-	_ok(is_equal_approx(packet.front_window(true).size.y, win.size.y * 0.6), "with its facts on the front, the picture keeps its share")
+	_ok(is_equal_approx(packet.front_window(true).size.y, win.size.y * 0.6),
+		"with its facts on the front, the picture keeps its share")
 	var deck := PrintedCard.new(PrintedCard.row_of("card"), {}, size)
 	_ok(not deck.window().is_equal_approx(win), "control: a deck's card of that size keeps other room")
 	_ok((made.call({"ornament": "beads"}) as PrintedCard).window().position.x > win.position.x, "an ornament narrows it")
@@ -37,7 +40,8 @@ func _init() -> void:
 		"its name is set in the row's band, its clear picture above it")
 	_ok(bare.clear_window(false, false, false).is_equal_approx(whole), "control: with no name, all of it is clear")
 	var notes: PrintedCard = made.call({"style": "notes"})
-	var lines := PackedStringArray(["Sow after the last frost.", "Thin to a hand apart, and water at the root and never on the leaf."])
+	var lines := PackedStringArray(["Sow after the last frost.",
+		"Thin to a hand apart, and water at the root and never on the leaf."])
 	var laid := notes.written_layout("Larkspur", lines, Fonts.face("roman"))
 	var said := " ".join(PackedStringArray((laid["rows"] as Array).map(func(r: Dictionary) -> String: return String(r["text"]))))
 	_ok(notes.written and said == " ".join(lines), "a written one's lines are the words it was given (%s)" % said)

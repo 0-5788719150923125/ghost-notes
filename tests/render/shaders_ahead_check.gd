@@ -54,7 +54,8 @@ func _run() -> void:
 	root.add_child(ahead)
 	for i in WAIT:
 		await process_frame
-	_ok(ahead.render_target_update_mode == SubViewport.UPDATE_DISABLED, "with no stage yet it is drawn a few frames, then no more")
+	_ok(ahead.render_target_update_mode == SubViewport.UPDATE_DISABLED,
+		"with no stage yet it is drawn a few frames, then no more")
 	ahead.stage = stage
 	await process_frame
 	await process_frame

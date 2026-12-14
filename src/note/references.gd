@@ -330,12 +330,14 @@ static func told(folder: String, shown: Array) -> Dictionary:
 	var kinds := PackedStringArray()
 	for k: String in KINDS:
 		kinds.append("- %s: %s" % [k, String((KINDS[k] as Dictionary)["blurb"])])
-	return {"kinds": "\n".join(kinds), "kept": text_of({"entries": locked_of(of_episode(folder)["block"], EpisodeOwn.read(folder))}),
+	return {"kinds": "\n".join(kinds),
+		"kept": text_of({"entries": locked_of(of_episode(folder)["block"], EpisodeOwn.read(folder))}),
 		"shown": shown.size()}
 
 
-## The references as their writer's [param reply] gives them, for the episode in folder [param folder]: the locked ones as they stood, then
-## each one written, a new entry (one of an unknown kind, or named as a kept one of its kind is, left out) - or `{"error": why}`.
+## The references as their writer's [param reply] gives them, for the episode in folder [param folder]: the locked ones as they
+## stood, then each one written, a new entry (one of an unknown kind, or named as a kept one of its kind is, left out) - or
+## `{"error": why}`.
 static func landed(folder: String, reply: String) -> Dictionary:
 	var d: Variant = TextGen.extract_json(reply)
 	var wrote: Variant = (d as Dictionary).get("references") if d is Dictionary else d
@@ -359,8 +361,8 @@ static func landed(folder: String, reply: String) -> Dictionary:
 	return block
 
 
-## Whether the episode in folder [param folder] is made with references: its own, or any it stands on ([method of_episode]). A show
-## whose author never asked for any keeps none.
+## Whether the episode in folder [param folder] is made with references: its own, or any it stands on ([method of_episode]). A
+## show whose author never asked for any keeps none.
 static func stands_on(folder: String) -> bool:
 	return FileAccess.file_exists(folder.path_join(EPISODE_FILE)) or not entries(of_episode(folder)["block"]).is_empty()
 

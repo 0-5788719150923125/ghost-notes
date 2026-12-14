@@ -1,18 +1,18 @@
 extends RefCounted
 class_name Relay
 
-## Relay - sheets of cells that fire the next: each cell is linked to a few near it on the sheet after, and what one sheet fires is
-## what drives the one it leads to. A packet walks a route of links, and every cell it comes to fires outright.
+## Relay - sheets of cells that fire the next: each cell is linked to a few near it on the sheet after, and what one sheet fires
+## is what drives the one it leads to. A packet walks a route of links, and every cell it comes to fires outright.
 ##
-## WHO FIRES IS THE HARMONY'S, HOW HARD THE LEVEL'S. The first sheet hears the spectrum across its width, and each cell has a pitch
-## class of its own: as the chord changes other cells fire, though no louder. An [Activation] to a sheet says which may at all, slow
-## and drawn once; [member level] is the quick part, what each fires now.
+## WHO FIRES IS THE HARMONY'S, HOW HARD THE LEVEL'S. The first sheet hears the spectrum across its width, and each cell has a
+## pitch class of its own: as the chord changes other cells fire, though no louder. An [Activation] to a sheet says which may at
+## all, slow and drawn once; [member level] is the quick part, what each fires now.
 ##
 ## THE LEVEL IS JUDGED AGAINST THE MATERIAL'S OWN, as it has been of late: a mastered song and a voice alone both fill it. A pause
 ## teaches it nothing.
 ##
-## Each sheet is driven by the share of its own drive the one before fired, weighed by who fired (the mean would go to nothing over
-## a few sheets where most cells are still), and a little less at each ([method gate]).
+## Each sheet is driven by the share of its own drive the one before fired, weighed by who fired (the mean would go to nothing
+## over a few sheets where most cells are still), and a little less at each ([method gate]).
 ##
 ## Made in order from dice it is handed, everything that chance decides drawn then: the sheets, their links ([method link]), their
 ## gates and the routes ([method route]). Nothing is drawn as it plays, or a show and its export would part.
@@ -59,7 +59,8 @@ var packets: Array[Packet] = []
 var by_band := 0.8
 var by_pitch := 0.8
 var leak := 0.1
-## How quickly a cell comes up and goes down, as shares of the way there in one step, and how many seconds the level is judged over.
+## How quickly a cell comes up and goes down, as shares of the way there in one step, and how many seconds the level is judged
+## over.
 var rise := 0.3
 var fall := 0.05
 var remembers := 25.0
@@ -72,8 +73,8 @@ var _heard := false
 var _next := 0
 
 
-## Add a sheet of [param rows] and [param columns] at the depth [param z], half as wide as [param reach] on each side: every cell in
-## the middle of its own patch, strayed by as much as [param strays] of a patch [param patch] across.
+## Add a sheet of [param rows] and [param columns] at the depth [param z], half as wide as [param reach] on each side: every cell
+## in the middle of its own patch, strayed by as much as [param strays] of a patch [param patch] across.
 func sheet(dice: RandomNumberGenerator, rows: int, columns: int, reach: Vector2, z: float, strays: float, patch: float) -> void:
 	first.append(places.size())
 	count.append(rows * columns)
@@ -140,8 +141,8 @@ func _near(dice: RandomNumberGenerator, of: int, on: int, among: int) -> int:
 	return best
 
 
-## Give every sheet its gate ([Activation], as still as [param sparsity] says, rising and falling at so many a second) and how much
-## of what the one before fired it takes on, drawn in [param passes].
+## Give every sheet its gate ([Activation], as still as [param sparsity] says, rising and falling at so many a second) and how
+## much of what the one before fired it takes on, drawn in [param passes].
 func gate(dice: RandomNumberGenerator, sparsity: float, attack: float, decay: float, passes: Vector2) -> void:
 	for n in count:
 		_gates.append(Activation.new(n, dice, sparsity, attack, decay))
@@ -185,8 +186,8 @@ func marks() -> PackedVector3Array:
 	return out
 
 
-## One step of [param dt] seconds, always as long ([SimClock]): the sheets in order, then the packets. [param tones] is the music's
-## twelve pitches now; without them every cell hears the spectrum alone.
+## One step of [param dt] seconds, always as long ([SimClock]): the sheets in order, then the packets. [param tones] is the
+## music's twelve pitches now; without them every cell hears the spectrum alone.
 func step(f: AudioFeatures, tones: PackedFloat32Array, dt: float) -> void:
 	var loudest := 0.0
 	for v in f.bands:

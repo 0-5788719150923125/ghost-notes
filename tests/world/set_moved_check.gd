@@ -221,7 +221,8 @@ func _episodes() -> void:
 	await get_tree().process_frame
 	old = EpisodeOwn.read(OLD)
 	_ok(not EpisodeOwn.things_of(old).has("camera") and EpisodeOwn.things_of(old).has("tripod")
-		and at.world.moves.place_of("camera").is_empty(), "...and only once: its camera's place let go stays gone (%s)" % str(old))
+		and at.world.moves.place_of("camera").is_empty(), "...and only once: its camera's place let go stays gone (%s)"
+			% str(old))
 	_ok(EpisodeOwn.read(KEEPS) == {"rows": {"set.makes": {"camera": {"kept": "box camera"}}}, "unlocked": ["camera"]},
 		"control: an episode kept in the new shape is read as it is")
 

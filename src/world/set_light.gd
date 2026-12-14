@@ -14,7 +14,8 @@ class_name SetLight
 ## Test: tests/world/table_light_check.gd, tests/world/table_place_check.gd,
 ## tests/world/held_light_unit.gd.
 
-## The render layer of a thing with no flame: off the ground's, so the shade a thing presses into the ground falls on the ground alone.
+## The render layer of a thing with no flame: off the ground's, so the shade a thing presses into the ground falls on the ground
+## alone.
 const THINGS := 1 << 1
 ## How hot a flame's pool may burn: its light times the hottest spot of ground round it - the ground's linear luminance there
 ## over the flame's falloff (its height over the distance squared). Measured on the key's light on a felt of luminance 0.18,
@@ -178,10 +179,10 @@ func move_lights(indices: Array, by: Transform3D) -> bool:
 	return moved
 
 
-## What stood by [param stood] since it was last asked ([method LayoutPlacer.take_placed]), lit and shaded in the order it stood: its wicks lit
-## (the meshes by the flame on the candle's own layer, so the wax and holder under it never shadow it), a soft shade where it meets the
-## ground and its slab - none for a group of [param unshaded], whose shades are another's - each then handed to [param dressed] (`(thing,
-## built, node, shades)`). Its record is told its `lights`.
+## What stood by [param stood] since it was last asked ([method LayoutPlacer.take_placed]), lit and shaded in the order it stood:
+## its wicks lit (the meshes by the flame on the candle's own layer, so the wax and holder under it never shadow it), a soft shade
+## where it meets the ground and its slab - none for a group of [param unshaded], whose shades are another's - each then handed to
+## [param dressed] (`(thing, built, node, shades)`). Its record is told its `lights`.
 func dress(stood: LayoutPlacer, unshaded: PackedStringArray, dressed: Callable) -> void:
 	for d: Dictionary in stood.take_placed():
 		var b: Dictionary = d["b"]
@@ -189,8 +190,8 @@ func dress(stood: LayoutPlacer, unshaded: PackedStringArray, dressed: Callable) 
 		var foot: PackedVector2Array = d["foot"]
 		var wicks: Array = b["wicks"]
 		var first := lights.size()
-		# The wax and holder immediately under a flame cannot shadow themselves (they print a hard disc at the base). Accessories some way
-		# from it (a dish beside the candle) still catch and cast its light.
+		# The wax and holder immediately under a flame cannot shadow themselves (they print a hard disc at the base). Accessories
+		# some way from it (a dish beside the candle) still catch and cast its light.
 		var own := (Flame.LAYER << first) if not wicks.is_empty() else THINGS
 		for m: Variant in b["meshes"]:
 			var mesh := m as MeshInstance3D
@@ -203,7 +204,8 @@ func dress(stood: LayoutPlacer, unshaded: PackedStringArray, dressed: Callable) 
 			# (the soft shade is the ground's alone, its decal on the ground's layer: nothing resting on a thing presses into it)
 			if not bool(d["rests"]):
 				shades.append(contact_shadow(foot))
-			var slab := foot_shadow(foot, own, float(d["base"]), (b["size"] as AABB).size.y * absf((d["basis"] as Basis).get_scale().y))
+			var slab := foot_shadow(foot, own, float(d["base"]), (b["size"] as AABB).size.y
+				* absf((d["basis"] as Basis).get_scale().y))
 			if slab != null:
 				shades.append(slab)
 		dressed.call(d["t"], b, node, shades)
@@ -759,7 +761,8 @@ func _ambient() -> float:
 	return env.ambient_light_energy * (c.r * 0.2126 + c.g * 0.7152 + c.b * 0.0722)
 
 
-## What leads the light ([method lead_name]) and which things' flames burn lower for it, [param by_light] a light's thing: `{key, held_down}`.
+## What leads the light ([method lead_name]) and which things' flames burn lower for it, [param by_light] a light's thing: `{key,
+## held_down}`.
 func told(by_light: Dictionary) -> Dictionary:
 	var held: Array = []
 	for i in lights.size():

@@ -525,14 +525,16 @@ func _safe() -> bool:
 		"parts": [{"shape": "lathe", "profile": [[0, 0], [2, 0], [2, 8], [0, 8]],
 		"material": "wax", "wick": true, "move": "sway"},
 			{"shape": "ball", "size": [2, 2, 2], "material": "wax", "move": {"kind": "rock", "amount": 0.9}}]}],
-		"materials": {"wax": {"kind": "wax", "color": "#e8dcc0"}}, "ride": {"on": "Rails", "rough": 3}}, PrintedCard.palette_of({}), "table")
+		"materials": {"wax": {"kind": "wax", "color": "#e8dcc0"}}, "ride": {"on": "Rails", "rough": 3}},
+			PrintedCard.palette_of({}), "table")
 	_ok((t["ride"] as Dictionary).get("on") == "rails" and float(t["ride"]["rough"]) == 1.0,
 		"the table did not keep its ride, made safe: %s" % t["ride"])
 	var parts: Array = (t["things"][0] as Dictionary)["parts"]
 	_ok((parts[0]["move"] as Dictionary).is_empty(), "a part with a flame moves")
 	_ok(String(parts[1]["move"]["kind"]) == "rock" and float(parts[1]["move"]["amount"]) == 0.9, "a part's move was not kept: %s"
 		% parts[1]["move"])
-	_ok((SetPart.described({"things": []}, PrintedCard.palette_of({}), "table")["ride"] as Dictionary).is_empty(), "a table with no ride rides")
+	_ok((SetPart.described({"things": []}, PrintedCard.palette_of({}), "table")["ride"] as Dictionary).is_empty(),
+		"a table with no ride rides")
 	var notes := PackedStringArray()
 	_ok(Rides.sanitize_move("wobble", notes).is_empty() and notes.size() == 1,
 		"a move the table does not know was kept or not said")

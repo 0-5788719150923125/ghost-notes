@@ -853,14 +853,16 @@ func _kept() -> void:
 	var plan := {"staging": {"source": "none"}, "spread": {"positions": [{"name": "a"}]}, "format": "desk"}
 	ep.write_json("plan", plan)
 	var desk_steps := ep.steps()
-	_ok(String(ep.fact("format")) == "desk" and (ep.fact("format") == "desk" and ep.says("bare") > 0.0) and desk_steps.has("table") and not desk_steps.has("image:surface")
+	_ok(String(ep.fact("format")) == "desk" and (ep.fact("format") == "desk" and ep.says("bare") > 0.0)
+		and desk_steps.has("table") and not desk_steps.has("image:surface")
 		and not desk_steps.has("image:backdrop") and ep.needs("table") == ["plan"],
 		"a plan naming the desk is at the desk: its table made from the plan alone, nothing painted (%s)"
 			% ", ".join(PackedStringArray(desk_steps)))
 	plan.erase("format")
 	ep.write_json("plan", plan)
 	var table_steps := ep.steps()
-	_ok(String(ep.fact("format")) == "table" and not (ep.fact("format") == "desk" and ep.says("bare") > 0.0) and table_steps.has("image:surface")
+	_ok(String(ep.fact("format")) == "table" and not (ep.fact("format") == "desk" and ep.says("bare") > 0.0)
+		and table_steps.has("image:surface")
 		and ep.needs("table").has("image:backdrop"),
 		"CONTROL: a plan naming no format is at its table, its cloth and room painted")
 	plan["format"] = "letter"

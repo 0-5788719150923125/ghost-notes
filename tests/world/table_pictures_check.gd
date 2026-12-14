@@ -1,7 +1,7 @@
 extends "res://tests/check_case.gd"
 
-## table_pictures_check - what an episode's painters land while the table plays ([EpisodeSetPart]): never read on the app's thread,
-## never looked for each second. It holds:
+## table_pictures_check - what an episode's painters land while the table plays ([EpisodeSetPart]): never read on the app's
+## thread, never looked for each second. It holds:
 ##
 ## - a picture asked for while the table plays (in the tree, a worker's to build) is read on a worker: none at first, then it
 ##   lands - a texture, its foil key and its small linear copy; asked again, it is the same

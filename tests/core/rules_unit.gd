@@ -338,14 +338,16 @@ func _prompts() -> bool:
 		"booklet": {"keywords": ["a", "b"], "upright": "up", "reversed": "down"}}
 	var texts: Array[String] = []
 	for chooses: Variant in [false, true]:
-		texts.append(PaperEpisode.of("table", {}, {"seed": 7, "deck": FixtureDeck.cards().slice(0, 12), "chooses": chooses}).asked("plan"))
+		texts.append(PaperEpisode.of("table", {},
+			{"seed": 7, "deck": FixtureDeck.cards().slice(0, 12), "chooses": chooses}).asked("plan"))
 	_ok(String(texts[0]).contains("`text` \"front\""), "the producer can choose details on the front")
 	for text: Variant in ["booklet", "back", "front"]:
 		texts.append(PaperEpisode.designing(look, card, true, [], text))
 	var front_prompt := String(texts[texts.size() - 1])
 	_ok(front_prompt.contains("PRINTED WITH THE ART ON ITS FRONT") and front_prompt.contains("shared artwork"),
 		"the designer is told how to write a card with front details and a shared back")
-	var known := {"room_seen": 1, "byline": "by me", "nights": [{"things": ["a bell"], "air": ["fog"], "furniture": "a table", "light": "a light"}]}
+	var known := {"room_seen": 1, "byline": "by me",
+		"nights": [{"things": ["a bell"], "air": ["fog"], "furniture": "a table", "light": "a light"}]}
 	for tools: bool in [false, true]:
 		texts.append(PaperEpisode.dressed(plan, 7, tools, known))
 	# a prop refined (table/prop_refiner.md), the prop language shared with the set dresser
@@ -373,7 +375,8 @@ func _prompts() -> bool:
 		refine_vars.merged({"has_adrift": false, "adrift": ""})).contains("Measured as built"),
 		"control: with nothing adrift, nothing is said to be measured")
 	# the table refined (table/table_refiner.md), the set dresser's table vocabulary with it
-	var tref := ShowProducer.new(PaperEpisode.of("table", {"plan": plan, "table": {"top": {"shape": "rect"}, "materials": {"the oak": {}}}}), {}) \
+	var tref := ShowProducer.new(PaperEpisode.of("table",
+		{"plan": plan, "table": {"top": {"shape": "rect"}, "materials": {"the oak": {}}}}), {}) \
 		.change_asked("table", "a darker top")
 	texts.append(String(tref["system"]) + "\n" + String(tref["prompt"]))
 	_ok(String(texts.back()).contains("a darker top") and String(texts.back()).contains("\"the oak\"")
@@ -381,11 +384,13 @@ func _prompts() -> bool:
 		"the table refiner is told the table, its materials and the table's vocabulary")
 	for step: Variant in ["intro", "1", "2", "close"]:
 		var upto := 0 if step == "intro" else (3 if step == "close" else int(step))
-		texts.append(PaperEpisode.passage("Show", "a brief", plan, step, ["hello"], [card, card, card].slice(0, upto), 3, true, [], [], ["Moth"]).prompt_of())
+		texts.append(PaperEpisode.passage("Show", "a brief", plan, step, ["hello"], [card, card, card].slice(0, upto), 3, true,
+			[], [], ["Moth"]).prompt_of())
 	var front_plan := plan.duplicate(true)
 	front_plan["staging"] = {"source": "box", "text": "front"}
 	front_plan["inventory"] = {"count": 12, "printings": {"": 12}}
-	var front_reader := String(PaperEpisode.passage("Show", "a brief", front_plan, "1", ["hello"], [card], 3, true, [], [], ["Moth"]).prompt_of())
+	var front_reader := String(PaperEpisode.passage("Show", "a brief", front_plan, "1", ["hello"], [card], 3, true, [], [],
+		["Moth"]).prompt_of())
 	_ok(front_reader.contains("share the front") and not front_reader.contains("<back>"),
 		"the reader sees the details on the front")
 	_ok(front_reader.contains("12 cards in all") and front_reader.contains("Usually do not mention the total"),
@@ -396,8 +401,10 @@ func _prompts() -> bool:
 	texts.append(PaperEpisode.card_drawn(look, card, "a cliff", true, 2, ["the wing is missing"]))
 	texts.append(PaperEpisode.designing(look, card, true, [], "booklet", [{"k": 1, "name": "The Owl", "art": "an owl"}]))
 	for earlier: Variant in [0, 1, 2]:
-		texts.append(PaperEpisode.drawn_in(look, "check:2", {"drawn_k": card, "cards_before": range(int(earlier)), "on_back": true}))
-	texts.append(PaperEpisode.passage("Show", "a brief", plan, "2", ["hello"], [card, card], 3, true, [], [], ["Moth"], true, true, ["the wing is missing"]).prompt_of())
+		texts.append(PaperEpisode.drawn_in(look, "check:2",
+			{"drawn_k": card, "cards_before": range(int(earlier)), "on_back": true}))
+	texts.append(PaperEpisode.passage("Show", "a brief", plan, "2", ["hello"], [card, card], 3, true, [], [], ["Moth"], true,
+		true, ["the wing is missing"]).prompt_of())
 	#The work at the table: a plan with work, its set dresser, its puppeteer with tools and
 	#without, a work passage and an intro and a close done over acts
 	var worked := plan.duplicate(true)
@@ -411,8 +418,10 @@ func _prompts() -> bool:
 		"the set dresser is told the plan's work (and, the control, not when there is none)")
 	var cup := {"parts_now": "- \"a cup\": stands at [0, 0] cm"}
 	for tools: Variant in [null, DraftTools.of("acts", "")]:
-		texts.append(PaperEpisode.drawn_in({}, "acts", cup.merged({"hand_drawn": [card, card, card]}), {"seed": 7, "tools": tools}, {"plan": worked}))
-		_ok(String(texts[texts.size() - 1]).contains("`watch`") == (tools != null), "the puppeteer is told its tools only if it has them")
+		texts.append(PaperEpisode.drawn_in({}, "acts", cup.merged({"hand_drawn": [card, card, card]}),
+			{"seed": 7, "tools": tools}, {"plan": worked}))
+		_ok(String(texts[texts.size() - 1]).contains("`watch`") == (tools != null),
+			"the puppeteer is told its tools only if it has them")
 	# What is built, designed first ([AssemblyModel]): the modeler told how a model is written and what this one is, and
 	# whoever comes after told what it is
 	var building := worked.duplicate(true)
@@ -420,7 +429,8 @@ func _prompts() -> bool:
 	building["build"] = "a tall thing with a door"
 	for looks: Variant in [0, 24]:
 		var words: String = PaperEpisode.drawn_in({}, "model", {"nights": [{"model": "a barn"}] if looks > 0 else []},
-			{"seed": 7, "tools": DraftTools.of("model", ProjectSettings.globalize_path("user://rules_unit")) if looks > 0 else null}, {"plan": building})
+			{"seed": 7, "tools": DraftTools.of("model", ProjectSettings.globalize_path("user://rules_unit")) if looks > 0
+				else null}, {"plan": building})
 		texts.append(words)
 		_ok(words.contains("a tall thing with a door") and words.contains("THE SHAPES") and words.contains("land:"),
 			"the modeler is told what to design and how it is written")
@@ -428,7 +438,8 @@ func _prompts() -> bool:
 	_ok(String(texts[texts.size() - 1]).contains("a barn") and not String(texts[texts.size() - 2]).contains("a barn"),
 		"and what earlier episodes built, where there are any")
 	building["model_words"] = "THE MODEL: a tall thing. 500 parts."
-	var staged := PaperEpisode.drawn_in({}, "acts", cup.merged({"model_words": building["model_words"]}), {"seed": 7}, {"plan": building})
+	var staged := PaperEpisode.drawn_in({}, "acts", cup.merged({"model_words": building["model_words"]}), {"seed": 7},
+		{"plan": building})
 	texts.append(staged)
 	_ok(staged.contains("THE MODEL: a tall thing") and staged.contains("ALREADY DESIGNED") and staged.contains("- build (")
 		and not staged.contains("- put ("), "a puppeteer with a model stages it, and is not asked to design it")
@@ -437,16 +448,20 @@ func _prompts() -> bool:
 	_ok(undesigned.contains("- put (") and not undesigned.contains("ALREADY DESIGNED"),
 		"control: one with no model writes what goes where")
 	building["model_words"] = "THE MODEL: a tall thing. 500 parts."
-	var saying: String = PaperEpisode.passage("Show", "a brief", building, "intro", [], [], 0, false, [], [], [], true, false, [], []).prompt_of()
+	var saying: String = PaperEpisode.passage("Show", "a brief", building, "intro", [], [], 0, false, [], [], [], true, false, [],
+		[]).prompt_of()
 	texts.append(saying)
 	_ok(saying.contains("THE MODEL: a tall thing"), "and the reader is told what the viewer is watching come together")
-	texts.append(PaperEpisode.passage("Show", "a brief", worked, "work:2", ["hello"], [card, card], 3, false, [], [], ["Moth"], true, false, [], acts).prompt_of())
+	texts.append(PaperEpisode.passage("Show", "a brief", worked, "work:2", ["hello"], [card, card], 3, false, [], [], ["Moth"],
+		true, false, [], acts).prompt_of())
 	var work_words := String(texts[texts.size() - 1])
 	_ok(work_words.contains("the work begins at the table") and work_words.contains("drop-leaf")
 		and not work_words.contains("HOW EARLIER EPISODES MET"),
 		"a work passage is not told its acts as the work it talks through")
 	for step: Variant in ["intro", "close"]:
-		texts.append(PaperEpisode.passage("Show", "a brief", worked, step, ["hello"], [card, card, card].slice(0, 0 if step == "intro" else 3), 3, false, [], [], ["Moth"], true, false, [], acts).prompt_of())
+		texts.append(PaperEpisode.passage("Show", "a brief", worked, step, ["hello"],
+			[card, card, card].slice(0, 0 if step == "intro" else 3), 3, false, [], [], ["Moth"], true, false, [],
+			acts).prompt_of())
 	texts.append(PaperEpisode.back_drawn(look, true, true))
 	#a symmetric back is never made by blending the picture with its half turn; the control is a back that is not
 	#asked to be symmetric
@@ -528,7 +543,8 @@ func _prompts() -> bool:
 	# cover is, and to begin its rounds with it
 	var pop_doc := "---\ntitle: A Book\nbook: A Book\nauthor: Someone\n---\n\n<!-- image (cover): a lantern -->\n\n" \
 		+ "<!-- spread: a field at dusk -->\n\nThe words of a scene.\n"
-	var pop_vars := {"title": "A Book", "scenes": LayeredDesign.told("popup", {}, pop_doc, Illustrations), "cover": LayeredDesign.cover_told("popup", {}, pop_doc, Illustrations),
+	var pop_vars := {"title": "A Book", "scenes": LayeredDesign.told("popup", {}, pop_doc, Illustrations),
+		"cover": LayeredDesign.cover_told("popup", {}, pop_doc, Illustrations),
 		"most": LayeredDesign.of("popup").most, "fold": 72, "words_z": "0.16", "style": "ink and wash"}
 	var pop_told := Rules.say("popup/engineer.system", pop_vars) + "\n" + Rules.say("popup/engineer.prompt", pop_vars)
 	texts.append(pop_told)

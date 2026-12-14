@@ -56,9 +56,10 @@ func read(dir: String, src: String, beats: int, seed: int) -> Array:
 
 
 ## The pen's lesson, pure: the acts [param raw] (`acts.json` as parsed), TeX's layout [param ink] (`ink.json`), the script's walk
-## [param parsed] ([method MarkedScript.parse]; its `voices`, who says each word, where it has them: [method with_words]), how many
-## beats the show has ([param beats]) and the hand's [param seed]. A write's `own` are its words (their indices among the spoken:
-## its voice's), and its `map` how much of its ink goes with how many of them ([method PenPace.align], [method PenPace.parts_of]).
+## [param parsed] ([method MarkedScript.parse]; its `voices`, who says each word, where it has them: [method with_words]), how
+## many beats the show has ([param beats]) and the hand's [param seed]. A write's `own` are its words (their indices among the
+## spoken: its voice's), and its `map` how much of its ink goes with how many of them ([method PenPace.align], [method
+## PenPace.parts_of]).
 func lesson_of(raw: Variant, ink: Variant, parsed: Dictionary, beats: int, seed: int) -> Lesson:
 	var got := Lesson.new()
 	var doc: Dictionary = ink if ink is Dictionary else {}
@@ -163,7 +164,8 @@ func _write_of(tr: ActTrack, got: Lesson, doc: Dictionary, fonts: Dictionary, se
 	var id := "w" + (hand + "|" + text).sha256_text().substr(0, 12)
 	if not got.strokes.has(id):
 		var room := (page.px.x - page.right - page.left) / Handwriting.PX_PER_PT
-		var set_down := SheetWriting.words(text, hand if not SheetWriting.stroke_hand(hand).is_empty() else "neat", seed, 1.0, room,
+		var set_down := SheetWriting.words(text, hand if not SheetWriting.stroke_hand(hand).is_empty() else "neat", seed, 1.0,
+			room,
 			false,
 			page.rule / Handwriting.PX_PER_PT)
 		# (from the block's top to its first baseline: the desk lays a line by its baseline)

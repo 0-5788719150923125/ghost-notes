@@ -53,7 +53,8 @@ func _blows() -> void:
 	var most := air.blows
 	air.to_blow = 0.0
 	_run(air, 1.0)
-	_ok(risen > 0.7 and air.blows > most * 0.5, "it rises faster than it dies (%.2f up in a second, %.2f left after one)" % [risen, air.blows])
+	_ok(risen > 0.7 and air.blows > most * 0.5, "it rises faster than it dies (%.2f up in a second, %.2f left after one)"
+		% [risen, air.blows])
 	var other := _air()
 	other.to_blow = 0.5
 	var same := _air()
@@ -82,8 +83,10 @@ func _gusts() -> void:
 			hardest = maxf(hardest, push.z)
 			if push.z > 0.3 and not came.has(x):
 				came[x] = float(i) * DT
-	_ok(came.size() == 2 and float(came[-0.6]) > float(came[0.6]) + 1.0, "a gust from the right gets to the left side later (%s)" % came)
-	_ok(absf(hardest - 0.5) < 0.02 and air.gusts.is_empty(), "it pushes as hard as it was sent, and is then gone (%.2f)" % hardest)
+	_ok(came.size() == 2 and float(came[-0.6]) > float(came[0.6]) + 1.0, "a gust from the right gets to the left side later (%s)"
+		% came)
+	_ok(absf(hardest - 0.5) < 0.02 and air.gusts.is_empty(), "it pushes as hard as it was sent, and is then gone (%.2f)"
+		% hardest)
 	for i in 9:
 		air.send(like)
 	_ok(air.gusts.size() == Breeze.GUSTS_MOST, "no more are on their way at once than may be")
@@ -95,7 +98,8 @@ func _smooth() -> void:
 	_run(air, 3.0)
 	var coarse := _largest(air, 2000)
 	var fine := _largest(air, 8000)
-	_ok(coarse > 0.01 and fine < coarse * 0.3, "between its probes, and past its edges, it has no steps (%.4f, and %.4f four times as close)" % [coarse, fine])
+	_ok(coarse > 0.01 and fine < coarse * 0.3,
+		"between its probes, and past its edges, it has no steps (%.4f, and %.4f four times as close)" % [coarse, fine])
 
 
 ## The greatest change from one to the next of [param many] points across the patch.

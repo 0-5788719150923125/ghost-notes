@@ -1,8 +1,8 @@
 extends "res://tests/unit_case.gd"
 
-## The table itself as a prop ([Tables], its rows in data/forms/table_top.json and cloth.json read by [Described], changed in words by [method ShowProducer.reworked]):
-## what holds it up, a top's material written out in it, and every property a person sets written back into what the set dresser
-## wrote.
+## The table itself as a prop ([Tables], its rows in data/forms/table_top.json and cloth.json read by [Described], changed in
+## words by [method ShowProducer.reworked]): what holds it up, a top's material written out in it, and every property a person
+## sets written back into what the set dresser wrote.
 ##
 ##   a unit of tests/world/world_units_check.gd (`-- --only=table_prop_unit`)
 ##
@@ -219,7 +219,8 @@ func _refine() -> void:
 	_ok(Rules.missing.is_empty() and not (String(p["prompt"]) + String(p["system"])).contains("{{")
 		and String(p["prompt"]).contains("make it round")
 		and String(p["prompt"]).contains("\"the walnut\""), "the refiner's prompt renders whole (%s)" % ", ".join(Rules.missing))
-	var got := maker.change_landed("table", "make it round", "here it is: {\"top\": {\"shape\": \"round\", \"size\": [150]}, \"layers\": []}")
+	var got := maker.change_landed("table", "make it round",
+		"here it is: {\"top\": {\"shape\": \"round\", \"size\": [150]}, \"layers\": []}")
 	var now: Variant = ep.read_json("table")
 	_ok(got.is_empty() and now is Dictionary and String((now as Dictionary)["top"]["shape"]) == "round"
 		and ((now as Dictionary)["layers"] as Array).is_empty(),
@@ -231,7 +232,8 @@ func _refine() -> void:
 	var before := ep.digest("table")
 	_ok(not maker.change_landed("table", "make it round", "I would rather not.").is_empty() and ep.digest("table") == before,
 		"control: an answer that is no table writes nothing")
-	_ok(not maker.change_landed("table", "make it round", JSON.stringify({"top": (now as Dictionary)["top"], "layers": []})).is_empty()
+	_ok(not maker.change_landed("table", "make it round",
+		JSON.stringify({"top": (now as Dictionary)["top"], "layers": []})).is_empty()
 		and ep.digest("table") == before,
 		"control: an answer that changes nothing writes nothing")
 	Files.remove_tree(ROOT)

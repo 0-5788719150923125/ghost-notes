@@ -183,7 +183,8 @@ func _init(seed_rng: RandomNumberGenerator, c: Dictionary = {}) -> void:
 	super(seed_rng, c)
 	rng.seed = rng.seed      # its own stream from the start
 	var hand := {}
-	for said: Array in [["count", cfg.get("signs", null)], ["advance", cfg.get("advance", null)], ["weight", cfg.get("weight", null)]]:
+	for said: Array in [["count", cfg.get("signs", null)], ["advance", cfg.get("advance", null)],
+		["weight", cfg.get("weight", null)]]:
 		if said[1] != null:
 			hand[said[0]] = said[1]
 	_script = GlyphSet.new(seed_rng, hand)

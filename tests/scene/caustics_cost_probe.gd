@@ -1,7 +1,7 @@
 extends Node
 
-## What one frame of the `caustics` layer (src/scene/caustics.gd) costs by its stages, and how fast its waves run: what decides how
-## fine its grid can be. A probe, for looking: it times the machine.
+## What one frame of the `caustics` layer (src/scene/caustics.gd) costs by its stages, and how fast its waves run: what decides
+## how fine its grid can be. A probe, for looking: it times the machine.
 ##
 ##   tests/run_boot_probe.sh tests/scene/caustics_cost_probe.gd 240 [how many seeds] [a declared scene's name, tidepool]
 
@@ -56,4 +56,5 @@ func _time(l: Caustics, seed_value: int) -> void:
 		quick = minf(quick, period)
 		slow = maxf(slow, period)
 	print("caustics_cost: seed %d, %2d waves on %dx%d, %.1f px a node: %.1f ms (surface %.1f, light %.1f, soften %.1f, shade %.1f), waves of %.2f to %.2f s"
-		% [seed_value, n, b.across, b.down, now.cell, spent[0] + spent[1] + spent[2] + spent[3], spent[0], spent[1], spent[2], spent[3], quick, slow])
+		% [seed_value, n, b.across, b.down, now.cell, spent[0] + spent[1] + spent[2] + spent[3], spent[0], spent[1], spent[2],
+			spent[3], quick, slow])

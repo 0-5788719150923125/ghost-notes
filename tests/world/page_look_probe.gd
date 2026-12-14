@@ -1,7 +1,7 @@
 extends SceneTree
 
-## page_look_probe - the stills the art director's look sees (data/toolsets/pages.json), drawn from an episode's laid book, for looking.
-## Not a test: it asserts nothing, and writes only into `--out`. It needs a real renderer.
+## page_look_probe - the stills the art director's look sees (data/toolsets/pages.json), drawn from an episode's laid book, for
+## looking. Not a test: it asserts nothing, and writes only into `--out`. It needs a real renderer.
 ##
 ##     env -u WAYLAND_SOCKET WAYLAND_DISPLAY=none xvfb-run -a -s "-screen 0 640x480x24" nice -n 19 godot --path . \
 ##         --log-file <scratch>/look.log --audio-driver Dummy --script tests/world/page_look_probe.gd -- --dir <episode
@@ -35,7 +35,8 @@ func _run() -> void:
 		quit(2)
 		return
 	DirAccess.make_dir_recursive_absolute(out)
-	var t := DraftTools.of("pages", out.path_join("job"), {"stage": CutoutBook.stills_of(dir, args.has("portrait")), "played": game,
+	var t := DraftTools.of("pages", out.path_join("job"),
+		{"stage": CutoutBook.stills_of(dir, args.has("portrait")), "played": game,
 		"heard": PlayedKind.heard_over(game, FileAccess.get_file_as_string(dir.path_join("script.md")))})
 	print((await t.run("pages", {}) as Dictionary).get("text", ""))
 	var pages: Array = []

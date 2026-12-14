@@ -1,10 +1,11 @@
 extends "res://tests/unit_ok_case.gd"
 
-## The `land` layer (src/scene/land.gd, src/scene/land_trees.gd), the land it stands on ([Terrain]) and how their faces are sorted:
+## The `land` layer (src/scene/land.gd, src/scene/land_trees.gd), the land it stands on ([Terrain]) and how their faces are
+## sorted:
 ##   a unit of tests/scene/scene_units_check.gd (`-- --only=land_unit`)
 ##
-## - its kinds: each is made, its rows whole (a label, a type, a blurb, a default), told otherwise it is otherwise. Control: a name
-##   that is none makes nothing.
+## - its kinds: each is made, its rows whole (a label, a type, a blurb, a default), told otherwise it is otherwise. Control: a
+##   name that is none makes nothing.
 ## - a list of faces: drawn far to near, those at one depth in the order added, the land's cells and the rest in one order; the
 ##   land alone and the land with a face far behind it draw the same cells. Control: nearer, that face is drawn elsewhere.
 ## - a mix told as data: blocks, towers and trees with mist stand on one land in one frame, each adding faces to what is there and
@@ -122,7 +123,8 @@ func _faces() -> void:
 	var corner := PackedFloat32Array()
 	for i in range(0, alone.size(), 6):
 		corner.append(alone[i].x + 3.0 * alone[i].y)
-	_ok(corner == PackedFloat32Array([0.0, 3.0, 1.0, 4.0]), "cells draw far to near, two at one depth in the order added: %s" % str(corner))
+	_ok(corner == PackedFloat32Array([0.0, 3.0, 1.0, 4.0]), "cells draw far to near, two at one depth in the order added: %s"
+		% str(corner))
 	var behind := _sorted(sheet, cols, depths, 9.0)
 	_ok(behind.slice(6) == alone and behind[0] == Vector2(50, 50), "with a face far behind, the same cells after it")
 	var amid := _sorted(sheet, cols, depths, 2.5)
@@ -152,7 +154,8 @@ func _sorted(sheet: PackedVector2Array, cols: PackedColorArray, depths: Array[fl
 func _mix() -> void:
 	var bare := _land({}, 5.0)
 	var cells := _tris(bare)
-	_ok(cells > 4000 and cells <= 2 * (Terrain.RES - 1) * (Terrain.RES - 1), "control: a land of nothing is its cells, %d triangles" % cells)
+	_ok(cells > 4000 and cells <= 2 * (Terrain.RES - 1) * (Terrain.RES - 1),
+		"control: a land of nothing is its cells, %d triangles" % cells)
 	var things: Array = []
 	var had := cells
 	for row: Array in [CITY, TOWN, _wood(), MIST]:

@@ -1,14 +1,14 @@
 extends Node
 class_name SetInspector
 
-## SetInspector - what is picked of an episode, shown to be changed ([member TimelineDock.inspector]): an act of its written acts as its
-## rows (data/forms/act.json) and each of its tracks as its law's ([method Motions.track_rows]), a cue and the words it stands in, and
-## a thing of its written set: the set from above to move it on ([TopDragged]), its rows (data/forms/thing.json) and its parts'
-## (data/forms/thing_part.json). Every change is a hand's version of its step, through whoever keeps the episode's hand
-## ([EpisodeHand]), which is also asked to have the step's maker change one thing of it.
+## SetInspector - what is picked of an episode, shown to be changed ([member TimelineDock.inspector]): an act of its written acts
+## as its rows (data/forms/act.json) and each of its tracks as its law's ([method Motions.track_rows]), a cue and the words it
+## stands in, and a thing of its written set: the set from above to move it on ([TopDragged]), its rows (data/forms/thing.json)
+## and its parts' (data/forms/thing_part.json). Every change is a hand's version of its step, through whoever keeps the episode's
+## hand ([EpisodeHand]), which is also asked to have the step's maker change one thing of it.
 ##
-## In the tree while the timeline is open ([member dock]), it takes a click on the stage for a pick of the thing there, and steers the
-## show's eye while that is let go of ([method TripodPart.free_look]).
+## In the tree while the timeline is open ([member dock]), it takes a click on the stage for a pick of the thing there, and steers
+## the show's eye while that is let go of ([method TripodPart.free_look]).
 ##
 ## Use: a set's part answers it ([method SetPart.inspector]). Test: tests/world/thing_inspector_check.gd.
 
@@ -49,7 +49,8 @@ func show_in(what: Dictionary, box: VBoxContainer) -> void:
 			_act(int(from[1]), box)
 	elif from.size() == 3 and String(from[1]) == "cue":
 		_heading(box, "Cue: %s" % String(item.get("label", "")))
-		_line(box, "Said in %s. Drag its flag to move it among the words; a cue that names an act or a painted layer starts it there."
+		_line(box,
+			"Said in %s. Drag its flag to move it among the words; a cue that names an act or a painted layer starts it there."
 			% hand.named(String(from[0])))
 		_button(box, "✎ The words it is in", func() -> void: hand.picked.emit({"step": String(from[0])}))
 	else:
@@ -106,7 +107,8 @@ func _track(i: int, j: int, item: Dictionary, box: VBoxContainer) -> void:
 		_line(box, "This track is no longer in the act.")
 		return
 	var law := String((track as Dictionary).get("law", ""))
-	_heading(box, "%s · track %d: %s" % [String((acts[i] as Dictionary).get("name", "")), j + 1, law if not law.is_empty() else "?"])
+	_heading(box, "%s · track %d: %s"
+		% [String((acts[i] as Dictionary).get("name", "")), j + 1, law if not law.is_empty() else "?"])
 	if Motions.LAWS.has(law):
 		_line(box, String(Registry.blurb(Motions.LAWS, law)))
 	_form(box, Motions.track_rows(law), track, {"laws": Motions.act_laws()},
@@ -114,7 +116,8 @@ func _track(i: int, j: int, item: Dictionary, box: VBoxContainer) -> void:
 	_button(box, "← The act", func() -> void: dock.inspect({"item": item}))
 
 
-## Track [param j] of act [param i]: its [param key] set to [param value] (null unsets it), written as the act's tracks. "" written.
+## Track [param j] of act [param i]: its [param key] set to [param value] (null unsets it), written as the act's tracks. ""
+## written.
 func set_track(i: int, j: int, key: String, value: Variant) -> String:
 	var tracks: Array = _tracks_of(_acts(), i).duplicate(true)
 	if not (DataPath.at(tracks, [j]) is Dictionary):
@@ -123,8 +126,8 @@ func set_track(i: int, j: int, key: String, value: Variant) -> String:
 	return set_act(i, "tracks", tracks)
 
 
-## Act [param i]'s [param key] set to [param value] (null unsets it): refused where the acts would be read otherwise than written - a
-## note of [method Motions.sanitize_acts] they did not have before. "" written, else why not.
+## Act [param i]'s [param key] set to [param value] (null unsets it): refused where the acts would be read otherwise than written
+## - a note of [method Motions.sanitize_acts] they did not have before. "" written, else why not.
 func set_act(i: int, key: String, value: Variant) -> String:
 	return hand.change(ACTS, func() -> String:
 		var ep := hand.open()
@@ -153,15 +156,16 @@ static func _put(of: Dictionary, key: String, value: Variant) -> void:
 		of[key] = value
 
 
-## Block or flag [param item] of the timeline stretched or moved to be [param from] to [param to]: an act that long, or a cue said then
-## ([member TimelineDock.edit]). "" done, else why not.
+## Block or flag [param item] of the timeline stretched or moved to be [param from] to [param to]: an act that long, or a cue said
+## then ([member TimelineDock.edit]). "" done, else why not.
 func timed(item: Dictionary, from: float, to: float) -> String:
 	var source: Array = item.get("source", [])
 	if source.size() == 2 and String(source[0]) == ACTS:
 		return hand.change(ACTS, func() -> String: return EpisodePlan.set_act_length(hand.open(), int(source[1]), to - from))
 	if source.size() == 3 and String(source[1]) == "cue":
 		return hand.change(String(source[0]), func() -> String:
-			return EpisodePlan.move_cue(hand.open(), String(source[0]), int(source[2]), from - float(item.get("passage_at", 0.0))))
+			return EpisodePlan.move_cue(hand.open(), String(source[0]), int(source[2]), from
+				- float(item.get("passage_at", 0.0))))
 	return "this is not something the timeline can change yet"
 
 
@@ -310,8 +314,8 @@ func _more(box: Container, described: Dictionary) -> void:
 		row.add_child(look)
 
 
-## Thing [param name]'s [param key] (at [param path] inside it: [] for the thing, a part's path for a part) set to [param value], null
-## unset. "" written, else why not.
+## Thing [param name]'s [param key] (at [param path] inside it: [] for the thing, a part's path for a part) set to [param value],
+## null unset. "" written, else why not.
 func set_thing(name: String, path: Array, key: String, value: Variant) -> String:
 	return hand.change_map(SET, func(now: Dictionary) -> String: return TableThingEdit.set_field(now, name, path, key, value))
 
@@ -349,7 +353,8 @@ func _ask(box: Container, step: String, about: String) -> void:
 		var err := hand.ask(step, about, note.text)
 		if err.is_empty():
 			note.text = ""
-		dock.say(err if not err.is_empty() else "Asked the %s about %s: what stands plays until the new one lands." % [maker, about])))
+		dock.say(err if not err.is_empty() else "Asked the %s about %s: what stands plays until the new one lands."
+			% [maker, about])))
 
 
 func _form(box: Container, fields: Dictionary, of: Dictionary, with: Dictionary, edited: Callable) -> void:
@@ -430,8 +435,8 @@ func pick(thing: String, part := "") -> String:
 	return ""
 
 
-## Thing [param thing] of the episode [param hand] holds moved to [param place] ([method SetPlaces.keep_in_episode]), and handed to the playing show, which
-## moves it at once. "" done, else why not.
+## Thing [param thing] of the episode [param hand] holds moved to [param place] ([method SetPlaces.keep_in_episode]), and handed
+## to the playing show, which moves it at once. "" done, else why not.
 static func move(hand: EpisodeHand, thing: String, place: Dictionary) -> String:
 	if hand.open() == null:
 		return "no episode is open"

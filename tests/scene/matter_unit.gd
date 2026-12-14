@@ -8,7 +8,8 @@ extends "res://tests/unit_ok_case.gd"
 ## - A beat opens no second hatch before its gap is over.
 ## - A change in the music leans it and it comes back. Control: told no lean, it never does.
 ## - The air keeps its distance in brightness from the matter, whatever is poured.
-## - What is told in turn is drawn as it is when told at once; what is never told, from its own stream: the scene's dice do not move.
+## - What is told in turn is drawn as it is when told at once; what is never told, from its own stream: the scene's dice do not
+##   move.
 ## - A SECOND THING AS DATA: snow (salt) falling before the stars and lying where it lands, no chamber, is a declaration alone.
 
 const DT := 1.0 / 30.0
@@ -91,7 +92,8 @@ func _count(l: Matter, name: String) -> int:
 func _follows() -> void:
 	var sparks := func(l: Matter) -> int: return l._space.spouts.filter(func(s: Variant) -> bool: return s.sparks).size()
 	var oil := _layer({"matter": ["oil"], "spouts": 2})
-	_ok(Array(oil._held) == ["oil", "ember", "ash"] and sparks.call(oil) == 1, "oil brings embers, ash and one spout of sparks %s" % [oil._held])
+	_ok(Array(oil._held) == ["oil", "ember", "ash"] and sparks.call(oil) == 1, "oil brings embers, ash and one spout of sparks %s"
+		% [oil._held])
 	var both := _layer({"matter": ["oil", "water"], "sorts": [2, 2], "spouts": 2})
 	_ok(both._held.has("steam"), "...and steam where there is water %s" % [both._held])
 	var dry := _layer({"matter": ["sand", "salt"], "sorts": [2, 2], "spouts": 2})
@@ -103,7 +105,8 @@ func _follows() -> void:
 
 
 func _lets_out() -> void:
-	var told := {"matter": ["sand"], "spouts": 2, "running": [1.0, 1.0], "hatch_width": [0.5, 0.5], "hatch_gap": 2.0, "hatch_open": 0.5}
+	var told := {"matter": ["sand"], "spouts": 2, "running": [1.0, 1.0], "hatch_width": [0.5, 0.5], "hatch_gap": 2.0,
+		"hatch_open": 0.5}
 	var shut := _layer(told)
 	_play(shut, 12.0, true)
 	var lies := _count(shut, "sand")
@@ -124,7 +127,8 @@ func _lets_out() -> void:
 	var least := 100000
 	for i in range(1, opened.size()):
 		least = mini(least, opened[i] - opened[i - 1])
-	_ok(opened.size() >= 4 and least >= 60, "...a hatch at most every two seconds (%d, %d frames apart at least)" % [opened.size(), least])
+	_ok(opened.size() >= 4 and least >= 60, "...a hatch at most every two seconds (%d, %d frames apart at least)"
+		% [opened.size(), least])
 
 
 func _leans() -> void:
@@ -146,12 +150,14 @@ func _airs() -> void:
 			"air_lit": 0.5, "air_sat": 0.3}, sv)
 		least = minf(least, absf(l._air.z - l._matter_value()))
 		lit += 1 if l._air_lit else 0
-	_ok(least >= Matter.APART - 0.0001 and lit > 0 and lit < 60, "the air stands off from the matter, darker or brighter (%.2f at least, %d lit of 60)" % [least, lit])
+	_ok(least >= Matter.APART - 0.0001 and lit > 0 and lit < 60,
+		"the air stands off from the matter, darker or brighter (%.2f at least, %d lit of 60)" % [least, lit])
 
 
 func _told() -> void:
 	var mood := Scheme.of("teal", _rng(2))
-	var all := {"mood": mood, "cells": [60, 40], "matter": ["oil", "sand"], "sorts": [2, 2], "ledges": 2, "strata": "earth", "spouts": 3,
+	var all := {"mood": mood, "cells": [60, 40], "matter": ["oil", "sand"], "sorts": [2, 2], "ledges": 2, "strata": "earth",
+		"spouts": 3,
 		"hatches": 2, "lean": 10.0, "fill": 0.3}
 	var dice := _rng(9)
 	var once := Matter.new(dice, all)
@@ -176,7 +182,8 @@ func _second() -> void:
 	scene.init_with_seed(3, "drift")
 	scene.size = Vector2(960, 540)
 	var l: Matter = scene.layers[2]
-	_ok((scene._play as ScenePlay).error.is_empty(), "snow before the stars is a declaration alone (%s)" % (scene._play as ScenePlay).error)
+	_ok((scene._play as ScenePlay).error.is_empty(), "snow before the stars is a declaration alone (%s)"
+		% (scene._play as ScenePlay).error)
 	var lies := _count(l, "salt")
 	for i in 240:
 		var f := AudioFeatures.new()
@@ -184,4 +191,5 @@ func _second() -> void:
 		f.bands.fill(0.5)
 		scene.update(f, DT)
 		l._space.run({"now": l._now(f)})
-	_ok(_count(l, "salt") > lies and not l._aired and l._space.spouts.size() == 3, "...it lies and deepens, the sky behind it the stars' (%d cells, then %d)" % [lies, _count(l, "salt")])
+	_ok(_count(l, "salt") > lies and not l._aired and l._space.spouts.size() == 3,
+		"...it lies and deepens, the sky behind it the stars' (%d cells, then %d)" % [lies, _count(l, "salt")])

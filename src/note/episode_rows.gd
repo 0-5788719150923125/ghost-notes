@@ -3,14 +3,15 @@ class_name EpisodeRows
 
 ## EpisodeRows - the steps of the episode that is open, as rows of the note's Pipeline card: the maker [MadeSteps] asks, for any
 ## [Pipeline]. WHAT IS LISTED IS THE PIPELINE'S `card` (its `lists`, in order): a step's row, or one of each `K`, under a `group`
-## and by a name of its own (`named`), where its `where` holds; or a group made once for each of something, its `steps` in it. A row
-## says what its step came to (`came_to`), what throws what else away, and how far whoever makes it is.
+## and by a name of its own (`named`), where its `where` holds; or a group made once for each of something, its `steps` in it. A
+## row says what its step came to (`came_to`), what throws what else away, and how far whoever makes it is.
 ##
-## What is listed is worked out once for each change of the episode's files ([method facts]): the rows refresh four times a second.
+## What is listed is worked out once for each change of the episode's files ([method facts]): the rows refresh four times a
+## second.
 ##
-## Use: hand it the episode and its producer ([method show]), and MadeSteps.of(title, rows.step_rows, rows, card). `beside` is steps
-## some other maker of the card's keeps with the episode (its take), each by its name: an object of `step_row(step, row)` and
-## `step_redo(step)`. Test: tests/note/episode_rows_unit.gd, tests/reading/episode_rows_check.gd.
+## Use: hand it the episode and its producer ([method show]), and MadeSteps.of(title, rows.step_rows, rows, card). `beside` is
+## steps some other maker of the card's keeps with the episode (its take), each by its name: an object of `step_row(step, row)`
+## and `step_redo(step)`. Test: tests/note/episode_rows_unit.gd, tests/reading/episode_rows_check.gd.
 
 ## How much of what a ⟳ would throw away it names, before "and 12 more".
 const NAMED_MOST := 6
@@ -22,8 +23,8 @@ var episode: Episode = null
 var producer: ShowProducer = null
 ## A step another maker keeps with the episode -> that maker.
 var beside := {}
-## Makes steps: `(steps: Array, remake: bool, note: String, follow: bool)`; resumes one: `(step)`; opens one to be changed: `(step)`;
-## tells the person something: `(text)`; and what was shown is out of date: `()`.
+## Makes steps: `(steps: Array, remake: bool, note: String, follow: bool)`; resumes one: `(step)`; opens one to be changed:
+## `(step)`; tells the person something: `(text)`; and what was shown is out of date: `()`.
 var run: Callable
 var resume: Callable
 var edit: Callable
@@ -86,11 +87,12 @@ func show(ep: Episode, by: ShowProducer) -> void:
 # --- what is so of it, once for each change -------------------------------------------------------------------------------
 
 static func stamp(path: String) -> Array:
-	return [FileAccess.get_modified_time(path), FileAccess.get_size(path)] if not path.is_empty() and FileAccess.file_exists(path) else [-1, 0]
+	return [FileAccess.get_modified_time(path), FileAccess.get_size(path)] if not path.is_empty() \
+		and FileAccess.file_exists(path) else [-1, 0]
 
 
-## Whether the episode's files changed since it was last asked, with what is worked out from them let go where they did. Each file its
-## steps are read from (the pipeline's `card` `read_from`) is told by its time and its size: a file's clock is in seconds.
+## Whether the episode's files changed since it was last asked, with what is worked out from them let go where they did. Each file
+## its steps are read from (the pipeline's `card` `read_from`) is told by its time and its size: a file's clock is in seconds.
 func fresh() -> bool:
 	var dir := episode.dir
 	var now: Array = [dir, DirAccess.get_files_at(dir) if DirAccess.dir_exists_absolute(dir) else PackedStringArray()]
@@ -234,7 +236,8 @@ func made_line() -> String:
 	if producer.running or producer.busy():
 		out = "Making episode #%d…" % episode.seed
 	elif whole:
-		out = "Out of date - Generate refreshes unlocked steps." if producer.needs_work() else "Ready - press Play to watch it, or export it."
+		out = "Out of date - Generate refreshes unlocked steps." if producer.needs_work() \
+			else "Ready - press Play to watch it, or export it."
 	elif episode.has(pipeline.listed):
 		out = "Partly made - Generate finishes it."
 	return out + (String(line_more.call()) if line_more.is_valid() else "")
@@ -244,8 +247,8 @@ func made_group_said(group: String) -> String:
 	return String((_groups.get(group, {}) as Dictionary).get("said", ""))
 
 
-## A group's own ⟳: every step in it that can be made again, made again - but those kept by their 🔒 - and then everything made from
-## them, in order. null for a group with nothing to make again.
+## A group's own ⟳: every step in it that can be made again, made again - but those kept by their 🔒 - and then everything made
+## from them, in order. null for a group with nothing to make again.
 func made_group_again(group: String) -> PipelineRow:
 	var all: Array = (_groups.get(group, {}) as Dictionary).get("again", [])
 	if episode == null or all.is_empty():
@@ -265,12 +268,13 @@ func _redone(group: String) -> Array:
 		return episode.has(s) and not episode.kept(s))
 
 
-# [param steps] made again, and everything made from them after, in order - every one queued at once, each waiting for what it is made
-# from, so the whole of it shows from the start. Nothing is thrown away: what stands plays until the new one lands over it.
+# [param steps] made again, and everything made from them after, in order - every one queued at once, each waiting for what it is
+# made from, so the whole of it shows from the start. Nothing is thrown away: what stands plays until the new one lands over it.
 func _again(steps: Array) -> void:
 	if steps.is_empty():
 		return
-	print("ghost: %s - %s made again, and what is made from it; what stands goes a version back" % [pipeline.key, ", ".join(PackedStringArray(steps))])
+	print("ghost: %s - %s made again, and what is made from it; what stands goes a version back"
+		% [pipeline.key, ", ".join(PackedStringArray(steps))])
 	var roots := steps.duplicate()
 	for s: String in steps:
 		roots.append_array((pipeline.said(s, "brings", []) as Array).filter(func(b: String) -> bool: return not roots.has(b)))
@@ -302,8 +306,8 @@ func step_row(step: String, r: PipelineRow) -> void:
 	_plays_again(step, r)
 
 
-# Where [param step] stands and what its agent is doing, its ▶ where a draft resumes, its 🔒, and its ⟳ - waiting its turn, or for what
-# it is made from, and saying what it throws away.
+# Where [param step] stands and what its agent is doing, its ▶ where a draft resumes, its 🔒, and its ⟳ - waiting its turn, or for
+# what it is made from, and saying what it throws away.
 func _stands(step: String, r: PipelineRow) -> void:
 	r.vars = {"edits": episode.has(step)}
 	var st := producer.state_of(step)
@@ -384,7 +388,8 @@ func _plays_again(step: String, r: PipelineRow) -> void:
 func _kept(field: String, step: String) -> Variant:
 	var key := field + " " + step
 	if not _came_to.has(key):
-		_came_to[key] = _read(pipeline.said(step, field, ""), _k_of(step) if StepPlan.row_of(step, pipeline.rows) != step else null)
+		_came_to[key] = _read(pipeline.said(step, field, ""), _k_of(step) if StepPlan.row_of(step, pipeline.rows) != step
+			else null)
 	return _came_to[key]
 
 
@@ -406,8 +411,8 @@ func named(step: String) -> String:
 	return "%s: %s" % [label, k]
 
 
-# What [param step]'s redo throws away besides what it remakes: "" for nothing, and it starts at once; otherwise the row asks first. Said
-# again once the record of what is locked changes: a 🔒 changes what a cascade remakes.
+# What [param step]'s redo throws away besides what it remakes: "" for nothing, and it starts at once; otherwise the row asks
+# first. Said again once the record of what is locked changes: a 🔒 changes what a cascade remakes.
 func _throws_away(step: String) -> String:
 	var rec := stamp(episode.dir.path_join(KeptSteps.RECORD_FILE))
 	if _asks_of != rec:
@@ -426,8 +431,8 @@ func _throws_away(step: String) -> String:
 	return String(_asks[step])
 
 
-# What the agents making [param step] are doing, "" while none is: who, what, and for one with tools how many looks it has had and its
-# last call.
+# What the agents making [param step] are doing, "" while none is: who, what, and for one with tools how many looks it has had and
+# its last call.
 func _doing(step: String) -> String:
 	var a := producer.activity_of(step)
 	if a.is_empty():
@@ -441,16 +446,18 @@ func _doing(step: String) -> String:
 	return out + " - %s%s" % ["%d of %d looks - " % looked if looked.size() == 2 else "", call_said]
 
 
-# The last tool call of the agent making [param step], from its job's `tools.jsonl`, read again only when that file changes; "" before its
-# first call, or for an agent with no tools.
+# The last tool call of the agent making [param step], from its job's `tools.jsonl`, read again only when that file changes; ""
+# before its first call, or for an agent with no tools.
 func _last_call(step: String) -> String:
 	var path := episode.job_dir(step).path_join("tools.jsonl")
 	var now: Array = [path, stamp(path)]
 	var held: Dictionary = _calls.get(step, {})
 	if held.get("of") != now:
-		var lines := FileAccess.get_file_as_string(path).strip_edges().split("\n", false) if FileAccess.file_exists(path) else PackedStringArray()
+		var lines := FileAccess.get_file_as_string(path).strip_edges().split("\n", false) if FileAccess.file_exists(path) \
+			else PackedStringArray()
 		var last: Variant = JSON.parse_string(lines[lines.size() - 1]) if not lines.is_empty() else null
-		held = {"of": now, "said": "" if not (last is Dictionary) else "%s (call %d): %s" % [String((last as Dictionary).get("tool", "")),
+		held = {"of": now, "said": "" if not (last is Dictionary) else "%s (call %d): %s"
+			% [String((last as Dictionary).get("tool", "")),
 			lines.size(), String((last as Dictionary).get("text", "")).get_slice("\n", 0).left(90)]}
 		_calls[step] = held
 	return String(held["said"])

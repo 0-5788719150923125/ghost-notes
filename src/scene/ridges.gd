@@ -218,7 +218,8 @@ func draw(ci: CanvasItem, u: float) -> void:
 		for c in _cols:
 			# held to its own side of the foot, so no column's quad folds over
 			var y := line - high[c] * _relief * u
-			pts[c] = Vector2((float(c) / float(_cols - 1) - 0.5) * frame.x * _over, minf(y, foot - 1.0) if foot > line else maxf(y, foot + 1.0))
+			pts[c] = Vector2((float(c) / float(_cols - 1) - 0.5) * frame.x * _over, minf(y, foot - 1.0) if foot > line
+				else maxf(y, foot + 1.0))
 		var lit := _dark + _by_near * near + _by_level * level + _by_near_level * near * level
 		if _by_crest != 0.0:
 			lit += _by_crest * clampf(_highest(high), 0.0, 1.0)

@@ -83,7 +83,8 @@ func _run() -> void:
 
 
 func _clean(raw: Array) -> Array:
-	return Effects.sanitize(raw, ["#102030", "#aabbcc"], NamedPlaces.of("table").air.keys(), NamedPlaces.of("table").moments.keys())
+	return Effects.sanitize(raw, ["#102030", "#aabbcc"], NamedPlaces.of("table").air.keys(),
+		NamedPlaces.of("table").moments.keys())
 
 
 func _sanitize() -> bool:

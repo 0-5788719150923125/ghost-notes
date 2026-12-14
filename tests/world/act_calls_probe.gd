@@ -1,8 +1,8 @@
 extends Node
 
-## The puppeteer's calls replayed: plays an episode's `jobs/acts/tools.jsonl` (every `parts`, `act`,
-## `remove`, and with `--watch` `watch`) in order through the real acts tools (data/toolsets/acts.json) on a copy of the episode's folder, timing
-## each call and reporting where the bake restarted and how far it baked. The benchmark for a tool's speed.
+## The puppeteer's calls replayed: plays an episode's `jobs/acts/tools.jsonl` (every `parts`, `act`, `remove`, and with `--watch`
+## `watch`) in order through the real acts tools (data/toolsets/acts.json) on a copy of the episode's folder, timing each call and
+## reporting where the bake restarted and how far it baked. The benchmark for a tool's speed.
 ##
 ##   GHOST_PROBE_GPU=1 tests/run_boot_probe.sh tests/world/act_calls_probe.gd 7200 --show=the-quiet-crucible --seed=841899 \
 ##       [--calls=<a tools.jsonl>] [--first=N] [--last=N] [--watch] [--copy=<dir>] [--full]

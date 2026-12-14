@@ -1,21 +1,21 @@
 extends Window
 class_name MadeText
 
-## MadeText - the words a step of an episode made, read and edited in a window of their own: every word as it was made, a mark saying
-## what it is where the step's row says how it `reads_as`, highlighted as a note's words are ([ScriptHighlighter]), every mark one
-## click away beside them ([MarkPalette]), found and replaced in ([FindBar]), and talked over with a writer (Refine…, [TextRefine],
-## [WriterChat]) who changes them here as the author watches.
+## MadeText - the words a step of an episode made, read and edited in a window of their own: every word as it was made, a mark
+## saying what it is where the step's row says how it `reads_as`, highlighted as a note's words are ([ScriptHighlighter]), every
+## mark one click away beside them ([MarkPalette]), found and replaced in ([FindBar]), and talked over with a writer (Refine…,
+## [TextRefine], [WriterChat]) who changes them here as the author watches.
 ##
 ## IT SAVES ITSELF, as every text in the app does: a moment after a change stops - a hand's or the writer's - it is written back
 ## ([QuietSave], [method ShowProducer.take_back], its [SaveMark] in the foot), to what it was made from and only where it changed,
 ## taken as it stands and never locked. What may not be changed is refused, said above the text and on the mark, until the next
-## change. The mark under the caret is said in full below it. While nothing typed waits, the window shows the step as it now stands
-## (made again while it was open), each time it or its writer looks.
+## change. The mark under the caret is said in full below it. While nothing typed waits, the window shows the step as it now
+## stands (made again while it was open), each time it or its writer looks.
 ##
 ## THE WRITER KNOWS WHAT THE SHOW CAN DO: what the row has it `told`, and after each change it makes, the `faults` of it. The
 ## conversation is kept in the episode's folder. All three, `reads_as` and what is taken `back` are the step's row's ([method
-## ShowProducer.edited], its `edits`), and so is what the window says of it in plain words: its `hint` in the foot, what `ask` says on
-## hover, and `line`, the gatherer ([constant Pipeline.ASKS]) that says the mark on a line.
+## ShowProducer.edited], its `edits`), and so is what the window says of it in plain words: its `hint` in the foot, what `ask`
+## says on hover, and `line`, the gatherer ([constant Pipeline.ASKS]) that says the mark on a line.
 ##
 ## Under the words, the versions there have been ([TextVersions]): each as what has changed since, the one stopped on made the
 ## episode's as the window is left, or refused and said.
@@ -265,7 +265,8 @@ func _chat_of() -> WriterChat:
 		return _text.text
 	_chat.apply = func(at: int, gone: int, put: String) -> void: TextRefine.splice(_text, at, gone, put)
 	_chat.about = func() -> Dictionary:
-		return {"what": "one episode's %s" % named().to_lower(), "title": String(episode.fact("titled")) if episode.pipeline.knows("titled") else "",
+		return {"what": "one episode's %s" % named().to_lower(), "title": String(episode.fact("titled"))
+			if episode.pipeline.knows("titled") else "",
 			"episode": true, "marks": TextRefine.marks_of(marks), "format_rules": _answer("told")}
 	_chat.check = func(t: String) -> String: return _answer("faults", t)
 	return _chat

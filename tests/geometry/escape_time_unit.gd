@@ -66,7 +66,8 @@ func _edge() -> void:
 	_ok(_spread(plain, deep[0], deep[1], 1.0e-6) > 20, "...and so it has a ten millionth of the plane in (%d)"
 		% _spread(plain, deep[0], deep[1], 1.0e-6))
 	_ok(_spread(plain, -0.1, 0.0, 3.0e-3) == 0, "control: about a point well inside, all are alike")
-	_ok(plain.edge_point(_rng(6), 1.0e-7) == deep and plain.edge_point(_rng(7), 1.0e-7) != deep, "the same dice find the same point, others another")
+	_ok(plain.edge_point(_rng(6), 1.0e-7) == deep and plain.edge_point(_rng(7), 1.0e-7) != deep,
+		"the same dice find the same point, others another")
 
 
 ## How far apart the steps of the points within [param r] are.
@@ -85,7 +86,8 @@ func _spread(of: EscapeTime, x: float, y: float, r: float) -> int:
 func _orbit() -> void:
 	var plain := EscapeTime.new()
 	var o := plain.orbit(0.3, 0.5, 5)
-	_ok(o.size() == 10 and o[0] == 0.0 and absf(o[2] - 0.3) < 1e-6 and absf(o[4] - (0.09 - 0.25 + 0.3)) < 1e-6 and absf(o[5] - 0.8) < 1e-6,
+	_ok(o.size() == 10 and o[0] == 0.0 and absf(o[2] - 0.3) < 1e-6 and absf(o[4] - (0.09 - 0.25 + 0.3)) < 1e-6
+		and absf(o[5] - 0.8) < 1e-6,
 		"the orbit begins at 0 and goes by its own steps (%s)" % o)
 	_ok(plain.orbit(2.0, 2.0, 100).size() == 4, "one that leaves ends there")
 
@@ -102,4 +104,5 @@ func _coast() -> void:
 			land += 1 if dry else 0
 			shore += 1 if dry != was else 0
 			was = dry
-	_ok(land > 200 and land < 2600 and shore > 60, "a map made of it has land, sea and a shore (%d of 3600 dry, %d shores)" % [land, shore])
+	_ok(land > 200 and land < 2600 and shore > 60, "a map made of it has land, sea and a shore (%d of 3600 dry, %d shores)"
+		% [land, shore])

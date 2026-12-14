@@ -86,7 +86,8 @@ func _light(extra: Dictionary = {}, sun: Dictionary = {"look": "sun", "from": "b
 func _seen() -> PackedVector3Array:
 	var lay := NamedPlaces.of("table").seated(1234)
 	var top := Tables.sanitize(null, null, {}, [])["top"] as Dictionary
-	return TopView.seen_points(lay["camera"], float(lay["fov"]), top, NamedPlaces.of("table").seen, NamedPlaces.of("table").seen_by)
+	return TopView.seen_points(lay["camera"], float(lay["fov"]), top, NamedPlaces.of("table").seen,
+		NamedPlaces.of("table").seen_by)
 
 
 func _bounds() -> AABB:

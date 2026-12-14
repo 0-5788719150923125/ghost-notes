@@ -5,8 +5,8 @@ class_name Course
 ## about its own axes, by as much as three [Bend]s say at that length. What is held is a window about a place on it: stations
 ## [member step] apart, some behind it and more ahead ([method follow]).
 ##
-## Carried, not fitted to points: it can loop and roll, and a bend held long enough comes right over. Each axis is the frame's own,
-## so yaw, pitch and roll compose into spirals, never into a wobble about the world's. Forward is -z.
+## Carried, not fitted to points: it can loop and roll, and a bend held long enough comes right over. Each axis is the frame's
+## own, so yaw, pitch and roll compose into spirals, never into a wobble about the world's. Forward is -z.
 ##
 ## The lengths of a bend's waves share no common measure, or the path would come back to one shape every so often.
 ##
@@ -101,5 +101,6 @@ func at(s: float) -> Transform3D:
 	var i := clampi(floori(along), 1, places.size() - 3)
 	var k := clampf(along - float(i), 0.0, 1.0)
 	return Transform3D(
-		Basis(Quaternion(frames[i]).spherical_cubic_interpolate(Quaternion(frames[i + 1]), Quaternion(frames[i - 1]), Quaternion(frames[i + 2]), k)),
+		Basis(Quaternion(frames[i]).spherical_cubic_interpolate(Quaternion(frames[i + 1]), Quaternion(frames[i - 1]),
+			Quaternion(frames[i + 2]), k)),
 		places[i].cubic_interpolate(places[i + 1], places[i - 1], places[i + 2], k))

@@ -174,10 +174,11 @@ static func design(key: String, role: String, show: String, pick: Dictionary, ot
 	return out
 
 
-# One job of the designer under [param key], [param p] (`{system, prompt}` and what else it is sent with) asked of [param pick], its line kept in
-# [member running]: its outcome ([method AgentJobs.run]).
+# One job of the designer under [param key], [param p] (`{system, prompt}` and what else it is sent with) asked of [param pick],
+# its line kept in [member running]: its outcome ([method AgentJobs.run]).
 static func _asked(key: String, p: Dictionary, pick: Dictionary, label: String, dir: String) -> Dictionary:
-	return await AgentJobs.run("design|" + key, {"kind": "text", "backend": String(pick.get("agent", "claude")), "tier": "best", "dir": dir, "label": label,
+	return await AgentJobs.run("design|" + key,
+		{"kind": "text", "backend": String(pick.get("agent", "claude")), "tier": "best", "dir": dir, "label": label,
 		"model": String(pick.get("model", "")), "effort": String(pick.get("effort", ""))}.merged(p, true), null,
 		func(line: String, id: String) -> void: running[key] = {"line": line, "job": id})
 
@@ -188,16 +189,17 @@ static func _asked(key: String, p: Dictionary, pick: Dictionary, label: String, 
 const PHRASES := Vector2i(8, 12)
 
 
-## What the designer of [param show]'s head is told ([HeadPlan], [HeadBank]): `{system, prompt}` - and, asked again, its phrases [param measured]
-## ([method HeadPlan.report]) and its last [param said].
+## What the designer of [param show]'s head is told ([HeadPlan], [HeadBank]): `{system, prompt}` - and, asked again, its phrases
+## [param measured] ([method HeadPlan.report]) and its last [param said].
 static func head_prompt(show: String, measured := "", said := "") -> Dictionary:
-	var vars := {"show": show, "fields": HeadPlan.fields_told(), "least": PHRASES.x, "most": PHRASES.y, "measured": measured, "answer": said}
+	var vars := {"show": show, "fields": HeadPlan.fields_told(), "least": PHRASES.x, "most": PHRASES.y, "measured": measured,
+		"answer": said}
 	return {"system": Rules.say("table/head_designer.system", vars), "prompt": Rules.say("table/head_designer.prompt", vars)}
 
 
-## Show [param key]'s head phrases designed for [param show] by the agent [param pick] (`{agent, model, effort}`) and kept, the bank before a version
-## back: each is performed and measured, the numbers told back once, and what it answers then is kept where it holds a bank, else its first. `{count}`
-## (how many it keeps) or `{error}`.
+## Show [param key]'s head phrases designed for [param show] by the agent [param pick] (`{agent, model, effort}`) and kept, the
+## bank before a version back: each is performed and measured, the numbers told back once, and what it answers then is kept where
+## it holds a bank, else its first. `{count}` (how many it keeps) or `{error}`.
 static func head(key: String, show: String, pick: Dictionary) -> Dictionary:
 	if running.has(key):
 		return {"error": "it is being designed already"}
@@ -208,12 +210,15 @@ static func head(key: String, show: String, pick: Dictionary) -> Dictionary:
 	for attempt in 2:
 		running[key] = {"line": "measuring its phrases, then asking it to put right what does not do what it says" if attempt > 0
 			else "designing the head's phrases", "job": ""}
-		var p := head_prompt(show) if attempt == 0 else head_prompt(show, HeadPlan.report(phrases), JSON.stringify({"phrases": phrases}))
-		var res := await _asked(key, p, pick, "head phrases", ProjectSettings.globalize_path(Library.root.path_join("jobs").path_join("head_%d_%d"
+		var p := head_prompt(show) if attempt == 0 \
+			else head_prompt(show, HeadPlan.report(phrases), JSON.stringify({"phrases": phrases}))
+		var res := await _asked(key, p, pick, "head phrases",
+			ProjectSettings.globalize_path(Library.root.path_join("jobs").path_join("head_%d_%d"
 			% [int(Time.get_unix_time_from_system()), randi() % 100000])))
 		var got := HeadBank.phrases_of(TextGen.extract_json(String(res.get("text", "")))) if bool(res.get("ok", false)) else []
 		if attempt == 0 and got.is_empty():
-			out = {"error": String(res["error"]) if not bool(res.get("ok", false)) else "the agent's answer holds no phrase that can be performed"}
+			out = {"error": String(res["error"]) if not bool(res.get("ok", false))
+				else "the agent's answer holds no phrase that can be performed"}
 			break
 		if attempt == 0 or got.size() >= 3:
 			phrases = got

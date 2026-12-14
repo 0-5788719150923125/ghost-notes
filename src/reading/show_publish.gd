@@ -1,13 +1,13 @@
 extends ReadingPublish
 class_name ShowPublish
 
-## ShowPublish - how a show's episodes go out ([ReadingPublish]): each under its own title, its plan's; the one an export is of held
-## from the moment it is asked for ([member pin]: a take is minutes of synthesis, and one picked meanwhile must not lend it its words
-## or its notes); and `upload.md` beside it once the take is there, its chapters timed from the take itself.
+## ShowPublish - how a show's episodes go out ([ReadingPublish]): each under its own title, its plan's; the one an export is of
+## held from the moment it is asked for ([member pin]: a take is minutes of synthesis, and one picked meanwhile must not lend it
+## its words or its notes); and `upload.md` beside it once the take is there, its chapters timed from the take itself.
 ##
-## THE DESCRIPTION AND THE TAGS ARE THE SHOW'S, the same for every episode: the description in its block ([member description]), the
-## tags its document's `tags:` line. Neither is written by one episode, but a show with none yet takes the picked episode's, once
-## ([method seed_from_plan]). Both are edited on the YouTube card ([member YouTubeCard.extra]).
+## THE DESCRIPTION AND THE TAGS ARE THE SHOW'S, the same for every episode: the description in its block ([member description]),
+## the tags its document's `tags:` line. Neither is written by one episode, but a show with none yet takes the picked episode's,
+## once ([method seed_from_plan]). Both are edited on the YouTube card ([member YouTubeCard.extra]).
 ##
 ## Test: tests/export/youtube_check.gd, tests/reading/episode_rows_check.gd.
 
@@ -63,14 +63,16 @@ func after_take(path: String) -> String:
 		return ""
 	_taken = {"take": path, "episode": ep}
 	var names := names_of(ep)
-	var err := YouTube.write_notes(ep, path, tags(), Macros.fill(description, names), _youtube.title_now(names) if _youtube != null
+	var err := YouTube.write_notes(ep, path, tags(), Macros.fill(description, names), _youtube.title_now(names) if _youtube
+		!= null
 		else title_of(String(names["title"]), String(names["episode"])))
 	return "Rendered the take; upload notes are in the episode's folder (upload.md)." if err.is_empty() \
 		else "Rendered the take; the upload notes failed: " + err
 
 
 func upload_base(take: String) -> Dictionary:
-	return upload_of(_taken["episode"] if not take.is_empty() and String(_taken.get("take", "")) == take else card.open_episode(), take)
+	return upload_of(_taken["episode"] if not take.is_empty() and String(_taken.get("take", "")) == take else card.open_episode(),
+		take)
 
 
 ## What an upload of episode [param ep] says, its chapters timed from [param take]; {} for none, or one with no title yet.
@@ -144,8 +146,8 @@ func tags() -> PackedStringArray:
 	return YouTube.split_tags(card.line("tags"))
 
 
-## An upload's title as the YouTube card's default template makes it: the show's name, then the episode's - unless that begins with
-## the name already, or the show has none.
+## An upload's title as the YouTube card's default template makes it: the show's name, then the episode's - unless that begins
+## with the name already, or the show has none.
 static func title_of(show: String, episode: String) -> String:
 	var name := show.strip_edges()
 	var t := episode.strip_edges()
@@ -154,7 +156,8 @@ static func title_of(show: String, episode: String) -> String:
 	return "%s: %s" % [name, t] if not t.is_empty() else name
 
 
-## The line the next episode's title goes up in, [constant YouTube.EPISODE_MARK] where it will stand: what whoever names it is shown.
+## The line the next episode's title goes up in, [constant YouTube.EPISODE_MARK] where it will stand: what whoever names it is
+## shown.
 func uploads_as() -> String:
 	var ep := card.open_episode()
 	return YouTube.title_shape(_youtube.template() if _youtube != null else YouTube.TITLE_TEMPLATE,
@@ -182,13 +185,14 @@ func youtube_built(on: YouTubeCard) -> void:
 	fill(true)
 
 
-## The fields as the show and the picked episode now stand, unless the description is being typed in: again only where the episode, its
-## plan or its uploads changed, or with [param force].
+## The fields as the show and the picked episode now stand, unless the description is being typed in: again only where the
+## episode, its plan or its uploads changed, or with [param force].
 func fill(force := false) -> void:
 	if _desc == null:
 		return
 	var ep := card.open_episode()
-	var now := [EpisodeRows.stamp(ep.file_of(ep.pipeline.listed)), ep.dir, EpisodeRows.stamp(ep.file_of("youtube"))] if ep != null else []
+	var now := [EpisodeRows.stamp(ep.file_of(ep.pipeline.listed)), ep.dir, EpisodeRows.stamp(ep.file_of("youtube"))] if ep \
+		!= null else []
 	if not force and (now == _seen or waits > 0.0 or _desc.editing()):
 		return
 	_seen = now
@@ -212,7 +216,8 @@ func refresh() -> void:
 		return
 	var ups := YouTube.uploads_in(ep.file_of("youtube"))
 	var last: Dictionary = ups.back() if not ups.is_empty() else {}
-	_tags.say(" On YouTube: %s (%s)." % [String(last.get("url", "")), String(last.get("privacy", ""))] if not last.is_empty() else "")
+	_tags.say(" On YouTube: %s (%s)." % [String(last.get("url", "")), String(last.get("privacy", ""))] if not last.is_empty()
+		else "")
 
 
 ## [param delta] seconds on: a description typed is kept once its wait is over.

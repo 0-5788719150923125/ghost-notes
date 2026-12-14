@@ -2,11 +2,11 @@ extends RefCounted
 class_name Faces
 
 ## Faces - the picture on a screen's or a printed thing's face, written as rows and one hook: its `size` in pixels, its `layers`
-## (each `words`, a `picture`, a `grid` of letters, `shapes` drawn from rows of their own ([FaceShapes]), or a `print`, a card's face
-## ([PrintedCard]): what, where, in which type face; each drawn into a picture of its own), the `states` it reads by name and `drawn`, the body of the `face` hook
-## ([constant Ornaments.HOOKS]): the color at each point `uv` of the face at show time `t`, composing the layers through `layer(k,
-## uv)` (`shaders/face.gdshader`). A face with no `drawn` shows its layers one over another; one layer alone is the picture
-## itself.
+## (each `words`, a `picture`, a `grid` of letters, `shapes` drawn from rows of their own ([FaceShapes]), or a `print`, a card's
+## face ([PrintedCard]): what, where, in which type face; each drawn into a picture of its own), the `states` it reads by name and
+## `drawn`, the body of the `face` hook ([constant Ornaments.HOOKS]): the color at each point `uv` of the face at show time `t`,
+## composing the layers through `layer(k, uv)` (`shaders/face.gdshader`). A face with no `drawn` shows its layers one over
+## another; one layer alone is the picture itself.
 ##
 ## A face is data: `data/faces/` (the kind `faces`: its rows in NAME.json, its body in NAME.hook beside them), or rows wherever
 ## a thing's description holds one.
@@ -249,8 +249,8 @@ static func shown(owner: Node, face: Dictionary, seed := 0.0) -> Shown:
 	return out
 
 
-## A card's face drawn under [param owner], [param printing]'s, its picture its own size: what is on it is set on its [member Shown.printed]
-## before its first frame.
+## A card's face drawn under [param owner], [param printing]'s, its picture its own size: what is on it is set on its [member
+## Shown.printed] before its first frame.
 static func printed_by(owner: Node, printing: PrintedCard, back := false, seed := 0) -> Shown:
 	var out := Shown.new()
 	out.printed = _print(printing, back, seed)
@@ -294,7 +294,8 @@ class _Layer extends Control:
 		if String(row.get("kind", "")) == "print":
 			var span := _vec(row.get("span"), Vector2.ONE) * face
 			var look: Variant = row.get("look")
-			printed = Faces._print(PrintedCard.new(PrintedCard.row_of(String(row.get("of", "card"))), look if look is Dictionary else {}, span),
+			printed = Faces._print(PrintedCard.new(PrintedCard.row_of(String(row.get("of", "card"))), look if look is Dictionary
+				else {}, span),
 				bool(row.get("back", false)), roundi(seed * 65536.0))
 			printed.card = row["says"] if row.get("says") is Dictionary else {}
 			printed.details = bool(row.get("details", false))

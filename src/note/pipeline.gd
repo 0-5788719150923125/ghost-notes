@@ -23,14 +23,15 @@ class_name Pipeline
 ##   {"parts": [...]}     those of these that are something, one list of them all
 ##   {"row": path}        inside `rows`: what is at that path of its row, or of the one `by` further on (-1, the one before); with `run`, how many
 ##                        rows on end say the same there, from this one on (1) or up to it (-1)
-## and then `field` (a path into it, its parts a "/" apart), `else` (where there is nothing there), `is` (1 where it is that, which may be a read; of a list, any
-## of them), `text` (a line of text, whatever it was), `clip` (its first words, that many), `join` (a list, or a map's keys, as one text), `word` (the one of
-## that place), `lines` (that in place of its line breaks), `trim` (that left off its end), `capital` (begun with one), `small` (in small letters), `whole` (a whole number, of a text too), `sum` (a list added up).
-## INSIDE `all`, `says` AND `rows` each read of `told` is a name for those after it, then each of `terms`, a formula; both are the line's
-## slots. A row is also told `n` (1 up) and `count`, how many rows there are.
-## A step read by a name ending in `K` is that of the same `each`, so a name may say something of one card and not the next; `at` (a read) is which
-## one it is of otherwise.
-## As a number: a yes is 1, a list, a map or a text is how many it holds (a text of nothing but blanks, 0), nothing is 0.
+## and then `field` (a path into it, its parts a "/" apart), `else` (where there is nothing there), `is` (1 where it is that,
+## which may be a read; of a list, any of them), `text` (a line of text, whatever it was), `clip` (its first words, that many),
+## `join` (a list, or a map's keys, as one text), `word` (the one of that place), `lines` (that in place of its line breaks),
+## `trim` (that left off its end), `capital` (begun with one), `small` (in small letters), `whole` (a whole number, of a text
+## too), `sum` (a list added up). INSIDE `all`, `says` AND `rows` each read of `told` is a name for those after it, then each of
+## `terms`, a formula; both are the line's slots. A row is also told `n` (1 up) and `count`, how many rows there are. A step read
+## by a name ending in `K` is that of the same `each`, so a name may say something of one card and not the next; `at` (a read) is
+## which one it is of otherwise. As a number: a yes is 1, a list, a map or a text is how many it holds (a text of nothing but
+## blanks, 0), nothing is 0.
 ##
 ## `terms` are further names, each a [Formula] over the names before it. WHICH STEPS THERE ARE IS ARITHMETIC, never a condition.
 ##
@@ -40,33 +41,43 @@ class_name Pipeline
 ##   has      a formula: the step is there where it is above 0
 ##   each     how many there are of it (a formula), or a name whose list says which
 ##   beside   the row it goes with: each made right after that row's own, in place of after them all
-##   needs    the steps it is made from, each a name or {"step", "k", "where", "order"}: of a row with the same `each` its own one,
+##   needs the steps it is made from, each a name or {"step", "k", "where", "order"}: of a row with the same `each` its own one,
 ##            of any other all of them, or those `k` names (a formula over `k`, or a name whose value or list says which); `where`
 ##            a formula that must be above 0; `order` where it is only waited for, and not made from it; {"first": [...]} the
 ##            first of them there is. One the episode has not is passed over.
-##   makes    how it is made, a key of [constant ShowProducer.MAKERS]; told by `who`, `line` and `told`, shown by `shows`, and what is kept of its
+##   makes how it is made, a key of [constant ShowProducer.MAKERS]; told by `who`, `line` and `told`, shown by `shows`, and what
+##   is kept of its
 ##            reply by `lands`
-##   ways     how else it is made ([method row]): a map of any of these each, the first whose formula `where` is above 0 laid over it
-##   file     the file it is kept in (`K` which one), and `with_files` what else is kept with it, by name; `first`, what of it is kept as its agent
+##   ways how else it is made ([method row]): a map of any of these each, the first whose formula `where` is above 0 laid over it
+##   file the file it is kept in (`K` which one), and `with_files` what else is kept with it, by name; `first`, what of it is kept
+##   as its agent
 ##            made it while a hand's version stands ([method Episode.first_of])
-##   made_of  the rows its record says it was made from, where that is more than it waits for; `under`, a fingerprint of the rules it is made by
-##   with     what its maker alone reads, by name: of an agent, `stands`, what is kept in place of asking it; of a painter, the pictures it
-##            paints beside (`refs`) and those drawn for it first (`guides`), what is written in the folder before (`writes`), and the picture that
-##            `stands` in place of painting one ([method ShowProducer._make_painted]); `cut`, where it is cut off its ground once painted
-##   judges   the painting it looks at: kept, or sent back to be painted again at most `rounds` times, its faults kept in the file it `sends`
-##   key      what a picture is painted from, where that is less than the steps it needs: painted again only where this has changed
-##            Of an agent too: what it `installs` first, its `timeout` in seconds, and what is kept as it `gives_up`, out of tries. Of a program of
-##            ghost's (`host`): which, and the `spec` it is told. Of one that runs here (`run`): the object. Of any: what it `opens` a run with
-##            ([method ShowProducer._opening]), and who it is made `from` where that is not its own maker
-##   edits    what it says as a person edits it: how it `reads_as`, what is taken `back` of it, its `faults`, what its writer is `told` ([method
+##   made_of the rows its record says it was made from, where that is more than it waits for; `under`, a fingerprint of the rules
+##   it is made by with what its maker alone reads, by name: of an agent, `stands`, what is kept in place of asking it; of a
+##   painter, the pictures it
+##            paints beside (`refs`) and those drawn for it first (`guides`), what is written in the folder before (`writes`), and
+##            the picture that `stands` in place of painting one ([method ShowProducer._make_painted]); `cut`, where it is cut off
+##            its ground once painted
+##   judges the painting it looks at: kept, or sent back to be painted again at most `rounds` times, its faults kept in the file
+##   it `sends` key what a picture is painted from, where that is less than the steps it needs: painted again only where this has
+##   changed
+##            Of an agent too: what it `installs` first, its `timeout` in seconds, and what is kept as it `gives_up`, out of
+##            tries. Of a program of ghost's (`host`): which, and the `spec` it is told. Of one that runs here (`run`): the
+##            object. Of any: what it `opens` a run with ([method ShowProducer._opening]), and who it is made `from` where that is
+##            not its own maker
+##   edits what it says as a person edits it: how it `reads_as`, what is taken `back` of it, its `faults`, what its writer is
+##   `told` ([method
 ##            ShowProducer.edited])
 ##   then     what is asked once it is made, a read each ([method ShowProducer._then])
-##   changed, follows, came_to...  how its row on a card shows it and a person changes it ([EpisodeRows], [EpisodesCard]); `card` is how the
-##            whole episode is shown there: what is listed and under what, where it is heard, what its agents are given of the brief
-## `files` are what is kept beside the steps; `listed` the step an episode is listed by; `checks` what is told of one that is wrong.
+##   changed, follows, came_to... how its row on a card shows it and a person changes it ([EpisodeRows], [EpisodesCard]); `card`
+##   is how the
+##            whole episode is shown there: what is listed and under what, where it is heard, what its agents are given of the
+##            brief
+## `files` are what is kept beside the steps; `listed` the step an episode is listed by; `checks` what is told of one that is
+## wrong.
 ##
-## `told` fills its rules' slots, a read each ([method told]); one named "*" is a map of slots, or a list of them. `context` is what every agent is
-## told before its own: the line of `rules/` it is, and its slots.
+## `told` fills its rules' slots, a read each ([method told]); one named "*" is a map of slots, or a list of them. `context` is
+## what every agent is told before its own: the line of `rules/` it is, and its slots.
 ##
 ## NOTHING IS TOLD WHAT IT DOES NOT NEED: [method problems] holds every read of a row's `told` and `shows` to the steps it needs,
 ## directly or through another, so a voice told of a thing before it is drawn fails in the file.
@@ -87,16 +98,20 @@ const READ := {"of": {"type": "key", "blurb": "The step whose file it is."},
 	"run": {"type": "whole", "blurb": "How many rows on end say the same there: from this one on (1), or up to it (-1)."},
 	"whole": {"type": "toggle", "blurb": "As a whole number, a text's too."},
 	"it": {"type": "data", "blurb": "What is read of each row."},
-	"told": {"type": "map", "of": {"type": "data"}, "blurb": "The line's slots, a read each, every one a name for those after it."},
+	"told": {"type": "map", "of": {"type": "data"},
+		"blurb": "The line's slots, a read each, every one a name for those after it."},
 	"terms": {"type": "list", "of": {"type": "data"}, "blurb": "More of them, each a formula (`name`, `formula`)."},
 	"where": {"type": "text", "blurb": "The formula it is there by."},
-	"from": {"type": "data", "blurb": "The first row read, 1 up, a number or a read."}, "most": {"type": "data", "blurb": "The last, a number or a read."},
+	"from": {"type": "data", "blurb": "The first row read, 1 up, a number or a read."},
+		"most": {"type": "data", "blurb": "The last, a number or a read."},
 	"text": {"type": "toggle", "blurb": "As a line of text, a whole number with no point."},
 	"clip": {"type": "whole", "blurb": "Its first words, this many."},
 	"word": {"type": "whole", "blurb": "Its word of this place, 1 up."},
 	"lines": {"type": "text", "blurb": "This in place of each line break."},
-	"trim": {"type": "text", "blurb": "Left off its end."}, "capital": {"type": "toggle", "blurb": "Its first letter a capital."}, "small": {"type": "toggle", "blurb": "All in small letters."},
-	"sum": {"type": "toggle", "blurb": "A list, added up."}, "decimals": {"type": "whole", "blurb": "A number, to this many places."},
+	"trim": {"type": "text", "blurb": "Left off its end."}, "capital": {"type": "toggle", "blurb": "Its first letter a capital."},
+		"small": {"type": "toggle", "blurb": "All in small letters."},
+	"sum": {"type": "toggle", "blurb": "A list, added up."},
+		"decimals": {"type": "whole", "blurb": "A number, to this many places."},
 	"join": {"type": "text", "blurb": "A list, or a map's keys, as one text, this between them."},
 	"made": {"type": "key", "blurb": "The step it is 1 for, once made."},
 	"file": {"type": "key", "blurb": "The step whose file's path it is."},
@@ -106,8 +121,10 @@ const READ := {"of": {"type": "key", "blurb": "The step whose file it is."},
 	"handed": {"type": "key", "blurb": "What whoever holds the episode hands, by name."},
 	"name": {"type": "key", "blurb": "A name before it."},
 	"in": {"type": "data", "blurb": "The episode the name is asked of, a read; this one's without."},
-	"asks": {"type": "key", "blurb": "A gatherer."}, "with": {"type": "list", "of": {"type": "data"}, "blurb": "What it is handed."},
-	"field": {"type": "text", "blurb": "Where in it, a path."}, "is": {"type": "data", "blurb": "1 where it is this, or what this reads."},
+	"asks": {"type": "key", "blurb": "A gatherer."},
+		"with": {"type": "list", "of": {"type": "data"}, "blurb": "What it is handed."},
+	"field": {"type": "text", "blurb": "Where in it, a path."},
+		"is": {"type": "data", "blurb": "1 where it is this, or what this reads."},
 	"else": {"type": "data", "blurb": "What stands where there is nothing."}}
 const SCHEMA := {"type": "record", "fields": {
 	"label": {"type": "text", "required": true, "blurb": "What is made."},
@@ -118,24 +135,32 @@ const SCHEMA := {"type": "record", "fields": {
 			"formula": {"type": "text", "required": true, "blurb": "What it is."}}}},
 	"context": {"type": "record", "fields": {"says": {"type": "text", "required": true, "blurb": "The line of rules/ it is."},
 		"told": {"type": "map", "default": {}, "of": {"type": "data"}, "blurb": "What fills its slots, a read each."},
-		"after": {"type": "list", "default": [], "blurb": "What every agent is told after its own.", "of": {"type": "record", "fields": {
+		"after": {"type": "list", "default": [], "blurb": "What every agent is told after its own.",
+			"of": {"type": "record", "fields": {
 			"says": {"type": "text", "required": true, "blurb": "The line of rules/ it is."},
 			"told": {"type": "map", "default": {}, "of": {"type": "data"}, "blurb": "What fills its slots, a read each."},
 			"where": {"type": "text", "blurb": "The formula it is told by."},
 			"not": {"type": "text", "blurb": "The step that is not told it."}}}},
 		"asked": {"type": "text", "blurb": "The line of rules/ a step asked again with a note is told it by."},
-		"of": {"type": "list", "default": [], "of": {"type": "key"}, "blurb": "The steps it is worked from, which a draft taken up again is held to."}},
+		"of": {"type": "list", "default": [], "of": {"type": "key"},
+			"blurb": "The steps it is worked from, which a draft taken up again is held to."}},
 		"blurb": "What every agent is told before its own, and after."},
 	"listed": {"type": "key", "blurb": "The step an episode is listed by once it is made; the first without."},
-	"files": {"type": "map", "default": {}, "blurb": "What is kept beside its steps, by name.", "of": {"type": "record", "fields": {
-		"file": {"type": "text", "required": true, "blurb": "Its file."}, "of": {"type": "key", "default": "", "blurb": "The step it is written with."}}}},
-	"stands": {"type": "map", "default": {}, "of": {"type": "text"}, "blurb": "Rules a step was made under, by fingerprint, and the later ones it stands as if made under."},
-	"checks": {"type": "list", "default": [], "of": {"type": "key"}, "blurb": "Names whose words say what is wrong with an episode."},
-	"steps": {"type": "map", "required": true, "blurb": "Its steps, in the order they are made.", "of": {"type": "record", "fields": {
+	"files": {"type": "map", "default": {}, "blurb": "What is kept beside its steps, by name.",
+		"of": {"type": "record", "fields": {
+		"file": {"type": "text", "required": true, "blurb": "Its file."},
+			"of": {"type": "key", "default": "", "blurb": "The step it is written with."}}}},
+	"stands": {"type": "map", "default": {}, "of": {"type": "text"},
+		"blurb": "Rules a step was made under, by fingerprint, and the later ones it stands as if made under."},
+	"checks": {"type": "list", "default": [], "of": {"type": "key"},
+		"blurb": "Names whose words say what is wrong with an episode."},
+	"steps": {"type": "map", "required": true, "blurb": "Its steps, in the order they are made.",
+		"of": {"type": "record", "fields": {
 		"label": {"type": "text", "required": true, "blurb": "What it is called."},
 		"file": {"type": "text", "blurb": "The file it is kept in, K which one."},
 		"with_files": {"type": "map", "default": {}, "of": {"type": "text"}, "blurb": "What is kept with it, by name: its file."},
-		"made_of": {"type": "list", "of": {"type": "key"}, "blurb": "The rows its record says it was made from, where that is more than it waits for."},
+		"made_of": {"type": "list", "of": {"type": "key"},
+			"blurb": "The rows its record says it was made from, where that is more than it waits for."},
 		"under": {"type": "data", "blurb": "A fingerprint of the rules it is made under: made again where they have changed."},
 		"first": {"type": "record", "blurb": "What of it is kept as its agent made it while a hand's stands.", "fields": {
 			"file": {"type": "text", "required": true, "blurb": "Where."},
@@ -147,7 +172,8 @@ const SCHEMA := {"type": "record", "fields": {
 		"rules": {"type": "text", "blurb": "The rules/ file its maker is told by."},
 		"ways": {"type": "list", "default": [], "of": {"type": "data"},
 			"blurb": "How else it is made: a map of its fields laid over it, the first whose `where` (a formula) is above 0."},
-		"resumes": {"type": "toggle", "default": false, "blurb": "A draft of it goes on from where it stopped, with its `tools`."},
+		"resumes": {"type": "toggle", "default": false,
+			"blurb": "A draft of it goes on from where it stopped, with its `tools`."},
 		"again": {"type": "toggle", "default": false, "blurb": "Has a redo of its own."},
 		"optional": {"type": "toggle", "default": false, "blurb": "May stay missing once made."},
 		"has": {"type": "text", "blurb": "A formula: there where it is above 0."},
@@ -156,34 +182,46 @@ const SCHEMA := {"type": "record", "fields": {
 		"needs": {"type": "list", "default": [], "of": {"type": "data"}, "blurb": "What it is made from."},
 		"makes": {"type": "key", "blurb": "How it is made."},
 		"tier": {"type": "key", "blurb": "How good a writer it asks for."},
-		"who": {"type": "text", "blurb": "The line of rules/ its agent is told it is, where that is not the pipeline's `context`."},
-		"line": {"type": "data", "default": "prompt", "blurb": "The line of its `rules` it is asked by, or the read that says which of any."},
+		"who": {"type": "text",
+			"blurb": "The line of rules/ its agent is told it is, where that is not the pipeline's `context`."},
+		"line": {"type": "data", "default": "prompt",
+			"blurb": "The line of its `rules` it is asked by, or the read that says which of any."},
 		"told": {"type": "map", "default": {}, "of": {"type": "data"}, "blurb": "What fills its rules' slots, a read each."},
 		"adds": {"type": "list", "default": [], "of": {"type": "data"}, "blurb": "What it is told after its line, a read each."},
 		"shows": {"type": "list", "default": [], "of": {"type": "data"}, "blurb": "The pictures it looks at."},
 		"tools": {"type": "data", "blurb": "The read that makes the tools it works with ([AgentToolset])."},
 		"must": {"type": "toggle", "default": false, "blurb": "Never made without them."},
-		"lands": {"type": "data", "blurb": "The read that is kept of its reply (handed `reply`), or `{error}`: why it is refused."},
-		"sees": {"type": "list", "default": [], "of": {"type": "key"}, "blurb": "Steps it reads as they stand, and is no older for."},
+		"lands": {"type": "data",
+			"blurb": "The read that is kept of its reply (handed `reply`), or `{error}`: why it is refused."},
+		"sees": {"type": "list", "default": [], "of": {"type": "key"},
+			"blurb": "Steps it reads as they stand, and is no older for."},
 		"knows": {"type": "toggle", "default": false, "blurb": "Told the pipeline's `context` too, after `who` it is."},
 		"retries": {"type": "whole", "default": 1, "blurb": "How many more times it is tried once it fails."},
-		"remakes": {"type": "list", "default": [], "of": {"type": "key"}, "blurb": "Steps made again from it at once by what stands in their place."},
-		"edits": {"type": "map", "default": {}, "of": {"type": "data"}, "blurb": "What is asked of it as a person edits it, a read each."},
+		"remakes": {"type": "list", "default": [], "of": {"type": "key"},
+			"blurb": "Steps made again from it at once by what stands in their place."},
+		"edits": {"type": "map", "default": {}, "of": {"type": "data"},
+			"blurb": "What is asked of it as a person edits it, a read each."},
 		"judges": {"type": "key", "blurb": "The painting it looks at, to be kept or sent back."},
 		"rounds": {"type": "whole", "default": 2, "blurb": "How many times it may send it back."},
-		"sends": {"type": "text", "blurb": "The file what was sent back of it is kept in, `K` which one; by its name where it says none."},
+		"sends": {"type": "text",
+			"blurb": "The file what was sent back of it is kept in, `K` which one; by its name where it says none."},
 		"key": {"type": "data", "blurb": "The read of what it is painted from alone."},
 		"then": {"type": "list", "default": [], "of": {"type": "data"}, "blurb": "What is asked once it is made, a read each."},
 		"came_to": {"type": "data", "blurb": "The read of what it came to, in a few words on its row."},
 		"holds": {"type": "data", "blurb": "The read of what it holds, its row's tip."},
 		"comes": {"type": "text", "blurb": "What its row says while an optional one is not made."},
-		"changed": {"type": "choice", "options": ["script", "words", "data", "picture"], "blurb": "How a person changes it: in the script's window, as words, as data, or with a picture of their own."},
+		"changed": {"type": "choice", "options": ["script", "words", "data", "picture"],
+			"blurb": "How a person changes it: in the script's window, as words, as data, or with a picture of their own."},
 		"rowed": {"type": "data", "blurb": "The read that is true where what it made is changed as rows."},
 		"noted": {"type": "data", "blurb": "The read of what is wrong with it, said as it is changed."},
-		"brings": {"type": "list", "default": [], "of": {"type": "key"}, "blurb": "Steps made again with it: made from it and nothing else."},
-		"follows": {"type": "list", "default": [], "of": {"type": "key"}, "blurb": "Steps made again at once from a hand's change of it."},
-		"worked_out": {"type": "list", "default": [], "of": {"type": "key"}, "blurb": "Steps made again at once once its rows are changed."},
-		"gathers": {"type": "toggle", "default": false, "blurb": "Only put together from others, so nothing of it is lost made again."},
+		"brings": {"type": "list", "default": [], "of": {"type": "key"},
+			"blurb": "Steps made again with it: made from it and nothing else."},
+		"follows": {"type": "list", "default": [], "of": {"type": "key"},
+			"blurb": "Steps made again at once from a hand's change of it."},
+		"worked_out": {"type": "list", "default": [], "of": {"type": "key"},
+			"blurb": "Steps made again at once once its rows are changed."},
+		"gathers": {"type": "toggle", "default": false,
+			"blurb": "Only put together from others, so nothing of it is lost made again."},
 		"replays": {"type": "record", "blurb": "Its row's play: another step made again of it alone.", "fields": {
 			"step": {"type": "key", "required": true, "blurb": "Which step."},
 			"file": {"type": "text", "required": true, "blurb": "The file it is there by."},
@@ -197,32 +235,42 @@ const SCHEMA := {"type": "record", "fields": {
 		"rules": {"type": "text", "required": true, "blurb": "The rules/ file whose jobs say what each row's redo does."},
 		"says": {"type": "data", "blurb": "The read of what is said of the brief (handed `brief_written`)."},
 		"tip": {"type": "text", "blurb": "The line of rules/ that explains it."},
-		"read_from": {"type": "list", "default": [], "of": {"type": "key"}, "blurb": "The steps whose files say which steps there are."},
+		"read_from": {"type": "list", "default": [], "of": {"type": "key"},
+			"blurb": "The steps whose files say which steps there are."},
 		"rows": {"type": "map", "default": {}, "of": {"type": "data"}, "blurb": "Rows beside its steps' own."},
 		"lists": {"type": "list", "default": [], "of": {"type": "data"}, "blurb": "What is listed, in order: a step, or its `step`, `row`, `group`, `named` and `where`; or its `steps` once for `each`, with the group's `said`."},
-		"calls": {"type": "list", "default": [], "of": {"type": "data"}, "blurb": "What one of many is called among others: the first `it` whose `where` holds, handed `called`."},
-		"pictures": {"type": "list", "default": [], "of": {"type": "key"}, "blurb": "The rows whose pictures are the episode's own."},
+		"calls": {"type": "list", "default": [], "of": {"type": "data"},
+			"blurb": "What one of many is called among others: the first `it` whose `where` holds, handed `called`."},
+		"pictures": {"type": "list", "default": [], "of": {"type": "key"},
+			"blurb": "The rows whose pictures are the episode's own."},
 		"passages": {"type": "list", "default": [], "of": {"type": "key"}, "blurb": "The rows that are its beats, in order."},
-		"live": {"type": "map", "default": {}, "of": {"type": "data"}, "blurb": "A step -> the names the playing show follows as it changes."},
+		"live": {"type": "map", "default": {}, "of": {"type": "data"},
+			"blurb": "A step -> the names the playing show follows as it changes."},
 		"cameras": {"type": "key", "blurb": "The name of the cameras its set is seen through."},
-		"bed": {"type": "record", "blurb": "Where it is heard.", "fields": {"step": {"type": "key", "required": true, "blurb": "The step that says."},
+		"bed": {"type": "record", "blurb": "Where it is heard.",
+			"fields": {"step": {"type": "key", "required": true, "blurb": "The step that says."},
 			"asks": {"type": "key", "required": true, "blurb": "The gatherer that makes the place of it."}}},
-		"paced": {"type": "record", "blurb": "The numbers it is paced by.", "fields": {"step": {"type": "key", "required": true, "blurb": "The step that uses them."},
+		"paced": {"type": "record", "blurb": "The numbers it is paced by.",
+			"fields": {"step": {"type": "key", "required": true, "blurb": "The step that uses them."},
 			"asks": {"type": "key", "required": true, "blurb": "The gatherer of their rows."},
 			"keeps": {"type": "key", "required": true, "blurb": "The gatherer that makes one safe."},
 			"head": {"type": "data", "required": true, "blurb": "What they are called."}}},
-		"set": {"type": "record", "blurb": "The set it is played on, as a person holds it.", "fields": {"step": {"type": "key", "required": true, "blurb": "The step that describes it."},
+		"set": {"type": "record", "blurb": "The set it is played on, as a person holds it.",
+			"fields": {"step": {"type": "key", "required": true, "blurb": "The step that describes it."},
 			"called": {"type": "text", "required": true, "blurb": "What it is called, after \"this episode's\"."},
 			"places": {"type": "key", "required": true, "blurb": "The named places things stand in on it."},
 			"palette": {"type": "data", "blurb": "The read of the colors what is in it may be tinted by."},
 			"keeps": {"type": "text", "blurb": "The formula by which an episode keeps its own things on it; always without."},
 			"listed": {"type": "text", "blurb": "The formula by which its file says what stands; always without."},
 			"paint": {"type": "key", "blurb": "The step that paints its top."},
-			"groups": {"type": "list", "default": [], "of": {"type": "data"}, "blurb": "What `made` and `painted` stand under: each a `key`, `label` and `tip`."},
+			"groups": {"type": "list", "default": [], "of": {"type": "data"},
+				"blurb": "What `made` and `painted` stand under: each a `key`, `label` and `tip`."},
 			"made": {"type": "list", "default": [], "of": {"type": "data"}, "blurb": "Things other steps model for it: a `key`, its `group`, the `steps`, the read of its `rows` (each `name`, `thing` and `materials`) and how it is made `again`."},
 			"painted": {"type": "list", "default": [], "of": {"type": "data"}, "blurb": "Pictures painted for it: a `key`, its `group`, the `step`, the reads `named`, `tip` and `line` of one, and how it is made `again`."}}},
-		"given": {"type": "map", "default": {}, "of": {"type": "data"}, "blurb": "What is read of the brief for its agents (handed `brief_written`)."},
-		"drawn_with": {"type": "map", "default": {}, "of": {"type": "data"}, "blurb": "What its set is drawn with beside its `document`."}}}}}
+		"given": {"type": "map", "default": {}, "of": {"type": "data"},
+			"blurb": "What is read of the brief for its agents (handed `brief_written`)."},
+		"drawn_with": {"type": "map", "default": {}, "of": {"type": "data"},
+			"blurb": "What its set is drawn with beside its `document`."}}}}}
 
 ## The gatherers: each a pure static function by its name, [its script, the function]. One names what it gathers, reads only what
 ## it is handed, and is the only code a step keeps.
@@ -235,7 +283,8 @@ const ASKS := {
 	"palette_of": ["res://src/world/printed_card.gd", "palette_of"],
 	"look_of": ["res://src/world/printed_card.gd", "look_of"], "look_by": ["res://src/world/printed_card.gd", "look_by"],
 	"noun_of": ["res://src/world/printed_card.gd", "noun_of"], "canvas_told": ["res://src/world/printed_card.gd", "canvas_told"],
-	"picture_told": ["res://src/world/tables.gd", "picture_told"], "height_landed": ["res://src/world/tables.gd", "height_landed"],
+	"picture_told": ["res://src/world/tables.gd", "picture_told"],
+		"height_landed": ["res://src/world/tables.gd", "height_landed"],
 	"seen_from": ["res://src/world/room_part.gd", "seen_from"], "view_told": ["res://src/world/room_part.gd", "view_told"],
 	"face_bare": ["res://src/world/skins.gd", "face_bare"], "face_told": ["res://src/world/skins.gd", "face_told"],
 	"face_landed": ["res://src/world/skins.gd", "face_landed"], "layer_landed": ["res://src/world/skins.gd", "layer_landed"],
@@ -255,7 +304,8 @@ const ASKS := {
 	"solve_kept": ["res://src/note/evidence.gd", "landed"], "solve_left": ["res://src/note/evidence.gd", "left"],
 	"runs_told": ["res://src/note/evidence.gd", "runs_told"], "series_told": ["res://src/note/evidence.gd", "series_told"],
 	"held_in": ["res://src/note/draft_tools.gd", "held_in"],
-	"kit_kept": ["res://src/world/carried_kit.gd", "keep_read"], "things_kept": ["res://src/world/thing_library.gd", "keep_table"],
+	"kit_kept": ["res://src/world/carried_kit.gd", "keep_read"],
+		"things_kept": ["res://src/world/thing_library.gd", "keep_table"],
 	"in_ink": ["res://src/world/episode_plan.gd", "ink_of"],
 	"direction_taken": ["res://src/note/direction.gd", "taken"],
 	"story_round": ["res://src/world/played_kind.gd", "story_round"],
@@ -264,8 +314,10 @@ const ASKS := {
 	"pose_same": ["res://src/world/cutout_words.gd", "same"],
 	"kit_said": ["res://src/world/carried_kit.gd", "said_of"],
 	"reference_of": ["res://src/format/illustrations.gd", "reference_of"],
-	"drawn_before": ["res://src/world/sticker_library.gd", "drawn_before"], "pose_before": ["res://src/world/sticker_library.gd", "pose_before"],
-	"keep_set": ["res://src/world/sticker_library.gd", "keep_night_set"], "keep_drawn": ["res://src/world/sticker_library.gd", "keep_drawn"],
+	"drawn_before": ["res://src/world/sticker_library.gd", "drawn_before"],
+		"pose_before": ["res://src/world/sticker_library.gd", "pose_before"],
+	"keep_set": ["res://src/world/sticker_library.gd", "keep_night_set"],
+		"keep_drawn": ["res://src/world/sticker_library.gd", "keep_drawn"],
 	"digest_of": ["res://src/world/sticker_library.gd", "digest_of"],
 	"as_written": ["res://src/note/pipeline.gd", "as_written"], "ends": ["res://src/note/pipeline.gd", "ends"],
 	"standing": ["res://src/note/pipeline.gd", "standing"],
@@ -274,12 +326,14 @@ const ASKS := {
 	"filled": ["res://src/note/pipeline.gd", "filled"],
 	"shown_in": ["res://src/format/format.gd", "shown_in"], "rules_print": ["res://src/format/format.gd", "rules_print"],
 	"model_said": ["res://src/world/assembly_model.gd", "said"],
-	"air_said": ["res://src/world/set_surroundings.gd", "air_said"], "elements_in": ["res://src/world/set_surroundings.gd", "elements_in"],
+	"air_said": ["res://src/world/set_surroundings.gd", "air_said"],
+		"elements_in": ["res://src/world/set_surroundings.gd", "elements_in"],
 	"table_said": ["res://src/world/tables.gd", "said_of"], "light_said": ["res://src/world/lights.gd", "said_of"],
 	"table_spec": ["res://src/world/tables.gd", "spec_told"], "table_words": ["res://src/world/tables.gd", "describe"],
 	"table_reworked": ["res://src/world/tables.gd", "reworked"],
 	"act_lengths": ["res://src/world/skins.gd", "act_lengths"], "acts_notes": ["res://src/world/motions.gd", "notes_on"],
-	"timeline": ["res://src/world/episode_plan.gd", "timeline"], "line_faults": ["res://src/world/episode_plan.gd", "line_faults"],
+	"timeline": ["res://src/world/episode_plan.gd", "timeline"],
+		"line_faults": ["res://src/world/episode_plan.gd", "line_faults"],
 	"chapters": ["res://src/format/marked_script.gd", "chapters_in"],
 	"index_of": ["res://src/note/pipeline.gd", "index_of"],
 	"trimmed": ["res://src/note/pipeline.gd", "trimmed"],
@@ -287,13 +341,15 @@ const ASKS := {
 	"person_in": ["res://src/world/played_kind.gd", "named"],
 	"played_said": ["res://src/world/played_out.gd", "said"], "played_acted": ["res://src/world/played_out.gd", "acted"],
 	"played_state": ["res://src/world/played_out.gd", "state"], "played_tally": ["res://src/world/played_out.gd", "tally"],
-	"played_heard": ["res://src/world/played_out.gd", "heard"], "played_before": ["res://src/world/played_out.gd", "heard_before"],
+	"played_heard": ["res://src/world/played_out.gd", "heard"],
+		"played_before": ["res://src/world/played_out.gd", "heard_before"],
 	"played_sheet": ["res://src/world/played_out.gd", "sheet"], "played_cast": ["res://src/world/played_out.gd", "drawn"],
 	"played_script": ["res://src/world/played_out.gd", "script"], "played_kept": ["res://src/world/played_out.gd", "kept"],
 	"spelled": ["res://src/note/pipeline.gd", "spelled"], "agents_answer": ["res://src/agent/agent_jobs.gd", "answers"],
 	"poses_kept": ["res://src/world/pose_maker.gd", "kit_poses"], "pose_unshown": ["res://src/world/pose_maker.gd", "unshown"],
 	"poses_asked_most": ["res://src/world/pose_maker.gd", "asked_most"],
-	"deliveries_off": ["res://src/voice/delivery_bank.gd", "set_aside_in"], "delivery_explained": ["res://src/voice/delivery_bank.gd", "explained"],
+	"deliveries_off": ["res://src/voice/delivery_bank.gd", "set_aside_in"],
+		"delivery_explained": ["res://src/voice/delivery_bank.gd", "explained"],
 	"byline": ["res://src/world/episode_plan.gd", "byline"],
 	"painted_design": ["res://src/world/skins.gd", "painted_design"],
 	"painted_acts": ["res://src/world/skins.gd", "painted_acts"],
@@ -301,19 +357,23 @@ const ASKS := {
 	"once": ["res://src/note/pipeline.gd", "once"], "step_of": ["res://src/note/step_plan.gd", "filled"],
 	"acts_done": ["res://src/world/skins.gd", "acts_done"], "deliveries": ["res://src/voice/delivery_bank.gd", "listed"],
 	"format_says": ["res://src/format/format.gd", "answer"],
-	"shared_out": ["res://src/format/passage_text.gd", "shared_out"], "told_before": ["res://src/format/passage_text.gd", "told_before"],
-	"other_voices": ["res://src/format/passage_text.gd", "other_voices"], "passage_kept": ["res://src/format/passage_text.gd", "landed"],
+	"shared_out": ["res://src/format/passage_text.gd", "shared_out"],
+		"told_before": ["res://src/format/passage_text.gd", "told_before"],
+	"other_voices": ["res://src/format/passage_text.gd", "other_voices"],
+		"passage_kept": ["res://src/format/passage_text.gd", "landed"],
 	"offered": ["res://src/note/pipeline.gd", "offered"], "worded": ["res://src/note/pipeline.gd", "worded"],
 	"drawn_by": ["res://src/core/draws.gd", "of"],
 	"prints": ["res://src/world/printed_card.gd", "offered"],
 	"staged": ["res://src/world/dealt.gd", "staged_in"],
 	"sent_back": ["res://src/note/pipeline.gd", "sent_back"],
-	"zones_told": ["res://src/world/named_places.gd", "zones_told"], "seat_told": ["res://src/world/named_places.gd", "seat_told"],
+	"zones_told": ["res://src/world/named_places.gd", "zones_told"],
+		"seat_told": ["res://src/world/named_places.gd", "seat_told"],
 	"holds_told": ["res://src/world/layout_placer.gd", "holds_told"], "round_told": ["res://src/world/sat_round.gd", "told"],
 	"print_size": ["res://src/world/printed_card.gd", "size_told"], "kept_most": ["res://src/world/dealt.gd", "kept_most_of"],
 	"air_language": ["res://src/world/effects.gd", "language"], "parts_most": ["res://src/world/props.gd", "parts_most"],
 	"beat_seconds": ["res://src/world/episode_plan.gd", "beat_seconds"],
-	"as_named": ["res://src/note/pipeline.gd", "as_named"], "keyed": ["res://src/note/pipeline.gd", "keyed"], "tallied": ["res://src/note/pipeline.gd", "tallied"],
+	"as_named": ["res://src/note/pipeline.gd", "as_named"], "keyed": ["res://src/note/pipeline.gd", "keyed"],
+		"tallied": ["res://src/note/pipeline.gd", "tallied"],
 	"first_word": ["res://src/core/data_path.gd", "first_word"], "not_shouted": ["res://src/core/data_path.gd", "not_shouted"],
 	"minutes_in": ["res://src/world/episode_plan.gd", "minutes_in"], "printed_for": ["res://src/world/dealt.gd", "printed_for"],
 	"series_of": ["res://src/world/printed_card.gd", "series_of"],
@@ -321,16 +381,19 @@ const ASKS := {
 	"back_to": ["res://src/note/pipeline.gd", "back_to"],
 	"nth": ["res://src/note/pipeline.gd", "nth"], "last": ["res://src/note/pipeline.gd", "last"],
 	"some_of": ["res://src/core/draws.gd", "some_of"], "by_chance": ["res://src/core/draws.gd", "by_chance"],
-	"look_safe": ["res://src/world/printed_card.gd", "look_safe"], "printing_of": ["res://src/world/printed_card.gd", "printing_of"],
+	"look_safe": ["res://src/world/printed_card.gd", "look_safe"],
+		"printing_of": ["res://src/world/printed_card.gd", "printing_of"],
 	"writes": ["res://src/world/printed_card.gd", "writes"], "mixed_up": ["res://src/world/dealt.gd", "mixed_up"],
 	"attached": ["res://src/note/pipeline.gd", "attached"],
 	"references_kept": ["res://src/note/references.gd", "landed"],
 	"object": ["res://src/note/pipeline.gd", "object"],
 	"row_for": ["res://src/note/pipeline.gd", "row_for"], "distinct": ["res://src/note/pipeline.gd", "distinct"],
 	"without": ["res://src/note/pipeline.gd", "without"],
-	"pages_heard": ["res://src/world/played_kind.gd", "heard_over"], "pages_restaged": ["res://src/world/played_kind.gd", "restaged"],
+	"pages_heard": ["res://src/world/played_kind.gd", "heard_over"],
+		"pages_restaged": ["res://src/world/played_kind.gd", "restaged"],
 	"pages_taken_up": ["res://src/world/cutout_pages.gd", "taken_up"], "page_facts": ["res://src/world/cutout_pages.gd", "facts"],
-	"page_staged": ["res://src/world/cutout_pages.gd", "staged"], "page_unpainted": ["res://src/world/cutout_pages.gd", "unpainted"],
+	"page_staged": ["res://src/world/cutout_pages.gd", "staged"],
+		"page_unpainted": ["res://src/world/cutout_pages.gd", "unpainted"],
 	"page_words": ["res://src/world/cutout_words.gd", "listed"], "page_stills": ["res://src/world/cutout_book.gd", "stills_of"],
 	"pages_seen": ["res://src/world/cutout_book.gd", "seen"],
 	"prep_lacks": ["res://src/world/played_kind.gd", "prep_lacks"],
@@ -360,7 +423,8 @@ const ASKS := {
 	"palette_told": ["res://src/world/skins.gd", "palette_told"],
 	"skin_kept": ["res://src/world/skins.gd", "designs_kept"],
 	"paint_bench": ["res://src/world/paint_layers.gd", "bench"], "canvas_brought": ["res://src/world/paint_layers.gd", "brought"],
-	"canvas_region": ["res://src/world/paint_layers.gd", "region_told"], "canvas_seen": ["res://src/world/paint_layers.gd", "compared"],
+	"canvas_region": ["res://src/world/paint_layers.gd", "region_told"],
+		"canvas_seen": ["res://src/world/paint_layers.gd", "compared"],
 	"given_to": ["res://src/note/draft_tools.gd", "given_to"],
 	"draft_tools": ["res://src/note/draft_tools.gd", "of"], "looks_of": ["res://src/agent/agent_toolset.gd", "looks_of"],
 	"can_see": ["res://src/world/prop_studio.gd", "can_see"], "can_stand": ["res://src/world/stood_aside.gd", "can_stand"],
@@ -370,20 +434,29 @@ const ASKS := {
 	"parts_told": ["res://src/world/set_part.gd", "parts_told"],
 	"assembly_told": ["res://src/world/assembly.gd", "describe"], "burst_names": ["res://src/world/effects.gd", "burst_names"],
 	"design_layers": ["res://src/world/layered_design.gd", "told"], "layers_put": ["res://src/world/layered_design.gd", "put"],
-	"layers_saved": ["res://src/world/layered_design.gd", "kept"], "layers_stood": ["res://src/world/layered_design.gd", "stood_told"],
-	"layers_waited": ["res://src/world/layered_design.gd", "waited"], "layer_repainted": ["res://src/world/layered_design.gd", "repainted"],
-	"layer_scenes": ["res://src/world/layered_design.gd", "scenes_in"], "cover_told": ["res://src/world/layered_design.gd", "cover_told"],
-	"cover_put": ["res://src/world/layered_design.gd", "cover_put"], "cover_set": ["res://src/world/layered_design.gd", "cover_set"],
-	"cover_least": ["res://src/world/layered_design.gd", "cover_least"], "seen_once": ["res://src/world/stood_aside.gd", "seen_once"],
+	"layers_saved": ["res://src/world/layered_design.gd", "kept"],
+		"layers_stood": ["res://src/world/layered_design.gd", "stood_told"],
+	"layers_waited": ["res://src/world/layered_design.gd", "waited"],
+		"layer_repainted": ["res://src/world/layered_design.gd", "repainted"],
+	"layer_scenes": ["res://src/world/layered_design.gd", "scenes_in"],
+		"cover_told": ["res://src/world/layered_design.gd", "cover_told"],
+	"cover_put": ["res://src/world/layered_design.gd", "cover_put"],
+		"cover_set": ["res://src/world/layered_design.gd", "cover_set"],
+	"cover_least": ["res://src/world/layered_design.gd", "cover_least"],
+		"seen_once": ["res://src/world/stood_aside.gd", "seen_once"],
 	"set_described": ["res://src/world/set_part.gd", "described"],
 	"set_written": ["res://src/world/set_part.gd", "kept"], "with_model": ["res://src/world/assembly.gd", "with_model"],
 	"assembly_written": ["res://src/world/assembly.gd", "told"], "stock_told": ["res://src/world/assembly.gd", "describe_stock"],
-	"model_cut": ["res://src/world/work_assembly.gd", "cut_of"], "model_cut_told": ["res://src/world/work_assembly.gd", "cut_told"],
+	"model_cut": ["res://src/world/work_assembly.gd", "cut_of"],
+		"model_cut_told": ["res://src/world/work_assembly.gd", "cut_told"],
 	"as_placed": ["res://src/world/layout_placer.gd", "as_placed"], "unplaced": ["res://src/world/layout_placer.gd", "unplaced"],
 	"numbered": ["res://src/world/layout_placer.gd", "numbered"], "placing": ["res://src/world/layout_placer.gd", "placing"],
-	"stood_told": ["res://src/world/layout_placer.gd", "stood_told"], "places_told": ["res://src/world/layout_placer.gd", "plan_told"],
-	"things_told": ["res://src/world/layout_placer.gd", "things_told"], "thing_wrong": ["res://src/world/layout_placer.gd", "wrong_told"],
-	"tally_told": ["res://src/world/layout_placer.gd", "tally_told"], "materials_wrong": ["res://src/world/props.gd", "materials_wrong"],
+	"stood_told": ["res://src/world/layout_placer.gd", "stood_told"],
+		"places_told": ["res://src/world/layout_placer.gd", "plan_told"],
+	"things_told": ["res://src/world/layout_placer.gd", "things_told"],
+		"thing_wrong": ["res://src/world/layout_placer.gd", "wrong_told"],
+	"tally_told": ["res://src/world/layout_placer.gd", "tally_told"],
+		"materials_wrong": ["res://src/world/props.gd", "materials_wrong"],
 	"things_seen": ["res://src/world/prop_studio.gd", "sheet"], "is_color": ["res://src/render/colors.gd", "is_color"],
 	"top_told": ["res://src/world/tables.gd", "told"], "top_line": ["res://src/world/tables.gd", "summary"],
 	"light_told": ["res://src/world/lights.gd", "told"], "light_line": ["res://src/world/lights.gd", "line_told"],
@@ -393,16 +466,20 @@ const ASKS := {
 	"ride_language": ["res://src/world/rides.gd", "describe"], "air_told": ["res://src/world/effects.gd", "told"],
 	"air_line": ["res://src/world/effects.gd", "line_told"], "air_wrong": ["res://src/world/effects.gd", "wrong"],
 	"lent": ["res://src/world/thing_library.gd", "lent"], "props_found": ["res://src/world/thing_library.gd", "found"],
-	"fixed_names": ["res://src/world/carried_props.gd", "names"], "fixed_unplaced": ["res://src/world/carried_props.gd", "unplaced"],
+	"fixed_names": ["res://src/world/carried_props.gd", "names"],
+		"fixed_unplaced": ["res://src/world/carried_props.gd", "unplaced"],
 	"fixed_given": ["res://src/world/carried_props.gd", "given"], "fixed_has": ["res://src/world/carried_props.gd", "holds"],
 	"has_row": ["res://src/note/pipeline.gd", "has_row"], "has_one": ["res://src/note/pipeline.gd", "has_one"],
-	"spot_told": ["res://src/world/layout_placer.gd", "spot_told"], "called": ["res://src/note/pipeline.gd", "called"], "among": ["res://src/note/pipeline.gd", "among"],
+	"spot_told": ["res://src/world/layout_placer.gd", "spot_told"], "called": ["res://src/note/pipeline.gd", "called"],
+		"among": ["res://src/note/pipeline.gd", "among"],
 	"laid_over": ["res://src/note/pipeline.gd", "laid_over"], "field_of": ["res://src/core/front_matter.gd", "field_of"],
 	"within": ["res://src/note/pipeline.gd", "within"],
 	"slug": ["res://src/core/manuscript.gd", "slug"], "mentions": ["res://src/note/pipeline.gd", "mentions"],
-	"model_made": ["res://src/world/assembly_model.gd", "designed"], "model_plan": ["res://src/world/assembly_model.gd", "planned"],
+	"model_made": ["res://src/world/assembly_model.gd", "designed"],
+		"model_plan": ["res://src/world/assembly_model.gd", "planned"],
 	"model_report": ["res://src/world/assembly_model.gd", "report"], "model_upto": ["res://src/world/assembly_model.gd", "upto"],
-	"model_most": ["res://src/world/assembly_model.gd", "most"], "model_language": ["res://src/world/assembly_model.gd", "describe"],
+	"model_most": ["res://src/world/assembly_model.gd", "most"],
+		"model_language": ["res://src/world/assembly_model.gd", "describe"],
 	"model_bounds": ["res://src/world/assembly_model.gd", "bounds"], "model_kept": ["res://src/world/assembly_model.gd", "kept"],
 	"model_views": ["res://src/world/assembly_meshes.gd", "views"],
 	"sound_listened": ["res://src/world/contact_sounds.gd", "listened"],
@@ -557,12 +634,15 @@ static func _formulas(d: Dictionary) -> PackedStringArray:
 
 
 static func _inner(d: Dictionary) -> Array:
-	return [d.get("at"), d.get("in"), d.get("is") if d.get("is") is Dictionary else null] + (d.get("with", []) as Array) + (d.get("all", {}) as Dictionary).values() + (d.get("told", {}) as Dictionary).values() \
-		+ (d.get("parts", []) as Array) + [d.get("most"), d.get("rows"), d.get("it"), d.get("else") if d.get("else") is Dictionary and not (d["else"] as Dictionary).is_empty() else null]
+	return [d.get("at"), d.get("in"), d.get("is") if d.get("is") is Dictionary else null] + (d.get("with", []) as Array) \
+		+ (d.get("all", {}) as Dictionary).values() + (d.get("told", {}) as Dictionary).values() \
+		+ (d.get("parts", []) as Array) \
+			+ [d.get("most"), d.get("rows"), d.get("it"), d.get("else") if d.get("else") is Dictionary
+			and not (d["else"] as Dictionary).is_empty() else null]
 
 
-## Its rows as a card shows them, each with the `group` its `card` lists it under, what its maker alone reads (`with`) laid on it, and one
-## made here with the jobs of the card's own `rules` ([MadeSteps]).
+## Its rows as a card shows them, each with the `group` its `card` lists it under, what its maker alone reads (`with`) laid on it,
+## and one made here with the jobs of the card's own `rules` ([MadeSteps]).
 func grouped() -> Dictionary:
 	var out := {}
 	for r: String in rows:
@@ -721,7 +801,8 @@ static func nth(list: Variant, k: Variant) -> Variant:
 	return (list as Array)[k - 1] if list is Array and k >= 1 and k <= (list as Array).size() else null
 
 
-## What name [param named] lists in each of [param episodes], newest first, every one's whole, until there are [param most] or more.
+## What name [param named] lists in each of [param episodes], newest first, every one's whole, until there are [param most] or
+## more.
 static func back_to(episodes: Array, named: String, most: int) -> Array:
 	var out: Array = []
 	for ep: Episode in episodes:
@@ -736,8 +817,8 @@ static func last(list: Array) -> Variant:
 	return list.back() if not list.is_empty() else null
 
 
-## The picture at [param path] (file [param named] of that folder, where one is named), as an agent is shown it: labeled by line [param
-## line] of rules/, its [param slots] filled, and [param large] where it is judged by its detail; null where there is none.
+## The picture at [param path] (file [param named] of that folder, where one is named), as an agent is shown it: labeled by line
+## [param line] of rules/, its [param slots] filled, and [param large] where it is judged by its detail; null where there is none.
 static func attached(path: String, line: String, named := "", slots := {}, large := false) -> Variant:
 	var at := path if named.is_empty() else path.path_join(named)
 	if not FileAccess.file_exists(at):
@@ -1135,7 +1216,8 @@ class Facts extends RefCounted:
 		return StepPlan.filled(s, handed_on(r["at"]) if r.has("at") else k) if s.ends_with(":K") else s
 
 
-## What is named inside one read ([constant READ] `all`, `says`, `rows`), over everything named outside it; for `rows`, at one row.
+## What is named inside one read ([constant READ] `all`, `says`, `rows`), over everything named outside it; for `rows`, at one
+## row.
 class Scope extends Facts:
 	var _over: Facts
 	var _list: Array = []
@@ -1239,7 +1321,8 @@ func fact(ep: Episode, named: String, k: Variant = null) -> Variant:
 	return Facts.new(self, ep).at(k).value(named)
 
 
-## What each of [param rows_told] (slot -> a read, or a plain value) is for [param step] of [param ep]: the slots of a line of rules.
+## What each of [param rows_told] (slot -> a read, or a plain value) is for [param step] of [param ep]: the slots of a line of
+## rules.
 func told(ep: Episode, step: String, rows_told: Dictionary) -> Dictionary:
 	var r := StepPlan.row_of(step, rows)
 	var f := Facts.new(self, ep).at(StepPlan.k_of(step) if r != step else null)
@@ -1267,29 +1350,34 @@ func prompt(ep: Episode, step: String) -> String:
 	return "\n\n".join(out)
 
 
-## [param system], what [param step]'s agent is told it is, with what every agent of [param ep] is told after it ([member context] `after`).
+## [param system], what [param step]'s agent is told it is, with what every agent of [param ep] is told after it ([member context]
+## `after`).
 func with_after(ep: Episode, system: String, step := "") -> String:
 	var f := Facts.new(self, ep)
 	var out := system
 	for row: Dictionary in context.get("after", []):
-		if String(row.get("not", "")) == step and not step.is_empty() or row.has("where") and f.number(String(row["where"])) <= 0.0:
+		if String(row.get("not", "")) == step and not step.is_empty() or row.has("where") and f.number(String(row["where"])) \
+			<= 0.0:
 			continue
 		out += "\n\n" + Rules.say(String(row["says"]), told(ep, step, row.get("told", {})))
 	return out
 
 
-## The pictures [param step]'s agent is shown: each of its row's `shows`, a picture or a list of them, in order ([method gathered_from]).
+## The pictures [param step]'s agent is shown: each of its row's `shows`, a picture or a list of them, in order ([method
+## gathered_from]).
 func shown_to(ep: Episode, step: String) -> Array:
 	return gathered_from(ep, step, row(ep, step).get("shows", []))
 
 
-## What [param step] is painted from alone (its row's `key`), as a short text that changes with it; "" where its row says nothing of it.
+## What [param step] is painted from alone (its row's `key`), as a short text that changes with it; "" where its row says nothing
+## of it.
 func key_of(ep: Episode, step: String) -> String:
 	var reads: Variant = said(step, "key")
 	return "|".join(PackedStringArray(told(ep, step, {"key": reads})["key"])).sha256_text().left(16) if reads != null else ""
 
 
-## Each read of [param list] for [param step], one after another: those that give a list, all of it; those that give nothing, nothing.
+## Each read of [param list] for [param step], one after another: those that give a list, all of it; those that give nothing,
+## nothing.
 func gathered_from(ep: Episode, step: String, list: Array) -> Array:
 	var r := StepPlan.row_of(step, rows)
 	var f := Facts.new(self, ep).at(StepPlan.k_of(step) if r != step else null)
@@ -1333,7 +1421,8 @@ func resumed_by(ep: Episode, step: String) -> String:
 	var r := row(ep, step)
 	var tools: Variant = r.get("tools")
 	# (of two it may have, both are of one script)
-	var asked := DataPath.record(tools if not tools is Dictionary or (tools as Dictionary).has("asks") else (tools as Dictionary).get("it"))
+	var asked := DataPath.record(tools if not tools is Dictionary or (tools as Dictionary).has("asks")
+		else (tools as Dictionary).get("it"))
 	return String((ASKS[asked["asks"]] as Array)[0]) if bool(r.get("resumes", false)) and not asked.is_empty() else ""
 
 
@@ -1356,9 +1445,9 @@ func makers() -> Dictionary:
 	return out
 
 
-## What is wrong with it, beside its shape ([Schema]): a formula that does not compile or a name nobody gives; a step, a maker or a
-## gatherer that is not there; a step made from one after it; a row told what it does not need; a kind of step made by two makers;
-## a step made here told by an agent's rules or tools; a rules file or a tools script that is not there. [] for none.
+## What is wrong with it, beside its shape ([Schema]): a formula that does not compile or a name nobody gives; a step, a maker or
+## a gatherer that is not there; a step made from one after it; a row told what it does not need; a kind of step made by two
+## makers; a step made here told by an agent's rules or tools; a rules file or a tools script that is not there. [] for none.
 func problems() -> PackedStringArray:
 	var out := PackedStringArray()
 	var names := {}
@@ -1467,8 +1556,8 @@ func _set_wrong(of: Dictionary, out: PackedStringArray) -> void:
 					_read_wrong(one[f], at, out)
 
 
-# Row [param r] as [param row] has it made (it, or one of its `ways`): its maker, its rules, and each thing it is told or shown, held to
-# the steps it needs.
+# Row [param r] as [param row] has it made (it, or one of its `ways`): its maker, its rules, and each thing it is told or shown,
+# held to the steps it needs.
 func _way_wrong(row: Dictionary, r: String, at: String, out: PackedStringArray) -> void:
 	if row.has("makes") and not ShowProducer.MAKERS.has(row["makes"]):
 		out.append("%s is made by '%s', which no maker is" % [at, row["makes"]])
@@ -1477,7 +1566,8 @@ func _way_wrong(row: Dictionary, r: String, at: String, out: PackedStringArray) 
 	if row.has("rules") and not Rules.is_there(String(row["rules"])):
 		out.append("%s is told by rules/%s.md, which is not there" % [at, row["rules"]])
 	var known := upstream(r)
-	var reads: Array = (row.get("told", {}) as Dictionary).values() + (row.get("with", {}) as Dictionary).values() + (row.get("shows", []) as Array) + (row.get("adds", []) as Array)
+	var reads: Array = (row.get("told", {}) as Dictionary).values() + (row.get("with", {}) as Dictionary).values() \
+		+ (row.get("shows", []) as Array) + (row.get("adds", []) as Array)
 	for v: Variant in (row.get("then", []) as Array) + (row.get("edits", {}) as Dictionary).values():
 		if v is Dictionary:
 			_read_wrong(v, at, out)
@@ -1519,7 +1609,8 @@ func _steps_read(v: Variant, here := {}) -> PackedStringArray:
 		if d.has(f) and not _loose(String(d[f])):
 			out.append(String(_with.get(d[f], d[f])))
 	var inside := here.duplicate()
-	for n: Variant in (d.get("told", {}) as Dictionary).keys() + (d.get("all", {}) as Dictionary).keys() + (["n", "count"] if d.has("rows") else []):
+	for n: Variant in (d.get("told", {}) as Dictionary).keys() + (d.get("all", {}) as Dictionary).keys() \
+		+ (["n", "count"] if d.has("rows") else []):
 		inside[n] = true
 	for t: Dictionary in d.get("terms", []):
 		inside[t["name"]] = true
@@ -1560,13 +1651,16 @@ func _read_wrong(r: Dictionary, at: String, out: PackedStringArray, inside := {}
 					found = given <= most and given >= most - (m["default_args"] as Array).size()
 			if not found:
 				out.append("%s asks '%s', which takes otherwise than it is handed" % [at, r["asks"]])
-	elif not (r.has("of") or r.has("every") or r.has("made") or r.has("file") or r.has("painting") or r.has("digest") or r.has("handed") or r.has("name") or r.has("files") or r.has("all") or r.has("says") or r.has("it") or r.has("rows") or r.has("row")
+	elif not (r.has("of") or r.has("every") or r.has("made") or r.has("file") or r.has("painting") or r.has("digest")
+		or r.has("handed") or r.has("name") or r.has("files") or r.has("all") or r.has("says") or r.has("it") or r.has("rows")
+		or r.has("row")
 			or r.has("parts")):
 		out.append("%s reads nothing" % at)
 	if r.has("says") and not Rules.has(String(r["says"])):
 		out.append("%s says '%s', which no line of rules/ is" % [at, r["says"]])
 	var here := inside.duplicate()
-	for n: Variant in (r.get("told", {}) as Dictionary).keys() + (r.get("all", {}) as Dictionary).keys() + (["n", "count"] if r.has("rows") else []):
+	for n: Variant in (r.get("told", {}) as Dictionary).keys() + (r.get("all", {}) as Dictionary).keys() \
+		+ (["n", "count"] if r.has("rows") else []):
 		here[n] = true
 	for t: Dictionary in r.get("terms", []):
 		_named_wrong(String(t["formula"]), here, at, out)

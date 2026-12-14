@@ -13,8 +13,8 @@ class_name Episode
 ## beside the reply and its resume records ([method job_dir], [AgentResume]).
 ##
 ## Which steps it has, what each is made from and which of those it waits on only for order are its pipeline's ([member pipeline],
-## [Pipeline]: rows of `data/pipelines/`), and so is each one's file. What is so of an episode is asked of it by the names of that file
-## ([method fact], [method says], [method copied]); what they are worked from that no step made is [method handed].
+## [Pipeline]: rows of `data/pipelines/`), and so is each one's file. What is so of an episode is asked of it by the names of that
+## file ([method fact], [method says], [method copied]); what they are worked from that no step made is [method handed].
 
 ## The folder of an episode its paintings to be cut land in ([method painted_of]).
 const PAINTED := "painted"
@@ -41,12 +41,13 @@ var given := {}
 var known := {}
 ## The format the note shows it in, for one with no plan yet: set as it is opened, "" for none.
 var meant := ""
-## The frame its pictures are painted for now, a key of [constant Format.FRAME_SIZES], told by whoever has it open; landscape for one nobody
-## frames (a test, a render).
+## The frame its pictures are painted for now, a key of [constant Format.FRAME_SIZES], told by whoever has it open; landscape for
+## one nobody frames (a test, a render).
 var frame := "landscape"
 
 
-## Episode [param seed_value] of [param show_key], made by pipeline [param made_by] ("": the one named as the folder they live in).
+## Episode [param seed_value] of [param show_key], made by pipeline [param made_by] ("": the one named as the folder they live
+## in).
 static func open(show_key: String, seed_value: int, made_by := "") -> Episode:
 	var e := Episode.new()
 	e.pipeline = _pipeline(made_by)
@@ -66,8 +67,8 @@ static func _pipeline(made_by: String) -> Pipeline:
 	return Pipeline.of(made_by if not made_by.is_empty() else ROOT.get_file())
 
 
-## Every seed of [param show_key] with the step episodes are listed by ([member Pipeline.listed]), newest first: `[{seed, plan, at}]`, `plan`
-## what that step made.
+## Every seed of [param show_key] with the step episodes are listed by ([member Pipeline.listed]), newest first: `[{seed, plan,
+## at}]`, `plan` what that step made.
 static func history(show_key: String, made_by := "") -> Array:
 	var base := ProjectSettings.globalize_path(root.path_join(show_key))
 	var by := _pipeline(made_by)
@@ -232,8 +233,8 @@ func fact_handed(named: String, more: Dictionary) -> Variant:
 	return got
 
 
-## Each of [param reads] (a name -> a read of [constant Pipeline.READ]), with [param more] handed beside what the note hands, for one [param k]
-## of an `each`.
+## Each of [param reads] (a name -> a read of [constant Pipeline.READ]), with [param more] handed beside what the note hands, for
+## one [param k] of an `each`.
 func read_with(reads: Dictionary, more: Dictionary, k: Variant = null) -> Dictionary:
 	var was := given
 	given = given.merged(more, true)
@@ -255,8 +256,8 @@ func complete() -> bool:
 	return steps().all(func(s: String) -> bool: return bool(pipeline.said(s, "optional", false)) or has(s))
 
 
-## What is wrong with the episode as it stands, in words - [] for nothing: a step's file that does not parse, what its pipeline's `checks`
-## say, and each step made from something changed since. Reads only: what `--episode-check` prints, in seconds.
+## What is wrong with the episode as it stands, in words - [] for nothing: a step's file that does not parse, what its pipeline's
+## `checks` say, and each step made from something changed since. Reads only: what `--episode-check` prints, in seconds.
 func problems() -> PackedStringArray:
 	var out := PackedStringArray()
 	if not has(pipeline.listed):
@@ -280,14 +281,14 @@ func script() -> String:
 	return Files.held(file_of(SCRIPT), text_at) if has(SCRIPT) else ""
 
 
-## The voice's take, kept: a sound file and its sidecar (every word's time), with the digest of the script it was said from - not a step: a
-## function of the words and the voices, made again cheaply ([TakeCache]) and never by Generate.
+## The voice's take, kept: a sound file and its sidecar (every word's time), with the digest of the script it was said from - not
+## a step: a function of the words and the voices, made again cheaply ([TakeCache]) and never by Generate.
 func take_file() -> String:
 	return dir.path_join(TAKE)
 
 
-## Whether the take kept was said from the script as it stands - and, given [param sig] ([method ReadingPanel.take_sig]), in the voices as they
-## stand: where it was, the show plans on its words' times and the reading plays it.
+## Whether the take kept was said from the script as it stands - and, given [param sig] ([method ReadingPanel.take_sig]), in the
+## voices as they stand: where it was, the show plans on its words' times and the reading plays it.
 func take_matches(sig := "") -> bool:
 	var side: Variant = _take_side() if FileAccess.file_exists(take_file()) else null
 	return side is Dictionary and has(SCRIPT) and String((side as Dictionary).get("script_sha", "")) == digest(SCRIPT) \
@@ -336,8 +337,8 @@ func first_of(step: String) -> Dictionary:
 	return got if got is Dictionary else {}
 
 
-## That kept, before a hand or a refining agent changes the step: where none is, or the step stands as its agent made it. "" kept or nothing to
-## keep, else why not.
+## That kept, before a hand or a refining agent changes the step: where none is, or the step stands as its agent made it. "" kept
+## or nothing to keep, else why not.
 func keep_first(step: String) -> String:
 	var at := _first_file(step)
 	var got: Variant = read_json(step)
@@ -439,9 +440,9 @@ func remade_with(roots: Array) -> Array:
 	return all.filter(func(s: Variant) -> bool: return reached.has(String(s)))
 
 
-## What [param step] is made from as it stands, each made step it needs (never one it waits on only for order) -> its digest: where its row says
-## what it is painted from alone ([method Pipeline.key_of]), that; where it says it is `made_of` more, all of those; and the rules it is made
-## `under`, as `marks`.
+## What [param step] is made from as it stands, each made step it needs (never one it waits on only for order) -> its digest:
+## where its row says what it is painted from alone ([method Pipeline.key_of]), that; where it says it is `made_of` more, all of
+## those; and the rules it is made `under`, as `marks`.
 func made_from(step: String) -> Dictionary:
 	if pipeline == null:
 		return super(step)
@@ -465,8 +466,8 @@ func _under(step: String) -> String:
 	return DataPath.text(Pipeline.Facts.new(pipeline, self).read(under)) if under is Dictionary else ""
 
 
-## Whether [param step] is made from something that has changed since ([method KeptSteps.stale]): by what it was recorded as made from, or by the
-## rules it was made under.
+## Whether [param step] is made from something that has changed since ([method KeptSteps.stale]): by what it was recorded as made
+## from, or by the rules it was made under.
 func stale(step: String) -> bool:
 	var from: Variant = record(step).get("from")
 	var rules := _under(step) if pipeline != null and from is Dictionary and has(step) else ""
@@ -481,8 +482,8 @@ func stale(step: String) -> bool:
 	return super(step)
 
 
-## Every step whose row says what it is painted from alone, recorded as made from the steps it needs and fresh by them, recorded as painted from that
-## instead: before one of those is written again, so it is judged by its own. "" written, else why not.
+## Every step whose row says what it is painted from alone, recorded as made from the steps it needs and fresh by them, recorded
+## as painted from that instead: before one of those is written again, so it is judged by its own. "" written, else why not.
 func adopt_keys() -> String:
 	var all := records().duplicate(true)
 	var changed := false
@@ -496,8 +497,8 @@ func adopt_keys() -> String:
 	return _write_records(all) if changed else ""
 
 
-## Folder [param fresh] put in place as the episode's [param named], what stood there kept one back, the one before that gone: each moved, never copied
-## (a painting's maps are half a gigabyte). "" done, else why not, and what stood stands.
+## Folder [param fresh] put in place as the episode's [param named], what stood there kept one back, the one before that gone:
+## each moved, never copied (a painting's maps are half a gigabyte). "" done, else why not, and what stood stands.
 func swap_folder(named: String, fresh: String) -> String:
 	var live := ProjectSettings.globalize_path(dir.path_join(named))
 	if fresh == live:
@@ -522,8 +523,8 @@ func painted_of(step: String) -> String:
 	return dir.path_join(PAINTED).path_join(file_of(step).get_file())
 
 
-## What was sent back of painting [param step] so far: a list of faults per painting, oldest first. Kept beside the episode, no step; the
-## painter of the next is told it.
+## What was sent back of painting [param step] so far: a list of faults per painting, oldest first. Kept beside the episode, no
+## step; the painter of the next is told it.
 func sent_back(step: String) -> Array:
 	var raw := FileAccess.get_file_as_string(_sent_file(step))
 	var j := JSON.new()
@@ -552,8 +553,8 @@ func _sent_file(step: String) -> String:
 		else "sent_back_%s.json" % "_".join(step.split(":").slice(1)))
 
 
-## [param step] thrown away, and everything made from it, each moved a version back and never deleted ([method keep_version]): how what a look
-## sent back is painted again. Returns what went. A painting starts with nothing sent back, unless [param keep_sent].
+## [param step] thrown away, and everything made from it, each moved a version back and never deleted ([method keep_version]): how
+## what a look sent back is painted again. Returns what went. A painting starts with nothing sent back, unless [param keep_sent].
 func invalidate(step: String, keep_sent := false) -> Array:
 	var gone := [step] + dependents(step)
 	for s: String in gone:
@@ -597,10 +598,10 @@ func names(name: String) -> bool:
 	return _word_files().any(func(f: String) -> bool: return names_in(FileAccess.get_file_as_string(dir.path_join(f)), name))
 
 
-## [param old] called [param new] in everything it made: the script and its passages, what was played, the plan, what is still to be painted. A
-## rename is no step's making: every record is carried over ([method KeptSteps.carry_over]), so what was stale stays stale and nothing else goes stale;
-## each step whose file changes is kept a version back first. The take is said again from the script as it then stands, and only the lines that say the
-## name are new ([TakeCache]). "" done, else why not.
+## [param old] called [param new] in everything it made: the script and its passages, what was played, the plan, what is still to
+## be painted. A rename is no step's making: every record is carried over ([method KeptSteps.carry_over]), so what was stale stays
+## stale and nothing else goes stale; each step whose file changes is kept a version back first. The take is said again from the
+## script as it then stands, and only the lines that say the name are new ([TakeCache]). "" done, else why not.
 func rename_person(old: String, new: String) -> String:
 	if not DirAccess.dir_exists_absolute(dir):
 		return ""

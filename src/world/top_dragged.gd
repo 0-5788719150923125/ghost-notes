@@ -1,9 +1,9 @@
 extends Control
 class_name TopDragged
 
-## TopDragged - a top seen from above, to move things on: a plan of it ([TopPlan]: its outline, where each thing's foot is, gray where
-## the eye does not see) drawn to fit; a click on a thing's foot picks it ([signal picked]) and a drag moves it ([signal moved]: by how
-## far). Nothing is written here: whoever shows it moves the thing, and it is drawn where it was put.
+## TopDragged - a top seen from above, to move things on: a plan of it ([TopPlan]: its outline, where each thing's foot is, gray
+## where the eye does not see) drawn to fit; a click on a thing's foot picks it ([signal picked]) and a drag moves it ([signal
+## moved]: by how far). Nothing is written here: whoever shows it moves the thing, and it is drawn where it was put.
 ##
 ## Use: show_plan({things: [{name, foot, bb, at}], ...}), meters on the top. Test: tests/world/top_dragged_unit.gd.
 

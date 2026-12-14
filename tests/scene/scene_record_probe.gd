@@ -239,7 +239,8 @@ static func _surfaces(mesh: Mesh, materials: Array) -> Array:
 	return out
 
 
-## A material as its shader's file, else its class, and its parameters by name: a shader's uniforms, any other's stored properties.
+## A material as its shader's file, else its class, and its parameters by name: a shader's uniforms, any other's stored
+## properties.
 static func _material(m: Material) -> Dictionary:
 	var params := {}
 	var of := m as ShaderMaterial

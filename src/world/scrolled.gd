@@ -1,10 +1,10 @@
 extends RefCounted
 class_name Scrolled
 
-## Scrolled - long pages moved under a window by whoever reads them: each page's scroll as a hand's moves in time order ([OnePage]),
-## worked out from when each word is heard and where the acts fell ([BrowseActs]) - each word read, a paragraph a little ahead of its
-## first; a link about to be tapped; a skim past the pictures to the next words read; a turn - and read at any moment ([method at]),
-## so a replay lands where the reading is. How the hand scrolls is a row ([constant SCHEMA]).
+## Scrolled - long pages moved under a window by whoever reads them: each page's scroll as a hand's moves in time order
+## ([OnePage]), worked out from when each word is heard and where the acts fell ([BrowseActs]) - each word read, a paragraph a
+## little ahead of its first; a link about to be tapped; a skim past the pictures to the next words read; a turn - and read at any
+## moment ([method at]), so a replay lands where the reading is. How the hand scrolls is a row ([constant SCHEMA]).
 ##
 ## Pure, the pages laid out by [ScreenBrowsing]. Test: tests/world/scrolled_unit.gd (one page under its window),
 ## tests/format/browsing_unit.gd, tests/format/tablet_camera_check.gd.
@@ -31,14 +31,15 @@ const AS_GOOD := 0.06
 const REACH_TO := 0.45
 const FLICK := 1.1
 
-## One page under the window, told of each thing read, looked at and reached for as it comes, in order of time ([method read], [method
-## begin], [method look], [method reach], [method turned]): what is read kept inside a [member band] of the view, a paragraph about to
-## be read brought to the band's head before its first word, pictures stopped on, what is about to be touched fetched into view, and
-## text already in a good place left where it is. It answers with [member moves], each [method ScreenBrowsing.move]'s with the layout it
-## is in (`o`): drags for reading, flicks for a reach. Lines and paragraphs are spans down the page, in its pixels.
+## One page under the window, told of each thing read, looked at and reached for as it comes, in order of time ([method read],
+## [method begin], [method look], [method reach], [method turned]): what is read kept inside a [member band] of the view, a
+## paragraph about to be read brought to the band's head before its first word, pictures stopped on, what is about to be touched
+## fetched into view, and text already in a good place left where it is. It answers with [member moves], each [method
+## ScreenBrowsing.move]'s with the layout it is in (`o`): drags for reading, flicks for a reach. Lines and paragraphs are spans
+## down the page, in its pixels.
 class OnePage:
-	## Where what is read is kept, from and to, shares of the view; the least a swipe to a paragraph is worth making, where that is on
-	## screen already; how near the view's edges a thing is fetched before it is touched.
+	## Where what is read is kept, from and to, shares of the view; the least a swipe to a paragraph is worth making, where that
+	## is on screen already; how near the view's edges a thing is fetched before it is touched.
 	var band := Vector2(0.25, 0.7)
 	var least := 0.15
 	var margin := 0.06
@@ -94,8 +95,8 @@ class OnePage:
 		if t >= _busy:
 			_drag(t, placed(span, _at))
 
-	## Where the page goes for a paragraph [param span] about to be read, from [param at]: where it is, if it is inside the band; else
-	## its top to the band's head, unless that is less than [member least] and it is on screen.
+	## Where the page goes for a paragraph [param span] about to be read, from [param at]: where it is, if it is inside the band;
+	## else its top to the band's head, unless that is less than [member least] and it is on screen.
 	func placed(span: Vector2, at: float) -> float:
 		if span.y <= span.x:
 			return at
@@ -107,9 +108,9 @@ class OnePage:
 			return at
 		return to
 
-	## The page looked down from [param t] for [param secs]: to each of [param pictures] (the middle of each, to the band's), dragged
-	## for [param drag] seconds and [param dwell] from one to the next, then to the paragraph [param next] read after them, for what
-	## is left; with no [param next] (nothing), [param on] views further down.
+	## The page looked down from [param t] for [param secs]: to each of [param pictures] (the middle of each, to the band's),
+	## dragged for [param drag] seconds and [param dwell] from one to the next, then to the paragraph [param next] read after
+	## them, for what is left; with no [param next] (nothing), [param on] views further down.
 	func look(t: float, secs: float, pictures: PackedFloat32Array, next: Variant, on: float, drag: float, dwell: float) -> void:
 		var stops := PackedFloat64Array()
 		var at := _at
@@ -126,8 +127,8 @@ class OnePage:
 		_at = stops[stops.size() - 1]
 		_busy = t + secs
 
-	## What stands at [param span] (top, bottom) about to be touched: flicked into view over [param secs] from [param t], where it is
-	## not on screen or too near its edge.
+	## What stands at [param span] (top, bottom) about to be touched: flicked into view over [param secs] from [param t], where it
+	## is not on screen or too near its edge.
 	func reach(t: float, secs: float, span: Vector2) -> void:
 		var from := ScreenBrowsing.scroll_at(moves, t)
 		if span.x >= from + view * margin and span.y <= from + view * (1.0 - margin):

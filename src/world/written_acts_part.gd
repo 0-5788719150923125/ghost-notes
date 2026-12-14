@@ -5,8 +5,8 @@ class_name WrittenActsPart
 ## its folder, seed and how many beats its acts are numbered by) and its script (`source`). Its acts and their ink are read from
 ## the show's folder and watched: blocked or laid out again on the disk, the page is worked out again.
 ##
-## When each thing is done is the pen's ([PenPart]), the page turns under it ([PagePart]), and the top it lies on is dressed as the
-## show's number draws it ([TopPart]).
+## When each thing is done is the pen's ([PenPart]), the page turns under it ([PagePart]), and the top it lies on is dressed as
+## the show's number draws it ([TopPart]).
 ##
 ## A format that sets its own table lands it from here too (`table`, [method own_table]): each thing in a role, the make chosen
 ## for it or the role's own.
@@ -21,7 +21,8 @@ const FIELDS := {
 		"fields": {"name": {"type": "text"}, "role": {"type": "ref", "to": "roles"}, "group": {"type": "key"},
 		"at": {"type": "pair"}, "turn": {"type": "degrees"}, "why": {"type": "told"}}}}}, "default": {},
 		"blurb": "What the show's acts are blocked on, as a set dresser writes a table: its `idea` and its `things`, each a prop in a role (`{name, role, group, at: [x, z] cm, turn, why}`), the make each role's own or the one chosen."},
-	"moves": {"label": "Moves", "type": "ref", "to": "moves", "default": "table", "blurb": "The marks its script is written with."},
+	"moves": {"label": "Moves", "type": "ref", "to": "moves", "default": "table",
+		"blurb": "The marks its script is written with."},
 	"pad": {"label": "Pad", "type": "ref", "to": "pads", "default": "legal", "blurb": "What the pen writes on."},
 }
 

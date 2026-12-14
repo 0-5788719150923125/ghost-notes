@@ -100,7 +100,8 @@ func _gather() -> void:
 		var inside := true
 		for i in l._walk.px.size():
 			inside = inside and l._walk.field.inside(l._walk.px[i], l._walk.py[i])
-		_ok(now < was * 0.7 and inside, "on a %s they gather where it is still, and stay on it (%.2f, then %.2f)" % [shape, was, now])
+		_ok(now < was * 0.7 and inside, "on a %s they gather where it is still, and stay on it (%.2f, then %.2f)"
+			% [shape, was, now])
 	var idle := _layer({"shape": "square", "modes": [[2, 3], [2, 3]], "hold": 1000.0, "creep": 0.0})
 	var from := _moving(idle)
 	_play(idle, 8.0, 0.5)
@@ -174,7 +175,8 @@ func _second() -> void:
 	for i in 30:
 		scene.update(AudioFeatures.new(), DT)
 	var l: Shaken = scene.layers[2]
-	_ok((scene._play as ScenePlay).error.is_empty(), "motes before the stars are a declaration alone (%s)" % (scene._play as ScenePlay).error)
+	_ok((scene._play as ScenePlay).error.is_empty(), "motes before the stars are a declaration alone (%s)"
+		% (scene._play as ScenePlay).error)
 	var built := l._walk.run({"now": l._now()})
 	var corners := 0
 	for chunk: Dictionary in built:

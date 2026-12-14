@@ -7,8 +7,8 @@ extends Layer.Base
 ## keep a tooth in a gap. What turns a set is a [Drive]: it runs on, quicker in loud music, or it
 ## ticks, a tooth at a time, landing on a spring with the recoil of a clock.
 ##
-## The wheels are told as `sets`, in order, now or later (`tell`: each time more are added). A set is a list of [name, value] and of
-## rows that hold several, and WHAT IT GIVES AS A RANGE IS DRAWN IN THE ORDER THE SET WRITES IT, from the scene's own dice:
+## The wheels are told as `sets`, in order, now or later (`tell`: each time more are added). A set is a list of [name, value] and
+## of rows that hold several, and WHAT IT GIVES AS A RANGE IS DRAWN IN THE ORDER THE SET WRITES IT, from the scene's own dice:
 ##
 ##   times    how many such sets
 ##   depth    how near it stands, 0 to 1: a far one is dim, hazy and behind
@@ -19,8 +19,8 @@ extends Layer.Base
 ##   size     the first wheel's radius; a set without one adds only what it meshes, on the set before
 ##   at       where that stands, [x, y]; `down` how many of its sizes the next of `times` stands below it
 ##   grid     [columns, rows] of wheels alike in place of one, `gap` apart and no wider than `within`, each strayed by `stray` and
-##            `wander` before or behind the rest; one drive turns them all, but where they tick each has its own, a little after the
-##            one before
+##            `wander` before or behind the rest; one drive turns them all, but where they tick each has its own, a little after
+##            the one before
 ##   mesh     what is meshed on it: `chain` (so many, each on the one before) or `round` (so many round the first, each strayed by
 ##            `stray`), with a `size`, a `least`, and a `depth` beside the set's
 ##
@@ -32,7 +32,9 @@ extends Layer.Base
 const FIELDS := {
 	"sets": {"label": "Sets", "type": "list", "default": [],
 		"blurb": "The wheels to add, set by set, each a list of [name, value] and of rows holding several: times, depth, ticks, drive, tooth, least, size, at, down, grid, gap, within, stray, wander, mesh."},
-	"drive": {"label": "Drive", "type": "map", "default": {"speed": [0.12, 0.55], "forward": 0.5, "period": [0.55, 1.30], "stiff": [150.0, 320.0], "damp": [14.0, 24.0], "sway": [0.0, 0.03]},
+	"drive": {"label": "Drive", "type": "map",
+		"default": {"speed": [0.12, 0.55], "forward": 0.5, "period": [0.55, 1.30], "stiff": [150.0, 320.0], "damp": [14.0, 24.0],
+		"sway": [0.0, 0.03]},
 		"blurb": "What a drive is drawn in: its speed in radians a second, how often it turns forward, the seconds between ticks, how stiff and how damped the spring they land on is, and how far it sways."},
 	"tooth_scale": {"label": "Tooth size", "type": "times", "default": 1.0,
 		"blurb": "How much larger every tooth is, the whole machine over."},
@@ -248,8 +250,8 @@ func _add_set(row: Dictionary, down: float) -> float:
 	return size * float(row.get("down", 0.0))
 
 
-## Wheels alike in columns and rows, as near each other as it takes to stand within the room there is, all turned by [param one], or
-## each by its own, ticking, where that is null.
+## Wheels alike in columns and rows, as near each other as it takes to stand within the room there is, all turned by [param one],
+## or each by its own, ticking, where that is null.
 func _add_grid(row: Dictionary, size: float, least: int, one: Drive, its_own: Dictionary) -> void:
 	var columns := int((row["grid"] as Array)[0])
 	var rows := int((row["grid"] as Array)[1])
@@ -260,7 +262,8 @@ func _add_grid(row: Dictionary, size: float, least: int, one: Drive, its_own: Di
 	var radius := minf(size, minf(across, down) * CLEAR)
 	var many := Cogs.teeth(radius, _set_tooth, least)
 	for i in rows * columns:
-		var at := Vector2(-across * float(columns - 1) / 2.0 + float(i % columns) * across, -down * float(rows - 1) / 2.0 + float(i / columns) * down) \
+		var at := Vector2(-across * float(columns - 1) / 2.0 + float(i % columns) * across, -down * float(rows - 1) / 2.0
+			+ float(i / columns) * down) \
 			+ Vector2(_dice.randf_range(-stray, stray), _dice.randf_range(-stray, stray))
 		var drive := one if one != null else _new_drive(true, _set_depth, its_own)
 		drive.tooth = TAU / float(many)
@@ -284,7 +287,8 @@ func _mesh(on: Wheel, row: Dictionary, tooth: float) -> void:
 		if round_it:
 			toward = TAU * float(i) / float(n) + toward
 		var stands := Cogs.meshed(on.angle, on.pace, on.teeth, toward, many)
-		var w := _add_wheel(on.drive, on.at + Vector2(cos(toward), sin(toward)) * (on.radius + size), size, many, stands[0], stands[1],
+		var w := _add_wheel(on.drive, on.at + Vector2(cos(toward), sin(toward)) * (on.radius + size), size, many, stands[0],
+			stands[1],
 			clampf(_set_depth + _number(row.get("depth", 0.0)), 0.0, 1.0))
 		if not round_it:
 			on = w
@@ -292,7 +296,9 @@ func _mesh(on: Wheel, row: Dictionary, tooth: float) -> void:
 
 ## A drive as the layer says, then as [param its_own] does, in the order that writes it.
 func _new_drive(ticks: bool, depth: float, its_own: Dictionary) -> Drive:
-	var row: Dictionary = cfg.get("drive", {"speed": [0.12, 0.55], "forward": 0.5, "period": [0.55, 1.30], "stiff": [150.0, 320.0], "damp": [14.0, 24.0], "sway": [0.0, 0.03]})
+	var row: Dictionary = cfg.get("drive",
+		{"speed": [0.12, 0.55], "forward": 0.5, "period": [0.55, 1.30], "stiff": [150.0, 320.0], "damp": [14.0, 24.0],
+		"sway": [0.0, 0.03]})
 	var d := Drive.new()
 	d.ticks = ticks
 	d.depth = depth
@@ -341,8 +347,8 @@ func _add_wheel(drive: Drive, at: Vector2, radius: float, teeth: int, angle: flo
 	w.body = root * 0.99
 	w.band = root * rng.randf_range(0.55, 0.94)
 	w.hub = root * rng.randf_range(0.16, 0.42)
-	# An arm's half width is a share of half the gap between two arms at the rim: they never overlap, and one weight looks the same
-	# in three arms as in eight.
+	# An arm's half width is a share of half the gap between two arms at the rim: they never overlap, and one weight looks the
+	# same in three arms as in eight.
 	var weights: Array = cfg.get("arm_range", [0.12, 0.78])
 	var weight := clampf(num("arm_weight", 0.3) * rng.randf_range(0.75, 1.3), float(weights[0]), float(weights[1]))
 	w.arm_half = w.band * sin(PI / float(arms)) * weight
@@ -411,16 +417,20 @@ func _draw_wheel(ci: CanvasItem, w: Wheel, u: float) -> void:
 	var line := maxf(1.5, 0.010 * r)
 	var rim := Transform2D(Vector2(cos(angle), sin(angle)) * r, Vector2(-sin(angle), cos(angle)) * r, mid) * w.rim
 	if w.plate:
-		ci.draw_colored_polygon(rim, Color.from_hsv(_hue, _sat, clampf(0.16 * near + 0.26 + 0.30 * _glow, 0.0, 1.0), 0.95 * solid))
+		ci.draw_colored_polygon(rim,
+			Color.from_hsv(_hue, _sat, clampf(0.16 * near + 0.26 + 0.30 * _glow, 0.0, 1.0), 0.95 * solid))
 		ci.draw_polyline(rim, Color.from_hsv(_hue, _sat, 0.05, 0.6 * solid), maxf(1.0, line * 0.7), true)
 		if w.drilled:
 			_draw_holes(ci, w, mid, r, angle, Color.from_hsv(_hue, _sat * 0.7, 0.045 * near + 0.012, 0.85 * solid))
 	else:
 		ci.draw_circle(mid, w.body * r, Color.from_hsv(_hue, _sat * 0.55, 0.05 * near + 0.015, 0.6 * solid))
-		_draw_arms(ci, w, mid, r, angle, Color.from_hsv(_hue, _sat * 0.85, clampf(0.22 * near + 0.20 + 0.30 * _glow, 0.0, 1.0), 0.85 * solid))
-		ci.draw_polyline(rim, Color.from_hsv(_hue, _sat, clampf(0.26 * near + 0.28 + 0.35 * _glow, 0.0, 1.0), 0.92 * solid), line, true)
+		_draw_arms(ci, w, mid, r, angle,
+			Color.from_hsv(_hue, _sat * 0.85, clampf(0.22 * near + 0.20 + 0.30 * _glow, 0.0, 1.0), 0.85 * solid))
+		ci.draw_polyline(rim, Color.from_hsv(_hue, _sat, clampf(0.26 * near + 0.28 + 0.35 * _glow, 0.0, 1.0), 0.92 * solid), line,
+			true)
 	for m in w.marks:
-		_draw_mark(ci, w.mark, m, mid, r, angle + m.angle, Color.from_hsv(m.hue, m.sat, m.val * (0.55 + 0.45 * near), m.alpha * solid))
+		_draw_mark(ci, w.mark, m, mid, r, angle + m.angle,
+			Color.from_hsv(m.hue, m.sat, m.val * (0.55 + 0.45 * near), m.alpha * solid))
 	ci.draw_circle(mid, w.hub * r, Color.from_hsv(_hue, _sat, clampf(0.30 * near + 0.18 + 0.30 * _glow, 0.0, 1.0), 0.95 * solid))
 	ci.draw_circle(mid, w.bore * r, Color(0.015, 0.02, 0.03, solid))
 	Layer.glow(ci, mid, w.hub * r * (1.3 + 1.4 * _glow), Color(_spark, 0.5 * clampf(0.12 + 0.7 * _glow, 0.0, 1.0) * solid), 4)
@@ -451,7 +461,8 @@ func _draw_arms(ci: CanvasItem, w: Wheel, mid: Vector2, r: float, angle: float, 
 		var side := Vector2(-out.y, out.x)
 		var from := mid + out * (w.hub * 0.85) * r
 		var to := mid + out * w.band * r
-		ci.draw_colored_polygon(PackedVector2Array([from - side * foot, from + side * foot, to + side * half_wide, to - side * half_wide]), col)
+		ci.draw_colored_polygon(PackedVector2Array([from - side * foot, from + side * foot, to + side * half_wide, to - side
+			* half_wide]), col)
 		ci.draw_circle(mid + out * (w.band * r - bolt * 1.6), bolt, col)
 
 

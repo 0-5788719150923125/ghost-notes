@@ -1,24 +1,26 @@
 extends Node2D
 class_name TopPlan
 
-## TopPlan - a top drawn as a plan from above, for laying things out on it: each thing where it stands ([method LayoutPlacer.stand_at]),
-## and whatever is so of the top as rows. The sheet:
+## TopPlan - a top drawn as a plan from above, for laying things out on it: each thing where it stands ([method
+## LayoutPlacer.stand_at]), and whatever is so of the top as rows. The sheet:
 ##
-##   - paper ruled in centimeters from the top's middle - where a thing's `at` is measured from - with rulers along the top and the left,
-##     the near side at the bottom;
+##   - paper ruled in centimeters from the top's middle - where a thing's `at` is measured from - with rulers along the top and
+##     the left, the near side at the bottom;
 ##   - the top's outline, heavy; each layer's, dashed, with its name; the floor past the top hatched;
 ##   - gray wherever the eye does not see, its frame's edge dashed;
 ##   - how tall a thing can stand and be seen whole ([method TopView.headroom_at]): a line for each of [constant HEIGHTS];
-##   - what is told of it: `laid` outlines lying on it (`full` ones inked, `label`ed), `keep_out` stretches hatched, `areas` dotted, `lines`
-##     across it and `spots`, each with its `label`;
-##   - each thing as it stands: its foot, its number, a tick toward its front, lit ones warm; where it was written, dashed red, when it had
-##     to move, crossed out when it found no room; its number red when it is taller than its spot shows. One resting on another is drawn
-##     over it, its foot dashed and its number in a double ring.
+##   - what is told of it: `laid` outlines lying on it (`full` ones inked, `label`ed), `keep_out` stretches hatched, `areas`
+##     dotted, `lines` across it and `spots`, each with its `label`;
+##   - each thing as it stands: its foot, its number, a tick toward its front, lit ones warm; where it was written, dashed red,
+##     when it had to move, crossed out when it found no room; its number red when it is taller than its spot shows. One resting
+##     on another is drawn over it, its foot dashed and its number in a double ring.
 ##
-## What is written on the sheet is handed to it too (`words`, by the names in [constant WORDS]); what has none is left off. Where everything falls on it is worked out by static
-## functions a test can check without a renderer ([method view], [method outline], [method TopView.frame_on], [method height_line]).
+## What is written on the sheet is handed to it too (`words`, by the names in [constant WORDS]); what has none is left off. Where
+## everything falls on it is worked out by static functions a test can check without a renderer ([method view], [method outline],
+## [method TopView.frame_on], [method height_line]).
 ##
-## Test: tests/world/top_plan_unit.gd (a second thing drawn by it), tests/world/set_dresser_tools_check.gd (the drawing), tests/world/written_place_check.gd (what it holds).
+## Test: tests/world/top_plan_unit.gd (a second thing drawn by it), tests/world/set_dresser_tools_check.gd (the drawing),
+## tests/world/written_place_check.gd (what it holds).
 
 ## The sheet, pixels, and the margins round the drawing (left and top hold the rulers and the
 ## heading, the bottom the key).
@@ -43,18 +45,20 @@ const TROUBLE := Color("#c0392b")
 const FONT_SIZE := 14
 const SMALL := 12
 
-## What it is told in words - its heading, the note under it, which side is near, a thing with no number, and what each swatch of its key
-## says - and the key along its foot, two rows of four.
-const WORDS := ["heading", "note", "near", "box", "key_hatch", "key_gray", "key_height", "key_dots", "key_warm", "key_edge", "key_moved", "key_red"]
+## What it is told in words - its heading, the note under it, which side is near, a thing with no number, and what each swatch of
+## its key says - and the key along its foot, two rows of four.
+const WORDS := ["heading", "note", "near", "box", "key_hatch", "key_gray", "key_height", "key_dots", "key_warm", "key_edge",
+	"key_moved", "key_red"]
 const KEY := [["hatch", "gray", "height", "dots"], ["warm", "edge", "moved", "red"]]
 
 ## What is drawn ([method of], with whatever rows its caller adds), and `numbers`: each thing's number, by name.
 var data := {}
 
 
-## What is drawn of the things stood by [param placer] on [param top] and its [param layers] ([Tables]), nothing standing on [param keep_out]
-## (meters; x to the right, z toward the near side), with [param told] laid over it (`words`, `laid`, `areas`, `lines`, `spots`): each thing's foot,
-## which way its front faces, its height, where it was written and how far it was moved, and why; and each that found no room.
+## What is drawn of the things stood by [param placer] on [param top] and its [param layers] ([Tables]), nothing standing on
+## [param keep_out] (meters; x to the right, z toward the near side), with [param told] laid over it (`words`, `laid`, `areas`,
+## `lines`, `spots`): each thing's foot, which way its front faces, its height, where it was written and how far it was moved, and
+## why; and each that found no room.
 static func of(placer: LayoutPlacer, top: Dictionary, layers: Array, keep_out: Array, told := {}) -> Dictionary:
 	var cloths: Array = []
 	for l: Variant in layers:
@@ -64,11 +68,13 @@ static func of(placer: LayoutPlacer, top: Dictionary, layers: Array, keep_out: A
 	for d: Dictionary in placer.on_table:
 		var node: Node3D = d["node"]
 		var front := node.transform.basis * Vector3(0.0, 0.0, 1.0)
-		things.append({"name": String(d["name"]), "foot": d["outline"], "bb": d["bb"], "at": Vector2(node.position.x, node.position.z),
+		things.append({"name": String(d["name"]), "foot": d["outline"], "bb": d["bb"],
+			"at": Vector2(node.position.x, node.position.z),
 			"front": Vector2(front.x, front.z).normalized(), "height": (d["box"] as AABB).end.y, "lit": int(d["lit"]),
 			"written": d.get("written"), "moved": float(d.get("moved", 0.0)), "why": String(d.get("why", "")),
 			"rect": d["rect"], "box": String(d["group"]) == LayoutPlacer.APART, "on": String(d.get("on", ""))})
-	return {"top": placer.surface(), "layers": cloths, "keep_out": keep_out, "camera": placer.names["camera"], "fov": float(placer.names["fov"]),
+	return {"top": placer.surface(), "layers": cloths, "keep_out": keep_out, "camera": placer.names["camera"],
+		"fov": float(placer.names["fov"]),
 		"things": things, "unstood": placer.unstood.duplicate(true)}.merged(told, true)
 
 
@@ -128,10 +134,12 @@ func _draw() -> void:
 		if not bool(a.get("dotted", true)):
 			late.append([_to_px(v, Vector2(r.get_center().x, r.position.y)) + Vector2(0.0, -5.0), String(a["label"]), INK, true])
 			continue
-		for piece in Geometry2D.intersect_polygons(Geo.of_rect(Rect2(_to_px(v, r.position), r.size * float(v["scale"]))), room_poly):
+		for piece in Geometry2D.intersect_polygons(Geo.of_rect(Rect2(_to_px(v, r.position), r.size * float(v["scale"]))),
+			room_poly):
 			_line(piece, INK, 1.0, room_poly, 2.0, true)
 			var b := Geo.bounds(piece)
-			_label(font, Vector2(b.get_center().x, minf(b.end.y - 10.0, b.position.y + 22.0)), String(a["label"]), SMALL, INK, PAPER)
+			_label(font, Vector2(b.get_center().x, minf(b.end.y - 10.0, b.position.y + 22.0)), String(a["label"]), SMALL, INK,
+				PAPER)
 	for s: Dictionary in data.get("spots", []):
 		var c := _to_px(v, s["at"])
 		_line(PackedVector2Array([c + Vector2(-9.0, -9.0), c + Vector2(9.0, 9.0)]), INK, 2.0, room_poly, 0.0, false)

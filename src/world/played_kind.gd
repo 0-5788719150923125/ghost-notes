@@ -1,13 +1,13 @@
 extends RefCounted
 class_name PlayedKind
 
-## PlayedKind - a kind of session told round a top, as a row of `data/played/` ([constant SCHEMA]) says: whose record it is ([Ledger]), how
-## they sit ([SatRound]), the land in the middle where it is a model's ([LandKind]), and how what is thrown, stood, shown and filmed there
-## is ([HandThrows], [StoodPieces], [ShownFlat], [LensPages], [FilmedTop]). [PlayedTop] plays one.
+## PlayedKind - a kind of session told round a top, as a row of `data/played/` ([constant SCHEMA]) says: whose record it is
+## ([Ledger]), how they sit ([SatRound]), the land in the middle where it is a model's ([LandKind]), and how what is thrown,
+## stood, shown and filmed there is ([HandThrows], [StoodPieces], [ShownFlat], [LensPages], [FilmedTop]). [PlayedTop] plays one.
 ##
-## A session's events are gathered into what the top and the painter need ([method gather]), whose things are whose ([method theirs]) and
-## what stands in each throw's way ([method in_the_way]). Its script names each event by its number: read so a person can ([method
-## readable]), round a picture ([method page_story]), and by the picture each line is said over ([method paged]).
+## A session's events are gathered into what the top and the painter need ([method gather]), whose things are whose ([method
+## theirs]) and what stands in each throw's way ([method in_the_way]). Its script names each event by its number: read so a person
+## can ([method readable]), round a picture ([method page_story]), and by the picture each line is said over ([method paged]).
 ##
 ## Pure. Test: tests/world/game_tools_check.gd, tests/world/played_top_unit.gd.
 
@@ -19,14 +19,16 @@ const SCHEMA := {"type": "record", "fields": {
 	"land": {"type": "key", "required": true, "blurb": "The land a model's board is (data/lands/)."},
 	"film": {"type": "key", "required": true, "blurb": "How it is filmed (data/films/)."},
 	"staging": {"type": "key", "required": true, "blurb": "How a page of cut-outs is staged (data/stagings/)."},
-	"theirs": {"type": "record", "default": {}, "blurb": "What each throws, where nobody said: no two people's alike, by a color from a wheel.", "fields": {
+	"theirs": {"type": "record", "default": {},
+		"blurb": "What each throws, where nobody said: no two people's alike, by a color from a wheel.", "fields": {
 		"material": {"type": "text", "default": "plastic", "blurb": "What it is made of ([Substances])."},
 		"hue": {"type": "fraction", "default": 0.0, "blurb": "The first person's hue..."},
 		"step": {"type": "fraction", "default": 0.618, "blurb": "...and how far round the wheel the next one's is."},
 		"rich": {"type": "fraction", "default": 0.6, "blurb": "How strong the color is."},
 		"bright": {"type": "fraction", "default": 0.7, "blurb": "How bright."},
 		"ink": {"type": "color", "default": "#ffffff", "blurb": "What is printed on it."},
-		"size": {"type": "pair", "min": 0.01, "max": 100.0, "default": [1.0, 1.0], "blurb": "The least and most times its own size one may be."}}},
+		"size": {"type": "pair", "min": 0.01, "max": 100.0, "default": [1.0, 1.0],
+			"blurb": "The least and most times its own size one may be."}}},
 	"throws": HandThrows.SCHEMA, "pieces": StoodPieces.SCHEMA, "shown": ShownFlat.SCHEMA, "pages": LensPages.SCHEMA}}
 
 static var _of := {}
@@ -166,7 +168,8 @@ func theirs(people: PackedStringArray, prep: Dictionary) -> Dictionary:
 			if String(name).to_lower() == people[k].to_lower():
 				var said: Variant = (all[name] as Dictionary).get("dice") if all[name] is Dictionary else null
 				d = said if said is Dictionary else {}
-		var color := Color.from_hsv(fposmod(float(mine["hue"]) + float(k) * float(mine["step"]), 1.0), float(mine["rich"]), float(mine["bright"]))
+		var color := Color.from_hsv(fposmod(float(mine["hue"]) + float(k) * float(mine["step"]), 1.0), float(mine["rich"]),
+			float(mine["bright"]))
 		var made_of := String(d.get("material", mine["material"])).to_lower()
 		out[people[k]] = {
 			"material": made_of if Substances.has(made_of) else String(mine["material"]),
@@ -383,27 +386,32 @@ static func named(people: Dictionary, who: String) -> Variant:
 # --- as its agents are told it ----------------------------------------------------------------------------------
 
 
-## What is said round picture [param k] (1 up) of those that [param events] call for, by [param people] in [param script] ([method page_story]).
+## What is said round picture [param k] (1 up) of those that [param events] call for, by [param people] in [param script] ([method
+## page_story]).
 static func story_round(script: String, events: Array, people: Array, k: int) -> Dictionary:
 	var pictures := events.filter(func(e: Variant) -> bool: return String((e as Dictionary).get("kind", "")) == "picture")
-	return page_story(script, int((pictures[k - 1] as Dictionary).get("id", -1)) if k <= pictures.size() else -1, PackedStringArray(people))
+	return page_story(script, int((pictures[k - 1] as Dictionary).get("id", -1)) if k <= pictures.size() else -1,
+		PackedStringArray(people))
 
 
 # --- the session as it is kept ---------------------------------------------------------------------
 
-## The session as it was played, by the laws of [param key]: its [param events], its [param people], whoever runs it first, what was prepared ([param prep]),
-## the [param seats] the note gives them, the [param land] modeled for it, and whether its pictures are held to ink ([param inked]).
-static func gathered(key: String, events: Array, people: Array, prep: Variant, seats: Variant, land: Variant, inked: bool) -> Dictionary:
+## The session as it was played, by the laws of [param key]: its [param events], its [param people], whoever runs it first, what
+## was prepared ([param prep]), the [param seats] the note gives them, the [param land] modeled for it, and whether its pictures
+## are held to ink ([param inked]).
+static func gathered(key: String, events: Array, people: Array, prep: Variant, seats: Variant, land: Variant,
+	inked: bool) -> Dictionary:
 	var of_it := PlayedKind.of(key)
 	var modeled: Dictionary = of_it.land.sanitize(land) if land is Dictionary else {}
-	var game := of_it.gather(events, PackedStringArray(people), DataPath.record(prep), DataPath.record(seats), of_it.land.map_of(modeled) if not modeled.is_empty() else {})
+	var game := of_it.gather(events, PackedStringArray(people), DataPath.record(prep), DataPath.record(seats),
+		of_it.land.map_of(modeled) if not modeled.is_empty() else {})
 	if inked:
 		game["ink"] = true
 	return game
 
 
-## ...with the pages a look restaged ([param staging], [method restaged]) laid over it, and how its cast acts it ([param acting]), each beat on the page its
-## words of [param script] are over ([method paged]).
+## ...with the pages a look restaged ([param staging], [method restaged]) laid over it, and how its cast acts it ([param acting]),
+## each beat on the page its words of [param script] are over ([method paged]).
 static func session(game: Dictionary, staging: Variant, acting: Variant, script: Variant) -> Dictionary:
 	var out := restaged(game, DataPath.record(staging)).duplicate()
 	if acting is Dictionary:
@@ -441,8 +449,8 @@ static func restaged(game: Dictionary, staging: Dictionary) -> Dictionary:
 	return out
 
 
-## What is heard while each page of [param game] is up, by page: `[{who, says}]` out of its [param script], and `{table: true}` where the view goes to the table
-## between them (a roll, a figure moved).
+## What is heard while each page of [param game] is up, by page: `[{who, says}]` out of its [param script], and `{table: true}`
+## where the view goes to the table between them (a roll, a figure moved).
 static func heard_over(game: Dictionary, script: Variant) -> Array:
 	var of_id := {}
 	for d: Dictionary in game.get("events", []):
@@ -473,10 +481,11 @@ static func heard_over(game: Dictionary, script: Variant) -> Array:
 	return out
 
 
-## What a hand's edit [param text] of a played script comes to ([method readable]'s, or as it is), the script and its passages as [param ep] has them and
-## [param moves] its stretches: `{"writes": {a step: its words}, "beside": {a file: its text}}`, or `{"error": why}`. The words between the stretches'
-## marks go back to their passages; a picture's mark may be moved, taken out, given new words ("NAME: what it shows", painted again from them) or
-## added (`picture new`); every other mark must stand as it stood, in order - what was thrown was thrown.
+## What a hand's edit [param text] of a played script comes to ([method readable]'s, or as it is), the script and its passages as
+## [param ep] has them and [param moves] its stretches: `{"writes": {a step: its words}, "beside": {a file: its text}}`, or
+## `{"error": why}`. The words between the stretches' marks go back to their passages; a picture's mark may be moved, taken out,
+## given new words ("NAME: what it shows", painted again from them) or added (`picture new`); every other mark must stand as it
+## stood, in order - what was thrown was thrown.
 static func play_back(text: String, moves: Array, ep: Episode) -> Dictionary:
 	var rx := RegEx.create_from_string(MARK_RX)
 	var events := ep.fact("events_now") as Array
@@ -531,8 +540,8 @@ static func play_back(text: String, moves: Array, ep: Episode) -> Dictionary:
 	return _stretches_back(bare, renamed, made, rx, moves, ep)
 
 
-# The words and pictures of it: the files of the session's events with the pictures as they now are (a new one the session's last, so no page that is
-# painted already changes its number), and each stretch's words.
+# The words and pictures of it: the files of the session's events with the pictures as they now are (a new one the session's last,
+# so no page that is painted already changes its number), and each stretch's words.
 static func _stretches_back(bare: String, renamed: Dictionary, made: Array, rx: RegEx, moves: Array, ep: Episode) -> Dictionary:
 	var stretches := moves.filter(func(mv: Dictionary) -> bool: return not String(mv.get("say", "")).is_empty() \
 		and not (String(mv["kind"]) == "work" and ep.read_text(String(mv["say"])).is_empty()))
@@ -578,7 +587,8 @@ static func events_before(ep: Episode, say := "") -> Array:
 		if step == say:
 			break
 		var at := ep.dir.path_join(events_file(step))
-		var got: Variant = Episode.json_at(at) if step.begins_with("say:") and ep.has(step) and FileAccess.file_exists(at) else null
+		var got: Variant = Episode.json_at(at) if step.begins_with("say:") and ep.has(step) and FileAccess.file_exists(at) \
+			else null
 		if got is Array:
 			out = got
 	return out
@@ -591,8 +601,8 @@ static func land_in(doc: Variant) -> Dictionary:
 
 # --- what is made before it is played ----------------------------------------------------------------------------------
 
-## What preparation [param prep] lacks, each said in words: only what is read of it is required - each of [param players] a sheet and a
-## want.
+## What preparation [param prep] lacks, each said in words: only what is read of it is required - each of [param players] a sheet
+## and a want.
 static func prep_lacks(prep: Variant, players: Variant) -> PackedStringArray:
 	var lacks := func(flag: String, who := "") -> String: return Rules.say("table/game_prep.problems", {flag: true, "who": who})
 	if not (prep is Dictionary):
@@ -644,8 +654,8 @@ static func land_plan(kind: String, raw: Dictionary, seed: int) -> Dictionary:
 	return {"image": img} if img != null else {}
 
 
-## Those of [param figures] (`[{name}]`) that an earlier night of [param show] than [param seed] modeled, newest first, with their materials:
-## `{figures: [{name, thing}], materials}`.
+## Those of [param figures] (`[{name}]`) that an earlier night of [param show] than [param seed] modeled, newest first, with their
+## materials: `{figures: [{name, thing}], materials}`.
 static func figures_before(figures: Array, show: String, seed: int) -> Dictionary:
 	var want := {}
 	for f: Dictionary in figures:
@@ -660,7 +670,8 @@ static func figures_before(figures: Array, show: String, seed: int) -> Dictionar
 		for name: String in m["figures"]:
 			if not want.has(name.to_lower()) or not (m["figures"][name] is Dictionary):
 				continue
-			var placed := ThingLibrary.put_on({"things": [], "materials": out["materials"]}, {"thing": m["figures"][name], "materials": mats}, null)
+			var placed := ThingLibrary.put_on({"things": [], "materials": out["materials"]},
+				{"thing": m["figures"][name], "materials": mats}, null)
 			out["materials"] = placed["materials"]
 			(out["figures"] as Array).append({"name": want[name.to_lower()], "thing": (placed["things"] as Array)[0]})
 			want.erase(name.to_lower())

@@ -4,7 +4,8 @@ extends "res://tests/unit_ok_case.gd"
 ##
 ## - three surfaces, its face under, its back over and its edge between, as big and as thick as it is asked;
 ## - nothing of it is in a square corner (the control: with no radius it reaches there);
-## - its picture is the right way round on both sides: the top of its face is at -Z, and turned about its long side its left is on the left.
+## - its picture is the right way round on both sides: the top of its face is at -Z, and turned about its long side its left is on
+##   the left.
 ##
 ##     a unit of tests/geometry/geometry_units_check.gd (`-- --only=rounded_slab_unit`)
 
@@ -21,7 +22,8 @@ func _init() -> void:
 			var right := true
 			for i in at.size():
 				flat = flat and is_equal_approx(at[i].y, side * 0.001)
-				right = right and is_equal_approx(uv[i].y, 0.5 + at[i].z / size.y) and is_equal_approx(uv[i].x, 0.5 + side * at[i].x / size.x)
+				right = right and is_equal_approx(uv[i].y, 0.5 + at[i].z / size.y) \
+					and is_equal_approx(uv[i].x, 0.5 + side * at[i].x / size.x)
 			_ok(flat and right, "its %s is the right way round" % ("back" if s == 1 else "face"))
 		_ok(_corner(m, size) > 0.01 * (sqrt(2.0) - 1.0) * 0.95, "its corners are rounded")
 		_ok(_corner(RoundedSlab.mesh(size, 0.002, 0.0), size) < 1e-5, "control: square with no radius")

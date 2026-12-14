@@ -2,9 +2,9 @@ extends "res://tests/check_case.gd"
 
 ## made_record_probe - what every step of an episode is made from, written down to be held against another run
 ## ([code]scripts/pose_diff.py[/code]): the steps an episode has in order, what each needs, its row, and for each step an agent
-## makes the words it would be sent, the pictures it would be shown and the tools it would be offered. NOTHING IS SENT: a prompt is
-## caught where the queue would take it ([member ShowProducer._submit_job]), no process is started and nothing is installed, and
-## the queue's own places are held taken, so a job that slipped past could not start.
+## makes the words it would be sent, the pictures it would be shown and the tools it would be offered. NOTHING IS SENT: a prompt
+## is caught where the queue would take it ([member ShowProducer._submit_job]), no process is started and nothing is installed,
+## and the queue's own places are held taken, so a job that slipped past could not start.
 ##
 ## Making a prompt writes in the episode's folder, so it is handed a COPY, set afresh from the kept one before each run:
 ##
@@ -36,7 +36,8 @@ class Caught extends ShowProducer:
 
 	func _make_run(step: String) -> void:
 		var k := int(StepPlan.k_of(step))
-		got = {"host": "poses", "wanted": made.fact("poses_now", k), "carries": CarriedKit.sanitized(DataPath.record(made.read_json("kit:%d" % k)).get("carries", []))}
+		got = {"host": "poses", "wanted": made.fact("poses_now", k),
+			"carries": CarriedKit.sanitized(DataPath.record(made.read_json("kit:%d" % k)).get("carries", []))}
 
 	func _lacking(_needs: PackedStringArray) -> String:
 		return ""
@@ -131,7 +132,8 @@ func _spec(show: String) -> Dictionary:
 	var body := Manuscript.strip_frontmatter(FileAccess.get_file_as_string(note)) if FileAccess.file_exists(note) else ""
 	var deck := Dealt.listed(EpisodePlan.DEALT).of(body)
 	return {"title": show.capitalize(), "byline": "", "names": {}, "uploads_as": "", "voices": VOICES, "seats": [],
-		"brief": EpisodePlan.brief(body) if not body.is_empty() else "A brief.", "chooses": Dealt.listed(EpisodePlan.DEALT).chooses(body),
+		"brief": EpisodePlan.brief(body) if not body.is_empty() else "A brief.",
+			"chooses": Dealt.listed(EpisodePlan.DEALT).chooses(body),
 		"deck": deck if not deck.is_empty() else FixtureDeck.cards(), "fixed": CarriedProps.fixed_of(body),
 		"hand": EpisodePlan.hand_of(body), "writer": "claude", "painter": "codex", "direction": ""}
 

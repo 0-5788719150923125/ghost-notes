@@ -15,9 +15,11 @@ const DT := 1.0 / 30.0
 const Sheet3 := preload("res://src/scene/woven.gd")
 
 const OTHERS := {
-	"a flag on a pole": {"columns": 20, "rows": 12, "width": 0.9, "length": 0.55, "top": -0.35, "pin_by": [0, 2], "pin_end": false, "gather": 0.0, "cord": false,
+	"a flag on a pole": {"columns": 20, "rows": 12, "width": 0.9, "length": 0.55, "top": -0.35, "pin_by": [0, 2],
+		"pin_end": false, "gather": 0.0, "cord": false,
 		"gravity": 0.2, "tears": false, "blows": [0.6, 0.5], "from": 0.1, "steady": 5.0, "opacity": 1.0, "sways": 0.0},
-	"a paper banner": {"columns": 30, "rows": 4, "width": 1.5, "length": 0.15, "top": -0.1, "pin_by": [29, 0], "stiff": [1.0, 0.7, 0.5], "holds": [0.02, 0.2], "mass": 0.3,
+	"a paper banner": {"columns": 30, "rows": 4, "width": 1.5, "length": 0.15, "top": -0.1, "pin_by": [29, 0],
+		"stiff": [1.0, 0.7, 0.5], "holds": [0.02, 0.2], "mass": 0.3,
 		"opacity": 0.95, "gusts": [3, 3]},
 }
 
@@ -69,7 +71,8 @@ func _pins() -> void:
 	_ok(_made({"pin_by": [0, 0]})._sheet.pins == PackedInt32Array([0, 11]), "two corners")
 	_ok(_made({"pin_by": [2, 2], "pin_end": false})._sheet.pins == PackedInt32Array([0, 26, 52, 78]), "down a diagonal")
 	_ok(_made({"pin_by": [0, 3], "pin_end": false})._sheet.pins == PackedInt32Array([0, 36, 72]), "down an edge")
-	_ok(_made({"pin_from": [0.5, 0.0], "pin_by": [0, 0], "pin_end": false})._sheet.pins == PackedInt32Array([6]), "one peg in the middle")
+	_ok(_made({"pin_from": [0.5, 0.0], "pin_by": [0, 0], "pin_end": false})._sheet.pins == PackedInt32Array([6]),
+		"one peg in the middle")
 
 
 func _gusts() -> void:
@@ -93,8 +96,11 @@ func _wind() -> void:
 	_run(still, 3.0, _music(0.0))
 	_run(loud, 3.0, _music(1.0))
 	_run(moved, 3.0, _music(0.0, 0.0, 0.8))
-	_ok(moved._air.blows > still._air.blows * 3.0 and moved._air.blows > loud._air.blows, "a change in the music raises the wind, more than its level does (%.2f, %.2f, %.2f)" % [still._air.blows, loud._air.blows, moved._air.blows])
-	_ok(loud._sheet._length == still._sheet._length and loud._sheet.longest == still._sheet.longest, "...and neither makes the sheet larger")
+	_ok(moved._air.blows > still._air.blows * 3.0 and moved._air.blows > loud._air.blows,
+		"a change in the music raises the wind, more than its level does (%.2f, %.2f, %.2f)"
+		% [still._air.blows, loud._air.blows, moved._air.blows])
+	_ok(loud._sheet._length == still._sheet._length and loud._sheet.longest == still._sheet.longest,
+		"...and neither makes the sheet larger")
 
 
 ## The picture's sheet, which comes last of its chunks.
@@ -107,7 +113,8 @@ func _draws() -> void:
 	var l := _made({"tears": false})
 	_run(l, 0.5, _music())
 	var whole := _cloth(l._job(540.0))
-	_ok((whole["idx"] as PackedInt32Array).size() == 11 * 7 * 4 * 6 and (whole["pts"] as PackedVector2Array).size() == 23 * 15, "every cell is drawn, as four (%d corners)" % (whole["pts"] as PackedVector2Array).size())
+	_ok((whole["idx"] as PackedInt32Array).size() == 11 * 7 * 4 * 6 and (whole["pts"] as PackedVector2Array).size() == 23 * 15,
+		"every cell is drawn, as four (%d corners)" % (whole["pts"] as PackedVector2Array).size())
 	var job := l._job(540.0)
 	job.run({})
 	var off := 0.0
@@ -116,7 +123,8 @@ func _draws() -> void:
 	_ok(off < 0.01, "the finer sheet goes through every point of the sheet's own (%.4f)" % off)
 	l._sheet.part(l._sheet.across(3, 4))
 	l._sheet._find_cells()
-	_ok((_cloth(l._job(540.0))["idx"] as PackedInt32Array).size() == (11 * 7 - 2) * 4 * 6, "a torn thread opens the cells on both sides of it")
+	_ok((_cloth(l._job(540.0))["idx"] as PackedInt32Array).size() == (11 * 7 - 2) * 4 * 6,
+		"a torn thread opens the cells on both sides of it")
 
 
 func _light_of(job: Sheet3.Build) -> Color:
@@ -125,7 +133,8 @@ func _light_of(job: Sheet3.Build) -> Color:
 
 
 func _shades() -> void:
-	var flat := {"ripple": [0.0, 1, 0.0], "gather": 0.0, "light": [0.0, 0.0], "sheen": [0.0, 0.5, 8.0], "hue": 0.3, "sat": 0.6, "val": 0.5, "lights": 0, "tears": false}
+	var flat := {"ripple": [0.0, 1, 0.0], "gather": 0.0, "light": [0.0, 0.0], "sheen": [0.0, 0.5, 8.0], "hue": 0.3, "sat": 0.6,
+		"val": 0.5, "lights": 0, "tears": false}
 	var l := _made(flat)
 	var dull := _light_of(l._job(540.0))
 	l._high = 1.0
@@ -136,12 +145,14 @@ func _shades() -> void:
 	for i in turned.places.size():
 		turned.places[i].x *= -1.0
 	var away := _light_of(turned)
-	_ok(absf(dull.h - 0.3) < 0.01 and absf(away.h - 0.44) < 0.01, "the side turned away has a hue of its own (%.2f, %.2f)" % [dull.h, away.h])
+	_ok(absf(dull.h - 0.3) < 0.01 and absf(away.h - 0.44) < 0.01, "the side turned away has a hue of its own (%.2f, %.2f)"
+		% [dull.h, away.h])
 
 
 func _passes() -> void:
 	var fine := _made({"columns": 30, "rows": 20, "passes": 9})
-	_ok(fine._sheet.passes * fine._sheet.ties() <= Sheet3.TIES_MOST and fine._sheet.passes >= Sheet3.PASSES_LEAST, "a fine sheet has the passes a frame can pay for (%d)" % fine._sheet.passes)
+	_ok(fine._sheet.passes * fine._sheet.ties() <= Sheet3.TIES_MOST and fine._sheet.passes >= Sheet3.PASSES_LEAST,
+		"a fine sheet has the passes a frame can pay for (%d)" % fine._sheet.passes)
 	_ok(_made({"passes": 9})._sheet.passes == 9, "control: a coarse one has all that were told")
 
 
@@ -152,9 +163,11 @@ func _told_after() -> void:
 	var state := dice.state
 	var places := l._sheet.places.duplicate()
 	l.tell({"opacity": 0.9, "floor": [0.4, 0.5], "from": 3.0})
-	_ok(dice.state == state and l._build.opacity == 0.9 and l._sheet.floor_at == 0.4 and l._air.way.x < -0.9, "what is told after its making is heard, and draws nothing")
+	_ok(dice.state == state and l._build.opacity == 0.9 and l._sheet.floor_at == 0.4 and l._air.way.x < -0.9,
+		"what is told after its making is heard, and draws nothing")
 	l.tell({"lights": 2, "gusts": [4, 9]})
-	_ok(dice.state != state and l._vocabulary.size() >= 4 and l._sheet.places == places, "the lights and the gusts are drawn as they are told, and the sheet stays")
+	_ok(dice.state != state and l._vocabulary.size() >= 4 and l._sheet.places == places,
+		"the lights and the gusts are drawn as they are told, and the sheet stays")
 
 
 func _others() -> void:
@@ -173,8 +186,10 @@ func _others() -> void:
 		var held := true
 		for node in l._sheet.pins:
 			held = held and was[node].distance_to(l._sheet.places[node]) < 0.05
-		_ok((_cloth(l._job(540.0))["idx"] as PackedInt32Array).size() > 1000 and far > 0.03 and held and (scene.get("_play") as ScenePlay).error.is_empty(),
+		_ok((_cloth(l._job(540.0))["idx"] as PackedInt32Array).size() > 1000 and far > 0.03 and held
+			and (scene.get("_play") as ScenePlay).error.is_empty(),
 			"%s, told as rows alone, moves in the air and is held (as far as %.2f)" % [name, far])
 		if name == "a flag on a pole":
-			_ok(l._sheet.places[l._sheet.columns * 6 - 1].x > 0.2, "...and stands out downwind (its free edge at %.2f)" % l._sheet.places[l._sheet.columns * 6 - 1].x)
+			_ok(l._sheet.places[l._sheet.columns * 6 - 1].x > 0.2, "...and stands out downwind (its free edge at %.2f)"
+				% l._sheet.places[l._sheet.columns * 6 - 1].x)
 		scene.free()

@@ -59,10 +59,13 @@ func _ok(cond: bool, what: String) -> void:
 func _chooses() -> bool:
 	_ok(Dealt.listed(EpisodePlan.DEALT).chooses(BRIEF), "a Cards section of prose alone did not leave the deck to the producer")
 	_ok(Dealt.listed(EpisodePlan.DEALT).of(BRIEF).is_empty(), "a chosen deck was read as a deck of the show's own")
-	_ok(Dealt.listed(EpisodePlan.DEALT).strip(BRIEF) == BRIEF, "the prose that says what the cards are did not reach the agents whole")
+	_ok(Dealt.listed(EpisodePlan.DEALT).strip(BRIEF) == BRIEF,
+		"the prose that says what the cards are did not reach the agents whole")
 	var listed := BRIEF + "\n- Ace: one.\n- Two: two.\n"
-	_ok(not Dealt.listed(EpisodePlan.DEALT).chooses(listed) and Dealt.listed(EpisodePlan.DEALT).of(listed).size() == 2, "control: a listed deck was left to the producer")
-	_ok(Dealt.listed(EpisodePlan.DEALT).chooses("# A show\n\nNo cards here.") and Dealt.listed(EpisodePlan.DEALT).of("No cards here.").is_empty(),
+	_ok(not Dealt.listed(EpisodePlan.DEALT).chooses(listed) and Dealt.listed(EpisodePlan.DEALT).of(listed).size() == 2,
+		"control: a listed deck was left to the producer")
+	_ok(Dealt.listed(EpisodePlan.DEALT).chooses("# A show\n\nNo cards here.")
+		and Dealt.listed(EpisodePlan.DEALT).of("No cards here.").is_empty(),
 		"a show with no Cards section was given a deck the app keeps")
 	print("cards_choose_check: chooses - a brief that lists no card leaves the deck to the producer")
 	return true
@@ -88,7 +91,8 @@ func _framing() -> bool:
 	var aside_plan := {"spread": {"positions": [{"name": "First", "asks": "?"},
 		{"name": "Second", "asks": "?", "comment": "aside", "destination": "box"}]},
 		"staging": {"source": "box", "text": "front"}, "look": {"deck_name": "D"}}
-	var aside_prompt := String(PaperEpisode.passage("S", BRIEF, aside_plan, "2", ["I was telling you about the old alley."], [{"name": "Earlier"}, {"name": "HIDDEN CARD", "booklet": {"upright": "HIDDEN DETAILS"}}], 2).prompt_of())
+	var aside_prompt := String(PaperEpisode.passage("S", BRIEF, aside_plan, "2", ["I was telling you about the old alley."],
+		[{"name": "Earlier"}, {"name": "HIDDEN CARD", "booklet": {"upright": "HIDDEN DETAILS"}}], 2).prompt_of())
 	_ok(aside_prompt.contains("Continue the thought") and not aside_prompt.contains("HIDDEN CARD")
 		and not aside_prompt.contains("HIDDEN DETAILS"),
 		"an aside leaves the held card entirely out of the writer's prompt")
@@ -162,7 +166,8 @@ func _box() -> bool:
 
 # The [param places] of a spread as a plan staged as [param staging] lands them.
 func _placed(places: Array, staging: Dictionary) -> Array:
-	return PaperEpisode.planned({"look": {}, "staging": staging, "spread": {"positions": places}}, {}, [], FixtureDeck.cards())["spread"]["positions"]
+	return PaperEpisode.planned({"look": {}, "staging": staging, "spread": {"positions": places}}, {}, [],
+		FixtureDeck.cards())["spread"]["positions"]
 
 
 # How much is said of [param place], and where it goes.
@@ -203,7 +208,8 @@ func _put_back() -> bool:
 	var deck := [{"destination": "box"}, {"destination": "stack"}]
 	deck = _placed(deck, {"source": "deck"})
 	var dealt := [{"comes": "dealt", "destination": "box"}, {"comes": "swept", "destination": "box"},
-		{"comes": "swept", "destination": "box"}, {"comes": "swept", "destination": "box"}, {"destination": "box", "comment": "brief"}]
+		{"comes": "swept", "destination": "box"}, {"comes": "swept", "destination": "box"},
+			{"destination": "box", "comment": "brief"}]
 	dealt = _placed(dealt, st)
 	_ok(not (deck[0] as Dictionary).has("destination") and String(deck[1]["destination"]) == "stack"
 		and not (dealt[0] as Dictionary).has("destination") and not (dealt[1] as Dictionary).has("destination")
@@ -260,7 +266,8 @@ func _put_back() -> bool:
 	var every := {"spread": {"positions": [{"name": "a", "asks": "?", "destination": "box"},
 		{"name": "b", "asks": "?", "destination": "box"}]},
 		"staging": {"source": "box", "text": "front"}, "look": {"deck_name": "D"}}
-	var every_prompt := String(PaperEpisode.passage("S", BRIEF, every, "1", ["Hello."], [{"name": "Card A"}], 2).prompt_of()).replace("This card", "this card")
+	var every_prompt := String(PaperEpisode.passage("S", BRIEF, every, "1", ["Hello."], [{"name": "Card A"}],
+		2).prompt_of()).replace("This card", "this card")
 	_ok(not every_prompt.contains("PASSED OVER") and every_prompt.contains("goes back into the box"),
 		"control: in a spread that puts every card back, a card was called passed over")
 	# A quick reading still reads each card: a short look, never a passed-over card's few words - which its card put back is

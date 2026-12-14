@@ -281,7 +281,8 @@ func _draw_shapes(dice: RandomNumberGenerator) -> void:
 
 
 ## A shape of [param n] corners reaching [param r], turned [param turned], about its middle.
-static func _outlined(kind: String, n: int, r: float, turned: float, size: Vector2, dice: RandomNumberGenerator) -> PackedVector2Array:
+static func _outlined(kind: String, n: int, r: float, turned: float, size: Vector2,
+	dice: RandomNumberGenerator) -> PackedVector2Array:
 	var out := PackedVector2Array()
 	match kind:
 		"bar":

@@ -102,9 +102,11 @@ func _marks() -> void:
 	_ok(MarkedScript.of("table").compose(fan["passages"]).contains("<!-- table: fan 3-5 -->"), "and is written back as one")
 	var boxed := MarkedScript.of("table").parse("<!-- table: open -->\n\nHi.\n\n<!-- table: draw 1 -->\n\nOne.\n")
 	var decked := MarkedScript.of("table").parse("<!-- table: shuffle -->\n\nHi.\n\n<!-- table: draw 1 -->\n\nOne.\n")
-	_ok(String(boxed["source"]) == "box" and is_equal_approx(float((boxed["actions"] as Array)[1]["dur"]), Moves.of("table").move("draw").rest),
+	_ok(String(boxed["source"]) == "box"
+		and is_equal_approx(float((boxed["actions"] as Array)[1]["dur"]), Moves.of("table").move("draw").rest),
 		"a box's first card waits for no push (%.2f s)" % float((boxed["actions"] as Array)[1]["dur"]))
-	_ok(is_equal_approx(float((decked["actions"] as Array)[1]["dur"]), Moves.of("table").move("draw").rest + Moves.of("table").move("push").rest),
+	_ok(is_equal_approx(float((decked["actions"] as Array)[1]["dur"]), Moves.of("table").move("draw").rest
+		+ Moves.of("table").move("push").rest),
 		"control: a deck's first card waits for the push (%.2f s)" % float((decked["actions"] as Array)[1]["dur"]))
 	_ok(Moves.of("table").rest_of("fan", false, false, true, 4) > Moves.of("table").rest_of("fan", false, false, true, 2),
 		"a waterfall of four rests longer than one of two")
@@ -183,7 +185,8 @@ func _layouts() -> void:
 							and FlatLay.overlaps(slots[0], slots[1], Dealt.foot_of("cards")):
 							shaped += 1
 					"waterfall":
-						if FlatLay.overlaps(slots[1], slots[2], Dealt.foot_of("cards")) and FlatLay.overlaps(slots[2], slots[3], Dealt.foot_of("cards")) \
+						if FlatLay.overlaps(slots[1], slots[2], Dealt.foot_of("cards")) \
+							and FlatLay.overlaps(slots[2], slots[3], Dealt.foot_of("cards")) \
 								and not FlatLay.overlaps(slots[0], slots[1], Dealt.foot_of("cards")):
 							shaped += 1
 					"sideways":
@@ -200,7 +203,8 @@ func _layouts() -> void:
 		var r2 := RandomNumberGenerator.new()
 		r2.seed = s
 		var a := _staged(_cards([{}, {}, {}, {}, {}]), r1, NamedPlaces.of("table").seated(s))
-		var b := LaidFlat.of("table").drawn(5, r2, NamedPlaces.of("table").seated(s), Dealt.clear_of(EpisodePlan.DEALT, NamedPlaces.of("table").seated(s)["deck"]))
+		var b := LaidFlat.of("table").drawn(5, r2, NamedPlaces.of("table").seated(s),
+			Dealt.clear_of(EpisodePlan.DEALT, NamedPlaces.of("table").seated(s)["deck"]))
 		for i in 5:
 			same = same and (a[i]["pos"] as Vector3).is_equal_approx(b[i]["pos"]) \
 				and is_equal_approx(float(a[i]["yaw"]), float(b[i]["yaw"]))
@@ -472,8 +476,8 @@ func _deck_reversals() -> void:
 	# The way it faces, not its tilt: the first card is drawn as the shuffle ends, and a riffle under way then is cut short, its
 	# cards still tipped in the hand while the deck squares
 	var way := func(a: Vector3, b: Vector3) -> float: return Vector2(a.x, a.z).normalized().dot(Vector2(b.x, b.z).normalized())
-	# A card on the deck is the deck's own top card until the hand takes it ([method Dealt.taken_by]): the back on top is the first
-	# card's until it leaves, then the next card's, on the card under it
+	# A card on the deck is the deck's own top card until the hand takes it ([method Dealt.taken_by]): the back on top is the
+	# first card's until it leaves, then the next card's, on the card under it
 	var under := cards_part.pile[format._plan.dealt.pile.count - 2] as MeshInstance3D
 	_posed(cards_part.dealing().leaves(0) - 0.01)
 	_ok(top.visible and not (cards_part.things[0] as MeshInstance3D).visible
@@ -637,7 +641,8 @@ func _box_show() -> void:
 		var canvas := b.shown.printed
 		printed = printed and canvas.printed and canvas.back and not canvas.anonymous
 		left[String(canvas.card.get("key", ""))] = String(canvas.card.get("name", ""))
-	_ok(left.size() == int(cards_part.dealt.row["shines"]["written"]) and not left.has("c0") and not left.has("c1") and not left.has("c2")
+	_ok(left.size() == int(cards_part.dealt.row["shines"]["written"]) and not left.has("c0") and not left.has("c1")
+		and not left.has("c2")
 		and left.values().all(func(n: String) -> bool: return n.begins_with("Card ")),
 		"they are printed as the deck's own cards the draw left in (%s)" % ", ".join(left.values()))
 	_ok(printed and (cards_part.things[0] as MeshInstance3D).get_surface_override_material(1)
@@ -1458,4 +1463,5 @@ func _waterfall_shown() -> void:
 
 
 static func _staged(cards: Array, rng: RandomNumberGenerator, lay: Dictionary, box := Vector2.ZERO) -> Array:
-	return LaidFlat.of("table").piled(cards.map(LaidFlat.place_of), rng, lay, Dealt.clear_of(EpisodePlan.DEALT, lay["deck"], box), box != Vector2.ZERO)
+	return LaidFlat.of("table").piled(cards.map(LaidFlat.place_of), rng, lay, Dealt.clear_of(EpisodePlan.DEALT, lay["deck"], box),
+		box != Vector2.ZERO)

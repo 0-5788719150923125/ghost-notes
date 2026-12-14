@@ -11,10 +11,10 @@ extends SceneTree
 ##   Resting.FLAT] is never rested on.
 ## - [method Resting.rest_points] draws a foot's corners in, so a foot as wide as the tray's floor rests on the floor
 ##   (control: the corners themselves reach the rim, and rest on it).
-## - [method LayoutPlacer.rests]: `on` kept where it names another thing (in any case: written as that thing is named), dropped where
-##   it names the thing itself, nothing on the table, a strand laid along its path or the cards' box; a circle loses one link; in
-##   a stack higher than [method LayoutPlacer.limits] the first thing past the most stands on the table, and what was on it
-##   stays on it. Control: the test's own count of bad `on`s finds every one of them in the fixture before it is made safe, and
+## - [method LayoutPlacer.rests]: `on` kept where it names another thing (in any case: written as that thing is named), dropped
+##   where it names the thing itself, nothing on the table, a strand laid along its path or the cards' box; a circle loses one
+##   link; in a stack higher than [method LayoutPlacer.limits] the first thing past the most stands on the table, and what was on
+##   it stays on it. Control: the test's own count of bad `on`s finds every one of them in the fixture before it is made safe, and
 ##   none after. Through [method SetPart.described] too.
 ## - [method LayoutPlacer.resting_order]: what rests is stood after what it rests on, bottom first.
 

@@ -1,15 +1,15 @@
 extends Layer.Base
 
-## escape_field - an escape-time set over the whole frame ([EscapeTime]: the Mandelbrot set and its kin), colored by how each point
-## leaves, and a view of it that closes on a point of its edge, or draws away from one, for as long as it is shown
+## escape_field - an escape-time set over the whole frame ([EscapeTime]: the Mandelbrot set and its kin), colored by how each
+## point leaves, and a view of it that closes on a point of its edge, or draws away from one, for as long as it is shown
 ## ([constant Layer.REGISTRY] names it by path).
 ##
 ## The frame is one fragment program (shaders/fractal_field.gdshader). This half finds the point, lays the colors out as a ramp
 ## that closes on itself, and moves the view.
 ##
-## THE VIEW GOES ONE WAY and never turns round. It is measured in e-folds of its scale, so it opens at one rate at any depth, and it
-## eases to rest at the end of its range. What it can resolve differs twentyfold between families, so its pace is a `journey` in
-## seconds over the depth there is, never a rate. Loud music only quickens it: the set itself never moves to the music.
+## THE VIEW GOES ONE WAY and never turns round. It is measured in e-folds of its scale, so it opens at one rate at any depth, and
+## it eases to rest at the end of its range. What it can resolve differs twentyfold between families, so its pace is a `journey`
+## in seconds over the depth there is, never a rate. Loud music only quickens it: the set itself never moves to the music.
 ##
 ## HOW DEEP IT GOES is what the arithmetic can tell apart: about 3e-4 of the plane in 32 bits. The plain squared set goes to 1e-7,
 ## since its point's orbit is followed here in 64 bits and the program holds only the difference from it (see the shader's
@@ -207,7 +207,8 @@ func _end() -> float:
 	return _wide if _way > 0.0 else _deep
 
 
-## The colors round the ramp: the hue walks out and back, the light on a round of its own, so there is a dark band and a light one.
+## The colors round the ramp: the hue walks out and back, the light on a round of its own, so there is a dark band and a light
+## one.
 func _stops() -> PackedColorArray:
 	var vals: Array = cfg.get("vals", [0.08, 0.9])
 	var sats: Array = cfg.get("sats", [0.4, 0.9])
@@ -224,8 +225,8 @@ func _stops() -> PackedColorArray:
 	return out
 
 
-## [param stops] as a strip that closes on itself, so that it repeats with no seam. It carries its smaller sizes: near the edge the
-## colors come round many times within a pixel, and the program reads the size that has them averaged.
+## [param stops] as a strip that closes on itself, so that it repeats with no seam. It carries its smaller sizes: near the edge
+## the colors come round many times within a pixel, and the program reads the size that has them averaged.
 static func ramp_of(stops: PackedColorArray) -> Image:
 	var n := stops.size()
 	var img := Image.create(RAMP, 1, false, Image.FORMAT_RGBA8)
@@ -265,7 +266,8 @@ func draw(ci: CanvasItem, u: float) -> void:
 		return
 	# A dark ground under it, seen only as the scene fades.
 	var ground := scene.size * 0.5 * GROUND_PAST / maxf(0.001, scene.view.zoom_actual())
-	ci.draw_colored_polygon(PackedVector2Array([-ground, Vector2(ground.x, -ground.y), ground, Vector2(-ground.x, ground.y)]), _ground)
+	ci.draw_colored_polygon(PackedVector2Array([-ground, Vector2(ground.x, -ground.y), ground, Vector2(-ground.x, ground.y)]),
+		_ground)
 	if _quad == null:
 		_quad = Layer.FieldQuad.new()
 		_quad.material = _mat

@@ -3,12 +3,14 @@ extends "res://tests/unit_ok_case.gd"
 ## The `isolines` layer (src/scene/isolines.gd):
 ##   a unit of tests/scene/scene_units_check.gd (`-- --only=isolines_unit`)
 ##
-## - A REDRAWING IS NOT SEEN: wherever the window is, the field is read at the same places of the ground; the uplift moves it by no
-##   more between two drawings than its step allows. Control: told no waves, two drawings are one; told a larger step it moves more.
+## - A REDRAWING IS NOT SEEN: wherever the window is, the field is read at the same places of the ground; the uplift moves it by
+##   no more between two drawings than its step allows. Control: told no waves, two drawings are one; told a larger step it moves
+##   more.
 ## - The key's line climbs a heavier line at a time after the key. Control: no key, it holds the middle.
 ## - The window leaves for its next place at a change, and at its longest stay. Control: told no places it stays.
 ## - A beat marks a summit, never more than told, and the sweep clears them. Control: told none, none.
-## - What is told in turn is drawn as it is when told at once; what is never told, from its own stream: the scene's dice do not move.
+## - What is told in turn is drawn as it is when told at once; what is never told, from its own stream: the scene's dice do not
+##   move.
 ## - A SECOND THING AS DATA: a chart of pressure over a night sky - no paper, no frame, no marks - is a declaration alone.
 
 const DT := 1.0 / 30.0
@@ -19,7 +21,8 @@ const CHART := {"label": "Pressure chart", "blurb": "A unit's scene.", "framing"
 	"steps": [
 		{"layer": "bed", "set": {"hue": 0.6, "val": 0.15, "pools": 2}},
 		{"layer": "stars", "set": {"count": 40}},
-		{"layer": "isolines", "live": {"tonal": {"signal": "key"}}, "set": {"land": "billow", "grain": 0.8, "span": 1.4, "levels": 9,
+		{"layer": "isolines", "live": {"tonal": {"signal": "key"}},
+			"set": {"land": "billow", "grain": 0.8, "span": 1.4, "levels": 9,
 			"ink": [0.55, 0.2, 0.9], "light_ink": true, "drift": 4, "drift_step": 0.002, "every": 0.2}}]}
 
 var _scenes: Array[GhostScene] = []
@@ -96,7 +99,8 @@ func _redrawn() -> void:
 		var was := up._next().sample()
 		_play(up, 0.5)
 		steps_up.append(_most(was, up._next().sample()) / up._step_up)
-	_ok(steps_up[0] > 0.0 and steps_up[0] <= 0.03 * 1.8 * 1.1, "between two drawings it rises by no more than told (%.4f of a level)" % steps_up[0])
+	_ok(steps_up[0] > 0.0 and steps_up[0] <= 0.03 * 1.8 * 1.1,
+		"between two drawings it rises by no more than told (%.4f of a level)" % steps_up[0])
 	_ok(steps_up[1] > steps_up[0] * 2.0, "control: told a larger step, it rises further (%.4f)" % steps_up[1])
 
 
@@ -150,7 +154,8 @@ func _marks() -> void:
 
 
 func _told() -> void:
-	var all := {"land": "ridged", "octaves": 3, "grain": 2.5, "eroded": 0.2, "signs": 10, "places": 3, "uplift_secs": 60.0, "uplift": 4,
+	var all := {"land": "ridged", "octaves": 3, "grain": 2.5, "eroded": 0.2, "signs": 10, "places": 3, "uplift_secs": 60.0,
+		"uplift": 4,
 		"drift_secs": 50.0, "drift": 3, "samples": 40}
 	var once_dice := _rng(9)
 	var once := Isolines.new(once_dice, all)
@@ -184,7 +189,8 @@ func _second() -> void:
 		f.energy = 0.4
 		scene.update(f, DT)
 	var l: Isolines = scene.layers[2]
-	_ok((scene._play as ScenePlay).error.is_empty(), "a pressure chart is a declaration alone (%s)" % (scene._play as ScenePlay).error)
+	_ok((scene._play as ScenePlay).error.is_empty(), "a pressure chart is a declaration alone (%s)"
+		% (scene._play as ScenePlay).error)
 	l._forge.flush()
 	var corners := 0
 	for chunk: Dictionary in l._forge._packet:

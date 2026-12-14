@@ -1,22 +1,25 @@
 extends RefCounted
 class_name SetMakes
 
-## SetMakes - what plays each thing of a format's set on a note: its makes by role ([PropMakes]), kept on the Format card's generic rows
-## ([PartRows], the part `set`) - chosen from the library, or designed by an agent for this note ([RoleDesign]), another kind of one when asked
-## (the one before stays in the library).
+## SetMakes - what plays each thing of a format's set on a note: its makes by role ([PropMakes]), kept on the Format card's
+## generic rows ([PartRows], the part `set`) - chosen from the library, or designed by an agent for this note ([RoleDesign]),
+## another kind of one when asked (the one before stays in the library).
 ##
-## WHAT THE EPISODE'S PLAN ADDS IS BROUGHT ONTO THE SET (its `adds`, [method SetPart.adds_of]; [method read_adds]): each one no make plays yet is
-## designed from the plan's words ([method RoleDesign.role_row]), under the key it is to stand by ([method SetPart.free_key]: a room's things are
-## many); its make keeps those words (`asked`), so it is brought once. More may be asked for here, in words ([method ask_for]).
+## WHAT THE EPISODE'S PLAN ADDS IS BROUGHT ONTO THE SET (its `adds`, [method SetPart.adds_of]; [method read_adds]): each one no
+## make plays yet is designed from the plan's words ([method RoleDesign.role_row]), under the key it is to stand by ([method
+## SetPart.free_key]: a room's things are many); its make keeps those words (`asked`), so it is brought once. More may be asked
+## for here, in words ([method ask_for]).
 ##
-## EACH EPISODE KEEPS ITS OWN ([EpisodeOwn], where the format's `episode_own` says): one unlocked is designed anew by Generate, or - on the set only
-## because someone described it - taken off it ([method drop_unasked]).
+## EACH EPISODE KEEPS ITS OWN ([EpisodeOwn], where the format's `episode_own` says): one unlocked is designed anew by Generate, or
+## - on the set only because someone described it - taken off it ([method drop_unasked]).
 ##
-## Where each is moved is [SetMoves]; its rows are [SetRoles]'. Test: tests/world/episode_locks_check.gd, tests/studio/role_choice_check.gd.
+## Where each is moved is [SetMoves]; its rows are [SetRoles]'. Test: tests/world/episode_locks_check.gd,
+## tests/studio/role_choice_check.gd.
 
 ## The makes changed: the set stands again with them.
 signal changed
-## An agent designed what plays [param role], kept as [param name]: to be placed and looked at where it stands ([param pick]: who designed it).
+## An agent designed what plays [param role], kept as [param name]: to be placed and looked at where it stands ([param pick]: who
+## designed it).
 signal designed_now(role: String, name: String, pick: Dictionary)
 
 ## The format whose set it is ([constant Format.REGISTRY]), and the note's panel, null in a test.
@@ -72,7 +75,8 @@ func _keep(now: Dictionary) -> void:
 ## The plan in [param dir] read again for what it adds to the set (its `adds`), and those not on it yet.
 func read_adds(dir: String) -> void:
 	var path := dir.path_join("plan.json") if not dir.is_empty() else ""
-	var plan: Variant = JSON.parse_string(FileAccess.get_file_as_string(path)) if not path.is_empty() and FileAccess.file_exists(path) else null
+	var plan: Variant = JSON.parse_string(FileAccess.get_file_as_string(path)) if not path.is_empty() \
+		and FileAccess.file_exists(path) else null
 	_plan_adds = Array((plan as Dictionary)["adds"]) if plan is Dictionary and (plan as Dictionary).get("adds") is Array else []
 	_take_adds()
 
@@ -217,7 +221,8 @@ func carried_from() -> String:
 
 
 ## A thing asked for in [param words] beyond the plan's, by a hand or an agent arranging the scene: the first thing the set takes
-## once someone describes it that can take another, designed by an agent now ([method design]). `{name}` the key it will stand by, else `{error}`.
+## once someone describes it that can take another, designed by an agent now ([method design]). `{name}` the key it will stand by,
+## else `{error}`.
 func ask_for(words: String) -> Dictionary:
 	var said := words.strip_edges()
 	if said.is_empty():

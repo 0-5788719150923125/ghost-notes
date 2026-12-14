@@ -67,7 +67,8 @@ class_name SetPart
 const FIELDS := {
 	"things": {"label": "Things", "type": "list", "default": [], "of": THING,
 		"blurb": "Its things, in the order they stand ([constant THING])."},
-	"moves": {"label": "Moves", "type": "list", "default": [], "of": MOVE, "blurb": "What is moved over show time ([constant MOVE])."},
+	"moves": {"label": "Moves", "type": "list", "default": [], "of": MOVE,
+		"blurb": "What is moved over show time ([constant MOVE])."},
 	"lights": {"label": "Lights", "type": "list", "default": [], "of": LIGHT, "blurb": "Its own lights ([constant LIGHT])."},
 	"seed": {"label": "Seed", "type": "seed", "default": 1,
 		"blurb": "The number every make of the set is drawn with, wherever it is stood."},
@@ -105,7 +106,8 @@ const THING := {"type": "record", "fields": {
 	"prop": {"type": "key", "blurb": "The prop that plays it (data/props/), where no role's make does..."},
 	"told": {"type": "data", "blurb": "...and what it is told of what it takes."},
 	"lid": LID,
-	"shows": {"type": "map", "of": {"type": "ref", "to": "faces"}, "blurb": "A face of its make's -> what is shown on it (data/faces/)."},
+	"shows": {"type": "map", "of": {"type": "ref", "to": "faces"},
+		"blurb": "A face of its make's -> what is shown on it (data/faces/)."},
 	"mixed": {"type": "data", "blurb": "It and its copies, in the order they are written, mixed by one law after another ([constant GroupLaws.CHAIN])."},
 	"expected": {"type": "toggle",
 		"blurb": "The set has none of its own: a plan is told to list every one its brief describes."}}}
@@ -113,7 +115,8 @@ const THING := {"type": "record", "fields": {
 ## What covers a thing: a prop as wide and as deep as it is, and how it sits on it.
 const LID := {"type": "record", "blurb": "What covers it.", "fields": {
 	"prop": {"type": "key", "required": true, "blurb": "The prop (data/props/), told how `wide` and `deep` it is."},
-	"over": {"type": "number", "min": 0.0, "max": 100.0, "default": 1.6, "blurb": "How much larger each way than what it covers (cm)."},
+	"over": {"type": "number", "min": 0.0, "max": 100.0, "default": 1.6,
+		"blurb": "How much larger each way than what it covers (cm)."},
 	"sunk": {"type": "meters", "default": 0.0015, "blurb": "How far its top is over its own middle (meters)..."},
 	"on": {"type": "meters", "default": 0.009, "blurb": "...and that over what it covers."}}}
 
@@ -133,8 +136,10 @@ const MOVE := {"type": "record", "fields": {
 	"way": {"type": "ref", "to": "ways", "required": true, "blurb": "The way it goes (data/ways/)..."},
 	"turns": {"type": "ref", "to": "ways", "default": "", "blurb": "...and turns as it does, where that is another."},
 	"from": PLACE, "to": PLACE,
-	"at": {"type": "data", "blurb": "When it begins: a second of the show, or a moment by its name ([constant Format.QUESTIONS] `moment_at`)."},
-	"shade": {"type": "fraction", "default": 0.0, "blurb": "How dark its shade on the top is; a lid's comes as it leaves what it covers."}}}
+	"at": {"type": "data",
+		"blurb": "When it begins: a second of the show, or a moment by its name ([constant Format.QUESTIONS] `moment_at`)."},
+	"shade": {"type": "fraction", "default": 0.0,
+		"blurb": "How dark its shade on the top is; a lid's comes as it leaves what it covers."}}}
 
 ## A light of the set's own, as the header says (a directional light reads only its name, energy, color and rotation).
 const LIGHT := LitRow.SCHEMA
@@ -216,8 +221,8 @@ func audit_surfaces() -> Array:
 	return out
 
 
-## What is at [param at] (pixels of the view it is seen in), of what its generator's layout stood ([method LayoutPlacer.met_by]): `{thing,
-## part}`, {} for none.
+## What is at [param at] (pixels of the view it is seen in), of what its generator's layout stood ([method LayoutPlacer.met_by]):
+## `{thing, part}`, {} for none.
 func pick(at: Vector2) -> Dictionary:
 	var cam := format.world_camera
 	if placer == null or cam == null or not cam.is_inside_tree():
@@ -228,7 +233,8 @@ func pick(at: Vector2) -> Dictionary:
 ## What stood its generator's things ([LayoutPlacer]): one with nothing on it where none of them was placed so.
 var placer: LayoutPlacer:
 	get:
-		var by := (stood.get("generated", {}) as Dictionary).get("placer") as LayoutPlacer if stood.get("generated") is Dictionary else null
+		var by := (stood.get("generated", {}) as Dictionary).get("placer") as LayoutPlacer \
+			if stood.get("generated") is Dictionary else null
 		return by if by != null else _none_placed
 var _none_placed := LayoutPlacer.new()
 
@@ -262,10 +268,10 @@ var hides := true
 var _unseen: Array[Dictionary] = []       # what is hidden, as it stood
 
 
-## Those of its generator's things that stand out of the shot for nobody hidden ([method ShotReach.for_nobody]), and any hidden before
-## shown: hidden, a thing costs no draw and no shadow, and is still there for what meets it. [param written] are the things as
-## written, [param acts] what is done with them, [param kept] those a person moved, the eye at [param cam]. While the eye is let go
-## of they are shown ([method eye_freed]).
+## Those of its generator's things that stand out of the shot for nobody hidden ([method ShotReach.for_nobody]), and any hidden
+## before shown: hidden, a thing costs no draw and no shadow, and is still there for what meets it. [param written] are the things
+## as written, [param acts] what is done with them, [param kept] those a person moved, the eye at [param cam]. While the eye is
+## let go of they are shown ([method eye_freed]).
 func hide_unseen(written: Array, acts: Variant, kept: Dictionary, cam: Transform3D, fov: float) -> void:
 	show_unseen()
 	if hides and placer != null:
@@ -313,7 +319,8 @@ func _take_moves() -> void:
 	_hand = Handled.new("stands")
 	if stood.is_empty():
 		return
-	var sides: Dictionary = (stood.get("generated", {}) as Dictionary).get("sides", {}) if stood.get("generated") is Dictionary else {}
+	var sides: Dictionary = (stood.get("generated", {}) as Dictionary).get("sides", {}) if stood.get("generated") is Dictionary \
+		else {}
 	var rigs: Dictionary = (stood.get("rigs", {}) as Dictionary).merged(stood.get("fixtures", {}))
 	var lids: Dictionary = stood.get("lids", {})
 	for of: Dictionary in setting("moves"):
@@ -348,8 +355,8 @@ func _take_moves() -> void:
 	_hand.lay()
 
 
-## Where place [param of] ([constant PLACE]) has [param g], in its parent's space: [param wide] what a lid covers, [param side] which
-## side is its own.
+## Where place [param of] ([constant PLACE]) has [param g], in its parent's space: [param wide] what a lid covers, [param side]
+## which side is its own.
 static func _placed_by(of: Dictionary, g: Going, wide: float, side: float) -> Transform3D:
 	var by := _vec3(of["by"])
 	by.x = side * (by.x + (wide + float(of["past"]) if float(of["past"]) >= 0.0 else 0.0))
@@ -850,7 +857,8 @@ static func _stand_things(spec: Dictionary, seed: int, makes: Dictionary, places
 		var role := String(th.get("role", key))
 		var number := hash([seed, String(th.get("salt", key))])
 		var b := _prop_built(th, number) if th.has("prop") \
-			else PropMakes.made(role, makes.get(key, {}) if makes.get(key) is Dictionary else {}, number) if bool(th.get("many", false)) \
+			else PropMakes.made(role, makes.get(key, {}) if makes.get(key) is Dictionary else {}, number) \
+				if bool(th.get("many", false)) \
 			else PropMakes.made(role, makes.get(role, {}) if makes.get(role) is Dictionary else {}, number)
 		if b.is_empty():
 			continue
@@ -889,17 +897,19 @@ static func _stand_things(spec: Dictionary, seed: int, makes: Dictionary, places
 
 ## The prop of `data/props/` thing [param th] says it is, built with [param number].
 static func _prop_built(th: Dictionary, number: int) -> Dictionary:
-	var made := PropMakes.to_build("res://data/props/%s.prop.json" % th["prop"], th["told"] if th.get("told") is Dictionary else {})
+	var made := PropMakes.to_build("res://data/props/%s.prop.json" % th["prop"], th["told"] if th.get("told") is Dictionary
+		else {})
 	return Props.build(made["thing"], made["materials"], number) if not made.is_empty() else {}
 
 
-## Built thing [param b] covered as [param of] says ([constant LID]), its prop told [param told] besides: the lid, a child of its node,
-## resting on it.
+## Built thing [param b] covered as [param of] says ([constant LID]), its prop told [param told] besides: the lid, a child of its
+## node, resting on it.
 static func lid_on(b: Dictionary, of: Dictionary, told := {}) -> Node3D:
 	var row: Dictionary = Schema.whole(of, LID)
 	var size: AABB = b["size"]
 	var over := float(row["over"])
-	var top := _prop_built({"prop": row["prop"], "told": told.merged({"wide": size.size.x * 100.0 + over, "deep": size.size.z * 100.0 + over})}, 0)
+	var top := _prop_built({"prop": row["prop"],
+		"told": told.merged({"wide": size.size.x * 100.0 + over, "deep": size.size.z * 100.0 + over})}, 0)
 	var lid := Node3D.new()
 	lid.name = "Lid"
 	(top["node"] as Node3D).position.y = float(row["sunk"]) - (top["size"] as AABB).end.y
@@ -909,7 +919,8 @@ static func lid_on(b: Dictionary, of: Dictionary, told := {}) -> Node3D:
 	return lid
 
 
-## The things [param spec] mixes ([constant THING] `mixed`), each with its copies, begun with the show: what poses them ([method pose]).
+## The things [param spec] mixes ([constant THING] `mixed`), each with its copies, begun with the show: what poses them ([method
+## pose]).
 static func _mixed(spec: Dictionary, seed: int, rigs: Dictionary) -> Array[Callable]:
 	var out: Array[Callable] = []
 	for th: Dictionary in spec.get("things", []):
@@ -1241,11 +1252,11 @@ static func lies_of(key: String) -> Dictionary:
 	return out
 
 
-## Set [param spec] as somebody wrote it, made one that can be stood on the surface of layout recipe [param key], in the places of its name
-## ([NamedPlaces]), its colors of [param palette]: its things ([Props], [method LayoutPlacer.described]), its `top` and `layers` ([Tables],
-## the plain table's where it says neither), its air at those places and moments ([Effects]), its `light` ([Lights]), `sound`
-## ([Soundscape]), `ride` ([Rides]) and what is built on it ([Assembly]) - each {} where it says none - and its `title`, where that is a
-## color.
+## Set [param spec] as somebody wrote it, made one that can be stood on the surface of layout recipe [param key], in the places of
+## its name ([NamedPlaces]), its colors of [param palette]: its things ([Props], [method LayoutPlacer.described]), its `top` and
+## `layers` ([Tables], the plain table's where it says neither), its air at those places and moments ([Effects]), its `light`
+## ([Lights]), `sound` ([Soundscape]), `ride` ([Rides]) and what is built on it ([Assembly]) - each {} where it says none - and
+## its `title`, where that is a color.
 static func described(spec: Dictionary, palette: Array, key: String) -> Dictionary:
 	var places := NamedPlaces.of(key)
 	var out := Props.sanitize(spec, palette)
@@ -1265,8 +1276,8 @@ static func described(spec: Dictionary, palette: Array, key: String) -> Dictiona
 	return out
 
 
-## A set nobody has described: [param n] things alone, each drawn in turn from [param seed] by file [param draws]'s `thing` (data/draws/: a
-## `thing` and what it is made `of`), [param palette] and whose `turn` it is (0 and 1 by turns) handed.
+## A set nobody has described: [param n] things alone, each drawn in turn from [param seed] by file [param draws]'s `thing`
+## (data/draws/: a `thing` and what it is made `of`), [param palette] and whose `turn` it is (0 and 1 by turns) handed.
 static func undescribed(draws: String, n: int, palette: Array, seed: int) -> Dictionary:
 	var row := Data.read("draws", draws, Draws.SCHEMA)
 	var rng := RandomNumberGenerator.new()
@@ -1283,7 +1294,8 @@ static func undescribed(draws: String, n: int, palette: Array, seed: int) -> Dic
 	return {"things": things, "materials": mats}
 
 
-## Its format stood to one side ([StoodAside]): what is done in it may still be being written, so nothing out of the shot is hidden.
+## Its format stood to one side ([StoodAside]): what is done in it may still be being written, so nothing out of the shot is
+## hidden.
 func went_aside(_before: Format) -> void:
 	hides = false
 
@@ -1328,17 +1340,18 @@ func ground_aside() -> Variant:
 	return {"bounds": all, "y": all.position.y}
 
 
-## What on set [param raw] can be worked, as a puppeteer is told it before it is stood ([method Motions.table_text]), its colors of
-## [param palette], at places [param at]; "" for none.
+## What on set [param raw] can be worked, as a puppeteer is told it before it is stood ([method Motions.table_text]), its colors
+## of [param palette], at places [param at]; "" for none.
 static func parts_told(raw: Dictionary, palette: Array, at: String) -> String:
 	return Motions.table_text(described(raw.duplicate(true), palette, at)["things"]) if not raw.is_empty() else ""
 
 
 # --- as somebody writes it ---------------------------------------------------------------------------------------
 
-## The set [param written] describes, a reply or the set itself, kept as it was written - it is made safe each time it is built ([method described]), so an edit by hand
-## is read the same way - where anything in it can be built; or `{error}`. The things [param fixed] stand in it as they are ([CarriedProps]), its top is never smaller than
-## [param least] (centimeters across and deep, [] for any), and [param model] is built on it. [param look]: what its colors are of.
+## The set [param written] describes, a reply or the set itself, kept as it was written - it is made safe each time it is built
+## ([method described]), so an edit by hand is read the same way - where anything in it can be built; or `{error}`. The things
+## [param fixed] stand in it as they are ([CarriedProps]), its top is never smaller than [param least] (centimeters across and
+## deep, [] for any), and [param model] is built on it. [param look]: what its colors are of.
 static func kept(written: Variant, fixed: Dictionary, least: Array, look: Dictionary, model: Dictionary) -> Dictionary:
 	var d: Variant = TextGen.extract_json(written) if written is String else written
 	if not (d is Dictionary):

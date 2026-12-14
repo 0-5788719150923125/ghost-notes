@@ -1,15 +1,15 @@
 extends Layer.Base
 
 ## bore - a hollow way seen from inside, the eye carried down it without an end: a tube, a duct, a shaft, its walls a shape in
-## section that twists, swells and is ribbed along a path that bends, loops and rolls ([Course]); specks hang in it and haze closes
-## its far end ([constant Layer.REGISTRY] names it by path).
+## section that twists, swells and is ribbed along a path that bends, loops and rolls ([Course]); specks hang in it and haze
+## closes its far end ([constant Layer.REGISTRY] names it by path).
 ##
-## LITTLE ELSE MAY MOVE THE VIEW: it is only a way through while its vanishing point holds still, so a scene of it drifts hardly at
-## all. The eye looks a few stations up the path, not along it, so that a bend is seen as one being taken.
+## LITTLE ELSE MAY MOVE THE VIEW: it is only a way through while its vanishing point holds still, so a scene of it drifts hardly
+## at all. The eye looks a few stations up the path, not along it, so that a bend is seen as one being taken.
 ##
-## What the music moves is how fast it goes (never to a stop), the walls, each angle of them standing in by as much as its own part
-## of the spectrum is loud, wound along the path so that it is no bar chart, and the ribs, which light on a beat. The path itself
-## never hears it.
+## What the music moves is how fast it goes (never to a stop), the walls, each angle of them standing in by as much as its own
+## part of the spectrum is loud, wound along the path so that it is no bar chart, and the ribs, which light on a beat. The path
+## itself never hears it.
 ##
 ## RIBS, HUES AND SPECKS BELONG TO THE WAY, NOT TO THE WINDOW OF IT HELD: each is placed by its length along the path.
 ##
@@ -65,8 +65,8 @@ const FIELDS := {
 		"blurb": "How near the middle and how near the wall a speck may hang, as shares of the way across."},
 }
 
-## How far apart the stations are, and how many are held ahead of the eye and behind it: behind as well, for on a bend it sees back
-## over what it has passed.
+## How far apart the stations are, and how many are held ahead of the eye and behind it: behind as well, for on a bend it sees
+## back over what it has passed.
 const STEP := 0.55
 const AHEAD := 56
 const BEHIND := 16
@@ -243,8 +243,8 @@ func draw(ci: CanvasItem, _u: float) -> void:
 ## One frame's triangles, far first, worked out away from the main thread: it reads only its own members.
 ##
 ## A color belongs to a corner, shared by the sides that meet there, so the shading runs on across them. A side is two triangles,
-## each sorted by its own depth: a groove makes it a saddle whose halves face apart. It is drawn whole or not at all, since half of
-## one would come and go at a glance along it.
+## each sorted by its own depth: a groove makes it a saddle whose halves face apart. It is drawn whole or not at all, since half
+## of one would come and go at a glance along it.
 class Build:
 	extends RefCounted
 
@@ -395,8 +395,8 @@ class Build:
 			r += lobe_deep[i] * cos(lobe_many[i] * a + lobe_turn[i])
 		return maxf(0.35, r)
 
-	## Into the haze by how far along the path it is, never by how far from the eye: round a hard bend the far end stands near, and
-	## its last ring would hang in the air.
+	## Into the haze by how far along the path it is, never by how far from the eye: round a hard bend the far end stands near,
+	## and its last ring would hang in the air.
 	func _hazed(c: Color, along: float) -> Color:
 		return c.lerp(haze, smoothstep(0.04, HAZED, along / maxf(0.01, _reach)))
 
@@ -425,7 +425,8 @@ class Build:
 		elif near < 3:
 			_cut(PackedInt32Array([a, b, c]))
 
-	## A triangle across the plane before the eye, cut at it: left out, it would be a black wedge, for the nearest ring is enormous.
+	## A triangle across the plane before the eye, cut at it: left out, it would be a black wedge, for the nearest ring is
+	## enormous.
 	func _cut(of: PackedInt32Array) -> void:
 		var first := _pts.size()
 		var sum := 0.0
@@ -469,7 +470,8 @@ class Build:
 			if seen.z <= MOTE_NEAR:
 				continue
 			var size := clampf(mote_size[k] * u / seen.z, 1.0, u * 0.008)       # a near one would else be a plate
-			var col := _hazed(Color.from_hsv(mote_hue[k], clampf(sat * 0.7, 0.0, 1.0), clampf(0.75 + 0.5 * glow, 0.0, 1.0)), mote_at[k] - way)
+			var col := _hazed(Color.from_hsv(mote_hue[k], clampf(sat * 0.7, 0.0, 1.0), clampf(0.75 + 0.5 * glow, 0.0, 1.0)),
+				mote_at[k] - way)
 			col.a = clampf((seen.z - MOTE_NEAR) * 1.6, 0.0, 1.0)
 			var mid := Vector2(seen.x * u, seen.y * u)
 			var first := _pts.size()

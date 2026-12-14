@@ -5,8 +5,8 @@ class_name LaidFlat
 ## which shapes a lay may take (each a formula for where its members lie), what it lies on, and how piles are made. A lay is its
 ## things' places, in order (`[{pos, yaw, face}]`: meters on the top, radians, up or down).
 ##
-## Two ways to one: drawn ([method drawn], a shape picked for how many there are; [method piled], where some lie stacked, swept out
-## or sideways), or given, each place's own `x` and `z` ([method given]). Whoever made it, a lay is judged the same way
+## Two ways to one: drawn ([method drawn], a shape picked for how many there are; [method piled], where some lie stacked, swept
+## out or sideways), or given, each place's own `x` and `z` ([method given]). Whoever made it, a lay is judged the same way
 ## ([method troubles]): on what it lies on, whole in the picture, clear of the rectangle kept for something else. One given with
 ## any trouble is not used; one drawn that would leave the picture is laid in its fallback shape.
 ##
@@ -34,19 +34,26 @@ const SCHEMA := {"type": "record", "fields": {
 		"blurb": "The space kept round what stands beside them (meters)."},
 	"gap": {"type": "list", "of": {"type": "number", "min": 0.1, "max": 10.0}, "required": true,
 		"blurb": "From one's middle to the next's, drawn between these (its own widths)."},
-	"shapes": {"type": "map", "required": true, "blurb": "The shapes a lay may take, one picked of those its count allows.", "of": {
+	"shapes": {"type": "map", "required": true, "blurb": "The shapes a lay may take, one picked of those its count allows.",
+		"of": {
 		"type": "record", "fields": {
 			"least": {"type": "count", "default": 0, "blurb": "The fewest it is for."},
-			"counts": {"type": "list", "of": {"type": "count"}, "default": [], "blurb": "The only counts it is for; any where empty."},
+			"counts": {"type": "list", "of": {"type": "count"}, "default": [],
+				"blurb": "The only counts it is for; any where empty."},
 			"draws": {"type": "map", "of": {"type": "list", "of": {"type": "number"}}, "default": {},
 				"blurb": "Numbers of its own, drawn between two, that its formulas read by name."},
-			"row": {"type": "record", "fields": FORMULA, "default": {"formula": "0"}, "blurb": "Which row the `i`th of `n` is in, the farthest 0."},
+			"row": {"type": "record", "fields": FORMULA, "default": {"formula": "0"},
+				"blurb": "Which row the `i`th of `n` is in, the farthest 0."},
 			"x": {"type": "record", "fields": FORMULA, "default": {"formula": "(k - (many - 1) * 0.5) * gap"},
 				"blurb": "Where it lies across: the `k`th of `many` in its `row`."},
-			"z": {"type": "record", "fields": FORMULA, "default": {"formula": "0"}, "blurb": "Where it lies toward the viewer; it may read `x`."},
-			"turn": {"type": "record", "fields": FORMULA, "default": {"formula": "0"}, "blurb": "How far it is turned (radians), by the `x` it is left at."}}}},
-	"fallback": {"type": "key", "required": true, "blurb": "The shape a lay takes where the one drawn is too wide or leaves the picture."},
-	"widest": {"type": "number", "min": 0.0, "max": 5.0, "required": true, "blurb": "Wider than this in one row, it takes the fallback."},
+			"z": {"type": "record", "fields": FORMULA, "default": {"formula": "0"},
+				"blurb": "Where it lies toward the viewer; it may read `x`."},
+			"turn": {"type": "record", "fields": FORMULA, "default": {"formula": "0"},
+				"blurb": "How far it is turned (radians), by the `x` it is left at."}}}},
+	"fallback": {"type": "key", "required": true,
+		"blurb": "The shape a lay takes where the one drawn is too wide or leaves the picture."},
+	"widest": {"type": "number", "min": 0.0, "max": 5.0, "required": true,
+		"blurb": "Wider than this in one row, it takes the fallback."},
 	"split": {"type": "record", "blurb": "A long one laid as the fallback now and then, on a number of its own.", "fields": {
 		"of": {"type": "list", "of": {"type": "key"}, "default": [], "blurb": "The shapes that may be."},
 		"least": {"type": "count", "default": 0, "blurb": "The fewest it may happen to."},
@@ -59,11 +66,15 @@ const SCHEMA := {"type": "record", "fields": {
 		"two": {"type": "number", "min": -5.0, "max": 5.0, "default": 0.0, "blurb": "Where the farther of two begins (z)."},
 		"before": {"type": "number", "min": 0.0, "max": 1.0, "default": 0.0,
 			"blurb": "Laid in front of something, how far past the space kept round it (meters)."},
-		"step": {"type": "number", "min": 0.0, "max": 1.0, "default": 0.0, "blurb": "A stacked one lies this far behind the one under it."},
+		"step": {"type": "number", "min": 0.0, "max": 1.0, "default": 0.0,
+			"blurb": "A stacked one lies this far behind the one under it."},
 		"tight": {"type": "number", "min": 0.0, "max": 1.0, "default": 0.0, "blurb": "...and in a squared pile."},
-		"lift": {"type": "number", "min": 0.0, "max": 0.1, "default": 0.0, "blurb": "How much higher each in a squared pile lies."},
-		"sweep": {"type": "number", "min": 0.0, "max": 1.0, "default": 0.0, "blurb": "A swept one lies this far along from the one before."},
-		"bow": {"type": "number", "min": 0.0, "max": 1.0, "default": 0.0, "blurb": "Swept in an arc, how much each step from its middle comes nearer."},
+		"lift": {"type": "number", "min": 0.0, "max": 0.1, "default": 0.0,
+			"blurb": "How much higher each in a squared pile lies."},
+		"sweep": {"type": "number", "min": 0.0, "max": 1.0, "default": 0.0,
+			"blurb": "A swept one lies this far along from the one before."},
+		"bow": {"type": "number", "min": 0.0, "max": 1.0, "default": 0.0,
+			"blurb": "Swept in an arc, how much each step from its middle comes nearer."},
 		"bow_turn": {"type": "number", "min": 0.0, "max": 1.0, "default": 0.0, "blurb": "...and turns (radians)."},
 		"hand": HAND}}}}
 

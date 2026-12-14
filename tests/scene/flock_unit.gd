@@ -8,7 +8,8 @@ extends "res://tests/unit_ok_case.gd"
 ## - A beat sends one through them, `chase_gap` apart at least, and the alarm outlasts it. Control: not chased, none is alarmed.
 ## - Their space grows to what the camera sees, and never shrinks.
 ## - Between two ticks they are drawn between their last two places.
-## - What is told in turn is drawn as it is when told at once; what is never told, from its own stream: the scene's dice do not move.
+## - What is told in turn is drawn as it is when told at once; what is never told, from its own stream: the scene's dice do not
+##   move.
 ## - A bed with a horizon goes over from the zenith's color to its own and is darker under the line, and throws no dice.
 ## - A SECOND THING AS DATA: a shoal under water, unchased and finned, is a declaration alone.
 
@@ -20,8 +21,10 @@ const SHOAL := {"label": "Shoal", "blurb": "A unit's scene.", "framing": "field"
 		{"layer": "bed", "set": {"z": "under", "hue": 0.55, "sat": 0.7, "val": 0.3, "flat": true}},
 		{"layer": "kelp", "set": {"fronds": 6}},
 		{"layer": "flock",
-			"set": {"many": 260, "box": [0.7, 0.3, 0.4], "size": 0.03, "wings": 0.006, "flap": 0.2, "beats": [3.0, 5.0], "speed": [0.05, 0.14],
-				"sees": 0.08, "ball": [1.6, 0.8], "ribbon": [0.8, 1.6], "lift": 0.0, "ink": [0.12, 0.5], "shades": [0.9, 0.4], "haze": 0.2}},
+			"set": {"many": 260, "box": [0.7, 0.3, 0.4], "size": 0.03, "wings": 0.006, "flap": 0.2, "beats": [3.0, 5.0],
+				"speed": [0.05, 0.14],
+				"sees": 0.08, "ball": [1.6, 0.8], "ribbon": [0.8, 1.6], "lift": 0.0, "ink": [0.12, 0.5], "shades": [0.9, 0.4],
+					"haze": 0.2}},
 		{"layer": "bubbles", "set": {"count": 20}}]}
 
 const PASS := [{"from": [-1.2, 0.0, 0.0], "way": [1.0, 0.0, 0.0], "fast": [1.0, 1.0], "either": "x"}]
@@ -110,7 +113,9 @@ func _keeps() -> void:
 	var near := _scattered(l)
 	var loose := _layer({"pull": 0.0, "ball": [0.0, 0.0], "ribbon": [0.0, 0.0], "apart": 0.0})
 	var apart := _scattered(loose)
-	_ok(near > 0.7 and near > apart + 0.3, "sent off every way, each comes to go the way of the one nearest it (%.2f; control, heeding nothing: %.2f)" % [near, apart])
+	_ok(near > 0.7 and near > apart + 0.3,
+		"sent off every way, each comes to go the way of the one nearest it (%.2f; control, heeding nothing: %.2f)"
+		% [near, apart])
 	var b := l._flight.boids
 	var out := 0
 	for i in b.n:
@@ -165,8 +170,10 @@ func _chases() -> void:
 				seen[2] = mini(seen[2], seen[1] - seen[3])
 			seen[3] = seen[1]
 			seen[0] = l._next)
-	_ok(seen[0] >= 2 and seen[2] >= 89, "a beat sends one through, and a gap goes by (%d, %d frames apart at least)" % [seen[0], seen[2]])
-	_ok(seen[4] > 0.5 and seen[5] > 0.1, "they are alarmed by it (%.2f) and still are when it has gone (%.2f)" % [seen[4], seen[5]])
+	_ok(seen[0] >= 2 and seen[2] >= 89, "a beat sends one through, and a gap goes by (%d, %d frames apart at least)"
+		% [seen[0], seen[2]])
+	_ok(seen[4] > 0.5 and seen[5] > 0.1, "they are alarmed by it (%.2f) and still are when it has gone (%.2f)"
+		% [seen[4], seen[5]])
 	told["chased"] = false
 	var calm := _layer(told)
 	_play(calm, 6.0, 0.3, true)
@@ -203,7 +210,8 @@ func _between() -> void:
 	for i in first.size():
 		went = maxf(went, absf(last[i] - first[i]))
 		strays = maxf(strays, absf(l._flight._x[i] - (first[i] + last[i]) * 0.5))
-	_ok(went > 0.001 and strays < went * 0.1, "halfway between two ticks they are seen halfway (%.5f off, of %.5f)" % [strays, went])
+	_ok(went > 0.001 and strays < went * 0.1, "halfway between two ticks they are seen halfway (%.5f off, of %.5f)"
+		% [strays, went])
 
 
 func _told() -> void:
@@ -226,14 +234,17 @@ func _told() -> void:
 
 func _air() -> void:
 	var dice := _rng(9)
-	var bed := Layer.Bed.new(dice, {"hue": 0.1, "sat": 0.1, "val": 0.9, "horizon": 0.7, "zenith": [0.6, 0.4, 0.5], "land": [0.3, 0.4]})
+	var bed := Layer.Bed.new(dice,
+		{"hue": 0.1, "sat": 0.1, "val": 0.9, "horizon": 0.7, "zenith": [0.6, 0.4, 0.5], "land": [0.3, 0.4]})
 	_ok(dice.state == _rng(9).state, "a bed with a horizon does not throw the scene's dice")
 	var line: Color = bed._air_at(0.0)
 	var top: Color = bed._air_at(1.0)
 	var under: Color = bed._land_at(0.0)
 	var low: Color = bed._land_at(1.0)
-	_ok(absf(line.v - 0.9) < 0.01 and absf(top.v - 0.5) < 0.01 and absf(top.h - 0.6) < 0.01, "the air goes from its own color at the line to the zenith's")
-	_ok(under.v < line.v and absf(low.v - 0.4) < 0.01, "the land is darker than the air it meets (%.2f under %.2f)" % [under.v, line.v])
+	_ok(absf(line.v - 0.9) < 0.01 and absf(top.v - 0.5) < 0.01 and absf(top.h - 0.6) < 0.01,
+		"the air goes from its own color at the line to the zenith's")
+	_ok(under.v < line.v and absf(low.v - 0.4) < 0.01, "the land is darker than the air it meets (%.2f under %.2f)"
+		% [under.v, line.v])
 	var pooled := _rng(9)
 	Layer.make("bed", pooled, {"hue": 0.1})
 	_ok(pooled.state != _rng(9).state, "control: a bed with pools throws them")
@@ -248,7 +259,8 @@ func _second() -> void:
 	scene.size = Vector2(960, 540)
 	for i in 90:
 		scene.update(AudioFeatures.new(), DT)
-	_ok((scene._play as ScenePlay).error.is_empty(), "a shoal under water is a declaration alone (%s)" % (scene._play as ScenePlay).error)
+	_ok((scene._play as ScenePlay).error.is_empty(), "a shoal under water is a declaration alone (%s)"
+		% (scene._play as ScenePlay).error)
 	for l: Layer.Base in scene.layers:
 		if l is Flock:
 			var shoal: Flock = l

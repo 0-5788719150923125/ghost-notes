@@ -2,11 +2,11 @@ extends RefCounted
 class_name KeptTake
 
 ## KeptTake - an episode's whole reading, kept with it as one take: said on its own whenever the script or a voice changes, while
-## nothing is being made and nothing plays, so it never takes the voice from a reading or a run; sentences said before are not said
-## again. Play then plays it as the export will, and what plans on the words plans on when each is really said.
+## nothing is being made and nothing plays, so it never takes the voice from a reading or a run; sentences said before are not
+## said again. Play then plays it as the export will, and what plans on the words plans on when each is really said.
 ##
-## One that failed, or that Stop ended, is not tried again until what it is said from changes or it is asked for. NEVER ON ITS OWN in a
-## read-only session, a test or a probe.
+## One that failed, or that Stop ended, is not tried again until what it is said from changes or it is asked for. NEVER ON ITS OWN
+## in a read-only session, a test or a probe.
 ##
 ## Use: hand it the reading, the episode open and whether work is under way; call [method look] as they move ([member waits]: look
 ## again), and list it beside the episode's steps ([member EpisodeRows.beside]). Test: tests/reading/episode_rows_check.gd.
@@ -14,7 +14,8 @@ class_name KeptTake
 ## A take landed, was stopped or failed: [param line] for the person, "" for nothing to say.
 signal ended(line: String)
 
-## The longest its state stands before it is worked out again with nothing else changed (seconds): a voice's settings change no file.
+## The longest its state stands before it is worked out again with nothing else changed (seconds): a voice's settings change no
+## file.
 const EVERY := 5.0
 
 var reading: ReadingPanel
@@ -42,14 +43,14 @@ func _open() -> Episode:
 	return episode.call()
 
 
-## What a take of the reading as it stands is said from ([method ReadingPanel.take_sig]): "" without a reading, and then only the script
-## decides whether the take kept is the episode's.
+## What a take of the reading as it stands is said from ([method ReadingPanel.take_sig]): "" without a reading, and then only the
+## script decides whether the take kept is the episode's.
 func sig() -> String:
 	return reading.take_sig() if reading != null else ""
 
 
-## Whether the take kept is the one the script and voices make now, and what they make it from: `{sig, matches}`. Worked out again only
-## when the script, the take or its record change, or [constant EVERY] has passed: it lays out the whole script and cast.
+## Whether the take kept is the one the script and voices make now, and what they make it from: `{sig, matches}`. Worked out again
+## only when the script, the take or its record change, or [constant EVERY] has passed: it lays out the whole script and cast.
 func state() -> Dictionary:
 	var ep := _open()
 	var at := Time.get_ticks_msec()

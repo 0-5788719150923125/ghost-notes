@@ -85,7 +85,8 @@ func _studio() -> void:
 	var vi := ThingLibrary.add_version(name, blind, CAM_MATS, "no lens", "the gate")
 	ThingLibrary.use_version(name, vi)
 	told = sp.refined("role:camera", name)
-	_ok(told.contains("point lens") and card.makes.make_of("camera") == chosen and String(card.makes.make_of("camera").get("v", ""))
+	_ok(told.contains("point lens") and card.makes.make_of("camera") == chosen
+		and String(card.makes.make_of("camera").get("v", ""))
 		== first_v,
 		"a camera version with no lens point keeps the old choice and says what it lacks (%s, %s)"
 			% [told, str(card.makes.make_of("camera"))])

@@ -1,21 +1,21 @@
 extends RefCounted
 class_name Woven
 
-## Woven - a sheet of threads in space: points in rows and columns, tied to their neighbors, that hangs from some of them, is moved
-## by the air ([Breeze]), and where it is strained too far parts.
+## Woven - a sheet of threads in space: points in rows and columns, tied to their neighbors, that hangs from some of them, is
+## moved by the air ([Breeze]), and where it is strained too far parts.
 ##
 ## Every tie is a length to keep: the threads across and down, which carry it; one diagonal to a cell, which holds it square; and
-## ties past every other point, which keep it from folding sharp. A step moves each point on by its own speed and what pulls at it,
-## then goes over the ties a few times ([member passes]), each time setting every one nearer its length. MORE POINTS OR FEWER PASSES
-## MAKE IT SOFTER: the passes are the cost, and the owner keeps them to what it can pay.
+## ties past every other point, which keep it from folding sharp. A step moves each point on by its own speed and what pulls at
+## it, then goes over the ties a few times ([member passes]), each time setting every one nearer its length. MORE POINTS OR FEWER
+## PASSES MAKE IT SOFTER: the passes are the cost, and the owner keeps them to what it can pay.
 ##
-## NOTHING SAYS WHEN IT TEARS. A thread stretched past what it holds is damaged at a rate, by how far past; at 1 it parts, and takes
-## with it the diagonals and the long tie that would bridge the rip. Its neighbors in the weave are weakened, most the two that carry
-## the run on, so a rip runs along the threads; the weakening heals, so one that meets no strain stops. Which way it runs is in what
-## the threads across and those down hold.
+## NOTHING SAYS WHEN IT TEARS. A thread stretched past what it holds is damaged at a rate, by how far past; at 1 it parts, and
+## takes with it the diagonals and the long tie that would bridge the rip. Its neighbors in the weave are weakened, most the two
+## that carry the run on, so a rip runs along the threads; the weakening heals, so one that meets no strain stops. Which way it
+## runs is in what the threads across and those down hold.
 ##
-## y is down and z toward the viewer. Make it in order: [method lay], [method ripple], [method pin], [method tie]. The dice it is tied
-## with are drawn then, and never after.
+## y is down and z toward the viewer. Make it in order: [method lay], [method ripple], [method pin], [method tie]. The dice it is
+## tied with are drawn then, and never after.
 ##
 ## Test: tests/motion/woven_unit.gd
 
@@ -108,9 +108,9 @@ func pin(node: int, gather := 0.0) -> void:
 	_loose[node] = 0.0
 
 
-## Tie it. [param stiff] is how much of what is wrong a pass sets right for the threads, the diagonals and the long ties; [param slack]
-## how much shorter than they were laid they all are; [param holds] how far the threads across and those down can be stretched, each
-## thread's own within [param uneven] of it.
+## Tie it. [param stiff] is how much of what is wrong a pass sets right for the threads, the diagonals and the long ties; [param
+## slack] how much shorter than they were laid they all are; [param holds] how far the threads across and those down can be
+## stretched, each thread's own within [param uneven] of it.
 func tie(dice: RandomNumberGenerator, stiff: Vector3, slack: float, holds: Vector2, uneven: float) -> void:
 	_first_down = rows * (columns - 1)
 	_first_square = _first_down + (rows - 1) * columns
@@ -123,10 +123,12 @@ func tie(dice: RandomNumberGenerator, stiff: Vector3, slack: float, holds: Vecto
 	var short := _apart * (1.0 - slack)
 	for r in rows:
 		for c in columns - 1:
-			_add(r * columns + c, r * columns + c + 1, short.x, stiff.x, holds.x * dice.randf_range(1.0 - uneven, 1.0 + uneven), across(r, c))
+			_add(r * columns + c, r * columns + c + 1, short.x, stiff.x, holds.x * dice.randf_range(1.0 - uneven, 1.0 + uneven),
+				across(r, c))
 	for r in rows - 1:
 		for c in columns:
-			_add(r * columns + c, (r + 1) * columns + c, short.y, stiff.x, holds.y * dice.randf_range(1.0 - uneven, 1.0 + uneven), down(r, c))
+			_add(r * columns + c, (r + 1) * columns + c, short.y, stiff.x, holds.y * dice.randf_range(1.0 - uneven, 1.0 + uneven),
+				down(r, c))
 	# The diagonals go one way and the other in turn, or the whole would lean.
 	for r in rows - 1:
 		for c in columns - 1:
@@ -219,8 +221,8 @@ func _move(dt: float, air: Breeze) -> void:
 		places[i] = to
 
 
-## Go over every tie once. [param judged], each thread is damaged by how far past what it holds it is: the first pass of a step sees
-## the strain as the step left it.
+## Go over every tie once. [param judged], each thread is damaged by how far past what it holds it is: the first pass of a step
+## sees the strain as the step left it.
 func _pass(dt: float, judged: bool) -> void:
 	for k in _ties:
 		var a := _from[k]
@@ -273,7 +275,8 @@ func _sway(now: float, air: Breeze) -> void:
 	var far := sways * (0.3 + 1.6 * air.blows)
 	for i in pins.size():
 		var own := float(i) * 0.7
-		var p := _hung[i] + Vector3(sin(now * 1.3 + own) * air.way.x, 0.4 * sin(now * 1.9 + own), 0.8 * sin(now * 1.1 + own)) * far
+		var p := _hung[i] + Vector3(sin(now * 1.3 + own) * air.way.x, 0.4 * sin(now * 1.9 + own), 0.8 * sin(now * 1.1 + own)) \
+			* far
 		places[pins[i]] = p
 		_was[pins[i]] = p
 

@@ -13,10 +13,10 @@ class_name Described
 ## - `where` and `unless`: `{name: [values]}` of another row or of the description's own keys: the row is neither shown nor
 ##   written where one of `where` is something else, or one of `unless` is one of its values.
 ##
-## A description somebody wrote who may have written anything is made one the rows can say ([method safe]): what is none of a row's
-## options, no color or no number is its default, a number is held to its `min` and `max`. A row there may also say `from` (its default, a
-## path in what is made so far), `when` (`[{where, unless, default}]` another default or `[{where, unless, be}]` the one value it has,
-## where other rows are something), and for a `list` what it is `of`, its `least` and its `most`.
+## A description somebody wrote who may have written anything is made one the rows can say ([method safe]): what is none of a
+## row's options, no color or no number is its default, a number is held to its `min` and `max`. A row there may also say `from`
+## (its default, a path in what is made so far), `when` (`[{where, unless, default}]` another default or `[{where, unless, be}]`
+## the one value it has, where other rows are something), and for a `list` what it is `of`, its `least` and its `most`.
 ##
 ## A row with no `at` is its owner's: never read or written here. Pure: descriptions go in and come out, never changed.
 ##
@@ -107,9 +107,9 @@ static func put(rows: Dictionary, raw: Dictionary, made: Dictionary, key: String
 	return _written(out, row, value)
 
 
-## [param raw] with every one of [param rows] made one of its values, in their order, and the rest as it was written - but in a map that
-## rows lie in nothing is kept beside them. A row that does not apply is not there. [param lists]: the options a row names by `options_of`,
-## each a list or a map by key; [param beside]: what a `where` may read that is no row.
+## [param raw] with every one of [param rows] made one of its values, in their order, and the rest as it was written - but in a
+## map that rows lie in nothing is kept beside them. A row that does not apply is not there. [param lists]: the options a row
+## names by `options_of`, each a list or a map by key; [param beside]: what a `where` may read that is no row.
 static func safe(rows: Dictionary, raw: Dictionary, lists := {}, beside := {}) -> Dictionary:
 	var now: Dictionary = beside.duplicate()
 	var out: Dictionary = raw.duplicate(true)
@@ -152,8 +152,8 @@ static func only(rows: Dictionary, made: Dictionary) -> Dictionary:
 
 
 ## [param v] as [param row] may be, [param plain] where it may not. A text that is a `line` is one whatever was written ([method
-## DataPath.text]), and a list of them may be written as one text, commas between. An option is told by its key, whatever its case, or by beginning with
-## it.
+## DataPath.text]), and a list of them may be written as one text, commas between. An option is told by its key, whatever its
+## case, or by beginning with it.
 static func _safe(row: Dictionary, v: Variant, plain: Variant, lists: Dictionary) -> Variant:
 	match Schema.root_of(row):
 		"text" when bool(row.get("line", false)):

@@ -173,7 +173,8 @@ static func record(v: Variant) -> Dictionary:
 ## writers return both.
 static func strings(v: Variant) -> PackedStringArray:
 	var out := PackedStringArray()
-	var items: Array = v if v is Array else Array(v) if v is PackedStringArray else (Array((v as String).split(",")) if v is String else [])
+	var items: Array = v if v is Array else Array(v) if v is PackedStringArray \
+		else (Array((v as String).split(",")) if v is String else [])
 	for x: Variant in items:
 		var t := str(x).strip_edges()
 		if not t.is_empty():

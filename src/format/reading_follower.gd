@@ -223,9 +223,10 @@ const GAP_LEAD := 0.25
 const GAP_TAIL := 0.2
 
 
-## Each of [param n] spoken words' time along a reading as a voice would say it, [param parse] its script ([method MarkedScript.parse]) and
-## [param hold] its intro (s): the settle the voice rests after that, then a word each [constant A_WORD], each action's own rest and each
-## silence where it falls. What a mid-way start's past is spaced by, and what is planned before a word is heard.
+## Each of [param n] spoken words' time along a reading as a voice would say it, [param parse] its script ([method
+## MarkedScript.parse]) and [param hold] its intro (s): the settle the voice rests after that, then a word each [constant A_WORD],
+## each action's own rest and each silence where it falls. What a mid-way start's past is spaced by, and what is planned before a
+## word is heard.
 static func guessed(parse: Dictionary, n: int, hold: float) -> PackedFloat32Array:
 	var rests := {}
 	for a: Variant in parse.get("actions", []):
@@ -244,8 +245,8 @@ static func guessed(parse: Dictionary, n: int, hold: float) -> PackedFloat32Arra
 	return out
 
 
-## Each of [param spoken]'s times as the recording [param take] says them (a sound file, its timed words in the JSON beside it), [param est]
-## where there is none.
+## Each of [param spoken]'s times as the recording [param take] says them (a sound file, its timed words in the JSON beside it),
+## [param est] where there is none.
 static func timed(spoken: PackedStringArray, est: PackedFloat32Array, take: String) -> PackedFloat32Array:
 	var beside := take.get_basename() + ".json"
 	if take.is_empty() or not FileAccess.file_exists(beside):
@@ -255,8 +256,8 @@ static func timed(spoken: PackedStringArray, est: PackedFloat32Array, take: Stri
 	return timed_by(spoken, est, words if words is Array else [])
 
 
-## ...as the timed words [param words] say them, matched as a reading's are: one they do not place moves with the nearest they do, at
-## [param est]'s spacing. So a plan, a live show and an export of one recording read the same times.
+## ...as the timed words [param words] say them, matched as a reading's are: one they do not place moves with the nearest they do,
+## at [param est]'s spacing. So a plan, a live show and an export of one recording read the same times.
 static func timed_by(spoken: PackedStringArray, est: PackedFloat32Array, words: Array) -> PackedFloat32Array:
 	var out := est.duplicate()
 	if words.is_empty():

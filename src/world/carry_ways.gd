@@ -8,30 +8,36 @@ class_name CarryWays
 ## rate]). Pure.
 ##
 ## A WAY WRITTEN DOWN is a row of `data/ways/` ([constant SCHEMA], [method way]): keys in order, each where the thing is by then,
-## measured from a place - where it sets out from, where it goes, or one its mover names for this move. [method keyed] is where it is so
-## far along one, its places asked as it goes, so one that moves takes the thing with it.
+## measured from a place - where it sets out from, where it goes, or one its mover names for this move. [method keyed] is where it
+## is so far along one, its places asked as it goes, so one that moves takes the thing with it.
 ##
-## Test: tests/world/carry_ways_unit.gd, tests/world/dealt_unit.gd (the cards' ways), tests/world/stick_poses_unit.gd (a pen's), tests/world/dispatch_check.gd (the tablet's and the mug's ways).
+## Test: tests/world/carry_ways_unit.gd, tests/world/dealt_unit.gd (the cards' ways), tests/world/stick_poses_unit.gd (a pen's),
+## tests/world/dispatch_check.gd (the tablet's and the mug's ways).
 
 const KEY := {"type": "record", "fields": {
 	"at": {"type": "seconds", "required": true, "blurb": "When it is there (seconds into the move, at the way's own length)."},
 	"on": {"type": "key", "default": "to",
 		"blurb": "The place it is measured from: `from`, `to`, or one its mover names (`over`: above a rim; `clear`: out from under what lies on it)."},
-	"by": {"type": "vec3", "default": [0.0, 0.0, 0.0], "blurb": "How far from that place (m, the set's own across, up and toward the viewer)."},
+	"by": {"type": "vec3", "default": [0.0, 0.0, 0.0],
+		"blurb": "How far from that place (m, the set's own across, up and toward the viewer)."},
 	"turn": {"type": "vec3", "default": [0.0, 0.0, 0.0],
 		"blurb": "Turned about the place's own x, y, z (degrees): as written between two keys on one place, the short way round between two places."},
 	"ease": {"type": "key", "default": "smooth", "blurb": "How it gets there ([Ease])."},
-	"goes": {"type": "pair", "min": 0.0, "max": 1.0, "default": [0.0, 1.0], "blurb": "It is on its way only between these shares of the stretch into this key..."},
+	"goes": {"type": "pair", "min": 0.0, "max": 1.0, "default": [0.0, 1.0],
+		"blurb": "It is on its way only between these shares of the stretch into this key..."},
 	"turns": {"type": "pair", "min": 0.0, "max": 1.0, "default": [0.0, 1.0], "blurb": "...and turning only between these."},
 	"arc": {"type": "meters", "default": 0.0, "blurb": "How high it rises on the way into this key..."},
-	"high": {"type": "pair", "min": 0.0, "max": 1.0, "blurb": "...and between which shares of it it is that high; only halfway where this is not said."},
+	"high": {"type": "pair", "min": 0.0, "max": 1.0,
+		"blurb": "...and between which shares of it it is that high; only halfway where this is not said."},
 	"lifts": {"type": "toggle", "default": false, "blurb": "Its mover lifts it over what is under the way into this key."},
 	"slips": {"type": "toggle", "default": false, "blurb": "Left out where it is already there."}}}
 const SCHEMA := {"type": "record", "fields": {
 	"label": {"type": "text", "required": true, "blurb": "What the way is."},
 	"blurb": {"type": "text", "required": true, "blurb": "How a thing goes along it, in a sentence."},
-	"grip": {"type": "vec3", "default": [0.0, 0.0, 0.0], "blurb": "The point of the thing that goes the way, the rest turning about it (m, its own space)."},
-	"keys": {"type": "list", "required": true, "of": KEY, "blurb": "Where it is by when, in order; it sets out from `from`. The last is the way's own length."}}}
+	"grip": {"type": "vec3", "default": [0.0, 0.0, 0.0],
+		"blurb": "The point of the thing that goes the way, the rest turning about it (m, its own space)."},
+	"keys": {"type": "list", "required": true, "of": KEY,
+		"blurb": "Where it is by when, in order; it sets out from `from`. The last is the way's own length."}}}
 
 ## A thing carried ([method carry]): the share of its way it spends going straight up out of where it stood (and straight down
 ## into where it goes).
@@ -264,9 +270,9 @@ static func way(key: String) -> Way:
 	return out
 
 
-## Where a thing is [param secs] into way [param w] (its own seconds). [param places] answers each place its keys are measured from
-## (`func(on: String) -> Transform3D`); [param lifts] how much higher one goes on a stretch that lifts (`func(a, b, f, xf) -> float`:
-## the stretch's ends, how far along it is and where it would be).
+## Where a thing is [param secs] into way [param w] (its own seconds). [param places] answers each place its keys are measured
+## from (`func(on: String) -> Transform3D`); [param lifts] how much higher one goes on a stretch that lifts (`func(a, b, f, xf) ->
+## float`: the stretch's ends, how far along it is and where it would be).
 static func keyed(w: Way, secs: float, places: Callable, lifts := Callable()) -> Transform3D:
 	var k := 0
 	var last := w.at.size() - 1

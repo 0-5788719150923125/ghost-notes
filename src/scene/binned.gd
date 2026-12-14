@@ -122,7 +122,8 @@ func update(f: AudioFeatures, dt: float, h: Vector2) -> void:
 	_energy = f.energy
 	_pose += _spin * dt * (0.6 + 0.9 * f.energy)
 	if f.beat > 0.6 and _beat_was <= 0.6:
-		_pose += Vector3(rng.randf_range(-_snap.x, _snap.x), rng.randf_range(-_snap.y, _snap.y), rng.randf_range(-_snap.z, _snap.z)) \
+		_pose += Vector3(rng.randf_range(-_snap.x, _snap.x), rng.randf_range(-_snap.y, _snap.y),
+			rng.randf_range(-_snap.z, _snap.z)) \
 			* (0.4 + 0.6 * f.energy)
 	_beat_was = f.beat
 	var loud := Nonlinear.apply("spike", clampf(0.8 * f.energy + f.beat, 0.0, 1.0), 2.0)

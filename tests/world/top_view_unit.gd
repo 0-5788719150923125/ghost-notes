@@ -54,27 +54,31 @@ func _eye() -> void:
 	var places := NamedPlaces.new(BENCH)
 	var seen := TopView.seen_points(cam, 36.0, top, places.seen, places.seen_by)
 	_ok(not seen.is_empty() and seen.size() <= 80, "the bench is sampled where it is in the picture (%d of 80)" % seen.size())
-	_ok(TopView.seen_points(Transform3D(Basis.looking_at(Vector3.UP), Vector3(0, 1, 0)), 36.0, top, places.seen, places.seen_by).is_empty(),
+	_ok(TopView.seen_points(Transform3D(Basis.looking_at(Vector3.UP), Vector3(0, 1, 0)), 36.0, top, places.seen,
+		places.seen_by).is_empty(),
 		"control: an eye turned to the ceiling sees none of it")
 	var past := TopView.past(cam, 36.0, -0.4, 0.9, 24.0)
 	var band: Array = past["band"]
 	var from := TopView.down_picture(past, float(band[0]))
 	var to := TopView.down_picture(past, float(band[1]))
-	_ok(from < 0.5 and to > 0.5 or float(band[0]) < 0.0, "the band past the far edge lies across the picture's middle (%.2f to %.2f)" % [from, to])
+	_ok(from < 0.5 and to > 0.5 or float(band[0]) < 0.0,
+		"the band past the far edge lies across the picture's middle (%.2f to %.2f)" % [from, to])
 	_ok(absf(TopView.down_picture(past, float(past["tilt"])) - 0.5) < 1e-6, "and its middle is where the picture is tilted to")
 
 
 func _places() -> void:
 	_ok(Schema.problems(BENCH, NamedPlaces.SCHEMA, "bench").is_empty(), "the bench's rows are what the schema says")
 	var p := NamedPlaces.new(BENCH)
-	_ok(p.aim("at the wheel", Vector3(-0.3, 0, 0.1)).is_equal_approx(Vector2(-0.5, 0.15)), "a place beside the wheel is outside it, whichever side it is kept")
+	_ok(p.aim("at the wheel", Vector3(-0.3, 0, 0.1)).is_equal_approx(Vector2(-0.5, 0.15)),
+		"a place beside the wheel is outside it, whichever side it is kept")
 	_ok(p.aim("at the wheel", Vector3(0.3, 0, 0.1)).is_equal_approx(Vector2(0.5, 0.15)), "...the other side too")
 	_ok(p.aim("nowhere", Vector3.ZERO) == Vector2(0.0, -0.3), "a place nobody named is the fallback")
 	_ok((p.air["dust"] as Dictionary)["box"] == AABB(Vector3(-0.5, 0.0, -0.4), Vector3(1.0, 0.3, 0.8)) and p.moments.has("slap"),
 		"its air and its moments are the rows'")
 	var sat := p.seated(3)
 	var above := p.seated(3, {"middle": 0.0})
-	_ok(sat == p.seated(3) and sat["camera"] != p.seated(4)["camera"] and sat["camera"] != NamedPlaces.of("table").seated(3)["camera"],
+	_ok(sat == p.seated(3) and sat["camera"] != p.seated(4)["camera"] and sat["camera"]
+		!= NamedPlaces.of("table").seated(3)["camera"],
 		"a number sits at the bench one way, another number and another set's salt otherwise")
 	_ok(float(above["pitch"]) > float(sat["pitch"]) + 15.0 and above["lamp"] == sat["lamp"],
 		"seen from over it, the eye is higher and the rest of the seat as it was")
@@ -84,11 +88,13 @@ func _places() -> void:
 
 func _lay() -> void:
 	var tile := Vector2(0.1, 0.1)
-	_ok(FlatLay.foot(Vector3.ZERO, PI * 0.25, tile).size.is_equal_approx(Vector2(sqrt(0.02), sqrt(0.02))), "a tile turned an eighth takes its diagonal")
+	_ok(FlatLay.foot(Vector3.ZERO, PI * 0.25, tile).size.is_equal_approx(Vector2(sqrt(0.02), sqrt(0.02))),
+		"a tile turned an eighth takes its diagonal")
 	var slots := [{"pos": Vector3(0.0, 0, 0.0), "yaw": 0.0}, {"pos": Vector3(0.12, 0, 0.0), "yaw": 0.0}]
 	var wheel := Rect2(0.15, -0.1, 0.3, 0.3)
 	var off := FlatLay.clear_of(slots, tile, wheel)
 	var clear := slots.all(func(s: Dictionary) -> bool:
 		return not FlatLay.foot((s["pos"] as Vector3) + Vector3(off.x, 0, off.y), 0.0, tile).intersects(wheel.grow(-1e-5)))
-	_ok(off.is_equal_approx(Vector2(-0.02, 0.0)) and clear, "the tiles step the little way aside that clears the wheel (%s)" % off)
+	_ok(off.is_equal_approx(Vector2(-0.02, 0.0)) and clear, "the tiles step the little way aside that clears the wheel (%s)"
+		% off)
 	_ok(FlatLay.clear_of(slots, tile, Rect2(0.4, 0.4, 0.1, 0.1)) == Vector2.ZERO, "control: what touches nothing stays")
