@@ -4,11 +4,11 @@ extends "res://tests/check_case.gd"
 ## in a relief, a line of no width) is caught whole by a pixel or missed, so its lines break into dashes that crawl as the camera
 ## moves - as if two surfaces fought for one depth, where there is one.
 ##
-## Every top [BuiltTop] makes (each of [constant BuiltTop.TOP_KINDS], boards, tiles, each of [constant BuiltTop.PATTERNS] inlaid, each
-## of [constant BuiltTop.RELIEFS]) and every layer (each of [constant BuiltTop.FABRICS], the patterns and reliefs woven) lies flat
-## under a low light, seen aslant as a desk is, at each of [constant FOOTPRINTS]; the camera moves one pixel in [constant STEPS]
-## steps. What is wider than a pixel comes and goes over the steps; what is not SNAPS: one step takes more than [constant SNAP] of
-## all a pixel changes by. The share of the picture that snaps keeps under [constant SNAPS_MOST].
+## Every top [BuiltTop] makes (each of [constant BuiltTop.TOP_KINDS], boards, tiles, each of [constant BuiltTop.PATTERNS] inlaid,
+## each of [constant BuiltTop.RELIEFS]) and every layer (each of [constant BuiltTop.FABRICS], the patterns and reliefs woven) lies
+## flat under a low light, seen aslant as a desk is, at each of [constant FOOTPRINTS]; the camera moves one pixel in [constant
+## STEPS] steps. What is wider than a pixel comes and goes over the steps; what is not SNAPS: one step takes more than [constant
+## SNAP] of all a pixel changes by. The share of the picture that snaps keeps under [constant SNAPS_MOST].
 ##
 ## A hole's edge (a lace's) has only the levels of its pixel's samples ([constant WorldStage.STAGE]'s msaa), so there a step is
 ## read past what one sample makes ([constant A_SAMPLE]).

@@ -31,7 +31,8 @@ then what crosses parts. What is built is the auto-docs' (docs/). `python docs.p
   the jigsaw on the assembly.
 - **A game at the table** (tabletop.md) - the walking test episode judged by eye (motion, views, closes, travel, ink); running
   and knocked flat; inserts painted as their own pictures.
-- **What is painted** - the author's eye; finishes (gloss, glitter, stones, mist) in a layered episode; work no longer than its
+- **What is painted** - the author's eye on the painter (`hosts/paint/painter.py`) in a new episode: its streaks, stones, glitter
+  and gloss; the finest hairs of a crack, lips modeled in more than one amber; a mist in a layered episode; work no longer than its
   words; one plan and one canvas everywhere; the host's sponge matching the table's.
 - **The desk, the Letter and a lesson** - a lesson watched; the producer choosing the format among those a note allows; the set
   dresser dressing the desk (`DressedTop.dress`); the Letter's sketches paced by `PenPace`; instruments beside the pad.

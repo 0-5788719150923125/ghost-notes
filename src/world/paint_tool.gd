@@ -24,7 +24,8 @@ var contacts := {}                           # way -> {tip, grip, give, bend}
 var points := PackedVector3Array()
 var stiff := 0                               # how many of its points are its handle and ferrule
 var has_stiff_dense := false
-var stiff_dense := PackedVector3Array()      # its handle and ferrule, dense ([constant WorkPaint.KEEP_EVERY])
+var stiff_dense := PackedVector3Array()      # its handle and ferrule, dense ([constant WorkPaint.KEEP_EVERY]), from its tip up
+var stiff_balls := PackedVector4Array()      # ...the ball (middle, radius) round each [constant WorkPaint.BALL_OF] of them
 var has_touch := false
 var touch := PackedVector3Array()            # what of it touches the face
 var touch_n := PackedVector3Array()          # ...and each point's normal, for a pad
@@ -60,6 +61,7 @@ func copy() -> PaintTool:
 	out.stiff = stiff
 	out.has_stiff_dense = has_stiff_dense
 	out.stiff_dense = stiff_dense.duplicate()
+	out.stiff_balls = stiff_balls.duplicate()
 	out.has_touch = has_touch
 	out.touch = touch.duplicate()
 	out.touch_n = touch_n.duplicate()

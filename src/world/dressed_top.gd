@@ -8,9 +8,10 @@ class_name DressedTop
 ## size).
 ##
 ## A LOOK ([method of]) is all of it as data, drawn from a number and what was chosen: `of` the set it is of, `mood` and `light`
-## (the room's, [Lights]), `lamp` (`{at, share}`), `top` and `layers` ([BuiltTop]), `things` ([SetStock]'s), `kept_top` where a prop
-## kept in the library plays the top, `told` where its format's definition says anything, `turns`, `places` and `sizes` as a hand
-## left them ([SetDown]), and each value its rows name (`flat`, `keyed`). Every other function of a look reads the set off it.
+## (the room's, [Lights]), `lamp` (`{at, share}`), `top` and `layers` ([BuiltTop]), `things` ([SetStock]'s), `kept_top` where a
+## prop kept in the library plays the top, `told` where its format's definition says anything, `turns`, `places` and `sizes` as a
+## hand left them ([SetDown]), and each value its rows name (`flat`, `keyed`). Every other function of a look reads the set off
+## it.
 ##
 ## It is stood by [LaidTop], in the pad's frame: the work's middle at x = z = 0, whoever works there at +z.
 ##
@@ -247,9 +248,9 @@ static func _lay_by(into: Dictionary, lying: Dictionary, draws: String, seed: in
 		"turn": deg_to_rad(r.randf_range(turn.x, turn.y))}
 
 
-## Set [param key]'s top number [param seed] as the set dresser would write it ([BuiltTop]), its material written out in it and what
-## was set of it ([param own]) laid over what was drawn, and what lies on it under the work: a mat where [param lays] says so, or
-## now and then when it is null - its look the same either way.
+## Set [param key]'s top number [param seed] as the set dresser would write it ([BuiltTop]), its material written out in it and
+## what was set of it ([param own]) laid over what was drawn, and what lies on it under the work: a mat where [param lays] says
+## so, or now and then when it is null - its look the same either way.
 static func _drawn_top(key: String, seed: int, lays: Variant = null, own := {}) -> Dictionary:
 	var draws := String(row(key)["draws"])
 	var top: Dictionary = Draws.of(draws, "top", seed)

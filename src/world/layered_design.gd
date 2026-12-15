@@ -1,10 +1,10 @@
 extends RefCounted
 class_name LayeredDesign
 
-## LayeredDesign - scenes made in layers that stand up folded, one an opening: a pop-up book's, a paper theater's, a card's inside. It is
-## the note's own, kept in its folder as JSON (the row's `file`, [method folder_of]) and carried to what shows it in the reading's
-## document (`block`). An agent writes it (its tools a file of data/toolsets/, told of it in the words of the row's `rules`), each
-## layer a picture of its own words (painted as [method pictures_of] says) standing as a card does ([StoodFolds]).
+## LayeredDesign - scenes made in layers that stand up folded, one an opening: a pop-up book's, a paper theater's, a card's
+## inside. It is the note's own, kept in its folder as JSON (the row's `file`, [method folder_of]) and carried to what shows it in
+## the reading's document (`block`). An agent writes it (its tools a file of data/toolsets/, told of it in the words of the row's
+## `rules`), each layer a picture of its own words (painted as [method pictures_of] says) standing as a card does ([StoodFolds]).
 ##
 ##     {"cover": {"picture": "...",                 the cover's own painting, in place of the script's (`<!-- image (cover): -->`)
 ##                "scale": 0.8,                     its size, a share of the largest it may stand

@@ -659,8 +659,8 @@ var _set := {}                        # what the set says of its way (its genera
 var _desk_root: Node3D = null         # what its ways are in
 
 
-## Its moves from its _given.acts: slid out from under what it lies tucked under and carried to the hand, and back, each as long as
-## [method time_of].
+## Its moves from its _given.acts: slid out from under what it lies tucked under and carried to the hand, and back, each as long
+## as [method time_of].
 func _carried() -> void:
 	var home: Transform3D = _set.get("tablet_home", Transform3D())
 	var drawn: Transform3D = _set.get("tablet_drawn", home)

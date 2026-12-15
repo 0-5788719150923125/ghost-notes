@@ -1,8 +1,8 @@
 extends RefCounted
 class_name PrintedFace
 
-## PrintedFace - a small flat thing as it is printed: its face, its back and the leaf of a booklet that goes with it, composed in 2D
-## round pictures, from a row of `data/prints/` ([constant SCHEMA]: its measures) and a deck's `look`.
+## PrintedFace - a small flat thing as it is printed: its face, its back and the leaf of a booklet that goes with it, composed in
+## 2D round pictures, from a row of `data/prints/` ([constant SCHEMA]: its measures) and a deck's `look`.
 ##
 ## A picture is the card's illustration and nothing else; the stock, the frame, the numeral and the name are printed round it
 ## here, so every card of a deck shares one frame and every name is spelled right. The back is the same: its design inside the

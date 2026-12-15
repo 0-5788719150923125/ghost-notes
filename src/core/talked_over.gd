@@ -1,9 +1,9 @@
 extends RefCounted
 class_name TalkedOver
 
-## TalkedOver - a conversation about a text: a person says what to change, and whoever is on the other end changes it. What the text is,
-## how a change lands in it and what it is told are its owner's; who answers is whoever registered as `talk` ([Asking]). Where
-## nobody did it is silent: nothing sent is taken, and a card shows no button for it ([method offered]).
+## TalkedOver - a conversation about a text: a person says what to change, and whoever is on the other end changes it. What the
+## text is, how a change lands in it and what it is told are its owner's; who answers is whoever registered as `talk` ([Asking]).
+## Where nobody did it is silent: nothing sent is taken, and a card shows no button for it ([method offered]).
 ##
 ##     var talk := TalkedOver.at(folder)
 ##     talk.read_text = text

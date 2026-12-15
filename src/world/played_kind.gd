@@ -6,8 +6,9 @@ class_name PlayedKind
 ## stood, shown and filmed there is ([HandThrows], [StoodByHand], [ShownFlat], [OverFrame], [FilmedTop]). [PlayedTop] plays one.
 ##
 ## A session's events are gathered into what the top and the painter need ([method gather]), whose things are whose ([method
-## theirs]) and what stands in each throw's way ([method in_the_way]). Its script names each event by its number ([MarkedScript]): read
-## round a picture ([method page_story]), and by the picture each line is said over ([method paged], [method PlayedTold.heard_over]).
+## theirs]) and what stands in each throw's way ([method in_the_way]). Its script names each event by its number ([MarkedScript]):
+## read round a picture ([method page_story]), and by the picture each line is said over ([method paged], [method
+## PlayedTold.heard_over]).
 ##
 ## Pure. Test: tests/world/game_tools_check.gd, tests/world/played_top_unit.gd.
 
@@ -20,7 +21,8 @@ const SCHEMA := {"type": "record", "fields": {
 	"film": {"type": "key", "required": true, "blurb": "How it is filmed (data/films/)."},
 	"staging": {"type": "key", "required": true, "blurb": "How a page of cut-outs is staged (data/stagings/)."},
 	"moves": {"type": "key", "required": true, "blurb": "The moves its script is marked with (data/moves/)."},
-	"lists": {"type": "map", "default": {}, "blurb": "What is kept of what happened beside the order it happened in, by an event's kind.",
+	"lists": {"type": "map", "default": {},
+		"blurb": "What is kept of what happened beside the order it happened in, by an event's kind.",
 		"of": {"type": "record", "fields": {
 		"into": {"type": "choice", "options": ["maps", "figures", "reveals", "pages"], "required": true, "blurb": "The list."},
 		"once": {"type": "toggle", "default": false, "blurb": "One of a name already there is that one again."},
@@ -154,8 +156,8 @@ const STORY_BEFORE := 90
 const STORY_OVER := 120
 
 
-## [param script] a turn at a time ([method MarkedScript.turns]), each with the event of the page it is said over (`page`, 0 before
-## the first) and where the view went just before it (`view`, [member Moves.Move.view]).
+## [param script] a turn at a time ([method MarkedScript.turns]), each with the event of the page it is said over (`page`, 0
+## before the first) and where the view went just before it (`view`, [member Moves.Move.view]).
 func _turns(script: String) -> Array:
 	var page := 0
 	var out := marks.turns(script)
@@ -172,9 +174,9 @@ func _turns(script: String) -> Array:
 
 
 ## The story round a page, for its painter ([param script], the episode's; [param id], the page's event; [param people], whoever
-## runs it first): `before`, the last [constant STORY_BEFORE] words said before the page came up, and `over`, what is said while it
-## is up - up to the next page or the view's going back to the top, at most [constant STORY_OVER] words - each a line a speaker, by
-## name. {} where the page's mark is not in the script.
+## runs it first): `before`, the last [constant STORY_BEFORE] words said before the page came up, and `over`, what is said while
+## it is up - up to the next page or the view's going back to the top, at most [constant STORY_OVER] words - each a line a
+## speaker, by name. {} where the page's mark is not in the script.
 func page_story(script: String, id: int, people: PackedStringArray) -> Dictionary:
 	var turns := _turns(script)
 	var up := -1
@@ -239,8 +241,8 @@ static func _page_of(kept: Dictionary) -> Dictionary:
 	return out
 
 
-## Beats [param beats] (`{says, at}`: whose, and at which of their words), each copied with the index of the page of [param kept] its
-## words are said over (`page`, where found).
+## Beats [param beats] (`{says, at}`: whose, and at which of their words), each copied with the index of the page of [param kept]
+## its words are said over (`page`, where found).
 func paged(beats: Variant, kept: Dictionary, script: String) -> Array:
 	var pages := _page_of(kept)
 	var said: Array = _turns(script).filter(func(t: Dictionary) -> bool: return pages.has(int(t["page"])))
@@ -287,8 +289,8 @@ static func gathered(key: String, events: Array, people: Array, prep: Variant, s
 	return game
 
 
-## ...with the pages a look restaged ([param staging], [method CutoutStills.restaged]) laid over it, and how its cast acts it ([param acting]),
-## each beat on the page its words of [param script] are over ([method paged]).
+## ...with the pages a look restaged ([param staging], [method CutoutStills.restaged]) laid over it, and how its cast acts it
+## ([param acting]), each beat on the page its words of [param script] are over ([method paged]).
 static func session(key: String, game: Dictionary, staging: Variant, acting: Variant, script: Variant) -> Dictionary:
 	var out := CutoutStills.restaged(game, DataPath.record(staging)).duplicate()
 	if acting is Dictionary:

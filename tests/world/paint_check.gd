@@ -6,7 +6,8 @@ extends SceneTree
 ## Tier: scenario - every tool laid, held and looked at; run by `scripts/check.sh --scenario`, or by `--for` when its own folder
 ## changed.
 ##
-## Each group below is one function; its comments say what is held and the control that must fail.
+## Each group below is one function; its comments say what is held and the control that must fail. One or a few alone: after a
+## `--`, `--only=_paints,_details`.
 ##
 ## - `_mask`: a mask is a face seen from the front - nose depth, eyes in their sockets, no height outside the outline, landmarks
 ##   where the features are - and its field is the face (3 mm out reads 3 mm), where a box would read the point over the cheek as
@@ -41,9 +42,15 @@ func _ok(cond: bool, msg: String) -> void:
 
 
 func _init() -> void:
+	var only := PackedStringArray()
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--only="):
+			only = arg.trim_prefix("--only=").split(",", false)
 	for check: Variant in [_mask, _design, _paths, _reveal, _hairs, _paints, _held, _brush_clear, _kept_clear, _pad, _inside,
-		_scheduled,
+		_scheduled, _flown,
 		_details, _coats, _put_back, _paced_ways, _paced_keys, _laid_as_drawn, _trailed, _picture]:
+		if not only.is_empty() and not only.has(String((check as Callable).get_method())):
+			continue
 		var began := Time.get_ticks_msec()
 		var done: Variant = (check as Callable).call()
 		_ok(done == true, "%s stopped part way (a script error - see above)" % (check as Callable).get_method())
@@ -760,45 +767,89 @@ func _paints() -> bool:
 	_ok(tip_on[2] < tip_on[1] - tip_on[0] * 0.1,
 		"THE CONTROL: bent along the face's normal, the liner's tip lay within a touch of it at %d of %d places"
 			% [tip_on[2], tip_on[0]])
-	# a brush is pulled through its stroke: drawn each of eight ways across the cheek, the liner's handle leans the way it goes,
-	# and along the brow, at every key it is drawn. Control: held up and out to its side whichever way it went, it leans against
-	# some of the eight
-	var xf_s: Transform3D = tp.skins[si].xform
-	var cheek := Vector2(frame.x * 0.3, frame.y * 0.55)
-	var n_c: Vector3 = (tp.at_mm(si, cheek)[1] as Vector3).normalized()
-	var lean_of := func(ax: Vector3, nn: Vector3, d: Vector2) -> float:
-		var v := xf_s.basis.inverse() * (ax - nn * ax.dot(nn))
-		return Vector2(v.x, -v.y).normalized().dot(d)
-	var along_n := 0
-	var against_was := 0
-	for k in 8:
-		var d := Vector2.from_angle(TAU * float(k) / 8.0)
-		if float(lean_of.call(tp._held_axis(si, cheek, n_c, tool, "tip", d), n_c, d)) > 0.95:
-			along_n += 1
-		if float(lean_of.call(tp._held_axis(si, cheek, n_c, tool, "tip"), n_c, d)) < 0.0:
-			against_was += 1
-	_ok(along_n == 8, "drawn each of eight ways, the liner leans the way it goes only %d ways" % along_n)
-	_ok(against_was >= 3, "THE CONTROL: held as before, the liner leaned against the way it went only %d ways of eight"
-		% against_was)
+	# the handle is the hand's, never the stroke's: a fill's rows drawn to and fro over one place, and the brow, the handle turns
+	# no faster than a wrist while the brush is down. Control: leaning the way each stroke goes, it is thrown over at every row
+	var zig: Array = []
+	var zt := 0.0
+	for row in 12:
+		var y := frame.y * 0.5 + float(row) * 4.0
+		for end: float in ([0.2, 0.4] if row % 2 == 0 else [0.4, 0.2]):
+			zig.append([zt, frame.x * end, y, 0.0, 1.0, 0])
+			zt += 2.0 if zig.size() % 2 == 1 else 0.4
+	var swing := func(held: PackedVector4Array, keys: Array) -> float:
+		var most := 0.0
+		for k in range(1, mini(held.size(), keys.size())):
+			var dt := float((keys[k] as Array)[0]) - float((keys[k - 1] as Array)[0])
+			if dt < 0.02 or float((keys[k] as Array)[4]) <= WorkPaint.PRESSED or float((keys[k - 1] as Array)[4]) \
+				<= WorkPaint.PRESSED:
+				continue
+			most = maxf(most, rad_to_deg(Vector3(held[k].x, held[k].y, held[k].z).angle_to(
+				Vector3(held[k - 1].x, held[k - 1].y, held[k - 1].z))) / dt)
+		return most
+	var zig_held: PackedVector4Array = tp._held_keys(si, {"keys": zig}, tool, "tip")["held"]
+	var thrown := PackedVector4Array()
+	var zig_way := WorkPaint._pulls_of(zig)
+	for k in zig.size():
+		var ax := _leaning(tp, si, Vector2(float(zig[k][1]), float(zig[k][2])), zig_way[k], WorkPaint.HELD_OUT)
+		thrown.append(Vector4(ax.x, ax.y, ax.z, 0.0))
+	_ok(float(swing.call(zig_held, zig)) < 30.0, "filling to and fro, the handle swings %.0f degrees a second"
+		% float(swing.call(zig_held, zig)))
+	_ok(float(swing.call(thrown, zig)) > 60.0,
+		"THE CONTROL: leaning the way it goes, the handle swings only %.0f degrees a second"
+		% float(swing.call(thrown, zig)))
 	var brow_made := _made_of(tp.skins[si].items, "brow")
 	var brow_prog: Dictionary = brow_made.program if brow_made != null else {}
 	var brow_held: Dictionary = tp.skins[si].held.get(WorkPaint._held_key(brow_prog,
 		tool.ch, "tip"), {})
 	var bh: PackedVector4Array = brow_held.get("held", PackedVector4Array())
 	var bk: Array = brow_prog.get("keys", [])
-	var bp := WorkPaint._pulls_of(bk)
-	var drawn := 0
-	var leans := 0
-	for k in mini(bh.size(), bk.size()):
-		if float((bk[k] as Array)[4]) <= WorkPaint.PRESSED or bp[k] == Vector2.ZERO:
-			continue
-		drawn += 1
-		var nk: Vector3 = (tp.at_mm(si,
-			Vector2(float((bk[k] as Array)[1]), float((bk[k] as Array)[2])))[1] as Vector3).normalized()
-		if float(lean_of.call(Vector3(bh[k].x, bh[k].y, bh[k].z), nk, bp[k])) > 0.5:
-			leans += 1
-	print("  along the brow the liner leans the way it is drawn at %d of %d keys" % [leans, drawn])
-	_ok(drawn >= 10 and leans == drawn, "along the brow the liner leans the way it is drawn at %d of %d keys" % [leans, drawn])
+	_ok(bh.size() > 2 and float(swing.call(bh, bk)) < 40.0, "along the brow the handle swings %.0f degrees a second"
+		% float(swing.call(bh, bk)))
+	# ...and rows drawn under a nose, the last begun after a lifted way straight back, its handle passing over it: the wrist is up
+	# before it and stays up, so what is drawn never throws the handle. Control: planned with no raise, the drawn pose is turned
+	# out of the nose within a frame or two
+	var rows: Array = []
+	var rt := 0.0
+	var under := ((FaceForm.landmarks(Vector3(15, 21, 8))["the nose's tip"] as Dictionary)["at"] as Vector2).y + 14.0
+	for row in 4:
+		if row == 3:
+			rt += 0.35
+		for i in 61:
+			var along := float(60 - i if row == 1 else i) / 60.0
+			rows.append([rt, frame.x * lerpf(0.25, 0.75, along), under + float(row) * 3.0, 0.0, 1.0, 0])
+			rt += 0.05
+	var flat_ways := PackedByteArray()
+	flat_ways.resize(rows.size())
+	var found := PackedVector4Array()
+	for kk: Array in rows:
+		var xy := Vector2(float(kk[1]), float(kk[2]))
+		var ax := tp._held_axis(si, xy, (tp.at_mm(si, xy)[1] as Vector3).normalized(), tool, "tip")
+		found.append(Vector4(ax.x, ax.y, ax.z, 0.0))
+	var plain := WorkPaint._steadied(rows, found, flat_ways)
+	var flung := func(held: PackedVector4Array) -> float:
+		var most := 0.0
+		var was := Vector3.ZERO
+		var k := 0
+		for q in floori(rt * 60.0) - 4:
+			var ts := float(q) / 60.0
+			while float(rows[k + 1][0]) <= ts:
+				k += 1
+			var e := (ts - float(rows[k][0])) / (float(rows[k + 1][0]) - float(rows[k][0]))
+			var xy := Vector2(float(rows[k][1]), float(rows[k][2])).lerp(Vector2(float(rows[k + 1][1]), float(rows[k + 1][2])), e)
+			var h := tp._skin_hold(si, xy, 0.0, 1.0, 0.0, tool, "tip", held[k], held[k + 1], e)
+			var x := tp._kept_out(si, tool, tp._node_at(h, tool, tool.x0), h, 0.0)
+			var c := WorkPaint._contact(tool, "tip")
+			var ax := (x.basis * ((c["grip"] as Vector3) - (c["tip"] as Vector3))).normalized()
+			if q > 0:
+				most = maxf(most, rad_to_deg(ax.angle_to(was)))
+			was = ax
+		return most
+	var flung_now: float = flung.call(tp._raised(si, rows, plain, flat_ways, tool, "tip"))
+	var flung_plain: float = flung.call(plain)
+	print("  rows under a nose: the handle turns %.1f degrees in a frame at most, planned with no raise %.1f"
+		% [flung_now, flung_plain])
+	_ok(flung_now < 3.0, "under a nose the handle is thrown %.1f degrees in a frame" % flung_now)
+	_ok(flung_plain > 6.0, "THE CONTROL: planned with no raise, the handle is thrown only %.1f degrees in a frame" % flung_plain)
 	# ...a line wider than the liner laid in pulls side by side, as the band its hairs sweep, nothing of it left bare to go back
 	# for. Control: one pull down its middle, a liner wide, leaves its edges bare
 	var band_made := _made_of(tp.skins[si].items, "band")
@@ -1144,10 +1195,10 @@ func _held() -> bool:
 			if way > 0:
 				var wn: String = WorkPaint.WAYS[way]
 				turned += 1
-				var own_miss := tp._press_miss(0, xy, tool_b, "corner", tp._cleared(0, xy, tool_b, "corner", Vector2.ZERO, hard),
+				var own_miss := tp._press_miss(0, xy, tool_b, "corner", tp._cleared(0, xy, tool_b, "corner", hard),
 					hard)
 				if own_miss > WorkPaint.AIM_MET \
-					and tp._press_miss(0, xy, tool_b, wn, tp._cleared(0, xy, tool_b, wn, Vector2.ZERO, hard), hard) \
+					and tp._press_miss(0, xy, tool_b, wn, tp._cleared(0, xy, tool_b, wn, hard), hard) \
 					< own_miss - WorkPaint.REACH_BETTER:
 					turned_right += 1
 		print("  presses put in held another way: %d, %d where the corner missed and it reached nearer; of %d planned, %d"
@@ -2057,13 +2108,14 @@ func _paced_ways_once(paced: bool) -> float:
 
 
 ## Each way inside an element as long as its body needs ([method WorkPaint._pace_keys]): the same liner's chin, drawn out from
-## its middle, ends one stroke leaning left and begins the next leaning right; baked by the solver, through every element its body
-## keeps within KEY_OFF_MOST of where its hand has it. Control: each way at its program's own time, its handle swung 100 degrees
-## in 0.41 s - its body falls centimeters behind, and its paint is laid where it is not.
+## its middle, baked by the solver, through every element its body keeps within KEY_OFF_MOST of where its hand has it - and a
+## program hurried (HURRIED times as fast as a hand) is given back every moment its ways need. Control: left as it is, it has ways
+## too short.
+const HURRIED := 20.0
 const KEY_OFF_MOST := 0.003
 
 
-func _paced_keys_once(paced: bool) -> float:
+func _paced_keys_once(short: Array) -> float:
 	var m := _format()
 	var spec := station()
 	var at := {"mask": Vector3(0, 0, -0.06), "brush jar": Vector3(0.18, 0, 0.04), "sponge": Vector3(-0.16, 0, 0.08),
@@ -2071,8 +2123,6 @@ func _paced_keys_once(paced: bool) -> float:
 		"black pot": Vector3(0.09, 0, 0.12), "water cup": Vector3(0.22, 0, -0.06), "towel": Vector3(-0.24, 0, -0.08)}
 	for nm: Variant in at:
 		_stand(m, spec, nm, Vector3(BuiltTop.ORIGIN.x, 0.0, BuiltTop.ORIGIN.y) + (at[nm] as Vector3))
-	if m._tw.paint != null:
-		m._tw.paint.paced = paced
 	var doc := design()
 	(((doc["designs"] as Array)[0] as Dictionary)["elements"] as Array).append({"id": "chin", "stage": "lines",
 		"paint": "#121214",
@@ -2110,6 +2160,7 @@ func _paced_keys_once(paced: bool) -> float:
 		if String(pd["kind"]) != "el":
 			continue
 		els += 1
+		short.append_array(_ways_short(tp, _track_of(m, "both"), pd["prog"]))
 		var a := float(run["t0"]) + float(pd["a"])
 		var b := float(run["t0"]) + float(pd["b"])
 		phys.bake_until(b)
@@ -2126,14 +2177,38 @@ func _paced_keys_once(paced: bool) -> float:
 	return worst
 
 
+## How many ways of program [param prog], hurried, are shorter than [param track]'s tool needs: `[as it is, given its time]`.
+func _ways_short(tp: WorkPaint, track: ActTrack, prog: Dictionary) -> Array:
+	var si := track.skin
+	var tool := tp.tool_of(track.ch, track)
+	var contact := tp._contact_for(tool, String(prog.get("manner", "")))
+	var kept: Dictionary = tp.skins[si].held.get(tp._held_key(prog, track.ch, contact), {})
+	var fast := prog.duplicate(true)
+	for kk: Array in fast["keys"]:
+		kk[0] = float(kk[0]) / HURRIED
+	var count := func() -> int:
+		var least := tp._key_ways(si, fast, tool, contact, kept)
+		var n := 0
+		for k in least.size():
+			var has := float(((fast["keys"] as Array)[k + 1] as Array)[0]) - float(((fast["keys"] as Array)[k] as Array)[0])
+			n += 1 if has < least[k] - 0.002 else 0
+		return n
+	var was: int = count.call()
+	WorkPaint._warp_program(fast, tp._key_ways(si, fast, tool, contact, kept))
+	return [was, count.call()]
+
+
 func _paced_keys() -> bool:
-	var paced: float = _paced_keys_once(true)
-	var fixed: float = _paced_keys_once(false)
-	_ok(paced <= KEY_OFF_MOST,
+	var short: Array = []
+	var off: float = _paced_keys_once(short)
+	_ok(off <= KEY_OFF_MOST,
 		"a liner's ways inside its elements, each as long as its body needs, leave it %.1f mm off its hand (%.1f the most)"
-		% [paced * 1000.0, KEY_OFF_MOST * 1000.0])
-	_ok(fixed > KEY_OFF_MOST * 5.0, "THE CONTROL: each way at its program's own time, its body is only %.1f mm off its hand"
-		% (fixed * 1000.0))
+		% [off * 1000.0, KEY_OFF_MOST * 1000.0])
+	for k in range(0, short.size(), 2):
+		_ok(int(short[k + 1]) == 0, "a program hurried %.0f times over still has %d ways too short for its tool's body"
+			% [HURRIED, short[k + 1]])
+		_ok(int(short[k]) > 0, "THE CONTROL: a program hurried %.0f times over has no way too short, left as it is" % HURRIED)
+	print("  ways too short, hurried and then given their time: %s" % [short])
 	return true
 
 
@@ -2947,8 +3022,8 @@ func _details() -> bool:
 		m._work.tick(tt)
 		var bw := m._work._world_of(m._work.works[lw].node).basis \
 			* (hair_mat.get_shader_parameter("bristle_bend") as Vector3)
-		# (...once the spring has let go of its last press: its weights are all but spent in 0.15 s - [method Bristles.weights])
-		if float(hk[2]) <= 0.0 and unpressed_for > 0.15:
+		# (...once the spring has let go of its last press: half its length on, its weights are spent - [method Bristles.weights])
+		if float(hk[2]) <= 0.0 and unpressed_for > Bristles.SPRING_STEP * Bristles.SPRING_STEPS * 0.5:
 			lifted_n += 1
 			lifted_most = maxf(lifted_most, bw.length())
 			toward_most = maxf(toward_most, -bw.dot(n_k))
@@ -3272,9 +3347,9 @@ func _brush_clear() -> bool:
 					where = "at %s mm drawn %s" % [xy.snappedf(0.1), pull.snappedf(0.01)]
 		return [worst, where]
 	var clear := func(t: PaintTool, xy: Vector2, pull: Vector2) -> Vector4:
-		return tp._cleared(0, xy, t, "belly", pull)
+		return tp._cleared(0, xy, t, "belly")
 	var by_hand := func(t: PaintTool, xy: Vector2, pull: Vector2) -> Vector4:
-		var ax := tp._held_axis(0, xy, (tp.at_mm(0, xy)[1] as Vector3).normalized(), t, "belly", pull)
+		var ax := _leaning(tp, 0, xy, pull, WorkPaint.HELD_LOW)
 		return Vector4(ax.x, ax.y, ax.z, 0.0)
 	var now: Array = deepest.call(tool, clear)
 	print("  a flat brush laid on its belly round a nose, %d places, eight ways: its handle and ferrule %.2f mm in the face at most (%s), %d of its %d clearance points stiff" % [
@@ -3291,6 +3366,106 @@ func _brush_clear() -> bool:
 	var before: Array = deepest.call(was, clear, 3)
 	_ok(float(before[0]) > 0.0015, "THE CONTROL: held clear as it was, its ferrule forgiven and looked at twelve times along it, the brush stands only %.2f mm in the face" % (float(before[0]) * 1000.0))
 	return true
+
+
+## A handle leaning along skin [param si] the way [param d] goes (millimeters, y down), [param out] out of it: every way round,
+## for what must hold whichever way a tool points.
+static func _leaning(tp: WorkPaint, si: int, xy: Vector2, d: Vector2, out: float) -> Vector3:
+	var xf: Transform3D = tp.skins[si].xform
+	var n := (tp.at_mm(si, xy)[1] as Vector3).normalized()
+	var goes := xf.basis * Vector3(d.x, -d.y, 0.0)
+	return (n * out + (goes - n * goes.dot(n)).normalized() * 0.45).normalized()
+
+
+## A tool flown between a face and a pot standing behind it goes out round the face's edge before it gets there ([method
+## WorkPaint._flown_over]): no frame throws it out. Control: kept out of the face only as each frame comes, it is thrown.
+const THROWN_MOST := 0.012
+
+
+func _flown() -> bool:
+	var m := _format()
+	var spec := station()
+	var at := {"mask": Vector3(0, 0, -0.06), "brush jar": Vector3(0.2, 0, 0.08), "black pot": Vector3(0, 0, -0.22)}
+	for nm: Variant in at:
+		_stand(m, spec, nm, Vector3(BuiltTop.ORIGIN.x, 0.0, BuiltTop.ORIGIN.y) + (at[nm] as Vector3))
+	m._tw.skin_doc = design()
+	m._work.build({"acts": [{"name": "brow", "beat": 1, "length": "under",
+		"tracks": [{"thing": "brush jar", "part": "liner", "law": "paint", "on": "mask", "paint": ["brow"],
+			"from": "black pot"}]}]},
+		1)
+	var tp: WorkPaint = m._tw.paint
+	_ok(tp != null and m._work.acts.size() == 1, "the brow's act was not kept: %s" % "; ".join(m._work.notes))
+	if tp == null or m._work.acts.size() < 1:
+		return true
+	m._work.rehearse(10.0)
+	var track := _track_of(m, "brow")
+	var tool := tp.tool_of(track.ch, track)
+	var e: Dictionary = (m._work._chan[track.ch] as Array)[0]
+	var t0 := float(e["t0"])
+	var span := float(e["t1"]) - t0
+	var plan := tp._plan_entry(e, track, span)
+	var from: Transform3D = e["from"]
+	var home := tp._home_of(e, from)
+	var front := ((tp.holder_world(0, 0.0) * (tp.skins[0].xform as Transform3D)).basis * Vector3.BACK).normalized()
+	var thrown := func(ahead: bool) -> float:
+		var most := 0.0
+		var was := NAN
+		for q in floori(span * 60.0):
+			var tau := float(q) / 60.0
+			var h: Variant = tp._held_at(plan, track, tau, t0 + tau, from, tool.x0, home)
+			if not WorkPaint._in_air(h):
+				was = NAN
+				continue
+			var x: Transform3D = h if h is Transform3D else tp._node_at(h as Array, tool, tool.x0)
+			var out := tp._flown_over(plan, track, tau, t0 + tau, from, tool.x0, home) if ahead else Vector3.ZERO
+			var by := (tp._kept_out(0, tool, x.translated(out), h, t0 + tau).origin - x.origin).dot(front)
+			if not is_nan(was):
+				most = maxf(most, absf(by - was))
+			was = by
+		return most
+	var now: float = thrown.call(true)
+	var plain: float = thrown.call(false)
+	print("  flown past a face's edge: carried out %.1f mm more in a frame at most, with nothing looked at ahead %.1f"
+		% [now * 1000.0, plain * 1000.0])
+	_ok(tp._flown_over(plan, track, 0.0, t0, from, tool.x0, home) == Vector3.ZERO
+		and tp._flown_over(plan, track, span, t0 + span, from, tool.x0, home) == Vector3.ZERO,
+		"as its act begins and ends it is carried out from where it was and is left")
+	_ok(now < THROWN_MOST, "flown past a face's edge it is thrown out %.1f mm in a frame" % (now * 1000.0))
+	_ok(plain > THROWN_MOST * 3.0, "THE CONTROL: with nothing looked at ahead it is thrown out only %.1f mm in a frame"
+		% (plain * 1000.0))
+	return true
+
+
+## A handle looked at a length at a time, by the ball round each ([constant WorkPaint.BALL_OF]), is found as deep in a face as one
+## looked at point by point, stood round it and leaned every way. Control: with balls that hold nothing it is found shallower.
+func _same_by_lengths(tp: WorkPaint, tool: PaintTool, hw: Transform3D) -> void:
+	var sd := tp.skins[0]
+	var g := tp._obstacles(sd)
+	var every := tool.copy()
+	var none := tool.copy()
+	for i in tool.stiff_balls.size():
+		var b := tool.stiff_balls[i]
+		every.stiff_balls[i] = Vector4(b.x, b.y, b.z, 10.0)
+		none.stiff_balls[i] = Vector4(b.x, b.y + 5.0, b.z, 0.0)
+	var off := 0.0
+	var deepest := 0.0
+	var missed := 0.0
+	for i in 60:
+		var xy := Vector2(40.0 + float(i % 10) * 12.0, 60.0 + floorf(float(i) / 10.0) * 22.0)
+		var n := (tp.at_mm(0, xy)[1] as Vector3).normalized()
+		var side := n.cross(Vector3.RIGHT).normalized().rotated(n, float(i) * 2.4)
+		var to := (n + side * 1.6).normalized()
+		var v := Vector4(to.x, to.y, to.z, 0.0)
+		var x := (sd.rest_world as Transform3D) * hw.affine_inverse() \
+			* tp._node_at(tp._skin_hold(0, xy, 0.0, 1.0, 0.0, tool, tool.contact, v, v), tool, tool.x0)
+		var by_point := tp._sunk_exact(sd, g, every, tool.contact, x, 1.0)
+		off = maxf(off, absf(tp._sunk_exact(sd, g, tool, tool.contact, x, 1.0) - by_point))
+		missed = maxf(missed, absf(tp._sunk_exact(sd, g, none, tool.contact, x, 1.0) - by_point))
+		deepest = maxf(deepest, by_point)
+	print("  a handle by its lengths: off %.4f mm, %.1f mm deep at most; by none of them off %.1f" % [off * 1000.0,
+		deepest * 1000.0, missed * 1000.0])
+	_ok(off < 1e-6 and deepest > 0.002, "a handle looked at by its lengths is found %.4f mm off" % (off * 1000.0))
+	_ok(missed > 1e-4, "THE CONTROL: with no length looked at it is found as deep")
 
 
 ## A tool is never drawn in what it paints, whatever its plan ([method WorkPaint._kept_out]): a flat brush by a mask's nose,
@@ -3318,6 +3493,7 @@ func _kept_clear() -> bool:
 	var node: Node3D = tool.node
 	var x0: Transform3D = tool.x0
 	var hw := tp.holder_world(0, 0.0)
+	_same_by_lengths(tp, tool, hw)
 	var face := _face_of(tp, 0)
 	var face_box := AABB()
 	for mi: Variant in tp.skins[0].meshes:
@@ -3356,7 +3532,7 @@ func _kept_clear() -> bool:
 	for xy in places:
 		for k in 8:
 			var pull := Vector2.from_angle(TAU * float(k) / 8.0)
-			var ax := tp._held_axis(0, xy, (tp.at_mm(0, xy)[1] as Vector3).normalized(), tool, "belly", pull)
+			var ax := _leaning(tp, 0, xy, pull, WorkPaint.HELD_LOW)
 			var hv := Vector4(ax.x, ax.y, ax.z, 0.0)
 			var h := tp._skin_hold(0, xy, 0.0, 1.0, 0.0, tool, "belly", hv, hv, 0.0)
 			poses.append([tp._node_at(h, tool, x0), h])

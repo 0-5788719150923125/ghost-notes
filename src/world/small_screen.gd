@@ -2,9 +2,9 @@ extends RefCounted
 class_name SmallScreen
 
 ## SmallScreen - what a small screen says in each of its modes (a phone's call, its ring, a message being read; a pager's, a
-## parking meter's), as rows ([constant SCHEMA], a play's `screen`): each mode some lines, each line its own words, or what whoever
-## has the screen tells it by a name, and where it stands; and a mode may show a thread, messages from either side, the newest at
-## the foot. It says where each line goes ([method rows], [method filling]); the face it names draws them.
+## parking meter's), as rows ([constant SCHEMA], a play's `screen`): each mode some lines, each line its own words, or what
+## whoever has the screen tells it by a name, and where it stands; and a mode may show a thread, messages from either side, the
+## newest at the foot. It says where each line goes ([method rows], [method filling]); the face it names draws them.
 ##
 ## Pure. Test: tests/world/small_screen_unit.gd.
 

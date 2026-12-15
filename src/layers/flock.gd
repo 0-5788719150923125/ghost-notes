@@ -27,13 +27,17 @@ extends Layer.Base
 
 ## What it can be told, as rows ([method Layer.fields_of]); every layer also takes [constant Layer.Base.COMMON].
 const FIELDS := {
-	"wanders_by": {"label": "Wanders by", "type": "data", "moves": true, "default": {"mix": [{"signal": "movement"}, {"signal": "flux", "times": 14.0}]},
+	"wanders_by": {"label": "Wanders by", "type": "data", "moves": true,
+		"default": {"mix": [{"signal": "movement"}, {"signal": "flux", "times": 14.0}]},
 		"blurb": "What turns the ball to the ribbon and back."},
-	"gathers_by": {"label": "Gathers by", "type": "data", "moves": true, "default": {"signal": "bass", "times": 1.5, "min": 0.0, "max": 1.0},
+	"gathers_by": {"label": "Gathers by", "type": "data", "moves": true,
+		"default": {"signal": "bass", "times": 1.5, "min": 0.0, "max": 1.0},
 		"blurb": "What draws it together."},
-	"aligns_by": {"label": "Aligns by", "type": "data", "moves": true, "default": {"mix": [{"signal": "high"}, {"signal": "treble"}], "times": 1.7, "min": 0.0, "max": 1.0},
+	"aligns_by": {"label": "Aligns by", "type": "data", "moves": true,
+		"default": {"mix": [{"signal": "high"}, {"signal": "treble"}], "times": 1.7, "min": 0.0, "max": 1.0},
 		"blurb": "What turns it all one way."},
-	"lifts_by": {"label": "Lifts by", "type": "data", "moves": true, "default": {"signal": "bass", "times": 1.4, "min": 0.0, "max": 1.0},
+	"lifts_by": {"label": "Lifts by", "type": "data", "moves": true,
+		"default": {"signal": "bass", "times": 1.4, "min": 0.0, "max": 1.0},
 		"blurb": "What lifts it."},
 	"strikes": {"label": "Strikes", "type": "data", "moves": true, "default": {"signal": "beat"},
 		"blurb": "What strikes it: each time it rises past `strikes_at`."},

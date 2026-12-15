@@ -270,7 +270,7 @@ func _run() -> void:
 	var r: Dictionary = await tools.call_tool("put",
 		{"things": [{"name": "candle", "parts": [{"shape": "box", "size": [3, 3, 3]}]},
 		{"name": "bowl", "parts": [{"shape": "lathe", "profile": [[0, 0], [6, 0], [6, 4], [0, 4]]}]}]})
-	_ok(String(r["text"]).contains("fixed things") and _shape_of(tools, "candle") == "lathe", "it cannot put a fixed thing again")
+	_ok(String(r["text"]).contains("own props") and _shape_of(tools, "candle") == "lathe", "it cannot put a fixed thing again")
 	r = await tools.call_tool("put", {"things": [{"name": "bowl", "parts": [{"shape": "box", "size": [6, 3, 6]}]}]})
 	_ok(_shape_of(tools, "bowl") == "box", "the control: a thing of its own is put again")
 	r = await tools.call_tool("blueprint",
@@ -321,7 +321,7 @@ func _run() -> void:
 	_ok(not sec.adds().is_empty() and sec.add("kept:brass bell").is_empty() and (added.call() as Array).size() == 1
 		and String((added.call() as Array)[0]["group"]) == "used"
 			and CarriedProps.names(CarriedProps.carried({}, unset.dir)).has("brass bell"),
-		"before its table is set, Add puts a kept prop on the episode: listed under Used, standing in its fixed things")
+		"before its table is set, Add puts a kept prop on the episode: listed under Used, standing among its own")
 	_ok(sec.remove("added:brass bell").is_empty() and (added.call() as Array).is_empty()
 		and not CarriedProps.names(CarriedProps.carried({}, unset.dir)).has("brass bell"), "...and its × takes it off again")
 	sec.set_locked("carried:cup", false)
@@ -330,7 +330,34 @@ func _run() -> void:
 	_ok((listed.call() as Array).has("cup") and sec.clear().is_empty() and not (listed.call() as Array).has("cup")
 		and (listed.call() as Array).has("candle"),
 			"Clear unlocked takes every unlocked carried thing off the list; a locked one stays")
+	# The show's own props, as any other
+	var was_brief := show._text.text
+	show._text.text = "# A Show\n\n## The show's props\n\n```json\n{\"things\": [{\"name\": \"Cup\", \"at\": [0, 0], \"parts\": [{\"shape\": \"box\", \"size\": [4, 4, 4], \"material\": \"tin\"}]}, {\"name\": \"spoon\", \"at\": [9, 0], \"parts\": [{\"shape\": \"box\", \"size\": [9, 1, 2], \"material\": \"tin\"}]}], \"materials\": {\"tin\": {\"kind\": \"metal\", \"color\": \"#aaaaaa\"}}}\n```\n"
+	EpisodeOwn.write(unset.dir, EpisodeOwn.carry(EpisodeOwn.read(ep.dir), ep.dir.get_file()))
+	var own_rows := func() -> Dictionary:
+		var out := {}
+		for row: Dictionary in sec.rows():
+			if String(row["key"]).begins_with("show:"):
+				out[row["name"]] = row["on"]
+		return out
+	var fixed := CarriedProps.fixed_of(show._text.text)
+	_ok(own_rows.call() == {"Cup": true, "spoon": true} and not (listed.call() as Array).has("cup"),
+		"an episode not yet set lists the show's own props, ticked, and none of them twice (%s)" % [own_rows.call()])
+	_ok(sec.set_on("show:spoon", false).is_empty() and own_rows.call() == {"Cup": true, "spoon": false}
+		and not CarriedProps.names(CarriedProps.carried(fixed, unset.dir)).has("spoon"), "unticked, Generate stands it no more")
+	_ok(not sec.prop_of("show:spoon").is_empty() and sec.set_on("show:spoon", true).is_empty()
+		and CarriedProps.names(CarriedProps.carried(fixed, unset.dir)).has("spoon"), "control: ticked again, it does")
 	show._episode = ep
+	var stood_doc: Dictionary = (ep.read_json("table") as Dictionary).duplicate(true)
+	(stood_doc["things"] as Array).append((fixed["things"] as Array)[1])
+	ep.write_json("table", stood_doc)
+	var carries := func() -> bool: return CarriedProps.names(CarriedProps.carried(fixed, ep.dir)).has("spoon")
+	_ok(carries.call() and sec.set_on("thing:spoon", false).is_empty() and not carries.call()
+		and sec.set_on("aside:spoon", true).is_empty() and carries.call(),
+		"set aside on a set table, setting it again leaves it out; ticked again, it stands")
+	_ok(sec.remove("thing:spoon").is_empty() and not carries.call(), "...and its × leaves it out however often the table is set")
+	EpisodeOwn.set_lock(ep.dir, "spoon", true)
+	show._text.text = was_brief
 	_ok(String((sec.adds().get("clears", {}) as Dictionary).get("label", "")) == "Clear all",
 		"an episode with its own table offers Clear all")
 	var file := ProjectSettings.globalize_path(ROOT).path_join("bell.prop.json")

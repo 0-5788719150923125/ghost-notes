@@ -1,11 +1,11 @@
 extends RefCounted
 class_name StickerLibrary
 
-## StickerLibrary - what a show of cut-out drawings draws ([CutoutShow], next/tabletop.md), kept in the library ([Library]) to be drawn the
-## same on any later night: a CHARACTER (or a thing, a character of one drawing) on the `cast` shelf, a folder by its name holding
-## its model (`model.png`, cut; `model_painted.png`, as painted on its ground, what its poses are painted beside), every pose kept
-## with it (`<pose>.png`) and `about.json` ({name, looks, height, thing}); a SET on the `sets` shelf the cartoon's sets hang on
-## ([constant PuppetRig.SETS]: `NAME.png`, its words in `NAME.json`).
+## StickerLibrary - what a show of cut-out drawings draws ([CutoutShow], next/tabletop.md), kept in the library ([Library]) to be
+## drawn the same on any later night: a CHARACTER (or a thing, a character of one drawing) on the `cast` shelf, a folder by its
+## name holding its model (`model.png`, cut; `model_painted.png`, as painted on its ground, what its poses are painted beside),
+## every pose kept with it (`<pose>.png`) and `about.json` ({name, looks, height, thing}); a SET on the `sets` shelf the cartoon's
+## sets hang on ([constant PuppetRig.SETS]: `NAME.png`, its words in `NAME.json`).
 ##
 ## A sticker step finds what was kept before it paints ([method find], [method find_pose]): the same name, and the same looks or
 ## none said now; a pose only of a character kept with the very model this night drew it from.

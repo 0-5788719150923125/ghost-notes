@@ -30,14 +30,16 @@ extends Layer.Base
 
 ## What it can be told, as rows ([method Layer.fields_of]); every layer also takes [constant Layer.Base.COMMON].
 const FIELDS := {
-	"glows_by": {"label": "Glows by", "type": "data", "moves": true, "default": {"mix": [{"signal": "energy", "times": 1.7}, {"signal": "beat", "times": 0.35}], "min": 0.0, "max": 1.0},
+	"glows_by": {"label": "Glows by", "type": "data", "moves": true,
+		"default": {"mix": [{"signal": "energy", "times": 1.7}, {"signal": "beat", "times": 0.35}], "min": 0.0, "max": 1.0},
 		"blurb": "What lights it."},
 	"strikes": {"label": "Strikes", "type": "data", "moves": true, "default": {"signal": "beat"},
 		"blurb": "What strikes it: each time it rises past `strikes_at`."},
 	"strikes_at": {"label": "Strikes at", "type": "number", "default": 0.55, "blurb": "How loud a strike is."},
 	"leans_on": {"label": "Leans on", "type": "data", "moves": true, "default": {"signal": "movement"},
 		"blurb": "What leans it over, past its mark."},
-	"catches_by": {"label": "Catches by", "type": "data", "moves": true, "default": {"signal": "flux", "times": 8.0, "plus": 0.35},
+	"catches_by": {"label": "Catches by", "type": "data", "moves": true,
+		"default": {"signal": "flux", "times": 8.0, "plus": 0.35},
 		"blurb": "What makes its grains catch the light."},
 	"cells": {"label": "Cells", "type": "list", "default": [240, 138],
 		"blurb": "How many cells the space is, [across, down]. Every one is worked through each tick: over 45000 it falls behind."},

@@ -1,9 +1,9 @@
 extends RefCounted
 class_name BoundSection
 
-## BoundSection - bound leaves lying open, in section across their spine: how the leaf open on each side leaves the spine and comes
-## to lie on its block, from how thick the two blocks are - and a book's sizes as a printer reckons them (its block's thickness
-## from its pages and its paper, the inner margin its page count asks). A page is 1 wide; heights are over the boards.
+## BoundSection - bound leaves lying open, in section across their spine: how the leaf open on each side leaves the spine and
+## comes to lie on its block, from how thick the two blocks are - and a book's sizes as a printer reckons them (its block's
+## thickness from its pages and its paper, the inner margin its page count asks). A page is 1 wide; heights are over the boards.
 ##
 ## THE TWO HALVES ARE ONE BLOCK, bound all its thickness to one spine: each is solid from its open page down to the board and
 ## in to the spine, where it meets the other, so a book's ends show paper from fore-edge to fore-edge and never what lies

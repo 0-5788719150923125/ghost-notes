@@ -75,7 +75,8 @@ func _board() -> void:
 	var thrown := PlayedOut.acted(draft, BOARD, [turn, {"do": "change", "with": ["Bea", "luck", {"by": -1}, ""]}])
 	_check((thrown["words"] as Array).size() == 1 and (thrown["draft"]["items"] as Array).back()["mark"] == "turn",
 		"taken for something, it is marked and not said")
-	_check(PlayedTold.played_out_sheet(thrown["draft"], BOARD, "Bea") == "luck: 1" and PlayedTold.played_out_sheet(draft, BOARD, "Bea") == "luck: 2",
+	_check(PlayedTold.played_out_sheet(thrown["draft"], BOARD, "Bea") == "luck: 1"
+		and PlayedTold.played_out_sheet(draft, BOARD, "Bea") == "luck: 2",
 		"what is so is what happened, and the one before it stands")
 	var far := PlayedTold.tally([{"who": "Dell", "says": "one two"}, {"mark": "move", "id": 3}, {"mark": "roll", "id": 4},
 		{"who": "Dell", "says": "three"}], ["move"])

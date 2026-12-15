@@ -1,8 +1,9 @@
 extends RefCounted
 class_name ActsTold
 
-## ActsTold - what is done and said in a show as an agent is told it: the laws a thing moves by, how hands and figures act, what is built piece by piece, and how a line is delivered.
-## Each is a gatherer a step's prompt asks by name ([constant Pipeline.ASKS]).
+## ActsTold - what is done and said in a show as an agent is told it: the laws a thing moves by, how hands and figures act, what
+## is built piece by piece, and how a line is delivered. Each is a gatherer a step's prompt asks by name ([constant
+## Pipeline.ASKS]).
 
 
 ## The laws, as a puppeteer reads them: each with what it drives and its fields.
@@ -34,7 +35,8 @@ static func acting_told(script: String, game: Dictionary, sent_back: String) -> 
 	return {"script": script.strip_edges(),
 		"cast": "\n".join(cast), "poses": PoseMaker._rows_told(Array(PoseMaker.vocabulary()), FigureBody.POSES),
 		"most": PoseMaker.asked_most(),
-		"faces": PoseMaker._rows_told(PoseBank.FACES.keys(), PoseBank.FACES), "looks": PoseMaker._rows_told(PoseBank.LOOKS.keys(), PoseBank.LOOKS),
+		"faces": PoseMaker._rows_told(PoseBank.FACES.keys(), PoseBank.FACES),
+			"looks": PoseMaker._rows_told(PoseBank.LOOKS.keys(), PoseBank.LOOKS),
 		"ahead": Acting.AHEAD, "sent_back": sent_back.strip_edges()}
 
 
@@ -64,14 +66,17 @@ static func assembly_language(with_model := false) -> String:
 		for f: Variant in row["fields"]:
 			fields += "\n    `%s`: %s" % [String(f[0]), String(f[1])]
 		steps.append({"step": k, "seconds": roundi(float(row["natural"])), "blurb": String(row["blurb"]), "fields": fields})
-	return Rules.say(Assembly.WORDS + "steps", {"example": Assembly.EXAMPLES[0], "another": Assembly.EXAMPLES[1], "kinds": kinds, "steps": steps,
+	return Rules.say(Assembly.WORDS + "steps",
+		{"example": Assembly.EXAMPLES[0], "another": Assembly.EXAMPLES[1], "kinds": kinds, "steps": steps,
 		"model": with_model})
 
 
 ## What a set dresser writes of it, in words.
 static func describe_stock() -> String:
-	return Rules.say(Assembly.WORDS + "stock", {"colors": Assembly.MAX_COLORS, "least": Assembly.BASE_SIZES.x, "most": Assembly.BASE_SIZES.y, "size": Assembly.BASE_SIZE,
-		"stocks": Assembly.MAX_SOURCES, "kinds": ", ".join(PackedStringArray(Assembly.KINDS.keys())), "plain": Assembly.KINDS.keys()[0]})
+	return Rules.say(Assembly.WORDS + "stock",
+		{"colors": Assembly.MAX_COLORS, "least": Assembly.BASE_SIZES.x, "most": Assembly.BASE_SIZES.y, "size": Assembly.BASE_SIZE,
+		"stocks": Assembly.MAX_SOURCES, "kinds": ", ".join(PackedStringArray(Assembly.KINDS.keys())),
+			"plain": Assembly.KINDS.keys()[0]})
 
 
 ## What is written as built on a set, [param raw], in words: its plate and its stock, and whatever of it was no good.
@@ -103,8 +108,10 @@ static func assembly_model_language() -> String:
 	for f: Variant in AssemblyModel.ANY_SHAPE:
 		any.append("    `%s`: %s" % [String(f[0]), String(f[1])])
 	return Rules.say(Assembly.WORDS + "model_language", {"least": Assembly.BASE_SIZES.x, "most": Assembly.BASE_SIZES.y,
-		"colors": Assembly.MAX_COLORS, "sections": AssemblyModel.SECTIONS_MOST, "plain": Assembly.KINDS.keys()[0], "shapes": shapes, "any": any,
-		"funcs": ", ".join(PackedStringArray(Formula.FUNCS.keys())), "lo": AssemblyModel.PARTS_AIM.x, "hi": AssemblyModel.PARTS_AIM.y, "over": AssemblyModel.PARTS_MOST})
+		"colors": Assembly.MAX_COLORS, "sections": AssemblyModel.SECTIONS_MOST, "plain": Assembly.KINDS.keys()[0],
+			"shapes": shapes, "any": any,
+		"funcs": ", ".join(PackedStringArray(Formula.FUNCS.keys())), "lo": AssemblyModel.PARTS_AIM.x,
+			"hi": AssemblyModel.PARTS_AIM.y, "over": AssemblyModel.PARTS_MOST})
 
 
 static func assembly_model_most() -> int:

@@ -291,8 +291,8 @@ static func of_note(key: String, method: String, args: Array, dflt: Variant = nu
 	return s.callv(method, [key] + args) if s != null else dflt
 
 
-## The first of what reads the format's script ([method ScriptGrammar.readers]: its parts, and what its parts walk it with) that has
-## a static method [param method] (null where none has it), found once.
+## The first of what reads the format's script ([method ScriptGrammar.readers]: its parts, and what its parts walk it with) that
+## has a static method [param method] (null where none has it), found once.
 static func _script_with(key: String, method: String) -> GDScript:
 	var at := key + "/" + method
 	if _pictures_scripts.has(at):
@@ -770,7 +770,9 @@ func bind_captions(subs: Variant) -> bool:
 func advance(features: Variant, delta: float, bookend: float) -> void:
 	var t_all := Time.get_ticks_usec()
 	_eye_own()
-	_hand_words()
+	# (a worker building it reads what the words would move: they are handed on once it is back)
+	if not building():
+		_hand_words()
 	_slow("hand_words", self, t_all)
 	_take_document()
 	for p in parts:
@@ -1395,6 +1397,11 @@ var _doc_holder := 0
 
 ## Session teardown (the Director detached). Release anything held.
 func release() -> void:
+	if given_up:
+		return
+	if building() and not built():
+		_give_up()
+		return
 	_look.reset()
 	for p in parts:
 		p.release()
@@ -1409,6 +1416,9 @@ var aside := false
 var away := false
 ## ...built for the show, so what it bakes goes on a thread of its own once it is back ([method WorkPhysics.build]).
 var live_build := false
+## Left by its session while it was being built ([method release]): it frees itself once the build is done, and whoever held it
+## makes another.
+var given_up := false
 var _build_task := -1
 var _away_from: Node = null
 var _away_at := -1
@@ -1454,6 +1464,38 @@ func settle_away() -> void:
 	parts_do(&"built_back")
 	away = false
 	_away_from = null
+
+
+## The session over, and whoever holds it done with it: let go and freed - by itself, where it is still being built ([member
+## given_up]).
+func retire() -> void:
+	release()
+	if not given_up:
+		queue_free()
+
+
+## Let go of while a worker builds it: THE APP'S THREAD NEVER WAITS FOR A BUILD NOBODY WILL SEE. What it asks of the show is let
+## go at once (a part's `build_left()`); the rest is let go and freed once the worker is done, on a stage of its own that is
+## never drawn - the one it came from may hold another by then.
+func _give_up() -> void:
+	given_up = true
+	parts_do(&"build_left")
+	await Workers.until(_build_task)
+	_build_task = -1
+	var apart := SubViewport.new()
+	apart.own_world_3d = true
+	apart.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	(Engine.get_main_loop() as SceneTree).root.add_child(apart)
+	apart.add_child(self)
+	parts_do(&"built_back")
+	aside = false
+	live_build = false
+	away = false
+	_away_from = null
+	_look.reset()
+	for p in parts:
+		p.release()
+	apart.queue_free()
 
 
 ## Every part that has method [param what] told it, handed [param args].

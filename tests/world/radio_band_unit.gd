@@ -63,7 +63,8 @@ func _init() -> void:
 	var given := FacePlay.Given.new()
 	given.said0 = PackedFloat32Array([1.5, 2.0, 3.0, 4.0, 10.0, ReadingFollower.NO_TIME])
 	given.said1 = PackedFloat32Array([1.9, 2.5, 3.4, 4.5, 11.0, ReadingFollower.NO_TIME])
-	var said: Array[Dictionary] = [{"kind": "talk", "heard": "radio", "from": 0, "to": 2}, {"kind": "talk", "heard": "", "from": 2, "to": 3},
+	var said: Array[Dictionary] = [{"kind": "talk", "heard": "radio", "from": 0, "to": 2},
+		{"kind": "talk", "heard": "", "from": 2, "to": 3},
 		{"kind": "talk", "heard": "radio", "from": 3, "to": 4}, {"kind": "talk", "heard": "radio", "from": 5, "to": 6}]
 	for n in said.size():
 		if radio.takes(said[n]):

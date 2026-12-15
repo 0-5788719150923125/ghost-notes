@@ -21,7 +21,8 @@ extends Layer.Base
 const FIELDS := {
 	"highs": {"label": "Highs", "type": "data", "moves": true, "default": {"signal": "treble"},
 		"blurb": "What is heard as its highs."},
-	"blows_by": {"label": "Blown by", "type": "data", "moves": true, "default": {"mix": [{"signal": "movement", "times": 2.2}, {"signal": "energy", "times": 0.5}], "min": 0.0, "max": 1.4},
+	"blows_by": {"label": "Blown by", "type": "data", "moves": true,
+		"default": {"mix": [{"signal": "movement", "times": 2.2}, {"signal": "energy", "times": 0.5}], "min": 0.0, "max": 1.4},
 		"blurb": "What the wind rises by."},
 	"eddies_by": {"label": "Eddies by", "type": "data", "moves": true, "default": {"signal": "flux"},
 		"blurb": "What stirs the air."},

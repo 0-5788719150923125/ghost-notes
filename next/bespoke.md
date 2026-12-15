@@ -55,7 +55,7 @@ into them.
 | --- | --- | --- |
 | **Things** - what is in a world | `Props` (shapes, parts, materials), `PropRig` (fed by role), `PropMakes` (roles, makes) | dice (a solid by its vertices), cards, the deck's box, the desk's base, the chair, room boxes, the book, the legal pad |
 | **Sheets** - paper that bends, curls and turns | to build: `Sheet` and the `bend` hook (`PaperLight` and `LeafLine` are its pieces) | the legal pad's turn, the bound book's leaf, a clipped photo's peel, a pop-up's piece |
-| **Sets** - where things stand | `SetPart`, `Sets`, `Layout` and its recipes in `data/layouts/` | the desk's, Dispatch's and the table's generators, the card spreads, a game's seats, the fixed table |
+| **Sets** - where things stand | `SetPart`, `Sets`, `Layout` and its recipes in `data/layouts/` | the desk's, Dispatch's and the table's generators, the card spreads, a game's seats, a show's own props |
 | **States** - a value switched by acts over show time | `StatesPart` | the lamp, the switch, the grid (done); a knob, a time set, a target's bearing |
 | **Acts** - things moved over show time | `Work`, its laws and members (`WorkLaws`, `Motions`, `ActTrack`); to build: `GroupLaws` | card poses, the deck's shuffles, the dice's playback, the hands' carries, taps and holds, pen gestures |
 | **Writing** - marks made on a sheet in time with the voice | the pen's engine (`PenWay`, `PenPlan`, `PenPace`), `WorkWriting`, `SheetWriting` | the pen part, the desk's and the letter's grammars, the episode at the desk |

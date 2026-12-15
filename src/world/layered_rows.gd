@@ -4,10 +4,10 @@ class_name LayeredRows
 ## LayeredRows - what a book of scenes made in layers brings the Format card (the part `spread_layers`, [SpreadLayersPart]): its
 ## top's rows ([method TopRows.on_card]) carried to the book in the reading's document beside the note's design ([LayeredDesign],
 ## of the part's `design`). It hands the reading the walk that rests the voice for the book ([FormatWalk], [method
-## BookOpensPart.voiced]), the Props card each layer as an entry under its scene ([LayerEntries]), and the note's Pipeline card the
-## steps of data/pipelines/ by the design's name ([MadeSteps]): the scenes made in layers from the script's briefs by the design's
-## engineer ([method _engineer]), ⟳ making them again, and each layer's picture, painted on Generate where it is missing once they
-## are made.
+## BookOpensPart.voiced]), the Props card each layer as an entry under its scene ([LayerEntries]), and the note's Pipeline card
+## the steps of data/pipelines/ by the design's name ([MadeSteps]): the scenes made in layers from the script's briefs by the
+## design's engineer ([method _engineer]), ⟳ making them again, and each layer's picture, painted on Generate where it is missing
+## once they are made.
 ##
 ## A number of 0 is the note's own top ([method TopDress.number]).
 ##
@@ -115,8 +115,8 @@ static func _stood_of(design: Dictionary, words: String) -> bool:
 
 ## The design's engineer set to work (its tools, and the words of the design's `rules`): it sets the cover right first, then makes
 ## each scene in layers of its own from the script's brief, has each layer's picture painted, looks at the cover and every scene
-## as the show sees them, and refines them in rounds. One at a time a note ([method Asking.Jobs.run]); what it made is kept at each
-## change ([LayeredDesign]).
+## as the show sees them, and refines them in rounds. One at a time a note ([method Asking.Jobs.run]); what it made is kept at
+## each change ([LayeredDesign]).
 func _engineer() -> void:
 	var note := _note()
 	var tools := _tools()

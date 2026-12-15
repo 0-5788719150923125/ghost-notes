@@ -1,8 +1,8 @@
 extends RefCounted
 class_name StillStaging
 
-## StillStaging - where a still's cast stands on its set and what its frame holds, as a row of `data/stagings/` ([constant SCHEMA])
-## says.
+## StillStaging - where a still's cast stands on its set and what its frame holds, as a row of `data/stagings/` ([constant
+## SCHEMA]) says.
 ##
 ## A SET IS A STAGE, its height one unit, its eye level `horizon` down it: a figure stands with its feet on the floor at a depth -
 ## at the middle depth its feet `feet` down and a person of `person_cm` `person` tall, nearer lower and bigger, farther higher and

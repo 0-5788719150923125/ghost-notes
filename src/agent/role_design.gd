@@ -18,9 +18,9 @@ class_name RoleDesign
 ## A kept prop answered back under its own name but changed is a variant, kept under the next free number ("cup 2"), never a
 ## change to the library's.
 ##
-## A THING OF A PERSON'S OWN WORDS is designed the same way ([method Designing.thing_row]): it plays no role, so the scene works nothing on
-## it - what it is, where it stands and how tall are all the designer is told; or it plays one ([method Designing.role_row]: a desk of their
-## words), and is told and held to what the role works on it.
+## A THING OF A PERSON'S OWN WORDS is designed the same way ([method Designing.thing_row]): it plays no role, so the scene works
+## nothing on it - what it is, where it stands and how tall are all the designer is told; or it plays one ([method
+## Designing.role_row]: a desk of their words), and is told and held to what the role works on it.
 
 ## How many times an agent is asked for one make.
 const TRIES := 2
@@ -73,8 +73,8 @@ static func library_for(role: String, row: Dictionary, was: String, held: bool) 
 
 
 ## Role [param role]'s make designed for [param show] by the agent [param pick] (`{agent, model, effort}`, [AgentPick]) and held
-## in the library: `{name}` (what it is kept or held as), or `{error}`. [param key] names it in [member Designing.running]; [param others],
-## [param was] and [param thing] as [method prompt] takes them.
+## in the library: `{name}` (what it is kept or held as), or `{error}`. [param key] names it in [member Designing.running]; [param
+## others], [param was] and [param thing] as [method prompt] takes them.
 static func design(key: String, role: String, show: String, pick: Dictionary, others: Array = [],
 	was: Dictionary = {}, thing := {}) -> Dictionary:
 	if Designing.running.has(key):
@@ -170,7 +170,8 @@ static func head(key: String, show: String, pick: Dictionary) -> Dictionary:
 	var phrases: Array = []
 	var out := {}
 	for attempt in 2:
-		Designing.running[key] = {"line": "measuring its phrases, then asking it to put right what does not do what it says" if attempt > 0
+		Designing.running[key] = {"line": "measuring its phrases, then asking it to put right what does not do what it says"
+			if attempt > 0
 			else "designing the head's phrases", "job": ""}
 		var p := head_prompt(show) if attempt == 0 \
 			else head_prompt(show, HeadPlan.report(phrases), JSON.stringify({"phrases": phrases}))
@@ -192,8 +193,8 @@ static func head(key: String, show: String, pick: Dictionary) -> Dictionary:
 
 
 ## The agent's answer [param text] read as a make of role [param role]: `{name, line, thing, materials}`, `{lacks}` (what the
-## scene works that it has not) or `{error}`; a thing of a person's own words ([param free], [method Designing.thing_row]) lacks nothing.
-## Pure.
+## scene works that it has not) or `{error}`; a thing of a person's own words ([param free], [method Designing.thing_row]) lacks
+## nothing. Pure.
 static func answer(role: String, text: String, free := {}) -> Dictionary:
 	var got: Variant = WrittenJson.read(text)
 	if not (got is Dictionary):

@@ -1,8 +1,8 @@
 extends RefCounted
 class_name CutoutStills
 
-## CutoutStills - stills laid out of what is painted once and stuck on again, in the words of [CutoutWords]: what has been drawn so
-## far, and a page checked against it. A page is a SET, the place painted empty (its `looks` and `air` the first time it is
+## CutoutStills - stills laid out of what is painted once and stuck on again, in the words of [CutoutWords]: what has been drawn
+## so far, and a page checked against it. A page is a SET, the place painted empty (its `looks` and `air` the first time it is
 ## named), the ANGLE it is seen from, where in it (`where`), its CAST left to right, and its EFFECTS. Named again, a set,
 ## character or thing is drawn as it was.
 ##
@@ -185,7 +185,8 @@ static func _take(into: Dictionary, from: Dictionary, key: String, of: Array) ->
 # --- a book of them ---------------------------------------------------------------------------------------------
 
 ## A page's own entry in [param book] (`{sets, angles, cast, things}`), from its event [param d]: each set, character and thing it
-## names listed there the first time, one with no looks of its own looking as [param looks_of] (a name -> `{looks, height}`) has it.
+## names listed there the first time, one with no looks of its own looking as [param looks_of] (a name -> `{looks, height}`) has
+## it.
 static func bound(d: Dictionary, book: Dictionary, looks_of: Dictionary) -> Dictionary:
 	var where := String(d.get("set", ""))
 	if _index(book["sets"], where) < 0:

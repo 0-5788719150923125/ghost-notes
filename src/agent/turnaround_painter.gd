@@ -9,8 +9,8 @@ class_name TurnaroundPainter
 ## its `guide`), told what the guide is and what each darker shape is (rules/cartoon/carried.md `turnaround`, `guide`).
 ## The Reference card's character sheets and the Animation format's are painted through it.
 ##
-## [method paint] starts it and returns at once; it goes on by itself, a frame at a time, while [method Readied.working] says so and
-## [method Readied.doing] what, and what the library paints after the turnaround waits for it meanwhile ([method
+## [method paint] starts it and returns at once; it goes on by itself, a frame at a time, while [method Readied.working] says so
+## and [method Readied.doing] what, and what the library paints after the turnaround waits for it meanwhile ([method
 ## Illustrations.making_ready]); [method Readied.error_of] says why one stopped. Nothing here runs in a read-only session.
 
 ## Where each character's guide is kept, by its picture's key.
@@ -35,8 +35,8 @@ static func paint(image: Dictionary, name: String, words: String, writer := {}) 
 	return ""
 
 
-## What [param words] carry read again by [param writer], kept for them: "" once started, else why not. Done when [method Readied.working]
-## is false for [param key].
+## What [param words] carry read again by [param writer], kept for them: "" once started, else why not. Done when [method
+## Readied.working] is false for [param key].
 static func read_again(key: String, name: String, words: String, writer := {}) -> String:
 	if Illustrations.read_only():
 		return "this session is read-only (a render or a probe) - nothing is read here"
@@ -122,7 +122,8 @@ static func _read(key: String, name: String, words: String, writer: Dictionary) 
 	AgentJobs.forget(id)
 	var kit: Variant = CarriedKit.from_reply(String(res.get("text", ""))) if bool(res.get("ok", false)) else null
 	if kit == null:
-		Readied.fail(key, "what it carries was not read: %s" % ("the reply named nothing on the list" if bool(res.get("ok", false))
+		Readied.fail(key, "what it carries was not read: %s"
+			% ("the reply named nothing on the list" if bool(res.get("ok", false))
 			else String(res.get("error", "")).left(200)))
 		return null
 	var build := CarriedKit.build_from_reply(String(res.get("text", "")))

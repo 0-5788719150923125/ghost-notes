@@ -1,10 +1,10 @@
 extends RefCounted
 class_name CalledOn
 
-## CalledOn - how a thing somebody is reached on is worked, as a row ([constant SCHEMA], data/plays/): how long a hand takes to bring it to the ear,
-## dial it, lay it down and hang it up; how it rings, and how the far end does; how long a message on it is read and answered;
-## what each of those is heard as; and the screens it shows ([SmallScreen]) and the pad it is keyed on ([Typist]). A flip phone, a
-## radio's handset, a telephone on a wall. Whoever has the calls lays them by it ([Called]).
+## CalledOn - how a thing somebody is reached on is worked, as a row ([constant SCHEMA], data/plays/): how long a hand takes to
+## bring it to the ear, dial it, lay it down and hang it up; how it rings, and how the far end does; how long a message on it is
+## read and answered; what each of those is heard as; and the screens it shows ([SmallScreen]) and the pad it is keyed on
+## ([Typist]). A flip phone, a radio's handset, a telephone on a wall. Whoever has the calls lays them by it ([Called]).
 ##
 ## Pure. Test: tests/world/called_on_unit.gd.
 

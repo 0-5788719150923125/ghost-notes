@@ -1,24 +1,10 @@
-"""The picture's own lines, found and followed as a hand would draw them (TEST_PLAN.md, stage 3; the engine's
-PaintLayers._trace_lines, the same steps).
-
-Where a line is: where the picture stands apart from what is round it (`ROUND`, a blur) by at least `STRONG`,
-followed on where it fades to `WEAK` as long as it runs on from where it was clear (hysteresis); its dotted gaps
-bridged by a pixel's growth; and only where it is narrow - deeper in than `WIDEST` is an area, not a line.
-
-Followed as a hand draws: thinned to a pixel (Zhang and Suen), followed from each end first, on through where
-lines meet the straightest way, joined to what is drawn already at either end, split at every meeting. Each line
-carries its width point by point (how far each point lies inside it) and its color (the picture where it is most
-a line).
+"""A line followed as a hand draws one: a place worn down to a pixel (`_thin`, Zhang and Suen), followed from each end first, on
+through where lines meet the straightest way, joined to what is drawn already at either end, split at every meeting (`_follow`).
 """
 import numpy as np
 from scipy import ndimage
 
-from color import dec, delta, oklab
 
-ROUND = 1.2       # mm: what is round a point, a blur this wide
-STRONG = 14.0     # OKLab x100 apart from what is round it: clearly a line
-WEAK = 6.0        # ...and followed on while it stays this far apart
-WIDEST = 1.6      # mm each side of its middle: deeper in, an area
 SHORTEST = 1.0    # mm: none shorter
 KEEP = 0.12       # mm: kept to its turns within this
 
@@ -45,28 +31,6 @@ def _thin(img):
                 changed = True
         if not changed:
             return img.astype(bool)
-
-
-def find(srgb, px, where=None):
-    """THE LINES OF PICTURE `srgb` (h, w, 3), `px` pixels a millimeter, inside `where` (bool) if given: `(lines, mask)` - each
-    line `{pts (N, 2) mm, half (N,) mm, lab (3,), strength}`; `mask` the thinned lines (bool), for measuring."""
-    lab = oklab(dec(srgb))
-    sig = ROUND * px * 0.5
-    bg = np.stack([ndimage.gaussian_filter(lab[..., c], sig) for c in range(3)], axis=-1)
-    apart = delta(lab, bg)
-    ok = np.ones(apart.shape, bool) if where is None else where
-    strong = (apart >= STRONG) & ok
-    weak = (apart >= WEAK) & ok
-    lab_w, n = ndimage.label(weak, structure=np.ones((3, 3)))
-    keep = np.zeros(n + 1, bool)
-    keep[np.unique(lab_w[strong])] = True
-    keep[0] = False
-    on = keep[lab_w]
-    inside = ndimage.distance_transform_edt(on)
-    on = ndimage.binary_dilation(on, structure=np.ones((3, 3))) & ok
-    sk = _thin(on)
-    sk &= inside <= WIDEST * px
-    return _follow(sk, inside, lab, apart, px), sk
 
 
 def _follow(sk, inside, lab, apart, px):

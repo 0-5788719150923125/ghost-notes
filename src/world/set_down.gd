@@ -19,8 +19,8 @@ static var _stood_lock := Mutex.new()
 
 
 ## A thing to set down: its kind and its set's row, what [method Props.build] made of it, the box its footprint is (its own
-## space), how it is packed (`packed`, as [method StoodOn.packed] takes one) and where it lies (`at`, `turn`, `foot`; `lies` false:
-## no room).
+## space), how it is packed (`packed`, as [method StoodOn.packed] takes one) and where it lies (`at`, `turn`, `foot`; `lies`
+## false: no room).
 class Thing extends RefCounted:
 	var kind := ""
 	var row := {}

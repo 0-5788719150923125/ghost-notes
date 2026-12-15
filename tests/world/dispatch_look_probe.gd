@@ -236,7 +236,8 @@ func _run() -> void:
 		var path := "%s_t%06.1f.png" % [_out, float(want)]
 		img.save_png(path)
 		if _sdr:
-			(desk.clock() as FacePlaysPart).thing("sdr").face.texture().get_image().save_png(path.trim_suffix(".png") + "_sdr.png")
+			(desk.clock() as FacePlaysPart).thing("sdr").face.texture().get_image().save_png(path.trim_suffix(".png")
+				+ "_sdr.png")
 		var st := _spread(img)
 		if st < 0.02:
 			_flat += 1

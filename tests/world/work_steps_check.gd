@@ -186,7 +186,8 @@ func _chapters() -> bool:
 	var work := String(AskedSteps.of(prod).question("say:work:2")["prompt"])
 	_ok(work.contains("name its chapter") and not work.contains("begins the chapter"),
 		"card 2's work passage is not asked to name its chapter")
-	_ok(String(AskedSteps.of(prod).question("say:intro")["prompt"]).contains("first chapter, \"%s\"" % Rules.say("table/reader.chapter_intro")),
+	_ok(String(AskedSteps.of(prod).question("say:intro")["prompt"]).contains("first chapter, \"%s\""
+		% Rules.say("table/reader.chapter_intro")),
 		"the intro is not told it is the first chapter")
 	var close := String(AskedSteps.of(prod).question("say:close")["prompt"])
 	_ok(close.contains("begins the chapter \"%s\"" % Rules.say("table/reader.chapter_close"))

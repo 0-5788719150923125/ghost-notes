@@ -1,14 +1,15 @@
 extends RefCounted
 class_name SceneRoster
 
-## SceneRoster - the scenes in the rotation, read off their declarations: each names the behaviors it is drawn with (`rotation`; one that
-## names none is reached only by a storyboard), and whether it reads well washed over another scene (`washes`). No scene is named here:
-## one is in the rotation as soon as its file is in a folder scenes are declared in ([method GhostScene.declare_in]).
+## SceneRoster - the scenes in the rotation, read off their declarations: each names the behaviors it is drawn with (`rotation`;
+## one that names none is reached only by a storyboard), and whether it reads well washed over another scene (`washes`). No scene
+## is named here: one is in the rotation as soon as its file is in a folder scenes are declared in ([method
+## GhostScene.declare_in]).
 ##
-## The Director walks it ([method Director._pick]), a storyboard names its scenes from it, the storyboard's editor lists it. Its rows
-## are read once, and again when a scene has landed ([method refresh]); whoever is walking them keeps the list it took. The Director
-## picks by each row's own key, its scene's name and behavior and nothing else, so one more scene moves only the cuts it wins, and
-## renaming a file re-rolls every seeded show that drew it.
+## The Director walks it ([method Director._pick]), a storyboard names its scenes from it, the storyboard's editor lists it. Its
+## rows are read once, and again when a scene has landed ([method refresh]); whoever is walking them keeps the list it took. The
+## Director picks by each row's own key, its scene's name and behavior and nothing else, so one more scene moves only the cuts it
+## wins, and renaming a file re-rolls every seeded show that drew it.
 ##
 ## Test: tests/scene/roster_unit.gd, tests/scene/scene_mix_check.gd.
 
@@ -59,7 +60,8 @@ static func refresh() -> void:
 	_reading.unlock()
 
 
-## Whether scene [param name] reads well washed over another: an atmosphere, or a soft-edged full frame with no silhouette to collide with.
+## Whether scene [param name] reads well washed over another: an atmosphere, or a soft-edged full frame with no silhouette to
+## collide with.
 static func washes(name: String) -> bool:
 	return bool(GhostScene.declaration_named(name).get("washes", false))
 

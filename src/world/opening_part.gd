@@ -255,7 +255,8 @@ func seen_opening(aside: StoodAside, _args: Dictionary) -> Dictionary:
 	var out := StoodAside.shown(await _shot_named(aside, 1.0) if bare != null else null)
 	if not out.has("error"):
 		out["contrast"] = TitledOver.contrast_on(bare, _title.ink,
-			TitledOver.layout(_title.face, _title.italic, String(_title.channel), String(_title.byline), Vector2(bare.get_size())),
+			TitledOver.layout(_title.face, _title.italic, String(_title.channel), String(_title.byline),
+				Vector2(bare.get_size())),
 				_title.face)
 	_title.alpha = 0.0
 	_title.queue_redraw()

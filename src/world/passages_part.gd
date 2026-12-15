@@ -1,10 +1,10 @@
 extends FormatPart
 class_name PassagesPart
 
-## PassagesPart - a long text read from by reference: a work kept a verse a line ([VerseText], fetched once from its address and kept,
-## [UrlCache]) lies open as a bound book, and the script says where it is opened, which of its words are read aloud, when a leaf
-## is turned by hand and what is marked on its pages ([PassageMarks]). A part of a book's definition beside its pages, bound book
-## and page drawn (data/formats/study.json), whose questions it answers - it names none of them:
+## PassagesPart - a long text read from by reference: a work kept a verse a line ([VerseText], fetched once from its address and
+## kept, [UrlCache]) lies open as a bound book, and the script says where it is opened, which of its words are read aloud, when a
+## leaf is turned by hand and what is marked on its pages ([PassageMarks]). A part of a book's definition beside its pages, bound
+## book and page drawn (data/formats/study.json), whose questions it answers - it names none of them:
 ##
 ##   - WHAT IS TYPESET (`book_text`, `book_typeset`): the pages round the passage open, in two columns ([ColumnsLayout]) - never
 ##     the whole work: the section of whole chapters the passage is in ([method section_of], `section_words`), numbered as the

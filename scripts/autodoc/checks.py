@@ -308,7 +308,8 @@ def _reads(body: str) -> Dict[str, Tuple[str, str]]:
     return out
 
 
-# The control each config reader of a layer or a force reads (`Layer`'s `num`, `flag` and `txt`; what it `listen`s to is a row that moves).
+# The control each config reader of a layer or a force reads (`Layer`'s `num`, `flag` and `txt`; what it `listen`s to is a row
+# that moves).
 READER_CONTROL = {"num": "number", "flag": "toggle", "txt": "text"}
 
 

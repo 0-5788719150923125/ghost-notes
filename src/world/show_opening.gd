@@ -1,8 +1,8 @@
 extends RefCounted
 class_name ShowOpening
 
-## ShowOpening - how a show at a dressed top opens and closes, one way for both - the table's ([EpisodeSetPart]), lifted out
-## of it for a page a pen writes on ([WritingWatch]). A format hands it its own moment of opening and its voice; this says what the
+## ShowOpening - how a show at a dressed top opens and closes, one way for both - the table's ([EpisodeSetPart]), lifted out of it
+## for a page a pen writes on ([WritingWatch]). A format hands it its own moment of opening and its voice; this says what the
 ## frame does.
 ##
 ##   The intro: the channel's name ([TitledOver]) over the whole frame thrown far out of focus - a Gaussian [constant

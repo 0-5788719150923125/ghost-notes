@@ -123,8 +123,8 @@ static func worked_at(cam: Transform3D) -> Vector2:
 	return Vector2(aim.x, aim.z + WORKED_NEARER)
 
 
-## The spot nearest [param goal] (x by z) on the top whose outline is [param top_o] ([method BuiltTop.top_outline]) that is clear of
-## every rectangle of [param keep], by the first of [constant CLEAR_BY] that finds one: [param goal] itself where none does.
+## The spot nearest [param goal] (x by z) on the top whose outline is [param top_o] ([method BuiltTop.top_outline]) that is clear
+## of every rectangle of [param keep], by the first of [constant CLEAR_BY] that finds one: [param goal] itself where none does.
 static func clear_spot(goal: Vector2, top_o: Dictionary, keep: Array) -> Vector3:
 	for clear in CLEAR_BY:
 		var best := Vector2.INF

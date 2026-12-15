@@ -30,7 +30,8 @@ extends Layer.Base
 
 ## What it can be told, as rows ([method Layer.fields_of]); every layer also takes [constant Layer.Base.COMMON].
 const FIELDS := {
-	"glows_by": {"label": "Glows by", "type": "data", "moves": true, "default": {"mix": [{"signal": "energy", "times": 0.3}, {"signal": "beat", "times": 0.7}], "min": 0.0, "max": 1.0},
+	"glows_by": {"label": "Glows by", "type": "data", "moves": true,
+		"default": {"mix": [{"signal": "energy", "times": 0.3}, {"signal": "beat", "times": 0.7}], "min": 0.0, "max": 1.0},
 		"blurb": "What lights it."},
 	"strikes": {"label": "Strikes", "type": "data", "moves": true, "default": {"signal": "beat"},
 		"blurb": "What strikes it: each time it rises past `strikes_at`."},

@@ -1,8 +1,8 @@
 extends RefCounted
 class_name PaintedTold
 
-## PaintedTold - what is painted as an agent is told it: a design's surfaces and colors, the canvas they are painted on, and a still's facts and words.
-## Each is a gatherer a step's prompt asks by name ([constant Pipeline.ASKS]).
+## PaintedTold - what is painted as an agent is told it: a design's surfaces and colors, the canvas they are painted on, and a
+## still's facts and words. Each is a gatherer a step's prompt asks by name ([constant Pipeline.ASKS]).
 
 
 ## The language a design is written in, as a decorator reads it: the elements, their finishes and how a tool lays each.
@@ -13,8 +13,10 @@ static func skins_language() -> String:
 	var manners := PackedStringArray()
 	for k: Variant in Skins.MANNERS:
 		manners.append("%s - %s" % [k, String((Skins.MANNERS[k] as Dictionary)["blurb"])])
-	return Rules.say(Skins.WORDS + "language", {"soft": int(Skins.SOFT_MOST), "least": "%.1f" % Skins.WIDTH.x, "most": "%.0f" % Skins.WIDTH.y,
-		"dots": Skins.MOST_DOTS, "stones": Skins.MOST_STONES, "smear": int(Skins.SMEAR_WIDTH), "finishes": finishes, "manners": "; ".join(manners)})
+	return Rules.say(Skins.WORDS + "language",
+		{"soft": int(Skins.SOFT_MOST), "least": "%.1f" % Skins.WIDTH.x, "most": "%.0f" % Skins.WIDTH.y,
+		"dots": Skins.MOST_DOTS, "stones": Skins.MOST_STONES, "smear": int(Skins.SMEAR_WIDTH), "finishes": finishes,
+			"manners": "; ".join(manners)})
 
 
 ## What a painter is told of that surface: whose it is (`thing`), its width and height, and the table's own paints.
@@ -125,7 +127,8 @@ static func cutout_words_ask(key: String) -> String:
 ## Each of its lists as an agent is told it - the angles, poses, views, shots, effects and airs there are - and, as `..._names`,
 ## the words themselves where a tool takes one of them.
 static func cutout_words_listed() -> Dictionary:
-	return {"angles": Registry.told(CutoutWords.ANGLES), "poses": CutoutWords.told(), "views": CutoutWords.views_told(), "shots": Registry.told(CutoutWords.SHOTS),
+	return {"angles": Registry.told(CutoutWords.ANGLES), "poses": CutoutWords.told(), "views": CutoutWords.views_told(),
+		"shots": Registry.told(CutoutWords.SHOTS),
 		"effects": Registry.told(CutoutWords.EFFECTS),
 		"airs": Registry.told(CutoutWords.AIRS), "angle_names": CutoutWords.ANGLES.keys(), "view_names": FigureBody.VIEWS.keys(),
 			"shot_names": CutoutWords.SHOTS.keys(), "air_names": CutoutWords.AIRS.keys(),
@@ -163,5 +166,6 @@ static func references_told(folder: String, shown: Array) -> Dictionary:
 	for k: String in References.KINDS:
 		kinds.append("- %s: %s" % [k, String((References.KINDS[k] as Dictionary)["blurb"])])
 	return {"kinds": "\n".join(kinds),
-		"kept": References.text_of({"entries": References.locked_of(References.of_episode(folder)["block"], EpisodeOwn.read(folder))}),
+		"kept": References.text_of({"entries": References.locked_of(References.of_episode(folder)["block"],
+			EpisodeOwn.read(folder))}),
 		"shown": shown.size()}

@@ -114,9 +114,10 @@ var write_k := 0
 var write_n := 1
 
 
-## How a thing is drunk from where a drink says it itself, not left to the lens ([method Work._drink_at]): the mouth in the lens's space, the
-## shares of its stretch up and down, how far it is lifted out of where it stands at least and most as what stands under its way asks, from
-## how far under the mouth and nearer the near side it comes up, how far it keeps over what it passes, how far a hand sways it (m, degrees).
+## How a thing is drunk from where a drink says it itself, not left to the lens ([method Work._drink_at]): the mouth in the lens's
+## space, the shares of its stretch up and down, how far it is lifted out of where it stands at least and most as what stands
+## under its way asks, from how far under the mouth and nearer the near side it comes up, how far it keeps over what it passes,
+## how far a hand sways it (m, degrees).
 class Drink:
 	var mouth := Vector3.ZERO
 	var ways := Vector2(0.36, 0.36)
@@ -138,7 +139,8 @@ const KEYS := ["law", "state", "thing", "part", "between", "jitter", "jitter_rat
 	"amount", "phase", "settle", "value", "ease", "span", "feed", "rest", "path", "strike", "tex", "draw", "with", "text", "ink",
 	"on", "paint", "rinse", "dry", "manner", "size", "tip", "grip", "roll", "to", "by", "turn", "down", "into", "over", "sip",
 	"ops", "material", "grain", "count", "spread", "from_place", "place", "rests", "off", "shake", "twist", "pos", "rot",
-	"point", "around", "drunk", "lift", "radius", "period", "dir", "start", "at", "rub", "keys", "press", "gap", "_hand", "_ch", "_wi",
+	"point", "around", "drunk", "lift", "radius", "period", "dir", "start", "at", "rub", "keys", "press", "gap", "_hand", "_ch",
+		"_wi",
 	"_ti", "_gi"]
 
 

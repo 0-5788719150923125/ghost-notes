@@ -1,9 +1,9 @@
 extends "res://src/layers/solids.gd".Thing
 
-## solid_bodies - faceted solids in space, the kind `bodies` of the layer `solids` (src/layers/solids.gd): each worked from a plain
-## one ([Carved], `make`) with a place, a size, a turn and a spin of its own. One body stands at `at`; several are strewn round it
-## (`spread`, `stray`) and, where told, pushed apart until they only lean on each other (`apart`), each dented where another
-## presses it (`dent`), the dent staying where they touch as the body turns through it.
+## solid_bodies - faceted solids in space, the kind `bodies` of the layer `solids` (src/layers/solids.gd): each worked from a
+## plain one ([Carved], `make`) with a place, a size, a turn and a spin of its own. One body stands at `at`; several are strewn
+## round it (`spread`, `stray`) and, where told, pushed apart until they only lean on each other (`apart`), each dented where
+## another presses it (`dent`), the dent staying where they touch as the body turns through it.
 ##
 ## A setting that may be a range, [lowest, highest], is drawn for each body, in the order of the rows; a single number draws
 ## nothing. What is told later (`more`) is drawn then.

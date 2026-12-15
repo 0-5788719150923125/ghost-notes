@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
-"""THE PAINTER AT THE TABLE, AS A HOST: an episode's picture, painted again in layers (`layer_K.png`),
-laid with real marks - each layer's thin parts traced on its own picture, its broad parts by strokes found by gradient descent
-(optimize.py) - and written as the show plays it (export.py): each element's program and maps.
+"""THE PAINTER AT THE TABLE, AS A HOST: an episode's approved picture painted on its bare surface with real marks, a layer at a
+time (painter.py) - what goes on when read off its layers (`layer_K.png`) - and written as the show plays it (export.py): each
+element's program and maps.
 
     run.py <spec.json>
 
-The spec is JSON, never argv: {"out": folder, "bare_image": face_bare.png, "at": [x, y], "size": [w, h] (the surface's place in
-the bare picture, pixels), "px": its pixels a millimeter, "bare": "#rrggbb" (the surface's own color), "paints": {name: "#rrggbb"}
-(the table's creams), "layers": [{name, soft}], "images": [layer_1.png, ...]} - and, to paint ONE layer again, "only": its index
-from 0 and "keep": the folder of the elements as they stand (its own painted again over the canvas the layers before it leave, the
-rest kept). Writes into `out`: `elements.json`, `maps/`, and `done.json` ({ok, elements, minutes} or {ok: false, error}). Progress
-goes to stdout, a line a step.
+The spec is JSON, never argv: {"out": folder, "face": face.png (the picture approved), "bare_image": face_bare.png, "at": [x, y],
+"size": [w, h] (the surface's place in the bare picture, pixels), "px": its pixels a millimeter, "bare": "#rrggbb" (the surface's
+own color), "paints": {name: "#rrggbb"} (the table's creams), "finishes": {name: {color, color2, kind: "glitter", "gloss" or
+"powder"}} (what is laid for its shine), "stones": {name, color} (what is set on it, if the table has any), "layers": [{name, add
+(its words: what it is laid in, named as the table names it), soft}], "images": [layer_1.png, ...]} - and, to paint ONE layer
+again, "only": its index from 0 and "keep": the folder of the elements as they stand (its own painted again over the canvas the
+layers before it leave, the rest kept). Writes into `out`: `elements.json`, `maps/`, and `done.json` ({ok, elements, minutes} or
+{ok: false, error}). Progress goes to stdout, a line a step.
 """
 import json
 import sys
@@ -20,18 +22,28 @@ from pathlib import Path
 
 import numpy as np
 from PIL import Image
+from scipy import ndimage
 
 # (...run isolated - `python -I`, as every host is - its own folder's modules found by name all the same)
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 
+def _filled(rgba):
+    """Picture `rgba` (uint8) with every point not wholly covered given the color of the nearest point that is, its cover kept."""
+    out = rgba.copy()
+    clear = rgba[..., 3] < 250
+    if clear.any() and (~clear).any():
+        _, (iy, ix) = ndimage.distance_transform_edt(clear, return_indices=True)
+        out[..., :3] = rgba[iy, ix, :3]
+    return out
+
+
 class FromSpec:
-    """The surface a spec describes, as the lab's Reference holds one."""
+    """The surface a spec describes: its picture at the canvas's size, its face, its bare color and the table's paints."""
 
     def __init__(self, spec, last_rgba):
         from canvas import PX
         from color import dec, hex_rgb, oklab
-        from refs import _filled
         self.name = "episode"
         self.paints = {n: hex_rgb(c) for n, c in spec["paints"].items()}
         self.bare = hex_rgb(spec.get("bare", "#c89e80"))
@@ -78,19 +90,25 @@ def main():
         done.unlink()
     t0 = time.time()
     try:
-        from refs import _filled
         layers = spec["layers"]
         images = spec["images"]
         if len(images) != len(layers) or not layers:
             raise ValueError("%d layers but %d pictures" % (len(layers), len(images)))
         refs = [as_reference(p, spec["bare_image"], spec["at"], spec["size"], spec.get("bare", "#c89e80")) for p in images]
-        ref = FromSpec(spec, refs[-1])
+        ref = FromSpec(spec, as_reference(spec["face"], spec["bare_image"], spec["at"], spec["size"], spec.get("bare",
+            "#c89e80")))
         pics = []
         for r in refs:
             img = Image.fromarray(_filled((np.clip(r, 0, 1) * 255).astype(np.uint8)))
             big = np.asarray(img.resize((ref.w, ref.h), Image.BICUBIC)).astype(float) / 255.0
             pics.append(np.clip(big[..., :3], 0, 1))
-        from layers_paint import paint_layers
+        from color import hex_rgb
+        from painter import paint
+        say = lambda s: print(s, flush=True)
+        finishes = {n: dict(d, **{k: hex_rgb(d[k]) for k in ("color", "color2") if d.get(k)}) for n, d in spec.get("finishes",
+            {}).items()}
+        painted = lambda **more: paint(ref.srgb, ref.face, ref.bare, ref.paints, layers, pics, say, finishes=finishes,
+                                       stones=spec.get("stones") or None, **more)
         from export import export
         only = spec.get("only")
         if only is not None:
@@ -104,10 +122,9 @@ def main():
             under = [i for i, e in enumerate(kept) if int(e["layer"]) < only]
             canvas = recompose(kept, keep, (ref.h, ref.w), under)
             print("  layer %d of %d again, over %d elements kept; painting" % (only + 1, len(layers), len(under)), flush=True)
-            p, starts, _ = paint_layers(ref, layers, pics, log=lambda s: print(s, flush=True), first=only, last=only,
-                canvas=canvas)
+            p, starts, _ = painted(only=only, canvas=canvas, pots=[e["paint"] for e in kept if e["paint"]])
             fresh = out / "fresh"
-            fresh_els = export(p, starts, layers, fresh, log=lambda s: print(s, flush=True), canvas=canvas,
+            fresh_els = export(p, starts, layers, fresh, log=say, canvas=canvas,
                 base_layer=0 if only == 0 else -1)
             # (export counts the layers it was handed marks for from 0: these are layer `only`'s)
             for e in fresh_els:
@@ -116,8 +133,8 @@ def main():
             els = merge_layer(kept, keep, fresh_els, fresh, only, out)
         else:
             print("  %d layers, %d paints; painting" % (len(layers), len(ref.paints)), flush=True)
-            p, starts, _ = paint_layers(ref, layers, pics, log=lambda s: print(s, flush=True))
-            els = export(p, starts, layers, out, log=lambda s: print(s, flush=True))
+            p, starts, _ = painted()
+            els = export(p, starts, layers, out, log=say)
         done.write_text(json.dumps({"ok": True, "elements": len(els), "minutes": sum(e["seconds"] for e in els) / 60,
                                     "seconds_to_solve": round(time.time() - t0, 1)}))
     except Exception as e:

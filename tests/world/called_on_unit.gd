@@ -1,7 +1,7 @@
 extends "res://tests/unit_ok_case.gd"
 
-## called_on_unit - how a handset is worked, as a row ([CalledOn]), on a ship's radio handset: heavy on its hook, never dialed long,
-## its far end answering at once. It holds:
+## called_on_unit - how a handset is worked, as a row ([CalledOn]), on a ship's radio handset: heavy on its hook, never dialed
+## long, its far end answering at once. It holds:
 ##
 ## - its row reads, and how long it is to the voice is worked from its own numbers, for one dialed, one that rang and one lying
 ##   open (control: the flip phone's are its own);

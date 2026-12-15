@@ -278,9 +278,16 @@ func begin_session() -> void:
 
 
 func release() -> void:
-	# ...a set being built is waited for and put back, so the stage it is on lets it go with the rest
+	# (a set built and not yet taken back, put back, so the stage it is on lets it go with the rest)
 	format.settle_away()
 	_subs = null
+	_key = ""
+	_released = true
+
+
+## Its session over while a worker builds it ([member Format.given_up]): the show held for it no longer, its words let go.
+func build_left() -> void:
+	_beside("work").call(&"let_go")
 	_key = ""
 	_released = true
 
@@ -461,7 +468,11 @@ func _make_episode(d: Dictionary, src: String, hold: float) -> void:
 	_plan = EpisodePlan.make(d, files.json("table.json"), hold, _told)
 	_est = word_times()
 	_follow_from(_plan.start_si)
+	if format.given_up:
+		return
 	_stand_episode()
+	if format.given_up:
+		return
 	print("ghost: episode set - %s #%d, %d dealt, %d actions, %d things (built in %d ms%s)"
 		% [String(_plan.pay.get("show", "?")), _plan.seed_value, (_plan.pay.get("cards", []) as Array).size(),
 		(_plan.parse.get("actions", []) as Array).size(), placer.on_table.size(), Time.get_ticks_msec() - t0,
@@ -773,8 +784,8 @@ func _look_again() -> void:
 	_watch_files(dir)
 	# ...what is dealt's own: each one's picture and each printing's back
 	format.asked("dealt_pictures", [dir])
-	# The painting of the episode's surface, laid wherever the top takes it ([BuiltTop]: its cloth, its top, a runner...) - or each
-	# such surface's own color until it is painted - and its depth, where a height map that lies under it was drawn
+	# The painting of the episode's surface, laid wherever the top takes it ([BuiltTop]: its cloth, its top, a runner...) - or
+	# each such surface's own color until it is painted - and its depth, where a height map that lies under it was drawn
 	# (`height.json` beside it is its fit)
 	var was := top.painting
 	if top.take(dir, _picture) and top.painting != was:

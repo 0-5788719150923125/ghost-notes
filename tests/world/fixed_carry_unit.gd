@@ -7,9 +7,10 @@ extends "res://tests/unit_case.gd"
 ##     a unit of tests/world/world_units_check.gd (`-- --only=fixed_carry_unit`)
 ##
 ## A thing a hand locked there stands fixed here, where and as it stood, with the materials it wears and no others; one no hand
-## locked does not (the control: a prop is unlocked until locked). A thing of the same name the brief fixes stays the brief's. A
+## locked does not (the control: a prop is unlocked until locked). A thing of the same name the brief fixes stays the brief's;
+## one of the show's own a hand left out stands on neither this episode nor one begun from it (the control: left in, it does). A
 ## prop a hand put on before the table is set stands with no place, its name numbered where a carried thing has it. An episode
-## begun from none carries nothing (the control: the brief's fixed things as they are).
+## begun from none carries nothing (the control: the show's own props as they are).
 
 const MADE := "res://tests/fixtures/episode_own/table/1"
 const NEW := "res://tests/fixtures/episode_own/table/2"
@@ -46,6 +47,24 @@ func _init() -> void:
 		== ["the brass lamp 2"]
 		and (added["materials"] as Dictionary).has("tin"),
 		"a prop put on before the table is set stands with no place, its name numbered (%s)" % [CarriedProps.names(added)])
+	# The show's own props a hand leaves out
+	var kit := {"things": [{"name": "tray", "at": [0.0, 0.0],
+		"parts": [{"shape": "box", "size": [9, 1, 9], "material": "lacquer"}]},
+		{"name": "fan brush", "on": "tray", "at": [0.0, 0.0],
+			"parts": [{"shape": "box", "size": [1, 1, 8], "material": "horn"}]}],
+		"materials": {"lacquer": {"kind": "painted", "color": "#141416"}, "horn": {"kind": "painted", "color": "#c8b48a"}}}
+	var body := "# A Show\n\n## The show's props\n\n```json\n%s\n```\n" % JSON.stringify(kit)
+	EpisodeOwn.write(NEW, {"from": "1", "unlocked": ["fan brush"]})
+	var left := CarriedProps.carried(kit, NEW)
+	_check(CarriedProps.names(left) == ["tray"] and (left["materials"] as Dictionary).keys() == ["lacquer"],
+		"one of the show's own a hand left out does not stand, nor what only it wears (%s)" % [left])
+	_check(not CarriedProps.said(body, NEW).contains("fan brush") and CarriedProps.said(body, NEW).contains("tray")
+		and CarriedProps.said(body).contains("fan brush"),
+		"the brief its agents read names what stands on this episode's table; with none open, all of them")
+	var begun := EpisodeOwn.carry(EpisodeOwn.read(NEW), "2")
+	_check(CarriedProps.names(CarriedProps.standing(kit, begun)) == ["tray"], "and one begun from it goes without it too")
+	EpisodeOwn.write(NEW, {"from": "1"})
+	_check(CarriedProps.names(CarriedProps.carried(kit, NEW)) == ["tray", "fan brush"], "control: one nobody left out stands")
 	_check(CarriedProps.carried(brief, MADE) == brief and CarriedProps.carried({}, "") == {},
 		"control: an episode begun from none carries nothing")
 	_check(not FileAccess.file_exists(NEW.path_join(EpisodeOwn.FILE)), "a test session writes nothing into an episode's folder")

@@ -6,29 +6,34 @@ class_name CarriedProps
 ## its × (`off`); and each prop a hand put on (`added`), placed by whoever sets the table. A Props section lists them ([method
 ## rows]); the table Generate sets is given them ([method onto]).
 ##
-## A SHOW'S OWN FIXED THINGS ARE GIVEN THE SAME WAY: what a brief says stands in every episode exactly as written (a mask on its
-## stand, an artist's station), a fenced JSON block under a heading of its own ([constant HEADING]), `{things, materials, light,
-## sound}` as a set dresser writes a table's ([method fixed_of]). Whoever sets the table starts with them standing, builds round
-## them and can neither move nor take them away; what they hand in is given them whatever they wrote ([method given]). One written
-## with no `at` they place ([method SetTold.unplaced]). No agent reads the JSON: the brief it is told says in a line what stands there
-## ([method said]).
+## A SHOW'S OWN PROPS ARE GIVEN THE SAME WAY: what a brief stands on each episode's table as written (a mask on its stand, an
+## artist's tools), a fenced JSON block under a heading of its own ([constant HEADING]), `{things, materials, light, sound}` as a
+## set dresser writes a table's ([method fixed_of]). A hand may leave any of them out: each is a row of its own on an episode not
+## yet set ([method show_rows]), ticked until a hand unticks it, and one unticked - or unlocked on a set table - stands on neither
+## that episode nor those begun from it ([method standing]); a prop put on takes its place. Whoever sets the table starts with the
+## rest standing, builds round them and can neither move nor take them away; what they hand in is given them whatever they wrote
+## ([method given]). One written with no `at` they place ([method SetTold.unplaced]). No agent reads the JSON: the brief it is
+## told says in a line what stands there ([method said]).
 ##
 ## Test: tests/app/episode_props_check.gd; what stands, tests/world/fixed_carry_unit.gd.
 
 ## What an unlocked carried thing's padlock says a new episode does.
 const ANEW := "sets the table without it"
+## ...and one of the show's own does where it is unlocked.
+const WITHOUT := "stands without it"
 
 
 ## The rows of an episode whose own is [param own], begun from the one whose table is [param before], each picture from
-## [param pictures]: the carried things a hand did not take off, then the props put on.
-static func rows(own: Dictionary, before: Dictionary, pictures: PropPictures) -> Array:
+## [param pictures]: the carried things a hand did not take off (none named in [param mine], lower-cased: the show's own, listed
+## as such), then the props put on.
+static func rows(own: Dictionary, before: Dictionary, pictures: PropPictures, mine := []) -> Array:
 	var from := String(own.get("from", ""))
 	var off: Array = own.get("off", []) if own.get("off") is Array else []
 	var mats := _materials(before)
 	var out: Array = []
 	for th: Variant in _things(before):
 		var name := String((th as Dictionary).get("name", "")) if th is Dictionary else ""
-		if name.is_empty() or off.has(name):
+		if name.is_empty() or off.has(name) or mine.has(name.strip_edges().to_lower()):
 			continue
 		var on := EpisodeOwn.locked(own, name, false)
 		out.append({"key": "carried:" + name, "name": name, "group": "used", "tip": String((th as Dictionary).get("why", name)),
@@ -43,6 +48,42 @@ static func rows(own: Dictionary, before: Dictionary, pictures: PropPictures) ->
 			"line": "added: Generate sets it on this episode's table, placed by the set dresser",
 			"picture": pictures.of(ThingLibrary.hash_of(e["thing"], _materials(e)), e["thing"], _materials(e)), "verbs": [],
 			"remove_tip": "Take it off this episode: Generate sets the table without it."})
+	return out
+
+
+## The show's own props ([method fixed_of]) as rows of a new episode whose own is [param own]: each ticked while it stands on this
+## episode's table, each picture from [param pictures].
+static func show_rows(own: Dictionary, fixed: Dictionary, pictures: PropPictures) -> Array:
+	var mats := _materials(fixed)
+	var out: Array = []
+	for t: Variant in _things(fixed):
+		var name := String((t as Dictionary).get("name", "")) if t is Dictionary else ""
+		if name.is_empty():
+			continue
+		var on := EpisodeOwn.locked(own, name)
+		out.append({"key": "show:" + name, "name": name, "group": "used", "tip": String((t as Dictionary).get("why", name)),
+			"line": "the show's own: Generate sets it on this episode's table" if on
+				else "the show's own, left out: Generate sets this episode's table without it",
+			"picture": pictures.of(ThingLibrary.hash_of(t, mats), t, mats), "verbs": [], "on": on,
+			"on_tip": "Ticked, it stands on this episode's table; unticked, neither this one nor those begun from it have it - "
+				+ "\"+ Add a prop\" puts another in its place."})
+	return out
+
+
+## [param fixed] (a show's own props) with those [param own] leaves out gone, and the materials only they wear.
+static func standing(fixed: Dictionary, own: Dictionary) -> Dictionary:
+	var out := fixed.duplicate(true)
+	var stay: Array = []
+	var gone: Array = []
+	for t: Variant in _things(fixed):
+		(stay if not (t is Dictionary) or EpisodeOwn.locked(own, String((t as Dictionary).get("name", ""))) else gone).append(t)
+	if gone.is_empty():
+		return fixed
+	out["things"] = stay.duplicate(true)
+	var worn := _materials_of(stay)
+	for m: Variant in _materials_of(gone):
+		if not worn.has(m) and out.get("materials") is Dictionary:
+			(out["materials"] as Dictionary).erase(m)
 	return out
 
 
@@ -109,14 +150,16 @@ static func added(own: Dictionary) -> Array[Dictionary]:
 	return out
 
 
-## The prop row [param key] (`carried:` or `added:`) shows: `{name, thing, materials, hash}`, {} for none.
-static func prop_of(key: String, own: Dictionary, before: Dictionary) -> Dictionary:
+## The prop row [param key] (`show:`, of [param fixed], `carried:` or `added:`) shows: `{name, thing, materials, hash}`, {} for
+## none.
+static func prop_of(key: String, own: Dictionary, before: Dictionary, fixed := {}) -> Dictionary:
 	var name := key.substr(key.find(":") + 1)
 	var th := {}
 	var mats := {}
-	if key.begins_with("carried:"):
-		mats = _materials(before)
-		for t: Variant in _things(before):
+	if key.begins_with("carried:") or key.begins_with("show:"):
+		var of := before if key.begins_with("carried:") else fixed
+		mats = _materials(of)
+		for t: Variant in _things(of):
 			if t is Dictionary and String((t as Dictionary).get("name", "")) == name:
 				th = t
 	elif key.begins_with("added:"):
@@ -138,7 +181,7 @@ static func without(own: Dictionary, key: String) -> Dictionary:
 	return {}
 
 
-## [param fixed] (a brief's fixed things) with what [param own] carries standing in it: each thing on [param before] a hand
+## [param fixed] (a brief's own props) with what [param own] carries standing in it: each thing on [param before] a hand
 ## locked, as and where it stood, with the materials it wears - one whose name [param fixed] stands (lower-cased in [param
 ## mine]) staying the brief's - then each prop put on, with no place and its name numbered where one stands. [param fixed] as
 ## it is where nothing is carried.
@@ -190,13 +233,13 @@ static func _materials_of(v: Variant) -> Array:
 # --- what a brief fixes ---------------------------------------------------------------------------
 
 ## The heading the block is under (a Markdown heading of any level).
-const HEADING := "^(#{1,6})\\s+(?i:the fixed table|fixed things)\\s*$"
+const HEADING := "^(#{1,6})\\s+(?i:the show's props)\\s*$"
 ## What of a table the block may fix.
 const FIXES := ["things", "materials", "light", "sound"]
 
 
-## The fixed things of brief [param body] (with or without its frontmatter): `{things, materials, light, sound}` as written, `{}`
-## when it has none or its block is not JSON.
+## A show's own props, off its brief [param body] (with or without its frontmatter): `{things, materials, light, sound}` as
+## written, `{}` when it has none or its block is not JSON.
 static func fixed_of(body: String) -> Dictionary:
 	var sec := Manuscript.section(body, HEADING)
 	if sec.is_empty():
@@ -206,7 +249,7 @@ static func fixed_of(body: String) -> Dictionary:
 		return {}
 	var j := JSON.new()
 	if j.parse(block) != OK or not (j.data is Dictionary):
-		push_warning("ghost: the brief's fixed table is not JSON: %s" % j.get_error_message())
+		push_warning("ghost: the JSON of the show's props does not parse: %s" % j.get_error_message())
 		return {}
 	var out := {}
 	for k: Variant in FIXES:
@@ -226,19 +269,22 @@ static func _block(text: String) -> String:
 	return m.get_string(1) if m != null else ""
 
 
-## Brief [param body] as the agents read it: the fixed table's JSON taken out and said in a line - what stands there by name.
-static func said(body: String) -> String:
+## Brief [param body] as the agents read it: the JSON of the show's props taken out and said in a line - by name, those that stand
+## on the table of the episode in folder [param dir] ("": all of them).
+static func said(body: String, dir := "") -> String:
 	var sec := Manuscript.section(body, HEADING)
 	if sec.is_empty():
 		return body
 	var fixed := fixed_of(body)
+	if not dir.is_empty():
+		fixed = standing(fixed, EpisodeOwn.read(dir))
 	var names := PackedStringArray()
 	for t: Variant in fixed.get("things", []):
 		if t is Dictionary and not String((t as Dictionary).get("name", "")).is_empty():
 			names.append("\"%s\"" % String((t as Dictionary)["name"]))
 	var text := "\n".join(PackedStringArray(sec["lines"]))
 	var rx := RegEx.create_from_string("(?s)```(?:json)?\\s*\\n.*?\\n\\s*```")
-	var line := "(These stand on every episode's table exactly as they are written, built by the show itself: %s%s.)" \
+	var line := "(These stand on this episode's table exactly as they are written, built by the show itself: %s%s.)" \
 		% [", ".join(names),
 		", and the table's light and sound" if fixed.has("light") or fixed.has("sound") else ""]
 	text = rx.sub(text, line)
@@ -259,7 +305,8 @@ static func carried(fixed: Dictionary, dir: String) -> Dictionary:
 	var from := String(own.get("from", ""))
 	var before: Variant = Files.held(dir.get_base_dir().path_join(from).path_join("table.json"), Episode.json_at) \
 		if not from.is_empty() else null
-	return onto(fixed, own, before if before is Dictionary else {}, names(fixed))
+	var stands := standing(fixed, own)
+	return onto(stands, own, before if before is Dictionary else {}, names(stands))
 
 
 ## The names of the things [param fixed] stands, lower-cased.
@@ -271,7 +318,7 @@ static func names(fixed: Dictionary) -> Array:
 	return out
 
 
-## [param table] (a set dresser's, as written) with the fixed things [param fixed] standing in it: each in place of one of its
+## [param table] (a set dresser's, as written) with the show's own props [param fixed] standing in it: each in place of one of its
 ## name, or added - one written with no `at` where the set dresser put it and turned it, at its written size ([method
 ## unplaced]); their materials over any of the same name; the light and sound the brief fixes, if it does.
 static func given(table: Dictionary, fixed: Dictionary) -> Dictionary:

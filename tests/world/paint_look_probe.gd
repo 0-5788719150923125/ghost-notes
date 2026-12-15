@@ -1,7 +1,7 @@
 extends Node
 
 ## NOT a test. The painted surface photographed ([WorkPaint]): a mask on its cradle and an artist's
-## station ([code]paint_check[/code]'s, or the fixed table of a brief), a design that uses every finish and manner, and acts that
+## station ([code]paint_check[/code]'s, or a brief's own props), a design that uses every finish and manner, and acts that
 ## lay it all on with the station's own tools, read with a synthetic voice; a frame written part way through every act, or at the
 ## times asked for.
 ##
@@ -111,7 +111,7 @@ func _run() -> void:
 	var table: Dictionary = Check.station()
 	if not brief.is_empty():
 		var fixed := CarriedProps.fixed_of(FileAccess.get_file_as_string(brief))
-		print("paint_look_probe: %d fixed things from %s" % [(fixed.get("things", []) as Array).size(), brief])
+		print("paint_look_probe: %d of the show's own props from %s" % [(fixed.get("things", []) as Array).size(), brief])
 		table = CarriedProps.given({"things": [], "materials": {}}, fixed)
 	(table["things"] as Array).append_array(tonight())
 	(table["materials"] as Dictionary).merge({"blue paint": {"kind": "cream", "color": "#2d4a9a", "polish": 0.55, "pattern": 0.4},

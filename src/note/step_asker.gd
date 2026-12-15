@@ -90,7 +90,7 @@ func stop() -> void:
 	pass
 
 
-## [param _step], made already, changed as [param _words] say by who [param _pick] chooses; [param _said] (`(line, id)`) hears how it
-## goes. "" kept, else why not.
+## [param _step], made already, changed as [param _words] say by who [param _pick] chooses; [param _said] (`(line, id)`) hears how
+## it goes. "" kept, else why not.
 func reworked(_step: String, _words: String, _pick: Dictionary, _said := Callable()) -> String:
 	return Asking.NOBODY

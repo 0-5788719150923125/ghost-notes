@@ -1,8 +1,8 @@
 extends FormatPart
 class_name TopPart
 
-## TopPart - the top a format is shown at, with what is on it, stood by the format's [SetPart] (its generator `laid_top`, [LaidTop])
-## and kept as what it follows changes (its `follows`): the document, or the script walked.
+## TopPart - the top a format is shown at, with what is on it, stood by the format's [SetPart] (its generator `laid_top`,
+## [LaidTop]) and kept as what it follows changes (its `follows`): the document, or the script walked.
 ##
 ## DRESSED ROUND WHAT A FORMAT SHOWS ON IT ([TopDress]): a desk under an open book, a counter under a screen. Its
 ## set is the definition's to name (`top`, a row of data/sets/ that has one); which of it, what is on it and what plays each thing
@@ -14,15 +14,15 @@ class_name TopPart
 ## to stand, a pen by it for each the gestures say (`pens_lying`). The part that lays that page out asks for it to be dressed
 ## (`dress_top`) once it has, so the pens are known.
 ##
-## LAID FROM ITS `recipe` (data/layouts/): stood for the labels the script names, what it works, its number and what the note chose
-## for its things, stood again whenever one of those changes while the reading is kept where it is; what its things have printed on
-## them drawn here (the recipe's `faces`), a printed page's dates counted from the document's `night`; and every other part handed
-## what the note keeps of the things (its `took_makes(makes)`: a screen's color, a trace's). Each frame, once every part has
-## advanced - the camera first - the world is posed whole with what the parts feed it ([method Format.part_frame]): it is written
-## last in its definition. A pure function of show time.
+## LAID FROM ITS `recipe` (data/layouts/): stood for the labels the script names, what it works, its number and what the note
+## chose for its things, stood again whenever one of those changes while the reading is kept where it is; what its things have
+## printed on them drawn here (the recipe's `faces`), a printed page's dates counted from the document's `night`; and every other
+## part handed what the note keeps of the things (its `took_makes(makes)`: a screen's color, a trace's). Each frame, once every
+## part has advanced - the camera first - the world is posed whole with what the parts feed it ([method Format.part_frame]): it is
+## written last in its definition. A pure function of show time.
 ##
-## Test: tests/world/own_lights_check.gd, tests/world/dispatch_check.gd (a recipe's), tests/format/popup_check.gd, tests/format/tablet_camera_check.gd, tests/format/browsing_unit.gd,
-## tests/world/letter_check.gd.
+## Test: tests/world/own_lights_check.gd, tests/world/dispatch_check.gd (a recipe's), tests/format/popup_check.gd,
+## tests/format/tablet_camera_check.gd, tests/format/browsing_unit.gd, tests/world/letter_check.gd.
 
 const Macros := preload("res://src/core/macros.gd")
 
@@ -162,7 +162,8 @@ func environment_inputs(_doc: Dictionary = {}) -> Dictionary:
 	if _is_laid():
 		var home := LaidTop.home_of(_recipe)
 		var eye: Vector3 = home["eye"]
-		return {"camera": Transform3D(Basis.looking_at((home["aim"] as Vector3) - eye, Vector3.UP), eye), "fov": float(home["fov"])}
+		return {"camera": Transform3D(Basis.looking_at((home["aim"] as Vector3) - eye, Vector3.UP), eye),
+			"fov": float(home["fov"])}
 	var from: Transform3D = format.asked("top_seen", [], Transform3D()) if not _top.look.is_empty() else Transform3D()
 	return _top.environment_inputs(from, format.world_camera.fov if format.world_camera != null else _top.vfov)
 
@@ -234,7 +235,8 @@ func reseed(seed: int) -> void:
 ## The top asked for as it is wanted now, where that is not how it was last asked for: on a worker while the show waits, or at
 ## once where pictures wait for what is built ([method SetPart.restand]).
 func _stand() -> void:
-	var key := "%s|%d|%s|%s" % [",".join(_labels), _seed, ",".join(PackedStringArray(_wants.keys())), JSON.stringify([makes, _placed])]
+	var key := "%s|%d|%s|%s" \
+		% [",".join(_labels), _seed, ",".join(PackedStringArray(_wants.keys())), JSON.stringify([makes, _placed])]
 	if key == _built_for:
 		return
 	_built_for = key

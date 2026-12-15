@@ -326,7 +326,7 @@ func _run() -> void:
 				# ...and where each key stood off is, on the surface (millimeters) - its program's own key
 				var prog_keys: Array = []
 				for made: Variant in WrittenWork.of(w).paint._made.values():
-					var pp: Dictionary = (made as Dictionary).get("program", {})
+					var pp: Dictionary = (made as PaintMade).program
 					if not pp.is_empty() and String(key).begins_with(String(pp.get("id", "")) + "|"):
 						prog_keys = pp["keys"]
 				var said := 0

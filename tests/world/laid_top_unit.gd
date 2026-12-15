@@ -108,9 +108,12 @@ func _by_hand() -> void:
 	var tea: Node3D = s.on.things["tea"]
 	var was: Node3D = own.on.things["tea"]
 	var size := func(n: Node3D) -> float: return Layout.part_of(Layout.gather(n, n.transform))["box"].size.y
-	_ok(Vector2(tea.position.x, tea.position.z).is_equal_approx(to) and Vector2(was.position.x, was.position.z).distance_to(to) > 0.02
-		and is_equal_approx(size.call(tea), size.call(was) * 1.5), "a packed thing stands where a hand put it, as large as it was made")
-	_ok(is_equal_approx(s.on.at_of("lamp").x, 0.75) and s.on.at_of("lamp") != own.on.at_of("lamp"), "a written one too, kept on the top")
+	_ok(Vector2(tea.position.x, tea.position.z).is_equal_approx(to) and Vector2(was.position.x, was.position.z).distance_to(to)
+		> 0.02
+		and is_equal_approx(size.call(tea), size.call(was) * 1.5),
+			"a packed thing stands where a hand put it, as large as it was made")
+	_ok(is_equal_approx(s.on.at_of("lamp").x, 0.75) and s.on.at_of("lamp") != own.on.at_of("lamp"),
+		"a written one too, kept on the top")
 	var clear := true
 	for k: String in s.on.misfits:
 		clear = clear and float(s.on.misfits[k]) < 1000.0

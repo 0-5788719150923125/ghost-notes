@@ -283,9 +283,9 @@ static func work_beat(who: String, bare: bool) -> String:
 ## PassageText.voice_marks_only]); the show's pronunciations (`say:`) go too: every episode's reading has them off the brief
 ## itself ([method ReadingPanel._plan_ask]), and no writer has to copy them; so do the words it always says one way (`always:`),
 ## which a writer is told with the deliveries. What the editor's palette promises of a brief
-## ([ScriptMarks], "cards") is kept here.
-static func brief(body: String) -> String:
-	var told := PassageText.voice_marks_only(TextNorm._expand_macros(Dealt.listed(DEALT).strip(CarriedProps.said(body))))
+## ([ScriptMarks], "cards") is kept here. [param dir]: the episode's folder, whose own say which of the show's props stand.
+static func brief(body: String, dir := "") -> String:
+	var told := PassageText.voice_marks_only(TextNorm._expand_macros(Dealt.listed(DEALT).strip(CarriedProps.said(body, dir))))
 	return Manuscript._rx(Manuscript.ALWAYS).sub(Manuscript._rx(Manuscript.SAY).sub(told, "", true), "", true)
 
 

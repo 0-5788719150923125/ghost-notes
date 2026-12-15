@@ -109,7 +109,8 @@ class Base:
 
 	## Setting [param k], one that moves (its row's `"moves": true`), as it is told: taken as the layer settles, read as it plays.
 	func listen(k: String) -> Heard:
-		return Heard.new(cfg.get(k, ((get_script() as Script).get_script_constant_map()["FIELDS"] as Dictionary)[k]["default"]), _hearing)
+		return Heard.new(cfg.get(k, ((get_script() as Script).get_script_constant_map()["FIELDS"] as Dictionary)[k]["default"]),
+			_hearing)
 
 	func update(_f: AudioFeatures, dt: float, h: Vector2) -> void:
 		half = h

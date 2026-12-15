@@ -52,7 +52,8 @@ static func read_as(key: String, text: String, events: Array) -> String:
 	var by_id := _by_id(events)
 	return _marked_again(by, text, func(m: RegExMatch) -> String:
 		var id := m.get_string(2)
-		return _mark(by, m.get_string(1), id, _event_said(by, m.get_string(1), by_id.get(int(id), {}) if id.is_valid_int() else {})))
+		return _mark(by, m.get_string(1), id,
+			_event_said(by, m.get_string(1), by_id.get(int(id), {}) if id.is_valid_int() else {})))
 
 
 ## [param text] with every mark of a move written again as [param write] says its match.
@@ -97,7 +98,8 @@ static func _event_said(by: MarkedScript, kind: String, e: Dictionary) -> String
 ## order: the words between them, and every mark among the words, are the hand's. `{"error": why}` where a mark of the show's was
 ## changed, or words hold one that nothing plays ([param marks], the pattern of those a passage may carry). One [param played]
 ## has what happened in it marked among its words ([method _happened]), and its events' files are `beside`.
-static func taken_back(key: String, text: String, base: String, moves: Array, ep: Episode, marks: Variant, played: bool) -> Dictionary:
+static func taken_back(key: String, text: String, base: String, moves: Array, ep: Episode, marks: Variant,
+	played: bool) -> Dictionary:
 	var by := MarkedScript.of(key)
 	var thing := by.moves.thing
 	var now := _happened(by, text, moves, ep) if played else {"text": text, "beside": {}}

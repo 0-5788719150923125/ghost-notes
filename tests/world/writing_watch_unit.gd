@@ -1,7 +1,7 @@
 extends "res://tests/unit_ok_case.gd"
 
-## writing_watch_unit - what a camera over a page watches ([WritingWatch]) on a naturalist's field sheet: a heading, a drawing of a
-## wren at the sheet's head, a note close under it and two far below, then the sheet turned for another. No renderer: the pen's
+## writing_watch_unit - what a camera over a page watches ([WritingWatch]) on a naturalist's field sheet: a heading, a drawing of
+## a wren at the sheet's head, a note close under it and two far below, then the sheet turned for another. No renderer: the pen's
 ## plan and the words' times are the test's.
 ##
 ## - Told nothing, it is close on the line from its pick-up, wide before it, through the turn and once the last word is said.
@@ -156,7 +156,8 @@ func _measures() -> void:
 		r.at = lerpf(r.from, r.to, u)
 		same = same and absf(secs.close(r) - share.close(WritingWatch.Reading.through(u))) < 1e-5
 		off = maxf(off, absf(share.close(r) - secs.close(r)))
-	_ok(same and off > 0.2, "a reading told in seconds and as a share of its words is come close to alike (control: %.2f off)" % off)
+	_ok(same and off > 0.2, "a reading told in seconds and as a share of its words is come close to alike (control: %.2f off)"
+		% off)
 
 
 func _watch(row: Dictionary) -> WritingWatch:

@@ -71,7 +71,8 @@ static func save(dir: String, toolset: Object, calls: int, images: int) -> Strin
 
 ## Validate all fields before changing any: a damaged or incompatible checkpoint never half-restores.
 static func compatible(script: Script, checkpoint: Dictionary) -> bool:
-	if String(checkpoint.get("script", "")).get_file() != script.resource_path.get_file() or not (checkpoint.get("state") is Dictionary):
+	if String(checkpoint.get("script", "")).get_file() != script.resource_path.get_file() \
+		or not (checkpoint.get("state") is Dictionary):
 		return false
 	var state: Dictionary = checkpoint["state"]
 	var keys: Array = script.get_script_constant_map().get("RESUME_FIELDS", [])

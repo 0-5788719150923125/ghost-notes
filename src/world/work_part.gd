@@ -22,8 +22,8 @@ class_name WorkPart
 ## Test: tests/world/dispatch_check.gd (what a hand carries on the desk), tests/studio/studio_track_check.gd (the
 ## studio's things), tests/world/table_work_check.gd (a table's written acts).
 
-## What a mark that has a thing drunk from does: brought up, held for the sip, set back (seconds), the words going on `said` of the way into
-## the way back; the rest as [ActTrack.Drink] has it.
+## What a mark that has a thing drunk from does: brought up, held for the sip, set back (seconds), the words going on `said` of
+## the way into the way back; the rest as [ActTrack.Drink] has it.
 const DRINK := {"type": "record", "fields": {
 	"role": {"type": "ref", "to": "roles", "required": true, "blurb": "What its thing plays in the set: what is lifted."},
 	"up": {"type": "seconds", "default": 2.8, "blurb": "How long it takes up to the mouth, longer where its way asks it..."},
@@ -37,8 +37,10 @@ const DRINK := {"type": "record", "fields": {
 	"under": {"type": "meters", "default": 0.12, "blurb": "How far below the mouth it comes up to it from."},
 	"nearer": {"type": "meters", "default": 0.05, "blurb": "...and from how far nearer the near side."},
 	"gap": {"type": "meters", "default": 0.02, "blurb": "How far it keeps over what it passes over."},
-	"sway": {"type": "pair", "default": [0.0015, 0.0], "blurb": "How far a hand holding it drifts (m) and turns (degrees), at the mouth."},
-	"heard": {"type": "list", "of": {"type": "key"}, "default": ["lift", "thud"], "blurb": "How it is heard taken up and set down."}}}
+	"sway": {"type": "pair", "default": [0.0015, 0.0],
+		"blurb": "How far a hand holding it drifts (m) and turns (degrees), at the mouth."},
+	"heard": {"type": "list", "of": {"type": "key"}, "default": ["lift", "thud"],
+		"blurb": "How it is heard taken up and set down."}}}
 
 const FIELDS := {
 	"drinks": {"label": "Drunk from", "type": "map", "of": DRINK, "default": {},
@@ -266,7 +268,7 @@ func heard(t: float, host: Node) -> void:
 		_heard.call("tick", t, host)
 
 
-# --- what is drunk from -----------------------------------------------------------------------------------------------------------
+# --- what is drunk from ---------------------------------------------------------------------------------------------------------
 
 var _drinks := {}                  # a mark -> its row, filled, and what it makes of the track
 var _drink_ways := {}              # a drink's act -> how long its ways up and back take (s)
@@ -317,8 +319,8 @@ static func _drink_of(row: Dictionary) -> Dictionary:
 		"nearer": float(row["nearer"]), "gap": float(row["gap"]), "sway": _pair(row["sway"])}
 
 
-## How long each drink's ways take: as the script times them, or longer where its way is longer than that allows at the show audit's pace, the
-## mouth under the eye as the camera the plan turns to has it as it begins and at the mouth.
+## How long each drink's ways take: as the script times them, or longer where its way is longer than that allows at the show
+## audit's pace, the mouth under the eye as the camera the plan turns to has it as it begins and at the mouth.
 func _time_drinks() -> void:
 	_drink_ways = {}
 	for at: Array in _placed_drinks():
@@ -352,7 +354,8 @@ func work_acts(thing_of: Callable) -> Array:
 			continue
 		var s := drink_secs(i)
 		var all := s.x + s.y + s.z
-		out.append({"name": "drink %d" % i, "t0": t0s[i], "t1": t0s[i] + all, "tracks": [{"_ch": "t%d:pose" % ti, "_ti": ti, "law": "drink",
+		out.append({"name": "drink %d" % i, "t0": t0s[i], "t1": t0s[i] + all,
+			"tracks": [{"_ch": "t%d:pose" % ti, "_ti": ti, "law": "drink",
 			"thing": role, "sip": 0.0, "drunk": _drink_of(at[1]).merged({"ways": Vector2(s.x, s.y) / all})}]})
 	return out
 
@@ -405,6 +408,7 @@ func let_go() -> void:
 		format.feed.wait_for(String(setting("waits_as")), false)
 	if _ready_said and format.feed != null:
 		format.feed.ready_ahead(String(setting("waits_as")), -1.0)
+	_ready_said = false
 
 
 ## The session's end: the show's hold let go with it (the session's own stop clears it); a work making on is not waited for again.

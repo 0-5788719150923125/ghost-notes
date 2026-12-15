@@ -1,9 +1,10 @@
 extends FacePlay
 class_name PrintedLines
 
-## PrintedLines - words printed a line at a time by a head going across paper: a dot-matrix printer, a receipt printer, a teletype,
-## a typewriter somebody types on. The play `lines` ([FacePlay]): its row (data/plays/) says how wide its paper is, how long a
-## line takes and how much of that the head goes across for, whether it prints on its way back, what it feeds when it is done.
+## PrintedLines - words printed a line at a time by a head going across paper: a dot-matrix printer, a receipt printer, a
+## teletype, a typewriter somebody types on. The play `lines` ([FacePlay]): its row (data/plays/) says how wide its paper is, how
+## long a line takes and how much of that the head goes across for, whether it prints on its way back, what it feeds when it is
+## done.
 ##
 ## Each of its acts carries the `lines` it prints, its own pace its speed: [method at] is the paper at a moment, the line coming
 ## out and where the head is. Its face is told its `lines`, the one `printing` and how far into the next it is fed (`feed`), its

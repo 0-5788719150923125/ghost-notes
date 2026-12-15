@@ -70,8 +70,8 @@ ROTATION = ("drift", "static", "fluid")
 
 
 def _rotation_problems(decl: Dict[str, Any]) -> List[str]:
-    """What is wrong with where [decl] (a scene's declaration) says it is drawn: behaviors no scene has, one named twice, a flag that
-    is none."""
+    """What is wrong with where [decl] (a scene's declaration) says it is drawn: behaviors no scene has, one named twice, a flag
+    that is none."""
     said = decl.get("rotation", [])
     out = [] if isinstance(said, list) else ["`rotation` is no list"]
     if not out:
@@ -83,8 +83,8 @@ def _rotation_problems(decl: Dict[str, Any]) -> List[str]:
 
 
 def collect_scenes() -> Dict[str, Scene]:
-    """All scenes on disk, by name: the declarations, each with the behaviors its `rotation` names, and the storyboard's own stage.
-    The control, run first: a planted behavior no scene has and a flag that is none are each caught."""
+    """All scenes on disk, by name: the declarations, each with the behaviors its `rotation` names, and the storyboard's own
+    stage. The control, run first: a planted behavior no scene has and a flag that is none are each caught."""
     control("collect_scenes", len(_rotation_problems({"rotation": ["drift", "spin"], "washes": 1})) == 2
             and not _rotation_problems({"rotation": ["drift"], "washes": True}))
     scenes = {p.stem: Scene(s, p.stem) for p in scene_scripts()

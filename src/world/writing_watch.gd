@@ -1,10 +1,10 @@
 extends RefCounted
 class_name WritingWatch
 
-## WritingWatch - what a camera over a sheet looks at while it is written on: how close it is, the place on the page it frames, when
-## it opens, and what each moment makes of its pace. A pure function of the page, the pen's plan and the words heard ([PageState],
-## [PenState], [SpineState]) but for three things it remembers, each forgotten by a jump in time: the turn it has begun to let go
-## for, the still it is in and since when.
+## WritingWatch - what a camera over a sheet looks at while it is written on: how close it is, the place on the page it frames,
+## when it opens, and what each moment makes of its pace. A pure function of the page, the pen's plan and the words heard
+## ([PageState], [PenState], [SpineState]) but for three things it remembers, each forgotten by a jump in time: the turn it has
+## begun to let go for, the still it is in and since when.
 ##
 ## It looks at the line being written, as far ahead as the camera looks, since its springs are late: a drawing at its middle, a
 ## line of writing at its baseline, a point at what it points at. Wide before the pen is picked up, as a page turns and once it is

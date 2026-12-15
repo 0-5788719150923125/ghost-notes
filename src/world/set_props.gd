@@ -18,8 +18,9 @@ class_name SetProps
 ##
 ## EACH THING ON IT HAS A PADLOCK ([EpisodeOwn]), open until a hand locks it: locked, the next episode's set has it standing where
 ## it stood ([method CarriedProps.carried]); unlocked, its maker sets the next without it. A new episode not yet set lists the
-## things of the one it was begun from, each locked or not, until Generate sets it: a carried thing's × takes it off this episode
-## (unlocked, listed no more), and "+ Add a prop" puts a library prop on it, listed under Used and placed when Generate sets it.
+## things of the one it was begun from, each locked or not, until Generate sets it, after the show's own, each ticked unless a
+## hand leaves it out ([method CarriedProps.show_rows]): a carried thing's × takes it off this episode (unlocked, listed no more),
+## and "+ Add a prop" puts a library prop on it, listed under Used and placed when Generate sets it.
 ##
 ## Its shelves on the Dex are the library's ([LibraryProps]: kept and seen props), each offered to Use here. A prop's picture is
 ## taken once and kept by its hash ([PropStudio]); a row's when it first shows.
@@ -46,6 +47,8 @@ var _models := {}                 # a made list's key -> name -> {thing, materia
 var _thumbs := StickerThumbs.new()
 var _before_key := ""             # the episode and the one it was begun from, as last read
 var _before := {}                 # ...that one's set
+var _fixed_in := ""               # the show's brief, as last read, and the props it stands on every episode's table
+var _fixed_now := {}
 
 
 func _init(written: SetWritten) -> void:
@@ -76,6 +79,9 @@ func rows() -> Array:
 	var pics := library.pictures
 	var moved := _moved()
 	var keeps := of_set.holds("keeps")
+	var own := _own()
+	var fixed := _fixed() if keeps else {}
+	var mine := CarriedProps.names(fixed)
 	for list: String in LISTS:
 		for th: Variant in of_set.listed(list):
 			if not (th is Dictionary) or String((th as Dictionary).get("name", "")).is_empty():
@@ -97,14 +103,25 @@ func rows() -> Array:
 			if used and keeps:
 				row["fields"] = SetPlaces.fields()
 				row["values"] = moved.get(name, {})
-				row["locked"] = EpisodeOwn.locked(_own(), name, false)
-				row["lock_tip"] = PropSection.lock_tip(row["locked"], false, CarriedProps.ANEW)
+				row["locked"] = EpisodeOwn.locked(own, name, mine.has(name.to_lower()))
+				row["lock_tip"] = PropSection.lock_tip(row["locked"], false,
+					CarriedProps.WITHOUT if mine.has(name.to_lower()) else CarriedProps.ANEW)
 	out.append_array(_made_rows())
 	out.append_array(_painted_rows())
 	out.append_array(SurfacesWorn.rows(of_set.raw, library.pictures))
 	if of_set.raw.is_empty() and keeps:
-		out.append_array(CarriedProps.rows(_own(), _carried(), pics))
+		out.append_array(CarriedProps.show_rows(own, fixed, pics))
+		out.append_array(CarriedProps.rows(own, _carried(), pics, mine))
 	return out
+
+
+# The show's own props, as its brief stands them ([method CarriedProps.fixed_of]), read again only when the brief changes.
+func _fixed() -> Dictionary:
+	var now: String = of_set.hand.brief.call()
+	if now != _fixed_in:
+		_fixed_in = now
+		_fixed_now = CarriedProps.fixed_of(now)
+	return _fixed_now
 
 
 func _hash_of(name: String) -> String:
@@ -225,7 +242,25 @@ func _set_moved(name: String, field: String, value: Variant) -> String:
 
 
 func set_on(key: String, on: bool) -> String:
-	return move_thing(key.substr(key.find(":") + 1), "aside" if on else "things", "things" if on else "aside")
+	if key.begins_with("show:"):
+		return EpisodeOwn.set_lock(of_set.episode().dir, key.substr(5), on)
+	var name := key.substr(key.find(":") + 1)
+	var err := move_thing(name, "aside" if on else "things", "things" if on else "aside")
+	return _left_out([name], not on) if err.is_empty() else err
+
+
+# Those of [param gone] that are the show's own left out of this episode however often Generate sets it, and of those begun from
+# it ([method CarriedProps.standing]) - or ([param out] off) standing again. "" done, else why not.
+func _left_out(gone: Array, out := true) -> String:
+	if not of_set.holds("keeps"):
+		return ""
+	var mine := CarriedProps.names(_fixed())
+	var own := _own()
+	var now := own
+	for name: String in gone:
+		if mine.has(name.to_lower()) and EpisodeOwn.locked(own, name) == out:
+			now = EpisodeOwn.with_lock(now, name, not out)
+	return "" if now == own else EpisodeOwn.write(of_set.episode().dir, now)
 
 
 func remove(key: String) -> String:
@@ -233,7 +268,9 @@ func remove(key: String) -> String:
 		return top.remove(key)
 	if (key.begins_with("carried:") or key.begins_with("added:")) and of_set.holds("keeps"):
 		return EpisodeOwn.write(of_set.episode().dir, CarriedProps.without(_own(), key))
-	return move_thing(key.substr(key.find(":") + 1), "aside" if key.begins_with("aside:") else "things", "")
+	var name := key.substr(key.find(":") + 1)
+	var err := move_thing(name, "aside" if key.begins_with("aside:") else "things", "")
+	return _left_out([name]) if err.is_empty() else err
 
 
 ## Thing [param name] moved from the set's [param from] list to its [param to] list (none: off it for good; "things" stands,
@@ -275,8 +312,8 @@ func prop_of(key: String) -> Dictionary:
 		of_set.read()
 		var th := of_set.thing(LIST_OF[kind], name)
 		return {"name": name, "thing": th, "materials": of_set.materials(), "hash": _hash_of(name)} if not th.is_empty() else {}
-	if kind in ["carried", "added"] and of_set.holds("keeps"):
-		return CarriedProps.prop_of(key, _own(), _carried())
+	if kind in ["show", "carried", "added"] and of_set.holds("keeps"):
+		return CarriedProps.prop_of(key, _own(), _carried(), _fixed())
 	if _read_made().has(kind):
 		var m: Dictionary = (_models[kind] as Dictionary).get(name, {})
 		return m.merged({"name": name}) if not m.is_empty() else {}
@@ -406,13 +443,17 @@ func adds() -> Dictionary:
 
 func clear() -> String:
 	if of_set.stands():
-		return of_set.change(func(doc: Dictionary) -> String:
+		of_set.read()
+		var stood := CarriedProps.names({"things": of_set.listed("things") + of_set.listed("aside")})
+		var err := of_set.change(func(doc: Dictionary) -> String:
 			var t := CarriedProps.emptied(doc)
 			if t.is_empty():
 				return "nothing is on the %s" % of_set.called
 			doc.clear()
 			doc.merge(t)
 			return "")
+		return _left_out((_fixed().get("things", []) as Array).map(func(t: Variant) -> String: return String(t["name"]))
+			.filter(func(n: String) -> bool: return stood.has(n.to_lower()))) if err.is_empty() else err
 	if not of_set.holds("keeps"):
 		return "only an episode not yet set clears its unlocked props"
 	return EpisodeOwn.write(of_set.episode().dir, CarriedProps.cleared(_own(), _carried()))

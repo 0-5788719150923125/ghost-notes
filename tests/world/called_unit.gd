@@ -11,7 +11,8 @@ extends "res://tests/unit_ok_case.gd"
 ##     a unit of tests/world/world_units_check.gd (`-- --only=called_unit`)
 
 const RADIO := {"play": "called", "label": "Radio handset", "blurb": "A ship's, on a hook by the wheel.", "pad": "phone",
-	"lift": 0.5, "dial": 0.6, "to_ear": 0.2, "press": 0.1, "send": 0.3, "far_rings": 1, "far_on": 0.1, "answer": 0.2, "hang_up": 0.8,
+	"lift": 0.5, "dial": 0.6, "to_ear": 0.2, "press": 0.1, "send": 0.3, "far_rings": 1, "far_on": 0.1, "answer": 0.2,
+		"hang_up": 0.8,
 	"chime": 0.2, "read_lift": 1.0, "read_down": 1.0,
 	"heard": {"rings": {"kind": "bell"}, "dialed": {"what": "click"}}}
 
@@ -71,7 +72,8 @@ func _message() -> void:
 		var given := FacePlay.Given.new()
 		given.add({"kind": "text", "label": "BRIDGE", "words": "slow ahead", "rest": 2.0, "len": 3.0}, 0.0, 1.0, 0)
 		if answer_heard != null:
-			given.add({"kind": "reply", "label": "BRIDGE", "text": "aye", "from": 0, "to": 1, "rest": 1.0, "len": 1.0}, 4.0, 1.0, 1)
+			given.add({"kind": "reply", "label": "BRIDGE", "text": "aye", "from": 0, "to": 1, "rest": 1.0, "len": 1.0}, 4.0, 1.0,
+				1)
 			given.said0 = PackedFloat32Array([5.0 if answer_heard else ReadingFollower.NO_TIME])
 			given.said1 = PackedFloat32Array([5.5 if answer_heard else ReadingFollower.NO_TIME])
 			given.said_n = 1

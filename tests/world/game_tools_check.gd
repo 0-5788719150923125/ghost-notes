@@ -822,7 +822,8 @@ func _pages() -> void:
 		"...a line before any new cue said by whoever spoke last: %s" % String(story["over"]))
 	_check(not String(story["over"]).contains("NEXT PAGE") and not String(story["over"]).contains("<!--"),
 		"...up to the next page, and no marks")
-	_check(PlayedKind.of("board").page_story(script, 99, people).is_empty() and PlayedKind.of("board").page_story(script, -1, people).is_empty(),
+	_check(PlayedKind.of("board").page_story(script, 99, people).is_empty()
+		and PlayedKind.of("board").page_story(script, -1, people).is_empty(),
 		"a page with no mark has no story (the control)")
 	# what the painter is told: each attachment by what it is for, who in an earlier page is not in this one, and the story as
 	# context

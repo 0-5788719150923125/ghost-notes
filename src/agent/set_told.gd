@@ -1,8 +1,9 @@
 extends RefCounted
 class_name SetTold
 
-## SetTold - a set as an agent is told it: where each thing stands and what stands there now, its lights, its air, its sound, what rides on what and where it is seen from, and the language each is written in.
-## Each is a gatherer a step's prompt asks by name ([constant Pipeline.ASKS]).
+## SetTold - a set as an agent is told it: where each thing stands and what stands there now, its lights, its air, its sound, what
+## rides on what and where it is seen from, and the language each is written in. Each is a gatherer a step's prompt asks by name
+## ([constant Pipeline.ASKS]).
 
 
 ## Set [param raw] as a picture shows it: every thing but those not yet placed, for which a place found would pass for one that
@@ -48,7 +49,8 @@ static func plan_told(raw: Dictionary, of: Dictionary, got: Dictionary) -> Packe
 			continue
 		if left.has(nm):
 			out.append(Rules.say(LayoutPlacer.WRITTEN + "plan_left_off", {"head": head, "where": w.where(built),
-				"most": roundi(LayoutPlacer.limits(String(of["key"])).moved * 100.0), "rests": built.has("on"), "known": why.has(nm),
+				"most": roundi(LayoutPlacer.limits(String(of["key"])).moved * 100.0), "rests": built.has("on"),
+					"known": why.has(nm),
 				"why": String(why.get(nm, ""))}))
 			continue
 		var k := float(built.get("scale", 1.0))
@@ -78,10 +80,10 @@ static func spot_told(at: Variant) -> Variant:
 		else [roundi(((at as Vector2).x - BuiltTop.ORIGIN.x) * 100.0), roundi(((at as Vector2).y - BuiltTop.ORIGIN.y) * 100.0)]
 
 
-## Where each thing [param got] ([method LayoutPlacer.told], with what was `laid` out of what it was built into) has stands, and what was left
-## off: `{lines, faults, idle}` - how many were left off, moved from where they were written or stand taller than their spot
-## shows, and the names of those out of the shot for nobody. One made smaller to fit is said at the size it is shown, no fault.
-## Set [param raw] is what was written; [param numbers]: each one's number, by name.
+## Where each thing [param got] ([method LayoutPlacer.told], with what was `laid` out of what it was built into) has stands, and
+## what was left off: `{lines, faults, idle}` - how many were left off, moved from where they were written or stand taller than
+## their spot shows, and the names of those out of the shot for nobody. One made smaller to fit is said at the size it is shown,
+## no fault. Set [param raw] is what was written; [param numbers]: each one's number, by name.
 static func stood_told(raw: Dictionary, of: Dictionary, got: Dictionary, numbers: Dictionary) -> Dictionary:
 	var w := LayoutPlacer.Written.new(raw, of)
 	var idle: Array = []
@@ -110,7 +112,8 @@ static func stood_told(raw: Dictionary, of: Dictionary, got: Dictionary, numbers
 	var why: Dictionary = got.get("left_why", {})
 	for n: Variant in got["left_off"]:
 		if why.has(String(n)):
-			lines.append(Rules.say(LayoutPlacer.WRITTEN + "left_off_why", {"number": LayoutPlacer._number(numbers, String(n)), "name": String(n),
+			lines.append(Rules.say(LayoutPlacer.WRITTEN + "left_off_why",
+				{"number": LayoutPlacer._number(numbers, String(n)), "name": String(n),
 				"most": roundi(LayoutPlacer.limits(String(of["key"])).moved * 100.0), "why": String(why[n])}))
 		else:
 			lines.append(Rules.say(LayoutPlacer.WRITTEN + "left_off", {"name": String(n), "carded": of["carded"]}))
@@ -161,7 +164,8 @@ static func things_told(raw: Dictionary, of: Dictionary, names: Array) -> Packed
 		var group := String(built.get("group", ""))
 		var count := Props.parts_in(built.get("parts", []))
 		var k0 := float(built.get("scale", 1.0))
-		out.append(Rules.say(LayoutPlacer.WRITTEN + "thing", {"number": at + 1, "name": String(nm), "where": w.where(built), "group": group,
+		out.append(Rules.say(LayoutPlacer.WRITTEN + "thing",
+			{"number": at + 1, "name": String(nm), "where": w.where(built), "group": group,
 			"size": PropStudio.size_text(box), "parts": count, "one": count == 1, "lit": flames > 0, "flames": flames,
 			"one_flame": flames == 1, "top": bool(top["holds"]),
 			"top_w": PropStudio.cm((top["size"] as Vector2).x * k0), "top_d": PropStudio.cm((top["size"] as Vector2).y * k0),
@@ -171,13 +175,15 @@ static func things_told(raw: Dictionary, of: Dictionary, names: Array) -> Packed
 		if shrunk:
 			troubles.append(Rules.say(LayoutPlacer.WRITTEN + "shrunk", {"cm": roundi(Props.MAX_SIZE)}))
 		if over > 0:
-			troubles.append(Rules.say(LayoutPlacer.WRITTEN + "triangles", {"most": Props.MAX_TRIANGLES, "over": over, "one": over == 1}))
+			troubles.append(Rules.say(LayoutPlacer.WRITTEN + "triangles",
+				{"most": Props.MAX_TRIANGLES, "over": over, "one": over == 1}))
 		var wrote := 0
 		for p: Variant in t.get("parts", []) if t.get("parts") is Array else []:
 			if p is Dictionary:
 				wrote += Props.flames_written(p as Dictionary)
 		if wrote > flames:
-			troubles.append(Rules.say(LayoutPlacer.WRITTEN + "unlit", {"unlit": wrote - flames, "things": LayoutPlacer.limits(String(of["key"])).lit,
+			troubles.append(Rules.say(LayoutPlacer.WRITTEN + "unlit",
+				{"unlit": wrote - flames, "things": LayoutPlacer.limits(String(of["key"])).lit,
 				"flames": Props.MAX_FLAMES}))
 		var k := float(built.get("scale", 1.0))
 		var room := w.room(built)
@@ -291,7 +297,8 @@ static func lights_told(raw: Dictionary, safe: Dictionary, of: Dictionary) -> Ar
 	if not sun.is_empty() and not (light["through"] as Array).is_empty():
 		var geom := Lights.screens_of(light, middle, AABB(Vector3(-1.2, -0.1, -0.9), Vector3(2.4, 0.8, 1.8)), seen, seed)
 		var s := Lights.sun_dir(sun)
-		out.append(Rules.say(Lights.WRITTEN + "sun_reach", {"seen": roundi(Lights.coverage(geom, s, seen, 0.0) * 100.0), "carded": of["carded"],
+		out.append(Rules.say(Lights.WRITTEN + "sun_reach",
+			{"seen": roundi(Lights.coverage(geom, s, seen, 0.0) * 100.0), "carded": of["carded"],
 			"cards": roundi(Lights.coverage(geom, s, TopView.points(BuiltTop.HOLDS, Vector2i(18, 12)), 0.0) * 100.0)}))
 	var w := Lights.weather(light, seed)
 	if not (light["clouds"] as Dictionary).is_empty():
@@ -301,7 +308,8 @@ static func lights_told(raw: Dictionary, safe: Dictionary, of: Dictionary) -> Ar
 			out.append(Rules.say(Lights.WRITTEN + "clouds_none", {"cloud": roundi(float(w["cloud"]) * 100.0)}))
 		else:
 			var last: Array = w["lasting"]
-			out.append(Rules.say(Lights.WRITTEN + "clouds", {"cloud": roundi(float(w["cloud"]) * 100.0), "passings": int(w["passings"]),
+			out.append(Rules.say(Lights.WRITTEN + "clouds",
+				{"cloud": roundi(float(w["cloud"]) * 100.0), "passings": int(w["passings"]),
 				"one": int(w["passings"]) == 1, "range": roundi(float(last[0])) != roundi(float(last[1])),
 				"least": roundi(float(last[0])), "most": roundi(float(last[1]))}))
 	if not (light["birds"] as Dictionary).is_empty():
@@ -358,10 +366,12 @@ static func effects_told(raw: Array, safe: Array, names: Array, places: String, 
 		var what := ""
 		match String(built["kind"]):
 			"fog":
-				what = Rules.say(Effects.WRITTEN + "fog", {"where": String(built["where"]), "density": "%.2f" % float(built["density"]),
+				what = Rules.say(Effects.WRITTEN + "fog",
+					{"where": String(built["where"]), "density": "%.2f" % float(built["density"]),
 					"height": roundi(float(built["height"]))})
 			"motes":
-				what = Rules.say(Effects.WRITTEN + "motes", {"count": Effects.count_of(String(built["look"]), int(built["count"])),
+				what = Rules.say(Effects.WRITTEN + "motes",
+					{"count": Effects.count_of(String(built["look"]), int(built["count"])),
 					"where": String(built["where"]), "size": Effects._mm(float(built["size"])), "lit": bool(built["light"])})
 			"burst":
 				var which: Variant = built.get("which", "every")
@@ -372,7 +382,8 @@ static func effects_told(raw: Array, safe: Array, names: Array, places: String, 
 					"which": "" if which is Array else String(which), "count": int(built["count"]),
 					"size": Effects._mm(float(built["size"]))})
 			"drift":
-				what = Rules.say(Effects.WRITTEN + "drift", {"look": String(built["look"]), "above": String(built["from"]) == "above",
+				what = Rules.say(Effects.WRITTEN + "drift",
+					{"look": String(built["look"]), "above": String(built["from"]) == "above",
 					"every": roundi(float(built["every"])), "shake": roundi(float(built["shake"])),
 					"size": Effects._mm(float(built["size"])), "settle": roundi(float(built["settle"]) * 100.0),
 					"grip": "%.1f" % float(built["grip"]), "lies": int(built["lying"]) > 0, "lying": int(built["lying"])})
@@ -453,7 +464,8 @@ static func soundscape_language() -> String:
 	lines.append("- stream: {\"size\" 0-1 (a trickle to a rushing brook), \"from\", \"distance\" 0-1, \"width\" 0-1, \"lag\"} - %s."
 		% String(Soundscape.LAYERS["stream"]))
 	lines.append("  WHERE THE WATER AND THE FIRE ARE HEARD: `from` puts each on the side of the picture it is on (the sea on the left of the painting is \"left\", or \"front left\"); \"front\" and \"back\" are the middle. `width` is how wide it spreads across the ears, each ear hearing its own: 0 a point (a small fire, a fountain), 1 the whole view (a shore from end to end) - %s for the sea, %s a fire and %s a stream when left out. `lag` is how many milliseconds later one ear hears it, -%d to %d: above 0 the right ear later, below 0 the left (0 when left out) - the ear that hears first is the side it seems to come from, so a sea on the left lags a little on the right (0.3 to 1 the width of a head; 5 to 15 a fuller, roomier sound). Each of water, fire and stream may be a LIST of up to %d, each a layer heard where it is - near surf on the left and a far sea across the back, two fires at either end of a hall - most places need one."
-		% [str(Soundscape.PLACED["water"]["width"]), str(Soundscape.PLACED["fire"]["width"]), str(Soundscape.PLACED["stream"]["width"]), int(Soundscape.LAG_MOST),
+		% [str(Soundscape.PLACED["water"]["width"]), str(Soundscape.PLACED["fire"]["width"]),
+			str(Soundscape.PLACED["stream"]["width"]), int(Soundscape.LAG_MOST),
 			int(Soundscape.LAG_MOST), Soundscape.LAYERS_MOST])
 	lines.append("- insects: {\"kind\", \"strength\" 0-1, \"amount\" 0-1 (a lone one to a field of them), \"pitch\" 0-1 (low to high), \"pace\" 0-1 (slow to quick)} - %s. kind:" % String(Soundscape.LAYERS["insects"]))
 	for k: Variant in Soundscape.INSECTS:
@@ -523,7 +535,7 @@ static func carried_props_holds(fixed: Dictionary, name: String) -> bool:
 	return CarriedProps.names(fixed).has(name.strip_edges().to_lower())
 
 
-## The fixed things [param fixed] stands that whoever sets the table places (no `at` written), lower-cased.
+## The show's own props [param fixed] stands that whoever sets the table places (no `at` written), lower-cased.
 static func unplaced(fixed: Dictionary) -> Array:
 	var out: Array = []
 	for t: Variant in fixed.get("things", []):

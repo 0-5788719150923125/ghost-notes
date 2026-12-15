@@ -1,11 +1,11 @@
 extends RefCounted
 class_name FlatSight
 
-## FlatSight - how something read off a flat thing is looked at ([FlatShot], moved by [FlatCameraPart]): wide on the whole thing as
-## a page comes up and while the hand works, closing in as the reading gets under way and letting go over its last words ([method
-## arc]), a page with little on it barely closed in on, one that is looked at and not read held part way. THE EYES STAY PUT AND
-## THE PAGE MOVES: it looks at the middle of the band the line is kept in, never at the line. A change of what is up quickens the
-## camera for a few seconds ([method step]).
+## FlatSight - how something read off a flat thing is looked at ([FlatShot], moved by [FlatCameraPart]): wide on the whole thing
+## as a page comes up and while the hand works, closing in as the reading gets under way and letting go over its last words
+## ([method arc]), a page with little on it barely closed in on, one that is looked at and not read held part way. THE EYES STAY
+## PUT AND THE PAGE MOVES: it looks at the middle of the band the line is kept in, never at the line. A change of what is up
+## quickens the camera for a few seconds ([method step]).
 ##
 ## Its numbers are a row ([constant SCHEMA]), its distances for a page `tall` high, scaled to the one it is told ([member sized]):
 ## each pair is for the thing upright and turned on its side. Pure. Test: tests/format/browsing_unit.gd,

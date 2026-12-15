@@ -23,13 +23,15 @@ class_name LaidTop
 ## A THING'S MAKE IS DRAWN FROM THE NUMBER AND ITS `salt`, and everything else from the number and a name: renaming one redraws
 ## every top ever laid. A set generator ([constant SetPart.GENERATORS] `laid_top`): [method generate] says what it hands back.
 ##
-## A LOOK IS SET OUT THE SAME WAY ([method dress], [DressedTop]): its top as a card table's is ([BuiltTop], never a painted one), or
-## the kept prop's working surface where that was; what holds it up never in the shot; each thing a prop of its set's stock, packed
-## round what is worked by its layout. WHAT A HAND PLACED STAYS WHERE IT IS on either ([SetDown]), the rest packed round it.
+## A LOOK IS SET OUT THE SAME WAY ([method dress], [DressedTop]): its top as a card table's is ([BuiltTop], never a painted one),
+## or the kept prop's working surface where that was; what holds it up never in the shot; each thing a prop of its set's stock,
+## packed round what is worked by its layout. WHAT A HAND PLACED STAYS WHERE IT IS on either ([SetDown]), the rest packed round
+## it.
 ##
 ## Touches no tree: it is built on a worker.
 ##
-## Test: tests/world/dressed_top_unit.gd (a counter), tests/world/laid_top_unit.gd (a watchmaker's bench, by rows alone), tests/world/dispatch_check.gd.
+## Test: tests/world/dressed_top_unit.gd (a counter), tests/world/laid_top_unit.gd (a watchmaker's bench, by rows alone),
+## tests/world/dispatch_check.gd.
 
 ## One thing of a recipe's `things`.
 const THING := {"type": "record", "fields": {
@@ -333,8 +335,8 @@ func aside(row: Dictionary) -> bool:
 	return bool(row["spare"]) and (makes.get(role_of(row), {}) as Dictionary).get("aside") == true
 
 
-## Thing [param row] stood where a hand put it ([member placed]), kept on the top and turned as the hand left it, what is packed later
-## packed round it; false where none did, or where it stands by another thing, in rows or in the air.
+## Thing [param row] stood where a hand put it ([member placed]), kept on the top and turned as the hand left it, what is packed
+## later packed round it; false where none did, or where it stands by another thing, in rows or in the air.
 func _by_hand(row: Dictionary) -> bool:
 	var key := String(row["key"])
 	var p: Variant = SetDown.held(placed, key)
@@ -356,8 +358,9 @@ func _is_packed(key: String) -> bool:
 	return ((recipe.get("fit", {}) as Dictionary).get("rows", {}) as Dictionary).has(key)
 
 
-## Role [param role]'s make on this top, built and rigged: the one chosen, else its own, drawn from the number and [param salt], [param times] its own size.
-## Its node stands at the origin, its foot on y = 0, its front toward the viewer; its rods are thin ([constant Layout.THIN]).
+## Role [param role]'s make on this top, built and rigged: the one chosen, else its own, drawn from the number and [param salt],
+## [param times] its own size. Its node stands at the origin, its foot on y = 0, its front toward the viewer; its rods are thin
+## ([constant Layout.THIN]).
 func rig_of(role: String, salt: String, times := 1.0) -> PropRig:
 	var choice: Variant = makes.get(role, {})
 	var b := PropMakes.made(role, choice if PropMakes.valid(choice) else {}, hash([seed, salt]))
@@ -829,7 +832,8 @@ static func _dressed_set(inputs: Dictionary, told: Dictionary) -> Dictionary:
 	var look: Dictionary = inputs["look"]
 	var key := String(look["of"])
 	var seed := int(inputs.get("seed", 1))
-	var cfg := DressedTop.told_of(key, (look["told"] as Dictionary).merged(told, true) if look.get("told") is Dictionary else told)
+	var cfg := DressedTop.told_of(key, (look["told"] as Dictionary).merged(told, true) if look.get("told") is Dictionary
+		else told)
 	var dressed := dress(look, seed, float(inputs.get("face", DressedTop.under(key))), cfg)
 	var things: Array = dressed["things"]
 	var at := {}
@@ -849,7 +853,8 @@ static func _dressed_set(inputs: Dictionary, told: Dictionary) -> Dictionary:
 		if SetDown.held(look, String(t["key"])) != null:
 			t["settle"] = true
 	return {"root": dressed["node"], "things": things, "ground": dressed["ground"], "floor": dressed["floor"],
-		"fixtures": dressed["fixtures"], "desk": dressed["desk"], "way_clear": (dressed["desk"] as LaidTop).on.way_clear, "work": {"onto": DressedTop.work(key), "lum": DressedTop.paper_lum(look),
+		"fixtures": dressed["fixtures"], "desk": dressed["desk"], "way_clear": (dressed["desk"] as LaidTop).on.way_clear,
+			"work": {"onto": DressedTop.work(key), "lum": DressedTop.paper_lum(look),
 			"leads": bool((Surroundings.LIGHTS[String(look["mood"])] as Dictionary)["leads"])}}
 
 
@@ -884,9 +889,9 @@ static func moved_thing(name: String, node: Node3D, rested: Transform3D, was: Di
 
 
 ## [param look] built for number [param seed], its top's face at [param face], under one node the caller adds: `{node, things,
-## ground, floor, fixtures, desk}` - `things` each `{key, role, made}` as placed, `ground` its top, `floor` how high the floor under
-## it is ([Resting]), `fixtures` the kept make playing the top, its [PropRig] by its role, `desk` this, what stands on it known
-## ([member on]). [param cfg] is what it is told ([method DressedTop.told_of]); none, what its look was drawn with.
+## ground, floor, fixtures, desk}` - `things` each `{key, role, made}` as placed, `ground` its top, `floor` how high the floor
+## under it is ([Resting]), `fixtures` the kept make playing the top, its [PropRig] by its role, `desk` this, what stands on it
+## known ([member on]). [param cfg] is what it is told ([method DressedTop.told_of]); none, what its look was drawn with.
 static func dress(look: Dictionary, seed: int, face: float, cfg := {}) -> Dictionary:
 	var s := LaidTop.new("", seed)
 	return s._dressed(look, face, cfg if not cfg.is_empty() else DressedTop.told_in(look))
@@ -913,7 +918,8 @@ func _dressed(look: Dictionary, face: float, c: Dictionary) -> Dictionary:
 			c = kept_to(c, over)
 			surface = Geo.of_rect(over)
 	var all := Geo.bounds(surface)
-	on = StoodOn.new({"w": all.size.x, "far": all.position.y, "near": all.end.y, "y": face}, root, Vector3(0.0, face + SEAT.x, SEAT.y))
+	on = StoodOn.new({"w": all.size.x, "far": all.position.y, "near": all.end.y, "y": face}, root,
+		Vector3(0.0, face + SEAT.x, SEAT.y))
 	var things: Array = []
 	for t in _set_down(look, face, DressedTop.mat_rect(spec), c):
 		var node: Node3D = t.made["node"]
@@ -924,7 +930,8 @@ func _dressed(look: Dictionary, face: float, c: Dictionary) -> Dictionary:
 		on.stand(name, node)
 		things.append({"key": t.kind, "role": t.kind, "made": t.made})
 	return {"node": root, "things": things, "ground": [{"name": "the desk", "y": face, "outline": surface,
-		"thick": float((spec["top"] as Dictionary)["thickness"]) * 0.01}], "floor": face - BuiltTop.HIGH, "fixtures": fixtures, "desk": self}
+		"thick": float((spec["top"] as Dictionary)["thickness"]) * 0.01}], "floor": face - BuiltTop.HIGH, "fixtures": fixtures,
+			"desk": self}
 
 
 ## Make [param b] ([method Props.build]'s answer) stood under [param root] with its working surface ([method
@@ -949,8 +956,8 @@ static func stand_under(b: Dictionary, top: Dictionary, face: float, root: Node3
 	return Rect2(mid - rect.size * 0.5, rect.size)
 
 
-## [param c] ([method DressedTop.told_of]) with every stretch things are set in (a rect) kept to [param surface] where they meet: past a kept
-## prop's edge nothing stands. One it misses is left as it is.
+## [param c] ([method DressedTop.told_of]) with every stretch things are set in (a rect) kept to [param surface] where they meet:
+## past a kept prop's edge nothing stands. One it misses is left as it is.
 static func kept_to(c: Dictionary, surface: Rect2) -> Dictionary:
 	var out := c.duplicate()
 	for k: Variant in c:
@@ -1011,7 +1018,8 @@ func _set_down(look: Dictionary, face: float, mat: Rect2, c: Dictionary) -> Arra
 			way.append(SetDown.bar(_flat(lies["nib"]), _flat(lies["top"]), over, over + float(c["pack_gap"]) * 0.5))
 	var first_right := Draws.rng_of(draws, seed, "candle side").randf() < 0.5
 	var out: Array[SetDown.Thing] = []
-	for t in SetDown.lay(Layout.recipe(String(c["layout"]))["pack"], DressedTop.names(key, c), things, look, DressedTop.reach_in(look), way,
+	for t in SetDown.lay(Layout.recipe(String(c["layout"]))["pack"], DressedTop.names(key, c), things, look,
+		DressedTop.reach_in(look), way,
 		first_right):
 		var aims := bool(t.row.get("aims", false))
 		if not t.lies and not aims:

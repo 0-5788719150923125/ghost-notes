@@ -28,6 +28,8 @@ var producer: Callable
 var run: Callable
 ## Hands what changed of it to the playing show, which follows at once: `(what: Dictionary)`.
 var live := func(_what: Dictionary) -> void: pass
+## What its show is written from, the note's words: `() -> String`.
+var brief := func() -> String: return ""
 ## The node its windows open over.
 var host: Node
 

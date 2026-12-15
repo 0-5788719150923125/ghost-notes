@@ -1,12 +1,12 @@
 extends FacePlay
 class_name Tuned
 
-## Tuned - what comes in on a band over show time: open for the seconds of each act that opens it (a storm, `opens`) and under every
-## act whose voice is heard through it (its `heard` the row's, its words `from` to `to`), from the act's start to `tail` past its last
-## word heard, a stretch begun within `join` of the last carrying it on; the storm brought down while the voice is said over it
-## ([BandSound]). Its face draws what is heard as it is heard ([method drawn]): its own output on a scope ([SignalScope]), or the
-## band rolling down a waterfall ([Waterfall]), as its row has the one or the other, both from what comes in on it ([RadioBand]). Two
-## faces of one set are two things of one band, each open at the same moments.
+## Tuned - what comes in on a band over show time: open for the seconds of each act that opens it (a storm, `opens`) and under
+## every act whose voice is heard through it (its `heard` the row's, its words `from` to `to`), from the act's start to `tail`
+## past its last word heard, a stretch begun within `join` of the last carrying it on; the storm brought down while the voice is
+## said over it ([BandSound]). Its face draws what is heard as it is heard ([method drawn]): its own output on a scope
+## ([SignalScope]), or the band rolling down a waterfall ([Waterfall]), as its row has the one or the other, both from what comes
+## in on it ([RadioBand]). Two faces of one set are two things of one band, each open at the same moments.
 ##
 ## Test: tests/world/radio_band_unit.gd (a walkie-talkie), tests/world/dispatch_check.gd (a desk's),
 ## tests/world/dispatch_scope_unit.gd, tests/world/dispatch_spectrum_unit.gd.
@@ -17,7 +17,8 @@ const SCHEMA := {"type": "record", "fields": {
 	"blurb": {"type": "text", "default": "", "blurb": "What it shows and does."},
 	"band": {"type": "ref", "to": "bands", "required": true, "blurb": "The band it is tuned to (data/bands/)."},
 	"scope": {"type": "ref", "to": "scopes", "default": "", "blurb": "How a scope draws its output (data/scopes/)..."},
-	"waterfall": {"type": "ref", "to": "waterfalls", "default": "", "blurb": "...or a waterfall rolls its band (data/waterfalls/)."},
+	"waterfall": {"type": "ref", "to": "waterfalls", "default": "",
+		"blurb": "...or a waterfall rolls its band (data/waterfalls/)."},
 	"silent": {"type": "toggle", "default": false, "blurb": "Another thing of the same band is the one heard."},
 	"opens": {"type": "key", "default": "static", "blurb": "The kind of act that opens it for its own seconds."},
 	"storm": {"type": "key", "default": "popcorn", "blurb": "The storm it opens on where nothing says which ([BandSound])."},
@@ -86,7 +87,8 @@ func take(given: Given) -> void:
 		var from := given.at[n]
 		var number := hash([_seed, given.i[n]])
 		if String(a["kind"]) == String(row["opens"]):
-			parts.append({"t": from, "t1": from + float(a["len"]) / given.sp[n], "storm": String(a["storm"]), "seed": number, "words": []})
+			parts.append({"t": from, "t1": from + float(a["len"]) / given.sp[n], "storm": String(a["storm"]), "seed": number,
+				"words": []})
 		elif String(a.get("heard", "")) == heard:
 			var words: Array = []
 			for w in range(int(a["from"]), int(a["to"])):
@@ -143,8 +145,8 @@ func heard(_until: float) -> Array:
 	return _open if not bool(row["silent"]) else []
 
 
-## How open it is at [param t]: `{storm, level, voice}` - how hard the storm is, and how hard a voice said over it moves the needle and
-## the trace - {} for none.
+## How open it is at [param t]: `{storm, level, voice}` - how hard the storm is, and how hard a voice said over it moves the
+## needle and the trace - {} for none.
 func storm_at(t: float) -> Dictionary:
 	for n in _open_t0.size():
 		if _open_t0[n] <= t and t < _open_t1[n]:
@@ -166,13 +168,14 @@ func shown(t: float) -> Told:
 			level = BandSound.receiver_level(_open[n], t - _open_t0[n])
 			voice = BandSound.voice_level(_open[n], t - _open_t0[n])
 			break
-	out.powered["signal"] = clampf(_swells[0] + level * _swells[1] + voice * _swells[2] + _swells[3] * sin(t * _swells[4]), 0.0, 1.0)
+	out.powered["signal"] = clampf(_swells[0] + level * _swells[1] + voice * _swells[2] + _swells[3] * sin(t * _swells[4]), 0.0,
+		1.0)
 	return out
 
 
-## Its face this frame: the scope traced off its own output, as much of it as is let through, worked out on a worker (a render waits for
-## it); or the waterfall's rows made from the heard audio's bands as show time passes them, each kept where its voice is on it now or was
-## as the row due began; dark with no power.
+## Its face this frame: the scope traced off its own output, as much of it as is let through, worked out on a worker (a render
+## waits for it); or the waterfall's rows made from the heard audio's bands as show time passes them, each kept where its voice is
+## on it now or was as the row due began; dark with no power.
 func drawn(now: Frame) -> Dictionary:
 	var lit := now.power > 0.5
 	if scope != null:
@@ -209,8 +212,8 @@ static func walk_state(_c: ScriptWalk) -> Marks:
 	return Marks.new()
 
 
-## How long the voice waits for a storm of [param arg] (`5`, `5, surf`, `5, surf, unwatched`; [param bare] where it names no time), which
-## storm it is, and whether it is [constant ScriptWalk.UNWATCHED]: heard with the camera left where it is.
+## How long the voice waits for a storm of [param arg] (`5`, `5, surf`, `5, surf, unwatched`; [param bare] where it names no
+## time), which storm it is, and whether it is [constant ScriptWalk.UNWATCHED]: heard with the camera left where it is.
 static func static_of(arg: String, bare := 4.0) -> Dictionary:
 	var secs := bare
 	var kind := "popcorn"

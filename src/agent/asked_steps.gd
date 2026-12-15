@@ -3,8 +3,8 @@ class_name AskedSteps
 
 ## AskedSteps - the steps of a show ([ShowProducer]) an agent makes: what its writer or its painter is asked, the tools it works
 ## with until it hands its work in ([AgentTools]), and a draft it stopped part way through, taken up again from its checkpoint
-## ([AgentResume]) - only against the same inputs, never replaying what it looked at. What comes back is kept by the step's row, as
-## a file written by hand is ([method ShowProducer._lands]).
+## ([AgentResume]) - only against the same inputs, never replaying what it looked at. What comes back is kept by the step's row,
+## as a file written by hand is ([method ShowProducer._lands]).
 ##
 ## Test: tests/note/producer_resume_check.gd.
 

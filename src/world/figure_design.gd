@@ -89,7 +89,8 @@ func about() -> Dictionary:
 		"faces": ", ".join(PackedStringArray(FigureTake.FACES.keys())),
 			"hands": ", ".join(PackedStringArray(FigureBody.HANDS.keys())),
 		"slots": "\n".join(slots), "looks": "; ".join(looks), "sculpt": String(Props.SHAPES.get("sculpt", "")),
-		"reference": not reference.is_empty(), "stages": Asking.ask("figure_stages"), "worn_language": FigureDesign.worn_language(),
+		"reference": not reference.is_empty(), "stages": Asking.ask("figure_stages"),
+			"worn_language": FigureDesign.worn_language(),
 		"tall": str(roundi(FigureBody.tall_of(FigureBody.rest_of(FigureLibrary.plain()["joints"] as Dictionary))))}
 
 

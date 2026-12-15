@@ -250,7 +250,8 @@ func _drape() -> void:
 		var arrays := ((node.get_child(i + 1) as MeshInstance3D).mesh as ArrayMesh).surface_get_arrays(0)
 		for p: Vector3 in arrays[Mesh.ARRAY_VERTEX]:
 			deepest = minf(deepest, p.y)
-	_ok(deepest < -0.2 and deepest >= -BuiltTop.DROP_MOST - 0.01, "the tablecloth falls its drop and no further (%.2f m)" % deepest)
+	_ok(deepest < -0.2 and deepest >= -BuiltTop.DROP_MOST - 0.01, "the tablecloth falls its drop and no further (%.2f m)"
+		% deepest)
 	_ok(heights[0] < heights[1] and heights[1] < heights[2] and float(heights[2]) + BuiltTop.LAYER_GAP
 		* float(BuiltTop.MAX_LAYERS - 3) < BuiltTop.LAYERS_UNDER,
 		"layers stack upward, all under where a card rests")
@@ -290,7 +291,8 @@ func _lightness() -> void:
 ## A surface photographed from above, made: boards with a grain and knots, from [param seed].
 func _edge_shading() -> void:
 	for edge: Variant in ["bevel", "eased", "bullnose"]:
-		var spec := BuiltTop.sanitize({"shape": "rect", "size": [120.0, 60.0], "thickness": 4.5, "edge": edge, "material": "x"}, [],
+		var spec := BuiltTop.sanitize({"shape": "rect", "size": [120.0, 60.0], "thickness": 4.5, "edge": edge, "material": "x"},
+			[],
 			{"x": Props.sanitize_material({"kind": "wood"}, "#2a1810")}, [])
 		var o := BuiltTop.top_outline(spec["top"])
 		var arr := BuiltTop._top_mesh(o, edge, 0.045).surface_get_arrays(0)

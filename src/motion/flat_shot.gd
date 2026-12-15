@@ -1,10 +1,10 @@
 extends RefCounted
 class_name FlatShot
 
-## FlatShot - what the owner of something flat hands the camera over it each frame ([FlatCameraPart], asked `page_shot`): the wide look and the
-## close one in the world, how close it is between them, which page is up and what the moment makes of the camera's motion. A
-## book's framing, the desk and the tablet each fill one; the camera moves by it. Typed, filled in place every frame. [method fit]
-## works out a look that holds a page or a spread in the frame it is shown in.
+## FlatShot - what the owner of something flat hands the camera over it each frame ([FlatCameraPart], asked `page_shot`): the wide
+## look and the close one in the world, how close it is between them, which page is up and what the moment makes of the camera's
+## motion. A book's framing, the desk and the tablet each fill one; the camera moves by it. Typed, filled in place every frame.
+## [method fit] works out a look that holds a page or a spread in the frame it is shown in.
 
 ## The eye it places.
 var eye: Camera3D = null

@@ -779,8 +779,7 @@ func _end_session(home := true) -> void:
 func _clear_stage() -> void:
 	Director.format_override = ""
 	if _format != null and is_instance_valid(_format):
-		_format.release()
-		_format.queue_free()
+		_format.retire()
 	_format = null
 	_hide_stage()
 
@@ -852,6 +851,8 @@ func _stage_host() -> Node:
 			_stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 			print("ghost: stage governor -> level 0 (scene cut)"))
 	get_tree().process_frame.connect(_frame_begins)
+	# (made partway through a frame: it counts from here, never from the app's launch)
+	_frame_begins()
 	RenderingServer.frame_pre_draw.connect(_frame_handed)
 	_sync_stage_size()
 	return _stage
@@ -926,10 +927,9 @@ func _watch_render_clock(delta: float) -> void:
 func _sync_format() -> void:
 	var want := Director.resolved_format()
 	if _format != null and is_instance_valid(_format):
-		if _format.key == want:
+		if _format.key == want and not _format.given_up:
 			return
-		_format.release()
-		_format.queue_free()
+		_format.retire()
 	_format = Format.make(want)
 	_format.mount(_stage)
 	_slow_said = false

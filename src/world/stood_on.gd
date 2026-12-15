@@ -332,9 +332,10 @@ func held_clear(body: AABB, xf: Transform3D, gap: float) -> bool:
 
 # --- the one search for a place ------------------------------------------------------------------------------------------
 
-## The place something is best in: of [param n] places ([param place]: the k-th, null where it is none), the one [param weigh] (what is
-## so of it there, its `score` the less the better; {} where it may not stand) scores lowest, the earlier of two alike. It stops at the
-## first that scores [param enough]: 0 with a score of what is wrong is the first clear place. [param best]: the best of a search before.
+## The place something is best in: of [param n] places ([param place]: the k-th, null where it is none), the one [param weigh]
+## (what is so of it there, its `score` the less the better; {} where it may not stand) scores lowest, the earlier of two alike.
+## It stops at the first that scores [param enough]: 0 with a score of what is wrong is the first clear place. [param best]: the
+## best of a search before.
 static func best_of(n: int, place: Callable, weigh: Callable, enough := -INF, best := {}) -> Dictionary:
 	for k in n:
 		var p: Variant = place.call(k)
@@ -482,7 +483,8 @@ static func packed(rule: Dictionary, items: Array, ctx: Dictionary, placed: Arra
 					# a face kept in the frame first, the rest of it after
 					var seen_face := Layout.footprint(at + Layout.turned(shown.get_center() - mid, th), shown.size * 0.5, th)
 					var rest := outside
-					outside = 1.0 - Layout.area(Geometry2D.intersect_polygons(seen_face, seen)) / maxf(Layout.area([seen_face]), 1e-8)
+					outside = 1.0 - Layout.area(Geometry2D.intersect_polygons(seen_face, seen)) \
+						/ maxf(Layout.area([seen_face]), 1e-8)
 					score += out_cost * rest_share * rest
 				if toward.is_empty():
 					score += Layout.gap_to(bare, near) + out_cost * outside + (edge_cost if outside > edge_from else 0.0) \
@@ -557,9 +559,10 @@ static func fit_one(rule: Dictionary, row: Dictionary, r: RandomNumberGenerator,
 
 # --- spread, each by its own number ------------------------------------------------------------------------------------
 
-## THINGS SPREAD OVER A TOP ([SetPart], a thing's `spread`): each takes, of the spots its own number draws, the one farthest from what
-## stands there already, so one added after moves none. A rule with a `pull` has each prefer, of spots with room enough, the one nearer
-## the first stretch kept clear; a thing taller than the rule's `low` keeps out of the strip between a clear stretch and the viewer.
+## THINGS SPREAD OVER A TOP ([SetPart], a thing's `spread`): each takes, of the spots its own number draws, the one farthest from
+## what stands there already, so one added after moves none. A rule with a `pull` has each prefer, of spots with room enough, the
+## one nearer the first stretch kept clear; a thing taller than the rule's `low` keeps out of the strip between a clear stretch
+## and the viewer.
 
 ## Spots drawn for a thing, and how far from its nearest neighbor one need be to be as good as any where the rule writes no
 ## `room` (m).
@@ -597,8 +600,8 @@ static func _stretch(v: Variant) -> Rect2:
 
 
 ## Where a thing whose footprint is [param foot] (about its own place) and which stands [param high] tall stands by [param rule]
-## ([method spread_rule]) among the footprints [param taken], drawn with [param number]: its place across and toward the viewer. Where
-## no spot is clear of them all, the one least in them.
+## ([method spread_rule]) among the footprints [param taken], drawn with [param number]: its place across and toward the viewer.
+## Where no spot is clear of them all, the one least in them.
 static func spread(foot: Rect2, high: float, rule: Dictionary, taken: Array, number: int) -> Vector2:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = number
@@ -626,7 +629,8 @@ static func spread(foot: Rect2, high: float, rule: Dictionary, taken: Array, num
 			for t: Variant in taken:
 				near = minf(near, apart(here, t))
 			# (a spot in another thing is worse than any clear one, however near the middle)
-			return {"at": p, "score": pull * maxf(apart(here, toward), 0.0) + (IN_ANOTHER if near < gap else 0.0) - minf(near - gap, room)},
+			return {"at": p, "score": pull * maxf(apart(here, toward), 0.0) + (IN_ANOTHER if near < gap else 0.0)
+				- minf(near - gap, room)},
 		-room if pull <= 0.0 else -INF)
 	return got.get("at", over.get_center())
 

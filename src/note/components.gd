@@ -496,7 +496,8 @@ static func roles_of(key: String) -> Array:
 ## Why the component [param key] cannot be attached here at all, "" when it can.
 static func impossible(key: String) -> String:
 	var asks := String((REGISTRY.get(key, {}) as Dictionary).get("asks", ""))
-	return Asking.NOBODY if not asks.is_empty() and not Asking.offers(asks) else Capabilities.impossible_any(capabilities_of([key]))
+	return Asking.NOBODY if not asks.is_empty() and not Asking.offers(asks) \
+		else Capabilities.impossible_any(capabilities_of([key]))
 
 
 ## Why [param key] cannot be attached right now, "" when it can.

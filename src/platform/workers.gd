@@ -26,16 +26,22 @@ static var _awaited := {}     # tasks an [method away] is awaiting, each waited 
 static func away(make: Callable, name := "", none: Variant = null) -> Variant:
 	var out := [none]
 	var task := WorkerThreadPool.add_task(func() -> void: out[0] = make.call(), false, name)
-	_awaited[task] = true
 	WorkWatch.moved()
+	await until(task)
+	WorkWatch.moved()
+	return out[0]
+
+
+## Task [param task] done, the frames going on meanwhile (`await` it), and reclaimed. Should the process quit first, [method
+## settle] waits for it.
+static func until(task: int) -> void:
+	_awaited[task] = true
 	var tree := Engine.get_main_loop() as SceneTree
 	# (waited for already, and forgotten, where settle took it: a task waited for is gone and may not be asked after)
 	while _awaited.has(task) and not WorkerThreadPool.is_task_completed(task):
 		await tree.process_frame
 	if _awaited.erase(task):
 		WorkerThreadPool.wait_for_task_completion(task)
-	WorkWatch.moved()
-	return out[0]
 
 
 ## Task [param task] its owner will not wait for: kept until it is done, and those already done reclaimed now (no wait).

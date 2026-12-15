@@ -50,7 +50,8 @@ func _ready() -> void:
 	await _frames(30)
 	_ok(Asking.offers("talk") and Asking.offers("steps"), "the app starts with its agents registered")
 	var with_them := await _opened(main_node, "With agents")
-	_ok(int(with_them["refines"]) > 0 and bool(with_them["agents"]), "control: with them, a note has its Refine and its Agents card: %s" % with_them)
+	_ok(int(with_them["refines"]) > 0 and bool(with_them["agents"]),
+		"control: with them, a note has its Refine and its Agents card: %s" % with_them)
 	AgentsHere.leave()
 	_ok(not Asking.offers("talk") and Asking.jobs().submit({"kind": "text"}).is_empty(), "then nobody is here to ask")
 	var without := await _opened(main_node, "With nobody")
@@ -76,7 +77,8 @@ func _frames(n: int) -> void:
 
 # A note with everything attached, opened as a click opens it: how many cards, how many Refine buttons, whether an Agents card.
 func _opened(main_node: App.Main, title: String) -> Dictionary:
-	var blocks := {"voice": {"engine": "formant"}, "look": {"look": ""}, "sound": {}, "youtube": {}, "direction": {"text": "Quiet."},
+	var blocks := {"voice": {"engine": "formant"}, "look": {"look": ""}, "sound": {}, "youtube": {},
+		"direction": {"text": "Quiet."},
 		"environment": {}, "props": {}}
 	await _back(main_node)
 	App.open(main_node, NoteStore.create(title, "The harbor was quiet. A single lamp burned.\n", blocks))
@@ -100,7 +102,8 @@ func _plays(main_node: App.Main) -> void:
 	var t0 := Time.get_ticks_msec()
 	while Time.get_ticks_msec() - t0 < PLAY_MS and Spectrum.current.time <= at + 0.5:
 		await get_tree().process_frame
-	_ok(Spectrum.transport_playing() and Spectrum.current.time > at + 0.5, "and plays: %.2f to %.2f s" % [at, Spectrum.current.time])
+	_ok(Spectrum.transport_playing() and Spectrum.current.time > at + 0.5, "and plays: %.2f to %.2f s"
+		% [at, Spectrum.current.time])
 	Spectrum.transport_stop()
 	await _back(main_node)
 

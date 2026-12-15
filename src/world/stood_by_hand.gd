@@ -10,7 +10,8 @@ class_name StoodByHand
 ## ([member when], [member ground]). A pure function of show time. Test: tests/world/stood_by_hand_unit.gd.
 
 const SCHEMA := {"type": "record", "fields": {
-	"ways": {"type": "map", "of": {"type": "key"}, "default": {"placed": "let_down", "gone": "lifted_away", "moved": "hopped", "falls": "fallen",
+	"ways": {"type": "map", "of": {"type": "key"},
+		"default": {"placed": "let_down", "gone": "lifted_away", "moved": "hopped", "falls": "fallen",
 		"rises": "stood_up"}, "blurb": "What happens to one -> the way it goes (data/ways/); one that walks goes by `walk`."},
 	"walk": {"type": "record", "default": {}, "blurb": "A move over a model's ground.", "fields": {
 		"speed": {"type": "number", "min": 0.001, "max": 10.0, "default": 0.045, "blurb": "How fast (meters a second)."},
@@ -221,7 +222,8 @@ func _way(does: String) -> CarryWays.Way:
 	return CarryWays.way(String(row["ways"][does]))
 
 
-## How one stands up, and how it lies once fallen: a card leaned back and then on its back, its painting up; a model straight, then on its side.
+## How one stands up, and how it lies once fallen: a card leaned back and then on its back, its painting up; a model straight,
+## then on its side.
 func _tipped(life: Life, down: bool) -> Transform3D:
 	if life.modeled:
 		return Transform3D(Basis(Vector3.FORWARD, deg_to_rad(_of("model", "tip")) if down else 0.0), Vector3.ZERO)
@@ -264,5 +266,6 @@ func pose(life: Life, t: float) -> Pose:
 					out.at = to
 			FALL, RISE:
 				var tips := _way("falls" if s.kind == FALL else "rises")
-				out.stands = CarryWays.between(tips, minf(tau / tips.secs, 1.0), _tipped(life, s.kind == RISE), _tipped(life, s.kind == FALL)).basis
+				out.stands = CarryWays.between(tips, minf(tau / tips.secs, 1.0), _tipped(life, s.kind == RISE),
+					_tipped(life, s.kind == FALL)).basis
 	return out

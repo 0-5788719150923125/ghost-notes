@@ -646,7 +646,7 @@ static func blend_manner(kind: String) -> String:
 ## manner]: a sponge held by its corner ([constant FLAT_MANNERS]) lays [constant CORNER_WIDE] of it. A painter's ways of laying,
 ## as the manners they are (the painter's tools; a powder patted on, a mist sprayed).
 const PAINTER_HOWS := {"sponge": "stipple", "dab": "dab", "sweep": "sweep", "line": "line", "blend": "blend", "pat": "pat",
-	"spray": "spray"}
+	"spray": "spray", "place": "place"}
 
 
 static func width_for(kind: String, mm: float, manner: String) -> float:
@@ -2299,11 +2299,14 @@ static func _bare_front(skin: Dictionary, frame: Vector2, light := Vector3(-0.45
 
 # --- the face painted first ----------------------------------------------------------------------------
 
-## The face painted first: the painter is handed the bare surface seen from its front in its own
-## millimeters, FACE_PX pixels a millimeter, lit from the front ([constant FACE_LIGHT], [constant FACE_AMBIENT]) so its features
-## show and little else, the room round it black - in the middle of a canvas of the shape it paints in ([constant FACE_CANVAS],
-## upright 2:3), so it paints it where it is.
-const FACE_PX := 3.0
+## The face painted first: the painter is handed the bare surface seen from its front in its own millimeters, FACE_PX pixels a
+## millimeter, lit from the front ([constant FACE_LIGHT], [constant FACE_AMBIENT]) so its features show and little else, the room
+## round it black - in the middle of a canvas of the shape it paints in ([constant FACE_CANVAS], upright 2:3), so it paints it
+## where it is. Near an image model's own size (900 x 1350 for a 150 x 210 mm face): handed a smaller one it paints as finely and
+## the picture is thrown down to it, its hairlines with it.
+const FACE_PX := 6.0
+## ...and what a decorator is shown of it (`face_ref.png`), pixels a millimeter.
+const REF_PX := 3.0
 const FACE_LIGHT := Vector3(0.0, 0.25, 1.0)
 const FACE_AMBIENT := 0.62
 const FACE_CANVAS := Vector2(2.0, 3.0)
@@ -2350,8 +2353,10 @@ static func face_fit(bare: Image, painted: Image) -> String:
 	var p_box := Rect2i()
 	var room := 0
 	var spilled := 0
-	for y in range(0, h, 2):
-		for x in range(0, w, 2):
+	# (every two thirds of a millimeter)
+	var step := maxi(roundi(float(h) / 337.0), 1)
+	for y in range(0, h, step):
+		for x in range(0, w, step):
 			var on := bare.get_pixel(x, y).get_luminance() > FACE_DARK
 			var lit := p.get_pixel(x, y).get_luminance() > FACE_DARK
 			if on:
@@ -2359,7 +2364,7 @@ static func face_fit(bare: Image, painted: Image) -> String:
 			else:
 				room += 1
 				# (a millimeter or two round the surface is its edge, drawn soft)
-				if lit and not _near_lit(bare, x, y, int(FACE_PX * 2.0)):
+				if lit and not _near_lit(bare, x, y, step * 3):
 					spilled += 1
 			if lit:
 				p_box = Rect2i(x, y, 1, 1) if p_box.size == Vector2i.ZERO else p_box.expand(Vector2i(x, y))
@@ -2387,7 +2392,7 @@ static func _near_lit(img: Image, x: int, y: int, r: int) -> bool:
 
 
 ## The painting as the surface wears it: [param painted] cut back to the surface's own millimeters from its canvas [param canvas]
-## ([method face_canvas]; its bare picture [param bare]), FACE_PX pixels a millimeter, with the light the bare surface was shown
+## ([method face_canvas]; its bare picture [param bare]), REF_PX pixels a millimeter, with the light the bare surface was shown
 ## in taken out - a color as laid, for the decorator to copy (never laid by the table); clear where the surface is not.
 static func face_reference(painted: Image, bare: Image, canvas: Dictionary, skin: Dictionary) -> Image:
 	var p := painted.duplicate() as Image
@@ -2396,6 +2401,16 @@ static func face_reference(painted: Image, bare: Image, canvas: Dictionary, skin
 	p.convert(Image.FORMAT_RGBA8)
 	var at: Vector2i = canvas["at"]
 	var size: Vector2i = canvas["size"]
+	var down := REF_PX / float(canvas.get("px", REF_PX))
+	if not is_equal_approx(down, 1.0):
+		# (cut to the surface, then brought to [constant REF_PX]: read a pixel at a time, at that size)
+		var cut := Rect2i(at, size)
+		size = Vector2i((Vector2(size) * down).round())
+		at = Vector2i.ZERO
+		p = p.get_region(cut)
+		bare = bare.get_region(cut)
+		p.resize(size.x, size.y, Image.INTERPOLATE_LANCZOS)
+		bare.resize(size.x, size.y, Image.INTERPOLATE_LANCZOS)
 	var base := Color.html(String(skin.get("color", "#e8e2d6")))
 	var base_l := maxf(base.get_luminance(), 0.05)
 	var out := Image.create(size.x, size.y, false, Image.FORMAT_RGBA8)
@@ -2675,8 +2690,11 @@ const RUN_TRIPS := 18.0
 
 
 ## What set [param table] (its file) has to paint with: `{tools: [{name, thing, part, kind, mm, tip}], paints: [{name, color, pot,
-## powder, finish}]}`. A tool is a movable part, a brush (its hairs) or a sponge (its foam) - or a puff, for a powder - named as a
-## track names it (`thing/part`), with how wide it lays (millimeters, [method width_for]).
+## powder, finish, color2, shine}], stones: {}}`. A tool is a movable part, a brush (its hairs) or a sponge (its foam) - or a
+## puff, for a powder - named as a track names it (`thing/part`), with how wide it lays (millimeters, [method width_for]). `shine`
+## is what a finish is laid for ("glitter", "gloss"; "" a paint that only covers). `stones`: cut stones kept loose in a dish with
+## what sets them, a movable part that says its `tip` and its `grip` - `{name, color, dish, thing, part}`, {} for none ([method
+## _stones_in]).
 static func kit_of(table: Dictionary) -> Dictionary:
 	var tools: Array = []
 	var paints: Array = []
@@ -2689,10 +2707,52 @@ static func kit_of(table: Dictionary) -> Dictionary:
 			var mn := String((pd as Dictionary).get("material", ""))
 			var m: Dictionary = mats.get(mn, {})
 			if String(m.get("kind", "")) in ["cream", "powder"] and Props._is_color(m.get("color")):
+				var played := m.has("play")
+				var polished := float(m.get("polish", 0.0)) >= FINISH_POLISH
 				paints.append({"name": mn, "color": Color.html(Props._color(m["color"], "#808080")), "pot": String(td["name"]),
-					"powder": String(m.get("kind", "")) == "powder", "finish": float(m.get("polish", 0.0)) >= FINISH_POLISH
-						or m.has("play")})
-	return {"tools": tools, "paints": paints}
+					"powder": String(m.get("kind", "")) == "powder", "finish": polished or played,
+					"color2": Color.html(Props._color(m.get("color2", m["color"]), "#808080")),
+					"shine": "glitter" if played else ("gloss" if polished else "")})
+	return {"tools": tools, "paints": paints, "stones": _stones_in(safe, mats)}
+
+
+## The cut stones of set [param safe] (made safe) a hand can set: a thing with crystal loose in it - and what picks them up, the
+## movable part of it (else of any thing) that has a `tip` and a `grip` and is no brush, sponge or puff.
+static func _stones_in(safe: Dictionary, mats: Dictionary) -> Dictionary:
+	var dish := ""
+	var stone := ""
+	var setter := {}
+	for td: Dictionary in safe.get("things", []):
+		var held := ""
+		for pd: Dictionary in leaf_parts(td["parts"]):
+			if String((mats.get(String(pd.get("material", "")), {}) as Dictionary).get("kind", "")) == "crystal":
+				held = String(pd["material"])
+		var picks := _setter_in(td["parts"], mats)
+		if not held.is_empty() and (dish.is_empty() or (not picks.is_empty() and String(setter.get("thing", "")) != dish)):
+			dish = String(td["name"])
+			stone = held
+		if not picks.is_empty() and (setter.is_empty() or String(td["name"]) == dish):
+			setter = {"thing": String(td["name"]), "part": picks}
+	if dish.is_empty() or setter.is_empty():
+		return {}
+	return {"name": stone, "color": Color.html(Props._color((mats[stone] as Dictionary).get("color", ""), "#eef4ff")),
+		"dish": dish,
+		"thing": setter["thing"], "part": setter["part"]}
+
+
+static func _setter_in(parts: Array, mats: Dictionary) -> String:
+	for pd: Dictionary in parts:
+		var w: Dictionary = pd.get("work", {})
+		var pts: Dictionary = w.get("points", {})
+		if not String(w.get("name", "")).is_empty() and pts.has("tip") and pts.has("grip") and w.has("joint"):
+			var got := _tool_of_parts([pd], mats)
+			if not got.is_empty() and String(got[0]) == "tool" and not _soft(pd, mats):
+				return String(w["name"])
+		if pd.get("parts") is Array:
+			var inner := _setter_in(pd["parts"], mats)
+			if not inner.is_empty():
+				return inner
+	return ""
 
 
 static func _tools_in(parts: Array, thing: String, mats: Dictionary, tools: Array) -> void:
@@ -2904,9 +2964,12 @@ static func acts_of(doc: Variant, tbl: Variant, beats: int) -> Dictionary:
 					layers.append(layer)
 			var track := {"thing": String(pl["thing"]), "part": String(pl["part"]), "law": "paint", "on": on,
 				"paint": run.map(func(e: Dictionary) -> String: return String(e["id"])), "manner": String(PAINTER_HOWS.get(how, "pat"))}
-			if not water.is_empty():
+			# (...a stone's dish is where its tool goes, and it is never rinsed)
+			if how == "place":
+				track["from"] = String(pl["pot"])
+			elif not water.is_empty():
 				track["rinse"] = water
-			if not towel.is_empty():
+			if how != "place" and not towel.is_empty():
 				track["dry"] = towel
 			acts.append({"name": "%s %d %s"
 				% ["intro" if key == "intro" else ("close" if key == "close" else "stage " + String(key)), k[0],
@@ -3064,7 +3127,7 @@ static func face_landed(dir: String, painted_path: String, table: Variant) -> Di
 		return {"error": "the face did not lie on the surface: " + wrong, "again": wrong}
 	var m: Dictionary = meta
 	var canvas := {"at": Vector2i(int((m["at"] as Array)[0]), int((m["at"] as Array)[1])),
-		"size": Vector2i(int((m["size"] as Array)[0]), int((m["size"] as Array)[1]))}
+		"size": Vector2i(int((m["size"] as Array)[0]), int((m["size"] as Array)[1])), "px": float(m.get("px", REF_PX))}
 	return {"beside": {"face_ref.png": face_reference(painted, bare, canvas, surfaces[0])}}
 
 
@@ -3080,26 +3143,39 @@ static func layer_landed(dir: String, painted_path: String) -> Dictionary:
 
 # --- a picture laid with real marks -----------------------------------------------------------------
 
-## What the painter host is told, the episode's folder [param dir] (its `face_bare.png` and `face.json`), [param table] and the
-## [param layers] painted ([param pictures]: which one -> its path): the surface, its paints, and each layer with its picture - or
-## `{"error": why}`. [param part]: that layer alone, from 1, over the canvas those before it leave, the rest kept as they stand.
+## What the painter host is told, the episode's folder [param dir] (its `face.png`, `face_bare.png` and `face.json`), [param
+## table] and the [param layers] painted ([param pictures]: which one -> its path): the surface, its paints, and each layer with
+## its picture - or `{"error": why}`. [param part]: that layer alone, from 1, over the canvas those before it leave, the rest kept
+## as they stand.
 static func paint_spec(dir: String, table: Variant, layers: Array, pictures: Dictionary, part: int) -> Dictionary:
 	var surfaces := skins_of(table)
 	var meta: Variant = JSON.parse_string(FileAccess.get_file_as_string(dir.path_join("face.json")))
 	if surfaces.is_empty() or not (meta is Dictionary):
 		return {"error": "the table has no surface, or the picture's place on it is lost"}
+	var kit := kit_of(table as Dictionary)
 	var paints := {}
-	for pd: Dictionary in kit_of(table as Dictionary)["paints"]:
-		if not bool(pd["powder"]) and not bool(pd["finish"]):
-			paints[String(pd["name"])] = "#" + (pd["color"] as Color).to_html(false)
+	var finishes := {}
+	for pd: Dictionary in kit["paints"]:
+		var color := "#" + (pd["color"] as Color).to_html(false)
+		if bool(pd["powder"]) or bool(pd["finish"]):
+			finishes[String(pd["name"])] = {"color": color, "color2": "#" + (pd["color2"] as Color).to_html(false),
+				"kind": "powder" if bool(pd["powder"]) else String(pd["shine"])}
+		else:
+			paints[String(pd["name"])] = color
 	var m: Dictionary = meta
 	# (pixels as whole numbers: JSON keeps none, and Python cannot slice by `22.0`)
 	var whole := func(v: Variant) -> Array: return (v as Array).map(func(n: Variant) -> int: return int(n))
-	var out := {"bare_image": ProjectSettings.globalize_path(dir.path_join("face_bare.png")), "at": whole.call(m["at"]),
+	var out := {"face": ProjectSettings.globalize_path(dir.path_join("face.png")),
+		"bare_image": ProjectSettings.globalize_path(dir.path_join("face_bare.png")), "at": whole.call(m["at"]),
 		"size": whole.call(m["size"]),
 		"px": float(m.get("px", 3.0)), "bare": String((surfaces[0] as Dictionary).get("color", "#c89e80")), "paints": paints,
-		"layers": layers.map(func(l: Dictionary) -> Dictionary: return {"name": String(l.get("name", "")), "soft": bool(l.get("soft", false))}),
+			"finishes": finishes,
+		"layers": layers.map(func(l: Dictionary) -> Dictionary:
+			return {"name": String(l.get("name", "")), "add": String(l.get("add", "")), "soft": bool(l.get("soft", false))}),
 		"images": range(1, layers.size() + 1).map(func(k: int) -> String: return ProjectSettings.globalize_path(String(pictures[k])))}
+	var stones: Dictionary = kit["stones"]
+	if not stones.is_empty():
+		out["stones"] = {"name": stones["name"], "color": "#" + (stones["color"] as Color).to_html(false)}
 	if part > 0:
 		out["only"] = part - 1
 		out["keep"] = ProjectSettings.globalize_path(dir.path_join("paint"))
@@ -3122,17 +3198,31 @@ static func paint_landed(ran: String, table: Dictionary, layers: Array, beats: i
 	var skin: Dictionary = skins_of(table)[0]
 	var when := beats_for(els, beats, said)
 	var elements: Array = []
+	var gems: Dictionary = kit["stones"]
 	for ed: Dictionary in els:
+		# (...its stones are set by the show's own hand: they are things, with no maps)
+		if ed.has("stones"):
+			if gems.is_empty():
+				continue
+			elements.append({"id": String(ed["id"]), "stage": String(ed.get("layer_name", "")), "paint": String(ed["color"]),
+				"stones": ed["stones"],
+				"plan": {"thing": String(gems["thing"]), "part": String(gems["part"]), "how": "place",
+					"beat": String(when[String(ed["id"])]), "seconds": float(ed["seconds"]), "pot": String(gems["dish"])}})
+			continue
 		var tool := tool_like(String(ed["tool"]), kit["tools"])
+		var from := String(ed.get("from", ""))
+		var finish := String(ed.get("finish", "matte"))
 		var r := Rect2(float(ed["rect"][0]), float(ed["rect"][1]), float(ed["rect"][2]), float(ed["rect"][3]))
 		elements.append({"id": String(ed["id"]), "stage": String(ed.get("layer_name", "")), "paint": String(ed["color"]),
-			"opacity": 1.0, "finish": "matte",
+			"opacity": 1.0, "finish": finish if FINISHES.has(finish) else "matte",
 			"fill": "M %.1f %.1f L %.1f %.1f L %.1f %.1f L %.1f %.1f Z"
 				% [r.position.x, r.position.y, r.position.x + r.size.x, r.position.y,
 				r.position.x + r.size.x, r.position.y + r.size.y, r.position.x, r.position.y + r.size.y],
 			"plan": {"thing": String(tool.get("thing", "")), "part": String(tool.get("part", "")), "how": String(ed["how"]),
 				"beat": String(when[String(ed["id"])]),
-				"seconds": float(ed["seconds"]), "pot": pot_of(String(ed["paint"]), kit["paints"]), "host": String(ed["id"])}})
+				"seconds": float(ed["seconds"]),
+					"pot": pot_of(from if not from.is_empty() else String(ed["paint"]), kit["paints"]),
+					"host": String(ed["id"])}})
 	if part > 0 and stood != null:
 		elements = merged_layer(stood, elements, layers, part - 1)
 	var frame: Vector2 = skin["frame"]

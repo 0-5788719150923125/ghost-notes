@@ -1,8 +1,9 @@
 extends RefCounted
 class_name BuiltTop
 
-## BuiltTop - a top and what holds it up, built from a description. Its top: an outline (a rectangle, round, an oval, a many-sided polygon,
-## its rim scalloped if it likes), a thickness, the profile its edge is cut to (bevel, bullnose, ogee...), and what it is made of
+## BuiltTop - a top and what holds it up, built from a description. Its top: an outline (a rectangle, round, an oval, a many-sided
+## polygon, its rim scalloped if it likes), a thickness, the profile its edge is cut to (bevel, bullnose, ogee...), and what it is
+## made of
 ## - boards of a wood, a slab of stone, metal, lacquer, leather, tiles, a baize, or the episode's own painting - with a pattern
 ## inlaid in it and a band along its edge if it has them; and what holds it up to the floor ([constant BASES]). Over it, its
 ## layers from the bottom up: a tablecloth, a runner, a square laid as a diamond, a mat under the cards - each a fabric woven in a
@@ -811,7 +812,8 @@ class Stood extends RefCounted:
 	## How light it is over [param rect], [param grid] points row by row ([method surface_lum]), from [param small], the
 	## painting's small copy; [param bare] where it is painted and its painting is not there. Empty before one stands.
 	func lightness(small: Image, rect: Rect2, grid: Vector2i, bare: Color) -> PackedFloat32Array:
-		return BuiltTop.surface_lum(built["spec"], small if painting != null else null, rect, grid, bare) if not built.is_empty() \
+		return BuiltTop.surface_lum(built["spec"], small if painting != null else null, rect, grid, bare) \
+			if not built.is_empty() \
 			else PackedFloat32Array()
 
 

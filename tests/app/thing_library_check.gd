@@ -15,7 +15,7 @@ extends SceneTree
 ##   touched.
 ## - Put on a table it is named its own there and stands where it is told (null: placed by whoever sets the table); a material the
 ##   table holds the same is shared, one the table holds otherwise is renamed and the prop's parts follow the new name - the
-##   control, the same material, is not renamed. [method ThingLibrary.given] writes kept props as fixed things with no `at`.
+##   control, the same material, is not renamed. [method ThingLibrary.given] writes kept props as a show's own with no `at`.
 ## - A file from anywhere is bounded ([method ThingLibrary.sanitized]): 60,000 parts become at most [constant Props.MAX_PARTS], a
 ##   NaN size a number, a path where a material goes no file read, a key a prop does not keep dropped; a file with nothing
 ##   buildable is refused; a part in the deepest group a thing may have keeps its copies and its sections whole (control: a map
@@ -171,7 +171,7 @@ func _put_on() -> void:
 	var g := ThingLibrary.given(["Pewter Cup", "not kept"])
 	_ok((g["things"] as Array).size() == 1 and not ((g["things"] as Array)[0] as Dictionary).has("at")
 		and (g["materials"] as Dictionary).has("tin"),
-		"given: kept props as fixed things with no place, a name not kept left out")
+		"given: kept props as a show's own with no place, a name not kept left out")
 
 
 func _bounded() -> void:

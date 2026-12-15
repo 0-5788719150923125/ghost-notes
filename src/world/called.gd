@@ -317,7 +317,8 @@ func _tell_story() -> void:
 	_story.clear()
 	for i in _given.acts.size():
 		if _ix_kind[i] == Act.FADE and _ix_clock[i] >= 0 and _given.at[i] < INF:
-			_story.set_at(_given.as_read(i, _given.at[i]), _given.as_read(i, _given.at[i] + _ix_secs[i] / _given.sp[i]), float(_ix_clock[i]) * 60.0)
+			_story.set_at(_given.as_read(i, _given.at[i]), _given.as_read(i, _given.at[i] + _ix_secs[i] / _given.sp[i]),
+				float(_ix_clock[i]) * 60.0)
 
 
 ## When the call phone [param label] is on at [param t] began: its call's first move up out of its row, whether it has been laid
@@ -396,10 +397,10 @@ func look(place: int, of_act: Dictionary) -> void:
 			of_act["t1"] = until + 0.3 if until < INF else of_act["t1"]
 
 
-## What a hand carries of the phones, as the one act engine's acts ([method FacePlaysPart.work_acts]): each move from its place to the
-## next (a carry to the ear or before the eye - places that move with the eye - onto the desk, where it rests open, home to its
-## row), and each phone ringing or texted buzzing where it stands until a hand takes it up. [param thing_of]: one's thing in the
-## work (its role, then its label).
+## What a hand carries of the phones, as the one act engine's acts ([method FacePlaysPart.work_acts]): each move from its place to
+## the next (a carry to the ear or before the eye - places that move with the eye - onto the desk, where it rests open, home to
+## its row), and each phone ringing or texted buzzing where it stands until a hand takes it up. [param thing_of]: one's thing in
+## the work (its role, then its label).
 func work_acts(thing_of: Callable) -> Array:
 	var out := _hand.work_acts(thing_of, role + " %s")
 	var shake := handset.rattle * 100.0

@@ -1,11 +1,11 @@
 extends FacePlay
 class_name Pinned
 
-## Pinned - what a small screen shows over show time: the last picture an act pinned to it (a still by its key, a clip's frames), or the
-## world itself live, until the next there, or dark after an `off` - waking as a picture lands and going down as it goes. Its glass
-## shows the picture itself in place of a drawn face ([method on_glass]); one its row has `idle` snows with nothing on it, and any
-## snows where its clip is not imported yet. The eye turns to a picture landing and a screen going dark by the definition's rows
-## ([AttentionPart]).
+## Pinned - what a small screen shows over show time: the last picture an act pinned to it (a still by its key, a clip's frames),
+## or the world itself live, until the next there, or dark after an `off` - waking as a picture lands and going down as it goes.
+## Its glass shows the picture itself in place of a drawn face ([method on_glass]); one its row has `idle` snows with nothing on
+## it, and any snows where its clip is not imported yet. The eye turns to a picture landing and a screen going dark by the
+## definition's rows ([AttentionPart]).
 ##
 ## A script's pictures are read here too: one pinned to a screen of the walk's, by its thing's key, and one over the whole frame.
 ##
@@ -76,8 +76,8 @@ func take(given: Given) -> void:
 		_shows.append(("clip:" if a.has("clip") else "") + String(a["key"]) if kind == "picture" else "")
 
 
-## What it shows at [param t]: `shows` a picture's key, `live` for the world itself, or a clip's frame as `picture`; `since` how long it
-## has shown it (under 0: how long since it went dark; INF: never anything).
+## What it shows at [param t]: `shows` a picture's key, `live` for the world itself, or a clip's frame as `picture`; `since` how
+## long it has shown it (under 0: how long since it went dark; INF: never anything).
 func shown(t: float) -> Told:
 	var out := Told.new()
 	for n in _at.size():

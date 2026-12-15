@@ -142,16 +142,17 @@ static func landed(form: String, raw: Variant, lists := {}, beside := {}) -> Dic
 	return safe(Data.read("forms", form), DataPath.record(raw), lists, beside)
 
 
-## What [param raw], whatever it was, lacks of the form [param form] of `data/forms/`, each said by its line of rules/ [param said]
-## (its flag alone set): a row that is `needed` with nothing at its place, and for a map said of `each`, of each of [param members]
-## who it says nothing of, `who` they are, and then what that lacks of its `rows`.
+## What [param raw], whatever it was, lacks of the form [param form] of `data/forms/`, each said by its line of rules/ [param
+## said] (its flag alone set): a row that is `needed` with nothing at its place, and for a map said of `each`, of each of [param
+## members] who it says nothing of, `who` they are, and then what that lacks of its `rows`.
 static func lacking(form: String, raw: Variant, members: PackedStringArray, said: String) -> PackedStringArray:
 	if not (raw is Dictionary):
 		return PackedStringArray([Rules.say(said, {"not_object": true, "who": ""})])
 	return _lacking(Data.read("forms", form), raw, members, said, "")
 
 
-static func _lacking(rows: Dictionary, raw: Dictionary, members: PackedStringArray, said: String, who: String) -> PackedStringArray:
+static func _lacking(rows: Dictionary, raw: Dictionary, members: PackedStringArray, said: String,
+	who: String) -> PackedStringArray:
 	var out := PackedStringArray()
 	for k: Variant in rows:
 		var row: Dictionary = rows[k]

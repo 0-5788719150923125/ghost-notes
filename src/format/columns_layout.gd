@@ -1,9 +1,9 @@
 extends BookLayout
 class_name ColumnsLayout
 
-## ColumnsLayout - a reference work set in columns: dense type in two columns, every verse numbered and begun on a line of its own, a
-## chapter opened by its numeral two lines tall, a book by its name across the column, and over each page a running head (the
-## book and chapter it opens in), its number at the outer corner and a rule under both. The pages' row `columns`
+## ColumnsLayout - a reference work set in columns: dense type in two columns, every verse numbered and begun on a line of its
+## own, a chapter opened by its numeral two lines tall, a book by its name across the column, and over each page a running head
+## (the book and chapter it opens in), its number at the outer corner and a rule under both. The pages' row `columns`
 ## ([BookPagesPart]); what a scripture, a statute book or a lexicon is set in.
 ##
 ## It typesets rows, never prose ([method build]'s source, a row a line, its fields a tab apart):

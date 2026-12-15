@@ -12,8 +12,10 @@ extends "res://tests/unit_ok_case.gd"
 ##     a unit of tests/world/world_units_check.gd (`-- --only=stood_by_hand_unit`)
 
 const WAYS := "res://tests/fixtures/ways/"
-const CHESS := {"ways": {"placed": WAYS + "tall_let_down.json", "gone": WAYS + "tall_lifted.json", "moved": WAYS + "tall_carried.json",
-		"falls": WAYS + "tall_toppled.json", "rises": WAYS + "tall_raised.json"}, "walk": {"speed": 1.0, "takes": [0.5, 60.0], "bob": 0.0},
+const CHESS := {"ways": {"placed": WAYS + "tall_let_down.json", "gone": WAYS + "tall_lifted.json", "moved": WAYS
+	+ "tall_carried.json",
+		"falls": WAYS + "tall_toppled.json", "rises": WAYS + "tall_raised.json"},
+			"walk": {"speed": 1.0, "takes": [0.5, 60.0], "bob": 0.0},
 	"card": {"lean": 0.0, "over": 0.0}}
 
 var _when := {}
@@ -62,7 +64,8 @@ func _play(row: Dictionary, cell: float) -> void:
 	s.tick(9.9)
 	_ok(not card.node.visible and s.stood_at("Goat", 9.9) == null and s.standing(9.9).is_empty(), "none before it is placed")
 	s.tick(10.01)
-	_ok(card.node.visible and card.node.position.y > CarryWays.way(String(ways["placed"])).by[0].y * 0.8, "it is let down by hand")
+	_ok(card.node.visible and card.node.position.y > CarryWays.way(String(ways["placed"])).by[0].y * 0.8,
+		"it is let down by hand")
 	s.tick(19.9)
 	_ok(card.node.position.distance_to(Vector3(1, 0, 1)) < 0.01, "onto its square")
 	var hop := s.pose(card, 20.2).at

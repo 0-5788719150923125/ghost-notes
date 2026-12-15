@@ -22,7 +22,8 @@ func _init() -> void:
 	MarkedScript._read["garden"] = by
 	var script := "<!-- walk: stop 1 -->\n\n<!-- speaker: Ana -->\nRoses.\n\n<!-- walk: picture 4 -->\n\nAnd <!-- act: point --> thorns.\n\n<!-- walk: move 5 -->\n\n<!-- walk: stop 2 -->\n\nFerns."
 	_ok(ScriptEdit.line_said("garden", "<!-- walk: picture 4 | A rose: red -->").contains("may be changed")
-		and ScriptEdit.line_said("garden", "<!-- walk: move 5 -->").contains("stands") and ScriptEdit.line_said("garden", "Roses.").is_empty(),
+		and ScriptEdit.line_said("garden", "<!-- walk: move 5 -->").contains("stands")
+			and ScriptEdit.line_said("garden", "Roses.").is_empty(),
 		"a mark's line says whether it may be reworded")
 	var read := ScriptEdit.read_as("garden", script, [{"id": 4, "kind": "picture", "name": "A rose", "looks": "red --> deep"},
 		{"id": 5, "kind": "move", "figure": "Ana", "to": "the pond"}])

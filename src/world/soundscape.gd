@@ -2,8 +2,8 @@ extends SoundBed
 class_name Soundscape
 
 ## Soundscape - what a place sounds like behind the reader - the wind, the sea, rain, a fire, a stream, the insects of a summer
-## night. The set dresser writes it as the table's `sound`, beside its `light` ([method SetTold.soundscape_language], [method sanitize]); the reading
-## mixes it under the voice, live and in the exported take alike ([ReadingPanel], the Environment dial).
+## night. The set dresser writes it as the table's `sound`, beside its `light` ([method SetTold.soundscape_language], [method
+## sanitize]); the reading mixes it under the voice, live and in the exported take alike ([ReadingPanel], the Environment dial).
 ##
 ## Everything is synthesized from noise and a few sines - no recordings (the method is Farnell's, "Designing Sound", 2010), each
 ## part a recipe of data/sounds/environment.json played by [SynthPlace] on [BlockVoices]:

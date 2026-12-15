@@ -1375,7 +1375,8 @@ const DRINK_CLEAR := 0.02
 const DRINK_TIP := 9.0
 const DRINK_LIFT := 0.07
 var runs: Array = []          # when each act runs: [{i, t0, t1}]
-## Whether a way past what stands on the set clears it: `(samples, radius, tall, gap, skip) -> bool` ([method StoodOn.way_clear]); none: all do.
+## Whether a way past what stands on the set clears it: `(samples, radius, tall, gap, skip) -> bool` ([method StoodOn.way_clear]);
+## none: all do.
 var way_clear := Callable()
 var _found_before := {}
 # a channel ("w7:pose") -> its thing's or part's middle of mass as built, the table's space ([method _lay])
@@ -2479,8 +2480,9 @@ func _drink_at(pe: Posed, u: float, d: float, T: float, from: Transform3D, x0: T
 	return _rebuilt((dr[1] as Basis) * r, p + (dr[0] as Vector3), q0, x0)
 
 
-## ...a drink that says it all itself ([ActTrack.Drink]): upright, carried on its arc to the mouth under the lens wherever it is now ([method
-## CarryWays.arc]), as high as clears what stands under it ([member way_clear]), held there, and set back the same way.
+## ...a drink that says it all itself ([ActTrack.Drink]): upright, carried on its arc to the mouth under the lens wherever it is
+## now ([method CarryWays.arc]), as high as clears what stands under it ([member way_clear]), held there, and set back the same
+## way.
 func _drunk_at(tr: ActTrack, lin: float, T: float, from: Transform3D) -> Transform3D:
 	var by := tr.drunk
 	var size := things[tr.ti].box.size
@@ -2490,15 +2492,17 @@ func _drunk_at(tr: ActTrack, lin: float, T: float, from: Transform3D) -> Transfo
 	elif lin >= 1.0 - by.ways.y:
 		k = 1.0 - Hands.smooth((lin - 1.0 + by.ways.y) / by.ways.y)
 	var mouth := eye * by.mouth
-	var xf := Transform3D(from.basis, CarryWays.arc(from.origin, mouth, drink_lift(by, tr.ti, from.origin, mouth), k, by.nearer, by.under))
+	var xf := Transform3D(from.basis,
+		CarryWays.arc(from.origin, mouth, drink_lift(by, tr.ti, from.origin, mouth), k, by.nearer, by.under))
 	return Gesture.held_of(things[tr.ti].name, seed, T, xf * Vector3(0.0, size.y * 0.5, 0.0), by.sway.x * k, by.sway.y * k) * xf
 
 
-## How far drink [param by] lifts thing [param ti] on its way from [param home] up to [param mouth]: no higher than clears what stands under
-## its way, the most it may where nothing lower does.
+## How far drink [param by] lifts thing [param ti] on its way from [param home] up to [param mouth]: no higher than clears what
+## stands under its way, the most it may where nothing lower does.
 func drink_lift(by: ActTrack.Drink, ti: int, home: Vector3, mouth: Vector3) -> float:
 	var size := things[ti].box.size
-	return CarryWays.arc_lift(home, mouth, by.lift, by.nearer, by.under, way_clear, size.z * 0.5, size.y, by.gap, [things[ti].name])
+	return CarryWays.arc_lift(home, mouth, by.lift, by.nearer, by.under, way_clear, size.z * 0.5, size.y, by.gap,
+		[things[ti].name])
 
 
 ## Where the middle of thing [param ti] is a share of its way up drink [param by], `(share) -> Vector3`, the lens at [param cam].

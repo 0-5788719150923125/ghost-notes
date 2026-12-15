@@ -111,6 +111,8 @@ func _stepped() -> void:
 		"was_n reads n a step before, its starts value at the first (y %.3f, then %.3f ten steps on)" % [y0, y10])
 	var push: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(PUSH))
 	_ok(GroupLaws.why_not(push).is_empty(), "the push is not refused (%s)" % GroupLaws.why_not(push))
+	var nobody := GroupLaws.baked(push, 0, 1.0, 1)
+	_ok(nobody.many == 0 and nobody.to.is_empty(), "a pile of none is worked into no tables")
 	var many := 7
 	var d := 2.0
 	var tr := GroupLaws.baked(push, many, d, 1)

@@ -15,7 +15,7 @@ extends "res://tests/check_case.gd"
 ##   written hands nothing in; a design with no name is not handed in. An element in nearly the color and finish of what it is
 ##   laid over is said hardly seen (a base in the bare surface's own color, never a gloss over its own red); the control, a white
 ##   base, is not.
-## - a show's fixed things: the brief's fenced JSON under its heading is read, the agents read a line in its place, and a table
+## - a show's own props: the brief's fenced JSON under its heading is read, the agents read a line in its place, and a table
 ##   handed in is given them whatever it wrote - a thing of the same name replaced. The set dresser starts with them standing and
 ##   can neither put them again, move them nor take them away. The control: a brief with no such heading fixes nothing and reads
 ##   as it was.
@@ -23,6 +23,8 @@ extends "res://tests/check_case.gd"
 ## - A cotton swab for the painter's swab and for nothing else ([method _swab]): a brush whose tuft is a bud is found as a tool
 ##   with that tip, lifts the host's spills ([method Skins.tool_like] "bud") and is never the brush nearest a round's
 ##   width - the control, a table with no swab, gives the lift to the brush nearest its width.
+## - what shines and what is set ([method _shining]): glitter, gloss and a dish of cut stones are told from paints, the painter's
+##   stones land as an act of the tweezers', from their dish - the control, with nothing to pick them up, sets none.
 ## - every prompt renders whole: the painter's; the decorator's, with tools and without; the puppeteer's told the design; the set
 ##   dresser's told what is painted and what stands fixed.
 ## - What the table reads reaches a preview: every file the table reads from its episode's folder (`path_join("...")` in table.gd)
@@ -47,6 +49,7 @@ func _run() -> void:
 	await _tools()
 	await _painter()
 	_swab()
+	_shining()
 	await _fixed()
 	_prompts()
 	_preview_files()
@@ -139,23 +142,25 @@ func _face() -> void:
 	var bare: Image = canvas["image"]
 	var at: Vector2i = canvas["at"]
 	var size: Vector2i = canvas["size"]
-	_ok(absf(float(bare.get_width()) / float(bare.get_height()) - 2.0 / 3.0) < 0.01 and size == Vector2i(450, 630) and at.x >= 0
+	_ok(absf(float(bare.get_width()) / float(bare.get_height()) - 2.0 / 3.0) < 0.01 and size
+		== Vector2i(Vector2(150, 210) * Skins.FACE_PX) and at.x >= 0
 		and at.y >= 0,
-		"the bare surface is in an upright 2:3 canvas, 3 pixels a millimeter: %s at %s in %s" % [size, at, bare.get_size()])
+		"the bare surface is in an upright 2:3 canvas, %.0f pixels a millimeter: %s at %s in %s"
+			% [Skins.FACE_PX, size, at, bare.get_size()])
 	var mid := bare.get_pixel(at.x + size.x / 2, at.y + int(size.y * 0.4))
 	_ok(mid.get_luminance() > 0.5 and bare.get_pixel(2, 2).get_luminance() < 0.02, "lit on black: %s, %s"
 		% [mid, bare.get_pixel(2, 2)])
 	# a painting of it: the bare picture with a red band across its middle
 	var painted := bare.duplicate() as Image
-	for y in range(at.y + 300, at.y + 330):
-		for x in range(at.x + 120, at.x + 330):
+	for y in range(at.y + 600, at.y + 660):
+		for x in range(at.x + 240, at.x + 660):
 			painted.set_pixel(x, y, Color(0.75, 0.08, 0.12))
 	_ok(Skins.face_fit(bare, painted).is_empty(), "a painting on the surface lies on it: %s" % Skins.face_fit(bare, painted))
 	var moved := Image.create(bare.get_width(), bare.get_height(), false, Image.FORMAT_RGBA8)
-	moved.blit_rect(painted, Rect2i(Vector2i.ZERO, painted.get_size()), Vector2i(0, 70))
+	moved.blit_rect(painted, Rect2i(Vector2i.ZERO, painted.get_size()), Vector2i(0, 140))
 	_ok(not Skins.face_fit(bare, moved).is_empty(), "control: moved down 23 mm, it does not")
 	var spilled := painted.duplicate() as Image
-	spilled.fill_rect(Rect2i(0, 0, bare.get_width(), at.y + 40), Color(0.2, 0.5, 0.9))
+	spilled.fill_rect(Rect2i(0, 0, bare.get_width(), at.y + 80), Color(0.2, 0.5, 0.9))
 	_ok(Skins.face_fit(bare, spilled).contains("edge"), "control: painted onto the black round it, it does not: %s"
 		% Skins.face_fit(bare, spilled))
 	var big := painted.duplicate() as Image
@@ -164,15 +169,17 @@ func _face() -> void:
 		% Skins.face_fit(bare, big))
 	# ...cut back to the surface, the light taken out
 	var ref := Skins.face_reference(bare, bare, canvas, skin)
+	var finer := roundi(Skins.FACE_PX / Skins.REF_PX)
 	var base := Color.html(String(skin.get("color", "#e8e2d6")))
 	var spread := 0.0
 	var raw_spread := 0.0
 	for p: Variant in [Vector2i(225, 250), Vector2i(60, 320), Vector2i(390, 320), Vector2i(225, 560)]:
 		var c := ref.get_pixel(p.x, p.y)
-		var r := bare.get_pixel(at.x + p.x, at.y + p.y)
+		var r := bare.get_pixel(at.x + p.x * finer, at.y + p.y * finer)
 		spread = maxf(spread, absf(c.get_luminance() - base.get_luminance()))
 		raw_spread = maxf(raw_spread, absf(r.get_luminance() - base.get_luminance()))
-	_ok(ref.get_size() == size and spread < 0.05, "cut back, the bare surface is its own color across it (%.3f off at most)"
+	_ok(ref.get_size() * finer == size and spread < 0.05,
+		"cut back, the bare surface is its own color across it (%.3f off at most)"
 		% spread)
 	_ok(raw_spread > spread + 0.03, "control: with the light left in, it is %.3f off" % raw_spread)
 	var pal := Skins.face_palette(Skins.face_reference(painted, bare, canvas, skin))
@@ -185,12 +192,13 @@ func _face() -> void:
 	var prod := ShowProducer.new(ep, {"title": "Show", "brief": "A brief."})
 	bare.save_png(ep.dir.path_join("face_bare.png"))
 	Files.write_text(ep.dir.path_join("face.json"),
-		JSON.stringify({"on": "mask/face", "at": [at.x, at.y], "size": [size.x, size.y], "px": 3.0}))
+		JSON.stringify({"on": "mask/face", "at": [at.x, at.y], "size": [size.x, size.y], "px": Skins.FACE_PX}))
 	painted.save_png(ep.file_of("image:face"))
 	_ok(AskedSteps.of(prod).land("image:face", {"ok": true}) and FileAccess.file_exists(ep.dir.path_join("face_ref.png")),
 		"a painting that lies on it lands, with what the surface wears of it")
 	moved.save_png(ep.file_of("image:face"))
-	_ok(not AskedSteps.of(prod).land("image:face", {"ok": true}) and not ep.has("image:face") and (ep.sent_back("image:face") as Array).size()
+	_ok(not AskedSteps.of(prod).land("image:face", {"ok": true}) and not ep.has("image:face")
+		and (ep.sent_back("image:face") as Array).size()
 		== 1,
 		"control: one that does not lie on it is removed, and the next painter told why")
 	Files.remove(ep.dir.path_join("sent_back_face.json"))
@@ -216,7 +224,8 @@ func _surfaces() -> void:
 	_ok(absf(fr.x - 150.0) < 1.0 and absf(fr.y - 210.0) < 1.0, "the surface is 150 x 210 mm: %s" % fr)
 	_ok(not String((s[0] as Dictionary)["outline"]).is_empty() and ((s[0] as Dictionary)["landmarks"] as Dictionary).size() > 10,
 		"with its outline and landmarks")
-	_ok(PaintedTold.skins_told(s[0]).contains("left eye") and PaintedTold.skins_told(s[0]).contains("150 mm across"), "and is told: %s"
+	_ok(PaintedTold.skins_told(s[0]).contains("left eye") and PaintedTold.skins_told(s[0]).contains("150 mm across"),
+		"and is told: %s"
 		% PaintedTold.skins_told(s[0]).get_slice("\n", 0))
 	_ok(Skins.skins_of({"things": [{"name": "a cup",
 		"parts": [{"shape": "lathe", "profile": [[0, 0], [3, 0], [3, 5], [0, 5]]}]}]}).is_empty(),
@@ -335,6 +344,88 @@ func _swab() -> void:
 		"control: a mix of two, and a paint alone, as before")
 
 
+## What shines and what is set: a glitter, a gloss and a dish of cut stones are found on the table with what picks the stones up,
+## a brush that is a thing of its own is a tool; the painter's elements land with their finish and the pot their words named, and
+## its stones are set by the tweezers from their dish, an act that loads no brush. The control: no tweezers, no stones set.
+func _shining() -> void:
+	var table := func(picks: bool) -> Dictionary:
+		var dish: Array = [{"shape": "lathe", "profile": [[0, 0], [3, 0], [3.4, 0.8], [0, 0.3]], "material": "stick"},
+			{"shape": "ball", "size": [0.5, 0.35, 0.5], "facets": true, "at": [0, 0.3, 0], "material": "cut stone"}]
+		if picks:
+			dish.append({"name": "tweezers", "joint": {"kind": "free"}, "points": {"tip": [-5.5, 1.3, 0], "grip": [3, 1.3, 0]},
+				"parts": [{"shape": "tube", "path": [[-5.5, 1.3, 0], [3, 1.3, 0]], "radius": 0.08, "material": "steel"}]})
+		var pot := func(nm: String, mat: String, x: float) -> Dictionary:
+			return {"name": nm, "at": [x, -10], "parts": [{"shape": "lathe", "profile": [[0, 0], [2.3, 0], [2.3, 1.6], [0, 1.6]],
+				"material": mat}]}
+		return {"things": [
+			{"name": "mask", "at": [0, 6],
+				"parts": [{"name": "face", "shape": "mask", "size": [15, 21, 8], "relief": 1.0, "thick": 0.6,
+				"skin": true, "material": "stick"}]},
+			{"name": "brush tray", "at": [23, 2], "parts": [{"shape": "box", "size": [19, 1, 15], "material": "stick"}]},
+			{"name": "round brush", "on": "brush tray", "at": [23, 2],
+				"parts": [{"name": "round brush", "joint": {"kind": "free"},
+				"turn": [0, 0, 90],
+					"parts": [{"shape": "tube", "path": [[0, 0, 0], [0, 11, 0]], "radii": [0.3, 0.3], "material": "stick"},
+					{"shape": "tuft", "kind": "round", "length": 1.8, "width": 0.6, "at": [0, 11, 0], "material": "hair"}]}]},
+			pot.call("amber pot", "amber cream", -20), pot.call("red pot", "red paint", -14),
+				pot.call("glitter pot", "gold dust", -8),
+			pot.call("gloss pot", "clear gloss", -2), {"name": "stone dish", "at": [16, 13], "parts": dish}],
+			"materials": {"stick": {"kind": "wood", "color": "#c89e80"}, "hair": {"kind": "fabric", "color": "#f4f2ec"},
+				"steel": {"kind": "metal", "color": "#b8bcc0"}, "cut stone": {"kind": "crystal", "color": "#eef4ff"},
+				"amber cream": {"kind": "cream", "color": "#c89a2f", "polish": 0.5},
+					"red paint": {"kind": "cream", "color": "#b3122a", "polish": 0.5},
+				"gold dust": {"kind": "cream", "color": "#b8861f", "polish": 0.6, "play": "glitter"},
+				"clear gloss": {"kind": "cream", "color": "#4a3c2f", "polish": 0.95}}}
+	var kit := Skins.kit_of(table.call(true))
+	var tool: Dictionary = Skins.tool_like("round", kit["tools"])
+	_ok(String(tool.get("thing", "")) == "round brush" and String(tool.get("part", "")) == "round brush",
+		"a brush that is a thing of its own is a tool: %s" % [tool])
+	var shines := {}
+	for p: Dictionary in kit["paints"]:
+		shines[p["name"]] = p["shine"]
+	_ok(shines.get("gold dust") == "glitter" and shines.get("clear gloss") == "gloss" and shines.get("amber cream") == "",
+		"what is laid for its shine is told from a paint: %s" % [shines])
+	var gems: Dictionary = kit["stones"]
+	_ok(gems.get("dish") == "stone dish" and gems.get("part") == "tweezers" and gems.get("name") == "cut stone",
+		"the dish of stones is found, with what picks them up: %s" % [gems])
+	var ran := ProjectSettings.globalize_path(ROOT.path_join("shining"))
+	DirAccess.make_dir_recursive_absolute(ran)
+	var element := func(id: String, more: Dictionary) -> Dictionary:
+		var e := {"id": id, "layer": 1, "layer_name": "shine", "tool": "round", "paint": "", "from": "", "finish": "matte",
+			"color": "#c89a2f", "how": "sweep", "rect": [30, 30, 40, 20], "marks": 4, "seconds": 20.0}
+		e.merge(more, true)
+		return e
+	var f := FileAccess.open(ran.path_join("elements.json"), FileAccess.WRITE)
+	f.store_string(JSON.stringify({"px": 4.0, "elements": [
+		element.call("el_000", {"layer": 0, "layer_name": "ground", "paint": "red paint+amber cream 0.60", "from": "red paint"}),
+		element.call("el_001", {"paint": "clear gloss", "finish": "gloss"}),
+		element.call("el_900", {"tool": "tweezers", "how": "place", "stones": [[60.0, 80.0, 2.0], [70.0, 90.0, 1.5]]})]}))
+	f.close()
+	var layers := [{"name": "ground"}, {"name": "shine"}]
+	var said := {"intro": 20.0, "1": 60.0, "2": 60.0}
+	for picks: bool in [true, false]:
+		var set_: Dictionary = table.call(picks)
+		var got := Skins.paint_landed(ran, set_, layers, 2, said, null, 0, "a face")
+		var els: Array = (((got["keeps"] as Dictionary)["designs"] as Array)[0] as Dictionary)["elements"]
+		var acts: Array = Skins.acts_of(got["keeps"], set_, 2).get("acts", [])
+		var places := acts.filter(func(a: Dictionary) -> bool: return String(((a["tracks"] as Array)[0] as Dictionary).get("manner", "")) == "place")
+		if not picks:
+			_ok(els.size() == 2 and places.is_empty(), "control: with nothing to pick them up, no stones are set (%d elements)"
+				% els.size())
+			continue
+		_ok(els.size() == 3 and String(((els[0] as Dictionary)["plan"] as Dictionary)["pot"]) == "red pot",
+			"a paint tuned by much of another is still taken from the pot its words named: %s"
+				% [((els[0] as Dictionary)["plan"] as Dictionary)["pot"]])
+		_ok(String((els[1] as Dictionary)["finish"]) == "gloss", "the gloss lands as one: %s"
+			% [(els[1] as Dictionary)["finish"]])
+		_ok(((els[2] as Dictionary).get("stones", []) as Array).size() == 2 and places.size() == 1,
+			"its stones are an act of their own: %s" % [acts.map(func(a: Dictionary) -> String: return String(a["name"]))])
+		if places.size() == 1:
+			var tr: Dictionary = ((places[0] as Dictionary)["tracks"] as Array)[0]
+			_ok(tr.get("thing") == "stone dish" and tr.get("part") == "tweezers" and tr.get("from") == "stone dish"
+				and not tr.has("rinse"), "...set by the tweezers, from their dish: %s" % [tr])
+
+
 static func _line_of(text: String, head: String) -> String:
 	for l in text.split("\n"):
 		if l.begins_with(head):
@@ -342,7 +433,7 @@ static func _line_of(text: String, head: String) -> String:
 	return ""
 
 
-const BRIEF := "# A Show\n\nWords.\n\n## The fixed table\n\nIt stands there.\n\n```json\n{\"things\": [{\"name\": \"stand\", \"at\": [0, 4], \"parts\": [{\"shape\": \"box\", \"size\": [4, 4, 4], \"material\": \"oak\"}]}], \"materials\": {\"oak\": {\"kind\": \"wood\", \"color\": \"#6a4a2a\"}}}\n```\n\nMore words.\n\n## Never\n\n- Never.\n"
+const BRIEF := "# A Show\n\nWords.\n\n## The show's props\n\nIt stands there.\n\n```json\n{\"things\": [{\"name\": \"stand\", \"at\": [0, 4], \"parts\": [{\"shape\": \"box\", \"size\": [4, 4, 4], \"material\": \"oak\"}]}], \"materials\": {\"oak\": {\"kind\": \"wood\", \"color\": \"#6a4a2a\"}}}\n```\n\nMore words.\n\n## Never\n\n- Never.\n"
 
 
 ## The painter at the table (data/toolsets/painting.json): on the station's table and a picture of a white face with a black bar,
@@ -474,7 +565,7 @@ func _painter() -> void:
 func _fixed() -> void:
 	var f := CarriedProps.fixed_of(BRIEF)
 	_ok((f.get("things", []) as Array).size() == 1 and (f.get("materials", {}) as Dictionary).has("oak"),
-		"the brief's fixed table is read: %s" % [f.keys()])
+		"the brief's own props are read: %s" % [f.keys()])
 	var read := CarriedProps.said(BRIEF)
 	_ok(not read.contains("```") and read.contains("\"stand\"") and read.contains("More words.") and read.contains("## Never"),
 		"the agents read a line in its place:\n%s" % read)
@@ -497,12 +588,12 @@ func _fixed() -> void:
 		{"name": "a lamp", "parts": [{"shape": "ball"}]}]})
 	var after: Array = sd.draft()["things"]
 	_ok(after.size() == 2 and String((((after[0] as Dictionary)["parts"] as Array)[0] as Dictionary)["shape"]) == "box"
-		and String(put["text"]).contains("fixed"), "and cannot put them again: %s" % String(put["text"]).left(120))
+		and String(put["text"]).contains("own props"), "and cannot put them again: %s" % String(put["text"]).left(120))
 	await sd.call_tool("remove", {"names": ["stand"]})
 	_ok((sd.draft()["things"] as Array).size() == 2, "or take them away")
 	var moved: Dictionary = await sd.call_tool("blueprint", {"things": [{"name": "stand", "at": [20, 20]}]})
 	var at: Array = ((sd.draft()["things"] as Array)[0] as Dictionary).get("at", [])
-	_ok(at.size() == 2 and float(at[0]) == 0.0 and float(at[1]) == 4.0 and String(moved.get("text", "")).contains("fixed"),
+	_ok(at.size() == 2 and float(at[0]) == 0.0 and float(at[1]) == 4.0 and String(moved.get("text", "")).contains("own props"),
 		"or move them: %s" % String(moved.get("text", "")).left(120))
 	sd.release()
 

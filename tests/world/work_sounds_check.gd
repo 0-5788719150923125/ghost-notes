@@ -156,7 +156,8 @@ func _bench() -> bool:
 	# a piece broken off, as the bake would say it - and a lump crushed to forty pieces in a moment
 	m._tw.physics.breaks.append({"t": 13.0, "at": Vector3(BuiltTop.ORIGIN.x, 0.04, BuiltTop.ORIGIN.y - 0.05), "size": 0.003})
 	for k in 40:
-		m._tw.physics.breaks.append({"t": 17.2 + float(k) * 0.01, "at": Vector3(BuiltTop.ORIGIN.x, 0.04, BuiltTop.ORIGIN.y - 0.05),
+		m._tw.physics.breaks.append({"t": 17.2 + float(k) * 0.01,
+			"at": Vector3(BuiltTop.ORIGIN.x, 0.04, BuiltTop.ORIGIN.y - 0.05),
 			"size": 0.004})
 	var ws := WorkSounds.new(m._tw.work)
 	var s := ws.render(34 * WorkSounds.RATE)

@@ -31,7 +31,8 @@ func _init(name: String) -> void:
 	figure = name
 	var at := FigureLibrary.folder_of(name)
 	_bind(at.path_join(DIR), "figures/animator", func(t: Object) -> Object:
-		return Asking.ask("tools", ["figure_acting", {"text": t, "spec": FigureLibrary.spec_of(figure), "folder": at}]), "animator")
+		return Asking.ask("tools",
+			["figure_acting", {"text": t, "spec": FigureLibrary.spec_of(figure), "folder": at}]), "animator")
 
 
 ## What the animator is told it works on: the system prompt's names (rules/figures/animator.md).

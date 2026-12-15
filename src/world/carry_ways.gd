@@ -9,9 +9,9 @@ class_name CarryWays
 ##
 ## A WAY WRITTEN DOWN is a row of `data/ways/` ([constant SCHEMA], [method way]): keys in order, each where the thing is by then,
 ## measured from a place - where it sets out from, where it goes, or one its mover names for this move. [method keyed] is where it
-## is so far along one, its places asked as it goes, so one that moves takes the thing with it. When it is at a key and how high it
-## rises on the way may be a formula of how far it goes (`dist`, m) and of what else its mover tells ([constant TOLD]): such a way
-## is made for one move ([method Way.fitted]). A way rides on another by its places: the pose of the one under it is a place.
+## is so far along one, its places asked as it goes, so one that moves takes the thing with it. When it is at a key and how high
+## it rises on the way may be a formula of how far it goes (`dist`, m) and of what else its mover tells ([constant TOLD]): such a
+## way is made for one move ([method Way.fitted]). A way rides on another by its places: the pose of the one under it is a place.
 ##
 ## Test: tests/world/carry_ways_unit.gd, tests/world/dealt_unit.gd (the cards' ways), tests/world/stick_poses_unit.gd (a pen's),
 ## tests/world/dispatch_check.gd (the tablet's and the mug's ways).
@@ -19,7 +19,8 @@ class_name CarryWays
 ## What a key's formula may name: how far it goes (m) and one square of the board it goes over (m).
 const TOLD: Array[String] = ["dist", "cell"]
 const KEY := {"type": "record", "fields": {
-	"at": {"type": "value", "names": TOLD, "required": true, "blurb": "When it is there (seconds into the move, at the way's own length)."},
+	"at": {"type": "value", "names": TOLD, "required": true,
+		"blurb": "When it is there (seconds into the move, at the way's own length)."},
 	"on": {"type": "key", "default": "to",
 		"blurb": "The place it is measured from: `from`, `to`, or one its mover names (`over`: above a rim; `clear`: out from under what lies on it)."},
 	"by": {"type": "vec3", "default": [0.0, 0.0, 0.0],
@@ -30,8 +31,10 @@ const KEY := {"type": "record", "fields": {
 	"goes": {"type": "pair", "min": 0.0, "max": 1.0, "default": [0.0, 1.0],
 		"blurb": "It is on its way only between these shares of the stretch into this key..."},
 	"turns": {"type": "pair", "min": 0.0, "max": 1.0, "default": [0.0, 1.0], "blurb": "...and turning only between these."},
-	"circles": {"type": "degrees", "default": 0.0, "blurb": "How far round, flat, it goes besides on the way into this key, whole turns and more..."},
-	"tumbles": {"type": "degrees", "default": 0.0, "blurb": "...and end over end; it comes to the key as the key says it lies all the same."},
+	"circles": {"type": "degrees", "default": 0.0,
+		"blurb": "How far round, flat, it goes besides on the way into this key, whole turns and more..."},
+	"tumbles": {"type": "degrees", "default": 0.0,
+		"blurb": "...and end over end; it comes to the key as the key says it lies all the same."},
 	"arc": {"type": "value", "names": TOLD, "default": 0.0, "blurb": "How high it rises on the way into this key (m)..."},
 	"high": {"type": "pair", "min": 0.0, "max": 1.0,
 		"blurb": "...and between which shares of it it is that high; only halfway where this is not said."},
@@ -178,13 +181,14 @@ static func arc_samples(home: Vector3, mouth: Vector3, lift: float, nearer: floa
 	return out
 
 
-## How far a thing [param radius] round and [param tall] is lifted on its arc ([method arc]): the least of [param lifts] (at its most, the
-## tallest) whose way keeps [param gap] clear ([param clears]: `(samples, radius, tall, gap, skip) -> bool`, [method StoodOn.way_clear];
-## none: all do), 2 cm at a time.
+## How far a thing [param radius] round and [param tall] is lifted on its arc ([method arc]): the least of [param lifts] (at its
+## most, the tallest) whose way keeps [param gap] clear ([param clears]: `(samples, radius, tall, gap, skip) -> bool`, [method
+## StoodOn.way_clear]; none: all do), 2 cm at a time.
 static func arc_lift(home: Vector3, mouth: Vector3, lifts: Vector2, nearer: float, under: float, clears: Callable,
 		radius: float, tall: float, gap: float, skip: Array) -> float:
 	var lift := lifts.x
-	while lift < lifts.y and clears.is_valid() and not clears.call(arc_samples(home, mouth, lift, nearer, under), radius, tall, gap, skip):
+	while lift < lifts.y and clears.is_valid() \
+		and not clears.call(arc_samples(home, mouth, lift, nearer, under), radius, tall, gap, skip):
 		lift += 0.02
 	return minf(lift, lifts.y)
 
@@ -356,8 +360,8 @@ static func between(w: Way, u: float, from: Transform3D, to: Transform3D) -> Tra
 	return keyed(w, u * w.secs, func(on: String) -> Transform3D: return to if on == "to" else from)
 
 
-## [param f] of the way from lying as [param a] to lying as [param b], gone round flat and end over end by [param spins] (radians): the
-## turning alone ends off the way it comes to lie, and what is left over is taken up along the way.
+## [param f] of the way from lying as [param a] to lying as [param b], gone round flat and end over end by [param spins]
+## (radians): the turning alone ends off the way it comes to lie, and what is left over is taken up along the way.
 static func _spun(a: Basis, b: Basis, spins: Vector2, f: float) -> Basis:
 	var end := Basis(Vector3.UP, spins.x) * a.orthonormalized() * Basis(Vector3.BACK, spins.y)
 	var left := Quaternion(b.orthonormalized() * end.orthonormalized().inverse())

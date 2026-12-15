@@ -8,10 +8,9 @@ class_name FacePlay
 ## glass, where its sounds are, where the eye goes.
 ##
 ## One with keys typed ahead of the voice answers `keys(given, was)` ([method Format.part_keys]), one that shows the words said
-## `shown_words()` ([method SpinePart.captioned]), one whose face draws what is heard `drawn(now: Frame)`: what its face is filled with this
-## frame beside what [method shown] says, nothing where it stands as it was; one whose glass shows a picture itself says so
-## ([method pictured]) and answers [method on_glass]. One told what the document gives beside
-## the words answers `given(told)`.
+## `shown_words()` ([method SpinePart.captioned]), one whose face draws what is heard `drawn(now: Frame)`: what its face is filled
+## with this frame beside what [method shown] says, nothing where it stands as it was; one whose glass shows a picture itself says
+## so ([method pictured]) and answers [method on_glass]. One told what the document gives beside the words answers `given(told)`.
 ##
 ## ONE A HAND TAKES UP, or one that draws its own screens, stands in the world itself: told when its thing is mounted
 ## (`mounted(part)`), stood (`stood(on)`), its acts placed and the eye's looks laid (`laid()`), and posed (`posed(t)`); it answers
@@ -83,15 +82,16 @@ class Told extends RefCounted:
 	var lit := -1.0
 	## Numbers its prop's own parts follow as far as there is power for them: a needle's swing.
 	var powered := {}
-	## A picture its glass shows in place of a drawn face: what it is (a picture's key, `live` for the world itself), the picture where its
-	## play holds it, and how long it has been up (under 0: how long since it went; INF: never).
+	## A picture its glass shows in place of a drawn face: what it is (a picture's key, `live` for the world itself), the picture
+	## where its play holds it, and how long it has been up (under 0: how long since it went; INF: never).
 	var shows := ""
 	var picture: Texture2D = null
 	var since := INF
 
 
-## A frame as a play that draws what is heard is told it ([method drawn]): the moment, what the show's own bus heard this frame (null for
-## nothing), how much power there is (0-1), how much of its thing's sound is let through, and whether a render waits for its worker.
+## A frame as a play that draws what is heard is told it ([method drawn]): the moment, what the show's own bus heard this frame
+## (null for nothing), how much power there is (0-1), how much of its thing's sound is let through, and whether a render waits for
+## its worker.
 class Frame extends RefCounted:
 	var t := 0.0
 	var heard: AudioFeatures = null
@@ -184,8 +184,8 @@ func pictured() -> bool:
 	return false
 
 
-## Its glass at [param _t] with [param _picture] on it (null: none) as [param _now] has it, the grid [param _grid] of the way up and
-## [param _rising] or not.
+## Its glass at [param _t] with [param _picture] on it (null: none) as [param _now] has it, the grid [param _grid] of the way up
+## and [param _rising] or not.
 func on_glass(_t: float, _now: Told, _picture: Texture2D, _grid: float, _rising: bool) -> OnGlass:
 	return OnGlass.new()
 
@@ -195,8 +195,8 @@ func kept(_name: String, _value: Variant) -> void:
 	pass
 
 
-## Each thing it is heard doing up to [param until]: `{t, what}` or `{t, t1, kind}`, and whatever its sound's recipe reads; `all_round`
-## one heard from nowhere in particular.
+## Each thing it is heard doing up to [param until]: `{t, what}` or `{t, t1, kind}`, and whatever its sound's recipe reads;
+## `all_round` one heard from nowhere in particular.
 func heard(_until: float) -> Array:
 	return []
 

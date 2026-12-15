@@ -437,7 +437,9 @@ const PRESSED := 0.05
 const FETCH_LIFT := 0.08
 ## How a tool is held over the surface: its handle out of the surface, up along it and out to the side its work is on - never
 ## toward the camera, nor across what it has painted (shares, then made a direction); over its paint, upright and leaning toward
-## the camera. A brush drawn along a stroke leans the way it goes instead ([constant HELD_PULL]).
+## the camera. THE HANDLE IS THE HAND'S, NEVER THE STROKE'S: its back end rests in a hand that the arm carries, so it points the
+## same way whichever way the tip is drawn, and its hairs alone trail ([method _tick_tool]); a handle leaning the way its stroke
+## goes is thrown over at every row of a fill.
 const HELD_OUT := 0.55
 const HELD_UP := 0.35
 ## ...a brush laying a fill or blending held low, on the side of its hairs (`belly`): this much out of the surface where
@@ -446,13 +448,24 @@ const HELD_LOW := 0.2
 ## ...and pressed in this share of its hairs' length, so they bow and lay their side on it ([method _bend_to_surface]).
 const BELLY_PUSH := 0.2
 const HELD_SIDE := 0.6
-const HELD_SIDE_EDGE := 0.15
-## A brush is pulled through its stroke: its handle leans the way it goes, this far along the surface for [constant HELD_OUT] (or
-## [constant HELD_LOW]) out of it, so its hairs trail at one angle to the stroke ([method _pulls_of]). Along a fill's rows the
-## wrist rocks it over between them, never turned round. Drawing a line toward the camera it stands up this share more; laid low
-## on its belly it stays as low whichever way it goes.
-const HELD_PULL := 0.45
-const PULL_TOWARD := 0.5
+## ...out to the left at the face's left edge and to the right at its right, turned evenly between (a share of its width each side
+## of its middle): turned over within a narrow band, the handle would swing as a line crosses the nose.
+const HELD_SIDE_EDGE := 0.5
+## ...a sponge's corner within this much of the middle: pressed and lifted, it is turned in the air, and clears a nose by its
+## side.
+const CORNER_SIDE_EDGE := 0.15
+## What a brush's handle stands out of is the face round its tip, this far (millimeters): a wrist rides over a lid or a lip's
+## edge, it does not rock with it.
+const HELD_ROUND := 16.0
+## How a brush's handle goes from how a hand holds it at one place to the next: eased over this long either side (seconds; [method
+## _steadied]).
+const STEADY := 0.6
+## ...and where the handle would pass through what stands over its work (a nose, over a mouth's row), the wrist is up before it
+## gets there ([method _raised]): as far as clears it and this much more (degrees), kept up from one such place to another this
+## near (seconds), so a fill's rows are not rocked over it one by one, and raised and let down over this long either side.
+const RAISE_MORE := 1.5
+const RAISE_KEPT := 3.0
+const RAISE_EASE := 0.8
 ## A trip (to the paint, the water, the towel): how far over its place a tool comes and leaves, how far across a towel it is wiped
 ## (meters).
 const TRIP_LIFT := 0.012
@@ -628,6 +641,9 @@ const KEEP_OUT := 0.0005
 ## every this far over their faces ([method tool_of]'s `stiff_dense`).
 const EXACT_BAND := 0.003
 const KEEP_EVERY := 0.002
+## ...those points taken this many at a time, by the ball round them: a length of handle well over the surface is never looked at
+## point by point.
+const BALL_OF := 48
 const KEEP_TURN_MOST := 40.0
 const KEEP_HALVINGS := 7
 const KEEP_LIFTS := 6
@@ -728,8 +744,9 @@ const SETTLE := 0.6
 const SURFACE_STEP := 2.0
 const EDGE_FACING := 0.35
 const EDGE_CLIFF := 0.004
-## The stones' size against what the design says, and how far they stand out of the surface (shares of their radius).
-const STONE_OUT := 0.25
+## How far a stone's middle stands out of the surface (a share of its radius; below 0, under it): set into its glue, about two
+## thirds of its radius shows.
+const STONE_OUT := -0.05
 
 const _CANVAS := preload("res://shaders/skin_paint.gdshader")
 
@@ -940,6 +957,7 @@ func clear() -> void:
 	_plan_gen += 1
 	_clear_memo = {}
 	_arc_memo = {}
+	_raise_memo = {}
 	_touch_memo = {}
 	_side_held = {}
 	_stroke_memo = {}
@@ -1494,7 +1512,8 @@ func tool_of(ch: String, tr: ActTrack) -> PaintTool:
 		# ...and, for a pose as it is drawn ([method _kept_out]), its handle and ferrule found every KEEP_EVERY over each of their
 		# faces: between points 5 mm apart a ferrule's lip laid on a nose's ridge stands in it
 		out.has_stiff_dense = true
-		out.stiff_dense = _dense_points(stiff_faces, KEEP_EVERY)
+		out.stiff_dense = _up_from(_dense_points(stiff_faces, KEEP_EVERY), out.tip, out.grip)
+		out.stiff_balls = _balls_of(out.stiff_dense)
 		stiff.append_array(_surface_points(Work._ray_mesh(hair_faces), hair_box))
 		out.points = stiff
 	else:
@@ -1586,6 +1605,31 @@ static func _dense_points(faces: PackedVector3Array, every: float) -> PackedVect
 				if not seen.has(cell):
 					seen[cell] = true
 					out.append(p)
+	return out
+
+
+## Points [param pts] in order from [param tip] toward [param grip].
+static func _up_from(pts: PackedVector3Array, tip: Vector3, grip: Vector3) -> PackedVector3Array:
+	var along := (grip - tip).normalized()
+	var by: Array[Vector2] = []
+	for i in pts.size():
+		by.append(Vector2((pts[i] - tip).dot(along), i))
+	by.sort()
+	var out := PackedVector3Array()
+	for v in by:
+		out.append(pts[int(v.y)])
+	return out
+
+
+## A ball (its middle, its radius) round each [constant BALL_OF] of points [param pts], in order.
+static func _balls_of(pts: PackedVector3Array) -> PackedVector4Array:
+	var out := PackedVector4Array()
+	for from in range(0, pts.size(), BALL_OF):
+		var box := AABB(pts[from], Vector3.ZERO)
+		for i in range(from, mini(from + BALL_OF, pts.size())):
+			box = box.expand(pts[i])
+		var c := box.get_center()
+		out.append(Vector4(c.x, c.y, c.z, box.size.length() * 0.5))
 	return out
 
 
@@ -4068,9 +4112,100 @@ func _unhurried(act: Act, tr: ActTrack) -> Dictionary:
 func pose(e: Dictionary, tr: ActTrack, tau: float, d: float, T: float, from: Transform3D, x0: Transform3D) -> Transform3D:
 	var plan := _plan_entry(e, tr, d)
 	var tool := tool_of(tr.ch, tr)
-	var held: Variant = _held_at(plan, tr, tau, T, from, x0, _home_of(e, from))
+	var home := _home_of(e, from)
+	var held: Variant = _held_at(plan, tr, tau, T, from, x0, home)
 	var x: Transform3D = held if held is Transform3D else _node_at(held as Array, tool, x0)
-	return _kept_out(int(plan.get("si", -1)), tool, x, held, T)
+	var si := int(plan.get("si", -1))
+	if _in_air(held):
+		x.origin += _flown_over(plan, tr, tau, T, from, x0, home)
+	return _kept_out(si, tool, x, held, T)
+
+
+## A tool on its way through the air - to a pot, back, fetched, put down - goes out round what it paints before it gets there: how
+## far out it must be ([method _out_of]), looked at every [constant FLOWN_STEP] seconds of the way, is come to and left over this
+## long either side, sooner only where the way itself begins or ends nearer.
+const FLOWN_STEP := 0.05
+const FLOWN_EASE := 0.5
+
+
+## What each way through the air was found to need ([method _flown_over]), and the plans it was found for.
+var _flown := {}
+var _flown_of := Vector2i(-1, -1)
+
+
+static func _in_air(held: Variant) -> bool:
+	return held is Transform3D or not bool((held as Array)[3])
+
+
+## How far out a tool in the air at [param tau] into [param plan] is carried (the table's space; [constant FLOWN_EASE]): each
+## moment's need, found once, its share by how near it is in time. Where its act begins and ends it is where it was and is left.
+func _flown_over(plan: Dictionary, tr: ActTrack, tau: float, T: float, from: Transform3D, x0: Transform3D,
+		home: Transform3D) -> Vector3:
+	var si := int(plan.get("si", -1))
+	var d_all := float(plan.get("d", 0.0))
+	if not keep_out or si < 0 or si >= skins.size() or not (skins[si].rest_world != null) or tau <= 0.0 or tau >= d_all:
+		return Vector3.ZERO
+	# (kept by the way it goes, not by its plan: a live reading plans the same acts again at every sentence)
+	if _flown_of != Vector2i(_plan_gen, _held_gen):
+		_flown_of = Vector2i(_plan_gen, _held_gen)
+		_flown = {}
+	var key := [tr.get_instance_id(), d_all, from, home]
+	if not _flown.has(key):
+		_flown[key] = {}
+	var need: Dictionary = _flown[key]
+	var tool := tool_of(tr.ch, tr)
+	var span := ceili(FLOWN_EASE / FLOWN_STEP)
+	var mid := roundi(tau / FLOWN_STEP)
+	# (a moment on the surface is -1, and one before its act or after: the way ends there)
+	var look := func(i: int) -> float:
+		if need.has(i):
+			return need[i]
+		var ti := float(i) * FLOWN_STEP
+		var d := -1.0
+		var h: Variant = _held_at(plan, tr, ti, T - tau + ti, from, x0, home) if ti > 0.0 and ti < d_all \
+			else [null, null, 0.0, true]
+		if _in_air(h):
+			d = _out_of(si, tool, h if h is Transform3D else _node_at(h as Array, tool, x0), h, T - tau + ti)
+		need[i] = d
+		return d
+	var most := 0.0
+	for step: int in [-1, 1]:
+		for q in range(0 if step == 1 else 1, span + 1):
+			var i := mid + q * step
+			var d: float = look.call(i)
+			if d < 0.0:
+				break
+			if d <= most:
+				continue
+			# ...how long there is to come to it, on the side this moment is
+			var side := 1 if float(i) * FLOWN_STEP < tau else -1
+			var room := 1
+			while room < span and float(look.call(i + room * side)) >= 0.0:
+				room += 1
+			var off := maxf(absf(tau - float(i) * FLOWN_STEP) - FLOWN_STEP, 0.0)
+			most = maxf(most, d * Hands.smooth(clampf(1.0 - off / (float(room) * FLOWN_STEP), 0.0, 1.0)))
+	return ((holder_world(si, T) * (skins[si].xform as Transform3D)).basis * Vector3.BACK).normalized() * most
+
+
+## How far out along the front of skin [param si] tool [param tool] at [param x] must go to stand in nothing of it (meters).
+func _out_of(si: int, tool: PaintTool, x: Transform3D, held: Variant, T: float) -> float:
+	var sd := skins[si]
+	if tool == null or tool.points.is_empty():
+		return 0.0
+	var g := _obstacles(sd)
+	var contact := _contact_of(held as Array) if held is Array else ""
+	if contact.is_empty():
+		contact = tool.contact
+	var rest: Transform3D = sd.rest_world
+	var xr := rest * holder_world(si, T).affine_inverse() * x
+	var out := ((rest * (sd.xform as Transform3D)).basis * Vector3.BACK).normalized()
+	var far := 0.0
+	for it in KEEP_LIFTS:
+		var d := _sunk_exact(sd, g, tool, contact, Transform3D(xr.basis, xr.origin + out * far), 0.0, INF)
+		if d <= KEEP_OUT:
+			break
+		far += d * SLOPE_MOST + KEEP_OUT
+	return far
 
 
 ## A test's switch: off, an act's moves and trips take a hand's fixed times, however far they go ([method _paced]). Never set by
@@ -4106,6 +4241,7 @@ func _kept_out(si: int, tool: PaintTool, x: Transform3D, held: Variant, T: float
 	var xr := to_rest * x
 	if _sunk_exact(sd, g, tool, contact, xr, press, KEEP_OUT) <= KEEP_OUT:
 		return x
+	var deep := _sunk_exact(sd, g, tool, contact, xr, press)
 	var out := ((rest * (sd.xform as Transform3D)).basis * Vector3.BACK).normalized()
 	var c := _contact(tool, contact)
 	var tip := xr * (c["tip"] as Vector3)
@@ -4128,7 +4264,9 @@ func _kept_out(si: int, tool: PaintTool, x: Transform3D, held: Variant, T: float
 				else:
 					lo = mid
 			return to_rest.affine_inverse() * (turned.call(hi) as Transform3D)
-		xr = turned.call(most)
+		# (...and not at all where a turn does not help: it would only be thrown over)
+		if _sunk_exact(sd, g, tool, contact, turned.call(most), press) < deep * 0.5:
+			xr = turned.call(most)
 	# ...else lifted out along its front until it is clear (read across a slope, a depth is at most SLOPE_MOST times shallower)
 	for it in KEEP_LIFTS:
 		var dd := _sunk_exact(sd, g, tool, contact, xr, press, INF)
@@ -4613,15 +4751,14 @@ func _skin_hold_v(si: int, xy: Vector2, lift: float, press: float, T: float, tv:
 
 
 ## How a hand holds tool [param tool] by [param contact] at (x, y) millimeters of skin [param si], whose surface faces [param n]
-## there (the holder's space): a brush's handle out of the surface, up along it and out to the side its work is on - drawn along
-## the surface [param pull] (millimeters across and down the skin's front, unit), leaning the way it goes ([constant HELD_PULL]);
-## a sponge's corner nearer upright ([constant CORNER_HELD]); a face flat on it.
-func _held_axis(si: int, xy: Vector2, n: Vector3, tool: PaintTool, contact: String, pull := Vector2.ZERO) -> Vector3:
-	return _held_axis_v(si, xy, n, _tv_of(tool), contact, pull)
+## there (the holder's space): a brush's handle out of the surface round it ([constant HELD_ROUND]), up along it and out to the
+## side its work is on, whichever way it is drawn; a sponge's corner nearer upright ([constant CORNER_HELD]); a face flat on it.
+func _held_axis(si: int, xy: Vector2, n: Vector3, tool: PaintTool, contact: String) -> Vector3:
+	return _held_axis_v(si, xy, n, _tv_of(tool), contact)
 
 
 ## [method _held_axis] of tool view [param tv].
-func _held_axis_v(si: int, xy: Vector2, n: Vector3, tv: ToolView, contact: String, pull := Vector2.ZERO) -> Vector3:
+func _held_axis_v(si: int, xy: Vector2, n: Vector3, tv: ToolView, contact: String) -> Vector3:
 	if contact == "face":
 		# ...flat on what is under all of it, never on the one point it is over (under a nose, the surface faces down)
 		var r := tv.mm * 0.6
@@ -4635,24 +4772,20 @@ func _held_axis_v(si: int, xy: Vector2, n: Vector3, tv: ToolView, contact: Strin
 	var xf := sv.xform
 	var right := (xf.basis * Vector3.RIGHT).normalized()
 	var up := (xf.basis * Vector3.UP).normalized()
-	var side := clampf((xy.x - frame.x * 0.5) / maxf(frame.x * HELD_SIDE_EDGE, 1e-3), -1.0, 1.0)
+	var edge := HELD_SIDE_EDGE if tv.kind == "brush" else CORNER_SIDE_EDGE
+	var side := clampf((xy.x - frame.x * 0.5) / maxf(frame.x * edge, 1e-3), -1.0, 1.0)
 	if contact == "corner":
 		return (n * CORNER_HELD.x + up * CORNER_HELD.y + right * side * CORNER_HELD.z).normalized()
 	if TILTS.has(contact):
 		# (...tipped a little, its hand leaning as little: that share of a corner's lean)
 		var lean := tv.contact(contact).lean
 		return (n * CORNER_HELD.x + (up * CORNER_HELD.y + right * side * CORNER_HELD.z) * lean).normalized()
-	if pull.length_squared() > 0.5 and tv.kind == "brush":
-		var nn := n.normalized()
-		var goes := xf.basis * Vector3(pull.x, -pull.y, 0.0)
-		goes -= nn * goes.dot(nn)
-		var up_on := up - nn * up.dot(nn)
-		if goes.length_squared() > 1e-10:
-			goes = goes.normalized()
-			var toward := maxf(-goes.dot(up_on.normalized()), 0.0) if up_on.length_squared() > 1e-10 else 0.0
-			if contact == "belly":
-				return (nn * HELD_LOW + goes * HELD_PULL).normalized()
-			return (nn * HELD_OUT + goes * HELD_PULL * (1.0 - PULL_TOWARD * toward)).normalized()
+	if tv.kind == "brush":
+		var sum := n.normalized()
+		for k in 12:
+			var ph := TAU * float(k) / 12.0
+			sum += _normal_mm(si, xy + Vector2(cos(ph), sin(ph)) * HELD_ROUND * (0.5 if k % 2 == 0 else 1.0))
+		n = sum.normalized()
 	if contact == "belly":
 		return (n * HELD_LOW + up * HELD_UP + right * side * HELD_SIDE).normalized()
 	return (n * HELD_OUT + up * HELD_UP + right * side * HELD_SIDE).normalized()
@@ -4818,7 +4951,27 @@ func _sunk_exact(sd: PaintSkin, g: Dictionary, tool: PaintTool, contact: String,
 	var n: Vector2i = g["n"]
 	var Z: PackedFloat32Array = g["z"]
 	var from := float(g["mesh_from"])
-	for idx in stiff:
+	var top: PackedFloat32Array = g["top"]
+	var bn: Vector2i = g["bn"]
+	var balls := tool.stiff_balls
+	var wide := M.basis.get_scale()
+	var scale_most := maxf(wide.x, maxf(wide.y, wide.z))
+	var idx := -1
+	while idx + 1 < stiff:
+		idx += 1
+		if idx % BALL_OF == 0 and tool.has_stiff_dense:
+			var ball := balls[idx / BALL_OF]
+			var m := M * Vector3(ball.x, ball.y, ball.z)
+			var r := ball.w * scale_most
+			var under := -INF
+			for bj in range(maxi(floori((m.y - r - at.y) / CLEAR_CELL / CLEAR_BLOCK), 0),
+					mini(floori((m.y + r - at.y) / CLEAR_CELL / CLEAR_BLOCK), bn.y - 1) + 1):
+				for bi in range(maxi(floori((m.x - r - at.x) / CLEAR_CELL / CLEAR_BLOCK), 0),
+						mini(floori((m.x + r - at.x) / CLEAR_CELL / CLEAR_BLOCK), bn.x - 1) + 1):
+					under = maxf(under, top[bj * bn.x + bi])
+			if m.z - r > under + EXACT_BAND:
+				idx += BALL_OF - 1
+				continue
 		var q := M * pts[idx]
 		var fx := (q.x - at.x) / CLEAR_CELL
 		var fy := (q.y - at.y) / CLEAR_CELL
@@ -4862,14 +5015,13 @@ static func _ways_round(about: Array, want: Vector3, contact: String) -> Array:
 ## surface in nothing: the way it points nearest how a hand holds it there ([method _held_axis]), each other way tried costing its
 ## turn ([constant CLEAR_TURN]) and how far it must stand off the surface, back along itself, to be clear ([method _sunk]) -
 ## `Vector4(axis (the holder's space), off (meters))`. Pressed in as far as it ever is at [param press] (a press put in where the
-## first missed goes [constant PRESS_HARD] as deep, and is drawn kept out at that depth - [method _kept_out]); a brush drawn
-## [param pull] leaning the way it goes.
-func _cleared(si: int, xy: Vector2, tool: PaintTool, contact: String, pull := Vector2.ZERO, press := 1.0) -> Vector4:
+## first missed goes [constant PRESS_HARD] as deep, and is drawn kept out at that depth - [method _kept_out]).
+func _cleared(si: int, xy: Vector2, tool: PaintTool, contact: String, press := 1.0) -> Vector4:
 	var sd := skins[si]
 	var g := _obstacles(sd)
 	var on := at_mm(si, xy)
 	var n_l: Vector3 = (on[1] as Vector3).normalized()
-	var want := _held_axis(si, xy, n_l, tool, contact, pull)
+	var want := _held_axis(si, xy, n_l, tool, contact)
 	if tool == null or tool.points.is_empty():
 		return Vector4(want.x, want.y, want.z, 0.0)
 	var hw: Transform3D = sd.rest_world
@@ -4931,9 +5083,6 @@ func _held_keys(si: int, prog: Dictionary, tool: PaintTool, contact: String) -> 
 	var last := Vector4.ZERO
 	var last_way := 0
 	var all_keys: Array = prog["keys"]
-	# (a brush drawn along the surface leans the way it goes - [constant HELD_PULL])
-	var pulls := _pulls_of(all_keys) if tool.kind == "brush" else PackedVector2Array()
-	var last_pull := Vector2.INF
 	for ki in all_keys.size():
 		var kk: Array = all_keys[ki]
 		_breathe()
@@ -4942,8 +5091,7 @@ func _held_keys(si: int, prog: Dictionary, tool: PaintTool, contact: String) -> 
 			ways.append(0)
 			continue
 		var xy := Vector2(float(kk[1]), float(kk[2]))
-		var pull := pulls[ki] if ki < pulls.size() else Vector2.ZERO
-		if xy != last_xy or pull != last_pull:
+		if xy != last_xy:
 			# (how hard it presses here: the keys at this place, its way down and up among them)
 			var hard := 0.0
 			var kj := ki
@@ -4955,30 +5103,37 @@ func _held_keys(si: int, prog: Dictionary, tool: PaintTool, contact: String) -> 
 			var deep := hard if hard_press and tool.kind != "brush" else 1.0
 			# (...held by the side it was laid with, where a program laid from the picture says - [method _from_picture])
 			var chosen := int((prog.get("way_at", {}) as Dictionary).get(xy, 0))
-			var mk := "%d|%s|%s|%s|%s|%s|%d" % [si, xy, contact, tool.ch, hard_press, pull, chosen]
-			if _clear_memo.has(mk):
+			var mk := "%d|%s|%s|%s|%s|%d" % [si, xy, contact, tool.ch, hard_press, chosen]
+			if tool.kind == "brush":
+				# (a brush as a hand holds it there, its whole way then eased and raised clear as one movement, below: a way found
+				# for each place by itself goes now this side of a nose and now that)
+				last_way = chosen if chosen > 0 and tool.contacts.has(String(WAYS[chosen])) else 0
+				var ax := _held_axis(si, xy, (at_mm(si, xy)[1] as Vector3).normalized(), tool,
+					String(WAYS[last_way]) if last_way > 0 else contact)
+				last = Vector4(ax.x, ax.y, ax.z, 0.0)
+			elif _clear_memo.has(mk):
 				last = (_clear_memo[mk] as Array)[0]
 				last_way = (_clear_memo[mk] as Array)[1]
 			elif chosen > 0 and tool.contacts.has(String(WAYS[chosen])):
 				var sk := "%d|%s|%s|%s" % [si, tool.ch, String(WAYS[chosen]), xy]
 				last = _side_held[sk] if _side_held.has(sk) and deep == 1.0 \
-					else _cleared(si, xy, tool, String(WAYS[chosen]), Vector2.ZERO, deep)
+					else _cleared(si, xy, tool, String(WAYS[chosen]), deep)
 				last_way = chosen
 				# (...a face that would stand off a ridge - a nose - further than [constant FLAT_MOST] by its corner, where that
 				# costs less, as a face held the tool's own way is below)
 				if String(WAYS[chosen]) == "face" and last.w > FLAT_MOST \
 					and tool.contacts.has("corner"):
-					var by_corner := _cleared(si, xy, tool, "corner", Vector2.ZERO, deep)
+					var by_corner := _cleared(si, xy, tool, "corner", deep)
 					if _held_cost(si, xy, tool, "corner", by_corner) < _held_cost(si, xy, tool, "face", last):
 						last = by_corner
 						last_way = 1
 				_clear_memo[mk] = [last, last_way]
 			else:
-				last = _cleared(si, xy, tool, contact, pull, deep)
+				last = _cleared(si, xy, tool, contact, deep)
 				last_way = 0
 				if contact == "face" and (tool.kind == "sponge" or tool.flat) and last.w \
 					> FLAT_MOST:
-					var by_corner := _cleared(si, xy, tool, "corner", Vector2.ZERO, deep)
+					var by_corner := _cleared(si, xy, tool, "corner", deep)
 					if _held_cost(si, xy, tool, "corner", by_corner) < _held_cost(si, xy, tool, contact, last):
 						last = by_corner
 						last_way = 1
@@ -4994,7 +5149,7 @@ func _held_keys(si: int, prog: Dictionary, tool: PaintTool, contact: String) -> 
 						var wn: String = WAYS[w]
 						if wn == own or not tool.contacts.has(wn):
 							continue
-						var by_way := _cleared(si, xy, tool, wn, Vector2.ZERO, deep)
+						var by_way := _cleared(si, xy, tool, wn, deep)
 						var m := _press_miss(si, xy, tool, wn, by_way, hard)
 						if m < miss - REACH_BETTER:
 							miss = m
@@ -5002,9 +5157,10 @@ func _held_keys(si: int, prog: Dictionary, tool: PaintTool, contact: String) -> 
 							last_way = w
 				_clear_memo[mk] = [last, last_way]
 			last_xy = xy
-			last_pull = pull
 		out.append(last)
 		ways.append(last_way)
+	if tool.kind == "brush":
+		out = _raised(si, all_keys, _steadied(all_keys, out, ways), ways, tool, contact)
 	# ...and lifted on its way from one to the next where it would go into the surface between them, as a hand lifts a tool
 	# between presses: each stretch over the surface looked along ([constant ARC_STEP]) - a sponge's corner between two dabs
 	# either side of a nose, turned from the one way to the other, would otherwise go into it
@@ -5066,8 +5222,166 @@ func _held_keys(si: int, prog: Dictionary, tool: PaintTool, contact: String) -> 
 	return {"held": out, "ways": ways, "arcs": arcs, "dirs": _dirs_of(keys)}
 
 
+## [param held] ([method _held_keys]) eased along program [param keys] ([constant STEADY]), each key as long as it is held.
+static func _steadied(keys: Array, held: PackedVector4Array, ways: PackedByteArray) -> PackedVector4Array:
+	var n := keys.size()
+	var out := held.duplicate()
+	var t := PackedFloat32Array()
+	t.resize(n)
+	for k in n:
+		t[k] = float((keys[k] as Array)[0])
+	var lo := 0
+	for k in n:
+		if held[k] == Vector4.ZERO:
+			continue
+		while t[k] - t[lo] > STEADY * 2.0:
+			lo += 1
+		var sum := Vector3.ZERO
+		for j in range(lo, n):
+			if t[j] - t[k] > STEADY * 2.0:
+				break
+			if held[j] == Vector4.ZERO or ways[j] != ways[k]:
+				continue
+			# (keys come thick along a line and thin along a row)
+			var long := clampf((t[mini(j + 1, n - 1)] - t[maxi(j - 1, 0)]) * 0.5, 0.01, 0.5)
+			sum += Vector3(held[j].x, held[j].y, held[j].z) * exp(-0.5 * pow((t[j] - t[k]) / STEADY, 2.0)) * long
+		if sum.length_squared() > 1e-8:
+			var to := sum.normalized()
+			out[k] = Vector4(to.x, to.y, to.z, held[k].w)
+	return out
+
+
+## How deep a tool stands at each place and lean [method _raised] has looked at: a program gone back over keeps most of its
+## places.
+var _raise_memo := {}
+
+
+## [param held] ([method _held_keys]) with the handle raised over what it would pass through ([constant RAISE_KEPT]), measured as
+## a drawn pose is ([method _sunk_exact]): what [method _kept_out] would otherwise do to single frames, planned as one slow
+## movement.
+func _raised(si: int, keys: Array, held: PackedVector4Array, ways: PackedByteArray, tool: PaintTool,
+		contact: String) -> PackedVector4Array:
+	var n := keys.size()
+	var sd := skins[si]
+	if tool.points.is_empty() or not (sd.rest_world != null):
+		return held
+	var g := _obstacles(sd)
+	var front := ((sd.xform as Transform3D).basis * Vector3.BACK).normalized()
+	var to_rest: Transform3D = (sd.rest_world as Transform3D) * holder_world(si, 0.0).affine_inverse()
+	var x0: Transform3D = tool.x0
+	var t := PackedFloat32Array()
+	var need := PackedFloat32Array()
+	t.resize(n)
+	need.resize(n)
+	for k in n:
+		t[k] = float((keys[k] as Array)[0])
+	var most := 0.0
+	# (the last place that asked for a raise, and how much: a place soon after it is raised as high whatever it needs, so it is
+	# looked at only raised so)
+	var last := -1
+	for k in n:
+		_breathe()
+		var kk: Array = keys[k]
+		if held[k] == Vector4.ZERO or int(kk[5]) != 0:
+			continue
+		var kept := need[last] if last >= 0 and t[k] - t[last] <= RAISE_KEPT else 0.0
+		var way: String = WAYS[ways[k]] if ways[k] > 0 else contact
+		var xy := Vector2(float(kk[1]), float(kk[2]))
+		# ...at the key, and along the way to the next where that is far: lifted over from one stroke to another it passes what
+		# neither end is under
+		var kn: Array = keys[mini(k + 1, n - 1)]
+		var xn := Vector2(float(kn[1]), float(kn[2]))
+		var goes := k < n - 1 and int(kn[5]) == 0 and held[k + 1] != Vector4.ZERO and ways[k + 1] == ways[k]
+		var looks := clampi(ceili(xy.distance_to(xn) / ARC_STEP), 1, ARC_LOOKS) if goes else 1
+		for q in looks:
+			var e := float(q) / float(looks)
+			var press := lerpf(float(kk[4]), float(kn[4]), e)
+			var lift := lerpf(float(kk[3]), float(kn[3]), e)
+			var now_at := xy.lerp(xn, e)
+			var v := held[k]
+			if q > 0:
+				var ax := Vector3(v.x, v.y, v.z).slerp(Vector3(held[k + 1].x, held[k + 1].y, held[k + 1].z), e)
+				v = Vector4(ax.x, ax.y, ax.z, lerpf(v.w, held[k + 1].w, e))
+			var sunk := func(a: float, stop: float) -> float:
+				var u := _toward(v, front, a)
+				var mk := [si, tool.ch, way, now_at, lift, press, u, stop]
+				if not _raise_memo.has(mk):
+					_raise_memo[mk] = _sunk_exact(sd, g, tool, way, to_rest
+						* _node_at(_skin_hold(si, now_at, lift, press, 0.0, tool,
+						way, u, u), tool, x0), press, stop)
+				return _raise_memo[mk]
+			if float(sunk.call(maxf(kept, need[k]), KEEP_OUT)) <= KEEP_OUT:
+				continue
+			var now := float(sunk.call(0.0, INF))
+			if now <= KEEP_OUT:
+				continue
+			var lo := 0.0
+			var hi := Vector3(v.x, v.y, v.z).angle_to(front)
+			# (in a crease its hairs stand in both sides however it is held: raised as far as helps)
+			var clear := maxf(KEEP_OUT, float(sunk.call(hi, INF)) + KEEP_OUT)
+			if now <= clear:
+				continue
+			for it in KEEP_HALVINGS:
+				var mid := (lo + hi) * 0.5
+				if float(sunk.call(mid, clear)) <= clear:
+					hi = mid
+				else:
+					lo = mid
+			need[k] = maxf(need[k], hi + deg_to_rad(RAISE_MORE))
+			last = k
+			if q > 0:
+				need[k + 1] = maxf(need[k + 1], need[k])
+				last = k + 1
+			most = maxf(most, need[k])
+	if most <= 0.0:
+		return held
+	# As high as the highest place within RAISE_KEPT and its ease, then evened over the ease: never lower than a place needs
+	var high := PackedFloat32Array()
+	high.resize(n)
+	for k in n:
+		if need[k] <= 0.0:
+			continue
+		for step: int in [-1, 1]:
+			var j := k
+			while j >= 0 and j < n and absf(t[j] - t[k]) <= RAISE_KEPT + RAISE_EASE:
+				high[j] = maxf(high[j], need[k])
+				j += step
+	var out := held.duplicate()
+	for k in n:
+		if held[k] == Vector4.ZERO:
+			continue
+		# (looked at evenly in time, never by key: keys come thick along a line and thin along a row)
+		var sum := 0.0
+		var all := 0.0
+		var j := k
+		while j > 0 and t[j] > t[k] - RAISE_EASE:
+			j -= 1
+		for q in range(1, 16):
+			var at := float(q) / 8.0 - 1.0
+			var tq := t[k] + at * RAISE_EASE
+			while j < n - 1 and t[j + 1] <= tq:
+				j += 1
+			var w := 0.5 + 0.5 * cos(PI * at)
+			sum += w * maxf(high[j], high[mini(j + 1, n - 1)])
+			all += w
+		if sum > 0.0:
+			out[k] = _toward(held[k], front, sum / all)
+	return out
+
+
+## Held [param v] (its axis, and how far it stands off) with its axis turned [param a] (radians) toward [param front], at most
+## onto it.
+static func _toward(v: Vector4, front: Vector3, a: float) -> Vector4:
+	var ax := Vector3(v.x, v.y, v.z)
+	var far := ax.angle_to(front)
+	if a <= 0.0 or far < 1e-4:
+		return v
+	var to := ax.slerp(front, minf(a / far, 1.0)).normalized()
+	return Vector4(to.x, to.y, to.z, v.w)
+
+
 ## The way program [param keys]' tool goes at each key across the skin (millimeters, unit; none where it is never drawn along),
-## which [method _node_at] turns a flat brush to (only a brush with an edge across reads it): the way its handle leans ([method
+## which [method _node_at] turns a flat brush to (only a brush with an edge across reads it): the way its stroke goes ([method
 ## _pulls_of]), lifted the way it was last pressed and then the way it is next pressed, never the way it travels in the air, and
 ## kept in sign along the program so a stroke drawn back the way the last came does not roll it over half a turn between two keys.
 static func _dirs_of(keys: Array) -> PackedVector2Array:
@@ -5087,19 +5401,18 @@ static func _dirs_of(keys: Array) -> PackedVector2Array:
 
 
 ## ...the way of a stretch of a stroke, never of one step of it: a traced line's keys a fraction of a millimeter apart wobble a
-## few degrees, and each key's way would swing the 16 cm handle with it. A key's way is its stroke's chord from [constant
-## PULL_SPAN] millimeters behind it to as far ahead, a corner sharper than [constant PULL_CORNER] degrees still turned at; the
-## hand leans as it did until the way is [constant PULL_HOLD] degrees from it, turned to it whole only where a stroke begins past
-## it.
+## few degrees, and each key's way would roll the brush with it. A key's way is its stroke's chord from [constant PULL_SPAN]
+## millimeters behind it to as far ahead, a corner sharper than [constant PULL_CORNER] degrees still turned at; the brush stays
+## turned as it was until the way is [constant PULL_HOLD] degrees from it, turned to it whole only where a stroke begins past it.
 const PULL_SPAN := 5.0
 const PULL_CORNER := 60.0
 const PULL_HOLD := 20.0
 
 
-## The way a brush is drawn at each key of [param keys] across the skin (millimeters, unit), for its handle to lean ([constant
-## HELD_PULL]): pressed, the way its stroke goes there ([constant PULL_SPAN]; at a corner, between the two), held until it is
-## [constant PULL_HOLD] off; lifted where it was last pressed, the way it went there - else the way it next goes, so it comes down
-## already turned to its stroke. None for a dab, which goes nowhere.
+## The way a brush is drawn at each key of [param keys] across the skin (millimeters, unit): pressed, the way its stroke goes
+## there ([constant PULL_SPAN]; at a corner, between the two), held until it is [constant PULL_HOLD] off; lifted where it was last
+## pressed, the way it went there - else the way it next goes, so it comes down already turned to its stroke. None for a dab,
+## which goes nowhere.
 static func _pulls_of(keys: Array) -> PackedVector2Array:
 	var n := keys.size()
 	var xy := PackedVector2Array()

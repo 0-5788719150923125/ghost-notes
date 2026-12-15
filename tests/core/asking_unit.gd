@@ -16,10 +16,12 @@ class Taker extends Asking.Jobs:
 
 func _initialize() -> void:
 	Asking.clear()
-	_ok(not Asking.offers("sums") and Asking.ask("sums", [2, 3]) == null and String(Asking.who("writer")["agent"]).is_empty(), "nobody does it")
+	_ok(not Asking.offers("sums") and Asking.ask("sums", [2, 3]) == null and String(Asking.who("writer")["agent"]).is_empty(),
+		"nobody does it")
 	_ok(Asking.jobs().submit({"label": "a"}).is_empty() and Asking.jobs().closed() == Asking.NOBODY, "and no job is taken")
 	var silent := TalkedOver.at("user://nowhere")
-	_ok(not TalkedOver.offered() and silent.send("Softer.", {}) == Asking.NOBODY and not silent.busy(), "and a conversation is silent")
+	_ok(not TalkedOver.offered() and silent.send("Softer.", {}) == Asking.NOBODY and not silent.busy(),
+		"and a conversation is silent")
 	Asking.register("sums", func(a: int, b: int) -> int: return a + b)
 	Asking.take_jobs(Taker.new())
 	_ok(Asking.offers("sums") and Asking.ask("sums", [2, 3]) == 5 and Asking.jobs().submit({"label": "a"}) == "a",

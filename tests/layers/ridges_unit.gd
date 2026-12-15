@@ -126,7 +126,8 @@ func _others() -> void:
 		for l: Ridges in scene.layers:
 			for r in l._rows:
 				moved = maxf(moved, _span(l.edge(r)))
-		_ok(scene.layers.size() == (scene.declaration["steps"] as Array).size() and moved > 0.1, "%s, told as rows alone, stands and plays" % name)
+		_ok(scene.layers.size() == (scene.declaration["steps"] as Array).size() and moved > 0.1,
+			"%s, told as rows alone, stands and plays" % name)
 		scene.free()
 
 

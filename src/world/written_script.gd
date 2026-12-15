@@ -1,7 +1,8 @@
 extends RefCounted
 class_name WrittenScript
 
-## WrittenScript - a script written by hand as it is read aloud, as the voice reads it and the hand writes it: every paragraph put down a line at a time ([HandLines]), the pen a word or two ahead of the voice and the voice waiting where it cannot be
+## WrittenScript - a script written by hand as it is read aloud, as the voice reads it and the hand writes it: every paragraph put
+## down a line at a time ([HandLines]), the pen a word or two ahead of the voice and the voice waiting where it cannot be
 ## ([PenWaits]), each thing laid down the ruled page ([RuledFill]). What is inside a paragraph is [WrittenWords]'s. The rest is
 ## marks:
 ##

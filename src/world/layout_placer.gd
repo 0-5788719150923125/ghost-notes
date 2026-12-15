@@ -717,7 +717,8 @@ func stand(t: Dictionary, b: Dictionary, group: String, anchor: Dictionary, keep
 				if bb.intersects(worked):
 					score -= workspace_cost
 				score += rng.randf() * spread
-				return {"score": -score, "at": at, "rect": rect, "bb": bb, "outline": placed if not placed.is_empty() else Geo.moved(shape, at)})
+				return {"score": -score, "at": at, "rect": rect, "bb": bb, "outline": placed if not placed.is_empty()
+					else Geo.moved(shape, at)})
 		if not best.is_empty():
 			put(t, b, best, basis, group)
 			return {"at": best["at"], "height": box.size.y * k, "k": k}
@@ -865,8 +866,8 @@ func _strand_moves(things: Array, built: Array, keep_out: Array) -> Dictionary:
 
 
 ## Why a foot [param placed] (convex, on the surface) may not stand where it is, "" when it may: a flame in front of the `written`
-## row's `flame_line` ([param lit], its middle at [param at]), off the surface ([constant BuiltTop.THING_EDGE] in from its edge), in
-## [param keep_out] (but a strand of its own [param group]'s), or in what already stands (the row's `gap`).
+## row's `flame_line` ([param lit], its middle at [param at]), off the surface ([constant BuiltTop.THING_EDGE] in from its edge),
+## in [param keep_out] (but a strand of its own [param group]'s), or in what already stands (the row's `gap`).
 func _spot_trouble(placed: PackedVector2Array, lit: bool, at: Vector2, keep_out: Array, group := "") -> String:
 	if lit and at.y > _written("flame_line"):
 		return _why("flame")
@@ -1265,7 +1266,8 @@ class Written extends RefCounted:
 	## How tall thing [param t] can stand where it is written and be seen whole, meters; INF where it is not written.
 	func room(t: Dictionary) -> float:
 		return INF if not t.has("at") \
-			else TopView.headroom_at(of["camera"], float(of["fov"]), BuiltTop.ORIGIN + Vector2(float(t["at"][0]), float(t["at"][1]))
+			else TopView.headroom_at(of["camera"], float(of["fov"]), BuiltTop.ORIGIN
+				+ Vector2(float(t["at"][0]), float(t["at"][1]))
 			* 0.01)
 
 	## Where thing [param t] (made safe) is written to stand, in words.

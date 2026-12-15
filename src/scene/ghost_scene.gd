@@ -253,9 +253,10 @@ func told(key: String) -> Variant:
 
 ## What a scene can be told: the rows of its own `FIELDS` (and an ancestor's), one per setting - `label`, `type` ("choice", or a
 ## number type of [Types] for a rolled number, whole where its `range` is), `options` (a choice's: the name of the scene's own
-## table its choices are; repeats weight the seed's pick), `range` (a number's `[lo, hi]`, what the seed draws from - [method number]), `default` (null: drawn
-## from the seed), `blurb`. What the storyboard's inspector builds its rows from ([method SceneRoster.fields_of]) and
-## docs/scenes.md shows; docs.py holds each row to the code that reads it. A declared scene's are its declaration's.
+## table its choices are; repeats weight the seed's pick), `range` (a number's `[lo, hi]`, what the seed draws from - [method
+## number]), `default` (null: drawn from the seed), `blurb`. What the storyboard's inspector builds its rows from ([method
+## SceneRoster.fields_of]) and docs/scenes.md shows; docs.py holds each row to the code that reads it. A declared scene's are its
+## declaration's.
 static func fields_of(script: Script) -> Dictionary:
 	var d := declaration_of(script)
 	if not d.is_empty():
@@ -307,7 +308,8 @@ static func declared(name: String) -> GhostScene:
 	return scene
 
 
-## Scenes are declared in [param folder] too ([SceneRoster] reads them on its next [method SceneRoster.refresh]); [param too] false, no more.
+## Scenes are declared in [param folder] too ([SceneRoster] reads them on its next [method SceneRoster.refresh]); [param too]
+## false, no more.
 static func declare_in(folder: String, too := true) -> void:
 	_declaring.lock()
 	if _declared_in.has(folder):

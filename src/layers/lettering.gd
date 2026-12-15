@@ -22,7 +22,8 @@ extends Layer.Base
 const FIELDS := {
 	"ends_word": {"label": "Ends a word", "type": "data", "moves": true, "default": {"signal": "movement"},
 		"blurb": "What ends the word being written, each time it rises past its mark."},
-	"presses_by": {"label": "Pressed by", "type": "data", "moves": true, "default": {"signal": "flux", "times": 20.0, "min": 0.0, "max": 1.0},
+	"presses_by": {"label": "Pressed by", "type": "data", "moves": true,
+		"default": {"signal": "flux", "times": 20.0, "min": 0.0, "max": 1.0},
 		"blurb": "How hard the pen presses."},
 	"signs": {"label": "Signs", "type": "whole", "min": 2, "max": 60, "default": null,
 		"blurb": "How many signs the alphabet has. Unset, 18 to 40."},

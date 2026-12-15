@@ -95,6 +95,7 @@ func serve(panel: ReadingPanel) -> void:
 	_doc = reading.doc_source()
 	_text = reading.source_box()
 	hand = EpisodeHand.new(open_episode, func() -> ShowProducer: return _producer, _run, self)
+	hand.brief = func() -> String: return _text.text if _text != null else ""
 	hand.live = func(what: Dictionary) -> void:
 		if reading != null and is_instance_valid(reading):
 			reading.publish_live(block_key, what, true)

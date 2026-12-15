@@ -29,7 +29,8 @@ extends Layer.Base
 const FIELDS := {
 	"chops_by": {"label": "Chopped by", "type": "data", "moves": true, "default": {"signal": "movement"},
 		"blurb": "What roughens the surface, times its chop."},
-	"quickens_by": {"label": "Quickened by", "type": "data", "moves": true, "default": {"signal": "energy", "times": 2.0, "min": 0.0, "max": 1.0},
+	"quickens_by": {"label": "Quickened by", "type": "data", "moves": true,
+		"default": {"signal": "energy", "times": 2.0, "min": 0.0, "max": 1.0},
 		"blurb": "What lights it, eased."},
 	"strikes": {"label": "Strikes", "type": "data", "moves": true, "default": {"signal": "beat"},
 		"blurb": "What strikes it: each time it rises past `strikes_at`."},

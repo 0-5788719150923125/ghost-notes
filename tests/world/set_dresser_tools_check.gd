@@ -439,7 +439,8 @@ func _producer() -> bool:
 	spy._make_step("table")
 	var extra: Dictionary = spy.sent.get("extra", {})
 	var prompt := String((spy.sent.get("prompt", {}) as Dictionary).get("prompt", ""))
-	var preview: TriedAside = ((AskedSteps.of(spy)._tools.get("table", {}) as Dictionary).get("set") as DraftTools).given["stage"] \
+	var preview: TriedAside = ((AskedSteps.of(spy)._tools.get("table",
+		{}) as Dictionary).get("set") as DraftTools).given["stage"] \
 		if AskedSteps.of(spy)._tools.has("table") \
 		else null
 	_ok(preview != null and String(preview._says.call("")["title"]) == "Test Tarot" and String(preview._says.call("")["byline"])

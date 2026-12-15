@@ -19,7 +19,8 @@ extends Layer.Base
 
 ## What it can be told, as rows ([method Layer.fields_of]); every layer also takes [constant Layer.Base.COMMON].
 const FIELDS := {
-	"quickens_by": {"label": "Quickened by", "type": "data", "moves": true, "default": {"signal": "energy", "min": 0.0, "max": 1.0},
+	"quickens_by": {"label": "Quickened by", "type": "data", "moves": true,
+		"default": {"signal": "energy", "min": 0.0, "max": 1.0},
 		"blurb": "What it goes faster and is brighter by, eased."},
 	"glows_by": {"label": "Glows by", "type": "data", "moves": true, "default": {"signal": "beat", "min": 0.0, "max": 1.0},
 		"blurb": "What makes it glow, at once, dying away after."},

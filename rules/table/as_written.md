@@ -72,7 +72,7 @@ nothing called "{{name}}" has been put - make it with put first
 
 # fixed_stands
 
-"{{name}}" is one of the show's fixed things: it stands where the brief puts it - build round it
+"{{name}}" is one of the show's own props: it stands where the brief puts it - build round it
 
 # fixed_size
 
@@ -271,7 +271,7 @@ nothing called "{{name}}" is kept in the library - search it with library
 
 # kept_fixed
 
-"{{name}}" is one of the show's fixed things, which stand already
+"{{name}}" is one of the show's own props, which stand already
 
 {{! --- The top and its layers ([BuiltTop]) }}
 # table

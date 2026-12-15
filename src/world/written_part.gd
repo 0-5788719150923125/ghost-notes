@@ -1,12 +1,12 @@
 extends FormatPart
 class_name WrittenPart
 
-## WrittenPart - a script written by hand as it is read ([WrittenScript]), laid out on the sheet it is written on: its lines, drawings,
-## strikes and points made the page's actions ([PageState]), and what else its marks ask for handed to the parts that do it - the
-## stills and the rests to whoever frames the page ([member PageState.stills_from], [member PageState.rests]), the points at the
-## lens and the inks to the pen's gestures ([PenGesturesPart]), the passages read over a picture to the pictures over the frame
-## ([PicturesPart]), each where the format has one. What the page lies on is another's ([TopPart], asked `dress_top`), and so are
-## the pen's plan ([PenPart], its pace `ahead`) and the camera.
+## WrittenPart - a script written by hand as it is read ([WrittenScript]), laid out on the sheet it is written on: its lines,
+## drawings, strikes and points made the page's actions ([PageState]), and what else its marks ask for handed to the parts that do
+## it - the stills and the rests to whoever frames the page ([member PageState.stills_from], [member PageState.rests]), the points
+## at the lens and the inks to the pen's gestures ([PenGesturesPart]), the passages read over a picture to the pictures over the
+## frame ([PicturesPart]), each where the format has one. What the page lies on is another's ([TopPart], asked `dress_top`), and
+## so are the pen's plan ([PenPart], its pace `ahead`) and the camera.
 ##
 ## Draws from the reading's document: `source`, and the block its setting `rows` names: the hand's `seed` and which `hand`, each
 ## sketch's SVG (`svgs`, by [method WrittenScript.sketches]' keys), TeX's layout of them (`ink`) and each picture's file

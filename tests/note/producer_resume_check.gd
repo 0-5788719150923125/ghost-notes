@@ -112,7 +112,8 @@ func _restart() -> bool:
 	_ok(not AskedSteps.of(p).can_resume("acts"), "a live job cannot be resumed a second time")
 	p.stop()
 	p = _producer(ep)
-	_ok(AskedSteps.of(p).can_resume("acts") and AskedSteps.of(p).resume("acts").is_empty(), "another interruption can be resumed again")
+	_ok(AskedSteps.of(p).can_resume("acts") and AskedSteps.of(p).resume("acts").is_empty(),
+		"another interruption can be resumed again")
 	_ok((AskedSteps.of(p)._tools["acts"]["set"] as DraftTools)._looks == 29, "a second resume does not reset looks")
 	AskedSteps.of(p).land("acts", {"ok": false, "error": "writer crashed"})
 	_ok(p._errors.has("acts") and AgentResume.read_checkpoint(dir).get("calls") == 91,
@@ -213,7 +214,8 @@ func _explicit_remake() -> bool:
 	p.spec["writer"] = "bedrock"
 	p.begin(["acts"], true)
 	p.stop()
-	_ok(not AskedSteps.of(p).can_resume("acts"), "regenerating with a one-shot writer cannot resurrect an earlier tool draft as legacy progress")
+	_ok(not AskedSteps.of(p).can_resume("acts"),
+		"regenerating with a one-shot writer cannot resurrect an earlier tool draft as legacy progress")
 	return true
 
 

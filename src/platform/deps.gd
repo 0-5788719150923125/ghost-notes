@@ -369,12 +369,11 @@ const MANAGED := [
 		"kind": KIND_MANAGED,
 		"path": "user://paint_venv",
 		"requirements": "res://hosts/paint/requirements.txt",
-		"imports": "numpy, scipy, PIL, torch",
-		"size": "~3 GB",
-		"used_for": "numpy, SciPy, Pillow and PyTorch, for the painter at the table (hosts/paint/run.py): "
-			+ "a show's picture painted again in layers, each laid with real "
-			+ "marks found by gradient descent - on the GPU where there is one. Built the first time a "
-			+ "table show paints its layers.",
+		"imports": "numpy, scipy, PIL",
+		"size": "~150 MB",
+		"used_for": "numpy, SciPy and Pillow, for the painter at the table (hosts/paint/run.py): "
+			+ "a show's approved picture painted again in layers, each laid with real marks. Built "
+			+ "the first time a table show paints its layers.",
 	},
 	{
 		"key": "puppet_venv",

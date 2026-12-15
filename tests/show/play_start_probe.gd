@@ -8,10 +8,12 @@ extends Node
 ## first paragraph and Play pressed once more. For looking; nothing is held.
 ##
 ##   GHOST_PROBE_GPU=1 tests/run_boot_probe.sh tests/show/play_start_probe.gd 300 --note=<file.md> [--run=3]
-##       [--wait=2] [--long=100] [--settle=6] [--shots=0,5,9.5] [--once] [--folder]
+##       [--wait=2] [--long=100] [--settle=6] [--shots=0,5,9.5] [--once] [--folder] [--episode=<dir>] [--away] [--leave=S]
 ##
 ## `--shots` also saves the window the frame the show is put up. `--folder` copies what the note's steps made (its folder under
-## `user://readings`: a pop-up's design, its pictures' picks) beside the copy. `--shots` saves the window before the first Play
+## `user://readings`: a pop-up's design, its pictures' picks) beside the copy; `--episode` opens on a copy of that one episode;
+## `--away` builds an episode's set on a worker, as the app does; `--leave`
+## presses New episode that many seconds in, watches `--wait` more and ends. `--shots` saves the window before the first Play
 ## and as the show's clock passes each time given; `--once` ends after the first play.
 
 const ROOT := "user://play_start_probe"
@@ -25,6 +27,8 @@ var _wait := 2.0
 var _shots := PackedFloat32Array()
 var _once := false
 var _folder := false
+var _episode := ""
+var _leave := -1.0
 var _shot_up := false
 var _made := Vector4i.ZERO
 var _main: App.Main = null
@@ -54,6 +58,12 @@ func _go() -> void:
 			_once = true
 		elif a == "--folder":
 			_folder = true
+		elif a.begins_with("--leave="):
+			_leave = float(a.trim_prefix("--leave="))
+		elif a == "--away":
+			EpisodeSetPart.away_in_tests = true
+		elif a.begins_with("--episode="):
+			_episode = a.trim_prefix("--episode=").trim_suffix("/")
 	if not FileAccess.file_exists(_note):
 		print("play_start_probe: no note at '%s' (--note=<file.md>)" % _note)
 		get_tree().quit(1)
@@ -61,6 +71,9 @@ func _go() -> void:
 	Files.remove_tree(ROOT)
 	NoteStore.root = ROOT + "/notes"
 	NoteUpload.root = ROOT + "/folders"
+	if not _episode.is_empty():
+		Episode.root = ROOT + "/table"
+		_copy_dir(_episode, Episode.root.path_join(_episode.get_base_dir().get_file()).path_join(_episode.get_file()))
 	get_tree().root.size = Vector2i(1280, 720)
 	var raw := FileAccess.get_file_as_string(_note)
 	var title := FrontMatter.field_of(raw, "title")
@@ -84,6 +97,15 @@ func _go() -> void:
 		await get_tree().process_frame
 	print("play_start_probe: opened %s (format %s) %d ms ago; the voice host up after %d ms more" % [note.get_file(),
 		Director.resolved_format(), Time.get_ticks_msec() - t_open, Time.get_ticks_msec() - t_host])
+	if _leave >= 0.0:
+		await _watch_for("before New episode", _leave)
+		var card := _main.find_children("*", "EpisodesCard", true, false)
+		print("play_start_probe: New episode pressed, a set being built: %s" % (Director.shown_format() != null
+			and Director.shown_format().building()))
+		(card[0] as EpisodesCard)._new_episode()
+		await _watch_for("after New episode", _wait)
+		get_tree().quit(0)
+		return
 	await _watch_for("before the first play", _wait)
 	if not _shots.is_empty():
 		await _shoot("before Play")

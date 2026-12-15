@@ -884,15 +884,15 @@ submit are the tools.
 Nothing was put: give `things` (a list of things), `materials`, `effects`, the table's `top` or `layers`, its
 `light`, its `sound`, its `ride`, or an `idea`.
 
-{{! One of the show's fixed things stands as the brief writes it, never put again. }}
+{{! One of the show's own props stands as the brief writes it, never put again. }}
 # replies.fixed_placed
 
-"{{name}}" is one of the show's fixed things: it stands as the brief writes it, and is not put again - place
+"{{name}}" is one of the show's own props: it stands as the brief writes it, and is not put again - place
 it with blueprint
 
 # replies.fixed
 
-"{{name}}" is one of the show's fixed things: it stands as the brief writes it, and is not put again
+"{{name}}" is one of the show's own props: it stands as the brief writes it, and is not put again
 
 # replies.put
 
@@ -934,7 +934,7 @@ its own{{/kinds}}
 {{! --- remove and look }}
 # replies.stays
 
-{{name}} (one of the show's fixed things, which stay)
+{{name}} (one of the show's own props, which stay)
 
 # replies.taken_off
 

@@ -556,7 +556,7 @@ static func made_before(step: String, wanted: Array, show: String, seed: int) ->
 	return out
 
 
-## The props kept as [param names] as a table's fixed things are written ([CarriedProps]): `{things, materials}`, each named its
+## The props kept as [param names] as a show's own props are written ([CarriedProps]): `{things, materials}`, each named its
 ## own and placed by whoever sets the table (no `at`). A name not kept is left out.
 static func given(names: Array) -> Dictionary:
 	var out := {"things": [], "materials": {}}

@@ -77,7 +77,8 @@ static func build(row: Dictionary, top: Dictionary, v: Dictionary, seed: int) ->
 		var at := pad.get_center()
 		layers.append({"name": "the pad", "what": "a worn pad", "outline": "rect",
 			"size": [pad.size.x * 100.0, pad.size.y * 100.0],
-			"at": [(at.x - mid.x - BuiltTop.TOP_AT.x) * 100.0, (at.y - mid.y - BuiltTop.TOP_AT.y) * 100.0], "turn": float(p["turn"]),
+			"at": [(at.x - mid.x - BuiltTop.TOP_AT.x) * 100.0, (at.y - mid.y - BuiltTop.TOP_AT.y) * 100.0],
+				"turn": float(p["turn"]),
 			"fabric": String(v["pad"]), "pattern": {"kind": "plain", "colors": [String(v["pad_color"])]},
 			"border": {"width": float(p["border"]), "inset": 0.0, "color": String(p["border_color"])}})
 	var built := BuiltTop.build(BuiltTop.sanitize(made, layers, {}, [], PackedStringArray(), false), seed)

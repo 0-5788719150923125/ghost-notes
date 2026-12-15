@@ -1,8 +1,8 @@
 extends RefCounted
 class_name PlayedTold
 
-## PlayedTold - a session played on a top as an agent is told it: what happened, what it all comes to, who was drawn and what was heard.
-## Each is a gatherer a step's prompt asks by name ([constant Pipeline.ASKS]).
+## PlayedTold - a session played on a top as an agent is told it: what happened, what it all comes to, who was drawn and what was
+## heard. Each is a gatherer a step's prompt asks by name ([constant Pipeline.ASKS]).
 
 
 ## Everyone its pages may show: those with a sheet, and whoever has been drawn who is no thing.

@@ -1689,7 +1689,7 @@
 		"paced": {"step": "acts", "asks": "paced_by", "keeps": "paced_as",
 			"head": {"label": "Pacing",
 				"blurb": "How this show's hands work at the table. Unset is the default; the table is set with a change the next time it stands."}},
-		"given": {"brief": {"asks": "brief_of", "with": [{"handed": "brief_written"}]},
+		"given": {"brief": {"asks": "brief_of", "with": [{"handed": "brief_written"}, {"handed": "dir", "else": ""}]},
 			"deck": {"asks": "listed_in", "with": [{"handed": "brief_written"}]},
 			"fixed": {"asks": "carried_in",
 				"with": [{"handed": "brief_written"}, {"it": {"handed": "dir"}, "where": "1 - sets_itself", "else": ""}]},

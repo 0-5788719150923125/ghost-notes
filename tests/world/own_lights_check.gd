@@ -9,8 +9,8 @@ extends "res://tests/check_case.gd"
 ## - Shafts chosen put its own out; none again, they are back.
 ## - A mark dimming the format's own shafts dims the window, and no other light.
 ## - What its note chooses stands the top again, the same choice twice only once.
-## - Told to follow the document, it stands by that alone, its number and where a hand put a thing read from the note's rows, again
-##   only where those change (CONTROL: following the script, the same document stands nothing).
+## - Told to follow the document, it stands by that alone, its number and where a hand put a thing read from the note's rows,
+##   again only where those change (CONTROL: following the script, the same document stands nothing).
 ##
 ##   godot --headless --path . --script tests/world/own_lights_check.gd
 

@@ -6,9 +6,9 @@ extends "res://tests/unit_ok_case.gd"
 ## - the leaf, the flex and the thirds keep the paper's length at five turns, to a tenth of a millimeter (control: a bend
 ##   whose `at` is `1.5 * run` stretches it);
 ## - the leaf lies flat on its spine's right at turn 0 and on its left at turn 1 (control: at turn 0.5 it stands up);
-## - a book's leaf lies along its section's line ([method BoundSection.line]) for a thin block, a thick one near its end and a leaf
-##   mid-turn, bowed, to a millionth of a page (control: its first arc left out, it strays); mirrored, its mesh is cut the other
-##   way round and its pictures read as they did (control: not mirrored);
+## - a book's leaf lies along its section's line ([method BoundSection.line]) for a thin block, a thick one near its end and a
+##   leaf mid-turn, bowed, to a millionth of a page (control: its first arc left out, it strays); mirrored, its mesh is cut the
+##   other way round and its pictures read as they did (control: not mirrored);
 ## - the pad's page lies flat on the pad at turn 0; at turn 1 its foot is under the pad and nothing lies under the desk; at turn
 ##   0.2 its right corner is higher than its left (control: at turn 0 they are level);
 ## - refused, with why: a term past the longest, a term reading a step before, a term calling noise, nine arcs, an arc naming

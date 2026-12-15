@@ -230,7 +230,8 @@ func _refine() -> void:
 	_ok(ep.versions("table").size() == 1 and String(ep.record("table").get("by", "")) == "hand" and not ep.kept("table"),
 		"the table before is a version back, and the new one is a hand's, never locked (the lock is the author's)")
 	var before := ep.digest("table")
-	_ok(not AskedSteps.of(maker).change_landed("table", "make it round", "I would rather not.").is_empty() and ep.digest("table") == before,
+	_ok(not AskedSteps.of(maker).change_landed("table", "make it round", "I would rather not.").is_empty() and ep.digest("table")
+		== before,
 		"control: an answer that is no table writes nothing")
 	_ok(not AskedSteps.of(maker).change_landed("table", "make it round",
 		JSON.stringify({"top": (now as Dictionary)["top"], "layers": []})).is_empty()

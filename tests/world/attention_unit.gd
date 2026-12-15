@@ -77,7 +77,8 @@ func _eased() -> void:
 	var follows := _eased_part([{"t0": 0.0, "t1": 90.0, "spot": moves}], home)
 	var half := _eased_part([{"t0": 0.0, "t1": 90.0, "spot": near, "weight": 0.5}], home)
 	_ok(is_equal_approx(follows.shot(60.0).eye.x, 0.6) and is_equal_approx(follows.shot(70.0).eye.x, 0.7)
-		and is_equal_approx(half.shot(60.0).at.x, 0.2), "a spot that moves is followed, and a look of half the weight goes half way")
+		and is_equal_approx(half.shot(60.0).at.x, 0.2),
+			"a spot that moves is followed, and a look of half the weight goes half way")
 	for p: AttentionPart in _made:
 		p.free()
 

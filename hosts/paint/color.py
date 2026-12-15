@@ -1,7 +1,7 @@
-"""Color for the painting lab (TEST_PLAN.md): the show's own encoding, OKLab for judging, and paints mixed as pigments.
+"""Color for the painter: the show's own encoding, OKLab for judging, and paints mixed as pigments.
 
 The show's encoding: the skin shader holds paint as sRGB and prop.gdshader decodes it with a plain `pow 2.2`, never the sRGB
-curve - so the lab decodes the same way, or a color matched here would come out another shade there.
+curve - so the painter decodes the same way, or a color matched here would come out another shade there.
 
 OKLab, x100: a difference of 1 is about the least an eye sees side by side; 10 is plainly another color (the engine's `NEED`).
 

@@ -266,9 +266,9 @@ func _notification(what: int) -> void:
 ## [param body], what the voice reads of a note shown in format [param key], with the rests its pen needs ([method
 ## PenPace.voice_rests]) as hesitations before the words they come before - where the format's pen writes its pages in a hand (a
 ## `page` part and the `hand` layout), else as it is. [param doc] is the session it is read in: `seed`, `hand` (the author's
-## choice, or "random" for the seed's draw, [method WritingHands.drawn]), and the note's words the pages are typeset from (`source`,
-## else [param body]) with its `title`, and what the note sets of the format's parts (`parts`: how its citations are printed). The
-## pages and the pen's lines are laid out as the format lays them for that session.
+## choice, or "random" for the seed's draw, [method WritingHands.drawn]), and the note's words the pages are typeset from
+## (`source`, else [param body]) with its `title`, and what the note sets of the format's parts (`parts`: how its citations are
+## printed). The pages and the pen's lines are laid out as the format lays them for that session.
 static func voiced(key: String, body: String, doc: Dictionary = {}) -> String:
 	var written := false
 	for p: Variant in (Format.REGISTRY.get(key, {}) as Dictionary).get("parts", []):

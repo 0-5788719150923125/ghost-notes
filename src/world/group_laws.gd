@@ -289,6 +289,8 @@ static func baked(law: Dictionary, many: int, d: float, seed: int, takes: Dictio
 	if not why.is_empty():
 		push_error("GroupLaws: %s: %s" % [String(law.get("label", "a law")), why])
 		return out
+	if many <= 0:
+		return out
 	# a member's terms that never read the moment (nor a term that does) are worked once for it, the rest at every moment, each
 	# set as a script ([method Terms.fast]) over one row of numbers: the names handed, then every term
 	var made := _compiled(law)

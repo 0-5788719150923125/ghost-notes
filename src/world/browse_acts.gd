@@ -1,8 +1,8 @@
 extends RefCounted
 class_name BrowseActs
 
-## BrowseActs - what a hand does on a screen that shows the web, where it fell: the acts a script's marks ask for ([WebScript]), as a
-## gaps part placed them in the voice's rests (`[{a, t0, s}]`, [method GapsPart.schedule]), each one's moments ([method
+## BrowseActs - what a hand does on a screen that shows the web, where it fell: the acts a script's marks ask for ([WebScript]),
+## as a gaps part placed them in the voice's rests (`[{a, t0, s}]`, [method GapsPart.schedule]), each one's moments ([method
 ## WebScript.phases]) at its speed. From them, at any moment: how far the device is turned to landscape and the dissolve between
 ## its two layouts ([method turn_at], [method fade_at]), when a page comes up ([method shown_at], [method arrived_at]), whether
 ## the hand is at work or the eye only skimming ([method hand_at]) - and the steps the browsing engine draws the screen from
