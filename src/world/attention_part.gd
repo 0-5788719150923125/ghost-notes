@@ -9,6 +9,11 @@ class_name AttentionPart
 ## every flown camera has ([CameraFollow]: the Camera card's over the format's own). A format snaps it where its show jumps
 ## ([method snap]).
 ##
+## WITH `follows: eased` THERE IS NO SPRING: the whole view is the shot it rests on and each look an [EyeShot.Want] laid over it
+## ([method EyeShot.laid]), in over its `ease` from its start and out over it once its linger is done - a look may give its own
+## `ease` and `weight`, and its spot a `frame` ((want, moment) -> [EyeShot]) that moves. The shot at a moment is the same
+## however it is come to: a seek, a render and the live show agree.
+##
 ## WHAT IS TURNED TO IS SEEN ([method settle]): a look the next cuts sooner than `glance_least` is not taken (the eye would only
 ## swerve toward it), nor one between two looks at one thing sooner than `look_least` - unless it outlasts what begins over it, is
 ## `sticky`, or its kind is one turned to to read (`read`); every look is held at least `look_least` from its start and on to its
@@ -22,6 +27,9 @@ class_name AttentionPart
 const FIELDS := {
 	"camera": {"label": "Camera", "type": "ref", "to": "cameras", "default": "",
 		"blurb": "The Camera card's camera it is, by its key ([Cameras]): its aim wanders by that camera's Sway (none: it holds still)."},
+	"follows": {"label": "Follows", "type": "choice", "options": ["springs", "eased"], "default": "springs",
+		"blurb": "How it goes to what it turns to: on the Camera card's springs, or `eased`, the same at a moment however it is come to."},
+	"ease": {"label": "Ease", "type": "seconds", "default": 2.5, "blurb": "With `follows: eased`: how long each move takes at least."},
 	"home_after": {"label": "Home after", "type": "seconds", "default": 9.0, "note": true, "range": [3.0, 30.0], "step": 0.5,
 		"blurb": "How long after the last look ends the eye waits before easing back to the whole view, where a look says no `linger`."},
 	"look_least": {"label": "Least look", "type": "seconds", "default": 10.0, "note": true, "range": [3.0, 20.0], "step": 0.5,
@@ -164,6 +172,9 @@ func tick(delta: float, t: float) -> void:
 	if cam == null or home.is_empty():
 		return
 	var w := _at(t)
+	if _eased:
+		_shown(cam, t)
+		return
 	var aim := _lk_aim[w] if w >= 0 else _home_aim
 	var eye := _lk_eye[w] if w >= 0 else _home_eye
 	var fov := _lk_fov[w] if w >= 0 else _home_fov
@@ -177,6 +188,46 @@ func tick(delta: float, t: float) -> void:
 		_follow.step([aim, eye, fov], delta, _follow.value(1))
 	cam.fov = float(_follow.value(2))
 	cam.look_at_from_position(_follow.value(1), _follow.value(0), Vector3.UP)
+
+
+## The eye at [param t] with no spring: its wants laid over the whole view, swayed.
+func _shown(cam: Camera3D, t: float) -> void:
+	var s := shot(t)
+	var aim := s.at
+	if not _camera.is_empty():
+		aim += Cameras.sway_at(t, _in_force.entry(format.feed.cameras if format.feed != null else [], format.key, _camera))
+	cam.fov = s.fov
+	cam.look_at_from_position(s.eye, aim, Vector3.UP)
+
+
+## The shot at [param t] with `follows: eased`.
+func shot(t: float) -> EyeShot:
+	_at(t)
+	return EyeShot.laid(_home_shot, _wants, t, _home_aim)
+
+
+## The looks as what is wanted of an eased eye: each until its linger is done, or - where another takes over and outlasts it -
+## until that one has come in, so the eye goes straight on and never back to the whole view between.
+func _want_looks() -> void:
+	_wants = []
+	_home_shot = EyeShot.of(_home_eye, _home_aim, _home_fov)
+	for k in _looks_n:
+		if _lk_spot[k] == 0:
+			continue
+		var look: Dictionary = looks[k]
+		var w := EyeShot.Want.new()
+		w.still = EyeShot.of(_lk_eye[k], _lk_aim[k], _lk_fov[k])
+		w.frame = (look["spot"] as Dictionary).get("frame", Callable())
+		w.weight = float(look.get("weight", 1.0))
+		w.t0 = _lk_t0[k]
+		w.t1 = _lk_t1[k] + (_lk_linger[k] if not is_nan(_lk_linger[k]) else _home_after)
+		var last: EyeShot.Want = _wants.back() if not _wants.is_empty() else null
+		var from := last.framed(w.t0) if last != null and last.t1 >= w.t0 else _home_shot
+		w.ease = maxf(float(look.get("ease", _ease)), from.eye.distance_to(w.framed(w.t0).eye) * w.weight * 1.5 / Cameras.SPEED)
+		for was in _wants:
+			if w.t0 <= was.t1 and w.t1 >= was.t1:
+				was.t1 = w.t0 + w.ease
+		_wants.append(w)
 
 
 ## What the eye looks at, at [param t]: the latest look begun that still holds it; with none, the one it looked at last, for its
@@ -195,8 +246,11 @@ func at(t: float) -> Dictionary:
 func _at(t: float) -> int:
 	if not is_same(settings, _settings_seen):
 		_take_settings()
+		_looks_of = null
 	if _looks_changed():
 		_index()
+		if _eased:
+			_want_looks()
 	var best := -1
 	var last_end := -INF
 	var last := -1
@@ -236,6 +290,11 @@ var _home_fov := 0.0
 var _settings_seen: Variant = null
 var _camera := ""
 var _home_after := 0.0
+var _eased := false
+var _ease := 2.5
+## Eased: the whole view's shot and what is wanted over it ([method _want_looks]).
+var _home_shot: EyeShot
+var _wants: Array[EyeShot.Want] = []
 
 
 func _looks_changed() -> bool:
@@ -272,6 +331,8 @@ func _take_settings() -> void:
 	_settings_seen = settings
 	_camera = String(setting("camera"))
 	_home_after = float(setting("home_after"))
+	_eased = String(setting("follows")) == "eased"
+	_ease = maxf(float(setting("ease")), 0.01)
 
 
 func settings_changed() -> void:
@@ -443,4 +504,6 @@ func arrival_at(t: float, key: String) -> float:
 	var to := spot_of(key, 0.0)
 	if was.is_empty() or to.is_empty():
 		return 0.0
+	if _eased:
+		return maxf(_ease, Vector3(was["eye"]).distance_to(to["eye"]) * 1.5 / Cameras.SPEED)
 	return follow().arrival(CameraFollow.apart(was["eye"], was["aim"], to["aim"]))

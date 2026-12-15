@@ -1,6 +1,6 @@
 {"label": "Filaments",
 	"blurb": "Branching lines grown along a swirling current: lightning that strikes toward one point on the beat and dies from its tips, nerve-like tendrils that creep, hold and draw back, or long threads that flow across the frame.",
-	"framing": "subject",
+	"rotation": ["drift", "static"], "framing": "subject",
 	"view": {"move": 0.03, "zoom": 0.05},
 	"fields": {
 		"kind": {"label": "Kind", "type": "choice", "options": "kinds",

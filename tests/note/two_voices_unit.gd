@@ -28,6 +28,7 @@ func _init() -> void:
 
 
 func _run() -> void:
+	AgentsHere.register()
 	_check()
 	Pipeline._held.erase("two_voices")
 	Rules.clear()
@@ -87,7 +88,7 @@ func _told(i: int) -> String:
 # Who makes [param ep], its jobs answered at once from [constant REPLIES].
 func _maker(ep: Episode) -> ShowProducer:
 	var maker := ShowProducer.new(ep, {"title": "Long Distance", "turns": 2, "voices": ["Ada", "Bo"]})
-	maker._submit_job = func(job: Dictionary) -> String:
+	AskedSteps.of(maker)._submit_job = func(job: Dictionary) -> String:
 		var step := String(job["label"]).get_slice(" ", 1)
 		var nth := _asked.filter(func(a: Dictionary) -> bool: return a["step"] == step).size()
 		_asked.append({"step": step, "job": job})

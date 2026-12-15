@@ -10,7 +10,7 @@ class_name LaidTopProps
 ##
 ## WHAT THE TOP KEEPS BESIDE ITS MAKES IS THE RECIPE'S `keeps` ([constant LaidTop.KEEP]), each properties a person sets or Roll
 ## draws from a number of its own: one with a `role` is said on that thing's entry (the colors many copies are drawn in, a glass's
-## glow); one with none stands above them with an entry of its own - the desk itself ([DescribedDesk], whose Choose… opens the Dex
+## glow); one with none stands above them with an entry of its own - the desk itself ([DescribedTop], whose Choose… opens the Dex
 ## on desks drawn from many numbers, [DeskDraws]) and what grows over the top ([Growth]: pictured grown round the note's own top,
 ## the desk standing with it for scale). What any of it is called is the recipe's `said` ([constant LaidTop.SAID]).
 ##
@@ -47,7 +47,7 @@ func _init(rows: LaidTopRows = null) -> void:
 static func recipes() -> PackedStringArray:
 	var out := PackedStringArray()
 	for key: String in Format.REGISTRY:
-		var of := String(Format.part_settings(key, "laid_top").get("recipe", ""))
+		var of := String(Format.part_settings(key, "top").get("recipe", ""))
 		if not of.is_empty() and not out.has(of):
 			out.append(of)
 	return out
@@ -217,7 +217,7 @@ func model_of(key: String) -> Dictionary:
 		return PropStudio.model_made(grown)
 	if _part_of(key) == DESK and _rows != null:
 		var spec := _rows.part(DESK)
-		return PropStudio.model_made(await desk_away(_recipe, DescribedDesk.values(desk_row(_recipe), spec), _part_seed(spec)))
+		return PropStudio.model_made(await desk_away(_recipe, DescribedTop.values(desk_row(_recipe), spec), _part_seed(spec)))
 	return await super(key)
 
 
@@ -238,9 +238,9 @@ func _notification(what: int) -> void:
 
 # --- what it keeps -------------------------------------------------------------------------------------------------------
 
-## Recipe [param of]'s desk row ([method DescribedDesk.row_of]).
+## Recipe [param of]'s desk row ([method DescribedTop.row_of]).
 static func desk_row(of: String) -> Dictionary:
-	return DescribedDesk.row_of(Layout.recipe(of)["desk"])
+	return DescribedTop.row_of(Layout.recipe(of)["desk"])
 
 
 ## An entry for each thing the top keeps that is no role's: the desk itself, what grows over it.
@@ -259,9 +259,9 @@ func _part_rows() -> Array:
 		var picture: Variant = null
 		if name == DESK:
 			verbs.push_front({"key": "choose", "label": "Choose…", "opens": true, "tip": String(row["choose"])})
-			var v := DescribedDesk.values(desk_row(_recipe), spec)
+			var v := DescribedTop.values(desk_row(_recipe), spec)
 			var seed := _part_seed(spec)
-			line = DescribedDesk.line_of(desk_row(_recipe), v)
+			line = DescribedTop.line_of(desk_row(_recipe), v)
 			picture = library.pictures.of_made(part_hash(_recipe, v, seed), func() -> Dictionary: return await desk_away(_recipe, v, seed))
 		else:
 			var grows: Dictionary = Layout.recipe(_recipe)[GROWN]
@@ -289,10 +289,10 @@ static func part_hash(of: String, v: Dictionary, seed: int) -> String:
 	return (of + " desk " + JSON.stringify([v, seed], "", true)).sha256_text().left(16)
 
 
-## Recipe [param of]'s desk of [param v] drawn from [param seed] built alone on a worker ([method DescribedDesk.made]): `{node,
+## Recipe [param of]'s desk of [param v] drawn from [param seed] built alone on a worker ([method DescribedTop.made]): `{node,
 ## size}`.
 static func desk_away(of: String, v: Dictionary, seed: int) -> Dictionary:
-	return await Workers.away(func() -> Dictionary: return DescribedDesk.made(desk_row(of), Layout.recipe(of)["top"], v, seed), "a desk pictured", {})
+	return await Workers.away(func() -> Dictionary: return DescribedTop.made(desk_row(of), Layout.recipe(of)["top"], v, seed), "a desk pictured", {})
 
 
 ## What grows round a top of [param grow] ([method roots_away]), grown once for as long as nothing changes them: a copy each time
@@ -349,7 +349,7 @@ static func _roots_made(of: String, labels: PackedStringArray, seed: int, wants:
 	node.add_child(grown)
 	if Layout.recipe(of).has(DESK):
 		var desk: Dictionary = makes.get(DESK, {})
-		node.add_child(DescribedDesk.build(desk_row(of), Layout.recipe(of)["top"], DescribedDesk.values(desk_row(of), desk),
+		node.add_child(DescribedTop.build(desk_row(of), Layout.recipe(of)["top"], DescribedTop.values(desk_row(of), desk),
 			LaidTop.own_seed(desk, seed)))
 	return {"node": node, "size": box}
 
@@ -367,7 +367,7 @@ static func _bounds(n: Node, xf: Transform3D, box: AABB) -> AABB:
 	return box
 
 
-## Desks drawn from many numbers, on the Dex ([DescribedDesk]): the desk's own first, then [constant DRAWS] others, each pictured
+## Desks drawn from many numbers, on the Dex ([DescribedTop]): the desk's own first, then [constant DRAWS] others, each pictured
 ## as it is built; Use keeps the one picked as the desk. The one in use says so.
 class DeskDraws extends PropSection:
 	const DRAWS := 23
@@ -400,12 +400,12 @@ class DeskDraws extends PropSection:
 		var out: Array = []
 		for sd: Variant in _seeds():
 			var spec := {} if int(sd) < 0 else {"seed": int(sd)}
-			var v := DescribedDesk.values(LaidTopProps.desk_row(owner._recipe), spec)
+			var v := DescribedTop.values(LaidTopProps.desk_row(owner._recipe), spec)
 			var seed := owner._part_seed(spec)
 			var in_use := now == spec
 			out.append({"key": "desk:%d" % int(sd), "name": owner.own_button[0] if int(sd) < 0 else "Desk no. %d" % int(sd),
-				"line": DescribedDesk.line_of(LaidTopProps.desk_row(owner._recipe), v), "shelf": "desks",
-					"tip": DescribedDesk.line_of(LaidTopProps.desk_row(owner._recipe), v),
+				"line": DescribedTop.line_of(LaidTopProps.desk_row(owner._recipe), v), "shelf": "desks",
+					"tip": DescribedTop.line_of(LaidTopProps.desk_row(owner._recipe), v),
 				"picture": owner.library.pictures.of_made(LaidTopProps.part_hash(owner._recipe, v, seed), func() -> Dictionary: return await LaidTopProps.desk_away(owner._recipe, v, seed)),
 				"verbs": [{"key": "now", "label": "In use", "off": true, "tip": "The desk in use."}] if in_use else []})
 		return out
@@ -420,7 +420,7 @@ class DeskDraws extends PropSection:
 		var sd := int(key.substr(5)) if key.begins_with("desk:") else -1
 		var spec := {} if sd < 0 else {"seed": sd}
 		var made: Dictionary = await LaidTopProps.desk_away(owner._recipe,
-			DescribedDesk.values(LaidTopProps.desk_row(owner._recipe), spec), owner._part_seed(spec))
+			DescribedTop.values(LaidTopProps.desk_row(owner._recipe), spec), owner._part_seed(spec))
 		return PropStudio.model_made(made)
 
 	func adds() -> Dictionary:

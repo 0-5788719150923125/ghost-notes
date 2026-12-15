@@ -126,7 +126,7 @@ var _format: Format = null
 ## Extra entropy for one scene pick, so a caller can mint several scenes without the Director's clock
 ## advancing between them (a comic page casts all its panels at once; see [method mint_scene]).
 ## Folded in by XOR and 0 on the Director's own path, so at 0 every expression is unchanged and the
-## show stays deterministic per song. tests/legacy/scenes/scene_mix_check.gd replays a seed and compares.
+## show stays deterministic per song. tests/scene/scene_mix_check.gd replays a seed and compares.
 var _pick_salt := 0
 var _prev_time := -1.0       # last frame's music-clock position (Spectrum.current.time); the time step
                              # derives from it, not the drawn-frame delta, so scenes and cuts stay
@@ -134,6 +134,12 @@ var _prev_time := -1.0       # last frame's music-clock position (Spectrum.curre
 var _current: GhostScene = null
 var _next: GhostScene = null
 var _index := -1
+## The scenes in the rotation, as this session took them: one that lands while it plays is the next one's.
+var _rotation: Array[SceneRoster.Row] = []:
+	get:
+		if _rotation.is_empty():
+			_rotation = SceneRoster.rows()
+		return _rotation
 var _elapsed := 0.0
 
 var _transitioning := false
@@ -250,6 +256,7 @@ const FOCUS_MAX := 15.0
 # The Director is an autoload, so this runs before attach() builds the first scene: the first hold of
 # a session already uses the remembered pacing. A nested one keeps the defaults its host sets.
 func _ready() -> void:
+	Workers.away(SceneRoster.rows, "the rotation read")
 	if not nested:
 		_load_pacing(_given_show())
 
@@ -459,7 +466,7 @@ func set_cameras(list: Array) -> void:
 ## Choose the notebook's handwriting (see [member hand]). Takes effect at once: the notebook
 ## re-typesets in the new hand.
 func set_hand(key: String) -> void:
-	var k := key if (key == "random" or PageHands.ROWS.has(key)) else "kalam"
+	var k := key if (key == "random" or WritingHands.ROWS.has(key)) else "kalam"
 	if k == hand:
 		return
 	hand = k
@@ -686,7 +693,7 @@ func _load_pacing(given: ConfigFile = null) -> void:
 	camera_follow = CameraFollow.sanitize(read.call("camera_follow", {}))
 	cameras = Cameras.sanitize(read.call("cameras", []))
 	var h := String(read.call("hand", "kalam"))
-	hand = h if (h == "random" or PageHands.ROWS.has(h)) else "kalam"
+	hand = h if (h == "random" or WritingHands.ROWS.has(h)) else "kalam"
 	intro_hold = clampf(float(read.call("intro", intro_hold)), INTRO_MIN, INTRO_MAX)
 	outro_hold = clampf(float(read.call("outro", outro_hold)), OUTRO_MIN, OUTRO_MAX)
 	focus_in = clampf(float(read.call("focus", focus_in)), 0.0, FOCUS_MAX)
@@ -788,6 +795,7 @@ func pick(at: Vector2) -> Dictionary:
 
 func attach(host: Node, format: Format = null) -> void:
 	_host = host
+	_rotation = SceneRoster.rows()
 	_advanced = false
 	_format = format
 	if format != null:
@@ -1263,10 +1271,11 @@ func _locked_scene_arg() -> int:
 		if args[i] == "--scene" and i + 1 < args.size():
 			var v := args[i + 1]
 			if v.is_valid_int():
-				return clampi(int(v), 0, SceneRoster.SCENES.size() - 1)
-			for s in SceneRoster.SCENES.size():
-				if String(SceneRoster.SCENES[s].path).contains(v):
-					return s
+				return clampi(int(v), 0, _rotation.size() - 1)
+			for exact: bool in [true, false]:
+				for s in _rotation.size():
+					if _rotation[s].name == v or not exact and _rotation[s].name.contains(v):
+						return s
 	return -1
 
 
@@ -1861,7 +1870,7 @@ func _transition_alphas(k: float) -> Vector2:
 
 
 func _begin_transition() -> void:
-	if SceneRoster.SCENES.size() < 2:
+	if _rotation.size() < 2:
 		_elapsed = 0.0
 		_cue_prev = 0.0
 		return
@@ -1911,7 +1920,7 @@ func _begin_transition() -> void:
 	if burst_cut:
 		_style = Style.CUT            # a burst is a run of hard jump cuts
 	# A LAYER overlap only reads well when the incoming is an atmospheric wash; otherwise fall back to a dip.
-	if _style == Style.LAYER and not SceneRoster.ATMOSPHERIC.has(nxt.scene_name):
+	if _style == Style.LAYER and not SceneRoster.washes(nxt.scene_name):
 		_style = Style.DIP
 	if _style == Style.CUT:
 		_scene_host(nxt).add_child(nxt)   # instant swap, no blend
@@ -1984,7 +1993,7 @@ func _pick_index() -> int:
 # playing it ([method forecast]) and both answers come from this one body.
 func _pick(session: int, salt: int, swaps: int, index: int, kind_last: Dictionary,
 		fallback: RandomNumberGenerator) -> int:
-	if SceneRoster.SCENES.size() <= 1:
+	if _rotation.size() <= 1:
 		return 0
 	# Identity-keyed weighted selection (Efraimidis-Spirakis): each candidate gets a stable per-cut
 	# uniform from a hash of (session, cut#, this scene's identity) and the largest key u^(1/weight)
@@ -1993,11 +2002,11 @@ func _pick(session: int, salt: int, swaps: int, index: int, kind_last: Dictionar
 	# song fingerprint); the live Spectrum.seed_bias() is not folded in, as it is not frame-reproducible.
 	var best := -1
 	var best_key := -1.0
-	for i in SceneRoster.SCENES.size():
+	for i in _rotation.size():
 		var w := _novelty(i, index, kind_last, swaps)
 		if w <= 0.0:
 			continue
-		var h := hash([session ^ (salt * 0x27D4EB2F), swaps, _scene_key(i)])
+		var h := hash([session ^ (salt * 0x27D4EB2F), swaps, _rotation[i].key])
 		var u := clampf(float(h & 0xFFFFFFFF) / 4294967296.0, 1e-9, 1.0)
 		var key := pow(u, 1.0 / w)
 		if key > best_key:
@@ -2005,7 +2014,7 @@ func _pick(session: int, salt: int, swaps: int, index: int, kind_last: Dictionar
 			best = i
 	if best >= 0:
 		return best
-	return (fallback.randi() if fallback != null else 0) % SceneRoster.SCENES.size()   # all suppressed: fall back
+	return (fallback.randi() if fallback != null else 0) % _rotation.size()   # all suppressed: fall back
 
 
 ## The seeded show written down: its first [param count] entries as a storyboard's (a scene, its motion
@@ -2015,6 +2024,8 @@ func _pick(session: int, salt: int, swaps: int, index: int, kind_last: Dictionar
 ## before a show is up, the seed is the loaded song's own.
 func forecast(count: int) -> Array:
 	var session := _session_seed if _host != null else _resolve_seed()
+	if _host == null:
+		_rotation = SceneRoster.rows()
 	var out: Array = []
 	var index := -1
 	var kind_last := {}
@@ -2023,25 +2034,15 @@ func forecast(count: int) -> Array:
 		# before the first cut is counted (attach() builds one, the first change the next)
 		var swaps := maxi(0, k - 1)
 		index = _pick(session, 0, swaps, index, kind_last, null)
-		var e: Dictionary = SceneRoster.SCENES[index]
-		kind_last[String(e.path)] = swaps
-		out.append({
-			"scene": SceneRoster.name_at(index),
-			"behavior": String(e.behavior),
-			"seed": session ^ _scene_key(index) ^ (swaps * 0x85EBCA77)})
+		var e := _rotation[index]
+		kind_last[e.name] = swaps
+		out.append({"scene": e.name, "behavior": e.behavior, "seed": session ^ e.key ^ (swaps * 0x85EBCA77)})
 	return out
-
-
-# A stable identity for a catalog entry: a hash of (scene name, behavior), independent of its position
-# in SceneRoster.SCENES, so scenes can be added or reordered without changing how the existing ones
-# are chosen or look.
-func _scene_key(i: int) -> int:
-	return hash(SceneRoster.name_at(i) + "|" + String(SceneRoster.SCENES[i].behavior))
 
 
 ## How many cuts back the novelty term can see. Past this a kind is simply due, no more than any other
 ## due kind, which is the difference between sampling the catalog and queueing it. Chosen by measuring
-## the first-repeat statistic; see tests/legacy/scenes/scene_mix_check.gd.
+## the first-repeat statistic; see tests/scene/scene_mix_check.gd.
 const NOVELTY_SPAN := 5.0
 
 ## How sharply novelty rises inside that span; 1.0 is linear in cuts-since-last-seen.
@@ -2050,12 +2051,12 @@ const NOVELTY_EXP := 1.0
 
 # Selection weight for one catalog entry, from the state it reads (see [method _pick]): 0 for the entry on screen (never an
 # immediate repeat), tiny for another behavior of the same scene, otherwise a mild preference for kinds not seen lately,
-# bounded by the age clamp (tests/legacy/scenes/scene_mix_check.gd).
+# bounded by the age clamp (tests/scene/scene_mix_check.gd).
 func _novelty(i: int, index: int, kind_last: Dictionary, swaps: int) -> float:
 	if i == index:
 		return 0.0
-	var kind := String(SceneRoster.SCENES[i].path)
-	if index >= 0 and kind == String(SceneRoster.SCENES[index].path):
+	var kind := _rotation[i].name
+	if index >= 0 and kind == _rotation[index].name:
 		return 0.05
 	# An unseen kind is maximally due, not infinitely due: the -1000 sentinel is harmless as the clamp
 	# decides how far novelty reaches.
@@ -2068,14 +2069,14 @@ func _novelty(i: int, index: int, kind_last: Dictionary, swaps: int) -> float:
 func _next_entry() -> Dictionary:
 	if _storyboard_seq.is_empty():
 		_index = _pick_index()
-		_kind_last[String(SceneRoster.SCENES[_index].path)] = _swaps
-		var e: Dictionary = SceneRoster.SCENES[_index]
+		var e := _rotation[_index]
+		_kind_last[e.name] = _swaps
 		# session identity (from the song fingerprint) ^ scene identity (not its array slot) ^ history
 		# (swaps). Deterministic: the same song yields the same seed every run, so a scene's structure
 		# reproduces exactly. The live Spectrum.seed_bias() is not folded in (not frame-reproducible).
-		var seed := _session_seed ^ _scene_key(_index) ^ (_swaps * 0x85EBCA77) \
+		var seed := _session_seed ^ e.key ^ (_swaps * 0x85EBCA77) \
 			^ (_pick_salt * 0x165667B1)
-		return {"name": SceneRoster.name_at(_index), "behavior": e.behavior, "seed": seed,
+		return {"name": e.name, "behavior": e.behavior, "seed": seed,
 			"shot": "", "exit_spec": {}, "transition": "", "sensitivity": sensitivity}   # "" -> auto STYLE_BAG
 	# Manual: walk the sequence (wrap when looping; past the end of a non-looping board, cycle the tail
 	# entries if there are any, else hold on the last entry).
@@ -2100,7 +2101,7 @@ func _next_entry() -> Dictionary:
 	var nm := String(item.get("scene", ""))
 	if SceneRoster.path_of(nm).is_empty():
 		push_warning("ghost: storyboard scene '%s' not found, substituting" % nm)
-		nm = SceneRoster.name_at(0)
+		nm = _rotation[0].name
 	# The seed is keyed to the entry's position, never to how many times it was visited: the same
 	# section of the schedule rebuilds the same scene when the audio brings the show back to it (an echo
 	# re-localization, a `loop: true` wrap). (i + 1) is the value of a first pass.

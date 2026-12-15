@@ -180,10 +180,10 @@ func _set_shown() -> EpisodeSetPart:
 func _thing(name: String, what: Dictionary, box: VBoxContainer) -> void:
 	var raw: Variant = hand.open().read_json(SET)
 	var described: Dictionary = raw if raw is Dictionary else {}
-	var at := TableThingEdit.index_of(described, name)
+	var at := ThingByName.index_of(described, name)
 	var path: Array = what.get("path", []) if what.get("path") is Array else []
 	if path.is_empty() and at >= 0:
-		path = TableThingEdit.part_path((described["things"] as Array)[at], String(what.get("part", "")))
+		path = ThingByName.part_path((described["things"] as Array)[at], String(what.get("part", "")))
 	_heading(box, name if not name.is_empty() else "The set")
 	_from_above(name, box)
 	if at < 0:
@@ -199,7 +199,7 @@ func _thing(name: String, what: Dictionary, box: VBoxContainer) -> void:
 	var part: Variant = DataPath.at(thing, path) if not path.is_empty() else null
 	if part is Dictionary:
 		_form(box, Data.read("forms", "thing_part"), _without_parts(part),
-			{"materials": TableThingEdit.materials_of(described), "shapes": Props.SHAPES.keys()},
+			{"materials": ThingByName.materials_of(described), "shapes": Props.SHAPES.keys()},
 			func(key: String, value: Variant) -> void: set_thing(name, path, key, value))
 	var row := HFlowContainer.new()
 	box.add_child(row)
@@ -265,7 +265,7 @@ func _parts(name: String, thing: Dictionary, picked: Array, described: Dictionar
 
 static func _fresh_part(shape: String, described: Dictionary) -> Dictionary:
 	var out := {"shape": shape, "size": FRESH.duplicate()}
-	var materials := TableThingEdit.materials_of(described)
+	var materials := ThingByName.materials_of(described)
 	if not materials.is_empty():
 		out["material"] = materials[0]
 	return out
@@ -292,7 +292,7 @@ func _more(box: Container, described: Dictionary) -> void:
 	_button(row, "+ New thing", func() -> void:
 		var named := "new thing"
 		var n := 2
-		while TableThingEdit.index_of(described, named) >= 0:
+		while ThingByName.index_of(described, named) >= 0:
 			named = "new thing %d" % n
 			n += 1
 		var err := hand.change_map(SET, func(now: Dictionary) -> String:
@@ -317,13 +317,13 @@ func _more(box: Container, described: Dictionary) -> void:
 ## Thing [param name]'s [param key] (at [param path] inside it: [] for the thing, a part's path for a part) set to [param value],
 ## null unset. "" written, else why not.
 func set_thing(name: String, path: Array, key: String, value: Variant) -> String:
-	return hand.change_map(SET, func(now: Dictionary) -> String: return TableThingEdit.set_field(now, name, path, key, value))
+	return hand.change_map(SET, func(now: Dictionary) -> String: return ThingByName.set_field(now, name, path, key, value))
 
 
 ## Thing [param name] taken off the set. "" written, else why not.
 func take_off(name: String) -> String:
 	return hand.change_map(SET, func(now: Dictionary) -> String:
-		var at := TableThingEdit.index_of(now, name)
+		var at := ThingByName.index_of(now, name)
 		if at < 0:
 			return "%s is not on the set" % name
 		(now["things"] as Array).remove_at(at)

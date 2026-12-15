@@ -94,7 +94,7 @@ const SCHEMA := {"type": "record", "fields": {
 			"blurb": "How far round it what stands on the desk reaches, where its make reaches out over the desk (a lamp's head)."},
 		"layer": {"type": "toggle", "blurb": "It lies under the pad, not on the desk ([DressedTop])."},
 		"face": {"type": "key",
-			"blurb": "The material of what must be seen of it, kept in the frame before the rest ([method Layout.pack]; a dog tag's bone)."},
+			"blurb": "The material of what must be seen of it, kept in the frame before the rest ([method StoodOn.packed]; a dog tag's bone)."},
 		"stack": {"type": "record", "blurb": "Several of its make lie closed in a pile ([method Stacked.shut]).", "fields": {
 			"draws": {"type": "key", "required": true,
 				"blurb": "What is drawn of them (the top's `draws`): a list, each one's own."},

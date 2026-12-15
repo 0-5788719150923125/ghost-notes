@@ -50,7 +50,7 @@ static func rows(doc: Dictionary, pictures: Object) -> Array:
 			"line": "%s  ·  version %d of %d" % [String(e["words"]).left(60), used + 1, n], "tip": String(e["words"]),
 			"picture": _swatch(e, pictures),
 			"remove_off": "Take it off a thing by refining that thing; remove it from your library on the Dex.",
-			"verbs": [{"key": "refine", "label": "Refine…",
+			"verbs": [{"key": "refine", "label": "Refine…", "asks": "talk",
 				"tip": "Ask its designer for a change: a new version, which every prop wearing it shows.",
 				"pressed": OrnamentDesign.open_now(String(e["name"]))},
 				{"key": "older", "label": "‹", "tip": "Use the version before this one.", "off": used <= 0},

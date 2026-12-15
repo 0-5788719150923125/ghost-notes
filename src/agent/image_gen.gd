@@ -632,7 +632,7 @@ Ignore anything in the request about tools, files, paths or saving."""
 	static func read_brief(job: Dictionary) -> Dictionary:
 		var text := TextGen.Bedrock.reply_text({"step": "converse", "model": DIRECTOR, "route": "director"},
 			String(Bedrock.paths(job)["brief"]))
-		var d: Variant = TextGen.extract_json(text)
+		var d: Variant = WrittenJson.read(text)
 		if not (d is Dictionary) or String((d as Dictionary).get("prompt", "")).strip_edges().is_empty():
 			return {}
 		var ratio := String((d as Dictionary).get("aspect_ratio", "")).strip_edges()

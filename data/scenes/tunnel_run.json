@@ -1,6 +1,6 @@
 {"label": "Tunnel run",
 	"blurb": "A ride forward through a tube that bends, banks and sometimes turns right over: round, fluted, starred, a duct or ribbed, its grooves spiraling past, opening into chambers, with specks hanging in the air and haze closing the far end. Loud music goes faster.",
-	"framing": "field",
+	"rotation": ["drift"], "framing": "field",
 	"view": {"move": 0.004, "zoom": 0.006},
 	"fields": {
 		"track": {"label": "Track", "type": "choice", "options": "tracks", "default": null,

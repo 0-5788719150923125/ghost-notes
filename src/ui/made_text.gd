@@ -4,7 +4,7 @@ class_name MadeText
 ## MadeText - the words a step of an episode made, read and edited in a window of their own: every word as it was made, a mark
 ## saying what it is where the step's row says how it `reads_as`, highlighted as a note's words are ([ScriptHighlighter]), every
 ## mark one click away beside them ([MarkPalette]), found and replaced in ([FindBar]), and talked over with a writer (Refine…,
-## [TextRefine], [WriterChat]) who changes them here as the author watches.
+## [TextRefine], [TalkedOver]) who changes them here as the author watches.
 ##
 ## IT SAVES ITSELF, as every text in the app does: a moment after a change stops - a hand's or the writer's - it is written back
 ## ([QuietSave], [method ShowProducer.take_back], its [SaveMark] in the foot), to what it was made from and only where it changed,
@@ -15,7 +15,7 @@ class_name MadeText
 ## THE WRITER KNOWS WHAT THE SHOW CAN DO: what the row has it `told`, and after each change it makes, the `faults` of it. The
 ## conversation is kept in the episode's folder. All three, `reads_as` and what is taken `back` are the step's row's ([method
 ## ShowProducer.edited], its `edits`), and so is what the window says of it in plain words: its `hint` in the foot, what `ask`
-## says on hover, and `line`, the gatherer ([constant Pipeline.ASKS]) that says the mark on a line.
+## says on hover, and `line`, what the mark on a line says.
 ##
 ## Under the words, the versions there have been ([TextVersions]): each as what has changed since, the one stopped on made the
 ## episode's as the window is left, or refused and said.
@@ -44,7 +44,7 @@ var _hint: Label
 var _ask: Button
 var _find: FindBar
 var _palette: MarkPalette
-var _chat: WriterChat = null
+var _chat: TalkedOver = null
 var _refine: TextRefine = null
 var _quiet: QuietSave = null
 var _versions: TextVersions = null
@@ -122,6 +122,7 @@ func _init(marked := "") -> void:
 			history.call()))
 	_ask = Button.new()
 	_ask.text = "Refine…"
+	_ask.visible = TalkedOver.offered()
 	_ask.toggle_mode = true
 	_ask.pressed.connect(func() -> void: _open_refine(_ask))
 	foot.add_child(_ask)
@@ -250,16 +251,14 @@ func _say_refused() -> void:
 
 ## The mark on the caret's line said in full, as the step's row says one (its `line`).
 func _say_under() -> void:
-	var by := _row_says("line")
-	var line := _text.get_line(_text.get_caret_line()) if _text.get_line_count() > 0 else ""
-	_under.text = String(Pipeline.gathered(by, [line])) if not by.is_empty() else ""
+	_under.text = _answer("line", _text.get_line(_text.get_caret_line()) if _text.get_line_count() > 0 else "")
 
 
 # --- Refine… -------------------------------------------------------------------------------------------------------------
 
-func _chat_of() -> WriterChat:
+func _chat_of() -> TalkedOver:
 	if _chat == null:
-		_chat = WriterChat.at(TextRefine.folder_for(episode.dir, step.replace(":", "-")))
+		_chat = TalkedOver.at(TextRefine.folder_for(episode.dir, step.replace(":", "-")))
 	_chat.read_text = func() -> String:
 		_fresh()
 		return _text.text

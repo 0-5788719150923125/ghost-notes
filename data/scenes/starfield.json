@@ -1,6 +1,6 @@
 {"label": "Starfield",
 	"blurb": "A deep night sky, twinkling, with the occasional shooting star, seen from a part of the galaxy the seed picks: crowding, dust and company as one choice.",
-	"framing": "field",
+	"rotation": ["drift", "static"], "washes": true, "framing": "field",
 	"view": {"move": 0.015, "zoom": 0.02},
 	"fields": {
 		"sky": {"label": "Sky", "type": "choice", "options": "skies",

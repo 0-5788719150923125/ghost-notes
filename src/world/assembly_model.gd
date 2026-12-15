@@ -1,7 +1,7 @@
 extends RefCounted
 class_name AssemblyModel
 
-## AssemblyModel - the thing being built, designed before a piece is picked up.
+## AssemblyModel - the thing being built, designed before any of it is picked up.
 ##
 ## What an agent writes is shapes, not pieces ([constant SHAPES]): a program of boxes, rounds, land from a formula, walls along a
 ## line, a roof, all painted into a grid of cells a stud across and a plate tall, in named sections, in the order they are built.
@@ -65,23 +65,6 @@ const SLOPE_RUNS := [4, 3, 2, 1]
 
 const EMPTY := 0
 const TAKEN := 255
-
-
-## How a model is written, in words, for whoever designs one.
-static func describe() -> String:
-	var shapes: Array = []
-	for k: Variant in SHAPES:
-		var row: Dictionary = SHAPES[k]
-		var fields := ""
-		for f: Variant in row["fields"]:
-			fields += "\n    `%s`: %s" % [String(f[0]), String(f[1])]
-		shapes.append({"shape": k, "blurb": String(row["blurb"]), "fields": fields})
-	var any := PackedStringArray()
-	for f: Variant in ANY_SHAPE:
-		any.append("    `%s`: %s" % [String(f[0]), String(f[1])])
-	return Rules.say(Assembly.WORDS + "model_language", {"least": Assembly.BASE_SIZES.x, "most": Assembly.BASE_SIZES.y,
-		"colors": Assembly.MAX_COLORS, "sections": SECTIONS_MOST, "plain": Assembly.KINDS.keys()[0], "shapes": shapes, "any": any,
-		"funcs": ", ".join(PackedStringArray(Formula.FUNCS.keys())), "lo": PARTS_AIM.x, "hi": PARTS_AIM.y, "over": PARTS_MOST})
 
 
 # --- made ------------------------------------------------------------------------------------------------------
@@ -1123,14 +1106,10 @@ static func upto(m: Dictionary, section: String) -> int:
 	return (m["parts"] as Array).filter(func(q: Dictionary) -> bool: return int(q["section"]) <= found).size() if found >= 0 else -2
 
 
-static func most() -> int:
-	return PARTS_MOST
-
-
 ## The model as it was handed in (already made: `{raw, made}`) or written in one [param reply] and made here, kept with its parts
 ## so nothing need work them out again - or `{"error": why}`.
 static func kept(reply: String) -> Dictionary:
-	var d: Variant = TextGen.extract_json(reply)
+	var d: Variant = WrittenJson.read(reply)
 	if not (d is Dictionary):
 		return {"error": Rules.say("table/modeler.refused.not_json")}
 	var raw: Variant = (d as Dictionary).get("raw", d)

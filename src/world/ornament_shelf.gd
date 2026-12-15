@@ -53,7 +53,7 @@ func offer(e: Dictionary) -> Dictionary:
 		line += "  ·  the designer is at work"
 	return {"shelf": "textures" if String(e["kind"]) == OrnamentLibrary.TEXTURE else "kept", "line": line,
 		"tip": String(e["words"]), "picture": _picture(String(e["code"]), String(e["kind"])),
-		"verbs": [{"key": "refine", "label": "Refine…", "pressed": OrnamentDesign.open_now(name),
+		"verbs": [{"key": "refine", "label": "Refine…", "asks": "talk", "pressed": OrnamentDesign.open_now(name),
 			"tip": "Ask the designer for a change: a new version, kept beside the others."},
 			{"key": "older", "label": "‹", "tip": "Use the version before this one.", "off": used <= 0},
 			{"key": "newer", "label": "›", "tip": "Use the version after this one.", "off": used >= n - 1}]}

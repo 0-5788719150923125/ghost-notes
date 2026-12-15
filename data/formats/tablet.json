@@ -9,7 +9,7 @@
 					"levels": [0.0, 0.6, 1.0, 0.8, 0.4, 0.0, 0.0], "burning": true}, "exposure": 1.0, "fov": 22.0, "near": 0.01,
 				"far": 30.0}},
 		{"part": "set",
-			"settings": {"generator": "dressed_top",
+			"settings": {"generator": "laid_top",
 				"generated": {"clear": [0.13, 0.155]},
 				"things": [{"role": "tablet", "at": [0.0, -0.004, 0.0]}]}},
 		{"part": "environment",

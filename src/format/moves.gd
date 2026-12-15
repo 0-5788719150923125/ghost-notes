@@ -17,6 +17,8 @@ const SCHEMA := {"type": "record", "fields": {
 	"blurb": {"type": "text", "required": true, "blurb": "What is done between the words, in a sentence."},
 	"mark": {"type": "key", "required": true, "blurb": "What a move's mark opens with (`<!-- table: draw 3 -->`: table)."},
 	"thing": {"type": "key", "default": "thing", "blurb": "What a mark's number is kept as in the script as read."},
+	"said": {"type": "text", "default": "",
+		"blurb": "The lines of rules/ that say what something that happened was, its move's name after this."},
 	"lay": {"type": "key", "default": "",
 		"blurb": "The move that puts a shown thing down before another begins; none where nothing is shown."},
 	"source": {"type": "key", "default": "", "blurb": "Where things come from until a move opens another source."},
@@ -55,6 +57,10 @@ const SCHEMA := {"type": "record", "fields": {
 		"takes": {"type": "toggle", "default": false, "blurb": "It takes things from the source."},
 		"chapter": {"type": "toggle", "default": false, "blurb": "A chapter of the video begins at it."},
 		"source": {"type": "key", "default": "", "blurb": "The source it opens."},
+		"view": {"type": "choice", "options": ["", "page", "glance", "top"], "default": "",
+			"blurb": "Where the view goes at it: a page over the whole frame until the next, down to the top for a moment, or to the top to stay."},
+		"reworded": {"type": "toggle", "default": false,
+			"blurb": "A person may give it other words, take it out or add one; any other that happened stands as it did."},
 		"moments": {"type": "list", "blurb": "What it makes that others answer.", "of": {"type": "key"}}}}}}}
 
 
@@ -75,6 +81,8 @@ class Move extends RefCounted:
 	var takes := false
 	var chapter := false
 	var source := ""
+	var view := ""
+	var reworded := false
 	var moments := PackedStringArray()
 
 	func _init(as_key := "", row := {}) -> void:
@@ -95,6 +103,8 @@ class Move extends RefCounted:
 		takes = bool(row["takes"])
 		chapter = bool(row["chapter"])
 		source = String(row["source"])
+		view = String(row["view"])
+		reworded = bool(row["reworded"])
 		moments = PackedStringArray(row["moments"] if row.get("moments") is Array else [])
 
 
@@ -124,6 +134,8 @@ class Source extends RefCounted:
 
 var mark := ""
 var thing := ""
+## The lines of rules/ that say what something that happened was, a move's name after it.
+var said := ""
 ## The source things come from until a move opens another.
 var source := ""
 var opening_words := 0
@@ -144,6 +156,7 @@ func _init(of_row: Dictionary) -> void:
 	var row: Dictionary = Schema.filled(of_row, SCHEMA)
 	mark = String(row["mark"])
 	thing = String(row["thing"])
+	said = String(row["said"])
 	source = String(row["source"])
 	var opening: Dictionary = Schema.filled(row.get("opening", {}), (SCHEMA["fields"] as Dictionary)["opening"])
 	opening_words = int(opening["words"])

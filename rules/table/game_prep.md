@@ -44,7 +44,7 @@ could not write it
 
 Handed in. Your work is done.
 
-{{! What a preparation lacks (PlayedKind.prep_lacks): only what the table reads is required - every player a sheet and a want. Each is
+{{! What a preparation lacks (Described.lacking): only what the table reads is required - every player a sheet and a want. Each is
 said alone, its flag the only one set; {{who}} is the player. }}
 # problems
 

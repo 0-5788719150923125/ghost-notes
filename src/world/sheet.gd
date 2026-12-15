@@ -1,7 +1,7 @@
 extends RefCounted
 class_name Sheet
 
-## Sheet - one sheet of paper or card: its size, its two sides' pictures, how light falls on it ([PaperLight]: thin, some light
+## Sheet - one sheet of anything thin that bends: its size, its two sides' pictures, how light falls on it ([PaperLight]: thin, some light
 ## through to the side turned from it) and the bend it names, turned from 0 (as it lies) to 1.
 ##
 ## A BEND IS A LAW (`data/bends/`, the kind `bends`, its shape [constant SCHEMA]): named [Formula] terms in order, as a law's

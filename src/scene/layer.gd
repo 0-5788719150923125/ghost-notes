@@ -25,6 +25,28 @@ class_name Layer
 const FlowField := preload("res://src/motion/flow.gd")
 
 
+## A setting that moves with the music, as a layer reads it ([method Base.listen]).
+class Heard extends RefCounted:
+	var _value: ShowValue
+	var _hearing: ShowValue.Now
+	var _was := 0.0
+
+	func _init(told: Variant, hearing: ShowValue.Now) -> void:
+		_value = ShowValue.of(told)
+		_hearing = hearing
+
+	## What it is as last heard ([method Base.hear]).
+	func now() -> float:
+		return float(_value.at(_hearing))
+
+	## Whether it is over [param mark] and was not when last asked: asked every time it is heard, whatever comes of it.
+	func rises(mark: float) -> bool:
+		var is_now := now()
+		var was := _was
+		_was = is_now
+		return is_now > mark and was <= mark
+
+
 class Base:
 	extends RefCounted
 	## What every layer can be told, beside its own [code]FIELDS[/code] ([method Layer.fields_of]).
@@ -73,6 +95,21 @@ class Base:
 	## e.g. snow). Standalone weather scenes ignore this and draw everything in add order.
 	func z() -> String:
 		return txt("z", "front")
+
+	## What it hears this frame, or step of its own ([method hear]), as each [Heard] reads it.
+	var _hearing := ShowValue.Now.new()
+
+	func hear(f: AudioFeatures, dt: float) -> void:
+		_hearing.features = f
+		_hearing.dt = dt
+		_hearing.t += dt
+		_hearing.frame += 1
+		if scene != null:
+			_hearing.mod = scene.mod
+
+	## Setting [param k], one that moves (its row's `"moves": true`), as it is told: taken as the layer settles, read as it plays.
+	func listen(k: String) -> Heard:
+		return Heard.new(cfg.get(k, ((get_script() as Script).get_script_constant_map()["FIELDS"] as Dictionary)[k]["default"]), _hearing)
 
 	func update(_f: AudioFeatures, dt: float, h: Vector2) -> void:
 		half = h
@@ -2939,25 +2976,25 @@ const REGISTRY := {
 	"volumetric": Volumetric,
 	"veil": Veil,
 	"flare": Flare,
-	"elements": "res://src/scene/elements.gd",
-	"strands": "res://src/scene/strands.gd",
+	"elements": "res://src/layers/elements.gd",
+	"strands": "res://src/layers/strands.gd",
 	"cast": "res://src/stage/cast_layer.gd",
-	"land": "res://src/scene/land.gd",
-	"isolines": "res://src/scene/isolines.gd",
-	"lettering": "res://src/scene/lettering.gd",
-	"tiling": "res://src/scene/tiling.gd",
-	"ridges": "res://src/scene/ridges.gd",
-	"solids": "res://src/scene/solids.gd",
-	"shaken": "res://src/scene/shaken.gd",
-	"matter": "res://src/scene/matter.gd",
-	"caustics": "res://src/scene/caustics.gd",
-	"flock": "res://src/scene/flock.gd",
-	"binned": "res://src/scene/binned.gd",
-	"escape_field": "res://src/scene/escape_field.gd",
-	"meshed": "res://src/scene/meshed.gd",
-	"bore": "res://src/scene/bore.gd",
-	"relay": "res://src/scene/relay.gd",
-	"woven": "res://src/scene/woven.gd",
+	"land": "res://src/layers/land.gd",
+	"isolines": "res://src/layers/isolines.gd",
+	"lettering": "res://src/layers/lettering.gd",
+	"tiling": "res://src/layers/tiling.gd",
+	"ridges": "res://src/layers/ridges.gd",
+	"solids": "res://src/layers/solids.gd",
+	"shaken": "res://src/layers/shaken.gd",
+	"matter": "res://src/layers/matter.gd",
+	"caustics": "res://src/layers/caustics.gd",
+	"flock": "res://src/layers/flock.gd",
+	"binned": "res://src/layers/binned.gd",
+	"escape_field": "res://src/layers/escape_field.gd",
+	"meshed": "res://src/layers/meshed.gd",
+	"bore": "res://src/layers/bore.gd",
+	"relay": "res://src/layers/relay_layer.gd",
+	"woven": "res://src/layers/woven_layer.gd",
 }
 
 ## Kinds beside them, by key, each row as [constant REGISTRY] writes one: what a test stands up, empty in the app.

@@ -68,7 +68,7 @@ extends SceneTree
 ##   view (control: the same thing without `emits`, nothing); a thing carrying a flame gives light. Out of the shot and giving
 ##   nothing, a thing is a fault and idle unless built to be worked (named points, a joint, a start, loose, grains; controls: a
 ##   plain box is not, nor a strand's `loose` number), and one that gives something is neither. A part built into what is round it
-##   is said laid out of it, or standing through it with no room ([method LayoutPlacer.stood_told]).
+##   is said laid out of it, or standing through it with no room ([method SetTold.stood_told]).
 const ROOT := "user://set_dresser_check"
 
 const FixtureDeck := preload("res://tests/fixture_deck.gd")
@@ -104,18 +104,34 @@ class Slow:
 class Spy:
 	extends ShowProducer
 
+	var sent: Dictionary:
+		get: return (asker as SpyAsked).sent
+
+	func _init(ep: Episode = null, sp := {}) -> void:
+		super(ep, sp)
+		asker = SpyAsked.new(self)
+
+
+class SpyAsked:
+	extends AskedSteps
+
 	var sent := {}
+	var takes_tools := true
 
 	func _ask(step: String, p: Dictionary, tier: String, extra: Dictionary = {}) -> void:
 		sent = {"step": step, "prompt": p, "tier": tier, "extra": extra}
+
+	func _takes_tools() -> bool:
+		return takes_tools and super()
 
 
 ## A producer whose writer, on its model, takes no tools (a Bedrock model the catalog knows refuses them).
 class NoTools:
 	extends Spy
 
-	func _takes_tools() -> bool:
-		return false
+	func _init(ep: Episode = null, sp := {}) -> void:
+		super(ep, sp)
+		(asker as SpyAsked).takes_tools = false
 
 
 func _init() -> void:
@@ -129,6 +145,7 @@ func _ok(cond: bool, what: String) -> void:
 
 
 func _run() -> void:
+	AgentsHere.register()
 	AgentJobs.allow_for_tool()
 	for check: Variant in [_fresh_start, _tools_listed, _put_reports, _tops, _remove_look_set, _submit, _title, _producer,
 		_prompts,
@@ -149,7 +166,7 @@ func _episode() -> Episode:
 			Files.remove(ep.dir.path_join(f))
 	ep.write_json("plan", {"episode_title": "A Table Set On Purpose", "audience": "everyone", "topic": "tables",
 		"premise": "the premise", "reader_mood": "calm", "spread": {"name": "Three", "positions": [{"name": "One"},
-		{"name": "Two"}, {"name": "Three"}]}, "look": PrintedCard.look_safe({"deck_name": "The Test Deck", "candles": 2})})
+		{"name": "Two"}, {"name": "Three"}]}, "look": PrintedFace.look_safe({"deck_name": "The Test Deck", "candles": 2})})
 	var cards: Array = []
 	for c: Variant in Dealt.listed(EpisodePlan.DEALT).shuffled(FixtureDeck.cards(), ep.seed, true).slice(0, 3):
 		cards.append(c)
@@ -178,7 +195,7 @@ func _waiting(t: DraftTools) -> Array:
 
 
 func _pictured(t: DraftTools) -> Array:
-	return LayoutPlacer.as_placed(t.draft(), t.given["of"])["things"]
+	return SetTold.as_placed(t.draft(), t.given["of"])["things"]
 
 
 func _candle(name: String, h: float, place := "back left", at: Variant = [-30.0, -26.0]) -> Dictionary:
@@ -276,7 +293,7 @@ func _put_reports() -> bool:
 	_ok(text.contains("2 lit things (2 asked for)"), "the tally does not count lit things against the ask:\n%s" % text)
 	# A thing taller than its spot shows is said where it is written - and a thing not yet placed is not judged
 	var lay := NamedPlaces.of("table").seated(ep.seed)
-	var room := TopView.headroom_at(lay["camera"], float(lay["fov"]), Tables.ORIGIN + Vector2(0.0, -0.3)) * 100.0
+	var room := TopView.headroom_at(lay["camera"], float(lay["fov"]), BuiltTop.ORIGIN + Vector2(0.0, -0.3)) * 100.0
 	r = await t.call_tool("put", {"things": [{"name": "a tall jar", "at": [0, -30], "parts": [{"shape": "box",
 		"size": [6, roundi(room) + 10, 6], "material": "beeswax"}]}, {"name": "a tall jug", "parts": [{"shape": "box",
 		"size": [6, roundi(room) + 10, 6], "material": "beeswax"}]}]})
@@ -402,7 +419,7 @@ func _title() -> bool:
 		and (r.get("images", []) as Array).is_empty(), "choosing the name's color with no renderer did not say so: %s" % r)
 	_ok(t.draft().get("title") == {"color": "#1d2f5c", "why": "deep ink on a pale cloth"},
 		"the draft does not carry the name's color: %s" % str(t.draft()))
-	_ok(TitleCard.ink_of(SetPart.described(t.draft(), PrintedCard.palette_of({}), "table")).to_html(false) == "1d2f5c",
+	_ok(TitledOver.ink_of(SetPart.described(t.draft(), PrintedFace.palette_of({}), "table")).to_html(false) == "1d2f5c",
 		"the table does not print the name in the color chosen")
 	for junk: Variant in ["navy", "#1d2f5", 12, ""]:
 		r = await t.call_tool("title", {"color": junk})
@@ -422,8 +439,8 @@ func _producer() -> bool:
 	spy._make_step("table")
 	var extra: Dictionary = spy.sent.get("extra", {})
 	var prompt := String((spy.sent.get("prompt", {}) as Dictionary).get("prompt", ""))
-	var preview: TriedAside = ((spy._tools.get("table", {}) as Dictionary).get("set") as DraftTools).given["stage"] \
-		if spy._tools.has("table") \
+	var preview: TriedAside = ((AskedSteps.of(spy)._tools.get("table", {}) as Dictionary).get("set") as DraftTools).given["stage"] \
+		if AskedSteps.of(spy)._tools.has("table") \
 		else null
 	_ok(preview != null and String(preview._says.call("")["title"]) == "Test Tarot" and String(preview._says.call("")["byline"])
 		== "with Pen & Ink",
@@ -440,24 +457,24 @@ func _producer() -> bool:
 		"a writer that takes tools was not given them: %s" % extra)
 	_ok(prompt.contains("HOW YOU WORK") and prompt.contains("submit") and not prompt.contains("Reply with ONLY a JSON object"),
 		"a writer given tools was not told how to work with them")
-	_ok(AgentTools.calls(url) == 0 and spy._tools.has("table"), "the toolset was not opened for the step")
-	_ok(spy.looks_of("table") == [0, DraftTools.of("set", "").looks_most()],
-		"the producer does not say how many pictures its set dresser has taken: %s" % str(spy.looks_of("table")))
+	_ok(AgentTools.calls(url) == 0 and AskedSteps.of(spy)._tools.has("table"), "the toolset was not opened for the step")
+	_ok(AskedSteps.of(spy).looks_of("table") == [0, DraftTools.of("set", "").looks_most()],
+		"the producer does not say how many pictures its set dresser has taken: %s" % str(AskedSteps.of(spy).looks_of("table")))
 	spy.stop()
-	_ok(spy.looks_of("table").is_empty(), "the producer says its set dresser is looking after its tools closed")
-	_ok(AgentTools.calls(url) == -1 and spy._tools.is_empty(), "stopping the producer left the tools answering")
+	_ok(AskedSteps.of(spy).looks_of("table").is_empty(), "the producer says its set dresser is looking after its tools closed")
+	_ok(AgentTools.calls(url) == -1 and AskedSteps.of(spy)._tools.is_empty(), "stopping the producer left the tools answering")
 	# Without: the one-reply prompt, no tools
 	var plain := NoTools.new(ep, {"title": "Test Tarot", "brief": "A brief.", "writer": "bedrock"})
 	plain._make_step("table")
-	_ok((plain.sent.get("extra", {}) as Dictionary).is_empty() and plain._tools.is_empty()
+	_ok((plain.sent.get("extra", {}) as Dictionary).is_empty() and AskedSteps.of(plain)._tools.is_empty()
 		and String((plain.sent["prompt"] as Dictionary)["prompt"]).contains("Reply with ONLY a JSON object"),
 		"a writer that takes no tools was not asked for the table in one reply")
 	# A handed-in table lands whatever the run's last words, even a run that ended badly
 	var prod := ShowProducer.new(ep, {"title": "Test Tarot", "brief": "A brief.", "deck": FixtureDeck.cards()})
 	var given := _tools(ep)
-	prod._tools["table"] = {"url": AgentTools.open(ep.job_dir("table"), given), "set": given}
+	AskedSteps.of(prod)._tools["table"] = {"url": AgentTools.open(ep.job_dir("table"), given), "set": given}
 	Files.write_text(ep.job_dir("table").path_join(AgentToolset.SUBMISSION), PaperEpisode.set_example())
-	prod._land("table", {"ok": false, "error": "timed out after 1500 s"})
+	AskedSteps.of(prod).land("table", {"ok": false, "error": "timed out after 1500 s"})
 	_ok(ep.has("table") and String(((ep.read_json("table") as Dictionary)["things"][0] as Dictionary)["name"])
 		== "a boxwood chess pawn",
 		"a table handed in with a tool did not land")
@@ -466,7 +483,7 @@ func _producer() -> bool:
 	Files.write_text(ep.job_dir("table").path_join(AgentToolset.SUBMISSION), PaperEpisode.set_example())
 	var plain_land := ShowProducer.new(ep, {"title": "Test Tarot", "brief": "A brief.", "deck": FixtureDeck.cards()})
 	plain_land._tries["table"] = ShowProducer.RETRIES + 1
-	plain_land._land("table", {"ok": true, "text": "no table here"})
+	AskedSteps.of(plain_land).land("table", {"ok": true, "text": "no table here"})
 	_ok(not ep.has("table") and plain_land.error_of("table") == "the table was not JSON",
 		"a run without tools landed a table an earlier run had handed in")
 	plain._make_step("table")
@@ -476,10 +493,10 @@ func _producer() -> bool:
 	Files.remove(ep.job_dir("table").path_join(AgentToolset.SUBMISSION))
 	ep.invalidate("table")
 	var tools := _tools(ep)
-	prod._tools["table"] = {"url": AgentTools.open(ep.job_dir("table"), tools), "set": tools}
+	AskedSteps.of(prod)._tools["table"] = {"url": AgentTools.open(ep.job_dir("table"), tools), "set": tools}
 	prod._tries["table"] = ShowProducer.RETRIES + 1
-	prod._land("table", {"ok": true, "text": "Done."})
-	_ok(prod.error_of("table") == "the set dresser stopped without handing its work in" and prod._tools.is_empty(),
+	AskedSteps.of(prod).land("table", {"ok": true, "text": "Done."})
+	_ok(prod.error_of("table") == "the set dresser stopped without handing its work in" and AskedSteps.of(prod)._tools.is_empty(),
 		"a run with tools that handed nothing in failed as '%s'" % prod.error_of("table"))
 	return true
 
@@ -656,7 +673,7 @@ func _air() -> bool:
 	var handed: Variant = JSON.parse_string(FileAccess.get_file_as_string(ep.job_dir("table").path_join(AgentToolset.SUBMISSION)))
 	_ok(handed is Dictionary and ((handed as Dictionary).get("effects", []) as Array).size() == 3,
 		"the air was not handed in with the table")
-	_ok((SetPart.described(handed, PrintedCard.palette_of(PrintedCard.look_safe({})), "table")["effects"] as Array).size() == 3,
+	_ok((SetPart.described(handed, PrintedFace.palette_of(PrintedFace.look_safe({})), "table")["effects"] as Array).size() == 3,
 		"the air handed in does not build")
 	t.release()
 	return true
@@ -684,7 +701,7 @@ func _table_itself() -> bool:
 	_ok(not bool(gone.get("error", false)) and (t.draft()["layers"] as Array).size() == 1, "a layer is taken off by name")
 	await t.call_tool("put", {"layers": []})
 	_ok(t.draft().has("layers") and (t.draft()["layers"] as Array).is_empty()
-		and (SetPart.described(t.draft(), PrintedCard.palette_of({}), "table")["layers"] as Array).is_empty(),
+		and (SetPart.described(t.draft(), PrintedFace.palette_of({}), "table")["layers"] as Array).is_empty(),
 			"`layers: []` is a bare top")
 	var o: Dictionary = await t.call_tool("overhead", {})
 	_ok(String(o["text"]).contains("cannot be stood") and (o.get("images", []) as Array).is_empty(),
@@ -808,12 +825,12 @@ func _light() -> bool:
 	await t.call_tool("submit", {})
 	var handed: Variant = JSON.parse_string(FileAccess.get_file_as_string(ep.job_dir("table").path_join(AgentToolset.SUBMISSION)))
 	var built: Dictionary = SetPart.described(handed if handed is Dictionary else {},
-		PrintedCard.palette_of(PrintedCard.look_safe({})), "table")["light"]
+		PrintedFace.palette_of(PrintedFace.look_safe({})), "table")["light"]
 	_ok(not built.is_empty() and float((built["sun"] as Dictionary)["from"]) == 90.0 and (built["through"] as Array).size() == 1,
 		"the light was not handed in with the table, or does not build: %s" % str(built))
 	# All of it taken off: the table is lit as every table was
 	await t.call_tool("remove", {"names": ["light"]})
-	_ok((SetPart.described(t.draft(), PrintedCard.palette_of(PrintedCard.look_safe({})),
+	_ok((SetPart.described(t.draft(), PrintedFace.palette_of(PrintedFace.look_safe({})),
 		"table")["light"] as Dictionary).is_empty(),
 		"removing \"light\" leaves a light")
 	t.release()
@@ -859,7 +876,7 @@ func _one_at_a_time() -> bool:
 	return true
 
 
-## What standing the set found ([method LayoutPlacer.stood_told]), and what `set` then says is left to do.
+## What standing the set found ([method SetTold.stood_told]), and what `set` then says is left to do.
 func _verdict() -> bool:
 	var ep := _episode()
 	var thing := func(name: String, k: float) -> Dictionary:
@@ -892,7 +909,7 @@ func _verdict() -> bool:
 	return true
 
 
-## A thing written where it stands, as what was found there says it ([method LayoutPlacer.stood_told]).
+## A thing written where it stands, as what was found there says it ([method SetTold.stood_told]).
 func _verdict_written() -> bool:
 	var tools := _tools(_episode())
 	var of: Dictionary = tools.given["of"]
@@ -902,7 +919,7 @@ func _verdict_written() -> bool:
 	var w := {"name": "a bell", "place": "back", "at": Vector2(-30.0, -26.0), "k": 1.0, "tall": 0.2,
 		"written": Vector2(-30.0, -26.0),
 		"moved": 0.0, "why": "", "foot": Vector2(6.0, 6.0), "height": 9.0, "room": 14.0, "shown": 1.0}
-	var st := LayoutPlacer.stood_told(draft, of, {"stood": [w], "left_off": []}, {"a bell": 3})
+	var st := SetTold.stood_told(draft, of, {"stood": [w], "left_off": []}, {"a bell": 3})
 	var text := "\n".join(PackedStringArray(st["lines"] as Array))
 	_ok(int(st["faults"]) == 0 and text == "- 3. a bell: at [-30, -26]; 20% of the picture's height",
 		"a thing standing where it was written is not said plainly: %s" % text)
@@ -910,44 +927,44 @@ func _verdict_written() -> bool:
 	moved["written"] = Vector2(-30.0, -20.0)
 	moved["moved"] = 6.0
 	moved["why"] = "it stood where the cards go"
-	st = LayoutPlacer.stood_told(draft, of, {"stood": [moved], "left_off": []}, {"a bell": 3})
+	st = SetTold.stood_told(draft, of, {"stood": [moved], "left_off": []}, {"a bell": 3})
 	text = "\n".join(PackedStringArray(st["lines"] as Array))
 	_ok(int(st["faults"]) == 1 and text.contains("MOVED 6 cm from where it was written, [-30, -20]: it stood where the cards go"),
 		"a thing moved from where it was written is not a fault, or not said why: %s" % text)
 	var tall := w.duplicate()
 	tall["height"] = 20.0
-	st = LayoutPlacer.stood_told(draft, of, {"stood": [tall], "left_off": []}, {})
+	st = SetTold.stood_told(draft, of, {"stood": [tall], "left_off": []}, {})
 	text = "\n".join(PackedStringArray(st["lines"] as Array))
 	_ok(int(st["faults"]) == 1 and text.contains("20 cm tall where the frame shows 14 cm: its top is cut off"),
 		"a thing taller than its spot is not a fault: %s" % text)
 	var cut := w.duplicate()
 	cut["shown"] = 0.6
 	cut["k"] = 0.5
-	st = LayoutPlacer.stood_told(draft, of, {"stood": [cut], "left_off": []}, {})
+	st = SetTold.stood_told(draft, of, {"stood": [cut], "left_off": []}, {})
 	text = "\n".join(PackedStringArray(st["lines"] as Array))
 	_ok(int(st["faults"]) == 0 and text.contains("only 60% of it is in the shot") and not text.contains("to fit"),
 		"a thing the frame's side cuts is a fault, or a thing written smaller is said shrunk to fit: %s" % text)
 	var gone := w.duplicate()
 	gone["shown"] = 0.0
-	st = LayoutPlacer.stood_told(draft, of, {"stood": [gone], "left_off": []}, {})
+	st = SetTold.stood_told(draft, of, {"stood": [gone], "left_off": []}, {})
 	text = "\n".join(PackedStringArray(st["lines"] as Array))
 	_ok(int(st["faults"]) == 1 and text.contains("NOT IN THE SHOT") and st["idle"] == ["a bell"],
 		"a thing out of the shot giving the picture nothing is not a fault, or not idle: %s" % text)
 	var lit := gone.duplicate()
 	lit["gives"] = ["light", "a shadow"]
-	st = LayoutPlacer.stood_told(draft, of, {"stood": [lit], "left_off": []}, {})
+	st = SetTold.stood_told(draft, of, {"stood": [lit], "left_off": []}, {})
 	text = "\n".join(PackedStringArray(st["lines"] as Array))
 	_ok(int(st["faults"]) == 0 and text.contains("giving the picture light and a shadow")
 		and (st["idle"] as Array).is_empty(),
 		"a thing out of the shot giving the picture light is a fault, or idle: %s" % text)
 	var worked := gone.duplicate()
 	bell["parts"] = [{"shape": "box", "size": [3, 3, 3], "points": {"tip": [0, 3, 0]}}]
-	st = LayoutPlacer.stood_told(draft, of, {"stood": [worked], "left_off": []}, {})
+	st = SetTold.stood_told(draft, of, {"stood": [worked], "left_off": []}, {})
 	text = "\n".join(PackedStringArray(st["lines"] as Array))
 	_ok(int(st["faults"]) == 0 and text.contains("waiting there for the work")
 		and (st["idle"] as Array).is_empty(),
 		"a thing out of the shot for the work to fetch is a fault, or idle: %s" % text)
-	st = LayoutPlacer.stood_told(draft, of,
+	st = SetTold.stood_told(draft, of,
 		{"stood": [], "left_off": ["a jar"], "left_why": {"a jar": "it stood where the cards go"}},
 		{"a jar": 2})
 	text = "\n".join(PackedStringArray(st["lines"] as Array))
@@ -1042,7 +1059,7 @@ func _blueprint() -> bool:
 	var safe := SetPart.described({"things": [{"name": "a", "at": [12, -400], "scale": 9,
 		"parts": [{"shape": "ball", "size": [2, 2, 2]}]},
 		{"name": "b", "at": [1], "parts": [{"shape": "ball", "size": [2, 2, 2]}]},
-		{"name": "c", "at": [1, 2, 3], "parts": [{"shape": "ball", "size": [2, 2, 2]}]}]}, PrintedCard.palette_of({}), "table")
+		{"name": "c", "at": [1, 2, 3], "parts": [{"shape": "ball", "size": [2, 2, 2]}]}]}, PrintedFace.palette_of({}), "table")
 	_ok((safe["things"][0] as Dictionary).get("at") == [12.0, -LayoutPlacer.limits("table").away]
 		and float((safe["things"][0] as Dictionary)["scale"]) == LayoutPlacer.limits("table").scale.y
 		and not (safe["things"][1] as Dictionary).has("at") and not (safe["things"][2] as Dictionary).has("at"),
@@ -1097,20 +1114,20 @@ func _drawing() -> bool:
 		_ok(seen.size() == 160 and sp != null and absf((sp as Vector2).y - 1.0) < 0.002,
 			"#%d: the frame on the table is not the frame's edge: %s" % [seed, str(sp)])
 	# An outline drawn round a top is the top's size
-	var rect := Geo.bounds(TopPlan.outline(Tables.top_outline({"shape": "rect", "size": [120, 80]})))
-	var round := Geo.bounds(TopPlan.outline(Tables.top_outline({"shape": "round", "size": [146, 146]})))
+	var rect := Geo.bounds(TopPlan.outline(BuiltTop.top_outline({"shape": "rect", "size": [120, 80]})))
+	var round := Geo.bounds(TopPlan.outline(BuiltTop.top_outline({"shape": "round", "size": [146, 146]})))
 	_ok(absf(rect.size.x - 1.2) < 0.005 and absf(rect.size.y - 0.8) < 0.005 and absf(round.size.x - 1.46) < 0.01,
 		"an outline drawn round a top is not its size: %s, %s" % [rect, round])
 	# The plan fits every card and thing in the drawing
 	var lay := NamedPlaces.of("table").seated(5150)
-	var d := {"camera": lay["camera"], "fov": lay["fov"], "top": Tables.top_outline({"shape": "rect", "size": [190, 85]}),
+	var d := {"camera": lay["camera"], "fov": lay["fov"], "top": BuiltTop.top_outline({"shape": "rect", "size": [190, 85]}),
 		"laid": [{"outline": Layout.footprint(Vector2(-0.1, -0.05), Vector2(0.035, 0.06), 0.3)},
 			{"outline": Layout.footprint(Vector2(0.1, -0.05), Vector2(0.035, 0.06), 0.0)}],
 		"things": [{"bb": Rect2(-0.62, -0.4, 0.08, 0.06)}, {"bb": Rect2(0.5, -0.1, 0.1, 0.1)}]}
 	var v := TopPlan.view(d)
 	var room: Rect2 = v["room"]
 	var fits := true
-	for p: Variant in [Vector2(-0.62, -0.4), Vector2(0.6, 0.0), Vector2(-0.1, -0.05), Tables.ORIGIN]:
+	for p: Variant in [Vector2(-0.62, -0.4), Vector2(0.6, 0.0), Vector2(-0.1, -0.05), BuiltTop.ORIGIN]:
 		fits = fits and room.grow(0.5).has_point(TopPlan._to_px(v, p))
 	_ok(fits and float(v["scale"]) > 300.0, "the plan does not fit the table in the drawing: %s" % str(v))
 	_ok(absf(_area(Layout.footprint(Vector2.ZERO, Vector2(0.035, 0.06), 0.7)) - 0.0084) < 1e-6,
@@ -1168,7 +1185,7 @@ func _out_of_shot() -> bool:
 	_ok(not ShotReach.worked({"parts": [{"shape": "strand", "loose": 0.4}]}["parts"]),
 		"the control: a strand's loose number is not")
 	var tools := _tools(_episode())
-	var said := "\n".join(PackedStringArray(LayoutPlacer.stood_told({"things": []}, tools.given["of"],
+	var said := "\n".join(PackedStringArray(SetTold.stood_told({"things": []}, tools.given["of"],
 		{"stood": [], "left_off": [],
 		"laid": [{"what": "the mortar's pestle", "in": "the mortar", "deep": 6.3, "laid": true},
 			{"what": "the rack's vial 1", "in": "the rack's bar", "deep": 4.0, "laid": false}]}, {})["lines"] as Array))

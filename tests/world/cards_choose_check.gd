@@ -152,7 +152,7 @@ func _box() -> bool:
 	prod._make_step("say:1")
 	_ok(ep.has("say:1") and ep.read_text("say:1").is_empty(),
 		"a card with no comment passes silently without a writer job")
-	var short_prompt := String(prod.question("say:2")["prompt"])
+	var short_prompt := String(AskedSteps.of(prod).question("say:2")["prompt"])
 	_ok(short_prompt.contains("Write 35 to 75 words"), "mixed pacing asks for a short comment")
 	# control: the same plan for a show that does not choose keeps no box
 	ep.invalidate("plan")
@@ -253,9 +253,9 @@ func _put_back() -> bool:
 		"the draw did not keep the cards it left in the box: %s" % str(left))
 	_ok(((ep.copied("document") as Dictionary).get("left", []) as Array).size() == 8, "the table is not handed the cards left in")
 	# The reader of the card put back is told it is passed over, in a few words; the kept cards' are not
-	var back_prompt := String(prod.question("say:1")["prompt"]).replace("This card", "this card")
-	var kept_prompt := String(prod.question("say:2")["prompt"]).replace("This card", "this card")
-	var story_prompt := String(prod.question("say:4")["prompt"]).replace("This card", "this card")
+	var back_prompt := String(AskedSteps.of(prod).question("say:1")["prompt"]).replace("This card", "this card")
+	var kept_prompt := String(AskedSteps.of(prod).question("say:2")["prompt"]).replace("This card", "this card")
+	var story_prompt := String(AskedSteps.of(prod).question("say:4")["prompt"]).replace("This card", "this card")
 	_ok(back_prompt.contains("THIS CARD IS PASSED OVER") and back_prompt.contains("Write 15 to 40 words")
 		and back_prompt.contains("this card goes back into the box"),
 		"the reader of a card put back is not told it is passed over, in a few words")
@@ -296,14 +296,14 @@ func _no_cheating() -> bool:
 	var drawn: Array = (ep.read_json("draw") as Dictionary)["cards"]
 	var box: Array = (ep.read_json("plan") as Dictionary)["deck"]
 	var first := String((drawn[0] as Dictionary)["name"])
-	var p1 := String(prod.question("say:1")["prompt"]) + String(prod.question("say:1")["system"])
+	var p1 := String(AskedSteps.of(prod).question("say:1")["prompt"]) + String(AskedSteps.of(prod).question("say:1")["system"])
 	var leaked: Array = []
 	for c: Variant in box:
 		var nm := String((c as Dictionary)["name"])
 		if nm != first and p1.contains(nm):
 			leaked.append(nm)
 	_ok(p1.contains(first) and leaked.is_empty(), "the reader of card 1 saw other cards of the box: %s" % str(leaked))
-	var close := String(prod.question("say:close")["prompt"])
+	var close := String(AskedSteps.of(prod).question("say:close")["prompt"])
 	_ok(drawn.all(func(c: Variant) -> bool: return close.contains(String((c as Dictionary)["name"]))),
 		"control: the close does not name the cards drawn - the check above is blind")
 	ep.invalidate("plan")

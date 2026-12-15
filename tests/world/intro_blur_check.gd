@@ -1,7 +1,7 @@
 extends SceneTree
 
 ## intro_blur_check - that the card table's intro blur (`shaders/table_intro.gdshader`) is the blur it is asked for, in pixels: as
-## wide as asked at any frame size, round, smooth and in place - and at the title screen's width ([constant TitleCard.BLUR])
+## wide as asked at any frame size, round, smooth and in place - and at the title screen's width ([constant TitledOver.BLUR])
 ## stronger than the lens's softest bokeh (which shows too much table detail) and softer than 0.0825.
 ##
 ##   tests/run_quiet.sh intro_blur_check
@@ -49,7 +49,7 @@ func _run() -> void:
 		var bare := await _render(edge, size, -1.0)
 		_ok(_sigma(bare, size, false) < 1.0, "%s: the unblurred edge reads %.1f px wide - the instrument cannot see a sharp edge"
 			% [size, _sigma(bare, size, false)])
-		for w: Variant in [0.02, 0.05, TitleCard.BLUR]:
+		for w: Variant in [0.02, 0.05, TitledOver.BLUR]:
 			var want: float = w
 			var img := await _render(edge, size, want)
 			var got := _sigma(img, size, false) / size.y
@@ -74,7 +74,7 @@ func _run() -> void:
 	# things' heights - and both widths judged against it fall outside
 	var size := Vector2i(1280, 720)
 	var edge := _edge(size, false)
-	var things := _rise(await _render(edge, size, TitleCard.BLUR), size) / size.y / THING
+	var things := _rise(await _render(edge, size, TitledOver.BLUR), size) / size.y / THING
 	_ok(things >= SPREAD.x and things <= SPREAD.y,
 		"the title screen spreads an outline over %.2f things' heights, outside %.2f-%.2f" % [things, SPREAD.x, SPREAD.y])
 	var sharp := _rise(await _render(edge, size, TOO_SHARP), size) / size.y / THING

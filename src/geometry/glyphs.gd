@@ -1,7 +1,7 @@
 extends RefCounted
 class_name GlyphSet
 
-## GlyphSet - a seeded alphabet of invented characters, baked as pen-ready ink.
+## GlyphSet - a seeded alphabet of invented characters, baked as strokes ready to be written.
 ##
 ## The alphabet is a grammar rather than a font: a small lattice of nodes, a seeded subset of the connections a pen may make
 ## between them, and a per-glyph walk over that subset. A seed produces a whole writing system with one consistent hand (slant,

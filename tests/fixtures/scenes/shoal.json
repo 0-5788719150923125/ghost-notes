@@ -1,0 +1,70 @@
+{
+	"label": "Shoal",
+	"blurb": "A unit's scene.",
+	"framing": "field",
+	"steps": [
+		{
+			"layer": "bed",
+			"set": {
+				"z": "under",
+				"hue": 0.55,
+				"sat": 0.7,
+				"val": 0.3,
+				"flat": true
+			}
+		},
+		{
+			"layer": "kelp",
+			"set": {
+				"fronds": 6
+			}
+		},
+		{
+			"layer": "flock",
+			"set": {
+				"many": 260,
+				"box": [
+					0.7,
+					0.3,
+					0.4
+				],
+				"size": 0.03,
+				"wings": 0.006,
+				"flap": 0.2,
+				"beats": [
+					3.0,
+					5.0
+				],
+				"speed": [
+					0.05,
+					0.14
+				],
+				"sees": 0.08,
+				"ball": [
+					1.6,
+					0.8
+				],
+				"ribbon": [
+					0.8,
+					1.6
+				],
+				"lift": 0.0,
+				"ink": [
+					0.12,
+					0.5
+				],
+				"shades": [
+					0.9,
+					0.4
+				],
+				"haze": 0.2
+			}
+		},
+		{
+			"layer": "bubbles",
+			"set": {
+				"count": 20
+			}
+		}
+	]
+}

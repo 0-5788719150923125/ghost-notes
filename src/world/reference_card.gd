@@ -19,7 +19,7 @@ class_name ReferenceCard
 ## what was sent to paint it; Delete all pictures, every version of every reference's pictures, so they are painted afresh (each
 ## pressed twice, [ArmedDelete]).
 ##
-## A CHARACTER'S TURNAROUND IS PAINTED OVER ITS STAND-IN ([TurnaroundPainter]): what its words carry is read first where they
+## A CHARACTER'S TURNAROUND IS PAINTED OVER ITS STAND-IN ([Readied]): what its words carry is read first where they
 ## never were, and shown on it (Carries, with Read again); Stand-in shows the stand-in carrying it whole in 3D ([PropViewer],
 ## [StandInGuide]), as every guide it is painted over draws it.
 ##
@@ -295,7 +295,7 @@ func _writing() -> bool:
 func _readying() -> bool:
 	for pics: Variant in _all_pictures().values():
 		for p: Variant in pics:
-			if TurnaroundPainter.working(String((p as Dictionary)["key"])):
+			if Readied.working(String((p as Dictionary)["key"])):
 				return true
 	return false
 
@@ -389,7 +389,7 @@ func _sign_of(e: Dictionary, beat: int, pics: Array, own: Dictionary) -> int:
 	for p: Variant in pics:
 		var key := String((p as Dictionary)["key"])
 		parts.append([Illustrations.path_for(key), Illustrations.versions(key).size(), Illustrations.is_stale(key), _busy(key),
-			Illustrations.error_of(key), TurnaroundPainter.error_of(key)])
+			Illustrations.error_of(key), Readied.error_of(key)])
 	return hash(parts)
 
 
@@ -501,11 +501,11 @@ func _carries_buttons(e: Dictionary, pics: Array) -> Array:
 	var key := String((pics[0] as Dictionary)["key"]) if not pics.is_empty() else ""
 	var again := Controls.button("Read again", "Have a writer read how it is built and what it carries from its words again.",
 		func() -> void:
-		var why := TurnaroundPainter.read_again(key, String(e.get("title", "")), words)
+		var why := Readied.read_again(key, String(e.get("title", "")), words)
 		if not why.is_empty():
 			StatusLog.say("reference", why)
 		_draw())
-	again.disabled = key.is_empty() or words.strip_edges().is_empty() or TurnaroundPainter.working(key) \
+	again.disabled = key.is_empty() or words.strip_edges().is_empty() or Readied.working(key) \
 		or Illustrations.read_only()
 	var out: Array = [again,
 		Controls.button("Stand-in", "See the stand-in its turnaround and poses are painted over, built as it is and "
@@ -573,7 +573,7 @@ func _status_of(e: Dictionary, pics: Array) -> String:
 		return ""
 	for p: Variant in pics:
 		var key := String((p as Dictionary)["key"])
-		if TurnaroundPainter.working(key) or not TurnaroundPainter.error_of(key).is_empty() \
+		if Readied.working(key) or not Readied.error_of(key).is_empty() \
 				or Illustrations.status(key) == "running" \
 				or not Illustrations.error_of(key).is_empty() and Illustrations.current_index(key) < 0:
 			return _state_of(p)
@@ -589,10 +589,10 @@ func _status_of(e: Dictionary, pics: Array) -> String:
 func _state_of(p: Dictionary) -> String:
 	var key := String(p["key"])
 	var label := String(p["label"]).to_lower()
-	if TurnaroundPainter.working(key):
-		return "Making its %s ready: %s" % [label, TurnaroundPainter.doing(key)]
-	if not TurnaroundPainter.error_of(key).is_empty():
-		return TurnaroundPainter.error_of(key)
+	if Readied.working(key):
+		return "Making its %s ready: %s" % [label, Readied.doing(key)]
+	if not Readied.error_of(key).is_empty():
+		return Readied.error_of(key)
 	match Illustrations.status(key):
 		"running":
 			var doing := Illustrations.activity(key)
@@ -925,7 +925,7 @@ static func _flow(gap: int) -> HFlowContainer:
 
 # Whether picture [param key] is being painted, or made ready to paint.
 func _busy(key: String) -> bool:
-	return Illustrations.status(key) in ["queued", "running"] or TurnaroundPainter.working(key)
+	return Illustrations.status(key) in ["queued", "running"] or Readied.working(key)
 
 
 func _paint_missing() -> void:
@@ -944,7 +944,7 @@ func _start(p: Dictionary) -> String:
 		var e := References.entry(_shown(), String(p.get("id", "")))
 		var f := _feed() if not _folder.is_empty() else null
 		set_process(true)
-		return TurnaroundPainter.paint(job, String(e.get("title", "")), String(e.get("text", "")),
+		return Readied.paint(job, String(e.get("title", "")), String(e.get("text", "")),
 			f.writer() if f != null else {})
 	return Illustrations.generate(job)
 

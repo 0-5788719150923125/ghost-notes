@@ -1,0 +1,29 @@
+{
+	"label": "The spectrum as one line",
+	"blurb": "A unit's scene.",
+	"framing": "field",
+	"steps": [
+		{
+			"layer": "ridges",
+			"set": {
+				"rows": 1,
+				"cols": 64,
+				"over": 0.9,
+				"down": [
+					0.25,
+					0.25
+				],
+				"foot": 0.27,
+				"relief": 0.5,
+				"heard": 1.0,
+				"line": [
+					3.0,
+					3.0
+				],
+				"line_alpha": 1.0,
+				"alpha": 0.25,
+				"hue": 0.45
+			}
+		}
+	]
+}

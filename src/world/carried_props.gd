@@ -1,7 +1,7 @@
 extends RefCounted
 class_name CarriedProps
 
-## CarriedProps - the props a new table episode stands before its table is set ([EpisodeOwn]): each thing on the table of the
+## CarriedProps - the props a new episode stands before its set is made ([EpisodeOwn]): each thing on the table of the
 ## episode it was begun from, padlocked - open until a hand locks it, so nothing is carried that nobody chose - and taken off by
 ## its × (`off`); and each prop a hand put on (`added`), placed by whoever sets the table. A Props section lists them ([method
 ## rows]); the table Generate sets is given them ([method onto]).
@@ -10,7 +10,7 @@ class_name CarriedProps
 ## stand, an artist's station), a fenced JSON block under a heading of its own ([constant HEADING]), `{things, materials, light,
 ## sound}` as a set dresser writes a table's ([method fixed_of]). Whoever sets the table starts with them standing, builds round
 ## them and can neither move nor take them away; what they hand in is given them whatever they wrote ([method given]). One written
-## with no `at` they place ([method unplaced]). No agent reads the JSON: the brief it is told says in a line what stands there
+## with no `at` they place ([method SetTold.unplaced]). No agent reads the JSON: the brief it is told says in a line what stands there
 ## ([method said]).
 ##
 ## Test: tests/app/episode_props_check.gd; what stands, tests/world/fixed_carry_unit.gd.
@@ -271,15 +271,6 @@ static func names(fixed: Dictionary) -> Array:
 	return out
 
 
-## The fixed things [param fixed] stands that whoever sets the table places (no `at` written), lower-cased.
-static func unplaced(fixed: Dictionary) -> Array:
-	var out: Array = []
-	for t: Variant in fixed.get("things", []):
-		if t is Dictionary and not (t as Dictionary).has("at"):
-			out.append(String((t as Dictionary).get("name", "")).strip_edges().to_lower())
-	return out
-
-
 ## [param table] (a set dresser's, as written) with the fixed things [param fixed] standing in it: each in place of one of its
 ## name, or added - one written with no `at` where the set dresser put it and turned it, at its written size ([method
 ## unplaced]); their materials over any of the same name; the light and sound the brief fixes, if it does.
@@ -315,7 +306,3 @@ static func given(table: Dictionary, fixed: Dictionary) -> Dictionary:
 			out[k] = fixed[k]
 	return out
 
-
-## Whether [param name] is one of the things [param fixed] stands, in any case.
-static func holds(fixed: Dictionary, name: String) -> bool:
-	return names(fixed).has(name.strip_edges().to_lower())

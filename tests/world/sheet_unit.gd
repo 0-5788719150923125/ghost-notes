@@ -6,7 +6,7 @@ extends "res://tests/unit_ok_case.gd"
 ## - the leaf, the flex and the thirds keep the paper's length at five turns, to a tenth of a millimeter (control: a bend
 ##   whose `at` is `1.5 * run` stretches it);
 ## - the leaf lies flat on its spine's right at turn 0 and on its left at turn 1 (control: at turn 0.5 it stands up);
-## - a book's leaf lies along its section's line ([method BookSection.line]) for a thin block, a thick one near its end and a leaf
+## - a book's leaf lies along its section's line ([method BoundSection.line]) for a thin block, a thick one near its end and a leaf
 ##   mid-turn, bowed, to a millionth of a page (control: its first arc left out, it strays); mirrored, its mesh is cut the other
 ##   way round and its pictures read as they did (control: not mirrored);
 ## - the pad's page lies flat on the pad at turn 0; at turn 1 its foot is under the pad and nothing lies under the desk; at turn
@@ -103,13 +103,13 @@ func _bound(leaf: Dictionary) -> void:
 	for c: Array in [[Vector2(0.012, 0.047), 0.0, 0.0], [Vector2(0.31, 0.02), 0.0, 0.0], [Vector2(0.1, 0.2), 0.4, 1.0],
 		[Vector2(0.1, 0.2), 0.85, 0.25]]:
 		var thick: Vector2 = c[0]
-		var crest := BookSection.crest_of(thick.x, thick.y)
-		var left := BookSection.turned(BookSection.roll_of(thick.x, crest))
-		var roll := BookSection.roll_of(thick.y, crest).lerp(left, float(c[1]))
+		var crest := BoundSection.crest_of(thick.x, thick.y)
+		var left := BoundSection.turned(BoundSection.roll_of(thick.x, crest))
+		var roll := BoundSection.roll_of(thick.y, crest).lerp(left, float(c[1]))
 		var told := {"leaves": roll.x, "rolls": roll.y, "near": roll.z, "rest": roll.w, "spine": 0.02, "bow": c[2], "past": past}
 		for k in 21:
 			var s := float(k) / 20.0
-			var line := (BookSection.line(s, roll, float(c[2])) - Vector2(past, 0.0)).rotated(PI * float(c[1])) \
+			var line := (BoundSection.line(s, roll, float(c[2])) - Vector2(past, 0.0)).rotated(PI * float(c[1])) \
 				+ Vector2(0.0, 0.02)
 			var p := Sheet.at(leaf, Vector2(s, 0.5), float(c[1]), Vector2(1.0, 1.4), told)
 			worst = maxf(worst, Vector2(p.x, p.y).distance_to(line))

@@ -1,6 +1,6 @@
 {"label": "Fractal zoom",
 	"blurb": "A fall into an escape-time set, or a climb back out of one, that never turns round: the Mandelbrot set, a Julia set, the burning ship, the tricorn, the celtic or the buffalo, closing on a point of its edge in the colors of one mood. Loud music only quickens the fall.",
-	"framing": "field",
+	"rotation": ["drift", "static"], "framing": "field",
 	"view": {"move": 0.012, "zoom": 0.012},
 	"fields": {
 		"family": {"label": "Family", "type": "choice", "options": "families", "default": null,

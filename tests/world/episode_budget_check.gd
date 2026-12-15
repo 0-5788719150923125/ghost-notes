@@ -115,23 +115,23 @@ func _landed() -> bool:
 	var beats := {"beats": [{"name": "First", "asks": "what happens"}], "look": {}}
 	_ok(producer._lands("plan", JSON.stringify(beats)).is_empty() and (ep.read_json("plan") as Dictionary).get("minutes") == dflt,
 		"a plan of beats gets the same default")
-	producer.question("say:1")
+	AskedSteps.of(producer).question("say:1")
 	var requested := Vector2i(int(ep.fact("lo", 1)), int(ep.fact("hi", 1)))
 	_ok(PassageText.falls_short("A tiny story.", requested.x), "a tiny story fails its requested budget")
 	_ok(PassageText.falls_short("<!-- delivery: " + "many words ".repeat(1000) + "--> Tiny.", requested.x),
 		"voice marks do not count as spoken words")
 	producer._tries["say:1"] = ShowProducer.RETRIES + 1
-	producer._land("say:1", {"ok": true, "text": "A tiny story."})
+	AskedSteps.of(producer).land("say:1", {"ok": true, "text": "A tiny story."})
 	_ok(not ep.has("say:1") and not producer.error_of("say:1").is_empty(),
 		"an undersized reply stays failed instead of making a short episode")
-	var full := producer._land("say:1", {"ok": true, "text": "word ".repeat(requested.x)})
+	var full := AskedSteps.of(producer).land("say:1", {"ok": true, "text": "word ".repeat(requested.x)})
 	_ok(full and ep.has("say:1") and producer.error_of("say:1").is_empty(),
 		"control: a full passage is accepted, and says it landed")
 	# a passage made again whose new reply is refused, to be asked again: the one before stands, never recorded as made from now
 	ep.note_made("say:1", "reader", {"plan": "an older plan"})
 	producer._tries["say:1"] = 1
 	producer._jobs["say:1"] = "episode_budget_check_refused"
-	var landed := producer._land("say:1", {"ok": true, "text": "A tiny story."})
+	var landed := AskedSteps.of(producer).land("say:1", {"ok": true, "text": "A tiny story."})
 	_ok(not landed and ep.has("say:1") and String((ep.record("say:1").get("from", {}) as Dictionary).get("plan", ""))
 		== "an older plan",
 		"a passage made again whose reply is refused says so, and the one before keeps its record (control above: a full one lands)")

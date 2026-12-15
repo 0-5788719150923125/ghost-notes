@@ -43,27 +43,15 @@ const TABLE := {
 	"mic": {"label": "a microphone", "where": "desktop"},
 }
 
-## Who fills an agent role: the script whose `REGISTRY` lists that role's backends. Named by path and loaded
-## when asked, since this file is under them ([TextGen] starts its agents through [Subprocess], which asks this
-## file). `tests/note/components_check.gd` loads each and holds it to a registry.
-const ROLES := {
-	"writer": "res://src/agent/text_gen.gd",
-	"painter": "res://src/agent/image_gen.gd",
-}
-
-## The agent registry behind [param role] - the same ones a note's "+" gates its components on.
-static func registry(role: String) -> GDScript:
-	return load(String(ROLES[role])) as GDScript
-
-
-## The rows of [param role]'s registry of agents (its script's `REGISTRY`).
+## The agents that may fill [param role], by key, as whoever runs them lists them ([Asking] `agents_of`); {} where nobody does.
 static func agents_of(role: String) -> Dictionary:
-	return registry(role).get_script_constant_map().get("REGISTRY", {})
+	var listed: Variant = Asking.ask("agents_of", [role])
+	return listed if listed is Dictionary else {}
 
 
-## Whether agent [param key] of [param role] is installed (its backend's `available`).
+## Whether agent [param key] of [param role] is installed.
 static func agent_installed(role: String, key: String) -> bool:
-	return bool((registry(role).call(&"make", key) as Object).call(&"available"))
+	return Asking.ask("agent_installed", [role, key]) == true
 
 
 ## Is this a desktop, where ghost may start programs? A phone, a tablet and a browser are not.
@@ -105,7 +93,6 @@ static func not_ready(cap: String) -> String:
 		return why
 	var row: Dictionary = TABLE[cap]
 	if row.has("role"):
-		var reg: GDScript = registry(String(row["role"]))
 		for k: Variant in agents_of(String(row["role"])).keys():
 			if agent_installed(String(row["role"]), String(k)):
 				return ""
@@ -159,7 +146,6 @@ static func roles_of(caps: Array) -> Array:
 
 ## The keys of [param role]'s agents this machine has, in registry order.
 static func installed_agents(role: String) -> Array:
-	var reg := registry(role)
 	return agents_of(role).keys().filter(func(k: String) -> bool: return agent_installed(role, k))
 
 

@@ -410,7 +410,7 @@ func given(places: Array, view: Dictionary, keep: Rect2, on := {}) -> Array:
 
 
 ## What is wrong with the lay [param slots], one by one ("2: off the edge at the back"): empty when each lies on what they lie on
-## (and on [param on], the table's own top made safe, where one is handed: [Tables]), whole in [param view] and clear of
+## (and on [param on], the table's own top made safe, where one is handed: [BuiltTop]), whole in [param view] and clear of
 ## [param keep]. They may lie over each other.
 func troubles(slots: Array, view: Dictionary, keep: Rect2, on := {}) -> PackedStringArray:
 	var out := PackedStringArray()
@@ -427,7 +427,7 @@ func troubles(slots: Array, view: Dictionary, keep: Rect2, on := {}) -> PackedSt
 			why.append("over what is kept clear")
 		if not on.is_empty():
 			for c in FlatLay.corners(sl, size):
-				if not Tables.inside(on, c, hem):
+				if not BuiltTop.inside(on, c, hem):
 					why.append("off the table's top")
 					break
 		if not why.is_empty():

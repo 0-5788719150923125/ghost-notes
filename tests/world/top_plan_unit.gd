@@ -15,9 +15,9 @@ const FILE := "res://tests/fixtures/plans/stool.json"
 
 func _init() -> void:
 	var f: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FILE))
-	var spec := EpisodePlan.set_of(f["set"], PrintedCard.look_safe({}), 11, {"places": "table"})
+	var spec := EpisodePlan.set_of(f["set"], PrintedFace.look_safe({}), 11, {"places": "table"})
 	var eye := Transform3D(Basis.looking_at(Vector3(0.0, -1.0, -0.2).normalized(), Vector3.UP),
-		Vector3(Tables.ORIGIN.x, 2.2, Tables.ORIGIN.y + 0.44))
+		Vector3(BuiltTop.ORIGIN.x, 2.2, BuiltTop.ORIGIN.y + 0.44))
 	var root := Node3D.new()
 	var stood := LayoutPlacer.generate({"spec": spec, "seed": 11, "root": root, "top": spec["top"], "side": Vector3.ZERO,
 		"middle": Vector3.ZERO,

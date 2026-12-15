@@ -1,6 +1,6 @@
 {"label": "Fire",
 	"blurb": "A living flame attuned to the harmonics, on a hearth the seed picks: the wash behind it, how wide it is laid and how much it smokes.",
-	"framing": "field",
+	"rotation": ["drift"], "washes": true, "framing": "field",
 	"view": {"move": 0.015, "zoom": 0.02},
 	"fields": {
 		"hearth": {"label": "Hearth", "type": "choice", "options": "hearths",

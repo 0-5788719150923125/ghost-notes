@@ -59,7 +59,7 @@ func _episode(worked: bool) -> Episode:
 		positions.append({"name": "Stage %d" % (i + 1), "asks": "what stage %d asks" % (i + 1)})
 	var plan := {"episode_title": "A Brew", "audience": "everyone", "topic": "a brew", "premise": "the premise",
 		"reader_mood": "calm",
-		"spread": {"name": "The Brew", "positions": positions}, "look": PrintedCard.look_safe({"deck_name": "The Test Deck"})}
+		"spread": {"name": "The Brew", "positions": positions}, "look": PrintedFace.look_safe({"deck_name": "The Test Deck"})}
 	if worked:
 		positions[1]["work"] = "what card 2 brings is ground and added"
 		plan["work_intro"] = "the fire is stirred"
@@ -147,17 +147,17 @@ func _no_cheating() -> bool:
 		{"name": "pour", "beat": 3, "about": "ABOUT-THREE the third is poured", "length": 5,
 			"tracks": [{"thing": "a", "part": "b", "law": "to", "state": "fill", "value": 0}]}]})
 	var prod := ShowProducer.new(ep, {"title": "Brews", "brief": "A brief.", "deck": FixtureDeck.cards()})
-	var two := String(prod.question("say:work:2")["prompt"])
+	var two := String(AskedSteps.of(prod).question("say:work:2")["prompt"])
 	_ok(two.contains("ABOUT-TWO") and not two.contains("ABOUT-THREE"), "card 2's work passage is not handed its own acts alone")
 	_ok(not two.contains("ABOUT-INTRO"), "card 2's work passage is handed the intro's acts")
 	var name3 := String((prod.made.fact("drawn_k", 3) as Dictionary)["name"])
 	_ok(not two.contains(name3), "card 2's work passage names card 3, %s" % name3)
-	var three := String(prod.question("say:work:3")["prompt"])
+	var three := String(AskedSteps.of(prod).question("say:work:3")["prompt"])
 	_ok(three.contains("ABOUT-THREE"), "the control: card 3's work passage is not handed its own act")
-	var intro := String(prod.question("say:intro")["prompt"])
+	var intro := String(AskedSteps.of(prod).question("say:intro")["prompt"])
 	_ok(intro.contains("ABOUT-INTRO") and not intro.contains("ABOUT-TWO"), "the intro is not handed its own acts alone")
 	# the card's own passage is told the work comes after it, and the work's passage what comes after that
-	var card2 := String(prod.question("say:2")["prompt"])
+	var card2 := String(AskedSteps.of(prod).question("say:2")["prompt"])
 	_ok(card2.contains("the work at the table begins"), "card 2's passage is not told the work begins after it")
 	_ok(two.contains("next card is drawn"), "card 2's work passage is not told the next card comes after it")
 	return true
@@ -178,17 +178,17 @@ func _chapters() -> bool:
 		{"name": "grind", "beat": 2, "about": "the second thing is ground", "length": 6,
 			"tracks": [{"thing": "a", "part": "b", "law": "to", "state": "grow", "value": 0}]}]})
 	var prod := ShowProducer.new(ep, {"title": "Brews", "brief": "A brief.", "deck": FixtureDeck.cards()})
-	var card2 := String(prod.question("say:2")["prompt"])
+	var card2 := String(AskedSteps.of(prod).question("say:2")["prompt"])
 	var named := Rules.say("table/reader.chapter_card",
 		{"position": "Stage 2", "name": (prod.made.fact("drawn_k", 2) as Dictionary)["name"],
 		"reversed": (prod.made.fact("drawn_k", 2) as Dictionary).get("reversed", false), "jumper": false})
 	_ok(card2.contains("begins the chapter \"%s\"" % named), "card 2's reader is not told its chapter, %s" % named)
-	var work := String(prod.question("say:work:2")["prompt"])
+	var work := String(AskedSteps.of(prod).question("say:work:2")["prompt"])
 	_ok(work.contains("name its chapter") and not work.contains("begins the chapter"),
 		"card 2's work passage is not asked to name its chapter")
-	_ok(String(prod.question("say:intro")["prompt"]).contains("first chapter, \"%s\"" % Rules.say("table/reader.chapter_intro")),
+	_ok(String(AskedSteps.of(prod).question("say:intro")["prompt"]).contains("first chapter, \"%s\"" % Rules.say("table/reader.chapter_intro")),
 		"the intro is not told it is the first chapter")
-	var close := String(prod.question("say:close")["prompt"])
+	var close := String(AskedSteps.of(prod).question("say:close")["prompt"])
 	_ok(close.contains("begins the chapter \"%s\"" % Rules.say("table/reader.chapter_close"))
 		and not close.contains("\"The spread\""),
 		"the close is not told its chapter by no card word")

@@ -114,7 +114,7 @@ func _listed_keys(props: TopProps) -> Array:
 
 func _listed(rows: PartRows, desk: TopRows, props: TopProps) -> void:
 	var look := _scene_look(rows, desk)
-	var got := DressedTop.generate({"look": look, "seed": desk.top_seed()}, desk.told)
+	var got := LaidTop.generate({"look": look, "seed": desk.top_seed()}, desk.told)
 	var built: Array = (got["things"] as Array).map(func(t: Dictionary) -> String: return String(t["key"]))
 	(got["root"] as Node).free()
 	var want: Array = []
@@ -163,7 +163,7 @@ func _own_shown(desk: TopRows, props: TopProps) -> void:
 	var shelf := props.choices(TopProps.ITSELF) as MakeShelf
 	var own: Array = shelf.offers().filter(func(o: Dictionary) -> bool: return String(o["key"]) == "own")
 	var asked := shelf.pictured(["own"])
-	var name := Tables.alone_hash(DressedTop.top_alone("desk", desk.top_seed(), desk.own_spec()), 1)
+	var name := BuiltTop.alone_hash(DressedTop.top_alone("desk", desk.top_seed(), desk.own_spec()), 1)
 	_ok(own.size() == 1 and asked.size() == 1 and String(asked[0][0]) == name and asked[0][1] is Callable
 		and String((own[0] as Dictionary)["line"]) == String((props.rows()[0] as Dictionary)["line"]),
 		"the desk's Choose… pictures the desk's own as the card does, built by the scene (%s)" % str(asked.map(
@@ -183,7 +183,7 @@ func _own_shown(desk: TopRows, props: TopProps) -> void:
 
 ## The things the scene builds from the note's rows, by key.
 func _built(rows: PartRows, desk: TopRows) -> Array:
-	var got := DressedTop.generate({"look": _scene_look(rows, desk), "seed": desk.top_seed()}, desk.told)
+	var got := LaidTop.generate({"look": _scene_look(rows, desk), "seed": desk.top_seed()}, desk.told)
 	var built: Array = (got["things"] as Array).map(func(t: Dictionary) -> String: return String(t["key"]))
 	(got["root"] as Node).free()
 	return built
@@ -251,7 +251,7 @@ func _all_that_light(rows: PartRows, desk: TopRows, props: TopProps) -> void:
 			% [name, "burning" if burns[name] else "shining"])
 	_ok(not listed.has(SetStock.KEPT + "a test stone"), "control: a prop with no flame and no light is not listed")
 	# the scene: what it burns is what the list says burns, and every prop set out stands on the desk
-	var got := DressedTop.generate({"look": _scene_look(rows, desk), "seed": desk.top_seed()}, desk.told)
+	var got := LaidTop.generate({"look": _scene_look(rows, desk), "seed": desk.top_seed()}, desk.told)
 	var burning := {}
 	var set := {"rigs": {}, "roles": {}, "fixtures": got["fixtures"]}
 	for t: Dictionary in got["things"]:
@@ -275,7 +275,7 @@ func _all_that_light(rows: PartRows, desk: TopRows, props: TopProps) -> void:
 
 ## How tall the scene builds thing [param key] (m), -1 where it builds none.
 func _tall(rows: PartRows, desk: TopRows, key: String) -> float:
-	var got := DressedTop.generate({"look": _scene_look(rows, desk), "seed": desk.top_seed()}, desk.told)
+	var got := LaidTop.generate({"look": _scene_look(rows, desk), "seed": desk.top_seed()}, desk.told)
 	var tall := -1.0
 	for t: Variant in got["things"]:
 		if String(t["key"]) == key:
@@ -317,7 +317,7 @@ func _designed() -> void:
 	var words := "a brass hourglass"
 	var said := DressedTop.said("desk")
 	var scene := String(said["scene"])
-	var free := RoleDesign.thing_row(words, String(said["thing"]), said["tall"])
+	var free := Designing.thing_row(words, String(said["thing"]), said["tall"])
 	var asked := String(RoleDesign.prompt(words, scene, [], {}, PackedStringArray(), free)["prompt"])
 	_ok(words in asked and scene in asked and not ("WHAT THE SCENE WORKS ON IT" in asked),
 		"a new prop's designer is told the author's words and the desk, and nothing the scene works on it")
@@ -347,7 +347,7 @@ func _stood(rows: PartRows, desk: TopRows) -> Dictionary:
 		if picks.has(k):
 			doc[k] = picks[k]
 	var look := DressedTop.of("desk", desk.top_seed(), DressedTop.picks_of("desk", doc, {}), desk.told)
-	var got := DressedTop.generate({"look": look, "seed": desk.top_seed()}, desk.told)
+	var got := LaidTop.generate({"look": look, "seed": desk.top_seed()}, desk.told)
 	var out := {}
 	for t: Variant in got["things"]:
 		var n: Node3D = t["made"]["node"]
@@ -398,7 +398,7 @@ func _placed(rows: PartRows, desk: TopRows, props: TopProps) -> void:
 	var raw_look := DressedTop.of("desk", raw.top_seed(),
 		DressedTop.picks_of("desk", raw.picks().merged({"things": raw.things_on()}), {}),
 		desk.told)
-	var raw_got := DressedTop.generate({"look": raw_look, "seed": raw.top_seed()}, desk.told)
+	var raw_got := LaidTop.generate({"look": raw_look, "seed": raw.top_seed()}, desk.told)
 	var raw_moved := true
 	for t: Variant in raw_got["things"]:
 		if String(t["key"]) == other:
@@ -437,7 +437,7 @@ func _placed(rows: PartRows, desk: TopRows, props: TopProps) -> void:
 	var all_look := DressedTop.of("desk", all.top_seed(),
 		DressedTop.picks_of("desk", all.picks().merged({"things": all.things_on()}), {}),
 		all.told)
-	var all_got := DressedTop.generate({"look": all_look, "seed": all.top_seed()}, all.told)
+	var all_got := LaidTop.generate({"look": all_look, "seed": all.top_seed()}, all.told)
 	var left: Array = (all_got["things"] as Array).map(func(t: Dictionary) -> String: return String(t["key"]))
 	(all_got["root"] as Node).free()
 	all.free()

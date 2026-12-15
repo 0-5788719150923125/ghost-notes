@@ -1,7 +1,7 @@
 extends "res://tests/unit_ok_case.gd"
 
-## The test of how what is in a held glass is heard ([method HeldPiece._heard_slosh]): its sound is its liquid's own motion, the
-## same slosh it is drawn with ([method HeldPiece.sloshed]), with no renderer.
+## The test of how what is in a held glass is heard ([method HeldOut._heard_slosh]): its sound is its liquid's own motion, the
+## same slosh it is drawn with ([method HeldOut.sloshed]), with no renderer.
 ##
 ##   a unit of tests/world/world_units_check.gd (`-- --only=held_slosh_unit`)
 ##
@@ -40,7 +40,7 @@ func _init() -> void:
 	var dry := geo.duplicate(true)
 	dry["held"]["piece"]["wet"] = 0.0
 	var out := {"sound": {"contacts": []}}
-	HeldPiece._heard_slosh("piece", swirled, HeldPiece.sloshed(swirled, [], box), dry, out)
+	HeldOut._heard_slosh("piece", swirled, HeldOut.sloshed(swirled, [], box), dry, out)
 	_ok((out["sound"]["contacts"] as Array).is_empty(), "an empty glass is never heard")
 	print("held_slosh_unit: %s (%d failure%s)" % ["ALL OK" if _fails == 0 else "FAILED", _fails, "" if _fails == 1 else "s"])
 	quit(1 if _fails > 0 else 0)
@@ -50,7 +50,7 @@ func _init() -> void:
 ## is thrown (its force) and its mean speed at the wall.
 func _heard(track: Array, kicks: Array, box: AABB, geo: Dictionary) -> Dictionary:
 	var out := {"sound": {"contacts": []}}
-	HeldPiece._heard_slosh("piece", track, HeldPiece.sloshed(track, kicks, box), geo, out)
+	HeldOut._heard_slosh("piece", track, HeldOut.sloshed(track, kicks, box), geo, out)
 	var c: Dictionary = (out["sound"]["contacts"] as Array)[0]
 	var force: PackedFloat32Array = c["lanes"]["force"]
 	var speed: PackedFloat32Array = c["lanes"]["speed"]

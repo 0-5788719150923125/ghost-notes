@@ -10,7 +10,7 @@ class_name BrowsingPart
 ## Everything on the screen is a function of show time: the acts as they fell ([BrowseActs]), each page's scroll worked out from
 ## them and the words heard ([Scrolled]), the chapter's own clock its status bar reads ([method clock_of]) - so an export draws
 ## what the live reading drew and a reading that restarts lands on the right page. The device never moves; the camera does
-## ([PageSight], answering `page_shot`): turned to landscape it swings a quarter turn round it and the screen's content
+## ([FlatSight], answering `page_shot`): turned to landscape it swings a quarter turn round it and the screen's content
 ## counter-turns against the same curve, laid out for the new shape at the half-way point.
 ##
 ## How the note's citations are shown is its to set (`citations`, `citation_marks`, `references`: [Citations]): the pages are
@@ -32,7 +32,7 @@ const FIELDS := {
 		"reach": {"label": "Reach", "type": "meters", "default": 0.32},
 		"up": {"label": "Over the glass", "type": "meters", "default": 0.07}},
 		"blurb": "What the lit screen throws on what it lies on, for a screen as tall as `sight` is written for."},
-	"sight": {"label": "Sight", "type": "map", "default": {}, "fields": PageSight.SCHEMA["fields"],
+	"sight": {"label": "Sight", "type": "map", "default": {}, "fields": FlatSight.SCHEMA["fields"],
 		"blurb": "How the screen is looked at: how far and steeply, wide and near, and each page's arc between them."},
 	"hand": {"label": "Hand", "type": "map", "default": {}, "fields": Scrolled.SCHEMA["fields"],
 		"blurb": "How its pages are scrolled: where the line being read is kept, and what is worth a swipe."},
@@ -59,7 +59,7 @@ var screen := ScreenBrowsing.new()
 ## ...the acts where they fell, each page's scroll, how it is looked at, and its face where it lies.
 var acts := BrowseActs.new()
 var scrolls: Scrolled
-var sight: PageSight
+var sight: FlatSight
 var glass := FaceLaid.new()
 ## This frame's screen, how far the device is turned, what the hand is at ([method BrowseActs.hand_at]) and the moment it is.
 var shown := ScreenBrowsing.State.new()
@@ -83,8 +83,8 @@ var _charge := 0.0
 var _least := 0.0
 var _percent := 1.0
 var _start_si := -1              # a mid-way start: the spoken index the reading begins at
-var _shot := PageShot.new()
-var _up := PageSight.Up.new()
+var _shot := FlatShot.new()
+var _up := FlatSight.Up.new()
 var _framed := false
 var _snap := true
 var _scroll_o := 0               # the layout [method _scroll_in] scrolls for
@@ -108,7 +108,7 @@ func took_parts() -> void:
 
 func _take_settings() -> void:
 	scrolls = Scrolled.new(setting("hand"))
-	sight = PageSight.new(setting("sight"))
+	sight = FlatSight.new(setting("sight"))
 	var light: Dictionary = Schema.filled(setting("light"), FIELDS["light"])
 	_light = Vector3(float(light["energy"]), float(light["reach"]), float(light["up"]))
 	screen.glow = float(setting("glow"))
@@ -456,7 +456,7 @@ func _lit(page: int, r: WordsRead.Place) -> LitWords:
 
 # --- the camera ----------------------------------------------------------------------------
 
-## What the camera frames ([PageSight]). The quarter turn is the acts' eased curve, a heading no spring follows: a move the hand
+## What the camera frames ([FlatSight]). The quarter turn is the acts' eased curve, a heading no spring follows: a move the hand
 ## makes.
 func _frame_camera(delta: float) -> void:
 	var page := shown.page
@@ -480,17 +480,17 @@ func _frame_camera(delta: float) -> void:
 
 
 ## What its page camera frames now: null before the first frame.
-func page_shot() -> PageShot:
+func page_shot() -> FlatShot:
 	return _shot if _framed else null
 
 
-## How far into page [param page]'s arc the reading is ([method PageSight.arc]).
+## How far into page [param page]'s arc the reading is ([method FlatSight.arc]).
 func _arc(page: int) -> float:
 	var r := reading()
 	if r == null or page < 0 or _page_from[page] < 0:
 		return 0.0
 	var n := _page_to[page] - _page_from[page] + 1
-	return sight.arc(clampf((float(r.word - _page_from[page]) + r.frac) / float(n), 0.0, 1.0), n)
+	return sight.arc(WritingWatch.Reading.through(clampf((float(r.word - _page_from[page]) + r.frac) / float(n), 0.0, 1.0), n))
 
 
 ## A point of the screen as it is laid out now ([method ScreenBrowsing.logical] pixels), on the glass in the world.

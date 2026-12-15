@@ -36,6 +36,7 @@ func _init(show: Callable, preview: Callable) -> void:
 func button(im: Dictionary, has_one: bool) -> Button:
 	var b := Button.new()
 	b.text = "Refine…"
+	b.visible = not Asking.painters().is_empty()
 	b.focus_mode = Control.FOCUS_NONE
 	b.tooltip_text = ("Have the painter change only what you say in the picture shown - a hand, a face, a thing held - and keep "
 		+ "the rest. It makes a new version, shown at once; the one it was made from stays a version before it.")

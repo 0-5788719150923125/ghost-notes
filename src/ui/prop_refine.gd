@@ -10,7 +10,7 @@ class_name PropRefine
 ##
 ## It refines a picture ([IllustrationPanel]'s Refine…), built with `PropRefine.new("picture")`: its agent the Painter, its words
 ## a picture's ([constant WORDS]), and what is made a new version of the picture; a table show's table (`PropRefine.new("table")`,
-## [method ShowProducer.reworked]), whose Designer rewrites its top and cloths; and the Dex's "New prop…" asks for a prop that is
+## [method StepAsker.reworked]), whose Designer rewrites its top and cloths; and the Dex's "New prop…" asks for a prop that is
 ## not yet (`PropRefine.new("new")`, [DexWindow]): what to make, for the Designer to design.
 
 ## What to change, and who changes it (`{agent, model, effort}`).
@@ -111,7 +111,7 @@ func open_for(name: String, from: Node) -> void:
 	var called := String((WORDS[_what] as Dictionary).get("title", "Refine"))
 	_head.text = called if name.is_empty() else "%s - %s" % [called, name]
 	RefineDock.open(RefineDock.host_of(from), self)
-	_go.tooltip_text = "%s\n\n%s" % [String((WORDS[_what] as Dictionary)["go"]), NoteAgents.said(String(ROLES[_what]))]
+	_go.tooltip_text = "%s\n\n%s" % [String((WORDS[_what] as Dictionary)["go"]), Asking.said("who_said", [String(ROLES[_what])])]
 	_text.grab_focus()
 
 
@@ -152,7 +152,7 @@ func direction() -> String:
 
 
 func pick() -> Dictionary:
-	return NoteAgents.pick(String(ROLES[_what]))
+	return Asking.who(String(ROLES[_what]))
 
 
 ## The words set (a test's, or a direction to start from).

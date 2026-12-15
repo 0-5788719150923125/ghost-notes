@@ -432,11 +432,11 @@ func _finish_always() -> void:
 
 
 func _words() -> void:
-	var text := AssemblyModel.describe()
+	var text := ActsTold.assembly_model_language()
 	for k: Variant in AssemblyModel.SHAPES:
 		_ok(text.contains("- %s:" % String(k)), "the language says %s" % String(k))
-	_ok(not Assembly.describe(true).contains("- put (") and Assembly.describe(true).contains("- build (")
-		and Assembly.describe(true).contains("- wrong ("), "a build to a model is told `build`, never `put`")
-	_ok(Assembly.describe(false).contains("- put (") and not Assembly.describe(false).contains("- build ("),
+	_ok(not ActsTold.assembly_language(true).contains("- put (") and ActsTold.assembly_language(true).contains("- build (")
+		and ActsTold.assembly_language(true).contains("- wrong ("), "a build to a model is told `build`, never `put`")
+	_ok(ActsTold.assembly_language(false).contains("- put (") and not ActsTold.assembly_language(false).contains("- build ("),
 		"control: one with none is told `put`")
-	_ok(not Assembly.describe(true).contains("- finish ("), "`finish` is the code's, and nobody is told of it")
+	_ok(not ActsTold.assembly_language(true).contains("- finish ("), "`finish` is the code's, and nobody is told of it")

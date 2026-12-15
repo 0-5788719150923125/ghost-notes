@@ -350,7 +350,7 @@ Facts: {{keywords}}
 {{text}}
 </front>
 {{/on_front}}
-{{! A WRITTEN CARD (PrintedCard.offered `written`): its writing is the whole card - there is no picture on it to
+{{! A WRITTEN CARD (PrintedFace.offered `written`): its writing is the whole card - there is no picture on it to
 describe or point at }}
 {{#on_card}}
 It is a written card: what is written on it is all there is on it, no picture - the viewer reads it on the

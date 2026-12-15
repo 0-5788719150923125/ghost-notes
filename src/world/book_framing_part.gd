@@ -1,11 +1,11 @@
 extends FormatPart
 class_name BookFramingPart
 
-## BookFramingPart - what of a book its page camera frames ([PageCameraPart], answering its `page_shot`; its pages and bound book
+## BookFramingPart - what of a book its page camera frames ([FlatCameraPart], answering its `page_shot`; its pages and bound book
 ## before it in its definition, `the_pages`, `the_bound_book`): a wide look at the spread most of the time, closing in on the
 ## lines being read as the reading gets under way and pulling back before the leaf turns, as a pure function of the reading
 ## position, so a render frames what the live reading framed. A book a pen writes is framed on the line the pen writes ([method
-## PageState.writing_at]), looked for as far ahead as the camera looks ([method PageCameraPart.lead]); a pop-up book's bare spread
+## PageState.writing_at]), looked for as far ahead as the camera looks ([method FlatCameraPart.lead]); a pop-up book's bare spread
 ## is seen from its own wide look ([member OpenBook.spread_bare]). It frames after the book has turned and laid out, through the
 ## book's own eye; the page camera moves it.
 ##
@@ -25,7 +25,7 @@ class_name BookFramingPart
 ## OpenBook.standing]: every panel's top edge, the scenery's included; `rise` where none does), and a scene standing taller than
 ## `tall_from` is seen less steeply (`tall_ease`, down to `least_pitch`, and never so low the frame's top edge looks past the
 ## desk: its reach as what stands says, else `room_from`). Each look is held from all its camera's set-up, wander and breath may
-## make of it ([method PageCameraPart.setup_of]). The fits are made again only as the frame, the lens, the camera row, the Camera
+## make of it ([method FlatCameraPart.setup_of]). The fits are made again only as the frame, the lens, the camera row, the Camera
 ## dial, the spread or what stands changes.
 ##
 ## A book of frames (the part that answers `book_reading_at`: the frame read, [FramedScenesPart]) is framed by its camera's row of
@@ -127,7 +127,7 @@ const OPEN := 0.999
 const JUMP := 1.0
 
 ## The shot it hands the page camera ([method page_shot]), framed each frame once the pages are laid out.
-var _shot := PageShot.new()
+var _shot := FlatShot.new()
 var _framed := false
 var _reading_z := 0.0            # the line being read, as world z, heavily smoothed
 ## A book of frames' shots, drawn as each frame is read.
@@ -164,7 +164,7 @@ var reading_by: Object:
 var _reading_by: Object = null
 var _reading_asked := false
 
-## The camera that moves it (the format's `page_camera`, [PageCameraPart], reached by its key): how far ahead it looks, and its
+## The camera that moves it (the format's `page_camera`, [FlatCameraPart], reached by its key): how far ahead it looks, and its
 ## row.
 var camera: FormatPart:
 	get:
@@ -187,8 +187,7 @@ var _aim_lines := Vector2(-0.45, 0.5)
 var _aim_mid := 0.0
 var _aim_scale := 1.0
 var _aim_add := 0.05
-var _arc_in := 0.12
-var _arc_out := 0.12
+var _arc_over: WritingWatch.Arc = null
 
 ## A book of frames' row of [Cameras] (its camera's `camera`) and its lens, read as the Camera card's list changes.
 var _row := {}
@@ -290,7 +289,7 @@ func advance(_features: Variant, delta: float, _bookend: float) -> void:
 
 
 ## What the page camera frames now: null until the pages are laid out.
-func page_shot() -> PageShot:
+func page_shot() -> FlatShot:
 	return _shot if _framed else null
 
 
@@ -327,10 +326,10 @@ func _arc() -> float:
 		return 0.0                  # a spread of pictures has no text to close in on
 	var at := float(r.word - lo) + r.frac
 	var p := clampf(at / float(hi - lo + 1), 0.0, 1.0)
-	return PageShot.arc(p, 0.0, 1.0, _arc_in, _arc_out)
+	return _arc_over.close(WritingWatch.Reading.through(p))
 
 
-## The word the framing aims at: the one the voice will reach as far ahead as the camera looks ([method PageCameraPart.lead]), as
+## The word the framing aims at: the one the voice will reach as far ahead as the camera looks ([method FlatCameraPart.lead]), as
 ## a reader's eyes run ahead of the words they say - the springs that keep every move gentle also make it late, and the lead pays
 ## for them. Kept on the open spread: the next spread is the page turn's. Where no word of the open spread has been read, the
 ## place the book lies open at (`book_place`).
@@ -396,8 +395,7 @@ func _take_views() -> void:
 	_aim_mid = float(a["mid"])
 	_aim_scale = float(a["scale"])
 	_aim_add = float(a["add"])
-	_arc_in = float(setting("arc_in"))
-	_arc_out = float(setting("arc_out"))
+	_arc_over = WritingWatch.Arc.of(float(setting("arc_in")), float(setting("arc_out")))
 	_by_page = String(setting("close_on")) == "page"
 	_rise = float(setting("rise"))
 	_rise_at = float(setting("rise_at"))
@@ -586,7 +584,7 @@ func _standing_of(s: int) -> BookKit.Standing:
 ## and a bare spread's), and the closed cover (the right half) at its `spread_fill`; each pitch eased for how tall its scene
 ## stands ([method LookOver.pitch_for]), and every open look held from all its camera may make of it (the closed cover is seen
 ## still): the open spread's set-up and the last one's (its angles still settling from it), and as far either way as its wander
-## and breath reach ([method PageCameraPart.setup_of], [method PageCameraPart.wander_reach]).
+## and breath reach ([method FlatCameraPart.setup_of], [method FlatCameraPart.wander_reach]).
 func _take_fits(aspect: float, fov: float, on: BookKit.Standing, next: BookKit.Standing) -> void:
 	book.cam.keep_aspect = Cameras.keep(aspect)
 	var half := Cameras.lens(fov, aspect)
@@ -625,7 +623,7 @@ func _take_fits(aspect: float, fov: float, on: BookKit.Standing, next: BookKit.S
 	_paged_cover = null
 	_paged_enter = null
 	if _cover != null:
-		var shut := PageShot.fit(_region(0.0, 1.0 + _board, []), _cover.pitch, half, _spread_fill)
+		var shut := FlatShot.fit(_region(0.0, 1.0 + _board, []), _cover.pitch, half, _spread_fill)
 		_paged_cover = BookKit.View.new(shut.dist, _cover.pitch, shut.aim)
 		# the entrance's first look, farther off the closed cover's own and set at its own pitch
 		var far := shut.dist * _enter_far

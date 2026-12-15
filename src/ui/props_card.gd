@@ -11,7 +11,7 @@ class_name PropsCard
 ##
 ## A PROP AN AGENT IS REFINING SAYS SO ON ITS ROW ([PropRefining]): what the agent is doing, said again in place each look, then
 ## that a new version is ready, or why not, until its 3D view has shown it - so the progress of every prop refined at once is read
-## here. A row refined by something other than its versions (a table show's table, [method ShowProducer.reworked]) names what it
+## here. A row refined by something other than its versions (a table show's table, [method StepAsker.reworked]) names what it
 ## is refined as (`refining_as`).
 ##
 ## A SECTION WHOSE WHOLE SCENE IS REFINED HAS A Refine… AT ITS TOP ([method PropSection.refines_all]): a conversation with an
@@ -248,10 +248,10 @@ func _lay_out(drawn: Array, anew := false) -> void:
 			if not clears.is_empty():
 				top.append(Controls.button(String(clears.get("label", "Clear unlocked")), String(clears.get("tip", "")),
 					func() -> void: _said(sec.clear())))
-		if all.get("chat") is WriterChat:
+		if all.get("chat") is TalkedOver:
 			var refine := Controls.button("Refine…", String(all.get("tip", "")))
 			refine.toggle_mode = true
-			refine.set_pressed_no_signal(RefineDock.is_open(_refines.get((all["chat"] as WriterChat).dir) as Control))
+			refine.set_pressed_no_signal(RefineDock.is_open(_refines.get((all["chat"] as TalkedOver).dir) as Control))
 			refine.pressed.connect(func() -> void: _refine_all(sec, refine))
 			top.append(refine)
 		if top.size() == 1:
@@ -305,9 +305,9 @@ func _lay_out(drawn: Array, anew := false) -> void:
 ## conversation goes on folded, and a card built again takes up the one its folder holds.
 func _refine_all(sec: PropSection, button: BaseButton) -> void:
 	var all := sec.refines_all()
-	if not (all.get("chat") is WriterChat):
+	if not (all.get("chat") is TalkedOver):
 		return
-	var chat: WriterChat = all["chat"]
+	var chat: TalkedOver = all["chat"]
 	var r: TextRefine = _refines.get(chat.dir)
 	if r == null or not is_instance_valid(r):
 		r = TextRefine.new(chat, String(all.get("what", "the scene")))
@@ -354,6 +354,8 @@ func _row(sec: PropSection, r: Dictionary, live: Dictionary) -> EntryCard:
 		tick.toggled.connect(func(on: bool) -> void: _said(sec.set_on(key, on)))
 		verbs.add_child(tick)
 	for vd: Dictionary in (r.get("verbs", []) as Array):
+		if vd.has("asks") and not Asking.offers(String(vd["asks"])):
+			continue
 		if vd.get("choices") is Array:
 			verbs.add_child(_choice(sec, key, vd))
 			continue

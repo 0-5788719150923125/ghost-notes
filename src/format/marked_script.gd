@@ -33,6 +33,8 @@ var moves: Moves
 var _g: Dictionary
 var _line: RegEx
 var _any: RegEx
+var _barred: RegEx
+var _stretches: Dictionary
 static var _quiet := RegEx.create_from_string(Manuscript.QUIET)
 static var _act := RegEx.create_from_string(ACT_MARK)
 static var _chapter := RegEx.create_from_string(CHAPTER_MARK)
@@ -48,7 +50,10 @@ func _init(by: Moves) -> void:
 	_line = RegEx.create_from_string("^\\s*<!--\\s*%s\\s*:\\s*(%s)\\s*(\\d+)?(?:\\s*-\\s*(\\d+))?\\s*-->\\s*$"
 		% [moves.mark, verbs])
 	_any = RegEx.create_from_string("<!--\\s*%s\\s*:\\s*(?:%s)" % [moves.mark, verbs])
+	# (group 1 the verb, 2 which one, 3 what is said of it after a bar)
+	_barred = RegEx.create_from_string("<!--\\s*%s:\\s*([a-z_]+)(?:\\s+([a-z0-9-]+))?\\s*(?:\\|([^>]*?))?\\s*-->" % moves.mark)
 	_g = ScriptGrammar.grammar("", MarkedScript).merged({"reads": _move_on})
+	_stretches = _g.merged({"reads": _stretch_on}, true)
 
 
 ## Scripts by the moves of `data/moves/`[param key].
@@ -89,11 +94,10 @@ func speakable(body: String) -> String:
 ##   quiets    - [{si, s}]: each silence, `si` the spoken word it comes before, `s` its seconds
 func parse(body: String) -> Dictionary:
 	var st := _Reading.new(moves)
-	# what is there is seen first: the voice rests a settle before anything is said or done
-	st.speak.append(Manuscript.action_hold(Openings.SETTLE))
-	ScriptGrammar.each_block(ScriptGrammar.blocks(opens_talking(Manuscript.strip_frontmatter(body)), _g, true), _g, st)
-	return {"passages": st.out_passages, "actions": st.actions, "spoken": PackedStringArray(st.spoken),
-		"speakable": "\n\n".join(PackedStringArray(st.speak)), "count": st.count, "source": st.source, "cues": st.cues,
+	st.all = ScriptGrammar.blocks(opens_talking(Manuscript.strip_frontmatter(body)), _g, true)
+	st.over(_g)
+	return {"passages": st.out_passages, "actions": st.actions, "spoken": st.spoken,
+		"speakable": "\n\n".join(st.speak), "count": st.count, "source": st.source, "cues": st.cues,
 		"chapters": st.chapters, "quiets": st.quiets, "settle": Openings.SETTLE}
 
 
@@ -108,29 +112,63 @@ func _move_on(line: String) -> Dictionary:
 	return {"kind": "move", "verb": m.get_string(1), "n": n, "last": int(to) if not to.is_empty() else n}
 
 
+## ...but what only happened ([member Moves.Move.names] "event") is a line of the passage it is in.
+func _stretch_on(line: String) -> Dictionary:
+	var b := _move_on(line)
+	return b if b.is_empty() or moves.move(String(b["verb"])).names != "event" else {}
+
+
+## Every mark of a move in [param text], wherever it stands: each match's groups the verb, which one it names, and what is said of
+## it after a bar (`<!-- table: picture 3 | The mill: a mill at dusk -->`).
+func marks_in(text: String) -> Array[RegExMatch]:
+	return _barred.search_all(text)
+
+
+## [param script] a turn at a time, as blank lines part it: `[{marks, who, text}]` - the moves marked in it (`[verb, which one]`
+## each), whoever its last speaker cue names ("" before the first), and its lines but those that are only marks.
+func turns(script: String) -> Array:
+	var out: Array = []
+	var who := ""
+	for block in script.split("\n\n", false):
+		var marks: Array = []
+		var lines := PackedStringArray()
+		for line in block.split("\n"):
+			var cue := Manuscript.speaker_of_line(line)
+			var mv := _move_on(line)
+			if not cue.is_empty():
+				who = cue
+			elif not mv.is_empty():
+				marks.append([mv["verb"], mv["n"]])
+			elif not _comment.sub(line, "", true).strip_edges().is_empty():
+				lines.append(line.strip_edges())
+		out.append({"marks": marks, "who": who, "text": "\n".join(lines)})
+	return out
+
+
 ## What [method parse]'s walk keeps as it goes: the move the next passage follows, and what the script has made so far.
 class _Reading:
-	extends RefCounted
+	extends ScriptWalk
 	var moves: Moves
 	var kind := ""
 	var n := 0
 	var last := 0
 	var out_passages: Array = []
-	var actions: Array = []
 	var cues: Array = []
 	var chapters: Array = []
 	var quiets: Array = []
-	var spoken: Array = []
-	var speak: Array = []
 	var showing := false
 	var count := 0
 	var taken := false
 	var source := ""
-	var who := Manuscript.NARRATOR
 
 	func _init(by: Moves) -> void:
+		super()
 		moves = by
 		source = by.source
+		said_as = Manuscript.NARRATOR
+
+	func settle() -> void:
+		speak.append(Manuscript.action_hold(OPENING))
 
 
 ## A move ([constant BLOCKS]): what the passage after it follows.
@@ -191,15 +229,15 @@ static func on_passage(st: _Reading, blk: Dictionary, _bi: int) -> void:
 	st.spoken.append_array(WordMatch.words(text))
 	if not text.is_empty():
 		# after the rest, so the rest stays on a word of the voice that spoke last
-		if st.who != Manuscript.NARRATOR and Manuscript.speaker_of_line(voiced.get_slice("\n", 0)).is_empty() \
+		if st.said_as != Manuscript.NARRATOR and Manuscript.speaker_of_line(voiced.get_slice("\n", 0)).is_empty() \
 			and move.names != "event":
 			st.speak.append("<!-- speaker: %s -->" % Manuscript.NARRATOR)
 		st.speak.append(voiced)
-		st.who = Manuscript.NARRATOR
+		st.said_as = Manuscript.NARRATOR
 		for line in voiced.split("\n"):
 			var cued := Manuscript.speaker_of_line(String(line))
 			if not cued.is_empty():
-				st.who = cued
+				st.said_as = cued
 
 
 ## [param src] opening on talk: whatever was written, a silence before the first [member Moves.opening_words] words comes out,
@@ -370,11 +408,12 @@ static func chapters_in(key: String, body: String, words: Variant) -> Array:
 
 
 ## What [method compose] joined, taken apart: `[{kind, THING, last, text}]`, the first the words before any move (kind ""), each
-## after it a move and the words up to the next. `split(compose(p))` gives back `p`'s marks and words, each stripped.
-func split(script: String) -> Array:
+## after it a move and the words up to the next. `split(compose(p))` gives back `p`'s marks and words, each stripped. [param
+## happened]: what only happened parts nothing, its marks among the words they were written in.
+func split(script: String, happened := false) -> Array:
 	var out: Array = []
 	var cur := {"kind": "", moves.thing: 0, "last": 0}
-	for blk: Dictionary in ScriptGrammar.blocks(script, _g, true):
+	for blk: Dictionary in ScriptGrammar.blocks(script, _stretches if happened else _g, true):
 		if String(blk["kind"]) == "move":
 			cur = {"kind": String(blk["verb"]), moves.thing: int(blk["n"]), "last": int(blk["last"])}
 			continue
@@ -402,81 +441,3 @@ func compose(passages: Array) -> String:
 		if not text.is_empty():
 			parts.append(text)
 	return "\n\n".join(parts) + "\n"
-
-
-# --- a script joined from its passages, and taken back to them ------------------------------------
-
-## The script of [param ep], by the moves of [param key]: each of [param moves] (`{kind, THING, last, say}`, `say` the step whose
-## words are said after it) marked, and its words. One [param played] leaves out a stretch that was never played.
-static func joined(key: String, moves: Array, ep: Episode, played: bool) -> String:
-	var by := MarkedScript.of(key)
-	var thing := by.moves.thing
-	var passages: Array = []
-	for mv: Dictionary in moves:
-		var text := ep.read_text(String(mv["say"])) if not String(mv.get("say", "")).is_empty() else ""
-		if played and text.is_empty() and String(mv["kind"]) == "work":
-			continue
-		passages.append({"kind": mv["kind"], thing: mv.get(thing, 0), "last": mv.get("last", mv.get(thing, 0)), "text": text})
-	return by.compose(passages)
-
-
-## What a hand's edit [param text] of that script comes to: `{"writes": {a step: its words}}`, the passages changed here alone -
-## one the same as in [param base], the text as it was read, is left as [param ep] has it, so a passage made again meanwhile is
-## never written back as it was. Its marks are the show's moves, the same in the same order: the words between them, and every
-## mark among the words, are the hand's. `{"error": why}` where a mark of the show's was changed, or words hold one that nothing
-## plays ([param marks], the pattern of those a passage may carry).
-static func taken_back(key: String, text: String, base: String, moves: Array, ep: Episode, marks: Variant) -> Dictionary:
-	var by := MarkedScript.of(key)
-	var thing := by.moves.thing
-	var parts := by.split(text)
-	if not String((parts[0] as Dictionary)["text"]).is_empty():
-		return {"error": "the script has words before its first mark, where no passage is"}
-	var marked: Array = parts.slice(1)
-	if marked.size() != moves.size():
-		return {"error": "the script has %d marks where the show has %d moves: edit the words between them, and leave the marks as they are" % [marked.size(), moves.size()]}
-	var before: Array = by.split(base).slice(1) if not base.is_empty() else []
-	var writes := {}
-	for i in moves.size():
-		var mv: Dictionary = moves[i]
-		var p: Dictionary = marked[i]
-		if String(p["kind"]) != String(mv["kind"]) or int(p[thing]) != int(mv.get(thing, 0)):
-			return {"error": "mark %d is \"%s %d\" where the show has \"%s %d\": the marks are the show's moves" \
-				% [i + 1, String(p["kind"]), int(p[thing]), String(mv["kind"]), int(mv.get(thing, 0))]}
-		var say := String(mv.get("say", ""))
-		if say.is_empty():
-			if not String(p["text"]).is_empty():
-				return {"error": "the words after mark %d (%s) have no passage to go in: that move has none"
-					% [i + 1, String(mv["kind"])]}
-			continue
-		if before.size() == marked.size() and String((before[i] as Dictionary)["text"]) == String(p["text"]):
-			continue
-		if ep.read_text(say).strip_edges() != String(p["text"]):
-			var odd := PassageText.odd_marks(String(p["text"]), String(marks) if marks is String else "")
-			if not odd.is_empty():
-				return {"error": "%s after mark %d (%s) is no mark the show plays: write it as one it knows, or take it out" \
-					% [odd[0], i + 1, String(mv["kind"])]}
-			writes[say] = String(p["text"])
-	return {"writes": writes}
-
-
-## What is wrong with the marks of script [param text], a line a passage as its writer is told it, "" for nothing: one that
-## nothing plays ([param marks]), and what format [param format] finds (its `reader_check`, told [param about]).
-static func faults_in(key: String, text: String, format: String, marks: Variant, about: Dictionary) -> String:
-	var by := MarkedScript.of(key)
-	var out := PackedStringArray()
-	for d: Dictionary in by.split(text).slice(1):
-		var t := String(d.get("text", ""))
-		if t.is_empty():
-			continue
-		var said := PackedStringArray()
-		var odd := PassageText.odd_marks(t, String(marks) if marks is String else "")
-		if not odd.is_empty():
-			said.append(Rules.say("table/show.no_mark", {"marks": ", ".join(odd)}))
-		var check: Variant = Format.answer(format, "reader_check", [t, about])
-		if check is String and not String(check).is_empty():
-			said.append(String(check))
-		if not said.is_empty():
-			var n := int(d.get(by.moves.thing, 0))
-			out.append(Rules.say("table/show.passage_faults", {"mark": "%s: %s%s" % [by.moves.mark, String(d.get("kind", "")),
-				(" %d" % n) if n > 0 else ""], "faults": "; ".join(said)}))
-	return "\n".join(out)

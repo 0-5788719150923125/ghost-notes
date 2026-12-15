@@ -188,11 +188,11 @@ func designs() -> Dictionary:
 		"hint": "What it is, what it is made of, how large."}
 
 
-## A prop designed from [param words] ([method RoleDesign.design], a thing of a person's own words), kept in the library and set
+## A prop designed from [param words] ([method Designing.design], a thing of a person's own words), kept in the library and set
 ## out on it beside what is on it.
 func design(words: String, pick: Dictionary, told: Callable) -> String:
 	var key := _design_key()
-	if RoleDesign.running.has(key):
+	if Designing.running.has(key):
 		return "one is being designed already"
 	var others: Array = []
 	for k: Variant in held.standing():
@@ -201,12 +201,12 @@ func design(words: String, pick: Dictionary, told: Callable) -> String:
 			others.append({"name": String(row["label"]), "line": String(row["blurb"])})
 	var box := {}
 	var run := func() -> void:
-		box["got"] = await RoleDesign.design(key, words.strip_edges(), String(said["scene"]), pick, others, {},
-			RoleDesign.thing_row(words, String(said["thing"]), said["tall"]))
+		box["got"] = await Designing.design(key, words.strip_edges(), String(said["scene"]), pick, others, {},
+			Designing.thing_row(words, String(said["thing"]), said["tall"]))
 	run.call()
 	while not box.has("got"):
-		if told.is_valid() and RoleDesign.running.has(key):
-			told.call(String((RoleDesign.running[key] as Dictionary).get("line", "")))
+		if told.is_valid() and Designing.running.has(key):
+			told.call(String((Designing.running[key] as Dictionary).get("line", "")))
 		await PropStudio.tree().process_frame
 	var got: Dictionary = box["got"]
 	if not got.has("name"):
@@ -217,10 +217,10 @@ func design(words: String, pick: Dictionary, told: Callable) -> String:
 
 
 func stop_design() -> void:
-	RoleDesign.stop(_design_key())
+	Designing.stop(_design_key())
 
 
-## The key this top's design runs under ([member RoleDesign.running]).
+## The key this top's design runs under ([member Designing.running]).
 func _design_key() -> String:
 	return "top thing %d" % get_instance_id()
 
@@ -334,7 +334,7 @@ func _shown(key: String, p: Dictionary) -> Array:
 func model_of(key: String) -> Dictionary:
 	if held.stock().is_layer(key):
 		var mat := _mat_spec(DressedTop.mat_layer(held.top, held.top_seed()))
-		return PropStudio.model_made(await Tables.alone_away(mat, 1)) if not mat.is_empty() else {}
+		return PropStudio.model_made(await BuiltTop.alone_away(mat, 1)) if not mat.is_empty() else {}
 	if key == ITSELF and _top_kept().is_empty():
 		var made: Dictionary = await (_top_built()["maker"] as Callable).call()
 		return PropStudio.model_made(made)
@@ -359,8 +359,8 @@ func _mat_row(key: String) -> Dictionary:
 	var mat := _mat_spec(layer)
 	var size := "" if layer.is_empty() else "%d x %d cm" % [roundi(float(layer["size"][0])), roundi(float(layer["size"][1]))]
 	return {"key": key, "name": SetThings.thing_name(String(row["label"])), "line": size, "tip": String(row["blurb"]),
-		"group": "things", "picture": null if layer.is_empty() else library.pictures.of_made(Tables.alone_hash(mat, 1),
-			func() -> Dictionary: return await Tables.alone_away(mat, 1)),
+		"group": "things", "picture": null if layer.is_empty() else library.pictures.of_made(BuiltTop.alone_hash(mat, 1),
+			func() -> Dictionary: return await BuiltTop.alone_away(mat, 1)),
 		"verbs": [], "remove_tip": TAKE_OFF % said["it"]}
 
 
@@ -459,8 +459,8 @@ func _top_row() -> Dictionary:
 ## note set it over what its number drew.
 func _top_built() -> Dictionary:
 	var top := DressedTop.top_alone(held.top, held.top_seed(), held.own_spec())
-	return {"hash": Tables.alone_hash(top, 1), "line": Tables.summary(top),
-		"maker": func() -> Dictionary: return await Tables.alone_away(top, 1)}
+	return {"hash": BuiltTop.alone_hash(top, 1), "line": BuiltTop.summary(top),
+		"maker": func() -> Dictionary: return await BuiltTop.alone_away(top, 1)}
 
 
 ## The prop kept in the library playing the top ([constant held.role]) as [method prop_of] answers one, {} for its

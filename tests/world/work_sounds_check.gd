@@ -99,7 +99,7 @@ static func _stand(m: EpisodeSetPart, spec: Dictionary, name: String, cm: Vector
 			thing = t
 	var b := Props.build(thing, safe["materials"], 5)
 	var node: Node3D = b["node"]
-	node.transform = Transform3D(Basis.IDENTITY, Vector3(Tables.ORIGIN.x + cm.x * 0.01, 0.0, Tables.ORIGIN.y + cm.y * 0.01))
+	node.transform = Transform3D(Basis.IDENTITY, Vector3(BuiltTop.ORIGIN.x + cm.x * 0.01, 0.0, BuiltTop.ORIGIN.y + cm.y * 0.01))
 	m._props.add_child(node)
 	m._work.take(thing, b, node)
 
@@ -154,9 +154,9 @@ func _bench() -> bool:
 		{"i": 6, "t0": 24.0, "t1": 27.0}, {"i": 7, "t0": 29.0, "t1": 33.0}]
 	m._work._timelines()
 	# a piece broken off, as the bake would say it - and a lump crushed to forty pieces in a moment
-	m._tw.physics.breaks.append({"t": 13.0, "at": Vector3(Tables.ORIGIN.x, 0.04, Tables.ORIGIN.y - 0.05), "size": 0.003})
+	m._tw.physics.breaks.append({"t": 13.0, "at": Vector3(BuiltTop.ORIGIN.x, 0.04, BuiltTop.ORIGIN.y - 0.05), "size": 0.003})
 	for k in 40:
-		m._tw.physics.breaks.append({"t": 17.2 + float(k) * 0.01, "at": Vector3(Tables.ORIGIN.x, 0.04, Tables.ORIGIN.y - 0.05),
+		m._tw.physics.breaks.append({"t": 17.2 + float(k) * 0.01, "at": Vector3(BuiltTop.ORIGIN.x, 0.04, BuiltTop.ORIGIN.y - 0.05),
 			"size": 0.004})
 	var ws := WorkSounds.new(m._tw.work)
 	var s := ws.render(34 * WorkSounds.RATE)

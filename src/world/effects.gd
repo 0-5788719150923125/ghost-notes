@@ -213,11 +213,6 @@ const WRAP := 1.15
 const WRAP_MORE := 0.15
 
 
-## The kinds of burst there are, as they are named.
-static func burst_names() -> String:
-	return ", ".join(PackedStringArray(BURSTS.keys()))
-
-
 ## ...in the air [param air] of some places ([member NamedPlaces.air]), each stretch by what it is `about`.
 static func language(air: Dictionary, moments: Dictionary) -> String:
 	var about := {}
@@ -1563,46 +1558,6 @@ static func tick_rays(root: Node3D, t: float, levels: Dictionary) -> void:
 const WRITTEN := "table/as_written."
 
 
-## One block per effect of [param raw] named, [param safe] they as made safe, in the air of [param places]: what it is, where or
-## when - and anything the builder could not use.
-static func told(raw: Array, safe: Array, names: Array, places: String, jumps: bool) -> PackedStringArray:
-	var out := PackedStringArray()
-	for nm: Variant in names:
-		var written := _named(raw, String(nm))
-		if written.is_empty():
-			continue
-		var built := _named(safe, String(nm))
-		var troubles := wrong(written, places, jumps)
-		if built.is_empty():
-			out.append(Rules.say(WRITTEN + "unbuilt_air", {"name": String(nm), "troubles": "; ".join(troubles)}))
-			continue
-		var what := ""
-		match String(built["kind"]):
-			"fog":
-				what = Rules.say(WRITTEN + "fog", {"where": String(built["where"]), "density": "%.2f" % float(built["density"]),
-					"height": roundi(float(built["height"]))})
-			"motes":
-				what = Rules.say(WRITTEN + "motes", {"count": count_of(String(built["look"]), int(built["count"])),
-					"where": String(built["where"]), "size": _mm(float(built["size"])), "lit": bool(built["light"])})
-			"burst":
-				var which: Variant = built.get("which", "every")
-				what = Rules.say(WRITTEN + "burst",
-					{"look": String(built["look"]), "on": String(built["on"]), "listed": which is Array,
-					"times": ", ".join(PackedStringArray((which as Array).map(func(x: Variant) -> String: return str(x))))
-						if which is Array else "",
-					"which": "" if which is Array else String(which), "count": int(built["count"]),
-					"size": _mm(float(built["size"]))})
-			"drift":
-				what = Rules.say(WRITTEN + "drift", {"look": String(built["look"]), "above": String(built["from"]) == "above",
-					"every": roundi(float(built["every"])), "shake": roundi(float(built["shake"])),
-					"size": _mm(float(built["size"])), "settle": roundi(float(built["settle"]) * 100.0),
-					"grip": "%.1f" % float(built["grip"]), "lies": int(built["lying"]) > 0, "lying": int(built["lying"])})
-		out.append("- %s: %s" % [String(nm), what])
-		for tr in troubles:
-			out.append("   - " + tr)
-	return out
-
-
 static func _named(effects: Array, name: String) -> Dictionary:
 	for e: Dictionary in effects:
 		if String(e.get("name", "")) == name:
@@ -1658,24 +1613,3 @@ static func wrong(e: Dictionary, places: String, jumps: bool) -> PackedStringArr
 			out.append(Rules.say(WRITTEN + "air_jumper"))
 	return out
 
-
-## The air [param effects] (made safe) in a line, beside a still picture of its set: what is in it, and that a burst is watched;
-## null for none.
-static func line_told(effects: Array) -> Variant:
-	var parts := PackedStringArray()
-	var bursts := 0
-	for d: Dictionary in effects:
-		match String(d["kind"]):
-			"fog":
-				parts.append(Rules.say(WRITTEN + "air_fog", {"name": String(d["name"]), "where": String(d["where"])}))
-			"motes":
-				parts.append("%s (%s, %s)"
-					% [String(d["name"]), count_of(String(d["look"]), int(d["count"])), String(d["where"])])
-			"burst":
-				bursts += 1
-			"drift":
-				parts.append(Rules.say(WRITTEN + "air_drift", {"name": String(d["name"]), "look": String(d["look"]),
-					"every": roundi(float(d["every"])), "lies": int(d["lying"]) > 0, "lying": int(d["lying"])}))
-	if parts.is_empty() and bursts == 0:
-		return null
-	return Rules.say(WRITTEN + "air_line", {"still": ", ".join(parts), "bursts": bursts, "one": bursts == 1})

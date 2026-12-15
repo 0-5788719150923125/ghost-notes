@@ -1,0 +1,115 @@
+{
+	"label": "A heap of dice",
+	"blurb": "A unit's scene.",
+	"framing": "field",
+	"tables": {
+		"makes": {
+			"blurb": "What the bodies are.",
+			"rows": {
+				"cube": {
+					"base": "cube"
+				},
+				"lamp": {
+					"cuts": 1,
+					"round": true
+				}
+			}
+		}
+	},
+	"steps": [
+		{
+			"layer": "solids",
+			"set": {
+				"distance": 5.0,
+				"pitch": [
+					0.5,
+					0.0,
+					0.0
+				],
+				"things": [
+					[
+						[
+							"kind",
+							"bodies"
+						],
+						[
+							"count",
+							7
+						],
+						[
+							"make",
+							{
+								"of": "makes.cube"
+							}
+						],
+						[
+							"spread",
+							[
+								0.0,
+								0.8
+							]
+						],
+						[
+							"turned",
+							[
+								[
+									0.0,
+									1.0
+								],
+								[
+									0.0,
+									1.0
+								],
+								[
+									0.0,
+									1.0
+								]
+							]
+						],
+						[
+							"size",
+							0.3
+						],
+						[
+							"apart",
+							1.0
+						],
+						[
+							"hue_walk",
+							0.4
+						],
+						[
+							"level",
+							{
+								"signal": "beat"
+							}
+						],
+						[
+							"spin",
+							[
+								0.0,
+								0.4,
+								0.0
+							]
+						],
+						[
+							"spin_by",
+							[
+								0.0,
+								1.0
+							]
+						],
+						[
+							"edge",
+							"dark"
+						],
+						[
+							"gloss",
+							0.6
+						]
+					]
+				]
+			}
+		}
+	]
+}

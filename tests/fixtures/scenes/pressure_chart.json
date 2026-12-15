@@ -1,0 +1,44 @@
+{
+	"label": "Pressure chart",
+	"blurb": "A unit's scene.",
+	"framing": "field",
+	"steps": [
+		{
+			"layer": "bed",
+			"set": {
+				"hue": 0.6,
+				"val": 0.15,
+				"pools": 2
+			}
+		},
+		{
+			"layer": "stars",
+			"set": {
+				"count": 40
+			}
+		},
+		{
+			"layer": "isolines",
+			"live": {
+				"tonal": {
+					"signal": "key"
+				}
+			},
+			"set": {
+				"land": "billow",
+				"grain": 0.8,
+				"span": 1.4,
+				"levels": 9,
+				"ink": [
+					0.55,
+					0.2,
+					0.9
+				],
+				"light_ink": true,
+				"drift": 4,
+				"drift_step": 0.002,
+				"every": 0.2
+			}
+		}
+	]
+}

@@ -1,6 +1,6 @@
 {"label": "Voxel blocks",
 	"blurb": "An isometric heightfield equalizer: a grid of iso cubes whose stacks track the spectrum, a small plot held in the frame, a terrace that just overflows it, or a city of thousands spilling off every edge with a skyline standing in the quiet.",
-	"framing": "field", "view": false,
+	"rotation": ["static"], "framing": "field", "view": false,
 	"fields": {
 		"scale": {"label": "Scale", "type": "choice", "options": "scales",
 			"blurb": "The scale the equalizer is built at: a small plot, a terrace that overflows the frame, or a vast city with the camera down among the blocks."},

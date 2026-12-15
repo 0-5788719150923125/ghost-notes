@@ -326,7 +326,7 @@ func _report(sev: float, moves: Array, areas: Array) -> void:
 
 
 ## The show's clock at [param t]: a show that plays has a clock that runs, and the book's camera holds on its look while it
-## stands at 0 ([PageCameraPart]).
+## stands at 0 ([FlatCameraPart]).
 func _clock(t: float) -> void:
 	Spectrum.current.time = t
 

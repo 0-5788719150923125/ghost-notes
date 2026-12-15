@@ -29,41 +29,6 @@ static func ledger(draft: Dictionary, of: Dictionary) -> Ledger:
 		if not land.is_empty() else {})
 
 
-## [param lines] said (`{who, says, over, together, chapter}` each), at most [param most] at once: `over`, over the end of the
-## line before, by so many seconds or only just.
-static func said(draft: Dictionary, lines: Variant, most: int, of: Dictionary) -> Dictionary:
-	var list: Array = lines if lines is Array else []
-	if list.is_empty():
-		return {"refused": "no_lines"}
-	if list.size() > most:
-		return {"refused": "too_many", "count": list.size(), "most": most}
-	var people: Array = of["people"]
-	var items: Array = (draft.get("items", []) as Array).duplicate()
-	for l: Variant in list:
-		if not l is Dictionary:
-			return {"refused": "not_a_line"}
-		var line: Dictionary = l
-		var who := Pipeline.spelled(people, str(line.get("who", "")))
-		if not people.has(who):
-			return {"refused": "nobody", "name": str(line.get("who", "")), "people": ", ".join(PackedStringArray(people))}
-		var words := spoken(str(line.get("says", "")), String(of.get("marks", "")))
-		if words.is_empty():
-			return {"refused": "wordless", "who": who}
-		var item := {"who": who, "says": words}
-		var over: Variant = line.get("over")
-		if over is bool and over:
-			item["over"] = 0.0
-		elif (over is float or over is int) and float(over) > 0.0:
-			item["over"] = clampf(float(over), OVER.x, OVER.y)
-		if line.get("together") is bool and line["together"]:
-			item["together"] = true
-		var named := _named(str(line.get("chapter", "")))
-		if not named.is_empty():
-			items.append({"chapter": named})
-		items.append(item)
-	return {"draft": draft.merged({"items": items}, true)}
-
-
 ## What a person can say of [param text]: its words and the voice's own marks, never a direction, a change of speaker or a mark
 ## that begins with [param marks].
 static func spoken(text: String, marks := "") -> String:
@@ -145,35 +110,6 @@ static func state(draft: Dictionary, of: Dictionary) -> String:
 	return ledger(draft, of).describe()
 
 
-## What [param who]'s sheet says now, a line a field.
-static func sheet(draft: Dictionary, of: Dictionary, who: String) -> String:
-	var fields: Dictionary = ledger(draft, of).sheets.get(who, {})
-	return "\n".join(PackedStringArray(fields.keys().map(func(k: Variant) -> String: return "%s: %s" % [k, Ledger.plain(fields[k])])))
-
-
-## Everyone its pages may show: those with a sheet, and whoever has been drawn who is no thing.
-static func drawn(draft: Dictionary, of: Dictionary) -> Array:
-	var so := ledger(draft, of)
-	return Pipeline.distinct(so.sheets.keys() + so.pages.drawn.keys().filter(func(n: Variant) -> bool:
-		return not bool((so.pages.drawn[n] as Dictionary).get("thing", false))))
-
-
-## How far this stretch of it has come: its `words`, how many of each mark (`marks`), the mark it stands on now (`last`, "" for
-## words), and the words said (`bare`) since the last of [param shown].
-static func tally(items: Array, shown: Array) -> Dictionary:
-	var out := {"words": 0, "marks": {}, "last": "", "bare": 0}
-	for it: Dictionary in items:
-		var mark := String(it.get("mark", ""))
-		out["last"] = mark
-		if not mark.is_empty():
-			out["marks"][mark] = int((out["marks"] as Dictionary).get(mark, 0)) + 1
-			out["bare"] = 0 if shown.has(mark) else out["bare"]
-		var n := String(it.get("says", "")).split(" ", false).size()
-		out["words"] += n
-		out["bare"] += n
-	return out
-
-
 ## [param items] as they were heard: each line with its speaker, each throw of [param events] as what was seen to land, by line
 ## [param rolled] of rules/.
 static func transcript(items: Array, events: Array, rolled: String) -> String:
@@ -189,27 +125,6 @@ static func transcript(items: Array, events: Array, rolled: String) -> String:
 			out.append(Rules.say(rolled,
 				{"who": String(e.get("who", "")), "words": String(e.get("words", "")), "hidden": bool(e.get("hidden", false))}))
 	return "\n".join(out)
-
-
-## All that has been heard, [param before] and in this stretch: its last [param most] words.
-static func heard(draft: Dictionary, before: String, most: int, of: Dictionary) -> String:
-	var text := "\n".join(PackedStringArray([before,
-		transcript(draft.get("items", []), draft.get("events", []), String(of.get("rolled", "")))])).strip_edges()
-	var words := text.split(" ", false)
-	return text if words.size() <= most else "... " + " ".join(words.slice(words.size() - most))
-
-
-## This stretch as a script ([MarkedScript]), chapter [param chapter] opening it where one is named: each line under its speaker's
-## cue, an overlap's mark after the cue, each act's on a line of its own. Whoever runs it speaks as the reader ([constant
-## Manuscript.NARRATOR]).
-static func script(draft: Dictionary, chapter: String, of: Dictionary) -> Dictionary:
-	var items: Array = (draft.get("items", []) as Array).duplicate()
-	var named := _named(chapter)
-	if not named.is_empty():
-		if not items.is_empty() and (items[0] as Dictionary).has("chapter"):
-			items.remove_at(0)
-		items.push_front({"chapter": named})
-	return {"text": composed(items, of), "items": items}
 
 
 static func composed(items: Array, of: Dictionary) -> String:
@@ -247,7 +162,7 @@ static func kept(step: String, people: Array, reply: String, rolled: String, emp
 		return {"error": Rules.say(empty)}
 	var events: Array = got["events"] if got.get("events") is Array else []
 	var items: Array = got["items"] if got.get("items") is Array else []
-	return {"beside": {PlayedKind.events_file(step): JSON.stringify(events), heard_file(step): transcript(items, events, rolled)},
+	return {"beside": {Episode.events_file(step): JSON.stringify(events), heard_file(step): transcript(items, events, rolled)},
 		"keeps": PassageText.own_voices(String(got["text"]), PassageText.other_voices(people), String(people[0])
 			if not people.is_empty() else "")}
 

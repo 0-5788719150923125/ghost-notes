@@ -8,7 +8,7 @@ class_name Filament
 ## revealed along a growth front. Its [Form] sets the character: roots that spread and droop, tendrils that coil, lightning
 ## that kinks and forks, threads that flow, fur that holds a lean. Built once from a seed; drawn growing, colored by a [Shade].
 ##
-## All coordinates are ghost's centered unit-fraction space; widths are pixels. The layer of them is `src/scene/strands.gd`.
+## All coordinates are ghost's centered unit-fraction space; widths are pixels. The layer of them is `src/layers/strands.gd`.
 
 ## form -> shaping config. flow_follow: how hard it turns toward the flow. branch: per-step fork chance. spread: fork
 ## half-angle. jitter: per-step wobble. kink: occasional sharp deflection (lightning). taper: width kept per segment.

@@ -299,7 +299,7 @@ func _show(doc: String, frame: String, how: String) -> Dictionary:
 		fr.book.standing = func(s: int) -> BookKit.Standing: return deskless.book_standing(s)
 	var tp: BookPagesPart = format.answerer("the_pages")
 	var bk := format.part(BoundBookPart) as BoundBookPart
-	var cam := format.part(PageCameraPart) as PageCameraPart
+	var cam := format.part(FlatCameraPart) as FlatCameraPart
 	var lay: BookLayout = tp.pages.layout
 	var p0: Array = (lay.pages[0] as Dictionary)["words"]
 	var left_end := float(tp.pages.lay_t0[int(p0[p0.size() - 1])])

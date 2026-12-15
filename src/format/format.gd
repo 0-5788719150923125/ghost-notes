@@ -291,23 +291,16 @@ static func of_note(key: String, method: String, args: Array, dflt: Variant = nu
 	return s.callv(method, [key] + args) if s != null else dflt
 
 
-## The first of the format's parts whose script has a static method [param method] (null where none has it), found once.
+## The first of what reads the format's script ([method ScriptGrammar.readers]: its parts, and what its parts walk it with) that has
+## a static method [param method] (null where none has it), found once.
 static func _script_with(key: String, method: String) -> GDScript:
 	var at := key + "/" + method
 	if _pictures_scripts.has(at):
 		return _pictures_scripts[at]
 	var own: GDScript = null
-	var scripts: Array = []
-	for p: Variant in (REGISTRY.get(key, {}) as Dictionary).get("parts", []):
-		var part_path := FormatPart.script_of(String((p as Dictionary).get("part", "")) if p is Dictionary else "")
-		if not part_path.is_empty():
-			scripts.append(load(part_path) as GDScript)
-	for script: Variant in scripts:
-		if own != null or script == null:
-			continue
-		for m in (script as GDScript).get_script_method_list():
-			if String((m as Dictionary)["name"]) == method:
-				own = script
+	for r: Array in ScriptGrammar.readers(key):
+		if own == null and ScriptGrammar.answers(r[0] as Script, method):
+			own = r[0]
 	_pictures_scripts[at] = own
 	return own
 
@@ -1000,7 +993,7 @@ const QUESTIONS := {
 	"page_opening": {"label": "Page opening", "optional": true,
 		"blurb": "What the pen's plan asks of its page ([PenPart]): opening."},
 	"page_shot": {"label": "Page shot", "args": 0, "optional": true,
-		"blurb": "What a page camera frames now, a `PageShot` (the wide look and the close one, how close it is between them, the page up): the page's owner's - a book's framing, a written page's, the tablet's browsing."},
+		"blurb": "What a page camera frames now, a `FlatShot` (the wide look and the close one, how close it is between them, the page up): the page's owner's - a book's framing, a written page's, the tablet's browsing."},
 	"pens_lying": {"label": "Pens lying", "args": 0, "optional": true,
 		"blurb": "How many pens lie by the page, one for each ink it is written in (the pen's gestures')."},
 	"plan_again": {"label": "Plan again", "args": 0, "optional": true,
@@ -1019,8 +1012,6 @@ const QUESTIONS := {
 		"blurb": "The environment dressed again at the next frame: a format whose look changed says it."},
 	"ride_give": {"label": "Ride's give", "args": 1, "optional": true,
 		"blurb": "What the eye's mount gives at a moment aboard what the set rides (a buzz, a nod at a jolt), radians about each axis."},
-	"sent_at": {"label": "Sent at", "args": 1, "optional": true,
-		"blurb": "When message `k` is sent (s)."},
 	"set_stood": {"label": "Set stood", "args": 1, "optional": true,
 		"blurb": "The format told its set stood."},
 	"show_on": {"label": "Show on", "args": 3, "optional": true,

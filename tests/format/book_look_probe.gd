@@ -639,7 +639,7 @@ var _framing_said := ""
 ## One frame of the eye at show time [param t]: its speeds since the last, the audits fed, the framing's change said.
 func _follow(format: Format, bk: BoundBookPart, t: float) -> void:
 	var cam: Camera3D = bk.book.cam
-	var pc: PageCameraPart = format.part_by("page_camera")
+	var pc: FlatCameraPart = format.part_by("page_camera")
 	if cam == null or pc == null:
 		return
 	var xf := cam.global_transform

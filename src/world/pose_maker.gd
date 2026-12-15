@@ -32,7 +32,7 @@ class_name PoseMaker
 ##
 ## EVERY SHEET IS LOOKED AT BEFORE IT IS USED: where it has a [member looker], each sheet painted goes to that writer beside its
 ## painter's brief word for word and what the painter was given (rules/cartoon/poses.md `look`), at
-## [constant TextGen.LOOK_EDGE]; one sent back is kept beside the sheet (`sheet_K_sent_N.png`) and painted again told every
+## [constant Asking.LOOK_EDGE]; one sent back is kept beside the sheet (`sheet_K_sent_N.png`) and painted again told every
 ## fault, at most [constant REPAINTS] times, and nothing is painted with it in hand or cut from it until it passes.
 ##
 ## The guides are drawn on the graphics card, in a viewport of its own in the tree (never headless); the stand-in is built and
@@ -56,7 +56,7 @@ const DRAWING := {"type": "record", "fields": {"pose": {"type": "key", "required
 static var KIT: Dictionary = Data.read("kit", "", SCHEMA)
 ## The pose every character's bank holds, whatever is wanted: how it stands.
 const FIRST := "stand"
-## The drawings a page that travels walks its people through, in order ([CutoutBook]).
+## The drawings a page that travels walks its people through, in order ([CutoutShow]).
 const WALK := ["walk_1", "walk_2", "walk_3", "walk_4"]
 ## The close of a pose with no close of its own, and the mark a pose's close is named with (`bust_point`).
 const CLOSE := "bust"
@@ -90,7 +90,7 @@ const VERSION_NAME := 10
 const MAGENTA := Color(1, 0, 1)
 ## The most times one sheet is sent back and painted again; after that it stands with what was found.
 const REPAINTS := 2
-## How much longer than [constant RiggerTools.RUN_MOST] cutting the bank may take for each sheet it is cut from (s).
+## How much longer than [constant PuppetHost.RUN_MOST] cutting the bank may take for each sheet it is cut from (s).
 const CUT_PER_SHEET := 20.0
 ## A mouth sheet: what each copy across a row is painted with, in order (a mouth of [constant PoseBank.MOUTHS], or the eyes
 ## shut); the most views down one sheet and its size (px); how much round a head a copy holds (shares of its size: beside it,
@@ -451,7 +451,7 @@ func _bank() -> String:
 ## Its making begun: "" or why not.
 func start() -> String:
 	if front.is_empty():
-		front = DollMaker.source_of(name)
+		front = Doll.drawn_from(name)
 		cut = PuppetRig.folder_of(name).path_join("front").path_join("cut.png")
 		var rig: Variant = JSON.parse_string(FileAccess.get_file_as_string(PuppetRig.folder_of(name).path_join("front")
 			.path_join("rig.json")))
@@ -602,14 +602,14 @@ func pump() -> void:
 		return
 	if state != "painting":
 		return
-	AgentJobs.pump()
+	Asking.jobs().pump()
 	for k: Variant in _jobs.keys():
 		var id := String(_jobs[k])
-		if AgentJobs.state(id) in ["queued", "running"]:
+		if Asking.jobs().state(id) in ["queued", "running"]:
 			continue
 		_jobs.erase(k)
-		var res := AgentJobs.result(id)
-		AgentJobs.forget(id)
+		var res := Asking.jobs().result(id)
+		Asking.jobs().forget(id)
 		if not bool(res.get("ok", false)) or not FileAccess.file_exists(painted_file(_bank(), String(k))):
 			sheets[k] = "failed"
 			_stop("the painter made no sheet %s: %s" % [k, String(res.get("error", "")).left(200)])
@@ -620,11 +620,11 @@ func pump() -> void:
 			return
 	for k: Variant in _looks.keys():
 		var id := String(_looks[k])
-		if AgentJobs.state(id) in ["queued", "running"]:
+		if Asking.jobs().state(id) in ["queued", "running"]:
 			continue
 		_looks.erase(k)
-		var res := AgentJobs.result(id)
-		AgentJobs.forget(id)
+		var res := Asking.jobs().result(id)
+		Asking.jobs().forget(id)
 		var why := _looked(String(k), res)
 		if not why.is_empty():
 			_stop(why)
@@ -920,7 +920,7 @@ func _paint(key: String) -> void:
 	if _sent.has(key):
 		prompt += "\n\n" + Rules.say("cartoon/poses.sent_back", {"sent_back": Array(_sent[key])})
 	_briefs[key] = {"prompt": prompt, "refs": refs}
-	var id := AgentJobs.submit({"kind": "image", "backend": String(painter.get("agent", "")), "dir": dir, "prompt": prompt,
+	var id := Asking.jobs().submit({"kind": "image", "backend": String(painter.get("agent", "")), "dir": dir, "prompt": prompt,
 		"refs": refs, "target": painted_file(bank, key), "lane": "poses:%s:%s" % [name, key],
 		"label": "poses %s %s" % [name, key], "model": String(painter.get("model", "")),
 		"effort": String(painter.get("effort", ""))})
@@ -1002,11 +1002,11 @@ func _look(key: String) -> String:
 	var brief: Dictionary = _briefs[key]
 	var refs: PackedStringArray = brief["refs"]
 	var images: Array = [{"path": painted_file(_bank(), key), "label": Rules.say("cartoon/poses.look_painting"), "flip": false,
-		"edge": TextGen.LOOK_EDGE}]
+		"edge": Asking.LOOK_EDGE}]
 	for i in refs.size():
 		images.append({"path": refs[i], "label": Rules.say("cartoon/poses.look_given", {"n": i + 1}), "flip": false,
-			"edge": TextGen.LOOK_EDGE})
-	var id := AgentJobs.submit({"kind": "text", "backend": String(looker.get("agent", "")), "tier": "best",
+			"edge": Asking.LOOK_EDGE})
+	var id := Asking.jobs().submit({"kind": "text", "backend": String(looker.get("agent", "")), "tier": "best",
 		"dir": _bank().path_join(SHEETS).path_join("look_%s_%d" % [key, int(_rounds.get(key, 0))]),
 		"system": Rules.say("cartoon/poses.look_who"),
 		"prompt": Rules.say("cartoon/poses.look",
@@ -1023,7 +1023,7 @@ func _look(key: String) -> String:
 # What the look at sheet [param key] said ([param res], its job's result): kept, or sent back - the painting kept beside the sheet
 # and painted again, told every fault - until [constant REPAINTS], when it stands with what was found. "" or why not.
 func _looked(key: String, res: Dictionary) -> String:
-	var d: Variant = TextGen.extract_json(String(res.get("text", ""))) if bool(res.get("ok", false)) else null
+	var d: Variant = WrittenJson.read(String(res.get("text", ""))) if bool(res.get("ok", false)) else null
 	if not (d is Dictionary) or not (String((d as Dictionary).get("verdict", "")) in ["keep", "repaint"]):
 		return "the look at sheet %s gave no verdict: %s" % [key, String(res.get("error", "")).left(200)]
 	var faults := DataPath.strings((d as Dictionary).get("faults", []))
@@ -1062,8 +1062,8 @@ func _cut() -> void:
 	state = "cutting"
 	var dir := _bank()
 	var sheets := (_layout.get("sheets", []) as Array).size() + (_layout.get("mouths", []) as Array).size() + 1
-	var got := await RiggerTools.host("poses", {"dir": dir, "layout": dir.path_join(SHEETS).path_join(LAYOUT)},
-		dir.path_join("job"), RiggerTools.RUN_MOST + CUT_PER_SHEET * sheets)
+	var got := await PuppetHost.run("poses", {"dir": dir, "layout": dir.path_join(SHEETS).path_join(LAYOUT)},
+		dir.path_join("job"), PuppetHost.RUN_MOST + CUT_PER_SHEET * sheets)
 	if not bool(got.get("ok", false)):
 		_stop("its poses were not cut: %s" % String(got.get("error", "")))
 		return
@@ -1236,8 +1236,8 @@ static func _lay_mouths(box: Dictionary, bank: String, views: PackedStringArray,
 ## Its painting stopped where it stands, as a run stops: what is painted is kept, a sheet half painted is not.
 func stop() -> void:
 	for k: Variant in _jobs:
-		AgentJobs.cancel(String(_jobs[k]))
-		AgentJobs.forget(String(_jobs[k]))
+		Asking.jobs().cancel(String(_jobs[k]))
+		Asking.jobs().forget(String(_jobs[k]))
 		sheets[k] = ""
 	_jobs.clear()
 	if busy():
@@ -1280,19 +1280,6 @@ static func kits_for(game: Dictionary, beats := []) -> Dictionary:
 
 # --- a session acted: as its writer is told it, and as it lands ----------------------------------------------
 
-## What the writer who acts [param game]'s cast on the words of [param script] is told (rules/table/acting.md), its slots; [param
-## sent_back], what was wrong with the beats written before.
-static func acting_told(script: String, game: Dictionary, sent_back: String) -> Dictionary:
-	var kits := kits_for(game)
-	var cast := PackedStringArray()
-	for n: Variant in kits:
-		cast.append("%s: %s" % [String(n), ", ".join(PackedStringArray(kits[n]))])
-	return {"script": script.strip_edges(),
-		"cast": "\n".join(cast), "poses": _rows_told(Array(vocabulary()), FigureBody.POSES),
-		"most": asked_most(),
-		"faces": _rows_told(PoseBank.FACES.keys(), PoseBank.FACES), "looks": _rows_told(PoseBank.LOOKS.keys(), PoseBank.LOOKS),
-		"ahead": Acting.AHEAD, "sent_back": sent_back.strip_edges()}
-
 
 static func _rows_told(keys: Array, rows: Dictionary) -> String:
 	var out := PackedStringArray()
@@ -1305,7 +1292,7 @@ static func _rows_told(keys: Array, rows: Dictionary) -> String:
 ## The beats [param reply] gives, held to the words of [param script] and the drawings there are: `{beats}` - those that cannot be
 ## acted left out on the [param last] try, and before it sent back (`{error, again}`).
 static func acted(reply: String, script: String, game: Dictionary, last: bool) -> Dictionary:
-	var got: Variant = TextGen.extract_json(reply)
+	var got: Variant = WrittenJson.read(reply)
 	if not (got is Dictionary) or not ((got as Dictionary).get("beats") is Array):
 		return {"error": "the reply held no object with its beats"}
 	var beats: Array = (got as Dictionary)["beats"]

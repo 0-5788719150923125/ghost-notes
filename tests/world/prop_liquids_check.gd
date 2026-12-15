@@ -13,7 +13,7 @@ extends "res://tests/check_case.gd"
 ##     moves; a tap it is told of rings it from the wall struck while the ring runs (control: one run out rings nothing), and its
 ##     shader is told which way is level (its surface bent as a liquid's, climbing the wall);
 ##   - a copy of the glass (a rig's copy) brings its own liquid, drawn in the copy's meshes;
-##   - a held piece's slosh lane ([method HeldPiece.sloshed]) tips the same way: toward a push, away from it as the glass stops
+##   - a held piece's slosh lane ([method HeldOut.sloshed]) tips the same way: toward a push, away from it as the glass stops
 ##     (the control).
 ##
 ##   godot --headless --path . --script tests/world/prop_liquids_check.gd
@@ -142,7 +142,7 @@ func _run() -> void:
 		if s >= 0.8 and at_push < 0:
 			at_push = i
 		track.append(Transform3D(Basis.IDENTITY, Vector3(x, 1.0, 0.0)))
-	var lane := HeldPiece.sloshed(track, [], AABB(Vector3(-0.04, 0.0, -0.04), Vector3(0.08, 0.09, 0.08)))
+	var lane := HeldOut.sloshed(track, [], AABB(Vector3(-0.04, 0.0, -0.04), Vector3(0.08, 0.09, 0.08)))
 	var at_stop := int(Gesture.RATE * 1.5) + 2
 	_ok(lane[at_push].x > 0.02 and lane[at_stop].x < -0.02,
 		"a held piece's slosh tips toward a push (%.3f) and away from it as the glass stops (the control, %.3f)"

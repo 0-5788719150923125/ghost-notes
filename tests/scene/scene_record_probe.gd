@@ -101,10 +101,10 @@ func _run() -> void:
 static func _rows(named: PackedStringArray) -> Array:
 	var out: Array = []
 	var found := {}
-	for i in SceneRoster.SCENES.size():
-		var name := SceneRoster.name_at(i)
+	for row in SceneRoster.rows():
+		var name := row.name
 		if named.is_empty() or named.has(name):
-			out.append([name, String(SceneRoster.SCENES[i]["behavior"])])
+			out.append([name, row.behavior])
 			found[name] = true
 	for name in named:
 		if not found.has(name):

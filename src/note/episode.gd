@@ -144,6 +144,24 @@ static func text_at(path: String) -> String:
 	return FileAccess.get_file_as_string(path)
 
 
+## The file of an episode's folder what happened in the stretch of passage [param say] is kept in, with all that happened before.
+static func events_file(say: String) -> String:
+	return "events_%s.json" % say.trim_prefix("say:")
+
+
+## All that had happened in [param ep] before passage [param say] (in the whole of it, for ""), in order.
+static func events_before(ep: Episode, say := "") -> Array:
+	var out: Array = []
+	for step: String in ep.steps():
+		if step == say:
+			break
+		var at := ep.dir.path_join(events_file(step))
+		var got: Variant = json_at(at) if step.begins_with("say:") and ep.has(step) and FileAccess.file_exists(at) else null
+		if got is Array:
+			out = got
+	return out
+
+
 func read_text(step: String) -> String:
 	return FileAccess.get_file_as_string(file_of(step))
 

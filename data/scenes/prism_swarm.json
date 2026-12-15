@@ -1,6 +1,6 @@
 {"label": "Prism swarm",
 	"blurb": "Prisms fly in one at a time and form up along a track into the void; the track opens into a double helix, a second strand in the opposite color winding against the first, and the swarm banks and leaps across to it.",
-	"framing": "plane", "view": false,
+	"rotation": ["drift"], "framing": "plane", "view": false,
 	"fields": {
 		"formation": {"label": "Formation", "type": "choice", "options": "formations", "default": null,
 			"blurb": "The shape of the swarm flying the track: a file of six to eight prisms, a pair of a few large ones, or a shoal of a dozen small ones."}},

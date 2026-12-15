@@ -449,8 +449,8 @@ func _init() -> void:
 	_ok(String(back_g.get("crash", "")).is_empty() and String(MenuProgram.up(back_g)["left"]) == "BACK"
 		and not woke.has("crash"),
 		"the controls: a panel drawn after a crash brings the program back, and so does the screen waking")
-	var st_told := ReceiverPart.static_of("3, surf, unwatched")
-	var st_bare := ReceiverPart.static_of("3, surf")
+	var st_told := Tuned.static_of("3, surf, unwatched")
+	var st_bare := Tuned.static_of("3, surf")
 	_ok(bool(st_told[ScriptWalk.UNWATCHED]) and String(st_told["kind"]) == "surf" and float(st_told["secs"]) == 3.0
 		and not bool(st_bare[ScriptWalk.UNWATCHED]),
 		"a static told unwatched says so, its storm and length kept (the control: untold, it is watched)")
@@ -686,7 +686,7 @@ func _init() -> void:
 			and free.size() == 1 and (free[0]["said"] as Array).is_empty(),
 		"a page's said mark is a place on it for those words, after the words written above it, and never a word of the page (the control: a page with none has no place) (%s)" % str(places))
 	var clip: Dictionary = actions.filter(func(a: Dictionary) -> bool: return String(a["kind"]) == "picture" and a.has("clip"))[0]
-	var clip_rows: Array = ScreensPart.pictures_in(body).filter(func(im: Dictionary) -> bool: return im.has("clip"))
+	var clip_rows: Array = Pinned.pictures_in(body).filter(func(im: Dictionary) -> bool: return im.has("clip"))
 	_ok(String(clip["screen"]) == "tv" and String(clip["clip"]) == "dog.webm" and clip_rows.size() == 1
 		and String(clip_rows[0]["key"]) == String(clip["key"])
 		and String(clip_rows[0]["clip"]) == "dog.webm",
@@ -722,7 +722,7 @@ func _init() -> void:
 	# pictures
 	var full: Array = d["spans"]
 	_ok(full.size() == 1 and int(full[0]["to"]) > int(full[0]["from"]), "a picture over the whole screen spans its passage")
-	_ok(Manuscript.images(ScreensPart.pictures_only(body)).size() == 2, "every picture is handed to the painter")
+	_ok(Manuscript.images(Pinned.pictures_only(body)).size() == 2, "every picture is handed to the painter")
 	# a picture told `unwatched` is the same picture on the same screen, kept so for the camera, and painted as any other (the
 	# controls: a word a picture is not told, and a picture over the whole screen told anything, are each warned of)
 	var aside := "<!-- speaker: Control -->\n\nHi.\n\n<!-- image (feed, unwatched): an empty aisle -->\n\n<!-- image (tv): a dog -->\n\n<!-- video (tv, unwatched): dog.webm | a dog spinning -->\n\nThere.\n"
@@ -730,11 +730,11 @@ func _init() -> void:
 	var pics: Array = (told["actions"] as Array).filter(func(a: Dictionary) -> bool: return String(a["kind"]) == "picture")
 	_ok(pics.size() == 3 and bool((pics[0] as Dictionary).get("unwatched", false)) and String(pics[0]["screen"]) == "feed"
 		and String(pics[0]["key"]) == Manuscript.image_key("an empty aisle")
-			and is_equal_approx(float(pics[0]["rest"]), ScreensPart.PICTURE)
+			and is_equal_approx(float(pics[0]["rest"]), Pinned.PICTURE)
 		and not (pics[1] as Dictionary).has("unwatched") and bool((pics[2] as Dictionary).get("unwatched", false))
 			and String(pics[2]["clip"]) == "dog.webm"
-		and (told["warnings"] as PackedStringArray).is_empty() and ScreensPart.pictures_in(aside).size() == 3
-		and ScreensPart.pictures_in(aside).any(func(im: Dictionary) -> bool: return String(im["key"]) == String(pics[0]["key"])),
+		and (told["warnings"] as PackedStringArray).is_empty() and Pinned.pictures_in(aside).size() == 3
+		and Pinned.pictures_in(aside).any(func(im: Dictionary) -> bool: return String(im["key"]) == String(pics[0]["key"])),
 		"a picture told unwatched is the same picture on its screen, marked for the camera, and handed to the painter (%s)"
 			% str(told["warnings"]))
 	var mistold := ScriptWalk.read("<!-- speaker: Control -->\n\nHi.\n\n<!-- image (feed, sideways): an aisle -->\n\n<!-- image (full, unwatched): a hill -->\n\nThere.\n\n<!-- /image -->\n", {}, {}, "dispatch")
@@ -800,10 +800,10 @@ func _init() -> void:
 	var replied_a: Array = (convo["actions"] as Array).filter(func(a: Dictionary) -> bool: return String(a["kind"]) == "reply")
 	var answer_waited := float((second_text.call(convo) as Dictionary).get("fwd", 0.0))
 	var unwaited := float((second_text.call(unasked) as Dictionary).get("fwd", 0.0))
-	_ok(answer_waited >= Handset.of("flip_phone").answer_wait("Which one") - 0.01 and unwaited < Handset.of("flip_phone").think
+	_ok(answer_waited >= CalledOn.of("flip_phone").answer_wait("Which one") - 0.01 and unwaited < CalledOn.of("flip_phone").think
 		and replied_a.size() == 1
-		and is_equal_approx(float(replied_a[0]["rest"]), Handset.of("flip_phone").reply_lead
-			+ Handset.of("flip_phone").pad.secs("At the store, by the window.")),
+		and is_equal_approx(float(replied_a[0]["rest"]), CalledOn.of("flip_phone").reply_lead
+			+ CalledOn.of("flip_phone").pad.secs("At the store, by the window.")),
 		"an answer to what was sent waits for the other end to type it (%.1f s; the control, a text answering nothing, %.1f s), and a reply for its own typing (%.1f s)"
 		% [answer_waited, unwaited, float(replied_a[0]["rest"]) if not replied_a.is_empty() else -1.0])
 	if _fails.is_empty():

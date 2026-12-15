@@ -9,7 +9,7 @@ class_name HandsPart
 ## A THING IS ITS SURFACE'S KIND, never its name ([constant THING], each field's meaning there): `ball` (a soft round thing
 ## stroked and pressed, measured as a ball and its fur), `body` (a hard thing in its place, worked at a point
 ## the set measures and swaying as a tap sways it), `pair` (two things brought up in both hands, worked against each other),
-## `held` (a piece brought from where it lies to where its row shows it and put back, [HeldPiece]). A thing on the set only once a
+## `held` (a piece brought from where it lies to where its row shows it and put back, [HeldOut]). A thing on the set only once a
 ## make plays it (`asked`) is told to the reader only where one stands, with what it is ([method present], [method asked_of]).
 ##
 ## WHAT THE HANDS WORK IS MEASURED FROM THE MAKES USED, never assumed ([method measure], the set's `geo`): the listener

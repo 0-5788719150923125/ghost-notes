@@ -1,7 +1,7 @@
 extends RefCounted
 class_name HingedCase
 
-## HingedCase - a case of three stiff pieces: two boards and the panel between them, hinged along the middle of their thickness,
+## HingedCase - a case of three stiff boards: two boards and the panel between them, hinged along the middle of their thickness,
 ## as a book's case, a folder or a disc's sleeve opens. Lying open the panel lies flat between the boards; shut it stands upright
 ## across their edges, as wide as what they hold is thick. Where each piece is, however far open, is [method lies]; closed over
 ## its other side, the whole of it turns ([method over]). Lengths are the case's own units, the panel's middle over x = 0.

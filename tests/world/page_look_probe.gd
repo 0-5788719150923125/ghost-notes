@@ -36,8 +36,8 @@ func _run() -> void:
 		return
 	DirAccess.make_dir_recursive_absolute(out)
 	var t := DraftTools.of("pages", out.path_join("job"),
-		{"stage": CutoutBook.stills_of(dir, args.has("portrait")), "played": game,
-		"heard": PlayedKind.heard_over(game, FileAccess.get_file_as_string(dir.path_join("script.md")))})
+		{"stage": CutoutShow.stills_of(dir, args.has("portrait")), "played": game,
+		"heard": PlayedTold.heard_over("board", game, FileAccess.get_file_as_string(dir.path_join("script.md")))})
 	print((await t.run("pages", {}) as Dictionary).get("text", ""))
 	var pages: Array = []
 	for v: String in String(args.get("pages", "1,2,3")).split(",", false):

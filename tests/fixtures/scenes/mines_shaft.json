@@ -1,0 +1,28 @@
+{
+	"label": "A mine's shaft",
+	"blurb": "A unit's scene.",
+	"framing": "field",
+	"view": false,
+	"steps": [
+		{
+			"layer": "bore",
+			"set": {
+				"sides": 4,
+				"yaw": [
+					[
+						0.03,
+						60.0,
+						0.0
+					]
+				],
+				"ribs": [
+					4,
+					0.12
+				],
+				"radius": 1.4,
+				"speed": 2.0,
+				"motes": 40
+			}
+		}
+	]
+}

@@ -1,6 +1,6 @@
 {"label": "Contour map",
 	"blurb": "A survey sheet of land that does not exist: lines of equal height over a warped field, a frame with ticks and a scale bar, hatching on one band, water in the low ground, and summits marked and named as a line sweeps across. The music's key inks one of the heavier lines, the window moves over the land at a change, and the land itself slowly rises and shears.",
-	"framing": "field",
+	"rotation": ["drift"], "framing": "field",
 	"view": {"move": 0.02, "zoom": 0.02},
 	"fields": {
 		"land": {"label": "Land", "type": "choice", "options": "lands", "default": null,

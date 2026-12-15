@@ -9,7 +9,7 @@ class_name ScenePlay
 ##
 ##   framing   "field" or "subject" ([member GhostScene.framing])
 ##   fields    what a storyboard entry may tell it, by name: a number (`type` a [Types] name, `range` [lo, hi]) or a choice
-##             (`type` "choice", `options` the name of one of its tables, `names` another for index options), each read by
+##             (`type` "choice", `options` the name of one of its tables), each read by
 ##             [method GhostScene.number] and [method GhostScene.choice]
 ##   tables    its own tables, each `{blurb, rows}`: a choice's options, what a `pick` draws among
 ##   steps     in order, each a `let` (a value given a name the rest may read), a `layer` ([Layer] key, `set` its settings,
@@ -49,7 +49,7 @@ class_name ScenePlay
 ## ([method ShowValue.at]): a layer with a `now` is handed the player's, the frame's audio, show time, the scene's organic
 ## channels and, for a declaration that names `tonal` or `key`, the music's tonal color.
 ##
-## Test: tests/scene/scene_play_unit.gd; a port against the coded scene it replaces, tests/legacy/scenes/declared_match_probe.gd.
+## Test: tests/scene/scene_play_unit.gd.
 
 ## What the repeat of a layer step calls its count, from 0.
 const INDEX := "index"

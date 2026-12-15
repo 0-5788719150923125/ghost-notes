@@ -1,7 +1,7 @@
 extends RefCounted
 class_name WrittenActs
 
-## WrittenActs - what a show's acts write and point at, worked out for a pen on one page: each act's writes (`tex`, `draw`,
+## WrittenActs - what a show's acts write and point at, worked out for one writing hand: each act's writes (`tex`, `draw`,
 ## words, `strike`) and points ([constant Motions.LAWS] `write`, `point`) as the actions a pen does ([RuledFill]'s kinds),
 ## whatever sheet and pen the acts name. What else an act does has no thing here to do it to, and is not shown.
 ##

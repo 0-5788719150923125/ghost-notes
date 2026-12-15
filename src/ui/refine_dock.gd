@@ -10,7 +10,7 @@ class_name RefineDock
 ##
 ## Its button is a toggle ([method toggle]): pressed, the refine opens; pressed again, it folds away and the window narrows back.
 ## A window whose width changes either way is stood in the middle of the app's window again, from side to side ([method _center]).
-## What it holds is kept while folded (a conversation goes on, [WriterChat]), and it opens again as it was.
+## What it holds is kept while folded (a conversation goes on, [TalkedOver]), and it opens again as it was.
 
 ## How wide a refine stands (px), and the room kept between a window and the screen's edge.
 const WIDTH := 460

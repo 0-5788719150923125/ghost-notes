@@ -1,6 +1,6 @@
 {"label": "Canopy",
 	"blurb": "A wood on a hillside through one season, seen from among its trees under a low raking sun: hundreds of grown trees in stands, gusts that cross it as a front, leaves that fall where the beat has built far enough, and what the season puts in the air.",
-	"framing": "field",
+	"rotation": ["drift"], "framing": "field",
 	"view": {"move": 0.012, "zoom": 0.02},
 	"fields": {
 		"season": {"label": "Season", "type": "choice", "options": "seasons", "default": null,

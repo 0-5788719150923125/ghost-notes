@@ -61,7 +61,7 @@ picture. Write them as this kind of card would print them. The back carries the 
 with no card-specific text. The entry stands alone: never mention another card.
 {{/on_front}}
 {{! A WRITTEN CARD'S WRITING (the user, 2026-10-26: "a box full of recipe cards"): what is written on it, which is
-its face, set in the deck's hand (PrintedCard.written_layout) - a line of it to a line of the card }}
+its face, set in the deck's hand (PrintedFace.written_layout) - a line of it to a line of the card }}
 {{#written}}
 WHAT IS WRITTEN ON IT, which is the whole card - it has no picture - and what the viewer reads when it is held
 up - in `writing`: its `title`, as written across its top, and its `lines`, each one line of writing as this

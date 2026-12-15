@@ -15,7 +15,7 @@ const BODY := Vector2i(400, 640)
 const FACE := Vector2i(520, 520)
 ## A part framed close ([method turnaround]'s `frame` or `worn`): each side's picture, laid [constant CLOSE_ACROSS] to a row, and
 ## the one picture seen from an angle asked. A sheet's longest side stays within what an agent is shown whole
-## ([constant TextGen.LOOK_EDGE]): a wider one reaches it smaller.
+## ([constant Asking.LOOK_EDGE]): a wider one reaches it smaller.
 const CLOSE := Vector2i(784, 784)
 const CLOSE_ACROSS := 2
 const ANGLED := Vector2i(1568, 1568)

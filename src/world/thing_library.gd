@@ -1,7 +1,7 @@
 extends RefCounted
 class_name ThingLibrary
 
-## ThingLibrary - props kept to stand on any table: the library's `things` shelf ([Library]), one folder per
+## ThingLibrary - props kept to stand in any set: the library's `things` shelf ([Library]), one folder per
 ## prop, `<slug>/`, its versions kept as every kind's are ([KeptVersions], `versions.json`): `{name, line, aka, versions:
 ## [{prop: {thing, materials}, note, by, at, name, line}], used}`. Read ([method read_file]), a prop is `{name, line, thing,
 ## materials, hash, aka, versions, at}`. EVERY PROP MADE IS KEPT, and is the thing alone - its parts, its scale and the materials
@@ -529,6 +529,30 @@ static func put_on(table: Dictionary, entry: Dictionary, at: Variant = Vector2.Z
 	things.append(thing)
 	out["things"] = things
 	out["materials"] = mats
+	return out
+
+
+## Those of [param wanted] (`[{name}]`) that step [param step] of an episode of [param show] other than [param seed] made (its
+## file's `figures`, a name -> its thing), newest first, with their materials: `{figures: [{name, thing}], materials}`.
+static func made_before(step: String, wanted: Array, show: String, seed: int) -> Dictionary:
+	var want := {}
+	for f: Dictionary in wanted:
+		want[String(f["name"]).to_lower()] = String(f["name"])
+	var out := {"figures": [], "materials": {}}
+	for h: Variant in Episode.history(show) if not want.is_empty() else []:
+		var s := int((h as Dictionary)["seed"])
+		var m: Variant = Episode.open(show, s).read_json(step) if s != seed else null
+		if not (m is Dictionary) or not ((m as Dictionary).get("figures") is Dictionary):
+			continue
+		var mats: Dictionary = (m as Dictionary).get("materials", {}) if (m as Dictionary).get("materials") is Dictionary else {}
+		for name: String in m["figures"]:
+			if not want.has(name.to_lower()) or not (m["figures"][name] is Dictionary):
+				continue
+			var placed := put_on({"things": [], "materials": out["materials"]},
+				{"thing": m["figures"][name], "materials": mats}, null)
+			out["materials"] = placed["materials"]
+			(out["figures"] as Array).append({"name": want[name.to_lower()], "thing": (placed["things"] as Array)[0]})
+			want.erase(name.to_lower())
 	return out
 
 

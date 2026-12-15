@@ -1,7 +1,7 @@
 extends RefCounted
 class_name Fanfold
 
-## Fanfold - continuous paper as it leaves a printer and folds itself onto its heap: a chain of points in the plane the paper
+## Fanfold - a creased strip fed out of a slot, folding itself onto its heap: a chain of points in the plane the paper
 ## travels in (x out from the slot, y up, meters), stiff along each panel and soft at the perforation between two panels, where
 ## it was folded and still leans to fold - one way, then the other. It falls under gravity onto what is under it (convex
 ## outlines: the printer's own parts, the desk) and onto the heap, where each panel is laid back over the last, its crease

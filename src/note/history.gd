@@ -150,7 +150,7 @@ static func _tick() -> void:
 
 ## Which agents are at work, and where: the saves there meanwhile are theirs.
 static func _see_turns(now: int) -> void:
-	for c: WriterChat in WriterChat._live.values():
+	for c: TalkedOver in TalkedOver.going_on():
 		if c.busy() and not c.turns.is_empty():
 			var said: Dictionary = c.turns.back()
 			_turn_at(c.dir.path_join("chat.json"), "turn %s-%d" % [c.role, int(said.get("at", 0))], now)

@@ -97,7 +97,7 @@ func error_of(key: String) -> String:
 func activity(key: String) -> String:
 	if key.begins_with("rig:") and _sheets.has(key.trim_prefix("rig:")):
 		return String((_sheets[key.trim_prefix("rig:")] as Dictionary).get("said", "making its model sheet"))
-	return AgentJobs.activity(String((_work[key] as Dictionary)["job"])) if _work.has(key) \
+	return Asking.jobs().activity(String((_work[key] as Dictionary)["job"])) if _work.has(key) \
 		and (_work[key] as Dictionary).has("job") else ""
 
 
@@ -198,17 +198,16 @@ func rig(c: Dictionary) -> String:
 		return _fail("rig:" + name, "this session cannot write the library (read-only)")
 	var where := PuppetRig.folder_of(name)
 	var dir := where.path_join("job")
-	var tools := RiggerTools.new(where, picture)
-	var url := AgentTools.open(dir, tools)
-	if url.is_empty():
+	var at_hand := Asking.at_hand("rigger", dir, [where, picture])
+	if at_hand.is_empty():
 		return _fail("rig:" + name, "the rigger's tools would not start")
 	var about := String(c.get("about", ""))
-	var prompt := Rules.say("cartoon/rigger.prompt", {"name": name, "source": picture.get_file(), "looks": tools.looks,
+	var prompt := Rules.say("cartoon/rigger.prompt", {"name": name, "source": picture.get_file(), "looks": at_hand["looks"],
 		"has_note": not about.is_empty(), "note": about})
 	return _submit("rig:" + name,
 		{"kind": "text", "backend": String(rigger["agent"]), "tier": "best", "dir": dir, "prompt": prompt,
-		"tools_url": url, "label": "cartoon rig " + name, "timeout": RIG_MOST, "model": String(rigger["model"]),
-		"effort": String(rigger["effort"])}, {"tools": tools, "url": url, "name": name})
+		"tools_url": at_hand["url"], "label": "cartoon rig " + name, "timeout": RIG_MOST, "model": String(rigger["model"]),
+		"effort": String(rigger["effort"])}, {"tools": at_hand["tools"], "url": at_hand["url"], "name": name})
 
 
 ## The character [param c] made a puppet: a model sheet ([method sheet]) unless its row or the block says `sheet: false`, then its
@@ -307,7 +306,7 @@ func _cut_drawing(name: String, key: String) -> void:
 		return
 	var dir := String(s["folder"]).path_join(key)
 	(s["made"] as Dictionary)[key] = "cutting"
-	var got := await RiggerTools.host("cut", {"src": dir.path_join(PAINTED), "dir": dir}, dir.path_join("job"))
+	var got := await PuppetHost.run("cut", {"src": dir.path_join(PAINTED), "dir": dir}, dir.path_join("job"))
 	var from := String((PuppetSheet.REGISTRY[key] as Dictionary)["from"])
 	if bool(got.get("ok", false)) and not from.is_empty():
 		var tree := Engine.get_main_loop() as SceneTree
@@ -317,7 +316,7 @@ func _cut_drawing(name: String, key: String) -> void:
 			got = {"ok": false, "error": "the drawing it is painted from failed"}
 		else:
 			Files.remove(dir.path_join("cut_raw.png"))
-			got = await RiggerTools.host("align",
+			got = await PuppetHost.run("align",
 				{"dir": dir, "base": String(s["folder"]).path_join(from), "by": String(s.get("align", "height"))},
 				dir.path_join("job"))
 	_drawing_done(name, key, "cut" if bool(got.get("ok", false)) else "failed", String(got.get("error", "")))
@@ -364,26 +363,24 @@ func _drawing_done(name: String, key: String, state: String, why := "") -> void:
 func _rig_drawing(name: String, key: String) -> void:
 	var s: Dictionary = _sheets[name]
 	var dir := String(s["folder"]).path_join(key)
-	var tools := RiggerTools.new(dir, dir.path_join(PAINTED))
 	var from := String((PuppetSheet.REGISTRY[key] as Dictionary)["from"])
-	if not from.is_empty():
-		tools.base = String(s["folder"]).path_join(from)
-	var url := AgentTools.open(dir.path_join("job"), tools)
-	if url.is_empty():
+	var at_hand := Asking.at_hand("rigger", dir.path_join("job"), [dir, dir.path_join(PAINTED)],
+		{"base": String(s["folder"]).path_join(from)} if not from.is_empty() else {})
+	if at_hand.is_empty():
 		_drawing_done(name, key, "failed", "the rigger's tools would not start")
 		return
 	var about := String(s.get("about", ""))
-	var prompt := Rules.say("cartoon/rigger.prompt", {"name": name, "source": key + "/" + PAINTED, "looks": tools.looks,
+	var prompt := Rules.say("cartoon/rigger.prompt", {"name": name, "source": key + "/" + PAINTED, "looks": at_hand["looks"],
 		"has_note": not about.is_empty(), "note": about, "has_role": true,
 		"role": "%s drawing (%s)"
 			% [String((PuppetSheet.REGISTRY[key] as Dictionary)["label"]).to_lower(),
 			String((PuppetSheet.REGISTRY[key] as Dictionary)["blurb"])],
 		"talks": (s["made"] as Dictionary).has(key + "_open")})
 	var err := _submit("rigdraw:%s:%s" % [name, key], {"kind": "text", "backend": String(rigger["agent"]), "tier": "best",
-		"dir": dir.path_join("job"), "prompt": prompt, "tools_url": url, "label": "cartoon rig %s %s" % [name, key],
+		"dir": dir.path_join("job"), "prompt": prompt, "tools_url": at_hand["url"], "label": "cartoon rig %s %s" % [name, key],
 			"timeout": RIG_MOST,
 		"model": String(rigger["model"]), "effort": String(rigger["effort"])},
-			{"tools": tools, "url": url, "name": name, "key": key})
+			{"tools": at_hand["tools"], "url": at_hand["url"], "name": name, "key": key})
 	if not err.is_empty():
 		_drawing_done(name, key, "failed", err)
 
@@ -403,7 +400,7 @@ func _build_drawing(name: String, key: String, spec: Dictionary) -> void:
 	var dir := String(_sheets[name]["folder"]).path_join(key)
 	var s := spec.duplicate(true)
 	s["dir"] = dir
-	var got := await RiggerTools.host("build", s, dir.path_join("job"))
+	var got := await PuppetHost.run("build", s, dir.path_join("job"))
 	_drawing_done(name, key, "done" if bool(got.get("ok", false)) else "failed", String(got.get("error", "")))
 
 
@@ -472,17 +469,16 @@ func trace(s: Dictionary) -> String:
 	if not Library.writable():
 		return _fail("ground:" + name, "this session cannot write the library (read-only)")
 	var dir := folder.path_join("cartoon").path_join("ground").path_join(name)
-	var tools := SurveyorTools.new(file, PuppetRig.ground_file(file))
-	var url := AgentTools.open(dir, tools)
-	if url.is_empty():
+	var at_hand := Asking.at_hand("surveyor", dir, [file, PuppetRig.ground_file(file)])
+	if at_hand.is_empty():
 		return _fail("ground:" + name, "the surveyor's tools would not start")
 	var prompt := Rules.say("cartoon/surveyor.prompt",
 		{"place": String(s.get("place", name)), "ground": String(s["ground"]).strip_edges(),
-		"looks": tools.looks})
+		"looks": at_hand["looks"]})
 	return _submit("ground:" + name,
 		{"kind": "text", "backend": String(writer["agent"]), "tier": "best", "dir": dir, "prompt": prompt,
-		"tools_url": url, "label": "cartoon ground " + name, "timeout": TRACE_MOST, "model": String(writer["model"]),
-		"effort": String(writer["effort"])}, {"surveyor": tools, "url": url, "name": name})
+		"tools_url": at_hand["url"], "label": "cartoon ground " + name, "timeout": TRACE_MOST, "model": String(writer["model"]),
+		"effort": String(writer["effort"])}, {"tools": at_hand["tools"], "url": at_hand["url"], "name": name})
 
 
 ## A drawing as a PNG a painter can take (a WebP read and written once into [param dir]); itself where it is one already.
@@ -1012,10 +1008,10 @@ func land(text: String) -> String:
 # --- the queue -------------------------------------------------------------------------------------------------------------
 
 func _submit(key: String, spec: Dictionary, extra: Dictionary) -> String:
-	var id := AgentJobs.submit(spec)
+	var id := Asking.jobs().submit(spec)
 	if id.is_empty():
 		if extra.has("url"):
-			AgentTools.close(String(extra["url"]))
+			Asking.ask("put_away", [extra["tools"], String(extra["url"])])
 		return _fail(key, "this session cannot start agents (read-only)")
 	var w := extra.duplicate()
 	w["job"] = id
@@ -1032,21 +1028,17 @@ func _fail(key: String, why: String) -> String:
 ## What ended, landed: a rig handed in (or not), a set painted, a storyboard checked and written - or sent back once. Call each
 ## frame.
 func pump() -> void:
-	AgentJobs.pump()
+	Asking.jobs().pump()
 	for key: Variant in _work.keys():
 		var w: Dictionary = _work[key]
-		var st := AgentJobs.state(String(w["job"]))
+		var st := Asking.jobs().state(String(w["job"]))
 		if st in ["queued", "running"]:
 			continue
 		_work.erase(key)
-		var res := AgentJobs.result(String(w["job"]))
-		AgentJobs.forget(String(w["job"]))
+		var res := Asking.jobs().result(String(w["job"]))
+		Asking.jobs().forget(String(w["job"]))
 		if w.has("url"):
-			AgentTools.close(String(w["url"]))
-		if w.has("tools"):
-			(w["tools"] as RiggerTools).release()
-		if w.has("surveyor"):
-			(w["surveyor"] as SurveyorTools).release()
+			Asking.ask("put_away", [w["tools"], String(w["url"])])
 		if String(key).begins_with("paint:"):
 			if bool(res.get("ok", false)):
 				_cut_drawing(String(w["name"]), String(w["key"]))
@@ -1054,15 +1046,15 @@ func pump() -> void:
 				_drawing_done(String(w["name"]), String(w["key"]), "failed", "the painter made nothing: %s"
 					% String(res.get("error", "")).left(160))
 		elif String(key).begins_with("rigdraw:"):
-			var ok := (w["tools"] as RiggerTools).submitted
+			var ok := bool((w["tools"] as Object).get("submitted"))
 			_drawing_done(String(w["name"]), String(w["key"]), "done" if ok else "failed",
 				"" if ok else "the rigger handed nothing in: %s" % String(res.get("error", res.get("text", ""))).left(160))
 		elif String(key).begins_with("rig:"):
-			if not (w["tools"] as RiggerTools).submitted:
+			if not bool((w["tools"] as Object).get("submitted")):
 				_fail(key, "the rigger stopped without handing a puppet in: %s"
 					% String(res.get("error", res.get("text", ""))).left(200))
 		elif String(key).begins_with("ground:"):
-			if not (w["surveyor"] as SurveyorTools).submitted:
+			if not bool((w["tools"] as Object).get("submitted")):
 				_fail(key, "the surveyor stopped without handing a line in: %s"
 					% String(res.get("error", res.get("text", ""))).left(200))
 		elif String(key).begins_with("set:"):

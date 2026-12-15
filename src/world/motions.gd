@@ -1,7 +1,7 @@
 extends RefCounted
 class_name Motions
 
-## Motions - work at the table as data: what a thing's parts can do, the laws that move them, and the acts an
+## Motions - work done to a set's things, as data: what a thing's parts can do, the laws that move them, and the acts an
 ## episode's puppeteer writes out of them. Nothing here knows a clock, a pestle or a cauldron: a part can be jointed (a hinge, a
 ## slide, or free to be picked up), can carry named points, and can change (how full it is, how big, its color, its glow, whether
 ## it is there); a law says how one of those goes over time; an act is a few laws on a few parts, cued by the reading.
@@ -10,7 +10,7 @@ class_name Motions
 ##   - the set dresser's: on a part, `name`, `joint`, `points`, `start` (a state it begins in), `runs` (a law it follows all the
 ##     time, from the opening: a clock's hands, a pendulum, a candle burning down) and `emits` (smoke or steam rising from one of
 ##     its points);
-##   - the laws ([constant LAWS]): each a row, its words what an agent reads ([method describe_laws]);
+##   - the laws ([constant LAWS]): each a row, its words what an agent reads ([method ActsTold.describe_laws]);
 ##   - the puppeteer's acts (`acts.json` in the episode): each a beat's work - its tracks (a law on a thing's part), its cues (a
 ##     burst at a moment of it), how long it takes - played by [WrittenWork].
 ##
@@ -126,7 +126,7 @@ const LAWS := {
 		"fields": [["on", "the sheet it points at, as a write names it (\"pad/page 1\")"],
 			["at", "what it points at: a part of a formula written as \\pin{name}{...}, an element of a drawing by its id=\"name\", or the name of the act that wrote the line"]]},
 		# what a scene feeds a prop it works: a part's `runs` only, never an act's, and never told the puppeteer
-		# ([method describe_laws]); at a table, where nothing is fed, the feed is its `rest`
+		# ([method ActsTold.describe_laws]); at a table, where nothing is fed, the feed is its `rest`
 	"follow": {"label": "Follow", "on": ["angle", "offset", "glow", "shown", "light", "fill", "grow"], "fed": true,
 		"blurb": "it IS a formula at every moment, of the video's time and what the scene feeds the prop - a needle following a signal, a knob turned to a setting, a lid as open as the phone is, a light switched, a lamp's light blinking",
 		"fields": [["feed",
@@ -283,25 +283,6 @@ static func track_rows(law: String) -> Dictionary:
 			row["default"] = told
 		out[key] = row
 	return out
-
-
-## The laws, as a puppeteer reads them: each with what it drives and its fields.
-static func describe_laws() -> String:
-	var lines := PackedStringArray()
-	lines.append("LAWS (a track's `law`), and what each can drive - `angle` (a hinge), `offset` (a slide), `pose` (a free part or a whole thing), or a state:")
-	for k: Variant in LAWS:
-		var row: Dictionary = LAWS[k]
-		if bool(row.get("fed", false)):
-			continue
-		var on := ", ".join(PackedStringArray(row["on"])) if not (row["on"] as Array).is_empty() else "the vessels it names"
-		lines.append("- %s (%s): %s." % [k, on, String(row["blurb"])])
-		for f: Variant in row["fields"]:
-			lines.append("    `%s`: %s" % [String(f[0]), String(f[1])])
-	lines.append("Any number may be a formula instead, a string of arithmetic in t (seconds into the act), u (0-1 through it), d (its length), T (the video's time) and n (whole periods done): \"30 * sin(tau * t / 2)\". Functions: %s." % ", ".join(PackedStringArray(Formula.FUNCS.keys())))
-	lines.append("Any track may add `jitter` (centimeters or degrees of a hand's unsteadiness) and `rate` (how quickly it wanders, per second) - a held thing already moves as a hand holds it: never quite still, bowed a little as it is carried, leaning with the pull of its moves.")
-	lines.append("")
-	lines.append("WHAT IS IN THINGS IS REAL (there is no law for it): a LIQUID stays level in its vessel, sloshes as it is carried and swirls as it is stirred; tipped until it reaches the rim it POURS BY ITSELF from the lowest point of the rim, faster the further it is tipped, in a stream that falls under gravity into whatever is under it - and nothing pours from a vessel stoppered or not tipped far enough. A vessel under a liquid's surface FILLS from it as far as it is under: `dip` it `into` what holds the liquid and the hand fills it and draws it up as level as it can. GRAINS in a vessel slide and spill out of its mouth when it is tipped. A LOOSE thing slides, rolls and tumbles out of what holds it when that is tipped, falls, and sinks or floats in a liquid; carried by a law, it is held, and falls from where it is let go. A tool `press`ed into loose things and moved over them (a pestle going round in a bowl) CRUSHES them - stones and crystals break into pieces and the pieces into powder; metal, glass and wood never break. To pour from one vessel into another, `pour` it `into` that one: the hand brings it there, holds its lip just over the mouth and turns it about that lip, so the stream falls in - its place and its tilt are the hand's, never written by hand. To tip something out over no vessel in particular (a dish's stones into a bowl), bring it over what is to catch it, tip it across the view and hold it there for as long as it should flow, then tip it back.")
-	return "\n".join(lines)
 
 
 ## The `follow` law as an agent refining a prop a scene works reads it ([method Props.describe_working]).
@@ -985,7 +966,7 @@ static func safe_told(raw: Variant, beats: int) -> Dictionary:
 ## them can be kept; or `{"error": why}`. [param models]: [param model] is built by them, and stands by the end whatever was
 ## written ([method Assembly.with_finish]).
 static func kept(reply: String, beats: int, models: float, model: Dictionary) -> Dictionary:
-	var d: Variant = TextGen.extract_json(reply)
+	var d: Variant = WrittenJson.read(reply)
 	if d is Array:
 		d = {"acts": d}
 	if not (d is Dictionary):

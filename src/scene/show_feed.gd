@@ -7,7 +7,7 @@ class_name ShowFeed
 ## derive from, the dials a person set for this note (the camera, the handwriting, the holds at each end), values
 ## that move as it plays (the fade at the end, the hold left on the scene that is up, the fishing game's pull), and a
 ## way to ask for one more scene. A part reads them from its `feed` and never names who fills them in, which lets
-## `scene/`, `legacy/scenes/` and `media/` sit below the player in `src/` (docs/structure.md) and lets another player (a
+## `scene/`, `layers/` and `world/` sit below the player in `src/` (docs/structure.md) and lets another player (a
 ## preview scrubbed by a timeline, a show whose entries arrive while it plays) drive the same parts.
 ##
 ## The Director is one: `director.gd` extends this, so the fields here are its own, written by its own setters and

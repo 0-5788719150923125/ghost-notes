@@ -8,7 +8,7 @@ extends "res://tests/unit_case.gd"
 ##   gives something else; one naming what is not handed is refused).
 ## - What a recipe takes ([method Layout.taken]) is what it is given where that is the shape its row asks, read as its type, else
 ##   the row's default, and none where the row has none (control: a pair written as a rect is not taken).
-## - A pack ([method Layout.pack]) sets each thing clear of its class's keep-out boxes and of every thing set before it, flat
+## - A pack ([method StoodOn.packed]) sets each thing clear of its class's keep-out boxes and of every thing set before it, flat
 ##   things before tall ones, the same from the same generators (control: packed with no keep-out, something lies in it).
 ## - A pack searches the whole reach before it leaves a thing off: on a top full but for one hole no drawn place finds, the thing
 ##   is set in the hole (control: a thing too large for the hole is left off). A thing that is shown is set wholly in the frame
@@ -101,7 +101,7 @@ func _pack() -> void:
 	var order_bad := 0
 	var again_bad := 0
 	for seed in 12:
-		var got := Layout.pack(rule, _items(seed), {}, [], seed % 2 == 0)
+		var got := StoodOn.packed(rule, _items(seed), {}, [], seed % 2 == 0)
 		var feet: Array = []
 		var seen_tall := false
 		for g: Dictionary in got:
@@ -118,14 +118,14 @@ func _pack() -> void:
 				if Layout.overlap(g["foot"], f):
 					bad += 1
 			feet.append(g["foot"])
-		if str(Layout.pack(rule, _items(seed), {}, [], seed % 2 == 0)) != str(got):
+		if str(StoodOn.packed(rule, _items(seed), {}, [], seed % 2 == 0)) != str(got):
 			again_bad += 1
 	_ok(bad == 0 and order_bad == 0, "a pack keeps each thing clear of its boxes and of what is down, flat first (%d, %d)"
 		% [bad, order_bad])
 	_ok(again_bad == 0, "the same generators pack the same (%d)" % again_bad)
 	var in_zone := 0
 	for seed in 12:
-		for g: Dictionary in Layout.pack(_pack_rule(false), _items(seed), {}, [], true):
+		for g: Dictionary in StoodOn.packed(_pack_rule(false), _items(seed), {}, [], true):
 			if g.has("at") and Layout.overlap(g["bare"], flat_zone):
 				in_zone += 1
 	_ok(in_zone > 0, "control: packed with no keep-out, something lies in the stretch")
@@ -137,7 +137,7 @@ func _one(rule: Dictionary, size: Vector2, placed: Array, more := {}) -> Diction
 	r.seed = 5
 	var it := {"size": AABB(Vector3(-size.x * 0.5, 0.0, -size.y * 0.5), Vector3(size.x, 0.02, size.y)), "class": "flat", "rng": r}
 	it.merge(more)
-	return Layout.pack(rule, [it], {}, placed, true)[0]
+	return StoodOn.packed(rule, [it], {}, placed, true)[0]
 
 
 func _search() -> void:

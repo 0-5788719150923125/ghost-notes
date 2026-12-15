@@ -65,16 +65,10 @@ static func forget(prop: String) -> void:
 func _init(prop: String) -> void:
 	name = prop
 	from = ThingLibrary.used_of(ThingLibrary.read(prop))
-	_bind(ThingLibrary.shelf.path_of(prop), RULES, func(t: TextTools) -> Object:
-		var tools := PropTools.new()
-		tools.text = t
-		tools.name = name
-		tools.dir = dir
-		tools.scene = func() -> Dictionary: return scene
-		tools.was = func() -> Dictionary: return _version(from).get("thing", {})
-		tools.placed = func(moved: Dictionary) -> void: _moved.merge(moved, true)
-		tools.drafted = show_draft
-		return tools)
+	_bind(ThingLibrary.shelf.path_of(prop), RULES, func(t: Object) -> Object:
+		return Asking.ask("tools", ["prop", {"text": t, "name": name, "dir": dir, "scene": func() -> Dictionary: return scene,
+			"was": func() -> Dictionary: return _version(from).get("thing", {}),
+			"placed": func(moved: Dictionary) -> void: _moved.merge(moved, true), "drafted": show_draft}]))
 	changed.connect(_followed)
 
 
@@ -125,7 +119,7 @@ func about() -> Dictionary:
 		"cardless": true, "tools": false, "ornaments": OrnamentLibrary.listing(),
 		"textures": OrnamentLibrary.listing(OrnamentLibrary.TEXTURE)})
 	return {"what": "a prop", "name": name, "language": language, "working": working,
-		"in_scene": PropTools._live(scene, "place")}
+		"in_scene": scene.get("place") is Callable and (scene["place"] as Callable).is_valid()}
 
 
 ## A turn begun or under way told to [PropRefining], what the designer is doing with it.

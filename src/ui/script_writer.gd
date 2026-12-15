@@ -21,7 +21,7 @@ class_name ScriptWriter
 ## direction (a note has it too): Save... puts what is here into a file, Open... takes what is in a
 ## file and writes nothing.
 ##
-## Refine… in the editor's foot talks the words over with a writer ([TextRefine], [WriterChat]): it is told what they are for,
+## Refine… in the editor's foot talks the words over with a writer ([TextRefine], [TalkedOver]): it is told what they are for,
 ## what the note is made of and every mark the palette offers, and changes them in the editor as the author asks, each change a
 ## step Ctrl+Z takes back. The conversation is kept in the note's folder ([member refine_folder]) and goes on with the window
 ## closed; the panel says what the note is made of ([member refine_parts]).
@@ -99,7 +99,7 @@ var refine_parts: Callable
 ## The writer's tools beside the words' own: `func(text: TextTools) -> Object` (the note's things', [ThingsTools]), set by the
 ## panel; unset, the words' own alone.
 var refine_tools: Callable
-var _chat: WriterChat = null
+var _chat: TalkedOver = null
 var _refine: TextRefine = null
 ## Find and replace over the editor (Ctrl+F, or its button in the foot).
 var _find: FindBar
@@ -361,10 +361,10 @@ func _recount_soon() -> void:
 
 
 ## The conversation about the words, bound to this card's editor: the one live in the note's folder, or read from it.
-func chat() -> WriterChat:
+func chat() -> TalkedOver:
 	if _chat == null:
 		var folder := String(refine_folder.call()) if refine_folder.is_valid() else ""
-		_chat = WriterChat.at(TextRefine.folder_for(folder, "body"))
+		_chat = TalkedOver.at(TextRefine.folder_for(folder, "body"))
 	_chat.read_text = _words
 	_chat.apply = _splice_words
 	_chat.about = about
@@ -380,7 +380,7 @@ func _splice_words(at: int, gone: int, put: String) -> void:
 	TextRefine.splice(text_edit, at, gone, put)
 
 
-## What the writer is told it works on ([method WriterChat.system_of]): what the words are for, the note's title, what it is
+## What the writer is told it works on ([method TalkedOver.system_of]): what the words are for, the note's title, what it is
 ## made of, and the marks this card's palette offers.
 func about() -> Dictionary:
 	var brief := _mode == "table"
@@ -408,7 +408,7 @@ func _made_refine() -> TextRefine:
 
 ## A conversation already live for these words (the panel built again mid-turn) is taken up at once, so its turn goes on.
 func _ready() -> void:
-	if refine_folder.is_valid() and WriterChat.live(TextRefine.folder_for(String(refine_folder.call()), "body")) != null:
+	if refine_folder.is_valid() and TalkedOver.live(TextRefine.folder_for(String(refine_folder.call()), "body")) != null:
 		chat()
 
 
@@ -512,6 +512,7 @@ func _build_window(section: String, blocks: PackedStringArray) -> void:
 	foot.add_child(hint)
 	var refine := Button.new()
 	refine.text = "Refine…"
+	refine.visible = TalkedOver.offered()
 	refine.tooltip_text = ("Talk the words over with a writer: say what to change, and it changes them here as you watch, knowing "
 		+ "what they are for, what the note is made of and every mark listed beside them. Each change is a step Ctrl+Z takes back, "
 		+ "and the conversation is kept with the note.")

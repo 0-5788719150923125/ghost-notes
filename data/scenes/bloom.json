@@ -1,6 +1,6 @@
 {"label": "Bloom",
 	"blurb": "A rosette of closed curves inside one another, each a star, a flower, a ripple, a cog or a soft polygon, swaying as it turns and breathing through itself, pinched sharper and brighter by the music.",
-	"framing": "plane",
+	"rotation": ["drift", "static"], "framing": "plane",
 	"view": {"move": 0.04, "zoom": 0.06},
 	"fields": {
 		"form": {"label": "Form", "type": "choice", "options": "forms", "default": null,

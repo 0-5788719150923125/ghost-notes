@@ -226,3 +226,13 @@ static func copy(v: Variant) -> Variant:
 static func listed(words: Array) -> String:
 	var w := PackedStringArray(words)
 	return "".join(w) if w.size() <= 1 else ", ".join(w.slice(0, w.size() - 1)) + " and " + w[w.size() - 1]
+
+
+## What [param of] holds under [param name], however either is cased; null for nothing.
+static func named(of: Dictionary, name: String) -> Variant:
+	if of.has(name):
+		return of[name]
+	for k: Variant in of:
+		if String(k).to_lower() == name.to_lower():
+			return of[k]
+	return null

@@ -26,7 +26,7 @@ const MASK_EDITOR := "res://src/masking/mask_editor.gd"
 const EPISODE := "res://src/note/episode.gd"
 const NOTE_AGENTS := "res://src/agent/note_agents.gd"
 const THING_LIBRARY := "res://src/world/thing_library.gd"
-const CARTOON_TOOL := "res://src/cartoon/cartoon_tool.gd"
+const CARTOON_TOOL := "res://src/agent/cartoon_tool.gd"
 const POSE_TOOL := "res://src/world/pose_tool.gd"
 const NOTE_SKETCHES := "res://src/format/sketches.gd"
 ## ...and the exporter, for `--deps`, which asks it whether a render really draws on its display of its own.
@@ -101,6 +101,8 @@ func _ready() -> void:
 	WindowKeys.watch(get_tree(), &"app_keys", _window_key)
 	#a click anywhere else lets a text box go, in every window ([FieldFocus], loaded by path: nothing more compiled at boot)
 	load("res://src/ui/field_focus.gd").call("watch", get_tree())
+	#what the agents do here, registered where the app asks for it ([Asking]): nothing else of the app names one
+	AgentsHere.register()
 	var args := OS.get_cmdline_user_args()
 	if args.has("--apply-update"):
 		get_tree().quit(AppUpdate.run_helper(args))
@@ -1008,7 +1010,7 @@ func _process(delta: float) -> void:
 	# always running.
 	Illustrations.pump()
 	# ...and every other agent's writing and painting (the Table mode's episodes).
-	AgentJobs.pump()
+	Asking.jobs().pump()
 	# the stage shown once the show put up on it has been advanced a frame: never the parts a format mounts, bare
 	if _stage_due and Director.has_advanced():
 		_stage_due = false

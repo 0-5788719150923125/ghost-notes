@@ -207,33 +207,6 @@ var _tau0 := PackedFloat32Array() # where a step begins on the record: NAN until
 
 # --- the words -------------------------------------------------------------------------------------
 
-## What can be done, as a puppeteer reads it: the kinds, the steps and their fields.
-static func describe(with_model := false) -> String:
-	var kinds: Array = []
-	for k: Variant in KINDS:
-		var sizes := PackedStringArray()
-		for s: Variant in (KINDS[k] as Dictionary)["sizes"]:
-			sizes.append("%dx%d" % [int((s as Array)[0]), int((s as Array)[1])])
-		kinds.append({"kind": k, "blurb": String((KINDS[k] as Dictionary)["blurb"]), "sizes": ", ".join(sizes)})
-	var steps: Array = []
-	for k: Variant in OPS:
-		var row: Dictionary = OPS[k]
-		var goes := String(row.get("model", ""))
-		if goes == "unsaid" or (goes == "none" and with_model) or (goes == "only" and not with_model):
-			continue
-		var fields := ""
-		for f: Variant in row["fields"]:
-			fields += "\n    `%s`: %s" % [String(f[0]), String(f[1])]
-		steps.append({"step": k, "seconds": roundi(float(row["natural"])), "blurb": String(row["blurb"]), "fields": fields})
-	return Rules.say(WORDS + "steps", {"example": EXAMPLES[0], "another": EXAMPLES[1], "kinds": kinds, "steps": steps,
-		"model": with_model})
-
-
-## What a set dresser writes of it, in words.
-static func describe_stock() -> String:
-	return Rules.say(WORDS + "stock", {"colors": MAX_COLORS, "least": BASE_SIZES.x, "most": BASE_SIZES.y, "size": BASE_SIZE,
-		"stocks": MAX_SOURCES, "kinds": ", ".join(PackedStringArray(KINDS.keys())), "plain": KINDS.keys()[0]})
-
 
 # --- what an agent wrote, made safe ---------------------------------------------------------------------
 
@@ -2064,18 +2037,3 @@ func step_names(from: int) -> PackedInt64Array:
 ## The rules file what is said of a set as it is written is in.
 const WRITTEN := "table/as_written."
 
-
-## Set [param raw] with design [param model] built on it, its own where it is written; as it is for none.
-static func with_model(raw: Dictionary, model: Dictionary) -> Dictionary:
-	return raw if model.is_empty() \
-		else raw.merged({"assembly": DataPath.record(raw.get("assembly")).merged({"model": model}, true)}, true)
-
-
-## What is written as built on a set, [param raw], in words: its plate and its stock, and whatever of it was no good.
-static func told(raw: Variant) -> String:
-	var said := PackedStringArray()
-	var made := sanitize(raw, said)
-	return Rules.say(WRITTEN + "assembly",
-		{"none": made.is_empty(), "size": "" if made.is_empty() else str((made["base"] as Dictionary)["size"]),
-		"stock": "" if made.is_empty() else ", ".join(PackedStringArray((made["stock"] as Array).map(func(q: Dictionary) -> String: return String(q["name"])))),
-		"said": Array(said)})

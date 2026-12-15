@@ -1,7 +1,7 @@
 extends RefCounted
 class_name RolledPrint
 
-## RolledPrint - a print lying on a page, held at one edge and rolled back from the other, as a photo is peeked under: drawn flat
+## RolledPrint - a print lying flat, held at one edge and rolled back from the other, as a photo is peeked under: drawn flat
 ## on the page in strips. What holds it stays flat; past that it wraps round a roller through an angle that grows to a half turn
 ## and runs on straight from where it leaves it, so its length is kept, and all the way up it lies back past the edge that holds
 ## it with a rounded loop. Each strip is lit by how far it faces from the page and shows the back once past upright; the shadow is

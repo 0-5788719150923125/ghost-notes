@@ -1,13 +1,13 @@
 extends "res://tests/unit_ok_case.gd"
 
-## radio_band_unit - what comes in on a receiver ([RadioBand], [ReceiverPart]), with no tree, on a walkie-talkie: a narrow
+## radio_band_unit - what comes in on a receiver ([RadioBand], [Tuned]), with no tree, on a walkie-talkie: a narrow
 ## channel, its static swells, a carrier one column wide. It holds:
 ##
 ## - its row reads, and its band is as wide as it says: its filter shows, its carrier is the middle column alone (control: the
 ##   shortwave band's spreads to the columns beside it);
 ## - a storm its row says swells lifts the band evenly; one it does not is pops (control: the same storm, on a row with no
 ##   swells);
-## - the part opens under each voice heard through it, for the acts its settings name and no other's, until `tail` past the last
+## - it opens under each voice heard through it and no other's, until `tail` past the last
 ##   word; two close together are one stretch; a voice not heard yet keeps it open;
 ## - its rows are still made where the show they are for has gone (control: its method's own Callable is gone with it);
 ## - a `static` mark says its seconds, its storm and whether the camera leaves it.
@@ -20,12 +20,8 @@ const HANDHELD := {"label": "Handheld", "blurb": "A walkie-talkie's channel.", "
 	"voice": {"level": -18.0, "low": 300.0, "top": 2000.0, "high": 2600.0}, "carrier": {"level": -30.0}}
 
 
-## A format whose acts are handed to it.
-class Watch extends Format:
-	var plan := {}
-
-	func act_plan() -> Dictionary:
-		return plan
+## ...and what comes in on it.
+const RADIO := {"play": "band", "label": "Walkie-talkie", "band": "shortwave", "heard": "radio", "tail": 0.3, "join": 1.0}
 
 
 func _init() -> void:
@@ -62,18 +58,17 @@ func _init() -> void:
 	_ok(rows.is_valid() and rows.call(14.0, null) == keyed and not loose.is_valid(),
 		"its rows can be made after whoever asked for them is gone (control: its method alone cannot)")
 
-	var f := Watch.new()
-	f.plan = {"acts": [{"kind": "talk", "heard": "radio", "from": 0, "to": 2}, {"kind": "talk", "heard": "", "from": 2, "to": 3},
-		{"kind": "talk", "heard": "radio", "from": 3, "to": 4}, {"kind": "shout", "heard": "radio", "from": 4, "to": 5},
-		{"kind": "talk", "heard": "radio", "from": 5, "to": 6}],
-		"t0": PackedFloat32Array([1.0, 3.0, 3.5, 10.0, 20.0]), "sp": PackedFloat32Array([1.0, 1.0, 1.0, 1.0, 1.0])}
-	var said := ReadingFollower.new()
-	said.said0 = PackedFloat32Array([1.5, 2.0, 3.0, 4.0, 10.0, ReadingFollower.NO_TIME])
-	said.said1 = PackedFloat32Array([1.9, 2.5, 3.4, 4.5, 11.0, ReadingFollower.NO_TIME])
-	var radio := ReceiverPart.new()
-	radio.format = f
-	radio.settings = {"heard": "radio", "voiced": ["talk"], "tail": 0.3, "join": 1.0}
-	radio.build(3, said, 6)
+	var radio := Tuned.new(Schema.filled(RADIO, Tuned.SCHEMA))
+	radio.reseed(3)
+	var given := FacePlay.Given.new()
+	given.said0 = PackedFloat32Array([1.5, 2.0, 3.0, 4.0, 10.0, ReadingFollower.NO_TIME])
+	given.said1 = PackedFloat32Array([1.9, 2.5, 3.4, 4.5, 11.0, ReadingFollower.NO_TIME])
+	var said: Array[Dictionary] = [{"kind": "talk", "heard": "radio", "from": 0, "to": 2}, {"kind": "talk", "heard": "", "from": 2, "to": 3},
+		{"kind": "talk", "heard": "radio", "from": 3, "to": 4}, {"kind": "talk", "heard": "radio", "from": 5, "to": 6}]
+	for n in said.size():
+		if radio.takes(said[n]):
+			given.add(said[n], [1.0, 3.0, 3.5, 20.0][n], 1.0, n)
+	radio.take(given)
 	var open := radio.stretches()
 	_ok(open.size() == 2 and is_equal_approx(float(open[0]["t"]), 1.0) and is_equal_approx(float(open[0]["t1"]), 4.8)
 		and (open[0]["words"] as Array).size() == 3,
@@ -81,11 +76,9 @@ func _init() -> void:
 	_ok(radio.storm_at(10.5).is_empty() and not radio.storm_at(4.6).is_empty() and radio.storm_at(5.0).is_empty(),
 		"...and shut under no other act (control: open before its tail ends)")
 	_ok(float(open[1]["t1"]) == INF, "a voice not heard yet keeps it open")
-	var told := ReceiverPart.static_of("3, surf, unwatched")
+	var told := Tuned.static_of("3, surf, unwatched")
 	_ok(float(told["secs"]) == 3.0 and String(told["kind"]) == "surf" and bool(told[ScriptWalk.UNWATCHED])
-		and not bool(ReceiverPart.static_of("")[ScriptWalk.UNWATCHED]), "a `static` mark is read")
-	radio.free()
-	f.free()
+		and not bool(Tuned.static_of("")[ScriptWalk.UNWATCHED]), "a `static` mark is read")
 	print("radio_band_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(1 if _fails > 0 else 0)
 

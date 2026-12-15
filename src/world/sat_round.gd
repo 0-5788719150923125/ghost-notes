@@ -77,7 +77,7 @@ static func told(key: String) -> Dictionary:
 	var sat := of(key)
 	return {"top": [roundf(sat.top.x * 100.0), roundf(sat.top.y * 100.0)],
 		"board": [roundf(sat.board.x * 100.0), roundf(sat.board.y * 100.0)],
-		"deep": roundi((sat.middle.y - Tables.ORIGIN.y) * 100.0), "middle": sat.middle.y}
+		"deep": roundi((sat.middle.y - BuiltTop.ORIGIN.y) * 100.0), "middle": sat.middle.y}
 
 
 func _pair(key: String) -> Vector2:

@@ -81,16 +81,16 @@ func _design_key(kind: String) -> String:
 ## Another make of its thing [param kind] designed by an agent ([RoleDesign]) for the episode up now, told the one it
 ## replaces, and played by it ([method TopRows.set_make]).
 func design(kind: String) -> void:
-	if RoleDesign.running.has(_design_key(kind)):
+	if Designing.running.has(_design_key(kind)):
 		return
 	_errors.erase(kind)
 	var make: Dictionary = _top.kept_makes().get(kind, {})
 	var e := ThingLibrary.read(String(make.get("kept", "")))
 	var was := {"name": PropMakes.name_of(kind, make),
 		"line": String(e.get("line", "")) if not e.is_empty() else String((PropMakes.ROLES[kind] as Dictionary)["blurb"])}
-	var pick := NoteAgents.pick("designer")
+	var pick := Asking.who("designer")
 	var show := "%s%s" % [(_title + ": ") if not _title.is_empty() else "", Registry.blurb(Format.REGISTRY, key)]
-	var got: Dictionary = await RoleDesign.design(_design_key(kind), kind, show, pick, [], was)
+	var got: Dictionary = await Designing.design(_design_key(kind), kind, show, pick, [], was)
 	if not is_instance_valid(self):
 		return
 	if not got.has("name"):
@@ -104,7 +104,7 @@ func design(kind: String) -> void:
 func step_row(step: String, r: PipelineRow) -> void:
 	var kind := step.trim_prefix("thing:")
 	r.label = String((PropMakes.ROLES[kind] as Dictionary)["label"])
-	var running: Dictionary = RoleDesign.running.get(_design_key(kind), {})
+	var running: Dictionary = Designing.running.get(_design_key(kind), {})
 	if not running.is_empty():
 		r.state = "running"
 		r.said = String(running.get("line", ""))

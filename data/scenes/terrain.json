@@ -1,6 +1,6 @@
 {"label": "Terrain",
 	"blurb": "A real landscape under an orbiting lens: rolling hills, ridged mountains, river valleys, a fissured canyon, ocean islands or a banded mesa, with mist in its low ground and clouds over its peaks. The music moves the light, and a low sun sweeps long shadows; the land holds its form.",
-	"framing": "field",
+	"rotation": ["drift", "static"], "framing": "field",
 	"view": {"move": 0.012, "zoom": 0.018},
 	"fields": {
 		"landform": {"label": "Landform", "type": "choice", "options": "landforms", "default": null,

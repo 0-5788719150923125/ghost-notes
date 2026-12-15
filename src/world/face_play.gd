@@ -8,12 +8,20 @@ class_name FacePlay
 ## glass, where its sounds are, where the eye goes.
 ##
 ## One with keys typed ahead of the voice answers `keys(given, was)` ([method Format.part_keys]), one that shows the words said
-## `shown_words()` ([method SpinePart.captioned]).
+## `shown_words()` ([method SpinePart.captioned]), one whose face draws what is heard `drawn(now: Frame)`: what its face is filled with this
+## frame beside what [method shown] says, nothing where it stands as it was; one whose glass shows a picture itself says so
+## ([method pictured]) and answers [method on_glass]. One told what the document gives beside
+## the words answers `given(told)`.
 ##
-## A play keeps no plan of its own and asks nothing of the show: it is a pure function of what it was handed and the moment.
+## ONE A HAND TAKES UP, or one that draws its own screens, stands in the world itself: told when its thing is mounted
+## (`mounted(part)`), stood (`stood(on)`), its acts placed and the eye's looks laid (`laid()`), and posed (`posed(t)`); it answers
+## what a hand does with it (`work_acts(thing_of)`, `work_things()`, `work_places()`, [WorkPart]) and where the audit finds it
+## (`audit_things()`, `holds(key)`). What it needs of the show it asks through [member show].
+##
+## A play keeps no plan of its own: it is a pure function of what it was handed and the moment.
 ## What it answers of a script being walked is static ([ScriptWalk]): its `MARKS`, `walked`, ...
 ##
-## Test: tests/world/counted_unit.gd, tests/world/line_printer_unit.gd (the plays), tests/world/dispatch_check.gd.
+## Test: tests/world/counted_unit.gd, tests/world/printed_lines_unit.gd (the plays), tests/world/dispatch_check.gd.
 
 ## Its acts as they are placed: `acts` (each a Dictionary with its `kind`), `i` each one's place in the script, `at` when each
 ## begins and `sp` its speed, `said` and `said_sp` the same as the reading has them (a mid-way start's earlier acts just before
@@ -36,6 +44,7 @@ class Given extends RefCounted:
 	var begun := {}
 	var said0 := PackedFloat32Array()
 	var said1 := PackedFloat32Array()
+	var said_n := 0                  # how many words the script says
 
 	func add(act: Dictionary, begins: float, speed := 1.0, place := -1, on_reading := NAN,
 			reading_speed := NAN) -> Given:
@@ -46,6 +55,10 @@ class Given extends RefCounted:
 		sp.append(speed)
 		said_sp.append(speed if is_nan(reading_speed) else reading_speed)
 		return self
+
+	## Show time [param x] of its act [param n] as the reading has it.
+	func as_read(n: int, x: float) -> float:
+		return said[n] + (x - at[n]) * sp[n] / said_sp[n]
 
 	## When spoken word [param n] begins and ends being said; INF where it is not heard yet.
 	func word_from(n: int) -> float:
@@ -68,8 +81,48 @@ class Told extends RefCounted:
 	var a_sheet := 1.0
 	var hides: Array[Dictionary] = []
 	var lit := -1.0
+	## Numbers its prop's own parts follow as far as there is power for them: a needle's swing.
+	var powered := {}
+	## A picture its glass shows in place of a drawn face: what it is (a picture's key, `live` for the world itself), the picture where its
+	## play holds it, and how long it has been up (under 0: how long since it went; INF: never).
+	var shows := ""
+	var picture: Texture2D = null
+	var since := INF
 
 
+## A frame as a play that draws what is heard is told it ([method drawn]): the moment, what the show's own bus heard this frame (null for
+## nothing), how much power there is (0-1), how much of its thing's sound is let through, and whether a render waits for its worker.
+class Frame extends RefCounted:
+	var t := 0.0
+	var heard: AudioFeatures = null
+	var power := 1.0
+	var share := 1.0
+	var waits := false
+
+
+## A glass that shows a picture itself: its numbers by name, as they are set, and how much light it throws on the world.
+class OnGlass extends RefCounted:
+	var numbers := {}
+	var glow := 0.0
+
+
+## The show as a play that stands in the world asks it: a question of the format's parts ([method Format.asked]: what, with what,
+## and what where none answers), where what plays a role is, what is before the eye (m, in its frame), the eye's own place and the
+## moment. One asked of nobody answers as an empty world does.
+class Show extends RefCounted:
+	var asked := func(_what: String, _args: Array, otherwise: Variant) -> Variant: return otherwise
+	var where := func(_role: String) -> Vector3: return Vector3.ZERO
+	var near := func(_at: Vector3) -> Vector3: return Vector3.ZERO
+	var eye := func() -> Transform3D: return Transform3D.IDENTITY
+	var now := func() -> float: return 0.0
+
+
+## Its thing's key, what it plays in the set, and the show it is in.
+var key := ""
+var role := ""
+var show := Show.new()
+## How much of a picture's light falls on the world off its glass.
+var throws := 0.0
 ## Its row of data/plays/, filled.
 var row: Dictionary
 ## Which field of its acts each of its own names is read from, where an act calls it something else (`{name: field}`).
@@ -117,11 +170,33 @@ func take(_given: Given) -> void:
 	pass
 
 
+## The eye's looks are laid: what is timed by where the eye is worked out from it.
+func laid() -> void:
+	pass
+
+
 func shown(_t: float) -> Told:
 	return Told.new()
 
 
-## Each thing it is heard doing up to [param until]: `{t, what}` or `{t, t1, kind}`, and whatever its sound's recipe reads.
+## Whether its glass shows a picture itself, in place of a drawn face.
+func pictured() -> bool:
+	return false
+
+
+## Its glass at [param _t] with [param _picture] on it (null: none) as [param _now] has it, the grid [param _grid] of the way up and
+## [param _rising] or not.
+func on_glass(_t: float, _now: Told, _picture: Texture2D, _grid: float, _rising: bool) -> OnGlass:
+	return OnGlass.new()
+
+
+## What a note keeps of its thing's make told it ([param name] as its row's `keeps` calls it).
+func kept(_name: String, _value: Variant) -> void:
+	pass
+
+
+## Each thing it is heard doing up to [param until]: `{t, what}` or `{t, t1, kind}`, and whatever its sound's recipe reads; `all_round`
+## one heard from nowhere in particular.
 func heard(_until: float) -> Array:
 	return []
 
@@ -136,6 +211,14 @@ func act_of(_said: String) -> Dictionary:
 	return {}
 
 
+## What [param table] says is heard as [param doing] laid on [param out] with what the plan knows of it ([param told]: `t`, `at`,
+## ...); nothing where the table has no such row.
+static func heard_as(out: Array, table: Dictionary, doing: String, told: Dictionary) -> void:
+	if table.has(doing):
+		told.merge(table[doing])
+		out.append(told)
+
+
 ## What the definition being walked says of its first thing whose play is [param play], by the thing's key (`{}` for none): for a
 ## play's own statics.
 static func thing_in(c: ScriptWalk, play: String) -> Dictionary:
@@ -144,8 +227,15 @@ static func thing_in(c: ScriptWalk, play: String) -> Dictionary:
 
 ## That thing's key, "" for none: what its state is kept under as the script is walked ([method ScriptWalk.of]).
 static func key_in(c: ScriptWalk, play: String) -> String:
-	for key: String in c.part_settings:
-		var told: Dictionary = c.part_settings[key]
+	var keys := keys_in(c, play)
+	return keys[0] if not keys.is_empty() else ""
+
+
+## Every thing's key whose play is [param play].
+static func keys_in(c: ScriptWalk, play: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	for on: String in c.part_settings:
+		var told: Dictionary = c.part_settings[on]
 		if told.has("plays") and String(Data.read("plays", String(told["plays"])).get("play", "")) == play:
-			return key
-	return ""
+			out.append(on)
+	return out

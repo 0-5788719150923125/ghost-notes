@@ -430,7 +430,7 @@ func _spec() -> Dictionary:
 		"deliveries": reading.delivery_told(), "direction": Direction.text_of(reading.block_now(Direction.KEY)),
 			"format": _note_format()}
 	for who: String in ["writer", "painter"]:
-		var pick := NoteAgents.pick(who)
+		var pick := Asking.who(who)
 		out.merge({who: pick["agent"], who + "_model": pick["model"], who + "_effort": pick["effort"]})
 	# (a brief is read the same with none open)
 	var ep := _episode if _episode != null else Episode.open("", 0, block_key)
@@ -702,7 +702,7 @@ func _resume(step: String) -> void:
 	if _producer == null or Settings.is_read_only():
 		return
 	_producer.spec = _spec()
-	var err := _producer.resume(step)
+	var err := _producer.asker.resume(step)
 	if not err.is_empty():
 		_section.tell(err)
 	_mark_stale()

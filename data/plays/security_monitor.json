@@ -1,0 +1,3 @@
+{"play": "pinned", "label": "Security monitor",
+	"blurb": "A camera's monitor: snow with nothing on it, and a little over every picture.", "idle": 0.85, "idle_bright": 0.5,
+	"snow": 0.12, "clip_snow": 0.12, "bright": 1.4}

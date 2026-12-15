@@ -1,7 +1,7 @@
 extends RefCounted
 class_name WorkInk
 
-## WorkInk - what a pen writes that TeX lays out on a sheet of a work: a formula, a drawing, a line of words with math in it,
+## WorkInk - what is written that TeX lays out on a sheet of a work: a formula, a drawing, a line of words with math in it,
 ## each a `write` of the work ([constant Motions.LAWS]). ghost's own TeX (`hosts/math/typeset.py`, the episode's `ink`
 ## step) lays each out once; it is drawn here as the hand writes it ([Ink]), into the picture a sheet's writing shows
 ## ([SheetWriting]). Any show's page can carry a formula or a graph.

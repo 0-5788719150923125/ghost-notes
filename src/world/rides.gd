@@ -1,8 +1,8 @@
 extends RefCounted
 class_name Rides
 
-## Rides - what the table is aboard when the reading is somewhere that moves (a train, a car, a cart behind horses, a boat, a
-## plane). The set dresser writes it as the table's `ride` ([method describe], [method sanitize]).
+## Rides - what a set is aboard when it is somewhere that moves (a train, a car, a cart behind horses, a boat, a
+## plane). The set dresser writes it as the table's `ride` ([method SetTold.rides_language], [method sanitize]).
 ##
 ## One ride moves everything, planned once from the seed ([method plan]) as the wind is ([Winds]):
 ##   - its buzz, the fine vibration through the floor (a band of it, [constant ON]'s `band`),
@@ -224,17 +224,6 @@ class Responder:
 		out.up = r["up"]
 		out.tones = r["tones"]
 		return out
-
-
-## The vocabulary, as an agent reads it (`rules/table/set_dresser.md`, `{{rides}}`).
-static func describe() -> String:
-	var lines := PackedStringArray()
-	lines.append("THE RIDE (`ride`): {\"on\", \"rough\" 0-1, \"speed\" 0-1, \"why\"} - what the table is aboard, when the reading is somewhere that moves. Leave it out for a table standing still. on:")
-	for k: Variant in ON:
-		lines.append("- %s: %s" % [k, String((ON[k] as Dictionary)["about"])])
-	lines.append("rough: how hard it shakes - 0 smooth (a modern express on welded rail, a calm sea, a new road), 1 hard (an old branch line, a rutted track, a rough sea); 0.4 when left out. speed: how fast it goes - 0 standing (its engine running), 1 its full speed; 0.6 when left out. A boat moored in a harbor rocks gently at speed 0.")
-	lines.append("The camera is fixed to the table and rides with it: what the viewer sees of the ride is a faint buzz in the frame and a quick jolt at a bump - and whatever on the table would really move with it, each given a `move` (MOVING PARTS, under the shapes). The ride is heard only when the sound has a `ride`.")
-	return "\n".join(lines)
 
 
 ## A part's `move`, in the agent's words (MOVING PARTS in [method Props.describe]).
@@ -756,41 +745,6 @@ static func flame(p: Dictionary, t: float) -> Vector2:
 
 ## The rules file what is said of a set as it is written is in.
 const WRITTEN := "table/as_written."
-
-
-## What set [param raw], numbered [param seed], is aboard, in words, as it will be felt: what it is and how it shakes - the
-## knocks, how often a hard jolt comes - what had to change, and what of [param things] (made safe) moves with it.
-static func told(raw: Dictionary, things: Array, seed: int) -> Array:
-	var notes := PackedStringArray()
-	var ride := sanitize(raw.get("ride"), notes)
-	var out: Array = []
-	if ride.is_empty():
-		out.append(Rules.say(WRITTEN + "no_ride"))
-	else:
-		var p := plan(ride, hash([seed, "ride"]))
-		var jolts := (p["starts"] as PackedFloat32Array).size()
-		var how := PackedStringArray()
-		if float(p["period"]) > 0.0:
-			how.append(Rules.say(WRITTEN + "knock", {"s": str(snappedf(float(p["period"]), 0.1))}))
-		if (p["patter"] as Vector2).x > 0.0:
-			how.append(Rules.say(WRITTEN + "patter", {"n": str(snappedf((p["patter"] as Vector2).x, 0.1))}))
-		how.append(Rules.say(WRITTEN + "jolt", {"s": roundi(Lights.HORIZON / float(maxi(jolts, 1)))}) if jolts > 0
-			else Rules.say(WRITTEN + "no_jolt"))
-		out.append(Rules.say(WRITTEN + "ride", {"ride": summary(ride), "how": ", ".join(how)}))
-	var moving := PackedStringArray()
-	for t: Dictionary in things:
-		var kinds := _moves_in(t.get("parts", []))
-		if not kinds.is_empty():
-			moving.append("%s (%s)" % [String(t.get("name", "")), ", ".join(kinds)])
-	if not moving.is_empty():
-		out.append(Rules.say(WRITTEN + "moving", {"moving": "; ".join(moving)}))
-	elif not ride.is_empty():
-		out.append(Rules.say(WRITTEN + "none_moving"))
-	if not ride.is_empty() and not DataPath.record(raw.get("sound")).has("ride"):
-		out.append(Rules.say(WRITTEN + "ride_unheard"))
-	for n in notes:
-		out.append("  - " + n)
-	return out
 
 
 ## The moves among [param parts] (made safe), groups and all: "sways", "a needle", ...

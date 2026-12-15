@@ -1,6 +1,6 @@
 {"label": "Clouds",
 	"blurb": "3D cloud masses drifting across the sky, lit by the sun, on a weather the seed picks first: it decides the sky's moods and what else is in the frame.",
-	"framing": "field",
+	"rotation": ["drift", "static"], "washes": true, "framing": "field",
 	"view": {"move": 0.012, "zoom": 0.02},
 	"fields": {
 		"weather": {"label": "Weather", "type": "choice", "options": "skies",

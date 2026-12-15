@@ -15,6 +15,7 @@ func _init() -> void:
 
 
 func _run() -> void:
+	AgentsHere.register()
 	root.get_node("Settings").set("_read_only", true)
 	AgentJobs.allow_for_tool()
 	var was := Episode.root
@@ -50,7 +51,7 @@ func _capture(job: Dictionary) -> String:
 
 func _producer(ep: Episode) -> ShowProducer:
 	var p := ShowProducer.new(ep, SPEC.duplicate(true))
-	p._submit_job = _capture
+	AskedSteps.of(p)._submit_job = _capture
 	return p
 
 
@@ -73,9 +74,9 @@ func _saved(ep: Episode) -> void:
 	_ok(AgentResume.save(dir, tools, 91, 29).is_empty(), "draft checkpoint saved")
 	# Use the real submission path to capture the original prompt and writer settings.
 	var url := AgentTools.open(dir, tools, {"calls": 91, "images": 29})
-	p._tools["acts"] = {"url": url, "set": tools}
+	AskedSteps.of(p)._tools["acts"] = {"url": url, "set": tools}
 	p._from["acts"] = ep.made_from("acts")
-	p._ask("acts", {"system": "original system", "prompt": "original task"}, "best")
+	AskedSteps.of(p)._ask("acts", {"system": "original system", "prompt": "original task"}, "best")
 	Files.write_text(dir.path_join("prompt.txt"), "original task")
 	Files.write_text(dir.path_join("reply.jsonl"),
 		JSON.stringify({"type": "assistant",
@@ -87,7 +88,7 @@ func _restart() -> bool:
 	var ep := _episode(1)
 	_saved(ep)
 	var p := _producer(Episode.at_dir(ep.dir))
-	_ok(p.can_resume("acts"), "a fresh producer discovers interrupted Work on disk")
+	_ok(AskedSteps.of(p).can_resume("acts"), "a fresh producer discovers interrupted Work on disk")
 	var dir := ep.job_dir("acts")
 	# The journal may reach disk just before the checkpoint, or end in a torn line.
 	AgentTools.log_call(dir,
@@ -96,11 +97,11 @@ func _restart() -> bool:
 	f.seek_end()
 	f.store_string("{torn")
 	f.close()
-	_ok(p.resume("acts").is_empty(), "Work resumes without a fresh Generate")
-	var tools: DraftTools = p._tools["acts"]["set"]
+	_ok(AskedSteps.of(p).resume("acts").is_empty(), "Work resumes without a fresh Generate")
+	var tools: DraftTools = AskedSteps.of(p)._tools["acts"]["set"]
 	_ok((tools.kept["acts"] as Array).size() == 2 and tools._looks == 29 and tools._seen == {"lift": true}
 		and tools._sent.has("submit 1"), "draft order, 29 looks, watched acts and the submit guard survive")
-	_ok(AgentTools.calls(p._tools["acts"]["url"]) == 91, "the tool-call budget carries on")
+	_ok(AgentTools.calls(AskedSteps.of(p)._tools["acts"]["url"]) == 91, "the tool-call budget carries on")
 	var job: Dictionary = _queued.back()
 	_ok(job["system"] == "original system" and String(job["prompt"]).contains("original task")
 		and String(job["prompt"]).contains("The lift is correct") and not String(job["prompt"]).contains("uncommitted tail")
@@ -108,12 +109,12 @@ func _restart() -> bool:
 			"writer receives its original task, saved notes and picture, without an uncommitted call")
 	_ok(FileAccess.file_exists(dir.path_join("attempts/001/reply.jsonl")) and AgentResume.history(dir).size() == 2,
 		"old writer stream is archived and only committed calls remain in the journal")
-	_ok(not p.can_resume("acts"), "a live job cannot be resumed a second time")
+	_ok(not AskedSteps.of(p).can_resume("acts"), "a live job cannot be resumed a second time")
 	p.stop()
 	p = _producer(ep)
-	_ok(p.can_resume("acts") and p.resume("acts").is_empty(), "another interruption can be resumed again")
-	_ok((p._tools["acts"]["set"] as DraftTools)._looks == 29, "a second resume does not reset looks")
-	p._land("acts", {"ok": false, "error": "writer crashed"})
+	_ok(AskedSteps.of(p).can_resume("acts") and AskedSteps.of(p).resume("acts").is_empty(), "another interruption can be resumed again")
+	_ok((AskedSteps.of(p)._tools["acts"]["set"] as DraftTools)._looks == 29, "a second resume does not reset looks")
+	AskedSteps.of(p).land("acts", {"ok": false, "error": "writer crashed"})
 	_ok(p._errors.has("acts") and AgentResume.read_checkpoint(dir).get("calls") == 91,
 		"a failed continuation keeps its checkpoint and does not retry from scratch")
 	p.stop()
@@ -126,20 +127,20 @@ func _guards() -> bool:
 	var p := _producer(ep)
 	var before := _queued.size()
 	p.begin(["acts"])
-	_ok(_queued.size() == before and p.can_resume("acts"), "Generate leaves interrupted progress for Resume")
+	_ok(_queued.size() == before and AskedSteps.of(p).can_resume("acts"), "Generate leaves interrupted progress for Resume")
 	AgentJobs.allow_for_tool(false)
-	_ok(not p.resume("acts").is_empty() and _queued.size() == before, "read-only runs never resume or spend quota")
+	_ok(not AskedSteps.of(p).resume("acts").is_empty() and _queued.size() == before, "read-only runs never resume or spend quota")
 	AgentJobs.allow_for_tool()
 	var original := FileAccess.get_file_as_string(ep.file_of("table"))
 	ep.write_json("table", {"things": []})
-	_ok(not p.can_resume("acts"), "a changed input prevents continuing an old draft against a new table")
+	_ok(not AskedSteps.of(p).can_resume("acts"), "a changed input prevents continuing an old draft against a new table")
 	Files.write_text(ep.file_of("table"), original)
-	_ok(p.can_resume("acts"), "restoring identical inputs makes the draft resumable again")
+	_ok(AskedSteps.of(p).can_resume("acts"), "restoring identical inputs makes the draft resumable again")
 	Files.write_text(ep.file_of("acts"), "a hand's edit")
-	_ok(not p.can_resume("acts"), "a hand's replacement of the output is not overwritten by Resume")
+	_ok(not AskedSteps.of(p).can_resume("acts"), "a hand's replacement of the output is not overwritten by Resume")
 	Files.remove(ep.file_of("acts"))
 	Files.write_text(ep.job_dir("acts").path_join(AgentResume.CHECKPOINT), "damaged")
-	_ok(not p.can_resume("acts"), "a damaged checkpoint is not offered")
+	_ok(not AskedSteps.of(p).can_resume("acts"), "a damaged checkpoint is not offered")
 	return true
 
 
@@ -156,7 +157,7 @@ func _already_submitted() -> bool:
 	tools.release()
 	var p := _producer(ep)
 	var before := _queued.size()
-	_ok(p.resume("acts").is_empty() and ep.has("acts") and _queued.size() == before,
+	_ok(AskedSteps.of(p).resume("acts").is_empty() and ep.has("acts") and _queued.size() == before,
 		"a draft submitted before the crash lands locally, without another writer")
 	_ok(not FileAccess.file_exists(dir.path_join(AgentResume.REQUEST)), "a successfully landed run no longer offers Resume")
 	p.stop()
@@ -184,7 +185,7 @@ func _other_tools() -> bool:
 		var dir := ep.job_dir(step)
 		DirAccess.make_dir_recursive_absolute(dir)
 		AgentResume.save(dir, tool, 12, 6)
-		var restored := _producer(ep)._resume_tools(step)
+		var restored := _resumed_tools(ep, step)
 		_ok(AgentResume.restore(restored, AgentResume.read_checkpoint(dir)) and AgentResume.state_of(restored)
 			== AgentResume.state_of(tool),
 			"%s restores its full data, including typed arrays and integer dictionary keys" % step)
@@ -199,18 +200,24 @@ func _explicit_remake() -> bool:
 	var p := _producer(ep)
 	var before := _queued.size()
 	p.begin(["acts"], true)
-	_ok(_queued.size() == before + 1 and p._tools.has("acts"), "an explicit regenerate starts a new writer")
-	var tools: DraftTools = p._tools["acts"]["set"]
+	_ok(_queued.size() == before + 1 and AskedSteps.of(p)._tools.has("acts"), "an explicit regenerate starts a new writer")
+	var tools: DraftTools = AskedSteps.of(p)._tools["acts"]["set"]
 	_ok((tools.kept["acts"] as Array).is_empty() and tools._looks == 0
 		and AgentResume.read_checkpoint(ep.job_dir("acts")).is_empty(),
 		"regenerate starts a fresh draft without borrowing the old checkpoint")
 	p.stop()
-	_ok(not p.can_resume("acts"), "a new attempt with no completed calls has no resumable progress")
+	_ok(not AskedSteps.of(p).can_resume("acts"), "a new attempt with no completed calls has no resumable progress")
 	var other := _episode(7)
 	_saved(other)
 	p = _producer(other)
 	p.spec["writer"] = "bedrock"
 	p.begin(["acts"], true)
 	p.stop()
-	_ok(not p.can_resume("acts"), "regenerating with a one-shot writer cannot resurrect an earlier tool draft as legacy progress")
+	_ok(not AskedSteps.of(p).can_resume("acts"), "regenerating with a one-shot writer cannot resurrect an earlier tool draft as legacy progress")
 	return true
+
+
+# The tools a draft of [param step] resumes with, its producer held while it is asked (its asker only looks to it).
+func _resumed_tools(ep: Episode, step: String) -> Object:
+	var p := _producer(ep)
+	return AskedSteps.of(p)._resume_tools(step)

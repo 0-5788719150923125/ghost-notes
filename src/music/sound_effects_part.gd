@@ -153,6 +153,7 @@ func _fill(e: EntryCard, key: String, words: String) -> void:
 	row.add_child(test)
 	var refine := _button("Refine…", "Talk the sound over with its designer: say what to change (a longer, slower fade; more weight; further away), and each change is a new version.", func() -> void: pass)
 	refine.toggle_mode = true
+	refine.visible = TalkedOver.offered()
 	var open: TextRefine = _refines.get(key)
 	refine.set_pressed_no_signal(open != null and is_instance_valid(open) and RefineDock.is_open(open))
 	refine.pressed.connect(func() -> void: _refine(key, words, refine))
@@ -284,6 +285,6 @@ func stop() -> void:
 
 
 func _generate(key: String, words: String) -> void:
-	var why := _design(key, words).generate(NoteAgents.pick("composer"))
+	var why := _design(key, words).generate(Asking.who("composer"))
 	if not why.is_empty():
 		noted.emit("⚠  " + why)

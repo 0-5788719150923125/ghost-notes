@@ -1,6 +1,6 @@
 {"label": "Spires",
 	"blurb": "A town of harmonic spires on a low landscape: every tower is lofted from one shared profile that the spectrum plays, so tapers, bulges and tiers are re-sculpted as the sound shifts. They rise from the middle outward, cast on the ground and on each other, and the far skyline dissolves in the dark.",
-	"framing": "field",
+	"rotation": ["drift"], "framing": "field",
 	"view": {"move": 0.01, "zoom": 0.015},
 	"fields": {
 		"density": {"label": "Density", "type": "number", "range": [0.62, 1.0], "default": null,

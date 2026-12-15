@@ -191,7 +191,7 @@ class Publish extends ReadingPublish:
 
 	# the note's tags are written by whoever labels their footage: the note's Writer
 	func writer() -> Dictionary:
-		return NoteAgents.pick("writer")
+		return Asking.who("writer")
 
 
 ## What they read: the note's own words and no title announced first (a reader announces a chapter; a person talking
@@ -586,7 +586,7 @@ func _fill_library() -> void:
 
 ## Who labels their footage: the note's Writer ([NoteAgents]), it must be one that sees pictures.
 func _writer_choice() -> Dictionary:
-	return NoteAgents.pick("writer")
+	return Asking.who("writer")
 
 
 # --- the card itself -----------------------------------------------------------------------------

@@ -1,6 +1,6 @@
 {"label": "Cloth",
 	"blurb": "A sheet on a line, and the wind deciding how long it stays whole. It breathes and luffs, a beat crosses it as a gust, and where it is strained too far a thread gives, the rip runs down the weave, and what comes away streams off and leaves ribbons on the line.",
-	"framing": "plane",
+	"rotation": ["drift"], "framing": "plane",
 	"view": {"move": 0.02, "zoom": 0.03},
 	"fields": {
 		"pins": {"label": "Pins", "type": "choice", "options": "pinnings", "default": null,

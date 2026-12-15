@@ -7,7 +7,7 @@ class_name SoundEffects
 ## sound (hosts/music/sound.py), heard by the show as what it made. Each sound is kept by its words' key ([method key_of]) in a
 ## folder of its own under [member root]: its versions by the one keeper ([KeptVersions], [member KEPT]: each a patch, beside
 ## them the sound's `words` and `level`), each version's sound `v<N>.wav` and what it sounds like `v<N>.json` (the heard
-## numbers), the draft the designer is working on (`draft.wav`, `draft.json`) and the designer's conversation ([WriterChat],
+## numbers), the draft the designer is working on (`draft.wav`, `draft.json`) and the designer's conversation ([TalkedOver],
 ## `chat.json`). The same words are the same sound on every note, as a picture's are. A version is kept, never deleted.
 ##
 ## Read once and held ([method entry]); written whole by rename. A patch is made into sound on its own process ([method render]),

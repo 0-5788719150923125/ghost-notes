@@ -8,7 +8,7 @@ act is (`VerbLaws.loudness`) and a whisper over loud hands is handed back (`Hand
 firm, hard, swelling), and the brush's hairs lie down on what is hard under them as hard as it is pressed. The head goes round
 the microphone, and stays within reach while the hands work it. What the direction asks for beyond the set's own things is
 brought onto it: the producer lists it in the plan's `adds` (`SetPart.adds_of`), and Generate designs each from those words
-and places it where they say - a piece (a glass, a jar: shown, swirled and tapped, what is in it sloshing, `HeldPiece`), or
+and places it where they say - a piece (a glass, a jar: shown, swirled and tapped, what is in it sloshing, `HeldOut`), or
 any number of things in the room, each its own entry with its own padlock, one hung on a wall held where it is placed (a
 place's `hung`). The Props card's "+ Add" brings one too. Its sounds are classes (`SoundClasses`): a verb on a thing, or what a
 thing makes of its own (a liquid's slosh, in bloops), each one seeded generator every act calls with its own motion, laid over

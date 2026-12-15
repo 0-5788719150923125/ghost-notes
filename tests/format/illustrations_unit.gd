@@ -48,6 +48,7 @@ func _flipped(key: String) -> void:
 
 
 func _init() -> void:
+	AgentsHere.register()
 	print("-- prompt")
 	var desc := "A gaunt gray wolf detective, one paw raised to his brow as if peering through fog"
 	var p: String = I.build_prompt(desc, "full", "ink and wash", 2, "/x/image.png")

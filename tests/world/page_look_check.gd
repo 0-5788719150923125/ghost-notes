@@ -80,13 +80,13 @@ func _run() -> void:
 
 func _look(kept := {}) -> DraftTools:
 	var played := BOOK.duplicate(true)
-	return DraftTools.of("pages", ROOT.path_join("job"), {"stage": CutoutBook.stills_of(ROOT, false), "played": played,
-		"heard": PlayedKind.heard_over(played, SCRIPT), "begun": CutoutPages.taken_up(played, kept)})
+	return DraftTools.of("pages", ROOT.path_join("job"), {"stage": CutoutShow.stills_of(ROOT, false), "played": played,
+		"heard": PlayedTold.heard_over("board", played, SCRIPT), "begun": CutoutStills.taken_up(played, kept)})
 
 
 # The book as [param t] has it, and what it has restaged by page.
 func _book(t: DraftTools) -> Dictionary:
-	return PlayedKind.restaged(BOOK, t.draft())
+	return CutoutStills.restaged(BOOK, t.draft())
 
 
 func _restaged(t: DraftTools) -> Dictionary:
@@ -150,13 +150,13 @@ func _laid() -> void:
 	p["angle"] = "overhead"
 	p["set"] = "The Hall"
 	var staging := {"pages": {"1": {"was": BOOK["pages"][0], "page": p, "why": "x"}}}
-	var laid := PlayedKind.restaged(BOOK, staging)
+	var laid := CutoutStills.restaged(BOOK, staging)
 	_ok(laid["pages"][0] == p and laid["pages"][1] == BOOK["pages"][1] and laid["cast"] == BOOK["cast"]
 		and (laid["angles"] as Array).size() == 2 and laid["angles"][1] == {"set": "The Hall", "angle": "overhead"},
 		"the restaged page stands in its place, its new angle listed after the others, the cast's order untouched")
 	var replayed := BOOK.duplicate(true)
 	(replayed["pages"][0] as Dictionary)["name"] = "Another arrival"
-	_ok(PlayedKind.restaged(replayed, staging)["pages"][0] == replayed["pages"][0],
+	_ok(CutoutStills.restaged(replayed, staging)["pages"][0] == replayed["pages"][0],
 		"CONTROL: a page played differently since is left as it is")
 
 

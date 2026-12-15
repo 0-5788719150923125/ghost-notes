@@ -1,6 +1,6 @@
 {"label": "Rooted growth",
 	"blurb": "Roots, tendrils or bare shoots crawling out from one seed and off one another, each at its own pace, lunging on the beat, dying back and growing again, under what its season puts in the air.",
-	"framing": "subject",
+	"rotation": ["drift"], "framing": "subject",
 	"view": {"move": 0.03, "zoom": 0.05},
 	"fields": {
 		"season": {"label": "Season", "type": "choice", "options": "seasons",

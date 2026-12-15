@@ -134,8 +134,8 @@ func cast_of(e: Dictionary) -> Dictionary:
 func producer() -> CartoonProducer:
 	if _producer == null:
 		_producer = CartoonProducer.new(_path, _folder, {"cast": []})
-	_producer.painter = NoteAgents.pick("painter")
-	_producer.rigger = NoteAgents.pick("rigger")
+	_producer.painter = Asking.who("painter")
+	_producer.rigger = Asking.who("rigger")
 	return _producer
 
 
@@ -177,7 +177,7 @@ func figure(e: Dictionary) -> String:
 		var built: Variant = CarriedKit.build_for(d.words)
 		spec = FigureLibrary.made_for(title, built if built is Dictionary else {})
 	d.draft = JSON.stringify(spec, "\t")
-	return d.chat.send(Rules.job("figures/designer", "make", {"name": title}), NoteAgents.pick(d.chat.role))
+	return d.chat.send(Rules.job("figures/designer", "make", {"name": title}), Asking.who(d.chat.role))
 
 
 ## The maker of character [param name]'s key poses, while it works or after it failed; null where none was started.
@@ -187,7 +187,7 @@ func poser(name: String) -> PoseMaker:
 
 ## Character [param name]'s key poses made ([param anew]: every sheet painted again): "" once started, else why not.
 func pose(name: String, anew: bool) -> String:
-	var m := PoseMaker.new(name, NoteAgents.pick("painter"), anew)
+	var m := PoseMaker.new(name, Asking.who("painter"), anew)
 	# ...carrying on every guide what its words carry and built as they build it, as they were read when its turnaround was
 	# painted
 	for e: Dictionary in entries():
@@ -201,11 +201,11 @@ func pose(name: String, anew: bool) -> String:
 
 
 ## Picture [param p] of entry [param e] painted: a character's turnaround over its stand-in, carrying what its words carry (read
-## by the note's Writer, [TurnaroundPainter]), anything else from its words. "" once started, else why not.
+## by the note's Writer, [Readied]), anything else from its words. "" once started, else why not.
 func paint(e: Dictionary, p: Dictionary) -> String:
 	if String(p.get("view", "")) != "turnaround":
 		return Illustrations.generate(p)
-	return TurnaroundPainter.paint(p, _title(e), String(e.get("text", "")), NoteAgents.pick("writer"))
+	return Readied.paint(p, _title(e), String(e.get("text", "")), Asking.who("writer"))
 
 
 func _draw_line() -> void:
@@ -349,7 +349,7 @@ func _is_made(step: String) -> bool:
 func _working(step: String) -> bool:
 	match _kind(step):
 		"ref":
-			return Illustrations.status(_of(step)) in ["queued", "running"] or TurnaroundPainter.working(_of(step))
+			return Illustrations.status(_of(step)) in ["queued", "running"] or Readied.working(_of(step))
 		"rig":
 			return producer().busy(step)
 		"poses":
@@ -361,7 +361,7 @@ func _working(step: String) -> bool:
 func _doing(step: String) -> String:
 	match _kind(step):
 		"ref":
-			return TurnaroundPainter.doing(_of(step)) if TurnaroundPainter.working(_of(step)) else ""
+			return Readied.doing(_of(step)) if Readied.working(_of(step)) else ""
 		"rig":
 			return producer().activity(step)
 		"poses":
@@ -373,7 +373,7 @@ func _doing(step: String) -> String:
 func _error(step: String) -> String:
 	match _kind(step):
 		"ref":
-			var why := TurnaroundPainter.error_of(_of(step))
+			var why := Readied.error_of(_of(step))
 			return why if not why.is_empty() or Illustrations.status(_of(step)) != "error" else Illustrations.error_of(_of(step))
 		"rig":
 			return producer().error_of(step)

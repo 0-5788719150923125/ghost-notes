@@ -4,8 +4,8 @@ extends "res://tests/check_case.gd"
 ## in a relief, a line of no width) is caught whole by a pixel or missed, so its lines break into dashes that crawl as the camera
 ## moves - as if two surfaces fought for one depth, where there is one.
 ##
-## Every top [Tables] makes (each of [constant Tables.TOP_KINDS], boards, tiles, each of [constant Tables.PATTERNS] inlaid, each
-## of [constant Tables.RELIEFS]) and every layer (each of [constant Tables.FABRICS], the patterns and reliefs woven) lies flat
+## Every top [BuiltTop] makes (each of [constant BuiltTop.TOP_KINDS], boards, tiles, each of [constant BuiltTop.PATTERNS] inlaid, each
+## of [constant BuiltTop.RELIEFS]) and every layer (each of [constant BuiltTop.FABRICS], the patterns and reliefs woven) lies flat
 ## under a low light, seen aslant as a desk is, at each of [constant FOOTPRINTS]; the camera moves one pixel in [constant STEPS]
 ## steps. What is wider than a pixel comes and goes over the steps; what is not SNAPS: one step takes more than [constant SNAP] of
 ## all a pixel changes by. The share of the picture that snaps keeps under [constant SNAPS_MOST].
@@ -50,7 +50,7 @@ func _run() -> void:
 		for cm: float in FOOTPRINTS:
 			var share := await _snaps(mat, cm, A_SAMPLE if name == "plain lace" else 0.0)
 			_ok(share < SNAPS_MOST, "%s holds still at %.3f cm a pixel: %.3f%% of it snaps" % [name, cm, share * 100.0])
-	var wood := Tables._top_material({"look": Tables.DEFAULT_WOOD}, 7)
+	var wood := BuiltTop._top_material({"look": BuiltTop.DEFAULT_WOOD}, 7)
 	var cliff := Shader.new()
 	cliff.code = wood.shader.code.replace(FALL, "float fall = 1e-5;")
 	_ok(cliff.code != wood.shader.code, "the control takes the rings' fall away")
@@ -69,15 +69,15 @@ func _run() -> void:
 	quit(0 if _fails == 0 else 1)
 
 
-## Every surface to look at: its name -> its material, as [Tables] makes it.
+## Every surface to look at: its name -> its material, as [BuiltTop] makes it.
 func _surfaces() -> Dictionary[String, ShaderMaterial]:
 	var out: Dictionary[String, ShaderMaterial] = {}
-	for kind: String in Tables.TOP_KINDS:
+	for kind: String in BuiltTop.TOP_KINDS:
 		out["a %s top" % kind] = _top({"look": {"kind": kind, "color": "#6b4a2f", "color2": "#38220f", "grain": 1.2, "wear": 0.5},
-			"relief": {"kind": "natural", "depth": float(Tables.TOP_DEPTH[kind])}})
-	out["boards"] = _top({"look": Tables.DEFAULT_WOOD, "boards": {"width": 9.0, "turn": 20.0}})
+			"relief": {"kind": "natural", "depth": float(BuiltTop.TOP_DEPTH[kind])}})
+	out["boards"] = _top({"look": BuiltTop.DEFAULT_WOOD, "boards": {"width": 9.0, "turn": 20.0}})
 	out["tiles"] = _top({"look": {"kind": "ceramic", "color": "#8a9aa0"}, "tiles": {"size": 5.0}})
-	for p: String in Tables.PATTERNS:
+	for p: String in BuiltTop.PATTERNS:
 		if p == "painting":
 			continue
 		var pattern := {"kind": p, "colors": COLORS, "scale": 4.0, "turn": 12.0, "count": 8.0}
@@ -85,9 +85,9 @@ func _surfaces() -> Dictionary[String, ShaderMaterial]:
 			"relief": {"kind": "sunk", "depth": 1.0}})
 		out["%s raised on cotton"
 			% p] = _layer({"fabric": "cotton", "pattern": pattern, "relief": {"kind": "raised", "depth": 1.0}})
-	for f: String in Tables.FABRICS:
+	for f: String in BuiltTop.FABRICS:
 		out["plain %s" % f] = _layer({"fabric": f, "pattern": {"kind": "plain", "colors": COLORS},
-			"relief": {"kind": "natural", "depth": float((Tables.FABRICS[f] as Dictionary)["depth"])}})
+			"relief": {"kind": "natural", "depth": float((BuiltTop.FABRICS[f] as Dictionary)["depth"])}})
 	for r: String in ["quilted", "tufted"]:
 		out["%s felt" % r] = _layer({"fabric": "felt", "pattern": {"kind": "plain", "colors": COLORS},
 			"relief": {"kind": r, "depth": 3.0, "scale": 4.0}})
@@ -95,11 +95,11 @@ func _surfaces() -> Dictionary[String, ShaderMaterial]:
 
 
 func _top(top: Dictionary) -> ShaderMaterial:
-	return Tables._top_material(top, 7)
+	return BuiltTop._top_material(top, 7)
 
 
 func _layer(layer: Dictionary) -> ShaderMaterial:
-	return Tables._layer_material(layer, {"half": Vector2(0.4, 0.4)}, 7)
+	return BuiltTop._layer_material(layer, {"half": Vector2(0.4, 0.4)}, 7)
 
 
 ## The flat ground, the low light and the camera aslant over it.

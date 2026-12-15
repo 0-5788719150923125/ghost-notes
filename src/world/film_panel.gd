@@ -1,7 +1,7 @@
 extends GhostScene
 class_name FilmPanel
 
-## FilmPanel - a frame of real footage on a page that frames scenes ([FramedScenesPart]), cast among the scenes: a [GhostScene]
+## FilmPanel - a frame of real footage among frames of scenes ([FramedScenesPart]), cast among the scenes: a [GhostScene]
 ## like any other, so the frame's viewport, its freeze and the camera know nothing about video. It is never in the Director's
 ## catalog (a scene there only when something was imported would make the running order depend on the library): the part that
 ## frames scenes casts it where its pages give a frame to a clip of the library ([Films], [member PanelsLayout.film_at]).

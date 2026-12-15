@@ -1,6 +1,6 @@
 extends SceneTree
 
-## A written card ([method PrintedCard.offered] `written`; for a box of recipe cards), with no renderer: what is laid out,
+## A written card ([method PrintedFace.offered] `written`; for a box of recipe cards), with no renderer: what is laid out,
 ## measured in the fonts it is set in.
 ##
 ##   godot --headless --path . --script res://tests/world/written_card_check.gd
@@ -49,17 +49,17 @@ func _run() -> void:
 static func _written(extra := {}) -> Dictionary:
 	var frame := {"style": "written", "stock": "#f4efe2", "ink": "#2a2a6a", "accent": "#c0392b"}
 	frame.merge(extra, true)
-	return PrintedCard.look_safe({"card_size": "index", "frame": frame})
+	return PrintedFace.look_safe({"card_size": "index", "frame": frame})
 
 
 func _sideways() -> void:
 	var look := _written()
-	var size := PrintedCard.size_of(look)
+	var size := PrintedFace.size_of(look)
 	_ok(size.x > size.y, "an index card is not held sideways: %s" % size)
-	var px := PrintedCard.of(look).px
-	_ok(px.y == int(PrintedCard.row_of("card")["written_px"]) and px.x > px.y, "a written index card's face is %s pixels" % px)
-	var tall := PrintedCard.look_safe({"card_size": "large"})
-	_ok(PrintedCard.of(tall).px == Vector2i(560, 960), "a tall card's face changed: %s" % PrintedCard.of(tall).px)
+	var px := PrintedFace.of(look).px
+	_ok(px.y == int(PrintedFace.row_of("card")["written_px"]) and px.x > px.y, "a written index card's face is %s pixels" % px)
+	var tall := PrintedFace.look_safe({"card_size": "large"})
+	_ok(PrintedFace.of(tall).px == Vector2i(560, 960), "a tall card's face changed: %s" % PrintedFace.of(tall).px)
 
 
 func _look() -> void:
@@ -77,17 +77,17 @@ func _look() -> void:
 
 func _layout() -> void:
 	var look := _written()
-	var face := PrintedCard.Face.new()
-	face.printing = PrintedCard.of(look)
+	var face := PrintedFace.Face.new()
+	face.printing = PrintedFace.of(look)
 	var hand := face._hand()
 	face.free()
-	var sz := Vector2(PrintedCard.of(look).px)
+	var sz := Vector2(PrintedFace.of(look).px)
 	var m := minf(sz.x, sz.y) * 0.06
-	var lay := PrintedCard.of(look).written_layout("Brew for Finding Your Way Home", PackedStringArray(RECIPE), hand)
+	var lay := PrintedFace.of(look).written_layout("Brew for Finding Your Way Home", PackedStringArray(RECIPE), hand)
 	_ok(absf(float((lay["title"] as Dictionary)["width"]) - (sz.x - 2.0 * m)) < 0.5,
 		"a written card's title does not run its width: %s" % lay["title"])
-	_ok(PrintedCard.of(look).window() == Rect2(Vector2.ZERO, sz), "a written card keeps a picture's window: %s"
-		% PrintedCard.of(look).window())
+	_ok(PrintedFace.of(look).window() == Rect2(Vector2.ZERO, sz), "a written card keeps a picture's window: %s"
+		% PrintedFace.of(look).window())
 	var rows: Array = lay["rows"]
 	var fs := int(lay["size"])
 	var px := float(lay["pitch"])
@@ -104,7 +104,7 @@ func _layout() -> void:
 	_ok(" ".join(said).replace("  ", " ") == " ".join(PackedStringArray(RECIPE)),
 		"the rows are not the recipe's words in order:\n%s" % "\n".join(said))
 	# a long line wraps, its run indented
-	var long := PrintedCard.of(look).written_layout("Notes", PackedStringArray(["Keep the fire low and stir the pot slowly, sunwise, until the brew turns from olive to a deep sea green and the steam thins."]), hand)
+	var long := PrintedFace.of(look).written_layout("Notes", PackedStringArray(["Keep the fire low and stir the pot slowly, sunwise, until the brew turns from olive to a deep sea green and the steam thins."]), hand)
 	var lr: Array = long["rows"]
 	_ok(lr.size() >= 2 and ((lr[1] as Dictionary)["at"] as Vector2).x > ((lr[0] as Dictionary)["at"] as Vector2).x,
 		"a long line did not wrap onto an indented row: %s" % str(lr))
@@ -112,7 +112,7 @@ func _layout() -> void:
 	var many := PackedStringArray()
 	for i in 40:
 		many.append("line %d of a great deal more writing than any card holds" % i)
-	var over := PrintedCard.of(look).written_layout("Too Much", many, hand)
+	var over := PrintedFace.of(look).written_layout("Too Much", many, hand)
 	var or_rows: Array = over["rows"]
 	_ok(String((or_rows[or_rows.size() - 1] as Dictionary)["text"]).ends_with("...") and float(over["pitch"]) <= minf(sz.x, sz.y)
 		* 0.05 + 0.01,
@@ -158,7 +158,7 @@ func _designer() -> void:
 	_ok(said.contains("\"writing\"") and not said.contains("\"booklet\"") and not said.contains("\"art\"")
 		and not said.contains("ILLUSTRATION"),
 		"a written card's designer is not asked for its writing alone:\n%s" % said.right(600))
-	var p: Dictionary = {"prompt": PaperEpisode.designing(PrintedCard.look_safe({"frame": {"style": "line"}}), card, false, [],
+	var p: Dictionary = {"prompt": PaperEpisode.designing(PrintedFace.look_safe({"frame": {"style": "line"}}), card, false, [],
 		"front")}
 	_ok(String(p["prompt"]).contains("\"booklet\"") and String(p["prompt"]).contains("\"art\"")
 		and not String(p["prompt"]).contains("\"writing\""),

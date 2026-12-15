@@ -9,6 +9,8 @@ extends "res://tests/unit_case.gd"
 ##   clears, it goes straight at its most).
 ## - A thing held before the eye ([method CarryWays.held_before]) is as it is held where that clears, else drawn in along its line
 ##   from the eye no nearer than it may be (control: where nothing clears, as it is held).
+## - A way whose length and height are formulas is longer and higher the farther it goes, and one that tumbles turns whole turns on the
+##   way and ends as it lies (control: a way of numbers is itself however far it goes); one way rides on another by its places.
 ##
 ##   a unit of tests/world/world_units_check.gd (`-- --only=carry_ways_unit`)
 
@@ -19,6 +21,7 @@ func _init() -> void:
 	_carried()
 	_routed()
 	_held()
+	_fitted()
 	print("carry_ways_unit: %s (%d failures)" % ["ALL OK" if _fails == 0 else "FAILED", _fails])
 	quit(1 if _fails > 0 else 0)
 
@@ -62,3 +65,21 @@ func _held() -> void:
 		"held as it is where that clears, else drawn in along its line (%s %s)" % [free.origin, near.origin])
 	var blocked := CarryWays.held_before(eye, local, func(_xf: Transform3D) -> bool: return false, 0.45)
 	_ok(blocked.origin.is_equal_approx(local.origin), "control: nothing clears, as it is held (%s)" % blocked.origin)
+
+
+func _fitted() -> void:
+	var over := CarryWays.way("res://tests/fixtures/ways/somersault.json")
+	var near := over.fitted({"dist": 0.5, "cell": 0.0})
+	var far := over.fitted({"dist": 2.0, "cell": 0.0})
+	_ok(is_equal_approx(near.secs, 1.5) and is_equal_approx(far.secs, 3.0), "longer the farther it goes (%.2f, %.2f)" % [near.secs, far.secs])
+	var laid := CarryWays.way("laid")
+	_ok(laid.fitted({"dist": 9.0, "cell": 0.0}) == laid, "control: a way of numbers is itself however far it goes")
+	var a := Transform3D(Basis.IDENTITY, Vector3.ZERO)
+	var b := Transform3D(Basis(Vector3.UP, 0.4), Vector3(2.0, 0.0, 0.0))
+	var mid := CarryWays.between(far, 0.5, a, b)
+	_ok(is_equal_approx(mid.origin.y, 1.0) and is_equal_approx(CarryWays.between(near, 0.5, a, a).origin.y, 0.25), "and higher")
+	_ok(CarryWays.between(far, 1.0, a, b).is_equal_approx(b), "it ends as it lies")
+	_ok((CarryWays.between(far, 0.125, a, b).basis * Vector3.UP).y < 0.1 and (CarryWays.between(far, 0.25, a, b).basis * Vector3.UP).y < -0.9,
+		"having gone over on the way")
+	var under := func(on: String) -> Transform3D: return b if on == "to" else CarryWays.between(far, 0.5, a, b)
+	_ok(CarryWays.keyed(laid, 0.0, under).origin.is_equal_approx(mid.origin), "one way sets out from where another has it")

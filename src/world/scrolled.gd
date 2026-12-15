@@ -1,7 +1,7 @@
 extends RefCounted
 class_name Scrolled
 
-## Scrolled - long pages moved under a window by whoever reads them: each page's scroll as a hand's moves in time order
+## Scrolled - long sheets moved under a window by whoever reads them: each page's scroll as a hand's moves in time order
 ## ([OnePage]), worked out from when each word is heard and where the acts fell ([BrowseActs]) - each word read, a paragraph a
 ## little ahead of its first; a link about to be tapped; a skim past the pictures to the next words read; a turn - and read at any
 ## moment ([method at]), so a replay lands where the reading is. How the hand scrolls is a row ([constant SCHEMA]).

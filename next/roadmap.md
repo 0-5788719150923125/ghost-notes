@@ -10,8 +10,8 @@ then what crosses parts. What is built is the auto-docs' (docs/). `python docs.p
   `world/`'s devices as kinds; a cartoon as channels.
 - **Bespoke code into artifacts** (bespoke.md, by migration.md's steps) - upstream keeps engines and primitives; a table, a
   deck, a desk, a radar is an artifact an agent or a person writes, kept in the Dex or shipped in `data/`.
-  `src/legacy/` (bespoke, scenes, geometry) ends empty and deleted: consolidation.md has every step (11 to 24, the last setting agents apart from the framework), each
-  legacy script's step, and what is decided; next: step 11.
+  `src/legacy/` is gone, `world/` is named for what it does, and agents are apart from the framework (consolidation.md, done:
+  its reports' "Left").
 - **Laws, hooks and primitives** (procedures.md) - decided: an artifact is rows, a law (ordered named terms of `Formula`),
   a hook (a checked shader body, `Ornaments`) and a primitive's key, and nothing else is run for one; to build: laws for
   a group and stepped, hooks for a face and a sheet's bend; open: how the table show's makers are made.
@@ -41,8 +41,8 @@ then what crosses parts. What is built is the auto-docs' (docs/). `python docs.p
   path, things the plan adds to the room.
 - **Study** - a reference work read by reference, its book on the Letter's desk (`data/formats/study.json`, `PassagesPart`,
   `TopPart`, `LaidBookPart`): an episode judged by eye (the things a plan brings standing round the book, the wide and close framings,
-  the block's thickness and its section - the gutter, a thick book open near an end (`BookSection`) - the leaves going over
-  to a passage far off and the tabs on the pages opened (`LeafLeap`, `PageTabs`), an underline landing,
+  the block's thickness and its section - the gutter, a thick book open near an end (`BoundSection`) - the leaves going over
+  to a passage far off and the tabs on the pages opened (`LeafLeap`, `LeafTabs`), an underline landing,
   the desk under each light); a sentence
   past some length said in pieces, so a reading whose first sentence is long starts as soon as any other (`ReadingPlan.cut`);
   the whole-scene Refine (the Props card's top, `SceneTools`) run by a real designer and judged: a desk of dozens of things
@@ -52,7 +52,7 @@ then what crosses parts. What is built is the auto-docs' (docs/). `python docs.p
   a spread thing's place kept as where it stands, never as a move from its drawn spot (an earlier thing refined to another
   size redraws the spots after it, and each place moves with its spot);
   the desk's lamp stood on the desk (`DressedTop.lamp_stand` stands its base past the edge on some desks, out of the shot);
-  a thing the plan's words place stood there at Generate (things find clear spots by size, `Spread`; only a refine reads
+  a thing the plan's words place stood there at Generate (things find clear spots by size, `StoodOn.spread`; only a refine reads
   where words put one); what a format tells its producer of
   planning its work (a study's references by book: a show's own brief says it now);
   a section typeset off the app's thread and a riffle of leaves between two far passages (the pages

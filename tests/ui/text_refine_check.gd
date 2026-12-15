@@ -35,6 +35,7 @@ func _ready() -> void:
 
 
 func _run() -> void:
+	AgentsHere.register()
 	await get_tree().process_frame
 	TextRefine.root = ROOT
 	Files.remove_tree(ROOT)

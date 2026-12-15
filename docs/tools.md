@@ -37,13 +37,13 @@ Source: [src/agent/agent_toolset.gd](../src/agent/agent_toolset.gd)
 
 The tools an agent works on a draft with, from a file of `data/toolsets/`: the draft is a map of fields and of lists whose rows have names, and each tool a row that says what it puts in it, takes out of it, shows of it or hands in. One is written with no code beside it.
 
-`draft` is what it begins as (with what it is opened with as `begun` laid over it); `named` the lists in it, each with the field its rows are told apart by, or a map: `by` that field, one with none named `else` (or what its `else_of` says) and a number, told apart by a slug of it or, `as` "text", as written; `keeps` the fields one put again hands on where it is given none; `but` a field whose rows are left to `settles`; `empties`, put as an empty list it is emptied. A list in a map of the draft is named by its path (`light/lamps`). `held`, a read, the names nothing puts or takes. `stage`, what it was opened with that is let go of as it closes (`release()`, or `halt()` while a call goes on). `guards` (as a tool's `checks`) come before any tool, `keeps` is a read done after every change to the draft, and `doing` the line its run is shown by as a tool (`tool`, a name) begins, `comes_to` after it what the run has come to once one is answered; `resumes`, more words for whoever goes on with a draft. `made` is the read that works the draft out (`away`: on a worker, said so; `opens`: before the first tool of all too), done again after every change and before it is handed in. A tool does what its row has, in this order: guards    as `checks`, before anything is changed takes     rows out of `lists`, by the names its argument `from` gives puts      its `fields` as they are given, its `merges` laid over the maps there (null takes a key away, a named list in one is put by name), and the rows of each of its `lists`: one of a name already there replaces it where it stands settles   the read the whole draft is made by then, or `{"refused": reply, ...}` or `{"error": words}`: nothing is changed; or `{draft, ...}`, the rest of it names for what comes after checks    what turns it away: the first whose `where` is above 0, by its `says` (one of the rules file's `replies`), its `told` the slots. `once`: sent back one time only. `fine`: no error, only all there is to say finds     a read waited for, a name (`found`) for what comes after; `fails`, the reply where it is `{error}`; `holds`, as `checks`, what turns it away by what was found; `lands`, what of it is laid over the draft looks     a picture, the read that takes it (`{image}`, `{images}` - which `counts` for as many as it says - or `{error}`), counted against `looks_most` but where it is `free`; a name (`found`) for its `told`. `marks`, a read, remembers it under that name, with what `leaves` reads, until a row of it is put again ("whole", the draft itself: until anything that `shows` is changed); `replies` are its own in place of `looked` and `unshown`, or with `answers` those say it. With a `sight`, it is taken only where that is above 0, and the `answers` stand without (`found` is null then) hands     what is handed in, and the tool's last word answers   what it says: a text (or `{error}`), or `says` with its `told` `at` (a path, its parts plain or reads) is where in the draft `puts` and `takes` work, one begun there as `begins` says.
+`draft` is what it begins as (with what it is opened with as `begun` laid over it); `named` the lists in it, each with the field its rows are told apart by, or a map: `by` that field, one with none named `else` (or what its `else_of` says) and a number, told apart by a slug of it or, `as` "text", as written; `keeps` the fields one put again hands on where it is given none; `but` a field whose rows are left to `settles`; `empties`, put as an empty list it is emptied. A list in a map of the draft is named by its path (`light/lamps`). `held`, a read, the names nothing puts or takes. `stage`, what it was opened with that is let go of as it closes (`release()`, or `halt()` while a call goes on). `guards` (as a tool's `checks`) come before any tool, `keeps` is a read done after every change to the draft, and `doing` the line its run is shown by as a tool (`tool`, a name) begins, `comes_to` after it what the run has come to once one is answered; `resumes`, more words for whoever goes on with a draft. `made` is the read that works the draft out (`away`: on a worker, said so; `opens`: before the first tool of all too), done again after every change and before it is handed in. A tool does what its row has, in this order: guards    as `checks`, before anything is changed takes     rows out of `lists`, by the names its argument `from` gives puts its `fields` as they are given, its `merges` laid over the maps there (null takes a key away, a named list in one is put by name), and the rows of each of its `lists`: one of a name already there replaces it where it stands settles the read the whole draft is made by then, or `{"refused": reply, ...}` or `{"error": words}`: nothing is changed; or `{draft, ...}`, the rest of it names for what comes after checks what turns it away: the first whose `where` is above 0, by its `says` (one of the rules file's `replies`), its `told` the slots. `once`: sent back one time only. `fine`: no error, only all there is to say finds a read waited for, a name (`found`) for what comes after; `fails`, the reply where it is `{error}`; `holds`, as `checks`, what turns it away by what was found; `lands`, what of it is laid over the draft looks a picture, the read that takes it (`{image}`, `{images}` - which `counts` for as many as it says - or `{error}`), counted against `looks_most` but where it is `free`; a name (`found`) for its `told`. `marks`, a read, remembers it under that name, with what `leaves` reads, until a row of it is put again ("whole", the draft itself: until anything that `shows` is changed); `replies` are its own in place of `looked` and `unshown`, or with `answers` those say it. With a `sight`, it is taken only where that is above 0, and the `answers` stand without (`found` is null then) hands     what is handed in, and the tool's last word answers   what it says: a text (or `{error}`), or `says` with its `told` `at` (a path, its parts plain or reads) is where in the draft `puts` and `takes` work, one begun there as `begins` says.
 
 Opened with a toolset as `beside`, it adds its tools to that one's. Every read is one of `Pipeline`'s, over these names and whatever it was opened with: `draft`, `made`, `args` (the call's), `fits` (those of them that are what their types say), `dir` (the job's folder), `left` (the looks left), `looks` (how many taken), `times` (which call of this tool it is, 1 up), `gone` (the names it took out), `missing` (those it was given and did not find), `put` (those it put in), `puts` (them by their list), `stays` (those it was given that are `held`), `junk` (how many rows were no map), `open` (what says whether its run goes on, for a gatherer that waits), `seen` (what is marked as looked at), `here` (what `made` holds under the last of the tool's `at`) and the file's own `reads`.
 
-Test: tests/note/draft_tools_unit.gd.
+Test: tests/agent/draft_tools_unit.gd.
 
-Source: [src/note/draft_tools.gd](../src/note/draft_tools.gd)
+Source: [src/agent/draft_tools.gd](../src/agent/draft_tools.gd)
 
 ## The text's own
 
@@ -68,9 +68,9 @@ Source: [src/agent/text_tools.gd](../src/agent/text_tools.gd)
 
 What a composer can do to one sound's patch while it works on it with the author (`WriterChat`): read the patch, change a part of it, write it whole (the text's own tools, `TextTools`) and RENDER it - the patch as it stands made into sound by the music host and told back as numbers (`SoundEffects.heard_text`: its loudness, brightness and pitch over time, its onsets, how it fades). The designer hears what it made before it says it is done; a patch is checked against its words, never written once and left. It SEARCHES THE LIBRARY of sounds made before (`SoundLibrary.search`), each with its patch, to start from one that is near. Served as tools (`AgentTools`); what the designer reads of them is rules/sound/designer.md's.
 
-Source: [src/music/sound_tools.gd](../src/music/sound_tools.gd)
+Source: [src/agent/sound_tools.gd](../src/agent/sound_tools.gd)
 
-`SoundTools.TOOLS` in [src/music/sound_tools.gd](../src/music/sound_tools.gd), 2 rows.
+`SoundTools.TOOLS` in [src/agent/sound_tools.gd](../src/agent/sound_tools.gd), 2 rows.
 
 | Tool | Name | Offered as | Only when | What it changes |
 | --- | --- | --- | --- | --- |
@@ -81,9 +81,9 @@ Source: [src/music/sound_tools.gd](../src/music/sound_tools.gd)
 
 What a designer tuning a delivery can do while it works on it with the author (`DeliveryDesign`, `WriterChat`): read the delivery as JSON, change a part of it, write it whole (the text's own tools, `TextTools`) and HEAR it - the words said with the delivery as the text stands and without it, in the voice the author tests it in, told back as numbers (`DeliveryHearing`: how long, how high, how wide, how loud, pitch and level across it). The designer hears what it made before it says it is done. Served as tools (`AgentTools`); what the designer reads of them is rules/voice/delivery.md's.
 
-Source: [src/reading/delivery_tools.gd](../src/reading/delivery_tools.gd)
+Source: [src/agent/delivery_tools.gd](../src/agent/delivery_tools.gd)
 
-`DeliveryTools.TOOLS` in [src/reading/delivery_tools.gd](../src/reading/delivery_tools.gd), 1 rows.
+`DeliveryTools.TOOLS` in [src/agent/delivery_tools.gd](../src/agent/delivery_tools.gd), 1 rows.
 
 | Tool | Name | Offered as | Only when | What it changes |
 | --- | --- | --- | --- | --- |
@@ -93,9 +93,9 @@ Source: [src/reading/delivery_tools.gd](../src/reading/delivery_tools.gd)
 
 What a designer refining a sound round a scene can do while it works on it with the author (`EnvironmentSoundDesign`, `WriterChat`): read the sound's properties, change a part of them, write them whole (the text's own tools, `TextTools`) and HEAR them - the sound as the properties stand made as the scene makes it, alone at the level it has under the voice, and told back as numbers (`SoundMeasure`: its loudness over time and how much it swings, its brightness, its lows and highs, its balance, its sudden rises) with what had to change to make it. The designer hears what it made before it says it is done. Served as tools (`AgentTools`); what the designer reads of them is rules/sound/environment.md's.
 
-Source: [src/world/environment_sound_tools.gd](../src/world/environment_sound_tools.gd)
+Source: [src/agent/environment_sound_tools.gd](../src/agent/environment_sound_tools.gd)
 
-`EnvironmentSoundTools.TOOLS` in [src/world/environment_sound_tools.gd](../src/world/environment_sound_tools.gd), 1 rows.
+`EnvironmentSoundTools.TOOLS` in [src/agent/environment_sound_tools.gd](../src/agent/environment_sound_tools.gd), 1 rows.
 
 | Tool | Name | Offered as | Only when | What it changes |
 | --- | --- | --- | --- | --- |
@@ -105,9 +105,9 @@ Source: [src/world/environment_sound_tools.gd](../src/world/environment_sound_to
 
 What a designer can do to one ornament's or texture's code while it works on it with the author (`WriterChat`, `OrnamentDesign`): read the code, change a part of it, write it whole (the text's own tools, `TextTools`) and RENDER it - the code as it stands compiled (`Ornaments.compile_errors`: where it does not, line by line in its own code) and photographed on its swatch (`OrnamentLibrary.swatch`, `PropStudio.views`: an ornament round a turned vase and on a flat plaque, a texture all over a clay bowl and a stone block). The designer sees what it drew before it says it is done. Served as tools (`AgentTools`); what the designer reads of them is rules/table/ornament_designer.md's.
 
-Source: [src/world/ornament_tools.gd](../src/world/ornament_tools.gd)
+Source: [src/agent/ornament_tools.gd](../src/agent/ornament_tools.gd)
 
-`OrnamentTools.TOOLS` in [src/world/ornament_tools.gd](../src/world/ornament_tools.gd), 1 rows.
+`OrnamentTools.TOOLS` in [src/agent/ornament_tools.gd](../src/agent/ornament_tools.gd), 1 rows.
 
 | Tool | Name | Offered as | Only when | What it changes |
 | --- | --- | --- | --- | --- |
@@ -292,11 +292,11 @@ The `tools` of [data/toolsets/popup.json](../data/toolsets/popup.json), 7 rows.
 
 The rigger's tools: a drawing cut off its paper, its skeleton, jaw, eyes and parts built into a puppet, each answered with the picture the puppet host draws of it, and the puppet handed in. Served over ghost's MCP server (`AgentTools`) to a writer that takes tools.
 
-The host is `hosts/puppet/rig.py` on its own environment (`VENV`): `cut` and `build`, a spec in JSON each, the rig written straight into the puppet's folder on the library's `puppets` shelf (`PuppetRig.folder_of`), so what is handed in is what a show plays. A tool waits for its run, frame by frame; nothing heavy is on the app's thread. What the rigger reads of its tools and their answers, and why the host gave none, is rules/cartoon/rigger.md's.
+The host is `hosts/puppet/rig.py` on its own environment (`PuppetHost`): `cut` and `build`, a spec in JSON each, the rig written straight into the puppet's folder on the library's `puppets` shelf (`PuppetRig.folder_of`), so what is handed in is what a show plays. A tool waits for its run, frame by frame; nothing heavy is on the app's thread. What the rigger reads of its tools and their answers, and why the host gave none, is rules/cartoon/rigger.md's.
 
-Source: [src/cartoon/rigger_tools.gd](../src/cartoon/rigger_tools.gd)
+Source: [src/agent/rigger_tools.gd](../src/agent/rigger_tools.gd)
 
-`RiggerTools.TOOLS` in [src/cartoon/rigger_tools.gd](../src/cartoon/rigger_tools.gd), 3 rows.
+`RiggerTools.TOOLS` in [src/agent/rigger_tools.gd](../src/agent/rigger_tools.gd), 3 rows.
 
 | Tool | Name | Offered as | Only when | What it changes |
 | --- | --- | --- | --- | --- |
@@ -310,9 +310,9 @@ The surveyor's tools: a painted set's GROUND LINE, where its characters' feet go
 
 `trace` takes the agent's points (shares of the picture in percent, left to right) and answers with the picture on a numbered grid, the line drawn over it in red: the points are joined along the edge the painting has there (the darkest, sharpest row in a narrow band round the agent's line, a path kept smooth), so a rough line lands on the ink; `snap: false` keeps the points as written. `submit` keeps the last line traced beside the set's picture (`PuppetRig.ground_file`), where the stage reads it. The picture is read and drawn on a worker; a tool waits for it frame by frame. What the surveyor reads of its tools and their answers is rules/cartoon/surveyor.md's.
 
-Source: [src/cartoon/surveyor_tools.gd](../src/cartoon/surveyor_tools.gd)
+Source: [src/agent/surveyor_tools.gd](../src/agent/surveyor_tools.gd)
 
-`SurveyorTools.TOOLS` in [src/cartoon/surveyor_tools.gd](../src/cartoon/surveyor_tools.gd), 2 rows.
+`SurveyorTools.TOOLS` in [src/agent/surveyor_tools.gd](../src/agent/surveyor_tools.gd), 2 rows.
 
 | Tool | Name | Offered as | Only when | What it changes |
 | --- | --- | --- | --- | --- |

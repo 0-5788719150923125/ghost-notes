@@ -10,14 +10,11 @@ from typing import List, Tuple
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPTS = ROOT / "src"
-## Code kept until it is replaced: each folder under it holds its own place in the stack, named `legacy/<folder>`.
-LEGACY = SCRIPTS / "legacy"
-SCENES_DIR = LEGACY / "scenes"
 
 
 def scene_scripts() -> List[Path]:
-    """Every script that may be a coded scene: the catalog's, and the stage's, which stands among what it renders with."""
-    return sorted([*SCENES_DIR.glob("*.gd"), ROOT / "src" / "stage" / "stage.gd"], key=lambda p: p.stem)
+    """The coded scenes: the stage's alone, the storyboard's own. Every other is a declaration (`data/scenes/`)."""
+    return [SCRIPTS / "stage" / "stage.gd"]
 
 DOCS = ROOT / "docs"
 
@@ -28,21 +25,18 @@ STALE: List[str] = []
 
 
 def script_paths() -> List[Path]:
-    """Every script in a folder of the stack: `src/<folder>/*.gd`, and `src/legacy/<folder>/*.gd`."""
-    return sorted([p for p in SCRIPTS.glob("*/*.gd") if p.parent != LEGACY] + list(LEGACY.glob("*/*.gd")))
+    """Every script in a folder of the stack: `src/<folder>/*.gd`."""
+    return sorted(SCRIPTS.glob("*/*.gd"))
 
 
 def folder_of(path: Path) -> str:
-    """The stack folder [path] sits in: `table`, or `legacy/scenes`."""
+    """The stack folder [path] sits in: `world`."""
     return path.parent.relative_to(SCRIPTS).as_posix()
 
 
 def stack_folders() -> List[str]:
-    """The folders on disk that hold a place in the stack: every folder of `src/` but `legacy`, and each of `legacy`'s."""
-    out = [p.name for p in SCRIPTS.iterdir() if p.is_dir() and p != LEGACY]
-    if LEGACY.is_dir():
-        out += [f"legacy/{p.name}" for p in LEGACY.iterdir() if p.is_dir()]
-    return sorted(out)
+    """The folders on disk that hold a place in the stack: every folder of `src/`."""
+    return sorted(p.name for p in SCRIPTS.iterdir() if p.is_dir())
 
 
 def folder_lines(folder: str) -> Tuple[int, int]:

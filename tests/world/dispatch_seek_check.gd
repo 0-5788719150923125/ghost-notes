@@ -1,6 +1,6 @@
 extends SceneTree
 
-## Test for what a seek costs the dispatch desk ([LaidTopPart]): a seek starts the reading again part way and hands the
+## Test for what a seek costs the dispatch desk ([TopPart]): a seek starts the reading again part way and hands the
 ## desk the same note, and every sentence that lands after it makes the desk's plan again. It holds:
 ##
 ## - a reading started inside a walk sounds its own sweeps only: the radar ticks once a sweep from where the leg began,

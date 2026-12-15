@@ -1,0 +1,54 @@
+{
+	"label": "Motes",
+	"blurb": "A unit's scene.",
+	"framing": "field",
+	"steps": [
+		{
+			"layer": "bed",
+			"set": {
+				"hue": 0.7,
+				"val": 0.06,
+				"pools": 1
+			}
+		},
+		{
+			"layer": "stars",
+			"set": {
+				"count": 60
+			}
+		},
+		{
+			"layer": "shaken",
+			"live": {
+				"tonal": {
+					"signal": "key"
+				}
+			},
+			"set": {
+				"shape": "circle",
+				"size": 1.6,
+				"ink": [
+					0.55,
+					0.5
+				],
+				"shades": [
+					0.6,
+					1.0
+				],
+				"modes": [
+					[
+						2,
+						4
+					],
+					[
+						1,
+						2
+					]
+				],
+				"grain": 0.004,
+				"grains": 1200,
+				"creep": 0.3
+			}
+		}
+	]
+}

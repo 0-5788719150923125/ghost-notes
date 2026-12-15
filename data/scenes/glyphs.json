@@ -1,6 +1,6 @@
 {"label": "Glyphs",
 	"blurb": "A page in a script that does not exist, written live: a pen crosses the sheet and the ink of each sign arrives stroke by stroke, chosen by the harmony and paced by the beat, while the camera follows it. Set as a page, a column, a centered banner or a coil wound outward, on paper or in light on the dark.",
-	"framing": "plane",
+	"rotation": ["drift"], "framing": "plane",
 	"view": {"move": 0.02, "zoom": 0.03},
 	"fields": {
 		"layout": {"label": "Layout", "type": "choice", "options": "layouts", "default": null,

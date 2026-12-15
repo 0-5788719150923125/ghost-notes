@@ -32,7 +32,7 @@ func _ready() -> void:
 	for i in args.size():
 		var v := String(args[i + 1]) if i + 1 < args.size() else ""
 		match String(args[i]):
-			"--python": RiggerTools.python = v
+			"--python": PuppetHost.python = v
 			"--front": front = v
 			"--where": where = v
 			"--wanted": wanted = v.split(",", false)

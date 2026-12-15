@@ -10,7 +10,7 @@ from functools import cached_property
 from pathlib import Path
 from typing import Any, Dict, List, NamedTuple, Optional, Tuple
 
-from autodoc.base import ROOT, SCENES_DIR, SCRIPTS, script_paths, warn
+from autodoc.base import ROOT, SCRIPTS, script_paths, warn
 
 # ---------------------------------------------------------------------------
 # Reading GDScript: a script's header and inner classes, and any constant as data
@@ -399,9 +399,8 @@ def format_definitions() -> Dict[str, dict]:
 
 def find(stem: str) -> Script:
     """A script by its file name alone: its folder is looked up, never written here, so a script that
-    moves folders needs no edit in this file. The scene catalog is left out - `glyphs` and `terrain`
-    are a generator and a scene both - and a scene is read from `SCENES_DIR`."""
-    found = [p for p in script_paths() if p.stem == stem and p.parent != SCENES_DIR]
+    moves folders needs no edit in this file."""
+    found = [p for p in script_paths() if p.stem == stem]
     if len(found) != 1:
         raise SystemExit(f"[ghost-docs] docs.py reads src/*/{stem}.gd and found {len(found)}: "
                          + (", ".join(p.relative_to(ROOT).as_posix() for p in found) or "none"))

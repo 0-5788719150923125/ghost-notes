@@ -285,6 +285,7 @@ func _init(owner: DeliverySection, name_: String) -> void:
 	bar.add_child(_version)
 	_refine_btn = _button("Refine…", "Ask a designer for a change in your words: it changes the numbers, hears the words said with them against plain, and leaves a new version.", func() -> void: _open_refine())
 	_refine_btn.toggle_mode = true
+	_refine_btn.visible = TalkedOver.offered()
 	bar.add_child(_refine_btn)
 	bar.add_child(_button("As it comes",
 		"Said as your library or the bank says it again: this note's tuning set by (its versions stay, to pick again).",

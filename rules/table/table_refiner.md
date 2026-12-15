@@ -5,7 +5,7 @@ THE AUTHOR'S ASK IS KEPT AND NOTHING ELSE CHANGES: every key, size, color and cl
 written, so the table before and after differ only where they were asked to.
 
 The code gives: {{spec}} (the table's `top` and `layers` as written, JSON), {{materials}} (the names of the table's own materials,
-which a top may name), {{direction}} (as the author wrote it), {{vocabulary}} (Tables.describe: every key a top and a layer take),
+which a top may name), {{direction}} (as the author wrote it), {{vocabulary}} (BuiltTop.describe: every key a top and a layer take),
 {{palette}} (the show's colors), and the flag `painted` (the episode's painting comes with the prompt). }}
 # system
 

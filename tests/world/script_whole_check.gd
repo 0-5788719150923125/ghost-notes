@@ -26,7 +26,7 @@ func _initialize() -> void:
 	Files.remove_tree(ROOT)
 	var ep := Episode.open("whole-show", 5)
 	ep.write_json("plan", {"episode_title": "Whole", "spread": {"name": "", "positions": [{"name": "One"}, {"name": "Two"}]},
-		"staging": {"source": "none"}, "look": PrintedCard.look_safe({})})
+		"staging": {"source": "none"}, "look": PrintedFace.look_safe({})})
 	ep.write_text("say:intro", "Hello there.")
 	ep.write_text("say:1", "The first beat's words.")
 	ep.write_text("say:2", "The second beat's words.")
@@ -80,10 +80,10 @@ func _initialize() -> void:
 		"the control: words before the first mark are refused")
 	# Asked again with a note: the author's note goes on that step's prompt alone
 	prod.asked = {"say:1": "Say it in half the words."}
-	var p1 := prod._with_asked("say:1", "THE PROMPT")
+	var p1 := AskedSteps.of(prod)._with_asked("say:1", "THE PROMPT")
 	_ok(p1.begins_with("THE PROMPT") and p1.contains("Say it in half the words.") and p1.contains("ASKS FOR IT AGAIN"),
 		"a step asked again with a note carries it on its own prompt")
-	_ok(prod._with_asked("say:2", "THE PROMPT") == "THE PROMPT", "the control: another step's prompt is as it was")
+	_ok(AskedSteps.of(prod)._with_asked("say:2", "THE PROMPT") == "THE PROMPT", "the control: another step's prompt is as it was")
 	# The way back, where keep a copy was (the Body card's Restore): a passage changed is listed among the episode's step
 	# versions, and put back is the words as they were, kept, what changed since a version back - the control: a version not there
 	# is refused

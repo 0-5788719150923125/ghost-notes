@@ -3,7 +3,7 @@ class_name DeliveryDesign
 
 ## DeliveryDesign - one delivery a note says tuned with a designer: its spec as a text ([method
 ## DeliveryBank.spec_of], JSON) the designer changes through its tools and HEARS ([DeliveryTools], [DeliveryHearing]), in a
-## conversation ([WriterChat], rules/voice/delivery.md) kept in the delivery's folder beside the note, with its versions
+## conversation ([TalkedOver], rules/voice/delivery.md) kept in the delivery's folder beside the note, with its versions
 ## ([KeptVersions]). Refine… in the delivery's Lab opens it ([DeliveryLab], [TextRefine]).
 ##
 ## A turn starts from the delivery as the note says it now. One that leaves it changed is a new version, used at once (the reading
@@ -45,11 +45,7 @@ static func at(folder: String, delivery: String) -> DeliveryDesign:
 
 func _init(folder: String, delivery: String) -> void:
 	name = delivery
-	_bind(folder, "voice/delivery", func(t: TextTools) -> Object:
-		var tools := DeliveryTools.new()
-		tools.text = t
-		tools.hear = hear
-		return tools, "composer")
+	_bind(folder, "voice/delivery", func(t: Object) -> Object: return Asking.ask("tools", ["delivery", {"text": t, "hear": hear}]), "composer")
 	chat.web = true
 
 

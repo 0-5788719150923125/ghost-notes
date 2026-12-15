@@ -8,7 +8,9 @@
 			"checks": [
 				{"says": "lacking",
 					"told": {
-						"lacks": {"asks": "prep_lacks",
-							"with": [{"name": "args", "field": "prep"}, {"name": "players"}], "join": "\n"}}, "where": "lacks"}],
+						"lacks": {"asks": "lacking",
+							"with": ["preparation",
+								{"name": "args", "field": "prep"},
+								{"name": "players"}, "table/game_prep.problems"], "join": "\n"}}, "where": "lacks"}],
 			"hands": {"name": "args", "field": "prep"}}},
 	"words": {"notations": "4d6dl1, 1d20+5, 2d6"}}

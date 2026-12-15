@@ -1,6 +1,6 @@
 extends Node
 
-## Not a test. Drives a real dispatch desk ([LaidTopPart]) over a note with a synthetic voice ([method
+## Not a test. Drives a real dispatch desk ([TopPart]) over a note with a synthetic voice ([method
 ## SteadyVoice.words]: every word at a steady pace, plus the rests the script asks for) and writes PNGs to look at.
 ##
 ##   GHOST_PROBE_GPU=1 tests/run_boot_probe.sh tests/world/dispatch_look_probe.gd 600 \
@@ -235,8 +235,8 @@ func _run() -> void:
 		var img := stage.get_texture().get_image()
 		var path := "%s_t%06.1f.png" % [_out, float(want)]
 		img.save_png(path)
-		if _sdr and (desk.receiver() as ReceiverPart) != null:
-			(desk.receiver() as ReceiverPart).sdr_texture().get_image().save_png(path.trim_suffix(".png") + "_sdr.png")
+		if _sdr:
+			(desk.clock() as FacePlaysPart).thing("sdr").face.texture().get_image().save_png(path.trim_suffix(".png") + "_sdr.png")
 		var st := _spread(img)
 		if st < 0.02:
 			_flat += 1

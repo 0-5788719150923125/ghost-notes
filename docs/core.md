@@ -5,21 +5,22 @@
 
 `src/core/` is the bottom of the stack: it names nothing above it, so it is read without knowing anything else. Everything else is data, a facet's one implementation, or a named primitive built on it ([next/small_core.md](../next/small_core.md)).
 
-27 scripts, 7,082 lines; the aim is under 5,000, 2,082 over it.
+30 scripts, 7,413 lines; the aim is under 5,000, 2,413 over it.
 
 | script | lines | what it is |
 | --- | --- | --- |
+| [`Asking`](#asking) | 142 | what can be asked of somebody here who is not the app: words, a picture, a change talked over. The one place the framework asks. Whoever can do a thing registers how, by key, as the app starts; with nobody registered each question is answered "nobody here does that" and the app goes on: what would ... |
 | [`BlockCode`](#blockcode) | 354 | a block of settings (maps, lists, text, whole numbers, decimals, switches, null: what a note's block holds) as a code of letters and digits, and the code back to the same block. REVERSIBLE, NOT A HASH: the code holds every value, so it is as long as what is set. A word in the caller's list is one ... |
 | [`Citations`](#citations) | 249 | a note's sources as a page prints them, found by their shape and never by a list of words: what the words cite, what they cite it from, and the text a page sets for both as the note asks (`printed`). |
 | [`Clock`](#clock) | 29 | how the app tells the time: m:ss, h:mm:ss past an hour, whole seconds. The transport's rail, every timeline's ruler and playhead (`TimelineView`), an episode's chapters and an agent's progress all say it this one way, and a time typed is read back the same way (`parse`). Names no autoload, ... |
-| [`Data`](#data) | 274 | the one loader of the files under data/ (the data rules, docs/design.md). Every file is of a kind (`KINDS`): a folder of like files, keyed by their names, or one file. Each kind has one schema (`Schema`), the `SCHEMA` constant of the script beside the engine that reads it, named here by ... |
-| [`DataPath`](#datapath) | 227 | edits of nested data (Dictionaries and Arrays) as pure functions, addressed by a path: the keys and indexes from the root down, `["sequence", 2, "track", "spans", 0, "from"]`. |
+| [`Data`](#data) | 271 | the one loader of the files under data/ (the data rules, docs/design.md). Every file is of a kind (`KINDS`): a folder of like files, keyed by their names, or one file. Each kind has one schema (`Schema`), the `SCHEMA` constant of the script beside the engine that reads it, named here by ... |
+| [`DataPath`](#datapath) | 238 | edits of nested data (Dictionaries and Arrays) as pure functions, addressed by a path: the keys and indexes from the root down, `["sequence", 2, "track", "spans", 0, "from"]`. |
 | [`Defaults`](#defaults) | 186 | what a note's blocks hold where they say nothing, pinned by version (next/small_core.md, "What a note stores", point 5). A note names the snapshot it was made with in one line of its `ghost:` block (`defaults: <hash>`, `KEY`): as the note is read its snapshot's values are laid under what ... |
-| [`Described`](#described) | 240 | a thing's properties read from and written into the description it is built from: the rows of a form (`data/forms/`, `SchemaForm.ROWS`) each saying where in the description its value lies, so a card tunes a table's top, a cloth or a desk with nothing of it in code. A row of a description ... |
-| [`Draws`](#draws) | 302 | what a number draws, written as rows: a file of `data/draws/` (`salt` and `gives`, each a value by its own name), so a thing's whole look - its colors, its sizes, what lies on it - is drawn anew from a seed with nothing of it in code. Each of `gives` is drawn by a generator of its own ([method ... |
+| [`Described`](#described) | 278 | a thing's properties read from and written into the description it is built from: the rows of a form (`data/forms/`, `SchemaForm.ROWS`) each saying where in the description its value lies, so a card tunes a table's top, a cloth or a desk with nothing of it in code. A row of a description ... |
+| [`Draws`](#draws) | 306 | what a number draws, written as rows: a file of `data/draws/` (`salt` and `gives`, each a value by its own name), so a thing's whole look - its colors, its sizes, what lies on it - is drawn anew from a seed with nothing of it in code. Each of `gives` is drawn by a generator of its own ([method ... |
 | [`Facets`](#facets) | 261 | what a thing carries beside what it is (next/small_core.md, "Property and facet"): a light, a sound of its own. Each is a file in `data/facets/` (`<key>.json`: `{label, blurb, properties}`), each property a typed row (`Types`) with its own label, blurb and bounds, and `when` where only a thing that ... |
 | [`FeedbackFile`](#feedbackfile) | 95 | the one writer of feedback records: `NNNN.json` (the record, its `query` the words) and its pictures (`NNNN.png`, then `NNNN.2.png`...) in `res://feedback/` in the editor, `user://feedback/` in an exported app (`dir`). The feedback console writes what a person says through it, and an agent's ... |
-| [`Files`](#files) | 479 | THE ONE PLACE A FILE IS WRITTEN. What is kept on the disk is written whole or not at all: made in a part beside it, its own to this process and this write, then moved into place (`write_text`, `write_json`, `write_bytes`, `write_with`, `write_private`, [method ... |
+| [`Files`](#files) | 480 | THE ONE PLACE A FILE IS WRITTEN. What is kept on the disk is written whole or not at all: made in a part beside it, its own to this process and this write, then moved into place (`write_text`, `write_json`, `write_bytes`, `write_with`, `write_private`, [method ... |
 | [`Formula`](#formula) | 338 | a number an agent writes as arithmetic: anywhere a motion law takes a number (`Motions`), it may take a formula of the act's time instead - `"90 + 30 * sin(tau * t / 1.5)"` - read here. |
 | [`FrontMatter`](#frontmatter) | 434 | YAML frontmatter on a Markdown document, read and (carefully) written. |
 | [`HttpWire`](#httpwire) | 118 | a local server's wire, pure: an HTTP request read out of the bytes come so far (`parse_request`), the response that goes back (`http_response`), whether a page's origin is this machine (`local_origin`), and JSON-RPC's envelopes (`rpc_result`, `rpc_error`, [method ... |
@@ -32,10 +33,26 @@
 | [`Roll`](#roll) | 172 | a thing's properties as a person tunes them: each a field row (SchemaForm's shape - `label`, `blurb`, `type`, `default`, `min`/`max`/`step` or `options`), and the ones a person never set drawn from the thing's own number inside the field's `roll`, so a new number is another variant of the same ... |
 | [`Rules`](#rules) | 515 | what the agents are told, kept as text a person reads: `rules/<group>/<role>.md`. The code decides when a rule applies and fills in what it knows; the words are here. |
 | [`Schema`](#schema) | 274 | what a value may be, written as rows, and what is wrong with one (the data rules, docs/design.md: one schema per kind of data, checked once where it enters). A shape is a row as a part's `FIELDS` row is: a `type` from data/types.json (`Types`, its chain read to the root that says how a value is ... |
+| [`TalkedOver`](#talkedover) | 111 | a conversation about a text: a person says what to change, and whoever is on the other end changes it. What the text is, how a change lands in it and what it is told are its owner's; who answers is whoever registered as `talk` (`Asking`). Where nobody did it is silent: nothing sent is taken, and a ... |
 | [`Terms`](#terms) | 335 | a law's body: named terms in order, each a `Formula` that may read the names it is handed and the terms before it. `compile` checks and compiles a list once; `work` works it into a dictionary of numbers at one moment, and `fast` makes it a script for a caller that works it many ... |
 | [`TextDiff`](#textdiff) | 200 | what changed from one text to another, line by line as a code editor shows it (`rows`): the lines only the first has, the lines only the second has, and in each the words that differ from its counterpart. |
 | [`Types`](#types) | 111 | what a setting is, by inheritance (next/small_core.md). `data/types.json` is a tree of named types: each names its parent in `is` and writes only what differs - its `control` (how the one form draws it), `default`, `min`, `max`, `step`, `suffix`, `whole`, and `between` (how a value goes from one ... |
+| [`WrittenJson`](#writtenjson) | 27 | the JSON in a text somebody wrote, read leniently: one written as a bare object, in a code fence, or with a word said before it. Whoever wrote it, a file made by hand and a reply are read the same way. |
 | [`MiniYaml`](#miniyaml) | 580 | an in-house parser for the YAML subset storyboards are written in. Godot has no built-in YAML and an addon is a heavy dependency, so this is a small, strict parser for a documented subset: anything outside it is rejected loudly with a line number, never silently misparsed. |
+
+## Asking
+
+[`src/core/asking.gd`](../src/core/asking.gd), 142 lines.
+
+Asking - what can be asked of somebody here who is not the app: words, a picture, a change talked over. The one place the framework asks. Whoever can do a thing registers how, by key, as the app starts; with nobody registered each question is answered "nobody here does that" and the app goes on: what would have been made so waits, to be filled by hand.
+
+if Asking.offers("refine"): var box: Control = Asking.ask("refine", [thing])
+
+var id := Asking.jobs().submit({"kind": "text", "dir": folder, "prompt": words})   # "" where nobody takes it
+
+Test: tests/core/asking_unit.gd; tests/agent/no_agent_check.gd plays and makes a show with nobody registered.
+
+Offers `register`, `take_jobs`, `clear`, `offers`, `ask`, `jobs`, `who`, `said`, `painters`, `first_painter`, `no_painter`, `at_hand`.
 
 ## BlockCode
 
@@ -73,7 +90,7 @@ Offers `text`, `parse`.
 
 ## Data
 
-[`src/core/data.gd`](../src/core/data.gd), 274 lines.
+[`src/core/data.gd`](../src/core/data.gd), 271 lines.
 
 Data - the one loader of the files under data/ (the data rules, docs/design.md). Every file is of a kind (`KINDS`): a folder of like files, keyed by their names, or one file. Each kind has one schema (`Schema`), the `SCHEMA` constant of the script beside the engine that reads it, named here by path. `read` parses a file once, drops every `//` key (a maintainer's note), checks it against its schema, lays its defaults in (`Schema.filled`) and hands it back read-only; a problem is an error that names the file and the path inside it (`problems` says them all).
 
@@ -91,7 +108,7 @@ Offers `read`, `keys`, `path_of`, `schema_of`, `catalogs`, `problems`, `parsed`.
 
 ## DataPath
 
-[`src/core/data_path.gd`](../src/core/data_path.gd), 227 lines.
+[`src/core/data_path.gd`](../src/core/data_path.gd), 238 lines.
 
 DataPath - edits of nested data (Dictionaries and Arrays) as pure functions, addressed by a path: the keys and indexes from the root down, `["sequence", 2, "track", "spans", 0, "from"]`.
 
@@ -99,7 +116,7 @@ Every edit returns a new root and leaves its argument as it was. Godot's contain
 
 A path that leads nowhere is a no-op, never an error and never a repair: `put` makes the maps a path names on its way down, and nothing else invents structure.
 
-Offers `at`, `has`, `put`, `cut`, `insert`, `move`, `text`, `one_line`, `clip`, `tail`, `first_word`, `not_shouted`, `record`, `strings`, `same`, `copy`, `listed`.
+Offers `at`, `has`, `put`, `cut`, `insert`, `move`, `text`, `one_line`, `clip`, `tail`, `first_word`, `not_shouted`, `record`, `strings`, `same`, `copy`, `listed`, `named`.
 
 ## Defaults
 
@@ -115,7 +132,7 @@ Offers `current`, `snapshot`, `missing`, `fill`, `filled`, `trimmed`, `made`, `h
 
 ## Described
 
-[`src/core/described.gd`](../src/core/described.gd), 240 lines.
+[`src/core/described.gd`](../src/core/described.gd), 278 lines.
 
 Described - a thing's properties read from and written into the description it is built from: the rows of a form (`data/forms/`, `SchemaForm.ROWS`) each saying where in the description its value lies, so a card tunes a table's top, a cloth or a desk with nothing of it in code. A row of a description says, beside what every row does:
 
@@ -127,11 +144,11 @@ A row with no `at` is its owner's: never read or written here. Pure: description
 
 Test: tests/core/described_unit.gd.
 
-Offers `values`, `shown`, `applying`, `over`, `applies`, `of`, `put`, `safe`, `landed`, `only`, `said`.
+Offers `values`, `shown`, `applying`, `over`, `applies`, `of`, `put`, `safe`, `landed`, `lacking`, `whole`, `only`, `said`.
 
 ## Draws
 
-[`src/core/draws.gd`](../src/core/draws.gd), 302 lines.
+[`src/core/draws.gd`](../src/core/draws.gd), 306 lines.
 
 Draws - what a number draws, written as rows: a file of `data/draws/` (`salt` and `gives`, each a value by its own name), so a thing's whole look - its colors, its sizes, what lies on it - is drawn anew from a seed with nothing of it in code. Each of `gives` is drawn by a generator of its own (`rng`: the file's salt, the seed and its name), so one changed moves no other (`plain` is one generator for the file).
 
@@ -169,7 +186,7 @@ Offers `feed`, `dir`, `writable`, `write`, `next_index`, `pictures_of`.
 
 ## Files
 
-[`src/core/files.gd`](../src/core/files.gd), 479 lines.
+[`src/core/files.gd`](../src/core/files.gd), 480 lines.
 
 Files - THE ONE PLACE A FILE IS WRITTEN. What is kept on the disk is written whole or not at all: made in a part beside it, its own to this process and this write, then moved into place (`write_text`, `write_json`, `write_bytes`, `write_with`, `write_private`, `save_image`, `save_wav`, `save_config`, `copy`; `put_in_place` for a part another program wrote), so a crash mid-write never leaves half a file where a whole one was, and two writers never share a part. What is written as it goes - a log, a stream a program reads while it grows, a file appended to - is opened by `stream`, and a file changed where it stands (a header written last) by `patch`. `docs.py --check` fails a file opened for writing, a picture, a sound or a config saved, a file copied, or a part moved into place anywhere else. A path may be `user://`, `res://` or absolute. Since every write lands here, so does knowing when a file read often must be read again (`held`).
 
@@ -349,6 +366,16 @@ Test: tests/core/schema_unit.gd.
 
 Offers `problems`, `filled`, `whole`, `root_of`, `is_number`, `is_color`.
 
+## TalkedOver
+
+[`src/core/talked_over.gd`](../src/core/talked_over.gd), 111 lines.
+
+TalkedOver - a conversation about a text: a person says what to change, and whoever is on the other end changes it. What the text is, how a change lands in it and what it is told are its owner's; who answers is whoever registered as `talk` (`Asking`). Where nobody did it is silent: nothing sent is taken, and a card shows no button for it (`offered`).
+
+var talk := TalkedOver.at(folder) talk.read_text = text talk.apply = splice
+
+Offers `offered`, `at`, `live`, `going_on`, `busy`, `activity`, `send`, `stop`, `clear`, `poll`, `save`, `let_go`, `aside`, `set_aside`.
+
 ## Terms
 
 [`src/core/terms.gd`](../src/core/terms.gd), 335 lines.
@@ -388,6 +415,16 @@ Read once, on first use, under a lock: a part built on a worker resolves its row
 Test: tests/core/types_unit.gd.
 
 Offers `rows`, `known`, `of`, `resolve`.
+
+## WrittenJson
+
+[`src/core/written_json.gd`](../src/core/written_json.gd), 27 lines.
+
+WrittenJson - the JSON in a text somebody wrote, read leniently: one written as a bare object, in a code fence, or with a word said before it. Whoever wrote it, a file made by hand and a reply are read the same way.
+
+Test: tests/core/written_json_unit.gd.
+
+Offers `read`.
 
 ## MiniYaml
 

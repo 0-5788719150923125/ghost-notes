@@ -1,4 +1,4 @@
-extends RefCounted
+extends TalkedOver
 class_name WriterChat
 
 ## WriterChat - a conversation with a writer about one text (the Body's and the Direction's Refine…, [TextRefine]):
@@ -33,8 +33,6 @@ class_name WriterChat
 ## reports}` (`reports` the feedback records its agent made, [AgentTools]),
 ## and an aside's `noted`: what a person reads of what asked for it where its work is kept (a version's note).
 
-## Something to show: a turn begun, a word said, a change made, a turn ended or the conversation started again.
-signal changed
 
 const FILE := "chat.json"
 ## The folder of the quiet conversation beside one, under its own ([method aside]).
@@ -47,42 +45,12 @@ const REPLAY_CHARS := 2400
 const REWRITTEN_SHARE := 0.6
 const REWRITTEN_CHARS := 6000
 
-## The conversation's folder: `chat.json`, the turns' runs, and the CLI's working folder.
-var dir := ""
-## The text as it stands: `func() -> String`.
-var read_text: Callable
-## A change to land in it: `func(at: int, gone: int, put: String)` ([member TextTools.apply]).
-var apply: Callable
-## The note's words, for a text beside them (the Direction): `func() -> String`; unset for the Body.
-var read_note: Callable
-## What the writer is told it works on: `func() -> Dictionary`, the system prompt's names and flags
-## (rules/agents/refine.md `system`) and `title`.
-var about: Callable
-## The rules the writer is told by: a file with `system`, `first` and `turn` taking refine.md's names (a sound's designer
-## has its own, rules/sound/designer.md).
-var rules := "agents/refine"
-## The note's role that answers it ([constant NoteAgents.ROLES]): the Writer for a note's words, a designer for a thing.
-var role := "writer"
-## The tools served beside the text's own: `func(text: TextTools) -> Object`, a toolset ([AgentTools]) that answers the
-## text's tools through [param text] and adds its own; unset, the text's tools alone.
-var toolset: Callable
-## What is wrong with the text's marks as it stands: `func(text: String) -> String` ([member TextTools.check]), told the writer
-## after each change it makes; unset, nothing is checked.
-var check: Callable
-## Whether its writer may search the web, where the one picked can ([method TextGen.Backend.searches]): for a text whose ask may
-## need looking up. Never in an [method aside], which asks for nothing a person wants researched.
-var web := false
 ## Whether it is the app's quiet conversation beside a person's ([method aside]): its turns are the app's, never shown.
 var app := false
 
-var turns: Array = []
-## The writer picked last for this conversation: `{agent, model, effort}`, {} for none yet.
-var pick := {}
 ## The CLI session the conversation is in: `{agent, id, told}` (`told` a digest of the system prompt it was begun with), {} for
 ## none.
 var session := {}
-## The text as the writer last saw it, to tell it what a hand changed since.
-var seen := ""
 
 var _job := ""
 var _url := ""

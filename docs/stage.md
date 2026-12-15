@@ -107,7 +107,7 @@ A lit ball that looks (`DiscBall`) on a slot. Where it faces is driven by a look
 | `hue` | Hue | sampled | The iris's color, around the wheel from 0 to 1. Unset, drawn from the seed. |
 | `light` | Light | sampled | The hue of the light that gathers round it as it trembles. Unset, a pale blue. |
 
-Source: [src/stage/cast.gd:355](../src/stage/cast.gd#L355)
+Source: [src/stage/cast.gd:356](../src/stage/cast.gd#L356)
 
 ### `prism` - SolidActor
 
@@ -118,7 +118,7 @@ A solid of lit edges (`EdgedSolid`) on a slot, drawn through the projected-slot 
 | `scale` | Size | sampled | How large the prism is. Unset, drawn between 0.24 and 0.30. |
 | `hue` | Hue | sampled | Its color, around the wheel from 0 to 1: blue near 0.6, red at 0. |
 
-Source: [src/stage/cast.gd:726](../src/stage/cast.gd#L726)
+Source: [src/stage/cast.gd:727](../src/stage/cast.gd#L727)
 
 ### `swarm` - SwarmActor
 
@@ -140,7 +140,7 @@ A formation of solids, each the body `MEMBER`, streaming along an invisible trac
 | `lead` | Lead | actor | An actor carried in from the entry before whose prism becomes the first blue member. |
 | `lead_red` | Red lead | actor | An actor carried in whose prism becomes the red strand's lead, waiting until the helix opens. |
 
-Source: [src/stage/cast.gd:816](../src/stage/cast.gd#L816)
+Source: [src/stage/cast.gd:817](../src/stage/cast.gd#L817)
 
 ### `puppet` - PuppetActor
 
@@ -154,7 +154,7 @@ A drawing made a puppet (`PuppetBody` on a `PuppetRig`): its own pictures bent o
 | `shade` | Shade | sampled | How dark it is drawn: 0 its own colors, 1 a black silhouette against the sky (a far shot at night). `set` and `ramp` move it. |
 | `on_ground` | On the ground | toggle | Keeps its feet on the line its set's ground was traced along (a hill's ridge), wherever it goes across; the height its place gives is not used. |
 
-Source: [src/stage/cast.gd:1039](../src/stage/cast.gd#L1039)
+Source: [src/stage/cast.gd:1040](../src/stage/cast.gd#L1040)
 
 ### `backdrop` - BackdropActor
 
@@ -165,7 +165,7 @@ A painted set hung behind a cartoon's puppets (`PuppetRig.backdrop`): a flat pic
 | `picture` | Picture | text | The painted set: its name on the library's sets shelf, or a picture's path. |
 | `width` | Width | sampled | How wide it hangs, in the stage's units. 0 covers the frame at its distance, with room for the camera to move. |
 
-Source: [src/stage/cast.gd:1153](../src/stage/cast.gd#L1153)
+Source: [src/stage/cast.gd:1154](../src/stage/cast.gd#L1154)
 
 ## Actions (verb registry)
 

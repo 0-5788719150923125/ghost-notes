@@ -5,7 +5,7 @@ extends "res://tests/unit_ok_case.gd"
 ##
 ## - a desk format's top, unset, is the desk its number draws: its rows ([method DressedTop.top_rows]) build the same top again,
 ##   on 60 desks (control: another desk's fields build another top);
-## - the Dispatch desk's own top is the one it has always had ([method DescribedDesk.fields] against its table as it was written);
+## - the Dispatch desk's own top is the one it has always had ([method DescribedTop.fields] against its table as it was written);
 ## - a property set plays on a desk format: its top made of stone in a color of its own, an inlay laid in it, and nothing else on
 ##   the desk moved (control: the desk's own is wood);
 ## - the mat taken off is gone from the desk's layers (control: on, it lies there); it is pictured as the desk lays it, on a piece
@@ -22,7 +22,7 @@ extends "res://tests/unit_ok_case.gd"
 ##   a unit of tests/world/world_units_check.gd (`-- --only=desk_top_unit`)
 
 
-static var DESK_ROW: Dictionary = DescribedDesk.row_of(Layout.recipe("dispatch")["desk"])
+static var DESK_ROW: Dictionary = DescribedTop.row_of(Layout.recipe("dispatch")["desk"])
 
 
 func _init() -> void:
@@ -56,7 +56,7 @@ func _own() -> void:
 func _dispatch() -> void:
 	var w := 160.0
 	var d := 75.0
-	var v := DescribedDesk.values(DESK_ROW, {})
+	var v := DescribedTop.values(DESK_ROW, {})
 	var c := Color.html(String(v["wood"]))
 	var was := {"shape": "rect", "size": [w, d], "thickness": float(v["thick"]), "edge": String(v["edge"]),
 		"boards": {"width": float(v["boards"]), "turn": 0.0}, "base": "none"}
@@ -64,9 +64,9 @@ func _dispatch() -> void:
 		"polish": float(v["polish"]), "pattern": 0.6, "grain": float(v["grain"]), "wear": float(v["wear"])}
 	was["material"] = mat
 	var base := {"shape": "rect", "size": [w, d], "base": "none"}
-	_ok(_top(was) == _top(Described.of(DescribedDesk.fields(DESK_ROW), v, base)),
+	_ok(_top(was) == _top(Described.of(DescribedTop.fields(DESK_ROW), v, base)),
 		"the Dispatch desk's own top is the one it has always had")
-	var stone := Described.of(DescribedDesk.fields(DESK_ROW), DescribedDesk.values(DESK_ROW, {"made": "stone"}), base)
+	var stone := Described.of(DescribedTop.fields(DESK_ROW), DescribedTop.values(DESK_ROW, {"made": "stone"}), base)
 	_ok(String((stone["material"] as Dictionary)["kind"]) == "stone" and _top(stone) != _top(was),
 		"control: set to stone, the Dispatch desk's top is stone")
 
@@ -98,9 +98,9 @@ func _mat() -> void:
 	# ...and it can be pictured on its own: the mat the desk lays, lying on a piece of the desk (control: that piece bare)
 	var layer := DressedTop.mat_layer("desk", seed)
 	var cut := Vector2(float(layer["size"][0]) + 8.0, float(layer["size"][1]) + 8.0)
-	var with := Tables.alone(DressedTop.top_alone("desk", seed, {}, [layer], cut), 1)
+	var with := BuiltTop.alone(DressedTop.top_alone("desk", seed, {}, [layer], cut), 1)
 	var meshes := func(n: Node) -> int: return n.find_children("*", "MeshInstance3D", true, false).size()
-	var plain := Tables.alone(DressedTop.top_alone("desk", seed, {}, [], cut), 1)
+	var plain := BuiltTop.alone(DressedTop.top_alone("desk", seed, {}, [], cut), 1)
 	_ok(layer == (on["layers"] as Array)[0] and int(meshes.call(with["node"])) > int(meshes.call(plain["node"])),
 		"the mat is pictured as the desk lays it, on a piece of the desk (control: the piece bare has no mat): %d / %d meshes"
 			% [int(meshes.call(with["node"])), int(meshes.call(plain["node"]))])
@@ -115,9 +115,9 @@ func _turned() -> void:
 	var seed := 3128
 	var rows := TopRows.new("letter", func() -> int: return seed)
 	rows.set_turn("mug", 90.0)
-	var turned := DressedTop.dress(DressedTop.of("desk", seed, DressedTop.picks_of("desk", rows.picks())), seed,
+	var turned := LaidTop.dress(DressedTop.of("desk", seed, DressedTop.picks_of("desk", rows.picks())), seed,
 		ruled.under)
-	var plain := DressedTop.dress(DressedTop.of("desk", seed,
+	var plain := LaidTop.dress(DressedTop.of("desk", seed,
 		DressedTop.picks_of("desk", {"things": rows.things_on()})), seed, ruled.under)
 	var mug_of := func(d: Dictionary) -> float:
 		for t: Variant in d["things"]:
@@ -137,7 +137,7 @@ func _listed() -> void:
 	var told := {"clear": [0.40, 0.30]}
 	var look := DressedTop.of("desk", seed, {}, told)
 	var before := DressedTop.stood_of(look, seed)
-	var got := DressedTop.generate({"look": look, "seed": seed}, told)
+	var got := LaidTop.generate({"look": look, "seed": seed}, told)
 	var built: Array = (got["things"] as Array).map(func(t: Dictionary) -> String: return String(t["key"]))
 	(got["root"] as Node).free()
 	var after := DressedTop.stood_of(look, seed)
@@ -176,15 +176,15 @@ func _kept_desk() -> void:
 	var look := DressedTop.of("desk", _seed_of("wood"), {"things": ["mat"]})
 	look["top"] = (look["top"] as Dictionary).duplicate()
 	look["top"]["size"] = [120.0, 70.0]
-	var spec := Tables.sanitize(look["top"], look["layers"], {}, [])
+	var spec := BuiltTop.sanitize(look["top"], look["layers"], {}, [])
 	var face := -0.01
 	var root := Node3D.new()
-	var furniture: Node3D = Tables.build(spec, 1)["node"]
+	var furniture: Node3D = BuiltTop.build(spec, 1)["node"]
 	root.add_child(furniture)
-	var on := DressedTop.stand_under(b, look["top"], face, root, furniture)
+	var on := LaidTop.stand_under(b, look["top"], face, root, furniture)
 	var node := root.get_node_or_null("KeptTop") as Node3D
 	var top_y := float(surf["y"]) + (node.position.y if node != null else 0.0)
-	var mid: Vector2 = (Tables.top_outline(look["top"])["center"] as Vector2) - Tables.ORIGIN
+	var mid: Vector2 = (BuiltTop.top_outline(look["top"])["center"] as Vector2) - BuiltTop.ORIGIN
 	_ok(node != null and absf(top_y - face) < 0.001 and absf(on.get_center().x - mid.x) < 0.001
 		and absf(on.size.x - 1.2) < 0.01, "it stands with its surface at the desk's face (%.4f), over the top's middle (%s)"
 		% [top_y, on])
@@ -192,19 +192,19 @@ func _kept_desk() -> void:
 		"the drawn top is taken out, the mat kept")
 	root.free()
 	var root2 := Node3D.new()
-	var furniture2: Node3D = Tables.build(spec, 1)["node"]
+	var furniture2: Node3D = BuiltTop.build(spec, 1)["node"]
 	root2.add_child(furniture2)
-	var none := DressedTop.stand_under({}, look["top"], face, root2, furniture2)
+	var none := LaidTop.stand_under({}, look["top"], face, root2, furniture2)
 	_ok(not none.has_area() and furniture2.get_node_or_null("Top") != null,
 		"control: a make that cannot play the desk leaves the drawn top")
 	root2.free()
 	# ...and what things are set in kept to it
 	var c := DressedTop.told_of("desk", {})
 	var small := Rect2(-0.3, -0.2, 0.6, 0.4)
-	var kept := DressedTop.kept_to(c, small)
+	var kept := LaidTop.kept_to(c, small)
 	var reach: Rect2 = kept["reach"]
 	_ok(small.encloses(reach) and not small.encloses(c["reach"]), "the reach is kept to the surface (%s)" % reach)
-	var off := DressedTop.kept_to(c, Rect2(5.0, 5.0, 1.0, 1.0))
+	var off := LaidTop.kept_to(c, Rect2(5.0, 5.0, 1.0, 1.0))
 	_ok(off["reach"] == c["reach"], "control: a stretch that misses the surface is left as it is")
 
 
@@ -216,9 +216,9 @@ func _seed_of(kind: String) -> int:
 	return 1
 
 
-## A top as it is built ([method Tables.sanitize]): what two tops are compared by.
+## A top as it is built ([method BuiltTop.sanitize]): what two tops are compared by.
 func _top(top: Dictionary) -> String:
 	var t: Dictionary = top.duplicate(true)
 	t.erase("base")
-	var s := Tables.sanitize(t, [], {}, [])
+	var s := BuiltTop.sanitize(t, [], {}, [])
 	return str(s["top"])

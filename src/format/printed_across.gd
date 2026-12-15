@@ -1,6 +1,6 @@
 class_name PrintedAcross
 
-## PrintedAcross - one picture printed across two pages side by side, each drawing its own half of it: covering both, cropped
+## PrintedAcross - one picture printed across two leaves side by side, each drawing its own half of it: covering both, cropped
 ## evenly or to the part asked for, its foot fading into the paper. Test: tests/format/printed_across_unit.gd.
 
 ## In how many strips the foot's one gradient is drawn.

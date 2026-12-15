@@ -133,7 +133,7 @@ func _run() -> void:
 		return
 	if ink.is_empty():
 		var own: Variant = (table as Dictionary).get("title", {})
-		ink = String((own as Dictionary).get("color", TitleCard.INK)) if own is Dictionary else TitleCard.INK
+		ink = String((own as Dictionary).get("color", TitledOver.INK)) if own is Dictionary else TitledOver.INK
 	await _call(tools, "title", {"color": ink, "why": "the probe's"}, "title")
 	print("set_dresser_look_probe: done in %.1f s" % [(Time.get_ticks_msec() - t0) / 1000.0])
 	tools.release()

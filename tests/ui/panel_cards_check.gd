@@ -31,6 +31,7 @@ func _ready() -> void:
 
 
 func _run() -> void:
+	AgentsHere.register()
 	get_tree().root.size = Vector2i(1280, 720)
 	var bare := Card.new("x.bare", "Bare", &"paper")
 	_ok(not _says(bare, null), "the control - a card made with no blurb does not say what it is for")

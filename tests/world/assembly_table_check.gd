@@ -133,7 +133,7 @@ func _stands() -> void:
 	var keep: Array = format.kept_clear(format.placer.apart())
 	var at := WorkAssembly.middle_of(WrittenWork.of(w).assembly_spec, format._plan.cam_base)
 	_ok(keep.any(func(r: Rect2) -> bool: return r.has_point(at)), "the plate keeps its room on the table")
-	_ok(keep.any(func(r: Rect2) -> bool: return r.has_point(Vector2(0.34, -0.08 + Tables.ORIGIN.y))), "a pile keeps its room")
+	_ok(keep.any(func(r: Rect2) -> bool: return r.has_point(Vector2(0.34, -0.08 + BuiltTop.ORIGIN.y))), "a pile keeps its room")
 	_ok(not w.notes.has("the stock"), "nothing to say of its stocks: %s" % str(w.notes))
 
 

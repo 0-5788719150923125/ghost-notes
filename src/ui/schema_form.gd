@@ -1,7 +1,7 @@
 extends VBoxContainer
 class_name SchemaForm
 
-## SchemaForm - rows of controls built from a table of fields, for editing one map of data.
+## SchemaForm - rows of controls built from rows of fields, for editing one map of data.
 ##
 ## A registry says what can be set - each field's label, type, default, bounds or choices, and a sentence
 ## for its tooltip ([constant Storyboard.ENTRY], [constant Actions.ARGS], [constant Cast.PARAMS]) - and
@@ -64,6 +64,10 @@ const ROWS := {"type": "map", "of": {"type": "record", "fields": {
 	"of": {"type": "data", "blurb": "For a `list`: what each is, a row's type and options ([method Described.safe])."},
 	"least": {"type": "whole", "blurb": "...the fewest it may be: fewer, and it is its default."},
 	"most": {"type": "whole", "blurb": "...and the most: the first so many."},
+	"needed": {"type": "key", "blurb": "The line said where nothing is written at its place ([method Described.lacking])."},
+	"each": {"type": "key",
+		"blurb": "For a `map` that says something of each of those it is asked for: the line said of one it has nothing of."},
+	"rows": {"type": "data", "blurb": "...and what it says of one, rows as these are."},
 	"from": {"type": "list", "of": {"type": "data"},
 		"blurb": "Where in what is made so far its default lies ([method Described.safe])."},
 	"when": {"type": "list", "blurb": "What it is where other rows are something ([method Described.safe]).",

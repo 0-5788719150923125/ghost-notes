@@ -114,7 +114,7 @@ func to_make(feed: EpisodeFeed) -> bool:
 func state(feed: EpisodeFeed) -> String:
 	var dir := feed.folder() if feed != null else ""
 	if _jobs.has(dir):
-		return "running" if AgentJobs.state(String((_jobs[dir] as Dictionary)["id"])) == "running" else "queued"
+		return "running" if Asking.jobs().state(String((_jobs[dir] as Dictionary)["id"])) == "running" else "queued"
 	if _errors.has(dir):
 		return "failed"
 	return "ready" if fresh(feed) else "missing"
@@ -129,7 +129,7 @@ func said(feed: EpisodeFeed) -> String:
 			return summary(made(feed))
 		"running", "queued":
 			var job: Dictionary = _jobs[feed.folder()]
-			return "%s %s" % [String(job.get("who", "writer")), AgentJobs.activity(String(job["id"]))]
+			return "%s %s" % [String(job.get("who", "writer")), Asking.jobs().activity(String(job["id"]))]
 		"failed":
 			return String(_errors[feed.folder()])
 	if feed.words().is_empty():
@@ -175,8 +175,8 @@ func stop(feed: EpisodeFeed) -> void:
 	if not _jobs.has(dir):
 		return
 	var id := String((_jobs[dir] as Dictionary)["id"])
-	AgentJobs.cancel(id)
-	AgentJobs.forget(id)
+	Asking.jobs().cancel(id)
+	Asking.jobs().forget(id)
 	_jobs.erase(dir)
 
 
@@ -186,11 +186,11 @@ func tick() -> void:
 	for dir: Variant in _jobs.keys():
 		var job: Dictionary = _jobs[dir]
 		var id := String(job["id"])
-		var st := AgentJobs.state(id)
+		var st := Asking.jobs().state(id)
 		if st == "queued" or st == "running":
 			continue
-		var res := AgentJobs.result(id)
-		AgentJobs.forget(id)
+		var res := Asking.jobs().result(id)
+		Asking.jobs().forget(id)
 		_jobs.erase(dir)
 		var err := "the job was lost" if st.is_empty() else ""
 		if st == "failed":
@@ -247,7 +247,7 @@ func _submit(feed: EpisodeFeed, spec: Dictionary, stamp: String, got: Variant = 
 	var kind := String(spec.get("kind", "text"))
 	job["dir"] = dir.path_join("jobs").path_join(key if got == null else "%s_%s" % [key, kind])
 	job["label"] = "%s %s" % [label.to_lower(), dir.get_file()]
-	var id := AgentJobs.submit(job)
+	var id := Asking.jobs().submit(job)
 	if id.is_empty():
 		return "this session cannot start agents (read-only)"
 	_jobs[dir] = {"id": id, "feed": feed, "stamp": stamp, "who": "writer" if kind == "text" else "painter"}
@@ -308,7 +308,7 @@ func _after(_got: Dictionary, _feed: EpisodeFeed) -> Dictionary:
 	return {}
 
 
-## What that job's result [param res] ([method AgentJobs.result]) makes of [param got]: as kept, or why
+## What that job's result [param res] ([method Asking.Jobs.result]) makes of [param got]: as kept, or why
 ## it cannot be.
 func _land_after(_res: Dictionary, _got: Dictionary, _feed: EpisodeFeed) -> Variant:
 	return "nothing is landed after this step"

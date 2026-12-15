@@ -1,6 +1,6 @@
 {"label": "Prism split",
 	"blurb": "One prism strains and breaks into two: a twin in the opposite color is pulled out of it, the bond between them holds, taut and quivering, then tears, and each springs to its own place.",
-	"framing": "field",
+	"rotation": ["static"], "framing": "field",
 	"view": {"move": 0.01, "zoom": 0.02},
 	"fields": {
 		"split": {"label": "Split", "type": "choice", "options": "splits", "default": null,

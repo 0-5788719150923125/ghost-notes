@@ -214,7 +214,7 @@ func _initialize() -> void:
 	_check_attention(t)
 	_check_aside_end()
 	_ok(Format.part_settings("study", "laid_book").has("page_m") and String(Format.part_settings("study", "set")["generator"])
-		== "dressed_top",
+		== "laid_top",
 		"...its book lies on the desk a set generates")
 	var offers := SetPart.adds_of("study")
 	_ok(offers.size() == 1 and bool((offers[0] as Dictionary)["many"]) and bool((offers[0] as Dictionary)["expected"])
@@ -326,8 +326,8 @@ func _check_leap() -> void:
 	part.after_advance(0.016)
 	var tabs := part._tabs.tabs
 	var open_at := 0.012 + maxf(part.book_block().x - 0.024, 0.0) * share
-	_ok(tabs.size() == 2 and tabs[0].node != null and tabs[0].at < open_at and open_at - tabs[0].at <= PageTabs.PAGE
-		and tabs[1].at > open_at + PageTabs.PAGE * 4.0,
+	_ok(tabs.size() == 2 and tabs[0].node != null and tabs[0].at < open_at and open_at - tabs[0].at <= LeafTabs.PAGE
+		and tabs[1].at > open_at + LeafTabs.PAGE * 4.0,
 		"a tab is stuck at each page the script opens: on the left page of the two open, and right of them for a later page")
 	heard.at = here - PassagesPart.OPEN_LEAD + 0.5
 	part.advance(null, 0.016, 0.0)
@@ -347,8 +347,8 @@ func _check_leap() -> void:
 	part.book_typeset(lay)
 	part.after_advance(0.016)
 	var now_at := 0.012 + maxf(part.book_block().x - 0.024, 0.0) * part.book_block().y
-	_ok(tabs.size() == 2 and tabs[0].at < now_at - PageTabs.PAGE * 4.0 and tabs[1].at < now_at
-		and now_at - tabs[1].at <= PageTabs.PAGE,
+	_ok(tabs.size() == 2 and tabs[0].at < now_at - LeafTabs.PAGE * 4.0 and tabs[1].at < now_at
+		and now_at - tabs[1].at <= LeafTabs.PAGE,
 		"...and the tab of the page left is on the left of the pages open now, the other on the left page of the two")
 	part.free()
 	book.node.free()

@@ -1,0 +1,50 @@
+{
+	"label": "Fans in a wall",
+	"blurb": "A unit's scene.",
+	"framing": "subject",
+	"tables": {
+		"sets": {
+			"blurb": "The wheels.",
+			"rows": {
+				"it": {
+					"depth": 0.6,
+					"drive": {
+						"speed": [
+							2.0,
+							5.0
+						],
+						"forward": true
+					},
+					"tooth": 0.06,
+					"least": 4,
+					"grid": [
+						4,
+						2
+					],
+					"gap": 0.4,
+					"size": 0.18
+				}
+			}
+		}
+	},
+	"steps": [
+		{
+			"layer": "meshed",
+			"set": {
+				"arms": [
+					5
+				],
+				"arm_weight": 0.6,
+				"plate": 0.0,
+				"hue": 0.55,
+				"sets": [
+					[
+						{
+							"of": "sets.it"
+						}
+					]
+				]
+			}
+		}
+	]
+}

@@ -4,7 +4,7 @@ class_name LayeredRows
 ## LayeredRows - what a book of scenes made in layers brings the Format card (the part `spread_layers`, [SpreadLayersPart]): its
 ## top's rows ([method TopRows.on_card]) carried to the book in the reading's document beside the note's design ([LayeredDesign],
 ## of the part's `design`). It hands the reading the walk that rests the voice for the book ([FormatWalk], [method
-## BookOpensPart.voiced]), the Props card each layer as an entry under its scene ([LayerPieces]), and the note's Pipeline card the
+## BookOpensPart.voiced]), the Props card each layer as an entry under its scene ([LayerEntries]), and the note's Pipeline card the
 ## steps of data/pipelines/ by the design's name ([MadeSteps]): the scenes made in layers from the script's briefs by the design's
 ## engineer ([method _engineer]), ⟳ making them again, and each layer's picture, painted on Generate where it is missing once they
 ## are made.
@@ -35,7 +35,7 @@ static func for_note(ctx: Dictionary) -> LayeredRows:
 	card._top = TopRows.on_card(ctx)
 	if card._panel != null:
 		card._panel.walk = FormatWalk.new(key, Callable())
-		card._panel.prop_sections.append(LayerPieces.new(card))
+		card._panel.prop_sections.append(LayerEntries.new(card))
 		card._panel.document_parts[card.made.block] = func() -> Dictionary:
 			return {card.made.block: card.made.held_of(card._panel.note_path)}
 	card._section = MadeSteps.of(card._steps.pipeline.label, card._steps.pipeline.grouped(), card)
@@ -57,11 +57,11 @@ func _words() -> String:
 
 
 ## The engineer's tools (data/toolsets/ by the design's name), over the note as it stands.
-func _tools() -> DraftTools:
-	return DraftTools.of(design_key, "", {"note": _note(), "body": _words, "begun": made.load_of(_note()), "painter": Illustrations, "live": func() -> Dictionary:
+func _tools() -> Object:
+	return Asking.ask("draft_tools", [design_key, "", {"note": _note(), "body": _words, "begun": made.load_of(_note()), "painter": Illustrations, "live": func() -> Dictionary:
 		var subs: Node = _panel.subtitles if _panel != null and is_instance_valid(_panel) else null
 		var live: Variant = subs.get("document") if subs != null and is_instance_valid(subs) else null
-		return live if live is Dictionary else _top.parts().shown()})
+		return live if live is Dictionary else _top.parts().shown()}])
 
 
 ## The design's layers' pictures, each painted or not ([method LayeredDesign.pictures_of]).
@@ -115,11 +115,16 @@ static func _stood_of(design: Dictionary, words: String) -> bool:
 
 ## The design's engineer set to work (its tools, and the words of the design's `rules`): it sets the cover right first, then makes
 ## each scene in layers of its own from the script's brief, has each layer's picture painted, looks at the cover and every scene
-## as the show sees them, and refines them in rounds. One at a time a note ([method AgentJobs.run]); what it made is kept at each
+## as the show sees them, and refines them in rounds. One at a time a note ([method Asking.Jobs.run]); what it made is kept at each
 ## change ([LayeredDesign]).
 func _engineer() -> void:
 	var note := _note()
 	var tools := _tools()
+	if tools == null:
+		if _section != null:
+			_section.tell("The %s did not start: %s." % [_engineer_name(), Asking.NOBODY])
+		return
+	var kept: Dictionary = tools.get("kept")
 	var words := _words()
 	var dir := LayeredDesign.folder_of(note)
 	if dir.is_empty():
@@ -129,12 +134,12 @@ func _engineer() -> void:
 	var look: Variant = (FrontMatter.read_block(words).data as Dictionary).get("illustrations", {})
 	var style := Illustrations.style_in(look as Dictionary) if look is Dictionary else ""
 	var vars := {"title": FrontMatter.field_of(words, "title"), "most": made.most,
-		"scenes": LayeredDesign.told(design_key, tools.kept, words, Illustrations),
-			"cover": LayeredDesign.cover_told(design_key, tools.kept, words, Illustrations),
+		"scenes": LayeredDesign.told(design_key, kept, words, Illustrations),
+			"cover": LayeredDesign.cover_told(design_key, kept, words, Illustrations),
 		"style": style.replace("\"", "'") if not style.is_empty() else Rules.say(made.rules + ".style_own"),
 		"fold": int(made.cards.fold), "words_z": "%.2f" % made.cards.front}
-	var who := NoteAgents.pick("designer")
-	var res := await AgentJobs.run(engineer_key(note), {"kind": "text", "backend": String(who["agent"]), "tier": "best",
+	var who := Asking.who("designer")
+	var res := await Asking.jobs().run(engineer_key(note), {"kind": "text", "backend": String(who["agent"]), "tier": "best",
 		"dir": dir.path_join("jobs").path_join("%s_engineer_%d" % [design_key, int(Time.get_unix_time_from_system())]),
 			"label": _engineer_name(),
 		"model": String(who["model"]), "effort": String(who["effort"]),
@@ -143,7 +148,7 @@ func _engineer() -> void:
 	StatusLog.say(_engineer_name(), String(res["text"]).strip_edges() if bool(res.get("ok", false)) else String(res["error"]))
 
 
-## What the engineer of note [param note] is known by ([method AgentJobs.at_work]).
+## What the engineer of note [param note] is known by ([method Asking.Jobs.at_work]).
 func engineer_key(note: String) -> String:
 	return "%s|%s" % [design_key, note]
 
@@ -164,7 +169,7 @@ func made_shown() -> bool:
 
 
 func made_stop() -> void:
-	AgentJobs.give_up(engineer_key(_note()))
+	Asking.jobs().give_up(engineer_key(_note()))
 	Illustrations.stop(layer_keys())
 
 
@@ -190,10 +195,10 @@ func step_row(step: String, r: PipelineRow) -> void:
 	var note := _note()
 	if step == _design_step():
 		var key := engineer_key(note)
-		var error := AgentJobs.error_of(key)
-		r.state = "running" if AgentJobs.at_work(key) \
+		var error := Asking.jobs().error_of(key)
+		r.state = "running" if Asking.jobs().at_work(key) \
 			else ("failed" if not error.is_empty() else ("made" if _stood() else "missing"))
-		r.said = error if not error.is_empty() else AgentJobs.line_of(key) if not AgentJobs.line_of(key).is_empty() \
+		r.said = error if not error.is_empty() else Asking.jobs().line_of(key) if not Asking.jobs().line_of(key).is_empty() \
 			else ("every spread made" if r.state == "made" else "")
 		r.wraps = true
 		r.vars = {"made": not _layer_pictures().is_empty()}
@@ -205,7 +210,7 @@ func step_row(step: String, r: PipelineRow) -> void:
 
 func step_redo(step: String) -> void:
 	if step == _design_step():
-		if not AgentJobs.at_work(engineer_key(_note())):
+		if not Asking.jobs().at_work(engineer_key(_note())):
 			_engineer()
 		return
 	var im := _layer(step)

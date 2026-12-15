@@ -248,8 +248,8 @@ func _init() -> void:
 	var slow: Dictionary = piece_act.call("piece, slow, 10", "swirl")
 	var quick: Dictionary = piece_act.call("piece, quick, 10", "swirl")
 	# (its lean grows with its circle: kept to the quick one's, the slow one would lean about 0.1 rad)
-	_ok(float(width_of.call(slow)) > float(width_of.call(quick)) * 1.6 and float(width_of.call(quick)) < 2.0 * (HeldPiece.SWIRL
-		+ HeldPiece.SWAY) + 0.002 and float(tip_of.call(slow)) > 0.15,
+	_ok(float(width_of.call(slow)) > float(width_of.call(quick)) * 1.6 and float(width_of.call(quick)) < 2.0 * (HeldOut.SWIRL
+		+ HeldOut.SWAY) + 0.002 and float(tip_of.call(slow)) > 0.15,
 		"a slow swirl is a wider circle (%.3f m across) leaning what is in it %.3f rad (control: a quick one %.3f m, %.3f rad)"
 			% [float(width_of.call(slow)), float(tip_of.call(slow)), float(width_of.call(quick)), float(tip_of.call(quick))])
 	var none := VerbLaws.vocabulary(HandsPart.present("studio", {}))
@@ -699,8 +699,8 @@ func _check_head() -> void:
 			and String(again["prompt"]).contains("crosses"),
 		"the head's designer is told what a phrase is written as, and asked again shown each phrase measured: %s"
 			% ", ".join(Rules.missing))
-	_ok(HeadBank.phrases_of(TextGen.extract_json("Here: " + JSON.stringify({"phrases": bank}))).size() == 5
-		and HeadBank.phrases_of(TextGen.extract_json("no")).is_empty(),
+	_ok(HeadBank.phrases_of(WrittenJson.read("Here: " + JSON.stringify({"phrases": bank}))).size() == 5
+		and HeadBank.phrases_of(WrittenJson.read("no")).is_empty(),
 		"its answer is read as a bank")
 	_ok(PassageText.voice_marks_only("Soft. <!-- head: weave --> Now.", [],
 		String(Format.answer("studio", "reader_marks"))).contains("<!-- head: weave -->"),
@@ -814,7 +814,7 @@ func _check_places() -> void:
 	Rules.missing.clear()
 	put.clear()
 	var scene := {"now": func() -> Dictionary: return {"y": 2.0}, "fields": SetPlaces.fields(), "role": "camera", "roles": fake["roles"],
-		"needs": RoleDesign.needs_text("camera"), "place": fake["place"], "place_role": fake["place_role"],
+		"needs": Designing.needs_text("camera"), "place": fake["place"], "place_role": fake["place_role"],
 		"look": func(_dir: String, _draft: Dictionary) -> Dictionary:
 			return {"report": "THE STUDIO, measured.", "views": [], "drafted": true}}
 	var tools := PropTools.new()

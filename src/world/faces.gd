@@ -3,7 +3,7 @@ class_name Faces
 
 ## Faces - the picture on a screen's or a printed thing's face, written as rows and one hook: its `size` in pixels, its `layers`
 ## (each `words`, a `picture`, a `grid` of letters, `shapes` drawn from rows of their own ([FaceShapes]), or a `print`, a card's
-## face ([PrintedCard]): what, where, in which type face; each drawn into a picture of its own), the `states` it reads by name and
+## face ([PrintedFace]): what, where, in which type face; each drawn into a picture of its own), the `states` it reads by name and
 ## `drawn`, the body of the `face` hook ([constant Ornaments.HOOKS]): the color at each point `uv` of the face at show time `t`,
 ## composing the layers through `layer(k, uv)` (`shaders/face.gdshader`). A face with no `drawn` shows its layers one over
 ## another; one layer alone is the picture itself.
@@ -86,7 +86,7 @@ class Shown:
 	var values := PackedFloat32Array()
 
 	## The card's face a `print` draws (its first), null where none does.
-	var printed: PrintedCard.Face = null
+	var printed: PrintedFace.Face = null
 
 	## Its print shows [param art], drawn again where that is another picture: whether it is.
 	func shows(art: Texture2D) -> bool:
@@ -251,15 +251,15 @@ static func shown(owner: Node, face: Dictionary, seed := 0.0) -> Shown:
 
 ## A card's face drawn under [param owner], [param printing]'s, its picture its own size: what is on it is set on its [member
 ## Shown.printed] before its first frame.
-static func printed_by(owner: Node, printing: PrintedCard, back := false, seed := 0) -> Shown:
+static func printed_by(owner: Node, printing: PrintedFace, back := false, seed := 0) -> Shown:
 	var out := Shown.new()
 	out.printed = _print(printing, back, seed)
-	out.canvas = PrintedCard.viewport(owner, out.printed, printing.px)
+	out.canvas = PrintedFace.viewport(owner, out.printed, printing.px)
 	return out
 
 
-static func _print(printing: PrintedCard, back: bool, seed: int) -> PrintedCard.Face:
-	var f := PrintedCard.Face.new()
+static func _print(printing: PrintedFace, back: bool, seed: int) -> PrintedFace.Face:
+	var f := PrintedFace.Face.new()
 	f.printing = printing
 	f.back = back
 	f.seed = seed
@@ -278,7 +278,7 @@ static func _size_of(face: Dictionary) -> Vector2i:
 ## One layer, drawn into its own picture: words, a picture or a grid of letters over its span of the face, or its shapes.
 class _Layer extends Control:
 	var shapes: FaceShapes = null
-	var printed: PrintedCard.Face = null
+	var printed: PrintedFace.Face = null
 	var _row: Dictionary
 	var _face: Vector2
 
@@ -294,7 +294,7 @@ class _Layer extends Control:
 		if String(row.get("kind", "")) == "print":
 			var span := _vec(row.get("span"), Vector2.ONE) * face
 			var look: Variant = row.get("look")
-			printed = Faces._print(PrintedCard.new(PrintedCard.row_of(String(row.get("of", "card"))), look if look is Dictionary
+			printed = Faces._print(PrintedFace.new(PrintedFace.row_of(String(row.get("of", "card"))), look if look is Dictionary
 				else {}, span),
 				bool(row.get("back", false)), roundi(seed * 65536.0))
 			printed.card = row["says"] if row.get("says") is Dictionary else {}

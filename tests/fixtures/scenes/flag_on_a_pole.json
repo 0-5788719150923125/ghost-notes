@@ -1,0 +1,35 @@
+{
+	"label": "A flag on a pole",
+	"blurb": "A unit's scene.",
+	"framing": "plane",
+	"view": false,
+	"steps": [
+		{
+			"layer": "woven",
+			"set": {
+				"columns": 20,
+				"rows": 12,
+				"width": 0.9,
+				"length": 0.55,
+				"top": -0.35,
+				"pin_by": [
+					0,
+					2
+				],
+				"pin_end": false,
+				"gather": 0.0,
+				"cord": false,
+				"gravity": 0.2,
+				"tears": false,
+				"blows": [
+					0.6,
+					0.5
+				],
+				"from": 0.1,
+				"steady": 5.0,
+				"opacity": 1.0,
+				"sways": 0.0
+			}
+		}
+	]
+}

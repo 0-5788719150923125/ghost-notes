@@ -706,6 +706,7 @@ func _build_side(side: VBoxContainer) -> void:
 		+ "character's sheets and changes it as you ask: each change a version.",
 		toggle_refine)
 	_refine_btn.toggle_mode = true
+	_refine_btn.visible = TalkedOver.offered()
 	_act_btn = Controls.button("Act…", "Work on the action with an animator, who plays takes of it on this figure and changes "
 		+ "it as you ask; keep it once it acts as it should.", toggle_act)
 	_act_btn.toggle_mode = true

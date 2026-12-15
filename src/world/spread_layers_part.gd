@@ -1,8 +1,8 @@
 extends FormatPart
 class_name SpreadLayersPart
 
-## SpreadLayersPart - what stands up off each spread of a bound book: the scene's layers ([LayeredDesign], the row `design`
-## names), each a picture on a folded card ([UprightCards], [Creased]), its floor printed across both pages under them
+## SpreadLayersPart - what stands up as two leaves open: the scene's layers ([LayeredDesign], the row `design`
+## names), each a picture on a folded card ([StoodFolds], [Creased]), its floor printed across both pages under them
 ## ([PrintedAcross]), and the cover as the design has it ([method BoundBookPart.fit_cover]).
 ##
 ## A scene stands the design's layers where the design makes it, else the script's own marks: its picture (`<!-- image: -->`) as
@@ -76,7 +76,7 @@ class Piece:
 	var tex: Texture2D
 	var uv := Rect2(0.0, 0.0, 1.0, 1.0)
 	var whole := false
-	var card: UprightCards.Stood
+	var card: StoodFolds.Stood
 
 
 ## What one spread stands: its pieces, the scenery first, and what its camera keeps clear of ([BookKit.Standing]).
@@ -215,7 +215,7 @@ func _entry(lay: SpreadLayout, s: int) -> Dictionary:
 
 
 ## Picture [param key] standing in [param out] as [param card].
-func _stand(out: Scene, key: String, card: UprightCards.Stood) -> Piece:
+func _stand(out: Scene, key: String, card: StoodFolds.Stood) -> Piece:
 	var pc := Piece.new()
 	pc.key = key
 	pc.card = card
@@ -252,7 +252,7 @@ static func cropped(shape: float, want: float) -> Rect2:
 
 
 ## The cut-outs, farthest back first, each as tall as what it shows at its depth, the spread made smaller together where one would
-## not stand ([method UprightCards.together]).
+## not stand ([method StoodFolds.together]).
 func _stand_cutouts(out: Scene, asked: Dictionary, made: bool, written: Array) -> void:
 	var designed: Array = asked.get("pieces", []) if asked.get("pieces") is Array else []
 	var keys := PackedStringArray()
@@ -283,7 +283,7 @@ func _stand_cutouts(out: Scene, asked: Dictionary, made: bool, written: Array) -
 			card = layers.cards.one.merged(layers.cards.place(i, told.size(), aspect)).merged(card, true)
 		stand.append(card)
 		of.append(i)
-		asks.append(UprightCards.shared_ask(card, ask))
+		asks.append(StoodFolds.shared_ask(card, ask))
 		aspects.append(aspect)
 	var heights := layers.cards.together(stand, asks, aspects)
 	for i in stand.size():
@@ -316,7 +316,7 @@ func _place() -> void:
 		var leaf := Vector3(cos(a), sin(a), 0.0)
 		var leaf_from := Vector3(0.0, book.spine_t, 0.0)
 		# (the turning leaf's flat lies off its start by its roll's rise, and its back is the next spread's left page)
-		var leaf_at := leaf_from + Vector3(-sin(a), cos(a), 0.0) * BookSection.rise(book.roll_t)
+		var leaf_at := leaf_from + Vector3(-sin(a), cos(a), 0.0) * BoundSection.rise(book.roll_t)
 		_open.right = leaf if turning else Vector3.RIGHT
 		_open.right_at = leaf_at if turning else flat_at
 		_open.right_from = leaf_from if turning else flat_from
@@ -326,7 +326,7 @@ func _place() -> void:
 			_next.left = leaf
 			_next.left_at = leaf_at
 			_next.left_from = leaf_from
-			_next.left_roll = BookSection.turned(book.roll_t)
+			_next.left_roll = BoundSection.turned(book.roll_t)
 			_next.right = Vector3.RIGHT
 			_next.right_at = flat_at
 			_next.right_from = flat_from
@@ -445,9 +445,9 @@ func _desk_reach() -> float:
 	var look: Dictionary = format.asked("top_look", [], {})
 	if look.is_empty():
 		return INF
-	var top: Dictionary = look["top"] if look.get("top") is Dictionary else Tables.DEFAULT_TOP
-	var size: Array = top.get("size", Tables.DEFAULT_TOP["size"])
-	return (float(size[1]) * 0.005 + Tables.ORIGIN.y - _desk_edge) / page_m(format.key)
+	var top: Dictionary = look["top"] if look.get("top") is Dictionary else BuiltTop.DEFAULT_TOP
+	var size: Array = top.get("size", BuiltTop.DEFAULT_TOP["size"])
+	return (float(size[1]) * 0.005 + BuiltTop.ORIGIN.y - _desk_edge) / page_m(format.key)
 
 
 func advance(_features: Variant, _delta: float, _bookend: float) -> void:

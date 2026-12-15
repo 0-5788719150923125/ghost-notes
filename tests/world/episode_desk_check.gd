@@ -204,7 +204,7 @@ func _row() -> void:
 		and not Format.pickable().has("desk"), "the desk is Table's format, needing an episode, never remembered as the setting")
 	var mf := Format.make("desk")
 	_ok(mf.part_by("written_acts") is WrittenActsPart and mf.part_by("top") is TopPart
-		and mf.part_by("page_framing") is PageFramingPart,
+		and mf.part_by("page_framing") is WritingFramingPart,
 		"the desk's definition makes its desk and its episode's part beside it")
 	mf.free()
 
@@ -520,12 +520,12 @@ static func _with_pen(pen: PenPart) -> WrittenActsPart:
 
 
 ## What episode [param m]'s camera frames now, and the part that says it.
-static func _shot(m: WrittenActsPart) -> PageShot.Framing:
+static func _shot(m: WrittenActsPart) -> FlatShot.Framing:
 	return _seen(m).watch.framing(_seen(m).camera_lead())
 
 
-static func _seen(m: WrittenActsPart) -> PageFramingPart:
-	return m.format.part_by("page_framing") as PageFramingPart
+static func _seen(m: WrittenActsPart) -> WritingFramingPart:
+	return m.format.part_by("page_framing") as WritingFramingPart
 
 
 ## A pen with no floor under its first action, for the control.
@@ -868,7 +868,7 @@ func _kept() -> void:
 	plan["format"] = "letter"
 	ep.write_json("plan", plan)
 	_ok(String(ep.fact("format")) == "table", "CONTROL: a format no table plays is the table")
-	var built: Array = SetPart.described(WrittenActsPart.own_table("desk"), PrintedCard.palette_of({}), "table")["things"]
+	var built: Array = SetPart.described(WrittenActsPart.own_table("desk"), PrintedFace.palette_of({}), "table")["things"]
 	_ok(built.size() == 2, "the desk's table stands: its pad and its pen (%d things)" % built.size())
 	var raw: Array = WrittenActsPart.own_table("desk")["things"]
 	var played := raw.size() == 2 and str(raw[0]["parts"]) == str(PropMakes.own_of("legal_pad")["thing"]["parts"]) \

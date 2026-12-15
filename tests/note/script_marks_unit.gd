@@ -894,7 +894,7 @@ func _dispatch_mark(k: String, ex: String) -> void:
 			var d := ScriptWalk.read(head + ex + tail, {}, {}, "dispatch")
 			var a: Dictionary = d["actions"][0]
 			_ok(String(a["kind"]) == "picture" and String(a["screen"]) == "feed"
-				and Manuscript.images(ScreensPart.pictures_only(ex)).size() == 1
+				and Manuscript.images(Pinned.pictures_only(ex)).size() == 1
 				and not (d["spoken"] as PackedStringArray).has("picture"),
 					"a picture on a screen is not pinned there, or not painted")
 			# told `unwatched`, it is the same mark to the editor and the same picture to the painter
@@ -905,14 +905,14 @@ func _dispatch_mark(k: String, ex: String) -> void:
 			var found := row.search(aside)
 			_ok(aside != ex and found != null and found.get_string() == aside.strip_edges() and bool(told.get("unwatched", false))
 				and String(told["screen"]) == "feed"
-				and String(told["key"]) == String(a["key"]) and Manuscript.images(ScreensPart.pictures_only(aside)).size()
+				and String(told["key"]) == String(a["key"]) and Manuscript.images(Pinned.pictures_only(aside)).size()
 					== 1,
 				"a picture told unwatched is not its row's mark, or not the same picture")
 		"video_screen":
 			var d := ScriptWalk.read(head + ex + tail, {}, {}, "dispatch")
 			var a: Dictionary = d["actions"][0]
 			var clips := 0
-			for im: Variant in ScreensPart.pictures_in(ex):
+			for im: Variant in Pinned.pictures_in(ex):
 				if (im as Dictionary).has("clip"):
 					clips += 1
 			_ok(String(a["kind"]) == "picture" and String(a["screen"]) == "tv" and String(a.get("clip", "")) == "dog.webm"
@@ -954,9 +954,9 @@ func _dispatch_mark(k: String, ex: String) -> void:
 				+ "\n```\n\n<!-- live: tablet -->\n\n<!-- /tablet -->" + tail, {}, {}, "dispatch")
 			var blocks: Array = (((d["tablet"] as Dictionary)["pages"] as Array)[0] as Dictionary)["blocks"]
 			var players := blocks.filter(func(b: Dictionary) -> bool:
-				return String(b["kind"]) == "image" and String(b.get("key", "")) == Manuscript.image_key(BrowsedPart.PLAYER))
+				return String(b["kind"]) == "image" and String(b.get("key", "")) == Manuscript.image_key(Paged.PLAYER))
 			_ok(players.size() == 1 and (d["warnings"] as PackedStringArray).is_empty()
-				and ScreensPart.pictures_in(head + ex + tail).is_empty(), "a player is not on the page, or is painted")
+				and Pinned.pictures_in(head + ex + tail).is_empty(), "a player is not on the page, or is painted")
 		"replay":
 			var d := ScriptWalk.read(head + "<!-- tablet -->\n\n" + ex + "\n\n<!-- /tablet -->" + tail, {}, {}, "dispatch")
 			_ok(String(d["speakable"]).contains("<!-- heard: tablet -->") and (d["spoken"] as PackedStringArray).count("begins")

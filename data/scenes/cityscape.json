@@ -1,6 +1,6 @@
 {"label": "Cityscape",
 	"blurb": "A skyline standing upright in rows, each building as tall as its own slice of the spectrum, its windows lighting in clusters and going dark again, under stars, snow, rain or a bare sky.",
-	"framing": "field", "view": false,
+	"rotation": ["static"], "framing": "field", "view": false,
 	"fields": {
 		"skyline": {"label": "Skyline", "type": "choice", "options": "skylines", "default": null,
 			"blurb": "The skyline's profile: a dense downtown of many narrow blocks, a cluster of tall towers, a mix, or a low-rise spread."},

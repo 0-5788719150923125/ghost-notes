@@ -10,7 +10,7 @@ class_name EpisodeSetPart
 ## what is dealt on it (`dealt`) and the opening (`opening`).
 ##
 ## It holds the show's plan ([EpisodePlan]: one seeded stream deciding the eye, the lamp, the pile and the places together) and
-## stands the episode from it: the eye, the lamp and the room's dark, the top ([Tables.Stood]) and the things on it, the light,
+## stands the episode from it: the eye, the lamp and the room's dark, the top ([BuiltTop.Stood]) and the things on it, the light,
 ## the air, the work, the pictures as they land - what is dealt made for the plan before the set stands round it, its mixes
 ## planned once it stands. Everything is a function of show time: the acts are the reading's own marks, placed in the rests the
 ## voice left for them by the `gaps` part, so a render draws exactly what the live reading drew, and a scrub lands the set where
@@ -136,7 +136,7 @@ var _now := 0.0:
 		_now = x
 		_tell_dealt()
 ## The top standing, with the painting as it is laid on it.
-var top := Tables.Stood.new()
+var top := BuiltTop.Stood.new()
 ## The episode's pictures as they land, read again where one is painted over.
 var pictures := PicturesRead.new(Callable())
 ## The episode's files, as the set standing was built from them.
@@ -618,8 +618,8 @@ func _build_set(spec: Dictionary) -> void:
 	# ...and the light handed what it reads before anything stands on it (the box's shade is its)
 	_hand_light()
 	# the name over this set is printed in the color it was given to stand out from it
-	var name_card: TitleCard = format.asked("opening_title")
-	name_card.ink = TitleCard.ink_of(spec)
+	var name_card: TitledOver = format.asked("opening_title")
+	name_card.ink = TitledOver.ink_of(spec)
 	name_card.queue_redraw()
 	_stand_things(spec)
 	# ...then each lit, shaded and handed to the work, in the order it stood
@@ -773,13 +773,13 @@ func _look_again() -> void:
 	_watch_files(dir)
 	# ...what is dealt's own: each one's picture and each printing's back
 	format.asked("dealt_pictures", [dir])
-	# The painting of the episode's surface, laid wherever the top takes it ([Tables]: its cloth, its top, a runner...) - or each
+	# The painting of the episode's surface, laid wherever the top takes it ([BuiltTop]: its cloth, its top, a runner...) - or each
 	# such surface's own color until it is painted - and its depth, where a height map that lies under it was drawn
 	# (`height.json` beside it is its fit)
 	var was := top.painting
 	if top.take(dir, _picture) and top.painting != was:
 		_ground = _lightness()
-		_light_part.hand_ground(_ground, Tables.lightness(_plan.unpainted()))
+		_light_part.hand_ground(_ground, BuiltTop.lightness(_plan.unpainted()))
 	# a painting that landed after the flames stood (live, it is painted while a reading can already
 	# be playing) lights the set again
 	if top.painting != _beside("light").get(&"lit_for"):
@@ -796,7 +796,7 @@ func _look_again() -> void:
 	# The room past it ([RoomPart]), a dark shade of the palette until it is painted; a set seen from every side stands in the
 	# dark ([member EpisodePlan.dark_room])
 	if _room().call(&"take", _picture(dir.path_join("backdrop.png")), _plan.dark_room,
-			Colors.color(String(PrintedCard.palette_of(_plan.look)[0])).darkened(0.25)):
+			Colors.color(String(PrintedFace.palette_of(_plan.look)[0])).darkened(0.25)):
 		_beside("light").call(&"reflect")
 
 
@@ -834,7 +834,7 @@ func _picture(path: String) -> Texture2D:
 ## What is measured of each of the episode's pictures as it is read: the foil key what is dealt is printed by, and its small copy
 ## in linear light, which the light reads the top's lightness from.
 static func _measure(img: Image) -> Dictionary:
-	return {"key": FoilPrint.key_of(img), "small": Tables.small_light(img)}
+	return {"key": FoilPrint.key_of(img), "small": BuiltTop.small_light(img)}
 
 
 func _picture_key(path: String) -> Vector2:
@@ -854,11 +854,11 @@ func _lightness() -> PackedFloat32Array:
 ## the ground the eye sees - none lit yet.
 func _hand_light() -> void:
 	_beside("light").call(&"hand", {"props": _props, "camera": _plan.cam_base, "seed": _plan.seed_value,
-		"middle": Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y), "lying_at": _plan.dealt.pile.middle, "room": _backdrop_mat,
+		"middle": Vector3(BuiltTop.ORIGIN.x, 0.0, BuiltTop.ORIGIN.y), "lying_at": _plan.dealt.pile.middle, "room": _backdrop_mat,
 		"lamp_base": _plan.lamp_base, "ambient": _plan.ambient, "ride": _beside("ride").get(&"ride"),
-		"lum_rect": _places.seen, "lum_grid": _places.seen_by, "lum": _ground, "flat": Tables.lightness(_plan.unpainted()),
+		"lum_rect": _places.seen, "lum_grid": _places.seen_by, "lum": _ground, "flat": BuiltTop.lightness(_plan.unpainted()),
 		"seen": TopView.seen_points(_plan.cam_base, _cam.fov, top.top, _places.seen, _places.seen_by),
-		"paper_lum": Tables.lightness(Colors.color(_plan.stock("#efe6d2")))})
+		"paper_lum": BuiltTop.lightness(Colors.color(_plan.stock("#efe6d2")))})
 
 
 ## The set lit again ([method LightPart.relight]) for the painting it is lit for.
@@ -870,7 +870,7 @@ func _relight() -> void:
 ## view on the far edge of the plain top, its picture in the episode's folder.
 func _room() -> Object:
 	var room := _beside("room")
-	room.call(&"stand", _plan.cam_base, Vector3(0.0, 0.0, Tables.far_edge()), files.dir)
+	room.call(&"stand", _plan.cam_base, Vector3(0.0, 0.0, BuiltTop.far_edge()), files.dir)
 	return room
 
 

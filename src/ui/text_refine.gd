@@ -2,16 +2,16 @@ extends PanelContainer
 class_name TextRefine
 
 ## TextRefine - Refine… for a note's text, opened from the window the text is written in (the Body's editor, the Direction's box):
-## a conversation with a writer ([WriterChat]) as a chat - what the author said, what the writer said and every change it made to
+## a conversation with a writer ([TalkedOver]) as a chat - what the author said, what the writer said and every change it made to
 ## the text (the lines it took out and put in), what each turn cost and how much of it came from the cache - scrolled back
 ## through, kept with the note. Below it a bar and the line the writer reports while it works, and the box the author writes in,
 ## as tall as what is written in it ([GrowingText]). Who answers is the note's role the conversation names ([member
-## WriterChat.role]: its Writer, or a designer), chosen on its Agents card and said on hover: another agent chosen mid-way is told
+## TalkedOver.role]: its Writer, or a designer), chosen on its Agents card and said on hover: another agent chosen mid-way is told
 ## what was said and goes on from there.
 ##
 ## It is docked INTO the window it was opened from ([RefineDock]: that window widens to hold it at its right, or the side panel
 ## holding the card does), so each change is seen landing in the text as the writer makes it; its Refine button opens and folds
-## it. Folded, the conversation goes on: its owner polls it ([method WriterChat.poll]) and this shows what it missed when opened
+## it. Folded, the conversation goes on: its owner polls it ([method TalkedOver.poll]) and this shows what it missed when opened
 ## again.
 
 ## Where the conversations of a text kept in no note are: a test's own folder, never the author's.
@@ -26,7 +26,7 @@ const COL_ERROR := Color(1.0, 0.68, 0.42)
 ## The most lines of a change shown, each side.
 const DIFF_LINES := 8
 
-var chat: WriterChat
+var chat: TalkedOver
 var _head: Label                  # what it refines, over the conversation
 
 var _scroll: ScrollContainer
@@ -44,7 +44,7 @@ var _shown_busy := false
 
 
 ## A refine of [param conversation], headed "Refine - [param what]", folded until it is opened ([method open_beside]).
-func _init(conversation: WriterChat, what: String) -> void:
+func _init(conversation: TalkedOver, what: String) -> void:
 	chat = conversation
 	visible = false
 	custom_minimum_size = Vector2(0, 420)
@@ -143,14 +143,14 @@ func fold() -> void:
 
 func _opened() -> void:
 	_go.tooltip_text = ("Send what you wrote to the writer. It changes the text as you ask, where you see it, and says what it did."
-		+ "\n\n" + NoteAgents.said(chat.role))
+		+ "\n\n" + Asking.said("who_said", [chat.role]))
 	_scroll_down()
 	_box.grab_focus()
 
 
 ## What is written in the box sent, and the box emptied.
 func send() -> void:
-	var why := chat.send(_box.text, NoteAgents.pick(chat.role))
+	var why := chat.send(_box.text, Asking.who(chat.role))
 	if not why.is_empty():
 		_say(why.substr(0, 1).to_upper() + why.substr(1) + ".")
 		return
@@ -254,7 +254,7 @@ static func folder_for(note_folder: String, key: String) -> String:
 	return (note_folder.path_join("refine") if not note_folder.is_empty() else root).path_join(key)
 
 
-## The marks a text in the panel [param mode] may carry, as the writer is told them ([method WriterChat.system_of]): each
+## The marks a text in the panel [param mode] may carry, as the writer is told them ([method TalkedOver.system_of]): each
 ## mark's name, its sample as the palette inserts it, and what it does there ([ScriptMarks]).
 static func marks_of(mode: String) -> Array:
 	var out: Array = []
@@ -295,7 +295,7 @@ static func splice(te: TextEdit, at: int, gone: int, put: String) -> void:
 # --- a turn as it reads ----------------------------------------------------------------------------------------------
 
 ## One turn as the chat shows it: what the author said (the app's own turns are never in a person's conversation, [method
-## WriterChat.aside]), then the writer's words and changes in the order they came, its reply, the feedback reports it made, what
+## TalkedOver.aside]), then the writer's words and changes in the order they came, its reply, the feedback reports it made, what
 ## it cost, and why it stopped if it did.
 static func turn_bbcode(turn: Dictionary) -> String:
 	var out := PackedStringArray()
@@ -305,9 +305,9 @@ static func turn_bbcode(turn: Dictionary) -> String:
 	var who := String(turn.get("agent", "writer")).capitalize()
 	var how := PackedStringArray()
 	if not String(turn.get("model", "")).is_empty():
-		how.append(model_label(String(turn.get("agent", "")), String(turn["model"])))
+		how.append(Asking.said("model_label", [String(turn.get("agent", "")), String(turn["model"])], String(turn["model"])))
 	if not String(turn.get("effort", "")).is_empty():
-		how.append(TextGen.effort_label(String(turn["effort"])))
+		how.append(Asking.said("effort_label", [String(turn["effort"])], String(turn["effort"]).capitalize()))
 	var tail := " · ".join(how)
 	out.append("[color=#%s][b]%s[/b]%s[/color]"
 		% [COL_WRITER.to_html(false), who, (" [color=#%s]%s[/color]" % [COL_DIM.to_html(true), tail]) if not tail.is_empty()
@@ -326,7 +326,7 @@ static func turn_bbcode(turn: Dictionary) -> String:
 	var reports: Array = turn["reports"] if turn.get("reports") is Array else []
 	if not reports.is_empty():
 		out.append("[color=#%s]Made %s: what it could not do, in the feedback list.[/color]"
-			% [COL_DIM.to_html(true), AgentJobs.reports_said(reports)])
+			% [COL_DIM.to_html(true), Asking.said("reports_said", [reports], "%d reports" % reports.size())])
 	var cost := usage_line(turn.get("usage", {}) if turn.get("usage") is Dictionary else {})
 	if not cost.is_empty():
 		out.append("[font_size=11][color=#%s]%s[/color][/font_size]" % [COL_DIM.to_html(true), cost])
@@ -365,23 +365,13 @@ static func edit_bbcode(old: String, new: String, count := 1) -> String:
 	return "\n".join(out)
 
 
-## The model [param key] as [param agent]'s picker names it ("opus" is "Opus"), the key itself where it lists none.
-static func model_label(agent: String, key: String) -> String:
-	var cls: Variant = Registry.field(TextGen.REGISTRY, agent, "backend", null)
-	if cls is GDScript:
-		for m: Variant in (cls as GDScript).call("models"):
-			if String((m as Dictionary).get("key", "")) == key:
-				return String((m as Dictionary)["label"])
-	return key
-
-
 ## What a turn cost: tokens read new, read from the cache, written to it, written out, and dollars where the CLI says.
 static func usage_line(u: Dictionary) -> String:
 	var parts := PackedStringArray()
 	for pair: Variant in [["fresh", "new"], ["cached", "from the cache"], ["made", "into the cache"], ["out", "out"]]:
 		var n := int(u.get(String(pair[0]), 0))
 		if n > 0:
-			parts.append("%s %s" % [TextGen.count(n), String(pair[1])])
+			parts.append("%s %s" % [Asking.said("count", [n], str(n)), String(pair[1])])
 	if float(u.get("usd", 0.0)) > 0.0:
 		parts.append("$%.3f" % float(u["usd"]))
 	return " · ".join(parts)

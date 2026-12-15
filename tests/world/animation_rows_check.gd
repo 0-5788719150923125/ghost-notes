@@ -23,6 +23,7 @@ func _init() -> void:
 
 # On the first frame: the rows name the Director, so they are loaded by path once the autoloads are up.
 func _run() -> void:
+	AgentsHere.register()
 	Illustrations.use_for_test({}, true)
 	var rows: GDScript = load("res://src/world/cast_rows.gd")
 	NoteAgents.take(null)

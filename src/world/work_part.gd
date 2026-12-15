@@ -1,4 +1,4 @@
-extends FormatPart
+extends PlanPart
 class_name WorkPart
 
 ## WorkPart - what a hand carries in a world, moved by the one act engine (next/formats_as_data.md; [Work]): the set's things a
@@ -22,7 +22,27 @@ class_name WorkPart
 ## Test: tests/world/dispatch_check.gd (what a hand carries on the desk), tests/studio/studio_track_check.gd (the
 ## studio's things), tests/world/table_work_check.gd (a table's written acts).
 
+## What a mark that has a thing drunk from does: brought up, held for the sip, set back (seconds), the words going on `said` of the way into
+## the way back; the rest as [ActTrack.Drink] has it.
+const DRINK := {"type": "record", "fields": {
+	"role": {"type": "ref", "to": "roles", "required": true, "blurb": "What its thing plays in the set: what is lifted."},
+	"up": {"type": "seconds", "default": 2.8, "blurb": "How long it takes up to the mouth, longer where its way asks it..."},
+	"hold": {"type": "seconds", "default": 3.0, "blurb": "...how long it is held there..."},
+	"down": {"type": "seconds", "default": 2.4, "blurb": "...and how long it takes back."},
+	"said": {"type": "fraction", "default": 0.5, "blurb": "How far into its way back the words go on."},
+	"mouth": {"type": "vec3", "default": [0.03, -0.17, -0.01],
+		"blurb": "Where the mouth is in the camera's frame (m): under the picture's lower edge, so it is never before the eye."},
+	"lift": {"type": "pair", "default": [0.06, 0.32],
+		"blurb": "How far it is lifted out of where it stands, at the least and at the most (m), as what stands under its way asks."},
+	"under": {"type": "meters", "default": 0.12, "blurb": "How far below the mouth it comes up to it from."},
+	"nearer": {"type": "meters", "default": 0.05, "blurb": "...and from how far nearer the near side."},
+	"gap": {"type": "meters", "default": 0.02, "blurb": "How far it keeps over what it passes over."},
+	"sway": {"type": "pair", "default": [0.0015, 0.0], "blurb": "How far a hand holding it drifts (m) and turns (degrees), at the mouth."},
+	"heard": {"type": "list", "of": {"type": "key"}, "default": ["lift", "thud"], "blurb": "How it is heard taken up and set down."}}}
+
 const FIELDS := {
+	"drinks": {"label": "Drunk from", "type": "map", "of": DRINK, "default": {},
+		"blurb": "A script's mark -> the thing it has drunk from, and how."},
 	"things": {"label": "Carried", "type": "list", "of": {"type": "ref", "to": "roles"}, "default": [],
 		"blurb": "The set's things a hand carries, by role (each part adds its own)."},
 	"written": {"label": "Written acts", "type": "toggle", "default": false,
@@ -84,6 +104,7 @@ func stood(on: Dictionary) -> void:
 	var made: Dictionary = on.get("generated", {})
 	_root = made.get("desk_root", on.get("root"))
 	work = Work.new()
+	work.way_clear = made.get("way_clear", Callable())
 	work.set_root = _root
 	work.seed = _seed
 	# (what each part brings to the work: the members that pose its own laws, [WorkMember])
@@ -128,6 +149,7 @@ func _take(name: String, rig: PropRig, node: Node3D) -> void:
 func looked() -> void:
 	if work == null or bool(setting("written")):
 		return
+	_time_drinks()
 	var written: Array = []
 	var out: Array = []
 	for x: Variant in format.part_work(func(name: String) -> int: return int(things.get(name, -1))):
@@ -244,6 +266,109 @@ func heard(t: float, host: Node) -> void:
 		_heard.call("tick", t, host)
 
 
+# --- what is drunk from -----------------------------------------------------------------------------------------------------------
+
+var _drinks := {}                  # a mark -> its row, filled, and what it makes of the track
+var _drink_ways := {}              # a drink's act -> how long its ways up and back take (s)
+var _least := {}                   # each way's least, by the camera it was measured for ([method CarryWays.least_secs])
+
+
+## The marks the `drinks` have ([ScriptWalk]).
+static func marks_named(settings: Dictionary) -> Dictionary:
+	var out := {}
+	for verb: String in settings.get("drinks", {}):
+		out[verb] = "mark_drink"
+	return out
+
+
+static func mark_drink(c: ScriptWalk, blk: Dictionary, _bi: int) -> void:
+	var kind := String(blk["verb"])
+	var row: Dictionary = Schema.filled(c.part_settings["work"]["drinks"][kind], DRINK)
+	var up := float(row["up"]) + float(row["hold"])
+	c.act(c.spoken.size(), {"kind": kind, "thing": String(blk["arg"]).strip_edges().to_lower()},
+		up + float(row["down"]) * float(row["said"]), up + float(row["down"]))
+
+
+func _drink_row(kind: String) -> Dictionary:
+	if not _drinks.has(kind):
+		_drinks[kind] = Schema.filled(setting("drinks")[kind], DRINK)
+	return _drinks[kind]
+
+
+## Each drink placed, as `[act, its row]`.
+func _placed_drinks() -> Array:
+	read_plan()
+	var rows: Dictionary = setting("drinks")
+	var out: Array = []
+	for i in mini(acts.size(), t0s.size()):
+		var kind := String((acts[i] as Dictionary)["kind"])
+		if t0s[i] < INF and rows.has(kind) and things.has(String(_drink_row(kind)["role"])):
+			out.append([i, _drink_row(kind)])
+	return out
+
+
+static func _pair(v: Array) -> Vector2:
+	return Vector2(float(v[0]), float(v[1]))
+
+
+static func _drink_of(row: Dictionary) -> Dictionary:
+	var m: Array = row["mouth"]
+	return {"mouth": Vector3(float(m[0]), float(m[1]), float(m[2])), "lift": _pair(row["lift"]), "under": float(row["under"]),
+		"nearer": float(row["nearer"]), "gap": float(row["gap"]), "sway": _pair(row["sway"])}
+
+
+## How long each drink's ways take: as the script times them, or longer where its way is longer than that allows at the show audit's pace, the
+## mouth under the eye as the camera the plan turns to has it as it begins and at the mouth.
+func _time_drinks() -> void:
+	_drink_ways = {}
+	for at: Array in _placed_drinks():
+		var i: int = at[0]
+		var row: Dictionary = at[1]
+		var by := ActTrack.Drink.of(_drink_of(row))
+		var ti := int(things[String(row["role"])])
+		var up := float(row["up"]) / sps[i]
+		var least := 0.0
+		for when: float in [t0s[i] - 0.01, t0s[i], t0s[i] + up]:
+			least = maxf(least, CarryWays.least_secs(_least, format.asked("eye_spot", [when], {}), String(row["role"]),
+				func(cam: Transform3D) -> Callable: return work.drink_way(by, ti, cam)))
+		_drink_ways[i] = Vector2(maxf(up, least), maxf(float(row["down"]) / sps[i], least))
+
+
+## Drink [param i]'s ways up and back, and its hold between them (s).
+func drink_secs(i: int) -> Vector3:
+	var row := _drink_row(String((acts[i] as Dictionary)["kind"]))
+	var ways: Vector2 = _drink_ways.get(i, Vector2(float(row["up"]), float(row["down"])) / sps[i])
+	return Vector3(ways.x, ways.y, float(row["hold"]) / sps[i])
+
+
+## Each drink as the work plays it: its thing on one track of law `drink`.
+func work_acts(thing_of: Callable) -> Array:
+	var out: Array = []
+	for at: Array in _placed_drinks():
+		var i: int = at[0]
+		var role := String(at[1]["role"])
+		var ti := int(thing_of.call(role))
+		if ti < 0:
+			continue
+		var s := drink_secs(i)
+		var all := s.x + s.y + s.z
+		out.append({"name": "drink %d" % i, "t0": t0s[i], "t1": t0s[i] + all, "tracks": [{"_ch": "t%d:pose" % ti, "_ti": ti, "law": "drink",
+			"thing": role, "sip": 0.0, "drunk": _drink_of(at[1]).merged({"ways": Vector2(s.x, s.y) / all})}]})
+	return out
+
+
+## Heard: taken up, and set down again.
+func sounds() -> Array:
+	var out: Array = []
+	for at: Array in _placed_drinks():
+		var i: int = at[0]
+		var s := drink_secs(i)
+		var from := format.where(String(at[1]["role"]))
+		out.append({"t": t0s[i] + 0.1, "what": String(at[1]["heard"][0]), "at": from})
+		out.append({"t": t0s[i] + s.x + s.y + s.z - 0.05, "what": String(at[1]["heard"][1]), "at": from})
+	return out
+
+
 ## Whether a hand has thing [param key] now - an act running that moves it ([member Work.runs]): what the show audit never faults
 ## a thing for ([method SetPart.audit_things]).
 func holds(key: String) -> bool:
@@ -253,7 +378,8 @@ func holds(key: String) -> bool:
 	for r: Dictionary in _work.runs:
 		if float(r["t0"]) <= now and now < float(r["t1"]):
 			for tr in _work.acts[int(r["i"])].tracks:
-				if tr.thing == key:
+				# (what the hands keep the whole show says it itself, [member PropRig.held])
+				if tr.law != "hand" and tr.thing == key:
 					return true
 	return false
 

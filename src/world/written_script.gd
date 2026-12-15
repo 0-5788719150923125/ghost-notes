@@ -1,8 +1,7 @@
 extends RefCounted
 class_name WrittenScript
 
-## WrittenScript - a script written by hand as it is read aloud, as the voice reads it and the pen writes it: every paragraph put
-## on the page a line at a time ([HandLines]), the pen a word or two ahead of the voice and the voice waiting where it cannot be
+## WrittenScript - a script written by hand as it is read aloud, as the voice reads it and the hand writes it: every paragraph put down a line at a time ([HandLines]), the pen a word or two ahead of the voice and the voice waiting where it cannot be
 ## ([PenWaits]), each thing laid down the ruled page ([RuledFill]). What is inside a paragraph is [WrittenWords]'s. The rest is
 ## marks:
 ##
@@ -236,11 +235,11 @@ static func parse(body: String, seed := 1, svgs: Dictionary = {}, lengths: Dicti
 	st.lengths = lengths
 	st.hand = hand
 	st.pens = WrittenWords.pens_of(body)
-	st.voice.append({"hold": PenPlan.BLANK_PAGE, "act": -1})
 	var g := ScriptGrammar.grammar("", WrittenScript)
 	# words said a way (`[words]{terms}`) are the delivery round them: a voice mark, never words the pen writes
-	ScriptGrammar.each_block(ScriptGrammar.blocks(Manuscript.delivered_as_marks(Manuscript.strip_frontmatter(body)), g), g, st)
-	if st.pending >= 0:
+	st.all = ScriptGrammar.blocks(Manuscript.delivered_as_marks(Manuscript.strip_frontmatter(body)), g)
+	st.over(g)
+	if st.drawing >= 0:
 		st.wait_for_drawing()
 	for s: Dictionary in st.spans:
 		if int(s["to"]) < 0:
@@ -259,18 +258,15 @@ static func parse(body: String, seed := 1, svgs: Dictionary = {}, lengths: Dicti
 ## What [method parse]'s walk keeps as it goes ([method ScriptGrammar.each_block]): what it was handed, what it has made, and
 ## the block being walked as [method before_block] read it.
 class Walk:
-	extends RefCounted
+	extends ScriptWalk
 	var how: How
 	var seed := 1
 	var svgs := {}
 	var lengths := {}
 	var hand := Handwriting.DEFAULT
-	var actions: Array = []
-	var spans: Array = []
 	var voice: Array = []            # what the voice is handed, in order ([PenWaits])
-	var spoken := PackedStringArray()
 	var ignored := PackedStringArray()
-	var pending := -1                # a sketch being drawn (its action), what comes after it not reached yet: -1 for none
+	var drawing := -1                # a sketch being drawn (its action), what comes after it not reached yet: -1 for none
 	var last_sketch := -1
 	var last_para: Array = []        # the lines of the paragraph last written
 	var image := {}
@@ -287,12 +283,16 @@ class Walk:
 	var said := PackedStringArray()  # ...its spoken words
 	var thought: Dictionary = {}     # the voice's entry for a thought paragraph, where a point's linger rests
 
+	## The page is there, bare, before anything is written.
+	func settle() -> void:
+		voice.append({"hold": PenPlan.BLANK_PAGE, "act": -1})
+
 	## The voice waits out the sketch being drawn, nothing said over it.
 	func wait_for_drawing() -> void:
-		var act: Dictionary = actions[pending]
+		var act: Dictionary = actions[drawing]
 		var takes := PenPlan.drawn_alone(float(act["write"]), float(act.get("drawn_in", PenPlan.DRAW_ALONE)))
 		voice.append({"hold": takes, "act": -1, "pen": takes})
-		pending = -1
+		drawing = -1
 
 	## The pen for ink [param want] in hand, after spoken word [param after]: changed for it (a `swap`, [constant PenPlan.SWAP],
 	## the voice resting through it) where another is held. The first asked for is the one picked up at the start.
@@ -375,7 +375,7 @@ static func before_block(st: Walk, blk: Dictionary, _bi: int) -> bool:
 		if st.spoken.size() > 0 and _rx(Manuscript.HESITATION).search(st.text) != null:
 			st.pauses.append(st.spoken.size() - 1)
 		return false
-	if st.pending >= 0 and not (kind == "para" and WrittenWords.is_thought(st.text) and _rx(POINT).search(st.text) == null):
+	if st.drawing >= 0 and not (kind == "para" and WrittenWords.is_thought(st.text) and _rx(POINT).search(st.text) == null):
 		st.wait_for_drawing()
 	return true
 
@@ -458,9 +458,9 @@ static func on_sketch(st: Walk, blk: Dictionary, _bi: int) -> void:
 	st.new_page = false
 	st.take_pen(st.ink, st.spoken.size())
 	act["ink"] = st.pens[st.held]
-	st.pending = st.actions.size()
-	st.last_sketch = st.pending
-	st.voice.append({"hold": st.how.lead, "act": st.pending, "sync": true})
+	st.drawing = st.actions.size()
+	st.last_sketch = st.drawing
+	st.voice.append({"hold": st.how.lead, "act": st.drawing, "sync": true})
 	st.actions.append(act)
 
 
@@ -483,8 +483,8 @@ static func on_unspoken(st: Walk, blk: Dictionary, _bi: int) -> void:
 static func on_para(st: Walk, _blk: Dictionary, _bi: int) -> void:
 	var base := st.spoken.size()
 	var busy := true
-	if st.pending >= 0:
-		var s: Dictionary = st.actions[st.pending]
+	if st.drawing >= 0:
+		var s: Dictionary = st.actions[st.drawing]
 		s["dur"] = st.how.lead
 		s["after"] = base
 		s["span"] = st.said.size()
@@ -492,7 +492,7 @@ static func on_para(st: Walk, _blk: Dictionary, _bi: int) -> void:
 		if s.has("drawn_in"):
 			over["drawn_in"] = s["drawn_in"]
 		st.voice.append(over)
-		st.pending = -1
+		st.drawing = -1
 	elif WrittenWords.is_thought(st.text):
 		busy = false
 		st.spans.append({"kind": "thought", "from": base, "to": base + st.said.size()})

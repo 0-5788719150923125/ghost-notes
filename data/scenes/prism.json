@@ -1,6 +1,6 @@
 {"label": "Prism",
 	"blurb": "A single living wireframe tetrahedron: thin glowing edges round a core of fine tendrils that surge with the music as it hovers and slowly looks about.",
-	"framing": "plane",
+	"rotation": ["static"], "framing": "plane",
 	"view": {"move": 0.01, "zoom": 0.02},
 	"fields": {
 		"presence": {"label": "Presence", "type": "choice", "options": "presences", "default": null,

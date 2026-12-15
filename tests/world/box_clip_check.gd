@@ -138,7 +138,7 @@ func _one_pile() -> void:
 	var back := {"destination": "box", "comment": "brief"}
 	_load(32533, [{}, back, {}, {}], {"look": {"candles": 0, "card_size": "large"},
 		"staging": {"source": "box", "text": "back", "box_style": "open", "contents": "loose"}, "deck": _deck(24)})
-	var size := PrintedCard.size_of(format._plan.look)
+	var size := PrintedFace.size_of(format._plan.look)
 	var plots := Filed.plots(cards_part.dealt.out.stock.inner, size)
 	_ok(plots.x * plots.y == 1 and _contents() == "file" and cards_part.shows(),
 		"a tin with room for one pile, a card put back before another is drawn, files its cards (%s, %d plot)" % [
@@ -182,14 +182,14 @@ func _control() -> void:
 ## show's cards, the cards a search looks at (and one lent for a look) and the box's own filed cards.
 ## `{hits, first, what}`.
 func _clips(t0: float, t1: float) -> Dictionary:
-	var half := PrintedCard.size_of(format._plan.look) * 0.5
+	var half := PrintedFace.size_of(format._plan.look) * 0.5
 	var reach := half.length() * 2.0
 	var statics: Array = []
 	for xf: Variant in cards_part.dealt.out.kept.rest:
 		statics.append(xf)
 	var out := {"hits": 0, "first": INF, "what": ""}
 	# below the tops of a file's cards, nothing shows
-	var hidden := cards_part.dealt.out.kept.top(PrintedCard.size_of(format._plan.look), cards_part.dealt.thick) if _contents() \
+	var hidden := cards_part.dealt.out.kept.top(PrintedFace.size_of(format._plan.look), cards_part.dealt.thick) if _contents() \
 		== "file" else -INF
 	var t := t0
 	_posed(t)

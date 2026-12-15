@@ -1,7 +1,7 @@
 extends SceneTree
 
 ## Test for what a book of scenes made in layers brings the Format card ([LayeredRows], the part `spread_layers`) and the Props
-## card ([LayerPieces]), out of the tree, on a note of the test's own with no agent run:
+## card ([LayerEntries]), out of the tree, on a note of the test's own with no agent run:
 ##
 ## - ITS STEPS are the design's: the scenes made in layers, then each layer's picture made from them, by the painter; a note with
 ##   no design has the first alone (control).
@@ -53,7 +53,7 @@ func _run() -> void:
 	_ok(row.state == "missing" and row.group == "Layers" and row.label.begins_with("Scene 1") and not row.again.is_empty(),
 		"a layer's row says its scene and is not painted: %s, %s, %s" % [row.label, row.state, row.group])
 
-	var pieces := (load("res://src/world/layer_pieces.gd") as GDScript).new(card) as PropSection
+	var pieces := (load("res://src/world/layer_entries.gd") as GDScript).new(card) as PropSection
 	var of := {}
 	for r: Dictionary in pieces.rows():
 		of[String(r["key"])] = r

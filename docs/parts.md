@@ -5,7 +5,7 @@ What a format's definition is made of, by key, and each part's settings.
 
 What a format is made of: a definition in `data/formats/` names its parts by these keys (`{"part": KEY, "settings": {...}}`), each told the settings below over their defaults (next/formats_as_data.md).
 
-Registry: `FormatPart.PARTS` in [src/format/format_part.gd](../src/format/format_part.gd) (63 parts)
+Registry: `FormatPart.PARTS` in [src/format/format_part.gd](../src/format/format_part.gd) (57 parts)
 
 ## `brought` - What the show brings
 
@@ -22,22 +22,6 @@ Test: tests/world/brought_part_unit.gd.
 Named by: `studio`.
 
 Source: [src/world/brought_part.gd](../src/world/brought_part.gd)
-
-## `screens` - Screens
-
-_What the little screens show: the last picture pinned to each, the world live, or dark after an off._
-
-ScreensPart - what a world's little screens show over show time (next/formats_as_data.md): each the last picture a `picture` act pinned to it (`key`, a clip's where it names one), or the world itself live (`live`), until the next there, or dark after an `off` - waking as a picture lands and going down as it goes. The format asks what a screen shows and since when (`shown_at`) and lights its glass with it; the eye turns to a picture landing and a screen going dark by the definition's rows (`AttentionPart`).
-
-Test: tests/world/dispatch_check.gd (the Dispatch desk's screens).
-
-| Setting | Default | What it does |
-| --- | --- | --- |
-| `snow` Snow | `{}` | How much snow shows over a picture on the feed, read of what a note keeps (none: a little). |
-
-Named by: `dispatch`.
-
-Source: [src/world/screens_part.gd](../src/world/screens_part.gd)
 
 ## `states` - States
 
@@ -59,7 +43,7 @@ Source: [src/world/states_part.gd](../src/world/states_part.gd)
 
 _How it opens and closes: the show's name over the world out of focus, the focus pulled in, up from black and down to it._
 
-OpeningPart - how a format opens and closes (next/formats_as_data.md; the Intro & outro card's opening, `Openings`, drawn as `ShowOpening` says): the show's name over the picture thrown out of focus (`TitleCard`, `IntroBlur`, the eye's focus pulled in as the first word comes), and, where it has the whole-show fade (`own_fade`), the world brought up over `fade_up` seconds and down to black over the outro from the end of the last word (`Openings.fade_out`). When the words come is the part's that follows them (the format's `Format.words_followed`); a show that follows no words opens as its intro's hold ends. THE NAME STANDS FOR THE WHOLE INTRO: the settle is the voice's rest after it, never seconds taken out of the hold. The name and byline are the document's `title` and `byline`. THE INTRO IS THE TOP'S, AND THE DOCUMENT SAYS WHERE A READING BEGAN: one started part way (a scrub; its `start_words`, `start_index`, `start_time`) opens on the picture, sharp, in every format, with a part following its words or none (`opens_as`). A format whose opening is its own (or a part of it) says so by answering `opening_held_at()` (where the settle before it begins) and `close_held_at()` (where the close begins). Else the spine's (`SpineState`) has it, and where the close begins, the focus pull as the black has it and its own blacks over the fades.
+OpeningPart - how a format opens and closes (next/formats_as_data.md; the Intro & outro card's opening, `Openings`, drawn as `ShowOpening` says): the show's name over the picture thrown out of focus (`TitledOver`, `IntroBlur`, the eye's focus pulled in as the first word comes), and, where it has the whole-show fade (`own_fade`), the world brought up over `fade_up` seconds and down to black over the outro from the end of the last word (`Openings.fade_out`). When the words come is the part's that follows them (the format's `Format.words_followed`); a show that follows no words opens as its intro's hold ends. THE NAME STANDS FOR THE WHOLE INTRO: the settle is the voice's rest after it, never seconds taken out of the hold. The name and byline are the document's `title` and `byline`. THE INTRO IS THE TOP'S, AND THE DOCUMENT SAYS WHERE A READING BEGAN: one started part way (a scrub; its `start_words`, `start_index`, `start_time`) opens on the picture, sharp, in every format, with a part following its words or none (`opens_as`). A format whose opening is its own (or a part of it) says so by answering `opening_held_at()` (where the settle before it begins) and `close_held_at()` (where the close begins). Else the spine's (`SpineState`) has it, and where the close begins, the focus pull as the black has it and its own blacks over the fades.
 
 EVERY FORMAT HAS ONE: a definition that writes none is given the plain one, which fades nothing itself (`Format._opened`).
 
@@ -96,9 +80,11 @@ _The things of a world that show something over show time - a clock running, a p
 
 FacePlaysPart - the things of a world that show something over show time: a clock, a printer, a scope. Each is a row of its `things` (`THING`): what it plays in the set, its play (data/plays/, `FacePlay`), the face drawing it and the acts that concern it. The part does for every one what is the same: makes the play and its face, hands it its acts as they are placed, binds the face to its thing (`Glass`) or its paper to what the set feeds it, tells the face each frame, places what it is heard doing, turns the eye to it.
 
+A play that stands in the world itself (a thing a hand takes up, one with screens of its own: `FacePlay`) is told when the set stands and each frame, and what it answers of a hand is handed on to the work.
+
 A script is walked by the plays themselves (`walks_with`): each thing's key is its play's there (`ScriptWalk.of`), and a mark that only makes one of its acts is a row (`marks`).
 
-Test: tests/world/dispatch_check.gd (the Dispatch desk's), tests/world/counted_unit.gd, tests/world/line_printer_unit.gd.
+Test: tests/world/dispatch_check.gd (the Dispatch desk's), tests/world/counted_unit.gd, tests/world/printed_lines_unit.gd.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
@@ -128,86 +114,6 @@ Named by: `dispatch`.
 
 Source: [src/world/films_part.gd](../src/world/films_part.gd)
 
-## `phones` - Phones
-
-_Flip phones: called and dialed to the ear, laid open on hold, ringing in their row, brought up to read a text and answer it._
-
-HandsetPart - handsets over show time (`Handset`, data/handsets/): each `call` act's parts (`label`, `move`, `at`) - out of its place to the ear, dialed (up before the eye, dialed, then to the ear), picked back up off the table, laid open on it - a `hang_up` home, a `ring` shaking in its place, a `text` brought up to be read and home again once read and answered (`reply`, typed and sent). How long each takes, what it is heard as and what its screens say are the handset's row; a move whose way is longer than that allows takes its own time (`secs_of`). It plans the moves (`build`, `moves`), where a handset is (`phone_at`), what its screens show (`_screens`: who is on it and for how long, a thread as it is typed) and when a reply is sent (`sent_at`).
-
-Test: tests/world/handset_unit.gd (a radio's handset), tests/world/dispatch_check.gd and tests/world/dispatch_audit_check.gd (a desk's phones).
-
-| Setting | Default | What it does |
-| --- | --- | --- |
-| `rattle` Rattle | `0.0025` | How far a ringing phone shakes in its row; a texted one, a little less. |
-| `rattle_turn` Rattle turn | `3.0` | How far a ringing phone twists as it shakes. |
-| `desk_rise` Desk lift | `0.07` | How high a phone is lifted onto the desk or off it, clear of the phones lying open beside it. |
-| `role` Role | `phone` | What a phone plays in the set, its label after it (`phone AISLE`): where it is heard from (`Format.where`). |
-| `held` Held | `[0.0, -0.12, -0.25]` | Where a phone in the hand is heard, in the eye's frame (meters). |
-| `ear` At the ear | `[0.165, -0.105, -0.36]` | Where a phone at the ear floats in the eye's frame (meters). |
-| `ear_turn` Turned at the ear | `[58.0, -28.0, -18.0]` | ...and how it is turned there (degrees: tipped, turned, rolled). |
-| `read` Read | `[0.0, -0.118, -0.27]` | Where a phone held up to be read or dialed is in the eye's frame (meters): low in the middle of the picture, open. |
-| `read_lean` Read lean | `74.0` | ...its screen to the eye, leaning back a little (degrees about its width: 90 holds it straight up at the eye). |
-| `nearest` Drawn in to | `0.45` | A phone held before the eye is drawn in along its line from it, to keep clear of the set, to this share of its reach at the nearest. |
-| `gap` Gap | `0.01` | ...and keeps this far clear of everything. |
-| `handset` Handset | `flip_phone` | How a phone is worked, what it is heard as and what its screens say (data/handsets/). |
-
-Named by: `dispatch`.
-
-Source: [src/world/handset_part.gd](../src/world/handset_part.gd)
-
-## `tablet` - Tablet
-
-_A tablet picked up and browsed as the tablet format browses: pages reached, scrolled to what is said off them and lit, replies typed and sent, laid down lit until it locks._
-
-BrowsedPart - a screen picked up and browsed over show time (`Browsed`, data/browsed/; `ScreenBrowsing` draws it): woken as it is taken up (`tablet` acts, `up`), each `page` act a page of its pages (`WebScript`) reached by a link tapped, an address typed into the bar, a search into the page's own box, the back arrow or a new tab - then scrolled to what the room says off it (the sentences read whole lit as they are said) or eased down it; a reply typed into its message box (`post`) as it is said and sent; a live page's sound tapped on round what is heard through it; laid down lit until it locks itself, and playing live into its player once a `live` act on it has begun. How the hand browses and what it is heard doing are its row. A pure function of show time, the format's acts (`Format.act_plan`) and the words heard (`Format.words_followed`). The format hands it its pages and the words said (`took`); what else it needs it asks through the format (`Format.asked`: the clock's `count_at`, a page picture's `picture` and the `live_texture`, the eye's `arrival_at` it, a moment `on_reading` after a mid-way start, when a reply is `sent_at`); it says what its screen shows (`tablet_at`) and how far it is lifted (`lift`).
-
-Test: tests/world/browsed_unit.gd (a library's catalog), tests/world/dispatch_check.gd (a desk's tablet), tests/world/screen_browsing_unit.gd (the screen).
-
-| Setting | Default | What it does |
-| --- | --- | --- |
-| `browsed` Browsed | `tablet` | How its hand browses it and what it is heard doing (data/browsed/). |
-| `glow` Glow | `0.6` | How bright its screen glows lit (1.15 in a lighter room): a page read in the dark keeps its words' color, never blown out. |
-| `face` Face | `screen` | Which face of its thing its screen is (its make's `face`: its size and its rounded corners). |
-| `leave` Leaving | `1.0` | How far into laying it down the eye leaves the tablet (seconds at speed 1). |
-| `role` Role | `tablet` | What its thing plays in the set: where it is heard from (`Format.where`). |
-| `held` Held | `[0.0, -0.05, -0.24]` | Where the tablet in the hand is heard, in the eye's frame (meters). |
-
-Named by: `dispatch`.
-
-Source: [src/world/browsed_part.gd](../src/world/browsed_part.gd)
-
-## `receiver` - Receiver
-
-_A shortwave receiver: open in its storms and under the voices heard through it, its oscilloscope tracing its own output and an SDR screen its band._
-
-ReceiverPart - a shortwave receiver over show time : open in its storms (each `static` act, `storm` for its seconds) and under every act whose voice is heard through it (its `heard` the setting's, its words `from` to `to`), from the act's start to `tail` past its last word heard, a stretch begun within `join` of the last carrying it on; the storm brought down while the voice is said over it (`ReceiverSound`). The format hands it the desk's seed and when each word is said (`build`); it says how open it is (`storm_at`: the needle's), plays its own stretches (`stretches`) and draws its scope - its own output, a voice's real waveform off the heard audio (`SignalScope`) - and the software radio's screen (`Waterfall`) each frame (`tick`), both from what comes in on its band (`RadioBand`).
-
-Test: tests/world/radio_band_unit.gd (a walkie-talkie), tests/world/dispatch_check.gd (a desk's receiver), tests/world/dispatch_scope_unit.gd, tests/world/dispatch_spectrum_unit.gd.
-
-| Setting | Default | What it does |
-| --- | --- | --- |
-| `role` Role | `receiver` | What its thing plays in the set: the scope's glass is its face `scope` (`Format.where`). |
-| `sdr_role` SDR's role | `sdr` | What the SDR screen standing on it plays in the set: its glass is that thing's face `screen`. |
-| `heard` Heard through it | `receiver` | What an act's `heard` says when its voice comes in on the receiver. |
-| `voiced` Voiced acts | `['type', 'receiver', 'session']` | The kinds of act whose voice can come in on it. |
-| `tail` Open after | `1.2` | How long it stays open past a voice's last word. |
-| `join` Carried on | `1.0` | A stretch begun within this long of the last one's end carries it on. |
-| `under_lead` Under from | `0.25` | How long before a voice's first word the storm is brought down under it. |
-| `under_tail` Under until | `0.35` | How long past a voice's last word the storm stays down. |
-| `band` Band | `shortwave` | The band it is tuned to (data/bands/). |
-| `scope` Scope | `receiver` | How its scope draws its output (data/scopes/). |
-| `scope_face` Scope's glass | `receiver_scope` | The face that draws it (data/faces/). |
-| `waterfall` Waterfall | `radio_band` | How the SDR's screen rolls its band (data/waterfalls/). |
-| `sdr_face` SDR's glass | `radio_waterfall` | The face that draws it (data/faces/). |
-| `ink` Trace | `#49ff60` | The scope's trace as its glass is made for it. |
-| `trace` Trace kept | `{}` | The color of what a note keeps that its scope's trace is drawn in (none: `ink`). |
-| `draws` Scope kept | `{}` | What a note keeps of how its scope draws, `figure` or `sweep` (none: as it is made). |
-| `glass` Glass | `#010502` | ...and the glass, tinted with whatever trace it is given. |
-
-Named by: `dispatch`.
-
-Source: [src/world/receiver_part.gd](../src/world/receiver_part.gd)
-
 ## `pictures` - Pictures over the frame
 
 _The pictures a script's passages are read over, each over the whole frame: faded in where it is written, dissolving into the next or out after its passage, moving its own way._
@@ -236,28 +142,6 @@ Test: tests/world/words_part_unit.gd, tests/studio/studio_live_check.gd (the stu
 Named by: `studio`.
 
 Source: [src/world/words_part.gd](../src/world/words_part.gd)
-
-## `lift` - Lifted to the mouth
-
-_A thing lifted to the mouth and drunk from: carried on an arc over what stands under its way, held for the sip and set back down, a hand swaying it._
-
-LiftPart - a thing lifted to the mouth and drunk from (next/formats_as_data.md): a `lift` mark lifts the thing playing `role` gently upright out of where it stands and carries it on an arc to the mouth (`CarryWays.arc`: only as high as clears what stands under it), coming up to it from below, just under the eye wherever it is now and out of the picture past its lower edge; held there for the sip, and set back the same way - each way as long as the script times it, or longer where the show audit's pace asks it (`lifts_planned`); never tipping, swaying as the hand holding it does. A hand carries it along its own way, a Work `follow` (`work_acts`, `work_paths`); the eye takes in the whole view while it goes. The set hands it where the thing stands and how a way clears (its generator's `lift_home`, `lift_tall`, `lift_radius`, `way_clear`, `desk_root`); the eye is the format's camera, where it turns as a lift begins the attention's (`eye_spot`).
-
-Test: tests/world/dispatch_check.gd (the mug drunk from).
-
-| Setting | Default | What it does |
-| --- | --- | --- |
-| `role` Role | `mug` | What its thing plays in the set: what is lifted, where it is heard from. |
-| `mouth` Mouth | `[0.03, -0.17, -0.01]` | Where the mouth is in the camera's frame (m): under the picture's lower edge, so it is never before the eye. |
-| `lift` Lifted | `[0.06, 0.32]` | How far it is lifted out of where it stands, at the least and at the most (m), as what stands under its way asks. |
-| `under` From under | `0.12` | How far below the mouth it comes up to it from. |
-| `nearer` Nearer | `0.05` | ...and from how far nearer the near side. |
-| `gap` Gap | `0.02` | How far it keeps over what it passes over. |
-| `sway` Sway | `[0.0015, 0.0]` | How a hand holding it sways it (`Gesture.held_of`): how far it drifts (m) and turns (degrees), at the mouth. |
-
-Named by: `dispatch`.
-
-Source: [src/world/lift_part.gd](../src/world/lift_part.gd)
 
 ## `live` - Live view
 
@@ -289,6 +173,7 @@ Test: tests/world/dispatch_check.gd (what a hand carries on the desk), tests/stu
 
 | Setting | Default | What it does |
 | --- | --- | --- |
+| `drinks` Drunk from | `{}` | A script's mark -> the thing it has drunk from, and how. |
 | `things` Carried | `[]` | The set's things a hand carries, by role (each part adds its own). |
 | `written` Written acts | off | The format's own written acts in place of the parts': built as the format builds, placed in beats under the words, played where the format's frame asks. |
 | `waits_as` Waits as | `the work` | What the transport sees the show's time wait for while the work is behind it, and how far ahead it is ready. |
@@ -370,22 +255,6 @@ Named by: `dispatch`.
 
 Source: [src/world/own_lights_part.gd](../src/world/own_lights_part.gd)
 
-## `laid_top` - Laid top
-
-_A show at a crowded top laid from its recipe: stood for the labels its script names and what the note chose for its things, its printed things drawn, the world posed each frame by what the parts feed it._
-
-LaidTopPart - a show at a crowded top laid from its recipe (`LaidTop`, data/layouts/): the top stood by the format's `SetPart` (its generator `laid_top`) for the labels the script names, what it works, the night's number and what the note chose for its things, stood again whenever one of those changes while the reading is kept where it is; what its things have printed on them drawn here (the recipe's `faces`), a printed page's dates counted from the document's `night`; and every other part handed what the note keeps of the things (its `took_makes(makes)`: a screen's color, a trace's). Each frame, once every part has advanced - the camera first - the world is posed whole with what the parts feed it (`Format.part_frame`). Written last in its definition. A pure function of show time.
-
-Test: tests/world/laid_top_unit.gd, tests/world/dispatch_check.gd (a desk's).
-
-| Setting | Default | What it does |
-| --- | --- | --- |
-| `recipe` Recipe | `` | The top it is, data/layouts/. |
-
-Named by: `dispatch`.
-
-Source: [src/world/laid_top_part.gd](../src/world/laid_top_part.gd)
-
 ## `dispatch` - Dispatch desk
 
 _What a note sets of its Dispatch desk: which desk by number, which props play its things and how each of its own parts is drawn._
@@ -410,27 +279,27 @@ Source: [data/parts/dispatch_desk.json](../data/parts/dispatch_desk.json)
 
 _What the camera frames of a page a pen writes on: the whole of it, the line being written, a drawing it is held on, a still._
 
-PageFramingPart - what its page camera (`PageCameraPart`) frames of a page a pen writes on: the whole of it, wide, and the place being written, close (`PageWatch`, its `watch`), between two looks (`wide`, `close`: how far the eye stands and how steeply it looks down). A format with a pen, a page and a page camera names `page_framing` beside them; what the page lies on is dressed for the wide look (`TopPart`, asking `top_seen`).
+WritingFramingPart - what the camera over it (`FlatCameraPart`) frames of a sheet written on: the whole of it, wide, and the place being written, close (`WritingWatch`, its `watch`), between two looks (`wide`, `close`: how far the eye stands and how steeply it looks down). A format with a pen, a page and a page camera names `page_framing` beside them; what the page lies on is dressed for the wide look (`TopPart`, asking `top_seen`).
 
 It answers `page_shot` (the shot, framed after the page has shown the moment), `opening_held_at` (when the page is first seen sharp), `close_held_at` (when the pen has done its last, where the close waits for it), `camera_lead` (how far ahead it looks, as far as its page camera does) and `top_seen`. Of a pen's gestures it asks `lens_near` (a pen held up to the lens, now or soon).
 
-Test: tests/world/page_watch_unit.gd, tests/world/letter_check.gd, tests/world/episode_desk_check.gd.
+Test: tests/world/writing_watch_unit.gd, tests/world/letter_check.gd, tests/world/episode_desk_check.gd.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
 | `wide` Wide | `{'dist': 1.45, 'pitch': 74.0}` | The whole page with what is round it: `{dist, pitch}` (meters from it, degrees above what it lies on). |
 | `close` Close | `{'dist': 0.82, 'pitch': 79.0}` | On the line being written: `{dist, pitch}`. |
-| `watch` Watches | `{}` | What it looks at and when it comes close (`PageWatch`). |
+| `watch` Watches | `{}` | What it looks at and when it comes close (`WritingWatch`). |
 
 Named by: `letter`, `desk`.
 
-Source: [src/world/page_framing_part.gd](../src/world/page_framing_part.gd)
+Source: [src/world/writing_framing_part.gd](../src/world/writing_framing_part.gd)
 
 ## `page` - Writing page
 
 _A legal pad's page a pen writes on by itself: the ink laid as the pen's plan says, the pen picked up and set down, the pages turned over its head._
 
-PagePart - a page a pen writes on by itself as the voice reads: its ink laid as the pen's plan says (`PenPart`), the pen picked up from where it lies and set down again, and the pages turned, on the surface its `surface` names. On a `pad`, the pages of a prop in a role (its `role`, the desk's legal pad: `PropMakes`, stood by the desk's set, `DressedTop.generate`), the page drawn on its top page and turned over its head (`Pad`, the surface over the make's pages). On a `book`, the leaves of the bound book (`OpenLeaves`): a page of the plan is a spread, its canvas the two leaves side by side, each leaf's ink drawn by the page drawn (`PageState.ink_of`, `BookPagePart`) and the leaf turned at the plan's turn (`PageState.leaf_turn`). A format with a pen names `page` beside `pen`.
+PagePart - a page a pen writes on by itself as the voice reads: its ink laid as the pen's plan says (`PenPart`), the pen picked up from where it lies and set down again, and the pages turned, on the surface its `surface` names. On a `pad`, the pages of a prop in a role (its `role`, the desk's legal pad: `PropMakes`, stood by the desk's set, `LaidTop.generate`), the page drawn on its top page and turned over its head (`Pad`, the surface over the make's pages). On a `book`, the leaves of the bound book (`OpenLeaves`): a page of the plan is a spread, its canvas the two leaves side by side, each leaf's ink drawn by the page drawn (`PageState.ink_of`, `BookPagePart`) and the leaf turned at the plan's turn (`PageState.leaf_turn`). A format with a pen names `page` beside `pen`.
 
 The part that lays the page out (a lesson's, a letter's, an episode's) fills its `state` (`PageState`): its `actions` (laid out on the page: `page`, `at`, `k`, `w`, `h`, `d`), `strokes` (an item's `Ink.schedule`) and `records` (its typeset record, a part's box in `anchors`), its `look` (the paper's, rules', ink's and pen's colors and where the pens lie, `DressedTop.of`) and `seed` (the hand's), then `begin`s it and dresses it (`take_look`). Each frame, before it reads the moment, it asks the format for the page to be laid out again where its document changed (`writing_lay_out`). The make its pages are on is the set's thing playing its `role` (`pad`, handed to the set by the desk; `stood` takes it as the set stands). What it asks of where it writes - the canvas's size in pixels and meters, where the pen parks and waits, where a page point is in the world, where the pen lies - is its surface's (`PageState.pad`).
 
@@ -457,7 +326,7 @@ Source: [src/world/page_part.gd](../src/world/page_part.gd)
 
 _A script written by hand on the page as the voice reads it: its lines, drawings, strikes and points laid out, the pen ahead of the voice and the voice waiting where it cannot be._
 
-WrittenPart - a script written by hand as it is read (`WrittenScript`), laid out on the page a pen writes: its lines, drawings, strikes and points made the page's actions (`PageState`), and what else its marks ask for handed to the parts that do it - the stills and the rests to whoever frames the page (`PageState.stills_from`, `PageState.rests`), the points at the lens and the inks to the pen's gestures (`PenGesturesPart`), the passages read over a picture to the pictures over the frame (`PicturesPart`), each where the format has one. What the page lies on is another's (`TopPart`, asked `dress_top`), and so are the pen's plan (`PenPart`, its pace `ahead`) and the camera.
+WrittenPart - a script written by hand as it is read (`WrittenScript`), laid out on the sheet it is written on: its lines, drawings, strikes and points made the page's actions (`PageState`), and what else its marks ask for handed to the parts that do it - the stills and the rests to whoever frames the page (`PageState.stills_from`, `PageState.rests`), the points at the lens and the inks to the pen's gestures (`PenGesturesPart`), the passages read over a picture to the pictures over the frame (`PicturesPart`), each where the format has one. What the page lies on is another's (`TopPart`, asked `dress_top`), and so are the pen's plan (`PenPart`, its pace `ahead`) and the camera.
 
 Draws from the reading's document: `source`, and the block its setting `rows` names: the hand's `seed` and which `hand`, each sketch's SVG (`svgs`, by `WrittenScript.sketches`' keys), TeX's layout of them (`ink`) and each picture's file (`pictures`). With none of them made yet it plays all the same: a sketch not drawn is not drawn.
 
@@ -498,7 +367,7 @@ Source: [src/world/pen_gestures_part.gd](../src/world/pen_gestures_part.gd)
 
 _A show's work written on one page by a pen: formulas, drawings and words in a hand, each on its way to its words._
 
-WrittenActsPart - a show's work done by a pen on one page under the words read (`WrittenActs`): the document's show (`table`: its folder, seed and how many beats its acts are numbered by) and its script (`source`). Its acts and their ink are read from the show's folder and watched: blocked or laid out again on the disk, the page is worked out again.
+WrittenActsPart - a show's work written out on one sheet under the words read (`WrittenActs`): the document's show (`table`: its folder, seed and how many beats its acts are numbered by) and its script (`source`). Its acts and their ink are read from the show's folder and watched: blocked or laid out again on the disk, the page is worked out again.
 
 When each thing is done is the pen's (`PenPart`), the page turns under it (`PagePart`), and the top it lies on is dressed as the show's number draws it (`TopPart`).
 
@@ -538,7 +407,7 @@ _A show whose set is an episode's files, stood as they land: its plan, the top a
 
 EpisodeSetPart - a show whose set is an episode's files, stood as they land: what stands, what is done there and what is painted are files of the episode's folder (`STANDS_OF`, its pictures), read when it loads and looked at again as one changes. What it is a set of is the definition's: the places it is seated in, the marks its script is written with and what is dealt are settings, and the rest of the show is parts beside it, reached by key and handed what they read: the episode (`episode`), the world and its eye (`world`, `tripod`), the light (`light`), the room past it (`room`), what it rides (`ride`), the air (`air`), the words followed and the acts placed (`spine`, `gaps`, `beats`), the work (`work`), what stands (`set`), what is dealt on it (`dealt`) and the opening (`opening`).
 
-It holds the show's plan (`EpisodePlan`: one seeded stream deciding the eye, the lamp, the pile and the places together) and stands the episode from it: the eye, the lamp and the room's dark, the top (`Tables.Stood`) and the things on it, the light, the air, the work, the pictures as they land - what is dealt made for the plan before the set stands round it, its mixes planned once it stands. Everything is a function of show time: the acts are the reading's own marks, placed in the rests the voice left for them by the `gaps` part, so a render draws exactly what the live reading drew, and a scrub lands the set where the reading is. Its frame ticks the parts beside it in their order: what is dealt, the eye, the ride, the work, the light, the air.
+It holds the show's plan (`EpisodePlan`: one seeded stream deciding the eye, the lamp, the pile and the places together) and stands the episode from it: the eye, the lamp and the room's dark, the top (`BuiltTop.Stood`) and the things on it, the light, the air, the work, the pictures as they land - what is dealt made for the plan before the set stands round it, its mixes planned once it stands. Everything is a function of show time: the acts are the reading's own marks, placed in the rests the voice left for them by the `gaps` part, so a render draws exactly what the live reading drew, and a scrub lands the set where the reading is. Its frame ticks the parts beside it in their order: what is dealt, the eye, the ride, the work, the light, the air.
 
 Nothing is built on the app's thread: an episode is stood on a worker, its format out of the tree, the show waiting for it as it waits for its bake, and put back (`Format.build_away`). A render and a test build where they stand, their frames waiting for nothing; a preview's set is built aside too (`Format.aside`).
 
@@ -561,7 +430,7 @@ Source: [src/world/episode_set_part.gd](../src/world/episode_set_part.gd)
 
 _Flat things drawn, shown, laid, turned and mixed, as a row of data/dealt/ says: the pile they come off or the hollow thing they are kept in, what is printed on them and a page beside one held up._
 
-DealtPart - flat things drawn, shown, laid, turned and mixed (`Dealt`) as they are seen: a mesh for each, what is printed on it (`PrintedCard`, drawn once by `Faces` on foil, `FoilPrint`) and drawn again as its picture lands, those nobody drew lying in the thing of the set they are kept in (`Stocked`, `DrawnOut`), and a page of one beside it as it is held up.
+DealtPart - flat things drawn, shown, laid, turned and mixed (`Dealt`) as they are seen: a mesh for each, what is printed on it (`PrintedFace`, drawn once by `Faces` on foil, `FoilPrint`) and drawn again as its picture lands, those nobody drew lying in the thing of the set they are kept in (`Stocked`, `DrawnOut`), and a page of one beside it as it is held up.
 
 Whoever plans the show fills a `Dealt` of this part's row (`of`) and hands it over through the format, at its moments (`Format.QUESTIONS`): an empty one (`to_deal`), made anew (`dealt_made`), its mixes planned round what stands (`dealt_round`), its pictures as they land (`dealt_pictures`) and every frame, before the eye and what follows it (`pose_dealt`). What they are kept in is a thing of the set like another: what moves it (`SetPart`'s `moves`) takes what lies in it along, and may begin at the moment they are first reached for (`moment_at` `opening`).
 
@@ -676,7 +545,7 @@ Source: [data/parts/desk_look.json](../data/parts/desk_look.json)
 
 _A script of web pages and the hand's marks between them (a url, a search, a new tab, back, a turn): the grammar its pages are read on._
 
-WebScript - a chapter written as somebody browsing the web: the grammar a definition names as its part `web` (its `MARKS`, `REGIONS`, `BLOCKS` and `classify`, `ScriptGrammar`), so a script for that format is read on its definition's grammar (`parse`); any device that shows web pages browses by its walk (the tablet format's screen, `BrowsingPart`; the Dispatch desk's tablet, `BrowsedPart`; both on one browsing engine, `ScreenBrowsing`). The chapter is ordinary markdown (what is on each page) plus own-line marks for what the hand does between them:
+WebScript - a chapter written as somebody browsing the web: the grammar a definition names as its part `web` (its `MARKS`, `REGIONS`, `BLOCKS` and `classify`, `ScriptGrammar`), so a script for that format is read on its definition's grammar (`parse`); any device that shows web pages browses by its walk (the tablet format's screen, `BrowsingPart`; the Dispatch desk's tablet, `Paged`; both on one browsing engine, `ScreenBrowsing`). The chapter is ordinary markdown (what is on each page) plus own-line marks for what the hand does between them:
 
 <!-- url: www.duckduckduck.mom -->    the page that follows lives at this address; with nothing written under it, it is the real page there, shown as a capture (`PageCapture`) <!-- search: What is the 7th Realm? -->   type this into the page's search box; the results page follows <!-- new tab -->                        open a blank tab (the next url is typed into it) <!-- back -->                           back to the page before, scrolled where it was left <!-- landscape -->  <!-- portrait -->   turn the picture (the camera turns, not the tablet) <!-- skip -->                           shown, not read: the rest of this paragraph from the end of its sentence, or on its own line, the whole paragraph below it <!-- filler: 3 -->                      three placeholder stories (squiggles) here <!-- nav: Forums | Members | Rules -->  the site's own menu, in the row under its name (a later page of the site keeps it); with none, that row is squiggles <!-- post: nightlog | Member · 1,204 posts | Tue 22:14 -->   a forum post: who wrote it, what the forum says of them (parted by ·), and when; what follows is its body until the next post, a heading, a rule or the page's end - set beside an author's column with an avatar, as a forum sets it <!-- pager: 245 -->                     Back (grayed), the page numbers to 245 with the first marked, and Next: a listing's first page of many (a forum board's threads) > words                                 a quote, set in a tinted box (a forum reply quoting another) <!-- chat: 3 --> ... <!-- /chat -->     a live chat (`chat_of`): the page fits the screen and never scrolls, the chat filling what is left under what is written, its messages streaming in drawn from a bank, paid ones standing above them, a message box at the foot
 
@@ -688,7 +557,7 @@ A reader skims: wherever the reading passes over something it does not read (a s
 
 One walk, two readers: `parse` builds the pages and words the format draws and, in the same pass, the text the voice reads (`speakable`): skipped text removed, link targets dropped, and every run of actions replaced by one rest long enough to perform them (`<!-- action-hold: S -->`, which the Generative panel splices like a hesitation). The rest and the format's schedule come from the same `phases`.
 
-A script browsed on a screen (`BrowsedPart`) writes its page fences and marks out as these marks, and each action says which mark made it (`mark`).
+A script browsed on a screen (`Paged`) writes its page fences and marks out as these marks, and each action says which mark made it (`mark`).
 
 Named by: `tablet`.
 
@@ -700,7 +569,7 @@ _A reading as somebody browsing on a device lying on a desk: its screen a prop's
 
 BrowsingPart - a reading as somebody browsing the web on a device's screen: the screen the face of the set's thing that plays `FIELDS` `role`, the web pages its definition's grammar reads (`WebScript`, the part `web`) browsed by the browsing engine (`ScreenBrowsing`), what lies round it its definition's own (`TopPart`, or any set). The voice reads what is on the page; the hand acts in the rests the voice leaves for it (`<!-- action-hold -->`, sized by the same `WebScript.phases` the acts are placed by: the spine follows the words, its gaps part places the acts).
 
-Everything on the screen is a function of show time: the acts as they fell (`BrowseActs`), each page's scroll worked out from them and the words heard (`Scrolled`), the chapter's own clock its status bar reads (`clock_of`) - so an export draws what the live reading drew and a reading that restarts lands on the right page. The device never moves; the camera does (`PageSight`, answering `page_shot`): turned to landscape it swings a quarter turn round it and the screen's content counter-turns against the same curve, laid out for the new shape at the half-way point.
+Everything on the screen is a function of show time: the acts as they fell (`BrowseActs`), each page's scroll worked out from them and the words heard (`Scrolled`), the chapter's own clock its status bar reads (`clock_of`) - so an export draws what the live reading drew and a reading that restarts lands on the right page. The device never moves; the camera does (`FlatSight`, answering `page_shot`): turned to landscape it swings a quarter turn round it and the screen's content counter-turns against the same curve, laid out for the new shape at the half-way point.
 
 How the note's citations are shown is its to set (`citations`, `citation_marks`, `references`: `Citations`): the pages are parsed from the words so printed, and footnoted, each page sets its notes after its writing (`WebPage`).
 
@@ -776,11 +645,11 @@ BoundBookPart - the book bound: its desk, the book's make, its leaves, the leaf 
 
 Real 3D: the stage SubViewport has a world of its own, the definition's `WorldPart` (its root, environment and eye, the lens long: a wide one stood close makes every downstroke converge on one vanishing point, so roman type leans like italics toward the frame's edges), so the book is geometry in it: a lamp, a desk, the book, and three leaves (the left page, the right page, and the one being turned), each leaf a `Sheet` bent by `bound_leaf` (data/bends/) along its roll into the binding and, while turning, swung over the spine with a curl.
 
-THE BOOK IS A PROP IN A ROLE (`PropMakes`, its `role`: `bound_book` a clothbound book, `composition_book` a composition book's marbled boards and taped spine; the same make a desk's books lie closed as, `Folded`), its make chosen on the note's Props card (kept in its `makes`; else the set's `makes`, else the role's own) and played where it has the parts and faces the role needs; another chosen while the note plays is built on a worker and stood in place of the one before. It is built lying open and measured to be worked so (`OpenMake`): its staying board a case half wide, its top where the blocks stand, its left edge the spine. What lies left of the spine hangs off one pivot there, folded over the right half while the book is closed. THE BOARDS ARE ONE CASE, BOUND AT THE SPINE (`HingedCase`), as wide as the book's blocks are thick together (`_fit_case`), its title along its panel. THE PAGES LIE AS A BOUND BOOK'S DO (`BookSection`): the blocks thicken on the read side as the chapter goes by, both open pages come off the spine at one height and roll onto their own block by their paper's own length, and each block is built in section under its page (`PageBlock`) in the look of the make's own. THE BOOK WEARS ITS MAKE AS WRITTEN, as the Props card pictures it: its cloth is the make's, changed by choosing or refining the book there, never by the session. THE COVER IS THE MAKE'S: the title is said on its `title` face, the author on its `author` and the subtitle on its `subtitle` where it has one (`_say_cover`, `PropRig.say`), each in that face's own lettering (`FaceWords`: its typeface, size, ink, rim or foil) - in a hand's font where a part gives one (`OpenBook.cover_font`) - and the title along the spine as its face letters it.
+THE BOOK IS A PROP IN A ROLE (`PropMakes`, its `role`: `bound_book` a clothbound book, `composition_book` a composition book's marbled boards and taped spine; the same make a desk's books lie closed as, `Folded`), its make chosen on the note's Props card (kept in its `makes`; else the set's `makes`, else the role's own) and played where it has the parts and faces the role needs; another chosen while the note plays is built on a worker and stood in place of the one before. It is built lying open and measured to be worked so (`OpenMake`): its staying board a case half wide, its top where the blocks stand, its left edge the spine. What lies left of the spine hangs off one pivot there, folded over the right half while the book is closed. THE BOARDS ARE ONE CASE, BOUND AT THE SPINE (`HingedCase`), as wide as the book's blocks are thick together (`_fit_case`), its title along its panel. THE PAGES LIE AS A BOUND BOOK'S DO (`BoundSection`): the blocks thicken on the read side as the chapter goes by, both open pages come off the spine at one height and roll onto their own block by their paper's own length, and each block is built in section under its page (`BoundBlock`) in the look of the make's own. THE BOOK WEARS ITS MAKE AS WRITTEN, as the Props card pictures it: its cloth is the make's, changed by choosing or refining the book there, never by the session. THE COVER IS THE MAKE'S: the title is said on its `title` face, the author on its `author` and the subtitle on its `subtitle` where it has one (`_say_cover`, `PropRig.say`), each in that face's own lettering (`FaceWords`: its typeface, size, ink, rim or foil) - in a hand's font where a part gives one (`OpenBook.cover_font`) - and the title along the spine as its face letters it.
 
 A cover painted for the chapter (`<!-- image (cover): -->`, `BookLayout.cover`, or a format's own, `fit_cover`) is a plate on the front board, under the words: on the make's `cover` face where it has one, else on the board between its title and its author inside `cover_margin` (`Mounted.room_on`). The picture stands whole on it (`Mounted.plan`): one on a plain ground lends the plate its ground, its subject kept to `cover_most` of it; one painted to its edges is the plate.
 
-A book in another hand (one written in a hand, a pop-up book, clipped photos) answers in its place on its `OpenBook` (the world built, the opening, the fade, whether a leaf may turn) and its `book_*` questions (the leaves placed, the turn's lead, the spread wanted). How its leaves go over is `LeafTurns`'. A book a pen writes in has its leaf turned where the pen's plan turns it (`PageState.leaf_turn`, a pure function of show time), and tells how high a resting leaf lies (`OpenBook.leaf_point`) for the pen to write on it. How it is seen is its framing's (`BookFramingPart`) and its page camera's (`PageCameraPart`).
+A book in another hand (one written in a hand, a pop-up book, clipped photos) answers in its place on its `OpenBook` (the world built, the opening, the fade, whether a leaf may turn) and its `book_*` questions (the leaves placed, the turn's lead, the spread wanted). How its leaves go over is `LeafTurns`'. A book a pen writes in has its leaf turned where the pen's plan turns it (`PageState.leaf_turn`, a pure function of show time), and tells how high a resting leaf lies (`OpenBook.leaf_point`) for the pen to write on it. How it is seen is its framing's (`BookFramingPart`) and its page camera's (`FlatCameraPart`).
 
 Test: tests/format/format_parts_check.gd, tests/format/notebook_check.gd, tests/format/popup_check.gd, tests/world/bound_book_unit.gd (its own makes stood open); its pixels tests/format/book_look_probe.gd.
 
@@ -837,9 +706,9 @@ Source: [src/world/book_page_part.gd](../src/world/book_page_part.gd)
 
 _What of a book its page camera frames: wide on the spread, closing in on the lines being read and back out before the leaf turns; a book of frames shot by shot._
 
-BookFramingPart - what of a book its page camera frames (`PageCameraPart`, answering its `page_shot`; its pages and bound book before it in its definition, `the_pages`, `the_bound_book`): a wide look at the spread most of the time, closing in on the lines being read as the reading gets under way and pulling back before the leaf turns, as a pure function of the reading position, so a render frames what the live reading framed. A book a pen writes is framed on the line the pen writes (`PageState.writing_at`), looked for as far ahead as the camera looks (`PageCameraPart.lead`); a pop-up book's bare spread is seen from its own wide look (`OpenBook.spread_bare`). It frames after the book has turned and laid out, through the book's own eye; the page camera moves it.
+BookFramingPart - what of a book its page camera frames (`FlatCameraPart`, answering its `page_shot`; its pages and bound book before it in its definition, `the_pages`, `the_bound_book`): a wide look at the spread most of the time, closing in on the lines being read as the reading gets under way and pulling back before the leaf turns, as a pure function of the reading position, so a render frames what the live reading framed. A book a pen writes is framed on the line the pen writes (`PageState.writing_at`), looked for as far ahead as the camera looks (`FlatCameraPart.lead`); a pop-up book's bare spread is seen from its own wide look (`OpenBook.spread_bare`). It frames after the book has turned and laid out, through the book's own eye; the page camera moves it.
 
-A book framed by its pages (`close_on: page`, the pop-up book's) is a reading camera that floats: wide on the whole spread, centered, about each turn (from the camera row's `out_before` before the leaf lifts, timed by the next spread's first word and the book's turn lead, or by the last word read where nothing follows, until the row's `in_after` after it lies still), and between, one continuous move over the spread's reading (`PanAcross`): pushed in on its left end as the left page begins, then drifting across toward the right as the words are read - the drift begun while the left page is still read and carried through the right's (`drift`; how much of it waits for the reading to cross, `firm`, a portrait frame's `tall_firm`) - and down with the line read, the page further than `below` under it let go. Each end of the move holds a stretch of the spread (`window` page widths, a portrait frame's `tall_window`), moved across in a wide frame so no bare desk stands beside the book where the book can fill the frame's side. The entrance sweeps in from far and high over the dressed desk (`enter_far`, `enter_pitch`) to the closed cover through its hold, arriving `enter_end` after it starts to open (`OpenBook.opens_at`). Every look is fitted to the frame it is shown in, how steeply (`LookOver`), when it comes close and leaves (`CloseSpell`), the lens on the frame's short side, `Cameras.keep`): close at the row's `page_fill`, wide - the closed cover and the bare spread, the whole of it with what stands on it and on the spread a turn goes to - at its `spread_fill`. What stands is each scene's own (`OpenBook.standing`: every panel's top edge, the scenery's included; `rise` where none does), and a scene standing taller than `tall_from` is seen less steeply (`tall_ease`, down to `least_pitch`, and never so low the frame's top edge looks past the desk: its reach as what stands says, else `room_from`). Each look is held from all its camera's set-up, wander and breath may make of it (`PageCameraPart.setup_of`). The fits are made again only as the frame, the lens, the camera row, the Camera dial, the spread or what stands changes.
+A book framed by its pages (`close_on: page`, the pop-up book's) is a reading camera that floats: wide on the whole spread, centered, about each turn (from the camera row's `out_before` before the leaf lifts, timed by the next spread's first word and the book's turn lead, or by the last word read where nothing follows, until the row's `in_after` after it lies still), and between, one continuous move over the spread's reading (`PanAcross`): pushed in on its left end as the left page begins, then drifting across toward the right as the words are read - the drift begun while the left page is still read and carried through the right's (`drift`; how much of it waits for the reading to cross, `firm`, a portrait frame's `tall_firm`) - and down with the line read, the page further than `below` under it let go. Each end of the move holds a stretch of the spread (`window` page widths, a portrait frame's `tall_window`), moved across in a wide frame so no bare desk stands beside the book where the book can fill the frame's side. The entrance sweeps in from far and high over the dressed desk (`enter_far`, `enter_pitch`) to the closed cover through its hold, arriving `enter_end` after it starts to open (`OpenBook.opens_at`). Every look is fitted to the frame it is shown in, how steeply (`LookOver`), when it comes close and leaves (`CloseSpell`), the lens on the frame's short side, `Cameras.keep`): close at the row's `page_fill`, wide - the closed cover and the bare spread, the whole of it with what stands on it and on the spread a turn goes to - at its `spread_fill`. What stands is each scene's own (`OpenBook.standing`: every panel's top edge, the scenery's included; `rise` where none does), and a scene standing taller than `tall_from` is seen less steeply (`tall_ease`, down to `least_pitch`, and never so low the frame's top edge looks past the desk: its reach as what stands says, else `room_from`). Each look is held from all its camera's set-up, wander and breath may make of it (`FlatCameraPart.setup_of`). The fits are made again only as the frame, the lens, the camera row, the Camera dial, the spread or what stands changes.
 
 A book of frames (the part that answers `book_reading_at`: the frame read, `FramedScenesPart`) is framed by its camera's row of `Cameras` (the comic's `panels`): each cut a shot of the frame read, fitted to it from an angle that walks a little each shot (`FrameShots`), through the row's `lens`; wide on the spread while the leaf turns.
 
@@ -893,7 +762,7 @@ Source: [src/world/book_framing_part.gd](../src/world/book_framing_part.gd)
 
 _The camera on a page someone reads or writes - a book's spread, a pad, a tablet's screen: what the page frames, seen from each page's own angle, wandering, followed by the one follow._
 
-PageCameraPart - the camera that looks down at something flat someone is reading or writing: a book's spread, a pad on a desk, a tablet's screen, a map. What it frames is the page's owner's to say, each frame, as a `PageShot` (the part that answers `page_shot`: a book's framing, the desk, the tablet's browsing): how close it is (0 the wide look, 1 the close one), where each look aims and how far and steeply it stands, which page is up, a turn no spring follows (a tablet turned to landscape), the clock its wander is read at and what the moment makes of its pace. The camera does the rest: the page's own small set-up (each page seen from its own turn, roll and tilt, hashed from the session and the page), a slow wander over minutes, a breath nearer and farther, and every channel followed by the one follow every flown camera has (`CameraFollow`: the Camera card's over the format's own), the angles several times slower than the framing. Tilt is paid for in distance, so a page keeps its size in the frame however steeply it is seen. A jump in the shot's clock of more than `CUT` is a cut.
+FlatCameraPart - the camera that looks down at something flat someone is reading or writing: a book's spread, a pad on a desk, a tablet's screen, a map. What it frames is the page's owner's to say, each frame, as a `FlatShot` (the part that answers `page_shot`: a book's framing, the desk, the tablet's browsing): how close it is (0 the wide look, 1 the close one), where each look aims and how far and steeply it stands, which page is up, a turn no spring follows (a tablet turned to landscape), the clock its wander is read at and what the moment makes of its pace. The camera does the rest: the page's own small set-up (each page seen from its own turn, roll and tilt, hashed from the session and the page), a slow wander over minutes, a breath nearer and farther, and every channel followed by the one follow every flown camera has (`CameraFollow`: the Camera card's over the format's own), the angles several times slower than the framing. Tilt is paid for in distance, so a page keeps its size in the frame however steeply it is seen. A jump in the shot's clock of more than `CUT` is a cut.
 
 How it moves is the format's row of `Cameras` its `camera` names - each format's feel as data, set on the Camera card - and the Camera dial reaches it as far as that row's `dial` says. How far ahead its framing looks is the definition's (`lead`): a pen's plan waits for it, so no note changes it. It moves after every part has advanced, so the page's owner frames first. It answers where it aims (`camera_aim`); a part that frames by how far ahead the camera looks reads its `lead`.
 
@@ -906,13 +775,13 @@ Test: tests/world/page_camera_unit.gd.
 
 Named by: `comic`, `book`, `popup`, `notebook`, `tablet`, `letter`, `desk`, `study`.
 
-Source: [src/world/page_camera_part.gd](../src/world/page_camera_part.gd)
+Source: [src/world/flat_camera_part.gd](../src/world/flat_camera_part.gd)
 
 ## `book_hand` - Written by hand
 
 _A book written in a hand: the session's hand, each voice's ink, emphasis underlined, the writing drifting off its rules letter by letter._
 
-BookHandPart - a book written in a hand: a part any book whose pages are typeset by the `hand` layout (`HandLayout`) names beside its pages and page drawn. It draws the session's hand from `PageHands.ROWS` (or takes the one the author chose, `ShowFeed.hand`, typesetting the open chapter again when it changes), writes each voice in its own ink, underlines emphasis (a hand has no italic), and lets the writing drift off its rules letter by letter (`HandDrift`, its row `drift`). The book's cover is lettered in the same hand.
+BookHandPart - a book written in a hand: a part any book whose pages are typeset by the `hand` layout (`HandLayout`) names beside its pages and page drawn. It draws the session's hand from `WritingHands.ROWS` (or takes the one the author chose, `ShowFeed.hand`, typesetting the open chapter again when it changes), writes each voice in its own ink, underlines emphasis (a hand has no italic), and lets the writing drift off its rules letter by letter (`HandDrift`, its row `drift`). The book's cover is lettered in the same hand.
 
 Where a pen writes the book (a writing page on its leaves, the format's `page`), the hand typesets by its strokes (`PenLines.measure`) and lays the page out for the pen (`writing_lay_out`): each line, heading, margin time, mark and sketch the layout hands it (`HandLayout.written`) written as `PenLines` has it, its row `pen` - the pen's actions, made on a worker, with the words they keep to, handed to the page and the spine. THE VOICE RESTS FOR THE PEN: the reading's walk (`FormatWalk`) asks it for the voice's words with hesitations where the pen needs them (`voiced`, `VoiceRests`: the pages laid out as the session lays them, a leaf's turn and a sketch rested for before the words after them, a line it would trail rested for at a stop before it).
 
@@ -957,7 +826,7 @@ Source: [src/world/clipped_photos_part.gd](../src/world/clipped_photos_part.gd)
 
 _The show's scenes cast into the frames of a book's pages, laid out by a recipe: a cut the next frame read, a spread read the leaf turned, a clip of the library in a frame._
 
-FramedScenesPart - the show's scenes cast into the frames of a book's pages: a part of a book's definition (a comic's, data/formats/comic.json), after its pages, bound book and page drawn, whose questions it answers. It lays the pages out itself (`PanelsLayout` by its `layout` recipe) and hands them to the book's pages as theirs (`book_layout`); each frame of the spread open is a scene the show mints in a viewport of its own, drawn onto its page (`book_draw_image`, `book_page_state`), and one frame a spread may hold a clip of the library instead (`FilmPanel`, `Films`).
+FramedScenesPart - the show's scenes cast into frames laid out in spreads: a part of a book's definition (a comic's, data/formats/comic.json), after its pages, bound book and page drawn, whose questions it answers. It lays the pages out itself (`PanelsLayout` by its `layout` recipe) and hands them to the book's pages as theirs (`book_layout`); each frame of the spread open is a scene the show mints in a viewport of its own, drawn onto its page (`book_draw_image`, `book_page_state`), and one frame a spread may hold a clip of the library instead (`FilmPanel`, `Films`).
 
 The show's cast is this part's (`take_over`): a cut moves the reading to the next frame of the spread's plan, or, the plan read, turns to the next spread - the book turns its leaf to the spread being read (`book_spread_wanted`), and its camera frames the frame read (`book_reading_at`). The frame read is cast at once, the rest of a spread one a frame.
 
@@ -977,9 +846,9 @@ Source: [src/world/framed_scenes_part.gd](../src/world/framed_scenes_part.gd)
 
 _A work read from by reference, kept a verse a line and fetched once: the pages round the passage open typeset in two columns, the words read lit as they are said, a leaf turned by hand, what is marked on its pages, and a block as thick as the whole work's pages._
 
-PassagesPart - a book read from by reference: a work kept a verse a line (`VerseText`, fetched once from its address and kept, `UrlCache`) lies open as a bound book, and the script says where it is opened, which of its words are read aloud, when a leaf is turned by hand and what is marked on its pages (`PassageMarks`). A part of a book's definition beside its pages, bound book and page drawn (data/formats/study.json), whose questions it answers - it names none of them:
+PassagesPart - a long text read from by reference: a work kept a verse a line (`VerseText`, fetched once from its address and kept, `UrlCache`) lies open as a bound book, and the script says where it is opened, which of its words are read aloud, when a leaf is turned by hand and what is marked on its pages (`PassageMarks`). A part of a book's definition beside its pages, bound book and page drawn (data/formats/study.json), whose questions it answers - it names none of them:
 
-- WHAT IS TYPESET (`book_text`, `book_typeset`): the pages round the passage open, in two columns (`ColumnsLayout`) - never the whole work: the section of whole chapters the passage is in (`section_of`, `section_words`), numbered as the pages they would be in the whole, their margin at the spine what a press asks of a book of that many pages (`BookSection.inner_margin`). - WHICH WORDS ARE THE PAGE'S (`book_printed`): the script's words are followed as they are heard (`WordMatch`); those inside a reading are the printed words of their verse and light as they are said, the speaker's own are no word of the page. A word read off the page is never a subtitle as well (`read_off`, `Subtitles.on_page`). - WHERE THE BOOK LIES OPEN (`book_spread_wanted`): at the passage last opened or the word last read, a leaf on or back where the script turns one by hand. Opened at a passage far off, the leaves between go over (`LeafLeap`, `OpenBook.leap`): its pages are typeset for the passage a frame after the pages open are kept as drawn. - HOW THICK IT IS (`book_block`): the whole work's words over the words a page holds are its pages; its leaves, each `sheet` thick on a page `page_width` wide, are the block - shared between the two sides by how far through the work it lies open. - HOW CLOSE IT IS SEEN (`book_attention`, `book_place`): close on the words read and through the speaker's short asides (`aside_words`), the whole desk while their own words run longer. - WHAT IS TABBED (`tabs`): a flag at each page its script opens (`PageTabs`), on the left page of the two open there, stuck from the first frame, lying where its leaf does - left of the pages open, right of them, or going over with the leaves. - WHAT IS MARKED (`book_draw_image`, `book_page_state`): words the script marks are underlined from then on. Nothing else is left on the paper: words read are lit as they are said, and the page is clean again after them.
+- WHAT IS TYPESET (`book_text`, `book_typeset`): the pages round the passage open, in two columns (`ColumnsLayout`) - never the whole work: the section of whole chapters the passage is in (`section_of`, `section_words`), numbered as the pages they would be in the whole, their margin at the spine what a press asks of a book of that many pages (`BoundSection.inner_margin`). - WHICH WORDS ARE THE PAGE'S (`book_printed`): the script's words are followed as they are heard (`WordMatch`); those inside a reading are the printed words of their verse and light as they are said, the speaker's own are no word of the page. A word read off the page is never a subtitle as well (`read_off`, `Subtitles.on_page`). - WHERE THE BOOK LIES OPEN (`book_spread_wanted`): at the passage last opened or the word last read, a leaf on or back where the script turns one by hand. Opened at a passage far off, the leaves between go over (`LeafLeap`, `OpenBook.leap`): its pages are typeset for the passage a frame after the pages open are kept as drawn. - HOW THICK IT IS (`book_block`): the whole work's words over the words a page holds are its pages; its leaves, each `sheet` thick on a page `page_width` wide, are the block - shared between the two sides by how far through the work it lies open. - HOW CLOSE IT IS SEEN (`book_attention`, `book_place`): close on the words read and through the speaker's short asides (`aside_words`), the whole desk while their own words run longer. - WHAT IS TABBED (`tabs`): a flag at each page its script opens (`LeafTabs`), on the left page of the two open there, stuck from the first frame, lying where its leaf does - left of the pages open, right of them, or going over with the leaves. - WHAT IS MARKED (`book_draw_image`, `book_page_state`): words the script marks are underlined from then on. Nothing else is left on the paper: words read are lit as they are said, and the page is clean again after them.
 
 Where the script lies is a pure function of the words heard: a render draws what the live reading drew.
 
@@ -1006,16 +875,22 @@ Source: [src/world/passages_part.gd](../src/world/passages_part.gd)
 
 ## `top` - Top
 
-_A dressed top under what a format shows on it, as the note's rows and Environment say: which of its set it is, the things on it, its lamp and candles._
+_The top it is shown at and what is on it: dressed under what a format shows on it as the note's rows and Environment say, or laid from a recipe for what the script names and works._
 
-TopPart - a top dressed round what a format shows on it (`TopDress`): a desk under an open book, a counter under a screen. Its set is the definition's to name (`top`, a row of data/sets/ that has one); which of it, what is on it and what plays each thing are the note's rows (the part `desk_look`), its light the note's Environment. Dressed as the document says and again as it changes, and as its number alone draws it until there is one. What lies on it says where it is seen from widest (`top_seen`). Beside `desk_look`, `world`, `set` (its `dressed_top` generator) and `environment` in a definition.
+TopPart - the top a format is shown at, with what is on it, stood by the format's `SetPart` (its generator `laid_top`, `LaidTop`) and kept as what it follows changes (its `follows`): the document, or the script walked.
+
+DRESSED ROUND WHAT A FORMAT SHOWS ON IT (`TopDress`): a desk under an open book, a counter under a screen. Its set is the definition's to name (`top`, a row of data/sets/ that has one); which of it, what is on it and what plays each thing are the note's rows (the part `desk_look`), its light the note's Environment. Dressed as the document says and again as it changes, and as its number alone draws it until there is one. What lies on it says where it is seen from widest (`top_seen`). Beside `desk_look`, `world`, `set` and `environment` in a definition.
 
 A page a pen writes on may lie on it (the format's `page`, a pad's: `PagePart`): drawn in its look, its pages handed to the set to stand, a pen by it for each the gestures say (`pens_lying`). The part that lays that page out asks for it to be dressed (`dress_top`) once it has, so the pens are known.
 
-Test: tests/format/popup_check.gd, tests/format/tablet_camera_check.gd, tests/format/browsing_unit.gd, tests/world/letter_check.gd.
+LAID FROM ITS `recipe` (data/layouts/): stood for the labels the script names, what it works, its number and what the note chose for its things, stood again whenever one of those changes while the reading is kept where it is; what its things have printed on them drawn here (the recipe's `faces`), a printed page's dates counted from the document's `night`; and every other part handed what the note keeps of the things (its `took_makes(makes)`: a screen's color, a trace's). Each frame, once every part has advanced - the camera first - the world is posed whole with what the parts feed it (`Format.part_frame`): it is written last in its definition. A pure function of show time.
+
+Test: tests/world/own_lights_check.gd, tests/world/dispatch_check.gd (a recipe's), tests/format/popup_check.gd, tests/format/tablet_camera_check.gd, tests/format/browsing_unit.gd, tests/world/letter_check.gd.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
+| `follows` Follows | `document` | What it is stood for: the note's document, or the script its voice reads - the labels it names and what it works. |
+| `recipe` Recipe | `` | The recipe it is laid from (data/layouts/); none, and it is dressed as its set says. |
 | `top` Top | `` | The set whose top it is (data/sets/, one with a `top`). |
 | `salt` Salt | `` | What its number is drawn with, beside the note's title, where the note's rows give none: the format's key and `desk` where left out. |
 | `rows` Its rows | `format` | The block of the document that says what is on it: `format`, the Format card's with its own rows over it (`desk_look`), or another that holds it whole. |
@@ -1023,7 +898,7 @@ Test: tests/format/popup_check.gd, tests/format/tablet_camera_check.gd, tests/fo
 | `inks_name` Inks the name | off | The opening's name in the ink its page is written in, dark over pale paper. |
 | `widest` Widest | `{}` | The widest it is framed: how far its eye stands and how steeply it looks down, what its room's light is laid out for. |
 
-Named by: `popup`, `tablet`, `letter`, `desk`, `study`.
+Named by: `popup`, `tablet`, `letter`, `dispatch`, `desk`, `study`.
 
 Source: [src/world/top_part.gd](../src/world/top_part.gd)
 
@@ -1047,7 +922,7 @@ Source: [src/world/laid_book_part.gd](../src/world/laid_book_part.gd)
 
 _What stands up off each spread of a bound book: a scene's layers, each a picture on a folded card, its floor printed under them._
 
-SpreadLayersPart - what stands up off each spread of a bound book: the scene's layers (`LayeredDesign`, the row `design` names), each a picture on a folded card (`UprightCards`, `Creased`), its floor printed across both pages under them (`PrintedAcross`), and the cover as the design has it (`BoundBookPart.fit_cover`).
+SpreadLayersPart - what stands up as two leaves open: the scene's layers (`LayeredDesign`, the row `design` names), each a picture on a folded card (`StoodFolds`, `Creased`), its floor printed across both pages under them (`PrintedAcross`), and the cover as the design has it (`BoundBookPart.fit_cover`).
 
 A scene stands the design's layers where the design makes it, else the script's own marks: its picture (`<!-- image: -->`) as the scenery, its cut-outs (`<!-- popup: -->`) each a V. A picture not painted yet is a plain card with a pencil edge, and a spread its engineer has not made shows its brief, faint.
 
@@ -1186,6 +1061,8 @@ _The world's eye turned to what the show attends to: looks the format hands it, 
 
 AttentionPart - the world's eye turned to what the show attends to (next/formats_as_data.md), a part any format with a world and a set names: the format hands it its looks (`look_at`: each `{t0, t1, spot: {aim, eye, fov}, kind, hold, linger, sticky, leaves, seen}` - when it turns to what, worked out from its acts) and the whole view it rests on, and each frame the world's eye (`Format.world_camera`) is put where the look holding it at the format's words' clock says (`at`), its aim wandering as a hand's does by the Camera card's `camera` (its Sway, `Cameras.sway_at`), moved by the one follow every flown camera has (`CameraFollow`: the Camera card's over the format's own). A format snaps it where its show jumps (`snap`).
 
+WITH `follows: eased` THERE IS NO SPRING: the whole view is the shot it rests on and each look an `EyeShot.Want` laid over it (`EyeShot.laid`), in over its `ease` from its start and out over it once its linger is done - a look may give its own `ease` and `weight`, and its spot a `frame` ((want, moment) -> `EyeShot`) that moves. The shot at a moment is the same however it is come to: a seek, a render and the live show agree.
+
 WHAT IS TURNED TO IS SEEN (`settle`): a look the next cuts sooner than `glance_least` is not taken (the eye would only swerve toward it), nor one between two looks at one thing sooner than `look_least` - unless it outlasts what begins over it, is `sticky`, or its kind is one turned to to read (`read`); every look is held at least `look_least` from its start and on to its own `hold`, never past what begins next; a `sticky` look until the next; the eye never leaves a thing for less than `away_least` (it stays on what it was on rather than ease to the whole view and straight back), and two looks at one thing within `same_bridge` are one; a look that `leaves` nothing behind goes on only to what begins within `leave_bridge`. After a look ends it lingers its own `linger` (`home_after` where it says none), then the eye rests on the whole view.
 
 Test: tests/world/dispatch_check.gd (the Dispatch desk's chair).
@@ -1193,6 +1070,8 @@ Test: tests/world/dispatch_check.gd (the Dispatch desk's chair).
 | Setting | Default | What it does |
 | --- | --- | --- |
 | `camera` Camera | `` | The Camera card's camera it is, by its key (`Cameras`): its aim wanders by that camera's Sway (none: it holds still). |
+| `follows` Follows | `springs` | How it goes to what it turns to: on the Camera card's springs, or `eased`, the same at a moment however it is come to. |
+| `ease` Ease | `2.5` | With `follows: eased`: how long each move takes at least. |
 | `home_after` Home after | `9.0` | How long after the last look ends the eye waits before easing back to the whole view, where a look says no `linger`. |
 | `look_least` Least look | `10.0` | How long every look holds from its start unless something else begins first: long enough to settle. |
 | `away_least` Least away | `12.0` | The eye never leaves a thing for the whole view for less than this before it turns again. |
@@ -1230,7 +1109,7 @@ _What hands nobody sees work in the world: its things by the kind of surface eac
 
 HandsPart - what hands nobody sees can work in a format's world: the things they work, as rows, and which things each of the verbs takes - a format's definition names it with its set. The verbs themselves are the engine's (`VerbLaws.VERBS`: rub, brush, scratch, tap, scrape, knock, cup, show, swirl), the same everywhere; what they are done to is the set's.
 
-A THING IS ITS SURFACE'S KIND, never its name (`THING`, each field's meaning there): `ball` (a soft round thing stroked and pressed, measured as a ball and its fur), `body` (a hard thing in its place, worked at a point the set measures and swaying as a tap sways it), `pair` (two things brought up in both hands, worked against each other), `held` (a piece brought from where it lies to where its row shows it and put back, `HeldPiece`). A thing on the set only once a make plays it (`asked`) is told to the reader only where one stands, with what it is (`present`, `asked_of`).
+A THING IS ITS SURFACE'S KIND, never its name (`THING`, each field's meaning there): `ball` (a soft round thing stroked and pressed, measured as a ball and its fur), `body` (a hard thing in its place, worked at a point the set measures and swaying as a tap sways it), `pair` (two things brought up in both hands, worked against each other), `held` (a piece brought from where it lies to where its row shows it and put back, `HeldOut`). A thing on the set only once a make plays it (`asked`) is told to the reader only where one stands, with what it is (`present`, `asked_of`).
 
 WHAT THE HANDS WORK IS MEASURED FROM THE MAKES USED, never assumed (`measure`, the set's `geo`): the listener (`listener`); a ball, its rig's part `part` (its radius, middle, how long its fur is and how far out it reaches - `radius` and `fur` where none stands); a body, its role `of`'s point `point` (`else` where its make has none, `missing` from where the role stands where it has no make); a pair, its box and face as its make is fitted and placed (`box` where none, `placed_as` its place); each tool's tip (`tool_tips`); the places a gaze aims at (`looks`); and where each thing that lies until used rests (the set's `lies`, the pair's top one stacked on the other); each piece's box and where it is shown (`held`).
 

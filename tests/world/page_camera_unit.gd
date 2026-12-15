@@ -1,6 +1,6 @@
 extends "res://tests/unit_case.gd"
 
-## page_camera_unit - the page camera's numbers ([PageCameraPart], [PageShot]), with no renderer.
+## page_camera_unit - the page camera's numbers ([FlatCameraPart], [FlatShot]), with no renderer.
 ##
 ##   a unit of tests/world/world_units_check.gd (`-- --only=page_camera_unit`)
 ##
@@ -17,9 +17,9 @@ extends "res://tests/unit_case.gd"
 
 ## A map on a table, two places on it looked at.
 class MapTable extends FormatPart:
-	var shot := PageShot.new()
+	var shot := FlatShot.new()
 
-	func page_shot() -> PageShot:
+	func page_shot() -> FlatShot:
 		return shot
 
 
@@ -70,18 +70,18 @@ func _rows() -> void:
 
 
 func _closeness() -> void:
-	var book := [PageShot.close_share("book", 0.0), PageShot.close_share("book", 1.0), PageShot.close_share("book", 2.0)]
+	var book := [FlatShot.close_share("book", 0.0), FlatShot.close_share("book", 1.0), FlatShot.close_share("book", 2.0)]
 	_ok(is_equal_approx(book[0], 0.55) and is_equal_approx(book[1], 0.85) and is_equal_approx(book[2], 1.0),
 		"the novel comes %s of the way at Camera 0, 1 and 2, not 0.55, 0.85 and all of it" % [book])
-	_ok(is_equal_approx(PageShot.close_share("tablet", 0.0), 0.55), "the tablet comes %.2f of the way at Camera 0, not 0.55"
-		% PageShot.close_share("tablet", 0.0))
+	_ok(is_equal_approx(FlatShot.close_share("tablet", 0.0), 0.55), "the tablet comes %.2f of the way at Camera 0, not 0.55"
+		% FlatShot.close_share("tablet", 0.0))
 	for sort: Variant in ["desk", "letter"]:
 		for sev: Variant in [0.0, 1.0, 2.0]:
-			_ok(is_equal_approx(PageShot.close_share(sort, sev), 1.0),
+			_ok(is_equal_approx(FlatShot.close_share(sort, sev), 1.0),
 				"the %s comes %.2f of the way at Camera %.0f, not all of it"
-				% [sort, PageShot.close_share(sort, sev), sev])
-	_ok(is_equal_approx(PageShot.share_of(0.85, 0.3, 0.0, 0.0), 0.85),
-		"control: a row the dial does not reach came %.2f of the way at Camera 0" % PageShot.share_of(0.85, 0.3, 0.0, 0.0))
+				% [sort, FlatShot.close_share(sort, sev), sev])
+	_ok(is_equal_approx(FlatShot.share_of(0.85, 0.3, 0.0, 0.0), 0.85),
+		"control: a row the dial does not reach came %.2f of the way at Camera 0" % FlatShot.share_of(0.85, 0.3, 0.0, 0.0))
 
 
 func _tilt_paid() -> void:
@@ -91,15 +91,15 @@ func _tilt_paid() -> void:
 		var a := aim - Vector3(0.0, 0.0, 0.01)
 		var b := aim + Vector3(0.0, 0.0, 0.01)
 		return (a - eye).angle_to(b - eye)
-	var flat := PageCameraPart.eye_at(aim, 0.8, 70.0, 0.0, 0.0)
-	var steep := PageCameraPart.eye_at(aim, 0.8, 70.0, 6.0, 0.0)
+	var flat := FlatCameraPart.eye_at(aim, 0.8, 70.0, 0.0, 0.0)
+	var steep := FlatCameraPart.eye_at(aim, 0.8, 70.0, 6.0, 0.0)
 	var unpaid := aim + Vector3(0.0, sin(deg_to_rad(76.0)), cos(deg_to_rad(76.0))) * 0.8
 	var at_flat: float = size_at.call(flat)
 	_ok(absf(size_at.call(steep) / at_flat - 1.0) < 0.01, "a page seen 6 degrees more steeply is %.3f its size"
 		% (size_at.call(steep) / at_flat))
 	_ok(absf(size_at.call(unpaid) / at_flat - 1.0) > 0.02, "control: the same eye unpaid keeps the page's size (%.3f)"
 		% (size_at.call(unpaid) / at_flat))
-	var turned := PageCameraPart.eye_at(aim, 0.8, 70.0, 0.0, 90.0) - aim
+	var turned := FlatCameraPart.eye_at(aim, 0.8, 70.0, 0.0, 90.0) - aim
 	_ok(turned.x > 0.2 and absf(turned.z) < 1e-4, "turned a quarter round, the eye stands at %s from the aim" % turned)
 
 
@@ -108,7 +108,7 @@ func _a_map() -> void:
 	f.key = "tablet"
 	f.feed = ShowFeed.new()
 	var map := MapTable.new()
-	var cam := PageCameraPart.new()
+	var cam := FlatCameraPart.new()
 	cam.settings = {"camera": "tablet", "lead": 0.0}
 	cam.format = f
 	var eye := Camera3D.new()

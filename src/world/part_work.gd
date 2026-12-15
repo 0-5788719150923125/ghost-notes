@@ -1,7 +1,7 @@
 extends RefCounted
 class_name PartWork
 
-## PartWork - how a part of a thing works at the table ([Motions] `sanitize_work`), as the work takes it from the built thing
+## PartWork - how a part of a thing works ([Motions] `sanitize_work`), as the work takes it from the built thing
 ## ([method Props._worker]): its name, its joint (a hinge, a slide, or free to be picked up), the points it names, what it is in
 ## before anything acts on it (`start`), what it runs all the time, what it gives off, whether it lies loose or cuts - and, in
 ## its parent's space (meters), its box, its middle, the middle of its foot and, for a sheet, the sheet's top. Made once by

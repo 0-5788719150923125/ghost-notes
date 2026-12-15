@@ -138,7 +138,7 @@ func scene_of(key: String) -> Dictionary:
 	if key != "role:" + _role:
 		return {}
 	var role := _role
-	return {"needs": RoleDesign.needs_text(role),
+	return {"needs": Designing.needs_text(role),
 		"lacks": func(thing: Dictionary) -> PackedStringArray: return PropMakes.missing(role, thing, true),
 		"wears": wears, "views": _views}
 

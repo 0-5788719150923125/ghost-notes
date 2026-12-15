@@ -471,7 +471,7 @@ func _scenes() -> void:
 	show._open_episode()
 	var ep := show._episode
 	ep.write_json("plan", {"episode_title": "Refine", "staging": {"source": "none"}, "spread": {"positions": [{"name": "One"}]},
-		"look": PrintedCard.look_safe({})})
+		"look": PrintedFace.look_safe({})})
 	ep.write_json("table", {"things": [{"name": "bowl", "at": [10.0, -20.0], "why": "fruit",
 		"parts": [{"shape": "lathe", "profile": [[0, 0], [5, 0], [6, 5], [0, 5]], "material": "clay"}]}],
 			"materials": CLAY.duplicate(true)})

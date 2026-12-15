@@ -168,7 +168,7 @@ func _init() -> void:
 		"a list drawn again with nothing changed keeps every entry's card")
 	var turn := References.key_of("character_a", "turnaround")
 	var col_before: Control = c._preview._col
-	TurnaroundPainter._doing[turn] = TurnaroundPainter.READING
+	Readied._doing[turn] = TurnaroundPainter.READING
 	_check(c._changed(), "a picture begun is a change to build")
 	c._draw()
 	var begun: EntryCard = c._cards["character_a"]
@@ -178,7 +178,7 @@ func _init() -> void:
 		and editor.get_index() == c._preview._said.get_index() - 1 and c._preview._col.get_children().back() == c._preview._steps
 		and c._preview._bar.get_index() == c._preview._steps.get_index() - 1,
 		"the picture shown changing fills its window again, the editor kept over the new buttons")
-	TurnaroundPainter._doing[turn] = "painting the turnaround"
+	Readied._doing[turn] = "painting the turnaround"
 	_check(not c._changed(), "what its painter is doing is no change to build")
 	c._live()
 	var over: Label = c._status["character_a"]
@@ -189,12 +189,12 @@ func _init() -> void:
 		% c._missing.text)
 	for pics: Variant in c._all_pictures().values():
 		for pic: Variant in pics:
-			TurnaroundPainter._doing[String((pic as Dictionary)["key"])] = "painting"
+			Readied._doing[String((pic as Dictionary)["key"])] = "painting"
 	c._header()
 	_check(c._missing.text == "Paint the missing"
 		and c._missing.tooltip_text.begins_with("Every missing picture is being painted"),
 		"with every missing one painting it counts none, and says why: %s" % c._missing.tooltip_text)
-	TurnaroundPainter._doing.clear()
+	Readied._doing.clear()
 	c._draw()
 	_check(c._missing.text == "Paint the missing (6)", "CONTROL: none painting, it counts them all: %s" % c._missing.text)
 	var faces_key := References.key_of("character_a", "faces")

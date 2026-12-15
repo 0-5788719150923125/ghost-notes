@@ -9,7 +9,7 @@ class_name Cameras
 ##
 ## What a camera wants a moment for and how it frames it is the format's to work out from what it is handed ([PlayedTop] reads a
 ## game's turns, throws, marches and long narration; the Dispatch desk sees from its chair, and puts what stands behind it on a
-## screen; a page someone reads or writes is seen by the page camera, [PageCameraPart], moving by its format's row - the novel's,
+## screen; a page someone reads or writes is seen by the page camera, [FlatCameraPart], moving by its format's row - the novel's,
 ## the notebook's, the pop-up book's, the comic's `panels`, the tablet's, the Letter's and the desk's). Each entry is `{sort,
 ## ...fields}`; a field unset stands at its row's default ([method value]). A CAMERA IS LISTED ONLY WHERE IT IS USED ([method
 ## seen]): a sort a format always sees through (`kept`), or one the show registers ([method ShowFeed.see_cameras]: a game at the

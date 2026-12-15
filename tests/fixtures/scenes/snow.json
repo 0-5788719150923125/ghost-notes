@@ -1,0 +1,57 @@
+{
+	"label": "Snow",
+	"blurb": "A unit's scene.",
+	"framing": "field",
+	"steps": [
+		{
+			"layer": "bed",
+			"set": {
+				"hue": 0.6,
+				"val": 0.1,
+				"pools": 1
+			}
+		},
+		{
+			"layer": "stars",
+			"set": {
+				"count": 60
+			}
+		},
+		{
+			"layer": "matter",
+			"live": {
+				"tonal": {
+					"signal": "key"
+				}
+			},
+			"set": {
+				"matter": [
+					"salt"
+				],
+				"cells": [
+					160,
+					90
+				],
+				"rate": 12,
+				"wall": 1,
+				"open": true,
+				"spouts": 3,
+				"mouth": [
+					25,
+					40
+				],
+				"pour": [
+					60,
+					120
+				],
+				"running": [
+					0.9,
+					1.0
+				],
+				"draft": 0.3,
+				"age": 30,
+				"fill": 0.1
+			}
+		}
+	]
+}

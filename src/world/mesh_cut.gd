@@ -1,7 +1,7 @@
 extends RefCounted
 class_name MeshCut
 
-## MeshCut - a piece of a thing cut: its mesh kept on the near side of each of the piece's cuts, and each cut closed by a face of
+## MeshCut - part of a thing cut: its mesh kept on the near side of each of the piece's cuts, and each cut closed by a face of
 ## its own - the inside of the thing where the blade went through ([WorkPhysics]'s pieces, cut by a blade in [Particles]).
 ##
 ## A piece is drawn as the thing it was cut from, so a slice of a carrot is a slice of that carrot: its skin where the skin was,

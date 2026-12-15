@@ -4,7 +4,7 @@
 	"parts": [
 		{"part": "world", "settings": {"background": "#101214", "fov": 24.0, "near": 0.01, "far": 30.0}},
 		{"part": "set",
-			"settings": {"generator": "dressed_top", "generated": {"clear": [0.12, 0.14]},
+			"settings": {"generator": "laid_top", "generated": {"clear": [0.12, 0.14]},
 				"things": [{"role": "tablet", "at": [0.0, 0.0, 0.0], "turn": 30.0}]}},
 		{"part": "environment", "settings": {"reads_document": false, "start": [{"kind": "light", "preset": "own"}]}},
 		{"part": "spine", "settings": {"plan_ahead": 60.0}},

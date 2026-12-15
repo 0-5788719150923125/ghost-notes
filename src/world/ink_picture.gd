@@ -1,8 +1,8 @@
 extends RefCounted
 class_name InkPicture
 
-## InkPicture - THE ONE WAY INK BECOMES VISIBLE. A page's ink is drawn once, off the app's thread and off the tree, into a
-## picture that says of each point how much ink is on it, which of the page's writes put it there and when in that write; the
+## InkPicture - THE ONE WAY INK BECOMES VISIBLE. What is written is drawn once, off the app's thread and off the tree, into a
+## picture that says of each point how much ink is on it, which write put it there and when in that write; the
 ## picture is shown as far as the pen has got (`shaders/ink_shown.gdshaderinc`), so a frame draws no ink at all. The desk's pad
 ## ([PagePart]), a bound book's leaves ([BookPagePart], through the page part) and a sheet at the table ([SheetWriting]) each show
 ## their ink this way.

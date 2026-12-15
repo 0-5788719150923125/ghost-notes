@@ -37,6 +37,7 @@ func _ok(cond: bool, what: String) -> void:
 
 
 func _run() -> void:
+	AgentsHere.register()
 	await process_frame
 	for check: Variant in [_problem, _steps, _tools, _lands, _told, _spoken]:
 		var done: Variant = await (check as Callable).call()
@@ -56,7 +57,7 @@ func _episode(seed: int, problem: Dictionary = {}) -> Episode:
 		"reader_mood": "calm", "description": "We prove there is no largest prime.", "tags": ["primes"],
 		"spread": {"name": "", "positions": [{"name": "The question", "asks": "", "work": "the question is written"},
 			{"name": "The proof", "asks": "", "work": "the proof is written"}]},
-		"staging": EpisodePlan.staging_of({"staging": {"source": "none"}}), "look": PrintedCard.look_safe({})}
+		"staging": EpisodePlan.staging_of({"staging": {"source": "none"}}), "look": PrintedFace.look_safe({})}
 	if not problem.is_empty():
 		plan["problem"] = problem
 	ep.write_json("plan", plan)
@@ -198,8 +199,8 @@ static func _ended(prod: ShowProducer, work: String, checks: int) -> String:
 	Files.remove(ep.job_dir("solve").path_join(AgentToolset.SUBMISSION))
 	if not work.is_empty():
 		Files.write_text(ep.job_dir("solve").path_join(AgentToolset.SUBMISSION), work)
-	prod._tools["solve"] = {"url": "", "set": tools}
-	return "" if prod._land("solve", {"ok": true}) else "refused: " + prod.error_of("solve")
+	AskedSteps.of(prod)._tools["solve"] = {"url": "", "set": tools}
+	return "" if AskedSteps.of(prod).land("solve", {"ok": true}) else "refused: " + prod.error_of("solve")
 
 
 func _lands() -> bool:

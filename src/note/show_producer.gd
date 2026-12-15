@@ -5,7 +5,7 @@ class_name ShowProducer
 ## each other. One loop for any show made by agents; what a show adds is its makers.
 ##
 ## Every [method tick] lands what ended and starts each step whose inputs exist and whose own file does not, within the queue's
-## limits ([AgentJobs]): a job that ended is handed to the show to check and write into the episode ([method _land]), a step it
+## limits ([Asking.Jobs]): a job that ended is checked and written into the episode ([method StepAsker.land]), a step it
 ## made is recorded ([method _made]), and the steps after it can start. The order is not a script anywhere - it falls out of what
 ## each step is made from ([method KeptSteps.needs]).
 ##
@@ -18,8 +18,8 @@ class_name ShowProducer
 ## changed spares the look ([method _looks]).
 ##
 ## One producer per episode while it has work: [member _live] holds it by the episode's folder, for the card that takes it up.
-## A step whose agent works with tools ([AgentTools]) and stops part way resumes from its checkpoint ([method resume],
-## [AgentResume]): only against the same inputs, never replaying what it looked at.
+## A step somebody else makes is asked of them by its [StepAsker]; where nobody is there to ask, it waits, and is made by the
+## file a person writes for it.
 
 signal changed
 
@@ -49,8 +49,16 @@ var asked := {}
 ## Who ticks it, and stops it on going: the card that took it up last; null while it is handed over.
 var holder: Object = null
 
-var _jobs := {}        # step -> AgentJobs id
-var _tools := {}       # step -> {url, set}: the tools a step's agent is working with, until it lands
+var _jobs := {}        # step -> the id of the job making it ([Asking.Jobs])
+## Who its steps made by somebody else are asked of.
+var asker: StepAsker:
+	get:
+		if _asker == null:
+			_asker = StepAsker.for_show(self)    # made here: a subclass's _init does not run this one's
+		return _asker
+	set(v):
+		_asker = v
+var _asker: StepAsker
 var _errors := {}      # step -> why it failed, once it is out of tries
 var _tries := {}       # step -> runs started
 var _hosts := {}       # step -> a local process making it: {pid, ...}, landed by [method _land_host]
@@ -63,12 +71,8 @@ var _sent_back := {}
 
 ## Episode folder -> the producer making it, while it has work under way.
 static var _live := {}
-## Disk checkpoints are read only when they change; a card asks four times a second.
-var _resume_cache := {}
 # Which one part of what it was asked to make again is made again, from 1; 0 for the whole of it ([method begin]).
 var _part := 0
-## Queue seam for gates: resuming must be testable without asking a real writer.
-var _submit_job: Callable = AgentJobs.submit
 
 
 func _init(ep: Episode = null, sp := {}) -> void:
@@ -98,6 +102,23 @@ func _make_step(step: String) -> void:
 ## What the note hands a step as it is made, by name ([method Episode.handed]).
 func _given() -> Dictionary:
 	return spec
+
+
+## [param step] asked of somebody else.
+func _make_asked(step: String) -> void:
+	asker.ask_for(step)
+
+
+## Whether [param step] waits for a person to write its file: it is asked of somebody else, and nobody here is.
+func waits_for_hand(step: String) -> bool:
+	return String(_row(step, "makes", "")) in ["agent", "painter"] and not asker.takes()
+
+
+## [param step] left to be written by hand: no longer owed by this run.
+func left(step: String) -> void:
+	_from.erase(step)
+	again.erase(step)
+	asked.erase(step)
 
 
 ## [param step] worked out here, its row's `with` `what` read: a text or a value written, or `{"error": why}`.
@@ -136,35 +157,6 @@ func _lands(step: String, text: String, toolset: Variant = null) -> String:
 	elif (got as Dictionary).has("again"):
 		_sent_back[step] = String(got["again"])
 	return _keep(step, got)
-
-
-## [param step] asked of an agent ([method question]). Where its row says what `stands` in its place, that is kept, made by
-## `from`, and nothing is asked. It works with its row's `tools`, where its writer takes them.
-func _make_asked(step: String) -> void:
-	_hand(step)
-	_waiting.erase(step)
-	if _stood(step):
-		return
-	var lacks := _lacking(DataPath.strings(_with(step, "installs")))
-	if not lacks.is_empty():
-		_waiting[step] = lacks
-		return
-	_clear_tools(step)
-	var served := {}
-	var toolset: AgentToolset = null
-	if _row(step, "tools", null) != null:
-		if _takes_tools():
-			toolset = made.pipeline.told(made, step, {"set": _row(step, "tools", null)})["set"]
-			served = _serve(step, toolset)
-		if served.is_empty():
-			toolset = null
-			if bool(_row(step, "must", false)):
-				_errors[step] = "no tools can be served here" if _takes_tools() \
-					else "its writer cannot use tools, and it is made with them: pick another"
-				return
-	var long: Variant = _with(step, "timeout")
-	_ask(step, question(step, toolset), String(_row(step, "tier", "best")), served if long == null
-		else served.merged({"timeout": long}))
 
 
 # What the row of [param step] gives its maker under [param named] (`with`); null for nothing.
@@ -339,66 +331,7 @@ func take_back(step: String, text: String, base := "") -> String:
 		return _keep(step, _with(step, "what")), false)
 
 
-## What [param step]'s agent is asked, as `{system, prompt, images}`, asking nobody: what every agent is told, then its rules'
-## `line` filled from its row and what its row `adds`, and the pictures it `shows` - told of [param toolset] as it is served with
-## it (handed `tools`).
-func question(step: String, toolset: AgentToolset = null) -> Dictionary:
-	_hand(step)
-	made.given["tools"] = toolset
-	var p := made.pipeline
-	var who := String(_row(step, "who", ""))
-	var system := PackedStringArray([Rules.say(who)] if not who.is_empty() else [])
-	if who.is_empty() or bool(_row(step, "knows", false)):
-		system.append(Rules.say(String(p.context["says"]), p.told(made, step, p.context["told"])))
-	var out := {"system": "\n\n".join(system),
-		"prompt": p.prompt(made, step), "images": p.shown_to(made, step)}
-	made.given.erase("tools")
-	return out
-
-
-## What [param step]'s agent is asked to change of it as [param words] say ([method reworked]): `{system, prompt, images}`.
-func change_asked(step: String, words: String) -> Dictionary:
-	_changing = words
-	var out := question(step)
-	_changing = ""
-	made.given.erase("changing")
-	return out
-
-
-## What it answered, [param text], to the change [param words] kept as a hand's version of [param step]: made as it stands, never
-## locked (the lock is the author's), the one before it a version back, and what its agent made first kept ([method
-## Episode.keep_first]). "" kept, else why not.
-func change_landed(step: String, words: String, text: String) -> String:
-	_changing = words
-	_hand(step)
-	made.given["reply"] = text
-	var got: Variant = made.pipeline.told(made, step, {"what": _row(step, "lands", null)}).get("what")
-	_changing = ""
-	made.given.erase("changing")
-	if got is Dictionary and (got as Dictionary).has("error"):
-		return String(got["error"])
-	var err := made.keep_first(step)
-	if err.is_empty():
-		err = _keep(step, got)
-	return err if not err.is_empty() else made.note_made(step, "hand")
-
-
-## [param step], made already, changed by an agent as [param words] say and nowhere else, as the way of its row asked for while
-## something is `changing` tells it: by who [param pick] chooses (`{agent, model, effort}`, [AgentPick]), whether or not whoever
-## asked stays; [param said] (`(line, id)`) hears what it is doing, and [method AgentJobs.give_up] of [method changing_key] ends
-## it. "" kept, else why not.
-func reworked(step: String, words: String, pick: Dictionary, said := Callable()) -> String:
-	var asked := change_asked(step, words)
-	var res := await AgentJobs.run(changing_key(made, step),
-		{"kind": "text", "backend": String(pick.get("agent", "claude")), "tier": "best",
-		"dir": made.dir.path_join("jobs").path_join("%s_refine_%d"
-			% [step.replace(":", "_"), int(Time.get_unix_time_from_system())]),
-		"label": "%s refine" % step, "model": String(pick.get("model", "")),
-			"effort": String(pick.get("effort", ""))}.merged(asked, true), null, said)
-	return change_landed(step, words, String(res.get("text", ""))) if bool(res.get("ok", false)) else String(res["error"])
-
-
-## What the changing of [param step] of [param ep] is known by ([method AgentJobs.at_work]).
+## What the changing of [param step] of [param ep] is known by ([method Asking.Jobs.at_work]).
 static func changing_key(ep: Episode, step: String) -> String:
 	return "%s|%s" % [step, ep.dir]
 
@@ -420,6 +353,9 @@ func _make_painted(step: String) -> void:
 	if not there.is_empty():
 		_copied(step, there)
 		return
+	if waits_for_hand(step):
+		left(step)
+		return
 	var of := p.told(made, step, {"writes": with.get("writes"), "guides": with.get("guides"), "sides": with.get("sides")})
 	for folder: Array in [[of["writes"], made.dir], [of["guides"], made.job_dir(step)]]:
 		var err := _write_beside(folder[0] if folder[0] is Dictionary else {}, String(folder[1]))
@@ -433,7 +369,7 @@ func _make_painted(step: String) -> void:
 		Files.remove(target)
 		Files.write_text(target + KEY_SIDE, p.key_of(made, step))
 		_side(target, of["sides"])
-	_paint(step, p.prompt(made, step), refs_of(step), target)
+	asker.paint(step, p.prompt(made, step), refs_of(step), target)
 
 
 ## The picture that stands in place of painting [param step], the first its row's `stands` gives: `{file, painted, by}`, {} for
@@ -545,7 +481,7 @@ func _land_painted(step: String, res: Dictionary) -> bool:
 ## painter of the next ([method Episode.send_back]), and the painting thrown away with what was made from it, so it is painted and
 ## looked at again - at most its row's `rounds` times. Past that it stands, its faults written down with it.
 func _judged(step: String, text: String) -> String:
-	var d: Variant = TextGen.extract_json(text)
+	var d: Variant = WrittenJson.read(text)
 	if not (d is Dictionary) or not (String((d as Dictionary).get("verdict", "")) in ["keep", "repaint"]):
 		return "the %s's reply was not a verdict" % _by(step)
 	var painting := _looked_at(step)
@@ -584,21 +520,13 @@ func _hand(step: String) -> void:
 		"keep": false,
 		"again": again, "part": _part, "changing": _changing, "tries": int(_tries.get(step, 0))}, true)
 	if String(_row(step, "makes", "")) == "painter":
-		made.given.merge({"target": AgentJobs.paint_target(made.job_dir(step)), "faults": made.faults_of(step)}, true)
+		made.given.merge({"target": asker.left_at(step), "faults": made.faults_of(step)}, true)
 	var painting := _looked_at(step)
 	if not painting.is_empty():
 		var painted := made.painted_of(painting)
 		made.given.merge({"painted": painted if FileAccess.file_exists(painted) else made.file_of(painting),
 			"beside": refs_of(painting),
 			"asked_for": FileAccess.get_file_as_string(made.job_dir(painting).path_join("prompt.txt")).strip_edges()}, true)
-
-
-## How many pictures the agent making [param step] with its tools has taken, and may in all: `[used, most]` - or `[]` while it has
-## no tools open, or they take none.
-func looks_of(step: String) -> Array:
-	var set: AgentToolset = (_tools.get(step, {}) as Dictionary).get("set")
-	var most := AgentToolset.looks_of(set)
-	return [set.looks_used(), most] if most > 0 else []
 
 
 ## Who makes [param step], as its record names them.
@@ -611,11 +539,6 @@ func _local(step: String) -> bool:
 	return bool(_row(step, "local", false))
 
 
-## The tools script a draft of [param step] resumes with; "" where it does not resume.
-func _resumable(step: String) -> String:
-	return made.pipeline.resumed_by(made, step) if made.pipeline != null else ""
-
-
 func _row(step: String, field: String, otherwise: Variant) -> Variant:
 	return made.pipeline.row(made, step).get(field, otherwise) if made.pipeline != null else otherwise
 
@@ -623,37 +546,6 @@ func _row(step: String, field: String, otherwise: Variant) -> Variant:
 ## Whether [param step] may stay missing once made, so Generate has no work for it ([method needs_work]).
 func _optional(step: String) -> bool:
 	return bool(_row(step, "optional", false))
-
-
-## A job of [param step] ended with [param res]: what its agent handed in, else what it said, kept by its row's `lands` ([method
-## _lands]). Whether it landed.
-func _land(step: String, res: Dictionary) -> bool:
-	if String(_row(step, "makes", "")) == "painter":
-		return _land_painted(step, res)
-	var had := _tools.has(step)
-	var toolset: Variant = (_tools.get(step, {}) as Dictionary).get("set")
-	var handed := _handed_in(step) if had else ""
-	_close_tools(step)
-	var err := ""
-	if handed.is_empty() and not bool(res.get("ok", false)):
-		err = String(res.get("error", "the job failed"))
-	elif handed.is_empty() and had and bool(_row(step, "must", false)):
-		err = "it stopped without handing its work in"
-	else:
-		err = _lands(step, handed if not handed.is_empty() else String(res.get("text", "")), toolset)
-		if not err.is_empty() and had and handed.is_empty():
-			err = "the %s stopped without handing its work in" % _by(step)
-	if not err.is_empty() and handed.is_empty() and _out_of_tries(step) and _resume_info(step).is_empty():
-		_hand(step)
-		made.given.merge({"why": err, "tools": toolset}, true)
-		var left: Variant = _with(step, "gives_up")
-		if left != null:
-			err = _keep(step, left)
-	if err.is_empty():
-		_errors.erase(step)
-		return true
-	_refused(step, err, res)
-	return false
 
 
 ## [param step]'s painting cut off its flat ground into the step's own file: the drawing with what is round it clear, its soft
@@ -781,24 +673,7 @@ func activity_of(step: String) -> String:
 		return doing if last.is_empty() else "%s: %s" % [doing, last]
 	if not _jobs.has(step):
 		return ""
-	var set: AgentToolset = (_tools.get(step, {}) as Dictionary).get("set")
-	return AgentJobs.activity(String(_jobs[step])) + (set.so_far() if set != null else "")
-
-
-## What a resumed draft of [param step] is checked against: each step it is made from, and what every agent is told of, by its
-## digest.
-func _resume_inputs(step: String) -> Dictionary:
-	var out := {}
-	for key: Variant in made.needs(step) + (made.pipeline.context.get("of", []) if made.pipeline != null else []):
-		out[String(key)] = made.digest(String(key))
-	return out
-
-
-## The tools a draft of [param step] resumes with, its row's own made again over what the draft kept; null where it has none.
-func _resume_tools(step: String) -> Object:
-	_hand(step)
-	made.given["keep"] = true
-	return made.pipeline.told(made, step, {"set": _row(step, "tools", null)}).get("set")
+	return asker.activity(step)
 
 
 # --- the run -----------------------------------------------------------------------------------
@@ -888,16 +763,15 @@ func stop() -> void:
 	asked.clear()
 	_forget_live()
 	for step: Variant in _jobs:
-		AgentJobs.cancel(String(_jobs[step]))
-		AgentJobs.forget(String(_jobs[step]))
+		Asking.jobs().cancel(String(_jobs[step]))
+		Asking.jobs().forget(String(_jobs[step]))
 	_jobs.clear()
 	for step: Variant in _hosts:
 		_end_host(String(step), _hosts[step])
 	_hosts.clear()
 	_waiting.clear()
 	_owed_more.clear()
-	for step: Variant in _tools.keys():
-		_close_tools(String(step))
+	asker.stop()
 	changed.emit()
 
 
@@ -909,7 +783,7 @@ func busy() -> bool:
 ## again failed - what stands of it still plays.
 func state_of(step: String) -> String:
 	if _jobs.has(step):
-		var st := AgentJobs.state(String(_jobs[step]))
+		var st := Asking.jobs().state(String(_jobs[step]))
 		return "running" if st == "running" else "queued"
 	if _hosts.has(step):
 		return "running"
@@ -933,13 +807,13 @@ func tick() -> void:
 	var moved := false
 	for step: Variant in _jobs.keys():
 		var id := String(_jobs[step])
-		var st := AgentJobs.state(id)
+		var st := Asking.jobs().state(id)
 		if st != "done" and st != "failed":
 			continue
-		var res := AgentJobs.result(id)
-		AgentJobs.forget(id)
+		var res := Asking.jobs().result(id)
+		Asking.jobs().forget(id)
 		_jobs.erase(step)
-		var landed := _land(String(step), res)
+		var landed := asker.land(String(step), res)
 		# (...a step whose making goes on once its job lands is made when that is, not as its job ends; and an answer that did
 		# not land - to be asked again - leaves the step as it was: what stood before is not made from what stands now)
 		if landed and made.has(String(step)) and not _errors.has(step) and not _hosts.has(step) and not _owed_more.has(step):
@@ -965,7 +839,7 @@ func tick() -> void:
 				continue
 			# Generate must not silently erase an interrupted draft. Resume continues it; an explicit
 			# row redo (again) starts over after the row has said what it will replace.
-			if not again.has(s) and not _resume_info(s).is_empty():
+			if not again.has(s) and not asker.resumes(s).is_empty():
 				continue
 			# ...once what it is made from is made, and not about to be made again: made now from what goes a version back, it
 			# would only go stale
@@ -1063,8 +937,7 @@ func _made(step: String, by: String) -> void:
 	_from.erase(step)
 	again.erase(step)
 	asked.erase(step)
-	AgentResume.finish(made.job_dir(step))
-	_resume_cache.erase(step)
+	asker.ended(step)
 	_then(step, by)
 
 
@@ -1092,16 +965,10 @@ func _then(step: String, by: String) -> void:
 
 ## [param step] made by its maker ([method _make_step]), from what stands now.
 func _make(step: String) -> void:
-	AgentResume.finish(made.job_dir(step))
-	_resume_cache.erase(step)
-	if not _resumable(step).is_empty():
-		# Mark a fresh attempt even if its writer takes no tools. Otherwise old tools.jsonl left
-		# by a previous tool writer could be mistaken for a pre-checkpoint run after another crash.
-		var err := AgentResume.write_json(made.job_dir(step).path_join(AgentResume.REQUEST), {
-			"version": AgentResume.VERSION, "step": step, "fresh": true})
-		if not err.is_empty():
-			_errors[step] = err
-			return
+	var err := asker.begins(step)
+	if not err.is_empty():
+		_errors[step] = err
+		return
 	_from[step] = made.made_from(step)
 	_make_step(step)
 
@@ -1118,112 +985,14 @@ func _finish(step: String, err: String, by := "code") -> void:
 		_made(step, by)
 
 
-## The tools [param step]'s agent worked with, closed and released.
-func _close_tools(step: String) -> void:
-	var t: Dictionary = _tools.get(step, {})
-	if t.is_empty():
-		return
-	AgentTools.close(String(t["url"]))
-	(t["set"] as Object).call("release")
-	_tools.erase(step)
-
-
 # --- what is sent, and what comes back ----------------------------------------------------------------
-
-## [param system] (an agent's system prompt) with what every agent of the show is told after it ([method Pipeline.with_after]).
-func with_direction(system: String, step := "") -> String:
-	return made.pipeline.with_after(made, system, step) if made.pipeline != null else system
-
-
-## [param prompt] for [param step], with the author's note where it was asked again with one ([member asked]).
-func _with_asked(step: String, prompt: String) -> String:
-	return prompt if not asked.has(step) else prompt + "\n\n" \
-		+ Rules.say(String(made.pipeline.context["asked"]), {"note": String(asked[step])})
-
-
-## Whether the writer picked, on the model picked for it, takes tools ([method AgentBackend.takes_tools]).
-func _takes_tools() -> bool:
-	return TextGen.make(String(spec.get("writer", "claude"))).takes_tools(String(spec.get("writer_model", "")))
-
-
-## The tools [param step]'s last agent worked with closed, and what it handed in taken away: it is not this run's answer.
-func _clear_tools(step: String) -> void:
-	_close_tools(step)
-	Files.remove(made.job_dir(step).path_join(AgentToolset.SUBMISSION))
-
-
-## [param toolset] served to [param step]'s agent until it lands: what its job says of it (`{tools_url}`) - or {} where none can
-## be served, and it is released.
-func _serve(step: String, toolset: AgentToolset) -> Dictionary:
-	var url := AgentTools.open(made.job_dir(step), toolset)
-	if url.is_empty():
-		toolset.release()
-		return {}
-	_tools[step] = {"url": url, "set": toolset}
-	return {"tools_url": url}
-
-
-## What [param step]'s agent handed in through its tools, "" for nothing.
-func _handed_in(step: String) -> String:
-	var path := made.job_dir(step).path_join(AgentToolset.SUBMISSION)
-	return FileAccess.get_file_as_string(path) if FileAccess.file_exists(path) else ""
-
-
-## Agent job [param p] (`{system, prompt, images}`) sent for [param step] to a writer of [param tier], told what every agent is
-## ([method with_direction]) and the author's note where it was asked again with one. [param extra]: more of the job's spec - the
-## tools it works with ([method _serve]) and their timeout.
-func _ask(step: String, p: Dictionary, tier: String, extra: Dictionary = {}) -> void:
-	_tries[step] = int(_tries.get(step, 0)) + 1
-	if not p.has("system") or not p.has("prompt"):
-		_errors[step] = "its prompt could not be built (see the log)"
-		_close_tools(step)
-		return
-	var job := {"kind": "text", "backend": String(spec.get("writer", "claude")),
-		"tier": tier, "dir": made.job_dir(step), "system": with_direction(String(p["system"]), step),
-		"prompt": _with_asked(step, String(p["prompt"])), "images": p.get("images", []), "label": _job_label(step),
-		"model": String(spec.get("writer_model", "")), "effort": String(spec.get("writer_effort", ""))}
-	job.merge(extra, true)
-	var t: Dictionary = _tools.get(step, {})
-	if not t.is_empty() and not AgentResume.fields(t["set"]).is_empty():
-		var saved := job.duplicate(true)
-		saved.erase("tools_url")
-		var err := AgentResume.write_json(made.job_dir(step).path_join(AgentResume.REQUEST), {
-			"version": AgentResume.VERSION, "step": step, "script": ((t["set"] as Object).get_script() as Script).resource_path,
-			"job": saved, "spec": spec, "inputs": _resume_inputs(step), "from": _from.get(step, {}),
-				"output": made.digest(step)})
-		if not err.is_empty():
-			_errors[step] = err
-			_close_tools(step)
-			return
-	var id: String = _submit_job.call(job)
-	if id.is_empty():
-		_errors[step] = "this session cannot start agents (read-only)"
-		_close_tools(step)
-		return
-	_jobs[step] = id
-
-
-## Picture [param prompt] asked of the painter for [param step], beside [param refs]. [param target]: where it goes, the step's
-## own file unless given.
-func _paint(step: String, prompt: String, refs: Array, target := "") -> void:
-	_tries[step] = int(_tries.get(step, 0)) + 1
-	# (the painter writes its picture straight over the one there: that one a version back first)
-	made.keep_version(step)
-	var id := AgentJobs.submit({"kind": "image", "backend": String(spec.get("painter", "codex")),
-		"dir": made.job_dir(step), "prompt": _with_asked(step, prompt), "refs": refs,
-		"target": made.file_of(step) if target.is_empty() else target, "label": _job_label(step),
-		"model": String(spec.get("painter_model", "")), "effort": String(spec.get("painter_effort", ""))})
-	if id.is_empty():
-		_errors[step] = "this session cannot start agents (read-only)"
-		return
-	_jobs[step] = id
 
 
 ## [param step]'s answer refused ([param err]), said in the log with what came back ([param res]), so a reply refused can be read
 ## once the step is asked again (which writes over it): failed once it is out of tries, or where its draft can be resumed.
 func _refused(step: String, err: String, res: Dictionary) -> void:
 	push_warning("ghost: %s - %s%s" % [_job_label(step), err, _replied(res)])
-	if _out_of_tries(step) or not _resume_info(step).is_empty():
+	if _out_of_tries(step) or not asker.resumes(step).is_empty():
 		_errors[step] = err
 
 
@@ -1237,132 +1006,3 @@ static func _replied(res: Dictionary) -> String:
 
 # --- resuming a draft ----------------------------------------------------------------------------
 
-func can_resume(step: String) -> bool:
-	return not running and not busy() and not _resume_info(step).is_empty()
-
-
-func _resume_info(step: String) -> Dictionary:
-	var tools_script := _resumable(step)
-	if tools_script.is_empty():
-		return {}
-	var dir := made.job_dir(step)
-	if AgentTools.working(dir):
-		return {}
-	var stamp := ""
-	for name: Variant in [AgentResume.REQUEST, AgentResume.CHECKPOINT, "tools.jsonl", "submitted.json"]:
-		var path := dir.path_join(name)
-		stamp += "%s:%d:%d|" % [name, FileAccess.get_modified_time(path), FileAccess.get_size(path)] \
-			if FileAccess.file_exists(path) else name + "|"
-	var cached: Dictionary = _resume_cache.get(step, {})
-	if String(cached.get("stamp", "")) != stamp:
-		var request := AgentResume.read_request(dir)
-		var checkpoint := AgentResume.read_checkpoint(dir)
-		var data := {"request": request, "checkpoint": checkpoint}
-		cached = {"stamp": stamp, "data": data}
-		_resume_cache[step] = cached
-	var data: Dictionary = cached.get("data", {})
-	var request: Dictionary = data.get("request", {})
-	var checkpoint: Dictionary = data.get("checkpoint", {})
-	if String(request.get("step", "")) != step or String(request.get("script", "")) != tools_script \
-			or not (request.get("job") is Dictionary) or request.get("inputs") != _resume_inputs(step) \
-			or String(request.get("output", "")) != made.digest(step):
-		return {}
-	var job: Dictionary = request["job"]
-	if not (job.get("system") is String) or not (job.get("prompt") is String) \
-			or not (job.get("images", []) is Array) or not (request.get("spec", {}) is Dictionary):
-		return {}
-	var backend := String(job.get("backend", ""))
-	if not TextGen.has(backend) or not TextGen.make(backend).takes_tools(String(job.get("model", ""))):
-		return {}
-	if checkpoint.is_empty() or String(checkpoint.get("script", "")) != String(request["script"]):
-		return {}
-	if not AgentResume.compatible(load(tools_script), checkpoint):
-		return {}
-	var calls := int(checkpoint.get("calls", 0))
-	if calls <= 0 or (calls >= AgentTools.MAX_CALLS and not FileAccess.file_exists(dir.path_join("submitted.json"))):
-		return {}
-	return data
-
-
-## A person's Resume press. An already submitted draft lands locally; otherwise a fresh writer gets
-## the original task and completed observations. No generation, preview or external check is replayed.
-func resume(step: String) -> String:
-	if AgentJobs.read_only():
-		return "This session is read-only."
-	if running or busy():
-		return "Stop the current run before resuming another step."
-	_resume_cache.erase(step)
-	var data := _resume_info(step)
-	if data.is_empty():
-		return "No compatible saved progress remains for this step."
-	var request: Dictionary = data["request"]
-	var checkpoint: Dictionary = data["checkpoint"]
-	spec = (request.get("spec", {}) as Dictionary).duplicate(true)
-	var dir := made.job_dir(step)
-	var toolset := _resume_tools(step)
-	if toolset == null:
-		return "This step's tools cannot be restored."
-	if not AgentResume.restore(toolset, checkpoint):
-		toolset.call("release")
-		return "The saved checkpoint is damaged or incompatible."
-	toolset.call("resumed")
-	var err := AgentResume.archive(dir)
-	if not err.is_empty():
-		toolset.call("release")
-		return err
-	# Discard only the uncommitted tail, after archiving it with the previous attempt.
-	var entries := AgentResume.history(dir, int(checkpoint.get("log_bytes", 0)))
-	var notes := AgentResume.notes(dir)
-	err = AgentResume.trim_history(dir, entries)
-	if err.is_empty():
-		err = AgentResume.save(dir, toolset, int(checkpoint["calls"]), int(checkpoint["images"]))
-	if err.is_empty():
-		err = AgentResume.write_json(dir.path_join(AgentResume.REQUEST), request)
-	if not err.is_empty():
-		toolset.call("release")
-		return err
-	var url := AgentTools.open(dir, toolset, checkpoint)
-	if url.is_empty():
-		toolset.call("release")
-		return "The tools could not be served."
-	_tools[step] = {"url": url, "set": toolset}
-	_errors.erase(step)
-	_tries[step] = 1
-	_from[step] = request.get("from", {})
-	only = [step]
-	again = [step] if made.has(step) else []
-	running = true
-	_live[made.dir] = self
-	if bool(toolset.get("submitted")) and FileAccess.file_exists(dir.path_join("submitted.json")):
-		if _land(step, {"ok": true}) and not _errors.has(step) and made.has(step):
-			_made(step, _by(step))
-	else:
-		var job: Dictionary = (request["job"] as Dictionary).duplicate(true)
-		job.merge({"kind": "text", "dir": dir, "tools_url": url, "label": "%s (resumed)" % _job_label(step)}, true)
-		job["prompt"] = String(job.get("prompt", "")) + "\n\n" \
-			+ AgentResume.continuation(toolset, entries, int(checkpoint["calls"]))
-		if not notes.is_empty():
-			job["prompt"] += "\n\n" + Rules.say("agents/tools.resumed_notes", {"notes": notes})
-		var more := String(toolset.call("resume_note"))
-		if not more.is_empty():
-			job["prompt"] += "\n\n" + more
-		var images: Array = (job.get("images", []) as Array).duplicate(true)
-		var recent: Array = []
-		for entry: Variant in entries:
-			for name: Variant in (entry as Dictionary).get("images", []):
-				recent.append(String(name))
-		for name: Variant in recent.slice(maxi(0, recent.size() - 2)):
-			if FileAccess.file_exists(dir.path_join(String(name))):
-				images.append({"path": dir.path_join(String(name)), "label": Rules.say("agents/tools.resumed_observation"),
-					"flip": false})
-		job["images"] = images
-		var id: String = _submit_job.call(job)
-		if id.is_empty():
-			_errors[step] = "The resumed writer could not be queued."
-			_close_tools(step)
-			running = false
-			_forget_live()
-			return String(_errors[step])
-		_jobs[step] = id
-	changed.emit()
-	return ""

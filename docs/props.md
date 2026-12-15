@@ -15,7 +15,7 @@ Source: [src/platform/library.gd](../src/platform/library.gd)
 
 ## Props kept
 
-Props kept to stand on any table: the library's `things` shelf (`Library`), one folder per prop, `<slug>/`, its versions kept as every kind's are (`KeptVersions`, `versions.json`): `{name, line, aka, versions: [{prop: {thing, materials}, note, by, at, name, line}], used}`. Read (`read_file`), a prop is `{name, line, thing, materials, hash, aka, versions, at}`. EVERY PROP MADE IS KEPT, and is the thing alone - its parts, its scale and the materials they use - never where it stood on the table it came from, its group or why it was there (`OWN`).
+Props kept to stand in any set: the library's `things` shelf (`Library`), one folder per prop, `<slug>/`, its versions kept as every kind's are (`KeptVersions`, `versions.json`): `{name, line, aka, versions: [{prop: {thing, materials}, note, by, at, name, line}], used}`. Read (`read_file`), a prop is `{name, line, thing, materials, hash, aka, versions, at}`. EVERY PROP MADE IS KEPT, and is the thing alone - its parts, its scale and the materials they use - never where it stood on the table it came from, its group or why it was there (`OWN`).
 
 ONE NAME, ONE PROP (`keep`): a prop made under a name the library has is a new version of that prop, and used; one whose hash any prop holds already adds nothing. A number after a name ("cup 2") is another prop, kept only where it is asked for by that name.
 
@@ -74,7 +74,7 @@ Source: [src/ui/shelf_section.gd](../src/ui/shelf_section.gd)
 
 The panel's Props card: what the note's presentation sets down, one entry a prop (`EntryCard`) - its picture, its name and size, and a × that takes it off - under the groups its sections give (`PropSection`, handed by whatever shows props), each section's "+ Add a prop" over its entries, where it opens, which opens the Dex on the section's shelves (`DexWindow`). A click on an entry opens it: its Used tick, its verbs and its properties (`PropSection`'s `fields`, `SchemaForm`), each change handed to its section. A click on a picture opens the prop whole, in 3D, to be turned (`PropViewer`). Shown only while some section has a row or something to add. Looked at again every second (what a section has follows what is shown and made), a section a frame, and drawn again only when that changed. The Environment card's list is one of these.
 
-A PROP AN AGENT IS REFINING SAYS SO ON ITS ROW (`PropRefining`): what the agent is doing, said again in place each look, then that a new version is ready, or why not, until its 3D view has shown it - so the progress of every prop refined at once is read here. A row refined by something other than its versions (a table show's table, `ShowProducer.reworked`) names what it is refined as (`refining_as`).
+A PROP AN AGENT IS REFINING SAYS SO ON ITS ROW (`PropRefining`): what the agent is doing, said again in place each look, then that a new version is ready, or why not, until its 3D view has shown it - so the progress of every prop refined at once is read here. A row refined by something other than its versions (a table show's table, `StepAsker.reworked`) names what it is refined as (`refining_as`).
 
 A SECTION WHOSE WHOLE SCENE IS REFINED HAS A Refine… AT ITS TOP (`PropSection.refines_all`): a conversation with an agent that looks at all of it, moves its things, asks for more and takes things off, docked beside the card (`_refine_all`).
 
@@ -181,11 +181,11 @@ Source: [src/core/described.gd](../src/core/described.gd)
 
 Makes whatever an episode made in steps (`Episode`) is missing, in the order its steps follow from each other. One loop for any show made by agents; what a show adds is its makers.
 
-Every `tick` lands what ended and starts each step whose inputs exist and whose own file does not, within the queue's limits (`AgentJobs`): a job that ended is handed to the show to check and write into the episode (`_land`), a step it made is recorded (`_made`), and the steps after it can start. The order is not a script anywhere - it falls out of what each step is made from (`KeptSteps.needs`).
+Every `tick` lands what ended and starts each step whose inputs exist and whose own file does not, within the queue's limits (`Asking.Jobs`): a job that ended is checked and written into the episode (`StepAsker.land`), a step it made is recorded (`_made`), and the steps after it can start. The order is not a script anywhere - it falls out of what each step is made from (`KeptSteps.needs`).
 
 What a show hands it is its episode and its pipeline's rows (`Pipeline`): how each step is made (`MAKERS`), who makes it, whether it is made here with no agent, what a draft of it resumes with, how what comes back lands, and what follows. `ActorBuilder` makes its own steps (`_make_step`, `_land_host`). A local step is made on its own wherever what it follows was asked for; nothing else runs until a person asks (`begin`), because every agent step spends the author's quota. A show whose host is more than one process says when it has ended (`_host_ended`, `_end_host`), one that makes a kind of step one at a time holds the next back (`_may_start`), and one that knows when nothing it reads has changed spares the look (`_looks`).
 
-One producer per episode while it has work: `_live` holds it by the episode's folder, for the card that takes it up. A step whose agent works with tools (`AgentTools`) and stops part way resumes from its checkpoint (`resume`, `AgentResume`): only against the same inputs, never replaying what it looked at.
+One producer per episode while it has work: `_live` holds it by the episode's folder, for the card that takes it up. A step somebody else makes is asked of them by its `StepAsker`; where nobody is there to ask, it waits, and is made by the file a person writes for it.
 
 Source: [src/note/show_producer.gd](../src/note/show_producer.gd)
 

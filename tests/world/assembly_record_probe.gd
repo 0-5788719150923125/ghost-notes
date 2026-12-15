@@ -134,8 +134,8 @@ func _look(what: String, rest: Dictionary, last: PackedFloat32Array, depth: Dict
 		on[at] = int(on.get(at, 0)) + 1
 		low = low.min(x.origin)
 		high = high.max(x.origin)
-		if absf(x.origin.x - (Tables.ORIGIN + Tables.TOP_AT).x) > top.x * 0.5 \
-			or absf(x.origin.z - (Tables.ORIGIN + Tables.TOP_AT).y) > top.y * 0.5:
+		if absf(x.origin.x - (BuiltTop.ORIGIN + BuiltTop.TOP_AT).x) > top.x * 0.5 \
+			or absf(x.origin.z - (BuiltTop.ORIGIN + BuiltTop.TOP_AT).y) > top.y * 0.5:
 			past += 1
 		var moved := last.is_empty()
 		if not moved:

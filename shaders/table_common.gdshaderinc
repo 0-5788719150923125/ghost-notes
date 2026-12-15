@@ -1,4 +1,4 @@
-// What the table's own surfaces share (see src/world/tables.gd): the top (table_top.gdshader) and every
+// What the table's own surfaces share (see src/world/built_top.gd): the top (table_top.gdshader) and every
 // layer laid on it (table_textile.gdshader). A surface is drawn in its own FLAT space - UV is
 // centimeters from its middle before it is draped over the table's edge, UV2.x how far in from its
 // hem - so a pattern keeps its size and a border runs along the hem wherever the cloth hangs.
@@ -20,7 +20,7 @@
 #include "res://shaders/noise_common.gdshaderinc"
 #include "res://shaders/whole_hash.gdshaderinc"
 
-// Tables.PATTERNS: 0 plain, 1 stripes, 2 checks, 3 plaid, 4 diamonds, 5 dots, 6 medallion,
+// BuiltTop.PATTERNS: 0 plain, 1 stripes, 2 checks, 3 plaid, 4 diamonds, 5 dots, 6 medallion,
 // 7 clouds, 8 ikat, 9 painting
 uniform int pattern = 0;
 uniform vec3 colors[6];                 // linear: an array takes no source_color conversion
@@ -36,14 +36,14 @@ uniform vec3 border_color : source_color = vec3(0.8, 0.65, 0.3);
 uniform sampler2D painting : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform float has_painting = 0.0;
 uniform vec4 crop = vec4(0.0, 0.0, 1.0, 1.0);   // the part of the painting laid here: offset, size (UV)
-// THE PAINTER'S HEIGHT MAP of the painting (Tables.height_fit), when one lined up with it: white
+// THE PAINTER'S HEIGHT MAP of the painting (BuiltTop.height_fit), when one lined up with it: white
 // highest; read at the painting's own UV plus its shift
 // filtered as the painting is: [method smooth_tex] reads both, and Godot refuses one function handed two samplers
 // filtered apart (its reads take an explicit level, so the filter's anisotropy does nothing to them)
 uniform sampler2D height_map : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform float has_height = 0.0;
 uniform vec2 height_shift = vec2(0.0);
-// Tables.RELIEFS: 0 none, 1 natural (the material's own alone), 2 raised, 3 sunk, 4 quilted,
+// BuiltTop.RELIEFS: 0 none, 1 natural (the material's own alone), 2 raised, 3 sunk, 4 quilted,
 // 5 tufted, 6 painting
 uniform int relief = 1;
 uniform float relief_depth = 0.6;       // millimeters, the relief's own

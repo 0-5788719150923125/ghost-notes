@@ -1,0 +1,45 @@
+extends AgentToolset
+class_name EnvironmentSoundTools
+
+## EnvironmentSoundTools - what a designer refining a sound round a scene can do while it works on it with the author
+## ([EnvironmentSoundDesign], [WriterChat]): read the sound's properties, change a part of them, write them whole (the text's own
+## tools, [TextTools]) and HEAR them - the sound as the properties stand made as the scene makes it, alone at the level it has
+## under the voice, and told back as numbers ([SoundMeasure]: its loudness over time and how much it swings, its brightness, its
+## lows and highs, its balance, its sudden rises) with what had to change to make it. The designer hears what it made before it
+## says it is done. Served as tools ([AgentTools]); what the designer reads of them is rules/sound/environment.md's.
+
+const RULES := "sound/environment"
+## How long a sound is heard by default, and the least and most a call may ask for (seconds).
+const HEARD := EnvironmentSoundDesign.HEARD
+const LEAST := 5.0
+const MOST := 60.0
+
+const TOOLS := {
+	"hear": {"args": {"seconds": {"type": "number"}}, "writes": "nothing", "by": "_hear"},
+}
+
+## The text's own tools: read, edit, write.
+var text: TextTools
+## The sound as the properties stand heard for [param seconds]: `func(seconds: float) -> Dictionary` (awaited), `{text}` or
+## `{error}`.
+var hear: Callable
+
+
+func instructions() -> String:
+	return text.instructions() + " " + say("instructions")
+
+
+func _beside_tools() -> Object:
+	return text
+
+
+func _words() -> Dictionary:
+	return {"least": int(LEAST), "most": int(MOST), "heard": int(HEARD)}
+
+
+func _hear(args: Dictionary) -> Dictionary:
+	if not hear.is_valid():
+		return {"error": reply("closed")}
+	var secs := clampf(float(args.get("seconds", HEARD)) if typeof(args.get("seconds")) in [TYPE_INT, TYPE_FLOAT] else HEARD,
+		LEAST, MOST)
+	return await hear.call(secs)

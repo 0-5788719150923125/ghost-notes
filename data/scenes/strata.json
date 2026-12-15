@@ -1,6 +1,6 @@
 {"label": "Strata",
 	"blurb": "Translucent sheets of light stacked one before another and going back, the edge of each a wave that travels, the near ones faster, as high as its slice of the spectrum is loud.",
-	"framing": "field",
+	"rotation": ["drift"], "framing": "field",
 	"view": {"move": 0.03, "zoom": 0.04},
 	"fields": {
 		"stack": {"label": "Stack", "type": "choice", "options": "stacks", "default": null,

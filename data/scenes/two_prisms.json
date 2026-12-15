@@ -1,6 +1,6 @@
 {"label": "Two prisms",
 	"blurb": "Two prisms of opposite colors: they snap into step and turn as one, fall out of it, slip their anchors and sway, and at last one swells and slows while the other shrinks and quickens.",
-	"framing": "plane",
+	"rotation": ["static"], "framing": "plane",
 	"view": {"move": 0.006, "zoom": 0.012},
 	"fields": {
 		"staging": {"label": "Staging", "type": "choice", "options": "stagings", "default": null,

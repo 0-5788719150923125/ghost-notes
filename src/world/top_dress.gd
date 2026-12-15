@@ -3,7 +3,7 @@ class_name TopDress
 
 ## TopDress - a top dressed round what a format shows on it (a pop-up book open on a desk, a tablet lying on it): its look drawn
 ## from its number and what the note chose for it ([DressedTop], of the set it is made with), it and the things on it stood by the
-## format's set (its `dressed_top` generator, [SetPart], asked through the format's `generate`, which lights what burns on it),
+## format's set (its `laid_top` generator, [SetPart], asked through the format's `generate`, which lights what burns on it),
 ## and what is round it, its room's light with it, dressed by the format's [EnvironmentPart] (`dress`). The part that shows the
 ## thing on it holds one and hands it the note's rows and Environment as they change ([method dress]). A page written on lies on
 ## it as [member page] ([PagePart]): drawn in the top's look before its set is stood, its pages handed to the set to play.

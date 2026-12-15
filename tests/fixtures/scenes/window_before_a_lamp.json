@@ -1,0 +1,106 @@
+{
+	"label": "A window before a lamp",
+	"blurb": "A unit's scene.",
+	"framing": "field",
+	"tables": {
+		"makes": {
+			"blurb": "What the bodies are.",
+			"rows": {
+				"cube": {
+					"base": "cube"
+				},
+				"lamp": {
+					"cuts": 1,
+					"round": true
+				}
+			}
+		}
+	},
+	"steps": [
+		{
+			"layer": "solids",
+			"set": {
+				"distance": 4.0,
+				"orbit": {
+					"signal": "time",
+					"times": 0.05
+				},
+				"things": [
+					[
+						[
+							"kind",
+							"shards"
+						],
+						[
+							"half",
+							[
+								0.6,
+								1.0
+							]
+						],
+						[
+							"cuts",
+							[
+								4,
+								6
+							]
+						],
+						[
+							"grows",
+							5.0
+						],
+						[
+							"burst",
+							0.1
+						],
+						[
+							"strain",
+							[
+								0.5,
+								1.0
+							]
+						]
+					],
+					[
+						[
+							"kind",
+							"bodies"
+						],
+						[
+							"at",
+							[
+								0.0,
+								0.0,
+								-1.5
+							]
+						],
+						[
+							"make",
+							{
+								"of": "makes.lamp"
+							}
+						],
+						[
+							"size",
+							0.3
+						],
+						[
+							"spin",
+							[
+								0.0,
+								0.5,
+								0.0
+							]
+						],
+						[
+							"glow",
+							{
+								"signal": "energy"
+							}
+						]
+					]
+				]
+			}
+		}
+	]
+}

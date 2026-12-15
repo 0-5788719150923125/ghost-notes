@@ -12,7 +12,7 @@ class_name Openings
 ## ([method of_take]), never the Director's as it stands by then.
 
 ## One row a way of opening: `blur` - the picture thrown far out of focus, the focus pulled as the show
-## opens; `title` - the show's name and byline over it ([TitleCard]).
+## opens; `title` - the show's name and byline over it ([TitledOver]).
 const ROWS := {
 	"none": {"label": "None", "blur": false, "title": false,
 		"blurb": "The picture fades up from black, sharp, and the show begins on it."},

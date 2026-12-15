@@ -138,9 +138,9 @@ func playable() -> String:
 func producer() -> CartoonProducer:
 	if _producer == null:
 		_producer = CartoonProducer.new(_note_path, _folder, _block)
-	_producer.painter = NoteAgents.pick("painter")
-	_producer.rigger = NoteAgents.pick("rigger")
-	_producer.writer = NoteAgents.pick("writer")
+	_producer.painter = Asking.who("painter")
+	_producer.rigger = Asking.who("rigger")
+	_producer.writer = Asking.who("writer")
 	return _producer
 
 

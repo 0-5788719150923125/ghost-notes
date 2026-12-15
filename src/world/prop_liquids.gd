@@ -5,7 +5,7 @@ class_name PropLiquids
 ## inside of the vessel round it, cut at a surface that stays level however the thing is turned, keeps the share of the inside
 ## it was built with, and sloshes as the thing is moved. It is in every view of a prop ([PropStudio]: the 3D view, its pictures,
 ## a designer's look at what it made) and in every scene that sets props down and moves them by hand ([PropMakes.made]: a held
-## glass, [HeldPiece]). It never pours: a thing turned over keeps its liquid.
+## glass, [HeldOut]). It never pours: a thing turned over keeps its liquid.
 ##
 ## Made off the tree from what [method Props.build] handed back ([method of]): a child of the thing's node, kept as the build's
 ## `liquids`. Once a frame, after the show has posed what moves, it levels each liquid where its vessel stands. A scene that works

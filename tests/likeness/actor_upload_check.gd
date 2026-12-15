@@ -32,6 +32,7 @@ func _ready() -> void:
 
 
 func _run() -> void:
+	AgentsHere.register()
 	# a test never writes the settings of whoever runs it, and starts no agent
 	var settings := get_tree().root.get_node_or_null("Settings")
 	if settings != null:

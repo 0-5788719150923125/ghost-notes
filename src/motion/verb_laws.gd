@@ -285,7 +285,7 @@ static func _drawn(a: PackedFloat32Array, n: int) -> PackedFloat32Array:
 
 ## Taps over [param secs], in rolls, closed in time: roll `k` starts at its own place in a steady beat of rolls, nudged by its own
 ## number, and has 2 to `group` taps, each its own speed - drawn from the roll's and the tap's numbers, never one after another.
-## Tables `lift` (how far off the surface, m), `u` and `w` (where on it, m), and `hits` - each `{t, speed}`. Settings [param o]:
+## BuiltTop `lift` (how far off the surface, m), `u` and `w` (where on it, m), and `hits` - each `{t, speed}`. Settings [param o]:
 ## `rate` (taps a second in a roll), `group` (the most in a roll, at least 2), `gap` (seconds between rolls), `speed` (m/s
 ## landing), `hover` (m off the surface between rolls), `lead` (seconds before the first).
 static func taps(seed: int, secs: float, o := {}) -> Dictionary:

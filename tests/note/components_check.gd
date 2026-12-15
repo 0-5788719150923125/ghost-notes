@@ -87,14 +87,13 @@ func _ok(cond: bool, msg: String) -> void:
 
 func _registry() -> void:
 	print("-- the registry")
-	# an agent role names its registry by path (Capabilities is under the agents): each row loads
-	for role: Variant in Capabilities.ROLES:
-		var reg := load(String(Capabilities.ROLES[role])) as GDScript
-		_ok(reg != null and reg.get_script_constant_map().get("REGISTRY") is Dictionary,
-			"the %s role's registry loads and lists its backends" % role)
+	_ok(Capabilities.agents_of("writer").is_empty() and not Components.impossible("agents").is_empty(),
+		"control: with nobody registered a role has no agents, and no Agents card is offered")
+	AgentsHere.register()
+	_ok(Components.impossible("agents").is_empty(), "registered, the Agents card is")
 	for cap: Variant in Capabilities.TABLE:
 		var role := String((Capabilities.TABLE[cap] as Dictionary).get("role", ""))
-		_ok(role.is_empty() or Capabilities.ROLES.has(role),
+		_ok(role.is_empty() or not Capabilities.agents_of(role).is_empty(),
 			"%s: its role '%s' has a registry" % [cap, role])
 	# a card any panel can show is named by path (the registry is under every card): each row loads,
 	# answers the card contract, and the rows that name one are exactly the keys panels build

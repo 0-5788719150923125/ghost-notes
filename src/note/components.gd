@@ -238,7 +238,7 @@ const REGISTRY := {
 		"blurb": "Who does each job agents do for the note - its writer, painter, designer, composer and rigger - each the agent, the model it runs and how hard it thinks; and the assistant every note shares.",
 		"needs": [], "provides": [], "requires": [], "stands_with": "roles", "slots": [], "workspace": "",
 		"capabilities": ["subprocess"], "marks": [], "block": "agents", "card": "agents",
-		"script": "res://src/show/agents_card.gd"},
+		"asks": "who", "script": "res://src/agent/agents_card.gd"},
 }
 
 
@@ -469,9 +469,12 @@ static func with_parts(keys: Array) -> Array:
 ## [param keys] and each component that stands beside one of them ([method stands_with]): the Agents card beside whatever runs
 ## agents.
 static func standing(keys: Array) -> Array:
-	var out := keys.duplicate()
+	# (a card that asks somebody is not there where nobody is: the note keeps its block)
+	var out := keys.filter(func(k: String) -> bool:
+		var asks := String((REGISTRY.get(k, {}) as Dictionary).get("asks", ""))
+		return asks.is_empty() or Asking.offers(asks))
 	for k: Variant in REGISTRY:
-		if not out.has(k) and stands_with(k, keys):
+		if not out.has(k) and stands_with(k, keys) and impossible(k).is_empty():
 			out.append(k)
 	return out
 
@@ -492,7 +495,8 @@ static func roles_of(key: String) -> Array:
 
 ## Why the component [param key] cannot be attached here at all, "" when it can.
 static func impossible(key: String) -> String:
-	return Capabilities.impossible_any(capabilities_of([key]))
+	var asks := String((REGISTRY.get(key, {}) as Dictionary).get("asks", ""))
+	return Asking.NOBODY if not asks.is_empty() and not Asking.offers(asks) else Capabilities.impossible_any(capabilities_of([key]))
 
 
 ## Why [param key] cannot be attached right now, "" when it can.

@@ -1,7 +1,7 @@
 extends RefCounted
 class_name CutoutWords
 
-## CutoutWords - what a page told in cut-out drawings can ask of them, as rows (data/figures/sticker_book.json): the POSE each
+## CutoutWords - what a still told in cut-out drawings can ask of them, as rows (data/figures/sticker_book.json): the POSE each
 ## character stands in, the ANGLE a set is seen from, the AIR it has, the SHOT that goes close and the EFFECTS a page marks its
 ## beat with. No pose or effect names a story or a kind of show. A list is told to an agent, and a word of it read back, by
 ## [method Registry.told] and [method Registry.key_in].
@@ -67,7 +67,7 @@ const SCHEMA := {"type": "record", "fields": {
 			"blurb": {"type": "text", "required": true, "blurb": "What it holds."},
 			"tall": {"type": "fraction", "required": true,
 				"blurb": "How much of a person's standing height the frame's height holds, from the top of their head."}}}},
-	"pages": {"type": "record", "required": true, "blurb": "What one page may hold ([CutoutPages]).", "fields": {
+	"pages": {"type": "record", "required": true, "blurb": "What one page may hold ([CutoutStills]).", "fields": {
 		"cast": {"type": "count", "required": true, "blurb": "The most in its cast: more is a crowd nobody reads on a phone."},
 		"person": {"type": "number", "min": 1.0, "max": 10000.0, "required": true,
 			"blurb": "How tall a character stands where nobody says (centimeters)."},
@@ -132,13 +132,6 @@ static func turned(key: String) -> bool:
 	return String(Registry.field(POSES, key, "faces", "side")) == "side" if POSES.has(key) else true
 
 
-## What the painter is told of pose [param key]: its row's words, or the game master's own.
-static func ask(key: String) -> String:
-	if POSES.has(key):
-		return String(Registry.field(POSES, key, "ask", ""))
-	return "%s, whole, head to foot, turned a little toward the RIGHT side of the page" % key.trim_prefix("own:")
-
-
 ## What a row of the Pipeline card or the Dex calls pose [param key]: a stand-in's pose's label, an older sticker pose's, or the
 ## words it was said in.
 static func label(key: String) -> String:
@@ -189,12 +182,3 @@ static func views_told() -> String:
 static func view_on(angle: String, said: Variant) -> String:
 	return PoseMaker.view_on(ANGLES.get(angle, {}), said)
 
-
-## Each of its lists as an agent is told it - the angles, poses, views, shots, effects and airs there are - and, as `..._names`,
-## the words themselves where a tool takes one of them.
-static func listed() -> Dictionary:
-	return {"angles": Registry.told(ANGLES), "poses": told(), "views": views_told(), "shots": Registry.told(SHOTS),
-		"effects": Registry.told(EFFECTS),
-		"airs": Registry.told(AIRS), "angle_names": ANGLES.keys(), "view_names": FigureBody.VIEWS.keys(),
-			"shot_names": SHOTS.keys(), "air_names": AIRS.keys(),
-		"where_names": CutoutPages.WHERE, "depth_names": CutoutPages.DEPTHS}

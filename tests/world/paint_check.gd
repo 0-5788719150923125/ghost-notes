@@ -604,7 +604,7 @@ func _paints() -> bool:
 	var at := {"mask": Vector3(0, 0, -0.06), "brush jar": Vector3(0.18, 0, 0.04), "sponge": Vector3(-0.16, 0, 0.08),
 		"white pot": Vector3(-0.09, 0, 0.12), "black pot": Vector3(0.09, 0, 0.12)}
 	for nm: Variant in at:
-		_stand(m, spec, nm, Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y) + (at[nm] as Vector3))
+		_stand(m, spec, nm, Vector3(BuiltTop.ORIGIN.x, 0.0, BuiltTop.ORIGIN.y) + (at[nm] as Vector3))
 	# (and a band wider than the liner is, which its strokes leave bare along its edges for it to go back over)
 	var doc := design()
 	(((doc["designs"] as Array)[0] as Dictionary)["elements"] as Array).append({"id": "band", "stage": "lines",
@@ -628,7 +628,7 @@ func _paints() -> bool:
 	# a surface with no design: the same acts refused, and why said - the acts above, kept, are the control
 	var bare := _format()
 	for nm: Variant in at:
-		_stand(bare, spec, nm, Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y) + (at[nm] as Vector3))
+		_stand(bare, spec, nm, Vector3(BuiltTop.ORIGIN.x, 0.0, BuiltTop.ORIGIN.y) + (at[nm] as Vector3))
 	bare._tw.skin_doc = {}
 	bare._work.build(bare_acts, 2)
 	_ok(bare._work.acts.is_empty(), "a paint act on a surface with no design is taken: %d acts"
@@ -942,7 +942,7 @@ func _held() -> bool:
 	var spec := station()
 	var at := {"mask": Vector3(0, 0, -0.06), "sponge": Vector3(-0.16, 0, 0.08), "white pot": Vector3(-0.09, 0, 0.12)}
 	for nm: Variant in at:
-		_stand(m, spec, nm, Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y) + (at[nm] as Vector3))
+		_stand(m, spec, nm, Vector3(BuiltTop.ORIGIN.x, 0.0, BuiltTop.ORIGIN.y) + (at[nm] as Vector3))
 	m._tw.skin_doc = {"designs": [{"thing": "mask", "part": "face", "name": "a base",
 		"elements": [{"id": "base", "stage": "base", "paint": "#f6f2ea", "fill": "all"}]}]}
 	m._work.build({"acts": [
@@ -1533,8 +1533,8 @@ func _pad() -> bool:
 		"pushed 12 mm into the face, a pad's back 18 mm up its depth is drawn %.1f mm over it" % (crushed * 1000.0))
 	var m := _format()
 	var spec := station()
-	_stand(m, spec, "mask", Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y) + Vector3(0, 0, -0.06))
-	_stand(m, spec, "powder pot", Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y) + Vector3(-0.17, 0, 0.1))
+	_stand(m, spec, "mask", Vector3(BuiltTop.ORIGIN.x, 0.0, BuiltTop.ORIGIN.y) + Vector3(0, 0, -0.06))
+	_stand(m, spec, "powder pot", Vector3(BuiltTop.ORIGIN.x, 0.0, BuiltTop.ORIGIN.y) + Vector3(-0.17, 0, 0.1))
 	m._tw.skin_doc = {"designs": [{"thing": "mask", "part": "face", "name": "a base",
 		"elements": [{"id": "base", "stage": "base", "paint": "#f6f2ea", "fill": "all"}]}]}
 	m._work.build({"acts": [{"name": "pat", "beat": 1, "length": "under",
@@ -1651,9 +1651,9 @@ func _inside() -> bool:
 	# ...and a flat brush filling a diamond on a mask
 	var m := _format()
 	var spec := station()
-	_stand(m, spec, "mask", Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y) + Vector3(0, 0, -0.06))
-	_stand(m, spec, "flat jar", Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y) + Vector3(0.18, 0, 0.06))
-	_stand(m, spec, "black pot", Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y) + Vector3(0.09, 0, 0.12))
+	_stand(m, spec, "mask", Vector3(BuiltTop.ORIGIN.x, 0.0, BuiltTop.ORIGIN.y) + Vector3(0, 0, -0.06))
+	_stand(m, spec, "flat jar", Vector3(BuiltTop.ORIGIN.x, 0.0, BuiltTop.ORIGIN.y) + Vector3(0.18, 0, 0.06))
+	_stand(m, spec, "black pot", Vector3(BuiltTop.ORIGIN.x, 0.0, BuiltTop.ORIGIN.y) + Vector3(0.09, 0, 0.12))
 	m._tw.skin_doc = {"designs": [{"thing": "mask", "part": "face", "name": "a gem", "elements": [
 		{"id": "gem", "stage": "fill", "paint": "#3a5164", "fill": "M 48 66 L 64 95 L 48 130 L 32 95 Z"}]}]}
 	m._work.build({"acts": [{"name": "fill", "beat": 1, "length": "under",
@@ -1906,7 +1906,7 @@ func _coats() -> bool:
 		"black pot": Vector3(0.09, 0, 0.12), "water cup": Vector3(0.22, 0, -0.06), "towel": Vector3(-0.24, 0, -0.08),
 			"powder pot": Vector3(-0.3, 0, 0.14)}
 	for nm: Variant in at:
-		_stand(m, spec, nm, Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y) + (at[nm] as Vector3))
+		_stand(m, spec, nm, Vector3(BuiltTop.ORIGIN.x, 0.0, BuiltTop.ORIGIN.y) + (at[nm] as Vector3))
 	m._tw.skin_doc = {"designs": [{"thing": "mask", "part": "face", "name": "coats", "elements": [
 		{"id": "coat one", "stage": "base", "paint": "#d5b9a1", "fill": "all", "opacity": 0.85},
 		{"id": "coat two", "stage": "base", "paint": "#efe3d6", "fill": "all", "opacity": 0.9},
@@ -1996,7 +1996,7 @@ func _paced_ways_once(paced: bool) -> float:
 		"white pot": Vector3(-0.09, 0, 0.12),
 		"black pot": Vector3(0.09, 0, 0.12), "water cup": Vector3(0.22, 0, -0.06), "towel": Vector3(-0.24, 0, -0.08)}
 	for nm: Variant in at:
-		_stand(m, spec, nm, Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y) + (at[nm] as Vector3))
+		_stand(m, spec, nm, Vector3(BuiltTop.ORIGIN.x, 0.0, BuiltTop.ORIGIN.y) + (at[nm] as Vector3))
 	# (...paced or not before anything is planned: an act's plan is made as it is prepared)
 	if m._tw.paint != null:
 		m._tw.paint.paced = paced
@@ -2070,7 +2070,7 @@ func _paced_keys_once(paced: bool) -> float:
 		"white pot": Vector3(-0.09, 0, 0.12),
 		"black pot": Vector3(0.09, 0, 0.12), "water cup": Vector3(0.22, 0, -0.06), "towel": Vector3(-0.24, 0, -0.08)}
 	for nm: Variant in at:
-		_stand(m, spec, nm, Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y) + (at[nm] as Vector3))
+		_stand(m, spec, nm, Vector3(BuiltTop.ORIGIN.x, 0.0, BuiltTop.ORIGIN.y) + (at[nm] as Vector3))
 	if m._tw.paint != null:
 		m._tw.paint.paced = paced
 	var doc := design()
@@ -2152,7 +2152,7 @@ func _laid_as_drawn() -> bool:
 		"white pot": Vector3(-0.09, 0, 0.12),
 		"black pot": Vector3(0.09, 0, 0.12), "water cup": Vector3(0.22, 0, -0.06), "towel": Vector3(-0.24, 0, -0.08)}
 	for nm: Variant in at:
-		_stand(m, spec, nm, Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y) + (at[nm] as Vector3))
+		_stand(m, spec, nm, Vector3(BuiltTop.ORIGIN.x, 0.0, BuiltTop.ORIGIN.y) + (at[nm] as Vector3))
 	m._tw.skin_doc = design()
 	m._work.build({"acts": [{"name": "brow", "beat": 1, "length": "under",
 		"tracks": [{"thing": "brush jar", "part": "liner", "law": "paint",
@@ -2231,7 +2231,7 @@ func _trailed() -> bool:
 		"white pot": Vector3(-0.09, 0, 0.12),
 		"black pot": Vector3(0.09, 0, 0.12), "water cup": Vector3(0.22, 0, -0.06), "towel": Vector3(-0.24, 0, -0.08)}
 	for nm: Variant in at:
-		_stand(m, spec, nm, Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y) + (at[nm] as Vector3))
+		_stand(m, spec, nm, Vector3(BuiltTop.ORIGIN.x, 0.0, BuiltTop.ORIGIN.y) + (at[nm] as Vector3))
 	m._tw.skin_doc = design()
 	m._work.build({"acts": [{"name": "brow", "beat": 1, "length": "under",
 		"tracks": [{"thing": "brush jar", "part": "liner", "law": "paint",
@@ -2321,7 +2321,7 @@ func _put_back() -> bool:
 		"white pot": Vector3(-0.09, 0, 0.12),
 		"black pot": Vector3(0.09, 0, 0.12), "water cup": Vector3(0.22, 0, -0.06), "towel": Vector3(-0.24, 0, -0.08)}
 	for nm: Variant in at:
-		_stand(m, spec, nm, Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y) + (at[nm] as Vector3))
+		_stand(m, spec, nm, Vector3(BuiltTop.ORIGIN.x, 0.0, BuiltTop.ORIGIN.y) + (at[nm] as Vector3))
 	var doc := design()
 	(((doc["designs"] as Array)[0] as Dictionary)["elements"] as Array).append({"id": "lid", "stage": "lines", "paint": "#121214",
 		"line": "M 84 72 C 94 64 108 64 116 70", "width": 1.4})
@@ -2408,7 +2408,7 @@ func _picture() -> bool:
 			"white pot": Vector3(-0.09, 0, 0.12),
 			"black pot": Vector3(0.09, 0, 0.12), "water cup": Vector3(0.22, 0, -0.06), "towel": Vector3(-0.24, 0, -0.08)}
 		for nm: Variant in at:
-			_stand(m, spec, nm, Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y) + (at[nm] as Vector3))
+			_stand(m, spec, nm, Vector3(BuiltTop.ORIGIN.x, 0.0, BuiltTop.ORIGIN.y) + (at[nm] as Vector3))
 		m._tw.skin_doc = {"designs": [{"thing": "mask", "part": "face", "name": "picture", "elements": [
 			{"id": "base", "stage": "base", "paint": "#f6f2ea", "fill": "all"},
 			{"id": "eye", "stage": "eyes", "paint": "#121214", "fill": "M 40 80 L 75 80 L 75 105 L 40 105 Z"}]}]}
@@ -2614,7 +2614,7 @@ func _scheduled() -> bool:
 	var made := func(two_beats: bool) -> EpisodeSetPart:
 		var m := _format()
 		for nm: Variant in at:
-			_stand(m, spec, nm, Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y) + (at[nm] as Vector3))
+			_stand(m, spec, nm, Vector3(BuiltTop.ORIGIN.x, 0.0, BuiltTop.ORIGIN.y) + (at[nm] as Vector3))
 		m._tw.skin_doc = design()
 		var acts: Array = [
 			{"name": "base", "beat": 1, "length": "under",
@@ -2735,7 +2735,7 @@ func _details() -> bool:
 			"towel": Vector3(-0.24, 0, -0.08), "atomizer": Vector3(-0.3, 0, 0.04),
 		"tall bottle": Vector3(0.15, 0, -0.063)}
 	for nm: Variant in at:
-		_stand(m, spec, nm, Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y) + (at[nm] as Vector3))
+		_stand(m, spec, nm, Vector3(BuiltTop.ORIGIN.x, 0.0, BuiltTop.ORIGIN.y) + (at[nm] as Vector3))
 	m._tw.skin_doc = {"designs": [{"thing": "mask", "part": "face", "name": "details", "elements": [
 		{"id": "base", "stage": "base", "paint": "#f6f2ea", "fill": "all", "finish": "powder"},
 		{"id": "brow", "stage": "lines", "paint": "#121214", "line": "M 30 72 C 40 58 58 55 66 62", "width": 1.4},
@@ -3203,9 +3203,9 @@ const BRUSH_IN_MOST := 0.0008
 func _brush_clear() -> bool:
 	var m := _format()
 	var spec := station()
-	_stand(m, spec, "mask", Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y) + Vector3(0, 0, -0.06))
-	_stand(m, spec, "flat jar", Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y) + Vector3(0.18, 0, 0.06))
-	_stand(m, spec, "black pot", Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y) + Vector3(0.09, 0, 0.12))
+	_stand(m, spec, "mask", Vector3(BuiltTop.ORIGIN.x, 0.0, BuiltTop.ORIGIN.y) + Vector3(0, 0, -0.06))
+	_stand(m, spec, "flat jar", Vector3(BuiltTop.ORIGIN.x, 0.0, BuiltTop.ORIGIN.y) + Vector3(0.18, 0, 0.06))
+	_stand(m, spec, "black pot", Vector3(BuiltTop.ORIGIN.x, 0.0, BuiltTop.ORIGIN.y) + Vector3(0.09, 0, 0.12))
 	m._tw.skin_doc = {"designs": [{"thing": "mask", "part": "face", "name": "a dot", "elements": [
 		{"id": "dot", "stage": "fill", "paint": "#3a5164", "fill": "M 20 180 L 26 180 L 26 186 L 20 186 Z"}]}]}
 	m._work.build({"acts": [{"name": "fill", "beat": 1, "length": "under",
@@ -3301,9 +3301,9 @@ func _brush_clear() -> bool:
 func _kept_clear() -> bool:
 	var m := _format()
 	var spec := station()
-	_stand(m, spec, "mask", Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y) + Vector3(0, 0, -0.06))
-	_stand(m, spec, "flat jar", Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y) + Vector3(0.18, 0, 0.06))
-	_stand(m, spec, "black pot", Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y) + Vector3(0.09, 0, 0.12))
+	_stand(m, spec, "mask", Vector3(BuiltTop.ORIGIN.x, 0.0, BuiltTop.ORIGIN.y) + Vector3(0, 0, -0.06))
+	_stand(m, spec, "flat jar", Vector3(BuiltTop.ORIGIN.x, 0.0, BuiltTop.ORIGIN.y) + Vector3(0.18, 0, 0.06))
+	_stand(m, spec, "black pot", Vector3(BuiltTop.ORIGIN.x, 0.0, BuiltTop.ORIGIN.y) + Vector3(0.09, 0, 0.12))
 	m._tw.skin_doc = {"designs": [{"thing": "mask", "part": "face", "name": "a dot", "elements": [
 		{"id": "dot", "stage": "fill", "paint": "#3a5164", "fill": "M 20 180 L 26 180 L 26 186 L 20 186 Z"}]}]}
 	m._work.build({"acts": [{"name": "fill", "beat": 1, "length": "under",

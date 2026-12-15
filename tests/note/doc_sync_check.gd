@@ -63,6 +63,7 @@ var _path := ""
 
 
 func _ready() -> void:
+	AgentsHere.register()
 	DirAccess.make_dir_recursive_absolute(DIR)
 	_path = DIR + "/chapter.md"
 	_write(HEAD + BODY_A)

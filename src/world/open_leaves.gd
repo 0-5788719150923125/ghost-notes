@@ -1,7 +1,7 @@
 extends RefCounted
 class_name OpenLeaves
 
-## OpenLeaves - the two leaves of an open book ([OpenBook]) as the surface a pen writes on, as [Pad] is a pad's: its canvas the
+## OpenLeaves - two open leaves ([OpenBook]) as the surface a pen writes on, as [Pad] is a pad's: its canvas the
 ## leaves side by side - the left leaf's page from x = 0 to a page's width, the right leaf's on past it - in the book's page
 ## pixels. How big a leaf is, where the pen waits and where it lies are a row ([constant SCHEMA], `data/leaves/`).
 ##

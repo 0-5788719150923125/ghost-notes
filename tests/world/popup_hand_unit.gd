@@ -7,14 +7,14 @@ extends "res://tests/unit_case.gd"
 ##   the two laid together ([method LayeredDesign.by_hand]); unset, the engineer's holds again and no `hand` is left (control:
 ##   the design handed in is never changed);
 ## - a piece always rests on its page: pushed past the page's edge, behind its head or onto the words it stops inside, and still
-##   stands at least [member LayeredDesign.least_tall] there ([method UprightCards.stood]); sized by hand it may stand taller
+##   stands at least [member LayeredDesign.least_tall] there ([method StoodFolds.stood]); sized by hand it may stand taller
 ##   than folds flat inside the shut book (control: the engineer's same size is held to that), as tall as its feet have page for;
 ##   sized past that, it is held to what stands at its place - saying why, and which way it has more room - and never under the
 ##   floor (control: the same piece written straight into the design at the place asked stands under the floor, or its feet leave
 ##   the page);
 ## - a hand-set size stands the piece taller in the book, the spread's other cut-outs as tall as before (control: unset, it
 ##   stands as it did);
-## - its folds turned as one turn every panel's foot ([method UprightCards.stood] `turn`; control: unturned, they stand as
+## - its folds turned as one turn every panel's foot ([method StoodFolds.stood] `turn`; control: unturned, they stand as
 ##   written);
 ## - the scenery takes a height and a place, a floor which part of its picture is printed; a field a layer has not, a layer the
 ##   design has not and a value that is no number are refused, each saying why.
@@ -69,20 +69,20 @@ func _stands(design: Dictionary, i: int) -> float:
 	for p: Variant in entry["pieces"]:
 		var ask := made.asked_height(stood, entry, p)
 		pieces.append(made.cards.one.merged(p, true).merged({"height": ask}, true))
-		asks.append(UprightCards.shared_ask(p, ask))
+		asks.append(StoodFolds.shared_ask(p, ask))
 		aspects.append(SHAPE)
 	var together := made.cards.together(pieces, asks, aspects)[i]
 	# (one set by hand stands by itself, held to its own place)
 	return together if together > 0.0 else made.cards.stood(pieces[i], SHAPE).height
 
 
-## The foot of cut-out [param i] as the book stands it: [UprightCards.Stood] at the height [method _stands] gives.
-func _foot(design: Dictionary, i: int) -> UprightCards.Stood:
+## The foot of cut-out [param i] as the book stands it: [StoodFolds.Stood] at the height [method _stands] gives.
+func _foot(design: Dictionary, i: int) -> StoodFolds.Stood:
 	var p: Dictionary = LayeredDesign.scene_of(LayeredDesign.by_hand(design), 0)["pieces"][i]
 	return made.cards.stood(made.cards.one.merged(p, true).merged({"height": _stands(design, i)}, true), SHAPE)
 
 
-func _inside(foot: UprightCards.Stood) -> bool:
+func _inside(foot: StoodFolds.Stood) -> bool:
 	for f in foot.feet:
 		if absf(f.x) > made.cards.reach + 1e-4 or f.y < made.cards.back - 1e-4 or f.y > made.cards.front + 1e-4:
 			return false
@@ -177,7 +177,7 @@ func _sized() -> void:
 	var ask := made.asked_height(LayeredDesign.by_hand(huge), LayeredDesign.scene_of(huge, 0), wide)
 	var alone := made.cards.together([made.cards.one.merged(wide, true).merged({"height": ask}, true),
 		made.cards.one.merged(d["spreads"][0]["pieces"][1], true).merged({"height": other}, true)],
-		PackedFloat32Array([UprightCards.shared_ask(wide, ask), other]), PackedFloat32Array([SHAPE * 3.0, SHAPE]))
+		PackedFloat32Array([StoodFolds.shared_ask(wide, ask), other]), PackedFloat32Array([SHAPE * 3.0, SHAPE]))
 	_ok(alone[0] < 0.0 and is_equal_approx(alone[1], other),
 		"a piece set by hand stands by itself: too wide for its place, it shrinks nothing else")
 	_ok(made.cards.together([made.cards.one.merged(wide, true).merged({"height": ask}, true),

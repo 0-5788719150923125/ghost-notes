@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, List, NamedTuple, Optional, Tuple
 
 from autodoc import types
-from autodoc.base import (CHECK, LEGACY, ROOT, SCENES_DIR, SCRIPTS, _write_if_changed, control, folder_of,
+from autodoc.base import (CHECK, ROOT, SCRIPTS, _write_if_changed, control, folder_of,
                            scene_scripts, script_paths, stack_folders, warn)
 from autodoc.maps import BOOT, FOLDERS, FRAME_HOOKS, HANDED, HANDED_CARDS, HOT_PATH, UPWARD
 from autodoc.gd import autoloads, code_of, const, find, format_definitions, format_parts, pairs, part_rows, row_class, script_at, text
@@ -255,9 +255,7 @@ def check_structure() -> Dict[str, set]:
             warn(f"docs.py FOLDERS lists src/{folder}/, which does not exist")
     for p in sorted(SCRIPTS.glob("*.gd")):
         warn(f"src/{p.name} is in no folder: every script lives in src/<folder>/")
-    for p in sorted(LEGACY.glob("*.gd")):
-        warn(f"{p.relative_to(ROOT).as_posix()} is in no folder: legacy code lives in src/legacy/<folder>/")
-    for p in sorted(q for q in SCRIPTS.glob("*/*/*.gd") if q.parent.parent != LEGACY):
+    for p in sorted(SCRIPTS.glob("*/*/**/*.gd")):
         warn(f"{p.relative_to(ROOT).as_posix()}: one level of folders under src/, no deeper")
     edges = _references()
     listed = [pair for _p, _f, pairs_ in UPWARD for pair in pairs_]
@@ -305,10 +303,12 @@ def _reads(body: str) -> Dict[str, Tuple[str, str]]:
             depth += {"(": 1, ")": -1}.get(code[i], 0)
             i += 1
         out.setdefault(m.group(2), (m.group(1).replace("cfg.get", "get"), code[m.end():i - 1].strip()))
+    for m in re.finditer(r'(?<![\w.])listen\("(\w+)"\)', code):
+        out.setdefault(m.group(1), ("listen", ""))
     return out
 
 
-# The control each config reader of a layer or a force reads (`Layer`'s `num`, `flag` and `txt`).
+# The control each config reader of a layer or a force reads (`Layer`'s `num`, `flag` and `txt`; what it `listen`s to is a row that moves).
 READER_CONTROL = {"num": "number", "flag": "toggle", "txt": "text"}
 
 
@@ -330,6 +330,10 @@ def _field_problems(bodies: Dict[str, str], registry: Dict[str, str], base: str)
                 out.append(f"{cls} reads `{k}` and its {name} has no row for it")
                 continue
             row = fields[k]
+            if kind == "listen":
+                if row.get("moves") is not True:
+                    out.append(f"{cls} listens to `{k}` and its row does not say it moves")
+                continue
             if kind != "get" and types.control(row.get("type")) != READER_CONTROL.get(kind, ""):
                 out.append(f"{cls}.{name} `{k}` is a {row.get('type')}, and the code reads a {kind}")
             want = row.get("default")
@@ -491,9 +495,8 @@ def check_fields() -> None:
         for problem in _scene_field_problems(script_at(path).text, path.stem, held):
             warn(f"{(decl if held is not None else path).relative_to(ROOT)}: {problem}")
     for decl in sorted(declared.glob("*.json")):
-        if not (SCENES_DIR / f"{decl.stem}.gd").exists():
-            for problem in _scene_field_problems("", decl.stem, json.loads(decl.read_text())):
-                warn(f"{decl.relative_to(ROOT)}: {problem}")
+        for problem in _scene_field_problems("", decl.stem, json.loads(decl.read_text())):
+            warn(f"{decl.relative_to(ROOT)}: {problem}")
     planted_sorts = {"a": {"held": True, "fields": {"x": {}}}, "b": {"fields": {"sway": {}, "sway_speed": {}}},
                      "c": {"held": True, "fields": {"sway": {}, "sway_speed": {}}}, "d": {"fields": {"sway": {}}}}
     planted_code = 'var a := Cameras.value(e["k"], "x")\nvar b := Cameras.value(e, "y")\nvar c := Cameras.value(e, k)\n'
@@ -2395,7 +2398,7 @@ def check_hot_path() -> None:
     - a Callable made: `.bind(`, `Callable(`, a lambda (`func(`);
     - a parse: `Expression.new(`, `Formula.compile(`, `JSON.parse_string(`, `str_to_var(`.
 
-    src/legacy/ is left out: its code waits to be replaced by data. What the frame works out by name today is HOT_PATH, each
+    What the frame works out by name today is HOT_PATH, each
     function with its count, and the list only shrinks: a function not on it fails, so does one past its count, one under it
     (lower the count) and one listed that is typed now (delete its row).
 
@@ -2489,7 +2492,7 @@ def check_hot_path() -> None:
             and len(_hot_problems(caught, [("x/a.advance", 1, ""), ("x/a._aim", 1, "")])) == 1
             and len(_hot_problems(caught, [("x/a.advance", 2, ""), ("x/a._aim", 2, "")])) == 1
             and not _hot_problems(caught, [("x/a.advance", 2, ""), ("x/a._aim", 1, "")]))
-    scripts = {f"{folder_of(p)}/{p.stem}": script_at(p).text for p in script_paths() if LEGACY not in p.parents}
+    scripts = {f"{folder_of(p)}/{p.stem}": script_at(p).text for p in script_paths()}
     for problem in _hot_problems(_hot_path(scripts, FRAME_HOOKS), HOT_PATH):
         warn(problem)
 

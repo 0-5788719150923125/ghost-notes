@@ -54,6 +54,10 @@ locked (🔒).
 Nothing is thrown away - what stands goes a version back - and everything made from it is made again after it,
 in order, unless it is locked (🔒 stops it there): {{named}}{{#more}} and {{more}} more{{/more}}.
 
+# job.by_hand
+
+Nobody here makes this: it goes on once its file is written - {{file}}
+
 # job.resume
 
 Continue the saved draft with its remaining looks and completed observations. It spends the writer's quota.

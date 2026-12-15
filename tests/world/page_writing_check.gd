@@ -62,7 +62,7 @@ func _order() -> bool:
 	WrittenWork.new(work)
 	var sheet := {"w": 0.21, "l": 0.297, "outline": "rect"}
 	for nm: String in ["page", "slip"]:
-		var piece := WorkPiece.new()
+		var piece := WorkedPart.new()
 		piece.name = nm
 		piece.w = PartWork.of({"name": nm, "sheet": sheet})
 		work.works.append(piece)

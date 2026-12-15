@@ -153,9 +153,6 @@ The notations grow in four ways only: a function in `Formula.FUNCS` (pure, total
 
 ## Open
 
-- The table show's makers and the agents' tools (a quarter of `legacy/bespoke/`): a step's gathering is behavior none of
-  the four notations says. Whether a show is made by a step graph in code, as now, or by one agent working from `rules/`
-  with tools every show shares, is the author's to decide before that code is touched (next/migration.md, Track F).
 - Whether a person edits a law's terms on a card, or only turns the numbers it `takes`.
 - A picture tool for the agent that writes a law (the move played on a real set, a few moments side by side) and one for a
   face: which role holds each.

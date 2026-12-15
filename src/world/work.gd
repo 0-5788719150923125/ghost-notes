@@ -52,7 +52,7 @@ const DRINK_OVER := 0.04
 const BRING_TURN_FROM := 0.2
 
 var things: Array[WorkThing] = []
-var works: Array[WorkPiece] = []
+var works: Array[WorkedPart] = []
 ## A part with copies is one part to the acts (a stack of slips, a bed of coals): by its name alone
 ## every copy is worked - a state on each, a move as one body - and by "name K" its K-th copy alone, in
 ## the order they were built ([method _part_of]).
@@ -1154,7 +1154,7 @@ func on_stage() -> bool:
 	return node != null and node.is_inside_tree()
 
 
-## The outline of the ground the set stands on, past whose edge what falls goes off it ([method Tables.top_outline]'s keys): as
+## The outline of the ground the set stands on, past whose edge what falls goes off it ([method BuiltTop.top_outline]'s keys): as
 ## its members say ([method WorkMember.work_ground_outline]), `{}` where it has no edge.
 func ground_outline() -> Dictionary:
 	for m in members:
@@ -1375,6 +1375,8 @@ const DRINK_CLEAR := 0.02
 const DRINK_TIP := 9.0
 const DRINK_LIFT := 0.07
 var runs: Array = []          # when each act runs: [{i, t0, t1}]
+## Whether a way past what stands on the set clears it: `(samples, radius, tall, gap, skip) -> bool` ([method StoodOn.way_clear]); none: all do.
+var way_clear := Callable()
 var _found_before := {}
 # a channel ("w7:pose") -> its thing's or part's middle of mass as built, the table's space ([method _lay])
 var _middle_of := {}
@@ -1488,7 +1490,7 @@ func _press_target(target: String) -> PressTarget:
 ## A work ([member works]) as a frame reads it ([method _pose_work], [method _joint]): its node, thing and kind, its joint, its
 ## materials and its channels' names - typed, made once from the entry, which is never written once the work is built.
 class WorkView:
-	var wk: WorkPiece = null
+	var wk: WorkedPart = null
 	var node: Node3D = null
 	var ti := -1
 	var free := false
@@ -1515,7 +1517,7 @@ class WorkView:
 	var hung_from := -1
 	var hung_at := Vector3.ZERO
 
-	static func of(entry: WorkPiece, wi: int) -> WorkView:
+	static func of(entry: WorkedPart, wi: int) -> WorkView:
 		var out := WorkView.new()
 		out.wk = entry
 		out.node = entry.node
@@ -2443,6 +2445,8 @@ func _drink_at(pe: Posed, u: float, d: float, T: float, from: Transform3D, x0: T
 	var tr := pe.law.tr
 	var w := pe.law.tr.between
 	var lin := clampf((u - w.x) / maxf(w.y - w.x, 1e-6), 0.0, 1.0)
+	if tr.drunk != null:
+		return _drunk_at(tr, lin, T, from)
 	var rel := from * x0.affine_inverse()
 	var p_from := rel * q0
 	var r_from := rel.basis.orthonormalized()
@@ -2473,6 +2477,37 @@ func _drink_at(pe: Posed, u: float, d: float, T: float, from: Transform3D, x0: T
 	var r := Basis(Quaternion(r_from).slerp(Quaternion(r_at.orthonormalized()), s))
 	var dr: Array = Hands.drift(T, seed, Hands.held(lin))
 	return _rebuilt((dr[1] as Basis) * r, p + (dr[0] as Vector3), q0, x0)
+
+
+## ...a drink that says it all itself ([ActTrack.Drink]): upright, carried on its arc to the mouth under the lens wherever it is now ([method
+## CarryWays.arc]), as high as clears what stands under it ([member way_clear]), held there, and set back the same way.
+func _drunk_at(tr: ActTrack, lin: float, T: float, from: Transform3D) -> Transform3D:
+	var by := tr.drunk
+	var size := things[tr.ti].box.size
+	var k := 1.0
+	if lin < by.ways.x:
+		k = Hands.smooth(lin / by.ways.x)
+	elif lin >= 1.0 - by.ways.y:
+		k = 1.0 - Hands.smooth((lin - 1.0 + by.ways.y) / by.ways.y)
+	var mouth := eye * by.mouth
+	var xf := Transform3D(from.basis, CarryWays.arc(from.origin, mouth, drink_lift(by, tr.ti, from.origin, mouth), k, by.nearer, by.under))
+	return Gesture.held_of(things[tr.ti].name, seed, T, xf * Vector3(0.0, size.y * 0.5, 0.0), by.sway.x * k, by.sway.y * k) * xf
+
+
+## How far drink [param by] lifts thing [param ti] on its way from [param home] up to [param mouth]: no higher than clears what stands under
+## its way, the most it may where nothing lower does.
+func drink_lift(by: ActTrack.Drink, ti: int, home: Vector3, mouth: Vector3) -> float:
+	var size := things[ti].box.size
+	return CarryWays.arc_lift(home, mouth, by.lift, by.nearer, by.under, way_clear, size.z * 0.5, size.y, by.gap, [things[ti].name])
+
+
+## Where the middle of thing [param ti] is a share of its way up drink [param by], `(share) -> Vector3`, the lens at [param cam].
+func drink_way(by: ActTrack.Drink, ti: int, cam: Transform3D) -> Callable:
+	var home := _world_rest_thing(ti).origin
+	var mouth := cam * by.mouth
+	var lift := drink_lift(by, ti, home, mouth)
+	var mid := Vector3(0.0, things[ti].box.size.y * 0.5, 0.0)
+	return func(u: float) -> Vector3: return CarryWays.arc(home, mouth, lift, Hands.smooth(u), by.nearer, by.under) + mid
 
 
 ## How high the foot of what track [param tr] moves stands, where [param x0] builds it (meters).
@@ -3614,7 +3649,7 @@ func _take_acts(raw: Variant, beats: int) -> void:
 		var kept: Array[ActTrack] = []
 		var tracks_of := act.tracks
 		for t: ActTrack in act.tracks.duplicate():
-			if t.law == "drink":
+			if t.law == "drink" and t.sip > 0.0:
 				_drunk_from(act, t, tracks_of)
 		for tr in tracks_of:
 			# (what a member keeps of a track as it is taken - the painter its act, what is built one hand at a time: the law's
@@ -3941,7 +3976,7 @@ func take(t: Dictionary, b: Dictionary, node: Node3D, shades: Array = []) -> voi
 		if not mats.is_empty() and (mats[0] as ShaderMaterial).get_shader_parameter("color") is Color:
 			color = (mats[0] as ShaderMaterial).get_shader_parameter("color")
 		var wi := works.size()
-		var piece := WorkPiece.new()
+		var piece := WorkedPart.new()
 		piece.thing = ti
 		piece.w = PartWork.of(w)
 		piece.name = piece.w.name

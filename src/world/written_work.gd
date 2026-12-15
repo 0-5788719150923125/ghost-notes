@@ -26,14 +26,14 @@ class Stand extends RefCounted:
 	func root() -> Node3D:
 		return null
 	func origin() -> Vector3:
-		return Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y)
+		return Vector3(BuiltTop.ORIGIN.x, 0.0, BuiltTop.ORIGIN.y)
 	func eye() -> Transform3D:
 		return Transform3D.IDENTITY
 	func fov() -> float:
 		return 40.0
 	func number() -> int:
 		return 1
-	## The top they stand on as [Tables] has it, {} for none, and the box of the furniture (null for none).
+	## The top they stand on as [BuiltTop] has it, {} for none, and the box of the furniture (null for none).
 	func top() -> Dictionary:
 		return {}
 	func bounds() -> Variant:
@@ -148,7 +148,7 @@ func _init(w: Work) -> void:
 func kept_clear(eye: Transform3D, played: bool) -> Array:
 	var out: Array = []
 	if not assembly_spec.is_empty():
-		out.append_array(WorkAssembly.keep_out(assembly_spec, WorkAssembly.middle_of(assembly_spec, eye), Tables.ORIGIN))
+		out.append_array(WorkAssembly.keep_out(assembly_spec, WorkAssembly.middle_of(assembly_spec, eye), BuiltTop.ORIGIN))
 	if played:
 		out.append(PlayedKind.of(plays).sat.keep_out())
 	return out
@@ -451,12 +451,12 @@ func work_on_stage() -> Variant:
 
 ## The top, the ground the things stand on: what goes past its edge falls off it.
 func work_ground_outline() -> Variant:
-	return Tables.top_outline(stand.top()) if not stand.top().is_empty() else null
+	return BuiltTop.top_outline(stand.top()) if not stand.top().is_empty() else null
 
 
 ## Through the top: below it, within its edge.
 func work_through_ground(p: Vector3) -> bool:
-	return p.y < -THROUGH_TOP and Tables.inside(stand.top(), Vector2(p.x, p.z), 0.0)
+	return p.y < -THROUGH_TOP and BuiltTop.inside(stand.top(), Vector2(p.x, p.z), 0.0)
 
 
 # --- tried aside ------------------------------------------------------------------------------------------

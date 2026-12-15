@@ -24,6 +24,7 @@ func _init() -> void:
 
 
 func _run() -> void:
+	AgentsHere.register()
 	_check()
 	Pipeline._held.erase("two_voices")
 	Rules.clear()

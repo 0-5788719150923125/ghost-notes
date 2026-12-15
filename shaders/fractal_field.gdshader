@@ -1,6 +1,6 @@
 shader_type canvas_item;
 
-// Fractal field - the escape-time set [scenes/fractal_zoom.gd] flies through.
+// Fractal field - the escape-time set the `escape_field` layer (src/layers/escape_field.gd, [EscapeTime]) flies through.
 //
 // One quad, one fragment program, the whole frame: every pixel iterates its own orbit.
 //

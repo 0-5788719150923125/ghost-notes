@@ -41,7 +41,7 @@ func _run() -> void:
 	_show._open_episode()
 	var ep: Episode = _show._episode
 	ep.write_json("plan", {"episode_title": "Inspected", "spread": {"name": "", "positions": [{"name": "The Hook"}]},
-		"staging": {"source": "none"}, "look": PrintedCard.look_safe({})})
+		"staging": {"source": "none"}, "look": PrintedFace.look_safe({})})
 	ep.write_text("say:1", "One two <!-- act: base --> three.")
 	ep.write_json("acts", {"acts": [{"name": "base", "beat": "1", "length": 5.0, "tracks": [{"law": "to", "thing": "mask"}]}]})
 	ep.write_json("table", {"things": [
@@ -145,7 +145,7 @@ func _run() -> void:
 	var after: Dictionary = ep.read_json("table")
 	_ok(((after["things"][0] as Dictionary)["parts"] as Array).size() == 3
 		and String((after["things"][0] as Dictionary)["parts"][2]["shape"]) == String(Props.SHAPES.keys()[1])
-		and TableThingEdit.index_of(after, "new thing") >= 0 and dock.inspected.get("thing", "") == "new thing",
+		and ThingByName.index_of(after, "new thing") >= 0 and dock.inspected.get("thing", "") == "new thing",
 		"a part of a shape there is, and a new thing of its own, each put on and picked")
 	dock.inspect({"thing": "candle"})
 	_ok(dock._inspector.find_children("*", "Label", true, false).any(func(l: Node) -> bool: return (l as Label).text.contains("not written")),

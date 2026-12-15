@@ -318,7 +318,7 @@ func _search_and_linger() -> void:
 	# Never through the box's wall: from a pile as near that wall as a pile lies, the card held up is inside it, and on its way
 	# over no corner gets past the wall's middle
 	var inner: AABB = cards_part.dealt.out.stock.inner
-	var size := PrintedCard.size_of(format._plan.look)
+	var size := PrintedFace.size_of(format._plan.look)
 	var by_wall := Transform3D(Basis.IDENTITY, Vector3(inner.get_center().x, inner.position.y + 0.01,
 		inner.end.z - size.y * 0.5 - Filed.PILE_GAP))
 	cards_part.dealt.out.kept.looked = [by_wall] as Array[Transform3D]
@@ -580,9 +580,9 @@ func _righted() -> void:
 func _table_edge() -> void:
 	print("-- a thing at the edge of a wide table")
 	_load(585418, [{}, {}, {}], {"look": {"candles": 0}, "staging": {"source": "deck", "text": "booklet"}})
-	format.top.top = Tables.DEFAULT_TOP.duplicate()
+	format.top.top = BuiltTop.DEFAULT_TOP.duplicate()
 	format.top.top["size"] = [190.0, 116.0]
-	format.top.outline = Tables.top_outline(format.top.top)
+	format.top.outline = BuiltTop.top_outline(format.top.top)
 	var spec := Props.sanitize({"things": [{"name": "edge box", "place": "left", "parts": [
 		{"shape": "box", "size": [30, 4, 8]}]}]}, [])
 	var thing: Dictionary = (spec["things"] as Array)[0]
@@ -734,7 +734,7 @@ func _box_show() -> void:
 ## painting's top, an eighth of the card down, which is what a look at a card keeps in the picture
 ## ([method DrawnOut.looked_at]: the frame may cut the card's border, never its painting).
 func _in_picture(xf: Transform3D) -> bool:
-	var size := PrintedCard.size_of(format._plan.look)
+	var size := PrintedFace.size_of(format._plan.look)
 	for x: Variant in [-0.5, 0.5]:
 		var p: Variant = Cameras.project(format._plan.cam_base, format._cam.fov, xf * Vector3(size.x * x, 0.0, -size.y * 0.375))
 		if p == null or (p as Vector2).y < 0.0:
@@ -755,7 +755,7 @@ func _top_up(xf: Transform3D) -> float:
 
 ## The height of the lowest corner of [param xf]'s card.
 func _lowest(xf: Transform3D) -> float:
-	var size := PrintedCard.size_of(format._plan.look)
+	var size := PrintedFace.size_of(format._plan.look)
 	var low := INF
 	for x: Variant in [-0.5, 0.5]:
 		for z: Variant in [-0.5, 0.5]:
@@ -782,7 +782,7 @@ func _file_search() -> void:
 	var start := e.at(0.0)
 	var span := Moves.of("table").move("rummage").rest * e.s
 	var inner: AABB = cards_part.dealt.out.stock.inner
-	var v := PrintedCard.size_of(format._plan.look).y
+	var v := PrintedFace.size_of(format._plan.look).y
 	var seen := {}
 	var named := {}
 	var places := {}
@@ -883,7 +883,7 @@ func _shoebox_show() -> void:
 	var extent := mesh.get_aabb().size
 	_ok(absf(extent.x - 0.0635) < 0.001 and absf(extent.z - 0.0889) < 0.001,
 		"trading cards are 63.5 by 88.9 mm, not the large card slab")
-	_ok(PrintedCard.of(format._plan.look).px.y < PrintedCard.of({}).px.y,
+	_ok(PrintedFace.of(format._plan.look).px.y < PrintedFace.of({}).px.y,
 		"the printed face matches the trading card's aspect ratio")
 	var first: Transform3D = cards_part.dealt.out.kept.taken[0]
 	_ok(absf(first.basis.z.y) < 0.1, "the cards lie flat in their piles")
@@ -939,7 +939,7 @@ func _shoebox_show() -> void:
 	var clear := true
 	for s: Variant in format._plan.dealt.places:
 		var slot: Dictionary = s
-		if FlatLay.foot(slot["pos"], float(slot["yaw"]), PrintedCard.size_of(format._plan.look)).intersects(keep):
+		if FlatLay.foot(slot["pos"], float(slot["yaw"]), PrintedFace.size_of(format._plan.look)).intersects(keep):
 			clear = false
 	_ok(clear, "laid cards keep clear of the centered shoebox")
 	var front := true
@@ -1194,7 +1194,7 @@ func _front_details() -> void:
 	_ok(first == same and first != other, "front text keeps a shared back for each printing")
 	_ok(cards_part.backs[0] == null and format._plan.dealt.alone, "the cards are shown alone with no card-specific backs")
 	_ok(cards_part.fronts[0].shown.printed.details and
-		PrintedCard.of({}).front_window(true).size.y < PrintedCard.of({}).window().size.y,
+		PrintedFace.of({}).front_window(true).size.y < PrintedFace.of({}).window().size.y,
 		"the face reserves room below the picture for printed details")
 	var filed := {"First": 0, "Second": 0}
 	for inst: Variant in cards_part.files:
@@ -1347,7 +1347,7 @@ func _pile_measure(piles: Array, size: Vector2) -> Dictionary:
 func _piles() -> void:
 	print("-- piles in a box")
 	var inner := AABB(Vector3(-0.16, 0.0, -0.105), Vector3(0.32, 0.1, 0.21))
-	var size: Vector2 = PrintedCard.size_of({"card_size": "trading"})
+	var size: Vector2 = PrintedFace.size_of({"card_size": "trading"})
 	var worst := {"low": 1.0, "gaps": INF, "ragged": INF}
 	var kept := true
 	var whole := true

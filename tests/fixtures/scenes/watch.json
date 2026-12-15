@@ -1,0 +1,51 @@
+{
+	"label": "A watch",
+	"blurb": "A unit's scene.",
+	"framing": "subject",
+	"tables": {
+		"sets": {
+			"blurb": "The wheels.",
+			"rows": {
+				"it": {
+					"depth": 0.7,
+					"ticks": true,
+					"drive": {
+						"period": 0.2,
+						"own_time": true
+					},
+					"tooth": 0.018,
+					"size": 0.3,
+					"at": [
+						0.0,
+						0.0
+					],
+					"mesh": {
+						"round": 3,
+						"size": [
+							0.08,
+							0.12
+						]
+					}
+				}
+			}
+		}
+	},
+	"steps": [
+		{
+			"layer": "meshed",
+			"set": {
+				"plate": 0.6,
+				"drilled": 1.0,
+				"hue": 0.12,
+				"tooth_scale": 0.6,
+				"sets": [
+					[
+						{
+							"of": "sets.it"
+						}
+					]
+				]
+			}
+		}
+	]
+}

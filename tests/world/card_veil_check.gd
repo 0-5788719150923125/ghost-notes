@@ -1,7 +1,7 @@
 extends SceneTree
 
 ## card_veil_check - that a borderless card's type reads over whatever painting lies under it, measured in the pixels its face
-## draws ([PrintedCard.Face], [method Legible.veil_under]). cards_check holds the plan; this holds the plan to what the canvas
+## draws ([PrintedFace.Face], [method Legible.veil_under]). cards_check holds the plan; this holds the plan to what the canvas
 ## draws.
 ##
 ##   tests/run_quiet.sh card_veil_check
@@ -50,7 +50,7 @@ func _ok(cond: bool, what: String) -> void:
 func _run() -> void:
 	var faces: Array = []
 	for d: Variant in DECKS:
-		var look := PrintedCard.look_safe({"frame": {"style": "borderless", "stock": d[0], "ink": d[1]}, "title_face": "roman"})
+		var look := PrintedFace.look_safe({"frame": {"style": "borderless", "stock": d[0], "ink": d[1]}, "title_face": "roman"})
 		var stock := Colors.color(String(look["frame"]["stock"]))
 		var ink := Colors.color(String(look["frame"]["ink"]))
 		var name_veil := Legible.veil_under(ink, stock, Legible.BODY, 0.6)
@@ -80,12 +80,12 @@ func _run() -> void:
 func _face(look: Dictionary, paint: Color, details: bool) -> SubViewport:
 	var img := Image.create(64, 96, false, Image.FORMAT_RGBA8)
 	img.fill(paint)
-	var face := PrintedCard.Face.new()
-	face.printing = PrintedCard.of(look)
+	var face := PrintedFace.Face.new()
+	face.printing = PrintedFace.of(look)
 	face.card = CARD
 	face.art = ImageTexture.create_from_image(img)
 	face.details = details
-	var vp := PrintedCard.viewport(root, face, PrintedCard.of(look).px)
+	var vp := PrintedFace.viewport(root, face, PrintedFace.of(look).px)
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	return vp
 
@@ -95,8 +95,8 @@ func _judge(f: Dictionary, img: Image) -> int:
 	var look: Dictionary = f["look"]
 	var paint: Color = f["paint"]
 	var what := "%s on %s over %s%s" % [f["deck"][1], f["deck"][0], paint.to_html(false), " (details)" if f["details"] else ""]
-	var sz := Vector2(PrintedCard.of(look).px)
-	var boxes := PrintedCard.of(look).type_boxes()
+	var sz := Vector2(PrintedFace.of(look).px)
+	var boxes := PrintedFace.of(look).type_boxes()
 	var split := 0
 	var lines: Array = [["numeral", f["num_veil"], Legible.BODY]]
 	lines.append(["facts", f["veil"], Legible.CLEAR] if f["details"] else ["name", f["veil"], Legible.BODY])

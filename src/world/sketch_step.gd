@@ -98,7 +98,7 @@ func _ids(body: String, all: Dictionary) -> Dictionary:
 # --- the sketches --------------------------------------------------------------------------------
 
 func _redo(sketch: Dictionary) -> void:
-	sketches.writer = NoteAgents.pick("writer")
+	sketches.writer = Asking.who("writer")
 	sketches.redo(sketch)
 	_asked = true
 	_ink_tried = ""
@@ -190,7 +190,7 @@ func step_redo(step: String) -> void:
 
 ## Generate's: a sketch drawn - again, told why, where the ink step could not read it - and the ink laid out once they are in.
 func step_make(step: String) -> void:
-	sketches.writer = NoteAgents.pick("writer")
+	sketches.writer = Asking.who("writer")
 	_asked = true
 	_ink_tried = ""
 	if step == "ink":

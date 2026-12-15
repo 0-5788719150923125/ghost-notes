@@ -1,6 +1,6 @@
 {"label": "Murmuration",
 	"blurb": "Starlings over a wide dusk sky, wheeling as one: they draw out into a ribbon, fold through themselves, darken where they turn broadside and thin where they roll away. Bass draws them in, high sound lines them up, and on a beat a hawk may cut through.",
-	"framing": "field",
+	"rotation": ["drift"], "washes": true, "framing": "field",
 	"view": {"move": 0.012, "zoom": 0.02},
 	"fields": {
 		"horizon": {"label": "Horizon", "type": "number", "range": [0.60, 0.93], "default": null,

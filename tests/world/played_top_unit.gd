@@ -12,7 +12,12 @@ extends "res://tests/unit_ok_case.gd"
 ##     a unit of tests/world/world_units_check.gd (`-- --only=played_top_unit`)
 
 const STREET := {"label": "On a mat", "blurb": "A throw on a mat in the street.", "ledger": "game", "round": "board",
-	"land": "board",
+	"land": "board", "moves": "table",
+	"lists": {"map": {"into": "maps", "fields": {"name": {"else": ""}, "size": {}, "grid": {"else": true}, "unit": {}}},
+		"place": {"into": "figures", "once": true, "fields": {"name": {"from": "figure", "else": ""}, "looks": {"else": ""},
+			"owner": {"else": ""}}},
+		"reveal": {"into": "reveals", "fields": {"name": {"else": ""}, "looks": {"else": ""}}},
+		"picture": {"into": "pages", "fields": {"name": {"else": ""}, "looks": {"else": ""}}}},
 	"film": "board", "staging": "front_row", "theirs": {"material": "stone", "hue": 0.1, "size": [2.0, 2.0]},
 	"throws": {"solid": "die_%d", "kept": []}, "pieces": {}, "shown": {}, "pages": {"least": 0.0}}
 

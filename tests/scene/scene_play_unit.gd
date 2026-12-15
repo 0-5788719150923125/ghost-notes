@@ -23,7 +23,7 @@ extends "res://tests/unit_case.gd"
 ## - Every declaration in data/scenes/ is its scene alone (no scene file of its name stands in for it), builds clean on every
 ##   seed, reaches each option of its choices, and the roster's inspector rows show its settings.
 
-const Elements := preload("res://src/scene/elements.gd")
+const Elements := preload("res://src/layers/elements.gd")
 const SEEDS := 24
 
 ## A small declaration with every source a build reads.

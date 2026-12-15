@@ -1,7 +1,7 @@
 extends RefCounted
 class_name Browsed
 
-## Browsed - a screen browsed by a hand while a voice talks about what is on it, as a row ([constant SCHEMA], data/browsed/): when
+## Browsed - a screen browsed by a hand while a voice talks about what is on it, as a row ([constant SCHEMA], data/plays/): when
 ## the hand does each thing to reach a page ([method moments]), how long the voice waits for it ([method rest]), and how the page
 ## then goes to what is said ([method follow]: a word found on it brought into view, a sentence read whole lit), or is skimmed
 ## with nothing said on it ([method scrolled]). A tablet in a lap, a kiosk, a library's catalog. [ScreenBrowsing] draws it.
@@ -9,6 +9,7 @@ class_name Browsed
 ## Pure. Test: tests/world/browsed_unit.gd.
 
 const SCHEMA := {"type": "record", "fields": {
+	"play": {"type": "key", "default": "", "blurb": "Which play it is."},
 	"label": {"type": "text", "required": true, "blurb": "What it is called."},
 	"blurb": {"type": "text", "required": true, "blurb": "What is browsed and how, in a sentence."},
 	"up": {"type": "seconds", "default": 1.2, "blurb": "Picked up, its screen woken..."},
@@ -45,6 +46,14 @@ const SCHEMA := {"type": "record", "fields": {
 	"battery_each": {"type": "seconds", "default": 600.0, "max": 36000.0, "blurb": "...and how long each percent of it lasts."},
 	"clock": {"type": "whole", "default": 1320,
 		"blurb": "The time it says where nothing in the world tells it one (minutes into the day)."},
+	"send": {"type": "seconds", "default": 0.7, "blurb": "From a message's last key to its being sent."},
+	"glow": {"type": "number", "min": 0.0, "max": 10.0, "default": 0.6,
+		"blurb": "How bright its screen glows lit (1.15 in a lighter room): a page read in the dark keeps its words' color, never blown out."},
+	"on": {"type": "key", "default": "screen",
+		"blurb": "Which face of its thing its screen is (its make's `face`: its size and its rounded corners)."},
+	"leave": {"type": "seconds", "default": 1.0, "blurb": "How far into laying it down the eye leaves it (at speed 1)."},
+	"held": {"type": "vec3", "default": [0.0, -0.05, -0.24],
+		"blurb": "Where it is heard in the hand, in the eye's frame (meters)."},
 	"heard": {"type": "map", "of": {"type": "map"}, "default": {},
 		"blurb": "What it is heard doing, a sound of the format's plan each, `{what: ...}` or `{kind: ...}`: `lifted`, `laid`, `key`, `tap`, `sent`. One it does not name is silent."}}}
 
@@ -157,6 +166,11 @@ var frame := 0.0
 var battery := 0.0
 var battery_each := 1.0
 var clock := 0
+var send := 0.0
+var glow := 0.0
+var on := ""
+var leave := 0.0
+var held := Vector3.ZERO
 var heard := {}
 
 static var _made := {}
@@ -174,14 +188,16 @@ func _init(of_row: Dictionary) -> void:
 				set(k, int(row[k]))
 	typist = Typist.of(String(row["typist"]))
 	heard = row["heard"]
+	on = String(row["on"])
+	held = FormatPart.as_vec3(row["held"])
 
 
-## What is browsed as [param named] (data/browsed/), read once.
+## What is browsed as [param named] (data/plays/), read once.
 static func of(named: String) -> Browsed:
 	_guard.lock()
 	var out: Browsed = _made.get(named)
 	if out == null:
-		out = Browsed.new(Data.read("browsed", named))
+		out = Browsed.new(Data.read("plays", named))
 		_made[named] = out
 	_guard.unlock()
 	return out

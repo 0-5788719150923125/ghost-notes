@@ -1,8 +1,7 @@
 extends RefCounted
 class_name SheetWriting
 
-## SheetWriting - words written on a sheet by the work ([constant Motions.LAWS] `write`) - a name on a slip, a label, a line on a
-## page, written by an unseen pen as the act goes on. Nothing on a set carries words as it is set; the work writes them, when
+## SheetWriting - words written on a sheet by the work ([constant Motions.LAWS] `write`) - a name on a slip, a label, a line on a sheet, written by an unseen hand as the act goes on. Nothing on a set carries words as it is set; the work writes them, when
 ## the script says so.
 ##
 ## In a recipe's own hand: the words are in one of [constant HANDS] - the hands a sheet or a written card is written in - written

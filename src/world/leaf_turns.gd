@@ -1,7 +1,7 @@
 extends RefCounted
 class_name LeafTurns
 
-## LeafTurns - how a book's leaves go over as its reading moves on: one leaf to the next spread (or back, where it may), each turn
+## LeafTurns - how bound leaves go over as their reading moves on: one leaf to the next spread (or back, where it may), each turn
 ## its own length; a page far off reached by a heap of leaves and a few fanned after it ([LeafLeap]) where the book has leaps,
 ## else the book simply lies there; nothing turned while something on the open spread must settle first. It moves an [OpenBook] -
 ## its `spread`, the turn under way - and draws nothing.

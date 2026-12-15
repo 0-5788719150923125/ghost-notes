@@ -641,7 +641,7 @@
 		"page_beside": {"rows": {"parts": [{"name": "page_people"}, {"name": "pages_by"}]},
 			"it": {"asks": "laid_over", "with": [{"row": ""}, {"all": {"n": {"name": "n"}}}]}},
 		"page_said": {"asks": "story_round",
-			"with": [{"of": "script"}, {"name": "events_now"}, {"handed": "voices", "else": []}, "k"]},
+			"with": ["board", {"of": "script"}, {"name": "events_now"}, {"handed": "voices", "else": []}, "k"]},
 		"sheet": {"asks": "reference_of",
 			"with": [{"handed": "dir"}, "character",
 				{"asks": "nth", "with": [{"name": "cast"}, "k"], "field": "name", "else": ""}]},
@@ -663,7 +663,7 @@
 				{"of": "diorama"},
 				{"asks": "in_ink", "with": [{"of": "plan", "else": {}}]}]},
 		"session": {"asks": "session",
-			"with": [{"name": "gathered_now"}, {"of": "page_look"}, {"of": "acting"}, {"of": "script"}]},
+			"with": ["board", {"name": "gathered_now"}, {"of": "page_look"}, {"of": "acting"}, {"of": "script"}]},
 		"marks_here": {"asks": "format_says", "with": [{"name": "format"}, "reader_marks"]},
 		"problem_set": {"it": {"of": "plan", "field": "problem"}, "where": "problem", "else": {}},
 		"solved": {"made": "solve"},
@@ -679,7 +679,7 @@
 		"model_words": {"asks": "model_said", "with": [{"name": "model_built"}]},
 		"events_now": {"asks": "events_before", "with": [{"handed": "episode"}, ""]},
 		"played": {"of": "game", "else": {}},
-		"land": {"asks": "land_in", "with": [{"of": "diorama"}]},
+		"land": {"asks": "land_in", "with": ["board", {"of": "diorama"}]},
 		"stretch": {
 			"all": {"k": {"name": "who"},
 				"n": {"name": "beats", "whole": true},
@@ -1857,8 +1857,10 @@
 								"told": {"materials": {"asks": "substance_names", "join": " | "},
 									"gm": {"handed": "voices", "field": "0"}}}},
 						"terms": [{"name": "has_past", "formula": "min(past, 1)"}]}]},
-			"lands": {"asks": "prep_kept",
-				"with": [{"rows": {"handed": "voices", "else": []}, "from": 2, "it": {"row": ""}}, {"handed": "reply"}]}},
+			"lands": {"asks": "whole",
+				"with": ["preparation",
+					{"handed": "reply"},
+					{"rows": {"handed": "voices", "else": []}, "from": 2, "it": {"row": ""}}, "table/game_prep.problems"]}},
 		"diorama": {"label": "Diorama", "file": "diorama.json", "shown": "The land", "by": "model maker",
 			"rules": "table/diorama", "again": true, "has": "game", "blurb": "The model of the land a game is played on.",
 			"needs": ["prep"], "makes": "agent", "line": "land", "must": true,
@@ -2680,30 +2682,22 @@
 			"edits": {
 				"hint": "The words between table marks, and the marks among them, are yours. What follows a picture's bar is what it shows: change it and that page is painted again; add one with \"picture new\". Every other table mark is what happened, and stands.",
 				"ask": "Talk the script over with a writer: say what to change, and it changes it here as you watch - the words, the hands' marks, what each picture shows and where pictures fall - never what was thrown. Each change is a step Ctrl+Z takes back, and each is saved a moment after it lands.",
-				"line": "mark_line",
+				"line": {"asks": "line_said", "with": ["table", {"handed": "text"}]},
 				"reads_as": {"asks": "nth",
 					"with": [
 						{
 							"parts": [
-								{"it": {"asks": "readable", "with": [{"handed": "text"}, {"name": "events_now"}]},
+								{"it": {"asks": "read_as", "with": ["table", {"handed": "text"}, {"name": "events_now"}]},
 									"where": "game"},
 								{"handed": "text"}]}, 1]},
-				"back": {"asks": "nth",
-					"with": [
-						{
-							"parts": [
-								{
-									"it": {"asks": "play_back",
-										"with": [{"handed": "text"}, {"name": "moves_now"}, {"handed": "episode"}]},
-									"where": "game"},
-								{
-									"it": {"asks": "taken_back",
-										"with": ["table",
-											{"handed": "text"},
-											{"handed": "base"},
-											{"name": "moves_now"},
-											{"handed": "episode"},
-											{"name": "marks_here"}]}, "where": "1 - game"}]}, 1]},
+				"back": {"asks": "taken_back",
+					"with": ["table",
+						{"handed": "text"},
+						{"handed": "base"},
+						{"name": "moves_now"},
+						{"handed": "episode"},
+						{"name": "marks_here"},
+						{"name": "game"}]},
 				"faults": {
 					"it": {"asks": "faults_in",
 						"with": ["table",
@@ -2730,8 +2724,11 @@
 						"all": {"land": 0,
 							"seed": {"handed": "seed"},
 							"wanted": {"of": "game", "field": "figures", "else": []},
-							"begun": {"asks": "figures_before",
-								"with": [{"of": "game", "field": "figures", "else": []}, {"handed": "show"}, {"handed": "seed"}]}}},
+							"begun": {"asks": "made_before",
+								"with": ["minis",
+									{"of": "game", "field": "figures", "else": []},
+									{"handed": "show"},
+									{"handed": "seed"}]}}},
 					{"handed": "keep", "else": false}]},
 			"told": {
 				"*": [{"name": "show_told"},
@@ -3197,7 +3194,7 @@
 					{
 						"all": {"stage": {"asks": "page_stills", "with": [{"handed": "dir"}, {"handed": "tall"}]},
 							"played": {"name": "gathered_now"},
-							"heard": {"asks": "pages_heard", "with": [{"name": "gathered_now"}, {"of": "script"}]},
+							"heard": {"asks": "pages_heard", "with": ["board", {"name": "gathered_now"}, {"of": "script"}]},
 							"begun": {"asks": "pages_taken_up", "with": [{"name": "gathered_now"}, {"of": "page_look"}]}}}]},
 			"told": {
 				"*": [{"asks": "page_words"},

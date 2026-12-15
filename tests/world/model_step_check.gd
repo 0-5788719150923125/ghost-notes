@@ -176,7 +176,7 @@ func _lands() -> void:
 		{"seed": ep.seed, "tools": DraftTools.of("model", ep.job_dir("model"))}, {"plan": ep.read_json("plan")})
 	_ok(words.contains("levels up") and not words.contains("{{"), "the modeler is told how tall the lens sees")
 	var of := ep.fact("set_now") as Dictionary
-	var whole := Assembly.with_model({"assembly": {"base": {"at": [0, -40]}, "stock": []}}, of["model"])
+	var whole := ActsTold.assembly_with_model({"assembly": {"base": {"at": [0, -40]}, "stock": []}}, of["model"])
 	var rises := WorkAssembly.cut_by(Assembly.sanitize({"base": {"at": [0, -40]}, "stock": [],
 		"model": (ep.fact("model_built") as Dictionary)}),
 		lay["camera"], float(lay["fov"])) * 100.0

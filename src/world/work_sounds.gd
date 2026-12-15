@@ -62,7 +62,7 @@ var _crunched := -INF
 
 func _init(w: Work) -> void:
 	work = w
-	synth = Synth.new("table", null, Tables.ORIGIN.x)
+	synth = Synth.new("table", null, BuiltTop.ORIGIN.x)
 	synth.look = look
 	synth.on_restart = _restarted
 
@@ -207,4 +207,4 @@ static func hit_level(v: float, weight: float, against: String) -> float:
 
 ## The two ears' gains for something at [param at] (the table's space): to the side it is on, at equal power.
 static func _ears(at: Vector3) -> Vector2:
-	return Synth.ears_in("table", at, Tables.ORIGIN.x)
+	return Synth.ears_in("table", at, BuiltTop.ORIGIN.x)

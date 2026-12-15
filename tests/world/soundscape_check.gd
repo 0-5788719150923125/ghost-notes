@@ -116,7 +116,7 @@ func _sanitize() -> bool:
 	_ok(str(once) == str(twice), "made safe twice reads otherwise:\n    %s\n    %s" % [str(once), str(twice)])
 	_ok(float((once["wind"] as Dictionary)["from"]) == 90.0 and (once["wind"] as Dictionary).has("strength"),
 		"the opening or the wind of its own was lost: %s" % str(once["wind"]))
-	_ok(not Soundscape.describe().is_empty() and Soundscape.summary(once).contains("rain"), "no vocabulary, or no summary")
+	_ok(not SetTold.soundscape_language().is_empty() and Soundscape.summary(once).contains("rain"), "no vocabulary, or no summary")
 	return true
 
 

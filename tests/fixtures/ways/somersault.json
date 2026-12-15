@@ -1,0 +1,1 @@
+{"label": "A somersault", "blurb": "Twice end over end on the way, higher the farther it goes.", "keys": [{"at": {"formula": "1 + dist"}, "ease": "linear", "tumbles": 720.0, "arc": {"formula": "dist * 0.5"}}]}

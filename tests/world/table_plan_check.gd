@@ -124,7 +124,7 @@ func _run() -> void:
 			format._key = ""
 			format._ensure_doc()
 			if c["label"] == "placed_box":
-				var center := Vector3(Tables.ORIGIN.x + 0.3, 0.0, Tables.ORIGIN.y - 0.3)
+				var center := Vector3(BuiltTop.ORIGIN.x + 0.3, 0.0, BuiltTop.ORIGIN.y - 0.3)
 				_ok(format._plan.dealt.center().is_equal_approx(center), "a written box reserves its own place")
 				var world: AABB = cards_part.dealt.out.world
 				_ok(Vector2(world.get_center().x, world.get_center().z).distance_to(Vector2(center.x, center.z)) < 0.0001,

@@ -1,7 +1,7 @@
 extends RefCounted
 class_name HandDrift
 
-## HandDrift - how a hand's writing wanders off its lines, as a smooth field over the page rather than a jitter a word: letters
+## HandDrift - how a hand's writing wanders off its lines, as a smooth field over the sheet rather than a jitter a word: letters
 ## rise gradually toward a line's end (a hand drifts up going right) by a slope that changes slowly from line to line; a slow wave
 ## rides along each line; the slant wanders down the page; and each letter differs by a hair in size and slant and sits a fraction
 ## off (the pen's tremor). How much of each is a row ([constant SCHEMA]). Every term is a function of the place and the seed, so

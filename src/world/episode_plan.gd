@@ -76,7 +76,7 @@ static func make(document: Dictionary, set_json: Variant, intro_hold: float, tol
 	var plan := p.written()
 	p.staging = Dealt.staged_in(String(told["dealt"]), plan)
 	p.look = Dealt.printed_for(String(told["dealt"]),
-		PrintedCard.look_safe(plan.get("look", {}) if plan.get("look") is Dictionary else {}), p.staging)
+		PrintedFace.look_safe(plan.get("look", {}) if plan.get("look") is Dictionary else {}), p.staging)
 	p.seed_value = int(p.pay.get("seed", 0))
 	p.dealt = Dealt.of(String(told["dealt"]))
 	p.dealt.source = String(p.parse.get("source", p.staging["source"])) if not p.parse.is_empty() else String(p.staging["source"])
@@ -104,7 +104,7 @@ static func make(document: Dictionary, set_json: Variant, intro_hold: float, tol
 	p.lamp_color = Color(1, 1, 1).lerp(lc, 0.55)
 	p.lamp_at = lay["lamp"]
 	p.lamp_base = float(lay["lamp_energy"])
-	var dark := Colors.color(String(PrintedCard.palette_of(p.look)[0]))
+	var dark := Colors.color(String(PrintedFace.palette_of(p.look)[0]))
 	p.background = dark.darkened(0.6)
 	# ...what is played is seen from every side, and a room is painted for one side only: it stands in the dark, and none is
 	# painted
@@ -130,7 +130,7 @@ static func make(document: Dictionary, set_json: Variant, intro_hold: float, tol
 ## by [param told]'s `unset`.
 static func set_of(set_json: Variant, look: Dictionary, seed: int, told: Dictionary) -> Dictionary:
 	var key := String(told["places"])
-	var colors := PrintedCard.palette_of(look)
+	var colors := PrintedFace.palette_of(look)
 	if set_json is Dictionary:
 		return SetPart.described(set_json as Dictionary, colors, key)
 	var lit := clampi(int(look.get("candles", 1)), 0, LayoutPlacer.limits(key).lit)
@@ -177,7 +177,7 @@ func beats() -> int:
 
 ## The painted surface's color while its picture is not painted: a dark shade of the palette.
 func unpainted() -> Color:
-	var pal: Array = PrintedCard.palette_of(look)
+	var pal: Array = PrintedFace.palette_of(look)
 	return Colors.color(String(pal[min(4, pal.size() - 1)])).darkened(0.35)
 
 
@@ -192,12 +192,12 @@ func _box_written() -> Vector3:
 	for t: Dictionary in table.get("things", []):
 		if bool(t.get("holds_cards", false)) and t.has("at"):
 			var at: Array = t["at"]
-			return Vector3(Tables.ORIGIN.x + float(at[0]) * 0.01, 0.0, Tables.ORIGIN.y + float(at[1]) * 0.01)
+			return Vector3(BuiltTop.ORIGIN.x + float(at[0]) * 0.01, 0.0, BuiltTop.ORIGIN.y + float(at[1]) * 0.01)
 	return Vector3.ZERO
 
 
 ## Where the work is done ([method TopView.clear_spot]): clear of what is dealt and of [param feet] (rectangles x by z: what
-## stands there), on the top whose outline is [param outline] ([method Tables.top_outline]).
+## stands there), on the top whose outline is [param outline] ([method BuiltTop.top_outline]).
 func work_spot(outline: Dictionary, feet: Array = []) -> Vector3:
 	return TopView.clear_spot(TopView.worked_at(cam_base), outline, feet + dealt.worked_round())
 
@@ -224,7 +224,7 @@ static func draws_none(plan: Dictionary) -> bool:
 
 
 ## Whether [param plan]'s game draws its pictures in pure black and white ink with a few flat colors (its look's `ink`): each
-## picture held to them as it is shown ([CutoutBook]).
+## picture held to them as it is shown ([CutoutShow]).
 static func ink_of(plan: Dictionary) -> bool:
 	var look: Dictionary = plan.get("look", {}) if plan.get("look") is Dictionary else {}
 	return plays(plan) and look.get("ink") == true

@@ -32,6 +32,7 @@ func _ready() -> void:
 
 
 func _run() -> void:
+	AgentsHere.register()
 	if not StoodAside.can_stand() or not PropStudio.can_see():
 		_ok(false, "this run cannot stand a table or take a picture (GHOST_PROBE_GPU=1, under a ghost boot)")
 		_done()
@@ -43,7 +44,7 @@ func _run() -> void:
 		Files.remove(ep.dir.path_join(f))
 	var positions := [{"name": "the base", "work": "the ink is poured in"}, {"name": "the heart", "work": "the herbs are ground"}]
 	ep.write_json("plan", {"episode_title": "A Brew", "spread": {"name": "Two", "positions": positions},
-		"look": PrintedCard.look_safe({"deck_name": "The Test Deck", "candles": 1})})
+		"look": PrintedFace.look_safe({"deck_name": "The Test Deck", "candles": 1})})
 	ep.write_json("draw",
 		{"seed": ep.seed,
 			"cards": Dealt.listed(EpisodePlan.DEALT).shuffled(preload("res://tests/fixture_deck.gd").cards(), ep.seed,

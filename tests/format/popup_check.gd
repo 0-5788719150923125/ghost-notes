@@ -17,12 +17,12 @@ extends SceneTree
 ## front; its prompt renders whole. The cover's picture is a plate between the book's own title and author, whole on it ([method
 ## _cover]); the engineer looks at it, sets its picture's size and place, has it painted again or anew, and is told to begin with
 ## it ([method _cover_tools]). The cover opens over its time and closes never before the last word, shut a while before the end.
-## Nothing on the desk lies under the open book: its set's `clear` (data/formats/ popup.json, [method DressedTop.generate]) covers
+## Nothing on the desk lies under the open book: its set's `clear` (data/formats/ popup.json, [method LaidTop.generate]) covers
 ## the book's own footprint ([method SpreadLayersPart.page_m]) with room round it, and a desk dressed with it lays nothing there -
 ## the control, the same desk with nothing cleared, does.
 ##
 ## The reading camera ([BookFramingPart] `close_on: page`): a page's look fitted to a portrait frame holds the page across its
-## width, to a landscape frame up its height, all of it inside either way ([method PageShot.fit]); and it is on the left page,
+## width, to a landscape frame up its height, all of it inside either way ([method FlatShot.fit]); and it is on the left page,
 ## then the right from as far ahead of its first word as the camera looks, then the whole spread from its time before the leaf
 ## lifts until the next spread lies still and has been seen whole, a scene too short to come close for seen whole
 ## ([method CloseSpell.half_at]); a scene standing taller than its height eases the pitch, never under the least
@@ -107,7 +107,7 @@ func _ok(cond: bool, what: String) -> void:
 		print("FAIL: " + what)
 
 
-## The open book's stretch of the desk, cleared ([method DressedTop.generate]'s `clear`, the definition's): it covers the book's
+## The open book's stretch of the desk, cleared ([method LaidTop.generate]'s `clear`, the definition's): it covers the book's
 ## own footprint, and nothing lies in it; the control, the same desk cleared of nothing, lays something there.
 func _clear() -> void:
 	var clear: Array = (Format.part_settings("popup", "set").get("generated", {}) as Dictionary).get("clear", [])
@@ -122,7 +122,7 @@ func _clear() -> void:
 		var look := DressedTop.of("desk", seed,
 			{"things": ["books", "eraser", "pencil", "clips", "ruler", "cards"], "mood": "lamplight"})
 		for told: Dictionary in [{"clear": clear}, {}]:
-			var got := DressedTop.generate({"look": look, "seed": seed}, told)
+			var got := LaidTop.generate({"look": look, "seed": seed}, told)
 			for t: Variant in got["things"]:
 				var n: Node3D = (t as Dictionary)["made"]["node"]
 				if clear.size() == 2 and absf(n.position.x) < float(clear[0]) and absf(n.position.z) < float(clear[1]):
@@ -271,15 +271,15 @@ func _split_balance() -> void:
 	_ok(headed == [4, 0], "a short scene is split under its heading, left alone on its page: %s" % str(headed))
 
 
-## A page block is built under its leaf from the spine to its fore-edge ([method PageBlock.mesh]): every point of its
+## A page block is built under its leaf from the spine to its fore-edge ([method BoundBlock.mesh]): every point of its
 ## head, tail and fore-edge, and of its dark top and back, lies under the leaf's own line by the block's margin (where the leaf
 ## lies, a hair past the spine) and over the boards, its two ends closed - under a page that rolls up out of the gutter and one
 ## that falls to a thin block (control: the block of a page lying flat stands through the page that rolls).
 func _gutter() -> void:
 	for pair: Vector2 in [Vector2(0.012, 0.047), Vector2(0.03, 0.03), Vector2(0.1, 0.2), Vector2(0.31, 0.02)]:
 		var thick := pair.y
-		var roll := BookSection.roll_of(thick, BookSection.crest_of(pair.x, pair.y))
-		var m := _section().mesh(1.0, BookSection.profile(roll, thick))
+		var roll := BoundSection.roll_of(thick, BoundSection.crest_of(pair.x, pair.y))
+		var m := _section().mesh(1.0, BoundSection.profile(roll, thick))
 		var ends := {}
 		var span := Vector2(INF, -INF)
 		for v in (m.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array):
@@ -292,14 +292,14 @@ func _gutter() -> void:
 		_ok(absf(span.x) < 1e-5 and span.y > 0.9 and ends.size() == 2,
 			"a block %.3f thick does not reach from the spine to its fore-edge, closed at its two ends (%s, %s)"
 				% [thick, str(span), str(ends.keys())])
-	var rolled := BookSection.roll_of(0.047, BookSection.crest_of(0.012, 0.047))
-	var flat := _section().mesh(1.0, BookSection.profile(Vector4.ZERO, 0.047))
+	var rolled := BoundSection.roll_of(0.047, BoundSection.crest_of(0.012, 0.047))
+	var flat := _section().mesh(1.0, BoundSection.profile(Vector4.ZERO, 0.047))
 	_ok(_over_leaf(flat, 0, rolled, 0.047) > 0.01,
 		"the control is wrong - the block of a page lying flat keeps under a page that rolls (%.4f)"
 			% _over_leaf(flat, 0, rolled, 0.047))
 
 
-## A page block's faces are flat and it casts through a caster cut fine ([method PageBlock.caster]): every normal of its ends and
+## A page block's faces are flat and it casts through a caster cut fine ([method BoundBlock.caster]): every normal of its ends and
 ## fore-edge is an end's or lies across the page (none between the two, a corner shaded round), and what casts its shadow has the
 ## block's own bounds and no edge longer than a candle's shadow draws true on a desk ([constant ShadowCasters.MOST], a page as
 ## wide as its leaves are, [OpenLeaves]) - a thin block's and a thick one's. Control: the block as it is drawn has edges far
@@ -307,7 +307,7 @@ func _gutter() -> void:
 func _block_casts() -> void:
 	for pair: Vector2 in [Vector2(0.03, 0.03), Vector2(0.1, 0.2), Vector2(0.02, 0.31)]:
 		var thick := pair.y
-		var prof := BookSection.profile(BookSection.roll_of(thick, BookSection.crest_of(pair.x, pair.y)), thick)
+		var prof := BoundSection.profile(BoundSection.roll_of(thick, BoundSection.crest_of(pair.x, pair.y)), thick)
 		var m := _section().mesh(1.0, prof)
 		var flat := true
 		var across := 0
@@ -328,8 +328,8 @@ func _block_casts() -> void:
 
 
 ## A bound book's page blocks, in section.
-static func _section() -> PageBlock:
-	return PageBlock.new({}, BoundBookPart.BLOCK.z, BoundBookPart.FLOOR_Y, LeafLeap.PAST_SPINE)
+static func _section() -> BoundBlock:
+	return BoundBlock.new({}, BoundBookPart.BLOCK.z, BoundBookPart.FLOOR_Y, LeafLeap.PAST_SPINE)
 
 
 ## The longest triangle edge of [param m] (its own units).
@@ -345,10 +345,10 @@ func _longest_edge(m: ArrayMesh) -> float:
 ## leaf rolled as [param roll] onto a block [param thick] thick, as it lies. Never
 ## under the boards.
 func _over_leaf(m: ArrayMesh, surface: int, roll: Vector4, thick: float) -> float:
-	var start := BoundBookPart.FLOOR_Y + thick - BookSection.rise(roll)
+	var start := BoundBookPart.FLOOR_Y + thick - BoundSection.rise(roll)
 	var worst := -INF
 	for v in (m.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX] as PackedVector3Array):
-		var on := BookSection.line(BookSection.along(v.x + LeafLeap.PAST_SPINE, roll), roll)
+		var on := BoundSection.line(BoundSection.along(v.x + LeafLeap.PAST_SPINE, roll), roll)
 		worst = maxf(worst, v.y - (start + on.y))
 		if v.y < BoundBookPart.FLOOR_Y - 1e-5:
 			return INF
@@ -356,7 +356,7 @@ func _over_leaf(m: ArrayMesh, surface: int, roll: Vector4, thick: float) -> floa
 
 
 ## A leaf's sheet keeps to its roll into the binding ([method BoundBookPart.leaf_cuts]): cut as it is, no stretch of it strays
-## from the roll's line by as much as its block lies under it ([member PageBlock.under]) - the pages of a chapter,
+## from the roll's line by as much as its block lies under it ([member BoundBlock.under]) - the pages of a chapter,
 ## of a thick book open at its middle and near its end, the thick side's and the thin's - so a page never shows its block
 ## through it. The control, a sheet cut in a few even strips, strays further.
 func _leaf_cut() -> void:
@@ -368,10 +368,10 @@ func _leaf_cut() -> void:
 	var control := 0.0
 	for pair: Vector2 in [Vector2(0.012, 0.047), Vector2(0.03, 0.03), Vector2(0.17, 0.17), Vector2(0.1, 0.2),
 		Vector2(0.31, 0.02)]:
-		var crest := BookSection.crest_of(pair.x, pair.y)
+		var crest := BoundSection.crest_of(pair.x, pair.y)
 		for thick: float in [pair.x, pair.y]:
-			worst = maxf(worst, _strays(cuts, BookSection.roll_of(thick, crest)))
-			control = maxf(control, _strays(even, BookSection.roll_of(thick, crest)))
+			worst = maxf(worst, _strays(cuts, BoundSection.roll_of(thick, crest)))
+			control = maxf(control, _strays(even, BoundSection.roll_of(thick, crest)))
 	_ok(cuts.size() > 8 and worst < _section().under * 0.5 and control > _section().under,
 		"a leaf's sheet strays from its roll into the binding (%.5f of %.5f allowed over %d cuts), or the control holds nothing (%.5f)"
 			% [worst, _section().under * 0.5, cuts.size(), control])
@@ -382,10 +382,10 @@ func _leaf_cut() -> void:
 static func _strays(cuts: PackedFloat32Array, roll: Vector4) -> float:
 	var worst := 0.0
 	for c in cuts.size() - 1:
-		var a := BookSection.line(cuts[c], roll)
-		var b := BookSection.line(cuts[c + 1], roll)
+		var a := BoundSection.line(cuts[c], roll)
+		var b := BoundSection.line(cuts[c + 1], roll)
 		for k in range(1, 12):
-			var p := BookSection.line(lerpf(cuts[c], cuts[c + 1], float(k) / 12.0), roll)
+			var p := BoundSection.line(lerpf(cuts[c], cuts[c + 1], float(k) / 12.0), roll)
 			worst = maxf(worst, absf((b - a).cross(p - a)) / maxf(a.distance_to(b), 1e-9))
 	return worst
 
@@ -667,7 +667,7 @@ func _engineer() -> void:
 		"the engineer's prompt does not render whole: %s" % str(Rules.missing))
 
 
-## Things keep their true sizes to each other ([method UprightCards.together], [method LayeredDesign.asked_height]): on a spread
+## Things keep their true sizes to each other ([method StoodFolds.together], [method LayeredDesign.asked_height]): on a spread
 ## of people, a house and a dog, two people at one depth stand the same height - one of them a wide row whose picture would not
 ## stand whole at its size, so the whole spread shrinks with it - a dog never outstands a person nor a person a house there, and a
 ## person farther back stands smaller. The control, which must fail: each cut-out made smaller on its own to fit, as the book
@@ -885,12 +885,12 @@ func _reading_camera() -> void:
 		Vector3(-1.0, 0.5, -0.4), Vector3(0.0, 0.5, -0.4)])
 	var tall := Cameras.lens(20.0, 9.0 / 16.0)
 	var wide := Cameras.lens(20.0, 16.0 / 9.0)
-	var in_tall := _seen_as(page, PageShot.fit(page, 50.0, tall, 0.94), 50.0, tall)
-	var in_wide := _seen_as(page, PageShot.fit(page, 50.0, wide, 0.94), 50.0, wide)
+	var in_tall := _seen_as(page, FlatShot.fit(page, 50.0, tall, 0.94), 50.0, tall)
+	var in_wide := _seen_as(page, FlatShot.fit(page, 50.0, wide, 0.94), 50.0, wide)
 	_ok(absf(in_tall.x - 0.94) < 0.01 and in_tall.y <= 0.95, "a page in a portrait frame does not fill its width (%s)" % in_tall)
 	_ok(absf(in_wide.y - 0.94) < 0.01 and in_wide.x <= 0.95, "a page in a landscape frame does not fill its height (%s)"
 		% in_wide)
-	var crossed := _seen_as(page, PageShot.fit(page, 50.0, tall, 0.94), 50.0, wide)
+	var crossed := _seen_as(page, FlatShot.fit(page, 50.0, tall, 0.94), 50.0, wide)
 	_ok(crossed.y > 1.0, "control: a page's portrait look holds it in a landscape frame too, so the fit holds nothing (%s)"
 		% crossed)
 	# a spread read from 10 s, its right page from 20 s, its leaf lifting at 30 s; looking 1 s ahead, out 3 s before the lift
@@ -963,7 +963,7 @@ func _reading_camera() -> void:
 
 ## The most of a frame (0 middle, 1 its edge), across and up, that [param pts] reach seen by the look [param f] from
 ## [param pitch] degrees through a lens of [param half].
-static func _seen_as(pts: PackedVector3Array, f: PageShot.Fit, pitch: float, half: Vector2) -> Vector2:
+static func _seen_as(pts: PackedVector3Array, f: FlatShot.Fit, pitch: float, half: Vector2) -> Vector2:
 	var p := deg_to_rad(pitch)
 	var back := Vector3(0.0, sin(p), cos(p))
 	var up := back.cross(Vector3.RIGHT)

@@ -1,12 +1,12 @@
 extends RefCounted
 class_name ShowOpening
 
-## ShowOpening - how a show at a table or a desk opens and closes, one way for both - the table's ([EpisodeSetPart]), lifted out
-## of it for a page a pen writes on ([PageWatch]). A format hands it its own moment of opening and its voice; this says what the
+## ShowOpening - how a show at a dressed top opens and closes, one way for both - the table's ([EpisodeSetPart]), lifted out
+## of it for a page a pen writes on ([WritingWatch]). A format hands it its own moment of opening and its voice; this says what the
 ## frame does.
 ##
-##   The intro: the channel's name ([TitleCard]) over the whole frame thrown far out of focus - a Gaussian [constant
-##   TitleCard.BLUR] of the frame's height wide ([IntroBlur]) - up by 1.4 s, with nothing to be made out
+##   The intro: the channel's name ([TitledOver]) over the whole frame thrown far out of focus - a Gaussian [constant
+##   TitledOver.BLUR] of the frame's height wide ([IntroBlur]) - up by 1.4 s, with nothing to be made out
 ##   under it but colors. The focus pull as the show opens (the deck's shuffle, the box's opening, the pen's first word): the wide
 ##   blur lifts over the first [constant INTRO_LIFT] of the pull, eased through its log down to [constant Openings.SHARP] (half a
 ##   pixel at 1080), and is taken off; the lens's own near-to-far pull carries on from there; the name goes as the pull starts.
@@ -62,7 +62,7 @@ static func pull(style: String, t: float, opening: float, placed: bool) -> float
 ## for a format whose depth is flat) - 0 the intro, 1 sharp (both off).
 static func lens(p: float, blur: IntroBlur, attrs: CameraAttributesPractical) -> void:
 	var k := smoothstep(0.0, 1.0, clampf(p / INTRO_LIFT, 0.0, 1.0))
-	blur.set_sigma(Openings.soft(k, TitleCard.BLUR))
+	blur.set_sigma(Openings.soft(k, TitledOver.BLUR))
 	if attrs == null:
 		return
 	if p >= 1.0:

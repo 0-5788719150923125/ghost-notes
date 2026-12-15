@@ -7,7 +7,7 @@ class_name MakeShelf
 ## it. The one chosen now says so.
 ##
 ## A scene that says the show the role stands in ([member show]) offers a new make too: described in a few words, designed by an
-## agent for the role ([method RoleDesign.role_row]: told and held to what the scene works on it), kept in the library and used.
+## agent for the role ([method Designing.role_row]: told and held to what the scene works on it), kept in the library and used.
 ##
 ## A role with no prop of its own (the desk, drawn from its properties) is the scene's to build: the scene says how ([member
 ## own_made]), and its own is pictured and turned as built.
@@ -99,18 +99,18 @@ func designs() -> Dictionary:
 		"hint": "What it is, what it is made of, how large."}
 
 
-## A make of the role designed from [param words] ([method RoleDesign.design]), kept in the library and used here.
+## A make of the role designed from [param words] ([method Designing.design]), kept in the library and used here.
 func design(words: String, pick: Dictionary, told: Callable) -> String:
 	var key := "make %s %d" % [role, get_instance_id()]
-	if RoleDesign.running.has(key):
+	if Designing.running.has(key):
 		return "one is being designed already"
 	var box := {}
 	var run := func() -> void:
-		box["got"] = await RoleDesign.design(key, role, show, pick, [], {}, RoleDesign.role_row(role, words))
+		box["got"] = await Designing.design(key, role, show, pick, [], {}, Designing.role_row(role, words))
 	run.call()
 	while not box.has("got"):
-		if told.is_valid() and RoleDesign.running.has(key):
-			told.call(String((RoleDesign.running[key] as Dictionary).get("line", "")))
+		if told.is_valid() and Designing.running.has(key):
+			told.call(String((Designing.running[key] as Dictionary).get("line", "")))
 		await PropStudio.tree().process_frame
 	var got: Dictionary = box["got"]
 	if not got.has("name"):
@@ -121,7 +121,7 @@ func design(words: String, pick: Dictionary, told: Callable) -> String:
 
 
 func stop_design() -> void:
-	RoleDesign.stop("make %s %d" % [role, get_instance_id()])
+	Designing.stop("make %s %d" % [role, get_instance_id()])
 
 
 func adds() -> Dictionary:

@@ -1,6 +1,6 @@
 {"label": "Bubbles",
 	"blurb": "An underwater drift of rising bubbles in colored depths, fine particles hanging in the water and light filtering down.",
-	"framing": "field",
+	"rotation": ["drift"], "washes": true, "framing": "field",
 	"view": {"move": 0.02, "zoom": 0.03},
 	"fields": {
 		"caustics": {"label": "Caustics", "type": "count", "range": [5, 11],

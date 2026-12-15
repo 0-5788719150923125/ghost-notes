@@ -1,6 +1,6 @@
 {"label": "Petals",
 	"blurb": "Blossom, leaves or ash drifting down on a soft breeze: flat petals tumble as they fall, with fine dust hanging in the light.",
-	"framing": "field",
+	"rotation": ["drift"], "washes": true, "framing": "field",
 	"view": {"move": 0.02, "zoom": 0.025},
 	"fields": {
 		"fall": {"label": "Fall", "type": "choice", "options": "falls",

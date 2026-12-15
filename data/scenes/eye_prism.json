@@ -1,6 +1,6 @@
 {"label": "Eye and prism",
 	"blurb": "Of two eyes the right one turns to a glowing wireframe prism while the left goes on watching, then begins to tremble, harder and harder, light gathering round it.",
-	"framing": "plane",
+	"rotation": ["static"], "framing": "plane",
 	"view": {"move": 0.004, "zoom": 0.008},
 	"fields": {
 		"composition": {"label": "Composition", "type": "choice", "options": "compositions", "default": null,

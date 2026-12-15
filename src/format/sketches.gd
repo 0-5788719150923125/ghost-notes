@@ -97,7 +97,7 @@ func _read(path: String) -> Dictionary:
 func state(sketch: Dictionary) -> String:
 	var key := String(sketch["key"])
 	if _jobs.has(key):
-		return "running" if AgentJobs.state(String((_jobs[key] as Dictionary)["id"])) == "running" else "queued"
+		return "running" if Asking.jobs().state(String((_jobs[key] as Dictionary)["id"])) == "running" else "queued"
 	if _errors.has(key):
 		return "failed"
 	var m := made(key)
@@ -110,7 +110,7 @@ func state(sketch: Dictionary) -> String:
 func said(sketch: Dictionary) -> String:
 	var key := String(sketch["key"])
 	if _jobs.has(key):
-		return "drawer " + AgentJobs.activity(String((_jobs[key] as Dictionary)["id"]))
+		return "drawer " + Asking.jobs().activity(String((_jobs[key] as Dictionary)["id"]))
 	return String(_errors.get(key, ""))
 
 
@@ -158,8 +158,8 @@ func _stop_job(key: String) -> void:
 	if not _jobs.has(key):
 		return
 	var id := String((_jobs[key] as Dictionary)["id"])
-	AgentJobs.cancel(id)
-	AgentJobs.forget(id)
+	Asking.jobs().cancel(id)
+	Asking.jobs().forget(id)
 	_jobs.erase(key)
 
 
@@ -169,7 +169,7 @@ func _start(sketch: Dictionary, tries: int, missing: PackedStringArray, refused:
 		_errors[key] = "the note has no file to keep its sketches beside"
 		return
 	var p := prompt(rules, sketch, missing, refused)
-	var id := AgentJobs.submit({"kind": "text", "backend": String(writer.get("agent", "claude")), "tier": "best",
+	var id := Asking.jobs().submit({"kind": "text", "backend": String(writer.get("agent", "claude")), "tier": "best",
 		"dir": dir.path_join("jobs").path_join("sketch-" + key), "system": String(p["system"]),
 		"prompt": String(p["prompt"]), "label": "sketch %s" % key.substr(0, 6),
 		"model": String(writer.get("model", "")), "effort": String(writer.get("effort", ""))})
@@ -214,11 +214,11 @@ func tick() -> void:
 	for key: Variant in _jobs.keys():
 		var job: Dictionary = _jobs[key]
 		var id := String(job["id"])
-		var st := AgentJobs.state(id)
+		var st := Asking.jobs().state(id)
 		if st == "queued" or st == "running":
 			continue
-		var res := AgentJobs.result(id)
-		AgentJobs.forget(id)
+		var res := Asking.jobs().result(id)
+		Asking.jobs().forget(id)
 		_jobs.erase(key)
 		var sketch: Dictionary = job["sketch"]
 		if st != "done":

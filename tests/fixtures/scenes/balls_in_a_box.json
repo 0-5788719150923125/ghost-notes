@@ -1,0 +1,25 @@
+{
+	"label": "Balls in a box",
+	"blurb": "A unit's scene.",
+	"framing": "field",
+	"steps": [
+		{
+			"layer": "elements",
+			"set": {
+				"layout": "scatter",
+				"shape": "ball",
+				"count": 7,
+				"size": [
+					0.02,
+					0.06
+				],
+				"spread": "own",
+				"sway": 0.1,
+				"level": {
+					"signal": "band",
+					"at": "place"
+				}
+			}
+		}
+	]
+}

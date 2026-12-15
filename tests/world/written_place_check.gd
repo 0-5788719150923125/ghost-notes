@@ -86,7 +86,7 @@ func _run() -> void:
 		var mid: Vector3 = format._plan.dealt.pile.middle
 		var room: Rect2 = format._plan.dealt.mixed_over()
 		var away := -signf(format._plan.dealt.pile.side.x) if absf(format._plan.dealt.pile.side.x) > 0.01 else -1.0
-		var cm := func(p: Vector2) -> Array: return [(p.x - Tables.ORIGIN.x) * 100.0, (p.y - Tables.ORIGIN.y) * 100.0]
+		var cm := func(p: Vector2) -> Array: return [(p.x - BuiltTop.ORIGIN.x) * 100.0, (p.y - BuiltTop.ORIGIN.y) * 100.0]
 		var edge_at := Vector2(room.get_center().x, room.position.y)
 		var flame_at := Vector2(mid.x + away * 0.45, mid.z + 0.03)
 		var things: Array = [
@@ -117,7 +117,7 @@ func _run() -> void:
 				continue
 			var th: Dictionary = stood[String(d["name"])]
 			var node: Node3D = th["node"]
-			var want := Tables.ORIGIN + Vector2(float(d["at"][0]), float(d["at"][1])) * 0.01
+			var want := BuiltTop.ORIGIN + Vector2(float(d["at"][0]), float(d["at"][1])) * 0.01
 			n["written"] += 1
 			var yaw := atan2(-node.transform.basis.x.z, node.transform.basis.x.x)
 			var k := node.transform.basis.get_scale().x
@@ -149,7 +149,7 @@ func _run() -> void:
 		var ledger: Dictionary = stood.get("a ledger", {})
 		if not stone.is_empty() and not ledger.is_empty():
 			var at := Vector2((stone["node"] as Node3D).position.x, (stone["node"] as Node3D).position.z)
-			n["climb_ok"] += 1 if at.distance_to(Tables.ORIGIN + Vector2(-0.42, -0.26)) < 0.001 \
+			n["climb_ok"] += 1 if at.distance_to(BuiltTop.ORIGIN + Vector2(-0.42, -0.26)) < 0.001 \
 				and String(stone.get("on", "")) == "a ledger" and absf(float(stone.get("base", 0.0)) - 0.03) < 0.002 else 0
 			n["climb_hit"] += 1 if Geo.within(stone["outline"], ledger["outline"], 0.0) else 0
 		# Over one whose top does not: beside it, never in it
@@ -157,7 +157,7 @@ func _run() -> void:
 		var peg: Dictionary = stood.get("a peg", {})
 		if not slab.is_empty() and not peg.is_empty():
 			n["on_ok"] += 1 if not Geo.within(slab["outline"], peg["outline"], 0.0) else 0
-			var was := Geo.moved(slab["outline"], Tables.ORIGIN + Vector2(0.40, -0.14)
+			var was := Geo.moved(slab["outline"], BuiltTop.ORIGIN + Vector2(0.40, -0.14)
 				- Vector2((slab["node"] as Node3D).position.x, (slab["node"] as Node3D).position.z))
 			n["on_hit"] += 1 if Geo.within(was, peg["outline"], 0.0) else 0
 			n["on_named"] += 1 if String(slab["why"]).contains("a peg") else 0
@@ -245,7 +245,7 @@ func _run() -> void:
 		if rest.has("a pebble") and not rest.has("a crate"):
 			var pat := Vector2((rest["a pebble"]["node"] as Node3D).position.x, (rest["a pebble"]["node"] as Node3D).position.z)
 			n["rest_fallen"] += 1 if float(y_of.call("a pebble")) == 0.0 \
-				and pat.distance_to(Tables.ORIGIN + Vector2(0.46, -0.14)) < 0.001 else 0
+				and pat.distance_to(BuiltTop.ORIGIN + Vector2(0.46, -0.14)) < 0.001 else 0
 		for u: Variant in format.placer.unstood:
 			if String((u as Dictionary)["name"]) == "a long rod" \
 				and String((u as Dictionary)["why"]).contains("runs off a flat stone"):
@@ -339,7 +339,7 @@ func _nearer_clear(th: Dictionary, written: Vector2, keep: Array) -> int:
 
 func _hits_room(foot: PackedVector2Array, keep: Array) -> bool:
 	for q in foot:
-		if Tables.sdf(format.top.outline, q) > -Tables.THING_EDGE:
+		if BuiltTop.sdf(format.top.outline, q) > -BuiltTop.THING_EDGE:
 			return true
 	for r: Variant in keep:
 		if Geo.within(foot, Geo.of_rect(r as Rect2), 0.0):
@@ -353,7 +353,7 @@ func _hits(foot: PackedVector2Array, keep: Array, self_: Dictionary, flame_front
 	if flame_front:
 		return true
 	for q in foot:
-		if Tables.sdf(format.top.outline, q) > -Tables.THING_EDGE:
+		if BuiltTop.sdf(format.top.outline, q) > -BuiltTop.THING_EDGE:
 			return true
 	for r: Variant in keep:
 		if Geo.within(foot, Geo.of_rect(r as Rect2), 0.0):

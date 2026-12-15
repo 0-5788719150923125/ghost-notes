@@ -1,6 +1,6 @@
 {"label": "Vapors",
 	"blurb": "Colored ink-in-water: heavy masses twisting through the frame with fibrous strands drawn out of them, lit from inside - diffuse but hard, a mass with a visible front and bright threads streaming in it, its color changing across the frame (one field evaluated per pixel: the vapor layer, shaders/vapor_field.gdshader). The music touches light and speed, never shape, and the music's key pulls every hue toward it.",
-	"framing": "field",
+	"rotation": ["drift", "static"], "washes": true, "framing": "field",
 	"view": {"move": 0.01, "zoom": 0.018},
 	"fields": {
 		"character": {"label": "Character", "type": "choice", "options": "characters",

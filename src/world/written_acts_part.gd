@@ -1,7 +1,7 @@
 extends FormatPart
 class_name WrittenActsPart
 
-## WrittenActsPart - a show's work done by a pen on one page under the words read ([WrittenActs]): the document's show (`table`:
+## WrittenActsPart - a show's work written out on one sheet under the words read ([WrittenActs]): the document's show (`table`:
 ## its folder, seed and how many beats its acts are numbered by) and its script (`source`). Its acts and their ink are read from
 ## the show's folder and watched: blocked or laid out again on the disk, the page is worked out again.
 ##

@@ -31,8 +31,9 @@ const BEHAVIORS := {
 	"fluid": {"view": 0.3, "element": 1.0, "speed": 1.0},
 }
 
-## Where a scene written as data is declared, each `<name>.json` by its name.
+## Where a scene written as data is declared, each `<name>.json` by its name: the first folder that has it ([method declare_in]).
 const DECLARED := "res://data/scenes"
+static var _declared_in := PackedStringArray([DECLARED])
 ## The player of a declared scene ([ScenePlay]), by path and held untyped (`_play`): named here, by class or type, it would
 ## compile wherever a scene is named.
 const PLAYER := "res://src/scene/scene_play.gd"
@@ -192,10 +193,6 @@ func choice(key: String, rng: RandomNumberGenerator) -> Variant:
 	assert(not options.is_empty(), "%s: no options for the setting '%s'" % [_named(), key])
 	var drawn: Variant = options[rng.randi() % options.size()]
 	var said: Variant = told(key)
-	# an option that is an index is told by the name its row's `names` gives it, or by itself
-	var names := _listed(String(row.get("names", "")))
-	if said != null and names.has(said):
-		said = names.find(said)
 	if said != null:
 		for o: Variant in options:
 			if str(o) == str(said):
@@ -256,8 +253,7 @@ func told(key: String) -> Variant:
 
 ## What a scene can be told: the rows of its own `FIELDS` (and an ancestor's), one per setting - `label`, `type` ("choice", or a
 ## number type of [Types] for a rolled number, whole where its `range` is), `options` (a choice's: the name of the scene's own
-## table its choices are; repeats weight the seed's pick), `names` (for options that are indices, the table of their names, which
-## an entry may tell instead), `range` (a number's `[lo, hi]`, what the seed draws from - [method number]), `default` (null: drawn
+## table its choices are; repeats weight the seed's pick), `range` (a number's `[lo, hi]`, what the seed draws from - [method number]), `default` (null: drawn
 ## from the seed), `blurb`. What the storyboard's inspector builds its rows from ([method SceneRoster.fields_of]) and
 ## docs/scenes.md shows; docs.py holds each row to the code that reads it. A declared scene's are its declaration's.
 static func fields_of(script: Script) -> Dictionary:
@@ -294,12 +290,12 @@ static func table_of(script: Script, name: String) -> Array:
 	return []
 
 
-## The declaration of [param script]'s scene, `<DECLARED>/<its file's name>.json`, read once and held: {} for a coded scene.
+## The declaration of [param script]'s scene, by its file's name, read once and held: {} for a coded scene.
 static func declaration_of(script: Script) -> Dictionary:
 	return declaration_named(script.resource_path.get_file().get_basename() if script != null else "")
 
 
-## A new scene playing the declaration named [param name] (`<DECLARED>/<name>.json`), its [member scene_name] that name; null
+## A new scene playing the declaration named [param name], its [member scene_name] that name; null
 ## where there is none.
 static func declared(name: String) -> GhostScene:
 	var d := declaration_named(name)
@@ -311,14 +307,51 @@ static func declared(name: String) -> GhostScene:
 	return scene
 
 
+## Scenes are declared in [param folder] too ([SceneRoster] reads them on its next [method SceneRoster.refresh]); [param too] false, no more.
+static func declare_in(folder: String, too := true) -> void:
+	_declaring.lock()
+	if _declared_in.has(folder):
+		_declared_in.remove_at(_declared_in.find(folder))
+	if too:
+		_declared_in.append(folder)
+	_declaring.unlock()
+
+
+## The file scene [param name] is declared in; "" for none.
+static func declared_at(name: String) -> String:
+	for folder in _declared_in:
+		var path := "%s/%s.json" % [folder, name]
+		if FileAccess.file_exists(path):
+			return path
+	return ""
+
+
+## Every declared scene's name, in order.
+static func declared_names() -> PackedStringArray:
+	var out := PackedStringArray()
+	for folder in _declared_in:
+		for f in DirAccess.get_files_at(folder):
+			if f.ends_with(".json") and not out.has(f.get_basename()):
+				out.append(f.get_basename())
+	out.sort()
+	return out
+
+
+## The declarations read again as they are next asked for.
+static func forget_declared() -> void:
+	_declaring.lock()
+	_declarations = {}
+	_declaring.unlock()
+
+
 ## The declaration named [param name], read once and held: {} where there is none.
 static func declaration_named(name: String) -> Dictionary:
 	if name.is_empty():
 		return {}
 	_declaring.lock()
 	if not _declarations.has(name):
-		var path := "%s/%s.json" % [DECLARED, name]
-		var got: Variant = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else {}
+		var path := declared_at(name)
+		var got: Variant = JSON.parse_string(FileAccess.get_file_as_string(path)) if not path.is_empty() else {}
 		if not got is Dictionary:
 			push_error("ghost: GhostScene - %s is not a declaration" % path)
 			got = {}

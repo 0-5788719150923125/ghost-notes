@@ -128,7 +128,7 @@ func _build(groups: Array) -> void:
 			var key := String((r as Dictionary)["key"])
 			var path := String((r as Dictionary).get("path", ""))
 			_paths[key] = path
-			var chat: WriterChat = src.chat_of(key) if src != null else null
+			var chat: TalkedOver = src.chat_of(key) if src != null else null
 			var en := Entry.new(key, String((r as Dictionary)["name"]), String((r as Dictionary).get("line", "")),
 				String((r as Dictionary).get("tip", "")))
 			en.remove_off = src.remove_off(key) if src != null else ShowSounds.new().remove_off(key)
@@ -154,6 +154,7 @@ func _build(groups: Array) -> void:
 				var refine := Controls.button("Refine…",
 					"Talk it over with a writer: say what to change (softer, slower, more to the left, the other hand) and it changes what the hands do; the sound is made again from that.")
 				refine.toggle_mode = true
+				refine.visible = TalkedOver.offered()
 				var open: TextRefine = _refines.get(key)
 				refine.set_pressed_no_signal(open != null and is_instance_valid(open) and RefineDock.is_open(open))
 				refine.pressed.connect(_refine.bind(key, String((r as Dictionary)["name"]), refine))

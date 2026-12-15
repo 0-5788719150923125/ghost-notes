@@ -12,7 +12,7 @@ terminal, a book are ARTIFACTS: written by an agent or a person with the framewo
 **Made from data so far.** The lamp, the switch and the grid (`StatesPart`, Dispatch's rows); the desk's table (the
 `written_acts` part's `table`); the pen's travel (a `travel` setting, not a pace); the pen's paces (one pen part, its
 `pace` `way` or `ahead`); the voice's rests for every pen (`PenPace.voice_rests`, on one voice, `Manuscript.VOICE_WORD`);
-the pop-up book's rests (its part's `voiced`, read through `FormatWalk`); one camera arc (`PageShot.arc`); one sentence
+the pop-up book's rests (its part's `voiced`, read through `FormatWalk`); one camera arc (`FlatShot.arc`); one sentence
 end (`Manuscript.SENTENCE_END`); the desk's catalog of things (`data/sets/desk.json`); the game's poses, effects, angles
 and shots (`data/figures/sticker_book.json`).
 
@@ -47,8 +47,8 @@ places that need them (next/procedures.md): a law, and a hook.
 
 ## The framework's categories
 
-Every family in `legacy/bespoke/` is a particular use of a few mechanisms, written again each time. Those mechanisms are
-the framework; each is one engine driven by rows, laws and hooks, and a family is converted by moving what it hardcodes
+Every family of bespoke scripts was a particular use of a few mechanisms, written again each time. Those mechanisms are
+the framework; each is one engine driven by rows, laws and hooks, and a family is converted by moving what it hardcoded
 into them.
 
 | Category | The engine | What of the legacy is a use of it |
@@ -60,7 +60,7 @@ into them.
 | **Acts** - things moved over show time | `Work`, its laws and members (`WorkLaws`, `Motions`, `ActTrack`); to build: `GroupLaws` | card poses, the deck's shuffles, the dice's playback, the hands' carries, taps and holds, pen gestures |
 | **Writing** - marks made on a sheet in time with the voice | the pen's engine (`PenWay`, `PenPlan`, `PenPace`), `WorkWriting`, `SheetWriting` | the pen part, the desk's and the letter's grammars, the episode at the desk |
 | **Faces** - a picture on a thing's face, printed or played | `Glass`, `ScreensPart`, `ScreenBrowsing`, `FaceWords`; to build: `Faces`, the `face` hook, `TextGrid` | the terminal, radar, receiver scope and waterfall, clock, phone screens, printer paper, a card's face |
-| **The eye** - where the camera looks | `AttentionPart`, `HeadPart`, `TripodPart`, `PageShot`, `CameraFollow` | the page camera, the book's framing |
+| **The eye** - where the camera looks | `AttentionPart`, `HeadPart`, `TripodPart`, `FlatShot`, `CameraFollow` | the page camera, the book's framing |
 | **The spine** - the words heard and the rests the voice takes | `SpinePart`, `SpineState`, `ScriptWalk`, `ScriptGrammar` | every device's mark handler, each format's script |
 | **Sound** - what is heard | `Synth` and its recipes in `data/sounds/`, `WorkSounds` | the hands' contact sounds, each part's one-shots |
 | **Cards** - a format's settings and lists on the panel | `PartRows`, `SchemaForm`, `FacetCard`, `PropSection`, `MadeSteps` | each format's own rows, Props sections and shelves |

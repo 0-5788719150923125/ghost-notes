@@ -59,7 +59,7 @@ const PLAYS := {
 	"printer": {"label": "A printer", "when": "going", "f32": 2, "f64": 0, "i64": 0,
 		"blurb": "A dot-matrix printer's lines: before its first, quiet; each line its pins screeching across and its motor; between lines the paper fed; done, its last feed ([method _printer])."},
 	"storm": {"label": "A Jovian storm", "when": "going", "f32": 2, "f64": 0, "i64": 1,
-		"blurb": "A shortwave storm as [ReceiverSound] has it: Io-B's pops in clusters, each a burst of its own, or Io-A's surf, noise through a band ([method _storm])."},
+		"blurb": "A shortwave storm as [BandSound] has it: Io-B's pops in clusters, each a burst of its own, or Io-A's surf, noise through a band ([method _storm])."},
 	"receiver": {"label": "A receiver's hiss", "when": "bed", "f32": 2, "f64": 0, "i64": 0,
 		"blurb": "A receiver's own hiss, always there, opened up under the storm sounding (`opened_by`) and dead while it is silenced ([method _receiver])."},
 	"clip": {"label": "A made sound", "when": "going", "f32": 0, "f64": 0, "i64": 0,
@@ -674,7 +674,7 @@ func _ready(k: String, item: Dictionary, u: float, m: int, going: Array, silence
 				p["ey"] = e.y
 		"storm":
 			p["play"] = _STORM
-			p["level"] = ReceiverSound.receiver_level(item, u)
+			p["level"] = BandSound.receiver_level(item, u)
 			p["share"] = share(String(r["share"]))
 			p["surf"] = String(item.get("storm", "popcorn")) == "surf"
 			p["seed"] = int(item.get("seed", 0))
@@ -707,10 +707,10 @@ func _ready(k: String, item: Dictionary, u: float, m: int, going: Array, silence
 			return {}
 		"receiver":
 			p["play"] = _RECEIVER
-			var hiss := ReceiverSound.HISS
+			var hiss := BandSound.HISS
 			for g: Variant in going:
 				if String((g[0] as Dictionary)["kind"]) == String(r["opened_by"]):
-					hiss = ReceiverSound.HISS_OPEN * ReceiverSound.receiver_level(g[0], float(g[1])) * 0.6 + ReceiverSound.HISS
+					hiss = BandSound.HISS_OPEN * BandSound.receiver_level(g[0], float(g[1])) * 0.6 + BandSound.HISS
 			if silenced.has(k):
 				hiss = 0.0
 			p["hiss"] = hiss
@@ -795,7 +795,7 @@ static func _wave(ph: float, partials: Array, odd: int) -> float:
 	return w
 
 
-## A storm [param u] seconds into it ([ReceiverSound]): its surf through a band, or its pops - each slot a pop as likely as the
+## A storm [param u] seconds into it ([BandSound]): its surf through a band, or its pops - each slot a pop as likely as the
 ## cluster's rate says, begun as a burst of its own so it rings a moment.
 func _storm(p: Dictionary, u: float) -> float:
 	var o := int(p["f32"])
@@ -804,21 +804,21 @@ func _storm(p: Dictionary, u: float) -> float:
 	if bool(p["surf"]):
 		var sf: Dictionary = r["surf"]
 		var f := float(p["f"])
-		var x := kit.noise() * ReceiverSound.SURF * level
+		var x := kit.noise() * BandSound.SURF * level
 		_f32[o] += f * _f32[o + 1]
 		_f32[o + 1] += f * (x - _f32[o] - float(sf["damp"]) * _f32[o + 1])
 		return float(_f32[o + 1]) * float(sf["band"]) + x * float(sf["raw"])
-	var slot := int(floor(u / ReceiverSound.POP_SLOT))
+	var slot := int(floor(u / BandSound.POP_SLOT))
 	var io := int(p["i64"])
 	if slot != _i64[io]:
 		_i64[io] = slot
-		var chance := ReceiverSound.POP_RATE * ReceiverSound.POP_SLOT * level
+		var chance := BandSound.POP_RATE * BandSound.POP_SLOT * level
 		var seed := int(p["seed"])
 		if SynthKinds.hash01(seed, slot) < chance:
 			var pops: Dictionary = r["pops"]
-			var a := ReceiverSound.POP * lerpf(float(pops["least"]), 1.0, SynthKinds.hash01(seed + 7, slot)) * float(p["share"])
+			var a := BandSound.POP * lerpf(float(pops["least"]), 1.0, SynthKinds.hash01(seed + 7, slot)) * float(p["share"])
 			kit.burst(lerpf(float(pops["low"]), float(pops["high"]), SynthKinds.hash01(seed + 11, slot)), float(pops["q"]),
-				ReceiverSound.POP_LEN, a, p["to"])
+				BandSound.POP_LEN, a, p["to"])
 	return 0.0
 
 

@@ -1,10 +1,10 @@
 extends RefCounted
 class_name LayeredDesign
 
-## LayeredDesign - scenes made in layers of folded card, one a spread: a pop-up book's, a paper theater's, a card's inside. It is
+## LayeredDesign - scenes made in layers that stand up folded, one an opening: a pop-up book's, a paper theater's, a card's inside. It is
 ## the note's own, kept in its folder as JSON (the row's `file`, [method folder_of]) and carried to what shows it in the reading's
 ## document (`block`). An agent writes it (its tools a file of data/toolsets/, told of it in the words of the row's `rules`), each
-## layer a picture of its own words (painted as [method pictures_of] says) standing as a card does ([UprightCards]).
+## layer a picture of its own words (painted as [method pictures_of] says) standing as a card does ([StoodFolds]).
 ##
 ##     {"cover": {"picture": "...",                 the cover's own painting, in place of the script's (`<!-- image (cover): -->`)
 ##                "scale": 0.8,                     its size, a share of the largest it may stand
@@ -21,17 +21,17 @@ class_name LayeredDesign
 ##             "kind": "person",                    a cut-out: what it shows, its height the design's `sizes` say ...
 ##             "size": 1.8,                         ...or its own (meters): the tallest thing in its picture
 ##             "height": 0.45, "aspect": 2.4, the scenery: how tall it stands at most, and the shape its picture is cropped to
-##             "folds": [0.5], "turns": [-18, 18], how it is folded, and the crease that stands on its place ([UprightCards])
+##             "folds": [0.5], "turns": [-18, 18], how it is folded, and the crease that stands on its place ([StoodFolds])
 ##             "at": 1, "hand": {"x": 0.2, "turn": 10}} what a person set of it by hand, laid over the rest (the row's `hand`)
 ##
 ## A LAYER IS MOVED AND SIZED BY HAND ([method set_by_hand]): what is set is kept in its `hand` beside what was written - unset,
 ## what was written holds again - and it stands as the two laid together ([method by_hand]). A value is clamped as it is set so
 ## the piece still rests on its page, standing at least [member least_tall]. A piece set by hand stands by itself ([method
-## UprightCards.shared_ask]). A floor is printed, so its place is which part of its picture shows.
+## StoodFolds.shared_ask]). A floor is printed, so its place is which part of its picture shows.
 ##
 ## A CUT-OUT STANDS AS TALL AS WHAT IT SHOWS ([method asked_height]): its real height (its `size`, else its `kind`'s in `sizes`)
 ## times its spread's `scale`, smaller the farther back it stands ([method depth_of]); a whole spread is made smaller together
-## where one would not stand ([method UprightCards.together]), so a person is never taller than a house. A design whose cut-outs
+## where one would not stand ([method StoodFolds.together]), so a person is never taller than a house. A design whose cut-outs
 ## were given heights is read as one of sizes ([method migrated]).
 ##
 ## What it may be is a row ([constant SCHEMA], `data/layered/`), one made for each ([method of]). Test:
@@ -57,7 +57,7 @@ const SCHEMA := {"type": "record", "fields": {
 		"blurb": "Room a hand keeps between a crease and the edge of where it may stand."},
 	"hand_step": {"type": "number", "default": 0.08, "blurb": "How far a piece is tried moved to find where it has more room."},
 	"behind_x": {"type": "number", "default": 0.5, "blurb": "How far across a hand may move the scenery, either way."},
-	"stands": {"type": "map", "fields": UprightCards.SCHEMA["fields"], "default": {},
+	"stands": {"type": "map", "fields": StoodFolds.SCHEMA["fields"], "default": {},
 		"blurb": "Where a piece may stand, and how tall."},
 	"hand": {"type": "map", "of": {"type": "map", "of": {"type": "data"}}, "default": {},
 		"blurb": "What a person sets of a layer by hand, by its role (`piece`, `back`, `floor`): each a form's field."}}}
@@ -73,7 +73,7 @@ var depth_fall := 0.0
 var shape := 0.0
 var least_tall := 0.0
 ## Where its pieces may stand, and how they are folded where they say nothing.
-var cards: UprightCards
+var cards: StoodFolds
 var _hand: Dictionary = {}
 var _hand_edge := 0.0
 var _hand_step := 0.0
@@ -94,7 +94,7 @@ func _init(row: Dictionary) -> void:
 	_hand_edge = float(r["hand_edge"])
 	_hand_step = float(r["hand_step"])
 	_behind_x = float(r["behind_x"])
-	cards = UprightCards.new(r["stands"])
+	cards = StoodFolds.new(r["stands"])
 	if not String(r["spread"]).is_empty():
 		# (the words printed under the pieces begin where the spread's row says)
 		cards.front = (float(Data.read("spreads", String(r["spread"]))["text_top"]) - 0.5) * BookKit.PAGE_H \
@@ -198,7 +198,7 @@ func asked_height(design: Dictionary, entry: Dictionary, piece: Dictionary) -> f
 
 
 ## [param design] as one of sizes: each cut-out with neither a size nor a sized kind, but a height and a depth, given the size
-## that stands it as tall as it stood under that height ([method UprightCards.stood], at its painting's shape), its spread
+## that stands it as tall as it stood under that height ([method StoodFolds.stood], at its painting's shape), its spread
 ## given its scale (the row's `scale` where it says none); its height let go. A design already of sizes comes back as it is. Pure
 ## but for reading the paintings' sizes.
 func migrated(design: Dictionary) -> Dictionary:
@@ -420,11 +420,11 @@ func _resting(design: Dictionary, scene: int, role: String, l: Dictionary, field
 
 ## How tall a hand can stand the piece of role [param role] layer [param l] is, at most, where it is ([method stood]; laid over
 ## with [param more]), by itself: the scenery at its own shape, a cut-out at its picture's [param aspect] ([method
-## UprightCards.stood]: its feet inside the page and off the words - taller than what folds flat inside the page, which holds
+## StoodFolds.stood]: its feet inside the page and off the words - taller than what folds flat inside the page, which holds
 ## only what the engineer sized).
 func room_of(role: String, l: Dictionary, aspect: float, more := {}) -> float:
 	var whole: Dictionary = (cards.scenery if role == "back" else cards.one).merged(stood(l), true).merged(more, true)
-	# (the room a hand has: [method UprightCards.sized_by_hand])
+	# (the room a hand has: [method StoodFolds.sized_by_hand])
 	whole["hand"] = {"size": 1.0}
 	return cards.stood(whole.merged({"height": 100.0}, true),
 		maxf(float(whole["aspect"]), 0.3) if role == "back" else aspect).height
@@ -685,7 +685,7 @@ static func stood_told(of_key: String, design: Dictionary, n: int, painter: Obje
 	return of_it._say("stood", {"scene": n, "asked": asked, "one": asked == 1, "layers": "\n".join(said)})
 
 
-# How tall each cut-out of [param all] stands, by its layer ([method UprightCards.together]): its size at the spread's scale and
+# How tall each cut-out of [param all] stands, by its layer ([method StoodFolds.together]): its size at the spread's scale and
 # its depth, the spread shrunk together where one would not stand in the page.
 func _heights(design: Dictionary, entry: Dictionary, all: Array) -> Dictionary:
 	var up := all.filter(func(l: Dictionary) -> bool: return l["role"] == "piece" and not bool((l["piece"] as Dictionary).get("hidden", false)))

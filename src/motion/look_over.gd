@@ -3,7 +3,7 @@ class_name LookOver
 
 ## LookOver - how steeply something standing on a top is looked down on: as steeply as its look is set, less for something tall -
 ## seen face on rather than from above - but never so low that the frame's top edge looks past where the top ends, into the room
-## behind it ([method pitch_for]). Through [PageShot]'s fit: what must be in frame is points on the top and standing over it, y
+## behind it ([method pitch_for]). Through [FlatShot]'s fit: what must be in frame is points on the top and standing over it, y
 ## up, the reader at +z. What eases it is a row ([constant SCHEMA]).
 ##
 ## Pure. Test: tests/motion/look_over_unit.gd, tests/format/popup_camera_check.gd (a pop-up book on its desk).
@@ -25,7 +25,7 @@ const OVER := 1000.0
 
 
 ## What a look is seen through: half its frame across and up (its lens's tangents), and how far its camera may sway either way
-## (across, about its line of sight, up) and breathe nearer, as [method PageShot.fit] keeps room for.
+## (across, about its line of sight, up) and breathe nearer, as [method FlatShot.fit] keeps room for.
 class Seen extends RefCounted:
 	var half := Vector2.ONE
 	var lo := Vector3.ZERO
@@ -39,8 +39,8 @@ class Seen extends RefCounted:
 		breath = nearer
 
 	## A look from [param pitch] degrees holding [param pts] at [param fill] of the frame.
-	func fit(pts: PackedVector3Array, pitch: float, fill: float) -> PageShot.Fit:
-		return PageShot.fit(pts, pitch, half, fill, lo, hi, breath)
+	func fit(pts: PackedVector3Array, pitch: float, fill: float) -> FlatShot.Fit:
+		return FlatShot.fit(pts, pitch, half, fill, lo, hi, breath)
 
 
 var _from := 0.0
@@ -106,7 +106,7 @@ static func _spare(pts: PackedVector3Array, pitch: float, room: float, fill: flo
 ## The pitch of a look held at [param aim] from [param dist] away, set at [param pitch] degrees: steeper where its frame's top
 ## edge ([param up] over its middle) would look past the top, [param room] behind the middle.
 func pitch_from(aim: Vector3, dist: float, pitch: float, room: float, up: float) -> float:
-	var f := PageShot.Fit.new()
+	var f := FlatShot.Fit.new()
 	f.aim = aim
 	f.dist = dist
 	if room <= 0.0 or room + top_reach(f, pitch, 0.0, up) >= 0.0:
@@ -125,8 +125,8 @@ func pitch_from(aim: Vector3, dist: float, pitch: float, room: float, up: float)
 ## How far toward the reader (z; behind the middle below 0) the look [param f] from [param pitch] degrees, tilted [param tilt]
 ## more, meets the top at the upper edge of a frame [param up] high (its lens's tangent up from the middle): -[constant OVER]
 ## where that edge looks over it.
-static func top_reach(f: PageShot.Fit, pitch: float, tilt: float, up: float) -> float:
-	var eye := PageShot.eye_at(f.aim, f.dist, pitch, tilt, 0.0)
+static func top_reach(f: FlatShot.Fit, pitch: float, tilt: float, up: float) -> float:
+	var eye := FlatShot.eye_at(f.aim, f.dist, pitch, tilt, 0.0)
 	var fwd := (f.aim - eye).normalized()
 	var top := (fwd + fwd.cross(Vector3.UP).normalized().cross(fwd) * up).normalized()
 	if top.y >= -1e-4:

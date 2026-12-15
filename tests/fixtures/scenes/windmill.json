@@ -1,0 +1,46 @@
+{
+	"label": "A windmill",
+	"blurb": "A unit's scene.",
+	"framing": "subject",
+	"tables": {
+		"sets": {
+			"blurb": "The wheels.",
+			"rows": {
+				"it": {
+					"depth": 1.0,
+					"drive": {
+						"speed": 0.4,
+						"forward": false
+					},
+					"tooth": 0.2,
+					"least": 4,
+					"size": 0.45,
+					"at": [
+						0.0,
+						-0.1
+					]
+				}
+			}
+		}
+	},
+	"steps": [
+		{
+			"layer": "meshed",
+			"set": {
+				"arms": [
+					4
+				],
+				"arm_weight": 0.3,
+				"plate": 0.0,
+				"hue": 0.1,
+				"sets": [
+					[
+						{
+							"of": "sets.it"
+						}
+					]
+				]
+			}
+		}
+	]
+}

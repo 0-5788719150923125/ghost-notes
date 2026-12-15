@@ -141,20 +141,15 @@ class Camera:
 	var set := {}
 
 
-## A moment a camera wants: when and how it is eased and how far it goes, and what its way frames.
-class Want:
+## A moment a camera wants, and what its way frames.
+class Want extends EyeShot.Want:
 	var name := ""
 	var way := RESTS
 	var rank := 0
-	var t0 := 0.0
-	var t1 := 0.0
-	var ease := Cameras.EASE
-	var weight := 1.0
 	var set := {}
 	var who := ""
 	var at := Vector3.ZERO
 	var stop := 0.0
-	var still: EyeShot = null
 	var names := PackedStringArray()
 	var from := Vector2.ZERO
 	var to := Vector2.ZERO
@@ -251,6 +246,7 @@ func plan(cams: Array[Camera], rests: Array[Rested], turns: Array[Turn], walks: 
 	_push = _pushed_in()
 	_landing = _landed()
 	var w := Want.new()
+	w.frame = _framed
 	w.name = "opening"
 	w.way = OPENING
 	w.rank = -1
@@ -261,6 +257,7 @@ func plan(cams: Array[Camera], rests: Array[Rested], turns: Array[Turn], walks: 
 
 func _want(c: Camera, rank: int, t0: float, t1: float) -> Want:
 	var w := Want.new()
+	w.frame = _framed
 	w.name = c.name
 	w.way = c.way
 	w.rank = rank
@@ -360,14 +357,7 @@ func _pace() -> void:
 func shot(t: float) -> EyeShot:
 	if t == _t and aspect == _aspect:
 		return _now
-	var mid := Vector3(sat.middle.x, 0.0, sat.middle.y)
-	var out := from_head()
-	for w in wants:
-		var by := Hands.smooth(clampf((t - w.t0) / w.ease, 0.0, 1.0)) \
-			* (1.0 - Hands.smooth(clampf((t - w.t1) / w.ease, 0.0, 1.0))) * w.weight
-		if by > 0.0:
-			out = out.toward(_framed(w, t), by, mid)
-	_now = out.kept_top(aspect)
+	_now = EyeShot.laid(from_head(), wants, t, Vector3(sat.middle.x, 0.0, sat.middle.y)).kept_top(aspect)
 	_t = t
 	_aspect = aspect
 	return _now

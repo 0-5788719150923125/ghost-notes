@@ -5,7 +5,7 @@
 				"glow": {"intensity": 0.75, "strength": 1.0, "bloom": 0.0, "threshold": 1.6, "hdr_scale": 2.0, "blend": "screen",
 					"levels": [0.0, 0.6, 1.0, 0.8, 0.4, 0.0, 0.0], "burning": true}, "exposure": 1.0, "fov": 20.0, "near": 0.05,
 				"far": 40.0}},
-		{"part": "set", "settings": {"generator": "dressed_top"}},
+		{"part": "set", "settings": {"generator": "laid_top"}},
 		{"part": "environment",
 			"settings": {"near": [-0.42, 0.0, -0.34, 0.84, 0.32, 0.62], "far": [-1.6, -0.6, -2.6, 3.2, 1.8, 2.0],
 				"room": [-1.2, 0.0, -1.2, 2.4, 1.2, 1.6], "rays_from": [250.0, 55.0],

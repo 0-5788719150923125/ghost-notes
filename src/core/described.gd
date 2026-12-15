@@ -142,6 +142,44 @@ static func landed(form: String, raw: Variant, lists := {}, beside := {}) -> Dic
 	return safe(Data.read("forms", form), DataPath.record(raw), lists, beside)
 
 
+## What [param raw], whatever it was, lacks of the form [param form] of `data/forms/`, each said by its line of rules/ [param said]
+## (its flag alone set): a row that is `needed` with nothing at its place, and for a map said of `each`, of each of [param members]
+## who it says nothing of, `who` they are, and then what that lacks of its `rows`.
+static func lacking(form: String, raw: Variant, members: PackedStringArray, said: String) -> PackedStringArray:
+	if not (raw is Dictionary):
+		return PackedStringArray([Rules.say(said, {"not_object": true, "who": ""})])
+	return _lacking(Data.read("forms", form), raw, members, said, "")
+
+
+static func _lacking(rows: Dictionary, raw: Dictionary, members: PackedStringArray, said: String, who: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	for k: Variant in rows:
+		var row: Dictionary = rows[k]
+		if not row.has("needed"):
+			continue
+		var v: Variant = DataPath.at(raw, _path(row["at"]))
+		var each := String(row.get("each", ""))
+		var there := v is Dictionary and (not each.is_empty() or not (v as Dictionary).is_empty()) \
+			if Schema.root_of(row) == "map" else v != null and not str(v).strip_edges().is_empty()
+		if not there:
+			out.append(Rules.say(said, {String(row["needed"]): true, "who": who}))
+			continue
+		for one in members if not each.is_empty() else PackedStringArray():
+			var got: Variant = DataPath.named(v, one)
+			if got is Dictionary:
+				out.append_array(_lacking(row["rows"], got, members, said, one))
+			else:
+				out.append(Rules.say(said, {each: true, "who": one}))
+	return out
+
+
+## What somebody's [param reply] writes, where it lacks nothing ([method lacking]); else `{"error": why}`.
+static func whole(form: String, reply: String, members: PackedStringArray, said: String) -> Dictionary:
+	var got: Variant = JSON.parse_string(reply)
+	var wrong := lacking(form, got, members, said)
+	return got if wrong.is_empty() else {"error": "; ".join(wrong)}
+
+
 ## What [param made] says under the names of [param rows] alone, in their order.
 static func only(rows: Dictionary, made: Dictionary) -> Dictionary:
 	var out := {}

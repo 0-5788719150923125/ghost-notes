@@ -1,8 +1,8 @@
 # Legacy emptied: a framework that names no show
 
-**Status.** Stage one is done (steps 0 to 10, reports in dist/migration_reports/, S0 to S10): the scripts `src/world/` gained that did the same thing are one where they were twins. Stage two is under way: steps 11 and 12 are done (dist/migration_reports/, S11 and S12). `src/legacy/` holds 97 scripts and about 46,900 lines: `bespoke/` 44 scripts and 26,297 lines (a show at a table, its makers, their tools, its cards on the panel), `scenes/` 43 and 16,901 (the visualizer's scenes and their roster), `geometry/` 10 and 3,703 (what those scenes are built of). `src/world/` holds 344 scripts and about 157,000 lines, and some of those still name a made thing. This note is the whole procedure: what is so and the code it rests on, the primitives, a gate to pass before any script or data kind is created, how to work in bulk, the steps in order, and what is decided.
+**Status.** Every step is done (0 to 24, reports in dist/migration_reports/): `src/legacy/` is gone; the shows are definitions, rows and pipelines; every scene is a declaration on the layer kinds of `src/layers/`; and everything that is an agent's is in `src/agent/`, asked through `Asking`, so the app is whole with nobody to ask. `src/world/` holds 359 scripts and about 168,000 lines. This note is the whole procedure: what is so and the code it rests on, the primitives, a gate to pass before any script or data kind is created, how to work in bulk, the steps in order, and what is decided.
 
-**Next.** Step 13, then each step after it in order, to step 24.
+**Next.** Nothing: the leftovers are each report's "Left" and "For the author to watch".
 
 **How to use it.** A worker takes the first unticked step of section 7, does it by the batch loop of section 6, writes its report, ticks it, and takes the next step without asking. Sections 1, 5 and 6 are read before every step. The step's own text is the scope: nothing outside it is changed. NOTHING HERE WAITS FOR AN ANSWER: every check says what to do whichever way it comes out, and every open call has a default the worker takes and writes down (section 13 has those already made). A RUN DOES NOT END BECAUSE THE STEPS ARE TICKED: it ends when `find src/legacy -name '*.gd'` prints nothing, step 23's list is empty and step 24's two checks pass. Until then the last step sends the worker back to what is left.
 
@@ -507,7 +507,7 @@ Rules for every step of stages two and three, beside sections 1, 5 and 6:
 - **Tests.** Every test `scripts/tests_for.py` gives for the ten; `format_parts_check`; the panel's checks.
 - **For the author to watch.** A table note opened on main: its cards, a row's redo, the Props card, the Environment card.
 
-### [ ] Step 18 - `bespoke/` gone
+### [x] Step 18 - `bespoke/` gone
 
 - **Needs.** Steps 12 to 17, each ticked or with scripts put back.
 - `scripts/legacy_left.sh`. Every script it still lists under `bespoke/` is taken apart now by section 5's (a) to (c), largest first, each a batch with its record. This step is ticked only when the folder holds no script.
@@ -530,7 +530,7 @@ Rules for every step of stages two and three, beside sections 1, 5 and 6:
 - **The sort, in the report.** Every scene under one of: said today by layers that exist; needs one new layer kind over a form in `legacy/geometry/`; a simulation of its own. Scenes that would share a layer kind are grouped.
 - **Record now.** Every row.
 
-### [ ] Step 20 - each scene a declaration
+### [x] Step 20 - each scene a declaration
 
 - **Needs.** Step 19.
 - **In batches, one a group of the sort**, the groups that share a form first (two scenes on one new layer kind are each other's second thing; a layer kind with one scene has its second thing by section 5's test 3, a declaration unlike the first). In a batch: the layer kind is added, every scene of the group is written as `data/scenes/NAME.json`, the roster's rows name the declarations, the `.gd` files are deleted, and the form it stands on moves from `legacy/geometry/` to `geometry/`.
@@ -539,17 +539,23 @@ Rules for every step of stages two and three, beside sections 1, 5 and 6:
 - **Record.** The scene record of each converted row: `SAME` by its loose measure. Once a batch, where `nvidia-smi` shows the card free, one small picture of each converted scene before and after, side by side, under `dist/records/scenes/` for the author; where the card is busy the pictures are skipped and the report says so.
 - **Tests.** `tests/legacy/scenes/` by `check.sh --only`, each moved to `tests/scene/` as its scenes go.
 
-### [ ] Step 21 - `scenes/` and `geometry/` gone
+### [x] Step 21 - `scenes/` and `geometry/` gone
 
 - **Needs.** Step 20.
 - As step 18: `scripts/legacy_left.sh`; what is left is converted now; the roster moves to `src/scene/` (its `script_of` goes with the last coded scene); both folders and `src/legacy/` itself are removed, with their rows in `scripts/autodoc/maps.py` and CLAUDE.md's map; `python docs.py`.
+- **The rotation is read, never written in code.** `SceneRoster.SCENES` and `ATMOSPHERIC` are lists of data files and of scene names kept in a script: a scene made tomorrow, by a person or an agent, would need a line of code to be played. They go:
+  - A declaration says its own place: `"rotation": ["drift", "static"]` (the behaviors it is drawn with; none, and only a storyboard reaches it, as `wallpaper`) and the property the layered cut asks of it (a flag named for what it is: it reads well washed over another scene). `docs.py` and the scene's schema hold both.
+  - `SceneRoster` is a reader: its rows are every declaration of its sources that names a rotation, a row a behavior, in the order of name then behavior. A source is a place declarations are kept: the shipped kind (`Data.keys("scenes")`) is the first, and the Dex's shelf is another when it has one, added with no change to the Director. It reads once, off the app's thread where the files are many, and again when a source says one landed (`refresh`). No path to a scene is written in any script; `Director`, the storyboard's editor, `scripts/autodoc/pages.py` and the tests ask it for rows.
+  - The pick does not move: `_scene_key` is the scene's name and behavior, and a key depends on nothing else. Proof, before and after: `Director.forecast(60)` for seeds 1 to 200 written to `dist/records/`, `SAME`. Where one differs (the all-suppressed fallback counts rows), it is said in the report with how many of the 12,000 cuts.
+  - `stage`'s script is the storyboard's own and is named by `stage/`, registered with the roster as the app starts, not kept in it.
+  - The second thing: a unit hands the roster a fixture source (`tests/fixtures/scenes/`) and its scene is in the rotation and is picked for some seed, with no code named.
 - **The framework and the kinds apart.** `src/scene/` keeps what every scene is built on (`GhostScene`, `Layer` and its registry, `ScenePlay`, the camera, `ShowFeed`). Every layer kind that is a file of its own moves to `src/layers/`, a row of `FOLDERS` just above `scene` ("Layer kinds: the procedures a declared scene composes by key"), with its `.gd.uid`, its registry row naming the new path; `cast_layer.gd` stays in `stage/`. A scene is then a file of `data/scenes/` and nothing else, and adding one adds no script.
 - **Every kind accounted for, in the report**, one row each: its lines, the scenes on it, its second thing, and for a kind with one scene what of it an existing kind already does. Its second thing is a declaration in a file, `tests/fixtures/scenes/NAME.json`, played by its unit: one written inside a unit as a constant moves there. A kind that holds its one scene's arrangement (a palette, a count, a place, which sound moves what, written in the script and not told by its rows) gives that to the declaration; a kind whose second thing needed a change of code is grown until it does not.
 - **Tests.** The full suite, once, in the background.
 
 ## Stage four: `world/` names what it does (steps 22 and 23)
 
-### [ ] Step 22 - what stage one left, decided
+### [x] Step 22 - what stage one left, decided
 
 - **Needs.** Step 18.
 - Each of these is taken as its own batch, by the "Lands on" of the step it came from. What that step called a reason to leave it is answered here.
@@ -573,7 +579,7 @@ Rules for every step of stages two and three, beside sections 1, 5 and 6:
 - **Tests.** Each batch by the tests of the step it came from.
 - **For the author to watch.** Where things stand on every desk; the eye at a session and over a book; the phones and the tablet.
 
-### [ ] Step 23 - every script named for what it does
+### [x] Step 23 - every script named for what it does
 
 - **Needs.** Step 22.
 - **The list.** `scripts/named_things.sh` (made here): every script of `src/` whose class name, file name or header's first sentence has a word of section 5's test 1, or names a show. Printed with lines, largest first. Information, and this step's worklist.
@@ -582,7 +588,7 @@ Rules for every step of stages two and three, beside sections 1, 5 and 6:
 
 ## Stage five: agents apart (step 24)
 
-### [ ] Step 24 - the framework runs with no agent
+### [x] Step 24 - the framework runs with no agent
 
 - **Needs.** Step 23.
 - **What is so.** `agent/` sits low in the stack, so every folder above may name it, and they do: `python3 docs.py --who TextGen`, `--who AgentJobs`, `--who AgentToolset`, `--who ImageGen` and `--who NoteAgents` list them (about 40 scripts of `world/`, 19 of `note/`, 10 of `ui/`). Engines read an agent's reply in their own bodies (`TextGen.extract_json` in `skins.gd`, `tables.gd`, `set_part.gd`, `motions.gd`). Toolsets (`*_tools.gd`) live beside the engines they work. Functions that only say what an agent is told sit on `Dealt`, `Skins`, `PlayedKind` and `EpisodePlan`.

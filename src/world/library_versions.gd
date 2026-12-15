@@ -200,11 +200,11 @@ static func made_prompt(name: String, thing: Dictionary, materials: Dictionary, 
 ## right, with the name and line the first gave where it leaves them out), else [param first] - it was built as meant, or the
 ## agent gave no answer.
 static func put_right(first: String, again: String) -> String:
-	var fixed: Variant = TextGen.extract_json(again)
+	var fixed: Variant = WrittenJson.read(again)
 	if thing_in(again).is_empty() or not (fixed is Dictionary):
 		return first
 	var d: Dictionary = fixed if (fixed as Dictionary).get("thing") is Dictionary else {"thing": fixed}
-	var was: Variant = TextGen.extract_json(first)
+	var was: Variant = WrittenJson.read(first)
 	if was is Dictionary and (was as Dictionary).get("thing") is Dictionary:
 		for k: Variant in ["name", "line", "place", "places"]:
 			if (was as Dictionary).has(k) and not d.has(k):
@@ -217,7 +217,7 @@ static func put_right(first: String, again: String) -> String:
 ## The prop an agent's answer [param text] gives: `{thing, materials, name, line}` - its thing with the scale of [param was]
 ## (the version refined) kept where it leaves it out, and the name and line it gives - or `{error}` where it is no prop.
 static func answered(text: String, was: Dictionary = {}) -> Dictionary:
-	var got: Variant = TextGen.extract_json(text)
+	var got: Variant = WrittenJson.read(text)
 	if not (got is Dictionary):
 		return {"error": "the agent's answer is not a prop"}
 	var d: Dictionary = got
@@ -248,7 +248,7 @@ static func _labeled(pics: Array, seen: Dictionary) -> Array:
 ## placed, by its name (its own under the scene's `role`) - or `{error}` where one could not be (a name the scene has not). {}
 ## where it gives none.
 static func apply_places(text: String, scene: Dictionary) -> Dictionary:
-	var got: Variant = TextGen.extract_json(text)
+	var got: Variant = WrittenJson.read(text)
 	if not (got is Dictionary) or scene.is_empty():
 		return {}
 	var d: Dictionary = got
@@ -280,7 +280,7 @@ static func apply_places(text: String, scene: Dictionary) -> Dictionary:
 
 ## The prop an agent's answer [param text] gives (its `thing`, or the answer itself where it has parts), {} where it gives none.
 static func thing_in(text: String) -> Dictionary:
-	var got: Variant = TextGen.extract_json(text)
+	var got: Variant = WrittenJson.read(text)
 	if not (got is Dictionary):
 		return {}
 	var d: Dictionary = got

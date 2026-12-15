@@ -2,7 +2,7 @@ extends RefCounted
 class_name ScreenBrowsing
 
 ## ScreenBrowsing - a hand browsing the web on a device's screen: one engine for every screen that does (the tablet format's,
-## [BrowsingPart]; the Dispatch desk's tablet, [BrowsedPart]). Its driver says what the hand does as STEPS, each a few primitives
+## [BrowsingPart]; the Dispatch desk's tablet, [Paged]). Its driver says what the hand does as STEPS, each a few primitives
 ## timed by what drives it, every time in show seconds:
 ##
 ##     t0                      when the step begins (the steps in order of it); `pace`, how fast the hand goes (1 at speed 1)

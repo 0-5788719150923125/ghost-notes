@@ -1,6 +1,6 @@
 {"label": "Neural field",
 	"blurb": "A layered network hung in real depth, three to six sheets of cells and the fan of links between them, seen from close by and to one side. It is dark but where the harmony routes: a link lights only while both its ends fire, and beats send bright packets down the sheets.",
-	"framing": "plane",
+	"rotation": ["drift"], "framing": "plane",
 	"view": {"move": 0.01, "zoom": 0.02},
 	"fields": {
 		"topology": {"label": "Topology", "type": "choice", "options": "topologies", "default": null,

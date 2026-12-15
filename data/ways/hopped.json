@@ -1,0 +1,4 @@
+{"label": "Hopped", "blurb": "Carried over by hand in a low arc, longer and higher the farther it goes.",
+	"keys": [
+		{"at": {"formula": "0.42 + 0.1 * sqrt(dist / max(cell, 0.01))"},
+			"arc": {"formula": "clamp(0.3 * dist, 0.018, 0.05)"}, "ease": "smoother"}]}

@@ -9,13 +9,17 @@ class_name CarryWays
 ##
 ## A WAY WRITTEN DOWN is a row of `data/ways/` ([constant SCHEMA], [method way]): keys in order, each where the thing is by then,
 ## measured from a place - where it sets out from, where it goes, or one its mover names for this move. [method keyed] is where it
-## is so far along one, its places asked as it goes, so one that moves takes the thing with it.
+## is so far along one, its places asked as it goes, so one that moves takes the thing with it. When it is at a key and how high it
+## rises on the way may be a formula of how far it goes (`dist`, m) and of what else its mover tells ([constant TOLD]): such a way
+## is made for one move ([method Way.fitted]). A way rides on another by its places: the pose of the one under it is a place.
 ##
 ## Test: tests/world/carry_ways_unit.gd, tests/world/dealt_unit.gd (the cards' ways), tests/world/stick_poses_unit.gd (a pen's),
 ## tests/world/dispatch_check.gd (the tablet's and the mug's ways).
 
+## What a key's formula may name: how far it goes (m) and one square of the board it goes over (m).
+const TOLD: Array[String] = ["dist", "cell"]
 const KEY := {"type": "record", "fields": {
-	"at": {"type": "seconds", "required": true, "blurb": "When it is there (seconds into the move, at the way's own length)."},
+	"at": {"type": "value", "names": TOLD, "required": true, "blurb": "When it is there (seconds into the move, at the way's own length)."},
 	"on": {"type": "key", "default": "to",
 		"blurb": "The place it is measured from: `from`, `to`, or one its mover names (`over`: above a rim; `clear`: out from under what lies on it)."},
 	"by": {"type": "vec3", "default": [0.0, 0.0, 0.0],
@@ -26,7 +30,9 @@ const KEY := {"type": "record", "fields": {
 	"goes": {"type": "pair", "min": 0.0, "max": 1.0, "default": [0.0, 1.0],
 		"blurb": "It is on its way only between these shares of the stretch into this key..."},
 	"turns": {"type": "pair", "min": 0.0, "max": 1.0, "default": [0.0, 1.0], "blurb": "...and turning only between these."},
-	"arc": {"type": "meters", "default": 0.0, "blurb": "How high it rises on the way into this key..."},
+	"circles": {"type": "degrees", "default": 0.0, "blurb": "How far round, flat, it goes besides on the way into this key, whole turns and more..."},
+	"tumbles": {"type": "degrees", "default": 0.0, "blurb": "...and end over end; it comes to the key as the key says it lies all the same."},
+	"arc": {"type": "value", "names": TOLD, "default": 0.0, "blurb": "How high it rises on the way into this key (m)..."},
 	"high": {"type": "pair", "min": 0.0, "max": 1.0,
 		"blurb": "...and between which shares of it it is that high; only halfway where this is not said."},
 	"lifts": {"type": "toggle", "default": false, "blurb": "Its mover lifts it over what is under the way into this key."},
@@ -172,11 +178,13 @@ static func arc_samples(home: Vector3, mouth: Vector3, lift: float, nearer: floa
 	return out
 
 
-## How far a thing is lifted on its arc ([method arc]): the least of [param lifts] (at its most, the tallest) whose way keeps
-## clear ([param clears]: `(samples) -> bool`), 2 cm at a time.
-static func arc_lift(home: Vector3, mouth: Vector3, lifts: Vector2, nearer: float, under: float, clears: Callable) -> float:
+## How far a thing [param radius] round and [param tall] is lifted on its arc ([method arc]): the least of [param lifts] (at its most, the
+## tallest) whose way keeps [param gap] clear ([param clears]: `(samples, radius, tall, gap, skip) -> bool`, [method StoodOn.way_clear];
+## none: all do), 2 cm at a time.
+static func arc_lift(home: Vector3, mouth: Vector3, lifts: Vector2, nearer: float, under: float, clears: Callable,
+		radius: float, tall: float, gap: float, skip: Array) -> float:
 	var lift := lifts.x
-	while lift < lifts.y and not clears.call(arc_samples(home, mouth, lift, nearer, under)):
+	while lift < lifts.y and clears.is_valid() and not clears.call(arc_samples(home, mouth, lift, nearer, under), radius, tall, gap, skip):
 		lift += 0.02
 	return minf(lift, lifts.y)
 
@@ -226,26 +234,51 @@ class Way extends RefCounted:
 	var goes := PackedVector2Array()
 	var turns := PackedVector2Array()
 	var arc := PackedFloat32Array()
+	var spins := PackedVector2Array()      # (radians: round, flat, and end over end)
 	var high := PackedVector2Array()       # (x under nought: highest halfway)
 	var lifts := PackedByteArray()
 	var slips := PackedByteArray()
+	var asks: Array = []                   # [the key, whether its height (else its moment), its formula worked]
 
 	func _init(of_row: Dictionary) -> void:
+		if of_row.is_empty():
+			return
 		var row: Dictionary = Schema.whole(of_row, SCHEMA)
 		grip = _vec(row["grip"])
 		for key: Dictionary in row["keys"]:
-			at.append(float(key["at"]))
+			at.append(_worth(key["at"], at.size(), false))
 			on.append(String(key["on"]))
 			by.append(_vec(key["by"]))
 			turn.append(_vec(key["turn"]) * (PI / 180.0))
 			ease.append(Ease.code(StringName(String(key["ease"]))))
 			goes.append(Vector2(float(key["goes"][0]), float(key["goes"][1])))
 			turns.append(Vector2(float(key["turns"][0]), float(key["turns"][1])))
-			arc.append(float(key["arc"]))
+			arc.append(_worth(key["arc"], arc.size(), true))
+			spins.append(Vector2(float(key["circles"]), float(key["tumbles"])) * (PI / 180.0))
 			high.append(Vector2(float(key["high"][0]), float(key["high"][1])) if key.has("high") else Vector2(-1.0, -1.0))
 			lifts.append(1 if bool(key["lifts"]) else 0)
 			slips.append(1 if bool(key["slips"]) else 0)
 		secs = at[at.size() - 1]
+
+	func _worth(v: Variant, k: int, of_height: bool) -> float:
+		if not v is Dictionary:
+			return float(v)
+		asks.append([k, of_height, Formula.compile(String((v as Dictionary)["formula"]), PackedStringArray(TOLD))["code"]])
+		return 0.0
+
+	## This way for one move, [param told] what its formulas name ([constant TOLD]); itself where none asks.
+	func fitted(told: Dictionary) -> Way:
+		if asks.is_empty():
+			return self
+		var out := Way.new({})
+		for field: String in ["grip", "on", "by", "turn", "ease", "goes", "turns", "high", "lifts", "slips", "spins"]:
+			out.set(field, get(field))
+		out.at = at.duplicate()
+		out.arc = arc.duplicate()
+		for ask: Array in asks:
+			(out.arc if bool(ask[1]) else out.at)[int(ask[0])] = Formula.run(ask[2], told)
+		out.secs = out.at[out.at.size() - 1]
+		return out
 
 	static func _vec(v: Array) -> Vector3:
 		return Vector3(float(v[0]), float(v[1]), float(v[2]))
@@ -307,6 +340,8 @@ static func keyed(w: Way, secs: float, places: Callable, lifts := Callable()) ->
 		else:
 			var turned := Basis(a.basis.get_rotation_quaternion().slerp(b.basis.get_rotation_quaternion(), round))
 			xf = Transform3D(turned, (a * w.grip).lerp(b * w.grip, go) - turned * w.grip)
+	if w.spins[k] != Vector2.ZERO:
+		xf.basis = _spun(a.basis, b.basis, w.spins[k], f)
 	if w.arc[k] != 0.0:
 		var high := w.high[k]
 		xf.origin.y += w.arc[k] * (sin(PI * f) if high.x < 0.0
@@ -319,6 +354,14 @@ static func keyed(w: Way, secs: float, places: Callable, lifts := Callable()) ->
 ## Where a thing is [param u] (0 to 1) of way [param w] from [param from] to [param to].
 static func between(w: Way, u: float, from: Transform3D, to: Transform3D) -> Transform3D:
 	return keyed(w, u * w.secs, func(on: String) -> Transform3D: return to if on == "to" else from)
+
+
+## [param f] of the way from lying as [param a] to lying as [param b], gone round flat and end over end by [param spins] (radians): the
+## turning alone ends off the way it comes to lie, and what is left over is taken up along the way.
+static func _spun(a: Basis, b: Basis, spins: Vector2, f: float) -> Basis:
+	var end := Basis(Vector3.UP, spins.x) * a.orthonormalized() * Basis(Vector3.BACK, spins.y)
+	var left := Quaternion(b.orthonormalized() * end.orthonormalized().inverse())
+	return Basis(Quaternion.IDENTITY.slerp(left, f)) * (Basis(Vector3.UP, spins.x * f) * a * Basis(Vector3.BACK, spins.y * f))
 
 
 static func _laid_on(place: Transform3D, by: Vector3, turn: Vector3) -> Transform3D:

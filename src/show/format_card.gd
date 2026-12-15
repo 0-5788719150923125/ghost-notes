@@ -201,7 +201,8 @@ static func _card_of(key: String) -> String:
 		return own
 	# (a format made of parts: the rows the first of them with rows brings, [constant FormatPart.PARTS] `card`, or of a part whose
 	# own hold those (`card_holds`) - a generated set's only where it writes a thing an episode asks for beside its generator's:
-	# what the generator stands is made from what its format hands it, never designed thing by thing)
+	# what the generator stands is made from what its format hands it, never designed thing by thing; and a recipe's top has none
+	# of its own)
 	var out := ""
 	var of := ""
 	for p: Variant in (Format.REGISTRY[key] as Dictionary).get("parts", []):
@@ -210,7 +211,7 @@ static func _card_of(key: String) -> String:
 			and (p as Dictionary).get("settings") is Dictionary else {}
 		var asks: bool = (told.get("things", []) as Array).any(func(t: Variant) -> bool:
 			return t is Dictionary and bool((t as Dictionary).get("asked", false))) if told.get("things") is Array else false
-		if row.has("card") and (asks or not told.has("generator")) \
+		if row.has("card") and (asks or not told.has("generator")) and not told.has("recipe") \
 			and (out.is_empty() or String(row.get("card_holds", "")) == of):
 			out = String(row["card"])
 			of = String((p as Dictionary).get("part", ""))
@@ -524,7 +525,7 @@ func _hand_labels() -> Dictionary:
 
 
 func _hand_keys() -> Array:
-	var keys: Array = PageHands.ROWS.keys()
+	var keys: Array = WritingHands.ROWS.keys()
 	keys.sort()
 	return keys + ["random"]
 

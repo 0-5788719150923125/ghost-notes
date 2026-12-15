@@ -1,6 +1,6 @@
 extends "res://tests/unit_ok_case.gd"
 
-## legal_pad_unit - the page's pad is a prop stood by its page ([method Pad.place], [method DressedTop.generate]'s `pad`), with
+## legal_pad_unit - the page's pad is a prop stood by its page ([method Pad.place], [method LaidTop.generate]'s `pad`), with
 ## no desk mounted:
 ##
 ## - the role's own make (`legal_pad`) is stood with its page's face at y = 0, the canvas's top the row's `binding_over`
@@ -28,7 +28,7 @@ func _init() -> void:
 		and is_equal_approx(canvas_top, -ruled.m.y * 0.5)
 			and absf(head_edge - float(Data.read("pads", "legal")["binding_over"]) - canvas_top) < 1e-5
 		and (g["stack"] as Array).size() == 9 and foot > ruled.under
-		and foot - ruled.under <= Tables.LAYERS_UNDER + 0.0002,
+		and foot - ruled.under <= BuiltTop.LAYERS_UNDER + 0.0002,
 		("the shipped pad stands by its page: face at %.5f, canvas top at %.4f under the binding's edge %.4f, %d sheets under it,"
 			+ " foot %.4f over the desk's face %.4f")
 			% [box.end.y, canvas_top, head_edge, (g.get("stack", []) as Array).size(), foot, ruled.under])
@@ -54,8 +54,8 @@ func _init() -> void:
 		"a make with no sheet is handed back as it is (control: the shipped make was moved)")
 	(none["node"] as Node).free()
 	var look := DressedTop.of("desk", 5, {"things": ["pencil"], "mood": "daylight"})
-	var with_pad := DressedTop.generate({"look": look, "seed": 5, "pad": {"role": "legal_pad", "choice": {}}}, {})
-	var without := DressedTop.generate({"look": look, "seed": 5}, {})
+	var with_pad := LaidTop.generate({"look": look, "seed": 5, "pad": {"role": "legal_pad", "choice": {}}}, {})
+	var without := LaidTop.generate({"look": look, "seed": 5}, {})
 	var roles := (with_pad["things"] as Array).map(func(t: Dictionary) -> String: return String(t["role"]))
 	var roles_none := (without["things"] as Array).map(func(t: Dictionary) -> String: return String(t["role"]))
 	_ok(roles.has("legal_pad") and not roles_none.has("legal_pad"),

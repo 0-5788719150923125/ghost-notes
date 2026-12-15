@@ -1,6 +1,6 @@
 {"label": "Snowflakes",
 	"blurb": "A few dozen large snow crystals tumbling in the dark over a cool bed, no two alike, each turning at a pace of its own: hanging where they are, or carried about on a curling breeze.",
-	"framing": "field",
+	"rotation": ["drift"], "framing": "field",
 	"view": {"move": 0.02, "zoom": 0.03},
 	"fields": {
 		"flakes": {"label": "Flakes", "type": "whole", "range": [26, 50], "blurb": "How many snowflakes tumble in the frame."}},

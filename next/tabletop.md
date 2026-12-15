@@ -2,7 +2,7 @@
 
 **Status.** Built: a game master who plays live through tools that write the script and `ask` player agents, dice as real bodies
 whose numbers are honest, voices over each other, a model of the land with modeled figures and a list of cameras (`ModeledLand`,
-`Cameras`), and a game's pictures as a sticker book (`CutoutBook`), in landscape or portrait, played as a television cartoon
+`Cameras`), and a game's pictures as a sticker book (`CutoutShow`), in landscape or portrait, played as a television cartoon
 plays: a page is a scene, its talk covered by the code (`Coverage`, close on whoever speaks, two in one shot for a quick
 exchange), and each character's mouth saying the sound with the voice that is theirs (`Speech.shape`: a sheet of mouths and shut
 eyes painted on each view's head, `PoseMaker`). Every painting of the book is looked at by the art director against its painter's

@@ -1,11 +1,11 @@
 extends RefCounted
 class_name RadioBand
 
-## RadioBand - what comes in on a receiver tuned to a band, as its two screens draw it: its output, what a scope traces
+## RadioBand - what comes in on a band as it is tuned across, as its two screens draw it: its output, what a scope traces
 ## ([SignalScope], [method output]), and the band round the dial, a row of a software radio's waterfall ([Waterfall], [method
 ## rows_at]). Which band, through what filter, is a row ([constant SCHEMA], data/bands/).
 ##
-## Drawn from what the receiver sounds ([ReceiverSound]): the band's hiss inside the receiver's filter (bright in its passband,
+## Drawn from what the receiver sounds ([BandSound]): the band's hiss inside the receiver's filter (bright in its passband,
 ## dark past its edges), a storm laid over it - pops as short streaks across the band, the very pops the sound plays, or swells of
 ## noise - and a voice that comes in on it as a station: its carrier a line down the middle, keyed up a beat before the first word
 ## and down after the last, and the voice's own spectrum mirrored either side of it, read off the heard audio's bands
@@ -37,7 +37,7 @@ const SCHEMA := {"type": "record", "fields": {
 			"blurb": "How far it sags where it stops being flat (dB)."},
 		"out": {"type": "number", "min": -300.0, "max": 0.0, "default": -20.0, "blurb": "...and how far down it ends."}}},
 	"swells": {"type": "map", "of": {"type": "number", "min": 0.0, "max": 1.0}, "default": {},
-		"blurb": "The storms ([ReceiverSound]) that are swells of noise, each its amplitude at a crest; every other is pops."},
+		"blurb": "The storms ([BandSound]) that are swells of noise, each its amplitude at a crest; every other is pops."},
 	"pop_frame": {"type": "number", "min": 0.0001, "max": 1.0, "default": 0.004,
 		"blurb": "A pop is held in a row as a frame this long would hold it (s)."},
 	"voice": {"type": "record", "required": true, "blurb": "A voice that comes in on it.", "fields": {
@@ -120,7 +120,7 @@ func _init(of_row: Dictionary) -> void:
 
 
 ## What the receiver is open on as a row reads it, taken once from its stretches (`{t, t1, storm, seed, under, words}`, [method
-## ReceiverPart.stretches]): each one's start and end, its record (what the receiver's sound reads), its storm and seed, and its
+## Tuned.stretches]): each one's start and end, its record (what the receiver's sound reads), its storm and seed, and its
 ## voice's turns and words (`[from, to]` pairs, seconds into it).
 class Stretches:
 	var t := PackedFloat64Array()
@@ -156,7 +156,7 @@ class Stretches:
 func output(t: float, open: Array, features: AudioFeatures, powered: bool, share: float,
 		secs: float) -> PackedFloat32Array:
 	var n := int(secs * float(SignalScope.RATE))
-	var s := ReceiverSound.receiver_wave(open, t, n, SignalScope.RATE, share, powered)
+	var s := BandSound.receiver_wave(open, t, n, SignalScope.RATE, share, powered)
 	if not powered or features == null:
 		return s
 	var g := [heard_at(t - secs, open), heard_at(t - secs * 0.5, open),
@@ -197,15 +197,15 @@ func rows_at(t: float, heard_then: Variant, open: Stretches, powered: bool, ever
 		return out
 	var k := open.at(t)
 	var u := t - (open.t[k] if k >= 0 else 0.0)
-	var lv := ReceiverSound.receiver_level(open.o[k], u) if k >= 0 else 0.0
+	var lv := BandSound.receiver_level(open.o[k], u) if k >= 0 else 0.0
 	var storm := open.storm[k] if k >= 0 else ""
-	var hiss := ReceiverSound.HISS_OPEN * lv * 0.6 + ReceiverSound.HISS if k >= 0 else ReceiverSound.HISS
+	var hiss := BandSound.HISS_OPEN * lv * 0.6 + BandSound.HISS if k >= 0 else BandSound.HISS
 	var p_rx := hiss * hiss
 	if _swells.has(storm):
 		p_rx += pow(float(_swells[storm]) * lv, 2.0)
 	elif k >= 0:
 		var pop := _pop(open.seed[k], u, every, lv)
-		p_rx += pop * pop * ReceiverSound.POP_LEN / (2.0 * _pop_frame)
+		p_rx += pop * pop * BandSound.POP_LEN / (2.0 * _pop_frame)
 	var rx_db := log(maxf(p_rx, 1e-20)) * E_DB + _level
 	var none := PackedFloat64Array()
 	var gate := _gate(open.words[k] if k >= 0 else none, u) if not bands.is_empty() else 0.0
@@ -272,18 +272,18 @@ func if_gain(f: float) -> float:
 	return lerpf(_sag, _out, 0.5 - 0.5 * cos(PI * w))
 
 
-## The loudest pop the receiver's sound ([ReceiverSound]) plays in the [param span] seconds from [param u] into stretch [param o]
+## The loudest pop the receiver's sound ([BandSound]) plays in the [param span] seconds from [param u] into stretch [param o]
 ## at its level [param lv] (full scale; 0 for none) - its own slots and draws, so what is seen is what is heard.
 static func pop_in(o: Dictionary, u: float, span: float, lv: float) -> float:
 	return _pop(int(o.get("seed", 0)), u, span, lv)
 
 
 static func _pop(seed: int, u: float, span: float, lv: float) -> float:
-	var p := ReceiverSound.POP_RATE * ReceiverSound.POP_SLOT * lv
+	var p := BandSound.POP_RATE * BandSound.POP_SLOT * lv
 	var most := 0.0
-	for slot in range(int(floor(u / ReceiverSound.POP_SLOT)), int(floor((u + span) / ReceiverSound.POP_SLOT))):
-		if ReceiverSound.unit(seed, slot) < p:
-			most = maxf(most, ReceiverSound.POP * lerpf(0.3, 1.0, ReceiverSound.unit(seed + 7, slot)))
+	for slot in range(int(floor(u / BandSound.POP_SLOT)), int(floor((u + span) / BandSound.POP_SLOT))):
+		if BandSound.unit(seed, slot) < p:
+			most = maxf(most, BandSound.POP * lerpf(0.3, 1.0, BandSound.unit(seed + 7, slot)))
 	return most
 
 

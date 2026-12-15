@@ -1,10 +1,10 @@
-# Migration: `legacy/bespoke/` into artifacts
+# Migration: bespoke scripts into artifacts
 
-**Status.** Under way. `src/legacy/bespoke/` holds 48 scripts and about 30,700 lines (147 and 82,500 at the start). Its
-engines are built (`Terms`, `GroupLaws`, `Pile`, `Filed`, `Faces` with `FaceShapes`, `Sheet`, `TextGrid`, `Growth`, `CordLay`, `Reach`,
+**Status.** Done: `src/legacy/bespoke/` (147 scripts and 82,500 lines at the start) is gone. What its engines still say of a made
+thing is next/consolidation.md's, steps 22 and 23. The engines it built (`Terms`, `GroupLaws`, `Pile`, `Filed`, `Faces` with `FaceShapes`, `Sheet`, `TextGrid`, `Growth`, `CordLay`, `Reach`,
 `SightFit`, `PropTakes`, `Draws`, `Described`, `Convex` with `CutSolid`, `Folded` with `Stacked`, `Outlines` with `Trim`, `TypeColumn`,
-`SignalScope`, `Waterfall`, `Creased`, `Counted`, `LinePrinter`, `Swept`, `Mounted`, `Handled`, `Keypad`, `Scrolled`, `Quoted`, `Pad`, `RadioBand`, `MenuProgram`, `Typist`, `UprightCards` with `LayeredDesign`, `OpensShuts`, `SceneRests`, `PrintedAcross`, and the books' own: `OpenLeaves`, `PageBlock`, `HingedCase`, `OpenMake`,
-`LeafTurns`, `BetweenLeaves`, `RolledPrint`, `WireClip`, `LiftedAside`, `WordsRead`, `PicturesRead`, `LookOver`, `CloseSpell`, `PenLines`, `VoiceRests`, `StickPoses`, the hands' `HandLayer` and `HeldPiece`, `Moves` with `MarkedScript`, `Legible`, `TopView`, `NamedPlaces`, `LaidFlat`, `PrintedCard`, `WrittenActs`, `Stocked`, `HeldUp`, `DrawnOut`, `ThrownBake`, `SatRound`, `LandKind` with `ModeledLand`, `CutoutWords` with `CutoutPages`, `PageStaging` and `CutoutBook`, `Ledger`, `Dealt` with `DealtPile`, `FoilPrint`, `RoundedSlab`, `PlayedTop` over `HandThrows`, `StoodPieces`, `ShownFlat`, `LensPages` and `FilmedTop`). Of Fable's order (dist/migration_reports/FABLE-judgments.md, section 8) P1 to P9 are done,
+`SignalScope`, `Waterfall`, `Creased`, `Counted`, `PrintedLines`, `Swept`, `Mounted`, `Handled`, `Keypad`, `Scrolled`, `Quoted`, `Pad`, `RadioBand`, `MenuProgram`, `Typist`, `StoodFolds` with `LayeredDesign`, `OpensShuts`, `SceneRests`, `PrintedAcross`, and the books' own: `OpenLeaves`, `BoundBlock`, `HingedCase`, `OpenMake`,
+`LeafTurns`, `BetweenLeaves`, `RolledPrint`, `WireClip`, `LiftedAside`, `WordsRead`, `PicturesRead`, `LookOver`, `CloseSpell`, `PenLines`, `VoiceRests`, `StickPoses`, the hands' `HandLayer` and `HeldOut`, `Moves` with `MarkedScript`, `Legible`, `TopView`, `NamedPlaces`, `LaidFlat`, `PrintedFace`, `WrittenActs`, `Stocked`, `HeldUp`, `DrawnOut`, `ThrownBake`, `SatRound`, `LandKind` with `ModeledLand`, `CutoutWords` with `CutoutStills`, `StillStaging` and `CutoutShow`, `Ledger`, `Dealt` with `DealtPile`, `FoilPrint`, `RoundedSlab`, `PlayedTop` over `HandThrows`, `StoodByHand`, `ShownFlat`, `OverFrame` and `FilmedTop`). Of Fable's order (dist/migration_reports/FABLE-judgments.md, section 8) P1 to P9 are done,
 `desk_look` mostly. This note is the whole procedure for emptying it: the rules, one loop every conversion
 follows, the gates, when to stop, and the queue in order. next/procedures.md says what an artifact may be written in (rows, a law, a hook, a primitive's key);
 next/bespoke.md says why and where the folder stands.
@@ -205,7 +205,7 @@ RE-SORTED (dist/migration_reports/FABLE-judgments.md, R2), whatever list below s
   - [x] `panel_arm`: `Reach` (`src/geometry/reach.gd`) and `SightFit` (`src/world/sight_fit.gd`), the arm a prop of seven
     joints (`data/props/monitor_arm.prop.json`), the second thing a lamp over a page (`sight_fit_unit`).
 - [ ] **B2 - things built in code** (`prop`), a script a run: `desk_kit` (23, done), `cover_plate` (71, done: `Mounted`, dist/migration_reports/B2-cover_plate.md),
-  `dispatch_desk` (138, done: `DescribedDesk`, with B3), `book_make` (216, done: `Folded`, `Stacked`, dist/migration_reports/P8-book_make.md), `desk_make` (250, done: `Described`), `table_prop` (264, done: `Described`),
+  `dispatch_desk` (138, done: `DescribedTop`, with B3), `book_make` (216, done: `Folded`, `Stacked`, dist/migration_reports/P8-book_make.md), `desk_make` (250, done: `Described`), `table_prop` (264, done: `Described`),
   `dice` (510, done: `CutSolid`, dist/migration_reports/P9-dice.md), `deck_box` (to C7). The thing becomes a `data/props/NAME.prop.json` on `Props.SHAPES`; what
   a person tunes of it stays rows on its card. A shape `Props` lacks is a primitive (a die needs a solid given by its
   vertices): add it to `Props.SHAPES` with a unit, and make a second solid with it.
@@ -292,12 +292,12 @@ RE-SORTED (dist/migration_reports/FABLE-judgments.md, R2), whatever list below s
   legacy wash only with the probe's `--law=wash:res://data/laws/wash.json`; unit `wash_law_unit`, second thing
   `tests/fixtures/laws/stir.json`, cost `wash_law_check`. Phase 2 (the switch and the deletions) waits for the author's eye.
 - [ ] **C7 - the rest of the deck**, a script a run: `deck_box` (635, to 328: `Filed`, `Stocked`, `DrawnOut`, dist/migration_reports/C7-deck_box.md, C7-stocked.md), `card_deck` (173), `card_actions` and `card_reading` (done: `Moves`, `MarkedScript`, dist/migration_reports/C7-marks_as_moves.md),
-  `card_positions` (done: `LaidFlat`, dist/migration_reports/C7-laid_flat.md), `card_faces` (done: `PrintedCard`, dist/migration_reports/C7-printed_card.md),
+  `card_positions` (done: `LaidFlat`, dist/migration_reports/C7-laid_flat.md), `card_faces` (done: `PrintedFace`, dist/migration_reports/C7-printed_card.md),
   `card_pose` (done: `HeldUp`, `DrawnOut`, `Dealt`, dist/migration_reports/C7-dealt.md), `cards_part` (1,614, to 1,166), what is left of `deck_shuffle`. A card drawn, shown and laid is an act of
   `Motions`' laws on a thing; what deals a group of flat things is a part in `world/` that names no card. STOPPED at
   `card_deck` (the sort rule: a brief's deck and the episode's draw, read only by Track F).
 - [x] **C8 - hands and what they work**: DONE (dist/migration_reports/C8-hands_set.md). `HandLayer` (its kinds rows, each its
-  script), `BallSurface`, `BodySurface`, `PairSurface`, `HeldPiece`, `SweptTool` (any tool a verb is done with), `HandsWork`,
+  script), `BallSurface`, `BodySurface`, `PairSurface`, `HeldOut`, `SweptTool` (any tool a verb is done with), `HandsWork`,
   `HandsPart`, in `world/`. `work_acts` (402) is the table's: C7.
 - [x] **C9 - sounds made from motion**: DONE, with C8. `ContactSounds`, `SoundClasses`, `SoundClassShelf`, in `world/`: the
   sounds are the hands' set's rows (`data/sounds/hands.json`) made by the music host.
@@ -305,8 +305,8 @@ RE-SORTED (dist/migration_reports/FABLE-judgments.md, R2), whatever list below s
   MIGRATED: a grammar in a string - a roll is rows, its notation read at the tool's edge), `dice_bake` (done:
   `ThrownBake`, dist/migration_reports/C11-dice_cutouts_seats_land.md): a throw is bodies stepped and recorded, for any solid.
 - [x] **C11 - a game at the table**: DONE: `sticker_poses` (done: `CutoutWords`), `game_diorama` (done: `LandKind`, `ModeledLand`), `game_board` (done:
-  `SatRound`, `PlayedKind`), all in dist/migration_reports/C11-dice_cutouts_seats_land.md; `game_ledger` (done: `Ledger`, `CutoutPages`), `sticker_book`
-  (done: `PageStaging`, `CutoutBook`), `work_game` (done: `PlayedTop` over its engines).
+  `SatRound`, `PlayedKind`), all in dist/migration_reports/C11-dice_cutouts_seats_land.md; `game_ledger` (done: `Ledger`, `CutoutStills`), `sticker_book`
+  (done: `StillStaging`, `CutoutShow`), `work_game` (done: `PlayedTop` over its engines).
 
 ### Track D - faces and devices (`face`; builds `Faces`)
 
@@ -335,9 +335,9 @@ RE-SORTED (dist/migration_reports/FABLE-judgments.md, R2), whatever list below s
   engine fills, never a hook reading a texture.
   DONE: every device's drawing is a face (dist/migration_reports/P1-P3-parts-and-faces-as-rows.md); where each act turns the eye is rows
   of `AttentionPart`'s `acts` (D4-looks.md); the scope and the waterfall (`SignalScope`, `Waterfall`, D4-scope_and_waterfall.md); the clock
-  and the printer (`Counted` and `CountPart`, `LinePrinter`, both parts in `world/`, D4-clock_and_printer.md); the radar
+  and the printer (`Counted` and `CountPart`, `PrintedLines`, both parts in `world/`, D4-clock_and_printer.md); the radar
   (`Swept`, `Callout`, its part `SweepPart` in `world/`, D4-radar.md, D4-radar_part.md); the receiver (`RadioBand`, its part in `world/`, D4-receiver.md); the terminal (`MenuProgram`, `Typist`, `Redacted`, its part `ProgramPart` in `world/`, D4-terminal_program.md, D4-terminal_part.md).
-  The phones (`Handled`, `Keypad`, `SmallScreen`, `StoryTime`, `Handset`, its part `HandsetPart` in `world/`, D4-phones.md, D4-phone_screens.md,
+  The phones (`Handled`, `Keypad`, `SmallScreen`, `StoryTime`, `CalledOn`, its part `HandsetPart` in `world/`, D4-phones.md, D4-phone_screens.md,
   D4-handset_part.md). LEFT: `screen_plays` (250; in `world/`, to be cut down to `NestedShow` and `ScreenFilm` with its lookup as rows).
 - [x] **D5 - printed faces**: `card_faces` (1,439, to 718). Its frames and ornaments are rows on `Trim` along `Outlines`, its type rows on
   `TypeColumn` (dist/migration_reports/D5-card_faces.md). What is left is the card itself, with C7.
@@ -358,13 +358,13 @@ RE-SORTED (dist/migration_reports/FABLE-judgments.md, R2), whatever list below s
 - [x] **E1 - the legal pad's turn** (design; the pilot). Needs E0. `legal_pad.gd` (620): its `SHEET_SHADER` becomes a
   bend. Second thing: a fixture bend that is not a page turn (a card flexed between two fingers). The same stop rule as
   D1: longer than half of what it deletes, stop.
-- [x] **E2 - the other sheets**. What was no sheet is cards standing on two leaves and what is made of them: `UprightCards` (where a
+- [x] **E2 - the other sheets**. What was no sheet is cards standing on two leaves and what is made of them: `StoodFolds` (where a
   folded card may stand, and how tall), `LayeredDesign` (`data/layered/`: scenes made in layers, a hand's changes laid over them),
   its part `SpreadLayersPart`; `OpensShuts` and `SceneRests`, their part `BookOpensPart`; `PrintedAcross`
   (dist/migration_reports/E2-popup.md). LEFT in legacy: `popup_rows`, `popup_tools`, `popup_engineer`, `popup_studio` (Track F's kind).
 - [x] **E3 - pages and their camera**: every book's pages, hands, camera, binding and photos are parts in `world/` on engines of their
   own (dist/migration_reports/E3-pages_and_book.md).
-- [x] **E4 - writing at a desk**: what a camera over a page watches is `PageWatch` (part `page_framing`); a script written as it is
+- [x] **E4 - writing at a desk**: what a camera over a page watches is `WritingWatch` (part `page_framing`); a script written as it is
   read is `WrittenScript` (part `written`) on `WrittenWords`, `HandLines`, `RuledFill` (what goes down a ruled page, the desk
   episode's too), `PenWaits` (the voice held for the pen) and `SteadyVoice`; the letter's numbers are its definition's
   (dist/migration_reports/E4-writing_at_a_desk.md). An episode's acts written on a page
@@ -382,6 +382,11 @@ says, and a step table in data was tried and returned to code. This track waits 
 ## For the author to watch
 
 Each conversion adds a line here: what looks, sounds or times differently, and where to see it.
+
+- Pipelines as rows (consolidation, step 18): one Generate of a card show and one of a game; a plan sent back by hand; a
+  game's script window and its pictures' marks; the set dresser's first message.
+- Agents apart (consolidation, step 24): one Generate of any show, one Resume, and one Refine each of the note's words, a prop,
+  a set's table, a sound and a picture: each should go as before.
 
 - Bends as laws: nothing in a legal pad's page turn (the Letter's pad) or a book's leaf should look or time differently;
   the page's foot tucks under the pad as before.

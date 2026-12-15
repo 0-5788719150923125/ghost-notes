@@ -46,7 +46,7 @@ func _init() -> void:
 	for r in range(int(11.0 * RATE), int(19.0 * RATE)):
 		var t := float(r) / RATE
 		var u := t - 10.0
-		var lv := ReceiverSound.receiver_level(crackle, u)
+		var lv := BandSound.receiver_level(crackle, u)
 		var row := band.row_at(t, open, none, true)
 		if RadioBand.pop_in(crackle, u, 1.0 / RATE, lv) > 0.0:
 			with_pop += _inside(row)
@@ -63,7 +63,7 @@ func _init() -> void:
 	var lo := 2.0
 	for r in range(int(31.0 * RATE), int(49.0 * RATE)):
 		var t := float(r) / RATE
-		var lv := ReceiverSound.storm_level("surf", t - 30.0, 9, 20.0)
+		var lv := BandSound.storm_level("surf", t - 30.0, 9, 20.0)
 		if lv > hi:
 			hi = lv
 			crest = t

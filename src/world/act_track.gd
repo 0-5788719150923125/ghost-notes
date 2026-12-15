@@ -72,6 +72,7 @@ var has_over := false
 var over := 2.0
 var tip_angle := 120.0
 var sip := 0.15
+var drunk: Drink = null
 var ops: Array = []               # what is built's steps ([method Assembly.sanitize_ops])
 var material := ""
 var grain := 0.3
@@ -113,12 +114,31 @@ var write_k := 0
 var write_n := 1
 
 
+## How a thing is drunk from where a drink says it itself, not left to the lens ([method Work._drink_at]): the mouth in the lens's space, the
+## shares of its stretch up and down, how far it is lifted out of where it stands at least and most as what stands under its way asks, from
+## how far under the mouth and nearer the near side it comes up, how far it keeps over what it passes, how far a hand sways it (m, degrees).
+class Drink:
+	var mouth := Vector3.ZERO
+	var ways := Vector2(0.36, 0.36)
+	var lift := Vector2(0.07, 0.07)
+	var under := 0.0
+	var nearer := 0.0
+	var gap := 0.0
+	var sway := Vector2.ZERO
+
+	static func of(d: Dictionary) -> Drink:
+		var out := Drink.new()
+		for k: String in d:
+			out.set(k, d[k])
+		return out
+
+
 ## The keys a law's canonical form may have, each a field above ([method of]).
 const KEYS := ["law", "state", "thing", "part", "between", "jitter", "jitter_rate", "rate", "from", "tick", "hand", "ahead",
 	"amount", "phase", "settle", "value", "ease", "span", "feed", "rest", "path", "strike", "tex", "draw", "with", "text", "ink",
 	"on", "paint", "rinse", "dry", "manner", "size", "tip", "grip", "roll", "to", "by", "turn", "down", "into", "over", "sip",
 	"ops", "material", "grain", "count", "spread", "from_place", "place", "rests", "off", "shake", "twist", "pos", "rot",
-	"point", "around", "lift", "radius", "period", "dir", "start", "at", "rub", "keys", "press", "gap", "_hand", "_ch", "_wi",
+	"point", "around", "drunk", "lift", "radius", "period", "dir", "start", "at", "rub", "keys", "press", "gap", "_hand", "_ch", "_wi",
 	"_ti", "_gi"]
 
 
@@ -194,6 +214,7 @@ static func of(d: Dictionary) -> ActTrack:
 	t.has_over = d.has("over")
 	t.over = float(d.get("over", 2.0))
 	t.sip = float(d.get("sip", 0.15))
+	t.drunk = Drink.of(d["drunk"]) if d.has("drunk") else null
 	t.ops = d.get("ops", [])
 	t.material = String(d.get("material", ""))
 	t.grain = float(d.get("grain", 0.3))

@@ -163,6 +163,7 @@ func _init() -> void:
 	bar = acts
 	_refine_btn = _bar_button(bar, "Refine…", "Talk with its designer about the version shown - a part's shape, a size, a color: each change it makes is a new version beside the others.", toggle_refine)
 	_refine_btn.toggle_mode = true
+	_refine_btn.visible = TalkedOver.offered()
 	_stop_btn = _bar_button(bar, "Stop", "Give up the refining under way: nothing is added.", stop_refining)
 	_stop_btn.visible = false
 	_bar_button(bar, "Set straight",

@@ -2,9 +2,9 @@ extends VBoxContainer
 class_name LaidTopRows
 
 ## LaidTopRows - the rows on the Format card of a format whose show is walked from its script ([ScriptPart]) at a crowded top laid
-## from a recipe ([LaidTop], its part `laid_top` names which): a line saying what the script asks of it, and behind that all the
+## from a recipe ([LaidTop], its part `top` names which): a line saying what the script asks of it, and behind that all the
 ## top is told. The note is the script, word for word; everything else is built by code. The pictures its image marks describe are
-## the note's Pictures card's ([PicturesCard]; which marks they are is [method ScreensPart.pictures_in]'s to say); an unpainted
+## the note's Pictures card's ([PicturesCard]; which marks they are is [method Pinned.pictures_in]'s to say); an unpainted
 ## picture leaves its screen as it was.
 ##
 ## [FormatCard] builds it from the part's `card` ([constant FormatPart.PARTS]). It hands the reading what is read ([ActsWalk]) and
@@ -43,7 +43,7 @@ var _films_t := 0.0
 static func for_note(ctx: Dictionary) -> LaidTopRows:
 	var card := LaidTopRows.new()
 	card.key = String(ctx["format"])
-	card.recipe = String(Format.part_settings(card.key, "laid_top")["recipe"])
+	card.recipe = String(Format.part_settings(card.key, "top")["recipe"])
 	card._part = part_of(card.key)
 	card._doc = String(Format.part_settings(card.key, "script")["doc"])
 	card._panel = ctx.get("workspace") as ReadingPanel
@@ -137,9 +137,9 @@ func top_seed() -> int:
 ## The document's entry for it: the top's seed, each picture's file, each clip's frames ([method Illustrations.clip_of]), each
 ## film a `play` mark plays ([method films]), each sound made for a `sound:` mark ([method SoundEffects.made_in]) and the note's
 ## frontmatter (`head`: the blocks its parts read; the words a synced note is read with have none) - what [ScriptPart] and
-## [LaidTopPart] read.
+## [TopPart] read.
 func document() -> Dictionary:
-	var images := ScreensPart.pictures_in(_body())
+	var images := Pinned.pictures_in(_body())
 	var clips := {}
 	for im: Dictionary in images:
 		var clip := Illustrations.clip_of(String(im["key"])) if im.has("clip") else {}
@@ -228,7 +228,7 @@ func works() -> Dictionary:
 	return _works
 
 
-## What its copies are labeled, in order, as the script was last read ([method HandsetPart.phones_in]).
+## What its copies are labeled, in order, as the script was last read ([method Called.phones_in]).
 func labels() -> PackedStringArray:
 	return _labels
 
@@ -336,7 +336,7 @@ var _read_box: Array = [{}]
 
 
 ## The top laid again while the note plays: its number, its makes and what it keeps as they stand, in the reading's live document
-## ([LaidTopPart] lays it again when one changes).
+## ([TopPart] lays it again when one changes).
 func _redress_live() -> void:
 	if _panel == null or not is_instance_valid(_panel):
 		return

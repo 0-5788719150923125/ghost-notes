@@ -18,9 +18,9 @@ class_name BoundBookPart
 ## measured to be worked so ([OpenMake]): its staying board a case half wide, its top where the blocks stand, its left edge the
 ## spine. What lies left of the spine hangs off one pivot there, folded over the right half while the book is closed. THE BOARDS
 ## ARE ONE CASE, BOUND AT THE SPINE ([HingedCase]), as wide as the book's blocks are thick together ([method _fit_case]), its
-## title along its panel. THE PAGES LIE AS A BOUND BOOK'S DO ([BookSection]): the blocks thicken on the read side as the chapter
+## title along its panel. THE PAGES LIE AS A BOUND BOOK'S DO ([BoundSection]): the blocks thicken on the read side as the chapter
 ## goes by, both open pages come off the spine at one height and roll onto their own block by their paper's own length, and each
-## block is built in section under its page ([PageBlock]) in the look of the make's own. THE BOOK WEARS ITS MAKE AS WRITTEN, as
+## block is built in section under its page ([BoundBlock]) in the look of the make's own. THE BOOK WEARS ITS MAKE AS WRITTEN, as
 ## the Props card pictures it: its cloth is the make's, changed by choosing or refining the book there, never by the session. THE
 ## COVER IS THE MAKE'S: the title is said on its `title` face, the author on its `author` and the subtitle on its `subtitle` where
 ## it has one ([method _say_cover], [method PropRig.say]), each in that face's own lettering ([FaceWords]: its typeface, size,
@@ -38,7 +38,7 @@ class_name BoundBookPart
 ## spread wanted). How its leaves go over is [LeafTurns]'. A book a pen writes in has its leaf turned where the pen's plan turns
 ## it ([method PageState.leaf_turn], a pure function of show time), and tells how high a resting leaf lies ([method
 ## OpenBook.leaf_point]) for the pen to write on it. How it is seen is its framing's ([BookFramingPart]) and its page camera's
-## ([PageCameraPart]).
+## ([FlatCameraPart]).
 ##
 ## Test: tests/format/format_parts_check.gd, tests/format/notebook_check.gd, tests/format/popup_check.gd,
 ## tests/world/bound_book_unit.gd (its own makes stood open); its pixels tests/format/book_look_probe.gd.
@@ -71,7 +71,7 @@ const FIELDS := {
 		"least": {"label": "Thinnest", "type": "number"}, "grows": {"label": "Grow", "type": "number"},
 		"air": {"label": "Air", "type": "number"}},
 		"blurb": "How thick a page block is at the least, how much the two share between them as the chapter goes by, and how far each leaf lies from where they would meet with the book shut (page widths)."},
-	"section": {"label": "Blocks' section", "type": "map", "fields": PageBlock.SCHEMA["fields"], "default": {},
+	"section": {"label": "Blocks' section", "type": "map", "fields": BoundBlock.SCHEMA["fields"], "default": {},
 		"blurb": "How a page block keeps under the leaf on it."},
 	"lamp": {"label": "Lamp", "type": "map", "fields": LitRow.SCHEMA["fields"],
 		"default": {"color": "#ffdbad", "energy": 5.2, "range": 12.0, "angle": 42.0, "attenuation": 1.6, "shadow_blur": 2.4,
@@ -119,7 +119,7 @@ var _cover_drawn := ""           # what the cover was last drawn from
 var _cover_tex: Texture2D
 
 var turns: LeafTurns             # how its leaves go over
-var _section: PageBlock          # its page blocks, in section
+var _section: BoundBlock          # its page blocks, in section
 var _least := 0.012              # ...the thinnest one, what the two share, and the air between the leaves shut
 var _grows := 0.035
 var _air := 0.006
@@ -225,7 +225,7 @@ func _build_world_own() -> void:
 	book.desk_plane.position = Vector3(0.0, DESK_Y, 0.0)
 	book.node.add_child(book.desk_plane)
 	_case = HingedCase.new(FLOOR_Y, 0.03, _case_gap_least())
-	_section = PageBlock.new(setting("section"), BLOCK.z, FLOOR_Y, LeafLeap.PAST_SPINE)
+	_section = BoundBlock.new(setting("section"), BLOCK.z, FLOOR_Y, LeafLeap.PAST_SPINE)
 
 	# The book in two halves, because it opens: the left half (front cover, left-hand block and left leaf) hangs off one pivot
 	# at the spine, folded over the right half at the start of a session and swung open to the first spread (see [member
@@ -677,7 +677,7 @@ func _place_leaves() -> void:
 	fill_blocks()
 
 
-## The page blocks: each side's leaves in section under the page open on it ([PageBlock]), in the look of the make's own, so a
+## The page blocks: each side's leaves in section under the page open on it ([BoundBlock]), in the look of the make's own, so a
 ## page lies on its block wherever it lies. Built again only where a block or its leaf's roll changed (a spread's thickness, the
 ## cover opening), and with it what casts its shadow.
 func fill_blocks() -> void:
@@ -688,11 +688,11 @@ func fill_blocks() -> void:
 		return
 	_blocks_key = key
 	if _block_l == null:
-		_block_l = PageBlock.stood(book.pivot, "Block left")
-		_block_r = PageBlock.stood(book.node, "Block right")
+		_block_l = BoundBlock.stood(book.pivot, "Block left")
+		_block_r = BoundBlock.stood(book.node, "Block right")
 	var look := _block_look()
-	_section.fill(_block_l, -1.0, BookSection.profile(book.roll_l, book.stack_depth.y), look)
-	_section.fill(_block_r, 1.0, BookSection.profile(book.roll_r, book.stack_depth.w), look)
+	_section.fill(_block_l, -1.0, BoundSection.profile(book.roll_l, book.stack_depth.y), look)
+	_section.fill(_block_r, 1.0, BoundSection.profile(book.roll_r, book.stack_depth.w), look)
 
 
 var _block_l: MeshInstance3D = null
@@ -826,9 +826,9 @@ func _stacks() -> Vector2:
 
 ## How far aside the case lies under blocks [param thick] thick, lying open: midway under their two fore-edges.
 static func _aside_of(thick: Vector2) -> float:
-	var crest := BookSection.crest_of(thick.x, thick.y)
-	return (BookSection.lean(BookSection.roll_of(thick.y, crest), thick.y)
-		- BookSection.lean(BookSection.roll_of(thick.x, crest), thick.x)) * 0.5
+	var crest := BoundSection.crest_of(thick.x, thick.y)
+	return (BoundSection.lean(BoundSection.roll_of(thick.y, crest), thick.y)
+		- BoundSection.lean(BoundSection.roll_of(thick.x, crest), thick.x)) * 0.5
 
 
 func _place_leaves_own() -> void:
@@ -851,14 +851,14 @@ func _place_leaves_own() -> void:
 	book.stack_depth = Vector4(yl, thick.x, yr, thick.y)
 	book.stack_least = _least
 	# The gutter is shared: lying open, both leaves meet the spine at one height and come onto their own blocks from it, as bound
-	# pages do ([BookSection]) - flat between the boards while the book is shut, rolled in as it opens.
+	# pages do ([BoundSection]) - flat between the boards while the book is shut, rolled in as it opens.
 	var op := book.open
 	var lies := smoothstep(0.0, 1.0, op)
-	var crest := BookSection.crest_of(thick.x, thick.y)
-	book.roll_l = BookSection.opened(BookSection.roll_of(thick.x, heap.crest_l if heap != null else crest), lies)
-	book.roll_r = BookSection.opened(BookSection.roll_of(thick.y, heap.crest_r if heap != null else crest), lies)
-	book.spine_l = yl - BookSection.rise(book.roll_l)
-	book.spine_r = yr - BookSection.rise(book.roll_r)
+	var crest := BoundSection.crest_of(thick.x, thick.y)
+	book.roll_l = BoundSection.opened(BoundSection.roll_of(thick.x, heap.crest_l if heap != null else crest), lies)
+	book.roll_r = BoundSection.opened(BoundSection.roll_of(thick.y, heap.crest_r if heap != null else crest), lies)
+	book.spine_l = yl - BoundSection.rise(book.roll_l)
+	book.spine_r = yr - BoundSection.rise(book.roll_r)
 	var turning := book.turn_t >= 0.0
 	var left_page := book.spread * 2
 	var right_page := (book.turn_to if turning else book.spread) * 2 + 1
@@ -874,7 +874,7 @@ func _place_leaves_own() -> void:
 		# the way, so the three papers never cross.
 		var k := turns.over()
 		var a := PI * k
-		book.roll_t = book.roll_r.lerp(BookSection.turned(book.roll_l), k)
+		book.roll_t = book.roll_r.lerp(BoundSection.turned(book.roll_l), k)
 		book.spine_t = lerpf(book.spine_r, book.spine_l, k) + TURN_OVER
 		book.curl_t = _leaf_curl(a)
 		Sheet.turned(book.leaf_t, k)
@@ -882,7 +882,7 @@ func _place_leaves_own() -> void:
 		_bind(book.leaf_t, book.spread * 2 + 1, book.turn_to * 2, book.roll_t, book.spine_t)
 	# The opening: the left half folded over the right with the case ([method _place_case]), which lies midway under the two
 	# blocks' fore-edges, as much of each board showing past its block.
-	var aside := (BookSection.lean(book.roll_r, thick.y) - BookSection.lean(book.roll_l, thick.x)) * 0.5
+	var aside := (BoundSection.lean(book.roll_r, thick.y) - BoundSection.lean(book.roll_l, thick.x)) * 0.5
 	if heap != null:
 		aside = lerpf(_aside_of(book.leap.was), _aside_of(book.leap.to), heap_k)
 	_place_case(op, aside)

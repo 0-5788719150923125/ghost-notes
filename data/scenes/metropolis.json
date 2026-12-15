@@ -1,6 +1,6 @@
 {"label": "Metropolis",
 	"blurb": "An isometric land of low hills under a city of blocks, seen from above and running off every edge: the city creeps outward from a few seeds or stands built, and every beat sends a ring of light across it.",
-	"framing": "field",
+	"rotation": ["drift"], "framing": "field",
 	"view": {"move": 0.02, "zoom": 0.03},
 	"fields": {
 		"place": {"label": "Place", "type": "choice", "options": "places", "default": null,

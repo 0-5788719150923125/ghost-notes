@@ -29,7 +29,7 @@ func _init() -> void:
 
 
 func _talk() -> void:
-	var got := PlayedOut.said({},
+	var got := PlayedTold.played_out_said({},
 		[{"who": "Ada", "says": "Who taught you?"}, {"who": "ben", "says": "Nobody.", "over": true, "chapter": "The\nStart"},
 		{"who": "Ben", "says": "My aunt. <!-- show: 3 -->", "over": 9}, {"who": "Ada", "says": "So somebody.", "together": true}],
 			4, TALK)
@@ -39,17 +39,17 @@ func _talk() -> void:
 		"<!-- speaker: Ben -->\n<!-- over -->\nNobody.", "<!-- speaker: Ben -->\n<!-- over: 3.0 -->\nMy aunt.",
 			"<!-- speaker: %s -->\n<!-- together -->\nSo somebody." % Manuscript.NARRATOR]),
 		"talk is a script: %s" % PlayedOut.composed(draft.get("items", []), TALK))
-	_check(PlayedOut.heard(draft, "Ada: Hello.", 100, TALK)
+	_check(PlayedTold.heard(draft, "Ada: Hello.", 100, TALK)
 		== "Ada: Hello.\nAda: Who taught you?\nBen: Nobody.\nBen: My aunt.\nAda: So somebody.",
 		"and what was heard is who said what")
-	_check(PlayedOut.heard(draft, "", 2, TALK) == "... So somebody.", "the last of it, where it is long")
-	var named := PlayedOut.script(draft, "Again", TALK)
+	_check(PlayedTold.heard(draft, "", 2, TALK) == "... So somebody.", "the last of it, where it is long")
+	var named := PlayedTold.played_out_script(draft, "Again", TALK)
 	_check(String(named["text"]).begins_with("<!-- chapter: Again -->") and (named["items"] as Array).size() == 6,
 		"a chapter named at its end opens it")
 	for wrong: Array in [[[{"who": "Cy", "says": "Hi."}], "nobody"], [[{"who": "Ben", "says": "(sighs)"}], "wordless"],
 		[["x"], "not_a_line"], [[], "no_lines"], ["x", "no_lines"]]:
-		_check(PlayedOut.said(draft, wrong[0], 4, TALK).get("refused") == wrong[1], "control: %s" % wrong[1])
-	_check(PlayedOut.said(draft, [{"who": "Ben", "says": "a"}, {"who": "Ben", "says": "b"}], 1, TALK).get("refused")
+		_check(PlayedTold.played_out_said(draft, wrong[0], 4, TALK).get("refused") == wrong[1], "control: %s" % wrong[1])
+	_check(PlayedTold.played_out_said(draft, [{"who": "Ben", "says": "a"}, {"who": "Ben", "says": "b"}], 1, TALK).get("refused")
 		== "too_many", "control: more than a call takes")
 
 
@@ -75,8 +75,8 @@ func _board() -> void:
 	var thrown := PlayedOut.acted(draft, BOARD, [turn, {"do": "change", "with": ["Bea", "luck", {"by": -1}, ""]}])
 	_check((thrown["words"] as Array).size() == 1 and (thrown["draft"]["items"] as Array).back()["mark"] == "turn",
 		"taken for something, it is marked and not said")
-	_check(PlayedOut.sheet(thrown["draft"], BOARD, "Bea") == "luck: 1" and PlayedOut.sheet(draft, BOARD, "Bea") == "luck: 2",
+	_check(PlayedTold.played_out_sheet(thrown["draft"], BOARD, "Bea") == "luck: 1" and PlayedTold.played_out_sheet(draft, BOARD, "Bea") == "luck: 2",
 		"what is so is what happened, and the one before it stands")
-	var far := PlayedOut.tally([{"who": "Dell", "says": "one two"}, {"mark": "move", "id": 3}, {"mark": "roll", "id": 4},
+	var far := PlayedTold.tally([{"who": "Dell", "says": "one two"}, {"mark": "move", "id": 3}, {"mark": "roll", "id": 4},
 		{"who": "Dell", "says": "three"}], ["move"])
 	_check(far == {"words": 3, "marks": {"move": 1, "roll": 1}, "last": "", "bare": 1}, "how far it has come: %s" % far)

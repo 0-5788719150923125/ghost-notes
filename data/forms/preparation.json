@@ -1,0 +1,9 @@
+{
+	"starts": {"label": "Where it starts", "blurb": "The situation they are dropped into.", "type": "text", "at": ["starts"],
+		"needed": "no_start"},
+	"people": {"label": "People", "blurb": "Each player's character, sheet and want.", "type": "map", "at": ["people"],
+		"needed": "no_people", "each": "no_one",
+		"rows": {
+			"sheet": {"label": "Sheet", "blurb": "What is written down of them.", "type": "map", "at": ["sheet"],
+				"needed": "no_sheet"},
+			"wants": {"label": "Want", "blurb": "What they are after.", "type": "text", "at": ["wants"], "needed": "no_wants"}}}}

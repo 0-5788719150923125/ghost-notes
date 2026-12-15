@@ -45,16 +45,13 @@ FOLDERS: List[Tuple[str, str, str]] = [
     ("scene", "Scene substrate",
      "What every scene is built on: the `GhostScene` base and its 3D sibling, the camera, framing pools, lighting, the "
      "visual layers scenes compose by key (`Layer`), and `ShowFeed` - what the show hands the parts it mounts."),
+    ("layers", "Layer kinds",
+     "Layer kinds: the procedures a declared scene composes by key (`Layer.REGISTRY`), each a file of its own told as rows, with what "
+     "only they draw with. Adding a scene adds a declaration (`data/scenes/`) and no script."),
     ("stage", "Storyboards & stage",
      "A show written down, as data: the storyboard's spec and its field tables, and the Cast/Actions/Track stack that "
      "renders a described scene. [stage.md](stage.md) is the data spec: how one is written, its fields and the "
      "actor/verb registries."),
-    ("legacy/scenes", "Scenes (legacy)",
-     "The visualizer's scenes, bespoke code to be replaced by data: the catalog, one scene a file. Cataloged in [scenes.md](scenes.md), each from its own doc comment."),
-    ("agent", "Agents",
-     "Every piece of writing and painting ghost asks an AI for: who writes (TextGen) and who paints (ImageGen), one "
-     "queue for both (AgentJobs), the tools ghost serves an agent while it works (AgentTools), which Amazon Bedrock "
-     "models an AWS account can call (BedrockCatalog), and how the Assistant's command-line tools are run."),
     ("note", "Notes",
      "The note as a file: where notes live, a document kept in step with its file, the registry of what a note can "
      "carry (`Components`), the registry of the marks a script may carry (`ScriptMarks`), and where a note's cards "
@@ -116,6 +113,10 @@ FOLDERS: List[Tuple[str, str, str]] = [
      "taught their speech from their recordings by the Voice training card."),
     ("masking", "Masking",
      "The video chroma-key masking editor - a second app surface inside ghost. See [masking.md](masking.md)."),
+    ("agent", "Agents",
+     "Every piece of writing and painting ghost asks an AI for: who writes (TextGen) and who paints (ImageGen), one "
+     "queue for both (AgentJobs), the tools ghost serves an agent while it works (AgentTools), which Amazon Bedrock "
+     "models an AWS account can call (BedrockCatalog), and how the Assistant's command-line tools are run."),
     ("app", "The shell",
      "The lifecycle around everything, and the one folder that names every other: main, the furniture every mode gets "
      "(Chrome), the notes list and a note's own panel, the phone shell, the authoring loop - the log, the feedback "
@@ -134,7 +135,7 @@ UPWARD: List[Tuple[str, str, List[Tuple[str, str]]]] = []
 # and read its seed, dials and clock through their `feed` ([ShowFeed]), never the audio engine, so a preview
 # a timeline scrubs or a live show can conduct them.
 HANDED: Dict[str, List[str]] = {
-    "audio/spectrum": ["scene", "legacy/scenes", "format", "world"],
+    "audio/spectrum": ["scene", "layers", "format", "world"],
     "show/director": ["world"],
 }
 
@@ -156,7 +157,7 @@ FRAME_HOOKS: List[Tuple[str, Tuple[str, ...], str]] = [
     ("WorkMember", ("work_tick", "work_tick_after", "work_pose_part"), "Work.tick"),
     ("WorkPart", ("tick", "waits", "heard"), "EpisodeSetPart.advance"),
     ("DealtPart", ("pose_dealt",), "EpisodeSetPart.advance"),
-    ("CameraFollow", ("step",), "AttentionPart and PageCameraPart as they advance"),
+    ("CameraFollow", ("step",), "AttentionPart and FlatCameraPart as they advance"),
     ("ModBank", ("advance",), "GhostScene.tick, Lighting.update"),
     ("Lighting", ("update",), "a scene's update"),
     ("Flow2D", ("advance",), "the layers' update"),
@@ -169,9 +170,9 @@ FRAME_HOOKS: List[Tuple[str, Tuple[str, ...], str]] = [
     ("SynthPlayer", ("tick",), "Synth.tick"),
     ("ContactSounds", ("tick",), "HandsPart.advance"),
     ("WorkSounds", ("tick",), "WorkPart.heard"),
-    ("SignalScope", ("tick",), "ReceiverPart.tick, from its pose"),
-    ("Waterfall", ("tick",), "ReceiverPart.tick, from its pose"),
-    ("PropRig", ("pose",), "Format.part_frame (each thing of the set by what the parts feed it), HandsetPart.pose"),
+    ("SignalScope", ("tick",), "Tuned.drawn, from FacePlaysPart.pose"),
+    ("Waterfall", ("tick",), "Tuned.drawn, from FacePlaysPart.pose"),
+    ("PropRig", ("pose",), "Format.part_frame (each thing of the set by what the parts feed it), FacePlaysPart.pose"),
     ("Rides", ("posed",), "RidePart.tick"),
     ("Cast.Actor", ("update",), "the stage scene's update"),
     ("Actions.Action", ("apply",), "the stage scene's update"),
@@ -387,7 +388,7 @@ TOP_LEVEL: List[Tuple[str, str]] = [
     ("src/",
      "All GDScript, in one level of folders that are a stack: a script names its own folder and the ones below. "
      "[docs/structure.md](docs/structure.md) is the stack; [docs/index.md](docs/index.md) has every script."),
-    ("src/legacy/scenes/", "The visualizer scene catalog - one class per scene. See [docs/scenes.md](docs/scenes.md)."),
+    ("src/layers/", "The layer kinds a scene is declared on. See [docs/scenes.md](docs/scenes.md)."),
     ("src/format/", "The formats - what a note is shown in. See [docs/formats.md](docs/formats.md)."),
     ("shaders/", "The GPU shaders: the Look, every Masking effect, the card table and a few scenes."),
     ("data/",

@@ -1,4 +1,4 @@
-{"label": "Rocks",
+{"label": "Rocks", "rotation": ["drift"],
 	"blurb": "Stones turning in space, a few boulders that fill the frame, a cluster resting against itself or a scatter of scree: smooth, craggy, cut or crusted, some eaten through to their wires. They breathe with light, fly open on the beat, or come apart once and end.",
 	"view": {"move": 0.03, "zoom": 0.04},
 	"fields": {

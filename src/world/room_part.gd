@@ -161,21 +161,10 @@ func view() -> Dictionary:
 ## How the room's picture is asked for, to be seen past a table by the eye seated as [param sat] ([method NamedPlaces.seated]):
 ## over the band it sees past the far edge of the table there is where none is written ([method TopView.past]).
 static func asked_for(sat: Dictionary) -> Dictionary:
-	return TopView.past(sat["camera"], float(sat["fov"]), Tables.far_edge(), Tables.HIGH, LENS)
+	return TopView.past(sat["camera"], float(sat["fov"]), BuiltTop.far_edge(), BuiltTop.HIGH, LENS)
 
 
 ## The view [param seed]'s seat at place [param place] has past its table, as a picture of it is asked for ([method asked_for]).
 static func seen_from(place: String, seed: int) -> Dictionary:
 	return asked_for(NamedPlaces.of(place).seated(seed))
 
-
-## ...as its painter is told it: the lens and its `tilt`, how high the eye is, how far off the floor, and where in the picture
-## (per cent down) the horizon and the band the camera sees past the table fall.
-static func view_told(place: String, seed: int) -> Dictionary:
-	var v := seen_from(place, seed)
-	var band: Array = v.get("band", [15.0, 25.0])
-	return {"lens": int(float(v.get("lens_mm", LENS))), "tilt": roundi(float(v.get("tilt", 0.0))),
-		"eye_cm": int(v.get("eye_cm", 110)),
-		"floor_m": "%.1f" % float(v.get("floor_m", 3.0)), "horizon": clampi(roundi(TopView.down_picture(v, 0.0) * 100.0), 0, 100),
-		"band_from": clampi(roundi(TopView.down_picture(v, float(band[0])) * 100.0), 0, 100),
-		"band_to": clampi(roundi(TopView.down_picture(v, float(band[1])) * 100.0), 0, 100)}

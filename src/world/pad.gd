@@ -103,7 +103,7 @@ class Page extends RefCounted:
 		out.foot = float(row["foot"])
 		out.lines = {"first": out.first, "every": out.rule, "last": out.px.y - 21.0, "wide": row["rule_wide"],
 			"margins": row["margins"]}
-		out.under = -float(row["thick"]) - Tables.LAYERS_UNDER - 0.0001
+		out.under = -float(row["thick"]) - BuiltTop.LAYERS_UNDER - 0.0001
 		return out
 
 	## Where the pen waits off it while a page turns: right of its edge, level with its top margin.

@@ -65,11 +65,3 @@ func on_reading_of(i: int, x: float) -> float:
 ## The moment [param secs] (at speed 1) into act [param i].
 func into(i: int, secs: float) -> float:
 	return t0s[i] + secs / sps[i]
-
-
-## What [param table] says is heard as [param doing] laid on [param out] with what the plan knows of it ([param told]: `t`, `at`,
-## ...); nothing where the table has no such row.
-static func heard_as(out: Array, table: Dictionary, doing: String, told: Dictionary) -> void:
-	if table.has(doing):
-		told.merge(table[doing])
-		out.append(told)

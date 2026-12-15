@@ -54,6 +54,11 @@ static func folder_of(name: String) -> String:
 	return PuppetRig.folder_of(name).path_join(DIR)
 
 
+## The drawing the doll of [param name] is made from: its puppet's front as painted.
+static func drawn_from(name: String) -> String:
+	return PuppetRig.folder_of(name).path_join("front").path_join("painted.png")
+
+
 ## Whether a doll named [param name] has been cut.
 static func exists(name: String) -> bool:
 	return FileAccess.file_exists(folder_of(name).path_join(FILE))

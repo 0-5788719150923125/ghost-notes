@@ -69,7 +69,7 @@ surfaces that would really have it their relief; a smooth silk or a polished sla
 The camera looks down across the top from the host's chair: it sees the top's far edge and the room past it,
 and a little of the sides; what hangs over the near edge is under the lens.
 
-{{! the table itself, its cloths and their patterns: Tables.describe() }}
+{{! the table itself, its cloths and their patterns: BuiltTop.describe() }}
 {{tables}}
 
 THE TABLE THE HOST SETS
@@ -631,7 +631,7 @@ thing's foot is drawn at its real size.{{/tools}}
   "fire": {"size": 0.3, "from": "right", "distance": 0.4}}
 ```
 
-{{! THE TITLE over the table at the opening, and the color it is printed in (TitleCard.ink_of) }}
+{{! THE TITLE over the table at the opening, and the color it is printed in (TitledOver.ink_of) }}
 # title
 
 THE TITLE: the video opens on this table thrown far out of focus - nothing on it can be made out, only its

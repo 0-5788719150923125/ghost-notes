@@ -4,12 +4,45 @@ class_name EyeShot
 ## EyeShot - a camera's shot of a top: where the eye is, what it looks at (meters), its lens (degrees, the frame's short side:
 ## [method Cameras.lens]) and how much of a miniature it is (0 sharp throughout, 1 the most: [MiniatureSheet]).
 ##
-## Pure. Test: tests/world/filmed_top_unit.gd.
+## WHAT A CAMERA WANTS ([EyeShot.Want]) IS LAID OVER THE SHOT IT RESTS ON ([method laid]): each eased in from its start and out
+## from its end, the last listed over the others, as far as its weight. It remembers nothing, so a seek, a render and the live
+## show see one shot at one moment.
+##
+## Pure. Test: tests/world/filmed_top_unit.gd, tests/world/attention_unit.gd.
 
 var eye := Vector3.ZERO
 var at := Vector3.ZERO
 var fov := 0.0
 var mini := 0.0
+
+
+## A moment a camera wants: from when to when, how long it eases either way, how far it goes (1 all the way), and its shot: one
+## that holds still, or [member frame] (the want, the moment) -> [EyeShot], one that moves.
+class Want:
+	var t0 := 0.0
+	var t1 := 0.0
+	var ease := Cameras.EASE
+	var weight := 1.0
+	var still: EyeShot = null
+	var frame := Callable()
+
+
+	func framed(t: float) -> EyeShot:
+		return frame.call(self, t) if frame.is_valid() else still
+
+
+	## How much of it there is at [param t].
+	func by(t: float) -> float:
+		return Hands.smooth(clampf((t - t0) / ease, 0.0, 1.0)) * (1.0 - Hands.smooth(clampf((t - t1) / ease, 0.0, 1.0))) * weight
+
+
+## The shot at [param t]: [param out] with each of [param wants] laid over it, round [param center].
+static func laid(out: EyeShot, wants: Array, t: float, center: Vector3) -> EyeShot:
+	for w: Want in wants:
+		var by := w.by(t)
+		if by > 0.0:
+			out = out.toward(w.framed(t), by, center)
+	return out
 
 
 static func of(e: Vector3, a: Vector3, f: float, m := 0.0) -> EyeShot:

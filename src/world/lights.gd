@@ -4,7 +4,7 @@ class_name Lights
 ## Lights - what lights a scene, and how that light moves: the sky, a sun (or the moon) that throws shadows, what the sun falls
 ## through (a window, blinds, leaves, a pergola, an awning), the weather between it and the table (clouds, birds), lamps out of
 ## the shot (candles, a fire, a lantern, tubes, neon, a screen's glow, headlights, lightning), and shadows of things out of the
-## shot (a beam, a swinging rope, a chandelier). An agent describes it as data (the registries' words, [method describe]); [method
+## shot (a beam, a swinging rope, a chandelier). An agent describes it as data (the registries' words, [method SetTold.lights_language]); [method
 ## sanitize] makes it buildable and [method build] makes the nodes. Generic: a host gives its stage ([method build]: camera, the
 ## middle of its set, what stands there, what is in the shot, its room's picture); the table is the first host
 ## ([EpisodeSetPart]); the set dresser writes it as `light`.
@@ -316,41 +316,6 @@ const CANOPY := 40.0
 
 
 # --- the vocabulary ---------------------------------------------------------------------------------
-
-## The vocabulary, as an agent reads it.
-static func describe() -> String:
-	var lines := PackedStringArray()
-	lines.append("THE LIGHT (`light`): {\"why\", \"sky\", \"sun\", \"through\", \"clouds\", \"wind\", \"birds\", \"lamps\", \"shadows\"} - every part may be left out. Light never shows in the picture as a thing: only what it does to the table.")
-	lines.append("- why: a few words - what lights this table, where, and when.")
-	lines.append("- sky: {\"color\": \"#rrggbb\", \"strength\" 0-1, \"shadows\" 0-1, \"from\", \"height\"} - the light that fills everything. Outdoors the open sky: by day bright (0.5 to 1), its color the sky's - pale blue, white under cloud, apricot at dawn. Within a room the room's own light: dim (0.1 to 0.4), the color of its walls. At night 0 to 0.1. shadows: the DIFFUSE shadow of a big soft light - an overcast day, the shade of a tree or a porch, a room lit by a big window on a gray day: everything on the table sits in a soft pool of shade, darkest where it meets the cloth and blurring away a hand's width out; 0 none (the sky fills everything evenly, as it does at night or in a lamp-lit room), 1 deep. A sun's shadows are crisp beside them. from and height: where most of that light comes from - the open sky overhead (height 70 to 90, the default), a big window's or a doorway's side (height 20 to 45).")
-	lines.append("- sun: {\"look\", \"from\", \"height\", \"color\", \"strength\" 0-1, \"softness\" 0-1} - the light that throws the shadows. Leave it out for a table no sun reaches: an overcast day (the sky alone), a room lit by its lamps, night. look:")
-	for k: Variant in SUNS:
-		lines.append("  - %s: %s" % [k, String((SUNS[k] as Dictionary)["about"])])
-	lines.append("  from: where it is - front (behind the reader, over their shoulder), front right, right, back right, back (across the table, toward the camera: the shadows fall toward the viewer), back left, left, front left; or degrees round the table from front (0) through right (90). height: degrees above the horizon - 5, the first or last light, golden, every shadow long, to 85, noon in the tropics, the shadows short. softness: 0 crisp (clear dry air) to 1 soft (haze).")
-	lines.append("- through: [what the sun falls through on its way to the table - at most %d], each {\"name\", \"kind\", ...}:"
-		% MAX_SCREENS)
-	for k: Variant in SCREENS:
-		lines.append("  - %s: %s" % [k, String((SCREENS[k] as Dictionary)["about"])])
-	lines.append("  A window, blinds or a lattice: {\"at\": [x, z] (cm from the middle of the reading - where the middle of its patch of sun lands), \"size\": [width, height] (cm, the opening), and for a window \"panes\": [across, up] and \"bars\" (cm); for blinds \"slats\" (cm apart), \"open\" 0-1 and \"turn\" (0 slats across, 90 upright); for a lattice \"pattern\" (%s), \"cell\" (cm) and \"bars\" (cm)}. Its wall stands on the sun's side: a low sun throws a long patch, a high one a short one; a sun through a wall stands no higher than %d." % [", ".join(PackedStringArray(LATTICES.keys())), int(WALL_SUN)])
-	lines.append("  Any of them may be soft: \"soft\" 0-1 - how diffuse its shade is: a tree's crown high overhead throws soft, blurred dapples (0.5 to 1); a trellis, slats or blinds close by crisp ones (0 to 0.2); a window's bars a little soft (0.1 to 0.3). Left out, a canopy is soft (leaves %.1f, fronds %.1f, branches %.2f) and the rest crisp." % [float(SOFT["leaves"]), float(SOFT["fronds"]), float(SOFT["branches"])])
-	lines.append("  Leaves, fronds or branches: {\"cover\" 0-1 (how much of the sun they hold back), \"size\" (cm - a cluster of leaves, a blade, how far apart the twigs are), \"sway\" 0-1 (how much they stir: 0 not at all, 1 a lot - and a gust of the `wind` stirs them harder)}. Slats: {\"slats\" (cm apart), \"open\" 0-1, \"turn\" (degrees, their run: 0 side to side)}. An awning: {\"cover\" 0-1 (how much of the table you see lies in its shade - 1 all of it), \"turn\" (degrees: its edge's line), \"edge\" (\"straight\" or \"scalloped\"), \"color\" (its canvas, which tints the light under it), \"sway\" 0-1}. A parasol: {\"at\" (the middle of its shade), \"size\" (cm across), \"ribs\", \"color\", \"sway\"}.")
-	lines.append("- clouds: {\"cover\" 0-1 (how much of the sky they fill: 0.1 a few passing, 0.5 broken, 0.9 heavy with breaks the sun comes through, 1 overcast), \"size\" 0-1 (small puffs to great banks: how long each passing lasts), \"speed\" 0-1 (drifting to racing), \"thickness\" 0-1 (a thin veil the shadows soften under, to a thick cloud they vanish under)}. As a cloud passes over the sun the whole table dims over a few seconds, its shadows softening and fading, then the sun comes back - what a real cloud does to a table. Leave clouds out for a clear sky.")
-	lines.append(Winds.describe())
-	lines.append("- birds: {\"look\", \"every\" (seconds between them, about), \"flock\" (how many fly together), \"speed\" 0-1, \"from\" (where they mostly fly from; left out, anywhere)} - now and then a bird's shadow flicks across the table and is gone; the bird is never seen. looks:")
-	for k: Variant in BIRDS:
-		lines.append("  - %s: %s" % [k, String((BIRDS[k] as Dictionary)["about"])])
-	lines.append("- lamps: [lights round the table, out of the shot - at most %d], each {\"name\", \"look\", \"from\", \"distance\" (cm from the middle of the table), \"height\" (cm above it), \"color\", \"strength\" 0-1, \"shadows\" true or false (at most %d cast), \"every\" (seconds, for what comes and goes), \"failing\"} - never seen, only felt: their light, its color and flicker and, when they cast them, their shadows across the table. A lamp the camera could see is moved up out of the shot. An electric light - a lamp, a hanging lamp, a street lamp, fluorescent tubes, a neon sign - is steady. `failing` true is one that is really failing in this place: steady for minutes, then for a few seconds it sags unevenly - dimmer, a bulb warmer, one tube of a bank or one stroke of a sign gone - and comes back, very rarely all but out for a moment; `every` is then about how many seconds between its bad spells (%d when left out). Leave it out unless the plan says this light is failing: never for the mood. looks:" % [MAX_LAMPS, MAX_SHADOWED, roundi(FAIL_EVERY.x)])
-	for k: Variant in LAMPS:
-		lines.append("  - %s: %s" % [k, String((LAMPS[k] as Dictionary)["about"])])
-	lines.append("- shadows: [things out of the shot that throw a shadow on the table - at most %d], each {\"name\", \"what\", \"parts\", \"shadow\": [x, z] (cm from the middle of the reading - where the middle of its shadow falls), \"height\" (cm over the table - how high its middle is: a roof beam 200, a lantern on its chain 120), \"turn\" (degrees about the upright), \"by\" (\"sun\", or the name of a lamp that casts: whose shadow it is - the sun when left out), \"around\" (the name of a lamp it hangs round - a chandelier round its candles, a pierced lantern round its flame: that lamp's own light throws its shadow, from the origin [0, 0, 0] of its parts, so draw the thing round the flame: what hangs below it - a hoop, arms, a cage's bars - throws its shadow down on the table), \"move\": {\"kind\", \"amount\" 0-1, \"speed\" 0-1}} - never seen, only its shadow: a beam's bar of shade, a pillar's long stripe, a rope swinging across the cloth, a chandelier's arms spread over the table. It is set up its light's ray, out of the shot and clear of the table, so its shadow falls where it is aimed." % MAX_CASTERS)
-	lines.append("  Its parts are silhouettes in centimeters, at most %d: each {\"shape\", \"at\": [x, y, z] (where its middle goes), \"turn\" ([x, y, z] degrees, or one number about the upright), \"copies\"} - or a group {\"parts\": [...], \"at\", \"turn\", \"copies\"}, two deep at most. \"copies\": {\"around\": {\"count\", \"radius\"}} repeats it round the upright (a chandelier's arms, a fan's blades), {\"line\": {\"count\", \"step\": [x, y, z]}} in a row (beams across a ceiling, a railing's posts, laundry on a line). Up is +y; a hanging thing hangs from its highest point. shapes:" % MAX_CASTER_PARTS)
-	for k: Variant in CASTER_SHAPES:
-		lines.append("  - %s: %s" % [k, String(CASTER_SHAPES[k])])
-	lines.append("  move:")
-	for k: Variant in CASTER_MOVES:
-		lines.append("  - %s: %s" % [k, String(CASTER_MOVES[k])])
-	lines.append("The candles on the table burn in this light whatever it is: by day small and warm, at dusk and at night they lead.")
-	return "\n".join(lines)
 
 
 # --- made safe ----------------------------------------------------------------------------------------
@@ -2740,58 +2705,6 @@ static func moment_of(rig: Rig, name: String, from := 40.0) -> Dictionary:
 const WRITTEN := "table/as_written."
 
 
-## The light of set [param raw] in words, as it will be built, [param safe] the set made safe: what it is and everything that had
-## to change; where the sun falls - how much of the top the camera sees, and of where the cards lie, it reaches through what it
-## falls through; how the weather runs in the first ten minutes; every lamp moved up out of the shot and every shadow thrown in
-## from outside it. [param of]: the set's `seed`, `places` ([NamedPlaces]), `camera`, `fov`, and whether it is `carded`.
-static func told(raw: Dictionary, safe: Dictionary, of: Dictionary) -> Array:
-	var notes := PackedStringArray()
-	var light := sanitize(raw.get("light"), notes)
-	var out: Array = [Rules.say(WRITTEN + "no_light") if light.is_empty()
-		else Rules.say(WRITTEN + "light", {"light": summary(light)})]
-	for n in notes:
-		out.append("  - " + n)
-	if light.is_empty():
-		return out
-	var seed := hash([int(of["seed"]), "light"])
-	var places := NamedPlaces.of(String(of["places"]))
-	var cam: Transform3D = of["camera"]
-	var fov := float(of["fov"])
-	var middle := Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y)
-	var seen := TopView.seen_points(cam, fov, safe["top"], places.seen, places.seen_by)
-	var sun: Dictionary = light["sun"]
-	if not sun.is_empty() and not (light["through"] as Array).is_empty():
-		var geom := screens_of(light, middle, AABB(Vector3(-1.2, -0.1, -0.9), Vector3(2.4, 0.8, 1.8)), seen, seed)
-		var s := sun_dir(sun)
-		out.append(Rules.say(WRITTEN + "sun_reach", {"seen": roundi(coverage(geom, s, seen, 0.0) * 100.0), "carded": of["carded"],
-			"cards": roundi(coverage(geom, s, TopView.points(Tables.HOLDS, Vector2i(18, 12)), 0.0) * 100.0)}))
-	var w := weather(light, seed)
-	if not (light["clouds"] as Dictionary).is_empty():
-		if float(w["cloud"]) >= 0.99:
-			out.append(Rules.say(WRITTEN + "clouds_over"))
-		elif int(w["passings"]) == 0:
-			out.append(Rules.say(WRITTEN + "clouds_none", {"cloud": roundi(float(w["cloud"]) * 100.0)}))
-		else:
-			var last: Array = w["lasting"]
-			out.append(Rules.say(WRITTEN + "clouds", {"cloud": roundi(float(w["cloud"]) * 100.0), "passings": int(w["passings"]),
-				"one": int(w["passings"]) == 1, "range": roundi(float(last[0])) != roundi(float(last[1])),
-				"least": roundi(float(last[0])), "most": roundi(float(last[1]))}))
-	if not (light["birds"] as Dictionary).is_empty():
-		out.append(Rules.say(WRITTEN + "birds",
-			{"birds": int(w["birds"]), "one": int(w["birds"]) == 1, "over": "%.1f" % float(w["over"])}))
-	out.append_array(Winds.told(light.get("wind", {}), safe.get("effects", []), int(of["seed"])))
-	var in_shot := func(at: Vector3) -> bool: return Cameras.in_shot(cam, fov, at)
-	var lamps_at := {}
-	for l: Variant in light["lamps"]:
-		var place := lamp_place(l, middle, in_shot)
-		lamps_at[String((l as Dictionary)["name"])] = place["at"]
-		if bool(place["moved"]):
-			out.append(Rules.say(WRITTEN + "lamp_moved", {"name": String((l as Dictionary)["name"]),
-				"cm": roundi((place["at"] as Vector3).y * 100.0)}))
-	out.append_array(_shadows_told(light, lamps_at, in_shot, seen, bool(of["carded"])))
-	return out
-
-
 ## Where each shadow out of the shot falls, in words: how much of the table the camera sees, and of where
 ## the cards lie, its outline covers, on which part of the table, whether it moves - and whether it was
 ## raised along its light's ray to stay out of the shot and clear of the table.
@@ -2801,8 +2714,8 @@ static func _shadows_told(light: Dictionary, lamps_at: Dictionary, in_shot: Call
 	var casters: Array = light.get("shadows", [])
 	if casters.is_empty():
 		return out
-	var cards := TopView.points(Tables.HOLDS, Vector2i(18, 12))
-	var middle := Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y)
+	var cards := TopView.points(BuiltTop.HOLDS, Vector2i(18, 12))
+	var middle := Vector3(BuiltTop.ORIGIN.x, 0.0, BuiltTop.ORIGIN.y)
 	var stage := {"middle": middle, "bounds": AABB(Vector3(-1.0, -0.1, -0.7), Vector3(2.0, 0.65, 1.3)), "in_shot": in_shot}
 	var s := sun_dir(light["sun"]) if not (light["sun"] as Dictionary).is_empty() else Vector3.UP
 	out.append(Rules.say(WRITTEN + "shadows"))
@@ -2841,18 +2754,6 @@ static func _where_on_table(p: Vector2) -> String:
 		"middle": p.x >= -0.18 and p.x <= 0.18})
 
 
-## Light [param light] (made safe) in a line, beside a still picture of its set: what it is, and what moves in it that the picture
-## does not show; null for none.
-static func line_told(light: Dictionary) -> Variant:
-	if light.is_empty():
-		return null
-	var clouds := not (light["clouds"] as Dictionary).is_empty()
-	var birds := not (light["birds"] as Dictionary).is_empty()
-	var moving := ", ".join(moving(light))
-	return Rules.say(WRITTEN + "light_line", {"light": summary(light), "still": clouds or birds, "sun_out": clouds,
-		"both": clouds and birds, "no_bird": birds, "moving": moving, "many": moving.contains(",")})
-
-
 ## What moves in light [param light] (made safe), by name: clouds, birds, what the sun falls through when it stirs, every lamp
 ## that is not steady.
 static func moving(light: Dictionary) -> PackedStringArray:
@@ -2877,26 +2778,3 @@ static func moving(light: Dictionary) -> PackedStringArray:
 				out.append(String((c as Dictionary)["name"]))
 	return out
 
-
-## [method moving] as it is said: the names, or that nothing does.
-static func moving_told(light: Dictionary) -> String:
-	var out := moving(light)
-	return ", ".join(out) if not out.is_empty() else Rules.say(WRITTEN + "still_light")
-
-
-## Whether [param name] is a part of light [param light] (made safe): "clouds", "birds", "wind", or what the sun falls through, a
-## lamp or a shadow, by name.
-static func has_part(light: Dictionary, name: String) -> bool:
-	if light.is_empty():
-		return false
-	if name.to_lower() == "clouds":
-		return not (light["clouds"] as Dictionary).is_empty()
-	if name.to_lower() == "birds":
-		return not (light["birds"] as Dictionary).is_empty()
-	if name.to_lower() == "wind":
-		return not (light["wind"] as Dictionary).is_empty()
-	for key: Variant in ["through", "lamps", "shadows"]:
-		for e: Variant in light[key]:
-			if String((e as Dictionary)["name"]) == name:
-				return true
-	return false

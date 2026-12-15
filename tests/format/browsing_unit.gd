@@ -1,6 +1,6 @@
 extends "res://tests/unit_ok_case.gd"
 
-## browsing_unit - a screen read over show time, its engines alone ([BrowseActs], [Scrolled], [PageSight], [method
+## browsing_unit - a screen read over show time, its engines alone ([BrowseActs], [Scrolled], [FlatSight], [method
 ## BrowsingPart.clock_of], [FaceLaid]), each told numbers the tablet's are not. No renderer.
 ##
 ## - The acts as they fell: the device turns and its two layouts dissolve over the turn, the new one held from the middle; the
@@ -120,11 +120,12 @@ func _scrolled(doc: Dictionary, placed: Array) -> void:
 
 
 func _sight() -> void:
-	var sight := PageSight.new({"tall": 0.1, "wide": [1.0, 0.8], "near": [0.5, 0.4], "arc_words": 20.0, "arrive_wide": 2.0,
+	var sight := FlatSight.new({"tall": 0.1, "wide": [1.0, 0.8], "near": [0.5, 0.4], "arc_words": 20.0, "arrive_wide": 2.0,
 		"arrive_ease": 1.0})
-	_ok(sight.arc(0.0, 50) == 0.0 and sight.arc(0.5, 50) == 1.0 and sight.arc(1.0, 50) == 0.0 and sight.arc(0.5, 10) == 0.5,
+	var of := func(share: float, words: int) -> float: return sight.arc(WritingWatch.Reading.through(share, words))
+	_ok(of.call(0.0, 50) == 0.0 and of.call(0.5, 50) == 1.0 and of.call(1.0, 50) == 0.0 and of.call(0.5, 10) == 0.5,
 		"a page is closed in on and let go, one half the words half as far")
-	var up := PageSight.Up.new()
+	var up := FlatSight.Up.new()
 	up.page = 0
 	up.what = "first"
 	up.arc = 1.0
@@ -148,7 +149,7 @@ func _sight() -> void:
 	_ok(read == 1.0 and looked == 0.5 and busy == 0.0 and sight.k == 0.0 and slow == 1.0 and sight.pace < 0.5,
 		"close to read, half way to look, wide while the hand works and as another page comes up, quickly (pace %.2f)"
 			% sight.pace)
-	var shot := PageShot.new()
+	var shot := FlatShot.new()
 	var face := FaceLaid.new(Transform3D(Basis(Vector3.RIGHT, Vector3.FORWARD, Vector3.UP), Vector3.ZERO), Vector2(0.15, 0.2))
 	sight.fit(face.size.y)
 	sight.frame(shot, face, up, Vector3.ZERO)

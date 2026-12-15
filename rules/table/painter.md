@@ -27,7 +27,7 @@ is named by its place in it. }}
 THE PICTURE: the illustration for {{name}} in the {{deck_noun}} "{{deck_name}}": {{art}}
 
 {{> style}}
-{{! (A WRITTEN CARD, PrintedCard.offered `written`, is never painted: its writing is all its face is.) }}
+{{! (A WRITTEN CARD, PrintedFace.offered `written`, is never painted: its writing is all its face is.) }}
 FORMAT: PORTRAIT 2:3 (1024x1536). The card's picture only, composed for a tall card and running to every edge:
 no border, no frame, no panel, no title, no numbers, no letters or writing of any kind - {{^borderless}}the
 frame and the card's name are printed around it{{/borderless}}{{#borderless}}the card's name is printed over
@@ -37,7 +37,7 @@ The engine cuts the picture to the card's window ({{window}}): paint the WHOLE r
 into every corner - never an arch, oval or panel of your own on a white or blank ground, no white or empty
 corners.
 {{/borderless}}
-{{! A BORDERLESS CARD (PrintedCard.offered) is its painting to the edge, its type set over it on a veil of
+{{! A BORDERLESS CARD (PrintedFace.offered) is its painting to the edge, its type set over it on a veil of
 the stock: the veil is planned to read over any painting, so the painter is asked only to keep the
 subject out from under the type, never to paint a calm patch for it. }}
 {{#borderless}}
@@ -114,7 +114,7 @@ design above does not name ({{^borderless}}the card's frame is printed
 separately{{/borderless}}{{#borderless}}the card is printed to its edge{{/borderless}}), no text, no numbers,
 no watermark, no signature.
 {{! A BACK IS CUT TO THE CARD'S SHAPE, and the painter is told how much (the row `image:back`,
-PrintedCard.back_cut): the canvas is 2:3 and no card is. Told nothing, a border and corner marks ran past the cut
+PrintedFace.back_cut): the canvas is 2:3 and no card is. Told nothing, a border and corner marks ran past the cut
 (true-tarot 279427, 64 pixels off each side of a 70 x 120 card: no border left or right, its corner discs
 sliced, the top and bottom whole). A shaped window has its own rule below, which keeps further in than this. }}
 {{#cut}}
@@ -135,7 +135,7 @@ picture away. A mark that reaches the edge is sliced off by the window and reads
 {{! THE CLOTH: a texture, not a photograph of a moment - the table under it is lit by the scene's own
 lights, so anything the picture carries of light, wet or things lying on it is painted flat onto the
 cloth (feedback 0006: seawater beads that "have no depth"). Asked for at its true scale ({{width}} x
-{{height}} cm, Tables.CLOTH_PICTURE), landscape like the cloth. }}
+{{height}} cm, BuiltTop.CLOTH_PICTURE), landscape like the cloth. }}
 # surface
 
 {{> head}}
@@ -228,7 +228,7 @@ the surface's edge falls on its edge. The black around the surface stays black.
 FORMAT: the same size and shape as the first attached image (PORTRAIT 2:3). No border, no text, no watermark.
 
 {{! THE PAINTING'S HEIGHT MAP: the same surface redrawn as depth, from the cloth's painting attached - for
-the relief the table's light rakes (Tables.height_fit checks it lies under it) }}
+the relief the table's light rakes (BuiltTop.height_fit checks it lies under it) }}
 # height
 
 {{> head}}
@@ -373,7 +373,7 @@ table, dice, figures or the people playing. Fills the whole frame, edge to edge.
 {{palette}}.{{/own_hand}} No text, no lettering, no border, no caption.
 {{/tall}}
 {{! A portrait show (TikTok, 9:16): the page is painted tall and shown on a phone held upright, a little narrower than painted and pushed in
-slowly, so its sides and its bottom are trimmed (`LensPages`); the subtitles stand over its lower middle and TikTok's buttons and
+slowly, so its sides and its bottom are trimmed (`OverFrame`); the subtitles stand over its lower middle and TikTok's buttons and
 caption over its right edge and bottom third (Subtitles.SAFE). }}
 {{#tall}}
 A real illustration, composed for a TALL page, as a phone held upright shows it: one subject, big, and the
@@ -427,7 +427,7 @@ THIS PICTURE WAS PAINTED BEFORE, and the art director sent it back for:
 Paint it again with every one of these put right, and everything else as asked.
 {{/sent_back}}
 
-{{! Where a set's floor lies, as the guide attached last draws it (PageStaging.stage_guide): people are stood on the picture there. }}
+{{! Where a set's floor lies, as the guide attached last draws it (StillStaging.stage_guide): people are stood on the picture there. }}
 # stage_guide
 
 THE LAST ATTACHED IMAGE is a GUIDE to where the camera stands, a plain diagram that is never painted itself:

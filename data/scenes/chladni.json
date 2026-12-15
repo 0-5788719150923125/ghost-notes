@@ -1,6 +1,6 @@
 {"label": "Chladni",
 	"blurb": "A plate dusted with fine sand under a low lamp. It is shaken by the music, and the sand walks to the lines where it is still: the strongest notes choose the figure, a beat scatters it, and when the chord changes it boils apart and another gathers.",
-	"framing": "plane",
+	"rotation": ["static", "drift"], "framing": "plane",
 	"view": {"move": 0.012, "zoom": 0.02},
 	"fields": {
 		"plate": {"label": "Plate", "type": "choice", "options": "plates", "default": null,

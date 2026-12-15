@@ -29,7 +29,7 @@ func _run() -> void:
 	var card := FormatCard._card_of(KEY)
 	_ok(card == (load("res://src/world/laid_top_rows.gd") as GDScript).resource_path, "its card is its part's")
 	var bare := def.duplicate(true)
-	bare["parts"] = (bare["parts"] as Array).filter(func(p: Dictionary) -> bool: return String(p["part"]) != "laid_top")
+	bare["parts"] = (bare["parts"] as Array).filter(func(p: Dictionary) -> bool: return String(p["part"]) != "script")
 	Format.REGISTRY[KEY + "_bare"] = bare
 	_ok(FormatCard._card_of(KEY + "_bare").is_empty(), "CONTROL: without the part, it has none")
 	Format.REGISTRY.erase(KEY + "_bare")

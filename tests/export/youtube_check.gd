@@ -94,6 +94,7 @@ func _init() -> void:
 
 
 func _run() -> void:
+	AgentsHere.register()
 	# a test never writes the settings of whoever runs it: a --script run is not read-only by itself, and the panel built below
 	# binds its controls to them
 	var settings := root.get_node_or_null("Settings")
@@ -1541,7 +1542,7 @@ func _episode_tags() -> bool:
 	var Tags: GDScript = load("res://src/export/youtube_tags.gd")
 	# the answer, landed
 	var got: Variant = Tags.call("land",
-		TextGen.extract_json("```json\n{\"tags\": [\"#Readings\", \"readings\", \"the tower\", \"a, b\", \" \"]}\n```"))
+		WrittenJson.read("```json\n{\"tags\": [\"#Readings\", \"readings\", \"the tower\", \"a, b\", \" \"]}\n```"))
 	_ok(got is Dictionary and (got as Dictionary)["tags"] == ["Readings", "the tower", "a b"],
 		"an answer's tags are cleaned - no hashtag sign, no comma inside - each kept once whatever its case (%s)" % str(got))
 	_ok(Tags.call("land", ["one", "two", "three"]) is Dictionary, "a bare list is an answer too")

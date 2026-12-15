@@ -3,7 +3,7 @@
 **Status.** Under way. Acts, the work's own entries, the solver's, a rigid body's, a prop's parts, the sim's bodies, the
 painter's skins and the sticker book's pages are records: `Motions.sanitize_acts` makes each act an `Act` and each track an
 `ActTrack` where they enter, says a misspelled field there, and `Work` and every member read fields; the work's things, parts
-and groups are `WorkThing`, `WorkPiece` and `WorkGroup`; the solver's solids, liquids and loose parts `Solid`, `Liquid` and
+and groups are `WorkThing`, `WorkedPart` and `WorkGroup`; the solver's solids, liquids and loose parts `Solid`, `Liquid` and
 `LoosePart`. What passes between scripts elsewhere is still mostly a bare `Dictionary`: code reads values by string key about
 36,000 times, most of them in `world/`. A misspelled key or a changed shape reads as null, silently, wherever it is read, so a
 fix can reach one reader and miss the rest. The aim: the shapes passed around most become typed records, checked once where they
@@ -37,7 +37,7 @@ enter. Inside, code reads fields.
 ## The work's entries (built)
 
 - **The records** (`world/`): `WorkThing` (a thing the work moves, its surface and body found once when first asked),
-  `WorkPiece` (a part that works), `WorkGroup` (a part's copies worked as one), and `PartWork` - how a part works, made by
+  `WorkedPart` (a part that works), `WorkGroup` (a part's copies worked as one), and `PartWork` - how a part works, made by
   `PartWork.of` from what `Props._worker` hands on (joint, points, states, runs as `ActTrack`s, what it gives off, its box),
   read by the work, every member and `PropRig`. `Work.things`, `works` and `groups` are typed arrays of them.
 - **What the records caught:** an empty `emits` read as a plume on every part (a test of the field's type, never of its
@@ -105,12 +105,12 @@ enter. Inside, code reads fields.
 
 ## The sticker book's pages (built)
 
-- **The records** (`world/`): `StickerPage` - a page as it is laid: its set and backdrop, its cast and things, its effects,
+- **The records** (`world/`): `StickerStill` - a page as it is laid: its set and backdrop, its cast and things, its effects,
   whom it is close on, the stage's eye level and floor, where its row stands, its frame and subject and a close on each of its
   people; `StickerMember` - one of them made ready and laid: its sticker or its character's painted pose, its size, depth and
   rank, which way it faces, whose voice moves its mouth, whether it walks or moves as it talks, its head and its shadow.
-  `CutoutBook.layout` hands a page, null for none. The book is built on a worker, so a member's copy is field by field.
-- Held by `tests/world/sticker_book_check.gd` and the game's checks. Reads by key in `CutoutBook`: 276 to 103.
+  `CutoutShow.layout` hands a page, null for none. The book is built on a worker, so a member's copy is field by field.
+- Held by `tests/world/sticker_book_check.gd` and the game's checks. Reads by key in `CutoutShow`: 276 to 103.
 
 ## A light's rig (built)
 

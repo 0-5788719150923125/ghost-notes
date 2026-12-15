@@ -1,6 +1,6 @@
 {"label": "Wire solid",
 	"blurb": "One translucent solid of bright edges and faint faces, turning slowly enough to be seen through and round: a regular body, a tall obelisk, a slab, a blade, or a cage of eighty faces.",
-	"framing": "plane",
+	"rotation": ["drift"], "framing": "plane",
 	"view": {"move": 0.03, "zoom": 0.05},
 	"fields": {
 		"body": {"label": "Body", "type": "choice", "options": "bodies", "default": null,

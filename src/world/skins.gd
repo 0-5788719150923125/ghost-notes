@@ -2488,37 +2488,6 @@ static func face_palette(ref: Image, many := 8) -> Array:
 	return kept
 
 
-## The language a design is written in, as a decorator reads it: the elements, their finishes and how a tool lays each.
-static func describe() -> String:
-	var finishes: Array = []
-	for k: Variant in FINISHES:
-		finishes.append({"finish": k, "blurb": String((FINISHES[k] as Dictionary)["blurb"])})
-	var manners := PackedStringArray()
-	for k: Variant in MANNERS:
-		manners.append("%s - %s" % [k, String((MANNERS[k] as Dictionary)["blurb"])])
-	return Rules.say(WORDS + "language", {"soft": int(SOFT_MOST), "least": "%.1f" % WIDTH.x, "most": "%.0f" % WIDTH.y,
-		"dots": MOST_DOTS, "stones": MOST_STONES, "smear": int(SMEAR_WIDTH), "finishes": finishes, "manners": "; ".join(manners)})
-
-
-## A surface as a designer is told it ([method skins_of]): its name, its size, its outline and its landmarks.
-static func told(skin: Dictionary) -> String:
-	var frame: Vector2 = skin["frame"]
-	var marks: Array = []
-	var lm: Dictionary = skin.get("landmarks", {})
-	for k: Variant in lm:
-		var d: Dictionary = lm[k]
-		var at: Vector2 = d["at"]
-		var from: Vector2 = d.get("from", Vector2.ZERO)
-		var to: Vector2 = d.get("to", Vector2.ZERO)
-		marks.append({"mark": k, "x": roundi(at.x), "y": roundi(at.y), "span": d.has("from"), "x0": roundi(from.x),
-			"y0": roundi(from.y), "x1": roundi(to.x), "y1": roundi(to.y),
-			"has_wide": not d.has("from") and float(d.get("wide", 0.0)) > 0.0, "wide": roundi(float(d.get("wide", 0.0)))})
-	var part := String(skin["part"])
-	return Rules.say(WORDS + "told", {"name": String(skin["thing"]) + ("/" + part if not part.is_empty() else ""),
-		"across": roundi(frame.x), "down": roundi(frame.y), "color": skin.get("color", ""), "shape": String(skin["shape"]),
-		"outline": String(skin.get("outline", "")), "landmarks": marks})
-
-
 ## How long paint act [param act] takes at a hand's pace (seconds), from the files alone - the designs ([param doc], `skin.json`)
 ## and the table ([param table], `table.json`) - as [WorkPaint] works it out on a table that stands; what a reader is told before
 ## one does.
@@ -3010,7 +2979,7 @@ static func painted_design(skin: Variant) -> String:
 ## The design in a decorator's [param reply] (`{"designs": [...]}`, or one design for the first surface) made safe on the surfaces
 ## [param table] has, each with where it goes, its frame and its outline - or `{"error": why}`.
 static func designs_kept(reply: String, table: Variant) -> Dictionary:
-	var d: Variant = TextGen.extract_json(reply)
+	var d: Variant = WrittenJson.read(reply)
 	if not (d is Dictionary):
 		return {"error": "the design was not JSON"}
 	var surfaces := skins_of(table)
@@ -3077,15 +3046,6 @@ static func face_bare(table: Variant) -> Dictionary:
 	var size: Vector2i = canvas["size"]
 	return {"face_bare.png": canvas["image"], "face.json": {"on": "%s/%s" % [surfaces[0]["thing"], surfaces[0]["part"]],
 		"at": [at.x, at.y], "size": [size.x, size.y], "px": float(canvas["px"])}}
-
-
-## What a painter is told of that surface: whose it is (`thing`), its width and height, and the table's own paints.
-static func face_told(table: Variant) -> Dictionary:
-	var surfaces := skins_of(table)
-	var skin: Dictionary = surfaces[0] if not surfaces.is_empty() else {}
-	var frame: Vector2 = skin.get("frame", Vector2.ZERO)
-	return {"thing": String(skin.get("thing", "the surface")), "width_mm": roundi(frame.x), "height_mm": roundi(frame.y),
-		"paints": table_paints(table if table is Dictionary else {})}
 
 
 ## The picture painted at [param painted_path], kept only if it lies on the surface shown bare in [param dir] ([method face_fit])
@@ -3195,10 +3155,6 @@ static func called(skin: Dictionary) -> String:
 	return String(skin["thing"]) + ("/" + String(skin["part"]) if not String(skin["part"]).is_empty() else "")
 
 
-static func skin_names(skins: Array) -> Array:
-	return skins.map(called)
-
-
 ## The one of [param skins] that [param on] names (a thing, or "thing/part"), as it is called; the first where nothing is named,
 ## "" for none.
 static func skin_named(skins: Array, on: Variant) -> String:
@@ -3261,12 +3217,6 @@ static func colors_in(folder: String) -> Array:
 	var face := folder.path_join("face_ref.png")
 	var ref := Image.load_from_file(face) if FileAccess.file_exists(face) else null
 	return face_palette(ref) if ref != null and not ref.is_empty() else []
-
-
-## The same, each color with its share in a hundred.
-static func palette_told(folder: String) -> Array:
-	return colors_in(folder).map(func(c: Dictionary) -> Dictionary:
-		return {"hex": String(c["hex"]), "percent": maxi(roundi(float(c["share"]) * 100.0), 1)})
 
 
 ## The elements of [param made] that hardly show against what they are laid over on surface [param skin] ([constant UNSEEN]):

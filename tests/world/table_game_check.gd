@@ -255,7 +255,7 @@ func _board(tg: PlayedTop, ev: Array, when: Dictionary) -> void:
 	var placed := float(when[int((ev[1] as Dictionary)["id"])])
 	tg.tick(placed - 0.1)
 	_check(not node.visible, "nothing stands before it is placed")
-	tg.tick(placed + float(tg.pieces.row["place_takes"]) + 0.1)
+	tg.tick(placed + CarryWays.way(String(tg.pieces.row["ways"]["placed"])).secs + 0.1)
 	var at := PlayedKind.of("board").sat.square(map, [2, 3])
 	_check(node.visible and Vector2(node.position.x, node.position.z).distance_to(at) < 0.001, "it stands on its square")
 	_check(node.position.y < 0.01, "on the table: %.3f" % node.position.y)
@@ -276,7 +276,7 @@ func _board(tg: PlayedTop, ev: Array, when: Dictionary) -> void:
 	var face := pivot.basis * Vector3.BACK
 	_check(face.y > 0.9, "its painting up: %s" % str(face))
 	var map2 := float(when[int((ev[8] as Dictionary)["id"])])
-	tg.tick(map2 + float(tg.pieces.row["place_takes"]) + float(tg.shown.row["laid"]["takes"]) + 0.2)
+	tg.tick(map2 + CarryWays.way(String(tg.pieces.row["ways"]["placed"])).secs + float(tg.shown.row["laid"]["takes"]) + 0.2)
 	_check(not node.visible, "a new map takes what stood on the last")
 	_check(not tg.shown.laid[0].node.visible and tg.shown.laid[1].node.visible, "and is the one down")
 	# the picture

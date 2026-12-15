@@ -38,7 +38,7 @@
 		"page": "scenes",
 		"title": "Scene catalog",
 		"line": "the visualizer scenes in the rotation, each from its own doc comment.",
-		"counts": [["SceneRoster.SCENES", "entries"]],
+		"counts": [["data/scenes/*.json", "scenes"]],
 		"sections": [
 			{"source": "scenes"}
 		]

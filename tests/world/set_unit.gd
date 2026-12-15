@@ -64,7 +64,7 @@ const COUNTER := "res://tests/fixtures/sets/counter.json"
 ## A generated set standing, its worker busy with another: what moves shows before it is stood again.
 func _shown_at_once() -> void:
 	var sp := SetPart.new()
-	sp.settings = {"generator": "dressed_top", "generated": {}, "seed": 1, "floor": 0.0, "makes": {}, "places": {},
+	sp.settings = {"generator": "laid_top", "generated": {}, "seed": 1, "floor": 0.0, "makes": {}, "places": {},
 		"things": [{"key": "eraser", "salt": "unit eraser", "at": [0.3, 0.0, 0.3]}]}
 	var picks := {"things": ["ruler", "mug"], "mood": "daylight", "places": {"mug": [0.4, 0.2]}}
 	var inputs := {"look": DressedTop.of(COUNTER, 5, picks), "seed": 5}

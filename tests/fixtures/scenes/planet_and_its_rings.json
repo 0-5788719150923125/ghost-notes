@@ -1,0 +1,60 @@
+{
+	"label": "A planet and its rings",
+	"blurb": "A unit's scene.",
+	"framing": "field",
+	"steps": [
+		{
+			"layer": "binned",
+			"set": {
+				"points": 4000,
+				"cells": 90,
+				"pose": [
+					1.2,
+					0.0,
+					0.3
+				],
+				"clumps": [
+					[
+						[
+							"kind",
+							"ball"
+						],
+						[
+							"share",
+							0.35
+						],
+						[
+							"size",
+							0.2
+						]
+					],
+					[
+						[
+							"kind",
+							"ring"
+						],
+						[
+							"radius",
+							1.1
+						],
+						[
+							"width",
+							0.03
+						],
+						[
+							"depth",
+							0.005
+						],
+						[
+							"other",
+							[
+								0.4,
+								0.8
+							]
+						]
+					]
+				]
+			}
+		}
+	]
+}

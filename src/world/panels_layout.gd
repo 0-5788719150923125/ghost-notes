@@ -1,7 +1,7 @@
 extends BookLayout
 class_name PanelsLayout
 
-## PanelsLayout - a book's pages as spreads of frames, each frame a picture a part fills (a scene, a film): the layout the book's
+## PanelsLayout - spreads of frames, each frame a picture a part fills (a scene, a film): the layout the book's
 ## pages keep where a part beside them lays the pages out ([FramedScenesPart], `book_layout`), never typeset, no words. A spread
 ## is rolled as the reading reaches it, by a recipe of data/layouts/ ([Layout.grid]: rows down each page and frames across each
 ## row, the two facing pages one print style), and read a frame at a time: it settles on a few of its frames in reading order

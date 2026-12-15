@@ -1,6 +1,6 @@
 {"label": "Motes",
 	"blurb": "Dust adrift in a shaft of light: light cuts the frame and fine motes hang and turn in it on a slow curl-noise current, brightening as they cross the beam. The light's color is a Scheme and the room's shadow is its accent.",
-	"framing": "field",
+	"rotation": ["drift"], "washes": true, "framing": "field",
 	"view": {"move": 0.015, "zoom": 0.02},
 	"fields": {
 		"haze": {"label": "Haze", "type": "fraction", "range": [0.02, 0.055], "blurb": "How thick the soft haze in the room is."},

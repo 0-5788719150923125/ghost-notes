@@ -735,7 +735,8 @@ func _build_source(box: VBoxContainer) -> void:
 	_writer.setup(_section, _doc_blocks(), _mode)
 	_writer.refine_folder = func() -> String: return NoteUpload.folder_of(note_path)
 	_writer.refine_parts = func() -> Array: return _attached
-	_writer.refine_tools = func(t: TextTools) -> Object: return ThingsTools.beside(t, things, things_shown)
+	_writer.refine_tools = func(t: Object) -> Object:
+			return Asking.ask("tools", ["things", {"text": t, "store": things, "shown": things_shown}])
 	if not note_path.is_empty():
 		_writer.bind_note()
 		_writer.doc.moved.connect(_on_note_moved)

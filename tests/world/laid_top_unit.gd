@@ -8,6 +8,8 @@ extends "res://tests/unit_ok_case.gd"
 ## - The page stands only where it is asked for, with its spot, its way to the hand clear; a tool cup taken off is gone.
 ## - The same number lays the same top, another another.
 ## - A make chosen at another size is stood at that size wherever the set puts it.
+## - What a hand put somewhere stands there, turned and sized as it was left, whether the recipe writes it or packs it, the rest
+##   packed round it (CONTROL: let go of, it stands where the recipe has it).
 ## - Its roles, and what its note may choose of them, are read off the rows: a choice for no thing of it is dropped.
 ##
 ##   a unit of tests/world/world_units_check.gd (`-- --only=laid_top_unit`)
@@ -52,6 +54,7 @@ func _init() -> void:
 	var gold := _laid(3, {"brass": {"palette": "bright"}})
 	_ok(_body(gold) == "ffd24a" and _body(again) != "ffd24a", "its copies are colored from the palette its note keeps")
 	_sized()
+	_by_hand()
 	var told := LaidTop.makes_of(BENCH,
 		{"things": {"mug": {"kept": "x"}, "terminal": {"kept": "x"}}, "brass": {"palette": "metal"}})
 	_ok(told.keys() == ["mug", "brass"] and told["brass"] == {"palette": "metal"},
@@ -94,3 +97,23 @@ func _sized() -> void:
 	_ok(own and is_equal_approx(on.place_of(rig.node).basis.get_scale().x, 0.5),
 		"a make at another size keeps it wherever it is put")
 	holds.free()
+
+
+func _by_hand() -> void:
+	var own := _laid(3, {})
+	var s := LaidTop.new(BENCH, 3)
+	var to := Vector2(0.05, 0.2)
+	s.placed = {"places": {"tea": [to.x, to.y], "lamp": [9.0, 0.0]}, "turns": {"tea": 40.0}, "sizes": {"tea": 1.5}}
+	s.build(PackedStringArray(["A", "B", "C", "D"]), {})
+	var tea: Node3D = s.on.things["tea"]
+	var was: Node3D = own.on.things["tea"]
+	var size := func(n: Node3D) -> float: return Layout.part_of(Layout.gather(n, n.transform))["box"].size.y
+	_ok(Vector2(tea.position.x, tea.position.z).is_equal_approx(to) and Vector2(was.position.x, was.position.z).distance_to(to) > 0.02
+		and is_equal_approx(size.call(tea), size.call(was) * 1.5), "a packed thing stands where a hand put it, as large as it was made")
+	_ok(is_equal_approx(s.on.at_of("lamp").x, 0.75) and s.on.at_of("lamp") != own.on.at_of("lamp"), "a written one too, kept on the top")
+	var clear := true
+	for k: String in s.on.misfits:
+		clear = clear and float(s.on.misfits[k]) < 1000.0
+	_ok(clear and not s.on.misfits.has("tea"), "and the rest are packed round it")
+	own.root.free()
+	s.root.free()

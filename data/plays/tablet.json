@@ -1,0 +1,7 @@
+{"play": "paged", "label": "Tablet",
+	"blurb": "A tablet kept on a desk, picked up and browsed by one finger as it is talked about.",
+	"heard": {"lifted": {"what": "lift"},
+		"laid": {"what": "thud"},
+		"key": {"what": "pad"},
+		"tap": {"what": "pad"},
+		"sent": {"what": "sent"}}}

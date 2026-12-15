@@ -273,7 +273,7 @@ nothing called "{{name}}" is kept in the library - search it with library
 
 "{{name}}" is one of the show's fixed things, which stand already
 
-{{! --- The top and its layers ([Tables]) }}
+{{! --- The top and its layers ([BuiltTop]) }}
 # table
 
 The table: {{table}}.

@@ -1,7 +1,7 @@
 extends RefCounted
 class_name WallpaperGroup
 
-## WallpaperGroup - the seventeen plane symmetry groups, as a table plus an enumerator.
+## WallpaperGroup - the seventeen plane symmetry groups, as rows plus an enumerator.
 ##
 ## A group is a lattice kind plus a handful of generators; the full set of copies, which are mirrored, and where the cells fall on
 ## screen are derived.

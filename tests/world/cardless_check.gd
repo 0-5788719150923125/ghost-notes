@@ -52,7 +52,7 @@ static func _plan(from := "none") -> Dictionary:
 	return {"episode_title": "They Never Saw It", "audience": "you", "topic": "quiet", "premise": "the premise",
 		"reader_mood": "calm",
 		"spread": {"name": "", "positions": positions}, "work_intro": "the sponge is wetted",
-		"staging": {"source": from}, "look": PrintedCard.look_safe({})}
+		"staging": {"source": from}, "look": PrintedFace.look_safe({})}
 
 
 ## An episode on disk under the test root, its plan [method _plan]'s.
@@ -189,7 +189,7 @@ func _prompts() -> bool:
 			"tracks": [{"thing": "a", "part": "b", "law": "to", "state": "fill", "value": 0}]}]})
 	ep.write_text("say:intro", "Some messages find you.")
 	var prod := ShowProducer.new(ep, {"title": "Show", "brief": "A brief.", "deck": []})
-	var one := String(prod.question("say:1")["prompt"])
+	var one := String(AskedSteps.of(prod).question("say:1")["prompt"])
 	_ok(one.contains("beat 1, \"The Hook\"") and one.contains("ABOUT-ONE") and not one.contains("ABOUT-THREE")
 		and not one.contains("ABOUT-INTRO"),
 		"beat 1's reader is told its beat and handed its own acts alone")
@@ -201,9 +201,9 @@ func _prompts() -> bool:
 	ep.write_text("say:1", "One.")
 	ep.write_text("say:2", "Two.")
 	ep.write_text("say:3", "Three.")
-	var close := String(prod.question("say:close")["prompt"])
+	var close := String(AskedSteps.of(prod).question("say:close")["prompt"])
 	_ok(close.contains("the last beat is done") and close.contains("Three."), "the close follows every beat said")
-	var intro := String(prod.question("say:intro")["prompt"])
+	var intro := String(AskedSteps.of(prod).question("say:intro")["prompt"])
 	_ok(intro.contains("ABOUT-INTRO") and not intro.contains("shuffling"),
 		"the intro is handed its own acts and shuffles nothing")
 	var dresser := PaperEpisode.dressed(ep.read_json("plan"), 7, true, {"room_seen": 1})
@@ -278,7 +278,8 @@ func _own_work() -> bool:
 	study.note_made("say:intro", "reader", {"marks": "other rules"})
 	_ok(stands and study.stale("say:intro"),
 		"a passage written before a mark was taken out of its rules stands (control: stale under any others)")
-	var one := String(ShowProducer.new(studio, {"title": "Show", "brief": "A brief.", "deck": []}).question("say:1")["prompt"])
+	var one_maker := ShowProducer.new(studio, {"title": "Show", "brief": "A brief.", "deck": []})
+	var one := String(AskedSteps.of(one_maker).question("say:1")["prompt"])
 	_ok(not one.contains("ABOUT-ONE") and not one.contains("<!-- act:") and not one.contains("<!-- quiet:")
 		and one.contains("THE HANDS IN THIS PASSAGE") and one.contains("the base is laid on"),
 		"its reader is told its beat's planned work, never acts on disk, and no act or quiet mark of the table's")

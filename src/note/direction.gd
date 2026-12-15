@@ -7,7 +7,7 @@ class_name Direction
 ##
 ## A component of its own, on any note: the Direction card ([DirectionCard]) keeps it in the note's `ghost: direction:`
 ## block, and whatever runs agents for the note reads it from there through this, never naming the card (a table's
-## Episode card hands it to its producer, [method ShowProducer.with_direction]).
+## Episode card hands it to its producer, [method Pipeline.with_after]).
 ##
 ## An episode keeps the direction it was made from: its producer writes it into the episode as the first step when the
 ## plan is first made ([method ShowProducer._opening]), and every agent behind that episode reads the episode's

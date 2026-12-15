@@ -183,10 +183,9 @@ func pick_item(i: int) -> void:
 ## Every scene an entry can name: the stage first, then the catalog, each once.
 static func scene_names() -> Array:
 	var out: Array = []
-	for i in SceneRoster.SCENES.size():
-		var n := SceneRoster.name_at(i)
-		if not out.has(n):
-			out.append(n)
+	for row in SceneRoster.rows():
+		if not out.has(row.name):
+			out.append(row.name)
 	out.sort()
 	out.erase("stage")
 	out.push_front("stage")

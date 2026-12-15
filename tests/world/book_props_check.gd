@@ -185,7 +185,7 @@ func _one_make() -> void:
 	_ok(String((alone.kept_makes().get("books", {}) as Dictionary).get("v", "")) != v,
 		"control: a desk on rows of its own keeps the version it was chosen at")
 	var look := DressedTop.of("desk", 7, desk.picks())
-	var got := DressedTop.generate({"look": look, "seed": 7}, {})
+	var got := LaidTop.generate({"look": look, "seed": 7}, {})
 	var cloth := 0
 	for t: Variant in got["things"]:
 		if String((t as Dictionary)["key"]) == "books":

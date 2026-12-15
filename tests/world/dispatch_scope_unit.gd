@@ -1,6 +1,6 @@
 extends "res://tests/unit_case.gd"
 
-## Test for what the receiver's scope draws ([RadioBand], [method ReceiverSound.receiver_wave]; how, [SignalScope], is
+## Test for what the receiver's scope draws ([RadioBand], [method BandSound.receiver_wave]; how, [SignalScope], is
 ## tests/audio/signal_scope_unit.gd's). It holds:
 ##
 ## - the receiver's own static: idle a faint hiss, opened up by a storm; a pop the receiver plays is a spike on the trace where
@@ -24,27 +24,27 @@ func _init() -> void:
 		"words": [[1.25, 1.75], [2.5, 3.2]]}
 	var open := [crackle, station]
 	# the static: faint idle, opened by a storm, nothing with the grid down
-	var idle := _rms(ReceiverSound.receiver_wave(open, 5.0, n, rate, 1.0, true))
-	var storm := _rms(ReceiverSound.receiver_wave(open, 15.0, n, rate, 1.0, true))
+	var idle := _rms(BandSound.receiver_wave(open, 5.0, n, rate, 1.0, true))
+	var storm := _rms(BandSound.receiver_wave(open, 15.0, n, rate, 1.0, true))
 	_ok(idle > 0.0 and idle < 0.003 and storm > idle * 3.0, "idle the receiver hisses faintly, a storm opens it up (%.5f, %.5f)"
 		% [idle, storm])
-	var dead := ReceiverSound.receiver_wave(open, 15.0, n, rate, 1.0, false)
+	var dead := BandSound.receiver_wave(open, 15.0, n, rate, 1.0, false)
 	_ok(_peak(dead) == 0.0, "with the grid down the receiver is silent")
 	# a pop the receiver plays, alone in the 40 ms before it and loud: a spike where it is heard
 	var slot := -1
-	var prob := func(s: int) -> bool: return ReceiverSound.unit(7, s) < ReceiverSound.POP_RATE * ReceiverSound.POP_SLOT \
-		* ReceiverSound.receiver_level(crackle, float(s) * ReceiverSound.POP_SLOT)
+	var prob := func(s: int) -> bool: return BandSound.unit(7, s) < BandSound.POP_RATE * BandSound.POP_SLOT \
+		* BandSound.receiver_level(crackle, float(s) * BandSound.POP_SLOT)
 	for s in range(300, 2200):
-		if prob.call(s) and ReceiverSound.unit(14, s) > 0.7:
+		if prob.call(s) and BandSound.unit(14, s) > 0.7:
 			var alone := true
 			for e in range(s - 12, s):
 				alone = alone and not prob.call(e)
 			if alone:
 				slot = s
 				break
-	var onset := 10.0 + float(slot) * ReceiverSound.POP_SLOT
-	var at := ReceiverSound.receiver_wave(open, onset + 0.01, n, rate, 1.0, true)
-	var before := ReceiverSound.receiver_wave(open, onset - 0.0005, n, rate, 1.0, true)
+	var onset := 10.0 + float(slot) * BandSound.POP_SLOT
+	var at := BandSound.receiver_wave(open, onset + 0.01, n, rate, 1.0, true)
+	var before := BandSound.receiver_wave(open, onset - 0.0005, n, rate, 1.0, true)
 	var lead := at.slice(0, n - int(0.012 * float(rate)))
 	var spike := _peak(at.slice(n - int(0.012 * float(rate))))
 	_ok(slot > 0 and spike > _rms(lead) * 4.0, "a pop the receiver plays is a spike where it is heard (%.4f over %.5f)"

@@ -89,7 +89,7 @@ func _sanitize() -> bool:
 	var once := Soundscape.sanitize(HATCHLINGS)
 	var twice := Soundscape.sanitize(once)
 	_ok(str(once) == str(twice), "made safe twice reads otherwise:\n    %s\n    %s" % [str(once), str(twice)])
-	var words := Soundscape.describe()
+	var words := SetTold.soundscape_language()
 	for k: Variant in Soundscape.CALLS:
 		_ok(words.contains("- %s:" % k), "the vocabulary does not name the call %s" % k)
 	_ok(words.contains("creatures") and Soundscape.summary(once).contains("hatchlings"),

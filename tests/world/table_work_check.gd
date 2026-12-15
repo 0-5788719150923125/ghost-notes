@@ -188,7 +188,7 @@ static func _kettle_spec() -> Dictionary:
 ## nothing beside a `press` that is found are each refused.
 func _press_part() -> bool:
 	var m := _format()
-	var at := Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y)
+	var at := Vector3(BuiltTop.ORIGIN.x, 0.0, BuiltTop.ORIGIN.y)
 	_stand(m, _kettle_spec(), "kettle", at)
 	_stand(m, _kettle_spec(), "spoon", at + Vector3(0.0, 0.0, 0.15))
 	var stir := func(around: String, press: String) -> Dictionary:
@@ -245,8 +245,8 @@ func _press_part() -> bool:
 
 func _grind() -> bool:
 	var m := _format()
-	var mortar := _stand(m, _mortar_spec(), "mortar", Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y))
-	_stand(m, _mortar_spec(), "pestle", Vector3(Tables.ORIGIN.x + 0.12, 0.0, Tables.ORIGIN.y))
+	var mortar := _stand(m, _mortar_spec(), "mortar", Vector3(BuiltTop.ORIGIN.x, 0.0, BuiltTop.ORIGIN.y))
+	_stand(m, _mortar_spec(), "pestle", Vector3(BuiltTop.ORIGIN.x + 0.12, 0.0, BuiltTop.ORIGIN.y))
 	var acts := {"acts": [{"name": "grind", "beat": 1, "length": 6,
 		"tracks": [{"thing": "pestle", "part": "pestle", "law": "aim",
 			"tip": {"point": "tip", "around": "mortar.floor", "radius": 1.5, "period": 1.5, "press": "mortar", "gap": 0.3},
@@ -303,8 +303,8 @@ func _rub() -> bool:
 	var spans := []
 	for reach: Variant in [2.0, 0.1]:
 		var m := _format()
-		_stand(m, _mortar_spec(), "mortar", Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y))
-		_stand(m, _mortar_spec(), "pestle", Vector3(Tables.ORIGIN.x + 0.12, 0.0, Tables.ORIGIN.y))
+		_stand(m, _mortar_spec(), "mortar", Vector3(BuiltTop.ORIGIN.x, 0.0, BuiltTop.ORIGIN.y))
+		_stand(m, _mortar_spec(), "pestle", Vector3(BuiltTop.ORIGIN.x + 0.12, 0.0, BuiltTop.ORIGIN.y))
 		m._work.build({"acts": [{"name": "rub", "beat": 1, "length": 6, "tracks": [{"thing": "pestle", "part": "pestle",
 			"law": "rub", "at": "mortar.floor", "rub": {"law": "strokes", "pace": 1.5, "reach": reach}, "press": "mortar",
 			"gap": 0.3}]}]}, 1)
@@ -331,8 +331,8 @@ func _rub() -> bool:
 	_ok(float(spans[1]) < float(spans[0]) * 0.3, "control: a rub of a hair's reach goes as far (%.1f against %.1f cm)"
 		% [float(spans[1]) * 100.0, float(spans[0]) * 100.0])
 	var g := _format()
-	_stand(g, _mortar_spec(), "mortar", Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y))
-	_stand(g, _mortar_spec(), "pestle", Vector3(Tables.ORIGIN.x + 0.12, 0.0, Tables.ORIGIN.y))
+	_stand(g, _mortar_spec(), "mortar", Vector3(BuiltTop.ORIGIN.x, 0.0, BuiltTop.ORIGIN.y))
+	_stand(g, _mortar_spec(), "pestle", Vector3(BuiltTop.ORIGIN.x + 0.12, 0.0, BuiltTop.ORIGIN.y))
 	g._work.build({"acts": [{"name": "work", "beat": 1, "length": 6, "tracks": [{"thing": "pestle", "part": "pestle",
 		"law": "aim", "tip": {"point": "tip", "at": "mortar.floor", "rub": {"law": "strokes", "pace": 1.5, "reach": 1.5},
 			"press": "mortar", "gap": 0.3},
@@ -432,7 +432,7 @@ func _bench(laid: bool) -> EpisodeSetPart:
 	pestle["at"] = [0, 1.2, 0]
 	pestle["points"] = {"tip": [0, 1.2, 0], "grip": [0, 13.2, 0]}
 	mortar["parts"] = [(mortar["parts"] as Array)[0], pestle]
-	_stand(m, spec, "mortar", Vector3(Tables.ORIGIN.x - 0.29, 0.0, Tables.ORIGIN.y - 0.12))
+	_stand(m, spec, "mortar", Vector3(BuiltTop.ORIGIN.x - 0.29, 0.0, BuiltTop.ORIGIN.y - 0.12))
 	var acts: Array = [
 		{"name": "bring-mortar", "beat": "intro", "length": 3,
 			"tracks": [{"thing": "mortar", "law": "carry", "to": "work", "lift": 4}]},
@@ -554,8 +554,8 @@ func _seated() -> bool:
 			"joint": {"kind": "free"}}]},
 		{"name": "crate", "parts": [{"shape": "box", "size": [10, 10, 10], "material": "wood"}]}],
 		"materials": {"wood": {"kind": "wood", "color": "#6a4a2a"}, "glass": {"kind": "ceramic", "color": "#9ab"}}}
-	_stand(m, spec, "rack", Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y))
-	_stand(m, spec, "crate", Vector3(Tables.ORIGIN.x + 0.2, 0.0, Tables.ORIGIN.y))
+	_stand(m, spec, "rack", Vector3(BuiltTop.ORIGIN.x, 0.0, BuiltTop.ORIGIN.y))
+	_stand(m, spec, "crate", Vector3(BuiltTop.ORIGIN.x + 0.2, 0.0, BuiltTop.ORIGIN.y))
 	m._work.build({"acts": [
 		{"name": "lift-out", "beat": 1, "length": 2,
 			"tracks": [{"thing": "rack", "part": "vial", "law": "path", "keys": [{"at": 0}, {"at": 1, "by": [0, 10, 0]}]}]},
@@ -588,8 +588,8 @@ func _set_down() -> bool:
 				"material": "glass", "joint": {"kind": "free"}}]},
 		{"name": "book", "parts": [{"shape": "box", "size": [14, 4, 10], "material": "glass"}]}],
 		"materials": {"glass": {"kind": "ceramic", "color": "#5a7a6a"}}}
-	_stand(m, spec, "jar", Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y))
-	_stand(m, spec, "book", Vector3(Tables.ORIGIN.x + 0.25, 0.0, Tables.ORIGIN.y))
+	_stand(m, spec, "jar", Vector3(BuiltTop.ORIGIN.x, 0.0, BuiltTop.ORIGIN.y))
+	_stand(m, spec, "book", Vector3(BuiltTop.ORIGIN.x + 0.25, 0.0, BuiltTop.ORIGIN.y))
 	m._work.build({"acts": [
 		{"name": "lid-off", "beat": 1, "length": 2,
 			"tracks": [{"thing": "jar", "part": "lid", "law": "carry", "to": [9, 0, 6], "turn": [90, 0, 0], "lift": 4,
@@ -650,7 +650,7 @@ func _carry() -> bool:
 	m._work.runs = [{"i": 0, "t0": 20.0, "t1": 23.0}, {"i": 1, "t0": 40.0, "t1": 43.0}]
 	m._work._timelines()
 	var node: Node3D = jar["node"]
-	var target := Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y + 0.05)
+	var target := Vector3(BuiltTop.ORIGIN.x, 0.0, BuiltTop.ORIGIN.y + 0.05)
 	m._work.tick(21.5)
 	_ok(node.position.y > 0.03, "a jar carried was not lifted on the way: %s" % node.position)
 	m._work.tick(30.0)
@@ -670,7 +670,7 @@ func _through_keys() -> bool:
 	var spec := {"things": [{"name": "jar",
 		"parts": [{"shape": "lathe", "profile": [[0, 0], [3, 0], [3, 8], [0, 8]], "material": "glass"}]}],
 		"materials": {"glass": {"kind": "ceramic", "color": "#5a7a6a"}}}
-	var jar: Node3D = _stand(m, spec, "jar", Vector3(Tables.ORIGIN.x - 0.2, 0.0, Tables.ORIGIN.y))["node"]
+	var jar: Node3D = _stand(m, spec, "jar", Vector3(BuiltTop.ORIGIN.x - 0.2, 0.0, BuiltTop.ORIGIN.y))["node"]
 	var carry := func(to: Array, between: Array) -> Dictionary:
 		return {"thing": "jar", "law": "carry", "to": to, "lift": 0, "between": between}
 	m._work.build({"acts": [
@@ -710,7 +710,7 @@ func _through_keys() -> bool:
 	# ...and each still ends where it was taken, and goes nowhere past it (looked at as it ends: its next act 14 s on, the hand
 	# lets it go there and it is set down, [constant WorkPhysics.HOLD_MOST])
 	m._work.tick(55.99)
-	var end := Vector3(Tables.ORIGIN.x - 0.02, 0.04, Tables.ORIGIN.y)
+	var end := Vector3(BuiltTop.ORIGIN.x - 0.02, 0.04, BuiltTop.ORIGIN.y)
 	_ok(jar.position.distance_to(end) < 0.002, "carries gone on through do not end where the last one takes it: %s, not %s"
 		% [jar.position, end])
 	var widest := -INF
@@ -767,8 +767,8 @@ func _reading_bench() -> EpisodeSetPart:
 	mortar["parts"] = [(mortar["parts"] as Array)[0], (mortar["parts"] as Array)[1], pestle]
 	(spec["things"] as Array).append({"name": "jar",
 		"parts": [{"shape": "lathe", "profile": [[0, 0], [3, 0], [3, 8], [0, 8]], "material": "stone"}]})
-	_stand(m, spec, "mortar", Vector3(Tables.ORIGIN.x - 0.3, 0.0, Tables.ORIGIN.y - 0.14))
-	_stand(m, spec, "jar", Vector3(Tables.ORIGIN.x + 0.3, 0.0, Tables.ORIGIN.y - 0.14))
+	_stand(m, spec, "mortar", Vector3(BuiltTop.ORIGIN.x - 0.3, 0.0, BuiltTop.ORIGIN.y - 0.14))
+	_stand(m, spec, "jar", Vector3(BuiltTop.ORIGIN.x + 0.3, 0.0, BuiltTop.ORIGIN.y - 0.14))
 	m._work.build({"acts": [
 		{"name": "fetch-mortar", "beat": 1, "length": 3,
 			"tracks": [{"thing": "mortar", "law": "carry", "to": "work", "lift": 4}]},
@@ -857,7 +857,7 @@ func _live_words() -> bool:
 					s0, s1, est, t)
 			m._work.tick(t)
 			var nodes: Array = m._work.things.map(func(th: WorkThing) -> Node3D: return th.node)
-			nodes.append_array(m._work.works.map(func(wk: WorkPiece) -> Node3D: return wk.node))
+			nodes.append_array(m._work.works.map(func(wk: WorkedPart) -> Node3D: return wk.node))
 			for n: Variant in nodes:
 				var at: Vector3 = m._work._world_of(n).origin
 				if last.has(n):
@@ -902,7 +902,7 @@ func _live_words() -> bool:
 ## A cue at an unknown word also blocks later cues whose words are already known.
 func _cue_order() -> bool:
 	var m := _format()
-	_stand(m, _mortar_spec(), "mortar", Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y))
+	_stand(m, _mortar_spec(), "mortar", Vector3(BuiltTop.ORIGIN.x, 0.0, BuiltTop.ORIGIN.y))
 	m._work.build({"acts": [
 		{"name": "open", "beat": 1, "length": 5,
 			"tracks": [{"thing": "mortar", "part": "herbs", "state": "glow", "law": "to", "value": 0.5}]},
@@ -931,7 +931,7 @@ func _cue_order() -> bool:
 ## word waits for its word.
 func _after_quiet() -> bool:
 	var m := _format()
-	_stand(m, _mortar_spec(), "mortar", Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y))
+	_stand(m, _mortar_spec(), "mortar", Vector3(BuiltTop.ORIGIN.x, 0.0, BuiltTop.ORIGIN.y))
 	m._work.build({"acts": [
 		{"name": "open", "beat": 1, "length": 5,
 			"tracks": [{"thing": "mortar", "part": "herbs", "state": "glow", "law": "to", "value": 0.5}]},
@@ -985,7 +985,7 @@ func _after_quiet() -> bool:
 ## with no word cueing the next act, it fills to the beat's end less what that act takes.
 func _until_its_word() -> bool:
 	var m := _format()
-	_stand(m, _mortar_spec(), "mortar", Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y))
+	_stand(m, _mortar_spec(), "mortar", Vector3(BuiltTop.ORIGIN.x, 0.0, BuiltTop.ORIGIN.y))
 	m._work.build({"acts": [
 		{"name": "grind", "beat": 1, "length": "under",
 			"tracks": [{"thing": "mortar", "part": "herbs", "state": "grow", "law": "to", "value": 0.3}]},
@@ -1030,7 +1030,7 @@ func _until_its_word() -> bool:
 ## over seven times, the other under three.
 func _spare_to_work() -> bool:
 	var m := _format()
-	_stand(m, _mortar_spec(), "mortar", Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y))
+	_stand(m, _mortar_spec(), "mortar", Vector3(BuiltTop.ORIGIN.x, 0.0, BuiltTop.ORIGIN.y))
 	m._work.build({"acts": [
 		{"name": "trips", "beat": 1, "length": "under",
 			"tracks": [{"thing": "mortar", "part": "herbs", "state": "grow", "law": "to", "value": 0.3}]},
@@ -1080,7 +1080,7 @@ func _copies() -> bool:
 		{"name": "slips", "shape": "box", "size": [7, 0.12, 3], "at": [-8, 0, 0], "material": "paper", "joint": {"kind": "free"},
 			"copies": {"line": {"count": 4, "step": [0, 0.13, 0]}}}]}],
 		"materials": {"clay": {"kind": "ceramic", "color": "#6a5a4a"}, "paper": {"kind": "paper", "color": "#eee6d0"}}}
-	_stand(m, spec, "inkpot and slips", Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y))
+	_stand(m, spec, "inkpot and slips", Vector3(BuiltTop.ORIGIN.x, 0.0, BuiltTop.ORIGIN.y))
 	var lift := func(part: String) -> Dictionary:
 		return {"name": "lift " + part, "beat": 1, "length": 2,
 			"tracks": [{"thing": "inkpot and slips", "part": part, "law": "path",
@@ -1147,8 +1147,8 @@ func _cued() -> bool:
 	_ok(si >= 0 and si < spoken.size() and spoken[si] == "grind", "the cue is not on the word after it: %s"
 		% (spoken[si] if si >= 0 and si < spoken.size() else "none"))
 	var m := _format()
-	_stand(m, _mortar_spec(), "mortar", Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y))
-	_stand(m, _mortar_spec(), "pestle", Vector3(Tables.ORIGIN.x + 0.12, 0.0, Tables.ORIGIN.y))
+	_stand(m, _mortar_spec(), "mortar", Vector3(BuiltTop.ORIGIN.x, 0.0, BuiltTop.ORIGIN.y))
+	_stand(m, _mortar_spec(), "pestle", Vector3(BuiltTop.ORIGIN.x + 0.12, 0.0, BuiltTop.ORIGIN.y))
 	m._work.build({"acts": [
 		{"name": "drop", "beat": 1, "length": 2,
 			"tracks": [{"thing": "mortar", "part": "herbs", "state": "grow", "law": "to", "value": 1.2}]},
@@ -1310,7 +1310,7 @@ func _held_up() -> bool:
 		var air: bool = where == "air"
 		m._work.runs = [{"i": 0, "t0": 2.0, "t1": 5.0}, {"i": 1, "t0": 5.9 if air else 14.0, "t1": 8.9 if air else 17.0}]
 		m._work._timelines()
-		var sent := Vector3(Tables.ORIGIN.x, 0.08 if where == "air" else 0.0, Tables.ORIGIN.y + 0.05)
+		var sent := Vector3(BuiltTop.ORIGIN.x, 0.08 if where == "air" else 0.0, BuiltTop.ORIGIN.y + 0.05)
 		var most := 0.0
 		var far := 0.0
 		var last := Vector3.INF
@@ -1423,7 +1423,7 @@ func _put_back() -> bool:
 	# held there over its crock
 	for how: Variant in ["home", "to", "held"]:
 		var m := _format()
-		_stand(m, BACK_SPEC, "crock", Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y - 0.1))
+		_stand(m, BACK_SPEC, "crock", Vector3(BuiltTop.ORIGIN.x, 0.0, BuiltTop.ORIGIN.y - 0.1))
 		var back: Dictionary = {"thing": "crock", "part": "lid", "law": "carry", "lift": 4}
 		if how != "home":
 			back["to"] = [0, 9.5 if how == "held" else 6.4, -10]
@@ -1463,7 +1463,7 @@ func _put_back() -> bool:
 		m._root3.free()
 	# The pestle: laid aside (2-4 s), its mortar carried 20 cm (5-7 s), the pestle carried home (8-10 s)
 	var p := _format()
-	_stand(p, BACK_SPEC, "mortar", Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y - 0.1))
+	_stand(p, BACK_SPEC, "mortar", Vector3(BuiltTop.ORIGIN.x, 0.0, BuiltTop.ORIGIN.y - 0.1))
 	p._work.build({"acts": [
 		{"name": "aside", "beat": 1, "length": 2,
 			"tracks": [{"thing": "mortar", "part": "pestle", "law": "carry", "to": [-15, 0, -10], "turn": [0, 0, 90], "lift": 4,
@@ -1488,8 +1488,8 @@ func _put_back() -> bool:
 	# The mortar set down by the tray, its box's corner over it - and, the control, over it
 	for over: Variant in [false, true]:
 		var q := _format()
-		_stand(q, BACK_SPEC, "mortar", Vector3(Tables.ORIGIN.x - 0.3, 0.0, Tables.ORIGIN.y - 0.1))
-		_stand(q, BACK_SPEC, "tray", Vector3(Tables.ORIGIN.x + (0.06 if over else 0.086), 0.0, Tables.ORIGIN.y - 0.1))
+		_stand(q, BACK_SPEC, "mortar", Vector3(BuiltTop.ORIGIN.x - 0.3, 0.0, BuiltTop.ORIGIN.y - 0.1))
+		_stand(q, BACK_SPEC, "tray", Vector3(BuiltTop.ORIGIN.x + (0.06 if over else 0.086), 0.0, BuiltTop.ORIGIN.y - 0.1))
 		q._work.build({"acts": [{"name": "down", "beat": 1, "length": 2,
 			"tracks": [{"thing": "mortar", "law": "carry", "to": [0, 0, -10], "lift": 6, "down": true}]}]}, 1)
 		q._work.runs = [{"i": 0, "t0": 2.0, "t1": 4.0}]

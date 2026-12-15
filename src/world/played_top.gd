@@ -7,7 +7,7 @@ class_name PlayedTop
 ## its folder, its seed and the [Format] it is shown in. A pure function of show time and when each event was reached ([method
 ## schedule]): a render, a scrub and a live reading all see the same top.
 ##
-## It hands each to what does it: [HandThrows], [StoodPieces], [ShownFlat], [LensPages], [CutoutBook], [ModeledLand], [FilmedTop].
+## It hands each to what does it: [HandThrows], [StoodByHand], [ShownFlat], [OverFrame], [CutoutShow], [ModeledLand], [FilmedTop].
 ## What it reads is the work's own (its root, its things and their meshes, the eye), what its members answer (which event a
 ## reading's action names, [method Work.event_of]; the beat it begins, [method Work.beat_of]: the `intro` beat opens the show;
 ## whether the set is on a stage; a breath), and of the format its feed's cameras, the frame it is shown in (the `aspect`
@@ -38,9 +38,9 @@ var seed_value := 0
 var root: Node3D
 var film: FilmedTop
 var throws: HandThrows
-var pieces: StoodPieces
+var pieces: StoodByHand
 var shown: ShownFlat
-var pages: LensPages
+var pages: OverFrame
 ## When each event was reached, by its id (seconds of show time).
 var times := {}
 var _land: ModeledLand = null
@@ -65,7 +65,7 @@ func _init(w: Work, of_kind: PlayedKind, session: Dictionary, folder: String, se
 		film.board = kind.sat.lies(_board())
 	film.ground = _ground
 	film.blocked = _blocks
-	pieces = StoodPieces.new(kind.row["pieces"])
+	pieces = StoodByHand.new(kind.row["pieces"])
 	pieces.when = _when
 	pieces.ground = _ground
 	film.standing = pieces.standing
@@ -79,7 +79,7 @@ func _init(w: Work, of_kind: PlayedKind, session: Dictionary, folder: String, se
 	throws.landed.connect(_plan)
 	shown = ShownFlat.new(kind.row["shown"])
 	shown.when = _when
-	pages = LensPages.new(kind.row["pages"])
+	pages = OverFrame.new(kind.row["pages"])
 
 
 func _board() -> Dictionary:
@@ -173,9 +173,9 @@ func _stand_events() -> void:
 	var ways := kind.in_the_way(game)
 	var minis := _modeled()
 	var alive := {}
-	var composed := CutoutBook.composed(game)
+	var composed := CutoutShow.composed(game)
 	if composed:
-		var b := CutoutBook.new(game, dir, PageStaging.of(String(kind.row["staging"]), _aspect()))
+		var b := CutoutShow.new(game, dir, StillStaging.of(String(kind.row["staging"]), _aspect()))
 		b.seed = seed_value
 		b.build()
 		b.speech = _speech
@@ -184,11 +184,11 @@ func _stand_events() -> void:
 		var id := int(d["id"])
 		var pic := int(d.get("pic", 0))
 		var name := String(d.get("figure", ""))
-		var life: StoodPieces.Life = alive.get(name)
+		var life: StoodByHand.Life = alive.get(name)
 		match String(d.get("kind", "")):
 			"map":
 				for k: String in alive:
-					(alive[k] as StoodPieces.Life).ends.append(id)
+					(alive[k] as StoodByHand.Life).ends.append(id)
 				alive.clear()
 				map = maps[pic - 1] if pic >= 1 and pic <= maps.size() else {}
 				if not map.is_empty():
@@ -198,13 +198,13 @@ func _stand_events() -> void:
 					alive[name] = _place(d, map, minis)
 			"move":
 				if life != null:
-					life.step(id, StoodPieces.MOVE, sat.square(map, d.get("to", [0, 0])))
+					life.step(id, StoodByHand.MOVE, sat.square(map, d.get("to", [0, 0])))
 			"fall":
 				if life != null:
-					life.step(id, StoodPieces.FALL)
+					life.step(id, StoodByHand.FALL)
 			"rise":
 				if life != null:
-					life.step(id, StoodPieces.RISE)
+					life.step(id, StoodByHand.RISE)
 			"remove":
 				if life != null:
 					life.ends.append(id)
@@ -246,8 +246,8 @@ func _modeled() -> Dictionary:
 	return m if m is Dictionary and (m as Dictionary).get("figures") is Dictionary else {"figures": {}}
 
 
-func _place(d: Dictionary, map: Dictionary, minis: Dictionary) -> StoodPieces.Life:
-	var life := StoodPieces.Life.new()
+func _place(d: Dictionary, map: Dictionary, minis: Dictionary) -> StoodByHand.Life:
+	var life := StoodByHand.Life.new()
 	life.name = String(d.get("figure", ""))
 	life.placed = int(d["id"])
 	life.walks = bool(map.get("model", false))

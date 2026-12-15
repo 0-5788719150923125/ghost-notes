@@ -1,6 +1,6 @@
 {"label": "Underwater",
 	"blurb": "Looking up through flowing water: shafts of light from the surface, bubbles rising, a deep wash in the water's own color.",
-	"framing": "field",
+	"rotation": ["drift"], "washes": true, "framing": "field",
 	"view": {"move": 0.015, "zoom": 0.025},
 	"fields": {
 		"caustics": {"label": "Caustics", "type": "count", "range": [7, 11],

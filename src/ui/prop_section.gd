@@ -200,7 +200,7 @@ func scene_of(_key: String) -> Dictionary:
 
 
 ## The whole of what it sets down refined in a conversation, the card's Refine… over its rows ([PropsCard], [TextRefine]):
-## `{chat, what, tip}` - the conversation ([WriterChat]) with an agent that looks at the whole scene and changes it, what it is of
+## `{chat, what, tip}` - the conversation ([TalkedOver]) with an agent that looks at the whole scene and changes it, what it is of
 ## ("the study") and the button's words on hover; {} where the scene is refined a prop at a time only.
 func refines_all() -> Dictionary:
 	return {}

@@ -2,7 +2,7 @@ extends RefCounted
 class_name SmallScreen
 
 ## SmallScreen - what a small screen says in each of its modes (a phone's call, its ring, a message being read; a pager's, a
-## parking meter's), as rows ([constant SCHEMA], data/screens/): each mode some lines, each line its own words, or what whoever
+## parking meter's), as rows ([constant SCHEMA], a play's `screen`): each mode some lines, each line its own words, or what whoever
 ## has the screen tells it by a name, and where it stands; and a mode may show a thread, messages from either side, the newest at
 ## the foot. It says where each line goes ([method rows], [method filling]); the face it names draws them.
 ##
@@ -86,10 +86,6 @@ var margin := 0.0
 var _font: Font
 var _modes := {}
 
-static var _made := {}
-static var _guard := Mutex.new()
-
-
 func _init(of_row: Dictionary) -> void:
 	var row: Dictionary = Schema.filled(of_row, SCHEMA)
 	face = String(row["face"])
@@ -112,17 +108,6 @@ func _init(of_row: Dictionary) -> void:
 			line.wraps = bool(l["wraps"])
 			m.lines.append(line)
 		_modes[k] = m
-
-
-## Screen [param named] (data/screens/), read once.
-static func of(named: String) -> SmallScreen:
-	_guard.lock()
-	var out: SmallScreen = _made.get(named)
-	if out == null:
-		out = SmallScreen.new(Data.read("screens", named))
-		_made[named] = out
-	_guard.unlock()
-	return out
 
 
 ## What its face is filled with in mode [param mode], told [param told] by name: dark in a mode it does not have.

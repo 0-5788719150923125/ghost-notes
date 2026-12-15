@@ -96,8 +96,9 @@ func _ready() -> void:
 	_writer.setup(SECTION, PackedStringArray(_doc_blocks()), "song" if _attached.has("sound") else SECTION)
 	_writer.refine_folder = func() -> String: return NoteUpload.folder_of(path)
 	_writer.refine_parts = func() -> Array: return _attached
-	_writer.refine_tools = func(t: TextTools) -> Object: return ThingsTools.beside(t, _things,
-		func() -> Array: return FacetCard.shown_in(_cards))
+	_writer.refine_tools = func(t: Object) -> Object:
+		return Asking.ask("tools", ["things", {"text": t, "store": _things,
+			"shown": func() -> Array: return FacetCard.shown_in(_cards)}])
 	_writer.bind_note()
 	_writer.doc.moved.connect(_on_note_moved)
 	script_card.add_child(_writer)

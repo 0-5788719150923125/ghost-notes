@@ -85,7 +85,7 @@ func _light(extra: Dictionary = {}, sun: Dictionary = {"look": "sun", "from": "b
 ## The table a camera on episode 1234 sees, on the old board table's top.
 func _seen() -> PackedVector3Array:
 	var lay := NamedPlaces.of("table").seated(1234)
-	var top := Tables.sanitize(null, null, {}, [])["top"] as Dictionary
+	var top := BuiltTop.sanitize(null, null, {}, [])["top"] as Dictionary
 	return TopView.seen_points(lay["camera"], float(lay["fov"]), top, NamedPlaces.of("table").seen,
 		NamedPlaces.of("table").seen_by)
 
@@ -154,7 +154,7 @@ func _sanitize() -> bool:
 
 
 func _vocabulary() -> bool:
-	var text := Lights.describe()
+	var text := SetTold.lights_language()
 	var missing := PackedStringArray()
 	for reg: Variant in [Lights.SUNS, Lights.SCREENS, Lights.LATTICES, Lights.BIRDS, Lights.LAMPS, Lights.FROM]:
 		for k: Variant in reg:

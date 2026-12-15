@@ -54,6 +54,7 @@ var _scratch := ""
 
 
 func _init() -> void:
+	AgentsHere.register()
 	_scratch = OS.get_user_data_dir().path_join("letter_rows_check")
 	Files.remove_tree(_scratch)
 	Sketches.root = _scratch
@@ -287,7 +288,7 @@ func _desk() -> void:
 		"what is written on the index cards is kept in the block, carried by the document to the desk with the letter's hand, and round trips through the frontmatter, its lines and all")
 	# ...and begins near the card's top, all the desk's shot shows of it: its first line whole in the top 2 cm (the control: a
 	# wider margin, its first line under the shot's edge)
-	var made: Dictionary = DressedTop.generate({"look": DressedTop.of("desk", 4230,
+	var made: Dictionary = LaidTop.generate({"look": DressedTop.of("desk", 4230,
 		DressedTop.picks_of("desk", {"card_text": address, "hand": "kalam",
 		"things": ["cards"]})), "seed": 4230}, {})
 	var on := (made["root"] as Node).find_child("writing", true, false) as FaceWords

@@ -7,5 +7,5 @@
 			"hue": 1.0, "times": "key_strength", "shafts": true},
 		{"light": {"name": "Bounce", "kind": "omni", "color": "#405060", "energy": 0.4, "at": [-0.5, 1.8, 0.4], "range": 3.0}}
 	]}},
-	{"part": "laid_top", "settings": {"recipe": "res://tests/fixtures/layouts/watch_bench.json"}}
+	{"part": "top", "settings": {"follows": "script", "recipe": "res://tests/fixtures/layouts/watch_bench.json"}}
 ]}

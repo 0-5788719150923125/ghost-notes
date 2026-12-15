@@ -178,7 +178,7 @@ func _sound_row(cls: String, r: PipelineRow) -> void:
 func _thing_row(role: String, r: PipelineRow) -> void:
 	var made := makes.designed(role)
 	var row: Dictionary = PropMakes.ROLES[PropMakes.role_of_key(role)]
-	var running: Dictionary = RoleDesign.running.get(makes.design_key(role), {})
+	var running: Dictionary = Designing.running.get(makes.design_key(role), {})
 	r.label = PropMakes.name_of(PropMakes.role_of_key(role), makes.make_of(role)) if made else String(row["label"])
 	r.vars = {"made": made, "place": makes.place()}
 	r.state = "missing"
@@ -232,7 +232,7 @@ func made_generate() -> void:
 		head.design()
 	var asked := false
 	for role: String in _wanting():
-		if not RoleDesign.running.has(makes.design_key(role)):
+		if not Designing.running.has(makes.design_key(role)):
 			asked = true
 			makes.design(role, makes.to_replace(role))
 	if not asked:
@@ -241,7 +241,7 @@ func made_generate() -> void:
 
 func made_busy() -> bool:
 	return head.busy() or hands.planning() or hands.maker.busy() \
-		or makes.set_roles().any(func(r: Variant) -> bool: return RoleDesign.running.has(makes.design_key(String(r))))
+		or makes.set_roles().any(func(r: Variant) -> bool: return Designing.running.has(makes.design_key(String(r))))
 
 
 func made_blocked() -> String:

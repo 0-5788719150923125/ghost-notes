@@ -33,7 +33,7 @@ const SURFACES := {
 		"blurb": "Two things held up together: one carried on the other, the motion between them."},
 	"body": {"label": "A body", "script": "res://src/world/body_surface.gd", "come": 0.0, "go": 0.0, "swept": true,
 		"blurb": "Any hard thing in its place: the motion laid on its surface where the hand reaches it."},
-	"held": {"label": "A piece", "script": "res://src/world/held_piece.gd", "come": COME, "go": GO,
+	"held": {"label": "A piece", "script": "res://src/world/held_out.gd", "come": COME, "go": GO,
 		"blurb": "A thing a hand brings out, holds up in view and puts back: what is in it sloshes as it moves."},
 }
 ## The layer of a tool a hand brings, swept over what it works.

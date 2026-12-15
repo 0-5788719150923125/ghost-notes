@@ -1136,32 +1136,6 @@ static func names_in(text: String, own: Dictionary = {}) -> PackedStringArray:
 	return out
 
 
-## What the terms [param terms] of a mark do, term by term, as an agent checking a line before it writes it is told: each
-## term's moves ([method line_of]) and what it is, each word no delivery knows, and each one [param off] sets aside.
-static func explained(terms: String, off: Array = []) -> String:
-	var lines := PackedStringArray()
-	for piece in terms.to_lower().split(","):
-		var term := " ".join(String(piece).strip_edges().split(" ", false))
-		if term.is_empty():
-			continue
-		var names_ := names_in(term)
-		if not names_.is_empty() and off.has(names_[0]):
-			lines.append("%s: set aside here - do not write it" % term)
-			continue
-		var d := parse(term)
-		if not (d["unknown"] as Array).is_empty():
-			lines.append("%s: no delivery knows it - use the bank's words" % term)
-			continue
-		var what := line_of(spec_from(d))
-		var about := blurb_of(names_[0]) if not names_.is_empty() else ""
-		if SHAPES.has(term) or names().get(term, ["", ""])[0] == "shape":
-			what = "a shape over the stretch"
-			about = String(SHAPES[String(names()[term][1])]["blurb"])
-		lines.append("%s: %s%s"
-			% [term, what if not what.is_empty() else "moves nothing", (" (%s)" % about) if not about.is_empty() else ""])
-	return "\n".join(lines) if not lines.is_empty() else "No terms."
-
-
 ## The bank's names by family, for what tells an agent which words it may use: one line a family - and, from what a note says of
 ## its deliveries ([param tuning], [method defs_for]; `about` each own name's words), those it set aside left out, its own names
 ## and those kept in the library listed with what each is, and the speaker's own (`locked`, said wherever they fit) and those

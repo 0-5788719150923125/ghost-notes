@@ -1,0 +1,19 @@
+{
+	"label": "A still pipe",
+	"blurb": "A unit's scene.",
+	"framing": "field",
+	"view": false,
+	"steps": [
+		{
+			"layer": "bore",
+			"set": {
+				"yaw": [],
+				"speed": 0.0,
+				"seams": [
+					2,
+					0
+				]
+			}
+		}
+	]
+}

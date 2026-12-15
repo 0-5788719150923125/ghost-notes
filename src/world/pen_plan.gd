@@ -36,10 +36,10 @@ const REACH_EASE := 0.45
 const ELASTIC_WINDOW := 1.5
 const ELASTIC_FLOOR := 0.3
 ## The page lies blank a moment first: the voice rests this long (seconds) before its first word, and nothing is written
-## before it, while the camera comes in over the empty pad ([PageFramingPart]).
+## before it, while the camera comes in over the empty pad ([WritingFramingPart]).
 const BLANK_PAGE := 4.0
 ## A page turned between two lines: the pen goes off the pad, the sheet goes over, the pen comes back
-## ([PageWatch]'s turn, [constant PARK_CLEAR] and the turn itself).
+## ([WritingWatch]'s turn, [constant PARK_CLEAR] and the turn itself).
 const TURN_REST := TURN + 1.3
 ## The pen ahead of the voice: each word written while the voice says the one this many words before it - and where the
 ## voice must wait for the pen (a new paragraph, a turn, a dense sentence) until a sentence's first that many words are on

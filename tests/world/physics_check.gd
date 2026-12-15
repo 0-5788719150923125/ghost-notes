@@ -89,7 +89,7 @@ static func _stand(m: EpisodeSetPart, spec: Dictionary, name: String, at: Vector
 
 ## A place [param cm] centimeters from the middle of the reading, in the table's space.
 static func _at(cm: Vector3) -> Vector3:
-	return Vector3(Tables.ORIGIN.x + cm.x * 0.01, cm.y * 0.01, Tables.ORIGIN.y + cm.z * 0.01)
+	return Vector3(BuiltTop.ORIGIN.x + cm.x * 0.01, cm.y * 0.01, BuiltTop.ORIGIN.y + cm.z * 0.01)
 
 
 const CUP := {"shape": "lathe", "profile": [[0, 0], [3, 0], [3, 8], [2.6, 8], [2.6, 0.4], [0, 0.4]], "material": "clay"}
@@ -998,7 +998,7 @@ func _cut() -> bool:
 		var middle := (spans[1] as Vector2).y - (spans[1] as Vector2).x
 		_ok(apart and middle > 0.035 and middle < 0.045,
 			"the three pieces lie at %s cm along the board, the middle one %.1f cm long" % [
-			str(spans.map(func(v: Vector2) -> String: return "%.1f..%.1f" % [(v.x - Tables.ORIGIN.x) * 100.0, (v.y - Tables.ORIGIN.x) * 100.0])), middle * 100.0])
+			str(spans.map(func(v: Vector2) -> String: return "%.1f..%.1f" % [(v.x - BuiltTop.ORIGIN.x) * 100.0, (v.y - BuiltTop.ORIGIN.x) * 100.0])), middle * 100.0])
 		var said: String = m._work.check("chop")["text"]
 		_ok(said.contains("CUT into 3 pieces"), "the act does not say the carrot was cut:\n%s" % said)
 	m._root3.free()

@@ -173,11 +173,11 @@ func _cut(format: Format) -> void:
 		if handed != null:
 			_live = handed
 		return
-	var entry: Dictionary = SceneRoster.SCENES[randi() % SceneRoster.SCENES.size()]
-	var sc := SceneRoster.make(String(entry["path"]).get_file().get_basename())
+	var entry: SceneRoster.Row = SceneRoster.rows().pick_random()
+	var sc := SceneRoster.make(entry.name)
 	# The Director's order: init_with_seed first, add_child second (see Director._make_scene); reversed, Node2D
 	# draws the node once uninitialized.
-	sc.init_with_seed(randi(), String(entry["behavior"]))
+	sc.init_with_seed(randi(), entry.behavior)
 	var prev: GhostScene = _live
 	format.host_for(sc).add_child(sc)
 	_live = sc

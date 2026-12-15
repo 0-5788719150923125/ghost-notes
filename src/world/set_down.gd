@@ -2,7 +2,7 @@ extends RefCounted
 class_name SetDown
 
 ## SetDown - things set down on a surface round what is worked there: what a hand placed lies where it was put (kept on the
-## surface), and the rest are packed round it, each other and what is in the way, by a layout's `pack` ([method Layout.pack]).
+## surface), and the rest are packed round it, each other and what is in the way, by a layout's `pack` ([method StoodOn.packed]).
 ## What a hand chose for a thing is read from its look by the thing's kind: `places` (`[x, z]`, meters from the middle), `turns`
 ## (degrees, 0 its front to whoever works there) and `sizes` (times its own).
 ##
@@ -19,7 +19,7 @@ static var _stood_lock := Mutex.new()
 
 
 ## A thing to set down: its kind and its set's row, what [method Props.build] made of it, the box its footprint is (its own
-## space), how it is packed (`packed`, as [method Layout.pack] takes one) and where it lies (`at`, `turn`, `foot`; `lies` false:
+## space), how it is packed (`packed`, as [method StoodOn.packed] takes one) and where it lies (`at`, `turn`, `foot`; `lies` false:
 ## no room).
 class Thing extends RefCounted:
 	var kind := ""
@@ -68,7 +68,7 @@ static func bar(a: Vector2, b: Vector2, over: float, round: float) -> PackedVect
 
 
 ## Where each of [param things] lies, in the order they were set down (what a hand placed first; one with no room is not among
-## them): by [param rule] ([method Layout.pack]) over [param names], clear of [param way] (footprints, x z), what a hand placed
+## them): by [param rule] ([method StoodOn.packed]) over [param names], clear of [param way] (footprints, x z), what a hand placed
 ## held inside [param reach], its `gap` round it. One that `aims` is no hand's to place here. [param first_right]: which side the
 ## first that stands round a band takes.
 static func lay(rule: Dictionary, names: Dictionary, things: Array[Thing], look: Dictionary, reach: Rect2, way: Array,
@@ -89,7 +89,7 @@ static func lay(rule: Dictionary, names: Dictionary, things: Array[Thing], look:
 		t.foot = Layout.footprint(t.at, half, t.turn)
 		placed.append(Layout.footprint(t.at, half + Vector2.ONE * gap * 0.5, t.turn))
 		out.append(t)
-	for got: Dictionary in Layout.pack(rule, free.map(func(t: Thing) -> Dictionary: return t.packed), names, placed, first_right):
+	for got: Dictionary in StoodOn.packed(rule, free.map(func(t: Thing) -> Dictionary: return t.packed), names, placed, first_right):
 		var t := free[int(got["i"])]
 		t.lies = got.has("at")
 		t.at = got.get("at", Vector2.ZERO)

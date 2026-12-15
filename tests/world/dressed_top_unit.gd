@@ -82,7 +82,7 @@ func _laid() -> void:
 ## Each thing of [param look] as it was set down, told [param told]: its footprint, whether its row is tall, and whether it is all
 ## behind the board.
 func _feet(look: Dictionary, seed: int, told: Dictionary) -> Array:
-	var got := DressedTop.generate({"look": look, "seed": seed}, told)
+	var got := LaidTop.generate({"look": look, "seed": seed}, told)
 	var things := DressedTop.stock(COUNTER).things
 	var back := -DressedTop.work_size(COUNTER).y * 0.5
 	var out: Array = []
@@ -126,18 +126,18 @@ func _shown_moved() -> void:
 	var was := {"look": DressedTop.of(COUNTER, 5, picks), "seed": 5}
 	var now := {"look": DressedTop.of(COUNTER, 5, picks.merged({"places": {"mug": [0.5, 0.25]}, "turns": {"mug": 90.0},
 		"sizes": {"mug": 1.5}}, true)), "seed": 5}
-	var a := DressedTop.generate(was, {})
-	var b := DressedTop.generate(now, {})
+	var a := LaidTop.generate(was, {})
+	var b := LaidTop.generate(now, {})
 	var stood := _node(a, "mug")
 	var again := _node(b, "mug")
-	var shown := DressedTop.moved_thing("mug", stood, stood.transform, was, now)
+	var shown := LaidTop.moved_thing("mug", stood, stood.transform, was, now)
 	_ok(shown.origin.distance_to(again.transform.origin) < 1e-4 and shown.basis.is_equal_approx(again.transform.basis)
 		and stood.transform.origin.distance_to(again.transform.origin) > 0.05,
 		"what a hand moved is shown where the top stood again has it (%s, %s; control: it stood at %s)"
 			% [shown.origin, again.transform.origin, stood.transform.origin])
 	picks.erase("places")
 	var let_go := {"look": DressedTop.of(COUNTER, 5, picks), "seed": 5}
-	_ok(DressedTop.moved_thing("mug", stood, stood.transform, was, let_go) == stood.transform,
+	_ok(LaidTop.moved_thing("mug", stood, stood.transform, was, let_go) == stood.transform,
 		"what a hand lets go of stays until the recipe places it")
 	(a["root"] as Node).free()
 	(b["root"] as Node).free()
@@ -152,7 +152,7 @@ static func _node(got: Dictionary, kind: String) -> Node3D:
 
 ## Each thing of [param look] by its kind, as it stood.
 func _stood(look: Dictionary, seed: int) -> Dictionary:
-	var got := DressedTop.generate({"look": look, "seed": seed}, {})
+	var got := LaidTop.generate({"look": look, "seed": seed}, {})
 	var out := {}
 	for t: Dictionary in got["things"]:
 		var node: Node3D = t["made"]["node"]
@@ -164,7 +164,7 @@ func _stood(look: Dictionary, seed: int) -> Dictionary:
 
 func _lamp() -> void:
 	var look := DressedTop.of(COUNTER, 5, {"things": ["lamp"], "mood": "lamplight"})
-	var got := DressedTop.generate({"look": look, "seed": 5}, {})
+	var got := LaidTop.generate({"look": look, "seed": 5}, {})
 	var made: Dictionary = got["things"][0]["made"]
 	var node: Node3D = made["node"]
 	var to_board := -Vector2(node.position.x, node.position.z).normalized()
@@ -180,7 +180,7 @@ func _room() -> void:
 	var before := DressedTop.stood_of(look, 6)
 	_stood(look, 6)
 	var stood := DressedTop.stood_of(look, 6)
-	var full := DressedTop.generate({"look": look, "seed": 6}, {"clear": [1.0, 1.0]})
+	var full := LaidTop.generate({"look": look, "seed": 6}, {"clear": [1.0, 1.0]})
 	(full["root"] as Node).free()
 	_ok(before == ["mug", "eraser"] and stood == before and DressedTop.placed_of(look, 6).is_empty()
 		and DressedTop.stood_of(look, 6).is_empty(),

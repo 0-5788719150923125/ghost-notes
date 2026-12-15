@@ -1,4 +1,4 @@
-{{! WHAT A LEDGER ANSWERS (Ledger, CutoutPages): what is so at a game's table, told to whoever runs the game in the call that asked, and a
+{{! WHAT A LEDGER ANSWERS (Ledger, CutoutStills): what is so at a game's table, told to whoever runs the game in the call that asked, and a
 refusal in the call that got it wrong. `data/ledgers/game.json` names this file. The code gives each part the names it uses. }}
 # needed
 
@@ -159,7 +159,7 @@ a place on the map is [x, y]
 
 {{at}} is off the map, which runs 0 to {{across}} across and 0 to {{down}} down
 
-{{! A PAGE of cut-out drawings (CutoutPages). }}
+{{! A PAGE of cut-out drawings (CutoutStills). }}
 # page.shown
 
 the picture is up: {{set}}{{#angle}} ({{angle}}){{/angle}}{{#cast}}, with {{cast}}{{/cast}}{{^cast}}, empty{{/cast}}{{#new_set}}; a new set, painted from your words{{/new_set}}{{#fresh}}; drawn for the first time: {{fresh}}{{/fresh}} ({{count}} pictures so far tonight)

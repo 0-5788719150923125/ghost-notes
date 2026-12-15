@@ -1,0 +1,42 @@
+{
+	"label": "Pane",
+	"blurb": "A unit's scene.",
+	"framing": "field",
+	"steps": [
+		{
+			"layer": "caustics",
+			"set": {
+				"waves": 4,
+				"speed": 0.02,
+				"height": 0.02,
+				"bends": 1.5,
+				"depth": 0.6,
+				"murk": 0.0,
+				"glare": 0.0,
+				"sun": [
+					200,
+					70
+				],
+				"light": [
+					1.0,
+					0.86,
+					0.62
+				],
+				"dim": 0.25,
+				"floor": [
+					0.08,
+					0.12,
+					0.6
+				],
+				"grain": 0.02,
+				"floor_cells": 64
+			}
+		},
+		{
+			"layer": "dust",
+			"set": {
+				"count": 40
+			}
+		}
+	]
+}

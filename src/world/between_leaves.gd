@@ -1,7 +1,7 @@
 extends RefCounted
 class_name BetweenLeaves
 
-## BetweenLeaves - where a flat thing fixed to one page of a closed stretch of a book lies: in the block its sheet is in, at that
+## BetweenLeaves - where a flat thing fixed to one of many closed leaves lies: in the block its sheet is in, at that
 ## sheet's height, so the block hides all of it but what stands past its edge - a clip, a ribbon, a pressed flower, a ticket kept
 ## between pages. Sheet k is pages 2k + 1 and 2k + 2 (page 0 is the cover's inside); read sheets lie in the left block showing
 ## their back, unread ones in the right showing their face.

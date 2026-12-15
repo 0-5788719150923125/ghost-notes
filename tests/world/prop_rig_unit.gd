@@ -180,7 +180,7 @@ func _run() -> void:
 	_ok(plain.find("FACE THAT SHOWS") < 0 and plain.find("\"follow\"") < 0, "the set dresser is never told a face or follow")
 	_ok(working.find("FACE THAT SHOWS") >= 0 and working.find("\"follow\"") >= 0 and working.find("PARTS A SCENE PLAYS") >= 0,
 		"an agent refining a prop a scene works is told them")
-	_ok(Motions.describe_laws().find("Follow") < 0 and Motions.describe_laws().find("follow") < 0,
+	_ok(ActsTold.describe_laws().find("Follow") < 0 and ActsTold.describe_laws().find("follow") < 0,
 		"the puppeteer is never told follow")
 	(b["node"] as Node).free()
 	_points_in_thing()

@@ -57,6 +57,7 @@ var _fails := 0
 
 
 func _init() -> void:
+	AgentsHere.register()
 		# every check must reach its end: a script error inside one stops it part way and returns nothing, so the test would read
 		# all OK
 	for check: Variant in [_deck, _shuffle, _script, _schedule, _no_cheating, _redo, _helpers, _landing, _printing_inventory,
@@ -329,7 +330,7 @@ func _episode(n: int) -> Episode:
 	ep.write_json("plan", {"episode_title": "A Message Meant To Find You", "audience": "everyone",
 		"topic": "waiting", "premise": "the premise", "reader_mood": "calm",
 		"spread": {"name": "The Spread", "positions": positions},
-		"look": PrintedCard.look_safe({"deck_name": "The Test Deck"})})
+		"look": PrintedFace.look_safe({"deck_name": "The Test Deck"})})
 	var cards: Array = []
 	var deck := Dealt.listed(EpisodePlan.DEALT).shuffled(FixtureDeck.cards(), ep.seed, true)
 	for i in n:
@@ -387,7 +388,7 @@ func _no_cheating() -> bool:
 	for k in range(0, n + 2):
 		var step := "intro" if k == 0 else ("close" if k == n + 1 else str(k))
 		var upto := 0 if k == 0 else (n if k == n + 1 else k)
-		var p := prod.question("say:" + step)
+		var p := AskedSteps.of(prod).question("say:" + step)
 		var text := String(p.get("system", "")) + "\n" + String(p.get("prompt", ""))
 		_ok(not text.strip_edges().is_empty(), "the producer built no prompt for %s" % step)
 		for j in range(upto + 1, n + 1):
@@ -481,18 +482,18 @@ func _redo() -> bool:
 
 
 func _helpers() -> bool:
-	_ok(TextGen.extract_json("```json\n{\"a\": 1}\n```") is Dictionary, "a fenced JSON reply is not read")
-	_ok(TextGen.extract_json("Sure! {\"a\": {\"b\": 2}} Hope that helps.") is Dictionary,
+	_ok(WrittenJson.read("```json\n{\"a\": 1}\n```") is Dictionary, "a fenced JSON reply is not read")
+	_ok(WrittenJson.read("Sure! {\"a\": {\"b\": 2}} Hope that helps.") is Dictionary,
 		"a JSON reply with words around it is not read")
-	_ok(TextGen.extract_json("no json here") == null, "a reply with no JSON reads as JSON")
+	_ok(WrittenJson.read("no json here") == null, "a reply with no JSON reads as JSON")
 	var c := PassageText.clean_spoken("\"# Intro\n*shuffles the deck*\nHello, my loves \u2014 welcome.\n[pause]\n**Truly.**\"")
 	_ok(not c.contains("#") and not c.contains("shuffles") and not c.contains("[") and not c.contains("\u2014"),
 		"stage directions or markup survive the cleanup: %s" % c)
 	_ok(c.contains("Hello, my loves - welcome.") and c.contains("**Truly.**"),
 		"the cleanup lost words, or flattened a bold word to an italic one: %s" % c)
-	var look := PrintedCard.look_safe({"palette": ["red", "#zzzzzz"], "title_face": "Comic Sans",
+	var look := PrintedFace.look_safe({"palette": ["red", "#zzzzzz"], "title_face": "Comic Sans",
 		"frame": {"style": "weird"}, "foil": 7})
-	var objs := PrintedCard.look_safe({"candles": 9})
+	var objs := PrintedFace.look_safe({"candles": 9})
 	_ok((look["palette"] as Array).size() >= 3, "a bad palette was kept")
 	_ok(String(look["title_face"]) == "roman", "an unknown face was kept")
 	_ok(look["candles"] is int and look["candles"] == 1, "a look that says no candles has not one: %s" % str(look["candles"]))
@@ -551,7 +552,7 @@ func _landing() -> bool:
 	# the draw, then a reader's prompt from what landed
 	prod.spec["deck"] = FixtureDeck.cards()
 	prod._make_step("draw")
-	var p := prod.question("say:1")
+	var p := AskedSteps.of(prod).question("say:1")
 	_ok(String(p.get("prompt", "")).contains("Past") and String(p.get("prompt", "")).contains("love, union"),
 		"a reader's prompt could not be built from reshaped replies")
 	# A step that writes nothing says so - two-sided: one that wrote its file does not
@@ -919,7 +920,7 @@ func _art_director() -> bool:
 	_ok(not ep.has("check:3") and not ep.has("image:card:3") and ep.has("design:3") and ep.has("image:card:2"),
 		"a painting sent back was not taken away alone (and its design kept)")
 	_ok(ep.sent_back("image:card:3") == [[fault]], "the faults sent back were not kept: %s" % str(ep.sent_back("image:card:3")))
-	var look: Dictionary = PrintedCard.look_of((prod.made.fact("look") as Dictionary),
+	var look: Dictionary = PrintedFace.look_of((prod.made.fact("look") as Dictionary),
 		(prod.made.fact("drawn_k", 3) as Dictionary))
 	var told := PaperEpisode.card_drawn(look, (prod.made.fact("drawn_k", 3) as Dictionary), "art", true, 1, [fault])
 	_ok(told.contains("sent it back for") and told.contains(fault), "the painter of the next painting is not told its faults")
@@ -938,10 +939,10 @@ func _art_director() -> bool:
 	_ok(not bool(stands.get("kept", true)) and Array(stands.get("faults", [])) == ["still two right hands"],
 		"a painting that stands with faults does not say so: %s" % str(stands))
 	ep.write_text("say:2", "Passage for card 2.")
-	var reader := String(prod.question("say:3").get("prompt", ""))
+	var reader := String(AskedSteps.of(prod).question("say:3").get("prompt", ""))
 	_ok(reader.contains("DOES NOT QUITE SHOW WHAT THE CARD SAYS") and reader.contains("still two right hands"),
 		"the reader of a painting that stands with faults is not told them")
-	_ok(not String(prod.question("say:2").get("prompt", "")).contains("DOES NOT QUITE SHOW"),
+	_ok(not String(AskedSteps.of(prod).question("say:2").get("prompt", "")).contains("DOES NOT QUITE SHOW"),
 		"control: the reader of a kept painting is told it falls short")
 	# A person painting it again starts it afresh
 	ep.invalidate("image:card:3")
@@ -1044,7 +1045,7 @@ func _ways_up() -> bool:
 		for i in 10:
 			positions.append({"name": "Position %d" % (i + 1), "asks": "a question"})
 		ep.write_json("plan", {"episode_title": "T", "spread": {"name": "S", "positions": positions},
-			"staging": {"reversals": way}, "look": PrintedCard.look_safe({"deck_name": "D"})})
+			"staging": {"reversals": way}, "look": PrintedFace.look_safe({"deck_name": "D"})})
 		var prod := ShowProducer.new(ep, {"title": "T", "brief": "B", "deck": FixtureDeck.cards()})
 		prod._make_step("draw")
 		var rev: Array = []
@@ -1060,8 +1061,8 @@ func _ways_up() -> bool:
 			var plain := 1
 			while right.has(plain):
 				plain += 1
-			prompts = {"righted": String(prod.question("say:" + str(right[0])).get("prompt", "")),
-				"plain": String(prod.question("say:" + str(plain)).get("prompt", ""))}
+			prompts = {"righted": String(AskedSteps.of(prod).question("say:" + str(right[0])).get("prompt", "")),
+				"plain": String(AskedSteps.of(prod).question("say:" + str(plain)).get("prompt", ""))}
 	ep.invalidate("plan")
 	_ok((turned["none"][0] as Array).is_empty() and (turned["none"][1] as Array).is_empty(),
 		"a plan of no reversals drew a card upside down")
@@ -1188,8 +1189,8 @@ func _table_step() -> bool:
 	_ok(int(head["back"]) < int(head["left"]) and int(head["back"]) > 3, "the back holds less height than the sides: %s"
 		% str(head))
 	# The example is buildable, and the format it shows is the format read
-	var ex: Variant = TextGen.extract_json(PaperEpisode.set_example())
-	_ok(ex is Dictionary and (SetPart.described(ex as Dictionary, PrintedCard.palette_of({}), "table")["things"] as Array).size()
+	var ex: Variant = WrittenJson.read(PaperEpisode.set_example())
+	_ok(ex is Dictionary and (SetPart.described(ex as Dictionary, PrintedFace.palette_of({}), "table")["things"] as Array).size()
 		== 1,
 		"the format the set dresser is shown does not read back as one thing")
 	# Landing: junk is refused; a buildable reply is kept as it was written
@@ -1244,7 +1245,7 @@ func _things_built() -> bool:
 					"warp": {"bend": 45, "bend_to": 270, "twist": 30, "lean": [1, 0], "taper": 0.2, "scale": [1, 1, 0.5]}},
 				{"shape": "extrude", "outline": "lens", "size": [4, 2], "height": 3, "warp": {"twist": 60}, "at": [8, 0, 8]}]},
 		]}
-	var safe := SetPart.described(junk, PrintedCard.palette_of({"palette": ["#112233", "#445566", "#778899"]}), "table")
+	var safe := SetPart.described(junk, PrintedFace.palette_of({"palette": ["#112233", "#445566", "#778899"]}), "table")
 	var things: Array = safe["things"]
 	_ok(things.size() == 4, "junk did not lose exactly the thing with nothing buildable (%d things left)" % things.size())
 	var mats: Dictionary = safe["materials"]
@@ -1283,7 +1284,7 @@ func _things_built() -> bool:
 	var cand := SetPart.described({"things": [{"name": "a candle", "parts": [
 		{"shape": "lathe", "profile": [[0, 0], [3, 0], [3, 2], [0, 2]]},
 		{"shape": "lathe", "profile": [[0, 0], [1.2, 0], [1.2, 9], [0, 9]], "at": [0, 2, 0], "wick": true}]}]},
-			PrintedCard.palette_of({}), "table")
+			PrintedFace.palette_of({}), "table")
 	var cb := Props.build(cand["things"][0], cand["materials"], 1)
 	var w: Array = cb["wicks"]
 	_ok(w.size() == 1 and absf((w[0] as Vector3).y - 0.11) < 0.005 and (w[0] as Vector3).y < 0.11
@@ -1706,11 +1707,11 @@ func _card_stock() -> bool:
 	for pair: Variant in [["#14121a", "#1d1a2b"], ["#efe6d2", "#f2e4c4"], ["#7a7a7a", "#808080"]]:
 		_ok(Colors.contrast(Color.html(pair[1]), Color.html(pair[0])) < Legible.LARGE,
 			"control: %s on %s already reads" % [pair[1], pair[0]])
-		var f: Dictionary = PrintedCard.look_safe({"frame": {"stock": pair[0], "ink": pair[1]}})["frame"]
+		var f: Dictionary = PrintedFace.look_safe({"frame": {"stock": pair[0], "ink": pair[1]}})["frame"]
 		_ok(Colors.contrast(Colors.color(String(f["ink"])), Colors.color(String(f["stock"])))
 			>= Legible.LARGE, "ink %s on stock %s was left unreadable (now %s)" % [pair[1], pair[0], f["ink"]])
 	# ...and one that already reads is the producer's own, untouched
-	var kept: Dictionary = PrintedCard.look_safe({"frame": {"stock": "#e6d8bb", "ink": "#3A2A20"}})["frame"]
+	var kept: Dictionary = PrintedFace.look_safe({"frame": {"stock": "#e6d8bb", "ink": "#3A2A20"}})["frame"]
 	_ok(String(kept["ink"]) == "#3A2A20", "a readable ink was changed: %s" % kept["ink"])
 	# The booklet is printed in the card's colors: its page is the stock, a dark one included, and its
 	# type reads on it (the last look's ink and accent do not, as written)
@@ -1719,7 +1720,7 @@ func _card_stock() -> bool:
 			{"frame": {"stock": "#16131c", "ink": "#2a2433", "accent": "#3a2f45"}}]:
 		var stock := Colors.color(String((look["frame"] as Dictionary)["stock"]))
 		for shade: Variant in [0.0, 1.0]:
-			var col := PrintedCard.of(look).page_colors(shade)
+			var col := PrintedFace.of(look).page_colors(shade)
 			var paper: Color = col["paper"]
 			_ok(Colors.contrast(paper, stock) < 1.15, "the booklet page %s is not the card's stock %s"
 				% [paper.to_html(false), stock.to_html(false)])
@@ -1738,30 +1739,30 @@ func _card_stock() -> bool:
 ## window leaves a band above it and below it, and every name of the fixture deck's 78 fits the band below at a readable size in
 ## every face.
 func _card_frame() -> bool:
-	_ok(not (PrintedCard.offered()["styles"] as Dictionary).has("bleed"),
+	_ok(not (PrintedFace.offered()["styles"] as Dictionary).has("bleed"),
 		"the old `bleed` style, which set the name on a plate too narrow for it, is offered again")
-	_ok(String((PrintedCard.look_safe({"frame": {"style": "bleed"}})["frame"] as Dictionary)["style"]) == "line",
+	_ok(String((PrintedFace.look_safe({"frame": {"style": "bleed"}})["frame"] as Dictionary)["style"]) == "line",
 		"a look naming the old `bleed` style is not drawn with a border")
 	var sz := Vector2(Vector2i(560, 960))
-	var win := PrintedCard.of({}).window()
+	var win := PrintedFace.of({}).window()
 	_ok(win.position.x > 0.0 and win.end.x < sz.x and win.position.y >= sz.y * 0.075 and sz.y - win.end.y >= sz.y * 0.105,
 		"the picture's window leaves no border or no band for the numeral and the name: %s" % str(win))
 		# the ornament's room: with every frame style, the window leaves the ornament's line, its own band and the frame's
 		# outermost rule - the picture's rules never touch the ornament
-	for style: Variant in (PrintedCard.offered()["styles"] as Dictionary):
+	for style: Variant in (PrintedFace.offered()["styles"] as Dictionary):
 		if style in ["borderless", "written"]:
 			continue  # no border to keep: _borderless, and written_card_check
 		var orn := {"frame": {"style": style, "ornament": "beads"}}
-		var ow := PrintedCard.of(orn).window()
-		var need := sz.x * (0.045 + 0.04 + PrintedCard.of(orn).frame_reach())
+		var ow := PrintedFace.of(orn).window()
+		var need := sz.x * (0.045 + 0.04 + PrintedFace.of(orn).frame_reach())
 		_ok(ow.position.x >= need - 0.01 and sz.x - ow.end.x >= need - 0.01,
 			"%s: the window keeps %.1f px from the card's edge, the ornament and its rules need %.1f"
 				% [style, ow.position.x, need])
-		_ok(ow.position.x > PrintedCard.of({}).window().position.x,
+		_ok(ow.position.x > PrintedFace.of({}).window().position.x,
 			"%s: an ornament leaves the window no narrower than a plain border"
 			% style)
-	_ok(PrintedCard.of({"frame": {"style": "deco", "ornament": "beads"}}).window().position.x
-		> PrintedCard.of({"frame": {"style": "line", "ornament": "beads"}}).window().position.x,
+	_ok(PrintedFace.of({"frame": {"style": "deco", "ornament": "beads"}}).window().position.x
+		> PrintedFace.of({"frame": {"style": "line", "ornament": "beads"}}).window().position.x,
 		"control: a wider frame keeps no more room than a thin one")
 	var room := win.size.x - sz.x * 0.06 * 2.0
 	var worst := {"size": 999, "name": "", "face": ""}
@@ -1792,17 +1793,17 @@ func _card_frame() -> bool:
 	_ok(not slivers.is_empty(), "the control: the grazing disc no longer leaves a sliver - find another")
 	for q: Variant in slivers:
 		_ok(not Outlines.drawable(q), "the sliver an oval window left is called drawable")
-	_ok(PrintedCard.of({}).placeholder_pieces(oval_r, 253, oval).all(func(e: Array) -> bool: return Outlines.drawable(e[0])),
+	_ok(PrintedFace.of({}).placeholder_pieces(oval_r, 253, oval).all(func(e: Array) -> bool: return Outlines.drawable(e[0])),
 		"the picture still to come on that oval draws the sliver")
 	_ok(Outlines.drawable(PackedVector2Array([Vector2.ZERO, Vector2(10, 0), Vector2(0, 10)])),
 		"a plain triangle is not drawable")
 	var undrawable := 0
 	for shape: Variant in Outlines.SHAPES:
-		var look := PrintedCard.look_safe({"window": shape})
+		var look := PrintedFace.look_safe({"window": shape})
 		for back: Variant in [false, true]:
-			var r := PrintedCard.of(look).window(back)
+			var r := PrintedFace.of(look).window(back)
 			for seed in 200:
-				for piece: Variant in PrintedCard.of({}).placeholder_pieces(r, seed, Outlines.of(String(shape), r)):
+				for piece: Variant in PrintedFace.of({}).placeholder_pieces(r, seed, Outlines.of(String(shape), r)):
 					undrawable += 0 if Outlines.drawable(piece[0]) else 1
 	_ok(undrawable == 0, "%d pieces of a picture still to come cannot be drawn" % undrawable)
 	print("cards_check: card frame - a border round every bordered style; the smallest name %s in %s at %d px"
@@ -1818,23 +1819,23 @@ func _card_frame() -> bool:
 ## opaque (a border again), and the bound is broken by a painting of the ink's own color under no veil at all. The pixels are
 ## tests/world/card_veil_check.gd's.
 func _borderless() -> bool:
-	_ok((PrintedCard.offered()["styles"] as Dictionary).has("borderless"), "the producer is not offered a borderless card")
-	var look := PrintedCard.look_safe({"frame": {"style": "borderless", "window": "gothic", "ornament": "serpent",
+	_ok((PrintedFace.offered()["styles"] as Dictionary).has("borderless"), "the producer is not offered a borderless card")
+	var look := PrintedFace.look_safe({"frame": {"style": "borderless", "window": "gothic", "ornament": "serpent",
 		"corners": "round"}})
 	var f: Dictionary = look["frame"]
 	_ok(String(f["style"]) == "borderless" and String(f["window"]) == "rect" and String(f["ornament"]) == "none"
 		and String(f["corners"]) == "round",
 		"a borderless look keeps a window shape or an ornament, or loses its corners: %s" % str(f))
-	var sz := Vector2(PrintedCard.of(look).px)
+	var sz := Vector2(PrintedFace.of(look).px)
 	for back: Variant in [false, true]:
-		_ok(PrintedCard.of(look).window(back) == Rect2(Vector2.ZERO, sz), "a borderless %s's painting is not the whole card"
+		_ok(PrintedFace.of(look).window(back) == Rect2(Vector2.ZERO, sz), "a borderless %s's painting is not the whole card"
 			% ("back" if back else "face"))
-	_ok(PrintedCard.of(look).front_window(true) == Rect2(Vector2.ZERO, sz),
+	_ok(PrintedFace.of(look).front_window(true) == Rect2(Vector2.ZERO, sz),
 		"a borderless card with details cuts its painting short")
-	_ok(PrintedCard.of({}).front_window(true).size.y < PrintedCard.of({}).window().size.y,
+	_ok(PrintedFace.of({}).front_window(true).size.y < PrintedFace.of({}).window().size.y,
 		"control: a bordered card with details keeps its painting whole")
 	# The type fits its bands, every name in every face: set as the card sets it, keyline and all
-	var boxes := PrintedCard.of(look).type_boxes()
+	var boxes := PrintedFace.of(look).type_boxes()
 	var band: Rect2 = boxes["name"]
 	var worst := {"size": 999, "name": "", "face": ""}
 	for fk: Variant in Fonts.FACES:
@@ -1843,10 +1844,10 @@ func _borderless() -> bool:
 			var name := String((c as Dictionary)["name"])
 			if String(fk) in ["roman", "deco", "sign", "typed"]:
 				name = name.to_upper()
-			var size := PrintedCard.of(look).fit_box(face, name, int(sz.y * 0.052), band)
+			var size := PrintedFace.of(look).fit_box(face, name, int(sz.y * 0.052), band)
 			if size < int(worst["size"]):
 				worst = {"size": size, "name": name, "face": fk}
-			var ring := PrintedCard.of(look).keyline(size)
+			var ring := PrintedFace.of(look).keyline(size)
 			_ok(face.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x + ring <= band.size.x
 				and face.get_ascent(size) + face.get_descent(size) + ring <= band.size.y, "%s in %s runs out of its band"
 					% [name, fk])
@@ -1878,7 +1879,7 @@ func _borderless() -> bool:
 	var turned := 0
 	var stock_only := 0
 	for i in 300:
-		var d := PrintedCard.look_safe({"frame": {"style": "borderless", "stock": "#"
+		var d := PrintedFace.look_safe({"frame": {"style": "borderless", "stock": "#"
 			+ Color(rng.randf(), rng.randf(), rng.randf()).to_html(false),
 			"ink": "#" + Color(rng.randf(), rng.randf(), rng.randf()).to_html(false)}})
 		var stock := Colors.color(String(d["frame"]["stock"]))
@@ -1902,14 +1903,14 @@ func _borderless() -> bool:
 	var teal := Legible.alpha_for(Color("#e8dcc0"), Color("#2f5d62"), Legible.BODY)
 	_ok(teal > 0.9, "control: cream on teal, planned on its stock alone, no longer needs a band all but opaque (%.2f)" % teal)
 	# The foil keys none of the type: the painting clear of the veils' full strength
-	var named := PrintedCard.of(look).clear_window(false, true, true)
+	var named := PrintedFace.of(look).clear_window(false, true, true)
 	_ok(named.position.y >= (boxes["numeral"] as Rect2).end.y and named.end.y <= band.position.y,
 		"the foil may key a borderless card's name or numeral: %s" % str(named))
-	_ok(PrintedCard.of(look).clear_window(true, false, true).end.y <= (boxes["facts"] as Rect2).position.y,
+	_ok(PrintedFace.of(look).clear_window(true, false, true).end.y <= (boxes["facts"] as Rect2).position.y,
 		"the foil may key a borderless card's details")
-	_ok(PrintedCard.of(look).clear_window(false, false, false) == Rect2(Vector2.ZERO, sz),
+	_ok(PrintedFace.of(look).clear_window(false, false, false) == Rect2(Vector2.ZERO, sz),
 		"a borderless card with no type keeps no foil off its painting")
-	_ok(PrintedCard.of({}).clear_window(false, true, true) == PrintedCard.of({}).front_window(),
+	_ok(PrintedFace.of({}).clear_window(false, true, true) == PrintedFace.of({}).front_window(),
 		"control: a bordered card's foil is not its window")
 	print("cards_check: borderless - smallest name %s in %s at %d px; %d of 600 stock-only veils too heavy"
 		% [worst["name"], worst["face"], worst["size"], stock_only])
@@ -1924,9 +1925,9 @@ func _title_screen() -> bool:
 	var face := Fonts.face("roman")
 	var italic := Fonts.face(Fonts.BOOK_ITALIC)
 	var hd := Vector2(1920, 1080)
-	var cap := int(hd.y * TitleCard.SIZE)
-	var room := hd.x * TitleCard.WIDTH
-	var lay := TitleCard.layout(face, italic, "Trustworthy Tarot", "with Pen & Ink", hd)
+	var cap := int(hd.y * TitledOver.SIZE)
+	var room := hd.x * TitledOver.WIDTH
+	var lay := TitledOver.layout(face, italic, "Trustworthy Tarot", "with Pen & Ink", hd)
 	var lines: Array = lay["lines"]
 	_ok(lines.size() == 2 and not bool(lines[0]["italic"]) and bool(lines[1]["italic"]),
 		"the name and its byline are not set as two lines, the name first: %s" % str(lines))
@@ -1941,17 +1942,17 @@ func _title_screen() -> bool:
 		"the name is set smaller than fits (%d px)" % size)
 	_ok(int(lines[1]["size"]) < size and float(lines[1]["y"]) > float(lines[0]["y"]),
 		"the byline is not smaller and under the name")
-	_ok(absf((lay["box"] as Rect2).get_center().y - hd.y * TitleCard.MIDDLE) < 1.0, "the title is not centered where it is set")
-	var small: Array = TitleCard.layout(face, italic, "Trustworthy Tarot", "with Pen & Ink", Vector2(1280, 720))["lines"]
+	_ok(absf((lay["box"] as Rect2).get_center().y - hd.y * TitledOver.MIDDLE) < 1.0, "the title is not centered where it is set")
+	var small: Array = TitledOver.layout(face, italic, "Trustworthy Tarot", "with Pen & Ink", Vector2(1280, 720))["lines"]
 	_ok(absf(float(small[0]["size"]) - size * 720.0 / 1080.0) <= 2.0,
 		"the name is not set in proportion on a 720 frame: %d against %d" % [int(small[0]["size"]), size])
-	var short: Array = TitleCard.layout(face, italic, "Tarot", "", hd)["lines"]
+	var short: Array = TitledOver.layout(face, italic, "Tarot", "", hd)["lines"]
 	_ok(short.size() == 1 and int(short[0]["size"]) == cap, "a short name is not set at the cap: %s" % str(short))
 	# A long name goes on two lines, larger than one line would set it - two-sided: on one, it is small
 	var long_name := "The Extremely Honest Tarot Hour With Friends"
-	var one := TitleCard.fit_rows(face, PackedStringArray([long_name]), cap, room)
-	_ok(one < cap * TitleCard.TWO_LINES, "control: the long name sets large enough on one line (%d px)" % one)
-	var two: Array = TitleCard.layout(face, italic, long_name, "", hd)["lines"]
+	var one := TitledOver.fit_rows(face, PackedStringArray([long_name]), cap, room)
+	_ok(one < cap * TitledOver.TWO_LINES, "control: the long name sets large enough on one line (%d px)" % one)
+	var two: Array = TitledOver.layout(face, italic, long_name, "", hd)["lines"]
 	_ok(two.size() == 2 and int(two[0]["size"]) > one, "a long name was not set on two lines, larger than one would: %s"
 		% str(two))
 	if two.size() == 2:
@@ -1961,15 +1962,15 @@ func _title_screen() -> bool:
 				"a line of the long name runs wider than the frame allows")
 	# The color is the set dresser's, kept as written; anything else reads as the default
 	var spec := SetPart.described({"things": [], "title": {"color": "#1d2f5c", "why": "deep ink on pale straw"}},
-		PrintedCard.palette_of({}), "table")
-	_ok(TitleCard.ink_of(spec).to_html(false) == "1d2f5c" and String((spec["title"] as Dictionary)["why"])
+		PrintedFace.palette_of({}), "table")
+	_ok(TitledOver.ink_of(spec).to_html(false) == "1d2f5c" and String((spec["title"] as Dictionary)["why"])
 		== "deep ink on pale straw",
 		"the set dresser's color was not kept: %s" % str(spec["title"]))
-	var cream := Colors.color(TitleCard.INK)
+	var cream := Colors.color(TitledOver.INK)
 	for junk: Variant in [{"color": "red"}, {"color": "#12345"}, {"color": 7}, {"colour": "#1d2f5c"}, "#1d2f5c", null]:
-		var j := SetPart.described({"title": junk}, PrintedCard.palette_of({}), "table")
-		_ok((j["title"] as Dictionary).is_empty() and TitleCard.ink_of(j) == cream, "a title of %s was kept" % str(junk))
-	_ok(TitleCard.ink_of(EpisodePlan.set_of(null, {"candles": 1}, 3, EpisodePlan.told_of("table"))) == cream,
+		var j := SetPart.described({"title": junk}, PrintedFace.palette_of({}), "table")
+		_ok((j["title"] as Dictionary).is_empty() and TitledOver.ink_of(j) == cream, "a title of %s was kept" % str(junk))
+	_ok(TitledOver.ink_of(EpisodePlan.set_of(null, {"candles": 1}, 3, EpisodePlan.told_of("table"))) == cream,
 		"a table with no title is not printed in the default")
 	# The shade: every color reads against its own - two-sided, the ink itself as its shade reads against nothing
 	var worst := INF
@@ -1977,10 +1978,10 @@ func _title_screen() -> bool:
 		for v: Variant in [0.05, 0.3, 0.45, 0.5, 0.55, 0.7, 0.95]:
 			for sat: Variant in [0.0, 0.6, 1.0]:
 				var ink := Color.from_hsv(h / 12.0, sat, v)
-				worst = minf(worst, Colors.contrast(ink, TitleCard.shade(ink)))
+				worst = minf(worst, Colors.contrast(ink, TitledOver.shade(ink)))
 	_ok(worst >= Legible.LARGE, "a name's shade reads against it at only %.2f" % worst)
 	_ok(Colors.contrast(cream, cream.lerp(Color.BLACK, 0.2)) < Legible.LARGE, "control: a shade barely pushed reads")
-	_ok(TitleCard.shade(cream).get_luminance() < 0.15 and TitleCard.shade(Color.html("#1d2f5c")).get_luminance() > 0.8,
+	_ok(TitledOver.shade(cream).get_luminance() < 0.15 and TitledOver.shade(Color.html("#1d2f5c")).get_luminance() > 0.8,
 		"the shade is not dark round a light name and light round a dark one")
 	print("cards_check: title screen - the name as large as fits, the set dresser's color, a shade it reads against")
 	return true
@@ -2025,7 +2026,7 @@ func _candles() -> bool:
 		{"name": "an outline of its own",
 			"parts": [{"shape": "extrude", "points": [[0, 0], [6, 0], [6, 4], [3, 1.5], [0, 4]], "height": 2,
 			"material": "slate"}]},
-		]}, PrintedCard.palette_of({}), "table")
+		]}, PrintedFace.palette_of({}), "table")
 	var things: Array = spec["things"]
 	_ok(things.size() == 8, "%d of 8 candles and extrudes survived sanitizing" % things.size())
 	if things.size() != 8:
@@ -2085,7 +2086,7 @@ func _candles() -> bool:
 		{"shape": "lathe", "profile": [[0, 0], [2, 0], [2, 6], [0, 6]], "material": "wax", "wicks": 3,
 			"copies": {"ring": {"count": 6, "radius": 6}}},
 		{"shape": "lathe", "profile": [[0, 0], [2, 0], [2, 6], [0, 6]], "material": "wax", "wick": true}]}]},
-			PrintedCard.palette_of({}), "table")
+			PrintedFace.palette_of({}), "table")
 	var wall_parts: Array = (crowd["things"][0] as Dictionary)["parts"]
 	_ok(Props.flames_of(wall_parts[0]) == 0 and Props.flames_of(wall_parts[1]) == 1,
 		"a part past the flames one thing may have (%d) was not put out alone" % Props.MAX_FLAMES)
@@ -2172,13 +2173,13 @@ func _cloth_prompt() -> bool:
 	_ok(p.contains("DRY AND BARE, whatever the description says") and p.contains("IT IS A TEXTURE")
 		and p.contains("no reflections") and p.contains("LANDSCAPE 3:2"),
 		"the cloth's picture is not asked for dry, bare, flat-lit and landscape")
-	_ok(p.contains("%d cm of the surface from side to side" % int(Tables.CLOTH_PICTURE.x)),
+	_ok(p.contains("%d cm of the surface from side to side" % int(BuiltTop.CLOTH_PICTURE.x)),
 		"the cloth's picture is not told its scale")
 	var plan := PaperEpisode.of("table", {}, {"seed": 7, "deck": FixtureDeck.cards()}).asked("plan")
 	_ok(plan.contains("the bare material, dry"), "the producer is not told the surface is the bare material, dry")
 	var cloth := Vector2(1.2, 0.72)
 	for pic: Variant in [Vector2(1024, 1024), Vector2(1536, 1024), Vector2(1024, 1536), Vector2(2048, 800)]:
-		var crop := Tables.cloth_crop(pic, cloth)
+		var crop := BuiltTop.cloth_crop(pic, cloth)
 		# meters a pixel across and down: equal, and the crop inside the picture
 		var across: float = cloth.x / (crop.size.x * pic.x)
 		var down: float = cloth.y / (crop.size.y * pic.y)
@@ -2187,7 +2188,7 @@ func _cloth_prompt() -> bool:
 				% [str(pic), str(crop)])
 	var stretched := (cloth.x / 1024.0) / (cloth.y / 1024.0)
 	_ok(absf(stretched - 1.0) > 0.5, "control: a square picture stretched over the cloth is already even")
-	var wide := Tables.cloth_crop(Vector2(Tables.CLOTH_PICTURE.x, Tables.CLOTH_PICTURE.y), cloth)
+	var wide := BuiltTop.cloth_crop(Vector2(BuiltTop.CLOTH_PICTURE.x, BuiltTop.CLOTH_PICTURE.y), cloth)
 	_ok(wide.size.x == 1.0 and wide.size.y > 0.85, "the picture asked for does not cover the cloth nearly whole: %s" % str(wide))
 	return true
 
@@ -2200,13 +2201,13 @@ func _familiar() -> bool:
 	var ep := _episode(2)
 	var prod := ShowProducer.new(ep,
 		{"title": "Test Tarot", "brief": "A brief.", "deck": FixtureDeck.cards(), "voices": ["Narrator", "Familiar"]})
-	var told := String(prod.question("say:1")["prompt"])
+	var told := String(AskedSteps.of(prod).question("say:1")["prompt"])
 	_ok(told.contains("OTHER VOICES: Familiar.") and told.contains("<!-- speaker: Familiar -->")
 		and told.contains("<!-- speaker: %s -->" % Manuscript.NARRATOR) and told.contains("write every word of it - your own"),
 		"the reader is not told the show's other voice and how to hand it a line")
 	var alone := ShowProducer.new(ep,
 		{"title": "Test Tarot", "brief": "A brief.", "deck": FixtureDeck.cards(), "voices": ["Narrator"]})
-	_ok(not String(alone.question("say:1")["prompt"]).contains("speaker:"),
+	_ok(not String(AskedSteps.of(alone).question("say:1")["prompt"]).contains("speaker:"),
 		"control: a show with one voice is told about speaker cues")
 	# Landing: the show's own spelling, and no voice the show does not have
 	var landed := PassageText.own_voices("Hello.\n<!-- speaker: familiar -->\nOh no.\n<!-- speaker: Spirit -->\nBoo. <!-- speaker: NARRATOR --> Hush.", ["Familiar"])
@@ -2217,7 +2218,7 @@ func _familiar() -> bool:
 		# cue naming Ryan hands the line back to the reader
 	var ryan := ShowProducer.new(ep,
 		{"title": "Test Tarot", "brief": "A brief.", "deck": FixtureDeck.cards(), "voices": ["Ryan", "Familiar"]})
-	var told_ryan := String(ryan.question("say:1")["prompt"])
+	var told_ryan := String(AskedSteps.of(ryan).question("say:1")["prompt"])
 	_ok(told_ryan.contains("OTHER VOICES: Familiar.") and not told_ryan.contains("<!-- speaker: Ryan -->"),
 		"a show whose reader is named Ryan is told Ryan is another voice")
 	var back := PassageText.own_voices("Hi.\n<!-- speaker: Familiar -->\nBoo.\n<!-- speaker: ryan -->\nBack.", ["Familiar"],
@@ -2279,7 +2280,7 @@ func _archive() -> bool:
 		"premise": "THIS-PREMISE", "reader_mood": "calm", "running_bit": "THIS-BIT",
 		"spread": {"name": "The Spread", "positions": [{"name": "One", "asks": "a"}, {"name": "Two", "asks": "b"},
 			{"name": "Three", "asks": "c"}]},
-		"look": PrintedCard.look_safe({"deck_name": "This Deck", "deck_style": "THIS-STYLE"})}
+		"look": PrintedFace.look_safe({"deck_name": "This Deck", "deck_style": "THIS-STYLE"})}
 	# this episode draws the Tower, the Star, the Moon; the earlier one drew the Tower, the Fool
 	# (a jumper) and the Sun, and its reader named the MOON - a card this episode has not drawn yet
 	var ep := Episode.open(show, 4242)
@@ -2306,7 +2307,7 @@ func _archive() -> bool:
 		"a producer with no earlier episodes is shown some, or asked for their habits")
 	_ok(not (designer.call(1) as String).contains("EARLIER DECKS"), "a designer with no earlier decks is shown one")
 	for who: Variant in ["intro", "1", "close"]:
-		_ok(not String(prod.question("say:" + who)["prompt"]).contains("HOW EARLIER"),
+		_ok(not String(AskedSteps.of(prod).question("say:" + who)["prompt"]).contains("HOW EARLIER"),
 			"a reader alone in its show is told what earlier ones said (%s)" % who)
 	# An earlier episode beside it
 	var old := Episode.open(show, 1111)
@@ -2355,18 +2356,18 @@ func _archive() -> bool:
 	_ok(not (designer.call(2) as String).contains("EARLIER DECKS"), "the designer of a card no earlier deck drew is shown one")
 	# The reader, through the producer itself: what was heard at the same point, the brief's own words
 	# left out, card names masked
-	var intro := String(prod.question("say:intro")["prompt"])
+	var intro := String(AskedSteps.of(prod).question("say:intro")["prompt"])
 	_ok(intro.contains("HOW EARLIER EPISODES OPENED") and intro.contains("OLD-OPENING"),
 		"the intro is not shown how earlier episodes opened")
 	_ok(not intro.contains("Hello, my loves"), "the intro's record keeps the greeting the brief gives every episode")
-	var one := String(prod.question("say:1")["prompt"])
+	var one := String(AskedSteps.of(prod).question("say:1")["prompt"])
 	_ok(one.contains("HOW EARLIER EPISODES MET A CARD") and one.contains("OLD-REACTION"),
 		"a card's passage is not shown how earlier ones met a card")
 	_ok(not one.contains("OLD-JUMPER"), "a card's passage is shown how a jumper was met")
 	_ok(not one.contains("The Moon") and not one.contains("the Moon") and one.contains("[card]"),
 		"a later card reached a reader through an earlier episode's words")
 	_ok(one.contains("Your running bit: THIS-BIT"), "the reader is not told the episode's running bit")
-	var close := String(prod.question("say:close")["prompt"])
+	var close := String(AskedSteps.of(prod).question("say:close")["prompt"])
 	_ok(close.contains("HOW EARLIER EPISODES CLOSED") and close.contains("OLD-CLOSING"),
 		"the close is not shown how earlier episodes closed")
 	_ok(close.contains("- \"So overall, OLD-CLOSING.\"\n") and not close.contains("Go and do the thing"),

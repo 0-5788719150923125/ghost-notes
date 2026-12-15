@@ -65,11 +65,12 @@ func _told() -> bool:
 	var ep := _episode(3)
 	var prod := ShowProducer.new(ep, {"direction": SAID})
 	prod._opening()
-	var sys := prod.with_direction("You are the producer.")
+	var sys := AskedSteps.of(prod).with_direction("You are the producer.")
 	_ok(sys.begins_with("You are the producer.") and sys.contains(SAID) and sys.contains("follow the direction"),
 		"every agent behind it is told the direction, and that it comes first")
 	var bare := _episode(4)
-	_ok(ShowProducer.new(bare, {}).with_direction("You are the producer.") == "You are the producer.",
+	var plain := ShowProducer.new(bare, {})
+	_ok(AskedSteps.of(plain).with_direction("You are the producer.") == "You are the producer.",
 		"CONTROL: an episode with none is told nothing more")
 	return true
 

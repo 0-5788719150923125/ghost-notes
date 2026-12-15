@@ -475,7 +475,7 @@ func _build_thumbnail() -> void:
 	_row("Thumbnail", _thumbnail)
 	# (its writer reads the episode and writes what the thumbnail shows, its painter paints that: the note's, [NoteAgents])
 	_thumb = YouTubeThumbnail.new(func() -> bool: return thumbnail() == "painted",
-		func() -> Dictionary: return NoteAgents.pick("writer"), func() -> Dictionary: return NoteAgents.pick("painter"),
+		func() -> Dictionary: return Asking.who("writer"), func() -> Dictionary: return Asking.who("painter"),
 		func() -> bool: return _thumb_match.button_pressed)
 	_title_screen = TitleScreen.new(_episode_folder, _title_moment)
 	add_child(_title_screen)
@@ -509,6 +509,7 @@ func _build_thumbnail() -> void:
 	_thumb_on.pressed.connect(func() -> void: _choose_thumb(1))
 	_thumb_refine = _thumb_button("Refine…", REFINE_TIP)
 	_thumb_refine.toggle_mode = true
+	_thumb_refine.visible = not Asking.painters().is_empty()
 	_thumb_refine.pressed.connect(func() -> void: toggle_refine(_thumb_refine))
 	_thumb_del = _armed_delete("✕", _delete_thumb)
 	_thumb_steps.add_child(_thumb_del)
@@ -1292,6 +1293,7 @@ func _fill_thumb_window() -> void:
 	var refine := Controls.button("Refine…", REFINE_TIP)
 	refine.pressed.connect(func() -> void: toggle_refine(refine))
 	refine.toggle_mode = true
+	refine.visible = not Asking.painters().is_empty()
 	refine.set_pressed_no_signal(_refine != null and is_instance_valid(_refine) and RefineDock.is_open(_refine))
 	_thumb_window.fill("Thumbnail  ·  %s" % (feed.episode_title() if not feed.episode_title().is_empty() else "this episode"),
 		_thumb.image(feed), ("Its words: \"%s\"\n\n" % words if not words.is_empty() else "No words on it.\n\n")

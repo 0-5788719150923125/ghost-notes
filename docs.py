@@ -30,7 +30,7 @@ from typing import Dict
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "scripts"))
 
-from autodoc.base import CHECK, DOCS, ROOT, SCENES_DIR, SCRIPTS, STALE, script_paths, WARNINGS, _patch_readme_block, _write_if_changed, warn
+from autodoc.base import CHECK, DOCS, ROOT, SCRIPTS, STALE, script_paths, WARNINGS, _patch_readme_block, _write_if_changed, warn
 from autodoc.maps import FOLDERS
 from autodoc.gd import class_index, find
 from autodoc.pages import (
@@ -78,10 +78,10 @@ def main() -> int:
     seen: Dict[str, str] = {}
     for p in script_paths():
         rel = p.relative_to(ROOT).as_posix()
-        if p.parent != SCENES_DIR and seen.setdefault(p.stem, rel) != rel:
+        if seen.setdefault(p.stem, rel) != rel:
             warn(f"two scripts are named {p.stem}.gd: {seen[p.stem]} and {rel}")
     s = find
-    scenes, groups = collect_scenes()
+    scenes = collect_scenes()
     edges = check_structure()
     boot = check_boot()
     check_rules()
@@ -115,7 +115,7 @@ def main() -> int:
         "shelves": lambda: shelves_source(classes),
         "design": lambda: design_source(classes),
         "components": lambda: components_source(s("components"), s("capabilities")),
-        "scenes": lambda: scenes_source(scenes, groups),
+        "scenes": lambda: scenes_source(scenes),
         "stage": lambda: stage_source(s("cast"), s("actions"), s("track"), s("storyboard")),
         "surroundings": lambda: surroundings_source(s("environment_card"), s("surroundings")),
         "masking": lambda: masking_source(s("mask_session"), s("mask_editor")),

@@ -181,7 +181,7 @@ func scene_of(key: String) -> Dictionary:
 		"roles": func() -> Array: return (makes.names() as Array).map(func(r: Variant) -> Dictionary:
 			return {"role": String(r), "label": String((PropMakes.ROLES.get(PropMakes.role_of_key(String(r)),
 				{"label": r}) as Dictionary)["label"]).to_lower(), "now": moves.place_of(String(r))}),
-		"needs": RoleDesign.needs_text(plays), "cameras": not HandsPart.of(makes.key).is_empty(),
+		"needs": Designing.needs_text(plays), "cameras": not HandsPart.of(makes.key).is_empty(),
 		"lacks": func(thing: Dictionary) -> PackedStringArray: return PropMakes.missing(plays, thing, true),
 		"place": func(place: Dictionary) -> String: return moves.set_place(role, place, "by a refine of the %s" % role),
 		"place_role": func(other: String, place: Dictionary) -> String: return moves.set_place(other, place, "by a refine of the %s" % role),
@@ -195,11 +195,11 @@ func scene_of(key: String) -> Dictionary:
 ## The whole set, for the card's Refine… ([method PropSection.refines_all], [SceneTools]): a conversation kept with the note in
 ## which the note's Designer looks at the set, places any of its things, asks for more in words and takes things off.
 func refines_all() -> Dictionary:
-	if _folder.is_empty():
+	if _folder.is_empty() or not Asking.offers("scene_talk"):
 		return {}
 	var where := makes.place()
-	return {"chat": SceneTools.chat(TextRefine.folder_for(_folder, "scene-" + makes.key), _scene,
-		makes.show.get_slice(":", 0)),
+	return {"chat": Asking.ask("scene_talk", [TextRefine.folder_for(_folder, "scene-" + makes.key), _scene,
+		makes.show.get_slice(":", 0)]),
 		"what": where,
 		"tip": "Have an agent rework all of %s as you say: where its things stand, more of them, fewer. It looks at the whole of it as it works; every move is a step you can undo on the thing's own entry." % where}
 
@@ -276,13 +276,13 @@ func _check(role: String, name: String, pick: Dictionary, placed := false) -> vo
 	if e.is_empty() or versions == null or not is_instance_valid(makes.kept):
 		return
 	var key := makes.design_key(role)
-	RoleDesign.running[key] = {"line": "looking at it in %s" % makes.place()}
+	Designing.running[key] = {"line": "looking at it in %s" % makes.place()}
 	var ask := Rules.say("table/prop_refiner.check", {"place": makes.place(), "asked": makes.asked_words(role),
 		"has_asked": not makes.asked_words(role).is_empty() and not placed, "placed": placed})
 	var got: Dictionary = await versions.refine(name, ThingLibrary.used_of(e), ask, pick,
-		func(line: String) -> void: RoleDesign.running[key] = {"line": "looking at it in %s: %s" % [makes.place(), line]},
+		func(line: String) -> void: Designing.running[key] = {"line": "looking at it in %s: %s" % [makes.place(), line]},
 		scene_of("role:" + role), "Look at it where it stands in %s and put right whatever is wrong." % makes.place())
-	RoleDesign.running.erase(key)
+	Designing.running.erase(key)
 	if is_instance_valid(makes.kept) and int(got.get("index", -1)) >= 0:
 		ThingLibrary.use_version(name, int(got["index"]))
 		library.refresh()

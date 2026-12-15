@@ -1,0 +1,82 @@
+{
+	"label": "A level meter of posts",
+	"blurb": "A unit's scene.",
+	"framing": "field",
+	"tables": {
+		"makes": {
+			"blurb": "What the bodies are.",
+			"rows": {
+				"cube": {
+					"base": "cube"
+				},
+				"lamp": {
+					"cuts": 1,
+					"round": true
+				}
+			}
+		}
+	},
+	"steps": [
+		{
+			"layer": "solids",
+			"set": {
+				"distance": 6.0,
+				"pitch": [
+					0.7,
+					0.0,
+					0.0
+				],
+				"things": [
+					[
+						[
+							"kind",
+							"panels"
+						],
+						[
+							"count",
+							24
+						],
+						[
+							"radius",
+							1.4
+						],
+						[
+							"wide",
+							0.06
+						],
+						[
+							"tall",
+							0.15
+						],
+						[
+							"slide",
+							1.2
+						],
+						[
+							"level",
+							{
+								"signal": "band",
+								"at": "place"
+							}
+						],
+						[
+							"hue",
+							0.33
+						],
+						[
+							"hue_by",
+							[
+								-0.33,
+								0.0
+							]
+						],
+						[
+							"rim",
+							0.0
+						]
+					]
+				]
+			}
+		}
+	]
+}

@@ -34,6 +34,7 @@ func _init() -> void:
 
 
 func _run() -> void:
+	AgentsHere.register()
 	var settings := root.get_node_or_null("Settings")
 	if settings != null:
 		settings.set("_read_only", true)
@@ -244,8 +245,8 @@ func _check() -> void:
 	tools._looks = 29
 	AgentResume.save(dir, tools, 1, 0)
 	AgentResume.write_json(dir.path_join(AgentResume.REQUEST), {"version": AgentResume.VERSION, "step": "acts",
-		"script": String(Pipeline.ASKS["draft_tools"][0]), "job": {"backend": "claude", "system": "s", "prompt": "p"},
-		"inputs": p._resume_inputs("acts"), "output": ""})
+		"script": String(AskedSteps.SCRIPTS["draft_tools"]), "job": {"backend": "claude", "system": "s", "prompt": "p"},
+		"inputs": AskedSteps.of(p)._resume_inputs("acts"), "output": ""})
 	tools.release()
 	_pipe.call("refresh")
 	var resume_row: Dictionary = _row("acts")

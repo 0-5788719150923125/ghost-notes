@@ -128,9 +128,9 @@ func _cut() -> void:
 		if handed != null:
 			_live = handed
 		return
-	var entry: Dictionary = SceneRoster.SCENES[randi() % SceneRoster.SCENES.size()]
-	var sc := SceneRoster.make(String(entry["path"]).get_file().get_basename())
-	sc.init_with_seed(randi(), String(entry["behavior"]))
+	var entry: SceneRoster.Row = SceneRoster.rows().pick_random()
+	var sc := SceneRoster.make(entry.name)
+	sc.init_with_seed(randi(), entry.behavior)
 	var prev: GhostScene = _live
 	_format.host_for(sc).add_child(sc)
 	_live = sc
@@ -144,13 +144,14 @@ func _catalog_run() -> void:
 	var stage := _stage()
 	_format = Format.make("full")
 	_format.mount(stage)
-	for i in SceneRoster.SCENES.size():
-		var entry: Dictionary = SceneRoster.SCENES[i]
-		var name := SceneRoster.name_at(i)
+	var entries := SceneRoster.rows()
+	for i in entries.size():
+		var entry := entries[i]
+		var name := entry.name
 		if not _only.is_empty() and not name.contains(_only):
 			continue
 		var sc := SceneRoster.make(name)
-		sc.init_with_seed(1000 + i, String(entry["behavior"]))
+		sc.init_with_seed(1000 + i, entry.behavior)
 		sc.scene_name = name
 		_format.host_for(sc).add_child(sc)
 		_live = sc
@@ -160,7 +161,7 @@ func _catalog_run() -> void:
 			sc.view.commit(0.05)
 		sc.view.snap()
 		await get_tree().process_frame
-		var row := await _measure("%s/%s" % [name, String(entry["behavior"])], 1)
+		var row := await _measure("%s/%s" % [name, entry.behavior], 1)
 		row["kind"] = sc.render_kind
 		row["cut"] = i
 		_rows.append(row)

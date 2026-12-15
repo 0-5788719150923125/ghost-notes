@@ -1,6 +1,6 @@
 {"label": "Fireflies",
 	"blurb": "A dusk meadow sparkling with wandering lights that blink on their own phase, a beat lighting the ones whose threshold it crosses.",
-	"framing": "field",
+	"rotation": ["drift"], "washes": true, "framing": "field",
 	"view": {"move": 0.02, "zoom": 0.025},
 	"fields": {
 		"haze": {"label": "Haze", "type": "fraction", "range": [0.02, 0.05],

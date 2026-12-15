@@ -2,7 +2,7 @@ extends RefCounted
 class_name CutSolid
 
 ## CutSolid - a solid given by its corners, its edges taken back and words printed on its faces: a shape of [Props] (`solid`),
-## built on [Convex]. A die, a cut gem, a lettered block, a caltrop. Its printing is cut as shapes ([LetterCut]) into geometry of
+## built on [Convex]. A die, a cut gem, a lettered block, a caltrop. Its printing is cut as shapes ([GlyphCut]) into geometry of
 ## its own as the solid is built, so it costs the app's thread nothing and any number of them stand at once, where a `face`'s
 ## words ([FaceWords]) are a node each.
 ##
@@ -200,7 +200,7 @@ static func _lay(g: Props.Tris, c: Convex, printed: Array, k: int, font: Font, a
 	var text := String(printed[k]) if k >= 0 and k < printed.size() else ""
 	if text.is_empty():
 		return
-	var cut: PackedVector2Array = LetterCut.of(text + "." if TURNED.has(text) else text, font, PX, FINE)["fill"]
+	var cut: PackedVector2Array = GlyphCut.of(text + "." if TURNED.has(text) else text, font, PX, FINE)["fill"]
 	if cut.is_empty():
 		return
 	var box := Rect2(cut[0], Vector2.ZERO)

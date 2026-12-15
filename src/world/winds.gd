@@ -71,7 +71,7 @@ const MEMORY := 4.0
 const MEMORY_STEPS := 16
 
 
-## The vocabulary, as an agent reads it: one line of [method Lights.describe].
+## The vocabulary, as an agent reads it: one line of [method SetTold.lights_language].
 static func describe() -> String:
 	return "- wind: {\"from\" (where it blows from, as a sun's `from`), \"strength\" 0-1 (0 still air, 0.2 a breath, 0.5 a breeze, 1 a strong wind), \"gusts\" 0-1 (steady to gusty: how hard a gust blows over the breeze), \"every\" (seconds between gusts, about)} - the air moving over the table. It stirs the leaves, fronds and branches the sun falls through and ripples an awning's edge, harder in a gust; swings what hangs and ripples what flutters among the shadows; carries whatever drifts in the air (the air's `drift`: petals, leaves, seeds) - a gust lifts what lies on the cloth and carries it off; leans and flickers every open flame - the candles on the table, torches and fires round it - so their light and shadows dance (a flame under glass hardly feels it); carries dust, snow and embers through the shot, while pixies, fireflies, wisps and flies hold their place against it and a strong gust pushes them off for a moment; and blows a burst's smoke and sparks downwind and fog along with it. Leave it out for still air - a room with its windows and doors shut has none, and a draft through an open window or door is a breath (0.1 to 0.25); anything drifting then falls through a faint breath that moves nothing else."
 

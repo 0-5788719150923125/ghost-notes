@@ -1,6 +1,6 @@
 {"label": "Terrain city",
 	"blurb": "A city of blocks rising over real terrain: it spreads from a few low cells along hidden ridges, so its plan branches and leaves gaps, bursts up as the scene opens and then creeps, and the spectrum plays its skyline while some blocks float a little off the ground.",
-	"framing": "field",
+	"rotation": ["drift"], "framing": "field",
 	"view": {"move": 0.012, "zoom": 0.018},
 	"fields": {
 		"landform": {"label": "Landform", "type": "choice", "options": "lands", "default": null,

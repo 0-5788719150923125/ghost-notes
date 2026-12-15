@@ -29,9 +29,9 @@ func _init() -> void:
 	var candles := DressedTop.of("desk", 5, {"things": PICKED, "mood": "candlelight"})
 	_ok(DressedTop.kinds(candles).has("taper") and not DressedTop.kinds(day).has("taper"),
 		"lit by candles and given none, a taper is set down (control: by daylight, none)")
-	var whole := DressedTop.generate({"look": day, "seed": 5}, {})
+	var whole := LaidTop.generate({"look": day, "seed": 5}, {})
 	var near := _near(whole["things"], Vector2(0.3, 0.3))
-	var cleared := DressedTop.generate({"look": day, "seed": 5}, {"clear": [0.3, 0.3]})
+	var cleared := LaidTop.generate({"look": day, "seed": 5}, {"clear": [0.3, 0.3]})
 	_ok(near > 0 and _near(cleared["things"], Vector2(0.3, 0.3)) == 0
 		and (cleared["things"] as Array).size() == (whole["things"] as Array).size(),
 		"round the set's clear nothing stands in its rect and nothing is lost (%d of %d; control: dressed without it, %d stand there)"
@@ -44,8 +44,8 @@ func _init() -> void:
 		and var_to_str(DressedTop.of("desk", 5, {}, {})) == var_to_str(DressedTop.of("desk", 5)),
 		"told five things a desk has more than told none (%d, %d; control: told nothing, its number's own)"
 			% [(many["things"] as Array).size(), (none["things"] as Array).size()])
-	var right := _mean_x(DressedTop.generate({"look": day, "seed": 5}, {"pack_right": 1.0, "pack_side": 0.5}))
-	var left := _mean_x(DressedTop.generate({"look": day, "seed": 5}, {"pack_right": 0.0, "pack_side": 0.5}))
+	var right := _mean_x(LaidTop.generate({"look": day, "seed": 5}, {"pack_right": 1.0, "pack_side": 0.5}))
+	var left := _mean_x(LaidTop.generate({"look": day, "seed": 5}, {"pack_right": 0.0, "pack_side": 0.5}))
 	_ok(right > 0.0 and left < 0.0,
 		"told to lean right the chosen things stand right of the pad (%.2f m), told not, left (%.2f m)"
 		% [right, left])
@@ -55,8 +55,8 @@ func _init() -> void:
 	var wrong := String(DressedTop.told_of("desk", {"layout": 3})["layout"])
 	_ok(named == "desk" and own == String(DressedTop.row("desk")["layout"]) and wrong
 		== String(DressedTop.row("desk")["layout"])
-		and _mean_x(DressedTop.generate({"look": day, "seed": 5}, {"layout": "desk"}))
-			== _mean_x(DressedTop.generate({"look": day, "seed": 5}, {})),
+		and _mean_x(LaidTop.generate({"look": day, "seed": 5}, {"layout": "desk"}))
+			== _mean_x(LaidTop.generate({"look": day, "seed": 5}, {})),
 		"told its layout the desk is placed by that recipe (%s; told none or a number, its own: %s, %s)" % [named, own, wrong])
 	print("desk_look_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(0 if _fails == 0 else 1)

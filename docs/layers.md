@@ -348,7 +348,7 @@ A declaration may set `lift` and `shift` as the show plays (`live`): brightness 
 
 An iso field is built into one batch off the app's thread (`FrameForge`).
 
-Test: tests/scene/elements_unit.gd; the scenes declared on it, tests/legacy/scenes/scene_smoke.gd.
+Test: tests/layers/elements_unit.gd; the scenes declared on it, tests/scene/scene_smoke.gd.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
@@ -453,7 +453,7 @@ weighing most; both wander with the spectrum, and a strand turns about its root 
 
 A declaration may set `lift` as the show plays (`live`): brightness added to every strand.
 
-Test: tests/scene/strands_unit.gd
+Test: tests/layers/strands_unit.gd
 
 | Setting | Default | What it does |
 | --- | --- | --- |
@@ -516,7 +516,7 @@ arrival               a track played beside it, and only when the scene grew out
 takes                 what becomes of each thing that one handed on, in order: `key` the thing, `to` the actor that takes it,
 `as` what it takes it as (`Cast.Actor.take`), a number by `times` and `plus`. An actor handed
 and taken as a parameter gives its own (the color of the body that came)
-hands                 what this one hands on: `key` its name there, `from` the actor, `as` what of it (`Cast.Actor.hand`)
+hands what this one hands on: `key` its name there, `from` the actor, `as` what of it (`Cast.Actor.hand`)
 
 `{"use": name}` anywhere in the board is the value `given` under that name, so what the scene draws or is told
 reaches an actor, a place or a verb. The board's own ranges are drawn as a storyboard's are, once, by the actor or the verb.
@@ -561,7 +561,7 @@ that follow it. Everything else it reads is built once or copied for the frame.
 
 A declaration may set `tonal` as the show plays (`live`): the music's key, its hue and how tonal, which leaves lean toward.
 
-Test: tests/scene/land_unit.gd
+Test: tests/layers/land_unit.gd
 
 | Setting | Default | What it does |
 | --- | --- | --- |
@@ -608,7 +608,7 @@ hatching   a ruling over the band above the inked line, its ink darker as the mu
 `uplift`, `drift`   the field itself moving, unevenly everywhere: waves that raise it and waves that displace it
 `places`   the window traveling to another place in a ring of them, when the music changes or it has stood long enough
 `paper`    a ground of its own, and with a `margin` a frame on it: ticks along its edges, a scale bar, a clean border
-`sweep`    a line crossing the window and returning; `marks` planted at the summit nearest it on a beat, each with a leader to
+`sweep` a line crossing the window and returning; `marks` planted at the summit nearest it on a beat, each with a leader to
 a label in an invented script (`signs`, `GlyphSet`), and cleared when the line comes round again
 
 A REDRAWING MUST NOT BE SEEN. The lines are built a few times a second off the app's thread (`FrameForge`), so: the window is
@@ -623,10 +623,15 @@ the `uplift` and the `drift`. A field never told is drawn from the layer's own s
 
 A declaration sets `tonal` as the show plays (`live`): the music's key, its hue and how tonal.
 
-Test: tests/scene/isolines_unit.gd
+Test: tests/layers/isolines_unit.gd
 
 | Setting | Default | What it does |
 | --- | --- | --- |
+| `strikes` Strikes | `{'signal': 'beat'}` | What strikes it: each time it rises past `strikes_at`. |
+| `strikes_at` Strikes at | `0.55` | How loud a strike is. |
+| `moves_on` Moves on | `{'signal': 'movement'}` | What moves it on, each time it rises past its mark. |
+| `stirs_by` Stirred by | `{'signal': 'flux'}` | What fills in its hatching, eased. |
+| `fine_by` Finer by | `{'signal': 'high', 'times': 2.2, 'min': 0.0, 'max': 1.0}` | What brings its fine lines out. |
 | `land` Land | unset | The field read, a kind of Field: fbm (rolling), ridged (a chain of crests), billow (dunes) or cells (a plateau of scarps). Unset, fbm. |
 | `octaves` Octaves | `4` | How many sizes of detail the field has, each finer than the last. |
 | `grain` Grain | `2.0` | How fine its features are: higher has more of them in the same stretch. |
@@ -696,10 +701,12 @@ on is a layer behind it.
 
 A declaration sets `tonal` as the show plays (`live`): the music's key, its hue and how tonal.
 
-Test: tests/scene/lettering_unit.gd
+Test: tests/layers/lettering_unit.gd
 
 | Setting | Default | What it does |
 | --- | --- | --- |
+| `ends_word` Ends a word | `{'signal': 'movement'}` | What ends the word being written, each time it rises past its mark. |
+| `presses_by` Pressed by | `{'signal': 'flux', 'times': 20.0, 'min': 0.0, 'max': 1.0}` | How hard the pen presses. |
 | `signs` Signs | unset | How many signs the alphabet has. Unset, 18 to 40. |
 | `advance` Sign width | unset | How far apart signs are, in units of the frame's shorter side before the camera's zoom. Unset, 0.035 to 0.09; a hand too small to fill the sheet with is written larger. |
 | `weight` Weight | unset | How thick the strokes are, in pixels of a frame 1080 high before the camera's zoom. Unset, 1.2 to 4. |
@@ -746,10 +753,13 @@ It is made of the scene's own dice, and a declaration whose other draws come bet
 how many shapes as `shapes` is told, the inks as `inks` is, the shapes as `at` is, the ways it slides as `ways` is. What is
 never told is drawn from the layer's own stream. It paints no ground.
 
-Test: tests/scene/tiling_unit.gd
+Test: tests/layers/tiling_unit.gd
 
 | Setting | Default | What it does |
 | --- | --- | --- |
+| `strikes` Strikes | `{'signal': 'beat'}` | What strikes it: each time it rises past `strikes_at`. |
+| `bends_by` Bent by | `{'signal': 'movement'}` | What bends it, times how far it follows. |
+| `outlined_by` Outlined by | `{'signal': 'energy', 'times': 2.2, 'min': 0.0, 'max': 1.0}` | What brings its outline out. |
 | `group` Symmetry | `p4m` | Which of the seventeen plane symmetries copies the shapes, by its name (WallpaperGroup.GROUPS): p1 is a plain repeat, p6m has six turns and mirrors. |
 | `ratio` Cell ratio | `1.0` | How tall a cell is for its width, where the symmetry leaves that free. |
 | `angle` Cell angle | `90.0` | The angle between a cell's sides, where the symmetry leaves that free. |
@@ -798,7 +808,7 @@ after (`tell`), once a declaration has made the draws it makes between.
 A row is a strip of quads, one a column, never one polygon: an edge with straight runs cannot always be cut into triangles,
 and a row that failed would vanish for a frame.
 
-Test: tests/scene/ridges_unit.gd
+Test: tests/layers/ridges_unit.gd
 
 | Setting | Default | What it does |
 | --- | --- | --- |
@@ -854,7 +864,7 @@ Things are drawn from the scene's own dice as they are told, and the layer draws
 draws come between tells the rest after (`tell`): `things` adds things, `more` is more settings for the last of them, drawn
 then.
 
-Test: tests/scene/solids_unit.gd
+Test: tests/layers/solids_unit.gd
 
 | Setting | Default | What it does |
 | --- | --- | --- |
@@ -878,9 +888,9 @@ A `PlateField` holds the wave: where it heaves, and which way it is quieter. Eve
 as hard as the place it is in moves, so what was strewn evenly gathers into the wave's still lines and never quite rests there:
 a grain that only crept would end in stillness, one that was only knocked about would never arrive.
 
-The music is heard as what shakes it. The strongest of its twelve notes choose the wave (`modes`: a table drawn once, so a chord
-means one figure as long as the scene lasts), smoothed over `chroma_secs`, and a figure holds for at least `hold`. Loudness and
-a beat drive it harder: the figure tightens and then scatters. Nothing is ever larger for being louder.
+The music is heard as what shakes it. The strongest of its twelve notes choose the wave (`modes`: a table drawn once, so a
+chord means one figure as long as the scene lasts), smoothed over `chroma_secs`, and a figure holds for at least `hold`.
+Loudness and a beat drive it harder: the figure tightens and then scatters. Nothing is ever larger for being louder.
 
 The grains are lit by a low lamp to the side, each shaded by the side of the heap it lies on, and may throw a speck of shadow.
 What they lie on is nothing unless told: a `face` with its sheen, scratches, rim and own shadow.
@@ -892,10 +902,13 @@ It is made of the scene's own dice, and a declaration whose other draws come bet
 `scratches`, the `grains` strewn over the shape told before them, and the `modes`. What is never told is drawn from the layer's
 own stream. A declaration sets `tonal` as the show plays (`live`): the music's key, its hue and how tonal.
 
-Test: tests/scene/shaken_unit.gd
+Test: tests/layers/shaken_unit.gd
 
 | Setting | Default | What it does |
 | --- | --- | --- |
+| `taps_by` Tapped by | `{'signal': 'beat', 'min': 0.0, 'max': 1.0}` | What taps it: up at once and slow to fall. |
+| `drives_by` Driven by | `{'signal': 'energy', 'times': 1.3, 'plus': 0.3}` | What shakes it, beside its taps. |
+| `scatters_by` Scattered by | `{'signal': 'flux', 'times': 10.0, 'plus': 0.55}` | How fast the grains find their lines. |
 | `shape` Shape | `square` | The shape that is shaken, each with its own family of figures: square, circle or hex. |
 | `held` Rim held | off | Whether the rim is held still, so a still line runs round it, or free, so it heaves the most. |
 | `grid` Grid | `72` | How many places across the wave is worked out at; more draws finer figures, and a new one takes longer. |
@@ -935,20 +948,21 @@ Test: tests/scene/shaken_unit.gd
 matter - a space of small cells, each holding one thing that moves by local rules (`Layer.REGISTRY` names it by
 path).
 
-What is poured in falls, heaps, runs along what it lands on and leaves by its edge; a liquid finds its level, a light one floats,
-and what burns is eaten by the embers that drop into it. None of it is drawn: `Grains` holds the cells and the rules, and
-`Grains.MATTER` what each matter is. Here are the space it falls through, the spouts that pour, and what the music does.
+What is poured in falls, heaps, runs along what it lands on and leaves by its edge; a liquid finds its level, a light one
+floats, and what burns is eaten by the embers that drop into it. None of it is drawn: `Grains` holds the cells and the rules,
+and `Grains.MATTER` what each matter is. Here are the space it falls through, the spouts that pour, and what the music
+does.
 
 `matter` says what may be poured, and the rest follows: what can burn brings the embers it burns to and their ash, a thin spout
 of sparks, and steam where water may meet them. The space is the walls (`wall`, `open` at the sides), a `waist`, `posts` and
 `ledges`, every one optional.
 
-Each spout hears its own part of the spectrum, so they pour against one another, and runs dry and back on the matter's own clock.
-A beat opens one hatch in the floor, at most every `hatch_gap`. A change in the music leans the way down aside for a while. The
-key drags every hue a little, and loudness only brightens what glows: nothing changes its size.
+Each spout hears its own part of the spectrum, so they pour against one another, and runs dry and back on the matter's own
+clock. A beat opens one hatch in the floor, at most every `hatch_gap`. A change in the music leans the way down aside for a
+while. The key drags every hue a little, and loudness only brightens what glows: nothing changes its size.
 
-It opens as it would be found after `age` seconds: the spouts wherever they would be, and what they would have left heaped up to
-`fill`, laid down and not played through.
+It opens as it would be found after `age` seconds: the spouts wherever they would be, and what they would have left heaped up
+to `fill`, laid down and not played through.
 
 The cells are one job's, off the app's thread (`FrameForge`): the app's thread says how many ticks have gone by and never reads
 a cell.
@@ -957,10 +971,15 @@ It is made of the scene's own dice, and told in turn (`tell`) by a declaration w
 what stands in the space, the `strata`, the `spouts`, the `hatches`, the `lean`, the air, and last the `fill`. Told at once, it
 takes them in that order.
 
-Test: tests/scene/matter_unit.gd
+Test: tests/layers/matter_unit.gd
 
 | Setting | Default | What it does |
 | --- | --- | --- |
+| `glows_by` Glows by | `{'mix': [{'signal': 'energy', 'times': 1.7}, {'signal': 'beat', 'times': 0.35}], 'min': 0.0, 'max': 1.0}` | What lights it. |
+| `strikes` Strikes | `{'signal': 'beat'}` | What strikes it: each time it rises past `strikes_at`. |
+| `strikes_at` Strikes at | `0.55` | How loud a strike is. |
+| `leans_on` Leans on | `{'signal': 'movement'}` | What leans it over, past its mark. |
+| `catches_by` Catches by | `{'signal': 'flux', 'times': 8.0, 'plus': 0.35}` | What makes its grains catch the light. |
 | `cells` Cells | `[240, 138]` | How many cells the space is, [across, down]. Every one is worked through each tick: over 45000 it falls behind. |
 | `rate` Ticks | `25.0` | How many times a second the matter moves one cell. |
 | `patch` Patch | `8` | How many like cells in a row are painted as one: the grain of a settled heap. |
@@ -1008,8 +1027,8 @@ every node its slope bends the light by Snell's law, and the light is added up w
 worked out and never drawn. Looked at straight on, the floor behind is bent by the same slope: what lies there sways under the
 crests.
 
-The floor is sand, patches and round `lumps`, each optional, baked once; it may rise out of the water at one side (`shelf`). What
-lies between is as deep as `depth` and as clouded as `murk`, and the sky flashes off the steep faces.
+The floor is sand, patches and round `lumps`, each optional, baked once; it may rise out of the water at one side (`shelf`).
+What lies between is as deep as `depth` and as clouded as `murk`, and the sky flashes off the steep faces.
 
 Each wave hears its own part of the spectrum, the longest the lowest, and takes seconds to rise: a louder song is a rougher
 surface, never a larger one. A change in the music pinches the crests, a beat drops a ring at the next of a few places, the key
@@ -1024,10 +1043,14 @@ It is made of the scene's own dice, and told in turn (`tell`) by a declaration w
 `drips`, the `shelf`, then the floor (`ramp`, `relief`, `mottle`, `floor`, and `lumps`, more of them each time they are told).
 Told at once, it takes them in that order. A declaration sets `tonal` as the show plays (`live`), eased: it is a wide color.
 
-Test: tests/scene/caustics_unit.gd; what a frame costs by its stages, tests/scene/caustics_cost_probe.gd.
+Test: tests/layers/caustics_unit.gd; what a frame costs by its stages, tests/scene/caustics_cost_probe.gd.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
+| `chops_by` Chopped by | `{'signal': 'movement'}` | What roughens the surface, times its chop. |
+| `quickens_by` Quickened by | `{'signal': 'energy', 'times': 2.0, 'min': 0.0, 'max': 1.0}` | What lights it, eased. |
+| `strikes` Strikes | `{'signal': 'beat'}` | What strikes it: each time it rises past `strikes_at`. |
+| `strikes_at` Strikes at | `0.55` | How loud a strike is. |
 | `across` Across | `1.0` | How wide the frame is in the water's own measure: the wider, the smaller and the quicker its waves look. |
 | `waves` Waves | unset | How many waves the surface is the sum of, from a long swell to a fine chop. Unset, 10. |
 | `speed` Speed | `0.12` | How fast they run; 1 is as fast as real water this size, which is too fast to follow. |
@@ -1084,29 +1107,35 @@ flock - many like bodies that decide together, each steering by the few nearest 
 Layer.REGISTRY] names it by path).
 
 `Boids` is who steers and why; here are the lens, how a body is drawn, what the music does, and what chases them. Nothing gives
-them a shape: they draw out, fold through one another, darken where they turn broadside to the eye and thin where they turn edge
-on.
+them a shape: they draw out, fold through one another, darken where they turn broadside to the eye and thin where they turn
+edge on.
 
 Between two ways of keeping together, a `ball` and a `ribbon`, they wander as fast as the music changes; low sound draws them
 in and high sound lines them up, and either takes its time (`settles`), or they would snap from one to the other at every hit.
 They hang about a `home` that drifts on a wind of its own and rises with the bass. How bright one is comes of how it is turned,
 never of the music.
 
-Where they are `chased`, a beat sends one through them by the next of a few `passes`, `chase_gap` apart at least. They open round
-it, and the alarm goes from each to its neighbors, so it runs on as a wave after the beat is gone.
+Where they are `chased`, a beat sends one through them by the next of a few `passes`, `chase_gap` apart at least. They open
+round it, and the alarm goes from each to its neighbors, so it runs on as a wave after the beat is gone.
 
-They are stepped `rate` times a second off the app's thread (`FrameForge`) and drawn between their last two places, so they move
-as smoothly as the screen does. Their space is widened as far as the camera sees, and never narrowed: one turns back out of
-sight.
+They are stepped `rate` times a second off the app's thread (`FrameForge`) and drawn between their last two places, so they
+move as smoothly as the screen does. Their space is widened as far as the camera sees, and never narrowed: one turns back out
+of sight.
 
 It is made of the scene's own dice, and told in turn (`tell`) by a declaration whose other draws come between: the `rolls`,
 the `ball` and `ribbon`, the `home`, the `passes`, and last how `many`, who are made then of all that was told before. Told at
 once, it takes them in that order.
 
-Test: tests/scene/flock_unit.gd
+Test: tests/layers/flock_unit.gd
 
 | Setting | Default | What it does |
 | --- | --- | --- |
+| `wanders_by` Wanders by | `{'mix': [{'signal': 'movement'}, {'signal': 'flux', 'times': 14.0}]}` | What turns the ball to the ribbon and back. |
+| `gathers_by` Gathers by | `{'signal': 'bass', 'times': 1.5, 'min': 0.0, 'max': 1.0}` | What draws it together. |
+| `aligns_by` Aligns by | `{'mix': [{'signal': 'high'}, {'signal': 'treble'}], 'times': 1.7, 'min': 0.0, 'max': 1.0}` | What turns it all one way. |
+| `lifts_by` Lifts by | `{'signal': 'bass', 'times': 1.4, 'min': 0.0, 'max': 1.0}` | What lifts it. |
+| `strikes` Strikes | `{'signal': 'beat'}` | What strikes it: each time it rises past `strikes_at`. |
+| `strikes_at` Strikes at | `0.55` | How loud a strike is. |
 | `many` How many | unset | How many there are. Over about 2400 they fall behind. Unset, 1200. |
 | `box` Space | `[0.78, 0.44, 0.6]` | How far they go from the middle, [across, up and down, in depth], in units of the frame's shorter side. |
 | `size` Size | `0.01` | How long one is. |
@@ -1166,10 +1195,17 @@ past every edge, since the camera moves over it. Nothing is drawn where nothing 
 
 The cloud is drawn from the scene's own dice when the layer is told its clumps, at its making or after (`tell`).
 
-Test: tests/scene/binned_unit.gd
+Test: tests/layers/binned_unit.gd
 
 | Setting | Default | What it does |
 | --- | --- | --- |
+| `turns_by` Turns by | `{'signal': 'energy', 'times': 0.9, 'plus': 0.6}` | How fast it turns, times its spin. |
+| `strikes` Strikes | `{'signal': 'beat'}` | What strikes it: each time it rises past `strikes_at`. |
+| `strikes_at` Strikes at | `0.6` | How loud a strike is. |
+| `snaps_by` Snaps by | `{'signal': 'energy', 'times': 0.6, 'plus': 0.4}` | How far a strike turns it, times its snap. |
+| `spreads_by` Spreads by | `{'mix': [{'signal': 'energy', 'times': 0.8}, {'signal': 'beat'}], 'min': 0.0, 'max': 1.0}` | What spreads it. |
+| `widens_by` Widens by | `{'signal': 'bass', 'times': 1.6}` | What widens it, times its widening. |
+| `lit_by` Lit by | `{'signal': 'energy', 'times': 0.42, 'plus': 0.73}` | How bright it is, times its brightness. |
 | `points` Points | `2600` | How many points are counted. |
 | `clumps` Clumps | `[]` | Where the points gather, in order, each a list of [name, value] with a `kind`: a ball (`size`) or a ring (`radius`, `width`, `depth`, `other`), with its `share` of the points left to it and where it stands (`at`). |
 | `stretch` Stretch | `[1.0, 1.0, 1.0]` | How many times as far the cloud reaches along each of its own axes. |
@@ -1187,16 +1223,16 @@ Test: tests/scene/binned_unit.gd
 
 ## `escape_field` - escape_field
 
-escape_field - an escape-time set over the whole frame (`EscapeTime`: the Mandelbrot set and its kin), colored by how each point
-leaves, and a view of it that closes on a point of its edge, or draws away from one, for as long as it is shown
+escape_field - an escape-time set over the whole frame (`EscapeTime`: the Mandelbrot set and its kin), colored by how each
+point leaves, and a view of it that closes on a point of its edge, or draws away from one, for as long as it is shown
 (`Layer.REGISTRY` names it by path).
 
 The frame is one fragment program (shaders/fractal_field.gdshader). This half finds the point, lays the colors out as a ramp
 that closes on itself, and moves the view.
 
-THE VIEW GOES ONE WAY and never turns round. It is measured in e-folds of its scale, so it opens at one rate at any depth, and it
-eases to rest at the end of its range. What it can resolve differs twentyfold between families, so its pace is a `journey` in
-seconds over the depth there is, never a rate. Loud music only quickens it: the set itself never moves to the music.
+THE VIEW GOES ONE WAY and never turns round. It is measured in e-folds of its scale, so it opens at one rate at any depth, and
+it eases to rest at the end of its range. What it can resolve differs twentyfold between families, so its pace is a `journey`
+in seconds over the depth there is, never a rate. Loud music only quickens it: the set itself never moves to the music.
 
 HOW DEEP IT GOES is what the arithmetic can tell apart: about 3e-4 of the plane in 32 bits. The plain squared set goes to 1e-7,
 since its point's orbit is followed here in 64 bits and the program holds only the difference from it (see the shader's
@@ -1206,10 +1242,12 @@ Its canvas item is a child's, in front of every other layer of the scene.
 
 The point is sought with the scene's own dice as the layer is made; the rest may be told after (`tell`), and draws nothing.
 
-Test: tests/scene/escape_field_unit.gd
+Test: tests/layers/escape_field_unit.gd
 
 | Setting | Default | What it does |
 | --- | --- | --- |
+| `quickens_by` Quickened by | `{'signal': 'energy', 'min': 0.0, 'max': 1.0}` | What it goes, turns and flows faster by, eased slowly. |
+| `glows_by` Glows by | `{'signal': 'beat', 'times': 0.22, 'min': 0.0, 'max': 0.22}` | What makes it glow, at once, dying away after. |
 | `family` Family | `mandelbrot` | Which set: mandelbrot, julia, burning_ship, tricorn, celtic or buffalo. Told as it is made. |
 | `power` Power | `2` | The power each step raises a point to: 2 is the familiar set, more are rounder and have more lobes. Told as it is made. |
 | `cardioid` Place on the cardioid | `[]` | Which julia set: the angle its constant stands at round the main cardioid, in radians, and how far off it. Told as it is made; empty for a set that is none. |
@@ -1248,8 +1286,8 @@ The motion is true (`Cogs`): wheels that mesh have teeth of one size, turn oppos
 keep a tooth in a gap. What turns a set is a `Drive`: it runs on, quicker in loud music, or it
 ticks, a tooth at a time, landing on a spring with the recoil of a clock.
 
-The wheels are told as `sets`, in order, now or later (`tell`: each time more are added). A set is a list of [name, value] and of
-rows that hold several, and WHAT IT GIVES AS A RANGE IS DRAWN IN THE ORDER THE SET WRITES IT, from the scene's own dice:
+The wheels are told as `sets`, in order, now or later (`tell`: each time more are added). A set is a list of [name, value] and
+of rows that hold several, and WHAT IT GIVES AS A RANGE IS DRAWN IN THE ORDER THE SET WRITES IT, from the scene's own dice:
 
 times    how many such sets
 depth    how near it stands, 0 to 1: a far one is dim, hazy and behind
@@ -1260,17 +1298,21 @@ tooth    the size of its teeth, `least` how few a wheel may have
 size     the first wheel's radius; a set without one adds only what it meshes, on the set before
 at       where that stands, [x, y]; `down` how many of its sizes the next of `times` stands below it
 grid     [columns, rows] of wheels alike in place of one, `gap` apart and no wider than `within`, each strayed by `stray` and
-`wander` before or behind the rest; one drive turns them all, but where they tick each has its own, a little after the
-one before
+`wander` before or behind the rest; one drive turns them all, but where they tick each has its own, a little after
+the one before
 mesh     what is meshed on it: `chain` (so many, each on the one before) or `round` (so many round the first, each strayed by
 `stray`), with a `size`, a `least`, and a `depth` beside the set's
 
 Each wheel's own build (its teeth, arms, hub and wear) is drawn from the layer's private dice.
 
-Test: tests/scene/meshed_unit.gd
+Test: tests/layers/meshed_unit.gd
 
 | Setting | Default | What it does |
 | --- | --- | --- |
+| `glows_by` Glows by | `{'mix': [{'signal': 'energy', 'times': 0.3}, {'signal': 'beat', 'times': 0.7}], 'min': 0.0, 'max': 1.0}` | What lights it. |
+| `strikes` Strikes | `{'signal': 'beat'}` | What strikes it: each time it rises past `strikes_at`. |
+| `strikes_at` Strikes at | `0.55` | How loud a strike is. |
+| `pushes_by` Pushed by | `{'signal': 'energy', 'plus': 0.3}` | What drives it, beside its glow. |
 | `sets` Sets | `[]` | The wheels to add, set by set, each a list of [name, value] and of rows holding several: times, depth, ticks, drive, tooth, least, size, at, down, grid, gap, within, stray, wander, mesh. |
 | `drive` Drive | `{'speed': [0.12, 0.55], 'forward': 0.5, 'period': [0.55, 1.3], 'stiff': [150.0, 320.0], 'damp': [14.0, 24.0], 'sway': [0.0, 0.03]}` | What a drive is drawn in: its speed in radians a second, how often it turns forward, the seconds between ticks, how stiff and how damped the spring they land on is, and how far it sways. |
 | `tooth_scale` Tooth size | `1.0` | How much larger every tooth is, the whole machine over. |
@@ -1289,24 +1331,26 @@ Test: tests/scene/meshed_unit.gd
 ## `bore` - bore
 
 bore - a hollow way seen from inside, the eye carried down it without an end: a tube, a duct, a shaft, its walls a shape in
-section that twists, swells and is ribbed along a path that bends, loops and rolls (`Course`); specks hang in it and haze closes
-its far end (`Layer.REGISTRY` names it by path).
+section that twists, swells and is ribbed along a path that bends, loops and rolls (`Course`); specks hang in it and haze
+closes its far end (`Layer.REGISTRY` names it by path).
 
-LITTLE ELSE MAY MOVE THE VIEW: it is only a way through while its vanishing point holds still, so a scene of it drifts hardly at
-all. The eye looks a few stations up the path, not along it, so that a bend is seen as one being taken.
+LITTLE ELSE MAY MOVE THE VIEW: it is only a way through while its vanishing point holds still, so a scene of it drifts hardly
+at all. The eye looks a few stations up the path, not along it, so that a bend is seen as one being taken.
 
-What the music moves is how fast it goes (never to a stop), the walls, each angle of them standing in by as much as its own part
-of the spectrum is loud, wound along the path so that it is no bar chart, and the ribs, which light on a beat. The path itself
-never hears it.
+What the music moves is how fast it goes (never to a stop), the walls, each angle of them standing in by as much as its own
+part of the spectrum is loud, wound along the path so that it is no bar chart, and the ribs, which light on a beat. The path
+itself never hears it.
 
 RIBS, HUES AND SPECKS BELONG TO THE WAY, NOT TO THE WINDOW OF IT HELD: each is placed by its length along the path.
 
 A frame is some three thousand triangles, built away from the main thread (`FrameForge`) from a copy of what moves.
 
-Test: tests/scene/bore_unit.gd
+Test: tests/layers/bore_unit.gd
 
 | Setting | Default | What it does |
 | --- | --- | --- |
+| `quickens_by` Quickened by | `{'signal': 'energy', 'min': 0.0, 'max': 1.0}` | What it goes faster and is brighter by, eased. |
+| `glows_by` Glows by | `{'signal': 'beat', 'min': 0.0, 'max': 1.0}` | What makes it glow, at once, dying away after. |
 | `yaw` Yaw | `[[0.06, 80.0, 0.0]]` | How the path bends to its sides: waves added together, each [radians to a unit of length, the length of one round, the phase it begins at]. |
 | `pitch` Pitch | `[]` | How it bends up and down, as `yaw`: about 0.2 held over a quarter of a wave is most of a loop. |
 | `roll` Roll | `[]` | How it rolls over, as `yaw`. |
@@ -1330,27 +1374,31 @@ Test: tests/scene/bore_unit.gd
 | `mote_size` Speck size | `[0.012, 0.045]` | The smallest and the largest speck. |
 | `mote_out` Speck places | `[0.1, 0.86]` | How near the middle and how near the wall a speck may hang, as shares of the way across. |
 
-## `relay` - relay
+## `relay` - relay_layer
 
-relay - a network hung in depth, sheet behind sheet, lit only where it fires: every link is always there, and one is bright while
-the cells at both its ends are (`Relay`, whose word says who fires; `Layer.REGISTRY` names it by path).
+relay - a network hung in depth, sheet behind sheet, lit only where it fires: every link is always there, and one is bright
+while the cells at both its ends are (`Relay`, whose word says who fires; `Layer.REGISTRY` names it by path).
 
 The eye stands close and to one side, near enough that the first sheet runs out of the frame and the last recedes. IT NEVER
-CROSSES THE MIDDLE, where the sheets would stand one on another and the depth be lost: its angles are told, all on one side, and
-a change in the music turns it slowly from one to the next.
+CROSSES THE MIDDLE, where the sheets would stand one on another and the depth be lost: its angles are told, all on one side,
+and a change in the music turns it slowly from one to the next.
 
 Firing is light, never size. What is still keeps a little of its hue on the dark; what fires burns toward white, and on a beat
 packets set out along the links.
 
-A frame is built away from the main thread (`FrameForge`), far first: a link is cut into parts, so that it goes behind the cells
-it passes behind.
+A frame is built away from the main thread (`FrameForge`), far first: a link is cut into parts, so that it goes behind the
+cells it passes behind.
 
 The network is drawn from the scene's own dice as the layer is made; the rest may be told after (`tell`), and draws nothing.
 
-Test: tests/scene/relay_unit.gd
+Test: tests/layers/relay_unit.gd
 
 | Setting | Default | What it does |
 | --- | --- | --- |
+| `glows_by` Glows by | `{'mix': [{'signal': 'energy', 'times': 0.35}, {'signal': 'beat', 'times': 0.7}], 'min': 0.0, 'max': 1.0}` | What lights it. |
+| `strikes` Strikes | `{'signal': 'beat'}` | What strikes it: each time it rises past `strikes_at`. |
+| `strikes_at` Strikes at | `0.55` | How loud a strike is. |
+| `turns_on` Turns on | `{'signal': 'movement'}` | What turns the eye, past its mark. |
 | `sheets` Sheets | `4` | How many sheets hang one behind another. |
 | `rows` Rows | `6` | How many rows of cells a whole sheet has. |
 | `columns` Columns | `6` | How many columns. |
@@ -1391,27 +1439,33 @@ Test: tests/scene/relay_unit.gd
 | `pitch` Pitch | `0.1` | How far over the middle it stands, in radians. |
 | `fov` Field of view | `55.0` | How wide the lens is, in degrees. |
 
-## `woven` - woven
+## `woven` - woven_layer
 
 woven - a sheet of threads that hangs, or is held by an edge, in moving air, and may tear (`Woven` is the sheet, `Breeze` the
 air; `Layer.REGISTRY` names it by path).
 
-The music is the air, and nothing is ever made larger by it: a change in the music raises the wind, its restlessness tightens the
-eddies, and a beat sends a gust across, which gets to the far side late. When the sheet tears is nobody's choice.
+The music is the air, and nothing is ever made larger by it: a change in the music raises the wind, its restlessness tightens
+the eddies, and a beat sends a gust across, which gets to the far side late. When the sheet tears is nobody's choice.
 
 It is thin: each point is lit from in front and through the back, a fold's edge is more solid than its face, and a side turned
 away has a hue of its own. `Lighting`'s bright places pass over it, and high notes lift its sheen.
 
-A frame is built away from the main thread (`FrameForge`), far first; the sheet itself is moved on it, a fixed number of steps a
-second (`SimClock`).
+A frame is built away from the main thread (`FrameForge`), far first; the sheet itself is moved on it, a fixed number of steps
+a second (`SimClock`).
 
-The sheet is drawn from the scene's own dice as the layer is made, and the lights and the gusts as they are told, then or later (`tell`);
-the rest of what is told draws nothing.
+The sheet is drawn from the scene's own dice as the layer is made, and the lights and the gusts as they are told, then or later
+(`tell`); the rest of what is told draws nothing.
 
-Test: tests/scene/woven_unit.gd
+Test: tests/layers/woven_unit.gd
 
 | Setting | Default | What it does |
 | --- | --- | --- |
+| `highs` Highs | `{'signal': 'treble'}` | What is heard as its highs. |
+| `blows_by` Blown by | `{'mix': [{'signal': 'movement', 'times': 2.2}, {'signal': 'energy', 'times': 0.5}], 'min': 0.0, 'max': 1.4}` | What the wind rises by. |
+| `eddies_by` Eddies by | `{'signal': 'flux'}` | What stirs the air. |
+| `strikes` Strikes | `{'signal': 'beat'}` | What strikes it: each time it rises past `strikes_at`. |
+| `strikes_at` Strikes at | `0.5` | How loud a strike is. |
+| `gusts_by` Gusts by | `{'signal': 'beat', 'times': 0.9, 'plus': 0.5}` | How strong a gust a strike sends. |
 | `columns` Columns | `24` | How many points the sheet has across. More make it finer, and softer. |
 | `rows` Rows | `16` | How many it has down. |
 | `width` Width | `1.2` | How wide it is, in shares of the frame's shorter side. |

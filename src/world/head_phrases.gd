@@ -2,7 +2,7 @@ extends RefCounted
 class_name HeadPhrases
 
 ## HeadPhrases - how the head a note's world is seen through moves: its show's phrases ([HeadBank]), designed by an agent for the
-## show ([method RoleDesign.head]), measured and put right, the ones before kept a version back - and the row of the Pipeline card
+## show ([method Designing.head]), measured and put right, the ones before kept a version back - and the row of the Pipeline card
 ## that makes them.
 ##
 ## Test: tests/world/episode_locks_check.gd (a show with none has work for Generate).
@@ -27,7 +27,7 @@ func designed() -> bool:
 
 
 func busy() -> bool:
-	return RoleDesign.running.has(kept_by)
+	return Designing.running.has(kept_by)
 
 
 ## Designed, again where they were.
@@ -35,7 +35,7 @@ func design() -> void:
 	if busy() or kept_by.is_empty():
 		return
 	error = ""
-	var got: Dictionary = await RoleDesign.head(kept_by, show, NoteAgents.pick("designer"))
+	var got: Dictionary = await Designing.head(kept_by, show, Asking.who("designer"))
 	if got.has("error"):
 		error = String(got["error"])
 	else:
@@ -47,7 +47,7 @@ func tell(r: PipelineRow) -> void:
 	var bank := HeadBank.read(kept_by)
 	if busy():
 		r.state = "running"
-		r.said = String((RoleDesign.running[kept_by] as Dictionary).get("line", ""))
+		r.said = String((Designing.running[kept_by] as Dictionary).get("line", ""))
 	elif not error.is_empty():
 		r.state = "failed"
 		r.said = error

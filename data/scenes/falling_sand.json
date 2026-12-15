@@ -1,6 +1,6 @@
 {"label": "Falling sand",
 	"blurb": "A chamber seen straight on, into which spouts pour and never stop: dry sand heaps until it slides, water finds its level, oil floats on it, and an ember in the oil eats through it to ash. Each spout pours to its own part of the sound, and a beat opens the floor.",
-	"framing": "field",
+	"rotation": ["static", "drift"], "framing": "field",
 	"view": {"move": 0.015, "zoom": 0.02},
 	"fields": {
 		"chamber": {"label": "Chamber", "type": "choice", "options": "chambers", "default": null,

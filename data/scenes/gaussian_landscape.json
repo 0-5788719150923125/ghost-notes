@@ -1,6 +1,6 @@
 {"label": "Gaussian landscape",
 	"blurb": "Hills in rows going back to a horizon, each swelling with its own slice of the spectrum, fog flowing over the low ground, under stars, falling snow or a bare sky.",
-	"framing": "field",
+	"rotation": ["drift"], "framing": "field",
 	"view": {"move": 0.02, "zoom": 0.04},
 	"fields": {
 		"relief": {"label": "Relief", "type": "choice", "options": "reliefs", "default": null,

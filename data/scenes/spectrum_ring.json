@@ -1,6 +1,6 @@
 {"label": "Spectrum ring",
 	"blurb": "The spectrum bent into a circle, a bar to each band, as spokes, a sunburst or a dashed dial, around a shaded ball or a human eye that looks about.",
-	"framing": "subject",
+	"rotation": ["static", "fluid"], "framing": "subject",
 	"view": {"move": 0.05, "zoom": 0.07},
 	"fields": {
 		"form": {"label": "Bar shape", "type": "choice", "options": "forms", "default": null,

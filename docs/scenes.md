@@ -3,58 +3,59 @@
 
 The visualizer scenes in the rotation, each from its own doc comment.
 
-58 scenes: under `src/legacy/scenes/`, one class per file, each documented by its own leading doc comment (reproduced here), and under `data/scenes/`, a declaration each. A scene is a seeded **definition** (`build_params(rng)`) modulated by audio (`update`) and drawn through a view; registration in `SceneRoster.SCENES` pairs it with one or more **behaviors** (`static` / `drift` / `fluid`).
+58 scenes: under `data/scenes/`, a declaration each, and the storyboard's own stage, a script. A scene is a seeded **definition** (`build_params(rng)`) modulated by audio (`update`) and drawn through a view; its `rotation` names the **behaviors** it is drawn with (`static` / `drift` / `fluid`), and `SceneRoster` reads the rotation off the declarations.
 
-Legend per entry: render kind, registered behaviors, lifecycle. `morph in/out` are the typed geometries a scene can continuously hand over across a cut; `layers` are the [Layer](layers.md) components it composes.
+Legend per entry: render kind, behaviors, lifecycle. `morph in/out` are the typed geometries a scene can continuously hand over across a cut; `layers` are the [Layer](layers.md) components it composes.
 
 A scene **written as data** is declared in `data/scenes/<its name>.json` and played by `ScenePlay`: its file is only its name, the pick key, and its description (its settings, tables and layers are the declaration's; the grammar is `src/scene/scene_play.gd`'s header).
 
 ## Adding a scene
 
-```gdscript
-extends GhostScene
+A scene is a file, `data/scenes/<its name>.json`, and adding one adds no script. Its `steps` compose layers by key, as forces are;
+its `fields` are what a storyboard entry may tell it, each the seed's until told:
 
-func build_params(rng: RandomNumberGenerator) -> Dictionary:
-    return {"count": rng.randi_range(6, 24), "hue": rng.randf()}
-
-func update(f: AudioFeatures, delta: float) -> void:
-    tick(f, delta)            # advance organic motion (speed-scaled by behavior)
-    drift_view(f)             # optional whole-scene camera drift (gated by behavior)
-    queue_redraw()
-
-func _draw() -> void:
-    begin_draw()              # push the view transform; draw around (0, 0) = center
-    for i in int(params.count):
-        var p := Vector2(0, -200 + i * 20)
-        p += Vector2(wobble("dot", i), 0) * 40   # per-element drift (fluid only)
-        draw_circle(p, 6, Color.from_hsv(params.hue, 0.7, 1.0))
+```json
+{
+	"label": "Quiet snow",
+	"blurb": "Flakes falling over a night sky.",
+	"framing": "field",
+	"rotation": ["drift"],
+	"fields": {"thick": {"label": "Thick", "type": "count", "range": [40, 120], "blurb": "How many flakes fall."}},
+	"steps": [
+		{"layer": "bed", "set": {"hue": 0.6}},
+		{"layer": "stars"},
+		{"layer": "snow", "set": {"count": {"field": "thick"}}}
+	]
+}
 ```
 
-Register it in `SceneRoster.SCENES` - `{"path": "res://src/legacy/scenes/my_scene.gd",
-"behavior": "fluid"}`, by path and never a preload - more than once with different behaviors to keep several looks. A oneshot
-sets `lifecycle = "oneshot"` in `build_params` and returns `true` from `finished()`. Weather and
-atmosphere are layers, composed the way forces are:
+Its `rotation` is the behaviors the Director draws it with, several to keep several looks (none, and only a storyboard reaches it);
+`"washes": true` says it reads well washed over another scene. What a step may say is `src/scene/scene_play.gd`'s header; the layers and what each can
+be told are in [layers.md](layers.md). Run `python docs.py`.
 
-```gdscript
-func build_params(rng):
-    framing = "field"
-    add_layer("bed", rng, {"hue": 0.6})      # a color wash behind everything
-    add_layer("snow", rng, {"count": 100})   # falling flakes over it
-    return {}
+A picture no layer kind draws is a new kind: a script in `src/layers/` that extends `Layer.Base`, a row of `Layer.REGISTRY`, and a
+second scene of it in `tests/fixtures/scenes/` beside the first.
 
-func update(f, delta):
-    tick(f, delta); update_layers(f, delta); queue_redraw()
+## In the rotation
 
-func _draw():
-    begin_draw(); draw_layers()               # or draw_layers("back") ... geometry ... draw_layers("front")
-```
+### `aurora` (canvas, drift)
 
-Set `render_kind` in `build_params` so the scene is typed (`canvas` is the default). For real 3D,
-extend `Scene3D` instead: a `lens`, `add_body(...)` / `add_plane(...)` and a depth-sorted
-`render_world()`. The scene's own leading `##` doc comment is its entry in
-[scenes.md](scenes.md) - run `python docs.py`.
+Aurora.
 
-## Core catalog
+Slow curtains of light over a starlit night, each ribbon tied to a band of the spectrum: broad drapes, fine ribbons or a doubled curtain.
+
+layers: `aurora`, `bed`, `stars`
+
+An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
+
+| Setting | Options | What it sets |
+| --- | --- | --- |
+| `form` Form | `drapes`, `ribbons`, `double` | How the curtain hangs: a couple of slow broad drapes, many fine ribbons, or a doubled curtain with a second set behind on the accent hue. |
+| `night` Night brightness | `0.05` to `0.12` | How bright the dark night sky behind the curtains is. |
+| `stars` Stars | `60` to `220` | How many stars fill the night sky behind the curtains. |
+| `back_ribbons` Back ribbons | `2` to `3` | How many ribbons hang in the second curtain behind, when the curtain is doubled. |
+
+Declared in [data/scenes/aurora.json](../data/scenes/aurora.json), played by `ScenePlay` on a plain `GhostScene`
 
 ### `bloom` (canvas, drift, static)
 
@@ -75,6 +76,68 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `spin` Spin | `-0.1` to `0.1` | How fast the rosette turns, and which way. |
 
 Declared in [data/scenes/bloom.json](../data/scenes/bloom.json), played by `ScenePlay` on a plain `GhostScene`
+
+### `bubbles` (canvas, drift)
+
+Bubbles.
+
+An underwater drift of rising bubbles in colored depths, fine particles hanging in the water and light filtering down.
+
+layers: `bed`, `bubbles`, `dust`, `kelp`, `surface`
+
+An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
+
+| Setting | Options | What it sets |
+| --- | --- | --- |
+| `caustics` Caustics | `5` to `11` | How many wavy bands of light from the surface shimmer across the water. |
+| `sun` Sun position | `-0.4` to `0.4` | Where the distant sun glows across the top of the water, from left to right. |
+| `beam` Beam position | `-0.3` to `0.3` | Where the beam of light through the suspended particles falls across the frame. |
+| `drift` Particle drift | `0.002` to `0.008` | How fast the suspended particles drift sideways through the water. |
+
+Declared in [data/scenes/bubbles.json](../data/scenes/bubbles.json), played by `ScenePlay` on a plain `GhostScene`
+
+### `canopy` (canvas, drift)
+
+Canopy.
+
+A wood on a hillside through one season, seen from among its trees under a low raking sun: hundreds of grown trees in stands, gusts that cross it as a front, leaves that fall where the beat has built far enough, and what the season puts in the air.
+
+layers: `bed`, `dust`, `fog`, `land`, `petals`, `rays`, `snow`, `veil`
+
+An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
+
+| Setting | Options | What it sets |
+| --- | --- | --- |
+| `season` Season | `spring`, `summer`, `autumn`, `winter` | The time of year the wood is in - spring, summer, autumn or winter - which sets its colors, how thick the leaves are, which climates it may take and what drifts through the air. |
+| `ridges` Ridges or valleys | `-1.0` to `0.55` | Whether the wood gathers down in the valleys or up along the ridges. |
+| `tree_line` Tree line | `0.55` to `0.95` | How high up the hills the trees grow before the wood gives out. |
+| `trees` Trees | `260` to `620` | How many trees the wood tries to grow on the hillside. |
+| `stands` Stands | `5` to `14` | How many separate stands of trees the wood is gathered into. |
+| `gust` Gust strength | `0.1` to `0.26` | How hard each gust of wind bends the trees as it crosses the wood. |
+
+Declared in [data/scenes/canopy.json](../data/scenes/canopy.json), played by `ScenePlay` on a plain `GhostScene`
+
+### `chladni` (canvas, drift, static)
+
+Chladni.
+
+A plate dusted with fine sand under a low lamp. It is shaken by the music, and the sand walks to the lines where it is still: the strongest notes choose the figure, a beat scatters it, and when the chord changes it boils apart and another gathers.
+
+layers: `bed`, `dust`, `shaken`
+
+An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
+
+| Setting | Options | What it sets |
+| --- | --- | --- |
+| `plate` Plate | `square`, `circle`, `hex` | The shape of the vibrating plate: a square, a circle or a hexagon, each with its own family of patterns. |
+| `finish` Finish | `brushed`, `matte`, `slate`, `chalk` | The plate's surface: brushed metal, matte black, slate, or chalk - a pale board with dark filings on it. |
+| `rim` Rim | `0.18` to `0.5` | How clearly the thin line around the plate's edge shows. |
+| `plate_size` Plate size | `0.7` to `0.88` | How much of the frame the vibrating plate fills. |
+| `lamp_height` Lamp height | `0.1` to `0.45` | How high the lamp at the side stands; a low lamp rakes long shadows across the ridges of sand. |
+| `grains` Grains | `4000` to `14000` | How many grains of sand lie on the plate. |
+| `hold` Figure hold | `4.0` to `20.0` | The fewest seconds one sand figure holds before the plate changes to another. |
+
+Declared in [data/scenes/chladni.json](../data/scenes/chladni.json), played by `ScenePlay` on a plain `GhostScene`
 
 ### `cityscape` (canvas, static)
 
@@ -117,6 +180,68 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 
 Declared in [data/scenes/clockwork.json](../data/scenes/clockwork.json), played by `ScenePlay` on a plain `GhostScene`
 
+### `cloth` (canvas, drift)
+
+Cloth.
+
+A sheet on a line, and the wind deciding how long it stays whole. It breathes and luffs, a beat crosses it as a gust, and where it is strained too far a thread gives, the rip runs down the weave, and what comes away streams off and leaves ribbons on the line.
+
+layers: `bed`, `dust`, `woven`
+
+An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
+
+| Setting | Options | What it sets |
+| --- | --- | --- |
+| `pins` Pins | `line`, `corners`, `diagonal`, `point` | How the sheet is pinned: along a line of pegs across the top, from its two top corners, down one side like a half-struck flag, or from a single peg at the center of the top edge. |
+| `width` Width | `1.0` to `1.55` | How wide the sheet is across the frame. |
+| `length` Length | `0.62` to `0.92` | How far the sheet hangs down from its line. |
+| `tear_delay` Tear delay | `1.2` to `3.6` | How many seconds the sheet hangs whole before it may start to tear. |
+| `wind` Wind | `0.05` to `0.16` | How hard the steady wind blows on the sheet when the music is quiet. |
+| `opacity` Opacity | `0.25` to `0.8` | How solid the fabric looks, from sheer to nearly opaque. |
+
+Declared in [data/scenes/cloth.json](../data/scenes/cloth.json), played by `ScenePlay` on a plain `GhostScene`
+
+### `clouds` (canvas, drift, static)
+
+Clouds.
+
+3D cloud masses drifting across the sky, lit by the sun, on a weather the seed picks first: it decides the sky's moods and what else is in the frame.
+
+layers: `bed`, `fog`, `stars`, `volumetric`
+
+An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
+
+| Setting | Options | What it sets |
+| --- | --- | --- |
+| `weather` Weather | `clear`, `dusk`, `overcast` | The weather in the sky: clear with starlight behind, dusk, or overcast with heavy haze. |
+| `sky` Sky brightness | `0.08` to `0.17` | How bright the sky behind the clouds is. |
+| `stars` Stars | `40` to `180` | How many stars show behind the clouds, when the weather lets them through. |
+| `haze` Haze | `0.02` to `0.05` | How thick the haze drifting in front of the clouds is, when there is haze. |
+| `haze_banks` Haze banks | `3` to `7` | How many soft banks of haze roll in front of the clouds, when there is haze. |
+
+Declared in [data/scenes/clouds.json](../data/scenes/clouds.json), played by `ScenePlay` on a plain `GhostScene`
+
+### `contour_map` (canvas, drift)
+
+Contour map.
+
+A survey sheet of land that does not exist: lines of equal height over a warped field, a frame with ticks and a scale bar, hatching on one band, water in the low ground, and summits marked and named as a line sweeps across. The music's key inks one of the heavier lines, the window moves over the land at a change, and the land itself slowly rises and shears.
+
+layers: `isolines`
+
+An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
+
+| Setting | Options | What it sets |
+| --- | --- | --- |
+| `land` Land | `fbm`, `ridged`, `billow`, `cells` | What kind of land the map shows: rolling hills (fbm), a ridged mountain chain, dunes (billow), or a fractured plateau of scarps (cells). |
+| `span` Span | `1.1` to `2.6` | How wide a stretch of land the map sheet shows. |
+| `levels` Contour lines | `8` to `22` | How many contour lines are drawn across the land. |
+| `index_every` Index spacing | `4` to `6` | How many contour lines apart the heavier index lines fall. |
+| `hatch` Hatch spacing | `4.0` to `12.0` | How far apart the hatching lines are drawn. |
+| `sea_level` Sea level | `0.0` to `0.35` | How much of the low ground lies under the sea, when the map has water. |
+
+Declared in [data/scenes/contour_map.json](../data/scenes/contour_map.json), played by `ScenePlay` on a plain `GhostScene`
+
 ### `embers` (canvas, drift)
 
 Embers.
@@ -138,6 +263,60 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 
 Declared in [data/scenes/embers.json](../data/scenes/embers.json), played by `ScenePlay` on a plain `GhostScene`
 
+### `eye` (canvas, static)
+
+Eye.
+
+A single human eye in the black void, with no lids and no blink, looking about in sudden hops and resting on near and far points, its pupil widening with the music.
+
+layers: `cast`
+
+An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
+
+| Setting | Options | What it sets |
+| --- | --- | --- |
+| `size` Size | `distant`, `portrait`, `looming` | How big the eye is in the frame: a distant speck in the void, a portrait, or looming right up against the lens. |
+
+Declared in [data/scenes/eye.json](../data/scenes/eye.json), played by `ScenePlay` on a plain `GhostScene`
+
+### `eye_prism` (canvas, static)
+
+Eye and prism.
+
+Of two eyes the right one turns to a glowing wireframe prism while the left goes on watching, then begins to tremble, harder and harder, light gathering round it.
+
+layers: `cast`
+
+An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
+
+| Setting | Options | What it sets |
+| --- | --- | --- |
+| `composition` Composition | `crowded`, `human`, `wide` | How the pair of eyes is placed: crowded close together, at human spacing, or set wide apart. |
+
+Declared in [data/scenes/eye_prism.json](../data/scenes/eye_prism.json), played by `ScenePlay` on a plain `GhostScene`
+
+### `falling_sand` (canvas, drift, static)
+
+Falling sand.
+
+A chamber seen straight on, into which spouts pour and never stop: dry sand heaps until it slides, water finds its level, oil floats on it, and an ember in the oil eats through it to ash. Each spout pours to its own part of the sound, and a beat opens the floor.
+
+layers: `dust`, `matter`
+
+An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
+
+| Setting | Options | What it sets |
+| --- | --- | --- |
+| `chamber` Chamber | `ledges`, `hourglass`, `silo`, `open` | The chamber the material falls through: ledges that break the fall into cascades, an hourglass that chokes the pour at a waist, a plain silo, or open sides it walks off. |
+| `wall` Wall colors | `earth`, `desert`, `alpine`, `ocean` | Which elevation ramp colors the strata of the chamber wall: earth, desert, alpine or ocean. |
+| `wall_brightness` Wall brightness | `0.3` to `0.62` | How bright the colored strata of the chamber wall are. |
+| `spouts` Spouts | `2` to `5` | How many spouts pour material into the chamber from the ceiling. |
+| `hatch_gap` Hatch gap | `3.5` to `10.0` | The fewest seconds between one opening of the floor hatches and the next. |
+| `hatch_open` Hatch open | `0.35` to `1.3` | How many seconds the floor hatches stay open each time they open. |
+| `fill` Opening fill | `0.1` to `0.4` | How full of material the chamber already is when the scene opens. |
+
+Declared in [data/scenes/falling_sand.json](../data/scenes/falling_sand.json), played by `ScenePlay` on a plain `GhostScene`
+
 ### `filaments` (canvas, drift, static)
 
 Filaments.
@@ -154,6 +333,58 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `strike_gap` Strike gap | `1.1` to `2.0` | The longest the lightning waits between strikes while the music plays, even with no beat to strike on. |
 
 Declared in [data/scenes/filaments.json](../data/scenes/filaments.json), played by `ScenePlay` on a plain `GhostScene`
+
+### `fire` (canvas, drift)
+
+Fire.
+
+A living flame attuned to the harmonics, on a hearth the seed picks: the wash behind it, how wide it is laid and how much it smokes.
+
+layers: `bed`, `fire`, `fog`
+
+An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
+
+| Setting | Options | What it sets |
+| --- | --- | --- |
+| `hearth` Hearth | `forge`, `bonfire`, `night` | Where the fire is found: a forge, a bonfire, or a fire on a cold night, which sets the wash behind the flame, how widely the flames are laid and how heavily it smokes. |
+| `sparks` Sparks | `50` to `160` | How many sparks the fire can throw into the air at once. |
+
+Declared in [data/scenes/fire.json](../data/scenes/fire.json), played by `ScenePlay` on a plain `GhostScene`
+
+### `fireflies` (canvas, drift)
+
+Fireflies.
+
+A dusk meadow sparkling with wandering lights that blink on their own phase, a beat lighting the ones whose threshold it crosses.
+
+layers: `bed`, `dust`, `fireflies`, `fog`
+
+An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
+
+| Setting | Options | What it sets |
+| --- | --- | --- |
+| `haze` Haze | `0.02` to `0.05` | How thick the soft haze drifting over the dusk is. |
+| `haze_banks` Haze banks | `4` to `8` | How many soft banks of haze drift over the dusk. |
+| `motes` Motes | `40` to `110` | How many faint motes float in the air, when there are any. |
+
+Declared in [data/scenes/fireflies.json](../data/scenes/fireflies.json), played by `ScenePlay` on a plain `GhostScene`
+
+### `fog_bank` (canvas, drift)
+
+Fog bank.
+
+Rolling colored fog, light glowing from within: a rich color bed with slow pools breathing on the spectrum, under fog sheets of different tint and speed, so the color bleeds up through the cloud. The bank lurches on the beat and coasts down.
+
+layers: `bed`, `fog`
+
+An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
+
+| Setting | Options | What it sets |
+| --- | --- | --- |
+| `bank` Bank | `thin`, `rolling`, `deep` | How heavy the fog bank is: a thin veil, a rolling bank, or a deep one that buries the color in sheets. |
+| `pools` Color pools | `3` to `7` | How many soft pools of color breathe under the fog. |
+
+Declared in [data/scenes/fog_bank.json](../data/scenes/fog_bank.json), played by `ScenePlay` on a plain `GhostScene`
 
 ### `fog_lights` (canvas, drift)
 
@@ -175,6 +406,45 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `fog` Fog | `0.025` to `0.07` | How thick the fog over the lamps is. |
 
 Declared in [data/scenes/fog_lights.json](../data/scenes/fog_lights.json), played by `ScenePlay` on a plain `GhostScene`
+
+### `fog_volume` (canvas, drift)
+
+Fog volume.
+
+3D fog: a low, wide bank of soft gaussian puffs receding into depth, lit from the sunward edge, with stars above it or 2D sheets rolling through it.
+
+layers: `bed`, `fog`, `stars`, `volumetric`
+
+An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
+
+| Setting | Options | What it sets |
+| --- | --- | --- |
+| `air` Air | `thin`, `tinted`, `soup` | The air the haze hangs in: thin and nearly clear with the sky showing through, tinted, or a starless layered soup. |
+| `stars` Stars | `50` to `140` | How many stars show above the haze, when the air is clear enough for them. |
+
+Declared in [data/scenes/fog_volume.json](../data/scenes/fog_volume.json), played by `ScenePlay` on a plain `GhostScene`
+
+### `fractal_zoom` (canvas, drift, static)
+
+Fractal zoom.
+
+A fall into an escape-time set, or a climb back out of one, that never turns round: the Mandelbrot set, a Julia set, the burning ship, the tricorn, the celtic or the buffalo, closing on a point of its edge in the colors of one mood. Loud music only quickens the fall.
+
+layers: `escape_field`
+
+An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
+
+| Setting | Options | What it sets |
+| --- | --- | --- |
+| `family` Family | `mandelbrot`, `julia`, `burning_ship`, `tricorn`, `celtic`, `buffalo` | Which fractal family is drawn: the Mandelbrot set, a Julia set, the burning ship, the tricorn, the celtic or the buffalo. |
+| `direction` Direction | `push`, `pull` | Which way the zoom goes: falling inward (push) or climbing back out (pull). |
+| `bands` Color bands | `0.007` to `0.033` | How tightly the bands of color repeat across the fractal. |
+| `color_flow` Color flow | `-0.045` to `0.045` | How fast the colors cycle through the bands, and which way. |
+| `vignette` Vignette | `0.1` to `0.42` | How much the corners of the frame darken. |
+| `interior` Interior brightness | `0.02` to `0.16` | How bright the inside of the set is drawn. |
+| `spin` Spin | `-0.055` to `0.055` | How fast the view turns as it zooms, and which way. |
+
+Declared in [data/scenes/fractal_zoom.json](../data/scenes/fractal_zoom.json), played by `ScenePlay` on a plain `GhostScene`
 
 ### `furry` (canvas, drift, fluid)
 
@@ -212,6 +482,27 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `wind` Fog wind | `0.05` to `0.18` | How fast the fog flows sideways over the low ground. |
 
 Declared in [data/scenes/gaussian_landscape.json](../data/scenes/gaussian_landscape.json), played by `ScenePlay` on a plain `GhostScene`
+
+### `glyphs` (canvas, drift)
+
+Glyphs.
+
+A page in a script that does not exist, written live: a pen crosses the sheet and the ink of each sign arrives stroke by stroke, chosen by the harmony and paced by the beat, while the camera follows it. Set as a page, a column, a centered banner or a coil wound outward, on paper or in light on the dark.
+
+layers: `bed`, `dust`, `lettering`
+
+An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
+
+| Setting | Options | What it sets |
+| --- | --- | --- |
+| `layout` Layout | `page`, `column`, `banner`, `spiral` | How the writing is laid out: a page, a column, a banner, or a spiral that stops reading as paper. |
+| `margin` Margin | `0.04` to `0.14` | How wide the empty margin around the writing is. |
+| `line_spacing` Line spacing | `1.3` to `2.1` | How far apart the lines of writing are. |
+| `pace` Writing pace | `0.25` to `0.8` | How long the pen takes over each character, as a share of a beat. |
+| `word_pause` Word pause | `0.35` to `0.95` | How long the pen rests between words. |
+| `prefill` Already written | `0.15` to `0.7` | How much of the page is already written when the scene opens. |
+
+Declared in [data/scenes/glyphs.json](../data/scenes/glyphs.json), played by `ScenePlay` on a plain `GhostScene`
 
 ### `harmonic_lattice` (canvas, drift, static)
 
@@ -251,6 +542,84 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 
 Declared in [data/scenes/metropolis.json](../data/scenes/metropolis.json), played by `ScenePlay` on a plain `GhostScene`
 
+### `motes` (canvas, drift)
+
+Motes.
+
+Dust adrift in a shaft of light: light cuts the frame and fine motes hang and turn in it on a slow curl-noise current, brightening as they cross the beam. The light's color is a Scheme and the room's shadow is its accent.
+
+layers: `bed`, `dust`, `fog`
+
+An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
+
+| Setting | Options | What it sets |
+| --- | --- | --- |
+| `haze` Haze | `0.02` to `0.055` | How thick the soft haze in the room is. |
+| `haze_banks` Haze banks | `3` to `8` | How many soft banks of haze drift through the room. |
+| `beam` Beam position | `-0.35` to `0.35` | Where the beam of light falls across the frame, from left to right. |
+
+Declared in [data/scenes/motes.json](../data/scenes/motes.json), played by `ScenePlay` on a plain `GhostScene`
+
+### `murmuration` (canvas, drift)
+
+Murmuration.
+
+Starlings over a wide dusk sky, wheeling as one: they draw out into a ribbon, fold through themselves, darken where they turn broadside and thin where they roll away. Bass draws them in, high sound lines them up, and on a beat a hawk may cut through.
+
+layers: `bed`, `clouds`, `flock`, `rays`, `ridges`
+
+An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
+
+| Setting | Options | What it sets |
+| --- | --- | --- |
+| `horizon` Horizon | `0.6` to `0.93` | How low in the frame the horizon sits. |
+| `birds` Birds | `900` to `2400` | How many birds are in the flock. |
+| `bird_speed` Bird speed | `0.1` to `0.16` | How fast the birds fly. |
+| `hawk_gap` Hawk gap | `6.0` to `16.0` | The fewest seconds between one hawk attack on the flock and the next. |
+| `bird_size` Bird size | `0.007` to `0.014` | How large each bird is. |
+
+Declared in [data/scenes/murmuration.json](../data/scenes/murmuration.json), played by `ScenePlay` on a plain `GhostScene`
+
+### `neural_field` (canvas, drift)
+
+Neural field.
+
+A layered network hung in real depth, three to six sheets of cells and the fan of links between them, seen from close by and to one side. It is dark but where the harmony routes: a link lights only while both its ends fire, and beats send bright packets down the sheets.
+
+layers: `bed`, `relay`
+
+An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
+
+| Setting | Options | What it sets |
+| --- | --- | --- |
+| `topology` Topology | `slab`, `funnel`, `bottleneck`, `fan_out` | How the sheets change size through the network: a slab of equal sheets, a funnel that narrows toward the output, a bottleneck that pinches in the middle, or a fan that widens. |
+| `sheets` Sheets | `3` to `6` | How many sheets of neurons the network is stacked in. |
+| `rows` Rows | `4` to `9` | How many rows of neurons each sheet has. |
+| `sheet_spacing` Sheet spacing | `0.5` to `1.2` | How far apart the sheets of neurons stand in depth. |
+| `connections` Connections | `2` to `5` | How many connections each neuron reaches out to the next sheet, at most. |
+| `neuron_size` Neuron size | `0.07` to `0.14` | How large each neuron's disc is drawn. |
+
+Declared in [data/scenes/neural_field.json](../data/scenes/neural_field.json), played by `ScenePlay` on a plain `GhostScene`
+
+### `petals` (canvas, drift)
+
+Petals.
+
+Blossom, leaves or ash drifting down on a soft breeze: flat petals tumble as they fall, with fine dust hanging in the light.
+
+layers: `bed`, `dust`, `petals`, `veil`
+
+An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
+
+| Setting | Options | What it sets |
+| --- | --- | --- |
+| `fall` Fall | `blossom`, `autumn`, `spring`, `ashfall` | What is falling: blossom, autumn leaves, spring petals, or flakes of ash over a dark ground. |
+| `beam` Beam position | `-0.5` to `0.5` | Where the beam of light falls across the frame, when there is one. |
+| `drift` Mote drift | `0.004` to `0.014` | How fast the floating motes drift sideways. |
+| `smoke` Smoke | `0.25` to `0.45` | How thick the rolling smoke gets at its heaviest, when there is smoke. |
+
+Declared in [data/scenes/petals.json](../data/scenes/petals.json), played by `ScenePlay` on a plain `GhostScene`
+
 ### `planes` (canvas, drift, static)
 
 Planes.
@@ -271,6 +640,93 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `panels` Panels | `14` to `72` | How many panels stand in the ring. |
 
 Declared in [data/scenes/planes.json](../data/scenes/planes.json), played by `ScenePlay` on a plain `GhostScene`
+
+### `prism` (canvas, static)
+
+Prism.
+
+A single living wireframe tetrahedron: thin glowing edges round a core of fine tendrils that surge with the music as it hovers and slowly looks about.
+
+layers: `cast`
+
+An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
+
+| Setting | Options | What it sets |
+| --- | --- | --- |
+| `presence` Presence | `distant`, `portrait`, `looming` | How much of the frame the prism claims: a distant mote, a portrait, or a looming shape that overruns the view. |
+
+Declared in [data/scenes/prism.json](../data/scenes/prism.json), played by `ScenePlay` on a plain `GhostScene`
+
+### `prism_split` (canvas, static)
+
+Prism split.
+
+One prism strains and breaks into two: a twin in the opposite color is pulled out of it, the bond between them holds, taut and quivering, then tears, and each springs to its own place.
+
+layers: `cast`
+
+An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
+
+| Setting | Options | What it sets |
+| --- | --- | --- |
+| `split` Split | `lateral`, `diagonal`, `cleave` | How the prism comes apart: a wide sideways break, a diagonal one, or a tight vertical cleave. |
+
+Declared in [data/scenes/prism_split.json](../data/scenes/prism_split.json), played by `ScenePlay` on a plain `GhostScene`
+
+### `prism_swarm` (canvas, drift)
+
+Prism swarm.
+
+Prisms fly in one at a time and form up along a track into the void; the track opens into a double helix, a second strand in the opposite color winding against the first, and the swarm banks and leaps across to it.
+
+layers: `cast`
+
+An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
+
+| Setting | Options | What it sets |
+| --- | --- | --- |
+| `formation` Formation | `file`, `pair`, `shoal` | The shape of the swarm flying the track: a file of six to eight prisms, a pair of a few large ones, or a shoal of a dozen small ones. |
+
+Declared in [data/scenes/prism_swarm.json](../data/scenes/prism_swarm.json), played by `ScenePlay` on a plain `GhostScene`
+
+### `projection` (canvas, drift, static)
+
+Projection.
+
+A cloud of points in space counted into cells, as a density map is: a dense middle with a ring about it, one ring, two, or one with a sparse corona, so that it reads as an eye. It tumbles as it plays, loud music spreads it, the bass stretches it, and a beat throws it round to another angle.
+
+layers: `binned`
+
+An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
+
+| Setting | Options | What it sets |
+| --- | --- | --- |
+| `bins` Bins | `coarse`, `paper`, `fine` | How finely the map is binned: coarse blocky cells, the paper's 64, or fine bins that read as a smooth density cloud. |
+| `form` Form | `plain`, `banded`, `haloed` | The cloud's own structure: one plain iris ring, a banded iris of two rings, or one ring haloed by a sparse corona. |
+| `points` Points | `1500` to `4200` | How many points the density map is built from. |
+| `eye_width` Eye width | `1.0` to `2.3` | How far the eye shape is stretched sideways. |
+| `iris` Iris size | `0.45` to `0.95` | How large the iris ring is. |
+| `iris_width` Iris thickness | `0.06` to `0.26` | How thick the iris ring is. |
+| `pupil` Pupil share | `0.14` to `0.4` | How much of the map gathers in the dense pupil at the center. |
+
+Declared in [data/scenes/projection.json](../data/scenes/projection.json), played by `ScenePlay` on a plain `GhostScene`
+
+### `rainfall` (canvas, drift)
+
+Rainfall.
+
+Slanting rain over a brooding sky, fog rolling through it: density and slant ride the audio, so a loud passage is a downpour.
+
+layers: `bed`, `flare`, `fog`, `rain`, `veil`
+
+An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
+
+| Setting | Options | What it sets |
+| --- | --- | --- |
+| `storm` Storm | `mist`, `drizzle`, `steady`, `downpour`, `lit` | What kind of rain falls: mist, drizzle, steady rain, a downpour, or rain in a lit street at night. |
+| `fisheye` Flare fisheye | `0.1` to `0.28` | How strongly the lamp's flare and its chain of discs bow outward, when a lamp shows. |
+
+Declared in [data/scenes/rainfall.json](../data/scenes/rainfall.json), played by `ScenePlay` on a plain `GhostScene`
 
 ### `rocks` (canvas, drift)
 
@@ -325,270 +781,6 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 
 Declared in [data/scenes/shatter_glass.json](../data/scenes/shatter_glass.json), played by `ScenePlay` on a plain `GhostScene`
 
-### `spectrum_ring` (canvas, fluid, static)
-
-Spectrum ring.
-
-The spectrum bent into a circle, a bar to each band, as spokes, a sunburst or a dashed dial, around a shaded ball or a human eye that looks about.
-
-layers: `cast`, `elements`
-
-An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
-
-| Setting | Options | What it sets |
-| --- | --- | --- |
-| `form` Bar shape | `spoke`, `wedge`, `tick` | How each band's bar is drawn: a spoke, a wedge or a tick, so the ring reads as a spoke wheel, a sunburst or a dashed dial. |
-| `growth` Growth | `out`, `in`, `both` | Which way the bars grow off the rim: outward, inward like a closing iris, or both ways as two-ended spikes. |
-| `size` Ring size | `0.1` to `0.34` | How large the ring is in the frame. |
-| `bar_length` Bar length | `0.07` to `0.42` | How far each band's bar can reach off the ring. |
-| `spin` Spin | `-0.1` to `0.1` | How fast the ring turns, and which way. |
-| `mirror` Mirror | `1` to `2` | How many times the spectrum runs round the ring: once, or twice as a mirrored pair. |
-| `thickness` Bar thickness | `1.5` to `9.0` | How thick each bar is drawn. |
-
-Declared in [data/scenes/spectrum_ring.json](../data/scenes/spectrum_ring.json), played by `ScenePlay` on a plain `GhostScene`
-
-### `strata` (canvas, drift)
-
-Strata.
-
-Translucent sheets of light stacked one before another and going back, the edge of each a wave that travels, the near ones faster, as high as its slice of the spectrum is loud.
-
-layers: `ridges`
-
-An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
-
-| Setting | Options | What it sets |
-| --- | --- | --- |
-| `stack` Stack | `slabs`, `stack`, `deep` | How many planes and how thick they sit: a few big slabs, a stack, or a deep stack receding. |
-| `profile` Profile | `smooth`, `ridge`, `terrace` | The line each plane's edge follows: smooth swells, ridges or terraces. |
-| `terraces` Terraces | `4` to `11` | How many treads a terraced edge steps through, when the profile is terraces. |
-| `waves` Waves | `1.0` to `5.5` | How many swells run across each plane's edge. |
-| `scroll` Scroll speed | `0.15` to `0.45` | How fast the planes' edges slide sideways. |
-
-Declared in [data/scenes/strata.json](../data/scenes/strata.json), played by `ScenePlay` on a plain `GhostScene`
-
-### `voxel_blocks` (canvas, static)
-
-Voxel blocks.
-
-An isometric heightfield equalizer: a grid of iso cubes whose stacks track the spectrum, a small plot held in the frame, a terrace that just overflows it, or a city of thousands spilling off every edge with a skyline standing in the quiet.
-
-layers: `elements`
-
-An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
-
-| Setting | Options | What it sets |
-| --- | --- | --- |
-| `scale` Scale | `plot`, `terrace`, `city` | The scale the equalizer is built at: a small plot, a terrace that overflows the frame, or a vast city with the camera down among the blocks. |
-| `terrace_still` Terrace stillness | `0.2` to `0.65` | How many of a terrace's columns stand still as a skyline instead of moving with the music. |
-| `city_still` City stillness | `0.45` to `0.8` | How many of a city's columns stand still as a skyline instead of moving with the music. |
-| `tile` Tile size | `0.05` to `0.095` | How wide each block's tile is, when the build is a small plot. |
-| `pitch` View pitch | `0.4` to `0.66` | How steeply the view looks down on the blocks. |
-
-Declared in [data/scenes/voxel_blocks.json](../data/scenes/voxel_blocks.json), played by `ScenePlay` on a plain `GhostScene`
-
-### `wire_solid` (canvas, drift)
-
-Wire solid.
-
-One translucent solid of bright edges and faint faces, turning slowly enough to be seen through and round: a regular body, a tall obelisk, a slab, a blade, or a cage of eighty faces.
-
-layers: `solids`
-
-An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
-
-| Setting | Options | What it sets |
-| --- | --- | --- |
-| `body` Body | `platonic`, `obelisk`, `slab`, `blade`, `geode` | The body's proportions: platonic, a tall obelisk, a flat slab, a thin blade, or a geodesic geode. |
-| `fov` Field of view | `42.0` to `56.0` | How wide the camera's view of the solid is. |
-
-Declared in [data/scenes/wire_solid.json](../data/scenes/wire_solid.json), played by `ScenePlay` on a plain `GhostScene`
-
-## Weather & atmosphere
-
-Weather & atmosphere - composed from the shared Layer registry (see src/scene/layer.gd).
-
-### `aurora` (canvas, drift)
-
-Aurora.
-
-Slow curtains of light over a starlit night, each ribbon tied to a band of the spectrum: broad drapes, fine ribbons or a doubled curtain.
-
-layers: `aurora`, `bed`, `stars`
-
-An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
-
-| Setting | Options | What it sets |
-| --- | --- | --- |
-| `form` Form | `drapes`, `ribbons`, `double` | How the curtain hangs: a couple of slow broad drapes, many fine ribbons, or a doubled curtain with a second set behind on the accent hue. |
-| `night` Night brightness | `0.05` to `0.12` | How bright the dark night sky behind the curtains is. |
-| `stars` Stars | `60` to `220` | How many stars fill the night sky behind the curtains. |
-| `back_ribbons` Back ribbons | `2` to `3` | How many ribbons hang in the second curtain behind, when the curtain is doubled. |
-
-Declared in [data/scenes/aurora.json](../data/scenes/aurora.json), played by `ScenePlay` on a plain `GhostScene`
-
-### `bubbles` (canvas, drift)
-
-Bubbles.
-
-An underwater drift of rising bubbles in colored depths, fine particles hanging in the water and light filtering down.
-
-layers: `bed`, `bubbles`, `dust`, `kelp`, `surface`
-
-An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
-
-| Setting | Options | What it sets |
-| --- | --- | --- |
-| `caustics` Caustics | `5` to `11` | How many wavy bands of light from the surface shimmer across the water. |
-| `sun` Sun position | `-0.4` to `0.4` | Where the distant sun glows across the top of the water, from left to right. |
-| `beam` Beam position | `-0.3` to `0.3` | Where the beam of light through the suspended particles falls across the frame. |
-| `drift` Particle drift | `0.002` to `0.008` | How fast the suspended particles drift sideways through the water. |
-
-Declared in [data/scenes/bubbles.json](../data/scenes/bubbles.json), played by `ScenePlay` on a plain `GhostScene`
-
-### `clouds` (canvas, drift, static)
-
-Clouds.
-
-3D cloud masses drifting across the sky, lit by the sun, on a weather the seed picks first: it decides the sky's moods and what else is in the frame.
-
-layers: `bed`, `fog`, `stars`, `volumetric`
-
-An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
-
-| Setting | Options | What it sets |
-| --- | --- | --- |
-| `weather` Weather | `clear`, `dusk`, `overcast` | The weather in the sky: clear with starlight behind, dusk, or overcast with heavy haze. |
-| `sky` Sky brightness | `0.08` to `0.17` | How bright the sky behind the clouds is. |
-| `stars` Stars | `40` to `180` | How many stars show behind the clouds, when the weather lets them through. |
-| `haze` Haze | `0.02` to `0.05` | How thick the haze drifting in front of the clouds is, when there is haze. |
-| `haze_banks` Haze banks | `3` to `7` | How many soft banks of haze roll in front of the clouds, when there is haze. |
-
-Declared in [data/scenes/clouds.json](../data/scenes/clouds.json), played by `ScenePlay` on a plain `GhostScene`
-
-### `fire` (canvas, drift)
-
-Fire.
-
-A living flame attuned to the harmonics, on a hearth the seed picks: the wash behind it, how wide it is laid and how much it smokes.
-
-layers: `bed`, `fire`, `fog`
-
-An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
-
-| Setting | Options | What it sets |
-| --- | --- | --- |
-| `hearth` Hearth | `forge`, `bonfire`, `night` | Where the fire is found: a forge, a bonfire, or a fire on a cold night, which sets the wash behind the flame, how widely the flames are laid and how heavily it smokes. |
-| `sparks` Sparks | `50` to `160` | How many sparks the fire can throw into the air at once. |
-
-Declared in [data/scenes/fire.json](../data/scenes/fire.json), played by `ScenePlay` on a plain `GhostScene`
-
-### `fireflies` (canvas, drift)
-
-Fireflies.
-
-A dusk meadow sparkling with wandering lights that blink on their own phase, a beat lighting the ones whose threshold it crosses.
-
-layers: `bed`, `dust`, `fireflies`, `fog`
-
-An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
-
-| Setting | Options | What it sets |
-| --- | --- | --- |
-| `haze` Haze | `0.02` to `0.05` | How thick the soft haze drifting over the dusk is. |
-| `haze_banks` Haze banks | `4` to `8` | How many soft banks of haze drift over the dusk. |
-| `motes` Motes | `40` to `110` | How many faint motes float in the air, when there are any. |
-
-Declared in [data/scenes/fireflies.json](../data/scenes/fireflies.json), played by `ScenePlay` on a plain `GhostScene`
-
-### `fog_bank` (canvas, drift)
-
-Fog bank.
-
-Rolling colored fog, light glowing from within: a rich color bed with slow pools breathing on the spectrum, under fog sheets of different tint and speed, so the color bleeds up through the cloud. The bank lurches on the beat and coasts down.
-
-layers: `bed`, `fog`
-
-An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
-
-| Setting | Options | What it sets |
-| --- | --- | --- |
-| `bank` Bank | `thin`, `rolling`, `deep` | How heavy the fog bank is: a thin veil, a rolling bank, or a deep one that buries the color in sheets. |
-| `pools` Color pools | `3` to `7` | How many soft pools of color breathe under the fog. |
-
-Declared in [data/scenes/fog_bank.json](../data/scenes/fog_bank.json), played by `ScenePlay` on a plain `GhostScene`
-
-### `fog_volume` (canvas, drift)
-
-Fog volume.
-
-3D fog: a low, wide bank of soft gaussian puffs receding into depth, lit from the sunward edge, with stars above it or 2D sheets rolling through it.
-
-layers: `bed`, `fog`, `stars`, `volumetric`
-
-An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
-
-| Setting | Options | What it sets |
-| --- | --- | --- |
-| `air` Air | `thin`, `tinted`, `soup` | The air the haze hangs in: thin and nearly clear with the sky showing through, tinted, or a starless layered soup. |
-| `stars` Stars | `50` to `140` | How many stars show above the haze, when the air is clear enough for them. |
-
-Declared in [data/scenes/fog_volume.json](../data/scenes/fog_volume.json), played by `ScenePlay` on a plain `GhostScene`
-
-### `motes` (canvas, drift)
-
-Motes.
-
-Dust adrift in a shaft of light: light cuts the frame and fine motes hang and turn in it on a slow curl-noise current, brightening as they cross the beam. The light's color is a Scheme and the room's shadow is its accent.
-
-layers: `bed`, `dust`, `fog`
-
-An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
-
-| Setting | Options | What it sets |
-| --- | --- | --- |
-| `haze` Haze | `0.02` to `0.055` | How thick the soft haze in the room is. |
-| `haze_banks` Haze banks | `3` to `8` | How many soft banks of haze drift through the room. |
-| `beam` Beam position | `-0.35` to `0.35` | Where the beam of light falls across the frame, from left to right. |
-
-Declared in [data/scenes/motes.json](../data/scenes/motes.json), played by `ScenePlay` on a plain `GhostScene`
-
-### `petals` (canvas, drift)
-
-Petals.
-
-Blossom, leaves or ash drifting down on a soft breeze: flat petals tumble as they fall, with fine dust hanging in the light.
-
-layers: `bed`, `dust`, `petals`, `veil`
-
-An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
-
-| Setting | Options | What it sets |
-| --- | --- | --- |
-| `fall` Fall | `blossom`, `autumn`, `spring`, `ashfall` | What is falling: blossom, autumn leaves, spring petals, or flakes of ash over a dark ground. |
-| `beam` Beam position | `-0.5` to `0.5` | Where the beam of light falls across the frame, when there is one. |
-| `drift` Mote drift | `0.004` to `0.014` | How fast the floating motes drift sideways. |
-| `smoke` Smoke | `0.25` to `0.45` | How thick the rolling smoke gets at its heaviest, when there is smoke. |
-
-Declared in [data/scenes/petals.json](../data/scenes/petals.json), played by `ScenePlay` on a plain `GhostScene`
-
-### `rainfall` (canvas, drift)
-
-Rainfall.
-
-Slanting rain over a brooding sky, fog rolling through it: density and slant ride the audio, so a loud passage is a downpour.
-
-layers: `bed`, `flare`, `fog`, `rain`, `veil`
-
-An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
-
-| Setting | Options | What it sets |
-| --- | --- | --- |
-| `storm` Storm | `mist`, `drizzle`, `steady`, `downpour`, `lit` | What kind of rain falls: mist, drizzle, steady rain, a downpour, or rain in a lit street at night. |
-| `fisheye` Flare fisheye | `0.1` to `0.28` | How strongly the lamp's flare and its chain of discs bow outward, when a lamp shows. |
-
-Declared in [data/scenes/rainfall.json](../data/scenes/rainfall.json), played by `ScenePlay` on a plain `GhostScene`
-
 ### `snowfall` (canvas, drift)
 
 Snowfall.
@@ -622,88 +814,27 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 
 Declared in [data/scenes/snowflakes.json](../data/scenes/snowflakes.json), played by `ScenePlay` on a plain `GhostScene`
 
-### `starfield` (canvas, drift, static)
+### `spectrum_ring` (canvas, fluid, static)
 
-Starfield.
+Spectrum ring.
 
-A deep night sky, twinkling, with the occasional shooting star, seen from a part of the galaxy the seed picks: crowding, dust and company as one choice.
+The spectrum bent into a circle, a bar to each band, as spokes, a sunburst or a dashed dial, around a shaded ball or a human eye that looks about.
 
-layers: `bed`, `cosmos`, `flare`, `fog`, `planet`, `stars`, `volumetric`
-
-An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
-
-| Setting | Options | What it sets |
-| --- | --- | --- |
-| `sky` Sky | `core`, `deep`, `nebula`, `orbit` | Which part of space the sky shows: the crowded dusty core, an empty deep field, the inside of a nebula, or an orbit close over a world. |
-| `fisheye` Flare fisheye | `0.12` to `0.3` | How strongly the lens flare and its chain of discs bow outward, when there is a flare. |
-
-Declared in [data/scenes/starfield.json](../data/scenes/starfield.json), played by `ScenePlay` on a plain `GhostScene`
-
-### `underwater` (canvas, drift)
-
-Underwater.
-
-Looking up through flowing water: shafts of light from the surface, bubbles rising, a deep wash in the water's own color.
-
-layers: `bed`, `bubbles`, `dust`, `kelp`, `rays`, `surface`
+layers: `cast`, `elements`
 
 An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
 
 | Setting | Options | What it sets |
 | --- | --- | --- |
-| `caustics` Caustics | `7` to `11` | How many wavy bands of light from the surface shimmer across the water. |
-| `sun` Sun position | `-0.4` to `0.4` | Where the distant sun glows across the top of the water, from left to right. |
+| `form` Bar shape | `spoke`, `wedge`, `tick` | How each band's bar is drawn: a spoke, a wedge or a tick, so the ring reads as a spoke wheel, a sunburst or a dashed dial. |
+| `growth` Growth | `out`, `in`, `both` | Which way the bars grow off the rim: outward, inward like a closing iris, or both ways as two-ended spikes. |
+| `size` Ring size | `0.1` to `0.34` | How large the ring is in the frame. |
+| `bar_length` Bar length | `0.07` to `0.42` | How far each band's bar can reach off the ring. |
+| `spin` Spin | `-0.1` to `0.1` | How fast the ring turns, and which way. |
+| `mirror` Mirror | `1` to `2` | How many times the spectrum runs round the ring: once, or twice as a mirrored pair. |
+| `thickness` Bar thickness | `1.5` to `9.0` | How thick each bar is drawn. |
 
-Declared in [data/scenes/underwater.json](../data/scenes/underwater.json), played by `ScenePlay` on a plain `GhostScene`
-
-## Behaviors
-
-behaviors.
-
-### `vapors` (canvas, drift, static)
-
-Vapors.
-
-Colored ink-in-water: heavy masses twisting through the frame with fibrous strands drawn out of them, lit from inside - diffuse but hard, a mass with a visible front and bright threads streaming in it, its color changing across the frame (one field evaluated per pixel: the vapor layer, shaders/vapor_field.gdshader). The music touches light and speed, never shape, and the music's key pulls every hue toward it.
-
-layers: `bed`, `dust`, `stars`, `vapor`
-
-An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
-
-| Setting | Options | What it sets |
-| --- | --- | --- |
-| `character` Character | `ink`, `nebula`, `gossamer`, `plasma` | What the vapor is like: a drop of ink in still water, a nebula seen across light years, a pale gossamer cobweb, or hot plasma turning over fast. |
-| `stars` Stars | `60` to `220` | How many stars show behind the vapor, when there are any. |
-| `glow` Glow | `1.15` to `1.5` | How brightly the vapor glows overall. |
-| `motes` Motes | `40` to `120` | How many motes float in the vapor, when there are any. |
-
-Declared in [data/scenes/vapors.json](../data/scenes/vapors.json), played by `ScenePlay` on a plain `GhostScene`
-
-## Worlds & projections
-
-Worlds & projections - real 3D terrain, cities on it, latent geometry.
-
-### `projection` (canvas, drift, static)
-
-Projection.
-
-A cloud of points in space counted into cells, as a density map is: a dense middle with a ring about it, one ring, two, or one with a sparse corona, so that it reads as an eye. It tumbles as it plays, loud music spreads it, the bass stretches it, and a beat throws it round to another angle.
-
-layers: `binned`
-
-An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
-
-| Setting | Options | What it sets |
-| --- | --- | --- |
-| `bins` Bins | `coarse`, `paper`, `fine` | How finely the map is binned: coarse blocky cells, the paper's 64, or fine bins that read as a smooth density cloud. |
-| `form` Form | `plain`, `banded`, `haloed` | The cloud's own structure: one plain iris ring, a banded iris of two rings, or one ring haloed by a sparse corona. |
-| `points` Points | `1500` to `4200` | How many points the density map is built from. |
-| `eye_width` Eye width | `1.0` to `2.3` | How far the eye shape is stretched sideways. |
-| `iris` Iris size | `0.45` to `0.95` | How large the iris ring is. |
-| `iris_width` Iris thickness | `0.06` to `0.26` | How thick the iris ring is. |
-| `pupil` Pupil share | `0.14` to `0.4` | How much of the map gathers in the dense pupil at the center. |
-
-Declared in [data/scenes/projection.json](../data/scenes/projection.json), played by `ScenePlay` on a plain `GhostScene`
+Declared in [data/scenes/spectrum_ring.json](../data/scenes/spectrum_ring.json), played by `ScenePlay` on a plain `GhostScene`
 
 ### `spires` (canvas, drift)
 
@@ -724,6 +855,43 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `sun_height` Sun height | `0.34` to `0.5` | How high the sun stands over the city. |
 
 Declared in [data/scenes/spires.json](../data/scenes/spires.json), played by `ScenePlay` on a plain `GhostScene`
+
+### `starfield` (canvas, drift, static)
+
+Starfield.
+
+A deep night sky, twinkling, with the occasional shooting star, seen from a part of the galaxy the seed picks: crowding, dust and company as one choice.
+
+layers: `bed`, `cosmos`, `flare`, `fog`, `planet`, `stars`, `volumetric`
+
+An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
+
+| Setting | Options | What it sets |
+| --- | --- | --- |
+| `sky` Sky | `core`, `deep`, `nebula`, `orbit` | Which part of space the sky shows: the crowded dusty core, an empty deep field, the inside of a nebula, or an orbit close over a world. |
+| `fisheye` Flare fisheye | `0.12` to `0.3` | How strongly the lens flare and its chain of discs bow outward, when there is a flare. |
+
+Declared in [data/scenes/starfield.json](../data/scenes/starfield.json), played by `ScenePlay` on a plain `GhostScene`
+
+### `strata` (canvas, drift)
+
+Strata.
+
+Translucent sheets of light stacked one before another and going back, the edge of each a wave that travels, the near ones faster, as high as its slice of the spectrum is loud.
+
+layers: `ridges`
+
+An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
+
+| Setting | Options | What it sets |
+| --- | --- | --- |
+| `stack` Stack | `slabs`, `stack`, `deep` | How many planes and how thick they sit: a few big slabs, a stack, or a deep stack receding. |
+| `profile` Profile | `smooth`, `ridge`, `terrace` | The line each plane's edge follows: smooth swells, ridges or terraces. |
+| `terraces` Terraces | `4` to `11` | How many treads a terraced edge steps through, when the profile is terraces. |
+| `waves` Waves | `1.0` to `5.5` | How many swells run across each plane's edge. |
+| `scroll` Scroll speed | `0.15` to `0.45` | How fast the planes' edges slide sideways. |
+
+Declared in [data/scenes/strata.json](../data/scenes/strata.json), played by `ScenePlay` on a plain `GhostScene`
 
 ### `terrain` (canvas, drift, static)
 
@@ -768,179 +936,6 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 
 Declared in [data/scenes/terrain_city.json](../data/scenes/terrain_city.json), played by `ScenePlay` on a plain `GhostScene`
 
-## Running physical state, a symmetry group, a written script, a routed graph, a plant in depth, standing waves
-
-running physical state, a symmetry group, a written script, a routed graph, a plant in depth, standing waves.
-
-### `canopy` (canvas, drift)
-
-Canopy.
-
-A wood on a hillside through one season, seen from among its trees under a low raking sun: hundreds of grown trees in stands, gusts that cross it as a front, leaves that fall where the beat has built far enough, and what the season puts in the air.
-
-layers: `bed`, `dust`, `fog`, `land`, `petals`, `rays`, `snow`, `veil`
-
-An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
-
-| Setting | Options | What it sets |
-| --- | --- | --- |
-| `season` Season | `spring`, `summer`, `autumn`, `winter` | The time of year the wood is in - spring, summer, autumn or winter - which sets its colors, how thick the leaves are, which climates it may take and what drifts through the air. |
-| `ridges` Ridges or valleys | `-1.0` to `0.55` | Whether the wood gathers down in the valleys or up along the ridges. |
-| `tree_line` Tree line | `0.55` to `0.95` | How high up the hills the trees grow before the wood gives out. |
-| `trees` Trees | `260` to `620` | How many trees the wood tries to grow on the hillside. |
-| `stands` Stands | `5` to `14` | How many separate stands of trees the wood is gathered into. |
-| `gust` Gust strength | `0.1` to `0.26` | How hard each gust of wind bends the trees as it crosses the wood. |
-
-Declared in [data/scenes/canopy.json](../data/scenes/canopy.json), played by `ScenePlay` on a plain `GhostScene`
-
-### `chladni` (canvas, drift, static)
-
-Chladni.
-
-A plate dusted with fine sand under a low lamp. It is shaken by the music, and the sand walks to the lines where it is still: the strongest notes choose the figure, a beat scatters it, and when the chord changes it boils apart and another gathers.
-
-layers: `bed`, `dust`, `shaken`
-
-An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
-
-| Setting | Options | What it sets |
-| --- | --- | --- |
-| `plate` Plate | `square`, `circle`, `hex` | The shape of the vibrating plate: a square, a circle or a hexagon, each with its own family of patterns. |
-| `finish` Finish | `brushed`, `matte`, `slate`, `chalk` | The plate's surface: brushed metal, matte black, slate, or chalk - a pale board with dark filings on it. |
-| `rim` Rim | `0.18` to `0.5` | How clearly the thin line around the plate's edge shows. |
-| `plate_size` Plate size | `0.7` to `0.88` | How much of the frame the vibrating plate fills. |
-| `lamp_height` Lamp height | `0.1` to `0.45` | How high the lamp at the side stands; a low lamp rakes long shadows across the ridges of sand. |
-| `grains` Grains | `4000` to `14000` | How many grains of sand lie on the plate. |
-| `hold` Figure hold | `4.0` to `20.0` | The fewest seconds one sand figure holds before the plate changes to another. |
-
-Declared in [data/scenes/chladni.json](../data/scenes/chladni.json), played by `ScenePlay` on a plain `GhostScene`
-
-### `cloth` (canvas, drift)
-
-Cloth.
-
-A sheet on a line, and the wind deciding how long it stays whole. It breathes and luffs, a beat crosses it as a gust, and where it is strained too far a thread gives, the rip runs down the weave, and what comes away streams off and leaves ribbons on the line.
-
-layers: `bed`, `dust`, `woven`
-
-An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
-
-| Setting | Options | What it sets |
-| --- | --- | --- |
-| `pins` Pins | `line`, `corners`, `diagonal`, `point` | How the sheet is pinned: along a line of pegs across the top, from its two top corners, down one side like a half-struck flag, or from a single peg at the center of the top edge. |
-| `width` Width | `1.0` to `1.55` | How wide the sheet is across the frame. |
-| `length` Length | `0.62` to `0.92` | How far the sheet hangs down from its line. |
-| `tear_delay` Tear delay | `1.2` to `3.6` | How many seconds the sheet hangs whole before it may start to tear. |
-| `wind` Wind | `0.05` to `0.16` | How hard the steady wind blows on the sheet when the music is quiet. |
-| `opacity` Opacity | `0.25` to `0.8` | How solid the fabric looks, from sheer to nearly opaque. |
-
-Declared in [data/scenes/cloth.json](../data/scenes/cloth.json), played by `ScenePlay` on a plain `GhostScene`
-
-### `contour_map` (canvas, drift)
-
-Contour map.
-
-A survey sheet of land that does not exist: lines of equal height over a warped field, a frame with ticks and a scale bar, hatching on one band, water in the low ground, and summits marked and named as a line sweeps across. The music's key inks one of the heavier lines, the window moves over the land at a change, and the land itself slowly rises and shears.
-
-layers: `isolines`
-
-An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
-
-| Setting | Options | What it sets |
-| --- | --- | --- |
-| `land` Land | `fbm`, `ridged`, `billow`, `cells` | What kind of land the map shows: rolling hills (fbm), a ridged mountain chain, dunes (billow), or a fractured plateau of scarps (cells). |
-| `span` Span | `1.1` to `2.6` | How wide a stretch of land the map sheet shows. |
-| `levels` Contour lines | `8` to `22` | How many contour lines are drawn across the land. |
-| `index_every` Index spacing | `4` to `6` | How many contour lines apart the heavier index lines fall. |
-| `hatch` Hatch spacing | `4.0` to `12.0` | How far apart the hatching lines are drawn. |
-| `sea_level` Sea level | `0.0` to `0.35` | How much of the low ground lies under the sea, when the map has water. |
-
-Declared in [data/scenes/contour_map.json](../data/scenes/contour_map.json), played by `ScenePlay` on a plain `GhostScene`
-
-### `falling_sand` (canvas, drift, static)
-
-Falling sand.
-
-A chamber seen straight on, into which spouts pour and never stop: dry sand heaps until it slides, water finds its level, oil floats on it, and an ember in the oil eats through it to ash. Each spout pours to its own part of the sound, and a beat opens the floor.
-
-layers: `dust`, `matter`
-
-An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
-
-| Setting | Options | What it sets |
-| --- | --- | --- |
-| `chamber` Chamber | `ledges`, `hourglass`, `silo`, `open` | The chamber the material falls through: ledges that break the fall into cascades, an hourglass that chokes the pour at a waist, a plain silo, or open sides it walks off. |
-| `wall` Wall colors | `earth`, `desert`, `alpine`, `ocean` | Which elevation ramp colors the strata of the chamber wall: earth, desert, alpine or ocean. |
-| `wall_brightness` Wall brightness | `0.3` to `0.62` | How bright the colored strata of the chamber wall are. |
-| `spouts` Spouts | `2` to `5` | How many spouts pour material into the chamber from the ceiling. |
-| `hatch_gap` Hatch gap | `3.5` to `10.0` | The fewest seconds between one opening of the floor hatches and the next. |
-| `hatch_open` Hatch open | `0.35` to `1.3` | How many seconds the floor hatches stay open each time they open. |
-| `fill` Opening fill | `0.1` to `0.4` | How full of material the chamber already is when the scene opens. |
-
-Declared in [data/scenes/falling_sand.json](../data/scenes/falling_sand.json), played by `ScenePlay` on a plain `GhostScene`
-
-### `glyphs` (canvas, drift)
-
-Glyphs.
-
-A page in a script that does not exist, written live: a pen crosses the sheet and the ink of each sign arrives stroke by stroke, chosen by the harmony and paced by the beat, while the camera follows it. Set as a page, a column, a centered banner or a coil wound outward, on paper or in light on the dark.
-
-layers: `bed`, `dust`, `lettering`
-
-An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
-
-| Setting | Options | What it sets |
-| --- | --- | --- |
-| `layout` Layout | `page`, `column`, `banner`, `spiral` | How the writing is laid out: a page, a column, a banner, or a spiral that stops reading as paper. |
-| `margin` Margin | `0.04` to `0.14` | How wide the empty margin around the writing is. |
-| `line_spacing` Line spacing | `1.3` to `2.1` | How far apart the lines of writing are. |
-| `pace` Writing pace | `0.25` to `0.8` | How long the pen takes over each character, as a share of a beat. |
-| `word_pause` Word pause | `0.35` to `0.95` | How long the pen rests between words. |
-| `prefill` Already written | `0.15` to `0.7` | How much of the page is already written when the scene opens. |
-
-Declared in [data/scenes/glyphs.json](../data/scenes/glyphs.json), played by `ScenePlay` on a plain `GhostScene`
-
-### `murmuration` (canvas, drift)
-
-Murmuration.
-
-Starlings over a wide dusk sky, wheeling as one: they draw out into a ribbon, fold through themselves, darken where they turn broadside and thin where they roll away. Bass draws them in, high sound lines them up, and on a beat a hawk may cut through.
-
-layers: `bed`, `clouds`, `flock`, `rays`, `ridges`
-
-An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
-
-| Setting | Options | What it sets |
-| --- | --- | --- |
-| `horizon` Horizon | `0.6` to `0.93` | How low in the frame the horizon sits. |
-| `birds` Birds | `900` to `2400` | How many birds are in the flock. |
-| `bird_speed` Bird speed | `0.1` to `0.16` | How fast the birds fly. |
-| `hawk_gap` Hawk gap | `6.0` to `16.0` | The fewest seconds between one hawk attack on the flock and the next. |
-| `bird_size` Bird size | `0.007` to `0.014` | How large each bird is. |
-
-Declared in [data/scenes/murmuration.json](../data/scenes/murmuration.json), played by `ScenePlay` on a plain `GhostScene`
-
-### `neural_field` (canvas, drift)
-
-Neural field.
-
-A layered network hung in real depth, three to six sheets of cells and the fan of links between them, seen from close by and to one side. It is dark but where the harmony routes: a link lights only while both its ends fire, and beats send bright packets down the sheets.
-
-layers: `bed`, `relay`
-
-An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
-
-| Setting | Options | What it sets |
-| --- | --- | --- |
-| `topology` Topology | `slab`, `funnel`, `bottleneck`, `fan_out` | How the sheets change size through the network: a slab of equal sheets, a funnel that narrows toward the output, a bottleneck that pinches in the middle, or a fan that widens. |
-| `sheets` Sheets | `3` to `6` | How many sheets of neurons the network is stacked in. |
-| `rows` Rows | `4` to `9` | How many rows of neurons each sheet has. |
-| `sheet_spacing` Sheet spacing | `0.5` to `1.2` | How far apart the sheets of neurons stand in depth. |
-| `connections` Connections | `2` to `5` | How many connections each neuron reaches out to the next sheet, at most. |
-| `neuron_size` Neuron size | `0.07` to `0.14` | How large each neuron's disc is drawn. |
-
-Declared in [data/scenes/neural_field.json](../data/scenes/neural_field.json), played by `ScenePlay` on a plain `GhostScene`
-
 ### `tidepool` (canvas, drift, static)
 
 Tidepool.
@@ -960,32 +955,6 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `weed` Weed | `0.0` to `0.9` | How much of the pool floor is covered in weed. |
 
 Declared in [data/scenes/tidepool.json](../data/scenes/tidepool.json), played by `ScenePlay` on a plain `GhostScene`
-
-## First-person ride); both on `drift`, the fractal also on `static`
-
-first-person ride); both on `drift`, the fractal also on `static`.
-
-### `fractal_zoom` (canvas, drift, static)
-
-Fractal zoom.
-
-A fall into an escape-time set, or a climb back out of one, that never turns round: the Mandelbrot set, a Julia set, the burning ship, the tricorn, the celtic or the buffalo, closing on a point of its edge in the colors of one mood. Loud music only quickens the fall.
-
-layers: `escape_field`
-
-An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
-
-| Setting | Options | What it sets |
-| --- | --- | --- |
-| `family` Family | `mandelbrot`, `julia`, `burning_ship`, `tricorn`, `celtic`, `buffalo` | Which fractal family is drawn: the Mandelbrot set, a Julia set, the burning ship, the tricorn, the celtic or the buffalo. |
-| `direction` Direction | `push`, `pull` | Which way the zoom goes: falling inward (push) or climbing back out (pull). |
-| `bands` Color bands | `0.007` to `0.033` | How tightly the bands of color repeat across the fractal. |
-| `color_flow` Color flow | `-0.045` to `0.045` | How fast the colors cycle through the bands, and which way. |
-| `vignette` Vignette | `0.1` to `0.42` | How much the corners of the frame darken. |
-| `interior` Interior brightness | `0.02` to `0.16` | How bright the inside of the set is drawn. |
-| `spin` Spin | `-0.055` to `0.055` | How fast the view turns as it zooms, and which way. |
-
-Declared in [data/scenes/fractal_zoom.json](../data/scenes/fractal_zoom.json), played by `ScenePlay` on a plain `GhostScene`
 
 ### `tunnel_run` (canvas, drift)
 
@@ -1008,90 +977,6 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `speed` Speed | `4.0` to `10.0` | How fast the ride travels down the tunnel. |
 
 Declared in [data/scenes/tunnel_run.json](../data/scenes/tunnel_run.json), played by `ScenePlay` on a plain `GhostScene`
-
-## The-point scenes
-
-"the-point" scenes (camera holds, per the brief).
-
-### `eye` (canvas, static)
-
-Eye.
-
-A single human eye in the black void, with no lids and no blink, looking about in sudden hops and resting on near and far points, its pupil widening with the music.
-
-layers: `cast`
-
-An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
-
-| Setting | Options | What it sets |
-| --- | --- | --- |
-| `size` Size | `distant`, `portrait`, `looming` | How big the eye is in the frame: a distant speck in the void, a portrait, or looming right up against the lens. |
-
-Declared in [data/scenes/eye.json](../data/scenes/eye.json), played by `ScenePlay` on a plain `GhostScene`
-
-### `eye_prism` (canvas, static)
-
-Eye and prism.
-
-Of two eyes the right one turns to a glowing wireframe prism while the left goes on watching, then begins to tremble, harder and harder, light gathering round it.
-
-layers: `cast`
-
-An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
-
-| Setting | Options | What it sets |
-| --- | --- | --- |
-| `composition` Composition | `crowded`, `human`, `wide` | How the pair of eyes is placed: crowded close together, at human spacing, or set wide apart. |
-
-Declared in [data/scenes/eye_prism.json](../data/scenes/eye_prism.json), played by `ScenePlay` on a plain `GhostScene`
-
-### `prism` (canvas, static)
-
-Prism.
-
-A single living wireframe tetrahedron: thin glowing edges round a core of fine tendrils that surge with the music as it hovers and slowly looks about.
-
-layers: `cast`
-
-An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
-
-| Setting | Options | What it sets |
-| --- | --- | --- |
-| `presence` Presence | `distant`, `portrait`, `looming` | How much of the frame the prism claims: a distant mote, a portrait, or a looming shape that overruns the view. |
-
-Declared in [data/scenes/prism.json](../data/scenes/prism.json), played by `ScenePlay` on a plain `GhostScene`
-
-### `prism_split` (canvas, static)
-
-Prism split.
-
-One prism strains and breaks into two: a twin in the opposite color is pulled out of it, the bond between them holds, taut and quivering, then tears, and each springs to its own place.
-
-layers: `cast`
-
-An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
-
-| Setting | Options | What it sets |
-| --- | --- | --- |
-| `split` Split | `lateral`, `diagonal`, `cleave` | How the prism comes apart: a wide sideways break, a diagonal one, or a tight vertical cleave. |
-
-Declared in [data/scenes/prism_split.json](../data/scenes/prism_split.json), played by `ScenePlay` on a plain `GhostScene`
-
-### `prism_swarm` (canvas, drift)
-
-Prism swarm.
-
-Prisms fly in one at a time and form up along a track into the void; the track opens into a double helix, a second strand in the opposite color winding against the first, and the swarm banks and leaps across to it.
-
-layers: `cast`
-
-An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
-
-| Setting | Options | What it sets |
-| --- | --- | --- |
-| `formation` Formation | `file`, `pair`, `shoal` | The shape of the swarm flying the track: a file of six to eight prisms, a pair of a few large ones, or a shoal of a dozen small ones. |
-
-Declared in [data/scenes/prism_swarm.json](../data/scenes/prism_swarm.json), played by `ScenePlay` on a plain `GhostScene`
 
 ### `two_eyes` (canvas, static)
 
@@ -1126,9 +1011,82 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 
 Declared in [data/scenes/two_prisms.json](../data/scenes/two_prisms.json), played by `ScenePlay` on a plain `GhostScene`
 
-## On disk but not in the auto rotation
+### `underwater` (canvas, drift)
 
-Written as a scene but not registered in `SceneRoster.SCENES` - reachable only by storyboard (`stage`), `--scene` pin, or not reachable at all. If one of these should be in the rotation, register it; if it is retired, delete it.
+Underwater.
+
+Looking up through flowing water: shafts of light from the surface, bubbles rising, a deep wash in the water's own color.
+
+layers: `bed`, `bubbles`, `dust`, `kelp`, `rays`, `surface`
+
+An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
+
+| Setting | Options | What it sets |
+| --- | --- | --- |
+| `caustics` Caustics | `7` to `11` | How many wavy bands of light from the surface shimmer across the water. |
+| `sun` Sun position | `-0.4` to `0.4` | Where the distant sun glows across the top of the water, from left to right. |
+
+Declared in [data/scenes/underwater.json](../data/scenes/underwater.json), played by `ScenePlay` on a plain `GhostScene`
+
+### `vapors` (canvas, drift, static)
+
+Vapors.
+
+Colored ink-in-water: heavy masses twisting through the frame with fibrous strands drawn out of them, lit from inside - diffuse but hard, a mass with a visible front and bright threads streaming in it, its color changing across the frame (one field evaluated per pixel: the vapor layer, shaders/vapor_field.gdshader). The music touches light and speed, never shape, and the music's key pulls every hue toward it.
+
+layers: `bed`, `dust`, `stars`, `vapor`
+
+An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
+
+| Setting | Options | What it sets |
+| --- | --- | --- |
+| `character` Character | `ink`, `nebula`, `gossamer`, `plasma` | What the vapor is like: a drop of ink in still water, a nebula seen across light years, a pale gossamer cobweb, or hot plasma turning over fast. |
+| `stars` Stars | `60` to `220` | How many stars show behind the vapor, when there are any. |
+| `glow` Glow | `1.15` to `1.5` | How brightly the vapor glows overall. |
+| `motes` Motes | `40` to `120` | How many motes float in the vapor, when there are any. |
+
+Declared in [data/scenes/vapors.json](../data/scenes/vapors.json), played by `ScenePlay` on a plain `GhostScene`
+
+### `voxel_blocks` (canvas, static)
+
+Voxel blocks.
+
+An isometric heightfield equalizer: a grid of iso cubes whose stacks track the spectrum, a small plot held in the frame, a terrace that just overflows it, or a city of thousands spilling off every edge with a skyline standing in the quiet.
+
+layers: `elements`
+
+An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
+
+| Setting | Options | What it sets |
+| --- | --- | --- |
+| `scale` Scale | `plot`, `terrace`, `city` | The scale the equalizer is built at: a small plot, a terrace that overflows the frame, or a vast city with the camera down among the blocks. |
+| `terrace_still` Terrace stillness | `0.2` to `0.65` | How many of a terrace's columns stand still as a skyline instead of moving with the music. |
+| `city_still` City stillness | `0.45` to `0.8` | How many of a city's columns stand still as a skyline instead of moving with the music. |
+| `tile` Tile size | `0.05` to `0.095` | How wide each block's tile is, when the build is a small plot. |
+| `pitch` View pitch | `0.4` to `0.66` | How steeply the view looks down on the blocks. |
+
+Declared in [data/scenes/voxel_blocks.json](../data/scenes/voxel_blocks.json), played by `ScenePlay` on a plain `GhostScene`
+
+### `wire_solid` (canvas, drift)
+
+Wire solid.
+
+One translucent solid of bright edges and faint faces, turning slowly enough to be seen through and round: a regular body, a tall obelisk, a slab, a blade, or a cage of eighty faces.
+
+layers: `solids`
+
+An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
+
+| Setting | Options | What it sets |
+| --- | --- | --- |
+| `body` Body | `platonic`, `obelisk`, `slab`, `blade`, `geode` | The body's proportions: platonic, a tall obelisk, a flat slab, a thin blade, or a geodesic geode. |
+| `fov` Field of view | `42.0` to `56.0` | How wide the camera's view of the solid is. |
+
+Declared in [data/scenes/wire_solid.json](../data/scenes/wire_solid.json), played by `ScenePlay` on a plain `GhostScene`
+
+## Not in the rotation
+
+Its declaration names no `rotation`: reached by a storyboard, or pinned with `--scene`.
 
 ### `orbits` (canvas)
 

@@ -1,6 +1,6 @@
 {"label": "Projection",
 	"blurb": "A cloud of points in space counted into cells, as a density map is: a dense middle with a ring about it, one ring, two, or one with a sparse corona, so that it reads as an eye. It tumbles as it plays, loud music spreads it, the bass stretches it, and a beat throws it round to another angle.",
-	"framing": "field",
+	"rotation": ["drift", "static"], "framing": "field",
 	"view": {"move": 0.015, "zoom": 0.02},
 	"fields": {
 		"bins": {"label": "Bins", "type": "choice", "options": "grains", "default": null,

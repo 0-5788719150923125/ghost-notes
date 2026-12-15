@@ -1,6 +1,6 @@
 {"label": "Shatter glass",
 	"blurb": "A pane of glass at an angle in space, already cracked through: a beat throws it apart and it gathers again, or it breaks once and drifts to rest. Each piece clears and solidifies with its own band, and as the music strains it new cracks run and flash.",
-	"framing": "plane", "view": false,
+	"rotation": ["drift"], "framing": "plane", "view": false,
 	"fields": {
 		"pane": {"label": "Pane", "type": "choice", "options": "panes", "default": null,
 			"blurb": "The shape of the intact pane before it breaks: a disc, a rectangle, a polygon or a tall portrait rectangle."},

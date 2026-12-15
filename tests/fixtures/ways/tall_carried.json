@@ -1,0 +1,1 @@
+{"label": "Carried between people", "blurb": "Slow, and knee high.", "keys": [{"at": {"formula": "3 + sqrt(dist / max(cell, 0.01))"}, "arc": {"formula": "clamp(0.3 * dist, 0.4, 0.9)"}}]}

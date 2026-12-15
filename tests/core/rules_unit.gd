@@ -132,6 +132,7 @@ var _fails := 0
 
 
 func _init() -> void:
+	AgentsHere.register()
 	_run.call_deferred()
 
 
@@ -375,9 +376,9 @@ func _prompts() -> bool:
 		refine_vars.merged({"has_adrift": false, "adrift": ""})).contains("Measured as built"),
 		"control: with nothing adrift, nothing is said to be measured")
 	# the table refined (table/table_refiner.md), the set dresser's table vocabulary with it
-	var tref := ShowProducer.new(PaperEpisode.of("table",
-		{"plan": plan, "table": {"top": {"shape": "rect"}, "materials": {"the oak": {}}}}), {}) \
-		.change_asked("table", "a darker top")
+	var refined := ShowProducer.new(PaperEpisode.of("table",
+		{"plan": plan, "table": {"top": {"shape": "rect"}, "materials": {"the oak": {}}}}), {})
+	var tref := AskedSteps.of(refined).change_asked("table", "a darker top")
 	texts.append(String(tref["system"]) + "\n" + String(tref["prompt"]))
 	_ok(String(texts.back()).contains("a darker top") and String(texts.back()).contains("\"the oak\"")
 		and String(texts.back()).contains("pedestal"),
@@ -435,6 +436,7 @@ func _prompts() -> bool:
 		_ok(words.contains("a tall thing with a door") and words.contains("THE SHAPES") and words.contains("land:"),
 			"the modeler is told what to design and how it is written")
 		_ok(words.contains("`shape`") == (looks > 0), "and its tools only if it has them")
+	Files.remove_tree(ProjectSettings.globalize_path("user://rules_unit"))
 	_ok(String(texts[texts.size() - 1]).contains("a barn") and not String(texts[texts.size() - 2]).contains("a barn"),
 		"and what earlier episodes built, where there are any")
 	building["model_words"] = "THE MODEL: a tall thing. 500 parts."
@@ -489,7 +491,7 @@ func _prompts() -> bool:
 	_ok(bare_tall.contains("cuts 64 pixels (about 7%) off the canvas's left and right and nothing off its top and bottom")
 		and bare_tall.contains("the middle 896 x 1536 is ever seen"),
 		"a borderless 70 x 120 back is told 64 pixels come off each side: %s"
-			% str(PrintedCard.of({"card_size": "large", "frame": {"style": "borderless"}}).back_cut()))
+			% str(PrintedFace.of({"card_size": "large", "frame": {"style": "borderless"}}).back_cut()))
 	var bare_short: String = told.call("trading", {"style": "borderless"})
 	_ok(bare_short.contains("cuts 51 pixels (about 4%) off the canvas's top and bottom and nothing off its left and right"),
 		"a borderless trading card's back is told 51 pixels come off each end, not its sides")

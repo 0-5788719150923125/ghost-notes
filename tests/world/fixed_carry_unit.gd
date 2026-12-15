@@ -42,7 +42,7 @@ func _init() -> void:
 		"thing": {"name": "the brass lamp", "parts": [{"shape": "ball", "size": [4, 4, 4], "material": "tin"}]},
 		"materials": {"tin": {"kind": "metal", "color": "#aaaaaa"}}}]})
 	var added := CarriedProps.carried({}, NEW)
-	_check(CarriedProps.names(added) == ["the brass lamp", "the brass lamp 2"] and CarriedProps.unplaced(added)
+	_check(CarriedProps.names(added) == ["the brass lamp", "the brass lamp 2"] and SetTold.unplaced(added)
 		== ["the brass lamp 2"]
 		and (added["materials"] as Dictionary).has("tin"),
 		"a prop put on before the table is set stands with no place, its name numbered (%s)" % [CarriedProps.names(added)])

@@ -2,7 +2,7 @@ extends FormatPart
 class_name BookHandPart
 
 ## BookHandPart - a book written in a hand: a part any book whose pages are typeset by the `hand` layout ([HandLayout]) names
-## beside its pages and page drawn. It draws the session's hand from [constant PageHands.ROWS] (or takes the one the author
+## beside its pages and page drawn. It draws the session's hand from [constant WritingHands.ROWS] (or takes the one the author
 ## chose, [member ShowFeed.hand], typesetting the open chapter again when it changes), writes each voice in its own ink,
 ## underlines emphasis (a hand has no italic), and lets the writing drift off its rules letter by letter ([HandDrift], its row
 ## `drift`). The book's cover is lettered in the same hand.
@@ -78,7 +78,7 @@ func book_typeset_in(lay: BookLayout) -> void:
 static func set_up(lay: HandLayout, hand: String, seed: int, pen: bool) -> void:
 	lay.hand = hand
 	lay.hand_seed = seed
-	lay.body_fs = int(PageHands.ROWS[hand]["size"])
+	lay.body_fs = int(WritingHands.ROWS[hand]["size"])
 	if pen:
 		lay.advance_of = PenLines.measure(hand)
 
@@ -94,7 +94,7 @@ func advance(_features: Variant, _delta: float, _bookend: float) -> void:
 ## The hand the author chose, or this session's draw on "random". Checked every frame so a change in the panel typesets the
 ## open chapter again at once.
 func _follow_hand() -> void:
-	var want: String = format.feed.hand if PageHands.ROWS.has(format.feed.hand) else _drawn_hand
+	var want: String = format.feed.hand if WritingHands.ROWS.has(format.feed.hand) else _drawn_hand
 	if want.is_empty() or want == _hand:
 		return
 	_hand = want
@@ -103,7 +103,7 @@ func _follow_hand() -> void:
 
 ## This session's hand, drawn before the book is dressed (the cover is lettered in it).
 func begin_session() -> void:
-	_drawn_hand = PageHands.drawn("", format.feed.session_seed())
+	_drawn_hand = WritingHands.drawn("", format.feed.session_seed())
 	_follow_hand()
 
 
@@ -266,7 +266,7 @@ func _notification(what: int) -> void:
 ## [param body], what the voice reads of a note shown in format [param key], with the rests its pen needs ([method
 ## PenPace.voice_rests]) as hesitations before the words they come before - where the format's pen writes its pages in a hand (a
 ## `page` part and the `hand` layout), else as it is. [param doc] is the session it is read in: `seed`, `hand` (the author's
-## choice, or "random" for the seed's draw, [method PageHands.drawn]), and the note's words the pages are typeset from (`source`,
+## choice, or "random" for the seed's draw, [method WritingHands.drawn]), and the note's words the pages are typeset from (`source`,
 ## else [param body]) with its `title`, and what the note sets of the format's parts (`parts`: how its citations are printed). The
 ## pages and the pen's lines are laid out as the format lays them for that session.
 static func voiced(key: String, body: String, doc: Dictionary = {}) -> String:
@@ -276,7 +276,7 @@ static func voiced(key: String, body: String, doc: Dictionary = {}) -> String:
 	if not written or String(Format.part_settings(key, "book_pages").get("layout", "")) != "hand":
 		return body
 	var seed := int(doc.get("seed", 0))
-	var hand := PageHands.drawn(String(doc.get("hand", "")), seed)
+	var hand := WritingHands.drawn(String(doc.get("hand", "")), seed)
 	var src := String(doc.get("source", body))
 	var title := String(doc.get("title", ""))
 	var lay := HandLayout.new()

@@ -528,11 +528,11 @@ func _lights_on_a_string() -> void:
 
 func _draped() -> void:
 	# a round top 1 m across: the path runs 30 cm past its right edge
-	var o := Tables.top_outline({"shape": "round", "size": [100.0, 100.0]})
-	var ground := {"sdf": func(q: Vector2) -> float: return Tables.sdf(o, q), "normal": func(q: Vector2) -> Vector2: return Tables.normal(o, q),
-		"origin": Tables.ORIGIN, "drop": Tables.DROP_MOST}
+	var o := BuiltTop.top_outline({"shape": "round", "size": [100.0, 100.0]})
+	var ground := {"sdf": func(q: Vector2) -> float: return BuiltTop.sdf(o, q), "normal": func(q: Vector2) -> Vector2: return BuiltTop.normal(o, q),
+		"origin": BuiltTop.ORIGIN, "drop": BuiltTop.DROP_MOST}
 	var c: Vector2 = o["center"]
-	var from := (c - Tables.ORIGIN) * 100.0
+	var from := (c - BuiltTop.ORIGIN) * 100.0
 	var p := _part({"shape": "strand", "kind": "rope", "lay": "drape", "path": [[from.x - 20.0, from.y], [from.x + 80.0, from.y]],
 		"thickness": 1.0, "loose": 0.0})
 	p["ground"] = ground
@@ -541,7 +541,7 @@ func _draped() -> void:
 	var inside_low := INF
 	for q in line:
 		lowest = minf(lowest, q.y)
-		if Tables.sdf(o, Vector2(q.x, q.z)) < -0.001:
+		if BuiltTop.sdf(o, Vector2(q.x, q.z)) < -0.001:
 			inside_low = minf(inside_low, q.y)
 	_ok(lowest < -0.2 and lowest > -0.32,
 		"a strand run 30 cm past the edge hangs %.0f cm down, not about 30 - the bend round the edge taken" % (-lowest * 100.0))
@@ -552,7 +552,7 @@ func _draped() -> void:
 	var floor_low := INF
 	for q in Props.strand_line(PropPart.of(long), RandomNumberGenerator.new()):
 		floor_low = minf(floor_low, q.y)
-	_ok(floor_low >= -Tables.DROP_MOST, "a long draped strand hangs through the floor")
+	_ok(floor_low >= -BuiltTop.DROP_MOST, "a long draped strand hangs through the floor")
 	# control: with no ground it lies on the cloth
 	p.erase("ground")
 	var flat_low := INF

@@ -1,7 +1,7 @@
 extends RefCounted
 class_name BrowserChrome
 
-## BrowserChrome - the furniture any device screen that shows the web wears, in logical pixels, the page drawn under it from
+## BrowserChrome - the furniture any device screen that shows the web wears, in logical pixels, what is read drawn under it from
 ## [constant TOP] down: the status bar (the time, the battery, the wifi) and, over a page, the browser - its tab strip, back and
 ## forward, the address bar (the host behind a padlock, the words being typed into it, or a redirect's whole address) and the
 ## load line; a blank tab's page, a box on a page while it is typed into, and the keyboard; the home screen under the apps, a

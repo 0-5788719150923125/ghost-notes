@@ -1,7 +1,7 @@
 extends RefCounted
 class_name Act
 
-## Act - one beat's work at the table, typed ([method Motions.sanitize_acts] makes it from what the puppeteer wrote, `acts.json`;
+## Act - one beat's work on a set's things, typed ([method Motions.sanitize_acts] makes it from what the puppeteer wrote, `acts.json`;
 ## a format's part hands it found, [method WorkPart.looked]): its name, what it is about, the beat it is in ("intro", "close" or
 ## a beat's place), the painting layers it was made from, how long it takes (`under`: as long as the words under it), its tracks
 ## ([ActTrack]) and its cues ([ActCue]). What is worked out of it beside its length - how long it takes at a hand's pace

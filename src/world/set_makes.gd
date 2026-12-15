@@ -6,7 +6,7 @@ class_name SetMakes
 ## another kind of one when asked (the one before stays in the library).
 ##
 ## WHAT THE EPISODE'S PLAN ADDS IS BROUGHT ONTO THE SET (its `adds`, [method SetPart.adds_of]; [method read_adds]): each one no
-## make plays yet is designed from the plan's words ([method RoleDesign.role_row]), under the key it is to stand by ([method
+## make plays yet is designed from the plan's words ([method Designing.role_row]), under the key it is to stand by ([method
 ## SetPart.free_key]: a room's things are many); its make keeps those words (`asked`), so it is brought once. More may be asked
 ## for here, in words ([method ask_for]).
 ##
@@ -260,7 +260,7 @@ func making() -> Array:
 	return out
 
 
-## The key [method design] runs role [param role]'s design under ([member RoleDesign.running]).
+## The key [method design] runs role [param role]'s design under ([member Designing.running]).
 func design_key(role: String) -> String:
 	return "%s|%s" % [show.get_slice(":", 0), role]
 
@@ -269,7 +269,7 @@ func design_key(role: String) -> String:
 ## words (the plan's, [method asked_words]) designed from them; [param another] asks for another kind of the make playing it now
 ## (which stays in the library).
 func design(role: String, another := false) -> void:
-	if RoleDesign.running.has(design_key(role)):
+	if Designing.running.has(design_key(role)):
 		return
 	errors.erase(role)
 	var others: Array = []
@@ -282,11 +282,11 @@ func design(role: String, another := false) -> void:
 		var e := ThingLibrary.read(String(make_of(role).get("kept", "")))
 		if not e.is_empty():
 			was = {"name": String(e["name"]), "line": String(e.get("line", ""))}
-	var pick := NoteAgents.pick("designer")
+	var pick := Asking.who("designer")
 	var words := asked_words(role)
 	var r := PropMakes.role_of_key(role)
-	var got: Dictionary = await RoleDesign.design(design_key(role), r, show, pick, others, was,
-		RoleDesign.role_row(r, words) if not words.is_empty() else {})
+	var got: Dictionary = await Designing.design(design_key(role), r, show, pick, others, was,
+		Designing.role_row(r, words) if not words.is_empty() else {})
 	if not is_instance_valid(kept):
 		return
 	if not got.has("name"):

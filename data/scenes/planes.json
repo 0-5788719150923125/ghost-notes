@@ -1,6 +1,6 @@
 {"label": "Planes",
 	"blurb": "The spectrum as a ring of lit panels standing in space, each sliding with its band, the whole ring tumbling as a twist travels round it and the camera circles near, about a small tumbling body or nothing.",
-	"framing": "field",
+	"rotation": ["drift", "static"], "framing": "field",
 	"view": {"move": 0.02, "zoom": 0.03},
 	"fields": {
 		"ring": {"label": "Ring", "type": "choice", "options": "rings", "default": null,

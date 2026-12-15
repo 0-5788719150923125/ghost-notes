@@ -1,7 +1,7 @@
 extends RefCounted
 class_name SetAir
 
-## SetAir - the air a sticker book's set stands in, blowing on its people's hair and cloth ([member CelPuppet.wind]): one wind
+## SetAir - the air a still's set stands in, blowing on its people's hair and cloth ([member CelPuppet.wind]): one wind
 ## planned once for the set from its air row (data/figures/sticker_book.json `airs`: a wind as [method Winds.sanitize] reads one,
 ## and its `reach`) and the episode's seed ([method Winds.plan]), and at each moment how hard it blows along the picture, signed
 ## by the side it blows toward. A pure function of show time: a scrub, an export and the live show blow the same.

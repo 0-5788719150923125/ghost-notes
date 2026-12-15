@@ -31,8 +31,8 @@ static func told(s: Script) -> bool:
 	return s != null and _told.has(str(s.get_instance_id()))
 
 
-## The conversation that changes sound [param key] ([WriterChat], opened by its Refine… on the card), null where it has none.
-func chat_of(_key: String) -> WriterChat:
+## The conversation that changes sound [param key] ([TalkedOver], opened by its Refine… on the card), null where it has none.
+func chat_of(_key: String) -> TalkedOver:
 	return null
 
 

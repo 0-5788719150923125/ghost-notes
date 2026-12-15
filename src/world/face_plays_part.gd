@@ -7,21 +7,29 @@ class_name FacePlaysPart
 ## placed, binds the face to its thing ([Glass]) or its paper to what the set feeds it, tells the face each frame, places what it
 ## is heard doing, turns the eye to it.
 ##
+## A play that stands in the world itself (a thing a hand takes up, one with screens of its own: [FacePlay]) is told when the set
+## stands and each frame, and what it answers of a hand is handed on to the work.
+##
 ## A script is walked by the plays themselves ([method walks_with]): each thing's key is its play's there ([method
 ## ScriptWalk.of]), and a mark that only makes one of its acts is a row (`marks`).
 ##
-## Test: tests/world/dispatch_check.gd (the Dispatch desk's), tests/world/counted_unit.gd, tests/world/line_printer_unit.gd.
+## Test: tests/world/dispatch_check.gd (the Dispatch desk's), tests/world/counted_unit.gd, tests/world/printed_lines_unit.gd.
 
 ## The plays, by the `play` a row of data/plays/ names.
 const PLAYS := {
+	"band": "res://src/world/tuned.gd",
+	"called": "res://src/world/called.gd",
 	"count": "res://src/world/counted.gd",
-	"lines": "res://src/world/line_printer.gd",
+	"lines": "res://src/world/printed_lines.gd",
+	"paged": "res://src/world/paged.gd",
+	"pinned": "res://src/world/pinned.gd",
 	"program": "res://src/world/menu_program.gd",
 	"sweep": "res://src/world/swept.gd",
 }
 const SCHEMA := {"type": "one_of", "by": "play",
 	"fields": {"play": {"type": "key", "required": true, "blurb": "Which play it is ([constant PLAYS])."}},
-	"shapes": {"count": Counted.SCHEMA, "lines": LinePrinter.SCHEMA, "program": MenuProgram.SCHEMA, "sweep": Swept.SCHEMA}}
+	"shapes": {"band": Tuned.SCHEMA, "called": CalledOn.SCHEMA, "count": Counted.SCHEMA, "lines": PrintedLines.SCHEMA,
+		"paged": Browsed.SCHEMA, "pinned": Pinned.SCHEMA, "program": MenuProgram.SCHEMA, "sweep": Swept.SCHEMA}}
 const THING := {"type": "record", "fields": {
 	"role": {"type": "ref", "to": "roles", "required": true,
 		"blurb": "What it plays in the set: where it is heard from and looked at ([method Format.where]), and what is fed."},
@@ -32,6 +40,9 @@ const THING := {"type": "record", "fields": {
 		"blurb": "The face it is drawn on (data/faces/); its play's own where empty."},
 	"ink": {"type": "map", "fields": MakeDress.TOLD, "default": {},
 		"blurb": "The color of what a note keeps that it is drawn in, its glass going with it (none: its face's own)."},
+	"keeps": {"type": "map", "of": {"type": "map", "fields": MakeDress.TOLD}, "default": {},
+		"blurb": "What its play is told of what a note keeps of the thing, by the play's name for it."},
+	"flat": {"type": "toggle", "default": false, "blurb": "Its glass is a panel, with no tube's roll of brightness."},
 	"lit": {"type": "toggle", "default": false,
 		"blurb": "Its glass is lit by the grid: dark with it, and nothing read on it then."},
 	"on": {"type": "key", "default": "", "blurb": "Which face of its thing that is shown on (its make's `face`)."},
@@ -78,6 +89,9 @@ class Thing extends RefCounted:
 	var mesh: MeshInstance3D = null # its glass's mesh, and how it bulges (for what is hidden on it)
 	var curve := 0.0
 	var films := false              # a film may play on that glass
+	var pictured := false           # its glass shows a picture itself ([method FacePlay.on_glass])
+	var own := false                # it stands in the world and poses itself ([method FacePlay.posed])
+	var draws := false              # its face draws what is heard ([method FacePlay.drawn])
 	var feeder := Callable()        # the set's paper fed (m) -> how far it is out
 	var sheet := 0.0                # a sheet's length (m)
 	var told_at := NAN              # what it was told last ([method _told]), and when
@@ -95,6 +109,7 @@ var things: Array[Thing] = []
 var until := 0.0
 ## The words as the spine follows them and what it answers of the acts ([SpineState]), taken once; null without a spine.
 var spine_st: SpineState
+var _frame := FacePlay.Frame.new()
 
 
 ## The play [param key] of data/plays/ names, made from its row.
@@ -116,21 +131,52 @@ func mount(_st: SubViewport) -> void:
 		th.row = Schema.filled(rows[key], THING)
 		th.role = String(th.row["role"])
 		th.play = made(String(th.row["plays"]))
+		th.play.key = key
 		th.play.reads = th.row["reads"]
-		var face := String(th.row["face"])
-		th.face = Faces.shown(self, Data.read("faces", face if not face.is_empty() else th.play.face()))
+		th.play.role = th.role
+		th.play.show = _show()
+		th.draws = th.play.has_method("drawn")
+		th.own = th.play.has_method("posed")
+		th.pictured = th.play.pictured()
+		if th.own:
+			th.play.call("mounted", self)
+		elif not th.pictured:
+			var face := String(th.row["face"])
+			th.face = Faces.shown(self, Data.read("faces", face if not face.is_empty() else th.play.face()))
 		if not (th.row["ink"] as Dictionary).is_empty():
 			th.dark = Color.html(String(th.face.holds("glass")))
 		things.append(th)
 
 
-## What a note keeps of the set's things handed on ([LaidTopPart]): each drawn in the color it reads of them (`ink`).
+## The show as its plays ask it ([FacePlay.Show]).
+func _show() -> FacePlay.Show:
+	var out := FacePlay.Show.new()
+	if format != null:
+		out.asked = format.asked
+		out.where = format.where
+		out.near = format.before_eye
+		out.now = format.now
+		out.eye = func() -> Transform3D:
+			return format.world_camera.global_transform if format.world_camera != null else Transform3D()
+	return out
+
+
+## What a note keeps of the set's things handed on ([TopPart]): each drawn in the color it reads of them (`ink`).
 func took_makes(makes: Dictionary) -> void:
 	for th in things:
 		var ink: Dictionary = th.row["ink"]
 		if not ink.is_empty():
 			th.face.fill({"ink": "#" + Color.html(String(MakeDress.told(ink, makes))).to_html(),
 				"glass": "#" + MakeDress.going_with(th.dark, ink, makes).to_html()})
+		for name: String in th.row["keeps"]:
+			th.play.kept(name, MakeDress.told(th.row["keeps"][name], makes))
+
+
+## What the document gives beside the words ([ScriptPart]), each play told it that reads it.
+func given(told: Dictionary, again: bool) -> void:
+	for th in things:
+		if not again and th.play.has_method("given"):
+			th.play.call("given", told)
 
 
 ## The script read ([method Format.part_took]).
@@ -183,6 +229,7 @@ func _given(th: Thing) -> FacePlay.Given:
 	given.chars = chars
 	given.said0 = said0
 	given.said1 = said1
+	given.said_n = spoken_n
 	given.sentence_end = format.sentence_end
 	for asked: String in th.row["asks"]:
 		given.told[asked] = format.asked(asked, [], [])
@@ -227,6 +274,8 @@ func shown_words() -> Dictionary:
 ## while that word is not heard yet, [constant AHEAD] past the last one that is (the plan is made again as words come).
 func looked() -> void:
 	var last := word_t1(spoken_n - 1)
+	for th in things:
+		th.play.laid()
 	until = last + (spine_st.after_last() if spine_st != null else 0.0) + (format.feed.tail() if format.feed != null else 0.0)
 	if last == INF:
 		var f := format.held_words().follower
@@ -243,14 +292,15 @@ func look_timed(i: int, look: Dictionary) -> void:
 			th.play.look(i, look)
 
 
-## What each is heard doing, where its thing stands.
+## What each is heard doing, where its thing stands (one that stands in the world itself says where).
 func sounds() -> Array:
 	var out: Array = []
 	for th in things:
 		var from := String(th.row["heard_at"])
 		var at := format.where(from if not from.is_empty() else th.role)
 		for s: Dictionary in th.play.heard(until):
-			s["at"] = at
+			if not th.own and not bool(s.get("all_round", false)):
+				s["at"] = at
 			out.append(s)
 	return out
 
@@ -260,6 +310,9 @@ func stood(on: Dictionary) -> void:
 	var made_there: Dictionary = on.get("generated", {})
 	for th in things:
 		th.bound = false
+		if th.own:
+			th.play.call("stood", on)
+			continue
 		th.feeder = made_there.get(th.row["fed_by"], Callable())
 		th.sheet = (made_there.get("sheet", Vector2.ZERO) as Vector2).y
 		var wear: Callable = made_there.get(th.row["worn_by"], Callable())
@@ -271,7 +324,7 @@ func stood(on: Dictionary) -> void:
 			th.bound = true
 		elif not String(th.row["on"]).is_empty():
 			var on_face := String(th.row["on"])
-			var glass := Glass.bind(on, th.role, on_face, th.face.texture())
+			var glass := Glass.bind(on, th.role, on_face, th.face.texture() if th.face != null else null, bool(th.row["flat"]))
 			th.bound = glass != null
 			th.lit = glass if bool(th.row["lit"]) else null
 			th.films = bool(th.row["films"]) and th.lit != null
@@ -281,12 +334,13 @@ func stood(on: Dictionary) -> void:
 
 
 ## Each glass the grid lights lit by it this frame ([method Format.grid], steady: a tube's takes the collapse without strobing).
-func advance(_features: Variant, _delta: float, _bookend: float) -> void:
+func advance(features: Variant, _delta: float, _bookend: float) -> void:
+	_frame.heard = features as AudioFeatures if features is AudioFeatures else null
 	if format == null:
 		return
 	var t := format.now()
 	for th in things:
-		if th.lit != null:
+		if th.lit != null and not th.pictured:
 			Glass.power(th.lit, format.grid(t, false), format.grid_rising(t))
 
 
@@ -314,10 +368,27 @@ func feeds(t: float) -> Dictionary:
 ## Hands back how much each glass that lights the world throws on it: a film's picture, a screenful.
 func pose(t: float) -> Dictionary:
 	var out := {}
+	_frame.t = t
+	_frame.power = format.grid(t)
+	_frame.waits = ShowFeed.render_waits()
 	for th in things:
+		if th.own:
+			th.play.call("posed", t)
+			continue
 		if not th.bound:
 			continue
 		var now := th.told_now(t)
+		if th.pictured:
+			out[th.role] = {"glow": _pictured(th, t, now)}
+			continue
+		if th.draws:
+			_frame.share = float(format.asked("sound_share", [th.role], 1.0))
+			var drawn: Dictionary = th.play.call("drawn", _frame)
+			if not drawn.is_empty():
+				th.face.fill(drawn)
+				th.face.again()
+		for k: String in now.powered:
+			out[th.role] = (out.get(th.role, {}) as Dictionary).merged({k: float(now.powered[k]) * _frame.power})
 		if now.lit >= 0.0:
 			var film := 0.6 * float(format.asked("film_power", [th.role], 0.0)) if th.films else 0.0
 			out[th.role] = now.feeds.merged({"lit": maxf(now.lit * format.grid(t), film)})
@@ -331,6 +402,61 @@ func pose(t: float) -> Dictionary:
 		elif not now.fill.is_empty():
 			th.face.fill(now.fill)
 	return out
+
+
+# --- what a hand does with them ([WorkPart]) ------------------------------------------------------------------------------------
+
+func work_acts(thing_of: Callable) -> Array:
+	return _of_hand("work_acts", [thing_of])
+
+
+func work_things() -> Array:
+	return _of_hand("work_things", [])
+
+
+func work_places() -> Dictionary:
+	var out := {}
+	for th in things:
+		if th.play.has_method("work_places"):
+			out.merge(th.play.call("work_places") as Dictionary)
+	return out
+
+
+## Where the show's audit finds each ([RigSamples]), and whether a hand has what is keyed [param key].
+func audit_things() -> Dictionary:
+	var out := {}
+	for th in things:
+		if th.play.has_method("audit_things"):
+			out.merge(th.play.call("audit_things") as Dictionary)
+	return out
+
+
+func holds(key: String) -> bool:
+	for th in things:
+		if th.play.has_method("holds") and bool(th.play.call("holds", key)):
+			return true
+	return false
+
+
+func _of_hand(what: String, args: Array) -> Array:
+	var out: Array = []
+	for th in things:
+		if th.play.has_method(what):
+			out.append_array(th.play.callv(what, args) as Array)
+	return out
+
+
+## The picture on [param th]'s glass at [param t], a film over it where one plays there: how much light it throws on the world.
+func _pictured(th: Thing, t: float, now: FacePlay.Told) -> float:
+	if th.films and bool(format.asked("show_on", [th.role, th.lit, t], false)):
+		return th.play.throws * float(format.asked("film_power", [th.role], 0.0))
+	var picture := now.picture
+	if picture == null and not now.shows.is_empty():
+		picture = format.asked("live_view", [], null) if now.shows == "live" else format.asked("picture", [now.shows], null)
+	var on := th.play.on_glass(t, now, picture, format.grid(t, false), format.grid_rising(t))
+	for k: String in on.numbers:
+		th.lit.set_shader_parameter(k, on.numbers[k])
+	return on.glow
 
 
 ## The film playing on [param th]'s glass at [param t], or its own picture back on it.

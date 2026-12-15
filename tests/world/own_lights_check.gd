@@ -9,6 +9,8 @@ extends "res://tests/check_case.gd"
 ## - Shafts chosen put its own out; none again, they are back.
 ## - A mark dimming the format's own shafts dims the window, and no other light.
 ## - What its note chooses stands the top again, the same choice twice only once.
+## - Told to follow the document, it stands by that alone, its number and where a hand put a thing read from the note's rows, again
+##   only where those change (CONTROL: following the script, the same document stands nothing).
 ##
 ##   godot --headless --path . --script tests/world/own_lights_check.gd
 
@@ -28,7 +30,7 @@ func _run() -> void:
 	root.add_child(vp)
 	f.feed = ShowFeed.new()
 	f.mount(vp)
-	var laid := f.part_by("laid_top") as LaidTopPart
+	var laid := f.part_by("top") as TopPart
 	laid.took({"phones": PackedStringArray(["A", "B", "C"]), "wants": {}}, 5, true)
 	await _stands(f, laid, null)
 	var first := laid.top
@@ -72,6 +74,21 @@ func _run() -> void:
 		await process_frame
 	_ok(first != second and second.copies.size() == 3 and not second.rigs.has("tools") and laid.top == second,
 		"what its note chooses stands it again; the same choice twice, once")
+	var rows := {"format": {"seed": 8, "places": {"tea": [0.05, 0.2]}}}
+	laid.took_document(rows, PackedStringArray())
+	for _i in 10:
+		await process_frame
+	_ok(laid.top == second, "CONTROL: following the script, a document stands nothing")
+	laid.settings["follows"] = "document"
+	laid.took_document(rows, PackedStringArray())
+	await _stands(f, laid, second)
+	var third := laid.top
+	_ok(third != second and third.seed == 8 and third.on.at_of("tea").is_equal_approx(Vector2(0.05, 0.2)),
+		"following the document, it stands by its number and where a hand put the tea")
+	laid.took_document(rows, PackedStringArray())
+	for _i in 10:
+		await process_frame
+	_ok(laid.top == third, "...once for one document")
 	vp.queue_free()
 	await process_frame
 	print("own_lights_check: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
@@ -79,7 +96,7 @@ func _run() -> void:
 
 
 ## Format [param f] run until a top other than [param was] stands, or ten seconds.
-func _stands(f: Format, laid: LaidTopPart, was: LaidTop) -> void:
+func _stands(f: Format, laid: TopPart, was: LaidTop) -> void:
 	var until := Time.get_ticks_msec() + 10000
 	while (laid.top == null or laid.top == was) and Time.get_ticks_msec() < until:
 		f.advance(null, 1.0 / 30.0, 1.0)

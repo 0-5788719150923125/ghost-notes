@@ -3,7 +3,7 @@ extends "res://tests/check_case.gd"
 ## made_record_probe - what every step of an episode is made from, written down to be held against another run
 ## ([code]scripts/pose_diff.py[/code]): the steps an episode has in order, what each needs, its row, and for each step an agent
 ## makes the words it would be sent, the pictures it would be shown and the tools it would be offered. NOTHING IS SENT: a prompt
-## is caught where the queue would take it ([member ShowProducer._submit_job]), no process is started and nothing is installed,
+## is caught where the queue would take it ([member AskedSteps._submit_job]), no process is started and nothing is installed,
 ## and the queue's own places are held taken, so a job that slipped past could not start.
 ##
 ## Making a prompt writes in the episode's folder, so it is handed a COPY, set afresh from the kept one before each run:
@@ -27,9 +27,7 @@ class Caught extends ShowProducer:
 
 	func _init(ep: Episode, sp: Dictionary) -> void:
 		super(ep, sp)
-
-	func _paint(step: String, prompt: String, refs: Array, _target := "") -> void:
-		got = {"prompt": _with_asked(step, prompt), "images": refs.map(func(r: Variant) -> Dictionary: return {"path": String(r)})}
+		asker = CaughtSteps.new(self)
 
 	func _start_program(_step: String, key: String, _told_it: Dictionary, _cut := false) -> void:
 		got = {"host": "painter", "layers": made.fact("layers")} if key == "paint" else {"host": "cut"}
@@ -54,27 +52,35 @@ class Caught extends ShowProducer:
 
 	func caught(step: String) -> Dictionary:
 		got = {}
-		_submit_job = func(job: Dictionary) -> String:
+		var asks: CaughtSteps = asker
+		asks._submit_job = func(job: Dictionary) -> String:
 			got = {"system": job["system"], "prompt": job["prompt"], "images": job.get("images", []), "tier": job["tier"]}
 			return "caught"
 		# (as a step tried once already: what its first try takes away stays for the steps after it)
 		_tries[step] = 1
 		_make_step(step)
 		_jobs.clear()
-		var t: Dictionary = _tools.get(step, {})
+		var t: Dictionary = asks._tools.get(step, {})
 		if not t.is_empty():
 			got["tools"] = (t["set"] as AgentToolset).list_tools().map(
 				func(d: Dictionary) -> String: return String(d["name"]))
 			got["tools_told"] = (t["set"] as AgentToolset).list_tools()
 			if String(t["url"]).is_empty():
-				_tools.erase(step)
+				asks._tools.erase(step)
 			else:
-				_close_tools(step)
+				asks.close_tools(step)
 		if _errors.has(step):
 			got["error"] = String(_errors[step])
 		_errors.clear()
 		_tries.clear()
 		return got
+
+
+## What its steps would be asked, a picture's words with them.
+class CaughtSteps extends AskedSteps:
+	func paint(step: String, prompt: String, refs: Array, _target := "") -> void:
+		(show as Caught).got = {"prompt": _with_asked(step, prompt),
+			"images": refs.map(func(r: Variant) -> Dictionary: return {"path": String(r)})}
 
 
 var _root := ""
@@ -97,6 +103,7 @@ func _run() -> void:
 		return
 	root.get_node("Settings").set("_read_only", true)
 	_hold_the_queue()
+	AgentsHere.register()
 	AgentJobs.allow_for_tool()
 	Episode.root = _root.path_join("table")
 	var out := PackedStringArray()

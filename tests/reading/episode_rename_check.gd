@@ -122,7 +122,7 @@ func _init() -> void:
 
 
 func _events(ep: Episode, step: String, list: Array) -> void:
-	var f := FileAccess.open(ep.dir.path_join(PlayedKind.events_file(step)), FileAccess.WRITE)
+	var f := FileAccess.open(ep.dir.path_join(Episode.events_file(step)), FileAccess.WRITE)
 	f.store_string(JSON.stringify(list))
 	f.close()
 

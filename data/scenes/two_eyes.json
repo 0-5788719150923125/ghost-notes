@@ -1,6 +1,6 @@
 {"label": "Two eyes",
 	"blurb": "The eye divided into two that share one gaze: they toe in on a near point, run parallel on a far one and rest there, and once in a while one of them strays.",
-	"framing": "plane",
+	"rotation": ["static"], "framing": "plane",
 	"view": {"move": 0.006, "zoom": 0.012},
 	"fields": {
 		"spacing": {"label": "Spacing", "type": "choice", "options": "spacings", "default": null,

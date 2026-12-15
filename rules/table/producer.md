@@ -412,7 +412,7 @@ the card that comes up, never about how the cards are bundled.
 
 {{! THE PRINTED CARD: what a deck's printer chooses beyond its painting - the frame's rules, the window's
 shape, the ornament round the edge, the booklet's page, a written card's hand and stock, and the corners,
-each with its registry's options (PrintedCard.offered, WINDOWS, ORNAMENTS, PAGES, RULINGS, CORNERS; SheetWriting.HANDS):
+each with its registry's options (PrintedFace.offered, WINDOWS, ORNAMENTS, PAGES, RULINGS, CORNERS; SheetWriting.HANDS):
 {{frame_options}}, {{window_options}}, {{ornament_options}}, {{page_options}}, {{hand_options}}, {{ruling_options}},
 {{corner_options}} }}
 # printed_card

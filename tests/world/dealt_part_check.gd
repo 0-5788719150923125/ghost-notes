@@ -54,7 +54,7 @@ func _given(f: Format, many: int, at: Vector3, size: Vector2) -> Dealt:
 	var g: Dealt = f.asked("to_deal")
 	g.seed = 31
 	g.eye = Transform3D(Basis(Vector3.RIGHT, -0.9), Vector3(0.0, 0.6, 0.5))
-	g.prints[""] = PrintedCard.new(PrintedCard.row_of("card"), {}, size)
+	g.prints[""] = PrintedFace.new(PrintedFace.row_of("card"), {}, size)
 	g.backs[""] = "back.png"
 	g.left[""] = []
 	for k in 3:

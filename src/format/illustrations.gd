@@ -150,7 +150,7 @@ static func set_of(key: String, property: String) -> Variant:
 static func set_value(key: String, property: String, value: Variant) -> String:
 	if _store == null:
 		return "no note is open to keep it"
-	var options := {"style": STYLE_KINDS, "painter": ImageGen.REGISTRY.keys()}
+	var options := {"style": STYLE_KINDS, "painter": Asking.painters().keys()}
 	if value != null and options.has(property) and not (options[property] as Array).has(value):
 		return "no %s called '%s'" % [property, str(value)]
 	var err := _store.set_value(key, FACET, property, value)
@@ -177,7 +177,7 @@ static func as_set(image: Dictionary) -> Dictionary:
 
 ## The rows a card shows of what the note sets on [param image]'s picture ([method Facets.fields], `picture.<property>`), each
 ## standing at the picture as made where unset, the style's and the painter's options filled in: the one form of it on every card
-## that shows a picture ([method IllustrationPanel.form], [LayerPieces]). The version shown is stepped, never typed: no row.
+## that shows a picture ([method IllustrationPanel.form], [LayerEntries]). The version shown is stepped, never typed: no row.
 static func fields_of(image: Dictionary) -> Dictionary:
 	var out := Facets.fields(FACET)
 	out.erase(FACET + ".file")
@@ -192,11 +192,8 @@ static func fields_of(image: Dictionary) -> Dictionary:
 				row["options"] = STYLE_KINDS.duplicate()
 				row["labels"] = STYLE_LABELS.duplicate()
 			"painters":
-				row["options"] = ImageGen.REGISTRY.keys()
-				var labels := {}
-				for b: Variant in ImageGen.REGISTRY:
-					labels[b] = Registry.label(ImageGen.REGISTRY, String(b))
-				row["labels"] = labels
+				row["options"] = Asking.painters().keys()
+				row["labels"] = Asking.painters()
 		row.erase("options_of")
 	return out
 
@@ -334,7 +331,7 @@ static func references(kind := "image") -> Array:
 static func shown(kind: String, label: String) -> Array:
 	var out: Array = []
 	for p: Variant in references(kind):
-		out.append({"path": ProjectSettings.globalize_path(String(p)), "flip": false, "edge": TextGen.LOOK_EDGE,
+		out.append({"path": ProjectSettings.globalize_path(String(p)), "flip": false, "edge": Asking.LOOK_EDGE,
 			"label": Rules.say(label, {"n": out.size() + 1})})
 	return out
 
@@ -605,10 +602,10 @@ static func set_look(named: Dictionary) -> PackedStringArray:
 	return errs
 
 
-## Who paints the note's pictures: its Painter ([NoteAgents], named by path: every launch compiles this), `{agent, model,
+## Who paints the note's pictures: its Painter ([method Asking.who]; its agent "" where nobody paints), `{agent, model,
 ## effort}`, and each of them alone.
 static func painter_choice() -> Dictionary:
-	return (load("res://src/agent/note_agents.gd") as GDScript).call("pick", "painter")
+	return Asking.who("painter")
 
 
 static func backend() -> String:
@@ -828,7 +825,7 @@ static func status(key: String) -> String:
 ## is queued; "" otherwise.
 static func activity(key: String) -> String:
 	if _jobs.has(key):
-		return TextGen.status_of(_jobs[key])
+		return Asking.said("doing", [_jobs[key]])
 	if _landing.has(key):
 		return "keeping the painting"
 	if _decoding.has(key):
@@ -933,8 +930,9 @@ static func generate(image: Dictionary) -> String:
 		return ""
 	var req := request_of(image)
 	var who := String((req.get("painter", {}) as Dictionary).get("agent", backend()))
-	if not ImageGen.make(who).available():
-		return "%s is not installed" % Registry.label(ImageGen.REGISTRY, who)
+	var away := Asking.no_painter(who)
+	if not away.is_empty():
+		return away
 	_errors.erase(key)
 	_queue.append(req)
 	pump()
@@ -973,8 +971,9 @@ static func refine_request(image: Dictionary, direction: String, pick := {}) -> 
 		return {"error": "it is being painted already"}
 	var agent := String(pick.get("agent", ""))
 	var who := agent if not agent.is_empty() else backend()
-	if not ImageGen.make(who).available():
-		return {"error": "%s is not installed" % Registry.label(ImageGen.REGISTRY, who)}
+	var away := Asking.no_painter(who)
+	if not away.is_empty():
+		return {"error": away}
 	var v: Dictionary = versions(key)[i]
 	var req := request_of(image)
 	req.erase("painter")
@@ -1124,7 +1123,7 @@ static func _advance_jobs() -> void:
 				_jobs.erase(key)
 			continue
 		Subprocess.forget(pid)
-		var next := int((job["gen"] as ImageGen.Backend).advance(job))
+		var next := int((job["gen"] as Object).call("advance", job))
 		if next > 0:
 			job["pid"] = next
 			continue
@@ -1200,10 +1199,10 @@ static func chain_refs(key: String) -> Array:
 static func _start(req: Dictionary) -> void:
 	var key := String(req["key"])
 	var job := job_of(req)
-	var gen: ImageGen.Backend = job["gen"]
-	var pid := gen.start(job)
+	var gen: Object = job["gen"]
+	var pid := int(gen.call("start", job))
 	if pid <= 0:
-		_errors[key] = gen.failure(job)
+		_errors[key] = String(gen.call("failure", job))
 		return
 	job["pid"] = pid
 	_jobs[key] = job
@@ -1227,7 +1226,7 @@ static func job_of(req: Dictionary) -> Dictionary:
 		"model": String(painter.get("model", painter_model())), "effort": String(painter.get("effort", painter_effort())),
 		# A second of slack: file mtimes are whole seconds and the clock read is not.
 		"started": int(Time.get_unix_time_from_system()) - 1,
-		"gen": ImageGen.make(agent),
+		"gen": Asking.ask("painter", [agent]),
 	}
 	if req.has("refine"):
 		job["refs"] = [_laid(String(req["from"]), dir.path_join("from.png")) if bool(req.get("lay", false))
@@ -1296,10 +1295,10 @@ static func _sent(job: Dictionary, roles: Array) -> Dictionary:
 
 ## A job ended. Take its picture into the library as a new version, or record why not.
 static func _land(key: String, job: Dictionary) -> void:
-	var gen: ImageGen.Backend = job["gen"]
-	var made := gen.resolve(job)
+	var gen: Object = job["gen"]
+	var made := String(gen.call("resolve", job))
 	if made.is_empty():
-		_errors[key] = gen.failure(job)
+		_errors[key] = String(gen.call("failure", job))
 		push_warning("ghost: illustration %s failed - %s" % [key, _errors[key]])
 		return
 	var placement := String(job["placement"])
@@ -1350,10 +1349,10 @@ static func _advance_landings() -> void:
 # Painting [param key] read on a worker ([param box]): a painted loop cut, a pop-up cut off its ground, any other kept at
 # [param file] as its newest version.
 static func _landed(key: String, job: Dictionary, box: Dictionary, file: String) -> void:
-	var gen: ImageGen.Backend = job["gen"]
+	var gen: Object = job["gen"]
 	if box.has("error"):
 		var why := String(box["error"])
-		_errors[key] = gen.failure(job) if why.is_empty() else why
+		_errors[key] = String(gen.call("failure", job)) if why.is_empty() else why
 		push_warning("ghost: illustration %s failed - %s" % [key, _errors[key]])
 		return
 	if String(job["placement"]) == LOOP:

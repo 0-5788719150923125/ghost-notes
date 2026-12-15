@@ -1,7 +1,7 @@
 extends FormatPart
 class_name PassagesPart
 
-## PassagesPart - a book read from by reference: a work kept a verse a line ([VerseText], fetched once from its address and kept,
+## PassagesPart - a long text read from by reference: a work kept a verse a line ([VerseText], fetched once from its address and kept,
 ## [UrlCache]) lies open as a bound book, and the script says where it is opened, which of its words are read aloud, when a leaf
 ## is turned by hand and what is marked on its pages ([PassageMarks]). A part of a book's definition beside its pages, bound book
 ## and page drawn (data/formats/study.json), whose questions it answers - it names none of them:
@@ -9,7 +9,7 @@ class_name PassagesPart
 ##   - WHAT IS TYPESET (`book_text`, `book_typeset`): the pages round the passage open, in two columns ([ColumnsLayout]) - never
 ##     the whole work: the section of whole chapters the passage is in ([method section_of], `section_words`), numbered as the
 ##     pages they would be in the whole, their margin at the spine what a press asks of a book of that many pages ([method
-##     BookSection.inner_margin]).
+##     BoundSection.inner_margin]).
 ##   - WHICH WORDS ARE THE PAGE'S (`book_printed`): the script's words are followed as they are heard ([WordMatch]); those inside
 ##     a reading are the printed words of their verse and light as they are said, the speaker's own are no word of the page.
 ##     A word read off the page is never a subtitle as well ([method read_off], [member Subtitles.on_page]).
@@ -20,7 +20,7 @@ class_name PassagesPart
 ##     thick on a page `page_width` wide, are the block - shared between the two sides by how far through the work it lies open.
 ##   - HOW CLOSE IT IS SEEN (`book_attention`, `book_place`): close on the words read and through the speaker's short asides
 ##     (`aside_words`), the whole desk while their own words run longer.
-##   - WHAT IS TABBED (`tabs`): a flag at each page its script opens ([PageTabs]), on the left page of the two open there,
+##   - WHAT IS TABBED (`tabs`): a flag at each page its script opens ([LeafTabs]), on the left page of the two open there,
 ##     stuck from the first frame, lying where its leaf does - left of the pages open, right of them, or going over with the
 ##     leaves.
 ##   - WHAT IS MARKED (`book_draw_image`, `book_page_state`): words the script marks are underlined from then on. Nothing else is
@@ -95,7 +95,7 @@ var _from := -1                          # the script word a reading begun part 
 var _win := Vector2i(-1, -1)             # the verses typeset, first and last
 var _open_at := -1                       # the verse the book's block is shared at: the passage open, once its pages are typeset
 var _asked := 0                          # frames the pages open have been asked kept for a leap
-var _tabs := PageTabs.new()              # the flags on the pages its script opens
+var _tabs := LeafTabs.new()              # the flags on the pages its script opens
 var _tabs_of: Array = []                 # ...the reading and the book they were made for
 var _tabbed := true
 var _rows := ""                          # ...as the layout's rows
@@ -228,11 +228,11 @@ func _stick_tabs() -> void:
 		pages[page] = true
 		shares.append(float(_text.words_before[e.from]) / float(maxi(_text.words_total, 1)))
 		verses.append(e.from)
-	_tabs.stand(PageTabs.plan(shares, verses, format.feed.session_seed() if format != null and format.feed != null else 0),
+	_tabs.stand(LeafTabs.plan(shares, verses, format.feed.session_seed() if format != null and format.feed != null else 0),
 		book)
 
 
-## Where each tab's leaf lies through the book this frame ([member PageTabs.Tab.at]): as far as its page is through the work
+## Where each tab's leaf lies through the book this frame ([member LeafTabs.Tab.at]): as far as its page is through the work
 ## ([method OpenBook.stacks]) - a page of the pages typeset, as many pages from the spread open as the left page of its
 ## spread is, the leaf a tab is stuck on - and the tabs laid there.
 func _lay_tabs() -> void:
@@ -245,8 +245,8 @@ func _lay_tabs() -> void:
 		if li < 0:
 			tab.at = book.stack_least + grows * tab.share
 			continue
-		var page := PageTabs.stuck_on(_lay.word_page[li])
-		tab.at = open_at + (float(page - book.spread * 2) - 0.5) * PageTabs.PAGE
+		var page := LeafTabs.stuck_on(_lay.word_page[li])
+		tab.at = open_at + (float(page - book.spread * 2) - 0.5) * LeafTabs.PAGE
 		tab.on_leaf = book.turn_t >= 0.0 and page == book.turn_to * 2
 	_tabs.place(book, BookKit.PAGE_H * 0.5)
 
@@ -441,7 +441,7 @@ func _window() -> void:
 	_open_at = int(focus[0])
 	_win = sec
 	_rows = rows_of(_text, _names, sec, _folio_words,
-		BookSection.inner_margin(pages_of(_text.words_total, float(_folio_words)), _page_width) * BookLayout.PAGE.x)
+		BoundSection.inner_margin(pages_of(_text.words_total, float(_folio_words)), _page_width) * BookLayout.PAGE.x)
 
 
 ## Whether another section's pages wait to be typeset: for a leaf still turning or a leap under way, and a frame for the
@@ -678,7 +678,7 @@ func book_block() -> Vector2:
 ## How thick a book of [param words] words is, [param page_words] to a page, each leaf [param sheet_mm] thick, on pages
 ## [param page_m] wide - in page widths. And how many pages that is ([method pages_of]).
 static func thickness(words: int, page_words: float, sheet_mm: float, page_m: float) -> float:
-	return BookSection.block_thick(pages_of(words, page_words), sheet_mm, page_m)
+	return BoundSection.block_thick(pages_of(words, page_words), sheet_mm, page_m)
 
 
 static func pages_of(words: int, page_words: float) -> int:

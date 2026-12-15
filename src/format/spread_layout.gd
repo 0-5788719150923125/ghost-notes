@@ -1,7 +1,7 @@
 extends BookLayout
 class_name SpreadLayout
 
-## SpreadLayout - a chapter set a scene to a spread, as a picture book is: what each scene shows over the top of both its pages
+## SpreadLayout - a chapter set a scene to a spread, its picture over its words: what each scene shows over the top of both its pages
 ## and its words below, split over the two. Where the words begin, how big they are and how much stands over them are a row
 ## ([constant SCHEMA], `data/spreads/`).
 ##

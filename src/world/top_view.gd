@@ -37,11 +37,11 @@ static func stood(drawn: Dictionary) -> Dictionary:
 
 
 ## The top as the camera [param cam] with [param fov] sees it, sampled: the middle of every cell of [param grid] over [param rect]
-## (x by z) that lies on [param top] (a top made safe, [Tables]) and in the picture.
+## (x by z) that lies on [param top] (a top made safe, [BuiltTop]) and in the picture.
 static func seen_points(cam: Transform3D, fov: float, top: Dictionary, rect: Rect2, grid: Vector2i) -> PackedVector3Array:
 	var out := PackedVector3Array()
 	for p in points(rect, grid):
-		if not Tables.inside(top, Vector2(p.x, p.z), 0.0):
+		if not BuiltTop.inside(top, Vector2(p.x, p.z), 0.0):
 			continue
 		var sp: Variant = Cameras.project(cam, fov, p)
 		if sp != null and (sp as Vector2).x > 0.0 and (sp as Vector2).x < 1.0 and (sp as Vector2).y > 0.0 \
@@ -123,7 +123,7 @@ static func worked_at(cam: Transform3D) -> Vector2:
 	return Vector2(aim.x, aim.z + WORKED_NEARER)
 
 
-## The spot nearest [param goal] (x by z) on the top whose outline is [param top_o] ([method Tables.top_outline]) that is clear of
+## The spot nearest [param goal] (x by z) on the top whose outline is [param top_o] ([method BuiltTop.top_outline]) that is clear of
 ## every rectangle of [param keep], by the first of [constant CLEAR_BY] that finds one: [param goal] itself where none does.
 static func clear_spot(goal: Vector2, top_o: Dictionary, keep: Array) -> Vector3:
 	for clear in CLEAR_BY:
@@ -132,7 +132,7 @@ static func clear_spot(goal: Vector2, top_o: Dictionary, keep: Array) -> Vector3
 		for gz in range(-10, 13):
 			for gx in range(-20, 21):
 				var p := goal + Vector2(float(gx), float(gz)) * 0.01
-				if Tables.sdf(top_o, p) > -clear * 0.5:
+				if BuiltTop.sdf(top_o, p) > -clear * 0.5:
 					continue
 				var free := true
 				for b: Rect2 in keep:

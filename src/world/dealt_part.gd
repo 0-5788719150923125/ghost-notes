@@ -2,7 +2,7 @@ extends FormatPart
 class_name DealtPart
 
 ## DealtPart - flat things drawn, shown, laid, turned and mixed ([Dealt]) as they are seen: a mesh for each, what is printed on it
-## ([PrintedCard], drawn once by [Faces] on foil, [FoilPrint]) and drawn again as its picture lands, those nobody drew lying in
+## ([PrintedFace], drawn once by [Faces] on foil, [FoilPrint]) and drawn again as its picture lands, those nobody drew lying in
 ## the thing of the set they are kept in ([Stocked], [DrawnOut]), and a page of one beside it as it is held up.
 ##
 ## Whoever plans the show fills a [Dealt] of this part's row (`of`) and hands it over through the format, at its moments
@@ -65,7 +65,7 @@ var _inside: Node3D = null                # what is in it hangs from, moved as i
 var _edge := StandardMaterial3D.new()     # a thing's edge, and the side of a pile's that is never seen
 var _under := StandardMaterial3D.new()
 var _unseen: Array = []
-var _page_canvas: PrintedCard.Page = null
+var _page_canvas: PrintedFace.Page = null
 var _page_vp: SubViewport = null
 var _page_of := -1
 var _page_held: HeldUp = null             # how one held up's page is held, and how far off it comes from
@@ -114,13 +114,13 @@ func dealt_made(what: Dealt) -> void:
 	_paged(root)
 	for k in dealt.things.size():
 		var th := dealt.things[k]
-		var m := PrintedCard.worn(_slab(th.print, dealt.thick), fronts[k].mat,
+		var m := PrintedFace.worn(_slab(th.print, dealt.thick), fronts[k].mat,
 			backs[k].mat if backs[k] != null else printings[th.print].back.mat, _edge)
 		m.visible = false
 		root.add_child(m)
 		things.append(m)
 	for i in dealt.pile.count:
-		var m := PrintedCard.worn(_slab("", dealt.pile.thick), _under, printings[""].back.mat, _edge)
+		var m := PrintedFace.worn(_slab("", dealt.pile.thick), _under, printings[""].back.mat, _edge)
 		root.add_child(m)
 		pile.append(m)
 
@@ -142,9 +142,9 @@ func _paged(root: Node3D) -> void:
 		var quad := QuadMesh.new()
 		quad.size = Vector2(float(of["tall"]) * px.x / px.y, float(of["tall"]))
 		page.mesh = quad
-		_page_canvas = PrintedCard.Page.new()
+		_page_canvas = PrintedFace.Page.new()
 		_page_canvas.printing = printing
-		_page_vp = PrintedCard.viewport(self, _page_canvas, Vector2i(px))
+		_page_vp = PrintedFace.viewport(self, _page_canvas, Vector2i(px))
 		var mat := StandardMaterial3D.new()
 		mat.albedo_texture = _page_vp.get_texture()
 		mat.emission_enabled = true
@@ -254,7 +254,7 @@ func _read_back(name: String, says: Dictionary, anonymous: bool) -> Print:
 	return out
 
 
-## The front of one nobody drew, printed as a drawn one's is round a part of a drawn one's picture ([method PrintedCard.stand_in])
+## The front of one nobody drew, printed as a drawn one's is round a part of a drawn one's picture ([method PrintedFace.stand_in])
 ## - one of this printing's where there is any.
 func _stand_in(name: String, says: Dictionary, anonymous: bool) -> Print:
 	var own: Array[int] = []
@@ -486,7 +486,7 @@ func _undrawn(want: int, fill: bool) -> Array[String]:
 func _one_of(which: int) -> MeshInstance3D:
 	var faces := unseen()
 	var face: Array = faces[which % faces.size()]
-	var out := PrintedCard.worn(_slab("", dealt.thick), face[0], face[1], _edge)
+	var out := PrintedFace.worn(_slab("", dealt.thick), face[0], face[1], _edge)
 	_inside.add_child(out)
 	return out
 
@@ -513,7 +513,7 @@ func _search(t: float) -> void:
 		looking = lent
 		var faces := unseen()
 		var face: Array = faces[which % faces.size()]
-		PrintedCard.wear(lent, face[0], face[1])
+		PrintedFace.wear(lent, face[0], face[1])
 		lent.visible = true
 	if looking != null:
 		looking.transform = dealt.out.looked_at(which, at.y, dealt.eye, dealt.fov)
@@ -587,7 +587,7 @@ func _pose_page(k: int, amount: float, t: float) -> void:
 	if k != _page_of:
 		_page_of = k
 		_page_canvas.card = dealt.things[k].says
-		PrintedCard.redraw(_page_vp)
+		PrintedFace.redraw(_page_vp)
 	# its mesh stands facing the eye, where a held thing lies face up
 	var at := _page_held.held(dealt.eye, dealt.seed, k, t)
 	at.basis = at.basis * Basis(Vector3.LEFT, Vector3.FORWARD, Vector3.DOWN)

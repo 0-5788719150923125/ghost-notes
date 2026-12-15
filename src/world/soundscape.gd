@@ -2,7 +2,7 @@ extends SoundBed
 class_name Soundscape
 
 ## Soundscape - what a place sounds like behind the reader - the wind, the sea, rain, a fire, a stream, the insects of a summer
-## night. The set dresser writes it as the table's `sound`, beside its `light` ([method describe], [method sanitize]); the reading
+## night. The set dresser writes it as the table's `sound`, beside its `light` ([method SetTold.soundscape_language], [method sanitize]); the reading
 ## mixes it under the voice, live and in the exported take alike ([ReadingPanel], the Environment dial).
 ##
 ## Everything is synthesized from noise and a few sines - no recordings (the method is Farnell's, "Designing Sound", 2010), each
@@ -199,41 +199,6 @@ const CREATURE_WINDOW := 8.0
 const LONGEST_CALL := 24.0
 ## The calls that are seen as well as heard: a huff's breath, a puff of smoke past the table's edge.
 const SEEN_CALLS := ["huff"]
-
-
-## The vocabulary, as an agent reads it (`rules/table/set_dresser.md`, `{{sounds}}`).
-static func describe() -> String:
-	var lines := PackedStringArray()
-	lines.append("THE SOUND (`sound`): {\"why\", \"wind\", \"water\", \"rain\", \"fire\", \"stream\", \"insects\", \"creatures\"} - what the place sounds like behind the reader's voice, every part optional. Leave `sound` out, or a part of it, for a quiet room: the reader alone, as every earlier table was.")
-	lines.append("- why: a few words - where this is, heard.")
-	lines.append("- wind: {\"through\", \"level\" 0-1, \"lulls\" 0-1 (0 a constant wind, 1 dying away to nothing between its gusts), \"from\"} - %s. through:" % String(LAYERS["wind"]))
-	for k: Variant in THROUGH:
-		lines.append("  - %s: %s" % [k, String(THROUGH[k])])
-	lines.append("  level: how loud it is beside the rest (0.7 when left out). A table whose light has a wind is heard only if `wind` is here: give it whenever the wind moving the table should be heard. WHERE IT IS HEARD: out in the open the wind is louder on the side it blows from, and the balance moves as a gust veers - nothing to write. Within walls it is heard where it gets in: give \"from\" for that opening (an open window on the reader's right is \"right\"), and it stays there. With NO wind in the light - the table in still air - a wind given here is one outside, felt by nothing on the table: give it \"strength\" 0-1, \"gusts\" 0-1 and \"every\" (seconds) as the light's wind takes them (a storm beyond the shutters, a gale round a lighthouse).")
-	lines.append("- water: {\"kind\", \"size\" 0-1 (calm to rough), \"from\", \"distance\" 0-1, \"width\" 0-1, \"lag\", \"travel\" 0-1} - %s. travel: how far each breaker runs along the shore as it breaks, heard crossing from one side toward the other (0 every wave in one place; %s when left out). kind:"
-		% [String(LAYERS["water"]), str(TRAVEL)])
-	for k: Variant in WATERS:
-		lines.append("  - %s: %s" % [k, String(WATERS[k])])
-	lines.append("- rain: {\"on\", \"strength\" 0-1 (a few drops to a downpour)} - %s. on:" % String(LAYERS["rain"]))
-	for k: Variant in RAINS:
-		lines.append("  - %s: %s" % [k, String((RAINS[k] as Dictionary)["about"])])
-	lines.append("- fire: {\"size\" 0-1 (a few embers to a roaring blaze), \"from\", \"distance\" 0-1, \"width\" 0-1, \"lag\"} - %s: it roars, hisses and crackles, and a gust fans it." % String(LAYERS["fire"]))
-	lines.append("- stream: {\"size\" 0-1 (a trickle to a rushing brook), \"from\", \"distance\" 0-1, \"width\" 0-1, \"lag\"} - %s."
-		% String(LAYERS["stream"]))
-	lines.append("  WHERE THE WATER AND THE FIRE ARE HEARD: `from` puts each on the side of the picture it is on (the sea on the left of the painting is \"left\", or \"front left\"); \"front\" and \"back\" are the middle. `width` is how wide it spreads across the ears, each ear hearing its own: 0 a point (a small fire, a fountain), 1 the whole view (a shore from end to end) - %s for the sea, %s a fire and %s a stream when left out. `lag` is how many milliseconds later one ear hears it, -%d to %d: above 0 the right ear later, below 0 the left (0 when left out) - the ear that hears first is the side it seems to come from, so a sea on the left lags a little on the right (0.3 to 1 the width of a head; 5 to 15 a fuller, roomier sound). Each of water, fire and stream may be a LIST of up to %d, each a layer heard where it is - near surf on the left and a far sea across the back, two fires at either end of a hall - most places need one."
-		% [str(PLACED["water"]["width"]), str(PLACED["fire"]["width"]), str(PLACED["stream"]["width"]), int(LAG_MOST),
-			int(LAG_MOST), LAYERS_MOST])
-	lines.append("- insects: {\"kind\", \"strength\" 0-1, \"amount\" 0-1 (a lone one to a field of them), \"pitch\" 0-1 (low to high), \"pace\" 0-1 (slow to quick)} - %s. kind:" % String(LAYERS["insects"]))
-	for k: Variant in INSECTS:
-		lines.append("  - %s: %s" % [k, String(INSECTS[k])])
-	lines.append("- ride: {\"level\" 0-1} - %s. Heard only on a table with a `ride`: give it whenever the ride should be heard - a train's rumble and its wheels knocking, a cart's jolting, an airplane's drone (0.6 when left out)." % String(LAYERS["ride"]))
-	lines.append("- creatures: [{\"name\", \"size\" 0-1, \"breath\" 0-1, \"calls\", \"count\" 1-%d, \"rate\", \"side\" -1..1, \"near\" 0-1, \"awake\" [start, end], \"over\"}, ...] - %s; at most %d. What it sounds like is its numbers: `size` from small, quick and high (0) to large, slow and deep (1); `breath` from clear (0) to breathy (1); `calls`, the sounds it makes, any of:" % [MAX_BODIES, String(LAYERS["creatures"]), MAX_CREATURES])
-	for k: Variant in CALLS:
-		lines.append("  - %s: %s" % [k, String((CALLS[k] as Dictionary)["about"])])
-	lines.append("  count: how many of them there are, each its own voice; rate: about how many calls a minute each makes when lively, fewer when drowsy, in uneven bunches; side: where they are, -1 the reader's far left to 1 the far right; near: 0 far off to 1 close by the table - quieter and duller far off; awake: how lively they are at the start and at the end, 0 fast asleep (snores and purrs) to 1 wide awake (chirps and squeaks), reached over `over` seconds (900 when left out). They are heard only - nothing on the table shows them.")
-	lines.append("  from: where a sound is, as a sun's `from` (front, right, back left, ... or degrees). distance: 0 at the table's edge, 1 far off - quieter and duller.")
-	lines.append("A sound belongs to the place the room's painting and the light show: the sea where the sea is, rain where the sky is gray, no fire where none burns. Most places have one or two sounds; a quiet room none.")
-	return "\n".join(lines)
 
 
 ## Whatever an agent wrote as `sound`, made safe: `{}` when nothing was written. Every part kept is complete. What had to change
@@ -804,22 +769,3 @@ func _fill(n: int) -> void:
 ## The rules file what is said of a set as it is written is in.
 const WRITTEN := "table/as_written."
 
-
-## What set [param raw], numbered [param seed], sounds like, in words, as it will be heard: what it is, everything that had to
-## change, and the wind it follows - the light's, heard in open air where the sound says nothing of it - and the ride.
-static func told(raw: Dictionary, seed: int) -> Array:
-	var notes := PackedStringArray()
-	var sound: Dictionary = DataPath.record(raw.get("sound"))
-	sanitize(sound, notes)
-	var light: Dictionary = DataPath.record(raw.get("light"))
-	var made: Dictionary = of_table({"sound": sound, "light": light}, seed)["sound"]
-	var out: Array = [Rules.say(WRITTEN + "no_sound") if made.is_empty()
-		else Rules.say(WRITTEN + "sound", {"sound": summary(made)})]
-	if not sound.has("wind") and not light.is_empty() and not DataPath.record(Lights.sanitize(light).get("wind")).is_empty():
-		out.append(Rules.say(WRITTEN + "wind_silent"))
-	var rides := not Rides.sanitize(raw.get("ride")).is_empty()
-	if rides != sound.has("ride"):
-		out.append(Rules.say(WRITTEN + ("ride_unheard" if rides else "ride_silent")))
-	for n in notes:
-		out.append("  - " + n)
-	return out

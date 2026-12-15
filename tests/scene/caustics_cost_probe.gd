@@ -1,11 +1,11 @@
 extends Node
 
-## What one frame of the `caustics` layer (src/scene/caustics.gd) costs by its stages, and how fast its waves run: what decides
+## What one frame of the `caustics` layer (src/layers/caustics.gd) costs by its stages, and how fast its waves run: what decides
 ## how fine its grid can be. A probe, for looking: it times the machine.
 ##
 ##   tests/run_boot_probe.sh tests/scene/caustics_cost_probe.gd 240 [how many seeds] [a declared scene's name, tidepool]
 
-const Caustics := preload("res://src/scene/caustics.gd")
+const Caustics := preload("res://src/layers/caustics.gd")
 const REPS := 8
 
 

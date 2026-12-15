@@ -1,6 +1,6 @@
 {"label": "Clockwork",
 	"blurb": "A machine of meshing wheels lit in the dark: an orrery, trains of gears, a clock with its escapement, a wall of wheels turning as one, or a few great wheels against a crowd of small ones. All of one worked metal, spoked or plate, clean or corroded, some running on and some ticking a tooth at a time.",
-	"framing": "subject",
+	"rotation": ["static", "drift"], "framing": "subject",
 	"view": {"move": 0.02, "zoom": 0.025},
 	"fields": {
 		"mechanism": {"label": "Mechanism", "type": "choice", "options": "mechanisms", "default": null,

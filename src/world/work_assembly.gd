@@ -174,7 +174,7 @@ func _init(w: Work, assembly_spec: Dictionary, middle: Vector2) -> void:
 static func middle_of(assembly_spec: Dictionary, cam: Transform3D) -> Vector2:
 	var b: Dictionary = assembly_spec.get("base", {})
 	if b.has("at"):
-		return Vector2(float((b["at"] as Array)[0]), float((b["at"] as Array)[1])) * 0.01 + Tables.ORIGIN
+		return Vector2(float((b["at"] as Array)[0]), float((b["at"] as Array)[1])) * 0.01 + BuiltTop.ORIGIN
 	return TopView.worked_at(cam)
 
 
@@ -1039,10 +1039,3 @@ static func cut_of(raw: Dictionary, cam: Transform3D, fov: float) -> int:
 	var cut := cut_by(Assembly.sanitize(made), cam, fov) * 100.0
 	return ceili(cut) if cut > 0.0 else -floori(-cut)
 
-
-## ...in words, "" where nothing is built.
-static func cut_told(raw: Dictionary, cam: Transform3D, fov: float) -> Variant:
-	if DataPath.record(DataPath.record(raw.get("assembly")).get("model")).is_empty():
-		return null
-	var cut := cut_of(raw, cam, fov)
-	return Rules.say(Assembly.WRITTEN + ("model_cut" if cut > 0 else "model_whole"), {"cm": absi(cut)})

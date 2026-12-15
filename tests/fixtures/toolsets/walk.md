@@ -1,4 +1,4 @@
-{{! A walk's tools, for tests/note/draft_tools_unit.gd: a draft unlike any of data/toolsets/. }}
+{{! A walk's tools, for tests/agent/draft_tools_unit.gd: a draft unlike any of data/toolsets/. }}
 # tools.plan.label
 
 Plan

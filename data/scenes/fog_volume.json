@@ -1,6 +1,6 @@
 {"label": "Fog volume",
 	"blurb": "3D fog: a low, wide bank of soft gaussian puffs receding into depth, lit from the sunward edge, with stars above it or 2D sheets rolling through it.",
-	"framing": "field",
+	"rotation": ["drift"], "washes": true, "framing": "field",
 	"view": {"move": 0.010, "zoom": 0.015},
 	"fields": {
 		"air": {"label": "Air", "type": "choice", "options": "airs",

@@ -156,7 +156,7 @@ func _moods() -> void:
 		for t: Variant in l["things"]:
 			asked += int(bool((DressedTop.stock("desk").things[String((t as Dictionary)["kind"])] as Dictionary).get("lit",
 				false)))
-		var dressed := DressedTop.dress(l, seed, Pad.page("legal").under)
+		var dressed := LaidTop.dress(l, seed, Pad.page("legal").under)
 		var sides := Vector2i.ZERO
 		for t: Variant in _lit(dressed):
 			placed += 1
@@ -203,11 +203,11 @@ func _candles() -> void:
 	var world := Node3D.new()
 	var cam := Camera3D.new()
 	world.add_child(cam)
-	var close: Dictionary = PageFramingPart.FIELDS["close"]["default"]
+	var close: Dictionary = WritingFramingPart.FIELDS["close"]["default"]
 	var p := deg_to_rad(float(close["pitch"]))
 	cam.position = Vector3(0.0, sin(p), cos(p)) * float(close["dist"])
 	cam.basis = Basis.looking_at(-cam.position, Vector3.UP)
-	var dressed := DressedTop.dress(look, seed, Pad.page("legal").under)
+	var dressed := LaidTop.dress(look, seed, Pad.page("legal").under)
 	world.add_child(dressed["node"])
 	var light := SetFlames.new()
 	light.build(_lit(dressed), world, seed, "set")
@@ -670,7 +670,7 @@ func _set_stood() -> void:
 	var under := m.stood() != null and m.stood().get_parent() == m.format.world_root
 	for k: Variant in m.format.world_rigs:
 		under = under and (m.format.world_rigs[k] as PropRig).node.get_parent() == m.stood()
-	_check(sp != null and String(sp.setting("generator")) == "dressed_top" and rigs == kinds and under and lit.size() >= 2
+	_check(sp != null and String(sp.setting("generator")) == "laid_top" and rigs == kinds and under and lit.size() >= 2
 		and sp._flames.things.size() == lit.size(),
 		"a mounted desk stands its things as its set's rigs by role (%s), under the set's root, and its %d candles burn from them"
 			% [", ".join(rigs), lit.size()])

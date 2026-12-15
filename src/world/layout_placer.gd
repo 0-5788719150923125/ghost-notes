@@ -16,7 +16,7 @@ class_name LayoutPlacer
 ##   thing written over one whose top holds its foot rests on it too, its `on` found ([method stand_at]).
 ##
 ## What a surface hands is its recipe's names ([method begin]), read through the row's own keys: `surface` (the outline things
-## keep in from, [method Tables.top_outline]), `origin` (where a written `at` is measured from, meters), `camera` and `fov` (the
+## keep in from, [method BuiltTop.top_outline]), `origin` (where a written `at` is measured from, meters), `camera` and `fov` (the
 ## lens things stand in), `keep_out` (rects where nothing may stand), `aims` (`{zone: [x, z]}`), `layers` (outlines a foot
 ## should not straddle), `seed` (the habit's), `heat` (`(at) -> float`, how hot the ground is lit at a point) and every name a
 ## term of the row asks. Nothing here reads a surface's owner: a table, a desk and Dispatch hand theirs alike. Built off the
@@ -77,7 +77,7 @@ var _placed: Array = []              # what stood since its owner last took it (
 ##
 ##   spec         what is written ([method SetPart.described]): its `things`, `materials`, `layers`
 ##   seed, root   the set's number (each thing is built by it and its place), and the node they stand under
-##   top          what they stand on ([method Tables.top_outline] reads it)
+##   top          what they stand on ([method BuiltTop.top_outline] reads it)
 ##   names        what the recipe asks of the surface beyond that: `camera`, `fov`, `heat`
 ##   middle, side the middle of what is done there, and what is kept to one side of it: where the zones and the flame line are
 ##   from apart `{style, room, told}` where something is kept in one of them ([method stand_apart]'s room), {} where nothing is
@@ -102,13 +102,13 @@ static func generate(inputs: Dictionary, as_told: Dictionary) -> Dictionary:
 	var hems: Array = []
 	for l: Variant in spec["layers"]:
 		if l is Dictionary and String((l as Dictionary).get("outline", "rect")) != "top":
-			hems.append(Tables.layer_outline(l, top))
+			hems.append(BuiltTop.layer_outline(l, top))
 	var out := LayoutPlacer.new()
 	out.root = inputs["root"]
 	out.breathe = inputs.get("breathe", func() -> void: pass)
-	var outline := Tables.top_outline(top)
+	var outline := BuiltTop.top_outline(top)
 	out.begin(String(told["recipe"]),
-		(inputs["names"] as Dictionary).merged({"top": outline, "origin": Tables.ORIGIN, "keep_out": [], "aims": aims,
+		(inputs["names"] as Dictionary).merged({"top": outline, "origin": BuiltTop.ORIGIN, "keep_out": [], "aims": aims,
 		"layers": hems,
 		"seed": seed, "heat_key": SetLight.KEY_ENERGY, "heat_most": SetLight.HEAT, "deck_z": side.z, "mid_x": middle.x,
 			"mid_z": middle.z,
@@ -135,7 +135,7 @@ static func generate(inputs: Dictionary, as_told: Dictionary) -> Dictionary:
 			var name := String((things[i] as Dictionary).get("name", ""))
 			stood.append({"key": name, "role": name, "made": built[i]})
 	var key := String(first.get("key", ""))
-	return {"root": out.root, "things": stood, "placer": out, "ground": Tables.ground_of(top, outline), "floor": -Tables.HIGH,
+	return {"root": out.root, "things": stood, "placer": out, "ground": BuiltTop.ground_of(top, outline), "floor": -BuiltTop.HIGH,
 		"fixtures": {key: PropRig.new(apart["made"])} if not apart.is_empty() else {},
 		"lids": {key: apart["lid"]} if apart.has("lid") else {}, "sides": {key: signf(side.x)} if not key.is_empty() else {}}
 
@@ -204,7 +204,7 @@ func _named(key: String, fallback := "") -> Variant:
 	return names[String(rule.get(key, fallback if not fallback.is_empty() else key))]
 
 
-## The surface's outline ([method Tables.top_outline]).
+## The surface's outline ([method BuiltTop.top_outline]).
 func surface() -> Dictionary:
 	return _named("surface")
 
@@ -477,20 +477,20 @@ func _straddle(bb: Rect2, cost: float, big: float) -> float:
 	for o: Variant in _layer_os:
 		var inside := 0
 		for q: Variant in pts:
-			inside += 1 if Tables.sdf(o, q) < 0.0 else 0
+			inside += 1 if BuiltTop.sdf(o, q) < 0.0 else 0
 		if inside > 0 and inside < pts.size():
 			return cost * (1.0 / 3.0 if maxf(bb.size.x, bb.size.y) > big else 1.0)
 	return 0.0
 
 
-## THING [param t] (its strand laid `drape`) with the ground it falls over: the surface's edge ([method Tables.sdf]), the origin
+## THING [param t] (its strand laid `drape`) with the ground it falls over: the surface's edge ([method BuiltTop.sdf]), the origin
 ## its path is written from, and the floor.
 func grounded(t: Dictionary) -> Dictionary:
 	var out := t.duplicate(true)
 	var o := surface()
-	var ground := {"sdf": func(p: Vector2) -> float: return Tables.sdf(o, p),
-		"normal": func(p: Vector2) -> Vector2: return Tables.normal(o, p),
-		"origin": _named("origin"), "drop": Tables.DROP_MOST}
+	var ground := {"sdf": func(p: Vector2) -> float: return BuiltTop.sdf(o, p),
+		"normal": func(p: Vector2) -> Vector2: return BuiltTop.normal(o, p),
+		"origin": _named("origin"), "drop": BuiltTop.DROP_MOST}
 	for p: Variant in out["parts"]:
 		(p as Dictionary)["ground"] = ground
 	return out
@@ -549,7 +549,7 @@ func _why(key: String) -> String:
 
 ## One thing stood in its zone (the `zones` row): the best free spot for [param t] (built as [param b]) on a grid over the
 ## surface, at each of the row's `sizes` in turn. Every spot keeps its foot in from the surface's edge ([constant
-## Tables.THING_EDGE]), off [param keep_out], clear of what already stands (by `gap`, or `group_gap` within its own group), in
+## BuiltTop.THING_EDGE]), off [param keep_out], clear of what already stands (by `gap`, or `group_gap` within its own group), in
 ## front of the zone's `front` line (a low thing's `low` one, a lit thing's no nearer than its `lit_front`), and in the lens: its
 ## projected box never cut by the frame's top, with at least `seen.least` of it visible. A lit thing first seeks a whole view;
 ## if none fits, its sides may be cut while every flame stays in view. Between groups, things do not overlap in the picture.
@@ -627,25 +627,22 @@ func stand(t: Dictionary, b: Dictionary, group: String, anchor: Dictionary, keep
 			for cy: Variant in [box.position.y, box.end.y]:
 				for cz: Variant in [box.position.z, box.end.z]:
 					corners.append(basis * Vector3(cx, cy, cz))
-		var best := {}
-		var best_score := -INF
 		var cam_inv := cam.affine_inverse()
 		var lens := Cameras.lens(fov)
-		var z := top_center.y - top_half.y
-		while z <= front:
-			var x := top_center.x - top_half.x
-			while x <= top_center.x + top_half.x:
-				breathe.call()
-				var at := Vector2(x + rng.randf_range(-jitter, jitter), z + rng.randf_range(-jitter, jitter))
-				x += grid
+		var corner := top_center - top_half
+		var places := StoodOn.gridded(Rect2(corner, Vector2(top_half.x * 2.0, maxf(front - corner.y, 0.0))), grid)
+		var best := StoodOn.best_of(places.size() if front >= corner.y else 0, func(i: int) -> Variant:
+			breathe.call()
+			return places[i] + Vector2(rng.randf_range(-jitter, jitter), rng.randf_range(-jitter, jitter)),
+			func(at: Vector2) -> Dictionary:
 				var bb := Rect2(lo + at, hi - lo)
 				# The actual top, including its side margins, is available. Its outline below keeps
 				# every foot safely in from the rim; the picture test decides what the viewer sees.
-				if Tables.sdf(top_o, bb.position) > -Tables.THING_EDGE or Tables.sdf(top_o, bb.end) \
-					> -Tables.THING_EDGE \
-						or Tables.sdf(top_o, Vector2(bb.position.x, bb.end.y)) > -Tables.THING_EDGE \
-						or Tables.sdf(top_o, Vector2(bb.end.x, bb.position.y)) > -Tables.THING_EDGE:
-					continue
+				if BuiltTop.sdf(top_o, bb.position) > -BuiltTop.THING_EDGE or BuiltTop.sdf(top_o, bb.end) \
+					> -BuiltTop.THING_EDGE \
+						or BuiltTop.sdf(top_o, Vector2(bb.position.x, bb.end.y)) > -BuiltTop.THING_EDGE \
+						or BuiltTop.sdf(top_o, Vector2(bb.end.x, bb.position.y)) > -BuiltTop.THING_EDGE:
+					return {}
 				# the outline itself only where the boxes meet: most spots are judged by box alone
 				var placed := PackedVector2Array()
 				var clear := true
@@ -657,7 +654,7 @@ func stand(t: Dictionary, b: Dictionary, group: String, anchor: Dictionary, keep
 							clear = false
 							break
 				if not clear:
-					continue
+					return {}
 				for th: Variant in on_table:
 					var g := group_gap if String((th as Dictionary)["group"]) == group else gap
 					if ((th as Dictionary)["bb"] as Rect2).grow(g).intersects(bb):
@@ -667,20 +664,20 @@ func stand(t: Dictionary, b: Dictionary, group: String, anchor: Dictionary, keep
 							clear = false
 							break
 				if not clear:
-					continue
+					return {}
 				var rect := Cameras.screen_rect(corners, Vector3(at.x, 0.0, at.y), cam_inv, lens)
 				var seen := rect.intersection(shot)
 				# Never cut by the frame's TOP: that reads as a thing standing in the room. Lit things
 				# seek a whole view first; everything may run off a side if enough of it remains visible.
 				if rect.position.y < seen_top:
-					continue
+					return {}
 				if seen.get_area() < rect.get_area() * seen_least:
-					continue
+					return {}
 				if lit:
 					if rect.end.y > lit_bottom:
-						continue
+						return {}
 					if not edge_light and (rect.position.x < lit_left or rect.end.x > lit_right):
-						continue
+						return {}
 					if edge_light:
 						var wick_seen := true
 						for wick: Variant in b["wicks"]:
@@ -689,7 +686,7 @@ func stand(t: Dictionary, b: Dictionary, group: String, anchor: Dictionary, keep
 								wick_seen = false
 								break
 						if not wick_seen:
-							continue
+							return {}
 				# not in front of another in the picture: apart between groups, and within one only a
 				# little in front - a group seen one thing through another reads as a stack
 				var hidden := 0.0
@@ -703,7 +700,7 @@ func stand(t: Dictionary, b: Dictionary, group: String, anchor: Dictionary, keep
 						hidden = maxf(hidden, other.intersection(seen).get_area()
 							/ maxf(minf(other.get_area(), seen.get_area()), 1e-6))
 				if not clear or hidden > hidden_most:
-					continue
+					return {}
 				var score := -hidden * hidden_cost
 				if anchor.is_empty():
 					score -= at.distance_to(aim) * aim_cost
@@ -720,11 +717,7 @@ func stand(t: Dictionary, b: Dictionary, group: String, anchor: Dictionary, keep
 				if bb.intersects(worked):
 					score -= workspace_cost
 				score += rng.randf() * spread
-				if score > best_score:
-					best_score = score
-					best = {"at": at, "rect": rect, "bb": bb, "outline": placed if not placed.is_empty()
-						else Geo.moved(shape, at)}
-			z += grid
+				return {"score": -score, "at": at, "rect": rect, "bb": bb, "outline": placed if not placed.is_empty() else Geo.moved(shape, at)})
 		if not best.is_empty():
 			put(t, b, best, basis, group)
 			return {"at": best["at"], "height": box.size.y * k, "k": k}
@@ -832,19 +825,15 @@ func _nearest_spot(t: Dictionary, shape: PackedVector2Array, lit: bool, keep_out
 	var spot := Vector2(INF, INF)
 	var most := _written("most")
 	var step := _written("step")
-	var r := 0.0
-	while r <= most + 1e-6 and spot.x == INF:
-		var n := 1 if r == 0.0 else maxi(8, ceili(TAU * r / step))
-		for i in n:
+	var places := StoodOn.ringed(want, most, step)
+	var troubles: Array[String] = []
+	var got := StoodOn.best_of(places.size(), func(k: int) -> Variant: return places[k],
+		func(at: Vector2) -> Dictionary:
 			breathe.call()
-			var at := want + Vector2(cos(TAU * i / n), sin(TAU * i / n)) * r
-			var trouble := _spot_trouble(Geo.moved(shape, at), lit, at, keep_out, group)
-			if trouble.is_empty():
-				spot = at
-				break
-			if r == 0.0:
-				why = trouble
-		r += step
+			troubles.append(_spot_trouble(Geo.moved(shape, at), lit, at, keep_out, group))
+			return {"score": 0.0, "at": at} if troubles[troubles.size() - 1].is_empty() else {}, 0.0)
+	spot = got.get("at", spot)
+	why = troubles[0]
 	return {"want": want, "spot": spot, "why": why}
 
 
@@ -876,14 +865,14 @@ func _strand_moves(things: Array, built: Array, keep_out: Array) -> Dictionary:
 
 
 ## Why a foot [param placed] (convex, on the surface) may not stand where it is, "" when it may: a flame in front of the `written`
-## row's `flame_line` ([param lit], its middle at [param at]), off the surface ([constant Tables.THING_EDGE] in from its edge), in
+## row's `flame_line` ([param lit], its middle at [param at]), off the surface ([constant BuiltTop.THING_EDGE] in from its edge), in
 ## [param keep_out] (but a strand of its own [param group]'s), or in what already stands (the row's `gap`).
 func _spot_trouble(placed: PackedVector2Array, lit: bool, at: Vector2, keep_out: Array, group := "") -> String:
 	if lit and at.y > _written("flame_line"):
 		return _why("flame")
 	var top_o := surface()
 	for q in placed:
-		if Tables.sdf(top_o, q) > -Tables.THING_EDGE:
+		if BuiltTop.sdf(top_o, q) > -BuiltTop.THING_EDGE:
 			return _why("edge")
 	var bb := Geo.bounds(placed)
 	var own: Array = _group_strands.get(group, [])
@@ -1170,7 +1159,7 @@ func told(things: Array, cam: Transform3D, fov: float, room: Node3D) -> Dictiona
 		var node: Node3D = th["node"]
 		var rect: Rect2 = th["rect"]
 		var entry := {"name": name, "place": String(th["place"]),
-			"at": Vector2((node.position.x - Tables.ORIGIN.x) * 100.0, (node.position.z - Tables.ORIGIN.y) * 100.0),
+			"at": Vector2((node.position.x - BuiltTop.ORIGIN.x) * 100.0, (node.position.z - BuiltTop.ORIGIN.y) * 100.0),
 			"k": node.transform.basis.get_scale().x, "tall": rect.size.y}
 		# resting on another: what, and how high its foot is
 		if not String(th.get("on", "")).is_empty():
@@ -1181,7 +1170,7 @@ func told(things: Array, cam: Transform3D, fov: float, room: Node3D) -> Dictiona
 		var written: Variant = th.get("written")
 		if written != null:
 			var bb: Rect2 = th["bb"]
-			entry["written"] = ((written as Vector2) - Tables.ORIGIN) * 100.0
+			entry["written"] = ((written as Vector2) - BuiltTop.ORIGIN) * 100.0
 			entry["moved"] = float(th.get("moved", 0.0)) * 100.0
 			entry["why"] = String(th.get("why", ""))
 			entry["foot"] = bb.size * 100.0
@@ -1276,7 +1265,7 @@ class Written extends RefCounted:
 	## How tall thing [param t] can stand where it is written and be seen whole, meters; INF where it is not written.
 	func room(t: Dictionary) -> float:
 		return INF if not t.has("at") \
-			else TopView.headroom_at(of["camera"], float(of["fov"]), Tables.ORIGIN + Vector2(float(t["at"][0]), float(t["at"][1]))
+			else TopView.headroom_at(of["camera"], float(of["fov"]), BuiltTop.ORIGIN + Vector2(float(t["at"][0]), float(t["at"][1]))
 			* 0.01)
 
 	## Where thing [param t] (made safe) is written to stand, in words.
@@ -1308,21 +1297,6 @@ static func _stands_by(t: Dictionary) -> String:
 static func unplaced(raw: Dictionary, of: Dictionary, all := false) -> Array:
 	var w := Written.new(raw, of)
 	return w.things.filter(func(t: Dictionary) -> bool: return w.places(t) and (all or not w.placed(t))).map(func(t: Dictionary) -> String: return String(t.get("name", "")))
-
-
-## Set [param raw] as a picture shows it: every thing but those not yet placed, for which a place found would pass for one that
-## was written.
-static func as_placed(raw: Dictionary, of: Dictionary) -> Dictionary:
-	var off := unplaced(raw, of)
-	return raw.merged({"things": (raw.get("things", []) as Array).filter(func(t: Dictionary) -> bool: return not off.has(String(t.get("name", ""))))}, true)
-
-
-## Each thing's number on set [param raw], by name: its place in the order written.
-static func numbered(raw: Dictionary) -> Dictionary:
-	var out := {}
-	for t: Dictionary in raw.get("things", []):
-		out[String(t.get("name", ""))] = out.size() + 1
-	return out
 
 
 ## Set [param raw] with each of [param given] placed on it by name - its `at`, `turn` and `scale`, only those given, and the thing
@@ -1407,159 +1381,8 @@ static func notes_of(d: Dictionary) -> Dictionary:
 	return {"lines": out, "faults": faults}
 
 
-## Where each thing [param got] ([method told], with what was `laid` out of what it was built into) has stands, and what was left
-## off: `{lines, faults, idle}` - how many were left off, moved from where they were written or stand taller than their spot
-## shows, and the names of those out of the shot for nobody. One made smaller to fit is said at the size it is shown, no fault.
-## Set [param raw] is what was written; [param numbers]: each one's number, by name.
-static func stood_told(raw: Dictionary, of: Dictionary, got: Dictionary, numbers: Dictionary) -> Dictionary:
-	var w := Written.new(raw, of)
-	var idle: Array = []
-	for d: Dictionary in got.get("stood", []):
-		var i := w.index(String(d["name"]))
-		d["worked"] = i >= 0 and ShotReach.worked((w.things[i] as Dictionary).get("parts"))
-		if ShotReach.idles(d):
-			idle.append(String(d["name"]))
-	var lines := PackedStringArray()
-	var faults := 0
-	for d: Dictionary in got["stood"]:
-		var at: Vector2 = d["at"]
-		if d.get("written") == null:
-			var k := float(d["k"])
-			lines.append(Rules.say(WRITTEN + "stood_placed", {"name": String(d["name"]), "place": String(d["place"]),
-				"x": roundi(absf(at.x)), "right": at.x >= 0.0, "z": roundi(absf(at.y)), "near": at.y >= 0.0,
-				"tall": roundi(float(d["tall"]) * 100.0), "shrunk": k < 0.995, "size": roundi(k * 100.0)}))
-			continue
-		var notes := notes_of(d)
-		faults += int(notes["faults"])
-		lines.append(Rules.say(WRITTEN + "stood_written",
-			{"number": _number(numbers, String(d["name"])), "name": String(d["name"]),
-			"rests": d.has("on"), "on": String(d.get("on", "")),
-			"up": PropStudio.cm(float(d.get("base", 0.0)) * 0.01) if d.has("on") else "", "at": _cm(at),
-			"tall": roundi(float(d["tall"]) * 100.0), "notes": "; ".join(notes["lines"])}))
-	var why: Dictionary = got.get("left_why", {})
-	for n: Variant in got["left_off"]:
-		if why.has(String(n)):
-			lines.append(Rules.say(WRITTEN + "left_off_why", {"number": _number(numbers, String(n)), "name": String(n),
-				"most": roundi(limits(String(of["key"])).moved * 100.0), "why": String(why[n])}))
-		else:
-			lines.append(Rules.say(WRITTEN + "left_off", {"name": String(n), "carded": of["carded"]}))
-	for l: Dictionary in got.get("laid", []):
-		lines.append(Rules.say(WRITTEN + ("laid_out" if bool(l.get("laid", false)) else "laid_through"),
-			{"what": String(l["what"]), "mm": Effects._mm(float(l["deep"])), "in": String(l["in"])}))
-	return {"lines": Array(lines), "faults": faults + (got["left_off"] as Array).size(), "idle": idle}
-
-
 static func _number(numbers: Dictionary, name: String) -> String:
 	return ("%d. " % int(numbers[name])) if numbers.has(name) else ""
-
-
-## Every thing of set [param raw] on its plan, in words, numbered in the order written: where it stands, how it is turned, its
-## foot and height against what its spot shows - and what moved it, kept it off, or has yet to place it. [param got]: where each
-## stood ([method told]); empty, where each was written.
-static func plan_told(raw: Dictionary, of: Dictionary, got: Dictionary) -> PackedStringArray:
-	var w := Written.new(raw, of)
-	var out := PackedStringArray()
-	var by_name := {}
-	for s: Variant in got.get("stood", []):
-		by_name[String((s as Dictionary)["name"])] = s
-	var left: Array = got.get("left_off", [])
-	var why: Dictionary = got.get("left_why", {})
-	for i in w.things.size():
-		var t: Dictionary = w.things[i]
-		var nm := String(t.get("name", ""))
-		var head := "%d. %s" % [i + 1, nm]
-		if not w.places(t):
-			out.append("%s: %s" % [head, _stands_by(t)])
-			continue
-		if not w.placed(t):
-			out.append(Rules.say(WRITTEN + "plan_unplaced",
-				{"head": head, "on": String(t.get("on", "")) if t.get("on") is String else ""}))
-			continue
-		var built := w.made(nm)
-		if built.is_empty():
-			out.append(Rules.say(WRITTEN + "plan_unbuilt", {"head": head}))
-			continue
-		if left.has(nm):
-			out.append(Rules.say(WRITTEN + "plan_left_off", {"head": head, "where": w.where(built),
-				"most": roundi(limits(String(of["key"])).moved * 100.0), "rests": built.has("on"), "known": why.has(nm),
-				"why": String(why.get(nm, ""))}))
-			continue
-		var k := float(built.get("scale", 1.0))
-		var d: Dictionary = by_name.get(nm, {})
-		if not d.is_empty():
-			d["worked"] = ShotReach.worked(t.get("parts"))
-		var said := {"head": head, "where": w.where(built), "scaled": absf(k - 1.0) > 0.005, "scale": roundi(k * 100.0),
-			"rests": d.has("on"), "on": String(d.get("on", "")),
-			"up": PropStudio.cm(float(d.get("base", 0.0)) * 0.01) if d.has("on") else "",
-			"seen": d.has("foot"), "carded": of["carded"]}
-		if d.has("foot"):
-			var notes := ""
-			for n: Variant in notes_of(d)["lines"]:
-				notes += "; " + String(n)
-			said.merge({"x": PropStudio.cm(float((d["foot"] as Vector2).x) * 0.01),
-				"z": PropStudio.cm(float((d["foot"] as Vector2).y) * 0.01), "height": PropStudio.cm(float(d["height"]) * 0.01),
-				"room": _shows(float(d["room"]) * 0.01), "notes": notes, "hands": bool(d.get("hands", false))})
-		else:
-			said["room"] = _shows(w.room(built))
-		out.append(Rules.say(WRITTEN + "plan", said))
-	return out
-
-
-## One block per thing of set [param raw] named: its place, its size, its flames - and everything the builder could not make as
-## written.
-static func things_told(raw: Dictionary, of: Dictionary, names: Array) -> PackedStringArray:
-	var w := Written.new(raw, of)
-	var seed := int(of["seed"])
-	var out := PackedStringArray()
-	for nm: Variant in names:
-		var at := _exactly(w.things, String(nm))
-		if at < 0:
-			continue
-		var t: Dictionary = w.things[at]
-		var troubles := wrong(w, t)
-		var built := w.made(String(nm))
-		if built.is_empty():
-			out.append(Rules.say(WRITTEN + "unbuilt_thing",
-				{"number": at + 1, "name": String(nm), "troubles": "; ".join(troubles)}))
-			continue
-		var b := Props.build(built, w.built()["materials"], hash([seed, at, "describe"]))
-		var box: AABB = b["size"]
-		var node: Node3D = b["node"]
-		var shrunk := node.get_child_count() > 0 and (node.get_child(0) as Node3D).scale.x < 0.999
-		var flames := (b["wicks"] as Array).size()
-		var moves := Rides.moves_told(b, raw, seed)
-		var over := int(b.get("over", 0))
-		var top := Resting.top_of(node)
-		node.free()
-		var group := String(built.get("group", ""))
-		var count := Props.parts_in(built.get("parts", []))
-		var k0 := float(built.get("scale", 1.0))
-		out.append(Rules.say(WRITTEN + "thing", {"number": at + 1, "name": String(nm), "where": w.where(built), "group": group,
-			"size": PropStudio.size_text(box), "parts": count, "one": count == 1, "lit": flames > 0, "flames": flames,
-			"one_flame": flames == 1, "top": bool(top["holds"]),
-			"top_w": PropStudio.cm((top["size"] as Vector2).x * k0), "top_d": PropStudio.cm((top["size"] as Vector2).y * k0),
-			"top_up": PropStudio.cm(float(top["up"]) * k0)}))
-		if not moves.is_empty():
-			out.append(Rules.say(WRITTEN + "moves", {"moves": moves}))
-		if shrunk:
-			troubles.append(Rules.say(WRITTEN + "shrunk", {"cm": roundi(Props.MAX_SIZE)}))
-		if over > 0:
-			troubles.append(Rules.say(WRITTEN + "triangles", {"most": Props.MAX_TRIANGLES, "over": over, "one": over == 1}))
-		var wrote := 0
-		for p: Variant in t.get("parts", []) if t.get("parts") is Array else []:
-			if p is Dictionary:
-				wrote += Props.flames_written(p as Dictionary)
-		if wrote > flames:
-			troubles.append(Rules.say(WRITTEN + "unlit", {"unlit": wrote - flames, "things": limits(String(of["key"])).lit,
-				"flames": Props.MAX_FLAMES}))
-		var k := float(built.get("scale", 1.0))
-		var room := w.room(built)
-		if box.size.y * k > room + 0.005:
-			troubles.append(Rules.say(WRITTEN + "too_tall",
-				{"height": PropStudio.cm(box.size.y * k), "room": PropStudio.cm(room)}))
-		for tr in troubles:
-			out.append("   - " + tr)
-	return out
 
 
 static func _exactly(things: Array, name: String) -> int:
@@ -1586,27 +1409,3 @@ static func wrong(w: Written, t: Dictionary) -> PackedStringArray:
 		out.append(Rules.say(WRITTEN + "rests_on_nothing", {"on": String(t["on"]).strip_edges()}))
 	return out
 
-
-## ...of the thing of set [param raw] called [param name], in a line.
-static func wrong_told(raw: Dictionary, of: Dictionary, name: String) -> String:
-	var w := Written.new(raw, of)
-	var at := _exactly(w.things, name)
-	return "; ".join(wrong(w, w.things[at])) if at >= 0 else ""
-
-
-## Set [param raw] as a whole against how many lit things its look asked for ([param asked]): those lit, and the others.
-static func tally_told(raw: Dictionary, of: Dictionary, asked: int) -> String:
-	var things: Array = Written.new(raw, of).built()["things"]
-	var most := limits(String(of["key"]))
-	var lit := things.filter(func(t: Dictionary) -> bool:
-		return (t.get("parts", []) as Array).any(func(p: Dictionary) -> bool: return Props.flames_of(p) > 0)).size()
-	var want := clampi(asked, 0, most.lit)
-	return Rules.say(WRITTEN + "tally",
-		{"lit": lit, "one_lit": lit == 1, "asked": want, "others": things.size() - lit, "one_other": things.size() - lit == 1,
-		"most": most.things - want})
-
-
-## Spot [param at] (x by z, meters) as a thing's `at` is written, whole centimeters; null for none.
-static func spot_told(at: Variant) -> Variant:
-	return null if not (at is Vector2) \
-		else [roundi(((at as Vector2).x - Tables.ORIGIN.x) * 100.0), roundi(((at as Vector2).y - Tables.ORIGIN.y) * 100.0)]

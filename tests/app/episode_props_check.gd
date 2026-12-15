@@ -59,6 +59,7 @@ func _ok(cond: bool, what: String) -> void:
 
 
 func _run() -> void:
+	AgentsHere.register()
 	var was_root := Episode.root
 	var was_library := Library.root
 	Episode.root = ROOT.path_join("table")
@@ -76,7 +77,7 @@ func _run() -> void:
 	show._open_episode()
 	var ep := show._episode
 	ep.write_json("plan", {"episode_title": "Props", "staging": {"source": "none"}, "spread": {"positions": [{"name": "One"}]},
-		"look": PrintedCard.look_safe({})})
+		"look": PrintedFace.look_safe({})})
 	ep.write_json("table", {"things": [
 		{"name": "cup", "at": [10.0, -20.0], "why": "tea",
 			"parts": [{"shape": "lathe", "profile": [[0, 0], [3, 0], [3, 8], [0, 8]], "material": "clay"}]},
@@ -499,7 +500,7 @@ func _stands(ep: Episode, name: String) -> bool:
 	var t: Variant = ep.read_json("table")
 	if not (t is Dictionary):
 		return false
-	for x: Variant in SetPart.described(t as Dictionary, PrintedCard.palette_of(PrintedCard.look_safe({})), "table")["things"]:
+	for x: Variant in SetPart.described(t as Dictionary, PrintedFace.palette_of(PrintedFace.look_safe({})), "table")["things"]:
 		if String((x as Dictionary).get("name", "")) == name:
 			return true
 	return false

@@ -5,7 +5,7 @@ class_name ScriptGrammar
 ## verb and each special line answered by the part of the definition that reads it (its `MARKS`, `classify`, `FENCES` and
 ## `REGIONS`), and how the format's own reader reads its lines, each an option it sets ([method grammar]). [ScriptWalk] walks
 ## the blocks for the formats whose parts act in the voice's silences; a reader with a walk of its own hands each block to its
-## handler with its own state ([method each_block]). Pure. Gate: tests/world/script_walk_unit.gd.
+## handler with its own state ([method each_block]). Pure. Gate: tests/format/script_walk_unit.gd.
 
 ## Own-line marks the voice reads: a hesitation, a delivery.
 const VOICE_LINE := "^\\s*(?:<!--\\s*(?:hesitation|delivery)\\b(?:(?!-->)[\\s\\S])*?-->\\s*)+$"

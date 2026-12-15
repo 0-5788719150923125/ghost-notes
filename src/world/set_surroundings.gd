@@ -64,7 +64,7 @@ static func elements_of(table: Dictionary, seed: int, palette: Array, places: Na
 ## ...of table document [param doc], in look [param look]'s palette and at the places a table names: [] for none.
 static func elements_in(doc: Variant, seed: int, look: Variant) -> Array:
 	return elements_of((doc as Dictionary).duplicate(true), seed,
-		PrintedCard.look_safe((look as Dictionary).duplicate(true) if look is Dictionary else {}).get("palette", []),
+		PrintedFace.look_safe((look as Dictionary).duplicate(true) if look is Dictionary else {}).get("palette", []),
 		NamedPlaces.of("table")) if doc is Dictionary else []
 
 

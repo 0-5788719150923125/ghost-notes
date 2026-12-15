@@ -55,7 +55,7 @@ const KEY := [["hatch", "gray", "height", "dots"], ["warm", "edge", "moved", "re
 var data := {}
 
 
-## What is drawn of the things stood by [param placer] on [param top] and its [param layers] ([Tables]), nothing standing on
+## What is drawn of the things stood by [param placer] on [param top] and its [param layers] ([BuiltTop]), nothing standing on
 ## [param keep_out] (meters; x to the right, z toward the near side), with [param told] laid over it (`words`, `laid`, `areas`,
 ## `lines`, `spots`): each thing's foot, which way its front faces, its height, where it was written and how far it was moved, and
 ## why; and each that found no room.
@@ -63,7 +63,7 @@ static func of(placer: LayoutPlacer, top: Dictionary, layers: Array, keep_out: A
 	var cloths: Array = []
 	for l: Variant in layers:
 		if l is Dictionary:
-			cloths.append({"name": String((l as Dictionary).get("name", "")), "o": Tables.layer_outline(l, top)})
+			cloths.append({"name": String((l as Dictionary).get("name", "")), "o": BuiltTop.layer_outline(l, top)})
 	var things: Array = []
 	for d: Dictionary in placer.on_table:
 		var node: Node3D = d["node"]
@@ -161,9 +161,9 @@ func _draw() -> void:
 			_label(font, Vector2(lb.position.x + 6.0, lb.position.y + 14.0), String((l as Dictionary)["name"]), SMALL, FAINT,
 				PAPER, false)
 	_line(top_px, INK, 3.0, room_poly, 0.0, true)
-	# where a foot must stay inside the top ([constant Tables.THING_EDGE])
+	# where a foot must stay inside the top ([constant BuiltTop.THING_EDGE])
 	var inset: Dictionary = (data["top"] as Dictionary).duplicate()
-	inset["grow"] = float(inset.get("grow", 0.0)) - Tables.THING_EDGE
+	inset["grow"] = float(inset.get("grow", 0.0)) - BuiltTop.THING_EDGE
 	_line(_px(v, outline(inset)), INK, 1.0, room_poly, 2.0, true)
 	# how tall a thing can be and be seen whole
 	for h: Variant in HEIGHTS:
@@ -237,10 +237,10 @@ func _grid(v: Dictionary) -> void:
 	var room: Rect2 = v["room"]
 	var area: Rect2 = v["area"]
 	for axis in 2:
-		var lo := ceili((area.position[axis] - Tables.ORIGIN[axis]) * 20.0)
-		var hi := floori((area.end[axis] - Tables.ORIGIN[axis]) * 20.0)
+		var lo := ceili((area.position[axis] - BuiltTop.ORIGIN[axis]) * 20.0)
+		var hi := floori((area.end[axis] - BuiltTop.ORIGIN[axis]) * 20.0)
 		for i in range(lo, hi + 1):
-			var p := Tables.ORIGIN[axis] + i * 0.05
+			var p := BuiltTop.ORIGIN[axis] + i * 0.05
 			var a := _to_px(v, Vector2(p, area.position.y) if axis == 0 else Vector2(area.position.x, p))
 			var color := GRID10 if i % 2 == 0 else GRID
 			if axis == 0:
@@ -257,12 +257,12 @@ func _rulers(v: Dictionary, font: Font) -> void:
 	var every := 10 if s * 0.1 >= 44.0 else 20
 	draw_rect(room, INK, false, 1.5)
 	for axis in 2:
-		var lo := ceili((area.position[axis] - Tables.ORIGIN[axis]) * 100.0)
-		var hi := floori((area.end[axis] - Tables.ORIGIN[axis]) * 100.0)
+		var lo := ceili((area.position[axis] - BuiltTop.ORIGIN[axis]) * 100.0)
+		var hi := floori((area.end[axis] - BuiltTop.ORIGIN[axis]) * 100.0)
 		for cm in range(lo, hi + 1):
 			if cm % 5 != 0:
 				continue
-			var p := Tables.ORIGIN[axis] + cm * 0.01
+			var p := BuiltTop.ORIGIN[axis] + cm * 0.01
 			var long := cm % every == 0
 			if axis == 0:
 				var x := _to_px(v, Vector2(p, 0.0)).x
@@ -277,7 +277,7 @@ func _rulers(v: Dictionary, font: Font) -> void:
 					draw_string(font, Vector2(room.position.x - 13.0 - w, y + 4.5), str(cm), HORIZONTAL_ALIGNMENT_LEFT, -1, SMALL,
 						INK)
 	# the middle: where `at` is counted from
-	var o := _to_px(v, Tables.ORIGIN)
+	var o := _to_px(v, BuiltTop.ORIGIN)
 	if room.has_point(o):
 		draw_line(o + Vector2(-10, 0), o + Vector2(10, 0), INK, 1.5)
 		draw_line(o + Vector2(0, -10), o + Vector2(0, 10), INK, 1.5)
@@ -359,7 +359,7 @@ static func view(d: Dictionary, sheet := Vector2(SHEET)) -> Dictionary:
 		area = r if not have else area.merge(r)
 		have = true
 	if not have:
-		area = Rect2(Tables.HOLDS.position + Tables.ORIGIN, Tables.HOLDS.size)
+		area = Rect2(BuiltTop.HOLDS.position + BuiltTop.ORIGIN, BuiltTop.HOLDS.size)
 	area = area.grow(PAD)
 	var room := Rect2(MARGIN_TL, sheet - MARGIN_TL - MARGIN_BR)
 	var s := minf(room.size.x / area.size.x, room.size.y / area.size.y)
@@ -378,7 +378,7 @@ static func _px(v: Dictionary, poly: PackedVector2Array) -> PackedVector2Array:
 	return out
 
 
-## The outline [param o] ([method Tables.top_outline], [method Tables.layer_outline]) as a polygon of
+## The outline [param o] ([method BuiltTop.top_outline], [method BuiltTop.layer_outline]) as a polygon of
 ## [param n] points, walked round from its middle: each where its edge crosses the ray out to it.
 static func outline(o: Dictionary, n := 160) -> PackedVector2Array:
 	var out := PackedVector2Array()
@@ -390,7 +390,7 @@ static func outline(o: Dictionary, n := 160) -> PackedVector2Array:
 		var hi := far
 		for step in 24:
 			var mid := (lo + hi) * 0.5
-			if Tables.sdf(o, c + dir * mid) < 0.0:
+			if BuiltTop.sdf(o, c + dir * mid) < 0.0:
 				lo = mid
 			else:
 				hi = mid

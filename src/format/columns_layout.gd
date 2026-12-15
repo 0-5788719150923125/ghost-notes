@@ -1,7 +1,7 @@
 extends BookLayout
 class_name ColumnsLayout
 
-## ColumnsLayout - a reference work's page: dense type in two columns, every verse numbered and begun on a line of its own, a
+## ColumnsLayout - a reference work set in columns: dense type in two columns, every verse numbered and begun on a line of its own, a
 ## chapter opened by its numeral two lines tall, a book by its name across the column, and over each page a running head (the
 ## book and chapter it opens in), its number at the outer corner and a rule under both. The pages' row `columns`
 ## ([BookPagesPart]); what a scripture, a statute book or a lexicon is set in.
@@ -10,7 +10,7 @@ class_name ColumnsLayout
 ##
 ##   folio <n>                          the number its first page carries (its left page: an even number in a bound book)
 ##   inner <px>                         the margin its text block keeps at the spine (page px), a thick book's wider: the
-##                                      binding takes more of its page ([method BookSection.inner_margin]); none: BLOCK_INNER
+##                                      binding takes more of its page ([method BoundSection.inner_margin]); none: BLOCK_INNER
 ##   marks 1                            each page of text carries a picture over all of it, `{marks, page}`, for the part
 ##                                      beside the pages to draw what is marked on it (`book_draw_image`)
 ##   verse <head> <chapter> <verse> <words>   one verse: the name its book is headed by, its numbers, its words as printed

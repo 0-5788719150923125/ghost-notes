@@ -1,7 +1,7 @@
 extends RefCounted
 class_name Creased
 
-## Creased - a printed card folded upright into panels, standing on two leaves hinged along a line: a greeting card's inside, a
+## Creased - a printed sheet folded upright into panels, standing on two leaves hinged along a line: a greeting card's inside, a
 ## pop-up book's piece, a folding screen on a floor (two leaves lying flat). As the leaves close its creases lean over together
 ## ([method crease]) until it lies flat between them.
 ##

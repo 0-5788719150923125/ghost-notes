@@ -148,11 +148,9 @@ const LIGHT := LitRow.SCHEMA
 ## `lights_flames` where the formats it stands for light what burns on it themselves.
 const GENERATORS := {
 	"laid_top": {"label": "A crowded top", "script": "res://src/world/laid_top.gd",
-		"blurb": "A top and all that stands on it and runs round it, by a layout recipe alone ([LaidTop]): told its `recipe`; handed its copies' labels, its number, the pictures printed on its things and what was chosen for it."},
+		"blurb": "A top and all that stands on it and runs round it ([LaidTop]): told a `recipe`, by that alone, handed its copies' labels, its number, the pictures printed on its things and what was chosen for it; handed a look ([DressedTop]), that look set out round what is worked there, told `clear` `[x, z]`, the half-size of a stretch round the middle where nothing lies (a book open on it)."},
 	"written": {"label": "Things somebody wrote", "script": "res://src/world/layout_placer.gd", "lights_flames": true,
 		"blurb": "The things written for a set, stood round what is done there ([LayoutPlacer]): each where it is written, else in its zone with its group, resting on another where it says; handed the top, the eye's lens, what is kept clear and how hot the ground is lit."},
-	"dressed_top": {"label": "A dressed top", "script": "res://src/world/dressed_top.gd",
-		"blurb": "A top and what lies on it round what is worked there, drawn from its number and what was chosen for it ([DressedTop], handed its look); told `clear` `[x, z]`, the half-size of a stretch round the middle where nothing lies (a book open on it)."},
 }
 
 ## Who holds the show while a set is stood ([method ShowFeed.wait_for]).
@@ -961,7 +959,7 @@ static func _spread(rig: PropRig, th: Dictionary, out: Dictionary, taken: Array,
 	var box := SetPlaces.box_of(rig.node)
 	var at := rig.node.position
 	var foot := Rect2(box.position.x - at.x, box.position.z - at.z, box.size.x, box.size.z)
-	var p := Spread.spot(foot, box.size.y, Spread.rule_of(told, out.get("ground", [])), taken, number)
+	var p := StoodOn.spread(foot, box.size.y, StoodOn.spread_rule(told, out.get("ground", [])), taken, number)
 	rig.node.position = Vector3(p.x, at.y, p.y)
 	taken.append(Rect2(foot.position + p, foot.size))
 
@@ -1254,14 +1252,14 @@ static func lies_of(key: String) -> Dictionary:
 
 ## Set [param spec] as somebody wrote it, made one that can be stood on the surface of layout recipe [param key], in the places of
 ## its name ([NamedPlaces]), its colors of [param palette]: its things ([Props], [method LayoutPlacer.described]), its `top` and
-## `layers` ([Tables], the plain table's where it says neither), its air at those places and moments ([Effects]), its `light`
+## `layers` ([BuiltTop], the plain table's where it says neither), its air at those places and moments ([Effects]), its `light`
 ## ([Lights]), `sound` ([Soundscape]), `ride` ([Rides]) and what is built on it ([Assembly]) - each {} where it says none - and
 ## its `title`, where that is a color.
 static func described(spec: Dictionary, palette: Array, key: String) -> Dictionary:
 	var places := NamedPlaces.of(key)
 	var out := Props.sanitize(spec, palette)
 	out["things"] = LayoutPlacer.described(out["things"], key, places)
-	var furniture := Tables.sanitize(spec.get("top"), spec.get("layers"), out["materials"], palette)
+	var furniture := BuiltTop.sanitize(spec.get("top"), spec.get("layers"), out["materials"], palette)
 	out["top"] = furniture["top"]
 	out["layers"] = furniture["layers"]
 	out["effects"] = Effects.sanitize(spec.get("effects", []), palette, places.air.keys(), places.moments.keys())
@@ -1353,7 +1351,7 @@ static func parts_told(raw: Dictionary, palette: Array, at: String) -> String:
 ## [param fixed] stand in it as they are ([CarriedProps]), its top is never smaller than [param least] (centimeters across and
 ## deep, [] for any), and [param model] is built on it. [param look]: what its colors are of.
 static func kept(written: Variant, fixed: Dictionary, least: Array, look: Dictionary, model: Dictionary) -> Dictionary:
-	var d: Variant = TextGen.extract_json(written) if written is String else written
+	var d: Variant = WrittenJson.read(written) if written is String else written
 	if not (d is Dictionary):
 		return {"error": Rules.say(LayoutPlacer.WRITTEN + ("no_set" if written == null else "not_json"))}
 	var out := CarriedProps.given(d as Dictionary, fixed)
@@ -1363,7 +1361,7 @@ static func kept(written: Variant, fixed: Dictionary, least: Array, look: Dictio
 		top["size"] = [maxf(float(asked[0]), float(least[0])), maxf(float(asked[1]), float(least[1]))]
 		if String(top.get("shape", "rect")) == "round":
 			top["shape"] = "rect"
-	if (described(out, PrintedCard.palette_of(look), "table")["things"] as Array).is_empty():
+	if (described(out, PrintedFace.palette_of(look), "table")["things"] as Array).is_empty():
 		return {"error": Rules.say(LayoutPlacer.WRITTEN + "not_built")}
 	if not model.is_empty():
 		out["assembly"] = DataPath.record(out.get("assembly")).merged({"model": model}, true)

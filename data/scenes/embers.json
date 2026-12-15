@@ -1,6 +1,6 @@
 {"label": "Embers",
 	"blurb": "A drift of sparks that twinkle and flare, each on its own: they wander on the wind about the places they were set, a cloud, a plume or a ring, each as solid as its own part of the spectrum is loud, and a beat throws the few that hear it.",
-	"framing": "subject",
+	"rotation": ["drift"], "washes": true, "framing": "subject",
 	"view": {"move": 0.03, "zoom": 0.05},
 	"fields": {
 		"form": {"label": "Form", "type": "choice", "options": "forms", "default": null,

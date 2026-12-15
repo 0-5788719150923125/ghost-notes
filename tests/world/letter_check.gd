@@ -23,7 +23,7 @@ extends SceneTree
 ## - The pen writes two words ahead: ordinary sentences are not waited for, a sentence of far more ink than words is
 ##   (control); a paragraph after a thought is waited for when it has more ink (control: less); a hesitation, on its own
 ##   line or in a written line, pauses the pen, which takes up again just before the voice goes on (control: none there).
-## - Camera arc ([method PageWatch.arc]): framings under twice as far apart; wide as the intro ends, in over the blank
+## - Camera arc ([method WritingWatch.arc]): framings under twice as far apart; wide as the intro ends, in over the blank
 ##   page, close mid-page, let go before the turn; a thought, a point at a sketch and a tap do not move it in or out, a
 ##   point at the camera stands it back (control).
 ## - Desk clock ([WrittenPart], no stage): a line begins as the voice begins the word two before its first, no quicker than
@@ -62,7 +62,7 @@ extends SceneTree
 ##   WrittenScript._voice_text]; control: the same voice without that rest says it with the pen behind).
 ## - A line runs on into the voice's pause after it ([method PenPart.runs_on_to]): no line leaves the pen standing at
 ##   its end (control: each line ended as the voice ends the word two before its last stands at several).
-## - The camera catches on a drawing ([PageWatch], its `catch`): on a page that opens on one it is close on it
+## - The camera catches on a drawing ([WritingWatch], its `catch`): on a page that opens on one it is close on it
 ##   [constant _w(m).catch_in] after the turn (control: the page's own arc) held at its middle high on the page
 ##   (control: the column's reach), keeps it while a line up to [constant _w(m).catch_low] below is written (control:
 ##   the line's own framing), then lets go to the line's own framing, no quicker than [constant _w(m).let_go]
@@ -707,7 +707,7 @@ static func _dot_record(id: String) -> Dictionary:
 		"anchors": {"the-dot": [199.0, -11.0, 205.0, -4.0]}}
 
 
-## The camera catches on a drawing ([PageWatch], its `catch`): see the header.
+## The camera catches on a drawing ([WritingWatch], its `catch`): see the header.
 func _caught_camera() -> void:
 	var ruled := Pad.page("legal")
 	print("-- the camera caught on a drawing")
@@ -1121,7 +1121,7 @@ func _clock() -> void:
 		"a strike begins %.2f s after the line's last word and ink, and is done before the voice goes on" % waited)
 	var sf: int = at.call("cross", at.call("look"))
 	(m._pg as PagePart).state.now = float((words[sf] as Dictionary)["t1"]) + 2.6
-	var f1: PageShot.Framing = _framed(m)
+	var f1: FlatShot.Framing = _framed(m)
 	var w1: Variant = _w(m).wander_at()
 	(m._pg as PagePart).state.now += 1.2
 	_framed(m)
@@ -1599,7 +1599,7 @@ func _chosen_desk() -> void:
 	var all := 0
 	var ctl_seen := 0
 	for seed in range(1, 13):
-		var dressed := DressedTop.dress(DressedTop.of("desk", seed, {"things": flat}), seed, Pad.page("legal").under)
+		var dressed := LaidTop.dress(DressedTop.of("desk", seed, {"things": flat}), seed, Pad.page("legal").under)
 		var r := Draws.rng("desk-look", seed, "control")
 		for c in (dressed["node"] as Node).get_children():
 			if not (c as Node).has_meta("kind") or not (String(c.get_meta("kind")) in flat):
@@ -1635,7 +1635,7 @@ func _packed() -> void:
 	var n := 16
 	for seed in range(1, n + 1):
 		var l := DressedTop.of("desk", seed, {"things": ["tealights", "dog_tag"], "mood": "lamplight"})
-		var dressed := DressedTop.dress(l, seed, ruled.under)
+		var dressed := LaidTop.dress(l, seed, ruled.under)
 		for c in (dressed["node"] as Node).get_children():
 			if (c as Node).has_meta("kind") and String(c.get_meta("kind")) == "dog_tag":
 				var foot: PackedVector2Array = c.get_meta("foot")
@@ -1669,7 +1669,7 @@ func _packed() -> void:
 	var lit_in := 0
 	var lit_all := 0
 	for seed in range(1, 13):
-		var dressed := DressedTop.dress(DressedTop.of("desk", seed, {"things": crowd, "mood": "lamplight"}), seed,
+		var dressed := LaidTop.dress(DressedTop.of("desk", seed, {"things": crowd, "mood": "lamplight"}), seed,
 			ruled.under)
 		for c in (dressed["node"] as Node).get_children():
 			if not (c as Node).has_meta("kind"):
@@ -1696,7 +1696,7 @@ func _packed() -> void:
 	var on_pen := 0
 	for seed in range(1, 25):
 		var l := DressedTop.of("desk", seed, {"things": things, "mood": "lamplight"})
-		var dressed := DressedTop.dress(l, seed, ruled.under)
+		var dressed := LaidTop.dress(l, seed, ruled.under)
 		var pens: Array = []
 		for j in maxi(1, int(l.get("pens", 1))):
 			var pen := DressedTop.lying(l, ruled.under, j)
@@ -1730,7 +1730,7 @@ func _packed() -> void:
 	var clear := true
 	for seed in range(1, 25):
 		for kinds: Array in [["dog_tag", "taper"], ["dog_tag", "taper", "tealights"]]:
-			var dressed := DressedTop.dress(DressedTop.of("desk", seed, {"things": kinds, "mood": "lamplight"}), seed,
+			var dressed := LaidTop.dress(DressedTop.of("desk", seed, {"things": kinds, "mood": "lamplight"}), seed,
 				ruled.under)
 			var sides := Vector2i.ZERO
 			for t: Variant in _lit(dressed):
@@ -1881,7 +1881,7 @@ func _dog_tag() -> void:
 		unnamed_seed += 1
 	var bare := true
 	for desk: Variant in [NAMED_DESK, unnamed_seed]:
-		var dressed := DressedTop.dress(DressedTop.of("desk", desk, {"things": ["dog_tag"], "mood": "lamplight"}), desk,
+		var dressed := LaidTop.dress(DressedTop.of("desk", desk, {"things": ["dog_tag"], "mood": "lamplight"}), desk,
 			Pad.page("legal").under)
 		for c in (dressed["node"] as Node).get_children():
 			if not (c as Node).has_meta("kind"):
@@ -1984,12 +1984,12 @@ func _card_writing() -> void:
 	var at_pad := 0
 	for seed: Variant in [NAMED_DESK] + range(1, 24):
 		var makes := {"cards": {"kept": "sticky note"}} if seed % 3 == 0 else {}
-		var plain := DressedTop.dress(DressedTop.of("desk", seed,
+		var plain := LaidTop.dress(DressedTop.of("desk", seed,
 			{"things": things, "mood": "lamplight", "makes": makes}), seed,
 			ruled.under)
 		var l := DressedTop.of("desk", seed,
 			{"things": things, "mood": "lamplight", "card_text": CARD, "hand": "kalam", "makes": makes})
-		var dressed := DressedTop.dress(l, seed, ruled.under)
+		var dressed := LaidTop.dress(l, seed, ruled.under)
 		# Nothing moves for it: every thing where it lay unwritten, the same stack
 		kept += int(_layout(dressed["node"]) == _layout(plain["node"]))
 		for c in (dressed["node"] as Node).get_children():
@@ -2012,9 +2012,9 @@ func _card_writing() -> void:
 			ctl_off += int(absf(atan2(ds.z, ds.x)) > off)
 			portrait += posmod(q, 2)
 			var laid := on.laid_now()
-			fits += int(float(laid["pixel"]) <= pad_px + 1e-9 and on.font() == PageHands.far("kalam"))
+			fits += int(float(laid["pixel"]) <= pad_px + 1e-9 and on.font() == WritingHands.far("kalam"))
 			at_pad += int(absf(float(laid["pixel"]) - pad_px) < 1e-9)
-		var other := DressedTop.dress(DressedTop.of("desk", seed + 100, {"things": things, "mood": "lamplight"}), seed
+		var other := LaidTop.dress(DressedTop.of("desk", seed + 100, {"things": things, "mood": "lamplight"}), seed
 			+ 100, ruled.under)
 		# (the control: another desk's layout is another - the comparison sees a difference)
 		kept -= int(_layout(other["node"]) == _layout(plain["node"]))
@@ -2440,7 +2440,7 @@ func _pens() -> void:
 		for pens: int in [3, 1]:
 			var look := DressedTop.of("desk", seed, {"things": ["pencil", "eraser", "clips", "cards", "mug", "dog_tag"]})
 			look["pens"] = pens
-			var dressed := DressedTop.dress(look, seed, ruled.under)
+			var dressed := LaidTop.dress(look, seed, ruled.under)
 			for c in (dressed["node"] as Node).get_children():
 				var foot: PackedVector2Array = c.get_meta("foot", PackedVector2Array())
 				for k in (3 if not foot.is_empty() else 0):
@@ -2683,20 +2683,20 @@ static func _top(m: WrittenPart) -> FramePictures.Up:
 	return none
 
 
-## What letter [param m]'s camera watches ([PageWatch]), and what it frames now; the part that holds it, and its looks.
-static func _w(m: WrittenPart) -> PageWatch:
+## What letter [param m]'s camera watches ([WritingWatch]), and what it frames now; the part that holds it, and its looks.
+static func _w(m: WrittenPart) -> WritingWatch:
 	var w := _seen(m).watch
 	if m.format.feed != null:
 		w.held_for = m.format.feed.intro_hold
 	return w
 
 
-static func _framed(m: WrittenPart) -> PageShot.Framing:
+static func _framed(m: WrittenPart) -> FlatShot.Framing:
 	return _w(m).framing(_seen(m).camera_lead())
 
 
-static func _seen(m: WrittenPart) -> PageFramingPart:
-	return m.format.part_by("page_framing") as PageFramingPart
+static func _seen(m: WrittenPart) -> WritingFramingPart:
+	return m.format.part_by("page_framing") as WritingFramingPart
 
 
 static func _look(m: WrittenPart, which: String, field: String) -> float:

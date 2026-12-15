@@ -1,0 +1,21 @@
+{
+	"label": "Blocks on flat ground",
+	"blurb": "A unit's scene.",
+	"framing": "field",
+	"steps": [
+		{
+			"layer": "elements",
+			"set": {
+				"layout": "iso",
+				"shape": "block",
+				"grid": 6,
+				"over": 1.2,
+				"spread": "across",
+				"level": {
+					"signal": "band",
+					"at": "place"
+				}
+			}
+		}
+	]
+}

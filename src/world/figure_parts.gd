@@ -1,7 +1,7 @@
 extends RefCounted
 class_name FigureParts
 
-## FigureParts - the makers a figure's piece is made with: each a named algorithm over a row of numbers that a form writes from
+## FigureParts - the makers a part of a figure is made with: each a named algorithm over a row of numbers that a form writes from
 ## its measures ([FigureForm]), so a maker improved once lifts every figure that uses it (next/figure_modeling.md, "named
 ## makers"). Centimeters, a figure's frame (facing +z, its own left at +x, y up). Pure: any thread.
 ##

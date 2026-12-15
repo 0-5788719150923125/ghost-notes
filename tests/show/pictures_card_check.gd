@@ -81,6 +81,7 @@ func _init() -> void:
 
 
 func _run() -> void:
+	AgentsHere.register()
 	var settings := root.get_node_or_null("Settings")
 	if settings != null:
 		settings.set("_read_only", true)

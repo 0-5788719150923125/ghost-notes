@@ -2,7 +2,7 @@ extends FormatPart
 class_name OpeningPart
 
 ## OpeningPart - how a format opens and closes (next/formats_as_data.md; the Intro & outro card's opening, [Openings], drawn as
-## [ShowOpening] says): the show's name over the picture thrown out of focus ([TitleCard], [IntroBlur], the eye's focus pulled in
+## [ShowOpening] says): the show's name over the picture thrown out of focus ([TitledOver], [IntroBlur], the eye's focus pulled in
 ## as the first word comes), and, where it has the whole-show fade (`own_fade`), the world brought up over `fade_up` seconds and
 ## down to black over the outro from the end of the last word ([method Openings.fade_out]). When the words come is the part's that
 ## follows them (the format's [method Format.words_followed]); a show that follows no words opens as its intro's hold ends. THE
@@ -33,7 +33,7 @@ const FIELDS := {
 }
 
 var _blur: IntroBlur = null
-var _title: TitleCard = null
+var _title: TitledOver = null
 var _subs: Object = null
 var _seen := -2
 ## The words as the spine follows them and what it answers of the opening and the close ([SpineState]), taken once; null without
@@ -51,7 +51,7 @@ func mount(_st: SubViewport) -> void:
 	_blur = IntroBlur.new()
 	_blur.z_index = 1
 	format.add_child(_blur)
-	_title = TitleCard.new()
+	_title = TitledOver.new()
 	_title.face = Fonts.face(String(setting("face")))
 	_title.italic = Fonts.face(String(setting("italic")))
 	_title.ink = color("ink")
@@ -60,9 +60,9 @@ func mount(_st: SubViewport) -> void:
 	_read_document()
 
 
-## The name it shows ([TitleCard]) and the blur it throws the world out of focus with ([IntroBlur]): what a format tints or looks
+## The name it shows ([TitledOver]) and the blur it throws the world out of focus with ([IntroBlur]): what a format tints or looks
 ## at.
-func title() -> TitleCard:
+func title() -> TitledOver:
 	return _title
 
 
@@ -70,7 +70,7 @@ func blur() -> IntroBlur:
 	return _blur
 
 
-## What a note keeps of the set's things handed on ([LaidTopPart]): the name's ink going with the color it reads of them.
+## What a note keeps of the set's things handed on ([TopPart]): the name's ink going with the color it reads of them.
 func took_makes(makes: Dictionary) -> void:
 	var row: Dictionary = setting("ink_with")
 	if not row.is_empty() and _title != null:
@@ -78,7 +78,7 @@ func took_makes(makes: Dictionary) -> void:
 
 
 ## The name it shows, for the part that colors it to stand out from its world (a table's, as its set dresser chose).
-func opening_title() -> TitleCard:
+func opening_title() -> TitledOver:
 	return _title
 
 
@@ -247,15 +247,15 @@ const SEEN_AT := 2.0
 
 
 ## The opening as it stands in [param aside] ([StoodAside]), thrown out of focus with the name in its ink over it: `{image,
-## contrast}` - how far the ink stands out from what is behind it ([method TitleCard.contrast_on]) - or `{error}`. Each part is
+## contrast}` - how far the ink stands out from what is behind it ([method TitledOver.contrast_on]) - or `{error}`. Each part is
 ## told it (`open_aside`).
 func seen_opening(aside: StoodAside, _args: Dictionary) -> Dictionary:
 	format.parts_do(&"open_aside", [SEEN_AT])
 	var bare := await _shot_named(aside, 0.0)
 	var out := StoodAside.shown(await _shot_named(aside, 1.0) if bare != null else null)
 	if not out.has("error"):
-		out["contrast"] = TitleCard.contrast_on(bare, _title.ink,
-			TitleCard.layout(_title.face, _title.italic, String(_title.channel), String(_title.byline), Vector2(bare.get_size())),
+		out["contrast"] = TitledOver.contrast_on(bare, _title.ink,
+			TitledOver.layout(_title.face, _title.italic, String(_title.channel), String(_title.byline), Vector2(bare.get_size())),
 				_title.face)
 	_title.alpha = 0.0
 	_title.queue_redraw()

@@ -1,6 +1,6 @@
 {"label": "Harmonic lattice",
 	"blurb": "A grid of cells that breathe with the spectrum, low on the left and high on the right, waves of brightness crossing it with the bass and each column lit by a note of the scale.",
-	"framing": "field",
+	"rotation": ["static", "drift"], "framing": "field",
 	"view": {"move": 0.03, "zoom": 0.05},
 	"fields": {
 		"density": {"label": "Density", "type": "choice", "options": "densities", "default": null,

@@ -4,7 +4,7 @@ extends "res://tests/check_case.gd"
 ## texts, lifts the mug and picks up the tablet ([constant NIGHT]), read at a steady voice and driven over its whole time
 ## headless, 30 frames a second. It holds:
 ##
-## - the desk answers the audit ([LaidTopPart]): every thing on it and every phone sampled, the eye its
+## - the desk answers the audit ([TopPart]): every thing on it and every phone sampled, the eye its
 ##   camera; a phone held while at the ear, read or on its way, the mug while lifted, the tablet while carried, and nothing held
 ##   before the first of them (control: a plain node gives no frame);
 ## - the fixture night breaks none of [constant HELD];
@@ -151,7 +151,7 @@ func _run() -> void:
 		_ok(found.is_empty(), "the night breaks no `%s`%s" % [rule, "" if found.is_empty() else ": " + str(found.slice(0, 3))])
 	var overlaps := 0
 	var free := {}
-	for mv in (md.phones() as HandsetPart).moves():
+	for mv in md.phones().moves():
 		overlaps += int(mv.t0 < float(free.get(mv.thing, -INF)) - 0.001)
 		free[mv.thing] = mv.ends()
 	var lies: Transform3D = md.top.taken.home
@@ -159,11 +159,11 @@ func _run() -> void:
 	var tucked := not md.top.on.slab_clear(md.top.taken.body, lies, [lies.translated(Vector3.UP * 0.03)],
 		float((Desk.recipe()["tablet"] as Dictionary)["gap"]),
 		["tablet"], false)
-	_ok(overlaps == 0 and (md.phones() as HandsetPart).moves().size() >= 5 and tucked
+	_ok(overlaps == 0 and md.phones().moves().size() >= 5 and tucked
 		and not drawn.origin.is_equal_approx(lies.origin)
 		and md.top.taken.clear(drawn, md.top.taken.route(drawn)),
 		"each phone's moves follow one another (%d moves, %d begun early), and the tablet tucked under an edge is slid out %.1f cm before it is lifted (the control: lifted straight up, it meets the edge: %s)"
-			% [(md.phones() as HandsetPart).moves().size(), overlaps, drawn.origin.distance_to(lies.origin) * 100.0,
+			% [md.phones().moves().size(), overlaps, drawn.origin.distance_to(lies.origin) * 100.0,
 				tucked])
 	# controls: the same frames with the mug lowered into the desk while held, a phone at the ear held still, and all of it twice
 	# as fast

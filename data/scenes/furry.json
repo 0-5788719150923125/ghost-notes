@@ -1,6 +1,6 @@
 {"label": "Furry",
 	"blurb": "Tufts of long fur over a dim bed, every strand leaning toward the nearest soft light and recoiling from dark pools of its own opposite hue, rocking wider as the music gets louder.",
-	"framing": "field",
+	"rotation": ["drift", "fluid"], "framing": "field",
 	"view": {"move": 0.015, "zoom": 0.025},
 	"fields": {
 		"coat": {"label": "Coat", "type": "choice", "options": "coats",

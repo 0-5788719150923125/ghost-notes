@@ -1,0 +1,21 @@
+{
+	"label": "Lamps in a grid",
+	"blurb": "A unit's scene.",
+	"framing": "field",
+	"steps": [
+		{
+			"layer": "elements",
+			"set": {
+				"layout": "grid",
+				"shape": "glow",
+				"cols": 5,
+				"rows": 3,
+				"hotspots": 2,
+				"grow": [
+					0.5,
+					0.5
+				]
+			}
+		}
+	]
+}

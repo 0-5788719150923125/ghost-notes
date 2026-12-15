@@ -1,6 +1,6 @@
 {"label": "Eye",
 	"blurb": "A single human eye in the black void, with no lids and no blink, looking about in sudden hops and resting on near and far points, its pupil widening with the music.",
-	"framing": "plane",
+	"rotation": ["static"], "framing": "plane",
 	"view": {"move": 0.006, "zoom": 0.012},
 	"fields": {
 		"size": {"label": "Size", "type": "choice", "options": "sizes", "default": null,

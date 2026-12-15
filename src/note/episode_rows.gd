@@ -326,7 +326,7 @@ func _stands(step: String, r: PipelineRow) -> void:
 		for need: String in producer.waiting_on(step):
 			waits.append(named(need))
 		r.said = "Queued" if waits.is_empty() else "Queued - waiting for " + ", ".join(waits)
-	var resumable := producer.can_resume(step)
+	var resumable := producer.asker.can_resume(step)
 	if resumable:
 		r.go_text = "Resume"
 		r.go = Rules.job("agents/episode", "resume")
@@ -340,6 +340,11 @@ func _stands(step: String, r: PipelineRow) -> void:
 		r.said = String(pipeline.said(step, "comes", ""))
 	if st == "ready" and pipeline.said(step, "holds") != null and _kept("holds", step) != null:
 		r.tip = str(_kept("holds", step))
+	# (asked of somebody, and nobody is here: a person writes its file)
+	var by_hand := producer.waits_for_hand(step)
+	if by_hand and not episode.has(step) and r.state != "none":
+		r.said = Rules.job("agents/episode", "by_hand", {"file": episode.file_of(step)})
+		r.wraps = true
 	r.lockable = episode.has(step)
 	r.locked = episode.kept(step)
 	r.lock = func(on: bool) -> void:
@@ -348,7 +353,7 @@ func _stands(step: String, r: PipelineRow) -> void:
 			tell.call("Could not keep the lock: " + err)
 		moved.call()
 	var row: Dictionary = step_rows.get(made_row_of(step), {})
-	if not row.has("again"):
+	if by_hand or not row.has("again"):
 		return
 	r.again = Rules.job(String(row["rules"]), String(row["again"]), {"made": episode.has(step)})
 	# (a request may wait for what is queued already; an active or queued step takes only one)
@@ -442,7 +447,7 @@ func _doing(step: String) -> String:
 	var call_said := _last_call(step)
 	if call_said.is_empty():
 		return out
-	var looked: Array = producer.looks_of(step)
+	var looked: Array = producer.asker.looks_of(step)
 	return out + " - %s%s" % ["%d of %d looks - " % looked if looked.size() == 2 else "", call_said]
 
 

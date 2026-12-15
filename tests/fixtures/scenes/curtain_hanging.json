@@ -1,0 +1,57 @@
+{
+	"label": "A curtain hanging",
+	"blurb": "A unit's scene.",
+	"framing": "field",
+	"steps": [
+		{
+			"layer": "ridges",
+			"set": {
+				"rows": 6,
+				"cols": 120,
+				"down": [
+					0.28,
+					-0.1
+				],
+				"foot": -0.6,
+				"relief": 0.08,
+				"bands": [
+					0.0,
+					1.0
+				],
+				"waves": [
+					[
+						3.0,
+						0.7,
+						1.0,
+						1.0,
+						0.13
+					],
+					[
+						11.0,
+						0.3,
+						1.0,
+						1.0,
+						0.4
+					]
+				],
+				"flow": {
+					"signal": "beat",
+					"sum": true
+				},
+				"hue": 0.97,
+				"sat": 0.8,
+				"dark": 0.35,
+				"light_by": [
+					[
+						"near",
+						0.4
+					],
+					[
+						"level",
+						0.3
+					]
+				]
+			}
+		}
+	]
+}

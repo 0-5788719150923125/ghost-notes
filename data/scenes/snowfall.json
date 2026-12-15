@@ -1,6 +1,6 @@
 {"label": "Snowfall",
 	"blurb": "A quiet field of falling snow over a soft color bed: flakes drift down and gust sideways with the treble, as powder, a flurry, a blizzard or a hoar frost.",
-	"framing": "field",
+	"rotation": ["drift"], "washes": true, "framing": "field",
 	"view": {"move": 0.02, "zoom": 0.03},
 	"fields": {
 		"snow": {"label": "Snow", "type": "choice", "options": "snows",

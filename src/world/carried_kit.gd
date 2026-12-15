@@ -228,14 +228,14 @@ static func known(words: String) -> Variant:
 static func landed(reply: String) -> Dictionary:
 	var kit: Variant = from_reply(reply)
 	if kit == null:
-		return {"error": "the reply was not the JSON asked for" if TextGen.extract_json(reply) == null
+		return {"error": "the reply was not the JSON asked for" if WrittenJson.read(reply) == null
 			else "the reply's JSON has no list of what the character carries"}
 	return {"carries": kit, "build": build_from_reply(reply)}
 
 
 ## The kit in a writer's reply [param text] ([method prompt]), [method sanitized]; null where it gave none.
 static func from_reply(text: String) -> Variant:
-	var d: Variant = TextGen.extract_json(text)
+	var d: Variant = WrittenJson.read(text)
 	if d is Dictionary and (d as Dictionary).get("carries") is Array:
 		return sanitized((d as Dictionary)["carries"])
 	# ...or the list alone, which reads first as the object inside it
@@ -249,7 +249,7 @@ static func from_reply(text: String) -> Variant:
 
 ## The build in a writer's reply [param text] ([method prompt], [method FigureFit.written]): {} where it gave none.
 static func build_from_reply(text: String) -> Dictionary:
-	var d: Variant = TextGen.extract_json(text)
+	var d: Variant = WrittenJson.read(text)
 	return FigureFit.written((d as Dictionary).get("build")) if d is Dictionary else {}
 
 
@@ -289,11 +289,6 @@ static func keep(words: String, kit: Array, build: Dictionary) -> String:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(KEPT))
 	return Files.write_json(KEPT.path_join(sha_of(words) + ".json"), {"carries": sanitized(kit),
 		"build": FigureFit.written(build)})
-
-
-## What is carried as a painter is told it ([method told]), [param read] what was read of it as it lies on disk.
-static func said_of(read: Variant) -> String:
-	return told(sanitized((read as Dictionary).get("carries", []))) if read is Dictionary else ""
 
 
 ## What was [param read] of a character by its [param looks], kept by those words so the same are never read again ([method

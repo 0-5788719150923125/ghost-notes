@@ -72,7 +72,7 @@ static func _format() -> EpisodeSetPart:
 
 
 static func _at(cm: Vector3) -> Vector3:
-	return Vector3(Tables.ORIGIN.x + cm.x * 0.01, cm.y * 0.01, Tables.ORIGIN.y + cm.z * 0.01)
+	return Vector3(BuiltTop.ORIGIN.x + cm.x * 0.01, cm.y * 0.01, BuiltTop.ORIGIN.y + cm.z * 0.01)
 
 
 static func _stand(m: EpisodeSetPart, name: String, at: Vector3) -> void:

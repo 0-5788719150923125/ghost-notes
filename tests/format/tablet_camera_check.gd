@@ -119,7 +119,7 @@ func _tablet_band() -> Vector2:
 
 func _check_geometry() -> void:
 	var band := _tablet_band()
-	var sight := PageSight.new(Format.part_settings("tablet", "browsing").get("sight", {}))
+	var sight := FlatSight.new(Format.part_settings("tablet", "browsing").get("sight", {}))
 	var mid := (band.x + band.y) * 0.5
 	for sev: Variant in [Director.CAMERA_MIN, 1.0, Director.CAMERA_MAX]:
 		for o: Variant in [0, 1]:
@@ -183,7 +183,7 @@ func _read(body: String, from := "", intro := 1.0, show := false, of := "tablet"
 				_sampled = (f.get("things", {}) as Dictionary).size() if f.has("eye") else 0
 			_show.add(f)
 	audit.finish()
-	_lay = [tab.glass.heading(), tab.sight.sized, (tab.page_shot() as PageShot).wide_dist, tab.shown.minutes, tab.shown.battery]
+	_lay = [tab.glass.heading(), tab.sight.sized, (tab.page_shot() as FlatShot).wide_dist, tab.shown.minutes, tab.shown.battery]
 	_look = (format.part_by("top") as TopPart).top_look()
 	Spectrum.virtual_clock = -1.0
 	Director.hold(false)
@@ -208,7 +208,7 @@ func _check_motion() -> void:
 		"the show audits clean over the reading (%d frames, %d findings)" % [_show.frame_count(), _show.findings().size()])
 	# Close in for the whole watch (within a sixth of the way out from the closest distance); the page's arc moves
 	# the aim as it closes in and lets go, and that is not a drag being answered.
-	var sight := PageSight.new(Format.part_settings("tablet", "browsing").get("sight", {}))
+	var sight := FlatSight.new(Format.part_settings("tablet", "browsing").get("sight", {}))
 	var near := sight.near_of(0.0, "tablet", 1.0)
 	var close_d := near + (sight.wide_of(0.0) - near) / 6.0
 	var close := 0

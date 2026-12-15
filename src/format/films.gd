@@ -1,7 +1,7 @@
 extends RefCounted
 class_name Films
 
-## Films - the library of imported video clips a frame on a page can be filled with.
+## Films - the library of imported video clips a frame can be filled with.
 ##
 ## Owns the library (the clips, their import, and the two dials over them: which clips exist and how
 ## often a page reaches for one), not the playback (the film panel) or the deciding (the part that frames scenes).

@@ -22,7 +22,7 @@ class_name HandLayout
 ## the hand's size, never a face's), and [method written] hands each line, heading, margin time and mark, and each sketch, to the
 ## part that writes them: where it lies, its words and the spoken words they are.
 ##
-## Its hands ([constant PageHands.ROWS]) and the inks a voice may write in ([constant INKS]) are every hand's: the desk's pen
+## Its hands ([constant WritingHands.ROWS]) and the inks a voice may write in ([constant INKS]) are every hand's: the desk's pen
 ## writes the same faces ([Handwriting]).
 ##
 ## Test: tests/format/notebook_check.gd.
@@ -70,7 +70,7 @@ static func ink_color(v: String) -> Color:
 	return INKS["black"]
 
 
-## Which of [constant PageHands.ROWS] writes this chapter.
+## Which of [constant WritingHands.ROWS] writes this chapter.
 var hand := "kalam"
 ## How wide a hand writes a word: `(text, fs) -> px`, set by the part that typesets in it (its strokes' advances at the size);
 ## none, the hand's face measures it.
@@ -89,19 +89,19 @@ static var _hand_faces := {}
 
 
 func _init() -> void:
-	body_fs = int(PageHands.ROWS["kalam"]["size"])
+	body_fs = int(WritingHands.ROWS["kalam"]["size"])
 
 
 ## A hand's face at an emphasis level. Italic is the regular face (it is underlined instead);
 ## bold is the hand's bold file, or its variable weight, or the regular thickened.
 static func hand_face(key: String, level: int) -> Font:
-	if not PageHands.ROWS.has(key):
+	if not WritingHands.ROWS.has(key):
 		key = "kalam"
 	var bold := (level & 2) != 0
 	var ck := "%s|%s" % [key, bold]
 	if _hand_faces.has(ck):
 		return _hand_faces[ck]
-	var h: Dictionary = PageHands.ROWS[key]
+	var h: Dictionary = WritingHands.ROWS[key]
 	var base: Font = load(String(h["regular"]))
 	var f: Font = base
 	if bold:

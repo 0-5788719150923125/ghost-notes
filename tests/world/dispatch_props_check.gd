@@ -16,7 +16,7 @@ extends Node
 ## - The format keeps a choice in its block and hands it to the desk's document; one for no part, or of no shape, is refused.
 ## - A spare thing's × takes it off the desk (kept as `{aside: true}`, left off the desk built) and "+ Add a prop" sets it out
 ##   again; the terminal's × stands grayed and refuses (the control), as the switch's does while the script throws it.
-## - The desk and the roots stand first on the card ([DescribedDesk], [Growth]), never taken off: the hollow's own until
+## - The desk and the roots stand first on the card ([DescribedTop], [Growth]), never taken off: the hollow's own until
 ##   rolled (the block says nothing of them); a property set stays when rolled, and a roll draws the rest from a number of its
 ##   own, kept in the block and read by the format (four legs drawn - the control, the desk's own, none); the desk's own takes it
 ##   back; Choose… offers the desk's own and drawn desks, Use keeping one; the roots roll too, and are pictured and turned in 3D,
@@ -43,7 +43,7 @@ extends Node
 const Desk := preload("res://tests/world/dispatch_kit.gd")
 const ROOT := "user://dispatch_props_check"
 static var TOP: Dictionary = Desk.recipe()["top"]
-static var DESK_ROW: Dictionary = DescribedDesk.row_of(Desk.recipe()["desk"])
+static var DESK_ROW: Dictionary = DescribedTop.row_of(Desk.recipe()["desk"])
 const FIXTURE := "res://tests/fixtures/dispatch_note.md"
 
 
@@ -240,14 +240,14 @@ func _format_and_card() -> void:
 			and fmt.part("desk").is_empty()
 		and not _kept(fmt).has("desk") and not _kept(fmt).has("roots"),
 		"the desk and the roots stand first, their properties shown, never taken off; kept as their own, the block says nothing of them")
-	_ok(DescribedDesk.values(DESK_ROW, {})["base"] == "pedestals" and DescribedDesk.values(DESK_ROW, {})["wood"] == "#2a1810"
+	_ok(DescribedTop.values(DESK_ROW, {})["base"] == "pedestals" and DescribedTop.values(DESK_ROW, {})["wood"] == "#2a1810"
 		and int(Growth.told((Desk.recipe()["roots"] as Dictionary), {})["hanging"]) == 24,
 			"unrolled, the desk and the roots are the hollow's own")
 	_ok(sec.set_field("part:desk", "base", "legs").is_empty() and sec.act("part:desk", "roll").is_empty(),
 		"a property set, and rolled")
 	var rolled := fmt.part("desk")
-	var legs := DescribedDesk.build(DESK_ROW, TOP, DescribedDesk.values(DESK_ROW, rolled), 3)
-	var own_desk := DescribedDesk.build(DESK_ROW, TOP, DescribedDesk.values(DESK_ROW, {}), 3)
+	var legs := DescribedTop.build(DESK_ROW, TOP, DescribedTop.values(DESK_ROW, rolled), 3)
+	var own_desk := DescribedTop.build(DESK_ROW, TOP, DescribedTop.values(DESK_ROW, {}), 3)
 	_ok(rolled.get("base") == "legs" and rolled.has("seed") and _kept(fmt)["desk"] == rolled and fmt.document()["desk"]
 		== rolled
 		and _legs(legs) == 4 and _legs(own_desk) == 0,
@@ -356,7 +356,7 @@ func _format_and_card() -> void:
 	var recv_row: Dictionary = by_key.call("role:receiver")
 	_ok((recv_row.get("fields", {}) as Dictionary).has("scope") and (recv_row.get("fields", {}) as Dictionary).has("dial")
 		and MakeDress.ink("receiver", "scope", {}).to_html(false)
-			== String(ReceiverPart.FIELDS["ink"]["default"]).trim_prefix("#"),
+			== "49ff60",
 		"the receiver's entry carries its oscilloscope's color and its dial lamp's, the scope's own until set")
 	var glows := LaidTop.makes_of(Desk.RECIPE, fmt.document()) if sec.set_field("role:receiver", "dial", "#b8ffc8").is_empty() \
 		and sec.set_field("role:receiver", "scope", "#7fd4ff").is_empty() else {}
@@ -549,7 +549,7 @@ func _working() -> void:
 
 ## How far (degrees) lamp [param thing]'s light points off its shade's opening - its cone counted, so a cone wider than the
 ## opening is off by how much wider; and 180 where its light is not inside the shade.
-## What rows [param fmt] built alone keep of the desk in their block: their generic rows' `dispatch` ([LaidTopPart]).
+## What rows [param fmt] built alone keep of the desk in their block: their generic rows' `dispatch` ([TopPart]).
 static func _kept(fmt: LaidTopRows) -> Dictionary:
 	return (fmt.capture().get("parts", {}) as Dictionary).get("dispatch", {})
 
@@ -650,20 +650,20 @@ func _remade_live() -> void:
 	var inks := func() -> PackedStringArray:
 		return PackedStringArray([Color(String((md.clock() as FacePlaysPart).thing("terminal").face.holds("ink"))).to_html(false),
 			Color(String((md.clock() as FacePlaysPart).thing("radar").face.holds("ink"))).to_html(false),
-			Color(String((md.receiver() as ReceiverPart)._scope_face.holds("ink"))).to_html(false)])
+			Color(String((md.clock() as FacePlaysPart).thing("receiver").face.holds("ink"))).to_html(false)])
 	var own_inks: PackedStringArray = inks.call()
 	(subs.document["dispatch"] as Dictionary)["terminal_screen"] = {"text": "#ffb000"}
 	(subs.document["dispatch"] as Dictionary)["radar_screen"] = {"glow": "#ffa31a"}
 	(subs.document["dispatch"] as Dictionary)["receiver_glow"] = {"scope": "#7fd4ff"}
-	var own_static := (md.screens() as ScreensPart)._snow
+	var own_static := md.screen("feed")._snow
 	(subs.document["dispatch"] as Dictionary)["feed_screen"] = {"static": 0.03}
 	_document(md)
-	_ok(is_equal_approx(own_static, 0.12) and is_equal_approx((md.screens() as ScreensPart)._snow, 0.03),
+	_ok(is_equal_approx(own_static, 0.12) and is_equal_approx(md.screen("feed")._snow, 0.03),
 		"the security monitor's static set while the note plays is the snow over its picture (%.2f, was %.2f)"
-			% [(md.screens() as ScreensPart)._snow, own_static])
+			% [md.screen("feed")._snow, own_static])
 	_ok(own_inks
 		== PackedStringArray(["6eff81", "45ff5b",
-		String(ReceiverPart.FIELDS["ink"]["default"]).trim_prefix("#")])
+		"49ff60"])
 		and inks.call() == PackedStringArray(["ffb000", "ffa31a", "7fd4ff"])
 			and absf((md.part("opening") as OpeningPart).title().ink.h - Color.html("#ffb000").h) < 0.01
 		and (md.spine() as SpinePart).state.built_n == built_n,

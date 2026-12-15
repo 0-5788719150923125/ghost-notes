@@ -303,7 +303,7 @@ func _fixture() -> Episode:
 	for f in DirAccess.get_files_at(ep.dir):
 		Files.remove(ep.dir.path_join(f))
 	ep.write_json("plan", {"episode_title": "A Table Built Aside", "spread": {"name": "Three", "positions": [{"name": "One"},
-		{"name": "Two"}, {"name": "Three"}]}, "look": PrintedCard.look_safe({"deck_name": "The Test Deck", "candles": 1})})
+		{"name": "Two"}, {"name": "Three"}]}, "look": PrintedFace.look_safe({"deck_name": "The Test Deck", "candles": 1})})
 	ep.write_json("draw",
 		{"seed": ep.seed,
 			"cards": Dealt.listed(EpisodePlan.DEALT).shuffled(preload("res://tests/fixture_deck.gd").cards(), ep.seed,

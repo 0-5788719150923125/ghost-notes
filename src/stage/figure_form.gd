@@ -1,7 +1,7 @@
 extends RefCounted
 class_name FigureForm
 
-## FigureForm - a figure's piece made from measures (data/figures/forms/NAME.json): a form is a piece written once as sculpt
+## FigureForm - a part of a figure made from measures (data/figures/forms/NAME.json): a form is a piece written once as sculpt
 ## strokes whose numbers are formulas ([Formula], the one value notation `{"formula": "..."}`) over named measures, and a figure's
 ## piece that says `"form": NAME` with `measures` is made from it ([method expanded]) until its designer takes it over by writing
 ## its own `strokes`. A head, a body, a creature's snout: each a form in data, none in code.

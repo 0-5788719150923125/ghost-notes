@@ -1,0 +1,27 @@
+{
+	"label": "Lanterns down a street",
+	"blurb": "A unit's scene.",
+	"framing": "plane",
+	"view": false,
+	"steps": [
+		{
+			"layer": "relay",
+			"set": {
+				"sheets": 9,
+				"rows": 2,
+				"columns": 2,
+				"apart": 0.6,
+				"links": 1,
+				"among": 12,
+				"link_width": 0.5,
+				"faint": 0.05,
+				"cell_size": 0.09,
+				"packets": 1,
+				"yaws": [
+					0.25
+				],
+				"fov": 70.0
+			}
+		}
+	]
+}

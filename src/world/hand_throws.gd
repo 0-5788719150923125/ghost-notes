@@ -256,7 +256,7 @@ func begin() -> void:
 		return
 	_begun = true
 	var root := ProjectSettings.globalize_path(bake_root if not bake_root.is_empty()
-		else (PROBE_BAKES if AgentJobs.read_only() else BAKES))
+		else (PROBE_BAKES if Asking.jobs().read_only() else BAKES))
 	DirAccess.make_dir_recursive_absolute(root)
 	var stands: Array = solids.call()
 	var req := request(stands)

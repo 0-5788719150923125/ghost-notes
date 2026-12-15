@@ -1,6 +1,6 @@
 {"label": "Rainfall",
 	"blurb": "Slanting rain over a brooding sky, fog rolling through it: density and slant ride the audio, so a loud passage is a downpour.",
-	"framing": "field",
+	"rotation": ["drift"], "washes": true, "framing": "field",
 	"view": {"move": 0.02, "zoom": 0.03},
 	"fields": {
 		"storm": {"label": "Storm", "type": "choice", "options": "storms",

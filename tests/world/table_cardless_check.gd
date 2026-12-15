@@ -144,7 +144,7 @@ func _bare() -> void:
 		"no room is kept clear for cards")
 	_ok(not (format.plan_of()["laid"] as Array).any(func(l: Dictionary) -> bool: return l.has("full")), "its blueprint draws no deck")
 	var mask: Variant = _stood("the mask")
-	var written := Tables.ORIGIN + Vector2(0.0, -0.06)
+	var written := BuiltTop.ORIGIN + Vector2(0.0, -0.06)
 	_ok(mask is Vector2 and (mask as Vector2).distance_to(written) < 0.005,
 		"the thing written in the middle stands there: %s (written %s)" % [str(mask), str(written)])
 	var w: Work = format._work
@@ -187,6 +187,6 @@ func _control() -> void:
 			% [format._plan.dealt.source, (cards_part.pile as Array).size(), (cards_part.things as Array).size()])
 	_ok(not format.kept_clear(format.placer.apart()).is_empty(), "the control: a deck's table keeps its cards' room clear")
 	var mask: Variant = _stood("the mask")
-	var written := Tables.ORIGIN + Vector2(0.0, -0.06)
+	var written := BuiltTop.ORIGIN + Vector2(0.0, -0.06)
 	_ok(mask == null or (mask as Vector2).distance_to(written) > 0.01,
 		"the control: the thing written in the cards' room is moved off it or left off: %s" % str(mask))

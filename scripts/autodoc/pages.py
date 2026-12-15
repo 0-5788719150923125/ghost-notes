@@ -8,7 +8,7 @@ from typing import Any, Callable, Dict, List, Tuple, Optional
 
 from autodoc import types
 from autodoc.render import summary
-from autodoc.base import ROOT, SCENES_DIR, SCRIPTS, _write_if_changed, control, folder_lines, folder_of, scene_scripts, script_paths, warn
+from autodoc.base import ROOT, SCRIPTS, _write_if_changed, control, folder_lines, folder_of, scene_scripts, script_paths, warn
 from autodoc.maps import BOOT, CAPABILITY_WHERE, CLI_FLAGS, FOLDERS, GODOT_FLAGS, MACHINES, PLATFORMS, TOP_LEVEL, UPWARD
 from autodoc.gd import (
     Class, Expr, Script, _first, code_of, const, const_source, folder_scripts, format_definitions, format_parts, full_doc, items,
@@ -55,7 +55,6 @@ class Scene:
         t = script.text if script else ""
         self.script = script
         self.behaviors: List[str] = []
-        self.group = ""
         self.declaration = declaration_of(name) if name else {}
         kind = re.search(r'render_kind\s*=\s*"(\w+)"', t)
         self.render_kind = kind.group(1) if kind else ("scene3d" if script and script.extends == "Scene3D" else "canvas")
@@ -67,51 +66,39 @@ class Scene:
                              | {str(st["layer"]) for st in steps if isinstance(st, dict) and "layer" in st})
 
 
-def collect_scenes() -> Tuple[Dict[str, Scene], List[str]]:
-    """All scenes on disk, annotated with their Director registration: (name -> Scene, the roster's
-    group headings in order). A scene is a script that extends a scene base; the roster beside them
-    is a registry, not one. Its groups are the comments over its entries."""
+ROTATION = ("drift", "static", "fluid")
+
+
+def _rotation_problems(decl: Dict[str, Any]) -> List[str]:
+    """What is wrong with where [decl] (a scene's declaration) says it is drawn: behaviors no scene has, one named twice, a flag that
+    is none."""
+    said = decl.get("rotation", [])
+    out = [] if isinstance(said, list) else ["`rotation` is no list"]
+    if not out:
+        out += [f"`rotation` names {b!r}, no behavior of {', '.join(ROTATION)}" for b in said if b not in ROTATION]
+        out += ["`rotation` names one twice"] if len(set(map(str, said))) < len(said) else []
+    if not isinstance(decl.get("washes", False), bool):
+        out.append("`washes` is no yes or no")
+    return out
+
+
+def collect_scenes() -> Dict[str, Scene]:
+    """All scenes on disk, by name: the declarations, each with the behaviors its `rotation` names, and the storyboard's own stage.
+    The control, run first: a planted behavior no scene has and a flag that is none are each caught."""
+    control("collect_scenes", len(_rotation_problems({"rotation": ["drift", "spin"], "washes": 1})) == 2
+            and not _rotation_problems({"rotation": ["drift"], "washes": True}))
     scenes = {p.stem: Scene(s, p.stem) for p in scene_scripts()
               for s in [script_at(p)] if s.extends in SCENE_BASES}
     for p in sorted(DECLARED_DIR.glob("*.json")):
         if p.stem in scenes:
-            warn(f"src/legacy/scenes/{p.stem}.gd stands in for data/scenes/{p.stem}.json: a declared scene has no file")
-        else:
-            scenes[p.stem] = Scene(None, p.stem)
-    roster = const_source((SCENES_DIR / "roster.gd").read_text(), "SCENES")
-    if not roster:
-        warn("could not parse SceneRoster.SCENES")
-    groups: List[str] = []
-    group = ""
-    for line in roster.splitlines():
-        s = line.strip()
-        if s.startswith("#"):
-            group = s.lstrip("# ").strip()
+            warn(f"{scenes[p.stem].script.rel} stands in for data/scenes/{p.stem}.json: a declared scene has no script")
             continue
-        m = re.search(r'"path":\s*"res://(?:src/legacy/scenes/(\w+)\.gd|data/scenes/(\w+)\.json)".*?"behavior":\s*"(\w+)"', s)
-        if not m:
-            continue
-        name, behavior = m.group(1) or m.group(2), m.group(3)
-        if name not in scenes:
-            warn(f"SceneRoster.SCENES registers {name}, which has no scene file or declaration")
-            continue
-        scenes[name].behaviors.append(behavior)
-        scenes[name].group = group
-        if group not in groups:
-            groups.append(group)
-    return scenes, groups
+        scenes[p.stem] = Scene(None, p.stem)
+        for problem in _rotation_problems(scenes[p.stem].declaration):
+            warn(f"data/scenes/{p.stem}.json: {problem}")
+        scenes[p.stem].behaviors = sorted(scenes[p.stem].declaration.get("rotation", []))
+    return scenes
 
-
-def _split_group(group: str) -> Tuple[str, str]:
-    """A roster group comment -> (short section header, optional intro line).
-    The comment's lead (before ' - ' or a parenthetical) is the header; the
-    full comment becomes the intro when it says more than the header."""
-    if not group:
-        return "Core catalog", ""
-    head = re.split(r" - |\(", group, maxsplit=1)[0]
-    head = head.replace('"', "").strip().rstrip(".")
-    head = head[0].upper() + head[1:]
-    return head, md(group) if group.rstrip(".") != head else ""
 
 
 def options(text_: str, name: str) -> List[Any]:
@@ -144,10 +131,9 @@ def scene_entry(name: str, info: Scene) -> List[Block]:
                 lo, hi = (row.get("range") or [None, None])[:2]
                 said = f"`{lo}` to `{hi}`"
             else:
-                names = listed(str(row.get("names", ""))) if row.get("names") else []
                 shown: List[str] = []
                 for o in listed(str(row.get("options", ""))):
-                    o = str(names[o]) if names and type(o) is int and o < len(names) else str(o)
+                    o = str(o)
                     if o not in shown:
                         shown.append(o)
                 said = ", ".join(f"`{o}`" for o in shown)
@@ -161,15 +147,13 @@ def scene_entry(name: str, info: Scene) -> List[Block]:
                  " · ".join(facts), *told, source, level=3, missing=f"scenes/{name}.gd has no doc comment")
 
 
-def scenes_source(scenes: Dict[str, Scene], groups: List[str]) -> List[Block]:
+def scenes_source(scenes: Dict[str, Scene]) -> List[Block]:
     blocks: List[Block] = [
-        f"{len(scenes)} scenes: under `src/legacy/scenes/`, one class per file, "
-        "each documented by its own leading doc comment (reproduced here), and under `data/scenes/`, a declaration each. "
+        f"{len(scenes)} scenes: under `data/scenes/`, a declaration each, and the storyboard's own stage, a script. "
         "A scene is a seeded **definition** (`build_params(rng)`) modulated "
-        "by audio (`update`) and drawn through a view; registration in "
-        "`SceneRoster.SCENES` pairs it with one or more **behaviors** "
-        "(`static` / `drift` / `fluid`).",
-        "Legend per entry: render kind, registered behaviors, lifecycle. "
+        "by audio (`update`) and drawn through a view; its `rotation` names the **behaviors** it is drawn with "
+        "(`static` / `drift` / `fluid`), and `SceneRoster` reads the rotation off the declarations.",
+        "Legend per entry: render kind, behaviors, lifecycle. "
         "`morph in/out` are the typed geometries a scene can continuously "
         "hand over across a cut; `layers` are the [Layer](layers.md) "
         "components it composes.",
@@ -179,21 +163,13 @@ def scenes_source(scenes: Dict[str, Scene], groups: List[str]) -> List[Block]:
         "## Adding a scene",
         ADD_A_SCENE.rstrip(),
     ]
-    for group in groups:
-        names = [n for n in sorted(scenes) if scenes[n].behaviors and scenes[n].group == group]
-        if names:
-            header, intro = _split_group(group)
-            blocks += [f"## {header}"] + ([intro] if intro else [])
-            blocks += [b for n in names for b in scene_entry(n, scenes[n])]
-    unregistered = [n for n in sorted(scenes) if not scenes[n].behaviors]
-    if unregistered:
-        blocks += ["## On disk but not in the auto rotation",
-                   "Written as a scene but not registered in "
-                   "`SceneRoster.SCENES` - reachable only by storyboard (`stage`), "
-                   "`--scene` pin, or not reachable at all. If one of these "
-                   "should be in the rotation, register it; if it is retired, "
-                   "delete it."]
-        blocks += [b for n in unregistered for b in scene_entry(n, scenes[n])]
+    blocks.append("## In the rotation")
+    blocks += [b for n in sorted(scenes) if scenes[n].behaviors for b in scene_entry(n, scenes[n])]
+    apart = [n for n in sorted(scenes) if not scenes[n].behaviors]
+    if apart:
+        blocks += ["## Not in the rotation",
+                   "Its declaration names no `rotation`: reached by a storyboard, or pinned with `--scene`."]
+        blocks += [b for n in apart for b in scene_entry(n, scenes[n])]
     return blocks
 
 
@@ -298,7 +274,7 @@ def formats_source(base: Script) -> List[Block]:
     bases = {script_at(ROOT / rel).extends for rel in registered if (ROOT / rel).exists()}
     for path in script_paths():
         rel = path.relative_to(ROOT).as_posix()
-        if rel not in registered and path.stem != "format" and path.parent != SCENES_DIR \
+        if rel not in registered and path.stem != "format" \
                 and script_at(path).extends in kinds and script_at(path).class_name not in bases:
             warn(f"{rel} is a format no definition in data/formats/ names - it can never be selected")
     # how a flown camera follows: the Camera card's rows, and each format's own (a row's `follow`)
@@ -805,48 +781,30 @@ def cli_source(found: Dict[str, List[str]]) -> List[Block]:
 # ---------------------------------------------------------------------------
 
 ADD_A_SCENE = """\
-```gdscript
-extends GhostScene
+A scene is a file, `data/scenes/<its name>.json`, and adding one adds no script. Its `steps` compose layers by key, as forces are;
+its `fields` are what a storyboard entry may tell it, each the seed's until told:
 
-func build_params(rng: RandomNumberGenerator) -> Dictionary:
-    return {"count": rng.randi_range(6, 24), "hue": rng.randf()}
-
-func update(f: AudioFeatures, delta: float) -> void:
-    tick(f, delta)            # advance organic motion (speed-scaled by behavior)
-    drift_view(f)             # optional whole-scene camera drift (gated by behavior)
-    queue_redraw()
-
-func _draw() -> void:
-    begin_draw()              # push the view transform; draw around (0, 0) = center
-    for i in int(params.count):
-        var p := Vector2(0, -200 + i * 20)
-        p += Vector2(wobble("dot", i), 0) * 40   # per-element drift (fluid only)
-        draw_circle(p, 6, Color.from_hsv(params.hue, 0.7, 1.0))
+```json
+{
+	"label": "Quiet snow",
+	"blurb": "Flakes falling over a night sky.",
+	"framing": "field",
+	"rotation": ["drift"],
+	"fields": {"thick": {"label": "Thick", "type": "count", "range": [40, 120], "blurb": "How many flakes fall."}},
+	"steps": [
+		{"layer": "bed", "set": {"hue": 0.6}},
+		{"layer": "stars"},
+		{"layer": "snow", "set": {"count": {"field": "thick"}}}
+	]
+}
 ```
 
-Register it in `SceneRoster.SCENES` - `{"path": "res://src/legacy/scenes/my_scene.gd",
-"behavior": "fluid"}`, by path and never a preload - more than once with different behaviors to keep several looks. A oneshot
-sets `lifecycle = "oneshot"` in `build_params` and returns `true` from `finished()`. Weather and
-atmosphere are layers, composed the way forces are:
+Its `rotation` is the behaviors the Director draws it with, several to keep several looks (none, and only a storyboard reaches it);
+`"washes": true` says it reads well washed over another scene. What a step may say is `src/scene/scene_play.gd`'s header; the layers and what each can
+be told are in [layers.md](layers.md). Run `python docs.py`.
 
-```gdscript
-func build_params(rng):
-    framing = "field"
-    add_layer("bed", rng, {"hue": 0.6})      # a color wash behind everything
-    add_layer("snow", rng, {"count": 100})   # falling flakes over it
-    return {}
-
-func update(f, delta):
-    tick(f, delta); update_layers(f, delta); queue_redraw()
-
-func _draw():
-    begin_draw(); draw_layers()               # or draw_layers("back") ... geometry ... draw_layers("front")
-```
-
-Set `render_kind` in `build_params` so the scene is typed (`canvas` is the default). For real 3D,
-extend `Scene3D` instead: a `lens`, `add_body(...)` / `add_plane(...)` and a depth-sorted
-`render_world()`. The scene's own leading `##` doc comment is its entry in
-[scenes.md](scenes.md) - run `python docs.py`.
+A picture no layer kind draws is a new kind: a script in `src/layers/` that extends `Layer.Base`, a row of `Layer.REGISTRY`, and a
+second scene of it in `tests/fixtures/scenes/` beside the first.
 """
 
 
@@ -878,9 +836,8 @@ def index_page(scenes: Dict[str, Scene], features: List[Tuple[str, str, str, str
     ]
     for folder, title, desc in FOLDERS:
         blocks += [f"### `{folder}/` - {title}", desc]
-        if folder != "legacy/scenes":
-            blocks.append([f"- [`{s.name}.gd`](../{s.rel}) **{s.class_name or s.name}** - {summary(s.doc)}"
-                           for s in sorted(folder_scripts(folder), key=lambda s: s.name)])
+        blocks.append([f"- [`{s.name}.gd`](../{s.rel}) **{s.class_name or s.name}** - {summary(s.doc)}"
+                       for s in sorted(folder_scripts(folder), key=lambda s: s.name)])
     blocks.append(f"Scene scripts ({len(scenes)}) are cataloged separately in [scenes.md](scenes.md).")
     return page("Ghost Notes docs index", blocks)
 
@@ -910,7 +867,7 @@ def structure_source(edges: Dict[str, set], boot: Dict[str, Tuple[int, int]]) ->
         "and so does a listed one that is gone.",
         f"Between scripts today: {inside} references inside a folder, {down} down the "
         f"stack, {up} up it.",
-        "Where the code is: " + ", ".join(f"`{f}/` {folder_lines(f)[1]:,} lines" for f in ("legacy/scenes", "world"))
+        "Where the code is: " + ", ".join(f"`{f}/` {folder_lines(f)[1]:,} lines" for f in ("layers", "world"))
         + f", `data/` {sum(p.read_text().count(chr(10)) for p in (ROOT / 'data').rglob('*.json')):,} lines of JSON.",
         "## The stack, top first",
         table(["folder", "what it is", "scripts", "names"],
@@ -921,8 +878,7 @@ def structure_source(edges: Dict[str, set], boot: Dict[str, Tuple[int, int]]) ->
     ]
     for folder, title, desc in FOLDERS:
         blocks += [f"### `{folder}/` - {title}", desc]
-        if folder != "legacy/scenes":
-            blocks.append(", ".join(f"[`{s.name}`](../{s.rel})" for s in folder_scripts(folder)))
+        blocks.append(", ".join(f"[`{s.name}`](../{s.rel})" for s in folder_scripts(folder)))
     blocks.append("## What still points up")
     if not UPWARD:
         blocks.append("Nothing. Every reference between scripts stays in its folder or points down, "

@@ -79,7 +79,7 @@ static func prompt(show: String, title: String, description: String, given: Pack
 
 ## The writer's answer, landed, and written over the note's tags; why not, when it cannot be.
 func _land(text: String, feed: EpisodeFeed) -> Variant:
-	var got: Variant = land(TextGen.extract_json(text), "\n".join([feed.show_title(), feed.episode_title(), feed.description()]))
+	var got: Variant = land(WrittenJson.read(text), "\n".join([feed.show_title(), feed.episode_title(), feed.description()]))
 	if got is Dictionary:
 		var err := feed.replace_tags(DataPath.strings((got as Dictionary)["tags"]))
 		if not err.is_empty():

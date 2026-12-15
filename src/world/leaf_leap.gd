@@ -1,10 +1,10 @@
 class_name LeafLeap
 extends RefCounted
 
-## LeafLeap - a bound book opened far from where it lay: the leaves between go over as one HEAP, swung about the spine from the
+## LeafLeap - bound leaves opened far from where they lay: the leaves between go over as one HEAP, swung about the spine from the
 ## block they lay on onto the other, and the last few are FANNED one by one to the page wanted - never the book lying at another
 ## page from one frame to the next. What the bound book ([member OpenBook.leap]) keeps of a leap under way, and where everything
-## lies through it ([method lies]): pure, from how thick the two blocks were and are ([BookSection]).
+## lies through it ([method lies]): pure, from how thick the two blocks were and are ([BoundSection]).
 ##
 ## THE HEAP IS A THICK LEAF: its upper face is the page that lay open on the block it leaves, its under face the page that lies
 ## open once it has landed, each a leaf swung as a turning leaf is (a roll off the spine, an angle about it), and between them
@@ -138,9 +138,9 @@ func lies(k: float) -> Lies:
 	var high_l := maxf(was.x, to.x)
 	var high_r := maxf(was.y, to.y)
 	out.thick = high_r - out.right
-	var c0 := BookSection.crest_of(was.x, was.y)
-	var c1 := BookSection.crest_of(to.x, to.y)
-	var mid := BookSection.crest_of(out.left, out.right)
+	var c0 := BoundSection.crest_of(was.x, was.y)
+	var c1 := BoundSection.crest_of(to.x, to.y)
+	var mid := BoundSection.crest_of(out.left, out.right)
 	var crest := lerpf(c0, mid, smoothstep(0.0, 0.35, k)) if k < 0.5 else lerpf(mid, c1, smoothstep(0.65, 1.0, k))
 	out.crest_l = minf(crest, out.left)
 	out.crest_r = minf(crest, out.right)
@@ -150,15 +150,15 @@ func lies(k: float) -> Lies:
 	var on_left := c0 if back else c1
 	out.angle = PI * kk
 	out.bow = BOW * sin(out.angle)
-	var up0 := BookSection.roll_of(high_r, on_right)
-	var up1 := BookSection.roll_of(out.left, on_left)
-	out.roll_up = up0.lerp(BookSection.turned(up1), kk)
+	var up0 := BoundSection.roll_of(high_r, on_right)
+	var up1 := BoundSection.roll_of(out.left, on_left)
+	out.roll_up = up0.lerp(BoundSection.turned(up1), kk)
 	# (the face that is up lies a hair over the other, on either block)
-	out.spine_up = lerpf(high_r - BookSection.rise(up0), out.left - BookSection.rise(up1), kk) + OVER * lerpf(1.0, 0.5, kk)
-	var under0 := BookSection.roll_of(out.right, on_right)
-	var under1 := BookSection.roll_of(high_l, on_left)
-	out.roll_under = under0.lerp(BookSection.turned(under1), kk)
-	out.spine_under = lerpf(out.right - BookSection.rise(under0), high_l - BookSection.rise(under1), kk) \
+	out.spine_up = lerpf(high_r - BoundSection.rise(up0), out.left - BoundSection.rise(up1), kk) + OVER * lerpf(1.0, 0.5, kk)
+	var under0 := BoundSection.roll_of(out.right, on_right)
+	var under1 := BoundSection.roll_of(high_l, on_left)
+	out.roll_under = under0.lerp(BoundSection.turned(under1), kk)
+	out.spine_under = lerpf(out.right - BoundSection.rise(under0), high_l - BoundSection.rise(under1), kk) \
 		+ OVER * lerpf(0.5, 1.0, kk)
 	return out
 
@@ -167,7 +167,7 @@ func lies(k: float) -> Lies:
 ## [param bow], swung [param angle] about the spine it meets [param spine] high - as the leaves' shader lays a leaf
 ## ([LeafLine]).
 static func leaf_at(s: float, roll: Vector4, bow: float, angle: float, spine: float) -> Vector2:
-	var l := BookSection.line(s, roll, bow) - Vector2(PAST_SPINE, 0.0)
+	var l := BoundSection.line(s, roll, bow) - Vector2(PAST_SPINE, 0.0)
 	return Vector2(l.x * cos(angle) - l.y * sin(angle), l.x * sin(angle) + l.y * cos(angle) + spine)
 
 

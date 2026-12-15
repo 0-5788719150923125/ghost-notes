@@ -25,16 +25,16 @@ func _init(sound_key: String, sound_words: String, note_title := "") -> void:
 	title = note_title
 	var p := SoundEffects.patch_of(key)
 	draft = JSON.stringify(p, "\t") if not p.is_empty() else ""
-	_bind(SoundEffects.folder(key), "sound/designer", func(text: TextTools) -> Object:
-		var t := SoundTools.new()
-		t.text = text
-		t.key = key
-		t.rendered = func(h: Dictionary) -> void:
-			heard = h
-			changed.emit()
-		return t, "composer")
+	_bind(SoundEffects.folder(key), "sound/designer", func(text: Object) -> Object:
+		return Asking.ask("tools", ["sound", {"text": text, "key": key, "rendered": _heard}]), "composer")
 	# what the app asked for, kept in the person's conversation before the app's had one of their own
 	chat.set_aside(func(t: Dictionary) -> bool: return String(t.get("you", "")) == _make())
+
+
+# What was rendered for the designer to hear, [param h]: heard here as it is.
+func _heard(h: Dictionary) -> void:
+	heard = h
+	changed.emit()
 
 
 ## What the app asks the designer for: the sound made from its words.

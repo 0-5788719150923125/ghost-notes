@@ -361,7 +361,7 @@ func work_on_stage() -> Variant:
 	return null
 
 
-## The outline of the ground the set stands on ([method Tables.top_outline]'s keys): null where it is not the member's to say
+## The outline of the ground the set stands on ([method BuiltTop.top_outline]'s keys): null where it is not the member's to say
 ## ([method Work.ground_outline]).
 func work_ground_outline() -> Variant:
 	return null

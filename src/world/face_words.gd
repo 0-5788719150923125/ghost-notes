@@ -9,7 +9,7 @@ class_name FaceWords
 ## ([method say], [method PropRig.say]).
 ##
 ## On a face laid round a curved surface ([member sheet], [method Props._wrapped]) its words are bent with it, letter by letter: a
-## [Label3D] is flat whatever it lies on, so they are cut as shapes ([LetterCut], [method _wear]) - their ink, their edge under
+## [Label3D] is flat whatever it lies on, so they are cut as shapes ([GlyphCut], [method _wear]) - their ink, their edge under
 ## them, or their foil - and laid on the sheet the panel is.
 ##
 ## Built off the tree on a worker (a thing is), so it keeps what it was told and makes its nodes as it enters the tree, on the
@@ -472,7 +472,7 @@ func _wear() -> void:
 	var l := laid_now()
 	if String(l["text"]).strip_edges().is_empty() or float(l["pixel"]) <= 0.0:
 		return
-	var cut := LetterCut.of(String(l["text"]), font(), PX, CUT, _paged(), leading())
+	var cut := GlyphCut.of(String(l["text"]), font(), PX, CUT, _paged(), leading())
 	var px := float(l["pixel"])
 	if _paged():
 		var by := Transform2D(0.0, (l["at"] as Vector2) / px)

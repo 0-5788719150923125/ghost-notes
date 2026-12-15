@@ -1,7 +1,7 @@
 class_name PaintLayers
 extends RefCounted
 
-## PaintLayers - repaints a picture of the finished surface with the table's own paints and tools.
+## PaintLayers - repaints a picture of a finished surface with the paints and tools it was made of.
 ##
 ## Each operation (a tool, a pot, a manner, and where it works: an element of the decorator's, in its act's order) lays paint only
 ## where the canvas still differs from the picture, as far as the tool can resolve, and only where the tool's footprint fits. A
@@ -3214,39 +3214,7 @@ class Canvas extends RefCounted:
 		img.set_pixel(x, y, img.get_pixel(x, y).lerp(Color(0.3, 0.8, 1.0), 0.55 if mm % int(GRID * 5.0) == 0 else 0.3))
 
 
-## What picture [param face] (a file) is painted again with on [param table]'s first painted surface: `{canvas, tools: [{name,
-## thing, part, kind, mm, swab}], paints: [{name, color, pot, powder}], thing, part, frame, outline}`; nothing where there is no
-## picture, no surface, no cream or no tool.
-static func bench(table: Variant, face: String) -> Dictionary:
-	var ref := Image.load_from_file(face) if FileAccess.file_exists(face) else null
-	var skins := Skins.skins_of(table)
-	var kit := Skins.kit_of(DataPath.record(table))
-	if ref == null or skins.is_empty() or (kit["tools"] as Array).is_empty() \
-			or (kit["paints"] as Array).all(func(p: Dictionary) -> bool: return bool(p["powder"])):
-		return {}
-	var skin: Dictionary = skins[0]
-	var canvas := Canvas.new(skin, kit["paints"], ref)
-	return {"canvas": canvas, "thing": skin["thing"], "part": skin["part"], "frame": [canvas.frame.x, canvas.frame.y],
-		"outline": canvas.outline,
-		"tools": (kit["tools"] as Array).map(func(t: Dictionary) -> Dictionary: return t.merged({"swab": String(t.get("tip", "")) == Skins.SWAB_TIP})),
-		"paints": (kit["paints"] as Array).map(func(p: Dictionary) -> Dictionary: return p.merged({"color": "#" + (p["color"] as Color).to_html(false)}, true))}
-
-
 ## [param canvas] with [param ops] laid on it ([method Canvas.brought]).
 static func brought(canvas: Canvas, ops: Array) -> Dictionary:
 	return canvas.brought(ops)
 
-
-## Where on [param canvas] a writer's [param said] is: `{where: "all" or the path, holds}` - above 0 where it lies on the surface,
-## 0 where it does not, -1 for no path.
-static func region_told(canvas: Canvas, said: Variant) -> Dictionary:
-	var where := str(said).strip_edges()
-	if where.to_lower() == "all":
-		return {"where": "all", "holds": 1}
-	var over := canvas.covered(where)
-	return {"where": where, "holds": -1 if over.is_empty() else mini(over.count(1), 1)}
-
-
-## [param canvas] beside the picture it is painted from ([method Canvas.beside]), drawn on a worker: `{image}`.
-static func compared(canvas: Canvas) -> Dictionary:
-	return {"image": await Workers.away(func() -> Image: return canvas.beside(), "a canvas seen", null)}

@@ -1,10 +1,10 @@
-// A layer laid on the table (see src/world/tables.gd): a tablecloth, a runner, a square, a mat - woven in
+// A layer laid on the table (see src/world/built_top.gd): a tablecloth, a runner, a square, a mat - woven in
 // a fabric and a pattern (table_common.gdshaderinc), hanging over the table's edge where it passes it
 // (the drape is geometry; UV is the cloth's own flat space, cm), its ends fringed.
 shader_type spatial;
 render_mode blend_mix, depth_draw_opaque, cull_disabled, diffuse_burley, specular_schlick_ggx, alpha_to_coverage;
 
-// Tables.FABRICS: 1 linen, 2 cotton, 3 wool, 4 felt, 5 velvet, 6 silk, 7 brocade, 8 lace, 9 burlap
+// BuiltTop.FABRICS: 1 linen, 2 cotton, 3 wool, 4 felt, 5 velvet, 6 silk, 7 brocade, 8 lace, 9 burlap
 uniform int fabric = 2;
 uniform float sheen = 0.0;              // velvet's light at the edges, silk's along the threads
 uniform float fringe = 0.0;             // cm: tassels past its two ends (UV2.y is how far out)

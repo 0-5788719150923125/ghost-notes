@@ -3,7 +3,7 @@ class_name EnvironmentSoundDesign
 
 ## EnvironmentSoundDesign - one sound round a scene refined with a designer: the
 ## element's properties as a text the designer changes through its tools and HEARS ([EnvironmentSoundTools]), in a conversation
-## ([WriterChat], rules/sound/environment.md) kept in the sound's folder beside the note or the episode it is round, with its
+## ([TalkedOver], rules/sound/environment.md) kept in the sound's folder beside the note or the episode it is round, with its
 ## versions ([KeptVersions]). Refine… on the sound's entry opens it ([TextRefine], [EnvironmentSection]).
 ##
 ## A turn starts from the element as it stands. One that leaves it changed is a new version, put in its place at once (so its Test
@@ -14,6 +14,9 @@ class_name EnvironmentSoundDesign
 
 ## The rate a sound is heard at for its numbers, and how much of its start is passed over (its fade in, [constant
 ## Soundscape.FADE]).
+
+## How much of it is heard at a time, unless it asks for another stretch (s).
+const HEARD := 20.0
 const RATE := 44100
 const FADED := 2.0
 
@@ -44,11 +47,8 @@ static func at(folder: String) -> EnvironmentSoundDesign:
 
 
 func _init(folder: String) -> void:
-	_bind(folder, "sound/environment", func(t: TextTools) -> Object:
-		var tools := EnvironmentSoundTools.new()
-		tools.text = t
-		tools.hear = hear
-		return tools, "composer")
+	_bind(folder, "sound/environment", func(t: Object) -> Object:
+		return Asking.ask("tools", ["environment_sound", {"text": t, "hear": hear}]), "composer")
 
 
 ## The element as it stands, {} where nobody holds it.
@@ -124,7 +124,7 @@ func about() -> Dictionary:
 		"about": Registry.blurb(Surroundings.KINDS, kind) if Surroundings.KINDS.has(kind) else "", "fields": fields,
 			"words": words,
 		"has_words": not words.is_empty(), "calls": calls, "has_calls": not calls.is_empty(), "seconds": "%d"
-			% int(EnvironmentSoundTools.HEARD)}
+			% int(HEARD)}
 
 
 ## The draft heard for [param seconds], as the element would be with it ([EnvironmentSoundTools]' `hear`): `{text}` or `{error}`,

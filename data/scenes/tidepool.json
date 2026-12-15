@@ -1,6 +1,6 @@
 {"label": "Tidepool",
 	"blurb": "Straight down into a hand's depth of clear moving water in full daylight, over sand, stones and weed. The sun is bent through the surface and gathers in a bright net on the floor; each part of the sound raises its own waves, and a beat drops a ring in.",
-	"framing": "field",
+	"rotation": ["drift", "static"], "washes": true, "framing": "field",
 	"view": {"move": 0.012, "zoom": 0.018},
 	"fields": {
 		"wave_speed": {"label": "Wave speed", "type": "number", "range": [0.08, 0.17], "default": null,

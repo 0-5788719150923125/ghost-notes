@@ -47,12 +47,8 @@ func _init(ornament: String) -> void:
 	name = ornament
 	kind = String(OrnamentLibrary.find(name).get("kind", OrnamentLibrary.ORNAMENT))
 	draft = OrnamentLibrary.code_of(name)
-	_bind(OrnamentLibrary.folder(name), "table/ornament_designer", func(t: TextTools) -> Object:
-		var tools := OrnamentTools.new()
-		tools.text = t
-		tools.name = name
-		tools.kind = kind
-		return tools)
+	_bind(OrnamentLibrary.folder(name), "table/ornament_designer", func(t: Object) -> Object:
+		return Asking.ask("tools", ["ornament", {"text": t, "name": name, "kind": kind}]))
 
 
 ## What the designer is told it works on: the system prompt's names (rules/table/ornament_designer.md), `texture` where it

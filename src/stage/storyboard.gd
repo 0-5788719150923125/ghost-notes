@@ -146,6 +146,12 @@ const SPAN := {
 }
 
 
+
+## A storyboard's own stage is a scene its script plays, in the rotation or not at all.
+static func _static_init() -> void:
+	SceneRoster.register("stage", "res://src/stage/stage.gd")
+
+
 ## The storyboard in the file [param file], in its loaded form ([method from_data]); named after the file
 ## where it names itself nothing.
 static func load_file(file: String) -> Dictionary:

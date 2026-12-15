@@ -5,7 +5,7 @@ class_name SetTop
 ## it whole in 3D ([method model]); its properties - size, shape, edge, base, what it is made of and its finish; a cloth's fabric,
 ## pattern, colors, size and lie - are its forms' ([Described]: data/forms/table_top.json, cloth.json), each change a hand's
 ## version of the set ([method SetWritten.change]), and one unset is its maker's again. Refine… has an agent rewrite the top and
-## cloths as a person says ([method ShowProducer.reworked]), in the background, its progress on the row. A cloth's × takes it off.
+## cloths as a person says ([method StepAsker.reworked]), in the background, its progress on the row. A cloth's × takes it off.
 ##
 ## Test: tests/world/table_prop_unit.gd (its values), tests/app/episode_props_check.gd.
 
@@ -42,7 +42,7 @@ static func _cloth_form() -> Dictionary:
 
 # What made-safe top [param top] is, by its rows.
 static func _top_values(top: Dictionary) -> Dictionary:
-	return Described.values(_top_form(), Tables.written(top))
+	return Described.values(_top_form(), BuiltTop.written(top))
 
 
 # What a made-safe cloth is, in a line: what its maker said it is, or its fabric and pattern.
@@ -86,16 +86,16 @@ func rows() -> Array:
 	var busy := PropRefining.busy(_changing())
 	var it := of_set.called
 	var by := of_set.pipeline.by_of(of_set.step)
-	var verbs: Array = [{"key": "refine", "label": "Refine…", "off": busy, "pressed": _is_open(),
+	var verbs: Array = [{"key": "refine", "label": "Refine…", "asks": "steps", "off": busy, "pressed": _is_open(),
 		"tip": "An agent is refining it now." if busy else "Have an agent change the %s as you say - its top, what holds it up, the cloths on it. It runs while you work on; the %s before is kept a version back." % [it, it]}]
 	if not theirs().is_empty() and not _same(theirs(), of_set.made):
 		verbs.append({"key": "own", "label": by.left(1).to_upper() + by.substr(1) + "'s",
 			"tip": "The %s and its cloths back as the %s laid them, the things on it as they are; the one you changed is kept a version back." % [it, by]})
 	var why := String(top.get("why", ""))
-	var out: Array = [{"key": TOP, "name": "The " + it, "line": Tables.summary({"top": top}), "group": "top",
+	var out: Array = [{"key": TOP, "name": "The " + it, "line": BuiltTop.summary({"top": top}), "group": "top",
 		"tip": why if not why.is_empty() else "The %s everything stands on." % it,
-		"picture": library.pictures.of_made(Tables.alone_hash(spec, seed, paint[1]), func() -> Dictionary: return await Tables.alone_away(spec, seed, paint[0])),
-		"verbs": verbs, "fields": Described.shown(_top_form(), Tables.written(top)), "refining_as": _changing(),
+		"picture": library.pictures.of_made(BuiltTop.alone_hash(spec, seed, paint[1]), func() -> Dictionary: return await BuiltTop.alone_away(spec, seed, paint[0])),
+		"verbs": verbs, "fields": Described.shown(_top_form(), BuiltTop.written(top)), "refining_as": _changing(),
 		"values": _yours(_top_values(top), _top_values(theirs().get("top", top))),
 		"remove_off": "The %s stays: everything stands on it." % it}]
 	for i in _cloths().size():
@@ -183,8 +183,8 @@ func set_field(key: String, field: String, value: Variant) -> String:
 ## The top as written ([param raw], a set's `top`; anything else: the default) with property [param field] at [param value], read
 ## against what it is made safe now ([param made]).
 static func told_top(raw: Variant, made: Dictionary, field: String, value: Variant) -> Dictionary:
-	var t: Dictionary = raw if raw is Dictionary and not (raw as Dictionary).is_empty() else Tables.DEFAULT_TOP
-	return Described.put(_top_form(), t, Tables.written(made), field, value)
+	var t: Dictionary = raw if raw is Dictionary and not (raw as Dictionary).is_empty() else BuiltTop.DEFAULT_TOP
+	return Described.put(_top_form(), t, BuiltTop.written(made), field, value)
 
 
 ## The cloths as written ([param raw], a set's `layers`; null for the default cloth) with cloth [param i]'s property [param field]
@@ -232,7 +232,7 @@ func model() -> Dictionary:
 	of_set.read()
 	if not (of_set.made.get("top") is Dictionary):
 		return {}
-	var made: Dictionary = await Tables.alone_away(_spec(), of_set.episode().seed, _painted()[0])
+	var made: Dictionary = await BuiltTop.alone_away(_spec(), of_set.episode().seed, _painted()[0])
 	return PropStudio.model_made(made) if not made.is_empty() else {}
 
 
@@ -256,7 +256,7 @@ func _open_refine() -> String:
 		_refine.asked.connect(_refine_asked)
 		_refine.stopped.connect(func() -> void:
 			if of_set.episode() != null:
-				AgentJobs.give_up(_changing()))
+				Asking.jobs().give_up(_changing()))
 	var busy := PropRefining.busy(_changing())
 	_refine.working(busy)
 	if not busy and String(PropRefining.of(_changing()).get("state", "")) == "failed":
@@ -285,7 +285,9 @@ func _refine_asked(direction: String, pick: Dictionary) -> void:
 # what it is doing ([PropRefining]), and the window while it is open.
 static func _rework(ep: Episode, step: String, called: String, words: String, pick: Dictionary, win: PropRefine) -> void:
 	var key := ShowProducer.changing_key(ep, step)
-	var err := await ShowProducer.of(ep).reworked(step, words, pick, func(line: String, _id: String) -> void:
+	# (held while it is asked: its asker only looks to it)
+	var maker := ShowProducer.of(ep)
+	var err := await maker.asker.reworked(step, words, pick, func(line: String, _id: String) -> void:
 		PropRefining.say(key, line)
 		if is_instance_valid(win) and not line.is_empty():
 			win.say("An agent is refining the %s: %s" % [called, line]))

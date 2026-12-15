@@ -185,8 +185,9 @@ func refine(feed: EpisodeFeed, i: int, direction: String, pick := {}) -> String:
 	if spec.has("error"):
 		return String(spec["error"])
 	var agent := String(spec["backend"])
-	if not ImageGen.make(agent).available():
-		return "%s is not installed" % Registry.label(ImageGen.REGISTRY, agent)
+	var away := Asking.no_painter(agent)
+	if not away.is_empty():
+		return away
 	var v: Dictionary = versions(feed)[i]
 	var got := {"picture": String(v.get("picture", "")), "words": String(v.get("words", "")),
 		"lettering": String(v.get("lettering", "")), "after": v.get("after", []) if v.get("after") is Array else [],
@@ -214,7 +215,7 @@ func refine_job(feed: EpisodeFeed, i: int, direction: String, pick := {}) -> Dic
 	var p: Variant = pick if not String(pick.get("agent", "")).is_empty() else \
 		(_painter_of.call() if _painter_of.is_valid() else {})
 	var who: Dictionary = p if p is Dictionary else {}
-	var agent := String(who.get("agent", ImageGen.REGISTRY.keys()[0]))
+	var agent := String(who.get("agent", Asking.first_painter()))
 	return {"kind": "image", "backend": agent, "model": String(who.get("model", "")), "effort": String(who.get("effort", "")),
 		"prompt": refining(vs[i], direction, _portrait()), "refs": [from],
 		"target": feed.folder().path_join(_next_in(feed.folder()) + ".png")}
@@ -285,7 +286,7 @@ static func prompt(show: String, title: String, description: String, words: Stri
 
 
 func _land(text: String, feed: EpisodeFeed) -> Variant:
-	return land(TextGen.extract_json(text), _shown(feed))
+	return land(WrittenJson.read(text), _shown(feed))
 
 
 ## The writer's answer [param d] as kept: `{picture, words, lettering, after}` - what the painter paints, the words on it (maybe
@@ -319,7 +320,7 @@ func _after(got: Dictionary, feed: EpisodeFeed) -> Dictionary:
 	follow["after"] = (got["after"] as Array).slice(0, REFS_MOST)
 	if (follow["after"] as Array).is_empty():
 		follow["after"] = spread(_shown(feed), REFS_MOST)
-	return {"kind": "image", "backend": String(pick.get("agent", ImageGen.REGISTRY.keys()[0])),
+	return {"kind": "image", "backend": String(pick.get("agent", Asking.first_painter())),
 		"model": String(pick.get("model", "")), "effort": String(pick.get("effort", "")),
 		"prompt": painting(follow, _portrait()), "refs": follow["after"],
 		"target": feed.folder().path_join(_next_in(feed.folder()) + ".png")}

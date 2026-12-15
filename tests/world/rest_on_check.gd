@@ -238,7 +238,7 @@ func _rests() -> bool:
 			LayoutPlacer.limits("table").high])
 	# ...and through the table's own sanitizing
 	var safe := SetPart.described({"things": [_thing("a slate"), _thing("a shell", "a slate"), _thing("a key", "a key")],
-		"materials": {"wood": {"kind": "wood", "color": "#8a6a3a"}}}, PrintedCard.palette_of({}), "table")
+		"materials": {"wood": {"kind": "wood", "color": "#8a6a3a"}}}, PrintedFace.palette_of({}), "table")
 	var got := {}
 	for t: Variant in safe["things"]:
 		got[String((t as Dictionary)["name"])] = t

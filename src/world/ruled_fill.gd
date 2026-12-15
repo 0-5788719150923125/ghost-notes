@@ -1,7 +1,7 @@
 extends RefCounted
 class_name RuledFill
 
-## RuledFill - what is written down a ruled page ([Pad.Page]), each thing where the one before it leaves room: a hand's line on
+## RuledFill - what is written down ruled lines ([Pad.Page]), each thing where the one before it leaves room: a hand's line on
 ## the next rule ([HandLines]), a formula or words TeX set with its baseline on one, a drawing across the column's middle, and the
 ## page turned where the next would run off its foot. Pure: a function of the actions, the typeset sizes and its row ([constant
 ## SCHEMA]: the rules left empty and the clear kept round a drawing, a definition's `fill`).

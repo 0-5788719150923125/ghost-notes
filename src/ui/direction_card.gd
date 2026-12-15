@@ -6,7 +6,7 @@ class_name DirectionCard
 ## is written in.
 ##
 ## Refine… stands in that window ([method TextField.add_action]): a conversation with a writer about the direction ([TextRefine],
-## [WriterChat]), who reads the note and changes the direction where the author sees it, turn after turn, each change one the
+## [TalkedOver]), who reads the note and changes the direction where the author sees it, turn after turn, each change one the
 ## window's undo takes back. Who it talks to is picked there. The conversation is kept in the note's folder and goes on with the
 ## window closed; the card says what the writer is doing meanwhile.
 ##
@@ -27,7 +27,7 @@ var _workspace: Object = null
 var _note_path := ""
 var _folder := ""
 var _attached: Array = []
-var _chat: WriterChat = null
+var _chat: TalkedOver = null
 var _refine: TextRefine = null
 
 
@@ -55,6 +55,7 @@ func _init() -> void:
 	add_child(_field)
 	_refine_btn = Button.new()
 	_refine_btn.text = "Refine…"
+	_refine_btn.visible = TalkedOver.offered()
 	_refine_btn.tooltip_text = ("Talk the direction over with a writer: it reads the note and what you wrote here - a line is "
 		+ "enough - and changes the direction as you ask, where you see it, in the note's own terms. The note itself is left as it is.")
 	_refine_btn.toggle_mode = true
@@ -99,9 +100,9 @@ func text() -> String:
 
 
 ## The conversation about the direction, bound to this card's box: the one live in the note's folder, or read from it.
-func chat() -> WriterChat:
+func chat() -> TalkedOver:
 	if _chat == null:
-		_chat = WriterChat.at(TextRefine.folder_for(_folder, "direction"))
+		_chat = TalkedOver.at(TextRefine.folder_for(_folder, "direction"))
 	_chat.read_text = text
 	_chat.apply = _field.splice
 	_chat.read_note = _note_words
@@ -109,7 +110,7 @@ func chat() -> WriterChat:
 	return _chat
 
 
-## What the writer is told it works on ([method WriterChat.system_of]).
+## What the writer is told it works on ([method TalkedOver.system_of]).
 func about() -> Dictionary:
 	return {"what": "the note's Direction", "title": _note_title(), "direction": true, "parts": TextRefine.parts_of(_attached),
 		"marks": []}

@@ -38,6 +38,7 @@ func _init() -> void:
 
 
 func _run() -> void:
+	AgentsHere.register()
 	await process_frame
 	Episode.root = ROOT
 	_steps()
@@ -186,20 +187,20 @@ func _face() -> void:
 	Files.write_text(ep.dir.path_join("face.json"),
 		JSON.stringify({"on": "mask/face", "at": [at.x, at.y], "size": [size.x, size.y], "px": 3.0}))
 	painted.save_png(ep.file_of("image:face"))
-	_ok(prod._land("image:face", {"ok": true}) and FileAccess.file_exists(ep.dir.path_join("face_ref.png")),
+	_ok(AskedSteps.of(prod).land("image:face", {"ok": true}) and FileAccess.file_exists(ep.dir.path_join("face_ref.png")),
 		"a painting that lies on it lands, with what the surface wears of it")
 	moved.save_png(ep.file_of("image:face"))
-	_ok(not prod._land("image:face", {"ok": true}) and not ep.has("image:face") and (ep.sent_back("image:face") as Array).size()
+	_ok(not AskedSteps.of(prod).land("image:face", {"ok": true}) and not ep.has("image:face") and (ep.sent_back("image:face") as Array).size()
 		== 1,
 		"control: one that does not lie on it is removed, and the next painter told why")
 	Files.remove(ep.dir.path_join("sent_back_face.json"))
 	painted.save_png(ep.file_of("image:face"))
-	prod._land("image:face", {"ok": true})
+	AskedSteps.of(prod).land("image:face", {"ok": true})
 	var err := prod._lands("check:face", JSON.stringify({"verdict": "repaint", "faults": ["the band is off the mouth"]}))
 	_ok(err.is_empty() and not ep.has("image:face") and not FileAccess.file_exists(ep.dir.path_join("face_ref.png"))
 		and (ep.sent_back("image:face") as Array).size() == 1,
 		"sent back, it is painted again with what was wrong: %s %s" % [err, ep.sent_back("image:face")])
-	_ok(String(prod.question("image:face")["prompt"]).contains("the band is off the mouth"),
+	_ok(String(AskedSteps.of(prod).question("image:face")["prompt"]).contains("the band is off the mouth"),
 		"and the painter is told it")
 	painted.save_png(ep.file_of("image:face"))
 	_ok(prod._lands("check:face", JSON.stringify({"verdict": "keep", "faults": []})).is_empty() and ep.has("check:face")
@@ -215,8 +216,8 @@ func _surfaces() -> void:
 	_ok(absf(fr.x - 150.0) < 1.0 and absf(fr.y - 210.0) < 1.0, "the surface is 150 x 210 mm: %s" % fr)
 	_ok(not String((s[0] as Dictionary)["outline"]).is_empty() and ((s[0] as Dictionary)["landmarks"] as Dictionary).size() > 10,
 		"with its outline and landmarks")
-	_ok(Skins.told(s[0]).contains("left eye") and Skins.told(s[0]).contains("150 mm across"), "and is told: %s"
-		% Skins.told(s[0]).get_slice("\n", 0))
+	_ok(PaintedTold.skins_told(s[0]).contains("left eye") and PaintedTold.skins_told(s[0]).contains("150 mm across"), "and is told: %s"
+		% PaintedTold.skins_told(s[0]).get_slice("\n", 0))
 	_ok(Skins.skins_of({"things": [{"name": "a cup",
 		"parts": [{"shape": "lathe", "profile": [[0, 0], [3, 0], [3, 5], [0, 5]]}]}]}).is_empty(),
 		"control: a table with no `skin` has no surface")

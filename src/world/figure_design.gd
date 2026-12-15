@@ -64,14 +64,9 @@ static func forget(figure: String) -> void:
 func _init(figure: String) -> void:
 	name = figure
 	draft = JsonLayout.text(FigureLibrary.spec_of(name))
-	_bind(FigureLibrary.folder_of(name), "figures/designer", func(t: TextTools) -> Object:
-		var tools := FigureTools.new()
-		tools.text = t
-		tools.folder = FigureLibrary.folder_of(name)
-		tools.reference = reference
-		tools.rendered = func(path: String) -> void: last_render = path
-		tools.drafted = show_draft
-		return tools)
+	_bind(FigureLibrary.folder_of(name), "figures/designer", func(t: Object) -> Object:
+		return Asking.ask("tools", ["figure", {"text": t, "folder": FigureLibrary.folder_of(name), "reference": reference,
+			"rendered": func(path: String) -> void: last_render = path, "drafted": show_draft}]))
 
 
 ## What the designer is told it works on: the system prompt's names (rules/figures/designer.md).
@@ -94,7 +89,7 @@ func about() -> Dictionary:
 		"faces": ", ".join(PackedStringArray(FigureTake.FACES.keys())),
 			"hands": ", ".join(PackedStringArray(FigureBody.HANDS.keys())),
 		"slots": "\n".join(slots), "looks": "; ".join(looks), "sculpt": String(Props.SHAPES.get("sculpt", "")),
-		"reference": not reference.is_empty(), "stages": FigureTools.stages_said(), "worn_language": FigureDesign.worn_language(),
+		"reference": not reference.is_empty(), "stages": Asking.ask("figure_stages"), "worn_language": FigureDesign.worn_language(),
 		"tall": str(roundi(FigureBody.tall_of(FigureBody.rest_of(FigureLibrary.plain()["joints"] as Dictionary))))}
 
 

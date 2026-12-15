@@ -1,7 +1,7 @@
 extends RefCounted
 class_name PassageMarks
 
-## PassageMarks - what a script says of the book it reads from, written as marks among its words ([PassagesPart]; the text read
+## PassageMarks - what a script says of the text it reads from, written as marks among its words ([PassagesPart]; the text read
 ## from is a [VerseText]):
 ##
 ##   <!-- open: Mark 11 -->                the book is opened there: the page that reference begins on lies open

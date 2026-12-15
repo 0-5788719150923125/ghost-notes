@@ -53,7 +53,7 @@ func sounds() -> Array:
 	return out
 
 
-func chat_of(key: String) -> WriterChat:
+func chat_of(key: String) -> TalkedOver:
 	return chat_for(_cls(key))
 
 
@@ -279,12 +279,12 @@ func anew() -> void:
 		hands.keep("sounds", row)
 
 
-## The conversation about sound [param cls] ([TextRefine], [WriterChat]): a writer who changes its knobs - heard in every act
+## The conversation about sound [param cls] ([TextRefine], [TalkedOver]): a writer who changes its knobs - heard in every act
 ## that calls it - each change a version in the library, heard at once.
-func chat_for(cls: String) -> WriterChat:
+func chat_for(cls: String) -> TalkedOver:
 	if cls.is_empty():
 		return null
-	var chat := WriterChat.at(TextRefine.folder_for(_kept_in, "sound-" + Manuscript.slug(cls)))
+	var chat := TalkedOver.at(TextRefine.folder_for(_kept_in, "sound-" + Manuscript.slug(cls)))
 	chat.role = "composer"
 	chat.read_text = func() -> String: return String(sound_of(cls)["words"])
 	chat.apply = func(at: int, gone: int, put: String) -> void:
@@ -296,8 +296,9 @@ func chat_for(cls: String) -> WriterChat:
 			"knobs": ActTune.told(), "layers": ActTune.layers_told(), "parts": [], "marks": [], "has_parts": false,
 			"has_marks": false}
 	# (heard as it stands, knobs and all, before and after each change)
-	chat.toolset = func(t: TextTools) -> Object:
-		return DraftTools.of("act_sound", "", {"beside": t, "heard": func(windows: int) -> Dictionary: return heard_of(cls, windows)})
+	chat.toolset = func(t: Object) -> Object:
+		return Asking.ask("draft_tools", ["act_sound", "", {"beside": t,
+			"heard": func(windows: int) -> Dictionary: return heard_of(cls, windows)}])
 	return chat
 
 

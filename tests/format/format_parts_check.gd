@@ -21,7 +21,7 @@ extends "res://tests/check_case.gd"
 ##   stands nothing for the eye to see.
 ## - A BOOK'S ANSWERS ARE THE PART BESIDE IT'S, set on what the book shares (the pop-up book's boards and paper, the notebook's
 ##   letters; the novel, the control, keeps its own); each book is framed by its framing part ([BookFramingPart]) and seen by its
-##   page camera ([PageCameraPart]), and the pop-up book's wide view, asked as its desk is dressed, stands above the book looking
+##   page camera ([FlatCameraPart]), and the pop-up book's wide view, asked as its desk is dressed, stands above the book looking
 ##   down (the novel, with no desk, has none: the control).
 ## - THE READING FORMATS SEE THROUGH THEIR DEFINITION'S WORLD (Novel, Notebook, Pop-up book, Tablet, Comic: [WorldPart]): mounted,
 ##   each format's eye is its world part's, current, at the lens and nearest its definition names, and its stage is set as every
@@ -268,7 +268,7 @@ func _books() -> void:
 				"%s's book takes the answers of the part beside it (a bare spread %s, the page %s)" % [k, by, drawn])
 			# ...and is seen by its own camera part, which a book in another hand tells where to look: the pop-up book's wide view
 			# stands above the book looking down on it, asked as its desk is dressed (the novel has no desk to dress: the control)
-			_ok(made.part(BookFramingPart) != null and made.part(PageCameraPart) != null,
+			_ok(made.part(BookFramingPart) != null and made.part(FlatCameraPart) != null,
 				"%s's book has no framing part or no page camera beside it" % k)
 			var top := made.part_by("top") as TopPart
 			var wide: Variant = null

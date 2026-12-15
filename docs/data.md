@@ -29,14 +29,11 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | [`columns`](#columns) | `data/columns` | catalog | [src/render/type_column.gd](../src/render/type_column.gd) |
 | [`ways`](#ways) | `data/ways` | authored | [src/world/carry_ways.gd](../src/world/carry_ways.gd) |
 | [`pipelines`](#pipelines) | `data/pipelines` | authored | [src/note/pipeline.gd](../src/note/pipeline.gd) |
-| [`toolsets`](#toolsets) | `data/toolsets` | authored | [src/note/draft_tools.gd](../src/note/draft_tools.gd) |
+| [`toolsets`](#toolsets) | `data/toolsets` | authored | [src/agent/draft_tools.gd](../src/agent/draft_tools.gd) |
 | [`plays`](#plays) | `data/plays` | authored | [src/world/face_plays_part.gd](../src/world/face_plays_part.gd) |
-| [`prints`](#prints) | `data/prints` | authored | [src/world/printed_card.gd](../src/world/printed_card.gd) |
+| [`prints`](#prints) | `data/prints` | authored | [src/world/printed_face.gd](../src/world/printed_face.gd) |
 | [`typists`](#typists) | `data/typists` | authored | [src/world/typist.gd](../src/world/typist.gd) |
 | [`bands`](#bands) | `data/bands` | authored | [src/world/radio_band.gd](../src/world/radio_band.gd) |
-| [`handsets`](#handsets) | `data/handsets` | authored | [src/world/handset.gd](../src/world/handset.gd) |
-| [`browsed`](#browsed) | `data/browsed` | authored | [src/world/browsed.gd](../src/world/browsed.gd) |
-| [`screens`](#screens) | `data/screens` | authored | [src/world/small_screen.gd](../src/world/small_screen.gd) |
 | [`dealt`](#dealt) | `data/dealt` | authored | [src/world/dealt.gd](../src/world/dealt.gd) |
 | [`holds`](#holds) | `data/holds` | authored | [src/world/held_up.gd](../src/world/held_up.gd) |
 | [`lays`](#lays) | `data/lays` | authored | [src/world/laid_flat.gd](../src/world/laid_flat.gd) |
@@ -49,7 +46,7 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | [`layered`](#layered) | `data/layered` | authored | [src/world/layered_design.gd](../src/world/layered_design.gd) |
 | [`lands`](#lands) | `data/lands` | authored | [src/world/land_kind.gd](../src/world/land_kind.gd) |
 | [`ledgers`](#ledgers) | `data/ledgers` | authored | [src/world/ledger.gd](../src/world/ledger.gd) |
-| [`stagings`](#stagings) | `data/stagings` | authored | [src/world/page_staging.gd](../src/world/page_staging.gd) |
+| [`stagings`](#stagings) | `data/stagings` | authored | [src/world/still_staging.gd](../src/world/still_staging.gd) |
 | [`films`](#films) | `data/films` | authored | [src/world/filmed_top.gd](../src/world/filmed_top.gd) |
 | [`played`](#played) | `data/played` | authored | [src/world/played_kind.gd](../src/world/played_kind.gd) |
 | [`rounds`](#rounds) | `data/rounds` | authored | [src/world/sat_round.gd](../src/world/sat_round.gd) |
@@ -182,7 +179,7 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | `things.*.reaches` | meters |  | How far its make reaches its head out from its base, over the work. |
 | `things.*.foot` | meters |  | How far round it what stands on the desk reaches, where its make reaches out over the desk (a lamp's head). |
 | `things.*.layer` | toggle |  | It lies under the pad, not on the desk ([DressedTop]). |
-| `things.*.face` | key |  | The material of what must be seen of it, kept in the frame before the rest ([method Layout.pack]; a dog tag's bone). |
+| `things.*.face` | key |  | The material of what must be seen of it, kept in the frame before the rest ([method StoodOn.packed]; a dog tag's bone). |
 | `things.*.stack` | record |  | Several of its make lie closed in a pile ([method Stacked.shut]). |
 | `things.*.stack.draws` | key | yes | What is drawn of them (the top's `draws`): a list, each one's own. |
 | `things.*.stack.most` | number | yes | The most the pile stands (centimeters): its pages are thinned to keep under it. |
@@ -326,7 +323,7 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | `shots.*.label` | text | yes | Its name. |
 | `shots.*.blurb` | text | yes | What it holds. |
 | `shots.*.tall` | fraction | yes | How much of a person's standing height the frame's height holds, from the top of their head. |
-| `pages` | record | yes | What one page may hold ([CutoutPages]). |
+| `pages` | record | yes | What one page may hold ([CutoutStills]). |
 | `pages.cast` | count | yes | The most in its cast: more is a crowd nobody reads on a phone. |
 | `pages.person` | number | yes | How tall a character stands where nobody says (centimeters). |
 | `pages.thing` | number | yes | How tall a thing stands where nobody says (centimeters). |
@@ -501,6 +498,9 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | `.*.of` | data |  | For a `list`: what each is, a row's type and options ([method Described.safe]). |
 | `.*.least` | whole |  | ...the fewest it may be: fewer, and it is its default. |
 | `.*.most` | whole |  | ...and the most: the first so many. |
+| `.*.needed` | key |  | The line said where nothing is written at its place ([method Described.lacking]). |
+| `.*.each` | key |  | For a `map` that says something of each of those it is asked for: the line said of one it has nothing of. |
+| `.*.rows` | data |  | ...and what it says of one, rows as these are. |
 | `.*.from` | list of data |  | Where in what is made so far its default lies ([method Described.safe]). |
 | `.*.when` | list of record |  | What it is where other rows are something ([method Described.safe]). |
 | `.*.when[].where` | map of list |  | What they must be. |
@@ -682,14 +682,16 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | `blurb` | text | yes | How a thing goes along it, in a sentence. |
 | `grip` | vec3 |  | The point of the thing that goes the way, the rest turning about it (m, its own space). |
 | `keys` | list of record | yes | Where it is by when, in order; it sets out from `from`. The last is the way's own length. |
-| `keys[].at` | seconds | yes | When it is there (seconds into the move, at the way's own length). |
+| `keys[].at` | value | yes | When it is there (seconds into the move, at the way's own length). |
 | `keys[].on` | key |  | The place it is measured from: `from`, `to`, or one its mover names (`over`: above a rim; `clear`: out from under what lies on it). |
 | `keys[].by` | vec3 |  | How far from that place (m, the set's own across, up and toward the viewer). |
 | `keys[].turn` | vec3 |  | Turned about the place's own x, y, z (degrees): as written between two keys on one place, the short way round between two places. |
 | `keys[].ease` | key |  | How it gets there ([Ease]). |
 | `keys[].goes` | pair |  | It is on its way only between these shares of the stretch into this key... |
 | `keys[].turns` | pair |  | ...and turning only between these. |
-| `keys[].arc` | meters |  | How high it rises on the way into this key... |
+| `keys[].circles` | degrees |  | How far round, flat, it goes besides on the way into this key, whole turns and more... |
+| `keys[].tumbles` | degrees |  | ...and end over end; it comes to the key as the key says it lies all the same. |
+| `keys[].arc` | value |  | How high it rises on the way into this key (m)... |
 | `keys[].high` | pair |  | ...and between which shares of it it is that high; only halfway where this is not said. |
 | `keys[].lifts` | toggle |  | Its mover lifts it over what is under the way into this key. |
 | `keys[].slips` | toggle |  | Left out where it is already there. |
@@ -859,7 +861,7 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 
 ## toolsets
 
-`data/toolsets`, authored; its schema is [src/note/draft_tools.gd](../src/note/draft_tools.gd)'s `SCHEMA`.
+`data/toolsets`, authored; its schema is [src/agent/draft_tools.gd](../src/agent/draft_tools.gd)'s `SCHEMA`.
 
 | field | type | required | what it is |
 | --- | --- | --- | --- |
@@ -923,6 +925,83 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 
 | field | type | required | what it is |
 | --- | --- | --- | --- |
+| `play` (play `band`) | key | yes | Which play it is. |
+| `label` (play `band`) | text | yes | What it is called. |
+| `blurb` (play `band`) | text |  | What it shows and does. |
+| `band` (play `band`) | ref of bands | yes | The band it is tuned to (data/bands/). |
+| `scope` (play `band`) | ref of scopes |  | How a scope draws its output (data/scopes/)... |
+| `waterfall` (play `band`) | ref of waterfalls |  | ...or a waterfall rolls its band (data/waterfalls/). |
+| `silent` (play `band`) | toggle |  | Another thing of the same band is the one heard. |
+| `opens` (play `band`) | key |  | The kind of act that opens it for its own seconds. |
+| `storm` (play `band`) | key |  | The storm it opens on where nothing says which ([BandSound]). |
+| `bare` (play `band`) | seconds |  | How long a mark that names no time opens it. |
+| `heard` (play `band`) | key |  | What an act's `heard` says when its voice comes in on it. |
+| `tail` (play `band`) | seconds |  | How long it stays open past a voice's last word. |
+| `join` (play `band`) | seconds |  | A stretch begun within this long of the last one's end carries it on. |
+| `under_lead` (play `band`) | seconds |  | How long before a voice's first word the storm is brought down under it... |
+| `under_tail` (play `band`) | seconds |  | ...and how long past its last word it stays down. |
+| `look_after` (play `band`) | seconds |  | How long past a voice's last word the eye stays... |
+| `look_unheard` (play `band`) | seconds |  | ...and how long on one not heard yet. |
+| `swells` (play `band`) | list of number |  | How hard its needle is moved: at rest, by the storm, by a voice over it, and how far and how fast it is never still. |
+| `play` (play `called`) | key |  | Which play it is. |
+| `label` (play `called`) | text | yes | What it is called. |
+| `blurb` (play `called`) | text | yes | What handset it is, in a sentence. |
+| `screen` (play `called`) | data |  | What its screens say ([constant SmallScreen.SCHEMA]); none where empty. |
+| `pad` (play `called`) | ref of typists | yes | The pad an answer is keyed on. |
+| `lift` (play `called`) | seconds |  | Out of its place, opened and to the ear or before the eye. |
+| `dial` (play `called`) | seconds |  | Dialed, from being up to ringing. |
+| `press` (play `called`) | seconds |  | Its contact's one key pressed, this long into the dialing... |
+| `press_hold` (play `called`) | seconds |  | ...held this long... |
+| `digit` (play `called`) | whole |  | ...the key it is. |
+| `send` (play `called`) | seconds |  | The call sent, this long into the dialing. |
+| `to_ear` (play `called`) | seconds |  | From before the eye to the ear, the last of the dialing. |
+| `far_cycle` (play `called`) | seconds |  | The far end's ring: one begins this long after the last... |
+| `far_on` (play `called`) | seconds |  | ...and sounds this long. |
+| `far_rings` (play `called`) | whole |  | How many it rings before it is answered. |
+| `far_most` (play `called`) | whole |  | The most that are heard, its first word late. |
+| `answer` (play `called`) | seconds |  | From the last ring, or the lift of one that rang, to the voice. |
+| `pick_up` (play `called`) | seconds |  | Back to the ear off the table. |
+| `lay_down` (play `called`) | seconds |  | Laid down open on the table. |
+| `hang_up` (play `called`) | seconds |  | Shut and home. |
+| `hang_up_rest` (play `called`) | seconds |  | How much of that the voice waits for. |
+| `ring_on` (play `called`) | seconds |  | Its own ring sounds this long... |
+| `ring_off` (play `called`) | seconds |  | ...and rests this long. |
+| `rings` (play `called`) | whole |  | How many the voice waits for... |
+| `rings_out` (play `called`) | whole |  | ...and how many it rings when nobody answers. |
+| `chime` (play `called`) | seconds |  | A message: from its chime to the hand taking it up... |
+| `chime_buzz` (play `called`) | seconds |  | ...which shakes it this long. |
+| `read_lift` (play `called`) | seconds |  | Up before the eye to be read... |
+| `read_word` (play `called`) | seconds |  | ...for this long a word... |
+| `read_beat` (play `called`) | seconds |  | ...and a beat... |
+| `read_down` (play `called`) | seconds |  | ...and home again... |
+| `again` (play `called`) | seconds |  | ...unless another comes within this long, when it stays up. |
+| `reply_lead` (play `called`) | seconds |  | A beat before an answer's first key. |
+| `reply_send` (play `called`) | seconds |  | From its last key to its being sent. |
+| `reply_click` (play `called`) | seconds |  | The sound of its going comes this much before. |
+| `think` (play `called`) | seconds |  | An answer to one comes back no sooner than the far end could have read it, thought this long and keyed it... |
+| `think_most` (play `called`) | seconds |  | ...at most this long after. |
+| `thread` (play `called`) | whole |  | The most messages it keeps on its screen. |
+| `arc` (play `called`) | meters |  | How high a hand lifts it out of its place and back... |
+| `arc_held` (play `called`) | meters |  | ...and between the ear and the eye. |
+| `shake_rate` (play `called`) | number |  | How fast a ring shakes it (a second). |
+| `chime_rate` (play `called`) | number |  | How fast a message does... |
+| `chime_shake` (play `called`) | fraction |  | ...and how far, of a ring's. |
+| `rattle` (play `called`) | meters |  | How far a ringing one shakes in its place; a texted one, a little less. |
+| `rattle_turn` (play `called`) | degrees |  | How far a ringing one twists as it shakes. |
+| `desk_rise` (play `called`) | meters |  | How high it is lifted onto the desk or off it, clear of those lying open beside it. |
+| `held` (play `called`) | vec3 |  | Where one in the hand is heard, in the eye's frame (meters). |
+| `ear` (play `called`) | vec3 |  | Where one at the ear floats in the eye's frame (meters). |
+| `ear_turn` (play `called`) | vec3 |  | ...and how it is turned there (degrees: tipped, turned, rolled). |
+| `read` (play `called`) | vec3 |  | Where one held up to be read or dialed is in the eye's frame (meters): low in the middle of the picture, open. |
+| `read_lean` (play `called`) | degrees |  | ...its screen to the eye, leaning back a little (degrees about its width: 90 holds it straight up at the eye). |
+| `nearest` (play `called`) | fraction |  | One held before the eye is drawn in along its line from it, to keep clear of the set, to this share of its reach at the nearest. |
+| `gap` (play `called`) | meters |  | ...and keeps this far clear of everything. |
+| `moved` (play `called`) | record |  | What a hand moving it is heard as; silent in what it does not name. |
+| `moved.opened` | list |  | Taken out of its place. |
+| `moved.laid` | list |  | Laid on the table. |
+| `moved.taken` | list |  | Taken up off it. |
+| `moved.shut` | list |  | Hung up. |
+| `heard` (play `called`) | map of map |  | What it is heard doing, a sound of the format's plan each, `{what: ...}` or `{kind: ...}`: `dialed`, `sends`, `far`, `rings`, `chimes`, `shakes`, `key`, `sent`. One it does not name is silent. |
 | `label` (play `count`) | text | yes | What it counts. |
 | `blurb` (play `count`) | text | yes | How it is seen to count, in a sentence. |
 | `wheels` (play `count`) | list of record | yes | Its wheels, from the left. |
@@ -949,6 +1028,56 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | `fold` (play `lines`) | count |  | How many lines lie between two folds of its paper; 0, a roll. |
 | `holds` (play `lines`) | number |  | How many lines its paper's picture is tall. |
 | `sound` (play `lines`) | key |  | What is heard while it prints; nothing where empty. |
+| `play` (play `paged`) | key |  | Which play it is. |
+| `label` (play `paged`) | text | yes | What it is called. |
+| `blurb` (play `paged`) | text | yes | What is browsed and how, in a sentence. |
+| `up` (play `paged`) | seconds |  | Picked up, its screen woken... |
+| `down` (play `paged`) | seconds |  | ...and laid back down. |
+| `key` (play `paged`) | seconds |  | Each key of an address typed into the bar. |
+| `go` (play `paged`) | seconds |  | A page loading. |
+| `tap` (play `paged`) | seconds |  | A link looked at before it is tapped. |
+| `look` (play `paged`) | seconds |  | A page come up looked at before anything else... |
+| `again` (play `paged`) | seconds |  | ...one come back to, or loaded again. |
+| `box` (play `paged`) | seconds |  | A search box found on a page and tapped... |
+| `hand` (play `paged`) | seconds |  | ...the hand over the keys... |
+| `enter` (play `paged`) | seconds |  | ...and what is typed looked over before it is entered. |
+| `tab` (play `paged`) | seconds |  | A new tab's plus tapped and the blank tab looked at. |
+| `post` (play `paged`) | seconds |  | A message box found and tapped before its words... |
+| `sent` (play `paged`) | seconds |  | ...and after them its Send pressed and the box seen empty. |
+| `typist` (play `paged`) | ref of typists |  | The hand a message said as it is typed is keyed by. |
+| `ease` (play `paged`) | seconds |  | The page brought to what is said, over this long... |
+| `keep` (play `paged`) | fraction |  | ...which is kept this far down the view. |
+| `glide` (play `paged`) | number |  | With nothing said on it, down the page over the time it is up, no faster than this (px a second)... |
+| `glide_least` (play `paged`) | seconds |  | ...staying where it is if it is left sooner... |
+| `drift` (play `paged`) | number |  | ...and this fast while how long it is up is not known (px a second). |
+| `tap_keep` (play `paged`) | fraction |  | What the finger goes to is brought this far down the view... |
+| `box_keep` (play `paged`) | fraction |  | ...a message box this far, the keyboard rising under it... |
+| `margin` (play `paged`) | fraction |  | ...unless it is in view already, this far from its edges. |
+| `sound_lead` (play `paged`) | seconds |  | A live page's sound is tapped on this long before it is heard... |
+| `sound_tail` (play `paged`) | seconds |  | ...and off this long after. |
+| `touch` (play `paged`) | number |  | How bold the finger's mark is on it. |
+| `frame` (play `paged`) | seconds |  | How often its screen's clock moves. |
+| `battery` (play `paged`) | number |  | Its battery as the show begins... |
+| `battery_each` (play `paged`) | seconds |  | ...and how long each percent of it lasts. |
+| `clock` (play `paged`) | whole |  | The time it says where nothing in the world tells it one (minutes into the day). |
+| `send` (play `paged`) | seconds |  | From a message's last key to its being sent. |
+| `glow` (play `paged`) | number |  | How bright its screen glows lit (1.15 in a lighter room): a page read in the dark keeps its words' color, never blown out. |
+| `on` (play `paged`) | key |  | Which face of its thing its screen is (its make's `face`: its size and its rounded corners). |
+| `leave` (play `paged`) | seconds |  | How far into laying it down the eye leaves it (at speed 1). |
+| `held` (play `paged`) | vec3 |  | Where it is heard in the hand, in the eye's frame (meters). |
+| `heard` (play `paged`) | map of map |  | What it is heard doing, a sound of the format's plan each, `{what: ...}` or `{kind: ...}`: `lifted`, `laid`, `key`, `tap`, `sent`. One it does not name is silent. |
+| `play` (play `pinned`) | key | yes | Which play it is. |
+| `label` (play `pinned`) | text | yes | What it is called. |
+| `blurb` (play `pinned`) | text |  | What it shows and does. |
+| `idle` (play `pinned`) | fraction |  | How much it snows with nothing on it (0: it is dark)... |
+| `idle_bright` (play `pinned`) | number |  | ...and how bright that is. |
+| `snow` (play `pinned`) | fraction |  | How much snow is over a still... |
+| `clip_snow` (play `pinned`) | fraction |  | ...and over a clip. |
+| `missing` (play `pinned`) | fraction |  | How much it snows where its clip is not imported yet. |
+| `bright` (play `pinned`) | number |  | How bright a picture on it is (0: as its glass is made). |
+| `wakes` (play `pinned`) | seconds |  | How long it takes to light... |
+| `sleeps` (play `pinned`) | seconds |  | ...and to go dark. |
+| `throws` (play `pinned`) | fraction |  | How much of a picture's light falls on the world. |
 | `label` (play `program`) | text | yes | What it is called. |
 | `blurb` (play `program`) | text | yes | What program it is, in a sentence. |
 | `grid` (play `program`) | ref of grids | yes | Its glass: the grid whose regions are `title`, `sub`, `body`, `keys` and `command`. |
@@ -1054,7 +1183,7 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 
 ## prints
 
-`data/prints`, authored; its schema is [src/world/printed_card.gd](../src/world/printed_card.gd)'s `SCHEMA`.
+`data/prints`, authored; its schema is [src/world/printed_face.gd](../src/world/printed_face.gd)'s `SCHEMA`.
 
 | field | type | required | what it is |
 | --- | --- | --- | --- |
@@ -1173,7 +1302,7 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | `filter.edge` | number | yes | ...and rolled off by here. |
 | `filter.sag` | number |  | How far it sags where it stops being flat (dB). |
 | `filter.out` | number |  | ...and how far down it ends. |
-| `swells` | map of number |  | The storms ([ReceiverSound]) that are swells of noise, each its amplitude at a crest; every other is pops. |
+| `swells` | map of number |  | The storms ([BandSound]) that are swells of noise, each its amplitude at a crest; every other is pops. |
 | `pop_frame` | number |  | A pop is held in a row as a frame this long would hold it (s). |
 | `voice` | record | yes | A voice that comes in on it. |
 | `voice.level` | number | yes | A heard band's decibels on the screen's scale, plus this. |
@@ -1186,132 +1315,6 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | `carrier.level` | number | yes | How bright (display dB). |
 | `carrier.ease` | number |  | How long it takes to come up, and go down (s). |
 | `carrier.sides` | list of number |  | How far down each column beside it reads, nearest first (dB). |
-
-## handsets
-
-`data/handsets`, authored; its schema is [src/world/handset.gd](../src/world/handset.gd)'s `SCHEMA`.
-
-| field | type | required | what it is |
-| --- | --- | --- | --- |
-| `label` | text | yes | What it is called. |
-| `blurb` | text | yes | What handset it is, in a sentence. |
-| `screen` | ref of screens | yes | What its screens say. |
-| `pad` | ref of typists | yes | The pad an answer is keyed on. |
-| `lift` | seconds |  | Out of its place, opened and to the ear or before the eye. |
-| `dial` | seconds |  | Dialed, from being up to ringing. |
-| `press` | seconds |  | Its contact's one key pressed, this long into the dialing... |
-| `press_hold` | seconds |  | ...held this long... |
-| `digit` | whole |  | ...the key it is. |
-| `send` | seconds |  | The call sent, this long into the dialing. |
-| `to_ear` | seconds |  | From before the eye to the ear, the last of the dialing. |
-| `far_cycle` | seconds |  | The far end's ring: one begins this long after the last... |
-| `far_on` | seconds |  | ...and sounds this long. |
-| `far_rings` | whole |  | How many it rings before it is answered. |
-| `far_most` | whole |  | The most that are heard, its first word late. |
-| `answer` | seconds |  | From the last ring, or the lift of one that rang, to the voice. |
-| `pick_up` | seconds |  | Back to the ear off the table. |
-| `lay_down` | seconds |  | Laid down open on the table. |
-| `hang_up` | seconds |  | Shut and home. |
-| `hang_up_rest` | seconds |  | How much of that the voice waits for. |
-| `ring_on` | seconds |  | Its own ring sounds this long... |
-| `ring_off` | seconds |  | ...and rests this long. |
-| `rings` | whole |  | How many the voice waits for... |
-| `rings_out` | whole |  | ...and how many it rings when nobody answers. |
-| `chime` | seconds |  | A message: from its chime to the hand taking it up... |
-| `chime_buzz` | seconds |  | ...which shakes it this long. |
-| `read_lift` | seconds |  | Up before the eye to be read... |
-| `read_word` | seconds |  | ...for this long a word... |
-| `read_beat` | seconds |  | ...and a beat... |
-| `read_down` | seconds |  | ...and home again... |
-| `again` | seconds |  | ...unless another comes within this long, when it stays up. |
-| `reply_lead` | seconds |  | A beat before an answer's first key. |
-| `reply_send` | seconds |  | From its last key to its being sent. |
-| `reply_click` | seconds |  | The sound of its going comes this much before. |
-| `think` | seconds |  | An answer to one comes back no sooner than the far end could have read it, thought this long and keyed it... |
-| `think_most` | seconds |  | ...at most this long after. |
-| `thread` | whole |  | The most messages it keeps on its screen. |
-| `arc` | meters |  | How high a hand lifts it out of its place and back... |
-| `arc_held` | meters |  | ...and between the ear and the eye. |
-| `shake_rate` | number |  | How fast a ring shakes it (a second). |
-| `chime_rate` | number |  | How fast a message does... |
-| `chime_shake` | fraction |  | ...and how far, of a ring's. |
-| `moved` | record |  | What a hand moving it is heard as; silent in what it does not name. |
-| `moved.opened` | list |  | Taken out of its place. |
-| `moved.laid` | list |  | Laid on the table. |
-| `moved.taken` | list |  | Taken up off it. |
-| `moved.shut` | list |  | Hung up. |
-| `heard` | map of map |  | What it is heard doing, a sound of the format's plan each, `{what: ...}` or `{kind: ...}`: `dialed`, `sends`, `far`, `rings`, `chimes`, `shakes`, `key`, `sent`. One it does not name is silent. |
-
-## browsed
-
-`data/browsed`, authored; its schema is [src/world/browsed.gd](../src/world/browsed.gd)'s `SCHEMA`.
-
-| field | type | required | what it is |
-| --- | --- | --- | --- |
-| `label` | text | yes | What it is called. |
-| `blurb` | text | yes | What is browsed and how, in a sentence. |
-| `up` | seconds |  | Picked up, its screen woken... |
-| `down` | seconds |  | ...and laid back down. |
-| `key` | seconds |  | Each key of an address typed into the bar. |
-| `go` | seconds |  | A page loading. |
-| `tap` | seconds |  | A link looked at before it is tapped. |
-| `look` | seconds |  | A page come up looked at before anything else... |
-| `again` | seconds |  | ...one come back to, or loaded again. |
-| `box` | seconds |  | A search box found on a page and tapped... |
-| `hand` | seconds |  | ...the hand over the keys... |
-| `enter` | seconds |  | ...and what is typed looked over before it is entered. |
-| `tab` | seconds |  | A new tab's plus tapped and the blank tab looked at. |
-| `post` | seconds |  | A message box found and tapped before its words... |
-| `sent` | seconds |  | ...and after them its Send pressed and the box seen empty. |
-| `typist` | ref of typists |  | The hand a message said as it is typed is keyed by. |
-| `ease` | seconds |  | The page brought to what is said, over this long... |
-| `keep` | fraction |  | ...which is kept this far down the view. |
-| `glide` | number |  | With nothing said on it, down the page over the time it is up, no faster than this (px a second)... |
-| `glide_least` | seconds |  | ...staying where it is if it is left sooner... |
-| `drift` | number |  | ...and this fast while how long it is up is not known (px a second). |
-| `tap_keep` | fraction |  | What the finger goes to is brought this far down the view... |
-| `box_keep` | fraction |  | ...a message box this far, the keyboard rising under it... |
-| `margin` | fraction |  | ...unless it is in view already, this far from its edges. |
-| `sound_lead` | seconds |  | A live page's sound is tapped on this long before it is heard... |
-| `sound_tail` | seconds |  | ...and off this long after. |
-| `touch` | number |  | How bold the finger's mark is on it. |
-| `frame` | seconds |  | How often its screen's clock moves. |
-| `battery` | number |  | Its battery as the show begins... |
-| `battery_each` | seconds |  | ...and how long each percent of it lasts. |
-| `clock` | whole |  | The time it says where nothing in the world tells it one (minutes into the day). |
-| `heard` | map of map |  | What it is heard doing, a sound of the format's plan each, `{what: ...}` or `{kind: ...}`: `lifted`, `laid`, `key`, `tap`, `sent`. One it does not name is silent. |
-
-## screens
-
-`data/screens`, authored; its schema is [src/world/small_screen.gd](../src/world/small_screen.gd)'s `SCHEMA`.
-
-| field | type | required | what it is |
-| --- | --- | --- | --- |
-| `label` | text | yes | What it is called. |
-| `blurb` | text | yes | What screen it is, in a sentence. |
-| `face` | ref of faces | yes | The face that draws it: it takes `rows`, `awake` and `ruled`. |
-| `font` | key |  | The type a thread is measured in ([Fonts]). |
-| `span` | vec2 | yes | Its width and height in the units its lines are placed in. |
-| `margin` | number |  | How far in from its sides its lines stand. |
-| `modes` | map of record | yes | Each thing it can be showing, by name; asleep in a mode it does not have. |
-| `modes.*.lines` | list of record |  | What it says. |
-| `modes.*.lines[].says` | text |  | Its own words... |
-| `modes.*.lines[].tells` | key |  | ...and after them what the screen is told by this name. |
-| `modes.*.lines[].y` | number | yes | How far down it stands. |
-| `modes.*.lines[].size` | number | yes | Its letters' size. |
-| `modes.*.lines[].lean` | fraction |  | From the left (0), in the middle (0.5) or up to the right (1). |
-| `modes.*.lines[].wraps` | toggle |  | Broken over lines where it is wider than the screen, not run on. |
-| `modes.*.needs` | key |  | Nothing is shown until it is told this by name. |
-| `modes.*.ruled` | toggle |  | A rule under its first line. |
-| `modes.*.thread` | record |  | Where the messages it is told of (`thread`) stand, left out where it shows none. |
-| `modes.*.thread.top` | number | yes | How far down its first line stands. |
-| `modes.*.thread.line` | number | yes | From one line to the next. |
-| `modes.*.thread.rows` | count | yes | How many lines there is room for: the latest are kept. |
-| `modes.*.thread.size` | count | yes | Its letters' size. |
-| `modes.*.thread.inset` | number |  | How much narrower than the screen a message is. |
-| `modes.*.thread.cursor` | text |  | What stands after one being typed. |
-| `modes.*.thread.sent` | text |  | What is said under one of this side's once it is sent; nothing where empty. |
-| `modes.*.thread.sent_size` | number |  | ...in letters this size. |
 
 ## dealt
 
@@ -1418,9 +1421,7 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | `flown.lands` | pair |  | How far from where the pile is mixed it lands: away from the pile's side, and toward the viewer (meters). |
 | `flown.clear` | pair |  | How wide and deep a stretch is kept clear there (meters). |
 | `flown.fly` | pair |  | It springs, and lands. |
-| `flown.high` | number |  | How high it flies (meters). |
-| `flown.round` | number |  | How many half turns it goes round in the air... |
-| `flown.tumbles` | number |  | ...and end over end. |
+| `flown.way` | key |  | How it goes between the two (data/ways/). |
 | `flown.lies` | number |  | How it lies there (radians). |
 | `flown.slips` | pair |  | How far it slips as it lands (meters)... |
 | `flown.slipping` | seconds |  | ...and how long. |
@@ -1590,6 +1591,7 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | `blurb` | text | yes | What is done between the words, in a sentence. |
 | `mark` | key | yes | What a move's mark opens with (`<!-- table: draw 3 -->`: table). |
 | `thing` | key |  | What a mark's number is kept as in the script as read. |
+| `said` | text |  | The lines of rules/ that say what something that happened was, its move's name after this. |
 | `lay` | key |  | The move that puts a shown thing down before another begins; none where nothing is shown. |
 | `source` | key |  | Where things come from until a move opens another source. |
 | `opening` | record |  | How the words open. |
@@ -1619,6 +1621,8 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | `moves.*.takes` | toggle |  | It takes things from the source. |
 | `moves.*.chapter` | toggle |  | A chapter of the video begins at it. |
 | `moves.*.source` | key |  | The source it opens. |
+| `moves.*.view` | choice: , page, glance, top |  | Where the view goes at it: a page over the whole frame until the next, down to the top for a moment, or to the top to stay. |
+| `moves.*.reworded` | toggle |  | A person may give it other words, take it out or add one; any other that happened stands as it did. |
 | `moves.*.moments` | list of key |  | What it makes that others answer. |
 
 ## places
@@ -1838,7 +1842,7 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 
 ## stagings
 
-`data/stagings`, authored; its schema is [src/world/page_staging.gd](../src/world/page_staging.gd)'s `SCHEMA`.
+`data/stagings`, authored; its schema is [src/world/still_staging.gd](../src/world/still_staging.gd)'s `SCHEMA`.
 
 | field | type | required | what it is |
 | --- | --- | --- | --- |
@@ -1870,7 +1874,7 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | `close.eyes_off` | fraction | yes | How far off the eyes an extreme close sits toward where they look, a share of its width. |
 | `push` | fraction |  | How far in the slow push of a page ends, a share of its frame. |
 | `push_takes` | number |  | How long most of it takes (seconds). |
-| `shown` | record |  | How a page is shown ([CutoutBook]). |
+| `shown` | record |  | How a page is shown ([CutoutShow]). |
 | `shown.long_side` | count |  | The frame's longer side (pixels). |
 | `shown.glide` | number |  | How long a page that glides takes to its framing (seconds). |
 | `shown.face_tall` | number |  | How much of the frame's height a face fills, bottom-aligned... |
@@ -1960,6 +1964,13 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | `land` | key | yes | The land a model's board is (data/lands/). |
 | `film` | key | yes | How it is filmed (data/films/). |
 | `staging` | key | yes | How a page of cut-outs is staged (data/stagings/). |
+| `moves` | key | yes | The moves its script is marked with (data/moves/). |
+| `lists` | map of record |  | What is kept of what happened beside the order it happened in, by an event's kind. |
+| `lists.*.into` | choice: maps, figures, reveals, pages | yes | The list. |
+| `lists.*.once` | toggle |  | One of a name already there is that one again. |
+| `lists.*.fields` | map of record | yes | What is kept of one. |
+| `lists.*.fields.*.from` | key |  | The event's field, where it is called something else there. |
+| `lists.*.fields.*.else` | data |  | What it is where the event says none; none, what the ledger has it. |
 | `theirs` | record |  | What each throws, where nobody said: no two people's alike, by a color from a wheel. |
 | `theirs.material` | text |  | What it is made of ([Substances]). |
 | `theirs.hue` | fraction |  | The first person's hue... |
@@ -1990,16 +2001,7 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | `throws.rattle.size` | number |  | How big what knocks sounds (meters). |
 | `throws.rattle.weight` | fraction |  | How heavy, a share of one's own. |
 | `pieces` | record |  |  |
-| `pieces.place_takes` | number |  | How long one takes down from the hand, and away (seconds)... |
-| `pieces.from_high` | number |  | ...from this high (meters)... |
-| `pieces.gone_high` | number |  | ...and away to this. |
-| `pieces.fall_takes` | number |  | How long a fall takes (seconds). |
-| `pieces.rise_takes` | number |  | And standing up again. |
-| `pieces.hop` | record |  | A move by hand. |
-| `pieces.hop.least` | number |  | The least it takes (seconds)... |
-| `pieces.hop.rate` | number |  | ...and how much more a longer one does: by the root of how many squares. |
-| `pieces.hop.high` | pair |  | How high it is carried, at least and most (meters)... |
-| `pieces.hop.arc` | number |  | ...a share of how far. |
+| `pieces.ways` | map of key |  | What happens to one -> the way it goes (data/ways/); one that walks goes by `walk`. |
 | `pieces.walk` | record |  | A move over a model's ground. |
 | `pieces.walk.speed` | number |  | How fast (meters a second). |
 | `pieces.walk.takes` | pair |  | The shortest and longest one takes (seconds). |

@@ -108,7 +108,7 @@ static func measured(key: String, boxes: Dictionary, ground: Array, makes: Dicti
 	for th: Dictionary in SetPlaces.each_thing(spec.get("things", [])):
 		if not (th.get("spread") is Dictionary):
 			continue
-		var rule := Spread.rule_of(th["spread"], ground)
+		var rule := StoodOn.spread_rule(th["spread"], ground)
 		for c: Rect2 in rule["clear"]:
 			if not clear_rects.has(c):
 				clear_rects.append(c)
@@ -160,9 +160,9 @@ static func measured(key: String, boxes: Dictionary, ground: Array, makes: Dicti
 			continue
 		var foot := Rect2((t["at"] as AABB).position.x, (t["at"] as AABB).position.z, (t["at"] as AABB).size.x,
 			(t["at"] as AABB).size.z)
-		if not Spread._on_tops(foot, surfaces) and not bool((places.get(String(t["name"]), {}) as Dictionary).get("hung", false)):
+		if not StoodOn.on_tops(foot, surfaces) and not bool((places.get(String(t["name"]), {}) as Dictionary).get("hung", false)):
 			off.append(String(t["name"]))
-		if clear_rects.any(func(c: Rect2) -> bool: return Spread.apart(foot, c) < -TOUCH * 0.01):
+		if clear_rects.any(func(c: Rect2) -> bool: return StoodOn.apart(foot, c) < -TOUCH * 0.01):
 			kept.append(String(t["name"]))
 	var sights := PackedStringArray()
 	var through: Array = []

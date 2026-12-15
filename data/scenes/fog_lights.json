@@ -1,6 +1,6 @@
 {"label": "Fog lights",
 	"blurb": "A few lamps glowing in the dark under a drifting cover of fog, each pulsing with its own slice of the spectrum, the whole field turning a little further on every beat.",
-	"framing": "field",
+	"rotation": ["drift"], "washes": true, "framing": "field",
 	"view": {"move": 0.03, "zoom": 0.04},
 	"fields": {
 		"layout": {"label": "Layout", "type": "choice", "options": "layouts", "default": null,

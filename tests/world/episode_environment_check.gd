@@ -59,7 +59,7 @@ func _run() -> void:
 	show._open_episode()
 	var ep := show._episode
 	ep.write_json("plan", {"episode_title": "Weather", "staging": {"source": "deck"}, "spread": {"positions": [{"name": "One"}]},
-		"look": PrintedCard.look_safe({})})
+		"look": PrintedFace.look_safe({})})
 	ep.write_json("table", {"things": [], "materials": {},
 		"sound": {"why": "a porch in a storm", "wind": {"through": "trees", "level": 0.5},
 			"insects": {"kind": "crickets", "strength": 0.4}},

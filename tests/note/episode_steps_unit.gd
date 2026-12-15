@@ -22,6 +22,7 @@ func _init() -> void:
 
 
 func _run() -> void:
+	AgentsHere.register()
 	_check()
 	Files.remove_tree(ROOT)
 	print("episode_steps_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))

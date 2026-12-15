@@ -2,7 +2,7 @@ extends RefCounted
 class_name Ledger
 
 ## Ledger - what is so in something played by agents, kept by no one who could fudge it: every sheet (whatever is written down of
-## someone), which map is down, where each figure stands on it, every die rolled, every page shown ([CutoutPages]), whose turn it
+## someone), which map is down, where each figure stands on it, every die rolled, every page shown ([CutoutStills]), whose turn it
 ## is. An agent forgets what it took, and a viewer does not.
 ##
 ## A sheet's fields are whatever the agents call them, numbers or lists, and what any of them means is the brief's. A map is
@@ -38,7 +38,7 @@ var figures := {}
 ## Every map laid so far, in order: {name, looks, size: [w, h], grid, unit}. The last is the one down.
 var maps: Array = []
 ## The pages shown, and what they have drawn.
-var pages: CutoutPages
+var pages: CutoutStills
 ## Whose turn it is.
 var turn := ""
 ## What has happened, in order.
@@ -49,7 +49,7 @@ var over_how := ""
 
 func _init(of_row: Dictionary) -> void:
 	row = Schema.filled(of_row, SCHEMA)
-	pages = CutoutPages.new(String(row["words"]))
+	pages = CutoutStills.new(String(row["words"]))
 
 
 ## The ledger of `data/ledgers/` [param key] beginning from [param start] sheets, then all [param past] applied. [param board]:
@@ -260,7 +260,7 @@ func reveal(name: String, looks: String) -> Dictionary:
 	return _did({"kind": "reveal", "name": name, "looks": looks}, _say("reveal", {"name": name}))
 
 
-## A page of drawings laid out, as [method CutoutPages.page] says.
+## A page of drawings laid out, as [method CutoutStills.page] says.
 func page(said: Dictionary) -> Dictionary:
 	var got := pages.page(said, figures)
 	return _did(got["event"], String(got["words"])) if bool(got["ok"]) else got
@@ -315,8 +315,8 @@ func describe() -> String:
 	return _say("state",
 		{"people": people, "mapped": not maps.is_empty(), "map": m["name"], "width": str(m["size"][0]),
 		"depth": str(m["size"][1]),
-		"unit": m.get("unit", row["unit"]), "figures": on, "sets": CutoutPages.names(pages.sets),
-			"drawn": CutoutPages.names(pages.drawn), "over": over, "how": over_how})
+		"unit": m.get("unit", row["unit"]), "figures": on, "sets": CutoutStills.names(pages.sets),
+			"drawn": CutoutStills.names(pages.drawn), "over": over, "how": over_how})
 
 
 # {} where [param at] is on the map down, else what is wrong with it.

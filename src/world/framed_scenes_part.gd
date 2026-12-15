@@ -1,7 +1,7 @@
 extends FormatPart
 class_name FramedScenesPart
 
-## FramedScenesPart - the show's scenes cast into the frames of a book's pages: a part of a book's definition (a comic's,
+## FramedScenesPart - the show's scenes cast into frames laid out in spreads: a part of a book's definition (a comic's,
 ## data/formats/comic.json), after its pages, bound book and page drawn, whose questions it answers. It lays the pages out itself
 ## ([PanelsLayout] by its `layout` recipe) and hands them to the book's pages as theirs (`book_layout`); each frame of the spread
 ## open is a scene the show mints in a viewport of its own, drawn onto its page (`book_draw_image`, `book_page_state`), and one

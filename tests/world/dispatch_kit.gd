@@ -41,28 +41,28 @@ static func roots(stood: Array, air: Array) -> Growth:
 	return LaidTop.growth(recipe(), stood, air)
 
 
-## A phone held at [param local] in the camera's frame, over [param top], as the phones' part holds it by default.
+## A phone held at [param local] in the camera's frame, over [param top], as a phone's row holds it.
 static func held_in(top: LaidTop, cam_xf: Transform3D, local: Transform3D) -> Transform3D:
-	var gap := float(FormatPart.default_of("phones", "gap"))
+	var gap := CalledOn.of("flip_phone").gap
 	return CarryWays.held_before(cam_xf, local, func(xf: Transform3D) -> bool: return top.on.held_clear(top.opened, xf, gap),
-		float(FormatPart.default_of("phones", "nearest")))
+		CalledOn.of("flip_phone").nearest)
 
 
-## A phone at the ear and one held up to be read, in the camera's frame, as the phones' part has them by default.
+## A phone at the ear and one held up to be read, in the camera's frame, as a phone's row has them.
 static func ear_local() -> Transform3D:
-	return Transform3D(Basis.from_euler(FormatPart.as_vec3(FormatPart.default_of("phones", "ear_turn")) * (PI / 180.0)),
-		FormatPart.as_vec3(FormatPart.default_of("phones", "ear")))
+	return Transform3D(Basis.from_euler(CalledOn.of("flip_phone").ear_turn * (PI / 180.0)),
+		CalledOn.of("flip_phone").ear)
 
 
 static func read_local() -> Transform3D:
-	return Transform3D(Basis(Vector3.RIGHT, deg_to_rad(float(FormatPart.default_of("phones", "read_lean")))),
-		FormatPart.as_vec3(FormatPart.default_of("phones", "read")))
+	return Transform3D(Basis(Vector3.RIGHT, deg_to_rad(CalledOn.of("flip_phone").read_lean)),
+		CalledOn.of("flip_phone").read)
 
 
 ## The top standing now, null before one is, and what grew round it.
 var top: LaidTop:
 	get:
-		return (part("laid_top") as LaidTopPart).top
+		return (part("top") as TopPart).top
 
 var grown: Growth:
 	get:
@@ -127,12 +127,8 @@ func pictures() -> FormatPart:
 	return part("pictures")
 
 
-func screens() -> FormatPart:
-	return part("screens")
-
-
-func lift() -> FormatPart:
-	return part("lift")
+func screen(key: String) -> Pinned:
+	return (part("face_plays") as FacePlaysPart).play(key) as Pinned
 
 
 func spine() -> FormatPart:
@@ -151,20 +147,20 @@ func rests() -> FormatPart:
 	return part("rests")
 
 
-func phones() -> FormatPart:
-	return part("phones")
+func phones() -> Called:
+	return (part("face_plays") as FacePlaysPart).play("phones") as Called
 
 
-func tablet() -> FormatPart:
-	return part("tablet")
+func tablet() -> Paged:
+	return (part("face_plays") as FacePlaysPart).play("tablet") as Paged
 
 
 func films_part() -> FormatPart:
 	return part("films")
 
 
-func receiver() -> FormatPart:
-	return part("receiver")
+func receiver() -> Tuned:
+	return (part("face_plays") as FacePlaysPart).play("receiver") as Tuned
 
 
 func terminal() -> MenuProgram:
@@ -190,7 +186,7 @@ func pose(t: float) -> void:
 
 ## Where phone [param label] is at [param t] in its moves: "row", "ear", "desk" or "moving".
 func phone_at(label: String, t: float) -> String:
-	return (phones() as HandsetPart).phone_at(label, t)
+	return phones().phone_at(label, t)
 
 
 ## What the camera turns to at [param t]: the key of the spot its aim is, or "phone" for a phone's own.

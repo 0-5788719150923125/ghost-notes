@@ -117,10 +117,7 @@ const SCHEMA := {"type": "record", "fields": {
 		"clear": {"type": "pair", "min": 0.0, "max": 10.0, "default": [0.14, 0.18],
 			"blurb": "How wide and deep a stretch is kept clear there (meters)."},
 		"fly": {"type": "pair", "min": 0.0, "max": 60.0, "default": [1.15, 2.25], "blurb": "It springs, and lands."},
-		"high": {"type": "number", "min": 0.0, "max": 2.0, "default": 0.13, "blurb": "How high it flies (meters)."},
-		"round": {"type": "number", "min": 0.0, "max": 20.0, "default": 1.3,
-			"blurb": "How many half turns it goes round in the air..."},
-		"tumbles": {"type": "number", "min": 0.0, "max": 20.0, "default": 3.0, "blurb": "...and end over end."},
+		"way": {"type": "key", "default": "flung", "blurb": "How it goes between the two (data/ways/)."},
 		"lies": {"type": "number", "min": -3.2, "max": 3.2, "default": 0.6, "blurb": "How it lies there (radians)."},
 		"slips": {"type": "pair", "min": -1.0, "max": 1.0, "default": [0.006, 0.004],
 			"blurb": "How far it slips as it lands (meters)..."},
@@ -197,7 +194,7 @@ class Thing extends RefCounted:
 	## ...and is put back there, so.
 	var back := false
 	var back_at := Transform3D.IDENTITY
-	## What is printed on it ([PrintedCard]'s `card`), the printing it is in ([member Dealt.prints]), and its picture's file.
+	## What is printed on it ([PrintedFace]'s `card`), the printing it is in ([member Dealt.prints]), and its picture's file.
 	var says := {}
 	var print := ""
 	var picture := ""
@@ -266,7 +263,7 @@ var keepsakes: Array = []
 ## What is printed on them: every printing they are in, the pile's own first (""), each one's back's picture file, how much foil
 ## is in them; those nobody drew, by printing, as a face says them ([member Thing.says]); and the printing of each one kept, where
 ## the show says which (else they are as those drawn).
-var prints: Dictionary[String, PrintedCard] = {}
+var prints: Dictionary[String, PrintedFace] = {}
 var backs: Dictionary[String, String] = {}
 var foil := 0.6
 var left: Dictionary[String, Array] = {}
@@ -307,6 +304,7 @@ var _slid := 0.0
 var _foot := Vector2.ONE
 var _placed_as: Array = []             # the places it stands in ([member places])
 var _read_as: Array = []               # ...and the acts read, and whether one is twirled
+var _flung := ""                       # the way one that flies goes
 var _flown_mixed := 0.0                # how long the pile is mixed on round one that flies, and is eased into that
 var _flown_eased := 0.0
 static var _rows := {}
@@ -327,6 +325,7 @@ func _init(of_row: Dictionary) -> void:
 		_secs[done] = maxf(float((row["secs"] as Dictionary).get(done, w.secs)), 0.05)
 	var flown: Dictionary = row["flown"]
 	_fly = Vector2(float(flown["fly"][0]), float(flown["fly"][1]))
+	_flung = String(flown["way"])
 	_flown_mixed = float(flown["mixed"])
 	_flown_eased = float(flown["eased"])
 	mixes = GroupLaws.Chain.new(row["mixes"])
@@ -440,7 +439,7 @@ func many_of(said: Said, staged: Dictionary) -> int:
 ## Everything planned of them at once, from [member seed], [member source], [member eye], [member stands] and where the pile is
 ## mixed and kept ([member DealtPile.middle], [member DealtPile.side]): what [param said] says is drawn, printed as [param look]
 ## and shown as [param staged]; the pile's own small differences and then the places, drawn from [param rng] in that order; and
-## the pile put aside where they crowd it. They lie on [param on] (a top, [method Tables.inside]), seen by [param view] ([method
+## the pile put aside where they crowd it. They lie on [param on] (a top, [method BuiltTop.inside]), seen by [param view] ([method
 ## NamedPlaces.seated]). The places its writer gave are taken where they are sound, and the ones drawn are drawn either way, so
 ## what is drawn after them is the same.
 func planned(said: Said, staged: Dictionary, look: Dictionary, view: Dictionary, rng: RandomNumberGenerator,
@@ -456,7 +455,7 @@ func planned(said: Said, staged: Dictionary, look: Dictionary, view: Dictionary,
 	heaped = String(staged.get("contents", "file"))
 	keepsakes = staged["keepsakes"] if staged.get("keepsakes") is Array else []
 	foil = float(look.get("foil", 0.6))
-	size = PrintedCard.size_of(look, String(row["prints"]))
+	size = PrintedFace.size_of(look, String(row["prints"]))
 	var loose: Dictionary = row["pile"]
 	pile.count = many_of(said, staged)
 	pile.off_true = []
@@ -492,7 +491,7 @@ func _take_drawn(said: Said, look: Dictionary, asked: Array) -> void:
 	for i in said.drawn.size():
 		var one := Thing.new()
 		one.says = said.drawn[i]
-		one.print = PrintedCard.series_of(look, one.says)
+		one.print = PrintedFace.series_of(look, one.says)
 		one.picture = String(row["files"]["front"]) % (i + 1)
 		one.sideways = LaidFlat.lies_sideways(asked[i])
 		one.reversed = bool(one.says.get("reversed", false))
@@ -508,13 +507,13 @@ func _print_as(said: Said, look: Dictionary) -> void:
 	var names: Array[String] = [""]
 	stocked = PackedStringArray()
 	for c: Dictionary in said.chosen:
-		stocked.append(PrintedCard.series_of(look, c))
+		stocked.append(PrintedFace.series_of(look, c))
 	if stocked.is_empty():
 		for name: Variant in said.counted:
 			for i in maxi(0, int(said.counted[name])):
 				stocked.append(String(name))
 	for c: Dictionary in said.drawn + said.chosen:
-		var name := PrintedCard.series_of(look, c)
+		var name := PrintedFace.series_of(look, c)
 		if not names.has(name):
 			names.append(name)
 	for name: Variant in said.counted:
@@ -524,13 +523,13 @@ func _print_as(said: Said, look: Dictionary) -> void:
 	backs = {}
 	left = {}
 	for name in names:
-		prints[name] = PrintedCard.of(PrintedCard.look_of(look, {"series": name}) if not name.is_empty() else look)
+		prints[name] = PrintedFace.of(PrintedFace.look_of(look, {"series": name}) if not name.is_empty() else look)
 		backs[name] = String(row["files"]["back"]) if name.is_empty() else String(row["files"]["printing"]) \
 			% Manuscript.slug(name)
 		left[name] = _left_in(said, look, name)
 
 
-## Those of printing [param name] the draw left, as a face says one ([PrintedCard]): its name and numeral, its group as its one
+## Those of printing [param name] the draw left, as a face says one ([PrintedFace]): its name and numeral, its group as its one
 ## fact, its meaning as its text. Those chosen less the drawn, else what the draw says it left.
 func _left_in(said: Said, look: Dictionary, name: String) -> Array:
 	var drawn := {}
@@ -541,7 +540,7 @@ func _left_in(said: Said, look: Dictionary, name: String) -> Array:
 		if not (c is Dictionary) or drawn.has(String((c as Dictionary).get("key", ""))):
 			continue
 		var one: Dictionary = c
-		if PrintedCard.series_of(look, one) != name or String(one.get("name", "")).strip_edges().is_empty():
+		if PrintedFace.series_of(look, one) != name or String(one.get("name", "")).strip_edges().is_empty():
 			continue
 		var group := String(one.get("group", "")).strip_edges()
 		out.append({"key": String(one.get("key", "")), "name": String(one.get("name", "")),
@@ -578,9 +577,9 @@ func put_aside(on: Dictionary, view: Dictionary) -> void:
 			var r := keeps_clear(at)
 			if not LaidFlat.seen_whole(r, view):
 				continue
-			if not (Tables.inside(on, r.position, Tables.EDGE) and Tables.inside(on, r.end, Tables.EDGE)
-					and Tables.inside(on, Vector2(r.position.x, r.end.y), Tables.EDGE)
-						and Tables.inside(on, Vector2(r.end.x, r.position.y), Tables.EDGE)):
+			if not (BuiltTop.inside(on, r.position, BuiltTop.EDGE) and BuiltTop.inside(on, r.end, BuiltTop.EDGE)
+					and BuiltTop.inside(on, Vector2(r.position.x, r.end.y), BuiltTop.EDGE)
+						and BuiltTop.inside(on, Vector2(r.end.x, r.position.y), BuiltTop.EDGE)):
 				continue
 			var near := INF
 			for f in feet:
@@ -731,7 +730,7 @@ func begin() -> void:
 	mixes.seed = seed
 	mixes.rests = pile.slots()
 	mixes.base = pile.base
-	mixes.takes = {"thick": pile.thick, "lift": Tables.LAYERS_UNDER}
+	mixes.takes = {"thick": pile.thick, "lift": BuiltTop.LAYERS_UNDER}
 	mixes.foot = _foot
 	mixes.about = Vector2(pile.middle.x, pile.middle.z)
 	if not String(row["flown"]["law"]).is_empty():
@@ -1229,18 +1228,8 @@ func landed(upside: bool) -> Transform3D:
 
 ## Thing [param k] in the air, [param f] of its way from where it springs off to where it lands.
 func flying(k: int, f: float) -> Transform3D:
-	var flown: Dictionary = row["flown"]
-	var from := _riding(k, _fly.x)
 	var upside := k < things.size() and things[k].upside()
-	var down := landed(upside)
-	var round := float(flown["lies"]) + float(flown["round"]) * PI
-	var over := float(flown["tumbles"]) * PI
-	# coming down as it lies: the tumble alone ends off the way it lands, and what is left over is taken up along the flight
-	var end := Basis(Vector3.UP, round) * from.basis.orthonormalized() * Basis(Vector3.BACK, over)
-	var left := Quaternion(down.basis * end.orthonormalized().inverse())
-	return Transform3D(Basis(Quaternion.IDENTITY.slerp(left, f))
-		* (Basis(Vector3.UP, round * f) * from.basis * Basis(Vector3.BACK, over * f)),
-		from.origin.lerp(down.origin, f) + Vector3(0.0, sin(PI * f) * float(flown["high"]), 0.0))
+	return CarryWays.between(CarryWays.way(_flung), f, _riding(k, _fly.x), landed(upside))
 
 
 ## Where thing [param k] rides before it springs ([member rides]), from the top of the pile as it begins to.
@@ -1434,7 +1423,7 @@ static func staged(key: String, raw: Dictionary, look := {}) -> Dictionary:
 	var moves := Moves.of(String(row_of(key)["moves"]))
 	var rows := Data.read("forms", "staging")
 	var out := Described.only(rows, Described.safe(rows, raw, {"sources": moves.sources(), "turns": turns(key)},
-		{"written": PrintedCard.writes(look)}))
+		{"written": PrintedFace.writes(look)}))
 	out["jumpers"] = bool(out["jumpers"]) and moves.source_of(String(out["source"])).jumpers
 	return out
 
@@ -1453,11 +1442,11 @@ static func turns(key: String) -> Dictionary:
 ## [param look] as those of [param staging]'s source are: a pile that is mixed is of tall ones, a size read sideways made the
 ## plain one, as the mixing and the places they are laid in take them.
 static func printed_for(key: String, look: Dictionary, staging: Dictionary) -> Dictionary:
-	var size := PrintedCard.size_of(look)
+	var size := PrintedFace.size_of(look)
 	if size.x <= size.y or not Moves.of(String(row_of(key)["moves"])).source_of(String(staging.get("source", ""))).shuffles:
 		return look
 	var out := look.duplicate(true)
-	out["card_size"] = String(PrintedCard.row_of(String(row_of(key)["prints"]))["cut"][0])
+	out["card_size"] = String(PrintedFace.row_of(String(row_of(key)["prints"]))["cut"][0])
 	return out
 
 
@@ -1466,7 +1455,7 @@ static func printed_for(key: String, look: Dictionary, staging: Dictionary) -> D
 static func kept_most_of(key: String, look: Dictionary, lidded: bool) -> Array:
 	var of := Dealt.of(key)
 	of.lidded = lidded
-	of.size = PrintedCard.size_of(look, String(of.row["prints"]))
+	of.size = PrintedFace.size_of(look, String(of.row["prints"]))
 	var most := of.kept_most() * 100.0
 	return [roundi(most.x), roundi(most.y), roundi(most.z)]
 

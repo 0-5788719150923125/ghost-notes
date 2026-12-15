@@ -15,7 +15,7 @@ var open := 0.0                          # how far the cover is open this frame:
 ## The page blocks as last placed: (left top, left thickness, right top, right thickness), for anything that must sit at a sheet's
 ## height inside one.
 var stack_depth := Vector4.ZERO
-## How each leaf lies this frame ([BookSection]): the left page's, the right page's and the turning leaf's roll off the spine,
+## How each leaf lies this frame ([BoundSection]): the left page's, the right page's and the turning leaf's roll off the spine,
 ## and how high each meets it (the book's units; the left leaf's in its half's own frame, [member pivot]).
 var roll_l := Vector4.ZERO
 var roll_r := Vector4.ZERO
@@ -71,7 +71,7 @@ func needed_pages() -> Array:
 ## the left's): how far across from the spine and how high (the book's units), as its bend lays it - out of the
 ## gutter onto its page block; past the leaf's edge, as its edge lies on.
 func leaf_point(s: float, right: bool) -> Vector2:
-	var p := BookSection.line(s, roll_r if right else roll_l)
+	var p := BoundSection.line(s, roll_r if right else roll_l)
 	return Vector2(p.x - LeafLeap.PAST_SPINE, (spine_r if right else spine_l) + p.y)
 
 

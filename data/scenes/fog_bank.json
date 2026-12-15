@@ -1,6 +1,6 @@
 {"label": "Fog bank",
 	"blurb": "Rolling colored fog, light glowing from within: a rich color bed with slow pools breathing on the spectrum, under fog sheets of different tint and speed, so the color bleeds up through the cloud. The bank lurches on the beat and coasts down.",
-	"framing": "field",
+	"rotation": ["drift"], "washes": true, "framing": "field",
 	"view": {"move": 0.02, "zoom": 0.03},
 	"fields": {
 		"bank": {"label": "Bank", "type": "choice", "options": "banks",

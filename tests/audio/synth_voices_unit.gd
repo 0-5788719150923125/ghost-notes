@@ -95,7 +95,7 @@ func _golden() -> void:
 
 ## The table's sound set on the synthesizer, with nothing to look at.
 static func _table() -> Synth:
-	return Synth.new("table", null, Tables.ORIGIN.x)
+	return Synth.new("table", null, BuiltTop.ORIGIN.x)
 
 
 ## A sound set's number, whole.
@@ -131,7 +131,7 @@ static func _peak(buf: PackedVector2Array) -> float:
 
 ## A place [param x_cm] across the table from its middle.
 static func _at(x_cm: float) -> Vector3:
-	return Vector3(Tables.ORIGIN.x + x_cm * 0.01, 0.0, Tables.ORIGIN.y)
+	return Vector3(BuiltTop.ORIGIN.x + x_cm * 0.01, 0.0, BuiltTop.ORIGIN.y)
 
 
 ## [param ws]'s next [param n] samples from what goes on and [param spawns] (`[[sample, recipe, fields]]`, in order), a step at

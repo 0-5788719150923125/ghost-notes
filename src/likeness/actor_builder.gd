@@ -426,7 +426,7 @@ func _lacks(step: String) -> String:
 		if not Provision.ensure(String(k)):
 			names.append(String(row.get("name", k)))
 	if String(Registry.field(ActorSteps.REGISTRY, step, "runs", "")) == "agent":
-		if not TextGen.has(String(writer["agent"])):
+		if not Capabilities.agents_of("writer").has(String(writer["agent"])):
 			names.append("a writer")
 	return "" if names.is_empty() else "installing %s" % " and ".join(names)
 
@@ -811,12 +811,12 @@ func _poll(run: Dictionary) -> bool:
 			return _after(run, _land_process(run))
 		"agent":
 			var id := String(run["job"])
-			var st := AgentJobs.state(id)
+			var st := Asking.jobs().state(id)
 			if st != "done" and st != "failed":
-				run["said"] = AgentJobs.activity(id)
+				run["said"] = Asking.jobs().activity(id)
 				return false
-			var res := AgentJobs.result(id)
-			AgentJobs.forget(id)
+			var res := Asking.jobs().result(id)
+			Asking.jobs().forget(id)
 			run["job"] = ""
 			return _after(run, _land_agent(run, res))
 	return true
@@ -853,8 +853,8 @@ func _end_run(run: Dictionary) -> void:
 	if String(run.get("kind", "")) == "process":
 		Subprocess.stop(int(run["pid"]))
 	elif String(run.get("kind", "")) == "agent" and not String(run.get("job", "")).is_empty():
-		AgentJobs.cancel(String(run["job"]))
-		AgentJobs.forget(String(run["job"]))
+		Asking.jobs().cancel(String(run["job"]))
+		Asking.jobs().forget(String(run["job"]))
 	_release(run)
 
 
@@ -918,7 +918,7 @@ func _rest(run: Dictionary, sid: String, out: String) -> String:
 
 ## The writer's answer, kept as `rest.json`: `{rest: [still index, ...]}`, most at ease first.
 func _land_rest(run: Dictionary, text: String) -> String:
-	var d: Variant = TextGen.extract_json(text)
+	var d: Variant = WrittenJson.read(text)
 	if not (d is Dictionary):
 		return "the answer was not JSON"
 	var sid := String(run["scope"]).substr(2)
@@ -1222,7 +1222,7 @@ func _audit_next(run: Dictionary) -> String:
 func _submit(run: Dictionary, p: Dictionary, label: String) -> String:
 	var dir := actor.dir.path_join("jobs").path_join(String(run["step"])).path_join(
 		str(Time.get_unix_time_from_system()).replace(".", "_"))
-	var id := AgentJobs.submit({"kind": "text", "backend": String(writer["agent"]), "tier": "best", "dir": dir,
+	var id := Asking.jobs().submit({"kind": "text", "backend": String(writer["agent"]), "tier": "best", "dir": dir,
 		"system": String(p.get("system", "")), "prompt": String(p.get("prompt", "")), "images": p.get("images", []),
 		"label": "likeness " + label, "model": String(writer["model"]), "effort": String(writer["effort"])})
 	if id.is_empty():
@@ -1255,7 +1255,7 @@ func _land_agent(run: Dictionary, res: Dictionary) -> String:
 
 ## One set's answer, kept: `{look, unusable: [{shot, why}], other: {shots, look}}`.
 func _land_audit_part(set_d: Dictionary, text: String) -> String:
-	var d: Variant = TextGen.extract_json(text)
+	var d: Variant = WrittenJson.read(text)
 	if not (d is Dictionary):
 		return "the audit's answer was not JSON"
 	var got := ActorPrompts.land_audit(d as Dictionary, (set_d.get("shots", []) as Array).size())

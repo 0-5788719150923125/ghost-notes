@@ -276,7 +276,7 @@ func refining_line(els: Array, i: int, line: String) -> String:
 ## hand changed it since).
 func refine_verbs(els: Array, i: int) -> Array:
 	var refining: TextRefine = _refines.get(sound_folder(els, i))
-	var out: Array = [{"key": "refine", "label": "Refine…",
+	var out: Array = [{"key": "refine", "label": "Refine…", "asks": "talk",
 		"pressed": refining != null and is_instance_valid(refining) and RefineDock.is_open(refining),
 		"tip": "Talk the sound over with a designer who hears it: say what to change (softer, further off, less hiss, slower), and each change is a version you can go back from."}]
 	var dir := sound_folder(els, i)

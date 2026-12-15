@@ -55,7 +55,7 @@ func staged(places: NamedPlaces, camera: Transform3D, ground: AABB, standing: Ar
 	var room := format.part_by("room") as Object
 	return {"regions": places.air, "camera": camera, "fov": format.world_camera.fov,
 		"aspect": float(format.asked("aspect", [], ShotReach.ASPECT)), "occluders": [ground] + standing,
-		"wind": wind, "on_top": func(p: Vector2) -> bool: return Tables.inside(top, p, 0.01), "cover": _cover,
+		"wind": wind, "on_top": func(p: Vector2) -> bool: return BuiltTop.inside(top, p, 0.01), "cover": _cover,
 		"sharp": Vector2(near, far), "defocus": room.call(&"defocus", far), "deep": float(room.call(&"reach", false)) * 0.9}
 
 

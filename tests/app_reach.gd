@@ -16,7 +16,7 @@ static func made() -> Main:
 
 ## The notes list, while no note is open (null once one is).
 static func notes(main: Main) -> NotesList:
-	return main._list
+	return main._list if is_instance_valid(main._list) else null
 
 
 ## A note opened from the notes list, as a click on its tile opens it.

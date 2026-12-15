@@ -4,7 +4,7 @@ class_name PagePart
 ## PagePart - a page a pen writes on by itself as the voice reads: its ink laid as the pen's
 ## plan says ([PenPart]), the pen picked up from where it lies and set down again, and the pages turned, on the surface its
 ## `surface` names. On a `pad`, the pages of a prop in a role (its `role`, the desk's legal pad: [PropMakes], stood by the desk's
-## set, [method DressedTop.generate]), the page drawn on its top page and turned over its head ([Pad], the surface over the
+## set, [method LaidTop.generate]), the page drawn on its top page and turned over its head ([Pad], the surface over the
 ## make's pages). On a `book`, the leaves of the bound book ([OpenLeaves]): a page of the plan is a spread, its canvas the two
 ## leaves side by side, each leaf's ink drawn by the page drawn ([method PageState.ink_of], [BookPagePart]) and the leaf turned
 ## at the plan's turn ([method PageState.leaf_turn]). A format with a pen names `page` beside `pen`.
@@ -153,7 +153,7 @@ func _page_viewport() -> SubViewport:
 	return vp
 
 
-## The make its pages are on, as the set is handed it ([method DressedTop.generate]'s `pad`): `{role, choice}` - its `role` and
+## The make its pages are on, as the set is handed it ([method LaidTop.generate]'s `pad`): `{role, choice}` - its `role` and
 ## the make the set's `makes` choose for it (none: the role's own) - or {} where it names none.
 func pad() -> Dictionary:
 	var role := String(setting("role"))

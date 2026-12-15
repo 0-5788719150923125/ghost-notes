@@ -160,7 +160,7 @@ func _gather() -> void:
 		"control: a painted page gathers as it did")
 	var plain := PlayedKind.of("board").gather([{"id": 1, "kind": "picture", "name": "P", "looks": "L"}],
 		PackedStringArray(["Dell"]), {}, {})
-	_check(not plain.has("sets") and not CutoutBook.composed(plain), "control: a session of painted pages is no sticker book")
+	_check(not plain.has("sets") and not CutoutShow.composed(plain), "control: a session of painted pages is no sticker book")
 
 
 ## A drawing on a clear ground, [param w] by [param h] of it in a canvas of [param cw] by [param ch], saved at [param file].
@@ -173,7 +173,7 @@ func _sticker(file: String, cw: int, ch: int, w: int, h: int) -> void:
 
 ## The night's book: as a night gathers now, or [param old] as one made before banks did, with its own sticker poses (each
 ## character's speaking drawing, Bea pointing, Milo's close shocked face on the third page).
-func _book(aspect: float, extra := [], old := false) -> CutoutBook:
+func _book(aspect: float, extra := [], old := false) -> CutoutShow:
 	var b := PlayedKind.of("board").gather(_events() + extra, PackedStringArray(["Dell", "Bea"]), {}, {})
 	if old:
 		b["poses"] = [{"who": "Milo", "pose": CutoutWords.SPEAK}, {"who": "Bea", "pose": CutoutWords.SPEAK},
@@ -190,7 +190,7 @@ func _book(aspect: float, extra := [], old := false) -> CutoutBook:
 	for i in (b["poses"] as Array).size():
 		_sticker("pose_%d.png" % (i + 1), 400, 600, 220, 520)
 	_sticker("thing_1.png", 300, 300, 200, 160)
-	var book := CutoutBook.new(b, dir, PageStaging.of("front_row", aspect))
+	var book := CutoutShow.new(b, dir, StillStaging.of("front_row", aspect))
 	book.build()
 	return book
 
@@ -228,7 +228,7 @@ func _talk() -> void:
 			t += 0.25
 	var speech := Speech.new()
 	speech.take(words, phones)
-	var deaf := CutoutBook.new(book.book, book.dir, PageStaging.of("front_row", book.aspect))
+	var deaf := CutoutShow.new(book.book, book.dir, StillStaging.of("front_row", book.aspect))
 	deaf.build()
 	deaf.pose_at(21.0, at, 17.0, -1, 0.0, 30.0)
 	var laid_frame := deaf._new.transform
@@ -407,7 +407,7 @@ func _angles() -> void:
 	img.fill(Color(0.6, 0.3, 0.3))
 	img.save_png(dir.path_join("angle_1.png"))
 	_sticker("model_1.png", 800, 600, 700, 420)
-	var book := CutoutBook.new(game, dir, PageStaging.of("front_row", 9.0 / 16.0))
+	var book := CutoutShow.new(game, dir, StillStaging.of("front_row", 9.0 / 16.0))
 	book.build()
 	_check(String(book.layout(0).backdrop) == "0" and String(book.layout(1).backdrop) == "0:reverse",
 		"a page stands on its angle of the set")
@@ -443,7 +443,7 @@ func _apart(dir: String) -> void:
 	img.save_png(dir.path_join("angle_1.png"))
 	_sticker("model_1.png", 400, 600, 160, 560)
 	_sticker("model_2.png", 400, 600, 150, 580)
-	var book := CutoutBook.new(game, dir, PageStaging.of("front_row", 9.0 / 16.0))
+	var book := CutoutShow.new(game, dir, StillStaging.of("front_row", 9.0 / 16.0))
 	book.build()
 	var waist := book.layout(1)
 	_check(waist.apart and waist.members.size() == 2, "a page at the waist angle stands its cast apart")
@@ -615,9 +615,9 @@ func _moving() -> void:
 				"fx": []},
 			{"set": "Lane", "angle": "waist", "cast": [{"who": "Milo", "pose": "stand"}, {"who": "Bea", "pose": "stand"}],
 				"fx": []}]}
-	var book := CutoutBook.new(game, dir, PageStaging.of("front_row", 16.0 / 9.0))
+	var book := CutoutShow.new(game, dir, StillStaging.of("front_row", 16.0 / 9.0))
 	book.build()
-	var by := func(l: StickerPage, key: String) -> StickerMember:
+	var by := func(l: StickerStill, key: String) -> StickerMember:
 		return l.member(key)
 	# ...everyone turns to whoever spoke last
 	var speech := Speech.new()
@@ -721,14 +721,14 @@ func _moving() -> void:
 	book.viewport.free()
 	# ...held to ink
 	game["ink"] = true
-	var inked := CutoutBook.new(game, dir, PageStaging.of("front_row", 16.0 / 9.0))
+	var inked := CutoutShow.new(game, dir, StillStaging.of("front_row", 16.0 / 9.0))
 	inked.build()
-	var held := func(b: CutoutBook) -> bool:
+	var held := func(b: CutoutShow) -> bool:
 		for n: Node in b.viewport.get_children():
 			if n is CanvasLayer and (n.get_child(0) as CanvasItem).material is ShaderMaterial:
 				return true
 		return false
-	var plain := CutoutBook.new(game.merged({"ink": false}, true), dir, PageStaging.of("front_row", 16.0 / 9.0))
+	var plain := CutoutShow.new(game.merged({"ink": false}, true), dir, StillStaging.of("front_row", 16.0 / 9.0))
 	plain.build()
 	_check(held.call(inked) and not held.call(plain),
 		"a game whose look says ink is held to ink; control: one that does not, is not")
@@ -737,7 +737,7 @@ func _moving() -> void:
 
 
 # Book [param book]'s motion made again from the words it has heard, waited for.
-func _keys_now(book: CutoutBook) -> void:
+func _keys_now(book: CutoutShow) -> void:
 	book._keys_n = 0
 	book._refresh_keys()
 	while book._keys_task >= 0 and not WorkerThreadPool.is_task_completed(book._keys_task):

@@ -82,7 +82,7 @@ func _layout(with_images: bool, strokes := false) -> HandLayout:
 	var l := HandLayout.new()
 	l.hand = "kalam"
 	l.hand_seed = 7
-	l.body_fs = int(PageHands.ROWS["kalam"]["size"])
+	l.body_fs = int(WritingHands.ROWS["kalam"]["size"])
 	if strokes:
 		l.advance_of = PenLines.measure("kalam")
 	var doc := DOC if with_images else Manuscript.strip_frontmatter(DOC)
@@ -132,7 +132,7 @@ func _check_one_print_size() -> void:
 		var l := HandLayout.new()
 		l.hand = "kalam"
 		l.hand_seed = 7
-		l.body_fs = int(PageHands.ROWS["kalam"]["size"])
+		l.body_fs = int(WritingHands.ROWS["kalam"]["size"])
 		var px := Vector2(1024, 1536) if portrait else Vector2(1536, 1024)
 		l.build(DOC, func(_k: String) -> Vector2: return px, "Station Notes")
 		for pg: Dictionary in l.pages:
@@ -261,7 +261,7 @@ func _check_headings_are_read() -> void:
 		if lay is HandLayout:
 			var hand := HandLayout.new()
 			hand.hand = "kalam"
-			hand.body_fs = int(PageHands.ROWS["kalam"]["size"])
+			hand.body_fs = int(WritingHands.ROWS["kalam"]["size"])
 			lay = hand
 		lay.build(doc, func(_k: String) -> Vector2: return Vector2.ZERO, "Title Words")
 		# the title is read aloud first, so it is the first thing the reading can follow
@@ -317,10 +317,10 @@ func _check_inks() -> void:
 ## Every hand writes on every rule: consecutive lines of one paragraph are one rule apart, in each hand.
 func _check_single_spaced() -> void:
 	var para := "word ".repeat(120)
-	for h: Variant in PageHands.ROWS:
+	for h: Variant in WritingHands.ROWS:
 		var l := HandLayout.new()
 		l.hand = h
-		l.body_fs = int(PageHands.ROWS[h]["size"])
+		l.body_fs = int(WritingHands.ROWS[h]["size"])
 		l.build(para, func(_k: String) -> Vector2: return Vector2.ZERO, "")
 		var ys: Array = []
 		for w: Variant in l.words:
@@ -339,7 +339,7 @@ func _check_heading_kept_with_text() -> void:
 	for lay: BookLayout in [BookLayout.new(), HandLayout.new()]:
 		if lay is HandLayout:
 			(lay as HandLayout).hand = "caveat"
-			lay.body_fs = int(PageHands.ROWS["caveat"]["size"])
+			lay.body_fs = int(WritingHands.ROWS["caveat"]["size"])
 		lay.build(doc, func(_k: String) -> Vector2: return Vector2(1536, 1024), "T")
 		var stranded := 0
 		for i: int in lay.words.size():
@@ -414,7 +414,7 @@ func _check_clip_sides() -> void:
 func _check_hand_drift() -> void:
 	var l := HandLayout.new()
 	l.hand = "kalam"
-	l.body_fs = int(PageHands.ROWS["kalam"]["size"])
+	l.body_fs = int(WritingHands.ROWS["kalam"]["size"])
 	l.build("word ".repeat(40), func(_k: String) -> Vector2: return Vector2.ZERO, "")
 	var ys := {}
 	var rules := {}

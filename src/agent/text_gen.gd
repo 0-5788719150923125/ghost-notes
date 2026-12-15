@@ -43,7 +43,7 @@ class_name TextGen
 const PICTURE_EDGE := 768
 ## ...and one an agent looks at for its faults (an art director's look), large enough that a hand, a mouth or a ragged outline a
 ## few pixels across in the painting is still there to see.
-const LOOK_EDGE := 1568
+const LOOK_EDGE := Asking.LOOK_EDGE
 
 ## Keys are what `ghost: table: writer` (and anything else that asks for words) stores. One row a
 ## backend, the one shape every registry here has: `label` (its name in a picker),
@@ -74,28 +74,6 @@ static func make(key: String) -> Backend:
 
 static func has(key: String) -> bool:
 	return REGISTRY.has(key)
-
-
-## The JSON in a reply, leniently: a writer asked for only a JSON object sometimes fences it or says a
-## word first. Takes the outermost object (or array) in [param text], code fences ignored; null when
-## none parses.
-static func extract_json(text: String) -> Variant:
-	var t := text.strip_edges()
-	if t.begins_with("```"):
-		var nl := t.find("\n")
-		t = t.substr(nl + 1) if nl >= 0 else ""
-		var close := t.rfind("```")
-		if close >= 0:
-			t = t.substr(0, close)
-	for pair: Variant in [["{", "}"], ["[", "]"]]:
-		var a := t.find(String(pair[0]))
-		var b := t.rfind(String(pair[1]))
-		if a < 0 or b <= a:
-			continue
-		var j := JSON.new()
-		if j.parse(t.substr(a, b - a + 1)) == OK:
-			return j.data
-	return null
 
 
 ## A picture as a writer is sent it: no larger than [param edge] on its long side, turned over when

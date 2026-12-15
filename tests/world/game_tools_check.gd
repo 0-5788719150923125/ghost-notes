@@ -37,6 +37,7 @@ func _init() -> void:
 
 
 func _run() -> void:
+	AgentsHere.register()
 	Episode.root = ROOT
 	await _d20()
 	await _wargame()
@@ -283,16 +284,20 @@ func _honest() -> void:
 	_check(not (await _call(opening, "end_scene", {})).has("error") and opening.submitted, "an opening needs no dice")
 
 
+static func _lacks(prep: Variant, players: PackedStringArray) -> PackedStringArray:
+	return Described.lacking("preparation", prep, players, "table/game_prep.problems")
+
+
 func _prep() -> void:
 	var players := PackedStringArray(["Bea", "Milo"])
-	_check(not PlayedKind.prep_lacks("x", players).is_empty(), "a preparation is an object")
-	_check(not PlayedKind.prep_lacks({"starts": "a bridge"}, players).is_empty(), "it has people")
-	_check(not PlayedKind.prep_lacks({"starts": "a bridge", "people": {"Bea": {"sheet": {"hp": 1}, "wants": "x"}}},
+	_check(not _lacks("x", players).is_empty(), "a preparation is an object")
+	_check(not _lacks({"starts": "a bridge"}, players).is_empty(), "it has people")
+	_check(not _lacks({"starts": "a bridge", "people": {"Bea": {"sheet": {"hp": 1}, "wants": "x"}}},
 		players).is_empty(), "everyone has a sheet")
-	_check(not PlayedKind.prep_lacks({"starts": "a bridge",
+	_check(not _lacks({"starts": "a bridge",
 		"people": {"Bea": {"sheet": {"hp": 1}, "wants": "x"}, "Milo": {"sheet": {"hp": 1}}}}, players).is_empty(),
 		"everyone wants something")
-	_check(PlayedKind.prep_lacks({"starts": "a bridge",
+	_check(_lacks({"starts": "a bridge",
 		"people": {"bea": {"sheet": {"hp": 1}, "wants": "x"}, "Milo": {"sheet": {"hp": 1}, "wants": "y"}}}, players).is_empty(),
 		"a whole one is whole")
 	var tools := DraftTools.of("preparation", ProjectSettings.globalize_path(ROOT).path_join("prep_job"),
@@ -695,15 +700,16 @@ func _references() -> void:
 		and first.needs("plan").has("references") and first.file_of("references").ends_with(References.EPISODE_FILE),
 		"an episode that keeps references writes them before its plan, which is made from them: %s" % [order.slice(0, 4)])
 	var prod := ShowProducer.new(first, {"title": "S", "brief": "B"})
-	_check(prod.with_direction("SYSTEM").contains("pale as ash")
-		and not prod.with_direction("SYSTEM", References.STEP).contains("pale as ash"),
+	_check(AskedSteps.of(prod).with_direction("SYSTEM").contains("pale as ash")
+		and not AskedSteps.of(prod).with_direction("SYSTEM", References.STEP).contains("pale as ash"),
 		"every agent after is told them; control: the writer of the references is not")
 	var next := Episode.open("refs", 3)
 	EpisodeOwn.write(next.dir, EpisodeOwn.with_lock({"from": "2"}, "place_b2", false))
 	_check(References.stands_on(next.dir) and String(References.of_episode(next.dir)["from"]) == "2"
 		and References.entries((References.of_episode(next.dir)["block"] as Dictionary)).size() == 2,
 			"a new episode stands on those of the one it was begun from")
-	var asked := String(ShowProducer.new(next, {"title": "S", "brief": "B"}).question(References.STEP)["prompt"])
+	var next_maker := ShowProducer.new(next, {"title": "S", "brief": "B"})
+	var asked := String(AskedSteps.of(next_maker).question(References.STEP)["prompt"])
 	_check(asked.contains("pale as ash") and not asked.contains("muddy lane"),
 		"its writer is told the locked one as it is, and not the unlocked")
 	var p2 := ShowProducer.new(next, {"title": "S", "brief": "B"})
@@ -732,7 +738,7 @@ func _references() -> void:
 		Illustrations.use_for_test({"refs_by_kind": {"image": attached}}, true)
 		var writer := ShowProducer.new(next, {"title": "S", "brief": "B"})
 		writer.again = [References.STEP]
-		writer._submit_job = func(job: Dictionary) -> String:
+		AskedSteps.of(writer)._submit_job = func(job: Dictionary) -> String:
 			sent.append(job)
 			return "job"
 		writer._make_step(References.STEP)
@@ -766,7 +772,7 @@ func _references() -> void:
 		"control: another show's episode stands on none of it")
 	var rewrites := ShowProducer.new(fresh, {"title": "S", "brief": "B"})
 	var wrote: Array = []
-	rewrites._submit_job = func(job: Dictionary) -> String:
+	AskedSteps.of(rewrites)._submit_job = func(job: Dictionary) -> String:
 		wrote.append(job)
 		return "job"
 	rewrites._make_step(References.STEP)
@@ -806,7 +812,7 @@ func _pages() -> void:
 	_check(not ep.made_from("image:page:4").has("image:page:3"), "...only for order: a page painted again leaves the next fresh")
 	# the story round a page, from the script: what was said before, what is said over it, up to the next page or the table
 	var script := "<!-- speaker: Narrator -->\nThe door creaks open.\n\n<!-- speaker: Bea -->\nI go in first.\n\n<!-- table: picture 12 -->\n\nBea: still here\n\n<!-- speaker: Milo -->\n<!-- over -->\nWait for me.\n\n<!-- speaker: Narrator -->\nInside, a vat steams.\n\n<!-- table: picture 13 -->\n\n<!-- speaker: Milo -->\nNEXT PAGE WORDS"
-	var story := PlayedKind.page_story(script, 12, people)
+	var story := PlayedKind.of("board").page_story(script, 12, people)
 	_check(String(story.get("before", "")).contains("Dell: The door creaks open.")
 		and String(story["before"]).contains("Bea: I go in first."),
 		"the painter hears what was said before the page, the game master by name: %s" % str(story))
@@ -816,7 +822,7 @@ func _pages() -> void:
 		"...a line before any new cue said by whoever spoke last: %s" % String(story["over"]))
 	_check(not String(story["over"]).contains("NEXT PAGE") and not String(story["over"]).contains("<!--"),
 		"...up to the next page, and no marks")
-	_check(PlayedKind.page_story(script, 99, people).is_empty() and PlayedKind.page_story(script, -1, people).is_empty(),
+	_check(PlayedKind.of("board").page_story(script, 99, people).is_empty() and PlayedKind.of("board").page_story(script, -1, people).is_empty(),
 		"a page with no mark has no story (the control)")
 	# what the painter is told: each attachment by what it is for, who in an earlier page is not in this one, and the story as
 	# context

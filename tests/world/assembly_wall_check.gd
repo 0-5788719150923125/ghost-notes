@@ -218,7 +218,7 @@ func _only_that() -> void:
 
 
 func _edge() -> void:
-	var top := Tables.top_outline({"shape": "rect", "size": [50.0, 40.0], "corner": 0.0})
+	var top := BuiltTop.top_outline({"shape": "rect", "size": [50.0, 40.0], "corner": 0.0})
 	var res := {}
 	for how: Variant in ["edge", "slab"]:
 		var space := PhysicsServer3D.space_create()
@@ -227,7 +227,7 @@ func _edge() -> void:
 		var w := AssemblyWorld.new(space)
 		w.recording = false
 		if how == "edge":
-			var ring := Tables.edge_points(top, 64)
+			var ring := BuiltTop.edge_points(top, 64)
 			for i in ring.size():
 				ring[i] += top["center"] as Vector2
 			w.add_prism(ring, 0.0, 0.5, "wood")
@@ -279,7 +279,7 @@ func _fallen_used() -> void:
 	DirAccess.make_dir_recursive_absolute(dir)
 	var names := a.step_names(hash([11, "wall"]))
 	var req := WorkAssembly.request_of(a, a.spec, [], dir, names)
-	var top := Tables.top_outline({"shape": "rect", "size": [50.0, 40.0], "corner": 0.0})
+	var top := BuiltTop.top_outline({"shape": "rect", "size": [50.0, 40.0], "corner": 0.0})
 	req["top"] = top
 	# the world as it is wanted, where a pour would only maybe leave it: a record goes on from whatever its first file says
 	var ids := {}
@@ -352,7 +352,7 @@ func _fallen_used() -> void:
 		_ok(int((last["state"] as PackedByteArray)[int(ids[nm])]) == AssemblyWorld.SEATED, "the one %s is pressed home"
 			% String(nm))
 	# never through the table
-	_ok(Tables.sdf(top, Vector2(0.05, 0.03)) < 0.0, "the control: the first lay under the table")
+	_ok(BuiltTop.sdf(top, Vector2(0.05, 0.03)) < 0.0, "the control: the first lay under the table")
 	for nm: Variant in ["under", "past"]:
 		var path_keys: PackedFloat32Array = keys.get(int(ids[nm]), PackedFloat32Array())
 		var through := 0
@@ -361,7 +361,7 @@ func _fallen_used() -> void:
 		while i < path_keys.size():
 			var p := Vector3(path_keys[i + 1], path_keys[i + 2], path_keys[i + 3])
 			highest = maxf(highest, p.y)
-			if Tables.sdf(top, Vector2(p.x, p.z)) < 0.0 and p.y > -0.45 and p.y < -0.002:
+			if BuiltTop.sdf(top, Vector2(p.x, p.z)) < 0.0 and p.y > -0.45 and p.y < -0.002:
 				through += 1
 			i += 8
 		_ok(path_keys.size() > 0 and through == 0 and highest > 0.0,

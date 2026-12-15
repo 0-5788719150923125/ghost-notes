@@ -89,7 +89,7 @@ const STOP_HELD := 2.0
 ## How often a pour is laid in, while a stock is filled.
 const POUR_BATCH := 14
 const POUR_WAIT := 0.8
-## The floor, under the top (meters; [constant Tables.DROP_MOST] is what a cloth may hang to reach it); how far past a table's
+## The floor, under the top (meters; [constant BuiltTop.DROP_MOST] is what a cloth may hang to reach it); how far past a table's
 ## edge a hand comes up from it, and how far over the top it brings a piece.
 const FLOOR_DROP := 0.72
 const PAST_THE_EDGE := 0.04
@@ -183,7 +183,7 @@ func _begin() -> void:
 	# the table, what stands on it, and the plate
 	# ...as far as the top goes: a table with no outline to hand is as wide as anything falls
 	if req.has("top"):
-		var edge := Tables.edge_points(req["top"] as Dictionary, 64)
+		var edge := BuiltTop.edge_points(req["top"] as Dictionary, 64)
 		for i in edge.size():
 			edge[i] += (req["top"] as Dictionary)["center"] as Vector2
 		world.add_prism(edge, 0.0, 0.5, "wood")
@@ -809,10 +809,10 @@ func _off_the_floor(id: int, was: Transform3D, seed: int, brisk: bool) -> void:
 		return
 	var o: Dictionary = req["top"]
 	var at := Vector2(was.origin.x, was.origin.z)
-	var past := Tables.sdf(o, at) - (PAST_THE_EDGE + world.size[id])
+	var past := BuiltTop.sdf(o, at) - (PAST_THE_EDGE + world.size[id])
 	if past >= 0.0:
 		return
-	var out := at + Tables.normal(o, at) * -past
+	var out := at + BuiltTop.normal(o, at) * -past
 	var to := Transform3D(was.basis, Vector3(out.x, was.origin.y + 0.02, out.y))
 	await _held_move([id], was, to, clampf(-past / CARRY_SPEED, CARRY_LEAST * 0.5, CARRY_MOST) * (0.7 if brisk else 1.0), seed)
 

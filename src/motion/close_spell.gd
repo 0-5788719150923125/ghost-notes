@@ -1,7 +1,7 @@
 extends RefCounted
 class_name CloseSpell
 
-## CloseSpell - when a camera comes in close on something read and when it leaves it again, in the reading's own clock: in once
+## CloseSpell - when a camera comes in close on something read and when it leaves it again, in the reading's own time: in once
 ## the thing lies still and has been seen whole, out well before it goes ([method close_at]), and not at all where that would
 ## leave only a moment close. A leaf of a book, a slide, a sheet laid down and taken up. How long each takes is a row ([constant
 ## SCHEMA]); a time not known yet is INF.

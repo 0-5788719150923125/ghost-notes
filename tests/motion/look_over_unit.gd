@@ -35,7 +35,7 @@ func _init() -> void:
 	_ok(over.pitch_for(tower, 50.0, 0.5, -0.4, 0.9, seen) == loose and over.pitch_for(tower, 50.0, 0.5, 0.0001, 0.9, seen)
 		== 75.0,
 		"one too shallow for any look is seen as steeply as may be")
-	var f := PageShot.Fit.new()
+	var f := FlatShot.Fit.new()
 	f.dist = 2.0
 	var from := over.pitch_from(Vector3.ZERO, 2.0, 25.0, 1.0, 0.2)
 	_ok(from > 25.0 and 1.0 + LookOver.top_reach(f, from, 0.0, 0.2) >= 0.0 and 1.0 + LookOver.top_reach(f, 25.0, 0.0, 0.2) < 0.0

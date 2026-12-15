@@ -518,7 +518,7 @@ static func cleared(s: Dictionary, spans: Array, head: Dictionary) -> Array:
 		var from := float(sp["from"])
 		var to := float(sp["to"])
 		var box: AABB = PairSurface.box(geo) if group == HandLayer.pair_thing(geo) \
-			else HeldPiece.box_of(geo, group) if (geo.get("held", {}) as Dictionary).has(group) \
+			else HeldOut.box_of(geo, group) if (geo.get("held", {}) as Dictionary).has(group) \
 			else HandLayer.tool_at(geo, HandLayer.verb_of_tool(geo, group)).get("box", AABB())
 		var roles: Array = kept_of(geo).get(group, [])
 		var tracks: Array = []
