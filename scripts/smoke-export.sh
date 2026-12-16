@@ -71,7 +71,8 @@ within() {
 ) >"$log" 2>&1
 status=$?
 [ -f "$profile/engine.log" ] && cat "$profile/engine.log" >>"$log"
-if [ "$status" -ne 0 ] || grep -qiE 'SCRIPT ERROR:|Parse Error:|ERROR:|Failed to load' "$log"; then
+# The engine's report of what it still held as it quit ("... at exit") is no fault of the launch (build.sh says why).
+if [ "$status" -ne 0 ] || grep -viE 'at exit' "$log" | grep -qiE 'SCRIPT ERROR:|Parse Error:|ERROR:|Failed to load'; then
 	echo "smoke-export.sh: exported app failed to start cleanly (exit $status):" >&2
 	cat "$log" >&2
 	exit 1

@@ -16,6 +16,9 @@ class_name Workers
 ## worker asking the rendering server for an answer (a mesh's arrays) waits for the app's thread to flush its queue, so the app's
 ## thread waiting for a task that may still be running waits with [method wait], which flushes it meanwhile - never with
 ## `wait_for_task_completion` alone, which then never returns.
+##
+## An [method away] still awaited as the process quits is never resumed ([method settle] waits for its task, but no frame comes
+## after): its coroutine keeps its scripts alive past the engine's end. Work read ahead that nobody awaits is [method release]d.
 
 static var _released: Array[int] = []
 static var _awaited := {}     # tasks an [method away] is awaiting, each waited for once: by it, or by [method settle] first

@@ -256,7 +256,9 @@ const FOCUS_MAX := 15.0
 # The Director is an autoload, so this runs before attach() builds the first scene: the first hold of
 # a session already uses the remembered pacing. A nested one keeps the defaults its host sets.
 func _ready() -> void:
-	Workers.away(SceneRoster.rows, "the rotation read")
+	# The rotation read ahead, waited for by nobody: released, never awaited (an await still open as the process quits keeps
+	# its scripts alive past the engine's end).
+	Workers.release(WorkerThreadPool.add_task(SceneRoster.rows, false, "the rotation read"))
 	if not nested:
 		_load_pacing(_given_show())
 

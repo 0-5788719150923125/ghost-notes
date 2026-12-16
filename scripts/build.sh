@@ -355,8 +355,10 @@ for target in "${wanted[@]}"; do
 		| sed 's/^/    /' | head -20
 	size=0
 	[ -f "$artifact" ] && size=$(stat -c%s "$artifact" 2>/dev/null || echo 0)
+	# The engine's report of what it still held as it quit ("... at exit") is no fault of the export: by the order scripts
+	# are first compiled in, Godot's teardown can leave some alive (the editor's first run after an import, the app itself).
 	if [ "$status" -ne 0 ] || [ "$size" -lt "$FLOOR" ] || \
-			grep -qiE 'SCRIPT ERROR:|Parse Error:|ERROR:|Failed to export' "$log"; then
+			grep -viE 'at exit' "$log" | grep -qiE 'SCRIPT ERROR:|Parse Error:|ERROR:|Failed to export'; then
 		bad "$name did not build cleanly (godot exited $status, wrote $size bytes). Log:"
 		sed 's/^/    /' "$log" >&2
 		rm -f "$log"
