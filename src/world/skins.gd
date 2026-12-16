@@ -2991,18 +2991,69 @@ static func acts_of(doc: Variant, tbl: Variant, beats: int) -> Dictionary:
 	return {"acts": acts.slice(0, Motions.MAX_ACTS)}
 
 
-## The clearest liquid on table [param safe] (made safe): where a brush is rinsed; "" none.
+## How clear a liquid a tool is rinsed in is, at least ([method _clearest_liquid]).
+const RINSE_CLEAR := 0.5
+
+
+## Where a tool is rinsed on table [param safe] (made safe): the thing holding the most liquid at least [constant RINSE_CLEAR]
+## clear in a vessel open over it, a tool going in - a cup of water, never a little jar of a finish or a stoppered bottle; failing
+## that, the thing holding the most liquid; "" none.
 static func _clearest_liquid(safe: Dictionary) -> String:
 	var mats: Dictionary = safe.get("materials", {})
 	var best := ""
-	var clear := -1.0
+	var most := Vector2(-1.0, -1.0)    # (open and clear, how much)
 	for t: Variant in safe.get("things", []):
-		for pd: Variant in leaf_parts((t as Dictionary)["parts"]):
+		var leaves := leaf_parts((t as Dictionary)["parts"])
+		var s := float((t as Dictionary).get("scale", 1.0))
+		for pd: Variant in leaves:
 			var m: Dictionary = mats.get(String((pd as Dictionary).get("material", "")), {})
-			if String(m.get("kind", "")) == "liquid" and float(m.get("clarity", 0.0)) > clear:
-				clear = float(m.get("clarity", 0.0))
+			if String(m.get("kind", "")) != "liquid":
+				continue
+			var clear := float(m.get("clarity", 0.0)) >= RINSE_CLEAR and _open_over(pd, leaves)
+			var got := Vector2(1.0 if clear else 0.0, _part_volume(pd) * s * s * s)
+			if got.x > most.x or (got.x == most.x and got.y > most.y):
+				most = got
 				best = String((t as Dictionary)["name"])
 	return best
+
+
+## How much part [param pd] holds (cubic centimeters, as written): a turned part's profile swept round its axis, a box's size;
+## none for any other shape.
+static func _part_volume(pd: Dictionary) -> float:
+	var prof: Variant = pd.get("profile")
+	if prof is Array and (prof as Array).size() >= 3:
+		var pts := prof as Array
+		var sum := 0.0
+		for k in pts.size():
+			var a: Vector2 = pts[k]
+			var b: Vector2 = pts[(k + 1) % pts.size()]
+			sum += (a.x * a.x + a.x * b.x + b.x * b.x) * (b.y - a.y)
+		return absf(sum) * PI / 3.0
+	var size: Variant = pd.get("size")
+	if size is Vector3:
+		return absf((size as Vector3).x * (size as Vector3).y * (size as Vector3).z)
+	return 0.0
+
+
+## Whether liquid part [param liquid] lies open to what goes in from above, among its thing's parts [param leaves]: no turned part
+## over its surface closes on its axis - a bottle's neck drawn in to a point, a stopper or a lid.
+static func _open_over(liquid: Dictionary, leaves: Array) -> bool:
+	var prof: Variant = liquid.get("profile")
+	if not (prof is Array):
+		return true
+	var top := -INF
+	for q: Vector2 in prof:
+		top = maxf(top, q.y)
+	for pd: Dictionary in leaves:
+		var other: Variant = pd.get("profile")
+		if pd == liquid or not (other is Array) or String(pd.get("shape", "")) != "lathe":
+			continue
+		var at: Variant = pd.get("at")
+		var lift := (at as Vector3).y if at is Vector3 else 0.0
+		for q: Vector2 in other:
+			if q.x <= 0.0 and q.y + lift > top + 0.05:
+				return false
+	return true
 
 
 ## A thing on table [param safe] all of cloth that nothing is taken from: where a tool is dried; "" none.

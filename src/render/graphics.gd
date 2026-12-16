@@ -24,6 +24,10 @@ class_name Graphics
 ## process has one stage. A medium hands its environment to [method dress], which sets bounce light on it and keeps it
 ## to set again when the row changes.
 ##
+## Subsurface scattering's spread is project.godot's (`subsurface_scattering_scale`, 0.005: a tenth of the engine's, which is for
+## things a meter tall), so every renderer has it, a probe's too. At the engine's, on a table, its taps land centimeters off: a
+## pale thing in front of a crystal or wax is copied into it as bands beside its edge.
+##
 ## An export already supersamples the whole frame (exporter.gd's QUALITIES `ss`, held to 1.5x by the scratch file's
 ## size). The 3D's own supersampling is resolved on the graphics card before the frame is written, so it costs only
 ## time and memory, held under [constant SUPERSAMPLE_MOST].

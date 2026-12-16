@@ -15,13 +15,15 @@ it (`moved`) and to its shades (`graded`). Makeup only it has goes to the layer 
 3. EACH LAYER (`areas`, then `strings`): the paint that brings it nearest, then the next. How much of a paint a point still wants
    is the picture projected on the way from the canvas to that paint (`wanted`): nought where the paint would take it further off,
    so a dark laid on a dark never comes out lighter, and nothing is laid where it would not show. Laid in rows one way across a
-   place, each row reading the canvas the last one left, the hand down between them; then the same brush pressed lighter for what
-   is left.
+   place, each row reading the canvas the last one left, every one pulled toward the hand (`pulled`) and lifted back to begin the
+   next; then the same brush pressed lighter for what is left.
 4. A SMEAR AND A STREAK ARE DRY: laid in the dark paint itself and broken over the surface's own tooth (`caught`), what shows
    between the specks letting it down. Streaks, side by side and all one way, are pulled down their own middles and run on to
    where they fade out (`_streaks`, `_run_on`); a smear fans out, is laid in rows, and is carried up to the line it hangs from.
-5. LINES (`lines`, `strings`) are followed whole where nothing hides them yet, as wide as the approved picture has them
-   (`broad_as`); one over a thin line already drawn goes on in beads, the line under it left to show between.
+5. LINES (`lines`, `strings`) are the ink a layer's own picture draws (`inked`): every dark stroke apart, a fringe of lashes each
+   to its tip, and the outline of a layer that is mostly places. Each is followed whole where nothing hides it yet, as wide as the
+   approved picture has it (`broad_as`); one over a thin line already drawn goes on in beads, the line under it left to show
+   between.
 6. WHAT SHINES IS NO COLOR (`_finish`): glitter is specks where the picture glints (`specks`), gloss a clear film (`film`), and
    the cut stones a layer asks for are found on the picture (`stones_in`) and left to the show to set, real things.
 
@@ -56,8 +58,12 @@ PORE = 0.13                          # mm, a pore's size (its blur)
 TOOTH = 0.22                         # how broken the picture is (its grain, of how far the paint stands off the skin) where a brush is dry
 LINE_LEAST = 0.34                    # mm, a line's least half width: what a camera over the table still sees
 SPECKS = 110                         # the most specks of glitter a layer is worth
+THREAD_EVEN = 0.4                    # mm, how far a place's rim is smoothed before its length is read (a thread or a patch)
 INSIDE = 0.05                        # mm, how far inside a crisp edge a fill is kept: the line round it is another's
 MAKEUP = 7.5                         # OKLab x100 off the bare-to-ground colors: makeup, never the skin weathered
+# How a hand leans a brush over the surface, as the show holds it (src/world/work_paint.gd's HELD_UP, HELD_SIDE, HELD_SIDE_EDGE,
+# line for line): its handle up along the face and out to the side the work is on. A brush is pulled toward it, never pushed.
+HELD_UP, HELD_SIDE, HELD_SIDE_EDGE = 0.35, 0.6, 0.5
 WEIGHT = np.array([1.0, 1.6, 1.6])   # a hue missed is seen before a lightness
 
 
@@ -319,10 +325,24 @@ def asked_of(words, paints):
 
 # --- the painter ----------------------------------------------------------------------------------------------------------------
 
+def pull_toward(at, frame):
+    """Which way a hand's brush leans over `at` (mm, y down) of a surface `frame` (mm) across (Skins.pull_toward)."""
+    side = float(np.clip((at[0] - frame[0] * 0.5) / max(frame[0] * HELD_SIDE_EDGE, 1e-3), -1.0, 1.0))
+    v = np.array([side * HELD_SIDE, -HELD_UP])
+    return v / np.linalg.norm(v)
+
+
+def pulled(pts, frame):
+    """Whether path `pts` goes toward the hand's lean over its middle (`pull_toward`): drawn so, its handle leads and its hairs
+    trail."""
+    return float((pts[-1] - pts[0]) @ pull_toward(pts[len(pts) // 2], frame)) >= 0.0
+
+
 class Painter:
     def __init__(self, target, face, bare, paints, seed=1, log=print, finishes=None):
         h, w = face.shape
         self.cv = Canvas(h, w, bare, face)
+        self.frame = (w / PX, h / PX)                              # the surface across and down (mm)
         self.T = target
         self.T_lab = lab_of(target)
         self.face = face
@@ -496,8 +516,10 @@ class Painter:
     def pull(self, pts, w, th, color, paint, tool, kind="sweep", soft=0.6, join=False, dry=0.0, rough=False):
         """The brush pulled along `pts`, `w` wide and laying `th` at each point: whole down its middle, thinning over the outer
         `soft` of it. `join`: it never left the surface since the last. `dry`: how far its streaks open. `rough`: broken over the
-        surface's tooth ([caught])."""
+        surface's tooth ([caught]). Drawn toward the hand ([pulled]): turned round, it is begun at its other end, lifted to it."""
         pts = np.asarray(pts, float)
+        if len(pts) >= 2 and not pulled(pts, self.frame):
+            pts, w, th, join = pts[::-1], np.asarray(w, float)[::-1], np.asarray(th, float)[::-1], False
         dense, s, k = mk.resample(pts, 0.12)
         if len(dense) < 2:
             return None
@@ -602,8 +624,9 @@ class Painter:
     # --- a layer's places ---
 
     def _hatch(self, R, dt, want, w, way, color, paint, tool, T_lab, crisp, shows, least):
-        """Place `R` (bool) laid in rows `way` (unit), `w` wide (mm half): the hand down from one row to the next. A row must be
-        `least` long (mm), and bring what it touches `shows` nearer. -> marks laid."""
+        """Place `R` (bool) laid in rows `way` (unit), `w` wide (mm half): each row pulled toward the hand ([pulled]) and lifted
+        back to begin the next beside it. A row must be `least` long (mm), and bring what it touches `shows` nearer. -> marks
+        laid."""
         across = np.array([-way[1], way[0]])
         ys, xs = np.nonzero(R & (want > LEAST))
         if len(ys) == 0:
@@ -619,7 +642,7 @@ class Painter:
         u0, u1 = u.min(), u.max()
         step = max(min(w * 0.45, 1.5), 0.4)
         us = np.arange(u0, u1 + step, step)
-        laid, last, turn = 0, None, 1
+        laid, last, began = 0, None, None
         # (...the rows of one part of it, then the next part's, never to and fro over a gap)
         runs = []
         for oi, o in enumerate(offs):
@@ -631,19 +654,17 @@ class Painter:
             for j in range(1, k + 1):
                 q = np.nonzero(lab == j)[0]
                 if len(q) >= 2:
-                    runs.append([oi, line[q]])
+                    runs.append([oi, line[q] if pulled(line[q], self.frame) else line[q][::-1]])
         done = [False] * len(runs)
         while not all(done):
             left = [j for j in range(len(runs)) if not done[j]]
-            if last is None:
+            if began is None:
                 j = left[0]
             else:
-                # the next row over, where it begins near; else the nearest left
-                j = min(left, key=lambda q: min(np.linalg.norm(runs[q][1][0] - last), np.linalg.norm(runs[q][1][-1] - last)))
+                # the next row over, begun beside where the last began; else the nearest left
+                j = min(left, key=lambda q: np.linalg.norm(runs[q][1][0] - began))
             done[j] = True
             pts = runs[j][1]
-            if last is not None and np.linalg.norm(pts[-1] - last) < np.linalg.norm(pts[0] - last):
-                pts = pts[::-1]
             iy = np.clip((pts[:, 1] * PX).astype(int), 0, R.shape[0] - 1)
             ix = np.clip((pts[:, 0] * PX).astype(int), 0, R.shape[1] - 1)
             ww = np.clip(dt[iy, ix] / PX - (INSIDE if crisp else 0.0), min(w * 0.3, 0.45), w)
@@ -663,7 +684,7 @@ class Painter:
             m = self.pull(pts, ww, th, color, paint, tool, "sweep", soft, join, rough=self.smear)
             if m is not None and self.lay(m, T_lab, shows * 2.0 * float(ww.mean()) * m.length):
                 laid += 1
-                last = pts[-1]
+                last, began = pts[-1], pts[0]
         return laid
 
     def _edge(self, R, dt, w, color, paint, tool, T_lab, where):
@@ -835,14 +856,17 @@ class Painter:
         depth = ndimage.distance_transform_edt(R)
         if not on.any():
             return 0
-        # one brush for it: the widest that suits most of it - narrower is the same brush pressed lighter
-        thick = np.average(depth[on], weights=depth[on]) / PX
+        # one brush for it: the widest that suits most of what it lays - narrower is the same brush pressed lighter; a shade on a
+        # moon is laid with a brush as fine as the shade, never one as broad as the moon
+        mine = ndimage.distance_transform_edt(ndimage.binary_closing(on, structure=disc(0.3)) & R)
+        thick = np.average(mine[on], weights=np.maximum(mine[on], 1e-3)) / PX
         tool, hw = next(((t, h) for t, h in BRUSHES if h >= thick * 0.95), BRUSHES[-1])
         comps, n = ndimage.label(ndimage.binary_closing(on, iterations=int(0.4 * PX) or 1))
         boxes = ndimage.find_objects(comps)
         sizes = ndimage.sum(on, comps, range(1, n + 1)) / PX ** 2
         order, at = [], None
-        left = [q for q in range(n) if sizes[q] > max(1.5, 0.02 * sizes.sum())]
+        # (...a patch of it on its own is laid however small a share it is: one left out is a hole down to what is under it)
+        left = [q for q in range(n) if sizes[q] > max(1.5, 0.004 * sizes.sum())]
         mids = {q: np.array([(boxes[q][1].start + boxes[q][1].stop) / 2,
             (boxes[q][0].start + boxes[q][0].stop) / 2]) for q in left}
         while left:
@@ -871,7 +895,10 @@ class Painter:
                 if gv[1] > 1.6 * gv[0] + 1e-9:
                     way = gvec[:, 0]
             way = way * (1 if way[0] >= 0 else -1)
-            run = lines_mod._thin(np.pad(place[boxes[q]], 1)).sum() * 1.15 / PX
+            # (...its length read off it with its rim smoothed: the specks round a mottled patch run a skeleton long, and a patch
+            # is no thread)
+            even = blur(np.pad(place[boxes[q]], 3).astype(float), THREAD_EVEN) > 0.5
+            run = lines_mod._thin(even if even.any() else np.pad(place[boxes[q]], 3)).sum() * 1.15 / PX
             if place.sum() / PX ** 2 / max(run, 0.1) < 1.9 and run > 3.0 and not self.smear:
                 laid += self._thread(place, want, depth, color, nm, tool, T_lab)
                 continue
@@ -930,7 +957,11 @@ class Painter:
         if thin.sum() < PX:
             return []
         L_lab = lab_of(L_rgb)
-        joined = ndimage.binary_closing(np.pad(thin, 12), structure=disc(0.7))[12:-12, 12:-12]
+        # (...a break in a line healed, never the paler gap between two dark strokes side by side: a fringe of lashes stays apart)
+        closed = ndimage.binary_closing(np.pad(thin, 12), structure=disc(0.7))[12:-12, 12:-12]
+        L0 = lab_of(blur(L_rgb, 0.05))[..., 0]
+        dark = ndimage.grey_closing(L0, footprint=disc(INK_WIDE * 0.5)) - L0 > INK_DARK * 0.5
+        joined = thin | (closed & (dark | ~grown(thin & dark, INK_NEAR)))
         # (...how much of a line each point is: as like the one paint named for it, or as far from the skin, as any near it)
         off = np.linalg.norm(blur(L_lab, 0.12) - lab_of(self.skin), axis=-1)
         ink = off * (joined | grown(thin, 0.4))
@@ -1064,8 +1095,9 @@ class Painter:
                 if on.sum() < 3 or np.ptp(u[on]) < 2.0:
                     continue
                 ends = np.array([u[on].min() + 0.5, u[on].max() - 0.5])
-                us = np.linspace(*(ends if k % 2 == 0 else ends[::-1]), max(int(np.ptp(ends)), 3))
+                us = np.linspace(*ends, max(int(np.ptp(ends)), 3))
                 pts = us[:, None] * way + o * across
+                pts = pts if pulled(pts, self.frame) else pts[::-1]
                 m = self.pull(pts, np.full(len(pts), hw), np.full(len(pts), 0.95), self.colors[nm], nm, "round", "sweep", 0.4,
                               last is not None and np.linalg.norm(pts[0] - last) < 3 * hw)
                 if m is None:
@@ -1149,6 +1181,31 @@ def turned(way, degrees):
 
 def length(pts):
     return float(np.linalg.norm(np.diff(np.asarray(pts), axis=0), axis=1).sum())
+
+
+# A layer's lines as its own picture's ink ([inked]): a stroke up to this wide (mm), darker than round it by this much and than
+# the picture before by this much (OKLab x100), within this far of the lines found on the coarse grid, or of all it changed (mm);
+# and what of those lines this near the ink is the ink's (mm).
+INK_WIDE = 2.6
+INK_DARK = 9.0
+INK_NEW = 5.0
+INK_REACH = 3.5
+INK_NEAR = 1.2
+
+
+def inked(pic, before, where):
+    """The ink a layer's picture `pic` draws its lines in, `where` it may: every stroke up to `INK_WIDE` across that is darker
+    than round it and darker than `before` (the picture under it, a pixel aside allowed). The lines found where a layer changed
+    its picture lie on the pictures' coarse grid ([steps]), which runs a fringe of lashes together and loses their tips; a pale
+    line, or one only of another hue, has no ink. -> (h, w) bool."""
+    L = lab_of(blur(pic, 0.05))[..., 0]
+    was = ndimage.grey_erosion(lab_of(blur(before, 0.05))[..., 0], size=(3, 3))
+    hat = ndimage.grey_closing(L, footprint=disc(INK_WIDE * 0.5)) - L
+    ink = (hat > INK_DARK) & (was - L > INK_NEW) & where
+    lab, n = ndimage.label(ink, np.ones((3, 3)))
+    if n == 0:
+        return ink
+    return ink & np.concatenate([[False], ndimage.sum(ink, lab, range(1, n + 1)) >= 0.6 * PX ** 2])[lab]
 
 
 def lines_of(on):
@@ -1382,7 +1439,7 @@ def paint(target, face, bare, paints, layers, pics, log=print, seed=1, only=None
         if worn[n]:
             said = _finish(p, target, {nm: over[(n, nm)] for nm in worn[n]}, set_in.get(n, []), worn[n], stones)
         else:
-            said = _layer(p, target, pics[n], changed[n], hidden[n], bool(layers[n].get("soft")))
+            said = _layer(p, target, pics[n], changed[n], hidden[n], bool(layers[n].get("soft")), pics[n - 1])
         log("  %s: %s" % (layers[n]["name"], ", ".join(said) or "nothing that shows"))
     log("  %d pots: %s" % (len(p.pots), ", ".join(p.pots)))
     # (...what it was painting, whole: the approved ground, each layer's places over it)
@@ -1498,13 +1555,21 @@ def _ground(p, target, made, light):
     p.stippled([tinted, light] if tinted else [light], under)
 
 
-def _layer(p, target, pic, changed, hidden, soft):
-    """One layer laid, where `changed`: its lines, then its places. -> words."""
+def _layer(p, target, pic, changed, hidden, soft, before=None):
+    """One layer laid, where `changed`: its lines, then its places - `before` the picture of the layer under it. -> words."""
     # (...a smear's streaks are one place, not so many lines)
     if not soft:
         changed = changed | smeared(changed)
     thin, broad = (np.zeros(changed.shape, bool), changed) if soft else lines_of(changed)
-    if thin.sum() < 0.5 * changed.sum():
+    if not soft and before is not None:
+        # (...its lines as the ink its own picture draws them in: the strokes of a layer that is mostly places are lines still - a
+        # moon's outline round its shading)
+        ink = inked(pic, before, grown(thin if thin.sum() >= 0.5 * changed.sum() else changed, INK_REACH)) & p.face
+        if thin.sum() < 0.5 * changed.sum():
+            thin, broad = ink, changed
+        elif ink.any():
+            thin = (thin & ~grown(ink, INK_NEAR)) | ink
+    elif thin.sum() < 0.5 * changed.sum():
         thin, broad = np.zeros(changed.shape, bool), changed
     # (...among lines only what is far wider than one, a bead on it)
     R = ndimage.binary_opening(broad, structure=disc(1.6 if thin.any() else 0.6))

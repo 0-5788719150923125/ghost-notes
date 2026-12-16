@@ -290,6 +290,18 @@ static func _motion(b: PartBody) -> Transform3D:
 	return Transform3D(r, (b.c as Vector3) - r * (b.c0 as Vector3))
 
 
+## Body [param bi] put where [param d] moves it (its built pose's motion), at rest there and awake: a bake begun where a hand
+## already holds it ([method WorkPhysics._jump]).
+func place(bi: int, d: Transform3D) -> void:
+	var b := bodies[bi]
+	_set_motion(b, d)
+	b.v = Vector3.ZERO
+	b.w = Vector3.ZERO
+	b.dormant = false
+	b.asleep = false
+	b.anchor = d
+
+
 static func _set_motion(b: PartBody, d: Transform3D) -> void:
 	b.q = d.basis.get_rotation_quaternion()
 	b.c = d * (b.c0 as Vector3)

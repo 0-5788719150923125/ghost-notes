@@ -30,6 +30,8 @@ extends "res://tests/check_case.gd"
 ## - What the table reads reaches a preview: every file the table reads from its episode's folder (`path_join("...")` in table.gd)
 ##   is written by the preview (the table, the acts) or copied into it from the episode ([constant EpisodePlan.PICTURES]). The
 ##   control: the list without `skin.json` misses it.
+## - where a tool is rinsed ([method _rinse]): the most clear liquid in a vessel open over it - a cup of water, never a smaller
+##   jar of a clearer gloss nor a bigger stoppered bottle of scent. The control: with no cup, the open jar.
 
 const ROOT := "user://skin_step_check"
 const Check := preload("res://tests/world/paint_check.gd")
@@ -50,6 +52,7 @@ func _run() -> void:
 	await _painter()
 	_swab()
 	_shining()
+	_rinse()
 	await _fixed()
 	_prompts()
 	_preview_files()
@@ -424,6 +427,25 @@ func _shining() -> void:
 			var tr: Dictionary = ((places[0] as Dictionary)["tracks"] as Array)[0]
 			_ok(tr.get("thing") == "stone dish" and tr.get("part") == "tweezers" and tr.get("from") == "stone dish"
 				and not tr.has("rinse"), "...set by the tweezers, from their dish: %s" % [tr])
+
+
+func _rinse() -> void:
+	var cup := {"name": "water cup", "at": [20, 0], "parts": [
+		{"shape": "lathe", "material": "glass", "profile": [[0, 0], [3, 0], [3.2, 7], [2.95, 7], [2.75, 0.4], [0, 0.4]]},
+		{"shape": "lathe", "material": "water", "name": "water", "profile": [[0, 0.4], [2.75, 0.4], [2.95, 5.2], [0, 5.2]]}]}
+	var jar := {"name": "gloss jar", "at": [-20, 0], "parts": [
+		{"shape": "lathe", "material": "glass",
+			"profile": [[0, 0], [2.3, 0], [2.4, 2.8], [2.2, 3.2], [2, 3.2], [2, 0.5], [0, 0.5]]},
+		{"shape": "lathe", "material": "gloss", "name": "gloss", "profile": [[0, 0.5], [2, 0.5], [2, 2.4], [0, 2.4]]}]}
+	var bottle := {"name": "scent bottle", "at": [0, 20], "parts": [
+		{"shape": "lathe", "material": "glass", "profile": [[0, 0], [4, 0], [4, 9], [1, 10], [0.8, 11], [0, 11]]},
+		{"shape": "lathe", "material": "scent", "name": "scent", "profile": [[0, 0.4], [3.8, 0.4], [3.8, 8], [0, 8]]}]}
+	var mats := {"glass": {"kind": "glass", "color": "#f0f0f0"}, "water": {"kind": "liquid", "clarity": 0.8},
+		"gloss": {"kind": "liquid", "clarity": 0.85}, "scent": {"kind": "liquid", "clarity": 0.9}}
+	var got := Skins._clearest_liquid(Props.sanitize({"things": [jar, bottle, cup], "materials": mats}, []))
+	_ok(got == "water cup", "a tool is rinsed in the cup of water, not a clearer jar or a stoppered bottle: %s" % got)
+	got = Skins._clearest_liquid(Props.sanitize({"things": [bottle, jar], "materials": mats}, []))
+	_ok(got == "gloss jar", "control: with no cup, the open jar: %s" % got)
 
 
 static func _line_of(text: String, head: String) -> String:

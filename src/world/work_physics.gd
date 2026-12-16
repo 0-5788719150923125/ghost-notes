@@ -21,6 +21,12 @@ class_name WorkPhysics
 ## does. A set stood again over the same set takes what the last one baked ([method carry], [method
 ## adopt]) as far as the two plans agree. A preview bakes on a worker ([method bake_until], [method halt]).
 ##
+## A LIVE SHOW SCRUBBED FAR PAST ITS BAKE JUMPS ([method _jump]): baked from [constant JUMP_LEAD] before where it is asked, the
+## table as built and everything a plan poses where the plan has it - what the acts before did to loose things and liquids is not
+## there, an approximation the picture shows at once in place of minutes waiting for every frame before it. Scrubbed back before
+## where it jumped, it jumps again (from the real start where that is near), and a plan that changes anything before it bakes
+## again from there: drawn, a moment before the first frame is never the first frame. A render and a preview never jump.
+##
 ## The two threads share nothing that either writes: a Godot Dictionary or Array written on one thread
 ## while another reads it can be moved under the read (a key added for the first time is such a write),
 ## and a packed array held in a Dictionary is the same array, never a copy. The app's thread reads only
@@ -86,6 +92,10 @@ const SEAT_SNUG_TILT := 0.05
 ## out and put back.
 const SEAT_RIDE := Vector2(0.03, 0.5)
 const WAIT_AHEAD := 3.0
+## A live show asked for a moment further than this past its bake (seconds) jumps there ([method _jump]), baked from this long
+## before it.
+const JUMP_PAST := 10.0
+const JUMP_LEAD := 1.0
 ## Two holds of a thing less than this apart (seconds) are one: a hand never lets go between one move and the next.
 const HOLD_GAP := 0.25
 ## Held up between moves ([method work_held_up]): how long a hand's unsteadiness takes to come on after a move and to die away
@@ -455,6 +465,11 @@ var _clear_at := 0.0          # where the bake was restarted from
 ## BeatsPart.place]), and the bake begins there, so what is in things on the first frame shown is what
 ## those acts left, never as it was built.
 var _t0 := 0.0
+var _jump_to := NAN             # where the live show asked the bake to jump to ([method _jump]), the app's under the lock
+var jumped := false             # the bake begun where it jumped, not from the start: what is in things is approximate
+var _origin := 0.0              # where a bake from the start begins, by the plan last taken ([member _t0])
+# the checkpoint of the table as built, there ([method _jump]; [member _ck]'s first is where it jumped)
+var _built := {}
 var _layout := 0              # what this table's physics is made of, as a number ([method _layout_of])
 var _carried: Variant = null  # a bake from a table stood before, until the first plan is taken ([method adopt])
 var _halt := false              # a bake given up ([method halt])
@@ -2053,10 +2068,17 @@ func _take_plan() -> void:
 	for r: Variant in twin.runs:
 		first = minf(first, float((r as Dictionary)["t0"]))
 	var origin := minf(floor((first - PAST_LEAD) * float(FPS)) / float(FPS), 0.0) if first < 0.0 else 0.0
-	if origin < _t0:
+	var from := float((job as Dictionary)["from"])
+	# ...where it jumped, a plan that changes what lies before it baked again from where it jumped, as it jumped ([method _jump];
+	# the app plans again as a reading goes on, and going back to the start each time would jump again, over and over)
+	_origin = origin
+	if jumped and from <= _t0:
+		_jump(_t0 + JUMP_LEAD)
+		return
+	if origin < _t0 and not jumped:
 		_t0 = origin
 		_carried = null
-		_restore(_ck[0])
+		_restore(_built)
 		_lock.lock()
 		frames.resize(0)
 		_frames_v += 1
@@ -2067,7 +2089,6 @@ func _take_plan() -> void:
 		if _take_carried(c):
 			resumed_at = _t_of(_k)
 			return
-	var from := float((job as Dictionary)["from"])
 	if from == INF:
 		return
 	if _t_of(_k) > from:
@@ -2087,6 +2108,54 @@ func _take_plan() -> void:
 	_lock.unlock()
 
 
+## The bake begun again at show time [param t], less [constant JUMP_LEAD]: the table as built ([member _built]), each thing a hand
+## holds then put in that hand, what was in flight let go, every frame before gone, and that the first checkpoint. What the acts
+## before did to a loose thing or a liquid is not there.
+func _jump(t: float) -> void:
+	_t0 = floor((t - JUMP_LEAD) * float(FPS)) / float(FPS)
+	_carried = null
+	# ...or, that near where a bake from the start begins, baked from there: no jump, and exact
+	if _t0 - _origin <= JUMP_PAST:
+		_t0 = _origin
+	jumped = _t0 > _origin
+	_restore(_built)
+	# ...and what a hand holds then in that hand: dragged there from where it was built, it would be held back by all between
+	var t0 := _t_of(_k)
+	for bi in rigid.bodies.size():
+		var wi := int(rigid.bodies[bi].wi)
+		if not _held_at(wi, t0):
+			continue
+		var n0 := _rest_of(wi)
+		var held: Variant = _held_pose(wi, t0, rigid.motion(bi) * n0)
+		if held == null:
+			continue
+		rigid.place(bi, (held as Transform3D) * n0.affine_inverse())
+		for sd in solids:
+			if int(sd.body) == bi:
+				var bx := rigid.motion(bi) * (sd.rest as Transform3D)
+				sd.xf = bx
+				sd.xf0 = bx
+				sd.xf00 = bx
+				sd.inv = bx.affine_inverse()
+				sd.wbox = (bx * (sd.box as AABB)).grow(0.001)
+	_posed_now()
+	parcels = []
+	ripples = []
+	splashes = []
+	_lock.lock()
+	breaks = []
+	frames.resize(0)
+	_frames_v += 1
+	_lock.unlock()
+	resumed_at = _t0
+	# ...and kept as where it begins: a plan changed after it goes back to here, never to the table as built
+	_ck = []
+	_checkpoint()
+	if jumped:
+		print("ghost: what is in things jumped to %.1f s, baked from the table as built (approximate until played from the start)"
+			% t)
+
+
 func _frames_reset() -> void:
 	frames = []
 	_frames_v += 1
@@ -2104,6 +2173,7 @@ func _frames_reset() -> void:
 	_rank_of.resize(rigid.bodies.size())
 	_rank_of.fill(-1)
 	_checkpoint()
+	_built = _ck[0]
 
 
 func _checkpoint() -> void:
@@ -2413,7 +2483,11 @@ func _run() -> void:
 			_take_plan()
 			_lock.lock()
 			var want := _want
+			var jump := _jump_to
+			_jump_to = NAN
 			_lock.unlock()
+			if not is_nan(jump) and (jump - _t_of(_k) > JUMP_PAST or (jumped and jump < _t0)):
+				_jump(jump)
 			if _t_of(_k) > want:
 				break
 			_bake_frame()
@@ -4924,6 +4998,9 @@ func tick(t: float) -> void:
 		_want = t + reach
 		var behind := _t_of(_k) <= _want
 		var at := _t_of(frames.size())
+		# ...asked for a moment far past what it has baked (a scrub): it jumps there, never bakes every frame before it
+		if t - _t_of(_k) > JUMP_PAST or (jumped and t < _t0):
+			_jump_to = t
 		_lock.unlock()
 		if behind:
 			_sem.post()

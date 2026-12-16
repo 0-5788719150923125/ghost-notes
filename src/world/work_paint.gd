@@ -481,18 +481,17 @@ const TOPS_MARGIN := 0.08
 const TOPS_BESIDE := 0.005
 const TRIPS := ["load", "rinse", "dry"]
 const DRY := 2.6
-## A sponge rinsed as a hand rinses one ([method _sponge_trip]): squeezed in the water as it soaks, wrung out over the cup, then
-## blotted on the towel in firm presses, each on a fresh place. Its rinse and dry take this long (seconds), the carry there this
-## share of it; squeezed this many times on the cup's floor (where a rinse goes, [method _source_of]), between this little and
-## this much of a full squeeze, and wrung this many times; blotted this many times, held pressed this much of each, lifted this
-## far between (meters) and stepped this far across the towel.
+## A sponge rinsed as a hand rinses one ([method _sponge_trip]): squeezed in the water as it soaks, never in the air (no hand is
+## drawn: a sponge squeezed over the cup goes flat by itself), then blotted on the towel in firm presses, each on a fresh place.
+## Its rinse and dry take this long (seconds), the carry there this share of it; squeezed this many times on the cup's floor
+## (where a rinse goes, [method _source_of]), between this little and this much of a full squeeze; blotted this many times, held
+## pressed this much of each, lifted this far between (meters) and stepped this far across the towel.
 const SPONGE_RINSE := 8.0
 const SPONGE_DRY := 4.6
 const SPONGE_GO := 0.2
 const SOAKS := 3
 const SOAK_EASE := 0.0
 const SOAK_PRESS := 0.8
-const WRINGS := 2
 const BLOTS := 3
 const BLOT_HELD := 1.6
 const BLOT_LIFT := 0.008
@@ -576,6 +575,9 @@ const MOVE_PACE := 0.25
 ## ...and from one key of an element's program to the next (m/s, over the way its body goes - [method _pace_keys]): a stroke goes
 ## far slower, but between two strokes drawn opposite ways a brush's handle swings from one lean to the other.
 const KEY_PACE := 0.35
+## ...and its tool turned in the hand no faster than this, on average (radians a second): about 170 degrees a second, a little
+## over twice that at its quickest.
+const TURN_PACE := 3.0
 ## A brush's hairs laid behind the way it goes along what it is laid on ([method _lay_on_plane]): wholly at this speed (m/s), the
 ## way taken over this long before the moment (s).
 const TRAIL_SPEED := 0.01
@@ -633,6 +635,16 @@ const ARC_LOOKS := 40
 const ARC_CLEAR := 0.003
 ## ...looked at only this far from either key (shares of the way): nearer, the key's own clearance is what holds it.
 const ARC_ENDS := 0.15
+## A tool moved to a place at least this far off on the surface (millimeters) is lifted off and carried over in an arc ([method
+## _carried]): as high at its middle as this share of the way, between these (meters), and over the surface under its way by this
+## much at least, looked at so many times along it - a hand never skims a face's every rise a few millimeters over it, turning to
+## each.
+const CARRY_FROM := 3.0
+const CARRY_SHARE := 0.25
+const CARRY_LEAST := 0.006
+const CARRY_MOST := 0.05
+const CARRY_CLEAR := 0.006
+const CARRY_LOOKS := 12
 ## ...and every pose it is drawn at, whatever its plan ([method _kept_out]): standing in what it paints past what gives by no more
 ## than this (meters), turned up about its tip at most this far (degrees, found to within its halvings), else lifted out in at
 ## most this many steps.
@@ -835,6 +847,8 @@ func work_took(ti: int, _t: Dictionary, b: Dictionary, _node: Node3D, _first: in
 
 
 func work_build_first(_sound: Dictionary) -> void:
+	# (...the painter's elements read again: this member is kept across sets, and a painting made again keeps its folder's name)
+	_host_doc = {}
 	set_designs(work.painting().get("designs", {}))
 
 
@@ -3901,6 +3915,7 @@ func _key_ways(si: int, prog: Dictionary, tool: PaintTool, contact: String, kept
 		return out
 	var held: PackedVector4Array = kept.get("held", PackedVector4Array())
 	var arcs: PackedFloat32Array = kept.get("arcs", PackedFloat32Array())
+	var ways: PackedByteArray = kept.get("ways", PackedByteArray())
 	var arm := _arm_of(tool)
 	var hw := holder_world(si, 0.0)
 	var places: Array = []
@@ -3927,8 +3942,20 @@ func _key_ways(si: int, prog: Dictionary, tool: PaintTool, contact: String, kept
 		var pa: Array = places[k]
 		var pb: Array = places[k + 1]
 		var arc := arcs[k] if k < arcs.size() else 0.0
-		out[k] = ((pa[0] as Vector3).distance_to(pb[0] as Vector3) + 2.0 * arc + (pa[1] as Vector3).angle_to(pb[1] as Vector3)
-			* arm) / KEY_PACE
+		# (...carried up off the face to a place further off - [method _carried])
+		var dmm := Vector2(float(a[1]), float(a[2])).distance_to(Vector2(float(b[1]), float(b[2])))
+		if float(a[4]) <= PRESSED and float(b[4]) <= PRESSED and dmm >= CARRY_FROM:
+			arc = maxf(arc, clampf(dmm * 0.001 * CARRY_SHARE, CARRY_LEAST, CARRY_MOST))
+		var turn := (pa[1] as Vector3).angle_to(pb[1] as Vector3)
+		# (...and turned in the hand from one way of holding it to another - its face, then its corner: held through another point
+		# of it, it turns though its handle's way may not)
+		var wa: String = WAYS[ways[k]] if k < ways.size() and ways[k] > 0 else contact
+		var wb: String = WAYS[ways[k + 1]] if k + 1 < ways.size() and ways[k + 1] > 0 else contact
+		if wa != wb:
+			var cwa := _contact(tool, wa)
+			var cwb := _contact(tool, wb)
+			turn += ((cwa["grip"] as Vector3) - (cwa["tip"] as Vector3)).angle_to((cwb["grip"] as Vector3) - (cwb["tip"] as Vector3))
+		out[k] = maxf(((pa[0] as Vector3).distance_to(pb[0] as Vector3) + 2.0 * arc + turn * arm) / KEY_PACE, turn / TURN_PACE)
 	return out
 
 
@@ -4684,6 +4711,23 @@ func _surface_hold_at(si: int, keys: Array, contact: String, kp: HeldKeys, tau: 
 		if s < there:
 			return _trip(near, pot, s / there, seed + k * 7919, "load", tool, trip_s * there)
 		return _between_v(_lifted(pot, near, tool), next, (s - there) / back, seed, tv)
+	# ...carried to a place further off, unpressed at both ends: up, over and down ([method _carried])
+	var xa := Vector2(float(a[1]), float(a[2]))
+	var xb := Vector2(float(b[1]), float(b[2]))
+	if kb > k and float(a[4]) <= PRESSED and float(b[4]) <= PRESSED and xa.distance_to(xb) >= CARRY_FROM:
+		var cdirs := kp.dirs
+		var ea := _skin_hold_v(si, xa, float(a[3]), 0.0, T, tv, ca, ha, ha, 0.0, cdirs[k] if k < cdirs.size() else Vector2.ZERO)
+		var eb := _skin_hold_v(si, xb, float(b[3]), 0.0, T, tv, cb, hb, hb, 0.0, cdirs[kb] if kb < cdirs.size() else Vector2.ZERO)
+		var ce := Hands.smooth(s)
+		var up := _carry_lift(si, xa, xb, ea[0], eb[0], ce, T)
+		if ca == cb:
+			return _carried(ea, eb, ce, up)
+		# (...turned in the hand on its way from the one way of holding it to the other, as it goes)
+		var ca_x := _node_at_v(ea, tv, tv.x0)
+		var cb_x := _node_at_v(eb, tv, tv.x0)
+		var c_turned := Basis(Quaternion(ca_x.basis.orthonormalized()).slerp(Quaternion(cb_x.basis.orthonormalized()),
+			ce)).scaled(ca_x.basis.get_scale())
+		return Transform3D(c_turned, ca_x.origin.lerp(cb_x.origin, ce) + up)
 	# down and up are eased as a hand eases them; along a stroke it goes steadily
 	var e := Hands.smooth(s) if float(a[4]) != float(b[4]) or float(a[3]) != float(b[3]) else s
 	var xy := Vector2(float(a[1]), float(a[2])).lerp(Vector2(float(b[1]), float(b[2])), e if float(a[4]) != float(b[4]) else s)
@@ -4748,6 +4792,30 @@ func _skin_hold_v(si: int, xy: Vector2, lift: float, press: float, T: float, tv:
 		g -= n * g.dot(n)
 		goes = g.normalized() if g.length_squared() > 1e-10 else Vector3.ZERO
 	return [p + n * (TOUCH + lift * 0.001) + axis * off - into, axis, press, true, TRIP_LIFT, contact, NAN, n, goes]
+
+
+## How far a tool carried over skin [param si] from (x, y) millimeters [param xa] to [param xb], its tip from [param ta] to
+## [param tb], is up off the straight way between at [param e] (0-1, eased) of the way: an arc [constant CARRY_SHARE] of the way
+## high, and over what the surface does under it by [constant CARRY_CLEAR].
+func _carry_lift(si: int, xa: Vector2, xb: Vector2, ta: Vector3, tb: Vector3, e: float, T: float) -> Vector3:
+	var hw := holder_world(si, T)
+	var out_w: Vector3 = (hw.basis * ((skins[si].surface as Dictionary)["front"] as Vector3)).normalized()
+	var high := clampf(ta.distance_to(tb) * CARRY_SHARE, CARRY_LEAST, CARRY_MOST)
+	for fi in CARRY_LOOKS:
+		var f := (float(fi) + 0.5) / float(CARRY_LOOKS)
+		var under: Vector3 = hw * (at_mm(si, xa.lerp(xb, f))[0] as Vector3)
+		high = maxf(high, ((under - ta.lerp(tb, f)).dot(out_w) + CARRY_CLEAR) / sin(PI * f))
+	return out_w * high * sin(PI * e)
+
+
+## A tool carried from hold [param ea] to [param eb] (one way of holding it, [method _skin_hold_v]), [param e] (0-1, eased) of the
+## way, lifted [param up] ([method _carry_lift]): its tip along the straight way between and up, its lean turned evenly from the
+## one end's to the other's - a hold in the air.
+static func _carried(ea: Array, eb: Array, e: float, up: Vector3) -> Array:
+	var aa: Vector3 = ea[1]
+	var ab: Vector3 = eb[1]
+	var axis := aa.slerp(ab, e) if aa.dot(ab) > -0.99 else (aa if e < 0.5 else ab)
+	return [(ea[0] as Vector3).lerp(eb[0] as Vector3, e) + up, axis.normalized(), 0.0, false, TRIP_LIFT, ea[5]]
 
 
 ## How a hand holds tool [param tool] by [param contact] at (x, y) millimeters of skin [param si], whose surface faces [param n]
@@ -6075,7 +6143,7 @@ static func _says_way(h: Array) -> bool:
 
 ## A sponge rinsed and dried as a hand does it ([constant SPONGE_RINSE]), from [param near] to [param pot] over [param s] of the
 ## way. A rinse: down into the water, onto the cup's floor, and squeezed there [constant SOAKS] times as it soaks, its paint let
-## go; lifted over the cup and wrung out hard [constant WRINGS] times. A dry: [constant BLOTS] firm presses onto the towel, each
+## go, then lifted out over the cup. A dry: [constant BLOTS] firm presses onto the towel, each
 ## held a while and on a fresh place, lifted a little between. Squeezed as hard as its hold's press says ([method _tick_tool]'s
 ## squash); it ends lifted over the place.
 func _sponge_trip(near: Array, pot: Array, s: float, seed: int, kind: String, tool: PaintTool) -> Variant:
@@ -6091,15 +6159,12 @@ func _sponge_trip(near: Array, pot: Array, s: float, seed: int, kind: String, to
 	var press := 0.0
 	var p := at
 	if kind == "rinse":
-		# (down into it, squeezed as it soaks, up over the cup, wrung)
-		var down := Hands.smooth(clampf(w / 0.1, 0.0, 1.0)) * (1.0 - Hands.smooth(clampf((w - 0.5) / 0.1, 0.0, 1.0)))
-		if w < 0.55:
-			var soak := clampf((w - 0.1) / 0.4, 0.0, 1.0)
-			press = down * lerpf(SOAK_EASE, SOAK_PRESS, pow(sin(soak * PI * float(SOAKS)), 2.0))
-		else:
-			press = pow(sin(clampf((w - 0.6) / 0.35, 0.0, 1.0) * PI * float(WRINGS)), 2.0)
-		var swish := Vector3(cos(w * TAU), 0.0, sin(w * TAU)) * 0.002 * down
-		p = at + Vector3.UP * rise * (1.0 - down) + swish
+		# (down into it, squeezed as it soaks, up over the cup)
+		var down := Hands.smooth(clampf(w / 0.1, 0.0, 1.0)) * (1.0 - Hands.smooth(clampf((w - 0.85) / 0.1, 0.0, 1.0)))
+		var soak := clampf((w - 0.1) / 0.7, 0.0, 1.0)
+		press = down * lerpf(SOAK_EASE, SOAK_PRESS, pow(sin(soak * PI * float(SOAKS)), 2.0))
+		# (...where it went down: squeezed on the floor it stays put, never carried round it)
+		p = at + Vector3.UP * rise * (1.0 - down)
 	else:
 		# (blotted: down, held pressed, up a little and over to a fresh place - from over the towel and back over it)
 		# (over to its place while lifted, then down and pressed - never slid along the towel pressed)
@@ -6107,15 +6172,18 @@ func _sponge_trip(near: Array, pot: Array, s: float, seed: int, kind: String, to
 		var k := mini(int(b), BLOTS - 1)
 		var u := b - float(k)
 		var held := clampf(sin(clampf((u - BLOT_OVER) / (1.0 - BLOT_OVER), 0.0, 1.0) * PI) * BLOT_HELD, 0.0, 1.0)
-		press = held
 		var lift := BLOT_LIFT
 		if (k == 0 and u < 0.5) or (k == BLOTS - 1 and u >= 0.5):
 			lift = rise
 		var step := float(k) - float(BLOTS - 1) * 0.5
 		var x := step - (1.0 - Hands.smooth(clampf(u / BLOT_OVER, 0.0, 1.0))) if k > 0 else step
-		p = at + Vector3.RIGHT * x * BLOT_STEP + Vector3.UP * lift * (1.0 - held) \
-			- into_n * tv.contact(contact).give * held
-	return _way_from([p, pot[1], press, false, rise, contact, NAN], near, tool)
+		var give := tv.contact(contact).give
+		p = at + Vector3.RIGHT * x * BLOT_STEP + Vector3.UP * lift * (1.0 - held) - into_n * give * held
+		# (...squashed only as far as it is pushed into the towel: in the air on its way down it keeps its shape)
+		press = clampf((give * held - lift * (1.0 - held)) / maxf(give, 1e-4), 0.0, 1.0)
+	# (...a blot drawn flat on the towel's top where it goes past it ([method _flat_on_pts]): resting on it, never squashed toward
+	# its own middle over it)
+	return _way_from([p, pot[1], press, false, rise, contact, NAN if kind == "rinse" else at.y], near, tool)
 
 
 ## How far tool [param tool], held [param contact], is pushed into its paint to take it up (meters): a sponge its [constant

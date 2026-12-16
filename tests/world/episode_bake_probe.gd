@@ -26,7 +26,7 @@ extends Node
 ##   again only as the app makes it (the spine's `plan_ahead`), not at every word. `--cards` (after a `--seek`): the table's
 ##   clock, each card action the schedule placed and when, and each card's draw and lay. `--acts-file`: the copy's `acts.json`
 ##   replaced by this one; `--table-file`, its `table.json`.
-## - `--shots`: on a real renderer, the picture at each of these moments (seconds) as the export drew it, 1280 on its long side in
+## - `--shots`: on a real renderer, the picture at each of these moments (seconds) as the export drew it, 1280 (`--shot-long`) on its long side in
 ##   the frame `--frame` names (`--frame portrait`, as a run takes it; landscape without), written to
 ##   `--out` (default the copy's folder) as `shot_<t>.png`.
 ## - `--live`: played as the app plays it - the table built on a worker, the words a sentence at a time `--ahead` seconds before
@@ -135,9 +135,9 @@ func _run() -> void:
 	var every := maxf(_arg(args, "every", "0.5").to_float(), 1.0 / float(WorkPhysics.FPS))
 
 	var stage := SubViewport.new()
-	# ...in the show's own frame (`--frame portrait` as the app's run takes it), 1280 on its long side
+	# ...in the show's own frame (`--frame portrait` as the app's run takes it), 1280 on its long side (`--shot-long`)
 	var shape: Vector2i = Format.FRAME_SIZES.get(Director.resolved_frame(), Vector2i(1920, 1080))
-	stage.size = shape * 1280 / maxi(shape.x, shape.y)
+	stage.size = shape * _arg(args, "shot-long", "1280").to_int() / maxi(shape.x, shape.y)
 	stage.own_world_3d = true
 	stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(stage)

@@ -26,6 +26,8 @@ extends SceneTree
 ## - `_coats`: two coats of one paint are one, a powder is a paint of its own, an act left nothing to do is no act.
 ## - `_paced_ways`, `_paced_keys`, `_laid_as_drawn`, `_trailed`: each way as long as its body needs; hairs reach a floor or stand
 ##   straight, and trail behind the way a brush goes.
+## - `_carried`: moved between two places a few millimeters apart, a tool is carried up off the face in an arc, never skimmed
+##   over it, and never faster than a hand.
 ## - `_put_back`: a tool kept in hand is put back where it was taken from; `_scheduled`: a paint act keeps its length once begun
 ##   and one hand paints one thing at a time.
 ## - `_details`: smear, mist, rinse (cup to towel to pot, water that clouds, a sponge wrung out), hairs laid on their paint, trips
@@ -47,7 +49,7 @@ func _init() -> void:
 		if arg.begins_with("--only="):
 			only = arg.trim_prefix("--only=").split(",", false)
 	for check: Variant in [_mask, _design, _paths, _reveal, _hairs, _paints, _held, _brush_clear, _kept_clear, _pad, _inside,
-		_scheduled, _flown,
+		_scheduled, _flown, _carried,
 		_details, _coats, _put_back, _paced_ways, _paced_keys, _laid_as_drawn, _trailed, _picture]:
 		if not only.is_empty() and not only.has(String((check as Callable).get_method())):
 			continue
@@ -3111,8 +3113,9 @@ func _details() -> bool:
 		_ok(murk1 > 1e-4 and absf(murk1 - (1.0 - after.a)) < 1e-4,
 			"the water drawn is clouded as much as what was rinsed in it: %.4f" % murk1)
 		_ok(murk0 < 1e-6, "THE CONTROL: before the rinse it is drawn clean: %.4f" % murk0)
-	# a sponge rinsed as a hand rinses one: squeezed under the water as it soaks, wrung out over the cup, blotted on the towel in
-	# firm presses on fresh places. Control: a brush is swished and wiped, never wrung, and dried in one press
+	# a sponge rinsed as a hand rinses one: squeezed under the water as it soaks and never in the air over the cup (no hand is
+	# drawn squeezing it there), blotted on the towel in firm presses on fresh places, squashed only once pushed into it. Control:
+	# a brush is swished and wiped and dried in one press
 	var str_tr := _track_of(m, "base").copy()
 	str_tr.rinse = "water cup"
 	str_tr.dry = "towel"
@@ -3143,8 +3146,22 @@ func _details() -> bool:
 	var spots := {}
 	for x: Variant in blots[1]:
 		spots[x] = true
-	_ok(int(under[0]) >= WorkPaint.SOAKS and int(wrung[0]) == WorkPaint.WRINGS,
-		"a sponge is squeezed %d times under the water and wrung %d times over the cup" % [int(under[0]), int(wrung[0])])
+	_ok(int(under[0]) >= WorkPaint.SOAKS and int(wrung[0]) == 0,
+		"a sponge is squeezed %d times under the water and %d times in the air over the cup" % [int(under[0]), int(wrung[0])])
+	# ...its blots squashed only as far as it is pushed into the towel: in the air over it, its own shape
+	var aired := 0
+	var pressed := 0
+	var near_dry := [(dry_pot[0] as Vector3) + Vector3(0.05, 0.06, 0.0), dry_pot[1], 0.0, false, float(dry_pot[4]),
+		String(dry_pot[5])]
+	for k in 800:
+		var sv := WorkPaint.SPONGE_GO + (1.0 - WorkPaint.SPONGE_GO) * float(k) / 799.0
+		var h: Variant = tp._trip(near_dry, dry_pot, sv, 7, "dry", sponge_tool)
+		if h is Array and float((h as Array)[2]) > 0.01:
+			pressed += 1
+			if ((h as Array)[0] as Vector3).y > (dry_pot[0] as Vector3).y + 1e-4:
+				aired += 1
+	_ok(pressed > 0 and aired == 0, "a blot is squashed only pushed into the towel: %d moments pressed, %d of them in the air"
+		% [pressed, aired])
 	_ok(int(blots[0]) == WorkPaint.BLOTS and spots.size() == WorkPaint.BLOTS, "and blotted %d times on the towel, on %d places"
 		% [int(blots[0]), spots.size()])
 	var brush_wrung: Array = count.call(tool, tp._pot_hold("rinse", "", "", 10.0, lines_tr), "rinse", func(p: Vector3) -> bool: return p.y > cup_box.end.y, 0.9)
@@ -3434,6 +3451,84 @@ func _flown() -> bool:
 	_ok(plain > THROWN_MOST * 3.0, "THE CONTROL: with nothing looked at ahead it is thrown out only %.1f mm in a frame"
 		% (plain * 1000.0))
 	return true
+
+
+## A liner moved from one line to another a few millimeters off or more ([constant WorkPaint.CARRY_FROM]) is carried up off the
+## face, its tip at least [constant WorkPaint.CARRY_LEAST] over the straight way between at the middle; and through its whole act
+## its tip goes no faster than [constant HAND_FASTEST]. Control: the lift the painter gives those moves is under that.
+func _carried() -> bool:
+	var m := _format()
+	var spec := station()
+	var at := {"mask": Vector3(0, 0, -0.06), "brush jar": Vector3(0.2, 0, 0.08), "black pot": Vector3(0, 0, -0.22)}
+	for nm: Variant in at:
+		_stand(m, spec, nm, Vector3(BuiltTop.ORIGIN.x, 0.0, BuiltTop.ORIGIN.y) + (at[nm] as Vector3))
+	m._tw.skin_doc = design()
+	m._work.build({"acts": [{"name": "brow", "beat": 1, "length": "under",
+		"tracks": [{"thing": "brush jar", "part": "liner", "law": "paint", "on": "mask", "paint": ["brow"],
+			"from": "black pot"}]}]},
+		1)
+	var tp: WorkPaint = m._tw.paint
+	_ok(tp != null and m._work.acts.size() == 1, "the brow's act was not kept: %s" % "; ".join(m._work.notes))
+	if tp == null or m._work.acts.size() < 1:
+		return true
+	m._work.rehearse(10.0)
+	var track := _track_of(m, "brow")
+	var e: Dictionary = (m._work._chan[track.ch] as Array)[0]
+	var t0 := float(e["t0"])
+	var span := float(e["t1"]) - t0
+	var plan := tp._plan_entry(e, track, span)
+	var front := ((tp.holder_world(0, 0.0) * (tp.skins[0].xform as Transform3D)).basis * Vector3.BACK).normalized()
+	var moves := 0
+	var lowest := INF
+	var painter_most := 0.0
+	for p: Variant in plan["phases"]:
+		var pd: Dictionary = p
+		if String(pd["kind"]) != "el":
+			continue
+		var prog: Dictionary = pd["prog"]
+		var keys: Array = prog["keys"]
+		for k in keys.size() - 1:
+			var a: Array = keys[k]
+			var b: Array = keys[k + 1]
+			if int(a[5]) != 0 or int(b[5]) != 0 or float(a[4]) > WorkPaint.PRESSED or float(b[4]) > WorkPaint.PRESSED:
+				continue
+			if Vector2(float(a[1]), float(a[2])).distance_to(Vector2(float(b[1]), float(b[2]))) < WorkPaint.CARRY_FROM:
+				continue
+			var ta := float(a[0])
+			var tb := float(b[0])
+			if tb - ta < 1e-4:
+				continue
+			var ha: Array = tp._surface_hold(0, prog, ta, t0, track)
+			var hb: Array = tp._surface_hold(0, prog, tb, t0, track)
+			var hm: Array = tp._surface_hold(0, prog, (ta + tb) * 0.5, t0, track)
+			var over := ((hm[0] as Vector3) - (ha[0] as Vector3).lerp(hb[0] as Vector3, 0.5)).dot(front)
+			lowest = minf(lowest, over)
+			painter_most = maxf(painter_most, maxf(float(a[3]), float(b[3])) * 0.001)
+			moves += 1
+	var fastest := 0.0
+	var from: Transform3D = e["from"]
+	var home := tp._home_of(e, from)
+	var tool := tp.tool_of(track.ch, track)
+	var was := Vector3.INF
+	for q in floori(span * 60.0):
+		var tau := float(q) / 60.0
+		var h: Variant = tp._held_at(plan, track, tau, t0 + tau, from, tool.x0, home)
+		var x: Transform3D = h if h is Transform3D else tp._node_at(h as Array, tool, tool.x0)
+		var tip := x * tool.tip
+		if was != Vector3.INF:
+			fastest = maxf(fastest, tip.distance_to(was) * 60.0)
+		was = tip
+	print("  carried between lines: %d moves, the lowest %.1f mm over the straight way at its middle (the painter's lift %.1f mm"
+		% [moves, lowest * 1000.0, painter_most * 1000.0] + "); its tip %.2f m/s at the fastest" % fastest)
+	_ok(moves > 0 and lowest >= WorkPaint.CARRY_LEAST * 0.95,
+		"moved between lines it is carried only %.1f mm off the straight way (%d moves)" % [lowest * 1000.0, moves])
+	_ok(painter_most < WorkPaint.CARRY_LEAST, "THE CONTROL: the painter lifts it %.1f mm between lines" % (painter_most * 1000.0))
+	_ok(fastest < HAND_FASTEST, "its tip goes %.2f m/s" % fastest)
+	return true
+
+
+## A hand carries a tool no faster than this (m/s).
+const HAND_FASTEST := 0.9
 
 
 ## A handle looked at a length at a time, by the ball round each ([constant WorkPaint.BALL_OF]), is found as deep in a face as one

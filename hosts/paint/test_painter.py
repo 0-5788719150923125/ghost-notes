@@ -15,8 +15,9 @@ line, an amber bead - its layers as an image model gives them, held to:
   4. THE PAINT THE WORDS NAME (`asked_of`): the disc is laid in a pot mostly of the plum its layer asks for. CONTROL: nothing named,
      the pots are the painter's own.
   5. A HALO IS NO PAINT (`laid_on`): a pale rim round the line on its layer's picture is laid nowhere. CONTROL: the line itself is.
-  6. A FILL IS ONE WAY (`_hatch`): the disc's rows run within 30 degrees of one another, most joined to the last. CONTROL: the same
-     rows shuffled are not next to one another.
+  6. A FILL IS ONE WAY (`_hatch`): the disc's rows run within 30 degrees of one another, each begun beside where the last began
+     and pulled toward the hand (`pulled`), never pushed. CONTROL: the same rows shuffled are not next to one another; every other
+     one turned round is pushed.
   7. A LAYER DRAWN WHOLE AGAIN (`steps`): the line redrawn a pixel aside by a later layer is not that layer's. CONTROL: on a picture
      that holds still, a line moved as far is.
   8. LINES GO ON (`bridged`): two ends 4 mm apart that point at each other are one line. CONTROL: at a right angle they stay two.
@@ -30,6 +31,8 @@ line, an amber bead - its layers as an image model gives them, held to:
      forks is no streak.
   13. WHAT SHINES (`paint`'s finishes and stones): glitter lies in the line its words name and no other; the gloss lays no color; a
      cut stone on the picture is found where it is. CONTROL: a flat disc of its color is no stone.
+  14. A FRINGE IS LINES APART (`inked`): eight black lashes 1.6 mm apart hanging from a lid line, drawn over lavender, are eight
+     strokes of ink, each to its tip. CONTROL: closed as the coarse grid closes what changed, they run together.
 """
 import sys
 from pathlib import Path
@@ -234,13 +237,18 @@ def main():
     big = max(by.values(), key=len)
     ways = [np.degrees(np.arctan2(*(m.pts[-1] - m.pts[0])[::-1])) % 180 for m in big]
     turn = [min(abs(a - b), 180 - abs(a - b)) for a, b in zip(ways, ways[1:])]
-    gap = lambda ms: np.median([min(np.linalg.norm(b.pts[0] - a.pts[-1]), np.linalg.norm(b.pts[-1] - a.pts[-1]))
-                                for a, b in zip(ms, ms[1:])])
+    gap = lambda ms: np.median([np.linalg.norm(b.pts[0] - a.pts[0]) for a, b in zip(ms, ms[1:])])
     mixed = [big[i] for i in np.random.default_rng(4).permutation(len(big))]
     check(len(big) >= 3 and np.median(turn) < 30, "a fill's rows go one way (%d rows, %.0f degrees between them)" % (len(big),
         np.median(turn)))
-    check(gap(big) < gap(mixed), "each begun near where the last ended (%.1f mm); CONTROL: shuffled, %.1f" % (gap(big),
+    check(gap(big) < gap(mixed), "each begun beside where the last began (%.1f mm); CONTROL: shuffled, %.1f" % (gap(big),
         gap(mixed)))
+    frame = q.frame
+    every = [m for ms in by.values() for m in ms] + [m for m in layer(1) + layer(2) if m.kind == "line"]
+    check(all(P.pulled(np.asarray(m.pts), frame) for m in every), "every pull goes toward the hand (%d of %d)"
+          % (sum(P.pulled(np.asarray(m.pts), frame) for m in every), len(every)))
+    snake = [np.asarray(m.pts) if i % 2 == 0 else np.asarray(m.pts)[::-1] for i, m in enumerate(big)]
+    check(not all(P.pulled(path, frame) for path in snake), "CONTROL: every other row turned round is pushed")
 
     one = int(round(PX / P.GRID)) or 1
     noise = np.random.default_rng(2).normal(0, 0.012, target.shape)
@@ -258,6 +266,23 @@ def main():
     w = np.full(21, 0.5)
     check(len(P.bridged([(a, w), (b, w)])) == 1, "two ends that point at each other are one line")
     check(len(P.bridged([(a, w), (c, w)])) == 2, "CONTROL: at a right angle they stay two")
+
+    h_, w_ = int(30 * PX), int(30 * PX)
+    lav = np.array([0.66, 0.55, 0.78])
+    before = np.broadcast_to(lav, (h_, w_, 3)).copy()
+    fringe = before.copy()
+    yy, xx = np.mgrid[0:h_, 0:w_] / PX
+    lashes = (np.abs(yy - 8.0) < 0.3) & (xx > 6) & (xx < 24)
+    for k in range(8):
+        lashes |= (np.abs(xx - (9.0 + 1.6 * k)) < 0.3) & (yy > 8.0) & (yy < 18.0)
+    fringe[lashes] = (0.05, 0.05, 0.06)
+    ink = P.inked(fringe, before, np.ones((h_, w_), bool))
+    row = int(16.0 * PX)
+    count = lambda m: ndimage.label(m[row])[1]
+    check(count(ink) == 8 and ink[int(17.5 * PX)].sum() > 0, "a fringe of lashes is eight strokes of ink, to their tips (%d)"
+          % count(ink))
+    shut = ndimage.binary_closing(ink, structure=P.disc(1.0))
+    check(count(shut) < 8, "CONTROL: closed as the coarse grid closes them, they run together (%d)" % count(shut))
 
     print("FAILED: %d" % len(FAILS) if FAILS else "all passed")
     sys.exit(1 if FAILS else 0)

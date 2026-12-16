@@ -25,6 +25,10 @@ extends "res://tests/probe_case.gd"
 ##   thread.
 ## - A reading from the top again is no scrub: the table and its work stand, its clock starts over and its plan takes the new
 ##   intro; the control, the same reading named as a scrub to its first word, has its clock put on.
+## - A live show scrubbed far past its bake jumps there ([method WorkPhysics._jump]): its bake on a thread of its own, as the
+##   app's is, asked for a moment far past what it has baked is baked from just before it, never from its start; scrubbed back
+##   before that, it jumps again, or near its start bakes from there, the jar where a bake from the start has it. The controls:
+##   the same show played from its start never jumps, and the jar where it jumped is far from where it is then.
 ## - The control: the same table with no acts - nothing scheduled, no stream, no cue - and its clock still runs; its acts written
 ##   again, it is a new table, never the last one sought in.
 ##
@@ -129,6 +133,7 @@ func _run() -> void:
 	_live_air()
 	_laid_rests()
 	_control()
+	_jumps()
 	print("table_work_live_check: %s (%d failure%s)"
 		% ["ALL OK" if _fails == 0 else "FAILED", _fails, "" if _fails == 1 else "s"])
 	get_tree().quit(0 if _fails == 0 else 1)
@@ -583,3 +588,76 @@ func _control() -> void:
 		if String(wk.name) == "minute hand":
 			turned = absf(-rad_to_deg((wk.node as Node3D).transform.basis.get_euler().z) - 30.0) < 0.1
 	_ok(turned, "the control: the clock does not run on a table with no acts")
+
+
+func _jumps() -> void:
+	# ...a jar lifted and held up a long while, the one act: what a bake from the start has of it is where its hand holds it
+	var lift := {"acts": [{"name": "lift-jar", "beat": 1, "about": "the jar is held up", "length": 30,
+		"tracks": [{"thing": "jar", "law": "path",
+			"keys": [{"at": 0.0}, {"at": 0.1, "by": [0, 15, 0]}, {"at": 0.5, "by": [0, 25, 0]}, {"at": 0.9, "by": [0, 15, 0]},
+				{"at": 1.0}]}]}]}
+	_build(lift)
+	var run := _run_of("lift-jar")
+	var far := (float(run.get("t0", 0.0)) + float(run.get("t1", 0.0))) * 0.5
+	var ti := format._work._thing_named("jar")
+	var ref := WrittenWork.of(format._work).physics
+	format._work.tick(far)
+	var held_ref: Variant = ref.thing_pose_of(ti, far) if ref != null else null
+	# ...and two moments before it, scrubbed back to: one still far from its start, one near it
+	var span := float(run.get("t1", 0.0)) - float(run.get("t0", 0.0))
+	var backs: Array[float] = [float(run.get("t0", 0.0)) + span * 0.25, WorkPhysics.JUMP_PAST * 0.5]
+	var back_refs: Array = backs.map(func(b: float) -> Variant: return ref.thing_pose_of(ti, b) if ref != null else null)
+	WorkPhysics.threaded = true
+	_build(lift)
+	var ph := WrittenWork.of(format._work).physics
+	_ok(ph != null and not ph._sync and held_ref != null and far > WorkPhysics.JUMP_PAST + 1.0,
+		"the jump: the bake on a thread of its own, as a live show's is, asked for %.1f s, mid-lift" % far)
+	if ph == null or ph._sync or held_ref == null:
+		WorkPhysics.threaded = false
+		return
+	_ok(_baked(ph, far) and ph.jumped and ph._t0 >= far - WorkPhysics.JUMP_LEAD - 0.02,
+		"the jump: asked for %.1f s, far past its bake, it is baked from %.2f s, never from its start" % [far, ph._t0])
+	var held: Variant = ph.thing_pose_of(ti, far)
+	var off := INF if held == null else ((held as Transform3D).origin - (held_ref as Transform3D).origin).length()
+	_ok(off < 0.01, "the jump: the jar held up then is in its hand, where a bake from its start has it (%.1f cm off)"
+		% (off * 100.0))
+	_ok((ph._rest_of(-1 - ti).origin - (held_ref as Transform3D).origin).length() > 0.1,
+		"CONTROL: where it was built is far from its hand - a jar left there is caught")
+	# ...scrubbed back before where it jumped: it jumps again, or near its start bakes from there - never its first frame drawn
+	for i in backs.size():
+		var b := backs[i]
+		var until := Time.get_ticks_msec() + 60000
+		while (ph._t0 > b or ph.baked_to() < b) and Time.get_ticks_msec() < until:
+			_posed(b)
+			OS.delay_msec(20)
+		var near := b - WorkPhysics.JUMP_LEAD <= WorkPhysics.JUMP_PAST
+		var at: Variant = ph.thing_pose_of(ti, b)
+		var off_b := INF if at == null or back_refs[i] == null else ((at as Transform3D).origin
+			- (back_refs[i] as Transform3D).origin).length()
+		_ok(ph._t0 <= b and ph.baked_to() >= b and ph.jumped != near and off_b < 0.01,
+			"the jump: scrubbed back to %.1f s, it is baked from %.2f s (%s), the jar %.1f cm off a bake from the start" % [b,
+				ph._t0, "its start, exactly" if near else "jumped again", off_b * 100.0])
+		_ok(back_refs[i] != null and ((back_refs[i] as Transform3D).origin - (held_ref as Transform3D).origin).length() > 0.02,
+			"CONTROL: the jar at %.1f s is far from where it was at %.1f s - the frame it jumped to, drawn for it, is caught"
+				% [b, far])
+	ph.clear()
+	WorkPhysics.threaded = false
+	# ...and played from its start, it bakes from its start and never jumps
+	WorkPhysics.threaded = true
+	_build(lift)
+	ph = WrittenWork.of(format._work).physics
+	_ok(ph != null and _baked(ph, 1.0 + WorkPhysics.WAIT_AHEAD) and not ph.jumped and ph._t0 <= 0.0,
+		"CONTROL: played from its start, it bakes from its start (%.2f s) and never jumps" % (ph._t0 if ph != null else NAN))
+	if ph != null:
+		ph.clear()
+	WorkPhysics.threaded = false
+
+
+# Played to show time [param t] until bake [param ph] has baked past it, as a live show waits for it (at most a minute): whether
+# it got there.
+func _baked(ph: WorkPhysics, t: float) -> bool:
+	var until := Time.get_ticks_msec() + 60000
+	while ph.baked_to() < t and Time.get_ticks_msec() < until:
+		_posed(t)
+		OS.delay_msec(20)
+	return ph.baked_to() >= t

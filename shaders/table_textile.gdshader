@@ -2,7 +2,7 @@
 // a fabric and a pattern (table_common.gdshaderinc), hanging over the table's edge where it passes it
 // (the drape is geometry; UV is the cloth's own flat space, cm), its ends fringed.
 shader_type spatial;
-render_mode blend_mix, depth_draw_opaque, cull_disabled, diffuse_burley, specular_schlick_ggx, alpha_to_coverage;
+render_mode blend_mix, depth_draw_opaque, cull_disabled, diffuse_burley, specular_schlick_ggx;
 
 // BuiltTop.FABRICS: 1 linen, 2 cotton, 3 wool, 4 felt, 5 velvet, 6 silk, 7 brocade, 8 lace, 9 burlap
 uniform int fabric = 2;
@@ -145,10 +145,9 @@ void fragment() {
 	ANISOTROPY_FLOW = vec2(1.0, 0.0);
 	RIM = rim;
 	RIM_TINT = 0.5;
-	// a hole's edge is as soft as a pixel, shared among its samples ([constant WorldStage.STAGE]'s msaa): a plain cut at a half is
-	// a stair that crawls
+	// a hole is cut where it is more than half open, and the cloth stays solid: alpha antialiasing (alpha_to_coverage, an edge, a
+	// texture coordinate) would draw it among the see-through things - over glass and liquids standing on it, and missing from the
+	// screen they show what is behind them from
 	ALPHA = alpha;
-	ALPHA_SCISSOR_THRESHOLD = 0.05;
-	ALPHA_ANTIALIASING_EDGE = 0.45;
-	ALPHA_TEXTURE_COORDINATE = UV;
+	ALPHA_SCISSOR_THRESHOLD = 0.5;
 }

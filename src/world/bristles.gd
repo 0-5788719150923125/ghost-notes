@@ -60,10 +60,10 @@ const SPRING_DAMPING := 0.75
 const SPRING_STEP := 0.025
 const SPRING_STEPS := 18
 ## How far they bend (shares of the hairs' length): trailing a drag on the surface at full speed, and how fast that is (meters a
-## second) - the surface's pull on them, as hard as they are pressed: in the air nothing pulls them; how far they fold aside when
-## pressed with no drag; how far they splay when pressed.
+## second) - the surface's pull on them, a friction that hardly grows with speed, as hard as they are pressed: in the air nothing
+## pulls them; how far they fold aside when pressed with no drag; how far they splay when pressed.
 const DRAG_BEND := 0.2
-const DRAG_FULL := 0.06
+const DRAG_FULL := 0.025
 const PRESS_BEND := 0.22
 const PRESS_SPLAY := 0.35
 ## ...a handle leaning this far off the surface's normal (the sine) folds them as far as they fold ([method target]).
