@@ -215,7 +215,9 @@ func sig() -> String:
 	for c: Dictionary in all:
 		var who: Array = []
 		for m: Dictionary in members_of(c, ep.seed):
-			who.append([m["who"], m["cfg"], m["lines"], m["speaks"], m["spread"], m["level"]])
+			# a corpus one voice says is heard at its copy's Level as it stands ([method alone_levels]): never said again for it
+			who.append([m["who"], m["cfg"], m["lines"], m["speaks"], m["spread"],
+				m["level"] if not String(m["tier"]).is_empty() or not String(c["crowd"]).is_empty() else 0.0])
 		parts.append([c["key"], c["lines"], who])
 	return str(parts).sha256_text().substr(0, 16)
 
@@ -607,13 +609,15 @@ static func warm(chorus: Dictionary, dir: String, rate: int) -> void:
 ## [param place] with chorus [param chorus] (what an episode keeps, [method said], from its folder [param dir]) heard over it,
 ## each voice drawn with episode seed [param seed] ([ChorusBed]): the place itself where it keeps none.
 static func under(place: ReadingBed.Place, chorus: Dictionary, dir: String, seed: int, mix_of := Callable(),
-		export := false) -> ReadingBed.Place:
+		export := false, alone := {}) -> ReadingBed.Place:
 	var copies: Array = chorus.get("copies", [])
 	if copies.is_empty():
 		return place
 	var inner := place.make
 	# an export's take is joined at the mix as it stands, and joined again when it changes; a reading hears it as it is set
 	var heard := ("|mix " + JSON.stringify(mix_of.call())) if export and mix_of.is_valid() else ""
+	if not alone.is_empty():
+		heard += "|alone " + JSON.stringify(alone)
 	return ReadingBed.Place.new(place.key + "|chorus " + String(chorus.get("sig", "")) + heard,
 		func(rate: int, t0: float) -> SoundBed:
 			var made: SoundBed = inner.call(rate, t0) if inner.is_valid() else null
@@ -626,13 +630,27 @@ static func under(place: ReadingBed.Place, chorus: Dictionary, dir: String, seed
 				for v: Dictionary in c.get("voices", []):
 					var ears: Array = takes[k] if k < takes.size() else [[], []]
 					k += 1
+					# a crowd's voices are lifted, quietened as they were by where they were placed; a corpus one voice says is
+					# heard at its copy's Level as it stands
+					var key := String(c.get("key", ""))
+					var level := float(alone[key]) if alone.has(key) and String(v.get("tier", "")).is_empty() \
+						else float(v.get("level", -10.0)) + HEARD
 					voices.append({"left": ears[0], "right": ears[1], "speaks": v.get("speaks", {}),
-						"level": float(v.get("level", -10.0)) + HEARD, "tier": String(v.get("tier", "")),
+						"level": level, "tier": String(v.get("tier", "")),
 						"spread": float(v.get("spread", 0.0)),
 						"seed": hash([seed, String(c.get("key", "")), String(v.get("who", ""))])})
 			var bed := ChorusBed.new(voices, rate, t0, made)
 			bed.mix_of = mix_of
 			return bed)
+
+
+## The Level of each corpus one voice says, by its copy's key (dB): what its voice is heard at as it stands, unlifted.
+func alone_levels() -> Dictionary:
+	var out := {}
+	for c: Dictionary in corpora():
+		if String(c["crowd"]).is_empty():
+			out[String(c["key"])] = float(c["level"])
+	return out
 
 
 ## Whether the open episode's chorus is being said.

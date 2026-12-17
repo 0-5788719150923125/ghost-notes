@@ -264,8 +264,8 @@ static func turned(t: float, list: Array, length: float, seed: int, box: AABB, t
 
 ## What the eye sees at show time [param t] of a show [param length] seconds long (0 while not known), its cameras [param list]
 ## (the format's in force) taking turns drawn with [param seed], over what fills [param box], each as [param takes] takes it
-## ([method taken], in the list's order): the turn's own shot, taking over from the one before by its Transition over its
-## Transition over, eased - the shot before dissolving away over it, flown from, or shown until the frame is black and the
+## ([method taken], in the list's order): the turn's own shot, the one before handing over to it by that one's Transition over
+## its Transition over, eased - the shot before dissolving away over it, flown from, or shown until the frame is black and the
 ## turn's own coming out of it. [param starts] is [method Cameras.turn_starts]' answer where kept.
 static func seen(t: float, list: Array, length: float, seed: int, box: AABB, takes: Array[Taken], width := 2.6,
 		starts: Array = []) -> Seen:
@@ -276,11 +276,15 @@ static func seen(t: float, list: Array, length: float, seed: int, box: AABB, tak
 		return out
 	var now := takes[turn.index]
 	out.shot = of_taken(t, turn.t0, now, box, width)
-	var u := (t - turn.t0) / now.glide if now.glide > 0.0 else 1.0
-	if u >= 1.0 or turn.before.is_empty() or turn.before_index >= takes.size():
+	if turn.before.is_empty() or turn.before_index >= takes.size():
 		return out
-	var was := of_taken(t, turn.before_t0, takes[turn.before_index], box, width)
-	match now.change:
+	# the camera handing over says how: its Transition, over its Transition over
+	var going := takes[turn.before_index]
+	var u := (t - turn.t0) / going.glide if going.glide > 0.0 else 1.0
+	if u >= 1.0:
+		return out
+	var was := of_taken(t, turn.before_t0, going, box, width)
+	match going.change:
 		Change.FLY:
 			out.shot = was.toward(out.shot, Hands.smooth(u), box.get_center())
 		Change.DISSOLVE:

@@ -74,6 +74,7 @@ facets:
   bookends:
     focus: 0.0
     intro: 5.0
+    length: 0.0
     opening: none
     outro: 6.0
   camera:
@@ -104,6 +105,7 @@ facets:
     subtitles: karaoke
     tonemap: filmic
     vignette: 0.0
+    voices: 3.0
   moved:
     hung: false
     roll: 0.0

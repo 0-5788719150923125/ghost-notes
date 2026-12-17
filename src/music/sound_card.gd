@@ -88,10 +88,10 @@ const HISTORY_MOST := 64
 ## A song laid under a reading: its level over its own (dB), as it starts and its range, the bottom of it off
 ## ([constant SongBed.SILENT]).
 const UNDER_LEVEL := -12.0
-const UNDER_LEVELS := Vector2(SongBed.SILENT, 6.0)
+const UNDER_LEVELS := Vector2(SongBed.SILENT, 24.0)
 ## The Level of a song under a reading, kept in its entry's `level`.
 const UNDER_ROWS := {
-	"level": {"type": "level", "label": "Level", "min": SongBed.SILENT, "max": 6.0, "default": UNDER_LEVEL,
+	"level": {"type": "level", "label": "Level", "min": SongBed.SILENT, "max": UNDER_LEVELS.y, "default": UNDER_LEVEL,
 		"blurb": "How loud the song is under the voice, in dB over the song's own loudness, all the way down to off: heard while the reading plays (a few seconds on, as the voice ahead is already laid)."},
 }
 ## A part's Muted, kept in its `mute`.
@@ -880,7 +880,9 @@ func _stream_said(song: Dictionary) -> String:
 		return String(at["said"])
 	var placed := PlacedSound.path_for(kept, song)
 	var why := PlacedSound.failed(placed)
-	return "Not placed in the crowd: %s." % why if not why.is_empty() else "Placing it in the crowd…"
+	if not why.is_empty():
+		return "Not placed in the crowd: %s." % why
+	return "Placing it in the crowd… %d%%" % int(PlacedSound.share(placed) * 100.0)
 
 
 ## Every stream moved along: fetched where it is not kept, placed in the crowd where it is heard there and not placed; their

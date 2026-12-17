@@ -31,33 +31,32 @@ const BOX := AABB(Vector3(-1.2, 0.0, -1.2), Vector3(2.4, 0.3, 2.4))
 ## A cloud deck as one answers `cloud_deck`: a band over the city, a little past its box.
 const DECK := AABB(Vector3(-1.5, 1.1, -1.5), Vector3(3.0, 0.7, 3.0))
 const SEED := 671212
-const LONG := 2400.0
+const LONG := 3600.0
 ## A note's three dragons, as it keeps them.
 const DRAGONS := [{"name": "Dragon", "seed": 638567, "color": "#f2b631", "mane_color": "#d8322b"},
 	{"name": "Dragon 2", "seed": 893527, "color": "#d8322b", "mane_color": "#1fae7c"},
 	{"name": "Dragon 3", "seed": 819242, "color": "#1fae7c", "mane_color": "#f2b631"}]
 ## The dragons' first appearances in an episode numbered [constant SEED], with no deck and under [constant DECK]: each routine and
 ## when it starts (s).
-const FIRST := {false: ["formation", 14.6025, "visit", 61.4830, "swirl", 128.1849, "visit", 176.1878, "formation", 235.5963,
-	"visit", 278.6122, "swirl", 340.0975, "visit", 392.8266],
-	true: ["formation", 14.6025, "visit", 61.4830, "twine", 128.1849, "visit", 173.6127, "swirl", 233.0212, "pass", 282.7205,
-	"formation", 325.0828, "pass", 369.9696]}
+const FIRST := {false: ["formation", 14.6025, "visit", 61.4830, "helix", 128.1849, "visit", 185.9233, "twine", 245.3318, "swirl",
+	288.8649, "helix", 335.6715, "swirl", 391.7750],
+	true: ["formation", 14.6025, "visit", 61.4830, "helix", 128.1849, "visit", 185.9233, "chase", 245.3318, "clouds", 292.9065,
+		"chase", 357.4098, "twine", 399.5880]}
 ## Where each dragon's head is at moments of those: [show time (s), the dragon, where (m)].
-const HEADS := {false: [[27.42, 0, Vector3(-0.002836, 0.563775, 0.239417)], [27.42, 1, Vector3(-0.280283, 0.613831, 0.436)],
-	[27.42, 2, Vector3(-0.024535, 0.560603, 0.703657)], [88.58, 0, Vector3(0.510249, 0.617522, 0.455551)],
-	[88.58, 1, Vector3(-1.005346, 0.649396, 0.162864)], [145.93, 1, Vector3(0.036315, 0.622473, 0.097706)],
-	[145.93, 2, Vector3(0.395662, 0.624317, 0.080685)], [199.64, 0, Vector3(-0.412927, 0.573057, -0.445455)],
-	[199.64, 2, Vector3(-0.422364, 0.46603, 0.756511)], [248.95, 0, Vector3(-0.102785, 0.543625, 0.210342)],
-	[248.95, 1, Vector3(-0.372497, 0.594612, 0.265671)], [248.95, 2, Vector3(-0.280302, 0.551603, 0.659664)],
-	[303.1, 0, Vector3(-0.874324, 0.682794, -0.191203)], [303.1, 1, Vector3(0.129281, 0.633089, -0.848661)],
-	[303.1, 2, Vector3(-0.863471, 0.552665, 0.613506)]],
-	true: [[27.42, 0, Vector3(-0.002836, 0.563775, 0.239417)], [27.42, 1, Vector3(-0.280283, 0.613831, 0.436)],
-	[27.42, 2, Vector3(-0.024535, 0.560603, 0.703657)], [88.58, 0, Vector3(0.510249, 1.441523, 0.455551)],
-	[88.58, 1, Vector3(-1.005346, 1.470396, 0.162864)], [144.65, 1, Vector3(-1.353514, 0.698641, -0.996896)],
-	[144.65, 2, Vector3(-1.36798, 0.559903, -1.000071)], [197.06, 0, Vector3(-0.480697, 0.586235, -0.460601)],
-	[197.06, 2, Vector3(-0.411328, 0.456674, 0.736648)], [251.62, 0, Vector3(-0.280204, 1.433722, 0.222968)],
-	[251.62, 1, Vector3(-0.184118, 1.499323, 0.081298)], [251.62, 2, Vector3(0.343926, 1.515428, -0.258996)],
-	[295.85, 1, Vector3(0.037343, 0.463166, 0.184901)]]}
+const HEADS := {false: [[27.4, 0, Vector3(0.001877, 0.563045, 0.23961)], [27.4, 1, Vector3(-0.273891, 0.613334, 0.437687)],
+	[27.4, 2, Vector3(-0.014948, 0.55986, 0.703883)], [74.28, 0, Vector3(0.683283, 0.57048, 0.214817)],
+	[74.28, 1, Vector3(-0.604558, 0.493094, -0.047258)], [140.98, 1, Vector3(-0.328018, 0.562199, -0.746288)],
+	[140.98, 2, Vector3(-0.215973, 0.582109, -0.684586)], [198.72, 0, Vector3(-0.25373, 0.69452, 0.092467)],
+	[198.72, 2, Vector3(-0.37684, 0.495113, 0.386813)], [258.13, 0, Vector3(-0.439849, 0.587037, 0.762513)],
+	[258.13, 1, Vector3(-0.423851, 0.498907, 0.900715)], [258.13, 2, Vector3(-0.409725, 0.630095, 0.900338)],
+	[301.66, 1, Vector3(-0.133335, 0.50601, 0.212777)], [301.66, 2, Vector3(-0.415737, 0.527527, -0.306962)]],
+	true: [[27.4, 0, Vector3(0.001877, 0.563045, 0.23961)], [27.4, 1, Vector3(-0.273891, 0.613334, 0.437687)],
+		[27.4, 2, Vector3(-0.014948, 0.55986, 0.703883)], [74.28, 0, Vector3(0.683283, 1.39448, 0.214817)],
+		[74.28, 1, Vector3(-0.604558, 1.314094, -0.047258)], [140.98, 1, Vector3(-0.328018, 0.562199, -0.746288)],
+		[140.98, 2, Vector3(-0.215973, 0.582109, -0.684586)], [198.72, 0, Vector3(-0.25373, 0.69452, 0.092467)],
+		[198.72, 2, Vector3(-0.37684, 0.495113, 0.386813)], [258.13, 0, Vector3(-0.142519, 1.407247, 0.100026)],
+		[258.13, 1, Vector3(0.279931, 1.383741, 0.30135)], [258.13, 2, Vector3(-0.523113, 1.409409, 0.298902)],
+		[305.71, 1, Vector3(0.455635, 1.126575, -0.51222)], [305.71, 2, Vector3(0.042552, 1.122587, -0.32133)]]}
 const FIXTURES := "res://tests/fixtures/routines/"
 
 
@@ -476,7 +475,8 @@ func _rows() -> void:
 
 func _idle(fliers: Array[Routines.Flier]) -> void:
 	var still := SmallAgent.flier(SmallAgent.values_of({"name": "Still", "seed": 3, "visit": 0.0, "pass": 0.0,
-		"formation": 0.0, "swirl": 0.0, "twine": 0.0, "chase": 0.0, "clouds": 0.0}))
+		"formation": 0.0, "swirl": 0.0, "twine": 0.0, "chase": 0.0, "clouds": 0.0, "helix": 0.0, "hang": 0.0, "scatter": 0.0,
+		"mirror": 0.0}))
 	var alone: Array[Routines.Flier] = [still]
 	_ok(Routines.plan(SEED, alone, BOX, LONG, DECK).is_empty(), "an agent that flies no routine never comes")
 	var one: Array[Routines.Flier] = [fliers[0]]

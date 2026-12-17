@@ -1,0 +1,4 @@
+{"label": "Sparks",
+	"blurb": "Brief bright glints that snap off it and are gone almost at once, scattered wide: a storm dragon's.", "count": 18,
+	"life": 0.45, "size": 0.003, "grow": 0.0, "rise": 0.0, "spread": 0.05, "along": [0.0, 0.9], "color": "#ffe27a", "glow": 3.0,
+	"flicker": 24.0}

@@ -1024,6 +1024,8 @@ const QUESTIONS := {
 		"blurb": "The picture of `glow_below`, null before what stands stands."},
 	"glow_rect": {"label": "Glow rect", "args": 0, "optional": true,
 		"blurb": "The ground `glow_below`'s picture covers (m), empty before what stands stands."},
+	"skyline": {"label": "Skyline", "args": 0, "optional": true,
+		"blurb": "How high what stands reaches over each place, smoothed (a Skyline), null before what stands stands."},
 	"cloud_deck": {"label": "Cloud deck", "args": 0, "optional": true,
 		"blurb": "The band billowing clouds fill over what stands (m), empty with none: where what flies may play among them."},
 	"wind_carried": {"label": "Wind carried", "args": 1, "optional": true,

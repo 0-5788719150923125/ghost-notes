@@ -1,0 +1,4 @@
+{"label": "Mist",
+	"blurb": "A faint cool vapor trailing off its body and tail, spreading and sinking slowly as it thins: a water dragon's.",
+	"count": 16, "life": 3.0, "size": 0.016, "grow": 1.4, "rise": -0.006, "spread": 0.014, "along": [0.3, 1.0],
+	"color": "#6fb4ff", "glow": 0.5, "flicker": 0.0}

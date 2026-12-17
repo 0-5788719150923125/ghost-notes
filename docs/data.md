@@ -54,6 +54,7 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | [`bodies`](#bodies) | `data/bodies` | authored | [src/stage/cast.gd](../src/stage/cast.gd) |
 | [`waterfalls`](#waterfalls) | `data/waterfalls` | authored | [src/render/waterfall.gd](../src/render/waterfall.gd) |
 | [`billows`](#billows) | `data/billows` | authored | [src/world/cumulus.gd](../src/world/cumulus.gd) |
+| [`auras`](#auras) | `data/auras` | authored | [src/world/aura.gd](../src/world/aura.gd) |
 | [`fireworks`](#fireworks) | `data/fireworks` | authored | [src/world/fireworks.gd](../src/world/fireworks.gd) |
 | [`shells`](#shells) | `data/shells` | authored | [src/world/fireworks.gd](../src/world/fireworks.gd) |
 | [`routines`](#routines) | `data/routines` | authored | [src/world/routines.gd](../src/world/routines.gd) |
@@ -2189,6 +2190,25 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | `shade` | record |  |  |
 | `shade.spread` | number |  | How wide its shadow on the city is, a share of the cloud's. |
 | `shade.core` | fraction |  | How much of the shadow is dark before it softens to its edge. |
+
+## auras
+
+`data/auras`, authored; its schema is [src/world/aura.gd](../src/world/aura.gd)'s `SCHEMA`.
+
+| field | type | required | what it is |
+| --- | --- | --- | --- |
+| `label` | text | yes | What it is called. |
+| `blurb` | text |  | What it looks like. |
+| `count` | count |  | How many motes are about the agent at once. |
+| `life` | number |  | How long a mote lasts (s). |
+| `size` | number |  | How wide a mote is when shed (m). |
+| `grow` | number |  | How much wider it is by its end, a share of its size (below 0: it shrinks). |
+| `rise` | number |  | How fast it rises (m a second; below 0 it sinks). |
+| `spread` | number |  | How far it drifts from where it was shed over its life (m). |
+| `along` | vec2 |  | Where along the body motes are shed, 0 the head to 1 the tail. |
+| `color` | color | yes | Its color. |
+| `glow` | number |  | How bright it is. |
+| `flicker` | number |  | How fast it flickers (a second; 0 steady). |
 
 ## fireworks
 

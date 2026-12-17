@@ -160,18 +160,18 @@ func _turned() -> void:
 	var after := CirclingPart.turned(60.0, list, 100.0, 3, BOX, takes)
 	_ok(before.eye.is_equal_approx(high.eye), "before the district's turn it is overhead")
 	_ok(after.eye.is_equal_approx(CirclingPart.of_entry(60.0, 50.0, list[1], 1, 3, BOX, []).eye), "after it, over the district")
-	var flown := [list[0], {"sort": "aerial", "from": 0.5, "drawn": 0.0, "wander": 0.0, "glide": 4.0, "transition": "fly"}]
+	var flown := [{"sort": "circle", "wander": 0.0, "glide": 4.0, "transition": "fly"}, list[1]]
 	var mid := CirclingPart.turned(52.0, flown, 100.0, 3, BOX, CirclingPart.taken(flown, 3, BOX, []))
 	var from := CirclingPart.shot(52.0, list[0], BOX)
-	var to := CirclingPart.of_entry(52.0, 50.0, flown[1], 1, 3, BOX, [])
+	var to := CirclingPart.of_entry(52.0, 50.0, list[1], 1, 3, BOX, [])
 	_ok(absf(mid.fov - lerpf(from.fov, to.fov, 0.5)) < 0.001 and not mid.eye.is_equal_approx(to.eye),
 		"flying in, half way through the flight it is half way there")
-	var cut := [list[0], {"sort": "aerial", "from": 0.5, "drawn": 0.0, "wander": 0.0, "glide": 0.0}]
+	var cut := [{"sort": "circle", "wander": 0.0, "glide": 0.0}, list[1]]
 	var cut_takes := CirclingPart.taken(cut, 3, BOX, [])
 	var at_cut := CirclingPart.seen(50.01, cut, 100.0, 3, BOX, cut_takes)
 	_ok(at_cut.shot.eye.is_equal_approx(CirclingPart.of_entry(50.01, 50.0, cut[1], 1, 3, BOX, []).eye) and at_cut.away == null
 		and at_cut.black == 0.0, "control: a cut is there at once, nothing laid over it and nothing dark")
-	var melt := [list[0], {"sort": "aerial", "from": 0.5, "drawn": 0.0, "wander": 0.0, "glide": 4.0}]
+	var melt := [{"sort": "circle", "wander": 0.0, "glide": 4.0}, list[1]]
 	var melt_takes := CirclingPart.taken(melt, 3, BOX, [])
 	var half := CirclingPart.seen(52.0, melt, 100.0, 3, BOX, melt_takes)
 	_ok(half.shot.eye.is_equal_approx(to.eye) and half.away != null and half.away.eye.is_equal_approx(from.eye)
@@ -180,7 +180,7 @@ func _turned() -> void:
 	var done := CirclingPart.seen(54.0, melt, 100.0, 3, BOX, melt_takes)
 	_ok(start.away != null and start.away_alpha > 0.999 and done.away == null,
 		"the shot before is whole over it as it begins, gone at its end")
-	var dark := [list[0], {"sort": "aerial", "from": 0.5, "drawn": 0.0, "wander": 0.0, "glide": 4.0, "transition": "black"}]
+	var dark := [{"sort": "circle", "wander": 0.0, "glide": 4.0, "transition": "black"}, list[1]]
 	var dark_takes := CirclingPart.taken(dark, 3, BOX, [])
 	var going := CirclingPart.seen(51.0, dark, 100.0, 3, BOX, dark_takes)
 	var black := CirclingPart.seen(52.0, dark, 100.0, 3, BOX, dark_takes)

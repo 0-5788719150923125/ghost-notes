@@ -20,6 +20,7 @@ const HORIZON := 900.0
 var _root: Node3D = null
 var _bodies: Array[MeshInstance3D] = []
 var _stood := Callable()
+var _sky := Callable()            # () -> Skyline: what stands, its tops smoothed (null before it stands)
 var _deck := Callable()
 var _seed := 0
 var _read := false
@@ -30,6 +31,12 @@ var _fliers: Array[Routines.Flier] = []
 # list changes: a frame reads these, never a row by its key
 var _ripples := PackedVector4Array()
 var _specs: Array = []
+# each agent's aura ([Aura], null for none), its motes, how long it is head to tail in seconds of flight, and its number
+var _auras: Array[Aura.Look] = []
+var _motes: Array[MultiMeshInstance3D] = []
+var _lags := PackedFloat32Array()
+var _numbers := PackedInt32Array()
+const AURA_SHADER := preload("res://shaders/aura.gdshader")
 var _plan: Array[Routines.Appearance] = []
 var _plan_of: Array = []
 
@@ -37,6 +44,8 @@ var _plan_of: Array = []
 func took_parts() -> void:
 	var who: Object = format.answerer("stood_box")
 	_stood = Callable(who, "stood_box") if who != null else Callable()
+	var skies: Object = format.answerer("skyline")
+	_sky = Callable(skies, "skyline") if skies != null else Callable()
 	var clouds: Object = format.answerer("cloud_deck")
 	_deck = Callable(clouds, "cloud_deck") if clouds != null else Callable()
 
@@ -56,6 +65,9 @@ func took_document(doc: Dictionary, changed: PackedStringArray) -> void:
 			_fliers.clear()
 			_ripples.clear()
 			_specs.clear()
+			_auras.clear()
+			_lags.clear()
+			_numbers.clear()
 			for a: Array in _agents:
 				var values: Dictionary = a[1]
 				var ripple: Dictionary = SmallAgent.kind_of(values)["ripple"]
@@ -63,6 +75,10 @@ func took_document(doc: Dictionary, changed: PackedStringArray) -> void:
 				_ripples.append(Vector4(float(ripple["rate"]), float(ripple["height"]) * float(values["wave"]),
 					float(ripple["waves"]), float(ripple["side"])))
 				_specs.append(a[0])
+				_auras.append(Aura.of(String(values.get("aura", Aura.NONE))))
+				var flier: Routines.Flier = _fliers.back()
+				_lags.append(flier.length / maxf(flier.speed, 0.01))
+				_numbers.append(int((a[0] as Dictionary).get("seed", 0)))
 			_build()
 
 
@@ -81,6 +97,31 @@ func _build() -> void:
 	for body in _bodies:
 		body.queue_free()
 	_bodies.clear()
+	for m in _motes:
+		if m != null:
+			m.queue_free()
+	_motes.clear()
+	var quad := QuadMesh.new()
+	var glow := ShaderMaterial.new()
+	glow.shader = AURA_SHADER
+	for k in _auras.size():
+		var l := _auras[k]
+		if l == null:
+			_motes.append(null)
+			continue
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.mesh = quad
+		mm.instance_count = l.count
+		var shown := MultiMeshInstance3D.new()
+		shown.name = "Aura %d" % (k + 1)
+		shown.multimesh = mm
+		shown.material_override = glow
+		shown.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		shown.visible = false
+		_root.add_child(shown)
+		_motes.append(shown)
 	for k in _agents.size():
 		var values: Dictionary = _agents[k][1]
 		var kind := SmallAgent.kind_of(values)
@@ -115,13 +156,19 @@ func after_advance(_delta: float) -> void:
 	if of != _plan_of:
 		_plan_of = of
 		_plan = Routines.plan(SmallAgent.plan_seed(_seed, _specs), _fliers, box, until, deck)
+		Routines.kept_clear(_plan, _fliers, _sky.call() as Skyline if _sky.is_valid() else null)
 	var t := format.now()
 	for body in _bodies:
 		var k := int(body.get_meta(&"agent"))
 		var f := Routines.flying(_plan, k, t, length)
+		var motes: MultiMeshInstance3D = _motes[k] if k < _motes.size() else null
 		if f == null:
 			body.visible = false
+			if motes != null:
+				motes.visible = false
 			continue
+		if motes != null:
+			_shed(motes, _auras[k], f, t, k)
 		var ripple := _ripples[k]
 		var size := _fliers[k].length
 		var spine := Routines.spine(f, t, size)
@@ -134,10 +181,24 @@ func after_advance(_delta: float) -> void:
 		body.visible = true
 
 
+## Aura [param l]'s motes off agent [param k] flying [param f] at show time [param t] ([method Aura.mote]), into [param motes].
+func _shed(motes: MultiMeshInstance3D, l: Aura.Look, f: Routines.Flight, t: float, k: int) -> void:
+	var mm := motes.multimesh
+	var any := false
+	for i in l.count:
+		var m := Aura.mote(l, f, t, _lags[k], _numbers[k], i)
+		var w := Aura.width(l, t, _numbers[k], i) if m.w > 0.0 else 0.0
+		mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * maxf(w, 0.00001)), Vector3(m.x, m.y, m.z)))
+		mm.set_instance_color(i, Color(l.color.r, l.color.g, l.color.b, m.w))
+		any = any or m.w > 0.0
+	motes.visible = any
+
+
 func release() -> void:
 	if _root != null and is_instance_valid(_root):
 		_root.queue_free()
 	_root = null
 	_bodies.clear()
+	_motes.clear()
 	_plan.clear()
 	_plan_of = []

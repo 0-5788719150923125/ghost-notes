@@ -6,7 +6,7 @@ extends SceneTree
 ##   godot --headless --path . --script tests/note/components_check.gd
 ##
 ## The registry holds together: every component is of a known family, asks only for capabilities the table has,
-## brings only components that exist, names only slots and workspaces that exist, and keeps a block no other keeps.
+## brings only components that exist, names only slots and workspaces that exist, and keeps a block no other keeps. Each family's color is far from the next one's, so two cards one after the other are never one color.
 ##
 ## A note is what its components make it, with no list of kinds of note. Which workspace runs a note is read off what
 ## is attached, and a component another brings gives way to the one that brings it (Table brings a Voice, and its
@@ -132,6 +132,19 @@ func _registry() -> void:
 	var none: Control = note_cards.call("make", "no-such-component")
 	_ok(none.get_child_count() == 0, "CONTROL: a component with no row gets an empty card, and says so")
 	none.free()
+	# two cards standing one after the other are never one color: each family's hue far from the next's
+	var near := ""
+	var last_hue := -1.0
+	var last_fam := ""
+	for f: StringName in Components.FAMILIES:
+		var hue := float((Components.FAMILIES[f] as Dictionary)["hue"])
+		if hue < 0.0:
+			continue
+		if last_hue >= 0.0 and absf(angle_difference(deg_to_rad(hue), deg_to_rad(last_hue))) < deg_to_rad(35.0):
+			near += " %s/%s" % [last_fam, f]
+		last_hue = hue
+		last_fam = String(f)
+	_ok(near.is_empty(), "each family's color is far from the next one's (too near:%s)" % near)
 	var blocks := {}
 	for k: Variant in Components.REGISTRY:
 		var row: Dictionary = Components.REGISTRY[k]

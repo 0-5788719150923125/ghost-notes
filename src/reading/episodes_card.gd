@@ -342,7 +342,8 @@ class Bed extends ReadingBed:
 		var own := place_of(ep)
 		_gave_way = own.none() and under != null
 		var place := under.of(export) if _gave_way else own
-		return ChorusBank.under(place, chorus_of(ep), ep.dir, ep.seed, card.reading.crowd_mix, export) if ep != null else place
+		return ChorusBank.under(place, chorus_of(ep), ep.dir, ep.seed, card.reading.crowd_mix, export,
+			card.chorus.alone_levels()) if ep != null else place
 
 	## What episode [param ep] keeps of its chorus ([method ChorusBank.said]), read again as it changes.
 	func chorus_of(ep: Episode) -> Dictionary:

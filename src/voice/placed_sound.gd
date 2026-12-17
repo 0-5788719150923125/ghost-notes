@@ -27,6 +27,9 @@ const PLACE := {"seat": 40.0, "near": 0.35, "lean": 0.3, "presence": 0.75, "room
 # what is being placed, each kept path to true; and why each that failed did, kept path to words
 static var _making := {}
 static var _failed := {}
+# how far along each placing is (kept path to 0-1), written by its worker
+static var _share := {}
+static var _share_lock := Mutex.new()
 
 
 ## Where a sound kept at [param from] heard from place [param s] is kept: beside it, named by the place.
@@ -61,6 +64,14 @@ static func begin(from: String, s: Dictionary, to: String) -> void:
 ## Whether the sound for [param to] is being placed now.
 static func making(to: String) -> bool:
 	return _making.has(to)
+
+
+## How much of the sound for [param to] is placed so far (0-1), 0 where none is being placed.
+static func share(to: String) -> float:
+	_share_lock.lock()
+	var s := float(_share.get(to, 0.0))
+	_share_lock.unlock()
+	return s
 
 
 ## Why the sound for [param to] could not be placed, "" where it was not tried or it was.
@@ -123,6 +134,14 @@ static func placed(from: String, s: Dictionary, to: String) -> String:
 	var written := 0
 	var next_move := 0
 	while done < frames:
+		if Workers.quitting:
+			out.close()
+			src.close()
+			Files.remove(part)
+			_share_lock.lock()
+			_share.erase(to)
+			_share_lock.unlock()
+			return "the app quit before it was placed"
 		var n := mini(CHUNK, frames - done)
 		var raw := src.get_buffer(n * channels * width)
 		var mono := PackedFloat32Array()
@@ -143,6 +162,9 @@ static func placed(from: String, s: Dictionary, to: String) -> String:
 			pos += step
 		prev = mono[n - 1]
 		done += n
+		_share_lock.lock()
+		_share[to] = float(done) / float(frames)
+		_share_lock.unlock()
 		var k := 0
 		while k < heard.size():
 			if written >= next_move:
@@ -158,6 +180,9 @@ static func placed(from: String, s: Dictionary, to: String) -> String:
 	_head(out, written)
 	out.close()
 	src.close()
+	_share_lock.lock()
+	_share.erase(to)
+	_share_lock.unlock()
 	if FileAccess.file_exists(to):
 		Files.remove(to)
 	return Files.move(part, to)

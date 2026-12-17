@@ -21,6 +21,9 @@ class_name Workers
 ## after): its coroutine keeps its scripts alive past the engine's end. Work read ahead that nobody awaits is [method release]d.
 
 static var _released: Array[int] = []
+## Whether the process is quitting ([method settle] has begun): a long task checks it between its pieces and gives up, so the
+## app is never held open by work nobody will see.
+static var quitting := false
 static var _awaited := {}     # tasks an [method away] is awaiting, each waited for once: by it, or by [method settle] first
 
 
@@ -68,6 +71,7 @@ static func reclaim() -> void:
 
 ## Every released or awaited task waited for: before the process quits, never as an object is freed.
 static func settle() -> void:
+	quitting = true
 	for t in _released:
 		wait(t)
 	for t: int in _awaited.keys():

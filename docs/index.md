@@ -702,6 +702,7 @@ What any format's 3D world is made of (next/formats_as_data.md): the things in i
 - [`assembly_track.gd`](../src/world/assembly_track.gd) **AssemblyTrack** - what happened to the bricks, read back (`AssemblyBake` wrote it, stretch by stretch, on a clock of its own - the record's tau - that stops whenever nothing is moving)
 - [`assembly_world.gd`](../src/world/assembly_world.gd) **AssemblyWorld** - the bricks as real bodies
 - [`attention_part.gd`](../src/world/attention_part.gd) **AttentionPart** - the world's eye turned to what the show attends to, a part any format with a world and a set names
+- [`aura.gd`](../src/world/aura.gd) **Aura** - what comes off a small agent as it flies (data/auras/, `SCHEMA`)
 - [`ball_surface.gd`](../src/world/ball_surface.gd) **BallSurface** - a ball's layer (`HandLayer.SURFACES` `ball`)
 - [`band_sound.gd`](../src/world/band_sound.gd) **BandSound** - a shortwave band's own sound, as numbers
 - [`beats_part.gd`](../src/world/beats_part.gd) **BeatsPart** - a work's acts placed in beats under the words a voice reads
@@ -975,6 +976,7 @@ What any format's 3D world is made of (next/formats_as_data.md): the things in i
 - [`sight_fit.gd`](../src/world/sight_fit.gd) **SightFit** - where a thing held over a surface stands, picked by what is seen
 - [`sketch_step.gd`](../src/world/sketch_step.gd) **SketchStep** - the step that makes a note's sketches, for any format whose script describes drawings a pen makes
 - [`skins.gd`](../src/world/skins.gd) **Skins** - the painted surface
+- [`skyline.gd`](../src/world/skyline.gd) **Skyline** - how high what stands reaches over each place, smoothed
 - [`small_agent.gd`](../src/world/small_agent.gd) **SmallAgent** - a small 3D agent as data
 - [`small_agents_part.gd`](../src/world/small_agents_part.gd) **SmallAgentsPart** - the note's small agents flying over what stands now and then, as its Agents card lists them (`SmallAgent`, the document's `agents` / `small`
 - [`small_screen.gd`](../src/world/small_screen.gd) **SmallScreen** - what a small screen says in each of its modes (a phone's call, its ring, a message being read

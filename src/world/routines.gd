@@ -24,8 +24,12 @@ class_name Routines
 ## from its own number, smooth and seeded, so random motion stays on its track. A body follows its head: point i of its spine is
 ## where the head was a little before ([method spine]), banked into the turn its path makes there.
 ##
-## Use: [method plan] once per number, agents and box (waypoints and their times only), then for each agent each frame
-## [method flying] and [method spine].
+## Over a city, each flight keeps clear of what stands ([method kept_clear], [Skyline]): its head lifted smoothly where its way
+## would come near a roof or the ground and swerved away from what rises beside it, so its body, which follows its head, bends
+## round and over too.
+##
+## Use: [method plan] once per number, agents and box (waypoints and their times only), [method kept_clear] over what stands,
+## then for each agent each frame [method flying] and [method spine].
 ##
 ## Test: tests/world/routines_unit.gd.
 
@@ -95,6 +99,8 @@ const POINTS := 20
 const OUT := 2.3
 ## How much an agent banks for its path's turn (by the turn's curvature times its length), and the most it banks (radians).
 const BANK := 0.9
+## How far a flier keeps over roofs and the ground, a share of its length.
+const CLEAR := 0.35
 const MOST_BANK := 1.1
 ## The soonest the first appearance starts (s), after the show's name; the least time from one appearance gone to the next, as
 ## a share of the time between appearances: the sky is empty a while between.
@@ -154,11 +160,15 @@ class Flight:
 	var drift_rate := PackedFloat32Array()
 	## When it is gone (s): past its last waypoint and its body out after it.
 	var gone := INF
+	## What stands under it, and how far over it it keeps (m): its way bent over and round what stands ([method Skyline.steer]).
+	var sky: Skyline = null
+	var clear := 0.0
 
-	## Where its head is at show time [param t], wandering: before its first waypoint coming straight on to it, after its last
-	## going straight on.
+	## Where its head is at show time [param t], wandering, kept clear of what stands: before its first waypoint coming
+	## straight on to it, after its last going straight on.
 	func at(t: float) -> Vector3:
-		return on_track(t) + wandered(t)
+		var p := on_track(t) + wandered(t)
+		return sky.steer(p, clear) if sky != null else p
 
 	## Where its head is at show time [param t] on its track alone.
 	func on_track(t: float) -> Vector3:
@@ -427,6 +437,15 @@ static func over_of(f: Flier, box: AABB, deck := AABB()) -> Over:
 	o.mid = Vector3(c.x, o.box.position.y + high, c.z)
 	o.out = o.half * OUT + o.size
 	return o
+
+
+## Every flight of [param plan] kept clear of [param sky] by its flier's share [constant CLEAR] of its length ([param fliers]).
+static func kept_clear(plan: Array[Appearance], fliers: Array[Flier], sky: Skyline) -> void:
+	for a in plan:
+		for k: int in a.flights:
+			var f: Flight = a.flights[k]
+			f.sky = sky
+			f.clear = fliers[k].length * CLEAR if k < fliers.size() else 0.0
 
 
 ## The agent that leads appearance drawn by [param r] among [param fliers]: the more often one comes, the more often it leads.

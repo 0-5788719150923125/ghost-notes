@@ -178,7 +178,8 @@ func _unpinned(spec: Dictionary, i: int) -> Array:
 	var bad: Array = []
 	var v := SmallAgent.values_of(spec)
 	var got: Array = NUMBERS.map(func(k: String) -> float: return float(v[k])) + SmallAgent.weights_of(v).values()
-	for j in got.size():
+	# the weights of routines added since are drawn after these, so these hold
+	for j in mini(got.size(), (VALUES[i] as Array).size()):
 		if absf(float(got[j]) - float(VALUES[i][j])) > 1e-9:
 			bad.append("%s's %s: %s" % [String(spec["name"]), str(j), str(got[j])])
 	if v["color"] != spec["color"] or v["mane_color"] != spec["mane_color"]:

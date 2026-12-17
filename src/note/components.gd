@@ -33,7 +33,7 @@ class_name Components
 
 ## The families: a label and a hue in degrees, the color a component's card, chip and marks are drawn in ([Card]);
 ## "paper", the note's own text, has none. Color is per family because hues run out near eight. The order is the
-## order cards stand in on a panel, read top to bottom: the text, what produces a reading, the voice, sound, pictures,
+## order cards stand in on a panel, read top to bottom: the text, what produces a reading, the voice, sound, the crowd, pictures,
 ## the presentation, its camera, what is round it, the Look, and where the finished video goes.
 const FAMILIES := {
 	&"paper": {"label": "Text", "hue": -1.0},
@@ -41,6 +41,7 @@ const FAMILIES := {
 	&"agents": {"label": "Agents", "hue": 128.0},
 	&"voice": {"label": "Voice", "hue": 172.0},
 	&"sound": {"label": "Sound", "hue": 212.0},
+	&"crowd": {"label": "Crowd", "hue": 300.0},
 	&"picture": {"label": "Picture", "hue": 32.0},
 	&"format": {"label": "Format", "hue": 128.0},
 	&"camera": {"label": "Camera", "hue": 56.0},
@@ -150,7 +151,7 @@ const REGISTRY := {
 		"script": "res://src/show/facet_card.gd"},
 	# The people heard round the voices: the crowd an episode draws (its tiers, far and near), how loud it is against the
 	# voices, how far apart its loud and quiet voices are, how far it goes down under them, and which crowd ([CrowdCard])
-	"crowd": {"label": "Crowd", "family": &"sound",
+	"crowd": {"label": "Crowd", "family": &"crowd",
 		"blurb": "The people heard round the voices: a crowd drawn for each episode in tiers far and near, each voice its own reader, tone, pace and seat. How loud it is against the voices, how far apart its loud and quiet voices are, how far it goes down while they speak, each tier's level, and which crowd.",
 		"needs": ["reading"], "provides": [], "requires": [], "slots": [], "workspace": "", "capabilities": ["subprocess"],
 		"marks": [], "block": "crowd", "card": "crowd", "script": "res://src/reading/crowd_card.gd"},

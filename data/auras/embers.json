@@ -1,0 +1,4 @@
+{"label": "Embers",
+	"blurb": "A few small embers shed along its back, rising a little as they cool and wink out: a fire dragon's.", "count": 22,
+	"life": 1.8, "size": 0.0045, "grow": -0.4, "rise": 0.035, "spread": 0.012, "along": [0.1, 0.75], "color": "#ff6a26",
+	"glow": 2.2, "flicker": 9.0}

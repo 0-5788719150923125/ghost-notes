@@ -201,6 +201,11 @@ func glow_rect() -> Rect2:
 	return r if r is Rect2 else Rect2()
 
 
+## How high what stands reaches over each place, smoothed ([Skyline]); null before anything stands.
+func skyline() -> Skyline:
+	return stood.get("skyline") as Skyline if not stood.is_empty() else null
+
+
 ## The streets what stands was laid along ([method streets_of]), none before anything stands.
 func streets() -> Array:
 	return stood.get("streets", []) if not stood.is_empty() else []
@@ -389,6 +394,7 @@ static func built(path: String, plan: String, makes: Dictionary, seed: int, role
 	var framed := most_stand_in(lows, highs)
 	var out := {"root": root, "box": box, "framed": framed, "count": count, "problems": problems,
 		"air": AirField.elements_of(file, seed), "glow": glow_of(placed, framed),
+		"skyline": Skyline.of(lows, highs, framed, framed.position.y),
 			"streets": streets_of(placed, framed.position.y)}
 	if land != null:
 		root.add_child(land_node(land))

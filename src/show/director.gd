@@ -930,6 +930,10 @@ func show_time() -> float:
 
 
 func show_length() -> float:
+	# an exact video length is the show's from its first frame: what is timed across it (the cameras' turns) never waits for the
+	# reading's end to be made, then jumps to where it should have been
+	if video_length > 0.0:
+		return video_length
 	var s := _song()
 	var known := s.song_length()
 	# (a stream's, once its end is made: [member Spectrum.stream_length])
@@ -1327,6 +1331,16 @@ func _bookend_fade() -> float:
 		return live_fade                              # a written show told to be there from its first frame to its last
 	var slen := _song().song_length()
 	var t := _song().current.time
+	# an exact video length ends the picture there, faded down over the outro before it, whatever plays on
+	if video_length > 0.0:
+		var cap := clampf((video_length - t) / maxf(0.5, outro_hold), 0.0, 1.0)
+		if cap < 1.0:
+			return minf(cap, minf(_bookend_fade_of(slen, t), live_fade))
+	return _bookend_fade_of(slen, t)
+
+
+# [method _bookend_fade] for a song [param slen] seconds long (0 while not known) at time [param t], the length aside.
+func _bookend_fade_of(slen: float, t: float) -> float:
 	if slen <= 0.0:
 		# a stream whose end is made goes out over its outro hold, as its render does; else idle / no song: no bookend
 		var live := show_length()
