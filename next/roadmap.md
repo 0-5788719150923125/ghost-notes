@@ -102,6 +102,8 @@ then what crosses parts. What is built is the auto-docs' (docs/). `python docs.p
 - **Animation** (animation_study.md) - held paintings, built: waist-up singles a frame apart, the camera cutting and
   travelling, the place in parallax, hair and cloth in the set's air, a bank that grows by need; next: the demo judged, which
   way a drawing faces, one scene of the pilot, the head apart, two sets of mouths, the same in the Animation format.
+- **Small agents** (small_agents.md) - built, unjudged: low-poly agents on the Agents card like Props, rolled and refined,
+  flying chained routines (`Routines`); the City's dragons are the first; walking and a second maker next.
 - **3D characters** (figures_3d.md, figure_modeling.md) - put away and kept: the tools stay, their entry points hidden behind
   `FigureLibrary.offered()`; no new work until held paintings are judged.
 - **Upload** - TikTok on a real account; a playlist made from the card.

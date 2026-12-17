@@ -25,6 +25,10 @@ signal frame_changed                  # the frame (or what the format allows of 
 # The auto show is deterministic per song (see _resolve_seed); this salt is mixed into the seed, so
 # changing it re-rolls the whole show for a fixed song.
 const SEED_SALT := 3141592653589793
+## The longest [member video_length] (s).
+const LENGTH_MOST := 3600.0
+## How many voices the voices reveal shows until the Look says ([member subtitle_voices]).
+const VOICES_SHOWN := 3
 
 
 const _Song := preload("res://src/audio/spectrum.gd")
@@ -98,8 +102,13 @@ var frame := "landscape"
 ## ones present (see [Filters]); filters combine. A show setting ([method show_values]).
 ## `--filter KEY=AMOUNT,...` (or `--filter none`) overrides it for one run.
 var filters: Dictionary = {}
+## The whole show's length exactly (s), the bookends included: the take ends there, the Outro's fade filling the seconds
+## before it (the take [ReadingPanel] bakes); 0 lets the reading set it. A show setting ([method show_values]).
+var video_length := 0.0
 ## How the subtitles reveal a line ([constant Subtitles.REVEALS]); an export render draws them the same way.
 var subtitle_reveal := "karaoke"
+## How many voices the voices reveal shows, most heard first (1 to [constant Subtitles.VOICES_MOST]).
+var subtitle_voices := VOICES_SHOWN
 ## The tonemapper ([constant Tonemaps.REGISTRY]), pushed to every 3D set as it changes ([method
 ## Tonemaps.choose]); an export render inherits it. Filmic until a note picks another.
 var tonemap: String = Tonemaps.DEFAULT
@@ -308,12 +317,14 @@ func reset_show() -> void:
 	set_hand("kalam")
 	set_intro_hold(INTRO_DEFAULT)
 	set_outro_hold(OUTRO_DEFAULT)
+	set_video_length(0.0)
 	set_focus_in(0.0)
 	part_way = false
 	set_opening(Openings.DEFAULT)
 	for k: Variant in filters.keys():
 		set_filter(String(k), 0.0)
 	set_subtitle_reveal("karaoke")
+	set_subtitle_voices(VOICES_SHOWN)
 	set_tonemap_all(Tonemaps.DEFAULT, {})
 
 
@@ -335,6 +346,15 @@ func set_intro_hold(v: float) -> void:
 	if is_equal_approx(s, intro_hold):
 		return
 	intro_hold = s
+	_save_pacing()
+
+
+## The whole show's length exactly, in seconds, the bookends included ([member video_length]); 0 lets the reading set it.
+func set_video_length(v: float) -> void:
+	var s := clampf(v, 0.0, LENGTH_MOST)
+	if is_equal_approx(s, video_length):
+		return
+	video_length = s
 	_save_pacing()
 
 
@@ -377,6 +397,8 @@ func take_facet(facet: String, property: String, v: Variant) -> void:
 			set_focus_in(float(v))
 		"bookends.outro":
 			set_outro_hold(float(v))
+		"bookends.length":
+			set_video_length(float(v))
 		"bookends.opening":
 			set_opening(String(v))
 		"camera.severity":
@@ -405,6 +427,8 @@ func _take_look(property: String, v: Variant) -> void:
 		set_tonemap(String(v))
 	elif property == "subtitles":
 		set_subtitle_reveal(String(v))
+	elif property == "voices":
+		set_subtitle_voices(int(v))
 	elif Tonemaps.REGISTRY.has(tm) and Tonemaps.ADJUSTMENTS.has(adj):
 		set_tonemap_adjust(adj, float(v), tm)
 	else:
@@ -539,6 +563,15 @@ func set_subtitle_reveal(key: String) -> void:
 	if k == subtitle_reveal:
 		return
 	subtitle_reveal = k
+	_save_pacing()
+
+
+## The voices reveal shows [param n] voices, most heard first, held to 1 to [constant Subtitles.VOICES_MOST].
+func set_subtitle_voices(n: int) -> void:
+	var k := clampi(n, 1, Subtitles.VOICES_MOST)
+	if k == subtitle_voices:
+		return
+	subtitle_voices = k
 	_save_pacing()
 
 
@@ -698,6 +731,7 @@ func _load_pacing(given: ConfigFile = null) -> void:
 	hand = h if (h == "random" or WritingHands.ROWS.has(h)) else "kalam"
 	intro_hold = clampf(float(read.call("intro", intro_hold)), INTRO_MIN, INTRO_MAX)
 	outro_hold = clampf(float(read.call("outro", outro_hold)), OUTRO_MIN, OUTRO_MAX)
+	video_length = clampf(float(read.call("length", 0.0)), 0.0, LENGTH_MOST)
 	focus_in = clampf(float(read.call("focus", focus_in)), 0.0, FOCUS_MAX)
 	opening = Openings.known(String(read.call("opening", opening)))
 	var v := String(read.call("format", "full"))
@@ -709,6 +743,7 @@ func _load_pacing(given: ConfigFile = null) -> void:
 	filters = Filters.sanitize(read.call("filters", {}))
 	var rv := String(read.call("subtitle_reveal", "karaoke"))
 	subtitle_reveal = rv if Subtitles.REVEALS.has(rv) else "karaoke"
+	subtitle_voices = clampi(int(read.call("subtitle_voices", VOICES_SHOWN)), 1, Subtitles.VOICES_MOST)
 	tonemap = Tonemaps.known(String(read.call("tonemap", Tonemaps.DEFAULT)))
 	tonemap_adjust = _tonemap_kept(read.call("tonemap_adjust", {}))
 	# `--tonemap KEY=EXPOSURE,CONTRAST,SATURATION` for one run, as `--filter` is; never written back (a render is read-only)
@@ -737,9 +772,11 @@ static func show_file(path: String) -> ConfigFile:
 ## Every show setting as it stands, by the key it is kept under: what `[director]` keeps and what an export render is handed.
 func show_values() -> Dictionary:
 	return {"pacing": pacing, "flourish": flourish, "camera": camera, "camera_follow": camera_follow, "cameras": cameras,
-		"hand": hand, "intro": intro_hold, "outro": outro_hold, "focus": focus_in, "opening": opening, "format": format,
+		"hand": hand, "intro": intro_hold, "outro": outro_hold, "length": video_length, "focus": focus_in, "opening": opening,
+			"format": format,
 			"frame": frame,
-		"filters": filters, "subtitle_reveal": subtitle_reveal, "tonemap": tonemap, "tonemap_adjust": tonemap_adjust}
+		"filters": filters, "subtitle_reveal": subtitle_reveal, "subtitle_voices": subtitle_voices, "tonemap": tonemap,
+			"tonemap_adjust": tonemap_adjust}
 
 
 ## Write [method show_values] to [param path] (a ConfigFile, its `[director]` section) for a render to be handed with

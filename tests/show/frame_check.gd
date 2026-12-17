@@ -8,8 +8,8 @@ extends Node
 ## The exporter: a landscape override written byte for byte as it always was; a portrait one shapes its
 ## window like the frame (270x480) and says `aspect="keep"` (a portrait render in a landscape window is
 ## widened by the project's `expand` aspect); every preset's render size even (yuv420p refuses odd); the
-## portrait presets the landscape ones turned, with no 4K; a standard override's window 4:3, its presets 4:3; the
-## thumbnail cut at the frame's shape.
+## portrait presets the landscape ones turned and 1440 x 2560, up to 4K (tests/export/qualities_unit.gd holds them); a
+## standard override's window 4:3, its presets 4:3; the thumbnail cut at the frame's shape.
 ##
 ## The frame: portrait only where the format has one (full frame), standard where it has one (most); a format
 ## without one plays landscape whatever was asked.
@@ -79,12 +79,14 @@ func _exporter() -> void:
 			var h := int(int(q.h) * float(q.get("ss", 1.0)))
 			_ok(w % 2 == 0 and h % 2 == 0, "%s renders at even sizes (%dx%d)" % [q.tag, w, h])
 	var turned := Exporter.qualities_for("portrait")
-	_ok(turned.size() == 2 and not turned.any(func(q: Dictionary) -> bool: return int(q.h) > 1920),
-		"the portrait presets stop at 1080x1920 - no 4K portrait")
-	for i in turned.size():
-		var land: Dictionary = Exporter.QUALITIES[i]
-		_ok(int(turned[i].w) == int(land.h) and int(turned[i].h) == int(land.w) and int(turned[i].fps) == int(land.fps),
-			"%s is %s turned" % [turned[i].tag, land.tag])
+	_ok(turned.all(func(q: Dictionary) -> bool: return int(q.w) * 16 == int(q.h) * 9)
+		and int((turned.back() as Dictionary).h) == 3840, "the portrait presets are 9:16, up to 2160x3840")
+	for land: Dictionary in Exporter.QUALITIES:
+		var twins := 0
+		for q: Dictionary in turned:
+			if int(q.w) == int(land.h) and int(q.h) == int(land.w) and int(q.fps) == int(land.fps):
+				twins += 1
+		_ok(twins == 1, "%s has its portrait twin, turned" % land.tag)
 	_ok(Exporter.qualities_for("landscape") == Exporter.QUALITIES, "a landscape show keeps its presets")
 	_ok(" ".join(Exporter.thumbnail_args("v.mp4", "t.jpg", 2.0, true)).contains("scale=720:1280"),
 		"a portrait thumbnail is cut at the frame's shape")

@@ -13,7 +13,8 @@ extends "res://tests/check_case.gd"
 ##   refused, never cut, the description first; a post starts with comments, Duets and Stitches off and labeled AI-generated;
 ##   refusals name a privacy not picked or not offered, branded content as Only me, a video too long; TikTok's error codes read as
 ##   words.
-## - the client: kept owner read/write only; one missing its secret is refused and leaves the kept one alone.
+## - the client: kept owner read/write only; one missing its secret, copied as the page's hidden dots or with the secret
+##   repeating the key is refused and leaves the kept one alone.
 ## - sign-in: the "browser" (TikTok.open_url) knocks on the wrong path first (turned away), then answers; the code is traded
 ##   once for the right client, redirect and verifier; the account is named. A spent access token renews, and the old refresh
 ##   token stops working (control: refused, the account is read as signed out).
@@ -203,6 +204,11 @@ func _client() -> void:
 		"the client is owner read/write only")
 	_ok(not TikTok.set_client("other", "").is_empty() and TikTok.client()["client_key"] == "ck-1",
 		"control: a bad client leaves the kept one alone")
+	var dots := "•".repeat(17)
+	_ok(TikTok.set_client(dots, dots).contains("eye") and TikTok.client()["client_key"] == "ck-1",
+		"the masked dots TikTok's page shows are refused, saying to reveal them first")
+	_ok(TikTok.set_client("same-1", "same-1").contains("same") and TikTok.client()["client_key"] == "ck-1",
+		"a secret that repeats the key is refused")
 
 
 func _sign_in() -> bool:

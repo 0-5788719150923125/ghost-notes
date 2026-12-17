@@ -390,12 +390,14 @@ func source() -> String:
 
 ## The words of each stream laid under the reading, as subtitles show them ([member Subtitles.document]'s `captions`): `[{who,
 ## file, start, into, loop, length, level}]` - its title, the file of its words ([method MediaFeed.words_of]), when it comes in,
-## how far into itself, whether it loops, its length and its Level. A stream whose words are not heard yet is left out.
+## how far into itself, whether it loops, its length and its Level. A stream whose words are not heard yet is left out, and one
+## told `subtitles: false`.
 func captions() -> Array:
 	var out: Array = []
 	for i in songs().size():
 		var song: Dictionary = songs()[i]
-		if String(song.get("kind", "")) != "stream":
+		# a stream told `subtitles: false` is heard, never shown
+		if String(song.get("kind", "")) != "stream" or not bool(song.get("subtitles", true)):
 			continue
 		var address := String(song.get("address", ""))
 		var file := MediaFeed.words_of(address)

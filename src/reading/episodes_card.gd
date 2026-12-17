@@ -468,7 +468,7 @@ func pacing_rows() -> Dictionary:
 func _spec() -> Dictionary:
 	var body := Manuscript.strip_frontmatter(_doc.pull())
 	var out := {"title": show_title(), "byline": line("byline"), "names": publish.names_of(null),
-		"uploads_as": publish.uploads_as(),
+		"uploads_as": publish.uploads_as(), "hooks_as": publish.hooks_as(),
 		"voices": reading.cast_names(), "seats": reading.cast_seats(), "said_word": reading.reader_said_word(),
 		"deliveries": reading.delivery_told(), "direction": Direction.text_of(reading.block_now(Direction.KEY)),
 			"format": _note_format()}

@@ -2655,8 +2655,10 @@ class PiperBackend(Backend):
     _warned_symbols: set = set()
 
     @classmethod
-    def _espeak(cls, words: list[str], voice: str = "en-us") -> list[str]:
-        """eSpeak's IPA for a list of words, in the voice's own eSpeak language.
+    def _espeak(cls, words: list[str], voice: str = "en-us", tie: bool | str = False,
+                language_switch: str = "keep-flags") -> list[str]:
+        """eSpeak's IPA for a list of words, in the voice's own eSpeak language (`tie` and `language_switch` as
+        phonemizer takes them: a reading another backend writes from eSpeak's ties).
 
         Each item is its own utterance, so what an item contains is what eSpeak reads. `_in_sentence` hands
         it a whole sentence with zero-width breaks (the normal path); the word-by-word batch is the fallback
@@ -2699,11 +2701,13 @@ class PiperBackend(Backend):
             with_stress=True,
             njobs=1,
             separator=Separator(word=" ", phone=""),
+            tie=tie,
+            language_switch=language_switch,
         )
         return [o.strip() for o in out]
 
     def _in_sentence(
-        self, tokens: list, need: list, espeak_voice: str
+        self, tokens: list, need: list, espeak_voice: str, joint: str = ""
     ) -> dict[int, str]:
         """eSpeak's reading of each word as it sits in this sentence.
 
@@ -2721,6 +2725,9 @@ class PiperBackend(Backend):
         words reach eSpeak without their marks): the sentence is read in pieces broken after each such word, so
         it is read as the end of what is said ("to" before a hesitation is tuː, not tə; "it," before "anyway"
         ends on its t, never the flap of "it anyway", which a voice draws out into the comma's rest).
+
+        `joint` joins the words in place of the break: " " reads each phrase as a plain sentence (a word's sounds as its
+        neighbors make them), {} where it does not cut back into words, said nothing of.
         """
         spoken: list[str] = []
         counts: dict[int, tuple[int, int]] = {}
@@ -2740,7 +2747,7 @@ class PiperBackend(Backend):
         if not spoken:
             return {}
         cuts = [0] + [e for e in ends if e < len(spoken)] + [len(spoken)]
-        phrases = [(" %s " % WORD_BREAK).join(spoken[a:b]) for a, b in zip(cuts, cuts[1:])]
+        phrases = [(joint or " %s " % WORD_BREAK).join(spoken[a:b]) for a, b in zip(cuts, cuts[1:])]
         try:
             read = self._espeak(phrases, espeak_voice) or []
             pieces = [str(r).split() for r in read]
@@ -2765,7 +2772,8 @@ class PiperBackend(Backend):
             # eSpeak still ran the words together somewhere, so there is no honest way to say which phones
             # belong to which word. The isolated batch is wrong about stress but right about alignment,
             # which this file cannot trade away.
-            self._warn_welded()
+            if not joint:
+                self._warn_welded()
             return {}
         out: dict[int, str] = {}
         for i in need:

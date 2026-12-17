@@ -174,17 +174,21 @@ static func normalize(text: String) -> String:
 ## The voice says the number and the screen shows the numeral, so both spellings must survive the
 ## pipeline together ([Phonemes.parse] takes its `display` from here). [method normalize] is this
 ## function with the spans dropped, so the audio and the subtitles cannot disagree about what was said.
-static func normalize_marked(text: String) -> Dictionary:
+##
+## [param lang] is the language the words are read in, as eSpeak names it ("" English): words in another are left as written
+## - no number, abbreviation or sign spelled in English words - for the voice host's eSpeak to read in that language.
+static func normalize_marked(text: String, lang := "") -> Dictionary:
 	# Macros first, before markup or folding: a macro's default has to travel the whole pipeline (a
 	# default of `25` is heard as "twenty five" because _expand_numbers still sees it). No span is
 	# recorded for one: the default is the source as far as a reader is concerned.
 	var s := _expand_macros(text)
 	s = _strip_markdown(s)
-	s = _fold(s)
-	var abbrev: Array = []
-	s = _expand_abbrev(s, abbrev)
+	s = _fold(s, lang)
 	var spans: Array = []
-	s = _expand_numbers(s, abbrev, spans)
+	if lang.is_empty():
+		var abbrev: Array = []
+		s = _expand_abbrev(s, abbrev)
+		s = _expand_numbers(s, abbrev, spans)
 	return {"text": s, "spans": spans}
 
 
@@ -440,11 +444,14 @@ static func unresolved_macros(text: String) -> PackedStringArray:
 	return out
 
 
-static func _fold(text: String) -> String:
+# [constant FOLD] over [param text]; in a language other than English ([param lang]) a sign it would spell in English words
+# (×, ½, °) is left for the voice host to read.
+static func _fold(text: String, lang := "") -> String:
 	var out := ""
 	for i in text.length():
 		var c := text[i]
-		out += String(FOLD[c]) if FOLD.has(c) else c
+		var to := String(FOLD[c]) if FOLD.has(c) else c
+		out += c if not lang.is_empty() and to.to_lower() != to.to_upper() else to
 	return out
 
 

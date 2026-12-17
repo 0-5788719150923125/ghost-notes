@@ -1,0 +1,2 @@
+{"label": "Chase", "blurb": "Leads others through loops and turns, each chasing on the path of the one before.",
+	"chain": ["arrive", "tumble", "leave"], "keep": "trail", "from": "across", "least": 2, "most": 3, "pace": 1.0, "high": true}

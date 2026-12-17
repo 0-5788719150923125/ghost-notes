@@ -1,6 +1,6 @@
 extends RefCounted
 
-## Macros - the names a line of a note may carry (`%title%`, `%episode%`, `%author%`, `%book%`, `%seed%`, and the dates
+## Macros - the names a line of a note may carry (`%title%`, `%episode%`, `%hook%`, `%author%`, `%book%`, `%seed%`, and the dates
 ## `%date%`, `%tonight%`, `%days since 2019-11-20%`, `%nights since 2019-11-20%`), a row each ([constant ROWS]), and the
 ## line with them filled. One set for every place that takes them: the YouTube title and description, a show's Byline
 ## under its name on the title screen, and - the dates alone - a note's own words, as its reading reads them and its
@@ -23,6 +23,8 @@ const ROWS := {
 	"title": {"label": "%title%", "blurb": "the note's Title, on its Copies card (a show's name)"},
 	"episode": {"label": "%episode%",
 		"blurb": "what this video is called: the Episode on the Copies card (a show's, its episode's title)"},
+	"hook": {"label": "%hook%",
+		"blurb": "what this video says of itself on a short-video feed: a show's episode's hook, written with it (its title where it has none)"},
 	"author": {"label": "%author%", "blurb": "who wrote it: the Author on the Copies card"},
 	"book": {"label": "%book%", "blurb": "the book it belongs to: the Book on the Copies card"},
 	"seed": {"label": "%seed%", "blurb": "the episode's seed - a show's episode's number"},

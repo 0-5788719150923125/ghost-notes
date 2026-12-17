@@ -1,6 +1,9 @@
 {
 	"episode_title": {"label": "Title", "blurb": "The episode's title.", "type": "text", "line": true, "default": "",
 		"at": ["episode_title"]},
+	"hook": {"label": "Hook",
+		"blurb": "What its video says of itself on a short-video feed: what happens, or where, in a line (%hook% in the Upload card's title).",
+		"type": "text", "line": true, "default": "", "at": ["hook"]},
 	"description": {"label": "Description", "blurb": "What its upload says of it.", "type": "text", "line": true, "default": "",
 		"at": ["description"]},
 	"audience": {"label": "For", "blurb": "Who it is for.", "type": "text", "line": true, "default": "", "at": ["audience"]},

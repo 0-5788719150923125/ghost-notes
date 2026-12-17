@@ -23,6 +23,15 @@ American). `kokoro_symbols` writes eSpeak's reading in it by misaki's own table 
 (misaki/espeak.py, `EspeakFallback`), each symbol keeping its word; the phones go back in eSpeak's symbols,
 so a mouth reads them as it reads Piper's.
 
+A pack's language is the first letter of its name, as Kokoro names them (`PREFIXES`: a American, b British, e Spanish).
+The Spanish packs are a checkpoint of their own in the Voice list (`kokoro-es`), reading the stock checkpoint's files
+and graph (FAMILIES `graph`), so the English voice's row - which keys every take kept in it - is as it was. A Spanish
+reading is eSpeak's `es`, as Kokoro's own pipeline reads it (misaki's `EspeakG2P`): asked with its ties, a consonant pair
+eSpeak ties only now and then written as Kokoro's one symbol where it is tied (`_TIED`: "pizza" pˈiʦa, "its" stays ts),
+the pairs it always ties merged after (`_SPANISH`), every other symbol as eSpeak writes it (ɾ is the tap, never the
+American flap). None of the English steps: no homographs, no lexicon, no dictionary reading (the happy vowel, the opening
+stress), no ARPAbet for a word eSpeak does not read, no /ts/ opening said on its /s/ (`_foreign_symbols`).
+
 Voices trained here: a checkpoint of its own under
 `trained/<id>/`: the stock graph with the decoder's and prosody predictor's weights from a run
 (hosts/voice/train/kokoro_export.py), its tokenizer, one pack (`voices/voice.bin`, the taught style in every
@@ -108,6 +117,7 @@ from .piper import (
     SENTENCE_END,
     TRAIL_STRETCH,
     PiperBackend,
+    _espeak_word,
     _final_rimes,
     _hiss_codas,
     _nuclei,
@@ -210,7 +220,16 @@ PACKS: list[tuple[str, str, str, str]] = [
     ("bm_lewis", "GB", "M", "grade D+"),
     ("bm_daniel", "GB", "M", "grade D"),
 ]
-ACCENTS = {"US": "American", "GB": "British"}
+# The Spanish packs of v1.0 (VOICES.md grades none), a checkpoint of their own in the Voice list (FAMILIES "kokoro-es").
+PACKS_ES: list[tuple[str, str, str, str]] = [
+    ("ef_dora", "ES", "F", "ungraded"),
+    ("em_alex", "ES", "M", "ungraded"),
+    ("em_santa", "ES", "M", "ungraded"),
+]
+ACCENTS = {"US": "American", "GB": "British", "ES": "Spanish"}
+# A pack's accent by the first letter of its name (`_accent_of`), and the eSpeak language each is read in.
+PREFIXES = {"a": "US", "b": "GB", "e": "ES"}
+ESPEAK = {"US": "en-us", "GB": "en-gb", "ES": "es"}
 # How many blends are kept made (`_blended`): half a megabyte each, one a place in a paragraph for a blend that moves.
 BLENDS_KEPT = 32
 # The stock graph made to take a style a token (`_moving_graph`), beside it: as big again.
@@ -250,7 +269,8 @@ PACKS_11: list[tuple[str, str, str, str]] = [
 # are under it): the Voice list names a model and the Speaker row picks who reads in it. Each is
 # onnx-community's export at the commit last verified: the graph, the tokenizer (its vocab is the ids) and a
 # file per pack, under `dir` of the voices' root. v1.1-zh is a second checkpoint, not a strict upgrade (its
-# card): it drops most of v1.0's voices for Chinese ones and adds three English, Vale a British woman.
+# card): it drops most of v1.0's voices for Chinese ones and adds three English, Vale a British woman. One that
+# names a `graph` reads that checkpoint's files and its opened graphs (`_checkpoint`), its packs its own.
 FAMILIES: dict[str, dict] = {
     "kokoro": {
         "name": "kokoro",
@@ -269,6 +289,17 @@ FAMILIES: dict[str, dict] = {
         "derivation": "hexgrad/Kokoro-82M-v1.1-zh (its English: an hour a voice of crowdsourced synthetic speech)",
         "packs": PACKS_11,
         "about": "Kokoro v1.1-zh's English voices: an hour each of synthetic speech, not graded (hexgrad).",
+    },
+    # v1.0's Spanish packs: the stock checkpoint's graph and tokenizer (`graph`), its own row in the Voice list
+    "kokoro-es": {
+        "name": "kokoro Spanish",
+        "base": "https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX-timestamped/resolve/"
+        "dd4401a9add81ac692d20e240d22ec9dda82cc29",
+        "dir": "",
+        "graph": "kokoro",
+        "derivation": "hexgrad/Kokoro-82M v1.0 (its Spanish voices)",
+        "packs": PACKS_ES,
+        "about": "Kokoro v1.0's Spanish voices, read with eSpeak's Spanish; VOICES.md grades none (hexgrad).",
     },
 }
 
@@ -299,6 +330,12 @@ _SHARED = {
 }
 _AMERICAN = {**_SHARED, "oʊ": "O", "ɜːɹ": "ɜɹ", "ɜː": "ɜɹ", "ɪə": "iə", "ː": ""}
 _BRITISH = {**_SHARED, "eə": "ɛː", "iə": "ɪə", "əʊ": "Q"}
+# eSpeak's Spanish in Kokoro's symbols, as misaki's `EspeakG2P` writes it: only a pair eSpeak ties is one symbol, the rest
+# as eSpeak has it. These pairs it ties wherever they are in its Spanish (ɪ and ʊ are a diphthong's second half there, ʃ
+# the affricate's), so they are merged untied, as the English are; the pairs it ties only now and then are written from
+# its tied reading (`_TIED`, `_espeak`).
+_SPANISH = {"aɪ": "I", "aʊ": "W", "eɪ": "A", "oʊ": "O", "əʊ": "Q", "ɔɪ": "Y", "tʃ": "ʧ"}
+_TIED = {"t^s": "ʦ", "d^z": "ʣ", "d^ʒ": "ʤ", "s^s": "S"}
 SYLLABIC = "̩"
 SMALL_SCHWA = "ᵊ"
 
@@ -362,26 +399,41 @@ def opening_stress(ipa: str, arpa: list) -> str:
     return ipa[: vowel.start()] + "ˌ" + ipa[vowel.start() :]
 
 
-def kokoro_symbols(symbols: list, british: bool) -> list:
+def english(language: str) -> bool:
+    """Whether eSpeak language `language` is English ("" is: a reading that names none)."""
+    return language.split("-")[0] in ("en", "")
+
+
+def untied(ipa: str) -> str:
+    """eSpeak's reading asked with ties ("^") as `kokoro_symbols` takes it: a pair it ties only now and then as Kokoro's
+    one symbol (`_TIED`), every other tie and hyphen taken out (misaki's `EspeakG2P`)."""
+    for pair, one in _TIED.items():
+        ipa = ipa.replace(pair, one)
+    return ipa.replace("^", "").replace("-", "")
+
+
+def kokoro_symbols(symbols: list, british: bool, language: str = "") -> list:
     """eSpeak's (symbol, source) pairs as Kokoro's: [(symbol, source, positions)], `positions` the
     places in `symbols` it was written from - one unit, which may be two of Kokoro's symbols (ɚ is
     əɹ) or two of eSpeak's (eɪ is A), and none for what is dropped. A syllabic consonant is a small
     schwa before it, misaki's ᵊ. A pair is merged only inside one source: a diphthong is one word's. A flap that ends
     its word is a t: Kokoro draws a word's last flap out, and the vowel before it ("it" in "cut it out" twice as long
-    as said with a t, "it," held into the comma), where a flap inside a word ("butter") it says at its length."""
-    table = _BRITISH if british else _AMERICAN
+    as said with a t, "it," held into the comma), where a flap inside a word ("butter") it says at its length.
+    `language` is eSpeak's ("" English): another's reading is written by its own table (`_SPANISH`), its symbols kept."""
+    native = english(language)
+    table = (_BRITISH if british else _AMERICAN) if native else _SPANISH
     longest = max(len(k) for k in table)
     out: list = []
     j = 0
     n = len(symbols)
     while j < n:
         sym, src = symbols[j]
-        if j + 1 < n and symbols[j + 1][0] == SYLLABIC and symbols[j + 1][1] == src:
+        if native and j + 1 < n and symbols[j + 1][0] == SYLLABIC and symbols[j + 1][1] == src:
             out.append((SMALL_SCHWA, src, (j, j + 1)))
             out.append((_one(sym, table), src, (j, j + 1)))
             j += 2
             continue
-        if sym == SYLLABIC:  # a mark with no base before it in its word: nothing to say
+        if native and sym == SYLLABIC:  # a mark with no base before it in its word: nothing to say
             j += 1
             continue
         took = 1
@@ -395,7 +447,7 @@ def kokoro_symbols(symbols: list, british: bool) -> list:
                 took, written = size, table[key]
                 break
         else:
-            written = "t" if sym == "ɾ" and _ends_word(symbols, j) else table.get(sym, sym)
+            written = "t" if native and sym == "ɾ" and _ends_word(symbols, j) else table.get(sym, sym)
         at = tuple(range(j, j + took))
         for ch in written:
             out.append((ch, src, at))
@@ -557,6 +609,19 @@ class KokoroBackend(PiperBackend):
                 "derivation": str(meta.get("chain", "taught here")), "license": str(meta.get("license", "")),
                 "packs": [("voice", accent, "", "taught here")], "about": "A voice taught here, on their own speech."}
 
+    @staticmethod
+    def _checkpoint(family: str) -> str:
+        """The checkpoint whose files and opened graphs `family` reads: the one its FAMILIES row names (`graph`), else its
+        own."""
+        row = FAMILIES.get(family)
+        return str(row.get("graph", family)) if row is not None else family
+
+    @staticmethod
+    def _accent_of(pack: str, accent: str) -> str:
+        """The accent pack `pack` is read in: the first letter of its name where Kokoro named it (`PREFIXES`), else
+        `accent` (a voice taught here)."""
+        return PREFIXES.get(pack[:1], accent) if re.match(r"^[a-z][fm]_", pack) else accent
+
     def __init__(self) -> None:
         super().__init__()
         self._models: dict = {}  # checkpoint -> its graph, every pack of it shares
@@ -653,7 +718,9 @@ class KokoroBackend(PiperBackend):
     # -- model -------------------------------------------------------------
 
     def _graph(self, family: str):
-        """The checkpoint's graph, fetched, patched and opened the first time it is asked for."""
+        """The checkpoint's graph, fetched, patched and opened the first time it is asked for (once for every family
+        that reads it, `_checkpoint`)."""
+        family = self._checkpoint(family)
         if family not in self._models:
             self._download(family)
             home = self._home(family)
@@ -663,20 +730,22 @@ class KokoroBackend(PiperBackend):
             self._vocabs[family] = {str(k): int(v) for k, v in tok["model"]["vocab"].items()}
         return self._models[family]
 
-    def ids_of(self, tokens: list, family: str = "kokoro", british: bool = False, phonemizer: str = "espeak") -> list:
+    def ids_of(self, tokens: list, family: str = "kokoro", british: bool = False, phonemizer: str = "espeak",
+               language: str = "") -> list:
         """THE IDS THE GRAPH IS SENT FOR `tokens` (`_run`, `_render_symbols`): its homographs, eSpeak's reading in
         misaki's symbols, a pad at each end - what a voice is taught on here (hosts/voice/utterances.py), so it
         learns exactly what it will be asked. What the plan is told (floors, stretches, the first pad's length) is the
-        plan's, not the ids'."""
-        espeak = "en-gb" if british else "en-us"
-        if phonemizer == "espeak":
+        plan's, not the ids'. `language`: eSpeak's, where it is not English (a Spanish pack's `es`)."""
+        espeak = language or ("en-gb" if british else "en-us")
+        if phonemizer == "espeak" and english(espeak):
             self._homographs.annotate(tokens, espeak)
-        units = kokoro_symbols(self._symbols(tokens, phonemizer, espeak, ""), british)
-        if family not in self._vocabs:
+        units = kokoro_symbols(self._symbols(tokens, phonemizer, espeak, ""), british, language)
+        checkpoint = self._checkpoint(family)
+        if checkpoint not in self._vocabs:
             self._download(family)
             tok = json.loads((self._home(family) / TOKENIZER).read_text(encoding="utf-8"))
-            self._vocabs[family] = {str(k): int(v) for k, v in tok["model"]["vocab"].items()}
-        vocab = self._vocabs[family]
+            self._vocabs[checkpoint] = {str(k): int(v) for k, v in tok["model"]["vocab"].items()}
+        vocab = self._vocabs[checkpoint]
         return [PAD_ID, *[int(vocab[k]) for k, _src, _at in units if k in vocab], PAD_ID]
 
     def _pack_array(self, family: str, pack: str):
@@ -693,25 +762,27 @@ class KokoroBackend(PiperBackend):
     def _speaker(self, family: str, index: int) -> dict:
         """Speaker `index` of a checkpoint, its cfg in the shape Piper's path reads (clamped to the packs
         there are): its pack, its checkpoint's symbols, and eSpeak in its own accent - a British pack is
-        read British."""
+        read British, a Spanish one in Spanish (`_accent_of`; `language`, its eSpeak language)."""
         packs = self._family(family)["packs"]
         i = min(max(int(index), 0), len(packs) - 1)
-        if family not in self._vocabs:
+        if self._checkpoint(family) not in self._vocabs:
             self._graph(family)  # the symbols are the graph's: a speaker built before it would have none
         if (family, i) not in self._speakers:
             pack, accent, _sex, _said = packs[i]
+            accent = self._accent_of(pack, accent)
             british = accent == "GB"
-            vocab = self._vocabs.get(family, {})
+            vocab = self._vocabs.get(self._checkpoint(family), {})
             pmap = {ch: [n] for ch, n in vocab.items()}
             for ch in _FROM_ESPEAK:
                 pmap.setdefault(ch, [])
             self._speakers[(family, i)] = {
                 "audio": {"sample_rate": SR},
                 "phoneme_id_map": pmap,
-                "espeak": {"voice": "en-gb" if british else "en-us"},
+                "espeak": {"voice": ESPEAK[accent]},
                 "inference": {"length_scale": 1.0},
                 "num_speakers": 1,
-                "kokoro": {"pack": self._pack_array(family, pack), "british": british, "vocab": vocab},
+                "kokoro": {"pack": self._pack_array(family, pack), "british": british, "vocab": vocab,
+                           "language": ESPEAK[accent]},
             }
         return self._speakers[(family, i)]
 
@@ -743,14 +814,14 @@ class KokoroBackend(PiperBackend):
                               [w for _r, w, _p in now["voices"]], [p for _r, _w, p in now["voices"]])
             if blend.shaped(b):
                 pack = (pack + blend.offset(b, u, pos).astype(pack.dtype)).astype(pack.dtype)
-            gb = blend.british(b, [packs[i][1] for i in idx])
+            accent = blend.accent(b, [self._accent_of(packs[i][0], packs[i][1]) for i in idx])
             base = readers[0]
             while len(self._blends) >= BLENDS_KEPT:
                 self._blends.pop(next(iter(self._blends)))
             self._blends[key] = {
                 **base,
-                "espeak": {"voice": "en-gb" if gb else "en-us"},
-                "kokoro": {**base["kokoro"], "pack": pack, "british": gb,
+                "espeak": {"voice": ESPEAK[accent]},
+                "kokoro": {**base["kokoro"], "pack": pack, "british": accent == "GB", "language": ESPEAK[accent],
                            "blend": {"blend": b, "speakers": idx, "u": u}},
             }
         return self._blends[key]
@@ -780,6 +851,7 @@ class KokoroBackend(PiperBackend):
     def _moving_graph(self, family: str):
         """The checkpoint's graph made to take a style a token (kokoro_moving.py), made from the stock graph the first
         time it is asked for (and again whenever the stock graph is newer) - None where it cannot be made."""
+        family = self._checkpoint(family)
         if family not in self._moving:
             import kokoro_moving
 
@@ -1065,6 +1137,7 @@ class KokoroBackend(PiperBackend):
         """(the graph that sings, the graph that plans its curves) for a checkpoint, made from its patched graph the
         first time (kokoro_sung.py) and again whenever that is newer - None where it cannot sing. `moving`: made from
         the graph a voice moves in (`_moving_graph`) instead, for an inflected reading of a moving voice."""
+        family = self._checkpoint(family)
         key = (family, moving)
         if key not in self._sung:
             import kokoro_sung
@@ -1124,9 +1197,10 @@ class KokoroBackend(PiperBackend):
         tokens = [{"text": str(w.get("text", "")), **{k: w[k] for k in ("arpa", "say") if w.get(k)}} for w in words]
         if not tokens or not all(t["text"].strip() for t in tokens):
             raise BackendError("a sung phrase needs words, each with its notes")
-        espeak = "en-gb" if british else "en-us"
-        self._homographs.annotate(tokens, espeak)
-        units = kokoro_symbols(self._symbols(tokens, "espeak", espeak, voice), british)
+        espeak = kk.get("language") or ("en-gb" if british else "en-us")
+        if english(espeak):
+            self._homographs.annotate(tokens, espeak)
+        units = kokoro_symbols(self._symbols(tokens, "espeak", espeak, voice), british, espeak)
         vocab = kk["vocab"]
         per_word: list = [[] for _ in words]
         for sym, src, _at in units:
@@ -1242,11 +1316,54 @@ class KokoroBackend(PiperBackend):
             return ipa
         return opening_stress(happy_vowels(ipa, list(arpa)), list(arpa))
 
+    @classmethod
+    def _espeak(cls, words: list[str], voice: str = "en-us", tie: bool | str = False,
+                language_switch: str = "keep-flags") -> list[str]:
+        """Piper's; in a language other than English as Kokoro's own pipeline asks it (misaki's `EspeakG2P`): with its
+        ties, written by `untied`, and any switch into another language's reading taken out."""
+        if english(voice):
+            return super()._espeak(words, voice, tie, language_switch)
+        return [untied(o) for o in super()._espeak(words, voice, "^", "remove-flags")]
+
+    def _foreign_symbols(self, tokens: list, espeak_voice: str) -> list:
+        """(codepoint, token index) pairs for a sentence in a language other than English, in Piper's shape: eSpeak's
+        reading of each word - each phrase read whole as Kokoro's pipeline reads it (an n before a p is m, a d after a
+        vowel ð), else in the sentence with its word breaks, else word by word, where it does not cut back into words -
+        and none of the English steps (the module's header). A word's `say` (IPA), `arpa` and `ipa` outrank eSpeak's."""
+        import arpabet
+
+        need = [i for i, t in enumerate(tokens)
+                if not t.get("say") and not t.get("arpa") and not t.get("ipa") and str(t.get("text", "")).strip()]
+        read = (self._in_sentence(tokens, need, espeak_voice, " ") or self._in_sentence(tokens, need, espeak_voice)
+                if need else {})
+        if need and not read:
+            words = [_espeak_word(str(tokens[i]["text"])) for i in need]
+            got = self._espeak(words, espeak_voice)
+            if len(got) != len(words):
+                got = [(self._espeak([w], espeak_voice) or [""])[0] for w in words]
+            read = dict(zip(need, got))
+        out: list = []
+        for i, t in enumerate(tokens):
+            if t.get("say"):
+                said = str(t["say"])
+            elif t.get("arpa"):
+                said = "".join(ch for ch, _ in arpabet.to_symbols([str(x) for x in t["arpa"]]))
+            else:
+                said = str(t.get("ipa") or read.get(i, ""))
+            out.extend((ch, i) for ch in said)
+            out.extend((ch, i) for ch in str(t.get("punct", "")))
+            out.append((" ", i))
+        return out
+
     def _symbols(self, tokens: list, phonemizer: str, espeak_voice: str = "en-us", voice: str = "") -> list:
         """Piper's, without its lead-in spaces (LEAD_IN_SPACES) or its last word-space: the sentence's own
         symbols. Kokoro has no lead-in (the module's header, THE OPENING), so what a voice is taught on
-        (`ids_of`), what it is sent and the style row it is read in are the sentence alone."""
-        out = super()._symbols(tokens, phonemizer, espeak_voice, voice)
+        (`ids_of`), what it is sent and the style row it is read in are the sentence alone. A sentence in
+        another language than English is read by `_foreign_symbols`."""
+        if english(espeak_voice):
+            out = super()._symbols(tokens, phonemizer, espeak_voice, voice)
+        else:
+            out = self._foreign_symbols(tokens, espeak_voice)
         k = 0
         while k < len(out) and out[k] == (" ", 0):
             k += 1
@@ -1265,13 +1382,13 @@ class KokoroBackend(PiperBackend):
         if not toks or str(toks[-1].get("punct", "")) not in SENTENCE_END:
             return []
         british = bool(kk["british"])
-        espeak = "en-gb" if british else "en-us"
+        espeak = kk.get("language") or ("en-gb" if british else "en-us")
         phonemizer = str(params.get("phonemizer", "espeak"))
         vocab = kk["vocab"]
         try:
-            if phonemizer == "espeak":
+            if phonemizer == "espeak" and english(espeak):
                 self._homographs.annotate(toks, espeak)
-            units = kokoro_symbols(self._symbols(toks, phonemizer, espeak, ""), british)
+            units = kokoro_symbols(self._symbols(toks, phonemizer, espeak, ""), british, espeak)
         except Exception as exc:  # noqa: BLE001 - the words before are a nicety: the sentence is read without them
             print(f"ghost/voice: the words before a sentence not read ({exc})", file=sys.stderr)
             return []
@@ -1334,7 +1451,7 @@ class KokoroBackend(PiperBackend):
         ls = float(params.get("length_scale", 1.0))
         open_frames = float(np.ceil(opening * ls / frame_s - 1e-9)) if opening > 0.0 else 0.0
 
-        units = kokoro_symbols(symbols, bool(kk["british"]))
+        units = kokoro_symbols(symbols, bool(kk["british"]), kk.get("language", ""))
         # the vowels stretched words hold, each diphthong opened first (inflection.py's `held`)
         holds = {src: m.held_at for src, m in (inflect or {}).items() if m.held > 0.0 or m.held_to > 0.0}
         units, held_units = _opened(units, symbols, holds, {src for src in holds if inflect[src].held_own}) if holds else (units,
@@ -1521,7 +1638,7 @@ class KokoroBackend(PiperBackend):
         pitches = bool(inflect) and any(m.pitched() for m in inflect.values())
         pitched = contours = None
         if (pitches or hushed) and kk.get("family"):
-            family = kk["family"]
+            family = self._checkpoint(kk["family"])
             if sess is self._models.get(family):
                 pitched, contours = self._sung_graphs(family) or (None, None)
             elif sess is self._moving.get(family):

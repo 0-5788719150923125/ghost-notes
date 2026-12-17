@@ -1,0 +1,3 @@
+{"label": "Swirl",
+	"blurb": "Comes in from all round with others, each circling one center at its own distance, rising, then fanning out to leave.",
+	"chain": ["arrive", "spiral", "leave"], "keep": "own", "from": "round", "least": 2, "most": 3, "pace": 0.9, "high": true}

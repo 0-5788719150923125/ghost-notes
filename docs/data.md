@@ -53,6 +53,11 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | [`scopes`](#scopes) | `data/scopes` | authored | [src/audio/signal_scope.gd](../src/audio/signal_scope.gd) |
 | [`bodies`](#bodies) | `data/bodies` | authored | [src/stage/cast.gd](../src/stage/cast.gd) |
 | [`waterfalls`](#waterfalls) | `data/waterfalls` | authored | [src/render/waterfall.gd](../src/render/waterfall.gd) |
+| [`billows`](#billows) | `data/billows` | authored | [src/world/cumulus.gd](../src/world/cumulus.gd) |
+| [`fireworks`](#fireworks) | `data/fireworks` | authored | [src/world/fireworks.gd](../src/world/fireworks.gd) |
+| [`shells`](#shells) | `data/shells` | authored | [src/world/fireworks.gd](../src/world/fireworks.gd) |
+| [`routines`](#routines) | `data/routines` | authored | [src/world/routines.gd](../src/world/routines.gd) |
+| [`small_agents`](#small_agents) | `data/small_agents` | authored | [src/world/small_agent.gd](../src/world/small_agent.gd) |
 
 ## formats
 
@@ -2145,3 +2150,155 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | `palette` | list of record | yes | Its colors, low to high, eased between. |
 | `palette[].at` | fraction | yes | The level. |
 | `palette[].color` | color | yes | Its color. |
+
+## billows
+
+`data/billows`, authored; its schema is [src/world/cumulus.gd](../src/world/cumulus.gd)'s `SCHEMA`.
+
+| field | type | required | what it is |
+| --- | --- | --- | --- |
+| `label` | text | yes | What it is called. |
+| `blurb` | text |  | What it looks like. |
+| `deck` | record | yes |  |
+| `deck.reach` | fraction |  | How far past the city the deck reaches on each side, a share of its width. |
+| `deck.spacing` | number |  | How near two clouds' middles may stand, a share of their size. |
+| `deck.lift` | fraction |  | How far a cloud's base strays up or down from the deck's height (m). |
+| `deck.sizes` | vec2 |  | The least and most a cloud's width is of the element's Size. |
+| `deck.heaps` | vec2 |  | The least and most a cloud heaps of the element's Heaped. |
+| `deck.stretch` | vec2 |  | The least and most a cloud is drawn out one way. |
+| `deck.aloft` | number |  | How much farther than the air at the ground the city's wind carries them (where an Environment Wind blows). |
+| `rings` | list of record | yes | The rings of puffs a cloud is heaped from, the lowest first: at most 12 puffs in all. |
+| `rings[].count` | count | yes | How many puffs round the ring. |
+| `rings[].out` | fraction | yes | How far out from the middle the ring stands, a share of the cloud's width. |
+| `rings[].radius` | vec2 | yes | The least and most a puff's radius is, a share of the cloud's width. |
+| `rings[].up` | vec2 |  | The least and most a puff is heaped over the base, a share of the cloud's heap. |
+| `strew` | record |  |  |
+| `strew.angle` | number |  | How far a puff strays round its ring from its even place (rad). |
+| `strew.out` | vec2 |  | The least and most a puff's distance out is of its ring's. |
+| `look` | record |  |  |
+| `look.edge` | fraction |  | How soft a cloud's edge is. |
+| `look.sharp` | number |  | How sharply the inside of a cloud turns solid. |
+| `look.grain` | number |  | How fine its billows are (a cycle a meter). |
+| `look.octaves` | vec3 |  | How much of each of three scales of billow it shows, the coarsest first. |
+| `look.forward` | fraction |  | How much its light scatters on toward the eye rather than back. |
+| `look.moonlit` | number |  | How bright the moon lights it. |
+| `look.skylit` | number |  | How bright the sky lights it. |
+| `look.glow` | number |  | How bright the city's lights color its belly. |
+| `look.soft_far` | fraction |  | How much softer it is toward the top and bottom of the frame. |
+| `look.veil` | vec3 |  | How much shows of a cloud at the eye, and from what distance to what it is whole (m). |
+| `shade` | record |  |  |
+| `shade.spread` | number |  | How wide its shadow on the city is, a share of the cloud's. |
+| `shade.core` | fraction |  | How much of the shadow is dark before it softens to its edge. |
+
+## fireworks
+
+`data/fireworks`, authored; its schema is [src/world/fireworks.gd](../src/world/fireworks.gd)'s `SCHEMA`.
+
+| field | type | required | what it is |
+| --- | --- | --- | --- |
+| `label` | text | yes | What it is called on the Environment card. |
+| `blurb` | text | yes | What is sent up, in a sentence a person reads. |
+| `shells` | list of record | yes | The shells it sends up, in the order the shader is told them; the first SHAPES. |
+| `shells[].shell` | ref of shells | yes | A kind of shell (data/shells/). |
+| `shells[].weight` | number | yes | How often it is drawn among the rest. |
+| `palettes` | map of record | yes | The colors a shell draws from, by the element's Colors; the first where it names one this has not. |
+| `palettes.*.label` | text | yes | Its name on the card's Colors. |
+| `palettes.*.colors` | list of color | yes | Its colors (sRGB). |
+| `singles` | record | yes | Launches of a shell or two. |
+| `singles.soonest` | seconds | yes | The soonest the first launch comes (s). |
+| `singles.first` | fraction | yes | The latest the first comes after that, a share of How often. |
+| `singles.gap` | vec2 | yes | From one launch to the next, the least and the most, shares of How often. |
+| `singles.pair` | vec2 | yes | When a launch sends up two, the second's least and most after the first (s). |
+| `volleys` | record | yes | Volleys of many shells. |
+| `volleys.first` | vec2 | yes | When the first volley comes, the least and the most, shares of Volleys. |
+| `volleys.places` | vec2 | yes | How many places a volley is sent up from, the fewest and the most. |
+| `volleys.colors` | count | yes | How many of the palette's colors a volley's shells draw from. |
+| `volleys.gap` | seconds | yes | The most from one of its launches to the next (s). |
+| `volleys.span` | vec2 | yes | How long it lasts, the least and the most (s). |
+| `volleys.last` | count | yes | The most of its shells sent up together at its end... |
+| `volleys.last_share` | fraction | yes | ...and the most as a share of its shells. |
+| `volleys.spread` | fraction | yes | How far each launch strays after its even place, a share of the time between them. |
+| `volleys.together` | seconds | yes | How close together its last ones go up (s). |
+| `volleys.between` | vec2 | yes | From one volley's end to the next, the least and the most, shares of Volleys. |
+| `bursts` | record | yes | How a shell rises and opens. |
+| `bursts.rise` | seconds | yes | How long a shell takes to rise... |
+| `bursts.rise_to` | meters | yes | ...this high (m): higher, longer, as the root of its height. |
+| `bursts.reach` | fraction | yes | How far from the middle of what stands shells go up, a share of its half-widths. |
+| `bursts.clear` | number | yes | How many of its radii a burst clears what stands below it and a cloud deck above it by. |
+| `bursts.drift` | share | yes | How far from over its site a burst may drift, a share of its radius. |
+| `bursts.size` | vec2 | yes | How much narrower and wider than the element's Size a burst opens, the least and the most (shares). |
+| `bursts.life` | vec2 | yes | How much shorter and longer than its shell's its stars burn, the least and the most (shares). |
+| `bursts.spread` | fraction | yes | How much each star's life varies about that, either way. |
+| `light` | record | yes | How a burst lights what stands beneath it. |
+| `light.flash` | seconds | yes | How long its flash takes to fall to a third (s). |
+| `light.afterglow` | fraction | yes | How much of its light lasts while its stars burn. |
+| `light.energy` | number | yes | Its light at its flash. |
+| `light.reach` | number | yes | How far it reaches: its height over the ground times this. |
+| `light.white` | fraction | yes | How much whiter than its stars its light is. |
+| `light.fog` | number | yes | How much it lights the air's fog. |
+| `light.specular` | fraction | yes | Its shine on what it lights. |
+
+## shells
+
+`data/shells`, authored; its schema is [src/world/fireworks.gd](../src/world/fireworks.gd)'s `SHELL`.
+
+| field | type | required | what it is |
+| --- | --- | --- | --- |
+| `label` | text | yes | What it is called. |
+| `blurb` | text | yes | What it looks like, in a sentence a person reads. |
+| `stars` | count | yes | How many stars it bursts into, at most STARS. |
+| `drag` | number | yes | The air's drag on its stars (1/s). |
+| `droop` | number | yes | Its stars' gravity, its radius a second squared. |
+| `life` | seconds | yes | How long its stars burn (s). |
+| `trail` | seconds | yes | The time between its trail's pieces (s): longer, a longer trail. |
+| `crackle` | fraction |  | The share of its stars' life at the end they glitter out in. |
+| `split` | seconds |  | When each of its stars splits in four, a cross of new ones (s); 0 never. |
+| `burst` | choice: ball, ring |  | How its stars fly out: evenly over a ball, or round one ring tilted its own way. |
+| `second` | choice: none, half, trails, split |  | Where its second color shows: nowhere (one color), on every other star, on its trails, or on the stars it splits into. |
+| `cast` | record |  | A color its stars burn in whatever the palette, as a willow's are gold. |
+| `cast.color` | color | yes | The color. |
+| `cast.first` | fraction |  | How much of the palette's color its first color keeps. |
+| `cast.second` | fraction |  | ...and its second. |
+| `ember` | fraction |  | How far its stars dim to embers as they die. |
+
+## routines
+
+`data/routines`, authored; its schema is [src/world/routines.gd](../src/world/routines.gd)'s `SCHEMA`.
+
+| field | type | required | what it is |
+| --- | --- | --- | --- |
+| `label` | text | yes | What it is called on an agent's card. |
+| `blurb` | text | yes | How it flies, in a sentence a person and an agent read. |
+| `chain` | list of ref | yes | The tracks its first flies one after another ([constant TRACKS]), arriving first and leaving last. |
+| `keep` | ref of keeps | yes | How the others flying it keep with the first ([constant KEEPS]). |
+| `from` | ref of starts | yes | Where its way begins ([constant FROM]). |
+| `least` | count | yes | The fewest that fly it. |
+| `most` | count | yes | The most that fly it. |
+| `pace` | share | yes | Its speed, as a share of theirs. |
+| `leaving` | share |  | Its leaving's speed, as a share of its pace. |
+| `stay` | share |  | How long its hovers last, as a share of each agent's Stay. |
+| `first` | toggle |  | A schedule begins with it where enough fly to fly it. |
+| `deck` | toggle |  | Flown only up in a cloud deck, where one hangs. |
+| `high` | toggle |  | Flown now and then at a cloud deck's height. |
+
+## small_agents
+
+`data/small_agents`, authored; its schema is [src/world/small_agent.gd](../src/world/small_agent.gd)'s `SCHEMA`.
+
+| field | type | required | what it is |
+| --- | --- | --- | --- |
+| `proportions` (maker `serpent`) | record | yes | The serpent's proportions, in lengths of the agent. |
+| `proportions.sides` | count | yes | The tube's sides, its top a corner. |
+| `proportions.rings` | count | yes | Its rings from the head to the tail's end. |
+| `proportions.thin` | number | yes | How thick it is behind the head (a radius)... |
+| `proportions.thick` | number | yes | ...and where it has swollen. |
+| `proportions.swell` | vec2 | yes | Where down the body it swells from the one to the other (0 the head, 1 the tail's end). |
+| `proportions.taper` | vec2 | yes | Where it tapers toward the tail... |
+| `proportions.tip` | fraction | yes | ...and how much of its thickness it has lost by the tail's end. |
+| `proportions.belly` | fraction | yes | How far up its sides its belly comes, a share of its height. |
+| `proportions.bands` | fraction | yes | How bright every other ring of the body is beside the rest. |
+| `proportions.head` | list of list | yes | The head's rings back to front: each how far forward of the head's point it is, half its width, half its height and how high its middle sits. |
+| `proportions.legs` | list of fraction | yes | Where down the body its legs are, front and hind. |
+| `proportions.belly_color` | color | yes | The color its belly is drawn toward... |
+| `proportions.belly_mix` | fraction | yes | ...and how far from its body's. |
+| `proportions.horn_color` | color | yes | Its horns' and claws' color. |

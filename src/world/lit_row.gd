@@ -13,16 +13,24 @@ const SCHEMA := {"type": "record", "fields": {
 	"shadow_blur": {"type": "number",
 		"blurb": "How soft its shadow is, in texels ([method ShadowFilter.blur]); with none it casts none..."},
 	"casts": {"type": "toggle", "blurb": "...but as the project softens any light's."},
+	"reach": {"type": "meters", "blurb": "How far from the camera a directional light's shadows reach (m)."},
 	"fogs": {"type": "number", "blurb": "How strongly it shows in fog."}, "rotation": {"type": "vec3"}}}
 
 
-## The light [param row] says, stood under [param root]; one with a `shadow_blur`, or that `casts`, casts.
+## The light [param row] says, stood under [param root]; one with a `shadow_blur`, or that `casts`, casts - a directional one in
+## four splits as far as its `reach` from the camera ([constant REACH] unset).
 static func stand(root: Node3D, row: Dictionary) -> Light3D:
 	if String(row.get("kind", "spot")) == "directional":
 		var sun := DirectionalLight3D.new()
 		sun.name = String(row.get("name", "Light"))
 		sun.light_energy = float(row.get("energy", 1.0))
 		sun.light_color = FormatPart.as_color(row.get("color", "#ffffff"))
+		sun.shadow_enabled = row.has("shadow_blur") or bool(row.get("casts", false))
+		if sun.shadow_enabled:
+			sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+			sun.directional_shadow_max_distance = float(row.get("reach", REACH))
+			if row.has("shadow_blur"):
+				sun.shadow_blur = ShadowFilter.blur(float(row["shadow_blur"]))
 		root.add_child(sun)
 		sun.rotation_degrees = _vec3(row.get("rotation", [0.0, 0.0, 0.0]))
 		return sun
@@ -52,6 +60,10 @@ static func stand(root: Node3D, row: Dictionary) -> Light3D:
 	var at := _vec3(row.get("at", [0.0, 0.0, 0.0]))
 	spot.transform = Transform3D(Basis.looking_at(_vec3(row.get("aim", [0.0, 0.0, -1.0])) - at, Vector3.UP), at)
 	return spot
+
+
+## How far from the camera a directional light's shadows reach where its row says none (m).
+const REACH := 12.0
 
 
 static func _vec3(v: Variant) -> Vector3:

@@ -33,11 +33,11 @@ Ghost Notes is built from registries. Each page below is generated from one, lis
 - [Cartoon](docs/cartoon.md) (13 drawings a character, 17 keyed properties, 9 faces) - a story told by drawn characters in painted places: each rigged from its maker's drawing, its scenes staged and acted by agents, all of it keys a person can move.
 - [Components](docs/components.md) (21 components, 4 workspaces) - what a note can carry, the room each part takes, which panel runs it, and what each part asks of the platform.
 - [Delivery](docs/delivery.md) (129 deliveries, 17 acts) - how a script says its words are said: expressions, axes, ramps, shapes and word acts, on words, stretches and paragraphs.
-- [Environment](docs/surroundings.md) (29 kinds, 6 lights) - what is round the scene a note is shown in, a list of elements: its light, shafts through its haze, what drifts in its air, what is heard - each with properties a person sets or Roll draws - and how strongly each lit thing shines.
+- [Environment](docs/surroundings.md) (31 kinds, 6 lights) - what is round the scene a note is shown in, a list of elements: its light, shafts through its haze, what drifts in its air, what is heard - each with properties a person sets or Roll draws - and how strongly each lit thing shines.
 - [Export and upload](docs/export.md) (2 places to upload) - a show rendered to video in the background, its sound and picture checked, then sent to YouTube or TikTok with a title, a description, tags and a thumbnail.
 - [Filters](docs/filters.md) (9 filters, 3 tonemappers) - the post-process over the whole picture, and the tonemappers a 3D set's light is shown through.
 - [Forces](docs/forces.md) (8 forces) - the physics primitives particles compose.
-- [Format parts](docs/parts.md) (59 parts) - what a format's definition is made of, by key, and each part's settings.
+- [Format parts](docs/parts.md) (62 parts) - what a format's definition is made of, by key, and each part's settings.
 - [Formats](docs/formats.md) (16 formats) - what a note is shown in.
 - [Layers](docs/layers.md) (41 layers) - the visual components scenes compose - weather, skies, atmosphere.
 - [Making things](docs/making.md) (14 building steps, 7 finishes, 9 ways a tool lays paint, 6 brushes) - what hands can do to the things on a table: build one of many parts, paint its surface, dress a brush, lay out, pile and sort a group.

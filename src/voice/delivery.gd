@@ -114,6 +114,12 @@ const TONE_PRESETS := {
 const KOKORO_READERS := ["af_heart", "af_bella", "af_nicole", "af_aoede", "af_kore", "af_sarah", "af_alloy", "af_nova",
 	"af_sky", "af_jessica", "af_river", "am_fenrir", "am_michael", "am_puck", "am_echo", "am_eric", "am_liam", "am_onyx",
 	"am_santa", "am_adam", "bf_emma", "bf_isabella", "bf_alice", "bf_lily", "bm_fable", "bm_george", "bm_lewis", "bm_daniel"]
+## Kokoro's Spanish voice (kokoro.py, FAMILIES `kokoro-es`) and its readers by speaker number (PACKS_ES).
+const KOKORO_SPANISH := "kokoro-es"
+const KOKORO_SPANISH_READERS := ["ef_dora", "em_alex", "em_santa"]
+## The language a Kokoro reader reads in, by the first letter of its name, as eSpeak names it (kokoro.py, PREFIXES): a letter
+## not here is English.
+const SPOKEN_IN := {"e": "es"}
 
 
 ## The pitch shift of tone [param tone] (a [constant TONE_PRESETS] index), in semitones.
@@ -155,6 +161,50 @@ static func sings_low(cfg: Dictionary, names: Array = []) -> bool:
 	for r: Variant in readers:
 		men += 1 if String(r).length() >= 2 and String(r)[1] == "m" else 0
 	return men * 2 > readers.size()
+
+
+## The language voice [param cfg] reads in, as eSpeak names it ("" English): its one reader's, or its blend's heaviest reader's
+## (the first of the heaviest; English where the blend says an accent), as the voice host reads it (kokoro.py `_accent_of`,
+## blend.py `accent`) - by the first letter of a Kokoro reader's name ([constant SPOKEN_IN]), its reader by [param names] (the
+## host's list of readers by number; Kokoro's here where it is empty).
+static func language_of(cfg: Dictionary, names: Array = []) -> String:
+	var list: Array = names if not names.is_empty() \
+		else (KOKORO_SPANISH_READERS if String(cfg.get("voice", "")) == KOKORO_SPANISH else KOKORO_READERS)
+	var b := VoiceBlend.parse(String(cfg.get("blend", "")))
+	# the blend's readers the voice holds, each at its mean weight, on the delivery side (a split's: where nobody is, everyone)
+	var readers: Array = []
+	var weights: Array = []
+	var said: Array = []
+	for v: Dictionary in b.get("voices", []):
+		if not list.has(String(v["reader"])):
+			continue
+		var w := 0.0
+		for x: Variant in v["weights"]:
+			w += float(x)
+		readers.append(String(v["reader"]))
+		weights.append(maxf(w / float(maxi(1, (v["weights"] as Array).size())), 0.0))
+		said.append(String(b["method"]) != "split" or String(v["part"]) != "sound")
+	var reader := ""
+	if readers.size() >= 2 or (readers.size() == 1 and VoiceBlend.shaped(b)):
+		if not String(b["accent"]).is_empty():
+			return ""
+		var total := 0.0
+		for w: Variant in weights:
+			total += float(w)
+		var on := 0.0
+		for i in readers.size():
+			weights[i] = float(weights[i]) if total > 0.0 else 1.0
+			on += float(weights[i]) if bool(said[i]) else 0.0
+		var most := -1.0
+		for i in readers.size():
+			var w := float(weights[i]) if bool(said[i]) or on <= 0.0 else 0.0
+			if w > most:
+				most = w
+				reader = String(readers[i])
+	elif not list.is_empty():
+		reader = String(list[clampi(int(cfg.get("speaker", 0)), 0, list.size() - 1)])
+	var kokoro := reader.length() > 3 and reader[2] == "_" and reader[1] in ["f", "m"]
+	return String(SPOKEN_IN.get(reader.left(1), "")) if kokoro else ""
 
 
 ## The longest run of emphasized words that is stress. Italics also mark things that are not said

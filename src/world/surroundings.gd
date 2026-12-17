@@ -37,6 +37,12 @@ const KINDS := {
 	"city_lights": {"label": "City lights",
 		"blurb": "The lights of a city seen from above: how many of its lamps flicker and how, windows lit on its buildings, and beams of light running down its streets.",
 		"group": "light", "one": true, "host": "distributed"},
+	"cumulus": {"label": "Billowing clouds",
+		"blurb": "Great billowing clouds heaped over a city seen from above, flat-bottomed and towering, drifting on one wind: lit by the moon on their tops and by the city's lights on their bellies, their shadows passing over the streets, the middle of the city kept clearer.",
+		"group": "light", "one": true, "host": "cumulus"},
+	"fireworks": {"label": "Fireworks",
+		"blurb": "Fireworks over a city now and then: one or two shells sent up every so often from its streets, and once in a while a short volley of many - peonies, chrysanthemums trailing sparks, rings, drooping golden willows and crossettes - each lighting the city beneath it for a moment.",
+		"group": "light", "one": true, "host": "fireworks"},
 	"room_lamp": {"label": "A light in the room",
 		"blurb": "A light out of the shot - a screen, a street lamp, a fire, candles, a lantern - from a side of the room.",
 		"group": "light", "one": false},
@@ -275,6 +281,66 @@ const CITY_LIGHT_FIELDS := {
 		"default": 4.0, "roll": [2.5, 6.0, 0.1]},
 	"color": {"label": "Beam color", "blurb": "The beams' color; unset, each its own neon by its number.", "type": "color",
 		"default": ""},
+}
+## What billowing clouds can be told ([CumulusPart], [Cumulus]): how many, how high their bases stand, how wide each is and how
+## high it heaps, how clear the middle stays, how fast they drift, their color, how solid they are and how much they billow, how
+## much the city's lights color their bellies, and whether they shadow it.
+const CUMULUS_FIELDS := {
+	"shape": {"label": "Kind",
+		"blurb": "What kind of cloud they are (data/billows/): how they heap, how they are strewn, how they look.",
+		"type": "choice", "options": ["cumulus"], "default": "cumulus"},
+	"count": {"label": "Clouds", "blurb": "How many clouds there are.", "type": "whole", "min": 1, "max": 16, "default": 9,
+		"roll": [7, 11]},
+	"height": {"label": "Height", "blurb": "How high over the ground their flat bases stand (cm).", "type": "centimeters",
+		"min": 20.0, "max": 300.0, "default": 45.0, "roll": [40.0, 55.0, 1.0]},
+	"size": {"label": "Size", "blurb": "About how wide a cloud is (cm).", "type": "centimeters", "min": 10.0, "max": 300.0,
+		"default": 45.0, "roll": [38.0, 55.0, 1.0]},
+	"heap": {"label": "Heaped", "blurb": "How high a cloud heaps over its base, a share of its width.", "type": "fraction",
+		"default": 0.5, "roll": [0.4, 0.65]},
+	"clear": {"label": "Clear middle", "blurb": "How far round the middle of the city the sky stays clear, a share of its width, so the camera circling above sees the middle past them: 0 clouds anywhere.",
+		"type": "fraction", "default": 0.33, "roll": [0.3, 0.38]},
+	"drift": {"label": "Drift", "blurb": "How fast they drift (cm a second).", "type": "number", "min": 0.0, "max": 10.0,
+		"default": 0.8, "roll": [0.4, 1.2, 0.05]},
+	"color": {"label": "Color", "blurb": "Their own color, under the moon's light.", "type": "color", "default": "#d4dbea"},
+	"density": {"label": "Solid", "blurb": "How solid they are: 0 a veil, 1 a wall.", "type": "fraction", "default": 0.85,
+		"roll": [0.75, 0.95]},
+	"billow": {"label": "Billows", "blurb": "How much their surfaces heap into rounded billows.", "type": "fraction",
+		"default": 0.35, "roll": [0.25, 0.45]},
+	"underlight": {"label": "Lit from below", "blurb": "How much the city's lights color their bellies.", "type": "fraction",
+		"default": 0.6, "roll": [0.4, 0.8]},
+	"shadows": {"label": "Shadows", "blurb": "Whether they shadow the city in the moon's light.", "type": "toggle",
+		"default": true},
+	"shade": {"label": "Shade", "blurb": "How dark the city is under a cloud, its moonlight and skylight alike; what glows there stays lit. 0: no shade but the moon's shadow.",
+		"type": "fraction", "default": 0.5, "roll": [0.4, 0.6]},
+}
+## What fireworks can be told ([FireworksPart], [Fireworks]): which show of them (data/fireworks/), how often a shell or two goes
+## up and how often a volley of many, how many in a volley, the band they burst in, how wide a burst opens and how bright, the
+## colors they draw from (a palette of the show's) and whether a burst lights the city beneath it. The shows and palettes offered
+## are those in data ([method Fireworks.offered]).
+const FIREWORK_FIELDS := {
+	"show": {"label": "Show", "blurb": "Which fireworks are sent up: their shells, how their launches and volleys are timed and the colors they draw from.",
+		"type": "choice", "default": "festive"},
+	"often": {"label": "How often", "blurb": "About how many seconds from one launch of a shell or two to the next.",
+		"type": "seconds", "min": 2.0, "max": 120.0, "default": 11.0, "roll": [8.0, 15.0, 0.5]},
+	"pairs": {"label": "Two at once", "blurb": "How many launches send up two shells a moment apart, not one.",
+		"type": "fraction", "default": 0.3, "roll": [0.2, 0.45, 0.01]},
+	"volley_often": {"label": "Volleys", "blurb": "About how many seconds from one volley of many shells to the next.",
+		"type": "seconds", "min": 15.0, "max": 600.0, "default": 80.0, "roll": [65.0, 100.0, 1.0]},
+	"volley": {"label": "In a volley", "blurb": "How many shells go up in a volley, over a few seconds, the last few together.",
+		"type": "whole", "min": 2, "max": 30, "default": 14, "roll": [10, 18]},
+	"low": {"label": "Lowest burst", "blurb": "How high over the ground the lowest burst is (cm), never down among what stands.",
+		"type": "centimeters", "min": 10.0, "max": 300.0, "default": 55.0, "roll": [48.0, 62.0, 1.0]},
+	"high": {"label": "Highest burst", "blurb": "How high over the ground the highest burst is (cm), never up in the clouds.",
+		"type": "centimeters", "min": 10.0, "max": 300.0, "default": 85.0, "roll": [75.0, 95.0, 1.0]},
+	"size": {"label": "Size", "blurb": "How wide a burst opens, across (cm); each a little wider or narrower.",
+		"type": "centimeters", "min": 4.0, "max": 120.0, "default": 26.0, "roll": [22.0, 32.0, 0.5]},
+	"glow": {"label": "Brightness", "blurb": "How brightly they burn.", "type": "number", "min": 0.0, "max": 8.0,
+		"default": 1.8, "roll": [1.5, 2.2, 0.05]},
+	"palette": {"label": "Colors", "blurb": "The colors the shells draw from, as the show has them; willows are always gold.",
+		"type": "choice", "default": "festive", "roll": ["festive", "festive", "neon", "gold", "warm"]},
+	"lights_city": {"label": "Lights the city",
+		"blurb": "Whether a burst lights the city beneath it, a flash fading with its stars.",
+		"type": "toggle", "default": true},
 }
 const BEAM_FIELDS := {
 	"count": {"label": "Beams", "blurb": "How many beams there are.", "type": "whole", "min": 1, "max": 24, "default": 8,
@@ -542,7 +608,17 @@ const SOUND_FIELDS := {
 		"lulls": {"label": "Lulls", "blurb": "How far it dies away between its gusts: 0 a constant wind, 1 falling to nothing before the next gust swells.",
 			"type": "fraction", "roll": [0.3, 0.6, 0.05]},
 		"draft": {"label": "Draft", "blurb": "How much of it gets in where a flame burns, leaning it and moving its light and its shadows: 0 a wind only heard, 1 the open air.",
-			"type": "fraction", "roll": [0.25, 0.6, 0.05]}},
+			"type": "fraction", "roll": [0.25, 0.6, 0.05]},
+		# over a world built small, a city ([Weather]): which way it blows there, and the weather it brings over the show
+		"turn": {"label": "Wind direction",
+			"blurb": "Which way it blows over a city seen from above (degrees): 0 left to right as the city is first seen, 90 toward the viewer. Its clouds, fog, rain and fireworks' smoke all go this way.",
+			"type": "angle", "default": 0.0, "roll": [-180.0, 180.0, 5.0]},
+		"change": {"label": "Weather",
+			"blurb": "How much the weather over a city changes through the show: 0 one steady wind; more, calm stretches, breezier ones and gusty spells of squalls in turn, a shower passing now and then.",
+			"type": "fraction", "default": 0.5, "roll": [0.3, 0.7, 0.05]},
+		"showers": {"label": "Showers",
+			"blurb": "How much a passing shower thickens the rain over a city, and a dry spell thins it: 0 the rain as it is.",
+			"type": "fraction", "default": 0.5, "roll": [0.3, 0.7, 0.05]}},
 	"fire": {"size": {"label": "Size", "blurb": "How big the fire is.", "type": "fraction", "roll": [0.3, 0.6, 0.05]},
 		"distance": {"label": "Distance", "blurb": "How far off it burns.", "type": "fraction", "roll": [0.3, 0.7, 0.05]},
 		"from": {"label": "From", "blurb": HEARD_FROM, "type": "degrees", "default": 315.0},
@@ -775,6 +851,17 @@ static func fields_of(kind: String, color := "") -> Dictionary:
 		return ROOM_LAMP_FIELDS.duplicate(true)
 	if kind == "city_lights":
 		return CITY_LIGHT_FIELDS.duplicate(true)
+	if kind == "cumulus":
+		var out := CUMULUS_FIELDS.duplicate(true)
+		var kinds := Array(Data.keys("billows"))
+		var labels := {}
+		for k: Variant in kinds:
+			labels[k] = String(Data.read("billows", String(k)).get("label", k))
+		(out["shape"] as Dictionary)["options"] = kinds
+		(out["shape"] as Dictionary)["labels"] = labels
+		return out
+	if kind == "fireworks":
+		return Fireworks.offered(FIREWORK_FIELDS.duplicate(true))
 	if kind == "shafts":
 		var out := SHAFT_FIELDS.duplicate(true)
 		(out["color"] as Dictionary)["default"] = color
@@ -1325,6 +1412,12 @@ static func line_of(el: Dictionary) -> String:
 			if float(v["sway"]) >= 0.1:
 				parts.append("swaying")
 			return ", ".join(parts)
+		"cumulus":
+			return "%d clouds, %d cm wide, their bases %d cm up%s" % [int(v["count"]), roundi(float(v["size"])),
+				roundi(float(v["height"])), ", drifting" if float(v["drift"]) >= 0.05 else ""]
+		"fireworks":
+			return "a shell or two about every %d s, a volley of %d about every %d s" % [roundi(float(v["often"])),
+				int(v["volley"]), roundi(float(v["volley_often"]))]
 	if String(el.get("kind", "")) == "creature":
 		var calls: Array = (el.get("own", {}) as Dictionary).get("calls", (KINDS["creature"] as Dictionary)["spec"]["calls"])
 		var n := int(v["count"])
@@ -1439,6 +1532,10 @@ static func picture(el: Dictionary, spec: Dictionary, size := PICTURE) -> Image:
 				_fixtures(img, v, r)
 			elif kind == "city_lights":
 				_city_lights(img, v, r)
+			elif kind == "cumulus":
+				_cumulus(img, v, r)
+			elif kind == "fireworks":
+				_fireworks(img, v, r)
 			else:
 				_beams(img, v, Color.html(String(v["color"])) if Color.html_is_valid(String(v["color"]))
 					else Color.html(String(row["key_color"])), r)
@@ -1500,6 +1597,50 @@ static func _city_lights(img: Image, v: Dictionary, r: RandomNumberGenerator) ->
 		var y := h - 2
 		for x in range(w / 4, w * 3 / 4):
 			img.set_pixel(x, y, c.lerp(Color.BLACK, 1.0 - float(x - w / 4) / float(w / 2)))
+
+
+## Billowing clouds [param v] as a picture: a few heaps of round puffs in their color on one flat base each, over a dark ground.
+static func _cumulus(img: Image, v: Dictionary, r: RandomNumberGenerator) -> void:
+	var w := img.get_width()
+	var h := img.get_height()
+	var c := Color.html(String(v["color"])) if Color.html_is_valid(String(v["color"])) else Color(0.83, 0.86, 0.92)
+	for k in clampi(int(v["count"]) / 4 + 1, 1, 4):
+		var cx := r.randf_range(0.15, 0.85) * float(w)
+		var base := r.randf_range(0.45, 0.8) * float(h)
+		var size := float(w) * r.randf_range(0.18, 0.3)
+		for i in 7:
+			var rad := size * r.randf_range(0.18, 0.3)
+			var px := cx + r.randf_range(-0.4, 0.4) * size
+			var py := base - rad * 0.6 - r.randf_range(0.0, 0.5) * size * float(v["heap"])
+			for y in range(maxi(int(py - rad), 0), mini(int(minf(py + rad, base)), h)):
+				var dy := float(y) - py
+				var half := sqrt(maxf(rad * rad - dy * dy, 0.0))
+				var shade := c.lerp(Color.BLACK, clampf(dy / rad, 0.0, 1.0) * 0.35)
+				img.fill_rect(Rect2i(int(px - half), y, maxi(int(half * 2.0), 1), 1), shade)
+
+
+## Fireworks [param v] as a picture: a few bursts of stars in their palette's colors over a dark skyline, one rising on its trail.
+static func _fireworks(img: Image, v: Dictionary, r: RandomNumberGenerator) -> void:
+	var w := img.get_width()
+	var h := img.get_height()
+	var colors: Array = Fireworks.palette_of(v)
+	for k in 3:
+		var c := Color.html(String(colors[r.randi() % colors.size()]))
+		var mid := Vector2(float(w) * (0.22 + 0.28 * float(k)), float(h) * r.randf_range(0.25, 0.45))
+		var reach := float(h) * r.randf_range(0.14, 0.22)
+		for i in 28:
+			var a := TAU * float(i) / 28.0 + r.randf() * 0.1
+			for j in 5:
+				var p := mid + Vector2(cos(a), sin(a)) * reach * (0.35 + 0.16 * float(j))
+				if Rect2(Vector2.ZERO, Vector2(w - 2, h - 2)).has_point(p):
+					img.fill_rect(Rect2i(Vector2i(p), Vector2i(2, 2)), c.lerp(Color.BLACK, 0.55 - 0.1 * float(j)))
+	var x := roundi(float(w) * 0.85)
+	for y in range(roundi(float(h) * 0.5), h - 8, 2):
+		img.set_pixel(x, y, Color(1.0, 0.7, 0.35).lerp(Color.BLACK, float(y) / float(h)))
+	for i in 10:
+		var bw := r.randi_range(6, 16)
+		var bh := r.randi_range(6, 26)
+		img.fill_rect(Rect2i(r.randi_range(0, w - bw), h - bh, bw, bh), Color(0.05, 0.06, 0.09))
 
 ## A room light's picture ([constant SKY_FIELDS], [constant SUN_FIELDS], [constant ROOM_LAMP_FIELDS]): the room's fill its color
 ## over the whole of it at its strength; a sun or moon its disc high where it stands, its light falling below; a light in the room

@@ -12,7 +12,8 @@ extends Node
 ## The Look (`data/cards/look.json`) holds:
 ##
 ## - its facet is the registries' own, named by where they are kept and never copied: a property per filter (`data/filters.json`),
-##   the tonemapper, each tonemapper's adjustments (`data/tonemaps.json`), the subtitles, in that order, and none of them written
+##   the tonemapper, each tonemapper's adjustments (`data/tonemaps.json`), the subtitles and how many voices they show, in that
+##   order, and none of them written
 ##   in the facet itself (control: the facet with its filters' source naming the adjustments is caught, as is a filter in it);
 ## - a filter's dial says what plays: unset, it stands at 0 and the filter is off; moved off 0 it is on and written, at 0 off and
 ##   unwritten (control: an adjustment is unwritten at its default);
@@ -238,6 +239,7 @@ func _not_registries(props: Dictionary) -> String:
 	for tm: String in Tonemaps.REGISTRY:
 		keys += Tonemaps.ADJUSTMENTS.keys().map(func(a: String) -> String: return "%s_%s" % [tm, a])
 	keys.append("subtitles")
+	keys.append("voices")
 	if props.keys() != keys:
 		return "properties %s" % [props.keys()]
 	for k: String in Filters.REGISTRY:

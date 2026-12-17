@@ -1,0 +1,3 @@
+{"label": "Rounds", "blurb": "A fixture: in, a loop or a circle, a spiral, another loop, and out, the others on its path.",
+	"chain": ["arrive", "glance", "spiral", "glance", "leave"], "keep": "trail", "from": "across", "least": 1, "most": 2,
+	"pace": 0.9}

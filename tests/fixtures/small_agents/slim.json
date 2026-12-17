@@ -1,0 +1,13 @@
+{"label": "Slim serpent", "blurb": "A fixture: a thinner serpent with a few values, flying passes and visits.",
+	"named": "Slim", "maker": "serpent",
+	"values": {
+		"length": {"label": "Length", "type": "centimeters", "min": 5.0, "max": 60.0, "default": 20.0, "roll": [18.0, 22.0, 0.5],
+			"blurb": "How long it is, head to tail (cm)."},
+		"color": {"label": "Color", "type": "color", "default": "#3c7fe0", "roll": ["#3c7fe0", "#2fc2cf"],
+			"blurb": "Its body's color."}},
+	"routines": [{"routine": "pass", "weight": 2.0}, {"routine": "visit", "weight": 1.0}],
+	"weighs": {"roll": [0.5, 1.5], "most": 4.0},
+	"ripple": {"height": 0.2, "rate": 2.0, "waves": 2.0, "side": 0.5},
+	"proportions": {"sides": 5, "rings": 20, "thin": 0.02, "thick": 0.03, "swell": [0.04, 0.3], "taper": [0.42, 1.0], "tip": 0.8,
+		"belly": 0.3, "bands": 0.9, "head": [[-0.03, 0.025, 0.025, 0.0], [0.0, 0.035, 0.03, 0.01], [0.07, 0.02, 0.015, 0.0]],
+		"legs": [0.3], "belly_color": "#ffffff", "belly_mix": 0.5, "horn_color": "#dddddd"}}

@@ -6,5 +6,7 @@
 			"blurb": "Seconds the picture takes to come into focus as it fades up, from the first frame: it opens thrown far out of focus and clears as a camera finds its focus. Taken out of the intro, never more of it than there is. 0 opens sharp."},
 		"outro": {"type": "seconds", "label": "Outro", "default": 6.0,
 			"blurb": "Seconds held after the last word, fading picture and sound out together. The ambience bed takes about 7s to decay, so a shorter outro will cut its tail off. 0 ends the video on the final syllable."},
+		"length": {"type": "seconds", "label": "Length", "max": 3600.0, "step": 1.0, "default": 0.0,
+			"blurb": "The whole video's length exactly, in seconds, intro and outro included: the Outro's fade fills the seconds before it, picture and sound together, and whatever is said past it is cut; a reading that ends sooner holds until the fade. 0 lets the reading set the length."},
 		"opening": {"type": "choice", "label": "Opening", "default": "none", "options_of": "openings", "when": "opening",
 			"blurb": "What the picture does through the intro, before the show begins."}}}

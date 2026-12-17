@@ -26,6 +26,7 @@ uniform vec4 band[MOST];    // its floor (m), how high it reaches above it (m), 
 uniform vec4 cover[MOST];   // patches, a patch's size (m), its swirls' size (m), its shape (Effects.FOG_SHAPES' order)
 uniform vec4 way[MOST];     // the wind's way (x, z: a unit), stretch, chaos
 uniform vec4 carry[MOST];   // how far its wind has carried it (x, z m), follows, reach (m)
+uniform vec4 lean[MOST];    // how far it leans downwind (x, z m across a meter of fall from its top): a shower in a wind
 uniform vec4 tint[MOST];    // its color in its light (linear), its own glow
 uniform vec4 span[MOST];    // the lowest and highest it can be (m), its middle (x, z m)
 uniform vec4 more[MOST];    // how much the light below lights it, fall, its region's floor (m), how much its swirls roll
@@ -105,7 +106,7 @@ float fl_thick(int i, vec3 p, out float up) {
 	if (lay * reach <= 0.001) {
 		return 0.0;
 	}
-	vec2 rel = p.xz - k.xy;
+	vec2 rel = p.xz - k.xy - lean[i].xy * (floor_y + b.y - p.y);
 	float mask = 1.0;
 	if (c.x > 0.0) {
 		vec3 pp = vec3(rel.x, show_time * 0.01, rel.y) / max(c.y, 0.05);

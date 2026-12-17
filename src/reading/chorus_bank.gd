@@ -12,9 +12,12 @@ class_name ChorusBank
 ## is being made and nothing plays - each line said before taken from [TakeCache]. The show hears it as [ChorusBed] mixes it.
 ##
 ## [constant FILE]: `{sig, copies: [{key, voices: [{who, tier, speaks, spread, level, lines: [{text, left, right (its takes'
-## names in chorus/, float WAVs), length}]}]}]}`. A note with no corpus keeps none. [method under] lays what an episode keeps over
-## the place its reading is in, its takes read once a session ([method warm], on a worker, as the episode opens). NEVER ON ITS
-## OWN in a read-only session, a test or a probe.
+## names in chorus/, float WAVs), length, words}]}]}]}` - `words` ([method joined_words]) where a voice says its corpus alone
+## (`tier` ""), what the voices reveal shows of it ([method alone_in]). A note with no corpus keeps none. [method under] lays what
+## an episode keeps over the place its reading is in, its takes read once a session ([method warm], on a worker, as the episode
+## opens). NEVER ON ITS OWN in a read-only session, a test or a probe.
+##
+## A voice reading another language than English (a Spanish reader, [method Delivery.language_of]) has its lines planned in it.
 ##
 ## Use: as a [KeptTake]: hand it the reading, the episode open and whether work is under way; [method look] as they move, listed
 ## beside the episode's steps ([member EpisodeRows.beside]). [method said] reads what an episode keeps. Test:
@@ -316,7 +319,10 @@ func kept(dir: String, all: Array, seed: int, stopped: Dictionary) -> Dictionary
 				if got.has("error"):
 					Files.remove_tree(into)
 					return {"error": "%s, line %d: %s" % [c["key"], i + 1, got["error"]]}
-				lines.append({"text": line, "left": name + ".l.wav", "right": name + ".r.wav", "length": float(got["length"])})
+				var kept_line := {"text": line, "left": name + ".l.wav", "right": name + ".r.wav", "length": float(got["length"])}
+				if String(m["tier"]).is_empty():
+					kept_line["words"] = got.get("words", [])
+				lines.append(kept_line)
 				_done += 1
 			voices.append({"who": m["who"], "tier": m["tier"], "speaks": m["speaks"], "spread": m["spread"], "level": m["level"],
 				"lines": lines})
@@ -338,10 +344,16 @@ static func _lines_in(chorus: Dictionary) -> int:
 
 
 ## [param text] said in voice settings [param s] by [param who] (its Near moving it as its dial says), its pieces joined and
-## heard from its place ([method placed]) into [param to] (`.l.wav` and `.r.wav` beside it): `{length}` (seconds), or `{error}`.
-## Awaited.
+## heard from its place ([method placed]) into [param to] (`.l.wav` and `.r.wav` beside it): `{length, words}` (seconds; its
+## words where the voice host timed them, [method joined_words]), or `{error}`. Awaited.
 func _line(s: Dictionary, who: String, text: String, to: String) -> Dictionary:
-	var chunks: Array = ReadingPlan.make(text, "", DeliveryHearing.ask_of(reading, text))["chunks"]
+	var ask := DeliveryHearing.ask_of(reading, text)
+	var names: Array = VoiceReaders.all(reading._cast.voice_id_of(s)).map(
+		func(r: Dictionary) -> String: return String(r.get("reader", "")))
+	var lang := Delivery.language_of(s, names)
+	if not lang.is_empty():
+		ask["spoken_in"] = {String(ask.get("reader", "")): lang}
+	var chunks: Array = ReadingPlan.make(text, "", ask)["chunks"]
 	if chunks.is_empty():
 		return {"error": "there are no words to say"}
 	for c: Variant in chunks:
@@ -349,8 +361,9 @@ func _line(s: Dictionary, who: String, text: String, to: String) -> Dictionary:
 	var dial := float(s.get("near", 0.0))
 	ReadingPlan.near(chunks, 0, func(_name: String) -> float: return dial, who)
 	var nears: Array = chunks.map(func(c: Dictionary) -> Dictionary: return c.get("near", {}))
-	var box := {"left": chunks.size(), "wavs": [], "error": ""}
+	var box := {"left": chunks.size(), "wavs": [], "words": [], "error": ""}
 	(box["wavs"] as Array).resize(chunks.size())
+	(box["words"] as Array).resize(chunks.size())
 	var stamp := Time.get_ticks_usec()
 	for i in chunks.size():
 		reading.hear_take(s, chunks[i], reading.take_dir + "/chorus_%d_%d.wav" % [stamp, i], func(result: Dictionary) -> void:
@@ -358,6 +371,8 @@ func _line(s: Dictionary, who: String, text: String, to: String) -> Dictionary:
 				box["error"] = String(result["error"])
 			else:
 				(box["wavs"] as Array)[i] = String(result.get("wav", ""))
+				var spans: Variant = result.get("tokens", [])
+				(box["words"] as Array)[i] = ReadingPlan.words_for(chunks[i], spans if spans is Array else [], "chorus " + who)
 			box["left"] = int(box["left"]) - 1)
 	if not await DeliveryHearing._wait(func() -> bool: return int(box["left"]) <= 0):
 		return {"error": "the voice did not answer in time"}
@@ -365,14 +380,84 @@ func _line(s: Dictionary, who: String, text: String, to: String) -> Dictionary:
 		return {"error": String(box["error"])}
 	var wavs: Array = box["wavs"]
 	var dials := s.duplicate()
-	return await Workers.away(func() -> Dictionary: return placed(wavs, nears, dials, to), "a chorus line",
+	var got: Dictionary = await Workers.away(func() -> Dictionary: return placed(wavs, nears, dials, to), "a chorus line",
 		{"error": "it was let go"})
+	if not got.has("error"):
+		got["words"] = joined_words(box["words"], got.get("starts", PackedFloat32Array()))
+		got.erase("starts")
+	return got
+
+
+## The words of a line's pieces ([param pieces], each [method ReadingPlan.words_for]'s in its take's seconds) on the line's own
+## clock, each piece from where [method placed] put it ([param starts]): `[{text, t0, t1, sentence, emph}]` - [] where a piece was
+## not timed, for [method spread_words] to stand in.
+static func joined_words(pieces: Array, starts: PackedFloat32Array) -> Array:
+	var out: Array = []
+	for i in pieces.size():
+		if not pieces[i] is Array or (pieces[i] as Array).is_empty() or i >= starts.size():
+			return []
+		for w: Dictionary in pieces[i]:
+			out.append({"text": String(w.get("text", "")), "t0": snappedf(starts[i] + float(w.get("t0", 0.0)), 0.001),
+				"t1": snappedf(starts[i] + float(w.get("t1", 0.0)), 0.001), "sentence": int(w.get("sentence", 0)),
+				"emph": int(w.get("emph", 0))})
+	return out
+
+
+## [param text]'s words over a line [param length] seconds long, each as long as its letters: `[{text, t0, t1, sentence}]`, what
+## a line kept without its words' times is shown as.
+static func spread_words(text: String, length: float) -> Array:
+	var words := text.split(" ", false)
+	var letters := 0
+	for w in words:
+		letters += w.length() + 1
+	var out: Array = []
+	var at := 0
+	for w in words:
+		var t0 := length * float(at) / float(maxi(letters, 1))
+		at += w.length() + 1
+		out.append({"text": w, "t0": t0, "t1": length * float(at - 1) / float(maxi(letters, 1)), "sentence": 0})
+	return out
+
+
+## What each voice of [param chorus] (what an episode keeps, [method said]) that says its corpus alone hands the voices reveal
+## ([Subtitles] `said`), drawn with episode seed [param seed] as [method under] draws it: `[{who, key, level (its copy's, dB
+## against the voices reading), speaks, seed, lines: [{length, words}]}]`, each line's words in its own seconds.
+static func said_alone(chorus: Dictionary, seed: int) -> Array:
+	var out: Array = []
+	for c: Dictionary in chorus.get("copies", []):
+		for v: Dictionary in c.get("voices", []):
+			if not String(v.get("tier", "")).is_empty():
+				continue
+			var lines: Array = []
+			for line: Dictionary in v.get("lines", []):
+				var length := float(line.get("length", 0.0))
+				var words: Variant = line.get("words")
+				lines.append({"length": length, "words": words if words is Array and not (words as Array).is_empty()
+					else spread_words(String(line.get("text", "")), length)})
+			out.append({"who": String(v.get("who", "")), "key": String(c.get("key", "")), "level": float(v.get("level", -10.0)),
+				"speaks": v.get("speaks", {}), "seed": hash([seed, String(c.get("key", "")), String(v.get("who", ""))]),
+				"lines": lines})
+	return out
+
+
+static var _alone := {}          # what [method alone_in] read last: {key, said}
+
+
+## [method said_alone] of what episode folder [param dir] keeps, read again only as its [constant FILE] changes.
+static func alone_in(dir: String, seed: int) -> Array:
+	if dir.is_empty():
+		return []
+	var key := [dir, EpisodeRows.stamp(dir.path_join(FILE)), seed]
+	if _alone.get("key") != key:
+		_alone = {"key": key, "said": said_alone(said(dir), seed)}
+	return _alone["said"]
 
 
 ## The takes [param wavs] (the voice host's) joined, a breath between each, and heard where voice settings [param s] put it -
 ## the Voice card's chain ([VoiceFX], [method Delivery.apply_fx]: its seat, presence, room, echo and Lean), each piece's Near
 ## ([param nears], `{c, hush}` each) as it begins, its tail rung out - kept at [param to] as two float WAVs, `.l.wav` and
-## `.r.wav` (each read back whole in one go, [method clips_of]): `{length}`, or `{error}`.
+## `.r.wav` (each read back whole in one go, [method clips_of]): `{length, starts}` (seconds; where each take begins in it), or
+## `{error}`.
 static func placed(wavs: Array, nears: Array, s: Dictionary, to: String) -> Dictionary:
 	var pieces: Array = []
 	var sr := 0
@@ -394,11 +479,13 @@ static func placed(wavs: Array, nears: Array, s: Dictionary, to: String) -> Dict
 	var gap := PackedFloat32Array()
 	gap.resize(int(JOIN_GAP * sr))
 	var out := PackedVector2Array()
+	var starts := PackedFloat32Array()
 	for i in pieces.size():
 		var near: Dictionary = nears[i] if i < nears.size() and nears[i] is Dictionary else {}
 		fx.near_to(float(near.get("c", 0.0)), float(near.get("hush", 0.0)))
 		if i > 0:
 			out.append_array(fx.process_stereo(gap))
+		starts.append(float(out.size()) / float(sr))
 		out.append_array(fx.process_stereo(pieces[i]))
 	var tail := PackedFloat32Array()
 	tail.resize(int(TAIL * sr))
@@ -416,7 +503,7 @@ static func placed(wavs: Array, nears: Array, s: Dictionary, to: String) -> Dict
 		r[i] = out[i].y
 	if not float_wav(to + ".l.wav", l, sr).is_empty() or not float_wav(to + ".r.wav", r, sr).is_empty():
 		return {"error": "the take could not be kept"}
-	return {"length": float(end) / float(sr)}
+	return {"length": float(end) / float(sr), "starts": starts}
 
 
 ## [param samples] (one channel at [param sr]) kept at [param path] as a 32-bit float WAV: "" kept, else why not.

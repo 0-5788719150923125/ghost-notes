@@ -1,7 +1,7 @@
 extends Node
 
-## subtitle_voices_probe - the voices reveal (Subtitles `voices`) as a picture: three voices each saying a word at the same moment,
-## on a portrait frame and a landscape one, each word in its own place. For looking; nothing is held.
+## subtitle_voices_probe - the voices reveal (Subtitles `voices`) as a picture: three voices each saying a word at the same
+## moment, on a portrait frame and a landscape one, each word in its own place. For looking; nothing is held.
 ##
 ##   GHOST_PROBE_GPU=1 tests/run_boot_probe.sh tests/show/subtitle_voices_probe.gd 60 [--out=<dir>]
 

@@ -20,6 +20,10 @@ class_name EnvironmentRig
 ## candles, a crack's shaft or a receiver, read through [method row], [method own], [method lamp_share], [method share_of] and
 ## [method heard_of].
 ##
+## A WORLD BUILT SMALL has one weather where its host names a recipe ([member weather_key]) and the block has a Wind ([Weather]):
+## its fog in layers follows it ([method FogLayers.follow]) and the host answers its format's `wind_carried` from it ([method
+## wind_carried]).
+##
 ## THE ROOM'S LIGHT IS THE BLOCK'S WHERE IT HAS ANY ENTRY OF IT, in every host: its sky the world's ambient while it stands (the
 ## host's own given back as it goes), laid out on the host's [member room_stage] (else its camera and its air's `near`), its sun
 ## through the host's [member window]; and where it has none, the room's light its host's look draws ([member own_room]: a
@@ -71,6 +75,9 @@ var own_fog: Variant = null
 ## The host's own lights and sounds the block tunes (a lamp, candles, a crack's shaft, a receiver): called with no arguments
 ## whenever the light, the shafts' presence, a light's share or a heard share changed.
 var tune_own := Callable()
+## The recipe of a world's weather (a file of `data/draws/`, [Weather]), "" for none: where the block has a Wind, one wind at the
+## world's scale that its fog in layers follows and its format is asked ([method wind_carried]).
+var weather_key := ""
 
 ## The block as last applied, made safe, its handed-in elements with it.
 var spec := Surroundings.sanitize({})
@@ -79,6 +86,8 @@ var spec := Surroundings.sanitize({})
 var rays: Effects.Air = null
 var air: Effects.Air = null
 var room: Lights.Rig = null
+## The world's weather ([method Weather.of]), null with no recipe or no Wind.
+var weather: Weather.Plan = null
 
 var _given: Variant = null              # the block, the elements and the inputs as last handed to apply
 var _preset := ""                       # the light preset [member spec] chooses, "" for the host's own
@@ -128,7 +137,15 @@ func apply(block: Variant, extra: Array = []) -> Dictionary:
 			"rays": _dress_rays()
 			"fog": _dress_fog()
 			"air": _dress_air()
+	weather = Weather.of(spec, hash([air_seed, "weather"]), weather_key)
+	if air != null:
+		FogLayers.follow(air.layers, weather)
 	return done
+
+
+## The world's wind at show time [param t] ([method Weather.blowing]): `{carried, velocity, strength}`, {} with no weather.
+func wind_carried(t: float) -> Dictionary:
+	return Weather.blowing(weather, t)
 
 
 ## The props [param lit] (name -> [PropRig]) shining at their share from now on ([method share_of]), each under the role
@@ -158,6 +175,7 @@ func release() -> void:
 	if air != null:
 		air.release()
 	air = null
+	weather = null
 	_unroom()
 	_given = null
 	_preset = ""
@@ -243,7 +261,7 @@ static func stage_over(over: AABB, at: Vector3, dist: float, pitch: float, lens:
 
 func _inputs() -> Array:
 	return [env, root, regions, near_more, camera, fov, aspect, around, air_seed, stage_more, toward, onto, reach, exposure,
-		room_stage, window, room_hot, own_room, fog_density, fog_length, fog_albedo, own_preset, own_key, own_fog]
+		room_stage, window, room_hot, own_room, fog_density, fog_length, fog_albedo, own_preset, own_key, own_fog, weather_key]
 
 
 ## What each part is dressed from, worked out once a call.

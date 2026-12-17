@@ -5,7 +5,9 @@
 		"tonemap": {"type": "choice", "label": "Tonemapper", "default": "filmic", "options_of": "tonemaps",
 			"blurb": "How a 3D set's light is brought down to what a screen can show - the card table, the desk, the book, the tablet. Each has a preset of its own, and the dials below are kept for each apart."},
 		"subtitles": {"type": "choice", "label": "Subtitles", "default": "karaoke", "options_of": "reveals",
-			"blurb": "How the subtitles reveal each line."}},
+			"blurb": "How the subtitles reveal each line."},
+		"voices": {"type": "whole", "label": "Voices shown", "default": 3, "min": 1, "max": 6,
+			"blurb": "How many voices the Voices subtitles show, those heard most first, each in a place of its own on the frame."}},
 	"properties_of": [
 		{"rows": "filters", "take": ["label", "blurb", "type"],
 			"each": {"default": 0.0}, "before": "tonemap",

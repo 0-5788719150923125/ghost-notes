@@ -1,9 +1,9 @@
 extends RefCounted
 class_name CrowdMoves
 
-## CrowdMoves - the voices of a crowd that move as they talk, each one straight walk past the listener: some WALK BY, each line said
-## by someone passing briskly at an angle (its sound going from one side to the other, loudest as they pass, at the middle of the
-## line), and some COME AND GO, a slow walk from far off ahead, past one side and away behind (heard growing for a long while,
+## CrowdMoves - the voices of a crowd that move as they talk, each one straight walk past the listener: some WALK BY, each line
+## said by someone passing briskly at an angle (its sound going from one side to the other, loudest as they pass, at the middle of
+## the line), and some COME AND GO, a slow walk from far off ahead, past one side and away behind (heard growing for a long while,
 ## then fading), over and over on the show's clock. Heard at the inverse of their distance, their voice at its own level where
 ## they pass nearest; between the ears by where they are.
 ##
@@ -67,8 +67,8 @@ static func of(seed: int, level: float, middle: float, mix: Dictionary) -> Dicti
 
 
 ## Where a moving voice is at show time [param t], heard as each ear's gain (`Vector2(left, right)`): moving as [param moves]
-## ([method of]) has it, saying a line from [param line_at] for [param line_s] seconds, that line's own draw [param who]. Both 1 for
-## a voice that stays where it is.
+## ([method of]) has it, saying a line from [param line_at] for [param line_s] seconds, that line's own draw [param who]. Both 1
+## for a voice that stays where it is.
 static func ears(moves: Dictionary, t: float, line_at: float, line_s: float, who: int) -> Vector2:
 	if moves.is_empty():
 		return Vector2.ONE

@@ -183,6 +183,24 @@ func stood_box() -> AABB:
 	return stood.get("framed", AABB()) if not stood.is_empty() else AABB()
 
 
+## What glows in what stands seen from above ([method glow_of]: `{image, rect}`), {} before anything stands or where nothing
+## glows.
+func glow_below() -> Dictionary:
+	var glow: Variant = stood.get("glow") if not stood.is_empty() else null
+	return glow if glow is Dictionary else {}
+
+
+## What glows below seen from above, its picture ([method glow_below]'s `image`), null before anything stands.
+func glow_image() -> Image:
+	return glow_below().get("image") as Image
+
+
+## ...and the ground it covers (m), empty before anything stands.
+func glow_rect() -> Rect2:
+	var r: Variant = glow_below().get("rect")
+	return r if r is Rect2 else Rect2()
+
+
 ## The streets what stands was laid along ([method streets_of]), none before anything stands.
 func streets() -> Array:
 	return stood.get("streets", []) if not stood.is_empty() else []

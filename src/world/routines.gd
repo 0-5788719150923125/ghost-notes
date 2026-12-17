@@ -1,0 +1,893 @@
+extends RefCounted
+class_name Routines
+
+## Routines - how a note's small agents fly over what stands ([SmallAgent]), as a pure function of show time, the number they are
+## drawn by and their own values: a render, a scrub and the live show see them in one place at one moment.
+##
+## A ROUTINE IS A CHAIN OF TRACKS, WRITTEN AS DATA. Each kind of routine is a file of data/routines/ ([constant SCHEMA], [method
+## row]): the tracks its first agent flies one after another ([constant TRACKS] - in from outside the city, a hover round a point,
+## a sweep, a spiral, loops, out again), where its way begins ([constant FROM]), and how the others flying it keep with the first
+## ([constant KEEPS]: each its own way, in a V, on its path, turning round it). The tracks, keeps and starts are the motion
+## primitives, here in code; a new kind is a new file of those already here. A track hands over to the next where it ends,
+## heading as it went, so a chain flies as one curve.
+##
+## A schedule drawn across the show ([method plan]): an appearance every so often - each agent comes about every `often` seconds,
+## and the sky is empty a while between - led by an agent drawn by how often it comes, flying a routine drawn by that agent's own
+## weights ([method SmallAgent.weights_of], in its kind's order: the draw's) among those it can fly with the agents there are; the
+## first is one that says `first` where enough fly to fly it. Where a cloud deck hangs over the city (`cloud_deck`, an AABB), a
+## kind marked `deck` is flown up in it, and now and then one marked `high` is flown at its height. Every arrival starts outside
+## the city, past where a camera circling it stands, and every leaving ends there.
+##
+## A flight ([Flight]) is a curve through waypoints in time - Hermite, its velocity at each waypoint the mean of the chords either
+## side weighted by their times, so neither speed nor heading ever jumps - each leg timed by the pace it is flown at; or another's
+## flight with a place kept by it. Over it each agent wanders a little at random, as much as its `wander` says: slow drifts drawn
+## from its own number, smooth and seeded, so random motion stays on its track. A body follows its head: point i of its spine is
+## where the head was a little before ([method spine]), banked into the turn its path makes there.
+##
+## Use: [method plan] once per number, agents and box (waypoints and their times only), then for each agent each frame
+## [method flying] and [method spine].
+##
+## Test: tests/world/routines_unit.gd.
+
+## The tracks a routine's chain is made of, each laid where the one before ended and heading as it went.
+const TRACKS := {
+	"arrive": {"label": "Arrive",
+		"blurb": "In from outside the city, coming down from higher and straightening out before where the routine begins."},
+	"hover": {"label": "Hover",
+		"blurb": "Circles, figure-eights and loops round a point for about as long as the agent stays, bobbing."},
+	"glance": {"label": "Glance", "blurb": "A short hover on its way: a loop or a circle or two."},
+	"turn": {"label": "Turn away", "blurb": "Part of a circle, rising, turning away from where it was."},
+	"sweep": {"label": "Sweep", "blurb": "A wide sweep round over the middle of the city, rising."},
+	"spiral": {"label": "Spiral", "blurb": "Round one center, rising, the nearer round more often in the same time."},
+	"curve": {"label": "Curve", "blurb": "A lazy curve one way over the city; the next curve goes the other."},
+	"tumble": {"label": "Tumble", "blurb": "Two or three loops and turns, each the other way from the one before."},
+	"weave": {"label": "Weave", "blurb": "In and out of the cloud deck's floor in turns that climb into it and dip back out under it, now and then a loop up through it."},
+	"leave": {"label": "Leave", "blurb": "Out of the city the way it heads, rising, gathering pace."},
+}
+
+## How the others flying a routine keep with the first: each laying its own way ([constant FROM] says where each begins), or a
+## place kept by the first's flight. `wander` is how much of its own wander each keeps there (a formation holds its places).
+const KEEPS := {
+	"own": {"label": "Each its own", "wander": 1.0,
+		"blurb": "Each flies the chain on its own way, beginning where the routine places it, a little after the one before."},
+	"wing": {"label": "In formation", "wander": 0.25, "blurb": "A V on the first, or one behind another."},
+	"trail": {"label": "On its path", "wander": 1.0, "blurb": "Each on the first's path, a little after the one before."},
+	"twine": {"label": "Twined", "wander": 0.5,
+		"blurb": "All turning round a middle flown by none of them, apart by equal turns, the distance between them breathing."},
+	"escort": {"label": "Escorted", "wander": 1.0, "blurb": "The next chases the first on its path; the last spirals round it."},
+}
+
+## Where a routine's way begins ([method _leg]).
+const FROM := {
+	"point": {"label": "A point",
+		"blurb": "Each beside a point near the middle, coming in from one side, side by side where there are more."},
+	"round": {"label": "All round", "blurb": "Each from its own side round one center, at its own distance from it."},
+	"sweep": {"label": "A wide circle", "blurb": "On a wide circle round the middle."},
+	"across": {"label": "Across", "blurb": "Near the middle, crossing it."},
+	"under": {"label": "Under the deck", "blurb": "Under the cloud deck's floor, crossing toward the middle."},
+}
+
+## A kind of routine (data/routines/): the tracks its first flies, how the others keep with it and where its way begins, how many
+## fly it and how fast; how often an agent flies it is the agent's own ([SmallAgent]).
+const SCHEMA := {"type": "record", "fields": {
+	"label": {"type": "text", "required": true, "blurb": "What it is called on an agent's card."},
+	"blurb": {"type": "text", "required": true, "blurb": "How it flies, in a sentence a person and an agent read."},
+	"chain": {"type": "list", "required": true, "of": {"type": "ref", "to": "tracks"},
+		"blurb": "The tracks its first flies one after another ([constant TRACKS]), arriving first and leaving last."},
+	"keep": {"type": "ref", "to": "keeps", "required": true,
+		"blurb": "How the others flying it keep with the first ([constant KEEPS])."},
+	"from": {"type": "ref", "to": "starts", "required": true, "blurb": "Where its way begins ([constant FROM])."},
+	"least": {"type": "count", "required": true, "blurb": "The fewest that fly it."},
+	"most": {"type": "count", "required": true, "blurb": "The most that fly it."},
+	"pace": {"type": "share", "required": true, "blurb": "Its speed, as a share of theirs."},
+	"leaving": {"type": "share", "default": 1.0, "blurb": "Its leaving's speed, as a share of its pace."},
+	"stay": {"type": "share", "default": 1.0, "blurb": "How long its hovers last, as a share of each agent's Stay."},
+	"first": {"type": "toggle", "default": false, "blurb": "A schedule begins with it where enough fly to fly it."},
+	"deck": {"type": "toggle", "default": false, "blurb": "Flown only up in a cloud deck, where one hangs."},
+	"high": {"type": "toggle", "default": false, "blurb": "Flown now and then at a cloud deck's height."}}}
+## How often a routine marked `high` is flown at a cloud deck's height, and how far into the deck from its floor (a share).
+const AT_DECK := 0.3
+const DECK_DEPTH := 0.3
+## How many points a spine has, head first.
+const POINTS := 20
+## How far out an arrival starts and a leaving ends: this many of the city's half-widths from its middle, and an agent's length
+## more - past the corners of its box, and past where the camera circling it stands ([CirclingPart]: 1.7 half-widths out).
+const OUT := 2.3
+## How much an agent banks for its path's turn (by the turn's curvature times its length), and the most it banks (radians).
+const BANK := 0.9
+const MOST_BANK := 1.1
+## The soonest the first appearance starts (s), after the show's name; the least time from one appearance gone to the next, as
+## a share of the time between appearances: the sky is empty a while between.
+const SOONEST := 6.0
+const BETWEEN := 0.3
+## The most appearances a plan has.
+const MOST_APPEARANCES := 400
+## A city's width where nothing stands yet (m), and how tall it is.
+const WIDTH := 2.4
+const TALL := 0.3
+## A wander's slow drifts: their rates (radians a second, each drawn a little faster or slower), how much less it wanders up and
+## down than across, and how far it wanders at most (lengths of it, at a wander of 1).
+const DRIFT_RATES := [0.53, 1.31, 0.41, 1.07, 0.61, 1.19]
+const DRIFT_UP := 0.5
+const DRIFT_MOST := 0.8
+
+
+## One agent as the routines fly it: its length (m), speed (m/s), the height it flies at over the ground (m), about how often it
+## comes and how long it hovers (s), how much it wanders (a share of its length), and how often it flies each kind of routine.
+class Flier:
+	var length := 0.32
+	var speed := 0.4
+	var height := 0.55
+	var often := 120.0
+	var stay := 12.0
+	var wander := 0.0
+	var weights := {}
+
+
+## One agent's flight: its own waypoints in time ([member times], [member points], [member vels]), or a place kept by another's
+## ([member lead]); with a wander laid over either ([member drift]).
+class Flight:
+	var times := PackedFloat32Array()
+	var points := PackedVector3Array()
+	var vels := PackedVector3Array()
+	## The flight it keeps a place by (null: its own): [member behind] seconds after it, [member side] to the right of its path
+	## and [member lift] over it (m), turning round it [member radius] (m) from [member phase] at [member turn] (radians a
+	## second), the radius breathing by [member breath] (a share).
+	var lead: Flight = null
+	var behind := 0.0
+	var side := 0.0
+	var lift := 0.0
+	var radius := 0.0
+	var phase := 0.0
+	var turn := 0.0
+	var breath := 0.0
+	## Where it hovers round, between when (s), and how far from there its coils reach (m): a hover's.
+	var held_at := Vector3.ZERO
+	var held := Vector2.ZERO
+	var held_reach := 0.0
+	## The tracks of its own way, in order, and when each begins (s).
+	var tracks := PackedStringArray()
+	var track_times := PackedFloat32Array()
+	## How far it wanders off its track (m), and its drifts' phases and rates.
+	var drift := 0.0
+	var drift_phase := PackedFloat32Array()
+	var drift_rate := PackedFloat32Array()
+	## When it is gone (s): past its last waypoint and its body out after it.
+	var gone := INF
+
+	## Where its head is at show time [param t], wandering: before its first waypoint coming straight on to it, after its last
+	## going straight on.
+	func at(t: float) -> Vector3:
+		return on_track(t) + wandered(t)
+
+	## Where its head is at show time [param t] on its track alone.
+	func on_track(t: float) -> Vector3:
+		if lead != null:
+			var tl := t - behind
+			var p := lead.at(tl)
+			if is_zero_approx(side) and is_zero_approx(lift) and is_zero_approx(radius):
+				return p
+			var fw := lead.track_velocity(tl)
+			fw = fw.normalized() if fw.length() > 1e-5 else Vector3.FORWARD
+			var right := fw.cross(Vector3.UP)
+			right = right.normalized() if right.length() > 1e-4 else Vector3.RIGHT
+			var up := right.cross(fw)
+			var a := phase + turn * tl
+			var r := radius * (1.0 + breath * sin(tl * 0.9 + phase))
+			return p + right * (side + r * cos(a)) + up * (lift + r * sin(a))
+		var n := times.size()
+		if n == 0:
+			return Vector3.ZERO
+		if t <= times[0]:
+			return points[0] + vels[0] * (t - times[0])
+		if t >= times[n - 1]:
+			return points[n - 1] + vels[n - 1] * (t - times[n - 1])
+		var j := clampi(times.bsearch(t, true) - 1, 0, n - 2)
+		var h := times[j + 1] - times[j]
+		var s := (t - times[j]) / h
+		var s2 := s * s
+		var s3 := s2 * s
+		return points[j] * (2.0 * s3 - 3.0 * s2 + 1.0) + vels[j] * (h * (s3 - 2.0 * s2 + s)) \
+			+ points[j + 1] * (3.0 * s2 - 2.0 * s3) + vels[j + 1] * (h * (s3 - s2))
+
+	## How far off its track it has wandered at show time [param t] (m), never more than [member drift]: slow drifts, two a
+	## direction.
+	func wandered(t: float) -> Vector3:
+		if drift <= 0.0 or drift_phase.size() < 6:
+			return Vector3.ZERO
+		var w := PackedFloat32Array()
+		w.resize(3)
+		for k in 3:
+			w[k] = sin(t * drift_rate[2 * k] + drift_phase[2 * k]) + 0.6 * sin(t * drift_rate[2 * k + 1] + drift_phase[2 * k + 1])
+		return Vector3(w[0], w[1] * DRIFT_UP, w[2]) * (drift / (1.6 * sqrt(2.0 + DRIFT_UP * DRIFT_UP)))
+
+	## Its head's velocity at show time [param t] (m/s).
+	func velocity(t: float) -> Vector3:
+		if lead != null or drift > 0.0:
+			return (at(t + 0.02) - at(t - 0.02)) / 0.04
+		return track_velocity(t)
+
+	## Its head's velocity on its track alone at show time [param t] (m/s): where a place is kept by it, the way it heads.
+	func track_velocity(t: float) -> Vector3:
+		if lead != null:
+			return (on_track(t + 0.02) - on_track(t - 0.02)) / 0.04
+		var n := times.size()
+		if n == 0:
+			return Vector3.ZERO
+		if t <= times[0]:
+			return vels[0]
+		if t >= times[n - 1]:
+			return vels[n - 1]
+		var j := clampi(times.bsearch(t, true) - 1, 0, n - 2)
+		var h := times[j + 1] - times[j]
+		var s := (t - times[j]) / h
+		var s2 := s * s
+		return (points[j] * (6.0 * s2 - 6.0 * s) + points[j + 1] * (6.0 * s - 6.0 * s2)) / h \
+			+ vels[j] * (3.0 * s2 - 4.0 * s + 1.0) + vels[j + 1] * (3.0 * s2 - 2.0 * s)
+
+	## When it reaches its first waypoint (s).
+	func begins() -> float:
+		return lead.begins() + behind if lead != null else (times[0] if not times.is_empty() else 0.0)
+
+	## When it reaches its last waypoint (s), outside the city: after that it only goes on straight.
+	func ends() -> float:
+		return lead.ends() + behind if lead != null else (times[times.size() - 1] if not times.is_empty() else 0.0)
+
+
+## One appearance: its routine, when it starts and when the last of it is gone (s), and each agent's flight in it (an agent's
+## index among those planned -> its [Flight]).
+class Appearance:
+	var routine := ""
+	var high := false   # flown at the cloud deck's height
+	var start := 0.0
+	var end := 0.0
+	var flights := {}
+
+
+## Where an agent flies and how, worked out from the box what stands fills and its own values.
+class Over:
+	var mid := Vector3.ZERO   # over the middle of what stands, at the height it flies
+	var half := WIDTH * 0.5   # half the width of what stands (m)
+	var box := AABB()         # what stands (m)
+	var size := 0.32          # its length (m)
+	var speed := 0.4          # its speed (m/s)
+	var stay := 12.0          # how long a hover lasts (s)
+	var out := 3.1            # how far from the middle an arrival starts and a leaving ends (m)
+	var deck := AABB()        # the band a cloud deck fills (m), empty for none
+
+	## The same, flying at [param y] (m) in place of its own height.
+	func at_height(y: float) -> Over:
+		var o := Over.new()
+		o.mid = Vector3(mid.x, y, mid.z)
+		o.half = half
+		o.box = box
+		o.size = size
+		o.speed = speed
+		o.stay = stay
+		o.out = out
+		o.deck = deck
+		return o
+
+
+## What one way is laid from: where it flies ([member over]), drawn by [member r], at [member pace] (its leaving at [member
+## leaving] of it); its routine's start and
+## heading there ([member start], [member heading]), which way it turns ([member sense]), the point it hovers round or the
+## center it spirals round ([member center]), how far round it ([member radius]) and, for a spiral, the routine's own radius
+## ([member base]) and turns.
+class Leg:
+	var over: Over
+	var r: RandomNumberGenerator
+	var pace := 1.0
+	var leaving := 1.0
+	var start := Vector3.ZERO
+	var heading := Vector3.FORWARD
+	var sense := 1.0
+	var center := Vector3.ZERO
+	var radius := 0.3
+	var base := 0.3
+	var turns := 2.0
+
+
+## Waypoints as they are laid: each with the pace it is flown at, the way it heads at the last (level, a unit), and where each
+## track began (the index of its first waypoint).
+class Way:
+	var pts := PackedVector3Array()
+	var paces := PackedFloat32Array()
+	var fw := Vector3.FORWARD
+	var tracks := PackedStringArray()
+	var marks := PackedInt32Array()
+	var held := Vector2i(-1, -1)
+
+	func at() -> Vector3:
+		return pts[pts.size() - 1]
+
+	## A track [param name] begins at the last waypoint laid.
+	func mark(name: String) -> void:
+		tracks.append(name)
+		marks.append(maxi(pts.size() - 1, 0))
+
+	## On to [param p] at [param pace], heading the way it went there.
+	func go(p: Vector3, pace: float) -> void:
+		if not pts.is_empty():
+			var d := p - at()
+			d.y = 0.0
+			if d.length() > 1e-5:
+				fw = d.normalized()
+		pts.append(p)
+		paces.append(pace)
+
+	## Round a circle of radius [param r] from where it is, to one side ([param sense] 1) or the other (-1), [param turns]
+	## times, rising [param rise] (m) over it and bobbing [param bob] (m) twice a turn: a whole turn ends where it began, heading
+	## as it did.
+	func circle(r: float, sense: float, turns: float, rise: float, bob: float, pace: float) -> void:
+		var s := at()
+		var e2 := fw
+		var e1 := fw.cross(Vector3.UP).normalized() * sense
+		var mid := s - e1 * r
+		var n := maxi(2, roundi(8.0 * turns))
+		var total := TAU * turns
+		for k in range(1, n + 1):
+			var a := total * float(k) / float(n)
+			pts.append(mid + (e1 * cos(a) + e2 * sin(a)) * r + Vector3.UP * (rise * float(k) / float(n) + bob * sin(2.0 * a)))
+			paces.append(pace)
+		fw = (e2 * cos(total) - e1 * sin(total)).normalized()
+
+	## A loop up and over from where it is, leaning to one side ([param sense] ±1), [param r] its radius: it ends where it began,
+	## heading as it did.
+	func loop(r: float, sense: float, pace: float) -> void:
+		var s := at()
+		var w := (Vector3.UP * 0.75 + fw.cross(Vector3.UP).normalized() * sense * 0.66).normalized()
+		for k in range(1, 9):
+			var a := TAU * float(k) / 8.0
+			pts.append(s + (fw * sin(a) + w * (1.0 - cos(a))) * r)
+			paces.append(pace)
+
+	## Which way a turn goes from here, as [param sense] would have it (±1) unless it is more than [param near] (m) from
+	## [param mid] - then toward it, so turn after turn stays over the city.
+	func turning(sense: float, mid: Vector3, near: float) -> float:
+		var to := Vector3(mid.x - at().x, 0.0, mid.z - at().z)
+		if to.length() <= near:
+			return sense
+		return 1.0 if fw.cross(to).y > 0.0 else -1.0
+
+
+# --- the schedule ---------------------------------------------------------------------------------
+
+## Kind of routine [param key] ([constant SCHEMA]).
+static func row(key: String) -> Dictionary:
+	return Data.read("routines", key, SCHEMA)
+
+
+## Every kind of routine there is, by name.
+static func kinds() -> PackedStringArray:
+	return Data.keys("routines")
+
+
+## What an agent's Refine is told of the kinds of routine [param keys], in their order: `{key, label, blurb, chain}` each, its
+## chain the tracks it flies in order.
+static func told(keys: Array) -> Array:
+	var out: Array = []
+	for k: String in keys:
+		var r := row(k)
+		var chain := PackedStringArray()
+		for t: Variant in (r["chain"] as Array):
+			chain.append(Registry.label(TRACKS, String(t)).to_lower())
+		out.append({"key": k, "label": String(r["label"]), "blurb": String(r["blurb"]), "chain": ", ".join(chain)})
+	return out
+
+
+## Every appearance from the show's start to [param until] seconds of [param fliers] drawn by [param seed], over what fills
+## [param box] (meters; empty: a city [constant WIDTH] wide at the middle), under the cloud deck filling [param deck] (empty:
+## none): each starting about as long after the one before as the agents come between them all, never before it is gone and the
+## sky has been empty a while. Each is drawn by its own index, so a later [param until] only adds to the end.
+static func plan(seed: int, fliers: Array[Flier], box: AABB, until: float, deck := AABB()) -> Array[Appearance]:
+	var out: Array[Appearance] = []
+	if fliers.is_empty():
+		return out
+	var rate := 0.0
+	for f in fliers:
+		rate += 1.0 / maxf(f.often, 1.0)
+	var gap := 1.0 / rate
+	var r0 := RandomNumberGenerator.new()
+	r0.seed = hash([seed, "small agents first"])
+	var t := SOONEST + gap * r0.randf_range(0.1, 0.45)
+	var last := ""
+	var i := 0
+	var decked := deck.size.length() > 0.0
+	while t < until and i < MOST_APPEARANCES:
+		var r := RandomNumberGenerator.new()
+		r.seed = hash([seed, "small agents", i])
+		var lead := _leader(r, fliers)
+		var routine := _routine(r, fliers, lead, last, i, decked)
+		if routine.is_empty():
+			t += gap
+			i += 1
+			continue
+		var high := r.randf() < AT_DECK
+		var a := appearance(routine, t, _who(r, routine, lead, fliers.size()), r, fliers, box, deck,
+			decked and high and bool(row(routine)["high"]))
+		out.append(a)
+		last = routine
+		t = maxf(a.end + gap * BETWEEN, t + gap * r.randf_range(0.7, 1.3))
+		i += 1
+	return out
+
+
+## Where an agent [param f] flies over what fills [param box] under the deck [param deck] (see [method plan]).
+static func over_of(f: Flier, box: AABB, deck := AABB()) -> Over:
+	var o := Over.new()
+	o.deck = deck
+	o.box = box if box.size.length() > 0.0 else AABB(Vector3(-WIDTH * 0.5, 0.0, -WIDTH * 0.5), Vector3(WIDTH, TALL, WIDTH))
+	o.half = maxf(o.box.size.x, o.box.size.z) * 0.5
+	o.size = maxf(f.length, 0.02)
+	o.speed = maxf(f.speed, 0.02)
+	o.stay = maxf(f.stay, 0.0)
+	var high := maxf(f.height, o.box.size.y + o.size * 0.6)
+	var c := o.box.get_center()
+	o.mid = Vector3(c.x, o.box.position.y + high, c.z)
+	o.out = o.half * OUT + o.size
+	return o
+
+
+## The agent that leads appearance drawn by [param r] among [param fliers]: the more often one comes, the more often it leads.
+static func _leader(r: RandomNumberGenerator, fliers: Array[Flier]) -> int:
+	var weights := PackedFloat32Array()
+	for f in fliers:
+		weights.append(1.0 / maxf(f.often, 1.0))
+	return r.rand_weighted(weights)
+
+
+## The routine appearance [param i] flies, drawn by [param r] from agent [param lead]'s weights (in their order) among those the
+## agents there are can fly, never [param last] again where another can: the first is a `first` kind where enough fly it and the
+## leader flies it at all. A `deck` kind only where [param decked]. "" where the leader flies none.
+static func _routine(r: RandomNumberGenerator, fliers: Array[Flier], lead: int, last: String, i: int, decked: bool) -> String:
+	var count := fliers.size()
+	var own: Dictionary = fliers[lead].weights
+	var keys: Array[String] = []
+	var weights := PackedFloat32Array()
+	for k: String in own:
+		var w := float(own[k])
+		if w <= 0.0:
+			continue
+		var kind := row(k)
+		if int(kind["least"]) > count or (bool(kind["deck"]) and not decked):
+			continue
+		if i == 0 and bool(kind["first"]):
+			return k
+		keys.append(k)
+		weights.append(w)
+	if keys.size() > 1 and keys.has(last):
+		var at := keys.find(last)
+		keys.remove_at(at)
+		weights.remove_at(at)
+	if keys.is_empty():
+		return ""
+	return keys[r.rand_weighted(weights)]
+
+
+## Who flies [param routine] led by [param lead], drawn by [param r] from [param count] agents: as many as it takes, the leader
+## first and the rest in a drawn order.
+static func _who(r: RandomNumberGenerator, routine: String, lead: int, count: int) -> Array[int]:
+	var kind := row(routine)
+	var n := r.randi_range(mini(int(kind["least"]), count), mini(int(kind["most"]), count))
+	var rest: Array[int] = []
+	for k in count:
+		if k != lead:
+			rest.append(k)
+	for k in range(rest.size() - 1, 0, -1):
+		var j := r.randi_range(0, k)
+		var swap := rest[k]
+		rest[k] = rest[j]
+		rest[j] = swap
+	var out: Array[int] = [lead]
+	out.append_array(rest.slice(0, n - 1))
+	return out
+
+
+## An appearance of [param routine] starting at [param start] (s), flown by agents [param who] of [param fliers] (the first
+## leading), drawn by [param r] over what fills [param box] - at the cloud deck [param deck]'s height where [param high]: gone
+## once the last of its flights is past its last waypoint and its body after it.
+static func appearance(routine: String, start: float, who: Array[int], r: RandomNumberGenerator, fliers: Array[Flier],
+		box: AABB, deck := AABB(), high := false) -> Appearance:
+	var kind := row(routine)
+	var a := Appearance.new()
+	a.routine = routine
+	a.start = start
+	a.high = high and deck.size.length() > 0.0
+	var decked := deck.size.length() > 0.0
+	var keep := String(kind["keep"])
+	var from := String(kind["from"])
+	if bool(kind["deck"]) and not decked:
+		keep = "trail"
+		from = "across"
+	var overs: Array[Over] = []
+	for k in who:
+		var o := over_of(fliers[k], box, deck)
+		if a.high:
+			o = o.at_height(deck.position.y + deck.size.y * DECK_DEPTH)
+		elif from == "under":
+			o = o.at_height(deck.position.y - o.size * 0.4)
+		overs.append(o)
+	var pace := float(kind["pace"])
+	var chain: Array = kind["chain"]
+	var legs := _legs(from, overs, r, pace, float(kind["stay"]))
+	for l in legs:
+		l.leaving = float(kind["leaving"])
+	if keep == "own":
+		var lag := 0.0
+		for k in who.size():
+			var f := flown(_laid(chain, legs[k]), start + lag, overs[k].speed)
+			f.held_at = legs[k].center
+			f.held_reach = legs[k].radius * 3.2 + overs[k].size * 0.4
+			a.flights[who[k]] = f
+			lag += r.randf_range(1.2, 2.6) if from == "point" else r.randf() * 0.6
+	else:
+		var lead := flown(_laid(chain, legs[0]), start, overs[0].speed)
+		_keep(keep, a, who, lead, overs, r, pace)
+	var keeps := float(Registry.field(KEEPS, keep, "wander", 1.0))
+	for k: int in a.flights:
+		var f: Flight = a.flights[k]
+		var o := overs[who.find(k)]
+		_wanders(f, fliers[k], hash([start, k, routine]), 1.0 if f.lead == null else keeps)
+		f.gone = f.ends() + o.size / (o.speed * 0.5) + 1.0
+	var end := start
+	for k: int in a.flights:
+		end = maxf(end, (a.flights[k] as Flight).gone)
+	a.end = end
+	return a
+
+
+## The flight agent [param agent] flies at show time [param t] among [param plan]'s appearances, null where it is not up (not in
+## the appearance then, or gone from it). An appearance that would not be gone by the end of a show [param length] seconds long
+## (0: not known) is never up.
+static func flying(plan: Array[Appearance], agent: int, t: float, length := 0.0) -> Flight:
+	for a in plan:
+		if t < a.start:
+			return null
+		if t > a.end:
+			continue
+		if length > 0.0 and a.end > length:
+			return null
+		var f := a.flights.get(agent) as Flight
+		return f if f != null and t <= f.gone else null
+	return null
+
+
+# --- where a way begins ---------------------------------------------------------------------------
+
+## A level way round, [param angle] radians from +x.
+static func _flat(angle: float) -> Vector3:
+	return Vector3(cos(angle), 0.0, sin(angle))
+
+
+## The way to the right of heading [param d], level.
+static func _side(d: Vector3) -> Vector3:
+	return d.cross(Vector3.UP).normalized()
+
+
+## What each way of a routine beginning from [param from] is laid from, one a flier of [param overs], drawn by [param r] at
+## [param pace], its hovers lasting [param stay] of each flier's.
+static func _legs(from: String, overs: Array[Over], r: RandomNumberGenerator, pace: float, stay := 1.0) -> Array[Leg]:
+	var out: Array[Leg] = []
+	var n := overs.size()
+	var lead := overs[0]
+	var bearing := r.randf() * TAU
+	var sense := 1.0 if r.randf() < 0.5 else -1.0
+	match from:
+		"point":
+			var centre := lead.mid + _flat(r.randf() * TAU) * lead.half * 0.25 * sqrt(r.randf())
+			var spread := lead.size * 1.3 if n > 1 else 0.0
+			var turn0 := r.randf() * TAU
+			for k in n:
+				var o := overs[k]
+				var l := _leg(o, r, pace, sense, stay)
+				l.center = Vector3(centre.x, o.mid.y, centre.z) + _flat(turn0 + TAU * float(k) / float(n)) * spread \
+					+ Vector3.UP * lead.size * 0.3 * float(k)
+				l.heading = -_flat(bearing + (float(k) - float(n - 1) * 0.5) * 0.4)
+				l.radius = o.size * r.randf_range(0.6, 1.0)
+				l.start = l.center + _side(l.heading) * sense * l.radius
+				out.append(l)
+		"round":
+			var centre := lead.mid + _flat(r.randf() * TAU) * lead.half * 0.15 * r.randf() - Vector3.UP * lead.size * 0.3
+			var base := lead.size * r.randf_range(0.9, 1.3)
+			var turns := r.randf_range(1.6, 2.4)
+			for k in n:
+				var l := _leg(overs[k], r, pace, sense, stay)
+				l.center = centre
+				l.base = base
+				l.turns = turns
+				l.radius = base * (0.6 + 0.4 * float(k))
+				l.heading = -_flat(bearing + TAU * float(k) / float(n))
+				l.start = centre + _side(l.heading) * sense * l.radius
+				out.append(l)
+		"sweep":
+			var l := _leg(lead, r, pace, sense, stay)
+			l.heading = -_flat(bearing)
+			l.radius = lead.half * r.randf_range(0.35, 0.55)
+			l.start = lead.mid + _side(l.heading) * sense * l.radius
+			l.center = lead.mid
+			out.append(l)
+		"under":
+			var l := _leg(lead, r, pace, sense, stay)
+			l.heading = -_flat(bearing)
+			l.start = lead.mid - l.heading * lead.half * 0.3 + _flat(r.randf() * TAU) * lead.half * 0.2 * r.randf()
+			l.center = lead.mid
+			out.append(l)
+		_:
+			var l := _leg(lead, r, pace, sense, stay)
+			l.heading = -_flat(bearing)
+			l.start = lead.mid + _flat(r.randf() * TAU) * lead.half * 0.3 * r.randf()
+			l.center = lead.mid
+			out.append(l)
+	while out.size() < n:
+		out.append(out[0])
+	return out
+
+
+## A leg over [param over], drawn by [param r], at [param pace], turning [param sense], its hovers lasting [param stay] of the
+## flier's.
+static func _leg(over: Over, r: RandomNumberGenerator, pace: float, sense: float, stay := 1.0) -> Leg:
+	var l := Leg.new()
+	l.over = over if stay == 1.0 else _staying(over, over.stay * stay)
+	l.r = r
+	l.pace = pace
+	l.sense = sense
+	return l
+
+
+## [param over] hovering [param stay] seconds.
+static func _staying(over: Over, stay: float) -> Over:
+	var o := over.at_height(over.mid.y)
+	o.stay = stay
+	return o
+
+
+# --- the tracks -----------------------------------------------------------------------------------------
+
+## The way [param chain]'s tracks lay from [param leg], one after another, each marked where it begins. A chain begins with
+## `arrive`; one that does not comes in to its start all the same.
+static func _laid(chain: Array, leg: Leg) -> Way:
+	var w := coming(leg.over, leg.start, leg.heading, leg.pace)
+	w.mark("arrive")
+	for name: Variant in chain:
+		var t := String(name)
+		if t == "arrive":
+			continue
+		w.mark(t)
+		track(t, w, leg)
+	return w
+
+
+## Track [param name] laid onto [param w] from where it is, as [param leg] says ([constant TRACKS]). An unknown track is an
+## error and lays nothing.
+static func track(name: String, w: Way, leg: Leg) -> void:
+	var o := leg.over
+	var r := leg.r
+	match name:
+		"hover", "glance":
+			var stay := o.stay * r.randf_range(0.8, 1.25) if name == "hover" else o.stay
+			var first := w.pts.size() - 1
+			var hover := leg.pace * 0.7
+			var spent := 0.0
+			var once := true
+			while spent < stay or once:
+				once = false
+				var pick := r.randf()
+				var round_t := TAU * leg.radius / (o.speed * hover)
+				if pick < 0.45:
+					w.circle(leg.radius, leg.sense, 1.0, 0.0, o.size * 0.12, hover)
+					spent += round_t
+				elif pick < 0.75:
+					w.circle(leg.radius, leg.sense, 1.0, 0.0, o.size * 0.12, hover)
+					w.circle(leg.radius, -leg.sense, 1.0, 0.0, o.size * 0.12, hover)
+					spent += round_t * 2.0
+				else:
+					w.loop(leg.radius * 0.9, leg.sense, hover)
+					spent += round_t * 0.9
+			if name == "hover":
+				w.held = Vector2i(first, w.pts.size() - 1)
+		"turn":
+			w.circle(o.size * r.randf_range(0.9, 1.4), leg.sense, r.randf_range(0.1, 0.35), o.size * 0.4, 0.0, leg.pace)
+		"sweep":
+			w.circle(leg.radius, leg.sense, r.randf_range(0.3, 0.6), o.size * 0.4, 0.0, leg.pace)
+		"spiral":
+			w.circle(leg.radius, leg.sense, leg.turns * leg.base / maxf(leg.radius, 1e-4), o.size * 1.2, 0.0, leg.pace)
+		"curve":
+			w.circle(o.half * r.randf_range(0.3, 0.45), leg.sense, r.randf_range(0.15, 0.4), o.size * 0.25, 0.0, leg.pace)
+			leg.sense = -leg.sense
+		"tumble":
+			for _i in r.randi_range(2, 3):
+				var rad := o.size * r.randf_range(0.8, 1.3)
+				leg.sense = w.turning(leg.sense, o.mid, o.half * 0.4)
+				if r.randf() < 0.45:
+					w.loop(rad, leg.sense, leg.pace)
+				else:
+					w.circle(rad, leg.sense, r.randf_range(0.5, 1.0), o.size * 0.2, 0.0, leg.pace)
+				leg.sense = -leg.sense
+		"weave":
+			var deep := maxf(o.deck.size.y, o.size)
+			for i in r.randi_range(3, 4):
+				var rad := o.size * r.randf_range(1.2, 2.0)
+				leg.sense = w.turning(leg.sense, o.mid, o.half * 0.4)
+				if i % 2 == 1 and r.randf() < 0.35:
+					w.loop(rad * 0.8, leg.sense, leg.pace)
+				else:
+					var rise := deep * r.randf_range(0.35, 0.6) * (1.0 if i % 2 == 0 else -0.85)
+					w.circle(rad, leg.sense, r.randf_range(0.4, 0.7), rise, 0.0, leg.pace)
+				leg.sense = -leg.sense
+		"leave":
+			var s := w.at()
+			var d := w.fw
+			var far := o.out + Vector2(s.x - o.mid.x, s.z - o.mid.z).length()
+			var climb := o.half * 0.5
+			var pace := leg.pace * leg.leaving
+			w.go(s + d * o.size * 1.5 + Vector3.UP * climb * 0.05, pace)
+			w.go(s + d * far * 0.5 + Vector3.UP * climb * 0.4, pace * 1.15)
+			w.go(s + d * far + Vector3.UP * climb, pace * 1.3)
+		_:
+			push_error("Routines: \"%s\" is no track (%s)" % [name, ", ".join(PackedStringArray(TRACKS.keys()))])
+
+
+## The way in to [param s], heading [param d] (level, a unit) there: from outside the city, coming down from higher and
+## straightening out a length and a half before it, slowing to [param pace].
+static func coming(over: Over, s: Vector3, d: Vector3, pace: float) -> Way:
+	var w := Way.new()
+	var far := over.out + Vector2(s.x - over.mid.x, s.z - over.mid.z).length()
+	var climb := over.half * 0.45
+	w.go(s - d * far + Vector3.UP * climb, pace * 1.3)
+	w.go(s - d * far * 0.5 + Vector3.UP * climb * 0.4, pace * 1.15)
+	w.go(s - d * over.size * 1.5, pace)
+	w.go(s, pace)
+	w.fw = d
+	return w
+
+
+## [param w]'s waypoints flown from [param t0] at [param speed] (m/s) times each leg's pace: each velocity the mean of the chords
+## either side, weighted by their times. Its tracks and its hover kept, in time.
+static func flown(w: Way, t0: float, speed: float) -> Flight:
+	var f := Flight.new()
+	var n := w.pts.size()
+	f.points = w.pts
+	f.times.resize(n)
+	f.vels.resize(n)
+	f.times[0] = t0
+	for j in range(1, n):
+		var v := speed * maxf(0.5 * (w.paces[j - 1] + w.paces[j]), 0.05)
+		f.times[j] = f.times[j - 1] + maxf(w.pts[j].distance_to(w.pts[j - 1]) / v, 0.02)
+	for j in n:
+		if j == 0 or j == n - 1:
+			var a := maxi(j - 1, 0)
+			f.vels[j] = (w.pts[a + 1] - w.pts[a]) / (f.times[a + 1] - f.times[a])
+			continue
+		var h0 := f.times[j] - f.times[j - 1]
+		var h1 := f.times[j + 1] - f.times[j]
+		var d0 := (w.pts[j] - w.pts[j - 1]) / h0
+		var d1 := (w.pts[j + 1] - w.pts[j]) / h1
+		f.vels[j] = (d0 * h1 + d1 * h0) / (h0 + h1)
+	f.tracks = w.tracks
+	for m in w.marks:
+		f.track_times.append(f.times[clampi(m, 0, n - 1)])
+	if w.held.x >= 0:
+		f.held = Vector2(f.times[w.held.x], f.times[w.held.y])
+	return f
+
+
+## How the others of [param who] keep with [param lead] by [param keep] ([constant KEEPS]), each over its own of [param overs],
+## drawn by [param r] at [param pace]: their flights put in [param a].
+static func _keep(keep: String, a: Appearance, who: Array[int], lead: Flight, overs: Array[Over], r: RandomNumberGenerator,
+		pace: float) -> void:
+	var o := overs[0]
+	var n := who.size()
+	match keep:
+		"wing":
+			a.flights[who[0]] = lead
+			var v_shape := r.randf() < 0.6
+			var gap := o.size * 1.05 / (o.speed * pace)
+			for k in range(1, n):
+				var f := Flight.new()
+				f.lead = lead
+				if v_shape:
+					f.behind = gap * 0.8
+					f.side = o.size * 0.75 * (1.0 if k == 1 else -1.0)
+					f.lift = -o.size * 0.08
+				else:
+					f.behind = gap * float(k)
+					f.lift = o.size * 0.1 * float(k)
+				a.flights[who[k]] = f
+		"twine":
+			var spin := r.randf_range(1.8, 2.6) * (1.0 if r.randf() < 0.5 else -1.0)
+			for k in n:
+				var f := Flight.new()
+				f.lead = lead
+				f.radius = o.size * (0.22 if n == 2 else 0.28)
+				f.phase = TAU * float(k) / float(n)
+				f.turn = spin
+				f.breath = 0.35
+				a.flights[who[k]] = f
+		"escort":
+			a.flights[who[0]] = lead
+			var gap := o.size * 1.3 / (o.speed * pace)
+			for k in range(1, n):
+				var f := Flight.new()
+				f.lead = lead
+				if k == 1 and (n == 3 or r.randf() < 0.5):
+					f.behind = gap * r.randf_range(0.9, 1.2)
+					f.lift = o.size * 0.15
+				else:
+					f.behind = gap * 0.4
+					f.radius = o.size * 0.4
+					f.turn = r.randf_range(1.8, 2.4) * (1.0 if r.randf() < 0.5 else -1.0)
+					f.phase = r.randf() * TAU
+					f.breath = 0.3
+				a.flights[who[k]] = f
+		_:
+			a.flights[who[0]] = lead
+			var gap := o.size * 1.3 / (o.speed * pace)
+			for k in range(1, n):
+				var f := Flight.new()
+				f.lead = lead
+				f.behind = gap * float(k) * r.randf_range(0.9, 1.15)
+				f.lift = o.size * 0.12 * float(k)
+				f.side = o.size * 0.15 * (1.0 if k % 2 == 1 else -1.0)
+				a.flights[who[k]] = f
+
+
+## [param f] given [param flier]'s wander, as much of it as [param share], its drifts drawn by [param salt]: as far as its
+## `wander` says, never past [constant DRIFT_MOST] of its length.
+static func _wanders(f: Flight, flier: Flier, salt: int, share := 1.0) -> void:
+	f.drift = clampf(flier.wander, 0.0, 1.0) * DRIFT_MOST * flier.length * share
+	if f.drift <= 0.0:
+		return
+	var r := RandomNumberGenerator.new()
+	r.seed = hash([salt, "wander"])
+	for k in DRIFT_RATES.size():
+		f.drift_phase.append(r.randf() * TAU)
+		f.drift_rate.append(float(DRIFT_RATES[k]) * r.randf_range(0.8, 1.25))
+
+
+# --- the body -------------------------------------------------------------------------------------------
+
+## The spine of an agent [param length] meters long flying [param f] at show time [param t]: [constant POINTS] points from its
+## head back, each where the head was as long before as it takes to fly that far at its speed now - once more with the time
+## scaled where the head was slower or faster behind, so the body keeps its length - its w the bank (radians, left down for a
+## turn to the left) the path's turn there asks for.
+static func spine(f: Flight, t: float, length: float) -> PackedVector4Array:
+	var speed := maxf(f.velocity(t).length(), length * 0.4)
+	var lag := length / float(POINTS - 1) / speed
+	var pts := PackedVector3Array()
+	pts.resize(POINTS)
+	for i in POINTS:
+		pts[i] = f.at(t - lag * float(i))
+	var along := 0.0
+	for i in range(1, POINTS):
+		along += pts[i].distance_to(pts[i - 1])
+	if along > 1e-5 and absf(along - length) > length * 0.04:
+		lag *= clampf(length / along, 0.5, 2.0)
+		for i in POINTS:
+			pts[i] = f.at(t - lag * float(i))
+	var bends := PackedFloat32Array()
+	bends.resize(POINTS)
+	for i in range(1, POINTS - 1):
+		var h1 := Vector2(pts[i].x - pts[i + 1].x, pts[i].z - pts[i + 1].z)
+		var h2 := Vector2(pts[i - 1].x - pts[i].x, pts[i - 1].z - pts[i].z)
+		var turned := -h1.angle_to(h2) if h1.length() > 1e-6 and h2.length() > 1e-6 else 0.0
+		var curve := turned / maxf(0.5 * (h1.length() + h2.length()), 1e-5)
+		bends[i] = clampf(atan(BANK * curve * length), -MOST_BANK, MOST_BANK)
+	bends[0] = bends[1]
+	bends[POINTS - 1] = bends[POINTS - 2]
+	var out := PackedVector4Array()
+	out.resize(POINTS)
+	for i in POINTS:
+		var b := (bends[maxi(i - 1, 0)] + 2.0 * bends[i] + bends[mini(i + 1, POINTS - 1)]) * 0.25
+		out[i] = Vector4(pts[i].x, pts[i].y, pts[i].z, b)
+	return out
+
+
+## The box [param spine] fills, grown by what stands off it on an agent [param length] long: what it is drawn within.
+static func bounds(spine: PackedVector4Array, length: float) -> AABB:
+	if spine.is_empty():
+		return AABB()
+	var box := AABB(Vector3(spine[0].x, spine[0].y, spine[0].z), Vector3.ZERO)
+	for p in spine:
+		box = box.expand(Vector3(p.x, p.y, p.z))
+	return box.grow(length * 0.25)

@@ -14,6 +14,9 @@ extends "res://tests/unit_ok_case.gd"
 ##   its end; a street is one near the middle (control: one along the city's edge is never picked).
 ## - the turns ([method CirclingPart.turned]): overhead before the district's turn, in the district after; a turn that flies in is
 ##   half way there half way through its flight (control: a cut is there at once).
+## - a turn that dissolves ([method CirclingPart.seen]) is its own shot from the start, the shot before laid over it fading - half
+##   of it half way, none at its end; one through black shows the shot before going dark to black half way, then its own coming
+##   out of it, clear at its end (control: a cut lays nothing over it and nothing goes dark).
 
 const BOX := AABB(Vector3(-1.0, 0.0, -0.8), Vector3(2.0, 0.3, 1.6))
 
@@ -157,13 +160,33 @@ func _turned() -> void:
 	var after := CirclingPart.turned(60.0, list, 100.0, 3, BOX, takes)
 	_ok(before.eye.is_equal_approx(high.eye), "before the district's turn it is overhead")
 	_ok(after.eye.is_equal_approx(CirclingPart.of_entry(60.0, 50.0, list[1], 1, 3, BOX, []).eye), "after it, over the district")
-	var flown := [list[0], {"sort": "aerial", "from": 0.5, "drawn": 0.0, "wander": 0.0, "glide": 4.0}]
+	var flown := [list[0], {"sort": "aerial", "from": 0.5, "drawn": 0.0, "wander": 0.0, "glide": 4.0, "transition": "fly"}]
 	var mid := CirclingPart.turned(52.0, flown, 100.0, 3, BOX, CirclingPart.taken(flown, 3, BOX, []))
 	var from := CirclingPart.shot(52.0, list[0], BOX)
 	var to := CirclingPart.of_entry(52.0, 50.0, flown[1], 1, 3, BOX, [])
 	_ok(absf(mid.fov - lerpf(from.fov, to.fov, 0.5)) < 0.001 and not mid.eye.is_equal_approx(to.eye),
 		"flying in, half way through the flight it is half way there")
-	_ok(CirclingPart.turned(50.01, list, 100.0, 3, BOX,
-		takes).eye.is_equal_approx(CirclingPart.of_entry(50.01, 50.0, list[1], 1, 3,
-		BOX, []).eye), "control: a cut is there at once")
+	var cut := [list[0], {"sort": "aerial", "from": 0.5, "drawn": 0.0, "wander": 0.0, "glide": 0.0}]
+	var cut_takes := CirclingPart.taken(cut, 3, BOX, [])
+	var at_cut := CirclingPart.seen(50.01, cut, 100.0, 3, BOX, cut_takes)
+	_ok(at_cut.shot.eye.is_equal_approx(CirclingPart.of_entry(50.01, 50.0, cut[1], 1, 3, BOX, []).eye) and at_cut.away == null
+		and at_cut.black == 0.0, "control: a cut is there at once, nothing laid over it and nothing dark")
+	var melt := [list[0], {"sort": "aerial", "from": 0.5, "drawn": 0.0, "wander": 0.0, "glide": 4.0}]
+	var melt_takes := CirclingPart.taken(melt, 3, BOX, [])
+	var half := CirclingPart.seen(52.0, melt, 100.0, 3, BOX, melt_takes)
+	_ok(half.shot.eye.is_equal_approx(to.eye) and half.away != null and half.away.eye.is_equal_approx(from.eye)
+		and absf(half.away_alpha - 0.5) < 0.001, "dissolving, half way it is its own shot with half the one before over it")
+	var start := CirclingPart.seen(50.0, melt, 100.0, 3, BOX, melt_takes)
+	var done := CirclingPart.seen(54.0, melt, 100.0, 3, BOX, melt_takes)
+	_ok(start.away != null and start.away_alpha > 0.999 and done.away == null,
+		"the shot before is whole over it as it begins, gone at its end")
+	var dark := [list[0], {"sort": "aerial", "from": 0.5, "drawn": 0.0, "wander": 0.0, "glide": 4.0, "transition": "black"}]
+	var dark_takes := CirclingPart.taken(dark, 3, BOX, [])
+	var going := CirclingPart.seen(51.0, dark, 100.0, 3, BOX, dark_takes)
+	var black := CirclingPart.seen(52.0, dark, 100.0, 3, BOX, dark_takes)
+	var coming := CirclingPart.seen(53.0, dark, 100.0, 3, BOX, dark_takes)
+	_ok(going.shot.eye.is_equal_approx(CirclingPart.shot(51.0, list[0], BOX).eye) and going.black > 0.0 and going.black < 1.0
+		and is_equal_approx(black.black, 1.0) and coming.shot.eye.is_equal_approx(CirclingPart.of_entry(53.0, 50.0, dark[1],
+		1, 3, BOX, []).eye) and coming.black > 0.0 and CirclingPart.seen(54.0, dark, 100.0, 3, BOX, dark_takes).black == 0.0,
+		"through black: the shot before going dark, black half way, its own coming out of it, clear at the end")
 

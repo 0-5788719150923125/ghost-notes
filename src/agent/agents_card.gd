@@ -8,6 +8,12 @@ class_name AgentsCard
 ## role nothing uses now is kept and not shown; with no component handing a role work and no block of the note's own, the card
 ## stands away.
 ##
+## Below the roles, the note's small agents ([SmallAgentsList], [SmallAgent]): small 3D agents that live in its world, listed as
+## Props are, each generated, rolled and refined. They are kept as the block's `small` list, handed to the shows in the document's
+## `agents` / `small` ([SmallAgentsPart]) and to a playing one as they change. The list shows where the format shown flies them
+## or the note keeps some. Dragons a note kept as an Environment element are moved onto it once, as the note is read ([method
+## SmallAgent.moved]): the note is saved with them here and the element gone.
+##
 ## It stands beside every component that names roles and is attached by itself with "+" ([method Components.stands_with]). It
 ## keeps the note's `agents:` block through [NoteAgents], which every maker asks as it hands work, and writes none until a role is
 ## chosen (or the note carries one): a note shown beside nothing that runs agents gets no block. The assistant's row is
@@ -29,6 +35,9 @@ var _syncing := false
 var _card: Control = null
 var _stood := true
 var _format := ""
+var _small: SmallAgentsList
+var _was: Array = []             # the small agents the note kept as it opened
+var _moved: Array = []           # the dragons its Environment kept, moved onto them ([method SmallAgent.moved])
 
 
 ## The card for a note's panel ([method NoteCards.make]): from [param ctx], `attached` (the components the panel shows, else read
@@ -39,6 +48,20 @@ static func for_note(ctx: Dictionary) -> AgentsCard:
 	c._attached = Components.with_required(ctx.get("attached", Components.attached_of(blocks)) as Array)
 	c._own = blocks.get(KEY) is Dictionary
 	c._workspace = ctx.get("workspace")
+	c._was = SmallAgent.list_of(blocks)
+	c._moved = SmallAgent.moved(blocks)
+	c._small.folder = String(ctx.get("folder", ""))
+	c._small.title = String(ctx.get("path", "")).get_file().get_basename()
+	c._small.show_list((c._was + c._moved).slice(0, SmallAgent.MOST))
+	if not c._moved.is_empty():
+		c._own = true
+	var parts: Variant = c._workspace.get(&"document_parts") if c._workspace is Object and is_instance_valid(c._workspace) \
+		else null
+	if parts is Dictionary:
+		var me: WeakRef = weakref(c)
+		(parts as Dictionary)[KEY] = func() -> Dictionary:
+			var card: AgentsCard = me.get_ref()
+			return {KEY: card.document_block()} if card != null else {}
 	return c
 
 
@@ -46,6 +69,9 @@ func _init() -> void:
 	add_theme_constant_override("separation", 6)
 	_list = Controls.column(4)
 	add_child(_list)
+	_small = SmallAgentsList.new()
+	_small.changed.connect(_small_changed)
+	add_child(_small)
 	_app_head = Controls.label("Every note's", 11)
 	_app_head.modulate = Color(1, 1, 1, 0.6)
 	_app_head.tooltip_text = "Kept for the app, not this note: the same on every note's Agents card."
@@ -68,6 +94,9 @@ func _ready() -> void:
 	for k: String in ["backend", "model", "effort"]:
 		Settings.watch(self, String(NoteAgents.APP_SECTIONS["assistant"]), k, _show)
 	_follow()
+	# (dragons moved from the Environment: the note saved with them here)
+	if not _moved.is_empty():
+		_touch.call_deferred()
 
 
 # --- the block ---------------------------------------------------------------------------------------------------------
@@ -75,13 +104,55 @@ func _ready() -> void:
 ## The block for a document: every role of the note's as chosen ([method NoteAgents.block]); null while the note carries none and
 ## nothing was chosen, so a note this card only stands beside keeps no block.
 func capture() -> Variant:
-	return NoteAgents.block() if _own else null
+	if not _own:
+		return null
+	var b := NoteAgents.block()
+	if not _small.list.is_empty():
+		b[SmallAgent.KEY] = _small.list.duplicate(true)
+	return b
 
 
-## ...and back.
+## ...and back. Where it is the block the note opened with, the dragons moved from its Environment are added to its small agents
+## again, until the note is saved with them.
 func apply(block: Dictionary) -> void:
 	_own = true
 	NoteAgents.take(block)
+	var small := SmallAgent.list_of({SmallAgent.BLOCK: block})
+	if not _moved.is_empty() and small == _was:
+		small = (small + _moved).slice(0, SmallAgent.MOST)
+	_small.show_list(small)
+	_publish()
+	_show()
+
+
+## What the shows read of the card: the small agents in use, `{small}` ([SmallAgentsPart]).
+func document_block() -> Dictionary:
+	return {SmallAgent.KEY: SmallAgent.in_use(_small.list)}
+
+
+## The small agents' list, for a test.
+func small_agents() -> SmallAgentsList:
+	return _small
+
+
+func _small_changed() -> void:
+	_moved = []
+	_own = true
+	_publish()
+	_touch()
+	_show()
+
+
+## The playing show handed the small agents as they are now.
+func _publish() -> void:
+	if _workspace != null and is_instance_valid(_workspace) and _workspace.has_method(&"publish_live_block"):
+		_workspace.call(&"publish_live_block", KEY, document_block())
+
+
+## The note told it changed.
+func _touch() -> void:
+	if _workspace != null and is_instance_valid(_workspace) and _workspace.has_method(&"touch"):
+		_workspace.call(&"touch")
 
 
 # --- the rows ----------------------------------------------------------------------------------------------------------
@@ -114,9 +185,15 @@ func _follow() -> void:
 	_show()
 
 
+## Whether the small agents are shown: where the format shown flies them, or the note keeps some.
+func shows_small() -> bool:
+	return not _small.list.is_empty() or Format.names_part(_format, "small_agents")
+
+
 ## Every row at its role's choice, shown while it is in use; the card stood while a component hands a role work, or the note
 ## keeps a block of its own.
 func _show() -> void:
+	_small.visible = shows_small()
 	var used := in_use()
 	_syncing = true
 	for r: String in _rows:
@@ -136,8 +213,7 @@ func _chosen(role: String) -> void:
 	if NoteAgents.is_app(role):
 		return
 	_own = true
-	if _workspace != null and is_instance_valid(_workspace) and _workspace.has_method(&"touch"):
-		_workspace.call(&"touch")
+	_touch()
 
 
 ## The card it stands on stood or put away, and its chip with it.

@@ -5,7 +5,7 @@ What a format's definition is made of, by key, and each part's settings.
 
 What a format is made of: a definition in `data/formats/` names its parts by these keys (`{"part": KEY, "settings": {...}}`), each told the settings below over their defaults (next/formats_as_data.md).
 
-Registry: `FormatPart.PARTS` in [src/format/format_part.gd](../src/format/format_part.gd) (59 parts)
+Registry: `FormatPart.PARTS` in [src/format/format_part.gd](../src/format/format_part.gd) (62 parts)
 
 ## `brought` - What the show brings
 
@@ -511,9 +511,11 @@ Source: [src/world/distributed_part.gd](../src/world/distributed_part.gd)
 
 _The world's eye circling what stands, lazily and from high above, as a tilt-shift photograph of a model._
 
-CirclingPart - the world's eye over what stands, its cameras taking turns over the show (`Cameras.turns_at`: the Camera card's cameras of the format, each from where its Takes over at puts it, cut to or flown to): circling the city lazily from high above (`circle`, round the middle of the box the format's distributions fill, `stood_box`, `DistributedPart`), circling one district of it lower and nearer (`aerial`), or drifting down one of its streets a little over the heads of whoever walks there (`street`, along the streets the distributions cut, `streets`). Overhead and over a district it rises and falls and draws nearer and farther a little as it goes, so it never feels like a turntable. Seen as a tilt-shift photograph of a model (`MiniatureSheet`), the sheet hung nearer the lower the eye is, so a street's walls stand behind it.
+CirclingPart - the world's eye over what stands, its cameras taking turns over the show (`Cameras.turns_at`: the Camera card's cameras of the format, each from where its Takes over at puts it, taking over by its Transition): circling the city lazily from high above (`circle`, round the middle of the box the format's distributions fill, `stood_box`, `DistributedPart`), circling one district of it lower and nearer (`aerial`), or drifting down one of its streets a little over the heads of whoever walks there (`street`, along the streets the distributions cut, `streets`). Overhead and over a district it rises and falls and draws nearer and farther a little as it goes, so it never feels like a turntable. Seen as a tilt-shift photograph of a model (`MiniatureSheet`), the sheet hung nearer the lower the eye is, so a street's walls stand behind it.
 
-A pure function of show time (`turned`): a render, a scrub and the live show see one shot at one moment. Which district and which street, and how far either way a turn is drawn, are the episode's number's - each entry taken once as the list, the show's length, the number or the streets change (`taken`), never by name in a frame.
+A camera takes over from the one before it by its Transition over its Transition over (`seen`): dissolving, the shot before drawn by a camera of its own in the same world and laid over the stage, fading (`OVER_LAYER`; drawn only while it shows); flown there; or through black. Each camera's tilt-shift sheet is on a layer of its own, left out of the other's.
+
+A pure function of show time (`seen`): a render, a scrub and the live show see one shot at one moment. Which district and which street, and how far either way a turn is drawn, are the episode's number's - each entry taken once as the list, the show's length, the number or the streets change (`taken`), never by name in a frame.
 
 Test: tests/world/circling_unit.gd.
 
@@ -526,6 +528,50 @@ Test: tests/world/circling_unit.gd.
 Named by: `city`.
 
 Source: [src/world/circling_part.gd](../src/world/circling_part.gd)
+
+## `small_agents` - Small agents
+
+_The note's small agents flying over what stands now and then, as its Agents card lists them: each its own low-poly body, flying the routines it flies most - coming in to hover a while and leaving, alone or together, in formation, swirling and playing round one another._
+
+SmallAgentsPart - the note's small agents flying over what stands now and then, as its Agents card lists them (`SmallAgent`, the document's `agents` / `small`; none while it lists none): their flights a pure function of show time drawn from the episode's number and theirs (`Routines`), so a render, a scrub and the live show see the same. Each is one low-poly mesh its kind's maker built from its numbers and its kind's proportions (`SmallAgent.MAKERS`, data/small_agents/), bent along its spine by its shader and rippling as its kind says: a frame sets a spine of `Routines.POINTS` points and a few numbers each, and builds nothing. They cast shadows on the city.
+
+Over the box what stands fills (`stood_box`, `DistributedPart`); before anything stands, over a city `Routines.WIDTH` wide at the middle. Under the band a cloud deck fills where a part answers `cloud_deck` with one (an AABB, empty for no clouds): there they play up in it. An appearance that would not be gone before the show ends is never flown.
+
+Test: tests/world/small_agent_unit.gd, tests/world/routines_unit.gd.
+
+Named by: `city`.
+
+Source: [src/world/small_agents_part.gd](../src/world/small_agents_part.gd)
+
+## `cumulus` - Billowing clouds
+
+_Billowing clouds heaped over what stands, as the Environment's Billowing clouds say: drifting on one wind, moonlit above and lit by the city below, shadowing it, the middle kept clearer._
+
+CumulusPart - billowing clouds heaped over what stands, as the Environment card's Billowing clouds say (`Surroundings.CUMULUS_FIELDS`; none while it has none): `Cumulus` lays them out over the box what stands fills (`stood_box`, `DistributedPart`) and drifts them on the show's clock; each is drawn on the box that holds it by `cumulus.gdshader` (one material for them all, a cloud's puffs in its array, which cloud an instance's own), lit by the world's moon and its sky, and from beneath by what glows in the city (`glow_below`), as its kind's `look` says (data/billows/). Each casts its shadow on the city twice: through the moon's shadows (a few low-poly balls a cloud, seen by the shadows alone), and as a soft dark decal laid along the moon's slant that takes the element's `shade` of the color off what it falls on - the moon's light and the sky's alike, never what glows, so a lit window stays lit in it. It answers `cloud_deck`, the band the clouds fill, for what flies among them. Where the format's wind blows (`weather_plan`, an Environment Wind) they go with it, as much farther than the air at the ground as their kind's `aloft` says; with none they drift on their own `drift`.
+
+A frame moves each cloud and sets its fade and the clock: nothing is built after the clouds are laid out.
+
+Test: tests/world/cumulus_unit.gd.
+
+Named by: `city`.
+
+Source: [src/world/cumulus_part.gd](../src/world/cumulus_part.gd)
+
+## `fireworks` - Fireworks
+
+_Fireworks over what stands, as the Environment's Fireworks say: a shell or two sent up from its streets every so often and now and then a volley of many, each bursting above it and lighting it a moment._
+
+FireworksPart - fireworks sent up over what stands now and then, as the Environment card's Fireworks say (`Surroundings.FIREWORK_FIELDS`; none while it has none): a shell or two every so often and now and then a volley of many, each sent up from a street in the middle of the city and burst above it, all of it a pure function of show time drawn from the episode's number and the element's (`Fireworks`), so a render, a scrub and the live show see the same sky.
+
+Every sprite is one MultiMesh of quads built once and posed by its shader (shaders/fireworks.gdshader): its show's kinds of shell are told it as the element is read (`told`), and a frame hands it the shells live now, a few numbers each, and draws only their slots. Where the element says so, the brightest few bursts each light what stands beneath them for a moment (`LIGHTS` lights at most, reaching the ground), as its show's `light` says.
+
+Over the box what stands fills (`stood_box`, `DistributedPart`), sent up from its `streets`; before anything stands, over a city `Fireworks.WIDTH` wide at the middle. Under a cloud deck where a part answers `cloud_deck` with one. A shell that would not be gone before the show ends is never sent up.
+
+Test: tests/world/fireworks_unit.gd.
+
+Named by: `city`.
+
+Source: [src/world/fireworks_part.gd](../src/world/fireworks_part.gd)
 
 ## `tripod` - Tripod
 
@@ -1223,6 +1269,8 @@ EnvironmentPart - what is round a format's world, a part any format with a 3D wo
 
 A FORMAT WITH A LOOK OF ITS OWN hands in what its look decides by answering `environment_inputs(doc)` (asked each time it is dressed, with the document it is dressed from; any other part may answer it too): `elements` (more elements beside the note's: a show's own, as its table's air and sound), `ready` (false while it has no look yet), `offset` (added to every region and what the shafts fall onto: a desk's top), `own_preset` (its own light where the block chooses none: its mood), `sun` (the way through its window to the light, `EnvironmentRig.toward_window`, `rays_from` where it has none) or `toward` (the way to its own shafts' light) with `reach` (how far they fall), `own_key` and `own_fog` (its own colors over the preset's), `camera` and `fov` (where its air is laid out for), `regions` (its own places for the air, in place of this part's boxes), `stage` (what the air is laid out in beside them, `EnvironmentRig.stage_more`), `air_seed` (what varies the air, in place of the session's), `room_stage`, `window` and `room_hot` (where the room's light is laid out, what its sun falls through and the palest thing it falls on: `EnvironmentRig.room_stage`), `own_room` (the room's light its look draws, where the block has no entry of one: `EnvironmentRig.own_room`) - and its own lights the block tunes by answering `environment_tune()` (`EnvironmentRig.tune_own`: a lamp, candles). One whose look changed says `redress`. A part with a room light of its own asks `environment_room` whether the Environment lights the room instead (`environment_room`).
 
+A format whose world is built small names its weather's recipe (`weather`, `Weather`): where the note has a Wind this part answers `wind_carried`, the one wind its fog follows and its other parts drift on.
+
 Applied as the reading's document changes (`LiveDocument`, counted here, never compared), ticked each frame, let go as the format leaves (a session's end only forgets the document, so the next one dresses it again with its own seed).
 
 Test: tests/world/environment_rig_check.gd (every format that dresses an environment, by script or by this part).
@@ -1248,6 +1296,7 @@ Test: tests/world/environment_rig_check.gd (every format that dresses an environ
 | `fog_albedo` Haze color | unset | Its haze's color (none: as the fog has it). |
 | `reads_document` Reads the document | on | Whether it reads the note's environment off the document itself; a format that hands it in says `dress`. |
 | `start` Starting entries | `[]` | The Environment entries a note shown in it starts with, placed in its block once (`Surroundings.placed`): the light it opens in, which the note can change or take away (none, and nothing lights the scene but what burns or shines in it). |
+| `weather` Weather | `` | The recipe of its world's weather, a file of `data/draws/` (`weather_city`: its scale, its stretches of weather, squalls and showers, `Weather`): where the note has a Wind, one wind at the world's scale that its fog follows and its parts ask (`wind_carried`). None: the wind is only heard and leans flames. |
 
 Named by: `popup`, `tablet`, `letter`, `dispatch`, `table`, `desk`, `studio`, `study`, `city`.
 

@@ -12,7 +12,8 @@ extends "res://tests/unit_case.gd"
 ## - a Sway ([method Cameras.sway_at]): the table's own a tripod unless set, the chair's the desk's own wander, within [constant
 ##   Cameras.SWAY] times its Sway, twice the speed the same waves in half the time; turned by it ([method Cameras.swayed]), the
 ##   eye stays where it is and turns by the same angle whatever its reach (control: a camera set at 0 does not move);
-## - every sort's fields have a label, a blurb, bounds (their own or their type's) and a default within them;
+## - every sort's fields have a label, a blurb, bounds (their own or their type's) and a default within them, a choice its options
+##   with its default among them; a choice kept only as one of its options (control: an unknown one and the default are dropped);
 ## - a field unset reads its default, and [method Cameras.rank] is the list's order;
 ## - a move between two sides of the table goes round it: half way from one side to the other, the eye is as far from the
 ##   middle as at either end (control: a straight line between them passes over the middle);
@@ -94,6 +95,10 @@ func _init() -> void:
 		for f: Variant in fields:
 			var own: Dictionary = fields[f]
 			var row := Types.resolve(own)
+			if String(own.get("type", "")) == "choice":
+				if not (own.has("label") and own.has("blurb") and (own.get("options", []) as Array).has(own.get("default"))):
+					bad.append("%s.%s choice" % [k, f])
+				continue
 			for need: Variant in ["label", "blurb", "min", "max", "default"]:
 				if not (own if need == "default" else row).has(need):
 					bad.append("%s.%s %s" % [k, f, need])
@@ -137,6 +142,15 @@ func _turns() -> void:
 	_ok(city.map(func(e: Dictionary) -> String: return String(e["sort"])) == ["circle", "aerial", "street"],
 		"a city's unset list is overhead, over a district and in a street")
 	_ok(Cameras.seen(city, PackedStringArray()).size() == 3, "its cameras that take turns are seen with nothing registered")
+	var picked := Cameras.sanitize([{"sort": "aerial", "transition": "black"}, {"sort": "street", "transition": "wipe"},
+		{"sort": "street", "transition": "dissolve"}])
+	var black: Dictionary = picked[0]
+	var wipe: Dictionary = picked[1]
+	var plain: Dictionary = picked[2]
+	_ok(String(black.get("transition", "")) == "black" and Cameras.choice(black, "transition") == "black",
+		"a choice is kept as one of its options and read back")
+	_ok(not wipe.has("transition") and not plain.has("transition") and Cameras.choice(wipe, "transition") == "dissolve",
+		"control: an unknown option and the default are dropped, and read as the default")
 	var exact := [{"sort": "circle", "from": 0.2}, {"sort": "aerial", "from": 0.5, "drawn": 0.0},
 		{"sort": "street", "from": 0.75, "drawn": 0.0}]
 	var at := func(t: float) -> int: return Cameras.turns_at(exact, t, 200.0, 7).index

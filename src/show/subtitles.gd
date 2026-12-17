@@ -35,7 +35,7 @@ const REVEALS := {
 	"glitch": "the words appear as they are spoken, a few scrambled glyphs running just ahead of the voice - reaching on, falling back, reaching again",
 	"credits": "every line rolling slowly up the whole frame as a film's end credits do, the line being said near the middle, lit as it is spoken",
 	"word": "one word at a time where a line goes, on its dark plate, each shown as it is spoken",
-	"voices": "one word at a time for each of the three voices heard most - the reading's and a stream's words - each in a place of its own on the frame",
+	"voices": "two words at a time for each of the voices heard most (as many as the Look's Voices shown says) - the reading's and a stream's words - each in a place of its own on the frame",
 	"none": "no subtitles: the words are not shown (a reader reading from the page itself)",
 }
 ## The word reveal ([constant REVEALS] `word`): only the word being said ([method word_at]), where a line of the karaoke goes and
@@ -44,15 +44,25 @@ const REVEALS := {
 ## WORD_FADE. The punctuation that ends a phrase and the quotes round a word are left off ([method word_shown]). A pure function
 ## of the clock.
 const WORD_EARLY := 0.04
-## The voices reveal ([constant REVEALS] `voices`): the word reveal for each of the VOICES voices heard most ([method voices_of]:
-## seconds spoken while the reading lasts, times how loud), each at its own place ([constant PLACES], shares of the frame's text
-## area: x of the word's middle, y of its baseline), most heard first - the two heard most low on the frame, one each side, the
-## third above them - at VOICE_FS of a line's size. Its words are the reading's ([member words], by their `speaker`) and those of
-## each stream the document's `captions` name ([method caption_words]: a file of a stream's words in its own seconds, heard from
-## its `start` in the show, `into` in itself, at its `level`).
-const VOICES := 3
-const PLACES := [Vector2(0.3, 0.78), Vector2(0.7, 0.92), Vector2(0.5, 0.45)]
+## The voices reveal ([constant REVEALS] `voices`): for each of the voices heard most, as many as the Look's Voices shown says
+## ([member Director.subtitle_voices], at most VOICES_MOST; [method voices_of]: seconds spoken while the reading lasts, times how
+## loud), its words a few at a time ([method chunks_of]: at most VOICE_WORDS, never across the end of a phrase or a pause of
+## VOICE_BREAK seconds), each group up from just before its first word is said until the next is up, or WORD_HANG past its last
+## word's end then fading over WORD_FADE ([method chunk_at]) - a word said lit, one yet to be said at VOICE_AHEAD of it in its
+## place, so a group never moves. Each voice at its own place ([constant PLACES], shares of the frame's text area: x of the
+## group's middle, y of its baseline), most heard first - the two heard most low on the frame, one each side, the third above
+## them, the rest up the frame either side - at VOICE_FS of a line's size. Its words are the reading's ([member words], by their
+## `speaker`), those of each stream the document's `captions` name ([method caption_words]: a file of a stream's words in its own
+## seconds, heard from its `start` in the show, `into` in itself, at its `level`) and those of each voice its `said` names
+## ([method said_words]: a corpus said by one voice alone, each line where [Chorus] has it said, at its `level`; named by its
+## voice, or by its copy where a voice of the reading has that name).
+const VOICES_MOST := 6
+const PLACES := [Vector2(0.3, 0.78), Vector2(0.7, 0.92), Vector2(0.5, 0.45), Vector2(0.68, 0.63), Vector2(0.32, 0.27),
+	Vector2(0.68, 0.13)]
 const VOICE_FS := 1.0
+const VOICE_WORDS := 2
+const VOICE_BREAK := 0.5
+const VOICE_AHEAD := 0.35
 const WORD_HANG := 0.45
 const WORD_FADE := 0.15
 ## The credits ([constant REVEALS] `credits`): every line of the words, each centered and wrapped, rolling up the frame at ONE
@@ -301,6 +311,18 @@ func heard_lists() -> Array:
 	return _voice_lists
 
 
+## Where each group of words of each voice the voices reveal shows begins ([method chunks_of]), beside [method heard_lists].
+func heard_chunks() -> Array:
+	_hear_voices()
+	return _voice_chunks
+
+
+## When each of those groups begins and ends ([method chunk_times]), beside [method heard_chunks].
+func heard_times() -> Array:
+	_hear_voices()
+	return _voice_times
+
+
 ## The names of the voices the voices reveal shows, most heard first ([method heard_lists]).
 func heard_names() -> Array:
 	_hear_voices()
@@ -308,8 +330,11 @@ func heard_names() -> Array:
 
 
 func _hear_voices() -> void:
-	if not is_same(_voices_of, words) or _voices_n != words.size() or _voices_doc != doc_version:
+	var count := clampi(Director.subtitle_voices, 1, VOICES_MOST)
+	if not is_same(_voices_of, words) or _voices_n != words.size() or _voices_doc != doc_version or _voices_count != count:
 		var caps: Variant = document.get("captions", [])
+		var alone: Variant = document.get("said", [])
+		_voices_count = count
 		_voices_of = words
 		_voices_n = words.size()
 		_voices_doc = doc_version
@@ -329,17 +354,28 @@ func _hear_voices() -> void:
 			var who := String((c as Dictionary).get("who", "stream"))
 			all[who] = caption_words(c, _caption_file(String((c as Dictionary).get("file", ""))), until)
 			loud[who] = db_to_linear(float((c as Dictionary).get("level", 0.0)))
-		_voice_names = voices_of(all, loud, VOICES)
+		for s: Variant in alone if alone is Array else []:
+			if not s is Dictionary:
+				continue
+			var who := said_name(s, all)
+			all[who] = said_words(s, until)
+			loud[who] = db_to_linear(float((s as Dictionary).get("level", 0.0)))
+		_voice_names = voices_of(all, loud, count)
 		_voice_lists = []
+		_voice_chunks = []
+		_voice_times = []
 		for n: String in _voice_names:
 			_voice_lists.append(all[n])
+			_voice_chunks.append(chunks_of(all[n], VOICE_WORDS))
+			_voice_times.append(chunk_times(all[n], _voice_chunks.back()))
 
 
 # A file of a stream's words ({words: [{text, t0, t1}]}), read once.
 func _caption_file(path: String) -> Array:
 	if not _captions.has(path):
 		var got: Variant = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else null
-		_captions[path] = (got as Dictionary).get("words", []) if got is Dictionary and (got as Dictionary).get("words") is Array \
+		_captions[path] = (got as Dictionary).get("words", []) if got is Dictionary \
+			and (got as Dictionary).get("words") is Array \
 			else []
 	return _captions[path]
 
@@ -361,8 +397,9 @@ static func voices_of(all: Dictionary, loud: Dictionary, most: int) -> Array:
 	return out
 
 
-## A stream's words [param said] (in its own seconds) as the show hears them, by caption [param c] (`{start, into, loop, length}`):
-## from `start` in the show, `into` in itself, once (to its end) or looped to [param until] seconds of the show. In time order.
+## A stream's words [param said] (in its own seconds) as the show hears them, by caption [param c] (`{start, into, loop,
+## length}`): from `start` in the show, `into` in itself, once (to its end) or looped to [param until] seconds of the show. In
+## time order.
 static func caption_words(c: Dictionary, said: Array, until := 3600.0) -> Array:
 	var start := float(c.get("start", 0.0))
 	var into := float(c.get("into", 0.0))
@@ -384,6 +421,98 @@ static func caption_words(c: Dictionary, said: Array, until := 3600.0) -> Array:
 			break
 		round_at += length - into
 	return out
+
+
+## The words of a voice saying its corpus alone ([param s], an entry of the document's `said`, [method ChorusBank.said_alone]) as
+## the show hears them: each of its lines said where [Chorus] has the voice say it, from the show's start up to [param until]
+## seconds, its words from there - in time order, each line said its own sentence.
+static func said_words(s: Dictionary, until := 3600.0) -> Array:
+	var lines: Array = s.get("lines", []) if s.get("lines") is Array else []
+	var lengths := PackedFloat32Array()
+	for line: Variant in lines:
+		lengths.append(float((line as Dictionary).get("length", 0.0)) if line is Dictionary else 0.0)
+	var speaks: Variant = s.get("speaks", {})
+	var out: Array = []
+	var k := 0
+	for said: Chorus.Said in Chorus.turns(speaks if speaks is Dictionary else {}, lengths, int(s.get("seed", 0)), 0.0, until):
+		var line: Variant = lines[said.line]
+		var words: Variant = (line as Dictionary).get("words", []) if line is Dictionary else []
+		for w: Variant in words if words is Array else []:
+			if not w is Dictionary:
+				continue
+			var d: Dictionary = w
+			out.append({"text": String(d.get("text", "")), "t0": said.at + float(d.get("t0", 0.0)),
+				"t1": said.at + float(d.get("t1", 0.0)), "sentence": k * 256 + int(d.get("sentence", 0)),
+				"emph": int(d.get("emph", 0))})
+		k += 1
+	return out
+
+
+## The name the voices reveal knows a voice saying its corpus alone ([param s], as [method said_words] takes it) by, beside the
+## voices already named in [param taken]: its voice's, or its copy's (its file's name) where that is taken or it has none.
+static func said_name(s: Dictionary, taken: Dictionary) -> String:
+	var who := String(s.get("who", ""))
+	return String(s.get("key", "")).get_file().get_basename() if who.is_empty() or taken.has(who) else who
+
+
+## Where each group of the words [param list] (in time order) begins, the voices reveal showing them a group at a time: at most
+## [param most] words, a group ending at a word that ends a phrase ([method ends_phrase]), before a word of another sentence and
+## before a pause of VOICE_BREAK seconds.
+static func chunks_of(list: Array, most: int) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	var n := 0
+	for k in list.size():
+		var w: Dictionary = list[k]
+		if k > 0:
+			var was: Dictionary = list[k - 1]
+			if n >= most or ends_phrase(String(was.get("text", ""))) or was.get("sentence", 0) != w.get("sentence", 0) \
+					or float(w.get("t0", 0.0)) - float(was.get("t1", 0.0)) >= VOICE_BREAK:
+				n = 0
+		if n == 0:
+			out.append(k)
+		n += 1
+	return out
+
+
+## Whether word [param text] ends a phrase: a comma, stop, colon, semicolon, question or exclamation mark, ellipsis or dash at its
+## end, past the quotes round it.
+static func ends_phrase(text: String) -> bool:
+	var s := text.strip_edges()
+	while not s.is_empty() and "\"”’'".contains(s[s.length() - 1]):
+		s = s.left(s.length() - 1)
+	return not s.is_empty() and ",.;:?!…-–—".contains(s[s.length() - 1])
+
+
+## When each group of [param list]'s words beginning at [param starts] ([method chunks_of]) begins and ends: `[begins, ends]`, its
+## first word's start and its last word's end (seconds), what [method chunk_at] reads.
+static func chunk_times(list: Array, starts: PackedInt32Array) -> Array[PackedFloat32Array]:
+	var begins := PackedFloat32Array()
+	var ends := PackedFloat32Array()
+	for c in starts.size():
+		var last := (starts[c + 1] if c + 1 < starts.size() else list.size()) - 1
+		begins.append(float((list[starts[c]] as Dictionary).get("t0", 0.0)))
+		ends.append(float((list[last] as Dictionary).get("t1", 0.0)))
+	return [begins, ends]
+
+
+## The group of words the voices reveal shows at [param t], its groups beginning at [param begins] and ending at [param ends]
+## ([method chunk_times]): `[group, alpha]`, or `[-1, 0.0]` for none. The last group begun (from WORD_EARLY before its first word)
+## holds until WORD_HANG past its last word's end and fades over WORD_FADE.
+static func chunk_at(begins: PackedFloat32Array, ends: PackedFloat32Array, t: float) -> Array:
+	var lo := 0
+	var hi := begins.size()
+	while lo < hi:
+		var mid := (lo + hi) >> 1
+		if begins[mid] - WORD_EARLY <= t:
+			lo = mid + 1
+		else:
+			hi = mid
+	var c := lo - 1
+	if c < 0:
+		return [-1, 0.0]
+	var past := t - ends[c] - WORD_HANG
+	var a := 1.0 if past <= 0.0 else 1.0 - past / WORD_FADE
+	return [c, a] if a > 0.0 else [-1, 0.0]
 
 
 ## Where the voices reveal sets voice [param i]'s word, [param w] wide at size [param fs], in text area [param box] ([method
@@ -424,9 +553,12 @@ var _letters_of: Array = []         # ...in this words array
 var _overlay: Overlay
 var _voice_names: Array = []        # the voices the voices reveal shows ([method heard_lists])
 var _voice_lists: Array = []        # ...each one's words
+var _voice_chunks: Array = []       # ...where each group of them begins (PackedInt32Array)
+var _voice_times: Array = []        # ...when each group begins and ends ([method chunk_times])
 var _voices_of: Array = []          # ...worked out from this words array
 var _voices_n := -1                 # ...at this size
 var _voices_doc := -1               # ...at this document's version
+var _voices_count := 0               # ...for this many voices
 var _captions := {}                 # a stream's words file -> its words
 var _order := {}                    # speaker -> its place among the reading's voices
 var _order_of: Array = []           # ...in this words array
@@ -673,8 +805,8 @@ func _presence_target(t: float) -> float:
 		var at := word_at(words, t)
 		return 1.0 if int(at[0]) >= 0 and word_captioned(int(at[0]), t) else 0.0
 	if reveal_now() == "voices":
-		for list: Array in heard_lists():
-			if int(word_at(list, t)[0]) >= 0:
+		for times: Array in heard_times():
+			if int(chunk_at(times[0], times[1], t)[0]) >= 0:
 				return 1.0
 		return 0.0
 	return 1.0 if span_at(t) >= 0 else 0.0
@@ -1195,33 +1327,57 @@ class Overlay:
 		draw_string(face, pos + Vector2(1.5 * k, 1.5 * k), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0, 0, 0, 0.85 * a))
 		draw_string(face, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
 
-	## The voices reveal ([constant Subtitles.REVEALS] `voices`): each voice heard most its word being said, at its own place
-	## ([method Subtitles.voice_place]), on its plate, in its own hue.
+	## The voices reveal ([constant Subtitles.REVEALS] `voices`): each voice heard most its group of words being said ([method
+	## Subtitles.chunk_at]), at its own place ([method Subtitles.voice_place]), on its plate, in its own hue: a word said lit, one
+	## yet to be said faint in its place.
 	func _draw_voices() -> void:
 		var t: float = owner_node._now()
 		var lists: Array = owner_node.heard_lists()
+		var chunks: Array = owner_node.heard_chunks()
+		var times: Array = owner_node.heard_times()
 		var frame: Rect2 = owner_node.frame_rect if owner_node.frame_rect.has_area() else get_viewport_rect()
 		var box := Subtitles.text_area(frame)
 		var k: float = box["k"]
 		var pad: float = box["pad"]
 		var area: Rect2 = box["area"]
+		var plain := get_theme_default_font()
 		for i in lists.size():
-			var at := Subtitles.word_at(lists[i], t)
-			var wi := int(at[0])
-			if wi < 0:
+			var list: Array = lists[i]
+			var starts: PackedInt32Array = chunks[i]
+			var at := Subtitles.chunk_at(times[i][0], times[i][1], t)
+			var c := int(at[0])
+			if c < 0:
 				continue
-			var word: Dictionary = lists[i][wi]
-			var text := Subtitles.word_shown(String(word.get("text", "")))
-			var face := _face(get_theme_default_font(), int(word.get("emph", 0)))
-			var fs := word_size(face, text, k * Subtitles.VOICE_FS, area.size.x * 0.62)
-			var w := face.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+			var w0 := starts[c]
+			var w1 := (starts[c + 1] if c + 1 < starts.size() else list.size()) - 1
+			var texts := PackedStringArray()
+			for wi in range(w0, w1 + 1):
+				texts.append(Subtitles.word_shown(String((list[wi] as Dictionary).get("text", ""))))
+			var fs := word_size(plain, " ".join(texts), k * Subtitles.VOICE_FS, area.size.x * 0.62)
+			var gap := plain.get_string_size(" ", HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+			var widths := PackedFloat32Array()
+			var w := -gap
+			for j in texts.size():
+				var face := _face(plain, int((list[w0 + j] as Dictionary).get("emph", 0)))
+				widths.append(face.get_string_size(texts[j], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x)
+				w += gap + widths[j]
 			var a := float(at[1])
-			var col := Color.from_hsv(Scheme.voice_hue(_harmonic_hue(), i), 0.3, 1.0, a)
+			var hue := Scheme.voice_hue(_harmonic_hue(), i)
 			var pos := Subtitles.voice_place(i, w, box)
 			draw_rect(Rect2(pos.x - pad, pos.y - float(fs) - 4.0 * k, w + pad * 2.0, float(fs) + 14.0 * k),
 				Color(0.04, 0.04, 0.05, 0.72 * a), true)
-			draw_string(face, pos + Vector2(1.5 * k, 1.5 * k), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0, 0, 0, 0.85 * a))
-			draw_string(face, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
+			var x := pos.x
+			for j in texts.size():
+				var word: Dictionary = list[w0 + j]
+				var said := t >= float(word.get("t0", 0.0)) - Subtitles.WORD_EARLY
+				var wa := a * (1.0 if said else Subtitles.VOICE_AHEAD)
+				var face := _face(plain, int(word.get("emph", 0)))
+				var at_x := Vector2(x, pos.y)
+				draw_string(face, at_x + Vector2(1.5 * k, 1.5 * k), texts[j], HORIZONTAL_ALIGNMENT_LEFT, -1, fs,
+					Color(0, 0, 0, 0.85 * wa))
+				draw_string(face, at_x, texts[j], HORIZONTAL_ALIGNMENT_LEFT, -1, fs,
+					Color.from_hsv(hue, 0.3, 1.0, wa) if said else Color(1, 1, 1, wa))
+				x += widths[j] + gap
 
 	## The size the word reveal sets [param text] in at scale [param k]: a karaoke line's ([constant BASE_FS]), or smaller where
 	## the word would be wider than [param max_w].

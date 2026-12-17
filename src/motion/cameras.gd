@@ -111,8 +111,11 @@ const REGISTRY := {
 				"blurb": "How far into the show its turn begins: 0 the first frame, 0.5 halfway. The cameras take turns in the order their turns begin, each until the next takes over."},
 			"drawn": {"label": "Drawn ±", "type": "fraction", "max": 0.25, "default": 0.0,
 				"blurb": "How far its turn may begin from where Takes over at puts it, either way, a share of the show: drawn by the episode's number, so another episode cuts at another moment. 0 exactly there."},
-			"glide": {"label": "Arrives over (s)", "type": "seconds", "max": 20.0, "step": 0.5, "default": 0.0,
-				"blurb": "How it takes over: 0 a cut; more flies there from the camera before it over that many seconds, eased."},
+			"transition": {"label": "Transition", "type": "choice", "options": ["dissolve", "fly", "black"],
+				"labels": {"dissolve": "Dissolve", "fly": "Fly there", "black": "Through black"}, "default": "dissolve",
+				"blurb": "How it takes over from the camera before it: the one shot dissolving into the other, flown there from where that one is, or fading to black and back. A Transition over of 0 is a cut."},
+			"glide": {"label": "Transition over (s)", "type": "seconds", "max": 20.0, "step": 0.5, "default": 2.5,
+				"blurb": "How long its Transition takes, eased: 0 a cut."},
 			"height": {"label": "Height", "type": "share", "min": 0.1, "step": 0.05, "default": 1.2,
 				"blurb": "How high it circles, in widths of the city."},
 			"reach": {"label": "Distance", "type": "share", "min": 0.2, "max": 3.0, "step": 0.05, "default": 0.85,
@@ -143,8 +146,11 @@ const REGISTRY := {
 				"blurb": "How far into the show its turn begins: 0 the first frame, 0.5 halfway. The cameras take turns in the order their turns begin, each until the next takes over."},
 			"drawn": {"label": "Drawn ±", "type": "fraction", "max": 0.25, "default": 0.04,
 				"blurb": "How far its turn may begin from where Takes over at puts it, either way, a share of the show: drawn by the episode's number, so another episode cuts at another moment. 0 exactly there."},
-			"glide": {"label": "Arrives over (s)", "type": "seconds", "max": 20.0, "step": 0.5, "default": 0.0,
-				"blurb": "How it takes over: 0 a cut; more flies there from the camera before it over that many seconds, eased."},
+			"transition": {"label": "Transition", "type": "choice", "options": ["dissolve", "fly", "black"],
+				"labels": {"dissolve": "Dissolve", "fly": "Fly there", "black": "Through black"}, "default": "dissolve",
+				"blurb": "How it takes over from the camera before it: the one shot dissolving into the other, flown there from where that one is, or fading to black and back. A Transition over of 0 is a cut."},
+			"glide": {"label": "Transition over (s)", "type": "seconds", "max": 20.0, "step": 0.5, "default": 2.5,
+				"blurb": "How long its Transition takes, eased: 0 a cut."},
 			"off": {"label": "Off the middle", "type": "share", "max": 0.5, "default": 0.2,
 				"blurb": "How far from the city's middle the district it circles is, in widths of the city: which way is drawn by the episode's number."},
 			"height": {"label": "Height", "type": "share", "min": 0.05, "max": 1.5, "default": 0.3,
@@ -167,8 +173,11 @@ const REGISTRY := {
 				"blurb": "How far into the show its turn begins: 0 the first frame, 0.5 halfway. The cameras take turns in the order their turns begin, each until the next takes over."},
 			"drawn": {"label": "Drawn ±", "type": "fraction", "max": 0.25, "default": 0.04,
 				"blurb": "How far its turn may begin from where Takes over at puts it, either way, a share of the show: drawn by the episode's number, so another episode cuts at another moment. 0 exactly there."},
-			"glide": {"label": "Arrives over (s)", "type": "seconds", "max": 20.0, "step": 0.5, "default": 0.0,
-				"blurb": "How it takes over: 0 a cut; more flies there from the camera before it over that many seconds, eased."},
+			"transition": {"label": "Transition", "type": "choice", "options": ["dissolve", "fly", "black"],
+				"labels": {"dissolve": "Dissolve", "fly": "Fly there", "black": "Through black"}, "default": "dissolve",
+				"blurb": "How it takes over from the camera before it: the one shot dissolving into the other, flown there from where that one is, or fading to black and back. A Transition over of 0 is a cut."},
+			"glide": {"label": "Transition over (s)", "type": "seconds", "max": 20.0, "step": 0.5, "default": 2.5,
+				"blurb": "How long its Transition takes, eased: 0 a cut."},
 			"core": {"label": "Near the middle", "type": "fraction", "min": 0.05, "step": 0.05, "default": 0.5,
 				"blurb": "How near the city's middle its street runs: 0.5 one in the middle half; which one is drawn by the episode's number."},
 			"height": {"label": "Height (cm)", "type": "centimeters", "min": 0.1, "max": 20.0, "default": 4.0,
@@ -486,6 +495,11 @@ static func sanitize(raw: Variant, fill := false, fmt := "") -> Array:
 			var fields: Dictionary = Registry.field(REGISTRY, sort, "fields", {})
 			for k: Variant in fields:
 				var v: Variant = (e as Dictionary).get(k)
+				var row: Dictionary = fields[k]
+				if String(row.get("type", "")) == "choice":
+					if v is String and (row["options"] as Array).has(v) and v != row["default"]:
+						entry[k] = v
+					continue
 				if not (v is float or v is int):
 					continue
 				var lo := float(Registry.field(fields, String(k), "min"))
@@ -621,6 +635,17 @@ static func value(entry: Dictionary, key: String) -> float:
 
 ## Whether a camera of [param sort] has field [param key]: asked before [method value] by what is seen by cameras of several
 ## sorts.
+## The option [param entry] picks for its choice field [param key], or the field's default.
+static func choice(entry: Dictionary, key: String) -> String:
+	var fields: Dictionary = Registry.field(REGISTRY, String(entry.get("sort", "")), "fields", {})
+	if not fields.has(key):
+		_unknown(String(entry.get("sort", "")), key, "has no field `%s`" % key)
+		return ""
+	var row: Dictionary = fields[key]
+	var v: Variant = entry.get(key)
+	return String(v) if v is String and (row.get("options", []) as Array).has(v) else String(row["default"])
+
+
 static func declares(sort: String, key: String) -> bool:
 	return (Registry.field(REGISTRY, sort, "fields", {}) as Dictionary).has(key)
 

@@ -18,12 +18,14 @@ class_name FogLayers
 ## layer's own depths (the shader's `CLEAR`): what it hides is said looked straight down through, and looked along it would close
 ## a few centimeters off. However many layers a line of sight crosses and however far, they hide no more of what is behind them
 ## than the most any of them may (`most`), so a camera come down near them is never washed white. Its swirls roll as `rolls` says:
-## turned over and warped on a slow clock of their own, so a bank churns as it drifts.
+## turned over and warped on a slow clock of their own, so a bank churns as it drifts. Under a world's weather ([method follow],
+## [Weather]) every layer goes its way, its own wind turned to it and carried on it, and a shower leans downwind as it falls and
+## thickens as one passes (the shader's `lean`).
 ##
 ## Use: [method sanitize] an effect of kind `layer` ([Effects]); [method build] an air's layers into one node, [method tick] it at
 ## show time. [method thick] is the shader's thickness, for a test.
 ##
-## Test: tests/world/fog_layers_unit.gd; seen over a city by tests/world/city_look_probe.gd.
+## Test: tests/world/fog_layers_unit.gd, tests/world/weather_unit.gd; seen over a city by tests/world/city_look_probe.gd.
 
 const SHADER := preload("res://shaders/fog_layers.gdshader")
 ## The most layers one air draws, and the steps a line of sight takes through each.
@@ -170,20 +172,76 @@ static func build(layers: Array, stage: Dictionary, root: Node3D, seed: int) -> 
 	if stage.get("air_fog") is Color:
 		var f: Color = stage["air_fog"]
 		mat.set_shader_parameter("air_fog", Vector4(f.r, f.g, f.b, f.a))
-	return {"node": node, "mat": mat, "runs": runs, "carry": carry}
+	return {"node": node, "mat": mat, "runs": runs, "carry": carry, "band": band.duplicate(), "way": way.duplicate(),
+		"more": more.duplicate()}
 
 
 ## The layers built by [method build] ([param built]) as they are at show time [param t], carried by their own winds and by
-## [param run], how far the light's wind has carried the air (m).
+## [param run], how far the light's wind has carried the air (m) - and, following a world's weather ([method follow]), by how
+## far its one wind has carried the air, each layer's own wind turned its way, the showers leaning in it and thickening as one
+## passes.
 static func tick(built: Dictionary, t: float, run := Vector3.ZERO) -> void:
 	var mat: ShaderMaterial = built["mat"]
 	var carry: PackedVector4Array = built["carry"]
 	var runs: Array = built["runs"]
-	for i in runs.size():
-		var went := Effects.fog_run(runs[i], t) + run
-		carry[i] = Vector4(went.x, went.z, carry[i].z, carry[i].w)
+	var weather := built.get("weather") as Weather.Plan
+	if weather != null:
+		_weathered(built, weather, t, run)
+	else:
+		for i in runs.size():
+			var went := Effects.fog_run(runs[i], t) + run
+			carry[i] = Vector4(went.x, went.z, carry[i].z, carry[i].w)
 	mat.set_shader_parameter("show_time", t)
 	mat.set_shader_parameter("carry", carry)
+
+
+## The layers built by [method build] ([param built]) following [param weather] from now on - every layer's swirls drawn out
+## along its way - or, null, each its own wind again as built.
+static func follow(built: Dictionary, weather: Weather.Plan) -> void:
+	if built.is_empty() or built.get("weather") == weather:
+		return
+	var mat: ShaderMaterial = built["mat"]
+	var way: PackedVector4Array = (built["way"] as PackedVector4Array).duplicate()
+	if weather == null:
+		built.erase("weather")
+		var none := PackedVector4Array()
+		none.resize(MOST)
+		mat.set_shader_parameter("lean", none)
+		mat.set_shader_parameter("band", built["band"])
+	else:
+		built["weather"] = weather
+		for i in (built["runs"] as Array).size():
+			way[i] = Vector4(weather.way.x, weather.way.y, way[i].z, way[i].w)
+	mat.set_shader_parameter("way", way)
+
+
+## [method tick]'s layers under [param weather] at [param t]: each its own wind's run turned the weather's way, with how far the
+## weather has carried the air and [param run] beside it; a layer that falls (a shower) leaning downwind as much as it falls, and
+## as thick as the weather says.
+static func _weathered(built: Dictionary, weather: Weather.Plan, t: float, run: Vector3) -> void:
+	var carry: PackedVector4Array = built["carry"]
+	var runs: Array = built["runs"]
+	var band: PackedVector4Array = (built["band"] as PackedVector4Array).duplicate()
+	var more: PackedVector4Array = built["more"]
+	var lean := PackedVector4Array()
+	lean.resize(MOST)
+	var went := Weather.carried(weather, t)
+	var leans := Weather.lean_at(weather, t)
+	var wet := Weather.showers_at(weather, t)
+	for i in runs.size():
+		var r: Dictionary = runs[i]
+		var own := Effects.fog_run(r, t).dot(r["way"] as Vector3)
+		var at := weather.way * own + went
+		carry[i] = Vector4(at.x + run.x, at.y + run.z, carry[i].z, carry[i].w)
+		var fall := more[i].y
+		if fall > 0.0:
+			lean[i] = Vector4(leans.x * fall, leans.y * fall, 0.0, 0.0)
+			var b := band[i]
+			b.z *= lerpf(1.0, wet, fall)
+			band[i] = b
+	var mat: ShaderMaterial = built["mat"]
+	mat.set_shader_parameter("lean", lean)
+	mat.set_shader_parameter("band", band)
 
 
 ## The lattice of random numbers every layer's noise is read from ([constant LATTICE] to a side, four numbers a point), made once

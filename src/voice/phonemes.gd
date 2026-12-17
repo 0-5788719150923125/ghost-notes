@@ -196,15 +196,20 @@ const FUNCTION_WORDS := [
 ## blank lines before it in [param text] (a sentence's paragraph is its first word's, [method ReadingPlan.place]).
 ## `[K AE T]` bracket groups pass through as literal phonemes (shown as the bracketed text in subtitles); a word in
 ## [param said] (a script's `say:` marks, [method said_as]) is said with its own phonemes and shown as written.
-static func parse(text: String, said := {}) -> Array:
+## [param lang]: the language the words are read in, as eSpeak names it ("" English). In another, the words go to the voice host
+## as written (TextNorm spells nothing out; its opening ¿ and ¡ are shown, never looked up), none is dropped or pinned for
+## want of an English reading, and their phones are a guess the host never reads.
+static func parse(text: String, said := {}, lang := "") -> Array:
 	var sentences: Array = []
 	var words: Array = []
 	# Normalize first: fold typographic punctuation to ASCII and turn numerals, ordinals, currency,
 	# times and dotted abbreviations into words (see TextNorm), and keep what the page said alongside
 	# what the mouth will say: `2009` is spoken "two thousand nine" and shown as `2009` (see
 	# TextNorm.normalize_marked).
-	var marked := TextNorm.normalize_marked(text)
+	var marked := TextNorm.normalize_marked(text, lang)
 	text = String(marked["text"])
+	var opens := "\"'(" if lang.is_empty() else "\"'(¿¡«"
+	var closes := "\"')" if lang.is_empty() else "\"')»"
 	var spans: Array = marked["spans"]
 	var span_at := 0                 # spans are ascending; walk them with the tokens
 	var span_open := -1              # the span the previous word belonged to, if any
@@ -307,7 +312,7 @@ static func parse(text: String, said := {}) -> Array:
 		# stop welded to the word, which then misses the dictionary and the homograph table.
 		while true:
 			var before := bare
-			bare = bare.lstrip("\"'(").rstrip("\"')")
+			bare = bare.lstrip(opens).rstrip(closes)
 			while bare.length() > 0 and bare[bare.length() - 1] in ".,!?;:\n":
 				var c := bare[bare.length() - 1]
 				pause = "stop" if c in ".!?\n" else "comma"
@@ -369,6 +374,10 @@ static func parse(text: String, said := {}) -> Array:
 				told = told_with_s(said, bare)
 			var got := told if not (told.get("phones", []) as Array).is_empty() else lookup(bare)
 			var phones: Array = got.phones
+			if phones.is_empty() and not lang.is_empty():
+				# another language's word the English tables cannot spell: kept, the voice host reads it as written
+				phones = ["AH"]
+				got = {"phones": phones, "stress": [0]}
 			if phones.is_empty():
 				# nothing may leave the pipeline silently: a token that reaches here as digits (word_to_phones
 				# walks letters) would be deleted from the utterance. A rescue reads any digits it contains,
@@ -410,7 +419,7 @@ static func parse(text: String, said := {}) -> Array:
 				# a capital "A" inside a sentence is the letter: the article is only capitalized where a
 				# sentence starts, and read as the article it comes out a clipped schwa. Pinned as `literal`
 				# so eSpeak cannot reduce it downstream. A sentence-initial "A" stays the article.
-				if bare == "a" and not words.is_empty() and _letter_a(token):
+				if lang.is_empty() and bare == "a" and not words.is_empty() and _letter_a(token):
 					entry["phones"] = ["EY"]
 					entry["stress"] = [1]
 					entry["stressed"] = true
@@ -431,7 +440,8 @@ static func parse(text: String, said := {}) -> Array:
 	_settle_holds(words, sentences, hold_acc)
 	if words.size() > 0:
 		sentences.append(words)
-	_pin_words(sentences)
+	if lang.is_empty():
+		_pin_words(sentences)
 	return sentences
 
 

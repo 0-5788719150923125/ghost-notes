@@ -1,0 +1,49 @@
+{"label": "A city's weather",
+	"blurb": "The wind over a city built at 1:1000 and how it changes through the show: calm stretches, breezier ones, gusty spells of squalls, a shower passing now and then. Another number is other weather.",
+	"salt": "city weather",
+	"gives": {
+		"//": "Read by Weather where a format's Environment names this file (its `weather`) and the note has a Wind. `air` once: the world's meters per real meter, the open air's speed over a sheltered table's (Winds), and the seconds a stretch takes to ease into the next. `stretch` anew for each stretch of the show: how long it lasts (s), its breeze (a share of the Wind's), its squalls (how often and how hard, a share), how wet (0 dry, 1 a shower passing), how far its wind veers off the Wind's way (radians) - each at the Wind's Weather 1, every stretch the Wind as it is at 0. `squall` anew for each: how far apart they come (s, at squalls 1), its rise and fall (s), its peak (m/s at a table's scale, over the Wind's strength and gusts), its veer. `rain` once: how fast its drops fall (m/s, real), the most it leans (m across a meter of fall), how much a shower thickens it (a share, either way).",
+		"air": {"scale": 0.001, "open": 20.0, "ease": 14.0},
+		"stretch": {
+			"one_of": [
+				[
+					{"kind": "calm",
+						"long": {"roll": [35.0, 80.0]},
+						"breeze": {"roll": [0.45, 0.65]},
+						"squalls": {"roll": [0.15, 0.35]},
+						"wet": {"roll": [0.0, 0.2]},
+						"veer": {"roll": [-0.35, 0.35]}}, 2.0],
+				[
+					{"kind": "steady",
+						"long": {"roll": [35.0, 80.0]},
+						"breeze": {"roll": [0.9, 1.1]},
+						"squalls": {"roll": [0.5, 0.7]},
+						"wet": {"roll": [0.2, 0.4]},
+						"veer": {"roll": [-0.2, 0.2]}}, 2.0],
+				[
+					{"kind": "breezy",
+						"long": {"roll": [35.0, 80.0]},
+						"breeze": {"roll": [1.3, 1.6]},
+						"squalls": {"roll": [0.6, 1.0]},
+						"wet": {"roll": [0.2, 0.4]},
+						"veer": {"roll": [-0.35, 0.35]}}, 2.0],
+				[
+					{"kind": "gusty",
+						"long": {"roll": [35.0, 70.0]},
+						"breeze": {"roll": [1.05, 1.35]},
+						"squalls": {"roll": [1.5, 2.1]},
+						"wet": {"roll": [0.3, 0.6]},
+						"veer": {"roll": [-0.35, 0.35]}}, 1.5],
+				[
+					{"kind": "shower",
+						"long": {"roll": [35.0, 60.0]},
+						"breeze": {"roll": [0.95, 1.25]},
+						"squalls": {"roll": [0.9, 1.3]},
+						"wet": {"roll": [0.85, 1.0]},
+						"veer": {"roll": [-0.25, 0.25]}}, 1.0]]},
+		"squall": {"apart": {"roll": [22.0, 68.0]},
+			"rise": {"roll": [3.0, 7.0]},
+			"fall": {"roll": [6.0, 14.0]},
+			"peak": {"roll": [0.4, 0.8]},
+			"veer": {"roll": [-0.3, 0.3]}},
+		"rain": {"fall": 9.0, "lean": 0.6, "thicken": 0.7}}}

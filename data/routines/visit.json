@@ -1,0 +1,4 @@
+{"label": "Visit",
+	"blurb": "Comes in, hovers a while in slow circles, figure-eights and loops round a point over the city, and leaves.",
+	"chain": ["arrive", "hover", "turn", "leave"], "keep": "own", "from": "point", "least": 1, "most": 3, "pace": 0.85,
+	"leaving": 1.1, "high": true}

@@ -1,0 +1,3 @@
+{"label": "Willow", "blurb": "Golden stars drooping in long trails like a willow's branches, lingering and dimming to embers.",
+	"stars": 64, "drag": 1.6, "droop": 0.6, "life": 4.2, "trail": 0.28,
+	"cast": {"color": "#ffc15a", "first": 0.25}, "ember": 1.0}

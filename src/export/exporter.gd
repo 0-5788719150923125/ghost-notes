@@ -4,7 +4,8 @@ class_name Exporter
 ## Exporter - renders the visualization to a video in the background, as separate processes polled by PID.
 ##
 ## Persistent (main creates it once, never frees it), so an in-flight export and its status survive the song ending and the
-## return to the home screen. The Export button asks for a quality (720p@30 / 1080p@60 / 4K@60) and a path, then:
+## return to the home screen. The Export button asks for a quality (720p@30 / 1080p@60 / 4K@60, and 1440p@60 in portrait) and
+## a path, then:
 ##
 ##   1. Bake (headless): a one-shot `bake_runner` process analyzes the song into a spectrum cache, kept per song.
 ##   2. Render (Movie Maker): a second process loads the cache (`--bake-file`) and records the visualization and audio to a
@@ -42,18 +43,34 @@ const SAID_DONE := Color(0.82, 0.95, 0.86)
 # 1.5x rather than 2x because the cost is the scratch file, not time: the MJPEG intermediate grows 80%, which pulls Godot's
 # 4 GiB AVI wrap in from ~5.7 to ~3.1 minutes of 60 fps video (2x wraps at ~2.0 minutes). 4K stays native: 1.5x of it wraps
 # in about a minute.
+#
+# A render past the wrap is still whole: the encoder follows the AVI as it is written, while its header says "size unknown",
+# and reads its chunks straight through ([method _start_transcode] with `follow`); one encoded after the render has its
+# wrapped sizes repaired first ([method _repair_avi_sizes]). 4K at 60 fps passes 4 GiB in under two minutes, landscape or
+# portrait, and a long 4K export is made whole this way. A frame's cost is mostly the show's, not its pixels': a 4K export
+# renders about as fast as a 1080p one, both near 13x real time.
+#
+# The encode is x264 at one quality for every preset ([method transcode_args]), which picks the H.264 level from the size and
+# rate: 5.2 for 4K at 60 fps in either orientation (32400 macroblocks a frame), 5.1 for 1440 x 2560 at 60.
 const QUALITIES := [
 	{"label": "720p · 30 fps  (HD, smaller file)", "w": 1280, "h": 720, "fps": 30, "tag": "720p", "ss": 1.5},
 	{"label": "1080p · 60 fps  (Full HD)", "w": 1920, "h": 1080, "fps": 60, "tag": "1080p", "ss": 1.5},
 	{"label": "4K · 60 fps  (UHD, full resolution)", "w": 3840, "h": 2160, "fps": 60, "tag": "4k", "ss": 1.0},
 ]
+## The usual preset's place in every frame's list (Full HD at 60 fps), whose rate an audit counts frames at ([method
+## AuditSteps.fps]).
 const DEFAULT_QUALITY := 1
-## The portrait presets, the landscape ones turned. No 4K portrait: Shorts stop at 1080p and
-## Instagram at 1920 pixels wide.
+## The portrait presets: the landscape ones turned, and 1440 x 2560 between Full HD and 4K, smallest first. A portrait video
+## longer than [constant SHORT_MAX] goes up to YouTube as a regular video, played at up to 2160 x 3840, and TikTok takes up
+## to 4096 pixels a side. 1440 x 2560 is supersampled from 2160 x 3840 and 4K is native, so the two render alike: the 4K
+## the sharper, the 1440 the smoother edges and the smaller file.
 const PORTRAIT_QUALITIES := [
 	{"label": "720 x 1280 · 30 fps  (portrait: Shorts, Reels, TikTok)", "w": 720, "h": 1280, "fps": 30, "tag": "720p-portrait",
 		"ss": 1.5},
 	{"label": "1080 x 1920 · 60 fps  (portrait, Full HD)", "w": 1080, "h": 1920, "fps": 60, "tag": "1080p-portrait", "ss": 1.5},
+	{"label": "1440 x 2560 · 60 fps  (portrait, QHD)", "w": 1440, "h": 2560, "fps": 60, "tag": "1440p-portrait", "ss": 1.5},
+	{"label": "2160 x 3840 · 60 fps  (portrait 4K, full resolution)", "w": 2160, "h": 3840, "fps": 60, "tag": "4k-portrait",
+		"ss": 1.0},
 ]
 ## The standard (4:3) presets, an old screen's shape: a terminal's, a television's.
 const STANDARD_QUALITIES := [
@@ -310,16 +327,9 @@ func _build_ui() -> void:
 	add_child(_status)
 	_place_status()
 
-	# Quality picker, shown first when Export is pressed, before the save dialog.
+	# Quality picker, shown first when Export is pressed, before the save dialog; filled for the show's frame as it opens.
 	_quality_menu = PopupMenu.new()
-	for i in QUALITIES.size():
-		_quality_menu.add_item(QUALITIES[i].label, i)
-	_quality_menu.add_separator()
-	# a stretch of an earlier export rendered again ([Stitch])
-	_quality_menu.add_item("A stretch again, into an earlier export…", STRETCH_ID)
-	_quality_menu.set_item_tooltip(_quality_menu.get_item_index(STRETCH_ID),
-		"Render only a stretch of an export you made before - a late fix - and put it back in its place: the rest of the\n"
-		+ "video is copied as it was, never rendered again. The earlier file is kept beside it.")
+	_fill_qualities("landscape")
 	_quality_menu.id_pressed.connect(_on_quality)
 	add_child(_quality_menu)
 	_build_stretch_dialog()
@@ -631,9 +641,7 @@ func _on_stretch() -> void:
 	if got.size() >= 3:
 		var rate := got[2].split("/")
 		var fps := float(rate[0]) / maxf(1.0, float(rate[1])) if rate.size() == 2 else float(rate[0])
-		for q: Variant in qualities_for(Director.resolved_frame()):
-			if int(q.w) == int(got[0]) and int(q.h) == int(got[1]) and absf(float(q.fps) - fps) < 0.01:
-				fit = q
+		fit = quality_of(Director.resolved_frame(), int(got[0]), int(got[1]), fps)
 	if fit.is_empty():
 		_fail("⚠  %s is no export of this frame's qualities, so a stretch could not be encoded to match it" % old.get_file())
 		return
@@ -1297,38 +1305,7 @@ func _start_transcode(follow := false) -> void:
 	if not follow:
 		_pct = 0              # reset from the render's 100% so "Finalizing" starts fresh, not stuck full
 	_progress_reset()
-	# Color signaling. Godot's MJPEG is yuvj420p (full range, BT.601) and ffmpeg passes the pixels through untouched, but did
-	# not say so: without a `colr` box a player guesses BT.709 limited range for 1080p, which crushes the quarter to half of
-	# the frame below code 16 to black (this content is mostly shadow).
-	#
-	# `setparams` is required: the bare -color_primaries/-color_trc output options are silently ignored by ffmpeg 8.x;
-	# setparams stamps the frames, which the encoder reads. The matrix stays bt470bg because that is what Godot's writer
-	# used. Do not use ffmpeg's `colorspace` filter to force limited range: it clamps instead of scaling.
-	# a keyframe every 2 s - YouTube's guidance (x264 defaults to 250), and where a stretch is cut ([Stitch])
-	var gop := int(_quality.fps * Stitch.GOP_S)
-	# The downscale is the antialiasing resolve (see QUALITIES). lanczos rather than bicubic, which lands ~18% below ground
-	# truth in near-Nyquist energy (slightly soft). It must come before setparams, which stamps the outgoing frames.
-	var vf := "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt470bg:range=pc"
-	if _render_w() != int(_quality.w):
-		vf = "scale=%d:%d:flags=lanczos," % [int(_quality.w), int(_quality.h)] + vf
-	# following the render: read the AVI as it grows, and take a quiet file as the end of it
-	var input := PackedStringArray(["-i", _avi])
-	if follow:
-		input = PackedStringArray(["-nostdin", "-follow", "1", "-rw_timeout", str(FOLLOW_TIMEOUT_US),
-			"-i", "file:" + _avi])
-	var args := PackedStringArray(["-y", "-fflags", "+genpts"]) + input + PackedStringArray([
-		"-vf", vf,
-		# crf 20: the MJPEG intermediate is the quality floor (crf 16 gains +0.1 dB for +51% size). `-tune grain` is what pays:
-		# the default settings smear fine procedural detail (93.3% of high-frequency energy kept, 99.6% with grain tuning for
-		# +1% size). `format` rather than `fast` because grain tuning needs the extra analysis.
-		"-c:v", "libx264", "-crf", "20", "-preset", "medium", "-tune", "grain", "-pix_fmt", "yuv420p",
-		"-color_range", "pc", "-colorspace", "bt470bg",
-		"-color_primaries", "bt709", "-color_trc", "bt709", "-chroma_sample_location", "center",
-		# +faststart puts the index at the front: Instagram's API requires it
-		"-g", str(gop), "-keyint_min", str(gop), "-movflags", "+write_colr+faststart",
-		"-c:a", "aac", "-b:a", "192k",
-		"-progress", ProjectSettings.globalize_path(_PROGRESS_FILE), "-nostats", "-loglevel", "error",
-		_out])
+	var args := transcode_args(_quality, _avi, _out, ProjectSettings.globalize_path(_PROGRESS_FILE), follow)
 	_transcode_pid = Subprocess.start("ffmpeg", args, "transcode")
 	if follow:
 		_live_encode = _transcode_pid > 0
@@ -1346,6 +1323,44 @@ func _start_transcode(follow := false) -> void:
 		_state = "done"
 		_done_t = 30.0
 		_set_status("⚠  ffmpeg not found; raw file kept: %s" % _avi, Color(1.0, 0.7, 0.6))
+
+
+## ffmpeg's arguments for encoding the render's AVI at [param avi] into [param out] as preset [param q] has it ([method
+## _start_transcode]), its progress written to [param progress]; [param follow] reads the AVI as the render writes it.
+static func transcode_args(q: Dictionary, avi: String, out: String, progress: String, follow := false) -> PackedStringArray:
+	# Color signaling. Godot's MJPEG is yuvj420p (full range, BT.601) and ffmpeg passes the pixels through untouched, but did
+	# not say so: without a `colr` box a player guesses BT.709 limited range for 1080p, which crushes the quarter to half of
+	# the frame below code 16 to black (this content is mostly shadow).
+	#
+	# `setparams` is required: the bare -color_primaries/-color_trc output options are silently ignored by ffmpeg 8.x;
+	# setparams stamps the frames, which the encoder reads. The matrix stays bt470bg because that is what Godot's writer
+	# used. Do not use ffmpeg's `colorspace` filter to force limited range: it clamps instead of scaling.
+	# a keyframe every 2 s - YouTube's guidance (x264 defaults to 250), and where a stretch is cut ([Stitch])
+	var gop := int(float(q.fps) * Stitch.GOP_S)
+	# The downscale is the antialiasing resolve (see QUALITIES). lanczos rather than bicubic, which lands ~18% below ground
+	# truth in near-Nyquist energy (slightly soft). It must come before setparams, which stamps the outgoing frames.
+	var vf := "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt470bg:range=pc"
+	if render_size(q).x != int(q.w):
+		vf = "scale=%d:%d:flags=lanczos," % [int(q.w), int(q.h)] + vf
+	# following the render: read the AVI as it grows, and take a quiet file as the end of it
+	var input := PackedStringArray(["-i", avi])
+	if follow:
+		input = PackedStringArray(["-nostdin", "-follow", "1", "-rw_timeout", str(FOLLOW_TIMEOUT_US),
+			"-i", "file:" + avi])
+	var args := PackedStringArray(["-y", "-fflags", "+genpts"]) + input + PackedStringArray([
+		"-vf", vf,
+		# crf 20: the MJPEG intermediate is the quality floor (crf 16 gains +0.1 dB for +51% size). `-tune grain` is what pays:
+		# the default settings smear fine procedural detail (93.3% of high-frequency energy kept, 99.6% with grain tuning for
+		# +1% size). `format` rather than `fast` because grain tuning needs the extra analysis.
+		"-c:v", "libx264", "-crf", "20", "-preset", "medium", "-tune", "grain", "-pix_fmt", "yuv420p",
+		"-color_range", "pc", "-colorspace", "bt470bg",
+		"-color_primaries", "bt709", "-color_trc", "bt709", "-chroma_sample_location", "center",
+		# +faststart puts the index at the front: Instagram's API requires it
+		"-g", str(gop), "-keyint_min", str(gop), "-movflags", "+write_colr+faststart",
+		"-c:a", "aac", "-b:a", "192k",
+		"-progress", progress, "-nostats", "-loglevel", "error",
+		out])
+	return args
 
 
 ## Release the AVI's bytes the following encoder has already read. Linux only (a punched hole frees the blocks while the file
@@ -1662,11 +1677,17 @@ func _override_path() -> String:
 ## The size the scene is rendered at: the output size times the preset's supersample factor, rounded to an even number of
 ## pixels (yuv420p cannot encode an odd dimension). The output size is `_quality.w/h`; ffmpeg resolves one to the other.
 func _render_w() -> int:
-	return _even(int(_quality.w) * float(_quality.get("ss", 1.0)))
+	return render_size(_quality).x
 
 
 func _render_h() -> int:
-	return _even(int(_quality.h) * float(_quality.get("ss", 1.0)))
+	return render_size(_quality).y
+
+
+## The size preset [param q] is rendered at ([method _render_w]).
+static func render_size(q: Dictionary) -> Vector2i:
+	var ss := float(q.get("ss", 1.0))
+	return Vector2i(_even(int(q.w) * ss), _even(int(q.h) * ss))
 
 
 static func _even(v: float) -> int:
@@ -1681,20 +1702,51 @@ static func qualities_for(frame: String) -> Array:
 	return QUALITIES
 
 
-## The quality items as the show's frame has them: a portrait or standard show's two presets in the first two places, the
-## 4K one grayed with why. The items keep their ids.
+## The preset of [param frame]'s list an earlier export of [param w] x [param h] at [param fps] was made at, {} for none (a
+## stretch is encoded as its export was, [method _on_stretch]).
+static func quality_of(frame: String, w: int, h: int, fps: float) -> Dictionary:
+	for q: Dictionary in qualities_for(frame):
+		if int(q.w) == w and int(q.h) == h and absf(float(q.fps) - fps) < 0.01:
+			return q
+	return {}
+
+
+## Why a frame offers fewer presets than landscape, said on the landscape ones it lacks.
+const FEWER_WHY := {"standard": "No 4K in 4:3: an old screen's shape stops at 1080 lines."}
+
+
+## The quality menu's items for a show in [param frame], `{id, text, disabled, tip}` each: its presets smallest first, each
+## id its place in [method qualities_for]; then, where the frame has fewer than landscape, the rest of landscape's grayed
+## with why.
+static func quality_items(frame: String) -> Array[Dictionary]:
+	var list := qualities_for(frame)
+	var out: Array[Dictionary] = []
+	for i in list.size():
+		out.append({"id": i, "text": String(list[i].label), "disabled": false, "tip": ""})
+	for i in range(list.size(), QUALITIES.size()):
+		out.append({"id": i, "text": String(QUALITIES[i].label) + "  - landscape only", "disabled": true,
+			"tip": String(FEWER_WHY.get(frame, ""))})
+	return out
+
+
+## The quality items as the show's frame has them ([method quality_items]).
 func _label_qualities() -> void:
-	var list := qualities_for(Director.resolved_frame())
-	for i in QUALITIES.size():
-		var at := _quality_menu.get_item_index(i)
-		if at < 0:
-			continue
-		var have := i < list.size()
-		_quality_menu.set_item_text(at, String(list[i].label) if have else String(QUALITIES[i].label) + "  - landscape only")
-		_quality_menu.set_item_disabled(at, not have)
-		_quality_menu.set_item_tooltip(at, "" if have
-			else ("No 4K portrait: Shorts stop at 1080p and Instagram at 1920 pixels wide."
-			if Director.resolved_frame() == "portrait" else "No 4K in 4:3: an old screen's shape stops at 1080 lines."))
+	_fill_qualities(Director.resolved_frame())
+
+
+## The quality menu filled for [param frame], and under it a stretch of an earlier export rendered again ([Stitch]).
+func _fill_qualities(frame: String) -> void:
+	_quality_menu.clear()
+	for it: Dictionary in quality_items(frame):
+		_quality_menu.add_item(String(it["text"]), int(it["id"]))
+		var at := _quality_menu.get_item_index(int(it["id"]))
+		_quality_menu.set_item_disabled(at, bool(it["disabled"]))
+		_quality_menu.set_item_tooltip(at, String(it["tip"]))
+	_quality_menu.add_separator()
+	_quality_menu.add_item("A stretch again, into an earlier export…", STRETCH_ID)
+	_quality_menu.set_item_tooltip(_quality_menu.get_item_index(STRETCH_ID),
+		"Render only a stretch of an export you made before - a late fix - and put it back in its place: the rest of the\n"
+		+ "video is copied as it was, never rendered again. The earlier file is kept beside it.")
 
 
 ## The OS window an export records in, and the override's stretch: a window shaped like the frame. Under the project's

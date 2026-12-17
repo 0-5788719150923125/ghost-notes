@@ -39,6 +39,13 @@ LEVEL_TEXT = (
     "The morning was quiet, and the road ran on past the river.",
     "She opened the letter and read it twice before she put it down.",
 )
+# ...and the same passage for a voice read in another language, by its eSpeak language (`passage`).
+LEVEL_TEXTS = {
+    "es": (
+        "La mañana estaba tranquila, y el camino seguía más allá del río.",
+        "Abrió la carta y la leyó dos veces antes de dejarla.",
+    ),
+}
 # A change to the passage or the measure: every voice is measured again. (A level is kept, not a gain: TARGET
 # may move without it.)
 LEVEL_VERSION = 2
@@ -70,6 +77,12 @@ def speaking_level(audio, sr: int) -> float:
         return 0.0
     keep = ms >= loud * 10.0 ** (-LEVEL_GATE / 10.0)
     return float(np.sqrt(ms[keep].mean()))
+
+
+def passage(cfg: dict) -> tuple:
+    """The passage a voice read as `cfg` reads (its eSpeak language) is measured on: LEVEL_TEXT, or its language's."""
+    language = str(cfg.get("espeak", {}).get("voice", "")).split("-")[0]
+    return LEVEL_TEXTS.get(language, LEVEL_TEXT)
 
 
 def tokens_of(sentence: str) -> list:
@@ -110,7 +123,8 @@ class Levels:
 
     @staticmethod
     def measure(backend, voice: str, speaker: int, cfg: dict, sess) -> float:
-        """LEVEL_TEXT's speaking level in `voice`'s `speaker`, through the backend's own `_run`, nothing delivered."""
+        """The passage's speaking level in `voice`'s `speaker` (`passage`), through the backend's own `_run`, nothing
+        delivered."""
         import numpy as np
 
         # NO NOISE: a VITS model samples its sound and its timing on every render (Piper's noise_scale and noise_w),
@@ -119,7 +133,7 @@ class Levels:
         params = {"speaker": int(speaker), "phonemizer": "espeak", "lexicon": "off", "noise_scale": 0.0,
                   "noise_w": 0.0}
         takes = []
-        for sentence in LEVEL_TEXT:
+        for sentence in passage(cfg):
             audio, _spans = backend._run(tokens_of(sentence), voice, params, cfg, sess, "espeak")
             takes.append(np.asarray(audio, dtype=np.float32).ravel())
         sr = int(cfg.get("audio", {}).get("sample_rate", 22050))

@@ -74,6 +74,11 @@ const KINDS := {
 	"scopes": {"dir": "res://data/scopes", "schema": "res://src/audio/signal_scope.gd", "why": "authored"},
 	"bodies": {"dir": "res://data/bodies", "schema": "res://src/stage/cast.gd", "why": "authored"},
 	"waterfalls": {"dir": "res://data/waterfalls", "schema": "res://src/render/waterfall.gd", "why": "authored"},
+	"billows": {"dir": "res://data/billows", "schema": "res://src/world/cumulus.gd", "why": "authored"},
+	"fireworks": {"dir": "res://data/fireworks", "schema": "res://src/world/fireworks.gd", "why": "authored"},
+	"shells": {"dir": "res://data/shells", "schema": "res://src/world/fireworks.gd", "constant": "SHELL", "why": "authored"},
+	"routines": {"dir": "res://data/routines", "schema": "res://src/world/routines.gd", "why": "authored"},
+	"small_agents": {"dir": "res://data/small_agents", "schema": "res://src/world/small_agent.gd", "why": "authored"},
 }
 ## Where the words agents read are kept: their files are the catalog `rules` (`group/role`).
 const RULES_DIR := "res://rules"
@@ -90,6 +95,9 @@ const CATALOGS := {
 	"panels": {"script": "res://src/core/facets.gd", "constants": ["PANELS"]},
 	"layouts": {"dir": "res://data/layouts"},
 	"sounds": {"dir": "res://data/sounds"},
+	"tracks": {"script": "res://src/world/routines.gd", "constants": ["TRACKS"]},
+	"keeps": {"script": "res://src/world/routines.gd", "constants": ["KEEPS"]},
+	"starts": {"script": "res://src/world/routines.gd", "constants": ["FROM"]},
 }
 
 static var _read := {}               # path -> the file as read

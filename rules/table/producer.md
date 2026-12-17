@@ -33,7 +33,7 @@ The code gives: {{seed}}, {{spread_most}}, {{beats_most}}, the flags `chooses` (
 deck: the brief lists none), `habits` (there are earlier episodes, given as `past`) and `run` (code can run here,
 Evidence.can_run: a problem may be a computation), the dice ({{place}},
 {{year}}, {{hue}}, {{hour}}, {{direction}}), the show's own deck ({{deck_size}}, {{deck_names}}) or the
-box's range ({{box_lo}} to {{box_hi}}), the line the episode's title goes up in ({{uploads_as}}), and the
+box's range ({{box_lo}} to {{box_hi}}), the line the episode's title goes up in ({{uploads_as}}) and its hook ({{hooks_as}}), and the
 registries' keys for the reply's `frame` and `page` ({{frame_styles}}, {{windows}}, {{corners}},
 {{ornaments}}, {{pages}}, {{faces}}), and what the episode may bring onto its format's set (`has_offers`, `offers` - each
 {{thing}}, {{label}}, {{blurb}}, `many` - and {{offer_keys}}). }}
@@ -167,6 +167,8 @@ hangs. List only what is asked for, and nothing when nothing is:
 
 {{> agents/episode.title}}
 
+{{> agents/episode.hook}}
+
 INSPIRATION. These numbers were drawn for this episode. Let them push the episode somewhere this show has
 never been - a culture, a period, a material, a mood - without being literal about them: a place {{place}}; a
 year {{year}}; a hue {{hue}} degrees; the hour {{hour}}:00. Before deciding, brainstorm twelve sharply
@@ -190,6 +192,7 @@ the first that comes; `habits` first of all when there are earlier episodes }}
   "brainstorm": ["twelve one-line directions"],
   "minutes": [{{minutes_lo}}, {{minutes_hi}}],
   "episode_title": "this episode's title, in title case{{#uploads_as}} - its own part of the line the video goes up as{{/uploads_as}}",
+  "hook": "the line the video goes up as on a short-video feed, as HOOK above says",
   "description": "the video's YouTube description, in the genre's own shape (a greeting, what this episode covers, the usual disclaimers and calls to action) and told the show's way; three short paragraphs, no emoji, no links; then, word for word with its links, whatever the brief says every description must carry",
   "tags": ["eight to twelve search tags, the genre's own"],
   "audience": "who this episode says it is for, by what they already know and care about - never by their age",
@@ -239,6 +242,7 @@ the first that comes; `habits` first of all when there are earlier episodes }}
   "brainstorm": ["twelve one-line directions"],
   "minutes": [{{minutes_lo}}, {{minutes_hi}}],
   "episode_title": "this episode's title, in title case{{#uploads_as}} - its own part of the line the video goes up as{{/uploads_as}}",
+  "hook": "the line the video goes up as on a short-video feed, as HOOK above says",
   "description": "the video's YouTube description, in the genre's own shape and told the show's way; three short paragraphs, no emoji, no links; then, word for word with its links, whatever the brief says every description must carry",
   "tags": ["eight to twelve search tags, the genre's own"],
   "audience": "who this episode says it is for, by what they already know and care about - never by their age",

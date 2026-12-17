@@ -111,6 +111,11 @@ static func set_client(key: String, secret: String) -> String:
 	for t: Variant in [k, s]:
 		if String(t).contains(" ") or String(t).contains("\n"):
 			return "a Client key or secret has no spaces in it - copy it again from TikTok for Developers"
+		# TikTok's page shows each as dots until its eye is clicked, and copying the field copies the dots.
+		if String(t).contains("•") or String(t).contains("*"):
+			return "that is the hidden dots - click the eye beside it on TikTok for Developers, then copy it"
+	if k == s:
+		return "the Client key and the Client secret are not the same - copy each from its own box"
 	if k != str(client().get("client_key", "")):
 		_forget_account()
 	return _write(_path("client.json"), JSON.stringify({"client_key": k, "client_secret": s}, "\t"), true)

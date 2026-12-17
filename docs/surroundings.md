@@ -29,7 +29,7 @@ Every light preset is a row of numbers each host reads as it can: a desk its lam
 
 Source: [src/world/surroundings.gd](../src/world/surroundings.gd)
 
-### Kinds (29)
+### Kinds (31)
 
 Each kind of element (`Surroundings.KINDS`): the Dex's shelf it stands on, and whether a scene has at most one.
 
@@ -39,6 +39,8 @@ Each kind of element (`Surroundings.KINDS`): the Dex's shelf it stands on, and w
 | `sky` The room's fill | `light` | yes | The light filling the room from its sky and its walls - a dim blue at night, pale by day - its color and how strong; with none the room fills with nothing. |
 | `sun` Sun or moon | `light` | yes | The sun or the moon falling through the room's window across the work, the window's bars in its light, clouds and birds passing it. |
 | `city_lights` City lights | `light` | yes | The lights of a city seen from above: how many of its lamps flicker and how, windows lit on its buildings, and beams of light running down its streets. |
+| `cumulus` Billowing clouds | `light` | yes | Great billowing clouds heaped over a city seen from above, flat-bottomed and towering, drifting on one wind: lit by the moon on their tops and by the city's lights on their bellies, their shadows passing over the streets, the middle of the city kept clearer. |
+| `fireworks` Fireworks | `light` | yes | Fireworks over a city now and then: one or two shells sent up every so often from its streets, and once in a while a short volley of many - peonies, chrysanthemums trailing sparks, rings, drooping golden willows and crossettes - each lighting the city beneath it for a moment. |
 | `room_lamp` A light in the room | `light` |  | A light out of the shot - a screen, a street lamp, a fire, candles, a lantern - from a side of the room. |
 | `shafts` Light shafts | `light` |  | Shafts of light through the haze - through a window, a crack, the leaves: each a column as wide as the gap it came through, landing in a bright patch its own size. |
 | `beams` Colored beams | `light` |  | Beams of colored light from fixtures hung high over the scene, as a stage's or a club's: some hold still and some sweep, each keeps a color a while and moves on to another, some strobe. |
@@ -222,6 +224,9 @@ Size, glow, speed and color default to each kind's own (the table's `Effects.MOT
 | `gusts` Gusts | How gusty it is: 0 a steady wind, 1 every gust far over the breeze. | `fraction` | 0 to 1 | 0.3 to 0.7, on a grid of 0.05 |
 | `lulls` Lulls | How far it dies away between its gusts: 0 a constant wind, 1 falling to nothing before the next gust swells. | `fraction` | 0 to 1 | 0.3 to 0.6, on a grid of 0.05 |
 | `draft` Draft | How much of it gets in where a flame burns, leaning it and moving its light and its shadows: 0 a wind only heard, 1 the open air. | `fraction` | 0 to 1 | 0.25 to 0.6, on a grid of 0.05 |
+| `turn` Wind direction | Which way it blows over a city seen from above (degrees): 0 left to right as the city is first seen, 90 toward the viewer. Its clouds, fog, rain and fireworks' smoke all go this way. | `angle` | -180 to 180 | -180 to 180, on a grid of 5 |
+| `change` Weather | How much the weather over a city changes through the show: 0 one steady wind; more, calm stretches, breezier ones and gusty spells of squalls in turn, a shower passing now and then. | `fraction` | 0 to 1 | 0.3 to 0.7, on a grid of 0.05 |
+| `showers` Showers | How much a passing shower thickens the rain over a city, and a dry spell thins it: 0 the rain as it is. | `fraction` | 0 to 1 | 0.3 to 0.7, on a grid of 0.05 |
 
 ### Heard: `fire` (`SOUND_FIELDS`)
 

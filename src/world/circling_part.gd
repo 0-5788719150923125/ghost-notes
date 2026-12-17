@@ -1,16 +1,19 @@
 extends FormatPart
 class_name CirclingPart
 
-## CirclingPart - the world's eye over what stands, its cameras taking turns over the show ([method Cameras.turns_at]: the
-## Camera card's cameras of the format, each from where its Takes over at puts it, cut to or flown to): circling the city
-## lazily from high above (`circle`, round the middle of the box the format's distributions fill, `stood_box`,
-## [DistributedPart]), circling one district of it lower and nearer (`aerial`), or drifting down one of its streets a little
-## over the heads of whoever walks there (`street`, along the streets the distributions cut, `streets`). Overhead and over a
-## district it rises and falls and draws nearer and farther a little as it goes, so it never feels like a turntable. Seen as a
-## tilt-shift photograph of a model ([MiniatureSheet]), the sheet hung nearer the lower the eye is, so a street's walls stand
-## behind it.
+## CirclingPart - the world's eye over what stands, its cameras taking turns over the show ([method Cameras.turns_at]: the Camera
+## card's cameras of the format, each from where its Takes over at puts it, taking over by its Transition): circling the city
+## lazily from high above (`circle`, round the middle of the box the format's distributions fill, `stood_box`, [DistributedPart]),
+## circling one district of it lower and nearer (`aerial`), or drifting down one of its streets a little over the heads of whoever
+## walks there (`street`, along the streets the distributions cut, `streets`). Overhead and over a district it rises and falls and
+## draws nearer and farther a little as it goes, so it never feels like a turntable. Seen as a tilt-shift photograph of a model
+## ([MiniatureSheet]), the sheet hung nearer the lower the eye is, so a street's walls stand behind it.
 ##
-## A pure function of show time ([method turned]): a render, a scrub and the live show see one shot at one moment. Which
+## A camera takes over from the one before it by its Transition over its Transition over ([method seen]): dissolving, the shot
+## before drawn by a camera of its own in the same world and laid over the stage, fading ([constant OVER_LAYER]; drawn only while
+## it shows); flown there; or through black. Each camera's tilt-shift sheet is on a layer of its own, left out of the other's.
+##
+## A pure function of show time ([method seen]): a render, a scrub and the live show see one shot at one moment. Which
 ## district and which street, and how far either way a turn is drawn, are the episode's number's - each entry taken once as the
 ## list, the show's length, the number or the streets change ([method taken]), never by name in a frame.
 ##
@@ -34,7 +37,26 @@ const SHEET_LEAST := 0.002
 const AHEAD := 0.3
 const ENDS := 0.06
 
+## The visual layers of the eye's own tilt-shift sheet and of the one over the shot a dissolve fades away, each left out of the
+## other's camera; and the canvas layer that shot and a change's black are laid on: over the world, under all else drawn there.
+const SHEET_LAYER := 1 << 8
+const AWAY_LAYER := 1 << 9
+const OVER_LAYER := -1
+## How a camera takes over from the one before it, by its `transition`.
+enum Change { DISSOLVE, FLY, BLACK }
+const CHANGES := {"dissolve": Change.DISSOLVE, "fly": Change.FLY, "black": Change.BLACK}
+
 var _mini: MiniatureSheet = null
+## The shot a dissolve fades away: its viewport (the stage's world, drawn only while it shows), camera and sheet, and where it
+## and a change's black are laid over the stage.
+var _st: SubViewport = null
+var _away: SubViewport = null
+var _away_cam: Camera3D = null
+var _away_mini: MiniatureSheet = null
+var _over: CanvasLayer = null
+var _away_rect: TextureRect = null
+var _black: ColorRect = null
+var _away_on := false
 var _aspect := 9.0 / 16.0
 var _force := Cameras.InForce.new()
 ## Its settings, read where they change ([method settings_changed]).
@@ -64,6 +86,16 @@ class Taken:
 	var draw := 0.0
 	var draw2 := 0.0
 	var glide := 0.0
+	var change := Change.FLY
+
+
+## What the eye sees at a moment ([method seen]): the shot it is flown by, the shot before still showing over it as a dissolve
+## fades it (`away`, null none, `away_alpha` of it), and how dark a change through black has the frame (`black`, 0-1).
+class Seen:
+	var shot: EyeShot
+	var away: EyeShot = null
+	var away_alpha := 0.0
+	var black := 0.0
 
 
 ## The shot at show time [param t] of what fills [param box] (meters; empty: a city [param width] wide at the middle), flown by
@@ -190,6 +222,7 @@ static func taken_of(entry: Dictionary, index: int, seed: int, box: AABB, street
 	k.entry = entry
 	var fields: Dictionary = Registry.field(Cameras.REGISTRY, String(entry.get("sort", "")), "fields", {})
 	k.glide = Cameras.value(entry, "glide") if fields.has("glide") else 0.0
+	k.change = CHANGES.get(Cameras.choice(entry, "transition"), Change.DISSOLVE) if fields.has("transition") else Change.FLY
 	match String(entry.get("sort", "")):
 		"aerial":
 			k.way = Way.DISTRICT
@@ -223,21 +256,41 @@ static func of_taken(t: float, since: float, k: Taken, box: AABB, width := 2.6) 
 	return shot(t, k.entry, box, width, since)
 
 
-## The shot at show time [param t] of a show [param length] seconds long (0 while not known), its cameras [param list] (the
-## format's in force) taking turns drawn with [param seed], over what fills [param box], each as [param takes] takes it ([method
-## taken], in the list's order): the turn's own, flown to from the one before over its Arrives over. [param starts] is [method
-## Cameras.turn_starts]' answer where kept.
+## The shot the eye is flown by at show time [param t] ([method seen]'s `shot`).
 static func turned(t: float, list: Array, length: float, seed: int, box: AABB, takes: Array[Taken], width := 2.6,
 		starts: Array = []) -> EyeShot:
+	return seen(t, list, length, seed, box, takes, width, starts).shot
+
+
+## What the eye sees at show time [param t] of a show [param length] seconds long (0 while not known), its cameras [param list]
+## (the format's in force) taking turns drawn with [param seed], over what fills [param box], each as [param takes] takes it
+## ([method taken], in the list's order): the turn's own shot, taking over from the one before by its Transition over its
+## Transition over, eased - the shot before dissolving away over it, flown from, or shown until the frame is black and the
+## turn's own coming out of it. [param starts] is [method Cameras.turn_starts]' answer where kept.
+static func seen(t: float, list: Array, length: float, seed: int, box: AABB, takes: Array[Taken], width := 2.6,
+		starts: Array = []) -> Seen:
+	var out := Seen.new()
 	var turn := Cameras.turns_at(list, t, length, seed, starts)
 	if turn == null or turn.index >= takes.size():
-		return shot(t, {}, box, width)
+		out.shot = shot(t, {}, box, width)
+		return out
 	var now := takes[turn.index]
-	var s := of_taken(t, turn.t0, now, box, width)
-	if now.glide > 0.0 and not turn.before.is_empty() and t - turn.t0 < now.glide and turn.before_index < takes.size():
-		var was := of_taken(t, turn.before_t0, takes[turn.before_index], box, width)
-		s = was.toward(s, Hands.smooth((t - turn.t0) / now.glide), box.get_center())
-	return s
+	out.shot = of_taken(t, turn.t0, now, box, width)
+	var u := (t - turn.t0) / now.glide if now.glide > 0.0 else 1.0
+	if u >= 1.0 or turn.before.is_empty() or turn.before_index >= takes.size():
+		return out
+	var was := of_taken(t, turn.before_t0, takes[turn.before_index], box, width)
+	match now.change:
+		Change.FLY:
+			out.shot = was.toward(out.shot, Hands.smooth(u), box.get_center())
+		Change.DISSOLVE:
+			out.away = was
+			out.away_alpha = 1.0 - Hands.smooth(u)
+		Change.BLACK:
+			if u < 0.5:
+				out.shot = was
+			out.black = 1.0 - Hands.smooth(absf(u * 2.0 - 1.0))
+	return out
 
 
 ## How far in front of the lens the tilt-shift sheet hangs for shot [param s] over ground at [param floor_y] (m): a share of the
@@ -264,13 +317,48 @@ func settings_changed() -> void:
 	_width = float(setting("width"))
 
 
-func mount(_st: SubViewport) -> void:
+func mount(st: SubViewport) -> void:
 	settings_changed()
 	var band := vec2("band")
 	_mini = MiniatureSheet.new(band, SHEET)
 	_mini.name = "Miniature"
+	_mini.layers = SHEET_LAYER
+	_away_mini = MiniatureSheet.new(band, SHEET)
+	_away_mini.name = "MiniatureAway"
+	_away_mini.layers = AWAY_LAYER
 	if format.world_root != null:
 		format.world_root.add_child(_mini)
+		format.world_root.add_child(_away_mini)
+	_st = st
+	_away = SubViewport.new()
+	_away.name = "TransitionAway"
+	for k: Variant in WorldStage.STAGE:
+		_away.set(k, WorldStage.STAGE[k])
+	_away.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	_away.size = st.size
+	_away_cam = Camera3D.new()
+	_away_cam.cull_mask = 0xFFFFF & ~SHEET_LAYER
+	_away.add_child(_away_cam)
+	st.add_child(_away)
+	_away_cam.current = true
+	_over = CanvasLayer.new()
+	_over.name = "Transition"
+	_over.layer = OVER_LAYER
+	_away_rect = TextureRect.new()
+	_away_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_away_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_away_rect.stretch_mode = TextureRect.STRETCH_SCALE
+	_away_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_away_rect.texture = _away.get_texture()
+	_away_rect.visible = false
+	_black = ColorRect.new()
+	_black.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_black.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_black.color = Color(0.0, 0.0, 0.0, 0.0)
+	_black.visible = false
+	_over.add_child(_away_rect)
+	_over.add_child(_black)
+	st.add_child(_over)
 
 
 func on_stage_resized(size: Vector2) -> void:
@@ -294,9 +382,17 @@ func after_advance(_delta: float) -> void:
 		_streets_of = [streets, box]
 		_starts = Cameras.turn_starts(list, length, _seed)
 		_takes = taken(list, _seed, box, streets, _width)
-	var s := turned(format.now(), list, length, _seed, box, _takes, _width, _starts) if not _starts.is_empty() \
-		else shot(format.now(), _force.entry(format.feed.cameras if format.feed != null else [], format.key, _sort), box, _width)
-	var sheet := sheet_for(s, box.position.y if box.size.length() > 0.0 else 0.0)
+	var v: Seen = null
+	if not _starts.is_empty():
+		v = seen(format.now(), list, length, _seed, box, _takes, _width, _starts)
+	else:
+		v = Seen.new()
+		v.shot = shot(format.now(), _force.entry(format.feed.cameras if format.feed != null else [], format.key, _sort), box,
+			_width)
+	var s := v.shot
+	var floor_y := box.position.y if box.size.length() > 0.0 else 0.0
+	var sheet := sheet_for(s, floor_y)
+	cam.cull_mask = cam.cull_mask & ~AWAY_LAYER
 	cam.global_transform = s.transform()
 	cam.keep_aspect = Cameras.keep(_aspect)
 	cam.fov = s.fov
@@ -306,9 +402,57 @@ func after_advance(_delta: float) -> void:
 	if _mini != null:
 		_mini.far = sheet
 		_mini.before(s, _aspect)
+	_changes(v, floor_y, cam)
+
+
+## Lays [param v]'s shot dissolving away and its black over the stage, the eye [param cam]'s look kept by the camera that draws
+## that shot; nothing drawn where none shows.
+func _changes(v: Seen, floor_y: float, cam: Camera3D) -> void:
+	if _over == null:
+		return
+	var away := v.away != null and v.away_alpha > 0.002
+	_black.visible = v.black > 0.002
+	_black.color = Color(0.0, 0.0, 0.0, v.black)
+	_away_rect.visible = away
+	if away != _away_on:
+		_away_on = away
+		_away.render_target_update_mode = SubViewport.UPDATE_ALWAYS if away else SubViewport.UPDATE_DISABLED
+		if away:
+			_away.msaa_3d = _st.msaa_3d
+			_away.screen_space_aa = _st.screen_space_aa
+			_away.use_taa = _st.use_taa
+			_away.use_debanding = _st.use_debanding
+			_away.scaling_3d_mode = _st.scaling_3d_mode
+			_away.scaling_3d_scale = _st.scaling_3d_scale
+			_away.mesh_lod_threshold = _st.mesh_lod_threshold
+			_away.use_hdr_2d = _st.use_hdr_2d
+	if not away:
+		_away_mini.visible = false
+		return
+	if _away.size != _st.size:
+		_away.size = _st.size
+	_away_cam.environment = cam.environment
+	_away_cam.attributes = cam.attributes
+	var sheet := sheet_for(v.away, floor_y)
+	_away_cam.global_transform = v.away.transform()
+	_away_cam.keep_aspect = cam.keep_aspect
+	_away_cam.fov = v.away.fov
+	_away_cam.near = sheet * 0.4
+	_away_cam.far = maxf(v.away.eye.distance_to(v.away.at) * 6.0, 10.0)
+	_away_mini.far = sheet
+	_away_mini.before(v.away, _aspect)
+	_away_rect.modulate = Color(1.0, 1.0, 1.0, v.away_alpha)
 
 
 func release() -> void:
-	if _mini != null and is_instance_valid(_mini):
-		_mini.queue_free()
+	for n: Node in [_mini, _away_mini, _away, _over]:
+		if n != null and is_instance_valid(n):
+			n.queue_free()
 	_mini = null
+	_away_mini = null
+	_away = null
+	_away_cam = null
+	_over = null
+	_away_rect = null
+	_black = null
+	_away_on = false

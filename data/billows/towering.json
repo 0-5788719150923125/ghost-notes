@@ -1,0 +1,10 @@
+{"label": "Towering",
+	"blurb": "Fewer, taller heaps: a narrower base under puffs piled high, their tops rounded and bright, dark bellies over the city.",
+	"deck": {"reach": 0.3, "spacing": 0.95, "lift": 0.08, "sizes": [0.8, 1.3], "heaps": [1.4, 1.9], "stretch": [1.0, 1.2]},
+	"rings": [{"count": 5, "out": 0.28, "radius": [0.2, 0.26], "up": [0.0, 0.0]},
+		{"count": 4, "out": 0.17, "radius": [0.24, 0.32], "up": [0.25, 0.42]},
+		{"count": 3, "out": 0.08, "radius": [0.2, 0.27], "up": [0.65, 0.9]}],
+	"strew": {"angle": 0.3, "out": [0.7, 1.1]},
+	"look": {"edge": 0.28, "sharp": 3.6, "grain": 12.0, "octaves": [0.7, 0.24, 0.06], "forward": 0.6, "moonlit": 2.6,
+		"skylit": 0.5, "glow": 1.8, "soft_far": 0.7, "veil": [0.15, 0.12, 0.7]},
+	"shade": {"spread": 1.0, "core": 0.5}}

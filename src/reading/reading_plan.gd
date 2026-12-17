@@ -61,7 +61,8 @@ const OUTRO_WORDS_PER_SECOND := 3.5
 ## sentence the next piece of a growing reading starts at.
 ##
 ## The speaker cues are resolved here and nowhere else: past this point a chunk carries a speaker's name and every
-## consumer (the request, the seam, the room) reads its settings from that.
+## consumer (the request, the seam, the room) reads its settings from that. [param ask] `spoken_in` (`{speaker: language}`, as
+## eSpeak names it, [method Delivery.language_of]) cuts a speaker's words for a voice reading another language than English.
 static func make(body: String, title: String, ask: Dictionary, from_sentence := 0) -> Dictionary:
 	var out: Array = []
 	var sentence_no := from_sentence
@@ -75,7 +76,8 @@ static func make(body: String, title: String, ask: Dictionary, from_sentence := 
 				# Asked per passage rather than of the whole box, so a macro in a stripped authoring note is not reported as
 				# missing from the reading.
 		bare.append_array(TextNorm.unresolved_macros(text))
-		var part := cut(text, sentence_no, (seg as Dictionary).get("holds", []), (seg as Dictionary).get("said", {}))
+		var lang := String((ask.get("spoken_in", {}) as Dictionary).get(who, ""))
+		var part := cut(text, sentence_no, (seg as Dictionary).get("holds", []), (seg as Dictionary).get("said", {}), lang)
 		var chunks: Array = part["chunks"]
 		sentence_no = int(part["sentence_no"])
 		if chunks.is_empty():
@@ -494,7 +496,9 @@ static func _weld_ahead(piece: String, opening: String) -> Array:
 ## [param holds] are the lengths of its hesitations in text order ([method passages]), handed out as the phonemizer
 ## meets the sentinels that mark their places. `sentence_no` runs across the whole script, not per passage:
 ## [Subtitles] windows the display by that index, and two speakers sharing a number would be drawn at once.
-static func cut(body: String, sentence_no: int, holds: Array = [], said := {}) -> Dictionary:
+## [param lang]: the language the words are read in ([method Phonemes.parse]); in another than English no word is sent `rare`
+## (a dictionary's reading is English).
+static func cut(body: String, sentence_no: int, holds: Array = [], said := {}, lang := "") -> Dictionary:
 	var out: Array = []
 	var toks: Array = []
 	var words: Array = []
@@ -502,7 +506,7 @@ static func cut(body: String, sentence_no: int, holds: Array = [], said := {}) -
 	var after := 0.0               # the rest spliced in after the token being built
 	var hold_i := 0
 	var sentences := 0
-	var parsed := Phonemes.parse(body, said)
+	var parsed := Phonemes.parse(body, said, lang)
 	var stressed_at := Delivery.stressed_words(parsed)
 	var flat := -1
 	var from := {}                # where the chunk being built begins in the text: {line, para}
@@ -580,7 +584,7 @@ static func cut(body: String, sentence_no: int, holds: Array = [], said := {}) -
 					tok["say"] = String(w["say"])
 						# A word no dictionary holds (the audit's UNKNOWN), spelled as written: eSpeak would be guessing, so the
 						# host reads it as Wiktionary has it, its full vowels stressed (lexicon.py)
-			elif Phonemes.guessed(w):
+			elif lang.is_empty() and Phonemes.guessed(w):
 				tok["rare"] = true
 						# A word spelled with a letter held ("sooo"): its text is the plain word, held as long as its letters say
 						# ([Stretched]). Sent only when set.

@@ -180,7 +180,7 @@ def curve_at(points, u: float) -> float:
 
 
 def at(blend: dict, u: float | None) -> dict:
-    """`blend` with each reader's weight read at `u` (None: each curve's mean) - the one weight `make`, `british` and
+    """`blend` with each reader's weight read at `u` (None: each curve's mean) - the one weight `make`, `accent` and
     `gain` take. Where every weight is nothing, each counts once."""
     voices = []
     for r, w, part in blend["voices"]:
@@ -296,18 +296,23 @@ def rows_along(blend: dict, rows: list, places, pos0: float = 0.0, table: dict |
     return out
 
 
-def british(blend: dict, accents: list) -> bool:
-    """Whether `blend` is read British: its accent if said, else that of its heaviest reader on the prosody
-    side across the paragraph (`accents`, each reader's "GB" or "US", in its order) - the first of the heaviest.
-    Read off each curve's mean, so a reading never changes accent between its sentences."""
+def accent(blend: dict, accents: list) -> str:
+    """The accent `blend` is read in: its own if it says one ("GB" british, "US" american), else that of its heaviest
+    reader on the prosody side across the paragraph (`accents`, each reader's - "US", "GB", "ES" - in its order), the
+    first of the heaviest. Read off each curve's mean, so a reading never changes accent between its sentences."""
     if blend["accent"]:
-        return blend["accent"] == "british"
+        return "GB" if blend["accent"] == "british" else "US"
     mean = at(blend, None)
     weights = [w for _r, w, _p in mean["voices"]]
     parts = [p for _r, _w, p in mean["voices"]]
     _tw, pw = sides(blend["method"], weights, parts)
     heaviest = max(range(len(pw)), key=lambda i: (pw[i], -i))
-    return accents[heaviest] == "GB"
+    return accents[heaviest]
+
+
+def british(blend: dict, accents: list) -> bool:
+    """Whether `blend` is read British (`accent`)."""
+    return accent(blend, accents) == "GB"
 
 
 def gain(blend: dict, gains: list, u: float = 0.5) -> float:

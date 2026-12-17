@@ -22,6 +22,9 @@ class_name EnvironmentPart
 ## ([member EnvironmentRig.tune_own]: a lamp, candles). One whose look changed says [method redress]. A part with a room light of
 ## its own asks `environment_room` whether the Environment lights the room instead ([method environment_room]).
 ##
+## A format whose world is built small names its weather's recipe (`weather`, [Weather]): where the note has a Wind this part
+## answers `wind_carried`, the one wind its fog follows and its other parts drift on.
+##
 ## Applied as the reading's document changes ([LiveDocument], counted here, never compared), ticked each frame, let go as the
 ## format leaves (a session's end only forgets the document, so the next one dresses it again with its own seed).
 ##
@@ -67,6 +70,8 @@ const FIELDS := {
 		"of": {"type": "map",
 		"blurb": "An Environment element: its `kind` and that kind's fields ([method Surroundings.fields_of])."}, "default": [],
 		"blurb": "The Environment entries a note shown in it starts with, placed in its block once ([method Surroundings.placed]): the light it opens in, which the note can change or take away (none, and nothing lights the scene but what burns or shines in it)."},
+	"weather": {"label": "Weather", "type": "text", "default": "",
+		"blurb": "The recipe of its world's weather, a file of `data/draws/` (`weather_city`: its scale, its stretches of weather, squalls and showers, [Weather]): where the note has a Wind, one wind at the world's scale that its fog follows and its parts ask (`wind_carried`). None: the wind is only heard and leans flames."},
 }
 
 var _rig: EnvironmentRig = null
@@ -241,6 +246,7 @@ func apply(doc: Variant) -> void:
 		_rig.room_hot = float(given["room_hot"])
 	_rig.air_seed = int(given["air_seed"]) if given.has("air_seed") \
 		else hash([format.feed.session_seed(), String(setting("air_salt"))])
+	_rig.weather_key = String(setting("weather")) if setting("weather") is String else ""
 	_rig.apply(d.get("environment"), given.get("elements", []) if given.get("elements") is Array else [])
 	for p in format.parts:
 		if p.has_method("dressed"):
@@ -251,6 +257,17 @@ func apply(doc: Variant) -> void:
 ## Surroundings.placed]).
 func placed(raw: Variant) -> Dictionary:
 	return Surroundings.placed(raw, setting("start"))
+
+
+## The world's one wind at show time [param t] ([constant Format.QUESTIONS] `wind_carried`, [method EnvironmentRig.wind_carried]):
+## `{carried, velocity, strength}` (m and m/s as Vector3 in xz, 0-1), {} with no weather.
+func wind_carried(t: float) -> Dictionary:
+	return _rig.wind_carried(t) if _rig != null else {}
+
+
+## The world's weather as planned ([constant Format.QUESTIONS] `weather_plan`), null with no Wind or no weather.
+func weather_plan() -> Weather.Plan:
+	return _rig.weather if _rig != null else null
 
 
 ## Dressed again at the next frame: what a format whose look changed says.

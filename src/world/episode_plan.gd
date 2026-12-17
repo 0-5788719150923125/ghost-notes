@@ -258,10 +258,12 @@ static func minutes_in(plan: Dictionary) -> Array:
 
 
 ## The show's [param line] under its name as this episode shows it: its macros filled from the show's [param names] (title,
-## author, book) and this episode's title and seed.
+## author, book) and this episode's title, hook (its title where it has none) and seed.
 static func byline(names: Dictionary, line: String, plan: Dictionary, seed: int) -> String:
-	return Macros.line(line,
-		names.merged({"episode": String(plan.get("episode_title", "")).strip_edges(), "seed": str(seed)}, true))
+	var titled := String(plan.get("episode_title", "")).strip_edges()
+	var hooked := String(plan.get("hook", "")).strip_edges()
+	return Macros.line(line, names.merged({"episode": titled, "hook": hooked if not hooked.is_empty() else titled,
+		"seed": str(seed)}, true))
 
 
 # --- a passage of it: as its reader is told it, and as it lands --------------------------------------------------

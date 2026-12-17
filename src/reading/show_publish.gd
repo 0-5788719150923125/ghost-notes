@@ -15,6 +15,8 @@ const YouTube := preload("res://src/export/youtube.gd")
 const Macros := preload("res://src/core/macros.gd")
 ## How long a description typed waits before it is kept, seconds.
 const QUIET := 0.8
+## Where an episode's hook will stand in the line it goes up in ([method hook_shape]).
+const HOOK_MARK := "[hook]"
 
 var card: EpisodesCard
 ## What every upload of the show says, "" for what each episode's plan wrote.
@@ -134,8 +136,10 @@ func exporting(ep: Episode) -> bool:
 ## What the macros of the show's lines stand for at episode [param ep], null for none: the show's title, author and book, and the
 ## episode's title and seed.
 func names_of(ep: Episode) -> Dictionary:
-	return {"title": card.line("title"), "author": card.line("author"), "book": card.line("book"),
-		"episode": String(ep.fact("titled")) if ep != null else "", "seed": str(ep.seed) if ep != null else ""}
+	var titled := String(ep.fact("titled")) if ep != null else ""
+	var hooked := String(ep.fact("hooked")) if ep != null else ""
+	return {"title": card.line("title"), "author": card.line("author"), "book": card.line("book"), "episode": titled,
+		"hook": hooked if not hooked.is_empty() else titled, "seed": str(ep.seed) if ep != null else ""}
 
 
 func byline_of(ep: Episode) -> String:
@@ -162,6 +166,27 @@ func uploads_as() -> String:
 	var ep := card.open_episode()
 	return YouTube.title_shape(_youtube.template() if _youtube != null else YouTube.TITLE_TEMPLATE,
 		{"title": card.line("title"), "seed": str(ep.seed) if ep != null else ""}, YouTube.EPISODE_MARK)
+
+
+## The line the next episode's hook goes up in, [constant HOOK_MARK] where it will stand ([method hook_shape]): what whoever
+## writes it is shown, "" where the line names no hook.
+func hooks_as() -> String:
+	var ep := card.open_episode()
+	return hook_shape(_youtube.template() if _youtube != null else YouTube.TITLE_TEMPLATE,
+		{"title": card.line("title"), "seed": str(ep.seed) if ep != null else ""})
+
+
+## The line an episode's hook goes up in, for whoever writes it before it exists: [param template] with [param values] filled in,
+## [constant HOOK_MARK] where the hook will stand and [constant YouTube.EPISODE_MARK] where the episode's title will ("[hook]
+## #Show"). "" when the line names no hook.
+static func hook_shape(template: String, values: Dictionary) -> String:
+	if not template.contains("%hook%"):
+		return ""
+	var v := {"date": "[date]"}
+	v.merge(values, true)
+	v["episode"] = YouTube.EPISODE_MARK
+	v["hook"] = HOOK_MARK
+	return Macros.line(template, v)
 
 
 # --- on the YouTube card --------------------------------------------------------------------------------------------------

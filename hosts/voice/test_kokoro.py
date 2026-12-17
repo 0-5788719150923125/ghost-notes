@@ -900,7 +900,7 @@ def test_one_voice_its_packs_the_speakers():
 
     with _voices_root():
         rows = KokoroBackend().voices()
-    eq([r["id"] for r in rows], ["kokoro", "kokoro-1.1"], "one voice a checkpoint")
+    eq([r["id"] for r in rows], ["kokoro", "kokoro-1.1", "kokoro-es"], "one voice a checkpoint, and the Spanish packs")
     v = rows[0]
     eq((v["id"], v["speakers"]), ("kokoro", len(PACKS)), "its packs are its speakers")
     eq(len(v["readers"]), len(PACKS), "each speaker described")

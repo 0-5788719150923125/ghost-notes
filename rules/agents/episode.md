@@ -25,6 +25,20 @@ has its own break, so a second one inside the episode's part - a colon, a dash, 
 headings: keep the episode's part one phrase.
 {{/uploads_as}}
 
+{{! THE EPISODE'S HOOK, `hook`: what its video says of itself on a short-video feed, apart from its title (which is also the line
+under the show's name on its title screen). The code gives {{hooks_as}}: the Upload card's template with the hook's place marked
+(ShowPublish.hook_shape), or nothing when the line names no hook. }}
+# hook
+
+HOOK. The `hook` is what the video says of itself to someone scrolling a short-video feed, the moment before they decide to stay.
+It says what is happening in this episode, or where: the place, the hour, who is there and what hangs on it - in plain words, as
+one line of at most a dozen words, in sentence case. It promises the episode and never gives away how it turns or ends. No
+hashtags, no emoji, no quotation marks, and not the show's name.
+{{#hooks_as}}
+The video goes up as "{{hooks_as}}": the hook is only the part marked [hook], and the rest is printed round it every time, so
+it says none of that again.
+{{/hooks_as}}
+
 {{! What an episode's step does, said to the person on its Pipeline row (EpisodeSteps): its own words ({{again}}), while the episode
 has no words yet to make it from. }}
 # job.wordless

@@ -810,6 +810,7 @@
 		"acts_notes": {"asks": "acts_notes", "with": [{"of": "acts"}, {"asks": "counted", "with": [{"name": "beats"}]}]},
 		"line_faults": {"asks": "line_faults", "with": [{"name": "timeline"}]},
 		"titled": {"asks": "trimmed", "with": [{"of": "plan", "field": "episode_title"}]},
+		"hooked": {"asks": "trimmed", "with": [{"of": "plan", "field": "hook", "else": ""}]},
 		"about": {"asks": "trimmed", "with": [{"of": "plan", "field": "description"}]},
 		"premised": {"asks": "trimmed", "with": [{"of": "plan", "field": "premise"}]},
 		"check_said": {
@@ -1789,6 +1790,7 @@
 				"habits": {"name": "nights"},
 				"past": {"name": "past"},
 				"uploads_as": {"handed": "uploads_as", "text": true},
+				"hooks_as": {"handed": "hooks_as", "text": true},
 				"*": {"name": "diced"},
 				"frame_styles": {"name": "printed", "field": "styles", "join": ", "},
 				"windows": {"name": "printed", "field": "windows", "join": ", "},

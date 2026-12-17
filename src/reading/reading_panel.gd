@@ -564,6 +564,11 @@ func _note_cards(producers: bool) -> void:
 				return {"captions": sound.captions()} if is_instance_valid(sound) else {}
 		if built[key] is CrowdCard:
 			_crowd_card = built[key]
+	# the words each corpus said by one voice alone says in the open episode, for the voices reveal ([Subtitles] `said`)
+	document_parts["said"] = func() -> Dictionary:
+		var f := publish.feed()
+		var alone := ChorusBank.alone_in(f.folder(), f.seed()) if f != null else []
+		return {"said": alone} if not alone.is_empty() else {}
 
 
 ## How the note's crowd is heard and drawn, as its Crowd card has it ([CrowdMix]'s `{level, spread, duck, tiers}`, and its `use`
@@ -1774,6 +1779,9 @@ func take_sig(body := "") -> String:
 			if String((v as Dictionary).get("id", "")) == id:
 				records[id] = v
 	var parts := [b, cast, records, Director.intro_hold, Director.outro_hold, bed.of(true).key, bed.level()]
+	# ...and the length it is held to, where the Intro and outro set one
+	if Director.video_length > 0.0:
+		parts.append(["length", Director.video_length])
 	# ...and the voices' Level, joined into the take against what is laid under them
 	if absf(_cast.level_db()) > 0.001:
 		parts.append(["voice level", _cast.level_db()])
@@ -1987,6 +1995,7 @@ func _render_take(stop: Dictionary = {}, yields := false) -> String:
 		return _take_stopped(parts)
 	var box := {"at": 0, "mixing": false}
 	var job := {"chunks": chunks, "parts": parts, "cfgs": cfgs, "turn": turn, "head": head, "intro": intro, "outro": outro,
+		"length": Director.video_length,
 		"voice_gain": _cast.voice_gain(),
 		"fade": fade_len, "seed": hash(body), "env": env, "path": take_dir + "/take_%d.wav" % stamp, "sr": _sr, "body": body,
 			"bank": head_bank(), "feel": head_feel()}
@@ -2105,6 +2114,15 @@ static func _join_take(job: Dictionary, box: Dictionary) -> void:
 	var spoken := float(join.frames - head) / float(sr)
 		# The outro mark: the reading ends where its fade does (cut there, or filled out with silence if the text ran
 		# out first); the fade is the outro, so none is added after
+	# ...and a length set (the Intro and outro's): the take ends there, its Outro fading over the seconds before, unless a mark
+	# fades it sooner
+	var length := float(job.get("length", 0.0))
+	if length > 0.0:
+		var fade := minf(outro, length)
+		var cap := int(maxf(length - fade, 0.0) * float(sr))
+		if join.fade_at < 0 or join.fade_at + int(fade_len * float(sr)) > cap + int(fade * float(sr)):
+			join.fade_at = cap
+			fade_len = fade
 	var fade_end := join.fade_end(fade_len)
 	if fade_end >= 0:
 		join.end_at(fade_end)
