@@ -33,6 +33,8 @@ var made_by: Pipeline
 var hand: EpisodeHand
 var rows: EpisodeRows
 var take: KeptTake
+## The note's corpus copies said, kept with the episode beside its take.
+var chorus: ChorusBank
 var publish: ShowPublish
 ## Where its episodes are heard; the reading's own may stand over it.
 var bed: Bed
@@ -95,7 +97,7 @@ func serve(panel: ReadingPanel) -> void:
 	_doc = reading.doc_source()
 	_text = reading.source_box()
 	hand = EpisodeHand.new(open_episode, func() -> ShowProducer: return _producer, _run, self)
-	hand.brief = func() -> String: return _text.text if _text != null else ""
+	hand.brief = func() -> String: return brief_written(_text.text if _text != null else "")
 	hand.live = func(what: Dictionary) -> void:
 		if reading != null and is_instance_valid(reading):
 			reading.publish_live(block_key, what, true)
@@ -113,13 +115,19 @@ func serve(panel: ReadingPanel) -> void:
 	if was.get_script() != ReadingBed:
 		bed.under = was
 	reading.bed = bed
-	take = KeptTake.new(reading, open_episode, making)
+	take = KeptTake.new(reading, open_episode, func() -> bool: return making() or chorus.busy())
 	take.ended.connect(func(said: String) -> void:
+		if not said.is_empty():
+			tell(said)
+		_mark_stale())
+	chorus = ChorusBank.new(reading, open_episode, func() -> bool: return making() or take.busy())
+	chorus.ended.connect(func(said: String) -> void:
 		if not said.is_empty():
 			tell(said)
 		_mark_stale())
 	rows = EpisodeRows.new(made_by)
 	rows.beside["take"] = take
+	rows.beside["chorus"] = chorus
 	rows.run = _run
 	rows.resume = _resume
 	rows.edit = edit_step
@@ -162,6 +170,9 @@ func _follow_panel() -> void:
 			_fresh_show())
 	_doc.written.connect(_owe)
 	reading.source_edited.connect(func() -> void:
+		_brief_changed = true
+		_owe())
+	reading.briefs_changed.connect(func() -> void:
 		_brief_changed = true
 		_owe())
 	reading.persisted.connect(func() -> void: Settings.write(reading.section(), "knobs", _knobs.duplicate(true)))
@@ -207,6 +218,7 @@ func _process(delta: float) -> void:
 	if _producer != null and _producer.holder == self:
 		_producer.tick()
 	take.look()
+	chorus.look()
 	_refresh()
 	# (a process that may not write takes nothing into the show)
 	if not Settings.is_read_only():
@@ -298,7 +310,7 @@ func book(d: Dictionary, body: String) -> Dictionary:
 func drawn_from(ep: Episode) -> Dictionary:
 	var out := ep.copied("document")
 	var more := ep.read_with(made_by.card.get("drawn_with", {}),
-		{"document_now": out, "brief_written": _text.text if _text != null else "",
+		{"document_now": out, "brief_written": brief_written(_text.text if _text != null else ""),
 		"take": ep.take_file() if ep.take_matches(take.sig()) else null, "tune": tune.duplicate(true) if not tune.is_empty()
 			else null})
 	for named: String in more:
@@ -308,30 +320,56 @@ func drawn_from(ep: Episode) -> Dictionary:
 
 
 ## Where the reading is: the episode's set, heard ([method ReadingBed.of]), as the gatherer its pipeline's `card` names (`bed`)
-## makes it of the step that describes the set. One with no set gives way to the bed under it.
+## makes it of the step that describes the set. One with no set gives way to the bed under it. The episode's chorus is heard over
+## either ([method ChorusBank.under]).
 class Bed extends ReadingBed:
 	var card: EpisodesCard
 	var _gave_way := false
 	var _held := []
 	var _place: ReadingBed.Place = null
+	var _chorus_for := []
+	var _chorus := {}
 
 	func _init(of_card: EpisodesCard) -> void:
 		card = of_card
 
 	func of(export := false) -> ReadingBed.Place:
-		var own := place_of(card.publish.pin["episode"] if export and not card.publish.pin.is_empty() else card.open_episode())
+		var ep: Episode = card.publish.pin["episode"] if export and not card.publish.pin.is_empty() else card.open_episode()
+		var own := place_of(ep)
 		_gave_way = own.none() and under != null
-		return under.of(export) if _gave_way else own
+		var place := under.of(export) if _gave_way else own
+		return ChorusBank.under(place, chorus_of(ep), ep.dir, ep.seed) if ep != null else place
 
-	## Where episode [param ep] is heard, worked out again as its set changes.
+	## What episode [param ep] keeps of its chorus ([method ChorusBank.said]), read again as it changes.
+	func chorus_of(ep: Episode) -> Dictionary:
+		var now := [ep.dir, EpisodeRows.stamp(ep.dir.path_join(ChorusBank.FILE))]
+		if now != _chorus_for:
+			_chorus_for = now
+			_chorus = ChorusBank.said(ep.dir)
+			# its takes read on a worker now, so Play never waits on them
+			ChorusBank.warm(_chorus, ep.dir, card.reading._sr)
+		return _chorus
+
+	## Where episode [param ep] is heard, worked out again as its set changes: the bed's step's place, else its `else`'s where the
+	## episode has not made the first or it makes none (a city, heard from its distributions).
 	func place_of(ep: Episode) -> ReadingBed.Place:
 		var bed: Dictionary = card.made_by.card.get("bed", {})
-		if ep == null or bed.is_empty() or not ep.has(String(bed["step"])):
+		if ep == null or bed.is_empty():
 			return ReadingBed.Place.new()
-		var now := [ep.dir, ep.seed, EpisodeRows.stamp(ep.file_of(String(bed["step"])))]
+		var beds: Array = [bed] + ([bed["else"]] if bed.get("else") is Dictionary else [])
+		var now := [ep.dir, ep.seed]
+		for b: Dictionary in beds:
+			now.append(EpisodeRows.stamp(ep.file_of(String(b["step"]))) if ep.has(String(b["step"])) else 0)
 		if now != _held:
 			_held = now
-			_place = Pipeline.gathered(String(bed["asks"]), [ep.read_json(String(bed["step"])), ep.seed])
+			_place = ReadingBed.Place.new()
+			for b: Dictionary in beds:
+				if not ep.has(String(b["step"])):
+					continue
+				var got: ReadingBed.Place = Pipeline.gathered(String(b["asks"]), [ep.read_json(String(b["step"])), ep.seed])
+				if not got.none():
+					_place = got
+					break
 		return _place
 
 	func level() -> float:
@@ -435,8 +473,16 @@ func _spec() -> Dictionary:
 		out.merge({who: pick["agent"], who + "_model": pick["model"], who + "_effort": pick["effort"]})
 	# (a brief is read the same with none open)
 	var ep := _episode if _episode != null else Episode.open("", 0, block_key)
-	out.merge(ep.read_with(made_by.card.get("given", {}), {"brief_written": body}))
+	out.merge(ep.read_with(made_by.card.get("given", {}), {"brief_written": brief_written(body)}))
 	return out
+
+
+## The brief as the show's agents are handed it: the note's own words [param own], then each copy beside the note read as a
+## brief, under its title ([method NoteCopies.brief_with]).
+func brief_written(own: String) -> String:
+	if reading == null or reading.note_path.is_empty():
+		return own
+	return NoteCopies.brief_with(own, NoteCopies.briefs_of(reading.note_path, reading.copies_block()))
 
 
 # --- the episodes ---------------------------------------------------------------------------------------------------------
@@ -505,6 +551,7 @@ func _open_episode() -> void:
 	if making() and (_episode == null or _episode.dir != ep.dir):
 		_producer.stop()
 	take.leave(ep.dir)
+	chorus.leave(ep.dir)
 	reading.episode_left(_feed)
 	publish.keep_description()      # (one still waiting was typed under the episode left)
 	_episode = ep
@@ -631,6 +678,7 @@ func _delete_episode(ep: Episode) -> void:
 	if open:
 		_producer.stop()
 		take.leave()
+		chorus.leave()
 	reading.episode_left(_feed_of(ep))
 	if _playing_dir() == ep.dir:
 		reading.stop_speaking()
@@ -663,7 +711,8 @@ func _refresh() -> void:
 			_pick.set_item_text(at, _entry(_episode.seed, String(_episode.fact("titled"))))
 	if _note != null and _text != null and _text.get_version() != _note_seen:
 		_note_seen = _text.get_version()
-		_note.text = String(_episode.read_with({"said": made_by.card["says"]}, {"brief_written": _text.text})["said"])
+		_note.text = String(_episode.read_with({"said": made_by.card["says"]},
+			{"brief_written": brief_written(_text.text)})["said"])
 	_delete.disabled = not DirAccess.dir_exists_absolute(_episode.dir) or publish.exporting(_episode)
 	var seen := [_episode.dir, EpisodeRows.stamp(_episode.file_of("script"))]
 	if seen != _script_seen:

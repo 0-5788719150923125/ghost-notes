@@ -481,6 +481,8 @@ static func describe(working := false) -> String:
 	lines.append("")
 	lines.append("WARP: any part, whatever its shape, can be reshaped whole by its `warp` - {\"scale\" [x, y, z] (stretched or squashed: an oval dish is a turned bowl with scale [1, 1, 0.7]), \"taper\" -1 to 0.95 (narrower toward its top; below 0, wider), \"twist\" (degrees it turns about its upright middle from bottom to top), \"lean\" [x, z] (its top moved that many centimeters, its base kept), \"bend\" (degrees: it bows along its height until its top has turned that far, toward \"bend_to\" - 0 its right, 90 its front, 180 its left, 270 its back), \"wobble\" 0-1 (the unevenness of a thing made by hand - a hand-thrown pot, a gnarled root, a misshapen fruit; 0.1-0.3 is plenty), \"spout\" {\"toward\" degrees (0 its right, 90 its front, 180 its left, 270 its back), \"out\" centimeters, \"width\" degrees round the rim (60 a beaker's, 90 a jug's), \"depth\" centimeters down the wall it reaches, \"rise\" centimeters it lifts at the lip} - the rim pulled out at one side into a POURING LIP, the wall under it coming with it, so the vessel stays one piece: a beaker's, a jug's, a measuring cup's, a pitcher's, a gravy boat's lip. Never build a spout's lip as a separate part laid on the rim}, applied in that order. A bend is a banana's curve, a candle slumped in the heat, a horn's sweep; a whole bent rod with kinks in it is a tube's path.")
 	lines.append("")
+	lines.append(Rules.say("table/warps.told", {"steps": Deforms.told()}))
+	lines.append("")
 	lines.append("WHERE PARTS MEET: a spout, a handle, an arm, a stem or a branch grows OUT of what it joins - start it a little inside that part, so no gap or seam of light shows. A thing has as many parts as its form needs to read as itself up close - a rim, a foot, a handle, a lid and its knob each their own - every one joined well, never small ones floating side by side. A vessel's profile carries its character - foot, belly, shoulder, neck, lip - and most stand on a flat base. A spout leaves the body wide and low and narrows as it rises to a lip about level with the rim; a handle is a rod bent round, both ends sunk into the body; a lid is its own part, sitting in or on the rim, with a knob.")
 	lines.append("")
 	lines.append("DRAPED: a strand laid `drape` is laid across the TABLE ITSELF, not in a thing's own space: its `path` is in the table's centimeters, from the middle of the reading (as a layer's `at`), x to the reader's right and z toward the reader. Where the path runs past the top's edge the strand rolls over the edge and hangs straight down as far as it ran past - a path ending 30 cm past the right edge hangs 30 cm down the side, to the floor at most. It is its thing's only part, its thing's `place` is not used, and it keeps clear of the middle of the cloth, where the deck and the cards go: along the back, round a corner, across one side and over an edge. The camera sees the far edge and a little of the sides; what hangs over the near edge is under the lens.")
@@ -1579,6 +1581,17 @@ static func build(thing: Dictionary, materials: Dictionary, seed: int, keep := f
 	var lights: Array = []
 	var rank := -1           # each part with geometry in turn, for how far its faces are pushed out ([constant NUDGE])
 	var surfaces := _surfaces(leaves)
+	# The thing's own WARPS ([Deforms]): worked on all that holds still in it as one shape, measured on the whole of it
+	var warps := Deforms.sanitize(thing.get("warps"))
+	var warp_frames: Array = []
+	var warp_span := Vector2.ZERO
+	if not warps.is_empty():
+		var pts := _placed_points(leaves)
+		warp_frames = Deforms.frames(pts, warps)
+		if not pts.is_empty():
+			warp_span = Vector2(INF, -INF)
+			for q in pts:
+				warp_span = Vector2(minf(warp_span.x, q.y), maxf(warp_span.y, q.y))
 	for leaf: Dictionary in leaves:
 		var part: PropPart = leaf["part"]
 		var geos: Array = leaf["geos"]
@@ -1637,6 +1650,8 @@ static func build(thing: Dictionary, materials: Dictionary, seed: int, keep := f
 				# out past them all, below)
 				var push := 0.0 if String(part.shape) == "tuft" else NUDGE * float(rank * Tris.NUDGE_COPIES + 1)
 				var merged := g.placed(mine, ids, push, NUDGE)
+				if not warp_frames.is_empty() and (takers[tk] as Dictionary)["holder"] == inner:
+					merged = _thing_warped(merged, warps, warp_frames, warp_span)
 				var m: Dictionary = materials.get(nm, sanitize_material({}, "#808080"))
 				var mi := MeshInstance3D.new()
 				mi.mesh = merged.mesh()
@@ -3094,6 +3109,52 @@ static func _bounds(geos: Array, own: Transform3D) -> Dictionary:
 	if low > high:
 		return {"reach": 0.01, "girth": 0.01, "low": 0.0, "high": 0.01}
 	return {"reach": maxf(reach, 0.0005), "girth": maxf((hx + hz) * 0.5, 0.0005), "low": low, "high": maxf(high, low + 0.0005)}
+
+
+## Every point of every copy of every part of [param leaves] where it stands in the thing (meters): what a thing's warps measure.
+static func _placed_points(leaves: Array) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	for leaf: Dictionary in leaves:
+		for e: Variant in leaf.get("geos", []):
+			var g: Tris = (e as Dictionary)["geo"]
+			for xf: Variant in leaf["xforms"]:
+				var t: Transform3D = xf
+				for q in g.v:
+					out.append(t * q)
+	return out
+
+
+## [param t] (placed in the thing) cut into the bands thing warps [param chain] want across the thing's height [param span] and
+## worked by them as the whole thing was ([param frames], [method Deforms.frames]). A new Tris, its numbers carried along.
+static func _thing_warped(t: Tris, chain: Array, frames: Array, span: Vector2) -> Tris:
+	var soup := Deforms.Soup.new()
+	soup.at = t.v
+	soup.normal = t.n
+	var uv := PackedFloat32Array()
+	var uv2 := PackedFloat32Array()
+	for k in t.v.size():
+		uv.append_array([t.uv[k].x, t.uv[k].y])
+		uv2.append_array([t.uv2[k].x, t.uv2[k].y])
+	soup.extra = [uv, uv2]
+	soup.widths = PackedInt32Array([2, 2])
+	var copied := t.copy.size() == t.v.size() * 4
+	if copied:
+		soup.extra.append(t.copy)
+		soup.widths.append(4)
+	var cut := Deforms.sliced(soup, Deforms.rows(chain), span)
+	Deforms.worked(cut, chain, 0.01, frames)
+	var out := Tris.new()
+	out.girth = t.girth
+	out.height = t.height
+	out.top = t.top
+	out.v = cut.at
+	out.n = cut.normal
+	for k in cut.count():
+		out.uv.append(Vector2(cut.extra[0][k * 2], cut.extra[0][k * 2 + 1]))
+		out.uv2.append(Vector2(cut.extra[1][k * 2], cut.extra[1][k * 2 + 1]))
+	if copied:
+		out.copy = cut.extra[2]
+	return out
 
 
 ## The part's geometry, in its own space (meters): `[{geo, material?}]` - a cluster's rock is a second entry when it has a
@@ -6923,6 +6984,8 @@ static func wrong(t: Dictionary, materials: Dictionary) -> PackedStringArray:
 		out.append(Rules.say(WRITTEN + "no_parts"))
 	else:
 		_parts_wrong(t["parts"], materials, 0, [MAX_PARTS], "", out)
+	for p in Deforms.problems(t.get("warps")):
+		out.append(Rules.say(WRITTEN + "warps_wrong", {"problem": p}))
 	return out
 
 

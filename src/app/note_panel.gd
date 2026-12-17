@@ -87,7 +87,7 @@ func _ready() -> void:
 	_build_header(box)
 	_panel.add_component_row(func() -> Array: return _attached, _attach)
 	_panel.card_prefix = SECTION
-	var script_card: VBoxContainer = _panel.add_card("body", "Body", &"paper")
+	var script_card: VBoxContainer = _panel.add_card("copies", "Copies", &"paper")
 	#The note's own file, from the first frame: the source is pointed at it before it is bound
 	Settings.write(SECTION, "doc_path", path)
 	Settings.write(SECTION, "sync", not path.is_empty())
@@ -226,7 +226,7 @@ func show_plan() -> Dictionary:
 
 ## The blocks this panel keeps in the note: one per card with settings, in the panel's order.
 func _doc_blocks() -> Array:
-	var out: Array = []
+	var out: Array = [NoteCopies.BLOCK]
 	var shown := Components.standing(_attached)
 	for key: Variant in NoteCards.KEYS:
 		if shown.has(key):
@@ -236,6 +236,9 @@ func _doc_blocks() -> Array:
 
 func _doc_capture() -> Dictionary:
 	var out := {}
+	var copies: Variant = _writer.copies.capture() if _writer != null and _writer.copies != null else null
+	if copies is Dictionary:
+		out[NoteCopies.BLOCK] = copies
 	for key: Variant in _cards:
 		# a card with nothing to keep yet (one the note's marks bring, never changed) writes no block
 		var block: Variant = (_cards[key] as Object).call("capture")
@@ -245,6 +248,8 @@ func _doc_capture() -> Dictionary:
 
 
 func _doc_apply(blocks: Dictionary) -> void:
+	if _writer != null and _writer.copies != null and blocks.get(NoteCopies.BLOCK) is Dictionary:
+		_writer.copies.apply(blocks[NoteCopies.BLOCK] as Dictionary)
 	for key: Variant in _cards:
 		if blocks.get(key) is Dictionary:
 			(_cards[key] as Object).call("apply", blocks[key] as Dictionary)

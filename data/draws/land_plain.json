@@ -1,0 +1,9 @@
+{"label": "A plain", "blurb": "Nearly level ground far round the city, gentle swells.", "salt": "land plain",
+	"gives": {"//": "One tier, `land`, gives a land (Landform.FIELDS); its numbers are rolls.",
+		"land": {"shape": "plain",
+			"height": {"roll": [10.0, 35.0]},
+			"size": {"roll": [400.0, 900.0]},
+			"rough": {"roll": [0.1, 0.4]},
+			"rise": {"roll": [0.0, 0.5]},
+			"reach": {"roll": [1800.0, 2400.0]},
+			"color": {"one_of": [["#151922", 3], ["#1a1d17", 1], ["#1c1916", 1]]}}}}

@@ -1,7 +1,7 @@
 extends TalkedOver
 class_name WriterChat
 
-## WriterChat - a conversation with a writer about one text (the Body's and the Direction's Refine…, [TextRefine]):
+## WriterChat - a conversation with a writer about one text (the Copies' and the Direction's Refine…, [TextRefine]):
 ## the author says what to change, the writer changes it with its tools ([TextTools]) where the author sees each
 ## change land, and says what it did; turn after turn, kept beside the note (`chat.json` in [member dir], each turn's run in
 ## `turns/<id>/`) and read again when the note opens.

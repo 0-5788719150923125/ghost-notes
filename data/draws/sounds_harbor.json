@@ -1,0 +1,33 @@
+{"label": "A harbor city",
+	"blurb": "A city round a harbor: small waves lapping at its quays, the sea further out, wind in the rigging, the hum of the docks and streets, gulls. Another number is another tide.",
+	"salt": "sounds harbor",
+	"gives": {
+		"//": "Each tier is drawn by a generator of its own: a tier changed moves no other. Each gives parts of a sound (Soundscape.sanitize).",
+		"bed": {
+			"hum": {"size": {"roll": [0.3, 0.5]},
+				"from": {"roll": [0.0, 360.0]},
+				"distance": {"roll": [0.75, 0.95]},
+				"width": {"roll": [0.7, 1.0]},
+				"volume": {"roll": [-8.0, -2.0]}},
+			"wind": {"through": {"one_of": [["rigging", 2], ["canvas", 1], ["open", 2]]},
+				"level": {"roll": [0.3, 0.6]},
+				"lulls": {"roll": [0.2, 0.6]}}},
+		"water": {
+			"water": {"many": [1, 2],
+				"of": {"kind": {"one_of": [["dock", 3], ["shore", 1]]},
+					"size": {"roll": [0.2, 0.45]},
+					"from": {"roll": [0.0, 360.0]},
+					"distance": {"roll": [0.35, 0.8]},
+					"width": {"roll": [0.4, 0.9]}}}},
+		"life": {
+			"creatures": {
+				"one_of": [[null, 1],
+					[
+						{"name": "gulls",
+							"size": {"roll": [0.25, 0.4]},
+							"breath": {"roll": [0.2, 0.45]},
+							"calls": {"one_of": [[["squeak", "chirp"], 2], [["chirp"], 1]]},
+							"count": {"roll": [2, 5], "whole": true},
+							"rate": {"roll": [2.0, 8.0]},
+							"side": {"roll": [-1.0, 1.0]},
+							"near": {"roll": [0.05, 0.35]}, "awake": [0.7, 0.8]}, 3]]}}}}

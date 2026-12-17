@@ -49,6 +49,15 @@ const KINDS := {
 		"group": "air", "one": false,
 			"effect": {"kind": "fog", "where": "room", "density": 0.5, "rolls": 0.35, "drift": 0.0, "height": 40.0,
 			"grain": 30.0}},
+	"low_fog": {"label": "Low fog",
+		"blurb": "Fog lying low over everything seen from far off - through the streets and out over the land to the horizon, filling the hollows, in drifting banks or one sheet, lit from beneath by what glows in it.",
+		"group": "air", "one": false, "effect": {"kind": "layer", "where": "room"}},
+	"clouds": {"label": "Clouds",
+		"blurb": "Clouds drifting below the eye, between it and the ground: scattered puffs or a broken deck, what is under them seen through their gaps.",
+		"group": "air", "one": false, "effect": {"kind": "layer", "where": "room"}},
+	"showers": {"label": "Showers",
+		"blurb": "Rain seen falling from far off: grey streaked curtains hanging under the clouds here and there, drifting across.",
+		"group": "air", "one": false, "effect": {"kind": "layer", "where": "room"}},
 	"dust": {"label": "Dust", "blurb": "Motes of dust drifting through the light, barely there.",
 		"group": "air", "one": false,
 			"effect": {"kind": "motes", "look": "dust", "where": "around", "count": 160, "glow": 0.8, "speed": 0.3, "size": 2.2}},
@@ -80,6 +89,12 @@ const KINDS := {
 	"stream": {"label": "Stream", "blurb": "Running water - a brook, a fountain, a gutter after rain.", "group": "sound",
 		"one": false,
 		"part": "stream", "spec": {"size": 0.35, "distance": 0.6}},
+	"static": {"label": "Static", "blurb": "A set left between stations, a loose wire, a speaker somewhere off - a hiss that swells and fades, and crackles in fits.",
+		"group": "sound", "one": false,
+		"part": "static", "spec": {"size": 0.35, "distance": 0.5}},
+	"hum": {"label": "Hum", "blurb": "A city's hum - traffic and machines far off, run together, swelling and easing slowly.",
+		"group": "sound", "one": false,
+		"part": "hum", "spec": {"size": 0.45, "distance": 0.8}},
 	"sea": {"label": "Sea", "blurb": "Waves on a shore some way off, against a hull, round a dock.", "group": "sound",
 		"one": false,
 		"part": "water", "spec": {"kind": "shore", "size": 0.35, "distance": 0.6}},
@@ -370,6 +385,74 @@ const FOG_FIELDS := {
 		"default": 0.1, "roll": [0.0, 0.2, 0.05]},
 	"color": {"label": "Color", "blurb": "Its color; unset, the light's fog.", "type": "color", "default": ""},
 }
+## What fog seen from far off lying in a layer can be told ([FogLayers]): the fog's own words, and how far above the ground it
+## lies, how far it rides the land, how much it falls as streaks and how much the light beneath it lights it. Each kind's defaults
+## and rolls are its own ([constant LAYER_KINDS]).
+const LAYER_FIELDS := {
+	"density": {"label": "Density", "blurb": "How much it hides of what is under it, looked straight down through.",
+		"type": "fraction", "default": 0.6},
+	"lift": {"label": "Above the ground", "blurb": "How far above the ground it lies (m): 0 on it.", "type": "number", "min": 0.0,
+		"max": 10.0, "default": 0.0},
+	"height": {"label": "Depth", "blurb": "How deep it is, from its floor to its top (cm).", "type": "number", "min": 0.5,
+		"max": 400.0, "default": 8.0},
+	"settle": {"label": "Low lying",
+		"blurb": "How it lies: 0 as thick at its top as at its floor; 1 thick at its floor and thinning fast above it.",
+		"type": "fraction", "default": 0.7},
+	"follows": {"label": "Follows the land", "blurb": "How far it rides the land: 1 a sheet over hill and hollow alike; 0 a level the hills rise out of, filling the hollows.",
+		"type": "fraction", "default": 0.5},
+	"patches": {"label": "Patches", "blurb": "0 one even sheet; toward 1 patches with clear air between them.",
+		"type": "fraction",
+		"default": 0.3},
+	"patch": {"label": "Patch size", "blurb": "How big each patch is (m).", "type": "number", "min": 0.05, "max": 20.0,
+		"default": 1.0},
+	"grain": {"label": "Swirls", "blurb": "How big its swirls are (cm).", "type": "number", "min": 1.0, "max": 300.0,
+		"default": 12.0},
+	"activation": {"label": "Activation", "blurb": "The curve that turns its swirls into fog and clear air: smooth, billows with gaps, thin wisps, sharp-edged clumps, or folds.",
+		"type": "choice", "default": "smooth"},
+	"chaos": {"label": "Chaos",
+		"blurb": "How irregular it all is: 0 even; 1 wild, its swirls folded into themselves and its gusts of every length.",
+		"type": "fraction", "default": 0.25},
+	"wind": {"label": "Wind", "blurb": "How fast its wind carries it: 0 still air, 1 a stiff breeze.", "type": "fraction",
+		"default": 0.15},
+	"turn": {"label": "Wind direction",
+		"blurb": "Which way it blows (degrees): 0 left to right as the scene is first seen, 90 toward the viewer.",
+		"type": "angle", "default": 0.0},
+	"gusts": {"label": "Gusts", "blurb": "How much the wind comes and goes: 0 steady.", "type": "fraction", "default": 0.3},
+	"stretch": {"label": "Streaks", "blurb": "How far its swirls are drawn out along the wind: 0 round, 1 long streaks.",
+		"type": "fraction", "default": 0.3},
+	"fall": {"label": "Falling", "blurb": "How much its swirls are drawn down into falling streaks: 0 none, 1 rain pouring.",
+		"type": "fraction", "default": 0.0},
+	"lit": {"label": "Lit from below", "blurb": "How much what glows beneath it lights it: 0 none, 1 as it glows.",
+		"type": "number", "min": 0.0, "max": 3.0, "default": 0.6},
+	"glow": {"label": "Glow", "blurb": "Light of its own, so it shows where no light falls on it.", "type": "fraction",
+		"default": 0.1},
+	"color": {"label": "Color", "blurb": "Its color; unset, the light's fog.", "type": "color", "default": ""},
+}
+## Each kind of layer's own defaults over [constant LAYER_FIELDS], and the ranges Roll draws each in: `[least, most, step]`, or
+## the choices it picks from.
+const LAYER_KINDS := {
+	"low_fog": {"set": {"density": 0.65, "lift": 0.0, "height": 6.0, "settle": 0.75, "follows": 0.5, "patches": 0.3, "patch": 1.0,
+			"grain": 10.0, "activation": "smooth", "wind": 0.15, "stretch": 0.4, "fall": 0.0, "lit": 0.8, "glow": 0.08},
+		"rolls": {"density": [0.45, 0.85, 0.05], "height": [3.0, 12.0, 0.5], "settle": [0.55, 0.9, 0.05],
+			"follows": [0.2, 0.8, 0.05], "patches": [0.1, 0.5, 0.05], "patch": [0.5, 2.0, 0.1], "grain": [5.0, 20.0, 1.0],
+			"activation": ["smooth", "billows", "wisps"], "chaos": [0.1, 0.45, 0.05], "wind": [0.05, 0.3, 0.05],
+			"turn": [-60.0, 60.0, 5.0], "gusts": [0.1, 0.5, 0.05], "stretch": [0.2, 0.6, 0.05], "lit": [0.5, 1.4, 0.1],
+			"glow": [0.02, 0.15, 0.01]}},
+	"clouds": {"set": {"density": 0.55, "lift": 1.3, "height": 30.0, "settle": 0.3, "follows": 0.0, "patches": 0.6, "patch": 1.2,
+			"grain": 25.0, "activation": "billows", "wind": 0.2, "stretch": 0.2, "fall": 0.0, "lit": 0.15, "glow": 0.05},
+		"rolls": {"density": [0.35, 0.75, 0.05], "lift": [0.9, 1.8, 0.05], "height": [15.0, 50.0, 1.0],
+			"settle": [0.1, 0.5, 0.05],
+			"patches": [0.45, 0.85, 0.05], "patch": [0.6, 2.0, 0.1], "grain": [12.0, 40.0, 1.0],
+			"activation": ["billows", "smooth", "sharp"], "chaos": [0.15, 0.5, 0.05], "wind": [0.1, 0.4, 0.05],
+			"turn": [-60.0, 60.0, 5.0], "gusts": [0.1, 0.4, 0.05], "stretch": [0.1, 0.5, 0.05], "lit": [0.0, 0.3, 0.05],
+			"glow": [0.0, 0.1, 0.01]}},
+	"showers": {"set": {"density": 0.4, "lift": 0.0, "height": 120.0, "settle": 0.2, "follows": 1.0, "patches": 0.7, "patch": 1.0,
+			"grain": 6.0, "activation": "wisps", "wind": 0.15, "stretch": 0.0, "fall": 0.8, "lit": 0.3, "glow": 0.02},
+		"rolls": {"density": [0.25, 0.6, 0.05], "height": [80.0, 160.0, 5.0], "patches": [0.55, 0.85, 0.05],
+			"patch": [0.6, 1.6, 0.1], "grain": [3.0, 10.0, 0.5], "activation": ["wisps", "smooth"], "chaos": [0.1, 0.4, 0.05],
+			"wind": [0.05, 0.3, 0.05], "turn": [-60.0, 60.0, 5.0], "gusts": [0.1, 0.4, 0.05], "fall": [0.6, 1.0, 0.05],
+			"lit": [0.1, 0.5, 0.05]}},
+}
 ## A fog's color unset ([method fog_albedo]): this pale, tinted this much by the light's fog.
 const FOG_PALE := Color(0.82, 0.84, 0.87)
 const FOG_TINT := 0.3
@@ -434,6 +517,16 @@ const SOUND_FIELDS := {
 		"distance": {"label": "Distance", "blurb": "How far off it runs.", "type": "fraction", "roll": [0.4, 0.8, 0.05]},
 		"from": {"label": "From", "blurb": HEARD_FROM, "type": "degrees", "default": 90.0},
 		"width": {"label": "Width", "blurb": HEARD_WIDTH, "type": "fraction", "default": 0.4, "roll": [0.25, 0.6, 0.05]},
+		"lag": HEARD_LAG},
+	"static": {"size": {"label": "Size", "blurb": "How loud the set crackles.", "type": "fraction", "roll": [0.2, 0.5, 0.05]},
+		"distance": {"label": "Distance", "blurb": "How far off it is.", "type": "fraction", "roll": [0.3, 0.8, 0.05]},
+		"from": {"label": "From", "blurb": HEARD_FROM, "type": "degrees", "default": 60.0},
+		"width": {"label": "Width", "blurb": HEARD_WIDTH, "type": "fraction", "default": 0.15, "roll": [0.05, 0.3, 0.05]},
+		"lag": HEARD_LAG},
+	"hum": {"size": {"label": "Size", "blurb": "How much of a city is humming.", "type": "fraction", "roll": [0.3, 0.6, 0.05]},
+		"distance": {"label": "Distance", "blurb": "How far off it is.", "type": "fraction", "roll": [0.6, 0.95, 0.05]},
+		"from": {"label": "From", "blurb": HEARD_FROM, "type": "degrees", "default": 0.0},
+		"width": {"label": "Width", "blurb": HEARD_WIDTH, "type": "fraction", "default": 1.0, "roll": [0.7, 1.0, 0.05]},
 		"lag": HEARD_LAG},
 	"water": {"size": {"label": "Size", "blurb": "How big the waves are.", "type": "fraction", "roll": [0.25, 0.5, 0.05]},
 		"distance": {"label": "Distance", "blurb": "How far off the water is.", "type": "fraction", "roll": [0.4, 0.8, 0.05]},
@@ -649,6 +742,21 @@ static func fields_of(kind: String, color := "") -> Dictionary:
 		return out
 	if row.has("effect"):
 		var fx: Dictionary = row["effect"]
+		if String(fx["kind"]) == "layer":
+			var out := LAYER_FIELDS.duplicate(true)
+			var shape: Dictionary = out["activation"]
+			shape["options"] = Effects.FOG_SHAPES.keys()
+			var labels := {}
+			for k: Variant in Effects.FOG_SHAPES:
+				labels[k] = Registry.label(Effects.FOG_SHAPES, k)
+			shape["labels"] = labels
+			var own: Dictionary = LAYER_KINDS.get(kind, {})
+			for k: Variant in own.get("set", {}):
+				(out[k] as Dictionary)["default"] = own["set"][k]
+			for k: Variant in own.get("rolls", {}):
+				(out[k] as Dictionary)["roll"] = own["rolls"][k]
+			(out["color"] as Dictionary)["default"] = color
+			return out
 		if kind == "fog":
 			var out := FOG_FIELDS.duplicate(true)
 			var shape: Dictionary = out["activation"]
@@ -984,6 +1092,12 @@ static func effects_of(spec: Dictionary, fog: Color, near := 1.0, places: Array 
 			fx["away"] = float(own.get("away", 0.0))
 			if v.has("draft"):
 				fx["draft"] = v["draft"]
+		elif String(fx["kind"]) == "layer":
+			for k: Variant in FogLayers.FIELDS:
+				if v.has(k):
+					fx[k] = v[k]
+			fx["shape"] = v["activation"]
+			fx["color"] = String(v["color"]) if Color.html_is_valid(String(v["color"])) else "#" + fog_albedo(fog).to_html(false)
 		elif String(el["kind"]) == "fog":
 			for k: Variant in ["density", "rolls", "height", "grain", "settle", "patches", "patch", "chaos", "wind", "turn",
 				"gusts",
@@ -1163,6 +1277,18 @@ static func line_of(el: Dictionary) -> String:
 		return line + (", " + turned if not turned.is_empty() else "")
 	var kind_row: Dictionary = KINDS.get(String(el.get("kind", "")), {})
 	if kind_row.has("effect"):
+		if String((kind_row["effect"] as Dictionary)["kind"]) == "layer":
+			var parts := PackedStringArray(["%s%% thick" % str(roundi(float(v["density"]) * 100.0))])
+			if float(v["lift"]) >= 0.05:
+				parts.append("%s m up" % str(snappedf(float(v["lift"]), 0.1)))
+			parts.append("%d cm deep" % roundi(float(v["height"])))
+			if float(v["patches"]) >= 0.4:
+				parts.append("in patches")
+			if float(v["fall"]) >= 0.3:
+				parts.append("falling")
+			if float(v["wind"]) >= 0.05:
+				parts.append("drifting")
+			return ", ".join(parts)
 		if String((kind_row["effect"] as Dictionary)["kind"]) == "fog":
 			return "%s%% thick" % str(roundi(float(v["density"]) * 100.0))
 		return "%d of them, %s mm" % [mote_count(el, v), str(snappedf(float(v["size"]), 0.1))]
@@ -1190,6 +1316,12 @@ static func _heard_line(kind: String, v: Dictionary) -> String:
 		"stream":
 			parts.append(how.call(float(v.get("size", 0.5)), ["a trickle", "a brook", "a stream", "a rush"]))
 			parts.append(off.call(float(v.get("distance", 0.5))))
+		"static":
+			parts.append(how.call(float(v.get("size", 0.5)), ["a faint hiss", "a hiss", "crackling", "loud crackling"]))
+			parts.append(off.call(float(v.get("distance", 0.5))))
+		"hum":
+			parts.append(how.call(float(v.get("size", 0.5)), ["a far murmur", "a hum", "a rumble", "a roar"]))
+			parts.append(off.call(float(v.get("distance", 0.5))))
 		"sea":
 			parts.append(String(v.get("sort", "")))
 			parts.append(how.call(float(v.get("size", 0.5)), ["calm", "moderate", "rough"]))
@@ -1198,7 +1330,7 @@ static func _heard_line(kind: String, v: Dictionary) -> String:
 			parts.append(String(v.get("sort", "")))
 			parts.append(how.call(float(v.get("amount", 0.25)), ["a lone one", "a few", "many", "a field of them"]))
 	# where a placed sound leans, and whether it spreads wide
-	if typeof(v.get("from")) in [TYPE_INT, TYPE_FLOAT] and kind in ["fire", "stream", "sea"]:
+	if typeof(v.get("from")) in [TYPE_INT, TYPE_FLOAT] and kind in ["fire", "stream", "sea", "static", "hum"]:
 		var side := sin(deg_to_rad(float(v["from"])))
 		if absf(side) >= 0.3:
 			parts.append("on the left" if side < 0.0 else "on the right")
@@ -1251,7 +1383,7 @@ static func picture(el: Dictionary, spec: Dictionary, size := PICTURE) -> Image:
 					else Color.html(String(row["key_color"])), r)
 		"air":
 			var fx: Dictionary = (KINDS[kind] as Dictionary)["effect"]
-			if kind == "fog":
+			if kind == "fog" or String(fx["kind"]) == "layer":
 				var own := Color.html(String(v["color"])) if Color.html_is_valid(String(v["color"])) \
 					else fog_albedo(Color.html(String(row["fog"])))
 				_fog_picture(img, v, dark, own, r)
@@ -1426,6 +1558,7 @@ static func _band(light: PackedFloat32Array, mid: float, rad: float, bright: flo
 ## waves.
 static func _sound_shape(img: Image, kind: String, v: Dictionary, r: RandomNumberGenerator) -> void:
 	var colors := {"rain": "#8fa8c8", "wind": "#c8d0d8", "fire": "#ff9a4a", "insects": "#a8d878", "stream": "#78c8c0",
+		"static": "#d0d0e0", "hum": "#8890a0",
 		"sea": "#6898d8",
 		"creature": "#d8b888", "ride": "#a89888"}
 	var c := Color.html(String(colors.get(kind, "#cccccc")))

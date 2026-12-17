@@ -1,7 +1,7 @@
 extends VBoxContainer
 class_name ScriptWriter
 
-## ScriptWriter - where a note's words are written: the Body card on its panel, and an editor window it
+## ScriptWriter - where a note's words are written: the Copies card on its panel, and an editor window it
 ## opens. A show's Brief keeps its own words ([constant WORDING]). Its fields name the note: a Title
 ## edited here renames a file named after its title ([method NoteStore.follows]).
 ##
@@ -28,6 +28,10 @@ class_name ScriptWriter
 ##
 ## Ctrl+F, or the magnifier in the foot, finds and replaces in the words ([FindBar]). Under them, the versions they have had
 ## ([TextVersions]): each as what has changed since, the one stopped on kept as the window is left.
+##
+## A note's words are its copies ([NoteCopies]): bound to a note, the card lists them ([member copies], [CopiesList]) and the
+## window gives each copy opened a tab of its own beside the note's words ([CopyEditor], [method open_copy]). Refine… and the
+## foot's find are the note's own words', shown on its tab alone.
 
 ## The document's own metadata - top-level frontmatter keys, not ghost's block - edited on the card,
 ## never in the editor. Each is read by something: the label, its tooltip, the panels that use it. A row
@@ -105,6 +109,13 @@ var _refine: TextRefine = null
 var _find: FindBar
 ## The versions the words have had, under them.
 var _versions: TextVersions
+## The note's copies, on the card once it is bound to a note ([method bind_note]); null before.
+var copies: CopiesList = null
+## The note's own words, then a tab for each copy opened.
+var _tabs: TabContainer
+## The foot's find and Refine…, the note's own words', hidden on a copy's tab.
+var _own_find: Button
+var _own_refine: Button
 
 
 func _wording(key: String, dflt: String) -> String:
@@ -194,6 +205,71 @@ func bind_note() -> void:
 	_clear_btn.visible = false
 	_open_btn.tooltip_text = DocSource.OPEN_NOTE_TIP
 	_save_btn.tooltip_text = DocSource.SAVE_NOTE_TIP
+	copies = CopiesList.new()
+	copies.note_path = func() -> String: return doc.doc_path() if doc.is_sync() else ""
+	copies.brief_own = func() -> bool: return _mode == "table"
+	copies.edit = open_copy
+	copies.say = func(line: String) -> void: doc.tell(line)
+	copies.listed.connect(_copies_listed)
+	doc.opened.connect(func(_path: String) -> void: copies.refresh())
+	add_child(copies)
+
+
+## The editor opened at copy [param key] of the note's ("" its own words), a tab made for it the first time.
+func open_copy(key: String) -> void:
+	if not _window.visible:
+		open_editor()
+	if key.is_empty():
+		_tabs.current_tab = 0
+		return
+	var at := _tab_of(key)
+	if at < 0:
+		for c in copies.copies():
+			if c.key == key:
+				var ed := CopyEditor.new(doc.doc_path(), c)
+				ed.name = key.get_file().get_basename()
+				_tabs.add_child(ed)
+				_tabs.set_tab_title(_tabs.get_tab_count() - 1, key.get_basename())
+				_tabs.set_tab_tooltip(_tabs.get_tab_count() - 1, c.path)
+				at = _tabs.get_tab_count() - 1
+		if at < 0:
+			return
+	_tabs.tabs_visible = _tabs.get_tab_count() > 1
+	_tabs.current_tab = at
+
+
+func _tab_of(key: String) -> int:
+	for i in range(1, _tabs.get_tab_count()):
+		var ed := _tabs.get_tab_control(i) as CopyEditor
+		if ed != null and ed.key == key:
+			return i
+	return -1
+
+
+## The list read again: a tab whose copy is gone, renamed or now read otherwise is closed (its words are in its file).
+func _copies_listed() -> void:
+	var reads := {}
+	for c in copies.copies():
+		reads[c.key] = c.read
+	for i in range(_tabs.get_tab_count() - 1, 0, -1):
+		var ed := _tabs.get_tab_control(i) as CopyEditor
+		if ed != null and String(reads.get(ed.key, "")) != ed.read:
+			if _tabs.current_tab == i:
+				_tabs.current_tab = 0
+			ed.left()
+			_tabs.remove_child(ed)
+			ed.queue_free()
+	_tabs.tabs_visible = _tabs.get_tab_count() > 1
+
+
+func _tab_changed(at: int) -> void:
+	_own_find.visible = at == 0
+	_own_refine.visible = at == 0 and TalkedOver.offered()
+	var ed := _tabs.get_tab_control(at) as CopyEditor
+	if ed != null:
+		ed.shown()
+	else:
+		text_edit.grab_focus()
 
 
 ## A note's Open...: [param path] becomes the note in this window, through the one way every note opens
@@ -401,7 +477,7 @@ func toggle_refine(button: BaseButton = null) -> void:
 
 func _made_refine() -> TextRefine:
 	if _refine == null or not is_instance_valid(_refine):
-		_refine = TextRefine.new(chat(), _wording("window", "Body"))
+		_refine = TextRefine.new(chat(), _wording("window", "Copies"))
 		add_child(_refine)
 	return _refine
 
@@ -425,10 +501,19 @@ func open_editor() -> void:
 	_versions.look()
 
 
-## The window's close, Done and Escape: the version stopped on is the note's words from now on.
+## The window's close, Done and Escape: the version stopped on is the note's words from now on, and each copy's its own.
 func _leave() -> void:
-	if _versions.stop().is_empty():
-		_window.hide()
+	if not _versions.stop().is_empty():
+		return
+	for i in range(1, _tabs.get_tab_count()):
+		var ed := _tabs.get_tab_control(i) as CopyEditor
+		if ed != null:
+			var why := ed.left()
+			if not why.is_empty():
+				_tabs.current_tab = i
+				doc.tell("⚠  %s: %s" % [ed.key, why])
+				return
+	_window.hide()
 
 
 ## The words' versions from the history: the note's file without its frontmatter.
@@ -442,7 +527,7 @@ func _past() -> Array:
 
 func _build_window(section: String, blocks: PackedStringArray) -> void:
 	_window = Window.new()
-	_window.title = _wording("window", "Body")
+	_window.title = _wording("window", "Copies")
 	_window.visible = false
 	_window.transient = true
 	_window.min_size = Vector2i(760, 440)
@@ -468,9 +553,15 @@ func _build_window(section: String, blocks: PackedStringArray) -> void:
 	doc.setup(section, blocks)
 	col.add_child(doc)
 
+	_tabs = TabContainer.new()
+	_tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_tabs.tabs_visible = false
+	col.add_child(_tabs)
 	var split := HSplitContainer.new()
+	split.name = "Own"
 	split.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	col.add_child(split)
+	_tabs.add_child(split)
+	_tabs.tab_changed.connect(_tab_changed)
 
 	text_edit = CodeEdit.new()
 	text_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -518,8 +609,10 @@ func _build_window(section: String, blocks: PackedStringArray) -> void:
 		+ "and the conversation is kept with the note.")
 	refine.toggle_mode = true
 	refine.pressed.connect(func() -> void: toggle_refine(refine))
-	foot.add_child(_find.button())
+	_own_find = _find.button()
+	foot.add_child(_own_find)
 	foot.add_child(refine)
+	_own_refine = refine
 	var close := Button.new()
 	close.text = "Done"
 	close.pressed.connect(_leave)
@@ -533,11 +626,12 @@ func _refresh() -> void:
 		return
 	var text := text_edit.text
 	var source := doc.doc_path().get_file() if doc.is_sync() \
-		else "Unsaved %s" % _wording("window", "Body").to_lower()
+		else "Unsaved %s" % _wording("window", "Copies").to_lower()
 	_name.text = source
 	_name.tooltip_text = ("Saved in " + doc.doc_path()) if doc.is_sync() else \
 		"Kept by Ghost Notes alone, in no file. Save… writes it into one."
-	_window.title = "%s - %s" % [_wording("window", "Body"), source]
+	_window.title = "%s - %s" % [_wording("window", "Copies"), source]
+	_tabs.set_tab_title(0, source.get_basename() if doc.is_sync() else _wording("window", "Copies"))
 	for k: Variant in _field_edits:
 		var e: LineEdit = _field_edits[k]
 		if not e.has_focus() and not _handed.has(k):

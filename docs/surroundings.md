@@ -29,7 +29,7 @@ Every light preset is a row of numbers each host reads as it can: a desk its lam
 
 Source: [src/world/surroundings.gd](../src/world/surroundings.gd)
 
-### Kinds (23)
+### Kinds (28)
 
 Each kind of element (`Surroundings.KINDS`): the Dex's shelf it stands on, and whether a scene has at most one.
 
@@ -43,6 +43,9 @@ Each kind of element (`Surroundings.KINDS`): the Dex's shelf it stands on, and w
 | `beams` Colored beams | `light` |  | Beams of colored light from fixtures hung high over the scene, as a stage's or a club's: some hold still and some sweep, each keeps a color a while and moves on to another, some strobe. |
 | `haze` Haze | `air` |  | A bank of haze far off, out of focus behind the work: the room's depth, and what light shafts fall through. |
 | `fog` Fog | `air` |  | Fog through the scene - lying low on the ground or filling the air, one even sheet or patches with clear air between, still, carried on a wind or swaying to and fro. |
+| `low_fog` Low fog | `air` |  | Fog lying low over everything seen from far off - through the streets and out over the land to the horizon, filling the hollows, in drifting banks or one sheet, lit from beneath by what glows in it. |
+| `clouds` Clouds | `air` |  | Clouds drifting below the eye, between it and the ground: scattered puffs or a broken deck, what is under them seen through their gaps. |
+| `showers` Showers | `air` |  | Rain seen falling from far off: grey streaked curtains hanging under the clouds here and there, drifting across. |
 | `dust` Dust | `air` |  | Motes of dust drifting through the light, barely there. |
 | `pixies` Pixies | `air` |  | Tiny bright points of colored light that dart and drift, alone or in twos and threes: magic in the air. |
 | `fireflies` Fireflies | `air` |  | Slow, low sparks that blink on for a moment and off for longer. |
@@ -54,6 +57,8 @@ Each kind of element (`Surroundings.KINDS`): the Dex's shelf it stands on, and w
 | `fire` Fire | `sound` |  | A fire burning nearby, crackling - a hearth, a stove. |
 | `insects` Insects | `sound` | yes | Crickets in the grass, chirp after chirp, or cicadas swelling in the trees. |
 | `stream` Stream | `sound` |  | Running water - a brook, a fountain, a gutter after rain. |
+| `static` Static | `sound` |  | A set left between stations, a loose wire, a speaker somewhere off - a hiss that swells and fades, and crackles in fits. |
+| `hum` Hum | `sound` |  | A city's hum - traffic and machines far off, run together, swelling and easing slowly. |
 | `sea` Sea | `sound` |  | Waves on a shore some way off, against a hull, round a dock. |
 | `creature` A creature | `sound` |  | An animal heard and never seen, made of numbers rather than a kind: how big, how breathy, the calls it makes, how many and how lively. |
 | `ride` The ride | `sound` | yes | What the scene is aboard, heard - a train's rumble and its wheels knocking, a cart jolting: heard only where the scene moves. |
@@ -244,6 +249,24 @@ Size, glow, speed and color default to each kind's own (the table's `Effects.MOT
 | `distance` Distance | How far off it runs. | `fraction` | 0 to 1 | 0.4 to 0.8, on a grid of 0.05 |
 | `from` From | HEARD_FROM | `degrees` | 0 to 360 | never: its default until set |
 | `width` Width | HEARD_WIDTH | `fraction` | 0 to 1 | 0.25 to 0.6, on a grid of 0.05 |
+
+### Heard: `static` (`SOUND_FIELDS`)
+
+| Property | What it is | Type | Bounds | Rolled in |
+| --- | --- | --- | --- | --- |
+| `size` Size | How loud the set crackles. | `fraction` | 0 to 1 | 0.2 to 0.5, on a grid of 0.05 |
+| `distance` Distance | How far off it is. | `fraction` | 0 to 1 | 0.3 to 0.8, on a grid of 0.05 |
+| `from` From | HEARD_FROM | `degrees` | 0 to 360 | never: its default until set |
+| `width` Width | HEARD_WIDTH | `fraction` | 0 to 1 | 0.05 to 0.3, on a grid of 0.05 |
+
+### Heard: `hum` (`SOUND_FIELDS`)
+
+| Property | What it is | Type | Bounds | Rolled in |
+| --- | --- | --- | --- | --- |
+| `size` Size | How much of a city is humming. | `fraction` | 0 to 1 | 0.3 to 0.6, on a grid of 0.05 |
+| `distance` Distance | How far off it is. | `fraction` | 0 to 1 | 0.6 to 0.95, on a grid of 0.05 |
+| `from` From | HEARD_FROM | `degrees` | 0 to 360 | never: its default until set |
+| `width` Width | HEARD_WIDTH | `fraction` | 0 to 1 | 0.7 to 1, on a grid of 0.05 |
 
 ### Heard: `water` (`SOUND_FIELDS`)
 

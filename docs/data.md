@@ -840,6 +840,9 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | `card.bed` | record |  | Where it is heard. |
 | `card.bed.step` | key | yes | The step that says. |
 | `card.bed.asks` | key | yes | The gatherer that makes the place of it. |
+| `card.bed.else` | record |  | Where it is heard where that step has not been made or makes no place. |
+| `card.bed.else.step` | key | yes | The step that says. |
+| `card.bed.else.asks` | key | yes | The gatherer that makes the place of it. |
 | `card.paced` | record |  | The numbers it is paced by. |
 | `card.paced.step` | key | yes | The step that uses them. |
 | `card.paced.asks` | key | yes | The gatherer of their rows. |

@@ -268,8 +268,9 @@ static func retitle(path: String, title: String) -> String:
 
 
 ## The note at [param from] moved to [param to] on the disk - a rename, nothing copied - and the list told: a file
-## added by hand is listed by its new path. Returns where the note is now ([param from] when it could not move, with
-## the reason pushed as a warning).
+## added by hand is listed by its new path. Its copies go with it: the folder of its own name beside it ([method
+## NoteCopies.folder_of]), never over a folder already there. Returns where the note is now ([param from] when it could
+## not move, with the reason pushed as a warning).
 static func rename(from: String, to: String) -> String:
 	if to.simplify_path() == from.simplify_path():
 		return from
@@ -280,6 +281,13 @@ static func rename(from: String, to: String) -> String:
 	if err != OK:
 		push_warning("ghost: %s could not be renamed to %s (error %d)." % [from.get_file(), to.get_file(), err])
 		return from
+	var was := ProjectSettings.globalize_path(NoteCopies.folder_of(from))
+	var now := ProjectSettings.globalize_path(NoteCopies.folder_of(to))
+	if DirAccess.dir_exists_absolute(was):
+		if DirAccess.dir_exists_absolute(now):
+			push_warning("ghost: the copies of %s stay in %s - %s is there already." % [to.get_file(), was, now])
+		elif DirAccess.rename_absolute(was, now) != OK:
+			push_warning("ghost: the copies of %s could not be moved to %s." % [to.get_file(), now])
 	if is_added(from):
 		remove(from)
 		add(to)

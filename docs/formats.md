@@ -17,7 +17,7 @@ host_for(incoming)   - the node an arriving scene is added to. `full` returns th
 
 A format is a Node2D mounted inside the stage SubViewport, so the stage governor stops the format and every panel viewport under it together.
 
-Defined in `data/formats/` (15 formats, read by `Format.REGISTRY` in [src/format/format.gd](../src/format/format.gd)). Select with `--format NAME`, or the Format card's picker (persisted to `user://ghost.cfg`, `[director] format`).
+Defined in `data/formats/` (16 formats, read by `Format.REGISTRY` in [src/format/format.gd](../src/format/format.gd)). Select with `--format NAME`, or the Format card's picker (persisted to `user://ghost.cfg`, `[director] format`).
 
 ## `auto` - Auto
 
@@ -138,6 +138,14 @@ _A voiced cartoon: the Reference card's characters as puppets in front of its pl
 Made of: [`animation`](parts.md).
 
 Definition: [data/formats/animation.json](../data/formats/animation.json)
+
+## `city` - City
+
+_A table show's episode as one city seen whole from far above, the camera circling it lazily while voices talk over it: a model city of thousands of simple things placed by layouts and made each its own by laws - towers, houses, trees, lights - glowing in the dark, photographed as a miniature._
+
+Made of: [`world`](parts.md), [`set`](parts.md), [`environment`](parts.md), [`spine`](parts.md), [`opening`](parts.md), [`episode`](parts.md), [`distributed`](parts.md), [`circling`](parts.md).
+
+Definition: [data/formats/city.json](../data/formats/city.json)
 
 ## How a flown camera follows
 

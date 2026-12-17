@@ -1,0 +1,32 @@
+{"label": "Rain on a city",
+	"blurb": "A wet city: rain on its streets and roofs, gutters running here and there, the hum of traffic through it, a wind in the streets, now and then a set crackling in a window. Another number is other weather.",
+	"salt": "sounds rain",
+	"gives": {
+		"//": "Each tier is drawn by a generator of its own: a tier changed moves no other. Each gives parts of a sound (Soundscape.sanitize).",
+		"bed": {
+			"hum": {"size": {"roll": [0.3, 0.55]},
+				"from": {"roll": [0.0, 360.0]},
+				"distance": {"roll": [0.7, 0.95]},
+				"width": {"roll": [0.7, 1.0]},
+				"volume": {"roll": [-6.0, 0.0]}},
+			"wind": {"through": {"one_of": [["open", 2], ["eaves", 1], ["tunnel", 1]]},
+				"level": {"roll": [0.2, 0.45]},
+				"lulls": {"roll": [0.3, 0.7]}}},
+		"weather": {
+			"rain": {"on": {"one_of": [["ground", 3], ["roof", 2], ["leaves", 1], ["water", 1]]},
+				"strength": {"roll": [0.3, 0.8]}}},
+		"water": {
+			"stream": {"many": [1, 2],
+				"of": {"size": {"roll": [0.12, 0.35]},
+					"from": {"roll": [0.0, 360.0]},
+					"distance": {"roll": [0.3, 0.8]},
+					"width": {"roll": [0.1, 0.35]}}}},
+		"machines": {
+			"static": {
+				"one_of": [[null, 3],
+					[
+						{"size": {"roll": [0.15, 0.35]},
+							"from": {"roll": [0.0, 360.0]},
+							"distance": {"roll": [0.45, 0.85]},
+							"width": {"roll": [0.05, 0.2]},
+							"volume": {"roll": [-10.0, -3.0]}}, 1]]}}}}

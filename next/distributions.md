@@ -1,0 +1,74 @@
+# Distributions and the City
+
+**Status.** Built (67.md has the plan and what the build changed): a distribution is many copies of a few of the set's things,
+placed by a layout (`Layouts`: one, grid, blocks, scatter, spiral, rings, along, on, each region less its holes), made their
+own by a law (`Distribution`, `Terms` over named numbers) and shaped by variants (a member's warps rolled, `Deforms` on the
+whole thing), every copy drawn by instancing through the prop shader (`InstancedProps`: a tint, a glow, a lit share and its
+own number a copy). The City is one of Table's formats (`data/formats/city.json`): its episode's plan adds the things
+(`member`, `member_2`... designed as any prop is), the `distribution` step writes where they go (`rules/table/distributor.md`,
+shown the look pictures), `DistributedPart` builds the whole on a worker and `CirclingPart` circles it from high above as a
+tilt-shift photograph of a model; its reader is told the show is a city seen from above (`rules/table/city.md`). The first
+show is Rising High (the note's folder keeps the brief, the rulings and the reference); its first episode is the agents' own
+city of about 11,000 copies. `tests/world/city_look_probe.gd` draws a fixture city written as a designer writes one (named
+parts, a glass light), or an episode's own files (`--dir`). The camera frames the box most copies stand in
+(`DistributedPart.most_stand_in`), never a ground far wider than the city; a copy draws every part at rest, a see-through one
+solid in its color (`InstancedProps.drawable`).
+
+**Cost.** A city costs what is drawn, never how many copies: one build per variant, one draw per mesh of each, and the city
+stood again only when what it is built from changes. The first episode (11,283 copies, 43 draws, 830,000 triangles, no shadow
+pass) takes 5.4 ms of the graphics card at 1080x1920, 7.7 ms at the live viewer's settings at 2160 lines, and 0.4 ms of the
+app's thread a frame; its build, 1.5 s on a worker as the note opens. `city_look_probe --frames=N [--graphics=1]` measures it,
+each cost taken away in turn.
+
+**Heard.** A city is heard in a field of sounds, a distribution of them (`SoundField`): the field its distributions name
+(`heard.sounds`, the distributor choosing from data/draws/ `sounds_rain`, `sounds_river`, `sounds_night`, `sounds_harbor`,
+`sounds_static`, or tiers of its own), else one drawn by its number; each field's tiers drawn by their own generators, a part some
+episodes have and others not, every number a roll in a sane range, played by `Soundscape` (static and a city's hum among its
+parts). A busy field (wind, rain, a gutter, a hum) costs about a third of a worker core, rendered ahead.
+
+**Seen through and stood on.** What a city is seen through and stands on is its distributions' `seen`, chosen by the
+distributor: its air one of the fields of data/draws/ `air_*` (low fog, fog banks, rain, clouds below, a clear night) or tiers of
+its own, else one drawn by its number - each the Environment's own elements, drawn by tiers (`AirField`); its land one of the
+`land_*` fields (hills, mountains, a valley, a basin, mesas, terraces, a plain) or one written for it, else level ground - a
+heightfield (`Landform`) level over the city's core, its outskirts climbing it, every copy stood on the lowest of it under its
+footprint and a law reading `ground` and `slope`. Low fog, clouds and showers are layers of the air (`FogLayers`): each line of
+sight marched through horizontal layers on the screen, past the miniature's sheet, a layer riding the land as far as its
+`follows` says, cut into patches and swirls, carried by its own wind and lit from below by the city's glow (its lights splatted
+into a low texture from above). Rising High's first episode has no `seen` and is drawn low fog by its number on level ground.
+The fog costs about 1.5 ms of the graphics card at 1080x1920 (its noise one fetch of a lattice of random numbers, as many steps
+as a layer's depth is crossed); the land, a second pass of the layouts to find the city's reach.
+
+## Next
+- Detail by the camera's path, once a city's triangles bind (about 2 million on this card): the camera's way is known before
+  Play, so each copy's largest size on screen over the whole show is worked out with the build, and a copy never seen larger than
+  a few pixels draws as a box in its make's colors, with no shadow; what the miniature sheet blurs needs no more. The many
+  copies cost almost nothing, and the triangles go to those the camera comes near.
+- The built city kept on disk, keyed by what it is built from (the file, the plan, the makes, the seed, the build's scripts),
+  once a build takes more than a few seconds: a note opened again stands its city at once.
+- A show's first draw may compile its shaders, a stall at Play: once traced to that, every material the city draws is drawn
+  once, unseen, while the show is cued.
+- `path`: a thing bent along a point list (decision 2). `curve` and the rest are built.
+- The Distribution card: each distribution a row with its count, its Roll and its padlock, and its Refine seeing the city
+  through the show's camera (decision 12).
+- Light that spills: the glow texture the fog reads (`DistributedPart.glow_of`) read too by the land and the towers' feet - the
+  colored pools of the reference.
+- Growth (Riding High): a birth time from the law, the copy grown on the graphics card from the show's clock.
+- Tiers past `shadows`, `far` and `most`: `drawn: nodes` for a few whole props with their lights, a triangle cap said to the
+  designer, a point tier (one glowing sprite a copy) for millions; glass seen through in a copy (drawn solid today).
+- The context every agent reads says a table (`rules/table/show.md`); the City's reader rules and the brief override it today.
+- The air's elements on the Environment card as a city's own, each with its Roll and padlock, as a table's are; motes (rain
+  close by, snow) sized for a city seen from meters off, drawn after the miniature's sheet.
+- Fog as soft as the miniature where it blurs: the layers are drawn sharp over the blur.
+- The Mobile renderer: nothing in the look needs Forward+; run it there with the phone shell.
+- Heard from where things stand: a field's parts and a crowd's voices at copies of a distribution (a fountain in the square,
+  voices on the busy streets), near and far as the camera circles, once the bed knows the camera's way.
+- The field on the Environment card, each part an element with its Roll and padlock, as a table's sound is.
+- A crowd of figures.
+
+## The author's to judge
+- The first city against the reference: density, the towers' slenderness and their faint glow, the lights' size and bloom,
+  the blur.
+- The camera's height, distance and speed (the Camera card's Circling row) for a portrait video.
+- Whether the voices over a city hold for three to five minutes.
+- The low fog over the first city and the plain past it: how thick, how pale, how much the city's glow lights it; the hills
+  as the distributor chooses them.

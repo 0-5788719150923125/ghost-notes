@@ -280,7 +280,7 @@ Offers `writable`, `what`, `hash_of`, `entry`, `let_go`, `read_file`, `versions`
 
 [`src/core/macros.gd`](../src/core/macros.gd), 263 lines.
 
-Macros - the names a line of a note may carry (`%title%`, `%episode%`, `%author%`, `%book%`, `%seed%`, and the dates `%date%`, `%tonight%`, `%days since 2019-11-20%`, `%nights since 2019-11-20%`), a row each (`ROWS`), and the line with them filled. One set for every place that takes them: the YouTube title and description, a show's Byline under its name on the title screen, and - the dates alone - a note's own words, as its reading reads them and its format shows them (`dated`). Whoever fills one hands what the note says now (its Body card's Title, Episode, Author and Book; a show's episode and its seed); a date is the clock's unless told.
+Macros - the names a line of a note may carry (`%title%`, `%episode%`, `%author%`, `%book%`, `%seed%`, and the dates `%date%`, `%tonight%`, `%days since 2019-11-20%`, `%nights since 2019-11-20%`), a row each (`ROWS`), and the line with them filled. One set for every place that takes them: the YouTube title and description, a show's Byline under its name on the title screen, and - the dates alone - a note's own words, as its reading reads them and its format shows them (`dated`). Whoever fills one hands what the note says now (its Copies card's Title, Episode, Author and Book; a show's episode and its seed); a date is the clock's unless told.
 
 A night keeps its date past midnight: `%tonight%` is the evening the night began, the day before until noon (`NIGHT_TURNS`), so a show made at one in the morning is set on the night it began. A date is written in the form after its name (`%tonight MM/DD/YYYY%`: YYYY, YY, MM, DD, MON for NOV), ISO bare; a count is written 2,557.
 

@@ -262,7 +262,7 @@ void fragment() {
 			+ vnoise(vec3(show_time * 0.57 + tag * 11.0, 2.0, tag * 71.0)) * 0.35;
 		own = mix(1.0, (0.6 + 0.8 * fract(tag * 7.31)) * (0.55 + 0.9 * wander), apart);
 	}
-	emit += color * glow * 1.6 * own;
+	emit += color * (glow * own * inst_lit + inst_glow) * 1.6;
 	// The play of light (Props.PLAYS). Where the flames are is the renderer's business, so what catches them is made of
 	// surface: a patch of layers or a flake is a small mirror facing its own way, colored as a metal is
 	vec3 nrm = NORMAL;
@@ -404,7 +404,7 @@ void fragment() {
 	AO = (1.0 - 0.9 * cave) * occl;
 	AO_LIGHT_AFFECT = 0.8;
 	// few real surfaces reflect more than this much of the light (a white wax at its full value blows out beside a flame)
-	ALBEDO = albedo * 0.84;
+	ALBEDO = albedo * 0.84 * inst_tint;
 	METALLIC = metal;
 	SPECULAR = spec;
 	nrm = toward_eye(bump(nrm, VERTEX, relief), VIEW);
@@ -428,7 +428,7 @@ void fragment() {
 	BINORMAL = normalize(cross(nrm, TANGENT));
 	ANISOTROPY = aniso;
 	ANISOTROPY_FLOW = vec2(0.0, 1.0);
-	EMISSION = emit;
+	EMISSION = emit * inst_tint;
 	SSS_STRENGTH = sss;
 	BACKLIGHT = back;
 	CLEARCOAT = coat;

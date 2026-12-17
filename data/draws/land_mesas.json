@@ -1,0 +1,9 @@
+{"label": "Mesas", "blurb": "Flat-topped hills with steep sides standing apart round the city.", "salt": "land mesas",
+	"gives": {"//": "One tier, `land`, gives a land (Landform.FIELDS); its numbers are rolls.",
+		"land": {"shape": "mesas",
+			"height": {"roll": [40.0, 120.0]},
+			"size": {"roll": [300.0, 700.0]},
+			"rough": {"roll": [0.2, 0.5]},
+			"rise": {"roll": [0.2, 0.6]},
+			"reach": {"roll": [1800.0, 2400.0]},
+			"color": {"one_of": [["#151922", 3], ["#1a1d17", 1], ["#1c1916", 1]]}}}}

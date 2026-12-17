@@ -254,7 +254,7 @@ var environment := func() -> PropSection: return null
 ## desk's rows hand the light its number draws, [method TopRows.lights_of]): what the Environment card lists. None, as it is.
 var own_lights := Callable()
 
-## What the episode up now keeps of its own taken again as its folder holds it (`() -> void`, a state of it put back on the Body
+## What the episode up now keeps of its own taken again as its folder holds it (`() -> void`, a state of it put back on the Copies
 ## card, [NoteKept]): the Format card's rows hand it ([method PartRows.retake_own]). None, as it is.
 var own_retaken := Callable()
 ## ...and said to every card that shows something the episode keeps of its own (the Environment card's elements).
@@ -263,6 +263,8 @@ signal own_put_back
 ## The author changed the script by hand (never a document arriving): for a component that keeps count of what
 ## an edit changes (a table show's brief changes the next episode, not this one).
 signal source_edited
+## What the note's copies read as a brief say changed ([signal CopiesList.briefs_changed]).
+signal briefs_changed
 
 ## The panel's own state was written to [Settings] ([method _persist]): a component that keeps
 ## some there writes its own beside it.
@@ -455,7 +457,7 @@ func _build_panel() -> void:
 		# heading, in the families' order: the text, what produces it, the voice, the picture, the Look.
 	_panel.card_prefix = _section
 	_panel.add_component_row(_has, _attach)
-	_build_source(_panel.add_card("body", "Body", &"paper"))
+	_build_source(_panel.add_card("copies", "Copies", &"paper"))
 	# the transport's rail seeks by sentence, once a drag settles (see ReadingStream.seek)
 	_seek_timer = Timer.new()
 	_seek_timer.one_shot = true
@@ -561,7 +563,7 @@ func _hosted() -> Array:
 func _components() -> Array:
 	if not note_path.is_empty():
 		return _attached
-	return Registry.field(Components.WORKSPACES, workspace, "classic", ["text", "voice"]) as Array
+	return Registry.field(Components.WORKSPACES, workspace, "classic", ["copies", "voice"]) as Array
 
 
 ## ...and its voice, always, for the cards and the blocks they keep: a reading is the voice's workspace, and a
@@ -740,6 +742,9 @@ func _build_source(box: VBoxContainer) -> void:
 	if not note_path.is_empty():
 		_writer.bind_note()
 		_writer.doc.moved.connect(_on_note_moved)
+		_block_cards[NoteCopies.BLOCK] = _writer.copies
+		_writer.copies.briefs_changed.connect(briefs_changed.emit)
+		_writer.copies.voices = func() -> PackedStringArray: return PackedStringArray(cast_names())
 	_doc = _writer.doc
 	_doc.capture = _doc_capture
 	_doc.apply = _doc_apply
@@ -1027,6 +1032,12 @@ func cast_names() -> Array:
 	return _cast.cast_dict().keys()
 
 
+## The note's `copies:` block as its Copies card holds it ({} where it has none, or no note: [NoteCopies]).
+func copies_block() -> Dictionary:
+	var block: Variant = _writer.copies.capture() if _writer != null and _writer.copies != null else null
+	return block if block is Dictionary else {}
+
+
 ## How long a word takes the reader's voice to say, seconds ([method ReadingCast.said_word]).
 func reader_said_word() -> float:
 	return ReadingCast.said_word(_cast.cfg_of(_cast.reader()))
@@ -1155,7 +1166,7 @@ func _doc_blocks() -> PackedStringArray:
 		# attached, never off the cards - in the order the cards stand: what produces the text, the voice, the rest
 	var have := _voiced()
 	# (the things first: a card applied after may hand them what its block named before they kept their own)
-	var out := PackedStringArray([Things.KEY])
+	var out := PackedStringArray([Things.KEY, NoteCopies.BLOCK])
 	for producers: Variant in [true, false]:
 		for key: Variant in _hosted():
 			var producer := StringName(Registry.field(Components.REGISTRY, key, "family", &"")) == &"producer"

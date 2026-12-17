@@ -6,8 +6,8 @@ extends "res://tests/unit_ok_case.gd"
 ##   a unit of tests/note/note_units_check.gd (`-- --only=episode_rows_unit`)
 ##
 ## - What is listed is its `card`'s: a group a turn, each saying what its row says, then the script under none (control: a step
-##   its card does not list is no row). A step says what it came to, and what one made again throws away (control: nothing is,
-##   before it is made).
+##   its card does not list is no row). A row kept beside the steps stands only while its maker says so (control: it does). A step
+##   says what it came to, and what one made again throws away (control: nothing is, before it is made).
 ## - A group's own redo makes its steps again and all made from them, but one locked stays.
 ## - What a hand writes is kept and a version back; what its row says follows is made again (control: nothing does where nothing
 ##   was changed), and undone it is what it was. A change of a step not made is refused.
@@ -58,9 +58,30 @@ func _check() -> void:
 	_hand(ep, maker, runs)
 
 
+## A maker beside the steps whose row stands as [member on] says.
+class Beside:
+	extends RefCounted
+	var on := false
+
+	func stands() -> bool:
+		return on
+
+	func step_row(_step: String, _r: PipelineRow) -> void:
+		pass
+
+	func step_redo(_step: String) -> void:
+		pass
+
+
 func _listed(rows: EpisodeRows, ep: Episode) -> void:
 	_ok(rows.made_steps() == ["caller:1", "answerer:1", "caller:2", "answerer:2", "script"], "its card's lists in order: %s"
 		% [rows.made_steps()])
+	var beside := Beside.new()
+	rows.beside["script"] = beside
+	_ok(not rows.made_steps().has("script"), "a row kept beside the steps that says it does not stand is not listed")
+	beside.on = true
+	_ok(rows.made_steps().has("script"), "control: ...and is, once it stands")
+	rows.beside.erase("script")
 	var row := _row(rows, "caller:2")
 	_ok(row.group == "Turn 2" and row.state == "missing" and row.said.is_empty() and row.asks.is_empty(),
 		"a turn is a group, nothing made in it yet")

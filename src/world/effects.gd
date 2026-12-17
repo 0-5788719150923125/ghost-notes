@@ -14,10 +14,11 @@ class_name Effects
 ## that carries a light makes a colored glow in the fog around it. A fog can be told more than a bank is ([constant FOG_MORE]):
 ## how low it lies, patches of it, its own gusting wind ([method fog_run]) and a slow sway and breathing, how irregular it all is,
 ## and the curve its noise becomes fog through ([constant FOG_SHAPES]) - the Environment's fog tells it all ([Surroundings]); a
-## fog that says none of it is a bank as it always was. Sparks fly on the GPU from where and when they were born ([constant
-## SPRITE_SHADER]); motes are placed on the CPU, which also moves their lights - but motes that only drift (dust: no light, no
-## visits, no wind, [method drifts]) wander on the GPU too, from their homes and ways of wandering, so there can be hundreds of
-## them for nothing.
+## fog that says none of it is a bank as it always was. Fog seen from far off lies in layers instead (a `layer`, [FogLayers]: low
+## fog over a land, clouds, showers), each pixel's line of sight followed through it. Sparks fly on the GPU from where and when
+## they were born ([constant SPRITE_SHADER]); motes are placed on the CPU, which also moves their lights - but motes that only
+## drift (dust: no light, no visits, no wind, [method drifts]) wander on the GPU too, from their homes and ways of wandering, so
+## there can be hundreds of them for nothing.
 ##
 ## The wind moves the air ([Winds], the stage's `wind`, when the light wrote one - [method Winds.blows]): what rides the air
 ## (dust, snow, embers) is carried through the shot and tossed in its eddies, and the shot keeps about as many as it had, each
@@ -267,6 +268,7 @@ static func describe(regions: Dictionary, moments: Dictionary) -> String:
 static func sanitize(raw: Variant, palette: Array, regions: Array, moments: Array) -> Array:
 	var out: Array = []
 	var fogs := 0
+	var layers := 0
 	var motes := 0
 	var drifts := 0
 	var pal: Array = palette if not palette.is_empty() else ["#ffe9a8"]
@@ -300,6 +302,14 @@ static func sanitize(raw: Variant, palette: Array, regions: Array, moments: Arra
 						fx[k] = Props._num(d[k], r.x, r.y, r.z)
 				if FOG_SHAPES.has(String(d.get("shape", ""))):
 					fx["shape"] = String(d["shape"])
+			"layer":
+				if layers >= FogLayers.MOST:
+					continue
+				var where := _pick(d.get("where", ""), regions)
+				if where.is_empty():
+					continue
+				layers += 1
+				fx = FogLayers.sanitize(d, where, String(pal[pal.size() - 1]))
 			"motes":
 				var look := String(d.get("look", "")).strip_edges().to_lower()
 				var where := _pick(d.get("where", ""), regions)
@@ -484,12 +494,15 @@ static func build(effects: Array, stage: Dictionary, seed: int) -> Air:
 	var lights := 0
 	var shafts: Array = []
 	var beams: Array = []
+	var layers: Array = []
 	for i in effects.size():
 		var fx: Dictionary = effects[i]
 		var salt := hash([seed, i, String(fx.get("name", ""))])
 		match String(fx["kind"]):
 			"fog":
 				air.fogs.append(_fog(fx, stage, air.root, salt))
+			"layer":
+				layers.append(fx)
 			"motes":
 				var m := _motes(fx, stage, salt, air.root, MAX_LIGHTS - lights)
 				lights += (m["lights"] as Array).size()
@@ -515,6 +528,8 @@ static func build(effects: Array, stage: Dictionary, seed: int) -> Air:
 				shafts.append(fx)
 			"beams":
 				beams.append(fx)
+	if not layers.is_empty():
+		air.layers = FogLayers.build(layers, stage, air.root, hash([seed, "layers"]))
 	if not shafts.is_empty() or not beams.is_empty():
 		var toward: Vector3 = stage["toward"]
 		LightShafts.build(shafts, stage.get("ray_color", Color.WHITE), toward, stage["over"], float(stage["reach"]), air.root)
@@ -1345,6 +1360,7 @@ class Air:
 	var root: Node3D
 	var stage := {}
 	var fogs: Array = []
+	var layers := {}                    # its fog lying in layers ([method FogLayers.build]), {} none
 	var motes: Array = []
 	var bursts: Array = []
 	var drifts: Array = []              # what the wind carries ([Drifts])
@@ -1417,6 +1433,8 @@ class Air:
 		for f: AirFog in _fog_views:
 			f.mat.set_shader_parameter("show_time", t)
 			f.mat.set_shader_parameter("carried", run + Effects.fog_run(f.run, t))
+		if not layers.is_empty():
+			FogLayers.tick(layers, t, run)
 		for bm in _burst_mats:
 			bm.set_shader_parameter("show_time", t)
 			bm.set_shader_parameter("air_carried", run)

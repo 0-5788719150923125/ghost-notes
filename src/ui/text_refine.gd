@@ -1,9 +1,9 @@
 extends PanelContainer
 class_name TextRefine
 
-## TextRefine - Refine… for a note's text, opened from the window the text is written in (the Body's editor, the Direction's box):
-## a conversation with a writer ([TalkedOver]) as a chat - what the author said, what the writer said and every change it made to
-## the text (the lines it took out and put in), what each turn cost and how much of it came from the cache - scrolled back
+## TextRefine - Refine… for a note's text, opened from the window the text is written in (the Copies' editor, the Direction's
+## box): a conversation with a writer ([TalkedOver]) as a chat - what the author said, what the writer said and every change it
+## made to the text (the lines it took out and put in), what each turn cost and how much of it came from the cache - scrolled back
 ## through, kept with the note. Below it a bar and the line the writer reports while it works, and the box the author writes in,
 ## as tall as what is written in it ([GrowingText]). Who answers is the note's role the conversation names ([member
 ## TalkedOver.role]: its Writer, or a designer), chosen on its Agents card and said on hover: another agent chosen mid-way is told

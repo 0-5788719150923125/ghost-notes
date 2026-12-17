@@ -9,8 +9,9 @@ class_name SongBed
 ## Its level is applied as it is mixed, never rendered in: where it is handed [member level_of], the level is asked again at
 ## every [method set_level] (the reading's, each frame, on the app's thread) and heard at once, eased over [constant EASE].
 ##
-## Rendered ahead on a worker as a [Soundscape] is ([method prefetch]): the worker holds only its own copies and writes into a
-## box of its own, and [method mix] renders what it lacks itself. The samples are the same however the caller slices its calls.
+## Rendered ahead on a worker as a [Soundscape] is ([method prefetch], [AheadFrames]): the worker holds only its own copies and
+## writes into a box of its own, and [method mix] renders what it lacks itself. The samples are the same however the caller slices
+## its calls.
 
 ## Seconds a song entered part way through fades in over.
 const FADE := 0.03
@@ -34,12 +35,7 @@ var _heard := 1.0                 # the level heard now, easing toward it
 var _sr := 48000
 var _t0 := 0.0                    # show time of this bed's first sample
 var _inner: SoundBed = null       # the bed it is laid over, or null
-var _done := 0                    # frames rendered so far, from the first
-var _ol := PackedFloat32Array()   # rendered and not yet handed out
-var _or := PackedFloat32Array()
-var _oat := 0
-var _task := -1
-var _made := {}
+var _ahead := AheadFrames.new()   # rendered and not yet handed out, ahead on a worker
 
 
 ## A bed playing the WAV at [param path] from show time [param start] ([param loop]ed or once), at [param level_db] over its own
@@ -78,16 +74,18 @@ func mix(voice: PackedVector2Array) -> PackedVector2Array:
 	if _info.is_empty():
 		return out
 	var n := out.size()
-	_fill(n)
-	var at := _oat
+	_ahead.fill(n, _job, SongBed.made)
+	var at := _ahead.at
+	var ol := _ahead.left
+	var o_r := _ahead.right
 	var k := 1.0 - exp(-1.0 / (EASE * float(_sr)))
 	var g := _heard
 	var want := _gain
 	for i in n:
 		g += (want - g) * k
 		var v := out[i]
-		var x := v.x + _ol[at + i] * g
-		var y := v.y + _or[at + i] * g
+		var x := v.x + ol[at + i] * g
+		var y := v.y + o_r[at + i] * g
 		# a soft knee above 0.9, as the place's, so the song under a loud word bends rather than clips
 		if absf(x) > 0.9:
 			x = signf(x) * (0.9 + 0.1 * tanh((absf(x) - 0.9) * 10.0))
@@ -95,11 +93,7 @@ func mix(voice: PackedVector2Array) -> PackedVector2Array:
 			y = signf(y) * (0.9 + 0.1 * tanh((absf(y) - 0.9) * 10.0))
 		out[i] = Vector2(x, y)
 	_heard = g
-	_oat += n
-	if _oat >= 8192:
-		_ol = _ol.slice(_oat)
-		_or = _or.slice(_oat)
-		_oat = 0
+	_ahead.handed(n)
 	return out
 
 
@@ -119,33 +113,27 @@ func prefetch(seconds := 1.5) -> void:
 		_inner.prefetch(seconds)
 	if _info.is_empty():
 		return
-	_collect(false)
-	var n := int(seconds * _sr)
-	if _task < 0 and _ol.size() - _oat < n:
-		var job := _job(_done, n)
-		var box := {}
-		_made = box
-		_task = WorkerThreadPool.add_task(func() -> void: box["out"] = SongBed.made(job), false, "song bed")
+	_ahead.start(int(seconds * _sr), _job, SongBed.made)
 
 
 func ahead() -> int:
 	var own := 1 << 30
 	if not _info.is_empty():
-		_collect(false)
-		own = _ol.size() - _oat
+		_ahead.collect(false)
+		own = _ahead.held()
 	return mini(own, _inner.ahead()) if _inner != null else own
 
 
 func finish() -> void:
 	if _inner != null:
 		_inner.finish()
-	_collect(true)
+	_ahead.collect(true)
 
 
 ## Let go while the worker runs: never waited for here ([Workers]) - it holds only its own copies and its box.
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE:
-		Workers.release(_task)
+		_ahead.release()
 
 
 ## A level [param db] as the gain the song is mixed at: none at [constant SILENT] and below.
@@ -157,29 +145,6 @@ static func gain_of(db: float) -> float:
 func _job(from: int, n: int) -> Dictionary:
 	return {"path": _path, "info": _info.duplicate(), "from": from, "n": n, "sr": _sr, "t0": _t0, "start": _start,
 		"loop": _loop}
-
-
-func _collect(wait: bool) -> void:
-	if _task < 0 or (not wait and not WorkerThreadPool.is_task_completed(_task)):
-		return
-	WorkerThreadPool.wait_for_task_completion(_task)
-	_task = -1
-	var got: Array = _made.get("out", [PackedFloat32Array(), PackedFloat32Array()])
-	_made = {}
-	_ol.append_array(got[0])
-	_or.append_array(got[1])
-	_done += (got[0] as PackedFloat32Array).size()
-
-
-func _fill(n: int) -> void:
-	if _ol.size() - _oat < n:
-		_collect(true)
-	var short := n - (_ol.size() - _oat)
-	if short > 0:
-		var got := made(_job(_done, short))
-		_ol.append_array(got[0])
-		_or.append_array(got[1])
-		_done += short
 
 
 ## [param job]'s frames ([method _job]): `[left, right]`, frame k of the bed at show time `t0 + (from + k) / sr` - the song's

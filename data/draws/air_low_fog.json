@@ -1,0 +1,68 @@
+{"label": "Low fog",
+	"blurb": "Fog lying low through the streets and out over the land to the horizon, filling the hollows, the towers rising out of it; now and then thicker banks drifting through, a haze far off, clouds passing under the eye. Another number is another night's fog.",
+	"salt": "air low fog",
+	"gives": {
+		"//": "Each tier is drawn by a generator of its own: a tier changed moves no other. Each gives Environment elements by kind (Surroundings: low_fog, clouds, showers); a property left out is rolled from the element's number.",
+		"ground": {
+			"low_fog": {"density": {"roll": [0.25, 0.5]},
+				"height": {"roll": [2.5, 6.0]},
+				"settle": {"roll": [0.6, 0.85]},
+				"follows": {"roll": [0.3, 0.7]},
+				"patches": {"roll": [0.25, 0.55]},
+				"patch": {"roll": [0.5, 1.4]},
+				"grain": {"roll": [6.0, 14.0]},
+				"activation": {"one_of": [["smooth", 3], ["billows", 1]]},
+				"wind": {"roll": [0.05, 0.25]},
+				"turn": {"roll": [-60.0, 60.0]},
+				"stretch": {"roll": [0.3, 0.6]},
+				"lit": {"roll": [0.7, 1.4]},
+				"glow": {"roll": [0.03, 0.1]},
+				"color": {"one_of": [["#5f6a82", 3], ["#6d7587", 2], ["#525d78", 2], ["#6c655f", 1]]}}},
+		"banks": {
+			"low_fog": {
+				"one_of": [[null, 1],
+					[
+						{"density": {"roll": [0.5, 0.75]},
+							"height": {"roll": [10.0, 25.0]},
+							"settle": {"roll": [0.4, 0.7]},
+							"follows": {"roll": [0.1, 0.4]},
+							"patches": {"roll": [0.55, 0.8]},
+							"patch": {"roll": [1.0, 3.0]},
+							"grain": {"roll": [10.0, 25.0]},
+							"activation": {"one_of": [["billows", 2], ["smooth", 1]]},
+							"wind": {"roll": [0.1, 0.35]},
+							"turn": {"roll": [-60.0, 60.0]},
+							"stretch": {"roll": [0.3, 0.7]},
+							"lit": {"roll": [0.6, 1.2]},
+							"color": {"one_of": [["#5f6a82", 3], ["#6d7587", 2], ["#525d78", 2], ["#6c655f", 1]]}}, 1]]}},
+		"distance": {
+			"low_fog": {
+				"one_of": [[null, 1],
+					[
+						{"density": {"roll": [0.06, 0.14]},
+							"height": {"roll": [20.0, 50.0]},
+							"settle": {"roll": [0.1, 0.35]},
+							"follows": {"roll": [0.1, 0.3]},
+							"patches": {"roll": [0.3, 0.6]},
+							"grain": {"roll": [30.0, 70.0]},
+							"wind": {"roll": [0.02, 0.1]},
+							"lit": {"roll": [0.2, 0.5]},
+							"glow": {"roll": [0.02, 0.06]},
+							"color": {"one_of": [["#5f6a82", 3], ["#6d7587", 2], ["#525d78", 2], ["#6c655f", 1]]},
+							"patch": {"roll": [2.0, 6.0]}}, 2]]}},
+		"sky": {
+			"clouds": {
+				"one_of": [[null, 3],
+					[
+						{"density": {"roll": [0.35, 0.7]},
+							"lift": {"roll": [1.0, 1.7]},
+							"height": {"roll": [15.0, 45.0]},
+							"patches": {"roll": [0.5, 0.85]},
+							"patch": {"roll": [0.6, 1.8]},
+							"grain": {"roll": [12.0, 35.0]},
+							"activation": {"one_of": [["billows", 3], ["smooth", 1], ["sharp", 1]]},
+							"wind": {"roll": [0.1, 0.35]},
+							"turn": {"roll": [-60.0, 60.0]},
+							"lit": {"roll": [0.05, 0.3]},
+							"glow": {"roll": [0.0, 0.06]},
+							"color": {"one_of": [["#5f6a82", 3], ["#6d7587", 2], ["#525d78", 2], ["#6c655f", 1]]}}, 1]]}}}}

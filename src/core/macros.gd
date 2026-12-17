@@ -4,7 +4,7 @@ extends RefCounted
 ## `%date%`, `%tonight%`, `%days since 2019-11-20%`, `%nights since 2019-11-20%`), a row each ([constant ROWS]), and the
 ## line with them filled. One set for every place that takes them: the YouTube title and description, a show's Byline
 ## under its name on the title screen, and - the dates alone - a note's own words, as its reading reads them and its
-## format shows them ([method dated]). Whoever fills one hands what the note says now (its Body card's Title, Episode,
+## format shows them ([method dated]). Whoever fills one hands what the note says now (its Copies card's Title, Episode,
 ## Author and Book; a show's episode and its seed); a date is the clock's unless told.
 ##
 ## A night keeps its date past midnight: `%tonight%` is the evening the night began, the day before until noon
@@ -20,11 +20,11 @@ extends RefCounted
 ## the note is; the rest only where whoever fills the line hands it ([method unfilled]). A date `takes` what follows its
 ## name ([method pattern]): a `form` to write it in, or the date a count runs `since`; a `night` one counts to tonight.
 const ROWS := {
-	"title": {"label": "%title%", "blurb": "the note's Title, on its Body card (a show's name)"},
+	"title": {"label": "%title%", "blurb": "the note's Title, on its Copies card (a show's name)"},
 	"episode": {"label": "%episode%",
-		"blurb": "what this video is called: the Episode on the Body card (a show's, its episode's title)"},
-	"author": {"label": "%author%", "blurb": "who wrote it: the Author on the Body card"},
-	"book": {"label": "%book%", "blurb": "the book it belongs to: the Book on the Body card"},
+		"blurb": "what this video is called: the Episode on the Copies card (a show's, its episode's title)"},
+	"author": {"label": "%author%", "blurb": "who wrote it: the Author on the Copies card"},
+	"book": {"label": "%book%", "blurb": "the book it belongs to: the Book on the Copies card"},
 	"seed": {"label": "%seed%", "blurb": "the episode's seed - a show's episode's number"},
 	"date": {"label": "%date%", "blurb": "today's date: the day it renders or goes up", "always": true, "takes": "form"},
 	"tonight": {"label": "%tonight%", "blurb": "tonight's date: the evening the night began, the day before until noon",

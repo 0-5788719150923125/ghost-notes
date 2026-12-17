@@ -1,0 +1,26 @@
+{"label": "A clear night",
+	"blurb": "Clear air over the city: only a thin mist pooled in the low places and a haze toward the horizon. Another number is another night.",
+	"salt": "air clear",
+	"gives": {
+		"//": "Each tier is drawn by a generator of its own: a tier changed moves no other. Each gives Environment elements by kind (Surroundings: low_fog, clouds, showers); a property left out is rolled from the element's number.",
+		"pools": {
+			"low_fog": {"density": {"roll": [0.2, 0.4]},
+				"height": {"roll": [2.0, 5.0]},
+				"settle": {"roll": [0.8, 0.95]},
+				"follows": {"roll": [0.0, 0.2]},
+				"patches": {"roll": [0.1, 0.4]},
+				"grain": {"roll": [5.0, 12.0]},
+				"lit": {"roll": [0.6, 1.2]},
+				"color": {"one_of": [["#5f6a82", 3], ["#6d7587", 2], ["#525d78", 2], ["#6c655f", 1]]}}},
+		"distance": {
+			"low_fog": {"density": {"roll": [0.06, 0.14]},
+				"height": {"roll": [20.0, 50.0]},
+				"settle": {"roll": [0.1, 0.35]},
+				"follows": {"roll": [0.1, 0.3]},
+				"patches": {"roll": [0.3, 0.6]},
+				"grain": {"roll": [30.0, 70.0]},
+				"wind": {"roll": [0.02, 0.1]},
+				"lit": {"roll": [0.2, 0.5]},
+				"glow": {"roll": [0.02, 0.06]},
+				"color": {"one_of": [["#5f6a82", 3], ["#6d7587", 2], ["#525d78", 2], ["#6c655f", 1]]},
+				"patch": {"roll": [2.0, 6.0]}}}}}

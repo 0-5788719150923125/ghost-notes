@@ -49,8 +49,8 @@ By family - the color a component's card, chip and marks are drawn in.
 
 ### Text
 
-- **Text** (`text`) - The note's own words: what a voice reads, the brief agents work from, or just a note.
-  - gives text
+- **Copies** (`copies`) - The note's words: its own, and every markdown file in the folder beside it - each read its own way: as the script a voice reads, the brief agents work from, a corpus its lines are drawn from, or notes nothing reads.
+  - gives text; kept in `copies:`
 - **Direction** (`direction`) - Where to take what is made next: every agent making the next episode is told it first. The note's own words stay as you wrote them.
   - asks for `agent:writer`; kept in `direction:`
 - **Intro & outro** (`bookends`) - Seconds held before the first word and after the last, and how the show opens.

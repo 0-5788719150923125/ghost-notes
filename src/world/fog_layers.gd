@@ -1,0 +1,216 @@
+extends RefCounted
+class_name FogLayers
+
+## FogLayers - fog lying in layers, seen from far off: a low fog through the streets and out over the land, clouds drifting under
+## the eye, showers hanging from them - each pixel's line of sight followed through every layer it crosses (`fog_layers.gdshader`,
+## one pass over the whole picture after what is solid), never Godot's volumetric grid, whose cells are wider than a layer a few
+## centimeters deep seen from meters away: a layer lies exactly where it lies, round the feet of what stands in it.
+##
+## A layer lies on a floor - its region's ([method Effects._info]), raised by `lift` - and where its host hands a land (`stage`
+## `land`: `{image, rect, low, high}`, its heights in meters over a rectangle, [Landform]) it rides that land as far as `follows`
+## says: 1 a sheet over hill and hollow alike, 0 a level the hills rise out of; land sunk under its region's floor it fills. It
+## thins toward its top as `settle` says ([method Effects.fog_layer]), is cut into patches and swirls by its curve ([constant
+## Effects.FOG_SHAPES]), drawn into falling streaks by `fall` (rain seen from far off), carried by its own gusting wind ([method
+## Effects.fog_run]) and fades past its `reach` (none: as far as the land or its region goes). It is seen in its color under the
+## light the host says falls on it (`stage` `layer_light`, white where none), its own glow and the light beneath it (`stage`
+## `glow`: `{image, rect}`, what glows below seen from above), strongest near its floor; the world's own fog (`stage` `air_fog`)
+## lies between it and the eye.
+##
+## Use: [method sanitize] an effect of kind `layer` ([Effects]); [method build] an air's layers into one node, [method tick] it at
+## show time. [method thick] is the shader's thickness, for a test.
+##
+## Test: tests/world/fog_layers_unit.gd; seen over a city by tests/world/city_look_probe.gd.
+
+const SHADER := preload("res://shaders/fog_layers.gdshader")
+## The most layers one air draws, and the steps a line of sight takes through each.
+const MOST := 4
+const STEPS := 20
+## Drawn after what is transparent, a miniature's sheet among them ([MiniatureSheet]): the picture a sheet redraws is the one
+## taken before anything transparent, which would lose the fog.
+const PRIORITY := 60
+## The lattice of random numbers its noise is read from: points to a side (four numbers each, repeating).
+const LATTICE := 32
+static var _lattice: ImageTexture3D = null
+## How far a line of sight that meets nothing is followed (m).
+const FAR := 60.0
+## A layer's fastest own wind (m/s, at `wind` 1).
+const WIND := 0.08
+## What a layer can be told, each `Vector3(default, least, most)`: how far above its floor it lies (m) and how high it reaches
+## (cm), how much it hides looked straight down through, how low it lies, its patches and their size (m), its swirls (cm), how
+## irregular, its wind (a share of [constant WIND]), which way (degrees round from left to right) and its gusts, how far its
+## swirls are drawn out along the wind and how much they fall as streaks, how far it rides the land, how much the light beneath
+## lights it, its own glow, and how far from the middle it reaches (m; 0 the land's or its region's).
+const FIELDS := {"lift": Vector3(0.0, 0.0, 10.0), "height": Vector3(8.0, 0.5, 400.0), "density": Vector3(0.6, 0.0, 1.0),
+	"settle": Vector3(0.7, 0.0, 1.0), "patches": Vector3(0.3, 0.0, 1.0), "patch": Vector3(1.0, 0.05, 20.0),
+	"grain": Vector3(12.0, 1.0, 300.0), "chaos": Vector3(0.25, 0.0, 1.0), "wind": Vector3(0.15, 0.0, 1.0),
+	"turn": Vector3(0.0, -180.0, 180.0), "gusts": Vector3(0.3, 0.0, 1.0), "stretch": Vector3(0.3, 0.0, 1.0),
+	"fall": Vector3(0.0, 0.0, 1.0), "follows": Vector3(0.5, 0.0, 1.0), "lit": Vector3(0.6, 0.0, 3.0),
+	"glow": Vector3(0.1, 0.0, 1.0), "reach": Vector3(0.0, 0.0, 200.0)}
+
+
+## A layer as written ([param d]), made sure of: every number of [constant FIELDS] in its range, its shape one of [constant
+## Effects.FOG_SHAPES] and its color a color (else [param color]), at the region [param where].
+static func sanitize(d: Dictionary, where: String, color: String) -> Dictionary:
+	var fx := {"kind": "layer", "name": Props._text(d.get("name", "layer"), 80), "where": where,
+		"color": Props._color(d.get("color", ""), color),
+		"shape": String(d["shape"]) if Effects.FOG_SHAPES.has(String(d.get("shape", ""))) else "smooth"}
+	for k: String in FIELDS:
+		var r: Vector3 = FIELDS[k]
+		fx[k] = Props._num(d.get(k), r.x, r.y, r.z)
+	return fx
+
+
+## The node that draws [param layers] (sanitized, at most [constant MOST]) in an air whose host's [param stage] is [method
+## Effects.build]'s, under [param root]; each layer's own wind drawn from [param seed]: `{node, mat, runs}`.
+static func build(layers: Array, stage: Dictionary, root: Node3D, seed: int) -> Dictionary:
+	var mat := ShaderMaterial.new()
+	mat.shader = SHADER
+	mat.render_priority = PRIORITY
+	var node := MeshInstance3D.new()
+	node.name = "FogLayers"
+	var quad := QuadMesh.new()
+	quad.size = Vector2(2.0, 2.0)
+	node.mesh = quad
+	node.material_override = mat
+	node.extra_cull_margin = 16384.0
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	root.add_child(node)
+	var land: Dictionary = stage.get("land", {}) if stage.get("land") is Dictionary else {}
+	var low := float(land.get("low", 0.0))
+	var high := float(land.get("high", 0.0))
+	var light: Color = stage.get("layer_light", Color.WHITE) if stage.get("layer_light") is Color else Color.WHITE
+	var n := mini(layers.size(), MOST)
+	var band := PackedVector4Array()
+	var cover := PackedVector4Array()
+	var way := PackedVector4Array()
+	var tint := PackedVector4Array()
+	var span := PackedVector4Array()
+	var more := PackedVector4Array()
+	var carry := PackedVector4Array()
+	var runs: Array = []
+	for i in MOST:
+		if i >= n:
+			for a: PackedVector4Array in [band, cover, way, tint, span, more, carry]:
+				a.append(Vector4())
+			continue
+		var fx: Dictionary = layers[i]
+		var info := Effects._info(stage, String(fx["where"]))
+		var box: AABB = info["box"]
+		var height := float(fx["height"]) * 0.01
+		var floor_y := float(info["floor"]) + float(fx["lift"])
+		var follows := float(fx["follows"]) if not land.is_empty() else 0.0
+		var shape := String(fx["shape"])
+		var mid := Vector2(box.get_center().x, box.get_center().z)
+		var reach := float(fx["reach"])
+		if reach <= 0.0:
+			var rect: Rect2 = land.get("rect", Rect2()) if land.get("rect") is Rect2 else Rect2()
+			reach = rect.size.length() * 0.5 if rect.size.x > 0.0 else Vector2(box.size.x, box.size.z).length() * 0.5
+			if rect.size.x > 0.0:
+				mid = rect.get_center()
+		var a := deg_to_rad(float(fx["turn"]))
+		var dir := Vector2(cos(a), sin(a))
+		band.append(Vector4(floor_y, height, thickest(float(fx["density"]), height, float(fx["settle"]), shape),
+			float(fx["settle"])))
+		cover.append(Vector4(float(fx["patches"]), float(fx["patch"]), float(fx["grain"]) * 0.01,
+			float(Effects.FOG_SHAPES.keys().find(shape))))
+		way.append(Vector4(dir.x, dir.y, float(fx["stretch"]), float(fx["chaos"])))
+		var c := Color.html(String(fx["color"])).srgb_to_linear()
+		tint.append(Vector4(c.r * light.r, c.g * light.g, c.b * light.b, float(fx["glow"])))
+		# from its floor over the lowest ground (down into it where the land sinks under its region's floor) to its top over the
+		# highest ground it rides
+		var base := float(info["floor"])
+		var lo := floor_y + follows * low
+		if not land.is_empty() and low < base:
+			lo = minf(lo, low)
+		span.append(Vector4(lo, floor_y + follows * maxf(high, 0.0) + height, mid.x, mid.y))
+		more.append(Vector4(float(fx["lit"]), float(fx["fall"]), base, 0.0))
+		carry.append(Vector4(0.0, 0.0, follows, reach))
+		var r := RandomNumberGenerator.new()
+		r.seed = hash([seed, i, "layer gusts"])
+		var waves: Array = []
+		for j in Effects.FOG_GUSTS.size():
+			var g: Array = Effects.FOG_GUSTS[j]
+			waves.append([TAU / float(g[0]), float(g[1]) * (float(fx["chaos"]) if j == Effects.FOG_GUSTS.size() - 1 else 1.0),
+				r.randf() * TAU])
+		runs.append({"way": Vector3(dir.x, 0.0, dir.y), "speed": float(fx["wind"]) * WIND, "gusts": float(fx["gusts"]),
+			"waves": waves})
+	mat.set_shader_parameter("lattice", lattice())
+	mat.set_shader_parameter("lattice_size", float(LATTICE))
+	mat.set_shader_parameter("count", n)
+	mat.set_shader_parameter("steps", STEPS)
+	mat.set_shader_parameter("far_reach", FAR)
+	mat.set_shader_parameter("band", band)
+	mat.set_shader_parameter("cover", cover)
+	mat.set_shader_parameter("way", way)
+	mat.set_shader_parameter("tint", tint)
+	mat.set_shader_parameter("span", span)
+	mat.set_shader_parameter("more", more)
+	mat.set_shader_parameter("carry", carry)
+	if land.get("image") is Image:
+		var rect: Rect2 = land["rect"]
+		mat.set_shader_parameter("land_map", ImageTexture.create_from_image(land["image"]))
+		mat.set_shader_parameter("land_rect", Vector4(rect.position.x, rect.position.y, rect.size.x, rect.size.y))
+		mat.set_shader_parameter("has_land", 1.0)
+	var glow: Dictionary = stage.get("glow", {}) if stage.get("glow") is Dictionary else {}
+	if glow.get("image") is Image:
+		var rect: Rect2 = glow["rect"]
+		mat.set_shader_parameter("glow_map", ImageTexture.create_from_image(glow["image"]))
+		mat.set_shader_parameter("glow_rect", Vector4(rect.position.x, rect.position.y, rect.size.x, rect.size.y))
+		mat.set_shader_parameter("has_glow", 1.0)
+	if stage.get("air_fog") is Color:
+		var f: Color = stage["air_fog"]
+		mat.set_shader_parameter("air_fog", Vector4(f.r, f.g, f.b, f.a))
+	return {"node": node, "mat": mat, "runs": runs, "carry": carry}
+
+
+## The layers built by [method build] ([param built]) as they are at show time [param t], carried by their own winds and by
+## [param run], how far the light's wind has carried the air (m).
+static func tick(built: Dictionary, t: float, run := Vector3.ZERO) -> void:
+	var mat: ShaderMaterial = built["mat"]
+	var carry: PackedVector4Array = built["carry"]
+	var runs: Array = built["runs"]
+	for i in runs.size():
+		var went := Effects.fog_run(runs[i], t) + run
+		carry[i] = Vector4(went.x, went.z, carry[i].z, carry[i].w)
+	mat.set_shader_parameter("show_time", t)
+	mat.set_shader_parameter("carry", carry)
+
+
+## The lattice of random numbers every layer's noise is read from ([constant LATTICE] to a side, four numbers a point), made once
+## from a fixed number: the same on every machine.
+static func lattice() -> ImageTexture3D:
+	if _lattice != null:
+		return _lattice
+	var r := RandomNumberGenerator.new()
+	r.seed = 7919
+	var slices: Array[Image] = []
+	for z in LATTICE:
+		var bytes := PackedByteArray()
+		bytes.resize(LATTICE * LATTICE * 4)
+		for i in bytes.size():
+			bytes[i] = r.randi() % 256
+		slices.append(Image.create_from_data(LATTICE, LATTICE, false, Image.FORMAT_RGBA8, bytes))
+	var tex := ImageTexture3D.new()
+	tex.create(Image.FORMAT_RGBA8, LATTICE, LATTICE, LATTICE, false, slices)
+	_lattice = tex
+	return tex
+
+
+## A layer's thickness at its thickest (per meter): what makes one of [param density] hide that share of what is under it looked
+## straight down through its [param height] (m), as low lying as [param settle] says, its curve [param shape] filling what it
+## fills.
+static func thickest(density: float, height: float, settle: float, shape: String) -> float:
+	var hides := 0.95 * clampf(density, 0.0, 1.0)
+	return -log(1.0 - hides) / maxf(height, 0.005) / Effects.fog_profile(settle) \
+		/ float((Effects.FOG_SHAPES[shape] as Dictionary)["fill"])
+
+
+## The shader's thickness of a layer at [param up] of its height (0 its floor, 1 its top; below 0 a hollow under the level it
+## lies at), at its thickest [param most], as low lying as [param settle] says, where its patches and swirls leave [param kept]
+## (0 to 1) and [param reach_left] of its reach is left (1 well inside it, 0 past it): for a test.
+static func thick(most: float, up: float, settle: float, kept := 1.0, reach_left := 1.0) -> float:
+	if up > 1.0:
+		return 0.0
+	var lay := 1.0 if up <= 0.0 else Effects.fog_layer(settle, up)
+	return most * lay * clampf(kept, 0.0, 1.0) * clampf(reach_left, 0.0, 1.0)

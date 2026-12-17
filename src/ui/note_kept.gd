@@ -1,7 +1,7 @@
 extends HBoxContainer
 class_name NoteKept
 
-## NoteKept - what is kept of a note, on its Body card, the card every note has:
+## NoteKept - what is kept of a note, on its Copies card, the card every note has:
 ##
 ##   - Cache opens the folder of what is made for what the note shows: the picked episode's, else the note's own.
 ##   - History... opens every state there has been of the note, its storyboard and the texts of the episode it shows

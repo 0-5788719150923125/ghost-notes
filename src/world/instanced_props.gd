@@ -1,0 +1,165 @@
+extends RefCounted
+class_name InstancedProps
+
+## InstancedProps - one built prop drawn many times at once: a MultiMesh for each of its meshes, every copy where its transform
+## says with its own numbers ([Copies]) - a tint multiplied into its colors, light of its own, its own number, how brightly its
+## shining parts shine - read by the prop shader's instanced path (`instanced`, prop_common.gdshaderinc). Ten thousand towers are
+## a few draws, never ten thousand nodes.
+##
+## A copy is drawn still and small: what moves or works in the prop stands as it was built, its lights and its faces are left out
+## (a light a copy throws is the city's glow, never a light), and what is see-through is drawn solid in its own color
+## ([method drawable]: a glass lamp is its glow). A prop built for it is built once ([method Props.build]) from its materials as
+## [method drawable] gives them, and its meshes taken.
+##
+## Use: [method drawn] on a worker ([Workers.away]), its node added to the tree on the app's thread; [method buffer] is the
+## MultiMesh's numbers, pure. `shadows` says whether the copies cast them; `far` (meters, 0 none) where they stop being drawn.
+##
+## Test: tests/world/instanced_props_unit.gd (the buffer and the build), tests/world/instanced_props_check.gd (drawn, on a GPU).
+
+
+## Many copies of one thing: each its transform and its own numbers.
+class Copies:
+	extends RefCounted
+	var xforms: Array[Transform3D] = []
+	## Each copy's tint, multiplied into its colors (white: as built).
+	var tint := PackedColorArray()
+	## Each copy's light of its own over all of it (0 none).
+	var glow := PackedFloat32Array()
+	## Each copy's own number, 0..1.
+	var own := PackedFloat32Array()
+	## How brightly each copy's shining parts shine (1 as built).
+	var lit := PackedFloat32Array()
+
+	func count() -> int:
+		return xforms.size()
+
+	func add(xf: Transform3D, tint_of := Color.WHITE, glow_of := 0.0, own_of := 0.0, lit_of := 1.0) -> void:
+		xforms.append(xf)
+		tint.append(tint_of)
+		glow.append(glow_of)
+		own.append(own_of)
+		lit.append(lit_of)
+
+
+## The floats a MultiMesh holds for each copy: a transform's twelve, then the four of its own.
+const STRIDE := 16
+
+
+## The MultiMesh buffer for [param copies], each transform after [param inner] (where a mesh stands in its prop): row by row of
+## the transform's 3 by 4, then the copy's tint as one whole number (0xRRGGBB, sRGB), its glow, its own number and its lit.
+static func buffer(copies: Copies, inner := Transform3D.IDENTITY) -> PackedFloat32Array:
+	var n := copies.count()
+	var out := PackedFloat32Array()
+	out.resize(n * STRIDE)
+	for i in n:
+		var t: Transform3D = copies.xforms[i] * inner
+		var b := t.basis
+		var o := i * STRIDE
+		out[o] = b.x.x
+		out[o + 1] = b.y.x
+		out[o + 2] = b.z.x
+		out[o + 3] = t.origin.x
+		out[o + 4] = b.x.y
+		out[o + 5] = b.y.y
+		out[o + 6] = b.z.y
+		out[o + 7] = t.origin.y
+		out[o + 8] = b.x.z
+		out[o + 9] = b.y.z
+		out[o + 10] = b.z.z
+		out[o + 11] = t.origin.z
+		var c := copies.tint[i] if i < copies.tint.size() else Color.WHITE
+		out[o + 12] = float(packed(c))
+		out[o + 13] = copies.glow[i] if i < copies.glow.size() else 0.0
+		out[o + 14] = copies.own[i] if i < copies.own.size() else 0.0
+		out[o + 15] = copies.lit[i] if i < copies.lit.size() else 1.0
+	return out
+
+
+## A color as the whole number 0xRRGGBB the shader reads (sRGB, alpha left out).
+static func packed(c: Color) -> int:
+	return (clampi(c.r8, 0, 255) << 16) | (clampi(c.g8, 0, 255) << 8) | clampi(c.b8, 0, 255)
+
+
+## Materials [param materials] (`{name: material}`) as a copy draws them: each see-through one ([method Props.see_through])
+## solid in its own color - a copy is seen small, and only the opaque prop shader draws a copy's own numbers - any other as it is.
+static func drawable(materials: Dictionary) -> Dictionary:
+	var out := {}
+	for k: Variant in materials:
+		var m: Variant = materials[k]
+		if m is Dictionary and Props.see_through(m):
+			var solid := (m as Dictionary).duplicate()
+			solid["kind"] = "plastic"
+			solid["clarity"] = 0.0
+			out[k] = solid
+		else:
+			out[k] = m
+	return out
+
+
+## The meshes of built prop [param built] ([method Props.build]) that a copy draws: each `{mesh, material, xform}` where it stands
+## in the prop at rest, its material its own - each whose shader draws a copy's own numbers ([method draws_copies]).
+static func meshes_of(built: Dictionary) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var root: Node3D = built["node"]
+	_walk(root, Transform3D.IDENTITY, out)
+	return out
+
+
+## Whether [param shader] draws a copy's own numbers: the opaque prop shader, or one made from it ([Ornaments]) - never glass or a
+## lens, which only share its include.
+static func draws_copies(shader: Shader) -> bool:
+	return shader != null and shader.code.contains("inst_tint")
+
+
+## Every mesh under [param node]: what moves or works hangs from a node of its own (`moves N`, `works N`: [method Props.build]),
+## where it was built while it is at rest.
+static func _walk(node: Node3D, at: Transform3D, out: Array[Dictionary]) -> void:
+	for child in node.get_children():
+		if not (child is Node3D):
+			continue
+		var c := child as Node3D
+		var here := at * c.transform
+		if c is MeshInstance3D:
+			var mi := c as MeshInstance3D
+			var mat := mi.material_override as ShaderMaterial
+			if mi.mesh != null and mat != null and draws_copies(mat.shader):
+				out.append({"mesh": mi.mesh, "material": mat, "xform": here})
+		_walk(c, here, out)
+
+
+## Built prop [param built] drawn at every copy of [param copies]: a node holding a MultiMeshInstance3D for each of its meshes,
+## the copies casting shadows when [param shadows], drawn no farther than [param far] meters (0: however far). Off the tree; the
+## built prop's own node is the caller's to free.
+static func drawn(built: Dictionary, copies: Copies, shadows := true, far := 0.0) -> Node3D:
+	var holder := Node3D.new()
+	holder.name = "Instanced"
+	if copies.count() == 0:
+		return holder
+	for m: Dictionary in meshes_of(built):
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_custom_data = true
+		mm.mesh = m["mesh"]
+		mm.instance_count = copies.count()
+		mm.buffer = buffer(copies, m["xform"])
+		var mat := (m["material"] as ShaderMaterial).duplicate() as ShaderMaterial
+		mat.set_shader_parameter("instanced", true)
+		var mmi := MultiMeshInstance3D.new()
+		mmi.multimesh = mm
+		mmi.material_override = mat
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows \
+			else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if far > 0.0:
+			mmi.visibility_range_end = far
+		holder.add_child(mmi)
+	return holder
+
+
+## How many triangles drawing built prop [param built] [param count] times costs.
+static func triangles(built: Dictionary, count: int) -> int:
+	var each := 0
+	for m: Dictionary in meshes_of(built):
+		var mesh: Mesh = m["mesh"]
+		for s in mesh.get_surface_count():
+			each += (mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3
+	return each * count

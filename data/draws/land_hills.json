@@ -1,0 +1,10 @@
+{"label": "Rolling hills", "blurb": "Rounded hills running into one another round the city, low near it and higher far off.",
+	"salt": "land hills",
+	"gives": {"//": "One tier, `land`, gives a land (Landform.FIELDS); its numbers are rolls.",
+		"land": {"shape": "hills",
+			"height": {"roll": [40.0, 120.0]},
+			"size": {"roll": [250.0, 600.0]},
+			"rough": {"roll": [0.2, 0.6]},
+			"rise": {"roll": [0.3, 0.8]},
+			"reach": {"roll": [1800.0, 2400.0]},
+			"color": {"one_of": [["#151922", 3], ["#1a1d17", 1], ["#1c1916", 1]]}}}}

@@ -531,7 +531,7 @@ func _voice(_song: String) -> void:
 	if reading != null:
 		var titles: Array = (reading._panel as SidePanel).cards().map(func(c: Node) -> String: return (c as Card).title)
 		# (the Camera card stands away: the full-frame format has no camera to steer)
-		_ok(titles == ["Body", "Voice", "Format"], "its cards are the note's: %s" % str(titles))
+		_ok(titles == ["Copies", "Voice", "Format"], "its cards are the note's: %s" % str(titles))
 		var plan: Dictionary = reading.show_plan()
 		_ok(bool(plan["picture"]) and ((plan["board"] as Dictionary).get("sequence", []) as Array).size() == 2,
 			"the plan it hands main is a song's: a picture, and the storyboard to walk")

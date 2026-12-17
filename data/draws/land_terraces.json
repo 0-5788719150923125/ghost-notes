@@ -1,0 +1,11 @@
+{"label": "Terraces", "blurb": "Hills in shelves round the city, each a level step and a short rise to the next.",
+	"salt": "land terraces",
+	"gives": {"//": "One tier, `land`, gives a land (Landform.FIELDS); its numbers are rolls.",
+		"land": {"shape": "terraces",
+			"height": {"roll": [50.0, 150.0]},
+			"size": {"roll": [300.0, 700.0]},
+			"steps": {"roll": [4, 8], "whole": true},
+			"rough": {"roll": [0.2, 0.5]},
+			"rise": {"roll": [0.3, 0.7]},
+			"reach": {"roll": [1800.0, 2400.0]},
+			"color": {"one_of": [["#151922", 3], ["#1a1d17", 1], ["#1c1916", 1]]}}}}

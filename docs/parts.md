@@ -5,7 +5,7 @@ What a format's definition is made of, by key, and each part's settings.
 
 What a format is made of: a definition in `data/formats/` names its parts by these keys (`{"part": KEY, "settings": {...}}`), each told the settings below over their defaults (next/formats_as_data.md).
 
-Registry: `FormatPart.PARTS` in [src/format/format_part.gd](../src/format/format_part.gd) (57 parts)
+Registry: `FormatPart.PARTS` in [src/format/format_part.gd](../src/format/format_part.gd) (59 parts)
 
 ## `brought` - What the show brings
 
@@ -58,7 +58,7 @@ Test: tests/studio/studio_script_check.gd (the title waits for the first word, t
 | `fade_up` Fade up | `1.2` | How long the picture takes to come up from black. |
 | `own_fade` Fades the world | on | It has the whole-show fade: the world's brightness up from black and down to it. Off: the fade is whatever else has it (another part's, else the Director's), and this draws the name and the focus pull alone. |
 
-Named by: `letter`, `dispatch`, `table`, `desk`, `studio`.
+Named by: `letter`, `dispatch`, `table`, `desk`, `studio`, `city`.
 
 Source: [src/world/opening_part.gd](../src/world/opening_part.gd)
 
@@ -200,7 +200,7 @@ Test: tests/world/spine_unit.gd (its phases), tests/world/dispatch_check.gd, tes
 | `black_tail` Black by | `0.3` | ...and is black this long after it. |
 | `captions` Captions | on | Whether the spine says which words are captioned (off: the format shows its words its own way). |
 
-Named by: `notebook`, `tablet`, `letter`, `dispatch`, `table`, `desk`, `studio`.
+Named by: `notebook`, `tablet`, `letter`, `dispatch`, `table`, `desk`, `studio`, `city`.
 
 Source: [src/world/spine_part.gd](../src/world/spine_part.gd)
 
@@ -397,7 +397,7 @@ Test: tests/world/episode_part_unit.gd.
 | --- | --- | --- |
 | `block` Block | `table` | The block of the document the episode is handed in. |
 
-Named by: `table`, `desk`, `studio`, `study`.
+Named by: `table`, `desk`, `studio`, `study`, `city`.
 
 Source: [src/world/episode_part.gd](../src/world/episode_part.gd)
 
@@ -477,6 +477,55 @@ Test: tests/world/table_place_check.gd (the room placed for its view), tests/wor
 Named by: `table`.
 
 Source: [src/world/room_part.gd](../src/world/room_part.gd)
+
+## `distributed` - Distributed
+
+_An episode's distributions drawn: many copies of the set's members, placed by layouts and made their own by laws - a whole city, a wood, a swarm._
+
+DistributedPart - an episode's distributions drawn: the rows of its `distributions.json` (`Distribution`) worked over the things of the set that play its members, every copy of each drawn by instancing (`InstancedProps`) - a whole city, a wood, a swarm.
+
+Its members are things of the format's set in the role `member`, drawn by this part (the set's `drawn_by`): designed, kept, padlocked and listed as any thing of the set is, never stood by the set. A distribution names one by the key the set plays it under (`member`, `member_2`... in the order the episode's plan adds them); a key the set plays no make under is found by the plan's words for it, where a make carried from an episode before was brought for them.
+
+Built on a worker with the show held till it lands (`ShowFeed.wait_for`; at once where pictures wait for what is built, `ShowFeed.render_waits`), and again whenever the episode's file or the set's makes change; put in the format's world in place of what stood before. What stands answers `stood_box` (the box most of it fills, meters): what a camera circles.
+
+IT STANDS ON ITS LAND AND IS SEEN THROUGH ITS AIR (`AirField`): the land the file's `seen.land` names (`Landform`, level out to the city's own reach) is drawn in place of the floor and handed to fog as its heights; the air `seen.air` names (else one drawn by the episode's number) is handed to the format's Environment beside the note's own (`environment_inputs`), with the light beneath it - what the copies glow, seen from above, blurred into pools (`glow_of`) - which lights fog lying in the streets.
+
+ITS READER IS TOLD WHAT THE SHOW IS (`reader_rules`): the rules its `reader` setting names, beside the show's own.
+
+Test: tests/world/distributed_part_unit.gd.
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `file` File | `distributions.json` | The episode's file its distributions are read from. |
+| `role` Role | `member` | The role the things it draws play on the set. |
+| `reader` Reader's rules | `table/city.reader` | What its reader is told of the show beside the show's own (a part of rules/). |
+| `floor` Floor | `#000000` | The ground round what stands, out to the fog: matte, its color (black: no floor). |
+| `floor_reach` Floor's reach | `20.0` | How far the floor reaches from the middle (m). |
+| `air` Air | on | Whether the episode is seen through the air its distributions name (else one drawn by its number). |
+
+Named by: `city`.
+
+Source: [src/world/distributed_part.gd](../src/world/distributed_part.gd)
+
+## `circling` - Circling
+
+_The world's eye circling what stands, lazily and from high above, as a tilt-shift photograph of a model._
+
+CirclingPart - the world's eye circling what stands, lazily, from high above: round the middle of the box the format's distributions fill (`stood_box`, `DistributedPart`), as high and as far out as shares of its width, rising and falling and drawing nearer and farther a little as it goes so it never feels like a turntable, and seen as a tilt-shift photograph of a model (`MiniatureSheet`). Its numbers are its Camera card row's (its `camera`, `Cameras.REGISTRY` `circle`).
+
+A pure function of show time (`shot`): a render, a scrub and the live show see one shot at one moment.
+
+Test: tests/world/circling_unit.gd.
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `camera` Camera | `circle` | Its row of the Camera card's cameras (`Cameras`), whose numbers it flies by. |
+| `band` Sharp band | `[0.22, 0.06]` | How much of the frame's height either side of where it looks is sharp, at no miniature and at the most. |
+| `width` Width | `2.6` | The width it circles before anything stands (m). |
+
+Named by: `city`.
+
+Source: [src/world/circling_part.gd](../src/world/circling_part.gd)
 
 ## `tripod` - Tripod
 
@@ -1162,7 +1211,7 @@ Test: tests/format/format_parts_check.gd (a format made of parts alone stands a 
 | `room_wall` Room's walls | `0.3` | How thick the room's walls, floor and ceiling are. |
 | `stands_in` Stands in | on | Whether a hidden scene of its own stands in for the Director's: off where a part after it casts the show's scenes into the world (framed scenes). |
 
-Named by: `comic`, `book`, `popup`, `notebook`, `tablet`, `letter`, `dispatch`, `table`, `desk`, `studio`, `study`.
+Named by: `comic`, `book`, `popup`, `notebook`, `tablet`, `letter`, `dispatch`, `table`, `desk`, `studio`, `study`, `city`.
 
 Source: [src/world/world_part.gd](../src/world/world_part.gd)
 
@@ -1200,7 +1249,7 @@ Test: tests/world/environment_rig_check.gd (every format that dresses an environ
 | `reads_document` Reads the document | on | Whether it reads the note's environment off the document itself; a format that hands it in says `dress`. |
 | `start` Starting entries | `[]` | The Environment entries a note shown in it starts with, placed in its block once (`Surroundings.placed`): the light it opens in, which the note can change or take away (none, and nothing lights the scene but what burns or shines in it). |
 
-Named by: `popup`, `tablet`, `letter`, `dispatch`, `table`, `desk`, `studio`, `study`.
+Named by: `popup`, `tablet`, `letter`, `dispatch`, `table`, `desk`, `studio`, `study`, `city`.
 
 Source: [src/world/environment_part.gd](../src/world/environment_part.gd)
 
@@ -1233,7 +1282,7 @@ _The things standing in the world, by role: each placed at a point or another's 
 
 SetPart - a set: things by role, each a make (`PropMakes`) worked through its rig (`PropRig`), placed by data (next/formats_as_data.md). What a format's definition writes (its `set`, `stand`):
 
-things  in order, each `{key, role, salt, copies, at, by, by_else, turn, lies, layer, light_round, placed_as, ground, asked, many}`: `key` the thing's name in the set (its role's, where `role` is not written), drawn with `salt` and the set's seed; `copies` more things of the same make (a pair of blocks); `at` where it stands - a point `[x, y, z]` (meters, the set's space) or another thing's anchor, `{"of": "camera", "point": "foot"}` - with its own point `by` brought there (`by_else` where its make has no such point; none: its origin); `turn` degrees about its upright; `lies` a resting place `[[x, y, z], [deg x, y, z]]` (a thing laid out of shot until an act takes it up); `layer` the one render layer all of it is drawn on (what a camera of the set's own leaves out), `light_round` its lights shining past that layer; `placed_as` the name a note places it by (both blocks a "block"); `ground` where it is what the set stands in (a room): never rested, never rested on; `asked` it is on the set only once someone describes it (the plan's `adds`, the Props card's "+ Add"), `many` any number of it, each under its own key (`dressing`, `dressing_2`, `keys_of`) and its own salt, and each set down on what is under where it stands unless its place hangs it (`SetPlaces.FACET` `hung`). A thing may be a prop of `data/props/` rather than a role's make (`prop`, `told` its takes); stand under a `lid`, a prop as large as it covers (`LID`); show a face of `data/faces/` on one of its own (`shows`); and, with its copies, be mixed by one law after another (`mixed`, `GroupLaws.Chain`). moves   what is moved over show time and by which way (`MOVE`): a thing brought in, a lid taken off and set down beside it, begun at a second of the show or at a moment a part of the format names (`Format.QUESTIONS` `moment_at`); its shade on the top goes with it. floor   how high the floor is (m): the ground of a set written by hand (`Resting`), what nothing stands below. lights  the set's own lights, each `{kind: spot | directional, name, color, energy, at, aim, range, angle, attenuation, shadow_blur, rotation}` (`LIGHT`). generator  where the things are drawn and placed rather than written: a row of `GENERATORS` by its key, told its `generated` settings and what the format hands it (`generate`: a writing desk's look and number). Its script's static `generate(inputs, told) -> {root, things: [{key, role, made | rig}], ...}` stands them off the tree, each `made` a `Props.build` result already placed under `root` (or the `PropRig` it made of one, `rig`); the rest of what it hands back is the stood set's `generated`, but its `ground` (the tops it stood its things on, `Resting`), its `floor` (how high the floor under them is, else the set's), its `fixtures` (`{name: PropRig}`: what it stood that is no thing of the set and may burn or shine, the desk itself) and each thing's `settle` (set down by a hand wherever it was put). Its things are rigs, anchored, audited and published as any set's are. The things a definition writes beside a generator stand with its own (a tablet lying on a drawn desk), played by the note's makes and moved by its places as any set's are (the things an episode brings to a drawn desk).
+things  in order, each `{key, role, salt, copies, at, by, by_else, turn, lies, layer, light_round, placed_as, ground, asked, many, drawn_by}`: `key` the thing's name in the set (its role's, where `role` is not written), drawn with `salt` and the set's seed; `copies` more things of the same make (a pair of blocks); `at` where it stands - a point `[x, y, z]` (meters, the set's space) or another thing's anchor, `{"of": "camera", "point": "foot"}` - with its own point `by` brought there (`by_else` where its make has no such point; none: its origin); `turn` degrees about its upright; `lies` a resting place `[[x, y, z], [deg x, y, z]]` (a thing laid out of shot until an act takes it up); `layer` the one render layer all of it is drawn on (what a camera of the set's own leaves out), `light_round` its lights shining past that layer; `placed_as` the name a note places it by (both blocks a "block"); `ground` where it is what the set stands in (a room): never rested, never rested on; `asked` it is on the set only once someone describes it (the plan's `adds`, the Props card's "+ Add"), `many` any number of it, each under its own key (`dressing`, `dressing_2`, `keys_of`) and its own salt, and each set down on what is under where it stands unless its place hangs it (`SetPlaces.FACET` `hung`). A thing `drawn_by` another part of the format (its key: `distributed`) is designed, kept and listed as any is, and never stood here: that part draws it. A thing may be a prop of `data/props/` rather than a role's make (`prop`, `told` its takes); stand under a `lid`, a prop as large as it covers (`LID`); show a face of `data/faces/` on one of its own (`shows`); and, with its copies, be mixed by one law after another (`mixed`, `GroupLaws.Chain`). moves   what is moved over show time and by which way (`MOVE`): a thing brought in, a lid taken off and set down beside it, begun at a second of the show or at a moment a part of the format names (`Format.QUESTIONS` `moment_at`); its shade on the top goes with it. floor   how high the floor is (m): the ground of a set written by hand (`Resting`), what nothing stands below. lights  the set's own lights, each `{kind: spot | directional, name, color, energy, at, aim, range, angle, attenuation, shadow_blur, rotation}` (`LIGHT`). generator  where the things are drawn and placed rather than written: a row of `GENERATORS` by its key, told its `generated` settings and what the format hands it (`generate`: a writing desk's look and number). Its script's static `generate(inputs, told) -> {root, things: [{key, role, made | rig}], ...}` stands them off the tree, each `made` a `Props.build` result already placed under `root` (or the `PropRig` it made of one, `rig`); the rest of what it hands back is the stood set's `generated`, but its `ground` (the tops it stood its things on, `Resting`), its `floor` (how high the floor under them is, else the set's), its `fixtures` (`{name: PropRig}`: what it stood that is no thing of the set and may burn or shine, the desk itself) and each thing's `settle` (set down by a hand wherever it was put). Its things are rigs, anchored, audited and published as any set's are. The things a definition writes beside a generator stand with its own (a tablet lying on a drawn desk), played by the note's makes and moved by its places as any set's are (the things an episode brings to a drawn desk).
 
 Each thing publishes its anchors as the set stands it - its points, and its `foot` (its drawn lowest, under where it stands) - before the note's places move anything, so a thing placed on another's anchor stays put when the other is moved: each place moves its own thing (`SetPlaces.FACET`). THEN THE SET RESTS (`Resting.rest_set`): each thing a place moves, or a hand set down, stands on the highest surface under its foot - the set's ground, or another's top that holds it, climbing onto it or sliding aside - its Up a lift over it; what stood on it goes with it; and in a set written by hand nothing stands in the ground. Built off the tree (a worker builds it).
 
@@ -1265,6 +1314,6 @@ What the `written` generator (Things somebody wrote) may be told, its `generated
 | `salt`  | `things` | What the places found for them are drawn by, with the set's number. |
 | `apart`  | `{}` | The one stood first, the rest going round it: what something else of the show is kept in, where it has such a thing. |
 
-Named by: `popup`, `tablet`, `letter`, `dispatch`, `table`, `desk`, `studio`, `study`.
+Named by: `popup`, `tablet`, `letter`, `dispatch`, `table`, `desk`, `studio`, `study`, `city`.
 
 Source: [src/world/set_part.gd](../src/world/set_part.gd)

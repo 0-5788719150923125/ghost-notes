@@ -1016,6 +1016,8 @@ const QUESTIONS := {
 		"blurb": "What the eye's mount gives at a moment aboard what the set rides (a buzz, a nod at a jolt), radians about each axis."},
 	"set_stood": {"label": "Set stood", "args": 1, "optional": true,
 		"blurb": "The format told its set stood."},
+	"stood_box": {"label": "What stands", "args": 0, "optional": true,
+		"blurb": "The box a format's distributions fill (m), empty before they stand: what a camera circles."},
 	"show_on": {"label": "Show on", "args": 3, "optional": true,
 		"blurb": "Whether a screen shows what its part draws at a moment, by its key."},
 	"still_between": {"label": "Still between", "args": 2, "optional": true,

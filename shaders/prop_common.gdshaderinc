@@ -32,11 +32,19 @@ uniform float tex_size = 0.2;
 uniform float tex_relief = 0.0;
 uniform float mottle = 0.0;
 
+// Drawn as one of many copies in a MultiMesh (InstancedProps): each copy's own numbers are its INSTANCE_CUSTOM - its tint, a
+// whole number 0xRRGGBB in sRGB multiplied into its colors; its light of its own, over all of it; its own number (0..1), which its
+// patterns and copies vary by; and how brightly the parts built to shine of their own shine (1 as built)
+uniform bool instanced = false;
+
 varying vec3 opos;          // the thing's own space, in pattern units
 varying vec3 cpos;          // ...in centimeters
 varying vec3 lpos;          // ...in centimeters from the middle of its own copy (Props.Tris.placed)
 varying flat float tag;     // the copy's own number, 0..1
 varying vec3 onrm;          // the surface's facing in the thing's own space
+varying flat vec3 inst_tint;    // an instanced copy's tint (linear), white for one drawn alone
+varying flat float inst_glow;   // ...its light of its own, 0 for one drawn alone
+varying flat float inst_lit;    // ...how brightly its shining parts shine, 1 for one drawn alone
 
 // A BRUSH'S HAIRS (Bristles, a `tuft`): their root and the way they run (the mesh's own space), how long they are (meters,
 // 0: not hairs), and how they bend now - where their tips are pulled to (meters) and how far they splay - each vertex as far
@@ -143,11 +151,23 @@ float press_lands(float fs, float zf, float back, float sag) {
 
 void vertex() {
 	drape(VERTEX, NORMAL);
+	float own_n = 0.0;
+	inst_tint = vec3(1.0);
+	inst_glow = 0.0;
+	inst_lit = 1.0;
+	if (instanced) {
+		float packed = INSTANCE_CUSTOM.x;
+		vec3 srgb = vec3(floor(packed / 65536.0), mod(floor(packed / 256.0), 256.0), mod(packed, 256.0)) / 255.0;
+		inst_tint = pow(srgb, vec3(2.2));
+		inst_glow = INSTANCE_CUSTOM.y;
+		own_n = INSTANCE_CUSTOM.z;
+		inst_lit = INSTANCE_CUSTOM.w;
+	}
 	cpos = (rest_space ? CUSTOM0.xyz : VERTEX) * 100.0;
 	onrm = NORMAL;
-	opos = cpos / max(grain, 0.05) + vec3(seed * 17.31, seed * 3.7, seed * 9.13);
+	opos = cpos / max(grain, 0.05) + vec3(seed * 17.31, seed * 3.7, seed * 9.13) + vec3(own_n * 31.7, own_n * 11.3, own_n * 23.9);
 	lpos = rest_space ? cpos : (VERTEX - CUSTOM0.xyz) * 100.0;
-	tag = rest_space ? 0.0 : CUSTOM0.w;
+	tag = rest_space ? 0.0 : fract(CUSTOM0.w + own_n);
 	if (skinned) {
 		vec4 q = vec4(VERTEX, 1.0);
 		skin_at = vec3(dot(skin_u, q), dot(skin_v, q), dot(NORMAL, skin_side));

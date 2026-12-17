@@ -73,23 +73,25 @@ const WORKSPACES := {
 		"hosts": ["agents", "direction", "reference", "voice", "voice_training", "sound", "format", "camera", "environment",
 			"illustrations",
 			"actor", "look", "bookends"],
-		"classic": ["text", "voice", "format", "illustrations", "look", "bookends"]},
+		"classic": ["copies", "voice", "format", "illustrations", "look", "bookends"]},
 	# (its settings keep the section they had as Cards, or the workspace would forget them)
 	"table": {"label": "Table", "section": "cards", "mode": "table",
 		"blurb": "A show at a table: the episodes agents make from the note's brief, and the voice that reads them.",
 		# (the Pictures card comes with a show at a table, so it is left out here)
 		"hosts": ["table", "agents", "direction", "reference", "voice", "voice_training", "sound", "format", "camera",
 			"environment", "illustrations", "look", "bookends"],
-		"classic": ["text", "table", "voice", "look", "bookends"]},
+		"classic": ["copies", "table", "voice", "look", "bookends"]},
 	"clip": {"label": "Masking", "section": "",
 		"blurb": "A clip's editor: its markers, tracks, effects and timeline."},
 }
 
 const REGISTRY := {
-	"text": {"label": "Text", "family": &"paper",
-		"blurb": "The note's own words: what a voice reads, the brief agents work from, or just a note.",
+	# The note's words, every one a copy ([NoteCopies]): its own body, and each markdown file in the folder beside it, read as
+	# the `copies:` block says. Always there, never attached or taken off.
+	"copies": {"label": "Copies", "family": &"paper",
+		"blurb": "The note's words: its own, and every markdown file in the folder beside it - each read its own way: as the script a voice reads, the brief agents work from, a corpus its lines are drawn from, or notes nothing reads.",
 		"needs": [], "provides": ["text"], "requires": [], "slots": [], "workspace": "", "capabilities": [],
-		"marks": [], "block": "", "card": "body"},
+		"marks": [], "block": "copies", "card": "copies"},
 	# The note's sound: a song from a file, or one composed for the note - its parts synthesized, its
 	# words sung - made on its card and played as the file a song is; and the sound effects its script asks for.
 	# A note written before keeps `song: {path}`, read as a file ([constant OLD_BLOCKS]). It takes
@@ -358,14 +360,14 @@ static func title_of(key: String) -> String:
 	return String(row.get("heading", row.get("label", key)))
 
 
-## Which components a note has, read off its blocks: the text always, and each component whose block it carries. A
+## Which components a note has, read off its blocks: its copies always, and each component whose block it carries. A
 ## part that comes with another, carried with none of them, has the first (a chapter keeping `illustrations:` and no
 ## `format:` is still shown with its pictures).
 static func attached_of(blocks: Dictionary, words := "") -> Array:
-	var out: Array = ["text"]
+	var out: Array = ["copies"]
 	for k: Variant in REGISTRY:
 		var b := String((REGISTRY[k] as Dictionary)["block"])
-		if not b.is_empty() and (blocks.get(b) is Dictionary or _old_block_of(b, blocks)):
+		if not b.is_empty() and not out.has(k) and (blocks.get(b) is Dictionary or _old_block_of(b, blocks)):
 			out.append(k)
 	for k: Variant in brought_by(words):
 		if not out.has(k):

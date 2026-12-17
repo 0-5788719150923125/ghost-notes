@@ -5,7 +5,7 @@ class_name SetPart
 ## (next/formats_as_data.md). What a format's definition writes (its `set`, [method stand]):
 ##
 ##   things  in order, each `{key, role, salt, copies, at, by, by_else, turn, lies, layer, light_round, placed_as, ground, asked,
-##           many}`:
+##           many, drawn_by}`:
 ##           `key` the thing's name in the set (its role's, where `role` is not written), drawn with `salt` and the set's seed;
 ##           `copies` more things of the same make (a pair of blocks); `at` where it stands - a point `[x, y, z]` (meters, the
 ##           set's space) or another thing's anchor, `{"of": "camera", "point": "foot"}` - with its own point `by` brought there
@@ -17,6 +17,8 @@ class_name SetPart
 ##           Props card's "+ Add"), `many` any number of it, each under its own key (`dressing`, `dressing_2`, [method keys_of])
 ##           and its own salt, and each set down on what is under where it stands unless its place hangs it ([constant
 ##           SetPlaces.FACET] `hung`).
+##           A thing `drawn_by` another part of the format (its key: `distributed`) is designed, kept and listed as any is, and
+##           never stood here: that part draws it.
 ##           A thing may be a prop of `data/props/` rather than a role's make (`prop`, `told` its takes); stand under a `lid`, a
 ##           prop as large as it covers ([constant LID]); show a face of `data/faces/` on one of its own (`shows`); and, with its
 ##           copies, be mixed by one law after another (`mixed`, [GroupLaws.Chain]).
@@ -110,7 +112,9 @@ const THING := {"type": "record", "fields": {
 		"blurb": "A face of its make's -> what is shown on it (data/faces/)."},
 	"mixed": {"type": "data", "blurb": "It and its copies, in the order they are written, mixed by one law after another ([constant GroupLaws.CHAIN])."},
 	"expected": {"type": "toggle",
-		"blurb": "The set has none of its own: a plan is told to list every one its brief describes."}}}
+		"blurb": "The set has none of its own: a plan is told to list every one its brief describes."},
+	"drawn_by": {"type": "key",
+		"blurb": "The part of the format that draws it ([DistributedPart]): the set designs, keeps and lists it, and never stands it."}}}
 
 ## What covers a thing: a prop as wide and as deep as it is, and how it sits on it.
 const LID := {"type": "record", "blurb": "What covers it.", "fields": {
@@ -851,6 +855,8 @@ static func _stand_things(spec: Dictionary, seed: int, makes: Dictionary, places
 	for k: Variant in rigs:
 		taken.append(_footprint(SetPlaces.box_of((rigs[k] as PropRig).node)))
 	for th: Dictionary in _each_of(spec.get("things", []), makes):
+		if not String(th.get("drawn_by", "")).is_empty():
+			continue
 		var key := String(th.get("key", th.get("role", "")))
 		var role := String(th.get("role", key))
 		var number := hash([seed, String(th.get("salt", key))])

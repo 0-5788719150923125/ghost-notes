@@ -1,0 +1,35 @@
+{"label": "A river through the city",
+	"blurb": "A river running through a city: its water near and far along the banks, the hum of the streets behind it, wind in the trees on its banks, birds, now and then a light rain. Another number is another stretch of it.",
+	"salt": "sounds river",
+	"gives": {
+		"//": "Each tier is drawn by a generator of its own: a tier changed moves no other. Each gives parts of a sound (Soundscape.sanitize).",
+		"bed": {
+			"hum": {"size": {"roll": [0.25, 0.45]},
+				"from": {"roll": [0.0, 360.0]},
+				"distance": {"roll": [0.8, 0.95]},
+				"width": {"roll": [0.8, 1.0]},
+				"volume": {"roll": [-9.0, -3.0]}},
+			"wind": {"through": {"one_of": [["trees", 3], ["grass", 1], ["open", 1]]},
+				"level": {"roll": [0.25, 0.55]},
+				"lulls": {"roll": [0.3, 0.7]}}},
+		"water": {
+			"stream": {"many": [1, 2],
+				"of": {"size": {"roll": [0.4, 0.8]},
+					"from": {"roll": [0.0, 360.0]},
+					"distance": {"roll": [0.2, 0.85]},
+					"width": {"roll": [0.4, 0.9]}}}},
+		"life": {
+			"creatures": {
+				"one_of": [[null, 1],
+					[
+						{"name": "birds",
+							"size": {"roll": [0.08, 0.25]},
+							"breath": {"roll": [0.1, 0.3]},
+							"calls": {"one_of": [[["chirp", "trill"], 2], [["chirp"], 1], [["trill", "squeak"], 1]]},
+							"count": {"roll": [2, 5], "whole": true},
+							"rate": {"roll": [3.0, 10.0]},
+							"side": {"roll": [-1.0, 1.0]},
+							"near": {"roll": [0.1, 0.4]}, "awake": [0.6, 0.8]}, 3]]}},
+		"weather": {
+			"rain": {
+				"one_of": [[null, 3], [{"on": {"one_of": [["water", 2], ["leaves", 1]]}, "strength": {"roll": [0.15, 0.4]}}, 1]]}}}}

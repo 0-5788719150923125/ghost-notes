@@ -2,7 +2,7 @@ extends RefCounted
 class_name RefineDock
 
 ## RefineDock - where a Refine opens: docked INTO the window its button is in, never a window of its own - one window that widens,
-## moves as one and has one ×. In a window of its own (the Body's editor, a 3D view, a lab, a picture shown whole, the Dex) the
+## moves as one and has one ×. In a window of its own (the Copies' editor, a 3D view, a lab, a picture shown whole, the Dex) the
 ## window widens by [constant WIDTH], its own content keeping its place on the left and the refine standing at its right; on the
 ## app's own window the side panel holding the button widens instead (its `dock`, [SidePanel]), and the show is fitted beside it.
 ## A side panel is known by its group ([constant Shell.PANELS]) and asked by name, never named as a class: its card names an

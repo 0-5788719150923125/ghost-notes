@@ -10,7 +10,7 @@ class_name NoteEditor
 ## top and the caret is kept in view, and it fills the screen again once the keyboard goes ([SystemKeyboard]).
 ##
 ## Who opens it: on the desktop, New and a note with nothing attached ([NotesList]) - a note that is more
-## than its words opens on its own panel, where the Body card shows its first lines and Edit; the card's
+## than its words opens on its own panel, where the Copies card shows its first lines and Edit; the card's
 ## [Icons] "open" takes a note there, where "+" attaches what it becomes. On a phone, every note ([PhoneShell]).
 ##
 ## Written as it is typed, on a quiet period ([constant SAVE_MS]) and as it closes: the words through

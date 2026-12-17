@@ -33,10 +33,10 @@ func _run() -> void:
 	# (a format of the test's own, never the one the author last chose)
 	Director.pin_format("full", self)
 	_ok(Components.standing(["table"]).has("agents") and Components.stands_with("agents", ["table"])
-		and not Components.standing(["text", "voice"]).has("agents"),
+		and not Components.standing(["copies", "voice"]).has("agents"),
 		"it stands beside a component that names roles (control: not beside words and a voice): %s"
-			% str(Components.standing(["text", "voice"])))
-	_ok(Components.offered(["text", "voice", "direction"]).has("agents") and not Components.offered(["table"]).has("agents"),
+			% str(Components.standing(["copies", "voice"])))
+	_ok(Components.offered(["copies", "voice", "direction"]).has("agents") and not Components.offered(["table"]).has("agents"),
 		"\"+\" offers it where it stands beside nothing (control: not where it stands already)")
 
 	var card := NoteCards.make("agents", {"attached": ["table"], "blocks": {}}) as AgentsCard
@@ -91,7 +91,7 @@ func _run() -> void:
 	# the parts that come with the Format (the Pictures, the Camera), counted through it
 	var holder := Card.new("agents", "Agents", &"agents")
 	add_child(holder)
-	var full := NoteCards.make("agents", {"attached": ["text", "voice", "format", "scenes", "illustrations", "camera"],
+	var full := NoteCards.make("agents", {"attached": ["copies", "voice", "format", "scenes", "illustrations", "camera"],
 		"blocks": {}}) as AgentsCard
 	holder.body.add_child(full)
 	Director.pin_format("full", self)

@@ -239,6 +239,10 @@ part {{part}}: its warp is not {"bend": ..., ...} - not warped
 
 part {{part}}: "{{warp}}" is not a warp - ignored
 
+# warps_wrong
+
+the thing's warps: {{problem}} - built as the rest of them say
+
 # no_material
 
 part {{part}} names no material - painted in the episode's colors

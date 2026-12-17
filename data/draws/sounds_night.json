@@ -1,0 +1,48 @@
+{"label": "A city at night",
+	"blurb": "A city late at night: its hum low and far, a breath of wind, crickets in a park somewhere, a dog or an owl now and then, a set left on behind a window. Another number is another night.",
+	"salt": "sounds night",
+	"gives": {
+		"//": "Each tier is drawn by a generator of its own: a tier changed moves no other. Each gives parts of a sound (Soundscape.sanitize).",
+		"bed": {
+			"hum": {"size": {"roll": [0.2, 0.4]},
+				"from": {"roll": [0.0, 360.0]},
+				"distance": {"roll": [0.8, 0.95]},
+				"width": {"roll": [0.7, 1.0]},
+				"volume": {"roll": [-8.0, -2.0]}},
+			"wind": {"through": {"one_of": [["open", 2], ["eaves", 2], ["trees", 1]]},
+				"level": {"roll": [0.1, 0.3]},
+				"lulls": {"roll": [0.5, 0.9]}}},
+		"life": {
+			"insects": {
+				"one_of": [[null, 1],
+					[
+						{"kind": "crickets",
+							"strength": {"roll": [0.2, 0.5]},
+							"amount": {"roll": [0.1, 0.4]},
+							"pitch": {"roll": [0.3, 0.7]},
+							"pace": {"roll": [0.3, 0.6]}}, 3]]},
+			"creatures": {
+				"one_of": [[null, 2],
+					[
+						{"name": "a dog far off",
+							"size": {"roll": [0.45, 0.65]},
+							"breath": {"roll": [0.3, 0.5]}, "calls": ["huff", "croak"], "count": 1,
+							"rate": {"roll": [0.5, 2.0]},
+							"side": {"roll": [-1.0, 1.0]},
+							"near": {"roll": [0.0, 0.2]}, "awake": [0.5, 0.7]}, 1],
+					[
+						{"name": "an owl",
+							"size": {"roll": [0.35, 0.5]},
+							"breath": {"roll": [0.2, 0.4]}, "calls": ["coo"], "count": 1,
+							"rate": {"roll": [0.5, 2.0]},
+							"side": {"roll": [-1.0, 1.0]},
+							"near": {"roll": [0.05, 0.3]}, "awake": [0.6, 0.6]}, 1]]}},
+		"machines": {
+			"static": {
+				"one_of": [[null, 1],
+					[
+						{"size": {"roll": [0.15, 0.35]},
+							"from": {"roll": [0.0, 360.0]},
+							"distance": {"roll": [0.3, 0.7]},
+							"width": {"roll": [0.05, 0.2]},
+							"volume": {"roll": [-9.0, -3.0]}}, 1]]}}}}

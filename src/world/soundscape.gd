@@ -22,7 +22,9 @@ class_name Soundscape
 ##   - A bubble is a sine whose pitch rises as it decays (Minnaert's resonance of a closing bubble): the plunk of a lapping wave,
 ##     the babble of a stream, the plink of rain falling on water.
 ##   - Rain is a hiss and many drops, each a click through a resonance tuned by what it falls on.
-##   - Fire is a low roar, a flickering hiss and crackles - very short bursts, often in clusters.
+##   - Fire is a low roar, a flickering hiss and crackles - very short bursts, often in clusters; static is the hiss and crackles
+##     alone, from a point, in fits; a city's hum is the roar alone, low and slow, with a tire's hiss over it (the fire's play,
+##     its own numbers).
 ##   - A cricket is a few short tone pulses, chirp after chirp; cicadas a chorus - several broad bands of noise, each pulsing
 ##     shallowly at its own rate, so the pulses blur into a shimmer.
 ##   - The ride ([Rides], the table's `ride`) is a rumble through the floor (low noise, steady) and the roll of the wheels, and
@@ -98,13 +100,15 @@ const PLACED_APART := 10.0
 ## shore across the whole view.
 const SPREAD := 0.7
 ## The parts there may be more than one of, each a layer where it is and as wide as it is (written as a list), and how many.
-const LAYERED := ["water", "fire", "stream"]
+const LAYERED := ["water", "fire", "stream", "static", "hum"]
 const LAYERS_MOST := 3
 ## Each layered part when it says nothing: its size, where it is (degrees, [method Lights._from]), how far off and how wide; and
 ## how far a breaker runs along the shore ([constant TRAVEL]).
 const PLACED := {"water": {"size": 0.4, "from": 180.0, "distance": 0.3, "width": 0.7},
 	"fire": {"size": 0.5, "from": 315.0, "distance": 0.4, "width": 0.25},
-	"stream": {"size": 0.4, "from": 90.0, "distance": 0.4, "width": 0.4}}
+	"stream": {"size": 0.4, "from": 90.0, "distance": 0.4, "width": 0.4},
+	"static": {"size": 0.4, "from": 60.0, "distance": 0.5, "width": 0.15},
+	"hum": {"size": 0.5, "from": 0.0, "distance": 0.8, "width": 1.0}}
 const TRAVEL := 0.5
 ## How much later one ear may hear a placed sound than the other (milliseconds, its `lag`): under a millisecond is how far apart a
 ## head's ears are; a few more is the room's first reflection (the ear that hears first is the side it seems to come from).
@@ -139,6 +143,8 @@ const LAYERS := {
 	"rain": "rain falling round the table, or on what is over it",
 	"fire": "a fire burning nearby - a hearth, a campfire, a brazier, a stove",
 	"stream": "running water - a brook, a fountain, a gutter after rain",
+	"static": "static - a set left between stations, a loose wire, a speaker somewhere off: a hiss that swells and fades, and crackles in fits",
+	"hum": "a city's hum - traffic and machines far off, run together: a low rumble with the hiss of tires over it, swelling and easing slowly",
 	"insects": "insects of a warm evening or a summer day",
 	"ride": "the ride, heard - the table's own `ride`: a rumble through the floor and the roll of the wheels, every knock and jolt heard as it shakes the table",
 	"creatures": "animals heard and never seen, each made of numbers rather than a kind - a hatchling dragon dozing by the hearth, a cat asleep on a chair, frogs at the pond's edge, pigeons roosting under the eaves, an owl out in the yard, a puppy in its basket",
@@ -245,6 +251,8 @@ static func sanitize(raw: Variant, notes: PackedStringArray = PackedStringArray(
 		notes.append("the rain was not an object {on, strength} - left out")
 	_layers(d, out, "fire", notes)
 	_layers(d, out, "stream", notes)
+	_layers(d, out, "static", notes)
+	_layers(d, out, "hum", notes)
 	var rd: Variant = d.get("ride")
 	if rd is Dictionary:
 		out["ride"] = {"level": Props._num((rd as Dictionary).get("level"), 0.6, 0.0, 1.0)}

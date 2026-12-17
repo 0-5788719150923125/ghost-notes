@@ -26,9 +26,9 @@ extends Node
 ##   again only as the app makes it (the spine's `plan_ahead`), not at every word. `--cards` (after a `--seek`): the table's
 ##   clock, each card action the schedule placed and when, and each card's draw and lay. `--acts-file`: the copy's `acts.json`
 ##   replaced by this one; `--table-file`, its `table.json`.
-## - `--shots`: on a real renderer, the picture at each of these moments (seconds) as the export drew it, 1280 (`--shot-long`) on its long side in
-##   the frame `--frame` names (`--frame portrait`, as a run takes it; landscape without), written to
-##   `--out` (default the copy's folder) as `shot_<t>.png`.
+## - `--shots`: on a real renderer, the picture at each of these moments (seconds) as the export drew it, 1280 (`--shot-long`) on
+##   its long side in the frame `--frame` names (`--frame portrait`, as a run takes it; landscape without), written to `--out`
+##   (default the copy's folder) as `shot_<t>.png`.
 ## - `--live`: played as the app plays it - the table built on a worker, the words a sentence at a time `--ahead` seconds before
 ##   they are said, the bake on a thread of its own, the wall's clock (held only while the show waits for its bake) - and each
 ##   frame that held this thread over 50 ms said, with what took it. Its first frames: the format mounted, the table put back in

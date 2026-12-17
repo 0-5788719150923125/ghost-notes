@@ -11,7 +11,8 @@ class_name EpisodeRows
 ##
 ## Use: hand it the episode and its producer ([method show]), and MadeSteps.of(title, rows.step_rows, rows, card). `beside` is
 ## steps some other maker of the card's keeps with the episode (its take), each by its name: an object of `step_row(step, row)`
-## and `step_redo(step)`. Test: tests/note/episode_rows_unit.gd, tests/reading/episode_rows_check.gd.
+## and `step_redo(step)`, and `stands()` where its row is not always there. Test: tests/note/episode_rows_unit.gd,
+## tests/reading/episode_rows_check.gd.
 
 ## How much of what a ⟳ would throw away it names, before "and 12 more".
 const NAMED_MOST := 6
@@ -98,6 +99,10 @@ func fresh() -> bool:
 	var now: Array = [dir, DirAccess.get_files_at(dir) if DirAccess.dir_exists_absolute(dir) else PackedStringArray()]
 	for step: String in pipeline.card.get("read_from", [pipeline.listed]):
 		now.append(stamp(episode.file_of(step)))
+	# (a row kept beside the steps that comes and goes lists them again as it does)
+	for key: Variant in beside:
+		if (beside[key] as Object).has_method(&"stands"):
+			now.append(bool((beside[key] as Object).call(&"stands")))
 	if now == _of:
 		return false
 	_of = now
@@ -170,7 +175,9 @@ func _list(out: Array, one: Dictionary, group: String) -> void:
 	var key := String(one["step"])
 	var kind := String(one.get("row", key))
 	if beside.has(key):
-		_put(out, key, kind, group, "")
+		var m := beside[key] as Object
+		if not m.has_method(&"stands") or bool(m.call(&"stands")):
+			_put(out, key, kind, group, "")
 		return
 	if one.has("at"):
 		var step := StepPlan.filled(key, one["at"])

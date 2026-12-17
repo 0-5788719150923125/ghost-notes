@@ -1,0 +1,232 @@
+extends Node
+
+## Not a test. The City format ([DistributedPart], [CirclingPart]) mounted over an episode's folder and photographed at moments of
+## the show, to look at.
+##
+##   GHOST_PROBE_GPU=1 tests/run_boot_probe.sh tests/world/city_look_probe.gd 300 [--dir=<an episode's folder>] \
+##       [--out=dist/city_look/c] [--times=0,40,90] [--size=540x960] [--seed=N] [--mini=M] [--frames=N] [--graphics=1]
+##
+## With no `--dir`, a fixture of its own: stand-in members written as a designer writes them (a tower of named parts, a glass
+## light, a slab) and a night city's distributions over them, written to `dist/city_look/episode/`. An episode's own folder is
+## read for its `distributions.json` and `plan.json`, and its members' makes for `makes.json` beside them (`{key: choice}`, as the
+## note's set keeps them) or else the episode's own (`own.json`, as Generate keeps them), else stood in by the fixture's. Nothing
+## is written there. `--mini` sets the camera's Miniature (the Camera card's), 0 sharp
+## throughout.
+##
+## `--frames=N` times N frames at each moment on the graphics card and the app's thread (the engine's own measure of the stage's
+## render), with its draws and triangles, its shadows' apart: as the show stands, with the copies casting no shadows, with no
+## miniature sheet, and with neither - what each costs - and the show's own work on the app's thread each frame (its advance).
+## Timing needs a graphics card to itself (`nvidia-smi` first). `--graphics` draws the stage as the live viewer does ([method
+## Graphics.bind_stage]: the author's settings, read).
+
+const DT := 1.0 / 30.0
+const STUFF := {"pale": {"kind": "painted", "color": "#e9edf5"}, "dark": {"kind": "painted", "color": "#30343e"},
+	"lamp": {"kind": "glass", "color": "#ffffff", "clarity": 0.25}}
+const TOWER := {"name": "tower", "parts": [
+	{"name": "shaft", "shape": "box", "size": [8, 86, 8], "material": "pale"},
+	{"name": "crown", "shape": "box", "size": [6, 10, 6], "at": [0, 86, 0], "material": "pale"},
+	{"name": "mast", "shape": "box", "size": [1, 6, 1], "at": [0, 96, 0], "material": "pale"}]}
+const LIGHT := {"name": "light", "parts": [{"name": "bulb", "shape": "ball", "size": [2, 2, 2], "material": "lamp"}]}
+const SLAB := {"name": "slab", "parts": [{"shape": "box", "size": [100, 6, 100], "material": "dark"}]}
+const ADDS := [{"thing": "member", "words": "a slim tower"}, {"thing": "member", "words": "a dot of light"},
+	{"thing": "member", "words": "the slab the city stands on"}]
+const LIGHTS := ["#ff2fa0", "#ff4fd8", "#3dff8f", "#2fe6ff", "#ff9a2f"]
+const CITY := {"distributions": [
+	{"key": "ground", "label": "The slab", "members": [{"thing": "member_3"}], "layout": {"use": "one"},
+		"law": [{"name": "w", "formula": "270"}, {"name": "d", "formula": "270"}, {"name": "h", "formula": "4"}],
+		"palette": ["#23262f"]},
+	{"key": "towers", "label": "The towers", "members": [{"thing": "member", "variants": 4,
+		"warps": [{"use": "taper", "by": {"roll": [0.0, 0.35]}}]}],
+		"layout": {"use": "blocks", "size": [250, 250], "block": [9, 15], "street": 1.1, "lots": [2, 3], "avenues": 1},
+		"law": [{"name": "dense", "formula": "1 - smoothstep(0.45, 1, mid)"},
+			{"name": "keep", "formula": "step(r1, 0.2 + dense)"},
+			{"name": "tall", "formula": "lerp(2, 30, dense * dense) * lerp(0.35, 1, r2)"},
+			{"name": "h", "formula": "tall * (1 + 0.3 * noise2(x * 0.03 + seed, z * 0.03))"},
+			{"name": "w", "formula": "lot_w * lerp(0.5, 0.85, r3)"}, {"name": "d", "formula": "lot_d * lerp(0.5, 0.85, r4)"},
+			{"name": "lift", "formula": "4"}, {"name": "paint", "formula": "r3"}],
+		"palette": ["#7d8db8", "#93a0c4", "#6a7aa6", "#a6b0cf"]},
+	{"key": "roofs", "label": "Lights on the roofs", "members": [{"thing": "member_2"}],
+		"layout": {"use": "on", "of": "towers", "where": "top", "count": [1, 1]},
+		"law": [{"name": "keep", "formula": "step(r1, 0.75)"}, {"name": "size", "formula": "lerp(0.35, 0.8, r2)"},
+			{"name": "glow", "formula": "lerp(2, 5, r3)"}, {"name": "paint", "formula": "r4"}],
+		"palette": LIGHTS, "shadows": false},
+	{"key": "ledges", "label": "Lights up the sides", "members": [{"thing": "member_2"}],
+		"layout": {"use": "on", "of": "towers", "where": "side", "count": [0, 3]},
+		"law": [{"name": "size", "formula": "lerp(0.2, 0.45, r2)"}, {"name": "glow", "formula": "lerp(2, 4, r3)"},
+			{"name": "paint", "formula": "r4"}],
+		"palette": LIGHTS, "shadows": false},
+	{"key": "streets", "label": "Lights down the streets", "members": [{"thing": "member_2"}],
+		"layout": {"use": "along", "of": "towers", "spacing": 2.2},
+		"law": [{"name": "keep", "formula": "step(r1, 0.5)"}, {"name": "lift", "formula": "4"},
+			{"name": "size", "formula": "0.3"}, {"name": "glow", "formula": "lerp(1.5, 3.5, r2)"},
+				{"name": "paint", "formula": "r3"}],
+		"palette": LIGHTS, "shadows": false}]}
+
+var _out := "res://dist/city_look/c"
+var _dir := ""
+var _times: Array = [0.0, 40.0, 90.0]
+var _size := Vector2i(540, 960)
+var _seed := 671212
+
+
+func _ready() -> void:
+	_run.call_deferred()
+
+
+func _arg(key: String, fallback: String) -> String:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--" + key + "="):
+			return a.substr(key.length() + 3)
+	return fallback
+
+
+## [param n] frames of [param stage] timed at moment [param at], as it stands and with its costs taken away one by one.
+func _timed(stage: SubViewport, format: Format, n: int, at: float) -> void:
+	var rid := stage.get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(rid, true)
+	var casters: Array[GeometryInstance3D] = []
+	for g in stage.find_children("*", "MultiMeshInstance3D", true, false):
+		if (g as GeometryInstance3D).cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+			casters.append(g as GeometryInstance3D)
+	var sheets: Array[Node] = []
+	for g in stage.find_children("*", "MeshInstance3D", true, false):
+		if g is MiniatureSheet:
+			sheets.append(g)
+	var sheet_shown: Array[bool] = []
+	for sh in sheets:
+		sheet_shown.append((sh as Node3D).visible if sh is Node3D else true)
+	for way: String in ["as it stands", "no copy shadows", "no miniature sheet", "neither"]:
+		for g in casters:
+			g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if way in ["no copy shadows", "neither"] \
+				else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		for i in sheets.size():
+			if sheets[i] is Node3D:
+				(sheets[i] as Node3D).visible = sheet_shown[i] and not way in ["no miniature sheet", "neither"]
+		for _i in 4:
+			format.advance(Spectrum.current, 0.0, 1.0)
+			await get_tree().process_frame
+		var gpu := PackedFloat64Array()
+		var cpu := PackedFloat64Array()
+		var show := PackedFloat64Array()
+		for _i in n:
+			var t0 := Time.get_ticks_usec()
+			Spectrum.current.time += DT
+			format.advance(Spectrum.current, DT, 1.0)
+			show.append((Time.get_ticks_usec() - t0) / 1000.0)
+			await get_tree().process_frame
+			gpu.append(RenderingServer.viewport_get_measured_render_time_gpu(rid))
+			cpu.append(RenderingServer.viewport_get_measured_render_time_cpu(rid))
+		gpu.sort()
+		cpu.sort()
+		show.sort()
+		var info := func(kind: int, what: int) -> int: return RenderingServer.viewport_get_render_info(rid, kind, what)
+		print("city_look_probe: t %.1f %-18s gpu %.2f ms (median, %.2f worst) cpu %.2f ms  show's advance %.2f ms (%.2f worst)  draws %d (shadows %d)  triangles %d (shadows %d)  [%d sheet(s), %d casters]"
+			% [at, way, gpu[gpu.size() / 2], gpu[-1], cpu[cpu.size() / 2], show[show.size() / 2], show[-1],
+			info.call(RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE,
+				RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME),
+			info.call(RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME),
+			info.call(RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE,
+				RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME),
+			info.call(RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME),
+			sheets.size(), casters.size()])
+	for g in casters:
+		g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	for i in sheets.size():
+		if sheets[i] is Node3D:
+			(sheets[i] as Node3D).visible = sheet_shown[i]
+
+
+static func _make(thing: Dictionary, words: String) -> Dictionary:
+	return {"kept": String(thing["name"]), "asked": words, "draft": {"thing": thing, "materials": STUFF}}
+
+
+func _run() -> void:
+	_out = _arg("out", _out)
+	_dir = _arg("dir", "")
+	_seed = int(_arg("seed", str(_seed)))
+	var sz := _arg("size", "%dx%d" % [_size.x, _size.y]).split("x")
+	_size = Vector2i(int(sz[0]), int(sz[1]))
+	_times = []
+	for t in _arg("times", "0,40,90").split(","):
+		_times.append(float(t))
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(_out.get_base_dir()))
+	var makes := {"member": _make(TOWER, "a slim tower"), "member_2": _make(LIGHT, "a dot of light"),
+		"member_3": _make(SLAB, "the slab the city stands on")}
+	if _dir.is_empty():
+		_dir = ProjectSettings.globalize_path("res://dist/city_look/episode")
+		DirAccess.make_dir_recursive_absolute(_dir)
+		FileAccess.open(_dir.path_join("distributions.json"), FileAccess.WRITE).store_string(JSON.stringify(CITY, "\t"))
+		FileAccess.open(_dir.path_join("plan.json"), FileAccess.WRITE).store_string(JSON.stringify({"adds": ADDS}))
+	elif FileAccess.file_exists(_dir.path_join("makes.json")):
+		var own: Variant = JSON.parse_string(FileAccess.get_file_as_string(_dir.path_join("makes.json")))
+		if own is Dictionary:
+			makes = own
+	elif FileAccess.file_exists(_dir.path_join("own.json")):
+		var own: Variant = JSON.parse_string(FileAccess.get_file_as_string(_dir.path_join("own.json")))
+		if own is Dictionary and (own as Dictionary).get("rows") is Dictionary \
+			and ((own as Dictionary)["rows"] as Dictionary).get("set.makes") is Dictionary:
+			makes = ((own as Dictionary)["rows"] as Dictionary)["set.makes"]
+	var stage := SubViewport.new()
+	stage.size = _size
+	stage.own_world_3d = true
+	stage.transparent_bg = false
+	stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	add_child(stage)
+	if not _arg("graphics", "").is_empty():
+		Graphics.bind_stage(stage)
+	Director.detach()
+	var format: Format = Format.make("city")
+	format.mount(stage)
+	Director.attach(stage, format)
+	Director.hold(true)
+	var subs: Subtitles = preload("res://src/show/subtitles.gd").new()
+	# (words said steadily from the second second on: the name holds till the first, and the city comes into focus after it)
+	var words: Array = []
+	var w := 2.0
+	while w < 400.0:
+		words.append({"text": "word", "t0": w, "t1": w + 0.3, "sentence": int(w / 4.0)})
+		w += 0.4
+	subs.words = words
+	subs.document = {"source": "", "title": "Rising High", "table": {"dir": _dir, "seed": _seed},
+		"parts": {"set": {"makes": makes}}}
+	add_child(subs)
+	if format.bind_captions(subs):
+		subs.overlay_hidden = true
+	format.on_stage_resized(Vector2(_size))
+	if not _arg("mini", "").is_empty():
+		format.feed.cameras = [{"sort": "circle", "miniature": float(_arg("mini", "0"))}]
+	var t := 0.0
+	Spectrum.virtual_clock = 0.0
+	var t0 := Time.get_ticks_msec()
+	for _i in 4:
+		format.advance(Spectrum.current, DT, 1.0)
+		await get_tree().process_frame
+	var dist := format.part_by("distributed")
+	var stood: Dictionary = dist.get("stood")
+	print("city_look_probe: built in %d ms: %d copies, box %s, framed %s, problems %s" % [Time.get_ticks_msec() - t0,
+		int(stood.get("count", 0)), str(stood.get("box", AABB())), str(stood.get("framed", AABB())),
+		str(stood.get("problems", []))])
+	var env_part := format.part_by("environment")
+	var rig: EnvironmentRig = env_part.call(&"rig") if env_part != null else null
+	print("city_look_probe: seen through %s; its air %s" % [str((stood.get("air", []) as Array).map(
+		func(e: Dictionary) -> String: return String(e["kind"]))), "built with %d layers" % (rig.air.layers.get("runs", []) as Array).size()
+		if rig != null and rig.air != null else "not built"])
+	for want: Variant in _times:
+		while t < float(want):
+			t += DT
+			Spectrum.virtual_clock = t
+			Spectrum.current.time = t
+			format.advance(Spectrum.current, DT, 1.0)
+			if float(want) - t < 0.5:
+				await get_tree().process_frame
+		for _i in 3:
+			format.advance(Spectrum.current, 0.0, 1.0)
+			await get_tree().process_frame
+		var img := stage.get_texture().get_image()
+		var path := ProjectSettings.globalize_path("%s_t%05.1f.png" % [_out, float(want)])
+		img.save_png(path)
+		print("city_look_probe: wrote %s" % path)
+		if int(_arg("frames", "0")) > 0:
+			await _timed(stage, format, int(_arg("frames", "0")), float(want))
+	Director.detach()
+	get_tree().quit(0)

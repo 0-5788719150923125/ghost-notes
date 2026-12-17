@@ -1,0 +1,114 @@
+class_name SoundField
+
+## SoundField - a distribution of sounds: what a place sounds like, drawn from a field's tiers with an episode's number - a city's
+## hum far off, the wind through its streets, rain on its roofs, gutters running here and there, a set crackling somewhere, birds
+## - each part where it is round the listener, how far, how wide, how loud and how its own, all of it played by [Soundscape].
+##
+## A field is a file of `data/draws/` named `sounds_*` ([Draws]): its `gives` are its TIERS, drawn in order, each some parts of a
+## `sound` ([method Soundscape.sanitize]: `wind`, `rain`, `water`, `fire`, `stream`, `static`, `hum`, `insects`, `creatures`),
+## every number a value as [Draws] reads one - a roll in a sane range, one of several by weight (`null` for none: a part that is
+## there in some episodes and not others), a formula. A part a later tier gives again is a layer beside the first where it may be
+## more than one ([constant Soundscape.LAYERED], the creatures), else the later one.
+##
+## An episode hears the field its `distributions.json` names (`heard.sounds`: a field's key, or tiers written for it), else one of
+## the fields drawn by its number ([method place_of], the table pipeline's bed where the episode has no table).
+##
+## Test: tests/world/sound_field_unit.gd.
+
+## The files of `data/draws/` that are fields begin so.
+const PREFIX := "sounds_"
+
+
+## The sound tiers [param gives] (a field's) draw with [param seed], salted [param salt], made safe: each tier by its own
+## generator, so a tier changed moves no other. What had to change is said in [param notes].
+static func drawn(gives: Dictionary, salt: String, seed: int, notes := PackedStringArray()) -> Dictionary:
+	var raw := {}
+	for tier: Variant in gives:
+		if String(tier).begins_with("//"):
+			continue
+		var got: Variant = Draws.drawn(gives[tier], Draws.rng(salt, seed, String(tier)))
+		if not (got is Dictionary):
+			if got != null:
+				notes.append("%s: a tier draws no parts of a sound - left out" % String(tier))
+			continue
+		for part: Variant in got:
+			var v: Variant = (got as Dictionary)[part]
+			if v == null:
+				continue
+			var many := String(part) in Soundscape.LAYERED or String(part) == "creatures"
+			if many and raw.has(part):
+				var was: Array = raw[part] if raw[part] is Array else [raw[part]]
+				raw[part] = was + (v as Array if v is Array else [v])
+			else:
+				raw[part] = v
+	return Soundscape.sanitize(raw, notes)
+
+
+## What field [param key] (a file of `data/draws/`) draws with [param seed]; {} where there is no such field.
+static func of(key: String, seed: int, notes := PackedStringArray()) -> Dictionary:
+	if not files().has(key):
+		return {}
+	var row := Data.read("draws", key, Draws.SCHEMA)
+	return drawn(row["gives"], String(row["salt"]), seed, notes)
+
+
+## Every field there is: its key and its label.
+static func files() -> Dictionary:
+	var out := {}
+	for key: String in Data.keys("draws"):
+		if key.begins_with(PREFIX):
+			out[key] = String(Data.read("draws", key, Draws.SCHEMA)["label"])
+	return out
+
+
+## Every field there is as its chooser is told: `[{key, label, blurb}]`, by key.
+static func told() -> Array:
+	var out: Array = []
+	var keys := files().keys()
+	keys.sort()
+	for key: String in keys:
+		var row := Data.read("draws", key, Draws.SCHEMA)
+		out.append({"key": key, "label": String(row["label"]), "blurb": String(row["blurb"])})
+	return out
+
+
+## What is wrong with `heard` [param heard] (a `distributions.json`'s), a line each: a field there is none of, tiers that cannot
+## be drawn.
+static func problems(heard: Variant) -> PackedStringArray:
+	var out := PackedStringArray()
+	var named: Variant = (heard as Dictionary).get("sounds") if heard is Dictionary else null
+	if named is String:
+		if not files().has(named):
+			out.append("heard.sounds: \"%s\" is no field (%s)" % [named, ", ".join(PackedStringArray(files().keys()))])
+	elif named is Dictionary:
+		for tier: Variant in named:
+			var why := Draws.why_not((named as Dictionary)[tier], PackedStringArray(), "heard.sounds." + String(tier))
+			if not why.is_empty():
+				out.append(why)
+	elif named != null:
+		out.append("heard.sounds: a field's key, or tiers of a field's parts")
+	return out
+
+
+## What an episode whose `distributions.json` is [param file] hears, drawn with its number [param seed]: the field it names in
+## `heard.sounds` (a key, or tiers of its own), else one of every field, chosen by the number.
+static func heard_of(file: Variant, seed: int, notes := PackedStringArray()) -> Dictionary:
+	var heard: Variant = (file as Dictionary).get("heard") if file is Dictionary else null
+	var named: Variant = (heard as Dictionary).get("sounds") if heard is Dictionary else null
+	if named is Dictionary:
+		return drawn(named, "own sounds", seed, notes)
+	var keys := files().keys()
+	keys.sort()
+	if named is String and files().has(named):
+		return of(String(named), seed, notes)
+	if named != null:
+		notes.append("heard.sounds names no field (%s) - one is chosen" % ", ".join(PackedStringArray(keys)))
+	if keys.is_empty():
+		return {}
+	return of(String(keys[posmod(hash([seed, "sound field"]), keys.size())]), seed, notes)
+
+
+## Where an episode whose `distributions.json` is [param file] is heard from its number [param seed] ([method heard_of]), as a
+## reading lays it under its voice.
+static func place_of(file: Variant, seed: int) -> ReadingBed.Place:
+	return Soundscape.place_of({"sound": heard_of(file, seed)}, seed)

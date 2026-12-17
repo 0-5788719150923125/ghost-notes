@@ -40,6 +40,14 @@ then what crosses parts. What is built is the auto-docs' (docs/). `python docs.p
   clip's sound heard from its screen.
 - **Studio** (studio.md) - its next episode, by ear and eye: the slow brush, loudness against the voice, a piece, the head's
   path, things the plan adds to the room.
+- **Copies** (copies.md) - a note's words are its copies: its own and the markdown files beside it, each read as a script, a
+  brief, a corpus or notes; a corpus said by a crowd, a distribution of voices drawn for each episode (`Crowd`, `Chorus`,
+  `ChorusBank`, `ChorusBed`), a city's episode writing its own crowd (the step Crowd); next, the crowd on a card, heard from
+  where it stands, chapters.
+- **City** (distributions.md) - many of a few props placed by layouts and laws, drawn by instancing, circled from above
+  (`data/formats/city.json`, `DistributedPart`, `CirclingPart`), heard in a field of sounds (`SoundField`), seen through its air
+  and standing on its land (`AirField`, `Landform`, fog in layers `FogLayers`); its first episode, Rising High's, judged by eye and
+  ear; then `path`, the Distribution card, light that spills and growth.
 - **Study** - a reference work read by reference, its book on the Letter's desk (`data/formats/study.json`, `PassagesPart`,
   `TopPart`, `LaidBookPart`): an episode judged by eye (the things a plan brings standing round the book, the wide and close framings,
   the block's thickness and its section - the gutter, a thick book open near an end (`BoundSection`) - the leaves going over

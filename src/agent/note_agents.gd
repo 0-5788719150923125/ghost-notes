@@ -21,7 +21,7 @@ const KEY := "agents"
 ## one a note that sets none has ("" for none: Off); `app` marks a role kept for every note.
 const ROLES := {
 	"writer": {"label": "Writer", "kind": "text", "agent": "claude",
-		"blurb": "Writes the words a show is made of - an episode's plan, script and booklet, a cartoon's storyboard, what the references and a thumbnail say, an actor's footage labeled, a letter's sketches - looks at the pictures made, and talks the note's words over with you in their Refine…: the Body, the Direction, an episode's script."},
+		"blurb": "Writes the words a show is made of - an episode's plan, script and booklet, a cartoon's storyboard, what the references and a thumbnail say, an actor's footage labeled, a letter's sketches - looks at the pictures made, and talks the note's words over with you in their Refine…: the note's copies, the Direction, an episode's script."},
 	"painter": {"label": "Painter", "kind": "image", "agent": "codex",
 		"blurb": "Paints every picture the note has: the Pictures card's, an episode's, the references', a cartoon's sets and puppets, and the thumbnail."},
 	"designer": {"label": "Designer", "kind": "text", "agent": "claude",

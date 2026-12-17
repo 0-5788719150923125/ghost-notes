@@ -3954,7 +3954,8 @@ func _key_ways(si: int, prog: Dictionary, tool: PaintTool, contact: String, kept
 		if wa != wb:
 			var cwa := _contact(tool, wa)
 			var cwb := _contact(tool, wb)
-			turn += ((cwa["grip"] as Vector3) - (cwa["tip"] as Vector3)).angle_to((cwb["grip"] as Vector3) - (cwb["tip"] as Vector3))
+			turn += ((cwa["grip"] as Vector3) - (cwa["tip"] as Vector3)).angle_to((cwb["grip"] as Vector3)
+				- (cwb["tip"] as Vector3))
 		out[k] = maxf(((pa[0] as Vector3).distance_to(pb[0] as Vector3) + 2.0 * arc + turn * arm) / KEY_PACE, turn / TURN_PACE)
 	return out
 

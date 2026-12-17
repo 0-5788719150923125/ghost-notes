@@ -1,0 +1,196 @@
+// Fog in layers (src/world/fog_layers.gd): drawn over the whole picture after what is solid, each pixel's line of sight followed
+// from the eye to what it meets (the depth buffer; the sky as far as `far_reach`) through every layer it crosses, nearest first,
+// its thickness summed in steps along it. A layer lies on its floor (riding the land's heights as far as `follows` says, filling
+// a hollow sunk below its region's floor), thins toward its top as `settle` says (Effects.fog_layer's profile), is cut into patches and swirls by
+// noise carried on its wind (Effects.FOG_SHAPES' curves), drawn into falling streaks by `fall`, and fades out past its reach. It
+// is its color in the light it is in, plus its own glow and the light below it (`glow_map`, strongest near its floor), and the
+// world's own fog lies between it and the eye. Its noise is a lattice of random numbers read through the filter (one fetch a
+// noise). Every number is the show's clock, never TIME.
+shader_type spatial;
+render_mode unshaded, blend_mix, depth_draw_never, depth_test_disabled, cull_disabled, fog_disabled, shadows_disabled;
+
+#define MOST 4
+
+uniform sampler2D depth_tex : hint_depth_texture, filter_nearest, repeat_disable;
+uniform sampler3D lattice : filter_linear, repeat_enable;
+uniform float lattice_size = 32.0;
+uniform float show_time = 0.0;
+uniform int count = 0;
+uniform int steps = 20;
+uniform vec4 band[MOST];    // its floor (m), how high it reaches above it (m), how thick at its thickest (per meter), settle
+uniform vec4 cover[MOST];   // patches, a patch's size (m), its swirls' size (m), its shape (Effects.FOG_SHAPES' order)
+uniform vec4 way[MOST];     // the wind's way (x, z: a unit), stretch, chaos
+uniform vec4 carry[MOST];   // how far its wind has carried it (x, z m), follows, reach (m)
+uniform vec4 tint[MOST];    // its color in its light (linear), its own glow
+uniform vec4 span[MOST];    // the lowest and highest it can be (m), its middle (x, z m)
+uniform vec4 more[MOST];    // how much the light below lights it, fall, its region's floor (m), -
+uniform sampler2D land_map : filter_linear, repeat_disable;
+uniform vec4 land_rect = vec4(-1.0, -1.0, 2.0, 2.0);   // where the land's heights lie: x, z, width, depth (m)
+uniform float has_land = 0.0;
+uniform sampler2D glow_map : filter_linear, repeat_disable, hint_default_black;
+uniform vec4 glow_rect = vec4(-1.0, -1.0, 2.0, 2.0);
+uniform float has_glow = 0.0;
+uniform float glow_share = 0.25;     // how much of the light beneath lights a layer at its `lit` 1
+uniform vec4 air_fog = vec4(0.0);    // the world's own fog: its color (linear), how thick (per meter)
+uniform float far_reach = 60.0;
+
+void vertex() {
+	POSITION = vec4(VERTEX.xy, 1.0, 1.0);
+}
+
+// Value noise read from a lattice of random numbers (FogLayers.lattice, LATTICE to a side, repeating): its corners' four
+// numbers blended smoothly by the filter, one fetch where hashing would take eight
+vec4 fl_noise4(vec3 x) {
+	vec3 i = floor(x);
+	vec3 f = fract(x);
+	f = f * f * (3.0 - 2.0 * f);
+	return texture(lattice, (i + f + 0.5) / lattice_size);
+}
+
+float fl_noise(vec3 x) {
+	return fl_noise4(x).r;
+}
+
+float fl_fbm(vec3 p) {
+	return 0.55 * fl_noise(p) + 0.3 * fl_noise4(p * 2.03 + vec3(1.7, 9.2, 3.1)).g + 0.15 * fl_noise4(p * 4.1 + vec3(5.3, 2.8, 7.7)).b;
+}
+
+// Effects.fog_activation: how thick the fog is where its lifted noise is v (bare noise n0, for the wisps' ridge)
+float fl_activation(float v, float n0, int shape) {
+	if (shape == 1) {
+		return mix(0.35, 1.0, smoothstep(0.25, 0.8, v));
+	} else if (shape == 2) {
+		return smoothstep(0.72, 0.96, 1.0 - abs(2.0 * n0 - 1.0) + (v - n0) * 0.5);
+	} else if (shape == 3) {
+		return smoothstep(0.5, 0.53, v);
+	} else if (shape == 4) {
+		return smoothstep(0.3, 0.55, v) * (0.5 + 0.5 * cos(v * 30.0));
+	}
+	return smoothstep(0.44, 0.72, v);
+}
+
+float fl_ground(vec2 xz) {
+	if (has_land < 0.5) {
+		return -1e6;
+	}
+	return texture(land_map, clamp((xz - land_rect.xy) / land_rect.zw, vec2(0.0), vec2(1.0))).r;
+}
+
+// Layer i's thickness at p (per meter), and how far up it p is (0 its floor, 1 its top)
+float fl_thick(int i, vec3 p, out float up) {
+	up = 0.0;
+	float g = fl_ground(p.xz);
+	if (p.y < g) {
+		return 0.0;
+	}
+	vec4 b = band[i];
+	vec4 c = cover[i];
+	vec4 w = way[i];
+	vec4 k = carry[i];
+	float floor_y = b.x + k.z * max(g, 0.0);
+	up = (p.y - floor_y) / max(b.y, 0.005);
+	if (up > 1.0) {
+		return 0.0;
+	}
+	// below its floor it fills a hollow sunk under its region's floor down to the ground (land falling away), and nothing else
+	float lay = up < 0.0 ? (p.y < more[i].z ? 1.0 : 0.0)
+		: (1.0 - smoothstep((1.0 - b.w) / 1.2, 1.0, up)) * exp(-5.0 * max(b.w - 0.7, 0.0) / 0.3 * up);
+	float reach = 1.0 - smoothstep(k.w * 0.7, k.w, length(p.xz - span[i].zw));
+	if (lay * reach <= 0.001) {
+		return 0.0;
+	}
+	vec2 rel = p.xz - k.xy;
+	float mask = 1.0;
+	if (c.x > 0.0) {
+		vec3 pp = vec3(rel.x, show_time * 0.01, rel.y) / max(c.y, 0.05);
+		pp.xz += w.w * 0.8 * (fl_noise4(pp * 1.7 + vec3(2.0)).ga - 0.5);
+		float pn = fl_noise4(pp).b * 0.65 + fl_noise4(pp * 2.3 + vec3(4.2)).a * 0.35;
+		float cut = mix(0.22, 0.68, c.x);
+		mask = smoothstep(cut - 0.1, cut + 0.1, pn);
+		if (mask <= 0.001) {
+			return 0.0;
+		}
+	}
+	// its swirls: along the wind and across it, drawn out along it by stretch and downward into falling streaks by fall
+	float fall = more[i].y;
+	float y = (p.y + show_time * fall * 0.35) / (1.0 + 7.0 * fall);
+	vec3 q = vec3(dot(rel, w.xy) / (1.0 + 3.0 * w.z), y, dot(rel, vec2(-w.y, w.x))) / max(c.z, 0.01);
+	q += vec3(0.0, -show_time * 0.02, 0.0) / max(c.z, 0.01);
+	if (w.w > 0.0) {
+		q += w.w * 1.6 * (fl_noise4(q * 0.37 + vec3(3.3, 5.7, 9.1)).rgb - 0.5);
+	}
+	float n = fl_fbm(q);
+	float act = fl_activation(n + 0.15 * (1.0 - clamp(up, 0.0, 1.0)), n, int(c.w));
+	return b.z * lay * reach * mask * act;
+}
+
+// Where a line of sight from ro along rd crosses layer i's heights, between the eye and dist: (enter, leave)
+vec2 fl_span(int i, vec3 ro, vec3 rd, float dist) {
+	float lo = span[i].x;
+	float hi = span[i].y;
+	if (abs(rd.y) < 1e-5) {
+		return (ro.y >= lo && ro.y <= hi) ? vec2(0.0, dist) : vec2(1.0, 0.0);
+	}
+	float ta = (lo - ro.y) / rd.y;
+	float tb = (hi - ro.y) / rd.y;
+	return vec2(max(min(ta, tb), 0.0), min(max(ta, tb), dist));
+}
+
+void fragment() {
+	float depth = texture(depth_tex, SCREEN_UV).r;
+	vec4 v = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, depth, 1.0);
+	v.xyz /= v.w;
+	vec3 ro = INV_VIEW_MATRIX[3].xyz;
+	vec3 hit = (INV_VIEW_MATRIX * vec4(v.xyz, 1.0)).xyz;
+	vec3 rd = normalize(hit - ro);
+	float dist = depth <= 0.0 ? far_reach : min(length(hit - ro), far_reach);
+	float jitter = fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715))));
+	vec2 spans[MOST];
+	for (int i = 0; i < MOST; i++) {
+		spans[i] = i < count ? fl_span(i, ro, rd, dist) : vec2(1.0, 0.0);
+	}
+	float trans = 1.0;
+	vec3 col = vec3(0.0);
+	int done = 0;
+	for (int n = 0; n < MOST; n++) {
+		// the nearest layer not yet crossed
+		int at = -1;
+		for (int i = 0; i < MOST; i++) {
+			if ((done & (1 << i)) == 0 && spans[i].y > spans[i].x && (at < 0 || spans[i].x < spans[at].x)) {
+				at = i;
+			}
+		}
+		if (at < 0 || trans < 0.01) {
+			break;
+		}
+		done |= 1 << at;
+		float t0 = spans[at].x;
+		// as many steps as its depth is crossed, at least a few: a thin layer looked down through takes few
+		float seg = spans[at].y - t0;
+		int n_steps = clamp(int(ceil(seg / max(band[at].y * 0.35, 0.005))), 4, steps);
+		float dt = seg / float(n_steps);
+		for (int s = 0; s < n_steps; s++) {
+			float t = t0 + (float(s) + jitter) * dt;
+			vec3 p = ro + rd * t;
+			float up;
+			float d = fl_thick(at, p, up);
+			if (d <= 0.0) {
+				continue;
+			}
+			float a = 1.0 - exp(-d * dt);
+			vec3 c = tint[at].rgb * (1.0 + tint[at].a);
+			if (has_glow > 0.5) {
+				vec3 g = texture(glow_map, clamp((p.xz - glow_rect.xy) / glow_rect.zw, vec2(0.0), vec2(1.0))).rgb;
+				c += g * more[at].x * glow_share * exp(-1.6 * max(up, 0.0));
+			}
+			c = mix(air_fog.rgb, c, exp(-air_fog.a * t));
+			col += trans * a * c;
+			trans *= 1.0 - a;
+			if (trans < 0.01) {
+				break;
+			}
+		}
+	}
+	ALPHA = 1.0 - trans;
+	ALBEDO = col / max(ALPHA, 0.0001);
+}

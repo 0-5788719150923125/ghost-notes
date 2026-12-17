@@ -1,0 +1,10 @@
+{"label": "A valley", "blurb": "The city along the floor of a long valley, a range rising to either side.", "salt": "land valley",
+	"gives": {"//": "One tier, `land`, gives a land (Landform.FIELDS); its numbers are rolls.",
+		"land": {"shape": "valley",
+			"height": {"roll": [80.0, 250.0]},
+			"size": {"roll": [300.0, 700.0]},
+			"rough": {"roll": [0.3, 0.6]},
+			"turn": {"roll": [-90.0, 90.0]},
+			"rise": {"roll": [0.2, 0.6]},
+			"reach": {"roll": [1800.0, 2400.0]},
+			"color": {"one_of": [["#151922", 3], ["#1a1d17", 1], ["#1c1916", 1]]}}}}

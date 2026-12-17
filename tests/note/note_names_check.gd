@@ -11,6 +11,9 @@ extends Node
 ## numbered past itself. A title with what a file system refuses is named without it; one that opens on a dot is no
 ## hidden file.
 ##
+## Retitled, the folder of its own name beside it (its copies, [NoteCopies]) goes with it - never over a folder already
+## there.
+##
 ## Controls: a file saved or brought in under another name than its title keeps that name when its title changes, and
 ## a title emptied leaves the file as it is.
 ##
@@ -55,6 +58,23 @@ func _run() -> void:
 	var b3 := NoteStore.retitle(b2, "Bread: a plan")
 	_ok(b3.get_file() == "Bread  a plan.md" or b3.get_file() == "Bread a plan.md", "a title's \":\" is left out of its name (%s)"
 		% b3.get_file())
+
+	print("-- its copies go with it")
+	var c := NoteStore.create("Market", "Stalls.\n")
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(NoteCopies.folder_of(c)))
+	FileAccess.open(NoteCopies.folder_of(c).path_join("vendor.md"), FileAccess.WRITE).store_string("Fresh fish!\n")
+	var c2 := NoteStore.retitle(c, "Fish market")
+	_ok(FileAccess.file_exists(NoteCopies.folder_of(c2).path_join("vendor.md"))
+		and not DirAccess.dir_exists_absolute(ProjectSettings.globalize_path(NoteCopies.folder_of(c))),
+		"retitled, its copies move with it to the folder of its new name")
+	var d := NoteStore.create("Harbor", "Boats.\n")
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(NoteCopies.folder_of(d)))
+	FileAccess.open(NoteCopies.folder_of(d).path_join("gull.md"), FileAccess.WRITE).store_string("Caw.\n")
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir.path_join("Pier")))
+	var d2 := NoteStore.retitle(d, "Pier")
+	_ok(d2.get_file() == "Pier.md" and FileAccess.file_exists(NoteCopies.folder_of(d).path_join("gull.md"))
+		and DirAccess.get_files_at(ProjectSettings.globalize_path(dir.path_join("Pier"))).is_empty(),
+		"THE CONTROL: never over a folder already there - the copies stay where they were")
 
 	print("-- a name of its own")
 	var own := dir.path_join("chapter-03.md")
