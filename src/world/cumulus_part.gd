@@ -264,8 +264,11 @@ func _look_for_glow() -> void:
 
 
 func after_advance(_delta: float) -> void:
+	# a show stopped lets go of what it drew ([method release]) and the format lives on to play again: drawn again here
 	if _root == null:
-		return
+		if format.stage == null:
+			return
+		mount(format.stage)
 	if _root.get_parent() == null and format.world_root != null:
 		format.world_root.add_child(_root)
 	if _values.is_empty():

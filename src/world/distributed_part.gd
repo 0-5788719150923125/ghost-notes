@@ -221,7 +221,10 @@ func took_document(doc: Dictionary, changed: PackedStringArray) -> void:
 	if not (changed.has("table") or changed.has("parts") or changed.has("format")):
 		return
 	var told := EpisodePlan.handed(doc, "table")
-	_seed = int(told.get("seed", 0))
+	# a document that says nothing of the episode (one handed again as the show is sought) leaves the city standing as it is
+	if not told.has("dir"):
+		return
+	_seed = int(told.get("seed", _seed))
 	var dir := String(told.get("dir", ""))
 	if dir != _dir:
 		FileWatch.unwatch("", self)

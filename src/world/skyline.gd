@@ -123,17 +123,18 @@ func _at(grid: PackedFloat32Array, x: float, z: float) -> float:
 ## and pushed off what it senses - the push turned across its heading, so met head on it banks round one side, never stopping
 ## short. Smooth wherever it is: a path through it bends on curves.
 func steer(p: Vector3, clear: float, ahead := Vector3.ZERO) -> Vector3:
-	if clear <= 0.0 or p.y > _ceiling_at(p.x, p.z) + clear * 4.5:
+	# well over what stands it is left be: faded out over a clearance before that, so leaving it never jumps
+	var over := (p.y - _ceiling_at(p.x, p.z) - clear * 3.5) / clear
+	if clear <= 0.0 or over >= 1.0:
 		return p
+	var keep := 1.0 - smoothstep(0.0, 1.0, over)
 	var soft := clear * 0.6
 	# the floor it keeps: the near skyline's roof and clearance, or the wider one's sooner and lower, whichever is higher
 	var near := _at(tops, p.x, p.z) + clear
 	var far := _at(wide, p.x, p.z) + clear * WIDE_CLEAR
 	var h := maxf(near, far) + soft * 0.3 * log(1.0 + exp(-absf(near - far) / (soft * 0.3)))
 	var below := h - p.y
-	var lift := soft * log(1.0 + exp(below / soft)) if below > -soft * 5.0 else 0.0
-	if lift <= 1e-5:
-		return p
+	var lift := soft * log(1.0 + exp(maxf(below / soft, -30.0)))
 	var slope := Vector2(_at(slope_x, p.x, p.z), _at(slope_z, p.x, p.z))
 	# (every corner rounded - a cap, a sign - so the path through it never turns at a point)
 	var push := -slope * clear * REPEL * lift / sqrt(lift * lift + clear * clear)
@@ -150,16 +151,27 @@ func steer(p: Vector3, clear: float, ahead := Vector3.ZERO) -> Vector3:
 		push = right * (across + 0.5 * (size - back) * turn) + fwd * 0.25 * (size + back - round)
 	var most := clear * REPEL_MOST
 	push /= sqrt(1.0 + push.length_squared() / (most * most))
-	return Vector3(p.x + push.x, p.y + lift, p.z + push.y)
+	return Vector3(p.x + push.x * keep, p.y + lift * keep, p.z + push.y * keep)
 
 
-# The ceiling over the cell under ([param x], [param z]); the ground off the grid.
+# The ceiling under ([param x], [param z]), between its cells (bilinear: it only fades the steering out); the ground off the grid.
 func _ceiling_at(x: float, z: float) -> float:
-	var u := floori((x - rect.position.x) / rect.size.x * float(CELLS))
-	var v := floori((z - rect.position.y) / rect.size.y * float(CELLS))
-	if ceiling.is_empty() or u < -2 or v < -2 or u > CELLS + 1 or v > CELLS + 1:
+	if ceiling.is_empty() or rect.size.x <= 0.0:
 		return ground
-	return _cell(ceiling, u, v)
+	var n := CELLS
+	var u := (x - rect.position.x) / rect.size.x * float(n) - 0.5
+	var v := (z - rect.position.y) / rect.size.y * float(n) - 0.5
+	if u < -1.0 or v < -1.0 or u > float(n) or v > float(n):
+		return ground
+	var x0 := floori(u)
+	var z0 := floori(v)
+	var fx := u - float(x0)
+	var fz := v - float(z0)
+	var xa := clampi(x0, 0, n - 1)
+	var xb := clampi(x0 + 1, 0, n - 1)
+	var ra := clampi(z0, 0, n - 1) * n
+	var rb := clampi(z0 + 1, 0, n - 1) * n
+	return lerpf(lerpf(ceiling[ra + xa], ceiling[ra + xb], fx), lerpf(ceiling[rb + xa], ceiling[rb + xb], fx), fz)
 
 
 static func _cubic(a: float, b: float, c: float, d: float, f: float) -> float:

@@ -104,6 +104,8 @@ const CLEAR := 0.35
 const MOST_BANK := 1.1
 ## How many spine points either side a bank is eased over.
 const BANK_EASE := 3
+## How many spine points either side a bend is read over.
+const BEND_OVER := 3
 ## The soonest the first appearance starts (s), after the show's name; the least time from one appearance gone to the next, as
 ## a share of the time between appearances: the sky is empty a while between.
 const SOONEST := 6.0
@@ -916,9 +918,12 @@ static func spine(f: Flight, t: float, length: float) -> PackedVector4Array:
 			pts[i] = f.at(t - lag * float(i))
 	var bends := PackedFloat32Array()
 	bends.resize(POINTS)
+	# each bend read over a stretch of the body either side ([constant BEND_OVER] points), so a small kink never rolls it
 	for i in range(1, POINTS - 1):
-		var h1 := Vector2(pts[i].x - pts[i + 1].x, pts[i].z - pts[i + 1].z)
-		var h2 := Vector2(pts[i - 1].x - pts[i].x, pts[i - 1].z - pts[i].z)
+		var a := maxi(i - BEND_OVER, 0)
+		var c := mini(i + BEND_OVER, POINTS - 1)
+		var h1 := Vector2(pts[i].x - pts[c].x, pts[i].z - pts[c].z)
+		var h2 := Vector2(pts[a].x - pts[i].x, pts[a].z - pts[i].z)
 		var turned := -h1.angle_to(h2) if h1.length() > 1e-6 and h2.length() > 1e-6 else 0.0
 		var curve := turned / maxf(0.5 * (h1.length() + h2.length()), 1e-5)
 		bends[i] = clampf(atan(BANK * curve * length), -MOST_BANK, MOST_BANK)

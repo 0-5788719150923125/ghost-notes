@@ -54,6 +54,7 @@ var _away: SubViewport = null
 var _away_cam: Camera3D = null
 var _away_mini: MiniatureSheet = null
 var _over: CanvasLayer = null
+var _bookend := 1.0               # the whole show's fade as the Director hands it (1 whole, 0 black)
 var _away_rect: TextureRect = null
 var _black: ColorRect = null
 var _away_on := false
@@ -370,7 +371,20 @@ func on_stage_resized(size: Vector2) -> void:
 		_aspect = size.x / size.y
 
 
+## The whole show's fade up from black and down to it at its ends is this part's: laid with a change's black over the world.
+func owns_bookend() -> bool:
+	return true
+
+
+func advance(_features: Variant, _delta: float, bookend: float) -> void:
+	_bookend = clampf(bookend, 0.0, 1.0)
+	picture_light = _bookend
+
+
 func after_advance(_delta: float) -> void:
+	# a show stopped lets go of its sheets and its changes' overlay ([method release]) and the format lives on to play again
+	if _over == null and format.stage != null:
+		mount(format.stage)
 	var cam := format.world_camera
 	if cam == null:
 		return
@@ -415,8 +429,9 @@ func _changes(v: Seen, floor_y: float, cam: Camera3D) -> void:
 	if _over == null:
 		return
 	var away := v.away != null and v.away_alpha > 0.002
-	_black.visible = v.black > 0.002
-	_black.color = Color(0.0, 0.0, 0.0, v.black)
+	var black := maxf(v.black, 1.0 - _bookend)
+	_black.visible = black > 0.002
+	_black.color = Color(0.0, 0.0, 0.0, black)
 	_away_rect.visible = away
 	if away != _away_on:
 		_away_on = away
