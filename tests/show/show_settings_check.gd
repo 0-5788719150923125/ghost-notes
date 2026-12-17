@@ -40,6 +40,7 @@ func _apply(values: Dictionary) -> void:
 	Director.set_hand(String(values["hand"]))
 	Director.set_intro_hold(float(values["intro"]))
 	Director.set_outro_hold(float(values["outro"]))
+	Director.set_video_length(float(values["length"]))
 	Director.set_focus_in(float(values["focus"]))
 	Director.set_opening(String(values["opening"]))
 	Director.set_format(String(values["format"]))
@@ -47,6 +48,7 @@ func _apply(values: Dictionary) -> void:
 	for k: Variant in Filters.REGISTRY:
 		Director.set_filter(String(k), float((values["filters"] as Dictionary).get(k, 0.0)))
 	Director.set_subtitle_reveal(String(values["subtitle_reveal"]))
+	Director.set_subtitle_voices(int(values["subtitle_voices"]))
 	Director.set_tonemap_all(String(values["tonemap"]), values["tonemap_adjust"])
 
 
@@ -57,9 +59,9 @@ func _run() -> void:
 	Director.reset_show()
 	var plain := Director.show_values().duplicate(true)
 	var handed := {"pacing": 1.6, "flourish": 0.4, "camera": 1.3, "camera_follow": {"settle": 2.7, "top_speed": 60.0},
-		"cameras": [{"sort": "behind"}], "hand": "caveat", "intro": 12.0, "outro": 9.0, "focus": 3.5, "opening": "title",
+		"cameras": [{"sort": "behind"}], "hand": "caveat", "intro": 12.0, "outro": 9.0, "length": 200.0, "focus": 3.5, "opening": "title",
 			"format": "dispatch",
-		"frame": "portrait", "filters": {"noir": 0.2, "vignette": 0.3}, "subtitle_reveal": "word", "tonemap": "agx",
+		"frame": "portrait", "filters": {"noir": 0.2, "vignette": 0.3}, "subtitle_reveal": "word", "subtitle_voices": 5, "tonemap": "agx",
 		"tonemap_adjust": {"agx": {"exposure": 0.75, "contrast": 0.95, "saturation": 0.9}}}
 	_apply(handed)
 	var wrote := Director.show_values().duplicate(true)

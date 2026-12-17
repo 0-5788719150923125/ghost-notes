@@ -9,6 +9,10 @@ extends Node
 ##
 ## Run: tests/run_boot_probe.sh tests/format/format_pick_check.gd 90
 
+## Table's formats, as a table show's Format card offers them.
+const TABLES: Array[String] = ["table", "desk", "studio", "study", "city"]
+
+
 func _ready() -> void:
 	_run.call_deferred()
 
@@ -127,15 +131,14 @@ func _run() -> void:
 	# remembered format; a block naming another format kept as it was until one of Table's is picked. The control: a reading's
 	# card offers none of Table's.
 	var reading_keys := Format.offered(["audio", "reading"])
-	if Format.offered(["audio", "reading", "episode"]) != ["table", "desk", "studio", "study"] or reading_keys.has("table") \
-		or reading_keys.has("desk") or reading_keys.has("studio") or reading_keys.has("study"):
+	if Format.offered(["audio", "reading", "episode"]) != TABLES or TABLES.any(func(k: String) -> bool: return reading_keys.has(k)):
 		print("format_pick_check: FAILED - a table show is offered %s, a reading %s"
 			% [str(Format.offered(["audio", "reading", "episode"])), str(reading_keys)])
 		fails += 1
 	var remembered := Director.format
 	var at_table := FormatCard.new({"reading": true, "provides": ["text", "audio", "reading", "episode"], "blocks": {}})
 	at_table._pick(at_table._keys.find("desk"))
-	if at_table._keys != ["table", "desk", "studio", "study"] or String(at_table.capture().get("use", "")) != "desk" \
+	if at_table._keys != TABLES or String(at_table.capture().get("use", "")) != "desk" \
 		or Director.format \
 		!= remembered:
 		print("format_pick_check: FAILED - a table show's pick: keys %s, block %s, remembered '%s' (was '%s')"

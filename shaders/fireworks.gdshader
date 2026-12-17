@@ -9,6 +9,8 @@
 shader_type spatial;
 render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled, skip_vertex_transform, fog_disabled;
 
+#include "res://shaders/whole_hash.gdshaderinc"
+
 #define SLOTS 32
 #define RISE 24
 #define STARS 96
@@ -38,8 +40,9 @@ varying vec3 tint;
 varying vec2 corner;
 varying flat int form;   // 0 a round sprite, 1 a streak from its head (corner.y 0) to its tail (1)
 
+// A number 0..1 from [param x], in whole numbers (Fireworks._h draws the same)
 float h1(float x) {
-	return fract(sin(x * 12.9898 + 78.233) * 43758.5453);
+	return lcell(int(floor(x * 4096.0)), 0, 2246822519u);
 }
 
 vec3 flown(vec3 p0, vec3 v0, float age, float k, float g) {

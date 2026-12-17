@@ -21,7 +21,9 @@ extends Node
 ##   it changes in the store (control: before, the other's were shown; a row with no `when` always is);
 ## - an old block (filters and adjustments nested) is read as it is written now, a key it writes itself winning, and the show
 ##   plays it, each adjustment kept for its tonemapper (control: taken unread, the store keeps none of what was nested);
-## - the summary names what the note sets on the rows shown, by label (control: a card declaring none has none).
+## - the summary names what the note sets on the rows shown, by label (control: a card declaring none has none);
+## - a card's first block is played whole, so a filter another note left on goes off (control: the store announces only what
+##   changed in the block).
 ##
 ## The Camera (`data/cards/camera.json`) holds:
 ##
@@ -154,6 +156,20 @@ func _look() -> void:
 	var line := "Film noir 35%, Vignette 45%, Tonemapper AgX, Exposure 0.25, Contrast 0.95, Saturation 1.1"
 	_ok(card._summary.text == line, "the summary names what is set on the rows shown, by label (%s)" % card._summary.text)
 	card.queue_free()
+
+	# A note opened while the show still plays another's look: what this one leaves unset is off.
+	Director.set_filter("fisheye", 0.3)
+	var said: Array[String] = []
+	var plain := Things.new()
+	plain.changed.connect(func(_t: String, _f: String, p: String) -> void: said.append(p))
+	plain.take_facet(Things.NOTE, "look", {"noir": 0.2})
+	_ok(said == ["noir"], "control: a store taking a block announces only what changed in it (%s)" % [said])
+	var next := NoteCards.make("look", {"things": Things.new()}) as FacetCard
+	add_child(next)
+	next.apply({"noir": 0.2})
+	_ok(Director.filter_amount("fisheye") == 0.0 and is_equal_approx(Director.filter_amount("noir"), 0.2),
+		"a card's first block is played whole: a filter it leaves unset goes off (fisheye %.2f)" % Director.filter_amount("fisheye"))
+	next.queue_free()
 
 
 func _camera() -> void:

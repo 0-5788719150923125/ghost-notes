@@ -28,6 +28,8 @@ static var OPTIONS: Dictionary = {"openings": Openings.ROWS, "tonemaps": Tonemap
 
 ## The block this card keeps under a document's `ghost:` key ([method NoteCards.key_of]).
 var block_key := ""
+## Whether the show has been handed every property of a block yet ([method apply]).
+var _played := false
 var _facet := ""
 var _store: Things
 var _form: SchemaForm
@@ -231,9 +233,15 @@ func capture() -> Dictionary:
 
 
 ## ...and back: the block taken as all the note sets of the facet (an older shape read as it is now), the show playing what
-## changed, and the panel handed its key.
+## changed (all of it, the first time), and the panel handed its key.
 func apply(block: Dictionary) -> void:
 	_store.take_facet(Things.NOTE, _facet, Facets.migrated(_facet, block))
+	# The first block is played whole: the store announces only what changed in it, and the show may still hold what another
+	# note set (a filter this note never names would stay on).
+	if not _played:
+		_played = true
+		for p: String in Facets.properties(_facet):
+			Director.take_facet(_facet, p, _store.value_or_made(Things.NOTE, _facet, p))
 	if _panel != null:
 		_panel.call(&"apply", block.get(_panel_key))
 	_form.refresh()

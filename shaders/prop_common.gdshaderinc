@@ -10,6 +10,7 @@
 uniform bool rest_space = false;
 // ...and one that hangs from it (a skirt) is pushed out over the limbs moving into it, as the figure's own shader does it
 #include "res://shaders/figure_drape.gdshaderinc"
+#include "res://shaders/whole_hash.gdshaderinc"
 uniform int orn = 0;
 uniform float orn_count = 8.0;
 uniform float orn_depth = 0.5;
@@ -165,9 +166,10 @@ float copy_flickered(float own_n) {
 	if (copy_flicker.x <= 0.0 || fract(own_n * 113.17 + 0.31) >= copy_flicker.x)
 		return 1.0;
 	float ph = copy_flicker.w * copy_flicker.z * (0.6 + 0.8 * fract(own_n * 41.3)) + own_n * 97.0;
-	float k = floor(ph);
-	float a = fract(sin(k * 12.9898 + own_n * 78.233) * 43758.5453);
-	float b = fract(sin((k + 1.0) * 12.9898 + own_n * 78.233) * 43758.5453);
+	int k = int(floor(ph));
+	uint salt = floatBitsToUint(own_n);
+	float a = lcell(k, 0, salt);
+	float b = lcell(k + 1, 0, salt);
 	float s = mix(a, b, smoothstep(0.0, 1.0, fract(ph)));
 	return 1.0 - copy_flicker.y * smoothstep(0.5, 0.95, s);
 }
@@ -183,8 +185,9 @@ vec3 copy_window_light(float own) {
 	vec2 in_cell = fract(at);
 	float pane = step(0.28, in_cell.x) * step(in_cell.x, 0.72) * step(0.32, in_cell.y) * step(in_cell.y, 0.74);
 	float side = floor(atan(inst_wnrm.z, inst_wnrm.x) * 0.6366 + 0.5);
-	float h = fract(sin(dot(cell, vec2(12.9898, 78.233)) + own * 311.7 + side * 17.1) * 43758.5453);
-	float dark_floor = step(fract(sin(cell.y * 7.13 + own * 91.7 + side) * 43758.5453), 0.3);
+	uint salt = lhash(floatBitsToUint(own) ^ uint(int(side) + 8));
+	float h = lcell(int(cell.x), int(cell.y), salt);
+	float dark_floor = step(lcell(int(cell.y), 0, salt ^ 0x9e3779b9u), 0.3);
 	float lit = step(h, copy_windows.x * mix(1.3, 0.15, dark_floor));
 	vec3 warm = vec3(1.0, 0.6, 0.28);
 	vec3 cool = vec3(0.4, 0.66, 1.0);

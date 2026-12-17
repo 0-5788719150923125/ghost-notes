@@ -467,9 +467,9 @@ static func star_at(s: Rocket, i: int, age: float) -> Vector3:
 	return flown(s.at, dir * speed, age, k, g)
 
 
-## A number in [0, 1) from [param x], as the shader draws one.
+## A number in [0, 1] from [param x], as the shader draws one (`h1`, in whole numbers: shaders/whole_hash.gdshaderinc).
 static func _h(x: float) -> float:
-	return fposmod(sin(x * 12.9898 + 78.233) * 43758.5453, 1.0)
+	return Lights._cell(floori(x * 4096.0), 0, 2246822519)
 
 
 ## Way [param i] of [param n] spread evenly over a ball (a Fibonacci spiral, turned by [param number]), a little uneven.

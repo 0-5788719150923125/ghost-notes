@@ -1662,7 +1662,8 @@ func _episode_title() -> bool:
 	_ok(told.contains("THE TITLE, `episode_title`, is set in title case"), "the producer is not asked for title case")
 	_ok(not told.contains("as it appears on YouTube"), "the reply's title is still called the whole of the video's")
 	var bare := PaperEpisode.of("table", {}, {"seed": 7, "deck": FixtureDeck.cards()}).asked("plan")
-	_ok(not bare.contains("goes up as") and bare.contains("is set in title case"),
+	_ok(not bare.contains("The video goes up as \"") and not bare.contains("its own part of the line")
+		and bare.contains("is set in title case"),
 		"control: with no line to show, the producer is still told of one (or not of title case)")
 	_ok(not told.contains("{{") and not bare.contains("{{"), "a name in the title's rule was left unfilled")
 	# As written: the plan keeps the title's own capitals
