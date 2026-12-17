@@ -79,6 +79,9 @@ By family - the color a component's card, chip and marks are drawn in.
 
 - **Sound** (`sound`) - What the show is heard with: a song from a file or composed for the note - its parts synthesized from first principles, its words sung, a song file's patterns taken as its own - and the sound effects its script asks for, each made from its words. Beside a voice reading the note, the sound effects alone.
   - gives audio; asks for `stage`, `subprocess`, `ffmpeg`, `python:music`, `python:voice`; kept in `sound:`
+
+### Crowd
+
 - **Crowd** (`crowd`) - The people heard round the voices: a crowd drawn for each episode in tiers far and near, each voice its own reader, tone, pace and seat. How loud it is against the voices, how far apart its loud and quiet voices are, how far it goes down while they speak, each tier's level, and which crowd.
   - needs reading; asks for `subprocess`; kept in `crowd:`
 

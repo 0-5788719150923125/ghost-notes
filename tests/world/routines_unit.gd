@@ -43,20 +43,8 @@ const FIRST := {false: ["formation", 14.6025, "visit", 61.4830, "helix", 128.184
 	true: ["formation", 14.6025, "visit", 61.4830, "helix", 128.1849, "visit", 185.9233, "chase", 245.3318, "clouds", 292.9065,
 		"chase", 357.4098, "twine", 399.5880]}
 ## Where each dragon's head is at moments of those: [show time (s), the dragon, where (m)].
-const HEADS := {false: [[27.4, 0, Vector3(0.001877, 0.563045, 0.23961)], [27.4, 1, Vector3(-0.273891, 0.613334, 0.437687)],
-	[27.4, 2, Vector3(-0.014948, 0.55986, 0.703883)], [74.28, 0, Vector3(0.683283, 0.57048, 0.214817)],
-	[74.28, 1, Vector3(-0.604558, 0.493094, -0.047258)], [140.98, 1, Vector3(-0.328018, 0.562199, -0.746288)],
-	[140.98, 2, Vector3(-0.215973, 0.582109, -0.684586)], [198.72, 0, Vector3(-0.25373, 0.69452, 0.092467)],
-	[198.72, 2, Vector3(-0.37684, 0.495113, 0.386813)], [258.13, 0, Vector3(-0.439849, 0.587037, 0.762513)],
-	[258.13, 1, Vector3(-0.423851, 0.498907, 0.900715)], [258.13, 2, Vector3(-0.409725, 0.630095, 0.900338)],
-	[301.66, 1, Vector3(-0.133335, 0.50601, 0.212777)], [301.66, 2, Vector3(-0.415737, 0.527527, -0.306962)]],
-	true: [[27.4, 0, Vector3(0.001877, 0.563045, 0.23961)], [27.4, 1, Vector3(-0.273891, 0.613334, 0.437687)],
-		[27.4, 2, Vector3(-0.014948, 0.55986, 0.703883)], [74.28, 0, Vector3(0.683283, 1.39448, 0.214817)],
-		[74.28, 1, Vector3(-0.604558, 1.314094, -0.047258)], [140.98, 1, Vector3(-0.328018, 0.562199, -0.746288)],
-		[140.98, 2, Vector3(-0.215973, 0.582109, -0.684586)], [198.72, 0, Vector3(-0.25373, 0.69452, 0.092467)],
-		[198.72, 2, Vector3(-0.37684, 0.495113, 0.386813)], [258.13, 0, Vector3(-0.142519, 1.407247, 0.100026)],
-		[258.13, 1, Vector3(0.279931, 1.383741, 0.30135)], [258.13, 2, Vector3(-0.523113, 1.409409, 0.298902)],
-		[305.71, 1, Vector3(0.455635, 1.126575, -0.51222)], [305.71, 2, Vector3(0.042552, 1.122587, -0.32133)]]}
+const HEADS := {false: [[27.4, 0, Vector3(-0.007175, 0.563427, 0.242478)], [27.4, 1, Vector3(-0.274809, 0.613305, 0.43387)], [27.4, 2, Vector3(-0.012355, 0.560243, 0.707072)], [74.28, 0, Vector3(0.682425, 0.564181, 0.211112)], [74.28, 1, Vector3(-0.605861, 0.49582, -0.049091)], [140.98, 1, Vector3(-0.329597, 0.562221, -0.74751)], [140.98, 2, Vector3(-0.216961, 0.582125, -0.686701)], [198.72, 0, Vector3(-0.2519, 0.69322, 0.092346)], [198.72, 2, Vector3(-0.377139, 0.497696, 0.385084)], [258.13, 0, Vector3(-0.440228, 0.58677, 0.755764)], [258.13, 1, Vector3(-0.430316, 0.498587, 0.895581)], [258.13, 2, Vector3(-0.416577, 0.629861, 0.895988)], [301.66, 1, Vector3(-0.131906, 0.50601, 0.214334)], [301.66, 2, Vector3(-0.416054, 0.527527, -0.306689)]],
+	true: [[27.4, 0, Vector3(-0.007175, 0.563427, 0.242478)], [27.4, 1, Vector3(-0.274809, 0.613305, 0.43387)], [27.4, 2, Vector3(-0.012355, 0.560243, 0.707072)], [74.28, 0, Vector3(0.682425, 1.388181, 0.211112)], [74.28, 1, Vector3(-0.605861, 1.31682, -0.049091)], [140.98, 1, Vector3(-0.329597, 0.562221, -0.74751)], [140.98, 2, Vector3(-0.216961, 0.582125, -0.686701)], [198.72, 0, Vector3(-0.2519, 0.69322, 0.092346)], [198.72, 2, Vector3(-0.377139, 0.497696, 0.385084)], [258.13, 0, Vector3(-0.138654, 1.407262, 0.100739)], [258.13, 1, Vector3(0.280816, 1.383718, 0.302968)], [258.13, 2, Vector3(-0.524053, 1.409406, 0.299655)], [305.71, 1, Vector3(0.45717, 1.126612, -0.512174)], [305.71, 2, Vector3(0.039003, 1.12298, -0.319582)]]}
 const FIXTURES := "res://tests/fixtures/routines/"
 
 
@@ -81,6 +69,7 @@ func _init() -> void:
 	_rows()
 	_idle(fliers)
 	_wander(plan, fliers)
+	_bend(plan)
 	quit(1 if _fails > 0 else 0)
 
 
@@ -509,3 +498,43 @@ func _wander(plan: Array[Routines.Appearance], fliers: Array[Routines.Flier]) ->
 	var none := p.all(func(a: Routines.Appearance) -> bool:
 		return a.flights.values().all(func(f: Routines.Flight) -> bool: return f.wandered(a.start + 5.0) == Vector3.ZERO))
 	_ok(not p.is_empty() and none, "the control: with no wander, none")
+
+
+## Across every waypoint of a flight of its own, how sharply it turns runs on (its path's second derivative either side agrees),
+## so no turn and no bank snaps there; the control: velocities taken as the mean of the chords either side, as a plain curve
+## takes them, snap.
+func _bend(plan: Array[Routines.Appearance]) -> void:
+	var worst := 0.0
+	var plain := 0.0
+	var seen := 0
+	for a in plan.slice(0, 6):
+		for k: int in a.flights:
+			var f: Routines.Flight = a.flights[k]
+			if f.lead != null or f.times.size() < 3:
+				continue
+			worst = maxf(worst, _snap(f))
+			var g := Routines.Flight.new()
+			g.times = f.times
+			g.points = f.points
+			g.vels = f.vels.duplicate()
+			for j in range(1, f.times.size() - 1):
+				var h0 := f.times[j] - f.times[j - 1]
+				var h1 := f.times[j + 1] - f.times[j]
+				g.vels[j] = ((f.points[j] - f.points[j - 1]) / h0 * h1 + (f.points[j + 1] - f.points[j]) / h1 * h0) / (h0 + h1)
+			plain = maxf(plain, _snap(g))
+			seen += 1
+	_ok(seen > 0 and worst < 0.02 * maxf(plain, 1e-6) + 1e-3, "its turn runs on across every waypoint (at most %.4f m/s^2 apart, %d flights)"
+		% [worst, seen])
+	_ok(plain > 0.05, "the control: velocities as the mean of the chords snap at waypoints (%.3f m/s^2)" % plain)
+
+
+## How far the second derivative of [param f]'s track jumps across its waypoints at most (m/s^2), from its segments' own cubics.
+func _snap(f: Routines.Flight) -> float:
+	var most := 0.0
+	for j in range(1, f.times.size() - 1):
+		var h0 := f.times[j] - f.times[j - 1]
+		var h1 := f.times[j + 1] - f.times[j]
+		var before := -6.0 * (f.points[j] - f.points[j - 1]) / (h0 * h0) + (2.0 * f.vels[j - 1] + 4.0 * f.vels[j]) / h0
+		var after := 6.0 * (f.points[j + 1] - f.points[j]) / (h1 * h1) - (4.0 * f.vels[j] + 2.0 * f.vels[j + 1]) / h1
+		most = maxf(most, before.distance_to(after))
+	return most

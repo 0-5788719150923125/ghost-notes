@@ -4800,7 +4800,7 @@ func _skin_hold_v(si: int, xy: Vector2, lift: float, press: float, T: float, tv:
 ## high, and over what the surface does under it by [constant CARRY_CLEAR].
 func _carry_lift(si: int, xa: Vector2, xb: Vector2, ta: Vector3, tb: Vector3, e: float, T: float) -> Vector3:
 	var hw := holder_world(si, T)
-	var out_w: Vector3 = (hw.basis * ((skins[si].surface as Dictionary)["front"] as Vector3)).normalized()
+	var out_w: Vector3 = (hw.basis * _surface_view(si).front).normalized()
 	var high := clampf(ta.distance_to(tb) * CARRY_SHARE, CARRY_LEAST, CARRY_MOST)
 	for fi in CARRY_LOOKS:
 		var f := (float(fi) + 0.5) / float(CARRY_LOOKS)

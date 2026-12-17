@@ -102,6 +102,8 @@ const BANK := 0.9
 ## How far a flier keeps over roofs and the ground, a share of its length.
 const CLEAR := 0.35
 const MOST_BANK := 1.1
+## How many spine points either side a bank is eased over.
+const BANK_EASE := 3
 ## The soonest the first appearance starts (s), after the show's name; the least time from one appearance gone to the next, as
 ## a share of the time between appearances: the sky is empty a while between.
 const SOONEST := 6.0
@@ -168,7 +170,7 @@ class Flight:
 	## straight on to it, after its last going straight on.
 	func at(t: float) -> Vector3:
 		var p := on_track(t) + wandered(t)
-		return sky.steer(p, clear) if sky != null else p
+		return sky.steer(p, clear, track_velocity(t)) if sky != null else p
 
 	## Where its head is at show time [param t] on its track alone.
 	func on_track(t: float) -> Vector3:
@@ -773,22 +775,50 @@ static func flown(w: Way, t0: float, speed: float) -> Flight:
 	for j in range(1, n):
 		var v := speed * maxf(0.5 * (w.paces[j - 1] + w.paces[j]), 0.05)
 		f.times[j] = f.times[j - 1] + maxf(w.pts[j].distance_to(w.pts[j - 1]) / v, 0.02)
-	for j in n:
-		if j == 0 or j == n - 1:
-			var a := maxi(j - 1, 0)
-			f.vels[j] = (w.pts[a + 1] - w.pts[a]) / (f.times[a + 1] - f.times[a])
-			continue
-		var h0 := f.times[j] - f.times[j - 1]
-		var h1 := f.times[j + 1] - f.times[j]
-		var d0 := (w.pts[j] - w.pts[j - 1]) / h0
-		var d1 := (w.pts[j + 1] - w.pts[j]) / h1
-		f.vels[j] = (d0 * h1 + d1 * h0) / (h0 + h1)
+	if n >= 2:
+		f.vels[0] = (w.pts[1] - w.pts[0]) / (f.times[1] - f.times[0])
+		f.vels[n - 1] = (w.pts[n - 1] - w.pts[n - 2]) / (f.times[n - 1] - f.times[n - 2])
+	_bend_through(f)
 	f.tracks = w.tracks
 	for m in w.marks:
 		f.track_times.append(f.times[clampi(m, 0, n - 1)])
 	if w.held.x >= 0:
 		f.held = Vector2(f.times[w.held.x], f.times[w.held.y])
 	return f
+
+
+## [param f]'s velocities at its waypoints between its first and last (kept) solved so that how sharply it turns runs on across
+## each waypoint as well as which way it heads (a spline whose bend is continuous): no turn, and no bank, snaps at a waypoint.
+static func _bend_through(f: Flight) -> void:
+	var n := f.times.size()
+	if n < 3:
+		return
+	# v[j-1]/h0 + 2 v[j] (1/h0 + 1/h1) + v[j+1]/h1 = 3 ((p[j] - p[j-1]) / h0^2 + (p[j+1] - p[j]) / h1^2), solved down the line
+	var diag := PackedFloat32Array()
+	var upper := PackedFloat32Array()
+	var right := PackedVector3Array()
+	diag.resize(n)
+	upper.resize(n)
+	right.resize(n)
+	for j in range(1, n - 1):
+		var h0 := f.times[j] - f.times[j - 1]
+		var h1 := f.times[j + 1] - f.times[j]
+		var lower := 1.0 / h0
+		var d := 2.0 * (1.0 / h0 + 1.0 / h1)
+		var r := 3.0 * ((f.points[j] - f.points[j - 1]) / (h0 * h0) + (f.points[j + 1] - f.points[j]) / (h1 * h1))
+		if j == 1:
+			r -= f.vels[0] * lower
+		else:
+			d -= lower * upper[j - 1]
+			r -= right[j - 1] * lower
+		upper[j] = (1.0 / h1) / d if j < n - 2 else 0.0
+		if j == n - 2:
+			r -= f.vels[n - 1] * (1.0 / h1)
+		right[j] = r / d
+		diag[j] = d
+	f.vels[n - 2] = right[n - 2]
+	for j in range(n - 3, 0, -1):
+		f.vels[j] = right[j] - f.vels[j + 1] * upper[j]
 
 
 ## How the others of [param who] keep with [param lead] by [param keep] ([constant KEEPS]), each over its own of [param overs],
@@ -897,8 +927,14 @@ static func spine(f: Flight, t: float, length: float) -> PackedVector4Array:
 	var out := PackedVector4Array()
 	out.resize(POINTS)
 	for i in POINTS:
-		var b := (bends[maxi(i - 1, 0)] + 2.0 * bends[i] + bends[mini(i + 1, POINTS - 1)]) * 0.25
-		out[i] = Vector4(pts[i].x, pts[i].y, pts[i].z, b)
+		# the bank eased over a stretch of the body, so it rolls into a turn and out of it, never at once
+		var b := 0.0
+		var sum := 0.0
+		for k in range(-BANK_EASE, BANK_EASE + 1):
+			var wk := 1.0 - absf(float(k)) / float(BANK_EASE + 1)
+			b += bends[clampi(i + k, 0, POINTS - 1)] * wk
+			sum += wk
+		out[i] = Vector4(pts[i].x, pts[i].y, pts[i].z, b / sum)
 	return out
 
 

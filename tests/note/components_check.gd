@@ -5,8 +5,9 @@ extends SceneTree
 ##
 ##   godot --headless --path . --script tests/note/components_check.gd
 ##
-## The registry holds together: every component is of a known family, asks only for capabilities the table has,
-## brings only components that exist, names only slots and workspaces that exist, and keeps a block no other keeps. Each family's color is far from the next one's, so two cards one after the other are never one color.
+## The registry holds together: every component is of a known family, asks only for capabilities the table has, brings only
+## components that exist, names only slots and workspaces that exist, and keeps a block no other keeps. Each family's color is far
+## from the next one's, so two cards one after the other are never one color.
 ##
 ## A note is what its components make it, with no list of kinds of note. Which workspace runs a note is read off what
 ## is attached, and a component another brings gives way to the one that brings it (Table brings a Voice, and its

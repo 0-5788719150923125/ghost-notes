@@ -1,7 +1,7 @@
 extends Node
 
 ## Not a test. The City format ([DistributedPart], [CirclingPart]) mounted over an episode's folder and photographed at moments of
-## the show, to look at.
+## the show, to look at. A moment before the one photographed last is gone to at once, as a scrub goes.
 ##
 ##   GHOST_PROBE_GPU=1 tests/run_boot_probe.sh tests/world/city_look_probe.gd 300 [--dir=<an episode's folder>] \
 ##       [--out=dist/city_look/c] [--times=0,40,90] [--size=540x960] [--seed=N] [--mini=M] [--frames=N] [--graphics=1]
@@ -231,7 +231,11 @@ func _run() -> void:
 	print("city_look_probe: seen through %s; its air %s" % [str((stood.get("air", []) as Array).map(
 		func(e: Dictionary) -> String: return String(e["kind"]))), "built with %d layers" % (rig.air.layers.get("runs", []) as Array).size()
 		if rig != null and rig.air != null else "not built"])
+	var shot := 0
 	for want: Variant in _times:
+		# a moment before the last is gone to at once, as a scrub goes
+		if float(want) < t:
+			t = float(want) - DT
 		while t < float(want):
 			t += DT
 			Spectrum.virtual_clock = t
@@ -244,6 +248,9 @@ func _run() -> void:
 			await get_tree().process_frame
 		var img := stage.get_texture().get_image()
 		var path := ProjectSettings.globalize_path("%s_t%05.1f.png" % [_out, float(want)])
+		if FileAccess.file_exists(path):
+			path = ProjectSettings.globalize_path("%s_t%05.1f_%d.png" % [_out, float(want), shot])
+		shot += 1
 		img.save_png(path)
 		print("city_look_probe: wrote %s" % path)
 		if int(_arg("frames", "0")) > 0:

@@ -2,9 +2,10 @@ extends RefCounted
 class_name Skyline
 
 ## Skyline - how high what stands reaches over each place, smoothed: a grid of the tops of the boxes standing in a city, each
-## widened by [constant PAD] and then blurred twice and read between cells on cubics, so a thing flying over it ([Routines.Flight]) can climb over and swerve round what
-## stands on smooth curves, never meeting a wall. Outside the grid, and between what stands, it is the ground. Built once with
-## what stands, on its worker ([method DistributedPart.built]); read by [method steer], a pure function of a place.
+## widened by [constant PAD] and then blurred twice and read between cells on cubics, so a thing flying over it
+## ([Routines.Flight]) can climb over and swerve round what stands on smooth curves, never meeting a wall. Outside the grid, and
+## between what stands, it is the ground. Built once with what stands, on its worker ([method DistributedPart.built]); read by
+## [method steer], a pure function of a place.
 ##
 ## Test: tests/world/skyline_unit.gd.
 
@@ -14,17 +15,29 @@ const PAD := 0.03
 ## The cells a top is spread over and then blurred by, each way.
 const SPREAD := 3
 const BLUR := 3
-## How far a flier swerves sideways for each meter it is below its clear height on a slope of one, and the most of it (a share of
-## its clearance).
-const SWERVE := 0.5
-const SWERVE_MOST := 1.5
+## How far off what stands is sensed (cells it is spread and blurred over), and how much of a flier's clearance it keeps over
+## that wider skyline: where it begins to climb before it is near.
+const WIDE := 7
+const WIDE_BLUR := 5
+const WIDE_CLEAR := 0.4
+## How far a flier is pushed off what it senses for a slope of one, and the most it is (a share of its length's clearance).
+const REPEL := 2.2
+const REPEL_MOST := 3.0
 
 var rect := Rect2()
 var ground := 0.0
 var tops := PackedFloat32Array()
+## The skyline as sensed from farther off: each top spread [constant WIDE] cells and blurred wide, what a flier sees coming.
+var wide := PackedFloat32Array()
+## The wider skyline's slope each way (m a meter), by cell.
+var slope_x := PackedFloat32Array()
+var slope_z := PackedFloat32Array()
+## The highest either skyline reaches round each cell (m): a flier well over it there is left be with one look.
+var ceiling := PackedFloat32Array()
 
 
-## The skyline of boxes from [param lows] to [param highs] (m) on ground at [param ground_y], over [param framed] grown by a margin.
+## The skyline of boxes from [param lows] to [param highs] (m) on ground at [param ground_y], over [param framed] grown by a
+## margin.
 static func of(lows: PackedVector3Array, highs: PackedVector3Array, framed: AABB, ground_y: float) -> Skyline:
 	var s := Skyline.new()
 	s.ground = ground_y
@@ -36,6 +49,10 @@ static func of(lows: PackedVector3Array, highs: PackedVector3Array, framed: AABB
 	raw.fill(ground_y)
 	if s.rect.size.x <= 0.0 or s.rect.size.y <= 0.0:
 		s.tops = raw
+		s.wide = raw
+		s.ceiling = raw
+		s.slope_x.resize(n * n)
+		s.slope_z.resize(n * n)
 		return s
 	var cell := s.rect.size / float(n)
 	for i in mini(lows.size(), highs.size()):
@@ -49,12 +66,33 @@ static func of(lows: PackedVector3Array, highs: PackedVector3Array, framed: AABB
 			for x in range(x0, x1 + 1):
 				raw[z * n + x] = maxf(raw[z * n + x], highs[i].y)
 	s.tops = _box(_box(_spread(raw, n, SPREAD), n, BLUR), n, BLUR)
+	s.wide = _box(_box(_spread(raw, n, WIDE), n, WIDE_BLUR), n, WIDE_BLUR)
+	s.slope_x.resize(n * n)
+	s.slope_z.resize(n * n)
+	for z in n:
+		for x in n:
+			s.slope_x[z * n + x] = (s.wide[z * n + mini(x + 1, n - 1)] - s.wide[z * n + maxi(x - 1, 0)]) / (2.0 * cell.x)
+			s.slope_z[z * n + x] = (s.wide[mini(z + 1, n - 1) * n + x] - s.wide[maxi(z - 1, 0) * n + x]) / (2.0 * cell.y)
+	var both := PackedFloat32Array()
+	both.resize(n * n)
+	for k in n * n:
+		both[k] = maxf(s.tops[k], s.wide[k])
+	s.ceiling = _spread(both, n, 3)
 	return s
 
 
 ## How high the skyline is over ([param x], [param z]) (m), between its cells.
 func top_at(x: float, z: float) -> float:
-	if tops.is_empty() or rect.size.x <= 0.0:
+	return _at(tops, x, z)
+
+
+## How high the skyline sensed from farther off is over ([param x], [param z]) (m).
+func wide_at(x: float, z: float) -> float:
+	return _at(wide, x, z)
+
+
+func _at(grid: PackedFloat32Array, x: float, z: float) -> float:
+	if grid.is_empty() or rect.size.x <= 0.0:
 		return ground
 	var n := CELLS
 	var u := (x - rect.position.x) / rect.size.x * float(n) - 0.5
@@ -65,42 +103,72 @@ func top_at(x: float, z: float) -> float:
 	var z0 := floori(v)
 	var fx := u - float(x0)
 	var fz := v - float(z0)
-	# cubic between cells, so its slope never turns at a cell's edge
-	var rows := PackedFloat32Array()
-	rows.resize(4)
-	for j in 4:
-		rows[j] = _cubic(_cell(x0 - 1, z0 - 1 + j), _cell(x0, z0 - 1 + j), _cell(x0 + 1, z0 - 1 + j), _cell(x0 + 2, z0 - 1 + j), fx)
-	return _cubic(rows[0], rows[1], rows[2], rows[3], fz)
+	# cubic between cells, so its slope never turns at a cell's edge (read straight off the grid: this runs often)
+	var xa := clampi(x0 - 1, 0, n - 1)
+	var xb := clampi(x0, 0, n - 1)
+	var xc := clampi(x0 + 1, 0, n - 1)
+	var xd := clampi(x0 + 2, 0, n - 1)
+	var r0 := clampi(z0 - 1, 0, n - 1) * n
+	var r1 := clampi(z0, 0, n - 1) * n
+	var r2 := clampi(z0 + 1, 0, n - 1) * n
+	var r3 := clampi(z0 + 2, 0, n - 1) * n
+	return _cubic(_cubic(grid[r0 + xa], grid[r0 + xb], grid[r0 + xc], grid[r0 + xd], fx),
+		_cubic(grid[r1 + xa], grid[r1 + xb], grid[r1 + xc], grid[r1 + xd], fx),
+		_cubic(grid[r2 + xa], grid[r2 + xb], grid[r2 + xc], grid[r2 + xd], fx),
+		_cubic(grid[r3 + xa], grid[r3 + xb], grid[r3 + xc], grid[r3 + xd], fx), fz)
 
 
-## [param p] kept [param clear] meters over the skyline: lifted smoothly where it would come nearer than that, and swerved away
-## from what rises beside it, so its path bends round and over what stands, never through it.
-func steer(p: Vector3, clear: float) -> Vector3:
-	if clear <= 0.0:
+## [param p] kept [param clear] meters over the skyline, flying toward [param ahead] (its heading; zero for none): climbing
+## gently as it nears what stands taller than it (the wider skyline), never coming nearer a roof or the ground than [param clear],
+## and pushed off what it senses - the push turned across its heading, so met head on it banks round one side, never stopping
+## short. Smooth wherever it is: a path through it bends on curves.
+func steer(p: Vector3, clear: float, ahead := Vector3.ZERO) -> Vector3:
+	if clear <= 0.0 or p.y > _ceiling_at(p.x, p.z) + clear * 4.5:
 		return p
-	var h := top_at(p.x, p.z) + clear
-	var below := h - p.y
-	# a soft floor: no change well over it, rising smoothly to it, never under it
 	var soft := clear * 0.6
-	var lift := soft * log(1.0 + exp(below / soft)) if below > -soft * 8.0 else 0.0
+	# the floor it keeps: the near skyline's roof and clearance, or the wider one's sooner and lower, whichever is higher
+	var near := _at(tops, p.x, p.z) + clear
+	var far := _at(wide, p.x, p.z) + clear * WIDE_CLEAR
+	var h := maxf(near, far) + soft * 0.3 * log(1.0 + exp(-absf(near - far) / (soft * 0.3)))
+	var below := h - p.y
+	var lift := soft * log(1.0 + exp(below / soft)) if below > -soft * 5.0 else 0.0
 	if lift <= 1e-5:
 		return p
-	var e := rect.size.x / float(CELLS)
-	var g := Vector2(top_at(p.x + e, p.z) - top_at(p.x - e, p.z), top_at(p.x, p.z + e) - top_at(p.x, p.z - e))
-	# away down the slope, as far as it is steep and it is low, eased toward its most: smooth wherever the slope is
-	var side := -g / (2.0 * e) * lift * SWERVE
-	var most := clear * SWERVE_MOST
-	side /= sqrt(1.0 + side.length_squared() / (most * most))
-	return Vector3(p.x + side.x, p.y + lift, p.z + side.y)
+	var slope := Vector2(_at(slope_x, p.x, p.z), _at(slope_z, p.x, p.z))
+	# (every corner rounded - a cap, a sign - so the path through it never turns at a point)
+	var push := -slope * clear * REPEL * lift / sqrt(lift * lift + clear * clear)
+	var fwd := Vector2(ahead.x, ahead.z)
+	if fwd.length() > 1e-5:
+		fwd = fwd.normalized()
+		var right := Vector2(-fwd.y, fwd.x)
+		var back := push.dot(fwd)
+		var across := push.dot(right)
+		var round := clear * 0.25
+		var size := sqrt(back * back + round * round)
+		# what pushes it back is turned across its way: to the side it is already pushed to, or its right met square on
+		var turn := tanh((across + size * 0.15) / (size * 0.3))
+		push = right * (across + 0.5 * (size - back) * turn) + fwd * 0.25 * (size + back - round)
+	var most := clear * REPEL_MOST
+	push /= sqrt(1.0 + push.length_squared() / (most * most))
+	return Vector3(p.x + push.x, p.y + lift, p.z + push.y)
+
+
+# The ceiling over the cell under ([param x], [param z]); the ground off the grid.
+func _ceiling_at(x: float, z: float) -> float:
+	var u := floori((x - rect.position.x) / rect.size.x * float(CELLS))
+	var v := floori((z - rect.position.y) / rect.size.y * float(CELLS))
+	if ceiling.is_empty() or u < -2 or v < -2 or u > CELLS + 1 or v > CELLS + 1:
+		return ground
+	return _cell(ceiling, u, v)
 
 
 static func _cubic(a: float, b: float, c: float, d: float, f: float) -> float:
 	return b + 0.5 * f * (c - a + f * (2.0 * a - 5.0 * b + 4.0 * c - d + f * (3.0 * (b - c) + d - a)))
 
 
-func _cell(x: int, z: int) -> float:
+static func _cell(grid: PackedFloat32Array, x: int, z: int) -> float:
 	var n := CELLS
-	return tops[clampi(z, 0, n - 1) * n + clampi(x, 0, n - 1)]
+	return grid[clampi(z, 0, n - 1) * n + clampi(x, 0, n - 1)]
 
 
 # [param a] (n by n) with each cell the highest within [param r] cells of it.
