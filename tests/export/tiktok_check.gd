@@ -25,7 +25,8 @@ extends "res://tests/check_case.gd"
 ##   once saved and its line says so.
 ## - the card: a new card goes to YouTube alone, its TikTok rows hidden; targets and TikTok's rows round-trip through the block;
 ##   TikTok picked and not ready is refused, saying why (no client, not signed in, a post's privacy unpicked); ready, the upload
-##   carries TikTok's part (control: YouTube alone carries none); no target at all is refused.
+##   carries TikTok's part (control: YouTube alone carries none); no target at all is refused. Sending the saved export again
+##   stands under every target and names those picked, TikTok alone too (YouTube's rows hidden).
 ## - the client window opens no taller than the screen, its Save in reach (control: a wrapped label with no width of its own
 ##   wraps a letter a line and opens it thousands of pixels tall).
 
@@ -350,6 +351,14 @@ func _card() -> void:
 	card.call("apply", block.merged({"targets": ["youtube"]}, true))
 	_ok(not (card.call("meta", {"tags": []}) as Dictionary).has("tiktok") and not (card.get("_tt") as VBoxContainer).visible,
 		"control: YouTube alone carries no TikTok part")
+	card.call("apply", block.merged({"targets": ["tiktok"]}, true))
+	card.call("refresh")
+	var again: Button = card.get("_again")
+	_ok(again.get_parent() == card and again.text.ends_with(" again to TikTok…"),
+		"sending the saved export again stands outside YouTube's rows and names TikTok alone (%s)" % again.text)
+	card.call("apply", block)
+	card.call("refresh")
+	_ok(again.text.ends_with(" again to YouTube and TikTok…"), "...and both, with both picked (%s)" % again.text)
 	card.call("apply", block.merged({"targets": []}, true))
 	_ok(str((card.call("meta", {"tags": []}) as Dictionary).get("refused", "")).contains("Goes to"),
 		"no target at all is refused")

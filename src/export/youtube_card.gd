@@ -148,6 +148,7 @@ var _remove: Button
 var _client: Button
 var _resume: Button
 var _again: Button               # the note's saved export sent up again ([method Exporter.youtube_upload_again])
+var _again_said: Label          # why it was not
 var _state: Label
 var _write_tags: CheckBox
 var _desc: TextField
@@ -379,7 +380,6 @@ func _init() -> void:
 	_again.clip_text = true
 	_again.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_again.pressed.connect(_on_again)
-	_into.add_child(_again)
 	_state = _small("")
 	_into.add_child(_state)
 	_into = self
@@ -388,6 +388,10 @@ func _init() -> void:
 	_tt.add_child(tsep)
 	_tt.move_child(tsep, 0)
 	add_child(_tt)
+	# the saved export sent again goes to every target picked, so it stands under all of them
+	add_child(_again)
+	_again_said = _small("")
+	add_child(_again_said)
 	# ...and what it says last, under where it goes: the description and the tags, which grow ([member extra])
 	_words = VBoxContainer.new()
 	_words.add_theme_constant_override("separation", 8)
@@ -543,6 +547,14 @@ func targets() -> Array:
 	if _to_tt.button_pressed:
 		out.append("tiktok")
 	return out
+
+
+## The targets picked, named: "YouTube", "TikTok" or "YouTube and TikTok".
+func _targets_named() -> String:
+	var names := PackedStringArray()
+	for k: Variant in targets():
+		names.append(String(TARGETS[k]))
+	return " and ".join(names)
 
 
 func _row(label: String, field: Control) -> Control:
@@ -1000,7 +1012,8 @@ func _refresh_account() -> void:
 	var phase := String(yt.phase) if yt != null else ""
 	var pct := int(round(float(yt.progress) * 100.0)) if yt != null else 0
 	var now := [has_client, all, _chan, signed, lists, p.get("file", ""), p.get("channel", ""), busy, phase, pct,
-		ex != null, _loading, clients, through, own]
+		ex != null, _loading, clients, through, own, targets(),
+		String((ex.call("tiktok") as Object).get("phase")) if ex != null and ex.call("tiktok") != null else ""]
 	if now == _seen:
 		return
 	_seen = now
@@ -1042,10 +1055,12 @@ func _refresh_account() -> void:
 	var waiting := not p.is_empty() and FileAccess.file_exists(str(p.get("file", "")))
 	_resume.visible = ex != null and waiting and not busy
 	var last := String(ex.call("youtube_last_export")) if ex != null and ex.has_method("youtube_last_export") else ""
-	_again.visible = ex != null and not last.is_empty() and not waiting and not busy
-	_again.text = "Upload %s again…" % last.get_file()
-	_again.tooltip_text = ("Send this note's saved export up again as a new video, as the card says now - its title, description, "
-		+ "tags, thumbnail and playlist. For a file repaired or made again after it went up; the video before stays where it is.")
+	var tt_busy := String(now[now.size() - 1]) in ["uploading", "processing"]
+	_again.visible = ex != null and not last.is_empty() and not waiting and not busy and not tt_busy and not targets().is_empty()
+	_again.text = "Upload %s again to %s…" % [last.get_file(), _targets_named()]
+	_again.tooltip_text = ("Send this note's saved export up again to %s as a new video, as the card says now - its title, "
+		% _targets_named() + "description, tags, thumbnail and playlist. For a file repaired or made again after it went up, "
+		+ "or a target picked after it did; the video before stays where it is.")
 	var to := YouTube.name_of(YouTube.channel(str(p.get("channel", ""))))
 	_resume.text = "Resume the upload of %s%s" % [str(p.get("file", "")).get_file(), (" to " + to) if not to.is_empty() else ""]
 	if busy and phase == "uploading":
@@ -1596,13 +1611,12 @@ func _on_again() -> void:
 	var ask := ConfirmationDialog.new()
 	ask.title = "Upload again?"
 	ask.dialog_autowrap = true
-	ask.dialog_text = ("%s goes up again as a new video, as this card says now. The video it made before stays on the channel "
-		+ "as it is - remove or hide it on YouTube if this one replaces it.") % file.get_file()
+	ask.dialog_text = ("%s goes up again to %s as a new video, as this card says now. A video it made before stays where it "
+		+ "is - remove or hide it there if this one replaces it.") % [file.get_file(), _targets_named()]
 	ask.ok_button_text = "Upload"
 	ask.confirmed.connect(func() -> void:
 		var why := String(ex.call("youtube_upload_again"))
-		if not why.is_empty():
-			_state.text = "⚠  Not sent: " + why
+		_again_said.text = ("⚠  Not sent: " + why) if not why.is_empty() else ""
 		_owe()
 		ask.queue_free())
 	ask.canceled.connect(ask.queue_free)

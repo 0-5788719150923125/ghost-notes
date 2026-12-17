@@ -4,6 +4,8 @@ extends "res://tests/unit_case.gd"
 ##
 ##   a unit of tests/format/format_units_check.gd (`-- --only=illustrations_unit`)
 ##
+## Its library is its own and keeps nothing ([member Library.root]), so the author's never decides what a look writes.
+##
 ## Asserted because they fail silently: a prompt that drops the author's words or the "references are style only"
 ## instruction; a cache key that changes when a comment is re-wrapped; a reroll that replaces instead of adding a
 ## version; an output resolver that picks up a png from a different run; and a read-only process (a render, a
@@ -49,6 +51,12 @@ func _flipped(key: String) -> void:
 
 func _init() -> void:
 	AgentsHere.register()
+	# a library of its own that keeps nothing: the picture style is written whole, whatever the author's library holds
+	var lib_was := Library.root
+	var hold_was := Library.hold_ms
+	Library.root = "user://illustrations_unit_library"
+	Library.hold_ms = 1 << 30
+	Files.remove_tree(Library.root)
 	print("-- prompt")
 	var desc := "A gaunt gray wolf detective, one paw raised to his brow as if peering through fog"
 	var p: String = I.build_prompt(desc, "full", "ink and wash", 2, "/x/image.png")
@@ -552,5 +560,8 @@ func _init() -> void:
 		"a read-only session refuses a refine")
 	_check(ro.is_empty(), "...and writes nothing")
 
+	Files.remove_tree(Library.root)
+	Library.root = lib_was
+	Library.hold_ms = hold_was
 	print("illustrations_unit: %s" % ("PASS" if _fails == 0 else "%d FAILED" % _fails))
 	quit(1 if _fails > 0 else 0)

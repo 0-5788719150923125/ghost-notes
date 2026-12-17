@@ -85,11 +85,11 @@ func _run() -> void:
 
 # --- a title names the file ----------------------------------------------------------------------
 
-## The Body card: its words' first lines, a click from the editor, and a Title that renames a file named
+## The Copies card: its words' first lines, a click from the editor, and a Title that renames a file named
 ## after it, the note followed everywhere. Control: a file under a name of its own keeps it when its title
 ## changes.
 func _check_title_renames() -> void:
-	print("-- the Body card, and a title that names its file")
+	print("-- the Copies card, and a title that names its file")
 	var named := NoteStore.create("Plan", "Words for the plan.\n")
 	App.open(_main, named)
 	await _frames(12)
@@ -97,8 +97,9 @@ func _check_title_renames() -> void:
 	if panel == null:
 		_ok(false, "the note opens on its panel")
 		return
-	var body: Array = panel._panel.cards().filter(func(c: Card) -> bool: return c.key.ends_with(".body"))
-	_ok(body.size() == 1 and (body[0] as Card).title == "Body", "its words are on a card called Body")
+	var body: Array = panel._panel.cards().filter(func(c: Card) -> bool: return c.key.ends_with(".copies"))
+	_ok(body.size() == 1 and (body[0] as Card).title == "Copies", "its words are on a card called Copies (%s)"
+		% str(panel._panel.cards().map(func(c: Card) -> String: return c.key)))
 	panel._writer._refresh()        # (recounted 0.4 s after the words change, as the card does)
 	_ok(panel._writer._preview.text.begins_with("Words for the plan."), "which shows their first lines (%s)"
 		% JSON.stringify(panel._writer._preview.text))
@@ -378,7 +379,8 @@ func _check_round_trip() -> void:
 		var before := NoteStore.blocks_of(note)
 		var x := _detach_button(panel, "Sound")
 		_ok(x != null and not x.disabled, "the Sound card has an ×")
-		_ok(_detach_button(panel, "Body") == null, "...and the Body has none: the words are the note")
+		_ok(_has_card(panel, "Copies") and _detach_button(panel, "Copies") == null,
+			"...and the Copies card has none: the words are the note")
 		if x != null:
 			x.pressed.emit()
 			await _frames(3)
@@ -429,7 +431,7 @@ func _check_round_trip() -> void:
 				"...and the note reopened as a reading of itself")
 			if reading != null:
 				var titles: Array = (reading._panel as SidePanel).cards().map(func(c: Node) -> String: return (c as Card).title)
-				_ok(titles == ["Body", "Voice"],
+				_ok(titles == ["Copies", "Voice"],
 					"a voice alone: its words and its voice, and no picture until one is attached (%s)" % str(titles))
 				_ok(not bool(reading.show_plan()["picture"]), "...so its reading puts no stage up")
 				# The real way in: a panel built in the tree, which the panel tests' are not
@@ -482,6 +484,10 @@ func _menu_item(menu: PopupMenu, key: String) -> int:
 
 
 ## The × on the card titled [param title], or null.
+func _has_card(panel: NotePanel, title: String) -> bool:
+	return panel._panel.cards().any(func(c: Variant) -> bool: return (c as Card).title == title)
+
+
 func _detach_button(panel: NotePanel, title: String) -> Button:
 	for c: Variant in panel._panel.cards():
 		if (c as Card).title != title:

@@ -6,7 +6,8 @@ extends "res://tests/probe_case.gd"
 ## two wicks played into it every way that format takes a thing:
 ##
 ## - each role its definition writes (an episode's things, the studio's) and each thing of its generator's that a make can play:
-##   mounted, the set says it burns, a flame stands on each of its wicks and it throws light;
+##   mounted, the set says it burns, a flame stands on each of its wicks and it throws light. A thing another part draws (its
+##   `drawn_by`) is never the set's, and is not played;
 ## - the Props section that lists it says it throws light and burns, by the name the scene tunes it by: its share at 0 puts its
 ##   light out, back at 1 it burns again;
 ## - moved and hidden, its flames go with it, upright.
@@ -127,7 +128,8 @@ func _format(key: String, spec: Dictionary) -> void:
 func _roles(key: String, spec: Dictionary) -> Array[String]:
 	var out: Array[String] = []
 	for th: Dictionary in spec.get("things", []):
-		if bool(th.get("asked", false)):
+		# one another part draws ([SetPart]'s `drawn_by`: a city's members, instanced) is never stood by the set
+		if bool(th.get("asked", false)) and String(th.get("drawn_by", "")).is_empty():
 			out.append(String(th.get("role", th.get("key", ""))))
 	match String(spec.get("generator", "")):
 		"desk": out.append(SetStock.KEPT)
