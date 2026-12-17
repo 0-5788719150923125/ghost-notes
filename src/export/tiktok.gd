@@ -559,7 +559,8 @@ func _send_chunks(file: String, size: int, plan: Dictionary, dest: String) -> Di
 				break
 			if code == 403:
 				return {"error": "TikTok's upload address lapsed (it lasts an hour) - resume it from the Upload card"}
-			return {"error": "TikTok refused chunk %d of %d: %s" % [i + 1, count, error_text(code, r.get("body", PackedByteArray()))]}
+			return {"error": "TikTok refused chunk %d of %d: %s"
+				% [i + 1, count, error_text(code, r.get("body", PackedByteArray()))]}
 	return {}
 
 
